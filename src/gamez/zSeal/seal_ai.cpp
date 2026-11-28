@@ -5399,7 +5399,7 @@ bool CSealCtrlAi::ComputeProjectileFireParams(AI_FIREPARAMS &fp)
 	 * (0x80000 aim direction, 0x400000, 0x1000000 look that way first). Then every weapon
 	 * but item 152 waits for the aim (0x800000); 152 only has to look that way. */
 	/* @socom-skeleton stub g$4392 */
-	static int g = 0x42c40000; /* ELF: the float 98.0 stored in an int-typed static */
+	static float g = 98.0f; /* 0x25e904: set on the first call from the word 0x42c40000 (lui / sw), read with lwc1 into div.s at 0x25e914 */
 	/* @socom-skeleton stub max_y$4397 */
 	/* sin(50 deg), set on the first call (0x25e99c: sinf(0x3f5f66f3)); the ELF's sinf
 	 * (__ieee754_rem_pio2f 0x167b38 n = 1, then __kernel_cosf 0x169580, R5900 arithmetic
@@ -5429,7 +5429,7 @@ bool CSealCtrlAi::ComputeProjectileFireParams(AI_FIREPARAMS &fp)
 	else
 	{
 		f32 v = fp.m_weapon->GetMuzzleVelocity();
-		f32 reach = v * v / 98.0f;
+		f32 reach = v * v / g;
 
 		if (!(dist <= reach))
 			return false;
