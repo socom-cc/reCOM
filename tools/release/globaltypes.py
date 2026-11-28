@@ -54,7 +54,9 @@ object, label, data item or the block end); the layout agreement (every load and
 target into the object, in the release and in the prototype at the counterpart, must start a
 component of exactly its width: padding, two members, a narrower or wider access withhold; an
 unaligned ``lwl``/``ldl`` pair or a block access inside an array of scalars is accepted, a bitfield
-unit by its declared width); no class whose layout the release changed by value (``LAYOUTS``, and
+unit by its declared width, and an access wider than a member that covers whole members exactly
+when the paired function of the other executable makes the same access, ``paired_whole_access``,
+with a plate line); no class whose layout the release changed by value (``LAYOUTS``, and
 the evidence the tool derives); undefined bytes only (analysis data in the range goes to the clear
 list with what a clear would drop: never cleared here); no code in the range; and, in initialised
 data, every pointer component's value predicted as the reference the new data makes.
@@ -273,6 +275,7 @@ class Code:
         self.release_image, self.prototype_image = release_image, prototype_image
         self.symbol_of_release: dict[int, str] = {}
         self.release_of_proto: dict[int, int] = {}
+        self.proto_of_release: dict[int, int] = {}
         rspans, pspans = set(), set()
         for row in fmap_rows:
             r = None if row["release_address"] in ("-", "") else int(row["release_address"], 16)
@@ -284,6 +287,7 @@ class Code:
             if r is not None and p is not None and row["class"] in ("exact", "deviating"):
                 self.symbol_of_release[r] = row["prototype_symbol"]
                 self.release_of_proto[p] = r
+                self.proto_of_release[r] = p
         self.symbols_of_proto: dict[int, list[str]] = defaultdict(list)
         for s in sorted(prototype_image.symbols, key=lambda s: (s.address, s.name)):
             if s.kind == elfimage.STT_FUNC and s.name not in self.symbols_of_proto[s.address]:
@@ -513,6 +517,49 @@ class Types:
             return f"a {w}-byte access at +{k} leaves {field} of {name}"
         why = self.check_access(t, k - offset, w, depth + 1)
         return None if why is None else f"{field}: {why}"
+
+    def whole_members(self, name: str, k: int, w: int, depth: int = 0) -> list | None:
+        """The components an access of ``w`` bytes at ``k`` covers exactly, when it is wider than one
+        member: it starts at a component's first byte and ends at a component's last byte, every
+        component it touches lies wholly inside it (a bitfield with its whole storage unit, the
+        declared type's size, aligned), and the components leave no gap (no padding). Descends while
+        the access lies inside one component. ``[(structure, offset, size, type, field)]``, else None."""
+
+        if depth > 16:
+            return None
+        kind = self.kind(name)
+        if kind == "array":
+            match = _ARRAY.match(name)
+            counts = [int(n) for n in re.findall(r"\[(\d+)\]", match.group(2))]
+            element = match.group(1).strip() + "".join(f"[{n}]" for n in counts[1:])
+            e = self.size(element)
+            if not e:
+                return None
+            inner = k % e
+            return self.whole_members(element, inner, w, depth + 1) if inner + w <= e else None
+        if kind != "structure":
+            return None
+        comps = [c for c in self.layout(name) if c[0] < k + w and k < c[0] + max(c[1], 1)]
+        if not comps:
+            return None
+        if len(comps) == 1 and comps[0][0] <= k and k + w <= comps[0][0] + comps[0][1]:
+            offset, size, t, _ = comps[0]
+            if offset == k and size == w:
+                return None  # not wider than a member: the ordinary check decides
+            return self.whole_members(t, k - offset, w, depth + 1)
+        covered = k
+        for offset, size, t, _ in sorted(comps):
+            if offset < k or offset + size > k + w or offset > covered:
+                return None  # cuts a member, or a gap (padding) before it
+            bits = _BITFIELD.match(t)
+            if bits:
+                unit = SCALAR_SIZES.get(bits.group(1).strip())
+                if not unit or offset - offset % unit < k or offset - offset % unit + unit > k + w:
+                    return None  # cuts the bitfield's storage unit
+            covered = max(covered, offset + size)
+        if covered != k + w:
+            return None
+        return [(name, offset, size, t, field) for offset, size, t, field in sorted(comps)]
 
     def scalar_array(self, element: str) -> bool:
         kind = self.kind(element)
@@ -1255,14 +1302,21 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     kind = types.kind(found["name"])
     scalar = entry["group"] in ("dwarf", "source") and kind in ("scalar", "pointer")
     images = {"release": code.release_image, "prototype": code.prototype_image}
-    for side, accesses in (("release", rel_acc), ("prototype", pro_acc)):
+    whole: list[tuple] = []
+    for side, accesses, counterpart in (("release", rel_acc, pro_acc), ("prototype", pro_acc, rel_acc)):
         for a in accesses:
             if a["offset"] >= length:
                 # another object (the data map's lower bound is the furthest access it gives this one)
                 continue
-            problem = access_problem(types, debug, found["name"], a, scalar, images[side], side)
+            problem = layout_problem(types, debug, code, found["name"], a, scalar, side, counterpart, images[side],
+                                     whole)
             if problem:
                 return withhold(entry, f"layout: {side} {a['kind']} at {hx(a['at'])}: {problem}")
+    if whole:
+        entry["notes"] += whole_access_notes([(a, m) for side, a, m in whole if side == "release"])
+        entry["evidence"]["whole_member_accesses"] = [
+            {"side": side, "at": hx(a["at"]), "function": hx(a["function"]), "kind": a["kind"], "offset": a["offset"],
+             "width": a["width"], "members": f"{member_text(m[0])}..{member_text(m[-1])}"} for side, a, m in whole]
     inside = [a for a in rel_acc if 0 <= a["offset"] < length]
     if entry["group"] == "source":
         why = source_access_guard(entry, found, kind, inside, types, ctx)
@@ -1741,6 +1795,65 @@ def access_problem(types: Types, debug, name: str, a: dict, scalar: bool, image=
     return problem
 
 
+WIDTH_WORDS = {2: "halfword", 4: "word", 8: "doubleword", 16: "quadword"}
+
+
+def paired_whole_access(types: Types, code: Code, name: str, a: dict, side: str, counterpart: list[dict]):
+    """The one rule for an access wider than a member (the user's order of 2026-11-28, for C2D's four
+    bytes at +12): accepted when it covers whole members exactly (``Types.whole_members``) and the
+    paired function of the other executable (function map, exact or deviating) makes the same access
+    (kind, opcode, offset and width) at the counterpart. ``(members, the other access)`` or None."""
+
+    if a["offset"] < 0:
+        return None
+    members = types.whole_members(name, a["offset"], a["width"])
+    if members is None:
+        return None
+    other = (code.proto_of_release if side == "release" else code.release_of_proto).get(a["function"])
+    if other is None:
+        return None
+    same = [b for b in counterpart if b["function"] == other and b["offset"] == a["offset"]
+            and b["width"] == a["width"] and b["kind"] == a["kind"] and b["opcode"] == a["opcode"]]
+    return (members, same[0]) if same else None
+
+
+def member_text(member: tuple) -> str:
+    structure, offset, _, t, field = member
+    shown = field if field and field != "(unnamed)" else f"(unnamed {t})"
+    return f"{structure}.{shown}@+{offset}"
+
+
+def whole_access_notes(accepted: list[tuple]) -> list[str]:
+    """Plate lines for the accepted accesses, one per member run and width, with every offset."""
+
+    runs: dict[tuple, set] = defaultdict(set)
+    for a, members in accepted:
+        runs[(a["width"], member_text(members[0]), member_text(members[-1]))].add(a["offset"])
+    return [f"a {WIDTH_WORDS.get(w, f'{w}-byte')} access over members {first}..{last} at "
+            f"{', '.join(f'+{k}' for k in sorted(offsets))}, the same in the prototype"
+            for (w, first, last), offsets in sorted(runs.items())]
+
+
+def layout_problem(types: Types, debug, code: Code, name: str, a: dict, scalar: bool, side: str,
+                   counterpart: list[dict], image=None, accepted: list | None = None) -> str | None:
+    """``access_problem``, with the whole-member rule for a width that fits no member: the bit mask is
+    still checked; an accepted access goes to ``accepted`` (for the plate)."""
+
+    problem = access_problem(types, debug, name, a, scalar, image, side)
+    if problem is None or a["offset"] < 0 or types.check_access(name, a["offset"], a["width"]) is None:
+        return problem
+    found = paired_whole_access(types, code, name, a, side, counterpart)
+    if found is None:
+        return problem
+    if a.get("bits") is not None:
+        why = types.check_bits(debug, name, a["offset"], a["width"], a["bits"])
+        if why:
+            return why
+    if accepted is not None:
+        accepted.append((side, a, found[0]))
+    return None
+
+
 def check_existing(record: dict, rows: list[dict], code: Code, types: Types, changed: dict, module, debug) -> list[dict]:
     """The same layout check on the types the globals step laid (``data-type`` rows): what contradicts."""
 
@@ -1770,13 +1883,14 @@ def check_existing(record: dict, rows: list[dict], code: Code, types: Types, cha
             row_ = changed[norm_path(hit[0])]
             findings.append(f"holds {hit[0]} by value ({row_['kind']}, {row_['sureness']})")
         scalar = types.kind(name) in ("scalar", "pointer")
-        for side, accesses in (("release", code.release.accesses_in(r, length)),
-                               ("prototype", code.prototype.accesses_in(p, length) if p is not None else [])):
+        rel_acc = code.release.accesses_in(r, length)
+        pro_acc = code.prototype.accesses_in(p, length) if p is not None else []
+        for side, accesses, counterpart in (("release", rel_acc, pro_acc), ("prototype", pro_acc, rel_acc)):
             for a in accesses:
                 if a["offset"] >= length:
                     continue
-                problem = access_problem(types, debug, name, a, scalar,
-                                         code.release_image if side == "release" else code.prototype_image, side)
+                problem = layout_problem(types, debug, code, name, a, scalar, side, counterpart,
+                                         code.release_image if side == "release" else code.prototype_image)
                 if problem:
                     findings.append(f"{side} {a['kind']} at {hx(a['at'])}: {problem}")
                     break

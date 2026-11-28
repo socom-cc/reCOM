@@ -848,6 +848,8 @@ def ok_type(answer, entry) -> bool:
 
 
 class Applier:
+    comment_kind = COMMENT  # the record kind of the plate (rttinames.py records its own)
+
     def __init__(self, bridge, plan: dict, image, dry_run: bool, batch: int | None = None, only=frozenset(),
                  check_every: int = CHECK_EVERY, recorded=frozenset()):
         self.bridge, self.plan, self.image, self.dry_run = bridge, plan, image, dry_run
@@ -1045,7 +1047,7 @@ class Applier:
         if current["plate"] != c["before"]:
             raise sg.StopBefore(f"{entry['address']}: the plate comment is {current['plate']!r} now, the plan saw "
                                 f"{c['before']!r}: {AFTER_NOTHING}")
-        item = self.item(entry, COMMENT, c["text"])
+        item = self.item(entry, self.comment_kind, c["text"])
         if self.send(item, "set_comment", gb.ok_status, address=entry["address"], comment=c["text"],
                      type="plate") is None:
             return

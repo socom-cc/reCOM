@@ -677,6 +677,45 @@ python tools/release/references.py --discard-unsaved build/release/references/pl
 - **Not visible through the bridge**: the operand index and source of a stored reference (a pilot
   checks them in the Ghidra window), and the listing's operand display.
 
+## Stage 3: class names from the release's RTTI strings
+
+Every RTTI record holds its class name and every vtable points at its record, so the release names
+its own classes. `tools/release/rttinames.py` labels the records and vtables the globals step left
+unlabelled (ordered by the user before stage 4), through the globals step's two label writes (no
+type, no script, nothing cleared or saved):
+
+```powershell
+python tools/release/rttinames.py --plan --all            # --plan --check: the reader's proof on the prototype only
+python tools/release/rttinames.py --apply build/release/rttinames/plan-all.json --dry-run
+python tools/release/rttinames.py --apply build/release/rttinames/plan-all.json --yes [--batch N] [--only 0x..] [--check-every N]
+python tools/release/rttinames.py --confirm-saved build/release/rttinames/plan-all.apply-001.json
+python tools/release/rttinames.py --discard-unsaved build/release/rttinames/plan-all.apply-001.json
+```
+
+- **The reader**, from an image alone (function extents from `function-map.tsv`): a record is an
+  8-aligned pair `{name, bases}` outside every function, `name` the only pointer to a class-name
+  string that starts after a NUL and is not itself a record, `bases` 0 or a `{record, offset}` list
+  ended by 0; it counts when a vtable or a base list points at it, or when code takes its address
+  and a record of that class counts otherwise (per-unit copies). A vtable is a word pointing at a
+  counted record, a this-offset (0, or negative for a secondary table) and slots (function starts,
+  and runs of 0 a start follows; trailing pure virtuals cannot be read; a slot run stops before an
+  address code takes, such as a vtable without RTTI). The plan refuses unless the reader finds the
+  prototype's `__RTTI__` symbols exactly and every `__vt__` group within its symbol.
+- **Labels**: `__RTTI__<class>` and `__vt__<class>` mangled as the prototype's symbols are, the
+  mangling round-tripping to the string; a spelling whose features (nested, template, unnamed
+  namespace, argument kinds) no prototype record shows is withheld. The readable label
+  (`X::__RTTI`, `X::__vt`) first only where the prototype program holds it and the release holds it
+  nowhere. A secondary table gets none (the prototype's `__vt__` symbol covers its group). Withheld:
+  a stored label at the address (reported, never replaced), a label of the name at another address
+  (except other records of the same string: the prototype repeats `__RTTI__` names per unit), a
+  function or instruction there, an offcut address, no memory block.
+- **Plate**: `Name from the release's own RTTI string "<string>"` (a vtable adds `at <record>`) and
+  `(no prototype counterpart)`, `(the data map's pair is <class>; the string decides)`, or `(the
+  prototype has the class; the data map paired no record here)`; never over a plate of another step.
+- **Apply and record**: the globals step's apply, checks and stops, and before each label no other
+  address may hold the name; kinds `data-label-rtti`, `data-label-rtti-second` and
+  `data-comment-rtti` in `ghidra-applied.tsv`, source column `release RTTI string <string>`.
+
 ## Stage 3: types for globals from the debug data
 
 The named globals the globals step left untyped get a type from the prototype's debug data or from
@@ -760,7 +799,13 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   results), in the release and in the prototype at the counterpart, must start a component of
   exactly its width at some level, or be one of: the bitfield storage unit (a width up to the
   bitfield's declared type, aligned), an unaligned `lwl`/`ldl` pair or another access inside an
-  array of scalars, an 8- or 16-byte block copy that starts and ends on members or elements. An
+  array of scalars, an 8- or 16-byte block copy that starts and ends on members or elements, or
+  (ordered by the user before stage 4, for `C2D`'s four bytes at +12) an access wider than a member
+  that covers whole members exactly (it starts at a member's first byte and ends at a member's last
+  byte, every member it touches lies wholly inside, a bitfield with its whole storage unit, and no
+  byte of it is padding) when the paired function of the other executable (function map, exact or
+  deviating) makes the same access (kind, opcode, offset, width) at the counterpart; the plate then
+  says `a word access over members <first>..<last> at +N, the same in the prototype`. Any other
   access into padding, across two members or of another width withholds. For a scalar or pointer of
   the debug group the opcode class too: a `float` only by FPU loads and stores or the store of a
   constant (`sw zero`, `lui`/`ori` then `sw`); a signed 1- or 2-byte type not by `lbu`/`lhu`, an

@@ -95,6 +95,9 @@ GLOBALS_WRITES = frozenset({"create_label", "apply_data_type", "set_comment"})
 # The only writes the global types step sends (tools/release/globaltypes.py): the type, with
 # clear_existing false as above, and the plate that names its source. No label, nothing cleared or saved.
 GLOBALTYPES_WRITES = frozenset({"apply_data_type", "set_comment"})
+# The only writes the RTTI names step sends (tools/release/rttinames.py): a label and its plate at an
+# unlabelled RTTI record or vtable. No type, nothing cleared or saved.
+RTTI_WRITES = frozenset({"create_label", "set_comment"})
 # The clear mode of the global types step (globaltypes.py --apply --clear; the user's decision of
 # 2026-11-28): the only place apply_data_type goes with clear_existing true. DataTypeService.applyDataType
 # then runs, in one transaction that is rolled back when createData throws (SwingThreadingStrategy
