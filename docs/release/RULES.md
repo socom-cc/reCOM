@@ -848,20 +848,36 @@ there."). Each is a general rule of `tools/release/globaltypes.py`, planned and 
   read), not under a `SOCOM_PORT` conditional, not a reference, a pointer to a function, a declarator
   list or an array without an evaluated extent; not a skeleton placeholder (an `int`, `uint`, `char`,
   `schar` or `uchar` array whose size is exactly the symbol's, or a comment that calls it a
-  placeholder); the compiler's `init$N` guards have no declaration. Spellings: the lane's
+  placeholder or says the type is unproven or a guess; `void *` stays allowed where nothing says so);
+  the compiler's `init$N` guards have no declaration. A `name$N` symbol must be a `static` local
+  (an automatic local of that name is another object and withholds it); any other symbol must be
+  declared at file or namespace scope. Spellings: the lane's
   fundamentals (`long` is 64 bits on the EE), `src/gamez/zSystem/zsys_primitive.h` and the SDK's
   (`u32`, `s8`, `u_long`...). The size equals the prototype symbol's and fits the release room;
   scalars, pointers and enums pass the opcode-class check against both executables and need at least
   one release access; composites pass the layout check against fixed-address accesses, the
   changed-layout guard, the debug data's class record where one exists, and every release access
   through `this` of the class's paired methods must fit the type. Rule B holds for `single-aligned`
-  pairs as in the debug group. Record kind `data-type-source`; plate `Type from the reconstructed
+  pairs as in the debug group. For every group, an `int` or `uint` whose word `lwc1` loads is an
+  integer only when that FPU register goes through `cvt.s.w` (or `cvt.d.w`) before any other FPU use,
+  and one `swc1` stores must come from `cvt.w.s` (or `trunc.w.s`), followed in straight line from the
+  access; otherwise `declared <type>, the release uses the word as a float` withholds it, and for the
+  source group the plan lists the declaration as a source defect for the user (`src/` unchanged). Record kind `data-type-source`; plate `Type from the reconstructed
   source (not from debug data): <file>:<line> declares <type>`. The types laid already (all
   `data-type*` rows) are compared with their source declaration and listed where they differ, never
   changed.
 - **The clear** (an explicit exception to the lane's rule never to clear data): analysis data in a
   global's planned extent may be cleared so that the planned type can be laid, with
   `--apply <plan> --clear` (`--dry-run` first), apart from every other write.
+  - What the user approved: `docs/release/clear-approved.tsv` (release address, symbol, group,
+    approved by, date, note) is the user's to extend. Seeded with the 98 objects of the list the user
+    saw on 2026-11-28 (the 76 of the debug group's clear list in plan `787f3c98` and the 67 of the
+    globals step's step C, 45 in both). A line `<group>\t*\t<approved by>\t<date>\t<note>` approves
+    every clear of that group that passes the guards (none yet). The plan marks every clear
+    `approved` (its address with the same symbol, or its group) or `clear not approved by the user yet`
+    and records the file's digest (another file: replan); `--clear` applies approved entries only,
+    reports the others counted by group, refuses an `--only` of one, and the bridge allowance is built
+    from approved entries only.
   - What may be cleared: only a range that is exactly the planned type's extent at the global's
     address, in which every defined item lies wholly inside and is analysis data that carries no
     information: `undefined1`, `undefined2`, `undefined4`, `undefined8`, `pointer`, `undefined *`.
@@ -874,10 +890,18 @@ there."). Each is a general rule of `tools/release/globaltypes.py`, planned and 
     false when `createData` throws, so a refused type changes nothing),
     `Listing.clearCodeUnits(address, address + length - 1, false)` when a code unit is at the
     address, then `Listing.createData`. `CodeManager.clearCodeUnits` widens the start to the code unit
-    holding it, removes every reference from the range (`removeAllReferencesFrom`: any type and
-    source), the range's equates and data settings and every item that starts in the range (whole),
-    keeps comments (the plate) and comment history, touches no symbol, no reference to the range, no
-    bookmark and no function, and clears no context (the flag is false). Its CODE_REMOVED event starts
+    holding it and the end to the last address of the code unit holding the end
+    (`adjustEndForDelaySlot` returns `cu.getMaxAddress()` for any code unit, data included): an item
+    that starts inside the range and reaches past it would go whole with its references, and nothing
+    would re-create the bytes after the range. The guards prevent both widenings: the plan requires
+    every item inside the extent, and the apply requires the live items to equal the planned ones; the
+    start cannot reach the previous object anyway (at an offcut address `getCodeUnitAt` gives none,
+    nothing is cleared and `createData` fails with a conflict). It removes every reference from the
+    range (`removeAllReferencesFrom`: any type and source), the range's equates and data settings and
+    its items, keeps comments (the plate) and comment history, touches no symbol, no reference to the
+    range, no bookmark and no function, and clears no context (the flag is false). The rollback of a
+    refused create holds only while no other transaction is open: the apply reads `analysis_status`
+    idle right before every clear write and stops before it otherwise. Its CODE_REMOVED event starts
     no analysis; `createData`'s CODE_ADDED schedules the data analyzers as for any type (globals step).
     There is no narrower write: the plugin has no endpoint that clears a range alone, and this one
     clears and creates atomically.

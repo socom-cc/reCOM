@@ -9,7 +9,8 @@ the table lacks is an unknown type; a pointer component gets a DATA reference to
 With ``clear_existing`` true (``DataTypeService.applyDataType``, in one transaction): when a code
 unit is at the address (none at an offcut address inside an item) ``Listing.clearCodeUnits(address,
 address + length - 1, false)``, which in ``CodeManager.clearCodeUnits`` widens the start to the item
-holding it, removes every reference from the range (``ReferenceDBManager.removeAllReferencesFrom``,
+holding it and the end to the last address of the item holding the end (``adjustEndForDelaySlot``
+returns ``cu.getMaxAddress()``), removes every reference from the widened range (``ReferenceDBManager.removeAllReferencesFrom``,
 of any type and source; their entries at the targets go too) and every item that starts in the
 range, whole; comments, labels and references to the range stay. Then ``createData``; when that
 fails the transaction ends with commit false (``SwingThreadingStrategy``), so nothing changed.
@@ -67,6 +68,10 @@ class FakeGlobalTypes(FakeGlobals):
         holder = next((a for a, (t, n) in p.data.items() if a < start < a + n), None)
         if holder is not None:
             start = holder
+        # adjustEndForDelaySlot: the end goes to the last address of the code unit holding it
+        tail = next((a + n - 1 for a, (t, n) in p.data.items() if a <= end < a + n), None)
+        if tail is not None:
+            end = tail
         for a in sorted(x for x in p.refs_from if start <= x <= end):
             for target, _ in p.refs_from.pop(a):
                 p.refs_to[target] = [s for s in p.refs_to.get(target, []) if not s.startswith(f"From {a:08x} ")]

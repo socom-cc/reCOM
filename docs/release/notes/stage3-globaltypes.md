@@ -219,6 +219,12 @@ the change is kept as `plan-all.338267fb.json`). 885 types planned: 646 without 
 ## Open
 
 - The pilot, the review, then the apply in groups (clears apart, with `--clear`).
-- The 142 clears of the source group were not on the list the user decided on; the coordinator
-  confirms them before `--clear --groups source`.
+- Review r8 (`socom-release-globaltypes-review-r8`) found the plan safe in parts; fixed after it, to be
+  replanned once the stray unsaved change at 0x48d098 is undone: `--clear` lays only clears the user
+  approved (`docs/release/clear-approved.tsv`, seeded with the 98 of the list of 2026-11-28; the 144
+  others, 142 source and 2 dwarf: `UILaseNames`, `c_szHudScrollArrowTex`, wait); an `int` the FPU uses
+  as a float is withheld (`g$4392`, declared `int = 0x42c40000` in `seal_ai.cpp`, read by `lwc1` into
+  `div.s`: a source defect for the user); `name$N` must be a static local (`tadr$1154`, `madr$1155`,
+  `remain$1156` are automatic locals); a comment that calls the type unproven withholds (`locals`); the
+  apply reads analysis idle before every clear write.
 - `C2D`'s bitfields at +12 (a word store over 1-byte bitfields) hold 15 globals back; `zdb::CDI`.

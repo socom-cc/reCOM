@@ -46,6 +46,16 @@ class Source:
         self.code, self.comments = blank(self.text)
         self.port_lines = port_lines(self.text)
         self.line_starts = [0] + [m.end() for m in re.finditer(r"\n", self.text)]
+        self.braces = brace_spans(self.code)
+
+    def in_block(self, offset: int) -> bool:
+        """Inside a function body or a statement block (not only namespaces, ``extern "C"`` or
+        initializer braces): a declaration there is a local."""
+
+        return any(a < offset < b and kind == "block" for a, b, kind in self.braces)
+
+    def in_type_body(self, offset: int) -> bool:
+        return any(a < offset < b and kind == "type" for a, b, kind in self.braces)
 
     def line_of(self, offset: int) -> int:
         lo, hi = 0, len(self.line_starts)
@@ -111,6 +121,31 @@ def blank(text: str) -> tuple[str, list[tuple[int, int, str]]]:
             line_start = ch == "\n"
         i += 1
     return "".join(out), comments
+
+
+def brace_spans(code: str) -> list[tuple[int, int, str]]:
+    """(open, close, kind) of every brace pair of the blanked code; kind is ``namespace`` (a namespace
+    or ``extern "C"``), ``type`` (a class, struct, union or enum body), ``init`` (an initializer) or
+    ``block`` (a function body or a statement block)."""
+
+    out, stack = [], []
+    for i, ch in enumerate(code):
+        if ch == "{":
+            s = max(code.rfind(";", 0, i), code.rfind("{", 0, i), code.rfind("}", 0, i))
+            head = code[s + 1:i].strip()
+            if re.search(r"(?:^|\s)namespace(?:\s+\w+)?$", head) or re.search(r'extern\s*"\s*"$', head):
+                kind = "namespace"
+            elif head.endswith("=") or head.endswith(",") or head == "" and stack and stack[-1][1] == "init":
+                kind = "init"
+            elif re.search(r"\b(class|struct|union|enum)\b", head) and ")" not in head:
+                kind = "type"
+            else:
+                kind = "block"
+            stack.append((i, kind))
+        elif ch == "}" and stack:
+            a, kind = stack.pop()
+            out.append((a, i, kind))
+    return sorted(out)
 
 
 def port_lines(text: str) -> set[int]:
@@ -179,6 +214,9 @@ def find(root: Path, path: str, symbol: str, cache: dict | None = None) -> dict:
     fences = [m for m in FENCE.finditer(source.text) if m.group(2) == symbol]
     if len(fences) > 1:
         return {"why": f"{len(fences)} skeleton fences for {symbol} in {path}"}
+    # name$N, name$localstaticN$..: a static local of a function; anything else lives at file or
+    # namespace scope (a local of the same name is another object)
+    local = "$" in symbol
     if fences:
         fence = fences[0]
         stop = next((m.start() for m in FENCE.finditer(source.text, fence.end())), len(source.text))
@@ -186,10 +224,20 @@ def find(root: Path, path: str, symbol: str, cache: dict | None = None) -> dict:
         if not found:
             return {"why": f"no declaration of {name} after the skeleton fence of {symbol}"}
         decl = dict(found[0], fence=fence.group(1))
+        if local and "why" not in decl and not decl["static"]:
+            return {"why": f"{path}:{decl['line']} declares {name} as an automatic local, not the static object {symbol}"}
         decl["comment"] = attached_comment(source, fence.end(), decl)
     else:
         found = [d for d in declarations(source, name, 0, len(source.text))
                  if d.get("scope") == scope and not d.get("extern")]
+        if local:
+            automatic = [d for d in found if source.in_block(d["offset"]) and not d.get("static")]
+            found = [d for d in found if source.in_block(d["offset"]) and d.get("static")]
+            if not found and automatic:
+                return {"why": f"{path}:{automatic[0]['line']} declares {name} as an automatic local, not the static "
+                               f"object {symbol}"}
+        else:
+            found = [d for d in found if not source.in_block(d["offset"]) and not source.in_type_body(d["offset"])]
         if not found:
             return {"why": f"no definition of {name} in {path} (no skeleton fence for {symbol})"}
         if len({d["offset"] for d in found}) > 1:
@@ -262,7 +310,7 @@ def parse_at(source: Source, i: int, name: str) -> dict | None:
     end = code.find(";", tail_at)
     end = len(code) if end < 0 else end
     return {"offset": i, "line": source.line_of(i), "scope": scope, "extern": extern, "base": base,
-            "const": "const" in words, "pointers": pointers, "reference": reference, "dims": dims,
+            "const": "const" in words, "static": "static" in words, "pointers": pointers, "reference": reference, "dims": dims,
             "constructor_args": after[0] == "(", "text": statement_text(source, s + 1, end + 1),
             "end": end}
 

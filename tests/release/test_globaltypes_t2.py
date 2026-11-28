@@ -67,18 +67,30 @@ def test_an_accepted_row_needs_a_note(tmp_path):
 
 # --- a second synthetic world: the source group, vtable rows, the clear ----------------------------
 
-LW, SW, LWC1 = 0x23, 0x2B, 0x31
+LW, SW, LWC1, SWC1 = 0x23, 0x2B, 0x31, 0x39
+
+
+def cop1_s(funct, fd, fs, ft):
+    return (0x11 << 26) | (0x10 << 21) | (ft << 16) | (fs << 11) | (fd << 6) | funct
+
+
+def cvt_s_w(fd, fs):
+    return (0x11 << 26) | (0x14 << 21) | (fs << 11) | (fd << 6) | 0x20
 FUNCTIONS = [(0x00, 0x20, "use__Fv"), (0x40, 0x10, "__ct__3CVtFv"), (0x60, 0x10, "Get__4CBoxFv"),
-             (0x80, 0x10, "Get__4CBadFv"), (0xA0, 0x10, "__ct__3CVbFv")]
+             (0x80, 0x10, "Get__4CBadFv"), (0xA0, 0x10, "__ct__3CVbFv"), (0xC0, 0x30, "fpu__Fv")]
 # offset, size, symbol, group: globals (a decision of the globals step) or source (a declaration)
 OBJECTS = [(0x200, 4, "gc_one"), (0x210, 12, "gc_multi"), (0x220, 4, "gc_ptr"), (0x230, 4, "gc_ptr2"),
            (0x240, 8, "gc_lab"), (0x250, 8, "gc_str"), (0x260, 8, "gc_lane"), (0x270, 4, "gc_nb"), (0x274, 4, "gc_after"),
            (0x280, 4, "gc_cross"), (0x2A0, 8, "gs_arr"),
            (0x404, 4, "gs_int"), (0x408, 4, "gs_ptr"), (0x40C, 4, "gs_flt"), (0x410, 12, "gs_ph"), (0x420, 8, "gs_box"),
            (0x428, 8, "gs_bad"), (0x430, 4, "gs_port"), (0x434, 1, "init$12"), (0x438, 4, "gs_noacc"),
-           (0x440, 8, "gvt"), (0x450, 8, "gvb")]
+           (0x440, 8, "gvt"), (0x450, 8, "gvb"), (0x290, 4, "gc_tail"),
+           (0x460, 4, "gs_fw"), (0x464, 4, "gs_fr"), (0x468, 4, "gs_fs"), (0x46C, 4, "gs_fsw"), (0x470, 4, "tadr$7"),
+           (0x474, 4, "locals")]
 DECISIONS = {0x200: ("float", 4), 0x210: ("PNT", 12), 0x220: ("char *", 4), 0x230: ("int", 4), 0x240: ("int[2]", 8),
-             0x250: ("char[8]", 8), 0x260: ("int[2]", 8), 0x270: ("float", 4), 0x280: ("float", 4)}
+             0x250: ("char[8]", 8), 0x260: ("int[2]", 8), 0x270: ("float", 4), 0x280: ("float", 4),
+             0x290: ("float", 4)}
+APPROVED = ("gc_one", "gc_multi", "gc_ptr", "gc_ptr2")  # gc_nb waits for the user
 SOURCE = f"""// @socom-artifact defines .data socom:data:{hex(P + 0x2A0)}
 // @socom-artifact defines .bss socom:data:{hex(P + 0x404)}
 // @socom-artifact defines .bss socom:data:{hex(P + 0x408)}
@@ -91,6 +103,12 @@ SOURCE = f"""// @socom-artifact defines .data socom:data:{hex(P + 0x2A0)}
 // @socom-artifact defines .bss socom:data:{hex(P + 0x438)}
 // @socom-artifact defines .bss socom:data:{hex(P + 0x440)}
 // @socom-artifact defines .bss socom:data:{hex(P + 0x450)}
+// @socom-artifact defines .bss socom:data:{hex(P + 0x460)}
+// @socom-artifact defines .bss socom:data:{hex(P + 0x464)}
+// @socom-artifact defines .bss socom:data:{hex(P + 0x468)}
+// @socom-artifact defines .bss socom:data:{hex(P + 0x46C)}
+// @socom-artifact defines .bss socom:data:{hex(P + 0x470)}
+// @socom-artifact defines .bss socom:data:{hex(P + 0x474)}
 
 /* @socom-skeleton stub gs_arr */
 static float gs_arr[2] = {{1.0f, 2.0f}};
@@ -126,6 +144,28 @@ static CVt gvt;
 
 /* @socom-skeleton stub gvb */
 static CVb gvb;
+
+/* @socom-skeleton stub gs_fw */
+static int gs_fw = 0x42c40000;
+
+/* @socom-skeleton stub gs_fr */
+static int gs_fr;
+
+/* @socom-skeleton stub gs_fs */
+static int gs_fs;
+
+/* @socom-skeleton stub gs_fsw */
+static int gs_fsw;
+
+void drain()
+{{
+	u32 tadr;
+	tadr = 1;
+}}
+
+/* @socom-skeleton stub locals */
+/* port: element type unproven (the earlier port had int) */
+static void *locals;
 """
 
 
@@ -138,6 +178,11 @@ def words_of(base: int) -> list[int]:
     words[0x60 // 4:0x60 // 4 + 3] = [asm.lw(asm.V0, 4, asm.A0), asm.JR_RA, asm.NOP]
     words[0x80 // 4:0x80 // 4 + 3] = [asm.lw(asm.V0, 4, asm.A0), asm.JR_RA, asm.NOP]
     words[0xA0 // 4:0xA0 // 4 + 3] = [asm.sw(asm.ZERO, 8, asm.A0), asm.JR_RA, asm.NOP]
+    # an int read by the FPU as a float, one converted, one stored from cvt.w.s, one stored from add.s
+    words[0xC0 // 4:0xC0 // 4 + 11] = [asm.lui(asm.AT, hi), asm.i_type(LWC1, asm.AT, 2, 0x460), cop1_s(0x00, 4, 2, 2),
+                                       asm.i_type(LWC1, asm.AT, 6, 0x464), cvt_s_w(6, 6), cop1_s(0x24, 8, 4, 0),
+                                       asm.i_type(SWC1, asm.AT, 8, 0x468), cop1_s(0x00, 10, 4, 4),
+                                       asm.i_type(SWC1, asm.AT, 10, 0x46C), asm.JR_RA, asm.NOP]
     words[0x220 // 4] = base + 0x300  # gc_ptr -> the string
     words[0x2A0 // 4:0x2A0 // 4 + 2] = [0x3F800000, 0x40000000]
     data = bytearray(struct.pack("<256I", *words))
@@ -172,6 +217,7 @@ def world(tmp_path):
         {"class": "CVb", "verdict": "changed", "kind": "vtable", "sureness": "proven", "source": "test", "note": "-",
          "evidence": "primary vtable 5 slots at 0x300b00 in the prototype, 4 at 0x400b00 in the release"}]),
         encoding="utf-8", newline="\n")
+    approve(tmp_path, [f"{hex(R + o)}\t{s}\tglobals\tuser\t2026-11-28\tthe list" for o, _, s in OBJECTS if s in APPROVED])
     (tmp_path / "src" / "gamez" / "zTest").mkdir(parents=True)
     (tmp_path / OWNER).write_text(SOURCE, encoding="utf-8")
     entries = [{"address": hex(R + o), "prototype": hex(P + o), "symbol": s, "module": "gamez/zTest",
@@ -184,6 +230,11 @@ def world(tmp_path):
     (tmp_path / gt.GLOBALS_PLAN).parent.mkdir(parents=True)
     (tmp_path / gt.GLOBALS_PLAN).write_text(names.canonical(body), encoding="utf-8", newline="\n")
     return tmp_path
+
+
+def approve(root, lines):
+    (root / gt.APPROVALS).write_text("\t".join(gt.APPROVAL_COLUMNS) + "\n" + "".join(x + "\n" for x in lines),
+                                     encoding="utf-8", newline="\n")
 
 
 def images():
@@ -211,7 +262,7 @@ def ghidra(**kw):
               R + 0x218: ("undefined4", 4), R + 0x220: ("pointer", 4), R + 0x230: ("undefined4", 4),
               R + 0x240: ("undefined4", 4), R + 0x250: ("string", 8), R + 0x260: ("undefined4", 4),
               R + 0x264: ("pointer", 4), R + 0x270: ("undefined4", 4), R + 0x274: ("int", 4),
-              R + 0x27C: ("undefined8", 8), R + 0x300: ("string", 8)}
+              R + 0x27C: ("undefined8", 8), R + 0x290: ("undefined8", 8), R + 0x300: ("string", 8)}
     r.refs_from = {R + 0x220: [(R + 0x300, "DATA")], R + 0x230: [(R + 0x304, "DATA")]}
     r.refs_to = {R + 0x200: ["From 00400000 in use [READ]"], R + 0x214: ["From 00400004 in use [READ]"]}
     for o, _, s in OBJECTS:
@@ -274,7 +325,17 @@ def test_source_group_plans_scalars_pointers_arrays_and_instances(tmp_path):
     assert entry(plan, "init$12")["reason"].startswith("source: a compiler guard flag")
     assert entry(plan, "gs_noacc")["reason"] == "source: no release access to confirm a scalar or pointer the source declares"
     s = plan["summary"]
-    assert s["withheld_by_group"]["source: source: skeleton placeholder"] == 1
+    assert s["withheld_by_group"]["source: source: skeleton placeholder"] == 2  # gs_ph and locals
+    assert "says the type is unproven or a guess" in entry(plan, "locals")["reason"]
+    assert "declares tadr as an automatic local, not the static object tadr$7" in entry(plan, "tadr$7")["reason"]
+    # integers the FPU reads or writes
+    assert entry(plan, "gs_fw")["reason"].startswith("layout: release load at 0x4000c4: declared int, the release uses "
+                                                     "the word as a float (lwc1 at 0x4000c4, then 0x4000c8 uses f2")
+    assert entry(plan, "gs_fr")["type"]["name"] == "int"  # lwc1 then cvt.s.w
+    assert entry(plan, "gs_fs")["type"]["name"] == "int"  # swc1 from cvt.w.s
+    assert "swc1 at 0x4000e0 stores f10 from 0x4000dc, not from cvt.w.s" in entry(plan, "gs_fsw")["reason"]
+    assert [x["symbol"] for x in plan["source_defects"]] == ["gs_fw", "gs_fsw"]
+    assert s["source_defects"] == 2
 
 
 # --- decision 3: vtable-only rows --------------------------------------------------------------------
@@ -316,6 +377,9 @@ def test_clear_plan_guards(tmp_path):
     assert nb["clear"]["neighbours"]["after"] == [hex(R + 0x274), 4, "int"]
     assert "laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at" in nb["comment"]["line"]
     assert plan["summary"]["clear"]["objects"] == 5 and plan["globals_plan"]["decisions"] == len(DECISIONS)
+    assert "reaches outside" in entry(plan, "gc_tail")["reason"]  # an item that starts inside and reaches past
+    assert plan["summary"]["clear"]["approved_by_group"] == {"globals": 4}
+    assert nb["clear"]["approved"] is False and nb["clear"]["approval"] == gt.NOT_APPROVED
 
 
 def test_bridge_client_clear_allowance():
@@ -351,7 +415,8 @@ def test_clear_apply_reads_back_and_records(tmp_path):
     g = ghidra()
     root, plan, path = plan2(tmp_path, g)
     dry = gt.apply(root, path, reader(g), dry_run=True, groups=("globals",), clear=True)
-    assert not dry["stopped"] and dry["counts"] == {gl.TYPE: 5, gt.CLEAR: 7, gt.REFERENCE: 1, gt.TYPE_COMMENT: 5}
+    assert not dry["stopped"] and dry["counts"] == {gl.TYPE: 4, gt.CLEAR: 6, gt.REFERENCE: 1, gt.TYPE_COMMENT: 4}
+    assert dry["clear_not_approved_by_the_user_yet"] == {"globals": 1}
     assert {w["body"]["clear_existing"] for w in dry["would_write"] if w.get("endpoint") == "apply_data_type"} == {True}
     plain = gt.apply(root, path, reader(g), dry_run=True, groups=("source",))
     assert all(not w.get("body", {}).get("clear_existing") for w in plain["would_write"])
@@ -368,6 +433,7 @@ def test_clear_apply_reads_back_and_records(tmp_path):
     assert r.refs_from[R + 0x230] == [(R + 0x304, "DATA")]  # re-added
     assert r.refs_to[R + 0x214] == ["From 00400004 in use [READ]"]  # references to the range stay
     assert r.labels[R + 0x270] == ["gc_nb"] and r.plates[R + 0x200].split("\n")[0].startswith("Release data map:")
+    assert r.data[R + 0x270] == ("undefined4", 4)  # gc_nb: planned, not approved, not cleared
     rows = names.read_record(root)
     assert rows[(hex(R + 0x214), gt.CLEAR)]["value"].startswith("undefined4, 4 bytes, cleared for PNT")
     assert rows[(hex(R + 0x210), gl.TYPE)]["state"] == f"unsaved {done['report']}"
@@ -386,7 +452,7 @@ def test_clear_apply_reads_back_and_records(tmp_path):
     assert e["type"]["present"] is True and e["step_c"] is None
     # a second run changes nothing
     again = gt.apply(root, path, clear_client(plan, g), dry_run=False, groups=("globals",), clear=True)
-    assert again["written"] == [] and again["unchanged"]["type"] == 5
+    assert again["written"] == [] and again["unchanged"]["type"] == 4
 
 
 def test_clear_stops_before_when_the_range_changed(tmp_path):
@@ -413,6 +479,61 @@ def test_a_refused_create_rolls_the_clear_back(tmp_path):
     out = gt.confirm_saved(root, root / gt.OUT / done["report"], reader(g), today="2026-11-29")
     assert out["sent_but_not_in_the_program"] == 4  # the type row and the three clear rows
     assert (hex(R + 0x214), gt.CLEAR) not in names.read_record(root)
+
+
+def test_only_approved_clears_are_laid(tmp_path):
+    g = ghidra()
+    root, plan, path = plan2(tmp_path, g)
+    allowance = gt.clear_allowance(plan, ("globals",))
+    assert (hex(R + 0x270), "float") not in allowance["types"] and len(allowance["types"]) == 4
+    done = gt.apply(root, path, clear_client(plan, g, only={hex(R + 0x270)}), dry_run=False, groups=("globals",),
+                    clear=True, only={hex(R + 0x270)})
+    assert done["stop_kind"] == "StopBefore" and gt.NOT_APPROVED in done["stopped"] and done["sent"] == []
+    # the approval file is an input of the plan: another one needs a replan
+    approve(root, ["globals\t*\tuser\t2026-11-29\tevery clear of the group"])
+    with pytest.raises(names.Refused, match="clear-approved.tsv: replan"):
+        gt.apply(root, path, reader(g), dry_run=True, groups=("globals",), clear=True)
+    release, prototype = images()
+    debug = dwarf1.Debug(encode([node(dwarf1.TAG_UNIT, a_name("Z:\\dev\\gamez\\ztest\\x.cpp"))]))
+    plan = gt.build_plan(root, reader(g), None, release_image=release, prototype_image=prototype, debug=(debug, {}))
+    assert entry(plan, "gc_nb")["clear"]["approved"] is True and "every clear of globals" in entry(plan, "gc_nb")["clear"]["approval"]
+    # a row whose symbol is not the planned object's approves nothing
+    approve(root, [f"{hex(R + 0x270)}\tother_name\tglobals\tuser\t2026-11-29\t-"])
+    plan = gt.build_plan(root, reader(g), None, release_image=release, prototype_image=prototype, debug=(debug, {}))
+    assert entry(plan, "gc_nb")["clear"]["approved"] is False and "names other_name" in entry(plan, "gc_nb")["clear"]["approval"]
+    with pytest.raises(names.Refused, match="needs who approved it"):
+        approve(root, ["dwarf\t*"])
+        gt.read_approvals(root)
+
+
+def test_a_clear_waits_while_analysis_runs(tmp_path):
+    g = ghidra()
+    root, plan, path = plan2(tmp_path, g)
+    client = clear_client(plan, g, only={hex(R + 0x200)})
+    original = client.get_analysis_status
+    calls = []
+
+    def busy_at_the_write(q):  # idle for the preflight, busy right before the clear
+        answer = original(q)
+        if q["program"] != gb.RELEASE_PATH:
+            return answer
+        calls.append(1)
+        return dict(answer, analyzing=len(calls) > 1)
+    client.get_analysis_status = busy_at_the_write
+    done = gt.apply(root, path, client, dry_run=False, groups=("globals",), clear=True, only={hex(R + 0x200)})
+    assert done["stop_kind"] == "StopBefore" and "analysis is not idle" in done["stopped"] and done["sent"] == []
+    assert g.release.data[R + 0x200] == ("undefined4", 4)
+
+
+def test_the_fake_clear_widens_the_end_like_clearcodeunits():
+    g = ghidra()
+    r = g.release
+    r.data[R + 0x2C0] = ("undefined8", 8)
+    r.refs_from[R + 0x2C4] = [(R + 0x300, "DATA")]
+    g.clear_code_units(r, R + 0x2BC, R + 0x2C1)  # the end lies inside the item: it goes whole, with its reference
+    assert R + 0x2C0 not in r.data and R + 0x2C4 not in r.refs_from
+    answer = g.post_apply_data_type(r, {"address": hex(R + 0x214), "type_name": "int", "clear_existing": False})
+    assert answer == {"error": f"Error applying data type: Conflicting data exists at address {R + 0x214:08x}"}
 
 
 def test_placeholder_rule_and_slot_counts():

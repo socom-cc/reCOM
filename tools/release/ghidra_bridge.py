@@ -99,10 +99,17 @@ GLOBALTYPES_WRITES = frozenset({"apply_data_type", "set_comment"})
 # 2026-11-28): the only place apply_data_type goes with clear_existing true. DataTypeService.applyDataType
 # then runs, in one transaction that is rolled back when createData throws (SwingThreadingStrategy
 # ends it with commit false), Listing.clearCodeUnits(address, address + length - 1, false) and
-# Listing.createData; CodeManager.clearCodeUnits widens the start to the code unit holding it,
-# removes every reference FROM the range (of any type and source), its equates, data settings and
-# code units (each item starting in the range, whole), keeps the comments, the symbols and every
-# reference TO the range, and clears no context. The client lets it through only for an (address,
+# Listing.createData; CodeManager.clearCodeUnits widens the start to the code unit holding it and the
+# END to the last address of the code unit holding the end (adjustEndForDelaySlot returns
+# cu.getMaxAddress() for any code unit, data included): an item that starts inside the range and
+# reaches past it would go whole, with its references, and nothing would re-create the bytes after
+# the range; globaltypes.py prevents it (clear_items_guard in the plan, the exact match of the live
+# items with the planned ones before the write). The start cannot reach the previous object: at an
+# offcut address getCodeUnitAt gives none, nothing is cleared and createData fails with a conflict.
+# It removes every reference FROM the widened range (of any type and source), its equates, data
+# settings and code units, keeps the comments, the symbols and every reference TO the range, and
+# clears no context. The rollback of a refused create holds only while no other transaction is open,
+# so the tool reads analysis_status idle before every clear write. The client lets it through only for an (address,
 # type name) the run's plan allows, once each, and add_memory_reference only for a planned re-add.
 CLEAR_WRITES = frozenset({"apply_data_type", "set_comment", "add_memory_reference"})
 # The only write the references step sends (tools/release/references.py); it saves nothing.

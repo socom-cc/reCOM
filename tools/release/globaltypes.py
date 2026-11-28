@@ -110,6 +110,9 @@ PLACEHOLDERS = Path("docs/release/ghidra-types.tsv")
 FUNCTION_MAP = Path("docs/release/function-map.tsv")
 PROTOTYPE_ELF = Path("support/socom.elf")
 GLOBALS_PLAN = Path("build/release/globals/plan-all.json")
+APPROVALS = Path("docs/release/clear-approved.tsv")
+APPROVAL_COLUMNS = ("release_address", "symbol", "group", "approved_by", "date", "note")
+NOT_APPROVED = "clear not approved by the user yet"
 PLAN_KIND = "socom-release-globaltypes-plan"
 PLAN_SCHEMA = 2  # 2: groups source and globals, the clear entries, accepted and vtable-only layout rows
 TYPE_DWARF, TYPE_CODE, TYPE_COMMENT = "data-type-dwarf", "data-type-code", "data-type-comment"
@@ -144,6 +147,57 @@ WHAT_TO_DO = gl.WHAT_TO_DO
 
 def text_sha(path: Path) -> str:
     return sha256_text(path.read_text(encoding="utf-8").replace("\r\n", "\n")) if path.is_file() else "-"
+
+
+def read_approvals(root: Path) -> dict:
+    """The clears the user approved (``docs/release/clear-approved.tsv``): rows by release address
+    (with the symbol the user saw), and group-wide rows ``<group>\t*\t<approved by>\t<date>\t<note>``
+    that approve every clear of a group that passes the guards."""
+
+    path = root / APPROVALS
+    out = {"addresses": {}, "groups": {}}
+    if not path.is_file():
+        return out
+    lines = path.read_text(encoding="utf-8").replace("\r\n", "\n").splitlines()
+    if not lines or tuple(lines[0].split("\t")) != APPROVAL_COLUMNS:
+        raise Refused(f"{APPROVALS.as_posix()} must have the columns {APPROVAL_COLUMNS}")
+    for line in lines[1:]:
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = line.split("\t")
+        if len(cells) >= 2 and cells[1] == "*" and cells[0] in GROUPS:
+            row = dict(zip(("group", "symbol", "approved_by", "date", "note"), cells))
+            if not row.get("approved_by") or not row.get("date"):
+                raise Refused(f"{APPROVALS.as_posix()}: the group line {cells[0]} needs who approved it and when")
+            out["groups"][cells[0]] = row
+            continue
+        row = dict(zip(APPROVAL_COLUMNS, cells))
+        if not re.fullmatch(r"0x[0-9a-f]+", row.get("release_address", "")) or not row.get("symbol") \
+                or not row.get("approved_by") or not row.get("date"):
+            raise Refused(f"{APPROVALS.as_posix()}: the row {line[:60]!r} needs an address, the symbol, who "
+                          "approved it and when")
+        out["addresses"][row["release_address"]] = row
+    return out
+
+
+def mark_approvals(entries: list[dict], approvals: dict) -> None:
+    """Every planned clear says whether the user approved it: its address and symbol on a row, or its
+    group on a group-wide row."""
+
+    for e in entries:
+        c = e.get("clear")
+        if not c or not e["type"]:
+            continue
+        row = approvals["addresses"].get(e["address"])
+        if row is not None and row["symbol"] == e["symbol"]:
+            c["approved"], c["approval"] = True, f"{row['approved_by']} {row['date']}"
+        elif e["group"] in approvals["groups"]:
+            row = approvals["groups"][e["group"]]
+            c["approved"], c["approval"] = True, f"{row['approved_by']} {row['date']} (every clear of {e['group']})"
+        else:
+            c["approved"] = False
+            c["approval"] = (f"{NOT_APPROVED} (the approved row names {row['symbol']})" if row is not None
+                             else NOT_APPROVED)
 
 
 def read_placeholders(root: Path) -> frozenset[str]:
@@ -1090,6 +1144,7 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
         check_code_in_range(bridge, e, release_image)
     clears = [e for e in entries if e["type"] and e.get("clear")]
     plan_clears(bridge, clears, rel_data, rel_labels, record)
+    mark_approvals(entries, read_approvals(root))
     for e in entries:
         if e.get("clear") and not e["type"] and e.get("planned_type"):
             e["clear"].update(clear_facts(bridge, e))
@@ -1099,7 +1154,7 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
     plan = {
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
         "selection": module or "--all", "data_map_sha256": map_sha, "function_map_sha256": fmap_sha,
-        "layouts_sha256": text_sha(root / LAYOUTS),
+        "layouts_sha256": text_sha(root / LAYOUTS), "approvals_sha256": text_sha(root / APPROVALS),
         "segments": [[hx(lo), hx(hi), name] for lo, hi, name in segments],
         "changed_layouts": [dict(row, path=types.by_norm.get(key, class_path(row["class"])))
                             for key, row in sorted(changed.items())],
@@ -1114,6 +1169,12 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
         "globals_plan": None if gplan is None else {"file": gplan["file"], "plan_sha256": gplan["plan_sha256"],
                                                     "decisions": len(gplan["decisions"])},
         "source_against_applied": source_check,
+        # declarations the release's own code contradicts: for the user (src/ is not changed here)
+        "source_defects": [{"address": e["address"], "symbol": e["symbol"],
+                            "declaration": f"{e['evidence']['source']['file']}:{e['evidence']['source']['line']} "
+                                           f"{e['evidence']['source']['text'][:120]}", "finding": e["reason"]}
+                           for e in entries if e["group"] == "source" and e["evidence"].get("source")
+                           and "uses the word as a float" in (e["reason"] or "")],
     }
     plan["summary"] = summarize(plan)
     plan["plan_sha256"] = sha256_text(canonical(plan))
@@ -1193,12 +1254,13 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     entry["accesses"] = {"release": len(rel_acc), "prototype": len(pro_acc)}
     kind = types.kind(found["name"])
     scalar = entry["group"] in ("dwarf", "source") and kind in ("scalar", "pointer")
+    images = {"release": code.release_image, "prototype": code.prototype_image}
     for side, accesses in (("release", rel_acc), ("prototype", pro_acc)):
         for a in accesses:
             if a["offset"] >= length:
                 # another object (the data map's lower bound is the furthest access it gives this one)
                 continue
-            problem = access_problem(types, debug, found["name"], a, scalar)
+            problem = access_problem(types, debug, found["name"], a, scalar, images[side], side)
             if problem:
                 return withhold(entry, f"layout: {side} {a['kind']} at {hx(a['at'])}: {problem}")
     inside = [a for a in rel_acc if 0 <= a["offset"] < length]
@@ -1505,8 +1567,11 @@ def placeholder(decl: dict, proto: int) -> str | None:
         if proto and total == proto:
             return (f"{decl['file']}:{decl['line']} declares {declared_text(decl)}, an {element} array of exactly the "
                     f"symbol's {proto} bytes (the skeleton's spelling for an object of unknown type)")
-    if re.search(r"\bplaceholder\b(?! was)", decl.get("comment") or "", re.I):
+    comment = decl.get("comment") or ""
+    if re.search(r"\bplaceholder\b(?! was)", comment, re.I):
         return f"the comment at {decl['file']}:{decl['line']} calls the declaration a placeholder"
+    if re.search(r"\b(unproven|not proven|guess(?:ed|es)?|unknown type)\b", comment, re.I):
+        return f"the comment at {decl['file']}:{decl['line']} says the type is unproven or a guess"
     return None
 
 
@@ -1594,7 +1659,74 @@ def opcode_problem(name: str, a: dict) -> str | None:
     return None
 
 
-def access_problem(types: Types, debug, name: str, a: dict, scalar: bool) -> str | None:
+COP1, FMT_S, FMT_W = 0x11, 0x10, 0x14
+CVT_S, CVT_D, CVT_W, TRUNC_W = 0x20, 0x21, 0x24, 0x0D
+S_READS_FS_ONLY = frozenset({0x05, 0x06, 0x07, 0x24, 0x0D})  # abs, mov, neg, cvt.w, trunc.w
+S_READS_FT_ONLY = frozenset({0x04})  # sqrt.s fd, ft (R5900)
+S_NO_DEST = frozenset(range(0x30, 0x40)) | frozenset({0x18, 0x19, 0x1A, 0x1B})  # compares; adda/suba/mula/madda (ACC)
+JR_RA = 0x03E00008
+FPU_SCAN = 64  # instructions followed from the access
+
+
+def fpu_reads_writes(word: int) -> tuple[set, set]:
+    """(FPU registers an instruction reads, those it writes), for the integer check below."""
+
+    op = word >> 26
+    ft, fs, fd = (word >> 16) & 31, (word >> 11) & 31, (word >> 6) & 31
+    if op == FPU_LOAD:
+        return set(), {ft}
+    if op == FPU_STORE:
+        return {ft}, set()
+    if op != COP1:
+        return set(), set()
+    rs, funct = (word >> 21) & 31, word & 63
+    if rs == 0x00:  # mfc1 rt, fs
+        return {fs}, set()
+    if rs == 0x04:  # mtc1 rt, fs
+        return set(), {fs}
+    if rs in (FMT_S, FMT_W):
+        reads = {fs} if funct in S_READS_FS_ONLY or rs == FMT_W else {ft} if funct in S_READS_FT_ONLY else {fs, ft}
+        return reads, set() if funct in S_NO_DEST else {fd}
+    return set(), set()
+
+
+def fpu_integer_problem(image, name: str, a: dict, side: str) -> str | None:
+    """An integer whose word an FPU load reads is an integer only when that register goes through
+    ``cvt.s.w`` (or ``cvt.d.w``) before any other FPU use; an integer an FPU store writes must come
+    from ``cvt.w.s`` (or ``trunc.w.s``). Followed in straight line from the access (up to ``jr ra``
+    or FPU_SCAN instructions), branches not taken into account."""
+
+    if image is None or name not in ("int", "uint") or a["opcode"] not in (FPU_LOAD, FPU_STORE):
+        return None
+    at = a["at"]
+    if not image.contains(at):
+        return None
+    register = (image.word(at) >> 16) & 31
+    float_use = f"declared {name}, the {side} uses the word as a float"
+    if a["opcode"] == FPU_LOAD:
+        for k in range(1, FPU_SCAN):
+            w = image.word(at + 4 * k) if image.contains(at + 4 * k) else JR_RA
+            if w >> 26 == COP1 and (w >> 21) & 31 == FMT_W and w & 63 in (CVT_S, CVT_D) and (w >> 11) & 31 == register:
+                return None
+            reads, writes = fpu_reads_writes(w)
+            if register in reads:
+                return f"{float_use} (lwc1 at {hx(at)}, then {hx(at + 4 * k)} uses f{register} without cvt.s.w)"
+            if register in writes or w == JR_RA:
+                return None
+        return None
+    for k in range(1, FPU_SCAN):
+        w = image.word(at - 4 * k) if image.contains(at - 4 * k) else JR_RA
+        if w == JR_RA:
+            break
+        reads, writes = fpu_reads_writes(w)
+        if register in writes:
+            if w >> 26 == COP1 and (w >> 21) & 31 == FMT_S and w & 63 in (CVT_W, TRUNC_W):
+                return None
+            return f"{float_use} (swc1 at {hx(at)} stores f{register} from {hx(at - 4 * k)}, not from cvt.w.s)"
+    return f"{float_use} (swc1 at {hx(at)} stores f{register}, whose source is not found)"
+
+
+def access_problem(types: Types, debug, name: str, a: dict, scalar: bool, image=None, side: str = "release") -> str | None:
     """Width, opcode class (scalars of the debug group) and bit mask of one access against a type."""
 
     if a["offset"] < 0:
@@ -1602,6 +1734,8 @@ def access_problem(types: Types, debug, name: str, a: dict, scalar: bool) -> str
     problem = types.check_access(name, a["offset"], a["width"])
     if problem is None and scalar:
         problem = opcode_problem(name, a)
+    if problem is None and scalar:
+        problem = fpu_integer_problem(image, name, a, side)
     if problem is None and a.get("bits") is not None:
         problem = types.check_bits(debug, name, a["offset"], a["width"], a["bits"])
     return problem
@@ -1641,7 +1775,8 @@ def check_existing(record: dict, rows: list[dict], code: Code, types: Types, cha
             for a in accesses:
                 if a["offset"] >= length:
                     continue
-                problem = access_problem(types, debug, name, a, scalar)
+                problem = access_problem(types, debug, name, a, scalar,
+                                         code.release_image if side == "release" else code.prototype_image, side)
                 if problem:
                     findings.append(f"{side} {a['kind']} at {hx(a['at'])}: {problem}")
                     break
@@ -2180,7 +2315,12 @@ def summarize(plan: dict) -> dict:
                   "recreated_by_the_type": sum(len(e["clear"]["recreated"]) for e in clears),
                   "re_added": sum(len(e["clear"]["re_add"]) for e in clears),
                   "references_to_the_ranges": sum(sum(e["clear"]["references_to"].values()) for e in clears),
-                  "withheld": sum(1 for e in entries if e.get("clear") and not e["type"])},
+                  "withheld": sum(1 for e in entries if e.get("clear") and not e["type"]),
+                  "approved_by_group": dict(sorted(Counter(e["group"] for e in clears
+                                                           if e["clear"].get("approved")).items())),
+                  "not_approved_by_group": dict(sorted(Counter(e["group"] for e in clears
+                                                               if not e["clear"].get("approved")).items()))},
+        "source_defects": len(plan["source_defects"]),
         "source_only_before": sum(1 for e in entries if e["group"] == "source"),
         "comments_planned": sum(1 for e in planned if e["comment"] and e["comment"]["before"] != e["comment"]["text"]),
         "changed_layout_classes": len(plan["changed_layouts"]),
@@ -2210,12 +2350,12 @@ def plan_markdown(plan: dict) -> str:
     clear = [e for e in plan["entries"] if e["type"] and e.get("clear")]
     if clear:
         lines += ["", "## Planned over a clear (`--clear`)", "",
-                  "| Release | Symbol | Group | Type | Items cleared | References removed / made again / re-added | To |",
-                  "|---|---|---|---|---|---|---|"]
+                  "| Release | Symbol | Group | Type | Items cleared | References removed / made again / re-added | To | Approved |",
+                  "|---|---|---|---|---|---|---|---|"]
         lines += [f"| {e['address']} | `{e['symbol']}` | {e['group']} | `{e['type']['path']}` | "
                   f"{', '.join(i['type'] + '@' + i['address'] for i in e['clear']['items'])} | "
                   f"{len(e['clear']['references_from'])} / {len(e['clear']['recreated'])} / {len(e['clear']['re_add'])} | "
-                  f"{sum(e['clear']['references_to'].values())} |" for e in clear]
+                  f"{sum(e['clear']['references_to'].values())} | {e['clear'].get('approval', '-')} |" for e in clear]
     held = [e for e in plan["entries"] if e.get("clear") and not e["type"]]
     if held:
         lines += ["", "## Clear withheld", "", "| Release | Symbol | Reason |", "|---|---|---|"]
@@ -2225,6 +2365,11 @@ def plan_markdown(plan: dict) -> str:
                   "|---|---|---|---|"]
         lines += [f"| `{v['class']}` | {v['slots']} | {'holds' if v['holds'] else 'withheld'} | {v['evidence']} |"
                   for v in plan["vtable_classes"]]
+    if plan["source_defects"]:
+        lines += ["", "## Source declarations the release contradicts (for the user; src/ unchanged)", "",
+                  "| Release | Symbol | Declaration | Finding |", "|---|---|---|---|"]
+        lines += [f"| {x['address']} | `{x['symbol']}` | {x['declaration']} | {x['finding']} |"
+                  for x in plan["source_defects"]]
     sa = plan["source_against_applied"]
     if sa["contradictions"] or sa["spelling"]:
         lines += ["", "## Types laid already that the source declares otherwise (listed, not acted on)", "",
@@ -2265,6 +2410,8 @@ def load_plan(path: Path, root: Path) -> dict:
         raise Refused(f"{path.name} was made from another {gl.DATA_MAP.as_posix()}: replan")
     if plan.get("function_map_sha256") != text_sha(root / FUNCTION_MAP):
         raise Refused(f"{path.name} was made from another {FUNCTION_MAP.as_posix()}: replan")
+    if plan.get("approvals_sha256") != text_sha(root / APPROVALS):
+        raise Refused(f"{path.name} was made from another {APPROVALS.as_posix()}: replan")
     if plan.get("layouts_sha256") != text_sha(root / LAYOUTS):
         raise Refused(f"{path.name} was made from another {LAYOUTS.as_posix()}: replan")
     return plan
@@ -2284,10 +2431,25 @@ class Applier(gl.Applier):
 
     def run(self) -> None:
         def keep(e):
-            return e["group"] in self.groups and bool(e.get("clear")) == self.clear
+            if not (e["group"] in self.groups and bool(e.get("clear")) == self.clear):
+                return False
+            if self.clear and e["type"] and not e["clear"].get("approved"):
+                self.not_approved[e["group"]] += 1  # the user's decision covers the list they saw only
+                return False
+            return True
+        self.not_approved = Counter()
         self.plan_entries = self.plan["entries"]
         self.plan = dict(self.plan, entries=[e if keep(e) else dict(e, type=None, comment=None)
                                              for e in self.plan["entries"]])
+        if self.clear:
+            held = sorted(e["address"] for e in self.plan_entries if e["address"] in self.only and e["type"]
+                          and e.get("clear") and not e["clear"].get("approved"))
+            if held:
+                raise sg.StopBefore(f"--only {held[0]}: {NOT_APPROVED} ({APPROVALS.as_posix()}): {AFTER_NOTHING}")
+            if self.only:  # the counts are for the selection
+                self.not_approved = Counter(e["group"] for e in self.plan_entries if e["group"] in self.groups
+                                            and e["address"] in self.only and e["type"] and e.get("clear")
+                                            and not e["clear"].get("approved"))
         super().run()
 
     def entry(self, entry: dict) -> bool:
@@ -2455,6 +2617,11 @@ class Applier(gl.Applier):
         old = {(int(i["address"], 16), i["length"], i["type"]) for i in c["items"]}
         want = (address, n, t["name"])
         if not self.dry_run:
+            # the clear is undone with a refused create only while no other transaction is open
+            status = self.bridge.get("analysis_status", gb.RELEASE_PROGRAM)
+            if not isinstance(status, dict) or status.get("analyzing") is not False:
+                raise sg.StopBefore(f"{entry['address']}: analysis is not idle ({str(status)[:120]}), the clear "
+                                    f"waits: {AFTER_NOTHING}")
             self.attempted.extend(cleared)  # recorded with the type even when the write stops the run
         if self.send(item, "apply_data_type", lambda a: gl.ok_type(a, entry), address=entry["address"],
                      type_name=t["name"], clear_existing=True, strict_mode="off") is None:
@@ -2593,8 +2760,8 @@ def clear_allowance(plan: dict, groups, only=frozenset()) -> dict:
     """What the bridge client's clear allowance lets through for this run: each planned (address,
     type) once, and each planned re-added reference."""
 
-    chosen = [e for e in plan["entries"] if e["type"] and e.get("clear") and e["group"] in set(groups)
-              and (not only or e["address"] in only)]
+    chosen = [e for e in plan["entries"] if e["type"] and e.get("clear") and e["clear"].get("approved")
+              and e["group"] in set(groups) and (not only or e["address"] in only)]
     return {"types": frozenset((e["address"], e["type"]["name"]) for e in chosen),
             "references": frozenset((r["from"], r["to"], r["type"]) for e in chosen for r in e["clear"]["re_add"])}
 
@@ -2649,6 +2816,7 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
         "unchanged": dict(sorted(applier.unchanged.items())), "skipped": applier.skipped,
         "analysis_changes": applier.analysis_changes, "differences_after_the_stop": applier.after_stop,
         "references_made": applier.references,
+        NOT_APPROVED.replace(" ", "_"): dict(sorted(getattr(applier, "not_approved", Counter()).items())),
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(canonical(result), encoding="utf-8", newline="\n")
