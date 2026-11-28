@@ -227,7 +227,7 @@ declaration whose comment calls its type unproven is withheld; analysis must be 
 clear write.
 
 During the review the reviewer sent one write by mistake (0x48d098, `pointer` to `char *`, never
-saved). The user undone it in the Ghidra window; the whole program then matched the reviewer's
+saved). The user undid it in the Ghidra window; the whole program then matched the reviewer's
 baseline, and only then was the plan made again (68e3a4d0: the reviewed plan minus the five
 entries the fixes withhold).
 
@@ -244,7 +244,7 @@ entries the fixes withhold).
 |---|---|---|
 | pilot, 14 steps | 16 | `dilr0` with the accepted difference on its plate; a vtable-only class; `COverlayLine[60]`; four source entries; seven clears, among them a pointer item whose reference came back, a clear right before a labelled neighbour and a 2,332-byte table; every check clean |
 | debug data and registrations | 62 | no stop; check clean |
-| source, four batches (50, 150, 372) | 572 | no stop; check clean |
+| source, three batches (50, 150, 372) | 572 | no stop; check clean |
 | clears: debug data (20, 54), globals step (16), source (20, 122) | 232 | no stop; check clean |
 | `dilr` (0x44b0b0), `DiIntersect *[50]` | 1 | plannable once its 50 targets were typed; its 50 references made as predicted; check clean |
 
