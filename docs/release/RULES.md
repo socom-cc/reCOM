@@ -677,6 +677,122 @@ python tools/release/references.py --discard-unsaved build/release/references/pl
 - **Not visible through the bridge**: the operand index and source of a stored reference (a pilot
   checks them in the Ghidra window), and the listing's operand display.
 
+## Stage 3: types for globals from the debug data
+
+The named globals the globals step left untyped get a type from the prototype's debug data or from
+release code that names their class, with `tools/release/globaltypes.py`, through two ordinary
+bridge writes (no script, no label, nothing cleared or saved). A tool of its own beside
+`globals.py`: other sources, other guards, another record kind; it reuses that step's readers and
+its one type write.
+
+```powershell
+python tools/release/globaltypes.py --plan gamez/zCamera        # or: --plan --all
+python tools/release/globaltypes.py --layouts                    # the derived changed-layout list, under build/
+python tools/release/globaltypes.py --apply build/release/globaltypes/plan-gamez-zCamera.json --dry-run
+python tools/release/globaltypes.py --apply build/release/globaltypes/plan-all.json --yes [--batch N] [--only 0x..] [--check-every N] [--groups dwarf,code]
+python tools/release/globaltypes.py --confirm-saved build/release/globaltypes/plan-all.apply-001.json
+python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/plan-all.apply-001.json
+```
+
+- **What the bridge does** (plugin 6.0.0 and Ghidra 12.1.4, read from the classes):
+  `apply_data_type` (`DataTypeService.applyDataType`) resolves the name with
+  `ServiceUtils.resolveDataType`: the well-known names first (`uint16` is a 2-byte `ushort` there,
+  so a 128-bit type is never sent), the root `/<name>`, the first type of any category whose name
+  equals it with case ignored, then `T[n]` as `new ArrayDataType(T, n)` (one dimension only:
+  `T[a][b]` the table lacks is an unknown type) and `T *` as `new PointerDataType(T)` (a `T` it
+  cannot find becomes `void *`, so the tool sends a built name only on a `T` that resolves to its
+  own path). With `clear_existing` false it calls `Listing.createData`:
+  `CodeManager.createCodeUnit` clones the type into the program (a type of the table is itself),
+  refuses zero length and any overlap, stores the data under `DataTypeManagerDB.getResolvedID`,
+  i.e. `resolve`: a type of the table returns itself (`contains`); a new array or pointer has no
+  source archive, so `resolveDataTypeNoSource` adds one `ArrayDB` or `PointerDB` record in its
+  element's category, and nothing else, since the element is already the table's (no composite
+  is ever added). Then `addDataReferences` adds a DATA reference from every pointer component whose
+  value is not 0 or all ones (none in `.bss`, which has no stored value). References to addresses
+  inside the new item are not touched (they are stored at their source); their targets show the
+  dynamic name `<item>.<member>` or `<item>[i]` (`SymbolUtilities.getDynamicDataName`) where
+  they showed `DAT_..`. `set_comment` replaces the plate.
+- **Which globals**: a `data-label` row of the record on a committed pair of `data-map.tsv` whose
+  release address holds no data item (an item that starts there and is not analysis `undefined`
+  counts as typed already).
+- **Sources**, in this order, each kept with its evidence in the plan; the groups are planned and
+  applied apart (`--groups`):
+  - `dwarf`: the prototype ELF's DWARF 1 variable records with a fixed address (`dwarf1.variables`:
+    global variables, file statics, function statics; 1,570 records at 962 addresses), every record
+    at the prototype address naming the pair's symbol (`name`, its mangled name or `name$N`) and
+    resolving to one type. Fundamental types as the lane spells them (`dwarf1.FUNDAMENTAL`, from the
+    stage-2 import: the EE's 64-bit long is `longlong`, signed char `schar`); Metrowerks writes
+    `bool` as unsigned char, so a 1-byte unsigned global is `bool` only where every store to it in
+    both executables stores 0 or 1 (the user's rule for proven flags), else `uchar`. Pointers
+    `T *` in `T`'s category; arrays `T[n]` in the element's category, an array of arrays named
+    outer dimension first (`DataTypeUtilities.getArrayDimensions`: `int[17][3]`); enums by name
+    and size and `get_enum_values`; composites by name and size (Metrowerks names a template
+    without its arguments; the archive spells them or adds `@<hash>`) and by their members:
+    every named member of the record at its offset (bitfields by name), every base of more than
+    one byte as a `super_` component of that type at its offset; exactly one release type must
+    match. Not resolved: anonymous types (the 8-byte RTTI records and the empty vtable structures
+    of the debug data), declarations, pointers to functions, zero-length arrays, `void` elements.
+  - `code`: for a global without a variable record, the class release code names, decided by the
+    registered destructor (`__register_global_object(&global, destructor, ..)`, through the
+    function map's pair of the destructor), else by the stored vtable at the object's start that
+    every other stored vtable is a base of (RTTI base lists of both executables); a constructor
+    called on the address only corroborates (an inlined constructor calls its first member's).
+    The prototype's witnesses at the counterpart must not name another class. The type is
+    `/project/<scopes>/<Name>`, in the table, no placeholder, a readable non-empty structure whose
+    members agree with the debug data's record of that class where one exists. A `dwarf` entry whose
+    record names a class other than the one release code decides is withheld.
+  - nothing else: a global that only a `src/` annotation defines is counted `source only`.
+- **Guards**, each with its reason: the pair (exact, or deviating with only `settled`,
+  `size-unconfirmed`, `content-changed`, `section-changed`, `pointer-changed`,
+  `constant-as-address`, `unrelocated-word`, `identical-copy`, `ref-by-new`; any other flag, a map
+  withhold, conflicting rows withhold); the name resolution above and what the write adds to the
+  table (arrays and pointers only); no placeholder type (`ghidra-types.tsv`) or pointer to one; the
+  size (the prototype symbol's size, the map's release size or its bounds, the room before the next
+  start the data map knows, the next stored label and the block end; for `.bss` the plan says the
+  size is bounded, not confirmed); the layout agreement: every load and store with a fixed target
+  into the object (`codefacts.py`: `dataflow.py` with constants, stack slots and constructor
+  results), in the release and in the prototype at the counterpart, must start a component of
+  exactly its width at some level, or be one of: the bitfield storage unit (a width up to the
+  bitfield's declared type, aligned), an unaligned `lwl`/`ldl` pair or another access inside an
+  array of scalars, an 8- or 16-byte block copy that starts and ends on members or elements. An
+  access into padding, across two members or of another width withholds. No class whose layout the
+  release changed by value (base, member, array element; `docs/release/changed-layouts.tsv` below).
+  Undefined bytes only, no code in the range; analysis data there puts the object on the clear list
+  with what a clear would drop (outgoing references of its pointer items; references to it, labels
+  and plates stay), never cleared here. In initialised data every pointer component's value is a
+  predicted reference and must not point at something analysis could define (as in the globals step).
+- **Changed layouts**: `docs/release/changed-layouts.tsv` (class, `changed` or `unchanged`, kind
+  `object` or `vtable`, sureness, evidence, source) is the user's to read and correct. The plan
+  withholds every class the file marks `changed` and every class the tool derives that the file does
+  not mark `unchanged`. Derived (`--layouts`): primary vtables of other slot counts and secondary
+  vtables at other this-offsets (paired by RTTI name); deviating constructor and destructor pairs
+  whose accesses through `this`, or whose calls placing subobjects (constructors, destructors,
+  `__destroy_arr`) at an offset, differ (proven where the release reaches past the prototype's
+  class size); `operator new` sizes before a constructor, site by site in paired functions, where
+  the prototype allocates exactly the class's size; offset-changed pairs of the data map (not
+  contradicted or withheld). A `vtable` row alone does not move a member; the default withholds it
+  too, and the user can mark it `unchanged`.
+- **Also in the plan**: the same layout check over the types the globals step laid
+  (`existing_types`), as findings for stage 4; nothing is changed for them.
+- **Apply**: the coordinator only, after a second agent reviewed the plan: the dry run first, then
+  `--yes`. The guards of the other steps (open programs, recorded SHA-256, idle analysis, plan digest,
+  data map, function map and layouts file, no unsaved rows, release program only, never a save) and
+  the memory blocks as planned. Per entry: no code there, the reference count the plan saw, no data in
+  the range, the pointer targets as planned; one `apply_data_type` (`clear_existing` false,
+  `strict_mode` off), then read back: the type name and length at the address, the reference count
+  unchanged, from each pointer component exactly the planned reference and nothing else, the type
+  table gained exactly the planned arrays and pointers, and the light snapshot of the globals step
+  (functions, defined data, labels, bookmarks) equal to the prediction; then one `set_comment`
+  writing the plate as it was plus the line `Type from the prototype's debug data: ...` or `Type
+  from code evidence: ...`, read back with the other comment kinds unchanged. Stops as in the globals
+  step (`StopBefore`, `StopAfter`, `AnalysisStop`, each with `what_to_do`).
+- **Record**: `docs/release/ghidra-applied.tsv`, kinds `data-type-dwarf` and `data-type-code` (the
+  type, path and length) and `data-type-comment` (the line added to the plate), `unsaved <report>`
+  until `--confirm-saved`. The globals step keeps the added lines when it replans its plate.
+- **Not visible through the bridge**: the dynamic names of references into the new item (read in
+  the Ghidra window or the decompiler), a reference's source and operand, and what auto-analysis
+  might do at a pointer target beyond the snapshot.
+
 ## Source
 
 - `src/` stays the single game source and the port lane's rules in `AGENTS.md` hold: assembly

@@ -122,7 +122,8 @@ just past the block).
 - **67 objects where analysis already defined untyped data** (81 items: 77 untyped scalars, 4
   pointers). Their real type would need a clear. It would drop 4 outgoing references, all of
   which the new `char *` types make again; the 559 references to these objects stay. Not built;
-  the user's decision.
+  the user's decision. The global types step (`stage3-globaltypes.md`) lists 56 objects whose debug
+  type would need a clear, 33 of them already on this list.
 - The pairs nobody can confirm: names taken from a single aligned witness carry the flag in
   their plate.
 

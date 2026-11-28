@@ -567,7 +567,9 @@ def decide_comment(entry: dict, current: dict, row: dict) -> None:
     if plate and plate != text and not plate.startswith(COMMENT_PREFIX):
         entry["comment_reason"] = "a plate comment not written by this tool is there"
         return
-    entry["comment"] = {"text": text, "type": "plate", "before": plate}
+    # the lines after the first are the global types step's (globaltypes.py): they stay
+    _, _, rest = (plate or "").partition("\n")
+    entry["comment"] = {"text": text + ("\n" + rest if rest else ""), "type": "plate", "before": plate}
 
 
 def decide_type(entry, row, bridge, image, segments, rel_data, pro_data, pro_types, rel_types, types, starts):

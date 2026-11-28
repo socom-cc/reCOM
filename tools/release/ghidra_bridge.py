@@ -92,6 +92,9 @@ STARTS_WRITES = frozenset({"disassemble_bytes", "create_function"})
 # client refuses any other form. set_global, apply_data_classification and rename_data are in no
 # set: the first two clear code units, the last applies a global naming policy.
 GLOBALS_WRITES = frozenset({"create_label", "apply_data_type", "set_comment"})
+# The only writes the global types step sends (tools/release/globaltypes.py): the type, with
+# clear_existing false as above, and the plate that names its source. No label, nothing cleared or saved.
+GLOBALTYPES_WRITES = frozenset({"apply_data_type", "set_comment"})
 # The only write the references step sends (tools/release/references.py); it saves nothing.
 # add_memory_reference (XrefCallGraphService.addMemoryReference) runs ReferenceManager.addMemoryReference
 # in one transaction; the client sends it only with a data type (READ, WRITE, DATA: a flow type could

@@ -115,7 +115,8 @@ A fresh plan has nothing left to apply.
 - **Types for named globals the prototype program left untyped.** 1,531 named globals had no type
   to carry because the prototype program has no data item there, 631 of them larger than 8 bytes.
   The debug data and the source know many of these types (`boneArchive` is a `CScriptArchive`).
-  With a type their members would read by name. Not started; the user's decision. Objects whose
-  layout changed in the release need their type corrected in stage 4 first.
+  With a type their members would read by name. Ordered by the user on 2026-11-28: tool and plan in
+  `stage3-globaltypes.md` (not applied yet). Objects whose layout changed in the release need their
+  type corrected in stage 4 first.
 - The register-offset accesses: member accesses of typed objects resolve in the decompiler once
   the object has its type, so they follow from the point above rather than from more references.

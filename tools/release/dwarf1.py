@@ -143,3 +143,234 @@ def subroutine_returns(path: Path) -> dict[int, str]:
     """Low pc -> the kind of type its DWARF subroutine record returns (``type_kind``)."""
 
     return {pc: row["return"] for pc, row in subroutines(path).items()}
+
+
+# --- variables and the types they name ------------------------------------------------------
+#
+# Read for the release lane's global types step (``globaltypes.py``). Tags, attributes, the
+# location atoms and the subscript formats are DWARF 1.1.0 (Unix International, 1993), checked
+# against the prototype: 689 global_variable and 2,656 local_variable records, of which 881 have a
+# fixed address (function or file statics); every addressed record's location is ``OP_ADDR <u32>``.
+# Metrowerks writes no typedef and no pointer_type entries: pointers and references are modifiers.
+
+TAG_ARRAY, TAG_GLOBAL_VAR, TAG_LOCAL_VAR, TAG_MEMBER, TAG_UNIT, TAG_SUBTYPE, TAG_INHERIT, TAG_MEMBER_PTR = \
+    0x01, 0x07, 0x0C, 0x0D, 0x11, 0x15, 0x1C, 0x1F
+TAG_LEXICAL = 0x0B
+AT_LOCATION, AT_BYTE_SIZE, AT_SUBSCR, AT_BIT_SIZE, AT_MANGLED = 0x0023, 0x00B6, 0x00A3, 0x00D6, 0x2008
+OP_ADDR, OP_CONST, OP_ADD = 0x03, 0x04, 0x07
+MOD_POINTER, MOD_REFERENCE, MOD_CONST, MOD_VOLATILE = 0x01, 0x02, 0x03, 0x04
+TAG_NAMES = {TAG_CLASS: "class", TAG_STRUCT: "structure", TAG_UNION: "union", TAG_ENUM: "enum"}
+# Fundamental type codes Metrowerks writes for the R5900, spelled as the prototype program spells
+# them (the stage-2 DWARF import, ``tools/_socom/type_apply.py`` FUND_TYPES, read as a fact, not
+# imported): the EE's 64-bit long is longlong; 0x8208 is GNU's FT_unsigned_long_long; 0xA510 the
+# 128-bit unsigned integer (u_long128); 0x0015 FT_boolean is bool; FT_pointer (0x000D) void *.
+FUNDAMENTAL = {
+    0x0001: ("char", 1), 0x0002: ("schar", 1), 0x0003: ("uchar", 1), 0x0004: ("short", 2), 0x0005: ("short", 2),
+    0x0006: ("ushort", 2), 0x0007: ("int", 4), 0x0008: ("int", 4), 0x0009: ("uint", 4), 0x000A: ("longlong", 8),
+    0x000B: ("longlong", 8), 0x000C: ("ulonglong", 8), 0x000D: ("void *", 4), 0x000E: ("float", 4),
+    0x000F: ("double", 8), 0x0014: ("void", None), 0x0015: ("bool", 1), 0x8008: ("longlong", 8),
+    0x8208: ("ulonglong", 8), 0xA510: ("uint128", 16)}
+
+
+class Debug:
+    """The prototype's ``.debug`` entries with their tree (parents by sibling chains)."""
+
+    def __init__(self, data: bytes):
+        self.table = entries(data)
+        self.offsets = sorted(self.table)
+        self.parent: dict[int, int] = {}
+        self.children: dict[int, list[int]] = {}
+        index = {o: i for i, o in enumerate(self.offsets)}
+        # An entry with a sibling owns the entries up to it; its first child is the next entry,
+        # each later child the sibling of the one before.
+        for offset in self.offsets:
+            sibling = self.table[offset]["attributes"].get(AT_SIBLING)
+            i = index[offset] + 1
+            kids = []
+            if sibling is not None and i < len(self.offsets) and self.offsets[i] < sibling:
+                child = self.offsets[i]
+                while child is not None and child < sibling and child in self.table:
+                    kids.append(child)
+                    self.parent[child] = offset
+                    child = self.table[child]["attributes"].get(AT_SIBLING)
+            self.children[offset] = kids
+
+    @classmethod
+    def load(cls, path: Path) -> "Debug":
+        return cls(debug_section(Path(path).read_bytes()))
+
+    def enclosing(self, offset: int, tags) -> int | None:
+        at = self.parent.get(offset)
+        while at is not None and self.table[at]["tag"] not in tags:
+            at = self.parent.get(at)
+        return at
+
+    # -- types --
+
+    def describe(self, attrs: dict, depth: int = 0) -> dict:
+        """The type an entry's type attribute names, as a tree of plain dicts:
+
+        ``{"kind": "fundamental", "code", "name", "size"}``, ``{"kind": "pointer", "to", "reference"}``,
+        ``{"kind": "array", "counts", "element", "size"}``, ``{"kind": "composite"|"enum", "tag", "name",
+        "size", "die"}``, ``{"kind": "function"}``, ``{"kind": "member-pointer"}``, ``{"kind": "void"}`` or
+        ``{"kind": "unknown", "why"}``. ``const``/``volatile`` are dropped (Ghidra types do not carry them).
+        """
+
+        if AT_FUND in attrs:
+            return self.fundamental(attrs[AT_FUND])
+        if AT_MOD_FUND in attrs:
+            block = attrs[AT_MOD_FUND]
+            return self.modified(block[:-2], self.fundamental(struct.unpack_from("<H", block, len(block) - 2)[0]))
+        if AT_USER in attrs:
+            return self.user(attrs[AT_USER], depth)
+        if AT_MOD_USER in attrs:
+            block = attrs[AT_MOD_USER]
+            ref, = struct.unpack_from("<I", block, len(block) - 4)
+            return self.modified(block[:-4], self.user(ref, depth))
+        return {"kind": "void"}
+
+    @staticmethod
+    def fundamental(code: int) -> dict:
+        if code not in FUNDAMENTAL:
+            return {"kind": "unknown", "why": f"fundamental type 0x{code:04x}"}
+        name, size = FUNDAMENTAL[code]
+        if code == 0x000D:
+            return {"kind": "pointer", "to": {"kind": "void"}, "reference": False}
+        if code == 0x0014:
+            return {"kind": "void"}
+        return {"kind": "fundamental", "code": code, "name": name, "size": size}
+
+    @staticmethod
+    def modified(mods: bytes, inner: dict) -> dict:
+        # DWARF 1: the first modifier applies to the result of the ones after it.
+        out = inner
+        for m in reversed(mods):
+            if m in (MOD_POINTER, MOD_REFERENCE):
+                out = {"kind": "pointer", "to": out, "reference": m == MOD_REFERENCE}
+            elif m not in (MOD_CONST, MOD_VOLATILE):
+                return {"kind": "unknown", "why": f"type modifier {m}"}
+        return out
+
+    def user(self, ref: int, depth: int) -> dict:
+        entry = self.table.get(ref)
+        if entry is None or depth > 16:
+            return {"kind": "unknown", "why": f"type reference 0x{ref:x} {'too deep' if entry else 'missing'}"}
+        tag, attrs = entry["tag"], entry["attributes"]
+        if tag in TAG_NAMES:
+            kind = "enum" if tag == TAG_ENUM else "composite"
+            return {"kind": kind, "tag": TAG_NAMES[tag], "name": attrs.get(AT_NAME), "size": attrs.get(AT_BYTE_SIZE),
+                    "die": ref}
+        if tag == TAG_ARRAY:
+            return self.array(ref, attrs, depth)
+        if tag == TAG_SUBTYPE:
+            return {"kind": "function"}
+        if tag == TAG_MEMBER_PTR:
+            return {"kind": "member-pointer"}
+        if tag == TAG_TYPEDEF:
+            return self.describe(attrs, depth + 1)
+        return {"kind": "unknown", "why": f"type entry tag 0x{tag:x}"}
+
+    def array(self, ref: int, attrs: dict, depth: int) -> dict:
+        data = attrs.get(AT_SUBSCR, b"")
+        counts, cursor, element = [], 0, None
+        try:
+            while cursor < len(data):
+                fmt = data[cursor]
+                cursor += 1
+                if fmt == 0x8:  # FMT_ET: the element type attribute, last
+                    encoded, = struct.unpack_from("<H", data, cursor)
+                    cursor += 2
+                    form = encoded & 0xF
+                    if form == 5:
+                        value = struct.unpack_from("<H", data, cursor)[0]
+                    elif form in (2, 6):
+                        value = struct.unpack_from("<I", data, cursor)[0]
+                    elif form == 3:
+                        size, = struct.unpack_from("<H", data, cursor)
+                        value = data[cursor + 2:cursor + 2 + size]
+                    else:
+                        raise ValueError(f"element form {form}")
+                    element = self.describe({encoded: value}, depth + 1)
+                    break
+                if fmt != 0x0:  # only FMT_FT_C_C (fundamental index, constant bounds) is decoded
+                    raise ValueError(f"subscript format {fmt}")
+                low, high = struct.unpack_from("<ii", data, cursor + 2)
+                cursor += 10
+                if low != 0 or high < low - 1:
+                    raise ValueError(f"bounds {low}..{high}")
+                counts.append(high - low + 1)
+        except (ValueError, struct.error) as exc:
+            return {"kind": "unknown", "why": f"array 0x{ref:x}: {exc}"}
+        if element is None or not counts:
+            return {"kind": "unknown", "why": f"array 0x{ref:x} without element or bounds"}
+        return {"kind": "array", "counts": counts, "element": element, "size": attrs.get(AT_BYTE_SIZE), "die": ref}
+
+    def layout(self, die: int) -> dict:
+        """Members and bases of a composite entry: ``{"members": [(name, offset, type, bit_size)],
+        "bases": [(type, offset)]}`` in record order; offsets from ``OP_CONST k OP_ADD``."""
+
+        members, bases = [], []
+        for child in self.children.get(die, []):
+            entry = self.table[child]
+            if entry["tag"] not in (TAG_MEMBER, TAG_INHERIT):
+                continue
+            attrs = entry["attributes"]
+            location = attrs.get(AT_LOCATION, b"")
+            offset = None
+            if len(location) == 6 and location[0] == OP_CONST and location[5] == OP_ADD:
+                offset, = struct.unpack_from("<I", location, 1)
+            kind = self.describe(attrs)
+            if entry["tag"] == TAG_INHERIT:
+                bases.append((kind, offset))
+            else:
+                members.append((attrs.get(AT_NAME), offset, kind, attrs.get(AT_BIT_SIZE)))
+        return {"members": members, "bases": bases}
+
+
+def type_size(debug: Debug, kind: dict) -> int | None:
+    """Bytes of a described type (pointers 4), None when the record does not say."""
+
+    k = kind["kind"]
+    if k == "pointer":
+        return 4
+    if k in ("fundamental", "composite", "enum"):
+        return kind.get("size")
+    if k == "array":
+        element = type_size(debug, kind["element"])
+        if element is None:
+            return kind.get("size")
+        total = element
+        for n in kind["counts"]:
+            total *= n
+        return total
+    return None
+
+
+def variables(debug: Debug) -> list[dict]:
+    """Every DWARF variable record with a fixed address (``OP_ADDR``): global variables, file statics
+    (a local_variable record of a compile unit) and function statics (one inside a subroutine).
+
+    ``{"die", "address", "name", "mangled", "scope", "unit", "function", "type"}``, by address then entry.
+    """
+
+    out = []
+    for offset in debug.offsets:
+        entry = debug.table[offset]
+        if entry["tag"] not in (TAG_GLOBAL_VAR, TAG_LOCAL_VAR):
+            continue
+        attrs = entry["attributes"]
+        location = attrs.get(AT_LOCATION, b"")
+        if len(location) != 5 or location[0] != OP_ADDR:
+            continue
+        address, = struct.unpack_from("<I", location, 1)
+        unit = debug.enclosing(offset, (TAG_UNIT,))
+        function = debug.enclosing(offset, (TAG_GLOBAL_SUB, TAG_SUB))
+        if entry["tag"] == TAG_GLOBAL_VAR:
+            scope = "global"
+        else:
+            scope = "function static" if function is not None else "file static"
+        out.append({"die": offset, "address": address, "name": attrs.get(AT_NAME), "mangled": attrs.get(AT_MANGLED),
+                    "scope": scope, "unit": debug.table[unit]["attributes"].get(AT_NAME) if unit is not None else None,
+                    "function": debug.table[function]["attributes"].get(AT_NAME) if function is not None else None,
+                    "type": debug.describe(attrs)})
+    return sorted(out, key=lambda v: (v["address"], v["die"]))

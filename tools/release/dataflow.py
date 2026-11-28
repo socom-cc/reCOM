@@ -135,10 +135,14 @@ def _flow(words, start: int, count: int, base: int, gp: int | None) -> list:
                         pending.append(nxt)
 
 
-def references(words, start: int, count: int, base: int, gp: int | None) -> list[Ref]:
-    """Every data-address use of the ``count`` words from index ``start`` (image base ``base``)."""
+def references(words, start: int, count: int, base: int, gp: int | None, state_in: list | None = None) -> list[Ref]:
+    """Every data-address use of the ``count`` words from index ``start`` (image base ``base``).
 
-    state_in = _flow(words, start, count, base, gp)
+    ``state_in``: register states a caller already computed over the same words (``codefacts.py``
+    adds constants to them; values of other kinds are ignored here)."""
+
+    if state_in is None:
+        state_in = _flow(words, start, count, base, gp)
     out = []
     for local in range(count):
         word = words[start + local]
