@@ -723,7 +723,8 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
     resolving to one type. Fundamental types as the lane spells them (`dwarf1.FUNDAMENTAL`, from the
     stage-2 import: the EE's 64-bit long is `longlong`, signed char `schar`); Metrowerks writes
     `bool` as unsigned char, so a 1-byte unsigned global is `bool` only where every store to it in
-    both executables stores 0 or 1 (the user's rule for proven flags), else `uchar`. Pointers
+    both executables stores 0 or 1 (the user's rule for proven flags), else `uchar`; where only
+    the prototype stores it, the plate says `bool by the prototype's stores`. Pointers
     `T *` in `T`'s category; arrays `T[n]` in the element's category, an array of arrays named
     outer dimension first (`DataTypeUtilities.getArrayDimensions`: `int[17][3]`); enums by name
     and size and `get_enum_values`; composites by name and size (Metrowerks names a template
@@ -745,7 +746,10 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
 - **Guards**, each with its reason: the pair (exact, or deviating with only `settled`,
   `size-unconfirmed`, `content-changed`, `section-changed`, `pointer-changed`,
   `constant-as-address`, `unrelocated-word`, `identical-copy`, `ref-by-new`; any other flag, a map
-  withhold, conflicting rows withhold); the name resolution above and what the write adds to the
+  withhold, conflicting rows withhold; `single-aligned` alone, where the pairing does not decide
+  the type, under rule A, a `code` entry whose class the release's own registration names, or rule
+  B, a `dwarf` entry with at least one release access, every access fitting the type in width,
+  opcode class and bit mask; the plate says which rule); the name resolution above and what the write adds to the
   table (arrays and pointers only); no placeholder type (`ghidra-types.tsv`) or pointer to one; the
   size (the prototype symbol's size, the map's release size or its bounds, the room before the next
   start the data map knows, the next stored label and the block end; for `.bss` the plan says the
@@ -755,7 +759,15 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   exactly its width at some level, or be one of: the bitfield storage unit (a width up to the
   bitfield's declared type, aligned), an unaligned `lwl`/`ldl` pair or another access inside an
   array of scalars, an 8- or 16-byte block copy that starts and ends on members or elements. An
-  access into padding, across two members or of another width withholds. No class whose layout the
+  access into padding, across two members or of another width withholds. For a scalar or pointer of
+  the debug group the opcode class too: a `float` only by FPU loads and stores or the store of a
+  constant (`sw zero`, `lui`/`ori` then `sw`); a signed 1- or 2-byte type not by `lbu`/`lhu`, an
+  unsigned one not by `lb`/`lh`; a pointer not by the FPU. A read-modify-write of a storage unit
+  (`codefacts.mask_step`: a load, `andi`/`and` with a constant or a `li` mask, `ori`/`or`, a store
+  to the same unit) must write whole bitfields of the structure holding the unit, by the debug
+  data's record (`dwarf1.bitfields`: Metrowerks' `bit_offset` is the lowest bit in the
+  little-endian unit; `get_struct_layout` prints no bit offsets); a unit with no bitfield is a
+  plain member's (`flags |= 1`). No class whose layout the
   release changed by value (base, member, array element; `docs/release/changed-layouts.tsv` below).
   Undefined bytes only, no code in the range; analysis data there puts the object on the clear list
   with what a clear would drop (outgoing references of its pointer items; references to it, labels
@@ -770,25 +782,34 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   `__destroy_arr`) at an offset, differ (proven where the release reaches past the prototype's
   class size); `operator new` sizes before a constructor, site by site in paired functions, where
   the prototype allocates exactly the class's size; offset-changed pairs of the data map (not
-  contradicted or withheld). A `vtable` row alone does not move a member; the default withholds it
-  too, and the user can mark it `unchanged`.
+  contradicted or withheld); every deviating member-function pair of a class the debug data records
+  whose accesses through `this`, or through a pointer member (its pointee from the class record),
+  are the prototype's with every access from one offset on moved by one constant (likely; proven
+  where two methods agree on start and shift); bit masks a member function writes that cut a
+  bitfield of the class record (proven), and constructors and destructors writing other masks
+  (likely). Class names are matched with one spelling (`norm_path`: `const T` as `T const`, no
+  blanks), and the plan lists every row that matches no table type. A `vtable` row alone does not
+  move a member; the default withholds it too, and the user can mark it `unchanged`.
 - **Also in the plan**: the same layout check over the types the globals step laid
   (`existing_types`), as findings for stage 4; nothing is changed for them.
 - **Apply**: the coordinator only, after a second agent reviewed the plan: the dry run first, then
   `--yes`. The guards of the other steps (open programs, recorded SHA-256, idle analysis, plan digest,
   data map, function map and layouts file, no unsaved rows, release program only, never a save) and
   the memory blocks as planned. Per entry: no code there, the reference count the plan saw, no data in
-  the range, the pointer targets as planned; one `apply_data_type` (`clear_existing` false,
-  `strict_mode` off), then read back: the type name and length at the address, the reference count
-  unchanged, from each pointer component exactly the planned reference and nothing else, the type
-  table gained exactly the planned arrays and pointers, and the light snapshot of the globals step
+  the range, no stored label inside it (one made after the plan), the pointer targets as planned; one
+  `apply_data_type` (`clear_existing` false, `strict_mode` off), then read back: the type name and
+  length at the address, the reference count unchanged, from each pointer component exactly the
+  planned reference and nothing else, the type table (read around every write) gained exactly the
+  planned arrays and pointers and lost nothing, and the light snapshot of the globals step
   (functions, defined data, labels, bookmarks) equal to the prediction; then one `set_comment`
   writing the plate as it was plus the line `Type from the prototype's debug data: ...` or `Type
   from code evidence: ...`, read back with the other comment kinds unchanged. Stops as in the globals
   step (`StopBefore`, `StopAfter`, `AnalysisStop`, each with `what_to_do`).
 - **Record**: `docs/release/ghidra-applied.tsv`, kinds `data-type-dwarf` and `data-type-code` (the
   type, path and length) and `data-type-comment` (the line added to the plate), `unsaved <report>`
-  until `--confirm-saved`. The globals step keeps the added lines when it replans its plate.
+  until `--confirm-saved`; a write sent before a stop is recorded too, so a rerun is refused until
+  the report is confirmed (its row kept only where the saved program holds the write) or discarded.
+  The globals step keeps the added lines when it replans its plate.
 - **Not visible through the bridge**: the dynamic names of references into the new item (read in
   the Ghidra window or the decompiler), a reference's source and operand, and what auto-analysis
   might do at a pointer target beyond the snapshot.

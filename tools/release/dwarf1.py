@@ -327,6 +327,57 @@ class Debug:
         return {"members": members, "bases": bases}
 
 
+AT_BIT_OFFSET = 0x00C5
+
+
+def bitfields(debug: Debug, die: int, base: int = 0, depth: int = 0) -> list[tuple]:
+    """Bitfield members of a composite and its bases: ``(name, first bit, bit count)`` with bits
+    counted from the object's start (byte * 8 + bit). Metrowerks' ``bit_offset`` is the position of
+    the field's lowest bit in its little-endian storage unit (``tools/_socom/type_apply.py`` DECISIONS:
+    ``__ct__8CAiEventFv`` sets ``m_visible`` with byte 0x1a bit 0)."""
+
+    out = []
+    if depth > 8:
+        return out
+    for child in debug.children.get(die, []):
+        entry = debug.table[child]
+        attrs = entry["attributes"]
+        location = attrs.get(AT_LOCATION, b"")
+        offset = struct.unpack_from("<I", location, 1)[0] if len(location) == 6 and location[0] == OP_CONST else None
+        if offset is None:
+            continue
+        if entry["tag"] == TAG_MEMBER and attrs.get(AT_BIT_SIZE):
+            out.append((attrs.get(AT_NAME), (base + offset) * 8 + attrs.get(AT_BIT_OFFSET, 0), attrs[AT_BIT_SIZE]))
+        elif entry["tag"] == TAG_INHERIT:
+            kind = debug.describe(attrs)
+            if kind.get("kind") == "composite":
+                out += bitfields(debug, kind["die"], base + offset, depth + 1)
+    return sorted(out, key=lambda f: f[1])
+
+
+def bits_fit(fields: list[tuple], first_byte: int, width: int, bits: int) -> str | None:
+    """None when the bits a store writes into the unit at ``first_byte`` are whole bitfields of
+    ``fields``; else what they hit (part of a field, or bits no field holds)."""
+
+    written = {first_byte * 8 + i for i in range(8 * width) if bits >> i & 1}
+    unit = set(range(first_byte * 8, (first_byte + width) * 8))
+    if not any(unit & set(range(start, start + count)) for _, start, count in fields):
+        return None  # no bitfield in that unit: a mask on a plain member (flags |= 1)
+    covered = set()
+    for name, start, count in fields:
+        span = set(range(start, start + count))
+        hit = span & written
+        if hit and hit != span:
+            lo = min(hit) - first_byte * 8
+            return (f"bit {lo} of the {width}-byte unit at +{first_byte} is part of {name} "
+                    f"(bits {start - first_byte * 8}..{start - first_byte * 8 + count - 1})")
+        covered |= hit
+    stray = sorted(written - covered)
+    if stray:
+        return f"bit {stray[0] - first_byte * 8} of the {width}-byte unit at +{first_byte} is in no bitfield"
+    return None
+
+
 def type_size(debug: Debug, kind: dict) -> int | None:
     """Bytes of a described type (pointers 4), None when the record does not say."""
 

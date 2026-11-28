@@ -7,7 +7,7 @@ types for globals from the debug data"). Tool, plan and dry runs by `socom-relea
 on 2026-11-28; nothing is written to Ghidra yet. The user ordered the step ("type the globals from
 the debug data"). Review and apply follow.
 
-## What the sources hold
+## What the sources hold (first plan)
 
 - 3,696 named globals; 796 already hold a data item at their address (the 250 types of the globals
   step, strings, other items), so 2,901 are untyped.
@@ -19,37 +19,40 @@ the debug data"). Review and apply follow.
   constructor call); 253 of those have no variable record.
 - 601 more are defined by a `src/` annotation and have neither: `source only`. 1,075 have nothing.
 
-## The plan (`plan-all`, sha256 `863efc437469fde587e679aa7e8bce18b2e3c053f0295bd2c4d24a69d7321e57`)
+## The plan (`plan-all`, sha256 `787f3c98614e6253d11b41110c4f8e112c0c536f5aa45a21f6adb5b1aeb61d2d`)
+
+After the review (below) and the pilot: 2,895 untyped named globals (the six pilot entries now hold
+their types), 351 with a variable record, 302 with release code evidence.
 
 | Group | Kind | Block | Planned |
 |---|---|---|---|
-| dwarf | scalar (`int`, `float`, `schar` guard flags, `bool`, `uchar`) | uninitialised | 36 |
+| dwarf | scalar (`int`, `float`, `schar` guard flags, `bool`, `uchar`) | uninitialised | 87 |
 | dwarf | scalar | initialised | 2 |
-| dwarf | array (`int[60]`, `uchar[256]`, `uint *[3]`, `int[10000]` ...) | initialised | 16 |
+| dwarf | array (`int[128]`, `uchar[256]`, `uint *[3]`, `int[10000]` ...) | initialised | 14 |
 | dwarf | array | uninitialised | 4 |
-| dwarf | pointer (`CAppCamera *`, `CNode *` ...) | uninitialised | 4 |
-| dwarf | composite (`DiIntersect`, `CZAnimMain`, `CZOnlineLobby`, `std::locale` ...) | uninitialised | 12 |
-| code | composite (`CSTable` 40, `DiIntersect` 50, `CSaferStr` 9, `CEntityList` 4 ...) | uninitialised | 108 |
+| dwarf | pointer (`CNode *`, `OrdersMenu *` ...) | uninitialised | 5 |
+| dwarf | composite (`CZOnlineLobby`, `std::locale` ...) | uninitialised / initialised | 9 / 1 |
+| code | composite (`CSTable` 40, `CSaferStr` 9, `CEntityList` 4 ...) | uninitialised | 66 |
 
-182 types and 182 plate lines. 15 writes add an array or pointer type to the release table (no
-composite). No planned type makes a reference: the initialised ones hold no pointer, or zeros. 611
-references added on 2026-11-28 point into planned objects (432 into `ZAnim`); they stay and read as
-members.
+188 types and 188 plate lines; 66 of them are `single-aligned` pairs taken by rule A (9) or rule B
+(57). 10 writes add an array or pointer type to the table (no composite). No planned type makes a
+reference. 164 references added on 2026-11-28 point into planned objects.
 
 Withheld, by group:
 
 | Reason | dwarf | code | neither |
 |---|---|---|---|
-| a data map flag (single-aligned 703, offset-changed 22, contradicted 19, size-changed 17, offset-outside 8, order-only 1) | 104 | 28 | 616 |
-| the debug type does not resolve (84 anonymous: RTTI records and empty vtable structures; a function pointer, `uint128`, `void`, zero-length and `int[17][3]` arrays) | 91 | | |
-| analysis data in the range: the clear list | 56 | | |
-| holds a class whose layout the release changed | 22 | 1 | |
-| the layout check (iostream file buffers whose types lack the vptr; `theVoice.m_channel` read as 2 bytes of an int) | 7 | | |
-| the class code names is a placeholder (49), not in the table (31), empty (31) | | 111 | |
-| only constructor calls name a class | | 5 | |
+| a data map flag (offset-changed 22, contradicted 19, size-changed 17, offset-outside 8, single-aligned with another flag 5, order-only 1) | 14 | 5 | 31 |
+| single-aligned, rule B not met (no release access) | 6 | | |
+| the debug type does not resolve (85 anonymous: RTTI records and empty vtable structures; a function pointer, `uint128`, `void`, zero-length and `int[17][3]` arrays, `_zmalloc` twice) | 93 | | |
+| analysis data in the range: the clear list | 76 | | |
+| holds a class whose layout the release changed (`zdb::DiIntersect` 56, vtable rows 26, `zar::CKeyRing` 1) | 30 | 53 | |
+| the layout check (iostream file buffers whose types lack the vptr; `theVoice.m_channel` read as 2 bytes of an int; `m_goal__10CameraZoom`, a float copied through a GPR) | 8 | | |
+| the class code names is a placeholder (51), not in the table (31), empty (39) | | 121 | |
+| code evidence unclear (only constructor calls, a registration without a paired destructor) | | 7 | |
 | name resolution (`LINE_DATA`: two types, case ignored) | 1 | | |
 | a map withhold | 1 | | |
-| source only / no source | | | 601 / 1,075 |
+| source only / no source | | | 1,097 / 1,164 |
 
 `boneArchive` (0x4b4320) gets no type: its pair is offset-changed (the first guard); it has no
 variable record; release code registers it with `CScriptArchive`'s destructor, and
@@ -61,52 +64,75 @@ same guard, and their classes are on the list too: `theGame` (`COurGame`, the de
 
 ## The clear list
 
-56 objects in initialised data where analysis defined 121 untyped scalar items. A clear would drop no
-reference (none of them is a pointer item); references to them, labels and plates stay. 33 of them
-are among the 67 objects of the globals step's list (`stage3-globals.md`); together 90 objects. Not
-built; the user's decision.
+76 objects in initialised data where analysis defined 145 untyped scalar items (56 before rule B). A
+clear would drop no reference (none of them is a pointer item); references to them, labels and
+plates stay. 45 of them are among the 67 objects of the globals step's list (`stage3-globals.md`);
+together 98 objects. Not built; the user's decision.
 
 ## Classes whose layout the release changed
 
-`docs/release/changed-layouts.tsv`, 154 rows: 42 objects proven (a constructor or destructor
-reaching past the prototype class, an `operator new` size other than the class's at a paired site, a
-secondary vtable at another this-offset: `CPad` 404 -> 500 bytes, `C2DString` 136 -> 140,
-`CSealCtrlAi`, `COurGame`, `zar::CZAR`, `zdb::CCamera`, `zdb::CWorld`, `CZSealState` from the
-notes...), 25 objects likely (constructors or destructors whose accesses through `this` moved, the
-data map's offset-changed pairs: `CScriptArchive`, `CMission`, `CHUD`, `CMenuStack`, `zdb::CNode`
-+154 1 -> 2 bytes ...), 86 vtables (one slot more or fewer: the C2D widget family, the `CAiS*`
-states, `CEntity`, the `zdb` render classes; `CListItem` from the coordinator's list), and
-`CPnt3D` marked `unchanged` (its only evidence is the `zero__6CPnt3D` artefact of
-`data-pairing.md`). Vtable rows withhold by default: 22 of the 23 globals withheld for a changed
-class (HUD bitmaps and lines of `C2D`, `CScoreBmp`, `COverlayLine`, `CScorePopup`; the 23rd holds
-`zar::CKeyRing`). A vtable change alone moves no member, so the user may mark those rows `unchanged`.
+`docs/release/changed-layouts.tsv`, 163 rows: 51 objects proven, 30 objects likely, 79 vtables
+proven and `CListItem` noted (changed); `CPnt3D` and `std::__list_imp<const void *, ...>`
+unchanged. Proven objects: a constructor or destructor reaching past the prototype class, an
+`operator new` size other than the class's at a paired site (`CPad` 404 -> 500, `C2DString` 136 ->
+140, `CZLineMap` 68,464 -> 84,592), a secondary vtable at another this-offset, a bit mask that cuts a
+bitfield of the class record (`zdb::DiIntersect`, `zdb::CDI`), accesses moved by one constant in two
+or more paired methods (`CZAnim` +8 from +32, seen in 12 `CZAnimMain` methods through `m_CurAnim`;
+`CZNetGame` +16 from +144; `CNetClock`; `CSndInstance`; `CSealCtrl`; `CPickup`), and `CZSealState`
+and `CZGameState` from the notes. Vtable rows withhold by default (26 globals); a vtable change alone
+moves no member, so the user may mark those rows `unchanged`. `CListItem` and `CZGameState` match no
+type of the release table and withhold nothing (said in their rows).
+
+## Review r7 and the pilot
+
+`socom-release-globaltypes-review-r7` found the plan safe for a pilot on a subset, with two defects;
+the coordinator applied six entries from the reviewed plan (`863efc43`): `DeltaAim`, `appCamera`,
+`tau$13`, `RecoGcdData`, `g_strSkbUiVar`, `ZAnim` (reports `plan-all.apply-001..006`), saved and
+confirmed. Fixed after it:
+
+- `zdb::DiIntersect` changed at the bit level: the release constructor sets a fourth flag in byte +2
+  (bit 3), which the prototype type gives to `m_Unused uint:13`. The tool now follows
+  read-modify-writes of storage units and checks their bits against the debug data's bitfields; the
+  row is on the list (proven, the reviewer's evidence). 54 entries planned before are withheld; the
+  user is asked whether a type that shows the new flag as `m_Unused` is acceptable. The same check
+  found `zdb::CDI` (a new bit in `m_reserved`).
+- The changed-layout guard missed `std::__list_imp<...>`: the demangler and the archive spell
+  `const void *` differently. Names are now matched in one spelling. The reviewer read every list
+  helper as an exact pair and every member function of the nine holders accessing `this` identically
+  in both executables, so the row is `unchanged` and the nine stay planned.
+- Methods: changed classes are also derived from deviating member-function pairs whose accesses
+  through `this` or through a pointer member move by one constant from some offset on. The
+  reviewer's `_zsequence` is not on the list: `SeqValid` (0x1c3c50 / 0x1c4c30) reads `+0x54/+0x58`
+  through `v1`, the word at `this+0x38` (`m_CurAnim`, a `CZAnim *`), not through `m_CurSeq` at
+  `this+0x3c`, and those offsets lie past `_zsequence`'s 28 bytes; it is `CZAnim` that grew
+  (`m_seq_data` at +84 -> +92, the same +8 shift as in `CZAnim`'s own `Copy`).
+- Rule A (9) and rule B (57) plan `single-aligned` pairs, with the rule on the plate; the opcode-class
+  check holds for every scalar of the debug group (a float is also stored as a constant's bit
+  pattern from a GPR: `lui v1,0x3fa6; ori v0,v1,0x6666; sw v0`). 2 of the expected 11 rule-A entries
+  hold `DiIntersect` and stay withheld.
+- The apply reads the type table around every write, stops on a label made inside the range after
+  the plan, and records a write sent before a stop as `unsaved`; `m_isDisabled__4CSnd` and the like
+  say `bool by the prototype's stores` where the release only reads them.
+
+Neither the six applied types nor the 250 of the globals step contradict the new checks.
 
 ## The types laid already
 
-The layout check over the 250 types of the globals step finds 10, all present in both executables,
-so modelling gaps of the prototype's types rather than release changes: the eight iostream objects
-(`cin`, `cout`, ... whose `basic_istream`/`basic_ostream` types have no component for the vptr at +0
-or +4), `theUIVarManager` (the vptr of `CSaveModule` at +0), `m_BombStatus__11CZBombState` (a 1-byte
-read of `HolderObjectIndex`, an `int`). For stage 4.
+The layout check over the 250 types of the globals step and the six of the pilot finds 10, all
+present in both executables, so modelling gaps of the prototype's types rather than release
+changes: the eight iostream objects (`cin`, `cout`, ... whose `basic_istream`/`basic_ostream` types
+have no component for the vptr at +0 or +4), `theUIVarManager` (the vptr of `CSaveModule` at +0),
+`m_BombStatus__11CZBombState` (a 1-byte read of `HolderObjectIndex`, an `int`). For stage 4.
 
-## Pilot (proposed)
+## For stage 4
 
-From `plan-gamez-zCamera.json` (sha256 `fc4e193c45772faf228c428c66cd268c9684b5ed913f027c5b0bd552496701e6`,
-6 entries), then single entries from `plan-all.json`, `--check-every 1`:
-
-1. `0x48d4a8` `DeltaAim`: a scalar in `.bss` (`float`).
-2. `0x48d488` `appCamera`: a pointer in `.bss` (`CAppCamera *`).
-3. `0x4b44a0` `dilr0`: a class instance in `.bss` (`DiIntersect`, bitfields), 6 added references
-   point into it: read `dilr0.m_Tip` and the like in the decompiler.
-4. the rest of `gamez/zCamera`.
-5. `0x455cf0` `tau$13` (`int[60]`, initialised, adds `/int[60]` to the table) and `0x44c0a8`
-   `RecoGcdData` (`uint *[3]` in initialised data: pointers that are zero, so no reference). No
-   structure with a non-zero pointer member is planned.
-6. `0x4d46c0` `m_recycle__7CEntity`: the code group (`CEntityList`, registered destructor).
-7. `0x4b31a0` `ZAnim` (`CZAnimMain`, 432 added references point into it).
+- The ten gaps above.
+- `CZOnlineLobby.m_curr_seq_idx` (an `int` at +148) is read with `lbu` in exact methods: a gap in the
+  prototype type. The planned `theLobby` passes, because the plan's layout check reads fixed-address
+  accesses only and these methods read the member through `this`.
+- Classes on the changed-layout list need their release layout before their globals get a type.
 
 ## Open
 
-- The clear list (90 objects with the globals step's), the vtable rows of the changed-layout list,
-  and the 601 source-only globals: the user's decisions.
-- Classes on the list need their release layout in stage 4 before their globals get a type.
+- The clear list (98 objects with the globals step's), the vtable rows of the changed-layout list,
+  the new `DiIntersect` and `CDI` flags, and the 1,097 source-only globals: the user's decisions.

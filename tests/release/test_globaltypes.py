@@ -114,6 +114,8 @@ def debug_tree():
         node(dwarf1.TAG_GLOBAL_VAR, a_name("gchg"), a_addr(P + 0x330), a_user("CBar")),
         node(dwarf1.TAG_GLOBAL_VAR, a_name("gsa"), a_addr(P + 0x350), a_fund(0x0008)),
         node(dwarf1.TAG_GLOBAL_VAR, a_name("garr2"), a_addr(P + 0x360), a_user("int23")),
+        node(dwarf1.TAG_GLOBAL_VAR, a_name("gfloat"), a_addr(P + 0x390), a_fund(0x000E)),
+        node(dwarf1.TAG_GLOBAL_VAR, a_name("gsch"), a_addr(P + 0x398), a_fund(0x0002)),
         node(dwarf1.TAG_GLOBAL_SUB, (0x0111, struct.pack("<I", P + 0x40)), children=[
             node(dwarf1.TAG_LOCAL_VAR, a_name("count"), a_addr(P + 0x370), a_fund(0x0009)),
             node(dwarf1.TAG_LOCAL_VAR, a_name("onstack"), (0x0023, struct.pack("<H", 5) + b"\x01\x1d\0\0\0"),
@@ -125,7 +127,8 @@ def debug_tree():
 def test_dwarf_variables_and_types():
     debug = dwarf1.Debug(encode(debug_tree()))
     found = {v["name"]: v for v in dwarf1.variables(debug)}
-    assert sorted(found) == ["count", "garr2", "gbad", "gchg", "gclear", "gflag", "gptr", "gsa", "gtab"]
+    assert sorted(found) == ["count", "garr2", "gbad", "gchg", "gclear", "gflag", "gfloat", "gptr", "gsa", "gsch",
+                             "gtab"]
     assert found["count"]["scope"] == "function static" and found["gtab"]["scope"] == "global"
     assert found["gtab"]["unit"].endswith("x.cpp")
     assert found["gtab"]["type"]["kind"] == "array" and found["gtab"]["type"]["counts"] == [4]
@@ -154,8 +157,14 @@ def program_words(base: int) -> list[int]:
             asm.addiu(3, asm.ZERO, 1), asm.i_type(SB, asm.AT, 3, 0x310),          # gflag: 0 and 1 stored
             asm.i_type(LH, asm.AT, asm.V0, 0x320),                               # gbad: 2 bytes of an int
             asm.JR_RA, asm.NOP]
+    use2 = [asm.lui(asm.AT, hi), asm.i_type(0x31, asm.AT, 0, 0x390),            # gfloat: lwc1
+            asm.i_type(LBU, asm.AT, asm.V0, 0x398), asm.JR_RA, asm.NOP]          # gsch: lbu on a schar
+    sinit2 = [asm.lui(asm.A0, hi), asm.lui(asm.A1, hi), asm.addiu(asm.A0, asm.A0, 0x380),  # register gcode2
+              asm.jal(base + 0xC0), asm.addiu(asm.A1, asm.A1, 0xA0), asm.JR_RA, asm.NOP]
     words[0:len(sinit)] = sinit
     words[0x10:0x10 + len(user)] = user
+    words[0x18:0x18 + len(use2)] = use2
+    words[0x38:0x38 + len(sinit2)] = sinit2
     for at in (0x80, 0xA0, 0xC0):
         words[at // 4:at // 4 + 2] = [asm.JR_RA, asm.NOP]
     words[0x100 // 4:0x110 // 4] = [1, 2, 3, 4]       # gtab
@@ -165,8 +174,9 @@ def program_words(base: int) -> list[int]:
     return list(struct.unpack("<128I", bytes(data)))
 
 
-FUNCTIONS = [(0x00, 0x24, "__sinit_x.cpp"), (0x40, 0x24, "use__Fv"), (0x80, 8, "__ct__4CFooFv"),
-             (0xA0, 8, "__dt__4CFooFv"), (0xC0, 8, "__register_global_object")]
+FUNCTIONS = [(0x00, 0x24, "__sinit_x.cpp"), (0x40, 0x24, "use__Fv"), (0x60, 0x14, "use2__Fv"),
+             (0x80, 8, "__ct__4CFooFv"), (0xA0, 8, "__dt__4CFooFv"), (0xC0, 8, "__register_global_object"),
+             (0xE0, 0x1C, "__sinit_y.cpp")]
 
 
 def images():
@@ -197,7 +207,7 @@ def test_this_accesses_and_stack_slots():
     image = elfimage.synthetic(words, base=R)
     side = codefacts.Side("release", image, [(R, 32)], None)
     got = codefacts.this_accesses(side, R, 32)
-    assert got == {"accesses": [("load", 4, 4), ("store", 8, 4)], "calls": [(R + 0x40, 16)]}
+    assert got == {"accesses": [("load", 4, 4), ("store", 8, 4)], "calls": [(R + 0x40, 16)], "via": [], "masks": []}
     kept = [asm.lui(asm.A0, R >> 16), asm.addiu(asm.A0, asm.A0, 0x300), asm.sw(asm.A0, 0x2C, asm.SP),
             asm.jal(R + 0x40), asm.NOP, asm.lw(asm.A0, 0x2C, asm.SP), asm.jal(R + 0x60), asm.NOP,
             asm.JR_RA, asm.NOP] + [0] * 6
@@ -213,7 +223,8 @@ OWNER = "src/gamez/zTest/ztest.cpp"
 GLOBALS = [  # offset, size, symbol, flags
     (0x100, "16", "gtab", "-"), (0x110, "4", "gptr", "-"), (0x120, "4", "gclear", "-"), (0x300, "16", "gfoo", "-"),
     (0x310, "1", "gflag", "-"), (0x320, "4", "gbad", "-"), (0x330, "4", "gchg", "-"), (0x340, "4", "gsrc", "-"),
-    (0x350, "4", "gsa", "single-aligned"), (0x360, "24", "garr2", "-")]
+    (0x350, "4", "gsa", "single-aligned"), (0x360, "24", "garr2", "-"),
+    (0x380, "16", "gcode2", "single-aligned"), (0x390, "4", "gfloat", "single-aligned"), (0x398, "1", "gsch", "-")]
 
 
 def make_root(tmp_path, layouts=None):
@@ -235,6 +246,8 @@ def make_root(tmp_path, layouts=None):
     names.write_record(tmp_path, record)
     (tmp_path / gt.LAYOUTS).write_text(gt.layouts_tsv(layouts if layouts is not None else [
         {"class": "CBar", "verdict": "changed", "kind": "object", "sureness": "proven", "evidence": "test",
+         "source": "test"},
+        {"class": "CNowhere", "verdict": "changed", "kind": "object", "sureness": "noted", "evidence": "test",
          "source": "test"}]), encoding="utf-8", newline="\n")
     source = tmp_path / "src" / "gamez" / "zTest"
     source.mkdir(parents=True)
@@ -247,7 +260,8 @@ def make_ghidra(read_only=False):
     release, prototype = images()
     for program, image in ((g.release, release), (g.prototype, prototype)):
         program.image = image
-        for path, size in (("/int", 4), ("/char", 1), ("/uchar", 1), ("/bool", 1), ("/char *", 4),
+        for path, size in (("/int", 4), ("/char", 1), ("/uchar", 1), ("/bool", 1), ("/char *", 4), ("/float", 4),
+                           ("/schar", 1),
                            ("/project/CFoo", 16), ("/project/CBar", 4), ("/string", None)):
             program.add_type(path, size)
         program.layouts["CFoo"] = [(0, 4, "int", "m_a"), (8, 4, "int", "m_b")]
@@ -306,7 +320,11 @@ def test_plan_sources_and_guards(tmp_path):
     assert "a 2-byte access at +0 of the 4-byte int" in entry(plan, "gbad")["reason"]
     assert entry(plan, "gchg")["reason"].startswith("holds /project/CBar by value")
     assert entry(plan, "gsrc")["reason"].startswith("source only") and plan["summary"]["source_only"] == 1
-    assert entry(plan, "gsa")["reason"] == "the data map flags single-aligned"
+    assert entry(plan, "gsa")["reason"] == "the data map flags single-aligned (rule B: no release access to confirm the type)"
+    assert entry(plan, "gcode2")["type"]["path"] == "/project/CFoo" and entry(plan, "gcode2")["source"].endswith("(rule A)")
+    assert entry(plan, "gfloat")["type"]["name"] == "float" and entry(plan, "gfloat")["source"].endswith("(rule B)")
+    assert "lbu (unsigned) on the signed schar" in entry(plan, "gsch")["reason"]
+    assert plan["changed_layouts_unmatched"] == ["CNowhere"]
     assert "an array of arrays the plugin cannot build" in entry(plan, "garr2")["reason"]
     assert foo["comment"]["text"].endswith("Type from code evidence: release constructor, registration name CFoo "
                                            f"({hex(R + 0x4)}, {hex(R + 0x14)}); prototype constructor, registration; "
@@ -314,9 +332,9 @@ def test_plan_sources_and_guards(tmp_path):
                                            "16 bytes")
     assert foo["comment"]["text"].split("\n")[0].startswith("Release data map: ")
     s = plan["summary"]
-    assert s["planned"] == 4 and s["clear_list"] == 1
-    assert s["planned_by_group_kind_block"] == {"code composite uninitialised": 1, "dwarf array initialised": 1,
-                                                "dwarf pointer initialised": 1, "dwarf scalar uninitialised": 1}
+    assert s["planned"] == 6 and s["clear_list"] == 1 and s["planned_single_aligned_by_rule"] == {"A": 1, "B": 1}
+    assert s["planned_by_group_kind_block"] == {"code composite uninitialised": 2, "dwarf array initialised": 1,
+                                                "dwarf pointer initialised": 1, "dwarf scalar uninitialised": 2}
 
 
 def foo_die(plan):
@@ -338,7 +356,6 @@ def test_types_resolution_and_access_rules():
     g.release.layouts["BITS"] = [(0, 1, "uchar", "m_c"), (1, 1, "uint:1", "m_on"), (1, 1, "uint:7", "(unnamed)")]
     g.release.add_type("/project/GAP", 8)
     g.release.layouts["GAP"] = [(0, 4, "int", "a")]
-    g.release.add_type("/float", 4)
     types = gt.Types(g, gt.sg.type_table(g, gb.RELEASE_PROGRAM), frozenset({"/project/CBar"}))
     assert types.check_access("PNT", 0, 8) is None  # a block copy of x and y
     assert "straddles" in types.check_access("PNT", 2, 4)
@@ -362,11 +379,11 @@ def test_apply_dry_run_then_yes_record_and_confirm(tmp_path):
     g = make_ghidra()
     root, plan, path = plan_for(tmp_path, g)
     dry = gt.apply(root, path, reader_for(g), dry_run=True)
-    assert dry["counts"] == {gt.TYPE_CODE: 1, gt.TYPE_COMMENT: 4, gt.TYPE_DWARF: 3} and not dry["stopped"]
+    assert dry["counts"] == {gt.TYPE_CODE: 2, gt.TYPE_COMMENT: 6, gt.TYPE_DWARF: 4} and not dry["stopped"]
     assert {w["body"]["clear_existing"] for w in dry["would_write"] if w["endpoint"] == "apply_data_type"} == {False}
     done = gt.apply(root, path, g, dry_run=False, today="2026-11-29", groups=("dwarf",))
     assert done["stopped"] is None, done["stopped"]
-    assert done["counts"] == {gt.TYPE_COMMENT: 3, gt.TYPE_DWARF: 3}
+    assert done["counts"] == {gt.TYPE_COMMENT: 4, gt.TYPE_DWARF: 4}
     assert g.release.data[R + 0x100] == ("int[4]", 16) and g.added_types == ["/int[4]"]
     assert (R + 0x140, "DATA") in g.release.refs_from[R + 0x110]
     assert R + 0x300 not in g.release.data  # the code group was not selected
@@ -377,9 +394,9 @@ def test_apply_dry_run_then_yes_record_and_confirm(tmp_path):
     with pytest.raises(names.Refused):
         gt.apply(root, path, g, dry_run=False)  # unsaved rows first
     confirmed = gt.confirm_saved(root, root / gt.OUT / done["report"], reader_for(g), today="2026-11-29")
-    assert confirmed["confirmed"] == 6
+    assert confirmed["confirmed"] == 8
     again = gt.apply(root, path, g, dry_run=False, groups=("code",))
-    assert again["counts"] == {gt.TYPE_CODE: 1, gt.TYPE_COMMENT: 1}
+    assert again["counts"] == {gt.TYPE_CODE: 2, gt.TYPE_COMMENT: 2}
     gt.confirm_saved(root, root / gt.OUT / again["report"], reader_for(g), today="2026-11-29")
     # the globals step keeps the added line when it replans its plate
     entry_ = {}
@@ -396,6 +413,100 @@ def test_apply_stops_when_the_type_reads_back_otherwise(tmp_path):
     done = gt.apply(root, path, g, dry_run=False, only={hex(R + 0x100)})
     assert done["stop_kind"] == "AnalysisStop" and done["what_to_do"] == gl.AFTER_ANALYSIS
     assert names.read_record(root)[(hex(R + 0x100), gt.TYPE_DWARF)]["state"].startswith("unsaved")
+
+
+def test_apply_stops_on_an_unplanned_type_table_row_and_records_what_was_sent(tmp_path):
+    g = make_ghidra()
+    root, plan, path = plan_for(tmp_path, g)
+    g.data_effects[R + 0x390] = lambda p: p.add_type("/other/surprise", 4)
+    done = gt.apply(root, path, g, dry_run=False, only={hex(R + 0x390)})
+    assert done["stop_kind"] == "StopAfter" and "the type table gained ['/other/surprise']" in done["stopped"]
+    assert done["written"] == [] and len(done["attempted"]) == 1
+    assert names.read_record(root)[(hex(R + 0x390), gt.TYPE_DWARF)]["state"] == f"unsaved {done['report']}"
+    with pytest.raises(names.Refused):
+        gt.apply(root, path, g, dry_run=False)  # the sent write keeps the rerun out
+    confirmed = gt.confirm_saved(root, root / gt.OUT / done["report"], reader_for(g), today="2026-11-29")
+    assert confirmed["recorded_after_a_stop"] == 1 or confirmed["confirmed"] == 1
+
+
+def test_a_refused_write_is_recorded_then_dropped_by_the_confirm(tmp_path):
+    g = make_ghidra()
+    root, plan, path = plan_for(tmp_path, g)
+    g.refuse_types.add(R + 0x390)
+    done = gt.apply(root, path, g, dry_run=False, only={hex(R + 0x390)})
+    assert done["stop_kind"] == "StopAfter"
+    assert names.read_record(root)[(hex(R + 0x390), gt.TYPE_DWARF)]["state"].startswith("unsaved")
+    confirmed = gt.confirm_saved(root, root / gt.OUT / done["report"], reader_for(g), today="2026-11-29")
+    assert confirmed["sent_but_not_in_the_program"] == 1
+    assert (hex(R + 0x390), gt.TYPE_DWARF) not in names.read_record(root)
+
+
+def test_apply_stops_before_a_label_made_after_the_plan(tmp_path):
+    g = make_ghidra()
+    root, plan, path = plan_for(tmp_path, g)
+    g.release.labels[R + 0x104] = ["late_label"]
+    done = gt.apply(root, path, g, dry_run=False, only={hex(R + 0x100)})
+    assert done["stop_kind"] == "StopBefore" and "late_label" in done["stopped"] and g.sent == []
+    assert g.release.data.get(R + 0x100) is None
+
+
+def test_bit_masks_dwarf_bitfields_and_shifts():
+    # lbu v0,2(a0); li v1,-9; and v0,v0,v1; sll a1,a2,3; or v0,v0,a1; sb v0,2(a0): bit 3 of byte +2
+    AND, OR = 0x24, 0x25
+    words = [asm.i_type(LBU, asm.A0, asm.V0, 2), asm.addiu(3, asm.ZERO, -9), (asm.V0 << 21) | (3 << 16) | (asm.V0 << 11) | AND,
+             asm.sll(asm.A1, asm.A2, 3), (asm.V0 << 21) | (asm.A1 << 16) | (asm.V0 << 11) | OR,
+             asm.i_type(SB, asm.A0, asm.V0, 2), asm.JR_RA, asm.NOP]
+    side = codefacts.Side("release", elfimage.synthetic(words, base=R), [(R, 32)], None)
+    assert codefacts.this_accesses(side, R, 32)["masks"] == [("this", 2, 1, 0x08)]
+    bits = node(dwarf1.TAG_STRUCT, a_name("CBits"), a_size(4), children=[
+        node(dwarf1.TAG_MEMBER, a_name("m_t"), a_fund(0x0009), a_member_at(0), (0x00C5, struct.pack("<H", 0)),
+             (0x00D6, struct.pack("<I", 16))),
+        node(dwarf1.TAG_MEMBER, a_name("m_a"), a_fund(0x0009), a_member_at(0), (0x00C5, struct.pack("<H", 16)),
+             (0x00D6, struct.pack("<I", 1))),
+        node(dwarf1.TAG_MEMBER, a_name("m_u"), a_fund(0x0009), a_member_at(0), (0x00C5, struct.pack("<H", 17)),
+             (0x00D6, struct.pack("<I", 15)))])
+    debug = dwarf1.Debug(encode([bits]))
+    fields = dwarf1.bitfields(debug, 0)
+    assert fields == [("m_t", 0, 16), ("m_a", 16, 1), ("m_u", 17, 15)]
+    assert dwarf1.bits_fit(fields, 2, 1, 0x01) is None
+    assert "part of m_u" in dwarf1.bits_fit(fields, 2, 1, 0x02)
+    assert dwarf1.bits_fit(fields, 8, 1, 0x02) is None  # a unit holding no bitfield: a plain flags member
+    g = make_ghidra(read_only=True)
+    g.release.add_type("/project/CBits", 4)
+    g.release.layouts["CBits"] = [(0, 2, "uint:16", "m_t"), (2, 1, "uint:1", "m_a"), (2, 2, "uint:15", "m_u")]
+    types = gt.Types(g, gt.sg.type_table(g, gb.RELEASE_PROGRAM), frozenset())
+    assert "part of m_u" in types.check_bits(debug, "CBits", 2, 1, 0x02)
+    assert types.check_bits(debug, "CBits", 2, 1, 0x01) is None
+    # the same read-modify-write at a fixed address: lui at; lbu v0,0x310(at); andi v0,v0,0xfe; sb v0,0x310(at)
+    fixed = [asm.lui(asm.AT, R >> 16), asm.i_type(LBU, asm.AT, asm.V0, 0x310), asm.i_type(0x0C, asm.V0, asm.V0, 0xFE),
+             asm.i_type(SB, asm.AT, asm.V0, 0x310), asm.JR_RA, asm.NOP, 0, 0]
+    scan = codefacts.Side("release", elfimage.synthetic(fixed, base=R), [(R, 24)], None).scan()
+    assert [a["bits"] for a in scan.accesses[R + 0x310] if a["kind"] == "store"] == [0x01]
+    assert gt.shifted({("load", 0, 4), ("load", 84, 4), ("load", 88, 4)},
+                      {("load", 0, 4), ("load", 92, 4), ("load", 96, 4)}) == (84, 8)
+    assert gt.shifted({("load", 0, 4)}, {("load", 4, 2)}) is None
+
+
+def test_template_spellings_meet():
+    listed = "std::__list_imp<const void *, std::allocator<const void *> >"
+    table = "/project/std/__list_imp<void const*, std::allocator<void const*>>"
+    assert gt.norm_path(gt.class_path(listed)) == gt.norm_path(table)
+    row = {"class": listed, "verdict": "changed", "kind": "object", "sureness": "likely", "evidence": "", "source": ""}
+    assert gt.norm_path(table) in gt.changed_set([row], [])
+    assert gt.changed_set([row], [dict(row, verdict="unchanged")]) == {}
+
+
+def test_bool_plate_names_the_prototype_stores():
+    class Side:
+        def __init__(self, role, accesses):
+            self.role, self.accesses = role, accesses
+
+    class Code:
+        release = Side("release", {R: [{"kind": "load", "width": 1, "value": None, "at": R + 4}]})
+        prototype = Side("prototype", {P: [{"kind": "store", "width": 1, "value": ("const", 1), "at": P + 4}]})
+
+    proven, how = gt.flag_proof(Code, R, P)
+    assert proven and how == "stores of 0 or 1: 1 in the prototype"
 
 
 def test_apply_refuses_a_plan_of_another_map_or_layout_file(tmp_path):

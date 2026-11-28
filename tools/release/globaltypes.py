@@ -33,8 +33,10 @@ release address holds no data item yet. Sources, in this order, each kept with i
 * nothing else: a global that only ``src/`` defines is counted as ``source only``.
 
 Guards, each with its reason in the plan: the pair (exact, or deviating with only the flags in
-``ALLOWED_FLAGS``; ``single-aligned``, ``contradicted``, ``offset-changed`` and the other flags,
-unsure, withheld and settled-as-removed rows get nothing); never a placeholder type
+``ALLOWED_FLAGS``; ``contradicted``, ``offset-changed`` and the other flags, unsure, withheld and
+settled-as-removed rows get nothing; ``single-aligned`` alone only by rule A, a ``code`` entry whose
+class the release's own registration names, or rule B, a ``dwarf`` entry with release accesses
+that all fit the type in width, opcode class and bit mask); never a placeholder type
 (``docs/release/ghidra-types.tsv``), an empty, a zero-length or an anonymous type, a two-dimensional
 array the plugin cannot build, or a name ``apply_data_type`` resolves to another type; the size (the
 prototype symbol's size, the map's release size or bounds, and the room before the next paired
@@ -262,6 +264,7 @@ class Types:
     def __init__(self, bridge, release_types: dict, placeholders: frozenset):
         self.bridge, self.by_name, self.placeholders = bridge, release_types, placeholders
         self.paths = {p: (n, s) for n, found in release_types.items() for p, s in found}
+        self.by_norm = {norm_path(p): p for p in self.paths}  # one spelling of template arguments
         self.layouts: dict[str, list | None] = {}
         self.enums: dict[str, bool] = {}
 
@@ -437,6 +440,34 @@ class Types:
             counts = re.findall(r"\[(\d+)\]", match.group(2))
             return self.scalar_array(match.group(1).strip() + "".join(f"[{n}]" for n in counts[1:]))
         return False
+
+    def check_bits(self, debug, name: str, k: int, w: int, bits: int, depth: int = 0) -> str | None:
+        """None when a read-modify-write of the ``w``-byte unit at ``k`` writes whole bitfields of the
+        structure holding it, by the debug data's record (``get_struct_layout`` prints no bit offsets);
+        a mask on a unit without bitfields is a plain member's (``flags |= 1``)."""
+
+        kind = self.kind(name)
+        if depth > 16:
+            return None
+        if kind == "array":
+            match = _ARRAY.match(name)
+            counts = [int(n) for n in re.findall(r"\[(\d+)\]", match.group(2))]
+            element = match.group(1).strip() + "".join(f"[{n}]" for n in counts[1:])
+            e = self.size(element)
+            return self.check_bits(debug, element, k % e, w, bits, depth + 1) if e else None
+        if kind != "structure":
+            return None
+        comps = [c for c in self.layout(name) if c[0] < k + w and k < c[0] + max(c[1], 1)]
+        if any(_BITFIELD.match(c[2]) for c in comps):
+            raw = re.sub(r"@[0-9a-f]+$", "", name).split("<")[0]
+            die = class_die(debug, raw)
+            if die is None:
+                return f"bits {bits:#x} at +{k}: the bit layout of {name} is not in the debug data"
+            why = dwarf1.bits_fit(dwarf1.bitfields(debug, die), k, w, bits)
+            return f"bits {bits:#x} written at +{k}: {why}" if why else None
+        if len(comps) == 1 and comps[0][0] <= k and k + w <= comps[0][0] + comps[0][1]:
+            return self.check_bits(debug, comps[0][2], k - comps[0][0], w, bits, depth + 1)
+        return None
 
     # -- resolving a debug type ------------------------------------------------------------------
 
@@ -621,20 +652,63 @@ def derive_layouts(code: Code, data_rows: list[dict], debug, variables: dict) ->
         if by_name_p[name] != by_name_r[name]:
             found[name].append(("object", "proven", f"secondary vtables at this-offsets {sorted(by_name_p[name])} in "
                                                     f"the prototype, {sorted(by_name_r[name])} in the release (a base moved)"))
-    # constructors and destructors of deviating pairs: what they do through this
+    qualified = defaultdict(set)  # last name -> the qualified classes the mangled symbols give
+    for symbols in code.symbols_of_proto.values():
+        for symbol in symbols:
+            cls = code.class_of(symbol)
+            if cls:
+                qualified[cls.split("::")[-1].split("<")[0]].add(cls)
+    shifts = defaultdict(list)  # (class, from, shift) -> the functions that show it
+    # member functions of deviating pairs: what they do through this and through pointer members
     for row in code.rows:
         if row["class"] != "deviating" or row["release_address"] in ("-", "") or row["prototype_address"] in ("-", ""):
             continue
         symbol = row["prototype_symbol"]
         form = code.form(symbol)
         cls = code.class_of(symbol)
-        if form not in ("constructor", "destructor") or not cls:
+        if not cls or code.demangled(symbol) is None:
             continue
         p, r = int(row["prototype_address"], 16), int(row["release_address"], 16)
         ps = codefacts.this_accesses(code.prototype, p, int(row["prototype_size"]))
         rs = codefacts.this_accesses(code.release, r, int(row["release_size"]))
         pa = set(map(tuple, ps["accesses"]))
         ra = set(map(tuple, rs["accesses"]))
+        where = f"{symbol} ({hx(p)} / {hx(r)})"
+        die = class_die(debug, cls)
+        # bit masks: the release must write whole bitfields of the debug data's class
+        fields = dwarf1.bitfields(debug, die) if die is not None else []
+        for m in rs["masks"]:
+            if m[0] == "this" and fields:
+                why = dwarf1.bits_fit(fields, m[1], m[2], m[3])
+                if why:
+                    found[cls].append(("object", "proven", f"{where}: the release writes bits {m[3]:#x} of the "
+                                                           f"{m[2]}-byte unit at +{m[1]}; {why}"))
+        if form in ("constructor", "destructor") and set(ps["masks"]) != set(rs["masks"]):
+            found[cls].append(("object", "likely", f"{where}: bit masks written through this, prototype "
+                                                   f"{mask_text(set(ps['masks']) - set(rs['masks']))}, release "
+                                                   f"{mask_text(set(rs['masks']) - set(ps['masks']))}"))
+        # accesses that move by one constant from some offset on (a member inserted or widened)
+        # only for a class the debug data records (a scope that is a namespace has no record)
+        moved = shifted(pa, ra) if die is not None else None
+        if moved:
+            shifts[(cls, moved[0], moved[1])].append(where)
+        pvia, rvia = defaultdict(set), defaultdict(set)
+        for k, kind, off, w in ps["via"]:
+            pvia[k].add((kind, off, w))
+        for k, kind, off, w in rs["via"]:
+            rvia[k].add((kind, off, w))
+        for k in sorted(pvia):
+            k_rel = k + moved[1] if moved and k >= moved[0] else k
+            if k_rel not in rvia:
+                continue
+            inner = shifted(pvia[k], rvia[k_rel])
+            pointee = member_pointee(debug, die, k) if die is not None else None
+            if inner and pointee:
+                names_ = qualified.get(pointee, set())
+                target = next(iter(names_)) if len(names_) == 1 else pointee
+                shifts[(target, inner[0], inner[1])].append(f"{where} through the pointer member at +{k}")
+        if form not in ("constructor", "destructor"):
+            continue
         # calls that receive this plus an offset: only those that place a subobject (a base or member
         # constructor or destructor, an array of members) say something about the layout
         pc = {(s, o) for t, o in ps["calls"] if subobject_call(code, s := code.proto_symbol(t) or "")}
@@ -672,15 +746,14 @@ def derive_layouts(code: Code, data_rows: list[dict], debug, variables: dict) ->
                 found[cls].append(("object", "proven", f"operator new gets {size} bytes (the class's size) before "
                                                        f"the constructor at {hx(p_fn)} in the prototype, "
                                                        f"{next(iter(r_sizes))} at {hx(r_fn)} in the release"))
+    # one method shows a shift: likely; two independent methods with the same start and shift: proven
+    for (cls, start, by), where in sorted(shifts.items()):
+        sure = "proven" if len(set(where)) >= 2 else "likely"
+        found[cls].append(("object", sure, f"accesses from +{start} on are {by:+d} bytes further in the release "
+                                           f"in {len(set(where))} paired methods: {'; '.join(sorted(set(where))[:3])}"))
     # the data map: a paired object whose fields the release reaches at other offsets (a pair the
     # check withholds or contradicts is no evidence); its class from the debug record, qualified by
-    # the prototype's mangled constructors and destructors where one class has that last name
-    qualified = defaultdict(set)
-    for symbols in code.symbols_of_proto.values():
-        for symbol in symbols:
-            cls = code.class_of(symbol) if code.form(symbol) in ("constructor", "destructor") else None
-            if cls:
-                qualified[cls.split("::")[-1]].add(cls)
+    # the prototype's mangled member functions where one class has that last name
     for row in data_rows:
         if "offset-changed" not in row["flag_set"] or "contradicted" in row["flag_set"] or row["withhold"] != "-" \
                 or not gl.committed(row):
@@ -701,11 +774,61 @@ def derive_layouts(code: Code, data_rows: list[dict], debug, variables: dict) ->
         for kind, sure, text in found[cls]:
             if (kind, sure, text) not in seen:
                 seen.append((kind, sure, text))
-        kinds = sorted({k for k, _, _ in seen}, key=lambda k: k != "object")
-        sure = "proven" if any(s == "proven" for _, s, _ in seen) else "likely"
-        out.append({"class": cls, "verdict": "changed", "kind": kinds[0], "sureness": sure,
+        # the row's kind: object when any evidence moves a member; its sureness that kind's best
+        kind = "object" if any(k == "object" for k, _, _ in seen) else "vtable"
+        sure = "proven" if any(s == "proven" for k, s, _ in seen if k == kind) else "likely"
+        out.append({"class": cls, "verdict": "changed", "kind": kind, "sureness": sure,
                     "evidence": "; ".join(t for _, _, t in seen), "source": "derived"})
     return out
+
+
+def shifted(p: set, r: set) -> tuple[int, int] | None:
+    """(start, shift) when the release accesses are the prototype's with every access from ``start``
+    on moved by one constant ``shift`` (not 0), else None. Accesses are (kind, offset, width)."""
+
+    if not p or not r or p == r:
+        return None
+    for start in sorted({x[1] for x in p}):
+        low = {x for x in p if x[1] < start}
+        high = {x for x in p if x[1] >= start}
+        rest = r - low
+        if not low <= r or not rest:
+            continue
+        by = min(x[1] for x in rest) - start
+        if by and {(k, o + by, w) for k, o, w in high} == rest:
+            return start, by
+    return None
+
+
+def mask_text(masks) -> str:
+    return ", ".join(f"+{m[1]}:{m[3]:#x}" if m[0] == "this" else f"+{m[1]}->+{m[2]}:{m[4]:#x}"
+                     for m in sorted(masks)[:4]) or "nothing"
+
+
+def class_die(debug, qualified: str) -> int | None:
+    """A complete composite record of the class (its last name, the size all records agree on)."""
+
+    if not hasattr(debug, "composite_dies"):
+        dies = defaultdict(list)
+        for o in debug.offsets:
+            e = debug.table[o]
+            if e["tag"] in dwarf1.COMPOSITES and e["attributes"].get(dwarf1.AT_BYTE_SIZE) and debug.children.get(o):
+                dies[e["attributes"].get(dwarf1.AT_NAME)].append(o)
+        debug.composite_dies = dies
+    size = class_size(debug, qualified)
+    last = qualified.split("::")[-1].split("<")[0]
+    found = [o for o in debug.composite_dies.get(last, []) if debug.table[o]["attributes"][dwarf1.AT_BYTE_SIZE] == size]
+    return found[0] if size and found else None
+
+
+def member_pointee(debug, die: int, offset: int) -> str | None:
+    """The class a pointer member at ``offset`` points to, by the debug data's record."""
+
+    for name, at, kind, bits in debug.layout(die)["members"]:
+        if at == offset and not bits and kind["kind"] == "pointer" and kind["to"].get("kind") == "composite":
+            pointee = kind["to"].get("name")
+            return pointee if pointee and not pointee.startswith("@") else None
+    return None
 
 
 def subobject_call(code: Code, symbol: str) -> bool:
@@ -738,15 +861,24 @@ def changed_set(derived: list[dict], tracked: list[dict]) -> dict[str, dict]:
     mark ``unchanged``."""
 
     out = {}
-    unchanged = {class_path(r["class"]) for r in tracked if r["verdict"] == "unchanged"}
+    unchanged = {norm_path(class_path(r["class"])) for r in tracked if r["verdict"] == "unchanged"}
     for row in derived:
-        path = class_path(row["class"])
+        path = norm_path(class_path(row["class"]))
         if path not in unchanged:
             out[path] = row
     for row in tracked:
         if row["verdict"] == "changed":
-            out[class_path(row["class"])] = row
+            out[norm_path(class_path(row["class"]))] = row
     return out
+
+
+def norm_path(path: str) -> str:
+    """A type path or class name as one spelling: ``const T`` as ``T const``, no blanks (the demangler
+    writes ``std::__list_imp<const void *, std::allocator<const void *> >``, the archive
+    ``__list_imp<void const*, std::allocator<void const*>>``)."""
+
+    text = re.sub(r"\bconst\s+((?:[A-Za-z_]\w*::)*[A-Za-z_]\w*)", r"\1 const", path)
+    return re.sub(r"\s+", "", text)
 
 
 def layouts_tsv(rows: list[dict]) -> str:
@@ -775,15 +907,16 @@ def symbol_matches(record: dict, symbol: str) -> bool:
 def flag_proof(code: Code, r: int, p: int) -> tuple[bool, str]:
     """Is every store to the byte, in both executables, a 0 or a 1 (a proven flag)?"""
 
-    seen = 0
+    seen = Counter()
     for side, address in ((code.release, r), (code.prototype, p)):
         for a in side.accesses.get(address, ()):
             if a["kind"] != "store":
                 continue
-            seen += 1
+            seen[side.role] += 1
             if a["width"] != 1 or not a["value"] or a["value"][0] != "const" or a["value"][1] not in (0, 1):
                 return False, f"a store at {hx(a['at'])} ({side.role}) is not a 0 or 1 byte"
-    return (True, f"{seen} stores of 0 or 1") if seen else (False, "no store to read")
+    text = " and ".join(f"{n} in the {role}" for role, n in sorted(seen.items(), key=lambda x: x[0] != "release"))
+    return (True, f"stores of 0 or 1: {text}") if seen else (False, "no store to read")
 
 
 def class_bases(code: Code) -> dict[str, frozenset]:
@@ -903,14 +1036,17 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
         if e.get("clear") is not None:
             e["clear"] = clear_facts(bridge, e)
     say("the layout check on the types laid already")
-    existing = check_existing(record, rows, code, types, changed, module)
+    existing = check_existing(record, rows, code, types, changed, module, debug)
     plan = {
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
         "selection": module or "--all", "data_map_sha256": map_sha, "function_map_sha256": fmap_sha,
         "layouts_sha256": text_sha(root / LAYOUTS),
         "segments": [[hx(lo), hx(hi), name] for lo, hi, name in segments],
-        "changed_layouts": [dict(row, path=class_path(row["class"])) for row in
-                            sorted(changed.values(), key=lambda x: class_path(x["class"]))],
+        "changed_layouts": [dict(row, path=types.by_norm.get(key, class_path(row["class"])))
+                            for key, row in sorted(changed.items())],
+        # list rows (changed or unchanged) whose class matches no type of the release table
+        "changed_layouts_unmatched": sorted({row["class"] for row in derived + tracked
+                                             if norm_path(class_path(row["class"])) not in types.by_norm}),
         "named_without_data_map_row": sum(1 for a in named if a not in by_release),
         "entries": entries, "not_entries": dict(sorted(counts.items())), "existing_types": existing,
     }
@@ -939,11 +1075,14 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     # the pair
     rows_here = [x for x in by_release.get(row["release_address"], []) if x is not row]
     bad = [f for f in row["flag_set"] if f not in ALLOWED_FLAGS]
+    # a pair on one aligned witness: rule A (the release's own registration names the class) or rule B
+    # (release accesses that fit the type in width and opcode class), decided below
+    single = bad == ["single-aligned"]
     if not gl.committed(row):
         return withhold(entry, f"the data map class is {row['class']}")
     if row["withhold"] != "-":
         return withhold(entry, f"withheld by the data map: {row['withhold']}")
-    if bad:
+    if bad and not single:
         return withhold(entry, f"the data map flags {', '.join(bad)}")
     if any(gl.committed(x) for x in rows_here):
         return withhold(entry, "conflicting rows: the release address has another committed pair")
@@ -960,6 +1099,11 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
                         if source_only else "no debug record and no code evidence")
     if found is None:
         return entry
+    if single and entry["group"] == "code":
+        if not any(e["kind"] == "registration" for e in evidence["release"]):
+            return withhold(entry, "the data map flags single-aligned (rule A: no release registration names the class)")
+        found["source"] += ("; the pair rests on one aligned witness: the type is the class the release's own "
+                            "registration names, not the pairing's (rule A)")
     entry["source"] = found["source"]
     why = types.plugin_check(found)
     if why:
@@ -969,10 +1113,11 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
         return withhold(entry, f"the write would add {adds[0]} to the type table")
     # changed layouts by value
     inside = types.by_value(found["name"])
-    hit = [x for x in inside if x in changed]
+    hit = [x for x in inside if norm_path(x) in changed]
     if hit:
+        row_ = changed[norm_path(hit[0])]
         return withhold(entry, f"holds {hit[0]} by value, whose layout the release changed "
-                               f"({changed[hit[0]]['kind']}, {changed[hit[0]]['sureness']})")
+                               f"({row_['kind']}, {row_['sureness']})")
     # the size
     length = found["size"]
     why = size_guard(entry, row, r, length, segments, rel_data, rel_labels, committed_starts)
@@ -982,15 +1127,20 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     rel_acc = code.release.accesses_in(r, length)
     pro_acc = code.prototype.accesses_in(p, length) if p is not None else []
     entry["accesses"] = {"release": len(rel_acc), "prototype": len(pro_acc)}
+    scalar = entry["group"] == "dwarf" and types.kind(found["name"]) in ("scalar", "pointer")
     for side, accesses in (("release", rel_acc), ("prototype", pro_acc)):
         for a in accesses:
             if a["offset"] >= length:
                 # another object (the data map's lower bound is the furthest access it gives this one)
                 continue
-            problem = types.check_access(found["name"], a["offset"], a["width"]) if a["offset"] >= 0 else \
-                f"an access at {hx(a['at'])} starts {-a['offset']} bytes before the object"
+            problem = access_problem(types, debug, found["name"], a, scalar)
             if problem:
                 return withhold(entry, f"layout: {side} {a['kind']} at {hx(a['at'])}: {problem}")
+    if single and entry["group"] == "dwarf":
+        if not any(0 <= a["offset"] < length for a in rel_acc):
+            return withhold(entry, "the data map flags single-aligned (rule B: no release access to confirm the type)")
+        entry["source"] += (f"; the pair rests on one aligned witness: {sum(1 for a in rel_acc if a['offset'] >= 0)} "
+                            "release accesses fit the type in width and opcode class (rule B)")
     # undefined bytes only
     over = rel_data.overlapping(r, length)
     if over:
@@ -1024,7 +1174,50 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     return entry
 
 
-def check_existing(record: dict, rows: list[dict], code: Code, types: Types, changed: dict, module) -> list[dict]:
+FPU_LOAD, FPU_STORE, SW = 0x31, 0x39, 0x2B
+SIGNED_LOADS = {1: 0x20, 2: 0x21}  # lb, lh
+UNSIGNED_LOADS = {1: 0x24, 2: 0x25}  # lbu, lhu
+SIGNED = frozenset({"char", "schar", "short"})
+UNSIGNED = frozenset({"uchar", "bool", "ushort"})
+OPNAMES = {0x20: "lb", 0x24: "lbu", 0x21: "lh", 0x25: "lhu", 0x23: "lw", 0x27: "lwu", 0x31: "lwc1", 0x39: "swc1",
+           0x28: "sb", 0x29: "sh", 0x2B: "sw", 0x37: "ld", 0x3F: "sd"}
+
+
+def opcode_problem(name: str, a: dict) -> str | None:
+    """The opcode class a scalar's accesses must have: FPU loads and stores (or ``sw zero``) for
+    ``float``; ``lb``/``lh`` for signed and ``lbu``/``lhu`` for unsigned 1- and 2-byte types; no FPU
+    access for a pointer."""
+
+    op, load = a["opcode"], a["kind"] == "load"
+    text = OPNAMES.get(op, hex(op))
+    if name == "float":
+        # an FPU access, or a constant's bit pattern stored from a GPR (sw zero; lui/ori then sw)
+        if op in (FPU_LOAD, FPU_STORE) or (op == SW and a["value"] and a["value"][0] == "const"):
+            return None
+        return f"{text} on a float (an FPU access or the store of a constant expected)"
+    if load and name in SIGNED and op == UNSIGNED_LOADS.get(a["width"]):
+        return f"{text} (unsigned) on the signed {name}"
+    if load and name in UNSIGNED and op == SIGNED_LOADS.get(a["width"]):
+        return f"{text} (signed) on the unsigned {name}"
+    if name.endswith("*") and op in (FPU_LOAD, FPU_STORE):
+        return f"{text} on a pointer"
+    return None
+
+
+def access_problem(types: Types, debug, name: str, a: dict, scalar: bool) -> str | None:
+    """Width, opcode class (scalars of the debug group) and bit mask of one access against a type."""
+
+    if a["offset"] < 0:
+        return f"an access at {hx(a['at'])} starts {-a['offset']} bytes before the object"
+    problem = types.check_access(name, a["offset"], a["width"])
+    if problem is None and scalar:
+        problem = opcode_problem(name, a)
+    if problem is None and a.get("bits") is not None:
+        problem = types.check_bits(debug, name, a["offset"], a["width"], a["bits"])
+    return problem
+
+
+def check_existing(record: dict, rows: list[dict], code: Code, types: Types, changed: dict, module, debug) -> list[dict]:
     """The same layout check on the types the globals step laid (``data-type`` rows): what contradicts."""
 
     by_release = {}
@@ -1033,7 +1226,7 @@ def check_existing(record: dict, rows: list[dict], code: Code, types: Types, cha
             by_release.setdefault(r["release_address"], r)
     out = []
     for (address, kind), row in sorted(record.items(), key=lambda kv: int(kv[0][0], 16)):
-        if kind != gl.TYPE:
+        if kind not in (gl.TYPE, TYPE_DWARF, TYPE_CODE):
             continue
         pair = by_release.get(address)
         if module and (pair is None or pair["module"] != module):
@@ -1048,16 +1241,17 @@ def check_existing(record: dict, rows: list[dict], code: Code, types: Types, cha
         r = int(address, 16)
         p = int(pair["prototype_address"], 16) if pair else None
         findings = []
-        hit = [x for x in types.by_value(name) if x in changed]
+        hit = [x for x in types.by_value(name) if norm_path(x) in changed]
         if hit:
-            findings.append(f"holds {hit[0]} by value ({changed[hit[0]]['kind']}, {changed[hit[0]]['sureness']})")
+            row_ = changed[norm_path(hit[0])]
+            findings.append(f"holds {hit[0]} by value ({row_['kind']}, {row_['sureness']})")
+        scalar = types.kind(name) in ("scalar", "pointer")
         for side, accesses in (("release", code.release.accesses_in(r, length)),
                                ("prototype", code.prototype.accesses_in(p, length) if p is not None else [])):
             for a in accesses:
                 if a["offset"] >= length:
                     continue
-                problem = types.check_access(name, a["offset"], a["width"]) if a["offset"] >= 0 else \
-                    f"an access starts {-a['offset']} bytes before the object"
+                problem = access_problem(types, debug, name, a, scalar)
                 if problem:
                     findings.append(f"{side} {a['kind']} at {hx(a['at'])}: {problem}")
                     break
@@ -1104,11 +1298,13 @@ def from_debug(entry, records, debug, types, code, r, p) -> dict | None:
         if proven:
             found.update(name="bool", path="/bool")
             note = f"; bool: a proven flag ({how}), unsigned char in the record"
+            if "release" not in how:
+                note = f"; bool by the prototype's stores ({how}; the release only reads it), unsigned char in the record"
         else:
             note = f"; unsigned char ({how})"
     # release code that names the object's class must name the class the record gives
     named, _ = decided_class(entry["evidence"]["code"]["release"], code.bases)
-    if named and v["type"]["kind"] == "composite" and class_path(named) != found["path"]:
+    if named and v["type"]["kind"] == "composite" and norm_path(class_path(named)) != norm_path(found["path"]):
         withhold(entry, f"the debug data says {found['path']}, release code names {named}")
         return None
     scopes = sorted({x["scope"] for x in records})
@@ -1153,7 +1349,7 @@ def from_code(entry, evidence, debug, types, bases) -> dict | None:
     if other and other != cls:
         withhold(entry, f"code evidence: the release names {cls}, the prototype {other}")
         return None
-    path = class_path(cls)
+    path = types.by_norm.get(norm_path(class_path(cls)), class_path(cls))
     if path in types.placeholders:
         withhold(entry, f"code names {cls}, a placeholder type in the release ({PLACEHOLDERS.as_posix()})")
         return None
@@ -1266,7 +1462,7 @@ def summarize(plan: dict) -> dict:
     entries = plan["entries"]
     planned = [e for e in entries if e["type"]]
     def group_reason(reason: str) -> str:
-        for prefix, group in (("the data map flags", "map flag"), ("withheld by the data map", "map withhold"),
+        for prefix, group in (("the data map flags single-aligned (rule", "single-aligned, rule A or B not met"), ("the data map flags", "map flag"), ("withheld by the data map", "map withhold"),
                               ("the data map class", "map class"), ("conflicting rows", "conflicting rows"),
                               ("source only", "source only"), ("no debug record and no code", "no source"),
                               ("a debug record at the prototype address names", "record names another symbol"),
@@ -1299,6 +1495,8 @@ def summarize(plan: dict) -> dict:
         "with_release_code_evidence": sum(1 for e in entries if e["evidence"]["code"]["release"]),
         "entries_by_group": dict(sorted(by_group.items())),
         "planned": len(planned),
+        "planned_single_aligned_by_rule": {"A": sum(1 for e in planned if e["source"].endswith("(rule A)")),
+                                           "B": sum(1 for e in planned if e["source"].endswith("(rule B)"))},
         "planned_by_group_kind_block": dict(sorted(Counter(f"{e['group']} {kind_of(e)} {e['block']}"
                                                            for e in planned).items())),
         "planned_types": dict(sorted(Counter(e["type"]["path"] for e in planned).items())),
@@ -1313,6 +1511,7 @@ def summarize(plan: dict) -> dict:
         "comments_planned": sum(1 for e in planned if e["comment"] and e["comment"]["before"] != e["comment"]["text"]),
         "changed_layout_classes": len(plan["changed_layouts"]),
         "types_laid_already_contradicted": len(plan["existing_types"]),
+        "changed_layout_rows_matching_no_table_type": len(plan["changed_layouts_unmatched"]),
     }
 
 
@@ -1419,6 +1618,11 @@ class Applier(gl.Applier):
         if live:
             raise sg.StopBefore(f"{entry['address']}: defined data {live[0][2]} at {hx(live[0][0])} lies in the range "
                                 f"now: {AFTER_NOTHING}")
+        inside = sorted(a for a in self.expected["labels"] if address < a < address + t["length"])
+        if inside:
+            # a label made after the plan: the type would turn it into an offcut
+            raise sg.StopBefore(f"{entry['address']}: the label {sorted(self.expected['labels'][inside[0]])[0]} at "
+                                f"{hx(inside[0])} lies in the range now: {AFTER_NOTHING}")
         if entry["block"] == "initialised":
             for w in range(address & ~3, address + t["length"], 4):
                 if gl.audit(self.bridge, gb.RELEASE_PROGRAM, w).get("is_code_address") or \
@@ -1430,7 +1634,8 @@ class Applier(gl.Applier):
             if risk:
                 raise sg.StopBefore(f"{entry['address']}: the pointer target {ref['to']} is {risk} now: {AFTER_NOTHING}")
         before_refs = {int(x["from"], 16): gl.refs_from(self.bridge, int(x["from"], 16)) for x in t["references"]}
-        table = table_paths(self.bridge) if t["builds"] else None
+        # the type table, read around every write: it may gain exactly the planned arrays and pointers
+        table = table_paths(self.bridge) if not self.dry_run else None
         if table is not None and set(t["builds"]) & table:
             self.unchanged["built type present"] += 1  # an earlier write of this run built it already
             t = dict(t, builds=sorted(set(t["builds"]) - table))
@@ -1457,10 +1662,11 @@ class Applier(gl.Applier):
                                    f"{[(hx(a), k) for a, k in new]}, planned {ref['to']}: {AFTER_A_WRITE}")
             self.references.append(dict(ref, kinds=sorted({k for _, k in new})))
         if table is not None:
-            added = sorted(table_paths(self.bridge) - table)
-            if added != t["builds"]:
-                raise sg.StopAfter(f"{entry['address']}: the type table gained {added}, planned {t['builds']}: "
-                                   f"{AFTER_A_WRITE}")
+            now = table_paths(self.bridge)
+            added, lost = sorted(now - table), sorted(table - now)
+            if added != t["builds"] or lost:
+                raise sg.StopAfter(f"{entry['address']}: the type table gained {added} and lost {lost}, planned "
+                                   f"{t['builds']}: {AFTER_A_WRITE}")
         self.written.append(item)
         self.expected["data"].add(want)
         self.check(f"after the type at {entry['address']}")
@@ -1531,8 +1737,13 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
     except (Stop, gb.BridgeError) as exc:
         stopped, kind = str(exc), type(exc).__name__
     finally:
-        if not dry_run and applier.written:
-            names.update_record(root, applier.written, today or _dt.date.today().isoformat(), out.name)
+        # every write sent is recorded unsaved, also one whose read-back stopped the run: a rerun is
+        # refused until the report is confirmed (what reads back) or discarded
+        if not dry_run:
+            done = {(i["address"], i["applied"]) for i in applier.written}
+            pending = applier.written + [i for i in applier.attempted if (i["address"], i["applied"]) not in done]
+            if pending:
+                names.update_record(root, pending, today or _dt.date.today().isoformat(), out.name)
     result = {
         "plan": plan_path.name, "plan_sha256": plan["plan_sha256"], "selection": plan["selection"],
         "groups": sorted(groups), "dry_run": dry_run, "stopped": stopped, "stop_kind": kind,
@@ -1552,7 +1763,28 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
 
 
 def confirm_saved(root: Path, report_path: Path, bridge, today: str | None = None) -> dict:
-    return names.confirm_saved(root, report_path, bridge, today, reads_back=reads_back)
+    """Rows of writes sent before a stop are kept only where the saved program holds them."""
+
+    result = json.loads(report_path.read_text(encoding="utf-8"))
+    done = {(i["address"], i["applied"]) for i in result["written"]}
+    rows = names.read_record(root)
+    dropped = 0
+    for item in result.get("attempted", []):
+        key = (item["address"], item["applied"])
+        if key not in done and rows.get(key, {}).get("state") == f"unsaved {report_path.name}" \
+                and not reads_back(bridge, item):
+            del rows[key]
+            dropped += 1
+    if dropped:
+        names.write_record(root, rows)
+    try:
+        out = names.confirm_saved(root, report_path, bridge, today, reads_back=reads_back)
+    except Refused:
+        if not dropped:
+            raise
+        out = {"confirmed": 0, "recorded_after_a_stop": 0, "report": report_path.name}
+    out["sent_but_not_in_the_program"] = dropped
+    return out
 
 
 def discard_unsaved(root: Path, report_path: Path, bridge) -> dict:

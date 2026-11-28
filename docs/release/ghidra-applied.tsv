@@ -49888,6 +49888,8 @@ release_address	applied	value	source_pair	date	state
 0x44c090	data-comment	Release data map: exact pair with prototype 0x43b7a0 recoNumWords (evidence operand-exact:3; flags none)	p 0x43b7a0 recoNumWords (exact)	2026-11-27	saved 2026-11-27
 0x44c0a8	data-label	RecoGcdData	p 0x43b7b8 RecoGcdData (exact)	2026-11-27	saved 2026-11-27
 0x44c0a8	data-comment	Release data map: exact pair with prototype 0x43b7b8 RecoGcdData (evidence operand-exact:1; flags none)	p 0x43b7b8 RecoGcdData (exact)	2026-11-27	saved 2026-11-27
+0x44c0a8	data-type-dwarf	uint *[3] (/uint *[3], 12 bytes)	p 0x43b7b8 RecoGcdData (exact)	2026-11-28	saved 2026-11-28
+0x44c0a8	data-type-comment	Type from the prototype's debug data: global RecoGcdData (DWARF entry 0x175819, reco.cpp) is uint *[3] -> /uint *[3], 12 bytes	p 0x43b7b8 RecoGcdData (exact)	2026-11-28	saved 2026-11-28
 0x44c0c8	data-label	AsrSpiSignalCallBacks	p 0x43b7d8 AsrSpiSignalCallBacks (exact)	2026-11-27	saved 2026-11-27
 0x44c0c8	data-comment	Release data map: exact pair with prototype 0x43b7d8 AsrSpiSignalCallBacks (evidence operand-exact:2,content:1,pointer:1; flags none)	p 0x43b7d8 AsrSpiSignalCallBacks (exact)	2026-11-27	saved 2026-11-27
 0x44c0e0	data-label	AsrSpiRecogCallBacks	p 0x43b7f0 AsrSpiRecogCallBacks (exact)	2026-11-27	saved 2026-11-27
@@ -50120,6 +50122,8 @@ release_address	applied	value	source_pair	date	state
 0x455c90	data-comment	Release data map: deviating pair with prototype 0x43e270 priKey.1 (evidence operand-exact:1; flags content-changed, size-changed)	p 0x43e270 priKey.1 (deviating)	2026-11-27	saved 2026-11-27
 0x455cf0	data-label	tau$13	p 0x43c3f0 tau$13 (exact)	2026-11-27	saved 2026-11-27
 0x455cf0	data-comment	Release data map: exact pair with prototype 0x43c3f0 tau$13 (evidence content:1; flags none)	p 0x43c3f0 tau$13 (exact)	2026-11-27	saved 2026-11-27
+0x455cf0	data-type-dwarf	int[60] (/int[60], 240 bytes)	p 0x43c3f0 tau$13 (exact)	2026-11-28	saved 2026-11-28
+0x455cf0	data-type-comment	Type from the prototype's debug data: function static tau (DWARF entry 0x44df23, analys.c, in analys_) is int[60] -> /int[60], 240 bytes	p 0x43c3f0 tau$13 (exact)	2026-11-28	saved 2026-11-28
 0x455de0	data-label	buflim$14	p 0x43c4e0 buflim$14 (exact)	2026-11-27	saved 2026-11-27
 0x455de0	data-comment	Release data map: exact pair with prototype 0x43c4e0 buflim$14 (evidence content:1; flags none)	p 0x43c4e0 buflim$14 (exact)	2026-11-27	saved 2026-11-27
 0x455df0	data-label	kexc$16	p 0x43c4f0 kexc$16 (exact)	2026-11-27	saved 2026-11-27
@@ -55362,6 +55366,8 @@ release_address	applied	value	source_pair	date	state
 0x48d47c	data-comment	Release data map: deviating pair with prototype 0x475904 init$1115 (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x475904 init$1115 (deviating)	2026-11-27	saved 2026-11-27
 0x48d488	data-label	appCamera	p 0x475908 appCamera (deviating)	2026-11-27	saved 2026-11-27
 0x48d488	data-comment	Release data map: deviating pair with prototype 0x475908 appCamera (evidence operand-exact:3,operand-aligned:26; flags size-unconfirmed)	p 0x475908 appCamera (deviating)	2026-11-27	saved 2026-11-27
+0x48d488	data-type-dwarf	CAppCamera * (/project/CAppCamera *, 4 bytes)	p 0x475908 appCamera (deviating)	2026-11-28	saved 2026-11-28
+0x48d488	data-type-comment	Type from the prototype's debug data: global appCamera (DWARF entry 0x04241d, database.cpp) is class CAppCamera (212 bytes) * -> /project/CAppCamera *, 4 bytes	p 0x475908 appCamera (deviating)	2026-11-28	saved 2026-11-28
 0x48d49c	data-type	uchar (/uchar, 1 bytes)	p 0x47590c camera_tether_intersects_something (exact)	2026-11-27	saved 2026-11-27
 0x48d49c	data-label	camera_tether_intersects_something	p 0x47590c camera_tether_intersects_something (exact)	2026-11-27	saved 2026-11-27
 0x48d49c	data-comment	Release data map: exact pair with prototype 0x47590c camera_tether_intersects_something (evidence operand-aligned:2; flags none)	p 0x47590c camera_tether_intersects_something (exact)	2026-11-27	saved 2026-11-27
@@ -55374,6 +55380,8 @@ release_address	applied	value	source_pair	date	state
 0x48d4a4	data-comment	Release data map: exact pair with prototype 0x475914 DeltaRot (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x475914 DeltaRot (exact)	2026-11-27	saved 2026-11-27
 0x48d4a8	data-label	DeltaAim	p 0x475918 DeltaAim (deviating)	2026-11-27	saved 2026-11-27
 0x48d4a8	data-comment	Release data map: deviating pair with prototype 0x475918 DeltaAim (evidence operand-exact:1,operand-aligned:1; flags size-unconfirmed)	p 0x475918 DeltaAim (deviating)	2026-11-27	saved 2026-11-27
+0x48d4a8	data-type-dwarf	float (/float, 4 bytes)	p 0x475918 DeltaAim (deviating)	2026-11-28	saved 2026-11-28
+0x48d4a8	data-type-comment	Type from the prototype's debug data: file static DeltaAim (DWARF entry 0x101986, camera.cpp) is float -> /float, 4 bytes	p 0x475918 DeltaAim (deviating)	2026-11-28	saved 2026-11-28
 0x48d4e4	data-label	level$436	p 0x47591c level$436 (exact)	2026-11-27	saved 2026-11-27
 0x48d4e4	data-comment	Release data map: exact pair with prototype 0x47591c level$436 (evidence operand-exact:1; flags none)	p 0x47591c level$436 (exact)	2026-11-27	saved 2026-11-27
 0x48d4e8	data-label	init$437	p 0x475920 init$437 (exact)	2026-11-27	saved 2026-11-27
@@ -57118,6 +57126,8 @@ release_address	applied	value	source_pair	date	state
 0x48e8dc	data-comment	Release data map: exact pair with prototype 0x4769b8 g_strSkbPurpose__21@unnamed@zui_skb_cpp@ (evidence operand-exact:4,operand-aligned:4; flags none)	p 0x4769b8 g_strSkbPurpose__21@unnamed@zui_skb_cpp@ (exact)	2026-11-27	saved 2026-11-27
 0x48e8e0	data-label	g_strSkbUiVar__21@unnamed@zui_skb_cpp@	p 0x4769bc g_strSkbUiVar__21@unnamed@zui_skb_cpp@ (exact)	2026-11-27	saved 2026-11-27
 0x48e8e0	data-comment	Release data map: exact pair with prototype 0x4769bc g_strSkbUiVar__21@unnamed@zui_skb_cpp@ (evidence operand-exact:2,operand-aligned:3; flags none)	p 0x4769bc g_strSkbUiVar__21@unnamed@zui_skb_cpp@ (exact)	2026-11-27	saved 2026-11-27
+0x48e8e0	data-type-code	CSaferStr (/project/CSaferStr, 4 bytes)	p 0x4769bc g_strSkbUiVar__21@unnamed@zui_skb_cpp@ (exact)	2026-11-28	saved 2026-11-28
+0x48e8e0	data-type-comment	Type from code evidence: release registration name CSaferStr (0x486dbc); prototype registration; members agree with DWARF entry 0x02080e -> /project/CSaferStr, 4 bytes	p 0x4769bc g_strSkbUiVar__21@unnamed@zui_skb_cpp@ (exact)	2026-11-28	saved 2026-11-28
 0x48e8e4	data-label	init$2104	p 0x4769c0 init$2104 (exact)	2026-11-27	saved 2026-11-27
 0x48e8e4	data-comment	Release data map: exact pair with prototype 0x4769c0 init$2104 (evidence operand-exact:1; flags none)	p 0x4769c0 init$2104 (exact)	2026-11-27	saved 2026-11-27
 0x48e8e8	data-type	__nInit (/project/std/__nInit, 1 bytes)	p 0x4769c4 __msl_ios_base_ninit__3std (exact)	2026-11-27	saved 2026-11-27
@@ -57629,6 +57639,8 @@ release_address	applied	value	source_pair	date	state
 0x4b3130	data-comment	Release data map: exact pair with prototype 0x49b2a0 dynamicVisMap (evidence operand-exact:4; flags none)	p 0x49b2a0 dynamicVisMap (exact)	2026-11-27	saved 2026-11-27
 0x4b31a0	data-label	ZAnim	p 0x49b320 ZAnim (exact)	2026-11-27	saved 2026-11-27
 0x4b31a0	data-comment	Release data map: exact pair with prototype 0x49b320 ZAnim (evidence operand-exact:96,operand-aligned:164; flags none)	p 0x49b320 ZAnim (exact)	2026-11-27	saved 2026-11-27
+0x4b31a0	data-type-dwarf	CZAnimMain (/project/CZAnimMain, 452 bytes)	p 0x49b320 ZAnim (exact)	2026-11-28	saved 2026-11-28
+0x4b31a0	data-type-comment	Type from the prototype's debug data: global ZAnim (DWARF entry 0x08f4b5, orders.cpp) is class CZAnimMain (452 bytes) -> /project/CZAnimMain, 452 bytes	p 0x49b320 ZAnim (exact)	2026-11-28	saved 2026-11-28
 0x4b3370	data-label	_digit_ptr	p 0x49b4f0 _digit_ptr (exact)	2026-11-27	saved 2026-11-27
 0x4b3370	data-comment	Release data map: exact pair with prototype 0x49b4f0 _digit_ptr (evidence operand-exact:2; flags none)	p 0x49b4f0 _digit_ptr (exact)	2026-11-27	saved 2026-11-27
 0x4b3390	data-label	_digit_val	p 0x49b510 _digit_val (exact)	2026-11-27	saved 2026-11-27
