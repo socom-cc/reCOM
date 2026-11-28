@@ -2080,6 +2080,12 @@ def merge_globals(entries, gplan, rows, states, types, segments, rel_data, image
             if row is None:
                 continue
             r = int(address, 16)
+            here = rel_data.containing(r)
+            if here is not None and here[0] == r and (address in ctx["lane_typed"]
+                                                      or (here[2] == d["name"] and here[1] == d["length"])):
+                # typed already by this lane or with the decided type (the plan's loop counted it): the
+                # globals plan's clear-list entry is done; any other item there is still reported below
+                continue
             state = states.get(r) or gl.audit(bridge, gb.RELEASE_PROGRAM, r)
             e = new_entry(row, r, state, image)
             entries.append(e)

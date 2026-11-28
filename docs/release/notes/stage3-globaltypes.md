@@ -184,7 +184,7 @@ have no component for the vptr at +0 or +4), `theUIVarManager` (the vptr of `CSa
   accesses only and these methods read the member through `this`.
 - Classes on the changed-layout list need their release layout before their globals get a type.
 
-## The decisions of 2026-11-28 (tool, plan and dry runs; nothing applied)
+## The decisions of 2026-11-28 (tool, plan and dry runs)
 
 The user decided all four open points ("Do all four of the changes up there."); rules in `RULES.md`
 ("Stage 3: types for globals, the decisions of 2026-11-28"). Tool, tests, plan and dry runs by
@@ -216,15 +216,76 @@ the change is kept as `plan-all.338267fb.json`). 885 types planned: 646 without 
 - The types laid already against the source: 282 compared, 264 agree, 18 differ only as `bool` and
   `uchar`, 46 source declarations are skeleton placeholders (the `CSTable` objects), no contradiction.
 
+## The decisions of 2026-11-28, applied
+
+The user approved all four decisions, and after the review the clears beyond the first list
+(`docs/release/clear-approved.tsv`: the 98 objects plus the group lines `source` and `dwarf`).
+Review by `socom-release-globaltypes-review-r8`: clear safe, source group safe apart from one entry,
+accepted layout and vtable cases safe. Fixed after it: clears run only where approved; an `int` the
+floating-point unit uses as a float is withheld; a `name$N` symbol must be a static local; a
+declaration whose comment calls its type unproven is withheld; analysis must be idle before every
+clear write.
+
+During the review the reviewer sent one write by mistake (0x48d098, `pointer` to `char *`, never
+saved). The user undone it in the Ghidra window; the whole program then matched the reviewer's
+baseline, and only then was the plan made again (68e3a4d0: the reviewed plan minus the five
+entries the fixes withhold).
+
+881 types, applied by the coordinator, each run checked against a baseline, saved and confirmed:
+
+| Group | Without a clear | Over a clear |
+|---|---|---|
+| debug data (`data-type-dwarf`) | 13 | 80 |
+| release registrations (`data-type-code`) | 52 | - |
+| reconstructed source (`data-type-source`) | 577 | 142 |
+| the globals step's own decisions (`data-type`) | - | 17 |
+
+| Run | Types | Outcome |
+|---|---|---|
+| pilot, 14 steps | 16 | `dilr0` with the accepted difference on its plate; a vtable-only class; `COverlayLine[60]`; four source entries; seven clears, among them a pointer item whose reference came back, a clear right before a labelled neighbour and a 2,332-byte table; every check clean |
+| debug data and registrations | 62 | no stop; check clean |
+| source, four batches (50, 150, 372) | 572 | no stop; check clean |
+| clears: debug data (20, 54), globals step (16), source (20, 122) | 232 | no stop; check clean |
+| `dilr` (0x44b0b0), `DiIntersect *[50]` | 1 | plannable once its 50 targets were typed; its 50 references made as predicted; check clean |
+
+No run stopped and analysis answered no write. The reviewer's check found stored state equal to
+the baseline after every run apart from the planned items: no LOOK in any of the 20 runs.
+
+The clears: 239 objects, 387 analysis-made items removed (`undefined4` 245, `undefined2` 62,
+`undefined *` 34, `undefined1` 31, `pointer` 12, `undefined8` 3), each with a `data-clear` row.
+The 46 references the cleared pointer items held were all made again by the new types. Read back
+on the pilot: the neighbours of a cleared item unchanged, the references to it unchanged (8 of 8),
+`DAT_00446ee6` now `gopt.enableAi`. A replan of `tools/release/globals.py` plans nothing.
+
+One reporting gap fixed by the coordinator afterwards: an object of the globals step's clear list
+that already holds its decided type was listed as "clear not allowed" in a fresh plan; it counts
+as typed now (no write is affected).
+
+With all steps, 1,325 of the 3,696 named globals hold a type laid by this lane (267 from the
+prototype program's data items, 220 from the debug data, 119 from release registrations, 719 from
+the reconstructed source). A fresh plan has nothing left to apply.
+
+### Still untyped after this round: 2,352
+
+| Reason | Count |
+|---|---|
+| no debug record, no code evidence and no source annotation | 1,510 |
+| the debug type does not resolve to a table type | 229 |
+| the class the code names is a placeholder, missing or empty in the release's type table | 121 |
+| the source declaration is a skeleton placeholder or unusable | 98 |
+| the layout check (an access that does not fit the type) | 86 |
+| the pairing is flagged | 84 |
+| smaller cases | 24 |
+
+### A defect found in the reconstructed source
+
+`g$4392` (0x48db84): `src/gamez/zSeal/seal_ai.cpp:5402` declares `static int g = 0x42c40000;`, but
+the release loads the word with `lwc1` and divides by it without a conversion: it is the float
+98.0. Not typed; the source is not touched by this lane.
 ## Open
 
-- The pilot, the review, then the apply in groups (clears apart, with `--clear`).
-- Review r8 (`socom-release-globaltypes-review-r8`) found the plan safe in parts; fixed after it, to be
-  replanned once the stray unsaved change at 0x48d098 is undone: `--clear` lays only clears the user
-  approved (`docs/release/clear-approved.tsv`, seeded with the 98 of the list of 2026-11-28; the 144
-  others, 142 source and 2 dwarf: `UILaseNames`, `c_szHudScrollArrowTex`, wait); an `int` the FPU uses
-  as a float is withheld (`g$4392`, declared `int = 0x42c40000` in `seal_ai.cpp`, read by `lwc1` into
-  `div.s`: a source defect for the user); `name$N` must be a static local (`tadr$1154`, `madr$1155`,
-  `remain$1156` are automatic locals); a comment that calls the type unproven withholds (`locals`); the
-  apply reads analysis idle before every clear write.
-- `C2D`'s bitfields at +12 (a word store over 1-byte bitfields) hold 15 globals back; `zdb::CDI`.
+- `C2D`'s bitfields at +12 (a word store over 1-byte bitfields, the same in both executables: a gap
+  in the prototype type) hold 15 globals back; `zdb::CDI`; `C2DString` (2). For stage 4.
+- The 121 globals whose class is only a placeholder in the release's type table get a type once the
+  class is grown in place.
+- The source defect above.
