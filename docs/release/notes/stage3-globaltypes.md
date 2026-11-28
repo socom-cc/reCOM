@@ -4,8 +4,9 @@ Types for the named globals of `SCUS_971.34` that the globals step left untyped
 (`stage3-globals.md`, `stage3-references.md` "Open"), from the prototype's debug data and from
 release code that names a class: `tools/release/globaltypes.py`, rules in `RULES.md` ("Stage 3:
 types for globals from the debug data"). Tool, plan and dry runs by `socom-release-globaltypes-t1`
-on 2026-11-28; nothing is written to Ghidra yet. The user ordered the step ("type the globals from
-the debug data"). Review and apply follow.
+on 2026-11-28; review and check script by `socom-release-globaltypes-review-r7`; applied, saved and
+confirmed by the coordinator the same day (section "Applied"). The user ordered the step ("type the
+globals from the debug data").
 
 ## What the sources hold (first plan)
 
@@ -116,6 +117,57 @@ confirmed. Fixed after it:
 
 Neither the six applied types nor the 250 of the globals step contradict the new checks.
 
+## Applied
+
+194 types, each with one plate line that names its source: 127 from the prototype's debug data
+(record kind `data-type-dwarf`) and 67 from the release's own registrations (`data-type-code`).
+
+| Type | Count |
+|---|---|
+| `CSTable` | 49 |
+| `schar` (the compiler's `init$` guards, as the debug data has them) | 46 |
+| `float` | 25 |
+| `int` | 10 |
+| `CSaferStr` | 9 |
+| `bool` | 6 |
+| `CEntityList` | 4 |
+| other scalars, pointers and arrays | 31 |
+| other class instances (`CZAnimMain`, `CZOnlineLobby`, the lists, `std::locale`, ...) | 14 |
+
+| Run | Types | Outcome |
+|---|---|---|
+| pilot, one entry at a time | 6 | a float, a pointer, an array that adds a table row, a pointer array in initialised data, a class instance from code evidence, `ZAnim` with 432 references pointing into it; each checked, read back, saved, confirmed |
+| batch 1 | 25 | no stop; check clean; saved, confirmed |
+| batch 2 | 50 | no stop; saved, confirmed |
+| batch 3 | 50 | no stop; saved, confirmed |
+| batch 4 | 63 | no stop; saved, confirmed |
+
+No run stopped and analysis answered no write. The reviewer's check compared the whole program
+with a baseline after each run: functions, signature lines, data items, labels, the type table,
+bookmarks, the references to and from every planned object, and the decompiler text of fifteen
+functions. Stored state matched every time: the only additions are the planned data items and the
+planned array rows of the type table. The check's items were all decompiler text, of the kinds a
+type is meant to produce: the line `WARNING: Globals starting with '_' overlap smaller symbols`
+gone from functions that use a typed object, a constant read with the object's type
+(`(OrdersMenu *)0x0`), a local taking the type of the global assigned to it.
+
+Read back in the decompiler: `DeltaAim = DeltaAim + dT;`, `RecoGcdData[col]`,
+`ZAnim.m_cmd_if.data_type`. A fresh plan has nothing left to apply.
+
+With the 250 of the globals step, 444 of the 3,696 named globals hold a type.
+
+## Still untyped, and why
+
+| Reason | Count |
+|---|---|
+| no debug record and no code evidence | 1,164 |
+| only the reconstructed source declares a type | 1,091 |
+| the class the code names is a placeholder, missing or empty in the release's type table | 121 |
+| the debug type does not resolve to a table type | 93 |
+| holds a class whose layout the release changed (`DiIntersect` 56, vtable rows 26, one other) | 83 |
+| analysis already defined untyped data in the range (the clear list) | 76 |
+| the pairing is flagged (contradicted, offset-changed, size-changed and the like) | 50 |
+| smaller cases | 23 |
 ## The types laid already
 
 The layout check over the 250 types of the globals step and the six of the pilot finds 10, all
