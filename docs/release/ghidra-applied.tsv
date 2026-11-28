@@ -49812,8 +49812,23 @@ release_address	applied	value	source_pair	date	state
 0x446ed4	data-comment	Release data map: deviating pair with prototype 0x43874c semaidRegFunc (evidence operand-exact:21; flags size-unconfirmed)	p 0x43874c semaidRegFunc (deviating)	2026-11-27	saved 2026-11-27
 0x446ee0	data-label	gopt	p 0x438750 gopt (deviating)	2026-11-27	saved 2026-11-27
 0x446ee0	data-comment	Release data map: deviating pair with prototype 0x438750 gopt (evidence content:1,operand-aligned:8; flags size-unconfirmed)	p 0x438750 gopt (deviating)	2026-11-27	saved 2026-11-27
+0x446ee0	data-type-dwarf	_options (/project/_options, 27 bytes)	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ee0	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ee0	data-type-comment	Type from the prototype's debug data: global gopt (DWARF entry 0x0004a1, main.cpp) is class _options (27 bytes) -> /project/_options, 27 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined1 at 0x446ee0 (1 bytes), undefined1 at 0x446ee6 (1 bytes), undefined1 at 0x446eec (1 bytes), undefined1 at 0x446ef3 (1 bytes), undefined1 at 0x446ef4 (1 bytes), undefined1 at 0x446ef5 (1 bytes), undefined1 at 0x446ef9 (1 bytes)	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ee6	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446eec	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ef3	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ef4	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ef5	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
+0x446ef9	data-clear	undefined1, 1 bytes, cleared for _options (/project/_options, 27 bytes) at 0x446ee0	p 0x438750 gopt (deviating)	2026-11-28	saved 2026-11-28
 0x4494d0	data-label	team_table	p 0x438770 team_table (exact)	2026-11-27	saved 2026-11-27
 0x4494d0	data-comment	Release data map: exact pair with prototype 0x438770 team_table (evidence operand-exact:2,content:1,operand-aligned:9; flags none)	p 0x438770 team_table (exact)	2026-11-27	saved 2026-11-27
+0x4494d0	data-type-dwarf	TEAM_TABLE[11] (/project/TEAM_TABLE[11], 2332 bytes)	p 0x438770 team_table (exact)	2026-11-28	saved 2026-11-28
+0x4494d0	data-type-comment	Type from the prototype's debug data: global team_table (DWARF entry 0x08ee6a, orders.cpp) is class TEAM_TABLE (212 bytes)[11]; the globals step decided the same type from the prototype program's data item -> /project/TEAM_TABLE[11], 2332 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined1 at 0x44951c (1 bytes), undefined4 at 0x449944 (4 bytes), undefined4 at 0x449aec (4 bytes), undefined1 at 0x449d64 (1 bytes)	p 0x438770 team_table (exact)	2026-11-28	saved 2026-11-28
+0x44951c	data-clear	undefined1, 1 bytes, cleared for TEAM_TABLE[11] (/project/TEAM_TABLE[11], 2332 bytes) at 0x4494d0	p 0x438770 team_table (exact)	2026-11-28	saved 2026-11-28
+0x449944	data-clear	undefined4, 4 bytes, cleared for TEAM_TABLE[11] (/project/TEAM_TABLE[11], 2332 bytes) at 0x4494d0	p 0x438770 team_table (exact)	2026-11-28	saved 2026-11-28
+0x449aec	data-clear	undefined4, 4 bytes, cleared for TEAM_TABLE[11] (/project/TEAM_TABLE[11], 2332 bytes) at 0x4494d0	p 0x438770 team_table (exact)	2026-11-28	saved 2026-11-28
+0x449d64	data-clear	undefined1, 1 bytes, cleared for TEAM_TABLE[11] (/project/TEAM_TABLE[11], 2332 bytes) at 0x4494d0	p 0x438770 team_table (exact)	2026-11-28	saved 2026-11-28
 0x449df0	data-label	UILaseNames	p 0x439090 UILaseNames (exact)	2026-11-27	saved 2026-11-27
 0x449df0	data-comment	Release data map: exact pair with prototype 0x439090 UILaseNames (evidence content:1,operand-aligned:2; flags none)	p 0x439090 UILaseNames (exact)	2026-11-27	saved 2026-11-27
 0x449e00	data-label	neighbor__6CAiMap	p 0x4390b0 neighbor__6CAiMap (exact)	2026-11-27	saved 2026-11-27
@@ -49886,6 +49901,8 @@ release_address	applied	value	source_pair	date	state
 0x44bff0	data-comment	Release data map: exact pair with prototype 0x43b210 spawnRateLimits (evidence operand-exact:1,content:1; flags none)	p 0x43b210 spawnRateLimits (exact)	2026-11-27	saved 2026-11-27
 0x44c010	data-label	ageRateLimits	p 0x43b230 ageRateLimits (deviating)	2026-11-27	saved 2026-11-27
 0x44c010	data-comment	Release data map: deviating pair with prototype 0x43b230 ageRateLimits (evidence operand-exact:1,content:1; flags size-unconfirmed)	p 0x43b230 ageRateLimits (deviating)	2026-11-27	saved 2026-11-27
+0x44c010	data-type-source	float[5] (/float[5], 20 bytes)	p 0x43b230 ageRateLimits (deviating)	2026-11-28	saved 2026-11-28
+0x44c010	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zVideo/zvid_init.cpp:97 declares f32[5] -> /float[5], 20 bytes	p 0x43b230 ageRateLimits (deviating)	2026-11-28	saved 2026-11-28
 0x44c030	data-label	decalps	p 0x43b530 decalps (deviating)	2026-11-27	saved 2026-11-27
 0x44c030	data-comment	Release data map: deviating pair with prototype 0x43b530 decalps (evidence content:1; flags size-unconfirmed)	p 0x43b530 decalps (deviating)	2026-11-27	saved 2026-11-27
 0x44c078	data-label	recoParams	p 0x43b790 recoParams (deviating)	2026-11-27	saved 2026-11-27
@@ -54437,6 +54454,8 @@ release_address	applied	value	source_pair	date	state
 0x48c7a8	data-comment	Release data map: exact pair with prototype 0x474d18 LastTauntSent (evidence content:1,operand-aligned:1; flags none)	p 0x474d18 LastTauntSent (exact)	2026-11-27	saved 2026-11-27
 0x48c7ac	data-label	bit_count__8CAiEvent	p 0x474d24 bit_count__8CAiEvent (deviating)	2026-11-27	saved 2026-11-27
 0x48c7ac	data-comment	Release data map: deviating pair with prototype 0x474d24 bit_count__8CAiEvent (evidence operand-exact:4; flags size-unconfirmed)	p 0x474d24 bit_count__8CAiEvent (deviating)	2026-11-27	saved 2026-11-27
+0x48c7ac	data-type-source	int (/int, 4 bytes)	p 0x474d24 bit_count__8CAiEvent (deviating)	2026-11-28	saved 2026-11-28
+0x48c7ac	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zAI/ai_events.cpp:79 declares int -> /int, 4 bytes	p 0x474d24 bit_count__8CAiEvent (deviating)	2026-11-28	saved 2026-11-28
 0x48c7b4	data-label	bias__10CAiPlanner	p 0x474d28 bias__10CAiPlanner (exact)	2026-11-27	saved 2026-11-27
 0x48c7b4	data-comment	Release data map: exact pair with prototype 0x474d28 bias__10CAiPlanner (evidence operand-aligned:2; flags none)	p 0x474d28 bias__10CAiPlanner (exact)	2026-11-27	saved 2026-11-27
 0x48c7b8	data-label	timerlimit	p 0x474d2c timerlimit (deviating)	2026-11-27	saved 2026-11-27
@@ -54457,6 +54476,8 @@ release_address	applied	value	source_pair	date	state
 0x48c830	data-comment	Release data map: exact pair with prototype 0x474d8c DEFAULT_ZAR_NAME (evidence content:1,operand-aligned:2; flags none)	p 0x474d8c DEFAULT_ZAR_NAME (exact)	2026-11-27	saved 2026-11-27
 0x48c834	data-label	DELETED_ZAR_NAME	p 0x474d90 DELETED_ZAR_NAME (exact)	2026-11-27	saved 2026-11-27
 0x48c834	data-comment	Release data map: exact pair with prototype 0x474d90 DELETED_ZAR_NAME (evidence content:1; flags none)	p 0x474d90 DELETED_ZAR_NAME (exact)	2026-11-27	saved 2026-11-27
+0x48c834	data-type-source	char * (/char *, 4 bytes)	p 0x474d90 DELETED_ZAR_NAME (exact)	2026-11-28	saved 2026-11-28
+0x48c834	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zArchive/zar_main.cpp:96 declares char * -> /char *, 4 bytes	p 0x474d90 DELETED_ZAR_NAME (exact)	2026-11-28	saved 2026-11-28
 0x48c838	data-label	m_memalign__Q23zar4CZAR	p 0x474d94 m_memalign__Q23zar4CZAR (exact)	2026-11-27	saved 2026-11-27
 0x48c838	data-comment	Release data map: exact pair with prototype 0x474d94 m_memalign__Q23zar4CZAR (evidence operand-exact:2,operand-aligned:1; flags none)	p 0x474d94 m_memalign__Q23zar4CZAR (exact)	2026-11-27	saved 2026-11-27
 0x48c83c	data-label	m_version__10CZSIScript	p 0x474d98 m_version__10CZSIScript (exact)	2026-11-27	saved 2026-11-27
@@ -54474,11 +54495,17 @@ release_address	applied	value	source_pair	date	state
 0x48c850	data-comment	Release data map: exact pair with prototype 0x474dac fogCheck (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x474dac fogCheck (exact)	2026-11-27	saved 2026-11-27
 0x48c854	data-label	save_short_tether_length	p 0x474db0 save_short_tether_length (exact)	2026-11-27	saved 2026-11-27
 0x48c854	data-comment	Release data map: exact pair with prototype 0x474db0 save_short_tether_length (evidence operand-exact:1,content:1,operand-aligned:1; flags none)	p 0x474db0 save_short_tether_length (exact)	2026-11-27	saved 2026-11-27
+0x48c854	data-type-dwarf	float (/float, 4 bytes)	p 0x474db0 save_short_tether_length (exact)	2026-11-28	saved 2026-11-28
+0x48c854	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48c854	p 0x474db0 save_short_tether_length (exact)	2026-11-28	saved 2026-11-28
+0x48c854	data-type-comment	Type from the prototype's debug data: file static save_short_tether_length (DWARF entry 0x10175c, camera.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48c854 (4 bytes)	p 0x474db0 save_short_tether_length (exact)	2026-11-28	saved 2026-11-28
 0x48c858	data-type	float (/float, 4 bytes)	p 0x474db4 Y_FP_OFFSET (exact)	2026-11-27	saved 2026-11-27
 0x48c858	data-label	Y_FP_OFFSET	p 0x474db4 Y_FP_OFFSET (exact)	2026-11-27	saved 2026-11-27
 0x48c858	data-comment	Release data map: exact pair with prototype 0x474db4 Y_FP_OFFSET (evidence content:1; flags none)	p 0x474db4 Y_FP_OFFSET (exact)	2026-11-27	saved 2026-11-27
 0x48c85c	data-label	CamRotZ_down	p 0x474db8 CamRotZ_down (exact)	2026-11-27	saved 2026-11-27
 0x48c85c	data-comment	Release data map: exact pair with prototype 0x474db8 CamRotZ_down (evidence content:1,operand-aligned:1; flags none)	p 0x474db8 CamRotZ_down (exact)	2026-11-27	saved 2026-11-27
+0x48c85c	data-type-dwarf	float (/float, 4 bytes)	p 0x474db8 CamRotZ_down (exact)	2026-11-28	saved 2026-11-28
+0x48c85c	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48c85c	p 0x474db8 CamRotZ_down (exact)	2026-11-28	saved 2026-11-28
+0x48c85c	data-type-comment	Type from the prototype's debug data: file static CamRotZ_down (DWARF entry 0x101914, camera.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48c85c (4 bytes)	p 0x474db8 CamRotZ_down (exact)	2026-11-28	saved 2026-11-28
 0x48c860	data-label	CamRotZ_up	p 0x474dbc CamRotZ_up (exact)	2026-11-27	saved 2026-11-27
 0x48c860	data-comment	Release data map: exact pair with prototype 0x474dbc CamRotZ_up (evidence content:1,operand-aligned:1; flags none)	p 0x474dbc CamRotZ_up (exact)	2026-11-27	saved 2026-11-27
 0x48c864	data-label	m_debug__8CConsole	p 0x474dc0 m_debug__8CConsole (exact)	2026-11-27	saved 2026-11-27
@@ -54493,6 +54520,9 @@ release_address	applied	value	source_pair	date	state
 0x48c880	data-comment	Release data map: exact pair with prototype 0x474dd8 UISTR_ACT_WINDOW (evidence operand-exact:2,content:1; flags none)	p 0x474dd8 UISTR_ACT_WINDOW (exact)	2026-11-27	saved 2026-11-27
 0x48c888	data-label	UISTR_ACT_SWITCH	p 0x474de0 UISTR_ACT_SWITCH (exact)	2026-11-27	saved 2026-11-27
 0x48c888	data-comment	Release data map: exact pair with prototype 0x474de0 UISTR_ACT_SWITCH (evidence operand-exact:2,content:1; flags none)	p 0x474de0 UISTR_ACT_SWITCH (exact)	2026-11-27	saved 2026-11-27
+0x48c888	data-type	char * (/char *, 4 bytes)	p 0x474de0 UISTR_ACT_SWITCH (exact)	2026-11-28	saved 2026-11-28
+0x48c888	data-clear	undefined *, 4 bytes, cleared for char * (/char *, 4 bytes) at 0x48c888	p 0x474de0 UISTR_ACT_SWITCH (exact)	2026-11-28	saved 2026-11-28
+0x48c888	data-type-comment	Type from the prototype program's data item, as the globals step decided: char * at prototype 0x474de0 (analysis defined data in the range (step C)); the reconstructed source declares the same (src/gamez/zFTS/fts_action.cpp:68) -> /char *, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined * at 0x48c888 (4 bytes)	p 0x474de0 UISTR_ACT_SWITCH (exact)	2026-11-28	saved 2026-11-28
 0x48c88c	data-label	UISTR_ACT_DEFUSE	p 0x474de4 UISTR_ACT_DEFUSE (exact)	2026-11-27	saved 2026-11-27
 0x48c88c	data-comment	Release data map: exact pair with prototype 0x474de4 UISTR_ACT_DEFUSE (evidence operand-exact:2,content:1; flags none)	p 0x474de4 UISTR_ACT_DEFUSE (exact)	2026-11-27	saved 2026-11-27
 0x48c890	data-type	char * (/char *, 4 bytes)	p 0x474de8 UISTR_ACT_MPBOMB (exact)	2026-11-27	saved 2026-11-27
@@ -55085,6 +55115,9 @@ release_address	applied	value	source_pair	date	state
 0x48d070	data-comment	Release data map: deviating pair with prototype 0x4754dc g_anchor_fademax (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4754dc g_anchor_fademax (deviating)	2026-11-27	saved 2026-11-27
 0x48d078	data-label	center_pt	p 0x4754e0 center_pt (exact)	2026-11-27	saved 2026-11-27
 0x48d078	data-comment	Release data map: exact pair with prototype 0x4754e0 center_pt (evidence content:1; flags none)	p 0x4754e0 center_pt (exact)	2026-11-27	saved 2026-11-27
+0x48d078	data-type-dwarf	PNT2D (/project/PNT2D, 8 bytes)	p 0x4754e0 center_pt (exact)	2026-11-28	saved 2026-11-28
+0x48d078	data-clear	undefined8, 8 bytes, cleared for PNT2D (/project/PNT2D, 8 bytes) at 0x48d078	p 0x4754e0 center_pt (exact)	2026-11-28	saved 2026-11-28
+0x48d078	data-type-comment	Type from the prototype's debug data: file static center_pt (DWARF entry 0x30105b, hud_mapcompass.cpp) is class PNT2D (8 bytes); the globals step decided the same type from the prototype program's data item -> /project/PNT2D, 8 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined8 at 0x48d078 (8 bytes)	p 0x4754e0 center_pt (exact)	2026-11-28	saved 2026-11-28
 0x48d080	data-label	scalar_def	p 0x4754e8 scalar_def (exact)	2026-11-27	saved 2026-11-27
 0x48d080	data-comment	Release data map: exact pair with prototype 0x4754e8 scalar_def (evidence operand-aligned:1; flags single-aligned)	p 0x4754e8 scalar_def (exact)	2026-11-27	saved 2026-11-27
 0x48d094	data-type	float (/float, 4 bytes)	p 0x4754fc TIMER_INSET_SIZE (exact)	2026-11-27	saved 2026-11-27
@@ -55125,6 +55158,9 @@ release_address	applied	value	source_pair	date	state
 0x48d100	data-comment	Release data map: exact pair with prototype 0x475558 posWeaponTakenStr (evidence operand-exact:1,content:1; flags none)	p 0x475558 posWeaponTakenStr (exact)	2026-11-27	saved 2026-11-27
 0x48d108	data-label	DEFAULT_ACTION_NAME	p 0x475560 DEFAULT_ACTION_NAME (exact)	2026-11-27	saved 2026-11-27
 0x48d108	data-comment	Release data map: exact pair with prototype 0x475560 DEFAULT_ACTION_NAME (evidence operand-exact:1,content:1,operand-aligned:1; flags none)	p 0x475560 DEFAULT_ACTION_NAME (exact)	2026-11-27	saved 2026-11-27
+0x48d108	data-type-dwarf	char * (/char *, 4 bytes)	p 0x475560 DEFAULT_ACTION_NAME (exact)	2026-11-28	saved 2026-11-28
+0x48d108	data-clear	pointer, 4 bytes, cleared for char * (/char *, 4 bytes) at 0x48d108	p 0x475560 DEFAULT_ACTION_NAME (exact)	2026-11-28	saved 2026-11-28
+0x48d108	data-type-comment	Type from the prototype's debug data: file static DEFAULT_ACTION_NAME (DWARF entry 0x36693f, hud_actionbitmap.cpp) is char *; the globals step decided the same type from the prototype program's data item -> /char *, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): pointer at 0x48d108 (4 bytes)	p 0x475560 DEFAULT_ACTION_NAME (exact)	2026-11-28	saved 2026-11-28
 0x48d10c	data-label	color_scalar_rate	p 0x475564 color_scalar_rate (exact)	2026-11-27	saved 2026-11-27
 0x48d10c	data-comment	Release data map: exact pair with prototype 0x475564 color_scalar_rate (evidence operand-aligned:1; flags single-aligned)	p 0x475564 color_scalar_rate (exact)	2026-11-27	saved 2026-11-27
 0x48d110	data-label	cur_zoomstate	p 0x4755d0 cur_zoomstate (exact)	2026-11-27	saved 2026-11-27
@@ -57908,6 +57944,8 @@ release_address	applied	value	source_pair	date	state
 0x4b4470	data-comment	Release data map: exact pair with prototype 0x49c1c0 MultiplayerMsgStrings (evidence operand-exact:1; flags none)	p 0x49c1c0 MultiplayerMsgStrings (exact)	2026-11-27	saved 2026-11-27
 0x4b44a0	data-label	dilr0	p 0x49c1f0 dilr0 (exact)	2026-11-27	saved 2026-11-27
 0x4b44a0	data-comment	Release data map: exact pair with prototype 0x49c1f0 dilr0 (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x49c1f0 dilr0 (exact)	2026-11-27	saved 2026-11-27
+0x4b44a0	data-type-dwarf	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	p 0x49c1f0 dilr0 (exact)	2026-11-28	saved 2026-11-28
+0x4b44a0	data-type-comment	Type from the prototype's debug data: file static dilr0 (DWARF entry 0x1017ce, camera.cpp) is class DiIntersect (72 bytes); /project/zdb/DiIntersect: the release differs from this type: the release constructor (0x220200) also sets bit 3 of byte +2, a fourth 1-bit flag, which this type shows as part of m_Unused (uint:13) (accepted, user 2026-11-28) -> /project/zdb/DiIntersect, 72 bytes	p 0x49c1f0 dilr0 (exact)	2026-11-28	saved 2026-11-28
 0x4b4500	data-label	dilr1	p 0x49c250 dilr1 (exact)	2026-11-27	saved 2026-11-27
 0x4b4500	data-comment	Release data map: exact pair with prototype 0x49c250 dilr1 (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x49c250 dilr1 (exact)	2026-11-27	saved 2026-11-27
 0x4b4560	data-label	dilr2	p 0x49c2b0 dilr2 (exact)	2026-11-27	saved 2026-11-27
@@ -57953,6 +57991,8 @@ release_address	applied	value	source_pair	date	state
 0x4d4770	data-comment	Release data map: exact pair with prototype 0x4bc4f0 di (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x4bc4f0 di (exact)	2026-11-27	saved 2026-11-27
 0x4d47a0	data-label	hit	p 0x4bc520 hit (exact)	2026-11-27	saved 2026-11-27
 0x4d47a0	data-comment	Release data map: exact pair with prototype 0x4bc520 hit (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x4bc520 hit (exact)	2026-11-27	saved 2026-11-27
+0x4d47a0	data-type-source	IntersectStruct (/project/zdb/IntersectStruct, 32 bytes)	p 0x4bc520 hit (exact)	2026-11-28	saved 2026-11-28
+0x4d47a0	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zFTS/fts_main.cpp:79 declares zdb::IntersectStruct -> /project/zdb/IntersectStruct, 32 bytes	p 0x4bc520 hit (exact)	2026-11-28	saved 2026-11-28
 0x4d47d0	data-label	MultiplayerMsgStrings	p 0x4bc550 MultiplayerMsgStrings (exact)	2026-11-27	saved 2026-11-27
 0x4d47d0	data-comment	Release data map: exact pair with prototype 0x4bc550 MultiplayerMsgStrings (evidence operand-exact:1; flags none)	p 0x4bc550 MultiplayerMsgStrings (exact)	2026-11-27	saved 2026-11-27
 0x4d47d0	data-type-code	CSTable (/project/CSTable, 28 bytes)	p 0x4bc550 MultiplayerMsgStrings (exact)	2026-11-28	saved 2026-11-28
@@ -58787,6 +58827,8 @@ release_address	applied	value	source_pair	date	state
 0x577f90	data-comment	Release data map: deviating pair with prototype 0x55be50 m_hud_textcolor__4CHUD (evidence operand-exact:1,operand-aligned:6; flags contradicted, offset-changed)	p 0x55be50 m_hud_textcolor__4CHUD (deviating)	2026-11-27	saved 2026-11-27
 0x577fb0	data-label	X_WeaponBackground	p 0x55be70 X_WeaponBackground (exact)	2026-11-27	saved 2026-11-27
 0x577fb0	data-comment	Release data map: exact pair with prototype 0x55be70 X_WeaponBackground (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x55be70 X_WeaponBackground (exact)	2026-11-27	saved 2026-11-27
+0x577fb0	data-type-dwarf	C2DBitmap (/project/C2DBitmap, 128 bytes)	p 0x55be70 X_WeaponBackground (exact)	2026-11-28	saved 2026-11-28
+0x577fb0	data-type-comment	Type from the prototype's debug data: file static X_WeaponBackground (DWARF entry 0x1d12b9, hud_main.cpp) is class C2DBitmap (128 bytes); /project/C2D: its vtable differs in the release (22 slots against 21); the object layout holds (10 paired member functions touch this (2 constructors or destructors), 10 with the same accesses in both executables; operator new sizes prototype [496], release [496]); /project/C2DBitmap: its vtable differs in the release (22 slots against 21); the object layout holds (15 paired member functions touch this (1 constructors or destructors), 15 with the same accesses in both executables; operator new sizes prototype [128, 160], release [128, 160]) -> /project/C2DBitmap, 128 bytes	p 0x55be70 X_WeaponBackground (exact)	2026-11-28	saved 2026-11-28
 0x578030	data-label	newstr$3014	p 0x55bf00 newstr$3014 (exact)	2026-11-27	saved 2026-11-27
 0x578030	data-comment	Release data map: exact pair with prototype 0x55bf00 newstr$3014 (evidence operand-aligned:1; flags single-aligned)	p 0x55bf00 newstr$3014 (exact)	2026-11-27	saved 2026-11-27
 0x578080	data-label	tempstr$3031	p 0x55bf50 tempstr$3031 (exact)	2026-11-27	saved 2026-11-27
@@ -58819,6 +58861,8 @@ release_address	applied	value	source_pair	date	state
 0x579160	data-label	@unnamed@hud_newhudmap_cpp@::g_arrHashLines	p 0x55d450 g_arrHashLines__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-27	saved 2026-11-27
 0x579160	data-label-mangled	g_arrHashLines__27@unnamed@hud_newhudmap_cpp@	p 0x55d450 g_arrHashLines__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-27	saved 2026-11-27
 0x579160	data-comment	Release data map: deviating pair with prototype 0x55d450 g_arrHashLines__27@unnamed@hud_newhudmap_cpp@ (evidence operand-exact:1,operand-aligned:3; flags size-unconfirmed)	p 0x55d450 g_arrHashLines__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-27	saved 2026-11-27
+0x579160	data-type-dwarf	COverlayLine[60] (/project/@unnamed@hud_newhudmap_cpp@/COverlayLine[60], 9600 bytes)	p 0x55d450 g_arrHashLines__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-28	saved 2026-11-28
+0x579160	data-type-comment	Type from the prototype's debug data: file static g_arrHashLines (DWARF entry 0x28fa34, hud_newhudmap.cpp) is class COverlayLine (160 bytes)[60]; /project/@unnamed@hud_newhudmap_cpp@/COverlayLine: its vtable differs in the release (22 slots against 21); the object layout holds (1 paired member functions touch this (1 constructors or destructors), 1 with the same accesses in both executables); /project/C2D: its vtable differs in the release (22 slots against 21); the object layout holds (10 paired member functions touch this (2 constructors or destructors), 10 with the same accesses in both executables; operator new sizes prototype [496], release [496]); /project/C2DLine: its vtable differs in the release (22 slots against 21); the object layout holds (9 paired member functions touch this (1 constructors or destructors), 9 with the same accesses in both executables) -> /project/@unnamed@hud_newhudmap_cpp@/COverlayLine[60], 9600 bytes	p 0x55d450 g_arrHashLines__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-28	saved 2026-11-28
 0x57b6f0	data-label	@unnamed@hud_newhudmap_cpp@::g_strNorthIndN	p 0x5603f0 g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-27	saved 2026-11-27
 0x57b6f0	data-label-mangled	g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@	p 0x5603f0 g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-27	saved 2026-11-27
 0x57b6f0	data-comment	Release data map: deviating pair with prototype 0x5603f0 g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@ (evidence operand-aligned:1; flags offset-changed, single-aligned, size-unconfirmed)	p 0x5603f0 g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@ (deviating)	2026-11-27	saved 2026-11-27

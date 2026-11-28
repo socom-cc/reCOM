@@ -97,3 +97,5 @@ release_address	symbol	group	approved_by	date	note
 0x48d10c	color_scalar_rate	dwarf	user	2026-11-28	the clear list of 2026-11-28 (787f3c98 clear list + globals step C)
 0x48d110	cur_zoomstate	dwarf	user	2026-11-28	the clear list of 2026-11-28 (787f3c98 clear list + globals step C)
 0x48d114	cur_camzoom	dwarf	user	2026-11-28	the clear list of 2026-11-28 (787f3c98 clear list)
+source	*	user	2026-11-28	every clear of the group that passes the guards (the 142 beyond the first list, approved after the review)
+dwarf	*	user	2026-11-28	every clear of the group that passes the guards (the 2 beyond the first list: UILaseNames, c_szHudScrollArrowTex)
