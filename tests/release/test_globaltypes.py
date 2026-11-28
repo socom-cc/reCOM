@@ -309,7 +309,8 @@ def test_plan_sources_and_guards(tmp_path):
     assert tab["group"] == "dwarf" and tab["type"]["name"] == "int[4]" and tab["type"]["builds"] == ["/int[4]"]
     ptr = entry(plan, "gptr")
     assert ptr["type"]["name"] == "char *" and ptr["type"]["references"] == [{"from": hex(R + 0x110), "to": hex(R + 0x140)}]
-    assert entry(plan, "gclear")["reason"].startswith("analysis defined data in the range")
+    # analysis data in the range: planned over a clear (laid only with --clear)
+    assert entry(plan, "gclear")["reason"] is None and entry(plan, "gclear")["type"]["name"] == "int"
     assert entry(plan, "gclear")["clear"]["items"][0]["type"] == "undefined4"
     foo = entry(plan, "gfoo")
     assert foo["group"] == "code" and foo["type"]["path"] == "/project/CFoo"
@@ -319,7 +320,8 @@ def test_plan_sources_and_guards(tmp_path):
     assert entry(plan, "gbad")["reason"].startswith("layout: release load")
     assert "a 2-byte access at +0 of the 4-byte int" in entry(plan, "gbad")["reason"]
     assert entry(plan, "gchg")["reason"].startswith("holds /project/CBar by value")
-    assert entry(plan, "gsrc")["reason"].startswith("source only") and plan["summary"]["source_only"] == 1
+    assert entry(plan, "gsrc")["group"] == "source" and plan["summary"]["source_only_before"] == 1
+    assert entry(plan, "gsrc")["reason"].startswith("source: no definition of gsrc")
     assert entry(plan, "gsa")["reason"] == "the data map flags single-aligned (rule B: no release access to confirm the type)"
     assert entry(plan, "gcode2")["type"]["path"] == "/project/CFoo" and entry(plan, "gcode2")["source"].endswith("(rule A)")
     assert entry(plan, "gfloat")["type"]["name"] == "float" and entry(plan, "gfloat")["source"].endswith("(rule B)")
@@ -332,9 +334,10 @@ def test_plan_sources_and_guards(tmp_path):
                                            "16 bytes")
     assert foo["comment"]["text"].split("\n")[0].startswith("Release data map: ")
     s = plan["summary"]
-    assert s["planned"] == 6 and s["clear_list"] == 1 and s["planned_single_aligned_by_rule"] == {"A": 1, "B": 1}
+    assert s["planned"] == 7 and s["clear"]["objects"] == 1 and s["planned_single_aligned_by_rule"] == {"A": 1, "B": 1}
     assert s["planned_by_group_kind_block"] == {"code composite uninitialised": 2, "dwarf array initialised": 1,
-                                                "dwarf pointer initialised": 1, "dwarf scalar uninitialised": 2}
+                                                "dwarf pointer initialised": 1, "dwarf scalar initialised clear": 1,
+                                                "dwarf scalar uninitialised": 2}
 
 
 def foo_die(plan):

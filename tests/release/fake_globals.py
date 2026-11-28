@@ -153,7 +153,7 @@ class FakeGlobals(FakeGhidra):
             return {"error": f"Error applying data type: Conflicting data exists at address {where:08x}"}
         p.data[address] = (name, length)
         for k in self.pointer_offsets(p, name):
-            value = p.image.word(address + k)
+            value = p.image.word(address + k) if p.image.contains(address + k) else 0  # .bss holds no value
             if value not in (0, 0xFFFFFFFF):
                 p.refs_from.setdefault(address + k, []).append((value, "DATA"))
         if address in self.data_effects:

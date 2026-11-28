@@ -184,7 +184,41 @@ have no component for the vptr at +0 or +4), `theUIVarManager` (the vptr of `CSa
   accesses only and these methods read the member through `this`.
 - Classes on the changed-layout list need their release layout before their globals get a type.
 
+## The decisions of 2026-11-28 (tool, plan and dry runs; nothing applied)
+
+The user decided all four open points ("Do all four of the changes up there."); rules in `RULES.md`
+("Stage 3: types for globals, the decisions of 2026-11-28"). Tool, tests, plan and dry runs by
+`socom-release-globaltypes-t2`; a review follows before anything is applied. Plan `plan-all`,
+sha256 `6410d378fab89b90e17c31c51f0c9d0e824a311c1fe8481da29ecc8033b5f82f` (the fresh plan before
+the change is kept as `plan-all.338267fb.json`). 885 types planned: 646 without a clear, 239 over one.
+
+- `zdb::DiIntersect` is `changed-accepted` in `changed-layouts.tsv` (new column `note`, quoted on the
+  plate); its 56 holders are planned (52 code, 4 dwarf). `zdb::CDI` stays `changed`.
+- Vtable-only rows: eight classes met (`C2D`, `C2DBitmap`, `C2DBitmapPoly`, `C2DLine`, `C2DPoly`,
+  `COverlayLine`, `CScoreBmp`, `CScorePopup`, all 22 slots against 21); for each, every paired member
+  function touching `this` accesses the same offsets in both executables (C2D 10, C2DBitmap 15,
+  C2DBitmapPoly 11, C2DLine 9, C2DPoly 10, the three unnamed classes their destructor) and the
+  `operator new` sizes agree, so none withholds. Of the 26 globals they withheld, 9 are planned; 15 stop
+  at the layout check (a 4-byte store at +12 over `C2D`'s 1-byte bitfields, in both executables: a
+  modelling gap of the prototype type) and 2 hold `C2DString`, an object row (proven).
+- Group `source` (`tools/release/srcdecl.py`): 1,114 entries; 723 planned (scalars 589, pointers 67,
+  arrays 53, class instances 14; 142 of them over a clear); withheld: 113 compiler `init$N` guards
+  (no declaration), 84 skeleton placeholders (an integer array of exactly the symbol's size), 95
+  declarations not usable (no declaration found, ambiguous, a template, a placeholder or missing
+  table type, `_word128`), 62 layout disagreements, 23 map flags, 9 pointer targets analysis could
+  define, 2 without a release access, 2 sizes, 1 rule B.
+- The clear: 239 objects planned (dwarf 80, globals 17, source 142), 387 items (`undefined4` 245,
+  `undefined2` 62, `undefined *` 34, `undefined1` 31, `pointer` 12, `undefined8` 3), 46 references
+  from the ranges, every one made again by the new type, none to re-add; 1,758 references point into
+  the ranges and stay. Of the 98 objects of the list, 95 are planned (78 dwarf, 17 globals) and 3
+  withheld (two layout disagreements, one offset-changed pair); 144 planned clears are new (142
+  source, 2 dwarf). 7 clears withheld (a pointer value at undefined bytes).
+- The types laid already against the source: 282 compared, 264 agree, 18 differ only as `bool` and
+  `uchar`, 46 source declarations are skeleton placeholders (the `CSTable` objects), no contradiction.
+
 ## Open
 
-- The clear list (98 objects with the globals step's), the vtable rows of the changed-layout list,
-  the new `DiIntersect` and `CDI` flags, and the 1,097 source-only globals: the user's decisions.
+- The pilot, the review, then the apply in groups (clears apart, with `--clear`).
+- The 142 clears of the source group were not on the list the user decided on; the coordinator
+  confirms them before `--clear --groups source`.
+- `C2D`'s bitfields at +12 (a word store over 1-byte bitfields) hold 15 globals back; `zdb::CDI`.

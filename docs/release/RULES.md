@@ -689,7 +689,8 @@ its one type write.
 python tools/release/globaltypes.py --plan gamez/zCamera        # or: --plan --all
 python tools/release/globaltypes.py --layouts                    # the derived changed-layout list, under build/
 python tools/release/globaltypes.py --apply build/release/globaltypes/plan-gamez-zCamera.json --dry-run
-python tools/release/globaltypes.py --apply build/release/globaltypes/plan-all.json --yes [--batch N] [--only 0x..] [--check-every N] [--groups dwarf,code]
+python tools/release/globaltypes.py --apply build/release/globaltypes/plan-all.json --yes [--batch N] [--only 0x..] [--check-every N] [--groups dwarf,code,source]
+python tools/release/globaltypes.py --apply build/release/globaltypes/plan-all.json --clear --dry-run [--groups dwarf,globals,...]
 python tools/release/globaltypes.py --confirm-saved build/release/globaltypes/plan-all.apply-001.json
 python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/plan-all.apply-001.json
 ```
@@ -742,7 +743,8 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
     `/project/<scopes>/<Name>`, in the table, no placeholder, a readable non-empty structure whose
     members agree with the debug data's record of that class where one exists. A `dwarf` entry whose
     record names a class other than the one release code decides is withheld.
-  - nothing else: a global that only a `src/` annotation defines is counted `source only`.
+  - `source`: for a global with neither, the declaration in `src/` that the stage-4 owner annotation
+    ties to it (below, "the decisions of 2026-11-28").
 - **Guards**, each with its reason: the pair (exact, or deviating with only `settled`,
   `size-unconfirmed`, `content-changed`, `section-changed`, `pointer-changed`,
   `constant-as-address`, `unrelocated-word`, `identical-copy`, `ref-by-new`; any other flag, a map
@@ -769,14 +771,13 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   little-endian unit; `get_struct_layout` prints no bit offsets); a unit with no bitfield is a
   plain member's (`flags |= 1`). No class whose layout the
   release changed by value (base, member, array element; `docs/release/changed-layouts.tsv` below).
-  Undefined bytes only, no code in the range; analysis data there puts the object on the clear list
-  with what a clear would drop (outgoing references of its pointer items; references to it, labels
-  and plates stay), never cleared here. In initialised data every pointer component's value is a
+  Undefined bytes only, no code in the range; analysis data there is laid over only through the clear
+  of the decisions of 2026-11-28 (below). In initialised data every pointer component's value is a
   predicted reference and must not point at something analysis could define (as in the globals step).
-- **Changed layouts**: `docs/release/changed-layouts.tsv` (class, `changed` or `unchanged`, kind
-  `object` or `vtable`, sureness, evidence, source) is the user's to read and correct. The plan
-  withholds every class the file marks `changed` and every class the tool derives that the file does
-  not mark `unchanged`. Derived (`--layouts`): primary vtables of other slot counts and secondary
+- **Changed layouts**: `docs/release/changed-layouts.tsv` (class, verdict `changed`, `unchanged` or
+  `changed-accepted`, kind `object` or `vtable`, sureness, evidence, source, note) is the user's to read
+  and correct. The plan withholds every class the file marks `changed` and every class the tool
+  derives that the file marks neither `unchanged` nor `changed-accepted`, with the exceptions below. Derived (`--layouts`): primary vtables of other slot counts and secondary
   vtables at other this-offsets (paired by RTTI name); deviating constructor and destructor pairs
   whose accesses through `this`, or whose calls placing subobjects (constructors, destructors,
   `__destroy_arr`) at an offset, differ (proven where the release reaches past the prototype's
@@ -789,7 +790,8 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   bitfield of the class record (proven), and constructors and destructors writing other masks
   (likely). Class names are matched with one spelling (`norm_path`: `const T` as `T const`, no
   blanks), and the plan lists every row that matches no table type. A `vtable` row alone does not
-  move a member; the default withholds it too, and the user can mark it `unchanged`.
+  move a member: it withholds only where the class's own evidence does not show that the object
+  layout holds (below).
 - **Also in the plan**: the same layout check over the types the globals step laid
   (`existing_types`), as findings for stage 4; nothing is changed for them.
 - **Apply**: the coordinator only, after a second agent reviewed the plan: the dry run first, then
@@ -805,14 +807,109 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   writing the plate as it was plus the line `Type from the prototype's debug data: ...` or `Type
   from code evidence: ...`, read back with the other comment kinds unchanged. Stops as in the globals
   step (`StopBefore`, `StopAfter`, `AnalysisStop`, each with `what_to_do`).
-- **Record**: `docs/release/ghidra-applied.tsv`, kinds `data-type-dwarf` and `data-type-code` (the
-  type, path and length) and `data-type-comment` (the line added to the plate), `unsaved <report>`
+- **Record**: `docs/release/ghidra-applied.tsv`, kinds `data-type-dwarf`, `data-type-code` and
+  `data-type-source` (the type, path and length) and `data-type-comment` (the line added to the plate),
+  and for the clear `data-clear`, `data-type` and `reference` (below), `unsaved <report>`
   until `--confirm-saved`; a write sent before a stop is recorded too, so a rerun is refused until
   the report is confirmed (its row kept only where the saved program holds the write) or discarded.
   The globals step keeps the added lines when it replans its plate.
 - **Not visible through the bridge**: the dynamic names of references into the new item (read in
   the Ghidra window or the decompiler), a reference's source and operand, and what auto-analysis
   might do at a pointer target beyond the snapshot.
+
+## Stage 3: types for globals, the decisions of 2026-11-28
+
+The user decided four changes to the step above on 2026-11-28 ("Do all four of the changes up
+there."). Each is a general rule of `tools/release/globaltypes.py`, planned and applied like the rest.
+
+- **Accepted changed layouts**: a row of `changed-layouts.tsv` with the verdict `changed-accepted`,
+  a `note` and a `source` stops withholding its class (and the derived rows for it); every other
+  changed row keeps withholding. The plate quotes the note: `<path>: the release differs from this
+  type: <note> (accepted, <source>)`. Set for `zdb::DiIntersect` (source `user 2026-11-28`: the release
+  constructor sets a fourth flag, bit 3 of byte +2, that the type shows as part of `m_Unused`);
+  `zdb::CDI` stays `changed`.
+- **Vtable-only rows**: a class whose row is of kind `vtable` (a slot gained or lost moves no member)
+  withholds a global that holds it by value only where its own evidence does not show that the object
+  layout holds. Evidence: the class's paired member functions (function map, exact or deviating)
+  that touch `this`; every release access through `this` that the prototype's counterpart does not
+  make must start a component of its width in the release type, none may reach past the type, and
+  where the prototype allocates exactly the type's size before its constructor the release must too.
+  No such function, or one access against, withholds. The plate says `its vtable differs in the
+  release (N slots against M)`; the plan lists every vtable class met with its evidence.
+- **Group `source`**: for a global with neither a debug record nor code evidence, the declaration in
+  `src/` that its stage-4 owner annotation (`@socom-artifact defines|emits <section> socom:data:<address>`;
+  a definition outranks an emission, then the first file in path order) ties to it:
+  `tools/release/srcdecl.py` finds in that file the skeleton fence `/* @socom-skeleton stub <symbol> */`
+  (or `body`) and the declaration after it, else the one definition of the variable's name
+  (`name$N` a function static, `name__<n><Class>` a static member, an unnamed namespace by its
+  mangled scope; two definitions are ambiguous). Existing source is provisional, so the group has
+  every guard of the debug group and these on top: the type resolves to one complete table type by
+  path (not a placeholder of `ghidra-types.tsv`, not empty, not a typedef or union the bridge cannot
+  read), not under a `SOCOM_PORT` conditional, not a reference, a pointer to a function, a declarator
+  list or an array without an evaluated extent; not a skeleton placeholder (an `int`, `uint`, `char`,
+  `schar` or `uchar` array whose size is exactly the symbol's, or a comment that calls it a
+  placeholder); the compiler's `init$N` guards have no declaration. Spellings: the lane's
+  fundamentals (`long` is 64 bits on the EE), `src/gamez/zSystem/zsys_primitive.h` and the SDK's
+  (`u32`, `s8`, `u_long`...). The size equals the prototype symbol's and fits the release room;
+  scalars, pointers and enums pass the opcode-class check against both executables and need at least
+  one release access; composites pass the layout check against fixed-address accesses, the
+  changed-layout guard, the debug data's class record where one exists, and every release access
+  through `this` of the class's paired methods must fit the type. Rule B holds for `single-aligned`
+  pairs as in the debug group. Record kind `data-type-source`; plate `Type from the reconstructed
+  source (not from debug data): <file>:<line> declares <type>`. The types laid already (all
+  `data-type*` rows) are compared with their source declaration and listed where they differ, never
+  changed.
+- **The clear** (an explicit exception to the lane's rule never to clear data): analysis data in a
+  global's planned extent may be cleared so that the planned type can be laid, with
+  `--apply <plan> --clear` (`--dry-run` first), apart from every other write.
+  - What may be cleared: only a range that is exactly the planned type's extent at the global's
+    address, in which every defined item lies wholly inside and is analysis data that carries no
+    information: `undefined1`, `undefined2`, `undefined4`, `undefined8`, `pointer`, `undefined *`.
+    An instruction, a string, an item of a table type, an item this lane typed (any `data-type*` row
+    of `ghidra-applied.tsv`), an item that starts before the address or ends after the extent, or a
+    stored label inside the range (another object lives there; the object's own labels at its start
+    excepted) withholds the object.
+  - What the bridge does (plugin 6.0.0 and Ghidra 12.1.4, read from the classes): `apply_data_type`
+    with `clear_existing` true runs, in one transaction (`SwingThreadingStrategy`: ended with commit
+    false when `createData` throws, so a refused type changes nothing),
+    `Listing.clearCodeUnits(address, address + length - 1, false)` when a code unit is at the
+    address, then `Listing.createData`. `CodeManager.clearCodeUnits` widens the start to the code unit
+    holding it, removes every reference from the range (`removeAllReferencesFrom`: any type and
+    source), the range's equates and data settings and every item that starts in the range (whole),
+    keeps comments (the plate) and comment history, touches no symbol, no reference to the range, no
+    bookmark and no function, and clears no context (the flag is false). Its CODE_REMOVED event starts
+    no analysis; `createData`'s CODE_ADDED schedules the data analyzers as for any type (globals step).
+    There is no narrower write: the plugin has no endpoint that clears a range alone, and this one
+    clears and creates atomically.
+  - References: the plan reads the references from every address of the range (all go) and requires
+    each one back: the new type's pointer component at that address with that value makes it again
+    (DATA, source DEFAULT, from `addDataReferences`), or the entry re-adds it with
+    `add_memory_reference` (READ, WRITE or DATA, operand 0, source ANALYSIS; the bridge cannot send
+    DEFAULT); any other one withholds. The reference count to every address of the range must be the
+    same after (references are stored at their source; the 18,430 of 2026-11-28 stay), and their
+    dynamic names become member names (`<item>.<member>`).
+  - The 67 objects of the globals step's step C take the type that step decided from the prototype
+    program's data item: the plan reads the globals plan (`--globals-plan`, default
+    `build/release/globals/plan-all.json`; its digest and data map must be current) instead of deciding
+    again. Where this step plans a type there too, both must agree (else nothing is laid); where this
+    step's evidence speaks against a type, nothing is laid; where only the reconstructed source
+    agrees, the globals step's decision is used. Group `globals`, laid only with `--clear`, record kind
+    `data-type` (the globals step's own kind, written by this tool); a later `globals.py` replan finds
+    the type present (same name and length at the address) and plans nothing.
+  - The bridge client: a write set of its own (`CLEAR_WRITES`) and its own guard in
+    `ghidra_bridge.py`: `clear_existing` true goes through only from a client made with that set and
+    only for an (address, type name) of the run's plan, once each; `add_memory_reference` only for a
+    planned re-add. Every other client keeps refusing it.
+  - Stop conditions and read-back, per entry: before, the type check of the step and the range exactly
+    as planned (items, the neighbouring items before and after, the labels, the references from and
+    to every address; the plan's own types laid since are allowed for); after, the item at the address
+    has the planned type and length and is the only one in the range, the neighbours are unchanged, the
+    references to every address are unchanged, those from the range are exactly the ones the type
+    makes; then the re-adds, each read back; then the light snapshot. Stops as above.
+  - Record: `data-clear` per cleared item, at the item's address: old type, length, the type laid and
+    the object, so the step can be audited and, if ever needed, redone by hand; the type row of the
+    group's kind; `reference` for a re-add; the plate line adds `laid after clearing analysis data (the
+    user's decision of 2026-11-28): <old type> at <address> (<n> bytes), ...`.
 
 ## Source
 

@@ -95,6 +95,16 @@ GLOBALS_WRITES = frozenset({"create_label", "apply_data_type", "set_comment"})
 # The only writes the global types step sends (tools/release/globaltypes.py): the type, with
 # clear_existing false as above, and the plate that names its source. No label, nothing cleared or saved.
 GLOBALTYPES_WRITES = frozenset({"apply_data_type", "set_comment"})
+# The clear mode of the global types step (globaltypes.py --apply --clear; the user's decision of
+# 2026-11-28): the only place apply_data_type goes with clear_existing true. DataTypeService.applyDataType
+# then runs, in one transaction that is rolled back when createData throws (SwingThreadingStrategy
+# ends it with commit false), Listing.clearCodeUnits(address, address + length - 1, false) and
+# Listing.createData; CodeManager.clearCodeUnits widens the start to the code unit holding it,
+# removes every reference FROM the range (of any type and source), its equates, data settings and
+# code units (each item starting in the range, whole), keeps the comments, the symbols and every
+# reference TO the range, and clears no context. The client lets it through only for an (address,
+# type name) the run's plan allows, once each, and add_memory_reference only for a planned re-add.
+CLEAR_WRITES = frozenset({"apply_data_type", "set_comment", "add_memory_reference"})
 # The only write the references step sends (tools/release/references.py); it saves nothing.
 # add_memory_reference (XrefCallGraphService.addMemoryReference) runs ReferenceManager.addMemoryReference
 # in one transaction; the client sends it only with a data type (READ, WRITE, DATA: a flow type could
@@ -127,7 +137,7 @@ class Bridge:
     """Keep-alive client; ``read_only`` refuses every write (dry runs and plans)."""
 
     def __init__(self, url: str | None = None, *, read_only: bool = True, timeout: float = 120.0,
-                 writes: frozenset = WRITES):
+                 writes: frozenset = WRITES, clears=frozenset(), clear_references=frozenset()):
         self.url = (url or os.environ.get("SOCOM_GHIDRA_URL") or DEFAULT_URL).rstrip("/")
         parts = urlsplit(self.url)
         if parts.scheme != "http" or not parts.hostname:
@@ -135,6 +145,9 @@ class Bridge:
         self.host, self.port = parts.hostname, parts.port or 80
         self.read_only = read_only
         self.writes = writes  # the write endpoints this client may send (WRITES or SIGNATURE_WRITES)
+        # the clear allowance (CLEAR_WRITES only): (address, type name) pairs and (from, to, type) re-adds
+        self.clears = set(clears) if writes is CLEAR_WRITES else set()
+        self.clear_references = set(clear_references) if writes is CLEAR_WRITES else set()
         self.timeout = timeout
         self.sent: list[dict] = []  # every write sent, in order, with its answer
         self._conn: http.client.HTTPConnection | None = None
@@ -185,8 +198,18 @@ class Bridge:
         if program != RELEASE_PROGRAM or "program" in body:
             raise WriteRefused(f"writes go to {RELEASE_PROGRAM} only, not {program!r}")
         if endpoint == "apply_data_type" and body.get("clear_existing") is not False:
-            # the plugin's default is true: it would clear the code units in the range first
-            raise WriteRefused("apply_data_type is sent only with clear_existing false")
+            # the plugin's default is true: it would clear the code units in the range first; only
+            # the clear mode's own client lets it through, for a planned address and type, once
+            key = (body.get("address"), body.get("type_name"))
+            if self.writes is not CLEAR_WRITES or body.get("clear_existing") is not True or key not in self.clears:
+                raise WriteRefused("apply_data_type is sent only with clear_existing false, except by the clear mode "
+                                   "of the global types step for a planned address and type")
+            self.clears.discard(key)
+        if endpoint == "add_memory_reference" and self.writes is CLEAR_WRITES:
+            key = (body.get("from_address"), body.get("to_address"), body.get("ref_type"))
+            if key not in self.clear_references:
+                raise WriteRefused("the clear mode sends add_memory_reference only for a planned re-add")
+            self.clear_references.discard(key)
         if endpoint == "add_memory_reference" and not (
                 body.get("ref_type") in REFERENCE_TYPES and body.get("source_type") in REFERENCE_SOURCES
                 and isinstance(body.get("operand_index"), int) and body["operand_index"] >= 0):

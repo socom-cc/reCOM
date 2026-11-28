@@ -1,11 +1,21 @@
-"""Stage 3, types for named globals: from the prototype's debug data, and from code evidence.
+"""Stage 3, types for named globals: from the prototype's debug data, code evidence and the source.
 
-    python tools/release/globaltypes.py --plan gamez/zCamera            # or --plan --all
+    python tools/release/globaltypes.py --plan gamez/zCamera            # or --plan --all [--globals-plan P]
     python tools/release/globaltypes.py --layouts                        # the derived changed-layout list
     python tools/release/globaltypes.py --apply build/release/globaltypes/plan-gamez-zCamera.json --dry-run
-    python tools/release/globaltypes.py --apply <plan> --yes [--batch N] [--only 0x..] [--check-every N] [--groups dwarf,code]
+    python tools/release/globaltypes.py --apply <plan> --yes [--batch N] [--only 0x..] [--check-every N] [--groups dwarf,code,source]
+    python tools/release/globaltypes.py --apply <plan> --clear --dry-run|--yes [--groups dwarf,code,source,globals]
     python tools/release/globaltypes.py --confirm-saved build/release/globaltypes/plan-all.apply-001.json
     python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/plan-all.apply-001.json
+
+The decisions of 2026-11-28 (RULES.md, "Stage 3: types for globals, the decisions of 2026-11-28"):
+``changed-accepted`` rows of the changed-layout list stop withholding and put their note on the
+plate; a ``vtable`` row withholds only where the class's own evidence does not show its object
+layout holds (``vtable_verdict``); group ``source`` types a global from the declaration in ``src/``
+its owner annotation ties to it (``srcdecl.py``), with every guard of the debug group and more; and
+``--clear`` lays a planned type over analysis data that carries no information, through the bridge
+client's clear allowance (``ghidra_bridge.CLEAR_WRITES``), group ``globals`` being the globals step's
+own step C decisions.
 
 A tool of its own beside ``globals.py`` (which names the paired objects and carried the 250 types
 the prototype program had): this step has other sources, other guards and another record kind, and
@@ -86,19 +96,34 @@ import mwmangle as mw  # noqa: E402
 import names  # noqa: E402
 import protofacts  # noqa: E402
 import signatures as sg  # noqa: E402
+import srcdecl  # noqa: E402
 import vtables  # noqa: E402
 from names import Refused, Stop, canonical, hx, sha256_text  # noqa: E402
 
 OUT = Path("build/release/globaltypes")
 LAYOUTS = Path("docs/release/changed-layouts.tsv")
-LAYOUT_COLUMNS = ("class", "verdict", "kind", "sureness", "evidence", "source")
+LAYOUT_COLUMNS = ("class", "verdict", "kind", "sureness", "evidence", "source", "note")
+# changed-accepted: the user accepts the prototype type although the release changed it; the note
+# says what differs and the plate quotes it (decision of 2026-11-28 for zdb::DiIntersect)
+VERDICTS = ("changed", "unchanged", "changed-accepted")
 PLACEHOLDERS = Path("docs/release/ghidra-types.tsv")
 FUNCTION_MAP = Path("docs/release/function-map.tsv")
 PROTOTYPE_ELF = Path("support/socom.elf")
+GLOBALS_PLAN = Path("build/release/globals/plan-all.json")
 PLAN_KIND = "socom-release-globaltypes-plan"
-PLAN_SCHEMA = 1
+PLAN_SCHEMA = 2  # 2: groups source and globals, the clear entries, accepted and vtable-only layout rows
 TYPE_DWARF, TYPE_CODE, TYPE_COMMENT = "data-type-dwarf", "data-type-code", "data-type-comment"
-GROUPS = ("dwarf", "code")
+TYPE_SOURCE, CLEAR = "data-type-source", "data-clear"
+REFERENCE = "reference"
+# the group's record kind for the type; globals: the globals step's own kind (its decision, the prototype
+# program's data item), written by this tool only after a clear
+TYPE_KINDS = {"dwarf": TYPE_DWARF, "code": TYPE_CODE, "source": TYPE_SOURCE, "globals": gl.TYPE}
+GROUPS = ("dwarf", "code", "source", "globals")
+DEFAULT_GROUPS = ("dwarf", "code", "source")
+# what a clear may remove: analysis items that carry no information (decision of 2026-11-28)
+CLEARABLE = frozenset({"undefined1", "undefined2", "undefined4", "undefined8", "pointer", "undefined *"})
+LANE_TYPES = frozenset({gl.TYPE, TYPE_DWARF, TYPE_CODE, TYPE_SOURCE})
+CLEAR_SOURCE = "ANALYSIS"  # the source a re-added reference gets (the bridge cannot send DEFAULT)
 CHECK_EVERY = 25
 RELEASE_GP = 0x494670  # what the release entry function moves into gp (stage3-globals.md)
 # Deviating-pair flags that question neither the layout nor the size (the size guard checks bounds).
@@ -141,8 +166,12 @@ def read_layouts(root: Path) -> list[dict]:
         if not line.strip() or line.startswith("#"):
             continue
         row = dict(zip(LAYOUT_COLUMNS, line.split("\t")))
-        if row.get("verdict") not in ("changed", "unchanged"):
-            raise Refused(f"{LAYOUTS.as_posix()}: verdict of {row.get('class')!r} is neither changed nor unchanged")
+        if row.get("verdict") not in VERDICTS:
+            raise Refused(f"{LAYOUTS.as_posix()}: verdict of {row.get('class')!r} is not one of {', '.join(VERDICTS)}")
+        if row["verdict"] == "changed-accepted" and (row.get("note") in (None, "", "-") or row.get("source") in ("", "-")):
+            raise Refused(f"{LAYOUTS.as_posix()}: {row['class']} is changed-accepted without a note and a source "
+                          "(the plate quotes the note)")
+        row.setdefault("note", "-")
         rows.append(row)
     return rows
 
@@ -861,15 +890,31 @@ def changed_set(derived: list[dict], tracked: list[dict]) -> dict[str, dict]:
     mark ``unchanged``."""
 
     out = {}
-    unchanged = {norm_path(class_path(r["class"])) for r in tracked if r["verdict"] == "unchanged"}
+    kept = {norm_path(class_path(r["class"])) for r in tracked if r["verdict"] in ("unchanged", "changed-accepted")}
     for row in derived:
         path = norm_path(class_path(row["class"]))
-        if path not in unchanged:
+        if path not in kept:
             out[path] = row
     for row in tracked:
         if row["verdict"] == "changed":
             out[norm_path(class_path(row["class"]))] = row
     return out
+
+
+def accepted_set(tracked: list[dict]) -> dict[str, dict]:
+    """Path -> a ``changed-accepted`` row: the type is laid with the row's note on the plate."""
+
+    return {norm_path(class_path(r["class"])): r for r in tracked if r["verdict"] == "changed-accepted"}
+
+
+_SLOTS = re.compile(r"primary vtable (\d+) slots at \S+ in the prototype, (\d+) at \S+ in the release")
+
+
+def vtable_slots(row: dict) -> tuple[int, int] | None:
+    """(release, prototype) slot counts of a vtable row's evidence."""
+
+    match = _SLOTS.search(row.get("evidence", ""))
+    return (int(match.group(2)), int(match.group(1))) if match else None
 
 
 def norm_path(path: str) -> str:
@@ -883,7 +928,7 @@ def norm_path(path: str) -> str:
 
 def layouts_tsv(rows: list[dict]) -> str:
     return "\t".join(LAYOUT_COLUMNS) + "\n" + "".join(
-        "\t".join(str(r[c]).replace("\t", " ") for c in LAYOUT_COLUMNS) + "\n" for r in rows)
+        "\t".join(str(r.get(c, "-")).replace("\t", " ") for c in LAYOUT_COLUMNS) + "\n" for r in rows)
 
 
 # --- the plan ----------------------------------------------------------------------------------
@@ -975,8 +1020,9 @@ def code_evidence(code: Code, r: int, p: int) -> dict:
 
 
 def build_plan(root: Path, bridge, module: str | None, release_image=None, prototype_image=None, code=None,
-               debug=None, progress=None) -> dict:
-    """``debug``: (``dwarf1.Debug``, variables by address) instead of the prototype ELF's (tests)."""
+               debug=None, progress=None, globals_plan: Path | None = GLOBALS_PLAN) -> dict:
+    """``debug``: (``dwarf1.Debug``, variables by address) instead of the prototype ELF's (tests);
+    ``globals_plan``: the globals step's plan whose step C decisions the clear list reuses (None: none)."""
 
     say = progress or (lambda message: None)
     rows, map_sha = gl.load_data_map(root)
@@ -995,6 +1041,7 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
     derived = derive_layouts(code, rows, debug, variables)
     tracked = read_layouts(root)
     changed = changed_set(derived, tracked)
+    accepted = accepted_set(tracked)
     say("reading the release program")
     segments = gl.read_segments(bridge, gb.RELEASE_PROGRAM)
     rel_data = gl.DataIndex(gl.read_data(bridge, gb.RELEASE_PROGRAM))
@@ -1013,6 +1060,10 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
     for r in rows:
         if r["release_address"] not in ("-", ""):
             by_release[r["release_address"]].append(r)
+    lane_typed = {k[0] for k in record if k[1] in LANE_TYPES}
+    ctx = {"root": root, "accepted": accepted, "vtables": {}, "this": {}, "sources": {}, "code": code,
+           "methods": methods_by_class(code), "allocations": allocation_sizes(code), "lane_typed": lane_typed,
+           "added_refs": added_refs}
     entries, counts = [], Counter()
     say(f"{len(chosen)} named globals in the selection")
     states = gl.parallel(bridge, sorted({int(r["release_address"], 16) for r in chosen}),
@@ -1020,23 +1071,31 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
     for row in chosen:
         r = int(row["release_address"], 16)
         here = rel_data.containing(r)
-        if here is not None and not here[2].startswith("undefined"):
+        # an item that starts there and is not analysis data without information counts as typed
+        if here is not None and not (here[2].startswith("undefined") or (here[0] == r and here[2] in CLEARABLE)):
             counts["typed already"] += 1
             continue
         entry = decide(bridge, row, r, states[r], code, debug, variables, types, changed, segments, rel_data,
-                       rel_labels, committed_starts, release_image, by_release, annotations, added_refs)
+                       rel_labels, committed_starts, release_image, by_release, annotations, added_refs, ctx)
         entries.append(entry)
+    gplan = globals_decisions(root, globals_plan, module, map_sha)
+    if gplan is not None:
+        say(f"the globals step's {len(gplan['decisions'])} clear-list decisions ({gplan['file']})")
+        merge_globals(entries, gplan, rows, states, types, segments, rel_data, release_image, ctx, bridge)
     say("plates and the clear list")
     planned = [e for e in entries if e["type"]]
     plates = gl.parallel(bridge, [int(e["address"], 16) for e in planned], lambda c, a: gl.read_comment(c, a))
     for e in planned:
         plan_plate(e, plates[int(e["address"], 16)])
         check_code_in_range(bridge, e, release_image)
+    clears = [e for e in entries if e["type"] and e.get("clear")]
+    plan_clears(bridge, clears, rel_data, rel_labels, record)
     for e in entries:
-        if e.get("clear") is not None:
-            e["clear"] = clear_facts(bridge, e)
+        if e.get("clear") and not e["type"] and e.get("planned_type"):
+            e["clear"].update(clear_facts(bridge, e))
     say("the layout check on the types laid already")
     existing = check_existing(record, rows, code, types, changed, module, debug)
+    source_check = source_against_applied(record, rows, annotations, types, module, ctx)
     plan = {
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
         "selection": module or "--all", "data_map_sha256": map_sha, "function_map_sha256": fmap_sha,
@@ -1049,6 +1108,12 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
                                              if norm_path(class_path(row["class"])) not in types.by_norm}),
         "named_without_data_map_row": sum(1 for a in named if a not in by_release),
         "entries": entries, "not_entries": dict(sorted(counts.items())), "existing_types": existing,
+        "accepted_layouts": [dict(row, path=types.by_norm.get(key, class_path(row["class"])))
+                             for key, row in sorted(accepted.items())],
+        "vtable_classes": [ctx["vtables"][k] for k in sorted(ctx["vtables"])],
+        "globals_plan": None if gplan is None else {"file": gplan["file"], "plan_sha256": gplan["plan_sha256"],
+                                                    "decisions": len(gplan["decisions"])},
+        "source_against_applied": source_check,
     }
     plan["summary"] = summarize(plan)
     plan["plan_sha256"] = sha256_text(canonical(plan))
@@ -1056,13 +1121,13 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
 
 
 def decide(bridge, row, r, state, code, debug, variables, types, changed, segments, rel_data, rel_labels,
-           committed_starts, image, by_release, annotations, added_refs) -> dict:
+           committed_starts, image, by_release, annotations, added_refs, ctx) -> dict:
     p = int(row["prototype_address"], 16) if row["prototype_address"] not in ("-", "") else None
     entry = {"address": hx(r), "prototype": row["prototype_address"], "symbol": row["prototype_symbol"],
              "class": row["class"], "flags": row["flag_set"], "module": row["module"],
              "release_size": row["release_size"], "prototype_size": row["prototype_size"],
              "source_pair": gl.source_pair(row), "labels": [], "comment": None, "group": None, "source": None,
-             "type": None, "reason": None, "clear": None, "evidence": {}, "accesses": {},
+             "type": None, "reason": None, "clear": None, "evidence": {}, "accesses": {}, "notes": [],
              "live": {"xref_count": state.get("xref_count"), "type": state.get("type") or "",
                       "length": state.get("length") or 0}}
     records = variables.get(p, []) if p is not None else []
@@ -1070,7 +1135,8 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
                                            "unit": v["unit"], "function": v["function"]} for v in records]
     evidence = code_evidence(code, r, p) if p is not None else {"release": [], "prototype": []}
     entry["evidence"]["code"] = evidence
-    entry["group"] = "dwarf" if records else ("code" if evidence["release"] else None)
+    owner = annotations.get(p) if p is not None else None
+    entry["group"] = "dwarf" if records else ("code" if evidence["release"] else ("source" if owner else None))
     entry["block"] = "initialised" if image.contains(r) else "uninitialised"
     # the pair
     rows_here = [x for x in by_release.get(row["release_address"], []) if x is not row]
@@ -1093,10 +1159,10 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
         found = from_debug(entry, records, debug, types, code, r, p)
     elif evidence["release"]:
         found = from_code(entry, evidence, debug, types, code.bases)
+    elif owner:
+        found = from_source(entry, owner, types, debug, ctx)
     else:
-        source_only = p in annotations
-        return withhold(entry, "source only: no debug record and no code evidence; " + annotations[p] + " defines it"
-                        if source_only else "no debug record and no code evidence")
+        return withhold(entry, "no debug record, no code evidence and no source annotation")
     if found is None:
         return entry
     if single and entry["group"] == "code":
@@ -1111,13 +1177,11 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     adds = types.adds(found)
     if any(not re.search(r"(\*|\])$", p) for p in adds):
         return withhold(entry, f"the write would add {adds[0]} to the type table")
-    # changed layouts by value
-    inside = types.by_value(found["name"])
-    hit = [x for x in inside if norm_path(x) in changed]
-    if hit:
-        row_ = changed[norm_path(hit[0])]
-        return withhold(entry, f"holds {hit[0]} by value, whose layout the release changed "
-                               f"({row_['kind']}, {row_['sureness']})")
+    # changed layouts by value: an accepted row puts its note on the plate; a vtable-only row withholds
+    # only where nothing shows that the object layout holds
+    why = layout_rows(entry, found, types, changed, ctx)
+    if why:
+        return withhold(entry, why)
     # the size
     length = found["size"]
     why = size_guard(entry, row, r, length, segments, rel_data, rel_labels, committed_starts)
@@ -1127,7 +1191,8 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     rel_acc = code.release.accesses_in(r, length)
     pro_acc = code.prototype.accesses_in(p, length) if p is not None else []
     entry["accesses"] = {"release": len(rel_acc), "prototype": len(pro_acc)}
-    scalar = entry["group"] == "dwarf" and types.kind(found["name"]) in ("scalar", "pointer")
+    kind = types.kind(found["name"])
+    scalar = entry["group"] in ("dwarf", "source") and kind in ("scalar", "pointer")
     for side, accesses in (("release", rel_acc), ("prototype", pro_acc)):
         for a in accesses:
             if a["offset"] >= length:
@@ -1136,18 +1201,27 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
             problem = access_problem(types, debug, found["name"], a, scalar)
             if problem:
                 return withhold(entry, f"layout: {side} {a['kind']} at {hx(a['at'])}: {problem}")
-    if single and entry["group"] == "dwarf":
-        if not any(0 <= a["offset"] < length for a in rel_acc):
+    inside = [a for a in rel_acc if 0 <= a["offset"] < length]
+    if entry["group"] == "source":
+        why = source_access_guard(entry, found, kind, inside, types, ctx)
+        if why:
+            return withhold(entry, why)
+    if single and entry["group"] in ("dwarf", "source"):
+        if not inside:
             return withhold(entry, "the data map flags single-aligned (rule B: no release access to confirm the type)")
-        entry["source"] += (f"; the pair rests on one aligned witness: {sum(1 for a in rel_acc if a['offset'] >= 0)} "
+        entry["source"] += (f"; the pair rests on one aligned witness: {len(inside)} "
                             "release accesses fit the type in width and opcode class (rule B)")
-    # undefined bytes only
+    for note in entry["notes"]:
+        entry["source"] += "; " + note
+    # analysis data in the range: the clear list (the user's decision of 2026-11-28: a clear only of
+    # analysis items that carry no information, planned and applied apart with --clear)
     over = rel_data.overlapping(r, length)
     if over:
-        entry["clear"] = {"items": [[hx(a), n, t] for a, n, t in over]}
-        entry["type"] = None
-        entry["planned_type"] = dict(found, references=[])
-        return withhold(entry, "analysis defined data in the range: a real type needs a clear (the clear list)")
+        why = clear_items_guard(r, length, over, ctx["lane_typed"])
+        entry["clear"] = {"items": [[hx(a), n, t] for a, n, t in over], "planned": why is None, "why": why}
+        if why:
+            entry["planned_type"] = dict(found, references=[])
+            return withhold(entry, f"analysis defined data in the range, and the clear is not allowed: {why}")
     # what the type does once laid
     references = []
     if entry["block"] == "initialised":
@@ -1160,6 +1234,7 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
             value = image.word(r + k)
             if value in (0, 0xFFFFFFFF):
                 continue
+            # the clear removes the analysis items, so their own targets count as they are
             risk = gl.pointer_risk(bridge, value, segments, rel_data)
             if risk:
                 return withhold(entry, f"the pointer at +{k} holds {hx(value)}, {risk}: Data Reference analysis may "
@@ -1172,6 +1247,321 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     entry["type"] = {"name": found["name"], "path": found["path"], "length": length, "builds": adds,
                      "references": references, "references_into": hi - lo, "sure": entry["size_sureness"]}
     return entry
+
+
+def layout_rows(entry: dict, found: dict, types, changed: dict, ctx: dict) -> str | None:
+    """The changed-layout guard over every composite the type holds by value. A ``changed-accepted``
+    row adds its note; a row of kind ``vtable`` (a slot gained or lost moves no member) adds the slot
+    counts where the object layout holds by its own evidence (``vtable_verdict``), else withholds."""
+
+    for path in types.by_value(found["name"]):
+        key = norm_path(path)
+        if key in ctx["accepted"]:
+            row = ctx["accepted"][key]
+            entry["notes"].append(f"{path}: the release differs from this type: {row['note']} "
+                                  f"(accepted, {row['source']})")
+            continue
+        if key not in changed:
+            continue
+        row = changed[key]
+        if row["kind"] == "vtable":
+            verdict = vtable_verdict(key, path, row, types, ctx)
+            if verdict["holds"]:
+                entry["notes"].append(f"{path}: its vtable differs in the release ({verdict['slots']}); "
+                                      f"the object layout holds ({verdict['evidence']})")
+                continue
+            return (f"holds {path} by value, whose vtable the release changed ({verdict['slots']}) and whose object "
+                    f"layout is not shown to hold: {verdict['evidence']}")
+        return f"holds {path} by value, whose layout the release changed ({row['kind']}, {row['sureness']})"
+    return None
+
+
+def vtable_verdict(key: str, path: str, row: dict, types, ctx: dict) -> dict:
+    """Does the object layout of a class whose vtable alone changed hold? Its paired member
+    functions' accesses through ``this``: those the release has and the prototype has not must start a
+    component of their width in the release type, and no release access may reach past the type; the
+    ``operator new`` sizes before its constructor at paired sites, where the prototype allocates the
+    type's own size, must be that size in the release too (an inlined constructor of a derived class
+    allocates more and says nothing). No paired method that touches ``this`` is no evidence."""
+
+    cache = ctx["vtables"]
+    if key in cache:
+        return cache[key]
+    name, size = types.paths.get(path, (path.rsplit("/", 1)[-1], None))
+    slots = vtable_slots(row)
+    info = this_check(key, name, types, ctx)
+    allocs = ctx["allocations"].get(key, {})
+    against = list(info["release_only_bad"]) + list(info["past"])
+    if size and allocs.get("prototype") == {size} and allocs.get("release", {size}) != {size}:
+        against.append(f"operator new gets {sorted(allocs['release'])} bytes in the release, {size} in the prototype")
+    parts = [f"{info['methods']} paired member functions touch this ({info['constructors']} constructors or "
+             f"destructors), {info['same']} with the same accesses in both executables"]
+    if allocs:
+        parts.append("operator new sizes " + ", ".join(f"{side} {sorted(s)}" for side, s in sorted(allocs.items())))
+    if against:
+        parts.append("against: " + "; ".join(against[:3]))
+    if not info["methods"]:
+        parts.append("no evidence")
+    holds = bool(info["methods"]) and not against
+    verdict = {"class": row["class"], "path": path, "holds": holds,
+               "slots": f"{slots[0]} slots against {slots[1]}" if slots else "slot counts not in the row",
+               "evidence": "; ".join(parts), "methods": info["methods"], "same": info["same"],
+               "constructors": info["constructors"], "against": against[:5], "functions": info["functions"][:12],
+               "allocations": {k: sorted(v) for k, v in allocs.items()}}
+    cache[key] = verdict
+    return verdict
+
+
+def this_check(key: str, name: str, types, ctx: dict) -> dict:
+    """Every paired (exact or deviating) member function of the class: its accesses through ``this``
+    in both executables, each release access checked against the release type (``check_access``):
+    ``bad`` any that does not fit, ``release_only_bad`` one the prototype does not make, ``past`` one
+    that reaches past the type's size."""
+
+    cache = ctx["this"]
+    if key in cache:
+        return cache[key]
+    code = ctx["code"]
+    size = types.size(name)
+    out = {"methods": 0, "same": 0, "constructors": 0, "bad": [], "release_only_bad": [], "past": [], "functions": []}
+    for row in ctx["methods"].get(key, []):
+        p, r = int(row["prototype_address"], 16), int(row["release_address"], 16)
+        ra = set(map(tuple, codefacts.this_accesses(code.release, r, int(row["release_size"]))["accesses"]))
+        pa = set(map(tuple, codefacts.this_accesses(code.prototype, p, int(row["prototype_size"]))["accesses"]))
+        if not ra and not pa:
+            continue
+        out["methods"] += 1
+        out["same"] += ra == pa
+        out["constructors"] += code.form(row["prototype_symbol"]) in ("constructor", "destructor")
+        where = f"{row['prototype_symbol']} ({hx(r)})"
+        for kind, offset, width in sorted(ra):
+            if size and offset + width > size:
+                out["past"].append(f"{where} {kind} +{offset}:{width} reaches past the {size}-byte type")
+            why = types.check_access(name, offset, width)
+            if why:
+                text = f"{where} {kind} +{offset}:{width}: {why}"
+                if not out["bad"] or out["bad"][-1].split(" ")[0] != row["prototype_symbol"]:
+                    out["bad"].append(text)
+                if (kind, offset, width) not in pa:
+                    out["release_only_bad"].append(text)
+        out["functions"].append(row["prototype_symbol"])
+    cache[key] = out
+    return out
+
+
+def methods_by_class(code) -> dict[str, list[dict]]:
+    """Class path (one spelling) -> the paired member function rows of the function map."""
+
+    out = defaultdict(list)
+    for row in code.rows:
+        if row["class"] not in ("exact", "deviating") or row["release_address"] in ("-", "") \
+                or row["prototype_address"] in ("-", "") or row["release_size"] in ("-", "", "0"):
+            continue
+        cls = code.class_of(row["prototype_symbol"])
+        if cls:
+            out[norm_path(class_path(cls))].append(row)
+    return dict(out)
+
+
+def allocation_sizes(code) -> dict[str, dict[str, set]]:
+    """Class path -> side -> the ``operator new`` sizes passed before its constructor."""
+
+    out = defaultdict(lambda: defaultdict(set))
+    for side, symbol_of, label in ((code.prototype, code.proto_symbol, "prototype"),
+                                   (code.release, code.symbol_of_release.get, "release")):
+        for call in side.calls:
+            arg = call["args"][0]
+            if not arg or arg[0] != "new":
+                continue
+            symbol = symbol_of(call["target"])
+            if symbol and code.form(symbol) == "constructor":
+                out[norm_path(class_path(code.class_of(symbol)))][label].add(arg[1])
+    return {k: dict(v) for k, v in out.items()}
+
+
+def clear_items_guard(r: int, length: int, over: list, lane_typed: set) -> str | None:
+    """Why the analysis items in ``[r, r + length)`` may not be cleared, or None: each must lie inside
+    the range (``CodeManager.clearCodeUnits`` widens the start to the item holding it and deletes every
+    item that starts in the range whole), be one of ``CLEARABLE`` and be no item this lane typed."""
+
+    for a, n, t in over:
+        if a < r or a + n > r + length:
+            return f"the item {t} at {hx(a)} ({n} bytes) reaches outside the type's extent"
+        if t not in CLEARABLE:
+            return f"the item at {hx(a)} is {t}, not an analysis item without information"
+        if hx(a) in lane_typed:
+            return f"the item at {hx(a)} is a type this lane laid"
+    return None
+
+
+SOURCE_FUNDAMENTALS = {
+    "char": "char", "signed char": "schar", "unsigned char": "uchar", "short": "short", "short int": "short",
+    "signed short": "short", "unsigned short": "ushort", "unsigned short int": "ushort", "int": "int",
+    "signed": "int", "signed int": "int", "unsigned": "uint", "unsigned int": "uint",
+    # the EE's long is 64 bits (dwarf1.FUNDAMENTAL)
+    "long": "longlong", "long int": "longlong", "unsigned long": "ulonglong", "long long": "longlong",
+    "unsigned long long": "ulonglong", "float": "float", "double": "double", "bool": "bool",
+    # the source's own spellings (src/gamez/zSystem/zsys_primitive.h) and the SDK's
+    "u8": "uchar", "s8": "schar", "u16": "ushort", "s16": "short", "u32": "uint", "s32": "int", "u64": "ulonglong",
+    "s64": "longlong", "f32": "float", "f64": "double", "u_char": "uchar", "u_short": "ushort", "u_int": "uint",
+    "u_long": "ulonglong", "uint8_t": "uchar", "int8_t": "schar", "uint16_t": "ushort", "int16_t": "short",
+    "uint32_t": "uint", "int32_t": "int", "size_t": "uint"}
+# element types of an array the skeleton writes for an object it has no type for (int[45], unsigned char[208])
+PLACEHOLDER_ELEMENTS = frozenset({"char", "schar", "uchar", "int", "uint"})
+
+
+def resolve_source(types, decl: dict) -> dict:
+    """A source declaration's type as a release table type, like ``Types.resolve`` does for a debug
+    type: a fundamental by the lane's spelling, a class, enum or structure by path (qualified names)
+    or by its one table type of that name; pointers beside their target, arrays beside their element."""
+
+    base = re.sub(r"\s+", " ", decl["base"]).strip()
+    if base in ("void",) and decl["pointers"]:
+        inner = {"name": "void", "path": "/void", "size": None, "builds": None}
+    elif base in SOURCE_FUNDAMENTALS:
+        name = SOURCE_FUNDAMENTALS[base]
+        size = SCALAR_SIZES[name]
+        if not [p for p, s in types.by_name.get(name, []) if p == "/" + name and s == size]:
+            return {"why": f"the release has no built-in /{name} of {size} bytes"}
+        inner = {"name": name, "path": "/" + name, "size": size, "builds": None}
+    else:
+        if "u_long128" in base or "128" in base:
+            return {"why": f"{base}: a 128-bit type the plugin cannot name"}
+        path = types.by_norm.get(norm_path(class_path(base))) if "::" in base or "<" in base else None
+        if path is None:
+            last = base.split("::")[-1]
+            if "<" in last:
+                return {"why": f"{base}: a template the release table does not hold by that path"}
+            found = [p for p, _ in types.by_name.get(last, [])]
+            real = [p for p in found if p not in types.placeholders]
+            if not real:
+                if found:
+                    return {"why": f"{base} is a placeholder type in the release ({PLACEHOLDERS.as_posix()})"}
+                return {"why": f"the release table has no type {base}"}
+            if len(real) > 1:
+                return {"why": f"{len(real)} release types are named {last}: {', '.join(sorted(real)[:3])}"}
+            path = real[0]
+        if path in types.placeholders:
+            return {"why": f"{path} is a placeholder type in the release ({PLACEHOLDERS.as_posix()})"}
+        name, size = types.paths[path]
+        if not size:
+            return {"why": f"{path} is empty (no size) in the release"}
+        kind = types.kind(name)
+        if kind == "structure" and not types.layout(name):
+            return {"why": f"{path} has no components in the release"}
+        if kind == "opaque":
+            return {"why": f"{path} is no structure, enum or scalar the bridge can read (a typedef or a union?)"}
+        if types.path_of(name) != path:
+            return {"why": f"{len(types.by_name.get(name, []))} release types are named {name}"}
+        inner = {"name": name, "path": path, "size": size, "builds": None}
+    for _ in range(decl["pointers"]):
+        name = inner["name"] + " *"
+        path = inner["path"].rsplit("/", 1)[0] + "/" + name
+        if inner["path"] in types.placeholders:
+            return {"why": f"a pointer to the placeholder type {inner['path']}"}
+        inner = {"name": name, "path": path, "size": 4, "builds": None if path in types.paths else "pointer",
+                 "inner": inner}
+    if inner["size"] is None:
+        return {"why": "void by value"}
+    dims = decl["dims"]
+    if not dims:
+        return inner
+    if any(d is None for d in dims):
+        return {"why": "an array without an extent in the declaration"}
+    if any(not isinstance(d, int) or d <= 0 for d in dims):
+        return {"why": f"an array extent the reader does not evaluate ({dims})"}
+    name = inner["name"] + "".join(f"[{n}]" for n in dims)
+    path = inner["path"].rsplit("/", 1)[0] + "/" + name
+    size = inner["size"]
+    for n in dims:
+        size *= n
+    out = {"name": name, "path": path, "size": size, "base": inner["name"], "dims": dims, "inner": inner}
+    if path in types.paths:
+        if types.paths[path][1] != size:
+            return {"why": f"{path} has {types.paths[path][1]} bytes in the release, the declaration {size}"}
+        return dict(out, builds=None)
+    if len(dims) > 1:
+        return {"why": f"{name}: an array of arrays the plugin cannot build (it reads one dimension) and the table "
+                       "does not hold"}
+    return dict(out, builds="array")
+
+
+def declared_text(decl: dict) -> str:
+    return (decl["base"] + " " + "*" * decl["pointers"]).strip() + "".join(
+        f"[{'' if d is None else d}]" for d in decl["dims"])
+
+
+def placeholder(decl: dict, proto: int) -> str | None:
+    """Why a declaration is a skeleton placeholder for an object of unknown type, or None: an integer
+    array (``int``, ``uint``, ``char``, ``schar``, ``uchar``) of exactly the symbol's size, or a comment
+    that calls it a placeholder."""
+
+    element = SOURCE_FUNDAMENTALS.get(re.sub(r"\s+", " ", decl["base"]).strip())
+    if decl["dims"] and not decl["pointers"] and element in PLACEHOLDER_ELEMENTS \
+            and all(isinstance(d, int) for d in decl["dims"]):
+        total = SCALAR_SIZES[element]
+        for d in decl["dims"]:
+            total *= d
+        if proto and total == proto:
+            return (f"{decl['file']}:{decl['line']} declares {declared_text(decl)}, an {element} array of exactly the "
+                    f"symbol's {proto} bytes (the skeleton's spelling for an object of unknown type)")
+    if re.search(r"\bplaceholder\b(?! was)", decl.get("comment") or "", re.I):
+        return f"the comment at {decl['file']}:{decl['line']} calls the declaration a placeholder"
+    return None
+
+
+def from_source(entry, owner: str, types, debug, ctx) -> dict | None:
+    """The type the reconstructed source declares for the object, with every guard a provisional
+    source needs (``AGENTS.md``: existing source is provisional)."""
+
+    decl = srcdecl.find(ctx["root"], owner, entry["symbol"], ctx["sources"])
+    if "why" in decl:
+        if re.match(r"init\$\d+$", entry["symbol"]):
+            return withhold(entry, f"source: a compiler guard flag ({entry['symbol']}): no declaration in {owner}") and None
+        return withhold(entry, f"source: {decl['why']}") and None
+    entry["evidence"]["source"] = {"file": decl["file"], "line": decl["line"], "fence": decl["fence"],
+                                   "declares": declared_text(decl), "text": decl["text"][:200]}
+    if decl["port"]:
+        return withhold(entry, f"source: {decl['file']}:{decl['line']} lies in a SOCOM_PORT conditional "
+                               "(a port-only spelling)") and None
+    if decl["reference"]:
+        return withhold(entry, f"source: {decl['file']}:{decl['line']} declares a reference") and None
+    proto = int(entry["prototype_size"]) if entry["prototype_size"].isdigit() else 0
+    why = placeholder(decl, proto)
+    if why:
+        return withhold(entry, f"source: skeleton placeholder: {why}") and None
+    found = resolve_source(types, decl)
+    if "why" in found:
+        return withhold(entry, f"source: {decl['file']}:{decl['line']} declares {declared_text(decl)}: "
+                               f"{found['why']}") and None
+    kind = types.kind(found["name"])
+    if kind == "structure":
+        # a debug record of the class, where one exists, must agree with the release type's members
+        raw = re.sub(r"@[0-9a-f]+$", "", found["name"]).split("<")[0]
+        die = class_die(debug, raw)
+        if die is not None and types.paths.get(found["path"], (None, None))[1] == class_size(debug, raw):
+            why = types.compare_layout(debug, die, found["name"])
+            if why:
+                return withhold(entry, f"source: {found['path']} does not match the debug data's members: {why}") and None
+    found["source"] = (f"type from the reconstructed source (not from debug data): {decl['file']}:{decl['line']} "
+                       f"declares {declared_text(decl)}")
+    return found
+
+
+def source_access_guard(entry, found, kind, inside, types, ctx) -> str | None:
+    """The source group's checks on top of the debug group's: a scalar, pointer or enum needs at least
+    one release access (each already checked in width and opcode class); a class instance must agree
+    with the accesses through ``this`` of the class's paired methods."""
+
+    if kind in ("scalar", "pointer", "enum") and not inside:
+        return "source: no release access to confirm a scalar or pointer the source declares"
+    if kind == "structure":
+        key = norm_path(found["path"])
+        info = this_check(key, found["name"], types, ctx)
+        if info["bad"]:
+            return f"source: the class's paired methods access this outside the type: {info['bad'][0]}"
+        entry["evidence"]["this"] = {k: info[k] for k in ("methods", "same", "constructors")}
+    return None
 
 
 FPU_LOAD, FPU_STORE, SW = 0x31, 0x39, 0x2B
@@ -1226,7 +1616,7 @@ def check_existing(record: dict, rows: list[dict], code: Code, types: Types, cha
             by_release.setdefault(r["release_address"], r)
     out = []
     for (address, kind), row in sorted(record.items(), key=lambda kv: int(kv[0][0], 16)):
-        if kind not in (gl.TYPE, TYPE_DWARF, TYPE_CODE):
+        if kind not in LANE_TYPES:
             continue
         pair = by_release.get(address)
         if module and (pair is None or pair["module"] != module):
@@ -1414,8 +1804,15 @@ def size_guard(entry, row, r, length, segments, rel_data, rel_labels, committed_
     return None
 
 
+PLATE_LINES = ("Type from the prototype's debug data", "Type from code evidence", "Type from the reconstructed source",
+               "Type from the prototype program's data item")
+
+
 def plan_plate(entry: dict, current: dict) -> None:
     line = entry["source"][0].upper() + entry["source"][1:] + f" -> {entry['type']['path']}, {entry['type']['length']} bytes"
+    if entry.get("clear"):
+        items = ", ".join(f"{t} at {a} ({n} bytes)" for a, n, t in entry["clear"]["items"])
+        line += f"; laid after clearing analysis data (the user's decision of 2026-11-28): {items}"
     line = line.replace("\n", " ")
     plate = current["plate"] or ""
     if line in plate.split("\n"):
@@ -1424,8 +1821,7 @@ def plan_plate(entry: dict, current: dict) -> None:
     if plate and not plate.startswith(gl.COMMENT_PREFIX):
         entry["comment_reason"] = "a plate comment not written by the globals step is there"
         return
-    kept = [x for x in plate.split("\n") if x and not x.startswith(("Type from the prototype's debug data",
-                                                                     "Type from code evidence"))]
+    kept = [x for x in plate.split("\n") if x and not x.startswith(PLATE_LINES)]
     entry["comment"] = {"text": "\n".join(kept + [line]), "type": "plate", "before": plate, "line": line}
 
 
@@ -1442,7 +1838,7 @@ def check_code_in_range(bridge, entry: dict, image) -> None:
 
 
 def clear_facts(bridge, entry: dict) -> dict:
-    """What a clear of the analysis items in the range would drop, and what stays."""
+    """What a clear of the analysis items in the range would drop (an entry whose clear is withheld)."""
 
     items, lost = [], 0
     for a, n, t in entry["clear"]["items"]:
@@ -1453,9 +1849,265 @@ def clear_facts(bridge, entry: dict) -> dict:
         lost += len(refs)
         items.append({"address": a, "length": n, "type": t, "kind": kind, "references_from": refs})
     return {"type": entry["planned_type"]["path"], "bytes": entry["planned_type"]["size"], "items": items,
-            "references_dropped": lost,
-            "stays": "references to these addresses, the labels and the plates (a clear removes code units and "
-                     "their outgoing references only)"}
+            "references_dropped": lost}
+
+
+# --- the globals step's clear-list decisions ---------------------------------------------------------
+
+# this step's own reasons that speak against a type (the globals step's decision is then not used)
+AGAINST = ("layout:", "holds ", "the type is", "the debug data says", "the debug records", "code evidence: the release",
+           "conflicting rows", "withheld by the data map", "the data map flags", "the data map class",
+           "no release memory", "the range crosses", "code at", "a pointer component", "the pointer at",
+           "source: the class's paired methods", "analysis defined data in the range, and the clear is not allowed")
+
+
+def globals_decisions(root: Path, path: Path | None, module: str | None, map_sha: str) -> dict | None:
+    """The step C entries of the globals step's plan (``globals.py --plan``): the type it decided from
+    the prototype program's data item and why it did not lay it (analysis data in the range)."""
+
+    if path is None:
+        return None
+    file = path if path.is_absolute() else root / path
+    if not file.is_file():
+        return None
+    gp = json.loads(file.read_text(encoding="utf-8"))
+    if gp.get("kind") != gl.PLAN_KIND or gp.get("schema_version") != gl.PLAN_SCHEMA:
+        raise Refused(f"{file.name} is not a schema {gl.PLAN_SCHEMA} globals plan")
+    body = {k: v for k, v in gp.items() if k != "plan_sha256"}
+    if sha256_text(canonical(body)) != gp.get("plan_sha256"):
+        raise Refused(f"{file.name} does not match its plan_sha256")
+    if gp.get("data_map_sha256") != map_sha:
+        raise Refused(f"{file.name} was made from another {gl.DATA_MAP.as_posix()}: replan the globals step first")
+    decisions = {}
+    for e in gp["entries"]:
+        if not e.get("step_c") or (module and e["module"] != module):
+            continue
+        decisions[e["address"]] = {"name": e["step_c"]["type"], "length": e["step_c"]["bytes"],
+                                   "reason": e["type_reason"], "prototype": e["prototype"], "symbol": e["symbol"]}
+    rel = file.relative_to(root).as_posix() if file.is_relative_to(root) else file.name
+    return {"file": rel, "plan_sha256": gp["plan_sha256"], "decisions": decisions}
+
+
+def new_entry(row: dict, r: int, state: dict, image) -> dict:
+    return {"address": hx(r), "prototype": row["prototype_address"], "symbol": row["prototype_symbol"],
+            "class": row["class"], "flags": row["flag_set"], "module": row["module"],
+            "release_size": row["release_size"], "prototype_size": row["prototype_size"],
+            "source_pair": gl.source_pair(row), "labels": [], "comment": None, "group": None, "source": None,
+            "type": None, "reason": None, "clear": None, "notes": [],
+            "evidence": {"debug_records": [], "code": {"release": [], "prototype": []}}, "accesses": {},
+            "block": "initialised" if image.contains(r) else "uninitialised",
+            "live": {"xref_count": state.get("xref_count"), "type": state.get("type") or "",
+                     "length": state.get("length") or 0}}
+
+
+def merge_globals(entries, gplan, rows, states, types, segments, rel_data, image, ctx, bridge) -> None:
+    """The globals step's decisions on the clear list: where this step plans a type there, both must
+    agree (else neither is laid); where this step's own evidence speaks against a type, nothing is
+    laid; otherwise the globals step's type is planned (group ``globals``) over the clear."""
+
+    by_address = {e["address"]: e for e in entries}
+    row_of = {}
+    for r in rows:
+        if gl.committed(r):
+            row_of.setdefault(r["release_address"], r)
+    for address, d in sorted(gplan["decisions"].items(), key=lambda kv: int(kv[0], 16)):
+        e = by_address.get(address)
+        brief = dict(d, plan=gplan["file"])
+        if e is not None and e["type"]:
+            e["evidence"]["globals_step"] = brief
+            if e["type"]["name"] == d["name"] and e["type"]["length"] == d["length"]:
+                if e["group"] == "source" and e.get("clear"):
+                    # the prototype program's item outranks the reconstructed source, which agrees
+                    e["group"] = "globals"
+                    e["source"] = (f"type from the prototype program's data item, as the globals step decided: "
+                                   f"{d['name']} at prototype {e['prototype']} ({d['reason']}); the reconstructed "
+                                   f"source declares the same ({e['evidence']['source']['file']}:"
+                                   f"{e['evidence']['source']['line']})")
+                else:
+                    e["source"] += "; the globals step decided the same type from the prototype program's data item"
+                continue
+            if {e["type"]["name"], d["name"]} == {"bool", "uchar"} and e["type"]["name"] == "bool" \
+                    and ("bool: a proven flag" in e["source"] or "bool by the prototype's stores" in e["source"]):
+                # the same byte; bool by the user's rule for proven flags (2026-10-24)
+                e["source"] += "; the globals step's prototype item is uchar, bool by the rule for proven flags"
+                continue
+            mine = f"{e['type']['name']} ({e['type']['length']} bytes)"
+            e["type"], e["comment"] = None, None
+            withhold(e, f"the globals step decided {d['name']} ({d['length']} bytes) from the prototype program's data "
+                        f"item, this step {mine}: the two steps disagree")
+            continue
+        if e is not None and (e["reason"] or "").startswith(AGAINST):
+            e["evidence"]["globals_step"] = brief
+            e["reason"] += f" (the globals step's {d['name']} is not used)"
+            continue
+        if e is None:
+            row = row_of.get(address)
+            if row is None:
+                continue
+            r = int(address, 16)
+            state = states.get(r) or gl.audit(bridge, gb.RELEASE_PROGRAM, r)
+            e = new_entry(row, r, state, image)
+            entries.append(e)
+            by_address[address] = e
+        e["evidence"]["this_step"] = e["reason"]
+        e["evidence"]["globals_step"] = brief
+        e.update(reason=None, group="globals", clear=None, type=None)
+        e.pop("planned_type", None)
+        decide_globals(e, d, types, segments, rel_data, image, ctx, bridge)
+    entries.sort(key=lambda x: int(x["address"], 16))
+
+
+def decide_globals(e, d, types, segments, rel_data, image, ctx, bridge) -> None:
+    r, name, length = int(e["address"], 16), d["name"], d["length"]
+    paths = [p for p, _ in types.by_name.get(name, [])]
+    path = next((p for p in paths if gl.resolves_to(name, p, types.by_name) is None), None)
+    e["source"] = (f"type from the prototype program's data item, as the globals step decided: {name} at prototype "
+                   f"{e['prototype']} ({d['reason']})")
+    if path is None:
+        withhold(e, f"name resolution: {name} does not resolve to one release type")
+        return
+    over = rel_data.overlapping(r, length)
+    if not over:
+        withhold(e, "no analysis data in the range now: the globals step's own apply lays the type")
+        return
+    why = clear_items_guard(r, length, over, ctx["lane_typed"])
+    e["clear"] = {"items": [[hx(a), n, t] for a, n, t in over], "planned": why is None, "why": why}
+    if why:
+        e["planned_type"] = {"name": name, "path": path, "size": length, "references": []}
+        withhold(e, f"analysis defined data in the range, and the clear is not allowed: {why}")
+        return
+    references = []
+    if e["block"] == "initialised":
+        offsets, why = types.pointer_offsets(name)
+        if offsets is None:
+            withhold(e, why)
+            return
+        for k in offsets:
+            if (r + k) % 4 or k + 4 > length:
+                withhold(e, f"a pointer component at +{k} is not word aligned")
+                return
+            value = image.word(r + k)
+            if value in (0, 0xFFFFFFFF):
+                continue
+            risk = gl.pointer_risk(bridge, value, segments, rel_data)
+            if risk:
+                withhold(e, f"the pointer at +{k} holds {hx(value)}, {risk}: Data Reference analysis may define data "
+                            "or code there")
+                return
+            references.append({"from": hx(r + k), "to": hx(value)})
+    elif not image.contains(r) and image.contains(r + length - 1):
+        withhold(e, "the range crosses the end of the initialised data")
+        return
+    added = ctx["added_refs"]
+    into = bisect.bisect_left(added, r + length) - bisect.bisect_right(added, r)
+    e["type"] = {"name": name, "path": path, "length": length, "builds": [], "references": references,
+                 "references_into": into, "sure": "the globals step's decision"}
+
+
+# --- the clear: what it removes, what must come back ---------------------------------------------
+
+def neighbours(rel_data, r: int, length: int) -> dict:
+    k = bisect.bisect_left(rel_data.starts, r)
+    before = rel_data.items[k - 1] if k > 0 else None
+    j = bisect.bisect_left(rel_data.starts, r + length)
+    after = rel_data.items[j] if j < len(rel_data.items) else None
+    return {"before": [hx(before[0]), before[1], before[2]] if before else None,
+            "after": [hx(after[0]), after[1], after[2]] if after else None}
+
+
+def plan_clears(bridge, clears: list[dict], rel_data, rel_labels, record) -> None:
+    """Per planned clear: the items it removes, every reference from the range (all of them go:
+    ``ReferenceDBManager.removeAllReferencesFrom`` over the range) and whether the new type makes each
+    again (a pointer component at that address with that value, DATA) or the entry re-adds it with
+    ``add_memory_reference`` (READ, WRITE or DATA, operand 0, source ANALYSIS), the reference count to
+    every address of the range (all stay: references are stored at their source), the stored labels,
+    and the neighbouring data items."""
+
+    spans = {e["address"]: (int(e["address"], 16), e["type"]["length"]) for e in clears}
+    addresses = sorted({a for r, n in spans.values() for a in range(r, r + n)})
+    froms = gl.parallel(bridge, addresses, lambda c, a: gl.refs_from(c, a))
+    tos = gl.parallel(bridge, addresses, lambda c, a: gl.audit(c, gb.RELEASE_PROGRAM, a).get("xref_count") or 0)
+    for e in clears:
+        r, length = spans[e["address"]]
+        inside = sorted(a for a in rel_labels if r < a < r + length)
+        own = {record.get((e["address"], kind), {}).get("value") for kind in (gl.LABEL, gl.MANGLED)} - {None}
+        stray = sorted(set(rel_labels.get(r, [])) - own)
+        refs = [{"from": hx(a), "to": hx(t), "type": k} for a in range(r, r + length) for t, k in froms[a]]
+        made = {(x["from"], x["to"]) for x in e["type"]["references"]}
+        recreated, again, lost = [], [], []
+        for ref in refs:
+            if (ref["from"], ref["to"]) in made and ref["type"] == "DATA":
+                recreated.append(ref)
+            elif ref["type"] in gb.REFERENCE_TYPES:
+                again.append(dict(ref, operand=0, source=CLEAR_SOURCE))
+            else:
+                lost.append(ref)
+        old = {(x["from"], x["to"]) for x in refs}
+        e["clear"].update({
+            "items": [{"address": a, "length": n, "type": t} for a, n, t in e["clear"]["items"]],
+            "extent": [e["address"], length], "neighbours": neighbours(rel_data, r, length),
+            "labels_at_start": sorted(rel_labels.get(r, [])), "references_from": refs, "recreated": recreated,
+            "re_add": again, "made_new": [x for x in e["type"]["references"] if (x["from"], x["to"]) not in old],
+            "references_to": {hx(a): tos[a] for a in range(r, r + length) if tos[a]},
+            "stays": "references to the range, the labels, the plates and other comments, bookmarks, function bodies "
+                     "(CodeManager.clearCodeUnits keeps comments and touches no symbol)"})
+        why = None
+        if inside:
+            why = f"the stored label {rel_labels[inside[0]][0]} at {hx(inside[0])} lies inside: another object lives there"
+        elif stray:
+            why = f"the stored label {stray[0]} at the start is not this object's"
+        elif lost:
+            why = (f"the reference from {lost[0]['from']} to {lost[0]['to']} ({lost[0]['type']}) would be lost with no "
+                   "way back")
+        if why:
+            e["clear"]["planned"], e["clear"]["why"] = False, why
+            e["type"], e["comment"] = None, None
+            withhold(e, f"analysis defined data in the range, and the clear is not allowed: {why}")
+
+
+# --- the source against the types laid already ----------------------------------------------------
+
+def source_against_applied(record, rows, annotations, types, module, ctx) -> dict:
+    """The types laid already (this step's and the globals step's) against the reconstructed source's
+    declaration of the same object: listed, never acted on."""
+
+    by_release = {}
+    for r in rows:
+        if gl.committed(r):
+            by_release.setdefault(r["release_address"], r)
+    out = {"compared": 0, "agree": 0, "not_readable": 0, "placeholders": 0, "spelling": [], "contradictions": []}
+    for (address, kind), row in sorted(record.items(), key=lambda kv: int(kv[0][0], 16)):
+        if kind not in LANE_TYPES:
+            continue
+        pair = by_release.get(address)
+        if pair is None or (module and pair["module"] != module):
+            continue
+        owner = annotations.get(int(pair["prototype_address"], 16))
+        match = re.match(r"^(.*) \((/.*), (\d+) bytes\)$", row["value"])
+        if not owner or not match:
+            continue
+        decl = srcdecl.find(ctx["root"], owner, pair["prototype_symbol"], ctx["sources"])
+        if "why" not in decl and placeholder(decl, int(pair["prototype_size"]) if pair["prototype_size"].isdigit() else 0):
+            out["placeholders"] += 1  # the skeleton's spelling for an object it had no type for: no claim
+            continue
+        found = resolve_source(types, decl) if "why" not in decl else decl
+        if "why" in found:
+            out["not_readable"] += 1
+            continue
+        out["compared"] += 1
+        applied = match.group(2)
+        if norm_path(found["path"]) == norm_path(applied):
+            out["agree"] += 1
+            continue
+        item = {"address": address, "symbol": pair["prototype_symbol"], "applied": applied, "kind": kind,
+                "source": found["path"], "declaration": f"{decl['file']}:{decl['line']} {decl['text'][:120]}"}
+        # Metrowerks writes bool as unsigned char; a proven flag is bool (the user's rule); char is signed
+        pair_ = {applied.split("/")[-1], found["path"].split("/")[-1]}
+        if pair_ in ({"bool", "uchar"}, {"char", "schar"}):
+            out["spelling"].append(item)
+        else:
+            out["contradictions"].append(item)
+    return out
 
 
 def summarize(plan: dict) -> dict:
@@ -1464,13 +2116,21 @@ def summarize(plan: dict) -> dict:
     def group_reason(reason: str) -> str:
         for prefix, group in (("the data map flags single-aligned (rule", "single-aligned, rule A or B not met"), ("the data map flags", "map flag"), ("withheld by the data map", "map withhold"),
                               ("the data map class", "map class"), ("conflicting rows", "conflicting rows"),
-                              ("source only", "source only"), ("no debug record and no code", "no source"),
+                              ("source: skeleton placeholder", "source: skeleton placeholder"),
+                              ("source: a compiler guard flag", "source: compiler guard flag (no declaration)"),
+                              ("source: no release access", "source: no release access"),
+                              ("source: the class's paired methods", "source: accesses through this"),
+                              ("source:", "source: declaration not usable"),
+                              ("no debug record, no code evidence and no source", "no source"),
                               ("a debug record at the prototype address names", "record names another symbol"),
                               ("debug type", "debug type not resolved"), ("the debug records", "records disagree"),
                               ("the debug data says", "debug and code disagree"), ("code evidence", "code evidence unclear"),
                               ("code names", "code type not usable"), ("holds", "changed layout"),
+                              ("the globals step decided", "the two steps disagree"),
                               ("the type is", "size"), ("no release size", "size"), ("a zero-length", "size"),
-                              ("layout:", "layout disagreement"), ("analysis defined data", "clear list"),
+                              ("layout:", "layout disagreement"),
+                              ("analysis defined data in the range, and the clear", "clear not allowed"),
+                              ("no analysis data in the range now", "globals step lays it"),
                               ("the pointer at", "pointer target"), ("a pointer component", "pointer alignment"),
                               ("code at", "code in range"), ("the range crosses", "block end"),
                               ("name resolution", "name resolution"), ("the write would add", "adds a composite"),
@@ -1489,28 +2149,47 @@ def summarize(plan: dict) -> dict:
         return "composite"
     withheld = [e for e in entries if e["reason"]]
     by_group = Counter((e["group"] or "none") for e in entries)
+    clears = [e for e in planned if e.get("clear")]
+    items = [i for e in clears for i in e["clear"]["items"]]
     return {
         "untyped_named_globals": len(entries), "typed_already": plan["not_entries"].get("typed already", 0),
         "with_debug_record": sum(1 for e in entries if e["evidence"]["debug_records"]),
         "with_release_code_evidence": sum(1 for e in entries if e["evidence"]["code"]["release"]),
         "entries_by_group": dict(sorted(by_group.items())),
         "planned": len(planned),
-        "planned_single_aligned_by_rule": {"A": sum(1 for e in planned if e["source"].endswith("(rule A)")),
-                                           "B": sum(1 for e in planned if e["source"].endswith("(rule B)"))},
+        "planned_without_clear": len(planned) - len(clears),
+        "planned_with_clear": len(clears),
+        "planned_single_aligned_by_rule": {"A": sum(1 for e in planned if "(rule A)" in e["source"]),
+                                           "B": sum(1 for e in planned if "(rule B)" in e["source"])},
         "planned_by_group_kind_block": dict(sorted(Counter(f"{e['group']} {kind_of(e)} {e['block']}"
+                                                           + (" clear" if e.get("clear") else "")
                                                            for e in planned).items())),
         "planned_types": dict(sorted(Counter(e["type"]["path"] for e in planned).items())),
         "planned_building_a_table_type": sum(1 for e in planned if e["type"]["builds"]),
+        "planned_with_an_accepted_layout": sum(1 for e in planned if "(accepted, " in e["source"]),
+        "planned_holding_a_changed_vtable": sum(1 for e in planned if "its vtable differs" in e["source"]),
         "references_predicted": sum(len(e["type"]["references"]) for e in planned),
         "references_into_planned": sum(e["type"]["references_into"] for e in planned),
         "withheld": dict(sorted(Counter(group_reason(e["reason"]) for e in withheld).items())),
         "withheld_by_group": dict(sorted(Counter(f"{e['group'] or 'none'}: {group_reason(e['reason'])}"
                                                  for e in withheld).items())),
-        "clear_list": sum(1 for e in entries if e.get("clear")),
-        "source_only": sum(1 for e in entries if (e["reason"] or "").startswith("source only")),
+        "clear": {"objects": len(clears), "by_group": dict(sorted(Counter(e["group"] for e in clears).items())),
+                  "items_by_type": dict(sorted(Counter(i["type"] for i in items).items())),
+                  "bytes": sum(e["type"]["length"] for e in clears),
+                  "references_removed": sum(len(e["clear"]["references_from"]) for e in clears),
+                  "recreated_by_the_type": sum(len(e["clear"]["recreated"]) for e in clears),
+                  "re_added": sum(len(e["clear"]["re_add"]) for e in clears),
+                  "references_to_the_ranges": sum(sum(e["clear"]["references_to"].values()) for e in clears),
+                  "withheld": sum(1 for e in entries if e.get("clear") and not e["type"])},
+        "source_only_before": sum(1 for e in entries if e["group"] == "source"),
         "comments_planned": sum(1 for e in planned if e["comment"] and e["comment"]["before"] != e["comment"]["text"]),
         "changed_layout_classes": len(plan["changed_layouts"]),
+        "accepted_layout_classes": len(plan["accepted_layouts"]),
+        "vtable_classes_met": {"holds": sum(1 for v in plan["vtable_classes"] if v["holds"]),
+                               "withheld": sum(1 for v in plan["vtable_classes"] if not v["holds"])},
         "types_laid_already_contradicted": len(plan["existing_types"]),
+        "source_against_applied": {k: (len(v) if isinstance(v, list) else v)
+                                   for k, v in plan["source_against_applied"].items()},
         "changed_layout_rows_matching_no_table_type": len(plan["changed_layouts_unmatched"]),
     }
 
@@ -1521,20 +2200,37 @@ def plan_markdown(plan: dict) -> str:
              f"Data map `{plan['data_map_sha256'][:16]}`, function map `{plan['function_map_sha256'][:16]}`, "
              f"layouts `{plan['layouts_sha256'][:16]}`; plan sha256 `{plan['plan_sha256']}`.", ""]
     lines += [f"- {k.replace('_', ' ')}: {v}" for k, v in s.items()]
-    planned = [e for e in plan["entries"] if e["type"]]
+    planned = [e for e in plan["entries"] if e["type"] and not e.get("clear")]
     if planned:
         lines += ["", "## Planned", "", "| Release | Symbol | Group | Type | Bytes | Block | References | Into |",
                   "|---|---|---|---|---|---|---|---|"]
         lines += [f"| {e['address']} | `{e['symbol']}` | {e['group']} | `{e['type']['path']}` | {e['type']['length']} | "
                   f"{e['block']} | {', '.join(x['to'] for x in e['type']['references']) or '-'} | "
                   f"{e['type']['references_into']} |" for e in planned]
-    clear = [e for e in plan["entries"] if e.get("clear")]
+    clear = [e for e in plan["entries"] if e["type"] and e.get("clear")]
     if clear:
-        lines += ["", "## The clear list (not built)", "", "| Release | Symbol | Type | Items | References dropped |",
-                  "|---|---|---|---|---|"]
-        lines += [f"| {e['address']} | `{e['symbol']}` | `{e['clear']['type']}` | "
-                  f"{', '.join(i['type'] for i in e['clear']['items'])} | {e['clear']['references_dropped']} |"
-                  for e in clear]
+        lines += ["", "## Planned over a clear (`--clear`)", "",
+                  "| Release | Symbol | Group | Type | Items cleared | References removed / made again / re-added | To |",
+                  "|---|---|---|---|---|---|---|"]
+        lines += [f"| {e['address']} | `{e['symbol']}` | {e['group']} | `{e['type']['path']}` | "
+                  f"{', '.join(i['type'] + '@' + i['address'] for i in e['clear']['items'])} | "
+                  f"{len(e['clear']['references_from'])} / {len(e['clear']['recreated'])} / {len(e['clear']['re_add'])} | "
+                  f"{sum(e['clear']['references_to'].values())} |" for e in clear]
+    held = [e for e in plan["entries"] if e.get("clear") and not e["type"]]
+    if held:
+        lines += ["", "## Clear withheld", "", "| Release | Symbol | Reason |", "|---|---|---|"]
+        lines += [f"| {e['address']} | `{e['symbol']}` | {e['reason']} |" for e in held]
+    if plan["vtable_classes"]:
+        lines += ["", "## Classes whose vtable alone changed", "", "| Class | Slots | Object layout | Evidence |",
+                  "|---|---|---|---|"]
+        lines += [f"| `{v['class']}` | {v['slots']} | {'holds' if v['holds'] else 'withheld'} | {v['evidence']} |"
+                  for v in plan["vtable_classes"]]
+    sa = plan["source_against_applied"]
+    if sa["contradictions"] or sa["spelling"]:
+        lines += ["", "## Types laid already that the source declares otherwise (listed, not acted on)", "",
+                  "| Release | Symbol | Applied | Source | Declaration |", "|---|---|---|---|---|"]
+        lines += [f"| {x['address']} | `{x['symbol']}` | `{x['applied']}` | `{x['source']}` | {x['declaration']} |"
+                  for x in sa["contradictions"] + sa["spelling"]]
     if plan["existing_types"]:
         lines += ["", "## Types laid already that the layout check contradicts", "", "| Release | Symbol | Type | Finding |",
                   "|---|---|---|---|"]
@@ -1577,15 +2273,20 @@ def load_plan(path: Path, root: Path) -> dict:
 # --- the apply ---------------------------------------------------------------------------------
 
 class Applier(gl.Applier):
-    """The globals step's run loop and snapshot; this step's type write, comment and record kinds."""
+    """The globals step's run loop and snapshot; this step's type write, comment and record kinds.
+    ``clear``: only the entries planned over a clear, each through ``apply_data_type`` with
+    ``clear_existing`` true (the bridge client's clear allowance); without it only the others."""
 
-    def __init__(self, *args, groups=GROUPS, **kwargs):
+    def __init__(self, *args, groups=DEFAULT_GROUPS, clear=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.groups = set(groups)
+        self.clear = clear
 
     def run(self) -> None:
-        keep = [e for e in self.plan["entries"] if e["group"] in self.groups]
-        self.plan = dict(self.plan, entries=[e if e in keep else dict(e, type=None, comment=None)
+        def keep(e):
+            return e["group"] in self.groups and bool(e.get("clear")) == self.clear
+        self.plan_entries = self.plan["entries"]
+        self.plan = dict(self.plan, entries=[e if keep(e) else dict(e, type=None, comment=None)
                                              for e in self.plan["entries"]])
         super().run()
 
@@ -1599,14 +2300,25 @@ class Applier(gl.Applier):
             raise sg.StopBefore(f"{entry['address']} holds code now: {AFTER_NOTHING}")
         if gl.function_at(self.bridge, address) is not None:
             raise sg.StopBefore(f"{entry['address']} lies in a function now: {AFTER_NOTHING}")
-        self.type(entry, state)
+        if entry.get("clear"):
+            self.clear_type(entry, state)
+        else:
+            self.type(entry, state)
         if entry["comment"]:
             self.comment(entry)
         return len(self.would) + len(self.bridge.sent) > writes
 
+    def code_in_range(self, entry: dict, address: int, length: int) -> None:
+        if entry["block"] != "initialised":
+            return
+        for w in range(address & ~3, address + length, 4):
+            if gl.audit(self.bridge, gb.RELEASE_PROGRAM, w).get("is_code_address") or \
+                    gl.function_at(self.bridge, w) is not None:
+                raise sg.StopBefore(f"{entry['address']}: code at {hx(w)} in the range now: {AFTER_NOTHING}")
+
     def type(self, entry: dict, state: dict) -> None:
         address, t = int(entry["address"], 16), entry["type"]
-        kind = TYPE_DWARF if entry["group"] == "dwarf" else TYPE_CODE
+        kind = TYPE_KINDS[entry["group"]]
         if state.get("type") == t["name"] and state.get("length") == t["length"]:
             self.unchanged["type"] += 1
             return
@@ -1623,11 +2335,7 @@ class Applier(gl.Applier):
             # a label made after the plan: the type would turn it into an offcut
             raise sg.StopBefore(f"{entry['address']}: the label {sorted(self.expected['labels'][inside[0]])[0]} at "
                                 f"{hx(inside[0])} lies in the range now: {AFTER_NOTHING}")
-        if entry["block"] == "initialised":
-            for w in range(address & ~3, address + t["length"], 4):
-                if gl.audit(self.bridge, gb.RELEASE_PROGRAM, w).get("is_code_address") or \
-                        gl.function_at(self.bridge, w) is not None:
-                    raise sg.StopBefore(f"{entry['address']}: code at {hx(w)} in the range now: {AFTER_NOTHING}")
+        self.code_in_range(entry, address, t["length"])
         segments = [(int(lo, 16), int(hi, 16), n) for lo, hi, n in self.plan["segments"]]
         for ref in t["references"]:
             risk = gl.pointer_risk(self.bridge, int(ref["to"], 16), segments, rel_data)
@@ -1661,15 +2369,180 @@ class Applier(gl.Applier):
                 raise sg.StopAfter(f"{entry['address']}: the references from {ref['from']} gained "
                                    f"{[(hx(a), k) for a, k in new]}, planned {ref['to']}: {AFTER_A_WRITE}")
             self.references.append(dict(ref, kinds=sorted({k for _, k in new})))
-        if table is not None:
-            now = table_paths(self.bridge)
-            added, lost = sorted(now - table), sorted(table - now)
-            if added != t["builds"] or lost:
-                raise sg.StopAfter(f"{entry['address']}: the type table gained {added} and lost {lost}, planned "
-                                   f"{t['builds']}: {AFTER_A_WRITE}")
+        self.table_after(entry, table, t)
         self.written.append(item)
         self.expected["data"].add(want)
         self.check(f"after the type at {entry['address']}")
+
+    def table_after(self, entry: dict, table, t: dict) -> None:
+        if table is None:
+            return
+        now = table_paths(self.bridge)
+        added, lost = sorted(now - table), sorted(table - now)
+        if added != t["builds"] or lost:
+            raise sg.StopAfter(f"{entry['address']}: the type table gained {added} and lost {lost}, planned "
+                               f"{t['builds']}: {AFTER_A_WRITE}")
+
+    def range_state(self, address: int, length: int) -> tuple[dict, dict]:
+        """(references from each address of the range, references to each address) as the plan stores them."""
+
+        froms, tos = {}, {}
+        for a in range(address, address + length):
+            for target, kind in gl.refs_from(self.bridge, a):
+                froms.setdefault(hx(a), []).append([hx(target), kind])
+            n = gl.audit(self.bridge, gb.RELEASE_PROGRAM, a).get("xref_count") or 0
+            if n:
+                tos[hx(a)] = n
+        return {k: sorted(v) for k, v in froms.items()}, tos
+
+    def clear_type(self, entry: dict, state: dict) -> None:
+        """The type over a clear: every check of ``type`` against the plan, then the range exactly as
+        planned (items, neighbours, labels, references from and to every address), one
+        ``apply_data_type`` with ``clear_existing`` true (clear and create in one transaction, rolled back
+        when the create fails), then the read-back: the item, nothing else in the range, the
+        neighbours, the references to every address unchanged, from it exactly those the type makes;
+        then the planned re-adds, one ``add_memory_reference`` each."""
+
+        address, t, c = int(entry["address"], 16), entry["type"], entry["clear"]
+        n = t["length"]
+        kind = TYPE_KINDS[entry["group"]]
+        if state.get("type") == t["name"] and state.get("length") == n:
+            self.unchanged["type"] += 1
+            return
+        if state.get("xref_count") != entry["live"]["xref_count"]:
+            raise sg.StopBefore(f"{entry['address']}: {state.get('xref_count')} references to it now, the plan saw "
+                                f"{entry['live']['xref_count']}: {AFTER_NOTHING}")
+        rel_data = gl.DataIndex(gl.read_data(self.bridge, gb.RELEASE_PROGRAM))
+        live = [[hx(a), ln, ty] for a, ln, ty in rel_data.overlapping(address, n)]
+        planned = [[i["address"], i["length"], i["type"]] for i in c["items"]]
+        if live != planned:
+            raise sg.StopBefore(f"{entry['address']}: the range holds {live} now, the plan cleared {planned}: "
+                                f"{AFTER_NOTHING}")
+        if not self.neighbours_as_planned(neighbours(rel_data, address, n), c["neighbours"]):
+            raise sg.StopBefore(f"{entry['address']}: the data items next to the range are "
+                                f"{neighbours(rel_data, address, n)} now, the plan saw {c['neighbours']}: {AFTER_NOTHING}")
+        inside = sorted(a for a in self.expected["labels"] if address < a < address + n)
+        if inside:
+            raise sg.StopBefore(f"{entry['address']}: the label {sorted(self.expected['labels'][inside[0]])[0]} at "
+                                f"{hx(inside[0])} lies in the range now: {AFTER_NOTHING}")
+        at_start = sorted(self.expected["labels"].get(address, set()))
+        if not set(at_start) <= set(c["labels_at_start"]):
+            raise sg.StopBefore(f"{entry['address']}: the labels {at_start} are there now, the plan saw "
+                                f"{c['labels_at_start']}: {AFTER_NOTHING}")
+        froms, tos = self.range_state(address, n)
+        planned_froms = {}
+        for ref in c["references_from"]:
+            planned_froms.setdefault(ref["from"], []).append([ref["to"], ref["type"]])
+        if froms != {k: sorted(v) for k, v in planned_froms.items()} or tos != self.references_to(c, address, n):
+            raise sg.StopBefore(f"{entry['address']}: the references from or to the range differ from the plan's "
+                                f"(from {froms}, to {tos}): {AFTER_NOTHING}")
+        self.code_in_range(entry, address, n)
+        segments = [(int(lo, 16), int(hi, 16), x) for lo, hi, x in self.plan["segments"]]
+        for ref in t["references"]:
+            risk = gl.pointer_risk(self.bridge, int(ref["to"], 16), segments,
+                                   gl.DataIndex([d for d in rel_data.items if not address <= d[0] < address + n]))
+            if risk:
+                raise sg.StopBefore(f"{entry['address']}: the pointer target {ref['to']} is {risk} now: {AFTER_NOTHING}")
+        table = table_paths(self.bridge) if not self.dry_run else None
+        if table is not None and set(t["builds"]) & table:
+            self.unchanged["built type present"] += 1
+            t = dict(t, builds=sorted(set(t["builds"]) - table))
+        item = self.item(entry, kind, f"{t['name']} ({t['path']}, {n} bytes)", type_name=t["name"], length=n)
+        cleared = [dict(self.item(entry, CLEAR, f"{i['type']}, {i['length']} bytes, cleared for {t['name']} "
+                                                f"({t['path']}, {n} bytes) at {entry['address']}",
+                                  type_name=t["name"], length=n, object=entry["address"]), address=i["address"])
+                   for i in c["items"]]
+        old = {(int(i["address"], 16), i["length"], i["type"]) for i in c["items"]}
+        want = (address, n, t["name"])
+        if not self.dry_run:
+            self.attempted.extend(cleared)  # recorded with the type even when the write stops the run
+        if self.send(item, "apply_data_type", lambda a: gl.ok_type(a, entry), address=entry["address"],
+                     type_name=t["name"], clear_existing=True, strict_mode="off") is None:
+            self.would.extend(cleared)
+            for ref in c["re_add"]:
+                self.would.append(dict(self.reference_item(entry, ref), endpoint="add_memory_reference"))
+            self.expected["data"] = (self.expected["data"] - old) | {want}
+            return
+        names.settle(self.bridge)
+        back = gl.audit(self.bridge, gb.RELEASE_PROGRAM, address)
+        if back.get("type") != t["name"] or back.get("length") != n:
+            raise sg.StopAfter(f"apply_data_type {entry['address']} read back {back.get('type')!r} "
+                               f"{back.get('length')!r}: {AFTER_A_WRITE}")
+        after = gl.DataIndex(gl.read_data(self.bridge, gb.RELEASE_PROGRAM))
+        here = after.overlapping(address, n)
+        if here != [want] or not self.neighbours_as_planned(neighbours(after, address, n), c["neighbours"]):
+            raise sg.StopAfter(f"{entry['address']}: the range reads {here} and its neighbours "
+                               f"{neighbours(after, address, n)}, planned {[want]} and {c['neighbours']}: {AFTER_A_WRITE}")
+        before_tos = tos
+        froms, tos = self.range_state(address, n)
+        if tos != before_tos:
+            raise sg.StopAfter(f"{entry['address']}: the references to the range changed after the clear: "
+                               f"{AFTER_A_WRITE}")
+        expected = {}
+        for ref in c["recreated"] + [dict(x, type="DATA") for x in c["made_new"]]:
+            expected.setdefault(ref["from"], []).append([ref["to"], ref["type"]])
+        if froms != {k: sorted(v) for k, v in expected.items()}:
+            raise sg.StopAfter(f"{entry['address']}: the references from the range read {froms}, planned {expected} "
+                               f"(made again by the type): {AFTER_A_WRITE}")
+        for ref in c["recreated"] + c["made_new"]:
+            self.references.append({"from": ref["from"], "to": ref["to"], "kinds": ["DATA"]})
+        self.table_after(entry, table, t)
+        self.written.append(item)
+        self.written.extend(cleared)
+        self.expected["data"] = (self.expected["data"] - old) | {want}
+        for ref in c["re_add"]:
+            self.re_add(entry, ref)
+        self.check(f"after the type over a clear at {entry['address']}")
+
+    def planned_items(self) -> set:
+        """(address, length, type) of every type the plan lays: what a neighbour may have become."""
+
+        if not hasattr(self, "_planned_items"):
+            self._planned_items = {(e["address"], e["type"]["length"], e["type"]["name"])
+                                   for e in self.plan_entries if e["type"]}
+        return self._planned_items
+
+    def neighbours_as_planned(self, now: dict, planned: dict) -> bool:
+        for side in ("before", "after"):
+            got, want = now[side], planned[side]
+            if got != want and (got is None or tuple(got) not in self.planned_items()):
+                return False
+        return True
+
+    def references_to(self, c: dict, address: int, n: int) -> dict:
+        """The references to the range the plan saw plus those the plan's own types made since
+        (a pointer component of a planned type, present now, whose value points into the range)."""
+
+        out = dict(c["references_to"])
+        for e in self.plan_entries:
+            if not e["type"]:
+                continue
+            laid = (int(e["address"], 16), e["type"]["length"], e["type"]["name"])
+            if laid not in self.expected["data"]:
+                continue
+            for ref in e["type"]["references"] + (e.get("clear") or {}).get("re_add", []):
+                if address <= int(ref["to"], 16) < address + n:
+                    out[ref["to"]] = out.get(ref["to"], 0) + 1
+        return out
+
+    def reference_item(self, entry: dict, ref: dict) -> dict:
+        return dict(self.item(entry, REFERENCE, f"to {ref['to']} {ref['type']} operand {ref['operand']} "
+                                                f"{ref['source']} (re-added after the clear at {entry['address']})"),
+                    address=ref["from"], target=ref["to"])
+
+    def re_add(self, entry: dict, ref: dict) -> None:
+        item = self.reference_item(entry, ref)
+        answer = self.send(item, "add_memory_reference",
+                           lambda a: gb.ok_status(a) and a.get("is_primary") is True,
+                           from_address=ref["from"], to_address=ref["to"], ref_type=ref["type"],
+                           source_type=ref["source"], operand_index=ref["operand"])
+        if answer is None:
+            return
+        made = gl.refs_from(self.bridge, int(ref["from"], 16))
+        if made != [(int(ref["to"], 16), ref["type"])]:
+            raise sg.StopAfter(f"add_memory_reference {ref['from']} -> {ref['to']} reads back {made}: {AFTER_A_WRITE}")
+        self.written.append(item)
+        self.references.append({"from": ref["from"], "to": ref["to"], "kinds": [ref["type"]], "re_added": True})
 
     def comment(self, entry: dict) -> None:
         address, c = int(entry["address"], 16), entry["comment"]
@@ -1697,9 +2570,15 @@ def table_paths(bridge) -> set[str]:
 
 def reads_back(bridge, item: dict) -> bool:
     address = int(item["address"], 16)
-    if item["applied"] in (TYPE_DWARF, TYPE_CODE):
+    if item["applied"] in TYPE_KINDS.values():
         state = gl.audit(bridge, gb.RELEASE_PROGRAM, address)
         return state.get("type") == item["type_name"] and state.get("length") == item["length"]
+    if item["applied"] == CLEAR:
+        # the item is gone where the planned type now lies over it
+        state = gl.audit(bridge, gb.RELEASE_PROGRAM, int(item["object"], 16))
+        return state.get("type") == item["type_name"] and state.get("length") == item["length"]
+    if item["applied"] == REFERENCE:
+        return any(target == int(item["target"], 16) for target, _ in gl.refs_from(bridge, address))
     return item["value"] in (gl.read_comment(bridge, address)["plate"] or "").split("\n")
 
 
@@ -1710,9 +2589,26 @@ def next_report(root: Path, stem: str) -> Path:
     return out / f"{stem}.apply-{max(used, default=0) + 1:03d}.json"
 
 
+def clear_allowance(plan: dict, groups, only=frozenset()) -> dict:
+    """What the bridge client's clear allowance lets through for this run: each planned (address,
+    type) once, and each planned re-added reference."""
+
+    chosen = [e for e in plan["entries"] if e["type"] and e.get("clear") and e["group"] in set(groups)
+              and (not only or e["address"] in only)]
+    return {"types": frozenset((e["address"], e["type"]["name"]) for e in chosen),
+            "references": frozenset((r["from"], r["to"], r["type"]) for e in chosen for r in e["clear"]["re_add"])}
+
+
 def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | None = None, only=frozenset(),
-          check_every: int = CHECK_EVERY, groups=GROUPS, today: str | None = None) -> dict:
+          check_every: int = CHECK_EVERY, groups=DEFAULT_GROUPS, clear: bool = False, today: str | None = None) -> dict:
     plan = load_plan(plan_path, root)
+    unknown = sorted(set(groups) - set(GROUPS))
+    if unknown:
+        raise Refused(f"--groups: {unknown[0]} is not one of {', '.join(GROUPS)}")
+    if not dry_run and clear and bridge.writes is not gb.CLEAR_WRITES:
+        raise Refused("--clear needs the bridge client's clear allowance (ghidra_bridge.CLEAR_WRITES)")
+    if not clear and bridge.writes is gb.CLEAR_WRITES:
+        raise Refused("the clear allowance is for --clear only")
     if not dry_run:
         pending = names.unsaved(names.read_record(root))
         if pending:
@@ -1725,12 +2621,10 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
     segments = gl.read_segments(bridge, gb.RELEASE_PROGRAM)
     if [[hx(lo), hx(hi), n] for lo, hi, n in segments] != plan["segments"]:
         raise Refused("the release program's memory blocks differ from the plan's: replan")
-    unknown = sorted(set(groups) - set(GROUPS))
-    if unknown:
-        raise Refused(f"--groups: {unknown[0]} is not one of {', '.join(GROUPS)}")
-    out = (root / OUT / f"{plan_path.stem}.dry-run.json") if dry_run else next_report(root, plan_path.stem)
+    suffix = ".clear" if clear else ""
+    out = (root / OUT / f"{plan_path.stem}{suffix}.dry-run.json") if dry_run else next_report(root, plan_path.stem)
     applier = Applier(bridge, plan, None, dry_run, batch, only, check_every, recorded=set(names.read_record(root)),
-                      groups=groups)
+                      groups=groups, clear=clear)
     stopped = kind = None
     try:
         applier.run()
@@ -1746,7 +2640,7 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
                 names.update_record(root, pending, today or _dt.date.today().isoformat(), out.name)
     result = {
         "plan": plan_path.name, "plan_sha256": plan["plan_sha256"], "selection": plan["selection"],
-        "groups": sorted(groups), "dry_run": dry_run, "stopped": stopped, "stop_kind": kind,
+        "groups": sorted(groups), "clear": clear, "dry_run": dry_run, "stopped": stopped, "stop_kind": kind,
         "what_to_do": WHAT_TO_DO.get(kind) if kind else None, "saved": False, "batch": batch,
         "batch_full": applier.batch_full, "only": sorted(only), "entries_changed": applier.changed_entries,
         "checks": applier.checks, "sent": [] if dry_run else bridge.sent, "written": applier.written,
@@ -1811,12 +2705,17 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--confirm-saved", type=Path, metavar="REPORT")
     mode.add_argument("--discard-unsaved", type=Path, metavar="REPORT")
     parser.add_argument("--all", action="store_true", help="with --plan: every named global")
+    parser.add_argument("--globals-plan", type=Path, default=GLOBALS_PLAN,
+                        help="with --plan: the globals step's plan whose clear-list decisions are reused")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--batch", type=int, metavar="N", help="with --apply: stop after N changed entries")
     parser.add_argument("--only", action="append", default=[], metavar="0xADDR")
     parser.add_argument("--check-every", type=int, default=CHECK_EVERY, metavar="N")
-    parser.add_argument("--groups", default=",".join(GROUPS), help="with --apply: dwarf, code or both")
+    parser.add_argument("--groups", default=",".join(DEFAULT_GROUPS),
+                        help=f"with --apply: any of {', '.join(GROUPS)} (globals only with --clear)")
+    parser.add_argument("--clear", action="store_true",
+                        help="with --apply: only the entries planned over a clear of analysis data (user 2026-11-28)")
     parser.add_argument("--url")
     args = parser.parse_args(argv)
     root = args.root.resolve()
@@ -1839,7 +2738,8 @@ def main(argv: list[str] | None = None) -> int:
             check = names.preflight(bridge)
             if not check["ok"]:
                 raise Refused("preflight failed: " + "; ".join(check["errors"]))
-            plan = build_plan(root, bridge, args.plan or None, progress=lambda m: print(m, file=sys.stderr))
+            plan = build_plan(root, bridge, args.plan or None, progress=lambda m: print(m, file=sys.stderr),
+                              globals_plan=args.globals_plan)
             path = write_plan(root, plan)
             print(json.dumps(plan["summary"], indent=1))
             print(f"wrote {path.relative_to(root).as_posix()} (plan sha256 {plan['plan_sha256']})")
@@ -1860,11 +2760,19 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         only = frozenset(hx(int(a, 16)) for a in args.only)
         groups = tuple(g.strip() for g in args.groups.split(",") if g.strip())
-        bridge = gb.Bridge(args.url, read_only=args.dry_run, writes=gb.GLOBALTYPES_WRITES)
+        if "globals" in groups and not args.clear:
+            raise Refused("--groups globals: the globals step's decisions are laid only over a clear (--clear)")
+        if args.clear:
+            allowance = clear_allowance(load_plan(args.apply.resolve(), root), groups, only)
+            bridge = gb.Bridge(args.url, read_only=args.dry_run, writes=gb.CLEAR_WRITES,
+                               clears=allowance["types"], clear_references=allowance["references"])
+        else:
+            bridge = gb.Bridge(args.url, read_only=args.dry_run, writes=gb.GLOBALTYPES_WRITES)
         result = apply(root, args.apply.resolve(), bridge, dry_run=args.dry_run, batch=args.batch, only=only,
-                       check_every=args.check_every, groups=groups)
-        print(json.dumps({k: result[k] for k in ("report", "dry_run", "groups", "stopped", "stop_kind", "counts",
-                                                 "unchanged", "batch_full", "entries_changed", "checks")}, indent=1))
+                       check_every=args.check_every, groups=groups, clear=args.clear)
+        print(json.dumps({k: result[k] for k in ("report", "dry_run", "groups", "clear", "stopped", "stop_kind",
+                                                 "counts", "unchanged", "batch_full", "entries_changed", "checks")},
+                         indent=1))
         if result["what_to_do"]:
             print(f"what to do: {result['what_to_do']}")
         return 1 if result["stopped"] else 0

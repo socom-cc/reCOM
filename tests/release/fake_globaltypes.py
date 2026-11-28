@@ -5,6 +5,15 @@ field name; ``apply_data_type`` resolves ``T[n]`` (one dimension) and ``T *`` it
 by building them on ``T`` (``ServiceUtils.resolveDataType``) and the new data's type is then in the
 table (``DataTypeManagerDB.resolve`` adds the array or pointer record); a name with two dimensions
 the table lacks is an unknown type; a pointer component gets a DATA reference to its value.
+
+With ``clear_existing`` true (``DataTypeService.applyDataType``, in one transaction): when a code
+unit is at the address (none at an offcut address inside an item) ``Listing.clearCodeUnits(address,
+address + length - 1, false)``, which in ``CodeManager.clearCodeUnits`` widens the start to the item
+holding it, removes every reference from the range (``ReferenceDBManager.removeAllReferencesFrom``,
+of any type and source; their entries at the targets go too) and every item that starts in the
+range, whole; comments, labels and references to the range stay. Then ``createData``; when that
+fails the transaction ends with commit false (``SwingThreadingStrategy``), so nothing changed.
+``add_memory_reference`` adds one reference (``fake_references`` has the full model).
 """
 from __future__ import annotations
 
@@ -16,9 +25,12 @@ from fake_ghidra import TYPE_SIZES
 
 
 class FakeGlobalTypes(FakeGlobals):
-    def __init__(self, *, read_only=False, writes=gb.GLOBALTYPES_WRITES):
+    def __init__(self, *, read_only=False, writes=gb.GLOBALTYPES_WRITES, clears=frozenset(), clear_references=frozenset()):
         super().__init__(read_only=read_only, writes=writes)
         self.added_types = []
+        self.cleared = []  # (start, end) of every clear
+        if writes is gb.CLEAR_WRITES:
+            self.clears, self.clear_references = set(clears), set(clear_references)
 
     def get_get_struct_layout(self, q):
         p = self.program(q["program"])
@@ -51,7 +63,32 @@ class FakeGlobalTypes(FakeGlobals):
             return [k * size + o for k in range(int(match.group(2))) for o in self.pointer_offsets(p, element)]
         return [o for o, s, t, f in p.layouts.get(name, []) if t.endswith("*")]
 
+    def clear_code_units(self, p, start, end):
+        holder = next((a for a, (t, n) in p.data.items() if a < start < a + n), None)
+        if holder is not None:
+            start = holder
+        for a in sorted(x for x in p.refs_from if start <= x <= end):
+            for target, _ in p.refs_from.pop(a):
+                p.refs_to[target] = [s for s in p.refs_to.get(target, []) if not s.startswith(f"From {a:08x} ")]
+        for a in [x for x in p.data if start <= x <= end]:
+            del p.data[a]
+        self.cleared.append((start, end))
+
     def post_apply_data_type(self, p, d):
+        if d["clear_existing"] is True:
+            address, name = int(d["address"], 16), d["type_name"]
+            length = self.type_length(p, name, address)
+            if length is None:
+                return f"ERROR: Unknown data type: {name}."
+            saved = (dict(p.data), {k: list(v) for k, v in p.refs_from.items()},
+                     {k: list(v) for k, v in p.refs_to.items()}, list(self.cleared))
+            offcut = any(a < address < a + n for a, (t, n) in p.data.items())
+            if not offcut:
+                self.clear_code_units(p, address, address + max(length - 1, 0))
+            answer = self.post_apply_data_type(p, dict(d, clear_existing=False))
+            if not (isinstance(answer, str) and answer.startswith("Successfully")):
+                p.data, p.refs_from, p.refs_to, self.cleared = saved  # endTransaction(tx, false)
+            return answer
         name = d["type_name"]
         known = name in p.types
         answer = super().post_apply_data_type(p, d)
@@ -60,3 +97,14 @@ class FakeGlobalTypes(FakeGlobals):
             p.add_type(path, self.type_length(p, name, 0))
             self.added_types.append(path)
         return answer
+
+    def post_add_memory_reference(self, p, d):
+        at, to = int(d["from_address"], 16), int(d["to_address"], 16)
+        here = p.refs_from.setdefault(at, [])
+        primary = not here
+        if not any(t == to for t, _ in here):
+            here.append((to, d["ref_type"]))
+            p.refs_to.setdefault(to, []).append(f"From {at:08x} in data [{d['ref_type']}]")
+        return {"status": "success", "from_address": "%08x" % at, "to_address": "%08x" % to,
+                "ref_type": d["ref_type"], "source_type": d["source_type"], "operand_index": d["operand_index"],
+                "is_primary": primary}
