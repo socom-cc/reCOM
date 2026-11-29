@@ -218,8 +218,9 @@ not carry a pair; 212 committed pairs carry one:
 | order only; the paired functions use it in the prototype, not at an aligned place | 83 |
 | single aligned witness, bytes differ | 30 |
 | order only; the paired function no longer references it | 4 |
-| InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION | 2 |
 | text changed, role unclear (OnListSavedGames) | 2 |
+| InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION | 1 |
+| InitSystemTuners group: the release table at 0x48bb80 is CStickInertiaTuner (its record 0x479f68 holds that string; its two slots are new functions; the release has no string CStickAccelerationTuner). Kept as a withheld row, not settled as removed, so that the map keeps the object at 0x48bb80 and its neighbours their extents | 1 |
 | contradicted and offset-changed (aligned uses point at 0x47d098..0x47d0a0 in the data): carry the name, not the type | 1 |
 | jump table of the GetCommandName switch: 33 of 66 entries changed; carry the name, not the entries | 1 |
 | only the alias _fbss is witnessed (the entry function's bss start): carry _fbss, not the local static | 1 |

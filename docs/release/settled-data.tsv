@@ -184,7 +184,7 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 -	0x47692c	_pStickDeadZoneTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
 -	0x47691c	_pMusicTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
 -	0x476930	_pDialogTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
--	0x4740f0	__vt__23CStickAccelerationTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
+-	0x4740f0	__vt__23CStickAccelerationTuner	data-pairing check: pairs to withhold; class review: the pair is wrong	socom-release-classes-review-r9	2026-11-28	InitSystemTuners group: the release table at 0x48bb80 is CStickInertiaTuner (its record 0x479f68 holds that string; its two slots are new functions; the release has no string CStickAccelerationTuner). Kept as a withheld row, not settled as removed, so that the map keeps the object at 0x48bb80 and its neighbours their extents
 -	0x44c610	@6469	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	text changed, role unclear (OnListSavedGames)
 -	0x44c620	@6470	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	text changed, role unclear (OnListSavedGames)
 -	0x44ea68	@3348	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	text changed, role unclear

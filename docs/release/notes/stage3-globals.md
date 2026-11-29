@@ -167,3 +167,24 @@ Checked by the coordinator against a baseline taken before: all 1,496 functions 
 and none shows a raw gp variable (933 before); the function count (9,875), every name and
 signature line and both programs' bookmarks are unchanged. The references themselves were a step
 of its own, done on 2026-11-28: see `stage3-references.md` (18,430 references added).
+
+## Class names from the release's own RTTI strings
+
+Done on 2026-11-28 with `tools/release/rttinames.py` (by `socom-release-classes-c1`, reviewed by
+`socom-release-classes-review-r9`, applied by the coordinator). The reader finds every RTTI record
+and vtable in the image; on the prototype it finds all 469 record symbols and nothing else. The
+release has 463 records and 251 vtables; no labelled one carries another class than its string.
+
+18 labels and plates were added (record kinds `data-label-rtti`, `data-comment-rtti`): 14 records
+and 4 vtables the program did not name. Eleven repeat a name held at another address: per-unit
+copies, as the prototype has them (55 duplicated names there). Four classes are new in the release:
+`@unnamed@hud_scorepopup_cpp@::CHudPopups`, `CShutdownState`, `CRebootState`, `CStickInertiaTuner`.
+Pilot of two, then the rest; the reviewer's check clean; saved and confirmed.
+
+The vtable at 0x48bb80 is `CStickInertiaTuner`'s, although the data map pairs it by order with the
+prototype's `__vt__23CStickAccelerationTuner`. The pair stays a withheld row in `settled-data.tsv`
+with that finding, not a removed one: settled as removed, the map would lose the object at
+0x48bb80 and the vtable before it would lose its extent.
+
+`release-classes.md` lists the new classes, the vtables that changed slot by slot, and which rows
+of the name sheets the vtables confirm (56, none contradicted).

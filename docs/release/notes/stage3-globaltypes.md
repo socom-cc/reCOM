@@ -289,3 +289,19 @@ the release loads the word with `lwc1` and divides by it without a conversion: i
 - The 121 globals whose class is only a placeholder in the release's type table get a type once the
   class is grown in place.
 - The source defect above.
+
+## The objects that hold `C2D`, and `g$4392` (2026-11-28)
+
+The four bytes at +12 of `C2D` are its vtable pointer; the prototype's type shows them as four
+unnamed one-byte members, so a word store or load there failed the layout check for 15 objects.
+Both executables store the derived class's own vtable there and load it before a virtual call. The
+layout check now accepts an access wider than one member when it covers whole members exactly and
+the paired function in the other executable makes the same access; built with and without the
+rule, the plan differs in exactly these 15 (reviewed by `socom-release-classes-review-r9`).
+
+Applied, checked against a baseline, saved and confirmed: `COverlayLine` x3, `CScoreBmp` x10,
+`popup$2637` as `CScorePopup`, `ActionTxtrPool` as `CActionTxtr[18]`, and `g$4392` as `float` from
+the source group after the source was corrected (commit 89e11510). 1,341 named globals hold a type
+laid by this lane. Fresh plans of the three data tools have nothing left.
+
+For stage 4: give `C2D` a real vtable pointer member at +12.
