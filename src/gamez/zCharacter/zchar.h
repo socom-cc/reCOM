@@ -26,7 +26,7 @@ public:
 	s16 m_ammoCount;
 	s16 m_magCount;
 };
-enum CHARACTER_SOUND : signed char { }; /* not in DWARF; a signed byte: GetCharacterSoundType(String) 0x248110/0x248190 sign-extend it from 8 bits and use -1 for none; values 0-65 index the CHRSND_ names */
+enum CHARACTER_SOUND : signed char { }; /* not in DWARF; a signed byte: GetCharacterSoundType(String) 0x248110/0x248190 sign-extend it from 8 bits and use -1 for none; values 0-65 index the CHRSND_ names. release: 0-66, CHRSND_PLAYER_DOWN is the new 57 and the old 57-65 are 58-66 (GetCharacterSoundTypeString 0x24bd80 (release)) */
 /* @socom-skeleton end forward */
 
 struct AnimSet;
@@ -180,11 +180,11 @@ public:
 	char* m_model_name;
 	u32 m_parentID;
 
-	CSaferStr m_arrSoundNames[66];
+	CSaferStr m_arrSoundNames[67]; /* release: retyped, 67 names (was 66): the constructor builds 67 at +0x14 (li t0,67 at 0x24d38c (release)), the destructor destroys 67 (0x24d344 (release)) */
 
-	CSnd* m_sounds[66];
+	CSnd* m_sounds[67]; /* release: moved from +0x11c to +0x120 and retyped, 67 handles (was 66): AcquireSoundHandles 0x24bbdc (release), memset of 268 bytes in Release 0x24c2c0 (release) */
 
-	LODVec m_LODs;
+	LODVec m_LODs; /* release: moved from +0x224 to +0x22c, as every member after it (+8): CreateLODs 0x24c300, the destructor 0x24d30c (release); the class is 772 bytes (was 764: operator new in Create 0x24df8c (release)) */
 
 	std::vector<char*> m_anim_sets; /* anim set names, pooled in m_anim_set_names (Parse 0x2489c0) */
 
@@ -224,6 +224,8 @@ public:
 	static std::list<char*> m_anim_set_names; /* every anim set name, once (Parse 0x2489c0) */
 	static CRdrFile* m_rdr_file; /* the characters reader, kept open (Open 0x24a4c0) */
 	/* @socom-skeleton end 14CCharacterType */
+	CSnd* GetSound(CHARACTER_SOUND) const; /* 0x24b6c0 (release), new; guess: the name (name sheet 2 row 289) */
+	static void ResetAll(); /* 0x24edd0 (release), new; guess: the name (name sheet 2 row 290) */
 };
 
 class CharacterDynamics

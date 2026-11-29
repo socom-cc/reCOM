@@ -26,6 +26,7 @@ int sceMcGetDir(int port, int slot, const char *name, unsigned int mode, int max
 int sceMcDelete(int port, int slot, const char *name);
 int sceMcFormat(int port, int slot);
 int sceMcSync(int mode, int *cmd, int *result);
+int sceMcEnd(void); /* the release's CMemCard::Uninit (0x31e800 (release)) calls it */
 
 #ifdef __cplusplus
 }

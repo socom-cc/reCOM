@@ -12,11 +12,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub visinfo__2ai */
-unsigned char ai::visinfo;
+/* release: removed; the AI visibility switch 0x4756e8: no release code reads or writes it (CHUD::StatusLine, its only reader, is gone) */
 
 /* @socom-skeleton body plot_tick__2aiFfb */
-void ai::plot_tick(float, bool)
-{
-	/* 0x17de80 (8 bytes): a bare return in the ELF (jr ra; nop): the AI plot is compiled out.
-	 * CDevText (hud_devtext.cpp) still calls it with the frame rate and !pause. */
-}
+/* release: removed; its only caller CHUD::StatusLine (hud_devtext.cpp) is gone; it was a bare return (0x17de80, jr ra; nop) */

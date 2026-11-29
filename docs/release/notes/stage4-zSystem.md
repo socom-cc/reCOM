@@ -91,6 +91,7 @@ Definitions and declarations deleted, fences kept with their `release: removed` 
 | deviating 0x43a750 / 0x44b580 | `IrxFiles` | 8 entries: SIO2MAN, LIBSD, PADMAN, USBD (43 argument bytes, `usbdargs` 0x44b530 (release)), USBKB, DEV9, 989SND (19, `sndargs` 0x44b560 (release)), 989DSTRM; SDRDRV.IRX (string 0x458910) gone | `IrxFiles[8]`; no fence, so its mark is RebootIOP's |
 | deviating 0x100000 | `mfifoBase` | still at 0x100000 (D_RBOR, 0x30d424 (release)); only the map's size bound differs | `deviating; source unchanged` mark |
 | new 0x46f8d0, 0x46f8f0 | `"RUN\\IRX\\LGAUD.IRX"`, `"run/irx/headseto.irx"` | RebootIOP's literals | mark at the LGAUD load |
+| new 0x46f880 | `"RUN\\LOADING.RAW"` | RebootIOP's literal (0x30c69c (release)); settled 2026-11-28 (main.cpp's @2749 removed) | mark at the RestoreImage call, added with Apps/FTS |
 | new 0x48e3fc | guard byte of the headset id (0x48e3f8 (release)) | function-local static in RebootIOP | mark there (guess: function-local, as the zGame worker wrote) |
 | new 0x580940 / removed 0x583fc0 | `g_stack` | the power-off thread's 8 KB stack, moved (the map cannot pair it) | one definition, a `new` mark naming both |
 | - | 0x48e3d0 (release) | the headset-audio flag, no map row | `static bool headsetAudioUp` in Apps/FTS headset.cpp (guess: the name) |
@@ -127,7 +128,10 @@ Compile fixes only, no marks:
 - **Apps/FTS**: `Reboot` (0x1416d0 (release), new, main.cpp) calls `zSysShutdown`; CShutdownState and
   CRebootState Init call it too (slot 2); CMenuState::Init / UnInit call `zSysFifoSetMenuMode(true /
   false)`; CHUD::StatusLine is removed (its remaining compile fix goes with it); CCoreState::Tick's
-  other release changes (it is 1004 against 1496 bytes) are not done.
+  other release changes (it is 1004 against 1496 bytes) are not done. Reboot: done with
+  Apps/FTS, 2026-11-28 (main.cpp). CShutdownState / CRebootState are not main.cpp's (their
+  functions are units of their own at 0x432760 and 0x43d460 (release); stage4-Apps-FTS.md): they
+  still wait, with CMenuState and CHUD.
 - **Leftovers of the CBench removal** (the second agent's list; not edited here): the now unused
   `#include "gamez/zSystem/zsys_bench.h"` in `grid_clutter.cpp:50` (zGrid), `st_core.cpp:52` and
   `hud_devtext.cpp:73` (Apps/FTS) and `zrndr_pipe.cpp:93` (zRender); the dead helpers
@@ -137,7 +141,8 @@ Compile fixes only, no marks:
 - **port**: `port/compat/libdev.c:5` and `port/compat/include/libdev.h:11` still name CTTY (its
   only user, gone in the release; zVideo).
 - **gamez/zUtil**: `CIOPManager::RebootMode` 4 and 5 still have no names (RebootIOP and zSysShutdown
-  cast 5).
+  cast 5). Done with zUtil, 2026-11-28: `MainMenu = 4`, `Shutdown = 5` (guess: the name); the two
+  casts in zsys_init.cpp now use `CIOPManager::Shutdown`.
 - **port**: `lgAudInit` and `lgAudPrepareForReboot` have no definition in the port (the lgAud
   library is a provider the port never had; port/compat/sce_iop.c already treats LGAUD.IRX and
   HEADSETO.IRX as offline modules). Done: offline stubs in `port/compat/lgaud_offline.c`, 2026-11-28

@@ -327,13 +327,18 @@ CZBodyPart * CBody::FindPart(const char *name) const
 }
 
 /* @socom-skeleton stub BodyAddAnim__5CBodyFPCcbi */
-CZBodyAnim * CBody::BodyAddAnim(const char *name, bool looped, int id)
+/* release 0x1e40c0: deviating; a fifth argument, the archive index (by index: Load(int)); a common whose objects are ready is not searched (no GetObject), its base part is the common's m_root_part_id, which the first add stores at "skel_root" */
+CZBodyAnim * CBody::BodyAddAnim(const char *name, bool looped, int id, int index)
 {
-	/* 0x1e2cd0: load the script; map each body part to its SI object by node name (the
-	 * skel_root part is the base part), then the unused objects (not "do_not_use") by
-	 * BodyId. A failed load still takes a NULL slot. The object list is built only while the
-	 * script common is not ready. */
-	CZBodyAnim *anim = new CZBodyAnim(name);
+	/* 0x1e2cd0: load the script (release: shared by index when index >= 0, 0x1e4128
+	 * (release)); map each body part to its SI object by node name (the skel_root part is the
+	 * base part; release: its id is also kept in the common's m_root_part_id, 0x1e43bc
+	 * (release)), then the unused objects (not "do_not_use") by BodyId. A failed load still
+	 * takes a NULL slot. The object list is built only while the script common is not ready.
+	 * release: for a ready common the parts are walked beside the common's object list
+	 * without a search (0x1e4244..0x1e42ec (release); nothing is pushed there, the common
+	 * being ready) and the base part is the stored root id (lb 7 at 0x1e42f4 (release)) */
+	CZBodyAnim *anim = new CZBodyAnim(name, index);
 
 	if (anim == NULL || !anim->m_isLoaded)
 	{
@@ -348,34 +353,61 @@ CZBodyAnim * CBody::BodyAddAnim(const char *name, bool looped, int id)
 	s16 basepart = -1;
 	anim->m_looped = looped;
 
-	for (std::vector<CZBodyPart*>::iterator it = m_body_parts.begin(); it != m_body_parts.end(); ++it)
+	if (anim->m_pCommon->m_objects_ready != 0)
 	{
-		CZBodyPart *part = *it;
-
-		if (part == NULL)
-			continue;
-
-		const char *partname = part->m_node != NULL ? part->m_node->m_name : "";
-		CZSIObject *object = anim->GetObject(partname, true);
 		CZSIScriptCommon *common = anim->m_pCommon;
+		u32 slot = 0;
 
-		if (object == NULL)
+		/* the release steps the object list for every slot, NULL parts too (0x1e42d4 (release)) */
+		for (std::vector<CZBodyPart*>::iterator it = m_body_parts.begin(); it != m_body_parts.end(); ++it, slot++)
 		{
-			if (common->m_objects_ready == 0)
-				common->m_objects_for_body.push_back(NULL);
-		}
-		else
-		{
-			s16 partid = part->m_id;
+			if (*it == NULL)
+				continue;
 
-			if (common->m_objects_ready == 0)
-				common->m_objects_for_body.push_back(object);
+			/* port: the release reads the object list at the slot without a bound (0x1e425c
+			 * (release)); the read has no effect (a ready common gets no push), the bound
+			 * keeps it inside the vector */
+			CZSIObject *object = slot < common->m_objects_for_body.size() ? common->m_objects_for_body[slot] : NULL;
 
 			if (anim->m_pCommon->m_objects_ready == 0)
-				object->m_body_part_id = part->m_id;
+				anim->m_pCommon->m_objects_for_body.push_back(object);
+		}
 
-			if (strcmp(partname, "skel_root") == 0)
-				basepart = partid;
+		basepart = common->m_root_part_id;
+	}
+	else
+	{
+		for (std::vector<CZBodyPart*>::iterator it = m_body_parts.begin(); it != m_body_parts.end(); ++it)
+		{
+			CZBodyPart *part = *it;
+
+			if (part == NULL)
+				continue;
+
+			const char *partname = part->m_node != NULL ? part->m_node->m_name : "";
+			CZSIObject *object = anim->GetObject(partname, true);
+
+			if (object == NULL)
+			{
+				if (anim->m_pCommon->m_objects_ready == 0)
+					anim->m_pCommon->m_objects_for_body.push_back(NULL);
+			}
+			else
+			{
+				s16 partid = part->m_id;
+
+				if (anim->m_pCommon->m_objects_ready == 0)
+					anim->m_pCommon->m_objects_for_body.push_back(object);
+
+				if (anim->m_pCommon->m_objects_ready == 0)
+					object->m_body_part_id = part->m_id;
+
+				if (strcmp(partname, "skel_root") == 0)
+				{
+					basepart = partid;
+					anim->m_pCommon->m_root_part_id = (s8)partid;
+				}
+			}
 		}
 	}
 
@@ -440,6 +472,34 @@ void CBody::Snap()
 	}
 }
 
+/* release 0x1e3e80: new; guess: the name SavePose (new-function-names.md row 37) */
+void CBody::SavePose(int index)
+{
+	/* part index's current pose into its saved pose (Snap for one part; the slot is not
+	 * bounds-checked, 0x1e3e94 (release)). Callers: CZSealBody's new 0x277ce0 (release) */
+	CZBodyPart *part = m_body_parts[index];
+
+	if (part != NULL)
+	{
+		part->m_saved_pos = part->m_pos;
+		part->m_saved_rot = part->m_rot;
+	}
+}
+
+/* release 0x1e3dd0: new; guess: the name ApplyPose (new-function-names.md row 36) */
+void CBody::ApplyPose()
+{
+	/* every part with a node puts its pose on the node (CZBodyPart::Orient inline,
+	 * 0x1e3e0c..0x1e3e34 (release)). Caller: CSealCtrlAi::SetAiEnabled */
+	for (std::vector<CZBodyPart*>::iterator it = m_body_parts.begin(); it != m_body_parts.end(); ++it)
+	{
+		CZBodyPart *part = *it;
+
+		if (part != NULL && part->m_node != NULL)
+			part->Orient();
+	}
+}
+
 /* @socom-skeleton stub SmoothAnims__5CBodyFf */
 void CBody::SmoothAnims(float w)
 {
@@ -461,6 +521,24 @@ void CBody::SmoothAnims(float w)
 	}
 }
 
+/* release 0x1e3c20: new; guess: the name BlendPose and its argument order (new-function-names.md row 35; the caller passes the part id in a1 and the weight in f12, and integer and float argument registers are assigned independently, so the binary cannot order them) */
+void CBody::BlendPose(int index, float w)
+{
+	/* SmoothAnims for one part: a blending part index moves w of the way toward its saved
+	 * pose (the slot is not bounds-checked, 0x1e3c34 (release)). Caller: CZSealBody's new
+	 * 0x277ec0 (release) */
+	CZBodyPart *part = m_body_parts[index];
+
+	if (part == NULL || part->m_blendme == 0)
+		return;
+
+	CPnt3D saved = part->m_saved_pos;
+	saved.Scale(w, &saved);
+	part->m_pos.Scale(1.0f - w, &part->m_pos);
+	part->m_pos.Add(&saved, &part->m_pos);
+	part->m_rot.Slerp(&part->m_saved_rot, w, &part->m_rot);
+}
+
 /* @socom-skeleton stub GetAnimById__5CBodyFi */
 CZBodyAnim * CBody::GetAnimById(int id)
 {
@@ -478,7 +556,22 @@ void CBody::BodySetState(int state)
 	m_state = (s8)state;
 }
 
+/* release 0x1e3b70: new; guess: the name PopBlendTo (new-function-names.md row 34) */
+CZBodyAnimBlend * CBody::PopBlendTo(unsigned int depth)
+{
+	/* pops blends until the stack holds depth (an unsigned compare with the count,
+	 * 0x1e3bac (release)); the result is the last PopBlend's, else the top read first.
+	 * Caller: CZSealBody::PushBlend */
+	CZBodyAnimBlend *top = m_blends->Top();
+
+	while (depth < (u32)(m_blends->m_top + 1))
+		top = PopBlend();
+
+	return top;
+}
+
 /* @socom-skeleton stub PushBlend__5CBodyFiiib */
+/* release 0x1e36e0: deviating; the old top's homing is cleared (0x1e3788..0x1e3840 (release)), its new counter too */
 CZBodyAnimBlend * CBody::PushBlend(int id, int type, int state, bool flag)
 {
 	/* 0x1e25e0: a pooled blend holding one active anim (the body anim id; NULL when out of
@@ -497,6 +590,15 @@ CZBodyAnimBlend * CBody::PushBlend(int id, int type, int state, bool flag)
 
 		for (ACTIVE_ANIM *active = top->m_anims->Begin(); active != NULL; active = top->m_anims->Next())
 			active->m_anim->m_flags &= ~0x40;
+
+		/* the old top stops homing (release only; the CHoming reset inline) */
+		top->m_homing.m_blend = NULL;
+		top->m_homing.m_refpt_m = CPnt3D::zero;
+		top->m_homing.m_norm_w = CPnt3D::zero;
+		top->m_homing.m_int_w = CPnt3D::zero;
+		top->m_homing.m_tick_count = 0;
+		top->m_homing.m_refvec_m = CPnt3D::zero;
+		top->m_homing.m_target_refpt_m = CPnt3D::zero;
 	}
 
 	CZBodyAnimBlend *blend = m_blend_pool->GetNext(true);
@@ -573,6 +675,7 @@ CZBodyAnimBlend * CBody::PushBlend(int id, int type, int state, bool flag)
 }
 
 /* @socom-skeleton stub PopBlend__5CBodyFv */
+/* release 0x1e3440: deviating; the new top's state goes through the now virtual BodySetState (0x1e3664 (release)), was a store to m_state */
 CZBodyAnimBlend * CBody::PopBlend()
 {
 	/* 0x1e2350: the top blend's anims and their overlays go back to the pool, the blend back
@@ -632,7 +735,7 @@ CZBodyAnimBlend * CBody::PopBlend()
 	if (blend->m_anims->Begin()->m_anim == representative)
 		blend->Reset();
 
-	m_state = blend->m_state;
+	BodySetState(blend->m_state); /* release: virtual (CZSealBody's override); the prototype stored m_state */
 
 	if (looped && (blend->m_flags & 0x40) != 0)
 		blend->m_tfrac = tfrac;
@@ -694,6 +797,7 @@ int CZBodyAnim::GetCallbackIndex(int slot)
 }
 
 /* @socom-skeleton stub Setup__10CZBodyAnimFiff */
+/* release 0x1e3030: deviating; compiler only; sqrt.s inline for the sqrtf call; the common's frame count and ready flag read as bytes (its release layout) */
 bool CZBodyAnim::Setup(int basepart, float speed, float time)
 {
 	/* 0x1e1f50: the distance the base part travels over the loop (horizontal; vertical for
@@ -851,6 +955,7 @@ void CZBodyAnim::Reset()
 }
 
 /* @socom-skeleton stub TrueLoopTime__10CZBodyAnimFv */
+/* release 0x1e2c20: deviating; source unchanged; the common's frame count read as a byte at +5 (lb, was lh +4) */
 float CZBodyAnim::TrueLoopTime()
 {
 	/* 0x1e1b40: an unlooped anim ends on its last frame */
@@ -926,6 +1031,36 @@ void ACTIVE_ANIM::Clear()
 	m_b = 0;
 }
 
+/* release 0x1e29d0: new; guess: the name SetTime (new-function-names.md row 33) */
+void ACTIVE_ANIM::SetTime(float t)
+{
+	/* the prototype's inline time setter (expanded in Reset, Synch and CBlendOverlay::Tick)
+	 * as a function, with a clamp: t wraps into [0, 1], m_script_wt is the fraction between
+	 * key frames m_a and m_b; an unlooped anim whose next key frame is past its last frame
+	 * stops on the last frame (0x1e2aa8..0x1e2ac8 (release)). Callers: CBlendOverlay::Tick,
+	 * CZBodyAnimBlend::Reset and Synch */
+	while (!(t <= 1.0f))
+		t -= 1.0f;
+
+	while (t < 0.0f)
+		t += 1.0f;
+
+	m_tfrac = t;
+	s32 frames = m_anim->m_pCommon->m_nFrames;
+	m_script_wt = t * (f32)frames;
+	f32 key = floorf(m_script_wt);
+	m_a = (s16)(s32)key;
+	m_b = m_a + 1;
+	m_script_wt = m_script_wt - key;
+
+	if (!m_anim->m_looped && !(m_b < frames))
+	{
+		m_a = (s16)(frames - 1);
+		m_b = m_a + 1;
+		m_script_wt = 0.0f;
+	}
+}
+
 /* @socom-skeleton stub ClearOverlays__11ACTIVE_ANIMFP5CBody */
 void ACTIVE_ANIM::ClearOverlays(CBody *body)
 {
@@ -968,35 +1103,31 @@ bool CBlendOverlay::IsTriggerTime(float from, float to, bool backwards)
 }
 
 /* @socom-skeleton stub Trigger__13CBlendOverlayFP5CBodyb */
-bool CBlendOverlay::Trigger(CBody *body, bool out)
+/* release 0x1e27c0: deviating; only the state is set: no snapshot and no blend time for the body (the prototype's 0x1e176c..) */
+bool CBlendOverlay::Trigger(CBody *, bool out)
 {
-	/* 0x1e1700: an idle overlay starts running (out: backwards, state -1, else 1); the body
-	 * blends over the anim's blend time from a snapshot */
+	/* 0x1e1700: an idle overlay starts running (out: backwards, state -1, else 1). The
+	 * prototype also snapped the body and set its interpolation to the anim's blend time;
+	 * the release does neither (84 bytes) */
 	if (m_anim == NULL || m_anim->m_anim == NULL)
 		return false;
 
 	if (m_state == 0)
-	{
 		m_state = out ? -1 : 1;
-
-		if (!(body->m_interp1 <= 0.0f)) /* 0x1e176c: c.le / bc1t */
-			body->Snap(); /* inline in the ELF */
-
-		f32 blend = m_anim->m_anim->m_pCommon->m_blendtime;
-		body->m_interp1 = blend;
-		body->m_interp2 = blend;
-	}
 
 	return true;
 }
 
 /* @socom-skeleton stub Tick__13CBlendOverlayFP5CBodyf */
+/* release 0x1e2590: deviating; at the end no snapshot and no blend time for the body (the top blend is read and dropped); else the anim's time is set by ACTIVE_ANIM::SetTime (0x1e29d0 (release)) from the time over the loop time alone, without the unlooped (n-1)/n share */
 bool CBlendOverlay::Tick(CBody *body, float dT)
 {
 	/* 0x1e1210: a running overlay advances (or runs out, state -1); at its end (>= 1, or
-	 * <= 0 running out) its anim goes back to the pool, the overlay clears, the body blends
-	 * over the top blend's first anim's blend time from a snapshot, and 1 is returned.
-	 * Otherwise its time wraps into [0, 1] and sets its key pair; 0. */
+	 * <= 0 running out, over the anim's loop share) its anim goes back to the pool, the
+	 * overlay clears and 1 is returned. Otherwise the anim's time is set; 0. release: the
+	 * body is no longer snapped nor given the top blend's blend time at the end (the caller
+	 * split out of CZSealBody::Tick_0, 0x27b620 (release), is zSeal's), and the time given
+	 * to SetTime is m_ovlyT / m_tf (0x1e2604 (release)), not the loop-share time */
 	if (m_state == 1)
 		m_ovlyT += dT;
 	else if (m_state == -1)
@@ -1005,6 +1136,7 @@ bool CBlendOverlay::Tick(CBody *body, float dT)
 		return false;
 
 	CZBodyAnim *anim = m_anim->m_anim;
+	f32 time = m_ovlyT / anim->m_tf;
 	f32 loop = 1.0f;
 
 	if (!anim->m_looped)
@@ -1016,9 +1148,10 @@ bool CBlendOverlay::Tick(CBody *body, float dT)
 	}
 
 	f32 t = m_ovlyT / (anim->m_tf * loop);
-	CZBodyAnimBlend *top = body->m_blends->Top();
+	body->m_blends->Top(); /* release: read and dropped (0x1e267c (release)) */
 
-	/* the ELF's forms: t <= 0 running out (0x1e1314), !(t < 1) running (0x1e1500) */
+	/* the ELF's forms: t <= 0 running out (0x1e269c (release)), !(t < 1) running (0x1e2720
+	 * (release)) */
 	if (m_state == -1 ? t <= 0.0f : !(t < 1.0f))
 	{
 		body->m_active_anim_pool->PutBack(m_anim);
@@ -1030,39 +1163,22 @@ bool CBlendOverlay::Tick(CBody *body, float dT)
 		m_callback.m_func = NULL;
 		m_callback.m_tfrac = 0.0f;
 		m_callback.m_userdata = NULL;
-
-		if (!(body->m_interp1 <= 0.0f))
-			body->Snap(); /* inline in the ELF (0x1e1388, 0x1e1568) */
-
-		f32 blend = top->m_anims->Begin()->m_anim->m_pCommon->m_blendtime;
-		body->m_interp1 = blend;
-		body->m_interp2 = blend;
 		return true;
 	}
 
-	ACTIVE_ANIM *active = m_anim;
-
-	while (!(t <= 1.0f))
-		t -= 1.0f;
-
-	while (t < 0.0f)
-		t += 1.0f;
-
-	active->m_tfrac = t;
-	active->m_script_wt = t * (f32)active->m_anim->m_pCommon->m_nFrames;
-	f32 key = floorf(active->m_script_wt);
-	active->m_a = (s16)(s32)key;
-	active->m_b = active->m_a + 1;
-	active->m_script_wt -= key;
+	m_anim->SetTime(time);
 	return false;
 }
 
 /* @socom-skeleton stub IsTriggerTime__13CBlendOverlayFff */
+/* release 0x1e24b0: deviating; one bound only: t at or after the step's end running out, at or before it running forwards (no start bound, no wrap) */
 bool CBlendOverlay::IsTriggerTime(float t, float dT)
 {
-	/* 0x1e1030: t lies in this frame's step of the overlay anim (forwards from its time, or
-	 * backwards while it runs out, state -1; the forward step wraps by the loop length).
-	 * port: Ghidra reads the backward wrap bound as 0 (dead: the step is never negative) */
+	/* 0x1e1030: t against this frame's step of the overlay anim (forwards from its time, or
+	 * backwards while it runs out, state -1). The prototype tested both ends of the step and
+	 * the forward wrap by the loop length; the release tests the far end only: end <= t
+	 * running out (c.le at 0x1e2548 (release)), !(end < t) forwards (c.lt at 0x1e2568
+	 * (release)) */
 	CZBodyAnim *anim = m_anim->m_anim;
 	f32 loop = 1.0f;
 
@@ -1078,26 +1194,21 @@ bool CBlendOverlay::IsTriggerTime(float t, float dT)
 	f32 now = m_anim->m_tfrac;
 
 	if (m_state == -1)
-	{
-		f32 end = now - step;
-		return !(t < end || now < t);
-	}
+		return now - step <= t;
 
-	f32 end = now + step;
-
-	if (now <= end)
-		return now <= t && t <= end;
-
-	return now - loop <= t && t <= end;
+	return !(now + step < t);
 }
 
 /* @socom-skeleton stub CallbackTick__13CBlendOverlayFPvf */
+/* release 0x1e2440: deviating; the callback pointer is tested again before the call (0x1e2474 (release)) */
 void CBlendOverlay::CallbackTick(void *body, float dT)
 {
 	/* 0x1e0fc0: the overlay's callback fires once when its time comes */
 	if (m_callback.m_func != NULL && IsTriggerTime(m_callback.m_tfrac, dT))
 	{
-		((void (*)(void *, void *))m_callback.m_func)(body, m_callback.m_userdata);
+		if (m_callback.m_func != NULL)
+			((void (*)(void *, void *))m_callback.m_func)(body, m_callback.m_userdata);
+
 		m_callback.m_func = NULL;
 		m_callback.m_tfrac = 0.0f;
 		m_callback.m_userdata = NULL;
@@ -1105,30 +1216,13 @@ void CBlendOverlay::CallbackTick(void *body, float dT)
 }
 
 /* @socom-skeleton stub Reset__15CZBodyAnimBlendFv */
+/* release 0x1e2190: deviating; the anims' times are set by ACTIVE_ANIM::SetTime (0x1e29d0 (release); was an inline expanded three times), which stops an unlooped anim on its last frame; the homing's new counter zeroed */
 void CZBodyAnimBlend::Reset()
 {
 	/* 0x1e0b20: back to the start (the end when reversed, flag 0x20) with no motion, every
 	 * anim at time 0 with a positive time scale; an unlooped blend quits on its last frame.
-	 * The time setter is an inline expanded three times in the ELF: the time wraps into
-	 * [0, 1], m_script_wt is the fraction between key frames m_a and m_b. */
-	struct Local
-	{
-		static void SetTime(ACTIVE_ANIM *active, f32 t)
-		{
-			while (!(t <= 1.0f))
-				t -= 1.0f;
-
-			while (t < 0.0f)
-				t += 1.0f;
-
-			active->m_tfrac = t;
-			active->m_script_wt = t * (f32)active->m_anim->m_pCommon->m_nFrames;
-			f32 frame = floorf(active->m_script_wt);
-			active->m_a = (s16)(s32)frame;
-			active->m_b = active->m_a + 1;
-			active->m_script_wt = active->m_script_wt - frame;
-		}
-	};
+	 * The time setter was an inline expanded three times in the prototype; the release
+	 * calls ACTIVE_ANIM::SetTime. */
 
 	m_flags &= ~0x10;
 	m_flags |= 0x80;
@@ -1140,7 +1234,7 @@ void CZBodyAnimBlend::Reset()
 
 	for (ACTIVE_ANIM *active = m_anims->Begin(); active != NULL; active = m_anims->Next())
 	{
-		Local::SetTime(active, 0.0f);
+		active->SetTime(0.0f);
 		active->m_anim->m_flags &= ~0x40;
 		active->m_anim->m_tScale = fabsf(active->m_anim->m_tScale);
 	}
@@ -1161,13 +1255,13 @@ void CZBodyAnimBlend::Reset()
 		{
 			m_tfrac = m_quitT;
 			anim->SetTimeScale(-1.0f);
-			Local::SetTime(first, m_quitT);
+			first->SetTime(m_quitT);
 		}
 		else
 		{
 			m_tfrac = 0.0f;
 			anim->SetTimeScale(1.0f);
-			Local::SetTime(first, 0.0f);
+			first->SetTime(0.0f);
 		}
 	}
 
@@ -1175,6 +1269,7 @@ void CZBodyAnimBlend::Reset()
 	m_homing.m_refpt_m = CPnt3D::zero;
 	m_homing.m_norm_w = CPnt3D::zero;
 	m_homing.m_int_w = CPnt3D::zero;
+	m_homing.m_tick_count = 0; /* release: the new member (0x1e23d8 (release)) */
 	m_homing.m_refvec_m = CPnt3D::zero;
 	m_homing.m_target_refpt_m = CPnt3D::zero;
 	m_action_node = NULL;
@@ -1182,6 +1277,7 @@ void CZBodyAnimBlend::Reset()
 }
 
 /* @socom-skeleton stub CallbackTick__15CZBodyAnimBlendFP5CBodyff */
+/* release 0x1e1f40: deviating; the blend's callback pointer is tested again before the call (0x1e1f94 (release)) */
 void CZBodyAnimBlend::CallbackTick(CBody *body, float from, float to)
 {
 	/* 0x1e08d0: the blend's own callback fires once when its time passes; with flag 1 every
@@ -1190,7 +1286,8 @@ void CZBodyAnimBlend::CallbackTick(CBody *body, float from, float to)
 	 * has one) */
 	if (m_callback.m_func != NULL && IsTriggerTime(m_callback.m_tfrac, from, to))
 	{
-		((void (*)(void *, void *))m_callback.m_func)(body, m_callback.m_userdata);
+		if (m_callback.m_func != NULL)
+			((void (*)(void *, void *))m_callback.m_func)(body, m_callback.m_userdata);
 		m_callback.m_func = NULL;
 		m_callback.m_tfrac = 0.0f;
 		m_callback.m_userdata = NULL;
@@ -1278,10 +1375,12 @@ bool CZBodyAnimBlend::IsTriggerTime(float t, float from, float to)
 }
 
 /* @socom-skeleton stub IsDone__15CZBodyAnimBlendFf */
+/* release 0x1e1c90: deviating; done only past the end: forwards when t > m_quitT (the prototype: t >= m_quitT), backwards when t < 0 (the prototype: t <= 0) */
 bool CZBodyAnimBlend::IsDone(float dT)
 {
-	/* 0x1e0620: the first anim's step from dT reaches the quit time (backwards, flag 0x20:
-	 * reaches 0) */
+	/* 0x1e0620: the first anim's step from dT passes the quit time (backwards, flag 0x20:
+	 * passes 0). The prototype's tests were quitT <= t and t <= 0; the release's are
+	 * !(t <= quitT) (c.le at 0x1e1d74 (release)) and t < 0 (c.lt at 0x1e1d58 (release)) */
 	CZBodyAnim *anim = m_anims->Begin()->m_anim;
 	f32 loop = 1.0f;
 
@@ -1296,12 +1395,13 @@ bool CZBodyAnimBlend::IsDone(float dT)
 	f32 t = (dT * anim->m_tScale) / (anim->m_tf * loop) + m_tfrac;
 
 	if ((m_flags & 0x20) == 0)
-		return m_quitT <= t;
+		return !(t <= m_quitT);
 
-	return t <= 0.0f;
+	return t < 0.0f;
 }
 
 /* @socom-skeleton stub Propagate__15CZBodyAnimBlendFfb */
+/* release 0x1e1a90: deviating; source unchanged; the common's frame count read as a byte at +5 (lb, was lh +4) */
 float CZBodyAnimBlend::Propagate(float dT, bool apply)
 {
 	/* 0x1e0420: the blend's time fraction advanced by every anim's weighted share of dT over
@@ -1359,11 +1459,12 @@ float CZBodyAnimBlend::Propagate(float dT, bool apply)
 }
 
 /* @socom-skeleton stub Synch__15CZBodyAnimBlendFP5CBody */
+/* release 0x1e1920: deviating; the anim and each overlay get their time from ACTIVE_ANIM::SetTime (0x1e29d0 (release); was inline), which stops an unlooped anim on its last frame */
 void CZBodyAnimBlend::Synch(CBody *)
 {
 	/* 0x1e0170: every anim takes the blend time plus its own offset (clamped to [0, quit]
-	 * or wrapped for a cycling blend, then wrapped into [0, 1]) and its key pair; overlays
-	 * take their anim's time before the last wrap */
+	 * or wrapped for a cycling blend), and so do its overlays; SetTime wraps it into [0, 1]
+	 * and sets the key pair */
 	f32 t = m_tfrac;
 
 	for (ACTIVE_ANIM *active = m_anims->Begin(); active != NULL; active = m_anims->Next())
@@ -1386,25 +1487,10 @@ void CZBodyAnimBlend::Synch(CBody *)
 				v += 1.0f;
 		}
 
-		f32 overlay_t = v;
+		active->SetTime(v);
 
-		for (ACTIVE_ANIM *a = active; a != NULL; a = a->m_overlay)
-		{
-			f32 w = a == active ? v : overlay_t;
-
-			while (!(w <= 1.0f))
-				w -= 1.0f;
-
-			while (w < 0.0f)
-				w += 1.0f;
-
-			a->m_tfrac = w;
-			a->m_script_wt = w * (f32)a->m_anim->m_pCommon->m_nFrames;
-			f32 key = floorf(a->m_script_wt);
-			a->m_a = (s16)(s32)key;
-			a->m_b = a->m_a + 1;
-			a->m_script_wt -= key;
-		}
+		for (ACTIVE_ANIM *overlay = active->m_overlay; overlay != NULL; overlay = overlay->m_overlay)
+			overlay->SetTime(v);
 	}
 }
 
@@ -1439,6 +1525,7 @@ void CZBodyAnimBlend::GetVelocity(CPnt3D *vel)
 }
 
 /* @socom-skeleton stub ThisFoot__15CZBodyAnimBlendFv */
+/* release 0x1e1720: deviating; compiler only; the float to int conversion is an inline cvt.w.s (was a tail call of fptosi) */
 int CZBodyAnimBlend::ThisFoot()
 {
 	/* 0x1dff80: the time in sixtieths */
@@ -1597,6 +1684,7 @@ int CZBodyAnimBlend::CountAnims()
 }
 
 /* @socom-skeleton stub Clear__15CZBodyAnimBlendFv */
+/* release 0x1e10b0: deviating; the homing's new counter zeroed (sw zero,96 at 0x1e116c (release)) */
 void CZBodyAnimBlend::Clear()
 {
 	/* 0x1df920: no anims, callback or homing (the motion is kept) */
@@ -1616,6 +1704,7 @@ void CZBodyAnimBlend::Clear()
 	m_homing.m_refpt_m = CPnt3D::zero;
 	m_homing.m_norm_w = CPnt3D::zero;
 	m_homing.m_int_w = CPnt3D::zero;
+	m_homing.m_tick_count = 0; /* release: the new member */
 	m_homing.m_refvec_m = CPnt3D::zero;
 	m_homing.m_target_refpt_m = CPnt3D::zero;
 }

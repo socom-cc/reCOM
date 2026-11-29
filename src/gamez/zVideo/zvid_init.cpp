@@ -57,6 +57,8 @@
 #include <libdma.h>
 #include "gamez/zSystem/zsys_spr.h" /* zSysSprGetPacket, zSysFifoKick (zVid_FrameRestore) */
 
+void Reboot(); /* Apps/FTS main.cpp (0x1416d0 (release)): zVid_Assert's only call */
+
 /* @socom-skeleton stub initcode */
 unsigned char initcode[256] __attribute__((aligned(16))) = {15, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 100, 100, 100, 0, 0, 0, 0, 0, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 68, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 74, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 2, 0, 0, 191, 1, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 114, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0};
 
@@ -587,7 +589,7 @@ void zVid_FrameRestore()
 }
 
 /* @socom-skeleton body zVid_Assert__FbUiPci */
-/* release 0x31ee50: deviating; a failed assertion only calls Reboot (0x1416d0 (release), Apps/FTS main.cpp, not written yet: the call is a comment); no fill (picframecode), no message (0x4597c0), no terminal */
+/* release 0x31ee50: deviating; a failed assertion only calls Reboot (0x1416d0 (release), Apps/FTS main.cpp); no fill (picframecode), no message (0x4597c0), no terminal */
 void zVid_Assert(bool condition, unsigned int mask, char *file, int line)
 {
 	/* 0x307a40: a failed assertion ended the frame's FIFO, filled the shown frame buffer in
@@ -595,14 +597,13 @@ void zVid_Assert(bool condition, unsigned int mask, char *file, int line)
 	 * 12 and returned. The release (0x31ee50 (release)) ignores mask, file and line and calls
 	 * 0x1416d0 (release), new, proposed Reboot (new-function-names.md row 17: the IOP shut
 	 * down, thePipe, pads, CD and SIF ended, then LoadExecPS2 of the disc's or the host's
-	 * executable). Reboot belongs to Apps/FTS (main.cpp) and has no declaration in src/ yet:
-	 * until then a failed assertion does nothing here. */
+	 * executable; Apps/FTS main.cpp). */
 	(void)mask;
 	(void)file;
 	(void)line;
 
 	if (!condition)
 	{
-		/* Reboot(); 0x31ee5c (release) */
+		Reboot(); /* 0x31ee5c (release) */
 	}
 }

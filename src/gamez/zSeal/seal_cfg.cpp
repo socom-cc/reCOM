@@ -342,7 +342,7 @@ bool CZSealBody::ReadMotionRdr()
 		zrdr_findreal(entry, "transition_speed_A", &transition_a, 1);
 		zrdr_findreal(entry, "transition_speed_B", &transition_b, 1);
 
-		CZBodyAnim *anim = BodyAddAnim(name, looped, i);
+		CZBodyAnim *anim = BodyAddAnim(name, looped, i, -1);
 
 		if (anim == NULL)
 			continue;
@@ -549,7 +549,7 @@ bool CZSealBody::AnimSetup()
 			continue;
 		}
 
-		CZBodyAnim *anim = BodyAddAnim(other->m_pCommon->m_pName, other->m_looped, i);
+		CZBodyAnim *anim = BodyAddAnim(other->m_pCommon->m_pName, other->m_looped, i, other->m_pCommon->m_archive_index);
 
 		if (anim == NULL)
 			continue;

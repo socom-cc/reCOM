@@ -380,7 +380,7 @@ bool CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 	case 1:
 		if (m_cry)
 		{
-			body->GetCharacter()->PlayAt((CHARACTER_SOUND)61, body->m_id, body->GetPosW());
+			body->GetCharacter()->PlayAt((CHARACTER_SOUND)62 /* the release's number; the prototype's 61 */, body->m_id, body->GetPosW());
 			m_cry = 0;
 		}
 
@@ -1263,7 +1263,7 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 
 		if (m_option_flags & 4)
 		{
-			ctrl->PlayAiSound((CHARACTER_SOUND)63);
+			ctrl->PlayAiSound((CHARACTER_SOUND)64); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 63 */
 			SEAL_STATE stance = body->GetStance(false);
 
 			if ((u8)stance == 0 || (u8)stance == 1)
@@ -1481,7 +1481,7 @@ bool CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 		f32 chance = 0.75f;
 
 		if (0.0f + 1.0f * ((f32)rand() * 4.656613e-10f) <= chance)
-			ctrl->PlayAiSound((CHARACTER_SOUND)65);
+			ctrl->PlayAiSound((CHARACTER_SOUND)66); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 65 */
 
 		ctrl->SetStance((SEAL_STANCE)0);
 		ctrl->m_speed = 1.0f;
@@ -1842,7 +1842,7 @@ bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 			break;
 
 		m_dest = there;
-		ctrl->PlayAiSound((CHARACTER_SOUND)64);
+		ctrl->PlayAiSound((CHARACTER_SOUND)65); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 64 */
 		phase = 2;
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("AI: %s: RUSH %s at cell %d,%d (from %d,%d)", body->m_node->m_name, t->m_node->m_name, (int)there.x, (int)there.y, (int)here.x, (int)here.y);

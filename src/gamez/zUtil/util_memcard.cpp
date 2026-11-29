@@ -91,41 +91,58 @@ CMemCard::~CMemCard()
 }
 
 /* @socom-skeleton stub Init__8CMemCardFv */
+/* release 0x31e960: deviating; the first Init still loads the modules and the library, but every Init then polls theMemCard four times (CheckCard(false), 0x31e370 (release)) and waits once (sceMcSync); the two-try format loop is gone */
 void CMemCard::Init()
 {
 	/* 0x3075c0 (UIMC_Init): the first Init loads the card modules (unless the IOP boot did)
-	 * and the library, then asks the card twice at most for its format. The card asked is
-	 * theMemCard's, whatever `this` is (ELF). */
-	if (m_initcount++ != 0)
-		return;
-	if (!zSys.memIrxLoaded) {
-		m_mod_mcman = zSysLoadIRX((char *)"RUN\\IRX\\MCMAN.IRX", 0, NULL, true);
-		m_mod_mcserv = zSysLoadIRX((char *)"RUN\\IRX\\MCSERV.IRX", 0, NULL, true);
+	 * and the library. The prototype then asked the card twice at most for its format and
+	 * returned at once for a later Init; the release (0x31e960 (release)) asks theMemCard
+	 * through CheckCard four times on every Init, then waits for the card. The card asked
+	 * is theMemCard's, whatever `this` is (ELF). */
+	if (m_initcount++ == 0) {
+		if (!zSys.memIrxLoaded) {
+			m_mod_mcman = zSysLoadIRX((char *)"RUN\\IRX\\MCMAN.IRX", 0, NULL, true);
+			m_mod_mcserv = zSysLoadIRX((char *)"RUN\\IRX\\MCSERV.IRX", 0, NULL, true);
+		}
+		sceMcInit();
 	}
-	sceMcInit();
-	for (int tries = 2; tries > 0; tries--) {
-		int format = 0; /* port: starts 0; the ELF passes its stack word unset (0x307648) for
-		                   sceMcGetInfo to fill at the sync, so a call that fails to fill it
-		                   cannot leave stack garbage that ends the loop */
-		int cmd, result;
-		if (sceMcGetInfo(theMemCard.m_card_port, theMemCard.m_card_slot, NULL, NULL, &format) < 0)
-			return;
-		sceMcSync(0, &cmd, &result);
-		if (format != 0)
-			break;
+	theMemCard.CheckCard(false);
+	theMemCard.CheckCard(false);
+	theMemCard.CheckCard(false);
+	theMemCard.CheckCard(false);
+	int cmd, result;
+	sceMcSync(0, &cmd, &result);
+}
+
+/* release 0x31e880: new; guess: the name ReInit (new-function-names.md row 205) */
+void CMemCard::ReInit()
+{
+	/* 0x31e880 (release): Init's body again, inline, with the count forced to 0 so that the
+	 * modules and the library are set up anew (the menu state's IOP reboot handler,
+	 * 0x39635c (release), calls it after a reboot), then the count restored. Nothing when
+	 * no Init is open. */
+	int count = m_initcount;
+	if (count > 0) {
+		m_initcount = 0;
+		theMemCard.Init();
+		m_initcount = count;
 	}
 }
 
 /* @socom-skeleton stub Uninit__8CMemCardFv */
+/* release 0x31e800: deviating; sceMcEnd() before each module is unloaded */
 void CMemCard::Uninit()
 {
-	/* 0x307550 (UIMC_Uninit): the last Uninit unloads the modules Init loaded */
+	/* 0x307550 (UIMC_Uninit): the last Uninit unloads the modules Init loaded; the release
+	 * ends the card library first each time (0x31e824, 0x31e844 (release)) */
 	if (--m_initcount == 0) {
 		if (m_mod_mcserv != 0) {
+			sceMcEnd();
 			zSysUnloadIRX(m_mod_mcserv);
 			m_mod_mcserv = 0;
 		}
 		if (m_mod_mcman != 0) {
+			sceMcEnd();
 			zSysUnloadIRX(m_mod_mcman);
 			m_mod_mcman = 0;
 		}
@@ -135,21 +152,31 @@ void CMemCard::Uninit()
 }
 
 /* @socom-skeleton stub SaveGame__8CMemCardFPCcPc */
+/* release 0x31e7a0: deviating; a failed save raises the MEMCARD_ERROR event (no longer a tail call) */
 bool CMemCard::SaveGame(const char *name, char *description)
 {
-	/* 0x307520: the saved-game manager, version 2, on this card */
+	/* 0x307520: the saved-game manager, version 2, on this card. port: bool (the release
+	 * returns Save's v0, or RunEventAnim's after a failure) */
 	m_port = m_card_port;
 	m_slot = m_card_slot;
-	return m_game->Save(name, 2, 0, description);
+	bool ok = m_game->Save(name, 2, 0, description);
+	if (!ok)
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+	return ok;
 }
 
 /* @socom-skeleton stub LoadGame__8CMemCardFPCc */
+/* release 0x31e750: deviating; a failed load raises the MEMCARD_ERROR event (no longer a tail call) */
 bool CMemCard::LoadGame(const char *name)
 {
-	/* 0x307500 */
+	/* 0x307500. port: bool (the release returns Load's v0, or RunEventAnim's after a
+	 * failure) */
 	m_port = m_card_port;
 	m_slot = m_card_slot;
-	return m_game->Load(name, 2);
+	bool ok = m_game->Load(name, 2);
+	if (!ok)
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+	return ok;
 }
 
 /* @socom-skeleton stub SaveConfig__8CMemCardFPCc */
@@ -166,26 +193,34 @@ bool CMemCard::SaveConfig(const char *name)
 }
 
 /* @socom-skeleton stub LoadConfig__8CMemCardFPCc */
+/* release 0x31e680: deviating; a successful load raises the LOADED_FROM_MEMCARD event (0x470520 (release), new) */
 bool CMemCard::LoadConfig(const char *name)
 {
-	/* 0x307450: as SaveConfig */
+	/* 0x307450: as SaveConfig; the release (0x31e680 (release)) also tells the menus when the
+	 * options came from the card. port: bool (the release returns RunEventAnim's v0 on both
+	 * paths; no caller reads it) */
 	m_port = m_card_port;
 	m_slot = m_card_slot;
 	bool ok = m_config->Load(name, 1);
 	if (!ok)
 		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+	else
+		theGame.m_menuState.RunEventAnim("LOADED_FROM_MEMCARD", NULL);
 	return ok;
 }
 
 /* @socom-skeleton stub IsInserted__8CMemCardFv */
+/* release 0x31e5b0: deviating; a refused sceMcGetInfo raises the MEMCARD_ERROR event */
 bool CMemCard::IsInserted()
 {
 	/* 0x3073a0: a PS2 card answers (sync result -9 or more, type 2); asked twice at most */
 	bool inserted = false;
 	for (int tries = 2; tries > 0; tries--) {
 		int type, cmd, result;
-		if (sceMcGetInfo(m_card_port, m_card_slot, &type, NULL, NULL) < 0)
+		if (sceMcGetInfo(m_card_port, m_card_slot, &type, NULL, NULL) < 0) {
+			theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 			return inserted;
+		}
 		sceMcSync(0, &cmd, &result);
 		inserted = result >= -9 && type == 2;
 		if (inserted)
@@ -195,14 +230,17 @@ bool CMemCard::IsInserted()
 }
 
 /* @socom-skeleton stub IsFormatted__8CMemCardFv */
+/* release 0x31e500: deviating; a refused sceMcGetInfo raises the MEMCARD_ERROR event */
 bool CMemCard::IsFormatted()
 {
 	/* 0x307310: asked twice at most */
 	bool formatted = false;
 	for (int tries = 2; tries > 0; tries--) {
 		int format, cmd, result;
-		if (sceMcGetInfo(m_card_port, m_card_slot, NULL, NULL, &format) < 0)
+		if (sceMcGetInfo(m_card_port, m_card_slot, NULL, NULL, &format) < 0) {
+			theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 			return formatted;
+		}
 		sceMcSync(0, &cmd, &result);
 		formatted = format != 0;
 		if (formatted)
@@ -211,25 +249,76 @@ bool CMemCard::IsFormatted()
 	return formatted;
 }
 
+/* release 0x31e370: new; guess: the name CheckCard (new-function-names.md row 204); its statics 0x48e494 (inside m_mod_mcserv's map row), 0x48e498, 0x48e49c, 0x48e4a0 (release) */
+bool CMemCard::CheckCard(bool poll)
+{
+	/* 0x31e370 (release): asks for the type of the card in this card's slot on the port
+	 * `port` (a static that alternates between 0 and 1 after every answer), and answers true
+	 * when the answer is a new PS2 card (sync result -1 or -2: a card that was not there at
+	 * the last ask, formatted or not, with type 2). Init and ReInit ask with poll false (wait
+	 * for the answer); the menus' UIMC_Changed (0x1d36b0 (release), zAnim) with true: then a
+	 * call that is still running answers false at once (sceMcSync(1) 0), a finished one is
+	 * read, and when none is running (-1) the next ask is started, its answer read at a later
+	 * call. A refused sceMcGetInfo raises the MEMCARD_ERROR event. guess: function-local
+	 * statics (each is used only here; 0x48e494..0x48e4a0 (release) follow CMemCard's three
+	 * statics in .sbss) */
+	static int port;   /* 0x48e494 (release) */
+	static int cmd;    /* 0x48e498 (release) */
+	static int result; /* 0x48e49c (release) */
+	static int type;   /* 0x48e4a0 (release) */
+	bool changed = false;
+	if (poll) {
+		int done = sceMcSync(1, &cmd, &result);
+		if (done == 0)
+			return changed;
+		if (done == 1) {
+			bool fresh = result == -1 || result == -2;
+			changed = fresh && type == 2;
+			port ^= 1;
+		} else if (done == -1) {
+			if (sceMcGetInfo(port, m_card_slot, &type, NULL, NULL) < 0) {
+				theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+				return false;
+			}
+		}
+		return changed;
+	}
+	if (sceMcGetInfo(port, m_card_slot, &type, NULL, NULL) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+		return false;
+	}
+	sceMcSync(0, &cmd, &result);
+	bool fresh = result == -1 || result == -2;
+	changed = fresh && type == 2;
+	port = !port;
+	return changed;
+}
+
 /* @socom-skeleton stub Format__8CMemCardFv */
+/* release 0x31e310: deviating; a refused sceMcFormat raises the MEMCARD_ERROR event */
 bool CMemCard::Format()
 {
 	/* 0x3072c0 */
 	int cmd, result;
-	if (sceMcFormat(m_card_port, m_card_slot) < 0)
+	if (sceMcFormat(m_card_port, m_card_slot) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &result);
 	return result == 0;
 }
 
 /* @socom-skeleton stub GetFreeSpace__8CMemCardFv */
+/* release 0x31e2a0: deviating; a refused sceMcGetInfo raises the MEMCARD_ERROR event */
 int CMemCard::GetFreeSpace()
 {
 	/* 0x307260: free clusters (1 KB) */
 	int free = 0;
 	int cmd, result;
-	if (sceMcGetInfo(m_card_port, m_card_slot, NULL, &free, NULL) < 0)
+	if (sceMcGetInfo(m_card_port, m_card_slot, NULL, &free, NULL) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return 0;
+	}
 	sceMcSync(0, &cmd, &result);
 	return free;
 }
@@ -268,6 +357,7 @@ unsigned short Ascii2Sjis(unsigned char c)
 }
 
 /* @socom-skeleton stub CreateIconFiles__8CMemCardFv */
+/* release 0x31dd10: deviating; the title "SOCOM: U.S. Navy SEALs" (@1518 0x4704c0 (release), was "SOCOM:2002 Public Beta" 0x459710), its second line at byte 12 (was 20); every refused sceMcOpen / sceMcWrite / sceMcClose raises the MEMCARD_ERROR event */
 bool CMemCard::CreateIconFiles()
 {
 	/* @socom-skeleton stub icon$1247 */
@@ -280,16 +370,18 @@ bool CMemCard::CreateIconFiles()
 	static unsigned char lightcol[48] = {143, 194, 245, 62, 143, 194, 245, 62, 143, 194, 245, 60, 0, 0, 0, 0, 0, 0, 0, 63, 195, 245, 168, 62, 205, 204, 76, 62, 0, 0, 0, 0, 41, 92, 15, 62, 41, 92, 15, 62, 92, 143, 194, 62, 0, 0, 0, 0};
 	/* @socom-skeleton stub ambient$1251 */
 	static unsigned char ambient[16] = {0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 0, 0};
-	/* 0x306d60 (UIMC_CreateIconFiles): icon.sys (title "SOCOM:2002 Public Beta" in full-width
-	 * Shift-JIS, the view / copy / delete icons LIST, COPYING, DELETING.ICO) in the current card
-	 * directory, then the three icons copied from the disc's RUN\ICONS. ELF quirk kept: it
-	 * returns false even when everything was written. */
+	/* 0x306d60 (UIMC_CreateIconFiles): icon.sys (title "SOCOM: U.S. Navy SEALs" in full-width
+	 * Shift-JIS (the prototype's "SOCOM:2002 Public Beta"), the view / copy / delete icons LIST,
+	 * COPYING, DELETING.ICO) in the current card directory, then the three icons copied from
+	 * the disc's RUN\ICONS. ELF quirk kept: it returns false even when everything was written.
+	 * The release raises the menus' MEMCARD_ERROR event when a card call is refused (not when
+	 * a sync result fails or the disc file is missing). */
 	static const char *const names[3] = { "LIST.ICO", "COPYING.ICO", "DELETING.ICO" }; /* @1255 0x43ab10 */
 	int fd = -1;
 	int cmd, result;
 	memset(icon, 0, sizeof(icon));
 	strcpy((char *)icon, "PS2D");
-	const char *title = "SOCOM:2002 Public Beta";
+	const char *title = "SOCOM: U.S. Navy SEALs";
 	int len = strlen(title);
 	int i;
 	for (i = 0; i < len; i++) {
@@ -298,7 +390,7 @@ bool CMemCard::CreateIconFiles()
 		*(unsigned short *)&icon[0xc0 + i * 2] = (unsigned short)(((sjis >> 8) & 0xff) | ((sjis & 0xff) << 8));
 	}
 	*(unsigned short *)&icon[0xc0 + i * 2] = 0;
-	*(unsigned short *)&icon[0x6] = 20; /* the title's second line starts at its 10th character */
+	*(unsigned short *)&icon[0x6] = 12; /* the title's second line starts at byte 12, character 6 (0x31de0c (release); the prototype's 20, character 10) */
 	*(unsigned int *)&icon[0xc] = 96;   /* background transparency */
 	memcpy(&icon[0x10], bgcolor, 64);
 	memcpy(&icon[0x50], lightdir, 48);
@@ -307,16 +399,22 @@ bool CMemCard::CreateIconFiles()
 	strcpy((char *)&icon[0x104], names[0]);
 	strcpy((char *)&icon[0x144], names[1]);
 	strcpy((char *)&icon[0x184], names[2]);
-	if (sceMcOpen(m_card_port, m_card_slot, "icon.sys", 0x202) < 0)
+	if (sceMcOpen(m_card_port, m_card_slot, "icon.sys", 0x202) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &fd);
 	if (fd < 0)
 		return false;
-	if (sceMcWrite(fd, icon, 964) < 0)
+	if (sceMcWrite(fd, icon, 964) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &result);
-	if (sceMcClose(fd) < 0)
+	if (sceMcClose(fd) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &result);
 	for (int n = 0; n < 3; n++) {
 		char path[80];
@@ -330,23 +428,29 @@ bool CMemCard::CreateIconFiles()
 		if (src < 0)
 			return false;
 		sprintf(dst, "%s", name);
-		if (sceMcOpen(m_card_port, m_card_slot, dst, 0x203) < 0)
+		if (sceMcOpen(m_card_port, m_card_slot, dst, 0x203) < 0) {
+			theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 			return false;
+		}
 		sceMcSync(0, NULL, &fd);
 		if (fd < 0)
 			return false;
 		int got;
 		do {
 			got = sceRead(src, buffer, 1024);
-			if (sceMcWrite(fd, buffer, got) < 0)
+			if (sceMcWrite(fd, buffer, got) < 0) {
+				theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 				return false;
+			}
 			sceMcSync(0, NULL, &result);
 		} while (result >= 0 && got == 1024);
 		if (result < 0)
 			return false;
 		sceClose(src);
-		if (sceMcClose(fd) < 0)
+		if (sceMcClose(fd) < 0) {
+			theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 			return false;
+		}
 		sceMcSync(0, NULL, &result);
 		if (result < 0)
 			return false;
@@ -355,40 +459,57 @@ bool CMemCard::CreateIconFiles()
 }
 
 /* @socom-skeleton stub Exists__8CMemCardFPCc */
+/* release 0x31dc80: deviating; a refused sceMcGetDir raises the MEMCARD_ERROR event */
 bool CMemCard::Exists(const char *name)
 {
 	/* 0x306cf0: a directory entry matches */
 	sceMcTblGetDir table[2];
 	int cmd, result;
-	if (sceMcGetDir(m_card_port, m_card_slot, name, 0, 1, table) < 0)
+	if (sceMcGetDir(m_card_port, m_card_slot, name, 0, 1, table) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &result);
 	return result > 0;
 }
 
 /* @socom-skeleton stub mkdir__8CMemCardFPCc */
+/* release 0x31dbf0: deviating; true once the call is taken, whatever its result; a refused call or a result other than 0 and -4 (exists) raises the MEMCARD_ERROR event */
 bool CMemCard::mkdir(const char *name)
 {
-	/* 0x306ca0 */
+	/* 0x306ca0 returned result == 0; the release (0x31dbf0 (release)) answers true after the
+	 * sync in every case and raises the error event unless the directory was made or was
+	 * already there (-4) */
 	int cmd, result;
-	if (sceMcMkdir(m_card_port, m_card_slot, name) < 0)
+	if (sceMcMkdir(m_card_port, m_card_slot, name) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &result);
-	return result == 0;
+	if (result != 0 && result != -4)
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+	return true;
 }
 
 /* @socom-skeleton stub chdir__8CMemCardFPCc */
+/* release 0x31db60: deviating; true once the call is taken, whatever its result; a refused call or a result other than 0 raises the MEMCARD_ERROR event */
 bool CMemCard::chdir(const char *name)
 {
-	/* 0x306c40 */
+	/* 0x306c40 returned result == 0; the release (0x31db60 (release)) answers true after the
+	 * sync in every case and raises the error event when the result is not 0 */
 	int cmd, result;
-	if (sceMcChdir(m_card_port, m_card_slot, name, NULL) < 0)
+	if (sceMcChdir(m_card_port, m_card_slot, name, NULL) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return false;
+	}
 	sceMcSync(0, &cmd, &result);
-	return result == 0;
+	if (result != 0)
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+	return true;
 }
 
 /* @socom-skeleton stub Open__10CMemCardIOFPCcUi */
+/* release 0x31d9c0: deviating; a refused sceMcOpen or sceMcGetDir raises the MEMCARD_ERROR event (the delete's result is not tested) */
 unsigned char CMemCardIO::Open(const char *name, unsigned int mode)
 {
 	/* 0x306ad0: CIO mode bits (1 read, 2 write, 4 read-write, 8 create, 0x10 with 8: delete
@@ -409,13 +530,17 @@ unsigned char CMemCardIO::Open(const char *name, unsigned int mode)
 		m_size = 0;
 	}
 	m_mode = mode;
-	if (sceMcOpen(m_port, m_slot, name, flags) < 0)
+	if (sceMcOpen(m_port, m_slot, name, flags) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return 0;
+	}
 	sceMcSync(0, &cmd, &m_fd);
 	if (IsOpen() && (mode & 5)) {
 		sceMcTblGetDir table[2];
-		if (sceMcGetDir(m_port, m_slot, name, 0, 1, table) < 0)
+		if (sceMcGetDir(m_port, m_slot, name, 0, 1, table) < 0) {
+			theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 			return 0;
+		}
 		sceMcSync(0, &cmd, &result);
 		if (result > 0)
 			m_size = table[0].FileSizeByte;
@@ -424,14 +549,17 @@ unsigned char CMemCardIO::Open(const char *name, unsigned int mode)
 }
 
 /* @socom-skeleton stub Close__10CMemCardIOFv */
+/* release 0x31d940: deviating; a refused sceMcClose raises the MEMCARD_ERROR event */
 void CMemCardIO::Close()
 {
 	/* 0x306a70 */
 	int cmd, result;
 	if (!IsOpen())
 		return;
-	if (sceMcClose(m_fd) < 0)
+	if (sceMcClose(m_fd) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return;
+	}
 	sceMcSync(0, &cmd, &result);
 	m_fd = -1;
 }
@@ -451,24 +579,30 @@ size_t CMemCardIO::GetSize() const
 }
 
 /* @socom-skeleton stub ftell__10CMemCardIOCFv */
+/* release 0x31d8a0: deviating; a refused sceMcSeek raises the MEMCARD_ERROR event */
 int CMemCardIO::ftell() const
 {
 	/* 0x3069f0 */
 	int cmd, result;
-	if (sceMcSeek(m_fd, 0, 1) < 0)
+	if (sceMcSeek(m_fd, 0, 1) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return 0;
+	}
 	sceMcSync(0, &cmd, &result);
 	return result >= 0 ? result : 0;
 }
 
 /* @socom-skeleton stub fseek__10CMemCardIOFii */
+/* release 0x31d800: deviating; a refused sceMcSeek raises the MEMCARD_ERROR event */
 size_t CMemCardIO::fseek(int offset, int origin)
 {
 	/* 0x306970: SEEK_CUR 1, SEEK_END 2, anything else from the start */
 	int whence = origin == 1 ? 1 : origin == 2 ? 2 : 0;
 	int cmd, result;
-	if (sceMcSeek(m_fd, offset, whence) < 0)
+	if (sceMcSeek(m_fd, offset, whence) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return 0;
+	}
 	sceMcSync(0, &cmd, &result);
 	return result >= 0 ? result : 0;
 }
@@ -482,32 +616,42 @@ size_t CMemCardIO::fread(int, void **buf)
 }
 
 /* @socom-skeleton stub fread__10CMemCardIOFPvi */
+/* release 0x31d780: deviating; a refused sceMcRead raises the MEMCARD_ERROR event */
 unsigned int CMemCardIO::fread(void *buf, int size)
 {
 	/* 0x306900 */
 	int cmd, result;
-	if (sceMcRead(m_fd, buf, size) < 0)
+	if (sceMcRead(m_fd, buf, size) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return 0;
+	}
 	sceMcSync(0, &cmd, &result);
 	return result >= 0 ? result : 0;
 }
 
 /* @socom-skeleton stub fwrite__10CMemCardIOFPCvi */
+/* release 0x31d710: deviating; a refused sceMcWrite raises the MEMCARD_ERROR event */
 unsigned int CMemCardIO::fwrite(const void *buf, int size)
 {
 	/* 0x3068a0 */
 	int cmd, result;
-	if (sceMcWrite(m_fd, buf, size) < 0)
+	if (sceMcWrite(m_fd, buf, size) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
 		return 0;
+	}
 	sceMcSync(0, &cmd, &result);
 	return result >= 0 ? result : 0;
 }
 
 /* @socom-skeleton stub fflush__10CMemCardIOFv */
+/* release 0x31d6c0: deviating; a refused sceMcFlush raises the MEMCARD_ERROR event */
 void CMemCardIO::fflush()
 {
 	/* 0x306870 */
 	int cmd, result;
-	if (sceMcFlush(m_fd) >= 0)
-		sceMcSync(0, &cmd, &result);
+	if (sceMcFlush(m_fd) < 0) {
+		theGame.m_menuState.RunEventAnim("MEMCARD_ERROR", NULL);
+		return;
+	}
+	sceMcSync(0, &cmd, &result);
 }

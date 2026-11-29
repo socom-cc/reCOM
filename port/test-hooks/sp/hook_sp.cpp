@@ -18,8 +18,8 @@
  *    -DSP_SLOWMO=<n>: from flash n the scheduled tasks run at 1/50 speed for SP_SLOWLEN frames
  *    (default 900) with the test camera on the player, so a flash's light can be photographed;
  *  - -DSP_GOPT=<flag> turns one of CHUD::StatusLine's debug readouts on (gopt.doStatusLine,
- *    doStatusLineSmall, doAssetReport, doTaskReport, doRenderReport, doFPS); -DSP_VISINFO also
- *    sets ai::visinfo.
+ *    doStatusLineSmall, doAssetReport, doTaskReport, doRenderReport, doFPS); -DSP_VISINFO set
+ *    ai::visinfo, which the release removed.
  * Switches: -DSP_NOPARAMS (the CAMERA_PARAMS begin does nothing and the tick returns true at once:
  * the port before the command was written, the "before"). With ../state/hook_state.cpp's
  * -DSOCOM_HOOK_CAMS_PLAY the briefing cameras play in full. pad_fire.txt fires once a second from
@@ -536,16 +536,14 @@ extern "C" void __wrap__ZN10CZSealBody12CheckDIShootEP6CPnt3DP7CMatrix(CZSealBod
 #ifdef SP_GOPT
         /* -DSP_GOPT=<flag>: one of CHUD::StatusLine's debug readouts on from the first frame (gopt's
            doStatusLine, doStatusLineSmall, doAssetReport, doTaskReport, doRenderReport, doFPS);
-           -DSP_VISINFO adds ai::visinfo (the small status's AI lines) */
+           -DSP_VISINFO did add ai::visinfo, gone in the release */
         if (g_frames == 1)
         {
             gopt.SP_GOPT = true;
-#ifdef SP_VISINFO
-            ai::visinfo = 1;
-#endif
-            SOCOM_PORT_TRACE("HOOK SP: gopt flag on: status %d small %d asset %d task %d render %d fps %d visinfo %d", (int)gopt.doStatusLine,
+            /* SP_VISINFO set ai::visinfo, which the release removed (Apps/FTS aidemo.cpp): nothing to set now */
+            SOCOM_PORT_TRACE("HOOK SP: gopt flag on: status %d small %d asset %d task %d render %d fps %d", (int)gopt.doStatusLine,
                              (int)gopt.doStatusLineSmall, (int)gopt.doAssetReport, (int)gopt.doTaskReport, (int)gopt.doRenderReport,
-                             (int)gopt.doFPS, (int)ai::visinfo);
+                             (int)gopt.doFPS);
         }
 #endif
 

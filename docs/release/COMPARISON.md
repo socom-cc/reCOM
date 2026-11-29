@@ -57,19 +57,19 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 6325 | 2913 | 49 | 573 | 419 | 1257400 | 1708444 | 24476 | 131512 | 82628 |
-| authored (by prototype classification) | 3772 | 2559 | 1 | 0 | 233 | 690736 | 1548324 | 140 | 0 | 49256 |
-| authored, with new functions placed in authored modules | 3772 | 2559 | 1 | 429 | 233 | 690736 | 1548324 | 140 | 106376 | 49256 |
+| all functions | 6324 | 2915 | 48 | 573 | 419 | 1257392 | 1708592 | 24336 | 131512 | 82568 |
+| authored (by prototype classification) | 3771 | 2561 | 0 | 0 | 233 | 690728 | 1548472 | 0 | 0 | 49196 |
+| authored, with new functions placed in authored modules | 3771 | 2561 | 0 | 437 | 233 | 690728 | 1548472 | 0 | 106912 | 49196 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
-291 pairs are out of order relative to the order anchors (`moved`).
+290 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 3772 | 2559 | 1 | 0 | 233 | 690736 | 1548324 | 140 | 0 | 49256 |
+| authored | 3771 | 2561 | 0 | 0 | 233 | 690728 | 1548472 | 0 | 0 | 49196 |
 | provider: SCE | 687 | 28 | 4 | 0 | 82 | 105132 | 5408 | 568 | 0 | 13016 |
 | provider: Medius | 593 | 115 | 0 | 0 | 78 | 68320 | 62776 | 0 | 0 | 15364 |
 | provider: speech middleware | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
@@ -111,7 +111,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zCamera | 43 | 34 | 0 | 4 | 2 | 5224 | 28412 | 0 | 532 | 140 |
 | gamez/zGrid | 47 | 30 | 0 | 2 | 0 | 8948 | 24112 | 0 | 376 | 0 |
 | gamez/zParticle | 91 | 21 | 0 | 5 | 0 | 15456 | 22856 | 0 | 1620 | 0 |
-| Apps/FTS/state | 57 | 42 | 0 | 0 | 10 | 9576 | 21484 | 0 | 0 | 1224 |
+| Apps/FTS/state | 57 | 42 | 0 | 8 | 10 | 9576 | 21484 | 0 | 536 | 1224 |
 | (provider: SCE) | 687 | 28 | 4 | 34 | 82 | 105132 | 5408 | 568 | 3700 | 13016 |
 | gamez/zVisual | 147 | 28 | 0 | 21 | 3 | 32500 | 13784 | 0 | 7320 | 220 |
 | gamez/zTwoD | 89 | 46 | 0 | 5 | 1 | 13084 | 17812 | 0 | 1744 | 112 |
@@ -123,14 +123,14 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zInput | 24 | 23 | 0 | 2 | 12 | 1312 | 10548 | 0 | 16 | 2004 |
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
-| Apps/FTS | 19 | 21 | 1 | 9 | 3 | 2100 | 8804 | 140 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 9788 | 0 |
+| Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
+| (new, unplaced) | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 9252 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
 | gamez/zMath | 37 | 15 | 0 | 0 | 1 | 6044 | 6004 | 0 | 0 | 312 |
 | gamez/zVideo | 14 | 11 | 0 | 3 | 4 | 2088 | 3796 | 0 | 348 | 840 |
-| gamez/zUtil | 63 | 21 | 0 | 2 | 3 | 11204 | 3720 | 0 | 612 | 292 |
+| gamez/zUtil | 62 | 22 | 0 | 2 | 3 | 11196 | 3728 | 0 | 612 | 232 |
 | gamez/zValve | 29 | 5 | 0 | 0 | 2 | 6512 | 3124 | 0 | 0 | 400 |
 | gamez/zSoftImage | 23 | 9 | 0 | 1 | 0 | 3256 | 3272 | 0 | 104 | 0 |
 | (provider: 989snd) | 36 | 6 | 1 | 4 | 0 | 3908 | 2840 | 64 | 324 | 0 |
@@ -177,7 +177,7 @@ Every relocated instruction field of the prototype's functions against the maski
 |---|---|---|---|---|---|---|---|---|---|---|
 | call | 21 | 46 | 96 | 108 | 131 | 230 | 186 | 266 | 429 | 721 |
 | call (>= 16 instructions) | 15 | 15 | 17 | 26 | 26 | 49 | 40 | 57 | 109 | 221 |
-| global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
+| global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | null | 450 | 489 | 291 | 110 | 80 | 93 | 28 | 37 | 37 | 223 |
 | null (>= 16 instructions) | 320 | 405 | 154 | 60 | 44 | 25 | 22 | 17 | 19 | 77 |
 | position | 0 | 0 | 0 | 3 | 5 | 8 | 7 | 6 | 6 | 21 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 330 rows.
+deviating). 341 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -682,10 +682,21 @@ deviating). 330 rows.
 | 0x30ad00 | new | callers: RebootIOP 0x30c4b4, zSysShutdown 0x30c328, TRC_PowerOffThread 0x4048a0; its flag 0x48e3d0 (.sbss, used only by 0x30ad00/0x30ad30) lies between zsnd_jukebox.cpp's m_queue 0x48e3c8 and headset.cpp's first .sbss object theHeadsetState 0x48e3d4, while zsys_bench.cpp's slot after headset.cpp's init$1364 0x48e3e8 is taken at once by zsys_memory.cpp's __HeapSize 0x48e3ec; text: right after headset.cpp's last function ftsGetHeadset 0x30ac30, before zsys_sched.cpp 0x30ad40 | socom-release-stage4-check-k7 | 2026-11-28 | src/Apps/FTS/game/headset.cpp |
 | 0x30ad30 | new | callers: RebootIOP 0x30c7f0, 0x30c87c only; sets 0x30ad00's flag 0x48e3d0 and follows it directly; owner as 0x30ad00 | socom-release-stage4-check-k7 | 2026-11-28 | src/Apps/FTS/game/headset.cpp |
 | 0x31eb20 | new | callers: zSysFifoEnd 0x30d138 only; reads CVideo::m_brightness (gp-0x7708) and sends brightnesscode 0x44bb00, the packet Brightness writes; text: directly before Brightness 0x31eb90 (zvid_video.cpp runs high to low, Clear 0x31ec80 above), after util_memcard.cpp's last function 0x31ea90 | socom-release-stage4-check-k7 | 2026-11-28 | src/gamez/zVideo/zvid_video.cpp |
+| 0x31b3a0 | 0x304510 | zUtilInit, now empty (jr ra; nop): release main calls it once with gopt+0x15 ? "ftslog.txt" : NULL (0x141674..0x14168c), the prototype's zUtilInit call shape (0x140d88..0x140da0); its place is zUtilInit's (after zUtilUninit 0x31b390, before remove_if 0x31b3b0); only caller main | socom-release-stage4-check-k8 | 2026-11-28 | src/gamez/zUtil/util_output.cpp |
+| removed | 0x304390 | DumpLog: the release has no branch-guarded call (prototype 0x140d6c..0x140d80) and no function in its place before the COutput constructor; the pair with 0x31b3a0 rested only on two empty bodies | socom-release-stage4-check-k8 | 2026-11-28 | - |
+| 0x142e10 | 0x1417a0 | acquire<twelve>: _malloc(12, "main.cpp", 136) on an empty page (prototype 95); called by allocate's size-12 branch 0x142c50 with twelve_pool 0x48ee60, which __sinit_main.cpp builds with 8000 (0x4813a0) | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/main.cpp |
+| 0x432760 | new | CShutdownState::UnInit (vtable 0x48c5d0 slot 0x1c); its own unit: text 0x432760..0x432888 between Medius KM_GetSoftwareKeyPair 0x43263c and libptt PTTServer_Init 0x432890; .rodata 0x480100..0x4801e7 between a SIF warning 0x4800c0 and libptt's 0x4801f0; .data argv 0x455cd0/0x455ce0 after Medius priKey.1, before tau$13; vtable after hud_scorepopup.cpp's last table 0x48c570; guess: the file name | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_shutdown.cpp |
+| 0x432770 | new | CShutdownState::Tick (slot 0x14, return 0); unit as 0x432760 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_shutdown.cpp |
+| 0x432780 | new | CShutdownState::Init (slot 0x10): zSysShutdown, thePipe.Uninit, scePadEnd, sceCdInit(5), sceSifExitCmd, LoadExecPS2 "cdrom0:\NTGUI.ELF;1" / "host0:./ntguihost.elf" with 3 args; unit as 0x432760 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_shutdown.cpp |
+| 0x432810 | new | CShutdownState constructor (name "ShutdownState" 0x4801d8, zgame.h:84 tag); unit as 0x432760 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_shutdown.cpp |
+| 0x43d460 | new | CRebootState::UnInit (vtable 0x48c600 slot 0x1c); its own unit: text 0x43d460..0x43d578 after the LPC voice code (jump table 0x4803e0 -> 0x43cb30..) and before libusbkb 0x43d578; .rodata 0x480418..0x4804c7 before "libusbkb : bind errr" 0x4804c8; .sdata argv 0x48d1a0/0x48d1a8 at .sdata's end; vtable after CShutdownState's, before __exception_table_end__ 0x48c628; guess: the file name | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
+| 0x43d470 | new | CRebootState::Tick (return 0); unit as 0x43d460 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
+| 0x43d480 | new | CRebootState::Init: the same shutdown, LoadExecPS2 "cdrom0:\SCUS_971.34;1" / "host0:./ftsd0.elf", {"-m","dlgAfterReboot.rdr"}; unit as 0x43d460 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
+| 0x43d500 | new | CRebootState constructor (name "RebootState" 0x4804b8); unit as 0x43d460 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
 
 ## Unsure pairs
 
-49 pairs: ambiguous 3, low-similarity 46.
+48 pairs: ambiguous 2, low-similarity 46.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
@@ -717,7 +728,6 @@ deviating). 330 rows.
 | 0x42c4f8 | 0x3e8bd8 | `__sbprintf` | 0.444 | call-deviating | low-similarity,moved |
 | 0x42f6d0 | 0x422c38 | `sceInetSend` | 0.373 | position | low-similarity |
 | 0x430180 | 0x4239d0 | `get_interface_id` | 0.317 | position | ambiguous |
-| 0x142e10 | 0x1417a0 | `acquire__17_zmalloc<6twelve>FUi` | 0.971 | global | ambiguous,imm-only,moved |
 | 0x432070 | 0x423520 | `unreg_handler` | 0.344 | call-deviating | low-similarity,moved |
 | 0x42fe80 | 0x422460 | `libnet_term` | 0.418 | call-deviating | low-similarity,moved |
 | 0x42b840 | 0x3e7f48 | `vfiprintf` | 0.237 | call-deviating | low-similarity,moved |
@@ -729,8 +739,9 @@ deviating). 330 rows.
 | 0x428240 | 0x3e4920 | `_read_r` | 0.375 | call-deviating | low-similarity,moved |
 | 0x42ee88 | 0x3eb230 | `_write_r` | 0.375 | call-deviating | low-similarity,moved |
 | 0x424d20 | 0x3e14a0 | `_fstat_r` | 0.391 | call-deviating | low-similarity,moved |
+| 0x428ee0 | 0x3e54e8 | `_kill_r` | 0.391 | call-deviating | low-similarity,moved |
 
-(9 more in function-map.tsv.)
+(8 more in function-map.tsv.)
 
 ## Largest new functions
 

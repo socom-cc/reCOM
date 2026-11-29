@@ -112,4 +112,5 @@ Sure: all six; each diff is complete (the rest is equal modulo addresses and reg
 ## Open points
 
 - Not run in an emulator. The by-index share (`Load(int)`) is reached only once zBody and zSeal
-  pass the index.
+  pass the index. They do now (`stage4-zBody.md`): BodyAddAnim takes the index as its fifth
+  argument, and zSeal's two calls pass the release's values (a compile-only edit there).

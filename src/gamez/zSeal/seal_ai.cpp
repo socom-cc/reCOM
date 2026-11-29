@@ -1741,7 +1741,7 @@ void CSealCtrlAi::OnSetHealth(float health, float old)
 	if (!(old <= health))
 	{
 		CSndInstance::Remove(m_entity->m_id, true, true);
-		PlayAiSound((CHARACTER_SOUND)0x39);
+		PlayAiSound((CHARACTER_SOUND)58); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 0x39 */
 	}
 }
 
@@ -1784,11 +1784,11 @@ void CSealCtrlAi::OnDeath()
 	case 1:
 	case 2:
 	case 3:
-		PlayAiSound((CHARACTER_SOUND)59);
+		PlayAiSound((CHARACTER_SOUND)60); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 59 */
 		break;
 
 	default:
-		PlayAiSound((CHARACTER_SOUND)58);
+		PlayAiSound((CHARACTER_SOUND)59); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 58 */
 		break;
 	}
 

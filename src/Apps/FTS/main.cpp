@@ -58,10 +58,14 @@
 #include "gamez/zNetwork/znet.h" /* theLobby */
 #include "gamez/zNode/node_assetlib.h" /* zdb::CAssetMgr, zdb::CAssetLib */
 #include "gamez/zVideo/zvid.h" /* CVideo, zVid_Swap */
-#include "gamez/zUtil/zutil.h" /* COutput, zUtilInit */
-#include <eekernel.h> /* DIntr, EIntr, ChangeThreadPriority, GetThreadId */
+#include "gamez/zUtil/zutil.h" /* zUtilInit */
+#include "gamez/zValve/zvalve.h" /* CValve::Create (StartEngine, release) */
+#include "gamez/zRender/zrender.h" /* thePipe (Reboot, release) */
+#include <eekernel.h> /* DIntr, EIntr, ChangeThreadPriority, GetThreadId, LoadExecPS2 */
 #include <mwUtils.h> /* mwInit */
-#include <libcdvd.h> /* sceCdReadClock */
+#include <libcdvd.h> /* sceCdReadClock, sceCdInit */
+#include <libpad.h> /* scePadEnd (Reboot, release) */
+#include <sifcmd.h> /* sceSifExitCmd (Reboot, release) */
 
 
 bool LoadWorld(const char* name);
@@ -72,32 +76,83 @@ char* GetDatabase(); /* port: GetDatabase__Fv, defined in zanim_menu.cpp */
 #include "gamez/zUtil/util_stable.h"
 /* @socom-skeleton end include */
 
+/* The release's two new pool record types (no DWARF; sizes from their init_page and acquire:
+ * calloc(16, n), calloc(20, n), malloc(16), malloc(20)). guess: the names, after four and twelve
+ * (zsys.h), and the layout beyond the free-list link. */
+struct sixteen
+{
+	sixteen* next;
+	u32 dummy[3];
+};
+
+struct twenty
+{
+	twenty* next;
+	u32 dummy[4];
+};
+
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
+/* release 0x48d204: new; the release's main.cpp includes <iostream>: its __sinit_main.cpp builds std::__nInit (0x48d200) and std::__wInit (0x48d204 (release)) right after MultiplayerMsgStrings and before the pools, their destructor links 0x48ee00 / 0x48ee10 (release); the prototype's had neither. In the port <iostream> already came in through zutil.h (util_systemio.h), so this line changes nothing there */
+#include <iostream>
+
+/* release 0x48d208: new; zmalloc_pool_top (guess: the name), the mark the pools' init_page raise and operator delete tests (14 references, all in this file); .sbss right after this unit's two <iostream> init objects 0x48d200 / 0x48d204 (release) */
+void* zmalloc_pool_top;
+
+/* release 0x48ee20: new; twenty_pool, 32 bytes, its words 0x48ee24, 0x48ee28, 0x48ee2c, 0x48ee34, 0x48ee38, 0x48ee3c (release) */
+/* release 0x142560: new; _zmalloc<twenty>'s constructor (template, compiler-made here; guess: the type name, new-function-names-2.md row 257), built with 4700 by __sinit_main.cpp */
+/* release 0x1425a0: new; _zmalloc<twenty>::init_page (template; row 258) */
+/* release 0x142cf0: new; _zmalloc<twenty>::acquire (template; row 259); also inline in operator new */
+static _zmalloc<twenty> twenty_pool(4700);
+
+/* release 0x48ee40: new; sixteen_pool, 32 bytes, its words 0x48ee44, 0x48ee48, 0x48ee4c, 0x48ee54, 0x48ee58, 0x48ee5c (release) */
+/* release 0x142480: new; _zmalloc<sixteen>'s constructor (template, compiler-made here; guess: the type name, row 255), built with 12500 */
+/* release 0x1424c0: new; _zmalloc<sixteen>::init_page (template; row 256) */
+/* release 0x142d80: new; _zmalloc<sixteen>::acquire (template; row 260); also inline in operator new */
+static _zmalloc<sixteen> sixteen_pool(12500);
+
 /* @socom-skeleton stub twelve_pool */
-static _zmalloc<twelve> twelve_pool(0x10000); /* port: DWARF _zmalloc<twelve>; __sinit_main.cpp 0x469ebc passes 0x10000 */
+static _zmalloc<twelve> twelve_pool(8000); /* port: DWARF _zmalloc<twelve>; __sinit_main.cpp 0x469ebc passes 0x10000, the release 8000 (0x48139c (release)); release object 0x48ee60 */
 
 /* @socom-skeleton stub four_pool */
-static _zmalloc<four> four_pool(0x2000); /* port: DWARF _zmalloc<four>; __sinit_main.cpp 0x469ecc passes 0x2000 */
+static _zmalloc<four> four_pool(11350); /* port: DWARF _zmalloc<four>; __sinit_main.cpp 0x469ecc passes 0x2000, the release 11350 (0x4813ac (release)); release object 0x48ee80 */
 
 /* @socom-skeleton stub theGame */
+/* release 0x48eeb0: deviating; 564 bytes (was 528): CExitState at +464, CMPExitState +488, CCinematicState +512 (were +448, +472, +496: CCoreState grew to 208 bytes, CCinematicState to 36), new CShutdownState +548 and CRebootState +556 (not members here: their classes are st_shutdown.cpp's / st_reboot.cpp's, Apps/FTS/state) */
 COurGame theGame;
 
 /* @socom-skeleton body __nw__FUi */
+/* release 0x141930: deviating; the pool chosen by the size (20, 16, 12, 4 bytes: twenty_pool 0x48ee20, sixteen_pool 0x48ee40, twelve_pool 0x48ee60, four_pool 0x48ee80 (release)), each acquire inline, else the heap */
 void* operator new(size_t size)
 {
-	/* 0x140ef0: twelve_pool, then four_pool (acquire inlined), then the general heap. */
-	void* p = twelve_pool.acquire(size);
+	/* 0x140ef0: twelve_pool, then four_pool (acquire inlined), then the general heap. The
+	 * release (0x141930 (release)) tests the size once and asks only the pool of that record
+	 * size (in the order 20, 16, 12, 4); an empty pool or another size goes to the heap. */
+	void* p;
+
+	switch (size)
+	{
+	case 20:
+		p = twenty_pool.acquire(size);
+		break;
+	case 16:
+		p = sixteen_pool.acquire(size);
+		break;
+	case 12:
+		p = twelve_pool.acquire(size);
+		break;
+	case 4:
+		p = four_pool.acquire(size);
+		break;
+	default:
+		p = NULL;
+		break;
+	}
 
 	if (p == NULL)
 	{
-		p = four_pool.acquire(size);
-
-		if (p == NULL)
-		{
-			p = _new(size, "unknown", 0);
-		}
+		p = _new(size, "unknown", 0);
 	}
 
 	return p;
@@ -111,19 +166,57 @@ void * operator new[](unsigned int size)
 }
 
 /* @socom-skeleton stub __dl__FPv */
+/* release 0x141780: deviating; only below zmalloc_pool_top are the pools tried, twelve, sixteen, four, twenty, their release inline */
 void operator delete(void * p)
 {
-	/* 0x140e10: back to the pool that owns the address, else the general heap. */
+	/* 0x140e10: back to the pool that owns the address, else the general heap. The release
+	 * (0x141780 (release)) asks the pools only for an address below zmalloc_pool_top, in the
+	 * order twelve, sixteen, four, twenty; _zmalloc::release is gone, its body written out
+	 * here (a record inside the pool's page goes back on its free list); the release also
+	 * inlines this operator into the deleting destructors of this file. */
 	if (p == NULL)
 		return;
 
-	if (twelve_pool.release((twelve*)p))
-		return;
+	if (p < zmalloc_pool_top)
+	{
+		if ((twelve*)p >= twelve_pool.m_page && (twelve*)p < twelve_pool.m_tail)
+		{
+			twelve_pool.m_count--;
+			((twelve*)p)->next = twelve_pool.m_head;
+			twelve_pool.m_head = (twelve*)p;
+			return;
+		}
 
-	if (four_pool.release((four*)p))
-		return;
+		if ((sixteen*)p >= sixteen_pool.m_page && (sixteen*)p < sixteen_pool.m_tail)
+		{
+			sixteen_pool.m_count--;
+			((sixteen*)p)->next = sixteen_pool.m_head;
+			sixteen_pool.m_head = (sixteen*)p;
+			return;
+		}
 
-	_delete(p, "unknown", 0);
+		if ((four*)p >= four_pool.m_page && (four*)p < four_pool.m_tail)
+		{
+			four_pool.m_count--;
+			((four*)p)->next = four_pool.m_head;
+			four_pool.m_head = (four*)p;
+			return;
+		}
+
+		if ((twenty*)p >= twenty_pool.m_page && (twenty*)p < twenty_pool.m_tail)
+		{
+			twenty_pool.m_count--;
+			((twenty*)p)->next = twenty_pool.m_head;
+			twenty_pool.m_head = (twenty*)p;
+			return;
+		}
+
+		_delete(p, "unknown", 0);
+	}
+	else
+	{
+		_delete(p, "unknown", 0);
+	}
 }
 
 /* @socom-skeleton stub __dla__FPv */
@@ -136,7 +229,34 @@ void operator delete[](void * p)
 	}
 }
 
+/* release 0x1416d0: new; guess: the name Reboot (new-function-names.md row 17); its argument arrays 0x48c680 / 0x48c688 (release, .sdata: "-m" 0x45ce00, "dlgAfterErrorReboot.rdr" 0x45ce10 (release)), the executables "cdrom0:\SCUS_971.34;1" 0x45cf20 and "host0:./ftsd0.elf" 0x45cf40 (release) */
+void Reboot()
+{
+	/* 0x1416d0 (release): the IOP side shut down (zSysShutdown), the renderer, the pads, the
+	 * CD and the SIF commands ended, then the game loads itself again, from the disc or from
+	 * the host by zSys.isCdBoot, with "-m dlgAfterErrorReboot.rdr" (process_arguments opens
+	 * that dialog first). Callers: zVid_Assert (0x31ee5c (release)) and CGameMenu::SwitchMenu.
+	 * guess: the two argument arrays as function-local statics (each branch loads its own). */
+	zSysShutdown();
+	thePipe.Uninit();
+	scePadEnd();
+	sceCdInit(SCECdEXIT);
+	sceSifExitCmd();
+
+	if (zSys.isCdBoot)
+	{
+		static char* cdArgs[2] = { (char*)"-m", (char*)"dlgAfterErrorReboot.rdr" };
+		LoadExecPS2("cdrom0:\\SCUS_971.34;1", 2, cdArgs);
+	}
+	else
+	{
+		static char* hostArgs[2] = { (char*)"-m", (char*)"dlgAfterErrorReboot.rdr" };
+		LoadExecPS2("host0:./ftsd0.elf", 2, hostArgs);
+	}
+}
+
 /* @socom-skeleton body main */
+/* release 0x141630: deviating; no skip-menu sound restart (CSnd::Close, zSysPostInit, CSnd::UIOpen) and no DumpLog call (on gopt.dumpLog); zUtilInit called as before */
 int main(int argc, char** argv)
 {
 	/* 0x140d00 */
@@ -148,20 +268,12 @@ int main(int argc, char** argv)
 	ChangeThreadPriority(GetThreadId(), 5);
 	zSysInit();
 
-	if (theGame.m_menuState.m_skip)
-	{
-		CSnd::Close();
-		zSysPostInit();
-		CSnd::UIOpen();
-	}
-
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M2: zSysInit done (heap probe %u bytes, isT10K %d)", (unsigned int)__HeapSize, zSys.isT10K);
 #endif
 
-	if (gopt.dumpLog)
-		COutput::DumpLog("ftslog.txt");
-
+	/* The prototype's `if (gopt.dumpLog) COutput::DumpLog("ftslog.txt")` (0x140d6c) is gone;
+	 * zUtilInit is called as before (0x141674..0x14168c (release)), now empty. */
 	zUtilInit(gopt.doLog ? "ftslog.txt" : NULL);
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M3: zUtilInit done");
@@ -180,19 +292,21 @@ int main(int argc, char** argv)
 	while (true) theGame.CGame::Tick(zVid.frameTime);
 }
 
+/* release 0x140980: new; ~CShutdownState (guess: the name, new-function-names.md row 16), compiler-made here for theGame's member (CShutdownState's table 0x48c5d0 (release)); the class is not written: its Init / Tick / UnInit and constructor (0x432760..0x432888 (release)) are st_shutdown.cpp's (Apps/FTS/state) */
+/* release 0x140760: new; ~CRebootState (guess: the name, row 15), the same for CRebootState (table 0x48c600 (release); its functions 0x43d460..0x43d578 (release), st_reboot.cpp's) */
+
 /* @socom-skeleton body StartEngine__8COurGameFv */
+/* release 0x140610: deviating; no RestoreImage("RUN\\LOADING.RAW") (RebootIOP shows it now, with its own literal; this one, @2749 0x4444d0, is gone), zVid_Swap(false, true), two permanent valves "R_NAME_SIZE" (0x45ce78) and "MAX_CHAT_TEXT_LENGTH" (0x45ce90 (release)) made with 31 after the clock seed */
 bool COurGame::StartEngine()
 {
 	/* 0x140550 */
 	if (!CGame::StartEngine())
 		return false;
 
-	// Display loading screen
-	CVideo::RestoreImage("RUN\\LOADING.RAW"); /* port: binary has only RestoreImage__6CVideoFPc; 0x140550 passes one string (the ELF literal has a real backslash) */
-
-	// After the image is loaded into the back buffer,
-	// bring it to the main one
-	zVid_Swap(false, true); /* the release's arguments (0x14062c (release)): no buffer swap, the frame kicked */
+	/* The prototype displayed the loading screen here (RestoreImage("RUN\\LOADING.RAW")),
+	 * then swapped. The release shows it in CIOPManager::RebootIOP's first boot (zsys_init.cpp)
+	 * and here only kicks a frame without a buffer swap (0x14062c (release)). */
+	zVid_Swap(false, true);
 
 	zdb::CTexManager::m_texmanager.doAddBuffer("default", 0.0f, 1.0f);
 
@@ -203,6 +317,11 @@ bool COurGame::StartEngine()
 
 	if (sceCdReadClock(&clock))
 		srand(clock.second + clock.minute * 10000 + clock.hour * 100 + clock.day + clock.month + clock.year);
+
+	/* 0x1406d0 / 0x1406e4 (release): two permanent valves with the value 31. The first name is
+	 * the literal "R_NAME_SIZE" (0x45ce78 (release), its bytes as they are). */
+	CValve::Create("R_NAME_SIZE", 31, VALVE_TYPE::VTYPE_PERM);
+	CValve::Create("MAX_CHAT_TEXT_LENGTH", 31, VALVE_TYPE::VTYPE_PERM);
 
 	if (GetDatabase() != NULL && strlen(GetDatabase()) != 0)
 		theMission.PreOpen(GetDatabase());

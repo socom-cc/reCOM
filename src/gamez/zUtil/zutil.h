@@ -26,24 +26,19 @@ namespace zar
 
 class COutput;
 
-extern COutput* debug;
-
-void zUtilInit(const char* log);
+void zUtilInit(const char* log); /* empty in the release (0x31b3a0 (release)) */
 
 s32 _countKeys(zar::CKey* key);
 
+/* The release makes no COutput: its constructor, destructor and DumpLog and the `debug`
+ * pointer are gone (util_output.cpp); zUtilInit is empty. The members are the prototype's (no
+ * release code reads them). */
 class COutput
 {
-public:
-	COutput(const char* log, bool doLog);
-
-	static void DumpLog(const char* file);
 private:
 	bool m_doLog;
 	CFileIO* m_fileIO;
 	/* @socom-skeleton decl 7COutput */
-public:
-	~COutput();
 	/* @socom-skeleton end 7COutput */
 };
 /* @socom-skeleton decl 11CIOPManager */
@@ -57,7 +52,9 @@ public:
 		FirstBoot = 0,
 		Singleplayer = 1,
 		Multiplayer = 2,
-		NetConfig = 3
+		NetConfig = 3,
+		MainMenu = 4, /* release: new value; UIRebootIOP 0x1d1740 (release) passes 4 for its argument "MainMenu" (0x463978 (release)), as it passes 1 to 3 for "Singleplayer", "Multiplayer", "NetConfig" */
+		Shutdown = 5 /* release: new value; passed by zSysShutdown 0x30c310 (release) only, RebootIOP returns after the PreReboot callbacks (0x30c480 (release)); guess: the name */
 	};
 	enum RebootPhase
 	{
@@ -130,6 +127,8 @@ public:
 	bool Exists(const char *);
 	bool mkdir(const char *);
 	bool chdir(const char *);
+	bool CheckCard(bool poll); /* release 0x31e370, new; guess: the name (new-function-names.md row 204) */
+	static void ReInit(); /* release 0x31e880, new; static (its caller passes no object); guess: the name (row 205) */
 	static int m_initcount;
 	static int m_mod_mcman;
 	static int m_mod_mcserv;

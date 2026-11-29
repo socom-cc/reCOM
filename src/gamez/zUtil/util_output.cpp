@@ -17,21 +17,23 @@
 #include <algorithm> /* std::remove_if (UnRegisterRebootCallback) */
 
 /* @socom-skeleton stub debug */
-COutput *debug;
+/* release: removed; the log object pointer 0x47659c: zUtilInit no longer makes the log object, zUtilUninit no longer deletes it */
 
 /* @socom-skeleton body zUtilInit__FPCc */
+/* release 0x31b3a0: deviating; a bare return (jr ra; nop): no COutput made, no `debug` set */
 void zUtilInit(const char* log)
 {
-	/* 0x304510: logging on (li a2,1 at 0x304538) */
-	debug = new COutput(log, true);
+	/* 0x304510: debug = new COutput(log, true). The release (0x31b3a0 (release)) keeps the call
+	 * (main still passes gopt.doLog ? "ftslog.txt" : NULL, 0x14168c (release)) with an empty body. */
+	(void)log;
 }
 
 /* @socom-skeleton stub zUtilUninit__Fv */
+/* release 0x31b390: deviating; a bare return (jr ra; nop): no log object to delete */
 void zUtilUninit()
 {
-	/* 0x3044e0 (CGame::StopEngine) */
-	delete debug;
-	debug = NULL;
+	/* 0x3044e0 (CGame::StopEngine) deleted the log object and cleared `debug`; the release
+	 * keeps the call position in StopEngine with an empty body. */
 }
 
 /* @socom-skeleton stub RegisterRebootCallback__11CIOPManagerFPFQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv_bPv */
@@ -64,30 +66,10 @@ void CIOPManager::UnRegisterRebootCallback(int id)
 }
 
 /* @socom-skeleton body __ct__7COutputFPCcb */
-COutput::COutput(const char* file, bool doLog)
-{
-	m_doLog = doLog;
-	m_fileIO = new CFileIO();
-
-	if (file != NULL)
-	{
-		m_fileIO->Open(file, 0x1a); /* port: 0x3043f8 passes 0x1a */
-	}
-}
+/* release: removed; its only caller zUtilInit no longer makes the log object */
 
 /* @socom-skeleton body DumpLog__7COutputFPCc */
-void COutput::DumpLog(const char* file)
-{
-	return;
-}
+/* release: removed; main's guarded call (0x140d6c..0x140d80, on gopt.dumpLog) is gone and nothing else called it; it was empty */
 
 /* @socom-skeleton stub __dt__7COutputFv */
-COutput::~COutput()
-{
-	/* 0x304320: the log file closed (vtable +0xc) and its storage freed: operator delete
-	 * only (0x304354), no destructor (the port's inline ~CFileIO would Close again). The
-	 * ELF also zeroes its +0x4 word, which the port's layout lacks (no reader); m_doLog
-	 * (+0x8) is left */
-	m_fileIO->Close();
-	::operator delete(m_fileIO);
-}
+/* release: removed; its only caller zUtilUninit is empty now */

@@ -146,8 +146,8 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 			std::remove_if(m_reboot_callback_vec.begin(), m_reboot_callback_vec.end(), delflag),
 			m_reboot_callback_vec.end());
 
-		/* 0x30c480 (release): mode 5, which zutil.h's RebootMode does not name yet */
-		if (mode == (CIOPManager::RebootMode)5)
+		/* 0x30c480 (release): mode 5 (Shutdown; guess: the name, zutil.h) */
+		if (mode == CIOPManager::Shutdown)
 			return;
 	}
 
@@ -237,6 +237,7 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 		/* the loading screen, which the prototype showed from COurGame::StartEngine
 		 * (0x140550): shown by the swap, but no FIFO start and no frame packet (the second
 		 * argument false, 0x30c6a4 (release)) */
+		/* release 0x46f880: new; the string "RUN\\LOADING.RAW", this file's literal now, read only here (0x30c69c (release)); main.cpp's copy @2749 0x4444d0 is gone with StartEngine's call */
 		CVideo::RestoreImage("RUN\\LOADING.RAW");
 		zVid_Swap(true, false);
 	}
@@ -362,9 +363,9 @@ void zSysShutdown()
 	/* 0x30c310 (release): the IOP side shut down - RebootIOP's mode 5 runs the PreReboot
 	 * callbacks and returns - then the headset audio. Callers: Reboot (0x1416d0 (release)) and
 	 * the Init of CShutdownState and CRebootState (slot 2 of their tables). guess: the name
-	 * (new-function-names-2.md row 393); mode 5 has no name in zutil.h. Placed by the release's
-	 * address order (this file runs from high addresses to low). */
-	theIOPManager.RebootIOP((CIOPManager::RebootMode)5);
+	 * (new-function-names-2.md row 393); mode 5 is zutil.h's Shutdown (guess: that name too).
+	 * Placed by the release's address order (this file runs from high addresses to low). */
+	theIOPManager.RebootIOP(CIOPManager::Shutdown);
 	HeadsetAudioShutdown();
 }
 

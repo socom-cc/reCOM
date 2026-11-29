@@ -2609,7 +2609,6 @@ public:
 	static bool quadratic(float, float, float, float &, float &); /* 0x17e070 returns 0/1 (real roots); static: no this */
 	static int get_clock_direction(const CPnt3D *); /* 0x17de90: the clock hour 1..12; static: no this */
 	static bool CheckLineOfFire(const CEntity *, const CTarget *, float); /* 0x2e96d0 returns 0/1 */
-	static void plot_tick(float, bool);
 	static void PushLineColor(const CPnt3D &);
 	static void PopLineColor();
 	static void SetLineOpacity(float); /* static: 0x2e3320 uses no this */
@@ -2655,7 +2654,6 @@ public:
 	static float underfire_return;
 	static float underfire_thip_delta;
 	static float underfire_threshold;
-	static unsigned char visinfo;
 	static char isolate_character[32]; /* isolate_character__2ai 0x43a370 (32 bytes, zero): --isolate <name>; CMission::LoadVehicle loads only that character besides the player */
 };
 /* @socom-skeleton end 2ai */

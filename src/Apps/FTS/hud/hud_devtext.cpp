@@ -442,7 +442,7 @@ void CHUD::StatusLine()
 				strcat(lines[count - 1], text);
 			}
 
-			if (ai::visinfo)
+			if (0) /* port: ai::visinfo is gone in the release, as is this function (CHUD::StatusLine); a compile fix */
 			{
 				/* the awake hostile AIs that hold the seal on their target list: a bar of their
 				   visibility of it (green when visible, as TaskLineColor) and a line each */
@@ -488,7 +488,7 @@ void CHUD::StatusLine()
 			}
 		}
 
-		ai::plot_tick(rate, !m_pausetest.m_on);
+		/* port: ai::plot_tick(rate, !m_pausetest.m_on) was here; the release removed it (an empty function) with this one */
 	}
 	else if (gopt.doAssetReport)
 	{

@@ -55,7 +55,7 @@ The packets are 64-byte aligned in both executables (the gaps are padding).
 | 0x31fb20 | 0x308690 | `zVid_Init` | no `new CTTY` / theTerminal store; `blankDisplay` cleared; ztest offsets | as the release |
 | 0x31fb10 | 0x308660 | `zVid_Uninit` | a bare return (the terminal it deleted is gone) | empty |
 | 0x31fc50 | 0x3087e0 | `zvid_SetVideoMode` | DTV480P H-blank rate 31500.0 (0x46f61800 (release); was 28800.0 0x46e10000); the DISPLAY.DY shift also tests `display_height == 448` (0x31fe1c (release)); `zSysSetTimerRate()` (0x30be90 (release), zSystem) called last | the same |
-| 0x31ee50 | 0x307a40 | `zVid_Assert` | on failure only a call of 0x1416d0 (release) (`Reboot`, new, Apps/FTS main.cpp; new-function-names.md row 17); no FIFO end, no picframecode fill, no message, no terminal | the body is empty: the call is a comment until Apps/FTS writes Reboot |
+| 0x31ee50 | 0x307a40 | `zVid_Assert` | on failure only a call of 0x1416d0 (release) (`Reboot`, new, Apps/FTS main.cpp; new-function-names.md row 17); no FIFO end, no picframecode fill, no message, no terminal | the body is empty: the call is a comment until Apps/FTS writes Reboot. Done with Apps/FTS, 2026-11-28: it calls `Reboot()` (declared in zvid_init.cpp), the mark's words updated |
 | 0x31ee70 | 0x307b60 | `zVid_FrameRestore` | REF / DIRECT 8 (was 12): framecode's first packet only | 8 |
 | 0x31ed90 | 0x307980 | `zVid_ZTestOn` | REF / DIRECT 3 (was 5); `zVid.ztest_on` at +0x68 | the helper `zvid_kick_ref3` |
 | 0x31edf0 | 0x3079e0 | `zVid_ZTestOff` | the same with `ztest_off` at +0x6c | the same |
@@ -133,7 +133,9 @@ release removed: for the port to follow (not edited here).
   shows it now); CCoreState::Tick clears `zVid.blankDisplay` after a skipped swap;
   CCinematicState::UnInit sets it, CCinematicState::Init / UnInit call `zVid_SetOffset` /
   `zVid_SetScissorRect`, CCinematicState::Tick's flag and first argument; `Reboot` (0x1416d0
-  (release)), which zVid_Assert then calls.
+  (release)), which zVid_Assert then calls. Done with Apps/FTS, 2026-11-28: StartEngine's
+  RestoreImage deleted, Reboot written and called from zVid_Assert. The rest belongs to
+  Apps/FTS/state (none of it is in the top-level Apps/FTS files).
 - **Apps/FTS/state**: `CCinematicState::Tick` (0x17cf98 (release)) passes `(!flag, 1)`, the flag at
   gp-0x737c (release) cleared after, where the source passes `(true, true)`.
 
@@ -153,7 +155,7 @@ release removed: for the port to follow (not edited here).
 - The first swap divides by a `procTime` of 0 (limiter and dynamic LOD), as the release does.
 - The port still has COurGame::StartEngine's `RestoreImage`, so the loading screen is read twice
   until Apps/FTS is worked, and that swap no longer flips (`(false, true)`), so the second copy is
-  never shown.
+  never shown. (Gone with Apps/FTS, 2026-11-28: StartEngine no longer reads it.)
 - `blankDisplay` is set only by CCinematicState::UnInit and cleared only by CCoreState::Tick (and
   zVid_Init): neither writer is in the source yet, so the blanking path is not reached.
 - zSysFifoEnd also runs inside zVid_Swap's movie path, so the brightness sprite can be kicked twice
@@ -161,7 +163,8 @@ release removed: for the port to follow (not edited here).
 - Until the cinematic state calls `zVid_SetOffset` / `zVid_SetScissorRect`, finalcode's copy
   sprite keeps its full-screen defaults.
 - CCinematicState::Tick passes `true` where the release passes `!flag` (Other modules must follow).
-- A failed zVid_Assert does nothing in the port until Reboot exists (the release reboots).
+- A failed zVid_Assert does nothing in the port until Reboot exists (the release reboots). Reboot
+  exists since Apps/FTS, 2026-11-28: a failed assertion now reboots (stage4-Apps-FTS.md).
 
 ## Corrected on the way, not release changes
 

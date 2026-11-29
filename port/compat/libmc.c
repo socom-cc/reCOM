@@ -328,3 +328,11 @@ int sceMcSync(int mode, int *cmd, int *result)
     }
     return ret;
 }
+
+/* sceMcEnd (Sony 0x170a38 (release), exact with 0x171228): Sony's deletes the library's own
+ * semaphore when it has one and answers 1; it does not unbind the card server. The release's
+ * CMemCard::Uninit calls it before each module unload. The layer has no semaphore: nothing to do. */
+int sceMcEnd(void)
+{
+    return 1;
+}

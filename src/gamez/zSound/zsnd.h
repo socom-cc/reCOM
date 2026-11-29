@@ -171,6 +171,7 @@ public:
 	static int m_num_sounds_playing;
 	static int m_num_streams_used;
 	/* @socom-skeleton end 4CSnd */
+	virtual void SetDialogMode(); /* release: new virtual, slot +0x2c of the CSnd table 0x48a4a0 (release) (9 slots -> 10); defined in gamez/zCharacter/char_type.cpp (0x24bcf0 (release)), where the release has it; guess: the name (name sheet row 41), which misdescribes the body: it sets m_type = SND_DEATH_DAMAGE. CSndGroup's override 0x307350 (release) is zSound's to write */
 };
 
 /* DWARF CSndInstance, 40 bytes, no base class: one playing (or pending) sound. m_handle

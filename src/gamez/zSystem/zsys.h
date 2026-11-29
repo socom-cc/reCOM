@@ -123,6 +123,11 @@ struct twelve
 	u32 dummy[2];
 };
 
+/* The release's pools raise this mark past every page they make (init_page); operator delete
+ * (main.cpp) tries the pools only below it. Defined in main.cpp (0x48d208 (release)); guess: the
+ * name and the type. */
+extern void* zmalloc_pool_top;
+
 template<typename T>
 class _zmalloc
 {
@@ -138,12 +143,20 @@ public:
 		init_page();
 	}
 
-	/* init_page (0x141870 four / 0x141930 twelve): one page of m_size records, chained into the free list. */
+	/* init_page (0x141870 four / 0x141930 twelve): one page of m_size records, chained into the free list.
+	 * The release (0x142300 four / 0x1423e0 twelve (release)): the line tag 106 (was 0x4c), and
+	 * zmalloc_pool_top raised to the page's "end" when below it: the end counted in records of
+	 * m_size * sizeof(T) (bytes taken as records, 0x142338 (release) shifts m_size by 4 for four),
+	 * the mark set 4 records past it (0x14234c (release)). guess: the spelling. */
 	void init_page()
 	{
-		T* p = (T*)_calloc(sizeof(T), m_size, "main.cpp", 0x4c);
+		T* p = (T*)_calloc(sizeof(T), m_size, "main.cpp", 106);
 		m_page = p;
 		m_head = p;
+
+		T* end = m_page + m_size * sizeof(T);
+		if (zmalloc_pool_top < (void*)end)
+			zmalloc_pool_top = end + 4;
 
 		for (u32 i = 0; i < m_size - 1; i++)
 		{
@@ -156,7 +169,8 @@ public:
 	}
 
 	/* acquire (0x141710 four / 0x1417a0 twelve; inlined into operator new): pop a record of exactly
-	 * m_bytes; when the page is exhausted, count the overflow and fall back to the heap. */
+	 * m_bytes; when the page is exhausted, count the overflow and fall back to the heap. The
+	 * release (0x142ea0 four / 0x142e10 twelve (release)): the line tag 136 (was 0x5f). */
 	T* acquire(size_t size)
 	{
 		if (size != m_bytes)
@@ -165,7 +179,7 @@ public:
 		if (m_head == NULL)
 		{
 			m_overflow++;
-			return (T*)_malloc(sizeof(T), "main.cpp", 0x5f);
+			return (T*)_malloc(sizeof(T), "main.cpp", 136);
 		}
 
 		m_count++;
@@ -178,19 +192,9 @@ public:
 		return p;
 	}
 
-	/* release (0x140460 four / 0x1404b0 twelve; inlined into operator delete): only addresses inside
-	 * the page go back on the free list. */
-	bool release(T* page)
-	{
-		if (page < m_page || page >= m_tail)
-			return false;
-
-		m_count--;
-		page->next = m_head;
-		m_head = page;
-		return true;
-	}
-private:
+	/* release (0x140460 four / 0x1404b0 twelve) is gone in the release: its body is written out
+	 * in operator delete (main.cpp), which the release inlines into the deleting destructors. */
+public: /* port: unproven access - the release's operator delete (main.cpp 0x141780 (release)) reads the pages and lists */
 	T* m_page;
 	T* m_head;
 	T* m_tail;

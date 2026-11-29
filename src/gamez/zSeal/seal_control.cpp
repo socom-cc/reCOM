@@ -384,7 +384,7 @@ void CSealCtrl::OnSetHealth(float, float)
 	/* 0x287d30: the character's hurt sound (0x39); a local body's pad rumbles (low 0.18 s at
 	 * 175, high 0.04 s; SetLowRumbleTime / SetHighRumbleTime inline). ELF: also when the
 	 * health rises. */
-	PlayAiSound((CHARACTER_SOUND)0x39);
+	PlayAiSound((CHARACTER_SOUND)58); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 0x39 */
 
 	if (!IsRemote())
 	{
@@ -406,9 +406,9 @@ void CSealCtrl::OnDeath()
 	if (type != 6)
 	{
 		if (type == 3 || type == 2 || type == 1)
-			PlayAiSound((CHARACTER_SOUND)59);
+			PlayAiSound((CHARACTER_SOUND)60); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 59 */
 		else
-			PlayAiSound((CHARACTER_SOUND)58);
+			PlayAiSound((CHARACTER_SOUND)59); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 58 */
 	}
 
 	seal = static_cast<CZSealBody *>(m_entity);

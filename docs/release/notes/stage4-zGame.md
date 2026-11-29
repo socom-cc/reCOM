@@ -75,7 +75,9 @@ Mark: `/* release 0x30c3c0: deviating; ... */` under its fence. zSystem is not i
     them where RebootIOP's comments say. Done with zSystem, 2026-11-28 (written in
     zsys_bench.cpp; the lgAud functions they call wait for a port stub, stage4-zSystem.md).
 - **gamez/zUtil** (`zutil.h`, `CIOPManager::RebootMode`): values 4 and 5 (names unknown; 5 is
-  the shut-down's, passed by 0x30c310 (release)).
+  the shut-down's, passed by 0x30c310 (release)). Done with zUtil, 2026-11-28: `MainMenu = 4`
+  (UIRebootIOP's argument string), `Shutdown = 5` (guess: the name); RebootIOP and zSysShutdown
+  use the name.
 - **gamez/zVideo** (`zvid.h`, `zvid_init.cpp`): `zVid_Swap` gains a second bool (when set, the
   FIFO enable and frame-packet kick at the end; the terminal render is gone); RebootIOP passes
   (true, false), COurGame::StartEngine (0x140610 (release)) passes (false, true). Done with
@@ -83,7 +85,8 @@ Mark: `/* release 0x30c3c0: deviating; ... */` under its fence. zSystem is not i
 - **Apps/FTS** (`main.cpp`, `COurGame::StartEngine`, 0x140610 (release), deviating): the
   `RestoreImage("RUN\\LOADING.RAW")` call is gone (moved into RebootIOP) and `zVid_Swap(true)` is
   now `zVid_Swap(false, true)`. The call's arguments: done with zVideo, 2026-11-28 (a compile
-  fix); the RestoreImage call still waits for Apps/FTS.
+  fix); the RestoreImage call still waits for Apps/FTS. Done with Apps/FTS, 2026-11-28: the call
+  deleted, the function marked (stage4-Apps-FTS.md).
 
 ## Corrected on the way, not release changes
 

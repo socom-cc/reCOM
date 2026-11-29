@@ -342,16 +342,20 @@ public:
 		m_refpt_m = CPnt3D::zero;
 		m_norm_w = CPnt3D::zero;
 		m_int_w = CPnt3D::zero;
+		m_tick_count = 0;
 		m_refvec_m = CPnt3D::zero;
 		m_target_refpt_m = CPnt3D::zero;
 	}
 
+	/* 64 bytes in the prototype, 68 in the release (CZBodyAnimBlend 132 -> 136 bytes:
+	 * operator new(136) in RTArray<CZBodyAnimBlend> 0x1e580c (release)) */
 	CPnt3D m_refpt_m;        /* +0x0 */
 	CZBodyAnimBlend* m_blend; /* +0xc */
 	CPnt3D m_norm_w;          /* +0x10 */
-	CPnt3D m_int_w;           /* +0x1c */
-	CPnt3D m_refvec_m;        /* +0x28 */
-	CPnt3D m_target_refpt_m;  /* +0x34 */
+	s32 m_tick_count;         /* release: new member at +0x1c; zeroed with the others (RTArray<CZBodyAnimBlend> 0x1e5868, CZBodyAnimBlend::Clear 0x1e116c, Reset 0x1e23d8, CBody::PushBlend 0x1e37fc (release)), incremented once per CZSealBody::HomingTick (0x2af438 (release)). guess: the name and s32 */
+	CPnt3D m_int_w;           /* +0x1c; release: moved to +0x20 */
+	CPnt3D m_refvec_m;        /* +0x28; release: moved to +0x2c */
+	CPnt3D m_target_refpt_m;  /* +0x34; release: moved to +0x38 */
 };
 
 struct ANIMSET_PARAMS
@@ -1581,7 +1585,7 @@ public:
 	/* @socom-skeleton end 15CActiveAnimPool */
 };
 
-/* DWARF CZBodyAnimBlend (132 bytes) */
+/* DWARF CZBodyAnimBlend (132 bytes); 136 in the release (its CHoming grew by a word) */
 class CZBodyAnimBlend
 {
 public:

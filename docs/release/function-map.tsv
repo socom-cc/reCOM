@@ -45,7 +45,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x142bf0	252	deviating	0x142090	152	allocate__Q23std12allocator<c>FUiPCv	authored	-	src/Apps/FTS/main.cpp	0.594	0.574	0.653	+100	call	-	-
 0x142cf0	140	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	-	owner-guess	Apps/FTS
 0x142d80	140	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	owner-guess	Apps/FTS
-0x142e10	140	unsure	0x1417a0	140	acquire__17_zmalloc<6twelve>FUi	authored	-	src/Apps/FTS/main.cpp	0.971	1.000	1.000	+0	global	ambiguous,imm-only,moved	-
+0x142e10	140	deviating	0x1417a0	140	acquire__17_zmalloc<6twelve>FUi	authored	-	src/Apps/FTS/main.cpp	0.971	1.000	1.000	+0	settled	moved	-
 0x142ea0	140	deviating	0x141710	140	acquire__15_zmalloc<4four>FUi	authored	-	src/Apps/FTS/main.cpp	0.971	1.000	1.000	+0	settled	moved	-
 0x142f30	8	exact	0x142130	8	__ct__Q23std12allocator<c>FRCQ23std12allocator<c>	unknown	-	src/Apps/FTS/main.cpp	1.000	1.000	1.000	+0	call	-	-
 0x142f40	32	exact	0x142160	32	_dpflt	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
@@ -5827,7 +5827,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x31b2d0	88	exact	0x304420	88	UnRegisterRebootCallback__11CIOPManagerFi	authored	-	src/gamez/zUtil/util_output.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x31b330	96	exact	0x304480	96	RegisterRebootCallback__11CIOPManagerFPFQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv_bPv	authored	-	src/gamez/zUtil/util_output.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x31b390	8	deviating	0x3044e0	36	zUtilUninit__Fv	authored	-	src/gamez/zUtil/util_output.cpp	0.182	0.182	0.182	-28	settled	-	-
-0x31b3a0	8	exact	0x304390	8	DumpLog__7COutputFPCc	authored	-	src/gamez/zUtil/util_output.cpp	1.000	1.000	1.000	+0	exact-caller	moved	-
+0x31b3a0	8	deviating	0x304510	68	zUtilInit__FPCc	authored	-	src/gamez/zUtil/util_output.cpp	0.105	0.105	0.105	-60	settled	-	-
 0x31b3b0	100	exact	0x304560	100	remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid	authored	-	src/gamez/zUtil/util_output.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x31b420	1180	exact	0x3045d0	1180	insert__Q23std92__vector_imp<Q211CIOPManager11CRegistrant,Q23std39allocator<Q211CIOPManager11CRegistrant>,0>FPQ211CIOPManager11CRegistrantUiRCQ211CIOPManager11CRegistrant	authored	-	src/gamez/zUtil/util_output.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x31b8c0	92	exact	0x304a70	92	remove_copy_if<PQ211CIOPManager11CRegistrant,PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid	authored	-	src/gamez/zUtil/util_output.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -9612,10 +9612,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x432590	160	deviating	0x3b2b00	96	MediusVersionClient	provider	Medius	-	0.750	0.750	0.750	+64	global	moved	-
 0x432630	12	deviating	0x420fc0	8	KM_GetSoftwareID	provider	Medius	-	0.400	0.400	0.800	+4	call	moved	-
 0x43263c	280	exact	0x420fc8	280	KM_GetSoftwareKeyPair	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
-0x432760	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x432770	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x432780	136	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x432810	120	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x432760	8	new	-	-	-	-	-	src/Apps/FTS/state/st_shutdown.cpp	-	-	-	-	settled	copy,owner-settled	-
+0x432770	8	new	-	-	-	-	-	src/Apps/FTS/state/st_shutdown.cpp	-	-	-	-	settled	copy,owner-settled	-
+0x432780	136	new	-	-	-	-	-	src/Apps/FTS/state/st_shutdown.cpp	-	-	-	-	settled	owner-settled	-
+0x432810	120	new	-	-	-	-	-	src/Apps/FTS/state/st_shutdown.cpp	-	-	-	-	settled	owner-settled	-
 0x432890	256	exact	0x3f6920	256	PTTServer_Init__Fv	provider	libptt	-	1.000	1.000	1.000	+0	exact	moved	-
 0x432990	80	exact	0x3f6a20	80	PTTServer_Shutdown__Fv	provider	libptt	-	1.000	1.000	1.000	+0	exact	moved	-
 0x4329e0	132	exact	0x3f6a70	132	PTTServer_IsNewCallOk__Fv	provider	libptt	-	1.000	1.000	1.000	+0	exact	moved	-
@@ -9680,10 +9680,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x43c140	924	deviating	0x3f4f20	1292	tbdm___FPfPiPiPiPfPiPiPi	provider	libptt	-	0.141	0.307	0.592	-368	settled	moved	-
 0x43c4e0	2572	deviating	0x3f5430	3164	voicin___FPiPfPfPiPiPfPfPiPfPiPiPiP19lpc10_encoder_state	provider	libptt	-	0.181	0.208	0.411	-592	settled	moved	-
 0x43cef0	1380	deviating	0x3f6090	2184	vparms___FPiPfPfPiPiPfPiPiPiPiPfPfPfPf	provider	libptt	-	0.114	0.207	0.364	-804	settled	moved	-
-0x43d460	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x43d470	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x43d480	128	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43d500	120	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x43d460	8	new	-	-	-	-	-	src/Apps/FTS/state/st_reboot.cpp	-	-	-	-	settled	copy,owner-settled	-
+0x43d470	8	new	-	-	-	-	-	src/Apps/FTS/state/st_reboot.cpp	-	-	-	-	settled	copy,owner-settled	-
+0x43d480	128	new	-	-	-	-	-	src/Apps/FTS/state/st_reboot.cpp	-	-	-	-	settled	owner-settled	-
+0x43d500	120	new	-	-	-	-	-	src/Apps/FTS/state/st_reboot.cpp	-	-	-	-	settled	owner-settled	-
 0x43d578	488	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
 0x43d760	164	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
 0x43d808	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libusbkb
@@ -10016,8 +10016,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2fcc00	204	erase__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1P1	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2fe9a0	112	SetXSpacing__7C2DFontFf	authored	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	-	-	-
 -	-	removed	0x304320	108	__dt__7COutputFv	authored	-	src/gamez/zUtil/util_output.cpp	-	-	-	-	-	-	-
+-	-	removed	0x304390	8	DumpLog__7COutputFPCc	authored	-	src/gamez/zUtil/util_output.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3043a0	116	__ct__7COutputFPCcb	authored	-	src/gamez/zUtil/util_output.cpp	-	-	-	-	-	-	-
--	-	removed	0x304510	68	zUtilInit__FPCc	authored	-	src/gamez/zUtil/util_output.cpp	-	-	-	-	-	-	-
 -	-	removed	0x308f40	228	Render__4CTTYFv	authored	-	src/gamez/zVideo/zvid_draw.cpp	-	-	-	-	-	-	-
 -	-	removed	0x309030	324	Print__4CTTYFPci	authored	-	src/gamez/zVideo/zvid_draw.cpp	-	-	-	-	-	-	-
 -	-	removed	0x309180	116	__dt__4CTTYFv	authored	-	src/gamez/zVideo/zvid_draw.cpp	-	-	-	-	-	-	-
