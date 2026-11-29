@@ -2555,7 +2555,11 @@ f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *scr
 		CQuat spin;
 		spin.Exp(&exponent);
 		CQuat rotation;
-		spin.Mul(reinterpret_cast<const CQuat*>(block), &rotation);
+		/* port: the record's quaternion copied out first: the command data need not be 16-aligned
+		 * as CQuat is (the ELF passes block itself) */
+		CQuat base;
+		memcpy(&base, block, sizeof(base));
+		spin.Mul(&base, &rotation);
 		rotation.Normalize();
 		node->SetRotation(rotation);
 	}

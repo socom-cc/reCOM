@@ -1247,7 +1247,7 @@ unsigned char rsaKeyPair[128];
 }
 
 /* @socom-skeleton stub net_init_thread_stack */
-unsigned char net_init_thread_stack[102404];
+unsigned char net_init_thread_stack[102404] __attribute__((aligned(16))); /* port: a thread stack must be quadword aligned (the ELF places it at 0x513b30; the port's link put it at 8 mod 16); 16-aligned locals (CQuat, CMatrix) rely on it */
 
 /* port: forward declarations of this unit's functions (the definitions below run from the highest
  * address down) */

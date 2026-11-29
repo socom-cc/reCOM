@@ -49,7 +49,7 @@ CGameName OurGameName;
 static int NetTickSleepTime;
 
 /* @socom-skeleton stub net_tick_thread_stack */
-unsigned char net_tick_thread_stack[69632];
+unsigned char net_tick_thread_stack[69632] __attribute__((aligned(16))); /* port: a thread stack must be quadword aligned (the ELF places it at 0x4c5d60); 16-aligned locals (CQuat, CMatrix) rely on it */
 
 /* @socom-skeleton body __ct__5CGameFv */
 CGame::CGame()

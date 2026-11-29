@@ -305,6 +305,13 @@ public:
 	/* @socom-skeleton end 6CPnt4D */
 };
 
+/* CQuat and CMatrix are 16-aligned types in both executables (the DWARF's members after a
+ * shorter one sit at the next multiple of 16: CEntity +0x50 / +0x70, CZBodyPart +0x40, CSealCtrl
+ * +0x210, CCoreState +0x20, CLightMap +0x110, CClutterAnimManager +0x10, CZNewHudMap +0x90, every
+ * holder's size a multiple of 16; the release keeps CEntity +0x50 / +0x70 and CTurret +0x260 where
+ * the members before them moved), while CPnt4D, also 16 bytes of floats, is not (CWind +0x1c,
+ * SequenceEntry +0x4): no size rule of the compiler, so the alignment is the classes' own. One
+ * spelling for both compilers (Metrowerks and GCC both take the attribute) */
 class CQuat
 {
 public:
@@ -337,7 +344,7 @@ public:
 	void Ln(CPnt3D *);
 	static const CQuat zero; /* 16 bytes; CQuat per __sinit_zmath_main.cpp stores (was int[4]) */
 	/* @socom-skeleton end 5CQuat */
-};
+} __attribute__((aligned(16)));
 
 class CMatrix
 {
@@ -389,7 +396,7 @@ public:
 	CQuat * ToQuat(CQuat *) const;
 	void ToEuler(CPnt3D *) const;
 	/* @socom-skeleton end 7CMatrix */
-};
+} __attribute__((aligned(16))); /* 16-aligned as CQuat (above) */
 
 class CBBox
 {

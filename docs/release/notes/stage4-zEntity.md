@@ -70,6 +70,10 @@ Why the port's CEntity is 456 bytes (now 468), not 272:
 - 272 + 200 - 16 = 456. The new `m_posW` filled padding in the executables, but GCC has no padding
   there: 468. No code depends on an absolute offset (the offsets in this note are the
   executables').
+- 2026-11-29 (socom-release-align-a1): zMath now declares `CQuat` and `CMatrix` 16-aligned
+  (`stage4-zMath.md`, "CQuat and CMatrix are 16-aligned"): the port's CEntity is 480 bytes and
+  every member offset from `m_quat` (+0x50) to `m_SOPList` (+0xe8) is the executables'; the
+  strings alone make the size differ (272 + 200, rounded to 16).
 
 ### CEntity's table (18 -> 21 slots)
 

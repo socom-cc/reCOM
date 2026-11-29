@@ -40,6 +40,11 @@ The header carries a `release:` mark at each moved, retyped, new member and a li
 one. `CTurretDef` stays 400 bytes (Init's stride, the exact `CTurret::Init(const char*, const
 char*)` pair).
 
+Port size (socom-release-align-a1, 2026-11-29): with `CMatrix` 16-aligned (`stage4-zMath.md`,
+"CQuat and CMatrix are 16-aligned") the port's CTurret is 960 bytes (was 956), `m_mtw` at +0x320
+(was +0x31c), 16-aligned as in the executables; the offset differs from +0x260 by the port's larger
+CEntity (480 bytes against 272: the 24-byte strings).
+
 The turret's table `__vt__7CTurret` (0x473090 / 0x48aaf0 (release)) has 21 slots, was 18: the
 three new CEntity virtuals (0x1f38f0 after PostTick, 0x1efcf0 and 0x1efcd0 after GetTargetPosW)
 shift ComputeNextPosition to slot +0x28 and the later CEntity slots by 3. Named in the ctor's

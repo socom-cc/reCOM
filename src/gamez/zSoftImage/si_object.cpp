@@ -165,6 +165,14 @@ CPnt3D * CZSIObject::GetPosRaw(int a, int b, float t, CPnt3D *out)
 	return out;
 }
 
+/* port: one rotation key copied out byte-wise. Read leaves m_rotations inside the script data
+ * at 4 + 12 * positions (4-aligned only) and the ELF copies the keys with single-float loads;
+ * CQuat is a 16-aligned type, so a plain copy may use 64-bit loads, which fault there */
+static inline void si_rot_key(const CQuat *rotations, s32 key, CQuat *out)
+{
+	memcpy(out, reinterpret_cast<const u8 *>(rotations) + key * sizeof(CQuat), sizeof(CQuat));
+}
+
 /* @socom-skeleton stub GetRotRaw__10CZSIObjectFiifP5CQuat */
 CQuat * CZSIObject::GetRotRaw(int a, int b, float t, CQuat *out)
 {
@@ -178,12 +186,14 @@ CQuat * CZSIObject::GetRotRaw(int a, int b, float t, CQuat *out)
 
 	if (t < 0.01f || !(t <= 0.99000001f /* 0x3f7d70a4 */))
 	{
-		*out = m_rotations[t < 0.5f ? a : b];
+		si_rot_key(m_rotations, t < 0.5f ? a : b, out);
 		return out;
 	}
 
-	CQuat qa = m_rotations[a];
-	CQuat qb = m_rotations[b];
+	CQuat qa;
+	CQuat qb;
+	si_rot_key(m_rotations, a, &qa);
+	si_rot_key(m_rotations, b, &qb);
 	qa.Slerp(&qb, t, out);
 	return out;
 }
@@ -208,7 +218,7 @@ CQuat * CZSIObject::GetRotFast(int a, int b, float t, CQuat *out)
 	if (m_constRot)
 		key = 0;
 
-	*out = m_rotations[key];
+	si_rot_key(m_rotations, key, out);
 	return out;
 }
 
