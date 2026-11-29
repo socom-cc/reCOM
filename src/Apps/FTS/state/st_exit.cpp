@@ -284,7 +284,7 @@ bool CExitState::Tick(float dT)
 	m_menu->Tick(dT);
 	m_menu->Draw2dOnly();
 	zSysFifoEnd();
-	zVid_Swap(true);
+	zVid_Swap(true, true); /* the release's arguments (0x33b348 (release)) */
 	return false;
 }
 

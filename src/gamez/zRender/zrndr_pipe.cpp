@@ -478,7 +478,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	   buffer half in use. */
 	numCharactersRendered = 0;
 	u32 alphaBuf = 0;
-	CBench::drawTimeX[0] = RenderWorldBenchTime();
 
 	m_delayedNodeNum = 0;
 	m_texLoadIdx = 0;
@@ -542,7 +541,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		zSysFifoKick(m_camera->GetVuMtxSet(), 0x19);
 	}
 
-	CBench::drawTimeX[0] = RenderWorldBenchTime();
 	m_alpha.m_camera = m_camera;
 	m_drawCharacters = false;
 
@@ -552,7 +550,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	camera = m_camera;
 	grid->SetTraversalBoundaryOrdered((CPnt3D*)camera->m_matrix.m_matrix[3], camera->m_fullfrustum, camera->m_fullfrustum_points, false);
 	zdb::CGridAtom* atom = grid->StartTraversalOrdered();
-	CBench::drawTimeX[1] = RenderWorldBenchTime();
 #ifdef SOCOM_PORT
 	{
 		static int portTraced = 0; /* port: boot trace of the first walks */
@@ -649,7 +646,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	}
 
 	zdb::CVisual::m_applyShadow = false;
-	CBench::drawTimeX[2] = RenderWorldBenchTime();
 
 	/* the remaining rings */
 	bool farClip = m_world->m_numNoFarClipNodes != 0;
@@ -698,7 +694,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		atom = grid->GetNextAtomOrdered();
 	}
 
-	CBench::drawTimeX[3] = RenderWorldBenchTime();
 
 	if (world->m_landmarks.size() != 0)
 	{
@@ -727,10 +722,8 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		zdb::CVisual::LandmarkEnable(false);
 	}
 
-	CBench::drawTimeX[4] = RenderWorldBenchTime();
 	Particle::Render();
 	m_alpha.m_dyntexlist.Add(Particle::GetDynTexList());
-	CBench::drawTimeX[5] = RenderWorldBenchTime();
 
 	m_drawCharacters = true;
 
@@ -819,7 +812,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	if (m_assetAlpha != NULL)
 		RenderWorldTexLoad(this, m_assetAlpha, &assetWait[zdb::ALPHA]);
 
-	CBench::drawTimeX[6] = RenderWorldBenchTime();
 
 	zdb::CGSTexBuffer* buffer = m_assetCommon;
 
@@ -841,7 +833,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	}
 
 	zdb::CVisual::m_adjustBilinearRange = 0.0f;
-	CBench::drawTimeX[7] = RenderWorldBenchTime();
 
 	m_assetHUD1 = RenderWorldTexBuffer(zdb::CTexManager::TexPhase[zdb::HUDSET1][alphaBuf ^ 1]);
 
@@ -861,7 +852,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	CStack::m_top--;
 
 	zdb::CVisual::m_stack_vid.pop_back();
-	CBench::drawTimeX[8] = RenderWorldBenchTime();
 
 	return alphaBuf;
 }
@@ -1052,7 +1042,6 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 	if (node->m_apply_clip && !m_camera->CanSeeRegion(1 << node->m_region_shift))
 		return;
 
-	CBench::countNodes++;
 	CMatrix* matrix = stack.Multiply(&node->m_matrix, true);
 
 	if (fov != zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_IN)
@@ -1162,7 +1151,6 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 	if (!node->m_active)
 		return;
 
-	CBench::countNodes++;
 	zdb::CMesh* own = node->GetMesh();
 
 	if (own != NULL)
@@ -1493,7 +1481,6 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 	bool result = true;
 	u32 drawn = 0;
 
-	CBench::countRenderNodes++;
 	f32 opacity = m_opacity_stack[m_opacity_stack_index];
 
 	for (u32 i = 0; i < node->m_visual.size(); i++)
@@ -1564,7 +1551,6 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 			}
 
 			visual->Render(modelToWorld);
-			CBench::countVisuals++;
 		}
 		else if (!(opacity <= 0.0078125f)) /* 0x24280c: the ELF's form */
 		{
@@ -1592,7 +1578,6 @@ void CPipe::CAlpha::Add(zdb::CNode *atom, zdb::CNode *node, zdb::CVisual *visual
 	if (!(entry < m_visualList + 2000))
 		return;
 
-	CBench::countAlphaNodes++;
 	sceVu0CopyMatrix(entry->m_matrix.m_matrix, CStack::m_top->m_matrix);
 	entry->m_atom = atom;
 	entry->m_node = node;
@@ -1690,7 +1675,6 @@ void CPipe::CAlpha::Render()
 
 			zdb::CVisual::m_GlobalLightScale = entry->m_globalLightScale;
 			visual->VuUpdate(entry->m_opacity);
-			CBench::countAlphaVisuals++;
 			zdb::CVisual::m_stack_vid.pop_back();
 		}
 
@@ -1727,7 +1711,6 @@ void CPipe::RenderUiNodeRecursive(zdb::CNode* node)
 	if (!node->m_active) /* 0x241adc: inactive nodes are skipped (the test was inverted) */
 		return;
 
-	CBench::countNodes++;
 
 	zdb::CVisual::m_stack_vid.push_back(node->m_vid);
 	stack.Multiply(&node->m_matrix, true);

@@ -206,7 +206,7 @@ bool CCinematicState::Tick(float dT)
 	}
 
 	CMPEG::Tick(zVid.renderBuf);
-	zVid_Swap(true);
+	zVid_Swap(true, true); /* the release passes (!flag, true) with a new flag of CCinematicState (0x17cf98 (release)); the first argument waits for Apps/FTS */
 	return false;
 }
 
@@ -390,44 +390,37 @@ bool CCoreState::Tick(f32 dT)
 	CInput::Tick(dT);
 	recoTick();
 	m_hud->PreDITick(dT);
-	CBench::preTask = CoreTickBenchTime();
 
 	if (!recoIsRecognizing() && !m_hud->PauseGame())
 		zTaskScheduler.Tick(dT);
 
-	CBench::postTask = CoreTickBenchTime();
 #ifdef SOCOM_PORT
 	if (portTrace)
 		SOCOM_PORT_TRACE("CORE: frame %u tasks done", socom_port_core_frame);
 #endif
 	appCamera->Tick(dT);
-	CBench::postAppCamTick = CoreTickBenchTime();
 
 	if (OurGameName.m_game_name == nameFTS)
 		CameraZoom::Tick(dT);
 
 	camera->Update(zdb::ZCAM_NORMAL);
-	CBench::postCamUpdate = CoreTickBenchTime();
 	m_hud->PostDITick(dT);
-	CBench::inputTime = CoreTickBenchTime();
 	zSysFifoEnd();
 
 	if (m_skip_swap > 0)
 	{
 		m_skip_swap--;
-		zVid_Swap(false);
+		zVid_Swap(false, true); /* the release's second argument (0x17c3fc (release)); it then clears zVid.blankDisplay (0x17c40c (release)), not written here yet */
 	}
 	else
 	{
-		zVid_Swap(true);
+		zVid_Swap(true, true); /* 0x17c410 (release) */
 	}
 
-	CBench::swapTime = CoreTickBenchTime();
 
 	if (gopt.doHud)
 		m_hud->GetAssetReport();
 
-	CBench::Reset();
 
 	zdb::CNode* node = appCamera->m_entity->GetNode();
 	bool active = false;
@@ -451,16 +444,14 @@ bool CCoreState::Tick(f32 dT)
 			SOCOM_PORT_TRACE("CORE: frame %u pipe: %u node atoms, %u cells (%u with a visual), %u atoms without visuals, %u region-culled, %u FOV-culled, %u RenderVisual, %u CVisual::Render",
 				socom_port_core_frame, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]);
 		}
-		SOCOM_PORT_TRACE("CORE: frame %u RenderWorld returned %d (nodes %u render %u visuals %u alpha %u; frustum %d; eye %d %d %d)",
-			socom_port_core_frame, oddeven, CBench::countNodes, CBench::countRenderNodes, CBench::countVisuals,
-			CBench::countAlphaNodes, camera->m_fullfrustum_points, (int)camera->m_matrix.m_matrix[3][0],
+		SOCOM_PORT_TRACE("CORE: frame %u RenderWorld returned %d (frustum %d; eye %d %d %d)", /* the CBench counts are gone with the class (release) */
+			socom_port_core_frame, oddeven, camera->m_fullfrustum_points, (int)camera->m_matrix.m_matrix[3][0],
 			(int)camera->m_matrix.m_matrix[3][1], (int)camera->m_matrix.m_matrix[3][2]);
 #endif
 
 	if (appCamera->m_camera_mode == PLAYER_CAM_STATE::cam_mode_FP)
 		node->SetActive(active);
 
-	CBench::drawTime = CoreTickBenchTime();
 
 	if (gopt.doHud)
 	{
@@ -479,10 +470,8 @@ bool CCoreState::Tick(f32 dT)
 		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), &assetWait[zdb::WORLD]);
 		thePipe.FIFO_Signal(thePipe.m_assetHUDX);
 		theHUD->DrawPhase(zdb::HUDSETSMALL, camera);
-		CBench::postHUDTick = CoreTickBenchTime();
 
 		hud->m_mapcompass.Draw(camera);
-		CBench::postCompassTick = CoreTickBenchTime();
 
 		if (!hud->PauseGame())
 			hud->m_FlashFXVector.Tick(dT);
@@ -496,7 +485,6 @@ bool CCoreState::Tick(f32 dT)
 		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), &assetWait[zdb::WORLD]);
 	}
 
-	CBench::twoDTime = CoreTickBenchTime();
 #ifdef SOCOM_PORT
 	if (portTrace)
 		SOCOM_PORT_TRACE("CORE: frame %u done", socom_port_core_frame);

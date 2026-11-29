@@ -44,12 +44,15 @@ void CVideo::Clear(unsigned char r, unsigned char g, unsigned char b, unsigned c
 extern unsigned char brightnesscode[128]; /* zvid_init.cpp */
 
 /* @socom-skeleton stub Brightness__6CVideoFf */
+/* release 0x31eb90: deviating; the sprite alpha is 204.8 (was 127) x the distance from 0.5, ALPHA_1 and RGBAQ at brightnesscode +0x30 / +0x50 (were +0x20 / +0x40) */
 void CVideo::Brightness(float value)
 {
-	/* 0x307790: the brightness packet's ALPHA_1 value (+0x20: 0x46 darker, 0x49 brighter) and
-	 * sprite alpha (+0x40, RGBAQ A: 127 x the distance from 0.5; 128 at 0.5 or when it rounds
-	 * to 0 darker), written through the uncached mirror. ELF quirk kept: nothing sends
-	 * brightnesscode (no other code reference), so the tuner changes nothing on screen. */
+	/* 0x307790: the brightness packet's ALPHA_1 value (0x46 darker, 0x49 brighter) and
+	 * sprite alpha (RGBAQ A: a factor x the distance from 0.5; 128 at 0.5 or when it rounds
+	 * to 0 darker), written through the uncached mirror. The prototype never sent
+	 * brightnesscode; the release does (ApplyBrightness, from zSysFifoEnd), with the factor
+	 * 204.8 (0x434ccccd (release), was 127.0) and the two values one register further in
+	 * (the packet's new ZBUF_1). */
 	if (value == 0.5f)
 	{
 		m_brightness = 128;
@@ -60,18 +63,36 @@ void CVideo::Brightness(float value)
 
 		if (value < 0.0f)
 		{
-			m_brightness = (u32)(127.0f * -value);
-			*(volatile u64 *)((u32)(brightnesscode + 0x20) | 0x20000000) = 70;
+			m_brightness = (u32)(204.8f * -value);
+			*(volatile u64 *)((u32)(brightnesscode + 0x30) | 0x20000000) = 70;
 
 			if (m_brightness == 0)
 				m_brightness = 128;
 		}
 		else
 		{
-			m_brightness = (u32)(127.0f * value);
-			*(volatile u64 *)((u32)(brightnesscode + 0x20) | 0x20000000) = 73;
+			m_brightness = (u32)(204.8f * value);
+			*(volatile u64 *)((u32)(brightnesscode + 0x30) | 0x20000000) = 73;
 		}
 	}
 
-	*(volatile u64 *)((u32)(brightnesscode + 0x40) | 0x20000000) = (u64)m_brightness << 24;
+	*(volatile u64 *)((u32)(brightnesscode + 0x50) | 0x20000000) = (u64)m_brightness << 24;
+}
+
+/* release 0x31eb20: new */
+void CVideo::ApplyBrightness()
+{
+	/* 0x31eb20 (release), called first by zSysFifoEnd: unless the brightness is neutral
+	 * (m_brightness 128), the brightness sprite (brightnesscode, 8 qwords) is kicked through
+	 * the MFIFO - REF 8, VIF FLUSHA, DIRECT 8. guess: the name (new-function-names-2.md row
+	 * 467) */
+	if (m_brightness == 0x80)
+		return;
+
+	u32* tag = (u32*)zSysSprGetPacket(NULL);
+	tag[0] = 0x30000008; /* DMA REF, 8 qw */
+	tag[1] = (u32)brightnesscode;
+	tag[2] = 0x13000000; /* VIF FLUSHA */
+	tag[3] = 0x50000008; /* VIF DIRECT 8 */
+	zSysFifoKick((unsigned __int128*)tag, 1);
 }

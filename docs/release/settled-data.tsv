@@ -196,3 +196,4 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 -	0x4645e0	@3084	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	order only; the paired function no longer references it
 -	0x55be50	m_hud_textcolor__4CHUD	globals plan review: a type to withhold	socom-release-globals-review-r5	2026-11-27	contradicted and offset-changed (aligned uses point at 0x47d098..0x47d0a0 in the data): carry the name, not the type
 removed	0x463008	__RTTI__23CStickAccelerationTuner	wrong: the release record at 0x479f68 holds the class name CStickInertiaTuner (its first word points at that string); the order-only pair was position alone	socom-release-newnames-p1	2026-11-27	-
+0x44bb00	0x43ad00	brightnesscode	wrong by 16: the GIFtag (NLOOP 7, EOP) is at 0x44bb00, the only code reference (ApplyBrightness 0x31eb58); Brightness writes +0x30/+0x50 of it; nothing references 0x44bb10	socom-release-stage4-check-k7	2026-11-28	-

@@ -20,8 +20,13 @@ enum _zvid_mode
 void zVid_Init(_zvid_mode mode);
 void zVid_Uninit();
 void zVid_Open();
-void zVid_Swap(bool doSwap);
+/* In the release a second bool (0x31eed0 (release)): kickFrame starts the VIF1 FIFO and kicks the
+ * next frame's set-up packet (or the movie packets); RebootIOP's loading-screen swap passes
+ * false, every other caller true. guess: the parameter's name */
+void zVid_Swap(bool doSwap, bool kickFrame);
 void zVid_FrameRestore();
+void zVid_SetOffset(int x0, int y0, int x1, int y1); /* release 0x31f630; guess: the name (new-function-names-2.md row 401) */
+void zVid_SetScissorRect(int u0, int v0, int u1, int v1); /* release 0x31f6c0; guess: the name (row 402) */
 void zVid_ClearColor(u32* color); /* port: binary has only zVid_ClearColor__FPUi */
 void SetGSReg(short reg, u64 value); /* port: SetGSReg__FsUl (0x308500); MW unsigned long is 64-bit */
 void zVid_Sync0();
@@ -29,7 +34,7 @@ void zVid_ZTestOn();
 void zVid_ZTestOff();
 void zVid_ZTestOnWriteSet(bool set);
 
-void zvid_MpegReset();
+void zvid_MpegReset(bool fifo); /* release: the bool is new (0x31f730 (release)): through the MFIFO, else by GIF DMA. guess: its name */
 void zvid_SetVideoMode(_zvid_mode mode, bool sync); /* port: zvid_SetVideoMode__F10_zvid_modeb */
 
 void uninitPssAudio();
@@ -49,7 +54,7 @@ struct _zvid_private
 	u16* frame_fbp;               /* 0x234: framecode FBP field (framecode + 0x30) */
 	u16* frame_fbmsk;             /* 0x238: framecode + 0x44, set to 0x7200 each swap */
 	u32 pad_23c[2];
-	u16* frame_restore;           /* 0x244: framecode + 0x80 */
+	u16* frame_restore;           /* 0x244: framecode + 0x80; release: framecode + 0xb0 (the clear's RGBAQ in the second packet) */
 	u32 interlace;                /* 0x248: sceGsResetGraph inter */
 	u32 field_mode;               /* 0x24c: sceGsResetGraph ffmode (SMODE2.FFMD) */
 	u32 output_mode;              /* 0x250: sceGsResetGraph omode */
@@ -99,8 +104,10 @@ public:
 	bool pcrtcDo;
 	IPNT2D pcrtcOffset;
 
-	u16* ztest_on; /* DWARF uint16 * (VIF packets ztest_on_vif / ztest_off_vif) */
-	u16* ztest_off;
+	bool blankDisplay; /* release: new member at +0x64: when set, a frame that is not swapped turns both read circuits off (PMODE 0x60, zVid_Swap 0x31f2dc (release)); zVid_Init clears it, CCinematicState::UnInit sets it, CCoreState::Tick clears it after a skipped swap. guess: the name */
+
+	u16* ztest_on; /* DWARF uint16 * (VIF packets ztest_on_vif / ztest_off_vif); release: moved from +0x64 to +0x68 */
+	u16* ztest_off; /* release: moved from +0x68 to +0x6c */
 
 	s64 dmaFrameRestore;
 };
@@ -113,7 +120,8 @@ public:
 
 	static s32 m_defaultFrameRate;
 	static s32 m_maxFrameRate; /* .sdata 0x4753dc */
-	static u32 m_brightness; /* .sdata 0x4753e0 (128): Brightness's sprite alpha; nothing else reads it */
+	static u32 m_brightness; /* .sdata 0x4753e0 (128): Brightness's sprite alpha; in the release also ApplyBrightness's test */
+	static void ApplyBrightness(); /* release 0x31eb20 (zvid_video.cpp); guess: the name (new-function-names-2.md row 467) */
 	/* @socom-skeleton decl 6CVideo */
 public:
 	static void Fade(float, unsigned char, unsigned char, unsigned char); /* static: 0x308ed0 uses no object */

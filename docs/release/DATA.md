@@ -40,12 +40,12 @@ Bytes are prototype sizes (new rows have none). Flags:
 
 | flag | objects |
 |---|---|
-| `settled` | 180 |
+| `settled` | 181 |
 | `witness-conflict` | 13 |
 | `release-shared` | 18 |
 | `contradicted` | 79 |
 | `offset-outside` | 8 |
-| `offset-changed` | 39 |
+| `offset-changed` | 40 |
 | `size-changed` | 36 |
 | `size-unconfirmed` | 379 |
 | `content-changed` | 152 |
@@ -54,13 +54,13 @@ Bytes are prototype sizes (new rows have none). Flags:
 | `size-from-release` | 19 |
 | `unrelocated-word` | 1 |
 | `constant-as-address` | 7 |
-| `single-aligned` | 1346 |
+| `single-aligned` | 1345 |
 | `identical-copy` | 287 |
 | `order-only` | 361 |
 | `refs-removed` | 342 |
 | `refs-unaligned` | 708 |
 | `unreached` | 171 |
-| `ref-by-new` | 319 |
+| `ref-by-new` | 318 |
 
 ## By prototype section
 
@@ -115,7 +115,7 @@ of the prototype functions that reference it have (the function map's owner colu
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| (no owner) | 3330 | 56 | 41 | 230 | 404 | 307707 | 5018 | 193 | 0 | 121248 |
+| (no owner) | 3330 | 56 | 41 | 229 | 404 | 307707 | 5018 | 193 | 0 | 121248 |
 | gamez/zSeal | 1279 | 145 | 71 | 389 | 259 | 22176 | 3627 | 300 | 0 | 5340 |
 | gamez/zAnim | 855 | 22 | 2 | 94 | 56 | 12791 | 4641 | 14 | 0 | 433 |
 | Apps/FTS/hud | 471 | 88 | 37 | 245 | 167 | 14979 | 23929 | 416 | 0 | 7681 |
@@ -141,7 +141,7 @@ of the prototype functions that reference it have (the function map's owner colu
 | gamez/zGrid | 41 | 2 | 0 | 0 | 5 | 2041 | 13 | 0 | 0 | 39 |
 | gamez/zReader | 46 | 1 | 0 | 0 | 0 | 1468 | 257 | 0 | 0 | 0 |
 | gamez/zTexture | 39 | 0 | 0 | 2 | 2 | 620 | 0 | 0 | 0 | 45 |
-| gamez/zVideo | 14 | 8 | 3 | 11 | 6 | 1004 | 789 | 21 | 0 | 1257 |
+| gamez/zVideo | 14 | 8 | 3 | 12 | 6 | 1004 | 789 | 21 | 0 | 1257 |
 | gamez/zIntersect | 36 | 1 | 0 | 1 | 0 | 506 | 1 | 0 | 0 | 0 |
 | gamez/zRender | 25 | 4 | 1 | 1 | 7 | 584 | 1698 | 12 | 0 | 19 |
 | gamez/zMPEG | 24 | 4 | 1 | 6 | 2 | 16609 | 56 | 12 | 0 | 2 |
@@ -165,27 +165,27 @@ of the prototype functions that reference it have (the function map's owner colu
 | named objects paired (no conflict) | 9277 |
 | ... strongest evidence `content` | 3377 |
 | ... strongest evidence `operand-exact` | 3292 |
-| ... strongest evidence `operand-aligned` | 1610 |
+| ... strongest evidence `operand-aligned` | 1609 |
 | ... strongest evidence `pointer` | 415 |
 | ... strongest evidence `order` | 352 |
-| ... strongest evidence `settled` | 178 |
+| ... strongest evidence `settled` | 179 |
 | ... strongest evidence `vtable` | 52 |
 | ... strongest evidence `named-table` | 1 |
 | named pairs `content` supports | 4395 |
-| named pairs `operand-aligned` supports | 3623 |
+| named pairs `operand-aligned` supports | 3622 |
 | named pairs `operand-exact` supports | 3294 |
 | named pairs `pointer` supports | 1879 |
 | named pairs `order` supports | 352 |
 | named pairs `vtable` supports | 226 |
-| named pairs `settled` supports | 178 |
+| named pairs `settled` supports | 179 |
 | named pairs `named-table` supports | 2 |
 | pairs resting on one witness | 4715 |
 | ... of them `operand-exact` | 1636 |
-| ... of them `operand-aligned` | 1346 |
+| ... of them `operand-aligned` | 1345 |
 | ... of them `content` | 845 |
 | ... of them `pointer` | 403 |
 | ... of them `order` | 361 |
-| ... of them `settled` | 121 |
+| ... of them `settled` | 122 |
 | ... of them `vtable` | 3 |
 | release data addresses code references | 10315 |
 | ... inside a paired object | 8998 |
@@ -207,16 +207,16 @@ code without a key. Every rejected use is in `build/release/data-map.json` (`key
 
 ## Settled rows and the apply step
 
-`docs/release/settled-data.tsv` (a checker's input, read on every run): 180 rows decide a pair or
+`docs/release/settled-data.tsv` (a checker's input, read on every run): 181 rows decide a pair or
 that there is none (evidence `settled`; evidence that still disagrees is listed as a contradiction),
 17 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
-not carry a pair; 212 committed pairs carry one:
+not carry a pair; 211 committed pairs carry one:
 
 | reason | committed pairs |
 |---|---|
 | order only; its bytes occur more than once, so the order chose among copies | 95 |
 | order only; the paired functions use it in the prototype, not at an aligned place | 83 |
-| single aligned witness, bytes differ | 30 |
+| single aligned witness, bytes differ | 29 |
 | order only; the paired function no longer references it | 4 |
 | text changed, role unclear (OnListSavedGames) | 2 |
 | InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION | 1 |

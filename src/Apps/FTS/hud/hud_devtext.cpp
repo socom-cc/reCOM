@@ -195,6 +195,25 @@ void DrawTaskLine(int line, float *cursor, float width, float mark)
 	Draw2DLine(&from, &to, &colorFrom, &colorTo);
 }
 
+/* port: compile fix from zSystem's stage 4 (release): CBench and CSched_Manager::GetTask are
+ * removed in the release, and so is this report (CHUD::StatusLine 0x3d9820, removed). Until
+ * the HUD module is worked, the bench stamps and counters read as zero here and the task
+ * report walks the scheduler itself (the prototype's GetTask, 0x2f4070). */
+static CSched_Task *StatusLineTask(u32 id)
+{
+	u32 index = 0;
+
+	for (CSched_Manager::iterator i = zTaskScheduler.begin(); i != zTaskScheduler.end(); ++i)
+	{
+		if (index == id)
+			return *i;
+
+		index++;
+	}
+
+	return NULL;
+}
+
 /* port: inline in the ELF (StatusLine's timing readouts): a CBench interval in hundredths of a
    frame (3000 x the stamp difference, rounded by +0.5 and truncated) */
 static s32 BenchInterval(f32 from, f32 to)
@@ -295,15 +314,15 @@ void CHUD::StatusLine()
 	f32 rate = 1.0f / zVid.procTime;
 
 	/* the frame's intervals from the CBench stamps (CCoreState::Tick), in 1/100 frame */
-	s32 preTime = BenchInterval(CBench::twoDTime, CBench::preTask);
-	s32 dyTime = BenchInterval(CBench::twoDTime, CBench::inputTime);
-	s32 taskTime = BenchInterval(CBench::postTask, CBench::postAppCamTick);
-	s32 camTime = BenchInterval(CBench::postAppCamTick, CBench::postCamUpdate);
-	s32 postDITime = BenchInterval(CBench::postCamUpdate, CBench::inputTime);
-	s32 drawTime = BenchInterval(CBench::swapTime, CBench::drawTime);
-	s32 hudTime = BenchInterval(CBench::drawTime, CBench::postHUDTick);
-	s32 mapTime = BenchInterval(CBench::postHUDTick, CBench::postCompassTick);
-	s32 compassTime = BenchInterval(CBench::postCompassTick, CBench::twoDTime);
+	s32 preTime = BenchInterval(0.0f, 0.0f);
+	s32 dyTime = BenchInterval(0.0f, 0.0f);
+	s32 taskTime = BenchInterval(0.0f, 0.0f);
+	s32 camTime = BenchInterval(0.0f, 0.0f);
+	s32 postDITime = BenchInterval(0.0f, 0.0f);
+	s32 drawTime = BenchInterval(0.0f, 0.0f);
+	s32 hudTime = BenchInterval(0.0f, 0.0f);
+	s32 mapTime = BenchInterval(0.0f, 0.0f);
+	s32 compassTime = BenchInterval(0.0f, 0.0f);
 	s32 swapTime = 100 - (hudTime + (mapTime + (compassTime + (dyTime + drawTime))));
 
 	if (gopt.doStatusLine)
@@ -359,7 +378,7 @@ void CHUD::StatusLine()
 
 			sprintf(lines[count++], "DY%02d 3D%02d 2D%02d SW%02d  MaxTick:%5.2f", dyTime, drawTime, hudTime + (mapTime + compassTime),
 				swapTime, (double)theGame.m_maxtick);
-			sprintf(lines[count++], "Node%04d/%04d Alpha%03d", CBench::countNodes, CBench::countRenderNodes, CBench::countAlphaNodes);
+			sprintf(lines[count++], "Node%04d/%04d Alpha%03d", 0u, 0u, 0u);
 		}
 	}
 	else if (gopt.doStatusLineSmall)
@@ -484,8 +503,8 @@ void CHUD::StatusLine()
 		   frame, from the RCNT0 stamps) with its peak and a line; then the core tick's own
 		   intervals. ELF quirk kept: the walk goes 0, 2, 3, ... (task 1 is never reported). */
 		f32 cursor = 0.0f;
-		zTaskScheduler.GetTask(0);
-		CSched_Task *task = zTaskScheduler.GetTask(0);
+		StatusLineTask(0);
+		CSched_Task *task = StatusLineTask(0);
 		f32 groupTime = 0.0f;
 		s32 groupCount = 0;
 		f32 priority = task->m_priority; /* ELF: GetTask(0) not NULL-tested */
@@ -523,7 +542,7 @@ void CHUD::StatusLine()
 				}
 			}
 
-			task = zTaskScheduler.GetTask(++index);
+			task = StatusLineTask(++index);
 		}
 
 		groupTime = 30.0f * groupTime;
@@ -562,31 +581,31 @@ void CHUD::StatusLine()
 		if (!(zVid.runTime <= reportTime))
 		{
 			reportTime = 1.0f + zVid.runTime;
-			shadowTime = BenchInterval(CBench::drawTimeX[0], CBench::drawTimeX[1]);
-			shadowRingTime = BenchInterval(CBench::drawTimeX[1], CBench::drawTimeX[2]);
-			shadowNoRingTime = BenchInterval(CBench::drawTimeX[2], CBench::drawTimeX[3]);
-			landmarkTime = BenchInterval(CBench::drawTimeX[3], CBench::drawTimeX[4]);
-			particleTime = BenchInterval(CBench::drawTimeX[4], CBench::drawTimeX[5]);
-			characterTime = BenchInterval(CBench::drawTimeX[5], CBench::drawTimeX[6]);
-			charCommonTime = BenchInterval(CBench::drawTimeX[6], CBench::drawTimeX[7]);
-			alphaTime = BenchInterval(CBench::drawTimeX[7], CBench::drawTimeX[8]);
+			shadowTime = BenchInterval(0.0f, 0.0f);
+			shadowRingTime = BenchInterval(0.0f, 0.0f);
+			shadowNoRingTime = BenchInterval(0.0f, 0.0f);
+			landmarkTime = BenchInterval(0.0f, 0.0f);
+			particleTime = BenchInterval(0.0f, 0.0f);
+			characterTime = BenchInterval(0.0f, 0.0f);
+			charCommonTime = BenchInterval(0.0f, 0.0f);
+			alphaTime = BenchInterval(0.0f, 0.0f);
 			miscTime = drawTime - (alphaTime + (charCommonTime + (characterTime + (particleTime + (landmarkTime +
 				(shadowNoRingTime + (shadowTime + shadowRingTime))))))); /* ELF: the frame's 3D time */
 		}
 
-		sprintf(lines[count++], "%04d Nodes", CBench::countNodes);
-		sprintf(lines[count++], "%04d ..w/visuals", CBench::countRenderNodes);
-		sprintf(lines[count++], "%04d ..w/clutter", CBench::countClutterNodes);
-		sprintf(lines[count++], "%04d ..w/alpha", CBench::countAlphaNodes);
-		sprintf(lines[count++], "%04d Visuals", CBench::countVisuals);
-		sprintf(lines[count++], "%04d Alpha Visuals", CBench::countAlphaVisuals);
+		sprintf(lines[count++], "%04d Nodes", 0u);
+		sprintf(lines[count++], "%04d ..w/visuals", 0u);
+		sprintf(lines[count++], "%04d ..w/clutter", 0u);
+		sprintf(lines[count++], "%04d ..w/alpha", 0u);
+		sprintf(lines[count++], "%04d Visuals", 0u);
+		sprintf(lines[count++], "%04d Alpha Visuals", 0u);
 		sprintf(lines[count++], "%02d Render Time - %02d FPS", drawTime, (s32)rate);
 		sprintf(lines[count++], "%02d ..Setup, shadow render", shadowTime);
 		sprintf(lines[count++], "%02d ..Rings w/shadows", shadowRingTime);
 		sprintf(lines[count++], "%02d ..Rings wo/shadows", shadowNoRingTime);
 		sprintf(lines[count++], "%02d ..Landmarks", landmarkTime);
-		sprintf(lines[count++], "%02d ..Particles(%d/%d %d/%d)", particleTime, CBench::countParticleSources,
-			CBench::countParticleSourcesProcessed, CBench::countParticlesProcessed, CBench::countParticlesDrawn);
+		sprintf(lines[count++], "%02d ..Particles(%d/%d %d/%d)", particleTime, 0u,
+			0u, 0u, 0u);
 		sprintf(lines[count++], "%02d ..Characters(%d)", characterTime, numCharactersRendered);
 		sprintf(lines[count++], "%02d ..Char Common", charCommonTime);
 		sprintf(lines[count++], "%02d ..Alpha", alphaTime);

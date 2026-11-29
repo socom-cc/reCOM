@@ -39,10 +39,12 @@
 #include <libgraph.h> /* sceGsSyncPath */
 #include <eekernel.h> /* AddIntcHandler, EnableIntc */
 #include <libdma.h> /* sceDmaSend, sceDmaSync */
+#include "gamez/zVideo/zvid.h" /* CVideo::ApplyBrightness (zSysFifoEnd, release) */
 
 static void VU0ProgramDone();
 
 /* @socom-skeleton stub mfifoBase */
+/* release 0x100000: deviating; source unchanged; the ring is at 0x100000 in both executables (D_RBOR, 0x30d424 (release)), only the size bound the map can prove differs (the gap before .text) */
 /* The 256 KB MFIFO ring (D_RBOR/D_RBSR); the DMAC needs it aligned to its size. The
  * original linker placed it at 0x100000, ahead of .text. port: the same, through its own
  * section, which the port's linker script (port/socom_port.ld) puts at 0x100000 before the
@@ -55,6 +57,11 @@ static unsigned char mfifoBase[262144] __attribute__((aligned(0x40000))) = {0};
 
 /* @socom-skeleton stub mfifoDrainTADR */
 static int mfifoDrainTADR;
+
+/* 0x48e404 (release, .sbss, right after mfifoDrainTADR 0x48e400 (release)): set by
+ * zSysFifoSetMenuMode; zSysFifoKick then waits for the drain to empty the ring instead of for
+ * room. guess: the name (no symbol, no data-map row of its own) */
+static bool fifoMenuMode;
 
 /* @socom-skeleton stub sprBeingKicked */
 static _word128 *sprBeingKicked;
@@ -222,9 +229,13 @@ unsigned __int128 * zSysSprGetPacket(unsigned __int128 **end)
 }
 
 /* @socom-skeleton body zSysFifoEnd__Fv */
+/* release 0x30d130: deviating; the brightness packet is kicked first (CVideo::ApplyBrightness 0x31eb20 (release)), then the END tag as before (a call, no longer a tail jump) */
 void zSysFifoEnd()
 {
-	/* 0x2f5a20: kick a DMAtag END + VIF FLUSH through the MFIFO. */
+	/* 0x2f5a20: kick a DMAtag END + VIF FLUSH through the MFIFO. The release (0x30d138
+	 * (release)) first lets CVideo::ApplyBrightness kick the brightness sprite when the
+	 * brightness is not neutral. */
+	CVideo::ApplyBrightness();
 	sprBeingWritten = (_word128*)(zSys.sprPx * 0x1f30 + 0x70000000);
 
 	if (sprBeingWritten == sprBeingKicked)
@@ -242,11 +253,23 @@ void zSysFifoEnd()
 	zSysFifoKick((unsigned __int128*)p, 1);
 }
 
+/* release 0x30d120: new */
+void zSysFifoSetMenuMode(bool on)
+{
+	/* 0x30d120 (release): the flag zSysFifoKick reads; CMenuState::Init sets it, UnInit
+	 * clears it. guess: the name (new-function-names-2.md row 394) */
+	fifoMenuMode = on;
+}
+
 /* @socom-skeleton body zSysFifoKick__FP1Ui */
+/* release 0x30cfb0: deviating; in menu mode (fifoMenuMode 0x48e404 (release)) the kick waits, while VIF1's DMA runs, for the drain to catch up with the ring's write address instead of for room */
 void zSysFifoKick(unsigned __int128 *packet, unsigned int qwc)
 {
 	/* 0x2f5900: copy a scratchpad packet into the MFIFO ring with fromSPR once the ring
-	 * has room; a packet whose last DMAtag is not an end tag gets a CNT tag appended. */
+	 * has room; a packet whose last DMAtag is not an end tag gets a CNT tag appended. The
+	 * release (0x30d04c (release)) waits differently in menu mode: when VIF1's channel is
+	 * running (D1_CHCR STR), until the drain's TADR equals fromSPR's MADR (the ring empty);
+	 * when it is not, not at all. */
 	sprBeingKicked = (_word128*)packet;
 
 	if ((u32)packet < 0x70003e60)
@@ -273,24 +296,42 @@ void zSysFifoKick(unsigned __int128 *packet, unsigned int qwc)
 	*D8_SADR = (u32)packet;
 	*D8_QWC = qwc;
 
-	u32 remain;
-
-	do
+	if (!fifoMenuMode)
 	{
-		u32 tadr;
+		u32 remain;
 
 		do
 		{
-			tadr = *(volatile u32*)mfifoDrainTADR;
-		} while (tadr == 0);
+			u32 tadr;
 
-		u32 madr = *D8_MADR;
+			do
+			{
+				tadr = *(volatile u32*)mfifoDrainTADR;
+			} while (tadr == 0);
 
-		if (tadr == madr)
-			remain = 0x40000;
-		else
-			remain = (tadr + 0x40000 - madr) & 0x3fff0;
-	} while (remain <= qwc << 4);
+			u32 madr = *D8_MADR;
+
+			if (tadr == madr)
+				remain = 0x40000;
+			else
+				remain = (tadr + 0x40000 - madr) & 0x3fff0;
+		} while (remain <= qwc << 4);
+	}
+	else if (*D1_CHCR & 0x100)
+	{
+		u32 tadr;
+		u32 madr;
+
+		do
+		{
+			do
+			{
+				tadr = *(volatile u32*)mfifoDrainTADR;
+			} while (tadr == 0);
+
+			madr = *D8_MADR;
+		} while (tadr != madr);
+	}
 
 	*(volatile u8*)((u32)D8_CHCR + 1) = (*(volatile u8*)((u32)D8_CHCR + 1) & 0xfe) | 1; /* STR */
 }

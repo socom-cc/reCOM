@@ -76,7 +76,7 @@ inline void* __malloc(size_t size, const char* file, int line) { return _malloc(
 extern CSched_Manager zTaskScheduler;
 extern size_t __HeapSize; /* C name __HeapSize */
 extern _zsys_public zSys;
-extern CTTY* theTerminal; /* zVid_Init (0x308690) allocates it */
+/* In the release theTerminal (0x4765c8) is removed with the CTTY class (zvid_init.cpp) */
 /* postinited is file-local in zsys_init.cpp (LOCAL symbol) */
 extern char gamez_GameRoot[256];
 extern char gamez_GameRunPath[256];
@@ -99,8 +99,11 @@ void zSysPostInit();
 void zSysMain();
 void zSysReset();
 void zSysSleep(int ticks); /* zSysSleep__Fi (zsys_init.cpp 0x2f4980) */
+void zSysSetTimerRate(); /* release 0x30be90 (zsys_init.cpp); guess: the name (new-function-names-2.md row 392) */
+void zSysShutdown(); /* release 0x30c310 (zsys_init.cpp); guess: the name (row 393) */
 
 void zSysFifoKick(unsigned __int128* packet, u32 qwc); /* zSysFifoKick__FP1Ui */
+void zSysFifoSetMenuMode(bool on); /* release 0x30d120 (zsys_spr.cpp); guess: the name (row 394) */
 void zSysFifoEnd();
 void zSysFifoInit();
 void zSysFifoEnable(u32 mode);
@@ -249,7 +252,7 @@ class CSched_Manager : public std::list<CSched_Task*>
 {
 public:
 	void AddTask(const char* name, bool(*task)(f32, void*), f32 priority, void* registrar);
-	CSched_Task* GetTask(u32 index);
+	/* In the release GetTask(u32) is removed (0x2f4070; its only caller CHUD::StatusLine is gone) */
 	bool RemoveTask(CSched_Task* buf, bool child);
 	bool RemoveTask(const char* taskName, bool child);
 
@@ -288,26 +291,16 @@ public:
 	}
 };
 
-/* The developer text terminal (theTerminal): 40 lines of 78 characters drawn with the SDK's
- * debug font. No DWARF; layout from the ctor 0x309200, Print 0x309030 and Render 0x308f40. */
+/* The developer text terminal (theTerminal) of the prototype: 40 lines of 78 characters drawn
+ * with the SDK's debug font (layout from the ctor 0x309200, Print 0x309030 and Render 0x308f40:
+ * m_lines +0x0, m_top +0xc30, m_next +0xc34, +0xc38 unused, m_on +0xc3c, m_packet +0xc40).
+ * release: the class is gone - its four functions, theTerminal and every member; zVid_Init no
+ * longer makes it, zVid_Swap and zVid_Assert no longer draw it. Only the prototype's
+ * declaration fence is left. */
 class CTTY
 {
-public:
-	/* Print: the binary has only Print__4CTTYFPci (char*, int), declared below */
-	void Render();
-private:
-	friend void zVid_Assert(bool, unsigned int, char *, int); /* 0x307aec turns it on */
-	char m_lines[40][78];  /* +0x0 */
-	u32 m_top;             /* +0xc30: the oldest line drawn */
-	u32 m_next;            /* +0xc34: the line the next Print(..., -1) fills */
-	u32 m_unknownc38;      /* +0xc38: never touched in the ELF */
-	bool m_on;             /* +0xc3c: drawn by Render */
-	u8 *m_packet;          /* +0xc40: the font packet (uncached, 0x27000 bytes) */
 	/* @socom-skeleton decl 4CTTY */
-public:
-	CTTY();
-	~CTTY();
-	void Print(char *, int);
+	/* In the release CTTY(), ~CTTY() and Print(char *, int) are removed (0x309200, 0x309180, 0x309030); so is Render() (0x308f40) */
 	/* @socom-skeleton end 4CTTY */
 };
 

@@ -61,28 +61,40 @@
 unsigned char initcode[256] __attribute__((aligned(16))) = {15, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 100, 100, 100, 0, 0, 0, 0, 0, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 68, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 74, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 2, 0, 0, 191, 1, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 114, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub framecode */
-unsigned char framecode[192] __attribute__((aligned(16))) = {11, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 36, 53, 96, 113, 53, 36, 113, 96, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 114, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 2, 0, 0, 191, 1, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 114, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 148, 0, 142, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0};
+/* release 0x44ba00: deviating; two GIF packets now (zVid_Swap kicks 8 then 7 qwords, zVid_FrameRestore the first 8): DTHE, DIMX, FRAME_1, XYOFFSET_1, SCISSOR_1, TEST_1 0x5000d and a ZBUF_1 (writes on), then the clear sprite TEST_1 0x30000, PRIM, RGBAQ (+0xb0, was +0x80), two XYZ2 and TEST_1 0x5000d; 240 bytes, was one packet of 192 */
+unsigned char framecode[240] __attribute__((aligned(16))) = {7, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 36, 53, 96, 113, 53, 36, 113, 96, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 114, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 127, 2, 0, 0, 191, 1, 64, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 6, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 114, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 148, 0, 142, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub brightnesscode */
-unsigned char brightnesscode[128] __attribute__((aligned(16))) = {7, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 114, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 148, 0, 142, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0};
+/* release 0x44bb00: deviating; the sprite packet: TEST_1 0x30000, a ZBUF_1 with writes masked (new), ALPHA_1 (+0x30, was +0x20), PRIM 0x46, RGBAQ (+0x50, was +0x40), two XYZ2; the closing TEST_1 0x5000d is gone. CVideo::ApplyBrightness (release) sends it */
+unsigned char brightnesscode[128] __attribute__((aligned(16))) = {7, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 1, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 73, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 114, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 148, 0, 142, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub finalcode */
-s64 finalcode[32] __attribute__((aligned(16))) = {1152921504606879759, 14, 655360, 76, 125344325594112, 24, 125819314631540736, 64, 28588544384, 6, 0, 20, 1, 69, 6949375511963383076, 68, 196608, 71, 278, 0, 2155905152, 1, 0, 3, 1912630272, 4, 469772288, 3, 2382402560, 4, 327693, 71};
+/* release: removed; the prototype's 16-qword DTV480P copy packet (0x43ad80); the release's packet of the same role, sent by zvid_MpegReset, follows under the same name */
+/* release 0x44bbd0: new; finalcode of the release (0x44bb80 (release), 17 qwords): FRAME_1 (+0x10 0x44bb90), XYOFFSET_1, SCISSOR_1, a TEXFLUSH (new), TEX0_1 (+0x50 0x44bbd0), TEX1_1 (+0x60 0x44bbe0), DTHE, DIMX, TEST_1 0x30000, a ZBUF_1 with writes masked (new), PRIM 0x116, RGBAQ, then UV / XYZ2 / UV / XYZ2 (0x44bc50, 0x44bc60, 0x44bc70, 0x44bc80: zVid_SetScissorRect and zVid_SetOffset write them); the closing TEST_1 is gone */
+s64 finalcode[34] __attribute__((aligned(16))) = {1152921504606879760, 14, 655360, 76, 125344325594112, 24, 125819314631540736, 64, 0, 63, 28588544384, 6, 0, 20, 1, 69, 6949375511963383076, 68, 196608, 71, 5268046104, 78, 278, 0, 2155905152, 1, 0, 3, 1912630272, 4, 469772288, 3, 2382402560, 4};
 
 /* @socom-skeleton stub mpegcode */
-s64 mpegcode[26] __attribute__((aligned(16))) = {1152921504606879756, 14, 655360, 76, 655360, 77, 133040906988544, 24, 133040906988544, 25, 62768919848353792, 64, 62768919848353792, 65, 131072, 71, 6, 0, 549755813888, 1, 2030070784, 4, 2264962048, 4, 327693, 71};
+/* release: removed; the prototype's 13-qword movie-field packet (0x43ae80: both contexts, FRAME / XYOFFSET / SCISSOR _1 and _2); zVid_Swap sends the release's below itself */
+/* release 0x44bcc0: new; mpegcode of the release (10 qwords): context 1 only - FRAME_1 (+0x10 0x44bcd0), XYOFFSET_1 (+0x20 0x44bce0: its Y set per field), SCISSOR_1 (640 x 224), TEST_1 0x30000, a ZBUF_1 with writes masked (new), PRIM, RGBAQ, two XYZ2 */
+s64 mpegcode[20] __attribute__((aligned(16))) = {1152921504606879753, 14, 655360, 76, 133040906988544, 24, 62768919848353792, 64, 196608, 71, 5268046104, 78, 6, 0, 549755813888, 1, 2030070784, 4, 2264962048, 4};
 
 /* @socom-skeleton stub zon_writeon */
-unsigned char zon_writeon[80] __attribute__((aligned(16))) = {4, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 10, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 10, 0, 0, 0, 0, 79, 0, 0, 0, 0, 0, 0, 0};
+/* release: removed; the prototype's 5-qword packet (0x43af80: TEST_1/2 0x5000d, ZBUF_1/2 writing), a copy of ztest_on_vif that only zon_writeon_dmaref reached; the release has two 3-qword packets for zVid_ZTestOnWriteSet, referenced by its two DMA tags (zvid_main.cpp) */
+/* 0x44bd80 (release): TEST_1 0x5000d, ZBUF_1 with writes masked; no data-map row of its own (only the tag 0x44be00 (release) points at it) */
+unsigned char zon_writeoff[48] __attribute__((aligned(16))) = {2, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 1, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0};
+/* 0x44bdc0 (release): TEST_1 0x5000d, ZBUF_1 writing (the tag 0x44be40 (release) points at it) */
+unsigned char zon_writeon[48] __attribute__((aligned(16))) = {2, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub vramcode */
 s64 vramcode[20] __attribute__((aligned(16))) = {1152921504606879753, 14, 1, 26, 1048576, 76, 0, 24, 288230376218820608, 64, 0, 71, 6, 0, 4575657221408423936, 1, 0, 5, 1073758208, 5};
 
 /* @socom-skeleton stub ztest_off_vif */
-unsigned char ztest_off_vif[80] __attribute__((aligned(16))) = {4, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 10, 1, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 10, 1, 0, 0, 0, 79, 0, 0, 0, 0, 0, 0, 0};
+/* release 0x44bf40: deviating; 3 qwords, was 5: TEST_1 0x30000 (depth test ALWAYS, no alpha test; was 0) and ZBUF_1 with writes masked; no context-2 registers */
+unsigned char ztest_off_vif[48] __attribute__((aligned(16))) = {2, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 1, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub ztest_on_vif */
-unsigned char ztest_on_vif[80] __attribute__((aligned(16))) = {4, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 10, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 10, 0, 0, 0, 0, 79, 0, 0, 0, 0, 0, 0, 0};
+/* release 0x44bf80: deviating; 3 qwords, was 5: TEST_1 0x5000d and ZBUF_1 writing; no context-2 registers */
+unsigned char ztest_on_vif[48] __attribute__((aligned(16))) = {2, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub frameRateLimits */
 static int frameRateLimits[5] = {40, 38, 36, 34, 32};
@@ -97,7 +109,7 @@ static int spawnRateLimits[5] = {1, 1, 2, 3, 5};
 static f32 ageRateLimits[5] = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f};
 
 /* @socom-skeleton stub picframecode */
-s64 picframecode[86] __attribute__((aligned(16))) = {1152921504606879786, 14, 1, 26, 655360, 76, 0, 24, 288230376218820608, 64, 0, 71, 4575657221408423936, 1, 129, 0, 105906176, 4, 105916416, 4, 106954752, 4, 106964992, 4, 108003328, 4, 108013568, 4, 118489088, 4, 118499328, 4, 119537664, 4, 119547904, 4, 120586240, 4, 120596480, 4, 4575657221408423936, 1, 109051904, 4, 109062144, 4, 110100480, 4, 110110720, 4, 111149056, 4, 111159296, 4, 112197632, 4, 112207872, 4, 113246208, 4, 113256448, 4, 114294784, 4, 114305024, 4, 115343360, 4, 115353600, 4, 116391936, 4, 116402176, 4, 117440512, 4, 117450752, 4, 327693, 71, 125344325594112, 24, 125819314631540736, 64, 0, 0};
+/* release: removed; zVid_Assert's full-screen fill packet (0x43b280): the release's zVid_Assert only reboots */
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
@@ -108,7 +120,7 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub theTerminal */
-CTTY* theTerminal; /* zVid_Init (0x308690) stores the new CTTY here */
+/* release: removed; the developer terminal (0x4765c8) and the CTTY class with it */
 
 /* @socom-skeleton stub lodLevel */
 CValve *lodLevel;
@@ -117,19 +129,22 @@ CValve *lodLevel;
 _zvid_private zvid;
 
 /* @socom-skeleton stub zVid */
+/* release 0x5299c0: deviating; the layout: a bool at +0x64 is new (blankDisplay), ztest_on / ztest_off moved to +0x68 / +0x6c (zvid.h); still 128 bytes */
 _zvid_public zVid;
 
 /* @socom-skeleton body zvid_SetVideoMode__F10_zvid_modeb */
+/* release 0x31fc50: deviating; DTV480P's H-blank rate 31500 (was 28800), its DISPLAY.DY shift only at 448 lines, zSysSetTimerRate called last (0x31fe78 (release)) */
 void zvid_SetVideoMode(_zvid_mode mode, bool sync)
 {
-	/* 0x3087e0 */
+	/* 0x3087e0. The release (0x31fc50 (release)) also re-derives timer 0's rate from the new
+	 * H-blank rate at the end, so a switch to or from DTV480P keeps the frame clock right */
 	if (mode == ZVID_MODE_DTV480P)
 	{
 		zVid.pcrtcOffset.x = 2;
 		zvid.output_mode = SCE_GS_DTV480P;
 		zvid.interlace = SCE_GS_NOINTERLACE;
 		zvid.display_height = 0x1c0;
-		zVid.hblnkRate = 28800.0f;
+		zVid.hblnkRate = 31500.0f; /* 0x46f61800 (release); the prototype's 28800.0f (0x46e10000) */
 		zvid.field_mode = SCE_GS_FRAME;
 	}
 	else if (mode == ZVID_MODE_PAL)
@@ -167,7 +182,7 @@ void zvid_SetVideoMode(_zvid_mode mode, bool sync)
 	__asm__ volatile("sync.l");
 	sceGsSetDefDBuff(&zvid.db, zvid.draw_psm, zVid.renderWidth, zVid.renderHeight, 2, 0x3a, 1);
 
-	if (zVid.vidMode == ZVID_MODE_DTV480P)
+	if (zVid.vidMode == ZVID_MODE_DTV480P && zvid.display_height == 0x1c0) /* the height test is the release's (0x31fe1c (release)) */
 	{
 		/* DISPLAY.DY += 0x12 on both display environments */
 		for (int i = 0; i < 2; i++)
@@ -177,13 +192,16 @@ void zvid_SetVideoMode(_zvid_mode mode, bool sync)
 			zvid.db.disp[i].display = (zvid.db.disp[i].display & ~0xffffffffull) | display;
 		}
 	}
+
+	zSysSetTimerRate();
 }
 
 /* @socom-skeleton body zVid_Init__F10_zvid_mode */
+/* release 0x31fb20: deviating; no CTTY made (theTerminal and the class are gone), blankDisplay (+0x64) cleared, ztest_on / ztest_off at their new offsets */
 void zVid_Init(_zvid_mode mode)
 {
-	/* 0x308690 */
-	CTTY* tty = new CTTY;
+	/* 0x308690. The release (0x31fb20 (release)) no longer makes the terminal and clears the
+	 * new blankDisplay flag (0x31fba8 (release)). */
 	zVid.runTime = 0.0f;
 	zVid.renderWidth = 0x280;
 	zVid.renderHeight = 0x1c0;
@@ -193,6 +211,7 @@ void zVid_Init(_zvid_mode mode)
 	zVid.doMpeg224 = false;
 	zVid.minZ = 10.0f;
 	zVid.pcrtcDo = false;
+	zVid.blankDisplay = false;
 	zVid.maxZ = 65535.0f;
 	zVid.textureBaseAddr = 0x2bc0;
 	zVid.textureEndAddr = 0x4000;
@@ -201,7 +220,6 @@ void zVid_Init(_zvid_mode mode)
 	zVid.displayBuf = 0;
 	zvid.draw_psm = 0;
 	zvid.bgcolor = 0xff000000;
-	theTerminal = tty;
 	sceGsResetPath();
 	zvid_SetVideoMode(mode, false);
 	*GS_EXTWRITE = 0;
@@ -215,12 +233,11 @@ void zVid_Init(_zvid_mode mode)
 }
 
 /* @socom-skeleton stub zVid_Uninit__Fv */
+/* release 0x31fb10: deviating; empty: the terminal it deleted is gone */
 void zVid_Uninit()
 {
-	/* 0x308660 (CGame::StopEngine) */
-	if (theTerminal != NULL)
-		delete theTerminal;
-	theTerminal = NULL;
+	/* 0x308660 (CGame::StopEngine) deleted theTerminal; the release's (0x31fb10 (release)) is
+	 * a bare return */
 }
 
 /* @socom-skeleton body zVid_Open__Fv */
@@ -233,7 +250,7 @@ void zVid_Open()
 	sceDmaSync(zSys.DmaToGif, 0, 0);
 	zvid.frame_fbp = (u16*)(framecode + 0x30);
 	zvid.frame_fbmsk = (u16*)(framecode + 0x44);
-	zvid.frame_restore = (u16*)(framecode + 0x80);
+	zvid.frame_restore = (u16*)(framecode + 0xb0); /* release: the clear's RGBAQ in the second packet (0x44bab0 (release), stored at 0x31fad4 (release)); the prototype's + 0x80. The pair is exact (addresses masked) */
 	FlushCache(0);
 	sceDmaSendN(zSys.DmaToGif, initcode, 0x10);
 	sceGsSyncPath(0, 0);
@@ -297,52 +314,66 @@ void zvid_KickPacket(unsigned long long *packet, int qwc, bool fifo)
 }
 
 /* @socom-skeleton stub zvid_MpegReset__Fv */
-void zvid_MpegReset()
+/* release 0x31f730: deviating; takes a bool (through the MFIFO, else GIF DMA and a path wait), sends only finalcode (FRAME_1 FBP the display buffer, TEX0_1 TBP0 the render buffer, TEX1_1 96 with pcrtcDo); the movie packet moved into zVid_Swap */
+void zvid_MpegReset(bool fifo)
 {
-	/* 0x308220 (zVid_Swap while doMpeg224): the drawing environment for 224-line movie
-	 * frames (mpegcode: FRAME_1/2 at the render buffer, XYOFFSET_1/2 with the field's half
-	 * line, SCISSOR 640 x 224). In DTV480P the whole 64-bit FRAMEs are set and finalcode
-	 * goes first (its +0x50 word 96 with pcrtcDo). */
-	if (zVid.vidMode == ZVID_MODE_DTV480P)
+	/* 0x308220 (zVid_Swap while doMpeg224) set up the movie packet (mpegcode) for the render
+	 * buffer and the field and kicked it, finalcode first in DTV480P. The release's
+	 * (0x31f730 (release)), called by zVid_Swap in DTV480P only, prepares and sends finalcode
+	 * alone: the copy of the render buffer (TEX0_1) into the display buffer (FRAME_1), with
+	 * bilinear filtering (TEX1_1 96) when the PCRTC offset is on; zVid_Swap sends mpegcode
+	 * itself. */
+	u16* frame = (u16*)&finalcode[2];
+	*frame = (*frame & ~0x1ff) | (zVid.displayBuf & 0x1ff);
+	u16* tex0 = (u16*)&finalcode[10];
+	*tex0 = (*tex0 & ~0x3fff) | ((zVid.renderBuf << 5) & 0x3fff);
+	finalcode[12] = zVid.pcrtcDo ? 96 : 0;
+	FlushCache(0);
+
+	if (fifo)
 	{
-		u64 frame = (u64)zVid.renderBuf | 0xa0000;
-		mpegcode[2] = frame;
-		mpegcode[4] = frame;
-		finalcode[10] = zVid.pcrtcDo ? 96 : 0;
-		FlushCache(0);
 		u32* tag = (u32*)zSysSprGetPacket(NULL);
-		tag[0] = 0x30000010; /* DMA REF, 16 qw */
+		tag[0] = 0x30000011; /* DMA REF, 17 qw */
 		tag[1] = (u32)finalcode;
 		tag[2] = 0x13000000; /* VIF FLUSHA */
-		tag[3] = 0x50000010; /* VIF DIRECT 16 */
+		tag[3] = 0x50000011; /* VIF DIRECT 17 */
 		zSysFifoKick((unsigned __int128*)tag, 1);
 	}
 	else
 	{
-		u16 fbp = (u16)(zVid.renderBuf & 0x1ff);
-		u16* frame1 = (u16*)&mpegcode[4];
-		u16* frame2 = (u16*)&mpegcode[2];
-		*frame1 = (*frame1 & ~0x1ff) | fbp;
-		*frame2 = (*frame2 & ~0x1ff) | (*frame1 & 0x1ff);
-		u16 offsetY = (u16)((s16)zvid.vsync_odd * 8 + 0x7900);
-		((u16*)&mpegcode[8])[2] = offsetY;
-		((u16*)&mpegcode[6])[2] = offsetY;
-		FlushCache(0);
+		sceDmaSendN(zSys.DmaToGif, finalcode, 0x11);
+		sceGsSyncPath(0, 0);
 	}
+}
 
-	u32* tag = (u32*)zSysSprGetPacket(NULL);
-	tag[0] = 0x3000000d; /* DMA REF, 13 qw */
-	tag[1] = (u32)mpegcode;
-	tag[2] = 0x13000000; /* VIF FLUSHA */
-	tag[3] = 0x5000000d; /* VIF DIRECT 13 */
-	zSysFifoKick((unsigned __int128*)tag, 1);
+/* release 0x31f6c0: new */
+void zVid_SetScissorRect(int u0, int v0, int u1, int v1)
+{
+	/* 0x31f6c0 (release): the texture corners of finalcode's copy sprite (its two UV values,
+	 * 0x44bc50 and 0x44bc70 (release)) in 12.4 fixed point, written through the uncached
+	 * mirror. Callers: CCinematicState::Init and UnInit. guess: the name
+	 * (new-function-names-2.md row 402; the body sets the sprite's source rectangle) */
+	*(volatile u64*)((u32)&finalcode[26] | 0x20000000) = (u64)(u32)(u0 << 4) | (u64)(u32)(v0 << 4) << 16;
+	*(volatile u64*)((u32)&finalcode[30] | 0x20000000) = (u64)(u32)(u1 << 4) | (u64)(u32)(v1 << 4) << 16;
+}
+
+/* release 0x31f630: new */
+void zVid_SetOffset(int x0, int y0, int x1, int y1)
+{
+	/* 0x31f630 (release): the screen corners of finalcode's copy sprite (its two XYZ2 values,
+	 * 0x44bc60 and 0x44bc80 (release)): (x0, y0) and (x1, y1) in 12.4 around the 2048 offset
+	 * (0x6c00 / 0x7200), the far corner written as the release computes it, from 640 x 448
+	 * down. Through the uncached mirror. Callers: CCinematicState::Init and UnInit. guess: the
+	 * name (row 401) */
+	*(volatile u64*)((u32)&finalcode[28] | 0x20000000) = (u64)(u32)((x0 << 4) + 0x6c00) | (u64)(u32)((y0 << 4) + 0x7200) << 16;
+	*(volatile u64*)((u32)&finalcode[32] | 0x20000000) = (u64)(u32)(0x9400 - ((640 - x1) << 4)) | (u64)(u32)(0x8e00 - ((448 - y1) << 4)) << 16;
 }
 
 /* @socom-skeleton body zVid_ClearColor__FPUi */
 void zVid_ClearColor(unsigned int *color)
 {
-	/* 0x3081d0: the RGBAQ of the frame packet's clear (zvid.frame_restore, framecode +
-	   0x80): the colour with alpha 0x80 and Q 1.0 */
+	/* 0x3081d0: the RGBAQ of the frame packet's clear (zvid.frame_restore: framecode + 0x80 in
+	   the prototype, + 0xb0 in the release): the colour with alpha 0x80 and Q 1.0 */
 	*reinterpret_cast<u64*>(zvid.frame_restore) = (u64)color[0] | ((u64)color[1] << 8) | ((u64)color[2] << 16)
 		| (0x80ULL << 24) | (0x3f800000ULL << 32);
 }
@@ -390,18 +421,17 @@ void SetDynamicLOD(int fps)
 }
 
 /* @socom-skeleton body zVid_Swap__Fb */
-void zVid_Swap(bool doSwap)
+/* release 0x31eed0: deviating; a second bool kickFrame (the FIFO start and the frame or movie packets only when set); no terminal render; the limiter and the dynamic LOD read the last frame's procTime, measured now after the mode change and CMPEG::IdleTick; an unswapped frame blanks the display when blankDisplay is set; two frame packets (8 + 7 qwords); the movie packet sent here, finalcode by zvid_MpegReset(true) in DTV480P */
+void zVid_Swap(bool doSwap, bool kickFrame)
 {
 	/* 0x307bc0: wait for the frame, swap display/render buffers, program the CRTC and
-	 * kick the next frame's set-up packet. */
+	 * kick the next frame's set-up packet. The release (0x31eed0 (release)) no longer draws
+	 * the terminal, and measures the processing time (T0 since the last swap) only after
+	 * the frame limiter, the dynamic LOD, a video-mode change and CMPEG::IdleTick, so those
+	 * two use the time stored by the previous swap. */
 	static u32 t0Count;
 
-	theTerminal->Render();
 	sceGsSyncPath(0, 0);
-	CMPEG::IdleTick();
-
-	/* the frame's processing time: H-blanks since the last swap (T0) */
-	zVid.procTime = (f32)*T0_COUNT * zSys.timerScale;
 
 	/* 0x307c24..0x307cac, the frame limiter: unless the cap is off (-1), whole fields are
 	 * waited while the processing time plus one field is under 1 / cap; each wait counts as
@@ -422,7 +452,7 @@ void zVid_Swap(bool doSwap)
 		}
 	}
 
-	SetDynamicLOD((int)(1.0f / zVid.procTime));
+	SetDynamicLOD((int)(1.0f / zVid.procTime)); /* compiler only: an inline cvt.w.s in the release (0x31ef8c (release)), a call of the float-to-int helper in the prototype */
 
 	if (zVid.vidMode != zVid.videoMode)
 	{
@@ -430,6 +460,11 @@ void zVid_Swap(bool doSwap)
 		sceDmaSendN(zSys.DmaToGif, initcode, 0x10);
 		sceGsSyncPath(0, 0);
 	}
+
+	CMPEG::IdleTick(); /* 0x31efe4 (release); the prototype called it before the measurement and the limiter */
+
+	/* the frame's processing time: H-blanks since the last swap (T0); 0x31f038 (release) */
+	zVid.procTime = (f32)*T0_COUNT * zSys.timerScale;
 
 	zvid.vsync_odd = sceGsSyncV(0) == 0;
 	t0Count = *T0_COUNT;
@@ -482,6 +517,16 @@ void zVid_Swap(bool doSwap)
 
 		__asm__ volatile("sync.l");
 	}
+	else if (zVid.blankDisplay)
+	{
+		/* 0x31f2dc (release): a frame that is not swapped shows nothing - both read circuits
+		 * off (PMODE 0x60) */
+		*GS_PMODE = 0x60;
+		__asm__ volatile("sync.l");
+	}
+
+	if (!kickFrame)
+		return; /* 0x31f2f8 (release): RebootIOP's loading-screen swap */
 
 	zSysFifoEnable(1);
 
@@ -490,48 +535,74 @@ void zVid_Swap(bool doSwap)
 		*zvid.frame_fbp = (u16)zVid.renderBuf;
 		*zvid.frame_fbmsk = 0x7200;
 		FlushCache(0);
-		zvid_KickPacket((unsigned long long*)framecode, 0xc, true);
+		/* the release's two packets (0x31f350, 0x31f364 (release)); the prototype kicked one
+		 * of 12 qwords */
+		zvid_KickPacket((unsigned long long*)framecode, 8, true);
+		zvid_KickPacket((unsigned long long*)(framecode + 0x80), 7, true);
 	}
 	else
 	{
-		zvid_MpegReset();
+		/* the movie field: mpegcode's FRAME_1 at the render buffer; in DTV480P finalcode is
+		 * prepared and kicked first (zvid_MpegReset(true)), otherwise XYOFFSET_1's Y takes the
+		 * field's half line and the packet is flushed out of the cache */
+		u16* frame = (u16*)&mpegcode[2];
+
+		if (zVid.vidMode == ZVID_MODE_DTV480P)
+		{
+			*frame = (*frame & ~0x1ff) | (zVid.renderBuf & 0x1ff);
+			zvid_MpegReset(true);
+		}
+		else
+		{
+			*frame = (*frame & ~0x1ff) | (zVid.renderBuf & 0x1ff);
+			((u16*)&mpegcode[4])[2] = (u16)((s16)zvid.vsync_odd * 8 + 0x7900);
+			FlushCache(0);
+		}
+
+		u32* tag = (u32*)zSysSprGetPacket(NULL);
+		tag[0] = 0x3000000a; /* DMA REF, 10 qw */
+		tag[1] = (u32)mpegcode;
+		tag[2] = 0x13000000; /* VIF FLUSHA */
+		tag[3] = 0x5000000a; /* VIF DIRECT 10 */
+		zSysFifoKick((unsigned __int128*)tag, 1);
 		zSysFifoEnd();
 		sceGsSyncPath(0, 0);
 	}
 }
 
 /* @socom-skeleton body zVid_FrameRestore__Fv */
+/* release 0x31ee70: deviating; only framecode's first packet (8 qwords, was 12): the clear sprite is not repeated */
 void zVid_FrameRestore()
 {
-	/* 0x307b60 (CPipe::RenderWorld after the render maps): the frame setup packet (framecode,
-	   12 qwords: frame buffer, offset, scissor, test) sent again through the FIFO, so drawing
-	   returns to the frame buffer */
+	/* 0x307b60 (CPipe::RenderWorld after the render maps): the frame setup packet (framecode:
+	   frame buffer, offset, scissor, test) sent again through the FIFO, so drawing returns to
+	   the frame buffer. The prototype sent all 12 qwords, the clear sprite included; the
+	   release (0x31ee88 (release)) the first packet of 8 (with its ZBUF_1) */
 	_word128* p = reinterpret_cast<_word128*>(zSysSprGetPacket(NULL));
-	p[0].u32[0] = 0x3000000c; /* REF 12 */
+	p[0].u32[0] = 0x30000008; /* REF 8 */
 	p[0].u32[1] = (u32)framecode;
 	p[0].u32[2] = 0x11000000; /* VIF FLUSH */
-	p[0].u32[3] = 0x5000000c; /* VIF DIRECT 12 */
+	p[0].u32[3] = 0x50000008; /* VIF DIRECT 8 */
 	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 1);
 }
 
 /* @socom-skeleton body zVid_Assert__FbUiPci */
+/* release 0x31ee50: deviating; a failed assertion only calls Reboot (0x1416d0 (release), Apps/FTS main.cpp, not written yet: the call is a comment); no fill (picframecode), no message (0x4597c0), no terminal */
 void zVid_Assert(bool condition, unsigned int mask, char *file, int line)
 {
-	/* 0x307a40: a failed assertion ends the frame's FIFO, fills the shown frame buffer in the
-	 * colour `mask` (picframecode, 43 qwords: FRAME_1 = the display buffer with disp_psm, RGBAQ =
-	 * mask with Q 1.0), shows the message on terminal line 12 and returns (no stop). */
+	/* 0x307a40: a failed assertion ended the frame's FIFO, filled the shown frame buffer in
+	 * the colour `mask` (picframecode), showed "A S S E R T: <file> : <line>" on terminal line
+	 * 12 and returned. The release (0x31ee50 (release)) ignores mask, file and line and calls
+	 * 0x1416d0 (release), new, proposed Reboot (new-function-names.md row 17: the IOP shut
+	 * down, thePipe, pads, CD and SIF ended, then LoadExecPS2 of the disc's or the host's
+	 * executable). Reboot belongs to Apps/FTS (main.cpp) and has no declaration in src/ yet:
+	 * until then a failed assertion does nothing here. */
+	(void)mask;
+	(void)file;
+	(void)line;
+
 	if (!condition)
 	{
-		zSysFifoEnd();
-		picframecode[4] = (s64)((u64)zVid.displayBuf | 0xa0000 | (u64)zvid.disp_psm << 24); /* 0x307a7c..0x307ab8 */
-		picframecode[12] = (s64)((u64)mask | 0x3f800000ULL << 32);
-		FlushCache(0);
-		sceDmaSendN(zSys.DmaToGif, picframecode, 43);
-		sceDmaSync(zSys.DmaToGif, 0, 0);
-		char buffer[256];
-		sprintf(buffer, "A S S E R T: %s : %d", file, line);
-		theTerminal->m_on = true;
-		theTerminal->Print(buffer, 12);
-		theTerminal->Render();
+		/* Reboot(); 0x31ee5c (release) */
 	}
 }

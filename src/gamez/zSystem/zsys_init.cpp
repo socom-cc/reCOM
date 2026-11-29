@@ -47,12 +47,13 @@
 #include "zsys.h"
 /* @socom-skeleton end include */
 #include "gamez/zVideo/zvid.h" /* zVid (zSysReset) */
+#include "gamez/zFTS/zfts.h" /* HeadsetAudioShutdown, HeadsetAudioInit (Apps/FTS headset.cpp, release) */
 /* @socom-skeleton decl forward */
 class CIOPManager;
 /* @socom-skeleton end forward */
 #include <stdio.h>
 #include <algorithm>
-#include <eekernel.h> /* AddDmacHandler, EnableIntc */
+#include <eekernel.h> /* SetAlarm, SleepThread, iWakeupThread */
 #include <sifrpc.h> /* sceSifInitRpc (ps2sdk declares the Sony name) */
 #include <sifdev.h> /* sceSifRebootIop, sceSifLoadModule ... */
 #include <libcdvd.h> /* sceCdInit, sceCdGetDiskType, sceCdMmode */
@@ -60,7 +61,6 @@ class CIOPManager;
 #include <libgraph.h> /* sceGsResetPath */
 #include <eeregs.h> /* VIF0_FBRST, VIF1_ERR, T0_MODE, D_CTRL */
 
-void zsys_MemoryReport(); /* zsys_MemoryReport__Fv (zsys_memory.cpp) */
 void recoGrabMemory(); /* recoGrabMemory__Fv (Apps/FTS/game/reco.cpp) */
 extern "C" int TRC_PreparePowerOff(unsigned char hddStatus); /* zsys_trc.cpp; 0x2f5204 passes 2 */
 
@@ -71,7 +71,7 @@ static unsigned char usbdargs[43] = {104, 117, 98, 61, 49, 0, 100, 101, 118, 61,
 static unsigned char sndargs[20] = {115, 116, 114, 101, 97, 109, 95, 112, 114, 105, 111, 114, 105, 116, 121, 61, 49, 56, 0, 0};
 
 /* port: no skeleton fence for IrxFiles (no owner in the render) */
-/* port: no DWARF type; 9 x 16 bytes {module id, path, arg length, args} read by RebootIOP
+/* port: no DWARF type; 16-byte records {module id, path, arg length, args} read by RebootIOP
  * (0x2f50c0); paths and arguments from the initialised data at 0x43a750 */
 struct IrxFile
 {
@@ -81,11 +81,14 @@ struct IrxFile
 	const char* args;
 };
 
-static IrxFile IrxFiles[9] = {
+/* In the release 8 entries at 0x44b580 (release), was 9 at 0x43a750: SDRDRV.IRX (string 0x458910) is
+ * gone and LIBSD comes before PADMAN (strings 0x46f740..0x46f820 (release)); RebootIOP loads the
+ * first entry, starts the video on the first boot, then the other seven. The mark that names
+ * the table is RebootIOP's (the table has no fence). */
+static IrxFile IrxFiles[8] = {
 	{-1, "RUN\\IRX\\SIO2MAN.IRX", 0, NULL},
-	{-1, "RUN\\IRX\\PADMAN.IRX", 0, NULL},
 	{-1, "RUN\\IRX\\LIBSD.IRX", 0, NULL},
-	{-1, "RUN\\IRX\\SDRDRV.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\PADMAN.IRX", 0, NULL},
 	{-1, "RUN\\IRX\\USB\\USBD.IRX", 43, (const char*)usbdargs},
 	{-1, "RUN\\IRX\\USB\\USBKB.IRX", 0, NULL},
 	{-1, "RUN\\IRX\\DEV9.IRX", 0, NULL},
@@ -106,18 +109,10 @@ CIOPManager theIOPManager;
 _zsys_public zSys;
 
 /* @socom-skeleton body InterruptDmacBusError__Fi */
-int InterruptDmacBusError(int)
-{
-	/* 0x2f5280: two scePrintf lines (printf here: the port has no scePrintf), then a break
-	 * trap (0x2f52a0), sync, ei and 0 - not abort() */
-	printf("DMAC Bus Error Interrupt (dma chain error)\n");
-	printf("Please contact you friendly neighborhood software expert\n"); /* 0x458a90 */
-	__asm__ volatile("break\n\tsync.l\n\tei"); /* port: GCC spelling */
-	return 0;
-}
+/* release: removed; the DMAC bus-error handler (0x2f5280) and its two messages 0x458a60, 0x458a90: zSysInit, which installed it (AddDmacHandler, EnableIntc), no longer does */
 
 /* @socom-skeleton stub RebootIOP__11CIOPManagerFQ211CIOPManager10RebootMode */
-/* release 0x30c3c0: deviating; mode 5 stops after the PreReboot callbacks, the headset audio shut down before and LGAUD (and headseto) loaded after, the first boot's video start and loading screen moved in from StartEngine, no CD printf, no memory report; the calls of 0x30ad00 / 0x30ad30 (release), zVid_Swap's second argument, the 8-entry module table and the loop bound on it wait for zSystem, zVideo */
+/* release 0x30c3c0: deviating; mode 5 stops after the PreReboot callbacks, the headset audio shut down before the reboot (HeadsetAudioShutdown) and LGAUD (and headseto) loaded and the headset audio started after (HeadsetAudioInit), the first boot's video start and loading screen moved in from StartEngine (zVid_Swap(true, false): no frame kick), the 8-entry module table IrxFiles 0x44b580 (release, was 0x43a750) loaded as its first entry then the other seven, no CD printf (@1236 0x4589d0), no memory report */
 void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 {
 	/* 0x2f4e90: run the PreReboot callbacks (last to first), reboot the IOP with the
@@ -158,9 +153,7 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 
 	sprintf(image, "%s%s", "RUN\\IRX\\", "IOPRP250.IMG");
 	sceSifInitRpc(0);
-	/* 0x30c4b4 (release): calls 0x30ad00 (release), the headset-audio shut-down (proposed
-	 * HeadsetAudioShutdown: lgAudPrepareForReboot 0x3d6350 (release) when its flag 0x48e3d0
-	 * (release) is set, then clears the flag); no declaration in src/ yet */
+	HeadsetAudioShutdown(); /* 0x30c4b4 (release), Apps/FTS/game/headset.cpp */
 	sceCdInit(SCECdINIT);
 
 	bool notCd;
@@ -242,13 +235,13 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 		zVid_Open();
 
 		/* the loading screen, which the prototype showed from COurGame::StartEngine
-		 * (0x140550). The release passes zVid_Swap a second argument, false (0x30c6a4
-		 * (release)): no frame packet is kicked; zvid.h does not declare it yet */
+		 * (0x140550): shown by the swap, but no FIFO start and no frame packet (the second
+		 * argument false, 0x30c6a4 (release)) */
 		CVideo::RestoreImage("RUN\\LOADING.RAW");
-		zVid_Swap(true);
+		zVid_Swap(true, false);
 	}
 
-	/* the release's table has 8 entries (0x44b580 (release)): 7 more here */
+	/* the other 7 entries of the table (0x30c6b4..0x30c704 (release)) */
 	for (u32 i = 1; i < sizeof(IrxFiles) / sizeof(IrxFiles[0]); i++)
 	{
 		IrxFile& irx = IrxFiles[i];
@@ -287,20 +280,20 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 	/* 0x30c78c (release): the headset audio modules. Modes 3 and 4 (and 0) load nothing more */
 	if (mode == Singleplayer || mode == Multiplayer)
 	{
+		/* release 0x46f8d0: new; the string "RUN\\IRX\\LGAUD.IRX", and 0x46f8f0 "run/irx/headseto.irx" below */
 		CFileIO::PS2FileName("RUN\\IRX\\LGAUD.IRX", lgaudPath, false);
 
 		while (sceSifLoadModule(lgaudPath, 0, NULL) < 0)
 			;
 
-		/* 0x30c7f0, 0x30c87c (release): calls 0x30ad30 (release), the headset-audio start
-		 * (proposed HeadsetAudioInit: sets the flag 0x48e3d0 (release), tail-calls lgAudInit
-		 * 0x3d4f40 (release)); no declaration in src/ yet */
+		HeadsetAudioInit(); /* 0x30c7f0, 0x30c87c (release), Apps/FTS/game/headset.cpp */
 
 		if (mode == Singleplayer)
 		{
+			/* release 0x48e3fc: new; the guard byte of the function-local static below */
 			/* 0x48e3f8 (release): the headset module's id, set to -1 the first time through
-			 * under a guard byte (0x48e3fc (release), 0x30c7f8..0x30c810 (release)). guess: a
-			 * function-local static here; the release's spelling of its initialiser is not known */
+			 * under the guard byte (0x30c7f8..0x30c810 (release)). guess: a function-local
+			 * static here; the release's spelling of its initialiser is not known */
 			static int headsetModuleId = -1;
 			/* 13 argument bytes "priority=22" (0x44b600 (release), right after the module
 			 * table). guess: local here; the release may define it beside usbdargs and sndargs */
@@ -340,21 +333,18 @@ bool CIOPManager::delflag(CIOPManager::CRegistrant& reg)
 }
 
 /* @socom-skeleton body zSysInit__Fv */
+/* release 0x30c360: deviating; after RebootIOP(FirstBoot) only recoGrabMemory: the CD TOC build moved into RebootIOP's first boot, the DMAC bus-error handler (AddDmacHandler, EnableIntc) is gone */
 void zSysInit()
 {
-	/* 0x2f4df0 */
+	/* 0x2f4df0. The prototype then built the CD TOC (CD boot or CD sounds) and installed
+	 * InterruptDmacBusError on DMAC cause 15; the release does neither here (0x30c3ac
+	 * (release)): RebootIOP builds the TOC on its first boot. */
 	size_t allocsize = zsys_FullAllocAndFree();
 	zSys.isT10K = 0x1ffffff < allocsize;
 	zSys.isCdBoot = false;
 
 	theIOPManager.RebootIOP(CIOPManager::FirstBoot);
-
-	if (zSys.isCdBoot || zSys.cdSounds)
-		CFileCD::BuildTOC();
-
 	recoGrabMemory();
-	AddDmacHandler(0xf, InterruptDmacBusError, 0);
-	EnableIntc(0xf);
 }
 
 /* @socom-skeleton body zSysPostInit__Fv */
@@ -364,6 +354,18 @@ void zSysPostInit()
 	{
 		postinited = true;
 	}
+}
+
+/* release 0x30c310: new */
+void zSysShutdown()
+{
+	/* 0x30c310 (release): the IOP side shut down - RebootIOP's mode 5 runs the PreReboot
+	 * callbacks and returns - then the headset audio. Callers: Reboot (0x1416d0 (release)) and
+	 * the Init of CShutdownState and CRebootState (slot 2 of their tables). guess: the name
+	 * (new-function-names-2.md row 393); mode 5 has no name in zutil.h. Placed by the release's
+	 * address order (this file runs from high addresses to low). */
+	theIOPManager.RebootIOP((CIOPManager::RebootMode)5);
+	HeadsetAudioShutdown();
 }
 
 /* @socom-skeleton stub zSysLoadIRX__FPciPcb */
@@ -389,13 +391,16 @@ void zSysUnloadIRX(int id)
 }
 
 /* @socom-skeleton body zSysReset__Fv */
+/* release 0x30bf10: deviating; no sceSifInitRpc(0) after sceDmaReset (0x2f49e8) */
 void zSysReset()
 {
 	/* 0x2f49d0: reset the GS paths and the DMAC, start timer 0 on H-blank, set up the
-	 * four DMA channels the engine uses and the scratchpad packet halves. */
+	 * four DMA channels the engine uses and the scratchpad packet halves. The release
+	 * (0x30bf10 (release)) no longer calls sceSifInitRpc(0) here; RebootIOP, its caller on
+	 * the first boot, has initialised the SIF RPC just before. The timer rate is computed
+	 * inline as before (zSysSetTimerRate below does the same for a mode change). */
 	sceGsResetPath();
 	sceDmaReset(1);
-	sceSifInitRpc(0);
 	*VIF0_FBRST = 1;
 	*VIF1_ERR = 6;
 	zSys.timerTicksPerSecond = (u32)zVid.hblnkRate;
@@ -428,6 +433,17 @@ void zSysReset()
 	zSys.sprPx = 0;
 	__asm__ volatile("sync.l"); /* port: unproven Metrowerks spelling */
 	zSysFifoInit();
+}
+
+/* release 0x30be90: new */
+void zSysSetTimerRate()
+{
+	/* 0x30be90 (release): timer 0's rate from the video mode's H-blank rate and its reciprocal,
+	 * as zSysReset computes them; zvid_SetVideoMode calls it last, so a mode change (DTV480P:
+	 * 31500 H-blanks a second) keeps the frame clock right. guess: the name
+	 * (new-function-names-2.md row 392) */
+	zSys.timerTicksPerSecond = (u32)zVid.hblnkRate;
+	zSys.timerScale = 1.0f / (f32)zSys.timerTicksPerSecond;
 }
 
 /* @socom-skeleton stub SleepAlarmCB__FiUsPv */

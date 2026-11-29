@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6325 | 2913 | 49 | 573 | 419 | 1257400 | 1708444 | 24476 | 131512 | 82628 |
 | authored (by prototype classification) | 3772 | 2559 | 1 | 0 | 233 | 690736 | 1548324 | 140 | 0 | 49256 |
-| authored, with new functions placed in authored modules | 3772 | 2559 | 1 | 426 | 233 | 690736 | 1548324 | 140 | 106220 | 49256 |
+| authored, with new functions placed in authored modules | 3772 | 2559 | 1 | 429 | 233 | 690736 | 1548324 | 140 | 106376 | 49256 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
@@ -105,7 +105,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 398 | 50 | 0 | 11 | 8 | 116580 | 50452 | 0 | 3532 | 2140 |
 | (provider: newlib) | 65 | 85 | 42 | 3 | 5 | 31152 | 26216 | 22604 | 272 | 792 |
 | (provider: libptt) | 7 | 57 | 0 | 0 | 5 | 1188 | 42436 | 0 | 0 | 628 |
-| Apps/FTS/game | 93 | 45 | 0 | 4 | 0 | 10696 | 39104 | 0 | 460 | 0 |
+| Apps/FTS/game | 93 | 45 | 0 | 6 | 0 | 10696 | 39104 | 0 | 516 | 0 |
 | gamez/zWeapon | 197 | 93 | 0 | 29 | 1 | 16352 | 31636 | 0 | 4280 | 276 |
 | gamez/zNode | 140 | 84 | 0 | 4 | 5 | 27224 | 31328 | 0 | 1308 | 1224 |
 | gamez/zCamera | 43 | 34 | 0 | 4 | 2 | 5224 | 28412 | 0 | 532 | 140 |
@@ -124,12 +124,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 21 | 1 | 9 | 3 | 2100 | 8804 | 140 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 9944 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 0 | 9788 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
 | gamez/zMath | 37 | 15 | 0 | 0 | 1 | 6044 | 6004 | 0 | 0 | 312 |
-| gamez/zVideo | 14 | 11 | 0 | 2 | 4 | 2088 | 3796 | 0 | 248 | 840 |
+| gamez/zVideo | 14 | 11 | 0 | 3 | 4 | 2088 | 3796 | 0 | 348 | 840 |
 | gamez/zUtil | 63 | 21 | 0 | 2 | 3 | 11204 | 3720 | 0 | 612 | 292 |
 | gamez/zValve | 29 | 5 | 0 | 0 | 2 | 6512 | 3124 | 0 | 0 | 400 |
 | gamez/zSoftImage | 23 | 9 | 0 | 1 | 0 | 3256 | 3272 | 0 | 104 | 0 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 327 rows.
+deviating). 330 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -679,6 +679,9 @@ deviating). 327 rows.
 | 0x428ec0 | 0x3e54c0 | __sigtramp: between _init_signal and _kill_r on both sides; __sigtramp_r(_impure_ptr, ...) | socom-release-pairs-check-k2 | 2026-11-28 | - |
 | 0x428f58 | 0x3e5568 | _sprintf_r: between _getpid_r and sprintf on both sides; calls vfprintf | socom-release-pairs-check-k2 | 2026-11-28 | - |
 | 0x42aeb8 | 0x3e75d8 | strtodf (the prototype's name; proposed as strtof): between strtod and strtok on both sides; strtod then dptofp | socom-release-pairs-check-k2 | 2026-11-28 | - |
+| 0x30ad00 | new | callers: RebootIOP 0x30c4b4, zSysShutdown 0x30c328, TRC_PowerOffThread 0x4048a0; its flag 0x48e3d0 (.sbss, used only by 0x30ad00/0x30ad30) lies between zsnd_jukebox.cpp's m_queue 0x48e3c8 and headset.cpp's first .sbss object theHeadsetState 0x48e3d4, while zsys_bench.cpp's slot after headset.cpp's init$1364 0x48e3e8 is taken at once by zsys_memory.cpp's __HeapSize 0x48e3ec; text: right after headset.cpp's last function ftsGetHeadset 0x30ac30, before zsys_sched.cpp 0x30ad40 | socom-release-stage4-check-k7 | 2026-11-28 | src/Apps/FTS/game/headset.cpp |
+| 0x30ad30 | new | callers: RebootIOP 0x30c7f0, 0x30c87c only; sets 0x30ad00's flag 0x48e3d0 and follows it directly; owner as 0x30ad00 | socom-release-stage4-check-k7 | 2026-11-28 | src/Apps/FTS/game/headset.cpp |
+| 0x31eb20 | new | callers: zSysFifoEnd 0x30d138 only; reads CVideo::m_brightness (gp-0x7708) and sends brightnesscode 0x44bb00, the packet Brightness writes; text: directly before Brightness 0x31eb90 (zvid_video.cpp runs high to low, Clear 0x31ec80 above), after util_memcard.cpp's last function 0x31ea90 | socom-release-stage4-check-k7 | 2026-11-28 | src/gamez/zVideo/zvid_video.cpp |
 
 ## Unsure pairs
 

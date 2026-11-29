@@ -13,6 +13,7 @@
 /* @socom-skeleton decl include */
 #include "gamez/zUtil/zutil.h"
 /* @socom-skeleton end include */
+#include "gamez/zFTS/zfts.h" /* HeadsetAudioShutdown (Apps/FTS headset.cpp; TRC_PowerOffThread, release) */
 #include <stdio.h>
 #include <string.h>
 #include <eekernel.h> /* CreateSema, CreateThread, WaitSema, iSignalSema, _gp */
@@ -26,6 +27,8 @@ static unsigned char m_hddStatus;
 static int tid;
 
 /* @socom-skeleton stub g_stack */
+/* the power-off thread's 8 KB stack */
+/* release 0x580940: new; the same stack, moved: the map has no pair for it, so the prototype's g_stack 0x583fc0 is a removed row (one definition serves both) */
 #ifdef SOCOM_PORT
 /* port: a thread stack must be quadword aligned (the kernel saves the context with sq); the
  * ELF's linker happened to place it so, GCC's only by chance: unaligned, the power-off thread
@@ -43,35 +46,30 @@ void TRC_PowerOffHandler(void *sema)
 }
 
 /* @socom-skeleton stub TRC_PowerOffThread_Aux__Fv */
-void TRC_PowerOffThread_Aux()
-{
-	/* 0x402e50: the file systems and the HDD (or the network adaptor) shut down, then the
-	 * console powers off */
-	u32 result = 0;
-	if (m_hddStatus & 1) {
-		printf("trc_hdd> closing all file systems\n");
-		sceDevctl("pfs:", 0x5003, NULL, 0, NULL, 0);
-		printf("trc_hdd> shutting down the HDD\n");
-		while (sceDevctl("hdd:", 0x4806, NULL, 0, NULL, 0) < 0)
-			;
-	} else {
-		printf("trc_hdd> shutting down the Network Adaptor\n");
-		while (sceDevctl("dev9x:", 0x4402, NULL, 0, NULL, 0) < 0)
-			;
-	}
-	printf("trc_hdd> good night\n");
-	while (!sceCdPowerOff(&result) || result != 0)
-		;
-}
+/* release: removed; inlined into its only caller TRC_PowerOffThread (0x404800 (release)), without its four messages 0x468550, 0x468580, 0x4685b0, 0x4685f0 */
 
 /* @socom-skeleton stub TRC_PowerOffThread__FPv */
+/* release 0x404800: deviating; TRC_PowerOffThread_Aux's body inline (0x402e50), the headset audio shut down before the power-off, no messages (0x468530 and Aux's) */
 void TRC_PowerOffThread(void *sema)
 {
-	/* 0x402e10 */
+	/* 0x402e10: on each power-off request the file systems and the HDD (or the network
+	 * adaptor) shut down, then the console powers off. The release (0x404800 (release)) has
+	 * the prototype's TRC_PowerOffThread_Aux (0x402e50) inline, prints nothing and shuts the
+	 * headset audio down (0x4048a0 (release)) before sceCdPowerOff. */
 	for (;;) {
 		WaitSema((int)sema);
-		printf("trc_hdd> power off requested\n");
-		TRC_PowerOffThread_Aux();
+		u32 result = 0;
+		if (m_hddStatus & 1) {
+			sceDevctl("pfs:", 0x5003, NULL, 0, NULL, 0);
+			while (sceDevctl("hdd:", 0x4806, NULL, 0, NULL, 0) < 0)
+				;
+		} else {
+			while (sceDevctl("dev9x:", 0x4402, NULL, 0, NULL, 0) < 0)
+				;
+		}
+		HeadsetAudioShutdown();
+		while (!sceCdPowerOff(&result) || result != 0)
+			;
 	}
 }
 
@@ -90,10 +88,12 @@ bool _UnPreparePowerOff(CIOPManager::RebootPhase phase, CIOPManager::RebootMode,
 }
 
 /* @socom-skeleton stub TRC_PreparePowerOff */
+/* release 0x4046b0: deviating; no messages (the semaphore id 0x4684e0, the handler address 0x468510), the thread's stack at its new place 0x580940 (release) */
 extern "C" int TRC_PreparePowerOff(unsigned char hddStatus) /* port: 0x402ca0 takes the HDD status byte (RebootIOP passes 2) */
 {
 	/* 0x402ca0: once (until an IOP reboot) a power-off thread waiting on a semaphore the CD
-	 * power-off callback signals; returns the semaphore */
+	 * power-off callback signals; returns the semaphore. The release (0x4046b0 (release))
+	 * prints neither the semaphore id nor the handler's address. */
 	if (tid != 0)
 		return 0;
 	SemaParam sp;
@@ -104,7 +104,6 @@ extern "C" int TRC_PreparePowerOff(unsigned char hddStatus) /* port: 0x402ca0 ta
 	sp.attr = 0;
 	sp.option = 0;
 	int sema = CreateSema(&sp);
-	printf("trc_hdd> power off semaphore id %d\n", sema);
 	ThreadParam tp;
 	memset(&tp, 0, sizeof(tp)); /* port: the ELF fills only the fields below */
 	tp.entry = (void *)TRC_PowerOffThread;
@@ -115,7 +114,6 @@ extern "C" int TRC_PreparePowerOff(unsigned char hddStatus) /* port: 0x402ca0 ta
 	tid = CreateThread(&tp);
 	StartThread(tid, (void *)sema);
 	sceCdPOffCallback(TRC_PowerOffHandler, (void *)sema);
-	printf("TRC_PowerOffHandler == 0x%08X\n", (unsigned int)TRC_PowerOffHandler);
 	m_hddStatus = hddStatus;
 	theIOPManager.RegisterRebootCallback(_UnPreparePowerOff, (void *)sema);
 	return sema;

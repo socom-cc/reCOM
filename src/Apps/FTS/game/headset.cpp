@@ -33,11 +33,44 @@ void zSysUnloadIRX(int); /* zsys_init.cpp (no header declares it) */
 /* port: the headset IRX's extern-call id (989snd snd_DoExternCall a0) */
 #define HEADSET_EXTERN_ID 0x12c4e67a
 
+extern "C" int lgAudInit(void); /* the lgAud library (release 0x3d4f40); guess: the signature (no argument read, a result in v0) */
+extern "C" int lgAudPrepareForReboot(void); /* release 0x3d6350, named by its own message; guess: the signature */
+
+/* 0x48e3d0 (release, .sbss): the headset audio is up (HeadsetAudioInit sets it,
+ * HeadsetAudioShutdown clears it); the release places it just before theHeadsetState
+ * (0x48e3d4 (release)). guess: the name, and a file static (no data-map row) */
+static bool headsetAudioUp;
+
 /* @socom-skeleton stub theHeadsetState__7Headset */
 unsigned char Headset::theHeadsetState;
 
 /* @socom-skeleton stub theHeadset__7Headset */
 Headset* Headset::theHeadset;
+
+/* release 0x30ad30: new */
+void HeadsetAudioInit()
+{
+	/* 0x30ad30 (release): the flag set, then a tail call of lgAudInit (0x3d4f40 (release)), whose
+	 * result is dropped (guess: the release's return type is not known; RebootIOP ignores it).
+	 * Caller: CIOPManager::RebootIOP after loading LGAUD.IRX (modes 1 and 2). guess: the name
+	 * (new-function-names-2.md row 466). This file runs from high addresses to low: the pair
+	 * follows ftsGetHeadset (0x30ac30 (release)) in the release, before zsys_sched.cpp */
+	headsetAudioUp = true;
+	lgAudInit();
+}
+
+/* release 0x30ad00: new */
+void HeadsetAudioShutdown()
+{
+	/* 0x30ad00 (release): when the headset audio is up (the flag 0x48e3d0 (release)), the
+	 * lgAud library prepares for the IOP reboot (lgAudPrepareForReboot 0x3d6350 (release)); the
+	 * flag is cleared either way. Callers: CIOPManager::RebootIOP before the reboot,
+	 * zSysShutdown and TRC_PowerOffThread (zSystem). guess: the name (row 465) */
+	if (headsetAudioUp)
+		lgAudPrepareForReboot();
+
+	headsetAudioUp = false;
+}
 
 /* @socom-skeleton body ftsGetHeadset__7HeadsetFv */
 void * Headset::ftsGetHeadset()

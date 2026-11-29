@@ -36,22 +36,10 @@ CSched_Manager::CSched_Manager()
 }
 
 /* @socom-skeleton body GetTask__14CSched_ManagerFUi */
-CSched_Task* CSched_Manager::GetTask(u32 id)
-{
-	u32 index = 0;
-
-	for (auto i = begin(); i != end(); ++i)
-	{
-		if (index == id)
-			return *i;
-
-		index++;
-	}
-
-	return NULL;
-}
+/* release: removed; the task at an index (0x2f4070): its only caller, CHUD::StatusLine's task report, is removed in the release */
 
 /* @socom-skeleton body AddTask__14CSched_ManagerFPCcPFfPv_bfPv */
+/* release 0x30b4f0: deviating; the _free / _strdup line tags 398 / 399 (were 375 / 376) */
 void CSched_Manager::AddTask(const char* name, bool(*func)(f32, void*), f32 priority, void* registrar)
 {
 	/* 0x2f3e90: reuse the newest task on the free list (else a new one), then insert it
@@ -74,12 +62,12 @@ void CSched_Manager::AddTask(const char* name, bool(*func)(f32, void*), f32 prio
 	}
 
 	if (task->m_name)
-		_free(task->m_name, "zsys_sched.cpp", 375);
+		_free(task->m_name, "zsys_sched.cpp", 398); /* the release's line; the prototype's 375 */
 
 	task->m_name = NULL;
 
 	if (name)
-		task->m_name = _strdup(name, "zsys_sched.cpp", 376);
+		task->m_name = _strdup(name, "zsys_sched.cpp", 399); /* the release's line; the prototype's 376 */
 
 	task->m_removed = false;
 	task->m_priority = priority;
@@ -144,9 +132,12 @@ bool CSched_Manager::RemoveTask(void *registrar, bool all)
 }
 
 /* @socom-skeleton stub Clear__14CSched_ManagerFv */
+/* release 0x30b280: deviating; the free list is emptied by ClearFreeList(false) (0x30b320 (release)) instead of inline */
 void CSched_Manager::Clear()
 {
-	/* 0x2f3b80: delete every task, running or freed, and empty both lists */
+	/* 0x2f3b80: delete every task, running or freed, and empty both lists. The release
+	 * deletes and erases the running tasks as here, then calls ClearFreeList(false) for the
+	 * free list; the prototype walked the free list inline. */
 	if (size() != 0)
 	{
 		for (iterator it = begin(); it != end(); ++it)
@@ -155,16 +146,11 @@ void CSched_Manager::Clear()
 		erase(begin(), end());
 	}
 
-	if (m_FreeList.size() != 0)
-	{
-		for (iterator it = m_FreeList.begin(); it != m_FreeList.end(); ++it)
-			delete *it;
-
-		m_FreeList.erase(m_FreeList.begin(), m_FreeList.end());
-	}
+	ClearFreeList(false);
 }
 
 /* @socom-skeleton stub _task_cleanup__FP11CSched_Task */
+/* release 0x30b210: deviating; source unchanged; the inlined ~CSched_Task's _free line tag 0x180 (was 0x169) */
 bool _task_cleanup(CSched_Task *task)
 {
 	/* 0x2f3b10: a task marked removed is deleted (true: drop it from the list) */
@@ -178,12 +164,29 @@ bool _task_cleanup(CSched_Task *task)
 }
 
 /* @socom-skeleton stub ClearFreeList__14CSched_ManagerFb */
+/* release 0x30af50: deviating; with emptyList the task list is then rebuilt: copied to a local list, emptied and refilled from the copy (0x30afd4..0x30b15c (release)) */
 void CSched_Manager::ClearFreeList(bool emptyList)
 {
 	/* 0x2f39e0: optionally drop (and delete) the tasks marked removed, then delete the
-	   free list's tasks */
+	   free list's tasks. The release (0x30af50 (release)) also rebuilds the task list after
+	   the drop: every task pointer pushed onto a local list, the list erased, the pointers
+	   pushed back in the same order, the local list erased (its destructor) - the same tasks
+	   in the same order on fresh nodes. */
 	if (emptyList)
 		erase(std::remove_if(begin(), end(), _task_cleanup), end());
+
+	if (emptyList)
+	{
+		std::list<CSched_Task*> tasks;
+
+		for (iterator it = begin(); it != end(); ++it)
+			tasks.push_back(*it);
+
+		erase(begin(), end());
+
+		for (iterator it = tasks.begin(); it != tasks.end(); ++it)
+			push_back(*it);
+	}
 
 	if (m_FreeList.size() != 0)
 	{
@@ -244,11 +247,12 @@ bool CSched_Manager::Tick(f32 dT)
 }
 
 /* @socom-skeleton stub __dt__11CSched_TaskFv */
+/* release 0x30ad40: deviating; the _free line tag 0x180 (was 0x169) */
 CSched_Task::~CSched_Task()
 {
 	/* 0x2f37d0 */
 	if (m_name != NULL)
-		_free(m_name, "zsys_sched.cpp", 0x169);
+		_free(m_name, "zsys_sched.cpp", 0x180); /* the release's line; the prototype's 0x169 */
 
 	m_name = NULL;
 }

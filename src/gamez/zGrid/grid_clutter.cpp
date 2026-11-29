@@ -337,7 +337,6 @@ void zdb::CClutter::Render(CPnt3D *eye)
 	}
 	else
 	{
-		CBench::countClutterNodes++;
 		thePipe.RenderNode(node, (zdb::tag_ZVIS_FOV)0);
 	}
 

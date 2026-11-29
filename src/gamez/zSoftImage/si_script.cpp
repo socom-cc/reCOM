@@ -73,6 +73,7 @@ CZSIScriptCommon::List::~List()
 }
 
 /* @socom-skeleton stub __ct__16CZSIScriptCommonFv */
+/* release 0x1e0690: deviating; the counts and the ready flag are bytes at new offsets, the new m_root_part_id and m_archive_index start at -1 (zanim.h) */
 CZSIScriptCommon::CZSIScriptCommon()
 {
 	/* 0x1deeb0 */
@@ -81,6 +82,8 @@ CZSIScriptCommon::CZSIScriptCommon()
 	m_pObjects = NULL;
 	m_nFrames = 0;
 	m_refCount = 0;
+	m_root_part_id = -1; /* 0x1e06f8 (release) */
+	m_archive_index = -1; /* 0x1e0700 (release) */
 	m_objects_ready = 0;
 	m_distance = -1.0f;
 	m_thr_scale = 1.0f;
@@ -138,6 +141,7 @@ CZSIScript::CZSIScript(const char *name)
 }
 
 /* @socom-skeleton stub Share__10CZSIScriptFP10CZSIScript */
+/* release 0x1e03d0: deviating; source unchanged; m_objects_ready is read as a byte at +0x4 (was s16 at +0xe) */
 bool CZSIScript::Share(CZSIScript *other)
 {
 	/* 0x1debf0: use the other script's common data and timing */
@@ -168,6 +172,17 @@ bool CZSIScript::Load(const char *name, bool unique)
 	return m_isLoaded;
 }
 
+/* release 0x1e02f0: new; guess: the name Load(int) (name sheet row 172, not decided) */
+bool CZSIScript::Load(int index)
+{
+	/* 0x1e02f0 (release): Load(const char*, bool) by an index of boneArchive's scripts
+	 * (CScriptArchive::Fetch(CZSIScript*, int) 0x1dea00 (release)); its only caller is
+	 * CBody::BodyAddAnim 0x1e414c (release), with the index CScriptArchive::Fetch kept in the
+	 * common (m_archive_index) */
+	m_isLoaded = boneArchive.Fetch(this, index);
+	return m_isLoaded;
+}
+
 /* @socom-skeleton stub ReadIt__10CZSIScriptFRQ23zar4CZARiPv */
 int CZSIScript::ReadIt(zar::CZAR &archive, int size, void *script)
 {
@@ -176,6 +191,7 @@ int CZSIScript::ReadIt(zar::CZAR &archive, int size, void *script)
 }
 
 /* @socom-skeleton stub CreateAndReadIt__10CZSIScriptFRQ23zar4CZARPCcPviPv */
+/* release 0x1e0090: deviating; source unchanged; the script goes onto boneArchive's vector (an insert at the end, was a list insert; zbone.h) */
 int CZSIScript::CreateAndReadIt(zar::CZAR &archive, const char *name, void *data, int size, void *context)
 {
 	/* 0x1de920 (CScriptArchive::LoadAll's FetchAll callback): a script per key, read in
@@ -190,6 +206,7 @@ int CZSIScript::CreateAndReadIt(zar::CZAR &archive, const char *name, void *data
 }
 
 /* @socom-skeleton stub Read__10CZSIScriptFRQ23zar4CZARi */
+/* release 0x1dfd70: deviating; the counts and the ready flag are bytes: the 4-byte frame read lands at +0x5, the object count is stored and read as a byte */
 bool CZSIScript::Read(zar::CZAR &archive, int)
 {
 	/* 0x1de600: a script without common data takes the one named by the key being fetched
@@ -209,9 +226,12 @@ bool CZSIScript::Read(zar::CZAR &archive, int)
 
 	archive.m_pFile->fread(&m_tf, 4);
 	/* ELF quirk: 4 bytes go into the s16 m_nFrames, so m_nObjects takes the high half
-	 * until the count below replaces it */
+	 * until the count below replaces it. In the release m_nFrames is the byte at +0x5
+	 * (0x1dff04 (release)): the 4 bytes also cover m_nObjects, m_root_part_id and the low
+	 * byte of m_pObjects, which takes the word's top byte (kept as the release has it: a
+	 * shared common that already has its objects loses that pointer byte) */
 	archive.m_pFile->fread(&m_pCommon->m_nFrames, 4);
-	s16 objects[2];
+	s8 objects[4]; /* release: the low byte of the word is stored (lb 0x1dff20 (release)) */
 	archive.m_pFile->fread(objects, 4);
 	m_pCommon->m_nObjects = objects[0];
 
@@ -279,6 +299,7 @@ CZSIScript::~CZSIScript()
 }
 
 /* @socom-skeleton stub GetObject__10CZSIScriptFPCcb */
+/* release 0x1dfa90: deviating; source unchanged; m_nObjects is read as a byte (lb, was lh) */
 CZSIObject * CZSIScript::GetObject(const char *name, bool exact)
 {
 	/* 0x1de320: by name, case-insensitive (a prefix match unless exact); marks it in use */
@@ -310,6 +331,7 @@ void CZSIScript::SetLoopTime(float time)
 }
 
 /* @socom-skeleton stub SetFrameRate__10CZSIScriptFf */
+/* release 0x1df9f0: deviating; source unchanged; m_nFrames is read as a byte at +0x5 (was s16 at +0x4) */
 void CZSIScript::SetFrameRate(float rate)
 {
 	/* 0x1de280 */
@@ -320,12 +342,14 @@ void CZSIScript::SetFrameRate(float rate)
 }
 
 /* @socom-skeleton stub ReadLIP__10CZSIScriptFRQ23zar4CZARPCcPviPv */
+/* release 0x1df890: deviating; the frame and object counts are read from the data as bytes (lb +0x8, +0xc, was lh) into the byte members */
 short CZSIScript::ReadLIP(zar::CZAR &, const char *, void *data, int, void *)
 {
 	/* 0x1de120: the key data in place: +0x0 version, +0x4 loop time, +0x8 frames (s16),
 	 * +0xc objects (s16), +0x18 name table offset, +0x1c key data offset, +0x20 the object
 	 * array (16-byte CZSIObject records, used in place). Names are 4-byte aligned.
-	 * ELF quirk: the file's version replaces CZSIScript::m_version. */
+	 * ELF quirk: the file's version replaces CZSIScript::m_version. The release reads only
+	 * the low byte of each count (0x1df8f8, 0x1df90c (release)). */
 	u8 *base = static_cast<u8 *>(data);
 
 	m_version = *reinterpret_cast<s32 *>(base);
@@ -335,11 +359,11 @@ short CZSIScript::ReadLIP(zar::CZAR &, const char *, void *data, int, void *)
 	if (m_isLoaded && time > 0.0f)
 		m_tf = time;
 
-	m_pCommon->m_nFrames = *reinterpret_cast<s16 *>(base + 8);
-	m_pCommon->m_nObjects = *reinterpret_cast<s16 *>(base + 0xc);
-	s16 objects = m_pCommon->m_nObjects;
+	m_pCommon->m_nFrames = *reinterpret_cast<s8 *>(base + 8);
+	m_pCommon->m_nObjects = *reinterpret_cast<s8 *>(base + 0xc);
+	s8 objects = m_pCommon->m_nObjects;
 	m_pCommon->m_pObjects = reinterpret_cast<CZSIObject *>(base + 0x20);
-	s16 frames = m_pCommon->m_nFrames;
+	s8 frames = m_pCommon->m_nFrames;
 	const char *name = reinterpret_cast<const char *>(base + *reinterpret_cast<s32 *>(base + 0x18));
 	u8 *keys = base + *reinterpret_cast<s32 *>(base + 0x1c);
 

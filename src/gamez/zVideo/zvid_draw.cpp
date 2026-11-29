@@ -22,80 +22,18 @@
 #include <libgraph.h>
 #include <libdma.h>
 #include <eeregs.h> /* D1_*, D_CTRL (ReadGsMemory) */
-#include <libdev.h> /* sceDevFont (CTTY::Render) */
 
 /* @socom-skeleton stub __ct__4CTTYFv */
-CTTY::CTTY()
-{
-	/* 0x309200: empty lines, on, the font packet allocated and cleared through the uncached
-	 * mirror */
-	for (u32 i = 0; i < 40; i++)
-		strcpy(m_lines[i], "");
-	m_top = 0;
-	m_next = 39;
-	m_on = true;
-	m_packet = (u8 *)((u32)_memalign(64, 0x27000, "zvid_draw.cpp", 79) | 0x20000000);
-	memset(m_packet, 0, 0x27000);
-}
+/* release: removed; the terminal's constructor (0x309200): zVid_Init, its only caller, no longer makes the terminal */
 
 /* @socom-skeleton stub __dt__4CTTYFv */
-CTTY::~CTTY()
-{
-	/* 0x309180: the packet freed through its cached address */
-	u8 *packet = (u8 *)((u32)m_packet & 0xdfffffff);
-	if (packet != NULL)
-		_free(packet, "zvid_draw.cpp", 88);
-	m_packet = NULL;
-}
+/* release: removed; the terminal's destructor (0x309180): zVid_Uninit, its only caller, is empty in the release */
 
 /* @socom-skeleton body Print__4CTTYFPci */
-void CTTY::Print(char *string, int line)
-{
-	/* 0x309030: one line (a trailing newline dropped, at most 77 characters) into line `line`,
-	 * or with a negative line into the next one of the ring (the oldest dropped when full) */
-	u32 len = strlen(string);
-	if (string[len - 1] == '\n')
-		len--;
-	if (len >= 78)
-		len = 77;
-	if (line >= 0) {
-		strncpy(m_lines[line], string, len);
-		m_lines[line][len] = 0;
-		return;
-	}
-	strncpy(m_lines[m_next], string, len);
-	m_lines[m_next][len] = 0;
-	m_next++;
-	if (m_next >= 40)
-		m_next = 0;
-	if (m_next == m_top)
-		m_top++;
-	if (m_top >= 40)
-		m_top = 0;
-}
+/* release: removed; a terminal line (0x309030): zVid_Assert, its only caller, no longer prints */
 
 /* @socom-skeleton body Render__4CTTYFv */
-void CTTY::Render()
-{
-	/* 0x308f40 (every zVid_Swap): the ring's non-empty lines from m_top up to m_next, 8 pixels
-	 * apart from y 10, each through sceDevFont and one GIF DMA send. port: sceDevFont is a
-	 * compatibility stand-in (port/compat/libdev.c: the text goes to the log, nothing is drawn) */
-	if (!m_on)
-		return;
-	u32 y = 10;
-	for (u32 i = m_top; i != m_next; ) {
-		char *text = m_lines[i];
-		if (strlen(text) != 0) {
-			sceDmaSync(zSys.DmaToGif, 0, 0);
-			sceDevFont(m_packet, 22688, (y + 1600) << 4, -1, text, 0);
-			sceDmaSend(zSys.DmaToGif, (void *)((u32)m_packet & 0x0fffffff));
-		}
-		i++;
-		y += 8;
-		if (i >= 40)
-			i = 0;
-	}
-}
+/* release: removed; the terminal's draw (0x308f40): zVid_Swap and zVid_Assert no longer draw it */
 
 /* @socom-skeleton body MaxFrameRate__6CVideoFi */
 s32 CVideo::MaxFrameRate(s32 fr)
@@ -119,6 +57,7 @@ void CVideo::Fade(float level, unsigned char r, unsigned char g, unsigned char b
 }
 
 /* @socom-skeleton body RestoreImage__6CVideoFPc */
+/* release 0x3200b0: deviating; the _memalign / _free line tags 450 / 478 (were 454 / 482) */
 void CVideo::RestoreImage(char *img)
 {
 	/* 0x308c20: load a raw 640x448 frame into the render buffer in four GS image
@@ -127,7 +66,7 @@ void CVideo::RestoreImage(char *img)
 
 	if (file.Open(img))
 	{
-		void* buf = _memalign(0x80, file.m_filesize, "zvid_draw.cpp", 454);
+		void* buf = _memalign(0x80, file.m_filesize, "zvid_draw.cpp", 450); /* the release's line; the prototype's 454 */
 		file.fread(buf, file.m_filesize);
 		file.Close();
 
@@ -145,7 +84,7 @@ void CVideo::RestoreImage(char *img)
 			sceGsSyncPath(0, 0);
 		}
 
-		_free(buf, "zvid_draw.cpp", 482);
+		_free(buf, "zvid_draw.cpp", 478); /* the release's line; the prototype's 482 */
 	}
 }
 

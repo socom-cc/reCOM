@@ -1719,18 +1719,25 @@ public:
 	void SetFrameRate(float);
 	static int m_version;
 	/* @socom-skeleton end 10CZSIScript */
+	bool Load(int); /* 0x1e02f0 (release), new; guess: the name (name sheet row 172) */
 };
 
+/* DWARF CZSIScriptCommon (56 bytes). The release's is 56 bytes too (operator new(56) in
+ * CreateAndReadIt 0x1e0198 (release)), but its first 16 bytes are rearranged: the two counts
+ * and the ready flag are bytes (lb/sb), and two members are new (constructor 0x1e0690
+ * (release)). Declared here in the release's offset order; from +0x10 on nothing moved. */
 class CZSIScriptCommon
 {
 	friend class CZSIObject;
 public: /* port: public (read by CZSIScript, CBody, CZSealBody in the ELF) */
 	char* m_pName; /* DWARF m_pName */
-	s16 m_nFrames;
-	s16 m_nObjects;
+	s8 m_objects_ready; /* release: moved from +0xe to +0x4 and retyped s16 -> s8 (lb 4 in Share 0x1e0454 (release), Read, CBody::BodyAddAnim) */
+	s8 m_nFrames; /* release: moved from +0x4 to +0x5 and retyped s16 -> s8 (lb 5 in SetFrameRate 0x1df9f8 (release), ReadLIP, GetVelRaw, CZSIObject::Read) */
+	s8 m_nObjects; /* release: retyped s16 -> s8 at +0x6 (lb 6 in GetObject 0x1dfac4 (release), ReadLIP, Read) */
+	s8 m_root_part_id; /* release: new member at +0x7, -1 from the constructor: CBody::BodyAddAnim stores the body part id of the object named "skel_root" there (0x1e43bc (release)) and reads it back (0x1e42f4 (release)). guess: the name */
 	CZSIObject* m_pObjects;
 	s16 m_refCount;
-	s16 m_objects_ready;
+	s16 m_archive_index; /* release: new member at +0xe (where m_objects_ready was), -1 from the constructor: CScriptArchive::Fetch stores the index of the archive's script it shared (0x1dec18 (release)), CZSealBody::AnimSetup passes it on to BodyAddAnim (0x28a478 (release)). guess: the name */
 	f32 m_distance;
 	f32 m_thr_scale;
 	f32 m_blendtime;

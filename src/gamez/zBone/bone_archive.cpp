@@ -11,17 +11,26 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub __dt__14CScriptArchiveFv */
+/* release 0x1dec50: deviating; the script array is a vector (cleared inline by its size, was a list erase), the freed word moved +0xb0 -> +0xc0 */
 CScriptArchive::~CScriptArchive()
 {
 	/* 0x1dd420 (static destructor of boneArchive): frees the word after the archive (+0xb0,
-	   bone_archive.cpp line 73; port: not modelled - nothing in the port sets it), empties the
-	   script list, then zBoneUnloadAll. ELF quirk kept: the list is emptied first, so
-	   zBoneUnloadAll deletes none of the scripts. */
+	   +0xc0 in the release; bone_archive.cpp line 73, both), empties the script list, then
+	   zBoneUnloadAll. ELF quirk kept: the list is emptied first, so zBoneUnloadAll deletes
+	   none of the scripts; the release keeps it (the size store sits in the delay slot of
+	   the call, 0x1dec90 (release)). Then the members go in reverse order: ~CZAR on the
+	   archive (0x1dd48c; 0x1dec98 (release)), then the list's / vector's destructor
+	   (0x1decb0 (release)). */
+	if (m_buffer != NULL)
+		_free(m_buffer, "bone_archive.cpp", 73);
+
+	m_buffer = NULL;
 	m_scripts.clear();
 	zBoneUnloadAll();
 }
 
 /* @socom-skeleton stub Fetch__14CScriptArchiveFPCcP10CZSIScriptb */
+/* release 0x1dea50: deviating; the scripts are walked by index in a vector (was a list), and the shared script's common takes the index found (-1 for none) */
 bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
 {
 	/* 0x1dd220: share a script fetched before (unless unique), else read it from the
@@ -30,15 +39,21 @@ bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
 		return false;
 
 	CZSIScript *found = NULL;
+	s32 index = -1;
 
 	if (!unique)
 	{
-		for (std::list<CZSIScript*>::iterator it = m_scripts.begin(); found == NULL && it != m_scripts.end(); ++it)
+		s32 i = 0;
+
+		for (std::vector<CZSIScript*>::iterator it = m_scripts.begin(); found == NULL && it != m_scripts.end(); ++it, ++i)
 		{
 			CZSIScript *s = *it;
 
 			if (s != NULL && s->m_pCommon->m_pName != NULL && strcmp(s->m_pCommon->m_pName, name) == 0)
+			{
 				found = s;
+				index = i;
+			}
 		}
 	}
 
@@ -46,8 +61,10 @@ bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
 	{
 		found = new CZSIScript(name);
 
-		if (!zar::CZAR::Fetch(name, CZSIScript::ReadIt, found) || !found->m_isLoaded)
+		if (!m_archive.Fetch(name, CZSIScript::ReadIt, found) || !found->m_isLoaded)
 		{
+			/* both executables call strcmp(name, "null_anim") here and drop the result
+			 * (0x1dd3b0; 0x1debd8 (release)): no effect, not written */
 			if (found != NULL)
 				delete found;
 
@@ -61,14 +78,35 @@ bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
 	}
 
 	if (found != NULL)
+	{
+		script->Share(found);
+		/* 0x1dec18 (release): a script read just now, or fetched unique, leaves -1; CZSealBody::
+		 * AnimSetup passes the index on to CBody::BodyAddAnim, which shares by index
+		 * (CZSIScript::Load(int)) */
+		script->m_pCommon->m_archive_index = index;
+	}
+
+	return found != NULL;
+}
+
+/* release 0x1dea00: new; guess: the name Fetch(CZSIScript*, int) (name sheet row 38, not decided) */
+bool CScriptArchive::Fetch(CZSIScript *script, int index)
+{
+	/* 0x1dea00 (release): the script kept at that index (the array's data, +0x8) shared into
+	 * the given one, no bounds test; returns whether there was one. Its only caller is
+	 * CZSIScript::Load(int) 0x1e02f0 (release). */
+	CZSIScript *found = m_scripts[index];
+
+	if (found != NULL)
 		script->Share(found);
 
 	return found != NULL;
 }
 
 /* @socom-skeleton stub LoadAll__14CScriptArchiveFv */
+/* release 0x1de9d0: deviating; FetchAll's count tested > 0 (was its bool) */
 bool CScriptArchive::LoadAll()
 {
 	/* 0x1dd1f0 */
-	return FetchAll(CZSIScript::CreateAndReadIt, static_cast<zar::CZAR *>(this));
+	return m_archive.FetchAll(CZSIScript::CreateAndReadIt, &m_archive) > 0;
 }

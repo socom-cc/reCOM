@@ -515,7 +515,7 @@ bool CLoadState::Tick(float dT)
 	m_menu->Tick(dT);
 	m_menu->Draw2dOnly();
 	zSysFifoEnd();
-	zVid_Swap(true);
+	zVid_Swap(true, true); /* the release's arguments (0x39b668 (release)) */
 
 	if (!m_fadeup && !m_fadedown)
 		zSysSleep(zSys.timerTicksPerSecond / 30); /* the ELF picks 30 for both net and offline */

@@ -192,7 +192,7 @@ bool COurGame::StartEngine()
 
 	// After the image is loaded into the back buffer,
 	// bring it to the main one
-	zVid_Swap(true);
+	zVid_Swap(false, true); /* the release's arguments (0x14062c (release)): no buffer swap, the frame kicked */
 
 	zdb::CTexManager::m_texmanager.doAddBuffer("default", 0.0f, 1.0f);
 

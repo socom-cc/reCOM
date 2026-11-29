@@ -65,23 +65,25 @@ Mark: `/* release 0x30c3c0: deviating; ... */` under its fence. zSystem is not i
 
 - **gamez/zSystem**, when worked:
   - `IrxFiles` (0x44b580 (release), `content-changed`): drop SDRDRV.IRX, LIBSD before PADMAN.
+    Done with zSystem, 2026-11-28.
   - `zSysInit` (0x30c360 (release), deviating): after `RebootIOP(FirstBoot)` it calls only
     `recoGrabMemory` (0x353110 (release)); the `CFileCD::BuildTOC` test, `AddDmacHandler` and
-    `EnableIntc` are gone. Until then the port runs BuildTOC twice on a CD boot
-    (RebootIOP's and zSysInit's): a second walk of the disc and the first TOC leaked.
-  - `zsys_MemoryReport` (0x2f4490) and `__HeapSizePS2`: removed in the release; the RebootIOP
-    call is gone, the definition and the declaration at the top of `zsys_init.cpp` stay for
-    zSystem's turn.
+    `EnableIntc` are gone. Done with zSystem, 2026-11-28.
+  - `zsys_MemoryReport` (0x2f4490) and `__HeapSizePS2`: removed in the release. Done with
+    zSystem, 2026-11-28.
   - declare 0x30ad00 and 0x30ad30 (release) (names proposed in `new-function-names-2.md`) and call
-    them where RebootIOP's comments say.
+    them where RebootIOP's comments say. Done with zSystem, 2026-11-28 (written in
+    zsys_bench.cpp; the lgAud functions they call wait for a port stub, stage4-zSystem.md).
 - **gamez/zUtil** (`zutil.h`, `CIOPManager::RebootMode`): values 4 and 5 (names unknown; 5 is
   the shut-down's, passed by 0x30c310 (release)).
 - **gamez/zVideo** (`zvid.h`, `zvid_init.cpp`): `zVid_Swap` gains a second bool (when set, the
   FIFO enable and frame-packet kick at the end; the terminal render is gone); RebootIOP passes
-  (true, false), COurGame::StartEngine (0x140610 (release)) passes (false, true).
+  (true, false), COurGame::StartEngine (0x140610 (release)) passes (false, true). Done with
+  zVideo, 2026-11-28.
 - **Apps/FTS** (`main.cpp`, `COurGame::StartEngine`, 0x140610 (release), deviating): the
   `RestoreImage("RUN\\LOADING.RAW")` call is gone (moved into RebootIOP) and `zVid_Swap(true)` is
-  now `zVid_Swap(false, true)`. Until then the port shows the loading screen twice.
+  now `zVid_Swap(false, true)`. The call's arguments: done with zVideo, 2026-11-28 (a compile
+  fix); the RestoreImage call still waits for Apps/FTS.
 
 ## Corrected on the way, not release changes
 

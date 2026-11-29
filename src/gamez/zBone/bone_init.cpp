@@ -32,6 +32,7 @@ bool is_init;
 }
 
 /* @socom-skeleton stub boneArchive */
+/* release 0x4b4320: deviating; 196 bytes (was 180 at 0x49c080): the CZAR grew (zar.h), the script list is a vector; zbone.h. Its destructor-chain record (compiler-made, 12 bytes) is 0x4b4308 (release), the data map's new row, the prototype's @675 0x49c070 (its removed row) moved with it */
 CScriptArchive boneArchive; /* port: typed as zbone.h declares it (the skeleton placeholder was int[45], the 180-byte ELF object) */
 
 /* @socom-skeleton body zBoneInit__Fv */
@@ -46,6 +47,7 @@ bool zBoneInit()
 }
 
 /* @socom-skeleton body zBoneOpen__Fv */
+/* release 0x1dedf0: deviating; CZAR::Open's fifth argument 0 */
 bool zBoneOpen()
 {
     bool isopen = false;
@@ -55,19 +57,19 @@ bool zBoneOpen()
     {
         isopen = false;
 
-        if (boneArchive.m_pFile)
+        if (boneArchive.m_archive.m_pFile)
         {
-            isopen = boneArchive.m_pFile->IsOpen();
+            isopen = boneArchive.m_archive.m_pFile->IsOpen();
         }
 
         if (!isopen)
         {
-            boneArchive.Open("run/motion.zar", bone_archive_version, 1, 16);
+            boneArchive.m_archive.Open("run/motion.zar", bone_archive_version, 1, 16, false);
             opened = false;
 
-            if (boneArchive.m_pFile)
+            if (boneArchive.m_archive.m_pFile)
             {
-                opened = boneArchive.m_pFile->IsOpen();
+                opened = boneArchive.m_archive.m_pFile->IsOpen();
             }
         }
     }
@@ -81,7 +83,7 @@ bool zBoneClose()
     /* 0x1dd670 (CMission::Init, after zBoneLoadAll): tail call boneArchive's CZAR::Close
      * (was a stub: motion.zar, its keys and string table stayed open across missions).
      * The ELF returns what Close leaves in v0; no caller reads it. */
-    boneArchive.Close();
+    boneArchive.m_archive.Close();
     return true;
 }
 
@@ -91,16 +93,17 @@ bool zBoneLoadAll()
 	/* 0x1dd620 (CMission::Init): every motion script, read in place; the archive's data
 	 * buffer is kept for them (pBuffer_MotionRdr) */
 	bool loaded = boneArchive.LoadAll();
-	Sizeof_MotionRdr = boneArchive.m_databuffer_size;
-	pBuffer_MotionRdr = boneArchive.ReleaseDataBuffer();
+	Sizeof_MotionRdr = boneArchive.m_archive.m_databuffer_size;
+	pBuffer_MotionRdr = boneArchive.m_archive.ReleaseDataBuffer();
 	return loaded;
 }
 
 /* @socom-skeleton stub zBoneUnloadAll__Fv */
+/* release 0x1decf0: deviating; the scripts are walked in a vector and its size zeroed (was a list walk and erase) */
 void zBoneUnloadAll()
 {
 	/* 0x1dd520 (~CScriptArchive): the motion data buffer, then every script kept by the
-	   archive (virtual deleting destructor) and the list */
+	   archive (virtual deleting destructor) and the list (the array in the release) */
 	if (pBuffer_MotionRdr != NULL)
 	{
 		_free(pBuffer_MotionRdr, "bone_init.cpp", 88);
@@ -109,7 +112,7 @@ void zBoneUnloadAll()
 
 	if (!boneArchive.m_scripts.empty())
 	{
-		for (std::list<CZSIScript*>::iterator it = boneArchive.m_scripts.begin(); it != boneArchive.m_scripts.end(); ++it)
+		for (std::vector<CZSIScript*>::iterator it = boneArchive.m_scripts.begin(); it != boneArchive.m_scripts.end(); ++it)
 		{
 			if (*it != NULL)
 				delete *it;

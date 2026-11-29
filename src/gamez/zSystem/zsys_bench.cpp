@@ -38,90 +38,74 @@
 #include "zsys_bench.h"
 /* @socom-skeleton end include */
 
+/* In the release nothing of CBench is left (notes/small-1.md): CCoreState::Tick no longer stamps the
+ * frame phases, the render functions no longer count, CHUD::StatusLine (their reader) and
+ * CBench::Reset are removed. The fences of its statics stay, each with its removal. */
+
 /* @socom-skeleton stub drawTimeX__6CBench */
-f32 CBench::drawTimeX[10];
+/* release: removed; drawTimeX (0x43a6d0): the ten render-phase stamps (CPipe::RenderWorld wrote them, CHUD::StatusLine read them) */
 
 /* @socom-skeleton stub preTask__6CBench */
-/* port: the frame timing statics 0x4764c8-0x4764f0 (CCoreState::Tick writes them,
-   CBench::Reset clears dmaTime) */
-f32 CBench::preTask;
+/* release: removed; preTask (0x4764c8): a frame-timing stamp of CCoreState::Tick */
 
 /* @socom-skeleton stub postTask__6CBench */
-f32 CBench::postTask;
+/* release: removed; postTask (0x4764cc): the same */
 
 /* @socom-skeleton stub inputTime__6CBench */
-f32 CBench::inputTime;
+/* release: removed; inputTime (0x4764d0): the same */
 
 /* @socom-skeleton stub postCamUpdate__6CBench */
-f32 CBench::postCamUpdate;
+/* release: removed; postCamUpdate (0x4764d4): the same */
 
 /* @socom-skeleton stub postAppCamTick__6CBench */
-f32 CBench::postAppCamTick;
+/* release: removed; postAppCamTick (0x4764d8): the same */
 
 /* @socom-skeleton stub postCompassTick__6CBench */
-f32 CBench::postCompassTick;
+/* release: removed; postCompassTick (0x4764dc): the same */
 
 /* @socom-skeleton stub postHUDTick__6CBench */
-f32 CBench::postHUDTick;
+/* release: removed; postHUDTick (0x4764e0): the same */
 
 /* @socom-skeleton stub swapTime__6CBench */
-f32 CBench::swapTime;
+/* release: removed; swapTime (0x4764e4): the same */
 
 /* @socom-skeleton stub drawTime__6CBench */
-f32 CBench::drawTime;
+/* release: removed; drawTime (0x4764e8): the same */
 
 /* @socom-skeleton stub twoDTime__6CBench */
-f32 CBench::twoDTime;
+/* release: removed; twoDTime (0x4764ec): the same */
 
 /* @socom-skeleton stub dmaTime__6CBench */
-f32 CBench::dmaTime;
+/* release: removed; dmaTime (0x4764f0): cleared by CBench::Reset only */
 
 /* @socom-skeleton stub countNodes__6CBench */
-u32 CBench::countNodes = 0;
+/* release: removed; countNodes (0x4764f4): a render counter (the render functions bumped it, StatusLine printed it) */
 
 /* @socom-skeleton stub countRenderNodes__6CBench */
-u32 CBench::countRenderNodes = 0;
+/* release: removed; countRenderNodes (0x4764f8): the same */
 
 /* @socom-skeleton stub countAlphaNodes__6CBench */
-u32 CBench::countAlphaNodes = 0;
+/* release: removed; countAlphaNodes (0x4764fc): the same */
 
 /* @socom-skeleton stub countClutterNodes__6CBench */
-u32 CBench::countClutterNodes = 0;
+/* release: removed; countClutterNodes (0x476500): the same */
 
 /* @socom-skeleton stub countVisuals__6CBench */
-u32 CBench::countVisuals = 0;
+/* release: removed; countVisuals (0x476504): the same */
 
 /* @socom-skeleton stub countAlphaVisuals__6CBench */
-u32 CBench::countAlphaVisuals = 0;
+/* release: removed; countAlphaVisuals (0x476508): the same */
 
 /* @socom-skeleton stub countParticleSources__6CBench */
-/* port: the particle counters 0x47650c-0x476518 (.sbss). CHUD::StatusLine's render report
-   prints them (0x3db42c-0x3db444); nothing in the ELF writes them (no other $gp access, no
-   address taken, CBench::Reset leaves them), so they stay 0 as in the original */
-u32 CBench::countParticleSources;
+/* release: removed; countParticleSources (0x47650c): a particle counter StatusLine printed (never written) */
 
 /* @socom-skeleton stub countParticleSourcesProcessed__6CBench */
-u32 CBench::countParticleSourcesProcessed;
+/* release: removed; countParticleSourcesProcessed (0x476510): the same */
 
 /* @socom-skeleton stub countParticlesProcessed__6CBench */
-u32 CBench::countParticlesProcessed;
+/* release: removed; countParticlesProcessed (0x476514): the same */
 
 /* @socom-skeleton stub countParticlesDrawn__6CBench */
-u32 CBench::countParticlesDrawn;
+/* release: removed; countParticlesDrawn (0x476518): the same */
 /* @socom-skeleton stub Reset__6CBenchFv */
-void CBench::Reset()
-{
-	/* 0x2f3730: clear the DMA time, the ten draw-time slots and the node/visual counters
-	   (the particle counters are left alone) */
-	dmaTime = 0.0f;
-
-	for (int i = 0; i < 10; i++)
-		drawTimeX[i] = 0.0f;
-
-	countNodes = 0;
-	countRenderNodes = 0;
-	countAlphaNodes = 0;
-	countClutterNodes = 0;
-	countVisuals = 0;
-	countAlphaVisuals = 0;
-}
+/* release: removed; the per-frame clear of the bench counters (0x2f3730): CCoreState::Tick, its only caller, dropped the call */

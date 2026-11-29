@@ -31,7 +31,7 @@
 size_t __HeapSize = 0; /* port: __HeapSize (C name; zsys_FullAllocAndFree stores it at 0x2f4964) */
 
 /* @socom-skeleton stub __HeapSizePS2 */
-int __HeapSizePS2;
+/* release: removed; __HeapSizePS2 (0x476520): only zsys_MemoryReport, removed too, wrote it */
 
 /* @socom-skeleton body zsys_FullAllocAndFree__Fv */
 size_t zsys_FullAllocAndFree()
@@ -81,13 +81,14 @@ void _delete(void *block, const char *, int)
 }
 
 /* @socom-skeleton stub _new__FUiPCci */
+/* release 0x30bcf0: deviating; the zVid_Assert line tag 0x210 (was 0x20c) */
 void * _new(unsigned int size, const char *, int)
 {
 	/* 0x2f4830 */
 	DIntr();
 	void* p = malloc(size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x20c);
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x210); /* the release's line; the prototype's 0x20c */
 	return p;
 }
 
@@ -104,50 +105,55 @@ void _delete_vec(void *block, const char *, int)
 }
 
 /* @socom-skeleton stub _new_vec__FUiPCci */
+/* release 0x30bc40: deviating; the zVid_Assert line tag 0x238 (was 0x231) */
 void * _new_vec(unsigned int size, const char *, int)
 {
 	/* 0x2f4780 */
 	DIntr();
 	void* p = malloc(size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x231);
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x238); /* the release's line; the prototype's 0x231 */
 	return p;
 }
 
 /* @socom-skeleton stub _malloc__FUiPCci */
+/* release 0x30bbd0: deviating; the zVid_Assert line tag 0x24d (was 0x243) */
 void * _malloc(unsigned int size, const char *, int)
 {
 	/* 0x2f4710 */
 	DIntr();
 	void* p = malloc(size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x243);
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x24d); /* the release's line; the prototype's 0x243 */
 	return p;
 }
 
 /* @socom-skeleton stub _memalign__FUiUiPCci */
+/* release 0x30bb60: deviating; the zVid_Assert line tag 0x262 (was 0x255) */
 void * _memalign(unsigned int alignment, unsigned int size, const char *, int)
 {
 	/* 0x2f46a0 */
 	DIntr();
 	void* p = memalign(alignment, size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x255);
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x262); /* the release's line; the prototype's 0x255 */
 	return p;
 }
 
 /* @socom-skeleton stub _realloc__FPvUiPCci */
+/* release 0x30baf0: deviating; the zVid_Assert line tag 0x27b (was 0x26b) */
 void * _realloc(void *block, unsigned int size, const char *, int)
 {
 	/* 0x2f4630 */
 	DIntr();
 	void* p = realloc(block, size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x26b);
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x27b); /* the release's line; the prototype's 0x26b */
 	return p;
 }
 
 /* @socom-skeleton stub _calloc__FUiUiPCci */
+/* release 0x30ba70: deviating; the zVid_Assert line tag 0x294 (was 0x281) */
 void * _calloc(unsigned int count, unsigned int size, const char *, int)
 {
 	/* 0x2f45b0: malloc of count * size, cleared outside DIntr */
@@ -156,11 +162,12 @@ void * _calloc(unsigned int count, unsigned int size, const char *, int)
 	void* p = malloc(total);
 	EIntr();
 	memset(p, 0, total);
-	zVid_Assert(total == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x281);
+	zVid_Assert(total == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x294); /* the release's line; the prototype's 0x281 */
 	return p;
 }
 
 /* @socom-skeleton stub _strdup__FPCcPCci */
+/* release 0x30b9e0: deviating; the zVid_Assert line tag 0x2aa (was 0x294) */
 char * _strdup(const char *str, const char *, int)
 {
 	/* 0x2f4520 */
@@ -169,18 +176,9 @@ char * _strdup(const char *str, const char *, int)
 	char* p = (char*)malloc(size);
 	strcpy(p, str);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x294);
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x2aa); /* the release's line; the prototype's 0x294 */
 	return p;
 }
 
 /* @socom-skeleton stub zsys_MemoryReport__Fv */
-void zsys_MemoryReport()
-{
-	/* 0x2f4490 (RebootIOP): the heap is what lies between the end of the image and 0x1f7e000.
-	 * port: the ELF's _textStart / _dataStart / .vubss end are ps2sdk's _ftext / _fdata / _end */
-	extern char _ftext[], _fdata[], _end[];
-	__HeapSizePS2 = 0x1f7e000 - (int)_end;
-	printf("Code Start = %08d; %08d bytes\n", (int)_ftext, (int)(_fdata - _ftext));
-	printf("Data Start = %08d; %08d bytes\n", (int)_fdata, (int)(_end - _fdata));
-	printf("Heap Start = %08d; %08d bytes\n", (int)_end, __HeapSizePS2);
-}
+/* release: removed; the boot memory report (0x2f4490): RebootIOP, its only caller, dropped the call; with it went its three format strings 0x458840, 0x458860, 0x458880 and its references to the linker symbols _textStart 0x140000, _dataStart 0x42af60 and _heapStart 0x5e7f00 */

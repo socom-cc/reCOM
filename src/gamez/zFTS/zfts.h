@@ -129,6 +129,12 @@ _zanim_cmd_hdr*  HUDLetterBoxCmdParseOn(_zrdr* reader);
 bool HUDLetterBoxCmdTick(_zanim_cmd_hdr* header, f32* dT);
 _zanim_cmd_hdr* HUDLetterBoxCmdParseOff(_zrdr* reader);
 
+/* The headset audio (lgAud) of the release (Apps/FTS/game/headset.cpp, free functions): zSystem's
+ * CIOPManager::RebootIOP, zSysShutdown and TRC_PowerOffThread call them. guess: the names
+ * (new-function-names-2.md rows 465 / 466) */
+void HeadsetAudioShutdown(); /* release 0x30ad00 */
+void HeadsetAudioInit(); /* release 0x30ad30 */
+
 class Headset
 {
 public:

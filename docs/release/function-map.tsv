@@ -5530,8 +5530,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x30aa90	116	new	-	-	-	-	-	src/Apps/FTS/game/headset.cpp	-	-	-	-	-	owner-guess	Apps/FTS/game
 0x30ab10	280	new	-	-	-	-	-	src/Apps/FTS/game/headset.cpp	-	-	-	-	-	owner-guess	Apps/FTS/game
 0x30ac30	204	deviating	0x2f36b0	128	ftsGetHeadset__7HeadsetFv	authored	-	src/Apps/FTS/game/headset.cpp	0.482	0.699	0.723	+76	call-deviating	call-and-slot	-
-0x30ad00	44	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x30ad30	12	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x30ad00	44	new	-	-	-	-	-	src/Apps/FTS/game/headset.cpp	-	-	-	-	settled	owner-settled	-
+0x30ad30	12	new	-	-	-	-	-	src/Apps/FTS/game/headset.cpp	-	-	-	-	settled	owner-settled	-
 0x30ad40	104	deviating	0x2f37d0	104	__dt__11CSched_TaskFv	authored	-	src/gamez/zSystem/zsys_sched.cpp	0.962	1.000	1.000	+0	call-deviating	imm-only	-
 0x30adb0	412	exact	0x2f3840	412	Tick__14CSched_ManagerFf	authored	-	src/gamez/zSystem/zsys_sched.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x30af50	692	deviating	0x2f39e0	292	ClearFreeList__14CSched_ManagerFb	authored	-	src/gamez/zSystem/zsys_sched.cpp	0.390	0.585	0.593	+400	call	-	-
@@ -5894,7 +5894,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x31e960	192	deviating	0x3075c0	208	Init__8CMemCardFv	authored	-	src/gamez/zUtil/util_memcard.cpp	0.460	0.580	0.740	-16	call	-	-
 0x31ea20	100	exact	0x307690	100	__dt__8CMemCardFv	authored	-	src/gamez/zUtil/util_memcard.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x31ea90	136	exact	0x307700	136	__ct__8CMemCardFv	authored	-	src/gamez/zUtil/util_memcard.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x31eb20	100	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x31eb20	100	new	-	-	-	-	-	src/gamez/zVideo/zvid_video.cpp	-	-	-	-	settled	owner-settled	-
 0x31eb90	228	deviating	0x307790	220	Brightness__6CVideoFf	authored	-	src/gamez/zVideo/zvid_video.cpp	0.875	0.982	0.982	+8	call	-	-
 0x31ec80	172	exact	0x307870	172	Clear__6CVideoFUcUcUcUc	authored	-	src/gamez/zVideo/zvid_video.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x31ed30	84	exact	0x307920	84	zVid_ZTestOnWriteSet__Fb	authored	-	src/gamez/zVideo/zvid_main.cpp	1.000	1.000	1.000	+0	exact	-	-

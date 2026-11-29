@@ -60,6 +60,7 @@ bool CZSIObject::Initalize(CZSIScriptCommon *common)
 }
 
 /* @socom-skeleton stub Read__10CZSIObjectFP10CZSIScriptRQ23zar4CZAR */
+/* release 0x1df590: deviating; source unchanged; the script's m_nFrames is read as a byte at +0x5 (was s16 at +0x4) */
 bool CZSIObject::Read(CZSIScript *script, zar::CZAR &archive)
 {
 	/* 0x1dde20: name, flags (0x20 constant position, 0x10 constant rotation, 0x8 position
@@ -115,6 +116,7 @@ CZSIObject::~CZSIObject()
 }
 
 /* @socom-skeleton stub GetVelRaw__10CZSIObjectFP10CZSIScriptiiP6CPnt3D */
+/* release 0x1df3f0: deviating; source unchanged; the script's m_nFrames is read as a byte at +0x5 (was s16 at +0x4) */
 CPnt3D * CZSIObject::GetVelRaw(CZSIScript *script, int a, int b, CPnt3D *out)
 {
 	/* 0x1ddc80: the key step b - a (at the last key, the step before it) per second of the

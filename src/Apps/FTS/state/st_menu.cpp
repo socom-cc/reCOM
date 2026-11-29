@@ -399,11 +399,11 @@ bool CMenuState::Tick(f32 dT)
 	if (m_skip_swap > 0)
 	{
 		m_skip_swap--;
-		zVid_Swap(false);
+		zVid_Swap(false, true); /* the release's second argument (0x395dd8 (release)) */
 	}
 	else
 	{
-		zVid_Swap(true);
+		zVid_Swap(true, true); /* 0x395de8 (release) */
 	}
 
 	return false;

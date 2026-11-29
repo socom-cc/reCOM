@@ -170,8 +170,9 @@ and file strings pair exact.
   `std::vector<CZSIScript*>` (was `std::list<CZSIScript*>`; the destructor sets its size to 0 and
   runs `__vector_pod<Ui>`'s destructor), +0x0c the `CZAR` (180 bytes, was 164), +0xc0 the pointer
   `_free`d at bone_archive.cpp line 73 (was +0xb0): 196 bytes (was 180). Destructor (0x1dec50
-  (release)): free +0xc0, zero it twice, `zBoneUnloadAll()`, clear the vector, `~CZAR(+0xc)`, the
-  vector's destructor. The static's constructor is in `__sinit_bone_init.cpp` (0x481be8 (release)): the vector at +0 (0x172e10), then `CZAR(+0xc)`, then `sw zero,0xc0`, which confirms the 196 bytes (found by the second agent).
+  (release)): free +0xc0, zero it twice, clear the vector (its size is zeroed in the delay slot
+  of the `zBoneUnloadAll` call, 0x1dec90 (release), so before the callee runs), `zBoneUnloadAll()`,
+  `~CZAR(+0xc)`, the vector's destructor (corrected by `stage4-zBone.md`, 2026-11-28). The static's constructor is in `__sinit_bone_init.cpp` (0x481be8 (release)): the vector at +0 (0x172e10), then `CZAR(+0xc)`, then `sw zero,0xc0`, which confirms the 196 bytes (found by the second agent).
   `LoadAll` (0x1de9d0 (release)) returns `FetchAll(...) > 0` on the `s32` count (the port's
   `return FetchAll(...)` compiles and gives the same truth). `bone_init.cpp`'s `Open` compiles
   with the default.
