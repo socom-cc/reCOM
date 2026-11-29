@@ -479,7 +479,9 @@ release_address	applied	value	source_pair	date	state
 0x142bf0	prototype	char * __stdcall std::allocator<char>::allocate(allocator<char> * this, uint n, void * param_3) [storage this=a0_lo:4, n=a1_lo:4, param_3=a2_lo:4]	0x142090 allocate__Q23std12allocator<c>FUiPCv (deviating)	2026-11-26	saved 2026-11-26
 0x142cf0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/Apps/FTS/main.cpp.	new	2026-11-26	saved 2026-11-26
 0x142d80	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/small-1.md.	new	2026-11-26	saved 2026-11-26
-0x142e10	plate	Release map: unsure pair with prototype 0x1417a0 acquire__17_zmalloc<6twelve>FUi (evidence global; flags ambiguous,imm-only,moved). // Owner src/Apps/FTS/main.cpp; prototype name _zmalloc<twelve>::acquire not applied: unsure pair: the evidence does not settle it.	0x1417a0 acquire__17_zmalloc<6twelve>FUi (unsure)	2026-11-26	saved 2026-11-26
+0x142e10	name	_zmalloc<twelve>::acquire	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
+0x142e10	label	acquire__17_zmalloc<6twelve>FUi	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
+0x142e10	plate	Release map: deviating pair with prototype 0x1417a0 acquire__17_zmalloc<6twelve>FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
 0x142ea0	name	_zmalloc<four>::acquire	0x141710 acquire__15_zmalloc<4four>FUi (deviating)	2026-11-26	saved 2026-11-26
 0x142ea0	label	acquire__15_zmalloc<4four>FUi	0x141710 acquire__15_zmalloc<4four>FUi (deviating)	2026-11-26	saved 2026-11-26
 0x142ea0	plate	Release map: deviating pair with prototype 0x141710 acquire__15_zmalloc<4four>FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/small-1.md; signature carried from the prototype as a starting point (the pair is not exact).	0x141710 acquire__15_zmalloc<4four>FUi (deviating)	2026-11-26	saved 2026-11-26
@@ -9944,7 +9946,7 @@ release_address	applied	value	source_pair	date	state
 0x1d9690	label	__dt__Q23std70__vector_deleter<14CCharacterWeap,Q23std27allocator<14CCharacterWeap>>Fv	0x1d7f40 __dt__Q23std70__vector_deleter<14CCharacterWeap,Q23std27allocator<14CCharacterWeap>>Fv (exact)	2026-11-26	saved 2026-11-26
 0x1d9690	plate	Release map: exact pair with prototype 0x1d7f40 __dt__Q23std70__vector_deleter<14CCharacterWeap,Q23std27allocator<14CCharacterWeap>>Fv (evidence exact; flags -). // Owner src/gamez/zAnim/zanim_menu.cpp.	0x1d7f40 __dt__Q23std70__vector_deleter<14CCharacterWeap,Q23std27allocator<14CCharacterWeap>>Fv (exact)	2026-11-26	saved 2026-11-26
 0x1d9740	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/release/notes/zAnim.md.	new	2026-11-26	saved 2026-11-26
-0x1d9780	plate	Release map: new, no prototype counterpart (evidence settled; flags -). // Owner -; settled: docs/release/notes/zArchive.md.	new	2026-11-26	saved 2026-11-26
+0x1d9780	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zArchive/zar_main.cpp; settled: docs/release/notes/stage4-zArchive.md.	new	2026-11-29	saved 2026-11-29
 0x1d9930	name	zar::CZAR::NewKey	0x1d7ff0 NewKey__Q23zar4CZARFPCc (deviating)	2026-11-26	saved 2026-11-26
 0x1d9930	label	NewKey__Q23zar4CZARFPCc	0x1d7ff0 NewKey__Q23zar4CZARFPCc (deviating)	2026-11-26	saved 2026-11-26
 0x1d9930	plate	Release map: deviating pair with prototype 0x1d7ff0 NewKey__Q23zar4CZARFPCc (evidence call; flags imm-only). // Owner src/gamez/zArchive/zar_main.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x1d7ff0 NewKey__Q23zar4CZARFPCc (deviating)	2026-11-26	saved 2026-11-26
@@ -11073,7 +11075,7 @@ release_address	applied	value	source_pair	date	state
 0x1e92a0	label	UpdateDirectionalFog__Q23zdb7CCameraFv	0x1e7e60 UpdateDirectionalFog__Q23zdb7CCameraFv (exact)	2026-11-26	saved 2026-11-26
 0x1e92a0	plate	Release map: exact pair with prototype 0x1e7e60 UpdateDirectionalFog__Q23zdb7CCameraFv (evidence exact; flags -). // Owner src/gamez/zCamera/zcam_update.cpp.	0x1e7e60 UpdateDirectionalFog__Q23zdb7CCameraFv (exact)	2026-11-26	saved 2026-11-26
 0x1e92a0	prototype	void __stdcall zdb::CCamera::UpdateDirectionalFog(CCamera * this) [storage this=a0_lo:4]	0x1e7e60 UpdateDirectionalFog__Q23zdb7CCameraFv (exact)	2026-11-26	saved 2026-11-26
-0x1e9370	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zCamera/zcam_update.cpp.	new	2026-11-26	saved 2026-11-26
+0x1e9370	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zCamera/zcam_update.cpp; settled: docs/release/notes/stage4-zCamera.md.	new	2026-11-29	saved 2026-11-29
 0x1e9450	name	zdb::CCamera::Update	0x1e7f30 Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE (deviating)	2026-11-26	saved 2026-11-26
 0x1e9450	label	Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE	0x1e7f30 Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE (deviating)	2026-11-26	saved 2026-11-26
 0x1e9450	plate	Release map: deviating pair with prototype 0x1e7f30 Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE (evidence call; flags -). // Owner src/gamez/zCamera/zcam_update.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x1e7f30 Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE (deviating)	2026-11-26	saved 2026-11-26
@@ -11247,7 +11249,7 @@ release_address	applied	value	source_pair	date	state
 0x1ebbf0	label	WiggleScalar__10CAppCameraFf	0x1ea440 WiggleScalar__10CAppCameraFf (exact)	2026-11-26	saved 2026-11-26
 0x1ebbf0	plate	Release map: exact pair with prototype 0x1ea440 WiggleScalar__10CAppCameraFf (evidence exact; flags -). // Owner src/gamez/zCamera/camera.cpp.	0x1ea440 WiggleScalar__10CAppCameraFf (exact)	2026-11-26	saved 2026-11-26
 0x1ebbf0	prototype	void __stdcall CAppCamera::WiggleScalar(CAppCamera * this, float scale) [storage this=a0_lo:4, scale=f12:4]	0x1ea440 WiggleScalar__10CAppCameraFf (exact)	2026-11-26	saved 2026-11-26
-0x1ebc30	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zCamera/camera.cpp.	new	2026-11-26	saved 2026-11-26
+0x1ebc30	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zCamera/camera.cpp; settled: docs/release/notes/stage4-zCamera.md.	new	2026-11-29	saved 2026-11-29
 0x1ebc5c	reference	to 0x48d848 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_001ebc30)	2026-11-28	saved 2026-11-28
 0x1ebce0	name	CAppCamera::Tick	0x1ea480 Tick__10CAppCameraFf (exact)	2026-11-26	saved 2026-11-26
 0x1ebce0	label	Tick__10CAppCameraFf	0x1ea480 Tick__10CAppCameraFf (exact)	2026-11-26	saved 2026-11-26
@@ -17578,8 +17580,8 @@ release_address	applied	value	source_pair	date	state
 0x23999c	reference	to 0x518d20 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in Particle::DrawPrep)	2026-11-28	saved 2026-11-28
 0x2399ac	reference	to 0x48d87c WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in Particle::DrawPrep)	2026-11-28	saved 2026-11-28
 0x2399b0	reference	to 0x48d87c READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in Particle::DrawPrep)	2026-11-28	saved 2026-11-28
-0x2399f0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zParticle/zparticle_buf.cpp.	new	2026-11-26	saved 2026-11-26
-0x239b10	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zParticle/zparticle_buf.cpp.	new	2026-11-26	saved 2026-11-26
+0x2399f0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zParticle/zparticle_buf.cpp; settled: docs/release/notes/stage4-zParticle.md.	new	2026-11-29	saved 2026-11-29
+0x239b10	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zParticle/zparticle_buf.cpp; settled: docs/release/notes/stage4-zParticle.md.	new	2026-11-29	saved 2026-11-29
 0x239b4c	reference	to 0x518d1c WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in FUN_00239b10)	2026-11-28	saved 2026-11-28
 0x239b5c	reference	to 0x48d880 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00239b10)	2026-11-28	saved 2026-11-28
 0x239b64	reference	to 0x518d18 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in FUN_00239b10)	2026-11-28	saved 2026-11-28
@@ -17818,7 +17820,7 @@ release_address	applied	value	source_pair	date	state
 0x23ce00	name	Particle::Source::CheckExtents	0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (exact)	2026-11-26	saved 2026-11-26
 0x23ce00	label	CheckExtents__Q28Particle6SourceF6CPnt4Df	0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (exact)	2026-11-26	saved 2026-11-26
 0x23ce00	plate	Release map: exact pair with prototype 0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (evidence exact; flags -). // Owner src/gamez/zParticle/zparticle_source.cpp.	0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (exact)	2026-11-26	saved 2026-11-26
-0x23cf30	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zParticle/zparticle_source.cpp.	new	2026-11-26	saved 2026-11-26
+0x23cf30	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zParticle/zparticle_source.cpp; settled: docs/release/notes/stage4-zParticle.md.	new	2026-11-29	saved 2026-11-29
 0x23cf90	name	Particle::Source::Reset	0x239400 Reset__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
 0x23cf90	label	Reset__Q28Particle6SourceFv	0x239400 Reset__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
 0x23cf90	plate	Release map: exact pair with prototype 0x239400 Reset__Q28Particle6SourceFv (evidence exact; flags -). // Owner src/gamez/zParticle/zparticle_source.cpp.	0x239400 Reset__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
@@ -17857,7 +17859,7 @@ release_address	applied	value	source_pair	date	state
 0x23dbf0	reference	to 0x48d848 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in Particle::Source::~Source)	2026-11-28	saved 2026-11-28
 0x23dc90	name	Particle::Source::Source	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
 0x23dc90	label	__ct__Q28Particle6SourceFv	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
-0x23dc90	plate	Release map: deviating pair with prototype 0x23a0d0 __ct__Q28Particle6SourceFv (evidence call; flags call-and-slot,repaired). // Owner src/gamez/zParticle/zparticle_source.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
+0x23dc90	plate	Release map: deviating pair with prototype 0x23a0d0 __ct__Q28Particle6SourceFv (evidence call; flags call-and-slot). // Owner src/gamez/zParticle/zparticle_source.cpp.	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-29	saved 2026-11-29
 0x23dc90	prototype	void * __stdcall Particle::Source::Source(Source * this) [storage this=a0_lo:4]	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
 0x23dd20	name	Particle::Source::ScaleSequenceAdd	0x23a580 ScaleSequenceAdd__Q28Particle6SourceFff (exact)	2026-11-26	saved 2026-11-26
 0x23dd20	label	ScaleSequenceAdd__Q28Particle6SourceFff	0x23a580 ScaleSequenceAdd__Q28Particle6SourceFff (exact)	2026-11-26	saved 2026-11-26
@@ -17892,7 +17894,7 @@ release_address	applied	value	source_pair	date	state
 0x23e000	plate	Release map: deviating pair with prototype 0x23a860 Default__Q28Particle6SourceFv (evidence call-deviating; flags -). // Owner src/gamez/zParticle/zparticle_source.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x23a860 Default__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
 0x23e000	prototype	void __stdcall Particle::Source::Default(Source * this) [storage this=a0_lo:4]	0x23a860 Default__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
 0x23e088	reference	to 0x48d848 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in Particle::Source::Default)	2026-11-28	saved 2026-11-28
-0x23e1a0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zParticle/zparticle_source.cpp.	new	2026-11-26	saved 2026-11-26
+0x23e1a0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zParticle/zparticle_source.cpp; settled: docs/release/notes/stage4-zParticle.md.	new	2026-11-29	saved 2026-11-29
 0x23e4d4	reference	to 0x48d848 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0023e1a0)	2026-11-28	saved 2026-11-28
 0x23e570	name	Particle::Source::TexturesClear	0x23aa00 TexturesClear__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
 0x23e570	label	TexturesClear__Q28Particle6SourceFv	0x23aa00 TexturesClear__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
@@ -18751,7 +18753,7 @@ release_address	applied	value	source_pair	date	state
 0x249e40	reference	to 0x51e150 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in InterruptFromVIF1)	2026-11-28	saved 2026-11-28
 0x249e58	reference	to 0x51e150 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in InterruptFromVIF1)	2026-11-28	saved 2026-11-28
 0x249e74	reference	to 0x527178 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in InterruptFromVIF1)	2026-11-28	saved 2026-11-28
-0x249f10	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zRender/zrndr_pipe.cpp.	new	2026-11-26	saved 2026-11-26
+0x249f10	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zRender/zrndr_pipe.cpp; settled: docs/release/notes/stage4-zRender.md.	new	2026-11-29	saved 2026-11-29
 0x249f20	name	CPipe::~CPipe	0x2462e0 __dt__5CPipeFv (deviating)	2026-11-26	saved 2026-11-26
 0x249f20	label	__dt__5CPipeFv	0x2462e0 __dt__5CPipeFv (deviating)	2026-11-26	saved 2026-11-26
 0x249f20	plate	Release map: deviating pair with prototype 0x2462e0 __dt__5CPipeFv (evidence call-deviating; flags imm-only). // Owner src/gamez/zRender/zrndr_pipe.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x2462e0 __dt__5CPipeFv (deviating)	2026-11-26	saved 2026-11-26
@@ -18803,11 +18805,11 @@ release_address	applied	value	source_pair	date	state
 0x24b000	name	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::do_assign<std::__convert_iterator<std::__implicit_convert<unsigned_int**,Metrowerks::cdeque<unsigned_int*,std::allocator<unsigned_int*>>::iterator>>>	0x247510 do_assign<Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>>__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std20forward_iterator_tag (exact)	2026-11-26	saved 2026-11-26
 0x24b000	label	do_assign<Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>>__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std20forward_iterator_tag	0x247510 do_assign<Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>>__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std20forward_iterator_tag (exact)	2026-11-26	saved 2026-11-26
 0x24b000	plate	Release map: exact pair with prototype 0x247510 do_assign<Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>>__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std20forward_iterator_tag (evidence call; flags -). // Owner src/gamez/zRender/zrndr_pipe.cpp.	0x247510 do_assign<Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>>__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std20forward_iterator_tag (exact)	2026-11-26	saved 2026-11-26
-0x24b210	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x24b210	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-settled). // Owner src/gamez/zRender/zrndr_pipe.cpp; settled: docs/release/notes/stage4-zRender.md.	new	2026-11-29	saved 2026-11-29
 0x24b250	name	std::allocator<unsigned_int>::allocator	0x2f1d80 __ct__Q23std13allocator<Ui>Fv (exact)	2026-11-26	saved 2026-11-26
 0x24b250	label	__ct__Q23std13allocator<Ui>Fv	0x2f1d80 __ct__Q23std13allocator<Ui>Fv (exact)	2026-11-26	saved 2026-11-26
 0x24b250	plate	Release map: exact pair with prototype 0x2f1d80 __ct__Q23std13allocator<Ui>Fv (evidence call; flags moved). // Owner src/gamez/zSound/zsnd_jukebox.cpp.	0x2f1d80 __ct__Q23std13allocator<Ui>Fv (exact)	2026-11-26	saved 2026-11-26
-0x24b260	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x24b260	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-settled). // Owner src/gamez/zRender/zrndr_pipe.cpp; settled: docs/release/notes/stage4-zRender.md.	new	2026-11-29	saved 2026-11-29
 0x24b2a0	name	CCharacterWeapList::RemoveWeapon	0x247720 RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM (exact)	2026-11-26	saved 2026-11-26
 0x24b2a0	label	RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM	0x247720 RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM (exact)	2026-11-26	saved 2026-11-26
 0x24b2a0	plate	Release map: exact pair with prototype 0x247720 RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM (evidence exact; flags -). // Owner src/gamez/zCharacter/char_type.cpp.	0x247720 RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM (exact)	2026-11-26	saved 2026-11-26
@@ -29859,10 +29861,10 @@ release_address	applied	value	source_pair	date	state
 0x30acd8	reference	to 0x48e3d4 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in Headset::ftsGetHeadset)	2026-11-28	saved 2026-11-28
 0x30acdc	reference	to 0x48e3d8 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in Headset::ftsGetHeadset)	2026-11-28	saved 2026-11-28
 0x30ace4	reference	to 0x48e3d8 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in Headset::ftsGetHeadset)	2026-11-28	saved 2026-11-28
-0x30ad00	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x30ad00	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/game/headset.cpp; settled: docs/release/notes/stage4-zSystem.md.	new	2026-11-29	saved 2026-11-29
 0x30ad08	reference	to 0x48e3d0 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0030ad00)	2026-11-28	saved 2026-11-28
 0x30ad1c	reference	to 0x48e3d0 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0030ad00)	2026-11-28	saved 2026-11-28
-0x30ad30	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x30ad30	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/game/headset.cpp; settled: docs/release/notes/stage4-zSystem.md.	new	2026-11-29	saved 2026-11-29
 0x30ad38	reference	to 0x48e3d0 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0030ad30)	2026-11-28	saved 2026-11-28
 0x30ad40	name	CSched_Task::~CSched_Task	0x2f37d0 __dt__11CSched_TaskFv (deviating)	2026-11-26	saved 2026-11-26
 0x30ad40	label	__dt__11CSched_TaskFv	0x2f37d0 __dt__11CSched_TaskFv (deviating)	2026-11-26	saved 2026-11-26
@@ -30730,11 +30732,11 @@ release_address	applied	value	source_pair	date	state
 0x313eb0	label	remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer	0x2fcb50 remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer (exact)	2026-11-26	saved 2026-11-26
 0x313eb0	plate	Release map: exact pair with prototype 0x2fcb50 remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer (evidence call; flags -). // Owner src/gamez/zTexture/ztex_manager.cpp.	0x2fcb50 remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer (exact)	2026-11-26	saved 2026-11-26
 0x313eb0	prototype	CGSTexBuffer * * __stdcall std::remove_copy<zdb::CGSTexBuffer**,zdb::CGSTexBuffer**,zdb::CGSTexBuffer*>(CGSTexBuffer * * first, CGSTexBuffer * * last, CGSTexBuffer * * result, CGSTexBuffer * * value) [storage first=a0_lo:4, last=a1_lo:4, result=a2_lo:4, value=a3_lo:4]	0x2fcb50 remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer (exact)	2026-11-26	saved 2026-11-26
-0x313ef0	name	insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1	0x2fccd0 insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1 (deviating)	2026-11-26	saved 2026-11-26
-0x313ef0	plate	Release map: deviating pair with prototype 0x2fccd0 insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1 (evidence settled; flags -). // Owner src/gamez/zTexture/ztex_manager.cpp; settled: docs/release/notes/small-2.md.	0x2fccd0 insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1 (deviating)	2026-11-26	saved 2026-11-26
+0x313ef0	name	FUN_00313ef0	new	2026-11-29	saved 2026-11-29
+0x313ef0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTexture/ztex_manager.cpp; settled: docs/release/notes/stage4-zTexture.md; replaces the lane's earlier name insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1 (from the pair with 0x2fccd0, corrected in the map).	new	2026-11-29	saved 2026-11-29
 0x314090	name	Metrowerks::details::compressed_pair_imp<std::allocator<1>,unsigned_int,1>::first	0x2fd110 first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv (exact)	2026-11-26	saved 2026-11-26
 0x314090	label	first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv	0x2fd110 first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv (exact)	2026-11-26	saved 2026-11-26
-0x314090	plate	Release map: exact pair with prototype 0x2fd110 first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv (evidence exact-position; flags -). // Owner src/gamez/zTexture/ztex_manager.cpp.	0x2fd110 first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv (exact)	2026-11-26	saved 2026-11-26
+0x314090	plate	Release map: exact pair with prototype 0x2fd110 first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv (evidence exact-position; flags identical-copy). // Owner src/gamez/zTexture/ztex_manager.cpp.	0x2fd110 first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv (exact)	2026-11-29	saved 2026-11-29
 0x3140a0	name	zdb::CTexManager::~CTexManager	0x2fd120 __dt__Q23zdb11CTexManagerFv (exact)	2026-11-26	saved 2026-11-26
 0x3140a0	label	__dt__Q23zdb11CTexManagerFv	0x2fd120 __dt__Q23zdb11CTexManagerFv (exact)	2026-11-26	saved 2026-11-26
 0x3140a0	plate	Release map: exact pair with prototype 0x2fd120 __dt__Q23zdb11CTexManagerFv (evidence call; flags -). // Owner src/gamez/zTexture/ztex_manager.cpp.	0x2fd120 __dt__Q23zdb11CTexManagerFv (exact)	2026-11-26	saved 2026-11-26
@@ -31350,9 +31352,9 @@ release_address	applied	value	source_pair	date	state
 0x31b390	label	zUtilUninit__Fv	0x3044e0 zUtilUninit__Fv (deviating)	2026-11-26	saved 2026-11-26
 0x31b390	plate	Release map: deviating pair with prototype 0x3044e0 zUtilUninit__Fv (evidence settled; flags -). // Owner src/gamez/zUtil/util_output.cpp; settled: docs/release/notes/small-2.md; signature carried from the prototype as a starting point (the pair is not exact).	0x3044e0 zUtilUninit__Fv (deviating)	2026-11-26	saved 2026-11-26
 0x31b390	prototype	void __stdcall zUtilUninit(void)	0x3044e0 zUtilUninit__Fv (deviating)	2026-11-26	saved 2026-11-26
-0x31b3a0	name	COutput::DumpLog	0x304390 DumpLog__7COutputFPCc (exact)	2026-11-26	saved 2026-11-26
-0x31b3a0	label	DumpLog__7COutputFPCc	0x304390 DumpLog__7COutputFPCc (exact)	2026-11-26	saved 2026-11-26
-0x31b3a0	plate	Release map: exact pair with prototype 0x304390 DumpLog__7COutputFPCc (evidence exact-caller; flags moved). // Owner src/gamez/zUtil/util_output.cpp.	0x304390 DumpLog__7COutputFPCc (exact)	2026-11-26	saved 2026-11-26
+0x31b3a0	name	zUtilInit	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
+0x31b3a0	label	zUtilInit__FPCc	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
+0x31b3a0	plate	Release map: deviating pair with prototype 0x304510 zUtilInit__FPCc (evidence settled; flags -). // Owner src/gamez/zUtil/util_output.cpp; settled: docs/release/notes/stage4-zUtil.md; replaces the lane's earlier name COutput::DumpLog (from the pair with 0x304390, corrected in the map).	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
 0x31b3a0	prototype	void __stdcall COutput::DumpLog(char * filename) [storage filename=a0_lo:4]	0x304390 DumpLog__7COutputFPCc (exact)	2026-11-26	saved 2026-11-26
 0x31b3b0	name	std::remove_if<CIOPManager::CRegistrant*,CIOPManager::delid>	0x304560 remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid (exact)	2026-11-26	saved 2026-11-26
 0x31b3b0	label	remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid	0x304560 remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid (exact)	2026-11-26	saved 2026-11-26
@@ -31731,7 +31733,7 @@ release_address	applied	value	source_pair	date	state
 0x31ea90	label	__ct__8CMemCardFv	0x307700 __ct__8CMemCardFv (exact)	2026-11-26	saved 2026-11-26
 0x31ea90	plate	Release map: exact pair with prototype 0x307700 __ct__8CMemCardFv (evidence exact; flags -). // Owner src/gamez/zUtil/util_memcard.cpp; signature derived from the mangled symbol __ct__8CMemCardFv: this from constructor, return void * (a constructor returns this).	0x307700 __ct__8CMemCardFv (exact)	2026-11-27	saved 2026-11-27
 0x31ea90	prototype	void * __stdcall CMemCard::CMemCard(CMemCard * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x307700 __ct__8CMemCardFv (exact)	2026-11-27	saved 2026-11-27
-0x31eb20	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x31eb20	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zVideo/zvid_video.cpp; settled: docs/release/notes/stage4-zSystem.md.	new	2026-11-29	saved 2026-11-29
 0x31eb2c	reference	to 0x48cf68 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0031eb20)	2026-11-28	saved 2026-11-28
 0x31eb90	name	CVideo::Brightness	0x307790 Brightness__6CVideoFf (deviating)	2026-11-26	saved 2026-11-26
 0x31eb90	label	Brightness__6CVideoFf	0x307790 Brightness__6CVideoFf (deviating)	2026-11-26	saved 2026-11-26
@@ -41492,7 +41494,7 @@ release_address	applied	value	source_pair	date	state
 0x3beed0	prototype	undefined __stdcall CScrollSpec::Copy(CScrollSpec * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x3a04a0 Copy__11CScrollSpecFv (deviating)	2026-11-27	saved 2026-11-27
 0x3bef30	name	CTextSpec::CTextSpec	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-26	saved 2026-11-26
 0x3bef30	label	__ct__9CTextSpecFR9CTextSpec	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-26	saved 2026-11-26
-0x3bef30	plate	Release map: deviating pair with prototype 0x3a0520 __ct__9CTextSpecFR9CTextSpec (evidence call-deviating; flags call-and-slot). // Owner src/gamez/zUI/zui_cleanup.cpp; signature derived from the mangled symbol __ct__9CTextSpecFR9CTextSpec: this from constructor, return void * (a constructor returns this).	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-27	saved 2026-11-27
+0x3bef30	plate	Release map: deviating pair with prototype 0x3a0520 __ct__9CTextSpecFR9CTextSpec (evidence settled; flags class-mismatch). // Owner src/gamez/zUI/zui_cleanup.cpp.	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-29	saved 2026-11-29
 0x3bef30	prototype	void * __stdcall CTextSpec::CTextSpec(CTextSpec * this, CTextSpec * param_2) [storage this=a0_lo:4, param_2=a1_lo:4] [derived from the mangled symbol]	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-27	saved 2026-11-27
 0x3bf0c0	name	CWrapSpec::CreateDisplayObj	0x3a0690 CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
 0x3bf0c0	label	CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	0x3a0690 CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
@@ -48909,13 +48911,13 @@ release_address	applied	value	source_pair	date	state
 0x43263c	name	KM_GetSoftwareKeyPair	0x420fc8 KM_GetSoftwareKeyPair (exact)	2026-11-26	saved 2026-11-26
 0x43263c	plate	Release map: exact pair with prototype 0x420fc8 KM_GetSoftwareKeyPair (evidence exact; flags moved). // Owner -.	0x420fc8 KM_GetSoftwareKeyPair (exact)	2026-11-26	saved 2026-11-26
 0x432760	create	0x432760-0x432767	new	2026-11-26	saved 2026-11-26
-0x432760	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x432760	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-settled). // Owner src/Apps/FTS/state/st_shutdown.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	new	2026-11-29	saved 2026-11-29
 0x432770	create	0x432770-0x432777	new	2026-11-26	saved 2026-11-26
-0x432770	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x432780	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x432770	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-settled). // Owner src/Apps/FTS/state/st_shutdown.cpp; settled: docs/release/notes/new-function-names.md.	new	2026-11-29	saved 2026-11-29
+0x432780	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/state/st_shutdown.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	new	2026-11-29	saved 2026-11-29
 0x432798	reference	to 0x51e150 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00432780)	2026-11-28	saved 2026-11-28
 0x4327b8	reference	to 0x52718d READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_00432780)	2026-11-28	saved 2026-11-28
-0x432810	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x432810	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/state/st_shutdown.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	new	2026-11-29	saved 2026-11-29
 0x432890	name	PTTServer_Init	0x3f6920 PTTServer_Init__Fv (exact)	2026-11-26	saved 2026-11-26
 0x432890	label	PTTServer_Init__Fv	0x3f6920 PTTServer_Init__Fv (exact)	2026-11-26	saved 2026-11-26
 0x432890	plate	Release map: exact pair with prototype 0x3f6920 PTTServer_Init__Fv (evidence exact; flags moved). // Owner -.	0x3f6920 PTTServer_Init__Fv (exact)	2026-11-26	saved 2026-11-26
@@ -49481,15 +49483,15 @@ release_address	applied	value	source_pair	date	state
 0x43cffc	reference	to 0x48d19c DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_0043cef0)	2026-11-28	saved 2026-11-28
 0x43d0d0	reference	to 0x48d19c DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_0043cef0)	2026-11-28	saved 2026-11-28
 0x43d460	create	0x43d460-0x43d467	new	2026-11-26	saved 2026-11-26
-0x43d460	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43d460	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-settled). // Owner src/Apps/FTS/state/st_reboot.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	new	2026-11-29	saved 2026-11-29
 0x43d470	create	0x43d470-0x43d477	new	2026-11-26	saved 2026-11-26
-0x43d470	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x43d480	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43d470	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-settled). // Owner src/Apps/FTS/state/st_reboot.cpp; settled: docs/release/notes/new-function-names.md.	new	2026-11-29	saved 2026-11-29
+0x43d480	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/state/st_reboot.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	new	2026-11-29	saved 2026-11-29
 0x43d498	reference	to 0x51e150 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043d480)	2026-11-28	saved 2026-11-28
 0x43d4b8	reference	to 0x52718d READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043d480)	2026-11-28	saved 2026-11-28
 0x43d4d4	reference	to 0x48d1a0 DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_0043d480)	2026-11-28	saved 2026-11-28
 0x43d4ec	reference	to 0x48d1a8 DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_0043d480)	2026-11-28	saved 2026-11-28
-0x43d500	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43d500	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/state/st_reboot.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	new	2026-11-29	saved 2026-11-29
 0x43d578	plate	Release map: new, no prototype counterpart (evidence -; flags owner-settled). // Owner -.	new	2026-11-26	saved 2026-11-26
 0x43d5cc	reference	to 0x5a04e8 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043d578)	2026-11-28	saved 2026-11-28
 0x43d60c	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043d578)	2026-11-28	saved 2026-11-28
