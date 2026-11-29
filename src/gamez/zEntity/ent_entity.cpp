@@ -64,7 +64,15 @@ void CEntity::PostTick(float)
 	/* 0x1f1f80: empty in the ELF (jr ra) */
 }
 
+/* release 0x1f38f0: new; guess: the name (name sheet row 42) */
+void CEntity::PostPostTick(float)
+{
+	/* slot 7 (+0x24), empty (jr ra); PostTickAll calls it for every entity after every
+	 * PostTick; CZSealBody overrides it (0x25a6d0 (release)) */
+}
+
 /* @socom-skeleton stub ComputeNextPosition__7CEntityFf */
+/* release 0x1f37e0: deviating; source unchanged; the layout (the node at +0x28, m_velM +0x2c, m_velW +0x38, m_velR +0x44) */
 void CEntity::ComputeNextPosition(float dT)
 {
 	/* 0x1f1e70: the next frame's orientation (the turn rate over half the time, through
@@ -96,6 +104,7 @@ void CEntity::ComputeNextPosition(float dT)
 }
 
 /* @socom-skeleton stub UpdateNextPosition__7CEntityFv */
+/* release 0x1f3790: deviating; source unchanged; the layout (m_velW at +0x38, the node at +0x28) */
 void CEntity::UpdateNextPosition()
 {
 	/* 0x1f1e20: the computed orientation, velocity and matrix become the entity's */

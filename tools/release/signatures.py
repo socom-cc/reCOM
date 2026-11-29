@@ -412,12 +412,40 @@ def holds(now: str | None, value: str) -> bool:
     return now == value or (now is not None and value.endswith(ms.DERIVED_MARK) and now + ms.DERIVED_MARK == value)
 
 
+RESET_BY_HAND = ("no bridge endpoint gives a function back Ghidra's DEFAULT signature (set_function_prototype "
+                 "leaves the signature source USER_DEFINED, even for 'undefined f(void)'); by hand it comes back "
+                 "only by removing the function and creating it again at its entry, then replanning names and "
+                 "signatures")
+
+
+def stale_prototype(bridge, recorded: dict, row: dict, live: dict | None) -> dict | None:
+    """The lane's own saved prototype row from a pair the map has corrected since, and whether the
+    function still holds it (``holds``: the live prototype with the old name put back equals it)."""
+
+    address = row["release_address"]
+    rec = names.stale_row(recorded, address, "prototype", row)
+    if not rec:
+        return None
+    value = rec["value"][:-len(ms.DERIVED_MARK)] if rec["value"].endswith(ms.DERIVED_MARK) else rec["value"]
+    line = value.split(" [storage ", 1)[0]
+    head = line[:line.find("(")].split() if "(" in line else []
+    out = dict(rec, line=line, holds=False)
+    if not head or not live or live["entry"] != address:
+        return out
+    now = live_value(bridge, {"address": hx(address), "applied": "prototype"}, live)
+    swapped = now.replace(" " + live["name"] + "(", " " + head[-1] + "(", 1) if now else None
+    out["holds"] = holds(swapped, rec["value"])
+    return out
+
+
 def build_plan(root: Path, bridge, module: str | None, progress=None, image=None, prototype_image=None,
                dwarf: dict | None = None) -> dict:
     check = names.preflight(bridge)
     if not check["ok"]:
         raise Refused("preflight failed: " + "; ".join(check["errors"]))
     rows, _, map_sha = names.load_map(root)
+    recorded = names.read_record(root)
+    row_at = {r["release_address"]: r for r in rows if r["release_address"] is not None}
     proto_list = names.function_list(bridge, gb.PROTOTYPE_PROGRAM)
     live_list = names.function_list(bridge, gb.RELEASE_PROGRAM)
     proto_types = type_table(bridge, gb.PROTOTYPE_PROGRAM)
@@ -479,7 +507,13 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
             withhold("prototype", "the prototype counterpart is a thunk")
             continue
         if not names.is_default_name(live["name"]) and live["name"] != proto["name"]:
-            withhold("name", f"the release function is named {live['name']}, its counterpart {proto['name']}")
+            old = names.stale_row(recorded, address, "name", row, live["name"])
+            if old:
+                withhold("stale-name", f"the release function still holds the lane's name {live['name']} from the "
+                                       f"pair {old['source_pair']}, corrected in the map: apply the names plan first, "
+                                       "then replan")
+            else:
+                withhold("name", f"the release function is named {live['name']}, its counterpart {proto['name']}")
             continue
         sig = parse_signature(proto.get("signature"), proto["name"])
         if sig is None:
@@ -585,6 +619,13 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
                                         f"({release_vars.get(address)})"})
                 continue
             entry.update({"action": "unchanged", "reason_group": None, "reason": "the release has this prototype"})
+        elif not is_default_signature(here) and (stale := stale_prototype(bridge, recorded, row_at[address], live)) \
+                and stale["holds"]:
+            # the lane's own signature from a pair the map has corrected: the present pair's replaces it
+            entry["replaces"] = live["signature"]
+            entry["stale"] = {"signature": stale["line"], "source_pair": stale["source_pair"],
+                              "pair_address": stale["pair_address"]}
+            entry.update({"action": "write", "reason_group": None, "reason": None})
         elif not is_default_signature(here) and entry["group"] == "mangled":
             entry.update({"action": "withheld", "reason_group": "live",
                           "reason": f"Ghidra already gives it {live['signature']}; a derived signature replaces none"})
@@ -601,6 +642,8 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
         else:
             entry["replaces"] = None if is_default_signature(here) else live["signature"]
             entry.update({"action": "write", "reason_group": None, "reason": None})
+        stale_clause = names.stale_clause(names.STALE_SIGNATURE, entry["stale"]["signature"],
+                                          entry["stale"]["pair_address"]) if entry.get("stale") else None
         if entry["group"] == "deviating":
             plate = names.read_plate(bridge, address)
             if not plate.startswith(names.PLATE_PREFIX):
@@ -608,8 +651,8 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
                               "reason": "no plate comment of the names step to flag"})
                 continue
             first, clauses = names.plate_clauses(plate)
-            after = plate if names.SIGNATURE_CLAUSE in clauses else names.join_plate(
-                first, clauses + [names.SIGNATURE_CLAUSE])
+            add = [c for c in (names.SIGNATURE_CLAUSE, stale_clause) if c and c not in clauses]
+            after = names.join_plate(first, clauses + add) if add else plate
             entry["plate"] = {"before": plate, "after": after}
         elif entry["group"] == "mangled":
             plate = names.read_plate(bridge, address)
@@ -624,8 +667,39 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
                 entry.update({"action": "withheld", "reason_group": "plate",
                               "reason": f"the plate holds another derived-signature clause: {other[0]}"})
                 continue
-            after = plate if clause in clauses else names.join_plate(first, clauses + [clause])
+            add = [c for c in (clause, stale_clause) if c and c not in clauses]
+            after = names.join_plate(first, clauses + add) if add else plate
             entry["plate"] = {"before": plate, "after": after}
+        elif stale_clause:
+            plate = names.read_plate(bridge, address)
+            if not plate.startswith(names.PLATE_PREFIX):
+                entry.update({"action": "withheld", "reason_group": "plate",
+                              "reason": "no plate comment of the names step to carry the replaced-signature clause"})
+                continue
+            first, clauses = names.plate_clauses(plate)
+            after = plate if stale_clause in clauses else names.join_plate(first, clauses + [stale_clause])
+            entry["plate"] = {"before": plate, "after": after}
+
+    # Every lane prototype from a pair the map has corrected since, and what the plan does with it.
+    by_address = {e["address"]: e for e in entries}
+    stale_signatures = []
+    for row in chosen:
+        rec = names.stale_row(recorded, row["release_address"], "prototype", row)
+        if not rec:
+            continue
+        e = by_address.get(hx(row["release_address"]))
+        if e and e["action"] == "write":
+            action = "replaced by the present pair's prototype"
+        elif e and e["action"] == "unchanged":
+            action = "kept: the present pair gives the same prototype"
+        else:
+            why = e["reason"] if e else "the map gives no pair (new)"
+            action = f"kept ({why}); " + ("replan after the names apply" if e and e["reason_group"] == "stale-name"
+                                          else RESET_BY_HAND)
+        stale_signatures.append({"address": hx(row["release_address"]), "recorded": rec["value"],
+                                 "from_pair": rec["source_pair"], "present_pair": "new" if row["prototype_address"] is None
+                                 else f"{hx(row['prototype_address'])} {row['prototype_symbol']} ({row['class']})",
+                                 "action": action})
 
     plan = {
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
@@ -633,6 +707,7 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
         "release_sha256": RELEASE_SHA256, "prototype_sha256": PROTOTYPE_SHA256,
         "selection": module or "--all", "function_map_sha256": map_sha,
         "entries": entries, "missing_types": dict(sorted(missing.items())),
+        "stale_signatures": stale_signatures,
         # The two DataTypeParser rules (C primitive names first; .conflict ignored), over every
         # type name a considered prototype names: which of them the rules would resolve elsewhere.
         "parser_rules": {
@@ -688,6 +763,8 @@ def summarize(plan: dict) -> dict:
         "no_return_differences": sum(1 for e in writes if e["differences"]),
         "with_convention": dict(sorted(Counter(e["send"]["calling_convention"] or "none" for e in writes).items())),
         "mangled": mangled_summary(entries),
+        "stale_signatures": {"replaced": sum(1 for s in plan.get("stale_signatures", []) if s["action"].startswith("replaced")),
+                             "kept": sum(1 for s in plan.get("stale_signatures", []) if s["action"].startswith("kept"))},
     }
 
 
@@ -763,6 +840,10 @@ def plan_markdown(plan: dict) -> str:
     if diffs:
         lines += ["", "## No-return differences (listed, not applied)", ""]
         lines += [f"- {e['address']} {e['release']['name']}: {'; '.join(e['differences'])}" for e in diffs]
+    if plan.get("stale_signatures"):
+        lines += ["", "## The lane's own prototypes from pairs the map has corrected since", ""]
+        lines += [f"- {s['address']} (was {s['from_pair']}, now {s['present_pair']}): `{s['recorded']}`: {s['action']}"
+                  for s in plan["stale_signatures"]]
     thunks = [(e, t) for e in plan["entries"] if e["action"] == "write" for t in e["thunks"]]
     if thunks:
         lines += ["", "## Thunks predicted to follow their target", ""]

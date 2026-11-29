@@ -283,22 +283,45 @@ static inline CPnt4D TintedColour(const CPnt4D& colour)
 }
 
 /* the fog word (XYZF2's fourth word, F in 12.4) of the release's particle vertices: VU0 slot
- * 16 (vcallms 0x80, 0x2384d8 (release); the routine at 0xf10 of the release's VU0 code) on
- * vf20 = (the position, the screen w word) and vf17 / vf18 = the camera's two qwords at
- * +0x510 / +0x520 (release): F = clamp(w / 16 * vf18.w + vf17.w, 0, 255) *
- * clamp((position - vf17.xyz) . vf18.xyz, 0, 1). The routine is in place: vu0ParticleFog in
+ * 16 (vcallms 0x80; the routine at 0xf10 of the release's VU0 code) on vf20 = (the position,
+ * the screen w word) and vf17 / vf18 = the camera's two qwords m_vu_fog[0] / [1] (+0x510 /
+ * +0x520 (release); CCamera::InitFogAlt, zCamera): F = clamp(w / 16 * vf18.w + vf17.w, 0, 255)
+ * * clamp((position - vf17.xyz) . vf18.xyz, 0, 1). The routine is vu0ParticleFog in
  * src/gamez/zRender/zrndr_vu0.vsm (0x43f9a8 (release)), which the port uploads with zMath_Init
  * and runs on the real VU0, as int_bbox.cpp's vcallms blocks are (port/compat/libvu0.c holds
- * only the Sony library calls and need not follow). Waiting: zCamera, whose CCamera grows 64
- * bytes at +0x510..+0x54f (release) (the two qwords, written by CCamera::Update 0x1e9ad0..
- * (release) and the new 0x1e9370 (release)); until it has them this returns F = 255 (no fog).
- * Then the body is the release's: lqc2 vf20 (x, y, z, and w = the screen w word), lqc2 vf17 /
- * vf18 from thePipe.m_camera +0x510 / +0x520, vcallms 0x80, vnop, qmfc2.i of vf14 (its x). */
+ * only the Sony library calls and need not follow). The release writes this block inline at
+ * each of the four draws (0x2384b0..0x2384dc, 0x238868..0x238894, 0x238cb4..0x238ce0,
+ * 0x239410..0x239470 (release)): the position vector as it was projected, its w replaced by
+ * the screen w word (lwc1 / swc1), lqc2 vf20, lqc2 vf17 / vf18 from thePipe.m_camera +0x510 /
+ * +0x520, vcallms 0x80, vnop, and later qmfc2.i of vf14 (its x is the word; 0x238550,
+ * 0x23896c, 0x238e60, 0x2394c4 (release)). port: one file-local helper, the GCC inline-asm
+ * spelling; the vector and the camera's qwords go through 16-byte aligned locals (the release
+ * loads the camera's in place: CPnt4D is not 16-aligned in the port); the qmfc2.i result is
+ * taken as a 32-bit word (sll 0 sign-extends it for GCC). */
 static inline u32 ParticleFogWord(const CPnt4D& position, s32 w)
 {
-	(void)position;
-	(void)w;
-	return 255u << 4;
+	f32 v[4] __attribute__((aligned(16))) = { position.x, position.y, position.z, 0.0f };
+	f32 fog[2][4] __attribute__((aligned(16)));
+	const zdb::CCamera* camera = thePipe.m_camera;
+	u32 word;
+
+	memcpy(&v[3], &w, sizeof(w));
+	memcpy(fog[0], &camera->m_vu_fog[0], sizeof(fog[0]));
+	memcpy(fog[1], &camera->m_vu_fog[1], sizeof(fog[1]));
+
+	__asm__ volatile(
+		"lqc2 $vf20, 0(%1)\n\t"
+		"lqc2 $vf17, 0(%2)\n\t"
+		"lqc2 $vf18, 16(%2)\n\t"
+		"vcallms 0x80\n\t"
+		"vnop\n\t"
+		"qmfc2.i %0, $vf14\n\t"
+		"sll %0, %0, 0\n\t"
+		: "=r"(word)
+		: "r"(v), "r"(fog)
+		: "memory");
+
+	return word;
 }
 
 /* port: file-local helpers, not ELF functions - DrawRotated, DrawXZ and DrawStreaked write
@@ -353,7 +376,7 @@ static void QuadPacketEnd(_word128* cnt)
 }
 
 /* @socom-skeleton stub DrawStreaked__Q28Particle13BufferElementFRA4_A4_f */
-/* release 0x2390d0: deviating; both ends must be beyond z 999 (were 500) and inside 16000 .. 0xc180 (were 0 .. 0x10000); the quad's z is the ends' mean; no texture test; the lens tint; fogged (FGE, XYZF2); the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
+/* release 0x2390d0: deviating; both ends must be beyond z 999 (were 500) and inside 16000 .. 0xc180 (were 0 .. 0x10000); the quad's z is the ends' mean; no texture test; the lens tint; fogged (FGE, XYZF2) with the fog word of VU0 slot 16 (ParticleFogWord, 0x239460 (release)) */
 void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 {
 	/* 0x235780 (0x2390d0 (release)): a quad from the instance's last position (tail: the
@@ -462,7 +485,7 @@ void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 }
 
 /* @socom-skeleton stub DrawXZ__Q28Particle13BufferElementFRA4_A4_f */
-/* release 0x238bf0: deviating; the four corners are world points (the position +- the size in x and z) projected one by one (world-to-view, then RotTransPers through view-to-screen); drawn beyond z 999 with the centre inside 16000 .. 0xc180; no texture test; the lens tint (not on the fourth vertex); fogged; the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
+/* release 0x238bf0: deviating; the four corners are world points (the position +- the size in x and z) projected one by one (world-to-view, then RotTransPers through view-to-screen); drawn beyond z 999 with the centre inside 16000 .. 0xc180; no texture test; the lens tint (not on the fourth vertex); fogged with the fog word of VU0 slot 16 (ParticleFogWord, 0x238cd0 (release)) */
 void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 {
 	/* 0x235260 (0x238bf0 (release)): a quad lying in the world's xz plane around the
@@ -507,7 +530,7 @@ void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 }
 
 /* @socom-skeleton stub DrawRotated__Q28Particle13BufferElementFRA4_A4_f */
-/* release 0x238710: deviating; the near and screen limits are literals (z 10, 0x10000; the statics XRate$1514 0x475c10, init$1515 0x475c14, YRate$1517 0x475c18 and init$1518 0x475c1c gone); no texture test; the lens tint; fogged; the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
+/* release 0x238710: deviating; the near and screen limits are literals (z 10, 0x10000; the statics XRate$1514 0x475c10, init$1515 0x475c14, YRate$1517 0x475c18 and init$1518 0x475c1c gone); no texture test; the lens tint; fogged with the fog word of VU0 slot 16 (ParticleFogWord, 0x238884 (release)) */
 void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 {
 	/* @socom-skeleton stub XRate$1514 */
@@ -566,7 +589,7 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 }
 
 /* @socom-skeleton stub Draw__Q28Particle13BufferElementFRA4_A4_f */
-/* release 0x238330: deviating; the near and screen limits are literals (z 10, 0 .. 0x10000; was 40000); the lens tint; fogged sprites (PRIM with FGE; the textured one's corners XYZF2 with the fog word; the untextured one keeps the prototype's XYZ2 registers, its words fog then 0 written but unused); the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
+/* release 0x238330: deviating; the near and screen limits are literals (z 10, 0 .. 0x10000; was 40000); the lens tint; fogged sprites (PRIM with FGE; the textured one's corners XYZF2 with the fog word; the untextured one keeps the prototype's XYZ2 registers, its words fog then 0 written but unused); the fog word of VU0 slot 16 (ParticleFogWord, 0x2384cc (release)) */
 void Particle::BufferElement::Draw(float (&matrix)[4][4])
 {
 	/* 0x234850 (0x238330 (release)): a screen-aligned GS sprite of half size m_size * 256 / w

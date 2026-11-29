@@ -590,6 +590,47 @@ def test_a_fenceless_data_row_without_a_mark_stays_a_finding(tmp_path, capsys):
     ]
 
 
+MC_FENCE = "/* @socom-skeleton body MakeCallbacks__6CValveF11VALVE_STATE */\n"
+MC_MARK = "/* release 0x30d7e0: deviating; source unchanged; the debugValve call dropped */\n"
+PEEK_FENCE = "/* @socom-skeleton stub Peek__14VALVE_CMD_DATAFv */\n"
+PEEK_MARK = "/* release: removed; no caller */\n"
+
+
+def test_a_doubled_fence_with_the_mark_between_the_copies(tmp_path, capsys):
+    source = CLEAN.replace(MC_FENCE + MC_MARK, MC_FENCE + MC_MARK + "\n/* the prototype's file had it twice */\n" + MC_FENCE)
+    code, result = check(tmp_path, capsys, source=source, base_source=source)
+    assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 2
+
+
+def test_a_doubled_fence_with_the_mark_under_the_last_copy(tmp_path, capsys):
+    source = CLEAN.replace(MC_FENCE + MC_MARK, MC_FENCE + MC_FENCE + MC_MARK)
+    source = source.replace(PEEK_FENCE + PEEK_MARK, PEEK_FENCE + PEEK_FENCE + PEEK_MARK)
+    code, result = check(tmp_path, capsys, source=source, base_source=source)
+    assert (code, result["findings"]) == (0, [])
+    assert result["marked"]["deviating"] == 2 and result["marked"]["removed"] == 3
+
+
+def test_two_fences_with_a_body_between_stay_two(tmp_path, capsys):
+    body = "void CValve::MakeCallbacks(VALVE_STATE state)\n{\n\t/* the prototype called debugValve(this, 1) here */\n"
+    source = CLEAN.replace(body, body + "}\n" + MC_FENCE + "void Spare()\n{\n")
+    findings = findings_of(tmp_path, capsys, source=source, base_source=source)
+    assert findings == ["MakeCallbacks__6CValveF11VALVE_STATE: 2 definition fences in src/; the one used is "
+                        "src/gamez/zValve/a.cpp:17"]
+    # another fence between the copies makes them two as well
+    source = CLEAN.replace(MC_FENCE + MC_MARK, MC_FENCE + "/* @socom-skeleton decl 6CValve */\n" + MC_FENCE + MC_MARK)
+    findings = findings_of(tmp_path / "b", capsys, source=source, base_source=source)
+    assert findings == ["MakeCallbacks__6CValveF11VALVE_STATE: 2 definition fences in src/; the one used is "
+                        "src/gamez/zValve/a.cpp:17",
+                        "MakeCallbacks__6CValveF11VALVE_STATE: no 'release 0x30d7e0: deviating' mark under its fence "
+                        "(src/gamez/zValve/a.cpp:17)"]
+
+
+def test_a_doubled_fence_that_lost_a_copy_is_a_finding(tmp_path, capsys):
+    base_source = CLEAN.replace(MC_FENCE + MC_MARK, MC_FENCE + MC_FENCE + MC_MARK)
+    findings = findings_of(tmp_path, capsys, base_source=base_source)
+    assert findings == ["src/gamez/zValve/a.cpp: fence or annotation line gone or out of order: " + MC_FENCE.strip()]
+
+
 def test_a_fenceless_data_mark_of_the_wrong_class_stays_a_finding(tmp_path, capsys):
     source = CLEAN + "/* release 0x500000: new */\n/* release: removed; vu0_Code 0x480000 */\n"
     findings = findings_of(tmp_path, capsys, source=source, data_rows=[*DATA_ROWS, ASM_DATA])

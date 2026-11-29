@@ -8,7 +8,9 @@ renames a function whose name is still DEFAULT instead of labelling it
 (``SymbolManager.tryUpdatingDefaultFunction``), DEFAULT thunks that show their target's name
 (``FunctionSymbol.doGetName``), ``CreateFunctionCmd`` bodies that follow flow over the image's
 instructions until an existing function entry (fall-through into a missing successor included), label lookup by the first function of a name, and labels by
-address through ``get_function_documentation``.
+address through ``get_function_documentation``. A function keeps its namespace on a rename (``Function.setName``);
+renamed to its own ``FUN_<address>`` it gets its DEFAULT name back (``FunctionSymbol.validateNameSource``);
+``rename_label`` renames one LABEL of a given name at an address (``SymbolLabelService.renameLabel``).
 """
 from __future__ import annotations
 
@@ -47,6 +49,8 @@ class Program:
 
         self.functions[entry] = {"own": name, "end": end, "thunk_of": thunk_of, "noreturn": noreturn,
                                  "lo": entry if lo is None else lo, "holes": [],
+                                 # the parent namespace (None: global); getName() never shows it
+                                 "ns": None,
                                  # the prototype: Ghidra's default until a signature is set
                                  "ret": "undefined", "conv": None, "params": [], "varargs": False,
                                  "storage": None}  # storage: a custom storage list, else dynamic
@@ -288,14 +292,32 @@ class FakeGhidra(gb.Bridge):
 
     def post_rename_function_by_address(self, p, d):
         assert d.get("strict_mode") == "off"
+        if not d.get("new_name"):
+            return {"error": "New function name is required"}
         entry = p.at(int(d["function_address"], 16))  # the plugin falls back to the containing function
         if entry is None:
             return {"error": "Function not found"}
         if d["new_name"] in p.labels.get(entry, []):  # SymbolManager.checkDuplicateSymbolName
             return {"error": f"A symbol named {d['new_name']} already exists at this address!"}
         if not self.ignore_renames:
-            p.functions[entry]["own"] = d["new_name"]
+            # Function.setName keeps the namespace and never parses "::"; the function's own default
+            # name becomes source DEFAULT (FunctionSymbol.validateNameSource)
+            p.functions[entry]["own"] = None if d["new_name"] == "FUN_%08x" % entry else d["new_name"]
         return {"status": "success", "message": "Renamed"}
+
+    def post_rename_label(self, p, d):
+        """SymbolLabelService.renameLabel: the LABEL named old_name among the symbols at the address."""
+
+        address = int(d["address"], 16)
+        here = p.labels.get(address, [])
+        if d["old_name"] not in here:
+            return {"error": f"Label not found: {d['old_name']} at address {d['address']}"}
+        if d["new_name"] in here:
+            return {"error": f"Label with name '{d['new_name']}' already exists at address {d['address']}"}
+        if address in p.functions and p.shown(address) == d["new_name"]:  # checkDuplicateSymbolName: any symbol there
+            return {"error": "Error renaming label: A symbol named " + d["new_name"] + " already exists at this address!"}
+        here[here.index(d["old_name"])] = d["new_name"]  # the label keeps its namespace; labels elsewhere don't matter
+        return {"status": "success", "message": f"Renamed label from '{d['old_name']}' to '{d['new_name']}'"}
 
     def resolve(self, p, text: str):
         """DataTypeParser over the program's types: one type of the name, or a built-in."""

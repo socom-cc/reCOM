@@ -21,6 +21,13 @@ Facts this client relies on were read from the installed plugin (GhidraMCP 6.0.0
   (``SymbolManager.tryUpdatingDefaultFunction``); with a user-defined function name it adds a
   separate, non-primary label. So a function is renamed before its label is added;
 * a thunk whose name is DEFAULT shows its target's name (``FunctionSymbol.doGetName``);
+* ``rename_function_by_address`` calls ``Function.setName(new_name, USER_DEFINED)``, which keeps the
+  function's namespace (``SymbolDB.setName``) and never parses ``::``: a name such as
+  ``COutput::DumpLog`` is one flat symbol in the global namespace (the release program has no
+  class namespace: ``list_namespaces`` shows only ``switchD_`` ones). Sent the function's own
+  default name (``FUN_<address>``), it gives the function back its DEFAULT name:
+  ``FunctionSymbol.validateNameSource`` turns that name into source DEFAULT. An empty name is
+  refused by the plugin;
 * ``set_plate_comment`` sleeps 500 ms after each call; ``set_comment`` with ``type=plate``
   writes the same comment (``Listing.setComment(entry, PLATE)``, which is what
   ``Function.setComment`` does) without the sleep;
@@ -78,8 +85,15 @@ READS = frozenset({
     "list_globals", "list_segments", "get_comment", "get_struct_layout",
 })
 NO_PROGRAM = frozenset({"list_open_programs"})
-# The only writes the names step sends; none of them saves.
-WRITES = frozenset({"create_function", "create_label", "rename_function_by_address", "set_comment"})
+# The only writes the names step sends; none of them saves. rename_label
+# (SymbolLabelService.renameLabel) is sent only for the lane's own stale mangled label: it takes the
+# symbol of SymbolType LABEL named old_name among the symbols at the address (not the function
+# symbol, not another label there), refuses when a LABEL named new_name is at the address already,
+# and calls Symbol.setName(new_name, USER_DEFINED), which keeps the label's namespace
+# (SymbolDB.setName -> setNameAndNamespace(name, getParentNamespace())) and fails when any symbol
+# of that name is at the address (SymbolManager.checkDuplicateSymbolName); a label of the name
+# elsewhere is no obstacle (labels allow duplicates). One transaction, no save.
+WRITES = frozenset({"create_function", "create_label", "rename_function_by_address", "set_comment", "rename_label"})
 # The only writes the signatures step sends (tools/release/signatures.py); none of them saves.
 SIGNATURE_WRITES = frozenset({"set_function_prototype", "set_comment"})
 # The only writes the function starts step sends (tools/release/starts.py); none of them saves.
@@ -215,6 +229,11 @@ class Bridge:
                 raise WriteRefused("apply_data_type is sent only with clear_existing false, except by the clear mode "
                                    "of the global types step for a planned address and type")
             self.clears.discard(key)
+        if endpoint == "rename_label" and not (
+                isinstance(body.get("old_name"), str) and isinstance(body.get("new_name"), str)
+                and body["old_name"] and body["new_name"] and body["old_name"] != body["new_name"]
+                and set(body) == {"address", "old_name", "new_name"}):
+            raise WriteRefused("rename_label is sent only with an address, an old name and another new name")
         if endpoint == "add_memory_reference" and self.writes is CLEAR_WRITES:
             key = (body.get("from_address"), body.get("to_address"), body.get("ref_type"))
             if key not in self.clear_references:

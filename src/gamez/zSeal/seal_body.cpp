@@ -4383,6 +4383,7 @@ void CZSealBody::DetachBody()
 	pos.z = m.m_matrix[0][2] * local.x + m.m_matrix[1][2] * local.y + m.m_matrix[2][2] * local.z;
 	pos.Add(GetPosW(), &pos);
 	GetNode()->SetPosition(pos.x, pos.y, pos.z);
+	UpdatePosW(); /* the release refreshes the entity's cached position here (0x27ac94 (release)); compile-level follow-up of zEntity's stage 4, zSeal not worked */
 	CQuat turned;
 	m_quat.Mul(&rot, &turned);
 	m_quat = turned;

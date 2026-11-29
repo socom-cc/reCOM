@@ -102,13 +102,21 @@ public:
 	CTurretDef * PrefixMatch(const char *); /* 0x37c480 returns the matching element */
 };
 /* @socom-skeleton end 16CTurretDefVector */
-/* The release's table (0x48aaf0 (release), the prototype's 0x473090) has 21 slots, was 18: CEntity's three new virtuals at +0x24, +0x34 and +0x38 of the slot area (0x1f38f0, 0x1efcf0, 0x1efcd0 (release); zEntity's, not declared yet) shift ComputeNextPosition to slot +0x28 and the later CEntity slots by 3 */
+/* The release's table (0x48aaf0 (release), the prototype's 0x473090) has 21 slots, was 18: CEntity's three new virtuals at +0x24, +0x34 and +0x38 of the slot area (0x1f38f0, 0x1efcf0, 0x1efcd0 (release); zEntity's PostPostTick, GetHeadPosW, GetNeckPosW, which CTurret does not override) shift ComputeNextPosition to slot +0x28 and the later CEntity slots by 3 */
 /* @socom-skeleton decl 7CTurret */
 class CTurret : public CEntity
 {
 public:
 	virtual ~CTurret() {}
-	virtual CPnt3D * GetPosW() const { return (CPnt3D *)&m_mtw.m_matrix[3][0]; } /* ELF 0x37cfc0: addiu v0,a0,0x290 (m_mtw's translation). The release's copy (0x397a00 (release)) copies m_mtw's translation into CEntity's new cached position (+0x1c) and returns nothing, as CEntity's own slot does (0x1effc0 (release)); waits on zEntity's release layout of CEntity */
+	/* CEntity slot 1 (+0xc; GetPosW's in the prototype, 0x37cfc0: addiu v0,a0,0x290, m_mtw's
+	 * translation returned). In the release (0x397a00 (release)) the slot's function refreshes
+	 * the cache, copying m_mtw's translation into CEntity's m_posW (+0x1c), and returns
+	 * nothing, as CEntity::UpdatePosW (0x1effc0 (release)) does with the node; its body is
+	 * this UpdatePosW. GetPosW survives in the release only as inline reads of +0x1c. The
+	 * prototype's GetPosW__7CTurretCFv had no fence (an inline here), and src/ no longer
+	 * defines a CTurret::GetPosW, so srcmarks reports the row "without source" and no mark
+	 * stands here */
+	virtual void UpdatePosW() { m_posW.x = m_mtw.m_matrix[3][0]; m_posW.y = m_mtw.m_matrix[3][1]; m_posW.z = m_mtw.m_matrix[3][2]; }
 	virtual void PreTick(float);
 	virtual void Tick(float);
 	virtual void PostTick(float);

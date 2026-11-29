@@ -44,9 +44,9 @@
 #include <algorithm>
 
 /* port: CRobin has no DWARF record; layout and setup from CRobin::setup 0x1f0180 (this
- * unit's round robin over the entity list in UpdateTargetList). As read from the asm: with
- * at least `count` entities the first `count` indices are always inside (m_wrap = count);
- * with fewer, the window's overflow past the end wraps to the front. */
+ * unit's round robin over the entity list in UpdateTargetList). As read from the release's
+ * asm: with at most `count` entities every index is inside (m_wrap = count); with more, the
+ * window's overflow past the end wraps to the front. */
 struct CRobin
 {
 	s32 m_first;
@@ -55,24 +55,30 @@ struct CRobin
 	s32 m_total;
 	s32 m_wrap;
 
-	void setup(s32 first, s32 count, s32 total)
-	{
-		m_first = first;
-		m_count = count;
-		m_total = total;
-		m_end = m_first + m_count;
-
-		if (!(total < count))
-			m_wrap = count;
-		else if (total < m_end)
-			m_wrap = m_end - total;
-		else
-			m_wrap = 0;
-	}
+	void setup(s32 first, s32 count, s32 total);
 };
 
+/* release 0x1f1d70: deviating; the test reversed: m_wrap = count when the window covers the whole list (count >= total; slt count, total at 0x1f1d74 (release)), was when the list was at least as long as the window (total >= count) */
+void CRobin::setup(s32 first, s32 count, s32 total)
+{
+	/* corrected on the way: defined out of the struct (was inline in it), as the
+	 * executables emit it in this unit (0x1f0180) */
+	m_first = first;
+	m_count = count;
+	m_total = total;
+	m_end = m_first + m_count;
+
+	if (!(count < total))
+		m_wrap = count;
+	else if (total < m_end)
+		m_wrap = m_end - total;
+	else
+		m_wrap = 0;
+}
+
 /* @socom-skeleton stub rrTargetListCount__7CEntity */
-int CEntity::rrTargetListCount = 2;
+/* release 0x48c86c: deviating; 3 (was 2): three target lists are sorted per frame round robin */
+int CEntity::rrTargetListCount = 3;
 
 /* @socom-skeleton stub rrTargetListFirst__7CEntity */
 int CEntity::rrTargetListFirst;
@@ -136,12 +142,14 @@ void CEntity::SetIncludeInTargetList(bool include)
 }
 
 /* @socom-skeleton stub ReplaceTargetList__7CEntityFP7CEntityP7CEntity */
+/* release 0x1f2350: deviating; the target update inline as CTarget::Update now is: from the cached positions, no NULL test of the new entity (was: none put 1e6 away along z), the four flags cleared in one word */
 void CEntity::ReplaceTargetList(CEntity *old_ent, CEntity *new_ent)
 {
 	/* 0x1f0930 (DoRecycleEntity): in every entity's target list (not the placeholder's, not
-	 * the old entity's own) a target on old_ent is aimed at new_ent: the vector to it (far
-	 * away, 1e6 in z, without one), its squared length, distance no longer computed; a new
-	 * entity starts unknown (aware 0, not known / visible / hostile / targeted, no DI). */
+	 * the old entity's own) a target on old_ent is aimed at new_ent: the vector to it, its
+	 * squared length, distance no longer computed; a new entity starts unknown (aware 0, not
+	 * known / visible / hostile / targeted, no DI). DoRecycleEntity always passes the
+	 * placeholder (never NULL). */
 	for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
 	{
 		CEntity* entity = *it;
@@ -154,40 +162,18 @@ void CEntity::ReplaceTargetList(CEntity *old_ent, CEntity *new_ent)
 			if (t->m_ent != old_ent)
 				continue;
 
-			if (new_ent != NULL)
-			{
-				new_ent->GetPosW()->Sub(entity->GetPosW(), &t->m_vec);
-			}
-			else
-			{
-				t->m_vec.x = 0.0f;
-				t->m_vec.y = 0.0f;
-				t->m_vec.z = 1000000.0f;
-			}
-
-			t->m_distSq = t->m_vec.x * t->m_vec.x + t->m_vec.y * t->m_vec.y + t->m_vec.z * t->m_vec.z;
-			t->m_d_computed = 0;
-
-			if (t->m_ent == new_ent)
-				continue;
-
-			t->m_ent = new_ent;
-			t->m_aware = 0.0f;
-			t->m_visible = 0;
-			t->m_known = 0;
-			t->m_hostile = 0;
-			t->m_targeted = 0;
-			t->m_diHandle = 0;
+			t->Update(entity, new_ent);
 		}
 	}
 }
 
 /* @socom-skeleton stub OnUpdateTargetList__7CEntityFbb */
+/* release 0x1f1f70: deviating; the three inline target updates as CTarget::Update now is: from the cached positions, the entity no longer NULL-tested (was: 1e6 away along z) */
 bool CEntity::OnUpdateTargetList(bool force, bool sort)
 {
 	/* 0x1f0380 (UpdateTargetList, every entity that keeps a target list, each frame): one
 	 * CTarget per other listed entity (m_target_inc) with the vector to it and its squared
-	 * distance (CTarget::Update inline; no entity: 1e6 away along z). When the count changed
+	 * distance (CTarget::Update inline). When the count changed
 	 * (or forced) the list is rebuilt in m_target_inc order and, with `sort`, sorted near to
 	 * far. Otherwise the targets are refreshed in place; one that is nearer than the one
 	 * before it by more than range_tolerance (100) and within m_max_target_range_sq marks the
@@ -198,30 +184,7 @@ bool CEntity::OnUpdateTargetList(bool force, bool sort)
 
 	auto update = [this](CTarget *target, CEntity *ent)
 	{
-		if (ent == NULL)
-		{
-			target->m_vec.x = 0.0f;
-			target->m_vec.y = 0.0f;
-			target->m_vec.z = 1e6f;
-		}
-		else
-		{
-			ent->GetPosW()->Sub(GetPosW(), &target->m_vec);
-		}
-
-		target->m_distSq = target->m_vec.x * target->m_vec.x + target->m_vec.y * target->m_vec.y + target->m_vec.z * target->m_vec.z;
-		target->m_d_computed = 0;
-
-		if (target->m_ent != ent)
-		{
-			target->m_ent = ent;
-			target->m_aware = 0.0f;
-			target->m_visible = 0;
-			target->m_known = 0;
-			target->m_hostile = 0;
-			target->m_targeted = 0;
-			target->m_diHandle = 0;
-		}
+		target->Update(this, ent);
 	};
 
 	u32 size = m_targets.size();
@@ -322,6 +285,7 @@ void CEntity::RefreshAwareCounters()
 }
 
 /* @socom-skeleton stub UpdateTargetList__7CEntityFb */
+/* release 0x1f1770: deviating; CTarget::Update inline (from the cached positions, no NULL test); UpdateAiMapLoc is slot +0x48 (was +0x3c) */
 void CEntity::UpdateTargetList(bool)
 {
 	/* 0x1efbf0 (PreTickAll each frame; the mission start): every entity first updates its AI
@@ -446,39 +410,10 @@ CTarget::CTarget()
 }
 
 /* @socom-skeleton stub Update__7CTargetFP7CEntityP7CEntity */
-float CTarget::Update(CEntity *owner, CEntity *ent)
-{
-	/* 0x1ef980: the vector from the owner to the entity (none: 1e6 away along z) and its
-	 * squared distance; a new entity resets the perception state. Returns m_distSq. */
-	if (ent == NULL)
-	{
-		m_vec.x = 0.0f;
-		m_vec.y = 0.0f;
-		m_vec.z = 1e6f;
-	}
-	else
-	{
-		ent->GetPosW()->Sub(owner->GetPosW(), &m_vec);
-	}
-
-	m_distSq = m_vec.x * m_vec.x + m_vec.y * m_vec.y + m_vec.z * m_vec.z;
-	m_d_computed = 0;
-
-	if (m_ent != ent)
-	{
-		m_ent = ent;
-		m_aware = 0.0f;
-		m_visible = 0;
-		m_known = 0;
-		m_hostile = 0;
-		m_targeted = 0;
-		m_diHandle = 0;
-	}
-
-	return m_distSq;
-}
+/* release: removed; inlined into UpdateTargetList (its only caller), as OnUpdateTargetList and ReplaceTargetList had it: the body is inline in CTarget (zentity.h), from the cached positions and without the NULL test */
 
 /* @socom-skeleton stub GetRange__7CTargetFv */
+/* release 0x1f1610: deviating; compiler only; sqrtf inline (sqrt.s 0x1f162c (release)), was a call */
 float CTarget::GetRange()
 {
 	/* 0x1ef920: the distance, computed once per update */

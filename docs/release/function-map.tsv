@@ -2440,7 +2440,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1e8b00	152	exact	0x1e76e0	152	__dt__Q23zdb7CCameraFv	authored	-	src/gamez/zCamera/zcam_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1e8ba0	1784	deviating	0x1e7780	1756	__ct__Q23zdb7CCameraFv	authored	-	src/gamez/zCamera/zcam_main.cpp	0.224	0.298	0.707	+28	call-deviating	call-and-slot	-
 0x1e92a0	208	exact	0x1e7e60	208	UpdateDirectionalFog__Q23zdb7CCameraFv	authored	-	src/gamez/zCamera/zcam_update.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x1e9370	212	new	-	-	-	-	-	src/gamez/zCamera/zcam_update.cpp	-	-	-	-	-	owner-guess	gamez/zCamera
+0x1e9370	212	new	-	-	-	-	-	src/gamez/zCamera/zcam_update.cpp	-	-	-	-	settled	owner-guess	gamez/zCamera
 0x1e9450	1932	deviating	0x1e7f30	1716	Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE	authored	-	src/gamez/zCamera/zcam_update.cpp	0.529	0.603	0.910	+216	call	-	-
 0x1e9be0	344	deviating	0x1e85f0	344	GetFogVisibility__Q23zdb7CCameraCFPC6CPnt3DPC6CPnt3D	authored	-	src/gamez/zCamera/zcam_update.cpp	0.826	0.849	0.953	+0	call-deviating	-	-
 0x1e9d40	140	exact	0x1e8750	140	_OutsideGuardBand__FPfPfPA4_fPA4_fi	authored	-	src/gamez/zCamera/fov.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -2458,7 +2458,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1eb9b0	532	deviating	0x1ea200	532	APLookAt__10CAppCameraFfP7CEntityR7CMatrix	authored	-	src/gamez/zCamera/camera.cpp	0.970	1.000	1.000	+0	call	imm-only	-
 0x1ebbd0	20	exact	0x1ea420	20	WiggleEcho__10CAppCameraFb	authored	-	src/gamez/zCamera/camera.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1ebbf0	52	exact	0x1ea440	52	WiggleScalar__10CAppCameraFf	authored	-	src/gamez/zCamera/camera.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x1ebc30	172	new	-	-	-	-	-	src/gamez/zCamera/camera.cpp	-	-	-	-	-	owner-guess	gamez/zCamera
+0x1ebc30	172	new	-	-	-	-	-	src/gamez/zCamera/camera.cpp	-	-	-	-	settled	owner-guess	gamez/zCamera
 0x1ebce0	636	exact	0x1ea480	636	Tick__10CAppCameraFf	authored	-	src/gamez/zCamera/camera.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1ebf60	8	exact	0x1ea700	8	GetDynamicsControl__Q23zdb7CCameraFv	authored	-	src/gamez/zCamera/camera.cpp	1.000	1.000	1.000	+0	call	-	-
 0x1ebf70	308	deviating	0x1ea710	316	TickCameraWiggle__10CAppCameraFfPQ23zdb7CCamera	authored	-	src/gamez/zCamera/camera.cpp	0.974	0.987	0.987	-8	call	-	-
@@ -7972,7 +7972,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3bee30	12	exact	0x3a03e0	12	HasChildren__18CHandlerButtonSpecCFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x3bee40	144	deviating	0x3a03f0	176	CreateDisplayObj__11CScrollSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.700	0.875	0.900	-32	vtable-slot	-	-
 0x3beed0	92	deviating	0x3a04a0	128	Copy__11CScrollSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.691	0.836	0.836	-36	vtable-slot	-	-
-0x3bef30	400	new	-	-	-	-	-	src/gamez/zUI/zui_cleanup.cpp	-	-	-	-	-	owner-guess	gamez/zUI
+0x3bef30	400	deviating	0x3a0520	360	__ct__9CTextSpecFR9CTextSpec	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.189	0.432	0.568	+40	settled	class-mismatch	-
 0x3bf0c0	232	deviating	0x3a0690	136	CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.304	0.413	0.630	+96	vtable-slot	-	-
 0x3bf1b0	416	deviating	0x3a0720	280	Copy__9CWrapSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.276	0.437	0.724	+136	vtable-slot	-	-
 0x3bf350	168	deviating	0x3a0840	176	CreateDisplayObj__8CTtySpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.930	0.977	0.977	-8	vtable-slot	-	-
@@ -10045,7 +10045,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x383b40	172	AddNode__9CGameMenuFP3C2DPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x389380	12	GetSpacing__12CWrappedTextFv	authored	-	src/gamez/zUI/zui_2d.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x390c70	8	GetSpacing__9CTeleTypeFv	authored	-	src/gamez/zUI/zui_2d.cpp	-	-	-	-	-	-	-
--	-	removed	0x3a0520	360	__ct__9CTextSpecFR9CTextSpec	authored	-	src/gamez/zUI/zui_cleanup.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3a1fa0	128	__dt__23CStickAccelerationTunerFv	authored	-	src/gamez/zUI/zui_tuner.cpp	-	-	-	-	settled	rename-possible	-
 -	-	removed	0x3a2920	96	UpdateUIVar__23CStickAccelerationTunerFP11CUIVariable	authored	-	src/gamez/zUI/zui_tuner.cpp	-	-	-	-	settled	rename-possible	-
 -	-	removed	0x3c2fb0	28	__arraydtor$2524	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-

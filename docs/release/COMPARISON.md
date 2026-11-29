@@ -57,9 +57,9 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 6324 | 2913 | 48 | 575 | 421 | 1257392 | 1707776 | 24336 | 132328 | 84004 |
-| authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
-| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 441 | 235 | 690728 | 1547656 | 0 | 107832 | 50632 |
+| all functions | 6324 | 2914 | 48 | 574 | 420 | 1257392 | 1708176 | 24336 | 131928 | 83644 |
+| authored (by prototype classification) | 3771 | 2560 | 0 | 0 | 234 | 690728 | 1548056 | 0 | 0 | 50272 |
+| authored, with new functions placed in authored modules | 3771 | 2560 | 0 | 440 | 234 | 690728 | 1548056 | 0 | 107432 | 50272 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
@@ -69,11 +69,11 @@ functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
+| authored | 3771 | 2560 | 0 | 0 | 234 | 690728 | 1548056 | 0 | 0 | 50272 |
 | provider: SCE | 687 | 28 | 4 | 0 | 82 | 105132 | 5408 | 568 | 0 | 13016 |
 | provider: Medius | 593 | 115 | 0 | 0 | 78 | 68320 | 62776 | 0 | 0 | 15364 |
 | provider: speech middleware | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 575 | 0 | 0 | 0 | 0 | 132328 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 574 | 0 | 0 | 0 | 0 | 131928 | 0 |
 | provider: newlib | 65 | 85 | 42 | 0 | 5 | 31152 | 26216 | 22604 | 0 | 792 |
 | compiler-generated | 141 | 33 | 0 | 0 | 3 | 20404 | 9756 | 0 | 0 | 932 |
 | provider: MSL | 175 | 0 | 0 | 0 | 0 | 37496 | 0 | 0 | 0 | 0 |
@@ -98,7 +98,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zSeal | 451 | 746 | 0 | 164 | 44 | 87464 | 520508 | 0 | 47020 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 24 | 8 | 21276 | 163064 | 0 | 9900 | 10200 |
-| gamez/zUI | 308 | 197 | 0 | 25 | 6 | 59952 | 117644 | 0 | 6824 | 776 |
+| gamez/zUI | 308 | 198 | 0 | 24 | 5 | 59952 | 118044 | 0 | 6424 | 416 |
 | gamez/zFTS | 186 | 171 | 0 | 37 | 5 | 21988 | 76460 | 0 | 5684 | 376 |
 | gamez/zNetwork | 156 | 138 | 0 | 12 | 89 | 23080 | 56576 | 0 | 2452 | 21628 |
 | (provider: Medius) | 593 | 115 | 0 | 19 | 78 | 68320 | 62776 | 0 | 2020 | 15364 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 349 rows.
+deviating). 352 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -701,6 +701,9 @@ deviating). 349 rows.
 | 0x23e1a0 | new | the prototype Source ctor's DI-node code (0x23a0d0: six CDIPoly, CNode, six AddDI, "PARTICLE DI NODE", CParticleEx, SetNodeEx, same call order); only caller 0x23cf30 (release); between Default 0x23e000 and TexturesClear 0x23e570 | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zParticle/zparticle_source.cpp |
 | 0x24b260 | new | 52 bytes: allocator<unsigned>() 0x24b250, then three words zeroed, returns this: a 12-byte MSL vector base default constructor; only caller __sinit_zrndr_pipe.cpp 0x48303c (release), for thePipe.m_alpha +24 (m_dyntexlist's handle vector; the prototype ctor called 0x245f00 there); after zrndr_pipe.cpp's last copy do_assign 0x24b000 (release) | socom-release-stage4-w10 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp, copy |
 | 0x24b210 | new | the byte twin of 0x24b260 (release); only caller __sinit_zrndr_pipe.cpp 0x483048 (release), for thePipe.m_alpha +36 (the palette vector; the prototype ctor called 0x245e70 there); between 0x24b000 and 0x24b250 (release) | socom-release-stage4-w10 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp, copy |
+| 0x3bef30 | 0x3a0520 | the CTextSpec copy constructor: its only caller on both sides is CScrollSpec::Copy (0x3beef8 (release) / 0x3a04c8), a paired function, at the corresponding call; both begin with operator new and copy the strings. The comparison had paired it by call evidence that leaned on the vector insert pair at 0x313ef0; when that pair was corrected (reserve, new) on 2026-11-29 the tool dropped this one without a decision. Restored by the coordinator from the caller evidence; to be confirmed when gamez/zUI is checked | coordinator | 2026-11-29 | src/gamez/zUI/zui_cleanup.cpp |
+| 0x1e9370 | new | copies m_fog_alt (+0x4d0) to +0x510 / +0x530, y -10000 / 0.001 with the altitude fog off, w = m_fogA / m_fogB; only caller CCamera::CCamera 0x1e90a4 (release), inline copy in Update 0x1e9acc..0x1e9b98; between Update 0x1e9450 and UpdateDirectionalFog 0x1e92a0 in zcam_update.cpp's falling run | socom-release-stage4-check-k12 | 2026-11-29 | src/gamez/zCamera/zcam_update.cpp |
+| 0x1ebc30 | new | APTeatherCam's ground test (TransformToWorld, GetAltitude, GetSeal, SetCameraCanSeeRegions, +688, +684), inline at 0x1ea324..0x1ea3a4; only caller CZHudMissionCams::HudTick 0x405a40 (release, appCamera); between WiggleScalar 0x1ebbf0 and Tick 0x1ebce0 in camera.cpp | socom-release-stage4-check-k12 | 2026-11-29 | src/gamez/zCamera/camera.cpp |
 
 ## Unsure pairs
 

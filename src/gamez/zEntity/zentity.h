@@ -88,6 +88,11 @@ struct startvec
 	start m_start[4];
 };
 
+/* Layout (offsets of both executables; 272 bytes in both, DWARF in the prototype): the port's
+ * compiler lays it out larger (libstdc++'s std::string is 24 bytes, MSL's 4, which makes
+ * m_SOPList 240 bytes, not 40; GCC aligns CQuat and CMatrix to 4, Metrowerks to 16), see
+ * docs/release/notes/stage4-zEntity.md. No code may depend on an absolute offset. */
+/* release 0x489450: deviating; __vt__7CEntity (0x471b30): 21 slots, was 18: PostPostTick (+0x24), GetHeadPosW (+0x34) and GetNeckPosW (+0x38) inserted (0x1f38f0, 0x1efcf0, 0x1efcd0 (release)); slot 1 (+0xc) is now UpdatePosW (0x1effc0 (release)), was GetPosW (0x177290); the virtual declarations below give the release's slots in its order */
 class CEntity
 {
 public:
@@ -105,31 +110,20 @@ public:
 	static CEntityList& GetEntityList(); /* DWARF: returns CEntityList& */
 	static void OpenRecycler(u32 index);
 	static CEntity* CreateRecycler();
-	
+
 	void IncrementAwareCounter();
 	void DecrementAwareCounter();
 
-	// Recycler functions
-	virtual void OnRecycleEntity() {}
+	/* corrected on the way: the source declared zero-argument virtuals OnRecycleEntity,
+	 * PreTick, PostPreTick, PrePostTick, Tick, PostTick and TeleportTo(const CMatrix &) and the
+	 * mission virtuals ahead of the destructor; neither executable's table has them there
+	 * (__vt__7CEntity), so they are gone and the virtuals are declared once, in the
+	 * release's slot order, in the declaration block below */
 	void OpenRecycler() {}
 
-	// Mission callback functions
-	virtual void OnMissionStart();
-	virtual void OnMissionEnd();
-	virtual void OnDeath();
-
-	// Tick virtual functions
-	virtual void PreTick() {};
-	virtual void PostPreTick() {};
-	virtual void PrePostTick() {};
-	virtual void Tick() {};
-	virtual void PostTick() {};
-
 	void JoinTeam(u32 team);
-	
-	void SetDisplayName(const char* name);
 
-	virtual void TeleportTo(const CMatrix& mat) {}
+	void SetDisplayName(const char* name);
 
 	u32 GetEntityIndex() const;
 	zdb::CNode* GetNode() const;
@@ -139,22 +133,24 @@ public:
 	void SetController(CEntityCtrl* controller);
 
 	static CEntityList m_list; /* DWARF: CEntity::m_list is CEntityList */
-	
+
 	u32 m_id;
 	u32 m_index;
 	u32 m_vehicle_index;
 
-	TYPE m_type;
+	TYPE m_type; /* +0x10; one byte in both executables (sb, the ctor), four in the port */
 
 	char* m_display_name;
 	u32 m_UnitsSeenBy;
 
-	zdb::CNode* m_node;
+	CPnt3D m_posW; /* release: new member at +0x1c; the world position cached from the node's translation by UpdatePosW (0x1effc0 (release)) after every PostTick and at the end of both TeleportTo; zeroed in the ctor (0x1f045c (release)); GetPosW, GetTargetPosW, GetHeadPosW, GetNeckPosW and the target updates read it. guess: the name */
 
-	CPnt3D m_velM; // Model-relative velocity
-	CPnt3D m_velW; // World-relative velocity
-	CPnt3D m_velR; // Angular-relative velocity?
-	CQuat m_quat; // Rotation
+	zdb::CNode* m_node; /* release: moved from +0x1c to +0x28 (GetNode 0x1f00c0 (release)) */
+
+	CPnt3D m_velM; // Model-relative velocity /* release: moved from +0x20 to +0x2c */
+	CPnt3D m_velW; // World-relative velocity /* release: moved from +0x2c to +0x38 (UpdateNextPosition 0x1f3790 (release)) */
+	CPnt3D m_velR; // Angular-relative velocity? /* release: moved from +0x38 to +0x44 (the prototype's padding before the 16-aligned m_quat; ComputeNextPosition 0x1f383c (release)) */
+	CQuat m_quat; // Rotation /* +0x50 in both, and every later member unchanged */
 	CPnt3D m_next_velw; // Model-relative wish velocity
 	CQuat m_next_quat; // Next wish rotation
 	CMatrix m_next_matrix; // Next wish transformation
@@ -187,21 +183,31 @@ public:
 	CSaferStr m_SOPList[10]; /* DWARF +0xe8 (the ctor constructs 10 CSaferStr, 0x1ee870) */
 	/* @socom-skeleton decl 7CEntity */
 public:
+	/* the release's slots (__vt__7CEntity 0x489450 (release)), in order */
 	virtual ~CEntity();
-	virtual CPnt3D * GetPosW() const { return (CPnt3D *)&m_node->m_matrix.m_matrix[3][0]; } /* ELF 0x177290: lw v0,0x1c(a0); addiu v0,v0,0x30 */
+	virtual void UpdatePosW(); /* slot 1 (+0xc): GetPosW's slot; caches the node's translation in m_posW, returns nothing (0x1effc0 (release)). guess: the name */
 	virtual void PreTick(float);
 	virtual void Tick(float);
 	virtual void PostPreTick(float);
 	virtual void PrePostTick(float);
 	virtual void PostTick(float);
+	virtual void PostPostTick(float); /* slot 7 (+0x24), new in the release (0x1f38f0 (release)) */
 	virtual void ComputeNextPosition(float);
 	virtual void UpdateNextPosition();
 	virtual CPnt3D * GetTargetPosW(CPnt3D *);
+	virtual CPnt3D * GetHeadPosW(CPnt3D *); /* slot 11 (+0x34), new in the release (0x1efcf0 (release)) */
+	virtual CPnt3D * GetNeckPosW(CPnt3D *); /* slot 12 (+0x38), new in the release (0x1efcd0 (release)) */
 	virtual void TeleportTo(const CPnt3D *, const CQuat *);
 	virtual void TeleportTo(const CMatrix *);
 	virtual void ResetToInitialState();
 	virtual void UpdateAiMapLoc(bool &);
+	virtual void OnMissionStart();
+	virtual void OnMissionEnd();
 	virtual void OnRecycleEntity(CEntity *);
+	virtual void OnDeath();
+	CPnt3D * GetPosW() const; /* not virtual in the release: defined below */
+	static void PurgeInvalid(); /* 0x1f1100 (release), new */
+	static bool DeleteIfInvalid(CEntity *); /* 0x1f1210 (release), new: PurgeInvalid's predicate */
 	static void CloseRecycler();
 	static void CreateEntity(CEntity *, bool);
 	static void RecycleEntity(CEntity *);
@@ -296,7 +302,30 @@ public:
 	/* @socom-skeleton decl 7CTarget */
 public:
 	CTarget();
-	float Update(CEntity *, CEntity *);
+	/* inlined in the release (0x1ef980 is gone): UpdateTargetList, OnUpdateTargetList and
+	 * ReplaceTargetList carry its body (0x1f1a50, 0x1f2068, 0x1f23e8 (release)): the vector from
+	 * the owner's cached position to the entity's and its squared length; a new entity resets
+	 * the perception state (the four flags cleared in one word). The entity is no longer
+	 * NULL-tested (was: none put it 1e6 away along z). Returns m_distSq. */
+	float Update(CEntity *owner, CEntity *ent)
+	{
+		ent->m_posW.Sub(&owner->m_posW, &m_vec);
+		m_distSq = m_vec.x * m_vec.x + m_vec.y * m_vec.y + m_vec.z * m_vec.z;
+		m_d_computed = 0;
+
+		if (m_ent != ent)
+		{
+			m_ent = ent;
+			m_aware = 0.0f;
+			m_diHandle = 0;
+			m_known = 0;
+			m_visible = 0;
+			m_hostile = 0;
+			m_targeted = 0;
+		}
+
+		return m_distSq;
+	}
 	float GetRange();
 	/* @socom-skeleton end 7CTarget */
 };
@@ -305,17 +334,19 @@ class CPickup
 {
 public:
 	/* DWARF (database.cpp) 28 bytes; the ELF's callers (TickPickups, PickupObject, the HUD) read
-	 * the members directly */
-	zdb::CNode* m_node; /* +0x00 the model in the world (the dropped weapon, the ammo box) */
-	void* m_data; /* +0x04 type 8: the weapon (CZFTSWeapon), 9: a CZAmmoPickupInstance, 1: the projectile */
-	u32 m_type : 7; /* +0x08 PU_TYPE */
+	 * the members directly. The offsets are the prototype's; the release's CPickup is 32 bytes
+	 * (Create's new, 0x251238 (release)): every member is 4 further on */
+	f32 m_timer; /* release: new member at +0x0; 9999999 from Create (0x251358 (release)), the "never" value: TickDroppedPickups counts it down for dropped weapons and ammo boxes unless it holds that value, and destroys the pickup when it ran out and no point is within 300 (else 60 more). guess: the name */
+	zdb::CNode* m_node; /* +0x00 the model in the world (the dropped weapon, the ammo box); release: moved to +0x04 */
+	void* m_data; /* +0x04 type 8: the weapon (CZFTSWeapon), 9: a CZAmmoPickupInstance, 1: the projectile; release: moved to +0x08 */
+	u32 m_type : 7; /* +0x08 PU_TYPE; release: the bits moved to +0x0c */
 	u32 m_locked : 1;
 	u32 m_secondary : 1; /* a pistol (DropItem) */
 	u32 m_unused : 7;
-	u32 m_id : 16; /* +0x0a (nextPickupId) */
-	u16 m_netid; /* +0x0c */
-	CBits m_bits; /* +0x10 seen by unit (SensorPreTick) */
-	u32 m_visible_by_units; /* +0x18 */
+	u32 m_id : 16; /* +0x0a (nextPickupId); release: moved to +0x0e */
+	u16 m_netid; /* +0x0c; release: moved to +0x10 */
+	CBits m_bits; /* +0x10 seen by unit (SensorPreTick); release: moved to +0x14 */
+	u32 m_visible_by_units; /* +0x18; release: moved to +0x1c */
 	/* @socom-skeleton decl 7CPickup */
 public:
 	/* port: unproven: passed by value (Q27CPickup7PU_TYPE); the enumerator names are invented (not in
@@ -346,10 +377,14 @@ public:
 	static CPickup * GetMPBomb();
 	CPnt3D * GetPosW() const;
 	unsigned short GetPickupNetEntityID();
+	static void DestroyMPBombNode(); /* 0x250b80 (release), new */
+	static void TickDroppedPickups(const CPnt3D *, float); /* 0x250c90 (release), new: static, a0 the point, $f12 the time */
+	static void CleanupMPBomb(); /* 0x250e30 (release), new */
 	static int bit_count;
 	static unsigned char m_isOpen;
 	static std::list<CPickup *> m_list; /* MSL list<const void *> (12 bytes) */
 	static zdb::CNode *m_mpbombnode;
+	static bool m_mpbombcleanup; /* 0x48d904 (release), new: CleanupMPBomb's switch (lbu / sb); defined in pickup_main.cpp */
 	static unsigned char m_nextNetPickupId;
 	static std::list<CPickup *> m_pool; /* the destroyed pickups, reused by Create */
 	static unsigned short nextPickupId;
@@ -376,6 +411,12 @@ inline CEntityList& CEntity::GetEntityList()
 inline bool CEntity::IsAlive() const
 {
 	return m_isAlive;
+}
+
+/* release 0x1effc0: deviating; the function in GetPosW's vtable slot (1, +0xc) now refreshes the cache, copying the node's translation into m_posW (+0x1c), and returns nothing; its body is CEntity::UpdatePosW in ent_main.cpp (line 487; guess: the name), overridden by CTurret. GetPosW survives in the release only as inline reads of +0x1c (ent + 0x1c at each reader), which this non-virtual inline gives (was: the virtual returning the node's translation, 0x177290, emitted in orders.cpp). No prototype fence: the mark stands above the definition */
+inline CPnt3D * CEntity::GetPosW() const
+{
+	return (CPnt3D *)&m_posW;
 }
 
 #endif

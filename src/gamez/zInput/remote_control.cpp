@@ -164,6 +164,7 @@ bool CRemoteCtrl::PreTick(float dT)
 		seal->GetPosW()->Interp(&m_remote_goal_pos, sm, &to);
 		to.y = goal_y;
 		seal->GetNode()->SetPosition(to.x, to.y, to.z);
+		seal->UpdatePosW(); /* the release refreshes the seal's cached position here (0x2e0500 (release)); compile-level follow-up of zEntity's stage 4, zInput not worked */
 	}
 
 	f32 t = 2.0f * sm;

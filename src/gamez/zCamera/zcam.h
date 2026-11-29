@@ -19,6 +19,12 @@ extern CAppCamera* appCamera;
 /* fogCheck (zcam_main.cpp) and camera_tether_intersects_something, save_short_tether_length,
    DeltaRot, DeltaAim (camera.cpp) are file-local (LOCAL symbols; DWARF local_variable) */
 
+/* new in the release (camera.cpp, no fence): the death camera's heartbeat loop. The first
+   stops the playing loop (CMission::ReOpen_Unload1), the second looks the three loops up
+   (CMission::Open, CMission::ReOpen_Load). guess: both names (name sheet 2 rows 287, 288) */
+void StopHeartbeat();
+void LoadHeartbeatSounds();
+
 void GetFirstPersonCameraPos(CAppCamera* appCamera);
 void FirstToThirdPersonTransition(CAppCamera* appCamera);
 void ThirdToFirstPersonTransition(CAppCamera* appCamera);
@@ -188,11 +194,9 @@ namespace zdb
 		static bool m_dynamics_controlled;
 		static bool GetDynamicsControl() { return m_dynamics_controlled; } /* inline 0x1ea700 (emitted from zcamera.h) */
 		static bool m_do_region_test;
-		
-		f32 m_Zmin;
-		f32 m_Zmax;
-		f32 m_RangeScale;
-	
+
+		/* members in DWARF order (m_Zmin / m_Zmax / m_RangeScale moved there: corrected on the
+		   way, the same in both executables); release offsets where they differ */
 		CPnt3D m_frustum[3];
 		CPnt3D m_fullfrustum[6];
 		s32 m_fullfrustum_points; /* DWARF spelling */
@@ -218,6 +222,12 @@ namespace zdb
 		s32 m_AboveMaterial;
 
 		f32 m_landmark_far_plane;
+		f32 m_RangeScale; /* +0x2b8: the range scale GetScaledRangeSquared applies (SetZoom) */
+		f32 m_lod_multiplier; /* release: new member; +0x2bc (release), the prototype's padding
+		   before m_mtxSet: the LOD multiplier. CAMERA_PARAMS' LOD_MULTIPLIER sets it and
+		   SAVE_PARAMS / RESTORE_PARAMS keep it (0x1e7374, 0x1e758c, 0x1e76a0 (release)), SetZoom
+		   divides it by the zoom into m_RangeScale (0x1ecca0 (release)), 1 from the constructor
+		   (0x1e8fb0 (release)). guess: the name */
 
 		tag_ZCAM_MTX_SET m_mtxSet;
 		ZCAM_CLIP_DATA m_ClipSet;
@@ -228,6 +238,9 @@ namespace zdb
 		tag_RECT m_screen;
 		PNT2D m_screenConstant;
 
+		f32 m_Zmin;
+		f32 m_Zmax;
+
 		f32 m_guardBand_min[4];
 		f32 m_guardBand_max[4];
 
@@ -236,10 +249,19 @@ namespace zdb
 		CPnt4D m_fog_alt[2];
 		CPnt4D m_landmark_fog_alt[2];
 
-		tag_ZCAM_TYPE m_type;
+		CPnt4D m_vu_fog[2]; /* release: new member; +0x510 / +0x520 (release): the particle
+		   fog's two qwords, copies of m_fog_alt with m_fogA / m_fogB in w and, with the altitude
+		   fog off, a bottom of -10000 and an inverse range of 0.001 (InitFogAlt, set at 0x1e9370
+		   (release) and inline in Update, 0x1e9acc (release)); vu0ParticleFog reads them as
+		   vf17 / vf18 (zParticle, 0x2384d0 (release)). guess: the name */
+		CPnt4D m_vu_fog_b[2]; /* release: new member; +0x530 / +0x540 (release): a second copy
+		   of the same, written with the first; no reader found. guess: the name */
 
-		u32 m_fovMask; /* DWARF +0x514, the record's last member (size 0x520); the port-only m_yaw /
-		                  m_pitch that followed (never read) are removed (socom-port-audit-c2) */
+		tag_ZCAM_TYPE m_type; /* release: moved member; +0x550 (release), was +0x510 */
+
+		u32 m_fovMask; /* release: moved member; +0x554 (release), was +0x514 (DWARF, the
+		   record's last member: size 0x520 in the prototype, 0x560 in the release); the
+		   port-only m_yaw / m_pitch that followed (never read) are removed (socom-port-audit-c2) */
 		/* @socom-skeleton decl Q23zdb7CCamera */
 public:
 		virtual ~CCamera();
@@ -258,13 +280,16 @@ public:
 		unsigned char InsideMidPlane(zdb::CCell *);
 		unsigned char InsideMidPlane(zdb::CNode *);
 		float GetZ(CPnt3D *);
-		float GetScaledZSquared(CPnt3D *);
 		void GetLandmarkFarPlane(zdb::CWorld *);
 		unsigned char TestFOG(const CPnt3D *, float);
 		unsigned char TestLandmarkFOG(const CPnt3D *, float);
 		unsigned __int128 * GetVuMtxSet();
 		float GetFogVisibility(const CPnt3D *, const CPnt3D *) const;
 		void UpdateDirectionalFog();
+		/* new in the release (no fence): m_vu_fog / m_vu_fog_b from the fog (0x1e9370
+		   (release), zcam_update.cpp; the constructor calls it, Update has it inline).
+		   guess: the name (name sheet row 40) */
+		void InitFogAlt();
 		/* @socom-skeleton end Q23zdb7CCamera */
 	};
 }
@@ -369,6 +394,10 @@ public:
 	void UpdateDeathCamState(float);
 	unsigned char GetDeadCamPoints(CPnt3D *, CPnt3D *, CMatrix *, float);
 	unsigned char GetTetherCamPoints(CPnt3D *, CPnt3D *, CPnt3D *, float);
+	/* new in the release (no fence): the camera's regions, material and indoor flag from the
+	   ground under it (0x1ebc30 (release); APTeatherCam has it inline, CZHudMissionCams::HudTick
+	   calls it). guess: the name (name sheet row 39) */
+	void UpdateRegions();
 	/* @socom-skeleton end 10CAppCamera */
 };
 

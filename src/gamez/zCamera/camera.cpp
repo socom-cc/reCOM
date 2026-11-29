@@ -73,6 +73,7 @@
 #include "gamez/zGrid/zgrid.h" /* zdb::SetCameraCollideFlagRequired (ClipCameraChord) */
 #include "gamez/zNetwork/znet.h" /* theNetwork (UpdateDeathCamState) */
 #include "gamez/zInput/zinput.h" /* CInput::m_pads, KEY_STATE (UpdateDeathCamState) */
+#include "gamez/zSound/zsnd.h" /* CSnd, CSndInstance (the heartbeat loop, the release) */
 
 /* @socom-skeleton decl include */
 #include "gamez/zIntersect/zintersect.h"
@@ -88,7 +89,9 @@ struct _zanim_cmd_hdr;
 /* DWARF class_type RequireCameraCollideFlag (camera.cpp, byte_size 1, no members): the type of
    ClipCameraChord's local temp (frame +748). The ELF has no symbol for its ctor / dtor: the
    two bodies are inferred from ClipCameraChord 0x1ebd0c / 0x1ebd14, where the scoped temp's
-   construction and destruction are SetCameraCollideFlagRequired(true) and (false). */
+   construction and destruction are SetCameraCollideFlagRequired(true) and (false). The
+   release's ClipCameraChord calls SetCameraCollideFlagRequired itself (no DWARF there to say
+   whether a temp of this type remains); the type is kept as the prototype's evidence. */
 class RequireCameraCollideFlag
 {
 public:
@@ -110,6 +113,17 @@ static float CamRotZ_up = -3.0f;
 
 /* @socom-skeleton stub appCamera */
 CAppCamera *appCamera;
+
+/* The death camera's heartbeat loop (the release; no fence): the three loops LoadHeartbeatSounds
+   looks up and the playing instance. 0x48d48c (release) is the slow loop (the data map's appCamera
+   row, size unconfirmed, reaches it). guess: the four names */
+static CSnd *heartbeatSlow;
+/* release 0x48d490: new; heartbeatMedium, the SND_HEARTBEAT_MEDIUM_LOOP sound (its name string 0x464760 (release), new) */
+static CSnd *heartbeatMedium;
+/* release 0x48d494: new; heartbeatFast, the SND_HEARTBEAT_FAST_LOOP sound */
+static CSnd *heartbeatFast;
+/* release 0x48d498: new; heartbeatInstance, the playing loop (StopHeartbeat, LoadHeartbeatSounds, UpdateDeathCamState) */
+static CSndInstance *heartbeatInstance;
 
 /* @socom-skeleton stub camera_tether_intersects_something */
 static bool camera_tether_intersects_something; /* DWARF uchar = MW bool */
@@ -144,10 +158,11 @@ static zdb::DiIntersect dilr3(16);
 static CPnt3D tetherPos(0.0f, 8.0f, 40.0f); /* __sinit_camera.cpp; no code reads it */
 
 /* @socom-skeleton stub GetNearestIntersectCamPoint__FPQ23zdb11DiIntersectP6CPnt3D */
+/* release 0x1ede60: deviating; camera-type 1 surfaces are skipped within 2.5 of the start (was 5) */
 zdb::IntersectStruct * GetNearestIntersectCamPoint(zdb::DiIntersect *di, CPnt3D *from)
 {
-	/* 0x1ec580 (ClipCameraChord): the hit nearest the chord's tail, skipping camera-type 1
-	   surfaces within 5 of `from`; any hit at all raises camera_tether_intersects_something
+	/* 0x1ec580 (0x1ede60 (release); ClipCameraChord): the hit nearest the chord's tail,
+	   skipping camera-type 1 surfaces within 2.5 of `from` (the release; 5 in the prototype); any hit at all raises camera_tether_intersects_something
 	   (NULL without hits; a later hit wins a tie). ELF: m_poly is not NULL-checked (chord
 	   hits always carry their DI). */
 	zdb::IntersectStruct* nearest = NULL;
@@ -165,7 +180,7 @@ zdb::IntersectStruct * GetNearestIntersectCamPoint(zdb::DiIntersect *di, CPnt3D 
 		d.Sub(from, &d);
 		f32 dist = d.Normalize();
 
-		if (hit->m_poly->m_cameratype == 1 && dist <= 5.0f)
+		if (hit->m_poly->m_cameratype == 1 && dist <= 2.5f) /* 0x1edf14 (release); the prototype 5 */
 			continue;
 
 		CPnt3D e;
@@ -183,24 +198,28 @@ zdb::IntersectStruct * GetNearestIntersectCamPoint(zdb::DiIntersect *di, CPnt3D 
 }
 
 /* @socom-skeleton stub ClipCameraChord__10CAppCameraFfP6CPnt3DP6CPnt3DP6CPnt3D */
+/* release 0x1ed470: deviating; every 3-unit distance is 0.5 (the chord's overshoot, the pull back and its minimum, the probes, the up/down offsets, the final distance from the start), the eased tether holds below 3 (was 6); the camera-collide flag is set from the peek before the chord and cleared at the end */
 void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *out)
 {
-	/* 0x1ebbb0 (APTeatherCam: start = the pivot ahead of the eye, end = out = the eye; the
-	   death camera: start = the seal + 10 up): keep the camera on the near side of the world.
-	   The chord is lengthened 3 past `end` and cast with the seal (and what it carries)
-	   switched off. A hit pulls the eye to 3 short of it (at least 3 from start, at most the
-	   remembered short tether length, which the hit shortens); with none the eye sits at that
-	   length, which eases back out by 3% a frame (held while m_short_tether_timer runs, unless
-	   save_short_tether_length is under 6 or the chord hit anything). Then four 3-unit probes
-	   from the eye (level right/left, up, down; one grid batch) push it off nearby surfaces:
-	   between two opposite hits it is centred, else moved back by the probe's overshoot.
-	   Any clip restarts the 1.5 s timer. Finally the eye is kept 3 from start.
-	   ELF quirk kept: SetCameraCollideFlagRequired(true) and (false) back to back when the peek
-	   is 0 (a RequireCameraCollideFlag temp scoped to the test), so the chord never asks for
-	   camera-collide surfaces. */
+	/* 0x1ebbb0 (0x1ed470 (release); APTeatherCam: start = the pivot ahead of the eye, end =
+	   out = the eye; the death camera: start = the seal + 10 up): keep the camera on the near
+	   side of the world. The chord is lengthened 0.5 past `end` and cast with the seal (and
+	   what it carries) switched off. A hit pulls the eye to 0.5 short of it (at least 0.5
+	   from start, at most the remembered short tether length, which the hit shortens); with
+	   none the eye sits at that length, which eases back out by 3% a frame (held while
+	   m_short_tether_timer runs, unless save_short_tether_length is under 3 or the chord hit
+	   anything). Then four 0.5-unit probes from the eye (level right/left, up, down; one grid
+	   batch) push it off nearby surfaces: between two opposite hits it is centred, else moved
+	   back by the probe's overshoot. Any clip restarts the 1.5 s timer. Finally the eye is
+	   kept 0.5 from start. The prototype used 3 for every one of those distances (6 for the
+	   held tether). The release asks for camera-collide surfaces while the peek is 0: the
+	   flag is set from the peek before the chord (0x1ed5cc..0x1ed5e0 (release)) and cleared
+	   at the end (0x1eddf8 (release)); the prototype set and cleared it back to back when
+	   the peek was 0 (the DWARF temp RequireCameraCollideFlag, scoped to the test), so its
+	   chord never asked for them. */
 	CPnt3D dir;
 	start->Sub(end, &dir);
-	f32 len = dir.Normalize() + 3.0f;
+	f32 len = dir.Normalize() + 0.5f; /* 0x1ed508 (release); the prototype 3 */
 	CPnt3D scaled;
 	dir.Scale(len, &scaled);
 	dir = scaled;
@@ -211,9 +230,9 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 	bool active = m_entity->GetNode()->SetActive(false);
 
 	if (peekCur == 0.0f)
-	{
-		RequireCameraCollideFlag temp;
-	}
+		zdb::SetCameraCollideFlagRequired(true);
+	else
+		zdb::SetCameraCollideFlagRequired(false);
 
 	CZSealBody* carry = m_entity->m_carry;
 	bool carryActive = false;
@@ -229,17 +248,17 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 
 	if (len <= save_short_tether_length)
 		save_short_tether_length = len;
-	else if (m_short_tether_timer <= 0.0f || save_short_tether_length < 6.0f || camera_tether_intersects_something)
+	else if (m_short_tether_timer <= 0.0f || save_short_tether_length < 3.0f /* 0x1ed684 (release); the prototype 6 */ || camera_tether_intersects_something)
 		save_short_tether_length += 0.03f * (len - save_short_tether_length);
 
 	if (hit != NULL)
 	{
 		CPnt3D d = hit->m_pos;
 		d.Sub(start, &d);
-		f32 dist = d.Normalize() - 3.0f;
+		f32 dist = d.Normalize() - 0.5f; /* 0x1ed70c (release); the prototype 3, also below */
 
-		if (dist < 3.0f)
-			dist = 3.0f;
+		if (dist < 0.5f)
+			dist = 0.5f;
 
 		if (dist < save_short_tether_length)
 			save_short_tether_length = dist;
@@ -274,7 +293,7 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 	}
 
 	CPnt3D r3;
-	right.Scale(3.0f, &r3);
+	right.Scale(0.5f, &r3); /* 0x1ed880 (release); the prototype 3 */
 	right = r3;
 
 	CPnt3D tipRight;
@@ -283,9 +302,9 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 	out->Sub(&right, &tipLeft);
 	CPnt3D eye = *out;
 	CPnt3D tipUp = eye;
-	tipUp.y += 3.0f;
+	tipUp.y += 0.5f; /* 0x1ed904 (release); the prototype 3, also below */
 	CPnt3D tipDown = eye;
-	tipDown.y -= 3.0f;
+	tipDown.y -= 0.5f;
 
 	zdb::DiIntersect* probes[4] = { &dilr0, &dilr1, &dilr2, &dilr3 };
 	dilr0.m_Type = 2;
@@ -339,21 +358,21 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 	}
 	else if (hitUp != NULL)
 	{
-		out->y = hitUp->m_pos.y - 3.0f;
+		out->y = hitUp->m_pos.y - 0.5f; /* 0x1edcb0 (release); the prototype 3, also below */
 		m_short_tether_timer = 1.5f;
 	}
 	else if (hitDown != NULL)
 	{
-		out->y = hitDown->m_pos.y + 3.0f;
+		out->y = hitDown->m_pos.y + 0.5f;
 		m_short_tether_timer = 1.5f;
 	}
 
 	out->Sub(start, &dir);
 
-	if (dir.Normalize() < 3.0f)
+	if (dir.Normalize() < 0.5f) /* 0x1edd3c (release); the prototype 3, also below */
 	{
 		CPnt3D s;
-		dir.Scale(3.0f, &s);
+		dir.Scale(0.5f, &s);
 		start->Add(&s, out);
 	}
 
@@ -382,6 +401,8 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 
 	if (carry != NULL)
 		carry->GetNode()->SetActive(carryActive);
+
+	zdb::SetCameraCollideFlagRequired(false);
 }
 
 /* @socom-skeleton body LookAt__10CAppCameraFPC6CPnt3DPC6CPnt3DR7CMatrix */
@@ -432,6 +453,7 @@ void CAppCamera::RegisterAnimCommands()
 }
 
 /* @socom-skeleton body CmdParse3rdPersonTest__10CAppCameraFP5_zrdr */
+/* release 0x1ed260: deviating; the allocation line tag 412 (was 421) */
 _zanim_cmd_hdr* CAppCamera::CmdParse3rdPersonTest(_zrdr* reader)
 {
 	_zanim_cmd_hdr* cmd = NULL;
@@ -444,7 +466,7 @@ _zanim_cmd_hdr* CAppCamera::CmdParse3rdPersonTest(_zrdr* reader)
 	{
 		/* 0x1eb9b4-0x1eb9fc: a bare 4-byte header, data_size 4 and timeless set (quad_align
 		 * stays the calloc's 0) */
-		cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "camera.cpp", 421));
+		cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "camera.cpp", 412)); /* release line; the prototype 421 */
 		cmd->data_size = sizeof(_zanim_cmd_hdr);
 		cmd->timeless = true;
 	}
@@ -459,6 +481,7 @@ bool CAppCamera::CmdTick3rdPersonTest(_zanim_cmd_hdr* header, f32* delta)
 }
 
 /* @socom-skeleton body __ct__10CAppCameraFPQ23zdb6CWorldPQ23zdb7CCamera */
+/* release 0x1ed050: deviating; DeltaRot cleared after the seal is taken (0x1ed1ac (release)); sqrt.s inline for the sqrtf call (0x1ed0e8 (release)) */
 CAppCamera::CAppCamera(zdb::CWorld* world, zdb::CCamera* camera)
 {
 	m_cameraAim.x = 0.0f;
@@ -525,6 +548,8 @@ CAppCamera::CAppCamera(zdb::CWorld* world, zdb::CCamera* camera)
 		m_skel_root = m_entity->FindPart("skel_root");
 	}
 
+	DeltaRot = 0.0f; /* the release */
+
 	m_wiggle_amp = theCharacterDynamics.m_cam_wiggle.amplitude;
 	m_wiggle_duration = theCharacterDynamics.m_cam_wiggle.duration;
 	m_wiggle_inv_duration = 1.0f / m_wiggle_duration;
@@ -556,6 +581,7 @@ CAppCamera::~CAppCamera()
 }
 
 /* @socom-skeleton stub AttachTo__10CAppCameraFP10CZSealBody */
+/* release 0x1eccc0: deviating; DeltaRot cleared after the seal is taken (0x1ece54 (release)); sqrt.s inline for the sqrtf call (0x1ecd8c (release)) */
 unsigned char CAppCamera::AttachTo(CZSealBody *seal)
 {
 	/* 0x1eb420 (virtual; testLoad calls it with the player): follow the seal from the
@@ -594,6 +620,8 @@ unsigned char CAppCamera::AttachTo(CZSealBody *seal)
 		m_skel_root = NULL;
 	}
 
+	DeltaRot = 0.0f; /* the release */
+
 	CPnt3D eye = m_camGoalPos;
 	m_entity->m_node->m_matrix.Transform(&eye, 1);
 
@@ -611,16 +639,19 @@ unsigned char CAppCamera::AttachTo(CZSealBody *seal)
 }
 
 /* @socom-skeleton body SetZoom__10CAppCameraFf */
+/* release 0x1ecc90: deviating; the range scale is the LOD multiplier over the zoom (was 1 over it) */
 void CAppCamera::SetZoom(f32 zoom)
 {
-	/* 0x1eb3f0: the zoom scales the screen aspect (camera +0x440/+0x444, DWARF
-	   m_screenAspect; was m_Zmin/m_Zmax) and the range scale is its inverse */
+	/* 0x1eb3f0 (0x1ecc90 (release)): the zoom scales the screen aspect (camera +0x440/+0x444,
+	   DWARF m_screenAspect; was m_Zmin/m_Zmax) and divides the range scale: the release divides
+	   the camera's LOD multiplier (m_lod_multiplier, new, +0x2bc (release)), the prototype 1 */
 	m_camera->m_screenAspect.x = zoom;
 	m_camera->m_screenAspect.y = zoom;
-	m_camera->m_RangeScale = 1.0f / zoom;
+	m_camera->m_RangeScale = m_camera->m_lod_multiplier / zoom;
 }
 
 /* @socom-skeleton body FTSTick__10CAppCameraFf */
+/* release 0x1ec970: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1ecb0c (release)) */
 /* @socom-skeleton body FTSTick__10CAppCameraFf */
 void CAppCamera::FTSTick(f32 dT)
 {
@@ -686,11 +717,15 @@ void CAppCamera::FTSTick(f32 dT)
 }
 
 /* @socom-skeleton stub GetFirstPersonCamPos__FP10CAppCamera */
+/* release 0x1ec820: deviating; the eye rises by 6 times the camera's z axis y (looking down), not below 0 */
 CPnt3D GetFirstPersonCamPos(CAppCamera *camera)
 {
-	/* 0x1eafc0 (returns the eye by value, MW hidden pointer in a0, the camera in a1): the
-	   first-person eye in body space - the seal's skel_root (origin without one) raised
-	   Y_FP_OFFSET, at z 3, shifted by the peek (3.3 left, 4.35 right per unit). */
+	/* 0x1eafc0 (0x1ec820 (release); returns the eye by value, MW hidden pointer in a0, the
+	   camera in a1): the first-person eye in body space - the seal's skel_root (origin
+	   without one) raised Y_FP_OFFSET, at z 3, shifted by the peek (3.3 left, 4.35 right per
+	   unit). The release raises it further by 6 times the y of the camera's z axis (its
+	   matrix row 2, which points back: positive when looking down), not below 0
+	   (0x1ec8e4..0x1ec910 (release)). */
 	CPnt3D p;
 
 	if (camera->m_entity != NULL && camera->m_skel_root != NULL)
@@ -705,13 +740,19 @@ CPnt3D GetFirstPersonCamPos(CAppCamera *camera)
 	else if (!(peekCur <= 0.0f))
 		peek += 4.35f * peekCur;
 
+	f32 lift = 6.0f * camera->m_camera->m_matrix.m_matrix[2][1];
+
+	if (lift < 0.0f)
+		lift = 0.0f;
+
 	p.z = 3.0f;
-	p.y += Y_FP_OFFSET;
+	p.y += lift + Y_FP_OFFSET;
 	p.x += peek;
 	return p;
 }
 
 /* @socom-skeleton stub GetThirdPersonCamPos__10CAppCameraFP6CPnt3DPf */
+/* release 0x1ec5c0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1ec6fc (release)); the look quaternion 48 bytes further (CZSealBody, by name) */
 /* @socom-skeleton stub GetThirdPersonCamPos__10CAppCameraFP6CPnt3DPf */
 CPnt3D CAppCamera::GetThirdPersonCamPos(CPnt3D *aim, float *dist)
 {
@@ -777,6 +818,7 @@ static inline f32 WrapTwoPi(f32 a)
 }
 
 /* @socom-skeleton body ThirdToFirstPersonTransition__FP10CAppCamera */
+/* release 0x1ec340: deviating; source unchanged; the seal's node (CEntity +12), look quaternion and aim point (CZSealBody +48, +64) and its control's aim pitch (CSealCtrl +4) further: zEntity, zSeal, by name */
 void ThirdToFirstPersonTransition(CAppCamera* camera)
 {
 	/* 0x1eaae0 (CAppCamera::Tick, entering first person): keep the view on the player's aim
@@ -813,6 +855,7 @@ void ThirdToFirstPersonTransition(CAppCamera* camera)
 }
 
 /* @socom-skeleton body FirstToThirdPersonTransition__FP10CAppCamera */
+/* release 0x1ec0b0: deviating; source unchanged; the seal's node (CEntity +12), look quaternion and aim point (CZSealBody +48, +64) and its control's aim pitch (CSealCtrl +4) further: zEntity, zSeal, by name */
 void FirstToThirdPersonTransition(CAppCamera* camera)
 {
 	/* 0x1ea850 (CAppCamera::Tick, leaving first person): as ThirdToFirstPersonTransition,
@@ -847,17 +890,17 @@ void FirstToThirdPersonTransition(CAppCamera* camera)
 }
 
 /* @socom-skeleton body TickCameraWiggle__10CAppCameraFfPQ23zdb7CCamera */
+/* release 0x1ebf70: deviating; past the duration the screen offset is no longer zeroed, only the echo ends */
 void CAppCamera::TickCameraWiggle(f32 dT, zdb::CCamera* camera)
 {
-	/* 0x1ea710: the shake moves the camera's screen offset (+0x450 / +0x454 m_screenOffset,
-	   which feeds the clip-to-screen matrix) by cos / 0.5 * sin of the wiggle phase, fading out
-	   over the duration; past the duration the offset is zeroed and the echo ends */
+	/* 0x1ea710 (0x1ebf70 (release)): the shake moves the camera's screen offset (+0x450 /
+	   +0x454 m_screenOffset, which feeds the clip-to-screen matrix) by cos / 0.5 * sin of the
+	   wiggle phase, fading out over the duration; past the duration the echo ends (the
+	   prototype also zeroed the offset there; the release leaves it, 0x1ebfac (release)) */
 	f32 wiggle_cur_time = m_wiggle_cur_time;
 
 	if (!(wiggle_cur_time <= m_wiggle_duration))
 	{
-		camera->m_screenOffset.x = 0.0f;
-		camera->m_screenOffset.y = 0.0f;
 		m_wiggle_echo = false;
 		return;
 	}
@@ -972,6 +1015,26 @@ void CAppCamera::Tick(f32 dT)
 		TickCameraWiggle(dT, m_camera);
 }
 
+/* release 0x1ebc30: new */
+void CAppCamera::UpdateRegions()
+{
+	/* the ground under the camera (not when standing on a seal) gives the camera its region
+	   mask, material and, with a poly, its indoor flag: the tail of APTeatherCam, which has it
+	   inline; CZHudMissionCams::HudTick calls it */
+	CPnt3D camPos(0.0f, 0.0f, 0.0f);
+	m_camera->TransformToWorld(camPos);
+	zdb::IntersectStruct* ground = zdb::CWorld::m_world->GetAltitude(&camPos, 0.0f);
+
+	if (ground != NULL && CZSealBody::GetSeal(ground->m_node) == NULL)
+	{
+		m_camera->SetCameraCanSeeRegions(ground->GetRegion());
+		m_camera->m_AboveMaterial = ground->GetMaterial();
+
+		if (ground->m_poly != NULL)
+			m_camera->m_IsInside = ground->IsInside();
+	}
+}
+
 /* @socom-skeleton body WiggleScalar__10CAppCameraFf */
 void CAppCamera::WiggleScalar(f32 wiggle)
 {
@@ -997,6 +1060,7 @@ void CAppCamera::WiggleEcho(bool echo)
 }
 
 /* @socom-skeleton body APLookAt__10CAppCameraFfP7CEntityR7CMatrix */
+/* release 0x1eb9b0: deviating; source unchanged; the seal's node and aim pitch further (CEntity +12, CSealCtrl +4: zEntity, zSeal, by name) */
 void CAppCamera::APLookAt(f32 dT, CEntity* entity, CMatrix& matrix)
 {
 	/* 0x1ea200 (Tick, look-at mode): the seal's aim pitch is levelled; the camera looks from
@@ -1035,6 +1099,7 @@ void CAppCamera::ResetDeathCam()
 }
 
 /* @socom-skeleton body UpdateDeathCamState__10CAppCameraFf */
+/* release 0x1eac50: deviating; shorter, brighter flashes (several from function-local statics), 2.5 s on the killer (was 2.8), the body's orbit part 'spinelo'; DeltaRot cleared at each re-target; the heartbeat loop (fast, medium, slow) started with the orbit's flashes; the end fades in 1 s (was 0.01) */
 void CAppCamera::UpdateDeathCamState(float dT)
 {
 	/* 0x1e9620 (GetDeadCamPoints, every death-camera frame): the death sequence.
@@ -1050,11 +1115,17 @@ void CAppCamera::UpdateDeathCamState(float dT)
 	   Meanwhile the dead player's aim pitch is pulled to look down at the body and each
 	   flash sets off a rumble (two pulses each, the second weaker). Multiplayer: view the
 	   killer at once (or orbit), no flashes, no end. The three camera re-targets are the
-	   same inline code as in AttachTo (port: a local lambda). ELF quirks kept: the
+	   same inline code as in AttachTo (port: a local lambda).
+	   The release (0x1eac50): the first flashes are shorter (0.2 / 0.1 / 0.2), the killer is
+	   followed 2.5 s, the camera comes back to the body's "spinelo" part (was skel_root),
+	   the orbit's flashes are 1 / 0.1 / 0.3 (function-local statics) with the dark pauses at
+	   full brightness, the pauses 1 and 0.5 s (were 3), and the end fades in 1 s; every
+	   re-target clears DeltaRot, and the heartbeat loop starts fast when the camera is back
+	   at the body, medium after the first pause, slow after the second. ELF quirks kept: the
 	   tether_killer re-target before the user takeover only runs with a dead m_entity
 	   (the killer is followed alive, so never); the network pick reads m_killed->m_control
 	   without a NULL test. */
-	auto follow = [this](CZSealBody *seal)
+	auto follow = [this](CZSealBody *seal, const char *part)
 	{
 		if (seal != NULL)
 		{
@@ -1070,12 +1141,22 @@ void CAppCamera::UpdateDeathCamState(float dT)
 		if (m_entity != NULL)
 		{
 			m_camera_effects = m_entity->GetNode()->FindChild("camera_effects", true);
-			m_skel_root = m_entity->FindPart("skel_root");
+			m_skel_root = m_entity->FindPart(part);
 		}
 		else
 		{
 			m_camera_effects = NULL;
 			m_skel_root = NULL;
+		}
+	};
+	/* the release: a new heartbeat loop, the playing one stopped first (StopHeartbeat's body,
+	   inline there) */
+	auto heartbeat = [](CSnd *loop)
+	{
+		if (loop != NULL)
+		{
+			StopHeartbeat();
+			heartbeatInstance = loop->PlaySound(NULL, 255);
 		}
 	};
 	auto isPlayer = [](CZSealBody *seal)
@@ -1140,13 +1221,14 @@ void CAppCamera::UpdateDeathCamState(float dT)
 					m_flashcounter = 0;
 					m_death_state_timer = 3.0f + m_death_fade_in_time;
 					m_cam_death_state = CAM_DEATH_STATE::tether_killer;
-					follow(m_killer);
+					follow(m_killer, "skel_root");
+					DeltaRot = 0.0f; /* the release (0x1eafa0) */
 				}
 				else if (m_flashcounter == 0)
 				{
 					m_flashcounter++;
 					m_death_fade_out_time = 0.200000003f /* 0x3e4ccccd */;
-					m_death_faded_time = 0.200000003f /* 0x3e4ccccd */;
+					m_death_faded_time = 0.100000002f /* 0x3dcccccd (release); the prototype 0.2 */;
 					m_death_fade_in_time = 0.200000003f /* 0x3e4ccccd */;
 					/* 0x1e9850: computed at run time in the ELF (no fold); the R5900's adder rounds
 					   toward zero, which GCC r5900's fold reproduces */
@@ -1160,15 +1242,18 @@ void CAppCamera::UpdateDeathCamState(float dT)
 				if (m_flashcounter == 1)
 				{
 					m_flashcounter = 0;
-					m_death_state_timer = 2.8f + (0.5f * m_death_faded_time + m_death_fade_in_time);
+					m_death_state_timer = 2.5f /* release; the prototype 2.8 */ + (0.5f * m_death_faded_time + m_death_fade_in_time);
 					m_cam_death_state = CAM_DEATH_STATE::auto_rotate_body;
-					follow(m_killed);
+					/* release 0x4647b8: new; the part name "spinelo" */
+					follow(m_killed, "spinelo"); /* the release; the prototype skel_root */
+					DeltaRot = 0.0f;
+					heartbeat(heartbeatFast); /* 0x1eb134..0x1eb17c (release) */
 				}
 				else if (m_flashcounter == 0)
 				{
 					m_flashcounter++;
-					m_death_fade_out_time = 0.300000012f /* 0x3e99999a */;
-					m_death_faded_time = 0.200000003f /* 0x3e4ccccd */;
+					m_death_fade_out_time = 0.200000003f /* 0x3e4ccccd (release); the prototype 0.3 */;
+					m_death_faded_time = 0.100000002f /* 0x3dcccccd (release); the prototype 0.2 */;
 					m_death_fade_in_time = 0.200000003f /* 0x3e4ccccd */;
 					m_death_state_timer = m_death_fade_out_time + 0.5f * m_death_faded_time;
 					theHUD->Flash(0.0f, black, m_death_fade_out_time, m_death_faded_time, m_death_fade_in_time);
@@ -1183,42 +1268,70 @@ void CAppCamera::UpdateDeathCamState(float dT)
 				switch (m_flashcounter)
 				{
 				case 0:
+				{
 					m_flashcounter++;
-					m_death_fade_out_time = 0.9f;
-					m_death_faded_time = 0.100000002f /* 0x3dcccccd */;
-					m_death_fade_in_time = 0.5f;
+					/* release 0x48d4b0: new; the guard of fadeOut (0x48d4ac (release), the data map's DeltaAim row, size unconfirmed, reaches it); guess: the three names */
+					static f32 fadeOut = 1.0f; /* the prototype 0.9 */
+					/* release 0x48d4b4: new; faded, and 0x48d4b8 (release) its guard */
+					static f32 faded = 0.100000002f /* 0x3dcccccd */;
+					/* release 0x48d4b8: new; the guard of faded */
+					/* release 0x48d4bc: new; fadeIn, and 0x48d4c0 (release) its guard */
+					static f32 fadeIn = 0.300000012f /* 0x3e99999a; the prototype 0.5 */;
+					/* release 0x48d4c0: new; the guard of fadeIn */
+					m_death_fade_out_time = fadeOut;
+					m_death_faded_time = faded;
+					m_death_fade_in_time = fadeIn;
 					m_death_state_timer = m_death_fade_out_time + 0.5f * m_death_faded_time;
 					theHUD->Flash(0.0f, black, m_death_fade_out_time, m_death_faded_time, m_death_fade_in_time);
 					m_rumble_timer = 0.5f * m_death_fade_out_time;
 					break;
+				}
 
 				case 1:
 					m_flashcounter++;
-					m_death_state_timer = 3.0f + (0.5f * m_death_faded_time + m_death_fade_in_time);
-					theHUD->Flash(0.800000012f /* 0x3f4ccccd */, black, 0.01f, 0.200000003f /* 0x3e4ccccd */, -0.100000002f /* 0x3dcccccd */);
+					m_death_state_timer = 1.0f /* release; the prototype 3 */ + (0.5f * m_death_faded_time + m_death_fade_in_time);
+					theHUD->Flash(1.0f /* release; the prototype 0.8 */, black, 0.01f, 0.200000003f /* 0x3e4ccccd */, -0.100000002f /* 0x3dcccccd */);
+					heartbeat(heartbeatMedium); /* 0x1eb314..0x1eb35c (release) */
 					break;
 
 				case 2:
+				{
 					m_flashcounter++;
-					m_death_fade_out_time = 1.10000003f /* 0x3f8ccccd */;
-					m_death_faded_time = 0.200000003f /* 0x3e4ccccd */;
-					m_death_fade_in_time = 0.5f;
+					/* release 0x48d4c4: new; fadeOut, and 0x48d4c8 (release) its guard; guess: the three names */
+					static f32 fadeOut = 1.0f; /* the prototype 1.1 */
+					/* release 0x48d4c8: new; the guard of fadeOut */
+					/* release 0x48d4cc: new; faded, and 0x48d4d0 (release) its guard */
+					static f32 faded = 0.100000002f /* 0x3dcccccd; the prototype 0.2 */;
+					/* release 0x48d4d0: new; the guard of faded */
+					/* release 0x48d4d4: new; fadeIn, and 0x48d4d8 (release) its guard */
+					static f32 fadeIn = 0.300000012f /* 0x3e99999a; the prototype 0.5 */;
+					/* release 0x48d4d8: new; the guard of fadeIn */
+					m_death_fade_out_time = fadeOut;
+					m_death_faded_time = faded;
+					m_death_fade_in_time = fadeIn;
 					m_death_state_timer = m_death_fade_out_time + 0.5f * m_death_faded_time;
 					theHUD->Flash(0.0f, black, m_death_fade_out_time, m_death_faded_time, m_death_fade_in_time);
 					m_rumble_timer = 0.7f * m_death_fade_out_time;
 					break;
+				}
 
 				case 3:
 					m_flashcounter++;
-					m_death_state_timer = 3.0f + (0.5f * m_death_faded_time + m_death_fade_in_time);
-					theHUD->Flash(0.400000006f /* 0x3ecccccd */, black, 0.01f, 0.200000003f /* 0x3e4ccccd */, -0.100000002f /* 0x3dcccccd */);
+					m_death_state_timer = 0.5f /* release; the prototype 3 */ + (0.5f * m_death_faded_time + m_death_fade_in_time);
+					theHUD->Flash(1.0f /* release; the prototype 0.4 */, black, 0.01f, 0.200000003f /* 0x3e4ccccd */, -0.100000002f /* 0x3dcccccd */);
 					m_rumble_timer = m_death_state_timer;
+					heartbeat(heartbeatSlow); /* 0x1eb4b0..0x1eb4f8 (release) */
 					break;
 
 				case 4:
-					theMission.FadeToEndMission(0.01f, 0);
+				{
+					/* release 0x48d4dc: new; the end's fade time, and 0x48d4e0 (release) its guard; guess: the name */
+					static f32 endFade = 1.0f; /* the prototype passed 0.01 */
+					/* release 0x48d4e0: new; the guard of endFade */
+					theMission.FadeToEndMission(endFade, 0);
 					m_allow_player_death_cam_control = false;
 					break;
+				}
 
 				default:
 					break;
@@ -1303,7 +1416,10 @@ void CAppCamera::UpdateDeathCamState(float dT)
 		if (!(fabsf(rotate) < 0.01f) && m_entity->m_state == static_cast<s8>(SEAL_STATE::stateDead))
 		{
 			if (m_cam_death_state == CAM_DEATH_STATE::tether_killer)
-				follow(m_killed);
+			{
+				follow(m_killed, "skel_root");
+				DeltaRot = 0.0f; /* the release (0x1eb908) */
+			}
 
 			m_auto_death_cam = false;
 			m_cam_death_state = CAM_DEATH_STATE::user_rotate_body;
@@ -1323,6 +1439,7 @@ void CAppCamera::UpdateDeathCamState(float dT)
 }
 
 /* @socom-skeleton stub GetDeadCamPoints__10CAppCameraFP6CPnt3DP6CPnt3DP7CMatrixf */
+/* release 0x1ea7c0: deviating; viewing the killer the orbit turns at a steady 1.31 rad/s times the sine-like cross term of the two directions (no acos, no doubling, no dead zone); sqrt.s inline */
 unsigned char CAppCamera::GetDeadCamPoints(CPnt3D *eye, CPnt3D *tie, CMatrix *mtx, float dT)
 {
 	/* 0x1e8fc0 (GetTetherCamPoints while the death camera runs): advance the death state,
@@ -1334,7 +1451,11 @@ unsigned char CAppCamera::GetDeadCamPoints(CPnt3D *eye, CPnt3D *tie, CMatrix *mt
 	   toward 0), rises toward y 20 with DeltaAim and is pushed out (x/z * 2.05) while
 	   within 56 of the body; the tie point is the killer's position, and only then is the
 	   result true. DeltaRot is kept in [-pi, pi]. The matrix comes in as a unit matrix and
-	   leaves as the y rotation. ELF quirk kept: acosf of an unclamped dot product. */
+	   leaves as the y rotation.
+	   The release (0x1ea7c0) views the killer more simply: DeltaRot moves by dT * 1.30875 times
+	   -(eye direction . (killer direction turned 90 degrees)), the cross term of the two flat
+	   directions from the body (0x1ea8d8..0x1eaae0 (release)): no acosf, no doubling toward
+	   big angles and no dead zone; the eye still rises with DeltaAim and is pushed out. */
 	bool placed = false;
 	UpdateDeathCamState(dT);
 
@@ -1370,50 +1491,15 @@ unsigned char CAppCamera::GetDeadCamPoints(CPnt3D *eye, CPnt3D *tie, CMatrix *mt
 		CPnt3D toEye(d.x, 0.0f, d.z);
 		killed.Sub(&killer, &d);
 		CPnt3D fromKiller(d.x, 0.0f, d.z);
-		CPnt3D side(toEye.z, 0.0f, -toEye.x);
-		killer.Sub(&eyeW, &d);
-		CPnt3D toKiller(d.x, 0.0f, d.z);
-		bool left = !(side.x * toKiller.x + side.z * toKiller.z <= 0.0f);
 
 		toEye.Normalize();
 		fromKiller.Normalize();
-		f32 angle = acosf(toEye.x * fromKiller.x + toEye.z * fromKiller.z);
-
-		if (left)
-			angle = -angle;
-
-		if (fabsf(angle) < 0.872500003f /* 0x3f5f5c29 */)
-		{
-			if (fabsf(angle) <= 0.01f)
-				angle = 0.0f;
-			else
-				angle = 1.1461318f * angle;
-		}
-		else if (angle <= 0.0f)
-		{
-			angle = -1.0f;
-		}
-		else
-		{
-			angle = 1.0f;
-		}
-
-		limit = 0.872500003f /* 0x3f5f5c29 */ * limit;
-		*tie = killer;
 		placed = true;
-		f32 current = fabsf(DeltaRot);
-
-		if (!(fabsf(angle) <= 0.99000001f /* 0x3f7d70a4 */) && current < limit)
-		{
-			if (current < 0.100000002f /* 0x3dcccccd */)
-				DeltaRot = 0.100000002f /* 0x3dcccccd */ * angle;
-			else
-				DeltaRot = DeltaRot * 1.5f;
-		}
-		else
-		{
-			DeltaRot = DeltaRot + dT * (limit * angle);
-		}
+		limit = 0.872500003f /* 0x3f5f5c29 */ * limit;
+		CPnt3D side(fromKiller.z, 0.0f, -fromKiller.x);
+		f32 angle = -(toEye.x * side.x + toEye.z * side.z);
+		*tie = killer;
+		DeltaRot = DeltaRot + dT * (limit * angle);
 		break;
 	}
 
@@ -1456,13 +1542,19 @@ unsigned char CAppCamera::GetDeadCamPoints(CPnt3D *eye, CPnt3D *tie, CMatrix *mt
 }
 
 /* @socom-skeleton stub GetTetherCamPoints__10CAppCameraFP6CPnt3DP6CPnt3DP6CPnt3Df */
+/* release 0x1ea3d0: deviating; the look line is turned by the death camera's y rotation too; without the death camera the eye is turned by a y rotation of -0.8 pi rad/s while the seal is dead (never: a dead seal starts the death camera first), wrapped to [-pi, pi]; a paused game skips the death camera's points but not the rest */
 /* @socom-skeleton stub GetTetherCamPoints__10CAppCameraFP6CPnt3DP6CPnt3DP6CPnt3Df */
 unsigned char CAppCamera::GetTetherCamPoints(CPnt3D *eye, CPnt3D *aim, CPnt3D *tie, float dT)
 {
 	/* 0x1e8cb0: start the death camera once the seal (or its top blend) is dead; else
 	   the eye goes to world space and the tie point is 1000 ahead along the look
 	   quaternion from the aim, in world space. A dead camera eases the tie toward it
-	   (DeltaAim, up to 1 after a second). Returns whether the death camera placed it. */
+	   (DeltaAim, up to 1 after a second). Returns whether the death camera placed it.
+	   The release (0x1ea3d0): the look line is also turned by the matrix the death camera
+	   leaves (its y rotation, 0x1ea614 (release)); without the death camera the matrix is a
+	   y rotation of -0.8 pi times dT while the seal's state is dead (which already started the
+	   death camera above, so the angle is 0), wrapped to [-pi, pi], and the eye is turned by
+	   it (0x1ea488..0x1ea54c (release)). */
 	CMatrix deadMtx;
 	sceVu0UnitMatrix(deadMtx.m_matrix);
 	bool dead = false;
@@ -1473,14 +1565,34 @@ unsigned char CAppCamera::GetTetherCamPoints(CPnt3D *eye, CPnt3D *aim, CPnt3D *t
 			m_cam_death_state = CAM_DEATH_STATE::init_dying;
 	}
 
-	if (m_cam_death_state != CAM_DEATH_STATE::none && !theHUD->PauseGame())
-		dead = GetDeadCamPoints(eye, tie, &deadMtx, dT);
+	if (m_cam_death_state != CAM_DEATH_STATE::none)
+	{
+		if (!theHUD->PauseGame())
+			dead = GetDeadCamPoints(eye, tie, &deadMtx, dT);
+	}
+	else
+	{
+		f32 angle = 0.0f;
+
+		if (m_entity->m_state == static_cast<s8>(SEAL_STATE::stateDead))
+			angle = -2.51327419f /* 0xc020d97c */ * dT;
+
+		while (angle < -3.14159275f /* 0xc0490fdb */)
+			angle += 6.2831855f;
+
+		while (!(angle <= 3.14159275f /* 0x40490fdb */))
+			angle -= 6.2831855f;
+
+		sceVu0RotMatrixY(deadMtx.m_matrix, deadMtx.m_matrix, angle);
+		deadMtx.Rotate(eye, eye, 1);
+	}
 
 	m_entity->m_node->m_matrix.Transform(eye, 1);
 
 	CPnt3D ahead(0.0f, 0.0f, -1000.0f);
 	CPnt3D look;
 	m_entity->m_fwdlook.Apply(&ahead, &look, 1);
+	deadMtx.Rotate(&look, &look, 1);
 	look.Add(aim, &look);
 	m_entity->m_node->m_matrix.Transform(&look, 1);
 
@@ -1508,6 +1620,7 @@ unsigned char CAppCamera::GetTetherCamPoints(CPnt3D *eye, CPnt3D *aim, CPnt3D *t
 }
 
 /* @socom-skeleton body APTeatherCam__10CAppCameraFR7CMatrixf */
+/* release 0x1ea120: deviating; the death chord starts at the seal's cached position (GetPosW inline); off the death camera the tie point is 8 lower for the player's seal not alive and not in water (single player); the ground test is UpdateRegions, inline */
 /* @socom-skeleton body APTeatherCam__10CAppCameraFR7CMatrixf */
 void CAppCamera::APTeatherCam(CMatrix& transform, float dT)
 {
@@ -1516,7 +1629,12 @@ void CAppCamera::APTeatherCam(CMatrix& transform, float dT)
 	   along the view line (or, for the death camera, the chord starts at the seal's
 	   position + 10) and the chord is clipped against the world; then the camera looks
 	   from eye to tie, and the ground under the camera gives its region mask, material
-	   and indoor flag (not when standing on a seal). */
+	   and indoor flag (not when standing on a seal).
+	   The release (0x1ea120): off the death camera, the tie point drops 8 for the player's
+	   own seal when it is no longer alive and not in water, in single player
+	   (0x1ea270..0x1ea2f4 (release)); the ground test is UpdateRegions (new), inline; the
+	   death chord's start is the seal's position read from the seal (+0x1c (release), the
+	   inline GetPosW of zEntity; the prototype called the virtual). */
 	CPnt3D aim;
 	f32 dist;
 	CPnt3D eye = GetThirdPersonCamPos(&aim, &dist);
@@ -1539,26 +1657,25 @@ void CAppCamera::APTeatherCam(CMatrix& transform, float dT)
 		CPnt3D r;
 		eye.Add(&scaled, &r);
 		tie = r;
+
+		if (m_entity != NULL && !theNetwork.m_bNetwork)
+		{
+			CEntityCtrl* control = m_entity->m_control;
+			bool player = control != NULL ? static_cast<CSealCtrl*>(control)->IsPlayer() : false;
+
+			if (player && !m_entity->IsAlive() && !m_entity->m_inwater)
+				tie.y -= 8.0f;
+		}
+
 		ClipCameraChord(dT, &tie, &eye, &eye);
 	}
 
 	LookAt(&eye, &tie, transform);
-
-	CPnt3D camPos(0.0f, 0.0f, 0.0f);
-	m_camera->TransformToWorld(camPos);
-	zdb::IntersectStruct* ground = zdb::CWorld::m_world->GetAltitude(&camPos, 0.0f);
-
-	if (ground != NULL && CZSealBody::GetSeal(ground->m_node) == NULL)
-	{
-		m_camera->SetCameraCanSeeRegions(ground->GetRegion());
-		m_camera->m_AboveMaterial = ground->GetMaterial();
-
-		if (ground->m_poly != NULL)
-			m_camera->m_IsInside = ground->IsInside();
-	}
+	UpdateRegions();
 }
 
 /* @socom-skeleton body APFirstPersonCam__10CAppCameraFR7CMatrix */
+/* release 0x1e9ef0: deviating; source unchanged; the seal's node and look quaternion further (CEntity +12, CZSealBody +48: zEntity, zSeal, by name) */
 void CAppCamera::APFirstPersonCam(CMatrix& matrix)
 {
 	/* 0x1e8860: the first-person camera looks from the first-person eye along the seal's
@@ -1587,4 +1704,28 @@ void CAppCamera::APFirstPersonCam(CMatrix& matrix)
 		m_camera->m_AboveMaterial = ground->GetMaterial();
 		m_camera->m_IsInside = ground->IsInside();
 	}
+}
+
+/* release 0x1e9e80: new */
+void LoadHeartbeatSounds()
+{
+	/* (CMission::Open, CMission::ReOpen_Load) the death camera's three heartbeat loops, then
+	   the playing one stopped (StopHeartbeat's body, inline) */
+	heartbeatSlow = CSnd::GetSoundByName("SND_HEARTBEAT_SLOW_LOOP");
+	heartbeatMedium = CSnd::GetSoundByName("SND_HEARTBEAT_MEDIUM_LOOP");
+	heartbeatFast = CSnd::GetSoundByName("SND_HEARTBEAT_FAST_LOOP");
+	StopHeartbeat();
+}
+
+/* release 0x1e9e40: new */
+void StopHeartbeat()
+{
+	/* (CMission::ReOpen_Unload1) the playing heartbeat loop stopped and given back */
+	if (heartbeatInstance != NULL)
+	{
+		heartbeatInstance->Stop();
+		CSndInstance::ReleaseSoundInstance(heartbeatInstance);
+	}
+
+	heartbeatInstance = NULL;
 }

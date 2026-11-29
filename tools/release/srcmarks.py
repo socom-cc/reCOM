@@ -12,6 +12,10 @@ at the prototype's skeleton fence (``docs/release/RULES.md``, section Source):
 
 The check, per module (the map rows whose owner file lies in ``src/<module>/``):
 
+- a fence line written twice or more in a row (the same kind and symbol, nothing but blank,
+  comment and mark lines between) is one fence: its mark may stand under any copy. Two fences
+  for one symbol with code between them stay two (a finding); the comparison with the base below
+  still counts every copy;
 - every deviating row has a deviating mark with the map's release address directly under the
   definition fence (``body`` or ``stub``) of its prototype symbol;
 - every removed row has a removed mark directly under its fence; no definition follows the
@@ -213,13 +217,29 @@ class Tree:
         self._stripped: dict[str, str] = {}
         self.files = [p.relative_to(root).as_posix() for t in USE_TREES for p in source_files(root, t)]
         self.fences: dict[str, list[tuple[str, int]]] = {}
+        # a fence written twice (or more) in a row: (file, first line) -> every copy's line
+        self.copies: dict[tuple[str, int], list[int]] = {}
         for rel in self.files:
             if not rel.startswith("src/"):
                 continue
-            for number, line in enumerate(self.lines(rel)):
+            lines, last = self.lines(rel), None
+            code = self.stripped(rel).splitlines() if "@socom-skeleton" in self.text(rel) else []
+            for number, line in enumerate(lines):
                 match = FENCE.match(line)
-                if match and match.group(1) in DEFINITION_KINDS:
-                    self.fences.setdefault(match.group(2), []).append((rel, number))
+                if not match:
+                    continue
+                if match.group(1) not in DEFINITION_KINDS:
+                    last = None  # another fence between two copies: they are not one
+                    continue
+                key = (match.group(1), match.group(2))
+                # the same symbol and kind again, nothing but blank, comment and mark lines between: one fence
+                if last and last[0] == key and not any(c.strip() for c in code[last[2] + 1:number]):
+                    self.copies[(rel, last[1])].append(number)
+                    last = (key, last[1], number)
+                    continue
+                self.fences.setdefault(match.group(2), []).append((rel, number))
+                self.copies[(rel, number)] = [number]
+                last = (key, number, number)
         self._includers: dict[str, set[str]] | None = None
 
     def text(self, rel: str) -> str:
@@ -701,11 +721,17 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
     own_files = [rel for rel in tree.files if rel.startswith(module_dir + "/")]
     module_scope = set(own_files) | tree.includers([f for f in own_files if Path(f).suffix in (".h", ".hpp", ".inl")])
 
-    def mark_at(rel: str, number: int):
+    def mark_line_at(rel: str, number: int) -> int | None:
+        """The line of the mark directly under the fence (under any copy of a doubled fence), or None."""
         lines = tree.lines(rel)
-        if number + 1 >= len(lines):
-            return None
-        match = MARK.match(lines[number + 1])
+        for copy in tree.copies.get((rel, number), [number]):
+            if copy + 1 < len(lines) and MARK.match(lines[copy + 1]):
+                return copy + 1
+        return None
+
+    def mark_at(rel: str, number: int):
+        at = mark_line_at(rel, number)
+        match = MARK.match(tree.lines(rel)[at]) if at is not None else None
         return (match.group(2), match.group(1) and norm(match.group(1))) if match else None
 
     def fence_of(symbol: str):
@@ -769,7 +795,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             else:
                 counts["deviating"] += 1
         elif cls == "removed":
-            mark_line = tree.lines(fence[0])[fence[1] + 1] if fence and mark == ("removed", None) else ""
+            mark_line = tree.lines(fence[0])[mark_line_at(*fence)] if fence and mark == ("removed", None) else ""
             if not (re.search(r"\binlined\b", mark_line.split("*/")[0])
                     and check_inlined(tree, row, live_names, own_files, findings, notes)):
                 check_uses(tree, row, live_names, module_scope, findings, notes)
@@ -782,7 +808,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 continue
             counts["removed"] += 1
             lines = tree.lines(fence[0])
-            end = next((n for n in range(fence[1] + 2, len(lines)) if FENCE.match(lines[n])), len(lines))
+            last_copy = tree.copies.get(fence, [fence[1]])[-1]
+            end = next((n for n in range(last_copy + 1, len(lines)) if FENCE.match(lines[n])), len(lines))
             code = strip_code("\n".join(lines[fence[1] + 1:end]))
             name = split_symbol(symbol)[0]
             named = name is None or re.search(r"(?<![\w~])" + re.escape(name) + r"\s*\(", code)

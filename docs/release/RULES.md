@@ -153,7 +153,18 @@ python tools/release/names.py --confirm-saved build/release/names/plan-gamez-zAr
 - **Record**: `docs/release/ghidra-applied.tsv` (release address, what was applied, the value, the
   source pair, the date, the state), written by the tool for changes that read back. Its rows stay
   `unsaved <report>` until `--confirm-saved` re-reads them and marks them `saved <date>`; no new
-  apply starts while unsaved rows exist.
+  apply starts while unsaved rows exist. A new row of an address and kind supersedes the old one;
+  the report keeps the old ones (`replaced_rows`) and `--discard-unsaved` puts them back.
+- **The lane's own stale names.** A live name that a saved `name` row of the record holds, from a
+  pair the map no longer has (another prototype address, no pair, or a pair now unsure), is
+  replaced whatever the class: by the present pair's name under the usual rules, or, when that
+  pair gives none, by the function's DEFAULT name (`rename_function_by_address` with its own
+  `FUN_<address>`, which Ghidra stores as source DEFAULT). The lane's stale mangled label at the
+  entry is renamed to the present pair's with `rename_label` (that one label only); when the
+  present pair has none it stays and is listed to remove by hand. The plate says "replaces the
+  lane's earlier name ... (from the pair with ..., corrected in the map)". Names Ghidra's analysis
+  or the user gave keep the old guard (replaced on exact pairs only). Names are flat: the rename
+  keeps the function in the global namespace.
 
 ## Stage 3: signatures
 
@@ -185,7 +196,12 @@ python tools/release/signatures.py --confirm-saved build/release/signatures/sign
   plate comment gets the clause that the signature is the prototype's and a starting point.
   Unsure pairs, other library pairs that are not exact, pairs flagged `name-changed`, `split`,
   `merged` or `rename-possible`, thunks, boundary differences and functions inside another are
-  withheld with the reason.
+  withheld with the reason. A saved `prototype` row from a pair the map has corrected since, which
+  the function still holds (its old name put back), is the lane's own stale signature: the present
+  pair's replaces it whatever the class, and the plate says "replaces the lane's earlier signature
+  ... (from the pair with ..., corrected in the map)". A function that still holds the lane's
+  stale name waits for the names apply. When the present pair gives no signature the stale one is
+  listed, not reset: no endpoint gives Ghidra's DEFAULT signature back.
 - **What cannot be carried.** `set_function_prototype` recomputes storage from the calling
   convention (custom storage is switched off; `set_variable_storage` changes nothing), never sets
   or clears no-return (differences are listed, not applied: a no-return change reworks flow at
@@ -991,7 +1007,9 @@ there."). Each is a general rule of `tools/release/globaltypes.py`, planned and 
 ### Stage 4 marks (provisional until the user confirms)
 
 - The prototype's `@socom-artifact` lines and `@socom-skeleton` fences are never changed,
-  removed or moved, also where the release dropped the code they name.
+  removed or moved, also where the release dropped the code they name. A fence line the base
+  has twice in a row stays twice; the two copies count as one fence, and its mark may stand
+  under either copy.
 - A deviating function: its body does what the release does. Directly under its fence goes one
   line `/* release 0x<address>: deviating; <what changed, in a few words> */`. Where the source
   needed no change (the port already left out what the release dropped) the mark keeps its place
@@ -1003,12 +1021,18 @@ there."). Each is a general rule of `tools/release/globaltypes.py`, planned and 
 - A removed function: its definition, its declaration and the calls the release dropped are
   deleted; the fence stays, followed by `/* release: removed; <why> */`. A caller in another
   module is listed in the module's note and followed when that module is worked.
+  Where the release inlined it (the removed mark says `inlined`), its body may stay as an inline
+  definition in a header of the module, in its class or marked `inline`, and only there; its
+  calls stay. An out-of-line definition stays a finding.
+- A deviating function that never had a fence (defined inline in a header, a compiler-made
+  member): its mark goes on the line(s) directly above its definition in the module.
 - A new function: `/* release 0x<address>: new */` above it, no prototype fence.
 - An exact pair gets no mark: the function map links it.
 - Statics and globals of the module that the release added, dropped or changed take the same
   marks at their definition. A removed static that the source never wrote (a function-local
   static of a removed function) is named with its address in the removing function's mark; its
-  `@socom-artifact` data line stays.
+  `@socom-artifact` data line stays. A data object that has no fence anywhere in `src/` (defined
+  in an assembly source, say) takes its mark where the module declares or uses it.
 - Addresses in comments: an address without a tag is prototype evidence; a release address
   carries `(release)` (`0x30f9f4 (release)`); a comment about behaviour the release changed gains
   the release address next to the prototype's.

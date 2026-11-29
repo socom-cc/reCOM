@@ -35,7 +35,7 @@ Destruction_Instance (112, `operator new(0x70)` in Create 0x23a340 (release)), B
 | 0x237ff0 | 0x234530 | `Particle::Draw` | the boxes; with particles queued only: Flush (0x2399f0 (release)), the sort; the cursor is stepped here after each DrawOne | as the release |
 | 0x238260 | 0x234780 | `Particle::DrawOne` | no cursor step; returns the drawn element's depth (not squared) | as the release |
 | 0x237ed0 | 0x234420 | `Particle::DrawRange` | the loop also stops at the first sorted entry; the range read is the element just drawn (before the step), not squared | as the release (quirk: one element past the limit is drawn) |
-| 0x238330 | 0x234850 | `BufferElement::Draw` | near limit z 10 and screen 0 .. 0x10000 as literals (were maxZ, clipLimScreen 40000); the lens tint; VU0 slot 16 (`vcallms 0x80`) for the fog word; PRIM with FGE in both branches; the textured sprite's registers ST RGBAQ XYZF2 (0x412: z << 4, the fog in word 3); the untextured one keeps the prototype's RGBAQ XYZ2 (0x51, `li v0,81` at 0x238614 (release)), so its word 3 (the fog word, then 0 on the second corner) is not read as F and the GS fogs it with the last F it was given | as the release; the fog word see "Waiting" |
+| 0x238330 | 0x234850 | `BufferElement::Draw` | near limit z 10 and screen 0 .. 0x10000 as literals (were maxZ, clipLimScreen 40000); the lens tint; VU0 slot 16 (`vcallms 0x80`) for the fog word; PRIM with FGE in both branches; the textured sprite's registers ST RGBAQ XYZF2 (0x412: z << 4, the fog in word 3); the untextured one keeps the prototype's RGBAQ XYZ2 (0x51, `li v0,81` at 0x238614 (release)), so its word 3 (the fog word, then 0 on the second corner) is not read as F and the GS fogs it with the last F it was given | as the release; the fog word see "Waiting" (done with zCamera, 2026-11-29) |
 | 0x238710 | 0x234c90 | `BufferElement::DrawRotated` | the same literals (z 10, 0x10000); XRate / YRate gone; no texture test; the tint; FGE / XYZF2 with the fog | as the release |
 | 0x238bf0 | 0x235260 | `BufferElement::DrawXZ` | rewritten: drawn from z 1000 with the centre in 16000 .. 0xc180; the four corners are world points (position +- m_size in x and z) through world-to-view (`sceVu0ApplyMatrix`) and view-to-screen (`sceVu0RotTransPers`) one by one; no texture test; the tint except on the fourth vertex; FGE / XYZF2 | as the release |
 | 0x2390d0 | 0x235780 | `BufferElement::DrawStreaked` | both ends beyond z 999 (were 500 on the tail only); edges 16000 .. 0xc180 (were 0 .. 0x10000); the quad's z is the ends' mean (was 1.5 times the tail's); the streak factor computed before the edges; no texture test; the tint (the tail's alpha after it); the fog taken at the tail's position with the head's w; FGE / XYZF2 | as the release |
@@ -107,7 +107,10 @@ socom-release-stage4-check-k11, 2026-11-29); the map rows carry them.
   Until then `ParticleFogWord` returns F = 255 (no fog); then its body is the release's (lqc2
   vf20 = position with the screen w word, vf17 / vf18 from thePipe.m_camera +0x510 / +0x520,
   `vcallms 0x80`, `vnop`, `qmfc2.i` of vf14). The packets already carry the release's FGE /
-  XYZF2 format.
+  XYZF2 format. Done with zCamera, 2026-11-29 (`socom-release-stage4-w11`): the two qwords are
+  `CCamera::m_vu_fog[2]` (`CCamera::InitFogAlt`, new 0x1e9370 (release), and inline in
+  `CCamera::Update`), and `ParticleFogWord` has the release's body (the vector and the camera's
+  qwords through 16-byte aligned locals; see `stage4-zCamera.md`); the four draw marks say so.
 - zNode: CNodeEx's virtual declarations must give the release's 3 slots (CParticleEx follows
   them): the third is a new function that returns 0; `OnWeaponHit` and `OnAction` return int
   (-1 and 0) in both executables while the source declares them void (an older inaccuracy);
@@ -127,7 +130,8 @@ plain comment there. A tool limitation, not a missing change.
 
 ## Behaviour risks for stage 5
 
-- No particle fog yet (F = 255) while the release fogs them. Untextured sprites have FGE with
+- (Done with zCamera, 2026-11-29: the particles are fogged now, by the release's VU0 routine;
+  not yet seen in an emulator.) Was: no particle fog yet (F = 255). Untextured sprites have FGE with
   XYZ2 registers in both the release and the port: the GS fogs them with the last F it was given
   (the last XYZF2 or FOG write), not with the words they carry (the fog word, then 0).
 - The particle depth, fades and source range are squared distances now (zAnim adapted here);

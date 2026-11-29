@@ -156,17 +156,45 @@ bool CCamera::m_do_region_test = 1;
 static bool fogCheck = 1; /* DWARF uchar = MW bool */
 
 /* @socom-skeleton body __ct__Q23zdb7CCameraFv */
+/* release 0x1e8ba0: deviating; the fields of view first, then fixed planes (near 4, far, mid and landmark far 300; were 1 and 150 times CWorld::m_scale, set last, mid and landmark far not at all), so the fog range comes from the far plane; m_lod_multiplier 1; the two new fog blocks (InitFogAlt) */
 namespace zdb {
 CCamera::CCamera() : CNode()
 	{
-		/* 0x1e7780 (m_frustum, m_fullfrustum, the lens-flare vectors and the fog-alt
-		   points are constructed by their own types) */
+		/* 0x1e7780 (0x1e8ba0 (release); m_frustum, m_fullfrustum, the lens-flare vectors and
+		   the fog-alt points, m_vu_fog and m_vu_fog_b are constructed by their own types).
+		   The release's order: the inline SetHalfHorizontalFOVRadians / SetHalfVerticalFOVRadians
+		   first, so m_scrZ is taken from m_vecClipVolume[0] before the constructor sets it
+		   (0x1e8d74 (release); the world's load sets the field of view again) */
+		m_hfov = 0.61086524f;
+		f32 hfov = m_hfov;
+		m_sin.x = sinf(hfov);
+		m_cos.x = cosf(hfov);
+		m_tan.x = m_sin.x / m_cos.x;
+		m_cot.x = 1.0f / m_tan.x;
+		m_scrZ = m_vecClipVolume[0] * m_cot.x;
+
+		m_vfov = 0.42760566f;
+		m_vfov = (448.0f * m_hfov) / 640.0f;
+		f32 vfov = m_vfov;
+		m_sin.y = sinf(vfov);
+		m_cos.y = cosf(vfov);
+		m_tan.y = m_sin.y / m_cos.y;
+		m_cot.y = 1.0f / m_tan.y;
+
+		/* the inline SetNearClip(4), SetFarClip(300), SetMidClip(300) (0x1e8e44..0x1e8e6c
+		   (release)) */
+		m_near_plane = 4.0f;
+		m_guardBand_min[3] = 4.0f;
+		m_far_plane = 300.0f;
+		m_guardBand_max[3] = 300.0f;
+		m_mid_plane = 300.0f;
+		m_landmark_far_plane = 300.0f;
+
 		m_fullfrustum_points = 0;
 		m_Zmin = zVid.minZ;
 		m_Zmax = zVid.maxZ;
 
 		m_fog_enabled = 1;
-		/* the binary reads m_far_plane here, before it is set below */
 		m_fog_near = m_far_plane * 0.400000006f /* 0x3ecccccd */;
 		m_fog_far = m_far_plane * 0.9f;
 		m_fog_mid = m_fog_far;
@@ -194,6 +222,7 @@ CCamera::CCamera() : CNode()
 		m_landmark_fog_top = 120.0f;
 		m_landmark_fog_bottom = 100.0f;
 		m_RangeScale = 1.0f;
+		m_lod_multiplier = 1.0f;
 
 		m_fog_alt[0].x = 0.0f;
 		m_fog_alt[0].y = m_fog_bottom;
@@ -215,6 +244,8 @@ CCamera::CCamera() : CNode()
 		m_fog_alt[0].y = m_fog_bottom;
 		m_landmark_fog_alt[1].y = 1.0f / (m_landmark_fog_top - m_landmark_fog_bottom);
 		m_landmark_fog_alt[0].y = m_landmark_fog_bottom;
+
+		InitFogAlt(); /* 0x1e90a4 (release) */
 
 		m_flags_unused = 0;
 		m_PlayerCanSeeRegions = 0;
@@ -248,28 +279,6 @@ CCamera::CCamera() : CNode()
 		m_vecClipVolume[2] = m_Zmin;
 		m_vecClipVolume[3] = m_Zmax;
 
-		f32 scale = CWorld::m_scale;
-		m_near_plane = scale * 1.0f;
-		m_guardBand_min[3] = m_near_plane;
-		m_far_plane = scale * 150.0f;
-		m_guardBand_max[3] = m_far_plane;
-
-		m_hfov = 0.61086524f;
-		f32 hfov = m_hfov;
-		m_sin.x = sinf(hfov);
-		m_cos.x = cosf(hfov);
-		m_tan.x = m_sin.x / m_cos.x;
-		m_cot.x = 1.0f / m_tan.x;
-		m_scrZ = m_vecClipVolume[0] * m_cot.x;
-
-		m_vfov = 0.42760566f;
-		m_vfov = (448.0f * m_hfov) / 640.0f;
-		f32 vfov = m_vfov;
-		m_sin.y = sinf(vfov);
-		m_cos.y = cosf(vfov);
-		m_tan.y = m_sin.y / m_cos.y;
-		m_cot.y = 1.0f / m_tan.y;
-
 		m_mtxSet.m_vu = (tag_FrameSetup*)0x70003e60;
 		m_fovMask = 0x3f3f;
 		/* socom-port-audit-c2: the port-only m_yaw / m_pitch (zeroed here, never read; not in
@@ -298,6 +307,7 @@ void CCamera::RegisterAnimCommands()
 }
 
 /* @socom-skeleton body CmdParseRelease__Q23zdb7CCameraFP5_zrdr */
+/* release 0x1e8950: deviating; the allocation line tag 171 (was 162) */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseRelease(_zrdr* reader)
 	{
@@ -306,7 +316,7 @@ _zanim_cmd_hdr* CCamera::CmdParseRelease(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_camera_control_cmd* cmd = static_cast<_camera_control_cmd*>(_calloc(1, sizeof(_camera_control_cmd), "zcam_main.cpp", 162));
+		_camera_control_cmd* cmd = static_cast<_camera_control_cmd*>(_calloc(1, sizeof(_camera_control_cmd), "zcam_main.cpp", 171)); /* release line; the prototype 162 */
 		cmd->hdr.data_size = sizeof(_camera_control_cmd);
 		cmd->hdr.timeless = true;
 		cmd->release = 1;
@@ -315,6 +325,7 @@ _zanim_cmd_hdr* CCamera::CmdParseRelease(_zrdr* reader)
 }
 
 /* @socom-skeleton body CmdParseAcquire__Q23zdb7CCameraFP5_zrdr */
+/* release 0x1e88d0: deviating; the allocation line tag 187 (was 178) */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseAcquire(_zrdr* reader)
 	{
@@ -322,7 +333,7 @@ _zanim_cmd_hdr* CCamera::CmdParseAcquire(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_camera_control_cmd* cmd = static_cast<_camera_control_cmd*>(_calloc(1, sizeof(_camera_control_cmd), "zcam_main.cpp", 178));
+		_camera_control_cmd* cmd = static_cast<_camera_control_cmd*>(_calloc(1, sizeof(_camera_control_cmd), "zcam_main.cpp", 187)); /* release line; the prototype 178 */
 		cmd->hdr.data_size = sizeof(_camera_control_cmd);
 		cmd->hdr.timeless = true;
 		cmd->acquire = 1;
@@ -349,6 +360,7 @@ bool CCamera::CmdTickControlSwitch(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body CmdParseIndoorsTest__Q23zdb7CCameraFP5_zrdr */
+/* release 0x1e8820: deviating; the allocation line tag 216 (was 207) */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseIndoorsTest(_zrdr* reader)
 	{
@@ -356,7 +368,7 @@ _zanim_cmd_hdr* CCamera::CmdParseIndoorsTest(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 207));
+		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 216)); /* release line; the prototype 207 */
 		cmd->data_size = sizeof(_zanim_cmd_hdr);
 		cmd->timeless = true;
 		return cmd;
@@ -374,6 +386,7 @@ bool CCamera::CmdTickIndoorsTest(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body CmdParseSetRegions__Q23zdb7CCameraFP5_zrdr */
+/* release 0x1e8740: deviating; the allocation line tag 241 (was 232) */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseSetRegions(_zrdr* reader)
 	{
@@ -382,7 +395,7 @@ _zanim_cmd_hdr* CCamera::CmdParseSetRegions(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_camera_set_regions_cmd* cmd = static_cast<_camera_set_regions_cmd*>(_calloc(1, sizeof(_camera_set_regions_cmd), "zcam_main.cpp", 232));
+		_camera_set_regions_cmd* cmd = static_cast<_camera_set_regions_cmd*>(_calloc(1, sizeof(_camera_set_regions_cmd), "zcam_main.cpp", 241)); /* release line; the prototype 232 */
 		cmd->hdr.data_size = sizeof(_camera_set_regions_cmd);
 		cmd->hdr.timeless = true;
 
@@ -406,6 +419,7 @@ bool CCamera::CmdTickSetRegions(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body CmdParseGetRegions__Q23zdb7CCameraFP5_zrdr */
+/* release 0x1e86a0: deviating; the allocation line tag 273 (was 264) */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseGetRegions(_zrdr* reader)
 	{
@@ -413,7 +427,7 @@ _zanim_cmd_hdr* CCamera::CmdParseGetRegions(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 264));
+		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 273)); /* release line; the prototype 264 */
 		cmd->data_size = sizeof(_zanim_cmd_hdr);
 		cmd->timeless = true;
 		return cmd;
@@ -430,6 +444,7 @@ bool CCamera::CmdTickGetRegions(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body CmdParseParams__Q23zdb7CCameraFP5_zrdr */
+/* release 0x1e7720: deviating; the allocation line tag 343 (was 334) */
 /* element count of a reader array (the inline _zrdr::Get's bound) */
 static u32 ParamsLength(_zrdr* tag)
 {
@@ -507,7 +522,7 @@ _zanim_cmd_hdr* CCamera::CmdParseParams(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_camera_params_cmd* cmd = static_cast<_camera_params_cmd*>(_calloc(1, sizeof(_camera_params_cmd), "zcam_main.cpp", 334));
+		_camera_params_cmd* cmd = static_cast<_camera_params_cmd*>(_calloc(1, sizeof(_camera_params_cmd), "zcam_main.cpp", 343)); /* release line; the prototype 334 */
 		cmd->hdr.data_size = sizeof(_camera_params_cmd);
 		cmd->hdr.timeless = true;
 		cmd->run_time = 0.0f;
@@ -552,6 +567,7 @@ _zanim_cmd_hdr* CCamera::CmdParseParams(_zrdr* reader)
 }
 
 /* @socom-skeleton body CmdBeginParams__Q23zdb7CCameraFP14_zanim_cmd_hdr */
+/* release 0x1e75e0: deviating; SAVE_PARAMS keeps the LOD multiplier (m_lod_multiplier, new), not m_RangeScale */
 namespace zdb {
 void CCamera::CmdBeginParams(_zanim_cmd_hdr* header)
 	{
@@ -579,7 +595,7 @@ void CCamera::CmdBeginParams(_zanim_cmd_hdr* header)
 			save.m_fog_mid = camera->m_fog_mid;
 			save.m_fog_bottom = camera->m_fog_bottom;
 			save.m_fog_top = camera->m_fog_top;
-			camera->m_saveParams.m_RangeScale = camera->m_RangeScale;
+			camera->m_saveParams.m_RangeScale = camera->m_lod_multiplier; /* 0x1e76a0 (release); the prototype m_RangeScale */
 		}
 
 		if (cmd_ptr->fog_enabled_set)
@@ -591,6 +607,7 @@ void CCamera::CmdBeginParams(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body CmdTickParams__Q23zdb7CCameraFP14_zanim_cmd_hdrPf */
+/* release 0x1e6990: deviating; LOD_MULTIPLIER and RESTORE_PARAMS set the LOD multiplier (m_lod_multiplier, new), not m_RangeScale (SetZoom takes it over) */
 /* one track (its offset and key count in the record) of K keys at the command time: false
    without keys or before the first; else the key values (a[, b[, c]]) between the two keys
    around the time, or the last key's */
@@ -726,7 +743,7 @@ bool CCamera::CmdTickParams(_zanim_cmd_hdr* header, f32* dT)
 		}
 
 		if (ParamsSample<_camera_param_1d_data>(cmd, cmd->lod_multiplier_offset, cmd->lod_multiplier_count, time, v))
-			camera->m_RangeScale = v[0];
+			camera->m_lod_multiplier = v[0]; /* 0x1e7374 (release); the prototype m_RangeScale */
 
 		if (done && cmd->restore_params)
 		{
@@ -744,7 +761,7 @@ bool CCamera::CmdTickParams(_zanim_cmd_hdr* header, f32* dT)
 			camera->m_fog_mid = save.m_fog_mid;
 			ParamsSetFogBottom(camera, save.m_fog_bottom);
 			ParamsSetFogTop(camera, save.m_fog_top);
-			camera->m_RangeScale = camera->m_saveParams.m_RangeScale;
+			camera->m_lod_multiplier = camera->m_saveParams.m_RangeScale; /* 0x1e758c (release) */
 		}
 
 		return done;
@@ -892,14 +909,17 @@ int zdb::CCamera::find_convex_hull_xz(CPnt3D *points, int count)
 }
 
 /* @socom-skeleton stub theta_x_z__Q23zdb7CCameraFP6CPnt3DP6CPnt3DPfPf */
+/* release 0x1e6240: deviating; compiler only; fabs of a float resolves to fabsf and the length is summed in float (0x1e627c, 0x1e6288 (release)), as across the unit */
 /* @socom-skeleton stub theta_x_z__Q23zdb7CCameraFP6CPnt3DP6CPnt3DPfPf */
 void zdb::CCamera::theta_x_z(CPnt3D *from, CPnt3D *to, float *theta, float *dist)
 {
 	/* 0x1e4e00: a pseudo-angle 0..4 of the x/z direction from -> to (with z negated) and
-	   its taxicab length. ELF quirk kept: the length is summed in double (fabs). */
+	   its taxicab length. One source for both: fabs takes the float; the prototype's unit
+	   sees only the double fabs (fptodp, fabs, dpadd, dptofp: the sum in double), the
+	   release's the float one (two fabsf calls, add.s). */
 	f32 dx = to->x - from->x;
 	f32 dz = from->z - to->z;
-	f32 d = (f32)(fabs((double)dx) + fabs((double)dz));
+	f32 d = fabs(dx) + fabs(dz);
 	*dist = d;
 
 	f32 t = d;
@@ -916,6 +936,7 @@ void zdb::CCamera::theta_x_z(CPnt3D *from, CPnt3D *to, float *theta, float *dist
 }
 
 /* @socom-skeleton stub TestFOV__Q23zdb7CCameraFP5PNT4DPUib */
+/* release 0x1e6160: deviating; source unchanged; m_fovMask 64 bytes further (+0x554, was +0x514: CCamera grew) */
 zdb::tag_ZVIS_FOV zdb::CCamera::TestFOV(PNT4D *corners, unsigned int *clipWord, bool guardBand)
 {
 	/* 0x1e4d20: clip the 8 bbox corners against mtxWorldToClip: out when every corner is
@@ -1031,6 +1052,7 @@ unsigned char zdb::CCamera::InsideMidPlane(zdb::CCell *cell)
 }
 
 /* @socom-skeleton stub InsideMidPlane__Q23zdb7CCameraFPQ23zdb5CNode */
+/* release 0x1e5d50: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e5f14 (release)) */
 unsigned char zdb::CCamera::InsideMidPlane(zdb::CNode *node)
 {
 	/* 0x1e4910: the node's bbox centre, moved by the node matrix, against the mid plane
@@ -1068,18 +1090,10 @@ float zdb::CCamera::GetZ(CPnt3D *point)
 }
 
 /* @socom-skeleton stub GetScaledZSquared__Q23zdb7CCameraFP6CPnt3D */
-float zdb::CCamera::GetScaledZSquared(CPnt3D *point)
-{
-	/* 0x1e4820: m_RangeScale times the squared view depth: ((position - point) . z axis)^2
-	   (VU0 vsub/vmul and a w sum) */
-	f32 d = (m_matrix.m_matrix[3][0] - point->x) * m_matrix.m_matrix[2][0]
-	      + (m_matrix.m_matrix[3][1] - point->y) * m_matrix.m_matrix[2][1]
-	      + (m_matrix.m_matrix[3][2] - point->z) * m_matrix.m_matrix[2][2];
-
-	return d * d * m_RangeScale;
-}
+/* release: removed; its only caller, CPipe::CAlpha::Add, takes GetScaledRangeSquared at that place (zRender) */
 
 /* @socom-skeleton stub GetLandmarkFarPlane__Q23zdb7CCameraFPQ23zdb6CWorld */
+/* release 0x1e5bc0: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x1e5c38, 0x1e5c74 (release)); the world's landmarks and grid 16 bytes further (CWorld, by name) */
 /* @socom-skeleton stub GetLandmarkFarPlane__Q23zdb7CCameraFPQ23zdb6CWorld */
 void zdb::CCamera::GetLandmarkFarPlane(zdb::CWorld *world)
 {
@@ -1135,6 +1149,7 @@ unsigned char zdb::CCamera::TestFOG(const CPnt3D *worldPos, float radius)
 }
 
 /* @socom-skeleton body TestLandmarkFOG__Q23zdb7CCameraFPC6CPnt3Df */
+/* release 0x1e59a0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e5a64 (release)) and CMatrix::operator() inline (removed as a function) */
 unsigned char zdb::CCamera::TestLandmarkFOG(const CPnt3D *pos, float radius)
 	{
 		/* 0x1e44c0: two flags. below (s1): the altitude fog is on (bit 7 of +0x14f,
@@ -1151,7 +1166,7 @@ unsigned char zdb::CCamera::TestLandmarkFOG(const CPnt3D *pos, float radius)
 			if (m_fog_alt_enabled && pos->y - radius < m_landmark_fog_top)
 				below = true;
 
-			CPnt3D& camPos = (CPnt3D&)(m_matrix(3, 0)); /* port: CMatrix has no operator[]; __cl__7CMatrixCFUiUi is emitted by this unit */
+			CPnt3D& camPos = (CPnt3D&)(m_matrix(3, 0)); /* port: CMatrix has no operator[]; __cl__7CMatrixCFUiUi was emitted by this unit in the prototype, inline in the release (zmath.h) */
 			CPnt3D out;
 			pos->Sub(&camPos, &out);
 

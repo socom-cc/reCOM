@@ -23,6 +23,7 @@ namespace zdb
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub GetFogVisibility__Q23zdb7CCameraCFPC6CPnt3DPC6CPnt3D */
+/* release 0x1e9be0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e9c4c (release)) */
 float zdb::CCamera::GetFogVisibility(const CPnt3D *from, const CPnt3D *to) const
 {
 	/* 0x1e85f0: the fog term between two points, 0..1 (1/255 of the GS fog value): the
@@ -60,12 +61,13 @@ float zdb::CCamera::GetFogVisibility(const CPnt3D *from, const CPnt3D *to) const
 }
 
 /* @socom-skeleton body Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE */
+/* release 0x1e9450: deviating; the near plane point is pushed by a fixed 0.05 along the near normal (a guarded static), not by the near plane distance; InitFogAlt inline after the altitude fog rows; m_type at +0x550 */
 namespace zdb {
 void CCamera::Update(tag_ZCAM_TYPE type)
 	{
-		/* 0x1e7f30: rebuild the frustum, the VU1 frame-setup packet (DMA CNT of 24 qwords:
-		   FLUSH, STCYCL 1/1, UNPACK V4-32 of 23 qwords to VU1 address 4), the view, clip
-		   and screen matrices, the clip planes and the fog terms. */
+		/* 0x1e7f30 (0x1e9450 (release)): rebuild the frustum, the VU1 frame-setup packet (DMA
+		   CNT of 24 qwords: FLUSH, STCYCL 1/1, UNPACK V4-32 of 23 qwords to VU1 address 4), the
+		   view, clip and screen matrices, the clip planes and the fog terms. */
 		m_type = type;
 
 		if (type == ZCAM_NORMAL)
@@ -177,7 +179,10 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		sceVu0FVECTOR nearOffset;
 		sceVu0FVECTOR pushed;
 		sceVu0FVECTOR nearPoint;
-		sceVu0ScaleVector(nearOffset, (f32*)&m_ClipSet.NearPlaneNormal, m_near_plane);
+		/* release 0x48d480: new; the static below, the near point's push (guess: its name); the prototype scaled by m_near_plane */
+		/* release 0x48d484: new; its guard */
+		static f32 nearPush = 0.05f; /* 0x3d4ccccd, guarded init (0x1e9938..0x1e9954 (release)) */
+		sceVu0ScaleVector(nearOffset, (f32*)&m_ClipSet.NearPlaneNormal, nearPush);
 		sceVu0ScaleVector(pushed, nearOffset, 1.00010002f /* 0x3f800347 */);
 		sceVu0AddVector(nearPoint, (f32*)&m_ClipSet.ViewPlanePoint, pushed);
 		m_ClipSet.NearPlanePoint.x = nearPoint[0];
@@ -204,9 +209,38 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 			m_landmark_fog_alt[0].y = m_landmark_fog_bottom;
 		}
 
+		InitFogAlt(); /* inline in the release (0x1e9acc..0x1e9b98 (release)) */
+
 		if (m_directional_fog_enabled)
 			UpdateDirectionalFog();
 	}
+}
+
+/* release 0x1e9370: new */
+void zdb::CCamera::InitFogAlt()
+{
+	/* the particle fog's qwords (m_vu_fog, and the same into m_vu_fog_b): the altitude fog
+	   rows m_fog_alt, with, when the altitude fog is off, a bottom of -10000 and an inverse
+	   range of 0.001 (always clear), and the depth fog's m_fogA / m_fogB in w. The routine
+	   vu0ParticleFog (zRender's VU0 code, slot 16) takes m_vu_fog[0] / [1] as vf17 / vf18:
+	   F = clamp(w * m_fogB + m_fogA, 0, 255) * clamp((position - row 0) . row 1, 0, 1) */
+	m_vu_fog[0] = m_fog_alt[0];
+	m_vu_fog[1] = m_fog_alt[1];
+	m_vu_fog_b[0] = m_fog_alt[0];
+	m_vu_fog_b[1] = m_fog_alt[1];
+
+	if (!m_fog_alt_enabled)
+	{
+		m_vu_fog[0].y = -10000.0f;   /* 0xc61c4000 */
+		m_vu_fog[1].y = 0.001f;      /* 0x3a83126f */
+		m_vu_fog_b[0].y = -10000.0f;
+		m_vu_fog_b[1].y = 0.001f;
+	}
+
+	m_vu_fog[0].w = m_fogA;
+	m_vu_fog[1].w = m_fogB;
+	m_vu_fog_b[0].w = m_fogA;
+	m_vu_fog_b[1].w = m_fogB;
 }
 
 /* @socom-skeleton stub UpdateDirectionalFog__Q23zdb7CCameraFv */

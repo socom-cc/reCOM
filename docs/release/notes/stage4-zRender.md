@@ -206,7 +206,12 @@ now counts up without a reset (the hook's per-frame figure becomes a running tot
 - zCamera: CCamera grew 64 bytes, four new qwords at +0x510..+0x54f (release) (`m_fovMask` at
   +0x554 (release), was +0x514), written by CCamera::Update (0x1e9ad0.. (release)) and the new
   0x1e9370 (release); the particle fog (zParticle) reads the first two, +0x510 / +0x520, into
-  the new VU0 routine `vu0ParticleFog` (in place now); `ParticleFogWord` waits for them.
+  the new VU0 routine `vu0ParticleFog` (in place now); `ParticleFogWord` waits for them. Done
+  with zCamera, 2026-11-29: `CCamera::m_vu_fog[2]` / `m_vu_fog_b[2]`, `m_type` +0x550 and
+  `m_fovMask` +0x554 (release) in `zcam.h`; `ParticleFogWord` has the release's body. The
+  far-clip test's +236 / +240 are `m_mid_plane` / `m_far_plane` in the header (checked: the
+  constructor's inline SetFarClip writes +240 and the guard band's far limit, its mid plane
+  +236).
 - zNode (CNodeEx, through CParticleEx): the third slot of the release's 3-slot table is a new
   function that returns 0; `OnWeaponHit` and `OnAction` return int (-1 and 0) in both
   executables while the source declares them void (an older inaccuracy, to correct there).

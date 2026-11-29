@@ -51,7 +51,7 @@ OUT = Path("build/release/names")
 RECORD = Path("docs/release/ghidra-applied.tsv")
 RECORD_COLUMNS = ("release_address", "applied", "value", "source_pair", "date", "state")
 PLAN_KIND = "socom-release-names-plan"
-PLAN_SCHEMA = 3  # 3: label clashes, holes, jump holders, predicted thunks, creates made first
+PLAN_SCHEMA = 4  # 3: label clashes, holes, jump holders, predicted thunks, creates made first; 4: stale lane names
 PLATE_PREFIX = "Release map: "
 SHA_OPTION = "Executable SHA256"
 NEAR_BYTES = 0x4000  # bodies within this distance of a create are re-read after it
@@ -450,6 +450,9 @@ def plate_text(row: dict, entry: dict, note: str | None) -> str:
         parts.append("named although the pair is not exact: " + entry["name_reason"].split(C_PLACE, 1)[1].split(": ", 1)[1])
     if entry.get("previous_name"):
         parts.append(f"{REPLACES}{entry['previous_name']}")
+    stale = entry.get("stale") or {}
+    if stale.get("name_action") in ("rename", "default"):
+        parts.append(stale_clause(STALE_NAME, stale["name"], stale["pair_address"]))
     live = entry.get("live") or {}
     if live.get("thunk"):
         parts.append(f"{THUNK_CLAUSE}{live.get('thunk_target') or 'an unknown target'}"
@@ -465,6 +468,47 @@ SIGNATURE_CLAUSE = "signature carried from the prototype as a starting point (th
 # Added by tools/release/signatures.py (group mangled) to every function whose signature it derived
 # from the counterpart's mangled symbol; the clause goes on with the symbol and its evidence.
 MANGLED_CLAUSE = "signature derived from the mangled symbol "
+# A name or signature this lane applied from a pair the map has since corrected (stale_row): the
+# clause names what it replaced and the old pair; it stays on the plate after the correction.
+STALE_NAME = "replaces the lane's earlier name "
+STALE_SIGNATURE = "replaces the lane's earlier signature "
+
+
+def stale_clause(prefix: str, old: str, pair_address: str | None) -> str:
+    pair = f"the pair with {pair_address}" if pair_address else "no pair"
+    return f"{prefix}{old} (from {pair}, corrected in the map)"
+
+
+def recorded_pair(source_pair: str) -> tuple[int | None, str]:
+    """(prototype address or None, class) of a record row's ``source_pair``."""
+
+    if not source_pair or source_pair == "new":
+        return None, "new"
+    return int(source_pair.split()[0], 16), source_pair.rsplit("(", 1)[-1].rstrip(")")
+
+
+def pair_changed(source_pair: str, row: dict | None) -> bool:
+    """The map no longer pairs the address as the record row says: another prototype address, no
+    pair (new, or no row), or an unsure pair where the row's pair was not unsure."""
+
+    old, cls = recorded_pair(source_pair)
+    now = row["prototype_address"] if row else None
+    return old != now or (row is not None and row["class"] == "unsure" and cls != "unsure")
+
+
+def stale_row(recorded: dict, address: int, applied: str, row: dict | None, value: str | None = None) -> dict | None:
+    """The lane's own saved ``applied`` row for ``address`` whose pair the map has corrected since.
+
+    ``value``: the live value, which the row must hold (a value changed since is not the lane's).
+    """
+
+    rec = recorded.get((hx(address), applied))
+    if not rec or not rec["state"].startswith("saved ") or not pair_changed(rec["source_pair"], row):
+        return None
+    if value is not None and rec["value"] != record_value(value):
+        return None
+    old, _ = recorded_pair(rec["source_pair"])
+    return {"value": rec["value"], "source_pair": rec["source_pair"], "pair_address": hx(old) if old is not None else None}
 
 
 def plate_clauses(plate: str) -> tuple[str, list[str]]:
@@ -501,11 +545,59 @@ def kept_plate(planned: str | None, recorded_value: str | None) -> str | None:
     only_planned = [c for c in mine if c not in theirs]
     only_recorded = [c for c in theirs if c not in mine]
     if all(c.startswith(THUNK_CLAUSE) for c in only_planned) \
-            and all(c.startswith(REPLACES) or c == SIGNATURE_CLAUSE or c.startswith(MANGLED_CLAUSE)
+            and all(c.startswith((REPLACES, MANGLED_CLAUSE, STALE_NAME, STALE_SIGNATURE)) or c == SIGNATURE_CLAUSE
                     for c in only_recorded) \
             and [c for c in mine if c in theirs] == [c for c in theirs if c in mine]:
         return recorded
     return planned
+
+
+def default_name(address: int) -> str:
+    """The DEFAULT name of a function at ``address``: sent through rename_function_by_address,
+    ``FunctionSymbol.validateNameSource`` turns it into source DEFAULT (no name of its own)."""
+
+    return "FUN_%08x" % address
+
+
+def labels_by_address(bridge, address: int) -> list[tuple[int, str]]:
+    return gb.parse_documentation_labels(
+        bridge.get("get_function_documentation", gb.RELEASE_PROGRAM, address=hx(address)), address)
+
+
+def stale_entry(bridge, address: int, entry: dict, stale: dict | None, old_label: dict | None) -> dict:
+    """What the plan does with the lane's own name and label from a pair the map has corrected.
+
+    The name goes to the present pair's (``entry['name']``) or, when that pair gives none, back to
+    the DEFAULT name; the mangled label is renamed to the present pair's with ``rename_label``, or
+    left for removal by hand when the present pair has none (the lane deletes nothing).
+    """
+
+    source = stale or old_label
+    out = {"source_pair": source["source_pair"], "pair_address": source["pair_address"],
+           "name": None, "name_action": None, "label": None, "label_to": None, "label_action": None}
+    if stale:
+        out["name"] = stale["value"]
+        if entry["name"]:
+            out["name_action"] = "rename"
+        elif entry["live"].get("thunk"):
+            out["name_action"] = ("kept: a Ghidra thunk with a DEFAULT name shows its target's name; "
+                                  "rename it by hand")
+        else:
+            out["name_action"] = "default"
+    if old_label:
+        old = old_label["value"]
+        out["label"] = old
+        here = entry["function"] in ("exists", "boundary")
+        if not here or (address, old) not in labels_by_address(bridge, address):
+            out["label_action"] = "gone: no such label at the entry"
+        elif entry["label"] == old:
+            out["label_action"] = "kept: the present pair has the same label"
+        elif entry["label"]:
+            out["label_action"], out["label_to"] = "rename", entry["label"]
+        else:
+            out["label_action"] = ("remove by hand: the present pair gives no mangled label "
+                                   "and the lane deletes no label")
+    return out
 
 
 def select(rows: list[dict], module: str | None) -> list[dict]:
@@ -710,14 +802,24 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         previous = None
         if entry["live"].get("thunk") and entry["live"].get("thunk_target") is None:
             name, label, reason = None, None, "Ghidra thunk whose target cannot be told from its name"
-        if name and live_name and not is_default_name(live_name) and live_name != name \
+        # The lane's own name from a pair the map has corrected since: replaced whatever the class.
+        stale = None
+        if live_name and not is_default_name(live_name) and live_name != name \
                 and not entry["live"].get("default_thunk"):
+            stale = stale_row(recorded, address, "name", row, live_name)
+        if name and live_name and not is_default_name(live_name) and live_name != name \
+                and not entry["live"].get("default_thunk") and not stale:
             if row["class"] == "exact":
                 previous = live_name
             else:
                 name, label, reason = None, None, f"Ghidra already names it {live_name} and the pair is not exact"
         entry.update({"name": name, "label": label, "name_reason": reason, "previous_name": previous,
                       "label_clash": address in keep})
+        old_label = stale_row(recorded, address, "label", row) if entry["function"] not in UNNAMED_ACTIONS else None
+        if stale or old_label:
+            found = stale_entry(bridge, address, entry, stale, old_label)
+            if stale or not found["label_action"].startswith("gone"):  # a stale label removed by hand: done
+                entry["stale"] = found
         if entry["function"] in UNNAMED_ACTIONS:
             why = entry["create"]["reason"] if entry["function"] == "create-withheld" else ""
             entry.update({"name": None, "label": None, "plate": None,
@@ -728,6 +830,9 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
             replaced = [c for c in plate_clauses(entry["plate"])[1] if c.startswith(REPLACES)]
             if replaced and entry["name"] and not entry["previous_name"]:
                 entry["previous_name"] = replaced[0][len(REPLACES):]  # replaced by an earlier apply (the record says so)
+            if entry.get("stale", {}).get("name_action") == "default":
+                # the present pair gives no name: the function gets its DEFAULT name back
+                entry["name"], entry["label"] = default_name(address), None
         proto, here = entry["prototype"], entry["live"]
         if proto and "thunk" in here and proto["thunk"] != here["thunk"]:
             entry["differences"].append(f"thunk: prototype {proto['thunk']}, release {here['thunk']}")
@@ -761,8 +866,8 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
 
 def summarize(plan: dict) -> dict:
     entries = plan["entries"]
-    named = Counter(e["class"] for e in entries if e["name"])
-    unnamed = Counter(e["class"] for e in entries if not e["name"])
+    named = Counter(e["class"] for e in entries if e["name"] and not is_default_name(e["name"]))
+    unnamed = Counter(e["class"] for e in entries if not e["name"] or is_default_name(e["name"]))
     boundary = [e for e in entries if e["function"] in ("boundary", "inside")]
     largest = sorted(boundary, key=lambda e: (-e["boundary"]["bytes"], e["address"]))[:10]
 
@@ -776,7 +881,13 @@ def summarize(plan: dict) -> dict:
         "function_actions": dict(sorted(Counter(e["function"] for e in entries).items())),
         "names_by_class": dict(sorted(named.items())),
         "names_by_class_and_group": dict(sorted(Counter(
-            f"{e['class']} / {group(e)}" for e in entries if e["name"]).items())),
+            f"{e['class']} / {group(e)}" for e in entries if e["name"] and not is_default_name(e["name"])).items())),
+        "stale_lane_names": [
+            {"address": e["address"], "from_pair": e["stale"]["source_pair"], "present_pair": e["source_pair"],
+             "name": e["stale"]["name"], "name_action": e["stale"]["name_action"],
+             "name_to": e["name"] if e["stale"]["name_action"] in ("rename", "default") else None,
+             "label": e["stale"]["label"], "label_action": e["stale"]["label_action"], "label_to": e["stale"]["label_to"]}
+            for e in entries if e.get("stale")],
         "comment_only_by_class": dict(sorted(unnamed.items())),
         "labels": sum(1 for e in entries if e["label"]),
         "plates": sum(1 for e in entries if e["plate"]),
@@ -843,6 +954,15 @@ def plan_markdown(plan: dict) -> str:
     if unplaced:
         lines += ["", f"## Starts without an instruction ({len(unplaced)}; need disassembly, not done)", ""]
         lines += [f"- {e['address']} ({e['size']} bytes, {e['class']})" for e in unplaced]
+    if s.get("stale_lane_names"):
+        lines += ["", "## The lane's own names and labels from pairs the map has corrected since", ""]
+        for t in s["stale_lane_names"]:
+            what = []
+            if t["name_action"]:
+                what.append(f"name {t['name']}: {t['name_action']}" + (f" -> {t['name_to']}" if t["name_to"] else ""))
+            if t["label_action"]:
+                what.append(f"label {t['label']}: {t['label_action']}" + (f" -> {t['label_to']}" if t["label_to"] else ""))
+            lines.append(f"- {t['address']} (was {t['from_pair']}, now {t['present_pair']}): {'; '.join(what)}")
     replaced = [e for e in plan["entries"] if e["previous_name"]]
     if replaced:
         lines += ["", "## Analysis names replaced (exact pairs)", ""]
@@ -1001,7 +1121,7 @@ class Applier:
     def send(self, entry: dict, applied: str, value: str, endpoint: str, ok, **body) -> bool:
         if self.dry_run:
             self.would.append({"address": entry["address"], "applied": applied, "value": value,
-                               "source_pair": entry["source_pair"]})
+                               "source_pair": entry["source_pair"], "endpoint": endpoint})
             return False
         self.attempted.append({"address": entry["address"], "applied": applied, "value": value,
                                "source_pair": entry["source_pair"], "end": entry["end"]})
@@ -1248,6 +1368,17 @@ class Applier:
     def label(self, entry: dict, simulated: bool) -> None:
         address, label = int(entry["address"], 16), entry["label"]
         name = self.display[address]
+        stale = entry.get("stale") or {}
+        if stale.get("label_action") == "rename" and stale.get("label_to") == label:
+            # read by address: in a dry run the program still shows the name before the rename
+            present = labels_by_address(self.bridge, address)
+            if (address, label) in present:
+                self.unchanged["label"] += 1
+                return
+            if (address, stale["label"]) in present:
+                self.rename_label(entry, stale["label"], name)
+                return
+            # the stale label is gone: the label is added as for any entry
         if not simulated and (address, label) in self.labels_at(address, name):
             self.unchanged["label"] += 1
             return
@@ -1257,6 +1388,21 @@ class Applier:
                 raise Stop(f"create_label at {entry['address']} changed the function name to {back and back['name']!r}")
             if (address, label) not in self.labels_at(address, name):
                 raise Stop(f"label {label} at {entry['address']} did not read back")
+            self.done(entry, "label", label)
+
+    def rename_label(self, entry: dict, old: str, name: str) -> None:
+        """``rename_label`` (SymbolLabelService.renameLabel): the LABEL symbol named ``old`` at the
+        address takes ``new_name`` in its own namespace; the function symbol is not touched."""
+
+        address, label = int(entry["address"], 16), entry["label"]
+        if self.send(entry, "label", label, "rename_label", gb.ok_status,
+                     address=entry["address"], old_name=old, new_name=label):
+            back = read_function(self.bridge, gb.RELEASE_PROGRAM, address)
+            if not back or back["name"] != name:
+                raise Stop(f"rename_label at {entry['address']} changed the function name to {back and back['name']!r}")
+            now = labels_by_address(self.bridge, address)
+            if (address, label) not in now or (address, old) in now:
+                raise Stop(f"rename_label {old} -> {label} at {entry['address']} did not read back")
             self.done(entry, "label", label)
 
 
@@ -1363,8 +1509,11 @@ def discard_unsaved(root: Path, report_path: Path, bridge, reads_back=None) -> d
                       f"({', '.join(present[:10])}): save and --confirm-saved instead")
     rows = read_record(root)
     kept = {k: r for k, r in rows.items() if r["state"] != f"unsaved {report_path.name}"}
+    discarded = len(rows) - len(kept)
+    for row in result.get("replaced_rows", []):  # the rows the report's rows superseded
+        kept.setdefault((row["release_address"], row["applied"]), row)
     write_record(root, kept)
-    return {"discarded": len(rows) - len(kept), "report": report_path.name}
+    return {"discarded": discarded, "restored": len(result.get("replaced_rows", [])), "report": report_path.name}
 
 
 def next_report(root: Path, stem: str) -> Path:
@@ -1392,13 +1541,18 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, today: str | No
         there = read_function(bridge, gb.RELEASE_PROGRAM, int(address, 16))
         if there and there["entry"] == int(address, 16):
             raise Refused(f"the plan assumes the function at {address} was removed, but it is still there")
-    applier = Applier(bridge, plan, dry_run, batch, recorded=set(read_record(root)))
+    record_before = read_record(root)
+    applier = Applier(bridge, plan, dry_run, batch, recorded=set(record_before))
     stopped = None
+    replaced: list[dict] = []
     try:
         applier.run()
     except (Stop, gb.BridgeError) as exc:
         stopped = str(exc)
     finally:
+        # The rows this run's rows supersede (same address and kind); --discard-unsaved puts them back.
+        replaced = [record_before[k] for k in sorted({(w["address"], w["applied"]) for w in applier.attempted})
+                    if k in record_before]
         if not dry_run and applier.written:
             update_record(root, applier.written, today or _dt.date.today().isoformat(), out.name)
     result = {
@@ -1411,6 +1565,13 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, today: str | No
         "side_effects": applier.side_effects, "remove_by_hand": applier.remove_by_hand,
         "analysis_changes": applier.analysis_changes, "attempted": [] if dry_run else applier.attempted,
         "boundary_differences": plan["summary"]["boundary_differences"], "collisions": plan["summary"]["collisions"],
+        "replaced_rows": [] if dry_run else replaced,
+        "stale_by_hand": [{"address": e["address"], "label": e["stale"]["label"], "name": e["stale"]["name"],
+                           "what": [a for a in (e["stale"]["name_action"], e["stale"]["label_action"])
+                                    if a and a.startswith(("remove by hand", "kept: a Ghidra thunk"))]}
+                          for e in plan["entries"] if e.get("stale")
+                          and any(a and a.startswith(("remove by hand", "kept: a Ghidra thunk"))
+                                  for a in (e["stale"]["name_action"], e["stale"]["label_action"]))],
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(canonical(result), encoding="utf-8", newline="\n")
@@ -1481,6 +1642,9 @@ def main(argv: list[str] | None = None) -> int:
         for item in result["remove_by_hand"]:
             print(f"REMOVE BY HAND in Ghidra: the function {item['name']} at {item['address']} "
                   f"(body {item['body']}, planned {item['planned']})")
+        for item in result["stale_by_hand"]:
+            print(f"BY HAND in Ghidra at {item['address']} (the lane's name {item['name']}, label {item['label']}, "
+                  f"from a pair the map corrected): {'; '.join(item['what'])}")
         if result["batch_full"]:
             print("batch complete: save through the bridge, then --confirm-saved the report, then rerun")
         if result["analysis_changes"]:

@@ -55,7 +55,7 @@ mark (the table has no fence).
 | 0x397280 | 0x37a9b0 | `CTurret::Rotate` | the aim runs from `m_firepos` (was the barrel's position through `m_mtw`) and is normalized (0x397308 (release)); the result is `m_aimed`: set when both limits hold or a new static switch 0x48e7bc (release) (set to 1 on first use, never cleared) is on; else the aim becomes the barrel's forward axis and the bit is cleared; no dot product | so (`always_aimed`, guess: the name); the dead copy of the wanted aim is kept as a comment |
 | 0x3976a0 | 0x37ae70 | `CTurret::Fire` | no shot without a free projectile (0x397714 (release), also no new fire wait); the fire animation always gets `&m_velW`, the round `&CPnt3D::zero` (the prototype passed `use_vel ? &m_velW : &zero` to both); a new byte static 0x48e7b4 (guard 0x48e7b8 (release)) set to 0 and never read; the spread limit 0x3e89309c (about tan 15 degrees), was 0x3eba5a47 (tan 20) | so |
 | 0x397880 | 0x37b070 | `CTurret::SampleDynamics` | `m_velW` +0x38 (release), was +0x2c | source unchanged (zEntity's layout) |
-| 0x397a00 | 0x37cfc0 | `CTurret::GetPosW` | copies `m_mtw`'s translation into CEntity's cached position (+0x1c) and returns nothing (`jr ra` without v0), as CEntity's own slot 0x1effc0 (release) does | without source (an inline in `zvehicle.h`, no fence); unchanged: the virtual's new form is CEntity's (zEntity) |
+| 0x397a00 | 0x37cfc0 | `CTurret::GetPosW` | copies `m_mtw`'s translation into CEntity's cached position (+0x1c) and returns nothing (`jr ra` without v0), as CEntity's own slot 0x1effc0 (release) does | so, since zEntity's stage 4 (2026-11-29, `stage4-zEntity.md`): the override is `CTurret::UpdatePosW` (CEntity's slot 1, guess: the name) inline in `zvehicle.h`; still "without source" for the tool (src/ no longer defines a `CTurret::GetPosW`), so its comment carries no mark |
 | 0x397a20 | 0x37b1f0 | `CTurret::Tick` | aimed is `m_aimed` (aimDotThreshold gone); Rotate runs first, then after the validity check the target must pass the same sight test (0x397b3c-0x397c00 (release)) before the line, the trigger and the shot; the trigger re-arm sums in float | so; the alive test for 0x300940 |
 | 0x397e60 | 0x37b5d0 | `CTurret::PreTick` | the layout (cone -4, flags word) and `_is_active` inlined one level less | source unchanged |
 | 0x398130 | 0x37b8c0 | `CTurret::ScanForTurretDefinitionHookups` | `new` of 768 bytes | source unchanged |
@@ -106,7 +106,8 @@ Nothing.
   alive test with it. CAiTarget's release layout (96 bytes; the bits at +0x5c..+0x5e) must give
   the byte at +0x5d that AcquireTarget clears at its end (0x39724c (release)).
 - **gamez/zEntity**: CEntity's layout and its three new virtuals; GetPosW's new form (fill the
-  cached position at +0x1c, no return value) and CTurret's override with it.
+  cached position at +0x1c, no return value) and CTurret's override with it. Done in zEntity's
+  stage 4 (`stage4-zEntity.md`).
 - **gamez/zAI** (`ai_main.cpp`): `Rfloat::Rfloat(float min, float max)` 0x17d9a0 (release), which
   the sight test uses; the port's `turret_sees` builds the `{0, 1}` pair directly.
 
