@@ -481,7 +481,8 @@ release_address	applied	value	source_pair	date	state
 0x142d80	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/small-1.md.	new	2026-11-26	saved 2026-11-26
 0x142e10	name	_zmalloc<twelve>::acquire	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
 0x142e10	label	acquire__17_zmalloc<6twelve>FUi	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
-0x142e10	plate	Release map: deviating pair with prototype 0x1417a0 acquire__17_zmalloc<6twelve>FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/stage4-Apps-FTS.md.	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
+0x142e10	plate	Release map: deviating pair with prototype 0x1417a0 acquire__17_zmalloc<6twelve>FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/stage4-Apps-FTS.md; signature carried from the prototype as a starting point (the pair is not exact).	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
+0x142e10	prototype	void * __stdcall _zmalloc<twelve>::acquire(_zmalloc<twelve> * this, uint size) [storage this=a0_lo:4, size=a1_lo:4]	0x1417a0 acquire__17_zmalloc<6twelve>FUi (deviating)	2026-11-29	saved 2026-11-29
 0x142ea0	name	_zmalloc<four>::acquire	0x141710 acquire__15_zmalloc<4four>FUi (deviating)	2026-11-26	saved 2026-11-26
 0x142ea0	label	acquire__15_zmalloc<4four>FUi	0x141710 acquire__15_zmalloc<4four>FUi (deviating)	2026-11-26	saved 2026-11-26
 0x142ea0	plate	Release map: deviating pair with prototype 0x141710 acquire__15_zmalloc<4four>FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/release/notes/small-1.md; signature carried from the prototype as a starting point (the pair is not exact).	0x141710 acquire__15_zmalloc<4four>FUi (deviating)	2026-11-26	saved 2026-11-26
@@ -17859,7 +17860,7 @@ release_address	applied	value	source_pair	date	state
 0x23dbf0	reference	to 0x48d848 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in Particle::Source::~Source)	2026-11-28	saved 2026-11-28
 0x23dc90	name	Particle::Source::Source	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
 0x23dc90	label	__ct__Q28Particle6SourceFv	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
-0x23dc90	plate	Release map: deviating pair with prototype 0x23a0d0 __ct__Q28Particle6SourceFv (evidence call; flags call-and-slot). // Owner src/gamez/zParticle/zparticle_source.cpp.	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-29	saved 2026-11-29
+0x23dc90	plate	Release map: deviating pair with prototype 0x23a0d0 __ct__Q28Particle6SourceFv (evidence call; flags call-and-slot). // Owner src/gamez/zParticle/zparticle_source.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-29	saved 2026-11-29
 0x23dc90	prototype	void * __stdcall Particle::Source::Source(Source * this) [storage this=a0_lo:4]	0x23a0d0 __ct__Q28Particle6SourceFv (deviating)	2026-11-26	saved 2026-11-26
 0x23dd20	name	Particle::Source::ScaleSequenceAdd	0x23a580 ScaleSequenceAdd__Q28Particle6SourceFff (exact)	2026-11-26	saved 2026-11-26
 0x23dd20	label	ScaleSequenceAdd__Q28Particle6SourceFff	0x23a580 ScaleSequenceAdd__Q28Particle6SourceFff (exact)	2026-11-26	saved 2026-11-26
@@ -31354,8 +31355,8 @@ release_address	applied	value	source_pair	date	state
 0x31b390	prototype	void __stdcall zUtilUninit(void)	0x3044e0 zUtilUninit__Fv (deviating)	2026-11-26	saved 2026-11-26
 0x31b3a0	name	zUtilInit	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
 0x31b3a0	label	zUtilInit__FPCc	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
-0x31b3a0	plate	Release map: deviating pair with prototype 0x304510 zUtilInit__FPCc (evidence settled; flags -). // Owner src/gamez/zUtil/util_output.cpp; settled: docs/release/notes/stage4-zUtil.md; replaces the lane's earlier name COutput::DumpLog (from the pair with 0x304390, corrected in the map).	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
-0x31b3a0	prototype	void __stdcall COutput::DumpLog(char * filename) [storage filename=a0_lo:4]	0x304390 DumpLog__7COutputFPCc (exact)	2026-11-26	saved 2026-11-26
+0x31b3a0	plate	Release map: deviating pair with prototype 0x304510 zUtilInit__FPCc (evidence settled; flags -). // Owner src/gamez/zUtil/util_output.cpp; settled: docs/release/notes/stage4-zUtil.md; replaces the lane's earlier name COutput::DumpLog (from the pair with 0x304390, corrected in the map); signature carried from the prototype as a starting point (the pair is not exact); replaces the lane's earlier signature void __stdcall COutput::DumpLog(char * filename) (from the pair with 0x304390, corrected in the map).	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
+0x31b3a0	prototype	void __stdcall zUtilInit(char * param_1) [storage param_1=a0_lo:4]	0x304510 zUtilInit__FPCc (deviating)	2026-11-29	saved 2026-11-29
 0x31b3b0	name	std::remove_if<CIOPManager::CRegistrant*,CIOPManager::delid>	0x304560 remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid (exact)	2026-11-26	saved 2026-11-26
 0x31b3b0	label	remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid	0x304560 remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid (exact)	2026-11-26	saved 2026-11-26
 0x31b3b0	plate	Release map: exact pair with prototype 0x304560 remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid (evidence exact; flags -). // Owner src/gamez/zUtil/util_output.cpp.	0x304560 remove_if<PQ211CIOPManager11CRegistrant,Q211CIOPManager5delid>__3stdFPQ211CIOPManager11CRegistrantPQ211CIOPManager11CRegistrantQ211CIOPManager5delid (exact)	2026-11-26	saved 2026-11-26
@@ -49860,6 +49861,9 @@ release_address	applied	value	source_pair	date	state
 0x44b0b0	data-comment	Release data map: exact pair with prototype 0x43a2a0 dilr__18@unnamed@seal_cpp@ (evidence content:1,operand-aligned:1; flags none)	p 0x43a2a0 dilr__18@unnamed@seal_cpp@ (exact)	2026-11-27	saved 2026-11-27
 0x44b0b0	data-type-source	DiIntersect *[50] (/project/zdb/DiIntersect *[50], 200 bytes)	p 0x43a2a0 dilr__18@unnamed@seal_cpp@ (exact)	2026-11-28	saved 2026-11-28
 0x44b0b0	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal.cpp:554 declares zdb::DiIntersect *[50] -> /project/zdb/DiIntersect *[50], 200 bytes	p 0x43a2a0 dilr__18@unnamed@seal_cpp@ (exact)	2026-11-28	saved 2026-11-28
+0x44b180	data-label	ai::isolate_character	p 0x43a370 isolate_character__2ai (exact)	2026-11-29	saved 2026-11-29
+0x44b180	data-label-mangled	isolate_character__2ai	p 0x43a370 isolate_character__2ai (exact)	2026-11-29	saved 2026-11-29
+0x44b180	data-comment	Release data map: exact pair with prototype 0x43a370 isolate_character__2ai (evidence settled:1; flags settled)	p 0x43a370 isolate_character__2ai (exact)	2026-11-29	saved 2026-11-29
 0x44b1a0	data-label	accelRate	p 0x43a390 accelRate (exact)	2026-11-27	saved 2026-11-27
 0x44b1a0	data-comment	Release data map: exact pair with prototype 0x43a390 accelRate (evidence content:1,operand-aligned:1; flags none)	p 0x43a390 accelRate (exact)	2026-11-27	saved 2026-11-27
 0x44b1a0	data-type-source	float[3] (/float[3], 12 bytes)	p 0x43a390 accelRate (exact)	2026-11-28	saved 2026-11-28
@@ -49918,6 +49922,8 @@ release_address	applied	value	source_pair	date	state
 0x44b900	data-comment	Release data map: exact pair with prototype 0x43ab40 initcode (evidence operand-exact:1,content:1,operand-aligned:1; flags none)	p 0x43ab40 initcode (exact)	2026-11-27	saved 2026-11-27
 0x44ba00	data-label	framecode	p 0x43ac40 framecode (deviating)	2026-11-27	saved 2026-11-27
 0x44ba00	data-comment	Release data map: deviating pair with prototype 0x43ac40 framecode (evidence operand-exact:1,operand-aligned:1; flags content-changed, offset-changed, size-unconfirmed)	p 0x43ac40 framecode (deviating)	2026-11-27	saved 2026-11-27
+0x44bb00	data-label	brightnesscode	p 0x43ad00 brightnesscode (deviating)	2026-11-29	saved 2026-11-29
+0x44bb00	data-comment	Release data map: deviating pair with prototype 0x43ad00 brightnesscode (evidence settled:1; flags content-changed, offset-changed, settled, size-unconfirmed)	p 0x43ad00 brightnesscode (deviating)	2026-11-29	saved 2026-11-29
 0x44be80	data-label	vramcode	p 0x43b000 vramcode (deviating)	2026-11-27	saved 2026-11-27
 0x44be80	data-comment	Release data map: deviating pair with prototype 0x43b000 vramcode (evidence operand-exact:2,content:1; flags size-unconfirmed)	p 0x43b000 vramcode (deviating)	2026-11-27	saved 2026-11-27
 0x44bfb0	data-label	frameRateLimits	p 0x43b1d0 frameRateLimits (exact)	2026-11-27	saved 2026-11-27
@@ -56397,6 +56403,8 @@ release_address	applied	value	source_pair	date	state
 0x48d2a0	data-comment	Release data map: exact pair with prototype 0x475698 init$24 (evidence operand-exact:1; flags none)	p 0x475698 init$24 (exact)	2026-11-27	saved 2026-11-27
 0x48d2a0	data-type-dwarf	schar (/schar, 1 bytes)	p 0x475698 init$24 (exact)	2026-11-28	saved 2026-11-28
 0x48d2a0	data-type-comment	Type from the prototype's debug data: function static init (DWARF entry 0x067e52, getopt.cpp, in getopt) is schar -> /schar, 1 bytes	p 0x475698 init$24 (exact)	2026-11-28	saved 2026-11-28
+0x48d2a4	data-label	opt_string$2589	p 0x47569c opt_string$2589 (exact)	2026-11-29	saved 2026-11-29
+0x48d2a4	data-comment	Release data map: exact pair with prototype 0x47569c opt_string$2589 (evidence settled:1; flags settled)	p 0x47569c opt_string$2589 (exact)	2026-11-29	saved 2026-11-29
 0x48d2a8	data-label	init$2590	p 0x4756a0 init$2590 (exact)	2026-11-27	saved 2026-11-27
 0x48d2a8	data-comment	Release data map: exact pair with prototype 0x4756a0 init$2590 (evidence operand-aligned:1; flags single-aligned)	p 0x4756a0 init$2590 (exact)	2026-11-27	saved 2026-11-27
 0x48d2a8	data-type-dwarf	schar (/schar, 1 bytes)	p 0x4756a0 init$2590 (exact)	2026-11-28	saved 2026-11-28
@@ -57209,6 +57217,9 @@ release_address	applied	value	source_pair	date	state
 0x48d8e4	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zRender/zrndr_pipe.cpp:132 declares int -> /int, 4 bytes	p 0x475c7c VifHandlerID (exact)	2026-11-28	saved 2026-11-28
 0x48d8e8	data-label	stack	p 0x475c84 stack (deviating)	2026-11-27	saved 2026-11-27
 0x48d8e8	data-comment	Release data map: deviating pair with prototype 0x475c84 stack (evidence operand-aligned:4; flags size-unconfirmed)	p 0x475c84 stack (deviating)	2026-11-27	saved 2026-11-27
+0x48d8ec	data-type	uint (/uint, 4 bytes)	p 0x475c8c numCharactersRendered (exact)	2026-11-29	saved 2026-11-29
+0x48d8ec	data-label	numCharactersRendered	p 0x475c8c numCharactersRendered (exact)	2026-11-29	saved 2026-11-29
+0x48d8ec	data-comment	Release data map: exact pair with prototype 0x475c8c numCharactersRendered (evidence settled:1; flags settled)	p 0x475c8c numCharactersRendered (exact)	2026-11-29	saved 2026-11-29
 0x48d8f0	data-label	_fovStack$2254	p 0x475ca0 _fovStack$2254 (exact)	2026-11-27	saved 2026-11-27
 0x48d8f0	data-comment	Release data map: exact pair with prototype 0x475ca0 _fovStack$2254 (evidence operand-aligned:1; flags single-aligned)	p 0x475ca0 _fovStack$2254 (exact)	2026-11-27	saved 2026-11-27
 0x48d8f4	data-label	init$2255	p 0x475ca4 init$2255 (exact)	2026-11-27	saved 2026-11-27
@@ -59638,9 +59649,12 @@ release_address	applied	value	source_pair	date	state
 0x48ec80	data-comment	Release data map: exact pair with prototype 0x476d80 _args (evidence operand-aligned:1; flags single-aligned)	p 0x476d80 _args (exact)	2026-11-27	saved 2026-11-27
 0x48ede0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x476ef0 MultiplayerMsgStrings (exact)	2026-11-27	saved 2026-11-27
 0x48ede0	data-label	MultiplayerMsgStrings	p 0x476ef0 MultiplayerMsgStrings (exact)	2026-11-27	saved 2026-11-27
-0x48ede0	data-comment	Release data map: exact pair with prototype 0x476ef0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x476ef0 MultiplayerMsgStrings (exact)	2026-11-27	saved 2026-11-27
+0x48ede0	data-comment	Release data map: deviating pair with prototype 0x476ef0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x476ef0 MultiplayerMsgStrings (deviating)	2026-11-29	saved 2026-11-29
 0x48ee20	data-label	four_pool	p 0x476f30 four_pool (deviating)	2026-11-27	saved 2026-11-27
 0x48ee20	data-comment	Release data map: deviating pair with prototype 0x476f30 four_pool (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x476f30 four_pool (deviating)	2026-11-27	saved 2026-11-27
+0x48ee60	data-type	_zmalloc<twelve> (/project/_zmalloc<twelve>, 32 bytes)	p 0x476f10 twelve_pool (exact)	2026-11-29	saved 2026-11-29
+0x48ee60	data-label	twelve_pool	p 0x476f10 twelve_pool (exact)	2026-11-29	saved 2026-11-29
+0x48ee60	data-comment	Release data map: exact pair with prototype 0x476f10 twelve_pool (evidence settled:1; flags settled)	p 0x476f10 twelve_pool (exact)	2026-11-29	saved 2026-11-29
 0x48eeb0	data-label	theGame	p 0x476f60 theGame (deviating)	2026-11-27	saved 2026-11-27
 0x48eeb0	data-comment	Release data map: deviating pair with prototype 0x476f60 theGame (evidence operand-exact:9,operand-aligned:24; flags offset-changed, size-unconfirmed)	p 0x476f60 theGame (deviating)	2026-11-27	saved 2026-11-27
 0x48f0f0	data-label	__global_destructor_chain	p 0x477170 __global_destructor_chain (exact)	2026-11-27	saved 2026-11-27
