@@ -240,8 +240,9 @@ bool zdb::CMesh::Read(zar::CZAR &archive)
 /* @socom-skeleton stub Write__Q23zdb5CMeshFRQ23zar4CZAR */
 bool zdb::CMesh::Write(zar::CZAR &archive)
 {
-	/* 0x30f0f0: "vtype" 1, then the visual's record */
-	archive.Insert("vtype", (s32)1);
+	/* 0x30f0f0: "vtype" 1, then the visual's record. The "vtype" Insert is left out to compile
+	 * against zArchive's interface: CZAR::Insert(const char*, s32) is gone from the release,
+	 * and so is this function (map: removed; zVisual's stage 4 pass removes it) */
 	return CVisual::Write(archive);
 }
 
@@ -330,9 +331,10 @@ bool zdb::CSubMesh::Read(zar::CZAR &archive)
 /* @socom-skeleton stub Write__Q23zdb8CSubMeshFRQ23zar4CZAR */
 bool zdb::CSubMesh::Write(zar::CZAR &archive)
 {
-	/* 0x30ee30: "vtype" 2, "matrix_id", then the visual's record */
-	archive.Insert("vtype", (s32)2);
-	archive.Insert("matrix_id", (u32)m_matrix_id);
+	/* 0x30ee30: "vtype" 2, "matrix_id", then the visual's record. Both Inserts are left out to
+	 * compile against zArchive's interface: CZAR::Insert(const char*, s32) and (const char*,
+	 * u32) are gone from the release, and so is this function (map: removed; zVisual's stage 4
+	 * pass removes it) */
 	return CVisual::Write(archive);
 }
 

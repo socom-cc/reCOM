@@ -21,6 +21,14 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   include its headers, where it may be another function of that name). A name another live map
   function shares is checked in the qualified form only; an overload or an operator is not
   checked, which the report says (``notes``);
+- a deviating or removed row whose prototype symbol has no definition fence anywhere in ``src/``
+  at the base (a compiler-made instance or member that never had source of its own) is "without
+  source": a note, not a finding, unless ``src/`` now defines that function without a mark (the
+  qualified ``Class::name(...) {`` anywhere in ``src/``; a free function's bare ``name(...) {``
+  anywhere, a constructor's or destructor's in the module's files),
+  which is a finding. The note says when an owner block still carries its ``@socom-artifact``
+  function line. A fence the base has and the tree lost stays a finding, as does a fence without
+  its mark. New rows have no prototype symbol and keep their rule;
 - every new row has a new mark with its release address in the module's files;
 - every mark in the module's files names an address and class the function or data map has, and
   sits under the fence of the row it names (an exact or unsure pair gets no mark);
@@ -292,6 +300,32 @@ class Base:
             return path.read_text(encoding="utf-8", errors="replace") if path.exists() else None
         return self._git("show", f"{self.commit}:{relative}")
 
+    def fence_symbols(self) -> set[str] | None:
+        """The symbols of every definition fence (body or stub) under src/ at the base, or None."""
+        if hasattr(self, "_fences"):
+            return self._fences
+        found: set[str] | None = None
+        if not self.problem:
+            if self.directory is not None:
+                lines = [line for p in source_files(self.directory, "src") for line in read_lines(p)]
+            else:
+                try:
+                    done = subprocess.run(["git", "-C", str(self.root), "grep", "-h", "-I", "-e", "@socom-skeleton",
+                                           self.commit, "--", "src/"], capture_output=True, check=False)
+                except OSError:
+                    done = None
+                # git grep exits 1 when nothing matches, above 1 on an error
+                lines = (done.stdout.decode("utf-8", errors="replace").splitlines()
+                         if done is not None and done.returncode in (0, 1) else None)
+            if lines is not None:
+                found = set()
+                for line in lines:
+                    match = FENCE.match(line.split(":", 1)[1] if not FENCE.match(line) and ":" in line else line)
+                    if match and match.group(1) in DEFINITION_KINDS:
+                        found.add(match.group(2))
+        self._fences = found
+        return found
+
     def _git(self, *args: str) -> str | None:
         try:
             done = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, check=False)
@@ -340,6 +374,51 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
                                 f"(it may be another function of the same name)")
             else:
                 findings.append(f"{symbol}: removed, but {name}( is still declared, defined or called at {where}")
+
+
+FUNCTION_ANNOTATION = re.compile(r"@socom-artifact (defines|emits) \S+ socom:function:0x([0-9a-fA-F]+)")
+# a definition's tail: the parameter list (one level of nested parentheses), const, an
+# initialiser list, then the body's brace
+DEFINITION_TAIL = r"\s*\((?:[^;{}()]|\([^;{}()]*\))*\)\s*(?:const\s*)?(?::[^;{}]*)?\{"
+
+
+def annotation_of(tree: Tree, address: str) -> tuple[str, str] | None:
+    """(file, defines|emits) of the @socom-artifact function line for a prototype address, or None."""
+    wanted = _int(address)
+    if wanted is None:
+        return None
+    for rel in tree.files:
+        if rel.startswith("src/") and "socom:function:" in tree.text(rel):
+            for match in FUNCTION_ANNOTATION.finditer(tree.text(rel)):
+                if int(match.group(2), 16) == wanted:
+                    return rel, match.group(1)
+    return None
+
+
+def defined_now(tree: Tree, row, own_files: list[str]) -> str | None:
+    """Where src/ defines the row's function (file:line), or None (also when the name is unreadable)."""
+    name, cls = split_symbol(row["prototype_symbol"])
+    if not name:
+        return None
+    bare_name = name.split("<", 1)[0]
+    tilde = bare_name.startswith("~")
+    escaped = ("~\\s*" + re.escape(bare_name[1:])) if tilde else re.escape(bare_name)
+    patterns = []
+    if cls:
+        last = cls.rsplit("::", 1)[-1].split("<", 1)[0]
+        qualified = re.compile(r"(?<![\w])" + re.escape(last) + r"\s*(?:<[^;{}]*?>)?\s*::\s*" + escaped + DEFINITION_TAIL)
+        patterns.append((qualified, [f for f in tree.files if f.startswith("src/")]))
+    # bare: a free function anywhere; of a member only a constructor or destructor (its name is
+    # its class's), defined inside the class in the module's files
+    if not cls or bare_name.lstrip("~") == cls.rsplit("::", 1)[-1].split("<", 1)[0]:
+        bare = re.compile(r"(?<![\w~:])" + escaped + DEFINITION_TAIL)
+        patterns.append((bare, own_files if cls else [f for f in tree.files if f.startswith("src/")]))
+    for pattern, files in patterns:
+        for rel in files:
+            found = pattern.search(tree.stripped(rel))
+            if found:
+                return f"{rel}:{line_of(tree.stripped(rel), found.start())}"
+    return None
 
 
 def load_images(root: Path):
@@ -515,6 +594,10 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         if r["prototype_symbol"] != "-":
             by_symbol.setdefault(r["prototype_symbol"], []).append(r)
     counts = Counter()
+    base_fences = base.fence_symbols()
+
+    def not_at_base(symbol: str) -> bool:
+        return base_fences is not None and symbol not in base_fences
 
     for row in mine:
         cls, symbol, release = row["class"], row["prototype_symbol"], row["release_address"]
@@ -524,9 +607,25 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         if many > 1:
             findings.append(f"{symbol}: {many} definition fences in src/; the one used is {fence[0]}:{fence[1] + 1}")
         mark = mark_at(*fence) if fence else None
+        if fence is None and cls in ("deviating", "removed") and not_at_base(symbol):
+            where = defined_now(tree, row, own_files) if cls == "deviating" else None
+            label = f"{symbol} ({cls}{', release ' + norm(release) if cls == 'deviating' else ''})"
+            if cls == "removed":
+                check_uses(tree, row, live_names, module_scope, findings, notes)
+            if where:
+                findings.append(f"{label}: no fence at the base and none now, but src/ defines it at {where} "
+                                "without a mark")
+                continue
+            counts["without source"] += 1
+            annotation = annotation_of(tree, row["prototype_address"])
+            notes.append(f"{label}: without source (no definition fence in src/ at the base: a compiler-made "
+                         "instance or member)" + (f"; its @socom-artifact {annotation[1]} line stays at "
+                                                 f"{annotation[0]}" if annotation else ""))
+            continue
         if cls == "deviating":
             if fence is None:
-                findings.append(f"{symbol} (deviating, release {release}): no definition fence in src/")
+                findings.append(f"{symbol} (deviating, release {release}): no definition fence in src/"
+                                + (" (the base has one)" if base_fences is not None else ""))
             elif mark != ("deviating", norm(release)):
                 findings.append(f"{symbol}: no 'release {norm(release)}: deviating' mark under its fence ({fence[0]}:{fence[1] + 1})")
             else:
@@ -534,7 +633,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         elif cls == "removed":
             check_uses(tree, row, live_names, module_scope, findings, notes)
             if fence is None:
-                findings.append(f"{symbol} (removed): no definition fence in src/")
+                findings.append(f"{symbol} (removed): no definition fence in src/"
+                                + (" (the base has one)" if base_fences is not None else ""))
                 continue
             if mark != ("removed", None):
                 findings.append(f"{symbol}: no 'release: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")

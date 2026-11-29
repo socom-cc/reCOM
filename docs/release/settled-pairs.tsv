@@ -1,5 +1,5 @@
 release	prototype	basis	checker	date	owner	flags
-0x1d9780	new	callers: Insert(CKey*,...) only; zar_main.cpp lines 1108/1109	socom-release-check-z1	2026-11-25
+0x1d9780	new	callers: Insert(CKey*,...) only (0x1dcc40, 0x1dccb4, 0x1dcd78); file tag "zar_main.cpp" (0x4642d8) lines 1108/1109; first function of the zArchive run, after zanim_menu.cpp's last template 0x1d9740, before NewKey 0x1d9930	socom-release-stage4-check-k5	2026-11-28	src/gamez/zArchive/zar_main.cpp
 removed	0x1d9910	out-of-line copy only called by ReOpen, which now calls Open; inline in Open, CZAR, ~CZAR (zar_main.cpp lines 102/109)	socom-release-check-z1	2026-11-25
 0x1d9a70	new	call sites of the CKey destructor in NewKey, ~CZAR, Insert	socom-release-check-z1	2026-11-25
 0x1d9ae0	0x1d8130	call sites in insert +0x4e0, reserve +0x190	socom-release-check-z1	2026-11-25

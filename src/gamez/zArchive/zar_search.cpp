@@ -47,6 +47,7 @@ class CIO;
 char *hackStr;
 
 /* @socom-skeleton body __ct__Q23zar4CKeyFPCc */
+/* release 0x1ddbd0: deviating; source unchanged; the bytes are equal, the base constructor called is __vector_pod<unsigned>'s (the vector behind CKeyRing) */
 zar::CKey::CKey(const char *name)
 {
 	/* 0x1dc4e0 */
@@ -56,6 +57,7 @@ zar::CKey::CKey(const char *name)
 }
 
 /* @socom-skeleton body __ct__Q23zar4CKeyFv */
+/* release 0x1ddb90: deviating; source unchanged; the bytes are equal, the base constructor called is __vector_pod<unsigned>'s */
 namespace zar {
 CKey::CKey()
 	{
@@ -66,6 +68,7 @@ CKey::CKey()
 }
 
 /* @socom-skeleton body InsertKey__Q23zar4CKeyFPQ23zar4CKey */
+/* release 0x1ddb40: deviating; source unchanged; push_back on the child vector (__vector_pod<unsigned>::insert(end, 1, &key)), was the list's */
 namespace zar {
 CKey* CKey::InsertKey(CKey* key)
 {
@@ -75,27 +78,59 @@ CKey* CKey::InsertKey(CKey* key)
 }
 }
 
+/* release 0x1dda50: new */
+namespace zar {
+s32 CKey::CountKeys(bool deep)
+{
+	/* 0x1dda50 (release): this key, and with deep every key below it. WriteDirectory sizes the
+	 * key records with (root, true). The release inlines the recursion one level (the inner
+	 * call passes true) */
+	s32 count = 1;
+
+	for (iterator it = begin(); deep && it != end(); ++it)
+		count += (*it)->CountKeys(deep);
+
+	return count;
+}
+}
+
+/* release 0x1dda40: new */
+namespace zar {
+s32 CKey::GetRecordSize()
+{
+	/* 0x1dda40 (release): the size of a key record in the directory (Read and Write) */
+	return 16;
+}
+}
+
 /* @socom-skeleton body Write__Q23zar4CKeyFPQ23zar4CZAR */
+/* release 0x1dd8e0: deviating; each field secured in place, written, then unsecured again (name, offset, size), the child count from a local; the children walked as a vector */
 namespace zar {
 bool CKey::Write(CZAR* archive)
 	{
-		/* 0x1dc2d0: the 16-byte record Read takes back - the name (its address in the packed
-		 * string table: the reader rebases it with the trailer's stable_ofs), the data offset,
-		 * the size, the child count - each word secured, then the children depth first. Was: the
-		 * name's first four characters and four bytes of the list object were written */
-		u32 words[4];
-		words[0] = (u32)m_name;
-		words[1] = (u32)m_offset;
-		words[2] = (u32)m_size;
-		words[3] = (u32)size();
+		/* 0x1dc2d0; 0x1dd8e0 (release): the 16-byte record Read takes back - the name (its
+		 * address in the packed string table: the reader rebases it with the header's
+		 * stable_ofs), the data offset, the size, the child count - each word secured, then the
+		 * children depth first. Was: the name's first four characters and four bytes of the
+		 * list object were written; the port then wrote copies of the four words */
+		archive->Securify(&m_name, 4);
+		archive->m_pFile->fwrite(&m_name, 4);
+		archive->Unsecurify(&m_name, 4);
 
-		for (u32 i = 0; i < 4; i++)
-		{
-			archive->Securify(&words[i], 4);
-			archive->m_pFile->fwrite(&words[i], 4);
-		}
+		archive->Securify(&m_offset, 4);
+		archive->m_pFile->fwrite(&m_offset, 4);
+		archive->Unsecurify(&m_offset, 4);
 
-		for (auto it = begin(); it != end(); ++it)
+		archive->Securify(&m_size, 4);
+		archive->m_pFile->fwrite(&m_size, 4);
+		archive->Unsecurify(&m_size, 4);
+
+		u32 count = size();
+		archive->Securify(&count, 4);
+		archive->m_pFile->fwrite(&count, 4);
+		archive->Unsecurify(&count, 4);
+
+		for (iterator it = begin(); it != end(); ++it)
 		{
 			CKey* key = *it;
 			key->Write(archive);
@@ -106,16 +141,17 @@ bool CKey::Write(CZAR* archive)
 }
 
 /* @socom-skeleton body Read__Q23zar4CKeyFPQ23zar4CZARP3CIOi */
+/* release 0x1dd7c0: deviating; the child count is signed and a negative count reads as 0; the children's vector is reserved for it first, then each child is read and appended */
 bool zar::CKey::Read(zar::CZAR *archive, CIO *io, int strbase)
 {
-	/* 0x1dc1d0: a 16-byte record (name offset, data offset, size, child count), then
-	 * the children depth first. The root keeps its own name. */
+	/* 0x1dc1d0; 0x1dd7c0 (release): a 16-byte record (name offset, data offset, size, child
+	 * count), then the children depth first. The root keeps its own name. */
 	struct KEY
 	{
 		s32 m_name;
 		s32 m_offset;
 		s32 m_size;
-		u32 m_count;
+		s32 m_count; /* release: tested signed (bgez, 0x1dd834 (release)); the prototype's loop ran on it unsigned */
 	} rec;
 
 	io->fread(&rec, sizeof(KEY));
@@ -127,7 +163,15 @@ bool zar::CKey::Read(zar::CZAR *archive, CIO *io, int strbase)
 		m_size = rec.m_size;
 	}
 
-	for (u32 count = rec.m_count; count != 0; count--)
+	s32 count = rec.m_count;
+
+	if (count < 0)
+		count = 0;
+
+	if (count != 0)
+		reserve(count);
+
+	while (count-- != 0)
 	{
 		CKey* child = archive->NewKey(NULL);
 		child->Read(archive, io, strbase);
@@ -138,6 +182,7 @@ bool zar::CKey::Read(zar::CZAR *archive, CIO *io, int strbase)
 }
 
 /* @socom-skeleton body FindKey__Q23zar4CKeyFPCc */
+/* release 0x1dd6f0: deviating; source unchanged; the loop runs over the child vector inline (was list iterator calls); the same size -1 test and strcasecmp */
 namespace zar {
 CKey* CKey::FindKey(const char* name)
 {
@@ -237,6 +282,7 @@ bool CZAR::Fetch(const char* name, char** buf)
 }
 
 /* @socom-skeleton body FetchString__Q23zar4CZARFPCcPci */
+/* release 0x1dd270: deviating; seeks to m_data_start plus the key's offset (was the offset alone) */
 int zar::CZAR::FetchString(const char *name, char *buf, int size)
 {
 	/* 0x1dbc70: returns the string's size, or 0 if it is missing or longer than size. */
@@ -261,7 +307,8 @@ int zar::CZAR::FetchString(const char *name, char *buf, int size)
 	{
 		if (key->m_size != 0)
 		{
-			success = m_pFile->fseek(key->m_offset, SEEK_SET) == (size_t)key->m_offset;
+			/* the release counts the key's offset from the data area (0x1dd32c (release)) */
+			success = m_pFile->fseek(m_data_start + key->m_offset, SEEK_SET) == (size_t)(m_data_start + key->m_offset);
 
 			if (success && key->m_size >= length)
 			{
@@ -277,6 +324,7 @@ int zar::CZAR::FetchString(const char *name, char *buf, int size)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPvi */
+/* release 0x1dd120: deviating; seeks to m_data_start plus the key's offset (was the offset alone) */
 bool zar::CZAR::Fetch(const char *name, void *buf, int size)
 {
 	/* 0x1dbb30 */
@@ -292,7 +340,7 @@ bool zar::CZAR::Fetch(const char *name, void *buf, int size)
 	{
 		if (key->m_size != 0)
 		{
-			success = m_pFile->fseek(key->m_offset, SEEK_SET) == (size_t)key->m_offset;
+			success = m_pFile->fseek(m_data_start + key->m_offset, SEEK_SET) == (size_t)(m_data_start + key->m_offset); /* 0x1dd1c0 (release) */
 
 			if (success && key->m_size >= size)
 			{
@@ -337,10 +385,12 @@ bool zar::CZAR::Fetch(const char *name, int (*callback)(zar::CZAR &, int, void *
 }
 
 /* @socom-skeleton body FetchAll__Q23zar4CZARFPFRQ23zar4CZARPCcPviPv_iPv */
-bool zar::CZAR::FetchAll(int (*callback)(zar::CZAR &, const char *, void *, int, void *), void *context)
+/* release 0x1dce90: deviating; returns the count of keys whose callback result was in range (was count != 0); the children walked as a vector inline */
+s32 zar::CZAR::FetchAll(int (*callback)(zar::CZAR &, const char *, void *, int, void *), void *context)
 {
-	/* 0x1db880: every key of the open key, each positioned and handed over in place
-	 * (FetchLIP); true when any callback result was in range */
+	/* 0x1db880; 0x1dce90 (release): every key of the open key, each positioned and handed over
+	 * in place (FetchLIP); the count of callback results in range. The seek leaves out
+	 * m_data_start in both executables, as FetchLIP does */
 	s32 count = 0;
 	CKey *dir = GetOpenKey();
 
@@ -368,56 +418,17 @@ bool zar::CZAR::FetchAll(int (*callback)(zar::CZAR &, const char *, void *, int,
 			count++;
 	}
 
-	return count != 0;
+	return count;
 }
 
 /* @socom-skeleton body Insert__Q23zar4CZARFPCci */
-namespace zar {
-CKey* CZAR::Insert(const char* name, s32 value)
-	{
-		CKey* newKey = NewKey(name);
-		CKey* openKey = GetOpenKey();
-
-		bool insertionSuccess = Insert(newKey, &value, sizeof(value));
-
-		if (!insertionSuccess && newKey)
-		{
-			delete newKey;
-			newKey = NULL;
-		}
-		else
-		{
-			openKey->InsertKey(newKey);
-		}
-
-		return newKey;
-	}
-}
+/* release: removed; no caller is left: CSubMesh::Write and CMesh::Write (zVisual), its only callers, are removed in the release */
 
 /* @socom-skeleton body Insert__Q23zar4CZARFPCcUi */
-namespace zar {
-CKey* CZAR::Insert(const char* name, u32 value)
-	{
-		CKey* newKey = NewKey(name);
-		CKey* openKey = GetOpenKey();
-
-		bool insertionSuccess = Insert(newKey, &value, sizeof(value));
-
-		if (!insertionSuccess && newKey)
-		{
-			delete newKey;
-			newKey = NULL;
-		}
-		else
-		{
-			openKey->InsertKey(newKey);
-		}
-
-		return newKey;
-	}
-}
+/* release: removed; no caller is left: CSubMesh::Write (zVisual), its only caller, is removed in the release */
 
 /* @socom-skeleton body Insert__Q23zar4CZARFPCcPCvi */
+/* release 0x1dcdd0: deviating; source unchanged; the bytes are equal, a failed key is destroyed by 0x1d9a70 (release) (was list_imp<PCv>'s destructor) */
 zar::CKey * zar::CZAR::Insert(const char *name, const void *buf, int size)
 	{
 		CKey* newKey = NewKey(name);
@@ -439,55 +450,114 @@ zar::CKey * zar::CZAR::Insert(const char *name, const void *buf, int size)
 	}
 
 /* @socom-skeleton body Insert__Q23zar4CZARFPQ23zar4CKeyPCvi */
+/* release 0x1dca70: deviating; the data no longer goes to the archive's stream: to the temp file when one is open, else to the write buffer (0x1d9780 (release)); the key's offset is the position in that store; the padding is one buffer of 'P' / 0xaf; line tags 393 / 408 / 442 / 451 (were 371 / 375) */
 bool zar::CZAR::Insert(zar::CKey *key, const void *buf, int size)
 	{
-		/* 0x1db410: the data at the end of the file (a secured archive writes an inverted copy),
-		 * the key gets its offset and size, then padding to m_data_padded ('P', inverted 0xaf
-		 * when secured). Was: a secured archive inverted the caller's buffer in place and wrote
+		/* 0x1db410; 0x1dca70 (release): the data (a secured archive writes an inverted copy) is
+		 * collected in the temp file or the write buffer, which WriteDirectory copies after the
+		 * directory; the key gets its offset and size, then padding to m_data_padded ('P',
+		 * inverted 0xaf when secured). Was (prototype): the data went to the end of the archive's
+		 * own stream; and before that the port inverted the caller's buffer in place and wrote
 		 * nothing (the card saves: CRdrFile::Insert then read its own buffer inverted) */
+		bool ok = false;
+
 		if (buf == NULL || size <= 0)
-			return false;
+			return ok;
 
-		s32 position = m_pFile->fseek(0, SEEK_END);
+		s32 position = m_tmp_file != NULL ? m_tmp_file->fseek(0, SEEK_END) : 0;
+		ok = position != -1;
 
-		if (position == -1)
-			return false;
+		if (!ok)
+			return ok;
 
-		bool ok;
+		s32 offset = 0; /* the write buffer's fill before this key's data */
 
 		if (m_bSecure)
 		{
-			unsigned char* copy = (unsigned char*)_calloc(1, size, "zar_search.cpp", 371);
+			unsigned char* copy = (unsigned char*)_calloc(1, size, "zar_search.cpp", 393); /* prototype: line 371 */
 			memcpy(copy, buf, size);
 
-			for (s32 i = 0; i < size; i++)
-				copy[i] = ~copy[i];
+			/* the inversion as zar.h's ZAR_SECURE spells it: m_bSecure tested again, eight bytes a
+			 * step while more than eight are left, then one at a time (0x1dcb30 (release)) */
+			if (m_bSecure && 0 < size)
+			{
+				int i = 0;
 
-			ok = (s32)m_pFile->fwrite(copy, size) == size;
-			_free(copy, "zar_search.cpp", 375);
+				if (8 < size)
+				{
+					do
+					{
+						unsigned char* byte = copy + i;
+						i += 8;
+						byte[0] = ~byte[0];
+						byte[1] = ~byte[1];
+						byte[2] = ~byte[2];
+						byte[3] = ~byte[3];
+						byte[4] = ~byte[4];
+						byte[5] = ~byte[5];
+						byte[6] = ~byte[6];
+						byte[7] = ~byte[7];
+					} while (i < size - 8);
+				}
+
+				for (; i < size; i++)
+					copy[i] = ~copy[i];
+			}
+
+			if (m_tmp_file != NULL)
+			{
+				m_tmp_file->fwrite(copy, size); /* 0x1dcc04 (release): the result is not tested on this path */
+			}
+			else
+			{
+				offset = m_write_buffer != NULL ? m_write_buffer->m_size : 0;
+				ok = BufferWrite(copy, size) == size;
+			}
+
+			_free(copy, "zar_search.cpp", 408); /* prototype: line 375 */
 		}
 		else
 		{
-			ok = (s32)m_pFile->fwrite(buf, size) == size;
+			if (m_tmp_file != NULL)
+			{
+				ok = (s32)m_tmp_file->fwrite(buf, size) == size;
+			}
+			else
+			{
+				offset = m_write_buffer != NULL ? m_write_buffer->m_size : 0;
+				ok = BufferWrite(buf, size) == size;
+			}
 		}
 
 		if (!ok)
-			return false;
+			return ok;
 
-		key->m_offset = position;
+		key->m_offset = m_tmp_file != NULL ? position : offset;
 		key->m_size = size;
 
-		s32 keyPad = size % m_data_padded;
+		u32 keyPad = (u32)size % m_data_padded;
 		u32 padCount = keyPad != 0 ? m_data_padded - keyPad : 0;
-		char padChar = m_bSecure ? (char)0xaf : 'P';
 
-		for (u32 i = 0; i < padCount; i++)
-			m_pFile->fwrite(&padChar, 1);
+		if (padCount != 0)
+		{
+			char padChar = m_bSecure ? (char)0xaf : 'P';
+			char* padding = (char*)_malloc(padCount, "zar_search.cpp", 442);
+			memset(padding, padChar, padCount);
 
-		return true;
+			if (m_tmp_file != NULL)
+				m_tmp_file->fwrite(padding, padCount);
+			else
+				BufferWrite(padding, padCount);
+
+			if (padding != NULL)
+				_free(padding, "zar_search.cpp", 451);
+		}
+
+		return ok;
 	}
 
 /* @socom-skeleton body Unsecurify__Q23zar4CZARFPvi */
+/* release 0x1dc9a0: deviating; source unchanged; m_bSecure at +0xb1 (was +0xa1: the CZAR layout) */
 void zar::CZAR::Unsecurify(void *buf, int size)
 {
 	/* 0x1db340 */
@@ -499,6 +569,7 @@ void zar::CZAR::Unsecurify(void *buf, int size)
 }
 
 /* @socom-skeleton body Securify__Q23zar4CZARFPvi */
+/* release 0x1dc8d0: deviating; source unchanged; m_bSecure at +0xb1 (was +0xa1: the CZAR layout) */
 void zar::CZAR::Securify(void *buf, int size)
 {
 	/* 0x1db270 */
@@ -510,6 +581,7 @@ void zar::CZAR::Securify(void *buf, int size)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPQ23zar4CKeyPviUi */
+/* release 0x1dc6f0: deviating; seeks to m_data_start plus the key's offset (was the offset alone); m_bSecure at +0xb1 in the inline Unsecurify */
 bool zar::CZAR::Fetch(zar::CKey *key, void *buf, int size, unsigned int)
 {
 	/* 0x1db0a0 */
@@ -519,7 +591,7 @@ bool zar::CZAR::Fetch(zar::CKey *key, void *buf, int size, unsigned int)
 	{
 		if (key->m_size != 0)
 		{
-			success = m_pFile->fseek(key->m_offset, SEEK_SET) == (size_t)key->m_offset;
+			success = m_pFile->fseek(m_data_start + key->m_offset, SEEK_SET) == (size_t)(m_data_start + key->m_offset); /* 0x1dc778 (release) */
 
 			if (success && key->m_size >= size)
 			{

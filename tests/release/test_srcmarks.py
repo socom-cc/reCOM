@@ -397,3 +397,53 @@ def test_object_definitions_are_told_from_uses():
     facts.tree, facts.root = FakeTree(), tree_root
     assert facts.defines_name("counter") == "src/x.cpp:6"
     assert facts.defines_name("@1199") is None
+
+
+# rows without source of their own (no definition fence at the base)
+
+TEMPLATE = "clear__Q23std40__vector_deleter<i,Q23std11allocator<i>>Fv"
+IMPLICIT = "__dt__8CKeyRingFv"
+EXTRA_ROWS = [("0x30e000", "deviating", "0x2f7000", TEMPLATE), ("-", "removed", "0x2f7080", "__dt__Q23std7list<i>Fv"),
+              ("0x30e100", "deviating", "0x2f7100", IMPLICIT)]
+
+
+def fenceless_check(tmp, capsys, source=CLEAN, files=None):
+    root, base = make_tree(tmp, source=source, files=files)
+    extra = "".join(f"{r}\t4\t{c}\t{p}\t4\t{s}\t{OWNER}\n" for r, c, p, s in EXTRA_ROWS)
+    with (root / srcmarks.MAP).open("a", encoding="utf-8") as handle:
+        handle.write(extra)
+    code = srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base-dir", str(base)])
+    return code, json.loads(capsys.readouterr().out)["modules"]["gamez/zValve"]
+
+
+def test_rows_without_a_fence_at_the_base_are_notes(tmp_path, capsys):
+    files = {"src/gamez/zOther/s.cpp": "/* @socom-artifact emits main socom:function:0x2f7000 */\n" + STRANGER}
+    code, result = fenceless_check(tmp_path, capsys, files=files)
+    assert (code, result["findings"]) == (0, [])
+    assert result["marked"]["without source"] == 3
+    assert (f"{TEMPLATE} (deviating, release 0x30e000): without source (no definition fence in src/ at the base: "
+            "a compiler-made instance or member); its @socom-artifact emits line stays at src/gamez/zOther/s.cpp"
+            in result["notes"])
+    assert any(n.startswith("__dt__Q23std7list<i>Fv (removed): without source") for n in result["notes"])
+
+
+def test_a_fence_deleted_since_the_base_stays_a_finding(tmp_path, capsys):
+    source = CLEAN.replace("/* @socom-skeleton body MakeCallbacks__6CValveF11VALVE_STATE */\n"
+                           "/* release 0x30d7e0: deviating; source unchanged; the debugValve call dropped */\n", "")
+    code, result = fenceless_check(tmp_path, capsys, source=source)
+    assert code == 1
+    assert ("MakeCallbacks__6CValveF11VALVE_STATE (deviating, release 0x30d7e0): no definition fence in src/ "
+            "(the base has one)") in result["findings"]
+    assert any("gone or out of order: /* @socom-skeleton body MakeCallbacks" in f for f in result["findings"])
+
+
+def test_a_fenceless_row_the_module_now_defines_is_a_finding(tmp_path, capsys):
+    code, result = fenceless_check(tmp_path, capsys, source=CLEAN + "CKeyRing::~CKeyRing()\n{\n}\n")
+    assert code == 1 and result["findings"] == [
+        f"{IMPLICIT} (deviating, release 0x30e100): no fence at the base and none now, but src/ defines it at "
+        "src/gamez/zValve/a.cpp:41 without a mark"]
+    header = HEADER + "class CKeyRing\n{\npublic:\n\t~CKeyRing() { }\n};\n"
+    code, result = fenceless_check(tmp_path / "b", capsys, files={"src/gamez/zValve/zvalve.h": header})
+    assert code == 1 and result["findings"] == [
+        f"{IMPLICIT} (deviating, release 0x30e100): no fence at the base and none now, but src/ defines it at "
+        "src/gamez/zValve/zvalve.h:11 without a mark"]

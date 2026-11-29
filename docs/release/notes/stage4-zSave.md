@@ -60,5 +60,5 @@ None.
 
 ## Open points
 
-- The three bodies still pass four arguments to `Open`, the prototype's, until zArchive's header
-  is changed; the marks say so.
+- The three `Open` calls pass the fifth argument (false) and the `Load` walks follow the
+  vector: done with zArchive, 2026-11-28 (`notes/stage4-zArchive.md`).

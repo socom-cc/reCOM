@@ -2174,7 +2174,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1d9620	104	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zAnim
 0x1d9690	168	exact	0x1d7f40	168	__dt__Q23std70__vector_deleter<14CCharacterWeap,Q23std27allocator<14CCharacterWeap>>Fv	authored	-	src/gamez/zAnim/zanim_menu.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1d9740	64	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	settled	owner-settled	-
-0x1d9780	432	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x1d9780	432	new	-	-	-	-	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	owner-settled	-
 0x1d9930	316	deviating	0x1d7ff0	316	NewKey__Q23zar4CZARFPCc	authored	-	src/gamez/zArchive/zar_main.cpp	0.861	1.000	1.000	+0	call	imm-only	-
 0x1d9a70	104	new	-	-	-	-	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zArchive
 0x1d9ae0	108	deviating	0x1d8130	108	__dt__Q23zar4CKeyFv	authored	-	src/gamez/zArchive/zar_main.cpp	1.000	1.000	1.000	+0	settled	call-conflict	-

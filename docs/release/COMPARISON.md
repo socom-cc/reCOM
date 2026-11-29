@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6325 | 2913 | 49 | 573 | 419 | 1257400 | 1708444 | 24476 | 131512 | 82628 |
 | authored (by prototype classification) | 3772 | 2559 | 1 | 0 | 233 | 690736 | 1548324 | 140 | 0 | 49256 |
-| authored, with new functions placed in authored modules | 3772 | 2559 | 1 | 425 | 233 | 690736 | 1548324 | 140 | 105788 | 49256 |
+| authored, with new functions placed in authored modules | 3772 | 2559 | 1 | 426 | 233 | 690736 | 1548324 | 140 | 106220 | 49256 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
@@ -119,12 +119,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zRender | 36 | 21 | 0 | 1 | 2 | 6388 | 18152 | 0 | 8 | 332 |
 | (provider: RSA) | 16 | 17 | 1 | 14 | 8 | 3012 | 6692 | 1100 | 5144 | 2252 |
 | gamez/zCharacter | 45 | 20 | 0 | 3 | 0 | 7604 | 12900 | 0 | 324 | 0 |
+| gamez/zArchive | 32 | 39 | 0 | 4 | 10 | 4948 | 11284 | 0 | 772 | 812 |
 | gamez/zInput | 24 | 23 | 0 | 2 | 12 | 1312 | 10548 | 0 | 16 | 2004 |
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
-| gamez/zArchive | 32 | 39 | 0 | 3 | 10 | 4948 | 11284 | 0 | 340 | 812 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 21 | 1 | 9 | 3 | 2100 | 8804 | 140 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 51 | 0 | 0 | 0 | 0 | 10376 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 0 | 9944 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
@@ -352,7 +352,7 @@ deviating). 327 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
-| 0x1d9780 | new | callers: Insert(CKey*,...) only; zar_main.cpp lines 1108/1109 | socom-release-check-z1 | 2026-11-25 | - |
+| 0x1d9780 | new | callers: Insert(CKey*,...) only (0x1dcc40, 0x1dccb4, 0x1dcd78); file tag "zar_main.cpp" (0x4642d8) lines 1108/1109; first function of the zArchive run, after zanim_menu.cpp's last template 0x1d9740, before NewKey 0x1d9930 | socom-release-stage4-check-k5 | 2026-11-28 | src/gamez/zArchive/zar_main.cpp |
 | removed | 0x1d9910 | out-of-line copy only called by ReOpen, which now calls Open; inline in Open, CZAR, ~CZAR (zar_main.cpp lines 102/109) | socom-release-check-z1 | 2026-11-25 | - |
 | 0x1d9a70 | new | call sites of the CKey destructor in NewKey, ~CZAR, Insert | socom-release-check-z1 | 2026-11-25 | - |
 | 0x1d9ae0 | 0x1d8130 | call sites in insert +0x4e0, reserve +0x190 | socom-release-check-z1 | 2026-11-25 | - |

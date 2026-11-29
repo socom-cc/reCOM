@@ -115,21 +115,51 @@ void zar::CZAR::DoMemAlign(bool memalign)
 }
 
 /* @socom-skeleton body __ct__Q23zar4CZARFPCcP3CIO */
+/* release 0x1db500: deviating; the new members zeroed (temp file +0x18, write buffer +0x30, data position +0x2c), the 100-byte HEAD at +0x34 with version 0x20002 (was the 96-byte TAIL, 0x20001), SetFilename's body inline (the function is gone; _free / _strdup line tags 102 / 109, were 89 / 96) */
 namespace zar {
 CZAR::CZAR(const char* name, CIO* io)
 {
-	/* 0x1d9c50 */
+	/* 0x1d9c50; 0x1db500 (release) */
 	m_pFileAlloc = NULL;
+	m_tmp_file = NULL;
 	m_databuffer = NULL;
 	m_root = NULL;
 	m_stable = NULL;
 	m_filename = NULL;
 	m_bCompress = false;
 	m_bSecure = false;
-	memset(&m_tail, 0, sizeof(TAIL));
-	m_tail.version = ZAR_VERSION_1;
+	memset(&m_head, 0, sizeof(HEAD));
+	m_head.version = ZAR_VERSION_2;
 	m_stable = new CSTable(0, 1024);
-	SetFilename(name); /* inline in the binary (0x1d9d14) */
+	m_write_buffer = NULL;
+	m_data_start = 0;
+
+	/* SetFilename(name), inline in both executables (0x1d9d14; 0x1db5dc (release)); the
+	 * release has no out-of-line copy left */
+	{
+		bool same = false;
+
+		if (m_filename != NULL && m_filename != DEFAULT_ZAR_NAME)
+		{
+			if (m_filename == name)
+			{
+				same = true;
+			}
+			else
+			{
+				_free(m_filename, "zar_main.cpp", 102); /* prototype: line 89 */
+				m_filename = NULL;
+			}
+		}
+
+		if (!same)
+		{
+			if (name == NULL || name == DEFAULT_ZAR_NAME)
+				m_filename = const_cast<char*>(DEFAULT_ZAR_NAME);
+			else
+				m_filename = _strdup(name, "zar_main.cpp", 109); /* prototype: line 96 */
+		}
+	}
 
 	if (io == NULL)
 		io = m_pFileAlloc = new CFileIO();
@@ -141,11 +171,12 @@ CZAR::CZAR(const char* name, CIO* io)
 }
 
 /* @socom-skeleton body __dt__Q23zar4CZARFv */
+/* release 0x1db380: deviating; Close() is called (the prototype has it inline), SetFilename's body inline (line tags 102 / 109, were 89 / 96), the root deleted through 0x1d9a70 (release), the stack destroyed as a vector */
 namespace zar {
 CZAR::~CZAR()
 {
-	/* 0x1d99a0 */
-	Close(); /* inline in the binary */
+	/* 0x1d99a0; 0x1db380 (release) */
+	Close(); /* inline in the prototype; a call in the release (0x1db3a8 (release)) */
 	delete m_stable;
 
 	{
@@ -154,7 +185,34 @@ CZAR::~CZAR()
 		std::swap(m_key_buffer, empty);
 	}
 
-	SetFilename(DEFAULT_ZAR_NAME); /* inline in the binary (0x1d9b38) */
+	/* SetFilename(DEFAULT_ZAR_NAME), inline in both executables (0x1d9b38; 0x1db3e4
+	 * (release)) */
+	{
+		const char* name = DEFAULT_ZAR_NAME;
+		bool same = false;
+
+		if (m_filename != NULL && m_filename != DEFAULT_ZAR_NAME)
+		{
+			if (m_filename == name)
+			{
+				same = true;
+			}
+			else
+			{
+				_free(m_filename, "zar_main.cpp", 102); /* prototype: line 89 */
+				m_filename = NULL;
+			}
+		}
+
+		if (!same)
+		{
+			if (name == NULL || name == DEFAULT_ZAR_NAME)
+				m_filename = const_cast<char*>(DEFAULT_ZAR_NAME);
+			else
+				m_filename = _strdup(name, "zar_main.cpp", 109); /* prototype: line 96 */
+		}
+	}
+
 	m_filename = const_cast<char*>(DELETED_ZAR_NAME);
 	delete m_root;
 	m_root = NULL;
@@ -162,25 +220,7 @@ CZAR::~CZAR()
 }
 
 /* @socom-skeleton body SetFilename__Q23zar4CZARFPCc */
-namespace zar {
-void CZAR::SetFilename(const char* name)
-{
-	/* 0x1d9910 */
-	if (m_filename != NULL && m_filename != DEFAULT_ZAR_NAME)
-	{
-		if (m_filename == name)
-			return;
-
-		_free(m_filename, "zar_main.cpp", 89);
-		m_filename = NULL;
-	}
-
-	if (name == NULL || name == DEFAULT_ZAR_NAME)
-		m_filename = const_cast<char*>(DEFAULT_ZAR_NAME);
-	else
-		m_filename = _strdup(name, "zar_main.cpp", 96);
-}
-}
+/* release: removed; no out-of-line copy is left: ReOpen, its only caller, now calls Open, and Open, the constructor and the destructor have its body inline (zar_main.cpp lines 102 / 109 in the release); the body is written there */
 
 /* @socom-skeleton body CloseKeepDir__Q23zar4CZARFv */
 namespace zar {
@@ -192,11 +232,12 @@ void CZAR::CloseKeepDir()
 }
 
 /* @socom-skeleton body Close__Q23zar4CZARFv */
+/* release 0x1db160: deviating; also closes and deletes the temp file, empties the root's children and the open-key stack by swapping each with an empty vector, and deletes the write buffer (its _free at line 1067) */
 namespace zar {
 void CZAR::Close()
 {
-	/* 0x1d97a0: write a modified directory back first, then drop the stream, the keys
-	 * and the string table. */
+	/* 0x1d97a0; 0x1db160 (release): write a modified directory back first, then drop the
+	 * streams, the keys, the string table and the write buffer. */
 	if (m_pFile != NULL && m_pFile->IsOpen() && (m_pFile->GetMode() & 6) != 0 && m_pFile->IsOpen() && m_modified)
 	{
 		WriteDirectory();
@@ -215,22 +256,54 @@ void CZAR::Close()
 		m_pFile->Close();
 	}
 
+	if (m_tmp_file != NULL)
+	{
+		m_tmp_file->Close();
+		delete m_tmp_file;
+		m_tmp_file = NULL;
+	}
+
 	{
 		CKeyVec empty;
 		m_key_buffer.clear();
 		std::swap(m_key_buffer, empty);
 	}
 
+	/* each vector cleared, then swapped with an empty one (the release stores size 0 twice
+	 * each, 0x1db29c / 0x1db2b8 and 0x1db2d0 / 0x1db2e0 (release)) */
 	m_root->erase(m_root->begin(), m_root->end());
+
+	{
+		CKeyRing empty;
+		m_root->clear();
+		m_root->swap(empty);
+	}
+
+	m_keys.clear();
+
+	{
+		CKeyRing empty;
+		m_keys.clear();
+		m_keys.swap(empty);
+	}
+
 	m_stable->Destroy();
+
+	if (m_write_buffer != NULL)
+	{
+		delete m_write_buffer;
+		m_write_buffer = NULL;
+	}
 }
 }
 
 /* @socom-skeleton body Close__Q23zar4CZARFb */
+/* release 0x1daf50: deviating; also closes and deletes the temp file and empties the root's children and the open-key stack by swapping each with an empty vector */
 namespace zar {
 void CZAR::Close(bool)
 {
-	/* 0x1d9680: Close() without the directory write-back; the flag is unused. */
+	/* 0x1d9680; 0x1daf50 (release): Close() without the directory write-back and without the
+	 * write buffer's release; the flag is unused. */
 	if (m_pFileAlloc != NULL)
 	{
 		m_pFileAlloc->Close();
@@ -243,6 +316,13 @@ void CZAR::Close(bool)
 		m_pFile->Close();
 	}
 
+	if (m_tmp_file != NULL)
+	{
+		m_tmp_file->Close();
+		delete m_tmp_file;
+		m_tmp_file = NULL;
+	}
+
 	{
 		CKeyVec empty;
 		m_key_buffer.clear();
@@ -250,76 +330,111 @@ void CZAR::Close(bool)
 	}
 
 	m_root->erase(m_root->begin(), m_root->end());
+
+	{
+		CKeyRing empty;
+		m_root->clear();
+		m_root->swap(empty);
+	}
+
+	m_keys.clear();
+
+	{
+		CKeyRing empty;
+		m_keys.clear();
+		m_keys.swap(empty);
+	}
+
 	m_stable->Destroy();
 }
 }
 
 /* @socom-skeleton body ReOpen__Q23zar4CZARFiUi */
+/* release 0x1daec0: deviating; when the stream is not open it only calls Open(m_filename, appver, mode, 16, false) (the prototype had Open's body inline) */
 unsigned char zar::CZAR::ReOpen(int appver, unsigned int mode)
 {
-	/* 0x1d9560 */
+	/* 0x1d9560; 0x1daec0 (release) */
 	if (m_pFile != NULL && m_pFile->IsOpen())
 		return true;
 
-	bool success = false;
-	char* name = m_filename;
-
-	if (name != NULL)
-	{
-		if (m_pFile == NULL)
-			m_pFile = m_pFileAlloc = new CFileIO();
-
-		success = m_pFile->Open(name, mode);
-
-		if (success)
-		{
-			SetFilename(name);
-			m_data_padded = 16;
-			success = ReadDirectory(appver, mode);
-
-			if (!success)
-			{
-				Close();
-				return success;
-			}
-
-			m_tail.appversion = appver;
-		}
-	}
-
-	return success;
+	return Open(m_filename, appver, mode, 16, false);
 }
 
 /* @socom-skeleton body Open__Q23zar4CZARFPCciUiUi */
+/* release 0x1dacb0: deviating; a fifth argument: when set (no release caller does) also opens <name up to '.'>_tmp.<rest> in a new CFileIO, mode 0x3c (strings "." 0x4642e8 and "_tmp." 0x4642f0 (release)); Close() is called on failure, no longer inline; SetFilename's body inline (lines 102 / 109) */
 namespace zar {
-bool CZAR::Open(const char* name, s32 version, u32 mode, size_t padded_size)
+bool CZAR::Open(const char* name, s32 version, u32 mode, size_t padded_size, bool tmp_file)
 {
-	/* 0x1d9200 */
+	/* 0x1d9200; 0x1dacb0 (release) */
+	bool success = false;
+
 	if (name == NULL)
 		return false;
 
 	if (m_pFile == NULL)
 		m_pFile = m_pFileAlloc = new CFileIO();
 
-	bool success = m_pFile->Open(name, mode);
+	success = m_pFile->Open(name, mode);
+
+	if (success)
+	{
+		/* SetFilename(name), inline in both executables (0x1dad44 (release)) */
+		bool same = false;
+
+		if (m_filename != NULL && m_filename != DEFAULT_ZAR_NAME)
+		{
+			if (m_filename == name)
+			{
+				same = true;
+			}
+			else
+			{
+				_free(m_filename, "zar_main.cpp", 102); /* prototype: line 89 */
+				m_filename = NULL;
+			}
+		}
+
+		if (!same)
+		{
+			if (name == NULL || name == DEFAULT_ZAR_NAME)
+				m_filename = const_cast<char*>(DEFAULT_ZAR_NAME);
+			else
+				m_filename = _strdup(name, "zar_main.cpp", 109); /* prototype: line 96 */
+		}
+
+		m_data_padded = padded_size;
+		success = ReadDirectory(version, mode);
+
+		if (!success)
+			Close(); /* inline in the prototype (0x1d9314-0x1d9448), a call in the release */
+		else
+			m_head.appversion = version;
+	}
 
 	if (!success)
 		return false;
 
-	SetFilename(name); /* inline in the binary */
-	m_data_padded = padded_size;
-	success = ReadDirectory(version, mode);
+	if (tmp_file && name != NULL)
+	{
+		/* the data goes to <name up to the first '.'>_tmp.<up to the next '.'> */
+		if (m_tmp_file == NULL)
+			m_tmp_file = new CFileIO();
 
-	if (success)
-		m_tail.appversion = version;
-	else
-		Close(); /* inline in the binary (0x1d9314-0x1d9448) */
+		char path[256];
+		char tmpname[256];
+		strcpy(path, name);
+		strcpy(tmpname, strtok(path, "."));
+		strcat(tmpname, "_tmp.");
+		strcat(tmpname, strtok(NULL, "."));
+		success = m_tmp_file->Open(tmpname, 0x3c);
+	}
 
 	return success;
 }
 }
 
 /* @socom-skeleton body CreateKey__Q23zar4CZARFPCc */
+/* release 0x1daa30: deviating; the open key is the back of the stack vector and the new key is pushed at its back (was the front of a list) */
 namespace zar {
 CKey* CZAR::CreateKey(const char* name)
 	{
@@ -329,26 +444,29 @@ CKey* CZAR::CreateKey(const char* name)
 			return NULL;
 
 		CKey* key = NewKey(name);
-		(m_keys.empty() ? m_root : m_keys.front())->InsertKey(key);
+		(m_keys.empty() ? m_root : m_keys.back())->InsertKey(key);
 
 		if (key != NULL)
-			m_keys.push_front(key);
+			m_keys.push_back(key);
 
 		return key;
 	}
 }
 
 /* @socom-skeleton body CloseKey__Q23zar4CZARFPQ23zar4CKey */
+/* release 0x1da9d0: deviating; pops the back of the stack vector (inline: size - 1), was the list's pop_front */
 namespace zar {
 void CZAR::CloseKey(CKey*)
 {
-	/* 0x1d8f00: pops the innermost open key whatever key is passed. */
+	/* 0x1d8f00: pops the innermost open key whatever key is passed. Both executables read the
+	 * top first when the key passed is NULL and drop the value (0x1d8f24; 0x1da9f0 (release)) */
 	if (!m_keys.empty())
-		m_keys.pop_front();
+		m_keys.pop_back();
 }
 }
 
 /* @socom-skeleton body OpenKey__Q23zar4CZARFPCc */
+/* release 0x1da900: deviating; looks in the back of the stack vector and pushes the key at its back (was the front of a list) */
 namespace zar {
 CKey* CZAR::OpenKey(const char* name)
 {
@@ -356,21 +474,22 @@ CKey* CZAR::OpenKey(const char* name)
 	CKey* key = NULL;
 
 	if (m_pFile != NULL && m_pFile->IsOpen())
-		key = (m_keys.empty() ? m_root : m_keys.front())->FindKey(name);
+		key = (m_keys.empty() ? m_root : m_keys.back())->FindKey(name);
 
 	if (key != NULL)
-		m_keys.push_front(key);
+		m_keys.push_back(key);
 
 	return key;
 }
 }
 
 /* @socom-skeleton body FindKey__Q23zar4CZARFPCc */
+/* release 0x1da890: deviating; the open key is the back of the stack vector (was the front of a list) */
 namespace zar {
 CKey* CZAR::FindKey(const char* name)
 {
 	/* 0x1d8dd0 */
-	CKey* key = m_keys.empty() ? m_root : m_keys.front();
+	CKey* key = m_keys.empty() ? m_root : m_keys.back();
 
 	if (key == NULL)
 		return NULL;
@@ -380,30 +499,33 @@ CKey* CZAR::FindKey(const char* name)
 }
 
 /* @socom-skeleton body OpenKey__Q23zar4CZARFPQ23zar4CKey */
+/* release 0x1da830: deviating; the key goes to the back of the stack vector (insert(end, 1, key)), was push_front on a list */
 namespace zar {
 CKey* CZAR::OpenKey(CKey* key)
 {
 	/* 0x1d8d60 */
 	if (key != NULL)
-		m_keys.push_front(key);
+		m_keys.push_back(key);
 
 	return key;
 }
 }
 
 /* @socom-skeleton body GetOpenKey__Q23zar4CZARFv */
+/* release 0x1da800: deviating; the open key is the back of the stack vector (was the front of a list); m_root at +0x98 */
 zar::CKey * zar::CZAR::GetOpenKey()
 {
 	/* 0x1d8d30 */
-	return m_keys.empty() ? m_root : m_keys.front();
+	return m_keys.empty() ? m_root : m_keys.back();
 }
 
 /* @socom-skeleton body GetSize__Q23zar4CZARFPCc */
+/* release 0x1da780: deviating; the open key is the back of the stack vector (was the front of a list); m_root at +0x98 */
 namespace zar {
 size_t CZAR::GetSize(const char* name)
 {
 	/* 0x1d8cd0 */
-	CKey* key = (m_keys.empty() ? m_root : m_keys.front())->FindKey(name);
+	CKey* key = (m_keys.empty() ? m_root : m_keys.back())->FindKey(name);
 
 	if (key == NULL)
 		return -1;
@@ -413,78 +535,91 @@ size_t CZAR::GetSize(const char* name)
 }
 
 /* @socom-skeleton body ReadDirectory__Q23zar4CZARFiUi */
+/* release 0x1da250: deviating; the 100-byte HEAD read at offset 0 (version 0x20002; template 0x4b42a0 (release), was the 96-byte TAIL template 0x49c010 at the end of the file), the string table and keys follow without a seek, the padding to the header's alignment skipped (fseek SEEK_CUR), the data read from there and its position kept in m_data_start; line tags 473 / 503 / 544 (were 347 / 367, 369 / 394, 396) */
 namespace zar {
 bool CZAR::ReadDirectory(s32 appver, u32 mode)
 {
-	/* 0x1d87b0: the directory (string table, then the key records) sits before the
-	 * 96-byte trailer at the end of the file; the data is everything before it. */
-	if (m_pFile == NULL || !m_pFile->IsOpen())
-		return false;
+	/* 0x1d87b0; 0x1da250 (release): the directory (the header, the string table, the key
+	 * records, padding to the header's alignment) comes first; the data follows it. */
+	bool success = false;
 
-	TAIL tail = {}; /* copied from a zeroed .bss template (0x49c010) */
-	bool success = true;
+	if (m_pFile == NULL || !m_pFile->IsOpen())
+		return success;
+
+	HEAD head = {}; /* copied from a zeroed .bss template (0x4b42a0 (release); the prototype's TAIL from 0x49c010) */
+	success = true;
 
 	if (m_pFile->GetSize() == 0)
 	{
 		/* an empty file starts a new archive */
-		m_tail = tail;
-		m_tail.version = ZAR_VERSION_1;
-		m_tail.appversion = appver;
+		m_head = head;
+		m_head.version = ZAR_VERSION_2;
+		m_head.appversion = appver;
 		m_modified = true;
 		m_pFile->fseek(0, SEEK_SET);
 		return success;
 	}
 
-	success = m_pFile->fseek(-(int)sizeof(TAIL), SEEK_END) != (size_t)-1;
+	success = m_pFile->fseek(0, SEEK_SET) != (size_t)-1;
 
 	if (success)
-		success = m_pFile->fread(&tail, sizeof(TAIL)) == sizeof(TAIL);
+		success = m_pFile->fread(&head, sizeof(HEAD)) == sizeof(HEAD);
 
-	Unsecurify(&tail, sizeof(TAIL));
+	Unsecurify(&head, sizeof(HEAD));
 
-	if (!success || tail.version != ZAR_VERSION_1)
+	if (!success)
 		return false;
 
-	m_tail = tail;
+	success = head.version == ZAR_VERSION_2;
 
-	if (m_pFile->fseek(m_tail.offset, SEEK_SET) == (size_t)-1)
+	if (!success)
 		return false;
 
-	int stable_size = m_tail.stable_size;
-	char* stable = (char*)_malloc(stable_size, "zar_main.cpp", 347);
+	m_head = head;
+
+	int stable_size = m_head.stable_size;
+	char* stable = (char*)_malloc(stable_size, "zar_main.cpp", 473); /* prototype: line 347 */
 	m_pFile->fread(stable, stable_size);
 	Unsecurify(stable, stable_size);
 	m_stable->Destroy();
 	m_stable->LoadTable(stable, stable_size, true);
 
 	/* key names are offsets into the string table as it was laid out when written */
-	int strbase = (int)stable - m_tail.stable_ofs;
+	int strbase = (int)stable - m_head.stable_ofs;
 
 	m_key_buffer.clear();
-	m_key_buffer.reserve(m_tail.key_count);
+	m_key_buffer.reserve(m_head.key_count);
 	m_root->erase(m_root->begin(), m_root->end());
 
-	{
-		CBufferIO keyio;
-		int keys_size = m_tail.key_count << 4;
-		void* keys;
+	CBufferIO keyio;
+	int keys_size = m_head.key_count << 4;
+	void* keys;
 
-		if (m_memalign)
-			keys = _memalign(64, keys_size, "zar_main.cpp", 367);
-		else
-			keys = _malloc(keys_size, "zar_main.cpp", 369);
+	/* both on line 503 in the release (prototype: 367 and 369) */
+	if (m_memalign)
+		keys = _memalign(64, keys_size, "zar_main.cpp", 503);
+	else
+		keys = _malloc(keys_size, "zar_main.cpp", 503);
 
-		m_pFile->fread(keys, keys_size);
-		Unsecurify(keys, keys_size);
-		keyio.Open(keys, keys_size);
-		success = m_root->Read(this, &keyio, strbase);
-		keyio.Close();
-	}
+	m_pFile->fread(keys, keys_size);
+	Unsecurify(keys, keys_size);
+	keyio.Open(keys, keys_size);
+	success = m_root->Read(this, &keyio, strbase);
+	keyio.Close();
+
+	/* skip the padding WriteDirectory put after the key records (signed division) */
+	int dir_size = keys_size + stable_size + (int)sizeof(HEAD);
+	int rest = dir_size % m_head.m_alignment;
+	int pad = rest != 0 ? m_head.m_alignment - rest : 0;
+	m_pFile->fseek(pad, SEEK_CUR);
 
 	if ((mode & 0x20) != 0)
-		return success; /* streamed: the data stays on the file */
+	{
+		m_data_start = pad + dir_size; /* streamed: the data stays on the file */
+		return success;
+	}
 
-	m_databuffer_size = m_tail.offset;
+	m_databuffer_size = m_head.offset;
 
 	if (m_databuffer_size == 0)
 		return success;
@@ -496,12 +631,12 @@ bool CZAR::ReadDirectory(s32 appver, u32 mode)
 	socom_port_menu_zar_request(m_databuffer_size);
 #endif
 	if (m_memalign)
-		m_databuffer = _memalign(64, m_databuffer_size, "zar_main.cpp", 394);
+		m_databuffer = _memalign(64, m_databuffer_size, "zar_main.cpp", 544); /* prototype: line 394 */
 	else
-		m_databuffer = _malloc(m_databuffer_size, "zar_main.cpp", 396);
+		m_databuffer = _malloc(m_databuffer_size, "zar_main.cpp", 544); /* prototype: line 396 */
 
-	m_pFile->fseek(0, SEEK_SET);
-	m_pFile->fread(m_databuffer, m_databuffer_size);
+	m_data_start = pad + dir_size;
+	m_pFile->fread(m_databuffer, m_databuffer_size); /* from the current position: the data follows the padding */
 	Unsecurify(m_databuffer, m_databuffer_size);
 
 	if (m_pFileAlloc != NULL)
@@ -516,6 +651,7 @@ bool CZAR::ReadDirectory(s32 appver, u32 mode)
 		m_pFileAlloc = io;
 		m_pFile = io;
 		io->Open(m_databuffer, m_databuffer_size);
+		m_data_start = 0;
 	}
 
 	return success;
@@ -523,6 +659,7 @@ bool CZAR::ReadDirectory(s32 appver, u32 mode)
 }
 
 /* @socom-skeleton body ReleaseDataBuffer__Q23zar4CZARFv */
+/* release 0x1da1e0: deviating; source unchanged; m_databuffer at +0x1c (was +0x18: the CZAR layout) */
 namespace zar {
 void* CZAR::ReleaseDataBuffer()
 {
@@ -542,6 +679,7 @@ void* CZAR::ReleaseDataBuffer()
 }
 
 /* @socom-skeleton body fixupKey__Q23zar4CKeyFP7CSTablePv */
+/* release 0x1da0a0: deviating; source unchanged; the walk goes over the children's vectors; the release inlines the recursion one level deeper (key, children, grandchildren, then the call) */
 void zar::CKey::fixupKey(CSTable *table, void *keyPtr)
 	{
 		CKey* key = static_cast<CKey*>(keyPtr); /* port: the body was written for a CKey* parameter */
@@ -563,6 +701,7 @@ void zar::CKey::fixupKey(CSTable *table, void *keyPtr)
 	}
 
 /* @socom-skeleton body _countKeys__FPQ23zar4CKey */
+/* release 0x1d9f70: deviating; source unchanged; the same three nested loops and the recursion, over the children's vectors (data and size read inline, was list iterator calls) */
 s32 _countKeys(zar::CKey* key)
 {
     s32 count = 1;
@@ -605,63 +744,96 @@ s32 _countKeys(zar::CKey* key)
 }
 
 /* @socom-skeleton body WriteDirectory__Q23zar4CZARFv */
+/* release 0x1d9b50: deviating; the directory first: version 0x20002, the alignment and the data size into the HEAD, header (100 bytes), string table, key records, padding ('P' / 0xaf) up to m_data_padded, then the data from the temp file (16 MB chunks) or the write buffer; returns false; line tags 844 / 848 / 870 / 875 / 886 */
 namespace zar {
 bool CZAR::WriteDirectory()
 	{
-		bool success = false;
-
-		if (!m_pFile)
+		/* 0x1d81a0; 0x1d9b50 (release). Was: the string table, the key records and the 96-byte
+		 * trailer appended at the end of the data already in the file */
+		if (m_pFile == NULL || !m_pFile->IsOpen())
 			return false;
 
-		if (!m_pFile->IsOpen())
-			return false;
-
-		/* 0x1d81a0: one seek to the end; when it fails the archive is still marked unmodified */
-		u32 pos = m_pFile->fseek(0, SEEK_END);
-		success = pos != (u32)-1;
-
-		if (!success)
-		{
-			m_modified = false;
-			return false;
-		}
-
-		m_tail.version = ZAR_VERSION_1;
-		m_tail.offset = m_pFile->ftell();
-		m_tail.key_count = _countKeys(m_root);
+		m_head.version = ZAR_VERSION_2;
+		m_head.key_count = _countKeys(m_root); /* inline one level in the release (0x1d9bb0 (release)) */
 		m_stable->Pack(CKey::fixupKey, m_root);
-		m_tail.stable_size = m_stable->m_bytes;
-		m_tail.stable_ofs = (s32)m_stable->m_buffer;
+		m_head.m_alignment = m_data_padded;
+		m_head.stable_size = m_stable->m_bytes;
+		m_head.stable_ofs = (s32)m_stable->m_buffer;
+		m_head.offset = m_write_buffer != NULL ? m_write_buffer->m_size : 0; /* the size of the data area */
 
-		if (!m_bSecure)
+		Securify(&m_head, sizeof(HEAD));
+		m_pFile->fwrite(&m_head, sizeof(HEAD));
+		Unsecurify(&m_head, sizeof(HEAD));
+
+		if (m_bSecure)
 		{
-			m_pFile->fwrite(m_stable->m_buffer, m_stable->m_bytes);
+			int size = m_stable->m_bytes;
+			void* array = _calloc(1, size, "zar_main.cpp", 844); /* prototype: line 530 */
+			memcpy(array, m_stable->m_buffer, size);
+			Securify(array, size);
+			m_pFile->fwrite(array, size);
+			_free(array, "zar_main.cpp", 848); /* prototype: line 534 */
 		}
 		else
 		{
-			void* array = zcalloc(1, m_stable->m_bytes);
-			memcpy(array, m_stable->m_buffer, m_stable->m_bytes);
-
-			Securify(array, m_stable->m_bytes);
-
-			m_pFile->fwrite(array, m_stable->m_bytes);
-
-			zfree(array);
+			m_pFile->fwrite(m_stable->m_buffer, m_stable->m_bytes);
 		}
 
 		m_root->Write(this);
-		Securify(&m_tail, sizeof(TAIL));
 
-		m_pFile->fwrite(&m_tail, sizeof(TAIL));
-		Unsecurify(&m_tail, sizeof(TAIL));
+		/* pad the directory to the data alignment (signed division in the release) */
+		int stable_size = m_stable->m_bytes;
+		int dir_size = stable_size + (int)sizeof(HEAD) + m_root->CountKeys(true) * CKey::GetRecordSize();
+		int rest = dir_size % (int)m_data_padded;
+		int pad = rest != 0 ? (int)m_data_padded - rest : 0;
+
+		if (pad != 0)
+		{
+			char padChar = m_bSecure ? (char)0xaf : 'P';
+			char* padding = (char*)_malloc(pad, "zar_main.cpp", 870);
+			memset(padding, padChar, pad);
+			m_pFile->fwrite(padding, pad);
+
+			if (padding != NULL)
+				_free(padding, "zar_main.cpp", 875);
+		}
+
+		if (m_tmp_file != NULL)
+		{
+			/* copy the data over from the temp file, 16 MB at a time; the release never frees
+			 * the chunk buffer (kept; no release caller opens a temp file) */
+			int left = m_tmp_file->fseek(0, SEEK_END);
+			void* chunk = _calloc(0x1000000, 1, "zar_main.cpp", 886);
+			m_tmp_file->fseek(0, SEEK_SET);
+
+			while (left > 0)
+			{
+				u32 count = (u32)left <= 0x1000000 ? (u32)left : 0x1000000;
+				m_tmp_file->fread(chunk, count);
+				m_pFile->fwrite(chunk, count);
+				left -= 0x1000000;
+			}
+		}
+		else if (m_write_buffer != NULL && m_write_buffer->m_data != NULL)
+		{
+			m_pFile->fwrite(m_write_buffer->m_data, m_write_buffer->m_size);
+		}
 
 		m_modified = false;
-
-		return true;
+		return false; /* release: 0 on every path (the prototype returned true once written) */
 	}
 }
 
+/* release 0x1d9a70: new */
+/* A compiler-made copy of a key's destructor with the child vector's destructor inline (frees
+ * the array at +0x8, then deletes the key when asked): the release runs it where a key is
+ * deleted (NewKey's temporaries 0x1d99b4 / 0x1d99f8 (release), Insert, ~CZAR, CSaveManager::Save),
+ * the prototype ran list_imp<PCv>'s destructor there (0x178dc0). No source of its own: `delete
+ * key` and CKey's inline destructor (zar.h) make it. guess: that it is CKey's (name sheet 2 row
+ * 286); it could be the vector's */
+
 /* @socom-skeleton body NewKey__Q23zar4CZARFPCc */
+/* release 0x1d9930: deviating; source unchanged; m_stable at +0x9c and m_key_buffer at +0xa4 (were +0x8c, +0x94: the CZAR layout); the temporary key is destroyed by 0x1d9a70 (release) */
 namespace zar {
 CKey* CZAR::NewKey(const char* name)
 {
@@ -678,5 +850,61 @@ CKey* CZAR::NewKey(const char* name)
 	}
 
 	return new CKey(m_stable->CreateString(name));
+}
+}
+
+/* release 0x1d9780: new */
+namespace zar {
+s32 CZAR::BufferWrite(const void* buf, s32 size)
+{
+	/* 0x1d9780 (release): the memory counterpart of the temp file in Insert. The store is
+	 * made on the first write, grown (first 4096 + size bytes, later capacity * growth count +
+	 * 512 KB + size) when the data would not fit, then grown to the exact new size if still
+	 * needed, and the bytes appended. The release's first allocation asks _calloc for capacity
+	 * elements of 202 bytes each (as it is; a later _realloc sets the plain size) */
+	if (m_write_buffer == NULL)
+		m_write_buffer = new BUFFER();
+
+	BUFFER* store = m_write_buffer;
+	u32 need = store->m_size + size;
+
+	if (store->m_capacity < need)
+	{
+		bool empty = store->m_data == NULL;
+		u32 capacity = empty ? 4096 + size : store->m_capacity * store->m_grow_count + 0x80000 + size;
+
+		if (store->m_capacity < capacity)
+		{
+			if (empty)
+				store->m_data = _calloc(capacity, 202, "zar_main.cpp", 1108);
+			else
+				store->m_data = _realloc(store->m_data, capacity, "zar_main.cpp", 1109);
+
+			store->m_capacity = capacity;
+			store->m_grow_count++;
+		}
+	}
+
+	u32 used = store->m_size;
+	u32 end = used + size;
+
+	if (used < end)
+	{
+		if (store->m_capacity < end)
+		{
+			if (store->m_data != NULL)
+				store->m_data = _realloc(store->m_data, end, "zar_main.cpp", 1109);
+			else
+				store->m_data = _calloc(end, 202, "zar_main.cpp", 1108);
+
+			store->m_capacity = end;
+			store->m_grow_count++;
+		}
+
+		store->m_size = end;
+	}
+
+	memcpy((char*)store->m_data + used, buf, size);
+	return size;
 }
 }

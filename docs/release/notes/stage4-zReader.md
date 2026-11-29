@@ -42,7 +42,8 @@ guess: the destructor's new loop, which is above pop in the original file.
 
 - zArchive: `zar::CZAR` must give `m_filename` the offset 0xa0 (was 0x90) and grow from 164 to
   180 bytes (`changed-layouts.tsv`, `zar::CZAR`); `CRdrArchive` adds no member, so AddArchive's
-  `new CRdrArchive` and both functions' `m_filename` follow without a zReader change.
+  `new CRdrArchive` and both functions' `m_filename` follow without a zReader change. Done with
+  zArchive, 2026-11-28 (`notes/stage4-zArchive.md`).
 - No exact pair of zReader needs a source change.
 
 ## Corrected on the way, not release changes

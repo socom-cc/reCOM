@@ -67,7 +67,7 @@ void CSaveManager::RegisterModule(CSaveModule* module)
 }
 
 /* @socom-skeleton stub Save__12CSaveManagerFPCciiPc */
-/* release 0x3fe2f0: deviating; CZAR::Open's new fifth argument (false), waiting for zArchive */
+/* release 0x3fe2f0: deviating; CZAR::Open's new fifth argument (false); the keys deleted here destroy their child vectors (0x1d9a70 (release)) */
 bool CSaveManager::Save(const char *name, int version, int flags, char *description)
 {
 	/* 0x3f7710: a new archive `name` on the manager's file (secured): the header, then a
@@ -83,8 +83,8 @@ bool CSaveManager::Save(const char *name, int version, int flags, char *descript
 	zar::CKey *header = NULL;
 	zar::CKey *list = NULL;
 	/* the release passes a fifth argument, false (t1 = 0, 0x3fe364 (release)): CZAR::Open's
-	 * temp-file flag, which zar.h declares once zArchive is worked */
-	if (zar.Open(name, version, 0x1a, 16)) {
+	 * temp-file flag, so the data is collected in the archive's write buffer */
+	if (zar.Open(name, version, 0x1a, 16, false)) {
 		m_AbortSave = false;
 		CSaveHeader hdr;
 		hdr.m_size = sizeof(CSaveHeader);
@@ -146,7 +146,7 @@ std::string RemoveExtension(const char *name)
 }
 
 /* @socom-skeleton stub Load__12CSaveManagerFPCci */
-/* release 0x3fdf30: deviating; CZAR::Open's new fifth argument (false) and the walk of a CKey's children as an array, waiting for zArchive */
+/* release 0x3fdf30: deviating; CZAR::Open's new fifth argument (false) and the walk of a CKey's children as an array (zar::CKey::iterator over the vector) */
 bool CSaveManager::Load(const char *name, int version)
 {
 	/* 0x3f72f0: the archive's header must have the asked version (-1: any); every key under
@@ -162,8 +162,10 @@ bool CSaveManager::Load(const char *name, int version)
 		return false; /* ELF quirk kept: m_Filename stays set (0x3f7370; nothing reads it) */
 	}
 	/* the release passes a fifth argument, false (t1 = 0, 0x3fdfe0 (release)), as in Save */
-	if (zar.Open(name, version, 1, 16)) {
+	if (zar.Open(name, version, 1, 16, false)) {
 		m_AbortLoad = false;
+		/* the two walks go over a key's children as an array (count +4, data +8, a step of 4
+		 * in the release): zar::CKeyRing is a vector there */
 		zar::CKey *list = zar.OpenKey("CSaveModuleList");
 		if (list != NULL) {
 			for (zar::CKey::iterator it = list->begin(); it != list->end(); ++it) {
@@ -209,7 +211,7 @@ bool CSaveManager::Load(const char *name, int version)
 }
 
 /* @socom-skeleton stub GetHeader__12CSaveManagerFPCciPQ212CSaveManager11CSaveHeader */
-/* release 0x3fde30: deviating; CZAR::Open's new fifth argument (false), waiting for zArchive */
+/* release 0x3fde30: deviating; CZAR::Open's new fifth argument (false) */
 bool CSaveManager::GetHeader(const char *name, int version, CSaveManager::CSaveHeader *hdr)
 {
 	/* 0x3f71f0: the archive's "zSaveHeader" */
@@ -217,7 +219,7 @@ bool CSaveManager::GetHeader(const char *name, int version, CSaveManager::CSaveH
 	zar::CZAR zar("root", m_pFile);
 	zar.m_bSecure = true;
 	/* the release passes a fifth argument, false (t1 = 0, 0x3fde88 (release)), as in Save */
-	if (zar.Open(name, version, 1, 16)) {
+	if (zar.Open(name, version, 1, 16, false)) {
 		zar::CKey *key = zar.OpenKey("zSaveHeader");
 		if (key != NULL) {
 			ok = zar.Fetch(key, hdr, sizeof(CSaveHeader), 0);
