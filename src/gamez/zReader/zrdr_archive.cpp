@@ -55,6 +55,7 @@ void CRdrArchive::CloseAll()
 }
 
 /* @socom-skeleton body RemoveArchive__11CRdrArchiveFPCcPCc */
+/* release 0x23f840: deviating; source unchanged; zar::CZAR::m_filename read at +0xa0 (was +0x90: the CZAR layout of zArchive) */
 bool CRdrArchive::RemoveArchive(const char* name, const char* path)
 {
 	/* 0x23bcd0: closes and deletes every archive whose file name contains path/name. */
@@ -84,6 +85,7 @@ bool CRdrArchive::RemoveArchive(const char* name, const char* path)
 }
 
 /* @socom-skeleton body AddArchive__11CRdrArchiveFPCcPCc */
+/* release 0x23f6f0: deviating; source unchanged; zar::CZAR::m_filename at +0xa0 (was +0x90) and operator new of 0xb4 bytes (was 0xa4): the CZAR layout of zArchive */
 zar::CZAR* CRdrArchive::AddArchive(const char* name, const char* path)
 {
 	/* 0x23bb80: one archive per file name (case-insensitive); not opened here. */

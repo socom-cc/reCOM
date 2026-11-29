@@ -35,7 +35,8 @@ namespace zdb
         u32 m_appflags : 3;
         u32 m_inside : 1;
         u32 m_shadow : 2;
-        u32 m_reserved : 6;
+        u32 m_setinside : 1; /* release: new member; bit 2 of byte +0x1b (bit 26), was the lowest bit of m_reserved; guess: the name - a ground DI with it set gives its m_inside to the seal standing on it (0x2ac0f0 (release), seal_env.cpp, called from CZSealBody::PostCheckDIDown); set (1) at 0x220154 (release) */
+        u32 m_reserved : 5; /* release: 5 bits, was 6 (m_setinside took the lowest) */
     };
 
     struct IntersectStruct
@@ -62,8 +63,12 @@ public:
         u32 m_IntersectCharacters : 1;
         u32 m_AltitudeCharacters : 1;
         u32 m_ProximityCharacters : 1;
-        u32 m_Unused : 13;
+        u32 m_NodeExOnly : 1; /* release: new member; bit 3 of byte +2, was the lowest bit of m_Unused; guess: the name - with it set CGrid::NodeGetIntersectBatch keeps a node only when it has a CNodeEx (m_nodeEx, 0x216678 (release)); PlacedExplosive::PreTick and CZProjectile::PreTick set it before RegProximityDelayed (0x32e4b0, 0x3338c0 (release)); cleared by this constructor (0x2202e8 (release)) and by CZProjectileList::GetNextIndirectFireDI and GetNextDirectFireDI on the DI they return (0x334a6c, 0x334b6c (release)) */
+        u32 m_Unused : 12; /* release: 12 bits, was 13 (m_NodeExOnly took the lowest) */
 
+        /* The release constructor (0x220210..0x220258 (release)) runs two empty two-element
+           constructor loops over +0x04..+0x1c and +0x1c..+0x34, as for arrays CPnt3D[2]; the
+           prototype's has none. Kept as four members (offsets unchanged; see the stage 4 note) */
         CPnt3D m_Tail;
         CPnt3D m_Tip;
         CPnt3D m_MTail;
@@ -206,6 +211,7 @@ public:
 	static CMaterialEx* GetWeaponAnimMaterialEx(unsigned int); /* static: a0 is the index (0x21ed50) */
 	static bool ReadMaterials(CRdrFile *); /* bool: 0x21e730 returns 0/1 */
 	static void SetDefaultMaterial(int);
+	static int m_default_material; /* release: new member; 0x48d818 (release) (.sbss, int_material.cpp by the section order): SetDefaultMaterial's index, IntersectStruct::GetMaterial's result for material 0; guess: a static of this class and its name */
 	static std::vector<CMaterialEx*> m_materialex_list; /* vector<P11CMaterialEx> (dtor 0x21f1a0) */
 	static std::map<std::string, int> m_materialex_map; /* map<string, i> (find 0x21f720, find_or_insert 0x21f410) */
 };

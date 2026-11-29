@@ -93,6 +93,9 @@ void MaterialAdd(CMaterialEx* mat)
 }
 }
 
+/* release 0x48d818: new */
+int CMaterialExArray::m_default_material; /* .sbss after int_bbox.cpp's initCDIBBoxOnce (the unit order int_main, int_bbox, int_material holds in every section); written by SetDefaultMaterial (0x221fc8 (release)), read by IntersectStruct::GetMaterial (0x21fda8 (release)) */
+
 /* @socom-skeleton stub m_materialex_map__16CMaterialExArray */
 std::map<std::string, int> CMaterialExArray::m_materialex_map;
 
@@ -348,10 +351,14 @@ bool CMaterialExArray::ReadMaterials(CRdrFile *rdr)
 }
 
 /* @socom-skeleton stub SetDefaultMaterial__16CMaterialExArrayFi */
+/* release 0x221fa0: deviating; the index (as given, before the range check) is kept in m_default_material first */
 void CMaterialExArray::SetDefaultMaterial(int index)
 {
 	/* 0x21e4d0: copy material index (out of range -> 0) over material 0, the material
-	 * anything unresolved gets. IMPACT_RADIUS_MOD (+0x2c) is not copied (ELF quirk kept). */
+	 * anything unresolved gets. IMPACT_RADIUS_MOD (+0x2c) is not copied (ELF quirk kept).
+	 * 0x221fc8 (release): the index is stored first, for IntersectStruct::GetMaterial */
+	m_default_material = index;
+
 	u32 i = (u32)index;
 
 	if (i >= m_materialex_list.size())

@@ -42,7 +42,7 @@
 #include "graph_route.h"
 #include "graph_tree.h"
 /* @socom-skeleton end include */
-#include <math.h> /* fabs */
+#include <math.h> /* fabsf */
 #include <stdlib.h> /* rand */
 
 /* @socom-skeleton stub m_treeEdge__6CGraph */
@@ -169,6 +169,7 @@ struct CGQueueAtom
 }
 
 /* @socom-skeleton stub BuildTree__6CGraphFP6CGNodef */
+/* release 0x213bc0: deviating; fabsf of the cost in place of the double fabs */
 CGTree * CGraph::BuildTree(CGNode *start, float)
 {
 	/* 0x210010 (BuildRoute): Dijkstra from start over the edge length times weight (times a
@@ -224,7 +225,9 @@ CGTree * CGraph::BuildTree(CGNode *start, float)
 		{
 			CGEdge* edge = *e;
 			CGNode* other = edge->m_first == node ? edge->m_second : (edge->m_second == node ? edge->m_first : NULL);
-			f32 cost = (f32)fabs((double)node->m_cost) + edge->m_length * edge->m_weight;
+			/* the prototype took fabs of the cost as a double (fptodp, fabs, dptofp at 0x2102a8);
+			 * the release calls fabsf (0x213e58 (release)) */
+			f32 cost = fabsf(node->m_cost) + edge->m_length * edge->m_weight;
 
 			if (_noise != 0.0f)
 				cost *= _noise * (4.656613e-10f * (f32)rand());

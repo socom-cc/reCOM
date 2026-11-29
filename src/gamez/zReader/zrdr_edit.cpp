@@ -43,10 +43,14 @@ CRdrEditor::CRdrEditor()
 }
 
 /* @socom-skeleton stub __dt__10CRdrEditorFv */
+/* release 0x244b70: deviating; the arrays still open are closed (pop until the stack is empty) before the stack and ~CRdrFile */
 CRdrEditor::~CRdrEditor()
 {
 	/* 0x241070: the stack, then ~CRdrFile (the built arrays). port: the ELF keeps the open
-	 * arrays as new'd node vectors; the port's stack holds them by value */
+	 * arrays as new'd node vectors; the port's stack holds them by value. The release first
+	 * calls pop while the stack's count (+0x44) is not 0 (0x244b94..0x244bac (release)) */
+	while (!m_stack.empty())
+		pop();
 }
 
 namespace {
@@ -75,6 +79,7 @@ bool CRdrEditor::push(const char* tag)
 }
 
 /* @socom-skeleton body pop__10CRdrEditorFv */
+/* release 0x244720: deviating; the two _free line tags 68 and 82 are 73 and 87 (zrdr_edit.cpp is 5 lines longer above them; guess: the destructor's pop loop) */
 bool CRdrEditor::pop()
 {
 	/* 0x240c20: the open array closes into an array node (element 0 the count + 1, then
@@ -89,7 +94,7 @@ bool CRdrEditor::pop()
 	for (u32 i = 0; i < nodes.size(); i++)
 	{
 		array->array[i + 1] = *nodes[i];
-		_free(nodes[i], "zrdr_edit.cpp", 68);
+		_free(nodes[i], "zrdr_edit.cpp", 73); /* 68 in the prototype */
 	}
 
 	m_stack.pop();
@@ -105,7 +110,7 @@ bool CRdrEditor::pop()
 	type = array->type;
 	length = array->length;
 	this->array = array->array;
-	_free(array, "zrdr_edit.cpp", 82);
+	_free(array, "zrdr_edit.cpp", 87); /* 82 in the prototype */
 	return true;
 }
 
@@ -130,10 +135,11 @@ bool CRdrEditor::addstringnode(const char* value)
 }
 
 /* @socom-skeleton body addrdrnode__10CRdrEditorFP5_zrdr */
+/* release 0x244480: deviating; the _calloc line tag 134 is 139 (zrdr_edit.cpp is 5 lines longer above it) */
 bool CRdrEditor::addrdrnode(_zrdr* value)
 {
 	/* 0x240980: a clone (its strings in this reader's table) */
-	_zrdr* node = (_zrdr*)_calloc(8, 1, "zrdr_edit.cpp", 134);
+	_zrdr* node = (_zrdr*)_calloc(8, 1, "zrdr_edit.cpp", 139); /* 134 in the prototype */
 	node->Clone(value, &m_strings);
 	m_stack.top().push_back(node);
 	return true;

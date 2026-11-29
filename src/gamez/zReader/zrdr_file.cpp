@@ -79,6 +79,7 @@ bool zrdr_tobool(const _zrdr *reader, bool *output)
 }
 
 /* @socom-skeleton body zrdr_toINT__FPC5_zrdrPii */
+/* release 0x240fc0: deviating; compiler only; a real is converted inline (cvt.w.s, 0x24102c (release)) where the prototype calls fptosi (0x23d4fc), so the release needs no frame */
 bool zrdr_toINT(const _zrdr *reader, int *output, int size)
 {
 	if (!reader)
@@ -228,6 +229,7 @@ bool zrdr_findPNT2D(const _zrdr *reader, const char *name, PNT2D *output)
 }
 
 /* @socom-skeleton stub zrdr_findIPNT2D__FPC5_zrdrPCcP6IPNT2D */
+/* release 0x240be0: deviating; compiler only; a real is converted inline (cvt.w.s, 0x240c54 (release)) where the prototype calls fptosi (0x23d0f4); fewer saved registers */
 bool zrdr_findIPNT2D(const _zrdr *reader, const char *name, IPNT2D *output)
 {
 	/* 0x23d070: the tag's first two values (reals truncated); other types leave them */

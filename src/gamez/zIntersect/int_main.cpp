@@ -38,6 +38,7 @@ namespace zdb
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__Q23zdb11DiIntersectFi */
+/* release 0x220200: deviating; the new flag m_NodeExOnly cleared after the other three; the two empty constructor loops of the CPnt3D members before the body */
 namespace zdb {
 DiIntersect::DiIntersect(s32 count)
     {
@@ -52,18 +53,21 @@ DiIntersect::DiIntersect(s32 count)
         m_IntersectCharacters = true;
         m_AltitudeCharacters = false;
         m_ProximityCharacters = true;
+        m_NodeExOnly = false; /* 0x2202dc..0x2202e8 (release) */
     }
 }
 
 /* @socom-skeleton stub __dt__Q23zdb11DiIntersectFv */
+/* release 0x220190: deviating; the _free line tag 53 is 54 (int_main.cpp is a line longer above it; guess: the m_NodeExOnly line of the constructor) */
 zdb::DiIntersect::~DiIntersect()
 {
 	/* 0x21c6e0: the hit buffer */
 	if (m_Intersects != NULL)
-		_free(m_Intersects, "int_main.cpp", 0x35);
+		_free(m_Intersects, "int_main.cpp", 0x36); /* 0x35 in the prototype */
 }
 
 /* @socom-skeleton body __ct__Q23zdb3CDIFv */
+/* release 0x220080: deviating; the new flag m_setinside set (1) between m_inside and m_shadow */
 namespace zdb {
 CDI::CDI()
     {
@@ -77,6 +81,7 @@ CDI::CDI()
         m_cameratype = 0;
         m_appflags = 0;
         m_inside = false;
+        m_setinside = true; /* 0x220148..0x220154 (release), before m_shadow */
         m_shadow = 0;
 
         m_pts = NULL;
@@ -92,11 +97,12 @@ zdb::CDI::~CDI()
 }
 
 /* @socom-skeleton body Allocate__Q23zdb3CDIFi */
+/* release 0x21ffb0: deviating; the _malloc line tag 100 is 101 */
 void zdb::CDI::Allocate(int size)
     {
         /* 0x21c530: the size argument (not the 8-bit count) sizes the points */
         m_ptcount = size;
-        m_pts = static_cast<CPnt4D*>(_malloc(size << 4, "int_main.cpp", 100));
+        m_pts = static_cast<CPnt4D*>(_malloc(size << 4, "int_main.cpp", 101)); /* 100 in the prototype */
     }
 
 /* @socom-skeleton stub Release__Q23zdb3CDIFv */
@@ -108,13 +114,14 @@ unsigned int zdb::CDI::Release()
 }
 
 /* @socom-skeleton body Free__Q23zdb3CDIFv */
+/* release 0x21ff30: deviating; the _free line tag 113 is 114 */
 namespace zdb {
 void CDI::Free()
     {
         /* 0x21c4b0: the points and their count only; the other parameters are kept */
         if (m_pts)
         {
-            _free(m_pts, "int_main.cpp", 113);
+            _free(m_pts, "int_main.cpp", 114); /* 113 in the prototype */
         }
 
         m_pts = NULL;
@@ -169,10 +176,20 @@ bool CDI::Read(CSaveLoad& sload)
 }
 
 /* @socom-skeleton stub GetMaterial__Q23zdb15IntersectStructFv */
+/* release 0x21fd80: deviating; a DI of material 0 gives CMaterialExArray::m_default_material (0x48d818 (release)) */
 unsigned int zdb::IntersectStruct::GetMaterial()
 {
-	/* 0x21c310: the hit DI's material (0 without one) */
-	return m_poly != NULL ? m_poly->m_material : 0;
+	/* 0x21c310: the hit DI's material (0 without one); 0x21fda0..0x21fda8 (release): material
+	   0 is replaced by the index SetDefaultMaterial was last given */
+	if (m_poly == NULL)
+		return 0;
+
+	unsigned int material = m_poly->m_material;
+
+	if (material == 0)
+		material = CMaterialExArray::m_default_material;
+
+	return material;
 }
 
 /* @socom-skeleton stub GetRegion__Q23zdb15IntersectStructFv */

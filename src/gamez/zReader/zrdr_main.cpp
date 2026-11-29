@@ -324,6 +324,7 @@ bool zrdr_findreal(const _zrdr *reader, const char *name, float *output, int cou
 }
 
 /* @socom-skeleton body zrdr_findint__FPC5_zrdrPCcPii */
+/* release 0x2413e0: deviating; compiler only; a real is converted inline (cvt.w.s, 0x241468 (release)) where the prototype calls fptosi (0x23d958); fewer saved registers */
 bool zrdr_findint(const _zrdr *reader, const char *name, int *output, int count)
 {
 	/* port: body from 0x23d8c0 - element i + 1 of the tag array goes to output[i]; other types leave it */

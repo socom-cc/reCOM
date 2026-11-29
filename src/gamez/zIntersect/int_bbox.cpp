@@ -216,14 +216,15 @@ int zdb::CDI::GetEdgeIntersectsY(CPnt3D *point, CPnt3D *out)
 }
 
 /* @socom-skeleton stub LoadTipAndTail__Q23zdb11DiIntersectFv */
+/* release 0x2215a0: deviating; the two qmtc2.i interlocks dropped, only the sync.l is left */
 void zdb::DiIntersect::LoadTipAndTail()
 {
 	/* 0x21dac0: the node-space ray for the VU0 intersect microcode - VU0 data memory
 	   qword 0 = tip (w 1), qword 1 = tail (w = CDI::m_backface_mask) - between two
-	   qmtc2.i interlocks (wait for VU0) */
+	   qmtc2.i interlocks (wait for VU0); the release has neither (0x221674 (release): sync.l
+	   only) */
 	volatile f32* vu = reinterpret_cast<volatile f32*>(0x11004000);
 
-	__asm__ volatile("qmtc2.i $0, $vf0"); /* port: GCC inline-asm spelling */
 	vu[0] = m_MTip.x;
 	vu[1] = m_MTip.y;
 	vu[2] = m_MTip.z;
@@ -232,10 +233,11 @@ void zdb::DiIntersect::LoadTipAndTail()
 	vu[5] = m_MTail.y;
 	vu[6] = m_MTail.z;
 	reinterpret_cast<volatile u32*>(vu)[7] = CDI::m_backface_mask;
-	__asm__ volatile("sync.l\n\tqmtc2.i $0, $vf0");
+	__asm__ volatile("sync.l"); /* port: GCC inline-asm spelling */
 }
 
 /* @socom-skeleton stub GetIntersect__Q23zdb7CDIPolyFPQ23zdb11DiIntersect */
+/* release 0x221480: deviating; both VU0 blocks lose the leading and trailing qmtc2.i and the two vnops; the qmtc2.i after vcallms stays */
 bool zdb::CDIPoly::GetIntersect(zdb::DiIntersect *di)
 {
 	/* 0x21d980: the node-space segment (LoadTipAndTail) against this polygon in the VU0
@@ -270,16 +272,12 @@ bool zdb::CDIPoly::GetIntersect(zdb::DiIntersect *di)
 	memcpy(pts[1], &pt[0], sizeof(pts[1]));
 
 	__asm__ volatile(
-		"qmtc2.i $0, $vf0\n\t"
 		"lqc2 $vf3, 0(%0)\n\t"
 		"lqc2 $vf4, 0(%1)\n\t"
 		"lqc2 $vf5, 16(%1)\n\t"
 		"vcallms 0x10\n\t"
-		"vnop\n\t"
-		"vnop\n\t"
-		"qmtc2.i $0, $vf0\n\t"
+		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf29, 0(%2)\n\t"
-		"qmtc2.i $0, $vf0\n\t"
 		:
 		: "r"(nrm), "r"(pts), "r"(out)
 		: "memory");
@@ -298,16 +296,12 @@ bool zdb::CDIPoly::GetIntersect(zdb::DiIntersect *di)
 		memcpy(pts[1], pt, sizeof(pts[1]));
 
 		__asm__ volatile(
-			"qmtc2.i $0, $vf0\n\t"
 			"vadd.xyz $vf4, $vf5, $vf0\n\t"
 			"lqc2 $vf5, 16(%0)\n\t"
 			"vcallms 0x20\n\t"
-			"vnop\n\t"
-			"vnop\n\t"
-			"qmtc2.i $0, $vf0\n\t"
+			"qmtc2.i $a0, $vf0\n\t"
 			"sqc2 $vf29, 0(%1)\n\t"
 			"sqc2 $vf3, 0(%2)\n\t"
-			"qmtc2.i $0, $vf0\n\t"
 			:
 			: "r"(pts), "r"(out), "r"(nrm)
 			: "memory");
@@ -363,6 +357,7 @@ bool zdb::CDIBBox::GetAltitude(zdb::DiIntersect *)
 }
 
 /* @socom-skeleton stub GetIntersect__Q23zdb7CDIBBoxFPQ23zdb11DiIntersect */
+/* release 0x221090: deviating; the VU0 block loses the leading and trailing qmtc2.i and the two vnops; the qmtc2.i after vcallms stays */
 bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 {
 	/* 0x21d580: a node-space segment wholly outside the box on one axis misses; else the
@@ -399,16 +394,12 @@ bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 	hit->m_poly = NULL;
 
 	__asm__ volatile(
-		"qmtc2.i $0, $vf0\n\t"
 		"lqc2 $vf3, 0(%0)\n\t"
 		"lqc2 $vf4, 16(%0)\n\t"
 		"vcallms 0x40\n\t"
-		"vnop\n\t"
-		"vnop\n\t"
-		"qmtc2.i $0, $vf0\n\t"
+		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf10, 0(%1)\n\t"
 		"sqc2 $vf30, 16(%1)\n\t"
-		"qmtc2.i $0, $vf0\n\t"
 		:
 		: "r"(corners), "r"(out)
 		: "memory");

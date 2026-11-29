@@ -279,3 +279,121 @@ def test_symbol_names_and_stripping():
     stripped = srcmarks.strip_code('a("f(") /* g( */ // h(\n\'(\' i(')
     assert "f(" not in stripped and "g(" not in stripped and "h(" not in stripped and "i(" in stripped
     assert stripped.count("\n") == 1
+
+
+# size-only and provider data rows (no mark needed; each a note)
+
+import sqlite3
+
+import elfimage
+
+FLAGGED_HEADER = ("release_address\trelease_size\tprototype_address\tprototype_size\tprototype_symbol\tclass\tflags\t"
+                  "owner_file\n")
+OWNER = "src/gamez/zValve/a.cpp"
+FLAGGED_ROWS = [
+    ("-", "-", "0x43a7e0", "112", "valveWatch$1141", "removed", "refs-unaligned", OWNER),
+    # 12 bytes, the middle word the prototype address of MakeCallbacks (the release word pairs)
+    ("0x200000", "0..16", "0x100000", "12", "tableA", "deviating", "size-unconfirmed", OWNER),
+    # one byte differs
+    ("0x200010", "4", "0x100010", "4", "tableB", "deviating", "size-unconfirmed,single-aligned", OWNER),
+    # equal bytes, but a flag that is a real deviation
+    ("0x200020", "4", "0x100020", "4", "tableC", "deviating", "content-changed", OWNER),
+    # uninitialised (in neither image's bytes), sizes agree / disagree
+    ("0x300000", "1..8", "0x180000", "1", "flagD", "deviating", "size-unconfirmed", OWNER),
+    ("0x300010", "8", "0x180010", "4", "flagE", "deviating", "size-unconfirmed", OWNER),
+]
+PROTO_WORDS = [0x11223344, 0x2F60B0, 0x55, 0, 0xAABBCCDD, 0, 0, 0, 0x77, 0, 0, 0]
+RELEASE_WORDS = [0x11223344, 0x30D7E0, 0x55, 0, 0xAABBCCDE, 0, 0, 0, 0x77, 0, 0, 0]
+
+
+def flagged_check(tmp, capsys, monkeypatch, rows=FLAGGED_ROWS, images=True, providers=None, files=None):
+    root, base = make_tree(tmp, files=files)
+    (root / srcmarks.DATA_MAP).write_text(FLAGGED_HEADER + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
+    if images:
+        pair = (elfimage.synthetic(PROTO_WORDS, base=0x100000), elfimage.synthetic(RELEASE_WORDS, base=0x200000))
+        monkeypatch.setattr(srcmarks, "load_images", lambda _root: (pair, None))
+    if providers is not None:
+        (root / srcmarks.SOURCE_GRAPH).parent.mkdir(parents=True)
+        connection = sqlite3.connect(root / srcmarks.SOURCE_GRAPH)
+        connection.execute("create table artifacts (kind text, address integer, classification text, library text)")
+        connection.executemany("insert into artifacts values ('data', ?, ?, ?)", providers)
+        connection.commit()
+        connection.close()
+    code = srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base-dir", str(base)])
+    return code, json.loads(capsys.readouterr().out)["modules"]["gamez/zValve"]
+
+
+def test_size_only_rows_need_no_mark(tmp_path, capsys, monkeypatch):
+    code, result = flagged_check(tmp_path, capsys, monkeypatch)
+    assert sorted(result["findings"]) == [
+        "data deviating 0x100010/0x200010 tableB: no mark of src/gamez/zValve names its address",
+        "data deviating 0x100020/0x200020 tableC: no mark of src/gamez/zValve names its address",
+        "data deviating 0x180010/0x300010 flagE: no mark of src/gamez/zValve names its address",
+    ]
+    assert code == 1 and result["marked"]["size-only"] == 2 and result["marked"]["data"] == 1
+    assert "data deviating 0x100000/0x200000 tableA: size-only (12 bytes equal (1 address words paired through the maps)): " \
+           "no mark needed" in result["notes"]
+    assert "data deviating 0x180000/0x300000 flagD: size-only (uninitialised; the sizes agree as far as known): " \
+           "no mark needed" in result["notes"]
+
+
+def test_a_mark_on_a_size_only_row_is_still_accepted(tmp_path, capsys, monkeypatch):
+    rows = FLAGGED_ROWS[:2]
+    files = {OWNER: CLEAN.replace("the debugValve call dropped", "the debugValve call dropped; tableA 0x200000 the same")}
+    code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=rows, files=files)
+    assert (code, result["findings"]) == (0, []) and result["marked"]["size-only"] == 1
+
+
+def test_without_the_executables_nothing_is_size_only(tmp_path, capsys, monkeypatch):
+    code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=FLAGGED_ROWS[:2], images=False)
+    assert code == 1 and result["findings"] == [
+        "data deviating 0x100000/0x200000 tableA: no mark of src/gamez/zValve names its address"]
+    assert any("the executables are not readable" in n and "size-only not decided" in n for n in result["notes"])
+
+
+def test_provider_data_is_left_out(tmp_path, capsys, monkeypatch):
+    rows = [FLAGGED_ROWS[0], ("0x200040", "0..264", "0x100040", "257", "_ctype_", "deviating", "size-unconfirmed", OWNER)]
+    code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=rows, images=False,
+                                 providers=[(0x100040, "provider", "newlib")])
+    assert (code, result["findings"]) == (0, []) and result["marked"]["provider"] == 1
+    assert result["notes"] == ["data deviating 0x100040/0x200040 _ctype_: provider data (provider, newlib), "
+                               "no annotation in src/: left out of the module's check"]
+
+
+def test_provider_data_defined_in_src_is_a_finding(tmp_path, capsys, monkeypatch):
+    rows = [FLAGGED_ROWS[0], ("0x200040", "0..264", "0x100040", "257", "_ctype_", "deviating", "size-unconfirmed", OWNER)]
+    files = {"src/gamez/zOther/s.cpp": STRANGER + "const unsigned char _ctype_[257] = { 0 };\n"}
+    code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=rows, images=False,
+                                 providers=[(0x100040, "provider", "newlib")], files=files)
+    assert code == 1 and result["findings"] == [
+        "data deviating 0x100040/0x200040 _ctype_: provider data, but src/ defines an object of its name at "
+        "src/gamez/zOther/s.cpp:4"]
+
+
+def test_annotated_or_authored_rows_are_no_provider_data(tmp_path, capsys, monkeypatch):
+    rows = [FLAGGED_ROWS[0], ("0x200040", "0..264", "0x100040", "257", "_ctype_", "deviating", "size-unconfirmed", OWNER),
+            ("0x200050", "4", "0x100050", "4", "mine", "deviating", "size-unconfirmed", OWNER)]
+    files = {"src/gamez/zOther/s.cpp": "/* @socom-artifact defines main socom:data:0x100040 */\n" + STRANGER}
+    code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=rows, images=False, files=files,
+                                 providers=[(0x100040, "provider", "newlib"), (0x100050, "authored", "")])
+    assert code == 1 and "provider" not in result["marked"]
+    assert sorted(result["findings"]) == [
+        "data deviating 0x100040/0x200040 _ctype_: no mark of src/gamez/zValve names its address",
+        "data deviating 0x100050/0x200050 mine: no mark of src/gamez/zValve names its address",
+    ]
+
+
+def test_object_definitions_are_told_from_uses():
+    tree_root = Path(__file__).resolve().parent  # any root: defines_name reads only the given tree's files
+
+    class FakeTree:
+        files = ["src/x.cpp"]
+
+        @staticmethod
+        def stripped(_rel):
+            return "extern int counter;\nint f()\n{\n\treturn counter;\n}\nstatic int counter = 1;\n"
+
+    facts = srcmarks.DataFacts.__new__(srcmarks.DataFacts)
+    facts.tree, facts.root = FakeTree(), tree_root
+    assert facts.defines_name("counter") == "src/x.cpp:6"
+    assert facts.defines_name("@1199") is None

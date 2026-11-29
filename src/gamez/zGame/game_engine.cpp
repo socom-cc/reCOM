@@ -22,7 +22,7 @@
 #include "gamez/zNode/node_assetlib.h"
 
 #include "gamez/zVideo/zvid.h"
-#include "gamez/zSystem/zsys.h" /* zTaskScheduler, zSysReset */
+#include "gamez/zSystem/zsys.h" /* zTaskScheduler */
 #include "gamez/zTexture/ztex.h" /* zdb::CRipple, zdb::CTextureFX */
 #include "gamez/zNode/znode.h" /* zdb::CTexture */
 #include "gamez/zTwoD/ztwod.h" /* C2D */
@@ -66,19 +66,20 @@ void CGame::StopPlay()
 }
 
 /* @socom-skeleton body StartEngine__5CGameFv */
+/* release 0x212280: deviating; zVid_Init, zSysReset and zVid_Open moved to RebootIOP's first boot */
 bool CGame::StartEngine()
 {
-	/* 0x20e6b0 */
+	/* 0x20e6b0. The release calls zVid_Init(ZVID_MODE_NTSC), zSysReset and zVid_Open from
+	 * CIOPManager::RebootIOP(FirstBoot) instead (0x30c67c..0x30c68c (release)), before this runs;
+	 * the prototype called zVid_Init here after CValve::Init (0x20e6dc), zSysReset and zVid_Open
+	 * after CWorld::Init (0x20e6fc, 0x20e704). */
 	zTaskScheduler.Clear();
 	zdb::CRipple::Init();
 	zdb::CTextureFX::Init();
 	CValve::Init();
-	zVid_Init(ZVID_MODE_NTSC);
 	zdb::CTexture::Init();
 	C2D::Init();
 	zdb::CWorld::Init();
-	zSysReset();
-	zVid_Open();
 	C2D::Open();
 	CInput::Init();
 	zRndrInit();

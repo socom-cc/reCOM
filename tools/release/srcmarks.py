@@ -24,25 +24,43 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
 - every new row has a new mark with its release address in the module's files;
 - every mark in the module's files names an address and class the function or data map has, and
   sits under the fence of the row it names (an exact or unsure pair gets no mark);
-- every new, removed or deviating data-map row of the module is named by address in a mark;
+- every new, removed or deviating data-map row of the module is named by address in a mark,
+  except two kinds of rows that are no release change (each reported as a note):
+
+  * size-only: a deviating row whose flags are only ``size-unconfirmed`` and / or
+    ``single-aligned`` and whose bytes over the prototype's size are equal in both executables
+    (a word that differs counts as equal when it is a prototype function or data address that
+    the function map or the data map pairs with the release word); a row in uninitialised data
+    has no bytes, it is size-only when its flags are only those and the two sizes agree as far
+    as they are known. Without both executables (``support/``) nothing is size-only;
+  * provider data: a row whose prototype address no ``@socom-artifact defines ...
+    socom:data:<address>`` line in ``src/`` names and which the source graph cache
+    (``build/cache/source-graph.sqlite``, optional) classifies as provider or gives a library.
+    It is left out of the authored module's check; a finding only if ``src/`` defines an
+    object of its name.
+
+  A mark that names such a row is still accepted;
 - the fence and annotation lines of the module's files are, per file and in order, those of the
   stage 4 base commit (``BASE_REF``, which must be an ancestor of HEAD; ``--base`` another ref,
   ``--base-dir`` a snapshot tree). An empty or unreadable base is a finding.
 
-Standard library only; reads no executable and writes nothing.
+Standard library only (and the lane's ``elfimage.py`` for the two executables); writes nothing.
 """
 from __future__ import annotations
 
 import argparse
+import bisect
 import csv
 import difflib
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 from collections import Counter, deque
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
 ROOT = Path(__file__).resolve().parents[2]
 # fts-work before stage 4: the prototype's fences and annotation lines as stage 3 left them
 BASE_REF = "9ac50df2f59ece15f6979f73d01f19597a4dcf4e"
@@ -60,6 +78,11 @@ MARK = re.compile(r"^\s*/\*\s*release(?: (0x[0-9a-fA-F]+))?:\s*(\w+)(.*)")
 DETAILS = ("source unchanged", "compiler only")
 KEPT = ("@socom-artifact", "@socom-skeleton", "socom-owner-annotations")
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+SOURCE_GRAPH = Path("build/cache/source-graph.sqlite")
+PROTOTYPE_ELF = Path("support/socom.elf")
+RELEASE_ELF = Path("support/SCUS_971.34")
+SIZE_ONLY_FLAGS = {"size-unconfirmed", "single-aligned"}
+DATA_DEFINES = re.compile(r"@socom-artifact defines \S+ socom:data:0x([0-9a-fA-F]+)")
 
 
 class UsageError(Exception):
@@ -319,7 +342,150 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
                 findings.append(f"{symbol}: removed, but {name}( is still declared, defined or called at {where}")
 
 
-def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Base) -> dict:
+def load_images(root: Path):
+    """(prototype image, release image), or (None, why not): the two pinned executables."""
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    import elfimage  # the lane's reader (standard library only)
+
+    try:
+        return (elfimage.load(root / PROTOTYPE_ELF, "prototype"), elfimage.load(root / RELEASE_ELF, "release")), None
+    except (OSError, ValueError) as error:
+        return None, str(error)
+
+
+def provider_data(root: Path) -> dict[int, tuple[str, str]] | None:
+    """Prototype data address -> (classification, library) from the source graph cache, or None."""
+    path = root / SOURCE_GRAPH
+    if not path.is_file():
+        return None
+    try:
+        connection = sqlite3.connect("file:" + path.resolve().as_posix() + "?mode=ro", uri=True)
+        try:
+            found = connection.execute("select address, classification, coalesce(library, '') "
+                                       "from artifacts where kind = 'data'").fetchall()
+        finally:
+            connection.close()
+    except sqlite3.Error:
+        return None
+    return {address: (classification or "", library or "") for address, classification, library in found}
+
+
+def _int(text: str) -> int | None:
+    try:
+        return int(text, 0)
+    except (TypeError, ValueError):
+        return None
+
+
+def _size_range(text: str) -> tuple[int, int] | None:
+    """A data-map size: ``N`` or ``lo..hi``; None when unknown."""
+    lo, _, hi = (text or "-").partition("..")
+    lo_v, hi_v = _int(lo), _int(hi) if hi else _int(lo)
+    return (lo_v, hi_v) if lo_v is not None and hi_v is not None else None
+
+
+class DataFacts:
+    """What the size-only and provider rules need: maps, executables (read once, lazily), cache."""
+
+    def __init__(self, root: Path, tree: Tree, rows, data_rows, images=None, providers=None):
+        self.root, self.tree = root, tree
+        self._images, self.image_problem = images, None
+        self.providers = provider_data(root) if providers is None else providers
+        self.functions = {}
+        for r in rows:
+            p, rel = _int(r["prototype_address"]), _int(r["release_address"])
+            if p is not None and rel is not None:
+                self.functions[p] = rel
+        spans = []
+        for r in data_rows:
+            p, rel = _int(r["prototype_address"]), _int(r["release_address"])
+            if p is not None and rel is not None:
+                spans.append((p, max(_int(r.get("prototype_size", "")) or 1, 1), rel))
+        spans.sort()
+        self.spans, self.span_starts = spans, [s[0] for s in spans]
+        self.annotated = set()
+        for rel in tree.files:
+            if rel.startswith("src/") and "socom:data:" in tree.text(rel):
+                self.annotated.update(int(m.group(1), 16) for m in DATA_DEFINES.finditer(tree.text(rel)))
+
+    def images(self):
+        if self._images is None and self.image_problem is None:
+            self._images, self.image_problem = load_images(self.root)
+        return self._images
+
+    def _maps_to(self, proto_word: int, release_word: int) -> bool:
+        if self.functions.get(proto_word) == release_word:
+            return True
+        index = bisect.bisect_right(self.span_starts, proto_word) - 1
+        if index >= 0:
+            start, size, release = self.spans[index]
+            if start <= proto_word < start + size:
+                return release + (proto_word - start) == release_word
+        return False
+
+    def size_only(self, row) -> str | None:
+        """Why the deviating row is size-only, or None."""
+        flags = {f for f in row.get("flags", "-").split(",") if f and f != "-"}
+        if row["class"] != "deviating" or not flags or flags - SIZE_ONLY_FLAGS:
+            return None
+        pa, ra = _int(row["prototype_address"]), _int(row["release_address"])
+        psize, rsize = _int(row.get("prototype_size", "")), _size_range(row.get("release_size", "-"))
+        if pa is None or ra is None:
+            return None
+        if psize is not None and rsize is not None and not rsize[0] <= psize <= rsize[1]:
+            return None
+        images = self.images()
+        if images is None:
+            return None
+        proto, release = images
+        p_init, r_init = proto.contains(pa), release.contains(ra)
+        if not p_init and not r_init:
+            return "uninitialised; the sizes agree as far as known"
+        if p_init != r_init or not psize or not (proto.contains(pa + psize - 1) and release.contains(ra + psize - 1)):
+            return None
+        p_bytes = proto.data[pa - proto.base:pa - proto.base + psize]
+        r_bytes = release.data[ra - release.base:ra - release.base + psize]
+        mapped, i = 0, 0
+        while i < psize:
+            if (pa + i) % 4 == 0 and (ra + i) % 4 == 0 and i + 4 <= psize:
+                pw, rw = int.from_bytes(p_bytes[i:i + 4], "little"), int.from_bytes(r_bytes[i:i + 4], "little")
+                if pw != rw:
+                    if not self._maps_to(pw, rw):
+                        return None
+                    mapped += 1
+                i += 4
+            else:
+                if p_bytes[i] != r_bytes[i]:
+                    return None
+                i += 1
+        return f"{psize} bytes equal" + (f" ({mapped} address words paired through the maps)" if mapped else "")
+
+    def provider(self, row) -> str | None:
+        """The classification that makes the row provider data, or None."""
+        pa = _int(row["prototype_address"])
+        if pa is None or pa in self.annotated or not self.providers:
+            return None
+        classification, library = self.providers.get(pa, ("", ""))
+        if classification == "provider" or library:
+            return f"{classification or 'classified'}{', ' + library if library else ''}"
+        return None
+
+    def defines_name(self, name: str) -> str | None:
+        """Where ``src/`` defines an object of the name (file scope, not extern), or None."""
+        if not re.fullmatch(r"[A-Za-z_]\w*", name or ""):
+            return None
+        pattern = re.compile(r"^(?![ \t]*(?:extern|typedef|return|delete|throw|case|goto)\b)[ \t]*[A-Za-z_][\w:<>, \t\*&]*?[ \t\*&]"
+                             + re.escape(name) + r"\s*(?:\[[^\]]*\]\s*)*(?:=[^;]*)?;", re.M)
+        for rel in self.tree.files:
+            if rel.startswith("src/"):
+                found = pattern.search(self.tree.stripped(rel))
+                if found:
+                    return f"{rel}:{line_of(self.tree.stripped(rel), found.start())}"
+        return None
+
+
+def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Base, facts: DataFacts | None = None) -> dict:
     findings: list[str] = []
     notes: list[str] = []
     module_dir = f"src/{module}"
@@ -429,12 +595,28 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         if row["class"] not in ("new", "removed", "deviating"):
             continue
         addresses = {a for a in (norm(row["release_address"]), norm(row["prototype_address"])) if a}
+        label = f"data {row['class']} {'/'.join(sorted(addresses))} {row['prototype_symbol']}"
         patterns = [re.compile(r"(?<![\w])0x0*" + a[2:] + r"(?![\w])", re.I) for a in addresses]
+        provider = facts.provider(row) if facts else None
+        if provider:
+            counts["provider"] += 1
+            notes.append(f"{label}: provider data ({provider}), no annotation in src/: left out of the module's check")
+            where = facts.defines_name(row["prototype_symbol"])
+            if where:
+                findings.append(f"{label}: provider data, but src/ defines an object of its name at {where}")
+            continue
+        size_only = facts.size_only(row) if facts else None
+        if size_only:
+            counts["size-only"] += 1
+            notes.append(f"{label}: size-only ({size_only}): no mark needed")
+            continue
         if any(p.search(line) for p in patterns for line in mark_lines):
             counts["data"] += 1
         else:
-            findings.append(f"data {row['class']} {'/'.join(sorted(addresses))} {row['prototype_symbol']}: "
-                            f"no mark of {module_dir} names its address")
+            findings.append(f"{label}: no mark of {module_dir} names its address")
+            if facts and row["class"] == "deviating" and facts.image_problem:
+                notes.append(f"{label}: the executables are not readable ({facts.image_problem}): "
+                             "size-only not decided")
 
     base_files = base.files(module_dir)
     if base_files is None:
@@ -462,7 +644,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             "rows": dict(Counter(r["class"] for r in mine))}
 
 
-def run(root: Path, module: str | None, every: bool, base: Base) -> dict:
+def run(root: Path, module: str | None, every: bool, base: Base, images=None, providers=None) -> dict:
     listed = read_modules(root)
     if every:
         chosen = sorted(listed)
@@ -481,7 +663,8 @@ def run(root: Path, module: str | None, every: bool, base: Base) -> dict:
             if name:
                 live_names.setdefault(name, []).append((r["prototype_symbol"], cls))
     tree = Tree(root)
-    result = {m: check_module(tree, m, rows, data_rows, live_names, base) for m in chosen}
+    facts = DataFacts(root, tree, rows, data_rows, images, providers)
+    result = {m: check_module(tree, m, rows, data_rows, live_names, base, facts) for m in chosen}
     return {"ok": all(not r["findings"] for r in result.values()), "base": base.describe(), "modules": result}
 
 
