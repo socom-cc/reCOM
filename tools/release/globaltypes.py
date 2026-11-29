@@ -97,6 +97,7 @@ import globals as gl  # noqa: E402
 import mwmangle as mw  # noqa: E402
 import names  # noqa: E402
 import protofacts  # noqa: E402
+import rttinames  # noqa: E402
 import signatures as sg  # noqa: E402
 import srcdecl  # noqa: E402
 import vtables  # noqa: E402
@@ -764,15 +765,10 @@ def derive_layouts(code: Code, data_rows: list[dict], debug, variables: dict) ->
     """Classes whose layout the release changed, from evidence the code and the data map give."""
 
     found: dict[str, list] = defaultdict(list)
-    rel, pro = code.release_image, code.prototype_image
-    # vtables, paired by RTTI name: slot counts and the this-offsets of secondary tables
-    psizes = {s.address: s.size for s in pro.symbols if s.name.startswith("__vt__")}
-    pt = vtables.find_tables(pro, {a for a, _ in code.pspans}, psizes)
-    rt = vtables.find_tables(rel, {a for a, _ in code.rspans})
-    for p, r in vtables.pair_tables(pt, rt):
-        if p.offset == 0 and r.offset == 0 and len(p.slots) != len(r.slots):
-            found[p.name].append(("vtable", "proven", f"primary vtable {len(p.slots)} slots at {hx(p.address)} in "
-                                                     f"the prototype, {len(r.slots)} at {hx(r.address)} in the release"))
+    # vtables, paired by RTTI name: slots compared one by one, and the this-offsets of secondary tables
+    pt, rt, _ = vtable_pairs(code, data_rows)
+    for name, text in vtable_evidence(code, data_rows):
+        found[name].append(("vtable", "proven", text))
     by_name_p, by_name_r = defaultdict(set), defaultdict(set)
     for t in pt.values():
         by_name_p[t.name].add(t.offset)
@@ -847,7 +843,7 @@ def derive_layouts(code: Code, data_rows: list[dict], debug, variables: dict) ->
             continue
         only_p, only_r = sorted(pa - ra) + sorted(pc - rc), sorted(ra - pa) + sorted(rc - pc)
         size = class_size(debug, cls)
-        past = [x for x in ra - pa if size and x[1] + x[2] > size]
+        past = sorted((x for x in ra - pa if size and x[1] + x[2] > size), key=lambda x: (x[1], x))  # the first, every run
         found[cls].append(("object", "proven" if past else "likely",
                            f"{form} {symbol} ({hx(p)} / {hx(r)}): through this, prototype only "
                            f"{short(only_p)}, release only {short(only_r)}"
@@ -910,6 +906,180 @@ def derive_layouts(code: Code, data_rows: list[dict], debug, variables: dict) ->
         out.append({"class": cls, "verdict": "changed", "kind": kind, "sureness": sure,
                     "evidence": "; ".join(t for _, _, t in seen), "source": "derived"})
     return out
+
+
+# --- vtables, slot by slot ----------------------------------------------------------------------
+#
+# One reader for both executables: ``rttinames.find_tables`` (a table is a word pointing at a
+# counted RTTI record, its this-offset, and a run of function starts with pure virtuals, 0, inside;
+# the run stops before an address code takes). Its run cannot read trailing pure virtuals, so each
+# side's table is then given its full extent: the prototype's up to the next table of its group or
+# the end of its ``__vt__`` symbol (zero words included); the release's run plus the zero words
+# that follow it up to the next object (another table, an RTTI record, an address code takes, a
+# start of the data map), of which only those the prototype also has as pure virtuals at the
+# paired place count (a zero there may be padding: the vtables of both executables start 16-aligned).
+# The two slot lists are then aligned through the function map; a slot count differs only by a
+# slot inserted or removed (``vtables.find_tables`` read the prototype by its symbol, secondary
+# tables included, and stopped the release at two zero words: the defect of 2026-11-28).
+
+MAX_TRAILING_ZEROS = 16
+
+
+def vtable_pairs(code: Code, data_rows: list[dict]) -> tuple[dict, dict, list]:
+    """Both sides' tables (``rttinames.Table``, with ``extent`` and ``room`` set) and their pairs,
+    read once per ``code``."""
+
+    if getattr(code, "vtable_cache", None) is not None:
+        return code.vtable_cache
+    pro, rel = code.prototype_image, code.release_image
+    gp_p = next((s.address for s in pro.symbols if s.name == "_gp" and s.address), None)
+    sides = {role: rttinames.Side(image, rttinames.Spans(spans), gp) for role, image, spans, gp in
+             (("prototype", pro, code.pspans, gp_p), ("release", rel, code.rspans, RELEASE_GP))}
+    symbols = sorted((s.address, s.address + s.size) for s in pro.symbols if s.name.startswith("__vt__") and s.size)
+    starts = {int(r["release_address"], 16) for r in data_rows if r.get("release_address") not in (None, "-", "")}
+    for role, side in sides.items():
+        image = side.image
+        at = sorted(side.tables)
+        boundaries = set(at) | set(side.records) | set(side.code)
+        if role == "release":
+            boundaries |= starts
+        for k, address in enumerate(at):
+            t = side.tables[address]
+            following = at[k + 1] if k + 1 < len(at) else image.end
+            if role == "prototype":
+                i = bisect.bisect_right(symbols, (address, float("inf"))) - 1
+                if i >= 0 and symbols[i][0] <= address < symbols[i][1]:
+                    end = min(following, symbols[i][1])
+                    t.extent = [image.word(a) for a in range(address + 8, end, 4)] if end >= t.end else list(t.slots)
+                    t.room = 0
+                    continue
+            t.extent, t.room = list(t.slots), trailing_zeros(image, t.end, boundaries, following)
+    pt, rt = sides["prototype"].tables, sides["release"].tables
+    code.vtable_cache = (pt, rt, vtables.pair_tables(pt, rt))
+    return code.vtable_cache
+
+
+def vtable_evidence(code: Code, data_rows: list[dict]) -> list[tuple[str, str]]:
+    """(class, evidence) for every paired table whose slots the release inserted or removed."""
+
+    out = []
+    for p, r in vtable_pairs(code, data_rows)[2]:
+        cmp = compare_slots(code, p, r)
+        if cmp["inserted"] or cmp["removed"]:
+            which = "primary vtable" if p.offset == 0 and r.offset == 0 else f"secondary vtable (this {p.offset})"
+            out.append((p.name, f"{which} {cmp['prototype']} slots at {hx(p.address)} in the prototype, "
+                                f"{cmp['release']} at {hx(r.address)} in the release: {short_edits(cmp['texts'])}"))
+    return out
+
+
+def trailing_zeros(image, start: int, boundaries: set, following: int) -> int:
+    """Zero words from ``start`` up to the next object (a boundary, the next table, a non-zero word)."""
+
+    n = 0
+    while n < MAX_TRAILING_ZEROS:
+        a = start + 4 * n
+        if a >= following or a + 4 > image.end or a in boundaries or image.word(a) != 0:
+            break
+        n += 1
+    return n
+
+
+def slot_token(value: int, mapping: dict | None):
+    """A slot as compared: a pure virtual, a function the map pairs (by its release address), or a
+    function of one side only."""
+
+    if value == 0:
+        return ("pure",)
+    if mapping is None:
+        return ("fn", value)
+    return ("fn", mapping[value]) if value in mapping else ("only", value)
+
+
+def align_slots(p_tokens: list, r_tokens: list) -> list[tuple]:
+    """Edit operations ``(op, prototype index, release index)``, op in equal / now / inserted /
+    removed, from a longest common subsequence of the two lists (ties: the earliest match)."""
+
+    n, m = len(p_tokens), len(r_tokens)
+    best = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            best[i][j] = best[i + 1][j + 1] + 1 if p_tokens[i] == r_tokens[j] else max(best[i + 1][j], best[i][j + 1])
+    out, i, j = [], 0, 0
+    pending_p, pending_r = [], []
+
+    def flush():
+        for a, b in zip(pending_p, pending_r):
+            out.append(("now", a, b))
+        out.extend(("removed", a, None) for a in pending_p[len(pending_r):])
+        out.extend(("inserted", None, b) for b in pending_r[len(pending_p):])
+        pending_p.clear()
+        pending_r.clear()
+
+    while i < n or j < m:
+        if i < n and j < m and p_tokens[i] == r_tokens[j] and best[i][j] == best[i + 1][j + 1] + 1:
+            flush()
+            out.append(("equal", i, j))
+            i, j = i + 1, j + 1
+        elif j < m and (i == n or best[i][j + 1] >= best[i + 1][j]):
+            pending_r.append(j)
+            j += 1
+        else:
+            pending_p.append(i)
+            i += 1
+    flush()
+    return out
+
+
+def compare_tables(p_extent: list, r_extent: list, r_room: int, mapping: dict | None) -> dict:
+    """The prototype's slots beside the release's: ``r_room`` zero words after the release's run may
+    be pure virtuals; as many count as make the release agree best with the prototype (none where
+    the prototype has no pure virtual there). Returns the counts and the edits."""
+
+    p_tokens = [slot_token(v, mapping) for v in p_extent]
+    best = None
+    for extra in range(r_room + 1):
+        r_slots = list(r_extent) + [0] * extra
+        edits = align_slots(p_tokens, [slot_token(v, None) for v in r_slots])
+        cost = sum(1 for e in edits if e[0] != "equal")
+        if best is None or cost < best[0]:
+            best = (cost, r_slots, edits)
+    _, r_slots, edits = best
+    return {"prototype": len(p_extent), "release": len(r_slots), "edits": edits,
+            "p_slots": list(p_extent), "r_slots": r_slots,
+            "inserted": sum(1 for e in edits if e[0] == "inserted"),
+            "removed": sum(1 for e in edits if e[0] == "removed")}
+
+
+def compare_slots(code: Code, p, r) -> dict:
+    """``compare_tables`` for a paired table, with its edits as text: the release offset of an
+    inserted or replaced slot, the prototype offset of a removed one; inserted and removed first."""
+
+    cmp = compare_tables(p.extent, r.extent, r.room, code.release_of_proto)
+    moved, now = [], []
+    for op, i, j in cmp["edits"]:
+        pn = slot_name(code, cmp["p_slots"][i], "prototype") if i is not None else None
+        rn = slot_name(code, cmp["r_slots"][j], "release") if j is not None else None
+        if op == "inserted":
+            moved.append(f"+{8 + 4 * j:#x} {rn} inserted")
+        elif op == "removed":
+            moved.append(f"+{8 + 4 * i:#x} {pn} removed")
+        elif op == "now":
+            now.append(f"+{8 + 4 * j:#x} {pn} now {rn}")
+    cmp["texts"] = moved + now
+    return cmp
+
+
+def slot_name(code: Code, value: int, side: str) -> str:
+    if value == 0:
+        return "a pure virtual (0)"
+    if side == "release":
+        symbol = code.symbol_of_release.get(value)
+        return symbol or f"FUN_{value:08x}"
+    return code.proto_symbol(value) or hx(value)
+
+
+def short_edits(edits, limit=6) -> str:
+    return "; ".join(edits[:limit]) + (f" (+{len(edits) - limit} more)" if len(edits) > limit else "")
 
 
 def shifted(p: set, r: set) -> tuple[int, int] | None:

@@ -27,7 +27,8 @@ The reader (proved on the prototype, whose ``__RTTI__`` symbols it must find exa
   ``{char *, 0}`` pair that only code uses (``"DISCONNECT"``, ``"ChatRecipient"``) is no record.
 * **A vtable** is a word pointing at a counted record, followed by its this-offset (0 for the
   primary table, negative for a secondary one) and slots: function starts, or a 0 that a function
-  start follows (``vtables.find_tables`` reads them the same way); a secondary table follows its
+  start follows (``globaltypes.vtable_pairs`` reads both executables' tables with this reader and
+  gives each its full extent, trailing pure virtuals included); a secondary table follows its
   primary's slots and belongs to its group. The prototype gives a group one ``__vt__`` symbol whose
   size covers the secondary tables too, so a secondary table gets no label of its own.
 

@@ -305,3 +305,45 @@ the source group after the source was corrected (commit 89e11510). 1,341 named g
 laid by this lane. Fresh plans of the three data tools have nothing left.
 
 For stage 4: give `C2D` a real vtable pointer member at +12.
+
+## Vtable rows read slot by slot (2026-11-28)
+
+A checker found `zdb::CDI`'s row wrong ("6 slots in the prototype, 3 in the release": both tables
+hold the same 6 slots, two of them pure virtuals). Cause, in `derive_layouts`: the two sides were
+read differently by `vtables.find_tables`. The prototype's count was its `__vt__` symbol's size,
+which also covers the group's secondary tables (`C2DClock` 35 = 29 slots + its secondary table);
+the release's run stopped at two zero words in a row (`CDI`, `CDlgObjSpec` 7 -> 1,
+`CListItemTypeImpl` 13 -> 3).
+
+The rule now (`globaltypes.vtable_pairs`, `compare_tables`): both executables are read by
+`rttinames.find_tables`; the prototype's table runs to the next table of its group or its symbol's
+end, zero words included; the release's run is followed by its zero words up to the next object
+(a table, an RTTI record, an address code takes, a data-map start), and those count as pure
+virtuals only where the prototype has one at the paired place (the tables of both start
+16-aligned, so a zero there may be padding). The two lists are aligned through the function map;
+a row is written only where a slot was inserted or removed, with the slots named in its evidence.
+A function replaced in its slot (`CRemoteCtrl`, `CSealCtrlAi`, `CLoadMenu`) moves nothing and makes
+no row.
+
+Counts: 111 tables with a different count before (38 with fewer slots in the release, 73 with
+more), now 104 (103 classes and `CZSealBody`'s secondary table, this -272: 5 -> 7). Of the 38:
+8 artefacts (the four `std::basic_istream` / `basic_ostream` instances, `CZAnimArg`,
+`UIVarMixin`, `CDlgObjSpec`, `zdb::CDI`); 18 real but with more slots, not fewer (the counts were
+wrong: `CZSealBody` 18 -> 21, the text widgets 29 -> 30, `C3StateButton` 24 -> 25,
+`CListItemTypeImpl` 13 -> 14 and eight more, 21 -> 22 or 24 -> 25); 12 really fewer:
+`zdb::CNodeEx`, `CNodeAction`, `CParticleEx`, `CSealEx`, `CZAnimEx` 7 -> 3 (`OnMove`, `OnDelete`,
+`OnCopy`, `OnDoubleClick`, `OnSelect` removed from the release, a new slot +0x10; `CParticleEx`'s
+table is followed by one zero word and the next table, so at most 4), `zdb::CLight`, `CLightMap`,
+`CRenderMap` 15 -> 14 (`_Write` removed; the next table follows), `zdb::CMesh` 8 -> 7,
+`zdb::CVisual`, `C2DVisual`, `zdb::CSubMesh` 7 -> 6 (`Write` removed, the later slots shifted).
+All 73 with more slots are real, with the same counts as before; every inserted slot is a function
+the map has as new, or `BodySetState` of `CBody` and `CZSealBody` (virtual only in the release);
+18 inserted functions were read in the release program (setters, `return 1`, empty bodies, a
+this-adjusting thunk, `CSndGroup`'s new slot calling slot +0x2c of each `CSnd`, which is `CSnd`'s
+new slot).
+
+`changed-layouts.tsv`: 163 -> 156 rows, vtable rows 79 -> 72 (and `CListItem`, noted); the seven
+artefact rows that were vtable-only are removed; `zdb::CDI` keeps its object evidence (bit 2 of
+the unit at +27). Hand-set rows unchanged. One more fix: "the release reaches +N past the class"
+named a random access (a set's order); it names the first now (`CPad`, `CZFTSWeapon` and others
+re-derived).

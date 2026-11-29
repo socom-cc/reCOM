@@ -173,3 +173,16 @@ is not the prototype's counterpart; the offset moves where a slot was inserted b
   `CShutdownState` and `CRebootState`, agree) and row 252 (`hudGetHudPopups`, a free function that
   builds the static `CHudPopups`; consistent).
 - Contradictions between a row's class and the vtables: none.
+
+## Corrections after the slot-by-slot rereading (2026-11-28)
+
+`socom-release-layouts-l1` reread every paired vtable slot by slot with one reader for both
+executables (`docs/release/changed-layouts.tsv`, `stage3-globaltypes.md`). This note's section on
+changed vtables agrees with it, with three corrections:
+
+- `CListItemTypeImpl`: the inserted pure virtual lies somewhere in the run of zero slots from +0x14
+  to +0x2c; no single position can be proven. Read "+0x14" above as "one of +0x14 .. +0x2c".
+- Trailing pure virtuals are now compared wherever the prototype has them; none changes a count.
+- The `zdb::CNodeEx` family (`CNodeEx`, `CNodeAction`, `CParticleEx`, `CSealEx`, `CZAnimEx`): four
+  slots were removed (`OnMove`, `OnDelete`, `OnCopy`, `OnDoubleClick`, `OnSelect` are removed
+  functions in the map) and one new slot exists at +0x10; `CParticleEx` has at most 4 slots.
