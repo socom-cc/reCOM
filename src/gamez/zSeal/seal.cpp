@@ -3228,11 +3228,14 @@ void CZSealBody::NormalizeToTerrain()
 		inv.vec.x = -m_quat.vec.x;
 		inv.vec.y = -m_quat.vec.y;
 		inv.vec.z = -m_quat.vec.z;
+		CPnt3D up = CPnt3D::unit_y;
+		CPnt3D lerp;
+		up.Interp(&m_last_altitude.m_norm, w, &lerp); /* the release scales the tilt here: CQuat::Pow is gone */
 		CPnt3D n;
-		inv.Apply(&m_last_altitude.m_norm, &n, 1);
+		inv.Apply(&lerp, &n, 1);
 		CQuat tilt;
 		tilt.Align(CPnt3D::unit_y, n);
-		tilt.Pow(w, &GetRootPart()->m_rot);
+		GetRootPart()->m_node->SetRotation(tilt); /* the release sets the root part's node (0x2547fc (release)); CQuat::Pow wrote the part's m_rot */
 	}
 }
 

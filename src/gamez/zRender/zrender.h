@@ -23,6 +23,7 @@
 #include "gamez/zMath/zmath.h"
 #include "gamez/zTexture/ztex.h"
 #include "gamez/zVisual/zvis.h"
+#include "gamez/zSystem/zsys.h" /* _malloc, _calloc (the inline CPipe constructor) */
 
 class CPipe;
 
@@ -77,7 +78,7 @@ void zRndrInit();
 
 extern CPipe thePipe;
 extern unsigned int assetWait[17]; /* zrndr_pipe.cpp (0x506320); CMenuState::Tick passes it to FIFO_Signal */
-extern u32 numCharactersRendered;
+extern u32 numCharactersRendered; /* 0x48d8ec (release): counted, never reset or read there */
 extern bool FirstVisDrawn;
 
 struct LOD
@@ -203,7 +204,28 @@ public:
 		zdb::CDynTexList m_dyntexlist;
 	};
 
-	CPipe();
+	/* In the release the constructor is inline: __sinit_zrndr_pipe.cpp (0x482fb0 (release))
+	   runs this body for thePipe after the members' constructors (the prototype called
+	   CPipe::CPipe, 0x246440). The three debug flags it zeroed are gone, and m_LODFilter /
+	   m_reticuleDraw are no longer stored (thePipe is in .bss). Line tags: _malloc 2262
+	   (prototype 2270), _calloc 128 (prototype 110). */
+	CPipe()
+	{
+		m_wireframe = false;
+		m_terrain = true; /* sb 1,+0x639 (never read) */
+		m_alpha.m_visualList = static_cast<tag_DelayedNode*>(_malloc(0x36b00, "zrndr_pipe.cpp", 2262)); /* 2000 records; prototype line 2270 */
+		m_alpha.m_next = m_alpha.m_visualList;
+
+		m_opacity_stack = static_cast<f32*>(_calloc(4, 32, "zrndr_pipe.cpp", 128)); /* prototype line 110 */
+		*m_opacity_stack = 1.0f;
+		m_opacity_stack_size = 32;
+		m_opacity_stack_index = 0;
+
+		m_DelayedNodes.resize(48); /* vector_imp::resize(48), 48 records up front */
+
+		m_texIntIdx = 0;
+		m_texLoadIdx = 0;
+	}
 
 	static void Init();
 
@@ -216,8 +238,8 @@ public:
 	u32 RenderWorld(zdb::CWorld* world);
 	void Flush();
 
-	zdb::CCamera* m_camera;
-
+	/* the member order of the ELF (DWARF CPipe, 1684 bytes in the prototype; 1680 in the
+	   release, the opacity stack and what follows 4 bytes nearer: three debug flags gone) */
 	u32 m_texIntIdx;
 	u32 m_texLoadIdx;
 
@@ -230,7 +252,8 @@ public:
 	zdb::CGSTexBuffer* m_assetHUD2;
 	zdb::CGSTexBuffer* m_assetHUDX;
 
-	zdb::CWorld* m_world;
+	zdb::CWorld* m_world;            /* +0x624 */
+	zdb::CCamera* m_camera;          /* +0x628 (the source had it first; corrected on the way) */
 	zdb::CCell* m_cell;
 	zdb::CNode* m_node;
 	zdb::CTexture* m_lightmap;
@@ -243,14 +266,13 @@ public:
 	bool m_simpletrans;
 	bool m_drawCharacters;
 	bool m_doFog;
-	bool m_doUI;
-	bool m_drawDI;
-	bool m_drawNormal;
-	bool m_drawBBox;
-	bool m_LODFilter;
-	bool m_reticuleDraw;
+	bool m_doUI;                     /* +0x640 */
+	/* m_drawDI, m_drawNormal, m_drawBBox (prototype +0x641..+0x643; only the prototype
+	   constructor wrote them) are gone in the release: see m_LODFilter */
+	bool m_LODFilter;                /* release: moved member; +0x641 (prototype +0x644), read by RenderVisual 0x2460bc (release) and RenderNode 0x247998 (release); the three flags before it removed */
+	bool m_reticuleDraw;             /* release: moved member; +0x642 (prototype +0x645); guess: kept, nothing in either executable reads it */
 
-	f32* m_opacity_stack;
+	f32* m_opacity_stack;            /* release: moved member; +0x644 (prototype +0x648); CPipe ctor body in __sinit 0x48300c.. (release) */
 	s32 m_opacity_stack_size;
 	s32 m_opacity_stack_index;
 

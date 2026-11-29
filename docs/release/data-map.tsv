@@ -4295,7 +4295,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x46fcb8	14	0x458f48	14	@2392	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/gamez/zTexture/ztex_manager.cpp
 0x46fcc8	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zTexture/ztex_manager.cpp
 0x46fce0	26	0x458f80	26	@3820	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zTexture/ztex_manager.cpp
-0x46fd00	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zTexture/ztex_manager.cpp
+0x46fd00	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	src/gamez/zTexture/ztex_manager.cpp
 0x46fd20	14	0x458fa0	14	@1549	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
 0x46fd30	8	0x458fb0	8	@1551	.rodata	.rodata	exact	pointer:1	1	-	-	-
 0x46fd38	8	0x458fb8	8	__RTTI__7C2DFade	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
@@ -8437,8 +8437,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d8dc	0..4	0x475c78	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zRender/zrndr_pipe.cpp
 0x48d8e0	4	0x475c80	4	m_last_alpha_insert__Q25CPipe6CAlpha	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zRender/zrndr_pipe.cpp
 0x48d8e4	4	0x475c7c	4	VifHandlerID	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2	2	-	-	src/gamez/zRender/zrndr_pipe.cpp
-0x48d8e8	1..8	0x475c84	1	stack	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:4	4	size-unconfirmed	-	src/gamez/zRender/zrndr_pipe.cpp
-0x48d8ec	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zRender/zrndr_pipe.cpp
+0x48d8e8	1..4	0x475c84	1	stack	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:4	4	size-unconfirmed	-	src/gamez/zRender/zrndr_pipe.cpp
+0x48d8ec	4	0x475c8c	4	numCharactersRendered	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zRender/zrndr_pipe.cpp
 0x48d8f0	4	0x475ca0	4	_fovStack$2254	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zRender/zrndr_pipe.cpp
 0x48d8f4	1	0x475ca4	1	init$2255	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zRender/zrndr_pipe.cpp
 0x48d8f8	4	0x475ca8	4	m_rdr_file__14CCharacterType	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zCharacter/char_type.cpp
@@ -11418,7 +11418,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x458a60	44	@1398	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zSystem/zsys_init.cpp
 -	-	0x458a90	58	@1399	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zSystem/zsys_init.cpp
 -	-	0x458c08	13	@1154	.rodata	-	removed	-	0	identical-copy,unreached	-	-
--	-	0x458f60	29	@3819	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zTexture/ztex_manager.cpp
+-	-	0x458f60	29	@3819	.rodata	-	removed	-	0	identical-copy,refs-removed	-	src/gamez/zTexture/ztex_manager.cpp
 -	-	0x4597c0	21	@1630	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zVideo/zvid_init.cpp
 -	-	0x459a40	6	@1537	.rodata	-	removed	-	0	identical-copy,refs-removed	-	src/gamez/zVisual/vis_mesh.cpp
 -	-	0x459d00	16	@1680	.rodata	-	removed	-	0	identical-copy,unreached	-	-
@@ -11930,7 +11930,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x475c18	4	YRate$1517	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zParticle/zparticle_buf.cpp
 -	-	0x475c1c	1	init$1518	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zParticle/zparticle_buf.cpp
 -	-	0x475c88	4	_AlphaBufUsed	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zRender/zrndr_pipe.cpp
--	-	0x475c8c	4	numCharactersRendered	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zRender/zrndr_pipe.cpp
 -	-	0x475c90	4	bilinearDistance$1749	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zRender/zrndr_pipe.cpp
 -	-	0x475c94	1	init$1750	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zRender/zrndr_pipe.cpp
 -	-	0x475c98	4	shadowLOD$2090	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zRender/zrndr_pipe.cpp

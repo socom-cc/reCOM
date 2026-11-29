@@ -140,6 +140,7 @@ public:
 		_word128 * CopyTextureSelect(_word128 *);
 		void SetGifPtrs();
 		void MIPUpdateTextureSelects(unsigned int, unsigned int);
+		unsigned int UpdateTextureSelects(unsigned int, unsigned int); /* 0x3112a0 (release), new; guess: the name (name sheet row 395); returns the next free GS block */
 		unsigned int LoadGS(unsigned int, char *, void *, unsigned int, unsigned int, unsigned int); /* returns the 64-word block count (0x2f95d4) */
 		void SetupSpecialTextures();
 		static int m_freeAfterLoad;
@@ -219,11 +220,11 @@ public:
 		void SetDynTexList(zdb::CDynTexList *);
 		void Add(zdb::CTexList *, bool);
 		unsigned int Setup(float, float);
-		void RelocateAll();
 		void MakeChain(unsigned __int128 *, int);
 		unsigned __int128 * Load(bool);
 		void Add(zdb::CAssetLib *, bool);
 		void UpdateTextureSelects();
+		void ReserveChain(unsigned int); /* 0x3129b0 (release), new; guess: the name (name sheet row 396): empties the chain packet and reserves room for n qwords */
 		/* @socom-skeleton end Q23zdb12CGSTexBuffer */
 	};
 

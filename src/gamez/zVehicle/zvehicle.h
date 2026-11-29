@@ -67,7 +67,10 @@ public:
 
 /* No DWARF for the turret family: the layouts are from the asm (CTurretDef 400 bytes:
  * CTurret::Init 0x37c2e0 steps 400, the ctor 0x37ccf0, Parse 0x37c550; CTurret 784 bytes:
- * ScanForTurretDefinitionHookups 0x37b8c0 allocates 784). Member names are invented. */
+ * ScanForTurretDefinitionHookups 0x37b8c0 allocates 784). Member names are invented.
+ * release: CTurretDef is 400 bytes as before; CTurret is 768 bytes (ScanForTurretDefinitionHookups
+ * allocates 768 at 0x3981b4 (release)); its members from m_aiParams to m_shots are 4 bytes lower,
+ * m_aimdot is gone and the flags are a word (below). */
 /* @socom-skeleton decl 10CTurretDef */
 class CTurretDef
 {
@@ -99,12 +102,13 @@ public:
 	CTurretDef * PrefixMatch(const char *); /* 0x37c480 returns the matching element */
 };
 /* @socom-skeleton end 16CTurretDefVector */
+/* The release's table (0x48aaf0 (release), the prototype's 0x473090) has 21 slots, was 18: CEntity's three new virtuals at +0x24, +0x34 and +0x38 of the slot area (0x1f38f0, 0x1efcf0, 0x1efcd0 (release); zEntity's, not declared yet) shift ComputeNextPosition to slot +0x28 and the later CEntity slots by 3 */
 /* @socom-skeleton decl 7CTurret */
 class CTurret : public CEntity
 {
 public:
 	virtual ~CTurret() {}
-	virtual CPnt3D * GetPosW() const { return (CPnt3D *)&m_mtw.m_matrix[3][0]; } /* ELF 0x37cfc0: addiu v0,a0,0x290 (m_mtw's translation) */
+	virtual CPnt3D * GetPosW() const { return (CPnt3D *)&m_mtw.m_matrix[3][0]; } /* ELF 0x37cfc0: addiu v0,a0,0x290 (m_mtw's translation). The release's copy (0x397a00 (release)) copies m_mtw's translation into CEntity's new cached position (+0x1c) and returns nothing, as CEntity's own slot does (0x1effc0 (release)); waits on zEntity's release layout of CEntity */
 	virtual void PreTick(float);
 	virtual void Tick(float);
 	virtual void PostTick(float);
@@ -138,22 +142,23 @@ public:
 	f32 m_pitch_max_cos;
 	CAiTimer m_fire_timer;   /* +0x14c the weapon's m_firewait between shots */
 	CAiTrigger m_trigger;    /* +0x158 */
-	CAiTarget m_target;      /* +0x170 */
-	AI_PARAMS m_aiParams;    /* +0x1d4 the definition's */
-	CAiCone m_cone;          /* +0x210 the view cone from the barrel */
-	f32 m_tan_half_fov;      /* +0x248 */
-	CZAmmo* m_ammo;          /* +0x24c */
-	CZWeapon* m_weapon;      /* +0x250 */
-	s32 m_shots;             /* +0x254 */
-	CMatrix m_mtw;           /* +0x260 the yaw part's parent to world */
+	CAiTarget m_target;      /* +0x170 (100 bytes; 96 in the release, zSeal's layout) */
+	AI_PARAMS m_aiParams;    /* +0x1d4 the definition's; release: moved to +0x1d0 (CAiTarget 4 bytes smaller; the ctor's defaults 0x3987f0 (release)) */
+	CAiCone m_cone;          /* +0x210 the view cone from the barrel; release: moved to +0x20c (PreTick 0x397f64 (release)) */
+	f32 m_tan_half_fov;      /* +0x248; release: moved to +0x244 (Init 0x398648 (release)) */
+	CZAmmo* m_ammo;          /* +0x24c; release: moved to +0x248 */
+	CZWeapon* m_weapon;      /* +0x250; release: moved to +0x24c */
+	s32 m_shots;             /* +0x254; release: moved to +0x250 (Fire 0x397734 (release)) */
+	CMatrix m_mtw;           /* +0x260 the yaw part's parent to world (16-aligned: +0x260 in the release too) */
 	CMatrix m_wtm;           /* +0x2a0 its inverse */
 	CPnt3D m_firepos;        /* +0x2e0 the fire point, world */
 	CPnt3D m_aimdir;         /* +0x2ec */
-	f32 m_aimdot;            /* +0x2f8 how well the barrel points along m_aimdir (1: on target) */
-	CValve* m_holdfire;      /* +0x2fc the "turret_holdfire" valve */
-	u8 m_active : 1;         /* +0x300 bit 0: alive, not held, node active (Tick runs) */
-	u8 m_enabled : 1;        /* bit 1: the hold-fire valve is 0 */
-	u8 m_triggered : 1;      /* bit 2: the trigger's up phase */
+	/* In the release m_aimdot (+0x2f8) is removed (release: removed member): Rotate sets m_aimed instead, Tick no longer reads a dot */
+	CValve* m_holdfire;      /* +0x2fc the "turret_holdfire" valve; release: moved to +0x2f8 (the ctor 0x3989b8 (release)) */
+	u32 m_active : 1;        /* +0x300 bit 0: alive, not held, node active (Tick runs); release: retyped, the bits are a word at +0x2fc (was a byte at +0x300; lw/sw 0x397a3c, 0x397ecc (release)) */
+	u32 m_enabled : 1;       /* bit 1: the hold-fire valve is 0 */
+	u32 m_triggered : 1;     /* bit 2: the trigger's up phase */
+	u32 m_aimed : 1;         /* release: new member; bit 3: the barrel is on target (both limits held, or Rotate's always-aimed switch); set at 0x397678 (release), cleared at 0x39766c (release), read by Tick at 0x397c30 (release) */
 };
 /* @socom-skeleton end 7CTurret */
 #endif

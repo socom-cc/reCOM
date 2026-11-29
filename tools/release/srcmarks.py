@@ -21,12 +21,18 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   include its headers, where it may be another function of that name). A name another live map
   function shares is checked in the qualified form only; an overload or an operator is not
   checked, which the report says (``notes``);
+- a removed row whose mark says ``inlined`` and whose function the module's headers define inline
+  (in its class, or marked ``inline``) is "removed as a function, inlined" (a note): its calls
+  and uses are accepted, and any other definition (out of line, in a ``.cpp``, outside the
+  module) is a finding. Without that word, or without such a definition, the rule above holds;
 - a deviating or removed row whose prototype symbol has no definition fence anywhere in ``src/``
   at the base (a compiler-made instance or member that never had source of its own) is "without
   source": a note, not a finding, unless ``src/`` now defines that function without a mark (the
   qualified ``Class::name(...) {`` anywhere in ``src/``; a free function's bare ``name(...) {``
   anywhere, a constructor's or destructor's in the module's files),
-  which is a finding. The note says when an owner block still carries its ``@socom-artifact``
+  which is a finding unless the module defines it and a ``release 0x<address>: deviating`` mark
+  stands on the line(s) directly above that definition (checked like a mark under a fence; a
+  wrong address is a finding). The note says when an owner block still carries its ``@socom-artifact``
   function line. A fence the base has and the tree lost stays a finding, as does a fence without
   its mark. New rows have no prototype symbol and keep their rule;
 - every new row has a new mark with its release address in the module's files;
@@ -48,6 +54,11 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
     object of its name.
 
   A mark that names such a row is still accepted;
+- a mark sits under the fence of the row it names, except a data row of the module whose symbol has
+  no definition fence in ``src/``, at the base nor now (an object of an assembly source): its mark
+  (the row's class; a deviating or new one naming the release address, a removed one the prototype
+  address) is accepted anywhere in the module's files, with a note "data without a fence". A data
+  row that has a fence keeps the rule; without a readable base no row is fenceless;
 - the fence and annotation lines of the module's files are, per file and in order, those of the
   stage 4 base commit (``BASE_REF``, which must be an ancestor of HEAD; ``--base`` another ref,
   ``--base-dir`` a snapshot tree). An empty or unreadable base is a finding.
@@ -414,11 +425,126 @@ def defined_now(tree: Tree, row, own_files: list[str]) -> str | None:
         bare = re.compile(r"(?<![\w~:])" + escaped + DEFINITION_TAIL)
         patterns.append((bare, own_files if cls else [f for f in tree.files if f.startswith("src/")]))
     for pattern, files in patterns:
-        for rel in files:
+        # the module's own files first: a definition there is the one a mark may stand above
+        for rel in sorted(files, key=lambda f: f not in own_files):
             found = pattern.search(tree.stripped(rel))
             if found:
                 return f"{rel}:{line_of(tree.stripped(rel), found.start())}"
     return None
+
+
+HEADER_SUFFIXES = (".h", ".hpp", ".inl")
+SCOPE = re.compile(r"\b(class|struct|union|namespace)\s+(\w+(?:\s*::\s*\w+)*)\s*(?:final\s*)?(?::(?!:)[^;{}]*)?\{")
+INLINE_WORD = re.compile(r"\b(?:inline|__inline|__inline__|__forceinline)\b")
+
+
+def scopes_of(stripped: str) -> list[tuple[int, int, str, list[str]]]:
+    """(open brace, close brace, kind, qualified name parts) of every class, struct, union and namespace body."""
+    out = []
+    for match in SCOPE.finditer(stripped):
+        start, depth = match.end() - 1, 0
+        end = len(stripped)
+        for i in range(start, len(stripped)):
+            if stripped[i] == "{":
+                depth += 1
+            elif stripped[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        out.append((start, end, match.group(1), [p.strip() for p in match.group(2).split("::")]))
+    return out
+
+
+def enclosing(scopes, offset: int) -> tuple[list[str], bool]:
+    """(the qualified name parts of the bodies around the offset, outer first; whether one is a class)."""
+    around = sorted((s for s in scopes if s[0] < offset < s[1]), key=lambda s: s[0])
+    return [p for s in around for p in s[3]], any(s[2] != "namespace" for s in around)
+
+
+def inline_before(stripped: str, offset: int) -> bool:
+    """Whether the declaration that ends at the offset (the function's name) says inline."""
+    start = max(stripped.rfind(c, 0, offset) for c in ";{}") + 1
+    head = "\n".join(line for line in stripped[start:offset].splitlines() if not line.lstrip().startswith("#"))
+    return bool(INLINE_WORD.search(head))
+
+
+def definitions(tree: Tree, name: str, cls: str | None) -> list[tuple[str, int, str]]:
+    """(file, line, inline | in-class | out-of-line) of every definition of the function in src/ and port/."""
+    bare_name = name.split("<", 1)[0]
+    escaped = ("~\\s*" + re.escape(bare_name[1:])) if bare_name.startswith("~") else re.escape(bare_name)
+    parts = [p.split("<", 1)[0] for p in cls.split("::")] if cls else []
+    qualified = (re.compile(r"(?<![\w])" + re.escape(parts[-1]) + r"\s*(?:<[^;{}]*?>)?\s*::\s*" + escaped + DEFINITION_TAIL)
+                 if cls else None)
+    bare = re.compile(r"(?<![\w~:])" + escaped + DEFINITION_TAIL)
+    found = []
+    for rel in tree.files:
+        text = tree.stripped(rel)
+        if bare_name.lstrip("~") not in text:
+            continue
+        scopes = None
+        if qualified:
+            for match in qualified.finditer(text):
+                kind = "inline" if inline_before(text, match.start()) else "out-of-line"
+                found.append((rel, line_of(text, match.start()), kind))
+        for match in bare.finditer(text):
+            scopes = scopes_of(text) if scopes is None else scopes
+            chain, in_class = enclosing(scopes, match.start())
+            if cls and in_class and chain[-len(parts):] == parts:
+                found.append((rel, line_of(text, match.start()), "in-class"))
+            elif not cls and not in_class:
+                kind = "inline" if inline_before(text, match.start()) else "out-of-line"
+                found.append((rel, line_of(text, match.start()), kind))
+    return found
+
+
+def check_inlined(tree: Tree, row, live_names, own_files, findings, notes) -> bool:
+    """A removed function whose mark says it was inlined: accepted inline in a header of the module.
+
+    True when the module's headers define it inline (in its class, or marked inline): then its
+    calls and uses are accepted and only a definition elsewhere is a finding. False when the rule
+    does not apply (no such definition, or a name the tool cannot tell apart): today's rule holds.
+    """
+    symbol = row["prototype_symbol"]
+    name, cls = split_symbol(symbol)
+    if name is None:
+        return False
+    others = [s for s, n_c in live_names.get(name, []) if s != symbol]
+    if any(n_c == cls for s, n_c in live_names.get(name, []) if s != symbol) or (others and not cls):
+        return False
+    found = definitions(tree, name, cls)
+    accepted = [d for d in found if d[0] in own_files and d[0].endswith(HEADER_SUFFIXES) and d[2] != "out-of-line"]
+    if not accepted:
+        return False
+    for rel, line, _ in accepted:
+        notes.append(f"{symbol}: removed as a function, inlined: defined inline at {rel}:{line}")
+    for rel, line, kind in found:
+        if (rel, line, kind) not in accepted:
+            findings.append(f"{symbol}: removed and inlined, but defined {'inline' if kind != 'out-of-line' else 'out of line'} "
+                            f"at {rel}:{line} (only an inline definition in a header of the module is accepted)")
+    return True
+
+
+def mark_above(tree: Tree, rel: str, line: int):
+    """(0-based line, kind, release address) of the mark on the line(s) directly above a definition, or None.
+
+    The definition's line is 1-based (as ``defined_now`` gives it); up to two declarator lines
+    above it (a return type, ``template <...>``) are skipped, then the comment that ends on the
+    line above must begin with the mark.
+    """
+    lines, code = tree.lines(rel), tree.stripped(rel).splitlines()
+    n = line - 2
+    for _ in range(2):
+        if (n >= 0 and code[n].strip() and not re.search(r"[;{}:]\s*$", code[n])
+                and not lines[n].lstrip().startswith("#")):
+            n -= 1
+    if n < 0 or code[n].strip() or not lines[n].rstrip().endswith("*/"):
+        return None
+    start = n
+    while start >= 0 and "/*" not in lines[start]:
+        start -= 1
+    match = MARK.match(lines[start]) if start >= 0 else None
+    return (start, match.group(2), match.group(1) and norm(match.group(1))) if match else None
 
 
 def load_images(root: Path):
@@ -599,6 +725,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
     def not_at_base(symbol: str) -> bool:
         return base_fences is not None and symbol not in base_fences
 
+    marks_above: dict[tuple[str, int], dict[str, str]] = {}
+
     for row in mine:
         cls, symbol, release = row["class"], row["prototype_symbol"], row["release_address"]
         if cls == "new":
@@ -613,8 +741,18 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             if cls == "removed":
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if where:
-                findings.append(f"{label}: no fence at the base and none now, but src/ defines it at {where} "
-                                "without a mark")
+                rel, _, line = where.rpartition(":")
+                above = mark_above(tree, rel, int(line)) if rel in own_files else None
+                if above and above[1] == "deviating" and above[2] == norm(release):
+                    # its mark stands directly above the definition: the mark loop checks it like one under a fence
+                    marks_above[(rel, above[0])] = row
+                    counts["deviating"] += 1
+                elif above and above[1] == "deviating":
+                    findings.append(f"{label}: the mark above its definition at {rel}:{above[0] + 1} names "
+                                    f"{above[2]}, not {norm(release)}")
+                else:
+                    findings.append(f"{label}: no fence at the base and none now, but src/ defines it at {where} "
+                                    "without a mark")
                 continue
             counts["without source"] += 1
             annotation = annotation_of(tree, row["prototype_address"])
@@ -631,7 +769,10 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             else:
                 counts["deviating"] += 1
         elif cls == "removed":
-            check_uses(tree, row, live_names, module_scope, findings, notes)
+            mark_line = tree.lines(fence[0])[fence[1] + 1] if fence and mark == ("removed", None) else ""
+            if not (re.search(r"\binlined\b", mark_line.split("*/")[0])
+                    and check_inlined(tree, row, live_names, own_files, findings, notes)):
+                check_uses(tree, row, live_names, module_scope, findings, notes)
             if fence is None:
                 findings.append(f"{symbol} (removed): no definition fence in src/"
                                 + (" (the base has one)" if base_fences is not None else ""))
@@ -649,6 +790,27 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 findings.append(f"{symbol}: removed, but a definition follows its fence ({fence[0]}:{fence[1] + 1})")
         elif mark is not None:
             findings.append(f"{symbol}: the map calls the pair {cls}, but its fence has a '{mark[0]}' mark ({fence[0]}:{fence[1] + 1})")
+
+    # the module's data rows whose object never had a fence (at the base nor now: an object of an
+    # assembly source, say): a mark naming them may stand anywhere in the module's files
+    fenceless_data = [r for r in data_mine if r["class"] in ("new", "removed", "deviating")
+                      and r["prototype_symbol"] != "-" and not_at_base(r["prototype_symbol"])
+                      and r["prototype_symbol"] not in tree.fences]
+
+    def data_label(r) -> str:
+        addresses = {a for a in (norm(r["release_address"]), norm(r["prototype_address"])) if a}
+        return f"data {r['class']} {'/'.join(sorted(addresses))} {r['prototype_symbol']}"
+
+    def fenceless_named(line: str, kind: str):
+        """The fenceless data row of the mark's class that the mark names (a removed one by its prototype address)."""
+        for r in fenceless_data:
+            if r["class"] != kind:
+                continue
+            wanted = [norm(r["prototype_address"])] if kind == "removed" else [norm(r["release_address"])]
+            if any(a and re.search(r"(?<![\w])0x0*" + a[2:] + r"(?![\w])", line.split("*/")[0], re.I)
+                   for a in wanted):
+                return r
+        return None
 
     marked_new, mark_lines = set(), []
     for rel in own_files:
@@ -670,19 +832,33 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 findings.append(f"{where}: malformed mark: {line.strip()}")
             elif kind == "removed":
                 if not any(r["class"] == "removed" for r in above_rows):
-                    findings.append(f"{where}: a removed mark not under the fence of a removed row")
+                    named = fenceless_named(line, "removed")
+                    if named:
+                        notes.append(f"{data_label(named)}: data without a fence: marked at {where}")
+                    else:
+                        findings.append(f"{where}: a removed mark not under the fence of a removed row")
             elif row is None:
                 findings.append(f"{where}: release {address} is no release address of the function or data map")
             elif row["class"] != kind:
                 findings.append(f"{where}: the map calls release {address} {row['class']}, the mark {kind}")
             elif kind == "deviating":
-                if not any(r is row for r in above_rows):
-                    findings.append(f"{where}: the mark for {address} is not under the fence of {row['prototype_symbol']}")
+                if marks_above.get((rel, number)) is row:
+                    if clauses[0] in DETAILS:
+                        counts[clauses[0]] += 1
+                elif not any(r is row for r in above_rows):
+                    if address not in by_release and any(r is row for r in fenceless_data):
+                        notes.append(f"{data_label(row)}: data without a fence: marked at {where}")
+                        if clauses[0] in DETAILS:
+                            counts[clauses[0]] += 1
+                    else:
+                        findings.append(f"{where}: the mark for {address} is not under the fence of {row['prototype_symbol']}")
                 elif clauses[0] in DETAILS:
                     counts[clauses[0]] += 1
             else:
                 if above:
                     findings.append(f"{where}: a new function's mark under a prototype fence")
+                elif address not in by_release and any(r is row for r in fenceless_data):
+                    notes.append(f"{data_label(row)}: data without a fence: marked at {where}")
                 marked_new.add(address)
     for row in mine:
         if row["class"] == "new":

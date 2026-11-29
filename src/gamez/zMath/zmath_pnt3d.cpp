@@ -26,6 +26,7 @@
 #include "zmath.h"
 
 /* @socom-skeleton stub zero__6CPnt3D */
+/* release 0x467400: deviating; source unchanged; an artefact of the data map's witnesses: the object is the same 12 zero bytes */
 const CPnt3D CPnt3D::zero(0.0f, 0.0f, 0.0f); /* values: __sinit_zmath_pnt3d.cpp */
 
 /* @socom-skeleton stub unit_x__6CPnt3D */
@@ -82,6 +83,7 @@ void CPnt3D::Scale(float scaleFactor, CPnt3D *out) const
 }
 
 /* @socom-skeleton body Normalize__6CPnt3DFv */
+/* release 0x226660: deviating; compiler only; sqrt.s inline for the sqrtf call (0x226680 (release)): a leaf without a frame */
 float CPnt3D::Normalize()
 {
 	/* 0x222d40: returns the length before normalizing (the sqrtf result stays in f0) */
@@ -99,6 +101,7 @@ float CPnt3D::Normalize()
 }
 
 /* @socom-skeleton body Normalize__6CPnt3DCFP6CPnt3D */
+/* release 0x2265f0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x226610 (release)): a leaf without a frame */
 float CPnt3D::Normalize(CPnt3D *other) const
 {
 	/* 0x222cb0: the unit vector into other (left alone for a zero vector); returns the
@@ -163,6 +166,7 @@ CPnt3D CPnt3D::Reflect(const CPnt3D *normal)
 }
 
 /* @socom-skeleton stub DistToVector__6CPnt3DCFPC6CPnt3DPC6CPnt3DP6CPnt3DPf */
+/* release 0x226080: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x2261a8, 0x22627c (release)) */
 bool CPnt3D::DistToVector(const CPnt3D *a, const CPnt3D *b, CPnt3D *closest, float *dist) const
 {
 	/* 0x222750: as the three-argument DistToVector (beyond either end: the distance to that
@@ -191,6 +195,7 @@ bool CPnt3D::DistToVector(const CPnt3D *a, const CPnt3D *b, CPnt3D *closest, flo
 }
 
 /* @socom-skeleton stub DistToVector__6CPnt3DCFPC6CPnt3DPC6CPnt3DPf */
+/* release 0x225db0: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x225eb4, 0x225fa0 (release)) */
 bool CPnt3D::DistToVector(const CPnt3D *a, const CPnt3D *b, float *dist) const
 {
 	/* 0x222490: this point against the segment a-b. Beyond either end: the distance to

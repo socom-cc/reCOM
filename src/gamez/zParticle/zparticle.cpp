@@ -55,6 +55,10 @@ std::__wInit std::__msl_ios_base_winit;
 /* @socom-skeleton stub particle_node_count__8Particle */
 int Particle::particle_node_count;
 
+/* release 0x48d864: new; guess: the name numDestructionInstances, a file static: the shards thrown (CreateVisuals, Create3Sided); with 0x48d860 (release), guess: numDestructionVisuals, the shard visuals made; Create3Sided zeroes both per triangle; nothing reads them */
+static int numDestructionInstances;
+static int numDestructionVisuals;
+
 /* @socom-skeleton stub particle_node_free_list__8Particle */
 std::vector<zdb::CNode*> Particle::particle_node_free_list;
 
@@ -217,17 +221,24 @@ static inline u8 ShardByte(f32 value)
 }
 
 /* @socom-skeleton stub CreateVisuals__8ParticleFP6CPnt3DP6CPnt3DP6CPnt3D6CPnt3D6CPnt3D6CPnt3D7CMatrixPQ23zdb10CTexHandleP6CPnt4DfPQ23zdb6CModelP6CPnt3DP6CPnt3DP6CPnt3DPQ28Particle5Propsf */
-zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3D uv0, CPnt3D uv1, CPnt3D uv2, CMatrix matrix, zdb::CTexHandle *texture, CPnt4D *colour, float size, zdb::CModel *model, CPnt3D *vel0, CPnt3D *vel1, CPnt3D *life, Particle::Props *props, float opacity)
+/* release 0x2363b0: deviating; the split chance grows with the triangle's size against the limit; a split's three corner triangles may return their visuals, which go with the middle one's shards around the middle's centre; the shard instances are made with Destruction_Instance::Create and AddVisual; a fragment model without a visual makes none; counters 0x48d860 / 0x48d864 (release) */
+zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3D uv0, CPnt3D uv1, CPnt3D uv2, CMatrix matrix, zdb::CTexHandle *texture, CPnt4D *colour, float size, zdb::CModel *model, CPnt3D *vel0, CPnt3D *vel1, CPnt3D *life, Particle::Props *props, float opacity, CPnt3D *centreIn, zdb::CVisual *v0, zdb::CVisual *v1, zdb::CVisual *v2)
 {
-	/* 0x232ea0: one world-space triangle of the broken object. Bigger than size (the length of
-	 * the summed corner cross products, i.e. twice its area) it is split at a random 0.4-0.6
-	 * along each edge into four, each handled again; else three in four become a shard: a copy
-	 * of the "fragment" model's first visual whose triangle gets these corners (relative to the
-	 * centre, x16), the colour, the texture (its VU select replaces the model's) and UVs (x4096),
-	 * thrown with a random velocity between vel0 and vel1, a spin of -5..5 a second on each axis
-	 * and a life between life x and y. Returns the shard's visual, else NULL.
-	 * ELF quirks kept: every corner gets the normal p0 x p1 (world space, not unit) times 32768;
-	 * the matrix is not used (the leaf's first centre sum from its translation is overwritten). */
+	/* 0x232ea0 (0x2363b0 (release)): one world-space triangle of the broken object. With
+	 * f = 0.6 size / |n| (n the summed corner cross products, twice its area) and no visuals
+	 * handed in, it splits when f <= 0.3 or a random 0..1 is not below f, else it becomes one
+	 * shard whose visual is returned for the caller to throw. A split cuts it at a random
+	 * 0.4-0.6 along each edge: the three corner triangles first (each taking the middle
+	 * triangle's centre), then the middle one with the three visuals they returned; when it
+	 * returns a visual, it is thrown from the middle's centre here. A triangle handed visuals
+	 * makes its own visual and throws it and each handed one as its own shard, all alike.
+	 * A visual is a copy of the "fragment" model's first visual whose triangle gets these
+	 * corners (relative to the centre, x16), the colour, the texture (its VU select replaces
+	 * the model's) and UVs (x4096); a shard is thrown with a random velocity between vel0
+	 * and vel1, a spin of -5..5 a second on each axis and a life between life x and y.
+	 * ELF quirks kept: every corner gets the normal p0 x p1 (world space, not unit) times
+	 * 32768; the matrix is not used; the 30% chance after the visuals test is never reached
+	 * (with no visuals handed in the triangle split or became a shard). */
 	zdb::CVisData data;
 	data.Clear();
 
@@ -242,7 +253,28 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 	n0.Add(&n1, &sum);
 	sum.Add(&n2, &sum);
 
-	if (!(sqrtf(sum.x * sum.x + sum.y * sum.y + sum.z * sum.z) <= size))
+	/* 0x2365d8 (release): 0.6 (0x3f19999a) times size over |n| (inline sqrt.s) */
+	f32 f = 0.600000024f * (size / sqrtf(sum.x * sum.x + sum.y * sum.y + sum.z * sum.z));
+	bool split;
+	bool single;
+
+	if (v0 != NULL || v1 != NULL || v2 != NULL)
+	{
+		split = false;
+		single = false;
+	}
+	else if (f <= 0.300000012f /* 0x3e99999a */ || !((f32)rand() * 4.656613e-10f < f))
+	{
+		split = true;
+		single = false;
+	}
+	else
+	{
+		split = false;
+		single = true;
+	}
+
+	if (split)
 	{
 		f32 t = 0.400000006f /* 0x3ecccccd */ + 0.200000003f /* 0x3e4ccccd */ * ((f32)rand() * 4.656613e-10f);
 		CPnt3D m01(p1->x + t * (p0->x - p1->x), p1->y + t * (p0->y - p1->y), p1->z + t * (p0->z - p1->z));
@@ -252,20 +284,59 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 		CPnt3D m20(p2->x + t * (p0->x - p2->x), p2->y + t * (p0->y - p2->y), p2->z + t * (p0->z - p2->z));
 		CPnt3D t20(uv2.x + t * (uv0.x - uv2.x), uv2.y + t * (uv0.y - uv2.y), 0.0f);
 
-		CreateVisuals(p0, &m01, &m20, uv0, t01, t20, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity);
-		CreateVisuals(&m01, &m12, &m20, t01, t12, t20, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity);
-		CreateVisuals(p1, &m01, &m12, uv1, t01, t12, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity);
-		CreateVisuals(p2, &m20, &m12, uv2, t20, t12, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity);
+		CPnt3D mid;
+		m01.Add(&m12, &mid);
+		mid.Add(&m20, &mid);
+		mid.Scale(0.333333344f /* 0x3eaaaaab */, &mid);
+
+		zdb::CVisual* a = CreateVisuals(p0, &m01, &m20, uv0, t01, t20, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity, &mid, NULL, NULL, NULL);
+		zdb::CVisual* b = CreateVisuals(p1, &m01, &m12, uv1, t01, t12, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity, &mid, NULL, NULL, NULL);
+		zdb::CVisual* c = CreateVisuals(p2, &m20, &m12, uv2, t20, t12, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity, &mid, NULL, NULL, NULL);
+		zdb::CVisual* visual = CreateVisuals(&m01, &m12, &m20, t01, t12, t20, matrix, texture, colour, size, model, vel0, vel1, life, props, opacity, &mid, a, b, c);
+
+		if (visual != NULL)
+		{
+			CPnt4D vel;
+			f32 base = vel0->x;
+			vel.x = base + (vel1->x - base) * ((f32)rand() * 4.656613e-10f);
+			base = vel0->y;
+			vel.y = base + (vel1->y - base) * ((f32)rand() * 4.656613e-10f);
+			base = vel0->z;
+			vel.z = base + (vel1->z - base) * ((f32)rand() * 4.656613e-10f);
+			vel.w = 0.0f; /* port: the ELF leaves it (stack) */
+
+			CPnt3D spin;
+			spin.x = -5.0f + 10.0f * ((f32)rand() * 4.656613e-10f);
+			spin.y = -5.0f + 10.0f * ((f32)rand() * 4.656613e-10f);
+			spin.z = -5.0f + 10.0f * ((f32)rand() * 4.656613e-10f);
+
+			base = life->x;
+			f32 lifespan = base + (life->y - base) * ((f32)rand() * 4.656613e-10f);
+			CPnt3D centre;
+			m01.Add(&m12, &centre);
+			centre.Add(&m20, &centre);
+			centre.Scale(0.333333344f, &centre);
+			CPnt4D pos(centre.x, centre.y, centre.z, 0.0f); /* port: w (the ELF leaves it) */
+			Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, CPnt3D(1.0f, 1.0f, 1.0f), props)->AddVisual(visual);
+			numDestructionInstances++;
+		}
+
 		return NULL;
 	}
 
-	if (!((f32)rand() * 4.656613e-10f <= 0.75f))
-		return NULL;
-
 	CPnt3D centre;
-	p0->Add(p1, &centre);
-	centre.Add(p2, &centre);
-	centre.Scale(0.333333344f /* 0x3eaaaaab */, &centre);
+
+	if (single && centreIn != NULL)
+		centre = *centreIn;
+	else
+	{
+		p0->Add(p1, &centre);
+		centre.Add(p2, &centre);
+		centre.Scale(0.333333344f /* 0x3eaaaaab */, &centre);
+	}
+
+	if (!single && v0 == NULL && v1 == NULL && v2 == NULL && !((f32)rand() * 4.656613e-10f <= 0.300000012f))
+		return NULL;
 
 	CPnt3D d[3];
 	p0->Sub(&centre, &d[0]);
@@ -273,9 +344,14 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 	p2->Sub(&centre, &d[2]);
 	const CPnt3D* uv[3] = { &uv0, &uv1, &uv2 };
 
+	/* the release tests the fragment model's visual list and first visual (0x236ee8 (release)) */
+	if (model->m_visual.size() == 0 || model->m_visual[0] == NULL)
+		return NULL;
+
 	::CVisBase* vbase = NULL;
 	_word128* chain = model->m_visual[0]->CopyBuffer(&vbase, 0);
 	zdb::CVisual* visual = new zdb::CVisual();
+	numDestructionVisuals++;
 	visual->m_buffers.insert(visual->m_buffers.end(), 1, static_cast<_word128*>(NULL));
 	visual->m_decals.insert(visual->m_decals.end(), 1, static_cast<zdb::CDecal*>(NULL));
 	visual->SetBuffer(chain, 0, vbase);
@@ -288,8 +364,10 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 	visual->m_alpha_blend = tex->m_transparent && !tex->m_bumpmap && !(tex->m_transp_1bit && !tex->m_bilinear);
 	vd = vd->SelectVertex(visual, 0, 0);
 
-	/* as the ELF: the walk stops at a NULL next vertex (0x2338c8, 0x233a30), and the batch
-	   header is then written through it (the fragment model has a second triangle, so never) */
+	/* as the ELF: the walk stops at a NULL next vertex, and the batch header is then written
+	   through it (the fragment model has a second triangle, so never). compiler: the release
+	   converts the corners, normal and UVs inline (cvt.w.s) where the prototype called fptosi;
+	   the colour bytes still go through fptoui */
 	for (s32 i = 0; i < 3; i++)
 	{
 		s16* vertex = vd->m_vertex;
@@ -331,19 +409,36 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 
 	base = life->x;
 	f32 lifespan = base + (life->y - base) * ((f32)rand() * 4.656613e-10f);
-	CPnt4D pos(centre.x, centre.y, centre.z, 0.0f); /* port: w (the ELF leaves it) */
-	Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, visual, CPnt3D(1.0f, 1.0f, 1.0f), props);
 	(void)matrix;
-	return visual;
+
+	if (single)
+		return visual; /* the caller throws it */
+
+	CPnt4D pos(centre.x, centre.y, centre.z, 0.0f); /* port: w (the ELF leaves it) */
+	zdb::CVisual* shards[4] = { visual, v0, v1, v2 };
+
+	for (s32 i = 0; i < 4; i++)
+	{
+		if (shards[i] == NULL)
+			continue;
+
+		Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, CPnt3D(1.0f, 1.0f, 1.0f), props)->AddVisual(shards[i]);
+		numDestructionInstances++;
+	}
+
+	return NULL;
 }
 
 /* @socom-skeleton stub Create3Sided__8ParticleFPQ23zdb9CDIVectorPQ23zdb5CNodeP6CPnt4DPQ23zdb10CTexHandlefPQ23zdb6CModelP6CPnt3DP6CPnt3DP6CPnt3DP6CPnt3DPQ28Particle5Propsf */
+/* release 0x235cc0: deviating; each triangle's counters 0x48d860 / 0x48d864 (release) start at 0, and the visual CreateVisuals returns is thrown here (Destruction_Instance::Create, AddVisual) from the triangle's centre */
 void Particle::Create3Sided(zdb::CDIVector *polys, zdb::CNode *node, CPnt4D *colour, zdb::CTexHandle *texture, float size, zdb::CModel *model, CPnt3D *vel0, CPnt3D *vel1, CPnt3D *life, CPnt3D *accel, Particle::Props *props, float opacity)
 {
-	/* 0x232a50: each poly is cut into a fan of triangles (corner 0 with each later pair); the
-	 * corners go to world space through the node's model-to-world matrix and the UVs come from
-	 * each point's w word (u the high half, signed; v the low half; / 4096). The colour's alpha
-	 * becomes 100 for every triangle (the DESTRUCTION_SOURCE record itself). accel is not used
+	/* 0x232a50 (0x235cc0 (release)): each poly is cut into a fan of triangles (corner 0 with
+	 * each later pair); the corners go to world space through the node's model-to-world
+	 * matrix and the UVs come from each point's w word (u the high half, signed; v the low
+	 * half; / 4096). The colour's alpha becomes 100 for every triangle (the
+	 * DESTRUCTION_SOURCE record itself). A visual CreateVisuals returns is thrown from the
+	 * triangle's centre with a random velocity, spin and life as there. accel is not used
 	 * (the Props carry it). */
 	CMatrix mtw;
 	sceVu0UnitMatrix(mtw.m_matrix);
@@ -379,7 +474,36 @@ void Particle::Create3Sided(zdb::CDIVector *polys, zdb::CNode *node, CPnt4D *col
 			}
 
 			colour->w = 100.0f;
-			CreateVisuals(&p[0], &p[1], &p[2], uv[0], uv[1], uv[2], mtw, texture, colour, size, model, vel0, vel1, life, props, opacity);
+			numDestructionInstances = 0;
+			numDestructionVisuals = 0;
+			zdb::CVisual* visual = CreateVisuals(&p[0], &p[1], &p[2], uv[0], uv[1], uv[2], mtw, texture, colour, size, model, vel0, vel1, life, props, opacity, NULL, NULL, NULL, NULL);
+
+			if (visual == NULL)
+				continue;
+
+			CPnt4D vel;
+			f32 base = vel0->x;
+			vel.x = base + (vel1->x - base) * ((f32)rand() * 4.656613e-10f);
+			base = vel0->y;
+			vel.y = base + (vel1->y - base) * ((f32)rand() * 4.656613e-10f);
+			base = vel0->z;
+			vel.z = base + (vel1->z - base) * ((f32)rand() * 4.656613e-10f);
+			vel.w = 0.0f; /* port: the ELF leaves it (stack) */
+
+			CPnt3D spin;
+			spin.x = -5.0f + 10.0f * ((f32)rand() * 4.656613e-10f);
+			spin.y = -5.0f + 10.0f * ((f32)rand() * 4.656613e-10f);
+			spin.z = -5.0f + 10.0f * ((f32)rand() * 4.656613e-10f);
+
+			base = life->x;
+			f32 lifespan = base + (life->y - base) * ((f32)rand() * 4.656613e-10f);
+			CPnt3D centre;
+			p[0].Add(&p[1], &centre);
+			centre.Add(&p[2], &centre);
+			centre.Scale(0.333333344f /* 0x3eaaaaab */, &centre);
+			CPnt4D pos(centre.x, centre.y, centre.z, 0.0f); /* port: w (the ELF leaves it) */
+			Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, CPnt3D(1.0f, 1.0f, 1.0f), props)->AddVisual(visual);
+			numDestructionInstances++;
 		}
 	}
 }

@@ -45,10 +45,10 @@
 #include "gamez/zSystem/zsys_spr.h" /* CSPR (BufferElement::Draw) */
 
 /* @socom-skeleton stub clipLimScreen__8Particle */
-int Particle::clipLimScreen = 40000;
+/* release: removed; clipLimScreen (0x474e94): the element draws test 0x10000 (Draw, DrawRotated) or 0xc180 (DrawXZ, DrawStreaked) */
 
 /* @socom-skeleton stub maxZ__8Particle */
-int Particle::maxZ = 10;
+/* release: removed; maxZ (0x474e98): the element draws test z 10 (Draw, DrawRotated) or 1000 (DrawXZ, DrawStreaked) */
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
@@ -180,8 +180,9 @@ int Particle::bufferPtrCompare(Particle::BufferElement* const& a, Particle::Buff
 	return bits;
 }
 
-/* ELF quirk kept: the draw loops stop on a NULL entry *pParticleBuf, and DrawPrep / DrawOne /
-   DrawRange step the cursor one below bufferPtr[0] without a bound check. In the ELF that
+/* ELF quirk kept: the draw loops stop on a NULL entry *pParticleBuf, and in the prototype
+   DrawPrep / DrawOne / DrawRange stepped the cursor one below bufferPtr[0] without a bound
+   check (the release tests the bound in DrawRange and reads no entry below it). In the ELF that
    word is the last word of buffer (0x4d96e0 + 160000 = bufferPtr 0x5007e0): element 4999's
    depth, zero (NULL, range -1) until all 5000 elements are used. port: GCC does not keep the
    two arrays adjacent, so the cursor's entry is read through this helper. */
@@ -197,7 +198,8 @@ static Particle::BufferElement* CursorEntry(Particle::BufferElement** cursor)
 	return *cursor;
 }
 
-/* the cursor element's depth squared, or -1 past the sorted entries */
+/* the cursor element's depth, or -1 past the sorted entries (the release: the depth is
+   already the squared camera distance, Instance::Render; the prototype squared it here) */
 static f32 CursorRange()
 {
 	Particle::BufferElement* element = CursorEntry(Particle::pParticleBuf);
@@ -205,7 +207,7 @@ static f32 CursorRange()
 	if (element == NULL)
 		return -1.0f;
 
-	return element->m_depth * element->m_depth;
+	return element->m_depth;
 }
 
 /* draw the cursor element by its source's draw type (the switch inlined in DrawRange, DrawOne
@@ -235,11 +237,10 @@ static void DrawCursorElement()
 }
 
 /* point bufferPtr[i] at buffer[i] for the queued particles and sort them nearest first (the
-   loop inlined at the top of DrawPrep 0x235f50 and Draw 0x234530) */
+   loop inlined in DrawPrep 0x235f50 and Draw 0x234530); the cursor at the farthest. The
+   release calls it only with particles queued (after the VIF flush packet). */
 static void SortBuffer()
 {
-	Particle::Source::RenderBBox();
-
 	for (s32 i = 0; i < Particle::numParticles; i++)
 		Particle::bufferPtr[i] = &Particle::buffer[i];
 
@@ -248,19 +249,64 @@ static void SortBuffer()
 }
 
 /* @socom-skeleton stub DrawPrep__8ParticleFv */
+/* release 0x239790: deviating; nothing queued: 0 without sorting; else the VIF flush packet (Flush, inlined) before the sort; the result is the farthest depth as it is (no longer squared) */
 float Particle::DrawPrep()
 {
-	/* 0x235f50: sort the queued particles; the cursor starts at the farthest one, and the
-	   result is its depth squared (or -1 when there is none) */
+	/* 0x235f50 (0x239790 (release)): the source boxes, then sort the queued particles; the
+	   cursor starts at the farthest one, and the result is its depth (-1 for a NULL entry) */
+	Source::RenderBBox();
+
+	if (numParticles == 0)
+		return 0.0f;
+
+	Flush();
 	SortBuffer();
 	return CursorRange();
 }
 
+/* the lens-effect tint (SetLensTint): the flag at 0x48d880 (release) and the colour * 0.33,
+   with 90.9 in the fourth word, at 0x518d10 (release). guess: the names (file statics) */
+/* release 0x518d14: new; with 0x518d18 and 0x518d1c (release), the words of the tint colour after its first (0x518d10, no row of its own); written by SetLensTint only, read by the four element draws */
+static bool s_lensTint;
+static f32 s_lensTintColour[4];
+
+/* the colour a particle vertex is drawn with: as queued, or with the lens tint the tint
+   times (r + g + b + the tint's blue) for its rgb, alpha as queued (vmulax / vmadday /
+   vmaddaz / vmaddz.xyz, 0x238478 (release)) */
+static inline CPnt4D TintedColour(const CPnt4D& colour)
+{
+	if (!s_lensTint)
+		return colour;
+
+	f32 k = colour.x + colour.y + colour.z + s_lensTintColour[2];
+	return CPnt4D(s_lensTintColour[0] * k, s_lensTintColour[1] * k, s_lensTintColour[2] * k, colour.w);
+}
+
+/* the fog word (XYZF2's fourth word, F in 12.4) of the release's particle vertices: VU0 slot
+ * 16 (vcallms 0x80, 0x2384d8 (release); the routine at 0xf10 of the release's VU0 code) on
+ * vf20 = (the position, the screen w word) and vf17 / vf18 = the camera's two qwords at
+ * +0x510 / +0x520 (release): F = clamp(w / 16 * vf18.w + vf17.w, 0, 255) *
+ * clamp((position - vf17.xyz) . vf18.xyz, 0, 1). The routine is in place: vu0ParticleFog in
+ * src/gamez/zRender/zrndr_vu0.vsm (0x43f9a8 (release)), which the port uploads with zMath_Init
+ * and runs on the real VU0, as int_bbox.cpp's vcallms blocks are (port/compat/libvu0.c holds
+ * only the Sony library calls and need not follow). Waiting: zCamera, whose CCamera grows 64
+ * bytes at +0x510..+0x54f (release) (the two qwords, written by CCamera::Update 0x1e9ad0..
+ * (release) and the new 0x1e9370 (release)); until it has them this returns F = 255 (no fog).
+ * Then the body is the release's: lqc2 vf20 (x, y, z, and w = the screen w word), lqc2 vf17 /
+ * vf18 from thePipe.m_camera +0x510 / +0x520, vcallms 0x80, vnop, qmfc2.i of vf14 (its x). */
+static inline u32 ParticleFogWord(const CPnt4D& position, s32 w)
+{
+	(void)position;
+	(void)w;
+	return 255u << 4;
+}
+
 /* port: file-local helpers, not ELF functions - DrawRotated, DrawXZ and DrawStreaked write
    this inline: the texture's DMA REF when it changes, then (CNT tag / VIF FLUSH + DIRECT) a
-   GIF tag NLOOP 6, EOP, PRE, PRIM TRIANGLE | TME | ABE, PACKED ST RGBAQ XYZ2, and six
-   vertices (two triangles 0-2-3 and 0-1-2 of a quad), ST (0 or q, 0 or q, q) with
-   q = 1 / z; kicked with CSPR::Kick. */
+   GIF tag NLOOP 6, EOP, PRE, PRIM TRIANGLE | TME | FGE | ABE (the release; the prototype had
+   no FGE), PACKED ST RGBAQ XYZF2 (the release; XYZ2 in the prototype), and six vertices (two
+   triangles 0-2-3 and 0-1-2 of a quad), ST (0 or q, 0 or q, q) with q = 1 / z; kicked with
+   CSPR::Kick. The release tests no texture first. */
 static _word128* QuadPacketStart(zdb::CTexture* texture)
 {
 	_word128* cnt = reinterpret_cast<_word128*>(Particle::BufferElement::m_spr);
@@ -273,13 +319,14 @@ static _word128* QuadPacketStart(zdb::CTexture* texture)
 	}
 
 	_word128* p = cnt + 1;
-	p->u64[0] = 0x3029c00000008006ull;
-	p->u64[1] = 0x512;
+	p->u64[0] = 0x3039c00000008006ull; /* prototype 0x3029c00000008006 (no FGE) */
+	p->u64[1] = 0x412;                 /* ST, RGBAQ, XYZF2; prototype 0x512 (XYZ2) */
 	Particle::BufferElement::m_spr = reinterpret_cast<s32>(p + 1);
 	return cnt;
 }
 
-static void QuadPacketVertex(f32 s, f32 t, f32 q, const CPnt4D* colour, s32 x, s32 y, s32 z)
+/* one vertex: z is XYZF2's word as written (the depth << 4), fog its fourth word */
+static void QuadPacketVertex(f32 s, f32 t, f32 q, const CPnt4D* colour, s32 x, s32 y, s32 z, u32 fog)
 {
 	_word128* p = reinterpret_cast<_word128*>(Particle::BufferElement::m_spr);
 	p[0].f32[0] = s;
@@ -290,7 +337,7 @@ static void QuadPacketVertex(f32 s, f32 t, f32 q, const CPnt4D* colour, s32 x, s
 	p[2].u32[0] = x;
 	p[2].u32[1] = y;
 	p[2].u32[2] = z;
-	p[2].u32[3] = 0;
+	p[2].u32[3] = fog;
 	Particle::BufferElement::m_spr = reinterpret_cast<s32>(p + 3);
 }
 
@@ -306,16 +353,17 @@ static void QuadPacketEnd(_word128* cnt)
 }
 
 /* @socom-skeleton stub DrawStreaked__Q28Particle13BufferElementFRA4_A4_f */
+/* release 0x2390d0: deviating; both ends must be beyond z 999 (were 500) and inside 16000 .. 0xc180 (were 0 .. 0x10000); the quad's z is the ends' mean; no texture test; the lens tint; fogged (FGE, XYZF2); the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
 void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 {
-	/* 0x235780: a quad from the instance's last position (tail: the colour with alpha times
-	 * the source's streak fade) to its position (head), half width the projected size
-	 * (256 m_size / w, w of the head, times the view-to-screen x scale), across the screen
-	 * direction; the head goes out by that size along it, the tail back by streak length
-	 * times it. Not drawn for an unmoved instance, nearer than z 500, reaching the screen
-	 * edge (0 .. 0x10000), or untextured. ELF quirks kept: both ends take the tail's z and the
-	 * XYZ z written is 1.5 times it (q = 1 / that); a zero screen direction is (dx, -1); the
-	 * edge tests use the signed offsets. */
+	/* 0x235780 (0x2390d0 (release)): a quad from the instance's last position (tail: the
+	 * colour with alpha times the source's streak fade) to its position (head), half width
+	 * the projected size (256 m_size / w, w of the head, times the view-to-screen x scale),
+	 * across the screen direction; the head goes out by that size along it, the tail back by
+	 * streak length times it. Not drawn for an unmoved instance, an end nearer than z 1000,
+	 * or reaching past 16000 .. 0xc180 on screen. ELF quirks kept: a zero screen direction is
+	 * (dx, -1); the edge tests use the signed offsets; the fog is taken at the tail's
+	 * position with the head's w (the release). */
 	_word128* start = reinterpret_cast<_word128*>(zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
 	CSPR::m_sprPacket = start;
 	m_spr = reinterpret_cast<s32>(start);
@@ -324,19 +372,23 @@ void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 	if (inst->m_pos.x == inst->m_prev.x && inst->m_pos.y == inst->m_prev.y && inst->m_pos.z == inst->m_prev.z)
 		return;
 
-	CPnt4D tail = m_color;
-	tail.w *= inst->m_source->m_streakFade;
-
 	f32 at[4] = { inst->m_pos.x, inst->m_pos.y, inst->m_pos.z, 1.0f };
 	s32 head[4];
 	sceVu0RotTransPers(head, matrix, at, 0);
 	head[2] >>= 4;
+
+	if (!(999 < head[2]))
+		return;
+
 	at[0] = inst->m_prev.x;
 	at[1] = inst->m_prev.y;
 	at[2] = inst->m_prev.z;
 	s32 back[4];
 	sceVu0RotTransPers(back, matrix, at, 0);
 	back[2] >>= 4;
+
+	if (!(999 < back[2]))
+		return;
 
 	f32 size = ((256.0f * m_size) / (f32)head[3]) * thePipe.m_camera->m_mtxSet.mtxViewToScreen[0][0];
 	f32 dx = (f32)(head[0] - back[0]);
@@ -352,116 +404,121 @@ void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 		dy *= inv;
 	}
 
-	f32 streak = inst->m_source->m_streakLen;
+	f32 streak = inst->m_source->m_streakLen * size;
 	head[0] = (s32)((f32)head[0] + dx * size);
 	head[1] = (s32)((f32)head[1] + dy * size);
-	streak *= size;
 	back[0] = (s32)((f32)back[0] - dx * streak);
 	back[1] = (s32)((f32)back[1] - dy * streak);
 	s32 ox = (s32)(size * dy);
 	s32 oy = (s32)(-size * dx);
-	s32 zb = back[2];
-	head[2] = zb;
-	s32 z = (s32)((f32)zb + 0.5f * (f32)zb);
 
-	if (zb < 500 || head[2] < 500)
-		return;
+	s32 lo;
+	s32 hi;
 
 	if (back[0] < head[0])
 	{
-		if (back[0] - ox <= 0 || !(head[0] + ox < 0x10000))
-			return;
+		lo = back[0] - ox;
+		hi = head[0];
 	}
-	else if (head[0] - ox <= 0 || !(back[0] + ox < 0x10000))
+	else
+	{
+		lo = head[0] - ox;
+		hi = back[0];
+	}
+
+	if (!(16000 < lo) || !(hi + ox < 0xc180))
 		return;
 
 	if (back[1] < head[1])
 	{
-		if (back[1] - oy <= 0 || !(head[1] + oy < 0x10000))
-			return;
+		lo = back[1] - oy;
+		hi = head[1];
 	}
-	else if (head[1] - oy <= 0 || !(back[1] + oy < 0x10000))
+	else
+	{
+		lo = head[1] - oy;
+		hi = back[1];
+	}
+
+	if (!(16000 < lo) || !(hi + oy < 0xc180))
 		return;
 
-	if (m_texture == NULL)
-		return;
-
+	s32 z = (s32)((f32)back[2] + (f32)(head[2] - back[2]) * 0.5f);
+	CPnt4D tailAt(inst->m_prev.x, inst->m_prev.y, inst->m_prev.z, 1.0f);
+	u32 fog = ParticleFogWord(tailAt, head[3]);
 	_word128* cnt = QuadPacketStart(m_texture);
+	CPnt4D colour = TintedColour(m_color);
+	CPnt4D tail = colour;
+	tail.w *= inst->m_source->m_streakFade;
 	f32 q = 1.0f / (f32)z;
-	QuadPacketVertex(0.0f, 0.0f, q, &tail, back[0] - ox, back[1] - oy, z);
-	QuadPacketVertex(q, q, q, &m_color, head[0] + ox, head[1] + oy, z);
-	QuadPacketVertex(q, 0.0f, q, &tail, back[0] + ox, back[1] + oy, z);
-	QuadPacketVertex(0.0f, 0.0f, q, &tail, back[0] - ox, back[1] - oy, z);
-	QuadPacketVertex(0.0f, q, q, &m_color, head[0] - ox, head[1] - oy, z);
-	QuadPacketVertex(q, q, q, &m_color, head[0] + ox, head[1] + oy, z);
+	s32 zw = z << 4;
+	QuadPacketVertex(0.0f, 0.0f, q, &tail, back[0] - ox, back[1] - oy, zw, fog);
+	QuadPacketVertex(q, q, q, &colour, head[0] + ox, head[1] + oy, zw, fog);
+	QuadPacketVertex(q, 0.0f, q, &tail, back[0] + ox, back[1] + oy, zw, fog);
+	QuadPacketVertex(0.0f, 0.0f, q, &tail, back[0] - ox, back[1] - oy, zw, fog);
+	QuadPacketVertex(0.0f, q, q, &colour, head[0] - ox, head[1] - oy, zw, fog);
+	QuadPacketVertex(q, q, q, &colour, head[0] + ox, head[1] + oy, zw, fog);
 	QuadPacketEnd(cnt);
 }
 
 /* @socom-skeleton stub DrawXZ__Q28Particle13BufferElementFRA4_A4_f */
+/* release 0x238bf0: deviating; the four corners are world points (the position +- the size in x and z) projected one by one (world-to-view, then RotTransPers through view-to-screen); drawn beyond z 999 with the centre inside 16000 .. 0xc180; no texture test; the lens tint (not on the fourth vertex); fogged; the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
 void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 {
-	/* 0x235260: a quad lying in the world's xz plane: the corners are the projected centre
-	 * plus and minus the projected size (256 m_size / w times the view-to-screen x scale)
-	 * along the world-to-view matrix's x and z rows (x, y components). Not drawn nearer than
-	 * z 10, with the centre off 0 .. 0x10000, or untextured. */
+	/* 0x235260 (0x238bf0 (release)): a quad lying in the world's xz plane around the
+	 * position, m_size each way. The prototype offset the projected centre along the
+	 * world-to-view matrix's x and z rows instead (with fptosi conversions). ELF quirk kept:
+	 * the fourth vertex takes the colour as queued, not tinted. */
 	_word128* start = reinterpret_cast<_word128*>(zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
 	CSPR::m_sprPacket = start;
 	m_spr = reinterpret_cast<s32>(start);
-	f32 at[4] = { m_instance->m_pos.x, m_instance->m_pos.y, m_instance->m_pos.z, 1.0f };
+	const CPnt4D& pos = m_instance->m_pos;
+	f32 at[4] = { pos.x, pos.y, pos.z, 1.0f };
 	s32 screen[4];
 	sceVu0RotTransPers(screen, matrix, at, 0);
-	screen[2] >>= 4;
-	zdb::tag_ZCAM_MTX_SET* set = &thePipe.m_camera->m_mtxSet;
-	f32 f = ((256.0f * m_size) / (f32)screen[3]) * set->mtxViewToScreen[0][0];
-	f32 ax = set->mtxWorldToView[0][0] * f;
-	f32 ay = set->mtxWorldToView[0][1] * f;
-	f32 bx = set->mtxWorldToView[2][0] * f;
-	f32 by = set->mtxWorldToView[2][1] * f;
-	s32 x = screen[0];
-	s32 y = screen[1];
-	s32 z = screen[2];
-	f32 x0 = (f32)x - ax;
-	f32 y0 = (f32)y - ay;
-	f32 x1 = (f32)x + ax;
-	f32 y1 = (f32)y + ay;
-	s32 c[4][2];
-	c[0][0] = (s32)(x0 - bx);
-	c[0][1] = (s32)(y0 - by);
-	c[1][0] = (s32)(x1 - bx);
-	c[1][1] = (s32)(y1 - by);
-	c[2][0] = (s32)(bx + x1);
-	c[2][1] = (s32)(by + y1);
-	c[3][0] = (s32)(bx + x0);
-	c[3][1] = (s32)(by + y0);
+	s32 z = screen[2] >> 4;
 
-	if (z < 10 || x < 0 || !(x < 0x10001) || y < 0 || !(y < 0x10001) || m_texture == NULL)
+	if (!(999 < z) || !(15999 < screen[0]) || !(screen[0] < 0xc181) || !(15999 < screen[1]) || !(screen[1] < 0xc181))
 		return;
 
+	u32 fog = ParticleFogWord(pos, screen[3]);
+	zdb::tag_ZCAM_MTX_SET* set = &thePipe.m_camera->m_mtxSet;
+	const f32 dx[4] = { -m_size, m_size, m_size, -m_size };
+	const f32 dz[4] = { -m_size, -m_size, m_size, m_size };
+	s32 c[4][4];
+
+	for (s32 i = 0; i < 4; i++)
+	{
+		f32 corner[4] = { pos.x + dx[i], pos.y, pos.z + dz[i], 1.0f };
+		sceVu0ApplyMatrix(corner, set->mtxWorldToView, corner);
+		sceVu0RotTransPers(c[i], set->mtxViewToScreen, corner, 0);
+	}
+
 	_word128* cnt = QuadPacketStart(m_texture);
+	CPnt4D colour = TintedColour(m_color);
 	f32 q = 1.0f / (f32)z;
-	QuadPacketVertex(0.0f, 0.0f, q, &m_color, c[0][0], c[0][1], z);
-	QuadPacketVertex(q, q, q, &m_color, c[2][0], c[2][1], z);
-	QuadPacketVertex(q, 0.0f, q, &m_color, c[3][0], c[3][1], z);
-	QuadPacketVertex(0.0f, 0.0f, q, &m_color, c[0][0], c[0][1], z);
-	QuadPacketVertex(0.0f, q, q, &m_color, c[1][0], c[1][1], z);
-	QuadPacketVertex(q, q, q, &m_color, c[2][0], c[2][1], z);
+	QuadPacketVertex(0.0f, 0.0f, q, &colour, c[0][0], c[0][1], c[0][2], fog);
+	QuadPacketVertex(q, q, q, &colour, c[2][0], c[2][1], c[2][2], fog);
+	QuadPacketVertex(q, 0.0f, q, &colour, c[3][0], c[3][1], c[3][2], fog);
+	QuadPacketVertex(0.0f, 0.0f, q, &m_color, c[0][0], c[0][1], c[0][2], fog);
+	QuadPacketVertex(0.0f, q, q, &colour, c[1][0], c[1][1], c[1][2], fog);
+	QuadPacketVertex(q, q, q, &colour, c[2][0], c[2][1], c[2][2], fog);
 	QuadPacketEnd(cnt);
 }
 
 /* @socom-skeleton stub DrawRotated__Q28Particle13BufferElementFRA4_A4_f */
+/* release 0x238710: deviating; the near and screen limits are literals (z 10, 0x10000; the statics XRate$1514 0x475c10, init$1515 0x475c14, YRate$1517 0x475c18 and init$1518 0x475c1c gone); no texture test; the lens tint; fogged; the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
 void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 {
 	/* @socom-skeleton stub XRate$1514 */
-	static int XRate = 0;
+	/* release: removed; XRate$1514 (0x475c10) and its guard init$1515 (0x475c14): set once and never read */
 	/* @socom-skeleton stub YRate$1517 */
-	static f32 YRate = 2.20000005f /* 0x400ccccd */;
-	/* 0x234c90: a screen quad turned by the instance's angle (m_prev.x): half extents
-	 * a = size cos, b = size sin (size = 256 m_size / w times the view-to-screen x scale),
-	 * corners (x + a, y + b), (x - b, y + a), (x - a, y - b), (x + b, y - a). Not drawn in
-	 * front of maxZ, reaching 0 or clipLimScreen by max(a, b) (signed: ELF quirk kept), or
-	 * untextured. XRate / YRate are set once and never read. */
-	(void)XRate;
-	(void)YRate;
+	/* release: removed; YRate$1517 (0x475c18) and its guard init$1518 (0x475c1c): the same */
+	/* 0x234c90 (0x238710 (release)): a screen quad turned by the instance's angle
+	 * (m_prev.x): half extents a = size cos, b = size sin (size = 256 m_size / w times the
+	 * view-to-screen x scale), corners (x + a, y + b), (x - b, y + a), (x - a, y - b),
+	 * (x + b, y - a). Not drawn nearer than z 10 or reaching 0 or 0x10000 by max(a, b)
+	 * (signed: ELF quirk kept). */
 	_word128* start = reinterpret_cast<_word128*>(zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
 	CSPR::m_sprPacket = start;
 	m_spr = reinterpret_cast<s32>(start);
@@ -469,6 +526,11 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 	s32 screen[4];
 	sceVu0RotTransPers(screen, matrix, at, 0);
 	screen[2] >>= 4;
+	s32 z = screen[2];
+
+	if (!(9 < z))
+		return;
+
 	f32 size = ((256.0f * m_size) / (f32)screen[3]) * thePipe.m_camera->m_mtxSet.mtxViewToScreen[0][0];
 	f32 angle = m_instance->m_prev.x;
 	f32 c = cosf(angle);
@@ -478,11 +540,11 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 	s32 ext = (b < a) ? a : b;
 	s32 x = screen[0];
 	s32 y = screen[1];
-	s32 z = screen[2];
 
-	if (z < maxZ || x - ext <= 0 || !(x + ext < clipLimScreen) || y - ext <= 0 || !(y + ext < clipLimScreen))
+	if (x - ext <= 0 || !(x + ext < 0x10000) || y - ext <= 0 || !(y + ext < 0x10000))
 		return;
 
+	u32 fog = ParticleFogWord(m_instance->m_pos, screen[3]);
 	f32 fa = (f32)a * 1.0f;
 	f32 fb = (f32)b * 1.0f;
 	s32 c0x = (s32)((f32)x + fa), c0y = (s32)((f32)y + fb);
@@ -490,30 +552,33 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 	s32 c2x = (s32)((f32)x - fa), c2y = (s32)((f32)y - fb);
 	s32 c3x = (s32)((f32)x + fb), c3y = (s32)((f32)y - fa);
 
-	if (m_texture == NULL)
-		return;
-
 	_word128* cnt = QuadPacketStart(m_texture);
+	CPnt4D colour = TintedColour(m_color);
 	f32 q = 1.0f / (f32)z;
-	QuadPacketVertex(0.0f, 0.0f, q, &m_color, c0x, c0y, z);
-	QuadPacketVertex(q, q, q, &m_color, c2x, c2y, z);
-	QuadPacketVertex(q, 0.0f, q, &m_color, c3x, c3y, z);
-	QuadPacketVertex(0.0f, 0.0f, q, &m_color, c0x, c0y, z);
-	QuadPacketVertex(0.0f, q, q, &m_color, c1x, c1y, z);
-	QuadPacketVertex(q, q, q, &m_color, c2x, c2y, z);
+	s32 zw = z << 4;
+	QuadPacketVertex(0.0f, 0.0f, q, &colour, c0x, c0y, zw, fog);
+	QuadPacketVertex(q, q, q, &colour, c2x, c2y, zw, fog);
+	QuadPacketVertex(q, 0.0f, q, &colour, c3x, c3y, zw, fog);
+	QuadPacketVertex(0.0f, 0.0f, q, &colour, c0x, c0y, zw, fog);
+	QuadPacketVertex(0.0f, q, q, &colour, c1x, c1y, zw, fog);
+	QuadPacketVertex(q, q, q, &colour, c2x, c2y, zw, fog);
 	QuadPacketEnd(cnt);
 }
 
 /* @socom-skeleton stub Draw__Q28Particle13BufferElementFRA4_A4_f */
+/* release 0x238330: deviating; the near and screen limits are literals (z 10, 0 .. 0x10000; was 40000); the lens tint; fogged sprites (PRIM with FGE; the textured one's corners XYZF2 with the fog word; the untextured one keeps the prototype's XYZ2 registers, its words fog then 0 written but unused); the fog word (VU0 slot 16) waits for zCamera: see ParticleFogWord */
 void Particle::BufferElement::Draw(float (&matrix)[4][4])
 {
-	/* 0x234850: a screen-aligned GS sprite of half size m_size * 256 / w scaled by the
-	 * view-to-screen x/y scale (rounded), at the projected position (sceVu0RotTransPers:
-	 * x, y, z, w in 12.4; z >> 4), drawn only in front of maxZ and wholly inside 0..
-	 * clipLimScreen. Into a scratchpad packet: [the texture's DMA REF when it changes]
-	 * [CNT tag / VIF FLUSH + DIRECT] then the GIF tag (NLOOP 2, EOP, PRE, PRIM SPRITE | ABE |
-	 * AA1 (| TME with a texture), PACKED): untextured RGBAQ XYZ2 per corner; textured ST
-	 * RGBAQ XYZ2 with ST (0, 0, 0) and (q, q, q), q = 1 / z, then kicked (CSPR::Kick). */
+	/* 0x234850 (0x238330 (release)): a screen-aligned GS sprite of half size m_size * 256 / w
+	 * scaled by the view-to-screen x/y scale (rounded), at the projected position
+	 * (sceVu0RotTransPers: x, y, z, w in 12.4; z >> 4), drawn only from z 10 on and wholly
+	 * inside 0 .. 0x10000. Into a scratchpad packet: [the texture's DMA REF when it changes]
+	 * [CNT tag / VIF FLUSH + DIRECT] then the GIF tag (NLOOP 2, EOP, PRE, PRIM SPRITE | FGE |
+	 * ABE | AA1 (| TME with a texture), PACKED): untextured RGBAQ XYZ2 per corner; textured ST
+	 * RGBAQ XYZF2 with ST (0, 0, 0) and (q, q, q), q = 1 / z, then kicked (CSPR::Kick). ELF
+	 * quirk kept (the release): the untextured sprite has FGE but XYZ2 registers (li v0,81 at
+	 * 0x238614 (release)), so the GS fogs it with the last F it was given; the fog word and
+	 * the second corner's 0 it writes in word 3 are not read as F. */
 	_word128* start = reinterpret_cast<_word128*>(zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
 	m_spr = reinterpret_cast<s32>(start);
 	CSPR::m_sprPacket = start;
@@ -522,35 +587,41 @@ void Particle::BufferElement::Draw(float (&matrix)[4][4])
 	sceVu0RotTransPers(screen, matrix, at, 0);
 	zdb::tag_ZCAM_MTX_SET* set = &thePipe.m_camera->m_mtxSet;
 	s32 z = screen[2] >> 4;
+
+	if (!(9 < z))
+		return;
+
 	f32 f = (m_size * 256.0f) / (f32)screen[3];
 	s32 hw = (s32)(f * set->mtxViewToScreen[0][0] + 0.5f);
 	s32 hh = (s32)(f * set->mtxViewToScreen[1][1] + 0.5f);
 
-	if (z < maxZ || screen[0] - hw < 0 || !(screen[0] + hw < clipLimScreen) || screen[1] - hh < 0 || !(screen[1] + hh < clipLimScreen))
+	if (screen[0] - hw < 0 || !(screen[0] + hw < 0x10000) || screen[1] - hh < 0 || !(screen[1] + hh < 0x10000))
 		return;
 
+	CPnt4D colour = TintedColour(m_color);
+	u32 fog = ParticleFogWord(m_instance->m_pos, screen[3]);
 	_word128* cnt = start;
 	_word128* p;
 
 	if (m_texture == NULL)
 	{
 		p = cnt + 1;
-		p->u64[0] = 0x2063400000008002ull; /* NLOOP 2, EOP, PRE, PRIM SPRITE|ABE|AA1, NREG 2 */
-		p->u64[1] = 0x51;                  /* RGBAQ, XYZ2 */
+		p->u64[0] = 0x2073400000008002ull; /* NLOOP 2, EOP, PRE, PRIM SPRITE|FGE|ABE|AA1, NREG 2 (prototype without FGE) */
+		p->u64[1] = 0x51;                  /* RGBAQ, XYZ2 (as the prototype; the release did not add XYZF2 here) */
 		p++;
-		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&m_color));
+		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&colour));
 		p++;
 		p->u32[0] = screen[0] - hw;
 		p->u32[1] = screen[1] - hh;
-		p->u32[2] = z;
-		p->f32[3] = 0.0f;
+		p->u32[2] = z << 4;
+		p->u32[3] = fog;
 		p++;
-		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&m_color));
+		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&colour));
 		p++;
 		p->u32[0] = screen[0] + hw;
 		p->u32[1] = screen[1] + hh;
-		p->u32[2] = z;
-		p->f32[3] = 0.0f;
+		p->u32[2] = z << 4;
+		p->u32[3] = 0;
 	}
 	else
 	{
@@ -562,8 +633,8 @@ void Particle::BufferElement::Draw(float (&matrix)[4][4])
 		}
 
 		p = cnt + 1;
-		p->u64[0] = 0x306b400000008002ull; /* NLOOP 2, EOP, PRE, PRIM SPRITE|TME|ABE|AA1, NREG 3 */
-		p->u64[1] = 0x512;                 /* ST, RGBAQ, XYZ2 */
+		p->u64[0] = 0x307b400000008002ull; /* NLOOP 2, EOP, PRE, PRIM SPRITE|TME|FGE|ABE|AA1, NREG 3 (prototype without FGE) */
+		p->u64[1] = 0x412;                 /* ST, RGBAQ, XYZF2 (prototype 0x512, XYZ2) */
 		p++;
 		f32 q = 1.0f / (f32)z;
 		p->f32[0] = 0.0f;
@@ -571,24 +642,24 @@ void Particle::BufferElement::Draw(float (&matrix)[4][4])
 		p->f32[2] = 0.0f;
 		p->f32[3] = 0.0f;
 		p++;
-		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&m_color));
+		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&colour));
 		p++;
 		p->u32[0] = screen[0] - hw;
 		p->u32[1] = screen[1] - hh;
-		p->u32[2] = z;
-		p->f32[3] = 0.0f;
+		p->u32[2] = z << 4;
+		p->u32[3] = fog;
 		p++;
 		p->f32[0] = q;
 		p->f32[1] = q;
 		p->f32[2] = q;
 		p->f32[3] = 0.0f;
 		p++;
-		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&m_color));
+		sceVu0FTOI0Vector(reinterpret_cast<s32*>(p->u32), reinterpret_cast<f32*>(&colour));
 		p++;
 		p->u32[0] = screen[0] + hw;
 		p->u32[1] = screen[1] + hh;
-		p->u32[2] = z;
-		p->f32[3] = 0.0f;
+		p->u32[2] = z << 4;
+		p->u32[3] = fog;
 	}
 
 	p++;
@@ -602,11 +673,12 @@ void Particle::BufferElement::Draw(float (&matrix)[4][4])
 }
 
 /* @socom-skeleton stub DrawOne__8ParticleFv */
+/* release 0x238260: deviating; the cursor is no longer stepped here (Draw does it); the result is the drawn element's depth as it is */
 float Particle::DrawOne()
 {
-	/* 0x234780: draw the cursor element, step down, return the next range */
+	/* 0x234780 (0x238260 (release)): draw the cursor element; return its depth (-1 for a NULL
+	   entry; Draw ignores it) */
 	DrawCursorElement();
-	pParticleBuf--;
 	return CursorRange();
 }
 
@@ -626,32 +698,80 @@ void Particle::DrawFlush()
 }
 
 /* @socom-skeleton stub Draw__8ParticleFv */
+/* release 0x237ff0: deviating; with particles queued only: the VIF flush packet (Flush), then the sort; the cursor is stepped here after each DrawOne */
 void Particle::Draw()
 {
-	/* 0x234530: no transparent visuals: sort and draw every queued particle */
-	SortBuffer();
+	/* 0x234530 (0x237ff0 (release)): no transparent visuals: the source boxes, then sort and
+	   draw every queued particle. ELF quirk kept: with none queued the cursor stays where
+	   the last draw left it (below bufferPtr: nothing is drawn) */
+	Source::RenderBBox();
+
+	if (numParticles != 0)
+	{
+		Flush();
+		SortBuffer();
+	}
+
 	m_lastTexture = 0;
 
-	while (!(pParticleBuf < bufferPtr))
+	for (; !(pParticleBuf < bufferPtr); pParticleBuf--)
 		DrawOne();
 
 	m_lastTexture = 0;
 }
 
 /* @socom-skeleton stub DrawRange__8ParticleFff */
+/* release 0x237ed0: deviating; stops at the first sorted entry; the range read is the drawn element's depth (not squared), before the cursor steps */
 float Particle::DrawRange(float range, float limit)
 {
-	/* 0x234420: draw from the cursor down while the range (squared depth) is beyond limit;
-	   returns the range left at the cursor */
+	/* 0x234420 (0x237ed0 (release)): draw from the cursor down while the range (squared
+	   distance) is beyond limit and entries are left; returns the range. ELF quirk kept (the
+	   release): the range is the element just drawn, so one more element is drawn past the
+	   limit */
 	m_lastTexture = 0;
 
-	while (!(range <= limit))
+	while (!(range <= limit) && !(pParticleBuf < bufferPtr))
 	{
 		DrawCursorElement();
-		pParticleBuf--;
 		range = CursorRange();
+		pParticleBuf--;
 	}
 
 	m_lastTexture = 0;
 	return range;
+}
+
+/* release 0x2399f0: new; guess: the name Flush (name sheet row 327, not decided) */
+void Particle::Flush()
+{
+	/* 0x2399f0 (release; inlined in DrawPrep): an 11-qword packet to the MFIFO - a DMA CNT
+	   tag for 10 qwords (address word 0x19191919), then ten VIF FLUSH codes */
+	u32* p = reinterpret_cast<u32*>(zSysSprGetPacket(NULL));
+	p[0] = 0x1000000a;
+	p[1] = 0x19191919;
+	p[2] = 0;
+	p[3] = 0;
+
+	for (s32 i = 1; i < 11; i++)
+	{
+		p[i * 4 + 0] = 0x11000000;
+		p[i * 4 + 1] = 0;
+		p[i * 4 + 2] = 0;
+		p[i * 4 + 3] = 0;
+	}
+
+	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 11);
+}
+
+/* release 0x239b10: new; guess: the name SetLensTint (name sheet row 328, not decided) */
+void Particle::SetLensTint(bool on, const CPnt3D &colour)
+{
+	/* 0x239b10 (release; CZKit::Apply_LensEffects twice, CZKit::Init): the tint flag, the
+	   colour times 0.33 (0x3ea8f5c3) and 90.9 (0x42b5d174) in the fourth word (read by
+	   nothing) */
+	s_lensTint = on;
+	s_lensTintColour[0] = 0.330000013f * colour.x;
+	s_lensTintColour[1] = 0.330000013f * colour.y;
+	s_lensTintColour[2] = 0.330000013f * colour.z;
+	s_lensTintColour[3] = 90.9090881f /* 0x42b5d174 */;
 }

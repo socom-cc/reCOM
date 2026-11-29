@@ -443,6 +443,7 @@ void Particle::Instance::Expire()
 }
 
 /* @socom-skeleton stub Render__Q28Particle8InstanceFRC7CMatrix */
+/* release 0x23a5a0: deviating; the depth (opacity fades, draw order) is the squared distance from the world camera, was the view-space z */
 void Particle::Instance::Render(const CMatrix &view)
 {
 	/* @socom-skeleton stub OutputOnceOnly$1584 */
@@ -456,9 +457,17 @@ void Particle::Instance::Render(const CMatrix &view)
 	if (m_source->m_frozen || !(m_age < m_lifespan))
 		return;
 
+	/* the release (0x23a5f0..0x23a634 (release)): the depth is the squared distance from the
+	   world camera (sceVu0InnerProduct of the offset with itself); the prototype took the
+	   view-space z, row 3 + ((x m02 + y m12) + z m22) (0x236b00..0x236b1c). The view matrix
+	   is no longer read. */
+	(void)view;
+	const zdb::CCamera* camera = zdb::CWorld::m_world->m_camera;
+	f32 ox = m_pos.x - camera->m_matrix.m_matrix[3][0];
+	f32 oy = m_pos.y - camera->m_matrix.m_matrix[3][1];
+	f32 oz = m_pos.z - camera->m_matrix.m_matrix[3][2];
+	f32 depth = ox * ox + oy * oy + oz * oz;
 	f32 t = m_age * m_invLifespan;
-	/* 0x236b00..0x236b1c: row 3 + ((x m02 + y m12) + z m22) */
-	f32 depth = view.m_matrix[3][2] + (m_pos.x * view.m_matrix[0][2] + m_pos.y * view.m_matrix[1][2] + m_pos.z * view.m_matrix[2][2]);
 	f32 size;
 
 	if (m_props == NULL)
@@ -555,10 +564,11 @@ void Particle::Instance::Render(const CMatrix &view)
 }
 
 /* @socom-skeleton stub __ct__Q28Particle20Destruction_InstanceFRC6CPnt4DRC6CPnt4DRC6CPnt3DfffPQ23zdb7CVisual6CPnt3DPQ28Particle5Props */
-Particle::Destruction_Instance::Destruction_Instance(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float opacity, zdb::CVisual *visual, CPnt3D scale, Particle::Props *props)
+/* release 0x23a430: deviating; no visual argument: the node takes its visual through AddVisual */
+Particle::Destruction_Instance::Destruction_Instance(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float opacity, CPnt3D scale, Particle::Props *props)
 {
-	/* 0x2368a0: no source; the Props gains a reference; a pool node carries the shard's visual
-	 * (the node transparent as the visual, at the shard's opacity) */
+	/* 0x2368a0 (0x23a430 (release)): no source; the Props gains a reference; a pool node
+	 * will carry the shard's visual (AddVisual, the release; the prototype hung it here) */
 	m_props = NULL;
 	m_source = NULL;
 	m_texture = NULL; /* port: the ELF leaves it (Destruction_Instance never reads it) */
@@ -574,23 +584,17 @@ Particle::Destruction_Instance::Destruction_Instance(const CPnt4D &pos, const CP
 	m_lifespan = lifespan;
 	m_invLifespan = 1.0f / lifespan;
 	m_node = GetFreeInstance();
-
-	if (m_node != NULL && visual != NULL)
-	{
-		m_node->AddVisual(visual);
-		m_node->m_transparent = visual->m_transparent && !visual->m_bumpmap;
-		m_node->m_Opacity = opacity;
-	}
-
 	m_scale = scale;
 }
 
 /* @socom-skeleton stub Create__Q28Particle20Destruction_InstanceFRC6CPnt4DRC6CPnt4DRC6CPnt3DfffPQ23zdb7CVisual6CPnt3DPQ28Particle5Props */
-void Particle::Destruction_Instance::Create(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float opacity, zdb::CVisual *visual, CPnt3D scale, Particle::Props *props)
+/* release 0x23a340: deviating; no visual argument, and the new shard is returned */
+Particle::Destruction_Instance * Particle::Destruction_Instance::Create(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float opacity, CPnt3D scale, Particle::Props *props)
 {
-	/* 0x2367a0: a new shard at the end of the live instances */
-	Destruction_Instance* instance = new Destruction_Instance(pos, vel, spin, radius, lifespan, opacity, visual, scale, props);
+	/* 0x2367a0 (0x23a340 (release)): a new shard at the end of the live instances */
+	Destruction_Instance* instance = new Destruction_Instance(pos, vel, spin, radius, lifespan, opacity, scale, props);
 	Instance::list.insert(Instance::list.end(), instance);
+	return instance;
 }
 
 /* @socom-skeleton stub Render__Q28Particle20Destruction_InstanceFRC7CMatrix */
@@ -601,7 +605,23 @@ void Particle::Destruction_Instance::Render(const CMatrix &)
 		m_node->SetPosition(m_pos.x, m_pos.y, m_pos.z);
 }
 
+/* release 0x239e80: new; guess: the name AddVisual (name sheet row 329, not decided) */
+void Particle::Destruction_Instance::AddVisual(zdb::CVisual *visual)
+{
+	/* 0x239e80 (release; the prototype constructor 0x2368a0 did it): the shard's pool node
+	   takes the visual, is transparent as the visual (not bump-mapped), at the shard's
+	   opacity, and is switched on (CNode::SetActive, table +0x34) */
+	if (m_node == NULL || visual == NULL)
+		return;
+
+	m_node->AddVisual(visual);
+	m_node->m_transparent = visual->m_transparent && !visual->m_bumpmap;
+	m_node->m_Opacity = m_opacity;
+	m_node->SetActive(true);
+}
+
 /* @socom-skeleton stub Tick__Q28Particle20Destruction_InstanceFf */
+/* release 0x239f20: deviating; the first tick (age = dT) does not turn the node by the spin */
 void Particle::Destruction_Instance::Tick(float dT)
 {
 	/* 0x236390: ages by dT; expired, its node is hidden (the list frees it). Alive, it moves by
@@ -630,12 +650,19 @@ void Particle::Destruction_Instance::Tick(float dT)
 	{
 		CMatrix matrix;
 		m_vel.y -= 20.0f * m_dT;
-		CPnt3D rotation;
-		CPnt3D turn;
-		m_node->GetRotation(&rotation);
-		m_spin.Scale(m_dT, &turn);
-		rotation.Add(&turn, &rotation);
-		m_node->SetRotation(&rotation);
+
+		/* the release skips the turn on the first tick, while the age equals dT
+		   (0x239ff8 (release)) */
+		if (m_age != m_dT)
+		{
+			CPnt3D rotation;
+			CPnt3D turn;
+			m_node->GetRotation(&rotation);
+			m_spin.Scale(m_dT, &turn);
+			rotation.Add(&turn, &rotation);
+			m_node->SetRotation(&rotation);
+		}
+
 		matrix.m_matrix[0][0] = m_scale.x;
 		matrix.m_matrix[1][1] = m_scale.y;
 		matrix.m_matrix[2][2] = m_scale.z;

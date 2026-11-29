@@ -62,6 +62,7 @@ void uninit_trig_table()
 }
 
 /* @socom-skeleton stub exp_tl__Ff */
+/* release 0x226890: deviating; compiler only; the float to int conversion is an inline cvt.w.s (0x2268e0 (release)) where the prototype calls fptosi, so the release needs no frame */
 float exp_tl(float x)
 {
 	/* 0x222f90: exp(x) for x clamped to [0, 10], interpolated in the 257-entry table */

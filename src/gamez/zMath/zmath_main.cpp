@@ -42,6 +42,7 @@
 #include <eekernel.h> /* FlushCache */
 
 /* the VU0 microcode (zrender/zrndr_vu0.vsm): a VIF0 DMA chain led by a DMA END tag */
+/* release 0x43ea80: deviating; source unchanged here; the microcode grew (its DMA tag 0x700000e5 -> 0x700000fa: 229 -> 250 qwords; two new slots, three routines changed): done in zRender's src/gamez/zRender/zrndr_vu0.vsm, which assembles to the release's words (its marks); the data map names this file only because zMath_Init reads the label */
 extern u_long128 vu0_CodeSegment[];
 
 /* @socom-skeleton stub zero__5CQuat */
@@ -217,6 +218,7 @@ void CQuat::MakeYXZRot(float y, float x, float z)
 }
 
 /* @socom-skeleton body Normalize__5CQuatCFP5CQuat */
+/* release 0x224ee0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224f1c (release)) */
 void CQuat::Normalize(CQuat *out) const
 {
 	/* 0x221540: out = this scaled to unit length (sceVu0InnerProduct of the vector part
@@ -229,6 +231,7 @@ void CQuat::Normalize(CQuat *out) const
 }
 
 /* @socom-skeleton stub Normalize__5CQuatFv */
+/* release 0x224e70: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224ea4 (release)) */
 CQuat * CQuat::Normalize()
 {
 	/* 0x2214e0: in place */
@@ -350,6 +353,7 @@ void CQuat::Apply(const CPnt3D *in, CPnt3D *out, int count) const
 }
 
 /* @socom-skeleton stub Align__5CQuatFRC6CPnt3DRC6CPnt3D */
+/* release 0x224930: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224b8c (release)) */
 void CQuat::Align(const CPnt3D &from, const CPnt3D &to)
 {
 	/* 0x220fa0: the rotation taking from onto to, through the half vector; opposite
@@ -404,6 +408,7 @@ void CQuat::Div(const CQuat *other, CQuat *out) const
 }
 
 /* @socom-skeleton stub Slerp__5CQuatCFPC5CQuatfP5CQuat */
+/* release 0x2245e0: deviating; compiler only; sqrt.s inline for the sqrtf call of the near-parallel path (0x224780 (release)) */
 void CQuat::Slerp(const CQuat *other, float t, CQuat *out) const
 {
 	/* 0x220c60: this at t <= 0, other at t >= 1; the shorter arc (other negated when the dot
@@ -519,6 +524,7 @@ void CQuat::SlerpFaster(const CQuat *other, float t, CQuat *out) const
 }
 
 /* @socom-skeleton body Exp__5CQuatFPC6CPnt3D */
+/* release 0x2242c0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224344 (release)) */
 void CQuat::Exp(const CPnt3D *point)
 {
 	/* 0x220940: the rotation of angle |p| about p (cos |p|, p sin |p| / |p|); identity for 0.
@@ -541,6 +547,7 @@ void CQuat::Exp(const CPnt3D *point)
 }
 
 /* @socom-skeleton stub Exp__5CQuatFPC6CPnt3Df */
+/* release 0x2241e0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224264 (release)), so the angle argument stays in $f12 */
 void CQuat::Exp(const CPnt3D *point, float t)
 {
 	/* 0x220860 (CZSealBody::Recoil): the rotation of angle t |p| about p (cos, p sin / |p|);
@@ -564,6 +571,7 @@ void CQuat::Exp(const CPnt3D *point, float t)
 }
 
 /* @socom-skeleton stub Ln__5CQuatFP6CPnt3D */
+/* release 0x2240e0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224140 (release)) */
 void CQuat::Ln(CPnt3D *out)
 {
 	/* 0x220750: the rotation vector (axis times angle, the short way round); zero for a
@@ -594,33 +602,7 @@ void CQuat::Ln(CPnt3D *out)
 }
 
 /* @socom-skeleton stub Pow__5CQuatFfP5CQuat */
-void CQuat::Pow(float t, CQuat *out)
-{
-	/* 0x220610: the rotation's angle scaled by t (the short way round) */
-	f32 len2 = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
-
-	if (len2 == 0.0f)
-	{
-		*out = *this;
-		return;
-	}
-
-	f32 len = sqrtf(len2);
-	f32 angle;
-
-	if (!(w < 0.0f)) /* 0x220698: the ELF's NaN form */
-		angle = t * atan2f(len, w);
-	else
-		angle = t * -atan2f(len, -w);
-
-	f32 s = sinf(angle);
-	out->w = cosf(angle);
-	CPnt3D v;
-	vec.Scale(s / len, &v);
-	out->vec.x = v.x;
-	out->vec.y = v.y;
-	out->vec.z = v.z;
-}
+/* release: removed; its only caller CZSealBody::NormalizeToTerrain (zSeal, 0x254500 (release)) no longer calls it: it scales the tilt by interpolating the vectors with CPnt3D::Interp before Align */
 
 /* @socom-skeleton stub zMath_Init__Fv */
 void zMath_Init()
@@ -645,6 +627,7 @@ CFRect::CFRect()
 }
 
 /* @socom-skeleton stub CircleSegmentClip__Q23zdb11CCircleClipFP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4D */
+/* release 0x223c40: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x223cbc, 0x223d70 (release)), so two arguments stay in their argument registers and the frame is smaller */
 int zdb::CCircleClip::CircleSegmentClip(CPnt4D *po0, CPnt4D *po1, CPnt4D *pi0, CPnt4D *pi1, CPnt4D *rgbo0, CPnt4D *rgbo1, CPnt4D *rgbi0, CPnt4D *rgbi1, CPnt4D *uvo0, CPnt4D *uvo1, CPnt4D *uvi0, CPnt4D *uvi1)
 {
 	/* 0x220170: the segment pi0 -> pi1 (x, y) against the circle (m_Cx, m_Cy) radius

@@ -4,9 +4,13 @@
 ; The ELF keeps only symbols for this object, so the file carries no @socom-artifact/@socom-anchor
 ; lines (placement checker gap: socom:workspace-issue:b0377204ac179e9fac53).
 ;
-; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/socom.elf 0x426480-0x4272df.
-; Every label is the ELF's own local symbol _$NAME; dvp-as recreates the ELF's .dma.N/.vif.N/.vu.N
-; local symbols one for one (two VIF MPG chunks). There is no data segment.
+; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/SCUS_971.34 0x43ea80-0x43fa2f
+; (release: 499 instruction pairs, DMA END tag 250 qwords). The prototype's microcode
+; (support/socom.elf 0x426480-0x4272df, 457 pairs, 229 qwords) differs in the slot table, three
+; routines and the two routines the release added; each carries its "release" mark below.
+; Every label is the prototype ELF's own local symbol _$NAME (the release is stripped; the two new
+; routines' names are guesses); dvp-as recreates the ELF's .dma.N/.vif.N/.vu.N local symbols one
+; for one (two VIF MPG chunks). There is no data segment.
 ;
 ; Upload: zMath_Init 0x2205b0 (called by CGame::StartEngine 0x20e73c) builds a CVU for VU0 and sends
 ; this DMA packet with CVU::Code 0x2f5d30 after FlushCache. zRndrInit does not touch VU0.
@@ -19,6 +23,12 @@
 ;   slot  8 vu0IntersectBBox        CDIBBox::GetIntersect 0x21d580, CBBox::GetIntersect 0x221880
 ;   slot 10 vu0QuatToMatrix         (none) vf01 quaternion -> rows in vf02-vf04
 ;   slot 12 vu0QuatApply            CQuat::Apply 0x221240: vf01 quaternion, vf02 point -> vf03
+;   slot 14 vu0ApplyMatrix4         (none; release only) vf08-vf11 through the matrix vf04-vf07
+;                                   -> vf12-vf15
+;   slot 16 vu0ParticleFog          the particle element draws (release only; vcallms 0x80, e.g.
+;                                   BufferElement::Draw 0x238330 (release)): vf20 position (w the
+;                                   screen w word), vf17 / vf18 the camera's +0x510 / +0x520
+;                                   (release) -> vf14.x the XYZF2 fog word
 ; (slot = VCALLMS immediate; no VCALLMSR in the EE code)
 
 	.text
@@ -29,6 +39,8 @@ vu0_CodeSegment:
 	MPG 0, *
 
 ; Slot table (VCALLMS immediate = slot):
+; release 0x43ea90: deviating; two slots added, 14 (vu0ApplyMatrix4) and 16 (vu0ParticleFog),
+; so every routine sits 0x20 further on
 	nop                                	b vu0GetIntersect
 	nop                                	nop
 	nop                                	b vu0IntersectPlaneTest
@@ -42,6 +54,10 @@ vu0_CodeSegment:
 	nop                                	b vu0QuatToMatrix
 	nop                                	nop
 	nop                                	b vu0QuatApply
+	nop                                	nop
+	nop                                	b vu0ApplyMatrix4
+	nop                                	nop
+	nop                                	b vu0ParticleFog
 	nop                                	nop
 
 ; Slot 12: rotate vf02 by the quaternion vf01 -> vf03.
@@ -124,15 +140,18 @@ vu0LoadTipAndTail:
 	nop                                	nop
 
 ; Slot 8: segment against the six faces of a box (NextFace0-5).
+; release 0x43ed50: deviating; vf10.w is cleared at entry (addi.w: vf00.w 1 + I -1 = 0), so it ends
+; as 1 on a hit (IntersectionDone adds 1) and 0 on a miss, the w the callers test against 1.0; the
+; prototype added the 1 to whatever vf10.w held. The loi 1 the faces use moved down 5 pairs
 vu0IntersectBBox:
 	nop                                	lq.xyzw vf02xyzw,1(vi00)
 	nop                                	lq.xyzw vf01xyzw,0(vi00)
-	nop[i]                             	loi 0x3f800000
-	nop                                	mtir vi09,vf04w
+	nop[i]                             	loi 0xbf800000
+	addi.w vf10w,vf00w,i               	mtir vi09,vf04w
 	sub.xyz vf07xyz,vf02xyz,vf04xyz    	nop
 	nop                                	iaddiu vi02,vi00,0xe0
 	nop                                	nop
-	nop                                	nop
+	nop[i]                             	loi 0x3f800000
 	nop                                	fmand vi04,vi02
 	sub.xyz vf06xyz,vf03xyz,vf02xyz    	nop
 	nop                                	iaddiu vi10,vi00,0x40
@@ -336,7 +355,7 @@ NoIntersections:
 vu0GetIntersect:
 	sub[i].xyz vf26xyz,vf02xyz,vf04xyz 	loi 0xb727c5ac
 	sub.xyz vf27xyz,vf01xyz,vf04xyz    	nop
-	nop                                	iaddiu vi04,vi00,0x155
+	nop                                	iaddiu vi04,vi00,0x159	; NextEdgeList / 8 (0xac8; the prototype 0x155: the slot table grew)
 	addi.xyz vf29xyz,vf00xyz,i         	mtir vi10,vf03w
 	mul.xyz vf26xyz,vf26xyz,vf03xyz    	nop
 	mul[i].xyz vf27xyz,vf27xyz,vf03xyz 	loi 0xbf800054
@@ -438,15 +457,18 @@ vu0_NoIntersect:
 	nop                                	nop
 
 ; Slot 2: segment against the polygon plane.
+; release 0x43f690: deviating; the loi -1e-05 comes one pair earlier (with the add into vf06) and
+; vf29.xyz is set one pair earlier; new: vf29.w = 1 + I (I = -1.00001: about -1e-05) after the
+; cross product, as vu0GetIntersect has it, for the sub.zw test; the prototype left vf29.w as it was
 vu0IntersectPlaneTest:
 	nop                                	lq.xyzw vf02xyzw,1(vi00)
 	nop                                	lq.xyzw vf01xyzw,0(vi00)
 	sub.xyz vf07xyz,vf05xyz,vf04xyz    	nop
-	add.xyz vf06xyz,vf00xyz,vf04xyz    	nop
-	sub[i].xyz vf26xyz,vf02xyz,vf04xyz 	loi 0xb727c5ac
+	add[i].xyz vf06xyz,vf00xyz,vf04xyz 	loi 0xb727c5ac
+	sub.xyz vf26xyz,vf02xyz,vf04xyz    	nop
 	sub.xyz vf27xyz,vf01xyz,vf04xyz    	nop
-	nop                                	nop
 	addi.xyz vf29xyz,vf00xyz,i         	nop
+	nop                                	nop
 	mul.xyz vf26xyz,vf26xyz,vf03xyz    	nop
 	mul[i].xyz vf27xyz,vf27xyz,vf03xyz 	loi 0xbf800054
 	nop                                	nop
@@ -459,7 +481,7 @@ vu0IntersectPlaneTest:
 	maddz.w vf31w,vf00w,vf27z          	nop
 	opmula.xyz accxyz,vf03xyz,vf07xyz  	nop
 	opmsub.xyz vf08xyz,vf07xyz,vf03xyz 	nop
-	nop                                	nop
+	addi.w vf29w,vf00w,i               	nop
 	addw.z vf31z,vf00z,vf30w           	nop
 	nop                                	iaddiu vi05,vi00,0x30
 	nop                                	nop
@@ -492,6 +514,7 @@ vu0_FailPlaneTest:
 	nop                                	nop
 
 ; Slot 4: inside test of the plane hit point against the polygon edges.
+; release 0x43f820: deviating; the edge test's epsilon is +1e-05 (loi 0x3727c5ac), was -1e-05
 vu0IntersectWithEdges:
 	sub.xyz vf25xyz,vf29xyz,vf06xyz    	nop
 	nop                                	nop
@@ -499,7 +522,7 @@ vu0IntersectWithEdges:
 	nop                                	nop
 	mul.xyz vf25xyz,vf25xyz,vf08xyz    	nop
 	sub.xyz vf07xyz,vf05xyz,vf04xyz    	nop
-	add[i].xyz vf06xyz,vf00xyz,vf05xyz 	loi 0xb727c5ac
+	add[i].xyz vf06xyz,vf00xyz,vf05xyz 	loi 0x3727c5ac
 	mulai.w accw,vf00w,i               	nop
 	maddax.w accw,vf00w,vf25x          	nop
 	madday.w accw,vf00w,vf25y          	nop
@@ -521,6 +544,55 @@ NormalOK3:
 	nop                                	nop
 vu0_NoIntersect3:
 	nop                                	mr32.w vf29w,vf00w
+	nop[e]                             	nop	; E bit: stop after the next pair
+	nop                                	nop
+
+; Slot 14: the four vectors vf08-vf11 through the matrix vf04-vf07 (columns) -> vf12-vf15.
+; release 0x43f900: new; guess: name (no EE code of the release calls slot 14)
+vu0ApplyMatrix4:
+	mulax.xyzw accxyzw,vf04xyzw,vf08x  	nop
+	madday.xyzw accxyzw,vf05xyzw,vf08y 	nop
+	maddaz.xyzw accxyzw,vf06xyzw,vf08z 	nop
+	maddw.xyzw vf12xyzw,vf07xyzw,vf08w 	nop
+	mulax.xyzw accxyzw,vf04xyzw,vf09x  	nop
+	madday.xyzw accxyzw,vf05xyzw,vf09y 	nop
+	maddaz.xyzw accxyzw,vf06xyzw,vf09z 	nop
+	maddw.xyzw vf13xyzw,vf07xyzw,vf09w 	nop
+	mulax.xyzw accxyzw,vf04xyzw,vf10x  	nop
+	madday.xyzw accxyzw,vf05xyzw,vf10y 	nop
+	maddaz.xyzw accxyzw,vf06xyzw,vf10z 	nop
+	maddw.xyzw vf14xyzw,vf07xyzw,vf10w 	nop
+	mulax.xyzw accxyzw,vf04xyzw,vf11x  	nop
+	madday.xyzw accxyzw,vf05xyzw,vf11y 	nop
+	maddaz.xyzw accxyzw,vf06xyzw,vf11z 	nop
+	maddw.xyzw vf15xyzw,vf07xyzw,vf11w 	nop
+	nop                                	nop
+	nop                                	nop
+	nop                                	nop
+	nop[e]                             	nop	; E bit: stop after the next pair
+	nop                                	nop
+
+; Slot 16: the fog of a particle element. In: vf20 the element's position, w its screen z word
+; (4 fraction bits), vf17 / vf18 the camera's qwords +0x510 / +0x520 (release). Out: vf14.x =
+; ftoi4(clamp(itof4(vf20.w) * vf18.w + vf17.w, 0, 255) * clamp((vf20.xyz - vf17.xyz) . vf18.xyz,
+; 0, 1)), read back with qmfc2 as the XYZF2 fog. vf20.w, vf22, vf26, vf28 and vf14.w are scratch.
+; release 0x43f9a8: new; guess: name (vcallms 0x80 in the particle element draws)
+vu0ParticleFog:
+	itof4[i].w vf20w,vf20w             	loi 0x437f0000
+	sub.xyz vf22xyz,vf20xyz,vf17xyz    	nop
+	mulw.w vf14w,vf20w,vf18w           	nop
+	mul.xyz vf26xyz,vf22xyz,vf18xyz    	nop
+	addw.w vf14w,vf14w,vf17w           	nop
+	mulax.w accw,vf00w,vf26x           	nop
+	madday.w accw,vf00w,vf26y          	nop
+	maddz.w vf26w,vf00w,vf26z          	nop
+	minii.w vf14w,vf14w,i              	nop
+	maxx.w vf14w,vf14w,vf00x           	nop
+	miniw.w vf26w,vf26w,vf00w          	nop
+	maxx.w vf28w,vf26w,vf00x           	nop
+	mulw.w vf14w,vf14w,vf28w           	nop
+	addw.x vf14x,vf00x,vf14w           	nop
+	ftoi4.x vf14x,vf14x                	nop
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 	.EndMPG

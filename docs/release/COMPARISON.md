@@ -57,9 +57,9 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 6324 | 2915 | 48 | 573 | 419 | 1257392 | 1708592 | 24336 | 131512 | 82568 |
-| authored (by prototype classification) | 3771 | 2561 | 0 | 0 | 233 | 690728 | 1548472 | 0 | 0 | 49196 |
-| authored, with new functions placed in authored modules | 3771 | 2561 | 0 | 437 | 233 | 690728 | 1548472 | 0 | 106912 | 49196 |
+| all functions | 6324 | 2913 | 48 | 575 | 421 | 1257392 | 1707776 | 24336 | 132328 | 84004 |
+| authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 441 | 235 | 690728 | 1547656 | 0 | 107832 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
@@ -69,11 +69,11 @@ functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 3771 | 2561 | 0 | 0 | 233 | 690728 | 1548472 | 0 | 0 | 49196 |
+| authored | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
 | provider: SCE | 687 | 28 | 4 | 0 | 82 | 105132 | 5408 | 568 | 0 | 13016 |
 | provider: Medius | 593 | 115 | 0 | 0 | 78 | 68320 | 62776 | 0 | 0 | 15364 |
 | provider: speech middleware | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 573 | 0 | 0 | 0 | 0 | 131512 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 575 | 0 | 0 | 0 | 0 | 132328 | 0 |
 | provider: newlib | 65 | 85 | 42 | 0 | 5 | 31152 | 26216 | 22604 | 0 | 792 |
 | compiler-generated | 141 | 33 | 0 | 0 | 3 | 20404 | 9756 | 0 | 0 | 932 |
 | provider: MSL | 175 | 0 | 0 | 0 | 0 | 37496 | 0 | 0 | 0 | 0 |
@@ -98,7 +98,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zSeal | 451 | 746 | 0 | 164 | 44 | 87464 | 520508 | 0 | 47020 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 24 | 8 | 21276 | 163064 | 0 | 9900 | 10200 |
-| gamez/zUI | 308 | 198 | 0 | 24 | 5 | 59952 | 118044 | 0 | 6424 | 416 |
+| gamez/zUI | 308 | 197 | 0 | 25 | 6 | 59952 | 117644 | 0 | 6824 | 776 |
 | gamez/zFTS | 186 | 171 | 0 | 37 | 5 | 21988 | 76460 | 0 | 5684 | 376 |
 | gamez/zNetwork | 156 | 138 | 0 | 12 | 89 | 23080 | 56576 | 0 | 2452 | 21628 |
 | (provider: Medius) | 593 | 115 | 0 | 19 | 78 | 68320 | 62776 | 0 | 2020 | 15364 |
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zVisual | 147 | 28 | 0 | 21 | 3 | 32500 | 13784 | 0 | 7320 | 220 |
 | gamez/zTwoD | 89 | 46 | 0 | 5 | 1 | 13084 | 17812 | 0 | 1744 | 112 |
 | gamez/zSound | 80 | 58 | 0 | 6 | 0 | 9860 | 18012 | 0 | 1024 | 0 |
-| gamez/zRender | 36 | 21 | 0 | 1 | 2 | 6388 | 18152 | 0 | 8 | 332 |
+| gamez/zRender | 36 | 21 | 0 | 3 | 2 | 6388 | 18152 | 0 | 112 | 332 |
 | (provider: RSA) | 16 | 17 | 1 | 14 | 8 | 3012 | 6692 | 1100 | 5144 | 2252 |
 | gamez/zCharacter | 45 | 20 | 0 | 3 | 0 | 7604 | 12900 | 0 | 324 | 0 |
 | gamez/zArchive | 32 | 39 | 0 | 4 | 10 | 4948 | 11284 | 0 | 772 | 812 |
@@ -124,17 +124,17 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 9252 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 37 | 0 | 0 | 0 | 0 | 9148 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
 | gamez/zMath | 37 | 15 | 0 | 0 | 1 | 6044 | 6004 | 0 | 0 | 312 |
 | gamez/zVideo | 14 | 11 | 0 | 3 | 4 | 2088 | 3796 | 0 | 348 | 840 |
 | gamez/zUtil | 62 | 22 | 0 | 2 | 3 | 11196 | 3728 | 0 | 612 | 232 |
+| gamez/zTexture | 58 | 5 | 0 | 3 | 4 | 14956 | 1712 | 0 | 812 | 1564 |
 | gamez/zValve | 29 | 5 | 0 | 0 | 2 | 6512 | 3124 | 0 | 0 | 400 |
 | gamez/zSoftImage | 23 | 9 | 0 | 1 | 0 | 3256 | 3272 | 0 | 104 | 0 |
 | (provider: 989snd) | 36 | 6 | 1 | 4 | 0 | 3908 | 2840 | 64 | 324 | 0 |
-| gamez/zTexture | 58 | 6 | 0 | 2 | 3 | 14956 | 2128 | 0 | 396 | 488 |
 | (provider: lgAud) | 15 | 10 | 0 | 1 | 0 | 3496 | 2752 | 0 | 200 | 0 |
 | gamez/zIntersect | 53 | 10 | 0 | 0 | 0 | 14144 | 2612 | 0 | 0 | 0 |
 | gamez/zReader | 94 | 8 | 0 | 0 | 0 | 21372 | 2264 | 0 | 0 | 0 |
@@ -175,7 +175,7 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 21 | 46 | 96 | 108 | 131 | 230 | 186 | 266 | 429 | 721 |
+| call | 21 | 45 | 96 | 108 | 131 | 230 | 186 | 266 | 429 | 721 |
 | call (>= 16 instructions) | 15 | 15 | 17 | 26 | 26 | 49 | 40 | 57 | 109 | 221 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | null | 450 | 489 | 291 | 110 | 80 | 93 | 28 | 37 | 37 | 223 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 341 rows.
+deviating). 349 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -583,7 +583,8 @@ deviating). 341 rows.
 | 0x202c70 | 0x2004b0 | 7 of its 8 other prototype callers; zAnimMessageTick moved to 0x202ca0; body now a forwarder to 0x202810 | socom-release-check-small-2 | 2026-11-26 | - |
 | 0x31b390 | 0x3044e0 | the same call position in StopEngine (after zVid_Uninit); body now empty | socom-release-check-small-2 | 2026-11-26 | - |
 | 0x3110b0 | 0x2f9d00 | the same TBP updates at +0x54/+0x58; reached from UpdateTextureSelects through new 0x3112a0 | socom-release-check-small-2 | 2026-11-26 | - |
-| 0x313ef0 | 0x2fccd0 | the only vector_imp<1>::insert on both sides: same calls and strings; its caller resize is inlined into Load | socom-release-check-small-2 | 2026-11-26 | - |
+| 0x313ef0 | new | vector_imp<_word128>::reserve(Ui): capacity (+0) < n: n >= 0x10000000 -> "vector::reserve length error\n" 0x46fd00 and abort; new n*16; copy size (+4) qwords from data (+8); swap; destroy; delete; only callers CGSTexBuffer::ReserveChain 0x3129e0 and Load 0x312ac8, both if (capacity < n) reserve(n); compiler-made, no fence | socom-release-stage4-check-k10 | 2026-11-29 | src/gamez/zTexture/ztex_manager.cpp |
+| removed | 0x2fccd0 | vector_imp<1>::insert(P1,Ui,RC1): its only caller resize 0x2fcb90 (call 0x2fcbb8) is removed (Load reserves); its "vector::insert length error\n" 0x458f60 has no release counterpart; the release's 0x313ef0 is reserve | socom-release-stage4-check-k10 | 2026-11-29 | - |
 | 0x21acd0 | 0x2170e0 | the same call site in CGrid::AddClutter; adds to one of the cell's two clutter lists | socom-release-check-small-2 | 2026-11-26 | - |
 | 0x21ac90 | 0x2170d0 | same caller CPipe::RenderWorld; renders both clutter lists | socom-release-check-small-2 | 2026-11-26 | - |
 | 0x21ad50 | 0x2170f0 | same caller CGrid::DeleteClutter; frees both clutter lists | socom-release-check-small-2 | 2026-11-26 | - |
@@ -693,6 +694,13 @@ deviating). 341 rows.
 | 0x43d470 | new | CRebootState::Tick (return 0); unit as 0x43d460 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
 | 0x43d480 | new | CRebootState::Init: the same shutdown, LoadExecPS2 "cdrom0:\SCUS_971.34;1" / "host0:./ftsd0.elf", {"-m","dlgAfterReboot.rdr"}; unit as 0x43d460 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
 | 0x43d500 | new | CRebootState constructor (name "RebootState" 0x4804b8); unit as 0x43d460 | socom-release-stage4-check-k8 | 2026-11-28 | src/Apps/FTS/state/st_reboot.cpp |
+| 0x249f10 | new | jr ra; move v0,a0: out-of-line compressed_pair_imp<allocator<T>,Ui,1>::second() of CGSTexBuffer::m_pktbuf (capacity word +0x1c); callers InterruptFromVIF1 0x249e84 and CTexManager::DestroyBuffers 0x311638 (release); right after its first user InterruptFromVIF1, before CPipe::~CPipe 0x249f20 | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp |
+| 0x2399f0 | new | VIF flush packet (DMA CNT 10, ten VIF FLUSH, zSysFifoKick 11); called by Particle::Draw 0x23800c, inlined in DrawPrep 0x239790 (release); between DrawPrep and zqsort 0x239b90 / BufferElement ctor 0x239e70, the buffer file's range | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zParticle/zparticle_buf.cpp |
+| 0x239b10 | new | writes the tint flag 0x48d880 and colour 0x518d10..0x518d1c (release), read only by the four BufferElement draws; callers CZKit::Apply_LensEffects 0x2b98ac/0x2b9960 and CZKit::Init 0x2be7bc (release); before zqsort 0x239b90 in the buffer file's range | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zParticle/zparticle_buf.cpp |
+| 0x23cf30 | new | Particle::Source method (m_diNode +0x100, m_hasbbox +0x11c), calls 0x23e1a0 when the node is NULL; only caller zAnimParticleSourceTick 0x1c09e4 (release); between CheckExtents 0x23ce00 and Reset 0x23cf90 | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zParticle/zparticle_source.cpp |
+| 0x23e1a0 | new | the prototype Source ctor's DI-node code (0x23a0d0: six CDIPoly, CNode, six AddDI, "PARTICLE DI NODE", CParticleEx, SetNodeEx, same call order); only caller 0x23cf30 (release); between Default 0x23e000 and TexturesClear 0x23e570 | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zParticle/zparticle_source.cpp |
+| 0x24b260 | new | 52 bytes: allocator<unsigned>() 0x24b250, then three words zeroed, returns this: a 12-byte MSL vector base default constructor; only caller __sinit_zrndr_pipe.cpp 0x48303c (release), for thePipe.m_alpha +24 (m_dyntexlist's handle vector; the prototype ctor called 0x245f00 there); after zrndr_pipe.cpp's last copy do_assign 0x24b000 (release) | socom-release-stage4-w10 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp, copy |
+| 0x24b210 | new | the byte twin of 0x24b260 (release); only caller __sinit_zrndr_pipe.cpp 0x483048 (release), for thePipe.m_alpha +36 (the palette vector; the prototype ctor called 0x245e70 there); between 0x24b000 and 0x24b250 (release) | socom-release-stage4-w10 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp, copy |
 
 ## Unsure pairs
 
@@ -780,6 +788,7 @@ deviating). 341 rows.
 | 0x3d9820 | 7620 | `StatusLine__4CHUDFv` | src/Apps/FTS/hud/hud_devtext.cpp |
 | 0x413810 | 2440 | `rt_rel_udp_receive_from` | - |
 | 0x3c5780 | 1084 | `RefreshBackground__11CZNewHudMapFPQ23zdb6CWorld` | src/Apps/FTS/hud/hud_newhudmap.cpp |
+| 0x2fccd0 | 1076 | `insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1` | src/gamez/zTexture/ztex_manager.cpp |
 | 0x3ff3f0 | 1044 | `__as__15sceNetcnfifDataFRC15sceNetcnfifData` | src/gamez/zNetwork/zNetCnf.cpp |
 | 0x401c50 | 1032 | `__dt__8CHNetCnfFv` | src/gamez/zNetwork/zNetCnf.cpp |
 | 0x37fa30 | 916 | `PrepControls__9CLoadMenuFPQ23zdb16CTextureRelocMgr` | src/Apps/FTS/state/st_load.cpp |
@@ -801,7 +810,6 @@ deviating). 341 rows.
 | 0x40715c | 580 | `ShiftLeft` | - |
 | 0x406f28 | 564 | `ShiftRight` | - |
 | 0x4015b0 | 552 | `push_back__Q23std145deque<M16CCnfStateMachineFPCvPvQ216CCnfStateMachine10STATE_FLAG_v,Q23std70allocator<M16CCnfStateMachineFPCvPvQ216CCnfStateMachine10STATE_FLAG_v>>FRCM16CCnfStateMachineFPCvPvQ216CCnfStateMachine10STATE_FLAG_v` | src/gamez/zNetwork/zNetCnf.cpp |
-| 0x22c1a0 | 532 | `GetClosestNode__Q23zdb5CNodeFPC6CPnt3DPC6CPnt3Dffff` | src/gamez/zNode/node_util.cpp |
 
 ## Regenerate
 

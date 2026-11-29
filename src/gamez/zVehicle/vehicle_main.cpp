@@ -181,6 +181,7 @@ CVehicleRdrEntry * CVehicleRdr::GetEntryByName(const char *name) const
 }
 
 /* @socom-skeleton body Load__11CVehicleRdrFP5_zrdr */
+/* release 0x1a2e90: deviating; compiler only; both float to int conversions are inline cvt.w.s (0x1a3084, 0x1a3610 (release)) where the prototype calls fptosi */
 bool CVehicleRdr::Load(_zrdr* file)
 {
 	/* 0x1a2e80: one entry per element of the reader's first array */

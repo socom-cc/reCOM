@@ -110,6 +110,7 @@ void CMatrix::SetRotate(const CPnt3D *angles)
 }
 
 /* @socom-skeleton body ToQuat__7CMatrixCFP5CQuat */
+/* release 0x2259c0: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x2259f8, 0x225b18 (release)): a leaf without a frame */
 CQuat * CMatrix::ToQuat(CQuat *q) const
 {
 	/* 0x222040: rotation part to quaternion (trace, else the largest diagonal; table
@@ -213,6 +214,7 @@ void CMatrix::SetZero()
 }
 
 /* @socom-skeleton body ToEuler__7CMatrixCFP6CPnt3D */
+/* release 0x2257d0: deviating; compiler only; at the poles fabs of the float pi/2 resolves to fabsf and the sign flips in float (0x225890-0x2258c4 (release)); the |m21| < 1 test still calls fabs on the double */
 void CMatrix::ToEuler(CPnt3D *p) const
 {
 	/* 0x221e30: the Euler angles SetRotate takes (radians); zero for CMatrix::identity
@@ -236,12 +238,11 @@ void CMatrix::ToEuler(CPnt3D *p) const
 		return;
 	}
 
-	f64 half_pi = fabs(1.5707963705062866);
-
-	if ((f32)m21 < 0.0f)
-		half_pi = -half_pi;
-
-	p->x = -(f32)half_pi;
+	/* one source for both: the prototype's fabs takes the float promoted to double (fabs, a
+	 * sign flip in double, dptofp, neg.s: 0x221ef0-0x221f40); the release's units see a
+	 * float fabs, so the same call is fabsf and the flip neg.s (0x225890-0x2258c4 (release)) */
+	const f32 half_pi = 1.57079637f /* 0x3fc90fdb */;
+	p->x = -(f32)((f32)m21 < 0.0f ? -fabs(half_pi) : fabs(half_pi));
 	p->y = atan2f(-m_matrix[0][2], m_matrix[0][0]);
 	p->z = 0.0f;
 }

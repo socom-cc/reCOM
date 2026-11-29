@@ -74,7 +74,9 @@ class CTurretDef;
 
 /* port: file-local helpers for what the ELF inlines: Rfloat::operator float (0x25aba0; the
  * ctors call it, the rest inline it) and the CAiTrigger re-arm (marker = an up time, timer =
- * marker + a down time; MW adds the two in double) */
+ * marker + a down time). compiler only: the prototype adds the two in double (fptodp, dpadd,
+ * dptofp), the release with add.s (CTurretDef 0x399580, CTurret 0x3987a8 (release)); the double
+ * sum of two floats rounds to the float sum, so one source serves both */
 static f32 turret_draw(const Rfloat &r)
 {
 	if (r.m_range == 0.0f)
@@ -87,7 +89,7 @@ static void turret_rearm(CAiTrigger &trigger)
 {
 	trigger.m_marker = turret_draw(trigger.m_up_time);
 	f32 down = turret_draw(trigger.m_dn_time);
-	trigger.m_timer = (f32)((f64)trigger.m_marker + (f64)down);
+	trigger.m_timer = trigger.m_marker + down;
 }
 
 /* port: the inline CAiTrigger default (both ctors): up 0.1 + 0..0.4 s, down 0.5 + 0..0.7 s */
@@ -125,6 +127,30 @@ static const char *turret_first_string(_zrdr *tag)
 	return item->type == ZRDR_STRING ? item->string : NULL;
 }
 
+/* port: the sight test the release inlines three times (AcquireTarget twice, Tick once;
+ * 0x396fd0-0x397098 (release)): the entity on an AI map cell that is not inside, then a draw
+ * of Rfloat {0, 1} (its new constructor 0x17d9a0 (release), operator float) against a chance
+ * of 1, a quarter on soils 2, 4, 5, 12. The prototype's test (AcquireTarget only) also needed
+ * the entity inside the view cone, quartered the chance in walkable shadow and doubled it
+ * while the entity moved (is_moving inline, release: removed with its statics
+ * _vel$localstatic3$is_moving 0x4768b0 (900) and its guard 0x4768b4) */
+static bool turret_sees(CEntity *ent)
+{
+	CAiCell *cell = AiMaps.GetCell(ent->m_mapLocValid);
+
+	if (cell == NULL || cell->m_inside)
+		return false;
+
+	f32 chance = 1.0f;
+	u32 soil = cell->m_soil;
+
+	if (soil == 2 || soil == 4 || soil == 12 || soil == 5)
+		chance *= 0.25f;
+
+	Rfloat draw = { 0.0f, 1.0f - 0.0f };
+	return turret_draw(draw) <= chance;
+}
+
 /* @socom-skeleton stub turret_debug_mask */
 static int turret_debug_mask;
 
@@ -132,11 +158,12 @@ static int turret_debug_mask;
 CTurretDefVector CTurret::m_turret_def;
 
 /* @socom-skeleton stub __ct__10CTurretDefFv */
+/* release 0x3994f0: deviating; the default accuracy is 0.8 (0x3f4ccccd, 0x3996f8 (release)), was 0.6; the trigger sums in float (compiler only, see turret_rearm) */
 CTurretDef::CTurretDef()
 {
 	/* 0x37ccf0: the inline CAiTrigger and AI_PARAMS defaults first, then the definition's own:
 	 * empty strings, up 1 + 0..1 s, down 2 + 0..2 s, yaw +-179.9, pitch +-89.9 degrees,
-	 * accuracy 0.6, visual range 1000 */
+	 * accuracy 0.8 (release; 0.6 in the prototype), visual range 1000 */
 	turret_trigger_init(m_trigger);
 	m_name[0] = '\0';
 	m_activate[0] = '\0';
@@ -159,7 +186,7 @@ CTurretDef::CTurretDef()
 	m_yaw[1] = 3.1398473f;
 	m_pitch[0] = -1.56905103f /* 0x3fc8d6aa */;
 	m_pitch[1] = 1.56905103f /* 0x3fc8d6aa */;
-	m_aiParams.accuracy = 0.600000024f /* 0x3f19999a */;
+	m_aiParams.accuracy = 0.800000012f /* 0x3f4ccccd (release); the prototype's 0x3f19999a, 0.6 */;
 	m_aiParams.visual_range = 1000.0f;
 }
 
@@ -170,6 +197,7 @@ CTurretDef::~CTurretDef()
 }
 
 /* @socom-skeleton stub Parse__10CTurretDefFPCcP5_zrdr */
+/* release 0x398d80: deviating; compiler only; the trigger's re-arm sums in float (add.s) where the prototype adds in double (fptodp, dpadd, dptofp; see turret_rearm) */
 void CTurretDef::Parse(const char *name, _zrdr *reader)
 {
 	/* 0x37c550: one ai_turrets.rdr TURRET entry (name, block); limits are given in degrees */
@@ -321,6 +349,7 @@ void CTurret::Init(const char *name, const char *path)
 }
 
 /* @socom-skeleton stub LoadTurrets__7CTurretFv */
+/* release 0x398a80: deviating; source unchanged; only CWorld's offsets moved (+16: the world's node list at +27548 (release), was +27532; zNode's layout) */
 void CTurret::LoadTurrets()
 {
 	/* 0x37c250: every landmark's tree, then the world's */
@@ -337,6 +366,7 @@ void CTurret::LoadTurrets()
 }
 
 /* @socom-skeleton stub __ct__7CTurretFPQ23zdb5CNodeRC10CTurretDef */
+/* release 0x398670: deviating; the flags word is cleared with the other defaults (0x398914 (release)); the release layout; it installs the release's table 0x48aaf0, 21 slots (three new CEntity virtuals; source unchanged there); the trigger sums in float (compiler only, see turret_rearm) */
 CTurret::CTurret(zdb::CNode *node, const CTurretDef &def)
 	: CEntity(ENT_TYPE_TURRET, node)
 {
@@ -356,6 +386,11 @@ CTurret::CTurret(zdb::CNode *node, const CTurretDef &def)
 	m_shots = 0;
 	m_firepos = CPnt3D::zero;
 	m_aimdir = CPnt3D::unit_nz;
+	/* the release clears the whole flags word here (sw zero, +0x2fc) */
+	m_active = 0;
+	m_enabled = 0;
+	m_triggered = 0;
+	m_aimed = 0;
 	m_activate = NULL;
 	m_turret = NULL;
 	m_barrel = NULL;
@@ -375,15 +410,16 @@ CTurret::CTurret(zdb::CNode *node, const CTurretDef &def)
 	m_root = root;
 	m_enabled = m_holdfire != NULL ? m_holdfire->m_value == 0 : false;
 	m_triggered = 0;
-	/* ELF: m_active (bit 0) and m_aimdot are not set here; PreTick and Rotate set them
+	/* prototype: m_active (bit 0) and m_aimdot were not set here; PreTick and Rotate set them
 	 * before Tick reads them */
 }
 
 /* @socom-skeleton stub Init__7CTurretFPQ23zdb5CNodeRC10CTurretDef */
+/* release 0x398250: deviating; no "AK47" weapon override (the literal 0x460680, its switch weapon_override 0x476898 and guard 0x47689c are gone): the definition's weapon and ammo; the release layout */
 void CTurret::Init(zdb::CNode *node, const CTurretDef &def)
 {
 	/* @socom-skeleton stub weapon_override$2011 */
-	static unsigned char weapon_override;
+	/* release: removed; weapon_override 0x476898 (with its guard init$2012 0x47689c): Init reads the definition's weapon directly */
 	/* 0x37b9e0: the parts, health, trigger, AI parameters, weapon and team from the
 	 * definition; the limits as sines and cosines; the view cone's angle */
 	if (node == NULL)
@@ -401,13 +437,6 @@ void CTurret::Init(zdb::CNode *node, const CTurretDef &def)
 	m_max_target_range_sq = m_aiParams.visual_range * m_aiParams.visual_range;
 	const char *weapon = def.m_weapon;
 	const char *ammo = def.m_ammo;
-
-	if (weapon_override)
-	{
-		weapon = "AK47";
-		ammo = NULL;
-	}
-
 	m_ammo = ammo != NULL ? CZAmmo::m_ammolist.GetAmmo(ammo) : NULL;
 	m_weapon = CZWeapon::m_listWeapons.GetWeapon(weapon);
 
@@ -447,6 +476,7 @@ void CTurret::Init(zdb::CNode *node, const CTurretDef &def)
 }
 
 /* @socom-skeleton stub ScanForTurretDefinitionHookups__7CTurretFPQ23zdb5CNodeb */
+/* release 0x398130: deviating; source unchanged; a turret is allocated with 768 bytes (CTurret's release layout, 0x3981b4 (release)), was 784 */
 int CTurret::ScanForTurretDefinitionHookups(zdb::CNode *node, bool recurse)
 {
 	/* 0x37b8c0: a turret on every node whose name starts with a definition's name (not
@@ -498,6 +528,7 @@ static bool _is_active(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub PreTick__7CTurretFf */
+/* release 0x397e60: deviating; source unchanged; CTurret's release layout (the cone 4 bytes lower, the flags a word at +0x2fc) and _is_active inlined one level less */
 void CTurret::PreTick(float dT)
 {
 	/* 0x37b5d0: follow the hold-fire valve (a change drops the target); alive and not held:
@@ -541,10 +572,11 @@ void CTurret::PreTick(float dT)
 }
 
 /* @socom-skeleton stub Tick__7CTurretFf */
+/* release 0x397a20: deviating; aimed is Rotate's m_aimed bit, not m_aimdot over aimDotThreshold (0x4768a0, guard 0x4768a4: gone); after Rotate, a valid target must also pass the cell-and-chance sight test (turret_sees) before the line of fire, the trigger and the shot; the trigger sums in float (compiler only) */
 void CTurret::Tick(float dT)
 {
 	/* @socom-skeleton stub aimDotThreshold$2078 */
-	static float aimDotThreshold = 0.95f;
+	/* release: removed; aimDotThreshold 0x4768a0 (0.95, with its guard init$2079 0x4768a4): Tick reads m_aimed */
 	/* 0x37b1f0: turn to the target, run the trigger (fire while it is up, the barrel is on
 	 * target, the fire timer has run out and the line of fire is clear) */
 	if (!m_active)
@@ -558,12 +590,17 @@ void CTurret::Tick(float dT)
 
 	CEntity *ent = m_target.m_target.m_ent;
 
+	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
+	 * zSeal, not written yet: guess IsTargetValid); the prototype's alive test stands in */
 	if (ent == NULL || !ent->m_isAlive)
+		return;
+
+	if (!turret_sees(ent)) /* 0x397b3c-0x397c00 (release) */
 		return;
 
 	CPnt3D tpos;
 	ai::DrawLine((ai::LINE_TYPE)32, &m_firepos, ent->GetTargetPosW(&tpos));
-	bool aimed = !(m_aimdot <= aimDotThreshold);
+	bool aimed = m_aimed;
 	bool ready = false;
 
 	if (m_fire_timer.m_timer != CAiTimer::infinite)
@@ -607,6 +644,7 @@ void CTurret::ComputeNextPosition(float)
 }
 
 /* @socom-skeleton stub SampleDynamics__7CTurretFf */
+/* release 0x397880: deviating; source unchanged; m_velW is 12 bytes further into CEntity (+56 (release), was +44; zEntity's layout) */
 void CTurret::SampleDynamics(float dT)
 {
 	/* 0x37b070: the yaw part's parent-to-world matrix and its inverse, the fire point in the
@@ -642,53 +680,67 @@ void CTurret::SampleDynamics(float dT)
 }
 
 /* @socom-skeleton stub Fire__7CTurretFv */
+/* release 0x3976a0: deviating; no shot without a free projectile; the fire animation always takes m_velW and the round CPnt3D::zero (use_vel 0x4768a8, guard 0x4768ac: gone; a new byte static 0x48e7b4 with guard 0x48e7b8 (release) is set to 0 and never read); the spread is up to about tan 15 degrees (0x3e89309c), was tan 20 */
 void CTurret::Fire()
 {
 	/* @socom-skeleton stub use_vel$2120 */
-	static unsigned char use_vel = 1;
+	/* release: removed; use_vel 0x4768a8 (1, with its guard init$2121 0x4768ac): the release picks the velocities itself */
+	/* new in the release: a 1-byte local static 0x48e7b4 (release) set to 0 on first use (guard 0x48e7b8 (release), 0x397758-0x39776c (release)) that nothing reads; the data map counts 0x48e7b4 inside turret_debug_mask's bounded size; guess: the name, and that it is the old velocity switch, now off */
+	static bool use_vel = false;
+	(void)use_vel;
 	/* 0x37ae70: one round from the fire point along the aim (spread by the accuracy, up to
-	 * tan 20 degrees), the fire effect, and the next shot's wait */
+	 * about tan 15 degrees in the release, tan 20 in the prototype), the fire effect, and the next
+	 * shot's wait */
 	bool enabled = m_holdfire != NULL ? m_holdfire->m_value == 0 : false;
 
 	if (!enabled)
 		return;
 
 	CZAmmo *ammo = m_ammo != NULL ? m_ammo : m_weapon->GetDefaultAmmo();
-	CZProjectile *projectile = CZWeapon::m_pProjectilelist->GetNextFreeProjectile(); /* ELF: not NULL-tested */
+	CZProjectile *projectile = CZWeapon::m_pProjectilelist->GetNextFreeProjectile();
+
+	if (projectile == NULL) /* 0x397714 (release): the fire timer is not drawn again either */
+		return;
+
 	projectile->m_flyout_idx = 1;
 	m_shots++;
 	projectile->m_tracer_count = m_shots;
 	projectile->m_isplayer = 0;
 	CZAnim *anim = m_weapon->GetFireAnim(false);
-	const CPnt3D *vel = use_vel ? &m_velW : &CPnt3D::zero;
 
 	if (anim != NULL)
-		anim->ActivateArg(3, 3, m_firepoint, 5, &CPnt3D::zero, 6, vel, 0);
+		anim->ActivateArg(3, 3, m_firepoint, 5, &CPnt3D::zero, 6, &m_velW, 0);
 
 	CPnt3D aim = m_aimdir;
-	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.363970012f /* 0x3eba5a47 */);
-	CZWeapon::Fire(m_node, m_weapon, ammo, &m_firepos, &aim, vel, NULL, projectile, m_id, 0.0f, 0.0f);
+	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948985f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
+	CZWeapon::Fire(m_node, m_weapon, ammo, &m_firepos, &aim, &CPnt3D::zero, NULL, projectile, m_id, 0.0f, 0.0f);
 	m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 }
 
 /* @socom-skeleton stub Rotate__7CTurretFv */
+/* release 0x397280: deviating; the aim runs from the fire point (m_firepos), not the barrel's position, and is normalized; the result is the m_aimed bit (set when both limits hold or the new always-aimed switch 0x48e7bc (release) is on, which it always is), no dot product */
 void CTurret::Rotate()
 {
+	/* release 0x48e7bc: new; a 1-byte local static set to 1 on first use (guard 0x48e7c0 (release), 0x3975cc-0x3975dc (release)) and never cleared; guess: the name */
+	static bool always_aimed = true;
 	/* 0x37a9b0: turn the yaw part, then the barrel, toward the target (straight ahead with
-	 * none), each clamped to its limits by the sine; m_aimdot is 1 when both are inside the
-	 * limits, else the barrel's forward axis dotted with the wanted (unnormalized) aim */
-	CPnt3D barrel;
-	m_mtw.Transform((const CPnt3D *)&m_barrel->m_matrix.m_matrix[3][0], &barrel, 1);
+	 * none), each clamped to its limits by the sine. Release: m_aimed is set when both are
+	 * inside the limits or always_aimed is on; else the aim becomes the barrel's forward
+	 * axis and m_aimed is cleared (the prototype kept the dot of that axis with the wanted
+	 * aim in m_aimdot) */
 	CEntity *ent = m_target.m_target.m_ent;
 	CPnt3D local;
 
+	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
+	 * zSeal, not written yet: guess IsTargetValid); the prototype's alive test stands in */
 	if (ent != NULL && ent->m_isAlive)
 	{
 		CPnt3D tpos;
 		ent->GetTargetPosW(&tpos);
 		CPnt3D delta;
-		tpos.Sub(&barrel, &delta); /* ELF: the buffer, not the returned pointer */
+		tpos.Sub(&m_firepos, &delta); /* ELF: the buffer, not the returned pointer */
 		m_aimdir = delta;
+		m_aimdir.Normalize(); /* 0x397308 (release) */
 		m_wtm.Rotate(&m_aimdir, &local, 1);
 	}
 	else
@@ -763,51 +815,25 @@ void CTurret::Rotate()
 	m.SetRows(&r0, &r1, &r2, (const CPnt3D *)&m_barrel->m_matrix.m_matrix[3][0]);
 	m_barrel->SetMatrix(&m);
 
-	if (yaw_ok && pitch_ok)
+	if ((yaw_ok && pitch_ok) || always_aimed)
 	{
-		m_aimdot = 1.0f;
+		m_aimed = 1;
 		return;
 	}
 
-	CPnt3D want = m_aimdir;
+	CPnt3D want = m_aimdir; /* the release still copies it (0x3975fc (release)) and reads it no more */
+	(void)want;
 	CMatrix mtw;
 	sceVu0UnitMatrix(mtw.m_matrix);
 	m_barrel->BuildMTW(mtw);
 	m_aimdir.x = -mtw.m_matrix[2][0];
 	m_aimdir.y = -mtw.m_matrix[2][1];
 	m_aimdir.z = -mtw.m_matrix[2][2];
-	m_aimdot = m_aimdir.x * want.x + m_aimdir.y * want.y + m_aimdir.z * want.z;
-}
-
-/* port: the visibility test AcquireTarget inlines twice: the entity inside the view cone, on
- * an AI map cell that is not inside; a chance of 1, a quarter in shadow (walkable soil) or on
- * soils 2, 4, 5, 12, doubled while moving (is_moving inline: x/z speed squared over 900) */
-static bool turret_sees(CTurret *turret, CEntity *ent)
-{
-	static f32 _vel = 900.0f; /* ELF: _vel$localstatic3$is_moving__FPC7CEntity */
-	CPnt3D *pos = ent->GetPosW();
-
-	if (!turret->m_cone.ContainsPoint(&turret->m_cone.m_cone_pos, &turret->m_cone.m_cone_dir, pos))
-		return false;
-
-	CAiCell *cell = AiMaps.GetCell(ent->m_mapLocValid);
-
-	if (cell == NULL || cell->m_inside)
-		return false;
-
-	f32 chance = 1.0f;
-	u32 soil = cell->m_soil;
-
-	if ((cell->m_shadow != 0 && CAiMap::IsWalkable(cell)) || soil == 2 || soil == 4 || soil == 12 || soil == 5)
-		chance *= 0.25f;
-
-	if (!(ent->m_velM.x * ent->m_velM.x + ent->m_velM.z * ent->m_velM.z <= _vel))
-		chance *= 2.0f;
-
-	return 0.0f + 1.0f * (4.656613e-10f * (f32)rand()) <= chance;
+	m_aimed = 0;
 }
 
 /* @socom-skeleton stub AcquireTarget__7CTurretFv */
+/* release 0x396e70: deviating; the sight test drops the view cone, the walkable-shadow quarter and the moving double (is_moving's _vel 0x4768b0 and guard 0x4768b4: gone); the current target and the replaced one are tested with CAiTarget's new validity check (0x300940 (release)); a byte of m_target (+0x5d, CAiTarget's release layout) is cleared at the end (0x39724c (release)) */
 void CTurret::AcquireTarget()
 {
 	/* @socom-skeleton stub target_delta$2174 */
@@ -823,6 +849,10 @@ void CTurret::AcquireTarget()
 	CEntity *current = NULL;
 	CEntity *ent = m_target.m_target.m_ent;
 
+	/* the release calls CAiTarget's new validity check here and below (0x300940 (release),
+	 * zSeal, not written yet: guess IsTargetValid: false for no entity, a dead one, or a seal
+	 * whose AI controller has bit 0 or 1 of its +0x281 set); the prototype's alive test stands
+	 * in: the same answer for every entity but such a flagged seal, which it accepts */
 	if (ent != NULL && ent->m_isAlive)
 	{
 		f32 distSq = m_target.m_target.m_distSq;
@@ -857,7 +887,7 @@ void CTurret::AcquireTarget()
 		if (!(t->m_distSq < range))
 			break;
 
-		if (!turret_sees(this, e))
+		if (!turret_sees(e))
 			continue;
 
 		found = true;
@@ -881,19 +911,21 @@ void CTurret::AcquireTarget()
 		break;
 	}
 
-	if (found || current == NULL)
-		return;
-
-	if (turret_sees(this, current))
+	if (!found && current != NULL && turret_sees(current))
 	{
 		CTarget *t = m_targets.FindTarget(m_target.m_target.m_ent); /* ELF: the target's entity, not current */
 
 		if (t != NULL)
 			SetTarget(t);
 	}
+
+	/* 0x39724c (release): sb zero, 0x1cd(this): a byte at +0x5d of m_target, new in
+	 * CAiTarget's release layout (zSeal; not in the source's CAiTarget yet, so not written
+	 * here: zSeal must follow) */
 }
 
 /* @socom-skeleton stub SetTarget__7CTurretFP7CTarget */
+/* release 0x396dc0: deviating; the old target is tested with CAiTarget's new validity check (0x300940 (release), zSeal, not written yet) before its unused lookup; the prototype's alive test stands in */
 void CTurret::SetTarget(CTarget *target)
 {
 	/* 0x37a2a0: the same entity: refresh; else switch (the old entity is looked up in the

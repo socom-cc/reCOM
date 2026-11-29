@@ -105,7 +105,45 @@ void Particle::Source::TexturesClear()
 	m_textures.clear();
 }
 
+/* release 0x23e1a0: new; guess: the name CreateDINode (name sheet row 76, not decided); it builds the CParticleEx, whose table is 0x4899c0 (release): 3 slots, was 7 (zNode's CNodeEx) */
+void Particle::Source::CreateDINode()
+{
+	/* 0x23e1a0 (release; the prototype constructor 0x23a0d0 did it): the source's box DI
+	 * node: six CDIPolys (4 points each, material 1, camera type 2, ditype 3 for the first
+	 * and last face, 2 for the others) in a "PARTICLE DI NODE" node added to the world
+	 * (has-DI, back faces returned), with a CParticleEx pointing back at the source. Its
+	 * points follow the source's box in GetBBox (every frame, from RenderBBox); SetActive
+	 * switches it with the source when the source has a box (smoke and gas clouds, flag
+	 * 0x40000000 of the PARTICLE_SOURCE command, SetBBox). */
+	for (s32 i = 0; i < 6; i++)
+		m_diPolies[i] = new zdb::CDIPoly();
+
+	for (s32 i = 0; i < 6; i++)
+		m_diPolies[i]->Allocate(4);
+
+	for (s32 i = 0; i < 6; i++)
+	{
+		m_diPolies[i]->m_material = 1;
+		m_diPolies[i]->m_cameratype = 2;
+		m_diPolies[i]->m_ditype = (i == 0 || i == 5) ? 3 : 2;
+	}
+
+	m_diNode = new zdb::CNode();
+
+	for (s32 i = 0; i < 6; i++)
+		m_diNode->AddDI(m_diPolies[i]);
+
+	m_diNode->SetName("PARTICLE DI NODE");
+	zdb::CWorld::m_world->AddChild(m_diNode);
+	m_particleEx = new CParticleEx();
+	m_particleEx->m_emitter = this;
+	m_diNode->SetNodeEx(m_particleEx, false);
+	m_diNode->m_hasDI = true;
+	m_diNode->m_di.m_bReturnBackFaceIntersections = 1;
+}
+
 /* @socom-skeleton stub Default__Q28Particle6SourceFv */
+/* release 0x23e000: deviating; the range is the far plane squared (the release compares squared distances); the box node is switched off only when made */
 void Particle::Source::Default()
 {
 	/* 0x23a860: an active source goes off (its box DI node too); then every setting returns
@@ -117,7 +155,7 @@ void Particle::Source::Default()
 	{
 		m_active = false;
 
-		if (m_hasbbox)
+		if (m_hasbbox && m_diNode != NULL) /* the release tests the node (0x23e02c (release)) */
 			m_diNode->SetActive(false);
 
 		m_goodPos = false;
@@ -134,7 +172,7 @@ void Particle::Source::Default()
 	m_numPeriods = -1;
 	m_phase = 0.0f;
 	m_number = 1;
-	m_distance = zdb::CWorld::m_world->m_camera->m_far_plane;
+	m_distance = zdb::CWorld::m_world->m_camera->m_far_plane * zdb::CWorld::m_world->m_camera->m_far_plane; /* squared in the release (0x23e094 (release)) */
 	m_node = NULL;
 	m_perturbPositionX.m_min = 0.0f;
 	m_perturbPositionX.m_max = 0.0f;
@@ -248,49 +286,28 @@ void Particle::Source::ScaleSequenceAdd(float fraction, float scale)
 }
 
 /* @socom-skeleton stub __ct__Q28Particle6SourceFv */
+/* release 0x23dc90: deviating; the box DI node is no longer made here (CreateDINode, on first use): its six polys, the node and the CParticleEx start NULL */
 Particle::Source::Source()
 {
-	/* 0x23a0d0: the source's box DI node: six CDIPolys (4 points each, material 1, camera
-	 * type 2, ditype 3 for the first and last face, 2 for the others) in a "PARTICLE DI NODE"
-	 * node added to the world (has-DI, back faces returned), with a CParticleEx pointing back
-	 * at the source. Its points follow the source's box in GetBBox (every frame, from
-	 * RenderBBox); SetActive switches it with the source when the source has a box (smoke and
-	 * gas clouds, flag 0x40000000 of the PARTICLE_SOURCE command). */
+	/* 0x23a0d0 (0x23dc90 (release)): no box DI node yet (the release makes it on first use,
+	 * SetBBox -> CreateDINode); then the defaults. */
 	for (s32 i = 0; i < 6; i++)
-		m_diPolies[i] = new zdb::CDIPoly();
+		m_diPolies[i] = NULL;
 
-	for (s32 i = 0; i < 6; i++)
-		m_diPolies[i]->Allocate(4);
-
-	for (s32 i = 0; i < 6; i++)
-	{
-		m_diPolies[i]->m_material = 1;
-		m_diPolies[i]->m_cameratype = 2;
-		m_diPolies[i]->m_ditype = (i == 0 || i == 5) ? 3 : 2;
-	}
-
-	m_diNode = new zdb::CNode();
-
-	for (s32 i = 0; i < 6; i++)
-		m_diNode->AddDI(m_diPolies[i]);
-
-	m_diNode->SetName("PARTICLE DI NODE");
-	zdb::CWorld::m_world->AddChild(m_diNode);
-	m_particleEx = new CParticleEx();
-	m_particleEx->m_emitter = this;
-	m_diNode->SetNodeEx(m_particleEx, false);
-	m_diNode->m_hasDI = true;
+	m_diNode = NULL;
+	m_particleEx = NULL;
 	m_hasbbox = false;
-	m_diNode->m_di.m_bReturnBackFaceIntersections = 1;
 	m_active = false; /* port: the ELF's operator new leaves it to Default's test (0 from its heap) */
 	Default();
 }
 
 /* @socom-skeleton stub __dt__Q28Particle6SourceFv */
+/* release 0x23da50: deviating; the box DI node and the CParticleEx are released only when made */
 Particle::Source::~Source()
 {
-	/* 0x239eb0: unlist the source; its live instances expire into the pool; release the Props
-	   (and, in the ELF, the box DI node and the CParticleEx) */
+	/* 0x239eb0 (0x23da50 (release)): unlist the source; its live instances expire into the
+	   pool; release the Props (and, in the ELF, the box DI node and the CParticleEx, when
+	   made) */
 	for (List::iterator it = list.begin(); it != list.end(); ++it)
 	{
 		if (*it == this)
@@ -320,15 +337,18 @@ Particle::Source::~Source()
 	if (m_props != NULL)
 		m_props->DecRefCount(1);
 
-	zdb::CWorld::m_world->DeleteChild(m_diNode);
-
 	if (m_diNode != NULL)
+	{
+		zdb::CWorld::m_world->DeleteChild(m_diNode);
 		delete m_diNode;
+	}
 
-	::operator delete(m_particleEx); /* the ELF frees it without a destructor call */
+	if (m_particleEx != NULL)
+		::operator delete(m_particleEx); /* the ELF frees it without a destructor call */
 }
 
 /* @socom-skeleton stub Tick__Q28Particle6SourceFf */
+/* release 0x23d020: deviating; the range test compares the squared distance with distanceFactor times the (squared) range; sqrtf and fptosi inline (compiler) */
 void Particle::Source::Tick(float dT)
 {
 	/* 0x239480: an active source - one shutting off returns to its defaults once its last
@@ -441,8 +461,10 @@ void Particle::Source::Tick(float dT)
 			f32 dy = m_oldPosW.y - referencePositionW[1];
 			f32 dz = m_oldPosW.z - referencePositionW[2];
 
-			/* 0x239798 / 0x2397a8: (factor range) squared; 0x2397c4..0x2397e4: (dx dx + dy dy) + dz dz */
-			if (!(dx * dx + dy * dy + dz * dz < (distanceFactor * range) * (distanceFactor * range))) /* 0x2397e8: !(d2 < r2) */
+			/* the release (0x23d350..0x23d384 (release)): the range is squared already (Default,
+			   zAnimParticleSourceTick, the Props far fade) and is no longer squared here; the
+			   prototype squared factor * range (0x239798 / 0x2397a8) */
+			if (!(dx * dx + dy * dy + dz * dz < distanceFactor * range)) /* !(d2 < factor r2) */
 			{
 				if (m_freezable)
 					m_frozen = true;
@@ -552,6 +574,7 @@ void Particle::Source::Tick(float dT)
 }
 
 /* @socom-skeleton stub SetActive__Q28Particle6SourceFb */
+/* release 0x23cfa0: deviating; the box node is switched only when made */
 void Particle::Source::SetActive(bool active)
 {
 	/* 0x239410: a change of state (the box DI node follows); on: no longer shutting off;
@@ -561,13 +584,25 @@ void Particle::Source::SetActive(bool active)
 
 	m_active = active;
 
-	if (m_hasbbox)
+	if (m_hasbbox && m_diNode != NULL) /* the release tests the node */
 		m_diNode->SetActive(active);
 
 	if (active)
 		m_shuttingoff = false;
 	else
 		m_goodPos = false;
+}
+
+/* release 0x23cf30: new; guess: the name SetBBox (the name sheet's row 75 proposes SetActive, which the existing Source::SetActive(bool) 0x23cfa0 (release) already has) */
+void Particle::Source::SetBBox(bool on)
+{
+	/* 0x23cf30 (release; zAnimParticleSourceTick, flag 0x40000000): the box DI node is made
+	   on first use; the box flag is stored and the node switched with it */
+	if (m_diNode == NULL)
+		CreateDINode();
+
+	m_hasbbox = on;
+	m_diNode->SetActive(m_hasbbox);
 }
 
 /* @socom-skeleton stub Reset__Q28Particle6SourceFv */
@@ -607,6 +642,7 @@ void Particle::Source::CheckExtents(CPnt4D pos, float size)
 }
 
 /* @socom-skeleton stub GetBBox__Q28Particle6SourceFP5CBBox */
+/* release 0x23c610: deviating; nothing without a box DI node */
 void Particle::Source::GetBBox(CBBox *box)
 {
 	/* 0x238af0 (RenderBBox, every frame): a source with a box gives it relative to its last
@@ -614,6 +650,9 @@ void Particle::Source::GetBBox(CBBox *box)
 	   corners (as CDIBBox::SetCDIBBox's cube, the last face wound the other way), with their
 	   plane normals */
 	if (!m_hasbbox)
+		return;
+
+	if (m_diNode == NULL) /* the release (0x23c64c (release)) */
 		return;
 
 	CPnt3D pos(m_oldPosW.x, m_oldPosW.y, m_oldPosW.z);

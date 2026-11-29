@@ -3585,8 +3585,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x238bf0	1248	deviating	0x235260	1308	DrawXZ__Q28Particle13BufferElementFRA4_A4_f	authored	-	src/gamez/zParticle/zparticle_buf.cpp	0.113	0.182	0.310	-60	call	call-and-slot	-
 0x2390d0	1720	deviating	0x235780	2000	DrawStreaked__Q28Particle13BufferElementFRA4_A4_f	authored	-	src/gamez/zParticle/zparticle_buf.cpp	0.204	0.228	0.527	-280	call	call-and-slot	-
 0x239790	608	deviating	0x235f50	324	DrawPrep__8ParticleFv	authored	-	src/gamez/zParticle/zparticle_buf.cpp	0.652	0.670	0.670	+284	call-deviating	-	-
-0x2399f0	288	new	-	-	-	-	-	src/gamez/zParticle/zparticle_buf.cpp	-	-	-	-	-	owner-guess	gamez/zParticle
-0x239b10	120	new	-	-	-	-	-	src/gamez/zParticle/zparticle_buf.cpp	-	-	-	-	-	owner-guess	gamez/zParticle
+0x2399f0	288	new	-	-	-	-	-	src/gamez/zParticle/zparticle_buf.cpp	-	-	-	-	settled	owner-guess	gamez/zParticle
+0x239b10	120	new	-	-	-	-	-	src/gamez/zParticle/zparticle_buf.cpp	-	-	-	-	settled	owner-guess	gamez/zParticle
 0x239b90	728	exact	0x2360a0	728	zqsort<PQ28Particle13BufferElement>__FPPQ28Particle13BufferElementiPFRCPQ28Particle13BufferElementRCPQ28Particle13BufferElement_i	authored	-	src/gamez/zParticle/zparticle_buf.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x239e70	8	exact	0x236380	8	__ct__Q28Particle13BufferElementFv	authored	-	src/gamez/zParticle/zparticle_buf.cpp	1.000	1.000	1.000	+0	call	-	-
 0x239e80	156	new	-	-	-	-	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	owner-settled	gamez/zParticle
@@ -3646,12 +3646,12 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x23c590	116	exact	0x238a70	116	RenderBBox__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23c610	2024	deviating	0x238af0	2004	GetBBox__Q28Particle6SourceFP5CBBox	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.993	0.995	0.995	+20	call	-	-
 0x23ce00	300	exact	0x2392d0	300	CheckExtents__Q28Particle6SourceF6CPnt4Df	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x23cf30	84	new	-	-	-	-	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	-	owner-guess	gamez/zParticle
+0x23cf30	84	new	-	-	-	-	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	settled	owner-guess	gamez/zParticle
 0x23cf90	12	exact	0x239400	12	Reset__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23cfa0	120	deviating	0x239410	112	SetActive__Q28Particle6SourceFb	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.897	0.966	0.966	+8	call-deviating	-	-
 0x23d020	2596	deviating	0x239480	2604	Tick__Q28Particle6SourceFf	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.805	0.825	0.982	-8	call	-	-
 0x23da50	564	deviating	0x239eb0	540	__dt__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.957	0.964	0.964	+24	call	-	-
-0x23dc90	144	deviating	0x23a0d0	1188	__ct__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.162	0.162	0.180	-1044	call	call-and-slot,repaired	-
+0x23dc90	144	deviating	0x23a0d0	1188	__ct__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.162	0.162	0.180	-1044	call	call-and-slot	-
 0x23dd20	112	exact	0x23a580	112	ScaleSequenceAdd__Q28Particle6SourceFff	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23dd90	56	exact	0x23a5f0	56	ScaleSequenceClear__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23ddd0	208	exact	0x23a630	208	ColorSequenceAdd__Q28Particle6SourceFfffff	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -3660,7 +3660,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x23df60	56	exact	0x23a7c0	56	TextureSequenceClear__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23dfa0	84	exact	0x23a800	84	TexturesAdd__Q28Particle6SourceFPQ23zdb10CTexHandle	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23e000	416	deviating	0x23a860	404	Default__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	0.966	0.985	0.985	+12	call-deviating	-	-
-0x23e1a0	972	new	-	-	-	-	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	-	owner-guess	gamez/zParticle
+0x23e1a0	972	new	-	-	-	-	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	settled	owner-guess	gamez/zParticle
 0x23e570	8	exact	0x23aa00	8	TexturesClear__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23e580	92	exact	0x23aa10	92	Create__Q28Particle6SourceFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x23e5e0	172	exact	0x23aa70	172	Uninit__Q38Particle6Source4ListFv	authored	-	src/gamez/zParticle/zparticle_source.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -3809,7 +3809,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x249d00	172	deviating	0x2460a0	188	FIFO_Signal__5CPipeFPQ23zdb12CGSTexBufferPUi	authored	-	src/gamez/zRender/zrndr_pipe.cpp	0.644	0.756	0.956	-16	call-deviating	-	-
 0x249db0	100	deviating	0x246160	100	FIFO_Insert__Fi	authored	-	src/gamez/zRender/zrndr_pipe.cpp	0.960	1.000	1.000	+0	call-deviating	imm-only	-
 0x249e20	240	deviating	0x2461d0	272	InterruptFromVIF1__Fi	authored	-	src/gamez/zRender/zrndr_pipe.cpp	0.828	0.891	0.891	-32	call	-	-
-0x249f10	8	new	-	-	-	-	-	src/gamez/zRender/zrndr_pipe.cpp	-	-	-	-	-	copy,owner-guess	gamez/zRender
+0x249f10	8	new	-	-	-	-	-	src/gamez/zRender/zrndr_pipe.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zRender
 0x249f20	352	deviating	0x2462e0	352	__dt__5CPipeFv	authored	-	src/gamez/zRender/zrndr_pipe.cpp	0.864	1.000	1.000	+0	call-deviating	imm-only	-
 0x24a080	164	exact	0x246590	164	resize__Q23std70__vector_imp<15tag_DelayedNode,Q23std28allocator<15tag_DelayedNode>,0>FUi	authored	-	src/gamez/zRender/zrndr_pipe.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x24a130	72	exact	0x246640	72	clear__Q23std40__vector_deleter<1,Q23std12allocator<1>>Fv	authored	-	src/gamez/zRender/zrndr_pipe.cpp	1.000	1.000	1.000	+0	call	-	-
@@ -3826,9 +3826,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x24ad20	140	exact	0x247230	140	__ct__15tag_DelayedNodeFRC15tag_DelayedNode	authored	-	src/gamez/zRender/zrndr_pipe.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x24adb0	592	exact	0x2472c0	592	grow_buf_back__Q23std31deque<Ui,Q23std13allocator<Ui>>FUiRQ210Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>RUiUi	authored	-	src/gamez/zRender/zrndr_pipe.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x24b000	528	exact	0x247510	528	do_assign<Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>>__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std112__convert_iterator<Q23std84__implicit_convert<PPUi,Q310Metrowerks34cdeque<PUi,Q23std14allocator<PUi>>8iterator>>Q23std20forward_iterator_tag	authored	-	src/gamez/zRender/zrndr_pipe.cpp	1.000	1.000	1.000	+0	call	-	-
-0x24b210	52	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
+0x24b210	52	new	-	-	-	-	-	src/gamez/zRender/zrndr_pipe.cpp	-	-	-	-	settled	copy,owner-settled	-
 0x24b250	8	exact	0x2f1d80	8	__ct__Q23std13allocator<Ui>Fv	authored	-	src/gamez/zSound/zsnd_jukebox.cpp	1.000	1.000	1.000	+0	call	moved	-
-0x24b260	52	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
+0x24b260	52	new	-	-	-	-	-	src/gamez/zRender/zrndr_pipe.cpp	-	-	-	-	settled	copy,owner-settled	-
 0x24b2a0	116	exact	0x247720	116	RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM	authored	-	src/gamez/zCharacter/char_type.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x24b320	52	deviating	0x2477a0	52	GetWeaponByIndex__14CCharacterTypeCFUi	authored	-	src/gamez/zCharacter/char_type.cpp	0.846	1.000	1.000	+0	call-deviating	imm-only	-
 0x24b360	148	exact	0x2477e0	148	GetBaseName__14CCharacterTypeFv	authored	-	src/gamez/zCharacter/char_type.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -5685,8 +5685,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x313e90	12	exact	0x2fcb30	12	__ct__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>FUi	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	call	-	-
 0x313ea0	12	exact	0x2fcb40	12	TakeDrawPacket__Q23zdb15CBatchRelocatorFP1Ui	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	exact-position	-	-
 0x313eb0	56	exact	0x2fcb50	56	remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	call	-	-
-0x313ef0	416	deviating	0x2fccd0	1076	insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1	authored	-	src/gamez/zTexture/ztex_manager.cpp	0.343	0.391	0.531	-660	settled	-	-
-0x314090	8	exact	0x2fd110	8	first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	exact-position	-	-
+0x313ef0	416	new	-	-	-	-	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	settled	owner-guess	gamez/zTexture
+0x314090	8	exact	0x2fd110	8	first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	exact-position	identical-copy	-
 0x3140a0	100	exact	0x2fd120	100	__dt__Q23zdb11CTexManagerFv	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	call	-	-
 0x314110	256	deviating	0x2fd190	256	GetAssetLibs__13C2DBitmapPolyFRQ23C2D8CLibList	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.984	1.000	1.000	+0	vtable-slot	-	-
 0x314210	124	exact	0x2fd290	124	__dt__13C2DBitmapPolyFv	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -7972,7 +7972,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3bee30	12	exact	0x3a03e0	12	HasChildren__18CHandlerButtonSpecCFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x3bee40	144	deviating	0x3a03f0	176	CreateDisplayObj__11CScrollSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.700	0.875	0.900	-32	vtable-slot	-	-
 0x3beed0	92	deviating	0x3a04a0	128	Copy__11CScrollSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.691	0.836	0.836	-36	vtable-slot	-	-
-0x3bef30	400	deviating	0x3a0520	360	__ct__9CTextSpecFR9CTextSpec	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.189	0.432	0.568	+40	call-deviating	call-and-slot	-
+0x3bef30	400	new	-	-	-	-	-	src/gamez/zUI/zui_cleanup.cpp	-	-	-	-	-	owner-guess	gamez/zUI
 0x3bf0c0	232	deviating	0x3a0690	136	CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.304	0.413	0.630	+96	vtable-slot	-	-
 0x3bf1b0	416	deviating	0x3a0720	280	Copy__9CWrapSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.276	0.437	0.724	+136	vtable-slot	-	-
 0x3bf350	168	deviating	0x3a0840	176	CreateDisplayObj__8CTtySpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.930	0.977	0.977	-8	vtable-slot	-	-
@@ -10014,6 +10014,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2fbb90	184	RelocateAll__Q23zdb12CGSTexBufferFv	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2fcb90	100	resize__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FUiRC1	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2fcc00	204	erase__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1P1	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	-	-	-
+-	-	removed	0x2fccd0	1076	insert__Q23std38__vector_imp<1,Q23std12allocator<1>,0>FP1UiRC1	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2fe9a0	112	SetXSpacing__7C2DFontFf	authored	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	-	-	-
 -	-	removed	0x304320	108	__dt__7COutputFv	authored	-	src/gamez/zUtil/util_output.cpp	-	-	-	-	-	-	-
 -	-	removed	0x304390	8	DumpLog__7COutputFPCc	authored	-	src/gamez/zUtil/util_output.cpp	-	-	-	-	settled	-	-
@@ -10044,6 +10045,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x383b40	172	AddNode__9CGameMenuFP3C2DPQ23zdb16CTextureRelocMgr	authored	-	src/gamez/zUI/zui.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x389380	12	GetSpacing__12CWrappedTextFv	authored	-	src/gamez/zUI/zui_2d.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x390c70	8	GetSpacing__9CTeleTypeFv	authored	-	src/gamez/zUI/zui_2d.cpp	-	-	-	-	-	-	-
+-	-	removed	0x3a0520	360	__ct__9CTextSpecFR9CTextSpec	authored	-	src/gamez/zUI/zui_cleanup.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3a1fa0	128	__dt__23CStickAccelerationTunerFv	authored	-	src/gamez/zUI/zui_tuner.cpp	-	-	-	-	settled	rename-possible	-
 -	-	removed	0x3a2920	96	UpdateUIVar__23CStickAccelerationTunerFP11CUIVariable	authored	-	src/gamez/zUI/zui_tuner.cpp	-	-	-	-	settled	rename-possible	-
 -	-	removed	0x3c2fb0	28	__arraydtor$2524	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-

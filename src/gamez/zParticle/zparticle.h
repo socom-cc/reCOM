@@ -191,6 +191,11 @@ public:
 		void ScaleSequenceClear();
 		void ScaleSequenceAdd(float, float);
 		void SetActive(bool);
+		/* new in the release (no fence): the box DI node made on first use (0x23e1a0
+		   (release), the prototype constructor's work) and the box switch (0x23cf30
+		   (release), called by zAnimParticleSourceTick). guess: both names */
+		void SetBBox(bool);
+		void CreateDINode();
 		static float distanceFactor;
 		static float frequencyFactor;
 		static Particle::Source::List list;
@@ -288,8 +293,12 @@ public:
 	public:
 		virtual void Tick(float);
 		virtual void Render(const CMatrix &);
-		Destruction_Instance(const CPnt4D &, const CPnt4D &, const CPnt3D &, float, float, float, zdb::CVisual *, CPnt3D, Particle::Props *);
-		static void Create(const CPnt4D &, const CPnt4D &, const CPnt3D &, float, float, float, zdb::CVisual *, CPnt3D, Particle::Props *); /* static: 0x2367a0 takes the position in a0 */
+		/* In the release the constructor and Create take no visual (0x23a430, 0x23a340 (release));
+		   Create returns the new shard, and AddVisual (0x239e80 (release), new) hangs a
+		   visual on its node */
+		Destruction_Instance(const CPnt4D &, const CPnt4D &, const CPnt3D &, float, float, float, CPnt3D, Particle::Props *);
+		static Destruction_Instance * Create(const CPnt4D &, const CPnt4D &, const CPnt3D &, float, float, float, CPnt3D, Particle::Props *); /* static: takes the position in a0 */
+		void AddVisual(zdb::CVisual *);
 
 		f32 m_opacity; /* +0x6c: the node's opacity, set again every tick */
 	};
@@ -302,7 +311,10 @@ public:
 	static void PullVisuals(zdb::CNode *, zdb::CDIVector *);
 	/* static: 0x232ea0 takes the first corner in a0; it returns the shard's visual (NULL when
 	   it split the triangle or made none) */
-	static zdb::CVisual * CreateVisuals(CPnt3D *, CPnt3D *, CPnt3D *, CPnt3D, CPnt3D, CPnt3D, CMatrix, zdb::CTexHandle *, CPnt4D *, float, zdb::CModel *, CPnt3D *, CPnt3D *, CPnt3D *, Particle::Props *, float);
+	/* release (0x2363b0): four more arguments - the centre the shard's corners are taken
+	   from (NULL: its own) and three visuals made by the split's corner triangles, which
+	   take shards beside this one */
+	static zdb::CVisual * CreateVisuals(CPnt3D *, CPnt3D *, CPnt3D *, CPnt3D, CPnt3D, CPnt3D, CMatrix, zdb::CTexHandle *, CPnt4D *, float, zdb::CModel *, CPnt3D *, CPnt3D *, CPnt3D *, Particle::Props *, float, CPnt3D *, zdb::CVisual *, zdb::CVisual *, zdb::CVisual *);
 	static void Create3Sided(zdb::CDIVector *, zdb::CNode *, CPnt4D *, zdb::CTexHandle *, float, zdb::CModel *, CPnt3D *, CPnt3D *, CPnt3D *, CPnt3D *, Particle::Props *, float);
 	static void DestructionManager(zdb::CNode *, char *, CPnt4D *, float, CPnt3D *, CPnt3D *, CPnt3D *, CPnt3D *, int, float);
 	static zdb::CNode * GetFreeInstance();
@@ -316,14 +328,18 @@ public:
 	static void Render(); /* static: Render__8ParticleFv (0x237130) never reads a0; CPipe::RenderWorld calls it with no object */
 	static Particle::BufferElement* bufferPtr[5000]; /* 20000 bytes: DrawPrep points entry i at buffer[i], then sorts */
 	static Particle::BufferElement buffer[5000];     /* 160000 bytes */
-	static int clipLimScreen;
+	/* clipLimScreen and maxZ are gone in the release (the draws use literals) */
 	static zdb::CDynTexList m_dyntexlist;
 	static int m_lastTexture;
-	static int maxZ;
 	static int numParticles;
 	static Particle::BufferElement** pParticleBuf; /* the draw cursor into bufferPtr, from the last (farthest) down */
 	static int particle_node_count;
 	static std::vector<zdb::CNode*> particle_node_free_list; /* vector_pod<CNode*>: the pool of "PNODE%d" nodes */
+	/* new in the release (no fence): the VIF flush packet sent before the particles are
+	   drawn (0x2399f0 (release)) and the lens-effect tint (0x239b10 (release), CZKit's lens
+	   effects). guess: both names */
+	static void Flush();
+	static void SetLensTint(bool, const CPnt3D &);
 	/* @socom-skeleton end 8Particle */
 };
 
@@ -333,7 +349,9 @@ public:
  * moves by its velocity (all with the list's m_dT), the velocity gains the Props acceleration
  * and, with friction, relaxes towards the wind (times the wind factor) by exp(-friction * dT)
  * (the ELF's series); a model node spins and is placed. Expired, its model node is hidden
- * (the list frees it). */
+ * (the list frees it). The release (0x23aea0) is the same source: only the world's wind is
+ * 16 bytes further (CWorld, zNode). */
+/* release 0x23aea0: deviating; source unchanged; the world's wind is 16 bytes further (CWorld, zNode) */
 inline void Particle::Instance::Tick(float dT)
 {
 	if (m_source->m_frozen)
@@ -424,7 +442,9 @@ inline void Particle::Instance::Tick(float dT)
 }
 
 /* DWARF (st_core.cpp, 8 bytes): the box DI node's extension, pointing back at its source
-   (vtable __vt__11CParticleEx 0x4720d0: CNodeEx's methods only); built by the Source ctor */
+   (vtable __vt__11CParticleEx 0x4720d0: CNodeEx's methods only; in the release 0x4899c0
+   (release), 3 slots, as zdb::CNodeEx's: zNode declares them); built by the Source ctor
+   (the release: Source::CreateDINode) */
 class CParticleEx : public zdb::CNodeEx
 {
 public:

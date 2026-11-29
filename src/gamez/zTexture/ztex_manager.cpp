@@ -417,30 +417,7 @@ void CGSTexBuffer::Hookup(CAssetLib* lib)
 }
 
 /* @socom-skeleton stub RelocateAll__Q23zdb12CGSTexBufferFv */
-void zdb::CGSTexBuffer::RelocateAll()
-{
-	/* 0x2fbb90: re-lay the GS addresses from the start, palettes then textures, in list
-	 * order (the chain stands; Load does the same inline) */
-	m_nextAddress = m_startAddress;
-
-	for (CTexPalList::iterator i = m_dyntex_list.m_pal_list.begin(); i != m_dyntex_list.m_pal_list.end(); ++i)
-	{
-		if ((*i)->m_gsaddr != m_nextAddress)
-			(*i)->m_gsaddr = m_nextAddress;
-
-		m_nextAddress += (*i)->m_size / 256;
-	}
-
-	for (CTexList::iterator i = m_dyntex_list.m_tex_list.begin(); i != m_dyntex_list.m_tex_list.end(); ++i)
-	{
-		CTexture* tex = (*i)->m_texture;
-
-		if (tex->m_gsaddr != m_nextAddress)
-			tex->m_gsaddr = m_nextAddress;
-
-		m_nextAddress += tex->m_gsWords;
-	}
-}
+/* release: removed; EndBatchReloc, its only caller, now calls Load, whose standing-chain branch re-lays the addresses the same way; UpdateTextureSelects' palette loop took over its store-only-if-changed test */
 
 /* @socom-skeleton stub MakeChain__Q23zdb12CGSTexBufferFP1i */
 _word128 * refLoadImage(_word128 *, unsigned int, unsigned int, void *, unsigned int, unsigned int, unsigned int); /* defined below (0x2fb840) */
@@ -555,6 +532,7 @@ _word128 * refLoadImage(_word128 *p, unsigned int gsaddr, unsigned int psm, void
 }
 
 /* @socom-skeleton stub Load__Q23zdb12CGSTexBufferFb */
+/* release 0x312a00: deviating; the chain packet is reserved, not resized (it stays empty, MakeChain writes into its room): gone with resize are its fill qword 0x43a850 and insert's "vector::insert length error" 0x458f60, new is reserve's "vector::reserve length error" 0x46fd00 (release); a test of the library's name against "TexAlpha:" (0x46fcc8 (release)) whose result is unused */
 unsigned __int128 * zdb::CGSTexBuffer::Load(bool upload)
 {
 	/* 0x2fb610: nothing to upload while the buffer holds no textures or palettes. */
@@ -568,8 +546,21 @@ unsigned __int128 * zdb::CGSTexBuffer::Load(bool upload)
 	{
 		/* 11 qwords an image (8, or 11 when split) plus the 3-qword END/TEXFLUSH tail. */
 		u32 qwc = (m_dyntex_list.m_tex_list.size() + m_dyntex_list.m_pal_list.size()) * 11 + 3;
+
+		/* 0x312a88-0x312aa8 (release): for a library of more than 2048 qwords the name is
+		 * searched for "TexAlpha:" (0x46fcc8 (release)) and the answer dropped; guess: a
+		 * debug report compiled out of the body */
+		if (m_assetLib != NULL && qwc > 2048 && m_assetLib->m_name != NULL && strstr(m_assetLib->m_name, "TexAlpha:") != NULL)
+		{
+		}
+
+		/* the release reserves the room (vector_imp<1>::reserve, 0x313ef0 (release)) where
+		 * the prototype resized it with the qword at 0x43a850 as fill */
 		m_pktbuf.clear();
-		m_pktbuf.resize(qwc); /* port: unproven fill value - 0x2fb6ac passes the qword at 0x43a850 */
+
+		if (m_pktbuf.capacity() < qwc)
+			m_pktbuf.reserve(qwc);
+
 		MakeChain(reinterpret_cast<unsigned __int128*>(m_pktbuf.data()), qwc);
 		m_chainp = reinterpret_cast<s64*>(m_pktbuf.data());
 	}
@@ -607,6 +598,18 @@ unsigned __int128 * zdb::CGSTexBuffer::Load(bool upload)
 	}
 
 	return reinterpret_cast<unsigned __int128*>(m_chainp);
+}
+
+/* release 0x313ef0: new; std::__vector_imp<_word128>::reserve(unsigned) (template, compiler-made here, no source of its own): ReserveChain and Load call it for the chain packet; its error string is "vector::reserve length error" (0x46fd00 (release)); the prototype's insert of this vector (0x2fccd0) is removed */
+/* release 0x3129b0: new; guess: the name (name sheet row 396) */
+void zdb::CGSTexBuffer::ReserveChain(unsigned int qwc)
+{
+	/* the chain packet emptied and room for qwc qwords reserved, as Load does before
+	 * MakeChain; CWorld::LoadWorld calls it twice (release) */
+	m_pktbuf.clear();
+
+	if (m_pktbuf.capacity() < qwc)
+		m_pktbuf.reserve(qwc);
 }
 
 /* @socom-skeleton stub Add__Q23zdb12CGSTexBufferFPQ23zdb9CAssetLibb */
@@ -765,6 +768,7 @@ void zdb::CTexManager::doSetupBuffers(const char *)
 }
 
 /* @socom-skeleton stub DestroyBuffers__Q23zdb11CTexManagerFRQ23zdb11CTexManagerb */
+/* release 0x311600: deviating; source unchanged; before the null test each buffer's chain vector goes through the compiler-made accessor 0x249f10 (release) (it returns its argument) and the answer is dropped (0x311638 (release)) */
 void zdb::CTexManager::DestroyBuffers(zdb::CTexManager &manager, bool all)
 {
 	/* 0x2fa270: delete the buffers from the last one down (all of them, or all but the
@@ -808,86 +812,103 @@ void zdb::CTexManager::ClearPktBufs(zdb::CTexManager &manager, bool all)
 }
 
 /* @socom-skeleton stub UpdateTextureSelects__Q23zdb12CGSTexBufferFv */
+/* release 0x3113e0: deviating; a palette's block is stored only when it changed; each texture's select packet is patched by the new CTexture::UpdateTextureSelects (0x3112a0 (release)), which returns the next block; a sync at the end */
 void zdb::CGSTexBuffer::UpdateTextureSelects()
 {
 	/* 0x2f9f20: re-lay palettes then textures from m_startAddress and patch each texture's
-	 * select packet: TEX0.TBP0 (bits 0-13) = its block and TEX0.CBP (bits 37-50) = its
-	 * palette's block, through the cached pointer and its uncached alias (| 0x20000000)
-	 * so the DMA sees the change without a cache flush; mip parents follow a child. */
+	 * select packet (TEX0.TBP0 and TEX0.CBP, CTexture::UpdateTextureSelects); mip parents
+	 * follow a child. */
 	m_nextAddress = m_startAddress;
 
 	for (CTexPalList::iterator i = m_dyntex_list.m_pal_list.begin(); i != m_dyntex_list.m_pal_list.end(); ++i)
 	{
-		(*i)->m_gsaddr = m_nextAddress;
+		if ((*i)->m_gsaddr != m_nextAddress) /* 0x311410 (release): the test RelocateAll had */
+			(*i)->m_gsaddr = m_nextAddress;
+
 		m_nextAddress += (*i)->m_size / 256;
 	}
 
 	for (CTexList::iterator i = m_dyntex_list.m_tex_list.begin(); i != m_dyntex_list.m_tex_list.end(); ++i)
 	{
 		CTexHandle* handle = *i;
-		CTexture* tex = handle->m_texture;
 		u32 old = handle->m_gsAddr;
-		u32 addr = m_nextAddress;
 
-		handle->m_gsAddr = addr;
-
-		/* port: 64-bit accesses throughout (the ELF stores TBP0 as a halfword); the same bits
-		   change, and GCC's strict aliasing cannot reorder a u16 store against the u64 CBP
-		   read-modify-write below */
-		volatile u64* tex0 = tex->m_TEX0;
-		volatile u64* tex0u = reinterpret_cast<u64*>((u32)tex->m_TEX0 | 0x20000000);
-
-		if ((*tex0 & 0x3fff) != addr)
-		{
-			*tex0 = (*tex0 & ~0x3fffull) | (addr & 0x3fff);
-			*tex0u = (*tex0u & ~0x3fffull) | (addr & 0x3fff);
-		}
-
-		for (std::vector<CTexture*>::iterator m = tex->m_reverse_miplist.begin(); m != tex->m_reverse_miplist.end(); ++m)
-			(*m)->MIPUpdateTextureSelects(old, addr);
-
-		if (tex->m_palette != NULL)
-		{
-			const u64 keep = 0xfff8001fffffffffull;
-			u64 cbp = (u64)(tex->m_palette->m_gsaddr & 0x3fff) << 37;
-			*tex0 = (*tex0 & keep) | cbp;
-			*tex0u = (*tex0u & keep) | cbp;
-		}
-
-		m_nextAddress = addr + tex->m_gsWords;
+		handle->m_gsAddr = m_nextAddress;
+		m_nextAddress = handle->m_texture->UpdateTextureSelects(old, m_nextAddress);
 	}
+
+	__asm__ volatile("sync.l"); /* 0x3114a8 (release); port: GCC inline-asm spelling */
+}
+
+/* release 0x3112a0: new; guess: the name (name sheet row 395) */
+unsigned int zdb::CTexture::UpdateTextureSelects(unsigned int oldAddr, unsigned int addr)
+{
+	/* the per-texture block of the prototype's CGSTexBuffer::UpdateTextureSelects, now
+	 * patching a copy of the TEX0 word: TBP0 (bits 0-13) = addr, the mip parents that
+	 * named oldAddr re-pointed, CBP (bits 37-50) = the palette's block; the word goes back
+	 * to the cached pointer and its uncached alias (| 0x20000000) only when it changed.
+	 * Returns addr + the texture's size in blocks. */
+	u64 tex0 = *m_TEX0;
+	bool changed = false;
+
+	if ((tex0 & 0x3fff) != addr)
+	{
+		tex0 = (tex0 & ~0x3fffull) | (addr & 0x3fff);
+		changed = true;
+	}
+
+	for (std::vector<CTexture*>::iterator m = m_reverse_miplist.begin(); m != m_reverse_miplist.end(); ++m)
+		(*m)->MIPUpdateTextureSelects(oldAddr, addr);
+
+	if (m_palette != NULL && ((tex0 >> 37) & 0x3fff) != m_palette->m_gsaddr)
+	{
+		tex0 = (tex0 & 0xfff8001fffffffffull) | ((u64)(m_palette->m_gsaddr & 0x3fff) << 37);
+		changed = true;
+	}
+
+	if (changed)
+	{
+		*reinterpret_cast<volatile u64*>(m_TEX0) = tex0;
+		*reinterpret_cast<volatile u64*>((u32)m_TEX0 | 0x20000000) = tex0;
+	}
+
+	return addr + m_gsWords;
 }
 
 /* @socom-skeleton stub MIPUpdateTextureSelects__Q23zdb8CTextureFUiUi */
+/* release 0x3110b0: deviating; each MIPTBP word is patched in a copy and written back (cached and uncached) once, only when a field changed */
 /* port: file-local helper, not an ELF function - 0x2f9d00 writes this inline for MIPTBP1 and
    MIPTBP2: each of TBP1 (bits 0-13), TBP2 (bits 20-33) and TBP3 (bits 40-53) naming the old
-   block moves to the new one, through the cached word and its uncached alias (| 0x20000000) */
+   block moves to the new one; the word goes to the cached pointer and its uncached alias
+   (| 0x20000000) */
 static void MIPUpdateTBP(u64* mip, u32 oldAddr, u32 newAddr)
 {
-	/* port: 64-bit accesses throughout (the ELF stores TBP1 as a halfword); the same bits
-	   change, and GCC's strict aliasing cannot reorder a u16 store against the u64 reads */
-	volatile u64* cached = mip;
-	volatile u64* uncached = reinterpret_cast<u64*>((u32)mip | 0x20000000);
+	u64 word = *reinterpret_cast<volatile u64*>(mip);
 	u64 addr = newAddr & 0x3fff;
+	bool changed = false;
 
-	if ((*cached & 0x3fff) == oldAddr)
+	if ((word & 0x3fff) == oldAddr)
 	{
-		*cached = (*cached & ~0x3fffull) | addr;
-		*uncached = (*uncached & ~0x3fffull) | addr;
+		word = (word & ~0x3fffull) | addr;
+		changed = true;
 	}
 
-	if (((*cached >> 20) & 0x3fff) == oldAddr)
+	if (((word >> 20) & 0x3fff) == oldAddr)
 	{
-		const u64 keep = 0xfffffffc000fffffull;
-		*cached = (*cached & keep) | (addr << 20);
-		*uncached = (*uncached & keep) | (addr << 20);
+		word = (word & 0xfffffffc000fffffull) | (addr << 20);
+		changed = true;
 	}
 
-	if (((*cached >> 40) & 0x3fff) == oldAddr)
+	if (((word >> 40) & 0x3fff) == oldAddr)
 	{
-		const u64 keep = 0xffc000ffffffffffull;
-		*cached = (*cached & keep) | (addr << 40);
-		*uncached = (*uncached & keep) | (addr << 40);
+		word = (word & 0xffc000ffffffffffull) | (addr << 40);
+		changed = true;
+	}
+
+	if (changed)
+	{
+		*reinterpret_cast<volatile u64*>(mip) = word;
+		*reinterpret_cast<volatile u64*>((u32)mip | 0x20000000) = word;
 	}
 }
 
@@ -933,37 +954,15 @@ void CBatchRelocator::AddToBatch(zdb::CTexHandle* handle) const
 }
 
 /* @socom-skeleton body EndBatchReloc__Q23zdb15CBatchRelocatorCFv */
+/* release 0x311010: deviating; buffer 0's Load(true) instead of the inline copy of Load with RelocateAll */
 /* held from src/gamez/zTexture/ztex_manager.cpp:23 */
 namespace zdb {
 void CBatchRelocator::EndBatchReloc() const /* port: the ELF has only EndBatchReloc__Q23zdb15CBatchRelocatorCFv */
 	{
 		/* 0x2f9b70: lay out and upload buffer 0's batch (PATH3, synchronously): a new
-		 * chain when the batch changed, else the same chain at re-laid addresses */
-		CGSTexBuffer* buffer = reinterpret_cast<CGSTexBuffer*>(CTexManager::m_texmanager[0]);
-
-		if (buffer->m_dyntex_list.m_tex_list.empty() && buffer->m_dyntex_list.m_pal_list.empty())
-			return;
-
-		buffer->Hookup(buffer->m_assetLib);
-
-		if (buffer->m_chainp == NULL)
-		{
-			u32 qwc = (buffer->m_dyntex_list.m_tex_list.size() + buffer->m_dyntex_list.m_pal_list.size()) * 11 + 3;
-			buffer->m_pktbuf.clear();
-			buffer->m_pktbuf.resize(qwc); /* port: unproven fill value - 0x2f9c18 passes the qword at 0x43a850 */
-			buffer->MakeChain(reinterpret_cast<unsigned __int128*>(buffer->m_pktbuf.data()), qwc);
-			buffer->m_chainp = reinterpret_cast<s64*>(buffer->m_pktbuf.data());
-		}
-		else
-		{
-			buffer->RelocateAll();
-		}
-
-		buffer->UpdateTextureSelects();
-		void* chain = buffer->m_chainp;
-		sceDmaSync(zSys.DmaToGif, 0, 0);
-		sceDmaSend(zSys.DmaToGif, chain);
-		sceDmaSync(zSys.DmaToGif, 0, 0);
+		 * chain when the batch changed, else the same chain at re-laid addresses. The
+		 * release calls Load (0x311030 (release)), which does exactly that. */
+		reinterpret_cast<CGSTexBuffer*>(CTexManager::m_texmanager[0])->Load(true);
 	}
 }
 

@@ -447,3 +447,153 @@ def test_a_fenceless_row_the_module_now_defines_is_a_finding(tmp_path, capsys):
     assert code == 1 and result["findings"] == [
         f"{IMPLICIT} (deviating, release 0x30e100): no fence at the base and none now, but src/ defines it at "
         "src/gamez/zValve/zvalve.h:11 without a mark"]
+
+
+# a removed function inlined: defined inline in a header of the module (the mark says "inlined")
+
+INLINED = CLEAN.replace("/* release: removed; no caller */", "/* release: removed; inlined into Compare */")
+IN_CLASS = HEADER.replace("\tbool Compare();\n", "\tbool Compare();\n\tint Peek() { return 0; }\n")
+CALLERS = {"src/gamez/zOther/o.cpp": INCLUDER.replace("{\n}", "{\n\tcmd.Peek();\n}"),
+           "src/gamez/zOther/s.cpp": STRANGER.replace("{\n}", "{\n\tqueue.Peek();\n}")}
+
+
+def test_an_inlined_function_defined_in_its_class_is_accepted_with_its_calls(tmp_path, capsys):
+    code, result = check(tmp_path, capsys, source=INLINED, files={"src/gamez/zValve/zvalve.h": IN_CLASS, **CALLERS})
+    assert (code, result["findings"]) == (0, [])
+    assert ("Peek__14VALVE_CMD_DATAFv: removed as a function, inlined: defined inline at src/gamez/zValve/zvalve.h:6"
+            in result["notes"])
+
+
+def test_an_inlined_function_marked_inline_out_of_its_class_is_accepted(tmp_path, capsys):
+    header = HEADER.replace("\tbool Compare();\n", "\tbool Compare();\n\tint Peek();\n")
+    header += "\ninline int\nVALVE_CMD_DATA::Peek()\n{\n\treturn 0;\n}\n"
+    files = {"src/gamez/zValve/zvalve.h": header, **CALLERS,
+             "port/compat/p.cpp": "int x = &VALVE_CMD_DATA::Peek != 0;\nvoid Port()\n{\n}\n"}
+    code, result = check(tmp_path, capsys, source=INLINED, files=files)
+    assert (code, result["findings"]) == (0, [])
+    assert ("Peek__14VALVE_CMD_DATAFv: removed as a function, inlined: defined inline at src/gamez/zValve/zvalve.h:11"
+            in result["notes"])
+
+
+def test_an_inlined_function_also_defined_out_of_line_is_a_finding(tmp_path, capsys):
+    source = INLINED + "int VALVE_CMD_DATA::Peek()\n{\n\treturn 1;\n}\n"
+    findings = findings_of(tmp_path, capsys, source=source, base_source=INLINED,
+                           files={"src/gamez/zValve/zvalve.h": IN_CLASS, **CALLERS})
+    assert findings == ["Peek__14VALVE_CMD_DATAFv: removed and inlined, but defined out of line at "
+                        "src/gamez/zValve/a.cpp:41 (only an inline definition in a header of the module is accepted)"]
+
+
+def test_an_inlined_function_defined_only_in_a_cpp_stays_a_finding(tmp_path, capsys):
+    source = INLINED + "inline int VALVE_CMD_DATA::Peek()\n{\n\treturn 1;\n}\n"
+    findings = findings_of(tmp_path, capsys, source=source, base_source=INLINED)
+    assert findings == ["Peek__14VALVE_CMD_DATAFv: removed, but VALVE_CMD_DATA::Peek is still used at "
+                        "src/gamez/zValve/a.cpp:41"]
+
+
+def test_an_out_of_line_definition_in_a_header_is_not_inline(tmp_path, capsys):
+    header = HEADER + "int VALVE_CMD_DATA::Peek()\n{\n\treturn 0;\n}\n"
+    findings = findings_of(tmp_path, capsys, source=INLINED, files={"src/gamez/zValve/zvalve.h": header})
+    assert findings == ["Peek__14VALVE_CMD_DATAFv: removed, but VALVE_CMD_DATA::Peek is still used at "
+                        "src/gamez/zValve/zvalve.h:8"]
+
+
+def test_an_inline_definition_outside_the_module_is_not_accepted(tmp_path, capsys):
+    other = "class VALVE_CMD_DATA\n{\npublic:\n\tint Peek() { return 0; }\n};\n"
+    findings = findings_of(tmp_path, capsys, source=INLINED,
+                           files={"src/gamez/zOther/zother.h": other, "src/gamez/zValve/zvalve.h": IN_CLASS})
+    assert findings == ["Peek__14VALVE_CMD_DATAFv: removed and inlined, but defined inline at "
+                        "src/gamez/zOther/zother.h:4 (only an inline definition in a header of the module is accepted)"]
+
+
+def test_an_inline_definition_without_the_word_stays_a_finding(tmp_path, capsys):
+    findings = findings_of(tmp_path, capsys, files={"src/gamez/zValve/zvalve.h": IN_CLASS, **CALLERS})
+    assert sorted(findings) == sorted([
+        "Peek__14VALVE_CMD_DATAFv: removed, but Peek( is used at src/gamez/zOther/o.cpp:4 "
+        "(it may be another function of the same name)",
+        "Peek__14VALVE_CMD_DATAFv: removed, but Peek( is used at src/gamez/zValve/zvalve.h:6 "
+        "(it may be another function of the same name)",
+    ])
+
+
+# a fenceless deviating row: its mark directly above the module's definition
+
+def test_a_mark_directly_above_a_fenceless_definition_is_its_mark(tmp_path, capsys):
+    header = HEADER + "class CKeyRing\n{\npublic:\n\t/* release 0x30e100: deviating; source unchanged; y */\n\t~CKeyRing() { }\n};\n"
+    code, result = fenceless_check(tmp_path, capsys, files={"src/gamez/zValve/zvalve.h": header})
+    assert (code, result["findings"]) == (0, [])
+    assert result["marked"]["deviating"] == 3 and result["marked"]["source unchanged"] == 2
+    source = CLEAN + "/* release 0x30e100: deviating; the ring\n   is walked once */\ninline\nCKeyRing::~CKeyRing()\n{\n}\n"
+    code, result = fenceless_check(tmp_path / "b", capsys, source=source)
+    assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
+
+
+def test_a_mark_above_a_fenceless_definition_with_the_wrong_address(tmp_path, capsys):
+    source = CLEAN + "/* release 0x30e104: deviating; the ring */\nCKeyRing::~CKeyRing()\n{\n}\n"
+    code, result = fenceless_check(tmp_path, capsys, source=source)
+    assert code == 1 and sorted(result["findings"]) == [
+        f"{IMPLICIT} (deviating, release 0x30e100): the mark above its definition at src/gamez/zValve/a.cpp:41 "
+        "names 0x30e104, not 0x30e100",
+        "src/gamez/zValve/a.cpp:41: release 0x30e104 is no release address of the function or data map"]
+
+
+def test_a_mark_not_directly_above_a_fenceless_definition_is_none(tmp_path, capsys):
+    source = CLEAN + "/* release 0x30e100: deviating; the ring */\n\nCKeyRing::~CKeyRing()\n{\n}\n"
+    code, result = fenceless_check(tmp_path, capsys, source=source)
+    assert code == 1 and sorted(result["findings"]) == [
+        f"{IMPLICIT} (deviating, release 0x30e100): no fence at the base and none now, but src/ defines it at "
+        "src/gamez/zValve/a.cpp:43 without a mark",
+        f"src/gamez/zValve/a.cpp:41: the mark for 0x30e100 is not under the fence of {IMPLICIT}"]
+
+
+def test_scopes_and_inline_words():
+    text = srcmarks.strip_code("namespace zdb {\ntemplate <class T> class A : public B<T>\n{\n\tvoid f() { }\n};\n}\n"
+                               "#define X 1\ninline void A::g()\n{\n}\n")
+    scopes = srcmarks.scopes_of(text)
+    assert [(kind, parts) for _, _, kind, parts in scopes] == [("namespace", ["zdb"]), ("class", ["A"])]
+    assert srcmarks.enclosing(scopes, text.index("f()")) == (["zdb", "A"], True)
+    assert srcmarks.inline_before(text, text.index("A::g")) and not srcmarks.inline_before(text, text.index("f()"))
+
+
+# data rows without a fence (an object of an assembly source): the mark anywhere in the module
+
+ASM_DATA = ("0x500000", "16", "0x480000", "16", "vu0_Code", "deviating", OWNER)
+OLD_DATA = ("-", "-", "0x480200", "8", "oldTable", "removed", OWNER)
+FENCED_DATA = ("0x500100", "4", "0x480100", "4", "valveCount", "deviating", OWNER)
+
+
+def test_a_fenceless_data_row_is_marked_anywhere_in_the_module(tmp_path, capsys):
+    source = (CLEAN + "/* release 0x500000: deviating; the microcode grew */\nextern u_long128 vu0_Code[];\n"
+              "/* release: removed; oldTable (0x480200) left the assembly source */\n")
+    code, result = check(tmp_path, capsys, source=source, data_rows=[*DATA_ROWS, ASM_DATA, OLD_DATA])
+    assert (code, result["findings"]) == (0, []) and result["marked"]["data"] == 3
+    assert "data deviating 0x480000/0x500000 vu0_Code: data without a fence: marked at src/gamez/zValve/a.cpp:41" \
+        in result["notes"]
+    assert "data removed 0x480200 oldTable: data without a fence: marked at src/gamez/zValve/a.cpp:43" in result["notes"]
+
+
+def test_a_data_row_with_a_fence_keeps_its_mark_under_it(tmp_path, capsys):
+    source = CLEAN + "/* @socom-skeleton stub valveCount */\nint valveCount;\n\n/* release 0x500100: deviating; wider */\n"
+    findings = findings_of(tmp_path, capsys, source=source, base_source=source, data_rows=[*DATA_ROWS, FENCED_DATA])
+    assert findings == ["src/gamez/zValve/a.cpp:44: the mark for 0x500100 is not under the fence of valveCount"]
+    # a fence only the tree has (none at the base) still keeps the rule
+    findings = findings_of(tmp_path / "b", capsys, source=source, data_rows=[*DATA_ROWS, FENCED_DATA])
+    assert "src/gamez/zValve/a.cpp:44: the mark for 0x500100 is not under the fence of valveCount" in findings
+
+
+def test_a_fenceless_data_row_without_a_mark_stays_a_finding(tmp_path, capsys):
+    source = CLEAN + "/* release: removed; the assembly table went */\n"
+    findings = findings_of(tmp_path, capsys, source=source, data_rows=[*DATA_ROWS, ASM_DATA, OLD_DATA])
+    assert sorted(findings) == [
+        "data deviating 0x480000/0x500000 vu0_Code: no mark of src/gamez/zValve names its address",
+        "data removed 0x480200 oldTable: no mark of src/gamez/zValve names its address",
+        "src/gamez/zValve/a.cpp:41: a removed mark not under the fence of a removed row",
+    ]
+
+
+def test_a_fenceless_data_mark_of_the_wrong_class_stays_a_finding(tmp_path, capsys):
+    source = CLEAN + "/* release 0x500000: new */\n/* release: removed; vu0_Code 0x480000 */\n"
+    findings = findings_of(tmp_path, capsys, source=source, data_rows=[*DATA_ROWS, ASM_DATA])
+    assert sorted(findings) == [
+        "src/gamez/zValve/a.cpp:41: the map calls release 0x500000 deviating, the mark new",
+        "src/gamez/zValve/a.cpp:42: a removed mark not under the fence of a removed row",
+    ]

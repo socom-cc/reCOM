@@ -335,7 +335,6 @@ public:
 	void Exp(const CPnt3D *);
 	void Exp(const CPnt3D *, float);
 	void Ln(CPnt3D *);
-	void Pow(float, CQuat *);
 	static const CQuat zero; /* 16 bytes; CQuat per __sinit_zmath_main.cpp stores (was int[4]) */
 	/* @socom-skeleton end 5CQuat */
 };

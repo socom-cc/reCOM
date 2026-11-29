@@ -456,9 +456,10 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 	{
 		source->m_props = source->m_props->Branch();
 		Particle::Props* props = source->m_props;
-		props->m_nearFade1 = cmd->near_fade.m_min;
-		props->m_nearFade2 = cmd->near_fade.m_max;
-		props->m_invNearFade = cmd->near_fade.m_min == cmd->near_fade.m_max ? 0.0f : 1.0f / (cmd->near_fade.m_max - cmd->near_fade.m_min);
+		/* the release squares the fades (the particle depth is a squared distance there; zParticle) */
+		props->m_nearFade1 = cmd->near_fade.m_min * cmd->near_fade.m_min;
+		props->m_nearFade2 = cmd->near_fade.m_max * cmd->near_fade.m_max;
+		props->m_invNearFade = props->m_nearFade1 == props->m_nearFade2 ? 0.0f : 1.0f / (props->m_nearFade2 - props->m_nearFade1);
 		props->m_checkFade = true;
 	}
 
@@ -466,14 +467,14 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 	{
 		source->m_props = source->m_props->Branch();
 		Particle::Props* props = source->m_props;
-		props->m_farFade1 = cmd->far_fade.m_min;
-		props->m_farFade2 = cmd->far_fade.m_max;
-		props->m_invFarFade = cmd->far_fade.m_min == cmd->far_fade.m_max ? 0.0f : 1.0f / (cmd->far_fade.m_max - cmd->far_fade.m_min);
+		props->m_farFade1 = cmd->far_fade.m_min * cmd->far_fade.m_min;
+		props->m_farFade2 = cmd->far_fade.m_max * cmd->far_fade.m_max;
+		props->m_invFarFade = props->m_farFade1 == props->m_farFade2 ? 0.0f : 1.0f / (props->m_farFade2 - props->m_farFade1);
 		props->m_checkFade = true;
 	}
 
 	if (cmd->flags2 & 0x1000)
-		source->m_distance = cmd->distance;
+		source->m_distance = cmd->distance * cmd->distance; /* squared in the release */
 
 	if (cmd->flags2 & 0x2000)
 		source->m_landmark = (cmd->flags2 & 0x4000) != 0;
@@ -486,8 +487,7 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 
 	if (cmd->flags & 0x40000000)
 	{
-		source->m_hasbbox = true;
-		source->m_diNode->SetActive(source->m_hasbbox); /* 0x1bfa60: no NULL test (the constructor makes the node) */
+		source->SetBBox(true); /* the release: Particle::Source's new box switch (the node is made on first use) */
 
 		source->m_props = source->m_props->Branch();
 		source->m_props->m_visualDensity = cmd->density;

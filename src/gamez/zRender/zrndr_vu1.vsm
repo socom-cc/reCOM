@@ -5,8 +5,11 @@
 ; @socom-artifact/@socom-anchor lines: the placement checker cannot verify symbol-only microcode yet
 ; (socom:workspace-issue:b0377204ac179e9fac53).
 ;
-; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/socom.elf 0x4272e0-0x42af5f.
-; Every label is the ELF's own local symbol _$NAME (EE address of the instruction pair); dvp-as
+; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/SCUS_971.34 0x43fa30-0x4436af
+; (release: 1902 pairs). The prototype (support/socom.elf 0x4272e0-0x42af5f, 1903 pairs) differs only
+; in the shadow-map pass (its "release" mark at vuFirstShadowMap) and in the branch offsets after it;
+; the DMA tag (955 qwords) and the data segment are the same (the release pads the last MPG chunk).
+; Every label is the prototype ELF's own local symbol _$NAME (EE address of the pair); dvp-as
 ; also recreates the ELF's .dma.N/.vif.N/.vu.N local symbols one for one. The one MPG below is split
 ; by the assembler every 256 instructions (8 VIF MPG chunks, as in the ELF). zRndrInit (0x241850)
 ; DMAs vu1_DataSegment1 and then vu1_CodeSegment1 to VIF1 once at start-up.
@@ -1642,6 +1645,13 @@ vuMPSpecMap1:
 	nop                                	iaddiu vi06,vi00,vuFixKick1
 	nop                                	b vuFirstEnvMap
 	nop                                	iaddiu vi09,vi10,0
+; Commands 60/62 (vuMPShadowMap0/1 below): the shadow-map pass.
+; release 0x442470: deviating; NextShadowVertex: the vertex alpha (vf26.w) is also scaled by
+; clamp((vf27.z - d) * vf27.w, 0, 1) (vf31.w), d the dot product in vf30.w; the prototype clamped
+; d by vf27.z first and computed that factor in vf31.z without using it. The store of vf26 moved
+; into the delay slot of the loop branch (sq -2(vi04) after the increment). The loop back to
+; vuNextShadowMap for a further shadow map (ibne vi07) is gone: one shadow map per command, so
+; the label is no branch target in the release.
 vuFirstShadowMap:
 	nop                                	ilw.x vi05,VU1_MP_STATE(vi00)x
 	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
@@ -1693,35 +1703,34 @@ NextShadowVertex:
 	mul.xyz vf29xyz,vf23xyz,vf26xyz    	nop
 	nop                                	nop
 	mulq.xy vf22xy,vf22xy,q            	nop
-	miniz.w vf30w,vf30w,vf27z          	nop
+	subw.z vf31z,vf27z,vf30w           	nop
 	mulax.w accw,vf00w,vf29x           	move.xyzw vf26xyzw,vf28xyzw
 	madday.w accw,vf00w,vf29y          	iaddiu vi03,vi03,3
 	maddz.w vf29w,vf00w,vf29z          	sq.xy vf22xy,0(vi04)
-	subw.z vf31z,vf27z,vf30w           	nop
-	nop                                	nop
-	nop                                	nop
-	miniw.w vf29w,vf29w,vf00w          	nop
+	mulz.w vf31w,vf27w,vf31z           	nop
 	miniw.w vf30w,vf30w,vf00w          	nop
 	nop                                	nop
-	mulw.z vf31z,vf31z,vf27w           	nop
-	maxy.w vf29w,vf29w,vf00y           	nop
+	miniw.w vf29w,vf29w,vf00w          	nop
+	miniw.w vf31w,vf31w,vf00w          	nop
 	maxy.w vf30w,vf30w,vf00y           	nop
 	nop                                	nop
-	miniw.z vf31z,vf31z,vf00w          	nop
+	maxy.w vf29w,vf29w,vf00y           	nop
+	maxy.w vf31w,vf31w,vf00y           	nop
+	nop                                	nop
+	nop                                	nop
 	mulw.w vf29w,vf29w,vf30w           	nop
-	mulw.w vf26w,vf26w,vf29w           	nop
 	nop                                	nop
 	nop                                	nop
 	nop                                	nop
+	mulw.w vf29w,vf29w,vf31w           	nop
 	nop                                	nop
 	nop                                	lq.xyzw vf24xyzw,0(vi03)
 	nop                                	lq.xyzw vf25xyzw,1(vi03)
+	mulw.w vf26w,vf26w,vf29w           	nop
 	nop                                	iaddi vi09,vi09,-1
-	nop                                	sq.xyzw vf26xyzw,1(vi04)
-	nop                                	ibne vi09,vi00,NextShadowVertex
 	nop                                	iaddiu vi04,vi04,3
-	nop                                	ibne vi07,vi00,vuNextShadowMap
-	nop                                	nop
+	nop                                	ibne vi09,vi00,NextShadowVertex
+	nop                                	sq.xyzw vf26xyzw,-2(vi04)
 	nop                                	jr vi06
 	nop                                	nop
 vuMPShadowMap0:
