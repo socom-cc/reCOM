@@ -430,10 +430,11 @@ bool CValve::Parse(CRdrFile *reader, VALVE_TYPE type)
 }
 
 /* @socom-skeleton body MakeCallbacks__6CValveF11VALVE_STATE */
+/* release 0x30d7e0: deviating; source unchanged; the debugValve(this, 1) call at the start dropped */
 void CValve::MakeCallbacks(VALVE_STATE state)
 {
-	/* 0x2f60b0: every callback whose mask has the change's bit runs with its data. port: the
-	 * debugValve(this, 1) trace is left out */
+	/* 0x2f60b0: every callback whose mask has the change's bit runs with its data. The
+	 * prototype first calls debugValve(this, 1) (0x2f60c8); the release does not */
 	for (std::list<CValveCB *>::iterator it = m_callbacks.m_list.begin(); it != m_callbacks.m_list.end(); ++it)
 	{
 		CValveCB *cb = *it;

@@ -1,0 +1,519 @@
+"""Stage 4 source marks: check the release marks in ``src/`` against the function and data maps.
+
+A module in stage 4 (a row of ``docs/release/stage4-modules.tsv``) records each release change
+at the prototype's skeleton fence (``docs/release/RULES.md``, section Source):
+
+    /* @socom-skeleton body <prototype symbol> */
+    /* release 0x<address>: deviating; <what changed> */                  a deviating pair
+    /* release 0x<address>: deviating; source unchanged; <what changed> */
+    /* release 0x<address>: deviating; compiler only; <what changed> */
+    /* release: removed; <why> */                                         a removed function
+    /* release 0x<address>: new */                                        a new function (no fence)
+
+The check, per module (the map rows whose owner file lies in ``src/<module>/``):
+
+- every deviating row has a deviating mark with the map's release address directly under the
+  definition fence (``body`` or ``stub``) of its prototype symbol;
+- every removed row has a removed mark directly under its fence; no definition follows the
+  fence up to the next one (the mark's own line included); and its name is no longer used in
+  ``src/`` or ``port/`` (comments and strings stripped): the qualified ``Class::name`` anywhere,
+  the bare name (free functions anywhere; members in the module's files and in the files that
+  include its headers, where it may be another function of that name). A name another live map
+  function shares is checked in the qualified form only; an overload or an operator is not
+  checked, which the report says (``notes``);
+- every new row has a new mark with its release address in the module's files;
+- every mark in the module's files names an address and class the function or data map has, and
+  sits under the fence of the row it names (an exact or unsure pair gets no mark);
+- every new, removed or deviating data-map row of the module is named by address in a mark;
+- the fence and annotation lines of the module's files are, per file and in order, those of the
+  stage 4 base commit (``BASE_REF``, which must be an ancestor of HEAD; ``--base`` another ref,
+  ``--base-dir`` a snapshot tree). An empty or unreadable base is a finding.
+
+Standard library only; reads no executable and writes nothing.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import difflib
+import json
+import re
+import subprocess
+import sys
+from collections import Counter, deque
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+# fts-work before stage 4: the prototype's fences and annotation lines as stage 3 left them
+BASE_REF = "9ac50df2f59ece15f6979f73d01f19597a4dcf4e"
+MAP = Path("docs/release/function-map.tsv")
+DATA_MAP = Path("docs/release/data-map.tsv")
+MODULES = Path("docs/release/stage4-modules.tsv")
+MODULE_COLUMNS = ["module", "state", "note", "date"]
+SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".h", ".hpp", ".inl"}
+USE_TREES = ("src", "port")
+INCLUDE_DIRS = ("src", "port/include", "port/compat/include")
+
+FENCE = re.compile(r"^\s*/\*\s*@socom-skeleton\s+(\w+)\s+(\S+)\s*\*/")
+DEFINITION_KINDS = {"body", "stub"}
+MARK = re.compile(r"^\s*/\*\s*release(?: (0x[0-9a-fA-F]+))?:\s*(\w+)(.*)")
+DETAILS = ("source unchanged", "compiler only")
+KEPT = ("@socom-artifact", "@socom-skeleton", "socom-owner-annotations")
+INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+
+
+class UsageError(Exception):
+    pass
+
+
+def read_tsv(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle, delimiter="\t"))
+
+
+def read_modules(root: Path) -> dict[str, dict[str, str]]:
+    path = root / MODULES
+    if not path.exists():
+        raise UsageError(f"{MODULES.as_posix()} is missing")
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if reader.fieldnames != MODULE_COLUMNS:
+            raise UsageError(f"{MODULES.as_posix()}: the columns must be {', '.join(MODULE_COLUMNS)}")
+        return {row["module"]: row for row in reader}
+
+
+def norm(address: str) -> str | None:
+    try:
+        return hex(int(address, 16))
+    except ValueError:
+        return None
+
+
+def _names(text: str, count: int) -> tuple[list[str], str] | None:
+    parts = []
+    for _ in range(count):
+        match = re.match(r"(\d+)", text)
+        if not match:
+            return None
+        length = int(match.group(1))
+        parts.append(text[match.end():match.end() + length])
+        text = text[match.end() + length:]
+    return parts, text
+
+
+def split_symbol(symbol: str) -> tuple[str | None, str | None]:
+    """(function name as the source spells it, qualifying class ``A::B`` or None) of a symbol."""
+    special = re.match(r"__(ct|dt)__", symbol)
+    head, rest = (special.group(1), symbol[special.end():]) if special else (None, None)
+    if head is None:
+        if symbol.startswith("__") or "__" not in symbol[1:]:
+            return (None, None) if symbol.startswith("__") else (symbol, None)
+        head, rest = symbol.split("__", 1)
+    nested = re.match(r"Q(\d)", rest)
+    parsed = _names(rest[2:], int(nested.group(1))) if nested else _names(rest, 1) if rest[:1].isdigit() else None
+    cls = "::".join(parsed[0]) if parsed else None
+    if head == "ct":
+        return (cls.rsplit("::", 1)[-1], cls) if cls else (None, None)
+    if head == "dt":
+        return ("~" + cls.rsplit("::", 1)[-1], cls) if cls else (None, None)
+    return head or None, cls
+
+
+def strip_code(text: str) -> str:
+    """The text with comments, string and character literals blanked (newlines kept)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c, nxt = text[i], text[i + 1:i + 2]
+        if c == "/" and nxt == "*":
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append(re.sub(r"[^\n]", " ", text[i:end]))
+            i = end
+        elif c == "/" and nxt == "/":
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            out.append(" " * (end - i))
+            i = end
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            j = min(j + 1, n)
+            out.append(c + " " * max(j - i - 2, 0) + (c if j - i >= 2 else ""))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+def source_files(root: Path, relative_dir: str) -> list[Path]:
+    folder = root / relative_dir
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix in SOURCE_SUFFIXES)
+
+
+def read_lines(path: Path) -> list[str]:
+    return path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
+def kept_sequence(lines: list[str]) -> list[str]:
+    return [line.strip() for line in lines if any(key in line for key in KEPT)]
+
+
+class Tree:
+    """The working tree's sources: fences, stripped text, includes (read once)."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self._text: dict[str, str] = {}
+        self._stripped: dict[str, str] = {}
+        self.files = [p.relative_to(root).as_posix() for t in USE_TREES for p in source_files(root, t)]
+        self.fences: dict[str, list[tuple[str, int]]] = {}
+        for rel in self.files:
+            if not rel.startswith("src/"):
+                continue
+            for number, line in enumerate(self.lines(rel)):
+                match = FENCE.match(line)
+                if match and match.group(1) in DEFINITION_KINDS:
+                    self.fences.setdefault(match.group(2), []).append((rel, number))
+        self._includers: dict[str, set[str]] | None = None
+
+    def text(self, rel: str) -> str:
+        if rel not in self._text:
+            self._text[rel] = (self.root / rel).read_text(encoding="utf-8", errors="replace")
+        return self._text[rel]
+
+    def lines(self, rel: str) -> list[str]:
+        return self.text(rel).splitlines()
+
+    def stripped(self, rel: str) -> str:
+        if rel not in self._stripped:
+            self._stripped[rel] = strip_code(self.text(rel))
+        return self._stripped[rel]
+
+    def includers(self, headers: list[str]) -> set[str]:
+        """Every file that includes one of the headers, directly or through other headers."""
+        if self._includers is None:
+            known = set(self.files)
+            self._includers = {}
+            for rel in self.files:
+                here = rel.rsplit("/", 1)[0]
+                for name in INCLUDE.findall(self.text(rel)):
+                    for base in (here, *INCLUDE_DIRS):
+                        target = (Path(base) / name).as_posix()
+                        target = "/".join(_collapse(target.split("/")))
+                        if target in known:
+                            self._includers.setdefault(target, set()).add(rel)
+                            break
+        seen, queue = set(), deque(headers)
+        while queue:
+            for user in self._includers.get(queue.popleft(), ()):
+                if user not in seen:
+                    seen.add(user)
+                    queue.append(user)
+        return seen
+
+
+def _collapse(parts: list[str]) -> list[str]:
+    out: list[str] = []
+    for part in parts:
+        if part == "..":
+            if out:
+                out.pop()
+        elif part not in ("", "."):
+            out.append(part)
+    return out
+
+
+class Base:
+    """The module's files at the stage 4 base: a git ref or a snapshot tree."""
+
+    def __init__(self, root: Path, ref: str | None, directory: Path | None):
+        self.root, self.ref, self.directory = root, ref, directory
+        self.problem: str | None = None
+        self.commit: str | None = None
+        if directory is not None:
+            if not directory.is_dir():
+                self.problem = f"the base tree {directory} does not exist"
+            return
+        top = self._git("rev-parse", "--show-toplevel")
+        if top is None or Path(top.strip()).resolve() != root.resolve():
+            self.problem = f"{root} is not the top of a git work tree"
+            return
+        commit = self._git("rev-parse", "--verify", f"{ref}^{{commit}}")
+        if commit is None:
+            self.problem = f"the base {ref} is not a commit here"
+            return
+        self.commit = commit.strip()
+        if self._git("merge-base", "--is-ancestor", self.commit, "HEAD") is None:
+            self.problem = f"the base {self.commit} is not an ancestor of HEAD"
+
+    def describe(self) -> str:
+        return str(self.directory) if self.directory is not None else (self.commit or str(self.ref))
+
+    def files(self, relative_dir: str) -> list[str] | None:
+        if self.problem:
+            return None
+        if self.directory is not None:
+            return [p.relative_to(self.directory).as_posix() for p in source_files(self.directory, relative_dir)]
+        out = self._git("ls-tree", "-r", "--name-only", "--full-name", self.commit, "--", relative_dir + "/")
+        if out is None:
+            return None
+        return sorted(n for n in out.splitlines() if Path(n).suffix in SOURCE_SUFFIXES)
+
+    def text(self, relative: str) -> str | None:
+        if self.directory is not None:
+            path = self.directory / relative
+            return path.read_text(encoding="utf-8", errors="replace") if path.exists() else None
+        return self._git("show", f"{self.commit}:{relative}")
+
+    def _git(self, *args: str) -> str | None:
+        try:
+            done = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, check=False)
+        except OSError:
+            return None
+        if done.returncode != 0:
+            return None
+        return done.stdout.decode("utf-8", errors="replace")
+
+
+def line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
+    """A removed function's name still declared, defined or called (A of the stage 4 check)."""
+    symbol = row["prototype_symbol"]
+    name, cls = split_symbol(symbol)
+    if name is None:
+        notes.append(f"{symbol}: an operator or a name the tool cannot read; its uses are not checked")
+        return
+    others = [s for s, n_c in live_names.get(name, []) if s != symbol]
+    same = [s for s, n_c in live_names.get(name, []) if s != symbol and n_c == cls]
+    if same:
+        notes.append(f"{symbol}: overloaded ({same[0]} is live); its uses are not checked")
+        return
+    if cls:
+        qualified = re.compile(r"(?<![\w:])" + r"\s*::\s*".join(map(re.escape, cls.split("::")))
+                               + r"\s*::\s*" + re.escape(name) + r"(?![\w])")
+        for rel in tree.files:
+            for match in qualified.finditer(tree.stripped(rel)):
+                findings.append(f"{symbol}: removed, but {cls}::{name} is still used at "
+                                f"{rel}:{line_of(tree.stripped(rel), match.start())}")
+    if others:
+        if not cls:
+            notes.append(f"{symbol}: the name {name} is shared with {others[0]}; its uses are not checked")
+        return
+    bare = re.compile(r"(?<![\w~:])" + re.escape(name) + r"\s*\(" if not name.startswith("~")
+                      else r"(?<![\w:])" + re.escape(name) + r"\s*\(")
+    scope = tree.files if not cls else sorted(module_scope)
+    for rel in scope:
+        for match in bare.finditer(tree.stripped(rel)):
+            where = f"{rel}:{line_of(tree.stripped(rel), match.start())}"
+            if cls:
+                findings.append(f"{symbol}: removed, but {name}( is used at {where} "
+                                f"(it may be another function of the same name)")
+            else:
+                findings.append(f"{symbol}: removed, but {name}( is still declared, defined or called at {where}")
+
+
+def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Base) -> dict:
+    findings: list[str] = []
+    notes: list[str] = []
+    module_dir = f"src/{module}"
+    mine = [r for r in rows if r["owner_file"] != "-" and r["owner_file"].rsplit("/", 1)[0] == module_dir]
+    data_mine = [r for r in data_rows if r["owner_file"] != "-" and r["owner_file"].rsplit("/", 1)[0] == module_dir]
+    if not mine:
+        findings.append(f"the function map has no row owned by {module_dir}")
+    own_files = [rel for rel in tree.files if rel.startswith(module_dir + "/")]
+    module_scope = set(own_files) | tree.includers([f for f in own_files if Path(f).suffix in (".h", ".hpp", ".inl")])
+
+    def mark_at(rel: str, number: int):
+        lines = tree.lines(rel)
+        if number + 1 >= len(lines):
+            return None
+        match = MARK.match(lines[number + 1])
+        return (match.group(2), match.group(1) and norm(match.group(1))) if match else None
+
+    def fence_of(symbol: str):
+        found = tree.fences.get(symbol, [])
+        inside = [f for f in found if f[0].startswith(module_dir + "/")]
+        return (inside or found or [None])[0], len(found)
+
+    by_release = {norm(r["release_address"]): r for r in rows if norm(r["release_address"])}
+    data_by_release = {norm(r["release_address"]): r for r in data_rows if norm(r["release_address"])}
+    by_symbol: dict[str, list[dict[str, str]]] = {}
+    for r in [*rows, *data_rows]:
+        if r["prototype_symbol"] != "-":
+            by_symbol.setdefault(r["prototype_symbol"], []).append(r)
+    counts = Counter()
+
+    for row in mine:
+        cls, symbol, release = row["class"], row["prototype_symbol"], row["release_address"]
+        if cls == "new":
+            continue
+        fence, many = fence_of(symbol)
+        if many > 1:
+            findings.append(f"{symbol}: {many} definition fences in src/; the one used is {fence[0]}:{fence[1] + 1}")
+        mark = mark_at(*fence) if fence else None
+        if cls == "deviating":
+            if fence is None:
+                findings.append(f"{symbol} (deviating, release {release}): no definition fence in src/")
+            elif mark != ("deviating", norm(release)):
+                findings.append(f"{symbol}: no 'release {norm(release)}: deviating' mark under its fence ({fence[0]}:{fence[1] + 1})")
+            else:
+                counts["deviating"] += 1
+        elif cls == "removed":
+            check_uses(tree, row, live_names, module_scope, findings, notes)
+            if fence is None:
+                findings.append(f"{symbol} (removed): no definition fence in src/")
+                continue
+            if mark != ("removed", None):
+                findings.append(f"{symbol}: no 'release: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")
+                continue
+            counts["removed"] += 1
+            lines = tree.lines(fence[0])
+            end = next((n for n in range(fence[1] + 2, len(lines)) if FENCE.match(lines[n])), len(lines))
+            code = strip_code("\n".join(lines[fence[1] + 1:end]))
+            name = split_symbol(symbol)[0]
+            named = name is None or re.search(r"(?<![\w~])" + re.escape(name) + r"\s*\(", code)
+            if named and "{" in code:
+                findings.append(f"{symbol}: removed, but a definition follows its fence ({fence[0]}:{fence[1] + 1})")
+        elif mark is not None:
+            findings.append(f"{symbol}: the map calls the pair {cls}, but its fence has a '{mark[0]}' mark ({fence[0]}:{fence[1] + 1})")
+
+    marked_new, mark_lines = set(), []
+    for rel in own_files:
+        lines = tree.lines(rel)
+        for number, line in enumerate(lines):
+            match = MARK.match(line)
+            if not match:
+                continue
+            mark_lines.append(line)
+            kind, address, rest = match.group(2), match.group(1) and norm(match.group(1)), match.group(3)
+            clauses = [c.strip() for c in rest.split("*/")[0].split(";")[1:]]
+            where = f"{rel}:{number + 1}"
+            above = FENCE.match(lines[number - 1]) if number else None
+            above_rows = by_symbol.get(above.group(2), []) if above else []
+            row = by_release.get(address) or data_by_release.get(address) if address else None
+            if (kind not in ("deviating", "removed", "new") or (kind == "removed") != (address is None)
+                    or (kind != "new" and not any(clauses))
+                    or (kind == "deviating" and clauses[0] in DETAILS and not any(clauses[1:]))):
+                findings.append(f"{where}: malformed mark: {line.strip()}")
+            elif kind == "removed":
+                if not any(r["class"] == "removed" for r in above_rows):
+                    findings.append(f"{where}: a removed mark not under the fence of a removed row")
+            elif row is None:
+                findings.append(f"{where}: release {address} is no release address of the function or data map")
+            elif row["class"] != kind:
+                findings.append(f"{where}: the map calls release {address} {row['class']}, the mark {kind}")
+            elif kind == "deviating":
+                if not any(r is row for r in above_rows):
+                    findings.append(f"{where}: the mark for {address} is not under the fence of {row['prototype_symbol']}")
+                elif clauses[0] in DETAILS:
+                    counts[clauses[0]] += 1
+            else:
+                if above:
+                    findings.append(f"{where}: a new function's mark under a prototype fence")
+                marked_new.add(address)
+    for row in mine:
+        if row["class"] == "new":
+            if norm(row["release_address"]) in marked_new:
+                counts["new"] += 1
+            else:
+                findings.append(f"new {norm(row['release_address'])}: no 'release {norm(row['release_address'])}: new' mark in {module_dir}")
+
+    for row in data_mine:
+        if row["class"] not in ("new", "removed", "deviating"):
+            continue
+        addresses = {a for a in (norm(row["release_address"]), norm(row["prototype_address"])) if a}
+        patterns = [re.compile(r"(?<![\w])0x0*" + a[2:] + r"(?![\w])", re.I) for a in addresses]
+        if any(p.search(line) for p in patterns for line in mark_lines):
+            counts["data"] += 1
+        else:
+            findings.append(f"data {row['class']} {'/'.join(sorted(addresses))} {row['prototype_symbol']}: "
+                            f"no mark of {module_dir} names its address")
+
+    base_files = base.files(module_dir)
+    if base_files is None:
+        findings.append(f"the stage 4 base is not readable ({base.problem or base.describe()}): "
+                        "fences and annotation lines not compared")
+    elif not base_files:
+        findings.append(f"the stage 4 base {base.describe()} has no file under {module_dir}/: "
+                        "fences and annotation lines not compared")
+    else:
+        for rel in base_files:
+            old = base.text(rel)
+            if old is None:
+                findings.append(f"{rel}: not readable at the base")
+                continue
+            then = kept_sequence(old.splitlines())
+            now = kept_sequence(tree.lines(rel)) if (tree.root / rel).exists() else []
+            for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=then, b=now, autojunk=False).get_opcodes():
+                if tag in ("delete", "replace"):
+                    for line in then[i1:i2]:
+                        findings.append(f"{rel}: fence or annotation line gone or out of order: {line}")
+                if tag in ("insert", "replace"):
+                    for line in now[j1:j2]:
+                        findings.append(f"{rel}: fence or annotation line added or moved: {line}")
+    return {"findings": findings, "notes": notes, "marked": dict(counts),
+            "rows": dict(Counter(r["class"] for r in mine))}
+
+
+def run(root: Path, module: str | None, every: bool, base: Base) -> dict:
+    listed = read_modules(root)
+    if every:
+        chosen = sorted(listed)
+    else:
+        if module not in listed:
+            raise UsageError(f"{module} is not in {MODULES.as_posix()}")
+        chosen = [module]
+    rows = read_tsv(root / MAP)
+    data_rows = read_tsv(root / DATA_MAP) if (root / DATA_MAP).exists() else []
+    if not (root / DATA_MAP).exists():
+        raise UsageError(f"{DATA_MAP.as_posix()} is missing")
+    live_names: dict[str, list[tuple[str, str | None]]] = {}
+    for r in rows:
+        if r["class"] != "removed" and r["prototype_symbol"] != "-":
+            name, cls = split_symbol(r["prototype_symbol"])
+            if name:
+                live_names.setdefault(name, []).append((r["prototype_symbol"], cls))
+    tree = Tree(root)
+    result = {m: check_module(tree, m, rows, data_rows, live_names, base) for m in chosen}
+    return {"ok": all(not r["findings"] for r in result.values()), "base": base.describe(), "modules": result}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--check", metavar="MODULE", help="a module as stage4-modules.tsv names it (gamez/zValve)")
+    target.add_argument("--all", action="store_true", help="every module of stage4-modules.tsv")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
+    parser.add_argument("--base", default=BASE_REF, help="git ref of the stage 4 base (default: BASE_REF)")
+    parser.add_argument("--base-dir", type=Path, help="a snapshot tree to compare with instead of a git ref")
+    args = parser.parse_args(argv)
+    try:
+        report = run(args.root, args.check, args.all, Base(args.root, args.base, args.base_dir))
+    except UsageError as error:
+        print(f"srcmarks: {error}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        for module, result in report["modules"].items():
+            marked = ", ".join(f"{v} {k}" for k, v in sorted(result["marked"].items())) or "none"
+            state = "ok" if not result["findings"] else f"{len(result['findings'])} finding(s)"
+            print(f"{module}: {state}; marked {marked}; map rows "
+                  + ", ".join(f"{v} {k}" for k, v in sorted(result["rows"].items())))
+            for finding in result["findings"]:
+                print(f"  {finding}")
+            for note in result["notes"]:
+                print(f"  note: {note}")
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

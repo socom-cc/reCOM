@@ -170,7 +170,6 @@ public:
 	u32 m_value;  /* +0x4 the operand: a constant, or a valve as above (flag 0x10; 0x8 name index, 0x4 argument) */
 	u8 m_op;      /* +0x8 OP_TYPE-like: 0 none, 1 !=, 2 ==, 3 >, 4 <, 5 >=, 6 <=, 7 =, 8 +=, 9 -=, 10 *= */
 	u8 m_flags;   /* +0x9 */
-	u16 GetValue();
 	bool Compare();
 	static CValve *ParseValveName(const char *, int &); /* 0x2f8070 answers the valve (NULL for INPUT_VALVE<n>) */
 };

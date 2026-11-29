@@ -988,6 +988,38 @@ there."). Each is a general rule of `tools/release/globaltypes.py`, planned and 
   not changed by hand. How a changed or new function records its release address is settled when
   stage 4 starts; until then the function map is the only place that links the two.
 
+### Stage 4 marks (provisional until the user confirms)
+
+- The prototype's `@socom-artifact` lines and `@socom-skeleton` fences are never changed,
+  removed or moved, also where the release dropped the code they name.
+- A deviating function: its body does what the release does. Directly under its fence goes one
+  line `/* release 0x<address>: deviating; <what changed, in a few words> */`. Where the source
+  needed no change (the port already left out what the release dropped) the mark keeps its place
+  and says so: `deviating; source unchanged; <what the release changed>`.
+- A compiler-only difference (the same source compiles to both, such as a call of `fptosi`
+  against an inline `cvt.w.s`) inside a function that also deviates otherwise is a comment at the
+  line; where it is the function's only deviation the mark reads
+  `deviating; compiler only; <what>`.
+- A removed function: its definition, its declaration and the calls the release dropped are
+  deleted; the fence stays, followed by `/* release: removed; <why> */`. A caller in another
+  module is listed in the module's note and followed when that module is worked.
+- A new function: `/* release 0x<address>: new */` above it, no prototype fence.
+- An exact pair gets no mark: the function map links it.
+- Statics and globals of the module that the release added, dropped or changed take the same
+  marks at their definition. A removed static that the source never wrote (a function-local
+  static of a removed function) is named with its address in the removing function's mark; its
+  `@socom-artifact` data line stays.
+- Addresses in comments: an address without a tag is prototype evidence; a release address
+  carries `(release)` (`0x30f9f4 (release)`); a comment about behaviour the release changed gains
+  the release address next to the prototype's.
+- `docs/release/stage4-modules.tsv` (module, state, note, date) lists the modules stage 4 has
+  worked (`pilot` or `worked`, then `checked` once the second agent has compared them).
+  `python tools/release/srcmarks.py --check <module>` (or `--all`) checks the marks against the
+  function and data maps, that no removed function is still declared, defined or called in
+  `src/` or `port/` (what it cannot decide, an overload or an operator, it lists as a note), and
+  that every file's fence and annotation lines are, in order, those of the stage 4 base commit,
+  which must be an ancestor of HEAD. It passes before a module goes to its second agent.
+
 ## Merging
 
 Work happens on the branch `fts-work`; the user merges it into `fts` with a fast-forward.
