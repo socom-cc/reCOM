@@ -164,6 +164,7 @@ void zdb::CWorld::Init() {}
 void zdb::CWorld::Uninit() {}
 
 /* @socom-skeleton body __ct__Q23zdb6CWorldFPCc */
+/* release 0x2335d0: deviating; the new m_world_text_specs set to 86, 63, 27, 128 last (0x233a24.. (release)); every member after +0xcc 16 bytes further (CWorld) */
 namespace zdb {
 CWorld::CWorld(const char* name)
 	{
@@ -258,10 +259,17 @@ CWorld::CWorld(const char* name)
 
 		m_default_soiltype = 0;
 		m_default_soiltype_name = NULL;
+
+		/* the release's new "WorldTextSpecs" defaults (0x233a44.. (release)) */
+		m_world_text_specs[0] = 86.0f;
+		m_world_text_specs[1] = 63.0f;
+		m_world_text_specs[2] = 27.0f;
+		m_world_text_specs[3] = 128.0f;
 	}
 }
 
 /* @socom-skeleton stub __dt__Q23zdb6CWorldFv */
+/* release 0x233240: deviating; the allocation line tag 326 (was 321); the members after +0xcc 16 bytes further (CWorld) */
 zdb::CWorld::~CWorld()
 {
 	/* 0x22fca0: the children (virtual DeleteChildren: CWorld's), the landmarks, the
@@ -320,7 +328,7 @@ zdb::CWorld::~CWorld()
 	m_world = NULL;
 
 	if (m_default_soiltype_name != NULL)
-		_free(m_default_soiltype_name, "node_world.cpp", 0x141);
+		_free(m_default_soiltype_name, "node_world.cpp", 326); /* the release's tag (0x233424 (release)); prototype 321 (0x141) */
 
 	m_default_soiltype_name = NULL;
 
@@ -331,6 +339,7 @@ zdb::CWorld::~CWorld()
 }
 
 /* @socom-skeleton body Initalize__Q23zdb6CWorldFv */
+/* release 0x233160: deviating; source unchanged; operator new gets 1376 bytes for the CCamera (was 1312: zCamera's 64 new bytes); the shadow textures and their handle 16 bytes further (CWorld) */
 namespace zdb {
 bool CWorld::Initalize()
 	{
@@ -368,6 +377,7 @@ CModel* CWorld::GetModel(const char* name)
 }
 
 /* @socom-skeleton stub AddLightMap__Q23zdb6CWorldFPQ23zdb9CLightMap */
+/* release 0x2330c0: deviating; source unchanged; the light maps 16 bytes further (CWorld) */
 void zdb::CWorld::AddLightMap(zdb::CLightMap *map)
 {
 	/* 0x22fb20 (render maps, the LIGHT command, the flashlight): a plain light map without a
@@ -382,6 +392,7 @@ void zdb::CWorld::AddLightMap(zdb::CLightMap *map)
 }
 
 /* @socom-skeleton stub DeleteLightMap__Q23zdb6CWorldFPQ23zdb9CLightMap */
+/* release 0x233020: deviating; source unchanged; the light maps 16 bytes further (CWorld) */
 void zdb::CWorld::DeleteLightMap(zdb::CLightMap *map)
 {
 	/* 0x22fa80: the map leaves the light map list (the node itself is not deleted) */
@@ -389,6 +400,7 @@ void zdb::CWorld::DeleteLightMap(zdb::CLightMap *map)
 }
 
 /* @socom-skeleton stub AddShadow__Q23zdb6CWorldFPQ23zdb5CNode */
+/* release 0x232f90: deviating; source unchanged; the shadows and the shadow textures 16 bytes further (CWorld) */
 void zdb::CWorld::AddShadow(zdb::CNode *node)
 {
 	/* 0x22f9f0 (CZSealBody::PostCreateSeal): a shadow render map of the node into the next
@@ -426,6 +438,7 @@ void CWorld::ReserveChildren(s32 count)
 }
 
 /* @socom-skeleton body AddChild__Q23zdb6CWorldFPQ23zdb5CNode */
+/* release 0x232c90: deviating; source unchanged; the shadows, the grid and the shadow textures 16 bytes further (CWorld) */
 namespace zdb {
 void CWorld::AddChild(CNode* child)
 	{
@@ -478,6 +491,7 @@ void CWorld::AddChild(CNode* child)
 }
 
 /* @socom-skeleton stub DeleteChild__Q23zdb6CWorldFPQ23zdb5CNode */
+/* release 0x232ad0: deviating; source unchanged; the shadows and the grid 16 bytes further (CWorld) */
 short zdb::CWorld::DeleteChild(zdb::CNode *node)
 {
 	/* 0x22f530: a shadow caster's render maps go (delshadow deletes each map of the node),
@@ -534,6 +548,7 @@ short zdb::CWorld::DeleteChild(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub DeleteChildren__Q23zdb6CWorldFv */
+/* release 0x232910: deviating; source unchanged; the grid 16 bytes further (CWorld) */
 void zdb::CWorld::DeleteChildren()
 {
 	/* 0x22f370: two passes over the children: first every node that is not a cell leaves
@@ -578,6 +593,7 @@ void zdb::CWorld::DeleteChildren()
 }
 
 /* @socom-skeleton body Update__Q23zdb6CWorldFv */
+/* release 0x232880: deviating; source unchanged; the wind and the global light 16 bytes further (CWorld) */
 void zdb::CWorld::Update()
 {
 	/* 0x22f2e0: tick the wind by the frame time, then, when changed, put the global light
@@ -602,6 +618,7 @@ void zdb::CWorld::Update()
 }
 
 /* @socom-skeleton body LandmarkList_Search__Q23zdb6CWorldFPQ23zdb5CNodeR6CStackRQ23zdb11CNodeVector */
+/* release 0x232740: deviating; source unchanged; the landmark count 16 bytes further (CWorld) */
 namespace zdb {
 void CWorld::LandmarkList_Search(CNode* node, CStack& matstack, CNodeVector& landmarks)
 	{
@@ -636,6 +653,7 @@ void CWorld::LandmarkList_Search(CNode* node, CStack& matstack, CNodeVector& lan
 }
 
 /* @socom-skeleton body GenerateLandmarkList__Q23zdb6CWorldFv */
+/* release 0x232630: deviating; source unchanged; the landmarks 16 bytes further (CWorld) */
 namespace zdb {
 s32 CWorld::GenerateLandmarkList()
 	{
@@ -667,6 +685,7 @@ s32 CWorld::GenerateLandmarkList()
 }
 
 /* @socom-skeleton stub ReleaseLandmarkList__Q23zdb6CWorldFv */
+/* release 0x2325d0: deviating; source unchanged; the landmarks 16 bytes further (CWorld) */
 void zdb::CWorld::ReleaseLandmarkList()
 {
 	/* 0x22f030 */
@@ -700,6 +719,7 @@ void LightList_Search(zdb::CNode* node, zdb::CLightList& lightList)
 }
 
 /* @socom-skeleton body GenerateLightList__Q23zdb6CWorldFv */
+/* release 0x232320: deviating; source unchanged; the light list and the grid 16 bytes further (CWorld) */
 namespace zdb {
 CLightList& CWorld::GenerateLightList()
 	{
@@ -748,6 +768,7 @@ CLightList& CWorld::GenerateLightList()
 }
 
 /* @socom-skeleton stub ReleaseLightList__Q23zdb6CWorldFv */
+/* release 0x2322e0: deviating; source unchanged; the light list 16 bytes further (CWorld) */
 void zdb::CWorld::ReleaseLightList()
 {
 	/* 0x22ed40: the list only refers to the lights (the nodes own them) */
@@ -755,6 +776,7 @@ void zdb::CWorld::ReleaseLightList()
 }
 
 /* @socom-skeleton body AddLandmark__Q23zdb6CWorldFPQ23zdb5CNode */
+/* release 0x232270: deviating; source unchanged; the landmarks 16 bytes further (CWorld) */
 namespace zdb {
 void CWorld::AddLandmark(CNode* landmark)
 	{
@@ -769,6 +791,7 @@ void CWorld::AddLandmark(CNode* landmark)
 }
 
 /* @socom-skeleton stub DeleteLandmark__Q23zdb6CWorldFPQ23zdb5CNode */
+/* release 0x232220: deviating; source unchanged; the landmarks 16 bytes further (CWorld) */
 void zdb::CWorld::DeleteLandmark(zdb::CNode *node)
 {
 	/* 0x22ec80 (virtual; no direct caller): a landmark node stops being one and leaves the
@@ -781,6 +804,7 @@ void zdb::CWorld::DeleteLandmark(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub FindLandmark__Q23zdb6CWorldFPCc */
+/* release 0x232190: deviating; source unchanged; the landmarks 16 bytes further (CWorld) */
 zdb::CNode * zdb::CWorld::FindLandmark(const char *name)
 {
 	/* 0x22ebf0: the first landmark of that name, else NULL */
@@ -793,7 +817,27 @@ zdb::CNode * zdb::CWorld::FindLandmark(const char *name)
 	return NULL;
 }
 
+/* release 0x2320d0: new; guess: GetIntersect (name sheet row 74, `ok` empty) and the argument's name */
+zdb::IntersectStruct * zdb::CWorld::GetIntersect(const CPnt3D *tail, const CPnt3D *tip, bool characters)
+{
+	/* GetIntersect with the DI ray's m_IntersectCharacters set to !characters for the call
+	 * and restored after it. Caller zAnimObjectMotionTick (0x2320d4.. (release)). */
+	bool was = m_diInt->m_IntersectCharacters;
+	m_diInt->m_IntersectCharacters = !characters;
+	m_diInt->m_Tail = *tail;
+	m_diInt->m_Tip = *tip;
+	m_grid->GetIntersect(m_diInt);
+	IntersectStruct *hit = NULL;
+
+	if (m_diInt->m_Cnt != 0)
+		hit = m_diInt->GetNearestIntersect();
+
+	m_diInt->m_IntersectCharacters = was;
+	return hit;
+}
+
 /* @socom-skeleton stub GetIntersect__Q23zdb6CWorldFPC6CPnt3DPC6CPnt3D */
+/* release 0x232050: deviating; source unchanged; the DI ray and the grid 16 bytes further (CWorld) */
 zdb::IntersectStruct * zdb::CWorld::GetIntersect(const CPnt3D *tail, const CPnt3D *tip)
 {
 	/* 0x22eb70: the world's DI ray tail -> tip through the grid; the hit nearest the
@@ -809,6 +853,7 @@ zdb::IntersectStruct * zdb::CWorld::GetIntersect(const CPnt3D *tail, const CPnt3
 }
 
 /* @socom-skeleton stub GetIntersects__Q23zdb6CWorldFPC6CPnt3DPC6CPnt3D */
+/* release 0x231fe0: deviating; source unchanged; the DI ray and the grid 16 bytes further (CWorld) */
 zdb::DiIntersect * zdb::CWorld::GetIntersects(const CPnt3D *tail, const CPnt3D *tip)
 {
 	/* 0x22eb00: as GetIntersect; every hit stays in m_diInt */
@@ -818,7 +863,29 @@ zdb::DiIntersect * zdb::CWorld::GetIntersects(const CPnt3D *tail, const CPnt3D *
 	return m_diInt;
 }
 
+/* release 0x231f00: new; guess: GetAltitude (name sheet row 73, `ok` empty) and the argument's name */
+zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height, bool characters)
+{
+	/* GetAltitude with the DI ray's m_AltitudeCharacters set to !characters for the call
+	 * and restored after it. Callers zAnimObjectMotionTick and ftsGetAltitudeApprox
+	 * (0x231f04.. (release)). */
+	bool was = m_diInt->m_AltitudeCharacters;
+	m_diInt->m_AltitudeCharacters = !characters;
+	m_diInt->m_Tail.x = pos->x;
+	m_diInt->m_Tail.y = 0.0f;
+	m_diInt->m_Tail.z = pos->z;
+	m_grid->GetAltitude(m_diInt);
+	IntersectStruct *hit = NULL;
+
+	if (m_diInt->m_Cnt != 0)
+		hit = m_diInt->GetHighestAltitude(pos, height);
+
+	m_diInt->m_AltitudeCharacters = was;
+	return hit;
+}
+
 /* @socom-skeleton stub GetAltitude__Q23zdb6CWorldFPC6CPnt3Df */
+/* release 0x231e80: deviating; source unchanged; the DI ray and the grid 16 bytes further (CWorld) */
 zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height)
 {
 	/* 0x22ea80: a vertical probe through pos's x/z with the world's DI ray; the highest
@@ -835,6 +902,7 @@ zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height)
 }
 
 /* @socom-skeleton stub GetAltitudes__Q23zdb6CWorldFPC6CPnt3Df */
+/* release 0x231e30: deviating; source unchanged; the DI ray and the grid 16 bytes further (CWorld +0xdc / +1664, were +0xcc / +1648) */
 zdb::DiIntersect * zdb::CWorld::GetAltitudes(const CPnt3D *pos, float)
 {
 	/* 0x22ea30: the world's altitude ray at pos's x/z through the grid (the height argument
@@ -848,6 +916,7 @@ zdb::DiIntersect * zdb::CWorld::GetAltitudes(const CPnt3D *pos, float)
 }
 
 /* @socom-skeleton stub GetIntersectBatch__Q23zdb6CWorldFPPQ23zdb11DiIntersecti */
+/* release 0x231e20: deviating; source unchanged; the grid 16 bytes further (CWorld) */
 void zdb::CWorld::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 {
 	/* 0x22ea20: the world's grid batch at once (tail call; m_world's, not this one's) */
@@ -855,6 +924,7 @@ void zdb::CWorld::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 }
 
 /* @socom-skeleton stub InitDescendantsDI__Q23zdb6CWorldFv */
+/* release 0x231e10: deviating; source unchanged; the grid 16 bytes further (CWorld) */
 void zdb::CWorld::InitDescendantsDI()
 {
 	/* 0x22ea10 (tail call) */
@@ -862,6 +932,7 @@ void zdb::CWorld::InitDescendantsDI()
 }
 
 /* @socom-skeleton stub InitDescendantsVisuals__Q23zdb6CWorldFv */
+/* release 0x231e00: deviating; source unchanged; the grid 16 bytes further (CWorld) */
 void zdb::CWorld::InitDescendantsVisuals()
 {
 	/* 0x22ea00 (tail call) */
@@ -869,6 +940,7 @@ void zdb::CWorld::InitDescendantsVisuals()
 }
 
 /* @socom-skeleton stub diTick__Q23zdb6CWorldFfPv */
+/* release 0x231dc0: deviating; source unchanged; the delayed DI list, its count and the grid 16 bytes further (CWorld) */
 bool zdb::CWorld::diTick(float, void *)
 {
 	/* 0x22e9c0 (task diTick 5.0, CMission::Open): run the intersections queued this frame
@@ -879,6 +951,7 @@ bool zdb::CWorld::diTick(float, void *)
 }
 
 /* @socom-skeleton stub RegIntersectDelayed__Q23zdb6CWorldFPQ23zdb11DiIntersectPC6CPnt3DPC6CPnt3D */
+/* release 0x231d40: deviating; source unchanged; the delayed DI list and its count 16 bytes further (CWorld) */
 int zdb::CWorld::RegIntersectDelayed(zdb::DiIntersect *di, const CPnt3D *tail, const CPnt3D *tip)
 {
 	/* 0x22e940: queue a chord (type 2) for this frame's diTick batch (up to 256); -1
@@ -921,6 +994,7 @@ void zdb::CWorld::ClearIgnoreNodeDelayed(zdb::DiIntersect *di)
 }
 
 /* @socom-skeleton stub RegProximityDelayed__Q23zdb6CWorldFPQ23zdb11DiIntersectPC6CPnt3Df */
+/* release 0x231c80: deviating; source unchanged; the delayed DI list and its count 16 bytes further (CWorld) */
 int zdb::CWorld::RegProximityDelayed(zdb::DiIntersect *di, const CPnt3D *pos, float radius)
 {
 	/* 0x22e880: queue a proximity sphere (type 4: centre in m_Tail, radius in m_Tip.x)
@@ -943,6 +1017,78 @@ int zdb::CWorld::RegProximityDelayed(zdb::DiIntersect *di, const CPnt3D *pos, fl
 	return slot;
 }
 
+/* release 0x231930: new; guess: GetLightLevel (name sheet row 72, `ok` empty) and the argument names */
+f32 zdb::CWorld::GetLightLevel(const CPnt3D *point, u32 flags, f32 radius)
+{
+	/* The world's light at a point, as one brightness: the ambient colour (unless flag
+	 * bit 1), the three directional colours times 0.999999 (unless bit 0), and the point
+	 * lights of the grid cell under the point (unless bit 2): each active light whose sphere
+	 * reaches the point (distance squared below its maximum range squared, and below that
+	 * plus radius squared) adds its colour, fully inside the minimum range, else times
+	 * (max^2 - d^2) / (max^2 - min^2). The colour is weighted 0.4901 / 0.4657 / 0.0441.
+	 * Caller: the new seal concealment (0x2c0cc0 (release), zSeal), twice. */
+	CPnt3D c = CPnt3D::zero;
+
+	if ((flags & 2) == 0)
+	{
+		c.x += m_gLight.ambient.x;
+		c.y += m_gLight.ambient.y;
+		c.z += m_gLight.ambient.z;
+	}
+
+	if ((flags & 1) == 0)
+	{
+		const f32 k = 0.999998987f; /* 0x3f7fffef */
+
+		for (s32 i = 0; i < 3; i++)
+		{
+			c.x += m_gLight.col[i].x * k;
+			c.y += m_gLight.col[i].y * k;
+			c.z += m_gLight.col[i].z * k;
+		}
+	}
+
+	if ((flags & 4) == 0)
+	{
+		CCell *cell = m_grid->GetCell(point->x, point->z);
+		CLightList *lights = cell != NULL ? &cell->m_lightList : NULL;
+
+		if (lights != NULL && lights->size() != 0)
+		{
+			f32 radiusSq = radius * radius;
+
+			for (CLightList::iterator it = lights->begin(); it != lights->end(); ++it)
+			{
+				CLight *light = *it;
+
+				if (!light->m_active)
+					continue;
+
+				CPnt3D d;
+				light->m_WorldPosition.Sub(point, &d);
+				f32 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
+
+				if (!(distSq < radiusSq + light->m_maxRangeSq) || !(distSq < light->m_maxRangeSq))
+					continue;
+
+				f32 minSq = light->m_minRange * light->m_minRange;
+				f32 att;
+
+				if (distSq <= minSq)
+					att = 1.0f;
+				else
+					att = (1.0f / (light->m_maxRangeSq - minSq)) * (light->m_maxRangeSq - distSq);
+
+				c.x += light->m_diffuse.x * att;
+				c.y += light->m_diffuse.y * att;
+				c.z += light->m_diffuse.z * att;
+			}
+		}
+	}
+
+	return 0.490100008f /* 0x3efaee63 */ * c.x + 0.465700001f /* 0x3eee703b */ * c.y + 0.0441000015f /* 0x3d34a234 */ * c.z;
+}
+
 /* @socom-skeleton stub Segregate_CCells__Q23zdb6CWorldFPQ23zdb5CNodeRQ23zdb11CNodeVectorRQ23zdb11CNodeVector */
 void zdb::CWorld::Segregate_CCells(zdb::CNode *node, zdb::CNodeVector &cells, zdb::CNodeVector &others)
 {
@@ -963,6 +1109,7 @@ void zdb::CWorld::Segregate_CCells(zdb::CNode *node, zdb::CNodeVector &cells, zd
 }
 
 /* @socom-skeleton body DismemberWorldModel__Q23zdb6CWorldFv */
+/* release 0x2316f0: deviating; source unchanged; the grid 16 bytes further (CWorld) */
 namespace zdb {
 bool CWorld::DismemberWorldModel()
 	{
@@ -1016,6 +1163,7 @@ void zdb::CWorld::AddTextureAssetCharacter(char *name, zdb::CNode *node)
 }
 
 /* @socom-skeleton stub AddTextureAssetCharacter__Q23zdb6CWorldFPQ23zdb9CAssetLibPQ23zdb5CNode */
+/* release 0x231400: deviating; source unchanged; the character texture sets and common textures 16 bytes further (CWorld) */
 void zdb::CWorld::AddTextureAssetCharacter(zdb::CAssetLib *lib, zdb::CNode *node)
 {
 	/* 0x22e350: a character node joins a texture set. The first call creates the common
@@ -1080,6 +1228,7 @@ void zdb::CWorld::AddTextureAssetCharacter(zdb::CAssetLib *lib, zdb::CNode *node
 }
 
 /* @socom-skeleton stub AddTextureAssetCharacterAll__Q23zdb6CWorldFPQ23zdb10CTexHandle */
+/* release 0x2313b0: deviating; source unchanged; the common character textures 16 bytes further (CWorld) */
 void zdb::CWorld::AddTextureAssetCharacterAll(zdb::CTexHandle *handle)
 {
 	/* 0x22e300: a texture every character set carries (LoadWorld: the light map) */
@@ -1087,6 +1236,7 @@ void zdb::CWorld::AddTextureAssetCharacterAll(zdb::CTexHandle *handle)
 }
 
 /* @socom-skeleton stub AddTextureAssetDecals__Q23zdb6CWorldFPQ23zdb10CTexHandle */
+/* release 0x231340: deviating; source unchanged; the decal textures 16 bytes further (CWorld) */
 void zdb::CWorld::AddTextureAssetDecals(zdb::CTexHandle *handle)
 {
 	/* 0x22e290: a decal texture for the alpha buffer, once per texture */
@@ -1095,31 +1245,47 @@ void zdb::CWorld::AddTextureAssetDecals(zdb::CTexHandle *handle)
 }
 
 /* @socom-skeleton stub DeleteTextureAssetCharacter__Q23zdb6CWorldFPcPQ23zdb5CNode */
+/* release 0x231280: deviating; when the named library is found, the node is removed from the first set that holds it (the walk stops at the first success); no call of the CAssetLib overload */
 void zdb::CWorld::DeleteTextureAssetCharacter(char *name, zdb::CNode *node)
 {
-	/* 0x22e240: by library name */
-	DeleteTextureAssetCharacter(CAssetMgr::m_assets.FindLib(name), node);
+	/* 0x22e240: by library name; the release removes the node from the first character
+	   set that holds it (0x231280 (release)); the empty sets go in the CAssetLib overload */
+	if (CAssetMgr::m_assets.FindLib(name) == NULL)
+		return;
+
+	bool removed = false;
+
+	for (CTextureAssetCharacterList::iterator it = m_TextureAssetCharacters.begin(); it != m_TextureAssetCharacters.end() && !removed; ++it)
+		removed = ((CTextureAssetCharacters*)*it)->m_nodes.Remove(node);
 }
 
 /* @socom-skeleton stub DeleteTextureAssetCharacter__Q23zdb6CWorldFQ23zdb12_RenderPhasePQ23zdb5CNode */
+/* release 0x2311c0: deviating; when the phase's library is found, the node is removed from the first set that holds it (CNodeVector::Remove; the walk stops at the first success); no call of the CAssetLib overload */
 void zdb::CWorld::DeleteTextureAssetCharacter(zdb::_RenderPhase phase, zdb::CNode *node)
 {
-	/* 0x22e1f0: by render phase */
-	DeleteTextureAssetCharacter(CAssetMgr::m_assets.FindLib(phase), node);
+	/* 0x22e1f0: by render phase; as the overload above (0x2311c0 (release)) */
+	if (CAssetMgr::m_assets.FindLib(phase) == NULL)
+		return;
+
+	bool removed = false;
+
+	for (CTextureAssetCharacterList::iterator it = m_TextureAssetCharacters.begin(); it != m_TextureAssetCharacters.end() && !removed; ++it)
+		removed = ((CTextureAssetCharacters*)*it)->m_nodes.Remove(node);
 }
 
 /* @socom-skeleton stub DeleteTextureAssetCharacter__Q23zdb6CWorldFPQ23zdb9CAssetLibPQ23zdb5CNode */
+/* release 0x231050: deviating; the node is no longer removed from the sets (that moved into the two wrappers): only the sets left empty are taken out, their buffers given back and deleted; CPipe::RenderWorld calls it every frame with NULL, NULL */
 void zdb::CWorld::DeleteTextureAssetCharacter(zdb::CAssetLib *, zdb::CNode *node)
 {
-	/* 0x22e070 (a character's removal): the node leaves every character texture set; a set
-	 * left without nodes is taken from the list, its GS buffer given back and deleted, and
-	 * the walk starts over. ELF quirk kept: the library argument is not used. */
+	/* 0x22e070 (CPipe::RenderWorld, every frame): a character texture set left without nodes
+	 * is taken from the list, its GS buffer given back and deleted, and the walk starts over.
+	 * ELF quirk kept: neither argument is used (the release took the node's removal out:
+	 * the two wrappers above do it). */
 	CTextureAssetCharacterList::iterator it = m_TextureAssetCharacters.begin();
 
 	while (it != m_TextureAssetCharacters.end())
 	{
 		CTextureAssetCharacters* set = (CTextureAssetCharacters*)*it;
-		set->m_nodes.Remove(node);
 
 		if (set->m_nodes.size() != 0)
 		{
@@ -1140,21 +1306,10 @@ void zdb::CWorld::DeleteTextureAssetCharacter(zdb::CAssetLib *, zdb::CNode *node
 }
 
 /* @socom-skeleton stub FindTextureAssetCharacter__Q23zdb6CWorldFPQ23zdb5CNode */
-bool zdb::CWorld::FindTextureAssetCharacter(zdb::CNode *node)
-{
-	/* 0x22dfa0: whether a character texture set holds the node */
-	for (CTextureAssetCharacterList::iterator it = m_TextureAssetCharacters.begin(); it != m_TextureAssetCharacters.end(); ++it)
-	{
-		const CTextureAssetCharacters* set = static_cast<const CTextureAssetCharacters*>(*it);
-
-		if (const_cast<CTextureAssetCharacters*>(set)->m_nodes.Exists(node))
-			return true;
-	}
-
-	return false;
-}
+/* release: removed; no caller is left: the CNode destructor, its only caller, dropped the call */
 
 /* @socom-skeleton stub WipeoutTextureAssetCharacters__Q23zdb6CWorldFv */
+/* release 0x230f30: deviating; source unchanged; the character texture sets 16 bytes further (CWorld) */
 void zdb::CWorld::WipeoutTextureAssetCharacters()
 {
 	/* 0x22de80 (ReOpen_Unload1): every character texture set: its node vector released, its
@@ -1175,6 +1330,7 @@ void zdb::CWorld::WipeoutTextureAssetCharacters()
 }
 
 /* @socom-skeleton stub ClearLightMapList__Q23zdb6CWorldFv */
+/* release 0x230e50: deviating; source unchanged; the light-map list 16 bytes further (CWorld) */
 void zdb::CWorld::ClearLightMapList()
 {
 	/* 0x22dda0 (CMission::Close, ReOpen_Unload2): every light map deleted (virtual deleting
@@ -1196,6 +1352,7 @@ void zdb::CWorld::ClearLightMapList()
 }
 
 /* @socom-skeleton stub ClearShadowList__Q23zdb6CWorldFv */
+/* release 0x230d70: deviating; source unchanged; the shadow list 16 bytes further (CWorld) */
 void zdb::CWorld::ClearShadowList()
 {
 	/* 0x22dcc0: the same for the shadow (render map) nodes */
@@ -1216,13 +1373,21 @@ void zdb::CWorld::ClearShadowList()
 }
 
 /* @socom-skeleton stub RemoveDecals__Q23zdb6CWorldFv */
+/* release 0x230cc0: deviating; the temporary decal pools recycled first (CMeshDecal::m_tempPool, CDecal::m_tempPool RecycleTick), the children's RemoveDecals with instance id 0, then the new CDecalPool::RemoveAll on CDecal::m_tempPool and m_permPool (0x32bf00 (release), zVisual); waiting for zVisual: RemoveAll */
 void zdb::CWorld::RemoveDecals()
 {
-	/* 0x22dc50 (CMission::Close, ReOpen_Unload1): every child's decals */
+	/* 0x22dc50 (CMission::Close, ReOpen_Unload1, CMPExitState): the temporary decal pools
+	   take their old decals back, then every child's decals (instance id 0) */
+	CMeshDecal::m_tempPool.RecycleTick();
+	CDecal::m_tempPool.RecycleTick();
+
 	u32 count = m_child.size();
 
 	for (u32 i = 0; i < count; i++)
-		m_child[i]->RemoveDecals();
+		m_child[i]->RemoveDecals(0);
+
+	/* the release: CDecal::m_tempPool.RemoveAll(); CDecal::m_permPool.RemoveAll();
+	   (0x32bf00 (release), new in zVisual; guess: the name) - waiting for zVisual */
 }
 
 /* @socom-skeleton stub TestFOV__Q23zdb26CTextureAssetCharacterListFPQ23zdb7CCameraPPQ23zdb23CTextureAssetCharacters */
@@ -1383,6 +1548,7 @@ static u32 WindArgCount(_zrdr *tag)
 }
 
 /* @socom-skeleton stub CmdParseWind__5CWindFP5_zrdr */
+/* release 0x22fdb0: deviating; the allocation line tag 3029 (was 2850) */
 _zanim_cmd_hdr * CWind::CmdParseWind(_zrdr *reader)
 {
 	/* 0x22cd40 (zAnim "WIND"): AZIMUTH (degrees [, seconds]), ZENITH (degrees [, seconds]),
@@ -1393,7 +1559,7 @@ _zanim_cmd_hdr * CWind::CmdParseWind(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_wind *cmd = (_zanim_cmd_wind *)_calloc(1, sizeof(_zanim_cmd_wind), "node_world.cpp", 2850);
+	_zanim_cmd_wind *cmd = (_zanim_cmd_wind *)_calloc(1, sizeof(_zanim_cmd_wind), "node_world.cpp", 3029); /* the release's tag (0x22fde4 (release)); prototype 2850 */
 	cmd->header.data_size = sizeof(_zanim_cmd_wind);
 	cmd->header.timeless = 1;
 
@@ -1484,6 +1650,7 @@ _zanim_cmd_hdr * CWind::CmdParseWind(_zrdr *reader)
 }
 
 /* @socom-skeleton stub CmdTickWind__5CWindFP14_zanim_cmd_hdrPf */
+/* release 0x22fba0: deviating; source unchanged; the world's wind 16 bytes further (CWorld::m_Wind +0x4e4, was +0x4d4) */
 bool CWind::CmdTickWind(_zanim_cmd_hdr *hdr, float *)
 {
 	/* 0x22cb30: the world's wind takes the command's parts: a goal with a time sets the

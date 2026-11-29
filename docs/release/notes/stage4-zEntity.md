@@ -231,7 +231,9 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   misdescribes it), 0x336e90 (guess Compact) and 0x337020 (guess GetNumEntries): when written,
   Destroy's anim stop (now a comment) and CleanupAmmoPickup's inline bodies become those calls.
 - **gamez/zInput**: CRemoteCtrl::PreTick's refresh call (above) is in; the rest of its release
-  changes (it reads the cache at 0x2e04d0, the jump through TeleportTo) are zInput's.
+  changes (it reads the cache at 0x2e04d0, the jump through TeleportTo) are zInput's. Done with
+  zInput, 2026-11-29 (stage4-zInput.md): the call marked with the function, the jump through
+  TeleportTo, the position read through GetPosW (the cache).
 - **Apps/FTS and zFTS** (CMission::Tick, ftsNetworkGameUninit, CMPExitState::Tick in the
   release): the calls of TickDroppedPickups, CleanupMPBomb and PurgeInvalid.
 - Every reader of an entity position: GetPosW now returns the cache, refreshed in the release at

@@ -722,7 +722,7 @@ public:
 	CZSealBody* m_seal;
 	/* @socom-skeleton decl 7CSealEx */
 public:
-	virtual void OnWeaponHit(zdb::CNode *, zdb::IntersectStruct *, CZProjectile *);
+	virtual int OnWeaponHit(zdb::CNode *, zdb::IntersectStruct *, CZProjectile *);
 	/* @socom-skeleton end 7CSealEx */
 };
 

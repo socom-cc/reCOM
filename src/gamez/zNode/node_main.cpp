@@ -152,6 +152,7 @@ zdb::CTickLightList CLight::m_tick_list;
 }
 
 /* @socom-skeleton body InitNodeParams__3zdbFPQ23zdb15tag_NODE_PARAMSPCQ23zdb15tag_NODE_PARAMS */
+/* release 0x22bc40: deviating; m_NOTUSED (bit 22 of +0x5c) is copied too (0 without a source node), right after m_hasVisuals (bit 23; 0x22c030..0x22c094 (release)) */
 namespace zdb {
 void InitNodeParams(tag_NODE_PARAMS* nparams, const tag_NODE_PARAMS* other)
 	{
@@ -180,13 +181,14 @@ void InitNodeParams(tag_NODE_PARAMS* nparams, const tag_NODE_PARAMS* other)
 		nparams->m_worldchild                   = other != NULL ? other->m_worldchild : false;
 		nparams->m_char_common                  = other != NULL ? other->m_char_common : false;
 		nparams->m_hasVisuals                   = other != NULL ? other->m_hasVisuals : false;
+		nparams->m_NOTUSED                      = other != NULL ? other->m_NOTUSED : false; /* copied in the release (0x22c064 (release)) */
 		nparams->m_hasMesh                      = other != NULL ? other->m_hasMesh : false;
 		nparams->m_scrolling_texture            = other != NULL ? other->m_scrolling_texture : false;
 		nparams->m_light_dynamic                = other != NULL ? other->m_light_dynamic : false;
 		nparams->m_light_static                 = other != NULL ? other->m_light_static : false;
 		nparams->m_clutter                      = other != NULL ? other->m_clutter : false;
-		/* m_mtx_is_identity and m_NOTUSED (bits 29, 22) are left alone, as 0x228850 does
-		   (the port set them; nothing reads them) */
+		/* m_mtx_is_identity (bit 29) is left alone, as 0x228850 does (the port set it;
+		   nothing reads it); m_NOTUSED (bit 22) was left alone by the prototype too */
 		nparams->m_use_parent_bbox              = other != NULL ? other->m_use_parent_bbox : false;
 		nparams->m_apply_clip                   = other != NULL ? other->m_apply_clip : true;
 	}
@@ -244,6 +246,7 @@ zdb::CNode * zdb::CNode::Copy() const
 	}
 
 /* @socom-skeleton body _Copy__Q23zdb5CNodeCFPQ23zdb5CNode */
+/* release 0x22b260: deviating; the inline SetName / SetModelname allocation line tags 967 / 968 and 2771 / 2774 (were 963 / 964 and 2759 / 2762); the inline AddVisual / AddDI write the flag word +0x9a as a halfword */
 zdb::CNode * zdb::CNode::_Copy(zdb::CNode *other) const
 	{
 		/* 0x227e40. A NULL target gets a new CNode and then the same copy as a given one. The
@@ -259,21 +262,21 @@ zdb::CNode * zdb::CNode::_Copy(zdb::CNode *other) const
 			InitNodeParams(other, this);
 
 			if (other->m_name != NULL && other->m_name != UNNAMED_NODE)
-				zfree(other->m_name);
+				_free(other->m_name, "node_main.cpp", 967); /* prototype 963 */
 			if (m_name != NULL)
-				other->m_name = zstrdup(m_name);
+				other->m_name = _strdup(m_name, "node_main.cpp", 968); /* prototype 964 */
 			else
 				other->m_name = const_cast<char *>(UNNAMED_NODE);
 
 			other->m_Opacity = m_Opacity;
 
-			/* SetModelname, inlined (node_main.cpp lines 2759/2762) */
+			/* SetModelname, inlined (node_main.cpp lines 2771 / 2774 in the release, 2759 / 2762 in the prototype) */
 			if (other->m_modelname != NULL)
 			{
-				zfree(other->m_modelname);
+				_free(other->m_modelname, "node_main.cpp", 2771); /* prototype 2759 */
 				other->m_modelname = NULL;
 			}
-			other->m_modelname = m_modelname != NULL ? zstrdup(m_modelname) : NULL;
+			other->m_modelname = m_modelname != NULL ? _strdup(m_modelname, "node_main.cpp", 2774) : NULL; /* prototype 2762 */
 
 			other->SetModel(m_model);
 			other->m_flatten = m_flatten;
@@ -341,9 +344,9 @@ zdb::CNode * zdb::CNode::_Copy(zdb::CNode *other) const
 					InitNodeParams(copy, child);
 
 					if (copy->m_name != NULL && copy->m_name != UNNAMED_NODE)
-						zfree(copy->m_name);
+						_free(copy->m_name, "node_main.cpp", 967);
 					if (child->m_name != NULL)
-						copy->m_name = zstrdup(child->m_name);
+						copy->m_name = _strdup(child->m_name, "node_main.cpp", 968);
 					else
 						copy->m_name = const_cast<char *>(UNNAMED_NODE);
 
@@ -351,10 +354,10 @@ zdb::CNode * zdb::CNode::_Copy(zdb::CNode *other) const
 
 					if (copy->m_modelname != NULL)
 					{
-						zfree(copy->m_modelname);
+						_free(copy->m_modelname, "node_main.cpp", 2771);
 						copy->m_modelname = NULL;
 					}
-					copy->m_modelname = child->m_modelname != NULL ? zstrdup(child->m_modelname) : NULL;
+					copy->m_modelname = child->m_modelname != NULL ? _strdup(child->m_modelname, "node_main.cpp", 2774) : NULL;
 
 					copy->SetModel(child->m_model);
 					copy->m_flatten = child->m_flatten;
@@ -423,6 +426,7 @@ void zdb::CNode::ReserveVisuals(int size)
 	}
 
 /* @socom-skeleton body AddVisual__Q23zdb5CNodeFPQ23zdb7CVisual */
+/* release 0x22af70: deviating; compiler only; the flag word +0x9a written as a halfword (lhu / ori / sh; was lbu / and / or / sb); the visual flag test rescheduled */
 namespace zdb {
 bool CNode::AddVisual(CVisual* visual)
 	{
@@ -454,6 +458,7 @@ bool CNode::AddVisual(CVisual* visual)
 }
 
 /* @socom-skeleton body DeleteVisual__Q23zdb5CNodeFPQ23zdb7CVisualb */
+/* release 0x22ae10: deviating; compiler only; the flag word +0x9a written as a halfword (lhu / ori / sh; was lbu / and / or / sb) */
 namespace zdb {
 bool CNode::DeleteVisual(CVisual* visual, bool doChildren)
 	{
@@ -492,6 +497,7 @@ bool CNode::DeleteVisual(CVisual* visual, bool doChildren)
 }
 
 /* @socom-skeleton body DeleteVisuals__Q23zdb5CNodeFv */
+/* release 0x22ad30: deviating; compiler only; the flag word +0x9a written as a halfword (lhu / ori / sh; was lbu / and / or / sb) */
 namespace zdb {
 s32 CNode::DeleteVisuals()
 	{
@@ -530,6 +536,7 @@ void zdb::CNode::ReserveChildren(int size)
 	}
 
 /* @socom-skeleton body AddChild__Q23zdb5CNodeFPQ23zdb5CNode */
+/* release 0x22ab80: deviating; compiler only; the flag word +0x9a written as a halfword (lhu / ori / sh; was lbu / and / or / sb) */
 namespace zdb {
 void CNode::AddChild(CNode* node)
 	{
@@ -571,6 +578,7 @@ void CNode::AddChild(CNode* node)
 }
 
 /* @socom-skeleton body DeleteChild__Q23zdb5CNodeFPQ23zdb5CNode */
+/* release 0x22aac0: deviating; a child that is found has its decals removed first (RemoveDecals(0), 0x22aaf0 (release)); the flag word +0x9a written as a halfword */
 namespace zdb {
 short CNode::DeleteChild(CNode* child)
 	{
@@ -581,6 +589,8 @@ short CNode::DeleteChild(CNode* child)
 
 		if (m_child.Exists(child))
 		{
+			child->RemoveDecals(0);
+
 			if (m_type == (u32)TYPE::CHILD)
 			{
 				m_child.Remove(child);
@@ -676,6 +686,7 @@ void zdb::CNode::SetNodeEx(CNodeEx *ex, bool descendants)
 }
 
 /* @socom-skeleton body UpdateGrid__Q23zdb5CNodeFv */
+/* release 0x22a750: deviating; source unchanged; the parent world's grid 16 bytes further (CWorld +1664, was +1648) */
 namespace zdb {
 bool CNode::UpdateGrid()
 	{
@@ -694,21 +705,18 @@ bool CNode::UpdateGrid()
 }
 
 /* @socom-skeleton body SetMatrix__Q23zdb5CNodeFPC7CMatrix */
+/* release 0x22a710: deviating; no OnMove call on the node extension (CNodeEx has no such slot now); the flag word +0x9a written as a halfword */
 namespace zdb {
 void CNode::SetMatrix(const CMatrix* matrix)
 	{
 		m_matrix = *matrix;
 		UpdateGrid();
 		m_modified = true;
-
-		if (m_nodeEx)
-		{
-			m_nodeEx->OnMove(this);
-		}
 	}
 }
 
 /* @socom-skeleton body SetPosition__Q23zdb5CNodeFfff */
+/* release 0x22a6c0: deviating; no OnMove call on the node extension; the flag word +0x9a written as a halfword */
 namespace zdb {
 void CNode::SetPosition(f32 x, f32 y, f32 z)
 	{
@@ -718,62 +726,48 @@ void CNode::SetPosition(f32 x, f32 y, f32 z)
 
 		UpdateGrid();
 		m_modified = true;
-
-		if (m_nodeEx)
-		{
-			m_nodeEx->OnMove(this);
-		}
 	}
 }
 
 /* @socom-skeleton stub SetRotation__Q23zdb5CNodeFRC5CQuat */
+/* release 0x22a680: deviating; no OnMove call on the node extension; the flag word +0x9a written as a halfword */
 void zdb::CNode::SetRotation(const CQuat &rotation)
 {
 	/* 0x2271a0: the quaternion's rotation into the node matrix (translation kept); the
-	 * node is marked modified and its extension told it moved */
+	 * node is marked modified */
 	rotation.ToMatrix(&m_matrix);
 	m_modified = true;
-
-	if (m_nodeEx != NULL)
-		m_nodeEx->OnMove(this);
 }
 
 /* @socom-skeleton stub SetRotation__Q23zdb5CNodeFPC6CPnt3D */
+/* release 0x22a650: deviating; no OnMove call on the node extension; the flag word +0x9a written as a halfword */
 void zdb::CNode::SetRotation(const CPnt3D *rotation)
 {
 	/* 0x227140: as above from Euler angles (CMatrix::SetRotate) */
 	m_matrix.SetRotate(rotation);
 	m_modified = true;
-
-	if (m_nodeEx != NULL)
-		m_nodeEx->OnMove(this);
 }
 
 /* @socom-skeleton stub SetScale__Q23zdb5CNodeFf */
+/* release 0x22a630: deviating; no OnMove call on the node extension (28 bytes, was 88); the flag word +0x9a written as a halfword */
 void zdb::CNode::SetScale(float scale)
 {
-	/* 0x2270e0: a uniform scale on the matrix diagonal; the node is marked modified and its
-	 * extension told it moved (as SetScale(CPnt3D *) 0x227070) */
+	/* 0x2270e0: a uniform scale on the matrix diagonal; the node is marked modified */
 	m_matrix.m_matrix[0][0] = scale;
 	m_matrix.m_matrix[1][1] = scale;
 	m_matrix.m_matrix[2][2] = scale;
 	m_modified = true;
-
-	if (m_nodeEx != NULL)
-		m_nodeEx->OnMove(this);
 }
 
 /* @socom-skeleton stub SetScale__Q23zdb5CNodeFP6CPnt3D */
+/* release 0x22a600: deviating; no OnMove call on the node extension; the flag word +0x9a written as a halfword */
 void zdb::CNode::SetScale(CPnt3D *scale)
 {
-	/* 0x227070: the matrix diagonal; the node is marked modified and its extension told it moved */
+	/* 0x227070: the matrix diagonal; the node is marked modified */
 	m_matrix.m_matrix[0][0] = scale->x;
 	m_matrix.m_matrix[1][1] = scale->y;
 	m_matrix.m_matrix[2][2] = scale->z;
 	m_modified = true;
-
-	if (m_nodeEx != NULL)
-		m_nodeEx->OnMove(this);
 }
 
 /* @socom-skeleton stub GetScale__Q23zdb5CNodeFv */
@@ -828,6 +822,7 @@ float zdb::CNode::GetRadiusSq()
 	}
 
 /* @socom-skeleton body GetRadius__Q23zdb5CNodeFv */
+/* release 0x22a4d0: deviating; compiler only; sqrtf inline as sqrt.s (was a tail call) */
 float zdb::CNode::GetRadius()
 	{
 		f32 minX = m_bbox.m_min.x;
@@ -1085,6 +1080,7 @@ void zdb::CLightMap::SetTexture(zdb::CTexture *texture)
 }
 
 /* @socom-skeleton body SetName__Q23zdb5CNodeFPCc */
+/* release 0x229c50: deviating; the allocation line tags 967 / 968 (were 963 / 964) */
 namespace zdb {
 void CNode::SetName(const char* name)
 	{
@@ -1092,14 +1088,14 @@ void CNode::SetName(const char* name)
 
 		if (str && str != UNNAMED_NODE)
 		{
-			_free(str, "node_main.cpp", 963); /* the ELF's tags (0x2266fc, 0x22671c) */
+			_free(str, "node_main.cpp", 967); /* the release's tags (0x229c7c, 0x229c9c (release)); prototype 963 */
 		}
 
 		str = const_cast<char*>(UNNAMED_NODE);
 
 		if (name)
 		{
-			str = _strdup(name, "node_main.cpp", 964);
+			str = _strdup(name, "node_main.cpp", 968); /* prototype 964 */
 		}
 
 		m_name = str;
@@ -1107,15 +1103,13 @@ void CNode::SetName(const char* name)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb5CNodeFv */
+/* release 0x229950: deviating; no CWorld::FindTextureAssetCharacter call (removed: the node leaves the character texture sets through the DeleteTextureAssetCharacter wrappers); the allocation line tags 1311 / 990 / 967 (were 1310 / 989 / 963); the flag word +0x9a written as a halfword */
 zdb::CNode::~CNode()
 {
-	/* 0x2263a0: leave the world's character texture sets, release the visuals (the last
-	   reference deletes one) and the DI, delete the children, free the grid atoms, leave
-	   the model, free the names and leave the node universe. DeleteChildren is the
-	   virtual call; inside this destructor it is CNode's. */
-	if (CWorld::m_world != NULL)
-		CWorld::m_world->FindTextureAssetCharacter(this);
-
+	/* 0x2263a0: release the visuals (the last reference deletes one) and the DI, delete
+	   the children, free the grid atoms, leave the model, free the names and leave the
+	   node universe. DeleteChildren is the virtual call; inside this destructor it is
+	   CNode's. */
 	for (CVisualVector::iterator it = m_visual.begin(); it != m_visual.end(); ++it)
 	{
 		CVisual* visual = *it;
@@ -1145,7 +1139,7 @@ zdb::CNode::~CNode()
 	DeleteChildren();
 
 	if (m_Atom != NULL)
-		_free(m_Atom, "node_main.cpp", 0x51e);
+		_free(m_Atom, "node_main.cpp", 1311); /* prototype 1310 (0x51e) */
 
 	m_Atom = NULL;
 	m_Atom = NULL;
@@ -1155,12 +1149,12 @@ zdb::CNode::~CNode()
 		m_model->Release(this);
 
 	if (m_modelname != NULL)
-		_free(m_modelname, "node_main.cpp", 0x3dd);
+		_free(m_modelname, "node_main.cpp", 990); /* prototype 989 (0x3dd) */
 
 	m_modelname = NULL;
 
 	if (m_name != NULL && m_name != UNNAMED_NODE)
-		_free(m_name, "node_main.cpp", 0x3c3);
+		_free(m_name, "node_main.cpp", 967); /* prototype 963 (0x3c3) */
 
 	m_name = const_cast<char*>(UNNAMED_NODE);
 	m_name = const_cast<char*>(DELETED_NODE);
@@ -1188,6 +1182,7 @@ void CNode::DeleteChildren()
 }
 
 /* @socom-skeleton body AllocateAtomBasePtrs__Q23zdb5CNodeFii */
+/* release 0x229810: deviating; the allocation line tags 1286 / 1291 (were 1285 / 1290) */
 namespace zdb {
 void CNode::AllocateAtomBasePtrs(s32 x, s32 y)
 	{
@@ -1203,17 +1198,18 @@ void CNode::AllocateAtomBasePtrs(s32 x, s32 y)
 		if (!m_Atom)
 		{
 			m_AtomAlloc = allocCnt;
-			m_Atom = static_cast<CGridAtom**>(_malloc(m_AtomAlloc << 2, "node_main.cpp", 1285));
+			m_Atom = static_cast<CGridAtom**>(_malloc(m_AtomAlloc << 2, "node_main.cpp", 1286)); /* prototype 1285 */
 		}
 		else if (m_AtomAlloc < allocCnt)
 		{
 			m_AtomAlloc = allocCnt;
-			m_Atom = static_cast<CGridAtom**>(_realloc(m_Atom, allocCnt << 2, "node_main.cpp", 1290));
+			m_Atom = static_cast<CGridAtom**>(_realloc(m_Atom, allocCnt << 2, "node_main.cpp", 1291)); /* prototype 1290 */
 		}
 	}
 }
 
 /* @socom-skeleton body ShrinkAtomBasePtrs__Q23zdb5CNodeFv */
+/* release 0x229780: deviating; the allocation line tags 1301 / 1303 (were 1300 / 1302) */
 namespace zdb {
 void CNode::ShrinkAtomBasePtrs()
 	{
@@ -1221,21 +1217,22 @@ void CNode::ShrinkAtomBasePtrs()
 		if (m_AtomCnt >= m_AtomAlloc)
 			return;
 
-		CGridAtom** atom = (CGridAtom**)_malloc(m_AtomCnt << 2, "node_main.cpp", 1300);
+		CGridAtom** atom = (CGridAtom**)_malloc(m_AtomCnt << 2, "node_main.cpp", 1301); /* prototype 1300 */
 		memcpy(atom, m_Atom, m_AtomCnt << 2);
-		_free(m_Atom, "node_main.cpp", 1302);
+		_free(m_Atom, "node_main.cpp", 1303); /* prototype 1302 */
 		m_Atom = atom;
 		m_AtomAlloc = m_AtomCnt;
 	}
 }
 
 /* @socom-skeleton body FreeAtom__Q23zdb5CNodeFv */
+/* release 0x229730: deviating; the allocation line tag 1311 (was 1310) */
 namespace zdb {
 void CNode::FreeAtom()
 	{
 		if (m_Atom)
 		{
-			_free(m_Atom, "node_main.cpp", 1310); /* the ELF's tag (0x22619c) */
+			_free(m_Atom, "node_main.cpp", 1311); /* the release's tag (0x22974c (release)); prototype 1310 */
 		}
 
 		m_Atom = NULL;
@@ -1294,47 +1291,23 @@ void zdb::CNode::SetDynamic(bool dynamic, bool children)
 }
 
 /* @socom-skeleton stub SetDynamicMotion__Q23zdb5CNodeFbb */
-void zdb::CNode::SetDynamicMotion(bool dynamic, bool children)
-{
-	/* 0x225e80: m_dynamic_motion on the node and, with `children`, on its children; their
-	   children recurse (the ELF unrolls one level) */
-	m_dynamic_motion = dynamic;
-
-	if (!children)
-		return;
-
-	for (CNodeVector::iterator it = m_child.begin(); it != m_child.end(); ++it)
-	{
-		CNode* child = *it;
-		child->m_dynamic_motion = dynamic;
-
-		for (CNodeVector::iterator gc = child->m_child.begin(); gc != child->m_child.end(); ++gc)
-			(*gc)->SetDynamicMotion(dynamic, children);
-	}
-}
+/* release: removed; no caller is left: SetDynamicLight's child loop, its only caller, now recurses into SetDynamicLight */
 
 /* @socom-skeleton body SetDynamicLight__Q23zdb5CNodeFbb */
+/* release 0x229430: deviating; the children get m_dynamic_light (bit 2 of +0x5c) and the grandchildren SetDynamicLight (were m_dynamic_motion and SetDynamicMotion) */
 namespace zdb {
 void CNode::SetDynamicLight(bool self_light, bool apply_to_children)
 	{
 		/* 0x225d50: m_dynamic_light (byte 0x5c bit 2, 0x225da0; was m_light_dynamic, bit 26,
-		   which nothing reads) on the node; with `apply_to_children` each child gets
-		   SetDynamicMotion, not SetDynamicLight (inlined at 0x225dac, the grandchildren call
-		   it at 0x225e08). ELF quirk kept: the children's dynamic light is not set. */
+		   which nothing reads) on the node and, with `apply_to_children`, on the subtree (the
+		   release inlines one level, 0x229494 (release), and recurses at 0x2294e8 (release)) */
 		m_dynamic_light = self_light;
 
-		if (apply_to_children)
-		{
-			auto child_iterator = m_child.begin();
-			while (child_iterator != m_child.end())
-			{
-				CNode* child = *child_iterator;
+		if (!apply_to_children)
+			return;
 
-				child->SetDynamicMotion(self_light, apply_to_children);
-
-				++child_iterator;
-			}
-		}
+		for (CNodeVector::iterator it = m_child.begin(); it != m_child.end(); ++it)
+			(*it)->SetDynamicLight(self_light, apply_to_children);
 	}
 }
 
@@ -1423,6 +1396,7 @@ void zdb::CNode::ReserveDI(int size)
 	}
 
 /* @socom-skeleton body AddDI__Q23zdb5CNodeFPQ23zdb3CDI */
+/* release 0x228cb0: deviating; compiler only; the flag word +0x9a written as a halfword (lhu / ori / sh; was lbu / and / or / sb) */
 namespace zdb {
 bool CNode::AddDI(CDI* di)
 	{
@@ -1452,6 +1426,7 @@ bool zdb::CNode::VisualEffectsTick(float dT, void *)
 }
 
 /* @socom-skeleton stub ApplyDecal__Q23zdb5CNodeFPQ23zdb5CNodefP6CPnt3DP6CPnt3DP6CPnt3DPQ23zdb10CTexHandlefP6CPnt3D */
+/* release 0x228a60: deviating; a sub-mesh visual (type 2) is no longer only remembered: it gets the new mesh decal 0x3264b0 (release) with its mesh (+0x6c) and matrix id (+0x68), and CVisual::ApplyDecalRender takes the position as a new third argument (0x228b60.. (release)); waiting for zVisual: both callees (the children are still not walked once a sub-mesh was seen) */
 void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CPnt3D *proj, CPnt3D *dir, zdb::CTexHandle *handle, float size, CPnt3D *up)
 {
 	/* 0x2253a0: a decal of the texture, size wide, at world position pos projected along
@@ -1480,6 +1455,9 @@ void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CP
 			if (!visual->m_apply_decals)
 				continue;
 
+			/* in the release a sub-mesh calls 0x3264b0 (release) here, with (submesh->m_mesh, &mtw,
+			   submesh->m_matrix_id, proj, opacity, dir, handle, &worldToUV), and the call
+			   below passes pos after instance; both wait for zVisual */
 			if (visual->m_vtype == 2)
 				submesh = visual;
 			else
@@ -1495,38 +1473,28 @@ void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CP
 }
 
 /* @socom-skeleton stub RemoveDecals__Q23zdb5CNodeFv */
-void zdb::CNode::RemoveDecals()
+/* release 0x228960: deviating; an instance id argument (guess: its name and type): the visuals' decals of that id go back to the pools (an instance node, type 2, uses its own m_vid unless the id is -1) and the children get the same id (was: each node its own m_vid; the prototype inlined one child level); CNode::DeleteChild and CWorld::RemoveDecals pass 0 */
+void zdb::CNode::RemoveDecals(int id)
 {
-	/* 0x2251d0: the decals of this node's instance of its visuals back to their pools,
-	   then the same for the subtree (the children's visuals in line, their children by
-	   recursion) */
-	for (CVisualVector::iterator it = m_visual.begin(); it != m_visual.end(); ++it)
+	/* 0x228960 (release): only a node with visuals looks at its type (0x22897c (release)) */
+	if (m_visual.size() != 0)
 	{
-		CVisual* visual = *it;
+		if (id != -1 && (u16)m_type == (u16)TYPE::INSTANCE)
+			id = m_vid;
 
-		if (visual->m_vtype == 1)
-			static_cast<CMesh*>(visual)->DereferenceDecals(m_vid);
-		else
-			visual->DereferenceDecals(m_vid);
+		for (CVisualVector::iterator it = m_visual.begin(); it != m_visual.end(); ++it)
+		{
+			CVisual* visual = *it;
+
+			if (visual->m_vtype == 1)
+				static_cast<CMesh*>(visual)->DereferenceDecals(id);
+			else
+				visual->DereferenceDecals(id);
+		}
 	}
 
 	for (CNodeVector::iterator it = m_child.begin(); it != m_child.end(); ++it)
-	{
-		CNode* child = *it;
-
-		for (CVisualVector::iterator vis = child->m_visual.begin(); vis != child->m_visual.end(); ++vis)
-		{
-			CVisual* visual = *vis;
-
-			if (visual->m_vtype == 1)
-				static_cast<CMesh*>(visual)->DereferenceDecals(child->m_vid);
-			else
-				visual->DereferenceDecals(child->m_vid);
-		}
-
-		for (CNodeVector::iterator sub = child->m_child.begin(); sub != child->m_child.end(); ++sub)
-			(*sub)->RemoveDecals();
-	}
+		(*it)->RemoveDecals(id);
 }
 
 /* @socom-skeleton stub ScrollTexture__Q23zdb5CNodeFPQ23zdb5CNodeffb */
@@ -1651,6 +1619,7 @@ zdb::CDynTexList * zdb::CNode::FindMeshTextures()
 }
 
 /* @socom-skeleton body Create__Q23zdb5CNodeFPCc */
+/* release 0x2282c0: deviating; the inline SetName's allocation line tags 967 / 968 (were 963 / 964) */
 namespace zdb {
 CNode* CNode::Create(const char* name)
 	{
@@ -1658,9 +1627,9 @@ CNode* CNode::Create(const char* name)
 		CNode* node = new CNode();
 
 		if (node->m_name != NULL && node->m_name != UNNAMED_NODE)
-			_free(node->m_name, "node_main.cpp", 0x3c3);
+			_free(node->m_name, "node_main.cpp", 967); /* prototype 963 (0x3c3) */
 
-		node->m_name = _strdup(name != NULL ? name : "Node", "node_main.cpp", 0x3c4);
+		node->m_name = _strdup(name != NULL ? name : "Node", "node_main.cpp", 968); /* prototype 964 */
 		return node;
 	}
 }
@@ -1700,19 +1669,20 @@ void zdb::CNode::SetBlendMode(const zdb::BLENDMODE &mode, bool unused, bool visu
 }
 
 /* @socom-skeleton body SetModelname__Q23zdb5CNodeFPCc */
+/* release 0x228030: deviating; the allocation line tags 2771 / 2774 (were 2759 / 2762) */
 namespace zdb {
 void CNode::SetModelname(const char* name)
 	{
 		if (m_modelname)
 		{
-			_free(m_modelname, "node_main.cpp", 2759); /* the ELF's tags (0x2248c4, 0x2248ec) */
+			_free(m_modelname, "node_main.cpp", 2771); /* the release's tags (0x228054, 0x22807c (release)); prototype 2759 */
 			m_modelname = NULL;
 		}
 
 		if (!name)
 			return;
 
-		m_modelname = _strdup(name, "node_main.cpp", 2762);
+		m_modelname = _strdup(name, "node_main.cpp", 2774); /* prototype 2762 */
 	}
 }
 

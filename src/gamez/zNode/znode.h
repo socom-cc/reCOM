@@ -290,7 +290,7 @@ public:
 		   +0x20 DeleteChildren, +0x24 FindChild(const char *), +0x28 FindChild(CNode *),
 		   +0x2c IsCell, +0x30 Read, +0x34 SetActive, +0x38 UpdateBBox, +0x3c UpdateBBoxFromDI.
 		   Overrides: CLight / CLightMap / CRenderMap _Copy, Read, SetActive, UpdateBBox (+ new
-		   _Write); CCell IsCell, UpdateBBox (+ new Copy); CWorld ReserveChildren, AddChild,
+		   _Write in the prototype; gone in the release); CCell IsCell, UpdateBBox (+ new Copy); CWorld ReserveChildren, AddChild,
 		   DeleteChild, DeleteChildren, Read (+ new AddLandmark, DeleteLandmark, FindLandmark);
 		   CModel Read. UpdateGrid, FindChild and SetActive were not virtual in the port, so a
 		   CNode * call never reached CLight::SetActive (the same body as CNode's) */
@@ -322,7 +322,6 @@ public:
 		zdb::CGridAtom * GetAtom(int);
 		void SetAtomCnt(int);
 		void SetDynamic(bool, bool);
-		void SetDynamicMotion(bool, bool);
 		void SetUseParentBBoxTree(bool);
 		void SetApplyDecals(bool);
 		void SetApplyMultipassEffects(bool);
@@ -330,7 +329,7 @@ public:
 		void ReserveDI(int);
 		static bool VisualEffectsTick(float, void *);
 		void ApplyDecal(zdb::CNode *, float, CPnt3D *, CPnt3D *, CPnt3D *, zdb::CTexHandle *, float, CPnt3D *);
-		void RemoveDecals();
+		void RemoveDecals(int id); /* release: the instance id argument (guess: name and type; 0x228960 (release)) */
 		void ScrollTexture(zdb::CNode *, float, float, bool);
 		bool SetDescendantDI(bool); /* bool: 0x224f30 */
 		bool SetDescendantVisuals(bool); /* bool: 0x224df0 */
@@ -340,28 +339,34 @@ public:
 		zdb::CSubMesh * GetSubMesh();
 		zdb::CVisual * GetFirstVisual();
 		static zdb::CNode * Delete(zdb::CNode *);
-		float GetClosestNode(const CPnt3D *, const CPnt3D *, float, float, float, float);
 		/* @socom-skeleton end Q23zdb5CNode */
 	};
 
 	/* A node extension: callbacks only (DWARF CNodeEx is 4 bytes, the vptr; no base). The
-	 * virtuals are in the order of __vt__Q23zdb7CNodeEx (0x471960), which has no dtor slot. */
+	 * virtuals are in the order of __vt__Q23zdb7CNodeEx (0x471960), which has no dtor slot.
+	 * release: 3 slots at 0x4892a0 (release) (was 7): OnWeaponHit, OnAction and a new third
+	 * one; OnMove, OnDelete, OnCopy, OnDoubleClick and OnSelect are gone (CNode's setters no
+	 * longer call OnMove). OnWeaponHit and OnAction return int in both executables
+	 * (`li v0,-1` 0x1cfea0, 0x1d0750 (release); `move v0,zero` 0x1cfeb0, 0x1d0760 (release));
+	 * they were declared void (corrected on the way). The bodies are emitted with
+	 * zanim_anim.cpp (zAnim's rows). */
 	class CNodeEx
 	{
 	public:
-		virtual void OnWeaponHit(CNode* node, IntersectStruct* intersection, CZProjectile* projectile) {}
-		virtual void OnAction(CNode* node, void* action) {}
-		virtual void OnMove(CNode* node) {}
-		virtual void OnDelete(CNode* node) {}
-		virtual void OnCopy(CNode* node, CNode* other) {}
-		virtual void OnDoubleClick(CNode* node) {}
-		virtual void OnSelect(CNode* node, bool selected) {}
+		virtual int OnWeaponHit(CNode* node, IntersectStruct* intersection, CZProjectile* projectile) { return -1; }
+		virtual int OnAction(CNode* node, void* action) { return 0; }
+		/* new in the release: a virtual at +0x10 (0x1d0770 (release), returns false); CZAnimEx
+		   overrides it (0x1c9770 (release): its health > 0). guess: the name (name sheet row
+		   26, `ok` empty), the bool return and no arguments (neither body reads one) */
+		virtual bool IsAlive() { return false; } /* release: new member; vtable slot +0x10 */
 	};
 }
 
 /* free functions of node_world.cpp (CZSealBody::AddDIPolys uses them) */
 void SetDIBBox(zdb::CNode *node, const CBBox *box, bool update); /* 0x22c420 */
 void SetMaterial(zdb::CNode *node, int material); /* 0x22c3c0 */
+/* new in the release (0x235620 (release), node_wave.cpp): a vertex unpack for CVisual::ApplyDecal (zVisual); guess: the name */
+void fn_00235620(const s16 *vertex, const f32 *offset, f32 *out);
 /* @socom-skeleton body SetActive__Q23zdb5CNodeFb */
 /* held from src/gamez/zNode/node_main.cpp:671 */
 namespace zdb {

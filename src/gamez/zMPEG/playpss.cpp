@@ -40,9 +40,12 @@
  * by a PATH3 DMA chain. */
 
 #include "gamez/zMPEG/zmpeg.h"
-#include "gamez/zSystem/zsys.h" /* _malloc, _free */
+#include "gamez/zSystem/zsys.h" /* _malloc, _free, zSys.timerTicksPerSecond */
+#include "gamez/zVideo/zvid.h" /* zVid.vidMode */
+#include "gamez/zInput/zinput.h" /* CInput::Tick, CInput::m_pads (playPss) */
 #include <libgraph.h> /* sceGsResetGraph, sceGsSyncV, sceGsSyncPath, sceGsDispEnv */
 #include <eeregs.h> /* T0_COUNT, D4_* */
+#include <setjmp.h> /* setjmp, longjmp (tickPss, errorCallback) */
 #include <string.h> /* memcpy */
 
 extern unsigned char BlockingPSSPlayback; /* zmpeg.cpp (0x4767d8) */
@@ -56,7 +59,7 @@ int errorCallback(sceMpeg *, sceMpegCbData *, void *);
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub doAudio */
-static bool doAudio = 1;
+/* release: removed; doAudio (0x475464): every test of it is gone, the PCM always plays */
 
 /* @socom-skeleton stub _Max_Height */
 int _Max_Height = 480;
@@ -70,8 +73,15 @@ static int isStarted;
 /* @socom-skeleton stub fileRead */
 static int (*fileRead)(void *, int);
 
+/* new in the release at 0x48e708 (release), inside fileRead's data-map row: the blocking
+ * player's read-ahead budget in T0 ticks per picture, (int)(width * height * 0.000151)
+ * from the first picture (tickPss), used by backgroundCallback. guess: the name */
+static int readAheadTicks;
+
 /* @socom-skeleton stub OKtoFillBuff */
-unsigned char OKtoFillBuff;
+/* release: removed; OKtoFillBuff (0x476800): fillBuff no longer reads it; its two writers store to the byte 0x48e70c (release) instead */
+/* release 0x48e70c: new; the byte backgroundCallback sets (0x3512d0 (release)) and tickPss clears (0x3519e0 (release)) as they set and cleared OKtoFillBuff; nothing reads it. guess: the name */
+static unsigned char fillAllowed;
 
 /* @socom-skeleton stub gFrameCount */
 static int gFrameCount;
@@ -97,8 +107,17 @@ static unsigned char *demuxBuffPresent;
 /* @socom-skeleton stub demuxBuffFuture */
 static unsigned char *demuxBuffFuture;
 
+/* new in the release at 0x48e730 (release), inside demuxBuffFuture's data-map row: the
+ * stop flag. startPss clears it; stopPss, tickPss's decoder-error path and pad button
+ * 0x40 during playPss set it; testdonePss returns it. guess: the name */
+static unsigned char stopRequested;
+
 /* @socom-skeleton stub dbp */
 static unsigned int dbp[2];
+
+/* new in the release at 0x48e740 (release), inside dbp's data-map row: T0 ticks per
+ * frame, zSys.timerTicksPerSecond / 30 (playPss's DTV480P frame wait). guess: the name */
+static unsigned int ticksPerFrame;
 
 /* @socom-skeleton stub audioDec */
 static AudioDec audioDec;
@@ -111,7 +130,15 @@ static unsigned char muxBuff[16384];
 #endif
 
 /* @socom-skeleton stub disp */
-static sceGsDispEnv disp;
+/* release 0x568740: deviating; a jmp_buf where disp was (playPss keeps its display on the stack): tickPss's setjmp, errorCallback's longjmp */
+static jmp_buf jmpbuf;
+
+/* release 0x568840: new; one black 16x16 PSMCT32 macroblock (256 words 0x80000000) that startPss writes uncached and loads over the whole frame buffer (0x351c88 (release)). guess: the name */
+#ifdef SOCOM_PORT
+static unsigned int blackBlock[256] __attribute__((aligned(64))); /* port: the GIF DMA reads it */
+#else
+static unsigned int blackBlock[256];
+#endif
 
 /* the PATH3 chain for the second frame buffer follows the first in path3tag (half of the
  * area CMPEG::Init sizes: ((Max_Height / 16 * 240 + 10) * 4 + 63) / 64 * 512 bytes) */
@@ -126,43 +153,42 @@ static inline unsigned char *Uncached(unsigned char *p)
 }
 
 /* @socom-skeleton stub initPssAudio__FP12playPssRsrcs */
-void initPssAudio(playPssRsrcs *rsrcs)
-{
-	/* 0x335670 */
-	if (doAudio)
-	{
-		audioDecCreate(&audioDec, rsrcs->audioBuff, rsrcs->audioBuffSize, rsrcs->iopBuffSize);
-		isStarted = 0;
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("MPEG: PCM decoder: IOP buffer 0x%x (%d bytes)", audioDec.iopBuff, rsrcs->iopBuffSize);
-#endif
-	}
-}
+/* release: removed; inlined into startPss (the PCM decoder created there); CMPEG::Init no longer calls it */
 
 /* @socom-skeleton stub uninitPssAudio__Fv */
+/* release 0x351e50: deviating; no doAudio test (a tail call) */
 void uninitPssAudio()
 {
 	/* 0x335640 */
-	if (doAudio)
-		audioDecDelete(&audioDec);
+	audioDecDelete(&audioDec);
 }
 
 /* @socom-skeleton stub startPss__FP7sceMpegPFPvi_iP12playPssRsrcsUiUi */
+/* release 0x351c30: deviating; no display set-up or GS reset (playPss's now); the stop flag cleared; the PCM decoder created here (initPssAudio's work); the frame buffer cleared to black (fn_003520d0, loadImage) before the decoder */
 sceMpeg* startPss(sceMpeg *mp, int (*read)(void *, int), playPssRsrcs *rsrcs, unsigned int dbp0, unsigned int dbp1)
 {
-	/* 0x335440: decoder and callbacks, the video ring, the first reads (until the demuxer
-	 * takes no more); a blocking player also sets up its own display */
+	/* 0x335440: the PCM decoder, the frame buffer cleared to black (one macroblock
+	 * repeated over 640 x 2 * _Max_Height), decoder and callbacks, the video ring, the
+	 * first reads (until the demuxer takes no more) */
 	dbp[0] = dbp0;
 	dbp[1] = dbp1;
-
-	if (BlockingPSSPlayback)
-	{
-		sceGsResetGraph(0, SCE_GS_INTERLACE, SCE_GS_NTSC, SCE_GS_FIELD);
-		sceGsResetPath();
-	}
-
+	stopRequested = 0;
 	path3tag = rsrcs->path3tag;
 	sceMpegInit();
+	audioDecCreate(&audioDec, rsrcs->audioBuff, rsrcs->audioBuffSize, rsrcs->iopBuffSize);
+	isStarted = 0;
+#ifdef SOCOM_PORT
+	SOCOM_PORT_TRACE("MPEG: PCM decoder: IOP buffer 0x%x (%d bytes)", audioDec.iopBuff, rsrcs->iopBuffSize);
+#endif
+
+	unsigned int* block = (unsigned int*)Uncached((unsigned char*)blackBlock);
+
+	for (int i = 0; i < 256; i++)
+		block[i] = 0x80000000;
+
+	fn_003520d0(path3tag, blackBlock, 640, _Max_Height * 2, 0);
+	loadImage(path3tag);
+	sceGsSyncPath(0, 0);
 	sceMpegCreate(mp, rsrcs->mpegBuff, rsrcs->mpegBuffSize);
 	sceMpegAddStrCallback(mp, sceMpegStrM2V, 0, (sceMpegCallback)videoCallback, NULL);
 	sceMpegAddStrCallback(mp, sceMpegStrPCM, 0, (sceMpegCallback)audioCallback, NULL);
@@ -177,36 +203,30 @@ sceMpeg* startPss(sceMpeg *mp, int (*read)(void *, int), playPssRsrcs *rsrcs, un
 	demuxBuffPast = demuxBuff + 16;
 	demuxBuffFuture = demuxBuff + 16;
 
-	while (fillBuff(mp, 1))
+	while (fillBuff(mp, 1)) /* inline in the release */
 		;
-
-	if (BlockingPSSPlayback)
-	{
-		sceGsSetDefDispEnv(&disp, 0, 640, (short)_Display_Height, 0, 0);
-
-		if (_Display_Height < _Max_Height)
-		{
-			/* DISPFB.DBY: the middle _Display_Height lines */
-			unsigned int hi = (unsigned int)(disp.dispfb >> 32);
-			hi = (hi & 0xffc007ff) | (((_Max_Height - _Display_Height) / 2) & 0x7ff) << 11;
-			disp.dispfb = (disp.dispfb & 0xffffffffULL) | (unsigned long long)hi << 32;
-		}
-
-		/* DISPFB.FBW = 10 (640 pixels) */
-		disp.dispfb = (disp.dispfb & ~0x7e00ULL) | 0x1400;
-		sceGsPutDispEnv(&disp);
-	}
 
 	return mp;
 }
 
 /* @socom-skeleton stub tickPss__FP7sceMpegP12playPssRsrcsUi */
+/* release 0x3519b0: deviating; setjmp first: a decoder error (errorCallback's longjmp) sets the stop flag, resets the PCM, resets and deletes the decoder and returns 0; the read-ahead budget from the first picture; the second tags loaded whenever fbp is not dbp[0]; no doAudio test */
 int tickPss(sceMpeg *mp, playPssRsrcs *rsrcs, unsigned int fbp)
 {
 	/* 0x335220: decode the next picture, load it into frame buffer fbp (the tags are built
 	 * on the first picture, the picture centred in _Display_Height on whole 32-line page
 	 * rows), then move PCM to the IOP and start it once the IOP buffer is full */
-	OKtoFillBuff = 0;
+	fillAllowed = 0;
+
+	if (setjmp(jmpbuf) != 0)
+	{
+		stopRequested = 1;
+		audioDecReset(&audioDec);
+		isStarted = 0;
+		sceMpegReset(mp);
+		sceMpegDelete(mp);
+		return 0;
+	}
 
 	while (sceMpegGetPicture(mp, rsrcs->rgb32, _Max_Height / 16 * 40) < 0)
 		;
@@ -221,6 +241,7 @@ int tickPss(sceMpeg *mp, playPssRsrcs *rsrcs, unsigned int fbp)
 
 		setLoadImageTags(path3tag, rsrcs->rgb32, mp->width, mp->height, dbp[0] + offset);
 		setLoadImageTags(SecondTags(), rsrcs->rgb32, mp->width, mp->height, dbp[1] + offset);
+		readAheadTicks = (int)(0.000151f /* 0x391e55c1 */ * ((float)mp->width * (float)mp->height));
 	}
 
 	gFrameCount = mp->frameCount;
@@ -228,75 +249,129 @@ int tickPss(sceMpeg *mp, playPssRsrcs *rsrcs, unsigned int fbp)
 
 	if (fbp == dbp[0])
 		loadImage(path3tag);
-	else if (fbp == dbp[1])
+	else
 		loadImage(SecondTags());
 
-	if (doAudio)
-	{
-		audioDecSendToIOP(&audioDec);
+	audioDecSendToIOP(&audioDec);
 
-		if (!isStarted && audioDecIsPreset(&audioDec))
-		{
-			audioDecStart(&audioDec);
-			isStarted = 1;
+	if (!isStarted && audioDecIsPreset(&audioDec))
+	{
+		audioDecStart(&audioDec);
+		isStarted = 1;
 #ifdef SOCOM_PORT
-			SOCOM_PORT_TRACE("MPEG: PCM start at picture %d (IOP buffer 0x%x, %d bytes sent)", mp->frameCount, audioDec.iopBuff, audioDec.totalBytesSent);
+		SOCOM_PORT_TRACE("MPEG: PCM start at picture %d (IOP buffer 0x%x, %d bytes sent)", mp->frameCount, audioDec.iopBuff, audioDec.totalBytesSent);
 #endif
-		}
 	}
 
 	return 0;
 }
 
 /* @socom-skeleton stub testdonePss__FP7sceMpeg */
+/* release 0x351970: deviating; done also when the stop flag is set */
 unsigned char testdonePss(sceMpeg *mp)
 {
 	/* 0x335200 */
+	if (stopRequested)
+		return 1;
+
 	return sceMpegIsEnd(mp) != 0;
 }
 
 /* @socom-skeleton stub stopPss__FP7sceMpeg */
+/* release 0x351920: deviating; sets the stop flag; no doAudio test */
 void stopPss(sceMpeg *mp)
 {
 	/* 0x3351b0 */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MPEG: stop: %d PCM bytes demuxed, %d sent to the IOP", audioDec.totalBytes, audioDec.totalBytesSent);
 #endif
-	if (doAudio)
-	{
-		audioDecReset(&audioDec);
-		isStarted = 0;
-	}
-
+	stopRequested = 1;
+	audioDecReset(&audioDec);
+	isStarted = 0;
 	sceMpegReset(mp);
 	sceMpegDelete(mp);
 }
 
 /* @socom-skeleton stub playPss__FPFPvi_iP12playPssRsrcs */
-void playPss(int (*read)(void *, int), playPssRsrcs *rsrcs)
+/* release 0x351680: deviating; takes the decoder CMPEG::Run started (no allocation, start, reset or free here, so the file string @858 "playpss.cpp" (0x45bc18) of its _malloc / _free tags is gone; read unused); its own display (640 x 448, FBW 10; DTV480P: DISPLAY.DY + 18) flipped between FBP 0 and 140 each picture; per picture tickPss, CMPEG::IdleTick, the vsync wait (DTV480P: until T0 reaches a frame's ticks), T0 cleared, the display put, CInput::Tick(1/30); pad button 0x40 stops; until stopped or the end */
+void playPss(sceMpeg *mp, int (*read)(void *, int), playPssRsrcs *rsrcs)
 {
-	/* 0x3350b0: the whole movie in one call (BlockingPSSPlayback) */
-	sceMpeg* mp = (sceMpeg*)_malloc(72, "playpss.cpp", 354);
-	startPss(mp, read, rsrcs, 0, 0);
+	/* 0x3350b0, 0x351680 (release): the whole movie in one call (BlockingPSSPlayback,
+	 * from CMPEG::Tick) */
+	(void)read;
+	ticksPerFrame = zSys.timerTicksPerSecond / 30;
+	sceGsDispEnv disp;
+	int odd = 1;
+	sceGsSetDefDispEnv(&disp, 0, 640, 448, 0, 0);
 
-	while (sceGsSyncV(0) == 1)
-		;
-
-	while (!sceMpegIsEnd(mp))
-		tickPss(mp, rsrcs, 1);
-
-	if (doAudio)
+	if (zVid.vidMode == ZVID_MODE_DTV480P)
 	{
-		audioDecReset(&audioDec);
-		isStarted = 0;
+		/* DISPLAY.DY (bits 12-22) + 18 */
+		unsigned int lo = (unsigned int)disp.display;
+		lo = (lo & 0xff800fff) | ((((lo >> 12) & 0x7ff) + 18) & 0x7ff) << 12;
+		disp.display = (disp.display & ~0xffffffffULL) | lo;
 	}
 
-	sceMpegReset(mp);
-	sceMpegDelete(mp);
-	_free(mp, "playpss.cpp", 373);
+	/* DISPFB.FBW = 10 (640 pixels) */
+	disp.dispfb = (disp.dispfb & ~0x7e00ULL) | 0x1400;
+	sceGsPutDispEnv(&disp);
+
+	if (zVid.vidMode == ZVID_MODE_DTV480P)
+	{
+		do
+			sceGsSyncV(0);
+		while (*T0_COUNT < ticksPerFrame);
+	}
+	else
+	{
+		while (sceGsSyncV(0) == 1)
+			;
+	}
+
+	*T0_COUNT = 0;
+
+	while (!stopRequested && !sceMpegIsEnd(mp))
+	{
+		unsigned int page = odd * 140;
+
+		/* DISPFB.FBP: the other buffer */
+		if (odd != 0)
+		{
+			disp.dispfb = (disp.dispfb & ~0x1ffULL) | 140;
+			odd = 0;
+		}
+		else
+		{
+			disp.dispfb = disp.dispfb & ~0x1ffULL;
+			odd = 1;
+		}
+
+		tickPss(mp, rsrcs, page << 5);
+		CMPEG::IdleTick();
+
+		if (zVid.vidMode == ZVID_MODE_DTV480P)
+		{
+			do
+				sceGsSyncV(0);
+			while (*T0_COUNT < ticksPerFrame);
+		}
+		else
+		{
+			while (sceGsSyncV(0) == 1)
+				;
+		}
+
+		*T0_COUNT = 0;
+		sceGsPutDispEnv(&disp);
+		CInput::Tick(0.0333333351f /* 0x3d088889, 1/30 */);
+
+		if (CInput::m_pads[0]->m_Data & 0x40 /* the cross button (m_Data +0xe8 in the release CPad) */)
+			stopRequested = 1;
+	}
 }
 
 /* @socom-skeleton stub videoCallback__FP7sceMpegP16sceMpegCbDataStrPv */
+/* release 0x351560: deviating; an empty ring (Present == Past == Future) has the whole ring as room (was none) */
 int videoCallback(sceMpeg *, sceMpegCbDataStr *str, void *)
 {
 	/* 0x334fb0: append the video payload to the ring (uncached: the IPU DMA reads it);
@@ -305,6 +380,9 @@ int videoCallback(sceMpeg *, sceMpegCbDataStr *str, void *)
 
 	if (room < 0)
 		room += demuxBuffSize;
+
+	if (room == 0 && demuxBuffPresent == demuxBuffFuture)
+		room = demuxBuffSize;
 
 	if ((unsigned int)room < str->len)
 		return 0;
@@ -327,13 +405,11 @@ int videoCallback(sceMpeg *, sceMpegCbDataStr *str, void *)
 }
 
 /* @socom-skeleton stub audioCallback__FP7sceMpegP16sceMpegCbDataStrPv */
+/* release 0x351480: deviating; no doAudio test */
 int audioCallback(sceMpeg *, sceMpegCbDataStr *str, void *)
 {
 	/* 0x334ec0: the PCM payload after its 4-byte sub-stream header into audioDec. ELF
 	 * quirk kept: the header is stripped from the record before the room test. */
-	if (!doAudio)
-		return 1;
-
 	unsigned char* ptr0;
 	unsigned char* ptr1;
 	int len0;
@@ -362,6 +438,7 @@ int audioCallback(sceMpeg *, sceMpegCbDataStr *str, void *)
 }
 
 /* @socom-skeleton stub nodataCallback__FP7sceMpegP13sceMpegCbDataPv */
+/* release 0x3512f0: deviating; source unchanged; fillBuff(mp, 1) inline, without the end-of-stream exit fillBuff dropped */
 int nodataCallback(sceMpeg *mp, sceMpegCbData *, void *)
 {
 	/* 0x334d80: the decoder wants bitstream - read and demultiplex until 4 KB are in the
@@ -406,48 +483,48 @@ int nodataCallback(sceMpeg *mp, sceMpegCbData *, void *)
 }
 
 /* @socom-skeleton stub backgroundCallback__FP7sceMpegP13sceMpegCbDataPv */
+/* release 0x351220: deviating; a blocking player reads ahead for the budget from now (T0 at entry + readAheadTicks; was up to H-blank 480), fillBuff(mp, 0) inline */
 int backgroundCallback(sceMpeg *mp, sceMpegCbData *, void *)
 {
-	/* 0x334d20: while the decoder waits - a blocking player reads ahead up to H-blank 480;
-	 * otherwise CMPEG::IdleTick may read ahead this frame */
+	/* 0x334d20: while the decoder waits - a blocking player reads ahead for the picture's
+	 * budget; otherwise the (unread) fill byte is set */
 	if (BlockingPSSPlayback)
 	{
-		while (*T0_COUNT < 480)
+		unsigned int until = *T0_COUNT + readAheadTicks;
+
+		while (*T0_COUNT < until)
 			fillBuff(mp, 0);
 	}
 	else
 	{
-		OKtoFillBuff = 1;
+		fillAllowed = 1;
 	}
 
 	return 1;
 }
 
 /* @socom-skeleton stub errorCallback__FP7sceMpegP13sceMpegCbDataPv */
+/* release 0x3511f0: deviating; a decoder error jumps back into tickPss (longjmp, was a plain return) */
 int errorCallback(sceMpeg *, sceMpegCbData *, void *)
 {
 	/* 0x334d10 */
+	longjmp(jmpbuf, 1);
 	return 1;
 }
 
 /* @socom-skeleton stub fillBuff__FP7sceMpegi */
+/* release 0x351150: deviating; no end-of-stream and no fill-allowed exits */
 int fillBuff(sceMpeg *mp, int blocking)
 {
 	/* 0x334c40: demultiplex what is left of the last 16 KB read, else read the next 16 KB
-	 * (blocking: until the read returns data; otherwise only once the decoder has called
-	 * back this frame). Returns the bytes the demuxer took. ELF quirk kept: a blocking
-	 * fill at the end of the file reads forever (the decoder ends before that). */
-	if (sceMpegIsEnd(mp))
-		return 0;
-
-	if (!blocking && !OKtoFillBuff)
-		return 0;
-
+	 * (blocking: until the read returns data; otherwise once). Returns the bytes the
+	 * demuxer took. ELF quirk kept: a blocking fill at the end of the file reads forever
+	 * (the decoder ends before that). */
 	unsigned char* data;
 
 	if (muxBuffFullness != 0)
 	{
-		data = muxBuff + sizeof(muxBuff) - muxBuffFullness; /* ELF: &disp - muxBuffFullness */
+		data = muxBuff + sizeof(muxBuff) - muxBuffFullness; /* ELF: &disp - muxBuffFullness (&jmpbuf in the release) */
 	}
 	else
 	{

@@ -77,7 +77,7 @@ public:
 	static Container m_actions;
 	/* @socom-skeleton decl 11CNodeAction */
 public:
-	virtual void OnAction(zdb::CNode *, void *);
+	virtual int OnAction(zdb::CNode *, void *);
 	static const char * GetActionType(CNodeAction::ACTION_TYPE); /* port: static (0x1ff840 takes the type in a0) */
 	static void Reset();
 	static CNodeAction * FindActionByValve(const CValve *);

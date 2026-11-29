@@ -14,13 +14,15 @@
 #include "gamez/zMPEG/zmpeg.h"
 #include "gamez/zSystem/zsys.h" /* zSys.isCdBoot */
 #include "gamez/zUtil/util_systemio.h" /* CFileIO::PS2FileName, CFileCD */
-#include <989snd.h> /* snd_DoExternCall, snd_StreamSafeCdSync */
+#include <libcdvd.h> /* sceCdDiskReady, sceCdSt* (the release's stream calls) */
 #include <sifdev.h> /* sceOpen ... sceSifAllocIopHeap */
 #include <eeregs.h> /* D2_CHCR, D2_QWC, D2_TADR */
 
-/* 'dstr': the disc's 989DSTRM.IRX, reached through 989snd's extern call (cmd 0 init,
- * 1 open at a sector, 2 seek to a sector, 4 close, 5 read sectors into EE memory) */
-#define STR_EXTERN_ID 0x64737472
+/* The disc stream: the prototype reached the disc's 989DSTRM.IRX through 989snd's extern
+ * call ('dstr': cmd 0 init, 1 open at a sector, 2 seek to a sector, 4 close, 5 read sectors
+ * into EE memory); the release calls SCE libcdvd's CD stream functions instead
+ * (sceCdStInit 0x16f008, sceCdStStart 0x16f038, sceCdStSeek 0x16f0a0, sceCdStStop 0x16f0d0,
+ * sceCdStRead 0x16f108 (release); name sheet 2 rows 443-448), with the same arguments */
 
 /* port: no DWARF type; the 20-byte infile (0x530c70) as strFileOpen (0x335b10) uses it */
 struct _strfile
@@ -39,31 +41,31 @@ static int nonBlockReadReq;
 static _strfile infile;
 
 /* @socom-skeleton stub strFileOpen__FPCc */
+/* release 0x352270: deviating; the disc stream through libcdvd (sceCdDiskReady, sceCdStInit, sceCdStStart; were snd_StreamSafeCdSync and 989dstrm's extern calls 0 / 1); no streaming flag here (CMPEG::Run sets it) */
 unsigned char strFileOpen(const char *name)
 {
-	/* 0x335b10: from the disc the movie streams through 989dstrm (an 80-sector IOP
-	 * buffer); otherwise an ordinary non-blocking IOP file */
+	/* 0x335b10: from the disc the movie streams (an 80-sector IOP buffer in 5 banks);
+	 * otherwise an ordinary non-blocking IOP file */
 	char path[1024];
 	CFileIO::PS2FileName(name, path, true);
 
 	if (zSys.isCdBoot)
 	{
 		infile.isCd = 1;
-		snd_StreamSafeCdSync(0);
+		sceCdDiskReady(0);
 		infile.iopBuff = sceSifAllocIopHeap(0x28010);
-		snd_DoExternCall(STR_EXTERN_ID, 0, 80, 5, ((int)infile.iopBuff + 15) & ~15, 0, 0);
+		sceCdStInit(80, 5, (void*)(((int)infile.iopBuff + 15) & ~15));
 		infile.toc = CFileCD::Find(path);
 
 		if (infile.toc == NULL)
 			return 0;
 
 		infile.size = infile.toc->sectorSize;
-		unsigned char status[3];
-		status[0] = 0;
-		status[1] = 0;
-		status[2] = 0;
-		snd_DoExternCall(STR_EXTERN_ID, 1, infile.toc->startSector, (int)status, 0, 0, 0);
-		CFileCD::m_streamingActive = 1;
+		sceCdRMode mode;
+		mode.trycount = 0;
+		mode.spindlctrl = 0;
+		mode.datapattern = 0;
+		sceCdStStart(infile.toc->startSector, &mode);
 		return 1;
 	}
 
@@ -97,6 +99,7 @@ unsigned char strFileOpen(const char *name)
 }
 
 /* @socom-skeleton stub strFileRewind__Fv */
+/* release 0x352200: deviating; the disc stream seeks through sceCdStSeek (was 989dstrm's extern call 2) */
 unsigned char strFileRewind()
 {
 	/* 0x335a80: back to the first sector / byte. ELF quirk kept: a failed seek closes
@@ -104,7 +107,7 @@ unsigned char strFileRewind()
 	int result;
 
 	if (zSys.isCdBoot)
-		result = snd_DoExternCall(STR_EXTERN_ID, 2, infile.toc->startSector, 0, 0, 0, 0);
+		result = sceCdStSeek(infile.toc->startSector);
 	else
 		result = sceLseek(infile.fd, 0, SCE_SEEK_SET);
 
@@ -118,33 +121,33 @@ unsigned char strFileRewind()
 }
 
 /* @socom-skeleton stub strFileClose__Fv */
+/* release 0x3521b0: deviating; the disc stream stops through sceCdStStop (was 989dstrm's extern call 4); no streaming flag here (CMPEG::End clears it) */
 unsigned char strFileClose()
 {
 	/* 0x335a10 */
 	if (infile.isCd)
 	{
-		snd_DoExternCall(STR_EXTERN_ID, 4, 0, 0, 0, 0, 0);
+		sceCdStStop();
 		sceSifFreeIopHeap(infile.iopBuff);
-		CFileCD::m_streamingActive = 0;
 	}
 	else
 	{
 		sceClose(infile.fd);
-		CFileCD::m_streamingActive = 0;
 	}
 
 	return 1;
 }
 
 /* @socom-skeleton stub strFileRead__FPvi */
+/* release 0x352110: deviating; the disc stream reads through sceCdStRead, mode 0 (was 989dstrm's extern call 5); the sector count a signed shift */
 int strFileRead(void *buf, int size)
 {
-	/* 0x335960: whole sectors from 989dstrm (what it has buffered; 0 while it waits), or
-	 * one non-blocking IOP read: 0 until the request has finished, then the size */
+	/* 0x335960: whole sectors from the stream (what it has buffered; 0 while it waits),
+	 * or one non-blocking IOP read: 0 until the request has finished, then the size */
 	if (infile.isCd)
 	{
-		int status;
-		return snd_DoExternCall(STR_EXTERN_ID, 5, (unsigned int)size >> 11, (int)buf, 0, (int)&status, 0) << 11;
+		u32 error;
+		return sceCdStRead(size >> 11, (u32*)buf, 0, &error) << 11;
 	}
 
 	if (!nonBlockReadReq)
@@ -170,17 +173,24 @@ void setLoadImageTags(unsigned int *tags, void *image, int width, int height, un
 	setLoadImageTagsYX(tags, image, 1024, width, height, dbp);
 }
 
+/* release 0x3520d0: new; guess: fn_003520d0 (name sheet row 317, not decided; zMPEG.md proposed setFillImageTags) */
+void fn_003520d0(unsigned int *tags, void *image, int width, int height, unsigned int dbp)
+{
+	/* one macroblock repeated over the area (step 0): startPss's black frame buffer */
+	setLoadImageTagsYX(tags, image, 0, width, height, dbp);
+}
+
 /* @socom-skeleton stub setLoadImageTagsYX__FPUiPviiiUi */
+/* release 0x351e90: deviating; no _Display_Height clip: every macroblock row is loaded, EOP on the last row of the last column */
 void setLoadImageTagsYX(unsigned int *tags, void *image, int step, int width, int height, unsigned int dbp)
 {
 	/* 0x3356e0: a GIF DMA chain (written uncached) that loads the picture's 16x16
 	 * macroblocks into the frame buffer at dbp (width 640, PSMCT32): BITBLTBUF/TRXREG,
 	 * then per macroblock TRXPOS/TRXDIR and an IMAGE tag with a REF to its 1024 bytes.
-	 * Macroblocks are column-major (x outer, y inner); rows at or below
-	 * _Display_Height are skipped; EOP on the last one, then DMA END. */
+	 * Macroblocks are column-major (x outer, y inner); EOP on the last one, then DMA
+	 * END. Step 0 repeats one macroblock over the area. */
 	int mbw = width >> 4;
 	int mbh = height >> 4;
-	int dispRows = _Display_Height >> 4;
 	unsigned int* p = (unsigned int*)(((unsigned int)tags & 0x0fffffff) | 0x20000000);
 	unsigned char* src = (unsigned char*)image;
 
@@ -202,31 +212,27 @@ void setLoadImageTagsYX(unsigned int *tags, void *image, int step, int width, in
 	{
 		for (int y = 0; y < mbh; y++)
 		{
-			if (y < dispRows)
-			{
-				int lastRow = (mbh < dispRows ? mbh : dispRows) - 1;
-				int eop = (y == lastRow && x == mbw - 1) ? 1 : 0;
-				unsigned int addr = ((unsigned int)src & 0x0fffffff) & ~15u;
+			int eop = (y == mbh - 1 && x == mbw - 1) ? 1 : 0;
+			unsigned int addr = ((unsigned int)src & 0x0fffffff) & ~15u;
 
-				*(unsigned long long*)&p[0] = 0x10000004;            /* DMA CNT, 4 qw */
-				p[4] = 2;
-				p[5] = 0x10000000;                                   /* GIF A+D, NLOOP 2 */
-				p[6] = 0xe;
-				p[7] = 0;
-				*(unsigned long long*)&p[8] = (unsigned long long)(x * 16) << 32 | (unsigned long long)(y * 16) << 48; /* TRXPOS */
-				p[10] = 0x51;
-				p[11] = 0;
-				p[12] = 0;
-				p[13] = 0;                                           /* TRXDIR host -> local */
-				p[14] = 0x53;
-				p[15] = 0;
-				p[16] = eop << 15 | 0x40;                            /* GIF IMAGE, NLOOP 64 */
-				p[17] = 0x08000000;
-				p[18] = 0;
-				p[19] = 0;
-				*(unsigned long long*)&p[20] = (unsigned long long)addr << 32 | 0x30000040; /* DMA REF, 64 qw */
-				p += 24;
-			}
+			*(unsigned long long*)&p[0] = 0x10000004;            /* DMA CNT, 4 qw */
+			p[4] = 2;
+			p[5] = 0x10000000;                                   /* GIF A+D, NLOOP 2 */
+			p[6] = 0xe;
+			p[7] = 0;
+			*(unsigned long long*)&p[8] = (unsigned long long)(x * 16) << 32 | (unsigned long long)(y * 16) << 48; /* TRXPOS */
+			p[10] = 0x51;
+			p[11] = 0;
+			p[12] = 0;
+			p[13] = 0;                                           /* TRXDIR host -> local */
+			p[14] = 0x53;
+			p[15] = 0;
+			p[16] = eop << 15 | 0x40;                            /* GIF IMAGE, NLOOP 64 */
+			p[17] = 0x08000000;
+			p[18] = 0;
+			p[19] = 0;
+			*(unsigned long long*)&p[20] = (unsigned long long)addr << 32 | 0x30000040; /* DMA REF, 64 qw */
+			p += 24;
 
 			src += step;
 		}

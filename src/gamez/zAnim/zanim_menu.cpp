@@ -362,7 +362,7 @@ void UiApplyStickPreset(CPad* pad)
 	theUIVarManager.Add("STICK_ACCELERATION", NULL, (UIVAR_LONGEVITY)1);
 	theUIVarManager.Add("STICK_DEADZONE", NULL, (UIVAR_LONGEVITY)1);
 	UiSetRealVar("STICK_SENSITIVITY", pad->GetSensitivity(1));
-	UiSetRealVar("STICK_ACCELERATION", pad->GetAcceleration(1));
+	UiSetRealVar("STICK_ACCELERATION", 1.0f - pad->m_stickType[1].m_inertia); /* port: compile only (zInput, release): CPad::GetAcceleration is gone; the release reads 1 - the stick's inertia here (pad +0x1ec) */
 	UiSetRealVar("STICK_DEADZONE", pad->GetDeadZone(1) - 0.02f);
 }
 }

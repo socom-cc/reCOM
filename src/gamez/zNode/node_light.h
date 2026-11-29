@@ -11,13 +11,14 @@ class CTickLightList;
 
 namespace zdb
 {
+	/* release 0x489850: deviating; __vt__Q23zdb6CLight (0x471f40): 64 bytes, was 68: the _Write slot CLight added (+0x40) is gone (CLight::_Write removed); the others as before */
 	class CLight : public CNode
 	{
 	public:
 		CLight();
 
 		CLight* _Copy(const CNode*);
-		virtual bool _Write(CSaveLoad&); /* virtual: __vt__Q23zdb6CLight +0x40, the slot CLight adds */
+		/* _Write is removed in the release (it was virtual: __vt__Q23zdb6CLight +0x40, the slot CLight added) */
 
 		bool Read(CSaveLoad&); /* overrides +0x30 */
 
@@ -41,6 +42,7 @@ public:
 		/* @socom-skeleton end Q23zdb6CLight */
 	};
 
+	/* release 0x489810: deviating; __vt__Q23zdb9CLightMap (0x471ef0): 64 bytes, was 68: CLight's _Write slot (+0x40) is gone */
 	class CLightMap : public CLight
 	{
 	public:

@@ -185,7 +185,7 @@ now counts up without a reset (the hook's per-frame figure becomes a running tot
 - `stage4-zSystem.md` / `stage4-zVideo.md`: the deleted CBench stamps of RenderWorld and the
   counters of RenderNode, RenderMesh, RenderVisual (two), RenderUiNodeRecursive, CAlpha::Add
   and CAlpha::Render now carry their marks; the dead `RenderWorldBenchTime` helper and the
-  `zsys_bench.h` include are deleted. (CClutter::Render's counter is zGrid's.)
+  `zsys_bench.h` include are deleted. (CClutter::Render's counter is zGrid's; marked with zGrid, 2026-11-29.)
 - `stage4-zVideo.md` (frame packets write the depth buffer; z-test packets set no context-2
   registers): the pipe sends no such packets itself. Its only GS register write is FOGCOL
   (`SetGSReg(0x3d, ...)`, the same in both) and `zVid_ClearColor`, `zVid_FrameRestore` are
@@ -202,7 +202,12 @@ now counts up without a reset (the hook's per-frame figure becomes a running tot
   (`notes/zNode.md`). Until then the port's call with NULL, NULL removes nothing and deletes
   the empty sets, as the release does. Also zNode: the character flag at +0x9a is read as a
   halfword in the release (RenderMesh, RenderDelayedNodes); CWorld is 16 bytes larger (the
-  LOD bands, light maps, landmarks, wind: used by name here).
+  LOD bands, light maps, landmarks, wind: used by name here). Done with zNode, 2026-11-29:
+  the CAssetLib overload only deletes the empty sets and the `_RenderPhase` / `char *`
+  wrappers remove the node from the first set that holds it (0x231050 / 0x2311c0 / 0x231280
+  (release)); the +0x9a flag word is the u16 bitfield the source already declares (the
+  halfword access is the release compiler's, marked "compiler only" there); CWorld's new
+  member is `m_world_text_specs` at +0xcc (`stage4-zNode.md`).
 - zCamera: CCamera grew 64 bytes, four new qwords at +0x510..+0x54f (release) (`m_fovMask` at
   +0x554 (release), was +0x514), written by CCamera::Update (0x1e9ad0.. (release)) and the new
   0x1e9370 (release); the particle fog (zParticle) reads the first two, +0x510 / +0x520, into
@@ -215,11 +220,17 @@ now counts up without a reset (the hook's per-frame figure becomes a running tot
 - zNode (CNodeEx, through CParticleEx): the third slot of the release's 3-slot table is a new
   function that returns 0; `OnWeaponHit` and `OnAction` return int (-1 and 0) in both
   executables while the source declares them void (an older inaccuracy, to correct there).
+  Done with zNode, 2026-11-29: `znode.h` declares the 3 slots, `int OnWeaponHit` (-1),
+  `int OnAction` (0) and the new `bool IsAlive()` (guess: the name) at +0x10; the overrides in
+  zAnim, zSeal and zFTS return int.
 - zVisual / zNode (`changed-layouts.tsv`): CVisual, CSubMesh, CMesh lose `Write`, CLight /
   CLightMap / CRenderMap lose `_Write`, the CNodeEx family's tables shrink to the release's
   slots. The pipe calls `CVisual::Render` (+0xc) and `VuUpdate`, `CMesh::Render`, the node's
   `SetActive` by name; none of those slots moved in front of the removed ones, so nothing here
-  depends on the order, but those modules' headers must give the release's slots.
+  depends on the order, but those modules' headers must give the release's slots. Done with
+  zNode, 2026-11-29: `CLight::_Write` is removed, so the CLight / CLightMap / CRenderMap
+  tables have the release's slots (64 bytes), and CNodeEx has its 3 (above); zVisual's part
+  is still open.
 - zTexture: `CTexManager::DestroyBuffers` calls the new 0x249f10 too (the capacity of
   `m_pktbuf`).
 
@@ -236,7 +247,9 @@ exact: the removed and new marks went) are gone. The `.vsm` marks are outside th
   `Flush` the swap leaves capacity 0, but a buffer emptied by `clear()` alone keeps its
   capacity with no chain: the port's `m_chainp != NULL` guard stays for that case.
 - The texture-set deletion now runs every frame from RenderWorld (zNode not yet adapted: the
-  wrappers still remove the node, so the behaviour is the release's).
+  wrappers still remove the node, so the behaviour is the release's). Done with zNode,
+  2026-11-29: the CAssetLib overload no longer removes the node and the wrappers remove it
+  from the first set that holds it, as the release.
 - The first grid walk takes ring 2 before the character textures are loaded; RenderNode no
   longer pushes identity node matrices (`m_mtx_is_identity` is now written every frame).
 - The sort depth of transparent visuals is the scaled range squared (was z squared): the

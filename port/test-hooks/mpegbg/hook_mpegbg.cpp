@@ -244,7 +244,7 @@ extern "C" bool __wrap__ZN5CMPEG3RunEPKcbb(const char *name, bool loop, bool blo
     heap("before CMPEG::Run");
     g_pictures = 0;
 #ifdef SOCOM_HOOK_BLOCKTEST
-    blocking = true; /* diag: the whole movie in one call (playPss), outside the menu's frame loop */
+    blocking = true; /* diag: the whole movie in one call (playPss, from the first CMPEG::Tick since the release's zMPEG), outside the menu's frame loop */
 #endif
     bool ok = __real__ZN5CMPEG3RunEPKcbb(name, loop, blocking);
     SOCOM_PORT_TRACE("HOOK: read %u CMPEG::Run '%s' -> %d", g_reads, name ? name : "(null)", (int)ok);

@@ -128,7 +128,7 @@ public:
 		f32 value;
 
 		if (TunerReal(var, &value) && CInput::m_pads[0] != NULL)
-			CInput::m_pads[0]->SetAcceleration(1, value);
+			CInput::m_pads[0]->m_stickType[1].m_inertia = 1.0f - value; /* port: compile only (zInput, release): CPad::SetAcceleration is gone; the release's CStickInertiaTuner (0x3c0b30 (release)) writes 1 - value to m_pads[0]'s inertia of the stick in its +0x8 member, one tuner per stick (0x3c167c / 0x3c184c (release)); this tuner keeps the prototype's stick 1; zUI follows */
 	}
 };
 

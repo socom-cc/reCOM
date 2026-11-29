@@ -23,6 +23,8 @@
 /* @socom-skeleton decl forward */
 /* @socom-skeleton end forward */
 
+static void iopGetArea(int *dst0, int *dsz0, int *dst1, int *dsz1, AudioDec *ad, int pos); /* 0x350c20 (release), below */
+
 /* one EE -> IOP SIF DMA, waited for (each transfer in sendToIOP2area) */
 static void SendDma(unsigned char *src, int dst, int size)
 {
@@ -153,6 +155,7 @@ void audioDecStart(AudioDec *ad)
 }
 
 /* @socom-skeleton stub audioDecSendToIOP__FP8AudioDec */
+/* release 0x350d00: deviating; the playing state's IOP areas come from the new iopGetArea (which sends nothing while the IOP position is within 1 KB past the last write) */
 int audioDecSendToIOP(AudioDec *ad)
 {
 	/* 0x3347c0: move whole KB of the ring to the IOP buffer - before playback as much as
@@ -167,27 +170,8 @@ int audioDecSendToIOP(AudioDec *ad)
 		return 0;
 
 	case 2:
-	{
-		int pos = snd_GetTransStatus() & 0xffffff;
-		int room = (pos - ad->iopBuff + ad->iopBuffSize - ad->iopLastPos - 1024) % ad->iopBuffSize / 1024 * 1024;
-		dsz0 = ad->iopBuffSize - ad->iopLastPos;
-
-		if (dsz0 < room)
-		{
-			dst0 = ad->iopBuff + ad->iopLastPos;
-			dst1 = ad->iopBuff;
-			dsz1 = room - dsz0;
-		}
-		else
-		{
-			dst0 = ad->iopBuff + ad->iopLastPos;
-			dsz0 = room;
-			dst1 = 0;
-			dsz1 = 0;
-		}
-
+		iopGetArea(&dst0, &dsz0, &dst1, &dsz1, ad, (snd_GetTransStatus() & 0xffffff) - ad->iopBuff);
 		break;
-	}
 
 	case 1:
 		dsz0 = ad->iopBuffSize - ad->totalBytesSent;
@@ -221,6 +205,46 @@ int audioDecSendToIOP(AudioDec *ad)
 	ad->totalBytesSent += sent;
 	ad->iopLastPos = (ad->iopLastPos + sent) % ad->iopBuffSize;
 	return sent;
+}
+
+/* release 0x350c20: new; guess: iopGetArea (name sheet row 316, not decided; the SDK audio-decoder sample's static of that name) */
+static void iopGetArea(int *dst0, int *dsz0, int *dst1, int *dsz1, AudioDec *ad, int pos)
+{
+	/* the IOP areas for the next transfer while playing: from the last write up to 1 KB
+	 * before the play position pos (an offset into the IOP buffer), in whole KB, split at
+	 * the buffer's end; nothing while pos is within 1 KB past the last write (both areas
+	 * then start at the buffer with size 0). The prototype had it inline in
+	 * audioDecSendToIOP, without that case. */
+	int size = ad->iopBuffSize;
+	int last = ad->iopLastPos;
+	int room = (pos + size - last - 1024) % size;
+	int ahead = pos - last;
+
+	if (ahead >= 0 && ahead < 1024)
+	{
+		*dst0 = ad->iopBuff;
+		*dsz0 = 0;
+		*dst1 = ad->iopBuff;
+		*dsz1 = 0;
+		return;
+	}
+
+	room = room / 1024 * 1024;
+
+	if (!(size - last < room))
+	{
+		*dst0 = ad->iopBuff + last;
+		*dsz0 = room;
+		*dst1 = 0;
+		*dsz1 = 0;
+	}
+	else
+	{
+		*dst0 = ad->iopBuff + last;
+		*dsz0 = ad->iopBuffSize - ad->iopLastPos;
+		*dst1 = ad->iopBuff;
+		*dsz1 = room - (ad->iopBuffSize - ad->iopLastPos);
+	}
 }
 
 /* @socom-skeleton stub sendToIOP2area__FiiiiPUciPUci */

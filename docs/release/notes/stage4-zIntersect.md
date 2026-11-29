@@ -110,7 +110,8 @@ header keeps them and says so in a comment. A decision for the coordinator.
 ## Other modules
 
 - zGrid (`grid_di.cpp`): `NodeGetIntersectBatch` must test `di->m_NodeExOnly` and skip a node
-  without `m_nodeEx` (0x216678..0x216698 (release)).
+  without `m_nodeEx` (0x216678..0x216698 (release)). Done with zGrid, 2026-11-29
+  (stage4-zGrid.md).
 - zWeapon (`zwep_explosive.cpp`, `zwep_projectile.cpp`): `PlacedExplosive::PreTick` and
   `CZProjectile::PreTick` set `m_di->m_NodeExOnly = true` before `RegProximityDelayed`.
 - zWeapon (`zwep_projectilelist.cpp`): `CZProjectileList::GetNextIndirectFireDI` and

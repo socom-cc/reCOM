@@ -65,6 +65,15 @@ namespace zdb
 
 		u32 m_default_soiltype;
 		char* m_default_soiltype_name;
+		/* new in the release: +0xcc..+0xdb (16 bytes, so every later member is 16 bytes further
+		   in the release: m_diInt +0xdc, the wind +0x4e4, the lights +0x554 (0x2322ec (release)),
+		   the shadows +0x560 (0x232fe4 (release)), the light maps +0x56c (0x233110 (release)),
+		   the grid +0x680, the landmarks +0x6b9c, the character sets
+		   +0x6bac; size 27632, was 27616); the "WorldTextSpecs" key's four words, read by
+		   CSaveLoad::Load (0x22d71c (release)), 86, 63, 27, 128 by default (the constructor,
+		   0x233a44.. (release)); guess: the name and float[4] (RGBA-like values; no reader
+		   found in this module) */
+		f32 m_world_text_specs[4]; /* release: new member; +0xcc, 16 bytes; set at 0x233a44 (release) */
 
 		DiIntersect* m_diInt;
 		DiIntersect* m_diIntDelay[256]; /* DWARF +0xd0 array [0..255] (was one pointer); diTick batches them */
@@ -140,8 +149,11 @@ public:
 		void DeleteTextureAssetCharacter(char *, zdb::CNode *);
 		void DeleteTextureAssetCharacter(zdb::_RenderPhase, zdb::CNode *);
 		void DeleteTextureAssetCharacter(zdb::CAssetLib *, zdb::CNode *);
-		bool FindTextureAssetCharacter(zdb::CNode *); /* 0x22dfa0 returns whether a set holds the node (v0) */
 		void RemoveDecals();
+		/* new in the release; guess: the names (name sheets), see node_world.cpp */
+		f32 GetLightLevel(const CPnt3D *, u32, f32);
+		zdb::IntersectStruct * GetAltitude(const CPnt3D *, float, bool);
+		zdb::IntersectStruct * GetIntersect(const CPnt3D *, const CPnt3D *, bool);
 		/* @socom-skeleton end Q23zdb6CWorld */
 	};
 }

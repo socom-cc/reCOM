@@ -226,9 +226,12 @@ void CSealCtrl::PerturbAimVector(CPnt3D *dir)
 void CSealCtrl::TickMPBomb(float dT)
 {
 	/* 0x2838f0 (PostTick-side, network: the action button held on the MP bomb): while a bomb
-	 * node is engaged, the dropped MP bomb's node (CPickup::m_mpbombnode) within 20 in front of
-	 * the body (GetClosestNode, 1024 far) is the defusal node; the timer runs while the engaged
-	 * node is that node or the reticle's action node. When it runs out: at the defusal node with
+	 * node is engaged, the timer runs while the engaged node is the reticle's action node or,
+	 * else, the node of the last reticle hit (m_last_reticule.m_node, seal +828 in the
+	 * release: 0x28f1a4..0x28f1dc (release)); the prototype instead searched the dropped MP
+	 * bomb's node within 20 in front of the body (GetClosestNode, removed in the release) and
+	 * made it the defusal node, which TickPickups now sets. zSeal owes the mark (this compile
+	 * edit follows 0x28f160 (release) and has none). When it runs out: at the defusal node with
 	 * the bomb placed (state 3) the defuse is attempted (bomb pickup timer 1) and the defusal
 	 * node cleared; else at an MP bomb site the body may use (CanPerformAction, inlined) the bomb
 	 * is placed unless already placed (the action runs, HandlePlacingExlosive(154, 1, 0.2)) and
@@ -237,30 +240,12 @@ void CSealCtrl::TickMPBomb(float dT)
 		return;
 
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	zdb::CNode *bomb = CPickup::m_mpbombnode;
-	f32 d = -1.0f;
-
-	if (bomb != NULL)
-	{
-		const f32 (*m)[4] = seal->m_node->m_matrix.m_matrix;
-		CPnt3D dir;
-		dir.x = -m[2][0];
-		dir.y = -m[2][1];
-		dir.z = -m[2][2];
-		d = bomb->GetClosestNode((const CPnt3D *)&m[3][0], &dir, 1024.0f, 20.0f, 0.0f, -1.0f);
-	}
-
-	if (d == -1.0f)
-		bomb = NULL;
-
-	m_bomb_defusal_node = bomb;
-
-	if (m_mpbomb_node == m_bomb_defusal_node && d != -1.0f)
-		m_mpbomb_timer -= dT;
 
 	CNodeAction *action = seal->GetReticuleAction(true);
 
 	if (action != NULL && m_mpbomb_node == action->m_node)
+		m_mpbomb_timer -= dT;
+	else if (m_mpbomb_node == seal->m_last_reticule.m_node)
 		m_mpbomb_timer -= dT;
 
 	if (!(m_mpbomb_timer < 0.0f))

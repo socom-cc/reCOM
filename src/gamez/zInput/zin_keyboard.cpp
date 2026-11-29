@@ -34,47 +34,52 @@
 /* @socom-skeleton decl include */
 #include "zinput.h"
 /* @socom-skeleton end include */
-#include <sifrpc.h> /* sceSifInitRpc, sceSifBindRpc, sceSifCallRpc, sceSifCheckStatRpc */
-#include <sifdev.h> /* port: socom_port_module_offline */
+#include <string.h> /* memset */
+#include <libusbkb.h> /* the release's SCE USB keyboard library (sceUsbKb*; port: compat/include/libusbkb.h) */
 /* @socom-skeleton decl forward */
 class KeyInput;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub newKeyPress */
-static int newKeyPress;
+/* release: removed; newKeyPress (0x475b7c): the release keeps no key history, it hands out the library's key codes one per call */
 
 /* @socom-skeleton stub key_shift */
-static int key_shift;
+/* release: removed; key_shift (0x475b80): the modifiers are read from the report each call */
 
 /* @socom-skeleton stub key_alt */
-static int key_alt;
+/* release: removed; key_alt (0x475b84), as key_shift */
 
 /* @socom-skeleton stub key_capsLock */
-static int key_capsLock;
+/* release: removed; key_capsLock (0x475b88), as key_shift */
 
 /* @socom-skeleton stub key_ctrl */
-static int key_ctrl;
+/* release: removed; key_ctrl (0x475b8c), as key_shift */
 
 /* @socom-skeleton stub key_appleOrStart */
-static int key_appleOrStart;
+/* release: removed; key_appleOrStart (0x475b90): no longer reported (left 0) */
 
 /* @socom-skeleton stub key_numLock */
-static int key_numLock;
+/* release: removed; key_numLock (0x475b94): no longer reported (left 0) */
 
 /* @socom-skeleton stub cdUsbKeybd */
-static sceSifClientData cdUsbKeybd; /* 40 bytes: the server pointer at +0x24 */
+/* release: removed; cdUsbKeybd (0x4d76e0): the RPC client is libusbkb's own */
 
 /* @socom-skeleton stub sdata */
-static u32 sdata[8];
+/* release: removed; sdata (0x4d7740), with the RPC wrappers */
 
 /* @socom-skeleton stub info */
-static unsigned char info[128];
+/* release: removed; info (0x4d7780): GetKeyReadThisFrame's USBKBINFO_t is on its stack */
 
 /* @socom-skeleton stub location */
-static unsigned char location[128];
+/* release: removed; location (0x4d7800): nothing asks for the keyboard's location */
 
 /* @socom-skeleton stub kdata */
-static unsigned char kdata[128];
+/* release: removed; kdata (0x4d7880): the report is kbdata (below) */
+
+/* release 0x4efd84: new; kbdata.mkey */
+/* release 0x4efd88: new; kbdata.len */
+/* release 0x4efd8c: new; kbdata.keycode: the last USB keyboard report (sceUsbKbRead), a USBKBDATA_t at 0x4efd80 (release), whose first word lies in m_DmaBufArray's data-map row; guess: the name */
+static USBKBDATA_t kbdata;
 
 /* @socom-skeleton stub __ct__9CKeyboardFv */
 CKeyboard::CKeyboard()
@@ -95,192 +100,91 @@ void CKeyboard::Tick(float)
 	/* 0x21beb0: empty in the ELF */
 }
 
-int sceUsbKeybdInit(); /* below (0x21ba10) */
-int sceUsbKeybdGetInfo(unsigned char *);
-int sceUsbKeybdRead(unsigned int, unsigned char *);
-int sceUsbKeybdGetLocation(int, unsigned char *);
-int sceUsbKeybdSync(int);
-unsigned char GetNewKeyPress(unsigned char *);
-
 /* @socom-skeleton stub InitKeyreadStuff__Fv */
+/* release 0x21f8e0: deviating; libusbkb's sceUsbKbInit (for one keyboard) and code type 0 for keyboard 0 (sceUsbKbSetCodeType; name sheet 2 row 606), where the prototype bound its own RPC client */
 int InitKeyreadStuff()
 {
 	/* 0x21be90 */
-	sceUsbKeybdInit();
+	int max = 1;
+	sceUsbKbInit(&max);
+	sceUsbKbSetCodeType(0, 0);
 	return 0;
 }
 
 /* @socom-skeleton stub GetKeyReadThisFrame__FP8KeyInput */
+/* release 0x21f780: deviating; the key codes of the last report one per call (a new report through sceUsbKbGetInfo / sceUsbKbRead / sceUsbKbSync once all are handed out, while keyboard 0 is connected); shift, ctrl, alt and caps lock from that report; no repeat timing, no Apple / Start and num lock; the prototype's statics and their guards init$596 (0x475b9c) and init$599 (0x475ba4) are gone */
 u8 GetKeyReadThisFrame(KeyInput *in)
 {
 	/* @socom-skeleton stub oldKeyPress$595 */
-	static int oldKeyPress = 0;
+	/* release: removed; oldKeyPress$595 (0x475b98) */
 	/* @socom-skeleton stub repeatTimer$598 */
-	static int repeatTimer = 0;
+	/* release: removed; repeatTimer$598 (0x475ba0) */
 	/* @socom-skeleton stub repeatTimeout$601 */
-	static int repeatTimeout;
-	/* 0x21bc20 (the soft keyboard): keyboard 0's state; the key is the newly pressed one, or the
-	 * held one again after 25 frames and then every 3 frames; 0 when there is no keyboard */
-	u8 key = 0;
-	if (sceUsbKeybdGetInfo(info) != 0)
-		return 0;
-	sceUsbKeybdSync(0);
-	if (info[0] == 0)
-		return 0;
-	if (info[2] == 0)
-		return 0;
-	if (sceUsbKeybdRead(0, kdata) != 0)
-		return 0;
-	sceUsbKeybdSync(0);
-	if (sceUsbKeybdGetLocation(0, location) != 0)
-		return 0;
-	sceUsbKeybdSync(0);
-	oldKeyPress = newKeyPress;
-	if (kdata[1] != 0) {
-		newKeyPress = GetNewKeyPress(kdata + 4);
-		u8 mod = kdata[2];
-		u8 led = kdata[0];
-		key_shift = (mod & 0x02) || (mod & 0x20);
-		key_capsLock = (led & 0x02) != 0;
-		key_numLock = (led & 0x01) != 0;
-		key_ctrl = (mod & 0x01) || (mod & 0x10);
-		key_alt = (mod & 0x04) || (mod & 0x40);
-		key_appleOrStart = (mod & 0x08) || (mod & 0x80);
+	/* release: removed; repeatTimeout$601 (0x475ba8) */
+	/* release 0x48d80c: new; the next key code of kbdata to hand out; guess: the name */
+	/* release 0x48d810: new; its first-call guard */
+	static bool init = false;
+	static int next;
+
+	/* 0x21bc20, 0x21f780 (release) (the soft keyboard and CGameMenu::HandlePad): the
+	 * result, cleared; the key is the report's next key code, 0 when there is none or no
+	 * keyboard */
+	if (!init)
+	{
+		next = 0;
+		init = true;
 	}
-	in->m_shift = key_shift;
-	in->m_alt = key_alt;
-	in->m_ctrl = key_ctrl;
-	in->m_appleOrStart = key_appleOrStart;
-	in->m_capsLock = key_capsLock;
-	in->m_numLock = key_numLock;
-	in->m_key = 0;
-	in->m_anyDown = kdata[1] > 0 && kdata[4] != 0;
-	if (newKeyPress != 0) {
-		if (newKeyPress != oldKeyPress) {
-			key = (u8)newKeyPress;
-			repeatTimer = 0;
-			repeatTimeout = 25;
-		} else if (repeatTimeout < repeatTimer) {
-			key = (u8)newKeyPress;
-			repeatTimer = 0;
-			repeatTimeout = 2;
-		} else {
-			key = 0;
-			repeatTimer++;
-		}
+
+	memset(in, 0, sizeof(KeyInput));
+
+	if (!(next < kbdata.len))
+	{
+		USBKBINFO_t info;
+		memset(&info, 0, sizeof(info));
+		sceUsbKbGetInfo(&info);
+		int result = 0;
+		sceUsbKbSync(USBKB_WAIT, &result);
+
+		if (info.status[0] == 0)
+			return 0;
+
+		sceUsbKbRead(0, &kbdata);
+		result = 0;
+		sceUsbKbSync(USBKB_WAIT, &result);
+
+		if (result != 0)
+			kbdata.len = 0;
+
+		if (!(kbdata.len > 0))
+			return 0;
+
+		next = 0;
 	}
-	in->m_key = key;
-	return key;
+
+	in->m_key = (u8)kbdata.keycode[next];
+	next++;
+	in->m_shift = (kbdata.mkey & 0x22) != 0;
+	in->m_ctrl = (kbdata.mkey & 0x11) != 0;
+	in->m_alt = (kbdata.mkey & 0x44) != 0;
+	in->m_capsLock = (kbdata.led & 0x02) != 0;
+	return in->m_key;
 }
 
 /* @socom-skeleton stub GetNewKeyPress__FPUc */
-unsigned char GetNewKeyPress(unsigned char *keys)
-{
-	/* @socom-skeleton stub lastKeys$643 */
-	static unsigned char lastKeys[7] = {0};
-	/* 0x21ba90: of the (up to six) USB key codes held, the last one when it is new or was also
-	 * the last one held before; 0 for none, roll-over (1), a full report, or a key that was
-	 * held already. The held codes are kept for the next call. */
-	if (keys[0] == 1 || keys[0] == 0)
-		return 0;
-	int n = 0;
-	while (keys[n] != 0 && n < 7)
-		n++;
-	int last = n - 1;
-	unsigned char result = 0;
-	if (last != 6) {
-		unsigned char key = keys[last];
-		int m = 0;
-		while (lastKeys[m] != 0 && m < 7)
-			m++;
-		/* port: the ELF compares with lastKeys[m - 1] also when lastKeys is empty (m = 0: the
-		 * byte before it in .sdata); the port treats that case as different */
-		if (m > 0 && key == lastKeys[m - 1]) {
-			result = key;
-		} else {
-			result = key;
-			for (int i = 0; i < 6; i++) {
-				if (key == lastKeys[i]) {
-					result = 0;
-					break;
-				}
-			}
-		}
-	}
-	for (int i = 0; i < 6; i++)
-		lastKeys[i] = keys[i];
-	return result;
-}
+/* release: removed; GetKeyReadThisFrame takes the key codes from the library's report as they come; its static lastKeys$643 (0x474e60) went with it */
+/* @socom-skeleton stub lastKeys$643 */
 
 /* @socom-skeleton stub sceUsbKeybdInit__Fv */
-int sceUsbKeybdInit()
-{
-	/* 0x21ba10: binds the USB keyboard RPC server (0x80000211), retrying until it exists (a
-	 * failed bind hangs) */
-#ifdef SOCOM_PORT
-	/* port: USBKB.IRX is offline in the port (port/compat/sce_iop.c), so there is no server and
-	 * the ELF's retry loop would never end: the client stays unbound and every request fails */
-	if (socom_port_module_offline("USBKB.IRX"))
-		return 0;
-#endif
-	sceSifInitRpc(0);
-	for (;;) {
-		if (sceSifBindRpc(&cdUsbKeybd, 0x80000211, 0) < 0)
-			for (;;)
-				;
-		if (cdUsbKeybd.server != NULL)
-			break;
-		/* 0x21ba54-0x21ba6c: the test sees the count before the decrement, from 0x10000 */
-		for (volatile int i = 0x10000; i-- != 0;)
-			;
-	}
-	return 0;
-}
+/* release: removed; the library's sceUsbKbInit (0x43d578 (release)) does its work (InitKeyreadStuff) */
 
 /* @socom-skeleton stub sceUsbKeybdGetInfo__FPUc */
-int sceUsbKeybdGetInfo(unsigned char *buf)
-{
-	/* 0x21b9b0: RPC 1, no wait */
-#ifdef SOCOM_PORT
-	if (cdUsbKeybd.server == NULL)
-		return -1; /* port: unbound (USBKB offline): no keyboard */
-#endif
-	return sceSifCallRpc(&cdUsbKeybd, 1, 1, sdata, 32, buf, 32, NULL, NULL);
-}
+/* release: removed; the library's sceUsbKbGetInfo (0x43d808 (release)) */
 
 /* @socom-skeleton stub sceUsbKeybdRead__FUiPUc */
-int sceUsbKeybdRead(unsigned int n, unsigned char *buf)
-{
-	/* 0x21b950: RPC 2, no wait */
-#ifdef SOCOM_PORT
-	if (cdUsbKeybd.server == NULL)
-		return -1; /* port: unbound (USBKB offline) */
-#endif
-	sdata[0] = n;
-	return sceSifCallRpc(&cdUsbKeybd, 2, 1, sdata, 32, buf, 32, NULL, NULL);
-}
+/* release: removed; the library's sceUsbKbRead (0x43d8a8 (release)) */
 
 /* @socom-skeleton stub sceUsbKeybdGetLocation__FiPUc */
-int sceUsbKeybdGetLocation(int n, unsigned char *buf)
-{
-	/* 0x21b8f0: RPC 3, no wait */
-#ifdef SOCOM_PORT
-	if (cdUsbKeybd.server == NULL)
-		return -1; /* port: unbound (USBKB offline) */
-#endif
-	sdata[0] = n;
-	return sceSifCallRpc(&cdUsbKeybd, 3, 1, sdata, 32, buf, 32, NULL, NULL);
-}
+/* release: removed; nothing asks for the location (the library's sceUsbKbGetLocation 0x43d978 (release) has no caller) */
 
 /* @socom-skeleton stub sceUsbKeybdSync__Fi */
-int sceUsbKeybdSync(int mode)
-{
-	/* 0x21b870: mode 1 polls the last request, mode 0 waits for it */
-	if (mode == 1)
-		return sceSifCheckStatRpc(&cdUsbKeybd);
-	if (mode != 0)
-		return -1;
-	while (sceSifCheckStatRpc(&cdUsbKeybd) != 0)
-		;
-	return 0;
-}
+/* release: removed; the library's two-argument sceUsbKbSync (0x43dcf0 (release)) */

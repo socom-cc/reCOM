@@ -114,7 +114,9 @@ socom-release-stage4-check-k11, 2026-11-29); the map rows carry them.
 - zNode: CNodeEx's virtual declarations must give the release's 3 slots (CParticleEx follows
   them): the third is a new function that returns 0; `OnWeaponHit` and `OnAction` return int
   (-1 and 0) in both executables while the source declares them void (an older inaccuracy);
-  CWorld's wind 16 bytes further (by name here).
+  CWorld's wind 16 bytes further (by name here). Done with zNode, 2026-11-29: `znode.h`
+  declares the release's 3 slots (`int OnWeaponHit`, `int OnAction`, the new `bool IsAlive()`,
+  guess: the name), so CParticleEx's table follows; the wind is +0x4e4 (release) by name.
 - zAnim: the fade / distance squaring above, done compile-and-behaviour-only; its own pass
   should mark it.
 - zSeal (`seal_kit.cpp`, CZKit): the calls of `Particle::SetLensTint` from

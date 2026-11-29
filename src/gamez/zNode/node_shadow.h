@@ -10,6 +10,7 @@ enum _tag_render_map_type : unsigned char {}; /* port: unproven - enumerators un
 
 namespace zdb
 {
+	/* release 0x4898d0: deviating; __vt__Q23zdb10CRenderMap (0x471fd0): 64 bytes, was 68: CLight's _Write slot (+0x40) is gone */
 	class CRenderMap : public CLightMap
 	{
 	public:

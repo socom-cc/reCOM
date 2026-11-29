@@ -332,7 +332,7 @@ void CZPauseTest::HudTick(CPad *pad, float dT)
 	CSealCtrl* control = seal != NULL ? static_cast<CSealCtrl*>(seal->m_control) : NULL;
 	bool input = control != NULL && control->m_input_enabled;
 
-	CCheat::TickAll(dT, pad);
+	/* port: compile only (zInput, release): no cheats are ticked; the release's HudTick has no such call */
 
 	KEY_STATE up = pad->m_state[4];
 

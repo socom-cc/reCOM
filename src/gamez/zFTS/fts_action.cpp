@@ -433,10 +433,11 @@ void CNodeAction::GetVUIString(std::basic_string<char, std::char_traits<char>, s
 }
 
 /* @socom-skeleton stub OnAction__11CNodeActionFPQ23zdb5CNodePv */
-void CNodeAction::OnAction(zdb::CNode *, void *seal)
+int CNodeAction::OnAction(zdb::CNode *, void *seal)
 {
-	/* 0x1fe9c0: the action for that seal, the first anim */
-	ExecuteAction(static_cast<CZSealBody *>(seal), 0);
+	/* 0x1fe9c0: the action for that seal, the first anim (int, as CNodeEx::OnAction: the
+	   tail call returns ExecuteAction's result) */
+	return ExecuteAction(static_cast<CZSealBody *>(seal), 0);
 }
 
 /* @socom-skeleton stub ExecuteAction__11CNodeActionFP10CZSealBodyUi */

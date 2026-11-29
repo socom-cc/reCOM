@@ -41,6 +41,8 @@ void NetSendAiOrders(unsigned int, unsigned int, unsigned int, void *); /* fts_r
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* release 0x489db0: deviating; __vt__11CRemoteCtrl (0x472460): slots +0x5c and +0x60 are the new empty OnMissionStart and OnMissionEnd (zinput.h; were CSealCtrl's) */
+
 /* 0x2ce160 (no skeleton fence; the owner annotation above lists it): only CSealCtrl's part.
  * port: written for the vtable (CreateRemoteSeal constructs CRemoteCtrl) */
 CRemoteCtrl::~CRemoteCtrl()
@@ -104,6 +106,7 @@ bool CRemoteCtrl::Tick(float)
 }
 
 /* @socom-skeleton stub PreTick__11CRemoteCtrlFf */
+/* release 0x2e02f0: deviating; far from the received position the seal goes there through TeleportTo (position and orientation; was SetPosition, the quaternion copy and ResetAltitude); near it, a height difference over 5 asks for a new altitude, the received height is no longer forced, and the cached position is refreshed after the move */
 bool CRemoteCtrl::PreTick(float dT)
 {
 	/* @socom-skeleton stub sm$2347 */
@@ -113,8 +116,10 @@ bool CRemoteCtrl::PreTick(float dT)
 	/* 0x2ce310 (another machine's seal, each frame): once per network clock tick the smoothing
 	 * factor sm = exp(-dT x the net game's m_pos_smooth). The node takes the received state's
 	 * opacity and is on unless fully transparent. More than sqrt(1000) from the received
-	 * position the seal jumps there (position, orientation, altitude); otherwise it moves
-	 * toward it by sm (the received height taken as it is). The orientation turns toward the
+	 * position the seal jumps there (TeleportTo with the received orientation, 0x2e0478
+	 * (release)); otherwise it moves toward it by sm, and more than 5 off in height it asks
+	 * for a new altitude (0x2e04c4 (release); the prototype took the received height as it
+	 * was). The orientation turns toward the
 	 * received one by min(2 sm, 1) (SlerpFaster). The aim: the received fire elevation e, the
 	 * fire direction the node's forward axis scaled by sqrt(1 - e^2) with e as its height, the
 	 * body-space aim (0, e, -sqrt(1 - e^2)). While rounds are left to replay one is fired from
@@ -153,18 +158,17 @@ bool CRemoteCtrl::PreTick(float dT)
 
 	if (!(d.x * d.x + d.y * d.y + d.z * d.z <= 1000.0f))
 	{
-		seal->GetNode()->SetPosition(m_remote_goal_pos.x, m_remote_goal_pos.y, m_remote_goal_pos.z);
-		seal->m_quat.vec = m_remote_goal_quat.vec;
-		seal->m_quat.w = m_remote_goal_quat.w;
-		seal->ResetAltitude(m_remote_goal_pos.y);
+		seal->TeleportTo(&m_remote_goal_pos, &m_remote_goal_quat);
 	}
 	else
 	{
+		if (!(fabsf(goal_y - seal->GetPosW()->y) <= 5.0f))
+			seal->m_get_new_altitude = true;
+
 		CPnt3D to;
 		seal->GetPosW()->Interp(&m_remote_goal_pos, sm, &to);
-		to.y = goal_y;
 		seal->GetNode()->SetPosition(to.x, to.y, to.z);
-		seal->UpdatePosW(); /* the release refreshes the seal's cached position here (0x2e0500 (release)); compile-level follow-up of zEntity's stage 4, zInput not worked */
+		seal->UpdatePosW(); /* the cached position refreshed (0x2e0500 (release)) */
 	}
 
 	f32 t = 2.0f * sm;
@@ -205,6 +209,7 @@ bool CRemoteCtrl::PreTick(float dT)
 }
 
 /* @socom-skeleton stub PostMortemPreTick__11CRemoteCtrlFf */
+/* release 0x2e0200: deviating; source unchanged; CZSealBody's m_time_of_death 48 bytes further (zSeal's layout, by name) */
 void CRemoteCtrl::PostMortemPreTick(float)
 {
 	/* 0x2ce220 (returns 1 in the ELF): a dead remote seal (its id gone) fades out over 2 s from

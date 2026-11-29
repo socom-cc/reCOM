@@ -484,8 +484,9 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 
 	/* 0x2487f4 (release): the character texture sets left without nodes are deleted here
 	   (the prototype deleted them when a character went). The release passes what a1/a2
-	   hold; the function no longer reads them (notes/zNode.md). zNode must follow: the
-	   node's removal moved into the two wrapper overloads. */
+	   hold; the function no longer reads them (notes/zNode.md). The node's removal moved
+	   into the two wrapper overloads (0x231050 / 0x2311c0 / 0x231280 (release); done with
+	   zNode, stage4-zNode.md). */
 	world->DeleteTextureAssetCharacter(static_cast<zdb::CAssetLib*>(NULL), static_cast<zdb::CNode*>(NULL));
 
 	m_polys = false;

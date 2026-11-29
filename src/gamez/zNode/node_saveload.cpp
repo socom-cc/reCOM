@@ -34,6 +34,7 @@ namespace zdb
 }
 
 /* @socom-skeleton body __ct__Q23zdb9CSaveLoadFv */
+/* release 0x22e540: deviating; source unchanged; m_zed_filename at +184 (was +168: the CZAR before it is 180 bytes, zArchive) */
 namespace zdb {
 CSaveLoad::CSaveLoad() : m_world(NULL), m_zfile(NULL, NULL)
 {
@@ -106,6 +107,7 @@ zdb::CNode * find_node(zdb::CNode *node, const char *name)
 }
 
 /* @socom-skeleton body LoadAssetLib_PS2__Q23zdb9CSaveLoadFPQ23zdb6CWorldPQ23zdb9CAssetLibi */
+/* release 0x22df80: deviating; source unchanged; a key's children are an array now (zArchive), so the walks are pointer loops */
 bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *library, int type)
 	{
 		bool success = true;
@@ -195,6 +197,7 @@ bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *librar
 	}
 
 /* @socom-skeleton body LoadTextures_PS2__Q23zdb9CSaveLoadFPQ23zdb9CAssetLib */
+/* release 0x22dde0: deviating; source unchanged; a key's children are an array now (zArchive), so the walk is a pointer loop */
 namespace zdb {
 bool CSaveLoad::LoadTextures_PS2(CAssetLib* library)
 	{
@@ -246,6 +249,7 @@ bool CSaveLoad::LoadTextures_PS2(CAssetLib* library)
 }
 
 /* @socom-skeleton body LoadPalettes_PS2__Q23zdb9CSaveLoadFPQ23zdb9CAssetLib */
+/* release 0x22dcd0: deviating; source unchanged; a key's children are an array now (zArchive), so the walk is a pointer loop */
 namespace zdb {
 bool CSaveLoad::LoadPalettes_PS2(CAssetLib* library)
 	{
@@ -281,6 +285,8 @@ unsigned char zdb::CSaveLoad::LoadAssetLib(zdb::CWorld *world, zdb::CAssetLib *l
 	}
 
 /* @socom-skeleton body Load__Q23zdb9CSaveLoadFPCc */
+/* release 0x22d560: deviating; a new "WorldTextSpecs" key (16 bytes, its name 0x4677d8 (release), new) is read after the starlight scope colour into the world's new m_world_text_specs (+0xcc (release)), kept when the key is missing; the free's line tag 1852 (was 1838); the world's members 16 bytes further (CWorld) */
+/* release 0x4677d8: new; the "WorldTextSpecs" key name (the literal below) */
 namespace zdb {
 CWorld* CSaveLoad::Load(const char* name)
 	{
@@ -331,6 +337,18 @@ CWorld* CSaveLoad::Load(const char* name)
 			m_world->m_lensfx_starlightscope = shadowvector;
 		}
 
+		/* the release reads the four words at +0xcc (0x22d710.. (release)), fetched into their own
+		   stack buffer and copied only when the key is there */
+		f32 textspecs[4];
+
+		if (m_zfile.Fetch("WorldTextSpecs", textspecs, sizeof(textspecs)))
+		{
+			m_world->m_world_text_specs[0] = textspecs[0];
+			m_world->m_world_text_specs[1] = textspecs[1];
+			m_world->m_world_text_specs[2] = textspecs[2];
+			m_world->m_world_text_specs[3] = textspecs[3];
+		}
+
 		m_zfile.Fetch("DefaultMaterial", &defaultmaterial);
 		m_zfile.Fetch("MetersPerUnit", &metersperunit);
 		m_zfile.Fetch("GriddedTerrain", &gridterrain);
@@ -346,8 +364,8 @@ CWorld* CSaveLoad::Load(const char* name)
 
 		if (defaultmaterial)
 		{
-			m_world->m_default_soiltype_name = zstrdup(defaultmaterial);
-			zfree(defaultmaterial);
+			m_world->m_default_soiltype_name = _strdup(defaultmaterial, "zworld.h", 376); /* both executables' tag */
+			_free(defaultmaterial, "node_saveload.cpp", 1852); /* the release's tag (0x22d834 (release)); prototype 1838 */
 			defaultmaterial = NULL;
 		}
 
@@ -430,6 +448,7 @@ CWorld* CSaveLoad::Load(const char* name)
 }
 
 /* @socom-skeleton stub Read__Q23zdb6CWorldFRQ23zdb9CSaveLoad */
+/* release 0x22d4a0: deviating; source unchanged; a key's children are an array now (zArchive), so the walk is a pointer loop */
 bool zdb::CWorld::Read(zdb::CSaveLoad &sload)
 {
 	/* 0x22a080: every node under world_tree becomes a child of the world. */

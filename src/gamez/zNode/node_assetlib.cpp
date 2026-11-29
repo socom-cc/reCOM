@@ -469,6 +469,7 @@ CModel* CAssetList::GetModel(const char* name)
 }
 
 /* @socom-skeleton body GetLoadedLibRef__Q23zdb9CAssetMgrFPCc */
+/* release 0x233d70: deviating; source unchanged; the stack CSaveLoad is 16 bytes larger (its CZAR is 180 bytes; frame 1376, was 1360) */
 namespace zdb {
 CAssetLib* CAssetMgr::GetLoadedLibRef(const char* name)
 	{

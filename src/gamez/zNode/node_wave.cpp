@@ -36,10 +36,12 @@ std::list<CRipple *> CRipple::m_ripplepool;
 }
 
 /* @socom-skeleton stub Init__Q23zdb7CRippleFv */
+/* release 0x235690: deviating; the body is empty (`jr ra`): the free pool of 16 ripples is no longer made (RTPool<CRipple>'s constructor is removed with it) */
 void zdb::CRipple::Init()
 {
-	/* 0x232080 (CGame::StartEngine): a free pool of 16 ripples */
-	m_ripplefreepool = new RTPool<CRipple>(16);
+	/* 0x232080 (CGame::StartEngine). The prototype made a free pool of 16 ripples; nothing
+	   in either executable starts a ripple, and the release makes none (m_ripplefreepool
+	   stays NULL; Uninit deletes NULL) */
 }
 
 /* @socom-skeleton stub Uninit__Q23zdb7CRippleFv */
@@ -50,7 +52,24 @@ void zdb::CRipple::Uninit()
 	m_ripplefreepool = NULL;
 }
 
+/* release 0x235620: new; guess: fn_00235620 (name sheet row 71, `ok` empty; no class: it takes no this) and the argument names */
+void fn_00235620(const s16 *vertex, const f32 *offset, f32 *out)
+{
+	/* VU0 / MMI in the release: the vertex record's first four s16 (one `lq`, which reads
+	   the aligned quadword holding the address, so the record is 16-aligned; sign-widened,
+	   VITOF4: 4 fraction bits) as floats, x / y / z plus the offset record's x / y / z (two
+	   `ld`, so that record is 8-aligned); w is the converted fourth s16;
+	   the quadword stored to out. Called three times by CVisual::ApplyDecal (0x320998,
+	   0x320a68, 0x320b40 (release), zVisual), which did this inline in scalar code in the
+	   prototype. The owner is by position only (between CRipple::Tick and Uninit). */
+	out[0] = (f32)vertex[0] / 16.0f + offset[0];
+	out[1] = (f32)vertex[1] / 16.0f + offset[1];
+	out[2] = (f32)vertex[2] / 16.0f + offset[2];
+	out[3] = (f32)vertex[3] / 16.0f;
+}
+
 /* @socom-skeleton stub Tick__Q23zdb7CRippleFf */
+/* release 0x2353a0: deviating; compiler only; the float-to-s16 conversions inline (cvt.w.s, was fptosi calls) and the one 0 conversion shared */
 void zdb::CRipple::Tick(float dT)
 {
 	/* 0x231dd0 (CNode::VisualEffectsTick): each running ripple ages by dT; one whose age

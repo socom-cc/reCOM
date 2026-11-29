@@ -21,6 +21,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__Q23zdb5CCellFPC6CPnt3Df */
+/* release 0x21b030: deviating; source unchanged; the new second clutter list is constructed (0x21b084, 0x21b16c (release)) and the dynamic-texture list follows at +244 */
 zdb::CCell::CCell(const CPnt3D *origin, float offset)
     {
         /* 0x217380: the bbox runs from the origin to origin + (size - 0.001, 0, size -
@@ -48,33 +49,47 @@ CBBox * zdb::CCell::UpdateBBox(bool)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb5CCellFv */
+/* release 0x21ad80: deviating; both clutter lists freed and destroyed */
 zdb::CCell::~CCell()
 {
 	/* 0x217100: the light list only refers to lights; the clutter is owned. The members
 	   follow. */
 	m_lightList.erase(m_lightList.begin(), m_lightList.end());
 	m_clutterList.Free();
+	m_clutterListDI.Free();
 }
 
 /* @socom-skeleton stub DeleteClutter__Q23zdb5CCellFv */
+/* release 0x21ad50: deviating; frees both clutter lists */
 void zdb::CCell::DeleteClutter()
 {
 	/* 0x2170f0: tail call */
 	m_clutterList.Free();
+	m_clutterListDI.Free();
 }
 
 /* @socom-skeleton stub AddClutter__Q23zdb5CCellFPQ23zdb8CClutter */
+/* release 0x21acd0: deviating; the model's DI flag first set over its tree when clear (SetDescendantDI), then the clutter goes to the DI list when the model has DI, else to the other */
 void zdb::CCell::AddClutter(zdb::CClutter *clutter)
 {
-	/* 0x2170e0: tail call */
-	m_clutterList.Add(clutter);
+	/* 0x2170e0: tail call. 0x21acd0 (release): two lists, by m_hasDI of the clutter's
+	   model (byte +0x5d bit 4) */
+	if (!clutter->m_node->m_hasDI)
+		clutter->m_node->SetDescendantDI(true);
+
+	if (clutter->m_node->m_hasDI)
+		m_clutterListDI.Add(clutter);
+	else
+		m_clutterList.Add(clutter);
 }
 
 /* @socom-skeleton stub RenderClutter__Q23zdb5CCellFPQ23zdb5CCell */
+/* release 0x21ac90: deviating; renders both clutter lists */
 void zdb::CCell::RenderClutter(zdb::CCell *cell)
 {
 	/* 0x2170d0: tail call (CPipe::RenderWorld passes the cell itself) */
 	m_clutterList.Render(cell);
+	m_clutterListDI.Render(cell);
 }
 
 /* @socom-skeleton stub GetMidPoint__Q23zdb5CCellFP6CPnt3D */

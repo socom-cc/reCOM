@@ -51,6 +51,7 @@ unsigned char strFileClose();
 int strFileRead(void *, int);
 void setLoadImageTags(unsigned int *, void *, int, int, unsigned int);
 void setLoadImageTagsYX(unsigned int *, void *, int, int, int, unsigned int);
+void fn_003520d0(unsigned int *, void *, int, int, unsigned int); /* new in the release (0x3520d0 (release)); guess: the name */
 void loadImage(unsigned int *);
 
 /* audiodec.cpp */
@@ -65,16 +66,14 @@ int audioDecSendToIOP(AudioDec *);
 int sendToIOP2area(int, int, int, int, unsigned char *, int, unsigned char *, int);
 
 /* playpss.cpp */
-void initPssAudio(playPssRsrcs *);
 void uninitPssAudio();
 sceMpeg* startPss(sceMpeg *, int (*)(void *, int), playPssRsrcs *, unsigned int, unsigned int);
 int tickPss(sceMpeg *, playPssRsrcs *, unsigned int);
 unsigned char testdonePss(sceMpeg *);
 void stopPss(sceMpeg *);
-void playPss(int (*)(void *, int), playPssRsrcs *);
+void playPss(sceMpeg *, int (*)(void *, int), playPssRsrcs *); /* release: takes the decoder (0x351680 (release)) */
 int fillBuff(sceMpeg *, int);
 
-extern unsigned char OKtoFillBuff;
 extern int _Max_Height;
 extern int _Display_Height;
 

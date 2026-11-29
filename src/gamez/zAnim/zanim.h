@@ -1330,7 +1330,7 @@ public: /* port: public (DWARF has no access; CZAnim::OnWeaponHitInit builds it 
 	f32 m_health_max;
 	/* @socom-skeleton decl 8CZAnimEx */
 public:
-	virtual void OnWeaponHit(zdb::CNode *, zdb::IntersectStruct *, CZProjectile *);
+	virtual int OnWeaponHit(zdb::CNode *, zdb::IntersectStruct *, CZProjectile *);
 	~CZAnimEx();
 	void Reset(float *, float *);
 	/* @socom-skeleton end 8CZAnimEx */

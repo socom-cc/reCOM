@@ -19,7 +19,9 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton body OnWeaponHit__7CSealExFPQ23zdb5CNodePQ23zdb15IntersectStructP12CZProjectile */
-void CSealEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *intersection, CZProjectile *projectile)
+int CSealEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *intersection, CZProjectile *projectile)
 {
+    /* int, as CNodeEx::OnWeaponHit: a tail call, so CZSealBody::OnWeaponHit's 0 (0x2a9780 (release)) */
     m_seal->OnWeaponHit(intersection, projectile);
+    return 0;
 }

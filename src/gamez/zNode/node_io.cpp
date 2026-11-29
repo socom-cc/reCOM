@@ -39,11 +39,7 @@ namespace zdb
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub _Write__Q23zdb6CLightFRQ23zdb9CSaveLoad */
-bool zdb::CLight::_Write(zdb::CSaveLoad &)
-{
-	/* 0x224210: lights are never saved (the ELF answers 0) */
-	return false;
-}
+/* release: removed; the slot (+0x40) is gone from the CLight, CLightMap and CRenderMap tables (no ZAR writer in the release, as the zVisual Writes); no caller */
 
 /* @socom-skeleton body Create__Q23zdb6CModelFRQ23zdb9CSaveLoadPQ23zdb9CAssetLib */
 namespace zdb {
@@ -108,6 +104,7 @@ bool CModel::Read(CSaveLoad& sload)
 }
 
 /* @socom-skeleton body Read__Q23zdb5CNodeFRQ23zdb9CSaveLoadPQ23zdb5CNode */
+/* release 0x2273d0: deviating; source unchanged; CSaveLoad::m_version 16 bytes further (+1208, was +1192: the CZAR before it is 180 bytes) */
 /* @socom-skeleton body Read__Q23zdb5CNodeFRQ23zdb9CSaveLoadPQ23zdb5CNode */
 /* port: file-local helper, not an ELF function - 0x223e40 / 0x223618 copy the node-params
    flag word (+0x5c, the 32 bitfields after m_type) as one word */
@@ -227,6 +224,7 @@ CNode* CNode::Read(CSaveLoad& sload, CNode* parent)
 }
 
 /* @socom-skeleton body ReadDataBegin__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
+/* release 0x227240: deviating; source unchanged; a key's children are an array now (zArchive: CKey's child list became a vector), so both walks are pointer loops */
 namespace zdb {
 bool CNode::ReadDataBegin(CSaveLoad& sload)
 	{
@@ -291,6 +289,7 @@ bool CNode::ReadDataBegin(CSaveLoad& sload)
 }
 
 /* @socom-skeleton body Read__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
+/* release 0x226f40: deviating; source unchanged; a key's children are an array now (zArchive), so the four walks are pointer loops; CSaveLoad::m_version at +1208 (was +1192) */
 namespace zdb {
 bool CNode::Read(CSaveLoad& sload)
 	{
@@ -376,6 +375,7 @@ bool CNode::Read(CSaveLoad& sload)
 }
 
 /* @socom-skeleton body CreateInstance__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
+/* release 0x226da0: deviating; the allocation line tag 976 (was 980) */
 /* @socom-skeleton body CreateInstance__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
 namespace zdb {
 CNode* CNode::CreateInstance(CSaveLoad& sload)
@@ -406,7 +406,7 @@ CNode* CNode::CreateInstance(CSaveLoad& sload)
 		CModel* model = CWorld::GetModel(modelname);
 
 		if (modelname != NULL)
-			zfree(modelname);
+			_free(modelname, "node_io.cpp", 976); /* the release's tag (0x226e88 (release)); prototype 980 */
 
 		modelname = NULL;
 
@@ -427,6 +427,7 @@ CNode* CNode::CreateInstance(CSaveLoad& sload)
 }
 
 /* @socom-skeleton body Read__Q23zdb6CLightFRQ23zdb9CSaveLoad */
+/* release 0x226c80: deviating; compiler only; sqrtf inline as sqrt.s (smaller frame) */
 namespace zdb {
 bool CLight::Read(CSaveLoad& sload)
     {

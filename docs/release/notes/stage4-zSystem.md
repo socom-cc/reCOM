@@ -133,7 +133,7 @@ Compile fixes only, no marks:
   functions are units of their own at 0x432760 and 0x43d460 (release); stage4-Apps-FTS.md): they
   still wait, with CMenuState and CHUD.
 - **Leftovers of the CBench removal** (the second agent's list; not edited here): the now unused
-  `#include "gamez/zSystem/zsys_bench.h"` in `grid_clutter.cpp:50` (zGrid), `st_core.cpp:52` and
+  `#include "gamez/zSystem/zsys_bench.h"` in `grid_clutter.cpp:50` (zGrid; deleted with zGrid, 2026-11-29), `st_core.cpp:52` and
   `hud_devtext.cpp:73` (Apps/FTS) and `zrndr_pipe.cpp:93` (zRender); the dead helpers
   `CoreTickBenchTime` (`st_core.cpp:363`) and `RenderWorldBenchTime` (`zrndr_pipe.cpp:434`); the
   stale comment `hud_devtext.cpp:580` (`CBench::drawTimeX`). In zSystem, `zsys_bench.cpp` keeps

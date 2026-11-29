@@ -272,8 +272,9 @@ void CZAnimExVector::Reset()
 }
 
 /* @socom-skeleton stub OnWeaponHit__8CZAnimExFPQ23zdb5CNodePQ23zdb15IntersectStructP12CZProjectile */
-void CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectile *projectile)
+int CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectile *projectile)
 {
+	/* returns 0 (int, as CNodeEx::OnWeaponHit; 0x1d0330 (release)) */
 	/* 0x1cf660 (CZProjectile::HandleImpact through the node's extension): the shot's damage
 	 * at the node comes off its armor and health. Each hit plays the anim's damage sequence;
 	 * when the health is gone the anim activates (on its root node, with the shot's velocity:
@@ -287,12 +288,12 @@ void CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectil
 	bool dead = m_health <= 0.0f;
 
 	if (!dead && m_anim->m_damage_seq_offset == 0)
-		return;
+		return 0;
 
 	CZAnim* anim = m_anim->GetAvailable();
 
 	if (anim == NULL)
-		return;
+		return 0;
 
 	SOCOM_PORT_TRACE("ANIMEX: hit %s: health %.1f armor %.1f%s", node->m_name != NULL ? node->m_name : "-", m_health, m_armor, dead ? " - destroyed" : "");
 	zdb::CNode* root = m_root_node;
@@ -322,7 +323,7 @@ void CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectil
 		anim->ExecuteSpecialSequence(anim->m_damage_seq_offset);
 
 	if (!dead)
-		return;
+		return 0;
 
 	if (projectile == NULL)
 	{
@@ -331,7 +332,7 @@ void CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectil
 		else
 			anim->Activate(NULL);
 
-		return;
+		return 0;
 	}
 
 	CPnt3D vel = projectile->m_vel;
@@ -361,6 +362,8 @@ void CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectil
 		anim->ActivateArg(1, 2, m_root_node, 6, &vel, 0);
 	else
 		anim->ActivateArg(1, 6, &vel, 0);
+
+	return 0;
 }
 
 /* @socom-skeleton stub Reset__8CZAnimExFPfPf */

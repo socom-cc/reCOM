@@ -4867,7 +4867,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4727b0	29	0x45bb20	29	@1469	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zNetwork/zNetVoice.cpp
 0x4727d0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zNetwork/zNetVoice.cpp
 0x472810	10	0x45bc08	10	@718	.rodata	.rodata	exact	content:1,operand-aligned:2	3	-	-	src/gamez/zMPEG/zmpeg.cpp
-0x472820	12	0x45bc18	12	@858	.rodata	.rodata	unsure	order:1	1	order-only	-	src/gamez/zMPEG/playpss.cpp
+0x472820	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zMPEG/zmpeg.cpp
 0x472830	3	0x45bc28	3	@3004	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/Apps/FTS/game/reco.cpp
 0x472838	3	0x45bc30	3	@3005	.rodata	.rodata	exact	operand-exact:3	3	-	-	src/Apps/FTS/game/reco.cpp
 0x472840	0..16	0x45bc38	2	@3006	.rodata	.rodata	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/game/reco.cpp
@@ -7542,18 +7542,18 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48c8d4	1	0x474e1c	1	NetTickThreadRunState	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:2	2	-	-	src/gamez/zGame/game_main.cpp
 0x48c8d8	4	0x474e20	4	@2183	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zGame/game_state.cpp
 0x48c8dc	4	0x474e24	4	@2214	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zGame/game_state.cpp
-0x48c8e0	8..36	0x474e30	8	m_pads__6CInput	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:3,operand-aligned:18	21	size-unconfirmed	-	src/gamez/zInput/zin_main.cpp
-0x48c8ec	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zInput/zin_main.cpp
-0x48c8f0	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zInput/zin_main.cpp
-0x48c8f4	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zInput/zin_main.cpp
-0x48c8f8	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zInput/zin_main.cpp
-0x48c8fc	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zInput/zin_main.cpp
-0x48c900	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zInput/zin_main.cpp
+0x48c8e0	8	0x474e30	8	m_pads__6CInput	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:3,operand-aligned:18	21	-	-	src/gamez/zInput/zin_main.cpp
+0x48c8e8	0..8	0x474e38	4	min_sensitivity	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zInput/zin_main.cpp
+0x48c8f0	4	0x474e3c	4	deadZoneScaleFactor	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zInput/zin_main.cpp
+0x48c8f4	4	0x474e40	4	@640	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zInput/zin_main.cpp
+0x48c8f8	4	0x474e44	4	@641	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zInput/zin_main.cpp
+0x48c8fc	4	0x474e48	4	@642	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zInput/zin_main.cpp
+0x48c900	4	0x474e4c	4	@643	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zInput/zin_main.cpp
 0x48c904	4	0x474e50	4	@662	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zInput/zin_main.cpp
 0x48c908	4	0x474e54	4	@663	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zInput/zin_main.cpp
 0x48c90c	4	0x474e58	4	@664	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zInput/zin_main.cpp
-0x48c910	4	0x474e5c	4	@665	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zInput/zin_main.cpp
-0x48c914	7	0x474e60	7	lastKeys$643	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	unsure	order:1	1	order-only	-	src/gamez/zInput/zin_keyboard.cpp
+0x48c910	0..12	0x474e5c	4	@665	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zInput/zin_main.cpp
+0x48c918	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zInput/zin_main.cpp
 0x48c91c	4	0x474e68	4	m_backface_mask__Q23zdb3CDI	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:3	3	-	-	src/gamez/zGrid/grid_di.cpp
 0x48c920	4	0x474e6c	4	@1926	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zIntersect/int_material.cpp
 0x48c924	4	0x474e70	4	@774	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zMath/zmath_main.cpp
@@ -9151,7 +9151,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e470	4	0x476598	4	m_p2dcamera__3C2D	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zTwoD/ztwod_init.cpp
 0x48e474	4	0x4765a0	4	m_TOC__7CFileCD	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:3	3	-	-	src/gamez/zUtil/util_sonyio.cpp
 0x48e478	4	0x4765a4	4	m_TOCNum__7CFileCD	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2	2	-	-	src/gamez/zUtil/util_sonyio.cpp
-0x48e47c	1	0x4765a8	1	m_streamingActive__7CFileCD	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/gamez/zUtil/util_sonyio.cpp
+0x48e47c	1	0x4765a8	1	m_streamingActive__7CFileCD	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zUtil/util_sonyio.cpp
 0x48e480	1	0x4765ac	1	m_streamingSndActive__7CFileCD	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:2	4	-	-	src/gamez/zUtil/util_sonyio.cpp
 0x48e484	1	0x4765b0	1	m_init__10CBeachBall	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/game/beachball.cpp
 0x48e488	4	0x4765b4	4	m_initcount__8CMemCard	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zUtil/util_memcard.cpp
@@ -9930,7 +9930,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4f1690	1028	0x4d9180	1028	costbl	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zMath/zmath_trig.cpp
 0x4f1a98	12	0x4d9588	12	@1233	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zNode/node_main.cpp
 0x4f1aa8	12	0x4d9598	12	m_tick_list__Q23zdb6CLight	.bss	.bss	exact	operand-exact:2,operand-aligned:1	3	-	-	src/gamez/zNode/node_main.cpp
-0x4f1ac0	16..40	0x4d95b0	16	@1598	.bss	.bss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zNode/node_main.cpp
+0x4f1ac0	16..40	0x4d95b0	16	@1598	.bss	.bss	deviating	settled:1,operand-exact:1	2	settled,size-unconfirmed	-	src/gamez/zNode/node_main.cpp
 0x4f1ad4	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zNode/node_shadow.cpp
 0x4f1ad8	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zNode/node_shadow.cpp
 0x4f1adc	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zNode/node_shadow.cpp
@@ -11500,6 +11500,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x45bb80	52	@1495	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetVoice.cpp
 -	-	0x45bbc0	21	@1559	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetVoice.cpp
 -	-	0x45bbe0	33	@1560	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetVoice.cpp
+-	-	0x45bc18	12	@858	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zMPEG/playpss.cpp
 -	-	0x460680	5	@3198	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zVehicle/veh_turret.cpp
 -	-	0x460880	3	@3468	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_load.cpp
 -	-	0x460888	8	@3469	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_load.cpp
@@ -11809,12 +11810,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x474e18	4	@2484	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zFTS/fts_net_seal.cpp
 -	-	0x474e28	1	m_doIntersect__Q23zdb5CGrid	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zGrid/grid_di.cpp
 -	-	0x474e2c	1	m_doAltitude__Q23zdb5CGrid	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zGrid/grid_di.cpp
--	-	0x474e38	4	min_sensitivity	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zInput/zin_main.cpp
--	-	0x474e3c	4	deadZoneScaleFactor	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zInput/zin_main.cpp
--	-	0x474e40	4	@640	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zInput/zin_main.cpp
--	-	0x474e44	4	@641	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zInput/zin_main.cpp
--	-	0x474e48	4	@642	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zInput/zin_main.cpp
--	-	0x474e4c	4	@643	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zInput/zin_main.cpp
+-	-	0x474e60	7	lastKeys$643	between .rodata and .sdata from __data_end	-	removed	-	0	refs-removed,settled	-	src/gamez/zInput/zin_keyboard.cpp
 -	-	0x474e94	4	clipLimScreen__8Particle	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zParticle/zparticle_buf.cpp
 -	-	0x474e98	4	maxZ__8Particle	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zParticle/zparticle_buf.cpp
 -	-	0x474ef0	1	__doParticles	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zRender/zrndr_pipe.cpp

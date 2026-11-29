@@ -39,8 +39,9 @@ namespace zdb
 
 	public: /* port: BuildNodeLocalLightList (zrndr_pipe.cpp) walks m_lightList */
 		CLightList m_lightList;
-		CClutterList m_clutterList;
-		CDynTexList m_dyntexlist;
+		CClutterList m_clutterList; /* +204; release: the clutter whose model has no DI (CCell::AddClutter 0x21acd0 (release)) */
+		CClutterList m_clutterListDI; /* release: new member; +224, the clutter whose model has DI, the only list the DI walks take (GetAltitude, GetIntersect, GetIntersectBatch, InitDescendantsDI / Visuals); constructed at 0x21b084, destroyed at 0x21ae3c (release); guess: the name */
+		CDynTexList m_dyntexlist; /* release: moved; +244, was +224 (~CCell 0x21addc (release)) */
 		/* @socom-skeleton decl Q23zdb5CCell */
 public:
 		virtual ~CCell();
@@ -75,6 +76,7 @@ public:
 
 		bool Create(CWorld* world, const tag_GRID_PARAMS* params);
 		bool Read(CSaveLoad& sload);
+		CCell* GetCell(float x, float z); /* the cell under a point: new in the release (0x218e00 (release), grid_main.cpp); guess: the name */
 
 		void Insert(CNode* node);
 		void Update(CNode* node);
@@ -142,9 +144,9 @@ public:
 		COrderedCell m_orderedCells;
 		/* @socom-skeleton decl Q23zdb5CGrid */
 public:
-		bool GetAltitude(zdb::DiIntersect *); /* 0x2143b0 returns 0 (altitude off) or 1 */
-		bool GetIntersect(zdb::DiIntersect *); /* 0x2141f0 returns 0 (intersect off) or 1 */
-		bool GetIntersectBatch(zdb::DiIntersect **, int); /* 0x213830 returns 0 (none or off) or 1 */
+		bool GetAltitude(zdb::DiIntersect *); /* 0x2143b0 returns 0 (altitude off) or 1; the release always 1 */
+		bool GetIntersect(zdb::DiIntersect *); /* 0x2141f0 returns 0 (intersect off) or 1; the release always 1 */
+		bool GetIntersectBatch(zdb::DiIntersect **, int); /* 0x213830 returns 0 (none or off) or 1; the release 0 for none */
 		void NodeGetIntersectBatch(zdb::CNode *, zdb::DiIntersect **, int);
 		void InitDescendantsDI();
 		void InitDescendantsVisuals();
@@ -158,11 +160,8 @@ public:
 		bool AddClutter(zdb::CClutter *); /* 0x214ed0 returns 0 (no cell or node) or 1 */
 		void DeleteClutter();
 		void ReadClutter(const char *, const char *); /* 0x214940 returns 1 (unused) */
-		static zdb::CNode* m_BBoxHitNodes[8]; /* 32 bytes: NodeGetIntersect stores node pointers (was uchar[32]) */
-		static int m_BBoxIntersectNodeCnt;
-		static unsigned char m_doAltitude;
-		static unsigned char m_doBBoxIntersectNodes;
-		static unsigned char m_doIntersect;
+		/* the statics m_BBoxHitNodes, m_BBoxIntersectNodeCnt, m_doAltitude,
+		   m_doBBoxIntersectNodes and m_doIntersect are gone in the release (grid_di.cpp) */
 		/* @socom-skeleton end Q23zdb5CGrid */
 	};
 }

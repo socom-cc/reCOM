@@ -39,7 +39,6 @@ void zvid_SetVideoMode(_zvid_mode mode, bool sync); /* port: zvid_SetVideoMode__
 
 void uninitPssAudio();
 
-extern bool doAudio;
 extern _zvid_public zVid;
 
 #include <libgraph.h> /* sceGsDBuff */

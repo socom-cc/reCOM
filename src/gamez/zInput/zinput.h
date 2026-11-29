@@ -69,6 +69,12 @@ private:
 
 	bool m_normalize;
 	bool m_dilate;
+
+public: /* the new members: zAnim's stick preset reads m_inertia inline (0x1ec of the pad) */
+	bool m_inertiaEnable;     /* release: new member; +0x1e (stick 1 only: ReadControlFile 0x21f124 (release)); with m_responseCurve, CPad::Tick's inertia step for the axis; guess: the name */
+	f32 m_inertia;            /* release: new member; +0x20, 1.0 by default (0x21f0bc, 0x21f120 (release)); SetPreset sets it, CStickInertiaTuner writes 1 - value (zUI); the larger, the slower an axis follows the stick (CPad::Tick 0x21e654 (release)); guess: the name */
+	bool m_responseCurve[2];  /* release: new member; +0x24 / +0x25, x and y (stick 1 only, 0x21f128 (release)): the axis takes the response curve and the inertia step (CPad::Tick 0x21e21c, 0x21e63c (release)); guess: the name */
+	/* 40 bytes in the release, was 32 (the CPad array stride, 0x21f620 (release)) */
 	/* @socom-skeleton decl 10CStickType */
 public:
 	void ReadControlFile(int);
@@ -123,11 +129,12 @@ public:
 	bool m_IsAnalog;         /* +0x12 */
 
 	KEY_STATE m_state[16];   /* +0x13 */
-	u8 m_singleClick[16];    /* +0x23 */
-	u8 m_doubleClick[16];    /* +0x33 */
-	f32 m_click[16];         /* +0x44 click timers: -1 single, -2 double, -3 consumed */
+	f32 m_pressure[16];      /* release: new member; +0x24, each button's pressure 0..1 (the pad's pressure byte / 255, UpdateButton 0x21d690 (release)), cleared by Flush (0x21f468 (release)); guess: the name */
+	u8 m_singleClick[16];    /* +0x23; release: moved to +0x64 (not accessed in either) */
+	u8 m_doubleClick[16];    /* +0x33; release: moved to +0x74 (not accessed in either) */
+	f32 m_click[16];         /* +0x44 click timers: -1 single, -2 double, -3 consumed; release: moved to +0x84 (SetButtonState 0x21d73c (release)) */
 
-	long128* m_DmaBuf;       /* +0x84 256 bytes of m_DmaBufArray per port */
+	long128* m_DmaBuf;       /* +0x84 256 bytes of m_DmaBufArray per port; release: moved to +0xc4, and every member up to m_RightStickDilated 64 bytes further (the constructor 0x21f540 (release)) */
 
 	u8 m_InData[32];
 	u32 m_Data;
@@ -147,8 +154,9 @@ public:
 
 	f32 m_LeftStickDilated[2];  /* +0xe8 */
 	f32 m_RightStickDilated[2]; /* +0xf0 */
-	
-	bool m_DataIsGood;       /* +0xf8 */
+	f32 m_inertiaStick[4];   /* release: new member; +0x138, each axis's value after the last inertia step (left x, y, right x, y), zeroed by the constructor (0x21f5b8 (release)), kept by Tick (0x21e70c (release)); guess: the name */
+
+	bool m_DataIsGood;       /* +0xf8; release: moved to +0x148, and every member from here on 80 bytes further (m_stickType +0x1a4; the release CPad is 500 bytes, new 500 in CreatePad 0x21d22c (release)) */
 
 	u8 m_ActAlign[6];        /* +0xf9 */
 
@@ -171,8 +179,6 @@ public:
 	~CPad();
 	void SetSensitivity(int, float);
 	float GetSensitivity(int);
-	void SetAcceleration(int, float);
-	float GetAcceleration(int);
 	void SetDeadZone(int, float);
 	float GetDeadZone(int);
 	void SetPreset(int, int);
@@ -180,31 +186,11 @@ public:
 	void Dilate(float &, float &, int);
 	bool GetSingleClick(PAD_BUTTON); /* port: bool (0x219a50 returns 0/1) */
 	bool GetDoubleClick(PAD_BUTTON); /* port: bool (0x219a00 returns 0/1) */
-	void UpdateButton(PAD_BUTTON, unsigned int);
+	void UpdateButton(PAD_BUTTON, unsigned int, float); /* release: the button's pressure (0..255) as a third argument (f12, Tick 0x21e864 (release)) */
 	/* @socom-skeleton end 4CPad */
 };
 /* @socom-skeleton decl 6CCheat */
-class CCheat;
-/* m_list__6CCheat (12 bytes, MSL vector<CCheat *>; __dt__10CCheatList 0x21b800) */
-class CCheatList : public std::vector<CCheat *> {};
-/* No DWARF and no constructor in the ELF (nothing makes a cheat); layout from Update 0x21b610.
- * Names invented. */
-class CCheat
-{
-public:
-	static void TickAll(float, CPad *);
-	bool Update(float, CPad *); /* 0x21b610 returns 1 when the sequence completes */
-	static const float cheatTimer;
-	static CCheatList m_list;
-
-	u32 m_unknown0;           /* +0x0: never read by Update */
-	u32 m_length;             /* +0x4: buttons in the sequence */
-	const u8 *m_sequence;     /* +0x8: PAD_BUTTON values */
-	u32 m_unknownc;           /* +0xc */
-	f32 m_timer;              /* +0x10: time left for the next button */
-	const u8 *m_cursor;       /* +0x14: the next button expected */
-	CValve *m_valve;          /* +0x18: pulsed on completion */
-};
+/* the cheat system (CCheat, CCheatList) is gone in the release: zin_cheats.cpp */
 /* @socom-skeleton end 6CCheat */
 /* @socom-skeleton decl 9CKeyboard */
 class CKeyboard
@@ -251,6 +237,10 @@ public:
 	virtual bool IsRemote() const { return true; } /* ELF 0x2ce200: li v0,1 */
 	virtual void PostTick(float);
 	virtual void OnStunDamage(STUN_TYPE, float, const CPnt3D *) {} /* ELF 0x2ce1e0: jr ra */
+	/* release 0x2e01d0: new; OnMissionStart (name sheet row 66, not decided; guess: the name), CSealCtrl's slot +0x5c overridden empty (jr ra), the compiler's copy in remote_control.cpp */
+	virtual void OnMissionStart() {}
+	/* release 0x2e01e0: new; OnMissionEnd (name sheet row 67, not decided; guess: the name), slot +0x60, empty */
+	virtual void OnMissionEnd() {}
 	virtual void SetAiNetState(unsigned int);
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, void *, bool);
 	u8 GetRemoteAiState();

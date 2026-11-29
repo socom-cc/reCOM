@@ -1593,7 +1593,8 @@ void CSealCtrl::TickPickups(float dT)
 	if (theNetwork.m_bNetwork)
 	{
 		/* 0x2854cc: while the bomb pickup timer runs it counts down (no bomb offered); else the
-		 * dropped MP bomb's node within 20 in front of the body is the defusal node, and the MP
+		 * defusal node is set (below: the prototype's was the dropped MP bomb's node within 20
+		 * in front of the body), and the MP
 		 * bomb close by is taken at once (PickupObject; the timer 4 s) unless one is offered
 		 * already or the kit holds the bomb */
 		if (!(m_bombpickuptimer <= 0.0f))
@@ -1603,21 +1604,27 @@ void CSealCtrl::TickPickups(float dT)
 			return;
 		}
 
+		/* CNode::GetClosestNode is gone in the release, which tests x / z distances here
+		 * instead (0x290a50..0x290b04 (release)): the last reticle hit's node is the defusal
+		 * node when the dropped MP bomb's node lies within 10 of the hit point (x / z, < 100)
+		 * and the hit point within 25 of the body (< 625); else none. zSeal owes the mark
+		 * (this compile edit follows the release and has none). */
 		zdb::CNode *bomb_node = CPickup::m_mpbombnode;
+		m_bomb_defusal_node = NULL;
 
 		if (bomb_node != NULL)
 		{
-			const f32 (*m)[4] = seal->m_node->m_matrix.m_matrix;
-			CPnt3D dir;
-			dir.x = -m[2][0];
-			dir.y = -m[2][1];
-			dir.z = -m[2][2];
-			f32 d = bomb_node->GetClosestNode((const CPnt3D *)&m[3][0], &dir, 1024.0f, 20.0f, 0.0f, -1.0f);
-			m_bomb_defusal_node = d == -1.0f ? NULL : bomb_node;
-		}
-		else
-		{
-			m_bomb_defusal_node = NULL;
+			CPnt3D d;
+			seal->m_last_reticule.m_pos.SubXZ((const CPnt3D *)&bomb_node->m_matrix.m_matrix[3][0], &d);
+
+			if (d.x * d.x + d.z * d.z < 100.0f)
+				m_bomb_defusal_node = seal->m_last_reticule.m_node;
+
+			if (m_bomb_defusal_node != NULL)
+			{
+				seal->m_last_reticule.m_pos.SubXZ(seal->GetPosW(), &d);
+				m_bomb_defusal_node = d.x * d.x + d.z * d.z < 625.0f ? seal->m_last_reticule.m_node : NULL;
+			}
 		}
 
 		CPickup *bomb = seal->GetProximityMPBomb();

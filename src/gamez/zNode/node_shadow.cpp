@@ -37,6 +37,7 @@ static unsigned char shadowTemplate[208] = {12, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0
 static float boxAdjust[3]; /* zero (__sinit_node_shadow.cpp 0x46b5b4 stores zeros) */
 
 /* @socom-skeleton stub __ct__Q23zdb10CRenderMapFPQ23zdb5CNodeQ23zdb20_tag_render_map_typePCQ23zdb8CTexture */
+/* release 0x22ef10: deviating; the least axis of the shadow vector found with fabsf in float (was fabs in double with conversions); the world's shadow vector 16 bytes further (CWorld) */
 zdb::CRenderMap::CRenderMap(zdb::CNode *node, zdb::_tag_render_map_type type, const zdb::CTexture *texture)
 {
 	/* @socom-skeleton stub mapNum$1137 */
@@ -95,15 +96,15 @@ zdb::CRenderMap::CRenderMap(zdb::CNode *node, zdb::_tag_render_map_type type, co
 	axis[2] = 0.0f;
 	axis[3] = 0.0f;
 	s32 least = 0;
-	f32 m = (f32)fabs((double)dir[0]);
+	f32 m = fabsf(dir[0]);
 
-	if (fabs((double)dir[1]) < (double)m)
+	if (fabsf(dir[1]) < m)
 	{
 		least = 1;
-		m = (f32)fabs((double)dir[1]);
+		m = fabsf(dir[1]);
 	}
 
-	if (fabs((double)dir[2]) < (double)m)
+	if (fabsf(dir[2]) < m)
 		least = 2;
 
 	axis[least] = 1.0f;
@@ -164,32 +165,44 @@ zdb::CRenderMap::~CRenderMap()
 }
 
 /* @socom-skeleton body Update__Q23zdb10CRenderMapFv */
+/* release 0x22e630: deviating; the caster's box is the bounds of its first child's subtree in the caster's space (GetWorldBounds, new 0x2b1d10 (release), zSeal, into a static box zeroed each call) instead of its own box widened by boxAdjust; the centre is that box's centre plus the caster's position (was through the whole caster matrix); the light range 1.5 times the largest side (was 2); the corners transformed with inline VU0 code; waiting for zSeal: GetWorldBounds (the box is still the caster's own until then) */
 void zdb::CRenderMap::Update()
 {
 	/* 0x22b310 (CPipe::RenderWorld, each frame before the caster is drawn): the caster's
-	 * box (its own or its parents', widened by boxAdjust) sets the light map: range twice the
-	 * box's largest side, position the box centre in world space, direction the world's
-	 * shadow vector. The camera sits at the centre looking along the shadow vector; the box
-	 * corners in its view space give the scale that fits the caster into the texture
-	 * (m_viewToScreen) and into UV 0..1 (m_viewToUV -> the light map's world-to-UV). Then the
-	 * GS packet (frame = the texture, cleared), the render matrix to VU 4 and the shadow GIF
-	 * tag to VU 26 are kicked. ELF quirks kept: min.y is not widened; the view box starts at
-	 * the origin (zero min / max before the corners); the light map's world-to-UV row 3 is
-	 * written with -centre and then overwritten. port: the corners go to a local array (the
-	 * ELF uses the scratchpad's first 128 bytes). */
-	CNode* node = m_node;
-	const CBBox* box;
+	 * box sets the light map: range 1.5 times the box's largest side (0x22e878 (release)),
+	 * position the box centre in world space, direction the world's shadow vector. The
+	 * camera sits at the centre looking along the shadow vector; the box corners in its view
+	 * space give the scale that fits the caster into the texture (m_viewToScreen) and into
+	 * UV 0..1 (m_viewToUV -> the light map's world-to-UV). Then the GS packet (frame = the
+	 * texture, cleared), the render matrix to VU 4 and the shadow GIF tag to VU 26 are
+	 * kicked. ELF quirks kept: the view box starts at the origin (zero min / max before the
+	 * corners); the light map's world-to-UV row 3 is written with -centre and then
+	 * overwritten. port: the corners go to a local array (the ELF uses the scratchpad's
+	 * first 128 bytes). */
+	/* release 0x4f1ad4: new; the static box's min.y (the box: 0x4f1ad0 (release), 24 bytes, its min.x inside the data map's 0x4f1ac0 row) */
+	/* release 0x4f1ad8: new; the static box's min.z */
+	/* release 0x4f1adc: new; the static box's max.x */
+	/* release 0x4f1ae0: new; the static box's max.y */
+	/* release 0x4f1ae4: new; the static box's max.z */
+	static CBBox bounds; /* 0x4f1ad0 (release): set to zero on every call (0x22e6c8.. (release)); guess: the name */
+	bounds.m_min = CPnt3D::zero;
+	bounds.m_max = CPnt3D::zero;
 
+	CNode* node = m_node;
+
+	/* the release: const CBBox* box = GetWorldBounds(node->m_child[0], &bounds) (0x22e710
+	 * (release)); waiting for zSeal, the caster's own box (or its parents') stands in */
 	if (!node->m_use_parent_bbox)
-		box = &node->m_bbox;
+		bounds = node->m_bbox;
 	else
 	{
 		CNode* parent = node->m_parent;
-		box = parent->m_use_parent_bbox ? parent->m_parent->GetBBox() : &parent->m_bbox;
+		bounds = parent->m_use_parent_bbox ? *parent->m_parent->GetBBox() : parent->m_bbox;
 	}
 
-	CPnt3D lo(box->m_min.x - boxAdjust[0], box->m_min.y, box->m_min.z - boxAdjust[2]);
-	CPnt3D hi(box->m_max.x + boxAdjust[0], box->m_max.y + boxAdjust[1], box->m_max.z + boxAdjust[2]);
+	const CBBox* box = &bounds;
+	CPnt3D lo = box->m_min;
+	CPnt3D hi = box->m_max;
 	CPnt3D size;
 	hi.Sub(&lo, &size);
 	CPnt3D half;
@@ -197,9 +210,11 @@ void zdb::CRenderMap::Update()
 	CPnt3D centre;
 	lo.Add(&half, &centre);
 
-	f32 at[4] __attribute__((aligned(16))) = { centre.x, centre.y, centre.z, 1.0f };
-	f32 cw[4] __attribute__((aligned(16)));
-	sceVu0ApplyMatrix(cw, node->m_matrix.m_matrix, at);
+	/* the centre plus the caster's position (its matrix row 3; 0x22e7c8 (release)) */
+	CPnt3D position(node->m_matrix.m_matrix[3][0], node->m_matrix.m_matrix[3][1], node->m_matrix.m_matrix[3][2]);
+	CPnt3D world;
+	centre.Add(&position, &world);
+	f32 cw[4] __attribute__((aligned(16))) = { world.x, world.y, world.z, 1.0f };
 
 	f32 big = size.x;
 
@@ -210,7 +225,7 @@ void zdb::CRenderMap::Update()
 		big = size.z;
 
 	CLightMap* lm = m_lightmap;
-	lm->m_maxRange = 2.0f * big;
+	lm->m_maxRange = 1.5f * big; /* release: was 2 */
 	lm->m_maxRangeSq = lm->m_maxRange * lm->m_maxRange;
 	lm->m_invMaxRange = 1.0f / lm->m_maxRange;
 	lm->m_invDeltaRange = 1.0f / (lm->m_maxRange - lm->m_minRange);

@@ -3116,7 +3116,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x215ab0	244	deviating	0x212110	244	InitDescendantsVisuals__Q23zdb5CGridFv	authored	-	src/gamez/zGrid/grid_di.cpp	0.967	1.000	1.000	+0	call-deviating	imm-only	-
 0x215bb0	244	deviating	0x212210	244	InitDescendantsDI__Q23zdb5CGridFv	authored	-	src/gamez/zGrid/grid_di.cpp	0.967	1.000	1.000	+0	call-deviating	imm-only	-
 0x215cb0	5088	deviating	0x212310	5396	NodeGetIntersectBatch__Q23zdb5CGridFPQ23zdb5CNodePPQ23zdb11DiIntersecti	authored	-	src/gamez/zGrid/grid_di.cpp	0.567	0.659	0.605	-308	call-deviating	-	-
-0x217090	76	new	-	-	-	-	-	src/gamez/zGrid/grid_di.cpp	-	-	-	-	-	copy,owner-guess	gamez/zGrid
+0x217090	76	new	-	-	-	-	-	src/gamez/zGrid/grid_di.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zGrid
 0x2170e0	2768	deviating	0x213830	2488	GetIntersectBatch__Q23zdb5CGridFPPQ23zdb11DiIntersecti	authored	-	src/gamez/zGrid/grid_di.cpp	0.898	0.930	0.932	+280	call-deviating	-	-
 0x217bb0	700	deviating	0x2141f0	436	GetIntersect__Q23zdb5CGridFPQ23zdb11DiIntersect	authored	-	src/gamez/zGrid/grid_di.cpp	0.521	0.577	0.669	+264	call-deviating	-	-
 0x217e70	716	deviating	0x2143b0	452	GetAltitude__Q23zdb5CGridFPQ23zdb11DiIntersect	authored	-	src/gamez/zGrid/grid_di.cpp	0.534	0.589	0.664	+264	call-deviating	-	-
@@ -3132,7 +3132,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x218970	160	exact	0x214e30	160	DeleteClutter__Q23zdb5CGridFv	authored	-	src/gamez/zGrid/grid_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x218a10	564	deviating	0x214ed0	588	AddClutter__Q23zdb5CGridFPQ23zdb8CClutter	authored	-	src/gamez/zGrid/grid_main.cpp	0.451	0.549	0.896	-24	call-deviating	call-and-slot	-
 0x218c50	424	deviating	0x215120	424	Destroy__Q23zdb5CGridFv	authored	-	src/gamez/zGrid/grid_main.cpp	0.972	1.000	1.000	+0	call	imm-only	-
-0x218e00	300	new	-	-	-	-	-	src/gamez/zGrid/grid_main.cpp	-	-	-	-	-	owner-guess	gamez/zGrid
+0x218e00	300	new	-	-	-	-	-	src/gamez/zGrid/grid_main.cpp	-	-	-	-	settled	owner-guess	gamez/zGrid
 0x218f30	956	deviating	0x2152d0	920	Create__Q23zdb5CGridFPQ23zdb6CWorldPCQ23zdb15tag_GRID_PARAMS	authored	-	src/gamez/zGrid/grid_main.cpp	0.375	0.422	0.797	+36	call	-	-
 0x2192f0	256	deviating	0x215670	232	Update__Q23zdb5CGridFPQ23zdb5CNode	authored	-	src/gamez/zGrid/grid_main.cpp	0.869	0.902	0.918	+24	call-deviating	-	-
 0x2193f0	228	exact	0x215760	228	Remove__Q23zdb5CGridFPQ23zdb5CNode	authored	-	src/gamez/zGrid/grid_main.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -3485,7 +3485,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2316a0	72	exact	0x22e5f0	72	AddTextureAssetCharacter__Q23zdb6CWorldFQ23zdb12_RenderPhasePQ23zdb5CNode	authored	-	src/gamez/zNode/node_world.cpp	1.000	1.000	1.000	+0	call-deviating	-	-
 0x2316f0	276	deviating	0x22e640	276	DismemberWorldModel__Q23zdb6CWorldFv	authored	-	src/gamez/zNode/node_world.cpp	0.986	1.000	1.000	+0	call-deviating	imm-only	-
 0x231810	276	exact	0x22e760	276	Segregate_CCells__Q23zdb6CWorldFPQ23zdb5CNodeRQ23zdb11CNodeVectorRQ23zdb11CNodeVector	authored	-	src/gamez/zNode/node_world.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x231930	844	new	-	-	-	-	-	src/gamez/zNode/node_world.cpp	-	-	-	-	-	owner-guess	gamez/zNode
+0x231930	844	new	-	-	-	-	-	src/gamez/zNode/node_world.cpp	-	-	-	-	settled	owner-guess	gamez/zNode
 0x231c80	108	deviating	0x22e880	108	RegProximityDelayed__Q23zdb6CWorldFPQ23zdb11DiIntersectPC6CPnt3Df	authored	-	src/gamez/zNode/node_world.cpp	0.889	1.000	1.000	+0	call-deviating	imm-only	-
 0x231cf0	32	exact	0x22e8f0	32	ClearIgnoreNodeDelayed__Q23zdb6CWorldFPQ23zdb11DiIntersect	authored	-	src/gamez/zNode/node_world.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x231d10	48	exact	0x22e910	48	RegIgnoreNodeDelayed__Q23zdb6CWorldFPQ23zdb11DiIntersectPQ23zdb5CNode	authored	-	src/gamez/zNode/node_world.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -3496,7 +3496,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x231e20	12	deviating	0x22ea20	12	GetIntersectBatch__Q23zdb6CWorldFPPQ23zdb11DiIntersecti	authored	-	src/gamez/zNode/node_world.cpp	0.667	1.000	1.000	+0	call-deviating	imm-only	-
 0x231e30	72	deviating	0x22ea30	72	GetAltitudes__Q23zdb6CWorldFPC6CPnt3Df	authored	-	src/gamez/zNode/node_world.cpp	0.778	1.000	1.000	+0	call-deviating	imm-only	-
 0x231e80	120	deviating	0x22ea80	120	GetAltitude__Q23zdb6CWorldFPC6CPnt3Df	authored	-	src/gamez/zNode/node_world.cpp	0.867	1.000	1.000	+0	call-deviating	imm-only	-
-0x231f00	224	new	-	-	-	-	-	src/gamez/zNode/node_world.cpp	-	-	-	-	-	owner-guess	gamez/zNode
+0x231f00	224	new	-	-	-	-	-	src/gamez/zNode/node_world.cpp	-	-	-	-	settled	owner-guess	gamez/zNode
 0x231fe0	104	deviating	0x22eb00	104	GetIntersects__Q23zdb6CWorldFPC6CPnt3DPC6CPnt3D	authored	-	src/gamez/zNode/node_world.cpp	0.808	1.000	1.000	+0	call	imm-only	-
 0x232050	124	deviating	0x22eb70	124	GetIntersect__Q23zdb6CWorldFPC6CPnt3DPC6CPnt3D	authored	-	src/gamez/zNode/node_world.cpp	0.839	1.000	1.000	+0	settled	-	-
 0x2320d0	188	new	-	-	-	-	-	src/gamez/zNode/node_world.cpp	-	-	-	-	settled	owner-guess	gamez/zNode
@@ -3552,7 +3552,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2352d0	124	exact	0x231d00	124	__dt__Q23zdb10CLensFlareFv	authored	-	src/gamez/zNode/node_lensflare.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x235350	68	exact	0x231d80	68	__dt__Q23zdb8CVisDataFv	authored	-	-	1.000	1.000	1.000	+0	call	-	-
 0x2353a0	628	deviating	0x231dd0	636	Tick__Q23zdb7CRippleFf	authored	-	src/gamez/zNode/node_wave.cpp	0.861	0.886	0.905	-8	call	-	-
-0x235620	52	new	-	-	-	-	-	src/gamez/zNode/node_wave.cpp	-	-	-	-	-	owner-guess	gamez/zNode
+0x235620	52	new	-	-	-	-	-	src/gamez/zNode/node_wave.cpp	-	-	-	-	settled	owner-guess	gamez/zNode
 0x235660	36	exact	0x232050	36	Uninit__Q23zdb7CRippleFv	authored	-	src/gamez/zNode/node_wave.cpp	1.000	1.000	1.000	+0	call	-	-
 0x235690	8	deviating	0x232080	56	Init__Q23zdb7CRippleFv	authored	-	src/gamez/zNode/node_wave.cpp	0.125	0.125	0.125	-48	settled	-	-
 0x2356a0	168	exact	0x2320c0	168	__dt__22RTPool<Q23zdb7CRipple>Fv	authored	-	src/gamez/zNode/node_wave.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -5033,8 +5033,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2e01a0	8	exact	0x2ce1e0	8	OnStunDamage__11CRemoteCtrlF9STUN_TYPEfPC6CPnt3D	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x2e01b0	8	exact	0x2ce1f0	8	IsPlayer__11CRemoteCtrlCFv	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	exact-position	-	-
 0x2e01c0	8	exact	0x2ce200	8	IsRemote__11CRemoteCtrlCFv	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	vtable-slot	-	-
-0x2e01d0	8	new	-	-	-	-	-	src/gamez/zInput/remote_control.cpp	-	-	-	-	-	copy,owner-guess	gamez/zInput
-0x2e01e0	8	new	-	-	-	-	-	src/gamez/zInput/remote_control.cpp	-	-	-	-	-	copy,owner-guess	gamez/zInput
+0x2e01d0	8	new	-	-	-	-	-	src/gamez/zInput/remote_control.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zInput
+0x2e01e0	8	new	-	-	-	-	-	src/gamez/zInput/remote_control.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zInput
 0x2e01f0	8	exact	0x2ce210	8	PostTick__11CRemoteCtrlFf	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x2e0200	228	deviating	0x2ce220	228	PostMortemPreTick__11CRemoteCtrlFf	authored	-	src/gamez/zInput/remote_control.cpp	0.982	1.000	1.000	+0	vtable-slot	-	-
 0x2e02f0	928	deviating	0x2ce310	932	PreTick__11CRemoteCtrlFf	authored	-	src/gamez/zInput/remote_control.cpp	0.675	0.718	0.830	-4	vtable-slot	-	-
@@ -6756,7 +6756,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x350320	200	deviating	0x333ec0	200	Uninit__5CMPEGFv	authored	-	src/gamez/zMPEG/zmpeg.cpp	0.900	1.000	1.000	+0	call-deviating	imm-only	-
 0x3503f0	1220	deviating	0x333f90	1232	Init__5CMPEGFPvi	authored	-	src/gamez/zMPEG/zmpeg.cpp	0.956	0.956	0.959	-12	call-deviating	-	-
 0x3508c0	864	exact	0x334460	864	sendToIOP2area__FiiiiPUciPUci	authored	-	src/gamez/zMPEG/audiodec.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x350c20	216	new	-	-	-	-	-	src/gamez/zMPEG/audiodec.cpp	-	-	-	-	-	owner-guess	gamez/zMPEG
+0x350c20	216	new	-	-	-	-	-	src/gamez/zMPEG/audiodec.cpp	-	-	-	-	settled	owner-guess	gamez/zMPEG
 0x350d00	432	deviating	0x3347c0	472	audioDecSendToIOP__FP8AudioDec	authored	-	src/gamez/zMPEG/audiodec.cpp	0.549	0.637	0.735	-40	call-deviating	-	-
 0x350eb0	20	exact	0x3349f0	20	audioDecIsPreset__FP8AudioDec	authored	-	src/gamez/zMPEG/audiodec.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x350ed0	136	exact	0x334a10	136	audioDecEndPut__FP8AudioDeci	authored	-	src/gamez/zMPEG/audiodec.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -6779,7 +6779,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x351e50	12	deviating	0x335640	40	uninitPssAudio__Fv	authored	-	src/gamez/zMPEG/playpss.cpp	0.308	0.308	0.154	-28	settled	-	-
 0x351e60	40	exact	0x3356b0	40	loadImage__FPUi	authored	-	src/gamez/zMPEG/strfile.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x351e90	572	deviating	0x3356e0	604	setLoadImageTagsYX__FPUiPviiiUi	authored	-	src/gamez/zMPEG/strfile.cpp	0.224	0.252	0.673	-32	call	call-and-slot	-
-0x3520d0	24	new	-	-	-	-	-	src/gamez/zMPEG/strfile.cpp	-	-	-	-	-	owner-guess	gamez/zMPEG
+0x3520d0	24	new	-	-	-	-	-	src/gamez/zMPEG/strfile.cpp	-	-	-	-	settled	owner-guess	gamez/zMPEG
 0x3520f0	24	exact	0x335940	24	setLoadImageTags__FPUiPviiUi	authored	-	src/gamez/zMPEG/strfile.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x352110	156	deviating	0x335960	168	strFileRead__FPvi	authored	-	src/gamez/zMPEG/strfile.cpp	0.790	0.815	0.889	-12	call	-	-
 0x3521b0	76	deviating	0x335a10	108	strFileClose__Fv	authored	-	src/gamez/zMPEG/strfile.cpp	0.652	0.696	0.696	-32	call-deviating	-	-

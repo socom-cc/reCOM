@@ -45,19 +45,13 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub m_BBoxHitNodes__Q23zdb5CGrid */
-namespace zdb {
-CNode* CGrid::m_BBoxHitNodes[8] = {0};
-}
+/* release: removed; m_BBoxHitNodes (0x43a100): NodeGetIntersect no longer keeps the character bbox hits (0x215230 (release)) */
 
 /* @socom-skeleton stub m_doIntersect__Q23zdb5CGrid */
-namespace zdb {
-unsigned char CGrid::m_doIntersect = 1;
-}
+/* release: removed; m_doIntersect (0x474e28): GetIntersect and GetIntersectBatch no longer test a switch (0x217bb0, 0x2170e0 (release)) */
 
 /* @socom-skeleton stub m_doAltitude__Q23zdb5CGrid */
-namespace zdb {
-unsigned char CGrid::m_doAltitude = 1;
-}
+/* release: removed; m_doAltitude (0x474e2c): GetAltitude no longer tests a switch (0x217e70 (release)) */
 
 /* @socom-skeleton stub m_node */
 zdb::CNode* m_node; /* the node the grid DI walk is in (was int) */
@@ -85,17 +79,41 @@ static int _cmpdi_rs;
 unsigned char NodeCheck;
 
 /* @socom-skeleton stub m_doBBoxIntersectNodes__Q23zdb5CGrid */
-namespace zdb {
-unsigned char CGrid::m_doBBoxIntersectNodes;
-}
+/* release: removed; m_doBBoxIntersectNodes (0x475b34): nothing records character bbox hits any more (NodeGetIntersect 0x215230 (release)) */
 
 /* @socom-skeleton stub m_BBoxIntersectNodeCnt__Q23zdb5CGrid */
-namespace zdb {
-int CGrid::m_BBoxIntersectNodeCnt;
-}
+/* release: removed; m_BBoxIntersectNodeCnt (0x475b38): as m_BBoxHitNodes */
 
 /* @socom-skeleton stub CellCheck */
 unsigned char CellCheck[1600];
+
+/* the release's matrix test of the DI walks (inline in NodeGetAltitude, NodeGetIntersect,
+   NodeGetIntersectBatch and the three clutter walks): no translation and a unit diagonal,
+   in the ELF's order (0x214ca0..0x214d8c (release)); as zRender's RenderNode */
+static inline bool MatrixIsIdentity(const CMatrix& m)
+{
+	return m.m_matrix[3][0] == 0.0f && m.m_matrix[3][1] == 0.0f && m.m_matrix[3][2] == 0.0f
+		&& m.m_matrix[0][0] == 1.0f && m.m_matrix[1][1] == 1.0f && m.m_matrix[2][2] == 1.0f;
+}
+
+/* the node's matrix on the stack unless it is the identity (then nothing is pushed); the
+   result is kept in m_mtx_is_identity, which PopNodeMatrix reads again */
+static inline void PushNodeMatrix(zdb::CNode* node)
+{
+	node->m_mtx_is_identity = MatrixIsIdentity(node->m_matrix);
+
+	if (!node->m_mtx_is_identity)
+		stack.Multiply(&node->m_matrix, true);
+}
+
+static inline void PopNodeMatrix(zdb::CNode* node)
+{
+	if (!node->m_mtx_is_identity)
+	{
+		CStack::m_pointer--;
+		CStack::m_top--;
+	}
+}
 
 /* @socom-skeleton stub SetCameraCollideFlagRequired__3zdbFb */
 void zdb::SetCameraCollideFlagRequired(bool required)
@@ -195,17 +213,16 @@ zdb::IntersectStruct * zdb::DiIntersect::GetHighestAltitude(const CPnt3D *pos, f
 }
 
 /* @socom-skeleton stub GetAltitude__Q23zdb5CGridFPQ23zdb11DiIntersect */
+/* release 0x217e70: deviating; no m_doAltitude switch; the ray is +-50000 (was 500000); only the cell's DI clutter list is walked, an identity clutter matrix is not pushed */
 bool zdb::CGrid::GetAltitude(zdb::DiIntersect *di)
 {
-	/* 0x2143b0: a vertical ray from y +500000 to -500000 through the tail's x/z, every
-	   grid atom under it (identity on the matrix stack) through NodeGetAltitude */
-	if (!m_doAltitude)
-		return false;
-
+	/* 0x2143b0: a vertical ray from y +50000 to -50000 (release; the prototype's was
+	   +-500000) through the tail's x/z, every grid atom under it (identity on the matrix
+	   stack) through NodeGetAltitude */
 	di->m_Cnt = 0;
-	di->m_Tail.y = 500000.0f;
+	di->m_Tail.y = 50000.0f;
 	di->m_Tip.x = di->m_Tail.x;
-	di->m_Tip.y = -500000.0f;
+	di->m_Tip.y = -50000.0f;
 	di->m_Tip.z = di->m_Tail.z;
 	CDI::m_backface_mask = 32;
 
@@ -217,19 +234,27 @@ bool zdb::CGrid::GetAltitude(zdb::DiIntersect *di)
 
 	for (CGridAtom* atom = StartTraversal(); atom != NULL; atom = GetNextAtom())
 	{
-		/* a cell atom first walks its clutter (0x214474-0x214504): each clutter's matrix
-		   pushed, NodeGetAltitude of the clutter's node */
+		/* a cell atom first walks its DI clutter (0x217f24-0x2180cc (release)): the walk's
+		   node is the clutter's; its matrix pushed unless it is the identity */
 		CCell* cell = static_cast<CCell*>(atom->GetCell());
 
-		if (cell != NULL && cell->m_clutterList.size() != 0)
+		if (cell != NULL && cell->m_clutterListDI.size() != 0)
 		{
-			for (CClutterList::iterator it = cell->m_clutterList.begin(); it != cell->m_clutterList.end(); ++it)
+			for (CClutterList::iterator it = cell->m_clutterListDI.begin(); it != cell->m_clutterListDI.end(); ++it)
 			{
-				stack.Multiply((*it)->GetMatrix(), true);
 				::m_node = (*it)->m_node;
-				NodeGetAltitude((*it)->m_node, di);
-				CStack::m_pointer--;
-				CStack::m_top--;
+
+				if (MatrixIsIdentity(*(*it)->GetMatrix()))
+				{
+					NodeGetAltitude(::m_node, di);
+				}
+				else
+				{
+					stack.Multiply((*it)->GetMatrix(), true);
+					NodeGetAltitude(::m_node, di);
+					CStack::m_pointer--;
+					CStack::m_top--;
+				}
 			}
 		}
 
@@ -243,13 +268,11 @@ bool zdb::CGrid::GetAltitude(zdb::DiIntersect *di)
 }
 
 /* @socom-skeleton stub GetIntersect__Q23zdb5CGridFPQ23zdb11DiIntersect */
+/* release 0x217bb0: deviating; no m_doIntersect switch; only the cell's DI clutter list is walked, an identity clutter matrix is not pushed */
 bool zdb::CGrid::GetIntersect(zdb::DiIntersect *di)
 {
 	/* 0x2141f0: the segment tail -> tip as a two-point line walk over the grid; every
 	   grid atom under it (identity on the matrix stack) through NodeGetIntersect */
-	if (!m_doIntersect)
-		return false;
-
 	di->m_Cnt = 0;
 	CPnt3D line[2];
 	line[0] = di->m_Tail;
@@ -263,18 +286,27 @@ bool zdb::CGrid::GetIntersect(zdb::DiIntersect *di)
 
 	for (; atom != NULL; atom = GetNextAtom())
 	{
-		/* a cell atom first walks its clutter (0x2142a4-0x214334), as in GetAltitude */
+		/* a cell atom first walks its DI clutter (0x217c54-0x217dfc (release)), as in
+		   GetAltitude */
 		CCell* cell = static_cast<CCell*>(atom->GetCell());
 
-		if (cell != NULL && cell->m_clutterList.size() != 0)
+		if (cell != NULL && cell->m_clutterListDI.size() != 0)
 		{
-			for (CClutterList::iterator it = cell->m_clutterList.begin(); it != cell->m_clutterList.end(); ++it)
+			for (CClutterList::iterator it = cell->m_clutterListDI.begin(); it != cell->m_clutterListDI.end(); ++it)
 			{
-				stack.Multiply((*it)->GetMatrix(), true);
 				::m_node = (*it)->m_node;
-				NodeGetIntersect((*it)->m_node, di);
-				CStack::m_pointer--;
-				CStack::m_top--;
+
+				if (MatrixIsIdentity(*(*it)->GetMatrix()))
+				{
+					NodeGetIntersect(::m_node, di);
+				}
+				else
+				{
+					stack.Multiply((*it)->GetMatrix(), true);
+					NodeGetIntersect(::m_node, di);
+					CStack::m_pointer--;
+					CStack::m_top--;
+				}
 			}
 		}
 
@@ -288,6 +320,7 @@ bool zdb::CGrid::GetIntersect(zdb::DiIntersect *di)
 }
 
 /* @socom-skeleton stub GetIntersectBatch__Q23zdb5CGridFPPQ23zdb11DiIntersecti */
+/* release 0x2170e0: deviating; no m_doIntersect switch; only the cells' DI clutter lists are walked, an identity clutter matrix is not pushed */
 bool zdb::CGrid::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 {
 	/* 0x213830 (CWorld::diTick): the frame's delayed DIs in one grid pass. The cells
@@ -299,7 +332,7 @@ bool zdb::CGrid::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 	   m_TickNum), goes through NodeGetIntersectBatch with every DI (their done marks
 	   cleared again first). ELF quirk kept: the extents start from the first DI's tail
 	   whatever its type. */
-	if (count == 0 || !m_doIntersect)
+	if (count == 0)
 		return false;
 
 	CPnt3D extents[2];
@@ -450,19 +483,27 @@ bool zdb::CGrid::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 					dis[i]->m_Type &= 0x7fff;
 				}
 
-				/* a cell atom first walks its clutter (0x214078-0x21410c, as in
-				   GetAltitude) */
+				/* a cell atom first walks its DI clutter (0x217918-0x217ab0 (release), as
+				   in GetAltitude) */
 				CCell* cell = static_cast<CCell*>(m_NextAtom->GetCell());
 
-				if (cell != NULL && cell->m_clutterList.size() != 0)
+				if (cell != NULL && cell->m_clutterListDI.size() != 0)
 				{
-					for (CClutterList::iterator it = cell->m_clutterList.begin(); it != cell->m_clutterList.end(); ++it)
+					for (CClutterList::iterator it = cell->m_clutterListDI.begin(); it != cell->m_clutterListDI.end(); ++it)
 					{
-						stack.Multiply((*it)->GetMatrix(), true);
 						::m_node = (*it)->m_node;
-						NodeGetIntersectBatch((*it)->m_node, dis, count);
-						CStack::m_pointer--;
-						CStack::m_top--;
+
+						if (MatrixIsIdentity(*(*it)->GetMatrix()))
+						{
+							NodeGetIntersectBatch(::m_node, dis, count);
+						}
+						else
+						{
+							stack.Multiply((*it)->GetMatrix(), true);
+							NodeGetIntersectBatch(::m_node, dis, count);
+							CStack::m_pointer--;
+							CStack::m_top--;
+						}
 					}
 				}
 
@@ -477,26 +518,34 @@ bool zdb::CGrid::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 	return true;
 }
 
+/* release 0x217090: new; guess: CPnt3D::operator- (name sheet row 64, not decided), the difference by value through Sub, the twin of operator+ (0x293390 (release)); compiler-made here from the inline in zmath.h, which NodeGetIntersectBatch's sphere test uses (0x2164d4 (release)); no source of its own */
+
 /* @socom-skeleton stub NodeGetIntersectBatch__Q23zdb5CGridFPQ23zdb5CNodePPQ23zdb11DiIntersecti */
+/* release 0x215cb0: deviating; no NULL test; an identity node matrix is not pushed; the inverse once per node; the per-DI tests all after the own-node pass, with no gate on the node's DI count: chords skip characters there, probes and spheres test characters first, a sphere skips an m_NOTUSED node, tests the centre of GetBBox (parent's when flagged) and, with m_NodeExOnly, a node without m_nodeEx */
 void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis, int count)
 {
-	/* 0x212310: an active node with DI, on the matrix stack. A DI is done for this node's
-	   tree (m_TreeDoneNode = node, m_Type bit 15) when the node is its own, or, under a
-	   character atom, for a chord that skips characters or misses the character root's
-	   bbox (model space, CBBox::GetIntersect with every face). With a DI left: the node's
-	   DIs per remaining DI, in node space. An altitude probe (1) is a vertical segment
-	   +-500000 through the tail, a chord (2) the segment; either is done when it cannot
-	   cross the node's bbox, else the DIs (floor type bit 0 for probes, wall bit 1 for
-	   chords, the camera filter of NodeGetIntersect) are tested while there is room, the
-	   hits back in world space (a probe stops at its first, a chord when the vector says
-	   so). A proximity sphere (4, radius m_Tip.x) whose bbox-centre box test passes
-	   records the node (and its first DI); probes and spheres that skip characters are
-	   done under a character, and so is a recorded sphere. Then the children; at the end
-	   the DIs done here are cleared again. */
-	if (node == NULL || !node->m_active || !node->m_hasDI)
+	/* 0x212310, 0x215cb0 (release): an active node with DI, on the matrix stack (unless its
+	   matrix is the identity). A DI is done for this node's tree (m_TreeDoneNode = node,
+	   m_Type bit 15) when the node is its own. With a DI left, per remaining DI in node
+	   space: a chord (2) is done under a character atom unless it takes characters, an
+	   altitude probe (1, a vertical segment +-50000 through the tail) or a chord when it
+	   cannot cross the node's bbox or, at the character root, misses the root's bbox
+	   (model space, CBBox::GetIntersect with every face); else the DIs (floor type bit 0
+	   for probes, wall bit 1 for chords, the camera filter of NodeGetIntersect) are tested
+	   while there is room, the hits back in world space (a probe stops at its first, a
+	   chord when the vector says so). A proximity sphere (4, radius m_Tip.x) is done under
+	   a character unless it takes characters, and at an m_NOTUSED node; one whose centre
+	   box test on the node's GetBBox passes records the node (and its first DI) while there
+	   is room, unless it wants nodes with a CNodeEx and this one has none (m_NodeExOnly,
+	   0x216678 (release)); a recorded sphere is done under a character. Then the children;
+	   at the end the DIs done here are cleared again. */
+	if (!node->m_active || !node->m_hasDI)
 		return;
 
-	stack.Multiply(&node->m_matrix, true);
+	PushNodeMatrix(node);
+	CMatrix inverse;
+	sceVu0UnitMatrix(inverse.m_matrix);
+	Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
 	bool done = true;
 
 	auto finish = [node](DiIntersect* di) {
@@ -515,56 +564,31 @@ void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis,
 			|| (tip.z < box.m_min.z && tail.z < box.m_min.z)
 			|| (!(tip.z <= box.m_max.z) && !(tail.z <= box.m_max.z));
 	};
+	/* the character root's own bbox in model space (0x21622c / 0x216aac (release)) */
+	auto missesRoot = [node](const DiIntersect* di) {
+		CBBox* box = node->GetBBox(); /* inline in the ELF (three parent levels) */
+		CPnt4D tip;
+		tip.x = di->m_MTip.x;
+		tip.y = di->m_MTip.y;
+		tip.z = di->m_MTip.z;
+		tip.w = 1.0f;
+		CPnt4D tail;
+		tail.x = di->m_MTail.x;
+		tail.y = di->m_MTail.y;
+		tail.z = di->m_MTail.z;
+		tail.w = 1.0f;
+		CPnt4D hit;
+		CPnt4D norm;
+
+		return !box->GetIntersect(&tip, &tail, &hit, &norm, true);
+	};
 
 	for (int i = 0; i < count; i++)
 	{
 		DiIntersect* di = dis[i];
 
 		if (node == di->m_Node)
-		{
 			finish(di);
-		}
-		else if (::m_node->m_character && (di->m_Type & 0x7fff) == 2)
-		{
-			if (!di->m_IntersectCharacters)
-			{
-				finish(di);
-			}
-			else if (node == ::m_node)
-			{
-				CBBox* box = node->GetBBox(); /* inline in the ELF (two parent levels) */
-				CMatrix inverse;
-				sceVu0UnitMatrix(inverse.m_matrix);
-				Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
-				di->m_MTail = di->m_Tail;
-				inverse.Transform(&di->m_MTail, 1);
-				di->m_MTip = di->m_Tip;
-				inverse.Transform(&di->m_MTip, 1);
-
-				if (!node->m_use_parent_bbox && rejects(di))
-				{
-					finish(di);
-				}
-				else
-				{
-					CPnt4D tip;
-					tip.x = di->m_MTip.x;
-					tip.y = di->m_MTip.y;
-					tip.z = di->m_MTip.z;
-					tip.w = 1.0f;
-					CPnt4D tail;
-					tail.x = di->m_MTail.x;
-					tail.y = di->m_MTail.y;
-					tail.z = di->m_MTail.z;
-					tail.w = 1.0f;
-					CPnt4D hit;
-					CPnt4D norm;
-
-					if (!box->GetIntersect(&tip, &tail, &hit, &norm, true))
-						finish(di);
-				}
-			}
-		}
 
 		if (done && !(di->m_Type & 0x8000))
 			done = false;
@@ -572,91 +596,80 @@ void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis,
 
 	if (!done)
 	{
-		if (node->m_di.size() != 0)
+		bool stop_first = false;
+
+		for (int i = 0; i < count; i++)
 		{
-			CMatrix inverse;
-			sceVu0UnitMatrix(inverse.m_matrix);
-			Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
-			bool stop_first = false;
+			DiIntersect* di = dis[i];
 
-			for (int i = 0; i < count; i++)
+			if (di->m_Type & 0x8000)
+				continue;
+
+			u32 type = di->m_Type & 0x7fff;
+
+			if (type == 1)
 			{
-				DiIntersect* di = dis[i];
-
-				if (::m_node->m_character)
+				if (::m_node->m_character && !di->m_AltitudeCharacters)
 				{
-					u32 type = di->m_Type & 0x7fff;
-
-					if (type == 4)
-					{
-						if (!di->m_ProximityCharacters)
-							finish(di);
-					}
-					else if (type == 1 && !di->m_AltitudeCharacters)
-					{
-						finish(di);
-					}
+					finish(di);
+					continue;
 				}
+
+				CPnt3D tail(di->m_Tail.x, 50000.0f, di->m_Tail.z);
+				CPnt3D tip(di->m_Tail.x, -50000.0f, di->m_Tail.z);
+				inverse.Transform(&tail, &di->m_MTail, 1);
+				inverse.Transform(&tip, &di->m_MTip, 1);
+
+				if (!node->m_use_parent_bbox && rejects(di))
+					finish(di);
+				else if (::m_node->m_character && node == ::m_node && missesRoot(di))
+					finish(di);
 
 				if (di->m_Type & 0x8000)
 					continue;
 
-				u32 type = di->m_Type & 0x7fff;
-
-				if (type == 1)
+				stop_first = node->m_di.m_bStopAtFirstIntersection;
+				CDI::m_backface_mask = node->m_di.m_bReturnBackFaceIntersections ? 0x30 : 0x20;
+				di->LoadTipAndTail();
+			}
+			else if (type == 4)
+			{
+				if (::m_node->m_character && !di->m_ProximityCharacters)
 				{
-					di->m_MTail.x = di->m_Tail.x;
-					di->m_MTail.y = 500000.0f;
-					di->m_MTail.z = di->m_Tail.z;
-					inverse.Transform(&di->m_MTail, 1);
-					di->m_MTip.x = di->m_Tail.x;
-					di->m_MTip.y = -500000.0f;
-					di->m_MTip.z = di->m_Tail.z;
-					inverse.Transform(&di->m_MTip, 1);
-
-					if (!node->m_use_parent_bbox && rejects(di))
-					{
-						finish(di);
-					}
-					else
-					{
-						stop_first = node->m_di.m_bStopAtFirstIntersection;
-						CDI::m_backface_mask = node->m_di.m_bReturnBackFaceIntersections ? 0x30 : 0x20;
-						di->LoadTipAndTail();
-					}
+					finish(di);
+					continue;
 				}
-				else if (type == 4)
+
+				if (node->m_NOTUSED)
 				{
-					di->m_MTail = di->m_Tail;
-					inverse.Transform(&di->m_MTail, 1);
-					f32 r = di->m_Tip.x;
-					bool inside = true;
+					finish(di);
+					continue;
+				}
 
-					if (!node->m_use_parent_bbox)
-					{
-						CPnt3D half;
-						node->m_bbox.m_max.Sub(&node->m_bbox.m_min, &half);
-						half.Scale(0.5f, &half);
-						CPnt3D centre;
-						node->m_bbox.m_min.Add(&half, &centre);
-						const CPnt3D& p = di->m_MTail;
+				inverse.Transform(&di->m_Tail, &di->m_MTail, 1);
+				CBBox* box = node->GetBBox(); /* inline in the ELF (three parent levels) */
+				f32 r = di->m_Tip.x;
+				CPnt3D centre = box->m_min + (box->m_max - box->m_min) * 0.5f;
+				const CPnt3D& p = di->m_MTail;
+				bool inside = !(p.x + r < centre.x) && p.x - r <= centre.x
+					&& !(p.y + r < centre.y) && p.y - r <= centre.y
+					&& !(p.z + r < centre.z) && p.z - r <= centre.z;
 
-						inside = centre.x <= p.x + r && p.x - r <= centre.x
-							&& centre.y <= p.y + r && p.y - r <= centre.y
-							&& centre.z <= p.z + r && p.z - r <= centre.z;
-					}
+				if (!inside)
+				{
+					finish(di);
+					continue;
+				}
 
-					if (!inside)
-					{
+				s32 index = di->m_Cnt;
+
+				if (index < di->m_BufCnt)
+				{
+					if (::m_node->m_character)
 						finish(di);
-					}
-					else if (di->m_Cnt < di->m_BufCnt)
+
+					if (!di->m_NodeExOnly || node->m_nodeEx != NULL)
 					{
-						s32 index = di->m_Cnt;
-
-						if (::m_node->m_character)
-							finish(di);
-
 						if (node->m_di.size() != 0)
 							di->m_Intersects[di->m_Cnt].m_poly = node->m_di[0];
 
@@ -664,98 +677,102 @@ void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis,
 						di->m_Cnt++;
 					}
 				}
-				else if (type == 2)
+			}
+			else if (type == 2)
+			{
+				if (::m_node->m_character && !di->m_IntersectCharacters)
 				{
-					di->m_MTail = di->m_Tail;
-					inverse.Transform(&di->m_MTail, 1);
-					di->m_MTip = di->m_Tip;
-					inverse.Transform(&di->m_MTip, 1);
-
-					if (!node->m_use_parent_bbox && rejects(di))
-					{
-						finish(di);
-					}
-					else
-					{
-						stop_first = node->m_di.m_bStopAtFirstIntersection;
-						CDI::m_backface_mask = node->m_di.m_bReturnBackFaceIntersections ? 0x30 : 0x20;
-						di->LoadTipAndTail();
-					}
+					finish(di);
+					continue;
 				}
+
+				inverse.Transform(&di->m_Tail, &di->m_MTail, 2);
+
+				if (!node->m_use_parent_bbox && rejects(di))
+					finish(di);
+				else if (::m_node->m_character && node == ::m_node && missesRoot(di))
+					finish(di);
 
 				if (di->m_Type & 0x8000)
 					continue;
 
-				bool stop = false;
+				stop_first = node->m_di.m_bStopAtFirstIntersection;
+				CDI::m_backface_mask = node->m_di.m_bReturnBackFaceIntersections ? 0x30 : 0x20;
+				di->LoadTipAndTail();
+			}
 
-				for (CDIVector::iterator it = node->m_di.begin(); !stop && it != node->m_di.end(); ++it)
+			if (di->m_Type & 0x8000)
+				continue;
+
+			bool stop = false;
+
+			for (CDIVector::iterator it = node->m_di.begin(); !stop && it != node->m_di.end(); ++it)
+			{
+				CDI* poly = *it;
+				bool pass;
+
+				if (!cameraCollideFlagRequired)
 				{
-					CDI* poly = *it;
-					bool pass;
+					pass = !(poly->m_cameratype & 1);
+				}
+				else if (!(poly->m_cameratype & 2))
+				{
+					u32 material = poly->m_material;
 
-					if (!cameraCollideFlagRequired)
-					{
-						pass = !(poly->m_cameratype & 1);
-					}
-					else if (!(poly->m_cameratype & 2))
-					{
-						u32 material = poly->m_material;
+					if (material >= CMaterialExArray::m_materialex_list.size())
+						material = 0;
 
-						if (material >= CMaterialExArray::m_materialex_list.size())
-							material = 0;
+					CMaterialEx* ex = CMaterialExArray::m_materialex_list[material];
+					pass = ex == NULL || !ex->m_volumetric;
+				}
+				else
+				{
+					pass = false;
+				}
 
-						CMaterialEx* ex = CMaterialExArray::m_materialex_list[material];
-						pass = ex == NULL || !ex->m_volumetric;
-					}
-					else
-					{
-						pass = false;
-					}
+				if (!pass)
+					continue;
 
-					if (!pass)
+				u32 kind = di->m_Type & 0x7fff;
+
+				if (kind == 1)
+				{
+					if (!(poly->m_ditype & 1) || !(di->m_Cnt < di->m_BufCnt))
 						continue;
 
-					u32 kind = di->m_Type & 0x7fff;
+					s32 index = di->m_Cnt;
+					stop = poly->GetIntersect(di);
 
-					if (kind == 1)
+					if (stop)
 					{
-						if (!(poly->m_ditype & 1) || !(di->m_Cnt < di->m_BufCnt))
-							continue;
-
-						s32 index = di->m_Cnt;
-						stop = poly->GetIntersect(di);
-
-						if (stop)
-						{
-							IntersectStruct* rec = &di->m_Intersects[index];
-							rec->m_node = node;
-							CStack::m_top->Transform(&rec->m_pos, 1);
-							CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
-							di->m_Cnt++;
-						}
+						IntersectStruct* rec = &di->m_Intersects[index];
+						rec->m_node = node;
+						CStack::m_top->Transform(&rec->m_pos, 1);
+						CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
+						di->m_Cnt++;
 					}
-					else if (kind == 2)
+				}
+				else if (kind == 2)
+				{
+					if (!(poly->m_ditype & 2) || !(di->m_Cnt < di->m_BufCnt))
+						continue;
+
+					s32 index = di->m_Cnt;
+					stop = poly->GetIntersect(di);
+
+					if (stop)
 					{
-						if (!(poly->m_ditype & 2) || !(di->m_Cnt < di->m_BufCnt))
-							continue;
-
-						s32 index = di->m_Cnt;
-						stop = poly->GetIntersect(di);
-
-						if (stop)
-						{
-							IntersectStruct* rec = &di->m_Intersects[index];
-							rec->m_node = node;
-							CStack::m_top->Transform(&rec->m_pos, 1);
-							CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
-							di->m_Cnt++;
-							stop = stop_first;
-						}
+						IntersectStruct* rec = &di->m_Intersects[index];
+						rec->m_node = node;
+						CStack::m_top->Transform(&rec->m_pos, 1);
+						CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
+						di->m_Cnt++;
+						stop = stop_first;
 					}
-					else
-					{
-						stop = true;
-					}
+				}
+				else
+				{
+					stop = true;
 				}
 			}
 		}
@@ -775,11 +792,11 @@ void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis,
 		}
 	}
 
-	CStack::m_pointer--;
-	CStack::m_top--;
+	PopNodeMatrix(node);
 }
 
 /* @socom-skeleton stub InitDescendantsDI__Q23zdb5CGridFv */
+/* release 0x215bb0: deviating; only the cells' DI clutter lists are walked (+224, was the one list at +204) */
 void zdb::CGrid::InitDescendantsDI()
 {
 	/* 0x212210 (CWorld::InitDescendantsDI, at the end of CMission::Open): every atom of the
@@ -798,9 +815,9 @@ void zdb::CGrid::InitDescendantsDI()
 	{
 		CCell* cell = static_cast<CCell*>(atom->GetCell());
 
-		if (cell != NULL && cell->m_clutterList.size() != 0)
+		if (cell != NULL && cell->m_clutterListDI.size() != 0)
 		{
-			for (CClutterList::iterator it = cell->m_clutterList.begin(); it != cell->m_clutterList.end(); ++it)
+			for (CClutterList::iterator it = cell->m_clutterListDI.begin(); it != cell->m_clutterListDI.end(); ++it)
 				(*it)->m_node->SetDescendantDI(true);
 		}
 
@@ -809,6 +826,7 @@ void zdb::CGrid::InitDescendantsDI()
 }
 
 /* @socom-skeleton stub InitDescendantsVisuals__Q23zdb5CGridFv */
+/* release 0x215ab0: deviating; only the cells' DI clutter lists are walked (+224, was the one list at +204) */
 void zdb::CGrid::InitDescendantsVisuals()
 {
 	/* 0x212110: as InitDescendantsDI (clutter nodes too), m_hasVisuals
@@ -824,9 +842,9 @@ void zdb::CGrid::InitDescendantsVisuals()
 	{
 		CCell* cell = static_cast<CCell*>(atom->GetCell());
 
-		if (cell != NULL && cell->m_clutterList.size() != 0)
+		if (cell != NULL && cell->m_clutterListDI.size() != 0)
 		{
-			for (CClutterList::iterator it = cell->m_clutterList.begin(); it != cell->m_clutterList.end(); ++it)
+			for (CClutterList::iterator it = cell->m_clutterListDI.begin(); it != cell->m_clutterListDI.end(); ++it)
 				(*it)->m_node->SetDescendantVisuals(true);
 		}
 
@@ -835,20 +853,20 @@ void zdb::CGrid::InitDescendantsVisuals()
 }
 
 /* @socom-skeleton stub NodeGetIntersect__Q23zdb5CGridFPQ23zdb5CNodePQ23zdb11DiIntersect */
+/* release 0x215230: deviating; no NULL test; an identity node matrix is not pushed; the ray goes into node space and the bbox test runs whatever the node's DI count, before the character root's bbox test; no m_BBoxHitNodes record; a hit is taken while there is room (was one short of it), the test only then */
 void zdb::CGrid::NodeGetIntersect(zdb::CNode *node, zdb::DiIntersect *di)
 {
-	/* 0x2115f0: an active node with DI (under a character atom only when the ray takes
-	   characters; not the ray's own node) on the matrix stack. The root node of a
-	   character atom must be hit in its bbox first (model space, CBBox::GetIntersect with
-	   every face); the hit is kept in m_BBoxHitNodes (up to 8) while
-	   m_doBBoxIntersectNodes (CheckDIShoot's auto aim). Then, with DIs: the ray in node
-	   space; when it can cross the node's bbox (always with m_use_parent_bbox) the wall
-	   DIs (type bit 1) passing the camera filter are tested until one hits and the vector
-	   stops at its first (the hit back in world space while there is room); then the
-	   children, unless the bbox rejected the ray. Camera filter: without the camera
-	   collide flag, DIs of camera type bit 0 are skipped; with it, those of bit 1 and
-	   those of a volumetric material. */
-	if (node == NULL || !node->m_active || !node->m_hasDI)
+	/* 0x2115f0, 0x215230 (release): an active node with DI (under a character atom only
+	   when the ray takes characters; not the ray's own node) on the matrix stack (unless
+	   its matrix is the identity). The ray in node space; when it can cross the node's
+	   bbox (always with m_use_parent_bbox), the root node of a character atom must be hit
+	   in its bbox (model space, CBBox::GetIntersect with every face), or the walk ends
+	   here; then, with DIs, the wall DIs (type bit 1) passing the camera filter are tested
+	   while there is room until one hits and the vector stops at its first (the hit back in
+	   world space); then the children, unless the bbox rejected the ray. Camera filter:
+	   without the camera collide flag, DIs of camera type bit 0 are skipped; with it, those
+	   of bit 1 and those of a volumetric material. */
+	if (!node->m_active || !node->m_hasDI)
 		return;
 
 	if (!di->m_IntersectCharacters && ::m_node->m_character) /* the walk's atom node, not `node` */
@@ -858,75 +876,53 @@ void zdb::CGrid::NodeGetIntersect(zdb::CNode *node, zdb::DiIntersect *di)
 		return;
 
 	bool outside = false;
-	stack.Multiply(&node->m_matrix, true);
+	PushNodeMatrix(node);
 
-	auto rejects = [node](const DiIntersect* ray) {
-		const CPnt3D& tail = ray->m_MTail;
-		const CPnt3D& tip = ray->m_MTip;
+	CMatrix inverse;
+	sceVu0UnitMatrix(inverse.m_matrix);
+	Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
+	inverse.Transform(&di->m_Tail, &di->m_MTail, 2); /* m_Tail, m_Tip -> m_MTail, m_MTip */
+
+	if (!node->m_use_parent_bbox)
+	{
+		const CPnt3D& tail = di->m_MTail;
+		const CPnt3D& tip = di->m_MTip;
 		const CBBox& box = node->m_bbox;
 
-		return (tip.x < box.m_min.x && tail.x < box.m_min.x)
+		outside = (tip.x < box.m_min.x && tail.x < box.m_min.x)
 			|| (!(tip.x <= box.m_max.x) && !(tail.x <= box.m_max.x))
 			|| (tip.y < box.m_min.y && tail.y < box.m_min.y)
 			|| (!(tip.y <= box.m_max.y) && !(tail.y <= box.m_max.y))
 			|| (tip.z < box.m_min.z && tail.z < box.m_min.z)
 			|| (!(tip.z <= box.m_max.z) && !(tail.z <= box.m_max.z));
-	};
-
-	if (::m_node->m_character && node == ::m_node)
-	{
-		CMatrix inverse;
-		sceVu0UnitMatrix(inverse.m_matrix);
-		Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
-		di->m_MTail = di->m_Tail;
-		inverse.Transform(&di->m_MTail, 1);
-		di->m_MTip = di->m_Tip;
-		inverse.Transform(&di->m_MTip, 1);
-
-		if (!node->m_use_parent_bbox && rejects(di))
-		{
-			CStack::m_pointer--;
-			CStack::m_top--;
-			return;
-		}
-
-		CBBox* box = node->GetBBox(); /* inline in the ELF (two parent levels) */
-		CPnt4D tip;
-		tip.x = di->m_MTip.x;
-		tip.y = di->m_MTip.y;
-		tip.z = di->m_MTip.z;
-		tip.w = 1.0f;
-		CPnt4D tail;
-		tail.x = di->m_MTail.x;
-		tail.y = di->m_MTail.y;
-		tail.z = di->m_MTail.z;
-		tail.w = 1.0f;
-		CPnt4D hit;
-		CPnt4D norm;
-
-		if (!box->GetIntersect(&tip, &tail, &hit, &norm, true))
-		{
-			CStack::m_pointer--;
-			CStack::m_top--;
-			return;
-		}
-
-		if (m_doBBoxIntersectNodes && m_BBoxIntersectNodeCnt < 8)
-			m_BBoxHitNodes[m_BBoxIntersectNodeCnt++] = node;
 	}
 
-	if (node->m_di.size() != 0)
+	if (!outside)
 	{
-		CMatrix inverse;
-		sceVu0UnitMatrix(inverse.m_matrix);
-		Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
-		di->m_MTail = di->m_Tail;
-		inverse.Transform(&di->m_MTail, 1);
-		di->m_MTip = di->m_Tip;
-		inverse.Transform(&di->m_MTip, 1);
-		outside = !node->m_use_parent_bbox && rejects(di);
+		if (::m_node->m_character && node == ::m_node)
+		{
+			CBBox* box = node->GetBBox(); /* inline in the ELF (three parent levels) */
+			CPnt4D tip;
+			tip.x = di->m_MTip.x;
+			tip.y = di->m_MTip.y;
+			tip.z = di->m_MTip.z;
+			tip.w = 1.0f;
+			CPnt4D tail;
+			tail.x = di->m_MTail.x;
+			tail.y = di->m_MTail.y;
+			tail.z = di->m_MTail.z;
+			tail.w = 1.0f;
+			CPnt4D hit;
+			CPnt4D norm;
 
-		if (!outside)
+			if (!box->GetIntersect(&tip, &tail, &hit, &norm, true))
+			{
+				PopNodeMatrix(node);
+				return;
+			}
+		}
+
+		if (node->m_di.size() != 0)
 		{
 			bool stop_first = node->m_di.m_bStopAtFirstIntersection;
 			bool stop = false;
@@ -964,16 +960,16 @@ void zdb::CGrid::NodeGetIntersect(zdb::CNode *node, zdb::DiIntersect *di)
 				if (!pass)
 					continue;
 
-				stop = poly->GetIntersect(di);
+				s32 index = di->m_Cnt;
 
-				if (!stop)
+				if (!(index < di->m_BufCnt))
 					continue;
 
-				s32 index = di->m_Cnt;
-				stop = stop_first;
+				stop = poly->GetIntersect(di);
 
-				if (index < di->m_BufCnt - 1)
+				if (stop)
 				{
+					stop = stop_first;
 					IntersectStruct* rec = &di->m_Intersects[index];
 					rec->m_node = node;
 					CStack::m_top->Transform(&rec->m_pos, 1);
@@ -990,19 +986,20 @@ void zdb::CGrid::NodeGetIntersect(zdb::CNode *node, zdb::DiIntersect *di)
 			NodeGetIntersect(*it, di);
 	}
 
-	CStack::m_pointer--;
-	CStack::m_top--;
+	PopNodeMatrix(node);
 }
 
 /* @socom-skeleton stub NodeGetAltitude__Q23zdb5CGridFPQ23zdb5CNodePQ23zdb11DiIntersect */
+/* release 0x214c10: deviating; no NULL test; an identity node matrix is not pushed; a hit is taken while there is room (was one short of it), the test only then */
 void zdb::CGrid::NodeGetAltitude(zdb::CNode *node, zdb::DiIntersect *di)
 {
-	/* 0x211070: an active node with DI (not the ray's own node, and no character unless
-	   the ray takes them) is pushed on the matrix stack; the ray goes into its space; when
-	   it can cross the node's bbox (always with m_use_parent_bbox) the node's floor DIs
-	   (type bit 0) are tested until one hits, the hit back in world space; then the
-	   children, unless the bbox rejected the ray */
-	if (node == NULL || !node->m_active || !node->m_hasDI)
+	/* 0x211070, 0x214c10 (release): an active node with DI (not the ray's own node, and no
+	   character unless the ray takes them) is pushed on the matrix stack (unless its
+	   matrix is the identity); the ray goes into its space; when it can cross the node's
+	   bbox (always with m_use_parent_bbox) the node's floor DIs (type bit 0) are tested
+	   while there is room until one hits, the hit back in world space; then the children,
+	   unless the bbox rejected the ray */
+	if (!node->m_active || !node->m_hasDI)
 		return;
 
 	if (node == di->m_Node)
@@ -1011,7 +1008,7 @@ void zdb::CGrid::NodeGetAltitude(zdb::CNode *node, zdb::DiIntersect *di)
 	if (!di->m_AltitudeCharacters && ::m_node->m_character) /* the walk's current atom node, not `node` */
 		return;
 
-	stack.Multiply(&node->m_matrix, true);
+	PushNodeMatrix(node);
 	bool outside = false;
 
 	if (node->m_di.size() != 0)
@@ -1019,10 +1016,7 @@ void zdb::CGrid::NodeGetAltitude(zdb::CNode *node, zdb::DiIntersect *di)
 		CMatrix inverse;
 		sceVu0UnitMatrix(inverse.m_matrix);
 		Vu0MatrixInverseWithUniformScale(&inverse, CStack::m_top);
-		di->m_MTail = di->m_Tail;
-		inverse.Transform(&di->m_MTail, 1);
-		di->m_MTip = di->m_Tip;
-		inverse.Transform(&di->m_MTip, 1);
+		inverse.Transform(&di->m_Tail, &di->m_MTail, 2); /* m_Tail, m_Tip -> m_MTail, m_MTip */
 
 		if (!node->m_use_parent_bbox)
 		{
@@ -1050,11 +1044,16 @@ void zdb::CGrid::NodeGetAltitude(zdb::CNode *node, zdb::DiIntersect *di)
 				if (!(poly->m_ditype & 1))
 					continue;
 
+				s32 index = di->m_Cnt;
+
+				if (!(index < di->m_BufCnt))
+					continue;
+
 				hit = poly->GetIntersect(di); /* 0x211450: vtable +0x14, GetIntersect (the segment test), not GetAltitude (+0x18); was GetAltitude */
 
-				if (hit && di->m_Cnt < di->m_BufCnt - 1)
+				if (hit)
 				{
-					IntersectStruct* rec = &di->m_Intersects[di->m_Cnt];
+					IntersectStruct* rec = &di->m_Intersects[index];
 					rec->m_node = node;
 					CStack::m_top->Transform(&rec->m_pos, 1);
 					CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
@@ -1070,6 +1069,5 @@ void zdb::CGrid::NodeGetAltitude(zdb::CNode *node, zdb::DiIntersect *di)
 			NodeGetAltitude(*it, di);
 	}
 
-	CStack::m_pointer--;
-	CStack::m_top--;
+	PopNodeMatrix(node);
 }

@@ -47,7 +47,6 @@
 #include "gamez/zCamera/zcam.h" /* CCamera::CanSeeRegion, m_RangeScale */
 #include "gamez/zVisual/zvis.h" /* CVisual statics, ColConvTo3D */
 #include "gamez/zSystem/zsys.h" /* zTaskScheduler */
-#include "gamez/zSystem/zsys_bench.h" /* CBench::countClutterNodes */
 #include "gamez/zVideo/zvid.h" /* zVid.frameTime */
 #include <libvu0.h> /* sceVu0UnitMatrix, sceVu0MulMatrix */
 #include <math.h> /* fabsf, sqrtf */
@@ -103,6 +102,7 @@ void zdb::CClutterList::Add(zdb::CClutter *clutter)
 }
 
 /* @socom-skeleton stub Render__Q23zdb12CClutterListFPQ23zdb5CCell */
+/* release 0x21cd70: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
 void zdb::CClutterList::Render(zdb::CCell *cell)
 {
 	/* 0x2190c0 (CCell::RenderClutter): every clutter of the cell, local lights off, from the
@@ -230,6 +230,7 @@ CPnt3D * zdb::CClutter::GetTranslate()
 }
 
 /* @socom-skeleton stub GetMatrix__Q23zdb8CClutterFv */
+/* release 0x21caa0: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
 CMatrix * zdb::CClutter::GetMatrix()
 {
 	/* 0x218df0: a static clutter's own matrix; an animated one's is built in the clutter
@@ -257,6 +258,7 @@ CMatrix * zdb::CClutter::GetMatrix()
 }
 
 /* @socom-skeleton stub Render__Q23zdb8CClutterFP6CPnt3D */
+/* release 0x21c6d0: deviating; no CBench::countClutterNodes count (deleted with zSystem); CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
 void zdb::CClutter::Render(CPnt3D *eye)
 {
 	/* 0x218a10: the model node (or the anim's, ClutterTick for an animated clutter), when its
@@ -362,6 +364,7 @@ zdb::CClutterAnim::~CClutterAnim()
 }
 
 /* @socom-skeleton stub TickForce__Q23zdb12CClutterAnimFP6CPnt3DP6CPnt3Dff */
+/* release 0x21c2d0: deviating; compiler only; the square roots inline (sqrt.s, were sqrtf) */
 zdb::CNode * zdb::CClutterAnim::TickForce(CPnt3D *vel, CPnt3D *delta, float dist, float radius)
 {
 	/* 0x218600 (ClutterTick, an effector over the clutter): vel is the effector's velocity,
@@ -498,6 +501,7 @@ void zdb::CClutterAnimManager::ClearEffectors()
 }
 
 /* @socom-skeleton stub TestCellMid__Q23zdb19CClutterAnimManagerFP6CPnt3DP6CPnt3D */
+/* release 0x21bc20: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
 void zdb::CClutterAnimManager::TestCellMid(CPnt3D *mid, CPnt3D *eye)
 {
 	/* 0x217f50 (CClutterList::Render of a cell with repel clutter): m_CellAnimate is set when
@@ -530,6 +534,7 @@ void zdb::CClutterAnimManager::TestCellMid(CPnt3D *mid, CPnt3D *eye)
 }
 
 /* @socom-skeleton stub ClutterTick__Q23zdb19CClutterAnimManagerFPQ23zdb8CClutter */
+/* release 0x21b860: deviating; compiler only; the square root inline (sqrt.s, was sqrtf) */
 zdb::CNode * zdb::CClutterAnimManager::ClutterTick(zdb::CClutter *clutter)
 {
 	/* 0x217ba0 (CClutter::Render of an animated clutter): in an animated cell, the first
@@ -688,6 +693,7 @@ void zdb::CClutterAnimManager::l_Tick(float dt, void *)
 }
 
 /* @socom-skeleton stub Tick__Q23zdb19CClutterAnimManagerFfPv */
+/* release 0x21b4d0: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
 bool zdb::CClutterAnimManager::Tick(float dt, void *data)
 {
 	/* 0x217810: the scheduler task; the world grid's manager, 0 */

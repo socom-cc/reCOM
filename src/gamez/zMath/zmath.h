@@ -208,7 +208,16 @@ public:
 		return scaled;
 	}
 
-	/* port: operator- and operator/ (declared, never defined) are removed: the ELF has neither */
+	/* the difference through Sub into a temporary, returned by value: the release emits it in
+	   grid_di.cpp (0x217090 (release), CGrid::NodeGetIntersectBatch); the prototype has none */
+	CPnt3D operator-(const CPnt3D& vector) const
+	{
+		CPnt3D difference;
+		Sub(&vector, &difference);
+		return difference;
+	}
+
+	/* port: operator/ (declared, never defined) is removed: neither ELF has it */
 
 	static const CPnt3D zero;
 	static const CPnt3D unit_nz;
@@ -403,6 +412,27 @@ class CBBox
 public:
 	CPnt3D m_min;
 	CPnt3D m_max;
+
+	/* the min/max box of eight points (a box's transformed corners): new in the release,
+	   emitted in fts_mission.cpp (0x1f7fc0 (release), zFTS's row); callers
+	   CGrid::gridAddNodeToGrids and CMission::CreateLadderTable. guess: the name (name sheet
+	   2 row 296, not decided) and that it is an inline of this class */
+	void Build(const CPnt3D* pnt)
+	{
+		m_min = pnt[0];
+		m_max = pnt[0];
+
+		for (s32 i = 1; i < 8; i++)
+		{
+			const CPnt3D& p = pnt[i];
+			m_min.x = p.x <= m_min.x ? p.x : m_min.x;
+			m_min.y = p.y <= m_min.y ? p.y : m_min.y;
+			m_min.z = p.z <= m_min.z ? p.z : m_min.z;
+			m_max.x = p.x < m_max.x ? m_max.x : p.x;
+			m_max.y = p.y < m_max.y ? m_max.y : p.y;
+			m_max.z = p.z < m_max.z ? m_max.z : p.z;
+		}
+	}
 	/* @socom-skeleton decl 5CBBox */
 public:
 	bool GetIntersect(CPnt4D *, CPnt4D *, CPnt4D *, CPnt4D *, bool); /* 0x221880 returns 0/1 (hit) */

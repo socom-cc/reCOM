@@ -3115,9 +3115,16 @@ CZSealBody * GetCharacterHit(CZSealBody *body, CPnt3D *point, zdb::IntersectStru
 	f32 best = 1e8f;
 	zdb::CCamera *camera = zdb::CWorld::m_world->m_camera;
 
-	for (int i = 0; i < zdb::CGrid::m_BBoxIntersectNodeCnt; i++)
+	/* port: compile only (zGrid, release): the grid keeps no character bbox hits any more
+	   (CGrid::m_BBoxHitNodes and its count are gone, NodeGetIntersect 0x215230 (release));
+	   the release walks another list here (0x2a8268 (release)), for zSeal to follow. Until
+	   then the list is empty and no character is found. */
+	const int hitCount = 0;
+	zdb::CNode *const *hitNodes = NULL;
+
+	for (int i = 0; i < hitCount; i++)
 	{
-		CZSealBody *seal = CZSealBody::GetSeal(zdb::CGrid::m_BBoxHitNodes[i]);
+		CZSealBody *seal = CZSealBody::GetSeal(hitNodes[i]);
 
 		if (seal == NULL || !seal->m_isAlive || (seal->m_team & body->m_team) != 0 || (seal->m_team & 0x20000) != 0)
 			continue;
@@ -3197,8 +3204,7 @@ void CZSealBody::CheckDIShoot(CPnt3D *eye, CMatrix *mat)
 	CPnt3D end;
 	mat->Transform(&local, &end, 1);
 	bool aimed = false;
-	zdb::CGrid::m_BBoxIntersectNodeCnt = 0;
-	zdb::CGrid::m_doBBoxIntersectNodes = 1;
+	/* port: compile only (zGrid, release): the grid's bbox-hit switch and count are gone */
 	zdb::IntersectStruct *solid = NULL;
 	zdb::SetCameraCollideFlagRequired(true);
 	zdb::CWorld *world = zdb::CWorld::m_world;
@@ -3207,7 +3213,6 @@ void CZSealBody::CheckDIShoot(CPnt3D *eye, CMatrix *mat)
 	zdb::DiIntersect *hits = world->GetIntersects(eye, &end);
 	node->SetActive(active);
 	zdb::SetCameraCollideFlagRequired(false);
-	zdb::CGrid::m_doBBoxIntersectNodes = 0;
 
 	/* the shootable test (inline in the ELF, as in SealGetIntersect) */
 	auto shootable = [](zdb::IntersectStruct *hit) {

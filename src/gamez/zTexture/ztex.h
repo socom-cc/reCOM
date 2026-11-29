@@ -392,7 +392,7 @@ public:
 public:
 		static void Uninit();
 		static void Tick(float);
-		static RTPool<CRipple> *m_ripplefreepool; /* Init 0x232080: new RTPool(16) */
+		static RTPool<CRipple> *m_ripplefreepool; /* the prototype's Init 0x232080 makes new RTPool(16); the release's Init 0x235690 (release) makes none, so it stays NULL */
 		static std::list<CRipple *> m_ripplepool;
 		/* @socom-skeleton end Q23zdb7CRipple */
 

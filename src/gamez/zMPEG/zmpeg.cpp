@@ -23,7 +23,8 @@
 
 #include "zmpeg.h"
 #include "gamez/zSystem/zsys.h" /* _malloc, _memalign, _free */
-#include "gamez/zVideo/zvid.h" /* zVid.renderBuf, zVid.displayBuf */
+#include "gamez/zVideo/zvid.h" /* zVid.renderBuf, zVid.displayBuf, zVid.vidMode, CVideo::MaxFrameRate */
+#include "gamez/zUtil/util_systemio.h" /* CFileCD::m_streamingActive */
 #include <eeregs.h> /* T0_COUNT */
 
 #include <cstdlib>
@@ -80,8 +81,21 @@ namespace {
 playPssRsrcs rsrcs;
 }
 
+/* IdleTick's T0 period and read-ahead limit (H-blanks) per video mode (0x350138..0x350154
+ * (release)); the prototype had the constants 525 / 480. guess: the names, and that they
+ * are file statics */
+/* release 0x48cfe8: new */
+static unsigned int idleTickPeriodDTV = 1050;
+/* release 0x48cfec: new */
+static unsigned int idleTickLimitDTV = 910;
+/* release 0x48cff0: new */
+static unsigned int idleTickPeriodNTSC = 525;
+/* release 0x48cff4: new */
+static unsigned int idleTickLimitNTSC = 500;
+
 /* one work area: from the buffer (64-aligned, 64 bytes of slack) or allocated. ELF quirk
- * kept: _memalign's line argument is 64, the alignment (0x334070 moves a0 to a3). */
+ * kept: _memalign's line argument is 64, the alignment (0x334070 moves a0 to a3); the
+ * release passes 63 (0x3504d0 (release)). */
 static void* Carve(unsigned char*& buf, int& left, int size)
 {
 	void* area;
@@ -94,7 +108,7 @@ static void* Carve(unsigned char*& buf, int& left, int size)
 	}
 	else
 	{
-		area = _memalign(64, size, "zmpeg.cpp", 64);
+		area = _memalign(64, size, "zmpeg.cpp", 63); /* was 64 */
 	}
 
 	memset(area, 0, size);
@@ -102,10 +116,11 @@ static void* Carve(unsigned char*& buf, int& left, int size)
 }
 
 /* @socom-skeleton stub Init__5CMPEGFPvi */
+/* release 0x3503f0: deviating; no initPssAudio call (startPss does its work); _memalign line tag 63 (was 64) */
 bool CMPEG::Init(void *buffer, int size)
 {
 	/* 0x333f90: the work areas for _Max_Height lines (an area is "Alloc" when it did not
-	 * fit the buffer), then the PCM decoder */
+	 * fit the buffer), then the PCM decoder (the release leaves that to startPss) */
 	unsigned char* buf = (unsigned char*)buffer;
 	int left = size;
 	int before = left;
@@ -128,44 +143,54 @@ bool CMPEG::Init(void *buffer, int size)
 	audioBuffAlloc = before == left;
 	rsrcs.audioBuffSize = AUDIO_BUFF_SIZE;
 	rsrcs.iopBuffSize = 24576;
-	initPssAudio(&rsrcs);
 	return true;
 }
 
 /* @socom-skeleton body Uninit__5CMPEGFv */
+/* release 0x350320: deviating; line tags 165 - 173 (were 166 - 174) */
 void CMPEG::Uninit()
 {
 	/* 0x333ec0: the PCM decoder and whatever Init allocated */
 	uninitPssAudio();
 
 	if (mpegBuffAlloc)
-		_free(rsrcs.mpegBuff, "zmpeg.cpp", 166);
+		_free(rsrcs.mpegBuff, "zmpeg.cpp", 165); /* was 166 */
 
 	if (rgb32Alloc)
-		_free(rsrcs.rgb32, "zmpeg.cpp", 168);
+		_free(rsrcs.rgb32, "zmpeg.cpp", 167); /* was 168 */
 
 	if (path3tagAlloc)
-		_free(rsrcs.path3tag, "zmpeg.cpp", 170);
+		_free(rsrcs.path3tag, "zmpeg.cpp", 169); /* was 170 */
 
 	if (demuxBuffAlloc)
-		_free(rsrcs.demuxBuff, "zmpeg.cpp", 172);
+		_free(rsrcs.demuxBuff, "zmpeg.cpp", 171); /* was 172 */
 
 	if (audioBuffAlloc)
-		_free(rsrcs.audioBuff, "zmpeg.cpp", 174);
+		_free(rsrcs.audioBuff, "zmpeg.cpp", 173); /* was 174 */
 
 	rsrcs.mpegBuff = 0;
 }
 
 /* @socom-skeleton stub Run__5CMPEGFPCcbb */
+/* release 0x350230: deviating; the streaming flag set (cleared when the open fails); "socom.pss" always blocking; no playPss here: always the decoder (72 bytes, line tag 209, was 210, not cleared) and startPss; then the frame rate capped at 30 */
 bool CMPEG::Run(const char *name, bool, bool blocking)
 {
 	/* 0x333de0: open the movie; without a prior Init the work areas are allocated here
-	 * for 480 lines (shown 448); a blocking run plays it to the end, otherwise the
-	 * caller ticks it */
+	 * for 480 lines (shown 448); the caller ticks it (a blocking one plays whole in the
+	 * first Tick, 0x3501b0 (release)). The streaming flag is CFileCD's (0x48e47c (release)) */
+	CFileCD::m_streamingActive = 1;
+
+	/* release 0x472820: new; the literal "socom.pss" (0x350244 (release)) */
+	if (strstr(name, "socom.pss") != NULL)
+		blocking = true;
+
 	BlockingPSSPlayback = blocking;
 
 	if (!strFileOpen(name))
+	{
+		CFileCD::m_streamingActive = 0;
 		return false;
+	}
 
 	if (rsrcs.mpegBuff == 0)
 	{
@@ -179,46 +204,74 @@ bool CMPEG::Run(const char *name, bool, bool blocking)
 		internal_init = 0;
 	}
 
-	if (BlockingPSSPlayback)
-	{
-		playPss(strFileRead, &rsrcs);
-		return true;
-	}
-
-	p_mp = (sceMpeg*)_malloc(72, "zmpeg.cpp", 210);
-	memset(p_mp, 0, 72);
+	p_mp = (sceMpeg*)_malloc(72, "zmpeg.cpp", 209); /* was 210 */
 	startPss(p_mp, strFileRead, &rsrcs, zVid.renderBuf << 5, zVid.displayBuf << 5);
+	CVideo::MaxFrameRate(30);
 	return true;
 }
 
 /* @socom-skeleton stub Tick__5CMPEGFi */
+/* release 0x3501b0: deviating; a blocking movie plays whole here (playPss, then stopPss and the decoder freed, line tag 230) */
 void CMPEG::Tick(int fbp)
 {
 	/* 0x333db0: one picture into frame buffer page fbp */
 	if (!BlockingPSSPlayback)
+	{
 		tickPss(p_mp, &rsrcs, fbp << 5);
+		return;
+	}
+
+	playPss(p_mp, strFileRead, &rsrcs);
+	stopPss(p_mp);
+
+	if (p_mp != NULL)
+	{
+		_free(p_mp, "zmpeg.cpp", 230);
+		p_mp = NULL;
+	}
 }
 
 /* @socom-skeleton stub IdleTick__5CMPEGFv */
+/* release 0x350110: deviating; the T0 period and limit by video mode: NTSC 525 / 500, DTV480P 1050 / 910 (were 525 / 480) */
 void CMPEG::IdleTick()
 {
-	/* 0x333d50 (zVid_Swap): while a movie runs, read ahead until H-blank 480 of the frame
-	 * (T0 counts H-blanks from the last swap: this also paces the movie to 525 lines) */
+	/* 0x333d50 (zVid_Swap): while a movie runs, read ahead until H-blank `limit` of the
+	 * frame (T0 counts H-blanks from the last swap: this also paces the movie to `period`
+	 * lines); the release tests NTSC first, then DTV480P */
 	if (p_mp == NULL)
 		return;
 
-	while (*T0_COUNT % 525 < 480)
+	/* port: in other modes (PAL) the release loads neither pair and the loop runs on whatever
+	 * s0 / s1 held (0x35012c (release)); the port takes the NTSC pair there */
+	unsigned int period = idleTickPeriodNTSC;
+	unsigned int limit = idleTickLimitNTSC;
+
+	if (zVid.vidMode == ZVID_MODE_NTSC)
+	{
+		period = idleTickPeriodNTSC;
+		limit = idleTickLimitNTSC;
+	}
+	else if (zVid.vidMode == ZVID_MODE_DTV480P)
+	{
+		period = idleTickPeriodDTV;
+		limit = idleTickLimitDTV;
+	}
+
+	while (*T0_COUNT % period < limit)
 		fillBuff(p_mp, 0);
 }
 
 /* @socom-skeleton stub End__5CMPEGFv */
+/* release 0x34fff0: deviating; the frame rate cap back to the default first; the decoder stopped and freed whatever the mode (line tag 287, was 257); line tags 165 - 173 (were 166 - 174); the streaming flag cleared */
 void CMPEG::End()
 {
 	/* 0x333c30 */
-	if (!BlockingPSSPlayback && p_mp != NULL)
+	CVideo::MaxFrameRate(CVideo::m_defaultFrameRate);
+
+	if (p_mp != NULL)
 	{
 		stopPss(p_mp);
-		_free(p_mp, "zmpeg.cpp", 257);
+		_free(p_mp, "zmpeg.cpp", 287); /* was 257 */
 		p_mp = NULL;
 	}
 
@@ -229,32 +282,32 @@ void CMPEG::End()
 		uninitPssAudio();
 
 		if (mpegBuffAlloc)
-			_free(rsrcs.mpegBuff, "zmpeg.cpp", 166);
+			_free(rsrcs.mpegBuff, "zmpeg.cpp", 165); /* was 166 */
 
 		if (rgb32Alloc)
-			_free(rsrcs.rgb32, "zmpeg.cpp", 168);
+			_free(rsrcs.rgb32, "zmpeg.cpp", 167); /* was 168 */
 
 		if (path3tagAlloc)
-			_free(rsrcs.path3tag, "zmpeg.cpp", 170);
+			_free(rsrcs.path3tag, "zmpeg.cpp", 169); /* was 170 */
 
 		if (demuxBuffAlloc)
-			_free(rsrcs.demuxBuff, "zmpeg.cpp", 172);
+			_free(rsrcs.demuxBuff, "zmpeg.cpp", 171); /* was 172 */
 
 		if (audioBuffAlloc)
-			_free(rsrcs.audioBuff, "zmpeg.cpp", 174);
+			_free(rsrcs.audioBuff, "zmpeg.cpp", 173); /* was 174 */
 
 		internal_init = 0;
 		rsrcs.mpegBuff = 0;
 	}
+
+	CFileCD::m_streamingActive = 0;
 }
 
 /* @socom-skeleton stub Done__5CMPEGFv */
+/* release 0x34ffd0: deviating; no BlockingPSSPlayback test */
 unsigned char CMPEG::Done()
 {
 	/* 0x333bf0 */
-	if (BlockingPSSPlayback)
-		return 1;
-
 	return testdonePss(p_mp);
 }
 
