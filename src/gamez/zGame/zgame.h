@@ -133,7 +133,6 @@ public:
 	 * built, the front end is the initial state. */
 	COurGame() { m_InitialState = &m_menuState; }
 	bool StartEngine();
-	friend int main(int argc, char** argv); /* port: unproven access - main (0x140d48) reads m_menuState.m_skip */
 public: /* port: unproven access - st_menu.cpp reaches m_menuState (0x3798e0, 0x379aa0) and m_loadState (0x379458) */
 	CMenuState m_menuState;
 	CLoadState m_loadState;
@@ -141,6 +140,8 @@ public: /* port: unproven access - st_menu.cpp reaches m_menuState (0x3798e0, 0x
 	CExitState m_exitState;
 	CMPExitState m_MPexitState;
 	CCinematicState m_cinematicSubState;
+	CShutdownState m_shutdownState; /* release: new member; +548 (release), constructed by __sinit_main.cpp (0x432810 (release)); used by CGameMenu::SwitchMenu (theGame+0x224, 0x39c9e8 (release)). guess: the name */
+	CRebootState m_rebootState; /* release: new member; +556 (release), constructor 0x43d500 (release); used by RecoverFromNetError (theGame+0x22c, 0x33d448 (release)). guess: the name */
 	/* @socom-skeleton decl 8COurGame */
 public:
 	virtual ~COurGame() {}

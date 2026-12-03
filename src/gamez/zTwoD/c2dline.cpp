@@ -29,6 +29,7 @@
 static int zOffset = 2;
 
 /* @socom-skeleton stub __ct__7C2DLineFv */
+/* release 0x317990: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
 C2DLine::C2DLine()
 {
 	/* 0x300980: the C2D defaults, placeholder vertices (w 1), white at alpha 100, no
@@ -96,6 +97,7 @@ void C2DLine::SetTrans(float trans)
 }
 
 /* @socom-skeleton stub Load__7C2DLineFffffPQ23zdb8CTexture */
+/* release 0x317870: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DLine::Load(float x0, float y0, float x1, float y1, zdb::CTexture *texture)
 {
 	/* 0x300800: the ends truncated to whole pixels, then to GS window coordinates; without a
@@ -362,6 +364,7 @@ bool clip3DLine(CPnt4D *planes, CPnt4D *p1, CPnt4D *p2)
 }
 
 /* port: GetAssetLibs__7C2DLineFRQ23C2D8CLibList 0x2ffb20 has no skeleton fence */
+/* release 0x316b90: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
 void C2DLine::GetAssetLibs(C2D::CLibList &libs)
 {
 	/* 0x2ffb20: the texture's asset library (ELF quirk: added only when the search result

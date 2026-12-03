@@ -45,7 +45,9 @@ namespace zdb
 #include "gamez/zTexture/ztex.h"
 #include "vis_vector.h"
 /* @socom-skeleton end include */
-#include "gamez/zSystem/zsys.h" /* _free */
+#include "gamez/zSystem/zsys.h" /* _free, _malloc */
+#include <string.h> /* memcpy (the release's mesh decals) */
+
 /* @socom-skeleton decl forward */
 namespace zdb {
 class AddonPoint;
@@ -71,6 +73,34 @@ CMeshDecalPool CMeshDecal::m_tempPool; /* 0x511be0 */
 namespace zdb {
 CMeshDecalPool CMeshDecal::m_permPool; /* 0x511c00 */
 }
+
+/* The release's decal builder (vis_decal.cpp, no symbols): an 11856-byte object (operator new
+ * in CreateDecalBuilder 0x32ba40 (release)) that CMesh::ApplyDecal fills with the corners
+ * of the triangles it takes and CMeshDecal::AddDecal turns into a VIF chain. guess: the type
+ * and member names (the name sheets give none) */
+struct DecalBuilderGroup /* 40 bytes: __construct_array 296 x 40 (0x32ba7c (release)) */
+{
+	DecalBuilderGroup();
+	~DecalBuilderGroup();
+
+	CPnt3D m_uv;                    /* +0: the vertex's decal uv (the third word unused) */
+	s16 m_vertex;                   /* +12: its number in the batch */
+	s16 m_slot;                     /* +14: its place in the decal's vertex list */
+	std::vector<u32> m_records;     /* +16: its vertex record in each batch of the run (0: not there) */
+	std::vector<u32> m_matrix_ids;  /* +28: those batches' matrix ids */
+};
+
+struct DecalBuilder
+{
+	std::vector<u32> m_indices;         /* +0: three slots a triangle (DecalBuilderPushIndex) */
+	DecalBuilderGroup m_groups[296];    /* +12 */
+	u32 m_group_count;                  /* +0x2e4c */
+};
+
+/* release 0x48e544: new; the decal builder (CreateDecalBuilder / DestroyDecalBuilder); guess: the name */
+static DecalBuilder* s_decalBuilder;
+/* release 0x48e548: new; CMeshDecal::AddDecal's word cursor in the decal's block; guess: the name */
+static u32 s_decalWord;
 
 /* @socom-skeleton stub UVCompare__3zdbFP6CPnt3DP6CPnt3DP6CPnt3D */
 bool zdb::UVCompare(CPnt3D *a, CPnt3D *b, CPnt3D *c)
@@ -164,6 +194,19 @@ void CDecalPool::RecycleTick()
 	}
 }
 
+/* release 0x32bf00: new; guess: CDecalPool::RemoveAll (name sheet -2 row 416, `ok` empty) */
+void zdb::CDecalPool::RemoveAll()
+{
+	/* CWorld::RemoveDecals 0x230cc0 (release), on CDecal::m_tempPool and m_permPool: first
+	   RecycleTick's loop (inline in the release, with its quirk: the decals come from
+	   CDecal::m_tempPool whatever this is), then every decal still in use in this pool's
+	   array: its visual drops the decals of its instance */
+	RecycleTick();
+
+	for (CDecal* decal = m_array->GetOldestUsed(); decal != NULL; decal = m_array->GetOldestUsed())
+		decal->m_visual->DereferenceDecals(decal->m_vid);
+}
+
 /* @socom-skeleton stub PutTempDecal__Q23zdb6CDecalFPQ23zdb6CDecal */
 void zdb::CDecal::PutTempDecal(zdb::CDecal *decal)
 {
@@ -183,6 +226,58 @@ void zdb::CDecal::PutPermDecal(zdb::CDecal *decal)
 	m_permPool.m_array->PutBack(decal);
 }
 
+/* release 0x32bab0: new; guess: the group's constructor (name sheet -2 row 415, `ok` empty; the type has no name) */
+DecalBuilderGroup::DecalBuilderGroup()
+{
+	m_uv.x = CPnt3D::zero.x;
+	m_uv.y = CPnt3D::zero.y;
+	m_uv.z = CPnt3D::zero.z;
+	m_vertex = 0;
+	m_slot = -1;
+}
+
+/* release 0x32ba40: new; guess: CreateDecalBuilder (name sheet -2 row 414, `ok` empty) */
+void zdb::CreateDecalBuilder()
+{
+	DecalBuilder* builder = new DecalBuilder;
+
+	if (builder != NULL)
+	{
+		builder->m_indices.reserve(296);
+		builder->m_group_count = 0;
+	}
+
+	s_decalBuilder = builder;
+}
+
+/* release 0x32ba20: new; guess: ResetDecalBuilder (name sheet -2 row 413, `ok` empty) */
+void zdb::ResetDecalBuilder()
+{
+	s_decalBuilder->m_group_count = 0;
+	s_decalBuilder->m_indices.clear(); /* the size word set to 0 */
+}
+
+/* release 0x32b990: new; guess: the group's destructor (name sheet -2 row 412, `ok` empty) */
+DecalBuilderGroup::~DecalBuilderGroup()
+{
+	m_matrix_ids.clear(); /* its size word set to 0 before the two vectors go */
+}
+
+/* release 0x32b910: new; guess: DestroyDecalBuilder (name sheet -2 row 411, `ok` empty) */
+void zdb::DestroyDecalBuilder()
+{
+	s_decalBuilder->m_group_count = 0;
+	s_decalBuilder->m_indices.clear();
+	delete s_decalBuilder;
+	s_decalBuilder = NULL;
+}
+
+/* release 0x32b8c0: new; guess: DecalBuilderPushIndex (name sheet -2 row 410, `ok` empty) */
+void zdb::DecalBuilderPushIndex(unsigned int slot)
+{
+	s_decalBuilder->m_indices.push_back(slot);
+}
+
 /* @socom-skeleton stub Init__Q23zdb14CMeshDecalPoolFUiUi */
 void zdb::CMeshDecalPool::Init(unsigned int base, unsigned int overflow)
 {
@@ -191,6 +286,30 @@ void zdb::CMeshDecalPool::Init(unsigned int base, unsigned int overflow)
 	m_overflow = overflow;
 	m_array = new RTArray<CMeshDecal>(base + overflow, true, true);
 }
+
+/* release 0x32b7d0: new; guess: CMeshDecalPool::Get (name sheet -2 row 409, `ok` empty) */
+zdb::CMeshDecal * zdb::CMeshDecalPool::Get(bool recycle)
+{
+	/* the masked bytes of CDecalPool::Get on the CMeshDecal array */
+	CMeshDecal* decal = NULL;
+
+	if (m_count < m_base + m_overflow)
+	{
+		decal = m_array->GetNext(recycle);
+
+		if (decal != NULL)
+		{
+			m_count++;
+
+			if (m_base < m_count)
+				m_recycle++;
+		}
+	}
+
+	return decal;
+}
+
+/* release 0x32c600: new; RTArray<zdb::CMeshDecal>::GetNext (template, rt/rtarray.h; compiler-made here for CMeshDecalPool::Get; name sheet row 209, accepted 2026-12-03, approved-names.tsv): the bytes of RTArray<zdb::CDecal>::GetNext */
 
 /* @socom-skeleton stub PutTempDecal__Q23zdb10CMeshDecalFPQ23zdb10CMeshDecal */
 void zdb::CMeshDecal::PutTempDecal(zdb::CMeshDecal *decal)
@@ -204,6 +323,7 @@ void zdb::CMeshDecal::PutTempDecal(zdb::CMeshDecal *decal)
 }
 
 /* @socom-skeleton body RecycleTick__Q23zdb14CMeshDecalPoolFv */
+/* release 0x32b6e0: deviating; the inlined FreeMem's _free line tag 534 (was 518) */
 namespace zdb {
 void CMeshDecalPool::RecycleTick()
 	{
@@ -218,7 +338,7 @@ void CMeshDecalPool::RecycleTick()
 			decal->m_mesh->RemoveMeshDecal(decal);
 
 			if (decal->m_mem != NULL) /* the low 28 bits freed (dsll32 / dsrl32 0x3131ec), as FreeMem */
-				_free((void*)((u32)decal->m_mem & 0x0fffffff), "vis_decal.cpp", 518);
+				_free((void*)((u32)decal->m_mem & 0x0fffffff), "vis_decal.cpp", 534); /* was 518 */
 
 			decal->m_mem = NULL;
 			decal->m_chain = NULL;
@@ -229,7 +349,8 @@ void CMeshDecalPool::RecycleTick()
 }
 
 /* @socom-skeleton stub AddDecal__Q23zdb6CDecalFfPPQ23zdb10AddonPointUiPQ23zdb10CTexHandlePQ23zdb7CVisualUi */
-void zdb::CDecal::AddDecal(float opacity, zdb::AddonPoint **points, unsigned int, zdb::CTexHandle *handle, zdb::CVisual *visual, unsigned int vid)
+/* release 0x32bb60: deviating; a new pos argument, copied to m_pos (+0x110); m_next is no longer cleared here (AttachDecal does it) */
+void zdb::CDecal::AddDecal(float opacity, CPnt3D *pos, zdb::AddonPoint **points, unsigned int, zdb::CTexHandle *handle, zdb::CVisual *visual, unsigned int vid)
 {
 	/* 0x312e80: fill the decal from three points: the texture's VU select tag and a DMA REF
 	   to the decal's own VIF packet - a one-triangle batch in the layout the VU1 batch
@@ -242,7 +363,6 @@ void zdb::CDecal::AddDecal(float opacity, zdb::AddonPoint **points, unsigned int
 	m_opacity = opacity;
 	m_vid = vid;
 	m_visual = visual;
-	m_next = NULL;
 	m_kind = opacity < 0.0f ? 2 : 1;
 
 	u32 prim = 0x301dc000;
@@ -315,6 +435,7 @@ void zdb::CDecal::AddDecal(float opacity, zdb::AddonPoint **points, unsigned int
 
 	m_vif_end[0] = 0x17000000; /* MSCNT */
 	m_vif_end[1] = 0;
+	m_pos = *pos; /* 0x32be54 (release) */
 }
 
 /* @socom-skeleton stub Tick__Q23zdb6CDecalFf */
@@ -324,16 +445,258 @@ void zdb::CDecal::Tick(float)
 }
 
 /* @socom-skeleton stub FreeMem__Q23zdb10CMeshDecalFv */
+/* release 0x32b690: deviating; the _free line tag 534 (was 518) */
 void zdb::CMeshDecal::FreeMem()
 {
 	/* 0x312e20: the block freed by its address's low 28 bits (dsll32 / dsrl32 4 at 0x312e38:
 	 * an uncached alias freed as its cached address) */
 	if (m_mem != NULL)
-		_free((void*)((u32)m_mem & 0x0fffffff), "vis_decal.cpp", 518);
+		_free((void*)((u32)m_mem & 0x0fffffff), "vis_decal.cpp", 534); /* was 518 */
 
 	m_mem = NULL;
 	m_chain = NULL;
 	m_qwc = 0;
+}
+
+/* release 0x32b4c0: new; guess: DecalBuilderAddGroup (name sheet -2 row 408, `ok` empty) */
+void zdb::DecalBuilderAddGroup(s16 *record, unsigned int matrix_id, CPnt3D *uv, u16 vertex, s16 slot, zdb::CVisData *data)
+{
+	/* a new group for a vertex of a taken triangle: its uv, number and slot, its record and
+	   matrix id; then the record with the same key (halfword +6) in each later batch of the
+	   run (another walk resumed after the one at data) with that batch's matrix id */
+	CVisData walk;
+
+	walk.Clear();
+
+	DecalBuilderGroup* group = &s_decalBuilder->m_groups[s_decalBuilder->m_group_count++];
+
+	group->m_uv.x = CPnt3D::zero.x;
+	group->m_uv.y = CPnt3D::zero.y;
+	group->m_uv.z = CPnt3D::zero.z;
+	group->m_vertex = 0;
+	group->m_slot = -1;
+	group->m_records.clear();
+	group->m_records.push_back(reinterpret_cast<u32>(record));
+	group->m_matrix_ids.clear();
+	group->m_matrix_ids.push_back(matrix_id);
+	group->m_uv = *uv;
+	group->m_vertex = vertex;
+	group->m_slot = slot;
+
+	u16 key = reinterpret_cast<u16*>(record)[3];
+	CVisData* w = walk.ResumeAfter(*data);
+
+	while (w != NULL)
+	{
+		w = w->SearchBatch(key);
+
+		if (w != NULL)
+		{
+			group->m_records.push_back(reinterpret_cast<u32>(w->m_mesh_vertex));
+			group->m_matrix_ids.push_back(w->m_matrix_id);
+		}
+	}
+}
+
+/* release 0x32aad0: new; guess: CMeshDecal::AddDecal (name sheet -2 row 407, `ok` empty) */
+void zdb::CMeshDecal::AddDecal(float life, unsigned int tris, zdb::CTexHandle *handle, zdb::CMesh *mesh, std::vector<CMatrix*> *matrices)
+{
+	/* the decal's block from the builder: one VIF batch for each batch of the run that holds
+	 * one of its vertices (DMA REF type 9: the batch's matrix, STCYCL 1,1 + UNPACK V4-32 x4;
+	 * REF type 10: STCYCL 1,1, UNPACK V4-16 of the batch header {program 2 for the first, 1
+	 * after, triangles, matrix id, vertices} and the vertex records, each with its slot * 2
+	 * in halfword 3, MSCNT), then a REF type 11 with the triangles' slots (UNPACK V4-8, three
+	 * slots * 3 and 1 a triangle), the two GIF tags, the batch header, a zero decompression
+	 * qword, the uvs (UNPACK V2-16, 4096 to the unit, clamped to +-32767, at each slot) and
+	 * MSCNT. The last batch's program becomes 6 (one batch) or 5. m_chain (after the data)
+	 * holds the 2 tags a batch and the closing one, m_qwc of them. */
+	DecalBuilder* builder = s_decalBuilder;
+
+	m_life = life;
+	m_mesh = mesh;
+	m_next = NULL;
+	m_select = handle->m_texture->m_dmaRefVu;
+
+	u32 groups = builder->m_group_count;
+	u32 words = tris + 23 + groups;
+
+	while (words & 3)
+		words++;
+
+	u32 qwc = words >> 2;
+	u32 batches = 0;
+	u32 runs = builder->m_groups[0].m_records.size();
+	u32 run;
+
+	for (run = 0; run < runs; run++)
+	{
+		s32 count = 0;
+
+		for (u32 g = 0; g < groups; g++)
+		{
+			std::vector<u32>& records = builder->m_groups[g].m_records;
+
+			if (run < records.size() && records[run] != 0) /* port: guard - the release reads past a shorter list */
+				count++;
+		}
+
+		if (count > 0)
+		{
+			u32 n = count * 4 + 5;
+
+			while (n & 3)
+				n++;
+
+			batches++;
+			qwc += n >> 2;
+		}
+	}
+
+	m_qwc = batches * 2 + 1;
+	m_mem = _malloc((qwc + m_qwc) * 16, "vis_decal.cpp", 809);
+	m_chain = reinterpret_cast<_word128*>(static_cast<u8*>(m_mem) + qwc * 16);
+	s_decalWord = 0;
+
+	u32* mem = static_cast<u32*>(m_mem);
+	_word128* tag = m_chain;
+	u16* header = NULL;
+
+	for (run = 0; run < runs; run++)
+	{
+		s32 count = 0;
+
+		for (u32 g = 0; g < groups; g++)
+		{
+			std::vector<u32>& records = builder->m_groups[g].m_records;
+
+			if (run < records.size() && records[run] != 0)
+				count++;
+		}
+
+		if (count <= 0)
+			continue;
+
+		u32 matrix_id = builder->m_groups[0].m_matrix_ids[run];
+		_word128* ref = tag + 1;
+		u32 start = s_decalWord;
+
+		tag->u32[0] = 0x30090004; /* REF 4 qwords, type 9 */
+		tag->u32[1] = reinterpret_cast<u32>((*matrices)[matrix_id]);
+		tag->u32[2] = 0x01000101; /* STCYCL 1,1 */
+		tag->u32[3] = 0x6c048000; /* UNPACK V4-32 x4 to 0 */
+		ref->u32[0] = 0x300a0000; /* REF, type 10; its qwords below */
+		ref->u32[1] = reinterpret_cast<u32>(&mem[s_decalWord]) & 0x0fffffff;
+		ref->u32[2] = matrix_id;
+		ref->u32[3] = count;
+		mem[s_decalWord++] = 0x01000101;
+		mem[s_decalWord++] = ((count * 2 + 1) << 16) | 0x6d008004; /* UNPACK V4-16 to 4 */
+		header = reinterpret_cast<u16*>(&mem[s_decalWord]);
+		header[0] = run != 0 ? 1 : 2;
+		header[1] = tris;
+		header[2] = matrix_id;
+		header[3] = count;
+		s_decalWord += 2;
+		tag += 2;
+
+		for (u32 g = 0; g < groups; g++)
+		{
+			DecalBuilderGroup& group = builder->m_groups[g];
+
+			if (!(run < group.m_records.size()))
+				continue;
+
+			const u8* record = reinterpret_cast<const u8*>(group.m_records[run]);
+
+			if (record == NULL)
+				continue;
+
+			u8* dst = reinterpret_cast<u8*>(&mem[s_decalWord]);
+
+			memcpy(dst, record, 6);
+			*reinterpret_cast<u16*>(dst + 6) = group.m_slot * 2;
+			memcpy(dst + 8, record + 8, 8);
+			s_decalWord += 4;
+		}
+
+		mem[s_decalWord++] = 0x17000000; /* MSCNT */
+
+		while (s_decalWord & 3)
+			mem[s_decalWord++] = 0;
+
+		ref->u16[0] = (s_decalWord - start) >> 2;
+	}
+
+	if (header != NULL) /* port: guard - the release writes through NULL without a batch */
+		header[0] = batches < 2 ? 6 : 5;
+
+	tag->u32[0] = 0x300b0000; /* REF, type 11; its qwords below */
+	tag->u32[1] = reinterpret_cast<u32>(&mem[s_decalWord]) & 0x0fffffff;
+	tag->u32[2] = run * 2;
+	tag->u32[3] = 0;
+
+	u32 start = s_decalWord;
+
+	mem[s_decalWord++] = 0x01000102; /* STCYCL 2,1 */
+	mem[s_decalWord++] = ((groups * 3 + 4) | 0x8000 | (tris << 16) | 0x6e000000) | 0x4000; /* UNPACK V4-8, unsigned */
+
+	for (u32* index = builder->m_indices.data(); index != builder->m_indices.data() + builder->m_indices.size(); index += 3)
+	{
+		u8 entry[4];
+
+		entry[0] = (u8)index[0] * 3;
+		entry[1] = (u8)index[1] * 3;
+		entry[2] = (u8)index[2] * 3;
+		entry[3] = 1;
+		memcpy(&mem[s_decalWord++], entry, 4);
+	}
+
+	mem[s_decalWord++] = 0x01000101; /* STCYCL 1,1 */
+	mem[s_decalWord++] = 0x6c048000; /* UNPACK V4-32 x4 to 0 */
+	mem[s_decalWord++] = 0x8000;
+	mem[s_decalWord++] = 0x303ec000;
+	mem[s_decalWord++] = 0x412;
+	mem[s_decalWord++] = 0;
+	mem[s_decalWord++] = groups | 0x8000;
+	mem[s_decalWord++] = 0x303dc000;
+	mem[s_decalWord++] = 0x412;
+	mem[s_decalWord++] = 0;
+	mem[s_decalWord++] = groups * 3 + 4; /* offset of the index list */
+	mem[s_decalWord++] = 0;
+	mem[s_decalWord++] = groups;          /* vertices */
+	mem[s_decalWord++] = tris;            /* triangles */
+	mem[s_decalWord++] = 0;               /* a zeroed qword (the decompression vector) */
+	mem[s_decalWord++] = 0;
+	mem[s_decalWord++] = 0;
+	mem[s_decalWord++] = 0;
+	mem[s_decalWord++] = 0x01000103; /* STCYCL 3,1 */
+	mem[s_decalWord++] = (groups << 16) | 0x65008005; /* UNPACK V2-16 to 5 */
+
+	for (u32 g = 0; g < groups; g++)
+	{
+		DecalBuilderGroup& group = builder->m_groups[g];
+		s32 u = (s32)(4096.0f * group.m_uv.x);
+		s32 v = (s32)(4096.0f * group.m_uv.y);
+
+		if (!(u < 0x8000))
+			u = 32767;
+		else if (u < -32767)
+			u = -32767;
+
+		if (!(v < 0x8000))
+			v = 32767;
+		else if (v < -32767)
+			v = -32767;
+
+		mem[s_decalWord + group.m_slot] = ((u32)u & 0xffff) | ((u32)v << 16);
+	}
+
+	s_decalWord += groups;
+	mem[s_decalWord++] = 0x17000000; /* MSCNT */
+
+	while (s_decalWord & 3)
+		mem[s_decalWord++] = 0;
+
+	tag->u16[0] = (s_decalWord - start) >> 2;
 }
 
 /* @socom-skeleton stub Uninit__Q23zdb14CMeshDecalPoolFv */

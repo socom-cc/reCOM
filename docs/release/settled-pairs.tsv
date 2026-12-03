@@ -361,3 +361,32 @@ removed	0x304390	DumpLog: the release has no branch-guarded call (prototype 0x14
 0x3520d0	new	tail call setLoadImageTagsYX(tags, image, 0, w, h, dbp), the twin of setLoadImageTags 0x3520f0 (step 1024); only caller startPss 0x351cf4; between setLoadImageTagsYX 0x351e90 and setLoadImageTags 0x3520f0	socom-release-stage4-check-k15	2026-11-29	src/gamez/zMPEG/strfile.cpp
 0x2e01d0	new	jr ra; CRemoteCtrl vtable (0x489db0) slot +0x5c, CSealCtrl's OnMissionStart; between IsRemote 0x2e01c0 and PostTick 0x2e01f0	socom-release-stage4-check-k15	2026-11-29	src/gamez/zInput/remote_control.cpp
 0x2e01e0	new	jr ra; slot +0x60, OnMissionEnd; as 0x2e01d0	socom-release-stage4-check-k15	2026-11-29	src/gamez/zInput/remote_control.cpp
+0x201f90	new	callers: CHUD::Tick only (0x3d9810, 0x3d9824, 0x3d9838); in the zTwoD message-queue run, before Draw 0x202030	socom-release-stage4-check-k16	2026-12-03	src/gamez/zTwoD/ztwod_messageq.cpp
+0x202ca0	new	forwarder to 0x202810 (queue colour, (s32)m_transstep, centred, scale 0 -> m_scale +288); caller zAnimMessageTick 0x1c0cdc	socom-release-stage4-check-k16	2026-12-03	src/gamez/zTwoD/ztwod_messageq.cpp
+0x202ce0	new	forwarder to 0x202810 (given rgb, (s32)m_transstep, centred, scale 0 -> m_scale); caller zAnimMessageTick 0x1c0cbc	socom-release-stage4-check-k16	2026-12-03	src/gamez/zTwoD/ztwod_messageq.cpp
+0x316940	new	vector<C2DFontEntry>::reserve, only caller C2DFont::Load 0x315aa0; string 0x46fed0	socom-release-stage4-check-k16	2026-12-03	src/gamez/zTwoD/ztwod_font.cpp
+0x3264b0	new	matrices + model-space proj / dir, then 0x325fb0; only caller CNode::ApplyDecal 0x228b80 (sub-mesh)	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_mesh.cpp
+0x325fb0	new	the mesh walk (0x328290 / 0x327ee0), builder, AttachMeshDecal; only caller 0x3264b0	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_mesh.cpp
+0x325ea0	new	CMeshDecalPool::Get 0x32b7d0, CMeshDecal::AddDecal 0x32aad0, m_mesh_decals +108, FlushCache; caller 0x325fb0 (twice)	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_mesh.cpp
+0x327d00	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x327df0	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x327eb0	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x327ee0	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x327fc0	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x3280c0	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x328290	new	CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_bands.cpp
+0x32aad0	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32b4c0	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32b7d0	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32b8c0	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32b910	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32b990	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32ba20	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32ba40	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32bab0	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32bf00	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00; callers CWorld::RemoveDecals 0x230d34 / 0x230d40	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x32c600	new	decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00; only caller 0x32b7d0	socom-release-stage4-check-k16	2026-12-03	src/gamez/zVisual/vis_decal.cpp
+0x309a60	new	Headset::Flush (guess): theHeadsetState, m_state, extern call 6, DeQueue loop, queue swap, m_allLines; only caller CCinematicState::Init 0x17cff0; lowest function of headset.cpp's reverse-ordered run: below StopSound 0x309b20, above zsnd_csndsequence.cpp's last template 0x309a10..0x309a58	socom-release-stage4-check-k17	2026-12-03	src/Apps/FTS/game/headset.cpp
+0x309c50	new	Headset::StopCurrent: m_allLines, m_sound +0x24 / +0x21, m_stop; caller CZSealBody::OnDeath 0x254370; between Remove 0x309c90 and StopSound 0x309b20	socom-release-stage4-check-k17	2026-12-03	src/Apps/FTS/game/headset.cpp
+0x30aa90	new	Headset::OpenStream: extern call 0 with m_device / m_channels; caller CSnd::Open 0x305134; between the constructor 0x30a9a0 and FindDevice 0x30ab10	socom-release-stage4-check-k17	2026-12-03	src/Apps/FTS/game/headset.cpp
+0x30ab10	new	Headset::FindDevice (static): lgAudEnumerate loop; callers ftsGetHeadset 0x30ac68, DisconnectedTick 0x30a134	socom-release-stage4-check-k17	2026-12-03	src/Apps/FTS/game/headset.cpp

@@ -2004,7 +2004,7 @@ unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
 
 	if (!was)
 	{
-		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), true); /* port: SetMovie's new second argument; the release's UIPlayMPEG passes 1 (0x1d33b8 (release)) */
 		theGame.Push(&theGame.m_cinematicSubState, 0);
 	}
 

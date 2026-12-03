@@ -50,7 +50,7 @@
 #include "gamez/zValve/zvalve.h" /* CValve::Create */
 #include "gamez/zVideo/zvid.h" /* CVideo::Clear, zVid_Swap, zVid_Sync0 */
 #include <libgraph.h> /* sceGsSyncPath */
-#include <stdio.h> /* sprintf */
+#include <string.h> /* memcpy (SetRoundStatUiVars, release) */
 /* @socom-skeleton decl forward */
 class CZAnimZAR;
 /* @socom-skeleton end forward */
@@ -72,62 +72,78 @@ CZAnimZAR *animfile;
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub SetRoundStatUiVars__21@unnamed@st_exit_cpp@Fii */
+/* release 0x33b7e0: deviating; four arguments (the totals come from Init); the eleven per-seal counters gone: stealth, accuracy, teamwork and overall ratings and the time in game instead; the objective share 0.75 / 0.25 (an integer share without secondaries). Data: removed the member-pointer records 0x43b548, 0x43b558, 0x43b568, 0x43b578, 0x43b588, 0x43b5a8, 0x43b5b8, 0x43b5c8, 0x43b5d8, 0x43b5e8, the table 0x43b600 and "#P100000000 %d" 0x45aa08; @2571 (NumPrimaryRoundsFired's record) is 0x44c058 (release, deviating), after GetKills' 0x44c048 (release); new the template "00:00:00" 0x44c068 and the names 0x4712b8, 0x4712d0, 0x4712e0, 0x4712f0, 0x471300 (release) */
 namespace {
-void SetRoundStatUiVars(int primaryDone, int secondaryDone)
+void SetRoundStatUiVars(int primaryDone, int primaryTotal, int secondaryDone, int secondaryTotal)
 {
-	/* 0x320b60 (CExitState::Init): the debrief's UI variables. For each of the first
-	 * four entity-list places that hold seals (the walk counts every entity it passes,
-	 * skipping non-seals and team bit 0x20000, as CEntityItr::Advance), eleven
-	 * CSealStats counters (the member pointers at 0x43b548) go to their per-seal
-	 * variables as "#P100000000 %d" strings and are summed; the sums go to the *Tot
-	 * variables as integers. Then the objectives: completed (the arguments) and total
-	 * primary / secondary counts, and StatObjectivesPct = 100 * (0.6 * primary share +
-	 * 0.4 * secondary share), also made a valve. ELF quirks kept: the first list entry
-	 * is used without the seal test (NULL + 0x4c0 when it is no seal); a mission without
-	 * objectives divides 0 by 0 (port: always - CMission::LoadObjectiveCams is
-	 * unwritten, so the list is empty and the percentage is a NaN conversion). */
-	/* DWARF class_type StatInfo (st_exit.cpp, byte_size 36), the type of arrStatInfo (11 of them
-	 * at frame +176, copied from 0x43b600) and of the loops' info references. Port: arrUiVars
-	 * is DWARF char *[5], const here for the string-literal initialisers; pGetter is DWARF
-	 * fund type void (the MW 12-byte member pointer: +0x18..+0x24), a GCC member pointer is 8
-	 * bytes (port sizeof 32; the record never leaves this function) */
-	class StatInfo
+	/* 0x33b7e0 (release, CExitState::Init): the objectives first, completed and total
+	 * (counted by Init), and StatObjectivesPct = 100 * (0.75 * primary share + 0.25 *
+	 * secondary share), or the integer 100 * primaryDone / primaryTotal without secondary
+	 * objectives, also made a valve. Then the first four seals of the entity list (the walk
+	 * as CEntityItr::Advance; the first entry is taken without the seal test, ELF: NULL +
+	 * m_stats when it is none) give:
+	 * - StatStealthPct: the player's 100 - 2 * times seen + 10 * (stealth kills + CQB),
+	 *   0..100;
+	 * - StatAccuracyPct: 100 * the four's hits / shots + 1.5 * the player's head shots, at
+	 *   most 100;
+	 * - StatTeamworkPct: 0 when the three team mates died 3 times or more; else 100, less
+	 *   for each of kills and primary rounds fired 25 - 33.3333 * (the player's count
+	 *   against the mean of seals 3 and 4, the smaller over the larger; at least 0), less 25
+	 *   per team mate death, plus 15; 0..100;
+	 * - StatOverallPct = 0.45 objectives + 0.2 stealth + 0.1 accuracy + 0.25 teamwork, also a
+	 *   valve;
+	 * - TimeInGame: theMission.m_timer as "HH:MM:SS" (the template "00:00:00" 0x44c068
+	 *   (release)).
+	 * The two member pointers (GetKills 0x44c048, NumPrimaryRoundsFired @2571 0x44c058
+	 * (release)) are called through __ptmf_scall. ELF: the walk does not stop at the list's
+	 * end before four places (port: it does, see below); seal 2 (index 1) is left out of
+	 * the means, as the release does. */
+	auto setInt = [](const char *name, s32 value)
 	{
-	public:
-		const char *arrUiVars[5]; /* +0x0: seal 1-4, total */
-		s32 iTotal; /* +0x14 */
-		int (CSealStats::*pGetter)() const; /* +0x18 */
+		CUIVariable *var = theUIVarManager.Add(name, NULL, (UIVAR_LONGEVITY)1);
+		var->DeleteChildren();
+		var->type = ZRDR_INTEGER;
+		var->integer = value;
+		var->UpdateDependents();
 	};
-	StatInfo arrStatInfo[11] = {
-		{ { "StatKillsSeal1", "StatKillsSeal2", "StatKillsSeal3", "StatKillsSeal4", "StatKillsTot" }, 0, &CSealStats::GetKills },
-		{ { "StatHeadShotsSeal1", "StatHeadShotsSeal2", "StatHeadShotsSeal3", "StatHeadShotsSeal4", "StatHeadShotsTot" }, 0, &CSealStats::GetHeadShots },
-		{ { "StatStealthSeal1", "StatStealthSeal2", "StatStealthSeal3", "StatStealthSeal4", "StatStealthTot" }, 0, &CSealStats::NumStealthKills },
-		{ { "StatRestrainedSeal1", "StatRestrainedSeal2", "StatRestrainedSeal3", "StatRestrainedSeal4", "StatRestrainedTot" }, 0, &CSealStats::NumRestrained },
-		{ { "StatSeenSeal1", "StatSeenSeal2", "StatSeenSeal3", "StatSeenSeal4", "StatSeenTot" }, 0, &CSealStats::NumTimesSeen },
-		{ { "StatPrimarySeal1", "StatPrimarySeal2", "StatPrimarySeal3", "StatPrimarySeal4", "StatPrimaryTot" }, 0, &CSealStats::NumPrimaryRoundsFired },
-		{ { "StatSecondarySeal1", "StatSecondarySeal2", "StatSecondarySeal3", "StatSecondarySeal4", "StatSecondaryTot" }, 0, &CSealStats::NumSecondaryRoundsFired },
-		{ { "StatGrenadesSeal1", "StatGrenadesSeal2", "StatGrenadesSeal3", "StatGrenadesSeal4", "StatGrenadesTot" }, 0, &CSealStats::NumGrenadesUsed },
-		{ { "StatButtsSeal1", "StatButtsSeal2", "StatButtsSeal3", "StatButtsSeal4", "StatButtsTot" }, 0, &CSealStats::NumCQBUsed },
-		{ { "StatHitsTakenSeal1", "StatHitsTakenSeal2", "StatHitsTakenSeal3", "StatHitsTakenSeal4", "StatHitsTakenTot" }, 0, &CSealStats::GetTimesWasHit },
-		{ { "StatDiedSeal1", "StatDiedSeal2", "StatDiedSeal3", "StatDiedSeal4", "StatDiedTot" }, 0, &CSealStats::GetDeaths },
-	};
-	char text[36];
+
+	setInt("StatPrimaryObjectivesComplete", primaryDone);
+	setInt("StatPrimaryObjectivesTotal", primaryTotal);
+	setInt("StatSecondaryObjectivesComplete", secondaryDone);
+	setInt("StatSecondaryObjectivesTotal", secondaryTotal);
+	s32 objectives;
+
+	if (secondaryTotal != 0)
+		objectives = (s32)(100.0f * (0.75f * ((f32)primaryDone / (f32)primaryTotal) + 0.25f * ((f32)secondaryDone / (f32)secondaryTotal)));
+	else
+		objectives = primaryDone * 100 / primaryTotal; /* ELF: no test of primaryTotal */
+
+	setInt("StatObjectivesPct", objectives);
+	CValve::Create("StatObjectivesPct", (u32)objectives, (VALVE_TYPE)1);
+
+#ifdef SOCOM_PORT
+	/* port: with fewer than four seal places the walk below stops early and the unset slots
+	 * would be read; they read a zeroed record instead (the release reads garbage there) */
+	static const CSealStats portNoStats = CSealStats();
+	const CSealStats *stats[4] = {&portNoStats, &portNoStats, &portNoStats, &portNoStats};
+#else
+	const CSealStats *stats[4];
+#endif
+	s32 hits = 0;
+	s32 shots = 0;
 	CEntityList::iterator it = CEntity::m_list.begin();
 	s32 index = 0;
 
-	while (it != CEntity::m_list.end() && index < 4)
+	do
 	{
+#ifdef SOCOM_PORT
+		if (it == CEntity::GetEntityList().end())
+			break; /* port: the release reads the list's end node as an entity when fewer than four seals are listed; GCC's end node has no element */
+#endif
 		CZSealBody *seal = SealOfEntity(*it);
-		const CSealStats *stats = &seal->m_stats; /* ELF: seal + 0x4c0 without a NULL test */
-
-		for (u32 i = 0; i < 11; i++)
-		{
-			StatInfo &info = arrStatInfo[i];
-			s32 value = (stats->*info.pGetter)();
-			sprintf(text, "#P100000000 %d", value);
-			*theUIVarManager.Add(info.arrUiVars[index], NULL, (UIVAR_LONGEVITY)1) = text;
-			info.iTotal += value;
-		}
+		stats[index] = &seal->m_stats; /* ELF: seal + m_stats without a NULL test */
+		hits += stats[index]->m_hits;
+		shots += stats[index]->m_shots;
 
 		do
 		{
@@ -139,44 +155,82 @@ void SetRoundStatUiVars(int primaryDone, int secondaryDone)
 
 			seal = SealOfEntity(*it);
 		} while (seal == NULL || (seal->m_team & 0x20000) != 0);
-	}
+	} while (index < 4);
 
-	auto setInt = [](const char *name, s32 value)
+	const CSealStats *player = stats[0];
+	s32 stealth = 100 - 2 * player->m_num_times_seen + 10 * (player->m_num_stealthkills + player->m_num_cqb_used);
+
+	if (stealth <= 0)
+		stealth = 0;
+
+	if (!(stealth < 100))
+		stealth = 100;
+
+	setInt("StatStealthPct", stealth);
+	s32 accuracy = (s32)(100.0f * ((f32)hits / (f32)shots) + 1.5f * (f32)player->m_headshots);
+
+	if (!(accuracy < 100))
+		accuracy = 100;
+
+	setInt("StatAccuracyPct", accuracy);
+
+	/* the player's count against the mean of seals 3 and 4 (index 2 and 3) */
+	auto deviation = [&stats](int (CSealStats::*getter)() const)
 	{
-		CUIVariable *var = theUIVarManager.Add(name, NULL, (UIVAR_LONGEVITY)1);
-		var->DeleteChildren();
-		var->type = ZRDR_INTEGER;
-		var->integer = value;
-		var->UpdateDependents();
+		f32 ratio = 1.0f;
+		f32 own = (f32)(stats[0]->*getter)();
+		f32 mean = 0.5f * ((f32)(stats[2]->*getter)() + (f32)(stats[3]->*getter)());
+
+		if (own < mean)
+			ratio = own / mean;
+		else if (!(own <= mean))
+			ratio = mean / own;
+
+		f32 dev = 25.0f - 33.3333321f /* 0x4205554d */ * ratio;
+
+		if (dev <= 0.0f)
+			dev = 0.0f;
+
+		return dev;
 	};
 
-	for (u32 i = 0; i < 11; i++)
+	f32 killDev = deviation(&CSealStats::GetKills);
+	f32 roundDev = deviation(&CSealStats::NumPrimaryRoundsFired);
+	s32 deaths = stats[1]->m_deaths + stats[2]->m_deaths + stats[3]->m_deaths;
+	s32 base = (s32)(100.0f - killDev - roundDev);
+	s32 teamwork = 0;
+
+	if (deaths < 3)
 	{
-		const StatInfo &info = arrStatInfo[i];
-		setInt(info.arrUiVars[4], info.iTotal);
+		teamwork = base - 25 * deaths + 15;
+
+		if (teamwork <= 0)
+			teamwork = 0;
+
+		if (!(teamwork < 100))
+			teamwork = 100;
 	}
 
-	s32 primaryTotal = 0;
-	s32 secondaryTotal = 0;
+	setInt("StatTeamworkPct", teamwork);
+	s32 overall = (s32)(0.449999988f /* 0x3ee66666 */ * (f32)objectives + 0.200000003f /* 0x3e4ccccd */ * (f32)stealth
+		+ 0.100000001f /* 0x3dcccccd */ * (f32)accuracy + 0.25f * (f32)teamwork);
+	setInt("StatOverallPct", overall);
+	CValve::Create("StatOverallPct", (u32)overall, (VALVE_TYPE)1);
 
-	for (CMissionObjectiveCamList::iterator cam = theMission.m_objectivecams.begin(); cam != theMission.m_objectivecams.end(); ++cam)
-	{
-		if (static_cast<const CMissionObjectiveCam *>(*cam)->m_isSecondary)
-			secondaryTotal++;
-		else
-			primaryTotal++;
-	}
-
-	setInt("StatPrimaryObjectivesComplete", primaryDone);
-	setInt("StatPrimaryObjectivesTotal", primaryTotal);
-	setInt("StatSecondaryObjectivesComplete", secondaryDone);
-	setInt("StatSecondaryObjectivesTotal", secondaryTotal);
-
-	f32 primary = (f32)primaryDone / (f32)primaryTotal;
-	f32 secondary = (f32)secondaryDone / (f32)secondaryTotal;
-	s32 pct = (s32)(100.0f * (0.600000024f /* 0x3f19999a */ * primary + 0.400000006f /* 0x3ecccccd */ * secondary));
-	setInt("StatObjectivesPct", pct);
-	CValve::Create("StatObjectivesPct", (u32)pct, (VALVE_TYPE)1);
+	char text[9];
+	memcpy(text, "00:00:00", sizeof(text));
+	s32 t = (s32)theMission.m_timer;
+	text[0] = (char)(t / 36000 + '0');
+	t %= 36000;
+	text[1] = (char)(t / 3600 + '0');
+	t %= 3600;
+	text[3] = (char)(t / 600 + '0');
+	t %= 600;
+	text[4] = (char)(t / 60 + '0');
+	t %= 60;
+	text[6] = (char)(t / 10 + '0');
+	text[7] = (char)(t % 10 + '0');
+	*theUIVarManager.Add("TimeInGame", NULL, (UIVAR_LONGEVITY)1) = text;
 }
 }
 
@@ -217,6 +271,7 @@ CExitState::CExitState()
 }
 
 /* @socom-skeleton body Init__10CExitStateFv */
+/* release 0x33b370: deviating; no CSnd::UIOpen; only displayed objectives without the new bit 4 count, their totals too, passed to SetRoundStatUiVars */
 bool CExitState::Init()
 {
 	/* 0x320740 (pushed by the mission's end): the UI sounds; the completed primary and
@@ -224,14 +279,25 @@ bool CExitState::Init()
 	 * debrief variables (SetRoundStatUiVars). An aborted mission (abort valve 2) pops
 	 * straight back to the core state; with the menu skipped (m_skip) it pops and goes to
 	 * the load state; else the debrief (dlgExitState.rdr from run/ui/readerx.zar, anims
-	 * run/extzanim.zar) opens on a black screen. */
-	CSnd::UIOpen();
+	 * run/extzanim.zar) opens on a black screen. 0x33b370 (release): the UI sounds are not
+	 * opened; an objective counts (total, and done when complete) only when it is shown
+	 * (IsDisplayOn) and its new flag bit 4 (+0x40) is clear. */
 	s32 primary = 0;
+	s32 primaryTotal = 0;
 	s32 secondary = 0;
+	s32 secondaryTotal = 0;
 
 	for (CMissionObjectiveCamList::iterator it = theMission.m_objectivecams.begin(); it != theMission.m_objectivecams.end(); ++it)
 	{
 		const CMissionObjectiveCam *cam = static_cast<const CMissionObjectiveCam *>(*it);
+
+		if (cam->m_bUncounted || !cam->IsDisplayOn())
+			continue;
+
+		if (cam->m_isSecondary)
+			secondaryTotal++;
+		else
+			primaryTotal++;
 
 		if (cam->IsComplete())
 		{
@@ -243,7 +309,7 @@ bool CExitState::Init()
 	}
 
 	theMission.ReOpen_Unload1();
-	SetRoundStatUiVars(primary, secondary);
+	SetRoundStatUiVars(primary, primaryTotal, secondary, secondaryTotal);
 	theMission.ReOpen_Unload2();
 
 	if (theMission.m_valve_abort->m_value == 2)
@@ -276,10 +342,11 @@ bool CExitState::Init()
 }
 
 /* @socom-skeleton body Tick__10CExitStateFf */
+/* release 0x33b300: deviating; CSnd::PostTick instead of CSndInstance::PostTick */
 bool CExitState::Tick(float dT)
 {
 	/* 0x3206d0: sounds, input, the debrief menu's tick and 2D draw, then the frame */
-	CSndInstance::PostTick(dT, NULL);
+	CSnd::PostTick(dT, NULL); /* 0x33b318 (release); was CSndInstance::PostTick */
 	CInput::Tick(dT);
 	m_menu->Tick(dT);
 	m_menu->Draw2dOnly();
@@ -289,12 +356,12 @@ bool CExitState::Tick(float dT)
 }
 
 /* @socom-skeleton body UnInit__10CExitStateFv */
+/* release 0x33b1f0: deviating; no CSnd::Close */
 void CExitState::UnInit()
 {
 	/* 0x3205c0: close the sounds, finish the frame, close the anims and the menu (virtual
 	 * deleting dtor), empty the asset bin, reset the UI variables, drop readerx.zar and
-	 * the menu history */
-	CSnd::Close();
+	 * the menu history. 0x33b1f0 (release): the sounds stay open */
 	zSysFifoEnd();
 	sceGsSyncPath(0, 0);
 
@@ -322,15 +389,14 @@ char * CExitMenu::GetReaderFileName()
 	return const_cast<char *>("dlgExitState.rdr");
 }
 
-/* 0x321260..0x321300: one load each (the debrief's SetRoundStatUiVars member pointers) */
-int CSealStats::GetDeaths() const { return m_deaths; }
+/* 0x321260..0x321300: one load each (the debrief's SetRoundStatUiVars member pointers).
+ * release: removed GetDeaths 0x321260, NumCQBUsed 0x321280, NumGrenadesUsed 0x321290,
+ * NumSecondaryRoundsFired 0x3212a0, NumTimesSeen 0x3212c0, NumRestrained 0x3212d0 and
+ * NumStealthKills 0x3212e0 (the round screen keeps kills and primary rounds only); the
+ * release keeps st_mpexit.cpp's copies of GetTimesWasHit (0x3fce20 (release)) and
+ * GetHeadShots (0x3fce60 (release)), their definitions stay here for the port's one
+ * definition. NumPrimaryRoundsFired 0x33c1b0 and GetKills 0x33c1c0 (release) stay. */
 int CSealStats::GetTimesWasHit() const { return m_washit; }
-int CSealStats::NumCQBUsed() const { return m_num_cqb_used; }
-int CSealStats::NumGrenadesUsed() const { return m_num_grenades_used; }
-int CSealStats::NumSecondaryRoundsFired() const { return m_secondary_rounds_fired; }
 int CSealStats::NumPrimaryRoundsFired() const { return m_primary_rounds_fired; }
-int CSealStats::NumTimesSeen() const { return m_num_times_seen; }
-int CSealStats::NumRestrained() const { return m_num_restrained; }
-int CSealStats::NumStealthKills() const { return m_num_stealthkills; }
 int CSealStats::GetHeadShots() const { return m_headshots; }
 int CSealStats::GetKills() const { return m_kills; }

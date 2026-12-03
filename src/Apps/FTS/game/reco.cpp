@@ -61,9 +61,7 @@
 #include "gamez/zUtil/util_stable.h"
 #include "orders.h"
 
-/* voice recognition provider (gsapi, not linked: port/compat/gsapi_offline.c); called
-   with a NULL argument */
-extern "C" int gsapi_ExecServer(void *);
+#include <gsapi.h> /* the voice recognition provider (gsapi; port: port/compat/include/gsapi.h, offline stand-ins in port/compat/gsapi_offline.c) */
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
 class InternalAGCParams;
@@ -73,17 +71,11 @@ class _GSAPI_RESULT;
 #include <stdio.h>
 #include <string.h>
 #include "gamez/zSystem/zsys.h" /* _malloc */
+#include "gamez/zFTS/zfts.h" /* Headset::ftsGetHeadset (recoInit, release) */
 #include "gamez/zUtil/util_systemio.h" /* CFileIO */
 #include "posix/strcasecmp.h"
 #include "Apps/FTS/hud/hud.h" /* OrdersMenu::OnRecoCmd */
 
-/* The gsapi speech provider's calls (not linked: port/compat/gsapi_offline.c answers each with an
- * error, so recognition never starts). Prototypes follow the calls in this unit. */
-struct GSAPI_WORD_LIST /* passed by value in one register pair (recoEnableWord 0x3362e8) */
-{
-	int count;
-	int *ids;
-};
 /* a recognition result (cbrecoResult 0x335de0 reads the word ids at +0x8, from index 1) */
 class _GSAPI_RESULT
 {
@@ -92,21 +84,11 @@ public:
 	u32 m_unknown4;
 	int *ids;
 };
-extern "C" {
-int gsapi_GetResultString(void *engine, unsigned int id, char **text);
-const char *gsapi_ErrorGetString(int error);
-int gsapi_EngineEnableWords(void *engine, GSAPI_WORD_LIST words);
-int gsapi_EngineDisableAllWords(void *engine);
-int gsapi_EngineStop(void *engine);
-int gsapi_EngineStart(void *engine);
-int gsapi_LanguageLoadBuffer(void *data, int flags);
-int gsapi_EngineOpen(int flags, void **engine);
-int gsapi_NotifySetCallback(void *callback);
-int gsapi_EngineSetMode(void *engine, int mode);
-}
 void cbrecoNotify(void *, _GSAPI_NOTIFY_TYPE, unsigned int, unsigned int); /* below */
 unsigned char recoGetNextWordID(int *); /* below */
 void recoGetFirstWordID(int *); /* below */
+void cbrecoResult(void *, unsigned int, _GSAPI_RESULT *, unsigned int); /* below (recoInit2 passes it) */
+int recoSetupLanguage(); /* below */
 
 /* @socom-skeleton stub recoParams */
 InternalRecoParams recoParams = {5000, 2400, 1};
@@ -165,14 +147,50 @@ static int energy[10000];
 /* @socom-skeleton stub recoUnInit__Fv */
 int recoUnInit()
 {
-	/* 0x336dc0: 1 when recognition never started; otherwise the gsapi engine is released.
-	 * Recognition never starts in the ELF either (recoInit2), so recoInited stays 0 and only
-	 * the first answer is reached: the release after it (from 0x336de8) is unreachable and
-	 * left out. Needed for it: a caller that sets recoShouldInit, which the ELF has not */
+	/* 0x336dc0: 1 when recognition was never set up; otherwise recognition is stopped (the
+	 * stop inline), the three contexts unloaded, the engine closed, the language unloaded and
+	 * the library closed (each error printed), the headset deleted, recoInited cleared;
+	 * gsapi_Close's result. Reached in the release, whose recoInit2 sets recoInited (0x353520
+	 * (release), exact pair) */
 	if (!recoInited)
 		return 1;
 
-	return 1;
+	recoStopRecognizing();
+
+	for (int i = 0; i < 3; i++)
+	{
+		if (RecoContexts[i] != NULL)
+		{
+			int r = gsapi_ContextUnLoad(RecoContexts[i]);
+
+			if (r < 0)
+				gsapi_ErrorGetString(r);
+
+			RecoContexts[i] = NULL;
+		}
+	}
+
+	if (g_hEngine != NULL)
+	{
+		int r = gsapi_EngineClose(g_hEngine);
+
+		if (r < 0)
+			gsapi_ErrorGetString(r);
+	}
+
+	int r = gsapi_LanguageUnLoad();
+
+	if (r < 0)
+		gsapi_ErrorGetString(r);
+
+	r = gsapi_Close();
+
+	if (r < 0)
+		gsapi_ErrorGetString(r);
+
+	Headset::ftsDeleteHeadset();
+	recoInited = 0;
+	return r;
 }
 
 /* @socom-skeleton stub recoIsRecognizing__Fv */
@@ -183,32 +201,96 @@ int recoIsRecognizing()
 }
 
 /* @socom-skeleton stub recoInit__Fv */
+/* release 0x3534c0: deviating; the request is set when there is a headset (ftsGetHeadset), not cleared */
 int recoInit()
 {
-	/* 0x336d90: voice recognition starts later (recoInit2); clear the request */
-	recoShouldInit = false;
+	/* 0x336d90: voice recognition starts later (recoInit2); clear the request. 0x3534c0
+	 * (release): request it when ftsGetHeadset gives a headset, which it always does (it
+	 * makes one), so recoInit2's set-up becomes reachable in the release (see there) */
+	recoShouldInit = Headset::ftsGetHeadset() != NULL;
 	return 1;
 }
 
 /* @socom-skeleton stub recoInit2__Fv */
 int recoInit2()
 {
-	/* 0x336be0: 0 unless recoShouldInit, 1 when already running; then the gsapi engine set-up.
-	 * recoShouldInit (0x476844) starts 0 and its only writer, recoInit, stores 0, so the ELF
-	 * always answers 0 here and voice recognition never starts. The set-up after it
-	 * (0x336c18-0x336d6c: recoInited set, gsapi_Init, the language and contexts, the engine
-	 * parameters, gsapi_ExecServer, the word counts) is unreachable and left out; the gsapi
-	 * provider is offline in the port anyway (port/compat/gsapi_offline.c) */
+	/* 0x336be0 (OrdersMenu's constructor): 0 unless recoShouldInit, 1 when already set up;
+	 * then the gsapi set-up (0x336c18-0x336d6c): the AGC parameters reset, recoInited set
+	 * (before gsapi_Init, so it stays set when the set-up fails), the library with the result
+	 * callback, the language and engine (recoSetupLanguage), column 0's context, the engine
+	 * parameters 1 = 0, 0 = 1 and 8 = recoParams.gender, the server run once, each column's
+	 * word count (the word before the first result string, less 2), column 0's context again;
+	 * 1, or -1 after printing the first error. In the prototype recoShouldInit is never set, so
+	 * only the first answer is reached; the release's recoInit sets it (0x353310 (release),
+	 * exact pair). ELF quirk kept: a failed engine parameter is printed and passed over (the
+	 * set-up goes on as if it had answered 1) */
 	if (!recoShouldInit)
 		return 0;
 
 	if (recoInited)
 		return 1;
 
-	return 0;
+	AGCParams.maxEnergyLevel = -4000;
+	AGCParams.checkEnergyLevel = 0;
+	AGCParams.numRecognitions = 0;
+	AGCParams.adjustedUp = 0;
+	AGCParams.adjustedDown = 0;
+	recoInited = 1;
+	int r = gsapi_Init((void *)cbrecoResult, 0);
+
+	if (r >= 0)
+	{
+		r = recoSetupLanguage();
+
+		if (r >= 0)
+			r = 0;
+	}
+
+	if (r >= 0)
+		r = recoSetContextByCol(0);
+
+	if (r >= 0)
+	{
+		int p = gsapi_EngineSetParam(g_hEngine, 1, 0);
+
+		if (p >= 0)
+			p = gsapi_EngineSetParam(g_hEngine, 0, 1);
+
+		if (p >= 0)
+			p = gsapi_EngineSetParam(g_hEngine, 8, (int)recoParams.gender);
+
+		if (p < 0)
+		{
+			gsapi_ErrorGetString(p);
+			r = 1;
+		}
+		else
+			r = p;
+	}
+
+	if (r < 0)
+	{
+		gsapi_ErrorGetString(r);
+		return -1;
+	}
+
+	gsapi_ExecServer(NULL);
+
+	for (int col = 0; col < 3; col++)
+	{
+		char *text;
+		recoSetContextByCol(col);
+		gsapi_GetResultString(g_hEngine, 0, &text);
+		recoNumWords[col] = ((unsigned int *)text)[-1];
+		recoNumWords[col] -= 2;
+	}
+
+	recoSetContextByCol(0);
+	return 1;
 }
 
 /* @socom-skeleton stub recoGrabMemory__Fv */
+/* release 0x353110: deviating; the three allocation line tags 273 (were 271) */
 void recoGrabMemory()
 {
 	/* 0x3369e0 (zSysInit): once, the recogniser's language (run/reco/enu2004b.lng) and the three
@@ -218,7 +300,7 @@ void recoGrabMemory()
 	{
 		CFileIO file;
 		if (file.Open("run/reco/enu2004b.lng", 1)) {
-			RecoLngData = (unsigned int *)_malloc(file.m_filesize, "reco.cpp", 271);
+			RecoLngData = (unsigned int *)_malloc(file.m_filesize, "reco.cpp", 273); /* was 271 */
 			file.fread(RecoLngData, file.m_filesize);
 			file.Close();
 		}
@@ -229,7 +311,7 @@ void recoGrabMemory()
 		{
 			CFileIO file;
 			if (file.Open(name, 1)) {
-				RecoCtxData[i] = (unsigned int *)_malloc(file.m_filesize, "reco.cpp", 271);
+				RecoCtxData[i] = (unsigned int *)_malloc(file.m_filesize, "reco.cpp", 273); /* was 271 */
 				file.fread(RecoCtxData[i], file.m_filesize);
 				file.Close();
 			}
@@ -238,7 +320,7 @@ void recoGrabMemory()
 		{
 			CFileIO file;
 			if (file.Open(name, 1)) {
-				RecoWrdData[i] = (unsigned int *)_malloc(file.m_filesize, "reco.cpp", 271);
+				RecoWrdData[i] = (unsigned int *)_malloc(file.m_filesize, "reco.cpp", 273); /* was 271 */
 				file.fread(RecoWrdData[i], file.m_filesize);
 				file.Close();
 			}
@@ -269,72 +351,139 @@ int recoSetupLanguage()
 }
 
 /* @socom-skeleton stub recoSetContextByCol__Fi */
-int recoSetContextByCol(int)
+int recoSetContextByCol(int col)
 {
-	/* 0x336820: 0 without recognition; otherwise the engine switches to the column's context
-	 * (port: offline provider, recoInited stays 0) */
+	/* 0x336820: 0 without recognition; otherwise a running recognition is stopped (the stop
+	 * inline), the engine switches to the column's context (its grammar, context and word
+	 * data), the column becomes the active one and a stopped recognition restarts; the result,
+	 * an error printed (ELF quirk kept: a failed switch is printed twice and returned at once).
+	 * Reached in the release (0x352f50 (release), exact pair), whose recoInit2 sets recoInited */
 	if (!recoInited)
 		return 0;
 
-	return 0;
+	unsigned char was = recoRecognizing;
+
+	if (was)
+		recoStopRecognizing();
+
+	int r = gsapi_EngineSetImmediateContext(g_hEngine, RecoCtxData[col], RecoGcdData[col], RecoWrdData[col]);
+
+	if (r < 0)
+		gsapi_ErrorGetString(r);
+
+	if (r < 0)
+	{
+		gsapi_ErrorGetString(r);
+		return r;
+	}
+
+	recoActiveColumn = col;
+
+	if (was)
+		r = recoStartRecognizing();
+
+	if (r < 0)
+		gsapi_ErrorGetString(r);
+
+	return r;
+}
+
+/* port: a file-local helper, not an ELF function: the four threshold setters' common tail,
+ * inline in each of the four (0x336730, 0x336650, 0x336560, 0x336470): with recognition set up,
+ * a running one (was) is stopped (recoStopRecognizing inline), the threshold given to the
+ * engine as parameter 9 (the recognition thresholds only), and a stopped one restarted while
+ * there is no error; an error is printed and returned. The ELF's result without recognition,
+ * or (speech thresholds) set up but not running, is an unset saved register: 0 here */
+static int reco_restart(unsigned char was, bool param)
+{
+	if (!recoInited)
+		return 0;
+
+	int r = 0;
+
+	if (was)
+		r = recoStopRecognizing();
+
+	if (param)
+		r = gsapi_EngineSetParam(g_hEngine, 9, recoParams.threshold);
+
+	if (r >= 0 && was)
+		r = recoStartRecognizing();
+
+	if (r < 0)
+		gsapi_ErrorGetString(r);
+
+	return r;
 }
 
 /* @socom-skeleton stub recoSpeechThresholdUp__Fv */
 int recoSpeechThresholdUp()
 {
 	/* 0x336730 (orders menu, L2 + right): the speech threshold +300, at most 4000; with
-	 * recognition running the engine is stopped, set and restarted (offline in the port).
-	 * ELF: without recognition v0 is an unset saved register; port: 0 */
+	 * recognition running it is stopped (the stop inline) and restarted (no engine parameter
+	 * is set: the value only changes recoParams); the result, an error printed. Reached in the
+	 * release (0x352e60 (release), exact pair), whose recoInit2 sets recoInited.
+	 * ELF: without recognition, or set up but not running, v0 is an unset saved register;
+	 * port: 0 */
 	recoParams.speechThreshold += 300;
+	unsigned char was = recoRecognizing;
 
 	if (recoParams.speechThreshold > 4000)
 		recoParams.speechThreshold = 4000;
 
-	return 0;
+	return reco_restart(was, false);
 }
 
 /* @socom-skeleton stub recoSpeechThresholdDown__Fv */
 int recoSpeechThresholdDown()
 {
-	/* 0x336650 (orders menu, L2 + left): the speech threshold -300, at least 0 (see Up) */
+	/* 0x336650 (orders menu, L2 + left): the speech threshold -300, at least 0 (see Up;
+	 * 0x352d80 (release)) */
 	recoParams.speechThreshold -= 300;
+	unsigned char was = recoRecognizing;
 
 	if (recoParams.speechThreshold < 0)
 		recoParams.speechThreshold = 0;
 
-	return 0;
+	return reco_restart(was, false);
 }
 
 /* @socom-skeleton stub recoThresholdUp__Fv */
 int recoThresholdUp()
 {
-	/* 0x336560 (orders menu, L1 + right): the recognition threshold +500, at most 10000 (see
-	 * recoSpeechThresholdUp) */
+	/* 0x336560 (orders menu, L1 + right): the recognition threshold +500, at most 10000; with
+	 * recognition set up a running one is stopped, the engine's parameter 9 set to the
+	 * threshold, and a stopped one restarted when that worked; the result, an error printed
+	 * (0x352c90 (release), exact pair). ELF: without recognition v0 is an unset saved
+	 * register; port: 0 */
 	recoParams.threshold += 500;
+	unsigned char was = recoRecognizing;
 
 	if (recoParams.threshold > 10000)
 		recoParams.threshold = 10000;
 
-	return 0;
+	return reco_restart(was, true);
 }
 
 /* @socom-skeleton stub recoThresholdDown__Fv */
 int recoThresholdDown()
 {
-	/* 0x336470 (orders menu, L1 + left): the recognition threshold -500, at least 0 */
+	/* 0x336470 (orders menu, L1 + left): the recognition threshold -500, at least 0 (see Up;
+	 * 0x352ba0 (release)) */
 	recoParams.threshold -= 500;
+	unsigned char was = recoRecognizing;
 
 	if (recoParams.threshold < 0)
 		recoParams.threshold = 0;
 
-	return 0;
+	return reco_restart(was, true);
 }
 
 /* @socom-skeleton stub recoTick__Fv */
 void recoTick()
 {
-	/* 0x336440: run the recogniser server (voice provider; offline in the port, where
-	   recoInit2 never sets recoInited) */
+	/* 0x336440: run the recogniser server once recognition is set up (in the release
+	   recoInit2 sets recoInited; port: the offline gsapi_ExecServer answers 0) */
 	if (recoInited)
 		gsapi_ExecServer(0);
 }
@@ -347,8 +496,9 @@ int recoStartRecognizing()
 
 	/* 0x3363b0: 0 without recognition; otherwise one head, the engine started. ELF quirk kept:
 	 * a failed start sets recoRecognizing too, and prints only when it was not set. The ELF's
-	 * first-call guard stores iRecoMode = 0 (0x3363e4), as the zero static here. Unreachable:
-	 * recoInited stays 0 (recoInit2) */
+	 * first-call guard stores iRecoMode = 0 (0x3363e4), as the zero static here. Reached in the
+	 * release, whose recoInit2 sets recoInited: there an engine that cannot start (no
+	 * recogniser; the port's offline gsapi) leaves recoRecognizing set until recoStopRecognizing */
 	if (!recoInited)
 		return 0;
 
@@ -461,7 +611,7 @@ unsigned char recoGetNextWordID(int *word)
 int recoStopRecognizing()
 {
 	/* 0x3360b0: 0 without recognition; otherwise a running engine is stopped (its result, an
-	 * error printed) and recoRecognizing cleared. Unreachable: recoInited stays 0 (recoInit2) */
+	 * error printed) and recoRecognizing cleared. Reached in the release (recoInit2) */
 	if (!recoInited)
 		return 0;
 
@@ -559,12 +709,42 @@ void cbrecoResult(void *engine, unsigned int, _GSAPI_RESULT *result, unsigned in
 }
 
 /* @socom-skeleton stub recoGetWordID__FPCc */
-int recoGetWordID(const char *)
+int recoGetWordID(const char *word)
 {
-	/* 0x335cc0: -1 without recognition; otherwise the word's index among the engine's result
-	 * strings (port: offline provider, recoInited stays 0) */
+	/* 0x335cc0: -1 without recognition; otherwise the word's index among the active column's
+	 * result strings (case-insensitive), -1 when it is not there or a string is missing. On
+	 * the first call after `once` is set every string is fetched once first (until a missing
+	 * one). The word's length is taken and not used. Reached in the release (0x3523f0
+	 * (release), exact pair), whose recoInit2 sets recoInited */
 	if (!recoInited)
 		return -1;
+
+	(void)strlen(word);
+	char *text;
+
+	if (once)
+	{
+		for (int i = 0; i < recoNumWords[recoActiveColumn]; i++)
+		{
+			gsapi_GetResultString(g_hEngine, i, &text);
+
+			if (text == NULL)
+				break;
+		}
+
+		once = 0;
+	}
+
+	for (int i = 0; i < recoNumWords[recoActiveColumn]; i++)
+	{
+		gsapi_GetResultString(g_hEngine, i, &text);
+
+		if (text == NULL)
+			return -1;
+
+		if (strcasecmp(text, word) == 0)
+			return i;
+	}
 
 	return -1;
 }

@@ -26,6 +26,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__9C2DBitmapFv */
+/* release 0x31a960: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
 C2DBitmap::C2DBitmap()
 {
 	m_pTexHandle = NULL;
@@ -146,6 +147,7 @@ void C2DBitmap::SetUV(f32 u0, f32 v0, f32 u1, f32 v1)
 }
 
 /* @socom-skeleton body Load__9C2DBitmapFffPQ23zdb10CTexHandle */
+/* release 0x31a680: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DBitmap::Load(f32 x, f32 y, zdb::CTexHandle* handle)
 {
 	/* 0x3036d0: position at (x, y), sized to the texture */
@@ -169,6 +171,7 @@ void C2DBitmap::Load(f32 x, f32 y, zdb::CTexHandle* handle)
 }
 
 /* @socom-skeleton body Load__9C2DBitmapFffffPQ23zdb10CTexHandle */
+/* release 0x31a5e0: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DBitmap::Load(f32 x, f32 y, f32 x1, f32 y1, zdb::CTexHandle* handle)
 {
 	/* 0x3035d0: the rectangle (x, y)-(x1, y1) */
@@ -308,6 +311,7 @@ void C2DBitmap::Reset()
 }
 
 /* @socom-skeleton body TickFade__9C2DBitmapFv */
+/* release 0x31a0f0: deviating; source unchanged; SetTrans one slot further (C2D's SetNode) */
 void C2DBitmap::TickFade()
 {
 	/* 0x3030e0: the alpha steps by m_fade_dx towards m_fade_limit (clamped to 0..128).

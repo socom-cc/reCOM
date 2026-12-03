@@ -35,6 +35,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__7C2DPolyFv */
+/* release 0x318630: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
 C2DPoly::C2DPoly()
 {
 	/* 0x3016d0: the C2D defaults, placeholder vertices (w 1), UVs (Q 1), white at alpha
@@ -133,6 +134,7 @@ float C2DPoly::GetTrans()
 }
 
 /* @socom-skeleton body Load__7C2DPolyFffffffPQ23zdb8CTexture */
+/* release 0x3184d0: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DPoly::Load(f32 v0x, f32 v0y, f32 v1x, f32 v1y, f32 v2x, f32 v2y, zdb::CTexture* texture)
 {
 	/* 0x301510: ELF quirk: the vertices are set only with a texture (a NULL texture keeps
@@ -165,6 +167,7 @@ void C2DPoly::SetUV(f32 v0u, f32 v0v, f32 v1u, f32 v1v, f32 v2u, f32 v2v)
 }
 
 /* @socom-skeleton stub SetPos__7C2DPolyFffffff */
+/* release 0x318400: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DPoly::SetPos(float v0x, float v0y, float v1x, float v1y, float v2x, float v2y)
 {
 	/* 0x3013e0: as Load without the texture */
@@ -190,6 +193,7 @@ void C2DPoly::Draw(zdb::CCamera* camera)
 }
 
 /* @socom-skeleton body MakePacket__7C2DPolyFPQ23zdb7CCamera */
+/* release 0x3180f0: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DPoly::MakePacket(zdb::CCamera* camera)
 {
 	/* 0x3010e0: one GS TRIANGLE kicked straight into the MFIFO (the texture must be
@@ -277,6 +281,7 @@ void C2DPoly::MakePacket(zdb::CCamera* camera)
 }
 
 /* port: 0x3019d0 (declared in ztwod.h) */
+/* release 0x318930: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
 void C2DPoly::GetAssetLibs(C2D::CLibList& libs)
 {
 	/* 0x3019d0: the texture's asset library (ELF quirk: added only when the search result
@@ -325,6 +330,7 @@ void C2DTriFan::Draw(zdb::CCamera *camera)
 }
 
 /* port: no skeleton fence for GetAssetLibs__9C2DTriFanFRQ23C2D8CLibList (no owner in the render) */
+/* release 0x317da0: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
 void C2DTriFan::GetAssetLibs(C2D::CLibList &libs)
 {
 	/* 0x300d90: the texture's asset library (ELF quirk: added only when the search result is a

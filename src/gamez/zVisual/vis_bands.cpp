@@ -186,7 +186,7 @@ void zdb::CScrollingTexture_Object::Read(zdb::CSaveLoad *sload)
 void zdb::CVisData::Clear()
 {
 	/* 0x310a30 (the texture word and the vertex, colour and normal cursors are left) */
-	m_unk28 = 0;
+	m_mesh_vertex = NULL;
 	m_color_base = NULL;
 	m_chain = NULL;
 	m_index_pos = 0;
@@ -201,9 +201,9 @@ void zdb::CVisData::Clear()
 	m_vertex_count = 0;
 	m_batch_hdr = NULL;
 	m_decompress = NULL;
-	m_unk84 = 0xffff;
-	m_unk88 = 0;
-	m_unk92 = 0xffff;
+	m_matrix_id = 0xffff;
+	m_saved_pkt = NULL;
+	m_saved_pkt_idx = 0xffff;
 }
 
 /* @socom-skeleton stub SelectVertex__Q23zdb8CVisDataFPQ23zdb7CVisualUiUi */
@@ -220,6 +220,7 @@ zdb::CVisData * zdb::CVisData::SelectVertex(zdb::CVisual *visual, unsigned int v
 }
 
 /* @socom-skeleton stub SearchVertex__Q23zdb8CVisDataFv */
+/* release 0x328470: deviating; the flag byte of the index list is found by the pointer's low two bits being 3 (was every third step) */
 zdb::CVisData * zdb::CVisData::SearchVertex()
 {
 	/* 0x3107b0: walk the packets from the current one to the vertex batch that starts at
@@ -261,7 +262,8 @@ zdb::CVisData * zdb::CVisData::SearchVertex()
 				{
 					for (u32 i = 0; i < m_index_pos - m_index_first; i++)
 					{
-						if (i % 3 == 0)
+						/* 0x3285bc (release): was i % 3 == 0 */
+						if ((reinterpret_cast<u32>(m_index) & 3) == 3)
 							m_index++;
 
 						m_index++;
@@ -343,12 +345,28 @@ void zdb::CVisData::SetBilinear(unsigned __int128 *qwc, unsigned int bilinear)
 		}
 	}
 
+/* release 0x328290: new; SelectMeshVertex (name sheet row 208, accepted 2026-12-03, approved-names.tsv) */
+zdb::CVisData * zdb::CVisData::SelectMeshVertex(zdb::CMesh *mesh, unsigned int matrix_id)
+{
+	/* the mesh counterpart of SelectVertex (caller CMesh::ApplyDecal 0x325fb0
+	   (release)): the mesh's first instance chain, the batches of matrix matrix_id */
+	Clear();
+	m_chain = mesh->m_buffers[0];
+	m_pkt_count = m_chain->u16[0];
+	m_pkt = m_chain + 1;
+	m_matrix_id = matrix_id;
+	m_pkt_idx = 0;
+	return SearchMeshVertex();
+}
+
 /* @socom-skeleton body NextVertex__Q23zdb8CVisDataFUi */
+/* release 0x3281c0: deviating; the flag byte of the index list is found by the pointer's low two bits being 3 (was the index number since the batch's first, modulo 3) */
 namespace zdb {
 CVisData* CVisData::NextVertex(u32 count)
 	{
 		/* 0x310560: count index entries on; into the next batch when this one is done. Each
-		   fourth byte of the index list (the triangle's flag) is stepped over. */
+		   fourth byte of the index list (the triangle's flag) is stepped over: the release
+		   (0x32821c (release)) tests the pointer (the list is 4-aligned, the flag at offset 3) */
 		m_index_pos += count;
 
 		if (!(m_index_pos < m_index_end))
@@ -360,7 +378,7 @@ CVisData* CVisData::NextVertex(u32 count)
 
 		m_index += count;
 
-		if ((m_index_pos - m_index_first) % 3 == 0)
+		if ((reinterpret_cast<u32>(m_index) & 3) == 3)
 			m_index++;
 
 		u32 vertex = *m_index / 3;
@@ -369,6 +387,200 @@ CVisData* CVisData::NextVertex(u32 count)
 		m_color = m_color_base + vertex;
 		return this;
 	}
+}
+
+/* release 0x3280c0: new; guess: SearchMeshVertex (name sheet -2 row 406, `ok` empty) */
+zdb::CVisData * zdb::CVisData::SearchMeshVertex()
+{
+	/* the outer search of the mesh walk: a type 9 packet whose +0x18 word is m_matrix_id
+	   opens its batches; the next type 10 packet of such a run, when its mode (halfword +8,
+	   low two bits) is 2, is the batch: its counts (+10 triangles, +14 vertices), its records
+	   from +16, and the position saved for ResumeAfter; then the inner search. Clear and NULL
+	   at the end of the chain. */
+	bool found = false;
+
+	while (m_pkt_idx < m_pkt_count)
+	{
+		u8 type = m_pkt->u8[2];
+
+		if (type == 10)
+		{
+			if (found)
+			{
+				u8* data = reinterpret_cast<u8*>(m_pkt->u32[1]);
+
+				m_tri_count = *reinterpret_cast<u16*>(data + 10);
+				m_vertex_count = *reinterpret_cast<u16*>(data + 14);
+				found = false;
+
+				if ((*reinterpret_cast<u16*>(data + 8) & 3) == 2)
+				{
+					m_saved_pkt = m_pkt;
+					m_saved_pkt_idx = m_pkt_idx;
+					m_mesh_vertex = reinterpret_cast<s16*>(data + 16);
+					m_vertex_base = m_mesh_vertex;
+					return SearchMeshVertexInPacket();
+				}
+			}
+		}
+		else if (type == 9)
+		{
+			if (reinterpret_cast<u32*>(m_pkt)[6] == m_matrix_id) /* the word at +0x18 (the next tag's third) */
+				found = true;
+		}
+
+		m_pkt_idx++;
+		m_pkt++;
+	}
+
+	Clear();
+	return NULL;
+}
+
+/* release 0x327fc0: new; SearchMeshVertexInPacket (name sheet row 207, accepted 2026-12-03, approved-names.tsv) */
+zdb::CVisData * zdb::CVisData::SearchMeshVertexInPacket()
+{
+	/* the inner search: on to the batch's index list (a type 11 packet), noting the
+	   texture word (types 3, 5) on the way; Clear and NULL at the end of the chain */
+	while (m_pkt_idx < m_pkt_count)
+	{
+		u8 type = m_pkt->u8[2];
+
+		if (type == 1)
+		{
+		}
+		else if (type == 5 || type == 3)
+		{
+			m_tex_data = m_pkt->u32[1];
+		}
+		else if (type == 11)
+		{
+			u8* data = reinterpret_cast<u8*>(m_pkt->u32[1]);
+
+			m_index_pos = 0;
+			m_index_first = 0;
+			m_index_end = m_tri_count * 3;
+
+			if (!(m_index_first < m_index_pos) && m_index_pos < m_index_end)
+			{
+				m_index = data;
+				m_index += 8;
+				return this;
+			}
+		}
+
+		m_pkt_idx++;
+		m_pkt++;
+	}
+
+	Clear();
+	return NULL;
+}
+
+/* release 0x327ee0: new; guess: NextMeshVertex (name sheet -2 row 405, `ok` empty) */
+zdb::CVisData * zdb::CVisData::NextMeshVertex(bool *crossed)
+{
+	/* NextVertex(1) of the mesh walk: *crossed is set when the batch ends and the search
+	   goes on; the vertex record goes to m_mesh_vertex */
+	*crossed = false;
+	m_index_pos += 1;
+
+	if (!(m_index_pos < m_index_end))
+	{
+		m_pkt_idx++;
+		m_pkt++;
+		*crossed = true;
+		return SearchMeshVertex();
+	}
+
+	m_index += 1;
+
+	if ((reinterpret_cast<u32>(m_index) & 3) == 3)
+		m_index++;
+
+	u32 vertex = *m_index / 3;
+
+	m_mesh_vertex = m_vertex_base + vertex * 8;
+	m_color = m_color_base + vertex;
+	return this;
+}
+
+/* release 0x327eb0: new; guess: ResumeAfter (name sheet -2 row 404, `ok` empty) */
+zdb::CVisData * zdb::CVisData::ResumeAfter(const zdb::CVisData &other)
+{
+	/* this walk goes on just after the batch the other one stopped at */
+	m_pkt = other.m_saved_pkt + 1;
+	m_pkt_idx = other.m_saved_pkt_idx + 1;
+	m_pkt_count = other.m_pkt_count;
+	return this;
+}
+
+/* release 0x327df0: new; guess: SearchBatch (name sheet -2 row 403, `ok` empty) */
+zdb::CVisData * zdb::CVisData::SearchBatch(unsigned int key)
+{
+	/* the next batch of the run: a type 9 packet sets the matrix id, a type 10 packet is
+	   searched for the vertex whose halfword +6 is key; any other packet ends the run
+	   (NULL, not cleared) */
+	while (m_pkt_idx < m_pkt_count)
+	{
+		u8 type = m_pkt->u8[2];
+
+		if (type == 10)
+		{
+			u8* data = reinterpret_cast<u8*>(m_pkt->u32[1]);
+
+			m_tri_count = *reinterpret_cast<u16*>(data + 10);
+			m_vertex_count = *reinterpret_cast<u16*>(data + 14);
+			m_mesh_vertex = reinterpret_cast<s16*>(data + 16);
+			m_vertex_base = m_mesh_vertex;
+			return SearchBatchVertex(key);
+		}
+
+		if (type != 9)
+			return NULL;
+
+		m_matrix_id = reinterpret_cast<u32*>(m_pkt)[6]; /* +0x18 */
+		m_pkt_idx++;
+		m_pkt++;
+	}
+
+	return NULL;
+}
+
+/* release 0x327d00: new; SearchBatchVertex (name sheet row 206, accepted 2026-12-03, approved-names.tsv) */
+zdb::CVisData * zdb::CVisData::SearchBatchVertex(unsigned int key)
+{
+	/* in the current type 10 batch, the vertex record whose halfword +6 is key
+	   (m_mesh_vertex, NULL when none); the walk steps past the packet and returns this.
+	   NULL when the packet is not type 10; Clear and NULL at the end of the chain */
+	while (m_pkt_idx < m_pkt_count)
+	{
+		if (m_pkt->u8[2] != 10)
+			return NULL;
+
+		m_index_first = m_index_end;
+		m_index_end += m_vertex_count;
+
+		for (u32 i = 0; i < m_vertex_count; i++)
+		{
+			if (reinterpret_cast<u16*>(m_mesh_vertex)[3] == key)
+			{
+				m_pkt_idx++;
+				m_pkt++;
+				return this;
+			}
+
+			m_mesh_vertex += 8;
+		}
+
+		m_mesh_vertex = NULL;
+		m_pkt_idx++;
+		m_pkt++;
+		return this;
+	}
+
+	Clear();
+	return NULL;
 }
 
 /* @socom-skeleton stub ColConvTo3D__FUi */

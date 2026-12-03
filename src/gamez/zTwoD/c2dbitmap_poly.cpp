@@ -39,6 +39,7 @@ class CPtItr;
 static float r[4] = {1.0f, 0.0f, 0.0f, 1.0f}; /* the last rotation: cos, -sin, sin, cos */
 
 /* @socom-skeleton stub __ct__13C2DBitmapPolyFv */
+/* release 0x315640: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
 C2DBitmapPoly::C2DBitmapPoly()
 {
 	/* 0x2fe6f0: two triangles (v0 v1 v2) and (v0 v2 v3) of a quad, UVs for the corners
@@ -118,6 +119,7 @@ void C2DBitmapPoly::SetColor(f32 r, f32 g, f32 b)
 }
 
 /* @socom-skeleton body SetTrans__13C2DBitmapPolyFf */
+/* release 0x315220: deviating; source unchanged; the triangles' SetTrans one slot further (C2D's SetNode) */
 void C2DBitmapPoly::SetTrans(f32 transparency)
 {
 	/* 0x2fe2d0: virtual on both triangles */
@@ -133,6 +135,7 @@ float C2DBitmapPoly::GetTrans()
 }
 
 /* @socom-skeleton stub SetUseFrameBufferAlpha__13C2DBitmapPolyFb */
+/* release 0x3151a0: deviating; source unchanged; the triangles' SetUseFrameBufferAlpha one slot further (C2D's SetNode) */
 void C2DBitmapPoly::SetUseFrameBufferAlpha(bool enable)
 {
 	/* 0x2fe250 */
@@ -260,6 +263,7 @@ void C2DBitmapPoly::Rotate_Zaxis(float sine, float cosine)
 }
 
 /* port: 0x2fd190 (declared in ztwod.h) */
+/* release 0x314110: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
 void C2DBitmapPoly::GetAssetLibs(C2D::CLibList& libs)
 {
 	/* 0x2fd190: the texture's asset library (ELF quirk: added only when the search result
@@ -282,6 +286,7 @@ void C2DBitmapPoly::GetAssetLibs(C2D::CLibList& libs)
 }
 
 /* @socom-skeleton stub SetSegments__15C2DWidePolylineFP6CPtItrf */
+/* release 0x3142f0: deviating; source unchanged; the two square roots inline (sqrt.s, were double sqrt calls), the segments' SetTrans one slot further */
 void C2DWidePolyline::SetSegments(CPtItr *it, float width)
 {
 	/* 0x2fd370: one quad (a new C2DBitmapPoly, untextured) per segment of the iterator's

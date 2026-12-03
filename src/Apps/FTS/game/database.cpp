@@ -81,14 +81,18 @@ static zdb::CWorld *theWorld;
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub archive */
+/* release 0x496660: deviating; 180 bytes (was 164): CZAR's release layout (zArchive) */
 static zar::CZAR archive;
 
 /* @socom-skeleton body testLoad__Fv */
+/* release 0x172e60: deviating; no AI load flags from the options (CMission::Open gets none) and of the player's cheat flags only infinite ammunition */
 extern bool testLoad()
 {
 	/* 0x173610: the mission load (the loader thread): the world, the weapon lists, the
 	 * mission (AI load flags from the options), the camera on the player and the
-	 * player's cheat flags. No player means failure. */
+	 * player's cheat flags. No player means failure. 0x172e60 (release): Open is called
+	 * without loading a2 (its AI-flag parameter is not set: 0 here, zFTS's Open is not
+	 * worked); only m_infiniteammo follows gopt (m_invincible and m_invisible stay) */
 	char* db = GetDatabase();
 	CRdrArchive::RemoveArchive("readerc.zar", "run/ui");
 
@@ -102,34 +106,14 @@ extern bool testLoad()
 	CZWeapon::CreateProjectileList(100);
 	CZWeapon::CreateMarkList();
 	CZWeapon::CreateWeaponList();
-	u32 ai = 0;
-
-	if (gopt.loadAi)
-	{
-		ai = 1;
-
-		if (gopt.noEnemy)
-			ai |= 2;
-
-		if (gopt.noBravo)
-			ai |= 4;
-
-		if (gopt.noAlpha)
-			ai |= 8;
-	}
-
-	theMission.Open(db, ai);
+	theMission.Open(db, 0); /* port: the release leaves a2 unset (above) */
 	theMission.m_ignore_objectives = gopt.noObjectives;
 	appCamera->AttachTo(ftsGetPlayer());
 	CSnd::m_listener = appCamera->m_camera;
 	CZSealBody* player = ftsGetPlayer();
 
 	if (player != NULL)
-	{
-		player->m_invincible = gopt.noDie ? 1 : 0;
-		player->m_invisible = gopt.noSee ? 1 : 0;
 		player->m_infiniteammo = gopt.infiniteAmmo ? 1 : 0;
-	}
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("LOAD: testLoad player %p", player);
@@ -151,6 +135,7 @@ extern bool testUnload()
 }
 
 /* @socom-skeleton body LoadWorld__FPCc */
+/* release 0x172370: deviating; the two alpha-phase buffers reserve room for 2048 chain qwords after their hookups (CGSTexBuffer::ReserveChain); the archive object 16 bytes larger (zArchive) */
 extern bool LoadWorld(const char* name)
 {
 	char strbuf[1024];
@@ -220,13 +205,21 @@ extern bool LoadWorld(const char* name)
 			break;
 
 		case zdb::CHARSETCOMMON:
-		case zdb::ALPHA:
 		case zdb::HUDSET1:
 		case zdb::HUDSET2:
 			buffer(phase, 0)->Add(library, true);
 			buffer(phase, 1)->Add(library, true);
 			buffer(phase, 0)->Hookup(library);
 			buffer(phase, 1)->Hookup(library);
+			break;
+
+		case zdb::ALPHA: /* a case of its own in the release (0x172738 (release)) */
+			buffer(phase, 0)->Add(library, true);
+			buffer(phase, 1)->Add(library, true);
+			buffer(phase, 0)->Hookup(library);
+			buffer(phase, 1)->Hookup(library);
+			buffer(zdb::ALPHA, 0)->ReserveChain(2048); /* 0x1727d8 (release) */
+			buffer(zdb::ALPHA, 1)->ReserveChain(2048); /* 0x1727f8 (release) */
 			break;
 
 		case zdb::SHADOW:

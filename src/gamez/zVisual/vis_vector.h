@@ -26,6 +26,7 @@ namespace zdb
 	{
 	public:
 		void RecycleTick();
+		void RemoveAll(); /* release: new; 0x32bf00 (release); guess: the name (name sheet -2 row 416) */
 		/* @socom-skeleton decl Q23zdb10CDecalPool */
 public:
 		void Init(unsigned int, unsigned int);
@@ -43,6 +44,7 @@ public:
 	{
 	public:
 		void RecycleTick();
+		CMeshDecal* Get(bool recycle); /* release: new; 0x32b7d0 (release); guess: the name (name sheet -2 row 409) */
 		/* @socom-skeleton decl Q23zdb14CMeshDecalPool */
 public:
 		void Init(unsigned int, unsigned int);

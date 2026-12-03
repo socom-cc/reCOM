@@ -718,7 +718,9 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
     data_mine = [r for r in data_rows if r["owner_file"] != "-" and r["owner_file"].rsplit("/", 1)[0] == module_dir]
     if not mine:
         findings.append(f"the function map has no row owned by {module_dir}")
-    own_files = [rel for rel in tree.files if rel.startswith(module_dir + "/")]
+    # the module's own files stand directly in its folder, as its map rows do: a subfolder is a
+    # module of its own (Apps/FTS and Apps/FTS/state)
+    own_files = [rel for rel in tree.files if rel.rsplit("/", 1)[0] == module_dir]
     module_scope = set(own_files) | tree.includers([f for f in own_files if Path(f).suffix in (".h", ".hpp", ".inl")])
 
     def mark_line_at(rel: str, number: int) -> int | None:
@@ -734,10 +736,17 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         match = MARK.match(tree.lines(rel)[at]) if at is not None else None
         return (match.group(2), match.group(1) and norm(match.group(1))) if match else None
 
-    def fence_of(symbol: str):
+    def fence_of(symbol: str, owner: str | None = None):
+        """The row's fence and how many compete for it: a name that several files define (file-local
+        functions of one signature) is decided by the row's owner file."""
         found = tree.fences.get(symbol, [])
-        inside = [f for f in found if f[0].startswith(module_dir + "/")]
-        return (inside or found or [None])[0], len(found)
+        in_owner = [f for f in found if f[0] == owner]
+        inside = [f for f in found if f[0] in own_files]
+        chosen = in_owner or inside or found
+        if in_owner and len(found) > len(in_owner):
+            notes.append(f"{symbol}: {len(found)} definition fences in src/; the owner file's is used "
+                         f"({in_owner[0][0]}:{in_owner[0][1] + 1})")
+        return (chosen or [None])[0], len(in_owner) if in_owner else len(found)
 
     by_release = {norm(r["release_address"]): r for r in rows if norm(r["release_address"])}
     data_by_release = {norm(r["release_address"]): r for r in data_rows if norm(r["release_address"])}
@@ -757,7 +766,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         cls, symbol, release = row["class"], row["prototype_symbol"], row["release_address"]
         if cls == "new":
             continue
-        fence, many = fence_of(symbol)
+        fence, many = fence_of(symbol, row["owner_file"])
         if many > 1:
             findings.append(f"{symbol}: {many} definition fences in src/; the one used is {fence[0]}:{fence[1] + 1}")
         mark = mark_at(*fence) if fence else None

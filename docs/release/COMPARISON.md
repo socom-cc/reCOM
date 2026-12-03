@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6324 | 2914 | 48 | 574 | 420 | 1257392 | 1708176 | 24336 | 131928 | 83644 |
 | authored (by prototype classification) | 3771 | 2560 | 0 | 0 | 234 | 690728 | 1548056 | 0 | 0 | 50272 |
-| authored, with new functions placed in authored modules | 3771 | 2560 | 0 | 440 | 234 | 690728 | 1548056 | 0 | 107432 | 50272 |
+| authored, with new functions placed in authored modules | 3771 | 2560 | 0 | 441 | 234 | 690728 | 1548056 | 0 | 107616 | 50272 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
@@ -105,7 +105,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 398 | 50 | 0 | 11 | 8 | 116580 | 50452 | 0 | 3532 | 2140 |
 | (provider: newlib) | 65 | 85 | 42 | 3 | 5 | 31152 | 26216 | 22604 | 272 | 792 |
 | (provider: libptt) | 7 | 57 | 0 | 0 | 5 | 1188 | 42436 | 0 | 0 | 628 |
-| Apps/FTS/game | 93 | 45 | 0 | 6 | 0 | 10696 | 39104 | 0 | 516 | 0 |
+| Apps/FTS/game | 93 | 45 | 0 | 7 | 0 | 10696 | 39104 | 0 | 700 | 0 |
 | gamez/zWeapon | 197 | 93 | 0 | 29 | 1 | 16352 | 31636 | 0 | 4280 | 276 |
 | gamez/zNode | 140 | 84 | 0 | 4 | 5 | 27224 | 31328 | 0 | 1308 | 1224 |
 | gamez/zCamera | 43 | 34 | 0 | 4 | 2 | 5224 | 28412 | 0 | 532 | 140 |
@@ -124,7 +124,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 37 | 0 | 0 | 0 | 0 | 9148 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 36 | 0 | 0 | 0 | 0 | 8964 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 362 rows.
+deviating). 391 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -714,6 +714,35 @@ deviating). 362 rows.
 | 0x3520d0 | new | tail call setLoadImageTagsYX(tags, image, 0, w, h, dbp), the twin of setLoadImageTags 0x3520f0 (step 1024); only caller startPss 0x351cf4; between setLoadImageTagsYX 0x351e90 and setLoadImageTags 0x3520f0 | socom-release-stage4-check-k15 | 2026-11-29 | src/gamez/zMPEG/strfile.cpp |
 | 0x2e01d0 | new | jr ra; CRemoteCtrl vtable (0x489db0) slot +0x5c, CSealCtrl's OnMissionStart; between IsRemote 0x2e01c0 and PostTick 0x2e01f0 | socom-release-stage4-check-k15 | 2026-11-29 | src/gamez/zInput/remote_control.cpp |
 | 0x2e01e0 | new | jr ra; slot +0x60, OnMissionEnd; as 0x2e01d0 | socom-release-stage4-check-k15 | 2026-11-29 | src/gamez/zInput/remote_control.cpp |
+| 0x201f90 | new | callers: CHUD::Tick only (0x3d9810, 0x3d9824, 0x3d9838); in the zTwoD message-queue run, before Draw 0x202030 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zTwoD/ztwod_messageq.cpp |
+| 0x202ca0 | new | forwarder to 0x202810 (queue colour, (s32)m_transstep, centred, scale 0 -> m_scale +288); caller zAnimMessageTick 0x1c0cdc | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zTwoD/ztwod_messageq.cpp |
+| 0x202ce0 | new | forwarder to 0x202810 (given rgb, (s32)m_transstep, centred, scale 0 -> m_scale); caller zAnimMessageTick 0x1c0cbc | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zTwoD/ztwod_messageq.cpp |
+| 0x316940 | new | vector<C2DFontEntry>::reserve, only caller C2DFont::Load 0x315aa0; string 0x46fed0 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zTwoD/ztwod_font.cpp |
+| 0x3264b0 | new | matrices + model-space proj / dir, then 0x325fb0; only caller CNode::ApplyDecal 0x228b80 (sub-mesh) | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_mesh.cpp |
+| 0x325fb0 | new | the mesh walk (0x328290 / 0x327ee0), builder, AttachMeshDecal; only caller 0x3264b0 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_mesh.cpp |
+| 0x325ea0 | new | CMeshDecalPool::Get 0x32b7d0, CMeshDecal::AddDecal 0x32aad0, m_mesh_decals +108, FlushCache; caller 0x325fb0 (twice) | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_mesh.cpp |
+| 0x327d00 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x327df0 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x327eb0 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x327ee0 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x327fc0 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x3280c0 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x328290 | new | CVisData mesh walk; run 0x327d00..0x3282f0 before SearchVertex 0x328470, beside the vis_bands.cpp CVisData methods | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_bands.cpp |
+| 0x32aad0 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32b4c0 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32b7d0 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32b8c0 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32b910 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32b990 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32ba20 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32ba40 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32bab0 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32bf00 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00; callers CWorld::RemoveDecals 0x230d34 / 0x230d40 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x32c600 | new | decal builder / mesh decal, reads or writes 0x48e544; run 0x32aad0..0x32bf00; only caller 0x32b7d0 | socom-release-stage4-check-k16 | 2026-12-03 | src/gamez/zVisual/vis_decal.cpp |
+| 0x309a60 | new | Headset::Flush (guess): theHeadsetState, m_state, extern call 6, DeQueue loop, queue swap, m_allLines; only caller CCinematicState::Init 0x17cff0; lowest function of headset.cpp's reverse-ordered run: below StopSound 0x309b20, above zsnd_csndsequence.cpp's last template 0x309a10..0x309a58 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
+| 0x309c50 | new | Headset::StopCurrent: m_allLines, m_sound +0x24 / +0x21, m_stop; caller CZSealBody::OnDeath 0x254370; between Remove 0x309c90 and StopSound 0x309b20 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
+| 0x30aa90 | new | Headset::OpenStream: extern call 0 with m_device / m_channels; caller CSnd::Open 0x305134; between the constructor 0x30a9a0 and FindDevice 0x30ab10 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
+| 0x30ab10 | new | Headset::FindDevice (static): lgAudEnumerate loop; callers ftsGetHeadset 0x30ac68, DisconnectedTick 0x30a134 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
 
 ## Unsure pairs
 

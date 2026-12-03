@@ -268,7 +268,7 @@ void CHUD::ReInit_Uninit()
 	m_pausetest.Clear();
 	m_poseBitmap.Clear();
 	m_ordermenu.ClearText();
-	m_ordermenu.Disable();
+	m_ordermenu.Disable(false); /* port: OrdersMenu::Disable's new parameter; the release passes 0 (0x3db1f0 (release)) */
 	m_FlashFXVector.Reset();
 	m_teamMateNames.UnInit();
 	CZPlayerMapItem::MissionEndCleanup();
@@ -340,7 +340,7 @@ void CHUD::Init(zdb::CWorld* world)
 
 	m_myfont = new C2DFont();
 	m_myfont->Load(theMission.m_fontsRdr, "arialblack");
-	m_myfont->SetXSpacing(2.0f);
+	/* the release no longer sets the x spacing here (C2DFont::SetXSpacing is removed, zTwoD) */
 
 	zdb::CTexHandle* boxes = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
 	m_weapontopx = -10.0f;

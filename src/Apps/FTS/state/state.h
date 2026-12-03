@@ -55,14 +55,14 @@ class CLoadMenu : public CGameMenu
 {
 public:
 	/* no DWARF; layout (3520 bytes) from CLoadState::Init (0x37f5a8, which constructs it
-	 * inline), PrepControls (0x37fa30) and MyTick (0x37f940) */
-	CPlainBmp m_bitmaps[5];      /* +0x890 loading, loading glow, launch, launch glow, waiting glow */
-	CRenderableString m_text[3]; /* +0xbb0 the multiplayer lines (client count, WAITING, HOST SELECTING MISSION) */
-	f32 m_pulseTime;             /* +0xdb4 glow pulse, wraps at 1 */
+	 * inline), PrepControls (0x37fa30) and MyTick (0x37f940). In the release a bare CGameMenu
+	 * (2192 bytes, CLoadState::Init 0x39b7ac (release) news that much and stores only the
+	 * table at +0x88c): its vtable keeps CGameMenu's MyTick and PrepControls. */
+	/* In the release m_bitmaps (5 CPlainBmp, +0x890), m_text (3 CRenderableString, +0xbb0) and
+	 * m_pulseTime (+0xdb4) are removed (release: removed members): the loading screen's bitmaps went
+	 * with PrepControls, the multiplayer lines with CLoadState::Tick's text, the pulse with MyTick */
 	virtual ~CLoadMenu();
-	virtual void MyTick(float);
 	virtual char * GetReaderFileName();
-	virtual void PrepControls(zdb::CTextureRelocMgr *);
 };
 /* @socom-skeleton end 9CLoadMenu */
 /* port: no DWARF type. CExitState::Init (0x3208ec) news 2192 bytes (sizeof CGameMenu, its
@@ -71,6 +71,7 @@ public:
 class CExitMenu : public CGameMenu
 {
 public:
+	/* release 0x33b2a0: deviating; source unchanged; CGameMenu's table at +0x88c (was +0x884) */
 	virtual ~CExitMenu() {} /* 0x320670: only ~CGameMenu */
 	virtual char * GetReaderFileName();
 };
@@ -82,6 +83,7 @@ class CMPExitMenu : public CGameMenu
 public:
 	bool m_gameover; /* +0x890 the last round: the final screen */
 	CMPExitMenu() : m_gameover(false) {}
+	/* release 0x3fb970: deviating; source unchanged; CGameMenu's table at +0x88c (was +0x884) */
 	virtual ~CMPExitMenu() {} /* 0x3dcc00: only ~CGameMenu */
 	virtual char * GetReaderFileName();
 };

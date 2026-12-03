@@ -1373,7 +1373,7 @@ void zdb::CWorld::ClearShadowList()
 }
 
 /* @socom-skeleton stub RemoveDecals__Q23zdb6CWorldFv */
-/* release 0x230cc0: deviating; the temporary decal pools recycled first (CMeshDecal::m_tempPool, CDecal::m_tempPool RecycleTick), the children's RemoveDecals with instance id 0, then the new CDecalPool::RemoveAll on CDecal::m_tempPool and m_permPool (0x32bf00 (release), zVisual); waiting for zVisual: RemoveAll */
+/* release 0x230cc0: deviating; the temporary decal pools recycled first (CMeshDecal::m_tempPool, CDecal::m_tempPool RecycleTick), the children's RemoveDecals with instance id 0, then the new CDecalPool::RemoveAll on CDecal::m_tempPool and m_permPool (0x32bf00 (release), zVisual; guess: the name); done with zVisual, 2026-11-29 */
 void zdb::CWorld::RemoveDecals()
 {
 	/* 0x22dc50 (CMission::Close, ReOpen_Unload1, CMPExitState): the temporary decal pools
@@ -1386,8 +1386,9 @@ void zdb::CWorld::RemoveDecals()
 	for (u32 i = 0; i < count; i++)
 		m_child[i]->RemoveDecals(0);
 
-	/* the release: CDecal::m_tempPool.RemoveAll(); CDecal::m_permPool.RemoveAll();
-	   (0x32bf00 (release), new in zVisual; guess: the name) - waiting for zVisual */
+	/* 0x32bf00 (release), new in zVisual (guess: the name) */
+	CDecal::m_tempPool.RemoveAll();
+	CDecal::m_permPool.RemoveAll();
 }
 
 /* @socom-skeleton stub TestFOV__Q23zdb26CTextureAssetCharacterListFPQ23zdb7CCameraPPQ23zdb23CTextureAssetCharacters */

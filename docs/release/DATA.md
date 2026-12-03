@@ -34,13 +34,13 @@ code accesses, and the distance to the next paired release object (`?` when none
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all objects | 9055 | 509 | 189 | 1308 | 1216 | 961041 | 477627 | 1436 | 0 | 202407 |
+| all objects | 9056 | 509 | 188 | 1307 | 1216 | 961045 | 477627 | 1419 | 0 | 202420 |
 
 Bytes are prototype sizes (new rows have none). Flags:
 
 | flag | objects |
 |---|---|
-| `settled` | 198 |
+| `settled` | 200 |
 | `witness-conflict` | 13 |
 | `release-shared` | 18 |
 | `contradicted` | 80 |
@@ -56,7 +56,7 @@ Bytes are prototype sizes (new rows have none). Flags:
 | `constant-as-address` | 7 |
 | `single-aligned` | 1344 |
 | `identical-copy` | 281 |
-| `order-only` | 355 |
+| `order-only` | 354 |
 | `refs-removed` | 344 |
 | `refs-unaligned` | 701 |
 | `unreached` | 171 |
@@ -72,10 +72,10 @@ address whose paired neighbours below and above lie in different sections reads 
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| .rodata | 5845 | 101 | 41 | 466 | 641 | 87225 | 4726 | 323 | 0 | 12537 |
+| .rodata | 5845 | 101 | 40 | 466 | 642 | 87225 | 4726 | 306 | 0 | 12554 |
 | between .sdata and .bss from _fbss | 924 | 129 | 88 | 391 | 263 | 2761 | 285 | 223 | 0 | 742 |
 | .bss | 881 | 80 | 26 | 189 | 132 | 612063 | 196867 | 724 | 0 | 143590 |
-| between .rodata and .sdata from __data_end | 482 | 42 | 16 | 83 | 72 | 1410 | 149 | 62 | 0 | 265 |
+| between .rodata and .sdata from __data_end | 483 | 42 | 16 | 82 | 71 | 1414 | 149 | 62 | 0 | 261 |
 | .data | 274 | 41 | 4 | 42 | 73 | 26602 | 4996 | 24 | 0 | 45019 |
 | between .bss and .vubss | 227 | 8 | 13 | 2 | 4 | 222766 | 76 | 64 | 0 | 16 |
 | between .rodata and .sdata from __static_init_end | 133 | 104 | 0 | 3 | 13 | 4280 | 8376 | 0 | 0 | 180 |
@@ -122,11 +122,11 @@ of the prototype functions that reference it have (the function map's owner colu
 | gamez/zUI | 523 | 43 | 1 | 50 | 6 | 7217 | 3704 | 16 | 0 | 23 |
 | gamez/zFTS | 450 | 14 | 10 | 54 | 13 | 42541 | 1901 | 56 | 0 | 79 |
 | gamez/zNetwork | 269 | 21 | 4 | 68 | 110 | 112283 | 5605 | 296 | 0 | 55088 |
-| Apps/FTS/state | 187 | 11 | 1 | 32 | 25 | 72297 | 152 | 17 | 0 | 748 |
+| Apps/FTS/state | 187 | 11 | 0 | 32 | 26 | 72297 | 152 | 0 | 0 | 765 |
 | gamez/zAI | 139 | 12 | 5 | 17 | 13 | 1906 | 46 | 11 | 0 | 126 |
 | gamez/zWeapon | 160 | 2 | 0 | 6 | 3 | 1704 | 6 | 0 | 0 | 31 |
-| Apps/FTS/game | 134 | 12 | 0 | 15 | 1 | 90538 | 373 | 0 | 0 | 25 |
-| gamez/zSound | 101 | 10 | 0 | 14 | 8 | 1221 | 398 | 0 | 0 | 103 |
+| Apps/FTS/game | 134 | 12 | 0 | 14 | 1 | 90538 | 373 | 0 | 0 | 25 |
+| gamez/zSound | 102 | 10 | 0 | 14 | 7 | 1225 | 398 | 0 | 0 | 99 |
 | gamez/zCharacter | 130 | 1 | 0 | 1 | 0 | 2224 | 264 | 0 | 0 | 0 |
 | gamez/zNode | 110 | 5 | 0 | 6 | 0 | 1402 | 232 | 0 | 0 | 0 |
 | gamez/zVisual | 111 | 6 | 1 | 2 | 1 | 2996 | 138 | 4 | 0 | 6 |
@@ -167,29 +167,29 @@ of the prototype functions that reference it have (the function map's owner colu
 | ... strongest evidence `operand-exact` | 3291 |
 | ... strongest evidence `operand-aligned` | 1608 |
 | ... strongest evidence `pointer` | 415 |
-| ... strongest evidence `order` | 346 |
-| ... strongest evidence `settled` | 193 |
+| ... strongest evidence `order` | 345 |
+| ... strongest evidence `settled` | 194 |
 | ... strongest evidence `vtable` | 52 |
 | ... strongest evidence `named-table` | 1 |
 | named pairs `content` supports | 4394 |
 | named pairs `operand-aligned` supports | 3621 |
 | named pairs `operand-exact` supports | 3294 |
 | named pairs `pointer` supports | 1879 |
-| named pairs `order` supports | 346 |
+| named pairs `order` supports | 345 |
 | named pairs `vtable` supports | 226 |
-| named pairs `settled` supports | 193 |
+| named pairs `settled` supports | 194 |
 | named pairs `named-table` supports | 2 |
 | pairs resting on one witness | 4719 |
 | ... of them `operand-exact` | 1635 |
 | ... of them `operand-aligned` | 1344 |
 | ... of them `content` | 844 |
 | ... of them `pointer` | 403 |
-| ... of them `order` | 355 |
-| ... of them `settled` | 135 |
+| ... of them `order` | 354 |
+| ... of them `settled` | 136 |
 | ... of them `vtable` | 3 |
 | release data addresses code references | 10315 |
-| ... inside a paired object | 9007 |
-| release-only rows (`new`) | 1308 |
+| ... inside a paired object | 9008 |
+| release-only rows (`new`) | 1307 |
 
 Code witnesses: 26571 aligned uses. Uses the alignment rejected:
 
@@ -207,7 +207,7 @@ code without a key. Every rejected use is in `build/release/data-map.json` (`key
 
 ## Settled rows and the apply step
 
-`docs/release/settled-data.tsv` (a checker's input, read on every run): 198 rows decide a pair or
+`docs/release/settled-data.tsv` (a checker's input, read on every run): 200 rows decide a pair or
 that there is none (evidence `settled`; evidence that still disagrees is listed as a contradiction),
 17 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
 not carry a pair; 211 committed pairs carry one:

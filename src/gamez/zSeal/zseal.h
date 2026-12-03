@@ -683,18 +683,10 @@ public:
 	int GetBasesDestroyed() const;
 	int GetRescues() const;
 	int GetHitPct() const;
-	/* port: the single-player debrief's getters (st_exit.cpp; SetRoundStatUiVars calls them through
-	 * the member pointers at 0x43b548): GetDeaths 0x321260 = m_deaths, NumCQBUsed 0x321280,
-	 * NumGrenadesUsed 0x321290, NumSecondaryRoundsFired 0x3212a0, NumPrimaryRoundsFired 0x3212b0,
-	 * NumTimesSeen 0x3212c0, NumRestrained 0x3212d0, NumStealthKills 0x3212e0 (one load each) */
-	int GetDeaths() const;
-	int NumCQBUsed() const;
-	int NumGrenadesUsed() const;
-	int NumSecondaryRoundsFired() const;
+	/* port: the single-player debrief's getter (st_exit.cpp; SetRoundStatUiVars calls it through
+	 * a member pointer): NumPrimaryRoundsFired 0x3212b0 (one load). The other seven of the
+	 * prototype's debrief getters are removed in the release (Apps/FTS/state, st_exit.cpp) */
 	int NumPrimaryRoundsFired() const;
-	int NumTimesSeen() const;
-	int NumRestrained() const;
-	int NumStealthKills() const;
 	/* @socom-skeleton decl 10CSealStats */
 public:
 	void Death(const CZSealBody &);

@@ -55,10 +55,11 @@ u32 C2DFont::GetIndex(char character)
 }
 
 /* @socom-skeleton body GetEntry__7C2DFontFc */
+/* release 0x316130: deviating; a carriage return that is not in the font has no entry (NULL), no fallback */
 C2DFontEntry* C2DFont::GetEntry(char character)
 {
     /* 0x2ff260: a missing character falls back to a letter (c % 26 + 'A'), then to
-     * entry c % count */
+     * entry c % count; the release (0x316188 (release)) returns NULL for a missing '\r' */
     int count = (int)m_charlist.size();
 
     for (int i = 0; i < count; i++)
@@ -66,6 +67,9 @@ C2DFontEntry* C2DFont::GetEntry(char character)
         if (character == m_charlist[i].m_char)
             return &m_charlist[i];
     }
+
+    if (character == '\r')
+        return NULL;
 
     for (int i = 0; i < count; i++)
     {
@@ -77,6 +81,9 @@ C2DFontEntry* C2DFont::GetEntry(char character)
 }
 
 /* @socom-skeleton body Load__7C2DFontFP8CRdrFilePCc */
+/* release 0x3158f0: deviating; the entries are reserved first (the item count; the new vector<C2DFontEntry>::reserve); the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* release 0x316940: new; std::vector<C2DFontEntry>::reserve (MSL template, compiler-made here for Load; name sheet -2 row 397, `ok` empty: the mangled name is not known) */
+/* release 0x46fed0: new; that reserve's "vector::reserve length error" string (.rodata, emitted with the template in this unit) */
 /* port: helpers for the inlined _zrdr element reads in Load (0x2fea10). As the ELF, neither
  * tests its argument: an element missing from a short charoffsets item is Get's NULL, read
  * as a node (low memory; the disc's fonts are well formed) */
@@ -122,6 +129,8 @@ void C2DFont::Load(CRdrFile* font, const char* name)
     _zrdr* offsets = zrdr_findtag(face, "charoffsets");
     s32 count = (offsets != NULL && offsets->IsArray()) ? offsets->array->integer - 1 : 0;
     u32 widths = 0;
+
+    m_charlist.reserve(count); /* 0x315aa0 (release) */
 
     for (s32 i = 0; i < count; i++)
     {
@@ -182,12 +191,7 @@ void C2DFont::Load(CRdrFile* font, const char* name)
 }
 
 /* @socom-skeleton stub SetXSpacing__7C2DFontFf */
-void C2DFont::SetXSpacing(float spacing)
-{
-    /* 0x2fe9a0 */
-    for (u32 i = 0; i < m_charlist.size(); i++)
-        m_charlist[i].m_xspacing = (s32)spacing << 4;
-}
+/* release: removed; its only caller, CHUD::Init, dropped the call (Apps/FTS/hud) */
 /* port: GetAssetLibs__7C2DFontFRQ23C2D8CLibList 0x2ff490 has no skeleton fence */
 void C2DFont::GetAssetLibs(C2D::CLibList &libs)
 {

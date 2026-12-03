@@ -638,3 +638,20 @@ def test_a_fenceless_data_mark_of_the_wrong_class_stays_a_finding(tmp_path, caps
         "src/gamez/zValve/a.cpp:41: the map calls release 0x500000 deviating, the mark new",
         "src/gamez/zValve/a.cpp:42: a removed mark not under the fence of a removed row",
     ]
+
+def test_a_name_other_files_define_too_takes_the_owner_files_fence(tmp_path, capsys):
+    # file-local functions of one signature in other modules: the row's owner file decides, a note says so
+    other = MC_FENCE + "static void MakeCallbacks(VALVE_STATE state)\n{\n}\n"
+    files = {"src/gamez/zOther/b.cpp": other, "src/gamez/zThird/c.cpp": other}
+    code, result = check(tmp_path, capsys, files=files, base_files=files) if "base_files" in make_tree.__code__.co_varnames \
+        else check(tmp_path, capsys, files=files)
+    assert (code, result["findings"]) == (0, [])
+    assert ["MakeCallbacks__6CValveF11VALVE_STATE: 3 definition fences in src/; the owner file's is used "
+            "(src/gamez/zValve/a.cpp:17)"] == [n for n in result["notes"] if "definition fences" in n]
+
+
+def test_a_subfolder_is_not_the_modules_own(tmp_path, capsys):
+    # a mark above a definition in a subfolder belongs to the subfolder's module, not to this one
+    files = {"src/gamez/zValve/sub/d.cpp": "/* release 0x30e500: new */\nvoid Elsewhere()\n{\n}\n"}
+    code, result = check(tmp_path, capsys, files=files)
+    assert (code, result["findings"]) == (0, [])

@@ -80,9 +80,15 @@ void CameraZoom::AttachSeal(CZSealBody* seal)
 }
 
 /* @socom-skeleton body AttachHud__10CameraZoomFP4CHUD */
+/* release 0x33b1c0: deviating; the three saved clip and fog planes are forgotten too */
 void CameraZoom::AttachHud(CHUD* hud)
 {
+	/* 0x33b1c0 (release): also BaseFarClip, BaseMidClip and BaseFogFar back to 0, so the next
+	 * SeeFarther(false) takes the camera's own again */
 	m_hud = hud;
+	BaseFarClip = 0.0f;
+	BaseMidClip = 0.0f;
+	BaseFogFar = 0.0f;
 }
 
 /* @socom-skeleton stub SetGoal__10CameraZoomFf */
@@ -94,6 +100,7 @@ void CameraZoom::SetGoal(float goal)
 }
 
 /* @socom-skeleton stub HandleZoomIn__10CameraZoomFff */
+/* release 0x33b050: deviating; source unchanged; the seal's kit at +0x530 (was +0x520: CZSealBody's layout) */
 void CameraZoom::HandleZoomIn(float range, float)
 {
 	/* 0x320430: a zoom in toward range at 3 x range per second (the rate argument is
@@ -173,6 +180,7 @@ void SeeFarther(bool on, float dist)
 }
 
 /* @socom-skeleton stub HandleNewZoom__10CameraZoomFv */
+/* release 0x33aad0: deviating; night vision sees 200 farther (a function-local static); a view without zoom optics forgets the saved clip and fog planes */
 void CameraZoom::HandleNewZoom()
 {
 	/* 0x31fee0: a zoom step of the seal (its zoom-state echo: in or out by the state order)
@@ -281,6 +289,9 @@ void CameraZoom::HandleNewZoom()
 		CPnt3D tint = world->m_lensfx_nvg;
 		kit->Apply_LensEffects(true, &tint);
 		kit->NVG_Enabled(true);
+		/* release 0x48e5ac: new; the guard of this function-local static (the value 0x48e5a8 (release), no map row); guess: the name */
+		static float nvgFarther = 200.0f;
+		SeeFarther(true, nvgFarther); /* 0x33ade8 (release) */
 		break;
 	}
 	case ZOOMSTATE::ZOOMSTATE_BINOCS:
@@ -311,11 +322,15 @@ void CameraZoom::HandleNewZoom()
 		break;
 	default: /* third and first person (and anything outside 0..11) */
 		kit->Apply_LensEffects(false, NULL);
+		BaseFarClip = 0.0f; /* 0x33aea8 (release) */
+		BaseMidClip = 0.0f;
+		BaseFogFar = 0.0f;
 		break;
 	}
 }
 
 /* @socom-skeleton stub OnGoal__10CameraZoomFv */
+/* release 0x33a9b0: deviating; a goal of 2 is handled as the first-person 1.5 */
 void CameraZoom::OnGoal()
 {
 	/* 0x31fde0: the camera zoom reached its goal. The reticule follows the item. Back at 1
@@ -339,7 +354,7 @@ void CameraZoom::OnGoal()
 		appCamera->m_ctrl_view = CAMVIEW::cam_view_third;
 		m_iszoom = false;
 	}
-	else if (m_goal == 1.5f)
+	else if (m_goal == 1.5f || m_goal == 2.0f) /* 2 is new (0x33aa30 (release)) */
 	{
 		if (gopt.doHud && m_seal->m_kit.NVG_Enabled())
 		{
@@ -358,10 +373,13 @@ void CameraZoom::OnGoal()
 }
 
 /* @socom-skeleton stub Tick__10CameraZoomFf */
+/* release 0x33a870: deviating; while the seal's controller is in menu state 5 the zoom only follows the camera (no step) */
 unsigned char CameraZoom::Tick(float dT)
 {
 	/* 0x31fcf0: take a new zoom request, then step the camera zoom (its screen aspect)
-	   toward the goal at m_increment per second; reaching it once ends the zoom */
+	   toward the goal at m_increment per second; reaching it once ends the zoom.
+	   0x33a8dc (release): with a seal whose controller's GetMenuState() is 5, m_current is
+	   the camera's screen aspect and nothing steps */
 	HandleNewZoom();
 	f32 goal = m_goal;
 
@@ -371,6 +389,15 @@ unsigned char CameraZoom::Tick(float dT)
 		m_isGoalHit = false;
 		m_seal->m_iszooming = false;
 		return true;
+	}
+
+	CSealCtrl* ctrl = m_seal != NULL ? static_cast<CSealCtrl*>(m_seal->m_control) : NULL;
+
+	if (ctrl != NULL && ctrl->GetMenuState() == stateFullScreenMapAnim) /* 5; whether the release's 5 still means the full-screen map's animation is unconfirmed (zSeal's MENU_STATE to settle) */
+	{
+		m_current = appCamera->m_camera->m_screenAspect.y;
+		appCamera->SetZoom(m_current);
+		return false;
 	}
 
 	f32 step = dT * m_increment;

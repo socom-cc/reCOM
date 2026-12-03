@@ -43,15 +43,16 @@ public:
 	char* m_explanation;
 	void* m_data;
 	CSubMenu() : m_display(NULL), m_explanation(NULL), m_data(NULL) {} /* 0x17bbd0 */
+	/* release 0x176bc0: deviating; the line tags 288 (were 181) */
 	~CSubMenu() /* 0x177990 (port: inline here; orders.cpp has no fence for it): the strings freed */
 	{
 		if (m_display != NULL)
-			_free(m_display, "orders.cpp", 181);
+			_free(m_display, "orders.cpp", 288); /* was 181 */
 
 		m_display = NULL;
 
 		if (m_explanation != NULL)
-			_free(m_explanation, "orders.cpp", 181);
+			_free(m_explanation, "orders.cpp", 288); /* was 181 */
 
 		m_explanation = NULL;
 	}
@@ -133,6 +134,25 @@ public:
 	void *unit;
 };
 /* @socom-skeleton end 9RecoTuple */
+/* The release's voice reply record (176 bytes; new in the release, the prototype has no such
+ * type or table): one entry of the table at 0x446f00 (release, orders.cpp). In single player
+ * SetupTuples registers the entries of the current column as voice tuples; HandleRecoCmd answers
+ * a recognised one with its sound, or with a unit's response, instead of an order. Offsets from
+ * SetupTuples 0x179fe0..0x17a084 and HandleRecoCmd 0x175f28..0x1760d8 (release); nothing else
+ * reads the range. guess: the type's and the members' names */
+class RecoReplyTuple
+{
+public:
+	char subject[32]; /* release: new member; +0x0; the team word ("TEAM", "ABLE", "BRAVO") or ""; SetupTuples passes it as the subject (0x17a074 (release)), HandleRecoCmd picks the unit by its first letter (0x175fe4 (release)) */
+	int subjectID; /* release: new member; +0x20; recoGetWordID(subject), set at 0x179ff8 (release) */
+	char verb[32]; /* release: new member; +0x24; the order word or ""; the verb (0x179ff4 (release)) */
+	int verbID; /* release: new member; +0x44; recoGetWordID(verb), set at 0x17a008 (release) */
+	int snum; /* release: new member; +0x48; the subject number its tuple was given, set at 0x17a084 (release); HandleRecoCmd matches columns 0 and 1 by it (0x175f50 (release)) */
+	char sound[60]; /* release: new member; +0x4c; the reply's sound name or "" (then the unit answers); HandleRecoCmd 0x175fa0, 0x1760d8 (release) */
+	char object[32]; /* release: new member; +0x88; the object word or ""; the object (0x17a00c (release)) */
+	int objectID; /* release: new member; +0xa8; recoGetWordID(object), set at 0x17a020 (release); HandleRecoCmd matches column 2 by it (0x175f68 (release)) */
+	int unused; /* release: new member; +0xac; no reader, zero in all 55 entries; the 4 bytes that make the record 176 bytes. guess: an int */
+};
 /* @socom-skeleton decl 10TEAM_TABLE */
 class TEAM_TABLE
 {

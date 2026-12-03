@@ -102,6 +102,13 @@ public: /* port: unproven access - CLoadState::Tick (0x37e978) and LoadThreadEnt
 protected:
 	CHUD* m_hud;
 	s32 m_skip_swap;
+	/* port: three floats the release added (CCoreState is 208 bytes there, was 192; layout
+	 * for zFTS to mark, stage4-Apps-FTS-state.md): the single-player end fade of
+	 * CCoreState::Tick (0x17c2c8 (release)); the constructor sets 1 s, its inverse and 1 s
+	 * left (0x17cb74 (release)). guess: the names */
+	f32 m_endFadeTime;  /* +0xc0 (release) */
+	f32 m_endFadeScale; /* +0xc4 (release): 1 / m_endFadeTime */
+	f32 m_endFadeLeft;  /* +0xc8 (release) */
 	/* @socom-skeleton decl 10CCoreState */
 public:
 	virtual ~CCoreState();
@@ -127,7 +134,6 @@ public:
 
 
 	void DrawForeplane();
-	friend int main(int argc, char** argv); /* port: unproven access - main (0x140d48) reads m_skip */
 public: /* port: unproven access - st_menu.cpp's IOPRebootHandler (0x3798e0) and CMenuStateMenu (0x379aa0) use these */
 	CGameMenu* m_menu;
 	s32 m_skip;
@@ -146,7 +152,6 @@ public:
 	virtual ~CMenuState() {}
 	virtual void OnPush(int);
 	virtual void OnPop(int);
-	void SetSkipMenu(bool);
 	unsigned char RunEventAnim(const char *, const char *);
 	void HaltBackgroundMPEG();
 	void RestartBackgroundMPEG();
@@ -195,13 +200,14 @@ public:
 	virtual bool Tick(float);
 
 
-	void SetMovie(const char* moviename);
+	void SetMovie(const char* moviename, bool fadeOnSkip); /* port: the release's second parameter (0x17d1d0 (release)) */
 private:
 	bool m_movierunning;
 	char* m_moviename;
 	s32 m_savedFrameRate;
 	s32 m_videoSave[2];
 	f32 m_fadeTime;
+	bool m_fadeOnSkip; /* port: +0x20 (release; CCinematicState is 36 bytes there, was 32; layout for zFTS to mark): set by SetMovie, CROSS fades the movie out when set, else ends it at once (Tick 0x17cedc (release)). guess: the name */
 	/* @socom-skeleton decl 15CCinematicState */
 public:
 	virtual ~CCinematicState();
@@ -253,13 +259,17 @@ public:
 	/* @socom-skeleton end 12CMPExitState */
 };
 
+/* port: the release's two new states (st_reboot.cpp, st_shutdown.cpp; RTTI names CRebootState,
+ * CShutdownState); Init, Tick, UnInit and the constructor are out of line there (UnInit was
+ * inline here) */
 class CRebootState : public CGameState
 {
 public:
+	CRebootState();
 	void PreInit() {}
 	bool Init();
 	void PreUnInit() {}
-	void UnInit() {}
+	void UnInit();
 
 	bool Tick(f32 dT);
 
@@ -268,10 +278,11 @@ public:
 class CShutdownState : public CGameState
 {
 public:
+	CShutdownState();
 	void PreInit() {}
 	bool Init();
 	void PreUnInit() {}
-	void UnInit() {}
+	void UnInit();
 
 	bool Tick(f32 dT);
 

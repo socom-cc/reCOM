@@ -20,3 +20,15 @@ int lgAudPrepareForReboot(void)
 {
     return (int)0x80000000;
 }
+
+/* lgAudEnumerate (release 0x3d5260, exact pair with the prototype's 0x3b5c78; called by
+ * Headset::FindDevice 0x30ab10 (release), src/Apps/FTS/game/headset.cpp): the real one asks the
+ * server for the device at the index and fills its record, answering 0 while there is one;
+ * offline there is no USB audio device: the library's error value, and the record is left as it
+ * is (FindDevice reads it only after a 0). */
+int lgAudEnumerate(int index, void *desc)
+{
+    (void)index;
+    (void)desc;
+    return (int)0x80000000;
+}

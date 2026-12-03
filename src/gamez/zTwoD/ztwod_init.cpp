@@ -56,6 +56,7 @@ void C2D::Init()
 }
 
 /* @socom-skeleton body Open__3C2DFv */
+/* release 0x31abb0: deviating; source unchanged; the 2D camera is 1376 bytes (was 1312: zCamera's CCamera layout) */
 void C2D::Open()
 {
 	if (m_p2dcamera == NULL)

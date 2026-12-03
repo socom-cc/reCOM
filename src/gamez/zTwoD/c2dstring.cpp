@@ -49,6 +49,7 @@ static int delta0Y;
 static int delta1Y;
 
 /* @socom-skeleton body __ct__9C2DStringFv */
+/* release 0x319ed0: deviating; the new m_allocated and m_isRightAligned cleared; the second _malloc's line tag 33 (was 32); the members after +40 are 4 further */
 C2DString::C2DString()
 {
 	/* 0x302ed0: the C2D flags inline (on, textured, opaque), 16-character buffers, white
@@ -64,7 +65,8 @@ C2DString::C2DString()
 	m_string = static_cast<char*>(_malloc(17, "c2dstring.cpp", 0x1c));
 	m_stringlen_max = 16;
 	m_numChars = 0;
-	m_Ustring = static_cast<char*>(_malloc(17, "c2dstring.cpp", 0x20));
+	m_allocated = 0;
+	m_Ustring = static_cast<char*>(_malloc(17, "c2dstring.cpp", 33)); /* was 0x20 (32) */
 	*m_Ustring = '\0';
 	m_Ustringlen_max = 16;
 	m_numUChars = 0;
@@ -79,37 +81,40 @@ C2DString::C2DString()
 	m_color.x = 255.0f;
 	m_color.w = 128.0f;
 	m_isCentered = false;
+	m_isRightAligned = false;
 	m_firstCharPos = 0;
 	m_elapsedTime = 0.0f;
 }
 
 /* @socom-skeleton stub __dt__9C2DStringFv */
+/* release 0x319e30: deviating; the _free line tags 62 / 63 (were 60 / 61); m_Ustring at +48 */
 C2DString::~C2DString()
 {
 	/* 0x302e30: both character buffers; then ~C2D */
 	if (m_string != NULL)
-		_free(m_string, "c2dstring.cpp", 0x3c);
+		_free(m_string, "c2dstring.cpp", 62); /* was 0x3c (60) */
 
 	m_string = NULL;
 
 	if (m_Ustring != NULL)
-		_free(m_Ustring, "c2dstring.cpp", 0x3d);
+		_free(m_Ustring, "c2dstring.cpp", 63); /* was 0x3d (61) */
 
 	m_Ustring = NULL;
 }
 
 /* @socom-skeleton stub ClearAndWipe__9C2DStringFv */
+/* release 0x319dd0: deviating; the _free line tags 74 / 76 (were 72 / 74); the m_Ustring members 4 further */
 void C2DString::ClearAndWipe()
 {
 	/* 0x302dd0: both string buffers are freed and forgotten */
 	if (m_string != NULL)
-		_free(m_string, "c2dstring.cpp", 72);
+		_free(m_string, "c2dstring.cpp", 74); /* was 72 */
 
 	m_string = NULL;
 	m_stringlen_max = 0;
 
 	if (m_Ustring != NULL)
-		_free(m_Ustring, "c2dstring.cpp", 74);
+		_free(m_Ustring, "c2dstring.cpp", 76); /* was 74 */
 
 	m_Ustring = NULL;
 	m_Ustringlen_max = 0;
@@ -130,6 +135,7 @@ void C2DString::On()
 }
 
 /* @socom-skeleton stub Tick__9C2DStringFf */
+/* release 0x319cf0: deviating; source unchanged; the members 4 further (m_allocated), SetTrans one slot further (C2D's SetNode) */
 void C2DString::Tick(float dT)
 {
 	/* 0x302cf0: a glowing string pulses its alpha between m_fadeMin and m_fadeMax */
@@ -148,6 +154,7 @@ void C2DString::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__9C2DStringFPQ23zdb16CTextureRelocMgrPQ23zdb7CCameraf */
+/* release 0x319c50: deviating; compiler only; the float-to-int conversion of z inline (cvt.w.s, was a fptosi call); the members 4 further */
 void C2DString::Draw(zdb::CTextureRelocMgr *reloc, zdb::CCamera *camera, float z)
 {
 	/* 0x302c50: an "on" string with characters and a font texture makes its packets at
@@ -160,6 +167,7 @@ void C2DString::Draw(zdb::CTextureRelocMgr *reloc, zdb::CCamera *camera, float z
 }
 
 /* @socom-skeleton stub MakePacket__9C2DStringFPQ23zdb16CTextureRelocMgri */
+/* release 0x319750: deviating; a right-aligned string (the new m_isRightAligned) shifts each packet's glyphs left by its whole width; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DString::MakePacket(zdb::CTextureRelocMgr *reloc, int z)
 {
 	/* 0x302780: one GS SPRITE per glyph, as many glyphs per scratchpad packet as fit:
@@ -171,7 +179,8 @@ void C2DString::MakePacket(zdb::CTextureRelocMgr *reloc, int z)
 	 *              RGBAQ, UV (offset + width, top), XYZ2 (x + w, y + baseline + h, z)
 	 * Font metrics and UVs are in 1/16 pixels; positions start at m_pos (1/16 pixels)
 	 * plus the GS window offset (1727.5, 1823.5). A centred string shifts each packet's
-	 * glyphs left by half its width. */
+	 * glyphs left by half its width, a right-aligned one (the release, 0x319b0c (release))
+	 * by all of it. */
 	if (m_string == NULL || strlen(m_string) == 0)
 		return;
 
@@ -211,7 +220,7 @@ void C2DString::MakePacket(zdb::CTextureRelocMgr *reloc, int z)
 		s32 nloop = 0;
 		u32* v = tag + 8;
 
-		if (m_isCentered)
+		if (m_isCentered || m_isRightAligned)
 			lineStart = x;
 
 		const char* c = m_string + i;
@@ -267,10 +276,15 @@ void C2DString::MakePacket(zdb::CTextureRelocMgr *reloc, int z)
 			c++;
 		}
 
-		if (m_isCentered)
+		if (m_isCentered || m_isRightAligned)
 		{
+			u32 shift = (x - lineStart) >> 1 & 0xfff0;
+
+			if (m_isRightAligned)
+				shift = (x - lineStart) & 0xfff0;
+
 			for (u32* xy = tag + 0x10; xy < v; xy += 0xc)
-				*xy = (u32)((s32)*xy - ((x - lineStart) >> 1 & 0xfff0));
+				*xy = (u32)((s32)*xy - shift);
 		}
 
 		u32 qwc = (u32)((reinterpret_cast<char*>(v) - reinterpret_cast<char*>(tag + 4)) >> 4);
@@ -301,25 +315,27 @@ void C2DString::Draw(zdb::CCamera* camera)
 }
 
 /* @socom-skeleton stub Format__9C2DStringFPCce */
+/* release 0x319550: deviating; an unknown "$x" escape is kept as it is (was dropped); the stack buffer 10528 bytes (the locals area; was 784); the _realloc line tag 425 (was 419) */
 void C2DString::Format(const char *text, ...)
 {
 	/* 0x3025a0: not a printf (the arguments are not read): the raw text is kept in m_Ustring
 	 * (grown with _realloc), and the shown string is the text with its escapes: "$$" is a
-	 * '$', "$~" ends it, any other "$x" is dropped. ELF quirk kept: a NULL text is read. */
+	 * '$', "$~" ends it, any other "$x" is dropped (kept, "$x", in the release, 0x319668
+	 * (release)). ELF quirk kept: a NULL text is read. */
 	if (text != NULL)
 	{
 		m_numUChars = strlen(text);
 
 		if (m_Ustringlen_max < m_numUChars)
 		{
-			m_Ustring = static_cast<char*>(_realloc(m_Ustring, m_numUChars + 1, "c2dstring.cpp", 419));
+			m_Ustring = static_cast<char*>(_realloc(m_Ustring, m_numUChars + 1, "c2dstring.cpp", 425)); /* was 419 */
 			m_Ustringlen_max = m_numUChars;
 		}
 
 		strcpy(m_Ustring, text);
 	}
 
-	char buffer[800];
+	char buffer[10528]; /* guess: the size (10513..10528 fit: the release's frame is 10672 bytes, the buffer at sp+80, the text spilled at sp+10608, 0x31957c (release); the prototype's area was 784 bytes, 0x3025cc) */
 	char* out = buffer;
 	s32 i = 0;
 	bool done = false;
@@ -351,32 +367,40 @@ void C2DString::Format(const char *text, ...)
 			*out++ = '\0';
 			done = true;
 		}
+		else
+		{
+			*out++ = '$';
+			*out++ = c;
+		}
 	}
 
 	SetString(buffer);
 }
 
 /* @socom-skeleton body SetString__9C2DStringFPCc */
+/* release 0x319440: deviating; the unchanged-text test is case-sensitive (strcmp, was strcasecmp); a NULL string clears m_allocated too; the line tags 478 / 487 / 498 (were 466 / 475 / 486) */
 void C2DString::SetString(const char* string)
 {
-	/* 0x3024a0: copy the string (unchanged text, case-insensitive, is kept) */
-	if (string != NULL && m_string != NULL && strcasecmp(string, m_string) == 0)
+	/* 0x3024a0: copy the string (unchanged text, case-insensitive, is kept; case-sensitive
+	   in the release, 0x319468 (release)) */
+	if (string != NULL && m_string != NULL && strcmp(string, m_string) == 0)
 		return;
 
 	if (m_string == NULL && string != NULL)
 	{
-		m_string = static_cast<char*>(_malloc(17, "c2dstring.cpp", 0x1d2));
+		m_string = static_cast<char*>(_malloc(17, "c2dstring.cpp", 478)); /* was 0x1d2 (466) */
 		m_stringlen_max = 16;
 	}
 
 	if (string == NULL)
 	{
 		if (m_string != NULL)
-			_free(m_string, "c2dstring.cpp", 0x1e6);
+			_free(m_string, "c2dstring.cpp", 498); /* was 0x1e6 (486) */
 
 		m_string = NULL;
 		m_stringlen_max = 0;
 		m_numChars = 0;
+		m_allocated = 0;
 		return;
 	}
 
@@ -384,7 +408,7 @@ void C2DString::SetString(const char* string)
 
 	if (m_stringlen_max < m_numChars)
 	{
-		m_string = static_cast<char*>(_realloc(m_string, m_numChars + 1, "c2dstring.cpp", 0x1db));
+		m_string = static_cast<char*>(_realloc(m_string, m_numChars + 1, "c2dstring.cpp", 487)); /* was 0x1db (475) */
 		m_stringlen_max = m_numChars;
 	}
 
@@ -392,6 +416,7 @@ void C2DString::SetString(const char* string)
 }
 
 /* @socom-skeleton body Load__9C2DStringFfPCcP7C2DFontii */
+/* release 0x319420: deviating; source unchanged; m_scale at +76 and the tail call one slot further (C2DString layout, C2D's SetNode) */
 void C2DString::Load(f32 scale, const char* message, C2DFont* font, s32 x, s32 y)
 {
     m_scale = scale;
@@ -399,6 +424,7 @@ void C2DString::Load(f32 scale, const char* message, C2DFont* font, s32 x, s32 y
 }
 
 /* @socom-skeleton body Load__9C2DStringFPCcP7C2DFontii */
+/* release 0x319340: deviating; source unchanged; the members 4 further, SetString and SetTrans one slot further */
 void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y)
 {
 	/* 0x3023a0: the position in 1/16 pixels, the text (virtual SetString), the font; an
@@ -424,6 +450,7 @@ void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y)
 }
 
 /* @socom-skeleton body Load__9C2DStringFPCcP7C2DFontiiii */
+/* release 0x319280: deviating; source unchanged; the members 4 further, SetString and SetTrans one slot further */
 void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height)
 {
 	/* 0x3022e0: as Load(message, font, x, y) with an explicit character size */
@@ -446,11 +473,18 @@ void C2DString::Update()
 }
 
 /* @socom-skeleton body AddCharacter__9C2DStringFc */
+/* release 0x319110: deviating; m_string grows by 50 when 5 short of the new m_allocated (_realloc line 561), no longer on every character (line 547) */
 void C2DString::AddCharacter(char character)
 {
-    m_numChars += 1;
+    /* 0x302180 reallocated m_string to m_numChars + 1 for each character; the release
+       (0x319124 (release)) keeps a size of its own */
+    if (m_allocated < m_numChars + 5)
+    {
+        m_allocated += 50;
+        m_string = static_cast<char*>(_realloc(m_string, m_allocated, "c2dstring.cpp", 561));
+    }
 
-    m_string = (char*)zrealloc(m_string, m_numChars + 1);
+    m_numChars += 1;
 
     if (m_numChars < 2)
     {
@@ -465,14 +499,14 @@ void C2DString::AddCharacter(char character)
 
     if (character != '\n')
     {
-        s32 length = static_cast<s32>(m_length);
+        s32 length = static_cast<s32>(m_length); /* compiler only: cvt.w.s inline (was fptosi) */
         C2DFontEntry* entry = m_font->GetEntry(character);
 
         if (entry)
         {
             if (entry->m_displaywidth == -1)
             {
-                length = static_cast<s32>(length + m_scale * entry->m_width * m_font->m_scale_factor);
+                length = static_cast<s32>(length + m_scale * entry->m_width * m_font->m_scale_factor); /* compiler only: cvt.w.s inline (was fptosi) */
             }
             else
             {
@@ -492,14 +526,17 @@ void C2DString::NewLine()
 }
 
 /* @socom-skeleton stub UpdatePos__9C2DStringFv */
+/* release 0x318f80: deviating; each glyph's width is scaled and rounded as it is added ((width - 1) * scale * factor + 0.5, then the x spacing; no right kerning), a line's length is its 1/16 pixels / 16; leading spaces count on the first line; m_shortLength is not cleared first */
 void C2DString::UpdatePos()
 {
 	/* 0x302020: the string's length and height from the font metrics (1/16 pixels);
-	 * leading spaces on a line do not count */
+	 * leading spaces on a line do not count. The release (0x318f80 (release)) measures as
+	 * MakePacket places the glyphs: (width - 1) scaled and rounded, plus the x spacing, a
+	 * glyph; only the lines after the first skip their leading spaces */
 	s32 line = 0;
+	f32 scale = m_scale * m_font->m_scale_factor;
 	m_length = 0.0f;
 	m_numLines = 0;
-	m_shortLength = 0;
 
 	for (s32 i = 0; i < m_numChars; i++)
 	{
@@ -508,25 +545,26 @@ void C2DString::UpdatePos()
 		if (c == '\n')
 		{
 			m_numLines++;
-			m_length += (f32)(line >> 4) * (m_scale * m_font->m_scale_factor); /* 0x302094: scale * factor first */
+			m_length += (f32)line / 16.0f;
 			line = 0;
 		}
-		else if (line != 0 || c != ' ')
+		else if (line != 0 || c != ' ' || m_numLines == 0)
 		{
 			C2DFontEntry* entry = m_font->GetEntry(c);
 
 			if (entry != NULL)
-				line += entry->m_width + entry->m_xspacing + entry->m_rKerning;
+				line = (s32)((f32)line + (0.5f + scale * (f32)(entry->m_width - 1))) + entry->m_xspacing;
 		}
 	}
 
-	f32 last = (f32)(line >> 4);
-	m_length += last * (m_scale * m_font->m_scale_factor);
-	m_shortLength = (s32)(last * (m_scale * m_font->m_scale_factor));
-	m_height = m_charheight * m_scale * m_font->m_scale_factor;
+	f32 last = (f32)line / 16.0f;
+	m_length += last;
+	m_shortLength = (s32)last; /* compiler only: cvt.w.s inline (was fptosi) */
+	m_height = m_charheight * scale;
 }
 
 /* @socom-skeleton stub SetFont__9C2DStringFP7C2DFont */
+/* release 0x318f30: deviating; source unchanged; m_color.w at +96 (the C2DString layout), SetTrans one slot further */
 void C2DString::SetFont(C2DFont *font)
 {
 	/* 0x301fd0: an untouched (alpha 128) string takes the font's opacity */

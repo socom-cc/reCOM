@@ -110,6 +110,7 @@ int GetUICommandType(const char *); /* zanim_menu.cpp (0x1d0710) */
 
 class C2Dlist : public std::list<C2D*> {};
 
+/* release 0x48a610: deviating; __vt__3C2D (0x472b90): a new slot at +0x20 (SetNode, below), every later slot one further (22 slots, were 21); the same in every C2D-family table */
 class C2D : public C2Dlist
 {
 public:
@@ -149,6 +150,11 @@ public:
 	virtual void Enable(bool enable);
 	virtual void On();
 	virtual void Off();
+	/* new in the release: slot +0x20, after On / Off; empty in C2D (0x173940 (release), emitted
+	   in orders.cpp's unit, Apps/FTS/game's row); CUIMapCtrl and CBmpWithNode (zUI) store the
+	   node; called with a node just made by Add2dNode, CGameMenu::LoadFromDesign and
+	   PrepSkbsForDisplay (zUI). guess: the name (name sheet row 4, `ok` empty) */
+	virtual void SetNode(zdb::CNode* node) {}
 	
 	bool IsOn() const;
 	virtual bool CanHandleInput();
@@ -249,6 +255,7 @@ public:
 	/* @socom-skeleton end 9C2DBitmap */
 };
 
+/* release 0x48a6d0: deviating; __vt__7C2DPoly (0x472c50): C2D's new slot +0x20, the later slots one further */
 class C2DPoly : public C2D
 {
 public:
@@ -278,6 +285,7 @@ public:
 	/* @socom-skeleton end 7C2DPoly */
 };
 
+/* release 0x48a540: deviating; __vt__13C2DBitmapPoly (0x472ac0): C2D's new slot +0x20, the later slots one further */
 class C2DBitmapPoly : public C2D, protected C2DFade
 {
 public:
@@ -352,6 +360,9 @@ public:
 	/* @socom-skeleton end 9CPlainBmp */
 };
 
+/* release 0x48a730: deviating; __vt__9C2DString (0x472cb0): C2D's new slot +0x20, the later slots one further (30 slots, were 29) */
+/* 136 bytes in the prototype, 140 in the release (operator new before the constructor in zUI,
+   0x3e2180 (release); changed-layouts.tsv): one new word at +44 */
 class C2DString : public C2D
 {
 public:
@@ -363,15 +374,18 @@ public:
 
 	void Draw(zdb::CCamera* camera);
 
-	void Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height);
-	void Load(const char* message, C2DFont* font, s32 x, s32 y);
-	void Load(f32 scale, const char* message, C2DFont* font, s32 x, s32 y);
+	/* virtual in both executables (__vt__9C2DString +0x68 .. +0x70 (0x472cb0); +0x6c .. +0x74
+	   in the release): Load(scale, ...) tail-calls Load(message, font, x, y) through the table */
+	virtual void Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height);
+	virtual void Load(const char* message, C2DFont* font, s32 x, s32 y);
+	virtual void Load(f32 scale, const char* message, C2DFont* font, s32 x, s32 y);
 	
 	C2DFont* m_font;
 	
 	char* m_string;
 	s32 m_stringlen_max;
 	s32 m_numChars;
+	s32 m_allocated; /* release: new member; +44, the size AddCharacter grows m_string to (50 more when 5 from full); set at 0x319144 (release), cleared by the constructor 0x319ff0 and SetString (NULL) 0x31952c (release); guess: the name; every member after it +4 */
 
 	char* m_Ustring;
 	s32 m_Ustringlen_max;
@@ -396,6 +410,7 @@ public:
 	tag_string_type m_Type;
 
 	bool m_isCentered;
+	bool m_isRightAligned; /* release: new member; +118 (padding in the prototype, so the members after it do not move further); MakePacket 0x3198b8 (release) shifts each packet's glyphs left by its whole width; cleared by the constructor 0x31a084, set by zUI's LoadSpec functions from their specs (+18), 0x3a5538 (release); guess: the name */
 	
 	u32 m_firstCharPos;
 	s32 m_shortLength;
@@ -425,7 +440,10 @@ public:
 };
 
 /* No DWARF type; 152 bytes (new in C2DMessage_Q::Add_Message 0x2004b0): a C2DString (ctor 0x302ed0,
- * __vt__16C2DMessageString 0x471d40) that types its text out and fades. Member names invented. */
+ * __vt__16C2DMessageString 0x471d40) that types its text out and fades. Member names invented.
+ * 156 bytes in the release (new in Add_Message 0x202898 (release)): its members are 4 further
+ * with the C2DString (+0x8c, +0x90, +0x94, +0x98). */
+/* release 0x489660: deviating; __vt__16C2DMessageString (0x471d40): C2D's new slot +0x20, the later slots one further */
 class C2DMessageString : public C2DString
 {
 public:
@@ -437,6 +455,7 @@ public:
 
 	/* @socom-skeleton decl 16C2DMessageString */
 public:
+	/* release 0x202750: deviating; source unchanged; m_text is at +0x98 (was +0x94: the C2DString layout) */
 	virtual ~C2DMessageString() {} /* 0x200070 */
 	virtual void Tick(float);
 	virtual void SetString(const char *);
@@ -558,10 +577,11 @@ public:
 	/* @socom-skeleton decl 7C2DFont */
 public:
 	virtual void GetAssetLibs(C2D::CLibList &); /* 0x2ff490 (ztwod_font.cpp) */
-	void SetXSpacing(float);
+	/* SetXSpacing is removed in the release (its only caller, CHUD::Init, dropped the call) */
 	/* @socom-skeleton end 7C2DFont */
 };
 
+/* release 0x489600: deviating; __vt__12C2DMessage_Q (0x471ce0): C2D's new slot +0x20, the later slots one further */
 class C2DMessage_Q : public C2D
 {
 public:
@@ -612,7 +632,13 @@ public:
 	f32 m_displayTime;
 	bool m_bEnabled;
 	f32 m_Distance;
-	const char *QueueMessage(C2DMessageString *msg, const char *text); /* port: the part both Add_Messages inline */
+
+	/* new in the release (ztwod_messageq.cpp); the names accepted (name sheet rows 179-182,
+	   approved-names.tsv); guess: the argument names */
+	void SetColor(const CPnt4D& color);                                                   /* 0x201f90 (release) */
+	void Add_Message(const char *text, int red, int green, int blue, int time, bool centered, float scale); /* 0x202810 (release) */
+	void Add_Message(const char *text, bool centered, float scale);                       /* 0x202ca0 (release) */
+	void Add_Message(const char *text, int red, int green, int blue, bool centered, float scale); /* 0x202ce0 (release) */
 	/* @socom-skeleton decl 12C2DMessage_Q */
 public:
 	virtual ~C2DMessage_Q();
@@ -790,6 +816,7 @@ public:
 	u8 do3D;               /* +0x94 cleared by the ctor; no reader in the map code */
 };
 /* @socom-skeleton end 7C2DLine */
+/* release 0x48a670: deviating; __vt__9C2DTriFan (0x472bf0): C2D's new slot +0x20, the later slots one further */
 /* @socom-skeleton decl 9C2DTriFan */
 class C2DTriFan : public C2D
 {
@@ -853,6 +880,7 @@ inline void C2D::SetCanHandleInput(bool enable)
 }
 
 /* @socom-skeleton body GetAssetLibs__3C2DFRQ23C2D8CLibList */
+/* release 0x173880: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode); emitted in orders.cpp's unit (Apps/FTS/game's row), the fence is here */
 /* held from src/gamez/zTwoD/ztwod_main.cpp:53 */
 inline void C2D::GetAssetLibs(CLibList& libs)
 {

@@ -5346,7 +5346,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x477590	11	0x460870	11	@3011	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_load.cpp
 0x4775a0	0..16	0x4608a8	2	@3471	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/state/st_load.cpp
 0x4775b0	16	0x4608b0	16	@3472	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/state/st_load.cpp
-0x4775c0	17	0x4608c0	17	@3473	.rodata	.rodata	unsure	order:1	1	order-only	-	src/Apps/FTS/state/st_load.cpp
 0x4775e0	16	0x4608e0	16	@3541	.rodata	.rodata	exact	content:1	1	-	-	src/Apps/FTS/state/st_load.cpp
 0x4775f0	8	0x460900	8	@3605	.rodata	.rodata	exact	operand-exact:1,operand-aligned:1	2	-	-	src/Apps/FTS/state/st_load.cpp
 0x4775f8	10	0x460908	10	@3611	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/Apps/FTS/state/st_load.cpp
@@ -7903,8 +7902,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48cf00	8	0x475380	8	gSndCommandReturnDefPtr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:2	4	-	-	-
 0x48cf08	8	0x475388	8	gReturnValuesPtr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:2	4	-	-	-
 0x48cf10	4	0x475390	4	g_iReverbDepth__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48cf14	4..12	0x475394	4	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48cf1c	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:4	4	-	-	src/Apps/FTS/game/headset.cpp
+0x48cf14	4..8	0x475394	4	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48cf1c	4	0x475398	4	m_vagoffset__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf20	4	0x47539c	4	m_bnkoffset__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf24	1..8	0x4753a0	1	m_bShowSubtitles__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:2	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf28	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:5	5	-	-	src/gamez/zSound/zsnd_csnd.cpp
@@ -11505,6 +11504,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x460880	3	@3468	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_load.cpp
 -	-	0x460888	8	@3469	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_load.cpp
 -	-	0x460890	23	@3470	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_load.cpp
+-	-	0x4608c0	17	@3473	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/Apps/FTS/state/st_load.cpp
 -	-	0x4608f0	13	@3542	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_load.cpp
 -	-	0x460920	34	@3653	.rodata	-	removed	-	0	refs-removed	-	src/Apps/FTS/state/st_load.cpp
 -	-	0x460950	32	@3654	.rodata	-	removed	-	0	refs-removed	-	src/Apps/FTS/state/st_load.cpp
@@ -11837,7 +11837,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4750a8	2	FireStand__9AnimTypes	between .rodata and .sdata from __data_end	-	unsure	-	0	witness-conflict	-	src/gamez/zAnim/anim.cpp
 -	-	0x47526c	2	DeathStandChest03__9AnimTypes	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/anim.cpp
 -	-	0x475270	2	PistolDeathStandChest03__9AnimTypes	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/anim.cpp
--	-	0x475398	4	m_vagoffset__4CSnd	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
 -	-	0x47543c	4	GameListPage__24@unnamed@zNetMedius_cpp@	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetMedius.cpp
 -	-	0x475440	4	RoomListPage__24@unnamed@zNetMedius_cpp@	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetMedius.cpp
 -	-	0x475464	1	doAudio	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zMPEG/playpss.cpp

@@ -60,7 +60,7 @@ not changed (as zCamera noted).
 | 0x229430 | 0x225d50 | `CNode::SetDynamicLight` | the children get `m_dynamic_light` (mask -5) and the grandchildren `SetDynamicLight` (was `m_dynamic_motion`, mask -3, and `SetDynamicMotion`) | a plain recursion into SetDynamicLight |
 | 0x228960 | 0x2251d0 | `CNode::RemoveDecals` | a second argument (a1): an instance node (type 2) with visuals replaces it by its own m_vid unless it is -1; every visual's decals of that id go back; the children get the same id (the prototype inlined one child level, each node its own m_vid) | `RemoveDecals(int id)` (guess: name and type) |
 | 0x22aac0 | 0x227650 | `CNode::DeleteChild` | a found child gets `RemoveDecals(0)` first (0x22aaf0 (release)) | the call added |
-| 0x228a60 | 0x2253a0 | `CNode::ApplyDecal` | a sub-mesh visual (type 2) now calls the new mesh decal 0x3264b0 (release) with its mesh (+0x6c), the mesh matrix, its matrix id (+0x68), proj, opacity, dir, handle and the world-to-UV matrix; `CVisual::ApplyDecalRender` gets `pos` as a new third argument | waiting for zVisual (both callees); comment at the call |
+| 0x228a60 | 0x2253a0 | `CNode::ApplyDecal` | a sub-mesh visual (type 2) now calls the new mesh decal 0x3264b0 (release) with its mesh (+0x6c), the mesh matrix, its matrix id (+0x68), proj, opacity, dir, handle and the world-to-UV matrix; `CVisual::ApplyDecalRender` gets `pos` as a new third argument | as the release (done with zVisual, 2026-11-29: `CMesh::ApplyDecalRender`, guess: the name, by the callers' symmetry with CVisual::ApplyDecalRender; the name sheet's rows read it the other way) |
 | 0x229950 | 0x2263a0 | `CNode::~CNode` | no `CWorld::FindTextureAssetCharacter` call; line tags 1311 / 990 / 967 (1310 / 989 / 963) | as the release |
 | 0x22bc40 | 0x228850 | `InitNodeParams` | bit 22 of +0x5c (`m_NOTUSED`) copied right after the bit-23 copy (`m_hasVisuals`; 0x22c030..0x22c094 (release)), 0 without a source | the line added there |
 | 0x22b260 | 0x227e40 | `CNode::_Copy` | the inline SetName / SetModelname tags 967 / 968, 2771 / 2774 | explicit tags (were `__LINE__` macros) |
@@ -77,7 +77,7 @@ not changed (as zCamera noted).
 | 0x22d560 | 0x22a170 | `CSaveLoad::Load` | the new "WorldTextSpecs" fetch (16 bytes into a stack buffer, copied to +0xcc only when found) after the starlight scope colour; the free's tag 1852 (1838); the strdup keeps "zworld.h" 376 | as the release |
 | 0x22e630 | 0x22b310 | `CRenderMap::Update` | the box is new 0x2b1d10's (zSeal; guess `GetWorldBounds`): the bounds of the caster's first child's subtree, into a static box zeroed each call (0x4f1ad0 (release)); no boxAdjust; the centre is the box centre plus the caster's position (was through the whole caster matrix, ApplyMatrix); range 1.5 times the largest side (was 2); the corner transform inline VU0 code; an inline unit-initialised matrix with a never-set "pushed" flag that would pop CStack | the release's centre, range and static box; waiting for zSeal: the box (the caster's own box stands in) |
 | 0x22ef10 | 0x22bc30 | `CRenderMap::CRenderMap` | the least axis with `fabsf` in float (was `fabs` in double, `fptodp` / `dptofp`, `_dpflt`); the shadow vector at +1652 | `fabsf` |
-| 0x230cc0 | 0x22dc50 | `CWorld::RemoveDecals` | first `CMeshDecal::m_tempPool.RecycleTick()` and `CDecal::m_tempPool.RecycleTick()`, the children with id 0, then new 0x32bf00 (release) (zVisual; guess `CDecalPool::RemoveAll`) on `CDecal::m_tempPool` and `m_permPool` | as the release; waiting for zVisual: RemoveAll (comment) |
+| 0x230cc0 | 0x22dc50 | `CWorld::RemoveDecals` | first `CMeshDecal::m_tempPool.RecycleTick()` and `CDecal::m_tempPool.RecycleTick()`, the children with id 0, then new 0x32bf00 (release) (zVisual; guess `CDecalPool::RemoveAll`) on `CDecal::m_tempPool` and `m_permPool` | as the release (done with zVisual, 2026-11-29) |
 | 0x231050 | 0x22e070 | `CWorld::DeleteTextureAssetCharacter(CAssetLib *, CNode *)` | the `CNodeVector::Remove` is gone: only the empty sets are taken out, their buffers given back and deleted; called every frame by CPipe::RenderWorld | Remove deleted |
 | 0x2311c0, 0x231280 | 0x22e1f0, 0x22e240 | the `_RenderPhase` / `char *` wrappers | when the library is found, the node is removed from the first set that holds it (the walk stops on success); no call of the CAssetLib overload | as the release |
 | 0x2335d0 | 0x230030 | `CWorld::CWorld` | the four text-spec words last; members +16 | the four stores |
@@ -95,7 +95,7 @@ not changed (as zCamera noted).
 | 0x231930 | node_world.cpp | `f32 CWorld::GetLightLevel(const CPnt3D *, u32 flags, f32 radius)` (guess: name sheet row 72, `ok` empty) | ambient (unless flag 2), the three directional colours times 0.999999 (unless flag 1), the active point lights of the grid cell under the point (unless flag 4; zGrid's new `CGrid::GetCell`) attenuated between min and max range, weighted 0.4901 / 0.4657 / 0.0441. Caller: the new seal concealment 0x2c0cc0 (release) |
 | 0x231f00 | node_world.cpp | `CWorld::GetAltitude(const CPnt3D *, float, bool)` (guess: row 73) | GetAltitude with `m_AltitudeCharacters = !b` for the call, restored after |
 | 0x2320d0 | node_world.cpp | `CWorld::GetIntersect(const CPnt3D *, const CPnt3D *, bool)` (guess: row 74) | GetIntersect with `m_IntersectCharacters = !b`, restored after |
-| 0x235620 | node_wave.cpp | `fn_00235620(const s16 *, const f32 *, f32 *)` (guess: row 71; declared in znode.h) | the VU0 / MMI vertex unpack CVisual::ApplyDecal calls three times: four s16 to float with 4 fraction bits, x / y / z plus the offset record; written in portable C. Owner by position only |
+| 0x235620 | node_wave.cpp | `UnpackVertex(const s16 *, const f32 *, f32 *)` (the user's name, approved-names.tsv row 71, 2026-12-03; was `fn_00235620`; declared in znode.h) | the VU0 / MMI vertex unpack CVisual::ApplyDecal calls three times: four s16 to float with 4 fraction bits, x / y / z plus the offset record; written in portable C. Owner by position only |
 
 ## Removed functions
 
@@ -144,7 +144,8 @@ not changed (as zCamera noted).
 - zVisual: `CVisual::ApplyDecalRender` takes `pos` as a new third argument and the new mesh decal
   0x3264b0 (release) is called by CNode::ApplyDecal for a sub-mesh (both wait here); the new
   `CDecalPool::RemoveAll` (0x32bf00 (release)) is called twice by CWorld::RemoveDecals (waits
-  here); CVisual::ApplyDecal calls `fn_00235620` (written here, `znode.h`).
+  here); CVisual::ApplyDecal calls `UnpackVertex` (written here, `znode.h`; was `fn_00235620`). Done with zVisual,
+  2026-11-29 (`stage4-zVisual.md`).
 - zSeal: the new `GetWorldBounds` (0x2b1d10 (release), seal_env.cpp) for CRenderMap::Update (waits
   here); the new concealment 0x2c0cc0 (release) calls `CWorld::GetLightLevel` twice; the marks of
   TickPickups (the defusal test) and TickMPBomb (the second timer step), written here without
@@ -176,7 +177,7 @@ at the base (`Read__Q23zdb5CNodeFRQ23zdb9CSaveLoadPQ23zdb5CNode`,
   rotation, while the box is still the caster's own until zSeal's GetWorldBounds exists: shadows
   of rotated or child-built casters may sit or scale differently from the release.
 - Decals: removal is per instance id now (0 from the world and DeleteChild); a deleted child loses
-  its decals; the decal pools are not emptied (RemoveAll waits for zVisual).
+  its decals; the decal pools are emptied by RemoveAll (zVisual, 2026-11-29).
 - No CNodeEx hears moves any more (no override did anything with OnMove).
 - CRipple::Init makes no pool: a ripple that ever ended would push into NULL; neither executable
   starts one.

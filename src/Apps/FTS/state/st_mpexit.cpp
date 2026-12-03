@@ -46,6 +46,7 @@
 #include "gamez/zAnim/zanim.h" /* ZAnim, CZAnimSet, GetMenuStack */
 #include "gamez/zCamera/zcam.h" /* appCamera */
 #include "gamez/zFTS/zfts.h" /* theMission, CZGameState, CZPersonaState */
+#include "gamez/zFTS/fts_action.h" /* CNodeAction::Reset (UnInit, release) */
 #include "gamez/zGame/zgame.h" /* theGame */
 #include "gamez/zInput/zinput.h" /* CInput::Tick */
 #include "gamez/zNetwork/znet.h" /* theNetwork, theLobby, theVoice, CZNetGame, CNetClock */
@@ -99,10 +100,15 @@ static CSTable MultiplayerMsgStrings;
 /* The small members emitted here (stage-4 owner st_mpexit.cpp; no skeleton fence) */
 int CSealStats::GetBasesDestroyed() const { return m_bases_blown; }      /* 0x3de0b0 */
 int CSealStats::GetRescues() const { return m_hostages_rescued; }        /* 0x3de0c0 */
+/* release 0x3fce30: deviating; compiler only; the conversion inline (cvt.w.s) instead of a tail call of fptosi */
 int CSealStats::GetHitPct() const { return (int)(100.0f * m_hit_percent + 0.5f); } /* 0x3de0d0 */
+/* release 0x3fcb80: deviating; source unchanged; m_mp_stats at +0x47c (was +0x46c: CZSealBody's layout, zSeal) */
 CSealStats & CZSealBody::GetGameStats() { return m_mp_stats; }         /* 0x3ddeb0 */
+/* release 0x3fcb90: deviating; source unchanged; m_stats at +0x4d0 (was +0x4c0) */
 CSealStats & CZSealBody::GetRoundStats() { return m_stats; }           /* 0x3ddec0 */
+/* release 0x3fcae0: deviating; source unchanged; m_total_time at +0x10 (was +0x14: the release's CNetClock has no m_save_max_game_time, zNetwork) */
 unsigned int CNetClock::GetTimeInGameSec() { return (unsigned int)(0.00100000005f /* 0x3a83126f */ * (f32)m_total_time); }    /* 0x3dde10 */
+/* release 0x3fcb30: deviating; source unchanged; m_time_in_round at +0x8 (was +0xc) */
 unsigned int CNetClock::GetTimeInRoundSec() { return (unsigned int)(0.00100000005f /* 0x3a83126f */ * (f32)m_time_in_round); } /* 0x3dde60 */
 
 char * CMPExitMenu::GetReaderFileName()
@@ -125,6 +131,7 @@ static void FormatClock(char *text, s32 seconds)
 }
 
 /* @socom-skeleton stub CompareSeals__23@unnamed@st_mpexit_cpp@FP10CZSealBodyP10CZSealBody */
+/* release 0x3fcdc0: deviating; source unchanged; the MVP scores at +0x4c4 (was +0x4b4: m_mp_stats moved) */
 namespace {
 bool CompareSeals(CZSealBody *a, CZSealBody *b)
 {
@@ -137,11 +144,17 @@ bool CompareSeals(CZSealBody *a, CZSealBody *b)
 }
 
 /* @socom-skeleton stub SetFinalTeamTotalsUiVar__23@unnamed@st_mpexit_cpp@FbPCc */
+/* release 0x3fcba0: deviating; the hit percentage is the team's mean, not its sum (a function-local copy of GetHitPct's member pointer compared with each table entry) */
 namespace {
 void SetFinalTeamTotalsUiVar(bool seals, const char *name)
 {
 	/* 0x3dded0: one row of the six game-stat totals (c_arrStatFuncs) of the seals (team bit
-	 * 0 set) or the terrorists, as strings */
+	 * 0 set) or the terrorists, as strings. 0x3fcba0 (release): the entry that is GetHitPct
+	 * (compared with __ptmf_cmpr 0x1439f0 (release) against the static copy 0x47d838 (release),
+	 * from the record 0x44c430 (release), guard 0x48eb3c (release)) is divided by the number
+	 * of team members counted */
+	/* release 0x44c430: new; the GetHitPct member-pointer record this static copies (its copy 0x47d838 and guard 0x48eb3c (release) have no map row) */
+	static int (CSealStats::*hitPct)() const = &CSealStats::GetHitPct;
 	CRdrEditor rdr;
 	char text[16];
 	rdr.push(NULL);
@@ -150,6 +163,7 @@ void SetFinalTeamTotalsUiVar(bool seals, const char *name)
 	for (u32 i = 0; i < 6; i++)
 	{
 		s32 total = 0;
+		s32 count = 0;
 
 		for (CEntityItr it(CEntity::m_list.begin()); it._it != CEntity::m_list.end(); it.Advance())
 		{
@@ -157,8 +171,14 @@ void SetFinalTeamTotalsUiVar(bool seals, const char *name)
 			CZSealBody *seal = it.GetSeal();
 
 			if (seals == ((seal->m_team & 1) != 0))
+			{
 				total += (seal->m_mp_stats.*c_arrStatFuncs[i])();
+				count++;
+			}
 		}
+
+		if (hitPct == c_arrStatFuncs[i] && count != 0)
+			total /= count;
 
 		sprintf(text, "%d", total);
 		rdr.addstringnode(text);
@@ -175,38 +195,20 @@ void SetStatLbUiVar(bool seals, const char *name, CSealStats &(CZSealBody::*stat
 }
 
 /* @socom-skeleton stub SetMpStatUiVars__23@unnamed@st_mpexit_cpp@Fv */
+/* release 0x3fc610: deviating; the points earned are the player's round MVP score (no team walk, no GetPointsEarned); the team totals moved to TickMpStats */
 namespace {
 void SetMpStatUiVars()
 {
 	/* 0x3dd820 (CMPExitState::Init): the round and game list boxes of both teams, the points
 	 * earned (kills of the player's team, team sizes; also sent to the ladder), the rounds
-	 * won, the round and game times, the team totals, then the ladder ranking request */
+	 * won, the round and game times, the team totals, then the ladder ranking request.
+	 * 0x3fc610 (release): PointsEarned is the player's m_stats.m_sMvpScore (lh +0x518
+	 * (release)); the two SetFinalTeamTotalsUiVar calls are TickMpStats' now */
 	bool playerSeal = (ftsGetPlayer()->m_team & 1) != 0;
 	SetStatLbUiVar(true, "RoundStatLbContentsSeals", &CZSealBody::GetRoundStats);
 	SetStatLbUiVar(false, "RoundStatLbContentsTerrs", &CZSealBody::GetRoundStats);
 	SetStatLbUiVar(true, "GameStatLbContentsSeals", &CZSealBody::GetGameStats);
 	SetStatLbUiVar(false, "GameStatLbContentsTerrs", &CZSealBody::GetGameStats);
-
-	s32 friends = 0;
-	s32 enemies = 0;
-	s32 teamKills = 0;
-
-	for (CEntityItr it(CEntity::m_list.begin()); it._it != CEntity::m_list.end(); it.Advance())
-	{
-		bool mine = (ftsGetPlayer()->m_team & 1) != 0;
-		/* ELF quirk kept (0x3dd8f0): no seal test; the first list entry is used as it is */
-		CZSealBody *seal = it.GetSeal();
-
-		if (((seal->m_team & 1) != 0) == mine)
-		{
-			friends++;
-			teamKills += seal->m_mp_stats.m_kills;
-		}
-		else
-		{
-			enemies++;
-		}
-	}
 
 	auto setInt = [](const char *var, s32 value)
 	{
@@ -217,7 +219,7 @@ void SetMpStatUiVars()
 		uivar->UpdateDependents();
 	};
 
-	s32 points = ftsGetPlayer()->m_stats.GetPointsEarned(teamKills, friends, enemies, 0.5f);
+	s32 points = ftsGetPlayer()->m_stats.m_sMvpScore;
 	setInt("PointsEarned", points);
 	theLobby.UpdateLadderRating(points);
 
@@ -236,20 +238,19 @@ void SetMpStatUiVars()
 	unsigned int (CNetClock::*game)() = &CNetClock::GetTimeInGameSec;
 	FormatClock(text, (s32)(theMission.m_pNetGame->m_clock.*game)());
 	*theUIVarManager.Add("TimeInGame", NULL, UIVL_TEMPORARY) = text;
-
-	SetFinalTeamTotalsUiVar(true, "GameSealsTotLbContents");
-	SetFinalTeamTotalsUiVar(false, "GameTerrsTotLbContents");
 	theLobby.GetLadderRanking();
 }
 }
 
 /* @socom-skeleton stub SetStatLbUiVar__23@unnamed@st_mpexit_cpp@FbPCcM10CZSealBodyFPCvPv_R10CSealStats */
+/* release 0x3fc370: deviating; seals that left the game are not listed */
 namespace {
 void SetStatLbUiVar(bool seals, const char *name, CSealStats &(CZSealBody::*stats)())
 {
 	/* 0x3dd5a0: one team's list box: a row per seal, best MVP score first (sorted ascending
 	 * by CompareSeals, written from the end), each the name and the six c_arrStatFuncs of
-	 * the given stats (the round's or the game's) as strings */
+	 * the given stats (the round's or the game's) as strings. 0x3fc444 (release): a seal
+	 * with m_left_game set is left out */
 	CRdrEditor rdr;
 	char text[16];
 	std::vector<CZSealBody *> team;
@@ -260,7 +261,7 @@ void SetStatLbUiVar(bool seals, const char *name, CSealStats &(CZSealBody::*stat
 		/* ELF quirk kept (0x3dd654): no seal test; the first list entry is used as it is */
 		CZSealBody *seal = it.GetSeal();
 
-		if (seals == ((seal->m_team & 1) != 0))
+		if (seals == ((seal->m_team & 1) != 0) && !it.GetSeal()->m_left_game)
 			team.insert(team.end(), 1, seal);
 	}
 
@@ -287,9 +288,12 @@ void SetStatLbUiVar(bool seals, const char *name, CSealStats &(CZSealBody::*stat
 }
 
 /* @socom-skeleton stub TickMpStats__23@unnamed@st_mpexit_cpp@Fv */
+/* release 0x3fc170: deviating; then the two team-total rows (SetFinalTeamTotalsUiVar, moved from SetMpStatUiVars); no longer called by CMPExitState::Tick */
 namespace {
 void TickMpStats()
 {
+	/* 0x3fc170 (release): its caller is zAnim's new 0x1d7490 (release), not written yet; in
+	 * the port nothing calls it until then (CMPExitState::Tick no longer does) */
 	/* 0x3dd3c0 (CMPExitState::Tick, every frame): the game's MVP (highest MVP score, then the
 	 * name later in order) and their six game stats. ELF quirk kept: the first list entry is
 	 * the first candidate without a seal test, and the MVP is used without one (0x3dd45c,
@@ -321,6 +325,8 @@ void TickMpStats()
 	rdr.pop();
 	rdr.pop();
 	theUIVarManager.Add("MvpLbContents", NULL, UIVL_TEMPORARY)->Set(&rdr);
+	SetFinalTeamTotalsUiVar(true, "GameSealsTotLbContents"); /* 0x3fc32c (release) */
+	SetFinalTeamTotalsUiVar(false, "GameTerrsTotLbContents");
 }
 }
 
@@ -334,6 +340,7 @@ CMPExitState::CMPExitState()
 }
 
 /* @socom-skeleton body Init__12CMPExitStateFv */
+/* release 0x3fbc50: deviating; the game hit share only with shots; the local seal sent (UpdateLocalSeal); the altitude batch freed (waits for zSeal) */
 bool CMPExitState::Init()
 {
 	/* 0x3dcee0 (pushed at a network round's end): fire modes saved, the anim packet buffer
@@ -385,7 +392,8 @@ bool CMPExitState::Init()
 	game.m_sMvpScore += round.m_sMvpScore;
 	game.m_iRoundsWon += round.m_iRoundsWon;
 	game.m_iRoundsTied += round.m_iRoundsTied;
-	game.m_hit_percent = (f32)game.m_hits / (f32)game.m_shots;
+	game.m_hit_percent = game.m_shots != 0 ? (f32)game.m_hits / (f32)game.m_shots : 0.0f; /* the zero test is new (0x3fbe40 (release)) */
+	CZSealState::UpdateLocalSeal(player); /* 0x3fbe7c (release) */
 	SetMpStatUiVars();
 
 	bool gameover = net->m_mp_major_game_state == CZNetGame::MP_MAJOR_GAMEOVER;
@@ -393,6 +401,9 @@ bool CMPExitState::Init()
 	theMission.m_messenger.Clear_Messages();
 	theMission.m_ammoMessenger.Clear_Messages();
 	theMission.m_Subtitles.Clear_Messages();
+	/* 0x3fbed8 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
+	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164),
+	 * not written yet: the call waits */
 	CRdrArchive::AddArchive("readerx.zar", "run/ui");
 	CRdrArchive::OpenAll();
 
@@ -434,6 +445,7 @@ bool CMPExitState::Init()
 }
 
 /* @socom-skeleton body Tick__12CMPExitStateFf */
+/* release 0x3fb9d0: deviating; no TickMpStats (zAnim's new 0x1d7490 calls it); in play or a new round the invalid entities are purged first (CEntity::PurgeInvalid) */
 bool CMPExitState::Tick(float dT)
 {
 	/* 0x3dcc60: sounds and input; the game's state decides: back in the menus (the debrief
@@ -457,6 +469,8 @@ bool CMPExitState::Tick(float dT)
 	case CZNetGame::MP_MAJOR_NEWROUND:
 		if (host)
 			CZGameState::UpdateLocalGame(net);
+
+		CEntity::PurgeInvalid(); /* 0x3fba8c (release) */
 
 		for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
 		{
@@ -485,7 +499,6 @@ bool CMPExitState::Tick(float dT)
 		break;
 	}
 
-	TickMpStats();
 	m_menu->Tick(dT);
 	m_menu->Draw2dOnly();
 	zSysFifoEnd();
@@ -494,6 +507,7 @@ bool CMPExitState::Tick(float dT)
 }
 
 /* @socom-skeleton body UnInit__12CMPExitStateFv */
+/* release 0x3fb7f0: deviating; the node actions reset (CNodeAction::Reset) before the death camera */
 void CMPExitState::UnInit()
 {
 	/* 0x3dca90: the frame finished, the menu (virtual deleting dtor) and the anims closed,
@@ -545,6 +559,7 @@ void CMPExitState::UnInit()
 	if (mission != NULL)
 		mission->Start();
 
+	CNodeAction::Reset(); /* 0x3fb900 (release) */
 	appCamera->ResetDeathCam();
 	theMission.m_DelayEndMission = false;
 	zdb::EmptyAssetRecycleBin();

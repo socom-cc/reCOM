@@ -365,8 +365,8 @@ public:
 /* free functions of node_world.cpp (CZSealBody::AddDIPolys uses them) */
 void SetDIBBox(zdb::CNode *node, const CBBox *box, bool update); /* 0x22c420 */
 void SetMaterial(zdb::CNode *node, int material); /* 0x22c3c0 */
-/* new in the release (0x235620 (release), node_wave.cpp): a vertex unpack for CVisual::ApplyDecal (zVisual); guess: the name */
-void fn_00235620(const s16 *vertex, const f32 *offset, f32 *out);
+/* new in the release (0x235620 (release), node_wave.cpp): a vertex unpack for CVisual::ApplyDecal (zVisual); the user's name (approved-names.tsv row 71) */
+void UnpackVertex(const s16 *vertex, const f32 *offset, f32 *out);
 /* @socom-skeleton body SetActive__Q23zdb5CNodeFb */
 /* held from src/gamez/zNode/node_main.cpp:671 */
 namespace zdb {

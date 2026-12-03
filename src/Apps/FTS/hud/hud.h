@@ -714,7 +714,7 @@ public:
 	OrdersMenu();
 	~OrdersMenu();
 	void Enable();
-	void Disable();
+	void Disable(bool); /* port: the release's parameter (0x176c50 (release)): the close sound; Apps/FTS/game */
 	void ClearText();
 	void Load(float, float, float, float);
 	void LoadTextures(zdb::CWorld *, C2DFont *);

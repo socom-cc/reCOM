@@ -248,6 +248,18 @@ namespace zdb
 		CVisData* NextVertex(u32 count);   /* 0x310560 returns this, NULL past the last batch */
 		CVisData* SearchVertex();          /* 0x3107b0 likewise */
 
+		/* new in the release: a second walk, over one matrix's batches of a CMesh chain (the
+		   mesh decal path, vis_bands.cpp); SearchBatchVertex, SearchMeshVertexInPacket and
+		   SelectMeshVertex accepted (rows 206-208, approved-names.tsv); guess: the other names
+		   (name sheet -2 rows 403-406) */
+		CVisData* SearchBatchVertex(u32 key);       /* 0x327d00 (release) */
+		CVisData* SearchBatch(u32 key);             /* 0x327df0 (release) */
+		CVisData* ResumeAfter(const CVisData& other); /* 0x327eb0 (release) */
+		CVisData* NextMeshVertex(bool* crossed);    /* 0x327ee0 (release) */
+		CVisData* SearchMeshVertexInPacket();       /* 0x327fc0 (release) */
+		CVisData* SearchMeshVertex();               /* 0x3280c0 (release) */
+		CVisData* SelectMeshVertex(CMesh* mesh, u32 matrix_id); /* 0x328290 (release) */
+
 		u32 m_tex_data;       /* +0: address word of the last type 3 or 5 packet */
 		u32 m_pkt_count;      /* +4 */
 		u32 m_vertex_count;   /* +8: of the current batch */
@@ -255,7 +267,7 @@ namespace zdb
 		_word128* m_chain;    /* +16: the instance chain header (CVisual::m_buffers entry) */
 		u32* m_batch_hdr;     /* +20: batch header qword (x, y, z vertex count, w triangle count) */
 		f32* m_decompress;    /* +24: xyz offset, w scale (1: positions are x / 16 + offset) */
-		u32 m_unk28;          /* +28: only cleared */
+		s16* m_mesh_vertex;   /* +28: only cleared in the prototype; release: used; the mesh walk's current vertex record (0x327f98 (release)) */
 		u32* m_color_base;    /* +32: address word of the last type 4 packet: one rgba a vertex */
 		s16* m_normal_base;   /* +36: triangle normals of the batch */
 		u8* m_index;          /* +40: current entry of the index list */
@@ -269,9 +281,9 @@ namespace zdb
 		u32 m_index_pos;      /* +72: index number over the whole chain */
 		u32 m_index_first;    /* +76: index number of the current batch's first index */
 		u32 m_index_end;      /* +80: index number past the current batch */
-		u32 m_unk84;          /* +84: Clear sets 0xffff */
-		u32 m_unk88;          /* +88: only cleared */
-		u32 m_unk92;          /* +92: Clear sets 0xffff */
+		u32 m_matrix_id;      /* +84: Clear sets 0xffff; release: used; the mesh walk's matrix id, matched against a type 9 packet's +0x18 word (0x328104 (release)) */
+		_word128* m_saved_pkt; /* +88: only cleared in the prototype; release: used; the packet of the batch the mesh walk stopped at (0x32814c (release)) */
+		u32 m_saved_pkt_idx;  /* +92: Clear sets 0xffff; release: used; that packet's number (0x328154 (release)) */
 		/* @socom-skeleton decl Q23zdb8CVisData */
 public:
 		CVisData * SelectVertex(zdb::CVisual *, unsigned int, unsigned int); /* 0x3109a0 returns SearchVertex's result */
@@ -283,6 +295,7 @@ public:
 	/// <summary>
 	/// Representation of an object in 3D space, which will get passed to the rendering pipeline.
 	/// </summary>
+	/* release 0x48a910: deviating; __vt__Q23zdb7CVisual (0x472e90): 32 bytes, was 36: the Write slot (+0x1c) is gone (CVisual::Write removed), Get2DVisual takes it; C2DVisual's table (0x48ada0 (release)) likewise */
 	class CVisual : public tag_VIS_PARAMS
 	{
 	public:
@@ -298,8 +311,9 @@ public:
 		static void AddLocalLight(CLight* light, CPnt3D* position);
 		static void AlphaEnable(bool enableAlpha);
 		/* ApplyDecal__Q23zdb7CVisualFUifP6CPnt3DP7CMatrixPQ23zdb10CTexHandle 0x3096e0: a member
-		   (ApplyDecalRender passes this); returns the decals attached */
-		s32 ApplyDecal(u32 vid, f32 opacity, CPnt3D* dir, CMatrix* toUV, CTexHandle* handle);
+		   (ApplyDecalRender passes this); returns the decals attached. release: the decal's
+		   position pos is a new third argument (0x320820 (release)) */
+		s32 ApplyDecal(u32 vid, f32 opacity, CPnt3D* pos, CPnt3D* dir, CMatrix* toUV, CTexHandle* handle);
 		static CVisual* Create(zar::CZAR& archive);
 		static void LandmarkEnable(bool enableLandmarks);
 		static void NodeSetup(CNode* node, CNode* other, CMatrix* matrix, s32 status);
@@ -376,7 +390,7 @@ public:
 		virtual ~CVisual();
 		virtual void ComputeBBox(CBBox *);
 		virtual void UpdateCentroid();
-		virtual bool Write(zar::CZAR &); /* bool: 0x30d100 returns 1 */
+		/* Write is removed in the release (it was virtual: slot +0x1c; Get2DVisual moves there) */
 		virtual ::C2DVisual * Get2DVisual() { return NULL; } /* Get2DVisual__Q23zdb7CVisualFv (inline, 0x1d0320): 0 */
 		static void Flush();
 		static _word128 * GetTextureSelectBlock(unsigned int, _word128 **, _word128 *, _word128 *);
@@ -393,8 +407,8 @@ public:
 		_word128 * VuShadowMap(_word128 *);
 		_word128 * VuExecuteState0(_word128 *, _word128 *);
 		void VuUpdate(float);
-		void ApplyDecalRender(CMatrix *, zdb::CNode *, float, CPnt3D *, CPnt3D *, zdb::CTexHandle *, CMatrix *);
-		void AttachDecal(unsigned int, float, unsigned int, zdb::AddonPoint **, zdb::CTexHandle *);
+		void ApplyDecalRender(CMatrix *, zdb::CNode *, float, CPnt3D *, CPnt3D *, CPnt3D *, zdb::CTexHandle *, CMatrix *); /* release: a new pos (the first CPnt3D *) */
+		void AttachDecal(unsigned int, float, CPnt3D *, unsigned int, zdb::AddonPoint **, zdb::CTexHandle *); /* release: a new pos (CPnt3D *) */
 		void RemoveDecal(zdb::CDecal *);
 		void DereferenceDecals(unsigned int);
 		static float m_AmbientLightScale;
@@ -426,6 +440,7 @@ public:
 
 	/* A skinned (matrix-palette) mesh: vtype 1. Layout: the Ghidra CMesh (140 bytes) and the
 	 * constructor 0x30f990 / Clone 0x30f330 / AddLOD 0x30f7b0. */
+	/* release 0x48a950: deviating; __vt__Q23zdb5CMesh (0x472ef0): 36 bytes and a zero pad word (40 in the map, as before): the Write slot (+0x1c) is gone (CMesh::Write removed), InitMatrices moves from +0x24 to +0x20 */
 	class CMesh : public CVisual
 	{
 	public:
@@ -452,7 +467,7 @@ public:
 		virtual void ComputeBBox(CBBox *);
 		virtual void UpdateCentroid();
 		virtual bool Read(zar::CZAR &); /* 0x30f140: tail-calls CVisual::Read */
-		virtual bool Write(zar::CZAR &); /* bool: 0x30d100 returns 1 */
+		/* Write is removed in the release (it was virtual: slot +0x1c; InitMatrices moves to +0x20) */
 		virtual void InitMatrices();
 		static void Init();
 		void AddLOD(zdb::CMesh *, float);
@@ -463,12 +478,20 @@ public:
 		void RemoveMeshDecal(zdb::CMeshDecal *);
 		void DereferenceDecals(unsigned int);
 		/* @socom-skeleton end Q23zdb5CMesh */
+
+		/* new in the release: the mesh decals (vis_mesh.cpp); guess: the names (AttachMeshDecal:
+		   name sheet -2 row 417; ApplyDecal / ApplyDecalRender by the callers' symmetry with
+		   CVisual, the sheet's rows 418 / 419 read them the other way) */
+		void AttachMeshDecal(f32 life, u32 tris, CTexHandle* handle);                    /* 0x325ea0 (release) */
+		s32 ApplyDecal(u32 matrix_id, f32 opacity, CPnt3D* proj, CPnt3D* dir, CMatrix* toUV, CTexHandle* handle); /* 0x325fb0 (release): the walk */
+		void ApplyDecalRender(CMatrix* mtw, u32 matrix_id, CPnt3D* proj, f32 opacity, CPnt3D* dir, CTexHandle* handle, CMatrix* worldToUV); /* 0x3264b0 (release): the matrices */
 	};
 
 	/* vtype 2: a part of a CMesh drawn with one of its matrices (CPipe::RenderMesh copies the
 	 * node's stack matrix into m_mesh's palette entry m_matrix_id). Base CVisual as in the ELF:
 	 * constructor 0x30ef40 calls __ct__Q23zdb7CVisualFv, vtable __vt__Q23zdb8CSubMesh has no
 	 * InitMatrices slot, Ghidra CSubMesh is 112 bytes. */
+	/* release 0x48a930: deviating; __vt__Q23zdb8CSubMesh (0x472ec0): 32 bytes, was 36: the Write slot (+0x1c) is gone (CSubMesh::Write removed) */
 	class CSubMesh : public CVisual
 	{
 	public:
@@ -480,7 +503,7 @@ public:
 public:
 		virtual ~CSubMesh();
 		virtual bool Read(zar::CZAR &); /* 0x30ee90: "matrix_id", then CVisual::Read */
-		virtual bool Write(zar::CZAR &); /* bool: 0x30d100 returns 1 */
+		/* Write is removed in the release (it was virtual: slot +0x1c, the last) */
 		/* @socom-skeleton end Q23zdb8CSubMesh */
 	};
 
@@ -522,7 +545,8 @@ public:
 	};
 
 	/* A decal: one triangle of a visual drawn again with the decal texture (272 bytes,
-	 * RTArray<zdb::CDecal> 0x3137d0; not a CVisual: no constructor, no vtable). No DWARF;
+	 * RTArray<zdb::CDecal> 0x3137d0; 288 in the release, 0x32c494 (release); not a CVisual:
+	 * no constructor, no vtable). No DWARF;
 	 * members from AddDecal 0x312e80, CVisual::AttachDecal 0x3093c0, RemoveDecal 0x309360,
 	 * DereferenceDecals 0x3092b0 and VuUpdate 0x30a900 (names invented). VuUpdate copies
 	 * m_select (when the texture changes) and m_ref into the VIF1 packet; m_ref sends the 14
@@ -536,7 +560,7 @@ public:
 public:
 		static void PutTempDecal(zdb::CDecal *);
 		static void PutPermDecal(zdb::CDecal *);
-		void AddDecal(float, zdb::AddonPoint **, unsigned int, zdb::CTexHandle *, zdb::CVisual *, unsigned int);
+		void AddDecal(float, CPnt3D *, zdb::AddonPoint **, unsigned int, zdb::CTexHandle *, zdb::CVisual *, unsigned int); /* release: a new CPnt3D * (the position) */
 		static void Tick(float);
 		static CDecalPool m_permPool;
 		/* @socom-skeleton end Q23zdb6CDecal */
@@ -558,19 +582,21 @@ public:
 		u32 m_vif_normal[2];  /* +248: STCYCL 2,1 + UNPACK V3-16 x1 to 14 */
 		s16 m_normal[4];      /* +256: the triangle normal, 0 */
 		u32 m_vif_end[2];     /* +264: MSCNT, NOP */
+		CPnt3D m_pos;         /* release: new member; the decal's world position (AddDecal's new argument); set at 0x32be54 (release); no reader found; guess: the name. 12 bytes, ending at 284; the class is 288 by 4 bytes of tail padding */
 	};
 
 	/* A decal on a skinned mesh (64 bytes, RTArray<zdb::CMeshDecal> 0x313aa0, whose inline
-	 * constructor clears the members named here; not a CDecal). The ELF has no code that
+	 * constructor clears the members named here; not a CDecal). The prototype has no code that
 	 * takes one from its pools (no RTArray<zdb::CMeshDecal>::GetNext), so CMesh::m_mesh_decals
-	 * stays empty. No DWARF; members from FreeMem 0x312e20, CMesh::RemoveMeshDecal 0x30ede0
-	 * and VuUpdate (names invented). */
+	 * stays empty; the release makes them (CMesh::AttachMeshDecal 0x325ea0, AddDecal 0x32aad0
+	 * (release)). No DWARF; members from FreeMem 0x312e20, CMesh::RemoveMeshDecal 0x30ede0,
+	 * VuUpdate and the release's AddDecal (names invented). */
 	class CMeshDecal
 	{
 	public:
 		CMeshDecal() /* inline (RTArray<zdb::CMeshDecal> 0x313aa0) */
 		{
-			m_unk00 = 0;
+			m_life = 0;
 			m_next = NULL;
 			m_mesh = NULL;
 			m_mem = NULL;
@@ -586,7 +612,11 @@ public:
 		static CMeshDecalPool m_permPool;
 		/* @socom-skeleton end Q23zdb10CMeshDecal */
 
-		u32 m_unk00;          /* +0 */
+		/* new in the release: the mesh decal's VIF chain from the decal builder (vis_decal.cpp);
+		   guess: the name (name sheet -2 row 407) */
+		void AddDecal(f32 life, u32 tris, CTexHandle* handle, CMesh* mesh, std::vector<CMatrix*>* matrices); /* 0x32aad0 (release) */
+
+		f32 m_life;           /* +0: release: retyped (was u32 m_unk00, only cleared); AddDecal stores the life there (swc1, 0x32ab0c (release)) */
 		CMeshDecal* m_next;   /* +4 */
 		CMesh* m_mesh;        /* +8 */
 		u32 m_unk0c;          /* +12 */
@@ -612,5 +642,13 @@ namespace zdb
 	void CalcWorldToUV(CPnt3D *, CPnt3D *, zdb::CTexture *, float, CMatrix *);
 	bool UVCompare(CPnt3D *, CPnt3D *, CPnt3D *); /* 0x3134d0 returns 0/1 */
 	void LimitUVs(short *, short *, short *);
+
+	/* new in the release: the decal builder of the mesh decals (vis_decal.cpp, called by
+	   CMesh::ApplyDecal); guess: the names (name sheet -2 rows 408-414) */
+	void CreateDecalBuilder();     /* 0x32ba40 (release) */
+	void ResetDecalBuilder();      /* 0x32ba20 (release) */
+	void DestroyDecalBuilder();    /* 0x32b910 (release) */
+	void DecalBuilderPushIndex(unsigned int slot); /* 0x32b8c0 (release) */
+	void DecalBuilderAddGroup(s16 *record, unsigned int matrix_id, CPnt3D *uv, u16 vertex, s16 slot, CVisData *data); /* 0x32b4c0 (release) */
 }
 #endif

@@ -35,6 +35,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub Tick__16C2DMessageStringFf */
+/* release 0x203620: deviating; source unchanged; the members are 4 further (the C2DString layout), GetString and SetTrans one slot further (C2D's SetNode) */
 void C2DMessageString::Tick(float dT)
 {
 	/* 0x201130 (C2DMessage_Q::Tick): the text is typed out while the typed string is shorter
@@ -60,6 +61,7 @@ void C2DMessageString::Tick(float dT)
 }
 
 /* @socom-skeleton stub SetString__16C2DMessageStringFPCc */
+/* release 0x2035a0: deviating; source unchanged; m_text is at +0x98 (was +0x94: the C2DString layout) */
 void C2DMessageString::SetString(const char *text)
 {
 	/* 0x2010b0: the visible string starts empty, the whole text is kept for Tick to type */
@@ -95,6 +97,7 @@ C2DMessage_Q::C2DMessage_Q()
 }
 
 /* @socom-skeleton body Init__12C2DMessage_QFP7C2DFontP8CRdrFile */
+/* release 0x203090: deviating; source unchanged; the bitmaps' SetTrans one slot further (+0x24, C2D's SetNode at +0x20) */
 void C2DMessage_Q::Init(C2DFont* font, CRdrFile* reader)
 {
     m_font = font;
@@ -177,6 +180,7 @@ void C2DMessage_Q::Init(C2DFont* font, CRdrFile* reader)
 }
 
 /* @socom-skeleton stub __dt__12C2DMessage_QFv */
+/* release 0x202f00: deviating; source unchanged; the inlined Clear_Messages clears m_font too (0x203004 (release)) */
 C2DMessage_Q::~C2DMessage_Q()
 {
 	/* 0x200a10: the messages are deleted (Clear_Messages inline), then the bitmaps and C2D */
@@ -184,10 +188,12 @@ C2DMessage_Q::~C2DMessage_Q()
 }
 
 /* @socom-skeleton stub Clear_Messages__12C2DMessage_QFv */
+/* release 0x202e10: deviating; m_font is cleared once the list is empty */
 void C2DMessage_Q::Clear_Messages()
 {
 	/* 0x200920 (ReOpen_Unload1, CHUD::ReleaseHUD): every queued message leaves the list and
-	 * is deleted (virtual deleting dtor) */
+	 * is deleted (virtual deleting dtor); the release (0x202ee4 (release)) then drops the font, so the
+	 * queue takes no message until Init gives it one again */
 	iterator it = begin();
 
 	while (it != end())
@@ -198,9 +204,12 @@ void C2DMessage_Q::Clear_Messages()
 		if (message != NULL)
 			delete message;
 	}
+
+	m_font = NULL;
 }
 
 /* @socom-skeleton stub LastMessage__12C2DMessage_QFv */
+/* release 0x202d80: deviating; source unchanged; m_text is at +0x98 (was +0x94: the C2DString layout) */
 char * C2DMessage_Q::LastMessage()
 {
 	/* 0x200890 (CZKit::PickupAmmo): the newest message's whole text, else "" */
@@ -222,24 +231,93 @@ void C2DMessage_Q::SetBkgColor(f32 r, f32 g, f32 b)
     m_background2.SetColor(r, g, b);
 }
 
-/* Add_Message's shared part (inline twice in the ELF): a message wider than m_maxlength (less
- * both X margins) and holding a space is cut at the last space that fits, the rest (from that
- * space) is queued by a recursive call; else the queue starts its descent. Returns the rest or
- * NULL. */
-const char *C2DMessage_Q::QueueMessage(C2DMessageString *msg, const char *text)
+/* release 0x202ce0: new; Add_Message (name sheet row 182, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, red, green, blue, centered, scale) */
+void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, bool centered, float scale)
 {
+	/* zAnimMessageTick (zAnim) where the prototype called the (text, r, g, b) one: the queue's
+	   fade time, the queue's scale for 0 */
+	if (scale == 0.0f)
+		scale = m_scale;
+
+	Add_Message(text, red, green, blue, (s32)m_transstep, centered, scale);
+}
+
+/* release 0x202ca0: new; Add_Message (name sheet row 181, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, centered, scale) */
+void C2DMessage_Q::Add_Message(const char *text, bool centered, float scale)
+{
+	/* zAnimMessageTick (zAnim) where the prototype called the (text, time) one: the queue's
+	   colour and fade time, the queue's scale for 0 */
+	if (scale == 0.0f)
+		scale = m_scale;
+
+	Add_Message(text, m_red, m_green, m_blue, (s32)m_transstep, centered, scale);
+}
+
+/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCci */
+/* release 0x202c70: deviating; a forwarder to the general Add_Message 0x202810 (release) with the queue's colour and scale, not centred (the body moved there) */
+void C2DMessage_Q::Add_Message(const char *text, int time)
+{
+	/* 0x2004b0 (zAnimMessageTick, ammo, subtitles...): a message in the queue's colour (red,
+	 * green, blue), shown for time seconds (0: the queue's fade time) */
+	if (time == 0)
+		time = (s32)m_transstep;
+
+	Add_Message(text, m_red, m_green, m_blue, time, false, m_scale);
+}
+
+/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCciii */
+/* release 0x202c50: deviating; a forwarder to the general Add_Message 0x202810 (release) with the queue's fade time and scale, not centred (the body moved there) */
+void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue)
+{
+	/* 0x200130 (MESSAGE with a colour, OnDeath, remote messages): as Add_Message(text, time)
+	 * with the given colour and the queue's fade time */
+	Add_Message(text, red, green, blue, (s32)m_transstep, false, m_scale);
+}
+
+/* release 0x202810: new; the general Add_Message (name sheet row 180, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, red, green, blue, time, centered, scale; where the float stands among them is not known) */
+void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, int time, bool centered, float scale)
+{
+	/* the prototype's two Add_Message bodies made one (the release's four overloads forward
+	 * to it): with a font and the queue enabled a new message (its text after leading blanks)
+	 * in the given colour, opacity 100, shown for time seconds, typed at the queue's TtySpeed,
+	 * at the given scale, centred in the queue's box when asked. A message wider than
+	 * m_maxlength (less both X margins and 8) and holding a space is cut at the last space
+	 * that fits (spaces before it skipped), the rest (from that space) queued by a recursive
+	 * call; when no space is left before the cut the message is dropped. Else the queue
+	 * starts its descent. */
+	if (m_font == NULL || !m_bEnabled)
+		return;
+
+	const char *shown = text;
+
+	while (*shown == ' ')
+		shown++;
+
+	C2DMessageString *msg = new C2DMessageString;
 	C2DString probe;
-	probe.SetString(text);
-	probe.m_scale = m_scale;
+
+	msg->SetString(shown);
+	msg->m_scale = scale;
+	msg->SetFont(m_font);
+	msg->m_color.x = (f32)red;
+	msg->m_color.y = (f32)green;
+	msg->m_color.z = (f32)blue;
+	msg->m_time = (f32)time;
+	msg->SetTrans(100.0f);
+	msg->UpdatePos();
+	msg->m_ttySpeed = m_TtySpeed;
+	msg->m_isCentered = centered;
+	probe.C2DString::SetString(shown);
+	probe.m_scale = scale;
 	probe.SetFont(m_font);
 	probe.UpdatePos();
 	strlen(text); /* ELF: result unused */
 	f32 maxlength = m_maxlength;
-	s32 limit = (s32)(maxlength - (f32)(m_XMargin * 2));
+	s32 limit = (s32)(maxlength - (f32)(m_XMargin * 2) - 8.0f);
 
 	if (maxlength != 0.0f && !(probe.m_length <= (f32)limit) && strstr(text, " ") != NULL)
 	{
-		probe.SetString("");
+		probe.C2DString::SetString("");
 		probe.UpdatePos();
 		s32 i = 0;
 
@@ -250,8 +328,17 @@ const char *C2DMessage_Q::QueueMessage(C2DMessageString *msg, const char *text)
 			i++;
 		}
 
-		while (text[i] != ' ') /* ELF: no lower bound (the text holds a space) */
+		while (text[i] == ' ' && i > 0)
 			i--;
+
+		while (text[i] != ' ' && i > 0)
+			i--;
+
+		if (i == 0)
+		{
+			delete msg;
+			return;
+		}
 
 		char first[512];
 		strncpy(first, text, i);
@@ -259,7 +346,11 @@ const char *C2DMessage_Q::QueueMessage(C2DMessageString *msg, const char *text)
 		msg->SetString(first);
 		msg->UpdatePos();
 		push_back(msg);
-		return text[i] != '\0' ? text + i : NULL;
+
+		if (text[i] != '\0')
+			Add_Message(text + i, red, green, blue, time, centered, scale);
+
+		return;
 	}
 
 	m_target_top = (f32)m_top;
@@ -268,62 +359,6 @@ const char *C2DMessage_Q::QueueMessage(C2DMessageString *msg, const char *text)
 	m_Distance = m_target_top - (f32)m_cur_top;
 	m_displayTime = 0.0f;
 	push_back(msg);
-	return NULL;
-}
-
-/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCci */
-void C2DMessage_Q::Add_Message(const char *text, int time)
-{
-	/* 0x2004b0 (zAnimMessageTick, ammo, subtitles...): with a font and the queue enabled a new
-	 * message in the queue's colour (red, green, blue), opacity 100, shown for time seconds (0:
-	 * the queue's fade time), typed at the queue's TtySpeed. */
-	if (m_font == NULL || !m_bEnabled)
-		return;
-
-	C2DMessageString *msg = new C2DMessageString;
-
-	if (time == 0)
-		time = (s32)m_transstep;
-
-	msg->SetString(text);
-	msg->m_scale = m_scale;
-	msg->SetFont(m_font);
-	msg->m_color.x = (f32)m_red;
-	msg->m_color.y = (f32)m_green;
-	msg->m_color.z = (f32)m_blue;
-	msg->m_time = (f32)time;
-	msg->SetTrans(100.0f);
-	msg->UpdatePos();
-	msg->m_ttySpeed = m_TtySpeed;
-	const char *rest = QueueMessage(msg, text);
-
-	if (rest != NULL)
-		Add_Message(rest, time);
-}
-
-/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCciii */
-void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue)
-{
-	/* 0x200130 (MESSAGE with a colour, OnDeath, remote messages): as Add_Message(text, time)
-	 * with the given colour and the queue's fade time */
-	if (m_font == NULL || !m_bEnabled)
-		return;
-
-	C2DMessageString *msg = new C2DMessageString;
-	msg->SetString(text);
-	msg->m_scale = m_scale;
-	msg->SetFont(m_font);
-	msg->m_color.x = (f32)red;
-	msg->m_color.y = (f32)green;
-	msg->m_color.z = (f32)blue;
-	msg->m_time = m_transstep;
-	msg->SetTrans(100.0f);
-	msg->UpdatePos();
-	msg->m_ttySpeed = m_TtySpeed;
-	const char *rest = QueueMessage(msg, text);
-
-	if (rest != NULL)
-		Add_Message(rest, red, green, blue);
 }
 
 /* @socom-skeleton body ScrollUp__12C2DMessage_QFv */
@@ -336,6 +371,7 @@ void C2DMessage_Q::ScrollUp()
 }
 
 /* @socom-skeleton stub Tick__12C2DMessage_QFf */
+/* release 0x2023f0: deviating; source unchanged; the messages' Tick one slot further (C2D's SetNode), their members 4 further (the C2DString layout), the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 void C2DMessage_Q::Tick(float dT)
 {
 	/* 0x1ffd20 (CHUD::HudTick): while on, every message ticks; a descending queue holds at
@@ -404,18 +440,21 @@ void C2DMessage_Q::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__12C2DMessage_QFPQ23zdb7CCamera */
+/* release 0x202030: deviating; a message of its own centred (m_isCentered) is placed at the middle of the queue's box (m_left + m_maxlength / 2) */
 void C2DMessage_Q::Draw(zdb::CCamera *camera)
 {
 	/* 0x1ff9a0: while on, the two background halves around the queue (left-aligned from
 	 * m_left, or centred on it), then the messages newest first upwards from m_cur_top by
 	 * m_spacing (centred ones by half their length; positions x16), each Update'd with its
-	 * opacity kept, then drawn (C2D::Draw) */
+	 * opacity kept, then drawn (C2D::Draw). The release (0x202030 (release)) places a message that is
+	 * centred itself (Add_Message's new argument) at the middle of the box */
 	if (!IsOn())
 		return;
 
 	s32 bottom = m_cur_top + m_YMargin;
 	s32 top = m_cur_top - m_maxsize * m_spacing - m_YMargin;
 
+	/* compiler only: cvt.w.s inline (was fptosi) for the background positions below */
 	if (!m_centered)
 	{
 		m_background1.SetPos(m_left - m_XMargin, top, (s32)((f32)m_left + m_maxlength / 2.0f), bottom);
@@ -437,7 +476,9 @@ void C2DMessage_Q::Draw(zdb::CCamera *camera)
 		C2DString *msg = static_cast<C2DString *>(*it); /* ELF: no type test */
 		s32 y = m_cur_top - index * m_spacing;
 
-		if (!m_centered)
+		if (msg->m_isCentered)
+			msg->m_pos.x = (s32)((f32)m_left + m_maxlength / 2.0f) * 16;
+		else if (!m_centered)
 			msg->m_pos.x = m_left * 16;
 		else
 			msg->m_pos.x = (s32)((f32)m_left - msg->m_length / 2.0f) * 16;
@@ -449,4 +490,12 @@ void C2DMessage_Q::Draw(zdb::CCamera *camera)
 	}
 
 	C2D::Draw(camera);
+}
+
+/* release 0x201f90: new; SetColor (name sheet row 179, accepted 2026-12-03, approved-names.tsv) */
+void C2DMessage_Q::SetColor(const CPnt4D& color)
+{
+	/* CHUD::Tick (three times): every queued message takes the colour (rgba) */
+	for (iterator it = begin(); it != end(); ++it)
+		static_cast<C2DString *>(*it)->m_color = color; /* ELF: no type test */
 }

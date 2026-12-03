@@ -52,8 +52,8 @@ void zdb::CRipple::Uninit()
 	m_ripplefreepool = NULL;
 }
 
-/* release 0x235620: new; guess: fn_00235620 (name sheet row 71, `ok` empty; no class: it takes no this) and the argument names */
-void fn_00235620(const s16 *vertex, const f32 *offset, f32 *out)
+/* release 0x235620: new; UnpackVertex (the user's name, approved-names.tsv row 71, 2026-12-03; was the sheet's fn_00235620; no class: it takes no this); guess: the argument names */
+void UnpackVertex(const s16 *vertex, const f32 *offset, f32 *out)
 {
 	/* VU0 / MMI in the release: the vertex record's first four s16 (one `lq`, which reads
 	   the aligned quadword holding the address, so the record is 16-aligned; sign-widened,

@@ -126,6 +126,65 @@ class RecoTuple;
 class TEAM_TABLE;
 /* @socom-skeleton end forward */
 
+/* release 0x446f00: new; the voice reply table, 55 RecoReplyTuple records of 176 bytes (orders.h) in .data before team_table: column 0's entries 0..34 (a team and an order), column 1's 35..46, column 2's 47..54 (an object only); the subject, verb and object IDs and the subject number are written by SetupTuples, the rest is read only; entry 0's sound field 0x446f4c (release) is the second map row (HandleRecoCmd's base for the sound test). The prototype has no such table. Initialisers generated from the image; guess: the name and the file static */
+static RecoReplyTuple recoReplyTuples[55] = {
+	{"TEAM", 0, "HOLD FIRE", 0, 0, "SND_TEAM_1_WILL_HOLDFIRE", "", 0, 0}, /* 0: 0x446f00 (release) */
+	{"TEAM", 0, "FIRE AT WILL", 0, 0, "SND_TEAM_1_WILL_FIREATWILL", "", 0, 0}, /* 1: 0x446fb0 (release) */
+	{"TEAM", 0, "HOLD POSITION", 0, 0, "SND_TEAM_1_WILL_HOLDPOS", "", 0, 0}, /* 2: 0x447060 (release) */
+	{"TEAM", 0, "FOLLOW", 0, 0, "SND_TEAM1_WILL_FOLLOW", "", 0, 0}, /* 3: 0x447110 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "FRAG", 0, 0}, /* 4: 0x4471c0 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "SMOKE", 0, 0}, /* 5: 0x447270 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "BANG", 0, 0}, /* 6: 0x447320 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "H E", 0, 0}, /* 7: 0x4473d0 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "FRAG TWO", 0, 0}, /* 8: 0x447480 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "SMOKE TWO", 0, 0}, /* 9: 0x447530 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "H E TWO", 0, 0}, /* 10: 0x4475e0 (release) */
+	{"TEAM", 0, "DEPLOY", 0, 0, "", "SATCHEL", 0, 0}, /* 11: 0x447690 (release) */
+	{"ABLE", 0, "HOLD FIRE", 0, 0, "SND_ABLE_1_WILL_HOLDFIRE", "", 0, 0}, /* 12: 0x447740 (release) */
+	{"ABLE", 0, "FIRE AT WILL", 0, 0, "SND_ABLE_1_WILL_FIREATWILL", "", 0, 0}, /* 13: 0x4477f0 (release) */
+	{"ABLE", 0, "FOLLOW", 0, 0, "SND_ABLE1_WILL_FOLLOW", "", 0, 0}, /* 14: 0x4478a0 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "FRAG", 0, 0}, /* 15: 0x447950 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "SMOKE", 0, 0}, /* 16: 0x447a00 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "BANG", 0, 0}, /* 17: 0x447ab0 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "H E", 0, 0}, /* 18: 0x447b60 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "FRAG TWO", 0, 0}, /* 19: 0x447c10 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "SMOKE TWO", 0, 0}, /* 20: 0x447cc0 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "H E TWO", 0, 0}, /* 21: 0x447d70 (release) */
+	{"ABLE", 0, "DEPLOY", 0, 0, "", "SATCHEL", 0, 0}, /* 22: 0x447e20 (release) */
+	{"BRAVO", 0, "HOLD FIRE", 0, 0, "SND_BRAVO_2_WILL_HOLDFIRE", "", 0, 0}, /* 23: 0x447ed0 (release) */
+	{"BRAVO", 0, "FIRE AT WILL", 0, 0, "SND_BRAVO_2_WILL_FIREATWILL", "", 0, 0}, /* 24: 0x447f80 (release) */
+	{"BRAVO", 0, "HOLD POSITION", 0, 0, "SND_BRAVO_2_WILL_HOLDPOS", "", 0, 0}, /* 25: 0x448030 (release) */
+	{"BRAVO", 0, "FOLLOW", 0, 0, "SND_BRAVO2_WILL_FOLLOW", "", 0, 0}, /* 26: 0x4480e0 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "FRAG", 0, 0}, /* 27: 0x448190 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "SMOKE", 0, 0}, /* 28: 0x448240 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "BANG", 0, 0}, /* 29: 0x4482f0 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "H E", 0, 0}, /* 30: 0x4483a0 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "FRAG TWO", 0, 0}, /* 31: 0x448450 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "SMOKE TWO", 0, 0}, /* 32: 0x448500 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "H E TWO", 0, 0}, /* 33: 0x4485b0 (release) */
+	{"BRAVO", 0, "DEPLOY", 0, 0, "", "SATCHEL", 0, 0}, /* 34: 0x448660 (release) */
+	{"", 0, "HOLD FIRE", 0, 0, "", "", 0, 0}, /* 35: 0x448710 (release) */
+	{"", 0, "FIRE AT WILL", 0, 0, "", "", 0, 0}, /* 36: 0x4487c0 (release) */
+	{"", 0, "HOLD POSITION", 0, 0, "", "", 0, 0}, /* 37: 0x448870 (release) */
+	{"", 0, "FOLLOW", 0, 0, "", "", 0, 0}, /* 38: 0x448920 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "FRAG", 0, 0}, /* 39: 0x4489d0 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "SMOKE", 0, 0}, /* 40: 0x448a80 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "BANG", 0, 0}, /* 41: 0x448b30 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "H E", 0, 0}, /* 42: 0x448be0 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "FRAG TWO", 0, 0}, /* 43: 0x448c90 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "SMOKE TWO", 0, 0}, /* 44: 0x448d40 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "H E TWO", 0, 0}, /* 45: 0x448df0 (release) */
+	{"", 0, "DEPLOY", 0, 0, "", "SATCHEL", 0, 0}, /* 46: 0x448ea0 (release) */
+	{"", 0, "", 0, 0, "", "FRAG", 0, 0}, /* 47: 0x448f50 (release) */
+	{"", 0, "", 0, 0, "", "SMOKE", 0, 0}, /* 48: 0x449000 (release) */
+	{"", 0, "", 0, 0, "", "BANG", 0, 0}, /* 49: 0x4490b0 (release) */
+	{"", 0, "", 0, 0, "", "H E", 0, 0}, /* 50: 0x449160 (release) */
+	{"", 0, "", 0, 0, "", "FRAG TWO", 0, 0}, /* 51: 0x449210 (release) */
+	{"", 0, "", 0, 0, "", "SMOKE TWO", 0, 0}, /* 52: 0x4492c0 (release) */
+	{"", 0, "", 0, 0, "", "H E TWO", 0, 0}, /* 53: 0x449370 (release) */
+	{"", 0, "", 0, 0, "", "SATCHEL", 0, 0}, /* 54: 0x449420 (release) */
+};
+
 /* @socom-skeleton stub team_table */
 TEAM_TABLE team_table[11] = {{{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)1, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)2, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)3, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)29, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)28, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)31, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)26, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)25, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)24, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)17, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, (FIRETEAM)32, 0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}};
 
@@ -189,6 +248,12 @@ int recoGetDownSubjectNum;
 /* @socom-skeleton stub recoHack__10OrdersMenu */
 OrdersMenu *OrdersMenu::recoHack;
 
+/* 0x48d2cc (release): the index of the first reply tuple in tuples, set by SetupTuples in single player (0x179f70 (release)); HandleRecoCmd takes a tuple from it on as a reply (0x175e74 (release)). No mark: the data map counts this word inside recoHack's row (0x48d2c8 (release), 4..12 bytes). guess: the name and the file static */
+static int recoReplyFirst;
+
+/* release 0x48d2d0: new; whether the reply tuples were registered: set by SetupTuples in single player, cleared in a network game (0x179f78, 0x17a0ac (release)), tested by HandleRecoCmd (0x175e84 (release)); a byte. guess: the name and the file static */
+static bool recoReplyActive;
+
 /* @socom-skeleton stub cmd_table */
 CMD_TABLE *cmd_table;
 
@@ -200,6 +265,9 @@ static int n_cmds;
 
 /* @socom-skeleton stub g_FlashGlow */
 static unsigned char g_FlashGlow;
+
+/* release 0x48d2e4: new; HandlePad's push-to-talk flag (guess: the name and a file static: only HandlePad reads and writes it, 0x174e9c .. 0x175b90 (release)) */
+static bool pttPushed;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
@@ -240,13 +308,18 @@ int orders_team_by_index(int index)
 	return -1;
 }
 
-void orders_close(OrdersMenu *menu)
+void orders_close(OrdersMenu *menu, bool sound)
 {
+	/* the release's Disable passes its new parameter here: no close sound without it
+	 * (0x176c94 (release)) */
 	theMission.m_messenger.m_bEnabled = true;
 	theMission.m_ammoMessenger.m_bEnabled = true;
 	ftsGetPlayer()->CacheReticuleSeal(false);
 	recoStopRecognizing();
-	menu->PlayScrollSound();
+
+	if (sound)
+		menu->PlayScrollSound();
+
 	menu->m_was_PTT = menu->m_no_menu;
 	static_cast<CSealCtrl *>(ftsGetPlayer()->m_control)->SetMenuState(stateNone);
 	menu->m_list.Off();
@@ -365,7 +438,11 @@ CMD_TABLE::~CMD_TABLE()
 	}
 }
 
+/* release 0x489140: deviating; __vt__12C2DOrderItem (emitted here; the class is hud.h's): C2D's new slot +0x20 (SetNode), every later slot one further */
+/* release 0x173940: new; C2D::SetNode, the empty base of C2D's new slot +0x20 (guess: the name, name sheet row 4), defined inline in ztwod.h (zTwoD) and emitted in this unit among the C2D inline defaults */
+
 /* @socom-skeleton stub Draw__12C2DOrderItemFPQ23zdb7CCamera */
+/* release 0x17b920: deviating; source unchanged; SetTrans one slot further (C2D's SetNode) */
 void C2DOrderItem::Draw(zdb::CCamera *camera)
 {
 	/* 0x17c3a0: highlighted: the glow frame (10 px around the item, its active texture) is
@@ -392,6 +469,7 @@ void C2DOrderItem::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub HandleMoving__12C2DOrderItemFf */
+/* release 0x17b5c0: deviating; compiler only; the float conversions inline (cvt.w.s) instead of fptosi calls */
 void C2DOrderItem::HandleMoving(float dT)
 {
 	/* 0x17bfb0: slide towards the target over m_speed seconds (hidden: jump there). Arrived:
@@ -460,6 +538,7 @@ void C2DOrderItem::HandleMoving(float dT)
 }
 
 /* @socom-skeleton stub SetTrans__12C2DOrderItemFf */
+/* release 0x17b550: deviating; source unchanged; SetTrans one slot further (C2D's SetNode) */
 void C2DOrderItem::SetTrans(float trans)
 {
 	/* 0x17bf40: the text, the arrow and the plate */
@@ -469,23 +548,26 @@ void C2DOrderItem::SetTrans(float trans)
 }
 
 /* @socom-skeleton stub Tick__12C2DOrderItemFf */
+/* release 0x17b1c0: deviating; the blink lasts twice m_speed and then slides to the second leg's target; a new state 3 slides at half speed (jump table @6670 0x460580 (release), states -5..3) */
 void C2DOrderItem::Tick(float dT)
 {
 	/* 0x17bbf0 (jump table 0x448ce0, states -5..2): -5 blink (the chosen item flashes
 	 * numBlinkenLights times over m_speed, then shows), -4 slide then take the second leg's
 	 * target and state, -3 appear after m_speed (dim), -2 hidden, -1 slide while fading out,
 	 * 0 slide, 1 the highlighted item pulses (trans 90..128), 2 dim. The text follows the
-	 * plate (12.4 fixed point) */
+	 * plate (12.4 fixed point). 0x17b1c0 (release): -5 blinks for 2 x m_speed, then the item
+	 * takes the second leg's target (state 3 is stored first and overwritten by the target's
+	 * 0: ELF quirk kept) and shows; 3 slides at half speed */
 	switch (m_state)
 	{
 	case -5:
 		m_time += dT;
 
-		if (!(m_time <= m_speed)) /* 0x17be3c c.le.s */
+		if (!(m_time <= 2.0f * m_speed)) /* 0x17b430 (release) c.le.s */
 		{
-			m_state = 0;
+			m_state = 3;
+			orders_item_target(this, m_target_x2, m_target_y2);
 			SetTrans(128.0f);
-			m_time = 0.0f;
 		}
 		else
 		{
@@ -584,6 +666,10 @@ void C2DOrderItem::Tick(float dT)
 		SetTrans(75.0f);
 		break;
 
+	case 3: /* new (0x17b2a0 (release)) */
+		HandleMoving(0.5f * dT);
+		break;
+
 	default:
 		break;
 	}
@@ -594,6 +680,7 @@ void C2DOrderItem::Tick(float dT)
 }
 
 /* @socom-skeleton stub RefreshContext__10OrdersMenuFP9CMD_TABLE */
+/* release 0x17a4a0: deviating; the vote list only for CMD_VOTE_OFF, its entries "<name> - OFF / ON" with a vote or rescind explanation (the vote lookup waits for zFTS); line tags 289; data new 0x460518, 0x460520, 0x460530, 0x460558, 0x460560 (release), removed "Cast vote on this player" 0x448cc0 */
 void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 {
 	/* 0x17b000: the order's context (third) column, rebuilt from the world: LASETARGET the
@@ -655,9 +742,9 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 				crosshairs = false;
 				n++;
 				CSubMenu *sub = cmd->submenu;
-				sub->m_display = _strdup("Cross hairs", "orders.cpp", 182);
+				sub->m_display = _strdup("Cross hairs", "orders.cpp", 289) /* was 182 */;
 				sub->m_data = orders_loc_data(i->m_loc);
-				sub->m_explanation = _strdup("EXECUTE ORDER AT THE CROSSHAIRS", "orders.cpp", 182);
+				sub->m_explanation = _strdup("EXECUTE ORDER AT THE CROSSHAIRS", "orders.cpp", 289) /* was 182 */;
 				break;
 			}
 		}
@@ -694,9 +781,9 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 				continue;
 
 			CSubMenu *sub = &cmd->submenu[n++];
-			sub->m_display = _strdup(UILaseNames[name], "orders.cpp", 182);
+			sub->m_display = _strdup(UILaseNames[name], "orders.cpp", 289) /* was 182 */;
 			sub->m_data = orders_loc_data(i->m_loc);
-			sub->m_explanation = _strdup("LASE AT THIS TARGET", "orders.cpp", 182);
+			sub->m_explanation = _strdup("LASE AT THIS TARGET", "orders.cpp", 289) /* was 182 */;
 		}
 		break;
 	}
@@ -735,9 +822,9 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 		if (crosshairs)
 		{
 			CSubMenu *sub = &cmd->submenu[n++];
-			sub->m_display = _strdup("crosshairs", "orders.cpp", 182);
+			sub->m_display = _strdup("crosshairs", "orders.cpp", 289) /* was 182 */;
 			sub->m_data = (void *)(uintptr_t)(u32)aim;
-			sub->m_explanation = _strdup("EXECUTE ORDER AT THE CROSSHAIRS", "orders.cpp", 182);
+			sub->m_explanation = _strdup("EXECUTE ORDER AT THE CROSSHAIRS", "orders.cpp", 289) /* was 182 */;
 		}
 
 		for (CAiMap::names::iterator i = navs.begin(); i != navs.end(); ++i)
@@ -746,9 +833,9 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 				continue;
 
 			CSubMenu *sub = &cmd->submenu[n++];
-			sub->m_display = _strdup(i->m_name, "orders.cpp", 182);
+			sub->m_display = _strdup(i->m_name, "orders.cpp", 289) /* was 182 */;
 			sub->m_data = orders_loc_data(i->m_loc);
-			sub->m_explanation = _strdup("EXECUTE ORDER AT THIS NAV POINT", "orders.cpp", 182);
+			sub->m_explanation = _strdup("EXECUTE ORDER AT THIS NAV POINT", "orders.cpp", 289) /* was 182 */;
 		}
 		break;
 	}
@@ -793,22 +880,27 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 
 			EQUIP_ITEM item = CSealCtrlAi::aiDeployList[i];
 			CSubMenu *sub = &cmd->submenu[n++];
-			sub->m_display = _strdup(CZWeapon::GetWeaponUIName(item), "orders.cpp", 182);
+			sub->m_display = _strdup(CZWeapon::GetWeaponUIName(item), "orders.cpp", 289) /* was 182 */;
 			sub->m_data = (void *)(uintptr_t)(u8)item;
-			sub->m_explanation = _strdup("DEPLOY THIS WEAPON", "orders.cpp", 182);
+			sub->m_explanation = _strdup("DEPLOY THIS WEAPON", "orders.cpp", 289) /* was 182 */;
 		}
 
 		delete[] allowed;
 		break;
 	}
 
-	case CMD_VOTE_ON:
 	case CMD_VOTE_OFF:
 	{
 		/* 0x17b8b4 (multiplayer, untested): an entry per other entity sharing a team bit
 		 * with the player and without team bit 0x20000 (the dead), its display name, its
 		 * node's name as the data (ScrollForward looks the entity up by it), "Cast vote on
-		 * this player". ELF quirk kept: the entity is read as a seal without a NULL test */
+		 * this player". ELF quirk kept: the entity is read as a seal without a NULL test.
+		 * 0x17a4a0 (release): only CMD_VOTE_OFF; each entry reads "<name> - OFF" with "VOTE
+		 * THIS PLAYER OUT", or, when the player's persona has voted against it already,
+		 * "<name> - ON" with "RESCIND VOTE AGAINST THIS PLAYER"; the name is cut to 9
+		 * characters. The vote lookup is CZPersonaState::GetVote (0x20b140 (release), zFTS,
+		 * not written yet): "no vote" stands in. The two 64-byte buffers start as copies of
+		 * zeroed templates 0x4a1e90 / 0x4a1ed0 (release, .bss) */
 		CZSealBody *me = ftsGetPlayer();
 		int count = 0;
 
@@ -840,11 +932,24 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 				continue;
 
 			CZSealBody *seal = (u8)e->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(e) : NULL;
+			/* release 0x4a1e90: new; the zeroed template of the entry's text (64 bytes, .bss) */
+			char line[64] = {};
+			/* release 0x4a1ed0: new; the zeroed template of the cut name (64 bytes, .bss) */
+			char name[64] = {};
+			bool voted = false; /* port: stand-in for CZPersonaState::GetVote (above) */
+			sprintf(name, "%s", seal->m_display_name);
+			name[9] = '\0';
+
+			if (!voted)
+				sprintf(line, "%s - %s", name, "OFF");
+			else
+				sprintf(line, "%s - %s", name, "ON");
+
 			CSubMenu *sub = &cmd->submenu[n++];
 			char *node = seal->m_node->m_name;
-			sub->m_display = _strdup(seal->m_display_name, "orders.cpp", 182);
+			sub->m_display = _strdup(line, "orders.cpp", 289); /* was 182 */
 			sub->m_data = node;
-			sub->m_explanation = _strdup("Cast vote on this player", "orders.cpp", 182);
+			sub->m_explanation = _strdup(!voted ? "VOTE THIS PLAYER OUT" : "RESCIND VOTE AGAINST THIS PLAYER", "orders.cpp", 289);
 		}
 
 		break;
@@ -952,6 +1057,7 @@ void OrdersMenu::SetupTuple(int col, int index, const char *subject, const char 
 }
 
 /* @socom-skeleton stub SetupTuples__10OrdersMenuFi */
+/* release 0x1790c0: deviating; in single player the column's entries of the new reply table 0x446f00 (release) follow as voice tuples (column 0 entries 0..34, column 1 35..46, column 2 47..54), their start index and the flag 0x48d2d0 (release) set, the flag cleared in a network game; the surrender pair now counts two subject numbers; team 32 is commandable only when the HUD owner is the player */
 void OrdersMenu::SetupTuples(int col)
 {
 	/* 0x179da0: the voice grammar for the column (all teams, or the chosen team), and - for
@@ -1191,7 +1297,7 @@ void OrdersMenu::SetupTuples(int col)
 				num_commandable_teams++;
 				team->has_command = true;
 			}
-			else if ((u32)team->team == 32 && theNetwork.m_bNetwork)
+			else if ((u32)team->team == 32 && theNetwork.m_bNetwork && CHUD::GetHUDOwner() == ftsGetPlayer()) /* the owner test new (0x179d70 (release)) */
 			{
 				subjnum++;
 				team->has_command = true;
@@ -1219,13 +1325,53 @@ void OrdersMenu::SetupTuples(int col)
 		recoGetDownSubjectNum = subjnum + 1;
 		SetupTuple(col, n + 1, recoGetDownWordString, "", "", recoGetDownWordID, -1, -1, subjnum + 1, 0, 0, true, NULL, CMD_UNKNOWN, NULL);
 		n += 2;
+		subjnum += 2; /* new (0x179f4c (release)) */
 	}
+
+	/* 0x179f5c (release): in single player the column's reply entries follow (each its own
+	 * subject number, sent without a unit or an order); HandleRecoCmd answers them from
+	 * recoReplyFirst on */
+	if (!theNetwork.m_bNetwork)
+	{
+		recoReplyFirst = n;
+		recoReplyActive = true;
+		int first = 0;
+		int last = 0;
+
+		if (col == 2)
+		{
+			first = 47;
+			last = 55;
+		}
+		else if (col == 1)
+		{
+			first = 35;
+			last = 47;
+		}
+		else if (col == 0)
+			last = 35;
+
+		for (int i = first; i < last; i++)
+		{
+			RecoReplyTuple *reply = &recoReplyTuples[i];
+			reply->subjectID = recoGetWordID(reply->subject);
+			reply->verbID = recoGetWordID(reply->verb);
+			reply->objectID = recoGetWordID(reply->object);
+			SetupTuple(col, n, reply->subject, reply->verb, reply->object, reply->subjectID, reply->verbID, reply->objectID, subjnum, 0, 0, true, NULL, CMD_UNKNOWN, NULL);
+			n++;
+			reply->snum = subjnum;
+			subjnum++;
+		}
+	}
+	else
+		recoReplyActive = false;
 
 	num_tuples = n;
 	EnableTuples(col);
 }
 
 /* @socom-skeleton stub SetupTeamDisplay__10OrdersMenuFv */
+/* release 0x178be0: deviating; source unchanged; the items' calls one slot further (C2D's SetNode), the conversion inline */
 void OrdersMenu::SetupTeamDisplay()
 {
 	/* 0x1798c0: the team column: the first commandable team slides in from the left edge
@@ -1293,6 +1439,7 @@ void OrdersMenu::SetupTeamDisplay()
 }
 
 /* @socom-skeleton stub SetupCommandDisplay__10OrdersMenuFv */
+/* release 0x178510: deviating; the SOP rows' text is the cmdtable explanation and their explanation the persona's message; the items' calls one slot further, the conversions inline */
 void OrdersMenu::SetupCommandDisplay()
 {
 	/* 0x1792c0: the order column for the chosen team: the cmdtable orders offered to its
@@ -1375,11 +1522,16 @@ void OrdersMenu::SetupCommandDisplay()
 			orders_item_load(item, ui.c_str(), text, m_ordersfont, x);
 			item->m_Explanation = cmd->explanation;
 		}
+		else if (command >= CMD_SOP1 && command < CMD_TAUNT1)
+		{
+			/* 0x178848 (release): the SOP rows show the cmdtable explanation as their text and
+			 * the persona's message as their explanation (the prototype showed the message) */
+			sprintf(cmd->display, "%s", CZPersonaState::GetSOUPString(ftsGetPlayer(), command - CMD_SOP1));
+			orders_item_load(item, cmd->explanation, text, m_ordersfont, x);
+			item->m_Explanation = cmd->display;
+		}
 		else
 		{
-			if (command >= CMD_SOP1 && command < CMD_TAUNT1)
-				sprintf(cmd->display, "%s", CZPersonaState::GetSOUPString(ftsGetPlayer(), command - CMD_SOP1));
-
 			orders_item_load(item, cmd->display, text, m_ordersfont, x);
 			item->m_Explanation = cmd->explanation;
 		}
@@ -1396,6 +1548,7 @@ void OrdersMenu::SetupCommandDisplay()
 }
 
 /* @socom-skeleton stub SetupContextDisplay__10OrdersMenuFb */
+/* release 0x178100: deviating; source unchanged; the items' calls one slot further (C2D's SetNode), the conversions inline */
 unsigned char OrdersMenu::SetupContextDisplay(bool show)
 {
 	/* 0x178eb0: the context column of the chosen order (show): its entries one row apart,
@@ -1458,6 +1611,7 @@ unsigned char OrdersMenu::SetupContextDisplay(bool show)
 }
 
 /* @socom-skeleton stub __ct__10OrdersMenuFv */
+/* release 0x177310: deviating; compiler only; the text offset's conversion inline (cvt.w.s) instead of a call of fptosi */
 OrdersMenu::OrdersMenu()
 {
 	/* 0x1780c0: the layout and sounds from orders.rdr (theMission.m_ordersRdr), the team
@@ -1618,7 +1772,7 @@ void OrdersMenu::Enable()
 
 	if (num_commandable_teams <= 0)
 	{
-		orders_close(this);
+		orders_close(this, true);
 		return;
 	}
 
@@ -1663,13 +1817,15 @@ void OrdersMenu::Enable()
 }
 
 /* @socom-skeleton stub Disable__10OrdersMenuFv */
-void OrdersMenu::Disable()
+/* release 0x176c50: deviating; a parameter: the close sound only when set (CHUD::ReInit_Uninit passes 0, 0x3db1f0 (release)) */
+void OrdersMenu::Disable(bool sound)
 {
 	/* 0x177a20 (CHUD::ReInit_Uninit): closed at once */
-	orders_close(this);
+	orders_close(this, sound);
 }
 
 /* @socom-skeleton stub ClearText__10OrdersMenuFv */
+/* release 0x176a60: deviating; source unchanged; the items' calls one slot further (C2D's SetNode) */
 void OrdersMenu::ClearText()
 {
 	/* 0x177830 (CHUD::ReInit_Uninit): the items' texts and explanations, the orders' context
@@ -1710,6 +1866,7 @@ void OrdersMenu::ClearText()
 }
 
 /* @socom-skeleton stub Load__10OrdersMenuFffff */
+/* release 0x176a20: deviating; compiler only; the four conversions inline (cvt.w.s) instead of fptosi calls */
 void OrdersMenu::Load(float topx, float topy, float botx, float boty)
 {
 	/* 0x1777c0 (CHUD::Init): the menu's screen rectangle */
@@ -1720,6 +1877,7 @@ void OrdersMenu::Load(float topx, float topy, float botx, float boty)
 }
 
 /* @socom-skeleton stub LoadTextures__10OrdersMenuFPQ23zdb6CWorldP7C2DFont */
+/* release 0x176500: deviating; source unchanged; the items' calls one slot further (C2D's SetNode) */
 void OrdersMenu::LoadTextures(zdb::CWorld *, C2DFont *font)
 {
 	/* 0x1772a0 (CHUD::Init): the menu list joins the HUD (its draw phase by texture), every
@@ -1771,6 +1929,7 @@ void OrdersMenu::LoadTextures(zdb::CWorld *, C2DFont *font)
 }
 
 /* @socom-skeleton stub HandleRecoCmd__10OrdersMenuFiiiiPc */
+/* release 0x175d80: deviating; a tuple from the reply table 0x446f00 (release) on (while 0x48d2d0 (release) is set) is answered instead of ordered: the entry's sound (its name at +0x4c, 0x446f4c (release)) or its unit's response, then an open menu collapses; the recognizer restarts (after an unknown triple, or with nothing taken) only while the menu is open */
 void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *text)
 {
 	/* 0x176e60 (voice recognition: Tick / HandlePad): the recognized words fill the menu's
@@ -1779,7 +1938,15 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 	   word scrolls its column forward when it fits; without it, "surrender" / "get down" to
 	   the subject column make an AI event (10 / 11) at the player (22500 range squared,
 	   0.5 s), else the selection follows the words and a complete order is confirmed and
-	   issued to its unit. The recognizer restarts unless something was taken. */
+	   issued to its unit. The recognizer restarts unless something was taken.
+	   0x175d80 (release): the restarts only while the menu (m_list) is on; a tuple of the
+	   reply table (SetupTuples, single player) is answered: the entry is found by the
+	   tuple's subject number (columns 0, 1) or object ID (column 2); its sound plays, or,
+	   without one, the unit (column 0: by the subject's first letter, T / A / B the fire
+	   team, Alpha, Bravo; columns 1, 2: the chosen team's) answers; an open menu then
+	   collapses as after a complete order (ScrollForward). No order is issued. ELF quirk
+	   kept: a column 1 tuple has no subject number (SetupTuple sets it in column 0 only), so
+	   there the entry whose number is 0 answers */
 	was_reco_command = 1;
 	s32 col = m_selected_col;
 	s32 a = subject;
@@ -1806,9 +1973,91 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 
 	if (i == num_tuples)
 	{
-		SetupTuples(col);
-		recoStartRecognizing();
+		if (m_list.IsOn()) /* new (0x175e48 (release)) */
+		{
+			SetupTuples(m_selected_col);
+			recoStartRecognizing();
+		}
+
 		return;
+	}
+
+	/* 0x175e74 (release): the reply tuples */
+	if (i >= recoReplyFirst && recoReplyActive)
+	{
+		int first = 0;
+		int last = 0;
+
+		if (col == 2)
+		{
+			first = 47;
+			last = 55;
+		}
+		else if (col == 1)
+		{
+			first = 35;
+			last = 47;
+		}
+		else if (col == 0)
+			last = 35;
+
+		for (int j = first; j < last; j++)
+		{
+			RecoReplyTuple *reply = &recoReplyTuples[j];
+			bool match = false;
+
+			if (col == 0 || col == 1)
+				match = reply->snum == tuples[i].snum;
+			else if (col == 2)
+				match = reply->objectID == tuples[i].objectID;
+
+			if (!match)
+				continue;
+
+			if (reply->sound[0] != '\0')
+			{
+				CSnd *snd = CSnd::GetSoundByName(reply->sound);
+
+				if (snd != NULL)
+					snd->PlaySound(true, NULL, 255);
+			}
+			else
+			{
+				CSealUnit *unit = NULL;
+
+				if (col == 0)
+				{
+					if (reply->subject[0] == 'A')
+						unit = CSealUnit::GetUnitByTeam((u32)FIRETEAM::FT_ALPHA);
+					else if (reply->subject[0] == 'B')
+						unit = CSealUnit::GetUnitByTeam((u32)FIRETEAM::FT_BRAVO);
+					else if (reply->subject[0] == 'T')
+						unit = CSealUnit::GetUnitByTeam((u32)FIRETEAM::FT_FIRETEAM);
+				}
+				else if (col == 1 || col == 2)
+				{
+					/* ELF quirk kept: no test for a chosen team that is not in the table
+					 * (the release reads team_table[-1]) */
+					int t = orders_team_by_index(m_selection[0]);
+					unit = CSealUnit::GetUnitByTeam((u32)team_table[t].team);
+				}
+
+				/* 0x1760b8 (release): the unit answers, CHARACTER_SOUND 54 (CHRSND_NO):
+				 * CSealUnit::PlayUnitResponse (0x2e5150 (release), new, zSeal, not written
+				 * yet) is left out until zSeal provides it */
+				(void)unit;
+			}
+
+			if (m_list.IsOn())
+			{
+				m_shutdown = true;
+				m_fade_time = 4.0f * m_order_speed;
+				AllCollapse(true);
+				orders_play(m_has_complete_sound, m_completeSound);
+			}
+
+			return;
+		}
 	}
 
 	RecoTuple *tuple = &tuples[i];
@@ -1853,7 +2102,7 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 			taken = ScrollForward() != 0;
 		}
 
-		if (!taken)
+		if (!taken && m_list.IsOn()) /* the menu test new (0x1764b0 (release)) */
 			recoStartRecognizing();
 
 		return;
@@ -1947,6 +2196,7 @@ void OrdersMenu::PlayScrollSound()
 }
 
 /* @socom-skeleton stub HandlePad__10OrdersMenuFP4CPadf */
+/* release 0x174e70: deviating; push-to-talk through the new file flag pttPushed, given to theVoice at the end (network, no menu); a closing menu clears it every frame; the collapse fades over 5 x m_order_speed */
 int OrdersMenu::HandlePad(CPad *pad, float dT)
 {
 	/* 0x175ff0 (CHUD::Tick, menu state none or orders): the orders button (TeamCommand):
@@ -1961,6 +2211,12 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	 * there run again); the TeamCommand state is set to pressed again after the press.
 	 * Port deviation: moving up in the first column wraps before the team is tested (the ELF
 	 * tests team_table[-1] first) */
+	/* 0x174e70 (release): push-to-talk goes through the file flag pttPushed: cleared on entry,
+	 * set while the button is held long enough, and copied to theVoice.m_isPushed only at the
+	 * end, in a network game whose player is in no menu (cleared otherwise, and whenever the
+	 * voice's first word has 5 in its low three bits: guess: m_channel); a closing menu clears
+	 * m_isPushed on every frame of its fade; the collapse fades over 5 x m_order_speed */
+	pttPushed = false;
 	bool wasOn = m_list.IsOn();
 	int result = 0;
 
@@ -1975,19 +2231,19 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	if (theNetwork.m_bNetwork)
 	{
 		if ((m_shutdown && m_fade_time < dT) || !(m_circle_down_time <= 10.0f))
-			theVoice.m_isPushed = false;
+			pttPushed = false;
 	}
 
 	if (m_shutdown)
 	{
+		if (theNetwork.m_bNetwork)
+			theVoice.m_isPushed = false; /* both branches of the release's (m_channel & 7) == 5 test store 0 */
+
 		m_fade_time -= dT;
 
 		if (m_fade_time < 0.0f)
 		{
-			if (theNetwork.m_bNetwork)
-				theVoice.m_isPushed = false;
-
-			orders_close(this);
+			orders_close(this, true);
 			pad->Flush();
 			m_shutdown = false;
 			return -1;
@@ -2017,7 +2273,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 			if (button == KEY_UP)
 			{
 				if (theNetwork.m_bNetwork)
-					theVoice.m_isPushed = false;
+					pttPushed = false;
 
 				m_time_since_last_chat += dT;
 			}
@@ -2049,7 +2305,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 					&& (m_time_since_last_chat == 0.0f || !(m_time_since_last_chat <= 2.0f)))
 				{
 					m_time_since_last_chat = 0.0f;
-					theVoice.m_isPushed = true;
+					pttPushed = true;
 				}
 			}
 			else if (button == KEY_RISING)
@@ -2079,7 +2335,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 
 		if ((s8)state[(u8)PAD_BUTTON::PAD_START] != 0)
 		{
-			orders_close(this);
+			orders_close(this, true);
 			SOCOM_PORT_TRACE("ORDERS: menu closed (START)");
 		}
 		else if (state[(u8)PAD_BUTTON::PAD_TRIGGER_L1] == KEY_DOWN && state[(u8)PAD_BUTTON::PAD_RIGHT] == KEY_FALLING)
@@ -2185,14 +2441,21 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 		if (!m_shutdown)
 			m_shutdown = true;
 
-		m_fade_time = 4.0f * m_order_speed;
+		m_fade_time = 5.0f * m_order_speed; /* was 4 (0x175b18 (release)) */
 		AllCollapse(false);
+	}
+
+	if (theNetwork.m_bNetwork) /* 0x175b50 (release) */
+	{
+		bool talk = static_cast<CSealCtrl *>(ftsGetPlayer()->m_control)->GetMenuState() == stateNone;
+		theVoice.m_isPushed = talk && (theVoice.m_channel & 7) != 5 ? pttPushed : false;
 	}
 
 	return result;
 }
 
 /* @socom-skeleton stub RefreshDisplay__10OrdersMenuFv */
+/* release 0x174b60: deviating; compiler only; the float conversions inline (cvt.w.s) instead of fptosi calls */
 unsigned char OrdersMenu::RefreshDisplay()
 {
 	/* 0x175cf0 (ScrollForward, a column entered): column 1 - the orders of the chosen team;
@@ -2267,6 +2530,7 @@ unsigned char OrdersMenu::RefreshDisplay()
 }
 
 /* @socom-skeleton stub AllCollapse__10OrdersMenuFb */
+/* release 0x1748e0: deviating; compiler only; the float conversions inline (cvt.w.s) instead of fptosi calls */
 void OrdersMenu::AllCollapse(bool given)
 {
 	/* 0x175a50: everything folds left and fades (the chosen rows blink when an order was
@@ -2309,6 +2573,7 @@ void OrdersMenu::AllCollapse(bool given)
 }
 
 /* @socom-skeleton stub ScrollForward__10OrdersMenuFv */
+/* release 0x174300: deviating; only CMD_VOTE_OFF is a vote, sent as a toggle of the chosen player's vote (the persona lookup waits for zFTS) */
 unsigned char OrdersMenu::ScrollForward()
 {
 	/* 0x175420: step right. The context column, an order without one, or a taunt (a random
@@ -2383,17 +2648,22 @@ unsigned char OrdersMenu::ScrollForward()
 		int t = orders_team_by_index(m_selection[0]);
 		CSealUnit *unit = t != -1 ? team_table[t].unit : NULL;
 
-		if (unit != NULL || m_command->command == CMD_VOTE_ON || m_command->command == CMD_VOTE_OFF)
+		if (unit != NULL || m_command->command == CMD_VOTE_OFF)
 		{
 			if (m_selected_col == 2)
 				m_submenu = &m_command->submenu[m_selected_row];
 
-			if (m_command->command == CMD_VOTE_ON || m_command->command == CMD_VOTE_OFF)
+			if (m_command->command == CMD_VOTE_OFF)
 			{
 				/* 0x175714 / 0x175794 (multiplayer, untested): the vote against the chosen
 				 * player (the context entry's data is its entity name) goes to its client.
 				 * ELF quirks kept: VOTE_OFF sends a vote of 1 too; the named entity is not
-				 * tested for being a seal before its id is read */
+				 * tested for being a seal before its id is read.
+				 * 0x1745d0 (release): only CMD_VOTE_OFF is a vote, and it toggles: the vote
+				 * sent is whether the chosen player's persona has no vote yet
+				 * (!CZPersonaState::GetVote(voted +0xee8 (release)), 0x20b140 (release),
+				 * zFTS's new function, guess: the name, new-function-names-2.md row 306), not
+				 * written yet: the prototype's true stands in */
 				CZSealBody *me = ftsGetPlayer();
 				const char *name = m_submenu != NULL ? (const char *)m_submenu->m_data : NULL;
 
@@ -2450,6 +2720,7 @@ unsigned char OrdersMenu::ScrollForward()
 }
 
 /* @socom-skeleton stub ScrollBack__10OrdersMenuFv */
+/* release 0x173d20: deviating; source unchanged; the items' calls one slot further (C2D's SetNode), the conversions inline */
 void OrdersMenu::ScrollBack()
 {
 	/* 0x174e40: step left; out of the first column the menu closes (fold, 3 x order_speed).
@@ -2555,6 +2826,7 @@ void OrdersMenu::ScrollBack()
 }
 
 /* @socom-skeleton stub Tick__10OrdersMenuFf */
+/* release 0x173a10: deviating; source unchanged; the items' calls one slot further (C2D's SetNode) */
 void OrdersMenu::Tick(float dT)
 {
 	/* 0x174b30: the glow flag flips each frame (the blink); a voice result is handled; in

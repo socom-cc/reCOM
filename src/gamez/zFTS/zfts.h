@@ -167,17 +167,28 @@ public:
 		s32 volume;
 	};
 
-	u8 m_unk_00[9];             /* +0x0: never read or written by the headset code */
+	/* port: the release's layout (56 bytes, ftsGetHeadset 0x30ac7c (release); compile-only here,
+	 * for zFTS to mark, stage4-Apps-FTS-game.md): the three device words at +0x0..+0x8 are
+	 * FindDevice's results (they were never used in the prototype), the byte +0xb is new,
+	 * m_irx is gone. guess: the new names */
+	u32 m_device;               /* +0x0: the lgAud device index (FindDevice; ftsGetHeadset 0x30acbc (release)) */
+	u32 m_format;               /* +0x4: the index of its 16-bit 11025 Hz format */
+	u8 m_channels;              /* +0x8: that format's first byte (1: mono); OpenStream passes it << 16 | 0x10 */
 	u8 m_state;                 /* +0x9: 0 starting, 1 playing, 2 waiting for the IOP, 3 idle, 4 reset */
 	bool m_stop;                /* +0xa: stop the current line */
+	bool m_allLines;            /* +0xb (release): every line plays; cleared by StopCurrent (the player's death), set by the constructor and Flush: while clear only death-damage and +0x21 lines are queued */
 	u32 m_entity;               /* +0xc: the current line's entity */
 	CSnd* m_sound;              /* +0x10: the current line */
 	s32 m_volume;               /* +0x14 */
 	std::vector<u32> m_queue;   /* +0x18 vector_pod<Ui> */
 	std::vector<u32> m_free;    /* +0x24 vector_pod<Ui> */
-	s32 m_irx;                  /* +0x30: the headset IRX's module id (0: none) */
-	Entry* m_entries;           /* +0x34: new[] of 20 */
-	CSndInstance* m_instance;   /* +0x38: the stream playing the current line (disconnected) */
+	Entry* m_entries;           /* +0x30 (release; was +0x34 after m_irx, which the release drops): new[] of 20 */
+	CSndInstance* m_instance;   /* +0x34 (release; was +0x38): the stream playing the current line (disconnected) */
+
+	void StopCurrent();         /* port: release 0x309c50, new (headset.cpp) */
+	void Flush();               /* port: release 0x309a60, new (headset.cpp) */
+	void OpenStream();          /* port: release 0x30aa90, new (headset.cpp) */
+	static bool FindDevice(u32 *device, u32 *format, u8 *channels); /* port: release 0x30ab10, new (headset.cpp) */
 };
 
 enum MISSION_STATE
@@ -453,7 +464,8 @@ public: /* DWARF CMissionObjectiveCam (80 bytes) after the CMissionCam part */
 	u32 m_isSubObjective : 1;
 	u32 m_isCompass : 1;
 	u32 m_bExtraction : 1;
-	u32 m_unused : 28;
+	u32 m_bUncounted : 1;          /* port: bit 4 of +0x40 in the release: CExitState::Init (0x33b400 (release)) leaves such an objective out of the debrief counts; its writer is zFTS's (not found yet). guess: the name */
+	u32 m_unused : 27;
 	std::vector<u32> m_vecLines;   /* +0x44: hudobjectives.rdr LINE_IDS (MSL vector_pod<Ui>) */
 public:
 	CMissionObjectiveCam();

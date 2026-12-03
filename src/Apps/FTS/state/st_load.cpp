@@ -96,65 +96,10 @@ char * CLoadMenu::GetReaderFileName() /* 0x37fdd0 returns the literal at 0x460a2
 }
 
 /* @socom-skeleton stub PrepControls__9CLoadMenuFPQ23zdb16CTextureRelocMgr */
-void CLoadMenu::PrepControls(zdb::CTextureRelocMgr *reloc)
-{
-	/* 0x37fa30: the five bitmaps (loading and launch, each with a glow; the multiplayer
-	 * waiting glow), named textures from the loaded libraries, and the three multiplayer
-	 * text lines in the menu font, hidden. Each gets its own backplane node. CLoadState::
-	 * Tick shows bitmaps 0 and 1; MyTick pulses 1, 3 and 4. */
-	static const char* const names[5] =
-	{
-		"Menu220_loading_loadingnormal.tif",
-		"Menu210_Loading_LoadingGlow.tif",
-		"Menu214_loadingnormal.tif",
-		"Menu215_loading_launchglow.tif",
-		"Menu213_LoadingMP_WaitingGlow.tif",
-	};
-
-	m_pulseTime = 0.0f;
-
-	for (s32 i = 0; i < 5; i++)
-	{
-		zdb::CTexHandle* handle = PrepTexture(names[i], reloc);
-		m_bitmaps[i].C2DBitmap::Load(0.0f, 0.0f, i < 2 ? 256.0f : 128.0f, 60.0f, handle);
-
-		if (i < 2)
-			AddNode(&m_bitmaps[i], reloc)->SetPosition(189.0f, 370.53f, 0.0f);
-		else
-			AddNode(&m_bitmaps[i], reloc)->SetPosition(282.0f, 369.600007f /* 0x43b8cccd */, 0.0f);
-	}
-
-	static const f32 lines[3][3] = /* scale, x, y */
-	{
-		{ 1.5f, 10.0f, 10.0f },
-		{ 1.5f, 150.0f, 320.0f },
-		{ 1.0f, 150.0f, 340.0f },
-	};
-
-	for (s32 i = 0; i < 3; i++)
-	{
-		m_text[i].SetFont(&_font);
-		m_text[i].m_scale = lines[i][0];
-		m_text[i].SetString("XXX");
-		AddNode(&m_text[i], reloc)->SetPosition(lines[i][1], lines[i][2], 0.0f);
-		m_text[i].Off();
-	}
-}
+/* release: removed; slot +0x14 of the CLoadMenu table holds CGameMenu's PrepControls: the five loading bitmaps and the three multiplayer lines are gone, with their names 0x460920, 0x460950, 0x460970, 0x460990, 0x4609b0 and the "XXX" 0x4609d8 */
 
 /* @socom-skeleton stub MyTick__9CLoadMenuFf */
-void CLoadMenu::MyTick(float dT)
-{
-	/* 0x37f940: the three glow images pulse together, alpha 32 (1 + sin(pi t)), once a second */
-	m_pulseTime += dT;
-
-	if (!(m_pulseTime <= 1.0f))
-		m_pulseTime -= 1.0f;
-
-	f32 alpha = (64.0f * (1.0f + sinf((3.14159275f /* 0x40490fdb */ * m_pulseTime) / 1.0f))) / 2.0f;
-	m_bitmaps[1].SetTrans(alpha);
-	m_bitmaps[3].SetTrans(alpha);
-	m_bitmaps[4].SetTrans(alpha);
-}
+/* release: removed; slot +0xc holds CGameMenu's MyTick (no glow pulse) */
 
 /* @socom-skeleton stub __ct__10CLoadStateFv */
 CLoadState::CLoadState()
@@ -171,6 +116,7 @@ CLoadState::CLoadState()
 }
 
 /* @socom-skeleton stub __dt__10CLoadStateFv */
+/* release 0x39b990: deviating; source unchanged; the load menu's table at +0x88c (was +0x884) */
 CLoadState::~CLoadState()
 {
 	/* 0x37f7b0: the load menu (virtual deleting dtor) and the e3config table */
@@ -186,12 +132,17 @@ CLoadState::~CLoadState()
 }
 
 /* @socom-skeleton body Init__10CLoadStateFv */
+/* release 0x39b750: deviating; the load menu a bare CGameMenu; a network game updates the local persona unless joining late and clears the remote guy list (waits for zFTS); the config parsed from the mission's mpconfig.rdr (no e3config.rdr, @3542 0x4608f0 removed); a network client whose database differs from the mission's aborts to dlgNetError.rdr */
 bool CLoadState::Init()
 {
 	/* 0x37f550: hold the mission's loading-screen library, build the load screen
 	 * (dlgLoad.rdr with run/ldzanim.zar) and read e3config.rdr. A network game takes the
 	 * net error handler, drops the bomb and resets its round flags (not ready); a late
-	 * joining client goes to the game's loading state. */
+	 * joining client goes to the game's loading state. 0x39b750 (release): the config is
+	 * CMission's mpconfig.rdr reader (theMission +0x5c0 (release), read by CMission::Init
+	 * 0x1fb88c (release) and never freed; zFTS, not written yet: this state reads and frees
+	 * the file itself as a stand-in). A networked game whose mission database is not the
+	 * selected one ends in dlgNetError.rdr (AbortLoad inline). */
 	m_abort = false;
 	theGame.m_maxtick = 0.0f;
 	const char* library = theMission.m_strLoadingScrLib.c_str();
@@ -223,11 +174,18 @@ bool CLoadState::Init()
 		net->m_bdown = false;
 		net->m_was_late_joiner = false;
 		net->MyMinorGameState(CZNetGame::MP_MINOR_NOTREADY);
+
+		if (!net->m_late_joiner) /* 0x39b868 (release) */
+			CZPersonaState::UpdateLocalPersona();
+
 		net->m_am_a_ghost = false;
 		net->m_ghost_ok = false;
+		/* 0x39b880 (release): then 0x206dd0 (release), zFTS's new CZSealState function that
+		 * empties the remote guy list (ClearRemoteGuyList; name: the user's decision, row
+		 * 61), not written yet: the call waits */
 	}
 
-	if (CRdrFile* config = zrdr_read("e3config.rdr", NULL, 0))
+	if (CRdrFile* config = zrdr_read("mpconfig.rdr", NULL, 0)) /* port: stand-in for theMission's mpconfig.rdr reader (above) */
 	{
 		m_e3config = new CE3Config();
 		m_e3config->Parse(config);
@@ -241,19 +199,18 @@ bool CLoadState::Init()
 		recoInit();
 
 	zVid_Sync0();
+
+	if (theNetwork.m_bNetwork && strcmp(theMission.m_database, GetDatabase()) != 0) /* 0x39b924 (release) */
+	{
+		strncpy(theGame.m_menuState.m_DefaultMenu, "dlgNetError.rdr", 64);
+		m_abort = true;
+	}
+
 	return true;
 }
 
-/* port: file-local helper, not an ELF function - CLoadState::Tick enables or disables the
- * five load-screen bitmaps one by one through their vtables (C2D::Enable, slot +0x14);
- * bit i of the mask enables bitmap i */
-static void ShowLoadBitmaps(CLoadMenu *menu, u32 mask)
-{
-	for (s32 i = 0; i < 5; i++)
-		menu->m_bitmaps[i].Enable((mask >> i) & 1);
-}
-
 /* @socom-skeleton body Tick__10CLoadStateFf */
+/* release 0x39ae80: deviating; no load-screen bitmaps and no multiplayer text lines (@3468 0x460880, @3469 0x460888, @3470 0x460890 removed); the host sets only the clock's game time (the release's clock has no saved copy); SetE3RoundCount(0) at the start; a late joiner sent back to the menus aborts to dlgNetError.rdr (its return to the lobby gone: @3473 0x4608c0 "dlgGameLobby.rdr" removed), a failed ghost join to dlgNetAbandoned.rdr; a former late joiner aborts when the game is over or back in the menus */
 bool CLoadState::Tick(float dT)
 {
 	/* 0x37e940: start CCoreState::Load (its thread) once, fade the load screen in, and when
@@ -263,7 +220,9 @@ bool CLoadState::Tick(float dT)
 	 * the mission's game type, time and rounds from e3config.rdr and starts loading at
 	 * once, a client waits for the loading state; after the load the seals are made, the
 	 * start flag waits for every persona, and a late joiner joins (or becomes a ghost, or
-	 * goes back to the lobby / the net error dialog). The fade-out waits for m_bdown. */
+	 * goes back to the lobby / the net error dialog). The fade-out waits for m_bdown.
+	 * 0x39ae80 (release): the load screen is the design's alone (no bitmaps, no client count
+	 * or WAITING lines); see the comments at the changed places. */
 	CInput::Tick(dT);
 
 	if (m_abort && (!theGame.m_coreState.m_loadstarted || !theGame.m_coreState.m_loading))
@@ -279,8 +238,6 @@ bool CLoadState::Tick(float dT)
 
 		if (theGame.m_coreState.m_loadstarted)
 		{
-			ShowLoadBitmaps(m_menu, 0x03);
-
 			if (!m_fadedown && !theGame.m_coreState.m_loading)
 			{
 				m_fadedown = true;
@@ -289,45 +246,23 @@ bool CLoadState::Tick(float dT)
 		}
 		else
 		{
-			char text[64];
-			sprintf(text, "%d", theNetwork.zNetGetValidGameClientCount());
-			m_menu->m_text[0].SetString(text);
-			m_menu->m_text[0].Update();
-			m_menu->m_text[0].On();
-
 			if (theNetwork.m_bSessionMaster)
 			{
-				ShowLoadBitmaps(m_menu, 0x0c);
 				CSaferStr key;
 				key = database;
 				net->m_game_type = m_e3config->m_mission_players[key].m_game_type;
 				key = database;
 				s32 seconds = m_e3config->m_mission_players[key].m_game_time;
-
-				if (net->m_clock.m_max_game_time == 0)
-					net->m_clock.m_save_max_game_time = seconds * 1000;
-
+				/* 0x39aff8 (release): one store, to the clock's first word (net +0xb4 (release),
+				 * where SetMpStatUiVars' clock calls point): m_max_game_time. The release's
+				 * CNetClock has no m_save_max_game_time (GetTimeInRoundSec reads +8, was +0xc;
+				 * GetTimeInGameSec +0x10, was +0x14), so neither its test nor its store is left */
 				net->m_clock.m_max_game_time = seconds * 1000;
 				key = database;
 				net->m_max_round_count = m_e3config->m_mission_players[key].m_round_count;
 				net->MPMajorGameState(CZNetGame::MP_MAJOR_LOADING);
 				net->ResetScores();
 				CZGameState::UpdateLocalGame(net);
-			}
-			else
-			{
-				ShowLoadBitmaps(m_menu, 0x10);
-
-				if (database == NULL || *database == '\0')
-				{
-					/* the ELF tests the first character of each literal before showing it */
-					m_menu->m_text[1].SetString("WAITING");
-					m_menu->m_text[1].Update();
-					m_menu->m_text[1].On();
-					m_menu->m_text[2].SetString("HOST SELECTING MISSION");
-					m_menu->m_text[2].Update();
-					m_menu->m_text[2].On();
-				}
 			}
 
 			if (net->m_mp_major_game_state == CZNetGame::MP_MAJOR_LOADING)
@@ -353,18 +288,12 @@ bool CLoadState::Tick(float dT)
 		m_fadedown = true;
 		m_time_elapsed = 0.0f;
 	}
-	else if (!m_fadeup)
+	else if (!m_fadeup && !m_voiceover_started && !m_fadedown)
 	{
-		if (!m_voiceover_started && !m_fadedown)
-		{
-			m_voiceover_started = true;
-			CSnd::UnloadAllSounds();
-			m_waiting_for_x = false;
-			ShowLoadBitmaps(m_menu, 0x03);
-			theGame.m_coreState.Load(true);
-		}
-
-		ShowLoadBitmaps(m_menu, 0x03);
+		m_voiceover_started = true;
+		CSnd::UnloadAllSounds();
+		m_waiting_for_x = false;
+		theGame.m_coreState.Load(true);
 	}
 
 	if (m_fadeup)
@@ -400,6 +329,7 @@ bool CLoadState::Tick(float dT)
 			if (net->m_net_start_flag == MP_NET_READY::NET_READY_WAITING && CZPersonaState::AllReadyToPlay())
 			{
 				net->m_net_start_flag = MP_NET_READY::NET_READY_PLAY;
+				net->SetE3RoundCount(0); /* 0x39b2b0 (release) */
 				CZGameState::UpdateLocalGame(net);
 			}
 		}
@@ -446,16 +376,7 @@ bool CLoadState::Tick(float dT)
 			&& net->m_late_joiner)
 		{
 			net->LateJoiner(false);
-
-			if (DMEJoinGameServer())
-			{
-				ftsNetworkGameInit();
-				AbortLoad("dlgGameLobby.rdr");
-			}
-			else
-			{
-				AbortLoad("dlgNetError.rdr");
-			}
+			AbortLoad("dlgNetError.rdr"); /* 0x39b40c (release): no join, no dlgGameLobby.rdr */
 		}
 
 		if (net->m_late_joiner && net->m_gate_clock < theNetwork.zNetGetLocalTime()
@@ -474,20 +395,25 @@ bool CLoadState::Tick(float dT)
 			}
 			else
 			{
-				AbortLoad("dlgNetError.rdr");
+				AbortLoad("dlgNetAbandoned.rdr"); /* 0x39b4e4 (release); was dlgNetError.rdr. The string 0x4775c0 (release) is new; the data map has no row for it, so no mark */
 			}
 		}
 
 		if (net->m_was_late_joiner)
 		{
-			if (net->m_game_object_index >= 0)
+			if (net->m_game_object_index < 0)
 			{
-				net->m_bdown = true;
+				net->m_bdown = false;
+			}
+			else if (net->m_mp_major_game_state == CZNetGame::MP_MAJOR_GAMEOVER || net->m_mp_major_game_state == CZNetGame::MP_MAJOR_MENUS)
+			{
+				AbortLoad("dlgNetError.rdr"); /* 0x39b510 (release) */
 				net->m_was_late_joiner = false;
 			}
 			else
 			{
-				net->m_bdown = false;
+				net->m_bdown = true;
+				net->m_was_late_joiner = false;
 			}
 		}
 	}
@@ -524,13 +450,16 @@ bool CLoadState::Tick(float dT)
 }
 
 /* port: stub __dt__9CLoadMenuFv (no owner in the render) */
+/* release 0x39ae20: deviating; no bitmaps or strings left to destroy: only ~CGameMenu */
 CLoadMenu::~CLoadMenu()
 {
 	/* 0x37e6e0: nothing of its own; the three strings and the five bitmaps (each detaching
-	 * its UI variable) go in reverse order, then ~CGameMenu (all implicit) */
+	 * its UI variable) go in reverse order, then ~CGameMenu (all implicit). 0x39ae20
+	 * (release): the members are gone, so only ~CGameMenu */
 }
 
 /* @socom-skeleton body UnInit__10CLoadStateFv */
+/* release 0x39ace0: deviating; source unchanged; the load menu's deleting destructor through CGameMenu's table at +0x88c (was +0x884) */
 void CLoadState::UnInit()
 {
 	/* 0x37e5a0 */

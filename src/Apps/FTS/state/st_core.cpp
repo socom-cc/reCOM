@@ -49,7 +49,6 @@
 #include "gamez/zCamera/zcam.h" /* appCamera, CameraZoom */
 #include "gamez/zInput/zinput.h" /* CInput::Tick */
 #include "gamez/zSound/zsnd.h" /* CSnd::PostTick */
-#include "gamez/zSystem/zsys_bench.h" /* CBench frame stamps */
 #include "gamez/zWeapon/zweapon.h" /* CZWeapon::PreTick/PostTick */
 #include <eeregs.h> /* T0_COUNT, GIF_MODE */
 #include <eekernel.h> /* CreateThread, StartThread, ExitDeleteThread, ThreadParam, _gp */
@@ -59,6 +58,7 @@
 #include <string.h> /* memset */
 #include "gamez/zMPEG/zmpeg.h" /* CMPEG (CCinematicState) */
 #include "gamez/zBone/zbone.h" /* pBuffer_MotionRdr (CCinematicState) */
+#include <989snd.h> /* snd_StreamSafeCheckCDIdle (CCinematicState::Init, release) */
 
 bool testLoad(); /* database.cpp (0x173610) */
 bool testUnload(); /* database.cpp (0x1735e0) */
@@ -66,6 +66,7 @@ void DMEDisconnectFromGameServer(); /* fts_network_dme.cpp (0x201800) */
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
 void recoTick(); /* reco.cpp (0x336440) */
 int recoIsRecognizing(); /* reco.cpp (0x336da0) */
+void _OnMissionComplete(); /* fts_mission.cpp (0x1f92a0 (release)): the end-fade stand-in in CCoreState::Tick */
 
 /* @socom-skeleton decl include */
 #include "gamez/zFTS/fts_state.h"
@@ -73,10 +74,15 @@ int recoIsRecognizing(); /* reco.cpp (0x336da0) */
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub mpegWorkspaceSize */
-unsigned int mpegWorkspaceSize = 1835008;
+/* release: removed; the movie work area's size 0x474d1c: the release's CCinematicState::Init and UnInit pass 0x1c0000 as an immediate (0x17d15c, 0x17cd20 (release)) */
+enum { mpegWorkspaceSize = 1835008 }; /* port: the release's constant, no object */
 
 /* @socom-skeleton stub gsTexAddr */
-unsigned int gsTexAddr = 9216;
+/* release: removed; the GS address of the parked motion data 0x474d20: an immediate 9216 in the release (0x17d158, 0x17cd18 (release)) */
+enum { gsTexAddr = 9216 }; /* port: the release's constant, no object */
+
+/* release 0x48d2f4: new; the cinematic state's first-frame flag (guess: the name): Init sets it (0x17d074 (release)), Tick swaps with !flag and clears it (0x17cf8c (release)), so the first movie frame is not shown */
+static bool cinematicFirstFrame;
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
@@ -107,41 +113,82 @@ CCinematicState::~CCinematicState()
 }
 
 /* @socom-skeleton stub SetMovie__15CCinematicStateFPCc */
-void CCinematicState::SetMovie(const char *moviename)
+/* release 0x17d1d0: deviating; a second parameter, stored in the new member m_fadeOnSkip (+0x20) */
+void CCinematicState::SetMovie(const char *moviename, bool fadeOnSkip)
 {
-	/* 0x17dc60 */
+	/* 0x17dc60; release callers: UIPlayMPEG passes true, the new zanim_menu.cpp command
+	 * 0x1d32d0 (release) false */
 	if (m_moviename)
 		_free(m_moviename, "st_core.cpp", 97);
 
 	m_moviename = NULL;
 	m_moviename = _strdup(moviename, "st_core.cpp", 98);
+	m_fadeOnSkip = fadeOnSkip;
 }
 
 /* @socom-skeleton body Init__15CCinematicStateFv */
+/* release 0x17cfc0: deviating; the sounds paused, the headset flushed, half a second of an idle CD awaited, the first-frame flag set; in DTV480P the scissor and offset set instead of the frame buffers swapped */
 bool CCinematicState::Init()
 {
 	/* 0x17db20 (pushed by UIPlayMPEG): streaming idle, FIFO off, black; no frame limit;
 	 * two 640 x 224 frame buffers at pages 0 and 70 in 224-line mode (doMpeg224), GIF
 	 * intermittent mode off. The motion data buffer (pBuffer_MotionRdr) is parked in GS
-	 * memory from gsTexAddr and lent to the movie player as its work area. */
+	 * memory from gsTexAddr and lent to the movie player as its work area.
+	 * 0x17cfc0 (release): first every sound instance paused and the headset's stream
+	 * flushed; after WaitForCDRead the CD must stay idle for half a second of RCNT0 ticks
+	 * (zSys.timerTicksPerSecond / 2 since it was last busy). In DTV480P (zVid.vidMode 2)
+	 * the frame buffers stay and the copy sprite's scissor (640 x 224) and offset
+	 * (640 x 448) are set. */
+	CSndInstance::PauseAllSounds();
 	CSnd::WaitForCDRead();
+
+	if (Headset* headset = static_cast<Headset*>(Headset::ftsGetHeadset()))
+		headset->Flush(); /* the release loads a1 = 1, which Flush never reads */
+
+	*T0_COUNT = 0;
+	u32 busy = 0;
+	u32 now = 0;
+
+	while (now < busy + (zSys.timerTicksPerSecond >> 1))
+	{
+		if (snd_StreamSafeCheckCDIdle(1) == 0)
+		{
+			busy = *T0_COUNT;
+			now = busy;
+		}
+		else
+		{
+			now = *T0_COUNT;
+		}
+	}
+
 	zSysFifoEnd();
 	zSysFifoDisable();
 	m_movierunning = false;
+	cinematicFirstFrame = true;
 	CVideo::Clear(0, 0, 0, 0);
 	m_savedFrameRate = (s32)CVideo::MaxFrameRate(-1);
-	m_videoSave[0] = zVid.displayBuf;
-	m_videoSave[1] = zVid.renderBuf;
 
-	if (zVid.displayBuf == 0)
+	if (zVid.vidMode == ZVID_MODE_DTV480P)
 	{
-		zVid.displayBuf = 0;
-		zVid.renderBuf = 70;
+		zVid_SetScissorRect(0, 0, 640, 224);
+		zVid_SetOffset(0, 0, 640, 448);
 	}
 	else
 	{
-		zVid.renderBuf = 0;
-		zVid.displayBuf = 70;
+		m_videoSave[0] = zVid.displayBuf;
+		m_videoSave[1] = zVid.renderBuf;
+
+		if (zVid.displayBuf == 0)
+		{
+			zVid.displayBuf = 0;
+			zVid.renderBuf = 70;
+		}
+		else
+		{
+			zVid.renderBuf = 0;
+			zVid.displayBuf = 70;
+		}
 	}
 
 	zVid.doMpeg224 = true;
@@ -165,24 +212,27 @@ bool CCinematicState::Init()
 }
 
 /* @socom-skeleton body Tick__15CCinematicStateFf */
+/* release 0x17ce40: deviating; CROSS acts when released (KEY_RISING), without m_fadeOnSkip the movie ends at once; the first frame is not swapped (the new flag) */
 bool CCinematicState::Tick(float dT)
 {
 	/* 0x17d9d0: CROSS fades the movie out over a second (then stops it); at the end the
-	 * state pops itself, otherwise one picture into the render buffer and a swap */
+	 * state pops itself, otherwise one picture into the render buffer and a swap.
+	 * 0x17ce40 (release): CROSS counts when it rises (was falling); without m_fadeOnSkip the
+	 * screen goes black and the movie stops on the first tick of the fade */
 	CInput::Tick(dT);
 
-	if (CInput::m_pads[0] != NULL && CInput::m_pads[0]->m_state[(int)PAD_BUTTON::PAD_CROSS] == KEY_FALLING && m_fadeTime < 0.0f)
+	if (CInput::m_pads[0] != NULL && CInput::m_pads[0]->m_state[(int)PAD_BUTTON::PAD_CROSS] == KEY_RISING && m_fadeTime < 0.0f)
 		m_fadeTime = 1.10000003f /* 0x3f8ccccd */;
 
 	if (!(m_fadeTime <= 0.0f))
 	{
 		m_fadeTime -= dT;
 
-		if (m_fadeTime < 0.100000002f /* 0x3dcccccd */)
+		if (m_fadeTime < 0.100000002f /* 0x3dcccccd */ || !m_fadeOnSkip)
 		{
 			CVideo::Fade(0.0f, 0, 0, 0);
 
-			if (m_fadeTime < 0.0f)
+			if (m_fadeTime < 0.0f || !m_fadeOnSkip)
 			{
 				m_fadeTime = -1.0f;
 				m_movierunning = false;
@@ -206,32 +256,52 @@ bool CCinematicState::Tick(float dT)
 	}
 
 	CMPEG::Tick(zVid.renderBuf);
-	zVid_Swap(true, true); /* the release passes (!flag, true) with a new flag of CCinematicState (0x17cf98 (release)); the first argument waits for Apps/FTS */
+	zVid_Swap(!cinematicFirstFrame, true); /* 0x17cf98 (release) */
+	cinematicFirstFrame = false;
 	return false;
 }
 
 /* @socom-skeleton body UnInit__15CCinematicStateFv */
+/* release 0x17ccf0: deviating; DTV480P: scissor and offset back to 640 x 448 instead of the buffers; otherwise blankDisplay set; the player's pad buttons cleared (waits for zSeal) and the sounds resumed; line tag 326 */
 void CCinematicState::UnInit()
 {
 	/* 0x17d900: the motion data back from GS memory, the frame limit and buffers back
 	 * (ELF: display page 0, render the larger of the saved two), normal display mode,
-	 * intermittent mode on, no fade */
+	 * intermittent mode on, no fade. 0x17ccf0 (release): in DTV480P the copy sprite's
+	 * scissor and offset go back to 640 x 448 (the buffers were not swapped); otherwise
+	 * zVid.blankDisplay is set as well. At the end the player's controller has its pad
+	 * buttons cleared and every sound instance resumes. */
 	CMPEG::Uninit();
 	zSysFifoEnd();
 	zSysFifoDisable();
 	CVideo::ReadGsMemory(gsTexAddr, (unsigned __int128*)pBuffer_MotionRdr, mpegWorkspaceSize);
 	CVideo::MaxFrameRate(m_savedFrameRate);
-	zVid.displayBuf = 0;
-	zVid.renderBuf = m_videoSave[1] < m_videoSave[0] ? m_videoSave[0] : m_videoSave[1];
+
+	if (zVid.vidMode == ZVID_MODE_DTV480P)
+	{
+		zVid_SetScissorRect(0, 0, 640, 448);
+		zVid_SetOffset(0, 0, 640, 448);
+	}
+	else
+	{
+		zVid.displayBuf = 0;
+		zVid.renderBuf = m_videoSave[1] < m_videoSave[0] ? m_videoSave[0] : m_videoSave[1];
+		zVid.blankDisplay = true;
+	}
+
 	zVid.doMpeg224 = false;
 	*GIF_MODE |= 4;
 	__asm__ volatile("sync.l");
 
 	if (m_moviename)
-		_free(m_moviename, "st_core.cpp", 275);
+		_free(m_moviename, "st_core.cpp", 326); /* was 275 */
 
 	m_moviename = NULL;
 	CVideo::Fade(1.0f, 0, 0, 0);
+	/* 0x17cdf4 (release): when the player has a controller (CZSealBody +0xc0 (release)) its
+	 * pad buttons are cleared by 0x28faa0 (release), zSeal's new CSealCtrl function
+	 * ClearPadButtons (name: the user's decision, row 149), not written yet: the call waits */
+	CSndInstance::ResumeAllSounds();
 }
 
 /* @socom-skeleton stub OnPush__10CCoreStateFi */
@@ -246,6 +316,7 @@ void CCoreState::OnPush(int)
 }
 
 /* @socom-skeleton stub OnPop__10CCoreStateFi */
+/* release 0x17cbd0: deviating; a second zVid_Sync0 before the two frames without a swap */
 void CCoreState::OnPop(int index)
 {
 	/* 0x17d7f0 (the state above popped): the two HUD texture buffers reloaded, the falling
@@ -266,10 +337,12 @@ void CCoreState::OnPop(int index)
 		m_hud->ReInit_Init();
 	}
 
+	zVid_Sync0(); /* 0x17cc84 (release) */
 	m_skip_swap = 2;
 }
 
 /* @socom-skeleton body __ct__10CCoreStateFv */
+/* release 0x17cae0: deviating; the three new end-fade floats (+0xc0..+0xc8): 1 s, its inverse, 1 s left */
 CCoreState::CCoreState()
 {
 	/* 0x17d730: the name through the inline SetName ("zgame.h", 84 at 0x17d788) */
@@ -279,6 +352,9 @@ CCoreState::CCoreState()
 	zMathUnitMatrix(objMtx1);
 	zMathUnitMatrix(objMtx2);
 	m_skip_swap = 0;
+	m_endFadeTime = 1.0f; /* 0x17cb74 (release) */
+	m_endFadeScale = 1.0f / m_endFadeTime;
+	m_endFadeLeft = m_endFadeTime;
 }
 
 /* @socom-skeleton stub __dt__10CCoreStateFv */
@@ -289,6 +365,7 @@ CCoreState::~CCoreState()
 }
 
 /* @socom-skeleton body Init__10CCoreStateFv */
+/* release 0x17c690: deviating; source unchanged; the same calls, CHUD now 0x14ea0 bytes (was 0x14960) */
 /* @socom-skeleton body Init__10CCoreStateFv */
 bool CCoreState::Init()
 {
@@ -357,13 +434,8 @@ bool CCoreState::Init()
 }
 
 /* @socom-skeleton body Tick__10CCoreStateFf */
+/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new end function, stood in); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the score pop-ups' Draw waits for Apps/FTS/hud; oddeven's guard init$2782 0x4756e4 removed (the release's is 0x48d2fc, no map row) */
 /* @socom-skeleton body Tick__10CCoreStateFf */
-/* port: file-local helper, not an ELF function - 0x17ccd0 stamps each phase inline as
-   RCNT0 (unsigned) * zSys.timerScale into a CBench static */
-static inline f32 CoreTickBenchTime()
-{
-	return (f32)*T0_COUNT * zSys.timerScale;
-}
 
 #ifdef SOCOM_PORT
 unsigned socom_port_core_frame; /* port: boot trace - game frames run (CSched_Manager::Tick names the tasks of the first two) */
@@ -376,7 +448,8 @@ bool CCoreState::Tick(f32 dT)
 	   weapons, the mission, DI and sound. Then the camera owner and the zoom, the VU
 	   camera matrices, the post-DI HUD tick, the DMA end and the buffer swap; the world
 	   render (the player's own body hidden in first person) and, with the HUD on, its
-	   2D phases between the texture-buffer signals. Each phase stamps a CBench time. */
+	   2D phases between the texture-buffer signals. Each phase stamps a CBench time (not in
+	   the release, 0x17c270 (release): CBench is gone). */
 	static s32 oddeven = 0; /* oddeven$2781 / init$2782: guarded local static; holds RenderWorld's result */
 	zdb::CCamera* camera = thePipe.m_camera;
 #ifdef SOCOM_PORT
@@ -387,12 +460,53 @@ bool CCoreState::Tick(f32 dT)
 		SOCOM_PORT_TRACE("CORE: frame %u start (camera %p, world camera %p)", socom_port_core_frame, camera, m_world->m_camera);
 #endif
 
-	CInput::Tick(dT);
-	recoTick();
-	m_hud->PreDITick(dT);
+	/* 0x17c2a0 (release): a single-player mission that is no longer running (and not held by
+	 * m_DelayEndMission) fades out over m_endFadeTime; the game frame's input-side work and
+	 * tasks stop meanwhile. At the end the mission ends: 0x1f84f0 (release), zFTS's new
+	 * CMission function EndMission (name: the user's decision, row 58), not written yet;
+	 * its body (in the prototype the nofade end of OnMissionComplete) stands in here. Running
+	 * (or networked), the fade is reset. */
+	bool tick = true;
 
-	if (!recoIsRecognizing() && !m_hud->PauseGame())
-		zTaskScheduler.Tick(dT);
+	if ((u8)theMission.m_state != MISSION_RUNNING && !theMission.m_DelayEndMission && !theNetwork.m_bNetwork)
+	{
+		m_endFadeLeft -= dT;
+		f32 fade = m_endFadeLeft * m_endFadeScale;
+
+		if (fade < 0.0f)
+		{
+			if (!theMission.m_DelayEndMission) /* port: stand-in for 0x1f84f0 (release) */
+			{
+				_OnMissionComplete();
+				CVideo::Clear(0, 0, 0, 0);
+				theHUD->m_FlashFXVector.Reset();
+				theMission.m_DelayEndMission = false;
+				theMission.m_FadingToEndMission = false;
+				appCamera->ResetDeathCam();
+				theGame.Push(&theGame.m_exitState, 0);
+			}
+
+			fade = 1.0f;
+		}
+
+		CVideo::Fade(fade, 0, 0, 0);
+		tick = false;
+	}
+	else
+	{
+		m_endFadeLeft = m_endFadeTime;
+	}
+
+	CInput::Tick(dT);
+
+	if (tick)
+	{
+		recoTick();
+		m_hud->PreDITick(dT);
+
+		if (!recoIsRecognizing() && !m_hud->PauseGame())
+			zTaskScheduler.Tick(dT);
+	}
 
 #ifdef SOCOM_PORT
 	if (portTrace)
@@ -410,16 +524,13 @@ bool CCoreState::Tick(f32 dT)
 	if (m_skip_swap > 0)
 	{
 		m_skip_swap--;
-		zVid_Swap(false, true); /* the release's second argument (0x17c3fc (release)); it then clears zVid.blankDisplay (0x17c40c (release)), not written here yet */
+		zVid_Swap(false, true); /* the release's second argument (0x17c3fc (release)) */
+		zVid.blankDisplay = false; /* 0x17c40c (release) */
 	}
 	else
 	{
 		zVid_Swap(true, true); /* 0x17c410 (release) */
 	}
-
-
-	if (gopt.doHud)
-		m_hud->GetAssetReport();
 
 
 	zdb::CNode* node = appCamera->m_entity->GetNode();
@@ -457,7 +568,6 @@ bool CCoreState::Tick(f32 dT)
 	{
 		CHUD* hud = m_hud;
 
-		m_hud->StatusLine();
 		ftsGetPlayer(); /* the ELF discards the result */
 		zVid_ZTestOff();
 		hud->Tick(dT);
@@ -473,11 +583,14 @@ bool CCoreState::Tick(f32 dT)
 
 		hud->m_mapcompass.Draw(camera);
 
-		if (!hud->PauseGame())
+		if (!recoIsRecognizing() && !hud->PauseGame()) /* the recogniser test is new (0x17c580 (release)) */
 			hud->m_FlashFXVector.Tick(dT);
 
 		hud->m_FlashFXVector.Draw(camera);
 		hud->m_pausetest.Draw(camera); /* virtual in the ELF (vptr +12 of m_pausetest, slot 1) */
+		/* 0x17c5e0 (release): then the score pop-ups draw (Draw, the same slot, of the object
+		 * 0x421550 (release) returns: guess hudGetHudPopups, new-function-names-2.md row 252,
+		 * Apps/FTS/hud, not written yet): the call waits */
 		zVid_ZTestOn();
 	}
 	else
@@ -493,6 +606,7 @@ bool CCoreState::Tick(f32 dT)
 }
 
 /* @socom-skeleton body UnInit__10CCoreStateFv */
+/* release 0x17c1f0: deviating; then a full fade and the altitude batch freed (waits for zSeal) */
 void CCoreState::UnInit()
 {
 	/* 0x17cc70 (the switch back to the menus): intermittent PATH3 off again, not loading,
@@ -506,6 +620,10 @@ void CCoreState::UnInit()
 	CValve::Reset();
 	zTaskScheduler.ClearFreeList(true);
 	CVideo::MaxFrameRate(-1);
+	CVideo::Fade(1.0f, 0, 0, 0); /* 0x17c250 (release) */
+	/* 0x17c258 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
+	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164),
+	 * not written yet: the call waits */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("CORE: UnInit done");
 #endif

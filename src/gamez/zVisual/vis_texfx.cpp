@@ -146,6 +146,7 @@ void zdb::LimitUVs(short *uv0, short *uv1, short *uv2)
 }
 
 /* @socom-skeleton stub ScrollTexture__Q23zdb10CTextureFXFf */
+/* release 0x32c8c0: deviating; compiler only; the two float-to-int conversions inline (cvt.w.s, was fptosi calls) */
 void zdb::CTextureFX::ScrollTexture(float dT)
 {
 	/* 0x313bc0: once a frame (m_frame against the frame number's low byte), every vertex of

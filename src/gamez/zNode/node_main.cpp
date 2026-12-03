@@ -1426,7 +1426,7 @@ bool zdb::CNode::VisualEffectsTick(float dT, void *)
 }
 
 /* @socom-skeleton stub ApplyDecal__Q23zdb5CNodeFPQ23zdb5CNodefP6CPnt3DP6CPnt3DP6CPnt3DPQ23zdb10CTexHandlefP6CPnt3D */
-/* release 0x228a60: deviating; a sub-mesh visual (type 2) is no longer only remembered: it gets the new mesh decal 0x3264b0 (release) with its mesh (+0x6c) and matrix id (+0x68), and CVisual::ApplyDecalRender takes the position as a new third argument (0x228b60.. (release)); waiting for zVisual: both callees (the children are still not walked once a sub-mesh was seen) */
+/* release 0x228a60: deviating; a sub-mesh visual (type 2) is no longer only remembered: it gets the new mesh decal 0x3264b0 (release) with its mesh (+0x6c) and matrix id (+0x68), and CVisual::ApplyDecalRender takes the position as a new third argument (0x228b60.. (release)); the children are still not walked once a sub-mesh was seen; done with zVisual, 2026-11-29 (CMesh::ApplyDecalRender, guess: the name, by its symmetry with CVisual::ApplyDecalRender; the name sheet reads it the other way) */
 void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CPnt3D *proj, CPnt3D *dir, zdb::CTexHandle *handle, float size, CPnt3D *up)
 {
 	/* 0x2253a0: a decal of the texture, size wide, at world position pos projected along
@@ -1455,13 +1455,18 @@ void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CP
 			if (!visual->m_apply_decals)
 				continue;
 
-			/* in the release a sub-mesh calls 0x3264b0 (release) here, with (submesh->m_mesh, &mtw,
-			   submesh->m_matrix_id, proj, opacity, dir, handle, &worldToUV), and the call
-			   below passes pos after instance; both wait for zVisual */
+			/* the release: a sub-mesh's mesh gets the decal (0x3264b0 (release)); other
+			   visuals get pos after opacity (0x228b90 (release)) */
 			if (visual->m_vtype == 2)
+			{
 				submesh = visual;
+
+				CSubMesh* sub = static_cast<CSubMesh*>(visual);
+
+				sub->m_mesh->ApplyDecalRender(&mtw, sub->m_matrix_id, proj, opacity, dir, handle, &worldToUV);
+			}
 			else
-				visual->ApplyDecalRender(&mtw, instance, opacity, proj, dir, handle, &worldToUV);
+				visual->ApplyDecalRender(&mtw, instance, opacity, pos, proj, dir, handle, &worldToUV);
 		}
 	}
 

@@ -44,7 +44,10 @@
 #include "zvis.h"
 
 #include <string.h> /* memcpy */
-#include <libvu0.h> /* sceVu0UnitMatrix */
+#include <libvu0.h> /* sceVu0UnitMatrix; the release's mesh decals: sceVu0MulMatrix, CopyMatrix, OuterProduct */
+#include <eekernel.h> /* FlushCache (the release's AttachMeshDecal) */
+#include <math.h> /* fabsf */
+#include "gamez/zMath/zmath_vu.h" /* Vu0MatrixInverseWithUniformScale */
 
 namespace zdb
 {
@@ -60,9 +63,10 @@ union _word128;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub locals */
-/* 0x476654: the 1184-byte block CMesh::Init allocates; nothing else in the ELF reads it.
-   port: element type unproven (the earlier port had int) */
-static void* locals;
+/* 0x476654: the 1184-byte block CMesh::Init allocates; nothing else in the prototype reads it.
+   The release's CMesh::ApplyDecal (0x325fb0 (release)) uses it as 296 u32 vertex
+   numbers, localsI their count (0x326358 (release)) */
+static u32* locals;
 
 /* @socom-skeleton stub localsI */
 static int localsI;
@@ -71,7 +75,7 @@ static int localsI;
 void zdb::CMesh::Init()
 {
 	/* 0x30fa90 */
-	locals = _malloc(1184, "vis_mesh.cpp", 42);
+	locals = static_cast<u32*>(_malloc(1184, "vis_mesh.cpp", 42));
 	localsI = 0;
 }
 
@@ -112,14 +116,14 @@ void zdb::CMesh::InitMatrices()
 }
 
 /* port: file-local helper, not an ELF function - Clone 0x30f330 and AddLOD 0x30f7b0 expand the
-   same inline (both malloc at vis_mesh.cpp line 87): copy LOD 0 of `from` into `to`'s last LOD
+   same inline (both malloc at vis_mesh.cpp line 87, 89 in the release): copy LOD 0 of `from` into `to`'s last LOD
    and relocate the copy for `to` */
 static void CopyMeshLOD(zdb::CMesh* to, zdb::CMesh* from)
 {
 	_word128* vertex = from->m_lods[0].m_vertex;
 	_word128* chain = from->m_lods[0].m_chain;
 	u32 size = (chain->u16[0] + 1) * 16;
-	_word128* copy = static_cast<_word128*>(_malloc(size, "vis_mesh.cpp", 87));
+	_word128* copy = static_cast<_word128*>(_malloc(size, "vis_mesh.cpp", 89)); /* was 87 */
 
 	memcpy(copy, chain, size);
 	to->SetMeshBuffer(copy, vertex, chain);
@@ -129,6 +133,7 @@ static void CopyMeshLOD(zdb::CMesh* to, zdb::CMesh* from)
 }
 
 /* @socom-skeleton stub AddLOD__Q23zdb5CMeshFPQ23zdb5CMeshf */
+/* release 0x326f50: deviating; the inlined copy's _malloc line tag 89 (was 87; in CopyMeshLOD) */
 void zdb::CMesh::AddLOD(zdb::CMesh *lod, float range)
 {
 	/* 0x30f7b0: append lod's LOD 0 (a relocated copy of its chain); the previous LOD ends at
@@ -163,6 +168,7 @@ void zdb::CMesh::SetLOD(unsigned int instance, unsigned int lod)
 }
 
 /* @socom-skeleton stub Clone__Q23zdb5CMeshFv */
+/* release 0x326ad0: deviating; the inlined copy's _malloc line tag 89 (was 87; in CopyMeshLOD); InitMatrices is called through slot +0x20 (was +0x24: Write gone) */
 zdb::CMesh * zdb::CMesh::Clone()
 {
 	/* 0x30f330: a new CMesh with this one's members (memberwise assignment), its own
@@ -194,6 +200,7 @@ void zdb::CMesh::UpdateCentroid()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb5CMeshFv */
+/* release 0x3268f0: deviating; the _free line tag 240 (was 238) */
 zdb::CMesh::~CMesh()
 {
 	/* 0x30f150: drop the decals; a clone releases its source and frees its LOD chains; the
@@ -211,7 +218,7 @@ zdb::CMesh::~CMesh()
 			CMeshLOD* lod = &m_lods.back();
 
 			if (lod->m_chain != NULL)
-				_free(lod->m_chain, "vis_mesh.cpp", 238);
+				_free(lod->m_chain, "vis_mesh.cpp", 240); /* was 238 */
 
 			lod->m_chain = NULL;
 			m_lods.pop_back();
@@ -238,13 +245,7 @@ bool zdb::CMesh::Read(zar::CZAR &archive)
 }
 
 /* @socom-skeleton stub Write__Q23zdb5CMeshFRQ23zar4CZAR */
-bool zdb::CMesh::Write(zar::CZAR &archive)
-{
-	/* 0x30f0f0: "vtype" 1, then the visual's record. The "vtype" Insert is left out to compile
-	 * against zArchive's interface: CZAR::Insert(const char*, s32) is gone from the release,
-	 * and so is this function (map: removed; zVisual's stage 4 pass removes it) */
-	return CVisual::Write(archive);
-}
+/* release: removed; the release has no ZAR writer for visuals: slot +0x1c is gone from the CMesh table, InitMatrices moves to +0x20 (vtable 0x48a950 (release)); its "vtype" string (@1537, 0x459a40) is gone with the CSubMesh one */
 
 /* @socom-skeleton stub SetMeshBuffer__Q23zdb5CMeshFP8_word128P8_word128P8_word128 */
 void zdb::CMesh::SetMeshBuffer(_word128 *chain, _word128 *vertex, _word128 *)
@@ -329,13 +330,204 @@ bool zdb::CSubMesh::Read(zar::CZAR &archive)
 }
 
 /* @socom-skeleton stub Write__Q23zdb8CSubMeshFRQ23zar4CZAR */
-bool zdb::CSubMesh::Write(zar::CZAR &archive)
+/* release: removed; the release has no ZAR writer for visuals: slot +0x1c is gone from the CSubMesh table (vtable 0x48a930 (release)); with CMesh::Write its "vtype" string (@1537, 0x459a40) is gone too */
+
+/* release 0x3264b0: new; guess: CMesh::ApplyDecalRender (the callers' symmetry decides it: CNode::ApplyDecal calls this for a sub-mesh, 0x228b80 (release), where it calls CVisual::ApplyDecalRender for other visuals, 0x228bac (release), and both build the matrices and call the walk; name sheet -2 row 419 reads it the other way, `ok` empty) */
+void zdb::CMesh::ApplyDecalRender(CMatrix *mtw, unsigned int matrix_id, CPnt3D *proj, float opacity, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV)
 {
-	/* 0x30ee30: "vtype" 2, "matrix_id", then the visual's record. Both Inserts are left out to
-	 * compile against zArchive's interface: CZAR::Insert(const char*, s32) and (const char*,
-	 * u32) are gone from the release, and so is this function (map: removed; zVisual's stage 4
-	 * pass removes it) */
-	return CVisual::Write(archive);
+	/* CNode::ApplyDecal 0x228b80 (release), for a sub-mesh visual: its mesh, the node's
+	   model-to-world matrix and its matrix id. As CVisual::ApplyDecalRender: proj and dir
+	   rotated into model space by the inverse of mtw, the model-to-UV matrix = worldToUV
+	   after mtw; here the rotated proj is passed on (and not read) */
+	CMatrix toUV;
+	CMatrix inverse;
+
+	sceVu0MulMatrix(toUV.m_matrix, worldToUV->m_matrix, mtw->m_matrix);
+	sceVu0CopyMatrix(inverse.m_matrix, mtw->m_matrix);
+	Vu0MatrixInverseWithUniformScale(&inverse, &inverse);
+
+	CPnt3D localProj;
+	CPnt3D localDir;
+
+	localProj.x = inverse.m_matrix[0][0] * proj->x + inverse.m_matrix[1][0] * proj->y + inverse.m_matrix[2][0] * proj->z;
+	localProj.y = inverse.m_matrix[0][1] * proj->x + inverse.m_matrix[1][1] * proj->y + inverse.m_matrix[2][1] * proj->z;
+	localProj.z = inverse.m_matrix[0][2] * proj->x + inverse.m_matrix[1][2] * proj->y + inverse.m_matrix[2][2] * proj->z;
+	localDir.x = inverse.m_matrix[0][0] * dir->x + inverse.m_matrix[1][0] * dir->y + inverse.m_matrix[2][0] * dir->z;
+	localDir.y = inverse.m_matrix[0][1] * dir->x + inverse.m_matrix[1][1] * dir->y + inverse.m_matrix[2][1] * dir->z;
+	localDir.z = inverse.m_matrix[0][2] * dir->x + inverse.m_matrix[1][2] * dir->y + inverse.m_matrix[2][2] * dir->z;
+
+	ApplyDecal(matrix_id, opacity, &localProj, &localDir, &toUV, handle);
+}
+
+/* release 0x325fb0: new; guess: CMesh::ApplyDecal (the callers' symmetry decides it: the walk, called by 0x3264b0 (release) as CVisual::ApplyDecalRender calls CVisual::ApplyDecal; name sheet -2 row 418 reads it the other way, `ok` empty) */
+s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt3D *dir, CMatrix *toUV, zdb::CTexHandle *handle)
+{
+	/* every triangle of the mesh's matrix_id batches that faces against dir (its normal
+	   from the corners, . dir < -0.005) and whose corners, through the model-to-UV matrix,
+	   touch the unit square within 2 of the decal plane, goes into the decal builder: each
+	   new vertex (by its number in the batch, kept in `locals` / `localsI`) opens a group,
+	   every corner pushes its group's slot. A batch of triangles is attached as one mesh
+	   decal when the walk crosses into the next batch or 85 indices are in. Positions are
+	   the records' s16 / 32768 * 10. Returns the triangles taken. The third argument (the
+	   rotated proj) is not read. */
+	CVisData data;
+	bool crossed = false;
+	u32 tris = 0;
+	u32 count = 0;
+	s32 total = 0;
+
+	data.Clear();
+	CreateDecalBuilder();
+
+	CVisData* vd = data.SelectMeshVertex(this, matrix_id);
+
+	while (vd != NULL)
+	{
+		if (crossed || !(count < 85))
+		{
+			if (tris != 0)
+			{
+				AttachMeshDecal(opacity, tris, handle);
+				tris = 0;
+			}
+
+			localsI = 0;
+			ResetDecalBuilder();
+			count = 0;
+		}
+
+		CPnt3D pos[3];
+		s16* record[3];
+		u32 vertex[3];
+
+		/* the release also counts the corners in a local it never reads (0x326080 (release)) */
+		for (u32 i = 0; i < 3; i++)
+		{
+			s16* v = vd->m_mesh_vertex;
+
+			pos[i].x = 10.0f * (v[0] / 32768.0f);
+			pos[i].y = 10.0f * (v[1] / 32768.0f);
+			pos[i].z = 10.0f * (v[2] / 32768.0f);
+			record[i] = v;
+			vertex[i] = *vd->m_index / 3;
+
+			if (i < 2)
+				vd = vd->NextMeshVertex(&crossed);
+		}
+
+		CPnt3D e1;
+		CPnt3D e2;
+
+		pos[0].Sub(&pos[1], &e1);
+		pos[2].Sub(&pos[1], &e2);
+
+		f32 a[4] __attribute__((aligned(16))) = { e2.x, e2.y, e2.z, 1.0f };
+		f32 b[4] __attribute__((aligned(16))) = { e1.x, e1.y, e1.z, 1.0f };
+		f32 cross[4] __attribute__((aligned(16)));
+
+		sceVu0OuterProduct(cross, a, b);
+
+		CPnt3D normal;
+
+		normal.x = cross[0];
+		normal.y = cross[1];
+		normal.z = cross[2];
+		normal.Normalize();
+
+		if (normal.x * dir->x + normal.y * dir->y + normal.z * dir->z < -0.005f)
+		{
+			CPnt3D uv[3];
+
+			for (u32 i = 0; i < 3; i++)
+			{
+				f32 x = pos[i].x;
+				f32 y = pos[i].y;
+				f32 z = pos[i].z;
+
+				uv[i].x = toUV->m_matrix[0][0] * x + toUV->m_matrix[1][0] * y + toUV->m_matrix[2][0] * z + toUV->m_matrix[3][0];
+				uv[i].y = toUV->m_matrix[0][1] * x + toUV->m_matrix[1][1] * y + toUV->m_matrix[2][1] * z + toUV->m_matrix[3][1];
+				uv[i].z = toUV->m_matrix[0][2] * x + toUV->m_matrix[1][2] * y + toUV->m_matrix[2][2] * z + toUV->m_matrix[3][2];
+			}
+
+			if (UVCompare(&uv[0], &uv[1], &uv[2]) && fabsf(uv[0].z) <= 2.0f && fabsf(uv[1].z) <= 2.0f && fabsf(uv[2].z) <= 2.0f)
+			{
+				for (u32 i = 0; i < 3; i++)
+				{
+					s32 slot = -1;
+
+					for (s32 k = 0; k < localsI; k++)
+					{
+						if (vertex[i] == locals[k])
+						{
+							slot = k;
+							break;
+						}
+					}
+
+					if (slot < 0)
+					{
+						slot = localsI;
+						locals[localsI] = vertex[i];
+						localsI++;
+						DecalBuilderAddGroup(record[i], matrix_id, &uv[i], (u16)vertex[i], (s16)slot, vd);
+					}
+
+					DecalBuilderPushIndex(slot);
+					count++;
+				}
+
+				tris++;
+				total++;
+			}
+		}
+
+		vd = vd->NextMeshVertex(&crossed);
+	}
+
+	if (tris != 0)
+		AttachMeshDecal(opacity, tris, handle);
+
+	localsI = 0;
+	DestroyDecalBuilder();
+	return total;
+}
+
+/* release 0x325ea0: new; guess: CMesh::AttachMeshDecal (name sheet -2 row 417, `ok` empty) */
+void zdb::CMesh::AttachMeshDecal(float life, unsigned int tris, zdb::CTexHandle *handle)
+{
+	/* as CVisual::AttachDecal: a mesh decal from the perm pool (negative life) or the temp
+	   pool, cleared, built from the decal builder (CMeshDecal::AddDecal) and appended to
+	   m_mesh_decals; nothing when the pool is empty */
+	CMeshDecal* decal;
+
+	if (life < 0.0f)
+		decal = CMeshDecal::m_permPool.Get(false);
+	else
+		decal = CMeshDecal::m_tempPool.Get(true);
+
+	if (decal == NULL)
+		return;
+
+	CMeshDecal* last = m_mesh_decals;
+
+	while (last != NULL && last->m_next != NULL)
+		last = last->m_next;
+
+	decal->m_life = 0;
+	decal->m_next = NULL;
+	decal->m_mesh = NULL;
+	decal->m_mem = NULL;
+	decal->m_chain = NULL;
+	decal->m_qwc = 0;
+	decal->AddDecal(life, tris, handle, this, &m_matrices);
+	decal->m_next = NULL;
+
+	if (last != NULL)
+		last->m_next = decal;
+	else
+		m_mesh_decals = decal;
+
+	FlushCache(0);
 }
 
 /* @socom-skeleton stub RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal */
@@ -371,7 +563,7 @@ void zdb::CMesh::DereferenceDecals(unsigned int)
 		CMeshDecal* next = decal->m_next;
 
 		decal->FreeMem();
-		decal->m_unk00 = 0;
+		decal->m_life = 0;
 		decal->m_next = NULL;
 		decal->m_mesh = NULL;
 		decal->m_mem = NULL;
