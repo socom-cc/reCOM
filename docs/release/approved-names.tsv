@@ -37,11 +37,11 @@ row	release	class	name	decision	date	note
 68	0x404130	CNetCnf	LoadConfigModules	accepted	2026-12-03	-
 69	0x341e40	CZOnlineLobby	RefreshGameInfo	accepted	2026-12-03	-
 70	0x343b20	PersistentGame	PersistentGame	accepted	2026-12-03	-
-71	0x235620	-	UnpackVertex	user, in conversation	2026-12-03	the user proposed Unpack in conversation after its callers were known (CVisual::ApplyDecal x3); Vertex added by the coordinator so that the free function's name says what it unpacks (sheet proposal fn_00235620)
+71	0x235620	-	UnpackVertex	user's name	2026-12-03	sheet proposal fn_00235620
 72	0x231930	zdb::CWorld	GetLightLevel	accepted	2026-12-03	-
 73	0x231f00	zdb::CWorld	GetAltitude	accepted	2026-12-03	-
 74	0x2320d0	zdb::CWorld	GetIntersect	accepted	2026-12-03	-
-75	0x23cf30	Particle::Source	EnableBBox	user, in conversation	2026-12-03	the user left the choice to the coordinator: SetActive(bool) exists in the class (0x23cfa0); it makes the box node on first use and stores m_hasbbox (sheet proposal SetActive)
+75	0x23cf30	Particle::Source	EnableBBox	user's name	2026-12-03	sheet proposal SetActive
 76	0x23e1a0	Particle::Source	BuildDI	user's name	2026-12-03	sheet proposal CreateDINode
 77	0x300940	CAiTarget	IsTargetValid	accepted	2026-12-03	-
 78	0x253070	CSealStats	Rescue	accepted	2026-12-03	-
@@ -140,7 +140,7 @@ row	release	class	name	decision	date	note
 171	0x2ea6e0	CSealUnit	CanExtractEscortee	accepted	2026-12-03	-
 172	0x1e02f0	CZSIScript	Load	accepted	2026-12-03	-
 173	0x302a20	CSnd	TickGroupVolTemp	accepted	2026-12-03	-
-174	0x307350	CSndGroup	EnableDialog	user, in conversation	2026-12-03	the user, in conversation: matches row 41, the slot it calls (sheet proposal SetDialogMode)
+174	0x307350	CSndGroup	EnableDialog	user's name	2026-12-03	sheet proposal SetDialogMode
 175	0x306430	CSndInstance	FadeSounds	user's name	2026-12-03	sheet proposal FadeOutAllSounds
 176	0x306bf0	CSndInstance	FadeTo	accepted	2026-12-03	-
 177	0x307140	CSndInstance	CleanupInstances	user's name	2026-12-03	sheet proposal DumpInstances
