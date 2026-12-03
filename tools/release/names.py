@@ -6,8 +6,9 @@
     python tools/release/names.py --confirm-saved build/release/names/plan-gamez-zArchive.apply-001.json
 
 ``--plan`` reads ``build/release/function-map.json`` (refused unless it reproduces
-``docs/release/function-map.tsv``), the settled pairs, the module notes and, read-only, both
-Ghidra programs, and writes ``build/release/names/plan-<module>.json`` with a summary ``.md``.
+``docs/release/function-map.tsv``), the settled pairs, the module notes, the user's names for new
+functions (``docs/release/approved-names.tsv``, written by the coordinator from the name sheets)
+and, read-only, both Ghidra programs, and writes ``build/release/names/plan-<module>.json`` with a summary ``.md``.
 The plan is deterministic and names no local path. ``--apply`` checks the bridge (exactly the
 two programs open, the release program's recorded SHA-256, analysis idle), the plan's own digest
 and that it was made from the current map, then makes the planned changes to ``SCUS_971.34``
@@ -50,8 +51,16 @@ NOTES = Path("docs/release/notes")
 OUT = Path("build/release/names")
 RECORD = Path("docs/release/ghidra-applied.tsv")
 RECORD_COLUMNS = ("release_address", "applied", "value", "source_pair", "date", "state")
+# The user's names for new functions, written by the coordinator from the name sheets (the tool
+# never reads the sheets). ``class`` "-" marks a free function: the name stands alone.
+APPROVALS = Path("docs/release/approved-names.tsv")
+APPROVAL_COLUMNS = ("row", "release", "class", "name", "decision", "date", "note")
+APPROVAL_SOURCE = "approved-names row "  # the source cell of the record's name rows they give
+DECISIONS = ("accepted", "user's name", "user, in conversation")
+FREE = "-"
 PLAN_KIND = "socom-release-names-plan"
-PLAN_SCHEMA = 4  # 3: label clashes, holes, jump holders, predicted thunks, creates made first; 4: stale lane names
+PLAN_SCHEMA = 5  # 3: label clashes, holes, jump holders, predicted thunks, creates made first; 4: stale lane names;
+#                  5: names of new functions from the approvals file
 PLATE_PREFIX = "Release map: "
 SHA_OPTION = "Executable SHA256"
 NEAR_BYTES = 0x4000  # bodies within this distance of a create are re-read after it
@@ -120,6 +129,185 @@ def notes_index(root: Path) -> dict[str, list[str]]:
         for token in sorted(set(re.findall(r"0x[0-9a-f]{6}\b", text))):
             index[token].append(rel)
     return index
+
+
+_IDENT = r"[A-Za-z_@$][A-Za-z0-9_@$]*"  # Metrowerks spells unnamed namespaces @unnamed@<file>@
+# Operator names as the lane spells them (ghidra-applied.tsv): the symbolic ones follow "operator"
+# directly (CPnt3D::operator*, operator[]); the word ones take the underscore Ghidra's demangler
+# puts for the space (operator_new, operator_delete[] at 0x141750).
+_OPERATORS = ("_new[]", "_delete[]", "_new", "_delete", "()", "[]", "->*", "->", "<<=", ">>=", "<<", ">>", "<=",
+              ">=", "==", "!=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|=", "+", "-",
+              "*", "/", "%", "^", "&", "|", "~", "!", "=", "<", ">", ",")
+_GHIDRA_DEFAULT = re.compile(r"^(?:thunk_)?FUN_[0-9A-Fa-f]+$")
+
+
+def _balanced(text: str) -> bool:
+    depth = {"<": 0, "(": 0}
+    for ch in text:
+        if ch in "<(":
+            depth[ch] += 1
+        elif ch in ">)":
+            key = "<" if ch == ">" else "("
+            depth[key] -= 1
+            if depth[key] < 0:
+                return False
+    return depth == {"<": 0, "(": 0}
+
+
+def _top_level_split(text: str) -> list[str]:
+    """``text`` split at the ``::`` outside template arguments."""
+
+    parts, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        if text[i] == "<":
+            depth += 1
+        elif text[i] == ">":
+            depth -= 1
+        elif depth == 0 and text.startswith("::", i):
+            parts.append(text[start:i])
+            start, i = i + 2, i + 2
+            continue
+        i += 1
+    return parts + [text[start:]]
+
+
+def _templated(part: str) -> bool:
+    """An identifier, optionally with one template argument list ending the part."""
+
+    found = re.fullmatch(_IDENT + r"(<.+>)?", part)
+    return bool(found) and _balanced(part)
+
+
+def approval_problem(cls: str, name: str) -> str | None:
+    """Why a class and name cannot make a function name, or None.
+
+    Ghidra stores no whitespace in a symbol name, and an elision (``...``) or a remark in
+    parentheses is no name; such a row waits for the coordinator to write it as a name.
+    """
+
+    if not name:
+        return "malformed: the name is empty"
+    if not cls or cls.startswith("("):
+        return f"malformed: the class {cls!r} is no class name (write {FREE} for a free function)"
+    for what, text in (("class", cls), ("name", name)):
+        if re.search(r"\s", text):
+            return f"malformed: the {what} {text!r} holds whitespace (Ghidra keeps none in a name)"
+        odd = [c for c in text if ord(c) < 0x21 or ord(c) > 0x7e]
+        if odd:
+            return (f"malformed: the {what} {text!r} holds the character U+{ord(odd[0]):04X} "
+                    "(a name here is printable ASCII)")
+        if "..." in text:
+            return f"malformed: the {what} {text!r} holds an elision (...)"
+    if cls != FREE:
+        if not _balanced(cls) or not all(_templated(p) for p in _top_level_split(cls)):
+            return f"malformed: the class {cls!r} is no qualified C++ class name"
+    full = approval_name(cls, name)
+    if _GHIDRA_DEFAULT.match(name) or _GHIDRA_DEFAULT.match(full):
+        return f"malformed: the name {full!r} is a Ghidra default name"
+    if name.startswith("operator"):
+        if name[len("operator"):] in _OPERATORS:
+            return None
+        return (f"malformed: the operator {name!r} is not spelled as the lane spells operators "
+                "(operator+, operator[], operator_new, operator_delete[], ...)")
+    if not (_templated(name.lstrip("~")) and name.count("~") <= 1 and "::" not in name):
+        return f"malformed: the name {name!r} is no C++ function name"
+    if name.startswith("~"):
+        owner = _top_level_split(cls)[-1].split("<", 1)[0] if cls != FREE else None
+        if owner != name[1:].split("<", 1)[0]:
+            return f"malformed: the destructor {name} does not belong to the class {cls}"
+    return None
+
+
+def approval_name(cls: str, name: str) -> str:
+    """The flat function name: ``<class>::<name>``, or the name alone for a free function."""
+
+    return name if cls == FREE else f"{cls}::{name}"
+
+
+def approvals_text(root: Path) -> str | None:
+    path = root / APPROVALS
+    return path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.is_file() else None
+
+
+def approvals_sha(root: Path) -> str | None:
+    text = approvals_text(root)
+    return None if text is None else sha256_text(text)
+
+
+def load_approvals(root: Path) -> tuple[dict[int, list[dict]], list[dict]]:
+    """(release address -> its approval rows, rows that name no address) of the approvals file.
+
+    The file is optional; a header other than ``APPROVAL_COLUMNS`` is refused.
+    """
+
+    text = approvals_text(root)
+    by_address: dict[int, list[dict]] = defaultdict(list)
+    loose: list[dict] = []
+    if text is None:
+        return {}, []
+    lines = [line for line in text.split("\n") if line.strip()]
+    if not lines or lines[0].split("\t") != list(APPROVAL_COLUMNS):
+        raise Refused(f"{APPROVALS.as_posix()} has other columns than {APPROVAL_COLUMNS}")
+    for number, line in enumerate(lines[1:], 2):
+        cells = line.split("\t")
+        item = dict(zip(APPROVAL_COLUMNS, (c.strip() for c in cells)))
+        item["line"] = number
+        if len(cells) != len(APPROVAL_COLUMNS):
+            item["problem"] = f"malformed: line {number} has {len(cells)} cells, not {len(APPROVAL_COLUMNS)}"
+        elif not re.fullmatch(r"\d+", item["row"]):
+            item["problem"] = f"malformed: the sheet row {item['row']!r} is no number"
+        elif item["decision"] not in DECISIONS:
+            item["problem"] = f"malformed: the decision {item['decision']!r} is none of {', '.join(DECISIONS)}"
+        elif not re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["date"]):
+            item["problem"] = f"malformed: the date {item['date']!r} is no YYYY-MM-DD"
+        else:
+            item["problem"] = approval_problem(item["class"], item["name"])
+        if not re.fullmatch(r"0x[0-9a-fA-F]+", item.get("release", "")):
+            item["problem"] = f"malformed: the release address {item.get('release')!r} is no 0x address"
+            loose.append(item)
+            continue
+        by_address[int(item["release"], 16)].append(item)
+    for items in by_address.values():
+        if len(items) > 1:
+            rows = ", ".join(i.get("row", "?") for i in items)
+            for item in items:
+                item["problem"] = f"two approval rows for one address (sheet rows {rows})"
+    by_row: dict[int, list[dict]] = defaultdict(list)
+    for item in [i for items in by_address.values() for i in items] + loose:
+        if re.fullmatch(r"\d+", item.get("row", "")):
+            by_row[int(item["row"])].append(item)
+    for number, items in by_row.items():
+        if len(items) > 1:
+            where = ", ".join(sorted((i.get("release", "?") for i in items),
+                                     key=lambda r: int(r, 16) if re.fullmatch(r"0x[0-9a-fA-F]+", r) else -1))
+            for item in items:
+                if not (item["problem"] or "").startswith("two approval rows for one address"):
+                    item["problem"] = f"one sheet row for two approval rows (sheet row {number} at {where})"
+    return dict(by_address), loose
+
+
+def approval_source(item: dict) -> str:
+    return f"{APPROVAL_SOURCE}{item['row']}"
+
+
+DECISION_CLAUSE = "named by the user's decision ("
+
+
+def approval_reason(item: dict) -> str:
+    return f"{DECISION_CLAUSE}name sheet row {item['row']}, {item['decision']}, {item['date']})"
+
+
+def withheld_decision_group(reason: str) -> str:
+    """A short group of a withheld decision's reason, for the summary's counts."""
+
+    for key, group in (("malformed", "malformed"), ("one sheet row", "one sheet row for two rows"),
+                       ("two approval rows for one address", "two rows for one address"),
+                       ("not a new row", "not a new row of the map"), ("no function", "no function in the release"),
+                       ("did not apply", "a name of unknown origin"), ("already a label", "a label at the entry"),
+                       ("thunk", "a thunk whose target is unknown")):
+        if key in reason:
+            return group
+    return "other"
 
 
 def note_for(settled_row: dict | None, address: int, index: dict, root: Path) -> str | None:
@@ -433,7 +621,9 @@ def decide_name(row: dict, proto: dict | None, placed: frozenset | None = None) 
     return name, label, how
 
 
-def plate_text(row: dict, entry: dict, note: str | None) -> str:
+def plate_text(row: dict, entry: dict, note: str | None, decision_clause: str | None = None) -> str:
+    """``decision_clause``: the clause of an earlier decision whose name the function keeps."""
+
     evidence = ",".join(row["evidence"]) or "-"
     flags = ",".join(row["flags"]) or "-"
     if row["class"] == "new":
@@ -448,11 +638,16 @@ def plate_text(row: dict, entry: dict, note: str | None) -> str:
         parts.append(f"prototype name {entry['prototype']['name']} not applied: {entry['name_reason']}")
     if entry.get("name") and C_PLACE in (entry.get("name_reason") or ""):
         parts.append("named although the pair is not exact: " + entry["name_reason"].split(C_PLACE, 1)[1].split(": ", 1)[1])
+    if entry.get("decision") and entry.get("name") and not is_default_name(entry["name"]):
+        parts.append(approval_reason(entry["decision"]))
+    elif decision_clause:
+        parts.append(decision_clause)
     if entry.get("previous_name"):
         parts.append(f"{REPLACES}{entry['previous_name']}")
     stale = entry.get("stale") or {}
     if stale.get("name_action") in ("rename", "default"):
-        parts.append(stale_clause(STALE_NAME, stale["name"], stale["pair_address"]))
+        parts.append(stale_clause(STALE_NAME, stale["name"], stale["pair_address"], stale.get("source_pair"),
+                                  stale.get("why")))
     live = entry.get("live") or {}
     if live.get("thunk"):
         parts.append(f"{THUNK_CLAUSE}{live.get('thunk_target') or 'an unknown target'}"
@@ -474,16 +669,25 @@ STALE_NAME = "replaces the lane's earlier name "
 STALE_SIGNATURE = "replaces the lane's earlier signature "
 
 
-def stale_clause(prefix: str, old: str, pair_address: str | None) -> str:
+def stale_clause(prefix: str, old: str, pair_address: str | None, source: str | None = None,
+                 why: str | None = None) -> str:
+    """``source``/``why``: a name by the user's decision (``approved-names row N``) and what became of it."""
+
+    if source and source.startswith(APPROVAL_SOURCE):
+        return f"{prefix}{old} (from {source}, {why or 'corrected in the map'})"
     pair = f"the pair with {pair_address}" if pair_address else "no pair"
     return f"{prefix}{old} (from {pair}, corrected in the map)"
+
+
+DECISION_CHANGED = "changed by a later decision"
+DECISION_WITHDRAWN = "no longer in the approvals file"
 
 
 def recorded_pair(source_pair: str) -> tuple[int | None, str]:
     """(prototype address or None, class) of a record row's ``source_pair``."""
 
-    if not source_pair or source_pair == "new":
-        return None, "new"
+    if not source_pair or source_pair == "new" or source_pair.startswith(APPROVAL_SOURCE):
+        return None, "new"  # a name by the user's decision is given to a new function only
     return int(source_pair.split()[0], 16), source_pair.rsplit("(", 1)[-1].rstrip(")")
 
 
@@ -636,10 +840,13 @@ def thunk_shows_target(address: int, name: str | None, live_list: dict, targets:
     return name in (shown, f"thunk_{shown}")
 
 
-def global_names(rows, proto_list, live_list, keep: dict | None = None) -> tuple[dict, dict]:
+def global_names(rows, proto_list, live_list, keep: dict | None = None,
+                 decided: frozenset = frozenset()) -> tuple[dict, dict]:
     """Every planned name (whole map) and its collisions with each other and with live names.
 
     ``keep``: functions that keep their live name (address -> why), e.g. a label clash.
+    ``decided``: new functions the user's decisions name; their names are no holders here (an
+    overload is legal C++; the plan lists names shared with them as notes instead).
     """
 
     planned: dict[int, tuple] = {}
@@ -663,7 +870,7 @@ def global_names(rows, proto_list, live_list, keep: dict | None = None) -> tuple
     targets = thunk_targets(live_list)
     for address, fn in live_list.items():
         name = fn["name"]
-        if address in (keep or {}):
+        if address in (keep or {}) or address in decided:
             continue  # it keeps an analysis name only because Ghidra refuses the planned one; its plate says so
         if address in targets and (is_default_name(name) or thunk_shows_target(address, name, live_list, targets)):
             # A default thunk shows its target's name (FunctionSymbol.doGetName) but holds no
@@ -683,6 +890,54 @@ def global_names(rows, proto_list, live_list, keep: dict | None = None) -> tuple
                               "than the prototype program does",
             }
     return planned, collisions
+
+
+def decision_summary(entries: list[dict], approvals: dict, loose: list[dict], row_at: dict, live_list: dict,
+                     targets: dict, whole: bool) -> dict:
+    """The new functions named by decision, the decisions withheld and why, and the names a named
+    function shares with another release function (overloads are named; the note lets a reader look)."""
+
+    named, withheld = [], []
+    for e in entries:
+        if e.get("decision") and e["name"] and not is_default_name(e["name"]):
+            named.append({"address": e["address"], "row": e["decision"]["row"], "name": e["name"],
+                          "decision": e["decision"]["decision"], "date": e["decision"]["date"]})
+        if e.get("decision_withheld"):
+            for item in approvals.get(int(e["address"], 16), []):
+                withheld.append({"row": item["row"], "release": e["address"], "reason": e["decision_withheld"]["reason"]})
+    if whole:
+        listed = {e["address"] for e in entries}
+        for address, items in sorted(approvals.items()):
+            if hx(address) in listed:
+                continue
+            inside = [a for a, r in row_at.items() if a < address < a + r["release_size"]]
+            where = (f"it lies inside the map function at {hx(inside[0])} ({row_at[inside[0]]['class']})" if inside
+                     else "no map function starts or lies here")
+            for item in items:
+                withheld.append({"row": item["row"], "release": hx(address),
+                                 "reason": f"not a new row of the current map: {where}"})
+        withheld += [{"row": item.get("row"), "release": item.get("release"), "reason": item["problem"]} for item in loose]
+    final = {a: f["name"] for a, f in live_list.items()
+             if not is_default_name(f["name"]) and not (a in targets and thunk_shows_target(a, f["name"], live_list, targets))}
+    for e in entries:
+        if e["name"]:
+            if is_default_name(e["name"]):
+                final.pop(int(e["address"], 16), None)
+            else:
+                final[int(e["address"], 16)] = e["name"]
+    holders: dict[str, list[int]] = defaultdict(list)
+    for address, name in final.items():
+        holders[name].append(address)
+    same = [{"address": n["address"], "name": n["name"],
+             "same_name_as": [hx(a) for a in sorted(holders[n["name"]]) if hx(a) != n["address"]]}
+            for n in named if len(holders[n["name"]]) > 1]
+    for e in entries:
+        hit = next((s for s in same if s["address"] == e["address"]), None)
+        if hit:
+            e["same_name_as"] = hit["same_name_as"]
+    return {"approval_rows": sum(len(v) for v in approvals.values()) + len(loose), "named": named,
+            "withheld": sorted(withheld, key=lambda w: (int(w["row"]) if str(w["row"]).isdigit() else 0, w["release"] or "")),
+            "same_name": same}
 
 
 def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = frozenset(), progress=None,
@@ -710,12 +965,51 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         if name and live_list[address]["name"] != name:
             items.append((address, live_list[address]["name"]))
             wanted[address] = name
+    # The user's names for new functions (approvals file) and the names the lane gave from them.
+    approvals, loose = load_approvals(root)
+    row_at = {r["release_address"]: r for r in rows if r["release_address"] is not None}
+
+    def lane_decision(address: int) -> dict | None:
+        """The lane's saved name row by a decision whose name the function still holds."""
+
+        rec = recorded.get((hx(address), "name"))
+        live = live_list.get(address)
+        if rec and live and rec["state"].startswith("saved ") and rec["source_pair"].startswith(APPROVAL_SOURCE) \
+                and rec["value"] == record_value(live["name"]):
+            return rec
+        return None
+
+    def holds_decision(address: int) -> bool:
+        """The function holds a name by decision: the lane's (saved or not yet saved) or equal to
+        the file's; such a name is no holder against a pair's name (an overload)."""
+
+        rec = recorded.get((hx(address), "name"))
+        live = live_list.get(address)
+        if not live:
+            return False
+        if rec and rec["source_pair"].startswith(APPROVAL_SOURCE) and rec["value"] == record_value(live["name"]):
+            return True
+        found = approvals.get(address, [])
+        return (len(found) == 1 and not found[0]["problem"] and row_at.get(address, {}).get("class") == "new"
+                and approval_name(found[0]["class"], found[0]["name"]) == live["name"])
+
+    decided = frozenset(a for a in live_list if holds_decision(a))
+    decision_wanted = {}
+    for row in chosen:
+        address = row["release_address"]
+        found = approvals.get(address, [])
+        if row["class"] == "new" and len(found) == 1 and not found[0]["problem"] and address in live_list:
+            full = approval_name(found[0]["class"], found[0]["name"])
+            if live_list[address]["name"] != full:
+                items.append((address, live_list[address]["name"]))
+                decision_wanted[address] = full
     if progress:
         progress(f"labels at {len(items)} entries")
     at_entry = scan_entry_labels(bridge, items, Counter(f["name"] for f in live_list.values()))
     keep = {a: LABEL_CLASH.format(name=wanted[a], live=live_list[a]["name"])
             for a in sorted(wanted) if wanted[a] in at_entry.get(a, [])}
-    planned, collisions = global_names(rows, proto_list, live_list, keep)
+    decision_clash = {a for a, full in decision_wanted.items() if full in at_entry.get(a, [])}
+    planned, collisions = global_names(rows, proto_list, live_list, keep, decided)
     targets = thunk_targets(live_list)
     starts = {r["release_address"] for r in rows if r["release_address"] is not None}
     image = image or elfimage.load(root / RELEASE_ELF, "release")
@@ -807,6 +1101,44 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         if live_name and not is_default_name(live_name) and live_name != name \
                 and not entry["live"].get("default_thunk"):
             stale = stale_row(recorded, address, "name", row, live_name)
+        # A new function: the user's decision names it (approvals file), or the lane's earlier name
+        # from a decision goes when the decision changed or was withdrawn.
+        decision_why, mine = None, lane_decision(address) if row["class"] == "new" else None
+        found = approvals.get(address, [])
+        if row["class"] == "new" and (found or mine):
+            problem = found[0]["problem"] if found else None
+            if found and not problem:
+                item = found[0]
+                full = approval_name(item["class"], item["name"])
+                if entry["function"] in UNNAMED_ACTIONS:
+                    problem = f"no function in the release program at this address (function {entry['function']})"
+                elif address in decision_clash:
+                    problem = f"the decided name {full} is already a label at this entry: Ghidra refuses it, nothing is sent"
+                elif entry["live"].get("thunk") and entry["live"].get("thunk_target") is None:
+                    problem = "a Ghidra thunk whose target cannot be told from its name"
+                elif live_name and live_name != full and not is_default_name(live_name) \
+                        and not entry["live"].get("default_thunk") and not mine and not stale:
+                    problem = (f"the release function already carries the name {live_name}, which this lane did not "
+                               "apply: not overwritten")
+                else:
+                    name, label, reason = full, None, approval_reason(item)
+                    entry["decision"] = dict({k: item[k] for k in ("row", "class", "name", "decision", "date")},
+                                             source=approval_source(item))
+                    entry["name_source"] = approval_source(item)
+                    if mine and mine["value"] != record_value(full):
+                        stale = {"value": mine["value"], "source_pair": mine["source_pair"], "pair_address": None}
+                        decision_why = DECISION_CHANGED
+            if found and problem:
+                entry["decision_withheld"] = {"row": found[0]["row"], "reason": problem}
+                reason = f"decision withheld: {problem}" + (
+                    f"; the lane's earlier name {mine['value']} stays" if mine else "")
+            elif not found:
+                stale = {"value": mine["value"], "source_pair": mine["source_pair"], "pair_address": None}
+                decision_why = DECISION_WITHDRAWN
+        elif found:
+            what = f"it is a {row['class']} pair with {hx(row['prototype_address'])} {row['prototype_symbol']}"
+            entry["decision_withheld"] = {"row": found[0]["row"],
+                                          "reason": f"not a new row of the current map: {what}"}
         if name and live_name and not is_default_name(live_name) and live_name != name \
                 and not entry["live"].get("default_thunk") and not stale:
             if row["class"] == "exact":
@@ -817,17 +1149,27 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
                       "label_clash": address in keep})
         old_label = stale_row(recorded, address, "label", row) if entry["function"] not in UNNAMED_ACTIONS else None
         if stale or old_label:
-            found = stale_entry(bridge, address, entry, stale, old_label)
-            if stale or not found["label_action"].startswith("gone"):  # a stale label removed by hand: done
-                entry["stale"] = found
+            moved = stale_entry(bridge, address, entry, stale, old_label)
+            if decision_why:
+                moved["why"] = decision_why
+            if stale or not moved["label_action"].startswith("gone"):  # a stale label removed by hand: done
+                entry["stale"] = moved
         if entry["function"] in UNNAMED_ACTIONS:
             why = entry["create"]["reason"] if entry["function"] == "create-withheld" else ""
             entry.update({"name": None, "label": None, "plate": None,
                           "name_reason": f"not named: function {entry['function']}" + (f" ({why})" if why else "")})
         else:
-            planned_plate = plate_text(row, entry, note_for(settled_by_release.get(address), address, index, root))
-            entry["plate"] = kept_plate(planned_plate, recorded.get((hx(address), "plate"), {}).get("value"))
-            replaced = [c for c in plate_clauses(entry["plate"])[1] if c.startswith(REPLACES)]
+            held = recorded.get((hx(address), "plate"), {}).get("value")
+            kept_clause = None
+            if mine and entry.get("decision_withheld") and held:
+                # the lane's name stays while the new decision is withheld, and so does the clause
+                # that says where the name came from; the map's parts of the plate are current
+                kept_clause = next((c for c in plate_clauses(held.replace(" // ", "\n"))[1]
+                                    if c.startswith(DECISION_CLAUSE)), None)
+            planned_plate = plate_text(row, entry, note_for(settled_by_release.get(address), address, index, root),
+                                       kept_clause)
+            entry["plate"] = kept_plate(planned_plate, held)
+            replaced =[c for c in plate_clauses(entry["plate"])[1] if c.startswith(REPLACES)]
             if replaced and entry["name"] and not entry["previous_name"]:
                 entry["previous_name"] = replaced[0][len(REPLACES):]  # replaced by an earlier apply (the record says so)
             if entry.get("stale", {}).get("name_action") == "default":
@@ -847,6 +1189,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
             ghidra_only.append({"address": hx(address), "name": live_list[address]["name"],
                                 "thunk": live_list[address]["thunk"]})
     chosen_addresses = {e["address"] for e in entries}
+    decisions = decision_summary(entries, approvals, loose, row_at, live_list, targets, module is None)
     plan = {
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
         "program_path": gb.RELEASE_PATH, "reference_program": gb.PROTOTYPE_PROGRAM,
@@ -858,6 +1201,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
                          if module is None or int(j["function"], 16) in selected or int(j["target"], 16) in selected],
         "collisions": sorted((c for c in collisions.values() if set(c["addresses"]) & chosen_addresses),
                              key=lambda c: c["name"]),
+        "approvals_sha256": approvals_sha(root), "decisions": decisions,
     }
     plan["summary"] = summarize(plan)
     plan["plan_sha256"] = sha256_text(canonical(plan))
@@ -866,6 +1210,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
 
 def summarize(plan: dict) -> dict:
     entries = plan["entries"]
+    decisions = plan.get("decisions") or {}
     named = Counter(e["class"] for e in entries if e["name"] and not is_default_name(e["name"]))
     unnamed = Counter(e["class"] for e in entries if not e["name"] or is_default_name(e["name"]))
     boundary = [e for e in entries if e["function"] in ("boundary", "inside")]
@@ -917,6 +1262,10 @@ def summarize(plan: dict) -> dict:
         "differences": dict(sorted(Counter(d.split(":")[0] for e in entries for d in e["differences"]).items())),
         "collisions": len(plan["collisions"]),
         "ghidra_only": len(plan["ghidra_only"]),
+        "names_by_decision": len(decisions.get("named", [])),
+        "decisions_withheld_by_reason": dict(sorted(Counter(
+            withheld_decision_group(w["reason"]) for w in decisions.get("withheld", [])).items())),
+        "same_name_notes": len(decisions.get("same_name", [])),
     }
 
 
@@ -935,7 +1284,10 @@ def plan_markdown(plan: dict) -> str:
              f"{s['creates']['predicted_follow_ups']}",
              f"- existing functions jumping to a map start that is no function: {s['jump_holders']}",
              f"- collisions: {s['collisions']}; Ghidra-only functions: {s['ghidra_only']}",
-             f"- thunk / no-return differences: {s['differences']}", "", "## Why a name is not applied", ""]
+             f"- thunk / no-return differences: {s['differences']}",
+             f"- new functions named by decision ({APPROVALS.as_posix()}): {s['names_by_decision']}; decisions "
+             f"withheld by reason: {s['decisions_withheld_by_reason']}; same-name notes: {s['same_name_notes']}",
+             "", "## Why a name is not applied", ""]
     lines += [f"- {count}: {reason}" for reason, count in s["name_reasons"].items()]
     lines += ["", "## Largest boundary differences (not fixed by this tool)", "",
               "| release | kind | Ghidra function | Ghidra lowest | Ghidra end | map end | bytes |",
@@ -963,6 +1315,15 @@ def plan_markdown(plan: dict) -> str:
             if t["label_action"]:
                 what.append(f"label {t['label']}: {t['label_action']}" + (f" -> {t['label_to']}" if t["label_to"] else ""))
             lines.append(f"- {t['address']} (was {t['from_pair']}, now {t['present_pair']}): {'; '.join(what)}")
+    decisions = plan.get("decisions") or {}
+    if decisions.get("withheld"):
+        lines += ["", "## Decisions withheld (the function keeps its present name)", ""]
+        lines += [f"- name sheet row {w['row']}, {w['release']}: {w['reason']}" for w in decisions["withheld"]]
+    if decisions.get("same_name"):
+        lines += ["", "## Named by decision with a name another release function has (named; look whether "
+                  "they are overloads)", ""]
+        lines += [f"- {n['address']} {n['name']}: same name as {', '.join(n['same_name_as'])}"
+                  for n in decisions["same_name"]]
     replaced = [e for e in plan["entries"] if e["previous_name"]]
     if replaced:
         lines += ["", "## Analysis names replaced (exact pairs)", ""]
@@ -1016,6 +1377,8 @@ def load_plan(path: Path, root: Path) -> dict:
         raise Refused(f"{path.name} does not match its plan_sha256: regenerate it instead of editing it")
     if plan.get("function_map_sha256") != current_map_sha(root):
         raise Refused(f"{path.name} was made from another {MAP_TSV.as_posix()}: replan")
+    if plan.get("approvals_sha256") != approvals_sha(root):
+        raise Refused(f"{path.name} was made from another {APPROVALS.as_posix()}: replan")
     return plan
 
 
@@ -1090,6 +1453,12 @@ class AnalysisStop(Stop):
     """Ghidra's analysis changed the program after a create beyond what the plan predicted."""
 
 
+def record_source(entry: dict, applied: str) -> str:
+    """The record's source cell: ``approved-names row N`` for a name by the user's decision."""
+
+    return entry.get("name_source") or entry["source_pair"] if applied == "name" else entry["source_pair"]
+
+
 class Applier:
     def __init__(self, bridge, plan: dict, dry_run: bool, batch: int | None = None, recorded=frozenset()):
         self.bridge, self.plan, self.dry_run, self.batch = bridge, plan, dry_run, batch
@@ -1121,10 +1490,10 @@ class Applier:
     def send(self, entry: dict, applied: str, value: str, endpoint: str, ok, **body) -> bool:
         if self.dry_run:
             self.would.append({"address": entry["address"], "applied": applied, "value": value,
-                               "source_pair": entry["source_pair"], "endpoint": endpoint})
+                               "source_pair": record_source(entry, applied), "endpoint": endpoint})
             return False
         self.attempted.append({"address": entry["address"], "applied": applied, "value": value,
-                               "source_pair": entry["source_pair"], "end": entry["end"]})
+                               "source_pair": record_source(entry, applied), "end": entry["end"]})
         response = self.bridge.write(endpoint, gb.RELEASE_PROGRAM, **body)
         if not ok(response):
             raise Stop(f"{endpoint} at {entry['address']} failed: {response!r}")
@@ -1132,7 +1501,7 @@ class Applier:
 
     def done(self, entry: dict, applied: str, value: str) -> None:
         self.written.append({"address": entry["address"], "applied": applied, "value": value,
-                             "source_pair": entry["source_pair"], "end": entry["end"]})
+                             "source_pair": record_source(entry, applied), "end": entry["end"]})
 
     def settle(self) -> None:
         settle(self.bridge)

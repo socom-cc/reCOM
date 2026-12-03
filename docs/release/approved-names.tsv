@@ -1,0 +1,166 @@
+row	release	class	name	decision	date	note
+25	0x1c9770	CZAnimEx	IsAlive	accepted	2026-12-03	-
+31	0x1dda40	zar::CKey	GetSize	user's name	2026-12-03	sheet proposal GetRecordSize
+32	0x1dda50	zar::CKey	CountKeys	accepted	2026-12-03	-
+33	0x1e29d0	ACTIVE_ANIM	SetTime	accepted	2026-12-03	-
+34	0x1e3b70	CBody	PopBlendTo	accepted	2026-12-03	-
+35	0x1e3c20	CBody	BlendPose	accepted	2026-12-03	-
+36	0x1e3dd0	CBody	ApplyPose	accepted	2026-12-03	-
+37	0x1e3e80	CBody	SavePose	accepted	2026-12-03	-
+38	0x1dea00	CScriptArchive	Fetch	accepted	2026-12-03	-
+39	0x1ebc30	CAppCamera	UpdateRegions	accepted	2026-12-03	-
+40	0x1e9370	zdb::CCamera	InitAltFog	user's name	2026-12-03	sheet proposal InitFogAlt
+41	0x24bcf0	CSnd	EnableDialog	user's name	2026-12-03	sheet proposal SetDialogMode
+42	0x1f38f0	CEntity	PostPostTick	accepted	2026-12-03	-
+43	0x1efcd0	CEntity	GetNeckPosW	accepted	2026-12-03	-
+44	0x1efcf0	CEntity	GetHeadPosW	accepted	2026-12-03	-
+45	0x1f1100	CEntity	ClearInvalid	user's name	2026-12-03	sheet proposal PurgeInvalid
+46	0x1f1210	CEntity	DeleteInvalid	user's name	2026-12-03	sheet proposal DeleteIfInvalid
+47	0x1f1470	std	remove_copy_if	accepted	2026-12-03	accepted; the sheet's proposal lists template arguments with an elision: written without them
+48	0x250b80	CPickup	DestroyMPBombNode	accepted	2026-12-03	-
+49	0x250c90	CPickup	TickPickups	user's name	2026-12-03	sheet proposal TickDroppedPickups
+50	0x250e30	CPickup	CleanupMPBomb	accepted	2026-12-03	-
+51	0x200f50	CNodeAction	OnActionDone	user's name	2026-12-03	sheet proposal OnAnimDone
+52	0x200f80	CNodeAction	IsReady	accepted	2026-12-03	-
+56	0x20e060	CCtrlrConfigs	GetBtnPressure	user's name	2026-12-03	sheet proposal GetButtonPressure
+57	0x1f7c80	CLadderList	GetLadderByNode	accepted	2026-12-03	-
+58	0x1f84f0	CMission	EndMission	accepted	2026-12-03	-
+59	0x1f88b0	CMission	UpdateNetGame	accepted	2026-12-03	-
+60	0x1f9710	CMission	InitAiParams	user's name	2026-12-03	sheet proposal fn_001f9710
+61	0x206dd0	CZSealState	ClearRemoteGuyList	accepted	2026-12-03	-
+62	0x208ad0	std::__vector_deleter	~__vector_deleter	accepted	2026-12-03	accepted; the sheet's class cell is a remark (std::vector, 8-byte element; the element type is not known): written without template arguments
+63	0x20e6a0	CMissionObjectiveCam	AddFlag	accepted	2026-12-03	-
+64	0x217090	CPnt3D	operator-	accepted	2026-12-03	-
+65	0x218e00	zdb::CGrid	GetCell	accepted	2026-12-03	-
+66	0x2e01d0	CRemoteCtrl	OnMissionStart	accepted	2026-12-03	-
+67	0x2e01e0	CRemoteCtrl	OnMissionEnd	accepted	2026-12-03	-
+68	0x404130	CNetCnf	LoadConfigModules	accepted	2026-12-03	-
+69	0x341e40	CZOnlineLobby	RefreshGameInfo	accepted	2026-12-03	-
+70	0x343b20	PersistentGame	PersistentGame	accepted	2026-12-03	-
+71	0x235620	-	UnpackVertex	user, in conversation	2026-12-03	the user proposed Unpack in conversation after its callers were known (CVisual::ApplyDecal x3); Vertex added by the coordinator so that the free function's name says what it unpacks (sheet proposal fn_00235620)
+72	0x231930	zdb::CWorld	GetLightLevel	accepted	2026-12-03	-
+73	0x231f00	zdb::CWorld	GetAltitude	accepted	2026-12-03	-
+74	0x2320d0	zdb::CWorld	GetIntersect	accepted	2026-12-03	-
+75	0x23cf30	Particle::Source	EnableBBox	user, in conversation	2026-12-03	the user left the choice to the coordinator: SetActive(bool) exists in the class (0x23cfa0); it makes the box node on first use and stores m_hasbbox (sheet proposal SetActive)
+76	0x23e1a0	Particle::Source	BuildDI	user's name	2026-12-03	sheet proposal CreateDINode
+77	0x300940	CAiTarget	IsTargetValid	accepted	2026-12-03	-
+78	0x253070	CSealStats	Rescue	accepted	2026-12-03	-
+79	0x2530e0	CSealStats	Bomb	accepted	2026-12-03	-
+80	0x2532f0	CSealStats	Pack	accepted	2026-12-03	-
+81	0x253700	CZSealBody	ExecuteAction_PickupBuddy	accepted	2026-12-03	-
+82	0x254020	CZSealBody	AnnounceKill	accepted	2026-12-03	-
+83	0x2544c0	CZSealBody	GetTimeDead	accepted	2026-12-03	-
+84	0x255da0	CZSealBody	IsStanceBlocked	accepted	2026-12-03	-
+85	0x25a6d0	CZSealBody	PostPostTick	accepted	2026-12-03	-
+86	0x25a800	CZSealBody	GetFollowState	accepted	2026-12-03	-
+87	0x25f050	CAiState	OnNotify	accepted	2026-12-03	-
+88	0x25f0a0	CAiState	CanAccept	accepted	2026-12-03	-
+89	0x25f0b0	CAiState	CanCheckStuck	accepted	2026-12-03	-
+90	0x25f0c0	CSealCtrlAi	PushEventState	accepted	2026-12-03	-
+91	0x25f260	CSealCtrlAi	FindDeployLoc	accepted	2026-12-03	-
+92	0x25fbf0	CSealCtrlAi	CheckStuck	accepted	2026-12-03	-
+93	0x2608c0	CSealCtrlAi	OnSeeCorpse	accepted	2026-12-03	-
+94	0x2629a0	CAiSAnimate	GetSelf	user's name	2026-12-03	sheet proposal fn_002629a0
+95	0x264240	CAiSGrenade	GetSelf	user's name	2026-12-03	sheet proposal fn_00264240
+96	0x264250	CAiSGrenade	GrenadeThrowCallback	accepted	2026-12-03	-
+97	0x2643a0	CAiSGrenade	GrenadeInHandCallback	accepted	2026-12-03	-
+98	0x264440	CAiSGrenade	GrenadeGrabCallback	accepted	2026-12-03	-
+99	0x2644e0	CAiSGrenade	GrenadeReleaseCallback	accepted	2026-12-03	-
+100	0x265e00	CAiSDeploy	CanPushAiState	accepted	2026-12-03	-
+101	0x267330	CAiSAction	GetStatus	accepted	2026-12-03	-
+102	0x2675c0	CAiSAction	OnNotify	accepted	2026-12-03	-
+103	0x267650	CAiSAction	CanAccept	accepted	2026-12-03	-
+104	0x2676b0	CAiSAction	CanCheckStuck	accepted	2026-12-03	-
+105	0x2676c0	CAiSAction	CanAttack	accepted	2026-12-03	-
+106	0x2676d0	CAiSAction	CanPursue	accepted	2026-12-03	-
+107	0x2676e0	CAiSAction	CanScan	accepted	2026-12-03	-
+108	0x2676f0	CAiSAction	CanPushAiState	accepted	2026-12-03	-
+109	0x267f60	CSealCtrlAi	PostSoundEvent	accepted	2026-12-03	-
+110	0x269ed0	CSealCtrlAi	SetStanceTimer	accepted	2026-12-03	-
+111	0x26bc70	CSealCtrlAi	CanEngageTarget	accepted	2026-12-03	-
+112	0x26f020	CSealCtrlAi	LookAhead	accepted	2026-12-03	-
+113	0x2704c0	CSealCtrlAi	UpdateThrottle	accepted	2026-12-03	-
+114	0x271020	CSealCtrl	SetGoalPos	accepted	2026-12-03	-
+115	0x275ed0	CSealCtrlAi	AiStateIs	accepted	2026-12-03	-
+116	0x276500	CSealCtrlAi	SetTeammateSoundValve	accepted	2026-12-03	-
+117	0x2f63c0	CSealCtrlAi	CheckFollowFireLane	accepted	2026-12-03	-
+118	0x2f7290	-	PointInWedgeXZ	accepted	2026-12-03	-
+119	0x2fccb0	CAiSEvent	SetName	accepted	2026-12-03	-
+120	0x2fd030	CAiSRestrained	CanPushAiState	accepted	2026-12-03	-
+121	0x2fdc90	CAiSSurrender	CanPushAiState	accepted	2026-12-03	-
+122	0x2ec870	CAiSBreach	CanAccept	accepted	2026-12-03	-
+123	0x2ec8b0	CAiSBreach	CanPushAiState	accepted	2026-12-03	-
+124	0x2ed130	CAiSScript	OnNotify	accepted	2026-12-03	-
+125	0x2ed1b0	CAiSScript	CanPushAiState	accepted	2026-12-03	-
+126	0x2ee9e0	CSealCtrlAi	DeleteIfAvoidState	accepted	2026-12-03	-
+127	0x2eebd0	CSealCtrlAi	GetStateMask	accepted	2026-12-03	-
+128	0x2ef4f0	CSealCtrlAi	HasFlags	user's name	2026-12-03	sheet proposal AiStateHasFlags
+129	0x2ef9c0	CSealCtrlAi	GetPrevState	user's name	2026-12-03	sheet proposal GetPrevAiState
+130	0x2f9ba0	CAiSAvoid	InitAvoid	accepted	2026-12-03	-
+131	0x2f9cb0	CAiSAvoid	SetAvoidGoal	user's name	2026-12-03	sheet proposal ChooseAvoidGoal
+132	0x2fa470	CAiSAvoid	SetAvoid	user's name	2026-12-03	sheet proposal ShouldAvoid
+133	0x277ce0	CZSealBody	SavePartPoses	accepted	2026-12-03	-
+134	0x2780f0	CZSealBody	SmoothBlendWeights	accepted	2026-12-03	-
+135	0x279bc0	CZSealBody	ResetGear	accepted	2026-12-03	-
+136	0x27a420	CZSealBody	AlignToRestrainBuddy	accepted	2026-12-03	-
+137	0x27a650	CZSealBody	RestrainBuddyCallback	accepted	2026-12-03	-
+138	0x27a890	CZSealBody	AlignToStabBuddy	accepted	2026-12-03	-
+139	0x27b620	CZSealBody	FinishWeaponChange	accepted	2026-12-03	-
+140	0x284800	CZSealBody	CanProneAimNow	accepted	2026-12-03	-
+141	0x285760	CZSealBody	CheckRestoreAnimSet	accepted	2026-12-03	-
+142	0x285890	CZSealBody	RestoreAnimSet	accepted	2026-12-03	-
+143	0x2872c0	CZSealBody	IsLanding	accepted	2026-12-03	-
+144	0x287350	CZSealBody	IsJumping	accepted	2026-12-03	-
+145	0x2873e0	CZSealBody	IsLandingFromFall	accepted	2026-12-03	-
+146	0x287470	CZSealBody	IsFalling	accepted	2026-12-03	-
+147	0x287500	CZSealBody	DMENetInit	user's name	2026-12-03	sheet proposal fn_00287500
+148	0x288720	CZSealBody	IsBlendInStack	accepted	2026-12-03	-
+149	0x28faa0	CSealCtrl	ClearPadButtons	accepted	2026-12-03	-
+150	0x298220	CZSealBody	DeleteMPBombPickup	accepted	2026-12-03	-
+151	0x29db40	CZSealBody	GetNeckPosW	accepted	2026-12-03	-
+152	0x29dc10	CZSealBody	GetHeadPosW	accepted	2026-12-03	-
+153	0x29ddb0	CZSealBody	CreateFootprint	user's name	2026-12-03	sheet proposal ApplyFootDecal
+154	0x2a3230	CZSealBody	AbortWeaponChange	accepted	2026-12-03	-
+155	0x2a5800	CZSealBody	CanUsePickup	accepted	2026-12-03	-
+156	0x2a8700	CZSealBody	GetNearestBlockingHit	accepted	2026-12-03	-
+157	0x2a97a0	CZSealBody	CanMarkNode	accepted	2026-12-03	-
+158	0x2abe70	CZSealBody	ApplyFall	accepted	2026-12-03	-
+159	0x2ad0e0	CZSealBody	ProcessQueuedAltitude	accepted	2026-12-03	-
+160	0x2ad2a0	CZSealBody	FlushAltitudeBatch	accepted	2026-12-03	-
+161	0x2ad2d0	CZSealBody	QueueAltitudeCheck	accepted	2026-12-03	-
+162	0x2ae7a0	CZSealBody	HomingStep	accepted	2026-12-03	-
+163	0x2afad0	CZSealBody	CanDoAction	accepted	2026-12-03	-
+164	0x2b1750	CZSealBody	FreeAltitudeBatch	accepted	2026-12-03	-
+165	0x2b6670	CZKit	GrenadeLauncherFull	accepted	2026-12-03	-
+166	0x2b7500	CZKit	GetCurReticule	accepted	2026-12-03	-
+167	0x2b7f40	CZKit	SolveLobAim	accepted	2026-12-03	-
+168	0x2b89a0	CZKit	FirstTickSetup	accepted	2026-12-03	-
+169	0x2ba780	CZKit	GetPlacementPos	accepted	2026-12-03	-
+170	0x2caa90	-	taskParamCompare	accepted	2026-12-03	-
+171	0x2ea6e0	CSealUnit	CanExtractEscortee	accepted	2026-12-03	-
+172	0x1e02f0	CZSIScript	Load	accepted	2026-12-03	-
+173	0x302a20	CSnd	TickGroupVolTemp	accepted	2026-12-03	-
+174	0x307350	CSndGroup	EnableDialog	user, in conversation	2026-12-03	the user, in conversation: matches row 41, the slot it calls (sheet proposal SetDialogMode)
+175	0x306430	CSndInstance	FadeSounds	user's name	2026-12-03	sheet proposal FadeOutAllSounds
+176	0x306bf0	CSndInstance	FadeTo	accepted	2026-12-03	-
+177	0x307140	CSndInstance	CleanupInstances	user's name	2026-12-03	sheet proposal DumpInstances
+178	0x308640	CSndJukebox	ProcessQueue	accepted	2026-12-03	-
+179	0x201f90	C2DMessage_Q	SetColor	accepted	2026-12-03	-
+180	0x202810	C2DMessage_Q	Add_Message	accepted	2026-12-03	-
+181	0x202ca0	C2DMessage_Q	Add_Message	accepted	2026-12-03	-
+182	0x202ce0	C2DMessage_Q	Add_Message	accepted	2026-12-03	-
+183	0x39e210	std::__vector_deleter	__vector_deleter	accepted	2026-12-03	accepted; the sheet's class cell says T unknown: written without template arguments
+204	0x31e370	CMemCard	CheckCard	accepted	2026-12-03	-
+205	0x31e880	CMemCard	ReInit	accepted	2026-12-03	-
+206	0x327d00	zdb::CVisData	SearchBatchVertex	accepted	2026-12-03	-
+207	0x327fc0	zdb::CVisData	SearchMeshVertexInPacket	accepted	2026-12-03	-
+208	0x328290	zdb::CVisData	SelectMeshVertex	accepted	2026-12-03	-
+209	0x32c600	RTArray<zdb::CMeshDecal>	GetNext	accepted	2026-12-03	-
+210	0x32ef20	CTargetMods	GetFireDilation	user's name	2026-12-03	sheet proposal GetTarget_DilateUponFire
+211	0x331280	PlacedExplosive	HandleProximityHit	accepted	2026-12-03	-
+212	0x331340	CZProjectile	BlastLOSTest	user's name	2026-12-03	sheet proposal RegBlastLineOfSight
+213	0x331550	CZProjectile	InBlastRadius	user's name	2026-12-03	sheet proposal BlastReaches
+214	0x3354a0	CZProjectileList	FreezeAll	accepted	2026-12-03	-
+215	0x336e90	CZAmmoPickupInstance	Compact	accepted	2026-12-03	-
+216	0x337280	CZAmmoPickupInstance	AddEntry	accepted	2026-12-03	-
+217	0x337320	CZAmmoPickupInstance	CZAmmoPickupInstance	accepted	2026-12-03	-

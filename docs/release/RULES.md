@@ -117,8 +117,8 @@ python tools/release/names.py --confirm-saved build/release/names/plan-gamez-zAr
   stays on exact pairs. A worker who meets such a function still unnamed may name it on the
   same grounds, in the release program when it is the Ghidra writer, and lists it with its
   evidence in its note. Pairs flagged `name-changed`, `split`,
-  `merged` or `rename-possible`, unsure pairs and new functions get no name; their plate comment
-  names the prototype counterpart. Every function gets a two-line plate comment (`Release map: ...`)
+  `merged` or `rename-possible`, unsure pairs and new functions get no name (a new function the
+  user named is the exception, below); their plate comment names the prototype counterpart. Every function gets a two-line plate comment (`Release map: ...`)
   with class, prototype address and symbol, evidence, flags, owner file and the settling note.
   Boundary differences, starts without an instruction and thunk or no-return differences are
   listed, not fixed. A create is planned only when its body is predictable: `CreateFunctionCmd`
@@ -165,6 +165,31 @@ python tools/release/names.py --confirm-saved build/release/names/plan-gamez-zAr
   lane's earlier name ... (from the pair with ..., corrected in the map)". Names Ghidra's analysis
   or the user gave keep the old guard (replaced on exact pairs only). Names are flat: the rename
   keeps the function in the global namespace.
+- **Names of new functions by the user's decision.** `docs/release/approved-names.tsv` holds the
+  user's names for new functions (columns `row`, `release`, `class`, `name`, `decision`, `date`,
+  `note`; `row` is the name sheet's row). The coordinator writes it from the user's name sheets;
+  the tool reads only this file, never the sheets, and the plan records its digest (an apply from
+  a plan of other decisions is refused). A `new` row of the map with one approval row is named
+  `<class>::<name>`, flat as above; a `class` cell `-` marks a free function, named `<name>` alone.
+  The plan's reason and the plate (its first line and owner clause as before) say "named by the
+  user's decision (name sheet row N, <decision>, <date>)"; the record's `name` row has the source
+  `approved-names row N`. A row is withheld, with its reason in the plan, when its address is no
+  `new` row of the map (the plan says what it is), the release has no function there, the
+  function already has a name this lane did not give, the name is a label at the entry, the
+  address has two approval rows, one sheet row stands at two addresses, or the class or name is
+  malformed (empty, whitespace or any character outside printable ASCII, an elision, a remark in
+  parentheses, a destructor of another class, a Ghidra default name such as `FUN_<address>`, an
+  operator not spelled as the lane spells them: `operator+`, `operator[]`, `operator_new`,
+  `operator_delete[]`). A name that another release function has too is named (overloads are
+  C++) and listed as "same name as <address>". The lane changes only a name the record says it
+  gave from a decision and that the function still holds: when the file gives another name, the
+  plan renames it; when the row is gone, the function gets its DEFAULT name back; the plate says
+  which ("replaces the lane's earlier name ... (from approved-names row N, changed by a later
+  decision)" or "no longer in the approvals file"). A name changed by hand, or one that equalled
+  the decision so that nothing was written, is left alone either way. When the map pairs such a
+  function later, the stale rule above applies ("(from approved-names row N, corrected in the
+  map)"). While a row is withheld, the lane's earlier name stays and keeps its decision clause on
+  the plate; the plate's other parts follow the map.
 
 ## Stage 3: signatures
 
