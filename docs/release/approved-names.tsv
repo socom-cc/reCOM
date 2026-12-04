@@ -1,6 +1,6 @@
 row	release	class	name	decision	date	note
 25	0x1c9770	CZAnimEx	IsAlive	accepted	2026-12-03	-
-31	0x1dda40	zar::CKey	GetSize	user's name	2026-12-03	sheet proposal GetRecordSize
+31	0x1dda40	zar::CKey	GetKeySize	user's name	2026-12-03	sheet proposal GetRecordSize
 32	0x1dda50	zar::CKey	CountKeys	accepted	2026-12-03	-
 33	0x1e29d0	ACTIVE_ANIM	SetTime	accepted	2026-12-03	-
 34	0x1e3b70	CBody	PopBlendTo	accepted	2026-12-03	-
@@ -150,6 +150,7 @@ row	release	class	name	decision	date	note
 181	0x202ca0	C2DMessage_Q	Add_Message	accepted	2026-12-03	-
 182	0x202ce0	C2DMessage_Q	Add_Message	accepted	2026-12-03	-
 183	0x39e210	std::__vector_deleter	__vector_deleter	accepted	2026-12-03	accepted; the sheet's class cell says T unknown: written without template arguments
+203	0x3c1a70	-	TunerRebootHandler	user's name	2026-12-03	sheet proposal IOPRebootHandler
 204	0x31e370	CMemCard	CheckCard	accepted	2026-12-03	-
 205	0x31e880	CMemCard	ReInit	accepted	2026-12-03	-
 206	0x327d00	zdb::CVisData	SearchBatchVertex	accepted	2026-12-03	-

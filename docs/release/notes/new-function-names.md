@@ -95,7 +95,7 @@ Reading the slots: the release added virtuals to several base classes (CAiState 
 
 | ok        | #   | address  | class       | tier | proposed name   | what the body does                                                                                                         | basis                                                                                     | confidence | revised |
 | --------- | --- | -------- | ----------- | ---- | --------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------- | ------- |
-| `GetSize` | 31  | 0x1dda40 | `zar::CKey` | B    | `GetRecordSize` | returns 16 (no other work)                                                                                                 | zArchive.md guess: WriteDirectory multiplies the key count by it                          | low        |         |
+| `GetKeySize` | 31  | 0x1dda40 | `zar::CKey` | B    | `GetRecordSize` | returns 16 (no other work)                                                                                                 | zArchive.md guess: WriteDirectory multiplies the key count by it                          | low        | the user, 2026-12-04: the class already has the accessor GetSize(), so the first choice could not stand |
 | y         | 32  | 0x1dda50 | `zar::CKey` | B    | `CountKeys`     | (bool deep): 1 for this key plus, when deep, the recursive count of every key in each child vector (+0x4 count, +0x8 data) | zArchive.md proposed CountKeys(bool recursive); WriteDirectory calls it with (root, true) | medium     |         |
 
 ## src/gamez/zBody/body.cpp
@@ -487,7 +487,7 @@ Reading the slots: the release added virtuals to several base classes (CAiState 
 |---|---|---|---|---|---|---|---|---|---|
 |  | 201 | 0x3c0b30 | `CStickInertiaTuner` | A | `UpdateUIVar` | (var): for a float variable and a pad table, writes 1.0 - value to the pad field +0x1c4 of the tuner's pad (+0x8) | vtable slot 0xc of CStickInertiaTuner; SystemTuner slot 0xc is UpdateUIVar (zUI.md) | high |  |
 |  | 202 | 0x3c1050 | `CStickInertiaTuner` | A | `~CStickInertiaTuner` | deleting destructor: stores the CStickInertiaTuner, then the base tables, DetachUIVar, deletes when the flag > 0 | vtable slot 0x8 of CStickInertiaTuner; SystemTuner / UIVarMixin slot 0x8 are their destructors (zUI.md); second pass: the table at 0x48bb80 is named __vt__23CStickAccelerationTuner in the data map (withheld) and its RTTI record 0x479f68 carries the label __RTTI__23CStickAccelerationTuner, but the record's name string is CStickInertiaTuner | high | description only |
-|  | 203 | 0x3c1a70 | `(free, file static)` | B | `IOPRebootHandler` | UIStoreOptions(0, 0), returns 1 | zUI.md proposed it: InitSystemTuners passes it to CIOPManager::RegisterRebootCallback, whose callbacks elsewhere are statics named IOPRebootHandler; the membership data gave SystemTuner | medium |  |
+| `TunerRebootHandler` | 203 | 0x3c1a70 | `(free, file static)` | B | `IOPRebootHandler` | UIStoreOptions(0, 0), returns 1 | zUI.md proposed it: InitSystemTuners passes it to CIOPManager::RegisterRebootCallback, whose callbacks elsewhere are statics named IOPRebootHandler; the membership data gave SystemTuner | medium | the user, 2026-12-04, on the coordinator's proposal: IOPRebootHandler is already st_menu.cpp's file-local handler |
 
 ## src/gamez/zUtil/util_memcard.cpp
 

@@ -96,7 +96,7 @@ s32 CKey::CountKeys(bool deep)
 
 /* release 0x1dda40: new */
 namespace zar {
-s32 CKey::GetRecordSize()
+s32 CKey::GetKeySize() /* name: the user's decision, row 31 */
 {
 	/* 0x1dda40 (release): the size of a key record in the directory (Read and Write) */
 	return 16;

@@ -783,7 +783,7 @@ bool CZAR::WriteDirectory()
 
 		/* pad the directory to the data alignment (signed division in the release) */
 		int stable_size = m_stable->m_bytes;
-		int dir_size = stable_size + (int)sizeof(HEAD) + m_root->CountKeys(true) * CKey::GetRecordSize();
+		int dir_size = stable_size + (int)sizeof(HEAD) + m_root->CountKeys(true) * CKey::GetKeySize();
 		int rest = dir_size % (int)m_data_padded;
 		int pad = rest != 0 ? (int)m_data_padded - rest : 0;
 

@@ -250,7 +250,7 @@ SystemTuner* MakeTuner(SystemTuner *tuner, const char *name, bool hasDefault, f3
 unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *); /* zanim_menu.cpp (0x1d3ba0 (release)) */
 
 namespace {
-/* release 0x3c1a70: new; TunerRebootHandler (guess: the name; name sheet row 203 proposes IOPRebootHandler, which st_menu.cpp's file-local handler already has), InitSystemTuners' IOP reboot callback: UIStoreOptions(NULL, NULL), true */
+/* release 0x3c1a70: new; TunerRebootHandler (name: the user's decision, row 203; the sheet's first proposal, IOPRebootHandler, is st_menu.cpp's file-local handler), InitSystemTuners' IOP reboot callback: UIStoreOptions(NULL, NULL), true */
 bool TunerRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMode, void *)
 {
 	UIStoreOptions(NULL, NULL);

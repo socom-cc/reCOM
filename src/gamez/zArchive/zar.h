@@ -122,7 +122,7 @@ namespace zar
 
 		bool Write(CZAR* archive);
 		s32 CountKeys(bool deep); /* release 0x1dda50; name: the user's decision, row 32 */
-		static s32 GetRecordSize(); /* release 0x1dda40; guess: the name and static (no this). The user's decision (row 31) is GetSize, which a static cannot take beside the accessor GetSize() const below (same parameters): the name waits for the coordinator */
+		static s32 GetKeySize(); /* release 0x1dda40; name: the user's decision, row 31 (their first choice, GetSize, is the accessor's name below); guess: static (no this) */
 		
 		char* GetName() const
 		{

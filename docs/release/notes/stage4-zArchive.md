@@ -104,7 +104,7 @@ then `operator delete`). Declared in `zar.h` with an inline constructor and dest
 | 0x1daec0 | 0x1d9560 | ReOpen | `if open return true; return Open(m_filename, appver, mode, 16, false)` | as the release |
 | 0x1dacb0 | 0x1d9200 | Open | fifth argument (`$t1`): when set and the name is not NULL, `strtok` the name at "." and open `<base>_tmp.<rest>` in a new CFileIO (mode 0x3c) at +0x18; Close() called on failure | five parameters; `tmp_file` defaults to false (decision below) |
 | 0x1da250 | 0x1d87b0 | ReadDirectory | HEAD read at offset 0 (100 bytes, version 0x20002); string table and keys follow; padding skipped with `fseek(pad, SEEK_CUR)` (signed, `m_alignment`); data read from there; `m_data_start` set (0 after the switch to the memory stream); line tags 473 / 503 (both allocators) / 544 | as the release |
-| 0x1d9b50 | 0x1d81a0 | WriteDirectory | writes the directory first: version, key count, Pack, alignment, string-table fields and the data size into HEAD; HEAD; string table (secured copy: lines 844 / 848); keys; padding buffer (lines 870 / 875) sized by `stable + 100 + CountKeys(root, true) * GetRecordSize()`, signed `%` by m_data_padded; then the temp file's data in 16 MB chunks (calloc line 886, never freed) or the write buffer; m_modified cleared; returns 0 on every path | as the release |
+| 0x1d9b50 | 0x1d81a0 | WriteDirectory | writes the directory first: version, key count, Pack, alignment, string-table fields and the data size into HEAD; HEAD; string table (secured copy: lines 844 / 848); keys; padding buffer (lines 870 / 875) sized by `stable + 100 + CountKeys(root, true) * GetKeySize()`, signed `%` by m_data_padded; then the temp file's data in 16 MB chunks (calloc line 886, never freed) or the write buffer; m_modified cleared; returns 0 on every path | as the release |
 | 0x1dca70 | 0x1db410 | Insert(CKey*, const void*, int) | no seek on the archive's stream: position from the temp file (0 without one); a secured copy inverted with the unrolled ZAR_SECURE loop; data to the temp file or BufferWrite; offset = that position or the buffer's fill before the write; `m_size`; padding one `_malloc`ed buffer (unsigned `%`), written to the same store; line tags 393 / 408 / 442 / 451 (were 371 / 375) | as the release |
 
 Template instances without a fence (no source; the change follows from `CKeyRing` being a
@@ -123,14 +123,14 @@ source as before.
 |---|---|---|---|
 | 0x1d9780 | zar_main.cpp | `zar::CZAR::BufferWrite(const void*, s32)` (guess: name, sheet row 220) | appends to the write buffer, making it on first use; grows to `4096 + n` (empty) or `capacity * grow_count + 512 KB + n`, then to the exact end if needed; `_calloc(capacity, 202, ...)` line 1108 / `_realloc` line 1109; returns n. The map has it `new` without an owner; it is zArchive's (only caller Insert) |
 | 0x1d9a70 | zar_main.cpp (comment only) | a compiler-made key destructor copy (guess: CKey's, sheet 2 row 286) | frees the child array (+0x8), deletes the key when asked; run by `delete` of a key; no source of its own |
-| 0x1dda40 | zar_search.cpp | `static s32 zar::CKey::GetRecordSize()` (guess: name and static, sheet row 31) | returns 16; called without `this` |
+| 0x1dda40 | zar_search.cpp | `static s32 zar::CKey::GetKeySize()` (name: the user's decision, row 31; guess: static) | returns 16; called without `this` |
 | 0x1dda50 | zar_search.cpp | `s32 zar::CKey::CountKeys(bool deep)` (name: the user's decision, row 32) | 1 plus, when deep, the count of every child (recursive; the release inlines one level) |
 
 The `ok` cells of the three sheet rows are empty, so all names stay provisional.
 
-Names brought to the user's decisions on 2026-12-04 (row 32). Row 31's decided name `GetSize`
-is not written: a static `GetSize()` cannot stand beside CKey's accessor `s32 GetSize() const`
-(the same parameters), so `GetRecordSize` stays provisional until the coordinator decides.
+Names brought to the user's decisions on 2026-12-04 (rows 31, 32). Row 31's first decision,
+`GetSize`, could not be written (a static `GetSize()` cannot stand beside CKey's accessor
+`s32 GetSize() const`); the user then chose `GetKeySize`, which the source now uses.
 
 ## Removed functions
 
