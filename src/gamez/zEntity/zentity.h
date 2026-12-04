@@ -206,8 +206,8 @@ public:
 	virtual void OnRecycleEntity(CEntity *);
 	virtual void OnDeath();
 	CPnt3D * GetPosW() const; /* not virtual in the release: defined below */
-	static void PurgeInvalid(); /* 0x1f1100 (release), new */
-	static bool DeleteIfInvalid(CEntity *); /* 0x1f1210 (release), new: PurgeInvalid's predicate */
+	static void ClearInvalid(); /* 0x1f1100 (release), new */
+	static bool DeleteInvalid(CEntity *); /* 0x1f1210 (release), new: ClearInvalid's predicate */
 	static void CloseRecycler();
 	static void CreateEntity(CEntity *, bool);
 	static void RecycleEntity(CEntity *);

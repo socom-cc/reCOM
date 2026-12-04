@@ -64,7 +64,7 @@ void CEntity::PostTick(float)
 	/* 0x1f1f80: empty in the ELF (jr ra) */
 }
 
-/* release 0x1f38f0: new; guess: the name (name sheet row 42) */
+/* release 0x1f38f0: new; name: the user's decision, row 42 */
 void CEntity::PostPostTick(float)
 {
 	/* slot 7 (+0x24), empty (jr ra); PostTickAll calls it for every entity after every

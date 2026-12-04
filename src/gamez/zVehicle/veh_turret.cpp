@@ -591,7 +591,7 @@ void CTurret::Tick(float dT)
 	CEntity *ent = m_target.m_target.m_ent;
 
 	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
-	 * zSeal, not written yet: guess IsTargetValid); the prototype's alive test stands in */
+	 * zSeal, not written yet: IsTargetValid, the user's decision, row 77); the prototype's alive test stands in */
 	if (ent == NULL || !ent->m_isAlive)
 		return;
 
@@ -732,7 +732,7 @@ void CTurret::Rotate()
 	CPnt3D local;
 
 	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
-	 * zSeal, not written yet: guess IsTargetValid); the prototype's alive test stands in */
+	 * zSeal, not written yet: IsTargetValid, the user's decision, row 77); the prototype's alive test stands in */
 	if (ent != NULL && ent->m_isAlive)
 	{
 		CPnt3D tpos;
@@ -850,7 +850,7 @@ void CTurret::AcquireTarget()
 	CEntity *ent = m_target.m_target.m_ent;
 
 	/* the release calls CAiTarget's new validity check here and below (0x300940 (release),
-	 * zSeal, not written yet: guess IsTargetValid: false for no entity, a dead one, or a seal
+	 * zSeal, not written yet: IsTargetValid, the user's decision, row 77: false for no entity, a dead one, or a seal
 	 * whose AI controller has bit 0 or 1 of its +0x281 set); the prototype's alive test stands
 	 * in: the same answer for every entity but such a flagged seal, which it accepts */
 	if (ent != NULL && ent->m_isAlive)

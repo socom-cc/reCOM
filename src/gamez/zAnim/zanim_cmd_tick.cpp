@@ -487,7 +487,7 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 
 	if (cmd->flags & 0x40000000)
 	{
-		source->SetBBox(true); /* the release: Particle::Source's new box switch (the node is made on first use) */
+		source->EnableBBox(true); /* the release: Particle::Source's new box switch (the node is made on first use) */
 
 		source->m_props = source->m_props->Branch();
 		source->m_props->m_visualDensity = cmd->density;

@@ -108,7 +108,7 @@ bytes: `m_sounds` +0x44 -> +0x48, `m_weights` +0x50 -> +0x54, `m_dynamic_weights
 |---|---|---|---|
 | 0x302a20 | `CSnd::TickGroupVolTemp(float)` (the user's decision, row 173) | fade time > 0 and not 1e9: time -= dT; else, restore < 1 and time <= 0: ResetGroupVolTemp(dT). Callers CMenuState::Tick (0x395c94 (release)); PostTick has it inline | zsnd_csnd.cpp, between SetGroupVolTemp and ResetGroupVolTemp |
 | 0x302870 | `CSnd::StopGroupVolTemp()` (guess: name sheet row 231, not decided) | time > 0: restore 1, ResetGroupVolTemp(0.01) (a 1e9 hold is > 0 too). The release also tests the time against 1e9, but only when it is <= 0 (0x30288c (release)), so that test never fires; the source keeps it. Caller CSndInstance::StopAllSounds | after ResetGroupVolTemp (an owner-less map row) |
-| 0x302820 | `CSnd::ReleaseStreamGroupVolTemp()` (guess: `new-function-names-guesses.md` row 464; sheet 2 proposes `fn_00302820`) | 0x48e37c set: clear it, and a time of 1e9 becomes 0.01. Caller ReleaseSoundInstance | after StopGroupVolTemp (an owner-less map row) |
+| 0x302820 | `CSnd::ReleaseStreamGroupVolTemp()` (the user's decision, row 464) | 0x48e37c set: clear it, and a time of 1e9 becomes 0.01. Caller ReleaseSoundInstance | after StopGroupVolTemp (an owner-less map row) |
 | 0x306430 | `CSndInstance::FadeSounds()` (the user's decision, row 175) | every instance: fade time 1.5, FadeTo(0, 1.5). Caller the UI command 0x1d1840 (release) (zAnim) | between TerminateOnFinish and UIStopAllSounds |
 | 0x306bf0 | `CSndInstance::FadeTo(float, float)` (row 176, accepted) | at most 500 waits for the handle, m_vol = vol, snd_AutoVol(handle, m_vol x 1024 x vol x master, 240 x time, 2) | between Stop and SetVol |
 | 0x307140 | `CSndInstance::CleanupInstances()` (the user's decision, row 177) | a walk over m_instancelist that never advances (empty body). Caller CMission::Close (zFTS) | between Cleanup and AcquireSoundInstance |
@@ -117,6 +117,8 @@ bytes: `m_sounds` +0x44 -> +0x48, `m_weights` +0x50 -> +0x54, `m_dynamic_weights
 
 `CSnd::EnableDialog` (0x24bcf0 (release), row 41, the user's name) stays in zCharacter's
 `char_type.cpp`; the provisional `SetDialogMode` is renamed there (definition, calls, marks).
+
+Names brought to the user's decisions on 2026-12-04 (row 464).
 
 ## Statics and data
 

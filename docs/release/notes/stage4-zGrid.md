@@ -60,8 +60,10 @@ pointer first, the vectors' sizes); not imitated.
 
 | release | function | name |
 |---|---|---|
-| 0x217090 | `CPnt3D::operator-` by value (the bytes of `operator+` with Sub), compiler-made in grid_di.cpp | guess (row 64, not decided); defined inline in `zmath.h`, mark in `grid_di.cpp` |
-| 0x218e00 | `CGrid::GetCell(float x, float z)`: the cell under a point (SetTraversalExtents' index, clamped), NULL for a non-cell | guess (row 65, not decided); caller the new CWorld light level (zNode) |
+| 0x217090 | `CPnt3D::operator-` by value (the bytes of `operator+` with Sub), compiler-made in grid_di.cpp | the user's decision (row 64); defined inline in `zmath.h`, mark in `grid_di.cpp` |
+| 0x218e00 | `CGrid::GetCell(float x, float z)`: the cell under a point (SetTraversalExtents' index, clamped), NULL for a non-cell | the user's decision (row 65); caller the new CWorld light level (zNode) |
+
+Names brought to the user's decisions on 2026-12-04 (rows 64, 65).
 
 ## Statics
 

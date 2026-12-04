@@ -156,7 +156,7 @@ bool CCamera::m_do_region_test = 1;
 static bool fogCheck = 1; /* DWARF uchar = MW bool */
 
 /* @socom-skeleton body __ct__Q23zdb7CCameraFv */
-/* release 0x1e8ba0: deviating; the fields of view first, then fixed planes (near 4, far, mid and landmark far 300; were 1 and 150 times CWorld::m_scale, set last, mid and landmark far not at all), so the fog range comes from the far plane; m_lod_multiplier 1; the two new fog blocks (InitFogAlt) */
+/* release 0x1e8ba0: deviating; the fields of view first, then fixed planes (near 4, far, mid and landmark far 300; were 1 and 150 times CWorld::m_scale, set last, mid and landmark far not at all), so the fog range comes from the far plane; m_lod_multiplier 1; the two new fog blocks (InitAltFog) */
 namespace zdb {
 CCamera::CCamera() : CNode()
 	{
@@ -245,7 +245,7 @@ CCamera::CCamera() : CNode()
 		m_landmark_fog_alt[1].y = 1.0f / (m_landmark_fog_top - m_landmark_fog_bottom);
 		m_landmark_fog_alt[0].y = m_landmark_fog_bottom;
 
-		InitFogAlt(); /* 0x1e90a4 (release) */
+		InitAltFog(); /* 0x1e90a4 (release) */
 
 		m_flags_unused = 0;
 		m_PlayerCanSeeRegions = 0;

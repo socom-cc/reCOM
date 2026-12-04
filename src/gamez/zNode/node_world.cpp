@@ -817,7 +817,7 @@ zdb::CNode * zdb::CWorld::FindLandmark(const char *name)
 	return NULL;
 }
 
-/* release 0x2320d0: new; guess: GetIntersect (name sheet row 74, `ok` empty) and the argument's name */
+/* release 0x2320d0: new; GetIntersect; name: the user's decision, row 74; guess: the argument's name */
 zdb::IntersectStruct * zdb::CWorld::GetIntersect(const CPnt3D *tail, const CPnt3D *tip, bool characters)
 {
 	/* GetIntersect with the DI ray's m_IntersectCharacters set to !characters for the call
@@ -863,7 +863,7 @@ zdb::DiIntersect * zdb::CWorld::GetIntersects(const CPnt3D *tail, const CPnt3D *
 	return m_diInt;
 }
 
-/* release 0x231f00: new; guess: GetAltitude (name sheet row 73, `ok` empty) and the argument's name */
+/* release 0x231f00: new; GetAltitude; name: the user's decision, row 73; guess: the argument's name */
 zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height, bool characters)
 {
 	/* GetAltitude with the DI ray's m_AltitudeCharacters set to !characters for the call
@@ -1017,7 +1017,7 @@ int zdb::CWorld::RegProximityDelayed(zdb::DiIntersect *di, const CPnt3D *pos, fl
 	return slot;
 }
 
-/* release 0x231930: new; guess: GetLightLevel (name sheet row 72, `ok` empty) and the argument names */
+/* release 0x231930: new; GetLightLevel; name: the user's decision, row 72; guess: the argument names */
 f32 zdb::CWorld::GetLightLevel(const CPnt3D *point, u32 flags, f32 radius)
 {
 	/* The world's light at a point, as one brightness: the ambient colour (unless flag

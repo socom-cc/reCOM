@@ -1621,7 +1621,7 @@ void CSnd::StopGroupVolTemp()
 	}
 }
 
-/* release 0x302820: new; guess: the name CSnd::ReleaseStreamGroupVolTemp (new-function-names-guesses.md row 464, not decided; the sheet proposes fn_00302820) */
+/* release 0x302820: new; name: the user's decision, row 464 */
 void CSnd::ReleaseStreamGroupVolTemp()
 {
 	/* ends an HQ stream's ducking: the 1e9 hold becomes 0.01 s, so that the fade runs out

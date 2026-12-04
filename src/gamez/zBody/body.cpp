@@ -472,7 +472,7 @@ void CBody::Snap()
 	}
 }
 
-/* release 0x1e3e80: new; guess: the name SavePose (new-function-names.md row 37) */
+/* release 0x1e3e80: new; name: the user's decision, row 37 */
 void CBody::SavePose(int index)
 {
 	/* part index's current pose into its saved pose (Snap for one part; the slot is not
@@ -486,7 +486,7 @@ void CBody::SavePose(int index)
 	}
 }
 
-/* release 0x1e3dd0: new; guess: the name ApplyPose (new-function-names.md row 36) */
+/* release 0x1e3dd0: new; name: the user's decision, row 36 */
 void CBody::ApplyPose()
 {
 	/* every part with a node puts its pose on the node (CZBodyPart::Orient inline,
@@ -521,7 +521,7 @@ void CBody::SmoothAnims(float w)
 	}
 }
 
-/* release 0x1e3c20: new; guess: the name BlendPose and its argument order (new-function-names.md row 35; the caller passes the part id in a1 and the weight in f12, and integer and float argument registers are assigned independently, so the binary cannot order them) */
+/* release 0x1e3c20: new; name: the user's decision, row 35; guess: the argument order (the caller passes the part id in a1 and the weight in f12, and integer and float argument registers are assigned independently, so the binary cannot order them) */
 void CBody::BlendPose(int index, float w)
 {
 	/* SmoothAnims for one part: a blending part index moves w of the way toward its saved
@@ -556,7 +556,7 @@ void CBody::BodySetState(int state)
 	m_state = (s8)state;
 }
 
-/* release 0x1e3b70: new; guess: the name PopBlendTo (new-function-names.md row 34) */
+/* release 0x1e3b70: new; name: the user's decision, row 34 */
 CZBodyAnimBlend * CBody::PopBlendTo(unsigned int depth)
 {
 	/* pops blends until the stack holds depth (an unsigned compare with the count,
@@ -1031,7 +1031,7 @@ void ACTIVE_ANIM::Clear()
 	m_b = 0;
 }
 
-/* release 0x1e29d0: new; guess: the name SetTime (new-function-names.md row 33) */
+/* release 0x1e29d0: new; name: the user's decision, row 33 */
 void ACTIVE_ANIM::SetTime(float t)
 {
 	/* the prototype's inline time setter (expanded in Reset, Synch and CBlendOverlay::Tick)

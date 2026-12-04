@@ -43,7 +43,9 @@ Sure: all six; each diff is complete (the rest is equal modulo addresses and reg
 
 | release | name | what it does | source |
 |---|---|---|---|
-| 0x1dea00 | `CScriptArchive::Fetch(CZSIScript*, int)` (guess: the name, name sheet row 38 of `new-function-names.md`, not decided) | `found = data[index]` (+0x8, no bounds test); if found, `script->Share(found)`; returns `found != NULL`. Only caller `CZSIScript::Load(int)` 0x1e02f0 (release) | written from the release, placed between Fetch and LoadAll (the file runs by falling address) |
+| 0x1dea00 | `CScriptArchive::Fetch(CZSIScript*, int)` (name: the user's decision, row 38) | `found = data[index]` (+0x8, no bounds test); if found, `script->Share(found)`; returns `found != NULL`. Only caller `CZSIScript::Load(int)` 0x1e02f0 (release) | written from the release, placed between Fetch and LoadAll (the file runs by falling address) |
+
+Names brought to the user's decisions on 2026-12-04 (row 38).
 
 ## Statics and data
 

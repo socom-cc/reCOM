@@ -92,10 +92,12 @@ not changed (as zCamera noted).
 
 | release | file | name | what |
 |---|---|---|---|
-| 0x231930 | node_world.cpp | `f32 CWorld::GetLightLevel(const CPnt3D *, u32 flags, f32 radius)` (guess: name sheet row 72, `ok` empty) | ambient (unless flag 2), the three directional colours times 0.999999 (unless flag 1), the active point lights of the grid cell under the point (unless flag 4; zGrid's new `CGrid::GetCell`) attenuated between min and max range, weighted 0.4901 / 0.4657 / 0.0441. Caller: the new seal concealment 0x2c0cc0 (release) |
-| 0x231f00 | node_world.cpp | `CWorld::GetAltitude(const CPnt3D *, float, bool)` (guess: row 73) | GetAltitude with `m_AltitudeCharacters = !b` for the call, restored after |
-| 0x2320d0 | node_world.cpp | `CWorld::GetIntersect(const CPnt3D *, const CPnt3D *, bool)` (guess: row 74) | GetIntersect with `m_IntersectCharacters = !b`, restored after |
+| 0x231930 | node_world.cpp | `f32 CWorld::GetLightLevel(const CPnt3D *, u32 flags, f32 radius)` (name: the user's decision, row 72) | ambient (unless flag 2), the three directional colours times 0.999999 (unless flag 1), the active point lights of the grid cell under the point (unless flag 4; zGrid's new `CGrid::GetCell`) attenuated between min and max range, weighted 0.4901 / 0.4657 / 0.0441. Caller: the new seal concealment 0x2c0cc0 (release) |
+| 0x231f00 | node_world.cpp | `CWorld::GetAltitude(const CPnt3D *, float, bool)` (name: the user's decision, row 73) | GetAltitude with `m_AltitudeCharacters = !b` for the call, restored after |
+| 0x2320d0 | node_world.cpp | `CWorld::GetIntersect(const CPnt3D *, const CPnt3D *, bool)` (name: the user's decision, row 74) | GetIntersect with `m_IntersectCharacters = !b`, restored after |
 | 0x235620 | node_wave.cpp | `UnpackVertex(const s16 *, const f32 *, f32 *)` (the user's name, approved-names.tsv row 71, 2026-12-03; was `fn_00235620`; declared in znode.h) | the VU0 / MMI vertex unpack CVisual::ApplyDecal calls three times: four s16 to float with 4 fraction bits, x / y / z plus the offset record; written in portable C. Owner by position only |
+
+Names brought to the user's decisions on 2026-12-04 (rows 72 to 74).
 
 ## Removed functions
 

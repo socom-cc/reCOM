@@ -44,7 +44,7 @@ public:
 	bool Fetch(const char *, CZSIScript *, bool); /* bool: 0x1dd220 */
 	bool LoadAll(); /* bool: 0x1dd1f0 */
 	/* @socom-skeleton end 14CScriptArchive */
-	bool Fetch(CZSIScript *, int); /* 0x1dea00 (release), new; guess: the name (name sheet row 38) */
+	bool Fetch(CZSIScript *, int); /* 0x1dea00 (release), new; name: the user's decision, row 38 */
 };
 
 /* port: bone_archive_version is file-local (static) data in bone_init.cpp (ELF local symbol) */

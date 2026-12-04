@@ -127,8 +127,8 @@ public:
 	bool Exists(const char *);
 	bool mkdir(const char *);
 	bool chdir(const char *);
-	bool CheckCard(bool poll); /* release 0x31e370, new; guess: the name (new-function-names.md row 204) */
-	static void ReInit(); /* release 0x31e880, new; static (its caller passes no object); guess: the name (row 205) */
+	bool CheckCard(bool poll); /* release 0x31e370, new; name: the user's decision, row 204 */
+	static void ReInit(); /* release 0x31e880, new; static (its caller passes no object); name: the user's decision, row 205 */
 	static int m_initcount;
 	static int m_mod_mcman;
 	static int m_mod_mcserv;

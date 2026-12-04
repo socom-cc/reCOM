@@ -70,7 +70,7 @@ listing read whole for the rest).
 
 ## New
 
-Names from `new-function-names.md` (rows 33 to 37, none decided): provisional, flagged `guess:`.
+Names from `new-function-names.md` (rows 33 to 37), the user's decisions (`approved-names.tsv`).
 
 | release | name | what it does | source |
 |---|---|---|---|
@@ -82,6 +82,9 @@ Names from `new-function-names.md` (rows 33 to 37, none decided): provisional, f
 
 The four CBody functions are declared after the class's fenced region in `zbody.h`, SetTime inside
 ACTIVE_ANIM's.
+
+Names brought to the user's decisions on 2026-12-04 (rows 33 to 37; BlendPose's argument order
+stays a guess).
 
 ## Statics and data
 

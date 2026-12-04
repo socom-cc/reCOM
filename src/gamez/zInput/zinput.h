@@ -241,9 +241,9 @@ public:
 	virtual bool IsRemote() const { return true; } /* ELF 0x2ce200: li v0,1 */
 	virtual void PostTick(float);
 	virtual void OnStunDamage(STUN_TYPE, float, const CPnt3D *) {} /* ELF 0x2ce1e0: jr ra */
-	/* release 0x2e01d0: new; OnMissionStart (name sheet row 66, not decided; guess: the name), CSealCtrl's slot +0x5c overridden empty (jr ra), the compiler's copy in remote_control.cpp */
+	/* release 0x2e01d0: new; OnMissionStart (name: the user's decision, row 66), CSealCtrl's slot +0x5c overridden empty (jr ra), the compiler's copy in remote_control.cpp */
 	virtual void OnMissionStart() {}
-	/* release 0x2e01e0: new; OnMissionEnd (name sheet row 67, not decided; guess: the name), slot +0x60, empty */
+	/* release 0x2e01e0: new; OnMissionEnd (name: the user's decision, row 67), slot +0x60, empty */
 	virtual void OnMissionEnd() {}
 	virtual void SetAiNetState(unsigned int);
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, void *, bool);

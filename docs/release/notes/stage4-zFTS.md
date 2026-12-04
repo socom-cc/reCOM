@@ -176,7 +176,7 @@ constructor 0x3bd630, zUI).
 | release | function | name | file |
 |---|---|---|---|
 | 0x1f7c80 | `CLadderList::GetLadderByNode(zdb::CNode *, bool)`: the entry of that node, or with the flag its parent's | the user's decision, row 57 | fts_mission.cpp |
-| 0x1f7fa0, 0x1f7fb0 | `__vector_deleter<CLadderData>::data`, `__vector_imp<CLadderData>::size`: out-of-line MSL accessors for CreateLadderTable | guess (guesses sheet rows 294 / 295); marks only, no source | fts_mission.cpp |
+| 0x1f7fa0, 0x1f7fb0 | `__vector_deleter<CLadderData>::data`, `__vector_imp<CLadderData>::size`: out-of-line MSL accessors for CreateLadderTable | the user's decisions, rows 294 / 295; marks only, no source | fts_mission.cpp |
 | 0x1f7fc0 | `CBBox::Build(const CPnt3D *)`: inline in zmath.h (zGrid's definition), emitted here | guess (sheet 2 row 296); mark only | fts_mission.cpp |
 | 0x1f84f0 | `CMission::EndMission()`: unless held, _OnMissionComplete, black screen, flashes reset, flags cleared, death camera reset, the exit state pushed | the user's decision, row 58 | fts_mission.cpp; CCoreState::Tick calls it |
 | 0x1f88b0 | `CMission::UpdateNetGame(CZNetGame *)`: tail jump to CZGameState::UpdateLocalGame | the user's decision, row 59 | fts_mission.cpp |
@@ -186,6 +186,8 @@ constructor 0x3bd630, zUI).
 | 0x1fbe50, 0x1fbe80 | `HUDTriggerPopupTick`, `HUDTriggerPopupParse`: HUD_TRIGGER_POPUP ('name'), 8-byte record | guess (sheet 2 rows 299 / 300) | fts_mission.cpp; the tick's call of Apps/FTS/hud's new 0x420c20 waits |
 | 0x1fbff0, 0x1fc010 | `HUDStopDefuseTimerTick` (CZWeapon::ClearTimer(NULL)), `HUDStopDefuseTimerParse` (4-byte header, line 1091) | guess (sheet 2 rows 301 / 302) | fts_mission.cpp |
 | 0x20e6a0 | `CMissionObjectiveCam::AddFlag(const char *)`: the bit of the first letter in m_navFlags | the user's decision, row 63 | fts_objectivecam.cpp |
+
+Names brought to the user's decisions on 2026-12-04 (rows 294, 295).
 
 ### Removed
 

@@ -124,9 +124,13 @@ source as before.
 | 0x1d9780 | zar_main.cpp | `zar::CZAR::BufferWrite(const void*, s32)` (guess: name, sheet row 220) | appends to the write buffer, making it on first use; grows to `4096 + n` (empty) or `capacity * grow_count + 512 KB + n`, then to the exact end if needed; `_calloc(capacity, 202, ...)` line 1108 / `_realloc` line 1109; returns n. The map has it `new` without an owner; it is zArchive's (only caller Insert) |
 | 0x1d9a70 | zar_main.cpp (comment only) | a compiler-made key destructor copy (guess: CKey's, sheet 2 row 286) | frees the child array (+0x8), deletes the key when asked; run by `delete` of a key; no source of its own |
 | 0x1dda40 | zar_search.cpp | `static s32 zar::CKey::GetRecordSize()` (guess: name and static, sheet row 31) | returns 16; called without `this` |
-| 0x1dda50 | zar_search.cpp | `s32 zar::CKey::CountKeys(bool deep)` (guess: name, sheet row 32) | 1 plus, when deep, the count of every child (recursive; the release inlines one level) |
+| 0x1dda50 | zar_search.cpp | `s32 zar::CKey::CountKeys(bool deep)` (name: the user's decision, row 32) | 1 plus, when deep, the count of every child (recursive; the release inlines one level) |
 
 The `ok` cells of the three sheet rows are empty, so all names stay provisional.
+
+Names brought to the user's decisions on 2026-12-04 (row 32). Row 31's decided name `GetSize`
+is not written: a static `GetSize()` cannot stand beside CKey's accessor `s32 GetSize() const`
+(the same parameters), so `GetRecordSize` stays provisional until the coordinator decides.
 
 ## Removed functions
 

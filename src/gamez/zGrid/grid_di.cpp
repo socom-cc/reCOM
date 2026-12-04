@@ -518,7 +518,7 @@ bool zdb::CGrid::GetIntersectBatch(zdb::DiIntersect **dis, int count)
 	return true;
 }
 
-/* release 0x217090: new; guess: CPnt3D::operator- (name sheet row 64, not decided), the difference by value through Sub, the twin of operator+ (0x293390 (release)); compiler-made here from the inline in zmath.h, which NodeGetIntersectBatch's sphere test uses (0x2164d4 (release)); no source of its own */
+/* release 0x217090: new; CPnt3D::operator- (name: the user's decision, row 64), the difference by value through Sub, the twin of operator+ (0x293390 (release)); compiler-made here from the inline in zmath.h, which NodeGetIntersectBatch's sphere test uses (0x2164d4 (release)); no source of its own */
 
 /* @socom-skeleton stub NodeGetIntersectBatch__Q23zdb5CGridFPQ23zdb5CNodePPQ23zdb11DiIntersecti */
 /* release 0x215cb0: deviating; no NULL test; an identity node matrix is not pushed; the inverse once per node; the per-DI tests all after the own-node pass, with no gate on the node's DI count: chords skip characters there, probes and spheres test characters first, a sphere skips an m_NOTUSED node, tests the centre of GetBBox (parent's when flagged) and, with m_NodeExOnly, a node without m_nodeEx */

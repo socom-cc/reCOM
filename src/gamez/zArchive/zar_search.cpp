@@ -78,7 +78,7 @@ CKey* CKey::InsertKey(CKey* key)
 }
 }
 
-/* release 0x1dda50: new */
+/* release 0x1dda50: new; name: the user's decision, row 32 */
 namespace zar {
 s32 CKey::CountKeys(bool deep)
 {

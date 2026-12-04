@@ -130,7 +130,7 @@ these three rows are for the coordinator (or for the tool: symbol sizes 0).
 
 ## New and removed
 
-- New 0x249f10 (`fn_00249f10`, name sheet row 330, not decided): `jr ra; move v0,a0`, an
+- New 0x249f10 (`compressed_pair_imp<...>::second`, the user's decision, row 330): `jr ra; move v0,a0`, an
   out-of-line `Metrowerks::details::compressed_pair_imp<allocator<T>,unsigned,1>::second()`:
   it returns the ADDRESS of the vector's capacity word (the pair's unsigned; the empty allocator
   is compressed away), and InterruptFromVIF1 and `CTexManager::DestroyBuffers` load the word
@@ -156,6 +156,8 @@ these three rows are for the coordinator (or for the tool: symbol sizes 0).
 
 - Removed: `CPipe::CPipe` (0x246440, inlined into the sinit) and the compressed_pair_imp
   constructor (0x246580, compiler-made, no fence; its `@socom-artifact` line stays).
+
+Names brought to the user's decisions on 2026-12-04 (row 330; a mark only, no source).
 
 ## Statics and data
 

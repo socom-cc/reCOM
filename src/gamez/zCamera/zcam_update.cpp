@@ -61,7 +61,7 @@ float zdb::CCamera::GetFogVisibility(const CPnt3D *from, const CPnt3D *to) const
 }
 
 /* @socom-skeleton body Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE */
-/* release 0x1e9450: deviating; the near plane point is pushed by a fixed 0.05 along the near normal (a guarded static), not by the near plane distance; InitFogAlt inline after the altitude fog rows; m_type at +0x550 */
+/* release 0x1e9450: deviating; the near plane point is pushed by a fixed 0.05 along the near normal (a guarded static), not by the near plane distance; InitAltFog inline after the altitude fog rows; m_type at +0x550 */
 namespace zdb {
 void CCamera::Update(tag_ZCAM_TYPE type)
 	{
@@ -209,15 +209,15 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 			m_landmark_fog_alt[0].y = m_landmark_fog_bottom;
 		}
 
-		InitFogAlt(); /* inline in the release (0x1e9acc..0x1e9b98 (release)) */
+		InitAltFog(); /* inline in the release (0x1e9acc..0x1e9b98 (release)) */
 
 		if (m_directional_fog_enabled)
 			UpdateDirectionalFog();
 	}
 }
 
-/* release 0x1e9370: new */
-void zdb::CCamera::InitFogAlt()
+/* release 0x1e9370: new; name: the user's decision, row 40 */
+void zdb::CCamera::InitAltFog()
 {
 	/* the particle fog's qwords (m_vu_fog, and the same into m_vu_fog_b): the altitude fog
 	   rows m_fog_alt, with, when the altitude fog is off, a bottom of -10000 and an inverse

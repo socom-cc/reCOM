@@ -180,7 +180,7 @@ public:
 	/* @socom-skeleton end 4CSnd */
 	virtual void EnableDialog(); /* release: new virtual, slot +0x2c of the CSnd table 0x48a4a0 (release) (9 slots -> 10, the last: no other slot moves); defined in gamez/zCharacter/char_type.cpp (0x24bcf0 (release)), where the release has it; name: the user's decision, row 41 (the body sets m_type = SND_DEATH_DAMAGE). CSndGroup overrides it (0x307350 (release)) */
 	static void TickGroupVolTemp(float); /* release 0x302a20, new: the group-volume fade's tick (CMenuState::Tick; PostTick has it inline) */
-	static void ReleaseStreamGroupVolTemp(); /* release 0x302820, new: ends the "until released" ducking of an HQ stream (ReleaseSoundInstance) */
+	static void ReleaseStreamGroupVolTemp(); /* release 0x302820, new: ends the "until released" ducking of an HQ stream (ReleaseSoundInstance); name: the user's decision, row 464 */
 	static void StopGroupVolTemp(); /* release 0x302870, new: the volumes back at once (CSndInstance::StopAllSounds) */
 	static float m_fadeRestore; /* release 0x48cf28, new: how far the faded groups are back, 0..1 (ResetGroupVolTemp adds dT / 5); 100 at start; guess: the name */
 	static int m_fade_newvol[7]; /* release 0x526f80, new: the faded group volumes (SetGroupVolTemp stores them, ResetGroupVolTemp blends back from them); guess: the name */

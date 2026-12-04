@@ -114,7 +114,7 @@ void CMemCard::Init()
 	sceMcSync(0, &cmd, &result);
 }
 
-/* release 0x31e880: new; guess: the name ReInit (new-function-names.md row 205) */
+/* release 0x31e880: new; name: the user's decision, row 205 */
 void CMemCard::ReInit()
 {
 	/* 0x31e880 (release): Init's body again, inline, with the count forced to 0 so that the
@@ -249,7 +249,7 @@ bool CMemCard::IsFormatted()
 	return formatted;
 }
 
-/* release 0x31e370: new; guess: the name CheckCard (new-function-names.md row 204); its statics 0x48e494 (inside m_mod_mcserv's map row), 0x48e498, 0x48e49c, 0x48e4a0 (release) */
+/* release 0x31e370: new; name: the user's decision, row 204; its statics 0x48e494 (inside m_mod_mcserv's map row), 0x48e498, 0x48e49c, 0x48e4a0 (release) */
 bool CMemCard::CheckCard(bool poll)
 {
 	/* 0x31e370 (release): asks for the type of the card in this card's slot on the port

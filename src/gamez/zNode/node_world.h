@@ -150,7 +150,7 @@ public:
 		void DeleteTextureAssetCharacter(zdb::_RenderPhase, zdb::CNode *);
 		void DeleteTextureAssetCharacter(zdb::CAssetLib *, zdb::CNode *);
 		void RemoveDecals();
-		/* new in the release; guess: the names (name sheets), see node_world.cpp */
+		/* new in the release; names: the user's decisions, rows 72 to 74; see node_world.cpp */
 		f32 GetLightLevel(const CPnt3D *, u32, f32);
 		zdb::IntersectStruct * GetAltitude(const CPnt3D *, float, bool);
 		zdb::IntersectStruct * GetIntersect(const CPnt3D *, const CPnt3D *, bool);

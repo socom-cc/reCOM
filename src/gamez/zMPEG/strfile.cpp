@@ -173,8 +173,8 @@ void setLoadImageTags(unsigned int *tags, void *image, int width, int height, un
 	setLoadImageTagsYX(tags, image, 1024, width, height, dbp);
 }
 
-/* release 0x3520d0: new; guess: fn_003520d0 (name sheet row 317, not decided; zMPEG.md proposed setFillImageTags) */
-void fn_003520d0(unsigned int *tags, void *image, int width, int height, unsigned int dbp)
+/* release 0x3520d0: new; name: the user's decision, row 317 (was fn_003520d0) */
+void setFillImageTags(unsigned int *tags, void *image, int width, int height, unsigned int dbp)
 {
 	/* one macroblock repeated over the area (step 0): startPss's black frame buffer */
 	setLoadImageTagsYX(tags, image, 0, width, height, dbp);

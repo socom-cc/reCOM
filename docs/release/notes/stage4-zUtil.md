@@ -60,10 +60,12 @@ in either executable).
 
 | release | name | what it does | source |
 |---|---|---|---|
-| 0x31e370 | `CMemCard::CheckCard(bool)` (guess: row 204, ok cell blank) | asks for the type of the card in this card's slot (+0x24) on a port that a static flips between 0 and 1 after every answer; true when the sync result is -1 or -2 (a new card) and the type is 2. With `false` (Init, ReInit) it waits for the answer; with `true` (UIMC_Changed 0x1d36b0 (release), zAnim) it polls: `sceMcSync(1)` 0 answers false, 1 reads the answer, -1 starts the next ask. A refused `sceMcGetInfo` raises the error event. The port flag flips by `^= 1` after a polled answer and by `!` after a waited one (0x31e444 / 0x31e4dc (release)) | util_memcard.cpp, between IsFormatted and Format (the file runs high to low) |
-| 0x31e880 | `CMemCard::ReInit()` (static; guess: row 205) | when an Init is open (`m_initcount > 0`): the count set to 0, Init's body (inline), the count restored; caller the menu state's IOP reboot handler (0x39635c (release), st_menu.cpp), which passes no object | util_memcard.cpp, between Init and Uninit; written as a call of `theMemCard.Init()` |
+| 0x31e370 | `CMemCard::CheckCard(bool)` (name: the user's decision, row 204) | asks for the type of the card in this card's slot (+0x24) on a port that a static flips between 0 and 1 after every answer; true when the sync result is -1 or -2 (a new card) and the type is 2. With `false` (Init, ReInit) it waits for the answer; with `true` (UIMC_Changed 0x1d36b0 (release), zAnim) it polls: `sceMcSync(1)` 0 answers false, 1 reads the answer, -1 starts the next ask. A refused `sceMcGetInfo` raises the error event. The port flag flips by `^= 1` after a polled answer and by `!` after a waited one (0x31e444 / 0x31e4dc (release)) | util_memcard.cpp, between IsFormatted and Format (the file runs high to low) |
+| 0x31e880 | `CMemCard::ReInit()` (static; name: the user's decision, row 205) | when an Init is open (`m_initcount > 0`): the count set to 0, Init's body (inline), the count restored; caller the menu state's IOP reboot handler (0x39635c (release), st_menu.cpp), which passes no object | util_memcard.cpp, between Init and Uninit; written as a call of `theMemCard.Init()` |
 
 Both are declared in zutil.h.
+
+Names brought to the user's decisions on 2026-12-04 (rows 204, 205).
 
 ## Removed functions
 

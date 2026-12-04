@@ -251,7 +251,7 @@ namespace zdb
 
 		CPnt4D m_vu_fog[2]; /* release: new member; +0x510 / +0x520 (release): the particle
 		   fog's two qwords, copies of m_fog_alt with m_fogA / m_fogB in w and, with the altitude
-		   fog off, a bottom of -10000 and an inverse range of 0.001 (InitFogAlt, set at 0x1e9370
+		   fog off, a bottom of -10000 and an inverse range of 0.001 (InitAltFog, set at 0x1e9370
 		   (release) and inline in Update, 0x1e9acc (release)); vu0ParticleFog reads them as
 		   vf17 / vf18 (zParticle, 0x2384d0 (release)). guess: the name */
 		CPnt4D m_vu_fog_b[2]; /* release: new member; +0x530 / +0x540 (release): a second copy
@@ -288,8 +288,8 @@ public:
 		void UpdateDirectionalFog();
 		/* new in the release (no fence): m_vu_fog / m_vu_fog_b from the fog (0x1e9370
 		   (release), zcam_update.cpp; the constructor calls it, Update has it inline).
-		   guess: the name (name sheet row 40) */
-		void InitFogAlt();
+		   name: the user's decision, row 40 */
+		void InitAltFog();
 		/* @socom-skeleton end Q23zdb7CCamera */
 	};
 }
@@ -396,7 +396,7 @@ public:
 	unsigned char GetTetherCamPoints(CPnt3D *, CPnt3D *, CPnt3D *, float);
 	/* new in the release (no fence): the camera's regions, material and indoor flag from the
 	   ground under it (0x1ebc30 (release); APTeatherCam has it inline, CZHudMissionCams::HudTick
-	   calls it). guess: the name (name sheet row 39) */
+	   calls it). name: the user's decision, row 39 */
 	void UpdateRegions();
 	/* @socom-skeleton end 10CAppCamera */
 };

@@ -55,7 +55,9 @@ Sure: all nine; each diff is complete.
 
 | release | name | what it does | source |
 |---|---|---|---|
-| 0x1e02f0 | `CZSIScript::Load(int)` (guess: the name, name sheet row 172 of `new-function-names.md`, not decided) | `m_isLoaded = boneArchive.Fetch(this, index)` (0x1dea00 (release)); returns `m_isLoaded`. Only caller CBody::BodyAddAnim 0x1e414c (release), when its new fifth argument is `>= 0` | written from the release, between Load(const char*, bool) and ReadIt |
+| 0x1e02f0 | `CZSIScript::Load(int)` (name: the user's decision, row 172) | `m_isLoaded = boneArchive.Fetch(this, index)` (0x1dea00 (release)); returns `m_isLoaded`. Only caller CBody::BodyAddAnim 0x1e414c (release), when its new fifth argument is `>= 0` | written from the release, between Load(const char*, bool) and ReadIt |
+
+Names brought to the user's decisions on 2026-12-04 (row 172).
 
 ## Statics and data
 

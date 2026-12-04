@@ -71,7 +71,7 @@ gives to `m_reserved` (bits 2..7). The bitfields belong to `DI_PARAMS`, the base
 the `params` key (28 bytes, unchanged), so the bit also comes from the level data. The
 constructor sets it (1). Its one reader, outside this module:
 
-- `FUN_002abe70` (0x2abe70 (release), new, owner `zSeal/seal_env.cpp`, called from
+- `CZSealBody::ApplyFall` (0x2abe70 (release), new, the user's name, row 158; owner `zSeal/seal_env.cpp`, called from
   `CZSealBody::PostCheckDIDown` 0x29eb00 / 0x2ac150): after the downward hit it copies the hit
   normal, then, when the hit DI has the bit (`lbu 0x1b; dsll32 0x1d; dsrl32 0x1f` at 0x2ac0f0
   (release)), copies that DI's `m_inside` (+0x1a bit 7) into bit 2 of the seal's byte +0xf88. In

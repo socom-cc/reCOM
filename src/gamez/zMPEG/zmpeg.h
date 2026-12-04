@@ -51,7 +51,7 @@ unsigned char strFileClose();
 int strFileRead(void *, int);
 void setLoadImageTags(unsigned int *, void *, int, int, unsigned int);
 void setLoadImageTagsYX(unsigned int *, void *, int, int, int, unsigned int);
-void fn_003520d0(unsigned int *, void *, int, int, unsigned int); /* new in the release (0x3520d0 (release)); guess: the name */
+void setFillImageTags(unsigned int *, void *, int, int, unsigned int); /* new in the release (0x3520d0 (release)); name: the user's decision, row 317 */
 void loadImage(unsigned int *);
 
 /* audiodec.cpp */

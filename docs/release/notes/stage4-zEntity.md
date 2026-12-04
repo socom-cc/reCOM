@@ -26,8 +26,8 @@ this stage.
 | prototype | release | port before | port now | member | width | evidence |
 |---|---|---|---|---|---|---|
 | +0x00 | +0x00 | +0x00 | +0x00 | vtable pointer | 4 | ctor store (0x1f01a8 (release)) |
-| +0x04 | +0x04 | 4 | 4 | `m_id` | 4 | ctor `nextEntityId++` (0x1f04c0 (release)); DeleteIfInvalid reads it |
-| +0x08 | +0x08 | 8 | 8 | `m_index` | 4 | CreateEntity, PurgeInvalid (0x1f11bc (release)) |
+| +0x04 | +0x04 | 4 | 4 | `m_id` | 4 | ctor `nextEntityId++` (0x1f04c0 (release)); DeleteInvalid reads it |
+| +0x08 | +0x08 | 8 | 8 | `m_index` | 4 | CreateEntity, ClearInvalid (0x1f11bc (release)) |
 | +0x0c | +0x0c | 12 | 12 | `m_vehicle_index` | 4 | unchanged |
 | +0x10 | +0x10 | 16 | 16 | `m_type` | 1 (port 4) | ctor `sb` (0x1f01b0 (release)); Metrowerks sizes the enum to a byte, GCC to a word, inside padding |
 | +0x14 | +0x14 | 20 | 20 | `m_display_name` | 4 | SetDisplayName, dtor |
@@ -86,10 +86,10 @@ order; it gives the destructor two slots where Metrowerks has one).
 | +0x08 | +0x08 | `~CEntity` | 0x1f00d0 |
 | +0x0c | +0x0c | `UpdatePosW` (was `GetPosW`; guess: the name) | 0x1effc0 |
 | +0x10 .. +0x20 | same | PreTick, Tick, PostPreTick, PrePostTick, PostTick | 0x1f3940 .. 0x1f3900 |
-| +0x24 | - | `PostPostTick(float)` (new; guess) | 0x1f38f0 |
+| +0x24 | - | `PostPostTick(float)` (new; the user's name, row 42) | 0x1f38f0 |
 | +0x28, +0x2c, +0x30 | +0x24, +0x28, +0x2c | ComputeNextPosition, UpdateNextPosition, GetTargetPosW | |
-| +0x34 | - | `GetHeadPosW(CPnt3D *)` (new; guess) | 0x1efcf0 |
-| +0x38 | - | `GetNeckPosW(CPnt3D *)` (new; guess) | 0x1efcd0 |
+| +0x34 | - | `GetHeadPosW(CPnt3D *)` (new; the user's name, row 44) | 0x1efcf0 |
+| +0x38 | - | `GetNeckPosW(CPnt3D *)` (new; the user's name, row 43) | 0x1efcd0 |
 | +0x3c .. +0x58 | +0x30 .. +0x4c | TeleportTo (point, quat), TeleportTo (matrix), ResetToInitialState, UpdateAiMapLoc, OnMissionStart, OnMissionEnd, OnRecycleEntity, OnDeath | |
 
 Which derived classes override the changed and new slots in the release. Only three tables hold
@@ -160,16 +160,16 @@ cleared each in a byte: compiler.
 
 ## New and removed functions
 
-Names from the name sheets (no `ok` cell is filled in yet, so all are `guess:` in the marks).
+Names from the name sheets; since 2026-12-04 the CEntity and CPickup names and remove_copy_if are the user's decisions (`approved-names.tsv`); remove_if (row 291) is not decided.
 
 | release | function | where | what |
 |---|---|---|---|
 | 0x1f38f0 | `CEntity::PostPostTick(float)` (row 42) | ent_entity.cpp | empty; slot +0x24; PostTickAll calls it in its second loop (the name sheet's "third loop" should read "second loop") |
 | 0x1efcf0 | `CEntity::GetHeadPosW(CPnt3D *)` (row 44) | ent_main.cpp | the cached position to the out point; slot +0x34 |
 | 0x1efcd0 | `CEntity::GetNeckPosW(CPnt3D *)` (row 43) | ent_main.cpp | the same; slot +0x38 |
-| 0x1f1100 | `CEntity::PurgeInvalid()` (row 45), static | ent_main.cpp | `m_list.erase(remove_if(.., DeleteIfInvalid), end)`, then renumbers `m_index`; caller CMPExitState::Tick |
-| 0x1f1210 | `CEntity::DeleteIfInvalid(CEntity *)` (row 46), static | ent_main.cpp | an entity with `m_id == invalidId` is deleted, true |
-| 0x1f1310 / 0x1f1470 | `std::remove_if` / `std::remove_copy_if` over `list<CEntity *>` (rows 291, 47) | marks above OpenRecycler | compiler-made template instances of PurgeInvalid's call; no source of their own |
+| 0x1f1100 | `CEntity::ClearInvalid()` (row 45), static | ent_main.cpp | `m_list.erase(remove_if(.., DeleteInvalid), end)`, then renumbers `m_index`; caller CMPExitState::Tick |
+| 0x1f1210 | `CEntity::DeleteInvalid(CEntity *)` (row 46), static | ent_main.cpp | an entity with `m_id == invalidId` is deleted, true |
+| 0x1f1310 / 0x1f1470 | `std::remove_if` / `std::remove_copy_if` over `list<CEntity *>` (rows 291, 47) | marks above OpenRecycler | compiler-made template instances of ClearInvalid's call; no source of their own |
 | 0x250b80 | `CPickup::DestroyMPBombNode()` (row 48), static | pickup_main.cpp | the bomb node out of its parent and the texture sets, deleted, cleared; caller zSeal's new 0x298220 |
 | 0x250c90 | `CPickup::TickPickups(const CPnt3D *, float)` (name: the user's decision, row 49), static | pickup_main.cpp | dropped weapons and ammo boxes count `m_timer` down (not 9999999); run out: destroyed when farther than 300 from the point, else 60 more; caller CMission::Tick |
 | 0x250e30 | `CPickup::CleanupMPBomb()` (row 50), static | pickup_main.cpp | while `m_mpbombcleanup` is set: DestroyMPBombNode, then the switch cleared; callers CMission::Tick, ftsNetworkGameUninit |
@@ -181,6 +181,9 @@ stay.
 All ten new rows already have their owner in the map (`owner-guess`); the bodies confirm them
 (each sits in its file's run between two paired functions of that file). Rows for
 `settled-pairs.tsv`, should the coordinator want the guesses settled, are in the report.
+
+Names brought to the user's decisions on 2026-12-04 (rows 42 to 46, 48, 50): `PurgeInvalid` is
+now `ClearInvalid`, `DeleteIfInvalid` `DeleteInvalid` (also in CMPExitState::Tick, Apps/FTS/state).
 
 ## Statics
 
@@ -239,7 +242,7 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   zInput, 2026-11-29 (stage4-zInput.md): the call marked with the function, the jump through
   TeleportTo, the position read through GetPosW (the cache).
 - **Apps/FTS and zFTS** (CMission::Tick, ftsNetworkGameUninit, CMPExitState::Tick in the
-  release): the calls of TickPickups, CleanupMPBomb and PurgeInvalid.
+  release): the calls of TickPickups, CleanupMPBomb and ClearInvalid.
 - Every reader of an entity position: GetPosW now returns the cache, refreshed in the release at
   four places: after PostTick (PostTickAll's second loop), at the end of both TeleportTo, in
   CZSealBody::DetachBody and in CRemoteCtrl::PreTick after their SetPosition (a scan of every slot

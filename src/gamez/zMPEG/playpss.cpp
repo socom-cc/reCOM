@@ -164,7 +164,7 @@ void uninitPssAudio()
 }
 
 /* @socom-skeleton stub startPss__FP7sceMpegPFPvi_iP12playPssRsrcsUiUi */
-/* release 0x351c30: deviating; no display set-up or GS reset (playPss's now); the stop flag cleared; the PCM decoder created here (initPssAudio's work); the frame buffer cleared to black (fn_003520d0, loadImage) before the decoder */
+/* release 0x351c30: deviating; no display set-up or GS reset (playPss's now); the stop flag cleared; the PCM decoder created here (initPssAudio's work); the frame buffer cleared to black (setFillImageTags, loadImage) before the decoder */
 sceMpeg* startPss(sceMpeg *mp, int (*read)(void *, int), playPssRsrcs *rsrcs, unsigned int dbp0, unsigned int dbp1)
 {
 	/* 0x335440: the PCM decoder, the frame buffer cleared to black (one macroblock
@@ -186,7 +186,7 @@ sceMpeg* startPss(sceMpeg *mp, int (*read)(void *, int), playPssRsrcs *rsrcs, un
 	for (int i = 0; i < 256; i++)
 		block[i] = 0x80000000;
 
-	fn_003520d0(path3tag, blackBlock, 640, _Max_Height * 2, 0);
+	setFillImageTags(path3tag, blackBlock, 640, _Max_Height * 2, 0);
 	loadImage(path3tag);
 	sceGsSyncPath(0, 0);
 	sceMpegCreate(mp, rsrcs->mpegBuff, rsrcs->mpegBuffSize);

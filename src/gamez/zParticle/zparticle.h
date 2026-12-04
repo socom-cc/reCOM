@@ -193,9 +193,9 @@ public:
 		void SetActive(bool);
 		/* new in the release (no fence): the box DI node made on first use (0x23e1a0
 		   (release), the prototype constructor's work) and the box switch (0x23cf30
-		   (release), called by zAnimParticleSourceTick). guess: both names */
-		void SetBBox(bool);
-		void CreateDINode();
+		   (release), called by zAnimParticleSourceTick). names: the user's decisions, rows 75, 76 */
+		void EnableBBox(bool);
+		void BuildDI();
 		static float distanceFactor;
 		static float frequencyFactor;
 		static Particle::Source::List list;
@@ -444,7 +444,7 @@ inline void Particle::Instance::Tick(float dT)
 /* DWARF (st_core.cpp, 8 bytes): the box DI node's extension, pointing back at its source
    (vtable __vt__11CParticleEx 0x4720d0: CNodeEx's methods only; in the release 0x4899c0
    (release), 3 slots, as zdb::CNodeEx's: zNode declares them); built by the Source ctor
-   (the release: Source::CreateDINode) */
+   (the release: Source::BuildDI) */
 class CParticleEx : public zdb::CNodeEx
 {
 public:

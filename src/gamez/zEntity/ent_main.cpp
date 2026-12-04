@@ -57,7 +57,7 @@
 #include "gamez/zMath/zmath.h"
 #include "gamez/zNode/znode.h"
 /* @socom-skeleton end include */
-#include <algorithm> /* std::remove_if (PurgeInvalid) */
+#include <algorithm> /* std::remove_if (ClearInvalid) */
 /* @socom-skeleton decl forward */
 class CEntityList;
 /* @socom-skeleton end forward */
@@ -108,7 +108,7 @@ CEntityList CEntity::m_list; /* every created entity; MSL list (+0 is its size) 
 std::list<CEntity*> CEntity::m_recycle;
 
 /* release 0x1f1470: new; std::remove_copy_if over CEntity::m_list's list<CEntity *> with a function predicate (template, compiler-made here, no source of its own; byte twin of the CSched_Task instance 0x30b830 (release)): remove_if 0x1f1310 (release) calls it for the rest of the list */
-/* release 0x1f1310: new; std::remove_if over that list with a function predicate (template, compiler-made here, no source of its own; twin of 0x30b740 (release)): PurgeInvalid's call */
+/* release 0x1f1310: new; std::remove_if over that list with a function predicate (template, compiler-made here, no source of its own; twin of 0x30b740 (release)): ClearInvalid's call */
 /* @socom-skeleton body OpenRecycler__7CEntityFUi */
 void CEntity::OpenRecycler(u32 index)
 {
@@ -141,10 +141,10 @@ bool CEntity::EntityIsValid(CEntity* entity)
 	return valid;
 }
 
-/* release 0x1f1210: new; guess: the name (name sheet row 46) */
-bool CEntity::DeleteIfInvalid(CEntity *entity)
+/* release 0x1f1210: new; name: the user's decision, row 46 */
+bool CEntity::DeleteInvalid(CEntity *entity)
 {
-	/* PurgeInvalid's predicate (static: a0 is the entity): an entity whose id is invalidId is
+	/* ClearInvalid's predicate (static: a0 is the entity): an entity whose id is invalidId is
 	 * deleted (virtual deleting dtor) and removed. ELF quirk kept: the id is read before the
 	 * entity is NULL-tested */
 	if (entity->m_id != (u32)invalidId)
@@ -156,12 +156,12 @@ bool CEntity::DeleteIfInvalid(CEntity *entity)
 	return true;
 }
 
-/* release 0x1f1100: new; guess: the name (name sheet row 45) */
-void CEntity::PurgeInvalid()
+/* release 0x1f1100: new; name: the user's decision, row 45 */
+void CEntity::ClearInvalid()
 {
 	/* (CMPExitState::Tick, release) the entities with an invalid id leave m_list and are
 	 * deleted; the rest are renumbered in list order */
-	m_list.erase(std::remove_if(m_list.begin(), m_list.end(), DeleteIfInvalid), m_list.end());
+	m_list.erase(std::remove_if(m_list.begin(), m_list.end(), DeleteInvalid), m_list.end());
 	u32 index = 0;
 
 	for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
@@ -552,7 +552,7 @@ CPnt3D * CEntity::GetTargetPosW(CPnt3D *pos)
 	return pos;
 }
 
-/* release 0x1efcf0: new; guess: the name (name sheet row 44) */
+/* release 0x1efcf0: new; name: the user's decision, row 44 */
 CPnt3D * CEntity::GetHeadPosW(CPnt3D *pos)
 {
 	/* slot 11 (+0x34): the cached position, as GetTargetPosW (a byte twin); CZSealBody's
@@ -561,7 +561,7 @@ CPnt3D * CEntity::GetHeadPosW(CPnt3D *pos)
 	return pos;
 }
 
-/* release 0x1efcd0: new; guess: the name (name sheet row 43) */
+/* release 0x1efcd0: new; name: the user's decision, row 43 */
 CPnt3D * CEntity::GetNeckPosW(CPnt3D *pos)
 {
 	/* slot 12 (+0x38): the same; CZSealBody's override (0x29db40 (release)) gives the part at

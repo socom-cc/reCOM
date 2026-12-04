@@ -21,7 +21,7 @@ Destruction_Instance (112, `operator new(0x70)` in Create 0x23a340 (release)), B
 | class | change | evidence |
 |---|---|---|
 | `Particle::Destruction_Instance` | the constructor and `Create` take no visual; `Create` returns the shard; new `AddVisual(CVisual*)` | Create 0x23a340 (release): a0 pos, a1 vel, a2 spin, a3 scale, t0 props, returns `v0`; the constructor 0x23a430 (release) has no AddVisual block; 0x239e80 (release) does it |
-| `Particle::Source` | new `SetBBox(bool)`, `CreateDINode()`; the box DI node, its polys and the CParticleEx start NULL | the constructor 0x23dc90 (release) stores 0 at +0x100..+0x118, +0x124, +0x11c |
+| `Particle::Source` | new `EnableBBox(bool)`, `BuildDI()`; the box DI node, its polys and the CParticleEx start NULL | the constructor 0x23dc90 (release) stores 0 at +0x100..+0x118, +0x124, +0x11c |
 | `Particle` | new statics `Flush()`, `SetLensTint(bool, const CPnt3D&)`; `CreateVisuals` gains four arguments (`CPnt3D*` centre, three `CVisual*`); `clipLimScreen`, `maxZ` gone | the calls in Create3Sided 0x236098 and CreateVisuals (release): stack words +48..+72 |
 | `CParticleEx` (vtable, `changed-layouts.tsv`) | 7 slots -> 3 at 0x4899c0 (release): `OnMove` replaced, `OnDelete`, `OnCopy`, `OnDoubleClick`, `OnSelect` gone | it declares no virtuals of its own: zdb::CNodeEx's declarations (zNode) give its slots |
 
@@ -65,12 +65,15 @@ All five are the release's alone; names from the sheets where they fit, all prov
 | 0x2399f0 | `Particle::Flush` | -2 row 327 | an 11-qword MFIFO packet: DMA CNT 10 (address word 0x19191919), ten VIF FLUSH |
 | 0x239b10 | `Particle::SetLensTint(bool, const CPnt3D&)` | -2 row 328 | the tint flag (0x48d880 (release)), the colour * 0.33 and 90.9 (0x518d10..0x518d1c (release)); callers CZKit::Apply_LensEffects (twice), CZKit::Init |
 | 0x239e80 | `Destruction_Instance::AddVisual(CVisual*)` | -2 row 329 | the node takes the visual, its transparency (visual transparent, not bump-mapped), the shard's opacity, and SetActive(true) |
-| 0x23cf30 | `Source::SetBBox(bool)` | row 75 proposes `SetActive`, which `Source::SetActive(bool)` (0x23cfa0 (release)) already is: another name needed | the DI node made on first use, `m_hasbbox` stored and the node switched with it; caller zAnimParticleSourceTick (flag 0x40000000) |
-| 0x23e1a0 | `Source::CreateDINode` | row 76 | the prototype constructor's DI node set-up (six CDIPoly, "PARTICLE DI NODE", AddChild, CParticleEx, SetNodeEx, has-DI, back faces) |
+| 0x23cf30 | `Source::EnableBBox(bool)` | row 75, the user's decision (the sheet proposed `SetActive`, which `Source::SetActive(bool)` (0x23cfa0 (release)) already is) | the DI node made on first use, `m_hasbbox` stored and the node switched with it; caller zAnimParticleSourceTick (flag 0x40000000) |
+| 0x23e1a0 | `Source::BuildDI` | row 76, the user's decision | the prototype constructor's DI node set-up (six CDIPoly, "PARTICLE DI NODE", AddChild, CParticleEx, SetNodeEx, has-DI, back faces) |
 
 Owners: all five are settled in `settled-pairs.tsv` (0x239e80 before; 0x2399f0, 0x239b10
 `zparticle_buf.cpp` and 0x23cf30, 0x23e1a0 `zparticle_source.cpp` by
 socom-release-stage4-check-k11, 2026-11-29); the map rows carry them.
+
+Names brought to the user's decisions on 2026-12-04 (rows 75, 76): `SetBBox` is now
+`EnableBBox` (also its call in zAnim's `zanim_cmd_tick.cpp`), `CreateDINode` `BuildDI`.
 
 ## Statics and data
 
@@ -80,13 +83,13 @@ socom-release-stage4-check-k11, 2026-11-29); the map rows carry them.
 | `XRate$1514`, `init$1515`, `YRate$1517`, `init$1518` (0x475c10..0x475c1c) | removed | at their fences in DrawRotated |
 | 0x48d864 (new) and 0x48d860 (no row of its own; inside `particle_node_count`'s 4..12) | the shard and shard-visual counters (guess: the names `numDestructionInstances`, `numDestructionVisuals`; file statics); zeroed per triangle by Create3Sided; nothing reads them | at their definitions in `zparticle.cpp` |
 | 0x518d14, 0x518d18, 0x518d1c (new; 0x518d10 has no row) and 0x48d880 | the tint colour and flag (guess: file statics `s_lensTintColour`, `s_lensTint`) | at their definitions in `zparticle_buf.cpp` |
-| `__vt__11CParticleEx` (0x4720d0 / 0x4899c0) | 3 slots | named in CreateDINode's mark |
+| `__vt__11CParticleEx` (0x4720d0 / 0x4899c0) | 3 slots | named in BuildDI's mark |
 
 ## Touched outside the module
 
 - `src/gamez/zAnim/zanim_cmd_tick.cpp` (zAnim, not worked; `zAnimParticleSourceTick`, release
   0x1bfde0), no marks:
-  - the box flag: `source->SetBBox(true)` (the release calls 0x23cf30, 0x1c09e4 (release)) in
+  - the box flag: `source->EnableBBox(true)` (the release calls 0x23cf30, 0x1c09e4 (release)) in
     place of `m_hasbbox = true; m_diNode->SetActive(...)` (the node no longer exists before);
   - the near and far fades are stored squared, their inverse from the squared values
     (0x1c0854..0x1c0924 (release)), and the source's distance squared (0x1c0940 (release)):
@@ -108,7 +111,7 @@ socom-release-stage4-check-k11, 2026-11-29); the map rows carry them.
   vf20 = position with the screen w word, vf17 / vf18 from thePipe.m_camera +0x510 / +0x520,
   `vcallms 0x80`, `vnop`, `qmfc2.i` of vf14). The packets already carry the release's FGE /
   XYZF2 format. Done with zCamera, 2026-11-29 (`socom-release-stage4-w11`): the two qwords are
-  `CCamera::m_vu_fog[2]` (`CCamera::InitFogAlt`, new 0x1e9370 (release), and inline in
+  `CCamera::m_vu_fog[2]` (`CCamera::InitAltFog`, new 0x1e9370 (release), and inline in
   `CCamera::Update`), and `ParticleFogWord` has the release's body (the vector and the camera's
   qwords through 16-byte aligned locals; see `stage4-zCamera.md`); the four draw marks say so.
 - zNode: CNodeEx's virtual declarations must give the release's 3 slots (CParticleEx follows

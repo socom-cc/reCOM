@@ -76,7 +76,7 @@ public:
 
 		bool Create(CWorld* world, const tag_GRID_PARAMS* params);
 		bool Read(CSaveLoad& sload);
-		CCell* GetCell(float x, float z); /* the cell under a point: new in the release (0x218e00 (release), grid_main.cpp); guess: the name */
+		CCell* GetCell(float x, float z); /* the cell under a point: new in the release (0x218e00 (release), grid_main.cpp); name: the user's decision, row 65 */
 
 		void Insert(CNode* node);
 		void Update(CNode* node);

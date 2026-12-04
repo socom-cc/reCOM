@@ -178,7 +178,7 @@ CPipe::~CPipe()
 	_free(m_alpha.m_visualList, "zrndr_pipe.cpp", 2268); /* prototype line 2276 */
 }
 
-/* release 0x249f10: new; guess: fn_00249f10 (name sheet row 330, not decided), an out-of-line Metrowerks::details::compressed_pair_imp<allocator<T>,unsigned,1>::second() (jr ra; move v0,a0): it returns the ADDRESS of the vector's capacity word (the pair's unsigned, the empty allocator compressed away), and its callers InterruptFromVIF1 and zdb::CTexManager::DestroyBuffers load the word from it, on CGSTexBuffer::m_pktbuf (+0x1c); compiler-made, the port's std::vector needs no source for it */
+/* release 0x249f10: new; an out-of-line Metrowerks::details::compressed_pair_imp<allocator<T>,unsigned,1>::second() (name: the user's decision, row 330) (jr ra; move v0,a0): it returns the ADDRESS of the vector's capacity word (the pair's unsigned, the empty allocator compressed away), and its callers InterruptFromVIF1 and zdb::CTexManager::DestroyBuffers load the word from it, on CGSTexBuffer::m_pktbuf (+0x1c); compiler-made, the port's std::vector needs no source for it */
 
 /* @socom-skeleton stub InterruptFromVIF1__Fi */
 /* release 0x249e20: deviating; no upload timing (pWaitTime unused); the chain starts when the packet buffer's capacity (not its size) is non-zero */

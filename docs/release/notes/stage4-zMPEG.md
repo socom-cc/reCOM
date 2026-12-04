@@ -46,10 +46,13 @@ flag, the read-ahead budget, the frame ticks, the black macroblock and IdleTick'
 | release | function | name |
 |---|---|---|
 | 0x350c20 | the IOP areas of the next transfer while playing; nothing while the play position is within 1 KB past the last write | `iopGetArea` (row 316, not decided; guess), static |
-| 0x3520d0 | `setLoadImageTagsYX(tags, image, 0, w, h, dbp)`: one macroblock over the area | `fn_003520d0` (row 317, not decided; guess; zMPEG.md proposed `setFillImageTags`) |
+| 0x3520d0 | `setLoadImageTagsYX(tags, image, 0, w, h, dbp)`: one macroblock over the area | `setFillImageTags` (the user's decision, row 317; was `fn_003520d0`) |
 
 Removed: `initPssAudio` (0x335670), inlined into startPss; its declaration and the Init call
 deleted.
+
+Names brought to the user's decisions on 2026-12-04 (row 317): `fn_003520d0` is now
+`setFillImageTags` (definition, declaration, startPss's call).
 
 ## Statics
 
@@ -70,7 +73,7 @@ deleted.
 ## Touched outside the module
 
 - `zmpeg.h` lost `initPssAudio` and `OKtoFillBuff` (no other user), `playPss` takes the
-  decoder, `fn_003520d0` is declared.
+  decoder, `setFillImageTags` is declared.
 - `src/gamez/zVideo/zvid.h` (a waiting line of checked zVideo that zMPEG finishes): the stale
   `extern bool doAudio;` deleted (removed in the release, no user left).
 - `port/test-hooks/mpegbg/hook_mpegbg.cpp`: its comment on playPss updated. It wraps Run, Loop,

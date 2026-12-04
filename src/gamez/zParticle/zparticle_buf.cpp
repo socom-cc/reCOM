@@ -285,7 +285,7 @@ static inline CPnt4D TintedColour(const CPnt4D& colour)
 /* the fog word (XYZF2's fourth word, F in 12.4) of the release's particle vertices: VU0 slot
  * 16 (vcallms 0x80; the routine at 0xf10 of the release's VU0 code) on vf20 = (the position,
  * the screen w word) and vf17 / vf18 = the camera's two qwords m_vu_fog[0] / [1] (+0x510 /
- * +0x520 (release); CCamera::InitFogAlt, zCamera): F = clamp(w / 16 * vf18.w + vf17.w, 0, 255)
+ * +0x520 (release); CCamera::InitAltFog, zCamera): F = clamp(w / 16 * vf18.w + vf17.w, 0, 255)
  * * clamp((position - vf17.xyz) . vf18.xyz, 0, 1). The routine is vu0ParticleFog in
  * src/gamez/zRender/zrndr_vu0.vsm (0x43f9a8 (release)), which the port uploads with zMath_Init
  * and runs on the real VU0, as int_bbox.cpp's vcallms blocks are (port/compat/libvu0.c holds

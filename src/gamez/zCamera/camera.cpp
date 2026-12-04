@@ -1015,7 +1015,7 @@ void CAppCamera::Tick(f32 dT)
 		TickCameraWiggle(dT, m_camera);
 }
 
-/* release 0x1ebc30: new */
+/* release 0x1ebc30: new; name: the user's decision, row 39 */
 void CAppCamera::UpdateRegions()
 {
 	/* the ground under the camera (not when standing on a seal) gives the camera its region

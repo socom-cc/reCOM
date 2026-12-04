@@ -83,7 +83,7 @@ PrepControls.
 | 0x39ace0, 0x39b990 | | `CLoadState::UnInit`, `~CLoadState` | CGameMenu's table offset | source unchanged |
 | 0x39ae20 | 0x37e6e0 | `~CLoadMenu` | no members left | source (mark above) |
 | 0x3fbc50 | 0x3dcee0 | `CMPExitState::Init` | hit share only with shots; UpdateLocalSeal; 0x2b1750 (release) | written; the zSeal call waits |
-| 0x3fb9d0 | 0x3dcc60 | `CMPExitState::Tick` | no TickMpStats; CEntity::PurgeInvalid in play / new round | the same |
+| 0x3fb9d0 | 0x3dcc60 | `CMPExitState::Tick` | no TickMpStats; CEntity::ClearInvalid in play / new round | the same |
 | 0x3fb7f0 | 0x3dca90 | `CMPExitState::UnInit` | CNodeAction::Reset before ResetDeathCam | the same |
 | 0x3fc170 | 0x3dd3c0 | `TickMpStats` | the two team-total rows; its caller is zAnim's new 0x1d7490 (release) | the same; nothing calls it in the port until zAnim |
 | 0x3fc610 | 0x3dd820 | `SetMpStatUiVars` | PointsEarned = the player's m_stats.m_sMvpScore; no team walk; no team totals | the same |
@@ -104,6 +104,9 @@ Compiler-made, no fence (srcmarks notes): ActionItem::GetEvent (the table above)
 The new units: the port's build lists are globs (`port/CMakeLists.txt` `file(GLOB_RECURSE ...
 src/*.cpp)`, `port/tools/sweep.sh` `find src -name '*.cpp'`), so nothing was changed there; the
 sweep counts 243 units.
+
+Names brought to the user's decisions on 2026-12-04 (row 45): CMPExitState::Tick calls
+`CEntity::ClearInvalid` (was `PurgeInvalid`).
 
 ## Removed functions
 

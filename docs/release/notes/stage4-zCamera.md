@@ -24,7 +24,7 @@ keeps every offset; the CCamera and CAppCamera vtables are exact pairs (64 and 1
 |---|---|---|---|
 | +0x2b8 | +0x2b8 | `m_RangeScale` | GetScaledRangeSquared (exact pair) reads +0x2b8 in both; SetZoom writes it (0x1eccb4 (release)) |
 | - | +0x2bc | `m_lod_multiplier` (new; guess: name) | the prototype's padding before m_mtxSet (+0x2c0 in both); CmdTickParams' LOD_MULTIPLIER and RESTORE_PARAMS write it (0x1e7374, 0x1e7380, 0x1e758c (release)), CmdBeginParams saves it (0x1e76a0 (release)), SetZoom divides it (0x1ecca0 (release)), the constructor sets 1 (0x1e8fb0 (release)) |
-| - | +0x510, +0x520 | `m_vu_fog[2]` (new; guess: name) | the constructor's array loop to +0x530 (0x1e8ca4 (release)); InitFogAlt 0x1e9370 (release) and Update (0x1e9acc.. (release)) copy m_fog_alt (+0x4d0) there, then the defaults and m_fogA / m_fogB; the particle draws load them as vf17 / vf18 (0x2384d0 (release)) |
+| - | +0x510, +0x520 | `m_vu_fog[2]` (new; guess: name) | the constructor's array loop to +0x530 (0x1e8ca4 (release)); InitAltFog 0x1e9370 (release) and Update (0x1e9acc.. (release)) copy m_fog_alt (+0x4d0) there, then the defaults and m_fogA / m_fogB; the particle draws load them as vf17 / vf18 (0x2384d0 (release)) |
 | - | +0x530, +0x540 | `m_vu_fog_b[2]` (new; guess: name) | the loop to +0x550 (0x1e8cc8 (release)); written with the first block; no reader found in the release |
 | +0x510 | +0x550 | `m_type` | `sb a1` in Update (0x1e947c (release)) |
 | +0x514 | +0x554 | `m_fovMask` | TestFOV (0x1e61a8 (release)), the constructor (0x1e9278 (release)), CPipe::RenderAtom (zRender) |
@@ -39,8 +39,8 @@ plane +236; tag_CAMERA_PARAMS starts at +0xc0 after the 192-byte CNode).
 
 | release | prototype | function | instructions | source |
 |---|---|---|---|---|
-| 0x1e8ba0 | 0x1e7780 | `CCamera::CCamera` | the inline SetHalfHorizontal / SetHalfVerticalFOVRadians first (so m_scrZ takes m_vecClipVolume[0] before it is set, 0x1e8d74 (release)); then near 4, far 300, mid 300, landmark far 300 (the prototype: near 1 and far 150 times CWorld::m_scale, after the screen, no mid or landmark far); the fog range from the far plane; m_lod_multiplier 1 after m_RangeScale; InitFogAlt after the fog rows (0x1e90a4 (release)) | as the release |
-| 0x1e9450 | 0x1e7f30 | `CCamera::Update` | the near plane point: the near normal scaled by a guarded static 0.05 (0x48d480 / guard 0x48d484 (release)), not by m_near_plane; InitFogAlt inline after the altitude rows; m_type +0x550; CMatrix::operator() inline | as the release (`static f32 nearPush`; guess: name) |
+| 0x1e8ba0 | 0x1e7780 | `CCamera::CCamera` | the inline SetHalfHorizontal / SetHalfVerticalFOVRadians first (so m_scrZ takes m_vecClipVolume[0] before it is set, 0x1e8d74 (release)); then near 4, far 300, mid 300, landmark far 300 (the prototype: near 1 and far 150 times CWorld::m_scale, after the screen, no mid or landmark far); the fog range from the far plane; m_lod_multiplier 1 after m_RangeScale; InitAltFog after the fog rows (0x1e90a4 (release)) | as the release |
+| 0x1e9450 | 0x1e7f30 | `CCamera::Update` | the near plane point: the near normal scaled by a guarded static 0.05 (0x48d480 / guard 0x48d484 (release)), not by m_near_plane; InitAltFog inline after the altitude rows; m_type +0x550; CMatrix::operator() inline | as the release (`static f32 nearPush`; guess: name) |
 | 0x1e9be0 | 0x1e85f0 | `CCamera::GetFogVisibility` | sqrt.s inline | compiler only |
 | 0x1e59a0 | 0x1e44c0 | `CCamera::TestLandmarkFOG` | sqrt.s inline; CMatrix::operator() inline (removed) | compiler only |
 | 0x1e5bc0 | 0x1e4710 | `CCamera::GetLandmarkFarPlane` | two sqrt.s inline; the world's landmarks and grid 16 bytes further (CWorld, zNode, by name); CMenuState::Init calls it too | compiler only |
@@ -73,13 +73,17 @@ plane +236; tag_CAMERA_PARAMS starts at +0xc0 after the 192-byte CNode).
 
 | release | name | what it does | placed |
 |---|---|---|---|
-| 0x1e9370 | `CCamera::InitFogAlt` (guess: name, sheet row 40) | copies m_fog_alt into m_vu_fog and m_vu_fog_b; with the altitude fog off their rows' y are -10000 and 0.001; w = m_fogA / m_fogB; called by the constructor, inline in Update | `zcam_update.cpp`, between Update and UpdateDirectionalFog (the file runs in falling address order) |
-| 0x1ebc30 | `CAppCamera::UpdateRegions` (guess: name, sheet row 39) | the ground under the camera (not a seal) gives SetCameraCanSeeRegions, m_AboveMaterial and, with a poly, m_IsInside: APTeatherCam's tail | `camera.cpp`, between Tick and WiggleScalar; caller CZHudMissionCams::HudTick 0x405a40 (release) |
+| 0x1e9370 | `CCamera::InitAltFog` (name: the user's decision, row 40) | copies m_fog_alt into m_vu_fog and m_vu_fog_b; with the altitude fog off their rows' y are -10000 and 0.001; w = m_fogA / m_fogB; called by the constructor, inline in Update | `zcam_update.cpp`, between Update and UpdateDirectionalFog (the file runs in falling address order) |
+| 0x1ebc30 | `CAppCamera::UpdateRegions` (name: the user's decision, row 39) | the ground under the camera (not a seal) gives SetCameraCanSeeRegions, m_AboveMaterial and, with a poly, m_IsInside: APTeatherCam's tail | `camera.cpp`, between Tick and WiggleScalar; caller CZHudMissionCams::HudTick 0x405a40 (release) |
 | 0x1e9e80 | `LoadHeartbeatSounds` (guess: name, sheet 2 row 288) | GetSoundByName of SND_HEARTBEAT_SLOW_LOOP, _MEDIUM_LOOP, _FAST_LOOP into three statics, then StopHeartbeat's body | `camera.cpp`, after APFirstPersonCam; callers CMission::ReOpen_Load 0x1fa0d0, CMission::Open 0x1fab38 (release) |
 | 0x1e9e40 | `StopHeartbeat` (guess: name, sheet 2 row 287) | stops and releases the playing instance, clears it | `camera.cpp`, last; caller CMission::ReOpen_Unload1 0x1fa420 (release) |
 
 All four names are provisional (the sheets' `ok` cells are empty); the marks are plain `new`
 marks, the guesses are said at the declarations in `zcam.h`.
+
+Names brought to the user's decisions on 2026-12-04 (rows 39, 40): `InitFogAlt` is now
+`InitAltFog`, and both marks and declarations name the decision; the two heartbeat names stay
+provisional.
 
 ## Removed functions
 

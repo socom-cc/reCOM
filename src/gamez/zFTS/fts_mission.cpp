@@ -2468,8 +2468,8 @@ void CMission::FadeToEndMission(float delay, int flashes)
 }
 
 /* release 0x1f7fc0: new; CBBox::Build(const CPnt3D *), the min/max box of eight points: an inline of zmath.h (the zGrid worker's definition there), emitted out of line in this unit; called below and by zGrid's gridAddNodeToGrids. guess: the name (name sheet 2 row 296, not decided) */
-/* release 0x1f7fb0: new; std::__vector_imp<CLadderData,...>::size (`lw v0,4(a0)`), an out-of-line MSL accessor emitted for CreateLadderTable's m_ladders->size() (no source of its own). guess: the name (new-function-names-guesses.md row 295) */
-/* release 0x1f7fa0: new; std::__vector_deleter<CLadderData,...>::data (`addiu v0,a0,8`), the out-of-line MSL accessor of CreateLadderTable's insert position (no source of its own). guess: the name (new-function-names-guesses.md row 294) */
+/* release 0x1f7fb0: new; std::__vector_imp<CLadderData,...>::size (`lw v0,4(a0)`), an out-of-line MSL accessor emitted for CreateLadderTable's m_ladders->size() (no source of its own); name: the user's decision, row 295 */
+/* release 0x1f7fa0: new; std::__vector_deleter<CLadderData,...>::data (`addiu v0,a0,8`), the out-of-line MSL accessor of CreateLadderTable's insert position (no source of its own); name: the user's decision, row 294 */
 
 /* @socom-skeleton stub CreateLadderTable__8CMissionFv */
 /* release 0x1f7d40: deviating; the ladder is the DI node's parent: its eight bbox corners in world space and their min/max box (the new CBBox::Build); no normal; a node already in the table is skipped (GetLadderByNode); the new entry's user count 0 and its index */

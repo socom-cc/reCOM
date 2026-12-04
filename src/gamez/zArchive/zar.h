@@ -121,8 +121,8 @@ namespace zar
 		CKey* FindKey(const char* name);
 
 		bool Write(CZAR* archive);
-		s32 CountKeys(bool deep); /* release 0x1dda50; guess: the name (name sheet row 32) */
-		static s32 GetRecordSize(); /* release 0x1dda40; guess: the name and static (no this; name sheet row 31) */
+		s32 CountKeys(bool deep); /* release 0x1dda50; name: the user's decision, row 32 */
+		static s32 GetRecordSize(); /* release 0x1dda40; guess: the name and static (no this). The user's decision (row 31) is GetSize, which a static cannot take beside the accessor GetSize() const below (same parameters): the name waits for the coordinator */
 		
 		char* GetName() const
 		{

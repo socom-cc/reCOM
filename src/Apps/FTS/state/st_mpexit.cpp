@@ -445,7 +445,7 @@ bool CMPExitState::Init()
 }
 
 /* @socom-skeleton body Tick__12CMPExitStateFf */
-/* release 0x3fb9d0: deviating; no TickMpStats (zAnim's new 0x1d7490 calls it); in play or a new round the invalid entities are purged first (CEntity::PurgeInvalid) */
+/* release 0x3fb9d0: deviating; no TickMpStats (zAnim's new 0x1d7490 calls it); in play or a new round the invalid entities are purged first (CEntity::ClearInvalid) */
 bool CMPExitState::Tick(float dT)
 {
 	/* 0x3dcc60: sounds and input; the game's state decides: back in the menus (the debrief
@@ -470,7 +470,7 @@ bool CMPExitState::Tick(float dT)
 		if (host)
 			CZGameState::UpdateLocalGame(net);
 
-		CEntity::PurgeInvalid(); /* 0x3fba8c (release) */
+		CEntity::ClearInvalid(); /* 0x3fba8c (release) */
 
 		for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
 		{

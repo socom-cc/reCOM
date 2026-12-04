@@ -299,7 +299,7 @@ void CPickup::Destroy(CPickup *pickup)
 	m_pool.push_back(pickup);
 }
 
-/* release 0x250e30: new; guess: the name (name sheet row 50) */
+/* release 0x250e30: new; name: the user's decision, row 50 */
 void CPickup::CleanupMPBomb()
 {
 	/* (CMission::Tick, ftsNetworkGameUninit, release) while the switch is set the bomb node is
@@ -362,7 +362,7 @@ void CPickup::DestroyNetPickups(unsigned char entity)
 	}
 }
 
-/* release 0x250b80: new; guess: the name (name sheet row 48) */
+/* release 0x250b80: new; name: the user's decision, row 48 */
 void CPickup::DestroyMPBombNode()
 {
 	/* (DeleteMPBombPickup 0x298220 (release), and inline in Close, Destroy, CleanupMPBomb) the

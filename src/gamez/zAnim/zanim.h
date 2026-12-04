@@ -1723,7 +1723,7 @@ public:
 	void SetFrameRate(float);
 	static int m_version;
 	/* @socom-skeleton end 10CZSIScript */
-	bool Load(int); /* 0x1e02f0 (release), new; guess: the name (name sheet row 172) */
+	bool Load(int); /* 0x1e02f0 (release), new; name: the user's decision, row 172 */
 };
 
 /* DWARF CZSIScriptCommon (56 bytes). The release's is 56 bytes too (operator new(56) in

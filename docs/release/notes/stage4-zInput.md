@@ -67,8 +67,8 @@ The CRemoteCtrl vtable (0x489db0 (release), data map deviating) is marked in
 
 ## New and removed
 
-New: 0x2e01d0 `CRemoteCtrl::OnMissionStart`, 0x2e01e0 `OnMissionEnd` (rows 66 / 67, not decided;
-guess), empty inline overrides in `zinput.h`, marked there.
+New: 0x2e01d0 `CRemoteCtrl::OnMissionStart`, 0x2e01e0 `OnMissionEnd` (rows 66 / 67, the user's
+decisions), empty inline overrides in `zinput.h`, marked there.
 
 Removed (fences kept, marks under them): `CPad::GetAcceleration` (inlined at its call sites as
 `1 - m_inertia`), `CPad::SetAcceleration`; `CCheat::Update`, `CCheat::TickAll` (and, without
@@ -81,6 +81,8 @@ Added by zFTS (part B, 2026-12-03): `CPad::GetButtonState(PAD_BUTTON) const`, an
 `zinput.h` returning `m_state[button]`, layout neutral. The release emits it out of line at
 0x20de70 (release) inside fts_controller.cpp (the user's name, row 53; its new mark is in
 fts_controller.cpp, the map's owner); GetPitchStickPosDilated and GetFwdBackStickPos call it.
+
+Names brought to the user's decisions on 2026-12-04 (rows 66, 67).
 
 ## Statics
 

@@ -1046,7 +1046,7 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
     }
 }
 
-/* release 0x218e00: new; guess: GetCell (name sheet row 65, not decided) */
+/* release 0x218e00: new; GetCell; name: the user's decision, row 65 */
 zdb::CCell * zdb::CGrid::GetCell(float x, float z)
 {
 	/* the cell under (x, z): the cell index as SetTraversalExtents takes it (+0.0001, clamped

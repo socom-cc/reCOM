@@ -172,7 +172,7 @@ bool CZSIScript::Load(const char *name, bool unique)
 	return m_isLoaded;
 }
 
-/* release 0x1e02f0: new; guess: the name Load(int) (name sheet row 172, not decided) */
+/* release 0x1e02f0: new; Load(int); name: the user's decision, row 172 */
 bool CZSIScript::Load(int index)
 {
 	/* 0x1e02f0 (release): Load(const char*, bool) by an index of boneArchive's scripts

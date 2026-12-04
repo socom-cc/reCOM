@@ -89,7 +89,7 @@ bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
 	return found != NULL;
 }
 
-/* release 0x1dea00: new; guess: the name Fetch(CZSIScript*, int) (name sheet row 38, not decided) */
+/* release 0x1dea00: new; Fetch(CZSIScript*, int); name: the user's decision, row 38 */
 bool CScriptArchive::Fetch(CZSIScript *script, int index)
 {
 	/* 0x1dea00 (release): the script kept at that index (the array's data, +0x8) shared into

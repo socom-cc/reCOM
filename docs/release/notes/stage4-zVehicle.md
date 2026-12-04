@@ -106,7 +106,7 @@ Nothing.
 
 ## Other modules must follow
 
-- **gamez/zSeal**: `CAiTarget::IsTargetValid` (0x300940 (release), guess) is called by SetTarget,
+- **gamez/zSeal**: `CAiTarget::IsTargetValid` (0x300940 (release), the user's name, row 77) is called by SetTarget,
   AcquireTarget (twice), Rotate and Tick; when zSeal writes it, these five places replace the
   alive test with it. CAiTarget's release layout (96 bytes; the bits at +0x5c..+0x5e) must give
   the byte at +0x5d that AcquireTarget clears at its end (0x39724c (release)).

@@ -105,8 +105,8 @@ void Particle::Source::TexturesClear()
 	m_textures.clear();
 }
 
-/* release 0x23e1a0: new; guess: the name CreateDINode (name sheet row 76, not decided); it builds the CParticleEx, whose table is 0x4899c0 (release): 3 slots, was 7 (zNode's CNodeEx) */
-void Particle::Source::CreateDINode()
+/* release 0x23e1a0: new; name: the user's decision, row 76; it builds the CParticleEx, whose table is 0x4899c0 (release): 3 slots, was 7 (zNode's CNodeEx) */
+void Particle::Source::BuildDI()
 {
 	/* 0x23e1a0 (release; the prototype constructor 0x23a0d0 did it): the source's box DI
 	 * node: six CDIPolys (4 points each, material 1, camera type 2, ditype 3 for the first
@@ -114,7 +114,7 @@ void Particle::Source::CreateDINode()
 	 * (has-DI, back faces returned), with a CParticleEx pointing back at the source. Its
 	 * points follow the source's box in GetBBox (every frame, from RenderBBox); SetActive
 	 * switches it with the source when the source has a box (smoke and gas clouds, flag
-	 * 0x40000000 of the PARTICLE_SOURCE command, SetBBox). */
+	 * 0x40000000 of the PARTICLE_SOURCE command, EnableBBox). */
 	for (s32 i = 0; i < 6; i++)
 		m_diPolies[i] = new zdb::CDIPoly();
 
@@ -286,11 +286,11 @@ void Particle::Source::ScaleSequenceAdd(float fraction, float scale)
 }
 
 /* @socom-skeleton stub __ct__Q28Particle6SourceFv */
-/* release 0x23dc90: deviating; the box DI node is no longer made here (CreateDINode, on first use): its six polys, the node and the CParticleEx start NULL */
+/* release 0x23dc90: deviating; the box DI node is no longer made here (BuildDI, on first use): its six polys, the node and the CParticleEx start NULL */
 Particle::Source::Source()
 {
 	/* 0x23a0d0 (0x23dc90 (release)): no box DI node yet (the release makes it on first use,
-	 * SetBBox -> CreateDINode); then the defaults. */
+	 * EnableBBox -> BuildDI); then the defaults. */
 	for (s32 i = 0; i < 6; i++)
 		m_diPolies[i] = NULL;
 
@@ -593,13 +593,13 @@ void Particle::Source::SetActive(bool active)
 		m_goodPos = false;
 }
 
-/* release 0x23cf30: new; guess: the name SetBBox (the name sheet's row 75 proposes SetActive, which the existing Source::SetActive(bool) 0x23cfa0 (release) already has) */
-void Particle::Source::SetBBox(bool on)
+/* release 0x23cf30: new; name: the user's decision, row 75 */
+void Particle::Source::EnableBBox(bool on)
 {
 	/* 0x23cf30 (release; zAnimParticleSourceTick, flag 0x40000000): the box DI node is made
 	   on first use; the box flag is stored and the node switched with it */
 	if (m_diNode == NULL)
-		CreateDINode();
+		BuildDI();
 
 	m_hasbbox = on;
 	m_diNode->SetActive(m_hasbbox);

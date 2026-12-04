@@ -84,10 +84,10 @@ public:
 	void Destroy();
 	void PartInSpace(CZBodyPart *, const CPnt3D *, CPnt3D *, CQuat *) const;
 	/* @socom-skeleton end 5CBody */
-	CZBodyAnimBlend * PopBlendTo(unsigned int); /* 0x1e3b70 (release), new; guess: the name (name sheet row 34) */
-	void BlendPose(int, float); /* 0x1e3c20 (release), new; guess: the name and the argument order (name sheet row 35; the int and the float go in a1 and f12, assigned independently, so the binary does not order them) */
-	void ApplyPose(); /* 0x1e3dd0 (release), new; guess: the name (name sheet row 36) */
-	void SavePose(int); /* 0x1e3e80 (release), new; guess: the name (name sheet row 37) */
+	CZBodyAnimBlend * PopBlendTo(unsigned int); /* 0x1e3b70 (release), new; name: the user's decision, row 34 */
+	void BlendPose(int, float); /* 0x1e3c20 (release), new; name: the user's decision, row 35; guess: the argument order (the int and the float go in a1 and f12, assigned independently, so the binary does not order them) */
+	void ApplyPose(); /* 0x1e3dd0 (release), new; name: the user's decision, row 36 */
+	void SavePose(int); /* 0x1e3e80 (release), new; name: the user's decision, row 37 */
 };
 
 class CBlendOverlay
@@ -203,7 +203,7 @@ public:
 
 	void Clear();
 	void ClearOverlays(CBody *);
-	void SetTime(float); /* 0x1e29d0 (release), new; guess: the name (name sheet row 33) */
+	void SetTime(float); /* 0x1e29d0 (release), new; name: the user's decision, row 33 */
 
 	CZBodyAnim* m_anim;    /* DWARF +0x0 */
 	f32 m_wt;              /* +0x4 */
