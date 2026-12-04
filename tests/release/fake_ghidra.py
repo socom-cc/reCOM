@@ -10,7 +10,8 @@ renames a function whose name is still DEFAULT instead of labelling it
 instructions until an existing function entry (fall-through into a missing successor included), label lookup by the first function of a name, and labels by
 address through ``get_function_documentation``. A function keeps its namespace on a rename (``Function.setName``);
 renamed to its own ``FUN_<address>`` it gets its DEFAULT name back (``FunctionSymbol.validateNameSource``);
-``rename_label`` renames one LABEL of a given name at an address (``SymbolLabelService.renameLabel``).
+``rename_label`` renames one LABEL of a given name at an address (``SymbolLabelService.renameLabel``);
+``delete_label`` deletes the LABELs of a given name at an address (``SymbolLabelService.deleteLabel``).
 """
 from __future__ import annotations
 
@@ -318,6 +319,27 @@ class FakeGhidra(gb.Bridge):
             return {"error": "Error renaming label: A symbol named " + d["new_name"] + " already exists at this address!"}
         here[here.index(d["old_name"])] = d["new_name"]  # the label keeps its namespace; labels elsewhere don't matter
         return {"status": "success", "message": f"Renamed label from '{d['old_name']}' to '{d['new_name']}'"}
+
+    def post_delete_label(self, p, d):
+        """SymbolLabelService.deleteLabel: every LABEL symbol at the address whose name equals ``name``
+        (every label when the name is empty), in any namespace (``ns_labels``: labels of other
+        namespaces, which list_globals does not show), never a function symbol; Symbol.delete keeps
+        the references, so a primary label gives way to the next stored one or the dynamic name."""
+
+        address = int(d["address"], 16)
+        here = p.labels.get(address, [])
+        other = getattr(p, "ns_labels", {}).get(address, [])
+        if not here and not other and address not in p.functions:
+            return {"success": False, "message": f"No symbols found at address {d['address']}"}
+        gone = [n for n in here if not d.get("name") or n == d["name"]]
+        gone_other = [n for n in other if not d.get("name") or n == d["name"]]
+        p.labels[address] = [n for n in here if n not in gone]
+        if not p.labels[address]:
+            del p.labels[address]
+        if gone_other:
+            p.ns_labels[address] = [n for n in other if n not in gone_other]
+        names = gone + gone_other
+        return {"success": bool(names), "deleted_count": len(names), "deleted_names": names}
 
     def resolve(self, p, text: str):
         """DataTypeParser over the program's types: one type of the name, or a built-in."""

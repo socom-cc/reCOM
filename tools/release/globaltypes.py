@@ -257,9 +257,11 @@ def class_path(qualified: str) -> str:
 
 
 def named_globals(root: Path) -> dict[str, dict]:
-    """Release address -> its ``data-label`` record row (the names the globals step laid)."""
+    """Release address -> its ``data-label`` record row (the names the globals step laid and has not
+    removed since: ``gl.superseded``)."""
 
-    return {k[0]: row for k, row in names.read_record(root).items() if k[1] == gl.LABEL}
+    rows = names.read_record(root)
+    return {k[0]: row for k, row in rows.items() if k[1] == gl.LABEL and not gl.superseded(rows, k)}
 
 
 def function_rows(root: Path) -> list[dict]:

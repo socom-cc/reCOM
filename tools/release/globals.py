@@ -9,7 +9,7 @@
 ``--plan`` reads ``docs/release/data-map.tsv`` (the checked data pairing), the release ELF and,
 read-only, both Ghidra programs; it writes ``build/release/globals/plan-<module>.json`` and a summary
 ``.md``, deterministic, with its own digest. Nothing is written to Ghidra. ``--apply`` makes the
-planned writes to ``SCUS_971.34`` only, through three ordinary bridge writes, and never saves.
+planned writes to ``SCUS_971.34`` only, through four ordinary bridge writes, and never saves.
 
 What the bridge does (GhidraMCP 6.0.0 and Ghidra 12.1.4, read from the classes):
 
@@ -42,7 +42,12 @@ What the bridge does (GhidraMCP 6.0.0 and Ghidra 12.1.4, read from the classes):
 * ``set_comment`` (``CommentService.setComment``) replaces the comment of one kind at an address
   (``CodeManager.setComment``: on the code unit there, or a comment record), starts no analysis.
   The provenance comment is a one-line PLATE comment at the data start, written only where no plate
-  is or this tool's own one is.
+  is or this tool's own one is. An empty text is stored as given (``CodeUnitDB.setComment`` keeps a
+  non-null string; ``get_comment`` then shows no plate).
+* ``delete_label`` (``SymbolLabelService.deleteLabel``), for the stale rule only: the LABEL symbols of
+  exactly the given name at the address (never a function symbol), each by ``Symbol.delete()``, which
+  keeps the references to the address; a remaining stored label becomes primary, else the dynamic
+  name returns (see ``ghidra_bridge.GLOBALS_WRITES``).
 * Never sent: ``set_global`` (always ``clearCodeUnits``, errors swallowed), ``apply_data_classification``
   (clears like ``apply_data_type``), ``rename_data`` (a global naming policy, no per-call override).
 
@@ -70,13 +75,28 @@ The plan (per committed pair of the map; unsure, new and removed rows are counte
   in, with items, bytes, kinds and the outgoing references a clear would drop, and how many of
   those the new type would make again.
 
+* **Stale labels** (the user's decision of 2026-12-03): a label this step laid (a saved ``data-label``
+  or ``data-label-mangled`` row) at an address whose pair the map no longer has (no row, new, unsure,
+  or a committed pair of another prototype address) is removed with ``delete_label``, only while the
+  live labels there still hold it and the address is plain data (no function, instruction or
+  enclosing data item); the step's plate line there goes too (the global types step's lines after it
+  stay), and a ``data-type`` row there is listed for the user, never cleared. A label changed or
+  removed by hand, an unsaved row, or code at the address leaves it alone, listed. A name the plan
+  lays elsewhere while the lane's stale label of that name stays live is withheld.
+
 The apply: preflight (open programs, hashes, idle analysis), plan digest and map, no unsaved
-record rows; per entry in address order the type, then the labels, then the comment, each checked
-before (the live state the plan saw, or this tool's own result) and read back after; a light
-snapshot (function list, defined data, stored labels, bookmarks) after every type and every
+record rows; the stale corrections first (an ``--only`` that lays a moved name without its stale
+address is refused), then per entry in address order the type, then the labels, then the comment,
+each checked before (the live state the plan saw, or this tool's own result) and read back after; a
+light snapshot (function list, defined data, stored labels, bookmarks) after every type and every
 ``--check-every`` entries and at the end, compared with the prediction. Rows go to
 ``docs/release/ghidra-applied.tsv`` (kinds ``data-label``, ``data-label-mangled``, ``data-type``,
-``data-comment``) as ``unsaved <report>`` until ``--confirm-saved``.
+``data-comment``, and for the stale rule ``data-label-removed``, ``data-label-mangled-removed`` and
+``data-comment-removed``, whose value is the removed row's value and whose source is ``stale: `` and the
+removed row's source) as ``unsaved <report>`` until ``--confirm-saved``. A removal row supersedes the
+row it names (``superseded``): that row stays as history and no longer counts as the lane's; laying the
+same value there again drops the removal row (``drop_relaid``). The apply re-reads the record: a stale
+row that is no longer the saved one the plan read stops the run before anything is sent there.
 """
 from __future__ import annotations
 
@@ -105,11 +125,16 @@ DATA_MAP = Path("docs/release/data-map.tsv")
 SETTLED = Path("docs/release/settled-data.tsv")
 OUT = Path("build/release/globals")
 PLAN_KIND = "socom-release-globals-plan"
-PLAN_SCHEMA = 1
+PLAN_SCHEMA = 2  # 2: the plan lists the lane's stale labels (``stale_labels``)
 COMMENT_PREFIX = "Release data map: "
 CHECK_EVERY = 25  # entries between two light snapshots
 COMMITTED = ("exact", "deviating")
 LABEL, MANGLED, TYPE, COMMENT = "data-label", "data-label-mangled", "data-type", "data-comment"
+# The stale rule's record kinds (the user's decision of 2026-12-03): a removed label or plate line. A
+# removal row supersedes the row of the same address, kind and value it removed (``superseded``).
+REMOVED = {LABEL: "data-label-removed", MANGLED: "data-label-mangled-removed", COMMENT: "data-comment-removed"}
+STALE_SOURCE = "stale: "  # the source cell of a removal row: "stale: " + the corrected pair's source cell
+_PAIR_SOURCE = re.compile(r"^p (0x[0-9a-fA-F]+) (.*) \((\w+)\)$")  # source_pair(): "p <address> <symbol> (<class>)"
 NO_TYPE_FLAGS = ("size-changed", "offset-outside", "size-from-release")
 CARRY_NAME_ONLY = "carry the name, not"  # a map withhold that keeps the name and drops the type
 PLACEHOLDER = re.compile(r"^(?:undefined\d*|pointer\d*|undefined\d* \*)(?:\[\d+\])*$")
@@ -435,6 +460,203 @@ def source_pair(row: dict) -> str:
     return f"p {row['prototype_address']} {row['prototype_symbol']} ({row['class']})"
 
 
+# --- the lane's stale labels (the user's decision of 2026-12-03) ---------------------------------
+
+def superseded(recorded: dict, key: tuple) -> bool:
+    """Is the record row ``key`` (address, kind) undone by a removal row of this step?
+
+    The record keeps one row per address and kind; a removal (``REMOVED``) is a row of its own kind,
+    so the row it removed stays as history. A removal row stands only while the removal is the
+    latest event for its value: when this step lays the same value again at that address, the
+    removal row is dropped (``drop_relaid``, in the apply and at ``--confirm-saved``). So a removal
+    row of the same address and value always supersedes the row: no date and no row order is read
+    (the record is rewritten sorted, and a rewritten row keeps its old place, so neither could tell
+    which came first on one day).
+    """
+
+    row = recorded.get(key)
+    gone = recorded.get((key[0], REMOVED.get(key[1], "")))
+    return bool(row and gone and gone["value"] == row["value"])
+
+
+def drop_relaid(root: Path, items: list[dict]) -> int:
+    """Drop the removal rows whose value these written items lay again at the same address and kind
+    (in the items' order, so a removal written after a label in one run stays). Returns the count."""
+
+    rows = names.read_record(root)
+    dropped = 0
+    for i, item in enumerate(items):
+        if item["applied"] not in REMOVED:
+            continue
+        key = (item["address"], REMOVED[item["applied"]])
+        value = names.record_value(item["value"])
+        removed_later = any((x["address"], x["applied"]) == key and names.record_value(x["value"]) == value
+                            for x in items[i + 1:])
+        if key in rows and rows[key]["value"] == value and not removed_later:
+            del rows[key]
+            dropped += 1
+    if dropped:
+        names.write_record(root, rows)
+    return dropped
+
+
+def stale_rows(recorded: dict, map_rows: list[dict]) -> dict[int, dict[str, dict]]:
+    """Release address -> {kind: record row}: this step's own label, comment and type rows (source
+    ``p <address> ...``) whose pair the map no longer has there. The pair stands while any committed
+    row at the address pairs the recorded prototype address (a map withhold included); it is gone
+    when the address has no row, only new or unsure rows, or committed rows of other prototype
+    addresses. Rows other steps wrote (``data-label-rtti``, function labels) are not read."""
+
+    pairs: dict[int, set[int]] = defaultdict(set)
+    for r in map_rows:
+        if committed(r):
+            pairs[int(r["release_address"], 16)].add(int(r["prototype_address"], 16))
+    out: dict[int, dict[str, dict]] = defaultdict(dict)
+    for (address, kind), row in recorded.items():
+        if kind not in (LABEL, MANGLED, COMMENT, TYPE) or superseded(recorded, (address, kind)):
+            continue
+        match = _PAIR_SOURCE.match(row["source_pair"])
+        if not match:
+            continue  # a row the coordinator corrected by hand ("new: ..."), not a pair of the map
+        a = int(address, 16)
+        if int(match.group(1), 16) not in pairs.get(a, ()):
+            out[a][kind] = row
+    return dict(out)
+
+
+def stale_why(address: int, source: str, map_rows: list[dict]) -> str:
+    """What the map says now about a stale address and the corrected pair's prototype object."""
+
+    here = [r for r in map_rows if r["release_address"] not in ("-", "") and int(r["release_address"], 16) == address]
+    paired = [r for r in here if committed(r)]
+    if paired:
+        why = "the data map pairs the address with " + ", ".join(
+            f"prototype {r['prototype_address']} {r['prototype_symbol']} ({r['class']})" for r in paired) + " now"
+    elif here:
+        why = "the data map has the address as " + ", ".join(sorted({r["class"] for r in here})) + " now"
+    else:
+        why = "the data map has no row at the address now"
+    match = _PAIR_SOURCE.match(source)
+    if match:
+        p = int(match.group(1), 16)
+        where = sorted({r["release_address"] for r in map_rows if committed(r) and int(r["prototype_address"], 16) == p})
+        removed = [r for r in map_rows if r["class"] == "removed" and r["prototype_address"] not in ("-", "")
+                   and int(r["prototype_address"], 16) == p]
+        if where:
+            why += f"; prototype {hx(p)} {match.group(2)} is paired with {', '.join(where)}"
+        elif removed:
+            why += f"; prototype {hx(p)} {match.group(2)} is a removed row"
+    return why
+
+
+def record_row(row: dict) -> dict:
+    """What the apply requires the record still to hold for a stale row: the plan's view of it."""
+
+    return {"value": row["value"], "source_pair": row["source_pair"], "date": row["date"], "state": row["state"]}
+
+
+def plan_stale(bridge, recorded: dict, map_rows: list[dict], rel_labels: dict, rel_data) -> list[dict]:
+    """One entry per stale address: each recorded label with its action (``remove``) or the reason it
+    is left alone, the plate correction, and the types left for the user."""
+
+    out = []
+    for address, kinds in sorted(stale_rows(recorded, map_rows).items()):
+        a = hx(address)
+        source = next(kinds[k]["source_pair"] for k in (LABEL, MANGLED, COMMENT, TYPE) if k in kinds)
+        state = audit(bridge, gb.RELEASE_PROGRAM, address)
+        fn = function_at(bridge, address)
+        here = rel_data.containing(address)
+        stored = rel_labels.get(address, [])
+        place = None  # a reason the address no longer reads as plain data: the user decides there
+        if fn is not None:
+            place = f"a release function holds the address now ({fn['name']} at {hx(fn['entry'])}): left to the user"
+        elif state.get("is_code_address") or state.get("is_function_entry"):
+            place = "an instruction holds the address now: left to the user"
+        elif here is not None and here[0] < address:
+            place = f"the address lies inside the release data item {here[2]} at {hx(here[0])} now: left to the user"
+        module = sorted({r["module"] for r in map_rows if r["release_address"] not in ("-", "")
+                         and int(r["release_address"], 16) == address})
+        entry = {"address": a, "source_pair": source, "why": stale_why(address, source, map_rows),
+                 "modules": module, "live": {"primary": state.get("name") or "", "stored": stored},
+                 "labels": [], "comment": None, "comment_action": None, "comment_reason": None, "types": []}
+        for kind in (LABEL, MANGLED):
+            row = kinds.get(kind)
+            if row is None:
+                continue
+            label = {"name": row["value"], "kind": kind, "source_pair": row["source_pair"], "action": None, "reason": None,
+                     "record_row": record_row(row)}
+            if not row["state"].startswith("saved "):
+                label["reason"] = f"the record row is {row['state']}: save and --confirm-saved it first"
+            elif place:  # list_globals shows no label in code: the place decides first
+                label["reason"] = place
+            elif row["value"] not in stored:
+                label["reason"] = ("the live labels there are not the recorded one (changed or removed by hand: "
+                                   f"{', '.join(stored) or 'none'}): left alone")
+            else:
+                label["action"] = "remove"
+            entry["labels"].append(label)
+        row = kinds.get(COMMENT)
+        if row is not None:
+            plate = read_comment(bridge, address)["plate"]
+            first, _, rest = plate.partition("\n")
+            if not row["state"].startswith("saved "):
+                entry["comment_reason"] = f"the record row is {row['state']}: save and --confirm-saved it first"
+            elif not plate or first != row["value"].split(" // ")[0]:
+                entry["comment_reason"] = "the plate's first line is not the lane's recorded one now (changed by hand): left alone"
+            elif place:
+                entry["comment_reason"] = place
+            else:
+                # the lane's line goes; the lines after it are the global types step's and stay
+                entry["comment"] = {"text": rest, "before": plate, "recorded": row["value"], "record_row": record_row(row)}
+                entry["comment_action"] = "rewrite: the lane's line removed, the other lines kept" if rest else \
+                    "remove: the plate held only the lane's line"
+        row = kinds.get(TYPE)
+        if row is not None:
+            entry["types"].append({"value": row["value"], "state": row["state"],
+                                   "reason": "by hand: the type came from the corrected pair; this rule removes no data "
+                                             "(clearing data is the clear exception of globaltypes.py --clear)"})
+        out.append(entry)
+    return out
+
+
+def settle_stale(stale: list[dict], entries: list[dict], module: str | None) -> tuple[list[dict], dict]:
+    """Tie the stale entries to the plan's entries: the same name planned at the same address stays;
+    a comment the entry at the address writes anyway is its; a name planned elsewhere while the lane's
+    stale label of that name stays live (its removal withheld) withholds that entry's labels. Returns
+    the stale entries of the selection (a module's, plus every one whose name the plan lays) and the
+    withheld entries' reasons by address."""
+
+    at = {}
+    for e in entries:
+        at.setdefault(e["address"], []).append(e)
+    planned = {(e["address"], l["name"]) for e in entries for l in e["labels"]}
+    for s in stale:
+        for label in s["labels"]:
+            if (s["address"], label["name"]) in planned:
+                label["action"], label["reason"] = None, "kept: the present pair at the address gives the same name"
+    held: dict[str, str] = {}
+    staying = {l["name"]: (s["address"], l["reason"]) for s in stale for l in s["labels"]
+               if l["action"] is None and l["name"] in s["live"]["stored"]}
+    removing = {l["name"] for s in stale for l in s["labels"] if l["action"] == "remove"}
+    for e in entries:
+        for label in e["labels"]:
+            if label["present"] or label["name"] not in staying:
+                continue
+            where, why = staying[label["name"]]
+            if where != e["address"]:
+                held[e["address"]] = f"the lane's stale label {label['name']} stays at {where} ({why})"
+    # the plate goes to the entry at the address only when that entry still lays labels (and so its plate)
+    for s in stale:
+        if s["address"] not in held and any(e["labels"] for e in at.get(s["address"], [])) \
+                and (s["comment"] or s["comment_reason"]):
+            s["comment"], s["comment_reason"] = None, None
+            s["comment_action"] = "rewritten by the plan's entry at the address"
+    names_laid = {l["name"] for e in entries if e["address"] not in held for l in e["labels"] if not l["present"]}
+    chosen = [s for s in stale if not module or module in s["modules"]
+              or any(l["name"] in names_laid and l["name"] in removing for l in s["labels"])]
+    return chosen, held
+
+
 def build_plan(root: Path, bridge, module: str | None, image=None, progress=None) -> dict:
     say = progress or (lambda message: None)
     rows, map_sha = load_data_map(root)
@@ -468,6 +690,9 @@ def build_plan(root: Path, bridge, module: str | None, image=None, progress=None
     in_module = [r for r in rows if not module or r["module"] == module]
     entries, not_named = [], Counter(r["class"] for r in in_module if not committed(r))
     later_comments, type_candidates = [], []
+    stale = plan_stale(bridge, names.read_record(root), rows, rel_labels, rel_data)
+    say(f"{len(stale)} addresses hold rows of this step whose pair the map no longer has")
+    removable = {int(s["address"], 16): {l["name"] for l in s["labels"] if l["action"] == "remove"} for s in stale}
     for row in picked:
         r, p = int(row["release_address"], 16), int(row["prototype_address"], 16)
         entry = {"address": hx(r), "prototype": hx(p), "symbol": row["prototype_symbol"], "class": row["class"],
@@ -496,7 +721,7 @@ def build_plan(root: Path, bridge, module: str | None, image=None, progress=None
         elif code:
             common = "an instruction holds this address"
         entry["label_reason"] = common or decide_labels(entry, row, here, state, pro_audit[p], pro_labels.get(p, []),
-                                                       rel_labels.get(r, []), function_names)
+                                                       rel_labels.get(r, []), function_names, removable.get(r, ()))
         if entry["labels"]:
             later_comments.append((entry, row))
         if common or CARRY_NAME_ONLY in withhold:
@@ -504,6 +729,11 @@ def build_plan(root: Path, bridge, module: str | None, image=None, progress=None
         else:
             type_candidates.append((entry, row))
         entries.append(entry)
+    stale, held = settle_stale(stale, entries, module)
+    for entry in entries:
+        if entry["address"] in held and entry["labels"]:
+            entry["labels"], entry["label_reason"] = [], held[entry["address"]]
+    later_comments = [(e, row) for e, row in later_comments if e["labels"]]
     say(f"comments for {len(later_comments)} entries")
     comments = parallel(bridge, [int(e["address"], 16) for e, _ in later_comments], lambda c, a: read_comment(c, a))
     for entry, row in later_comments:
@@ -515,15 +745,16 @@ def build_plan(root: Path, bridge, module: str | None, image=None, progress=None
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
         "selection": module or "--all", "data_map_sha256": map_sha,
         "segments": [[hx(lo), hx(hi), name] for lo, hi, name in segments],
-        "entries": entries, "not_named": dict(sorted(not_named.items())),
+        "entries": entries, "not_named": dict(sorted(not_named.items())), "stale_labels": stale,
     }
     plan["summary"] = summarize(plan)
     plan["plan_sha256"] = sha256_text(canonical(plan))
     return plan
 
 
-def decide_labels(entry, row, here, state, pro_state, pro_stored, rel_stored, function_names) -> str | None:
-    """Fill ``entry['labels']``, or return the reason no label is planned."""
+def decide_labels(entry, row, here, state, pro_state, pro_stored, rel_stored, function_names, own_stale=()) -> str | None:
+    """Fill ``entry['labels']``, or return the reason no label is planned. ``own_stale``: the lane's
+    stale labels at the address that the plan removes first (they are no obstacle)."""
 
     r = int(entry["address"], 16)
     symbol = row["prototype_symbol"]
@@ -550,7 +781,7 @@ def decide_labels(entry, row, here, state, pro_state, pro_stored, rel_stored, fu
             return f"the name {name!r} is no valid Ghidra label"
         if name in function_names:
             return f"the name {name} is a release function's name"
-    other = [n for n in rel_stored if n not in planned]
+    other = [n for n in rel_stored if n not in planned and n not in own_stale]
     if other:
         return f"the release address already has the label {other[0]} (not this tool's)"
     live_primary = state.get("name") or ""
@@ -735,7 +966,29 @@ def summarize(plan: dict) -> dict:
                    "items_crossing_the_object": sum(1 for i in items if i["crosses"]),
                    "references_lost": dict(sorted(lost.items())), "references_recreated": dict(sorted(again.items())),
                    "objects_whose_layout_is_unknown": unknown},
+        "stale_labels": stale_summary(plan.get("stale_labels", [])),
     }
+
+
+def stale_summary(stale: list[dict]) -> dict:
+    labels = [l for s in stale for l in s["labels"]]
+    return {"addresses": len(stale),
+            "labels_to_remove": sum(1 for l in labels if l["action"] == "remove"),
+            "labels_left": dict(sorted(Counter(stale_group(l["reason"]) for l in labels if l["reason"]).items())),
+            "comments_to_correct": sum(1 for s in stale if s["comment"]),
+            "comments_left": dict(sorted(Counter(stale_group(s["comment_reason"]) for s in stale
+                                                 if s["comment_reason"]).items())),
+            "types_by_hand": sum(len(s["types"]) for s in stale)}
+
+
+def stale_group(reason: str) -> str:
+    for prefix, group in (("the record row is", "unsaved"), ("the live labels", "changed by hand"),
+                          ("the plate's first line", "changed by hand"), ("kept:", "same name planned there"),
+                          ("a release function", "function"), ("an instruction", "instruction"),
+                          ("the address lies inside", "inside a data item")):
+        if reason.startswith(prefix):
+            return group
+    return "other"
 
 
 def withheld_group(reason: str) -> str:
@@ -746,6 +999,7 @@ def withheld_group(reason: str) -> str:
                           ("inside the release data item", "inside a data item"),
                           ("the release address already has", "existing label"),
                           ("the release primary symbol", "other namespace (release)"),
+                          ("the lane's stale label", "stale label elsewhere"),
                           ("the prototype's symbol", "other namespace (prototype)"),
                           ("the name", "name"), ("the map flags", "size flag"),
                           ("no prototype data item", "no prototype data item"),
@@ -772,7 +1026,23 @@ def plan_markdown(plan: dict) -> str:
              f"- types planned: {s['types_planned']} {s['types_planned_by_name']}; already present: "
              f"{s['types_present']}; references the new types make: {s['references_predicted']}",
              f"- types withheld: {s['types_withheld']}",
-             f"- step C (not built, for the user's decision): {s['step_c']}", ""]
+             f"- step C (not built, for the user's decision): {s['step_c']}",
+             f"- labels this lane applied that the map no longer supports: {s['stale_labels']}", ""]
+    stale = plan.get("stale_labels", [])
+    if stale:
+        lines += ["## Labels this lane applied that the map no longer supports", "",
+                  "Corrected only while still as the lane applied them (the user's decision of 2026-12-03); "
+                  "types are not cleared.", "",
+                  "| Release | Applied | Name or value | Why | Action, or why left |", "|---|---|---|---|---|"]
+        for s in stale:
+            why = f"{s['why']} (recorded from {s['source_pair']})"
+            for l in s["labels"]:
+                lines.append(f"| {s['address']} | {l['kind']} | `{l['name']}` | {why} | {l['action'] or l['reason']} |")
+            if s["comment"] or s["comment_reason"] or s["comment_action"]:
+                lines.append(f"| {s['address']} | {COMMENT} | plate | {why} | {s['comment_action'] or s['comment_reason']} |")
+            for t in s["types"]:
+                lines.append(f"| {s['address']} | {TYPE} | `{t['value']}` | {why} | {t['reason']} |")
+        lines.append("")
     planned = [e for e in plan["entries"] if e["type"] and not e["type"]["present"]]
     if planned:
         lines += ["## Types planned", "", "| Release | Prototype | Symbol | Type | Length | References |",
@@ -851,8 +1121,9 @@ class Applier:
     comment_kind = COMMENT  # the record kind of the plate (rttinames.py records its own)
 
     def __init__(self, bridge, plan: dict, image, dry_run: bool, batch: int | None = None, only=frozenset(),
-                 check_every: int = CHECK_EVERY, recorded=frozenset()):
+                 check_every: int = CHECK_EVERY, recorded=frozenset(), record: dict | None = None):
         self.bridge, self.plan, self.image, self.dry_run = bridge, plan, image, dry_run
+        self.record = record or {}  # the record as read at the apply (the stale rule re-checks its rows)
         self.batch, self.only, self.check_every = batch, set(only), max(1, check_every)
         self.recorded = set(recorded)
         self.written: list[dict] = []
@@ -866,6 +1137,7 @@ class Applier:
         self.batch_full = False
         self.checks = 0
         self.after_stop: list[dict] = []
+        self.removed: set[tuple[int, str]] = set()  # stale labels this run removed (or, dry, would)
 
     def item(self, entry, applied, value, **extra) -> dict:
         return dict({"address": entry["address"], "applied": applied, "value": value,
@@ -885,14 +1157,35 @@ class Applier:
         self.before = light(self.bridge)
         self.expected = {"data": set(self.before["data"]), "labels": {a: set(v) for a, v in self.before["labels"].items()}}
         entries = sorted(self.plan["entries"], key=lambda e: int(e["address"], 16))
+        # the lane's stale labels (globals plans only): corrected before any new label is laid
+        stale = sorted(self.plan.get("stale_labels", []), key=lambda s: int(s["address"], 16))
         if self.only:
-            unknown = sorted(self.only - {e["address"] for e in entries})
+            unknown = sorted(self.only - {e["address"] for e in entries} - {s["address"] for s in stale})
             if unknown:
                 raise sg.StopBefore(f"--only {unknown[0]}: not an entry of the plan")
             entries = [e for e in entries if e["address"] in self.only]
+            # a name the plan moves: its stale label goes in the same run, never after the new one
+            removing = {l["name"]: s["address"] for s in stale for l in s["labels"] if l["action"] == "remove"}
+            for e in entries:
+                for label in e["labels"]:
+                    where = removing.get(label["name"])
+                    if not label["present"] and where and where != e["address"] and where not in self.only:
+                        raise sg.StopBefore(f"--only {e['address']} would lay {label['name']} while the lane's stale "
+                                            f"label of that name stays at {where}: add --only {where}")
+            stale = [s for s in stale if s["address"] in self.only]
         since = 0
         try:
-            for entry in entries:
+            for item in stale:
+                if self.batch and self.changed_entries >= self.batch:
+                    self.batch_full = True
+                    break
+                if self.stale(item):
+                    self.changed_entries += 1
+                    since += 1
+                if since >= self.check_every and not self.dry_run:
+                    self.check(f"after the stale correction at {item['address']}")
+                    since = 0
+            for entry in entries if not self.batch_full else []:
                 if not (entry["labels"] or entry["type"] or entry["comment"]):
                     continue
                 if self.batch and self.changed_entries >= self.batch:
@@ -960,7 +1253,8 @@ class Applier:
             raise sg.StopBefore(f"{entry['address']} has the labels {sorted(stored)} now, the plan saw "
                                 f"{entry['live']['stored']}: {AFTER_NOTHING}")
         primary = state.get("name") or ""
-        if entry["labels"] and primary and not is_dynamic(primary, address) and primary not in stored:
+        if entry["labels"] and primary and not is_dynamic(primary, address) and primary not in stored \
+                and (address, primary) not in self.removed:  # a dry run's stale label still reads there
             raise sg.StopBefore(f"{entry['address']}: the primary symbol is {primary!r} now: {AFTER_NOTHING}")
         if entry["type"]:
             self.type(entry, state)
@@ -969,6 +1263,92 @@ class Applier:
         if entry["comment"]:
             self.comment(entry)
         return len(self.would) + len(self.bridge.sent) > writes
+
+    def stale(self, s: dict) -> bool:
+        """The lane's stale labels at one address removed (``delete_label``, one name each), then its
+        plate line; each checked against what the plan saw and read back."""
+
+        labels = [l for l in s["labels"] if l["action"] == "remove"]
+        if not labels and not s["comment"]:
+            return False
+        address = int(s["address"], 16)
+        writes = len(self.would) + len(self.bridge.sent)
+        # the record must still hold, saved and not superseded, exactly the rows the plan read
+        checks = [(label["kind"], label.get("record_row")) for label in labels]
+        if s["comment"]:
+            checks.append((COMMENT, s["comment"].get("record_row")))
+        for kind, seen in checks:
+            key = (s["address"], kind)
+            now = self.record.get(key)
+            if seen is None or now is None or record_row(now) != seen or not now["state"].startswith("saved ") \
+                    or superseded(self.record, key):
+                raise sg.StopBefore(f"{s['address']}: the record's {kind} row is not the one the plan read "
+                                    f"({record_row(now) if now else None} now, {seen} then): replan: {AFTER_NOTHING}")
+        state = audit(self.bridge, gb.RELEASE_PROGRAM, address)
+        if state.get("is_code_address") or state.get("is_function_entry") or function_at(self.bridge, address):
+            raise sg.StopBefore(f"{s['address']} holds code now: {AFTER_NOTHING}")
+        for label in labels:
+            self.remove_label(s, label)
+        if s["comment"]:
+            self.stale_comment(s)
+        return len(self.would) + len(self.bridge.sent) > writes
+
+    def remove_label(self, s: dict, label: dict) -> None:
+        address, name = int(s["address"], 16), label["name"]
+        live = read_labels(self.bridge, gb.RELEASE_PROGRAM, substring=name).get(address, [])
+        if name not in live or name not in self.expected["labels"].get(address, set()):
+            raise sg.StopBefore(f"{s['address']}: the label {name} the plan would remove is not there now: {AFTER_NOTHING}")
+        before = audit(self.bridge, gb.RELEASE_PROGRAM, address)
+        item = {"address": s["address"], "applied": REMOVED[label["kind"]], "value": name,
+                "source_pair": STALE_SOURCE + label["source_pair"]}
+
+        self.removed.add((address, name))
+        # the plugin deletes every LABEL of that name at the address, in any namespace; no read shows a
+        # label of another namespace beforehand, so only the answer can tell
+        answer = self.send(item, "delete_label", lambda a: True, address=s["address"], name=name)
+        if answer is None:
+            self.expected["labels"][address].discard(name)
+            return
+        if not (isinstance(answer, dict) and answer.get("success") is True and answer.get("deleted_count") == 1
+                and answer.get("deleted_names") == [name] and not answer.get("errors")):
+            if isinstance(answer, dict) and isinstance(answer.get("deleted_count"), int) and answer["deleted_count"] > 1:
+                raise sg.StopAfter(f"delete_label {name} at {s['address']} deleted {answer['deleted_count']} labels "
+                                   f"({answer.get('deleted_names')}): a label of that name in another namespace went "
+                                   "too: close the program without saving, --discard-unsaved this report, then replan")
+            raise sg.StopAfter(f"delete_label at {s['address']} answered {str(answer)[:300]!r}: {AFTER_A_WRITE}")
+        names.settle(self.bridge)
+        if name in read_labels(self.bridge, gb.RELEASE_PROGRAM, substring=name).get(address, []):
+            raise sg.StopAfter(f"delete_label {name} at {s['address']}: the label still reads back: {AFTER_A_WRITE}")
+        back = audit(self.bridge, gb.RELEASE_PROGRAM, address)
+        if back.get("name") == name:
+            raise sg.StopAfter(f"delete_label {name} at {s['address']}: the primary symbol still reads {name!r}: "
+                               f"{AFTER_A_WRITE}")
+        for key in ("type", "length", "xref_count", "is_code_address", "is_function_entry"):
+            if back.get(key) != before.get(key):
+                raise sg.StopAfter(f"delete_label {name} at {s['address']} changed {key} from {before.get(key)!r} to "
+                                   f"{back.get(key)!r}: {AFTER_A_WRITE}")
+        self.written.append(item)
+        self.expected["labels"][address].discard(name)
+
+    def stale_comment(self, s: dict) -> None:
+        address, c = int(s["address"], 16), s["comment"]
+        current = read_comment(self.bridge, address)
+        if current["plate"] == c["text"]:
+            self.unchanged["comment"] += 1
+            return
+        if current["plate"] != c["before"]:
+            raise sg.StopBefore(f"{s['address']}: the plate comment is {current['plate']!r} now, the plan saw "
+                                f"{c['before']!r}: {AFTER_NOTHING}")
+        # the record keeps the removed row's value (what supersedes it); the plate left is "text"
+        item = {"address": s["address"], "applied": REMOVED[COMMENT], "value": c["recorded"],
+                "source_pair": STALE_SOURCE + s["source_pair"], "text": c["text"]}
+        if self.send(item, "set_comment", gb.ok_status, address=s["address"], comment=c["text"], type="plate") is None:
+            return
+        back = read_comment(self.bridge, address)
+        if back["plate"] != c["text"] or {k: v for k, v in back.items() if k != "plate"} != \
+                {k: v for k, v in current.items() if k != "plate"}:
+            raise sg.StopAfter(f"set_comment {s['address']} read back {back!r}: {AFTER_A_WRITE}")
+        self.written.append(item)
 
     def type(self, entry: dict, state: dict) -> None:
         address, t = int(entry["address"], 16), entry["type"]
@@ -1064,10 +1444,27 @@ def reads_back(bridge, item: dict) -> bool:
     address = int(item["address"], 16)
     if item["applied"] in (LABEL, MANGLED):
         return item["value"] in read_labels(bridge, gb.RELEASE_PROGRAM, substring=item["value"]).get(address, [])
+    if item["applied"] in (REMOVED[LABEL], REMOVED[MANGLED]):  # the removal holds: the label is gone
+        return item["value"] not in read_labels(bridge, gb.RELEASE_PROGRAM, substring=item["value"]).get(address, [])
+    if item["applied"] == REMOVED[COMMENT]:
+        return read_comment(bridge, address)["plate"] == item["text"]
     if item["applied"] == TYPE:
         state = audit(bridge, gb.RELEASE_PROGRAM, address)
         return state.get("type") == item["type_name"] and state.get("length") == item["length"]
     return read_comment(bridge, address)["plate"] == item["value"]
+
+
+def stale_left(plan: dict, only=frozenset()) -> list[dict]:
+    out = []
+    for s in plan.get("stale_labels", []):
+        if only and s["address"] not in only:
+            continue
+        out += [{"address": s["address"], "applied": l["kind"], "value": l["name"], "reason": l["reason"]}
+                for l in s["labels"] if l["reason"]]
+        if s["comment_reason"]:
+            out.append({"address": s["address"], "applied": COMMENT, "value": "plate", "reason": s["comment_reason"]})
+        out += [{"address": s["address"], "applied": TYPE, "value": t["value"], "reason": t["reason"]} for t in s["types"]]
+    return out
 
 
 def next_report(root: Path, stem: str) -> Path:
@@ -1093,7 +1490,8 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
     if [[hx(lo), hx(hi), n] for lo, hi, n in segments] != plan["segments"]:
         raise Refused("the release program's memory blocks differ from the plan's: replan")
     out = (root / OUT / f"{plan_path.stem}.dry-run.json") if dry_run else next_report(root, plan_path.stem)
-    applier = Applier(bridge, plan, image, dry_run, batch, only, check_every, recorded=set(names.read_record(root)))
+    record = names.read_record(root)
+    applier = Applier(bridge, plan, image, dry_run, batch, only, check_every, recorded=set(record), record=record)
     stopped = kind = None
     try:
         applier.run()
@@ -1102,6 +1500,7 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
     finally:
         if not dry_run and applier.written:
             names.update_record(root, applier.written, today or _dt.date.today().isoformat(), out.name)
+            drop_relaid(root, applier.written)  # a value laid again: its removal row no longer stands
     result = {
         "plan": plan_path.name, "plan_sha256": plan["plan_sha256"], "selection": plan["selection"],
         "dry_run": dry_run, "stopped": stopped, "stop_kind": kind, "what_to_do": WHAT_TO_DO.get(kind) if kind else None,
@@ -1113,6 +1512,8 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
         "unchanged": dict(sorted(applier.unchanged.items())), "skipped": applier.skipped,
         "analysis_changes": applier.analysis_changes, "differences_after_the_stop": applier.after_stop,
         "references_made": applier.references,
+        # the lane's stale rows this rule leaves (a hand change, a function, unsaved, every type)
+        "stale_left": stale_left(plan, only),
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(canonical(result), encoding="utf-8", newline="\n")
@@ -1121,7 +1522,14 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, batch: int | No
 
 
 def confirm_saved(root: Path, report_path: Path, bridge, today: str | None = None) -> dict:
-    return names.confirm_saved(root, report_path, bridge, today, reads_back=reads_back)
+    done = names.confirm_saved(root, report_path, bridge, today, reads_back=reads_back)
+    # a write recorded here after a stop that lays a removed value again (the apply dropped the others)
+    result = json.loads(report_path.read_text(encoding="utf-8"))
+    rows = names.read_record(root)
+    laid = [i for i in result.get("attempted", [])
+            if rows.get((i["address"], i["applied"]), {}).get("value") == names.record_value(i["value"])]
+    drop_relaid(root, laid)
+    return done
 
 
 def discard_unsaved(root: Path, report_path: Path, bridge) -> dict:
@@ -1191,7 +1599,7 @@ def main(argv: list[str] | None = None) -> int:
         result = apply(root, args.apply.resolve(), bridge, dry_run=args.dry_run, batch=args.batch, only=only,
                        check_every=args.check_every)
         print(json.dumps({k: result[k] for k in ("report", "dry_run", "stopped", "stop_kind", "counts", "unchanged",
-                                                 "batch_full", "entries_changed", "checks")}, indent=1))
+                                                 "batch_full", "entries_changed", "checks", "stale_left")}, indent=1))
         if result["what_to_do"]:
             print(f"what to do: {result['what_to_do']}")
         return 1 if result["stopped"] else 0

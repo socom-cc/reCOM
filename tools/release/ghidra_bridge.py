@@ -40,6 +40,7 @@ Facts this client relies on were read from the installed plugin (GhidraMCP 6.0.0
   and storage (it decompiles, about 0.2 s); ``list_data_types`` prints
   ``name | category | size bytes | path`` for every type of the program;
 * ``set_function_prototype`` (signatures step only) is described in ``signatures.py``;
+* ``delete_label`` (globals step, stale labels only) is described at ``GLOBALS_WRITES``;
 * no endpoint used here saves the program.
 
 Only the GET endpoints in ``READS`` and the POST endpoints in ``WRITES`` can be sent. A
@@ -105,7 +106,23 @@ STARTS_WRITES = frozenset({"disassemble_bytes", "create_function"})
 # Listing.createData alone, which refuses any overlap with an instruction or defined data); the
 # client refuses any other form. set_global, apply_data_classification and rename_data are in no
 # set: the first two clear code units, the last applies a global naming policy.
-GLOBALS_WRITES = frozenset({"create_label", "apply_data_type", "set_comment"})
+# delete_label (SymbolLabelService.deleteLabel; the user's decision of 2026-12-03) is sent only for
+# the lane's own stale data label, one name at one address, while that label is still live as the
+# record says: in one transaction (committed only when something was deleted) it takes the symbols
+# at the address (SymbolTable.getSymbols), skips every one whose SymbolType is not LABEL (a function
+# symbol is never touched) and, with a name, every LABEL of another name (without a name or with an
+# empty one it would delete every label there: the client refuses that form); so it deletes every
+# LABEL of exactly the given name, in any namespace. list_globals shows the global namespace only,
+# so a label of that name in another namespace is not visible beforehand: the tool requires
+# deleted_count 1 and stops after the write otherwise (close without saving). It calls
+# Symbol.delete(); for a label that is CodeSymbol.delete(true), which keeps the references to the
+# address, and SymbolManager.doRemoveSymbol, which removes the symbol, drops its association from
+# the references (ReferenceDBManager.symbolRemoved) and, when it was primary, makes the first
+# remaining non-default symbol primary; with none left the dynamic name (DAT_...) shows again. No
+# code unit, data type, comment or reference is changed, no analysis is started. It answers
+# {success, deleted_count, deleted_names[, errors]}, or {success: false, message} when the address
+# has no symbol.
+GLOBALS_WRITES = frozenset({"create_label", "apply_data_type", "set_comment", "delete_label"})
 # The only writes the global types step sends (tools/release/globaltypes.py): the type, with
 # clear_existing false as above, and the plate that names its source. No label, nothing cleared or saved.
 GLOBALTYPES_WRITES = frozenset({"apply_data_type", "set_comment"})
@@ -234,6 +251,11 @@ class Bridge:
                 and body["old_name"] and body["new_name"] and body["old_name"] != body["new_name"]
                 and set(body) == {"address", "old_name", "new_name"}):
             raise WriteRefused("rename_label is sent only with an address, an old name and another new name")
+        if endpoint == "delete_label" and not (
+                set(body) == {"address", "name"} and isinstance(body["name"], str) and body["name"].strip()
+                and isinstance(body["address"], str) and body["address"]):
+            # without a name the plugin deletes every label at the address
+            raise WriteRefused("delete_label is sent only with an address and the one name to remove")
         if endpoint == "add_memory_reference" and self.writes is CLEAR_WRITES:
             key = (body.get("from_address"), body.get("to_address"), body.get("ref_type"))
             if key not in self.clear_references:

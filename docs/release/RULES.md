@@ -545,7 +545,7 @@ python tools/release/datapair.py --out build/release/<scratch>   # the same file
 ## Stage 3: globals (names and types)
 
 The second phase carries the paired objects' names, then types, into `SCUS_971.34` with
-`tools/release/globals.py`, through three ordinary bridge writes (no script, nothing cleared or saved):
+`tools/release/globals.py`, through four ordinary bridge writes (no script, nothing cleared or saved):
 
 ```powershell
 python tools/release/globals.py --plan gamez/zCamera        # or: --plan --all
@@ -570,8 +570,15 @@ python tools/release/globals.py --discard-unsaved build/release/globals/plan-gam
   `undefined` data; it leaves instructions, strings, pointers and other defined data alone and skips
   addresses outside every block); "Function Start Search After Data" needs `after="data"` patterns,
   which the R5900 pattern file does not have. A primary name starting `g_` can make the naming policy
-  refuse a type, so the type goes before the labels. `set_comment` replaces one comment kind. Never sent:
-  `set_global` and `apply_data_classification` (they clear), `rename_data` (a naming policy).
+  refuse a type, so the type goes before the labels. `set_comment` replaces one comment kind. `delete_label`
+  (stale labels only, below) deletes every LABEL symbol of exactly the given name at the address, in
+  any namespace, never a function symbol, and keeps the references to the address; a remaining stored
+  label becomes primary, else the dynamic name (`DAT_...`) shows again; without a name it would delete
+  every label there, so the client sends it only with one name. No read shows a label of that name in
+  another namespace beforehand (`list_globals` lists the global namespace only): the tool requires the
+  answer to name exactly one deleted label, and otherwise stops after the write, records nothing as
+  done and says to close without saving and discard the report. Never sent: `set_global` and `apply_data_classification` (they
+  clear), `rename_data` (a naming policy).
 - **Labels**: per committed pair of `data-map.tsv`, the prototype program's primary symbol at the
   prototype address (an assembler-local `.dma.1` or `$L..` excepted) and the map's ELF symbol as a second
   label where it differs, as the prototype has them (names that repeat at several addresses stay
@@ -583,6 +590,21 @@ python tools/release/globals.py --discard-unsaved build/release/globals/plan-gam
   Unsure, new and removed rows are not named. A one-line plate comment `Release data map: <class> pair
   with prototype <address> <symbol> (evidence ..; flags ..)` goes with the labels unless a plate this tool
   did not write is there; `single-aligned` and the deviating flags show in it.
+- **The lane's own stale labels.** The user decided on 2026-12-03 that this step may correct a label
+  it laid wrongly. A label a saved `data-label` or `data-label-mangled` row holds, at an address whose
+  pair the map no longer has (no row, a new or unsure row, or a committed pair of another prototype
+  address; a map withhold of the same pair keeps it), is removed with `delete_label`, so that Ghidra's
+  default name returns, but only while the live labels there still hold it and the address is still
+  plain data. The step's plate line there goes with it (the global types step's lines after it stay;
+  a plate of that line alone is set empty). The plan lists these under "labels this lane applied that
+  the map no longer supports", with the reason and the action. Left alone and listed: a label or plate
+  changed or removed by hand, a record row not yet saved, a function, an instruction or an enclosing
+  data item at the address, and every type this step laid there (`data-type`): this rule clears no
+  data; that is the clear exception of the global types step. Labels other steps laid
+  (`data-label-rtti`, function labels) are not this rule's. The corrections go before any new label,
+  so a name the map moved (0x48ee20 to 0x48ee80, `four_pool`) is never at two addresses; an `--only`
+  that lays such a name without its stale address is refused, and while the stale label stays (its
+  removal left alone) the new one is withheld.
 - **Types**: the prototype's data item at the prototype address, when it is no placeholder
   (`undefinedN`, `undefinedN[k]`, the bare `pointer`, `undefined *`: nothing to carry), the release holds
   the same type at the same path and size and the name resolves to exactly it, the release size is
@@ -614,7 +636,14 @@ python tools/release/globals.py --discard-unsaved build/release/globals/plan-gam
   structural change for the user to decide. References, comments and analysis effects inside a range
   other than those listed are not visible through the bridge.
 - **Record**: `docs/release/ghidra-applied.tsv`, kinds `data-label`, `data-label-mangled`, `data-type`
-  (the type, path and length), `data-comment`; rows stay `unsaved <report>` until `--confirm-saved`, which
+  (the type, path and length), `data-comment`; for a stale correction `data-label-removed`,
+  `data-label-mangled-removed` and `data-comment-removed`, whose value is the removed row's value and
+  whose source is `stale: ` and the removed row's source. The removed row stays as history; while a
+  removal row of the same address and value is there, it no longer counts as the lane's. When the step
+  lays that value there again, the apply (or `--confirm-saved`, for a write recorded after a stop)
+  drops the removal row, so the record never has to tell by date or row order which came first. The
+  apply re-reads the record and stops before a stale correction whose row is no longer the saved one the
+  plan read. Rows stay `unsaved <report>` until `--confirm-saved`, which
   also records a write sent before a stop when the saved program holds it. `--discard-unsaved` refuses
   while the program holds any write the report sent.
 
