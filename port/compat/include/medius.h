@@ -47,17 +47,19 @@ struct MediusGameListResponse
     char EndOfList;       /* +0x6c */
 };
 
-/* a player of a room's player list (332 bytes; its assignment 0x330810). port: names guessed */
+/* a player of a room's player list. release (SCUS-971.34): 68 bytes, the answer of
+ * MediusGetLobbyPlayerNames (0x3d4ea0 (release); its response handler 0x3d0438 returns 0x44):
+ * MessageID, StatusCode, the account id, the 32-byte name and the end-of-list byte (cbRoomPlayerList
+ * 0x349320, UpdateRoomPlayerListDisplay 0x349460, _roomplayer_sort_aux 0x3495f0 (release)). The
+ * prototype's was 332 bytes (its assignment 0x330810): PlayerStatus +0x1c, AccountID +0x20,
+ * AccountName +0x24, Stats[256] +0x44, ConnectionClass +0x144, EndOfList +0x148. port: names guessed */
 struct MediusLobbyWorldPlayerListResponse
 {
     char MessageID[21];     /* +0x0 */
     int StatusCode;         /* +0x18 */
-    int PlayerStatus;       /* +0x1c */
-    int AccountID;          /* +0x20 */
-    char AccountName[32];   /* +0x24 */
-    char Stats[256];        /* +0x44 */
-    int ConnectionClass;    /* +0x144 */
-    char EndOfList;         /* +0x148 */
+    int AccountID;          /* +0x1c */
+    char AccountName[32];   /* +0x20 */
+    char EndOfList;         /* +0x40 */
 };
 
 /* a chat line forwarded to the room (128 bytes; the vector copy 0x3315b0). port: names guessed */
@@ -125,6 +127,14 @@ struct MediusLobbyWorldPlayerListRequest
 extern "C" {
 #endif
 int MediusGetLobbyPlayers(struct MediusLobbyWorldPlayerListRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerListResponse *));
+/* release (SCUS-971.34) library calls the lobby newly makes: MediusGetLobbyPlayerNames (0x3d4ea0;
+ * the same 44-byte request, the 68-byte answer; guess: the SDK name), KM_GetServerKey (0x432590, new
+ * in the KM library before KM_GetSoftwareID: copies a 64-byte constant key, -1 for NULL; guess: the
+ * name), KM_GenerateRSAKeyPair (0x40e6e0,
+ * the same function the prototype has uncalled: public half, private half, 64 bytes each) */
+int MediusGetLobbyPlayerNames(struct MediusLobbyWorldPlayerListRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerListResponse *));
+int KM_GetServerKey(unsigned char *key);
+int KM_GenerateRSAKeyPair(unsigned char *publicKey, unsigned char *privateKey);
 int MediusSendEndGameReport(struct MediusEndGameReport *report);
 int MediusInitializeBare(struct MediusInitializeBareParams *params, int *result);
 int MediusCloseBare(void);
@@ -332,6 +342,7 @@ struct MediusGetPolicyResponse        /* cbGetPolicyRequest 0x32dbb0 */
     char MessageID[21];
     int StatusCode;           /* +0x18 */
     char PolicyText[256];     /* +0x1c UsagePolicy */
+    char EndOfList;           /* +0x11c the last part (read by the release's cbGetPolicyRequest 0x349224 (release)) */
 };
 struct MediusChatToggleRequest        /* LobbyReadyToConnectStateHandler 0x32ccc0 (44 bytes, type 89) */
 {

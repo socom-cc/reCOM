@@ -93,6 +93,37 @@ int MediusGetLobbyPlayers(struct MediusLobbyWorldPlayerListRequest *request, voi
     return MEDIUS_OFFLINE_ERROR;
 }
 
+/* ---- release (SCUS-971.34) stage 4: the calls the release's lobby makes newly */
+
+/* no server: no player names (no callback); the release's RefreshRoomPlayerList asks this one
+ * (0x3d4ea0 (release); guess: the SDK name) where the prototype asked MediusGetLobbyPlayers */
+int MediusGetLobbyPlayerNames(struct MediusLobbyWorldPlayerListRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerListResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+/* the server's public key (0x432590 (release), the KM library's, guess: the name; it copies 64
+ * constant bytes): no server offline, a cleared key, done; -1 for NULL as the release */
+int KM_GetServerKey(unsigned char *key)
+{
+    if (key == NULL)
+        return -1;
+    memset(key, 0, 64);
+    return 0;
+}
+
+/* the lobby's RSA key pair (0x40e6e0 (release), KM_GenerateRSAKeyPair): no keys offline, both
+ * halves cleared, done (nothing encrypts without a server) */
+int KM_GenerateRSAKeyPair(unsigned char *publicKey, unsigned char *privateKey)
+{
+    if (publicKey != NULL)
+        memset(publicKey, 0, 64);
+    if (privateKey != NULL)
+        memset(privateKey, 0, 64);
+    return 0;
+}
+
 /* no server to report to */
 int MediusSendEndGameReport(struct MediusEndGameReport *report)
 {

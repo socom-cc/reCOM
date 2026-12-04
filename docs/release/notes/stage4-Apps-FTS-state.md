@@ -156,13 +156,14 @@ Names brought to the user's decisions on 2026-12-04 (row 45): CMPExitState::Tick
 - **Apps/FTS/hud**: `hudGetHudPopups` 0x421550 and the pop-ups' Draw in CCoreState::Tick.
 - **gamez/zUI**: `LoadTtySound` 0x39fe90 (CMenuState::Init, IOPRebootHandler); the 12 new
   ActionItem events by name; CGameMenu::RestartBackgroundMPEG's parameter (OnPop passes 0); the
-  relocator's word +0x1c (CMenuState::Tick clears it after each Load).
+  relocator's word +0x1c (CMenuState::Tick clears it after each Load). Done (zUI part B,
+  stage4-zUI-b.md): the two LoadTtySound calls, OnPop's NULL, the two clears, GetMenuEvent by name.
 - **gamez/zSound**: `CSnd::TickGroupVolTemp` 0x302a20 (CMenuState::Tick; the user's name, row 173). Done: zSound wrote it and the call.
 - **gamez/zAnim**: 0x1d7490 calls TickMpStats (file-local here); the new zanim_menu.cpp command
   0x1d32d0 calls SetMovie(name, false).
 - **gamez/zNetwork**: CNetClock without m_save_max_game_time (its users).
 - **gamez/zUI / gamez/zNetwork**: theGame's m_shutdownState / m_rebootState users (CGameMenu::SwitchMenu,
-  RecoverFromNetError).
+  RecoverFromNetError). SwitchMenu done (zUI part B).
 
 ## Behaviour risks for stage 5
 

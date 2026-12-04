@@ -123,7 +123,7 @@ CDblBufTextureRelocator g_relocDblBuf;
 static _zrdr* ReadUISounds(CRdrFile* uisounds, CSaferStr& teletype, CSaferStr& back); /* below */
 
 /* @socom-skeleton stub IOPRebootHandler__FQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv */
-/* release 0x396330: deviating; the memory card re-initialised in both phases; before the reboot every sound unloaded and CSnd::Close only while a sound streams (remembered); after it the sound groups set up, UIOpen only when it was closed; then the typewriter sound (waits for zUI) */
+/* release 0x396330: deviating; the memory card re-initialised in both phases; before the reboot every sound unloaded and CSnd::Close only while a sound streams (remembered); after it the sound groups set up, UIOpen only when it was closed; then, with a menu, the typewriter sound (LoadTtySound, zUI) */
 static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::RebootMode, void *)
 {
 	/* 0x3798e0: drop the sounds before the IOP reboot, reload the front end's after it.
@@ -178,7 +178,10 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 
 	/* 0x396524 (release): with the menu up, 0x39fe90 (release) reloads the typewriter sound
 	 * from TtySoundString (zUI's new function, guess: LoadTtySound, new-function-names-2.md
-	 * row 398), not written yet: the call waits */
+	 * row 398) */
+	if (menu.m_menu != NULL)
+		LoadTtySound();
+
 	return true;
 }
 
@@ -219,7 +222,7 @@ static _zrdr* ReadUISounds(CRdrFile* uisounds, CSaferStr& teletype, CSaferStr& b
 }
 
 /* @socom-skeleton body Init__10CMenuStateFv */
-/* release 0x395e10: deviating; the camera's landmark far plane set; no CSnd::Close, SetupSoundGroups for UIOpen; the typewriter sound (waits for zUI); zSysFifoSetMenuMode(true) */
+/* release 0x395e10: deviating; the camera's landmark far plane set; no CSnd::Close, SetupSoundGroups for UIOpen; with a menu the typewriter sound (LoadTtySound, zUI); zSysFifoSetMenuMode(true) */
 bool CMenuState::Init()
 {
 	/* 0x3793e0. 0x395e10 (release): the world's camera takes its landmark far plane
@@ -341,7 +344,10 @@ bool CMenuState::Init()
 		zrdr_free(uisounds);
 
 	/* 0x396270 (release): with a menu, 0x39fe90 (release), zUI's new typewriter-sound loader
-	 * (guess: LoadTtySound), not written yet: the call waits */
+	 * (guess: LoadTtySound) */
+	if (m_menu != NULL)
+		LoadTtySound();
+
 	thePipe.m_doUI = true;
 	zSysFifoSetMenuMode(true); /* 0x39628c (release) */
 	zVid.pcrtcDo = false;
@@ -372,15 +378,15 @@ bool CMenuState::Init()
 /* release: removed; its only caller process_arguments reads only -m in the release (m_skip stays 0) */
 
 /* @socom-skeleton body Tick__10CMenuStateFf */
-/* release 0x395c60: deviating; the sound groups' volume fade ticked (CSnd::TickGroupVolTemp); the relocator's new word cleared after each Load (waits for zUI) */
+/* release 0x395c60: deviating; the sound groups' volume fade ticked (CSnd::TickGroupVolTemp); the relocator's new word (its last texture, zUI) cleared after each Load */
 bool CMenuState::Tick(f32 dT)
 {
 	/* 0x379240. 0x395c60 (release): after the sound instances' tick, 0x302a20 (release)
 	 * counts the group-volume fade down (CSnd::TickGroupVolTemp, zSound; name: the user's
 	 * decision, row 173).
 	 * After each of the two texture-buffer loads the release clears a new word of
-	 * g_relocDblBuf (+0x1c, 0x395d20 / 0x395dbc (release); CDblBufTextureRelocator is zUI's
-	 * and its PreGetSprPacket, the reader, is not written yet): the stores wait too. */
+	 * g_relocDblBuf (+0x1c, 0x395d20 / 0x395dbc (release); CDblBufTextureRelocator is zUI's:
+	 * _pLastTexHandle, the texture PreGetSprPacket uploaded last). */
 	m_menu->TickMPEG();
 	CInput::Tick(dT);
 	CSndInstance::PostTick(dT, NULL);
@@ -395,6 +401,7 @@ bool CMenuState::Tick(f32 dT)
 
 	g_relocDblBuf.PreGetSprPacket(NULL);
 	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0])->Load(true); /* port: see doAddBuffer */
+	g_relocDblBuf._pLastTexHandle = NULL; /* 0x395d20 (release) */
 
 	if (zdb::CWorld::m_world)
 	{
@@ -423,6 +430,7 @@ bool CMenuState::Tick(f32 dT)
 
 	g_relocDblBuf.PreGetSprPacket(NULL);
 	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0])->Load(true);
+	g_relocDblBuf._pLastTexHandle = NULL; /* 0x395dbc (release) */
 
 	zSysFifoEnd();
 #ifdef SOCOM_PORT
@@ -459,8 +467,7 @@ void CMenuState::OnPush(int)
  * file-local function, zui.h declares no GetEvent): an event name to its ActionItem::EVENT,
  * in the ELF's compare order. ONSTART and an unknown name both give 0. In the release
  * (0x395740 (release), deviating) twelve names follow, 33..44 (the strings 0x477060 ..
- * 0x477170 (release)); zui.h's EVENT enum has no names for them yet (zUI), so they are
- * numbers here. */
+ * 0x477170 (release)), by zui.h's EVENT names (zUI). */
 static u8 GetMenuEvent(const char *name)
 {
 	static const struct { const char *name; u8 event; } events[] =
@@ -499,29 +506,29 @@ static u8 GetMenuEvent(const char *name)
 		{ "MP_PLAYER_IS_LEADER", ActionItem::MP_PLAYER_IS_LEADER },
 		{ "MP_CLAN_DISBANDED", ActionItem::MP_CLAN_DISBANDED },
 		/* release 0x477060: new; the event name */
-		{ "MP_INVALID_PASSWORD", 33 },
+		{ "MP_INVALID_PASSWORD", ActionItem::MP_INVALID_PASSWORD },
 		/* release 0x477080: new; the event name */
-		{ "MP_PLAYER_ALREADY_INVITED", 34 },
+		{ "MP_PLAYER_ALREADY_INVITED", ActionItem::MP_PLAYER_ALREADY_INVITED },
 		/* release 0x4770a0: new; the event name */
-		{ "MP_PLAYER_LOGGED_IN", 35 },
+		{ "MP_PLAYER_LOGGED_IN", ActionItem::MP_PLAYER_LOGGED_IN },
 		/* release 0x4770c0: new; the event name */
-		{ "MP_FILTER_FAILURE", 36 },
+		{ "MP_FILTER_FAILURE", ActionItem::MP_FILTER_FAILURE },
 		/* release 0x4770d8: new; the event name */
-		{ "ONFOCUS", 41 },
+		{ "ONFOCUS", ActionItem::ONFOCUS },
 		/* release 0x4770e0: new; the event name */
-		{ "MP_GAME_NAME_EXISTS", 37 },
+		{ "MP_GAME_NAME_EXISTS", ActionItem::MP_GAME_NAME_EXISTS },
 		/* release 0x477100: new; the event name */
-		{ "LOADED_FROM_MEMCARD", 38 },
+		{ "LOADED_FROM_MEMCARD", ActionItem::LOADED_FROM_MEMCARD },
 		/* release 0x477118: new; the event name */
-		{ "SLIDER_MOVED", 39 },
+		{ "SLIDER_MOVED", ActionItem::SLIDER_MOVED },
 		/* release 0x477128: new; the event name */
-		{ "ONSCROLL", 40 },
+		{ "ONSCROLL", ActionItem::ONSCROLL },
 		/* release 0x477138: new; the event name */
-		{ "USBKBD_ENTER", 42 },
+		{ "USBKBD_ENTER", ActionItem::USBKBD_ENTER },
 		/* release 0x477150: new; the event name */
-		{ "MP_BANNED_FROM_GAME", 43 },
+		{ "MP_BANNED_FROM_GAME", ActionItem::MP_BANNED_FROM_GAME },
 		/* release 0x477170: new; the event name */
-		{ "ON_UPDATE_UIVAR", 44 },
+		{ "ON_UPDATE_UIVAR", ActionItem::ON_UPDATE_UIVAR },
 	};
 
 	for (u32 i = 0; i < sizeof(events) / sizeof(events[0]); i++)
@@ -534,14 +541,14 @@ static u8 GetMenuEvent(const char *name)
 }
 
 /* @socom-skeleton stub OnPop__10CMenuStateFi */
-/* release 0x3956d0: deviating; source unchanged; RestartBackgroundMPEG takes a new argument, 0 here (zUI's signature, not changed yet) */
+/* release 0x3956d0: deviating; RestartBackgroundMPEG takes a new argument, NULL here (the same movie) */
 void CMenuState::OnPop(int)
 {
 	/* 0x378e10 (the state above the menus popped): the background movie restarts (called
 	 * before the menu's NULL test, as the ELF does), the design's ON_STATE_POP anims run,
 	 * and two frames go without a swap. 0x3956e8 (release): CGameMenu::RestartBackgroundMPEG
-	 * has a parameter in the release (zUI, not worked) and gets 0 */
-	m_menu->RestartBackgroundMPEG();
+	 * has a parameter in the release (a movie name) and gets 0 */
+	m_menu->RestartBackgroundMPEG(NULL);
 
 	if (m_menu != NULL)
 	{
@@ -639,6 +646,8 @@ void CMenuState::HaltBackgroundMPEG()
 /* @socom-skeleton stub RestartBackgroundMPEG__10CMenuStateFv */
 void CMenuState::RestartBackgroundMPEG()
 {
-	/* 0x3788a0: tail-calls the menu's */
-	m_menu->RestartBackgroundMPEG();
+	/* 0x3788a0: tail-calls the menu's. port: compile only (zUI): CGameMenu::RestartBackgroundMPEG
+	 * takes a movie name in the release; this tail call (0x395000 (release)) passes its own a1
+	 * through, its callers 0 or a name (zanim_menu.cpp, 0x1d2dd8 (release)): NULL here */
+	m_menu->RestartBackgroundMPEG(NULL);
 }

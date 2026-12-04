@@ -651,6 +651,9 @@ public:
 	/* @socom-skeleton end 12C2DMessage_Q */
 };
 
+/* release (zUI): the members after _strCaption are 4 bytes further (the C2DString is 140
+   bytes): _iTextX +0xa8 -> +0xac, _iTextY +0xac -> +0xb0, _bCaptionCentered +0xb0 -> +0xb4
+   (C2DButton's ctor 0x3ad2d0 .. 0x3ad2e0 (release)) */
 class C3StateButton : public C2D
 {
 public:
@@ -700,6 +703,9 @@ public:
 	ButtonState _ActiveState;
 	ButtonState _NormalState;
 	ButtonState _DisabledState;
+	/* release (zUI): the four states are 4 bytes further (+0xb8, +0xe4, +0x110, +0x13c in the
+	   release, the C2DString of C3StateButton); _bmp stays at +0x170 (16-aligned) */
+	const ButtonState* m_currentState; /* release: new member; +0x168, the state ShowState showed last (stored by SetNormal 0x3a3fac, SetPressed 0x3a6308, SetActive 0x3ac428, Tick 0x3a89c4 (release)); SetCanHandleInput 0x3acef8 (release) leaves an ACTIVE button alone; the constructor 0x3ad270 (release) leaves it unset (port: NULL); guess: the name */
 
 	CPlainBmp _bmp;
 
@@ -720,6 +726,7 @@ public:
 	 * glow and the image's pulse */
 	void ShowState(const ButtonState& state)
 	{
+		m_currentState = &state; /* release: first, in every inlined copy (0x3a6308 (release)) */
 		_bmp.C2DBitmap::Load(0.0f, 0.0f, _fWidth, _fHeight, state._Texture);
 		_strCaption.m_scale = state._fScale;
 		_strCaption.m_color.x = state._pntTextColor.x;
@@ -748,16 +755,21 @@ public:
 	virtual ~C2DButton();
 	virtual void Tick(float);
 	virtual bool HandlePad(const CPad *, int);
+	/* In the release (0x3aced0, zUI's row): an enabled button showing ACTIVE stays so (m_currentState), was always NORMAL; members +4 */
 	virtual void SetCanHandleInput(bool enable) /* 0x393840: enabled shows NORMAL, disabled DISABLED */
 	{
 		m_active_and_handling_input = enable;
 
 		if (enable)
-			SetNormal();
+		{
+			if (m_currentState != &_ActiveState) /* release: new test (0x3acef8 (release)) */
+				SetNormal();
+		}
 		else
 			ShowState(_DisabledState);
 	}
 	virtual void SetActive();
+	/* In the release (0x3a3f70, zUI's row): ShowState stores m_currentState; members +4 */
 	virtual void SetNormal() /* 0x387ad0 */
 	{
 		if (!CanHandleInput())
@@ -769,7 +781,9 @@ public:
 	virtual C2DAnimCmdHdr * ParseZAnimCmd(_zrdr *);
 	virtual bool TickZAnimCmd(_zanim_cmd_hdr *, float *, bool *);
 	virtual int GetZAnimCmdType(const char *);
+	/* In the release (0x3b1a20, zUI's row): source unchanged; SetTrans one slot further (C2D's new slot) */
 	virtual void SetBackgroundAlpha(float alpha) { _bmp.SetTrans(128.0f * alpha); } /* 0x393a00 */
+	/* In the release (0x3a62c0, zUI's row): ShowState stores m_currentState; members +4 */
 	virtual void SetPressed() /* 0x389d20: PRESSED for 0.2 s (Tick restores ACTIVE) */
 	{
 		if (!CanHandleInput())
@@ -778,6 +792,7 @@ public:
 		_fPressedTime = 0.200000003f; /* 0x3e4ccccd */
 		ShowState(_PressedState);
 	}
+	/* In the release (0x3b1980, zUI's row): source unchanged; _bCaptionCentered +4 (+0xb4), the two fptosi calls inline */
 	virtual void DrawBackground(const CMatrix &transform, zdb::CTextureRelocMgr *reloc) /* 0x393940 */
 	{
 		/* a centred caption centres the image on the node */

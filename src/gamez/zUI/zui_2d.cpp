@@ -251,6 +251,7 @@ bool DidStickMoveNext();            /* zui.cpp (0x384c20) */
  * zero = pure): ~ 0x385600, DrawPrep, Finish 0x385660 (empty), GetString, PrepListItem, SetFont, SetPos, SetScale,
  * SetColor, SetSequenceTime 0x385650 (returns f12), Tick 0x385500 (empty), VisualGratification, IsEnabled 0x385710
  * (returns 1). */
+/* release 0x48ad00: deviating; __vt__17CListItemTypeImpl: a new pure slot +0x18 (GetTrans, below), the later slots one further (14 slots) */
 class CListItemTypeImpl
 {
 public:
@@ -258,6 +259,9 @@ public:
 	virtual void DrawPrep(const CUIListBox &, int, int, int) = 0;
 	virtual void Finish();
 	virtual const char * GetString() = 0; /* port: unproven const; derived bodies return a char pointer in v0 */
+	/* In the release: a new pure virtual, slot +0x18: the item's transparency (0x3b1490, 0x3b16d0,
+	   0x3b23e0 (release)); no release caller is known; guess: the name (name sheet rows 196, 197, 199) */
+	virtual float GetTrans() = 0;
 	virtual void PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *) = 0;
 	virtual void SetFont(C2DFont *) = 0;
 	virtual void SetPos(int, int, int, int) = 0;
@@ -270,6 +274,7 @@ public:
 };
 /* @socom-skeleton decl Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl */
 namespace {
+/* release 0x48b650: deviating; __vt__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl: its GetTrans 0x3b23e0 (release) at the new slot +0x18, the later slots one further */
 class CListItemArrayTypeImpl : public CListItemTypeImpl
 {
 public:
@@ -277,6 +282,7 @@ public:
 	virtual void DrawPrep(const CUIListBox &, int, int, int);
 	virtual void Finish();
 	virtual const char * GetString();
+	virtual float GetTrans(); /* release 0x3b23e0 (new) */
 	virtual void PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *);
 	virtual void SetFont(C2DFont *);
 	virtual void SetPos(int, int, int, int);
@@ -297,12 +303,14 @@ public:
 /* @socom-skeleton end Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl */
 /* @socom-skeleton decl Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImpl */
 namespace {
+/* release 0x48ac80: deviating; __vt__Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImpl: its GetTrans 0x3b1490 (release) at the new slot +0x18, the later slots one further */
 class CListItemImageTypeImpl : public CListItemTypeImpl
 {
 public:
 	virtual ~CListItemImageTypeImpl();
 	virtual void DrawPrep(const CUIListBox &, int, int, int);
 	virtual const char * GetString();
+	virtual float GetTrans(); /* release 0x3b1490 (new) */
 	virtual void PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *);
 	virtual void SetFont(C2DFont *);
 	virtual void SetPos(int, int, int, int);
@@ -317,12 +325,14 @@ public:
 /* @socom-skeleton end Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImpl */
 /* @socom-skeleton decl Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImpl */
 namespace {
+/* release 0x48b610: deviating; __vt__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImpl: its GetTrans 0x3b16d0 (release) at the new slot +0x18, the later slots one further */
 class CListItemStringTypeImpl : public CListItemTypeImpl
 {
 public:
 	virtual ~CListItemStringTypeImpl();
 	virtual void DrawPrep(const CUIListBox &, int, int, int);
 	virtual const char * GetString();
+	virtual float GetTrans(); /* release 0x3b16d0 (new) */
 	virtual void PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *);
 	virtual void SetFont(C2DFont *);
 	virtual void SetPos(int, int, int, int);
@@ -331,15 +341,16 @@ public:
 	virtual void Tick(float);
 	virtual void VisualGratification(zdb::CTextureRelocMgr *);
 	/* no DWARF; 180 bytes (constructed inline wherever a row needs one: string set, not
-	 * coloured) */
+	 * coloured). release: 188 bytes, m_colorSet at +0xb8 (the CRenderableString is 180) */
 	CListItemStringTypeImpl() : m_colorSet(false) {}
 	CRenderableString m_string; /* +0x4 */
-	bool m_colorSet;            /* +0xb0 SetColor: DrawPrep keeps this colour */
+	bool m_colorSet;            /* +0xb0 SetColor: DrawPrep keeps this colour (+0xb8 in the release) */
 };
 }
 /* @socom-skeleton end Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImpl */
 /* @socom-skeleton decl Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImpl */
 namespace {
+/* release 0x48acc0: deviating; __vt__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImpl: the string kind's GetTrans 0x3b16d0 (release) at the new slot +0x18, the later slots one further */
 class CListItemTimedTextTypeImpl : public CListItemStringTypeImpl
 {
 public:
@@ -351,8 +362,8 @@ public:
 	/* no DWARF; 188 bytes (constructed inline in CListItemArrayTypeImpl's ctor 0x392420): a
 	 * string shown (with the count sound) once the list's sequence reaches its start */
 	CListItemTimedTextTypeImpl() : m_start(0.0f), m_elapsed(0.0f) {}
-	f32 m_start;    /* +0xb4 SetSequenceTime; Finish shows it at once */
-	f32 m_elapsed;  /* +0xb8 */
+	f32 m_start;    /* +0xb4 SetSequenceTime; Finish shows it at once (+0xbc in the release) */
+	f32 m_elapsed;  /* +0xb8 (+0xc0 in the release) */
 };
 }
 /* @socom-skeleton end Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImpl */
@@ -378,6 +389,7 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* port: stub __dt__10C2DCounterFv (no owner in the render) */
+/* release 0x3b2890: deviating; source unchanged; the mixin and the members +4 (the C2DString is 140 bytes), the tables' new addresses */
 C2DCounter::~C2DCounter()
 {
 	/* 0x394820: nothing of its own (~CRenderableString inline: the spec font, the UI
@@ -385,6 +397,7 @@ C2DCounter::~C2DCounter()
 }
 
 /* @socom-skeleton stub VisualGratification__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFPQ23zdb16CTextureRelocMgr */
+/* release 0x3b2800: deviating; source unchanged; the cells' VisualGratification one slot further (the new slot +0x18) */
 namespace {
 void CListItemArrayTypeImpl::VisualGratification(zdb::CTextureRelocMgr *reloc)
 {
@@ -398,6 +411,7 @@ void CListItemArrayTypeImpl::VisualGratification(zdb::CTextureRelocMgr *reloc)
 }
 
 /* @socom-skeleton stub Tick__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFf */
+/* release 0x3b2770: deviating; source unchanged; the cells' Tick one slot further */
 namespace {
 void CListItemArrayTypeImpl::Tick(float dT)
 {
@@ -411,6 +425,7 @@ void CListItemArrayTypeImpl::Tick(float dT)
 }
 
 /* @socom-skeleton stub SetSequenceTime__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFff */
+/* release 0x3b26e0: deviating; source unchanged; the cells' SetSequenceTime one slot further */
 namespace {
 float CListItemArrayTypeImpl::SetSequenceTime(float time, float interval)
 {
@@ -426,6 +441,7 @@ float CListItemArrayTypeImpl::SetSequenceTime(float time, float interval)
 }
 
 /* @socom-skeleton stub SetColor__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFiii */
+/* release 0x3b2630: deviating; source unchanged; the cells' SetColor one slot further */
 namespace {
 void CListItemArrayTypeImpl::SetColor(int r, int g, int b)
 {
@@ -439,6 +455,7 @@ void CListItemArrayTypeImpl::SetColor(int r, int g, int b)
 }
 
 /* @socom-skeleton stub SetScale__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFf */
+/* release 0x3b2540: deviating; source unchanged; the inline string impl's m_colorSet +8 (+0xb8), SetScale one slot further */
 namespace {
 void CListItemArrayTypeImpl::SetScale(float scale)
 {
@@ -466,12 +483,24 @@ bool CListItemArrayTypeImpl::IsEnabled()
 }
 
 /* @socom-skeleton stub SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont */
+/* release 0x3b2440: deviating; source unchanged; the inline string impl's m_colorSet +8 (+0xb8), SetFont one slot further */
 namespace {
 void CListItemArrayTypeImpl::SetFont(C2DFont *font)
 {
 	/* 0x3943c0: each cell (a cell without an impl gets a string one) */
 	for (u32 i = 0; i < m_cells.size(); i++)
 		ItemImpl(m_cells[i])->SetFont(font);
+}
+}
+
+/* release 0x3b23e0: new; guess: CListItemArrayTypeImpl::GetTrans (name sheet row 199): the first cell's, 128 (opaque) without an impl; like GetString, the row is assumed to have a cell */
+namespace {
+float CListItemArrayTypeImpl::GetTrans()
+{
+	if (m_cells[0]->m_impl != NULL)
+		return m_cells[0]->m_impl->GetTrans();
+
+	return 128.0f;
 }
 }
 
@@ -504,6 +533,7 @@ void CListItemArrayTypeImpl::Finish()
 }
 
 /* @socom-skeleton stub __dt__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv */
+/* release 0x3b21e0: deviating; source unchanged; the inlined ListItem dtor's free line tag (5064, ListItem::~ListItem) */
 namespace {
 CListItemArrayTypeImpl::~CListItemArrayTypeImpl()
 {
@@ -526,6 +556,7 @@ void CListItemStringTypeImpl::VisualGratification(zdb::CTextureRelocMgr *reloc)
 }
 
 /* @socom-skeleton stub Tick__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFf */
+/* release 0x3b21a0: deviating; source unchanged; the string's Tick one slot further (C2D's new slot) */
 namespace {
 void CListItemStringTypeImpl::Tick(float dT)
 {
@@ -535,12 +566,14 @@ void CListItemStringTypeImpl::Tick(float dT)
 }
 
 /* port: stub __dt__9CTeleTypeFv (no owner in the render) */
+/* release 0x3b2060: deviating; source unchanged; the mixin and the string's members +4, the tables' new addresses */
 CTeleType::~CTeleType()
 {
 	/* 0x394040: nothing of its own (the cursor image and ~CRenderableString) */
 }
 
 /* port: stub Tick__13C3StateButtonFf (no owner in the render) */
+/* release 0x3b2040: deviating; source unchanged; the caption's Tick one slot further (C2D's new slot) */
 void C3StateButton::Tick(float dT) /* 0x394020: virtual Tick on _strCaption (+0x20) */
 {
 	_strCaption.Tick(dT);
@@ -553,10 +586,11 @@ CHandlerButton::~CHandlerButton()
 }
 
 /* port: stub SetNormal__10CUIListBoxFv (no owner in the render) */
+/* release 0x3b1ed0: deviating; the normal alpha 80 (was 50); the images +16 (+0x1a0, +0x240), SetTrans one slot further */
 void CUIListBox::SetNormal()
 {
 	/* 0x393eb0: the selected row in the normal colour, no glow, the active background off,
-	 * the highlight bar's NORMAL image at alpha 50 (ELF quirk kept: the bar's SetTrans takes
+	 * the highlight bar's NORMAL image at alpha 50 (80 in the release) (ELF quirk kept: the bar's SetTrans takes
 	 * the old alpha, then 100) */
 	m_color = m_normalColor;
 	m_activeBg.Off();
@@ -566,13 +600,14 @@ void CUIListBox::SetNormal()
 	m_highlight.SetColor(255.0f, 255.0f, 255.0f);
 	m_highlight.SetTrans((f32)m_highlightAlpha);
 	m_highlight.SetTrans(100.0f);
-	m_highlightAlpha = 50;
+	m_highlightAlpha = 80; /* release: 80 (0x3b1fbc (release)); the prototype's 50 */
 	m_glowMin = 0.0f;
 	m_glowMax = 0.0f;
 	m_glowTime = 0.0f;
 }
 
 /* port: stub SetActive__10CUIListBoxFv (no owner in the render) */
+/* release 0x3b1d80: deviating; source unchanged; the images +16 (+0x1a0, +0x240), On / SetTrans one slot further */
 void CUIListBox::SetActive()
 {
 	/* 0x393d60: the selected row in the active colour, glowing (ACTIVE_COLOR RANGE / TIME),
@@ -625,12 +660,14 @@ CRadioStrip::~CRadioStrip()
 }
 
 /* port: stub __dt__11CScrollTextFv (no owner in the render) */
+/* release 0x3b18d0: deviating; source unchanged; the mixin +4 (+0x8c), the tables' new addresses */
 CScrollText::~CScrollText()
 {
 	/* 0x393790: nothing of its own (~CWrappedText: the words) */
 }
 
 /* port: stub __dt__15CTickerTapeTextFv (no owner in the render) */
+/* release 0x3b17e0: deviating; source unchanged; the mixin and the spec font +4, the tables' new addresses */
 CTickerTapeText::~CTickerTapeText()
 {
 	/* 0x3936a0: nothing of its own (~CRenderableString inline) */
@@ -649,7 +686,14 @@ C2DVisual::~C2DVisual()
 	/* 0x393630: nothing of its own (~zdb::CVisual) */
 }
 
+/* release 0x3b1760: new; guess: CUIMapCtrl::SetNode (name sheet row 198; its override of C2D's new slot +0x20): keeps the menu node that carries the map, for HandlePad's stick zoom */
+void CUIMapCtrl::SetNode(zdb::CNode *node)
+{
+	m_node = node;
+}
+
 /* @socom-skeleton stub SetColor__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFiii */
+/* release 0x3b1720: deviating; source unchanged; m_colorSet +8 (+0xb8), the string's colour +4 */
 namespace {
 void CListItemStringTypeImpl::SetColor(int r, int g, int b)
 {
@@ -662,6 +706,7 @@ void CListItemStringTypeImpl::SetColor(int r, int g, int b)
 }
 
 /* @socom-skeleton stub SetScale__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFf */
+/* release 0x3b0510: deviating; source unchanged; the string's m_scale +4 (+0x50) */
 namespace {
 void CListItemStringTypeImpl::SetScale(float scale)
 {
@@ -671,6 +716,7 @@ void CListItemStringTypeImpl::SetScale(float scale)
 }
 
 /* @socom-skeleton stub SetPos__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFiiii */
+/* release 0x3b1700: deviating; source unchanged; the string's m_pos +4 (+0x8c) */
 namespace {
 void CListItemStringTypeImpl::SetPos(int x, int y, int, int)
 {
@@ -697,7 +743,16 @@ void CListItemStringTypeImpl::PrepListItem(const std::vector<ColumnData *, std::
 }
 }
 
+/* release 0x3b16d0: new; guess: CListItemStringTypeImpl::GetTrans (name sheet row 197; the new slot +0x18; the timed-text kind's too): the string's transparency (m_color.w, what SetTrans sets) */
+namespace {
+float CListItemStringTypeImpl::GetTrans()
+{
+	return m_string.m_color.w;
+}
+}
+
 /* @socom-skeleton stub GetString__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFv */
+/* release 0x3b16a0: deviating; source unchanged; the string's members +4 */
 namespace {
 const char * CListItemStringTypeImpl::GetString()
 {
@@ -710,6 +765,7 @@ const char * CListItemStringTypeImpl::GetString()
 }
 
 /* @socom-skeleton stub VisualGratification__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImplFPQ23zdb16CTextureRelocMgr */
+/* release 0x3b1650: deviating; source unchanged; m_start / m_elapsed +8 */
 namespace {
 void CListItemTimedTextTypeImpl::VisualGratification(zdb::CTextureRelocMgr *reloc)
 {
@@ -720,6 +776,7 @@ void CListItemTimedTextTypeImpl::VisualGratification(zdb::CTextureRelocMgr *relo
 }
 
 /* @socom-skeleton stub Tick__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImplFf */
+/* release 0x3b15e0: deviating; source unchanged; m_start / m_elapsed +8 */
 namespace {
 void CListItemTimedTextTypeImpl::Tick(float dT)
 {
@@ -734,6 +791,7 @@ void CListItemTimedTextTypeImpl::Tick(float dT)
 }
 
 /* @socom-skeleton stub SetSequenceTime__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImplFff */
+/* release 0x3b15d0: deviating; source unchanged; m_start +8 */
 namespace {
 float CListItemTimedTextTypeImpl::SetSequenceTime(float time, float interval)
 {
@@ -744,6 +802,7 @@ float CListItemTimedTextTypeImpl::SetSequenceTime(float time, float interval)
 }
 
 /* @socom-skeleton stub Finish__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImplFv */
+/* release 0x3b15c0: deviating; source unchanged; m_start +8 */
 namespace {
 void CListItemTimedTextTypeImpl::Finish()
 {
@@ -808,6 +867,14 @@ namespace {
 void CListItemImageTypeImpl::PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *)
 {
 	/* 0x393370: empty in the ELF */
+}
+}
+
+/* release 0x3b1490: new; guess: CListItemImageTypeImpl::GetTrans (name sheet row 196; the new slot +0x18): the image's (C2DBitmap::GetTrans, a tail jump) */
+namespace {
+float CListItemImageTypeImpl::GetTrans()
+{
+	return m_bmp.GetTrans();
 }
 }
 
@@ -887,6 +954,7 @@ int C2DCounter::GetZAnimCmdType(const char *name)
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__10C2DCounterFP5_zrdr */
+/* release 0x3b1090: deviating; the callocs' line tags (464, 472, 3760) */
 C2DAnimCmdHdr * C2DCounter::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x392f70: START, FINISH or CAPTION "<text>" as an 8-byte timeless command (the
@@ -895,15 +963,16 @@ C2DAnimCmdHdr * C2DCounter::ParseZAnimCmd(_zrdr *reader)
 	char* caption = NULL;
 	s32 line;
 
+	/* release lines 464, 472, 3760; the prototype's 452, 460, 3258 */
 	if (zrdr_findtag(reader, "START") != NULL)
 	{
 		type = "START";
-		line = 452;
+		line = 464;
 	}
 	else if (zrdr_findtag(reader, "FINISH") != NULL)
 	{
 		type = "FINISH";
-		line = 460;
+		line = 472;
 	}
 	else
 	{
@@ -913,7 +982,7 @@ C2DAnimCmdHdr * C2DCounter::ParseZAnimCmd(_zrdr *reader)
 			return NULL;
 
 		type = "CAPTION";
-		line = 3258;
+		line = 3760;
 	}
 
 	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", line);
@@ -925,6 +994,7 @@ C2DAnimCmdHdr * C2DCounter::ParseZAnimCmd(_zrdr *reader)
 }
 
 /* @socom-skeleton stub Tick__10C2DCounterFf */
+/* release 0x3b0f60: deviating; source unchanged; members +8, fptosi inline */
 void C2DCounter::Tick(float dT)
 {
 	/* 0x392e40: from the start time the shown number runs up to the target, reaching it
@@ -964,6 +1034,7 @@ void C2DCounter::Tick(float dT)
 }
 
 /* @socom-skeleton stub TickZAnimCmd__10C2DCounterFP14_zanim_cmd_hdrPfPb */
+/* release 0x3b0e10: deviating; source unchanged; members +8, SetString one slot further */
 bool C2DCounter::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *result)
 {
 	/* 0x392cf0: Start counts from now; Finish shows the target at once (and stops the
@@ -1003,6 +1074,7 @@ bool C2DCounter::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *result)
 }
 
 /* @socom-skeleton stub __ct__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>> */
+/* release 0x3b0ad0: deviating; source unchanged; the inline string impl's m_colorSet +8 (+0xb8), the impls' slots one further */
 namespace {
 CListItemArrayTypeImpl::CListItemArrayTypeImpl(_zrdr *row, const std::vector<ColumnData *, std::allocator<ColumnData *> > &columns)
 {
@@ -1036,6 +1108,7 @@ CListItemArrayTypeImpl::CListItemArrayTypeImpl(_zrdr *row, const std::vector<Col
 }
 
 /* @socom-skeleton stub __ct__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontf */
+/* release 0x3b0540: deviating; source unchanged; the inline string and timed-text impls' members +8, the impls' slots one further, fptosi inline */
 namespace {
 CListItemArrayTypeImpl::CListItemArrayTypeImpl(_zrdr *row, const std::vector<ColumnData *, std::allocator<ColumnData *> > &columns, C2DFont *font, float scale)
 {
@@ -1099,6 +1172,7 @@ CListItemArrayTypeImpl::CListItemArrayTypeImpl(_zrdr *row, const std::vector<Col
 }
 
 /* @socom-skeleton stub DrawPrep__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFRC10CUIListBoxiii */
+/* release 0x3b01f0: deviating; a disabled row does not glow; the other rows' alpha 80 (was 50); each string cell takes its column's RIGHT_JUSTIFIED and SCALE */
 namespace {
 void CListItemArrayTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int row)
 {
@@ -1118,6 +1192,8 @@ void CListItemArrayTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int 
 		if (text == NULL)
 			continue;
 
+		bool enabled = IsEnabled();
+
 		if (!text->m_colorSet)
 		{
 			text->m_string.m_color.x = color.x;
@@ -1128,7 +1204,7 @@ void CListItemArrayTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int 
 
 		f32 glowTime = list.m_selection == row ? list.m_glowTime : 0.0f;
 
-		if (glowTime != 0.0f)
+		if (glowTime != 0.0f && enabled) /* release: an enabled row only (IsEnabled, 0x3b034c (release)) */
 		{
 			text->m_string.m_Type = STRING_GLOWY;
 			text->m_string.m_fadeTime = list.m_selection == row ? list.m_glowTime : 0.0f;
@@ -1137,14 +1213,22 @@ void CListItemArrayTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int 
 		}
 		else
 		{
-			text->m_string.SetTrans((f32)(list.m_selection == row ? list.m_highlightAlpha : 50));
+			text->m_string.SetTrans((f32)(list.m_selection == row ? list.m_highlightAlpha : 80)); /* release: 80 elsewhere (was 50) */
 			text->m_string.m_Type = STRING_PLAIN;
 		}
+
+		/* In the release: the column's RIGHT_JUSTIFIED, and its SCALE when it has one (0x3b046c ..
+		   0x3b04bc (release)) */
+		text->m_string.m_isRightAligned = list.m_columns[i]->m_rightJustified;
+
+		if (list.m_columns[i]->m_scale != 0.0f)
+			text->SetScale(list.m_columns[i]->m_scale);
 	}
 }
 }
 
 /* @socom-skeleton stub PrepListItem__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr */
+/* release 0x3aff60: deviating; source unchanged; the inline string impl's m_colorSet +8 (+0xb8), the impls' slots one further */
 namespace {
 void CListItemArrayTypeImpl::PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &columns, C2DFont *font, float scale, zdb::CTextureRelocMgr *reloc)
 {
@@ -1185,15 +1269,16 @@ void CListItemArrayTypeImpl::PrepListItem(const std::vector<ColumnData *, std::a
 }
 
 /* @socom-skeleton stub DrawPrep__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFRC10CUIListBoxiii */
+/* release 0x3afe50: deviating; the unselected rows' alpha 80 (was 50); the string's members +4 */
 namespace {
 void CListItemStringTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int row)
 {
 	/* 0x391de0: placed (1/16 pixels); the selected row glows while the list does, else its
-	 * alpha is the highlight's there and 50 elsewhere */
+	 * alpha is the highlight's there and 50 elsewhere (80 in the release) */
 	m_string.m_pos.x = x << 4;
 	m_string.m_pos.y = y << 4;
 	m_string.Update();
-	m_string.SetTrans((f32)(list.m_selection == row ? list.m_highlightAlpha : 50));
+	m_string.SetTrans((f32)(list.m_selection == row ? list.m_highlightAlpha : 80)); /* release: 80 (0x3afe98 (release)); the prototype's 50 */
 	f32 glowTime = list.m_selection == row ? list.m_glowTime : 0.0f;
 
 	if (glowTime != 0.0f)
@@ -1211,9 +1296,11 @@ void CListItemStringTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int
 }
 
 /* @socom-skeleton stub __ct__17CRenderableStringFv */
+/* release 0x3afdb0: deviating; the new m_spacing cleared; members +4 */
 CRenderableString::CRenderableString()
 {
 	/* 0x391d50: twice the font size, white, at the node origin */
+	m_spacing = 0.0f; /* release: 0x3afdfc (release) */
 	m_alternateFont = NULL;
 	m_scale = 2.0f;
 	m_color.x = 255.0f;
@@ -1223,6 +1310,7 @@ CRenderableString::CRenderableString()
 }
 
 /* @socom-skeleton stub __dt__17CRenderableStringFv */
+/* release 0x3afce0: deviating; source unchanged; the mixin and the font +4, the tables' new addresses */
 CRenderableString::~CRenderableString()
 {
 	/* 0x391c80: the spec's own font; the UIVarMixin base detaches, then ~C2DString */
@@ -1237,6 +1325,7 @@ void CRenderableString::Update()
 }
 
 /* @socom-skeleton stub Draw__17CRenderableStringFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3afb90: deviating; source unchanged; m_offset +4 (+0x98), fptosi inline */
 void CRenderableString::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x391b20: the offset point through the node matrix (VU0 in the ELF) gives the
@@ -1256,17 +1345,31 @@ void CRenderableString::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *re
 }
 
 /* @socom-skeleton stub LoadSpec__12CWrappedTextFRC9CWrapSpec */
-void CWrappedText::LoadSpec(const CWrapSpec &spec)
+/* release 0x3af970: deviating; a relocator argument; the spacing into CRenderableString's (a float); then the scroll arrows: their textures (PrepTexture), places and sizes, pulsing (period 1) */
+void CWrappedText::LoadSpec(const CWrapSpec &spec, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x3919a0: the wrapping box (HEIGHT truncated), then the text spec
 	 * (CRenderableString::LoadSpec inline) */
 	m_width = spec.m_width;
-	m_spacing = spec.m_spacing;
+	m_spacing = (f32)spec.m_spacing;
 	m_height = (s32)spec.m_height;
 	CRenderableString::LoadSpec(spec);
+
+	/* In the release: the arrows (0x3afaec .. 0x3afb68 (release)) */
+	m_upTex = PrepTexture(spec.m_upArrowTexture.c_str(), reloc);
+	m_downTex = PrepTexture(spec.m_downArrowTexture.c_str(), reloc);
+	m_downOffset = spec.m_downArrowOffset;
+	m_downSize = spec.m_downArrowSize;
+	m_upOffset = spec.m_upArrowOffset;
+	m_upSize = spec.m_upArrowSize;
+	m_downArrow.m_pulsing = true;
+	m_downArrow.m_period = 1.0f;
+	m_upArrow.m_pulsing = true;
+	m_upArrow.m_period = 1.0f;
 }
 
 /* @socom-skeleton stub SetString__12CWrappedTextFPCc */
+/* release 0x3af5b0: deviating; a word ends at a line feed and keeps the line feeds after it; each word gets the text's spacing and UpdatePos (was the empty Update) */
 void CWrappedText::SetString(const char *text)
 {
 	/* 0x391630: no text (NULL or empty) changes nothing. Otherwise the old words go, and each
@@ -1301,25 +1404,32 @@ void CWrappedText::SetString(const char *text)
 		word->SetFont(m_font);
 		word->m_scale = m_scale * (m_font != NULL ? m_font->m_scale_factor : 1.0f);
 		word->SetString(buffer);
-		word->Update();
+		word->m_spacing = GetSpacing(); /* release: the word has this text's spacing (0x3af80c (release)) */
+		word->UpdatePos(); /* release: C2DString::UpdatePos (was the empty virtual Update) */
 
 		while (text[i] == ' ' && i < length)
 			i++;
 
-		while (text[i] != ' ' && i < length)
+		/* In the release: a line feed ends the word, and the word keeps the line feeds after it,
+		   then the spaces (0x3af868 .. 0x3af914 (release)) */
+		while (text[i] != ' ' && i < length && text[i] != '\n')
+			buffer[n++] = text[i++];
+
+		while (text[i] == '\n' && i < length)
 			buffer[n++] = text[i++];
 
 		while (text[i] == ' ' && i < length)
 			buffer[n++] = text[i++];
 
 		word->SetString(buffer);
-		word->Update();
+		word->UpdatePos(); /* release: as above */
 	}
 
 	m_numLines = -1;
 }
 
 /* @socom-skeleton stub __dt__12CWrappedTextFv */
+/* release 0x3af350: deviating; source unchanged; the two new arrow images destroyed (members); the mixin +4 */
 CWrappedText::~CWrappedText()
 {
 	/* 0x391480: the words (each leaves the list first); then ~CRenderableString */
@@ -1333,7 +1443,87 @@ CWrappedText::~CWrappedText()
 	}
 }
 
+/* release 0x3af170: new; guess: CWrappedText::ParseZAnimCmd (name sheet row 195; its slot +0x50 (release), was CRenderableString's): SCROLL_UP, SCROLL_DOWN (8-byte timeless commands), else CRenderableString's CAPTION (inline) */
+C2DAnimCmdHdr * CWrappedText::ParseZAnimCmd(_zrdr *reader)
+{
+	/* release 0x478348: new; "SCROLL_UP" */
+	/* release 0x478358: new; "SCROLL_DOWN" */
+	if (zrdr_findtag(reader, "SCROLL_UP") != NULL)
+	{
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 952); /* release line */
+		cmd->header.timeless = 1;
+		cmd->header.data_size = 8;
+		cmd->m_command_type = GetZAnimCmdType("SCROLL_UP");
+		return cmd;
+	}
+
+	if (zrdr_findtag(reader, "SCROLL_DOWN") != NULL)
+	{
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 959); /* release line */
+		cmd->header.timeless = 1;
+		cmd->header.data_size = 8;
+		cmd->m_command_type = GetZAnimCmdType("SCROLL_DOWN");
+		return cmd;
+	}
+
+	return CRenderableString::ParseZAnimCmd(reader);
+}
+
+/* release 0x3aefe0: new; guess: CWrappedText::TickZAnimCmd (name sheet row 194; slot +0x54 (release)): Scroll_Up scrolls a line up while scrolled, Scroll_Down a line down while lines are below the box (both leave *result alone); else CRenderableString's Caption (inline) */
+bool CWrappedText::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result)
+{
+	C2DAnimCmdHdr* cmd = reinterpret_cast<C2DAnimCmdHdr*>(header);
+	s32 sub = (s32)cmd->m_command_type - (GetUICommandType(NULL) + 2);
+
+	if (sub == 2)
+	{
+		if (m_scroll < (f32)m_numLines * GetSpacing() - (f32)m_height)
+			m_scroll += GetSpacing();
+
+		return true;
+	}
+
+	if (sub == 1)
+	{
+		if (!(m_scroll <= 0.0f))
+			m_scroll -= GetSpacing();
+
+		return true;
+	}
+
+	return CRenderableString::TickZAnimCmd(header, delta, result);
+}
+
+/* release 0x3aef80: new; guess: CWrappedText::Tick (name sheet row 193; slot +0x28 (release), was CRenderableString's): C2DString::Tick, then the two arrows' (their pulse) */
+void CWrappedText::Tick(float dT)
+{
+	C2DString::Tick(dT);
+	m_upArrow.Tick(dT);
+	m_downArrow.Tick(dT);
+}
+
+/* release 0x3aee80: new; guess: CWrappedText::GetZAnimCmdType (name sheet row 192; slot +0x58 (release)): Scroll_Up, Scroll_Down after CRenderableString's types (+3, +4), else CRenderableString's (inline); NULL gives the next free type (+5) */
+int CWrappedText::GetZAnimCmdType(const char *name)
+{
+	/* release 0x478328: new; "Scroll_Up" */
+	/* release 0x478338: new; "Scroll_Down" */
+	if (name == NULL)
+		return GetUICommandType(NULL) + 2 + 3;
+
+	if (*name == '\0')
+		return 0;
+
+	if (strcasecmp("Scroll_Up", name) == 0)
+		return GetUICommandType(NULL) + 2 + 1;
+
+	if (strcasecmp("Scroll_Down", name) == 0)
+		return GetUICommandType(NULL) + 2 + 2;
+
+	return CRenderableString::GetZAnimCmdType(name);
+}
+
 /* @socom-skeleton stub Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3ae9a0: deviating; scrolled by m_scroll (the Scroll commands), the font set on the layout pass only, words outside the screen not drawn, line feeds counted after the word; then the two scroll arrows */
 void CWrappedText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x391110: the words from the node's origin (the zero point through the matrix, VU0 in
@@ -1352,37 +1542,42 @@ void CWrappedText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 
 	if (m_height > 0)
 	{
-		zVid_Scissor((s32)x, (s32)(y - (f32)m_spacing), (s32)(x + m_width), (s32)(y + (f32)m_height));
-
-		if (m_height < m_spacing * m_numLines)
-			y -= (f32)(m_spacing * m_numLines - m_height);
+		/* In the release: the box's top 4 below a line's height above the origin, and the text drawn
+		   m_scroll higher (0x3aea64 .. 0x3aead8 (release)); was scrolled to its last lines */
+		zVid_Scissor((s32)x, (s32)(4.0f + (y - GetSpacing())), (s32)(x + m_width), (s32)(y + (f32)m_height));
+		y -= m_scroll;
 	}
 
 	for (iterator it = begin(); it != end();)
 	{
 		CRenderableString* word = static_cast<CRenderableString*>(*it);
-		word->m_pos.y = (s32)(y + (f32)(line * m_spacing)) << 4;
+		word->m_pos.y = (s32)(y + (f32)line * GetSpacing()) << 4;
 		word->m_pos.x = (s32)(x + advance) << 4;
-		word->SetFont(m_font);
-		word->m_scale = m_scale * (m_font != NULL ? m_font->m_scale_factor : 1.0f);
-		word->UpdatePos();
 
-		if (word->m_numLines > 0)
+		/* In the release: the font and scale only on the layout pass (0x3aeb60 (release)) */
+		if (m_numLines == -1)
 		{
-			line++;
-			advance = 0.0f;
-			word->m_pos.y = (s32)(y + (f32)(line * m_spacing)) << 4;
-			word->m_pos.x = (s32)(x + advance) << 4;
+			word->SetFont(m_font);
+			word->m_scale = m_scale * (m_font != NULL ? m_font->m_scale_factor : 1.0f);
+			word->UpdatePos();
 		}
 
 		if (advance + word->m_length <= m_width || !(word->m_length < m_width))
 		{
 			++it;
 
-			if (m_numLines != -1)
+			/* In the release: a word outside 0 < y < 8000 (1/16 pixels) is not drawn (0x3aec0c (release)) */
+			if (m_numLines != -1 && word->m_pos.y > 0 && word->m_pos.y < 8000)
 				word->C2DString::Draw(reloc, NULL, z);
 
 			advance = (f32)word->m_shortLength - x;
+
+			/* In the release: a word holding line feeds ends its lines after it (was: before it) */
+			if (word->m_numLines > 0)
+			{
+				line += word->m_numLines;
+				advance = 0.0f;
+			}
 		}
 		else
 		{
@@ -1393,9 +1588,43 @@ void CWrappedText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 
 	m_numLines = line;
 	zVid_Scissor(0, 0, 640, 448);
+
+	/* In the release: the scroll arrows, each at its offset from the origin (the scroll undone),
+	   with a unit matrix (0x3aeca8 .. 0x3aee4c (release)) */
+	CMatrix unit;
+	sceVu0UnitMatrix(unit.m_matrix);
+
+	if (m_upTex != NULL)
+	{
+		f32 top = y + (f32)m_upOffset.y;
+		f32 left = x + (f32)m_upOffset.x;
+		m_upArrow.C2DBitmap::Load(left, m_scroll + top, (f32)m_upSize.x + left, m_scroll + ((f32)m_upSize.y + top), m_upTex);
+
+		if (m_scroll <= 0.0f && m_numLines != 0)
+			m_upArrow.Off();
+		else
+			m_upArrow.On();
+
+		m_upArrow.Draw(unit, reloc);
+	}
+
+	if (m_downTex != NULL)
+	{
+		f32 top = y + (f32)m_downOffset.y;
+		f32 left = x + (f32)m_downOffset.x;
+		m_downArrow.C2DBitmap::Load(left, m_scroll + top, (f32)m_downSize.x + left, m_scroll + ((f32)m_downSize.y + top), m_downTex);
+
+		if (m_scroll < (f32)m_numLines * GetSpacing() - (f32)m_height || m_numLines == 0)
+			m_downArrow.On();
+		else
+			m_downArrow.Off();
+
+		m_downArrow.Draw(unit, reloc);
+	}
 }
 
 /* @socom-skeleton stub LoadSpec__17CRenderableStringFRC9CTextSpec */
+/* release 0x3ae840: deviating; the spec's RIGHT_JUSTIFIED into m_isRightAligned (zTwoD's new member); members +4 */
 void CRenderableString::LoadSpec(const CTextSpec &spec)
 {
 	/* 0x390fb0: caption, scale, centring and colour from the spec; a spec FONT loads the
@@ -1403,6 +1632,7 @@ void CRenderableString::LoadSpec(const CTextSpec &spec)
 	m_scale = spec.m_scale;
 	SetString(spec.m_caption.c_str());
 	m_isCentered = spec.m_hCentered;
+	m_isRightAligned = spec.m_rightJustified; /* release: 0x3ae888 (release) */
 	m_specColor.x = spec.m_color.x;
 	m_specColor.y = spec.m_color.y;
 	m_specColor.z = spec.m_color.z;
@@ -1433,17 +1663,21 @@ void CRenderableString::LoadSpec(const CTextSpec &spec)
 }
 
 /* @socom-skeleton stub UpdateUIVar__17CRenderableStringFP11CUIVariable */
+/* release 0x3ae7a0: deviating; a 10500-byte buffer (Format limited to 7680), was 768 */
 void CRenderableString::UpdateUIVar(CUIVariable *var)
 {
+	/* release 0x5735a0: deviating; @2178, the buffer's zero template (768 bytes in the prototype, 10500 in the release: 328 x 32 + 4 bytes copied, 0x3ae7bc (release)) */
 	/* 0x390f10: the attached variable's value as text (CUIVariable::Format into a zeroed
 	 * 768-byte buffer, copied from a template at 0x53b5e0) becomes the string through the
 	 * virtual C2DString::Format (slot +0x60 at 0x390f78: the raw text kept, "$" escapes
-	 * applied), not SetString */
-	char buffer[768] = "";
+	 * applied), not SetString. release: the buffer is 10500 bytes (its template 0x5735a0
+	 * (release)) and Format is given 7680 of them (0x3ae804 (release)); guess: the sizes as
+	 * written */
+	char buffer[10500] = "";
 
 	if (UIVarMixin::m_uivar != NULL && UIVarMixin::m_uivar == var) /* the mixin part (+0x8c), not C2D::m_uivar */
 	{
-		Format(CUIVariable::Format(var, buffer, sizeof(buffer)));
+		Format(CUIVariable::Format(var, buffer, 7680));
 		Update();
 	}
 }
@@ -1453,6 +1687,7 @@ zdb::CTexHandle * PrepTexture(const char *, zdb::CTextureRelocMgr *); /* zui.cpp
 
 void CPlainBmp::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
+	/* release 0x48b450: deviating; __vt__9CPlainBmp (the class is declared in ztwod.h): C2D's new slot +0x20, the later slots one further (the mixin's table +0x60) */
 	/* 0x390e10: a string UI variable names the texture to show; a new name reloads it
 	 * over the same rectangle. */
 	CUIVariable* var = UIVarMixin::m_uivar; /* the mixin's (+0x84) */
@@ -1500,6 +1735,7 @@ void CPlainBmp::LoadSpec(const CImageSpec &spec, zdb::CTexHandle *handle)
 }
 
 /* @socom-skeleton stub Tick__9CPlainBmpFf */
+/* release 0x3ae510: deviating; source unchanged; SetTrans one slot further (C2D's new slot) */
 void CPlainBmp::Tick(float dT)
 {
 	/* 0x390c80: a pulsing image's alpha follows 64 + 64 sin(t), one cycle per m_period */
@@ -1522,13 +1758,10 @@ void CPlainBmp::Tick(float dT)
 /* port: stub GetSpacing__9CTeleTypeFv (no owner in the render) */
 CGameMenu * UiGetCurMenu(); /* zui.cpp (0x384540) */
 
-float CTeleType::GetSpacing()
-{
-	/* 0x390c70 */
-	return m_spacing;
-}
+/* In the release GetSpacing__9CTeleTypeFv (0x390c70) is removed: its slot +0x78 holds CRenderableString::GetSpacing 0x3a1670 (release); the spacing is the CRenderableString's */
 
 /* @socom-skeleton stub Draw__9CTeleTypeFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3ae150: deviating; the cursor a pixel lower, the spacing through GetSpacing; members +8; fptosi inline */
 void CTeleType::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x390920: the text at the node origin (the zero point through the matrix, VU0 in the
@@ -1590,14 +1823,17 @@ void CTeleType::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 
 	if (m_showCursor && GetString()[0] != ' ')
 	{
-		f32 down = (f32)lines * m_spacing;
+		/* In the release: the cursor's top a pixel lower; the spacing through GetSpacing (0x3ae440 (release)) */
 		f32 left = (f32)(m_shortLength + 2);
-		m_cursor.Load(left, y + down, width + left, (y - height) + down, NULL);
+		f32 top = y + (1.0f + (f32)lines * GetSpacing());
+		f32 bottom = (y - height) + (f32)lines * GetSpacing();
+		m_cursor.Load(left, top, width + left, bottom, NULL);
 		m_cursor.Draw(unit, reloc);
 	}
 }
 
 /* @socom-skeleton stub LoadSpec__9CTeleTypeFRC8CTtySpec */
+/* release 0x3adf20: deviating; no TELETYPE sound lookup (the member is gone); the spec's RIGHT_JUSTIFIED; the spacing to CRenderableString's */
 void CTeleType::LoadSpec(const CTtySpec &spec)
 {
 	/* 0x3906e0: the CRenderableString part inline (as CRenderableString::LoadSpec 0x390fb0),
@@ -1606,6 +1842,7 @@ void CTeleType::LoadSpec(const CTtySpec &spec)
 	m_scale = spec.m_scale;
 	SetString(spec.m_caption.c_str());
 	m_isCentered = spec.m_hCentered;
+	m_isRightAligned = spec.m_rightJustified; /* release: 0x3adf6c (release) */
 	m_specColor.x = spec.m_color.x;
 	m_specColor.y = spec.m_color.y;
 	m_specColor.z = spec.m_color.z;
@@ -1639,7 +1876,7 @@ void CTeleType::LoadSpec(const CTtySpec &spec)
 	m_lineStart = 0.0f;
 	m_maxLength = spec.m_maxLength;
 	m_maxHeight = spec.m_maxHeight;
-	m_spacing = spec.m_spacing;
+	m_spacing = spec.m_spacing; /* release: CRenderableString::m_spacing (+0xb0, 0x3ae088 (release)) */
 
 	if (m_maxLength == 0.0f)
 		m_maxLength = 100000.0f;
@@ -1650,13 +1887,16 @@ void CTeleType::LoadSpec(const CTtySpec &spec)
 	if (m_pulseRate == 0.0f)
 		m_pulseRate = 1.0f;
 
-	m_sound = CSnd::GetSoundByName(theGame.m_menuState.TtySoundString.c_str());
+	/* In the release the menu's TELETYPE sound is no longer looked up here (the prototype's
+	   CSnd::GetSoundByName(theGame.m_menuState.TtySoundString) into m_sound): Tick plays
+	   zui.cpp's PlayCountSound */
 	m_cursor.m_hasTexture = false;
 	m_cursor.SetTrans(128.0f);
 	m_showCursor = !spec.m_noCursor;
 }
 
 /* @socom-skeleton stub SetString__9CTeleTypeFPCc */
+/* release 0x3ade80: deviating; source unchanged; members +8, Update one slot further */
 void CTeleType::SetString(const char *string)
 {
 	/* 0x390640: restart typing with a new text (the shown string empties). The ELF copies
@@ -1676,18 +1916,20 @@ void CTeleType::SetString(const char *string)
 	m_lineStart = 0.0f;
 	m_textLength = strlen(string);
 	m_cursorPhase = 0.0f;
+	/* release 0x478320: deviating; @8388, "%s" (the same bytes, 0x3adeec (release)) */
 	sprintf(m_text, "%s", string);
 	Update();
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__9CTeleTypeFP5_zrdr */
+/* release 0x3add20: deviating; the callocs' line tags (1339, 3760) */
 C2DAnimCmdHdr * CTeleType::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x3904e0 (text path; retail anims come compiled): CONTINUE (a tag) or CAPTION "<text>"
 	 * (the text in the current anim's name table) as an 8-byte timeless command */
 	if (zrdr_findtag(reader, "CONTINUE") != NULL)
 	{
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 1179);
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 1339); /* release line; the prototype's 1179 */
 		cmd->header.timeless = 1;
 		cmd->header.data_size = 8;
 		cmd->m_command_type = GetZAnimCmdType("CONTINUE");
@@ -1699,7 +1941,7 @@ C2DAnimCmdHdr * CTeleType::ParseZAnimCmd(_zrdr *reader)
 	if (caption == NULL)
 		return NULL;
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3258);
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3760); /* release line; the prototype's 3258 */
 	cmd->header.timeless = 1;
 	cmd->header.data_size = 8;
 	cmd->m_command_type = GetZAnimCmdType("CAPTION");
@@ -1708,6 +1950,7 @@ C2DAnimCmdHdr * CTeleType::ParseZAnimCmd(_zrdr *reader)
 }
 
 /* @socom-skeleton stub TickZAnimCmd__9CTeleTypeFP14_zanim_cmd_hdrPfPb */
+/* release 0x3adc40: deviating; source unchanged; m_pause -4 (+0x480), SetString / Update one slot further */
 bool CTeleType::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *result)
 {
 	/* 0x390400: Continue (GetUICommandType(NULL) + 3) ends a #P pause; Caption (+ 1) types
@@ -1753,6 +1996,7 @@ int CTeleType::GetZAnimCmdType(const char *name)
 }
 
 /* @socom-skeleton stub Tick__9CTeleTypeFf */
+/* release 0x3ad6e0: deviating; the typing sound is zui.cpp's PlayCountSound (g_pTtySound), past the first character (was the object's TELETYPE sound); members +8 */
 void CTeleType::Tick(float dT)
 {
 	/* 0x38fe80: type the text. Each tick the advance grows by INTERVAL x scale; when it
@@ -1781,8 +2025,10 @@ void CTeleType::Tick(float dT)
 			while (m_text[m_index] != '\0')
 				AddCharacter(m_text[m_index++]);
 
-			/* as the ELF: not NULL-tested here (0x38ff50), unlike the typing path below */
-			m_sound->PlaySound(true, NULL, 255);
+			/* In the release: zui.cpp's typing sound once a character is typed (0x3ad79c (release));
+			   the prototype played its own TELETYPE sound (not NULL-tested) */
+			if (m_index > 0)
+				PlayCountSound();
 		}
 
 		const f32 TWO_PI = 6.2831855f;
@@ -1853,8 +2099,8 @@ void CTeleType::Tick(float dT)
 	{
 		if (m_index < m_textLength)
 		{
-			if (dT > 0.0f && m_sound != NULL)
-				m_sound->PlaySound(true, NULL, 255);
+			if (dT > 0.0f && m_index > 0) /* release: PlayCountSound past the first character (0x3adaa8 (release)); was the TELETYPE sound */
+				PlayCountSound();
 
 			AddCharacter(m_text[m_index]);
 			UpdatePos();
@@ -1875,6 +2121,7 @@ void CTeleType::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__13C3StateButtonFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3ad590: deviating; source unchanged; the text offset +4 (+0xac), DrawBackground one slot further, fptosi inline */
 void C3StateButton::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38fd30: the background, then the caption at the node's origin (the zero point
@@ -1896,9 +2143,13 @@ void C3StateButton::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	_strCaption.Draw(reloc, NULL, z);
 }
 
+/* release 0x48b2d0: deviating; __vt__9C2DButton (the class is declared in ztwod.h): C2D's new slot +0x20, the later slots one further */
+/* release 0x48b340: deviating; __vt__13C3StateButton: C2D's new slot +0x20, the later slots one further (its three pure slots +0x60 .. +0x68) */
 /* @socom-skeleton stub __ct__9C2DButtonFv */
+/* release 0x3ad270: deviating; source unchanged; the members after the caption +4 (the C2DString is 140 bytes); the new m_currentState is not set (port: NULL) */
 C2DButton::C2DButton()
 {
+	m_currentState = NULL; /* port: the release ctor leaves +0x168 unset */
 	/* 0x38fa10: the C3StateButton part inline (no caption, text 10, 5 from the corner,
 	 * white at scale 1.5, not centred); the states and the image construct themselves */
 	_szCaption = NULL;
@@ -1921,6 +2172,7 @@ C2DButton::C2DButton()
 }
 
 /* @socom-skeleton stub __dt__9C2DButtonFv */
+/* release 0x3acfe0: deviating; source unchanged; the four states' names +4 (+0xb8 .. +0x13c), the tables' new addresses */
 C2DButton::~C2DButton()
 {
 	/* 0x38f780: delete the child objects (each leaves the list first), the alternate
@@ -1948,13 +2200,14 @@ C2DButton::~C2DButton()
 }
 
 /* @socom-skeleton stub HandlePad__9C2DButtonFPC4CPadi */
+/* release 0x3acb60: deviating; the ANIMATIONS loop skips event items (was: items for button 0); SetPressed one slot further */
 bool C2DButton::HandlePad(const CPad *pad, int index)
 {
 	/* 0x38f420: a button holding controls (CGameMenu::m_ScreenControls) passes the pad to
 	 * the one at index; a plain button shows PRESSED on CROSS, then runs the first of its
 	 * ANIMATIONS whose button is in the item's state, or whose direction (UP, DOWN, LEFT,
 	 * RIGHT, on FALLING) the left stick just moved in. Items for button 0 (START) are
-	 * skipped, as in the ELF. */
+	 * skipped, as in the ELF (release: event items are skipped instead). */
 	if (!CanHandleInput())
 		return false;
 
@@ -1980,7 +2233,9 @@ bool C2DButton::HandlePad(const CPad *pad, int index)
 	{
 		ActionItem& item = commands[i];
 
-		if (item.PadButton == 0)
+		/* In the release: event items are skipped (0x3acc74 (release)); the prototype skipped the items
+		   for button 0 (START) instead, which now run */
+		if (item.Type == ActionItem::ACTION_TYPE_EVENT)
 			continue;
 
 		bool isUp = item.PadButton == (u8)PAD_BUTTON::PAD_UP;
@@ -2021,6 +2276,7 @@ bool C2DButton::HandlePad(const CPad *pad, int index)
 }
 
 /* @socom-skeleton stub LoadSpec__9C2DButtonFRC11CButtonSpec */
+/* release 0x3ac7d0: deviating; source unchanged; the members after the caption +4, the caption's m_isCentered +4 */
 void C2DButton::LoadSpec(const CButtonSpec &spec)
 {
 	/* 0x38f090: the spec's ANIMATIONS (the menu then has anims), size, caption scale and
@@ -2057,6 +2313,7 @@ void C2DButton::LoadSpec(const CButtonSpec &spec)
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__9C2DButtonFP5_zrdr */
+/* release 0x3ac700: deviating; the calloc's line tag (1745) */
 C2DAnimCmdHdr * C2DButton::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x38efc0: CAPTION "<text>" as an 8-byte timeless command (the text in the current
@@ -2066,7 +2323,7 @@ C2DAnimCmdHdr * C2DButton::ParseZAnimCmd(_zrdr *reader)
 	if (caption == NULL)
 		return NULL;
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 1562);
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 1745); /* release line; the prototype's 1562 */
 	cmd->header.timeless = 1;
 	cmd->header.data_size = 8;
 	cmd->m_command_type = GetZAnimCmdType("CAPTION");
@@ -2075,10 +2332,11 @@ C2DAnimCmdHdr * C2DButton::ParseZAnimCmd(_zrdr *reader)
 }
 
 /* @socom-skeleton stub TickZAnimCmd__9C2DButtonFP14_zanim_cmd_hdrPfPb */
+/* release 0x3ac660: deviating; Caption returns true (was false) */
 bool C2DButton::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *)
 {
 	/* 0x38ef20: Caption sets the caption (the name, as the button's caption pointer, and
-	 * the string); returns 0 and leaves *result alone */
+	 * the string); returns 0 and leaves *result alone (release: returns 1, 0x3ac6d8 (release)) */
 	C2DAnimCmdHdr* cmd = reinterpret_cast<C2DAnimCmdHdr*>(header);
 	CZAnim* anim = ZAnim.m_CurAnim;
 
@@ -2094,7 +2352,7 @@ bool C2DButton::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *)
 		_strCaption.UpdatePos();
 	}
 
-	return false;
+	return true;
 }
 
 /* @socom-skeleton stub GetZAnimCmdType__9C2DButtonFPCc */
@@ -2114,6 +2372,7 @@ int C2DButton::GetZAnimCmdType(const char *name)
 }
 
 /* @socom-skeleton stub SetActive__9C2DButtonFv */
+/* release 0x3ac3e0: deviating; ShowState stores m_currentState (ztwod.h); members +4 */
 void C2DButton::SetActive()
 {
 	/* 0x38eca0: show ACTIVE and run the ONACTIVATE event anims */
@@ -2157,6 +2416,7 @@ void CHandlerButton::LoadSpec(const CHandlerButtonSpec &spec)
 }
 
 /* @socom-skeleton stub HandlePad__14CHandlerButtonFPC4CPadi */
+/* release 0x3ac2d0: deviating; source unchanged; CanHandleInput, HandlePad and SetPressed one slot further */
 bool CHandlerButton::HandlePad(const CPad *pad, int index)
 {
 	/* 0x38eb90: while CROSS is held (DOWN) the button shows PRESSED and its subordinate
@@ -2182,6 +2442,7 @@ bool CHandlerButton::HandlePad(const CPad *pad, int index)
 }
 
 /* @socom-skeleton stub Tick__14CHandlerButtonFf */
+/* release 0x3ac060: deviating; the inlined C2DButton::Tick's state switch stores m_currentState; members +4 */
 void CHandlerButton::Tick(float dT)
 {
 	/* 0x38e930: C2DButton::Tick inline (caption, image, the pressed time back to ACTIVE or
@@ -2193,6 +2454,7 @@ void CHandlerButton::Tick(float dT)
 }
 
 /* @socom-skeleton stub LoadSpec__10CUIListBoxFRC14CUIListBoxSpecPQ23zdb10CTexHandlePQ23zdb16CTextureRelocMgr */
+/* release 0x3aba10: deviating; the spec's SPEED into m_speed; members further (+8 / +16) */
 void CUIListBox::LoadSpec(const CUIListBoxSpec &spec, zdb::CTexHandle *handle, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38e2e0: the background image and its pulse, the rows' layout, the spec FONT, the
@@ -2233,6 +2495,7 @@ void CUIListBox::LoadSpec(const CUIListBoxSpec &spec, zdb::CTexHandle *handle, z
 	m_activeRange[1] = spec.m_activeRange[1];
 	m_activeRange[0] = spec.m_activeRange[0];
 	m_activeTime = spec.m_activeTime;
+	m_speed = spec.m_speed; /* release: new (0x3abb44 (release)) */
 
 	if (spec.m_hasFont)
 	{
@@ -2304,6 +2567,7 @@ void CUIListBox::LoadSpec(const CUIListBoxSpec &spec, zdb::CTexHandle *handle, z
 }
 
 /* @socom-skeleton stub __dt__10CUIListBoxFv */
+/* release 0x3ab5c0: deviating; source unchanged; the inlined ListItem dtor's free line tag (5064); the images and anims +16 */
 CUIListBox::~CUIListBox()
 {
 	/* 0x38de90: the rows (ListItem's dtor inline), the columns (the spec's objects), the spec
@@ -2330,6 +2594,7 @@ CUIListBox::~CUIListBox()
 }
 
 /* @socom-skeleton stub UpdateUIVar__10CUIListBoxFP11CUIVariable */
+/* release 0x3aaf00: deviating; then the list's ON_UPDATE_UIVAR event anims run; the inline string impl's m_colorSet +8 (+0xb8), the selection +8, the impls' slots one further */
 void CUIListBox::UpdateUIVar(CUIVariable *var)
 {
 	/* 0x38d8a0: an array variable becomes the rows: a string entry a string row, an array
@@ -2394,9 +2659,36 @@ void CUIListBox::UpdateUIVar(CUIVariable *var)
 		if ((*it)->m_impl != NULL)
 			time = (*it)->m_impl->SetSequenceTime(time, m_seqInterval);
 	}
+
+	/* In the release: then the list's ON_UPDATE_UIVAR event anims run (0x3ab4c4 .. 0x3ab56c
+	   (release)) */
+	for (s32 i = 0; i < m_numCommands; i++)
+	{
+		ActionItem& command = m_commands[i];
+
+		if (command.Type != ActionItem::ACTION_TYPE_EVENT || command.Event != ActionItem::ON_UPDATE_UIVAR)
+			continue;
+
+		CZAnim* anim = NULL;
+
+		if (GetLocalAnims() != NULL)
+			anim = GetLocalAnims()->Anim(command.Animation);
+
+		if (anim == NULL)
+			anim = ZAnim.GetAnim(command.Animation, NULL);
+
+		if (anim == NULL)
+			continue;
+
+		if (command.Argument != NULL)
+			anim->ActivateArg(1, 8, command.Argument, 0);
+		else
+			anim->Activate(NULL);
+	}
 }
 
 /* @socom-skeleton stub Tick__10CUIListBoxFf */
+/* release 0x3aab50: deviating; the least scroll speed is the spec's SPEED (was 60); a window scroll runs the ONSCROLL anims; the repeat time counts up */
 void CUIListBox::Tick(float dT)
 {
 	/* 0x38d5e0: the background's pulse (CPlainBmp::Tick inline); the selection kept in the
@@ -2417,6 +2709,8 @@ void CUIListBox::Tick(float dT)
 		SetTrans(64.0f + 64.0f * sinf(m_curtrans));
 	}
 
+	s32 topRow = m_topRow;
+
 	while (m_iHeight - 2 * m_spacing < m_selOffset)
 	{
 		m_selOffset -= m_spacing;
@@ -2429,12 +2723,41 @@ void CUIListBox::Tick(float dT)
 		m_topRow--;
 	}
 
+	/* In the release: a scroll of the window runs the list's ONSCROLL event anims (0x3aac94 ..
+	   0x3aad60 (release)) */
+	if (topRow != m_topRow)
+	{
+		for (s32 i = 0; i < m_numCommands; i++)
+		{
+			ActionItem& command = m_commands[i];
+
+			if (command.Type != ActionItem::ACTION_TYPE_EVENT || command.Event != ActionItem::ONSCROLL)
+				continue;
+
+			CZAnim* anim = NULL;
+
+			if (GetLocalAnims() != NULL)
+				anim = GetLocalAnims()->Anim(command.Animation);
+
+			if (anim == NULL)
+				anim = ZAnim.GetAnim(command.Animation, NULL);
+
+			if (anim == NULL)
+				continue;
+
+			if (command.Argument != NULL)
+				anim->ActivateArg(1, 8, command.Argument, 0);
+			else
+				anim->Activate(NULL);
+		}
+	}
+
 	f32 target = (f32)(-m_topRow * m_spacing);
 	f32 distance = target - m_scroll;
 	f32 speed = 2.0f * fabsf(distance);
 
-	if (speed < 60.0f)
-		speed = 60.0f;
+	if (speed < m_speed) /* release: the spec's SPEED (was 60) */
+		speed = m_speed;
 
 	speed *= dT;
 
@@ -2458,6 +2781,8 @@ void CUIListBox::Tick(float dT)
 		m_scroll = target;
 	}
 
+	m_repeatTimer += dT; /* release: 0x3aae70 (release) */
+
 	for (std::list<ListItem*>::iterator it = m_items.begin(); it != m_items.end(); ++it)
 	{
 		if ((*it)->m_impl != NULL)
@@ -2465,7 +2790,35 @@ void CUIListBox::Tick(float dT)
 	}
 }
 
+/* release 0x3aaa20: new; guess: CUIListBox::IsItemVisible (name sheet row 191): the row whose text (GetString; achFallback$3573 without an impl) is the given one (case blind): 1 when it is in the window, 0 when scrolled off, -1 when there is none; caller zNetwork 0x34a7b0 (release) */
+s32 CUIListBox::IsItemVisible(const char *text)
+{
+	s32 row = 0;
+
+	for (std::list<ListItem*>::iterator it = m_items.begin(); it != m_items.end(); ++it, ++row)
+	{
+		ListItem* item = *it;
+
+		if (item == NULL)
+			continue;
+
+		/* port: the ELF's fallback is achFallback$3573 (PrepListItem's static) */
+		const char* name = item->m_impl != NULL ? item->m_impl->GetString() : "";
+
+		if (name == NULL || strcasecmp(text, name) != 0)
+			continue;
+
+		if (row < m_topRow)
+			return 0;
+
+		return m_spacing * (row - m_topRow) < m_iHeight - m_topMargin ? 1 : 0;
+	}
+
+	return -1;
+}
+
 /* port: stub SetPressed__10CUIListBoxFv (no owner in the render) */
+/* release 0x3aa920: deviating; source unchanged; the highlight bar +16 (+0x1a0), SetTrans one slot further */
 void CUIListBox::SetPressed()
 {
 	/* 0x38d4e0: the selected row in the pressed colour, the highlight bar's PRESSED image
@@ -2483,10 +2836,11 @@ void CUIListBox::SetPressed()
 }
 
 /* @socom-skeleton stub HandlePad__10CUIListBoxFPC4CPadi */
+/* release 0x3aa4d0: deviating; UP / DOWN through SelectPrev / SelectNext with a held repeat (0.4 s); the clamped selection moves the window; an ANIMATIONS press on a disabled row shows no press; an ANIMATIONS item runs on its own STATE (was FALLING only) */
 bool CUIListBox::HandlePad(const CPad *pad, int)
 {
 	/* 0x38d010: the selected row's own button (FALLING, an enabled row) runs its anim with
-	 * its argument or USERDATA; else the first ANIMATIONS button (FALLING) runs its anim,
+	 * its argument or USERDATA; else the first ANIMATIONS button in its own state (release; FALLING in the prototype) runs its anim,
 	 * with its argument, else the row's USERDATA, else the row's text (none for a disabled
 	 * row); either shows PRESSED and takes the pad. UP / the stick selects the row above
 	 * (its FOCUS_ANIM runs), DOWN the row below, with the selection sound; PADHOG keeps the
@@ -2500,7 +2854,15 @@ bool CUIListBox::HandlePad(const CPad *pad, int)
 		return false;
 
 	if ((u32)m_selection >= m_items.size())
+	{
 		m_selection = (s32)m_items.size() - 1;
+
+		/* In the release: the window follows the clamped selection (0x3aa53c (release)) */
+		if (m_selection < m_topRow)
+			m_topRow = m_selection;
+
+		m_selOffset = m_spacing * (m_selection - m_topRow);
+	}
 
 	std::list<ListItem*>::iterator it = m_items.begin();
 
@@ -2531,7 +2893,7 @@ bool CUIListBox::HandlePad(const CPad *pad, int)
 	{
 		ActionItem& command = m_commands[i];
 
-		if (command.PadButton == 0 || pad->m_state[command.PadButton] != KEY_FALLING)
+		if (command.PadButton == 0 || pad->m_state[command.PadButton] != command.State) /* release: the item's own state (0x3aa6a4 (release)); the prototype tested FALLING */
 			continue;
 
 		CZAnim* anim = ZAnim.GetAnim(command.Animation, NULL);
@@ -2554,57 +2916,32 @@ bool CUIListBox::HandlePad(const CPad *pad, int)
 			anim->ActivateArg(1, 8, text, 0);
 		}
 
-		SetPressed();
+		if (item->m_enabled) /* release: a disabled row shows no press (0x3aa780 (release)) */
+			SetPressed();
+
 		return true;
 	}
 
+	/* In the release: UP / DOWN through SelectPrev / SelectNext; a fresh press (or the stick) clears
+	   the repeat time, a held button moves again once it is past 0.4 s (0x3aa7bc ..
+	   0x3aa8a4 (release)) */
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_UP] == KEY_FALLING || DidStickMovePrev())
 	{
-		if (m_selection <= 0)
-			return m_padHog;
-
-		m_selection--;
-		m_selOffset -= m_spacing;
-		it = m_items.begin();
-
-		for (s32 i = 0; i < m_selection; i++)
-			++it;
-
-		item = *it;
-
-		if (item->m_focus.Animation != NULL)
-		{
-			CZAnim* anim = NULL;
-
-			if (GetLocalAnims() != NULL)
-				anim = GetLocalAnims()->Anim(item->m_focus.Animation);
-
-			if (anim == NULL)
-				anim = ZAnim.GetAnim(item->m_focus.Animation, NULL);
-
-			if (anim != NULL)
-			{
-				if (item->m_focus.Argument != NULL)
-					anim->ActivateArg(1, 8, item->m_focus.Argument, 0);
-				else
-					anim->Activate(NULL);
-			}
-		}
-
-		PlaySelectionSound();
-		return true;
+		m_repeatTimer = 0.0f;
+		return SelectPrev();
 	}
+
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_UP] == KEY_DOWN && !(m_repeatTimer <= 0.4f))
+		return SelectPrev();
 
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_DOWN] == KEY_FALLING || DidStickMoveNext())
 	{
-		if (!(m_selection < (s32)m_items.size() - 1))
-			return m_padHog;
-
-		m_selection++;
-		m_selOffset += m_spacing;
-		PlaySelectionSound();
-		return true;
+		m_repeatTimer = 0.0f;
+		return SelectNext();
 	}
+
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_DOWN] == KEY_DOWN && !(m_repeatTimer <= 0.4f))
+		return SelectNext();
 
 	if (!m_padHog)
 		return false;
@@ -2613,7 +2950,94 @@ bool CUIListBox::HandlePad(const CPad *pad, int)
 		DidStickMoveNext() || DidStickMovePrev();
 }
 
+namespace {
+/* port: no symbol - the row's FOCUS_ANIM and the list's ONFOCUS event anims, which
+ * SelectPrev and SelectNext repeat inline (0x3aa04c .. 0x3aa1c4 (release)); the anim is looked
+ * up in the menu's local anims, then the global ones */
+CZAnim* ListFindAnim(const char* name)
+{
+	CZAnim* anim = NULL;
+
+	if (GetLocalAnims() != NULL)
+		anim = GetLocalAnims()->Anim(name);
+
+	if (anim == NULL)
+		anim = ZAnim.GetAnim(name, NULL);
+
+	return anim;
+}
+
+void ListFocusChanged(CUIListBox* list)
+{
+	std::list<ListItem*>::iterator it = list->m_items.begin();
+
+	for (s32 i = 0; i < list->m_selection; i++)
+		++it;
+
+	ListItem* item = *it;
+
+	if (item->m_focus.Animation != NULL)
+	{
+		if (CZAnim* anim = ListFindAnim(item->m_focus.Animation))
+		{
+			if (item->m_focus.Argument != NULL)
+				anim->ActivateArg(1, 8, item->m_focus.Argument, 0);
+			else
+				anim->Activate(NULL);
+		}
+	}
+
+	PlaySelectionSound();
+
+	/* ELF quirk kept: the selection is printed into a buffer nothing reads */
+	/* release 0x4782f0: deviating; @9491, "%d" (the same bytes; C2DCounter's and these sprintfs read it) */
+	char index[12];
+	sprintf(index, "%d", list->m_selection);
+
+	for (s32 i = 0; i < list->m_numCommands; i++)
+	{
+		ActionItem& command = list->m_commands[i];
+
+		if (command.Type != ActionItem::ACTION_TYPE_EVENT || command.Event != ActionItem::ONFOCUS)
+			continue;
+
+		if (CZAnim* anim = ListFindAnim(command.Animation))
+		{
+			if (command.Argument != NULL)
+				anim->ActivateArg(1, 8, command.Argument, 0);
+			else
+				anim->Activate(NULL);
+		}
+	}
+}
+}
+
+/* release 0x3aa1f0: new; guess: CUIListBox::SelectNext (name sheet row 190): the row below (none past the last: PADHOG's answer), with the row's FOCUS_ANIM (DOWN ran none in the prototype), the selection sound and the list's ONFOCUS anims */
+bool CUIListBox::SelectNext()
+{
+	if (!(m_selection < (s32)m_items.size() - 1))
+		return m_padHog;
+
+	m_selection++;
+	m_selOffset += m_spacing;
+	ListFocusChanged(this);
+	return true;
+}
+
+/* release 0x3a9f20: new; guess: CUIListBox::SelectPrev (name sheet row 189): the row above (none before the first: PADHOG's answer), with the row's FOCUS_ANIM, the selection sound and the list's ONFOCUS anims */
+bool CUIListBox::SelectPrev()
+{
+	if (m_selection <= 0)
+		return m_padHog;
+
+	m_selection--;
+	m_selOffset -= m_spacing;
+	ListFocusChanged(this);
+	return true;
+}
+
 /* @socom-skeleton stub Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a9810: deviating; the window drawn opaque, rows far outside the window skipped, the scissor 3 lower, the arrows at the selected row's transparency (GetTrans) and only with rows; members further */
 void CUIListBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38c9a0: at the node's origin (the zero point through the matrix, VU0 in the ELF):
@@ -2638,6 +3062,7 @@ void CUIListBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	place.m_matrix[3][1] = 0.0f;
 	place.m_matrix[3][2] = z;
 	m_activeBg.Draw(place, reloc);
+	SetTrans(128.0f); /* release: new, the window opaque (0x3a9a18 (release)) */
 
 	if (CUIVariable* var = UIVarMixin::m_uivar)
 	{
@@ -2661,13 +3086,26 @@ void CUIListBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	if (!m_noSelect)
 		m_highlight.Draw(place, reloc);
 
-	zVid_Scissor(0, rowY - m_spacing, 640, (s32)(y + (f32)m_iHeight));
+	zVid_Scissor(0, rowY - m_spacing + 3, 640, (s32)(y + (f32)m_iHeight)); /* release: + 3 (0x3a9b38 (release)) */
 	s32 row = 0;
+	/* In the release: the selected row's transparency (its impl's new GetTrans, 128 without one)
+	   is the arrows' (0x3a9b9c (release)). port: 128 when no row is selected (the ELF's
+	   register is then unset) */
+	f32 selectedTrans = 128.0f;
 
 	for (std::list<ListItem*>::iterator it = m_items.begin(); it != m_items.end(); ++it, ++row)
 	{
 		ListItem* item = *it;
 		s32 top = (s32)((f32)rowY + m_scroll + (f32)(m_spacing * row));
+
+		if (row == m_selection)
+			selectedTrans = item->m_impl != NULL ? item->m_impl->GetTrans() : 128.0f;
+
+		/* In the release: a row more than a row and 10 pixels outside the window is skipped
+		   (0x3a9bf8 (release)) */
+		if (top < rowY - m_spacing - 10 || (s32)(10.0f + ((f32)m_spacing + (y + (f32)m_iHeight))) < top)
+			continue;
+
 		ItemImpl(item)->DrawPrep(*this, rowX, top, row);
 
 		if (item->m_impl != NULL)
@@ -2681,7 +3119,8 @@ void CUIListBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 		f32 left = x + (f32)m_upOffset.x;
 		f32 top = y + (f32)m_upOffset.y;
 		m_upArrow.C2DBitmap::Load(left, top, (f32)m_upSize.x + left, (f32)m_upSize.y + top, m_upTex);
-		m_upArrow.SetTrans(m_scroll < 0.0f ? 128.0f : 0.0f);
+		/* In the release: the selected row's transparency, and only with rows (was 128) */
+		m_upArrow.SetTrans(m_scroll < 0.0f && m_items.size() != 0 ? selectedTrans : 0.0f);
 		m_upArrow.Draw(place, reloc);
 	}
 
@@ -2692,19 +3131,20 @@ void CUIListBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 		m_downArrow.C2DBitmap::Load(left, top, (f32)m_downSize.x + left, (f32)m_downSize.y + top, m_downTex);
 		s32 window = m_iHeight - 2 * m_spacing;
 		s32 last = (s32)(m_scroll + (f32)(u32)(m_spacing * ((s32)m_items.size() - 1)));
-		m_downArrow.SetTrans(window < last ? 128.0f : 0.0f);
+		m_downArrow.SetTrans(window < last && m_items.size() != 0 ? selectedTrans : 0.0f);
 		m_downArrow.Draw(place, reloc);
 	}
 }
 
 /* @socom-skeleton stub GetZAnimCmdType__10CUIListBoxFPCc */
+/* release 0x3a96e0: deviating; GetItemCount, GetFocusIndex, SetFocusIndex (+5 .. +7); NULL gives +8 */
 int CUIListBox::GetZAnimCmdType(const char *name)
 {
 	/* 0x38c8e0: Finish, Has_Items; NULL gives the next free type, an unknown name the UI
 	 * base. ELF quirk kept: "Highlight_on" gives Finish's type and "Highlight_off" none, so
 	 * the HIGHLIGHT commands never reach their cases in TickZAnimCmd */
 	if (name == NULL)
-		return GetUICommandType(NULL) + 5;
+		return GetUICommandType(NULL) + 8; /* release: +8 (was +5) */
 
 	if (*name == '\0')
 		return 0;
@@ -2718,16 +3158,28 @@ int CUIListBox::GetZAnimCmdType(const char *name)
 	if (strcasecmp("Has_Items", name) == 0)
 		return GetUICommandType(NULL) + 4;
 
+	/* In the release: the three valve commands (0x3a978c .. 0x3a97d4 (release)) */
+	if (strcasecmp("GetItemCount", name) == 0)
+		return GetUICommandType(NULL) + 5;
+
+	if (strcasecmp("GetFocusIndex", name) == 0)
+		return GetUICommandType(NULL) + 6;
+
+	if (strcasecmp("SetFocusIndex", name) == 0)
+		return GetUICommandType(NULL) + 7;
+
 	return GetUICommandType(NULL);
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__10CUIListBoxFP5_zrdr */
+/* release 0x3a9280: deviating; three new commands GetItemCount, GetFocusIndex, SetFocusIndex, each with a VALVE name (its argument); the callocs' line tags */
 C2DAnimCmdHdr * CUIListBox::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x38c690: FINISH, HIGHLIGHT_ON, HIGHLIGHT_OFF, HAS_ITEMS: 8-byte timeless commands of
-	 * the named type */
+	 * the named type. release: then GetItemCount, GetFocusIndex, SetFocusIndex (tags of
+	 * those spellings), whose VALVE string goes into the anim's names (the argument) */
 	static const char* const names[] = { "FINISH", "HIGHLIGHT_ON", "HIGHLIGHT_OFF", "HAS_ITEMS" };
-	static const s32 lines[] = { 2198, 2206, 2214, 2222 };
+	static const s32 lines[] = { 2533, 2541, 2549, 2557 }; /* release lines; the prototype's 2198, 2206, 2214, 2222 */
 
 	for (u32 i = 0; i < 4; i++)
 	{
@@ -2742,15 +3194,42 @@ C2DAnimCmdHdr * CUIListBox::ParseZAnimCmd(_zrdr *reader)
 		return cmd;
 	}
 
+	/* release 0x478298: new; "GetItemCount" (also GetZAnimCmdType's) */
+	/* release 0x4782a8: new; "GetFocusIndex" */
+	/* release 0x4782b8: new; "SetFocusIndex" */
+	static const char* const valveNames[] = { "GetItemCount", "GetFocusIndex", "SetFocusIndex" };
+	static const s32 valveLines[] = { 2566, 2575, 2584 }; /* release lines (0x3a94fc .. 0x3a9650 (release)) */
+
+	for (u32 i = 0; i < 3; i++)
+	{
+		if (zrdr_findtag(reader, valveNames[i]) == NULL)
+			continue;
+
+		char* valve = zrdr_findstring(reader, "VALVE");
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", valveLines[i]);
+		cmd->header.timeless = 1;
+		cmd->header.data_size = 8;
+		cmd->m_command_type = GetZAnimCmdType(valveNames[i]);
+		cmd->m_argument_index = ZAnim.m_CurAnim->AddName(valve);
+		return cmd;
+	}
+
 	return NULL;
 }
 
+static void PopUpSetValve(CValve* valve, u32 value); /* below (CPopUpDialog) */
+
 /* @socom-skeleton stub TickZAnimCmd__10CUIListBoxFP14_zanim_cmd_hdrPfPb */
+/* release 0x3a9070: deviating; HIGHLIGHT_ON / _OFF no longer fall through and return true; Has_Items answers in *result; three new valve commands (GetItemCount, GetFocusIndex, SetFocusIndex); jump table 0x478240 (release) */
 bool CUIListBox::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *result)
 {
 	/* 0x38c590: Finish shows every timed row at once (*result set); Has_Items is true with
 	 * rows. ELF quirks kept (dead, see GetZAnimCmdType): the HIGHLIGHT_ON case falls into
-	 * HIGHLIGHT_OFF's (both leave NOSELECT set) and both return whether there are rows. */
+	 * HIGHLIGHT_OFF's (both leave NOSELECT set) and both return whether there are rows.
+	 * release: each case returns true; HIGHLIGHT_ON clears NOSELECT, HIGHLIGHT_OFF sets it;
+	 * Has_Items puts whether there are rows into *result; the new commands name a valve (their
+	 * argument): GetItemCount and GetFocusIndex set it (made temporary when missing) to the
+	 * row count / the selection, SetFocusIndex selects its value's row (from the top) */
 	C2DAnimCmdHdr* cmd = reinterpret_cast<C2DAnimCmdHdr*>(header);
 
 	switch ((s32)cmd->m_command_type - GetUICommandType(NULL))
@@ -2766,12 +3245,42 @@ bool CUIListBox::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *result)
 		return true;
 	case 2:
 		m_noSelect = false;
-		/* fall through (ELF) */
+		return true;
 	case 3:
 		m_noSelect = true;
-		/* fall through */
+		return true;
 	case 4:
-		return m_items.size() != 0;
+		*result = m_items.size() != 0;
+		return true;
+	case 5:
+	{
+		/* ELF quirk kept: no test for a valve that could not be made (0x3a917c (release)) */
+		CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), 0, (VALVE_TYPE)2);
+		PopUpSetValve(valve, m_items.size());
+		return true;
+	}
+	case 6:
+	{
+		CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), 0, (VALVE_TYPE)2);
+
+		if (valve != NULL)
+			PopUpSetValve(valve, m_selection);
+
+		return true;
+	}
+	case 7:
+	{
+		CValve* valve = CValve::GetByName(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+
+		if (valve != NULL)
+		{
+			m_selection = valve->m_value;
+			m_topRow = 0;
+			m_selOffset = m_spacing * m_selection;
+		}
+
+		return true;
+	}
 	default:
 		return false;
 	}
@@ -2798,6 +3307,7 @@ int CSliderBar::GetZAnimCmdType(const char *name)
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__10CSliderBarFP5_zrdr */
+/* release 0x3a8e20: deviating; the callocs' line tags (2703, and 1745 in C2DButton's inline part); GetZAnimCmdType one slot further */
 C2DAnimCmdHdr * CSliderBar::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x38c340: SETVALUE <percent> (its low byte as the argument), else C2DButton's
@@ -2806,7 +3316,7 @@ C2DAnimCmdHdr * CSliderBar::ParseZAnimCmd(_zrdr *reader)
 	{
 		s32 value = 0;
 		zrdr_findint(reader, "SETVALUE", &value, 1);
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 2294);
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 2703); /* release line; the prototype's 2294 */
 		cmd->header.timeless = 1;
 		cmd->header.data_size = 8;
 		cmd->m_command_type = GetZAnimCmdType("SETVALUE");
@@ -2818,6 +3328,7 @@ C2DAnimCmdHdr * CSliderBar::ParseZAnimCmd(_zrdr *reader)
 }
 
 /* @socom-skeleton stub TickZAnimCmd__10CSliderBarFP14_zanim_cmd_hdrPfPb */
+/* release 0x3a8cd0: deviating; SetValue sets the knob (m_value) first and stores it unmapped; C2DButton's inlined Caption returns true */
 bool CSliderBar::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result)
 {
 	/* 0x38c200: SetValue puts percent / 100 into the slider's UI variable (a REAL; its
@@ -2827,10 +3338,11 @@ bool CSliderBar::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result
 	if ((s32)cmd->m_command_type - (GetUICommandType(NULL) + 2) != 1)
 		return C2DButton::TickZAnimCmd(header, delta, result);
 
-	f32 value = (f32)(u8)cmd->m_argument_index / 100.0f;
+	m_value = (f32)(u8)cmd->m_argument_index / 100.0f; /* release: 0x3a8d60 (release) */
 
 	if (CUIVariable* var = UIVarMixin::m_uivar)
 	{
+		f32 value = m_value;
 		var->DeleteChildren();
 		var->type = ZRDR_REAL;
 		var->real = value;
@@ -2842,6 +3354,7 @@ bool CSliderBar::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result
 }
 
 /* @socom-skeleton stub LoadSpec__10CSliderBarFRC14CSliderBarSpecPQ23zdb10CTexHandle */
+/* release 0x3a8b80: deviating; the spec's CENTER_VALUE; the attached variable's value through the virtual UpdateUIVar (was inline) */
 void CSliderBar::LoadSpec(const CSliderBarSpec &spec, zdb::CTexHandle *knob)
 {
 	/* 0x38c0a0: the knob (untextured without its texture; white, opaque), the interval
@@ -2855,6 +3368,7 @@ void CSliderBar::LoadSpec(const CSliderBarSpec &spec, zdb::CTexHandle *knob)
 	m_knob.C2DBitmap::Load(0.0f, 0.0f, (f32)m_knobSize.x, (f32)m_knobSize.y, knob);
 	m_knob.SetColor(255.0f, 255.0f, 255.0f);
 	m_knob.SetTrans(128.0f);
+	m_centerValue = spec.m_centerValue; /* release: 0x3a8c2c (release) */
 	m_intervals = spec.m_intervals;
 
 	CUIVariable* var = NULL;
@@ -2868,21 +3382,16 @@ void CSliderBar::LoadSpec(const CSliderBarSpec &spec, zdb::CTexHandle *knob)
 		UpdateUIVar(var);
 	}
 
-	/* 0x38c19c: the value again from the attached variable (REAL, INTEGER, else 0) */
+	/* 0x38c19c: the value again from the attached variable (REAL, INTEGER, else 0).
+	   release: through the virtual UpdateUIVar (0x3a8c94 (release)), a REAL only */
 	if (CUIVariable* attached = UIVarMixin::m_uivar)
-	{
-		if (attached->type == ZRDR_REAL)
-			m_value = attached->real;
-		else if (attached->type == ZRDR_INTEGER)
-			m_value = (f32)attached->integer;
-		else
-			m_value = 0.0f;
-	}
+		UpdateUIVar(attached);
 
 	C2DButton::LoadSpec(spec);
 }
 
 /* @socom-skeleton stub Tick__9C2DButtonFf */
+/* release 0x3a8920: deviating; the state switch stores m_currentState (ShowState, ztwod.h); members +4 */
 void C2DButton::Tick(float dT)
 {
 	/* 0x38be50: caption and image tick; a press shows for _fPressedTime, then ACTIVE
@@ -2904,6 +3413,7 @@ void C2DButton::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a8730: deviating; source unchanged; the caption's text offset +4, DrawBackground one slot further, fptosi inline */
 void CSliderBar::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38bc50: the button (background, caption: C3StateButton::Draw inline), then the
@@ -2932,16 +3442,47 @@ void CSliderBar::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	m_knob.Draw(unit, reloc);
 }
 
+/* release 0x3a8510: new; guess: CSliderBar::Tick (name sheet row 188; C2D's slot +0x28 (release), the prototype used C2DButton's): C2DButton::Tick inline, then the repeat time counts up */
+void CSliderBar::Tick(float dT)
+{
+	C2DButton::Tick(dT);
+	m_repeatTimer += dT;
+}
+
+namespace {
+/* port: no symbol - the release's HandlePad repeats this four times inline (0x3a8134 ..
+ * 0x3a84d4 (release)): the knob's 0..1 into the variable's 0..center..1 (the knob's middle is
+ * the spec's CENTER_VALUE), stored as a REAL; dependents follow */
+void SliderStoreValue(CSliderBar* slider)
+{
+	f32 value;
+
+	if (slider->m_value < 0.5f)
+		value = 2.0f * slider->m_value * slider->m_centerValue;
+	else
+		value = slider->m_centerValue + 2.0f * (slider->m_value - 0.5f) * (1.0f - slider->m_centerValue);
+
+	if (CUIVariable* var = slider->UIVarMixin::m_uivar)
+	{
+		var->DeleteChildren();
+		var->type = ZRDR_REAL;
+		var->real = value;
+		var->UpdateDependents();
+	}
+}
+}
+
 /* @socom-skeleton stub HandlePad__10CSliderBarFPC4CPadi */
+/* release 0x3a80b0: deviating; the variable gets the knob mapped through CENTER_VALUE; a held LEFT / RIGHT repeats after 0.4 s; a press runs the menu's SLIDER_MOVED event */
 bool CSliderBar::HandlePad(const CPad *pad, int)
 {
 	/* 0x38baf0: LEFT / RIGHT (FALLING) move the value by 1/100 of the interval count,
 	 * kept in 0..1, into the UI variable (REAL; dependents follow), with the selection
-	 * sound; true when taken */
+	 * sound; true when taken. release: the variable gets the knob through the centre value;
+	 * a press clears the repeat time and runs the current menu's SLIDER_MOVED anims; a held
+	 * (DOWN) button steps again while the repeat time is past 0.4 s (true while held) */
 	if (!CanHandleInput())
 		return false;
-
-	CUIVariable* var = UIVarMixin::m_uivar;
 
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_LEFT] == KEY_FALLING)
 	{
@@ -2949,42 +3490,81 @@ bool CSliderBar::HandlePad(const CPad *pad, int)
 
 		if (m_value < 0.0f)
 			m_value = 0.0f;
+
+		SliderStoreValue(this);
+		PlaySelectionSound();
+		m_repeatTimer = 0.0f;
+		UiGetCurMenu()->RunEventAnim(ActionItem::SLIDER_MOVED, NULL);
+		return true;
 	}
-	else if (pad->m_state[(u8)PAD_BUTTON::PAD_RIGHT] == KEY_FALLING)
+
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_LEFT] == KEY_DOWN)
+	{
+		if (m_repeatTimer <= 0.4f)
+			return true;
+
+		m_value -= 0.01f * (f32)m_intervals;
+
+		if (m_value < 0.0f)
+			m_value = 0.0f;
+
+		SliderStoreValue(this);
+		PlaySelectionSound();
+		return true;
+	}
+
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_RIGHT] == KEY_FALLING)
 	{
 		m_value += 0.01f * (f32)m_intervals;
 
 		if (!(m_value <= 1.0f))
 			m_value = 1.0f;
-	}
-	else
-	{
-		return false;
+
+		SliderStoreValue(this);
+		PlaySelectionSound();
+		m_repeatTimer = 0.0f;
+		UiGetCurMenu()->RunEventAnim(ActionItem::SLIDER_MOVED, NULL);
+		return true;
 	}
 
-	if (var != NULL)
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_RIGHT] == KEY_DOWN)
 	{
-		f32 value = m_value;
-		var->DeleteChildren();
-		var->type = ZRDR_REAL;
-		var->real = value;
-		var->UpdateDependents();
+		if (m_repeatTimer <= 0.4f)
+			return true;
+
+		m_value += 0.01f * (f32)m_intervals;
+
+		if (!(m_value <= 1.0f))
+			m_value = 1.0f;
+
+		SliderStoreValue(this);
+		PlaySelectionSound();
+		return true;
 	}
 
-	PlaySelectionSound();
-	return true;
+	return false;
 }
 
 /* @socom-skeleton stub UpdateUIVar__10CSliderBarFP11CUIVariable */
+/* release 0x3a8000: deviating; the variable's 0..center..1 onto the knob's 0..0.5..1 (CENTER_VALUE) */
 void CSliderBar::UpdateUIVar(CUIVariable *var)
 {
 	/* 0x38baa0: a REAL variable's value. ELF quirk kept: the INTEGER conversion after it
-	 * is dead code (only REAL gets past the first test) */
+	 * is dead code (only REAL gets past the first test). release: mapped through the centre
+	 * value, its half below and above it each half of the bar (0x3a803c (release)) */
 	if (var->type == ZRDR_REAL)
-		m_value = var->real;
+	{
+		f32 value = var->real;
+
+		if (value < m_centerValue)
+			m_value = 0.5f * (value / m_centerValue);
+		else
+			m_value = 0.5f + 0.5f * ((value - m_centerValue) / (1.0f - m_centerValue));
+	}
 }
 
 /* @socom-skeleton stub UpdateUIVar__13CHProgressBarFP11CUIVariable */
+/* release 0x3a7f70: deviating; compiler only; fptosi inline (no stack frame left) */
 void CHProgressBar::UpdateUIVar(CUIVariable *var)
 {
 	/* 0x38ba00: a number is the time to fill, in seconds; the fill starts again */
@@ -3032,6 +3612,7 @@ void CHProgressBar::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__13CHProgressBarFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a7b60: deviating; compiler only; fptosi inline */
 void CHProgressBar::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38b5d0: the image is drawn clipped (GS scissor) to its filled part, from the node
@@ -3082,6 +3663,7 @@ void CHProgressBar::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 }
 
 /* @socom-skeleton stub HandlePad__9CCheckBoxFPC4CPadi */
+/* release 0x3a7a40: deviating; source unchanged; CanHandleInput one slot further */
 bool CCheckBox::HandlePad(const CPad *pad, int)
 {
 	/* 0x38b4b0: CROSS (FALLING) toggles the check and runs ONUNCHECK / ONCHECK (with its
@@ -3117,6 +3699,7 @@ bool CCheckBox::HandlePad(const CPad *pad, int)
 }
 
 /* @socom-skeleton stub LoadSpec__9CCheckBoxFRC13CCheckBoxSpecPQ23zdb10CTexHandle */
+/* release 0x3a7910: deviating; source unchanged; SetTrans one slot further */
 void CCheckBox::LoadSpec(const CCheckBoxSpec &spec, zdb::CTexHandle *check)
 {
 	/* 0x38b380: the button part, the check image's place and size, copies of the two
@@ -3144,6 +3727,7 @@ void CCheckBox::LoadSpec(const CCheckBoxSpec &spec, zdb::CTexHandle *check)
 }
 
 /* @socom-skeleton stub Draw__9CCheckBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a7700: deviating; source unchanged; the caption's text offset +4, fptosi inline */
 void CCheckBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38b150: the button (background, caption at the node's origin plus the text offset,
@@ -3196,6 +3780,7 @@ int CRadioStrip::GetZAnimCmdType(const char *name)
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__11CRadioStripFP5_zrdr */
+/* release 0x3a74b0: deviating; the callocs' line tags (3146, and 1745 in C2DButton's inline part); GetZAnimCmdType one slot further */
 C2DAnimCmdHdr * CRadioStrip::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x38af00: SELECTION (INDEX <n>: its low byte as the argument), else C2DButton's
@@ -3204,7 +3789,7 @@ C2DAnimCmdHdr * CRadioStrip::ParseZAnimCmd(_zrdr *reader)
 	{
 		s32 index = 0;
 		zrdr_findint(selection, "INDEX", &index, 1);
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 2658);
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3146); /* release line; the prototype's 2658 */
 		cmd->header.timeless = 1;
 		cmd->header.data_size = 8;
 		cmd->m_command_type = GetZAnimCmdType("SELECTION");
@@ -3251,6 +3836,7 @@ void RunOptionAnim(const ActionItem& item)
 }
 
 /* @socom-skeleton stub TickZAnimCmd__11CRadioStripFP14_zanim_cmd_hdrPfPb */
+/* release 0x3a7310: deviating; source unchanged; C2DButton's inlined Caption returns true; slots one further */
 bool CRadioStrip::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result)
 {
 	/* 0x38ad60: Selection selects that option (an index past the last is ignored) and
@@ -3282,6 +3868,7 @@ void CRadioStrip::LoadSpec(const CRadioStripSpec *spec, zdb::CTexHandle *)
 }
 
 /* @socom-skeleton stub HandlePad__11CRadioStripFPC4CPadi */
+/* release 0x3a7020: deviating; source unchanged; CanHandleInput, SetActive, SetNormal one slot further */
 bool CRadioStrip::HandlePad(const CPad *pad, int)
 {
 	/* 0x38aa70: LEFT selects the previous option, RIGHT and CROSS the next (wrapping), each
@@ -3348,6 +3935,7 @@ void CRadioStrip::PressActive()
 }
 
 /* @socom-skeleton stub Tick__11CRadioStripFf */
+/* release 0x3a6b00: deviating; the inlined C2DButton::Tick's state switch stores m_currentState; members +4 */
 void CRadioStrip::Tick(float dT)
 {
 	/* 0x38a560: the first tick shows and checks the selection; then C2DButton::Tick
@@ -3378,6 +3966,7 @@ CCycleButton::~CCycleButton()
 }
 
 /* @socom-skeleton stub HandlePad__12CCycleButtonFPC4CPadi */
+/* release 0x3a6630: deviating; source unchanged; CanHandleInput one slot further */
 bool CCycleButton::HandlePad(const CPad *pad, int)
 {
 	/* 0x38a090: the shown option's BUTTON anim on its button (FALLING); LEFT / RIGHT
@@ -3459,6 +4048,7 @@ bool CCycleButton::HandlePad(const CPad *pad, int)
 }
 
 /* @socom-skeleton stub Draw__12CCycleButtonFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a64e0: deviating; source unchanged; the caption's text offset +4, fptosi inline */
 void CCycleButton::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x389f40: the button (background, caption: C3StateButton::Draw inline), then the
@@ -3516,6 +4106,7 @@ static void PopUpSetValve(CValve* valve, u32 value)
 }
 
 /* @socom-skeleton stub HandlePad__12CPopUpDialogFPC4CPadi */
+/* release 0x3a6060: deviating; the selection sound after CROSS, TRIANGLE and a switch; LEFT / RIGHT switch only to a button with a width; members further (m_text 560 bytes) */
 bool CPopUpDialog::HandlePad(const CPad *pad, int index)
 {
 	/* 0x389b10: the pop-up takes the whole pad. CROSS chooses the active button (the valve
@@ -3541,6 +4132,8 @@ bool CPopUpDialog::HandlePad(const CPad *pad, int index)
 			m_text.SetString(""); /* the empty string 0x461470: SetString ignores it */
 			GetMenuStack()->KillPopUp();
 		}
+
+		PlaySelectionSound(); /* release: new (0x3a614c (release)) */
 	}
 
 	if (m_cancellable && pad->m_state[(u8)PAD_BUTTON::PAD_TRIANGLE] == KEY_FALLING)
@@ -3553,21 +4146,33 @@ bool CPopUpDialog::HandlePad(const CPad *pad, int index)
 			m_text.SetString("");
 			GetMenuStack()->KillPopUp();
 		}
+
+		PlaySelectionSound(); /* release: new (0x3a61dc (release)) */
 	}
 
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_LEFT] == KEY_FALLING || pad->m_state[(u8)PAD_BUTTON::PAD_RIGHT] == KEY_FALLING)
 	{
+		/* In the release: a button without a width (an unused one) is not switched to, and a switch
+		   plays the selection sound (0x3a6210 .. 0x3a62a0 (release)) */
 		if (m_selection == 1)
 		{
-			m_selection = 2;
-			m_yes.SetNormal();
-			m_no.SetActive();
+			if (m_no._fWidth > 0.0f)
+			{
+				m_selection = 2;
+				m_yes.SetNormal();
+				m_no.SetActive();
+				PlaySelectionSound();
+			}
 		}
 		else
 		{
-			m_selection = 1;
-			m_yes.SetActive();
-			m_no.SetNormal();
+			if (m_yes._fWidth > 0.0f)
+			{
+				m_selection = 1;
+				m_yes.SetActive();
+				m_no.SetNormal();
+				PlaySelectionSound();
+			}
 		}
 	}
 
@@ -3575,6 +4180,7 @@ bool CPopUpDialog::HandlePad(const CPad *pad, int index)
 }
 
 /* @socom-skeleton stub Tick__12CPopUpDialogFf */
+/* release 0x3a6030: deviating; source unchanged; m_child +388 (+0x310), the child's Tick one slot further */
 void CPopUpDialog::Tick(float dT)
 {
 	/* 0x389ae0 */
@@ -3583,6 +4189,7 @@ void CPopUpDialog::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__12CPopUpDialogFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a5d40: deviating; source unchanged; the members after m_text +384 (m_text +0xb0), Draw one slot further */
 void CPopUpDialog::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x3897f0: the background (CPlainBmp::Draw inline: a string UI variable can name its
@@ -3625,6 +4232,7 @@ void CPopUpDialog::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 }
 
 /* @socom-skeleton stub Load__12CPopUpDialogFPQ23zdb16CTextureRelocMgr */
+/* release 0x3a5cc0: deviating; the text's spacing is CRenderableString's float (20.0); members further (m_text +0xb0, m_font +0x2e0) */
 void CPopUpDialog::Load(zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x389770 (returns 0): the menu's relocator; the text and both captions in the menu's
@@ -3636,11 +4244,12 @@ void CPopUpDialog::Load(zdb::CTextureRelocMgr *reloc)
 	m_no._strCaption.SetFont(m_font);
 	m_text.m_scale = 1.0f;
 	m_text.m_width = 100.0f;
-	m_text.m_spacing = 20;
+	m_text.m_spacing = 20.0f; /* release: the float CRenderableString::m_spacing (0x3a5d04 (release)) */
 	m_text.Update();
 }
 
 /* @socom-skeleton stub Draw__11CScrollTextFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* release 0x3a5930: deviating; source unchanged; members further (+0x23c, +0x240), GetSpacing and SetTrans one slot further (CRenderableString's GetSpacing), fptosi inline */
 void CScrollText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x3893f0: the words from the node's origin (the zero point through the matrix, VU0 in
@@ -3698,25 +4307,18 @@ void CScrollText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 }
 
 /* @socom-skeleton stub LoadSpec__11CScrollTextFRC11CScrollSpec */
-void CScrollText::LoadSpec(const CScrollSpec &spec)
+/* release 0x3a5920: deviating; empty (jr ra): the window's lines, the wrapping box and the text spec are no longer loaded */
+void CScrollText::LoadSpec(const CScrollSpec &)
 {
 	/* 0x389390: the window's lines, the wrapping box, then the text spec
-	 * (CRenderableString::LoadSpec) */
-	m_displayableLines = spec.m_displayableLines;
-	m_width = spec.m_width;
-	m_spacing = spec.m_spacing;
-	m_height = (s32)spec.m_height;
-	CRenderableString::LoadSpec(spec);
+	 * (CRenderableString::LoadSpec). release: nothing; CScrollSpec::CreateDisplayObj still
+	 * calls it right after SetFont (0x3beeac (release)) */
 }
 
-/* port: stub GetSpacing__12CWrappedTextFv (no owner in the render) */
-float CWrappedText::GetSpacing()
-{
-	/* 0x389380 */
-	return (f32)m_spacing;
-}
+/* In the release GetSpacing__12CWrappedTextFv (0x389380) is removed: its slot +0x78 holds CRenderableString::GetSpacing 0x3a1670 (release), which reads the spacing now kept in the CRenderableString */
 
 /* @socom-skeleton stub Tick__11CScrollTextFf */
+/* release 0x3a5860: deviating; source unchanged; members further (+0x238, +0x240), GetSpacing one slot further */
 void CScrollText::Tick(float dT)
 {
 	/* 0x3892c0: the text eased to the top line at 30 pixels a second. ELF quirk kept: the
@@ -3738,6 +4340,7 @@ void CScrollText::Tick(float dT)
 }
 
 /* @socom-skeleton stub HandlePad__11CScrollTextFPC4CPadi */
+/* release 0x3a57b0: deviating; source unchanged; members further (+0x238, +0x23c), CanHandleInput one slot further */
 bool CScrollText::HandlePad(const CPad *pad, int)
 {
 	/* 0x389210: DOWN scrolls a line down, UP a line up (FALLING). ELF quirk kept: the
@@ -3761,6 +4364,7 @@ bool CScrollText::HandlePad(const CPad *pad, int)
 }
 
 /* @socom-skeleton stub Tick__15CTickerTapeTextFf */
+/* release 0x3a5760: deviating; source unchanged; members +8 (the CRenderableString is 180 bytes) */
 void CTickerTapeText::Tick(float dT)
 {
 	/* 0x3891c0: the tape moves; past half its length (one copy of the text) it starts
@@ -3787,6 +4391,7 @@ void CTickerTapeText::SetString(const char *text)
 }
 
 /* @socom-skeleton stub LoadSpec__15CTickerTapeTextFRC11CTickerSpec */
+/* release 0x3a54d0: deviating; the spec's RIGHT_JUSTIFIED to m_isRightAligned (0x3a5538 (release), CRenderableString::LoadSpec inline); members +8 */
 void CTickerTapeText::LoadSpec(const CTickerSpec &spec)
 {
 	/* 0x388f40: the scroll speed, width and buffer, then the text spec as
@@ -3806,6 +4411,7 @@ C2DVisual::C2DVisual(C2D *object, zdb::CTextureRelocMgr *reloc)
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__17CRenderableStringFP5_zrdr */
+/* release 0x3a53a0: deviating; the calloc's line tag (3760) */
 C2DAnimCmdHdr * CRenderableString::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x388e10: CAPTION "<text>" as an 8-byte timeless command (the text in the current anim's
@@ -3815,7 +4421,7 @@ C2DAnimCmdHdr * CRenderableString::ParseZAnimCmd(_zrdr *reader)
 	if (caption == NULL)
 		return NULL;
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3258);
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3760); /* release line; the prototype's 3258 */
 	cmd->header.timeless = 1;
 	cmd->header.data_size = 8;
 	cmd->m_command_type = GetZAnimCmdType("CAPTION");
@@ -3824,6 +4430,7 @@ C2DAnimCmdHdr * CRenderableString::ParseZAnimCmd(_zrdr *reader)
 }
 
 /* @socom-skeleton stub TickZAnimCmd__17CRenderableStringFP14_zanim_cmd_hdrPfPb */
+/* release 0x3a52f0: deviating; source unchanged; SetString and Update one slot further (C2D's new slot) */
 bool CRenderableString::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *result)
 {
 	/* 0x388d60: the string's one command (type GetUICommandType(NULL) + 1) sets its text
@@ -3895,6 +4502,7 @@ struct _zui_popup_cmd
 };
 
 /* @socom-skeleton stub ParseZAnimCmd__12CPopUpDialogFP5_zrdr */
+/* release 0x3a40b0: deviating; the calloc's line tag (4014); fptosi inline */
 namespace {
 /* port: no symbol - ParseZAnimCmd's state part, inline six times in the ELF (YES and NO:
  * ACTIVE, NORMAL, PRESSED): the state's IMAGE (an anim name; 255 none) and TEXT_COLOR (128
@@ -3979,7 +4587,7 @@ C2DAnimCmdHdr * CPopUpDialog::ParseZAnimCmd(_zrdr *reader)
 	 * CANCELLABLE, PROTECTED, and YESNO: its VALVE (made a type-2 valve now) and the YES / NO
 	 * buttons. ELF quirks kept: the +0x34 byte is cleared and then tested (the YESNO part
 	 * always runs); a missing CAPTION / BACKGROUND is name 0 (the first), not 255 */
-	_zui_popup_cmd* cmd = (_zui_popup_cmd*)_calloc(1, sizeof(_zui_popup_cmd), "zui_2d.cpp", 3512);
+	_zui_popup_cmd* cmd = (_zui_popup_cmd*)_calloc(1, sizeof(_zui_popup_cmd), "zui_2d.cpp", 4014); /* release line (0x3a40f4 (release)); the prototype's 3512 */
 	cmd->hdr.header.timeless = 1;
 	cmd->hdr.header.data_size = sizeof(_zui_popup_cmd);
 	PNT2D point = { 0.0f, 0.0f };
@@ -4079,6 +4687,7 @@ static void PopUpSetButton(C2DButton& button, IPNT2D& pos, IPNT2D& textOffset, c
 }
 
 /* @socom-skeleton stub TickZAnimCmd__12CPopUpDialogFP14_zanim_cmd_hdrPfPb */
+/* release 0x3a34c0: deviating; source unchanged; m_text +0xb0, the members after it +384, the buttons' members +4 */
 bool CPopUpDialog::TickZAnimCmd(_zanim_cmd_hdr *header, float *, bool *)
 {
 	/* 0x387020: the pop-up's one command (any type) fills the dialog: the POPUP node moves to
@@ -4161,6 +4770,7 @@ int CPopUpDialog::GetZAnimCmdType(const char *name)
 }
 
 /* @socom-skeleton stub Render__9C2DVisualFP7CMatrix */
+/* release 0x3a3360: deviating; source unchanged; SetTrans one slot further (C2D's new slot) */
 void C2DVisual::Render(CMatrix *transform)
 {
 	/* 0x386ec0: under a translucent UI node the object's alpha follows the opacity stack
@@ -4204,11 +4814,13 @@ bool IsStickNearCenter(float); /* zui.cpp (0x384670) */
 unsigned char GetStickDir(); /* zui.cpp (0x384820) */
 
 /* @socom-skeleton stub __ct__10CUIMapCtrlFv */
+/* release 0x3a3230: deviating; m_node cleared (new member) */
 CUIMapCtrl::CUIMapCtrl()
 {
 	/* 0x386da0: the C2D part, 30 reset items, no commands. port: the window is zeroed (the
 	 * ELF leaves it until LoadSpec) */
 	m_numCommands = 0;
+	m_node = NULL; /* release: 0x3a333c (release) */
 	m_upperLeft.x = m_upperLeft.y = 0;
 	m_lowerRight.x = m_lowerRight.y = 0;
 }
@@ -4261,7 +4873,13 @@ void CUIMapCtrl::CalcAlternateZoomedPos(CPnt3D *out, const CCorners &corners, co
 	out->z = pos.z;
 }
 
+namespace {
+/* release 0x48e80c: new; the last CUIMapCtrl::Tick's dT (0x3a21f4 (release)), read by HandlePad 0x3a2da4 / 0x3a2e8c (release); guess: the name and a file static */
+f32 s_mapCtrlDT;
+}
+
 /* @socom-skeleton stub HandlePad__10CUIMapCtrlFPC4CPadi */
+/* release 0x3a2b90: deviating; then the right stick zooms the map's node (up: in, as ZOOM_IN at the stick's rate; down or centred: AdjustZoomedPos) */
 bool CUIMapCtrl::HandlePad(const CPad *pad, int)
 {
 	/* 0x386840: every ANIMATIONS item whose button is in its state runs (a DOWN item also
@@ -4317,10 +4935,46 @@ bool CUIMapCtrl::HandlePad(const CPad *pad, int)
 		ran = true;
 	}
 
+	/* In the release: the right stick's y (CPad +0x120 (release)) zooms the node SetNode stored
+	   (0x3a2d78 (release)): above 0 in, by 1 + dT / 2 x the stick, while the scale stays at most
+	   2 (no cover test, as ZOOM_IN); else out, AdjustZoomedPos at the stick's rate (also when
+	   the stick is centred: a rate of 0 keeps the place, after the cover tests). The ELF does
+	   not test m_node: every release map control gets its node from SetNode before input
+	   (CGameMenu::LoadFromDesign). port: a map without a node stops here */
+	if (m_node == NULL)
+		return ran;
+
+	f32 stick = pad->m_RightStick[1];
+
+	if (stick > 0.0f)
+	{
+		f32 cx = 0.5f * (f32)(m_upperLeft.x + m_lowerRight.x);
+		f32 cy = 0.5f * (f32)(m_upperLeft.y + m_lowerRight.y);
+		f32 factor = 1.0f + 0.5f * s_mapCtrlDT * stick;
+		zdb::CNode* node = m_node;
+
+		if (!(factor * node->GetScale() <= 2.0f))
+			return ran;
+
+		const float* translate = node->m_matrix.GetTranslate();
+		CPnt3D pos;
+		pos.x = translate[0];
+		pos.y = translate[1];
+		pos.z = translate[2];
+		pos = LerpPos(factor, cx, cy, pos);
+		node->SetPosition(pos.x, pos.y, pos.z);
+		node->SetScale(factor * node->GetScale());
+	}
+	else
+	{
+		AdjustZoomedPos(-stick, s_mapCtrlDT, m_node);
+	}
+
 	return ran;
 }
 
 /* @socom-skeleton stub LoadSpec__10CUIMapCtrlFRC14CUIMapCtrlSpecP7C2DFontPQ23zdb9CAssetLibPQ23zdb16CTextureRelocMgr */
+/* release 0x3a2a10: deviating; source unchanged; SetMapOffset one slot further (C2D's new slot) */
 void CUIMapCtrl::LoadSpec(const CUIMapCtrlSpec &spec, C2DFont *font, zdb::CAssetLib *, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x3866c0: the window, the items (the menu then has anims), then each element's display
@@ -4445,13 +5099,14 @@ void CUIMapCtrl::OnPan(const CUIMapCtrlAnimCmdHdr &cmd, float dT) const
 }
 
 /* @socom-skeleton stub ParseZAnimCmd__10CUIMapCtrlFP5_zrdr */
+/* release 0x3a2200: deviating; the callocs' line tags only */
 C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 {
 	/* 0x385eb0: PAN (DIRECTION, SPEED, ACCEL, LIMIT: a 24-byte command), else ZOOM_IN or
 	 * ZOOM_OUT (8 bytes); all timeless */
 	if (_zrdr* pan = zrdr_findtag(reader, "PAN"))
 	{
-		CUIMapCtrlAnimCmdHdr* cmd = (CUIMapCtrlAnimCmdHdr*)_calloc(1, 24, "zui_2d.cpp", 4316);
+		CUIMapCtrlAnimCmdHdr* cmd = (CUIMapCtrlAnimCmdHdr*)_calloc(1, 24, "zui_2d.cpp", 4823); /* release line; the prototype's 4316 */
 		cmd->header.timeless = 1;
 		cmd->header.data_size = 24;
 		cmd->m_command_type = GetZAnimCmdType("PAN");
@@ -4483,12 +5138,12 @@ C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 	if (zrdr_findtag(reader, "ZOOM_IN") != NULL)
 	{
 		type = "ZOOM_IN";
-		line = 4344;
+		line = 4851; /* release line; the prototype's 4344 */
 	}
 	else if (zrdr_findtag(reader, "ZOOM_OUT") != NULL)
 	{
 		type = "ZOOM_OUT";
-		line = 4351;
+		line = 4858; /* release line; the prototype's 4351 */
 	}
 	else
 	{
@@ -4502,7 +5157,23 @@ C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 	return cmd;
 }
 
+/* release 0x3a21f0: new; guess: CUIMapCtrl::Tick (name sheet row 187; C2D's slot +0x28 (release) in its table, the prototype used C2D's): keeps the frame time for HandlePad's stick zoom */
+void CUIMapCtrl::Tick(float dT)
+{
+	s_mapCtrlDT = dT;
+}
+
+/* release 0x3a2180: new; guess: CUIMapCtrl::LerpPos (name sheet row 186; static: no this): the point zoomed by t about (x, y): x - t (x - from.x), y - t (y - from.y), from.z */
+CPnt3D CUIMapCtrl::LerpPos(float t, float x, float y, const CPnt3D &from)
+{
+	CPnt3D pos = from;
+	pos.x = x - t * (x - from.x);
+	pos.y = y - t * (y - from.y);
+	return pos;
+}
+
 /* @socom-skeleton stub TickZAnimCmd__10CUIMapCtrlFP14_zanim_cmd_hdrPfPb */
+/* release 0x3a1f60: deviating; ZOOM_OUT moved into AdjustZoomedPos 0x3a1ae0 (release) (rate 1), ZOOM_IN through LerpPos 0x3a2180 (release) */
 bool CUIMapCtrl::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result)
 {
 	/* 0x3858e0: Pan (OnPan); ZOOM_IN scales the node by 1 + dT / 2 about the window's
@@ -4512,32 +5183,32 @@ bool CUIMapCtrl::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result
 	C2DAnimCmdHdr* cmd = reinterpret_cast<C2DAnimCmdHdr*>(header);
 	s32 sub = (s32)cmd->m_command_type - GetUICommandType(NULL);
 
-	if (sub == 1)
+	if (sub == 3)
 	{
-		OnPan(*reinterpret_cast<CUIMapCtrlAnimCmdHdr*>(cmd), *delta);
+		ZAnim.m_CurAnim->Refresh(false);
+		zdb::CNode* node = ZAnim.m_CurAnim->GetNode(cmd->node_ref_index, false);
+		AdjustZoomedPos(1.0f, *delta, node);
 		*result = true;
 		return true;
 	}
 
-	if (sub != 2 && sub != 3)
-		return false;
-
-	ZAnim.m_CurAnim->Refresh(false);
-	zdb::CNode* node = ZAnim.m_CurAnim->GetNode(cmd->node_ref_index, false);
-	f32 cx = 0.5f * (f32)(m_upperLeft.x + m_lowerRight.x);
-	f32 cy = 0.5f * (f32)(m_upperLeft.y + m_lowerRight.y);
-	CPnt3D pos;
-	pos.x = node->m_matrix.m_matrix[3][0];
-	pos.y = node->m_matrix.m_matrix[3][1];
-	pos.z = node->m_matrix.m_matrix[3][2];
-
 	if (sub == 2)
 	{
-		f32 factor = 1.0f + 0.5f * *delta;
+		ZAnim.m_CurAnim->Refresh(false);
+		zdb::CNode* node = ZAnim.m_CurAnim->GetNode(cmd->node_ref_index, false);
+		f32 cx = 0.5f * (f32)(m_upperLeft.x + m_lowerRight.x);
+		f32 cy = 0.5f * (f32)(m_upperLeft.y + m_lowerRight.y);
+		f32 factor = 1.0f + 0.5f * *delta * 1.0f; /* release: the rate 1 as AdjustZoomedPos's */
 
 		if (factor * node->GetScale() <= 2.0f)
 		{
-			node->SetPosition(cx - factor * (cx - pos.x), cy - factor * (cy - pos.y), pos.z);
+			const float* translate = node->m_matrix.GetTranslate();
+			CPnt3D pos;
+			pos.x = translate[0];
+			pos.y = translate[1];
+			pos.z = translate[2];
+			pos = LerpPos(factor, cx, cy, pos);
+			node->SetPosition(pos.x, pos.y, pos.z);
 			node->SetScale(factor * node->GetScale());
 		}
 
@@ -4545,38 +5216,14 @@ bool CUIMapCtrl::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result
 		return true;
 	}
 
-	f32 factor = 1.0f - 0.333330006f /* 0x3eaaaa3b */ * *delta;
-	CPnt3D zoomed;
-	zoomed.x = cx - factor * (cx - pos.x);
-	zoomed.y = cy - factor * (cy - pos.y);
-	zoomed.z = pos.z;
-	f32 scale = factor * node->GetScale();
-
-	if (MapCovers(this, zoomed, scale))
+	if (sub == 1)
 	{
-		node->SetPosition(zoomed.x, zoomed.y, zoomed.z);
-		node->SetScale(scale);
+		OnPan(*reinterpret_cast<CUIMapCtrlAnimCmdHdr*>(cmd), *delta);
 		*result = true;
 		return true;
 	}
 
-	CCorners corners;
-	f32 left = (f32)m_upperLeft.x;
-	f32 right = (f32)m_lowerRight.x;
-	corners.m_upperLeft = IsCovered(left, (f32)m_upperLeft.y, zoomed, scale);
-	corners.m_upperRight = IsCovered(right, (f32)m_upperLeft.y, zoomed, scale);
-	corners.m_lowerLeft = IsCovered(left, (f32)m_lowerRight.y, zoomed, scale);
-	corners.m_lowerRight = IsCovered(right, (f32)m_lowerRight.y, zoomed, scale);
-	CalcAlternateZoomedPos(&zoomed, corners, pos, factor);
-
-	if (MapCovers(this, zoomed, scale))
-	{
-		node->SetPosition(zoomed.x, zoomed.y, zoomed.z);
-		node->SetScale(scale);
-	}
-
-	*result = true;
-	return true;
+	return false;
 }
 
 /* @socom-skeleton stub GetZAnimCmdType__10CUIMapCtrlFPCc */
@@ -4601,6 +5248,46 @@ int CUIMapCtrl::GetZAnimCmdType(const char *name)
 
 	return GetUICommandType(NULL);
 }
+
+/* release 0x3a1ae0: new; guess: CUIMapCtrl::AdjustZoomedPos (name sheet row 185): the prototype ZOOM_OUT of TickZAnimCmd, its zoom step 1 - dT / 3 times a rate (1 from ZOOM_OUT, the stick from HandlePad); kept only when the map still covers the window, else about the anchor the covered corners give (CalcAlternateZoomedPos) when that covers it */
+void CUIMapCtrl::AdjustZoomedPos(float rate, float dT, zdb::CNode *node)
+{
+	f32 factor = 1.0f - 0.333330006f /* 0x3eaaaa3b */ * dT * rate;
+	CPnt3D pos;
+	pos.x = node->m_matrix.m_matrix[3][0];
+	pos.y = node->m_matrix.m_matrix[3][1];
+	pos.z = node->m_matrix.m_matrix[3][2];
+	f32 cx = 0.5f * (f32)(m_upperLeft.x + m_lowerRight.x);
+	f32 cy = 0.5f * (f32)(m_upperLeft.y + m_lowerRight.y);
+	CPnt3D zoomed;
+	zoomed.x = cx - factor * (cx - pos.x);
+	zoomed.y = cy - factor * (cy - pos.y);
+	zoomed.z = pos.z;
+	f32 scale = factor * node->GetScale();
+
+	if (MapCovers(this, zoomed, scale))
+	{
+		node->SetPosition(zoomed.x, zoomed.y, zoomed.z);
+		node->SetScale(scale);
+		return;
+	}
+
+	CCorners corners;
+	f32 left = (f32)m_upperLeft.x;
+	f32 right = (f32)m_lowerRight.x;
+	corners.m_upperLeft = IsCovered(left, (f32)m_upperLeft.y, zoomed, scale);
+	corners.m_upperRight = IsCovered(right, (f32)m_upperLeft.y, zoomed, scale);
+	corners.m_lowerLeft = IsCovered(left, (f32)m_lowerRight.y, zoomed, scale);
+	corners.m_lowerRight = IsCovered(right, (f32)m_lowerRight.y, zoomed, scale);
+	CalcAlternateZoomedPos(&zoomed, corners, pos, factor);
+
+	if (MapCovers(this, zoomed, scale))
+	{
+		node->SetPosition(zoomed.x, zoomed.y, zoomed.z);
+		node->SetScale(scale);
+	}
+}
+
 /* @socom-skeleton stub __ct__8ListItemFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>> */
 ListItem::ListItem(_zrdr *caption, const std::vector<ColumnData *, std::allocator<ColumnData *> > &columns)
 	: m_userData(NULL), m_width(0), m_height(0), m_enabled(true), m_impl(NULL)
@@ -4618,11 +5305,12 @@ bool CListItemTypeImpl::IsEnabled()
 }
 
 /* @socom-skeleton stub __dt__8ListItemFv */
+/* release 0x3a1930: deviating; the free's line tag only */
 ListItem::~ListItem()
 {
 	/* 0x385670: USERDATA and the impl; the two action items are the members' */
 	if (m_userData != NULL)
-		_free(m_userData, "zui_2d.cpp", 4524);
+		_free(m_userData, "zui_2d.cpp", 5064); /* release line (0x3a1958 (release)); the prototype's 4524 */
 
 	m_userData = NULL;
 
@@ -4649,6 +5337,7 @@ CListItemTypeImpl::~CListItemTypeImpl()
 }
 
 /* @socom-skeleton stub __dt__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFv */
+/* release 0x3a17d0: deviating; source unchanged; the string's mixin and font +4 (the C2DString is 140 bytes) */
 namespace {
 CListItemStringTypeImpl::~CListItemStringTypeImpl()
 {
@@ -4664,6 +5353,7 @@ void CListItemTypeImpl::Tick(float)
 }
 
 /* @socom-skeleton stub UpdateUIVar__8C2DClockFP11CUIVariable */
+/* release 0x3a16b0: deviating; source unchanged; the mixin +4 (+0x90), fptosi inline */
 void C2DClock::UpdateUIVar(CUIVariable *var)
 {
 	/* 0x3853f0: the attached variable's seconds (REAL truncated, INTEGER; else 0) as
@@ -4686,12 +5376,19 @@ void C2DClock::UpdateUIVar(CUIVariable *var)
 }
 
 /* port: stub SetMapOffset__17CRenderableStringFii (no owner in the render) */
+/* release 0x3a1680: deviating; source unchanged; m_offset +4 (+0x98, the C2DString is 140 bytes) */
 void CRenderableString::SetMapOffset(int x, int y)
 {
 	/* 0x3853c0: the string's offset from its node */
 	m_offset.x = (f32)x;
 	m_offset.y = (f32)y;
 	m_offset.z = 0.0f;
+}
+
+/* release 0x3a1670: new; guess: CRenderableString::GetSpacing (name sheet row 184; C2DString's slot +0x78 (release)): the line height, m_spacing (+0xb0 (release)); it serves every table of the family, where the prototype had C2DString's (0.0) or the removed CWrappedText / CTeleType overrides */
+float CRenderableString::GetSpacing()
+{
+	return m_spacing;
 }
 
 /* port: stub Tick__17CRenderableStringFf (no owner in the render) */
@@ -4701,6 +5398,7 @@ void CRenderableString::Tick(float dT) /* 0x3853b0 tail-calls C2DString::Tick */
 }
 
 /* port: stub __dt__8C2DClockFv (no owner in the render) */
+/* release 0x3a1570: deviating; source unchanged; the mixin and the members +4 (the C2DString is 140 bytes), the tables' new addresses */
 C2DClock::~C2DClock()
 {
 	/* 0x3852c0: nothing of its own (~CRenderableString inline: the spec font, the UI

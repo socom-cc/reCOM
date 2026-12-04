@@ -4,8 +4,10 @@
  * layer is off (port/compat/libmc.c), so there is no "Your Network Configuration" file to read.
  *
  * Each request completes at once (sceNetcnfifCheck answers 0 = done) with a netcnf error, which is
- * what CNetCnf's states (src/gamez/zNetwork/zNetCnf.cpp) handle: SignalNetCnfError raises the menu's
- * NETCNF_ERROR event with the message, and the state machine goes idle.
+ * what the prototype's CNetCnf states handled (SignalNetCnfError raised the menu's NETCNF_ERROR
+ * event). The release (SCUS-971.34) has neither those states nor this library: since stage 4 the
+ * game source calls none of these functions (zNetCnf.cpp uses the ezNetCnf client,
+ * port/compat/eznetcnf_offline.c); they stay for the prototype's record.
  *   - file requests on mc0: (GetCount, GetList, LoadEntry, AddEntry, DeleteAll): -3, "file open
  *     error" - the configuration file cannot be opened: no memory card in the port;
  *   - work-area requests (AllocWorkarea, GetAddr): -2, "no space for memory" - there is no IOP-side

@@ -46,6 +46,14 @@ int NetClose(void)
     return 0;
 }
 
+/* release: nothing to size offline; 0 as the library answers */
+int NetSetBufferSize(int sendSize, int receiveSize)
+{
+    (void)sendSize;
+    (void)receiveSize;
+    return 0;
+}
+
 int NetTick(void)
 {
     return 0;

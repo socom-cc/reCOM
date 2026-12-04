@@ -80,65 +80,33 @@ CZBroadcastSchedule::CZBroadcastSchedule(unsigned int interval, NetThresholdMeth
 }
 
 /* @socom-skeleton stub zNetInit__9CZNetworkFv */
-void CZNetwork::zNetInit()
-{
-	/* 0x322190: network.rdr: the Medius address and port (Medius on) or the game server's and the
-	 * player's id 0..31 (else 1); then the connection type (default 1, USB Ethernet). ELF quirk
-	 * kept: without Medius a missing server_ip / server_port is copied unchecked */
-	CRdrFile *rdr = zrdr_read("network.rdr", NULL, 0);
-	if (m_bMediusEnabled)
-	{
-		char *s = zrdr_findstring(rdr, "medius_ip");
-		if (s != NULL)
-			strcpy((char *)m_MediusIP, s);
-		s = zrdr_findstring(rdr, "medius_port");
-		if (s != NULL)
-			strcpy((char *)m_MediusPort, s);
-	}
-	else
-	{
-		char *ip = zrdr_findstring(rdr, "server_ip");
-		char *port = zrdr_findstring(rdr, "server_port");
-		strcpy((char *)m_ServerIP, ip);
-		strcpy((char *)m_ServerPort, port);
-		int id;
-		if (zrdr_findint(rdr, "personal_id", &id, 1))
-			m_WorldID = (id >= 0 && id < 32) ? id : 1;
-		else
-			m_WorldID = 1;
-	}
-	int connection = 1;
-	zrdr_findint(rdr, "connection_id", &connection, 1);
-	zrdr_free(rdr);
-	m_connection_type = (MP_CONNECTION)connection;
-}
+/* release: removed; network.rdr is no longer read (its strings @2183..@2189 0x45ac98, 0x45aca8, 0x45acb8, 0x45acc8, 0x45acd8, 0x45ace8, 0x45acf8 are gone): zNetInitEx 0x33ccb0 (release) writes the Medius address and port itself; the game server's address, the world id and the connection type keep their defaults */
 
 /* @socom-skeleton stub IOPRebootHandler__FQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv */
+/* release 0x33d120: deviating; no unreg_handler (the release registers no libnet handler) */
 static bool IOPRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMode, void *)
 {
 	/* 0x322150: the libnet client goes before an IOP reboot */
-	unreg_handler(CNetCnf::libnetCd, CNetCnf::libnetBuffer);
 	libnet_term(CNetCnf::libnetCd);
 	sceSifMExitRpc();
 	return false;
 }
 
 /* @socom-skeleton stub zNetLoadIRX__9CZNetworkFv */
+/* release 0x33cda0: deviating; no early return when loaded; InitFromCombo() without arguments ("mc0:" @2141 0x45ab28 no longer passed); netcnf.irx loaded after inet.irx with the disc's icon files (strings 0x4713d0, 0x4713f0, 0x471400, 0x471420, 0x471430 (release)); no reg_handler */
 bool CZNetwork::zNetLoadIRX()
 {
-	/* 0x321e20 (once): with sound closed, the network modules - from the memory card's network
+	/* 0x321e20: with sound closed, the network modules - from the memory card's network
 	 * configuration (CNetCnf::InitFromCombo) when one is required, else by the connection type
 	 * (inetctl with a configuration file of the disc, ppp for a modem, an986 for USB Ethernet,
 	 * smap for the network adaptor) and libnet - then the voice-chat modules; sound reopened.
-	 * True when the network modules are up */
-	if (gIRXLoaded)
-		return true;
-
+	 * True when the network modules are up. 0x33cda0 (release): every call loads them (the
+	 * prototype returned at once when gIRXLoaded was set) */
 	CSnd::WaitForCDRead();
 	CSnd::Close();
 	if (m_bNetCnfRequired)
 	{
-		gIRXLoaded = CNetCnf::InitFromCombo((char *)"mc0:", -1);
+		gIRXLoaded = CNetCnf::InitFromCombo();
 	}
 	else
 	{
@@ -151,6 +119,16 @@ bool CZNetwork::zNetLoadIRX()
 
 		memcpy(args, s_inetctlArgs, sizeof(args));
 		if (zSysLoadIRX((char *)"run/irx/inet.irx", 0, NULL, true) < 0)
+			return false;
+
+		/* 0x33ce38 (release): netcnf.irx with "icon=<path>" and "iconsys=<path>" (the disc's
+		 * network-configuration icon files). ELF quirk kept: the length given is the two
+		 * sprintf counts, without the two terminators */
+		CFileIO::PS2FileName("RUN/ICONS/NETCNF/SYS_NET.ICO", path, false);
+		int iconLength = sprintf(args, "icon=%s", path);
+		CFileIO::PS2FileName("RUN/ICONS/NETCNF/ICON.SYS", path, false);
+		iconLength += sprintf(args + iconLength + 1, "iconsys=%s", path);
+		if (zSysLoadIRX((char *)"run/irx/netcnf.irx", iconLength, args, true) < 0)
 			return false;
 
 		if (m_connection_type == MP_CONNECTION::USB_MODEM || m_connection_type == MP_CONNECTION::NA_MODEM)
@@ -206,7 +184,6 @@ bool CZNetwork::zNetLoadIRX()
 			return false;
 		sceSifMInitRpc(0);
 		libnet_init(CNetCnf::libnetCd, 2048, 8192, 32);
-		reg_handler(CNetCnf::libnetCd, CNetCnf::libnetBuffer);
 		gIRXLoaded = true;
 	}
 
@@ -217,40 +194,55 @@ bool CZNetwork::zNetLoadIRX()
 }
 
 /* @socom-skeleton stub zNetInitEx__9CZNetworkFv */
+/* release 0x33ccb0: deviating; no zNetInit: the Medius address "socom2002-prod.pdonline.scea.com" and port "10075" written here (0x471380, 0x4713a8 (release)); 30 when the modules do not load or the address cannot be resolved; no lookup after a DME error */
 int CZNetwork::zNetInitEx()
 {
 	/* 0x321d60: the settings, the modules, DME up; the Medius address resolved to a dotted
-	 * address when libinet can */
-	int result = 0;
-	zNetInit();
+	 * address when libinet can. 0x33ccb0 (release): the result 30 when the modules or the lookup
+	 * fail; a DME error is returned without the lookup. Any nonzero result makes the lobby's
+	 * AuxInitNetwork 0x343e84 (release) queue CONNECT_ERROR; DMEinit 0x204588 (release) ignores it */
+	int result = 30;
+	strcpy((char *)m_MediusIP, "socom2002-prod.pdonline.scea.com");
+	strcpy((char *)m_MediusPort, "10075");
 	if (zNetLoadIRX())
 	{
 		result = zNetInitialize();
-		char name[64];
-		unsigned char address[16];
-		char text[256];
-		strncpy(name, (const char *)m_MediusIP, sizeof(name));
-		if (sceInetName2Address(CNetCnf::libnetCd, CNetCnf::libnetBuffer, 0, address, name, 6000, 4) == 0
-			&& sceInetAddress2String(CNetCnf::libnetCd, CNetCnf::libnetBuffer, text, 64, address) == 0)
-			strcpy((char *)m_MediusIP, text);
+		if (result == 0)
+		{
+			char name[64];
+			unsigned char address[16];
+			char text[256];
+			strncpy(name, (const char *)m_MediusIP, sizeof(name));
+			if (sceInetName2Address(CNetCnf::libnetCd, CNetCnf::libnetBuffer, 0, address, name, 6000, 4) == 0
+				&& sceInetAddress2String(CNetCnf::libnetCd, CNetCnf::libnetBuffer, text, 64, address) == 0)
+				strcpy((char *)m_MediusIP, text);
+			else
+				result = 30;
+		}
 	}
 	return result;
 }
 
 /* @socom-skeleton stub zNetInitialize__9CZNetworkFv */
+/* release 0x33cbd0: deviating; application id 97134 (was 10020); NetSetBufferSize(8192, 32768) after NetInitialize; a failure closes DME */
 int CZNetwork::zNetInitialize()
 {
 	/* 0x321ca0: DME up (256 and 10020 in its parameters, the lobby's key pair); this machine's
-	 * address; no object field changed yet */
+	 * address; no object field changed yet. 0x33cbd0 (release): the application id 97134 (part
+	 * A's LOBBY_APPLICATION_ID, zNetMedius.cpp), the message buffer sizes set, and NetClose when
+	 * NetInitialize failed */
 	NetInitializeParams params;
 	NetOutParams out;
 	NetSetDefaultInitializeParams(&params);
-	params.Unknown_08 = 10020;
+	params.Unknown_08 = 97134;
 	params.Unknown_04 = 256;
 	params.KeyPair = theLobby.GetKeyPair();
 	NetInitialize(&params, &out);
+	NetSetBufferSize(8192, 0x8000);
 	if (out.ErrorCode == 0)
 		theNetwork.m_network_init = true;
+	else
+		NetClose();
 	m_MyInternalIP[0] = 0;
 	NetGetMyIpAddress((char *)m_MyInternalIP);
 	memset(m_ObjectFieldUpdate, 0, sizeof(m_ObjectFieldUpdate));
@@ -258,11 +250,13 @@ int CZNetwork::zNetInitialize()
 }
 
 /* @socom-skeleton body zNetUpdate__9CZNetworkFv */
+/* release 0x33c910: deviating; CNetCnf::PollStatus() (0x403f80 (release)) after the lobby / DME update; _free lines 531, 550 */
 int CZNetwork::zNetUpdate()
 {
 	/* 0x3219f0 (every frame): while networked, the queued application messages are sent, the
-	 * lobby (Medius) or DME updated, the delayed fixes run, every object with a changed field gets
-	 * its post-update callback, and the times are read */
+	 * lobby (Medius) or DME updated, the interface's state polled (0x33ca54 (release)), the
+	 * delayed fixes run, every object with a changed field gets its post-update callback, and the
+	 * times are read */
 	int result = 0;
 	if (!m_bNetwork)
 		return 0;
@@ -273,7 +267,7 @@ int CZNetwork::zNetUpdate()
 		{
 			ZNetQueuedMessage *msg = (ZNetQueuedMessage *)*it;
 			zNetSendApplicationMessage(msg->m_class, msg->m_connection, msg->m_client, msg->m_type, msg->m_length, msg->m_data, true);
-			_free(msg, "zNetDme.cpp", 497);
+			_free(msg, "zNetDme.cpp", 531); /* 497 in the prototype */
 		}
 		m_message_list.clear();
 	}
@@ -291,13 +285,14 @@ int CZNetwork::zNetUpdate()
 	{
 		result = NetUpdate();
 	}
+	CNetCnf::PollStatus();
 
 	if (!m_fix_list.empty())
 	{
 		for (std::list<void *>::iterator it = m_fix_list.begin(); it != m_fix_list.end(); ++it)
 		{
 			zRemoteDelayedAction((CZNetwork::TypeRTimeFixStruct *)*it);
-			delete (CZNetwork::TypeRTimeFixStruct *)*it; /* port: the ELF frees the new'd fix with _free */
+			delete (CZNetwork::TypeRTimeFixStruct *)*it; /* port: the ELF frees the new'd fix with _free (line 550; 516 in the prototype) */
 		}
 		m_fix_list.clear();
 	}
@@ -325,10 +320,17 @@ int CZNetwork::zNetUpdate()
 }
 
 /* @socom-skeleton stub zNetTick__9CZNetworkFv */
+/* release 0x33c8b0: deviating; NetTick's error goes to theLobby.RecoverFromNetError; with Medius the lobby is ticked */
 int CZNetwork::zNetTick()
 {
-	/* 0x3219e0 */
-	return NetTick();
+	/* 0x3219e0 (was a tail call of NetTick). 0x33c8b0 (release): a nonzero error is handed to the
+	 * lobby's recovery, and with Medius on the lobby ticks here too */
+	int result = NetTick();
+	if (result != 0)
+		theLobby.RecoverFromNetError(result);
+	if (m_bMediusEnabled)
+		theLobby.Tick();
+	return result;
 }
 
 /* @socom-skeleton stub AddToFixList__9CZNetworkFPQ29CZNetwork18TypeRTimeFixStruct */
@@ -339,6 +341,7 @@ void CZNetwork::AddToFixList(CZNetwork::TypeRTimeFixStruct *fix)
 }
 
 /* @socom-skeleton stub zNetClose__9CZNetworkFv */
+/* release 0x33c7d0: deviating; then CNetCnf::CloseInterface() (0x404010 (release)) takes the interface down */
 void CZNetwork::zNetClose()
 {
 	/* 0x321900 */
@@ -347,6 +350,7 @@ void CZNetwork::zNetClose()
 		NetClose();
 		m_network_init = false;
 		m_bConnected = false;
+		CNetCnf::CloseInterface();
 	}
 }
 
@@ -437,10 +441,11 @@ int CZNetwork::zNetGetValidGameClientCount()
 }
 
 /* @socom-skeleton stub zNetConnect__9CZNetworkFPFiiPCc_vPFiiPCc_v */
+/* release 0x33c4f0: deviating; a failed NetConnect is disconnected (NetDisconnect of its connection) */
 int CZNetwork::zNetConnect(void (*connectCallback)(int, int, const char *), void (*disconnectCallback)(int, int, const char *))
 {
 	/* 0x321630: the game server (the lobby's game connection); connected when NetConnect
-	 * answers 0, not joined yet */
+	 * answers 0, not joined yet. 0x33c4f0 (release): on an error the connection is dropped */
 	NetConnectParams params;
 	NetOutParams out;
 	NetSetDefaultConnectParams(&params);
@@ -451,7 +456,9 @@ int CZNetwork::zNetConnect(void (*connectCallback)(int, int, const char *), void
 	params.Unknown_bc = 0;
 	NetConnect(&params, &out);
 	m_GameConnectionIndex = out.ConnectionIndex;
-	if (out.ErrorCode == 0)
+	if (out.ErrorCode != 0)
+		NetDisconnect(out.ConnectionIndex);
+	else
 		m_bConnected = true;
 	m_bJoined = false;
 	return out.ErrorCode;
@@ -470,6 +477,7 @@ int CZNetwork::zNetJoin(void (*joinCallback)(int, int), void (*leaveCallback)(in
 }
 
 /* @socom-skeleton stub zNetLeaveAndDisconnect__9CZNetworkFv */
+/* release 0x33c410: deviating; the defaults are 14 objects and no data stream (were 12 and 2) */
 void CZNetwork::zNetLeaveAndDisconnect()
 {
 	/* 0x321550: the session left (disconnected when that worked), the defaults back */
@@ -480,8 +488,8 @@ void CZNetwork::zNetLeaveAndDisconnect()
 		NetDisconnect(m_GameConnectionIndex);
 		m_bConnected = false;
 	}
-	m_NetObjectCount = 12;
-	m_DataStreamCount = 2;
+	m_NetObjectCount = 14;
+	m_DataStreamCount = 0;
 	m_bSessionMaster = false;
 	m_SealIndex = 0;
 	m_TerrIndex = 0;
@@ -489,6 +497,7 @@ void CZNetwork::zNetLeaveAndDisconnect()
 }
 
 /* @socom-skeleton stub zNetSendApplicationMessage__9CZNetworkFciiiiPUcb */
+/* release 0x33c300: deviating; _malloc line 936 */
 void CZNetwork::zNetSendApplicationMessage(char messageClass, int connection, int client, int type, int length, unsigned char *data, bool now)
 {
 	/* 0x321440: sent at once, or queued (a copy) for the next zNetUpdate */
@@ -497,7 +506,7 @@ void CZNetwork::zNetSendApplicationMessage(char messageClass, int connection, in
 		NetSendApplicationMessage(messageClass, connection, client, type, length, data);
 		return;
 	}
-	ZNetQueuedMessage *msg = (ZNetQueuedMessage *)_malloc(length + 23, "zNetDme.cpp", 856);
+	ZNetQueuedMessage *msg = (ZNetQueuedMessage *)_malloc(length + 23, "zNetDme.cpp", 936); /* 856 in the prototype */
 	msg->m_class = messageClass;
 	msg->m_connection = connection;
 	msg->m_client = client;

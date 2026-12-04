@@ -35,6 +35,7 @@
 #include "gamez/zValve/zvalve.h" /* CValve (Serialize) */
 
 /* @socom-skeleton stub Destroy__11CUIVariableFv */
+/* release 0x3bd530: deviating; the attached list is emptied (its size 0) but keeps its storage (was swapped with an empty one) */
 void CUIVariable::Destroy()
 {
 	/* 0x39ebc0: detach every object (from the front again after each one that was
@@ -50,7 +51,7 @@ void CUIVariable::Destroy()
 		it = attached ? m_attached_items.begin() : it + 1;
 	}
 
-	std::vector<UIVarMixin*>().swap(m_attached_items);
+	m_attached_items.clear(); /* 0x3bd5b0 (release); the prototype swapped it with an empty one */
 
 	if (!packed)
 		DeleteChildren();
@@ -63,10 +64,11 @@ void CUIVariable::Destroy()
 }
 
 /* @socom-skeleton stub DetachAll__11CUIVariableFv */
+/* release 0x3bd400: deviating; the attached list is emptied (its size 0) but keeps its storage (was swapped with an empty one) */
 void CUIVariable::DetachAll()
 {
 	/* 0x39ea70: as Destroy's first half (UIVarMixin::DetachUIVar inline), then the list's
-	 * storage is released */
+	 * storage is released (in the release only emptied) */
 	for (std::vector<UIVarMixin*>::iterator it = m_attached_items.begin(); !m_attached_items.empty() && it != m_attached_items.end(); )
 	{
 		UIVarMixin* item = *it;
@@ -77,7 +79,7 @@ void CUIVariable::DetachAll()
 		it = attached ? m_attached_items.begin() : it + 1;
 	}
 
-	std::vector<UIVarMixin*>().swap(m_attached_items);
+	m_attached_items.clear(); /* 0x3bd508 (release); the prototype swapped it with an empty one */
 }
 
 /* @socom-skeleton body Set__11CUIVariableFP5_zrdr */
@@ -130,11 +132,12 @@ CUIVariable * CUIVariable::operator=(const char *value)
 }
 
 /* @socom-skeleton stub Format__11CUIVariableFP5_zrdrPci */
+/* release 0x3bcfb0: deviating; an array's elements follow each other without the " \n" after each (the string @2370 0x462980 is gone) */
 char * CUIVariable::Format(_zrdr *value, char *buffer, int size)
 {
 	/* 0x39e610: a value as text - an integer "%d" and a real "%f" (each needs 16 bytes), a
-	 * string when it fits, an array element by element, each followed by " \n". Other
-	 * types leave the buffer as it is. */
+	 * string when it fits, an array element by element, each followed by " \n" (not in the
+	 * release). Other types leave the buffer as it is. */
 	switch (value->type)
 	{
 	case ZRDR_INTEGER:
@@ -148,6 +151,7 @@ char * CUIVariable::Format(_zrdr *value, char *buffer, int size)
 		break;
 
 	case ZRDR_STRING:
+		/* release 0x4798f8: deviating; @2369, the empty format "" (the same bytes; 8 bytes of room in the release) */
 		if (value->string == NULL)
 			sprintf(buffer, "");
 		else if (strlen(value->string) + 2 < (u32)size)
@@ -161,7 +165,7 @@ char * CUIVariable::Format(_zrdr *value, char *buffer, int size)
 			{
 				s32 used = strlen(buffer);
 				Format(value->Get(i), buffer + used, size - used);
-				strcat(buffer, " \n");
+				/* release: removed; the strcat of " \n" (@2370, 0x462980) after each element */
 			}
 		}
 		break;

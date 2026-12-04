@@ -127,7 +127,7 @@ Names brought to the user's decisions on 2026-12-04 (rows 66, 67).
   "STICK_INERTIA") with the stick in its +0x8 member; InitSystemTuners builds the sensitivity,
   inertia and dead-zone tuners twice, one set per stick (+8 = 0: 0x3c15e4, 0x3c167c, 0x3c1714;
   +8 = 1: 0x3c17b0, 0x3c184c, 0x3c18e8 (release)); the sensitivity and dead-zone tuners per stick
-  are owed too.
+  are owed too. Done (zUI part B, stage4-zUI-b.md).
 - **gamez/zAnim**: UIStoreOptions' read of the inertia (zInput.md names it a GetAcceleration site;
   the port source has no such call there).
 - **gamez/zSeal**: CSealCtrl's OnMissionStart / OnMissionEnd stay virtual at +0x5c / +0x60;

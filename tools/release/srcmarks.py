@@ -241,6 +241,34 @@ class Tree:
                 self.copies[(rel, number)] = [number]
                 last = (key, number, number)
         self._includers: dict[str, set[str]] | None = None
+        self._new_members: dict[str, set[str]] | None = None
+
+    def new_members(self) -> dict[str, set[str]]:
+        """name -> classes of the member functions src/ defines under a `release 0x...: new` mark.
+
+        A new function has no prototype symbol, so the function map cannot say that its name is
+        live; a removed member of another class with the same name is not what its calls mean.
+        """
+        if self._new_members is None:
+            found: dict[str, set[str]] = {}
+            definition = re.compile(r"([A-Za-z_]\w*)\s*(?:<[^;{}()]*>)?\s*::\s*(~?[A-Za-z_]\w*)\s*\(")
+            for rel in self.files:
+                if not rel.startswith("src/") or ": new" not in self.text(rel):
+                    continue
+                lines = self.lines(rel)
+                for number, line in enumerate(lines):
+                    mark = MARK.match(line)
+                    if not mark or mark.group(2) != "new":
+                        continue
+                    for later in lines[number + 1:number + 9]:
+                        if later.lstrip().startswith(("/*", "*", "//")) or not later.strip():
+                            continue
+                        match = definition.search(later)
+                        if match:
+                            found.setdefault(match.group(2), set()).add(match.group(1))
+                        break
+            self._new_members = found
+        return self._new_members
 
     def text(self, rel: str) -> str:
         if rel not in self._text:
@@ -393,6 +421,11 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     if others:
         if not cls:
             notes.append(f"{symbol}: the name {name} is shared with {others[0]}; its uses are not checked")
+        return
+    elsewhere = sorted(tree.new_members().get(name, set()) - {cls.rsplit("::", 1)[-1].split("<", 1)[0]}) if cls else []
+    if elsewhere:
+        notes.append(f"{symbol}: removed; the release's new {elsewhere[0]}::{name} has the same name, "
+                     "so unqualified uses are not checked")
         return
     bare = re.compile(r"(?<![\w~:])" + re.escape(name) + r"\s*\(" if not name.startswith("~")
                       else r"(?<![\w:])" + re.escape(name) + r"\s*\(")

@@ -195,7 +195,7 @@ CShutdownState::Init (0x432780 (release)) does not shut down: after the same IOP
   `friend int main` / "main reads m_skip" comments in zgame.h and fts_state.h are stale (main no
   longer reads it).
 - **gamez/zUI** (`zui.cpp`): CGameMenu::SwitchMenu calls Reboot (0x39ca10 (release)); something
-  there uses theGame's CShutdownState (0x48f0d4 (release)).
+  there uses theGame's CShutdownState (0x48f0d4 (release)). Done (zUI part B: REBOOT and SHUTDOWN).
 - **gamez/zNetwork** (`zNetMedius.cpp`): uses theGame's CRebootState (0x48f0dc (release)).
 - **Apps/FTS/hud**: CHUD::StatusLine is removed (its compile fixes go with it).
 

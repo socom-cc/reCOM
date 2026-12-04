@@ -60,10 +60,12 @@ typedef struct sceNetcnfifData
     int p4[5];
 } sceNetcnfifData;
 
-/* The result of a request (sceNetcnfifGetResult): CNetCnf's states read `data` (the count, the
- * entry or a negative netcnf error, SignalNetCnfError 0x401270) and `addr` (the IOP work area,
- * sceNetcnfifGetAddr; the GetAddr states read +0xc). The 784-byte stack copies in the ELF fit the
- * SDK's member list; only `data` and `addr` are relied on. */
+/* The result of a request (sceNetcnfifGetResult): the prototype's CNetCnf states read `data` (the
+ * count, the entry or a negative netcnf error, SignalNetCnfError 0x401270) and `addr` (the IOP work
+ * area, sceNetcnfifGetAddr; the GetAddr states read +0xc). The 784-byte stack copies in the ELF fit
+ * the SDK's member list; only `data` and `addr` were relied on. The release (SCUS-971.34) has no
+ * states and no sceNetcnfif library; the game source keeps only sceNetcnfifData (CNetCnf::m_combo)
+ * and sceNetcnfifList from this header. */
 typedef struct sceNetcnfifArg
 {
     int data;                 /* +0x0 */

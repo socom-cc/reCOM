@@ -91,6 +91,7 @@ const char * CScrollSpec::GetType()
 }
 
 /* @socom-skeleton stub __dt__11CScrollSpecFv */
+/* release 0x3c0570: deviating; source unchanged; the CWrapSpec part's two new arrow names destroyed (the port's member destructors) */
 CScrollSpec::~CScrollSpec()
 {
 	/* 0x3a1a40: nothing of its own (the text spec part) */
@@ -253,6 +254,7 @@ CDlgObjSpec * CImageSpec::Copy()
 }
 
 /* @socom-skeleton stub Copy__9CTextSpecFv */
+/* release 0x3bf5b0: deviating; source unchanged; the inline copy takes the new RIGHT_JUSTIFIED byte too */
 CDlgObjSpec * CTextSpec::Copy()
 {
 	/* 0x3a0a90: new (36 bytes) + the memberwise copy */
@@ -260,6 +262,7 @@ CDlgObjSpec * CTextSpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__9CTextSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* release 0x3bf540: deviating; source unchanged; a CRenderableString is 180 bytes (was 172, zui.h) */
 C2D * CTextSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x3a0a20: a CRenderableString in the menu's font, then the spec */
@@ -270,6 +273,7 @@ C2D * CTextSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 }
 
 /* @socom-skeleton stub Copy__8CTtySpecFv */
+/* release 0x3bf400: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
 CDlgObjSpec * CTtySpec::Copy()
 {
 	/* 0x3a08f0: new (60 bytes) + the memberwise copy */
@@ -277,6 +281,7 @@ CDlgObjSpec * CTtySpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__8CTtySpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* release 0x3bf350: deviating; source unchanged; the inline CTeleType constructor's tables (the mixin's +0x80) and no longer clears m_pause (+0x480 (release); port: still 0, zui.h) */
 C2D * CTtySpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x3a0840: a CTeleType (1168 bytes, constructed inline) in the dialog font */
@@ -287,6 +292,7 @@ C2D * CTtySpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 }
 
 /* @socom-skeleton stub Copy__9CWrapSpecFv */
+/* release 0x3bf1b0: deviating; source unchanged; 88 bytes (was 48): the copy takes the RIGHT_JUSTIFIED byte and the arrows' names, places and sizes too */
 CDlgObjSpec * CWrapSpec::Copy()
 {
 	/* 0x3a0720: new (48 bytes) + the memberwise copy (a CTextSpec part in the ELF) */
@@ -294,16 +300,23 @@ CDlgObjSpec * CWrapSpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
-C2D * CWrapSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
+/* release 0x3bf0c0: deviating; a CWrappedText is 560 bytes (was 184; its inline constructor clears the new words and builds the two arrow bitmaps, zui.h); LoadSpec takes the relocator for the arrows' textures */
+C2D * CWrapSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x3a0690: a CWrappedText (height -1) in the menu font, loaded from this spec */
 	CWrappedText* text = new CWrappedText();
 	text->SetFont(font);
-	text->LoadSpec(*this);
+	text->LoadSpec(*this, reloc); /* 0x3bf17c (release): LoadSpec 0x3af970 (release) */
 	return text;
 }
 
+/* release 0x3bef30: new; CWrapSpec::CWrapSpec(CWrapSpec &) (guess: the name; compiler-made, out of line: the CDlgObjSpec part with the UI variable spec through 0x3bd8b0 (release), the CTextSpec part inline with the RIGHT_JUSTIFIED byte, then the CWrapSpec table and +0x24 .. +0x58, 88 bytes; only caller CScrollSpec::Copy 0x3beef8 (release)); the port's implicit copy, no source */
+
+/* In the release the prototype's compiler-made CTextSpec copy constructor (0x3a0520, no fence)
+ * is removed: inlined in every CTextSpec-family Copy; the port's implicit copies serve */
+
 /* @socom-skeleton stub Copy__11CScrollSpecFv */
+/* release 0x3beed0: deviating; source unchanged; 92 bytes (was 52): the CWrapSpec part through its out-of-line copy constructor (0x3bef30 (release), with the arrows), DISPLAYABLELINES at +0x58 */
 CDlgObjSpec * CScrollSpec::Copy()
 {
 	/* 0x3a04a0: new (52 bytes) + the memberwise copy */
@@ -311,6 +324,7 @@ CDlgObjSpec * CScrollSpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__11CScrollSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* release 0x3bee40: deviating; source unchanged; a CScrollText is 592 bytes (was 204): its CWrappedText part through CWrappedText's out-of-line constructor (0x1d69c0 (release), zAnim's row), its own members 376 bytes further (zui.h); LoadSpec is empty in the release (zui_2d.cpp) */
 C2D * CScrollSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x3a03f0: a CScrollText in the menu font, loaded from this spec */
@@ -357,6 +371,7 @@ C2D * CHandlerButtonSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr 
 }
 
 /* @socom-skeleton stub Copy__14CUIListBoxSpecFv */
+/* release 0x3be7f0: deviating; source unchanged; 220 bytes (was 216): the copy takes the new SPEED (+0xd8) too */
 CDlgObjSpec * CUIListBoxSpec::Copy()
 {
 	/* 0x39fdb0: new (216 bytes) + the memberwise copy: the column and row pointers are shared
@@ -365,6 +380,7 @@ CDlgObjSpec * CUIListBoxSpec::Copy()
 }
 
 /* @socom-skeleton stub Copy__14CSliderBarSpecFv */
+/* release 0x3be750: deviating; source unchanged; 252 bytes (was 248): the copy takes the new CENTER_VALUE (+0xf4) too, NUM_INTERVALS at +0xf8 */
 CDlgObjSpec * CSliderBarSpec::Copy()
 {
 	/* 0x39fd20: new (248 bytes) + CButtonSpec(CButtonSpec &) + the own members */
@@ -386,6 +402,7 @@ CDlgObjSpec * CCheckBoxSpec::Copy()
 }
 
 /* @socom-skeleton stub Copy__11CTickerSpecFv */
+/* release 0x3be4e0: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
 CDlgObjSpec * CTickerSpec::Copy()
 {
 	/* 0x39fac0: new (48 bytes) + the memberwise copy */
@@ -393,6 +410,7 @@ CDlgObjSpec * CTickerSpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__11CTickerSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* release 0x3be450: deviating; source unchanged; a CTickerTapeText is 196 bytes (was 188), its members 8 further (zui.h) */
 C2D * CTickerSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x39fa30: a CTickerTapeText in the menu font, loaded from this spec */

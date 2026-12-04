@@ -108,7 +108,7 @@ Definitions and declarations deleted; the fences stay with their `release: remov
 - **Apps/FTS/state** (`st_menu.cpp`): the IOP reboot handler (0x396330 (release)) calls
   `CMemCard::ReInit()` (0x39635c (release)).
 - The UI callers of Init / Uninit: CGameMenu::LoadFromDesign also calls them in the release
-  (small-2.md; zUI).
+  (small-2.md; zUI). Done (zUI part B: USES_MEMCARD).
 
 ## Behaviour risks for stage 5
 

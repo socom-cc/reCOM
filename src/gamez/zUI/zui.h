@@ -259,12 +259,12 @@ public:
 class CTextSpec : public CDlgObjSpec
 {
 public:
-	CTextSpec(_zrdr* reader); /* port: __ct__9CTextSpecFP5_zrdr 0x399fe0, stub in zui_spec.cpp */
-	std::string m_caption;
+	CTextSpec(_zrdr* reader); /* port: __ct__9CTextSpecFP5_zrdr 0x399fe0, stub in zui_spec.cpp */	std::string m_caption;
 	std::string m_font;
 	bool m_hasFont;
 	f32 m_scale;
 	bool m_hCentered;
+	bool m_rightJustified; /* release: new member; +0x12 (MW, after HCENTERED +0x11), RIGHT_JUSTIFIED: set by the reader ctor 0x3b8698 (release), which clears HCENTERED for it (HCENTERED clears it); copied by the copy ctor; the LoadSpec functions copy it to C2DString::m_isRightAligned (0x3ae888 (release)); guess: the name */
 	PNT3D m_color;
 	/* @socom-skeleton decl 9CTextSpec */
 public:
@@ -364,18 +364,22 @@ public:
 class CWrapSpec : public CTextSpec
 {
 public:
-	/* port: no out-of-line ctor (inline in GetObjectSpec and GetControlSpec's SCROLLINGTEXT) */
-	CWrapSpec(_zrdr* reader) : CTextSpec(reader), m_width(0.0f), m_spacing(10), m_height(-1.0f)
-	{
-		zrdr_findreal(reader, "WIDTH", &m_width, 1);
-		zrdr_findint(reader, "SPACING", &m_spacing, 1);
-		zrdr_findreal(reader, "HEIGHT", &m_height, 1);
-	}
+	/* In the prototype inline in GetObjectSpec and GetControlSpec's SCROLLINGTEXT; in the release
+	   out of line (0x3b8bf0 (release), zui_spec.cpp), GetObjectSpec still inlines it */
+	CWrapSpec(_zrdr* reader);
 	f32 m_width;    /* +0x24 WIDTH: line width */
 	s32 m_spacing;  /* +0x28 SPACING (10): line height */
 	f32 m_height;   /* +0x2c HEIGHT (-1: none) */
+	/* In the release: new members (the reader ctor 0x3b8bf0 (release); CWrappedText::LoadSpec 0x3afaec (release)); guess: the names */
+	std::string m_upArrowTexture;   /* release: new member; +0x30 UP_ARROW TEXTURE */
+	std::string m_downArrowTexture; /* release: new member; +0x34 DOWN_ARROW TEXTURE */
+	IPNT2D m_upArrowOffset;         /* release: new member; +0x38 UP_ARROW OFFSET */
+	IPNT2D m_upArrowSize;           /* release: new member; +0x40 UP_ARROW SIZE */
+	IPNT2D m_downArrowOffset;       /* release: new member; +0x48 DOWN_ARROW OFFSET */
+	IPNT2D m_downArrowSize;         /* release: new member; +0x50 DOWN_ARROW SIZE */
 	/* @socom-skeleton decl 9CWrapSpec */
 public:
+	/* release 0x3b8b30: deviating; source unchanged; the two new arrow names destroyed (152 -> 192 bytes; the port's implicit member destructors) */
 	virtual ~CWrapSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -486,13 +490,14 @@ public:
 	CSaferStr m_font;                       /* +0xc FONT */
 	CSaferStr m_background;                 /* +0x10 BACKGROUND FILENAME */
 	CSaferStr m_unused14;                   /* +0x14 port: unproven use - constructed, not read by LoadFromRdr */
-	bool m_useMpeg;                         /* +0x18 BACKGROUND TYPE MPEG (IMAGE clears) */
+	u8 m_useMpeg;                           /* +0x18 BACKGROUND TYPE MPEG (IMAGE clears). release: retyped; a byte 0 IMAGE, 1 MPEG, 2 the new MPEG_LOOPING (LoadFromRdr 0x3b75e0 / 0x3b7600 (release)); LoadFromDesign runs a movie for 1 or 2 (0x39ef14 (release)) */
 	CSaferStr m_script;                     /* +0x1c SCRIPT_LIBRARY */
 	std::vector<ActionItem> m_animations;   /* +0x20 ANIMATIONS (16-byte ActionItem) */
 	std::vector<CDesignDlgObj> m_controls;  /* +0x2c CONTROLS */
 	std::vector<CDesignDlgObj> m_objects;   /* +0x38 OBJECTS */
 	std::vector<CDlgDesignModel> m_models;  /* +0x44 */
 	bool m_fontlib;                         /* +0x50 cleared by NOFONTLIB */
+	bool m_usesMemcard;                     /* release: new member; +0x51 USES_MEMCARD (LoadFromRdr 0x3b7500 (release)): LoadFromDesign calls CMemCard::Init for it (0x39e3cc (release)); the ctor leaves it unset (port: false); guess: the name */
 };
 
 extern CUIVarManager theUIVarManager;
@@ -534,7 +539,21 @@ public:
 		NETCNF_ERROR = 29,
 		MP_MEDIUS_JOIN_ROOM_FAILURE = 30,
 		MP_PLAYER_IS_LEADER = 31,
-		MP_CLAN_DISBANDED = 32
+		MP_CLAN_DISBANDED = 32,
+		/* In the release: twelve new events, by their names in ParseButtonAnim 0x39d394 .. 0x39d4d4
+		   (release) (the numbers are the release's; ONFOCUS is 41) */
+		MP_INVALID_PASSWORD = 33,
+		MP_PLAYER_ALREADY_INVITED = 34,
+		MP_PLAYER_LOGGED_IN = 35,
+		MP_FILTER_FAILURE = 36,
+		MP_GAME_NAME_EXISTS = 37,
+		LOADED_FROM_MEMCARD = 38,
+		SLIDER_MOVED = 39,
+		ONSCROLL = 40,
+		ONFOCUS = 41,
+		USBKBD_ENTER = 42,
+		MP_BANNED_FROM_GAME = 43,
+		ON_UPDATE_UIVAR = 44
 	};
 	enum ACTION_TYPE { ACTION_TYPE_BUTTON = 0, ACTION_TYPE_EVENT = 1 }; /* DWARF: 1-byte enum */
 	/* DWARF ActionItem (16 bytes) */
@@ -583,13 +602,17 @@ public:
 #if defined(ZUI_H_PART_A) && !defined(ZUI_H_PART_B) && !defined(SOCOM_ZUI_MIXIN_ONLY)
 #define ZUI_H_PART_B
 /* @socom-skeleton decl 17CRenderableString */
+/* release 0x48b570: deviating; __vt__17CRenderableString: C2D's new slot +0x20, the later slots one further; +0x78 GetSpacing 0x3a1670 (release) (was C2DString's); the mixin's table +0x80 (this-offset -140, was -136) */
 class CRenderableString : public C2DString, public UIVarMixin
 {
 public:
-	/* no DWARF; layout from the ctor (0x391d50), LoadSpec (0x390fb0) and Draw (0x391b20) */
-	C2DFont* m_alternateFont;   /* +0x90: the spec's own FONT */
-	CPnt3D m_offset;            /* +0x94: drawn at the node matrix applied to this point */
-	CPnt3D m_specColor;         /* +0xa0: the spec COLOR */
+	/* no DWARF; layout from the ctor (0x391d50), LoadSpec (0x390fb0) and Draw (0x391b20).
+	   release: 180 bytes (was 172; operator new 0x3b2c78 (release)): the mixin at +0x8c and
+	   these members 4 bytes further (the C2DString is 140 bytes), and m_spacing is new */
+	C2DFont* m_alternateFont;   /* +0x90: the spec's own FONT (+0x94 in the release) */
+	CPnt3D m_offset;            /* +0x94: drawn at the node matrix applied to this point (+0x98 in the release) */
+	CPnt3D m_specColor;         /* +0xa0: the spec COLOR (+0xa4 in the release) */
+	f32 m_spacing;              /* release: new member; +0xb0, the line height GetSpacing returns (CWrappedText's SPACING, CTeleType's, CPopUpDialog's 20): it replaces CWrappedText's +0xb0 and CTeleType's +0x3cc; cleared by the ctor 0x3afdfc (release); guess: the name */
 	virtual ~CRenderableString();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual void Tick(float);
@@ -601,9 +624,11 @@ public:
 	virtual void Update();
 	CRenderableString();
 	void LoadSpec(const CTextSpec &);
+	virtual float GetSpacing(); /* release 0x3a1670 (new): C2DString's slot +0x78 (release) in every table of the family; guess: the name (name sheet row 184) */
 };
 /* @socom-skeleton end 17CRenderableString */
 /* @socom-skeleton decl 8C2DClock */
+/* release 0x48abe0: deviating; __vt__8C2DClock: C2D's new slot +0x20, the later slots one further; +0x78 CRenderableString::GetSpacing 0x3a1670 (release) */
 class C2DClock : public CRenderableString
 {
 public:
@@ -612,11 +637,14 @@ public:
 };
 /* @socom-skeleton end 8C2DClock */
 /* @socom-skeleton decl 10C2DCounter */
+/* release 0x48b690: deviating; __vt__10C2DCounter: C2D's new slot +0x20, the later slots one further; +0x78 CRenderableString::GetSpacing 0x3a1670 (release) */
 class C2DCounter : public CRenderableString
 {
 public:
 	/* port: no out-of-line symbol; inlined in CCounterSpec::CreateDisplayObj (0x3994e0,
-	 * 196 bytes). No DWARF: member names are the port's. */
+	 * 196 bytes). No DWARF: member names are the port's.
+	 * release: 204 bytes (0x3b7868 (release)); every member 8 bytes further (+0xb4 .. +0xc8),
+	 * the CRenderableString being 180 bytes */
 	C2DCounter(f32 start, bool isDuration, f32 end, s32 target)
 		: m_startTime(start), m_isDuration(isDuration), m_endTime(end), m_target(target),
 		  m_elapsed(0.0f), m_shown(-1) {}
@@ -634,6 +662,7 @@ public:
 };
 /* @socom-skeleton end 10C2DCounter */
 /* @socom-skeleton decl 9C2DVisual */
+/* release 0x48ada0: deviating; __vt__9C2DVisual: CVisual's Write slot is gone (zVisual), Get2DVisual one slot earlier (+0x1c); the source needs nothing */
 class C2DVisual : public zdb::CVisual
 {
 public:
@@ -646,6 +675,7 @@ public:
 };
 /* @socom-skeleton end 9C2DVisual */
 /* @socom-skeleton decl 9CCheckBox */
+/* release 0x48b060: deviating; __vt__9CCheckBox: C2D's new slot +0x20, the later slots one further (the mixin's table +0x6c) */
 class CCheckBox : public C2DButton, public UIVarMixin
 {
 public:
@@ -694,6 +724,7 @@ public:
 /* One OPTIONS entry of a cycle button. No DWARF; 192 bytes (new in CCycleButtonSpec's ctor
  * 0x3952e0, its ctor inline); its own vtable (__vt__9CycleItem: only the dtor). The spec makes
  * them; the button made from the spec shows one at a time and deletes them. */
+/* release 0x48b760: deviating; __vt__9CycleItem (zui_spec.cpp's unit): C2D's new slot +0x20, the later slots one further */
 class CycleItem : public CPlainBmp
 {
 public:
@@ -703,6 +734,7 @@ public:
 	virtual ~CycleItem() {} /* 0x39aca0 (emitted in zui_spec.cpp's unit; no fence): m_picture,
 	                         * m_action, then the CPlainBmp part (DetachUIVar(NULL) 0x39ad24) */
 };
+/* release 0x48af80: deviating; __vt__12CCycleButton: C2D's new slot +0x20, the later slots one further */
 class CCycleButton : public C2DButton
 {
 public:
@@ -747,11 +779,13 @@ public:
 	unsigned __int128 *_pSavedPacket;
 	unsigned int _uSavedQwc;
 	zdb::CTexPalette *_pSavedPalette;
+	zdb::CTexHandle *_pLastTexHandle; /* release: new member; +0x1c (32 bytes, was 28: g_relocDblBuf 0x572960 (release)), the texture PreGetSprPacket uploaded last: the same one again is not uploaded again (0x39c37c (release)); CMenuState::Tick clears it after each buffer Load (0x395d20 / 0x395dbc (release)); guess: the name */
 	virtual void PreGetSprPacket(zdb::CTexHandle *);
 	virtual void TakeDrawPacket(unsigned __int128 *, unsigned int);
 };
 /* @socom-skeleton end 23CDblBufTextureRelocator */
 /* @socom-skeleton decl 13CHProgressBar */
+/* release 0x48b0e0: deviating; __vt__13CHProgressBar: C2D's new slot +0x20, the later slots one further (the mixin's table +0x60) */
 class CHProgressBar : public CPlainBmp
 {
 public:
@@ -770,6 +804,7 @@ public:
 };
 /* @socom-skeleton end 13CHProgressBar */
 /* @socom-skeleton decl 14CHandlerButton */
+/* release 0x48b260: deviating; __vt__14CHandlerButton: C2D's new slot +0x20, the later slots one further */
 class CHandlerButton : public C2DButton
 {
 public:
@@ -804,6 +839,7 @@ public:
 };
 /* @socom-skeleton end 18CHandlerButtonSpec */
 /* @socom-skeleton decl 11CRadioStrip */
+/* release 0x48aff0: deviating; __vt__11CRadioStrip: C2D's new slot +0x20, the later slots one further */
 class CRadioStrip : public C2DButton
 {
 public:
@@ -857,7 +893,7 @@ public:
 	{
 		zrdr_findint(reader, "DISPLAYABLELINES", &m_displayableLines, 1);
 	}
-	s32 m_displayableLines;  /* +0x30 DISPLAYABLELINES */
+	s32 m_displayableLines;  /* +0x30 DISPLAYABLELINES (+0x58 in the release, after CWrapSpec's arrows) */
 	virtual ~CScrollSpec();
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -865,6 +901,7 @@ public:
 };
 /* @socom-skeleton end 11CScrollSpec */
 /* @socom-skeleton decl 12CWrappedText */
+/* release 0x48b4d0: deviating; __vt__12CWrappedText (owner zui_cleanup.cpp's unit): C2D's new slot +0x20, the later slots one further; its own Tick (+0x28), ParseZAnimCmd, TickZAnimCmd, GetZAnimCmdType (+0x50 .. +0x58: 0x3af170, 0x3aefe0, 0x3aee80 (release)); +0x78 CRenderableString::GetSpacing (its own GetSpacing is removed) */
 class CWrappedText : public CRenderableString
 {
 public:
@@ -872,23 +909,54 @@ public:
 	 * CRenderableString per word (with its trailing spaces) in the object's own C2D list;
 	 * Draw lays the words out in lines of m_width. port: no out-of-line ctor - GetPopUp
 	 * (0x1d6100) and CreateDisplayObj (0x3a06d8) set only m_height = -1 inline; the port
-	 * also zeroes m_width and m_spacing. */
-	CWrappedText() : m_width(0.0f), m_spacing(0), m_height(-1) {}
-	f32 m_width;      /* +0xac spec WIDTH: line width (pixels) */
-	s32 m_spacing;    /* +0xb0 spec SPACING: line height (GetSpacing) */
-	s32 m_height;     /* +0xb4 spec HEIGHT (-1: none): above 0, a scissor box, and the last lines stay in it */
+	 * also zeroes m_width and m_spacing.
+	 * release: 560 bytes (operator new 0x3bf0e8 (release)), 16-aligned (the two CPlainBmp
+	 * members): a scroll position and two scroll arrows are new, set from the spec's
+	 * UP_ARROW / DOWN_ARROW (LoadSpec 0x3af970 (release)), drawn by Draw, moved by the new
+	 * Scroll_Up / Scroll_Down commands. Its ctor is out of line in the release (0x1d69c0
+	 * (release), emitted in zanim_menu.cpp's unit): m_height -1, the words +0xbc .. +0xc8
+	 * cleared, the arrows constructed; the port also zeroes m_width and the arrows' places. */
+	CWrappedText() : m_width(0.0f), m_height(-1), m_unknownBC(0), m_scroll(0.0f), m_downTex(NULL), m_upTex(NULL)
+	{
+		m_downOffset.x = m_downOffset.y = m_downSize.x = m_downSize.y = 0;
+		m_upOffset.x = m_upOffset.y = m_upSize.x = m_upSize.y = 0;
+	}
+	f32 m_width;      /* +0xac spec WIDTH: line width (pixels) (+0xb4 in the release) */
+	/* In the release s32 m_spacing (+0xb0) is removed (release: removed member): the spacing is CRenderableString::m_spacing (+0xb0 (release), a float) */
+	s32 m_height;     /* +0xb4 spec HEIGHT (-1: none): above 0, a scissor box, and the last lines stay in it (+0xb8 in the release) */
+	s32 m_unknownBC;            /* release: new member; +0xbc, cleared by the ctor 0x1d6a04 (release), read nowhere in zUI; port: unproven use */
+	f32 m_scroll;               /* release: new member; +0xc0, how far the text is scrolled up (pixels): Scroll_Up / Scroll_Down move it a line (TickZAnimCmd 0x3af038 (release)), Draw 0x3aeacc (release) draws the words that much higher; guess: the name */
+	zdb::CTexHandle* m_downTex; /* release: new member; +0xc4, the spec's DOWN_ARROW TEXTURE (LoadSpec 0x3afb10 (release)) */
+	zdb::CTexHandle* m_upTex;   /* release: new member; +0xc8, UP_ARROW TEXTURE (0x3afafc (release)) */
+	IPNT2D m_downOffset;        /* release: new member; +0xcc, DOWN_ARROW OFFSET (from the text's origin) */
+	IPNT2D m_downSize;          /* release: new member; +0xd4, DOWN_ARROW SIZE */
+	IPNT2D m_upOffset;          /* release: new member; +0xdc, UP_ARROW OFFSET */
+	IPNT2D m_upSize;            /* release: new member; +0xe4, UP_ARROW SIZE */
+	CPlainBmp m_upArrow;        /* release: new member; +0xf0, shown while the text is scrolled down (Draw 0x3aecbc (release)); pulsing (period 1) */
+	CPlainBmp m_downArrow;      /* release: new member; +0x190, shown while lines are below the box (Draw 0x3aed7c (release)); pulsing (period 1) */
 	virtual ~CWrappedText();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual void SetString(const char *);
-	virtual float GetSpacing();
-	void LoadSpec(const CWrapSpec &);
+	/* In the release GetSpacing__12CWrappedTextFv is removed (CRenderableString::GetSpacing serves the family) */
+	void LoadSpec(const CWrapSpec &, zdb::CTextureRelocMgr *); /* release: the relocator for the arrows' textures is new (0x3af970 (release)) */
+	virtual void Tick(float);                                  /* release 0x3aef80 (new) */
+	virtual bool TickZAnimCmd(_zanim_cmd_hdr *, float *, bool *); /* release 0x3aefe0 (new) */
+	virtual C2DAnimCmdHdr * ParseZAnimCmd(_zrdr *);            /* release 0x3af170 (new) */
+	virtual int GetZAnimCmdType(const char *);                 /* release 0x3aee80 (new) */
 };
 /* @socom-skeleton end 12CWrappedText */
 /* @socom-skeleton decl 12CPopUpDialog */
 /* no DWARF; 2544 bytes (new in CMenuStack::GetPopUp 0x1d6080). Layout from GetPopUp, Load
  * (0x389770), Draw (0x3897f0), HandlePad (0x389b10), TickZAnimCmd (0x387020) and the dtor
  * (0x1d4090); member names are the port's (from the command's reader keys). The menu shows
- * it on its "POPUP" foreplane node; one command (CPopUpDialog::TickZAnimCmd) fills it. */
+ * it on its "POPUP" foreplane node; one command (CPopUpDialog::TickZAnimCmd) fills it.
+ * release: 2928 bytes (new in GetPopUp 0x1d6828 (release)): m_text is at +0xb0 (the 16-aligned
+ * CWrappedText of 560 bytes) and every member after it 384 bytes further (m_font +0x2e0,
+ * m_c2d170 +0x2f4, m_child +0x310, m_valve +0x314, m_selection +0x318, m_cancellable +0x31d,
+ * m_yes +0x320, m_yesPos +0x730, m_no +0x740, m_noPos +0xb50, m_protected +0xb60); no member
+ * is new or gone. */
+/* its table __vt__12CPopUpDialog 0x48af00 (release) is zAnim's data row (zanim_menu.cpp):
+ * C2D's new slot +0x20, the later slots one further */
 class CPopUpDialog : public CPlainBmp
 {
 public:
@@ -934,11 +1002,15 @@ public:
 };
 /* @socom-skeleton end 12CPopUpDialog */
 /* @socom-skeleton decl 11CScrollText */
+/* release 0x48ae60: deviating; __vt__11CScrollText: C2D's new slot +0x20, the later slots one further; CWrappedText's new ParseZAnimCmd / TickZAnimCmd / GetZAnimCmdType (+0x50 .. +0x58) and CRenderableString::GetSpacing (+0x78) inherited */
 class CScrollText : public CWrappedText
 {
 public:
 	/* no DWARF; 204 bytes (CScrollSpec::CreateDisplayObj 0x3a03f0 constructs it inline);
-	 * layout from LoadSpec (0x389390), Tick (0x3892c0), HandlePad (0x389210), Draw (0x3893f0) */
+	 * layout from LoadSpec (0x389390), Tick (0x3892c0), HandlePad (0x389210), Draw (0x3893f0).
+	 * release: 592 bytes (0x3bee58 (release)); its members 376 bytes further with the
+	 * CWrappedText (+0x234, +0x238, +0x23c, +0x240); CreateDisplayObj 0x3bee8c (release) clears
+	 * all four, and LoadSpec is empty: nothing of the spec reaches the object */
 	CScrollText() : m_unusedBC(false), m_topLine(0), m_displayableLines(0), m_scroll(0.0f) {}
 	bool m_unusedBC;          /* +0xbc cleared by the ctor; no reader seen */
 	s32 m_topLine;            /* +0xc0 the line at the top: UP / DOWN move it */
@@ -952,23 +1024,27 @@ public:
 };
 /* @socom-skeleton end 11CScrollText */
 /* @socom-skeleton decl 10CSliderBar */
+/* release 0x48b160: deviating; __vt__10CSliderBar: C2D's new slot +0x20, the later slots one further; +0x28 its own Tick 0x3a8510 (release) (was C2DButton's) */
 class CSliderBar : public C2DButton, public UIVarMixin
 {
 public:
 	/* no DWARF; 1248 bytes (CSliderBarSpec::CreateDisplayObj 0x3962f0 constructs it inline:
 	 * value 0.5, no knob texture, 10 intervals). Layout from LoadSpec (0x38c0a0), Draw
 	 * (0x38bc50), HandlePad (0x38baf0) and the dtor (0x393c70); names from the spec keys. */
-	CSliderBar() : m_value(0.5f), m_knobTex(NULL), m_intervals(10)
+	CSliderBar() : m_value(0.5f), m_knobTex(NULL), m_centerValue(0.5f), m_intervals(10), m_repeatTimer(0.0f)
 	{
 		m_knobSize.x = m_knobSize.y = 0;
 	}
 	f32 m_value;                  /* +0x418: 0..1, the knob along the bar (a REAL UI variable) */
 	zdb::CTexHandle* m_knobTex;   /* +0x41c KNOB_TEXTURE */
 	IPNT2D m_knobSize;            /* +0x420 KNOB_SIZE */
+	f32 m_centerValue;            /* release: new member; +0x428 (padding in the prototype), the spec's CENTER_VALUE (LoadSpec 0x3a8c2c (release)): the variable's value shown at the bar's middle; UpdateUIVar and HandlePad map the variable's 0..center..1 onto the knob's 0..0.5..1; the inline ctor sets 0.5 (CSliderBarSpec::CreateDisplayObj 0x3b440c (release)); guess: the name */
 	CPlainBmp m_knob;             /* +0x430 the knob image */
 	s32 m_intervals;              /* +0x4d0 NUM_INTERVALS: a LEFT / RIGHT step is 1/100 of this */
+	f32 m_repeatTimer;            /* release: new member; +0x4d4 (in the prototype's tail padding; still 1248 bytes), time since LEFT / RIGHT last moved the knob: Tick 0x3a8700 (release) adds dT, a press clears it, a held LEFT / RIGHT steps again past 0.4 s (HandlePad 0x3a81ec (release)); the inline ctor leaves it unset (port: 0); guess: the name */
 	virtual ~CSliderBar();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
+	virtual void Tick(float); /* release 0x3a8510 (new) */
 	virtual bool HandlePad(const CPad *, int);
 	virtual C2DAnimCmdHdr * ParseZAnimCmd(_zrdr *);
 	virtual bool TickZAnimCmd(_zanim_cmd_hdr *, float *, bool *);
@@ -985,6 +1061,7 @@ public:
 	 * spec plus the knob. No DWARF: names from the reader keys. */
 	CSliderBarSpec(_zrdr* reader) : CButtonSpec(reader)
 	{
+		m_centerValue = 0.5f; /* release: new (0x3b8954 (release)) */
 		m_intervals = 10;
 		zrdr_findint(reader, "NUM_INTERVALS", &m_intervals, 1);
 
@@ -996,10 +1073,12 @@ public:
 		m_knobSize.x = 0;
 		m_knobSize.y = 0;
 		zrdr_findIPNT2D(reader, "KNOB_SIZE", &m_knobSize);
+		zrdr_findreal(reader, "CENTER_VALUE", &m_centerValue, 1); /* release: new (GetControlSpec 0x3b8a04 (release); 0.5 set first, 0x3b8954) */
 	}
 	std::string m_knobTexture;  /* +0xe8 KNOB_TEXTURE */
 	IPNT2D m_knobSize;          /* +0xec KNOB_SIZE */
-	s32 m_intervals;            /* +0xf4 NUM_INTERVALS (10) */
+	f32 m_centerValue;          /* release: new member; +0xf4 CENTER_VALUE (0.5 by default), copied to CSliderBar::m_centerValue by LoadSpec; guess: the name */
+	s32 m_intervals;            /* +0xf4 NUM_INTERVALS (10) (+0xf8 in the release) */
 	virtual ~CSliderBarSpec();
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -1007,29 +1086,34 @@ public:
 };
 /* @socom-skeleton end 14CSliderBarSpec */
 /* @socom-skeleton decl 9CTeleType */
+/* release 0x48b3b0: deviating; __vt__9CTeleType: C2D's new slot +0x20, the later slots one further; +0x78 CRenderableString::GetSpacing 0x3a1670 (release) (its own is removed) */
 class CTeleType : public CRenderableString
 {
 public:
 	/* no DWARF; layout (1168 bytes) from CTtySpec::CreateDisplayObj (0x3a0840), LoadSpec
 	 * (0x3906e0), SetString (0x390640), Tick (0x38fe80) and Draw (0x390920).
-	 * port: no out-of-line ctor in the ELF - CreateDisplayObj constructs it inline. */
-	CTeleType() : m_sound(NULL), m_pause(0.0f) {}
-	char m_text[768];      /* +0xac the whole text, typed into the string a character at a time */
-	f32 m_cursorPhase;     /* +0x3ac cursor pulse angle (radians) */
-	s32 m_textLength;      /* +0x3b0 strlen(m_text) */
-	s32 m_index;           /* +0x3b4 next character of m_text to type */
-	s32 m_reset3b8;        /* +0x3b8 only zeroed (SetString); no reader seen */
-	f32 m_interval;        /* +0x3bc spec INTERVAL */
-	f32 m_maxLength;       /* +0x3c0 spec MAXLENGTH (0 means 100000) */
-	s32 m_maxHeight;       /* +0x3c4 spec MAXHEIGHT */
-	f32 m_advance;         /* +0x3c8 typing distance accumulated on this line */
-	f32 m_spacing;         /* +0x3cc spec SPACING (GetSpacing) */
-	f32 m_pulseRate;       /* +0x3d0 spec PULSERATE (0 means 1) */
-	f32 m_lineStart;       /* +0x3d4 string length where this line started */
+	 * port: no out-of-line ctor in the ELF - CreateDisplayObj constructs it inline.
+	 * release: still 1168 bytes (0x3bf370 (release)): the members up to m_lineStart are 8
+	 * bytes further (the 180-byte CRenderableString), less the spacing, which went to the
+	 * base; the cursor stays at +0x3e0; the sound is gone (the typing sound is zui.cpp's
+	 * g_pTtySound, played by PlayCountSound), so the last two members are 4 bytes nearer. */
+	CTeleType() : m_pause(0.0f) {}
+	char m_text[768];      /* +0xac the whole text, typed into the string a character at a time (+0xb4 in the release) */
+	f32 m_cursorPhase;     /* +0x3ac cursor pulse angle (radians) (+0x3b4 in the release) */
+	s32 m_textLength;      /* +0x3b0 strlen(m_text) (+0x3b8) */
+	s32 m_index;           /* +0x3b4 next character of m_text to type (+0x3bc) */
+	s32 m_reset3b8;        /* +0x3b8 only zeroed (SetString); no reader seen (+0x3c0) */
+	f32 m_interval;        /* +0x3bc spec INTERVAL (+0x3c4) */
+	f32 m_maxLength;       /* +0x3c0 spec MAXLENGTH (0 means 100000) (+0x3c8) */
+	s32 m_maxHeight;       /* +0x3c4 spec MAXHEIGHT (+0x3cc) */
+	f32 m_advance;         /* +0x3c8 typing distance accumulated on this line (+0x3d0) */
+	/* In the release f32 m_spacing (+0x3cc, spec SPACING) is removed (release: removed member): CRenderableString::m_spacing (+0xb0 (release)) holds it, LoadSpec 0x3ae088 (release) */
+	f32 m_pulseRate;       /* +0x3d0 spec PULSERATE (0 means 1) (+0x3d4) */
+	f32 m_lineStart;       /* +0x3d4 string length where this line started (+0x3d8) */
 	CPlainBmp m_cursor;    /* +0x3e0 the cursor block (untextured) */
-	CSnd* m_sound;         /* +0x480 the menu TELETYPE sound */
-	f32 m_pause;           /* +0x484 seconds left of a #P pause */
-	bool m_showCursor;     /* +0x488 !spec NOCURSOR */
+	/* In the release CSnd* m_sound (+0x480, the menu TELETYPE sound looked up by LoadSpec) is removed (release: removed member): Tick plays PlayCountSound instead (0x3ad7a4 (release)) */
+	f32 m_pause;           /* +0x484 seconds left of a #P pause (+0x480 in the release) */
+	bool m_showCursor;     /* +0x488 !spec NOCURSOR (+0x484 in the release) */
 	virtual ~CTeleType();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual void Tick(float);
@@ -1037,15 +1121,17 @@ public:
 	virtual bool TickZAnimCmd(_zanim_cmd_hdr *, float *, bool *);
 	virtual int GetZAnimCmdType(const char *);
 	virtual void SetString(const char *);
-	virtual float GetSpacing();
+	/* In the release GetSpacing__9CTeleTypeFv is removed (CRenderableString::GetSpacing, the same slot) */
 	void LoadSpec(const CTtySpec &);
 };
 /* @socom-skeleton end 9CTeleType */
 /* @socom-skeleton decl 15CTickerTapeText */
+/* release 0x48adc0: deviating; __vt__15CTickerTapeText: C2D's new slot +0x20, the later slots one further; +0x78 CRenderableString::GetSpacing 0x3a1670 (release) */
 class CTickerTapeText : public CRenderableString
 {
 public:
-	/* no DWARF; 188 bytes (CTickerSpec::CreateDisplayObj 0x39fa30 constructs it inline) */
+	/* no DWARF; 188 bytes (CTickerSpec::CreateDisplayObj 0x39fa30 constructs it inline).
+	 * release: 196 bytes (0x3be468 (release)); every member 8 bytes further (+0xb4 .. +0xc0) */
 	CTickerTapeText() : m_scrollSpeed(0.0f), m_width(0.0f), m_scroll(0.0f), m_buffer(0.0f) {}
 	f32 m_scrollSpeed;  /* +0xac SCROLLSPEED */
 	f32 m_width;        /* +0xb0 WIDTH */
@@ -1063,12 +1149,15 @@ public:
 class ColumnData
 {
 public:
-	ColumnData() : m_type(1), m_position(0), m_length(0), m_width(0), m_topOffset(0) {} /* inline (0x396eec) */
+	/* In the release: 28 bytes (new 0x3b4f94 (release)); both new members cleared inline */
+	ColumnData() : m_type(1), m_position(0), m_length(0), m_width(0), m_topOffset(0), m_rightJustified(false), m_scale(0.0f) {} /* inline (0x396eec) */
 	u8 m_type;        /* +0x0 1 text (default), 0 IMAGE, 2 TIMED_TEXT */
 	s32 m_position;   /* +0x4 POSITION: x in the row */
 	s32 m_length;     /* +0x8 IMAGE LENGTH */
 	s32 m_width;      /* +0xc IMAGE WIDTH */
 	s32 m_topOffset;  /* +0x10 TOP_OFFSET: y in the row */
+	bool m_rightJustified; /* release: new member; +0x14 RIGHT_JUSTIFIED (0x3b50f8 (release)): the column's strings right-aligned at POSITION; guess: the name */
+	f32 m_scale;           /* release: new member; +0x18 SCALE (0 without it, 0x3b5138 (release)): the column's strings' own scale; guess: the name */
 };
 
 class CListItemTypeImpl; /* zui_2d.cpp: what a list item shows (a string, an image, columns) */
@@ -1080,6 +1169,7 @@ class ListItem;
  * UpdateUIVar (0x38d8a0) and the dtor (0x38de90); names from the spec's reader keys.
  * RTTI (0x461a80): CPlainBmp is the only base; its UIVarMixin part (+0x80) is the one
  * LoadSpec attaches (0x38e360 / 0x38e65c) and the variable's dependents reach. */
+/* release 0x48b1e0: deviating; __vt__10CUIListBox: C2D's new slot +0x20, the later slots one further (the mixin's table +0x60) */
 class CUIListBox : public CPlainBmp
 {
 public:
@@ -1088,10 +1178,10 @@ public:
 	 * colours, margins, spacing and textures to LoadSpec; zeroed here too */
 	CUIListBox() : m_font(NULL), m_leftMargin(0), m_topMargin(0), m_spacing(0), m_selOffset(0),
 		m_scroll(0.0f), m_topRow(0), m_ownFont(NULL), m_scale(0.0f), m_pressedTime(0.0f),
-		m_highlightAlpha(50), m_reloc(NULL), m_noSelect(false), m_autoScroll(false), m_padHog(false),
+		m_highlightAlpha(80) /* release: 80 (CreateDisplayObj 0x3b45dc (release)); the prototype's 50 */, m_reloc(NULL), m_noSelect(false), m_autoScroll(false), m_padHog(false),
 		m_normalTex(NULL), m_pressedTex(NULL), m_activeTex(NULL), m_highlightTex(NULL), m_activeBgTex(NULL),
 		m_seqDelay(0.0f), m_seqInterval(0.0f), m_activeTime(0.0f), m_glowMin(0.0f), m_glowMax(0.0f),
-		m_glowTime(0.0f), m_downTex(NULL), m_upTex(NULL), m_selection(0), m_numCommands(0)
+		m_glowTime(0.0f), m_repeatTimer(0.0f), m_speed(60.0f), m_downTex(NULL), m_upTex(NULL), m_selection(0), m_numCommands(0)
 	{
 		m_activeRange[0] = m_activeRange[1] = 0.0f;
 		m_activeBgOffset.x = m_activeBgOffset.y = m_activeBgSize.x = m_activeBgSize.y = 0;
@@ -1138,9 +1228,14 @@ public:
 	f32 m_glowMin;                       /* +0x174 the glow now (0: none) */
 	f32 m_glowMax;                       /* +0x178 */
 	f32 m_glowTime;                      /* +0x17c */
-	zdb::CTexHandle* m_downTex;          /* +0x180 DOWN_ARROW TEXTURE */
-	zdb::CTexHandle* m_upTex;            /* +0x184 UP_ARROW TEXTURE */
-	s32 m_selection;                     /* +0x188 the selected row */
+	f32 m_repeatTimer;                   /* release: new member; +0x180, time since UP / DOWN last moved the selection: Tick adds dT (0x3aae70 (release)), a new press clears it, a held UP / DOWN moves again past 0.4 s (HandlePad 0x3aa800 (release)); the ctor leaves it unset (port: 0); guess: the name */
+	f32 m_speed;                         /* release: new member; +0x184, the spec's SPEED (60 by default; LoadSpec 0x3abb44, the inline ctor 0x3b466c (release)): the rows' least scroll speed in Tick (was 60); guess: the name */
+	zdb::CTexHandle* m_downTex;          /* +0x180 DOWN_ARROW TEXTURE (+0x188 in the release) */
+	zdb::CTexHandle* m_upTex;            /* +0x184 UP_ARROW TEXTURE (+0x18c in the release) */
+	s32 m_selection;                     /* +0x188 the selected row (+0x190 in the release) */
+	/* In the release the images and the anims below are 16 bytes further (the 16-aligned images
+	   after the two new words): +0x1a0, +0x240, +0x2e0, +0x380, +0x420, +0x600; 1552 bytes
+	   (CreateDisplayObj 0x3b4558 (release)) */
 	CPlainBmp m_highlight;               /* +0x190 the highlight bar */
 	CPlainBmp m_activeBg;                /* +0x230 shown while the list is active */
 	CPlainBmp m_upArrow;                 /* +0x2d0 shown while rows are scrolled off above */
@@ -1159,6 +1254,9 @@ public:
 	virtual void UpdateUIVar(CUIVariable *);
 	virtual void SetPressed();
 	void LoadSpec(const CUIListBoxSpec &, zdb::CTexHandle *, zdb::CTextureRelocMgr *);
+	bool SelectPrev();                 /* release 0x3a9f20 (new) */
+	bool SelectNext();                 /* release 0x3aa1f0 (new) */
+	s32 IsItemVisible(const char *);   /* release 0x3aaa20 (new); called by zNetwork 0x34a7b0 (release) */
 };
 /* @socom-skeleton end 10CUIListBox */
 /* @socom-skeleton decl 14CUIListBoxSpec */
@@ -1200,6 +1298,7 @@ public:
 	f32 m_seqInterval;                     /* +0xc8 SEQUENCE_INTERVAL (0) */
 	f32 m_activeRange[2];                  /* +0xcc ACTIVE_COLOR RANGE */
 	f32 m_activeTime;                      /* +0xd4 ACTIVE_COLOR TIME */
+	f32 m_speed;                           /* release: new member; +0xd8 SPEED (60 without it; the reader ctor 0x3b5c30 (release)); guess: the name */
 	virtual ~CUIListBoxSpec();
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -1208,6 +1307,7 @@ public:
 };
 /* @socom-skeleton end 14CUIListBoxSpec */
 /* @socom-skeleton decl 10CUIMapCtrl */
+/* release 0x48ad40: deviating; __vt__10CUIMapCtrl: +0x20 its SetNode 0x3b1760 (release) (C2D's new slot), the later slots one further; +0x28 its own Tick 0x3a21f0 (release) (was C2D's) */
 class CUIMapCtrl : public C2D
 {
 public:
@@ -1219,6 +1319,7 @@ public:
 	s32 m_numCommands;          /* +0x1fc */
 	IPNT2D m_upperLeft;         /* +0x200 UPPERLEFT: the window (scissor) */
 	IPNT2D m_lowerRight;        /* +0x208 LOWERRIGHT */
+	zdb::CNode* m_node;         /* release: new member; +0x210 (532 bytes, CreateDisplayObj 0x3b2e70 (release)): the menu node carrying the map, stored by SetNode 0x3b1760 (release), cleared by the ctor 0x3a333c (release); HandlePad zooms it with the right stick; guess: the name */
 	virtual ~CUIMapCtrl();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual bool HandlePad(const CPad *, int);
@@ -1230,6 +1331,10 @@ public:
 	void LoadSpec(const CUIMapCtrlSpec &, C2DFont *, zdb::CAssetLib *, zdb::CTextureRelocMgr *);
 	bool IsCovered(float, float, const CPnt3D &, float) const; /* port: bool (the skeleton had void; v0) */
 	void OnPan(const CUIMapCtrlAnimCmdHdr &, float) const;
+	virtual void SetNode(zdb::CNode *node);                  /* release 0x3b1760 (new): C2D's new slot +0x20 */
+	virtual void Tick(float);                                /* release 0x3a21f0 (new) */
+	void AdjustZoomedPos(float rate, float dT, zdb::CNode *node); /* release 0x3a1ae0 (new) */
+	static CPnt3D LerpPos(float t, float x, float y, const CPnt3D &from); /* release 0x3a2180 (new; no this) */
 };
 /* @socom-skeleton end 10CUIMapCtrl */
 /* @socom-skeleton decl 14CUIMapCtrlSpec */
@@ -1273,6 +1378,10 @@ inline CGameDlgDesign::CGameDlgDesign()
     /* 0x380e10: empty vectors and strings */
     m_useMpeg = false;
     m_fontlib = true; /* port: unproven - the ctor leaves +0x50 unset; LoadFromRdr always writes it */
+    m_usesMemcard = false; /* port: the release's ctor leaves +0x51 unset too; LoadFromRdr always writes it (0x3b7500 (release)) */
 }
+
+void LoadTtySound(); /* zui.cpp, new in the release (0x39fe90 (release)): CMenuState::Init and its IOP reboot handler call it */
+void UpdateSystemTuners(); /* zui_tuner.cpp, new in the release (0x3c08d0 (release)): UIStoreOptions (zAnim) calls it */
 
 #endif

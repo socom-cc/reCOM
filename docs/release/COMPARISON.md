@@ -57,23 +57,23 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 6324 | 2915 | 47 | 574 | 420 | 1257392 | 1708380 | 24272 | 131788 | 83644 |
-| authored (by prototype classification) | 3771 | 2560 | 0 | 0 | 234 | 690728 | 1548056 | 0 | 0 | 50272 |
-| authored, with new functions placed in authored modules | 3771 | 2560 | 0 | 443 | 234 | 690728 | 1548056 | 0 | 107780 | 50272 |
+| all functions | 6324 | 2918 | 45 | 573 | 419 | 1257392 | 1708048 | 23996 | 132396 | 83848 |
+| authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 445 | 235 | 690728 | 1547656 | 0 | 108252 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
-289 pairs are out of order relative to the order anchors (`moved`).
+290 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 3771 | 2560 | 0 | 0 | 234 | 690728 | 1548056 | 0 | 0 | 50272 |
-| provider: SCE | 687 | 28 | 4 | 0 | 82 | 105132 | 5408 | 568 | 0 | 13016 |
-| provider: Medius | 593 | 115 | 0 | 0 | 78 | 68320 | 62776 | 0 | 0 | 15364 |
+| authored | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
+| provider: SCE | 687 | 32 | 2 | 0 | 80 | 105132 | 5596 | 292 | 0 | 12860 |
+| provider: Medius | 593 | 115 | 0 | 0 | 78 | 68320 | 62656 | 0 | 0 | 15364 |
 | provider: speech middleware | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 574 | 0 | 0 | 0 | 0 | 131788 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 573 | 0 | 0 | 0 | 0 | 132396 | 0 |
 | provider: newlib | 65 | 85 | 42 | 0 | 5 | 31152 | 26216 | 22604 | 0 | 792 |
 | compiler-generated | 141 | 33 | 0 | 0 | 3 | 20404 | 9756 | 0 | 0 | 932 |
 | provider: MSL | 175 | 0 | 0 | 0 | 0 | 37496 | 0 | 0 | 0 | 0 |
@@ -98,10 +98,10 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zSeal | 451 | 746 | 0 | 164 | 44 | 87464 | 520508 | 0 | 47020 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 24 | 8 | 21276 | 163064 | 0 | 9900 | 10200 |
-| gamez/zUI | 308 | 198 | 0 | 24 | 5 | 59952 | 118044 | 0 | 6424 | 416 |
+| gamez/zUI | 308 | 197 | 0 | 25 | 6 | 59952 | 117644 | 0 | 6824 | 776 |
 | gamez/zFTS | 186 | 171 | 0 | 37 | 5 | 21988 | 76460 | 0 | 5684 | 376 |
-| gamez/zNetwork | 156 | 138 | 0 | 12 | 89 | 23080 | 56576 | 0 | 2452 | 21628 |
-| (provider: Medius) | 593 | 115 | 0 | 19 | 78 | 68320 | 62776 | 0 | 2020 | 15364 |
+| gamez/zNetwork | 156 | 138 | 0 | 13 | 89 | 23080 | 56576 | 0 | 2524 | 21628 |
+| (provider: Medius) | 593 | 115 | 0 | 19 | 78 | 68320 | 62656 | 0 | 2140 | 15364 |
 | gamez/zAI | 398 | 50 | 0 | 11 | 8 | 116580 | 50452 | 0 | 3532 | 2140 |
 | (provider: newlib) | 65 | 85 | 42 | 3 | 5 | 31152 | 26216 | 22604 | 272 | 792 |
 | (provider: libptt) | 7 | 57 | 0 | 0 | 5 | 1188 | 42436 | 0 | 0 | 628 |
@@ -112,7 +112,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zGrid | 47 | 30 | 0 | 2 | 0 | 8948 | 24112 | 0 | 376 | 0 |
 | gamez/zParticle | 91 | 21 | 0 | 5 | 0 | 15456 | 22856 | 0 | 1620 | 0 |
 | Apps/FTS/state | 57 | 42 | 0 | 8 | 10 | 9576 | 21484 | 0 | 536 | 1224 |
-| (provider: SCE) | 687 | 28 | 4 | 34 | 82 | 105132 | 5408 | 568 | 3700 | 13016 |
+| (provider: SCE) | 687 | 32 | 2 | 31 | 80 | 105132 | 5596 | 292 | 3588 | 12860 |
 | gamez/zVisual | 147 | 28 | 0 | 21 | 3 | 32500 | 13784 | 0 | 7320 | 220 |
 | gamez/zTwoD | 89 | 46 | 0 | 5 | 1 | 13084 | 17812 | 0 | 1744 | 112 |
 | gamez/zSound | 80 | 58 | 0 | 8 | 0 | 9860 | 18012 | 0 | 1188 | 0 |
@@ -124,8 +124,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 0 | 8800 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 8728 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
 | gamez/zMath | 37 | 15 | 0 | 0 | 1 | 6044 | 6004 | 0 | 0 | 312 |
@@ -141,8 +141,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: SCE libusbkb) | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 2140 | 0 |
 | gamez/zSave | 13 | 3 | 0 | 0 | 0 | 1952 | 1944 | 0 | 0 | 0 |
 | gamez/zGraph | 50 | 1 | 0 | 0 | 0 | 8696 | 1448 | 0 | 0 | 0 |
+| (provider: SCE ezNetCnf) | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 1360 | 0 |
 | gamez/zBone | 3 | 6 | 0 | 1 | 0 | 120 | 1116 | 0 | 68 | 0 |
-| (provider: SCE ezNetCnf) | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1160 | 0 |
 | (provider: unidentified GNU object) | 51 | 1 | 0 | 0 | 1 | 3632 | 540 | 0 | 0 | 244 |
 | (no owner file) | 35 | 10 | 0 | 0 | 0 | 772 | 520 | 0 | 0 | 0 |
 | (provider: MSL) | 175 | 0 | 0 | 1 | 0 | 37496 | 0 | 0 | 312 | 0 |
@@ -175,13 +175,13 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 21 | 45 | 96 | 107 | 131 | 230 | 186 | 266 | 429 | 721 |
+| call | 21 | 45 | 95 | 106 | 131 | 230 | 186 | 267 | 429 | 721 |
 | call (>= 16 instructions) | 15 | 15 | 17 | 26 | 26 | 49 | 40 | 57 | 109 | 221 |
-| global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| null | 450 | 489 | 291 | 110 | 80 | 93 | 28 | 37 | 37 | 223 |
-| null (>= 16 instructions) | 320 | 405 | 154 | 60 | 44 | 25 | 22 | 17 | 19 | 77 |
-| position | 0 | 0 | 0 | 3 | 5 | 8 | 7 | 6 | 6 | 21 |
-| position (>= 16 instructions) | 0 | 0 | 0 | 2 | 5 | 3 | 6 | 6 | 6 | 20 |
+| global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| null | 448 | 487 | 291 | 109 | 79 | 93 | 28 | 37 | 37 | 223 |
+| null (>= 16 instructions) | 319 | 404 | 154 | 59 | 43 | 25 | 22 | 17 | 19 | 77 |
+| position | 0 | 0 | 0 | 2 | 5 | 8 | 6 | 5 | 5 | 21 |
+| position (>= 16 instructions) | 0 | 0 | 0 | 1 | 5 | 3 | 5 | 5 | 5 | 20 |
 | string | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -195,7 +195,7 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 unpaired alternative in the same gap scores within 0.05.
 
 Thresholds, from the >= 16-instruction rows: 86.0% of null pairs stay below 0.50 and
-76.9% below 0.30, while 82.8% of call-tree counterparts reach 0.50. So:
+77.0% below 0.30, while 82.8% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 412 rows.
+deviating). 441 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -701,7 +701,6 @@ deviating). 412 rows.
 | 0x23e1a0 | new | the prototype Source ctor's DI-node code (0x23a0d0: six CDIPoly, CNode, six AddDI, "PARTICLE DI NODE", CParticleEx, SetNodeEx, same call order); only caller 0x23cf30 (release); between Default 0x23e000 and TexturesClear 0x23e570 | socom-release-stage4-check-k11 | 2026-11-29 | src/gamez/zParticle/zparticle_source.cpp |
 | 0x24b260 | new | 52 bytes: allocator<unsigned>() 0x24b250, then three words zeroed, returns this: a 12-byte MSL vector base default constructor; only caller __sinit_zrndr_pipe.cpp 0x48303c (release), for thePipe.m_alpha +24 (m_dyntexlist's handle vector; the prototype ctor called 0x245f00 there); after zrndr_pipe.cpp's last copy do_assign 0x24b000 (release) | socom-release-stage4-w10 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp, copy |
 | 0x24b210 | new | the byte twin of 0x24b260 (release); only caller __sinit_zrndr_pipe.cpp 0x483048 (release), for thePipe.m_alpha +36 (the palette vector; the prototype ctor called 0x245e70 there); between 0x24b000 and 0x24b250 (release) | socom-release-stage4-w10 | 2026-11-29 | src/gamez/zRender/zrndr_pipe.cpp, copy |
-| 0x3bef30 | 0x3a0520 | the CTextSpec copy constructor: its only caller on both sides is CScrollSpec::Copy (0x3beef8 (release) / 0x3a04c8), a paired function, at the corresponding call; both begin with operator new and copy the strings. The comparison had paired it by call evidence that leaned on the vector insert pair at 0x313ef0; when that pair was corrected (reserve, new) on 2026-11-29 the tool dropped this one without a decision. Restored by the coordinator from the caller evidence; to be confirmed when gamez/zUI is checked | coordinator | 2026-11-29 | src/gamez/zUI/zui_cleanup.cpp |
 | 0x1e9370 | new | copies m_fog_alt (+0x4d0) to +0x510 / +0x530, y -10000 / 0.001 with the altitude fog off, w = m_fogA / m_fogB; only caller CCamera::CCamera 0x1e90a4 (release), inline copy in Update 0x1e9acc..0x1e9b98; between Update 0x1e9450 and UpdateDirectionalFog 0x1e92a0 in zcam_update.cpp's falling run | socom-release-stage4-check-k12 | 2026-11-29 | src/gamez/zCamera/zcam_update.cpp |
 | 0x1ebc30 | new | APTeatherCam's ground test (TransformToWorld, GetAltitude, GetSeal, SetCameraCanSeeRegions, +688, +684), inline at 0x1ea324..0x1ea3a4; only caller CZHudMissionCams::HudTick 0x405a40 (release, appCamera); between WiggleScalar 0x1ebbf0 and Tick 0x1ebce0 in camera.cpp | socom-release-stage4-check-k12 | 2026-11-29 | src/gamez/zCamera/camera.cpp |
 | 0x231930 | new | only caller the new seal concealment 0x2c0cc0 (release) (0x2c0d50, 0x2c0d68); reads CWorld m_gLight +0x630..+0x66c and the grid +1664, calls CGrid::GetCell 0x218e00; between Segregate_CCells 0x231810 and RegProximityDelayed 0x231c80 in node_world.cpp's run | socom-release-stage4-check-k14 | 2026-11-29 | src/gamez/zNode/node_world.cpp |
@@ -764,10 +763,40 @@ deviating). 412 rows.
 | 0x1fbe80 | new | registered by 0x1fbcd0 with "HUD_TRIGGER_POPUP"; _calloc tag "fts_mission.cpp" line 1126 | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
 | 0x1fc010 | new | registered by 0x1fbcd0 with "HUD_STOP_DEFUSE_TIMER"; _calloc tag "fts_mission.cpp" line 1091 | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
 | 0x20e6a0 | new | the only caller is LoadObjectiveCams 0x1f4b50 (NAV_POINTS); writes CMissionObjectiveCam +0x50 | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_objectivecam.cpp |
+| 0x430050 | 0x423938 | wait_if_attached: CallRpcCopyReply (0x42ffc8) command 0x21, the IDs of n interfaces out; its only caller 0x430280 calls it when get_if_id fails and returns the ID, as the prototype's get_interface_id calls wait_if_attached (0x23); the lower of the two wait commands (0x21/0x22 as 0x23/0x24); was new | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x430068 | 0x423a38 | wait_if_started: CallRpcCopyReply command 0x22; callers 0x430180 (after get_if_id fails, then get_myaddr) and 0x430218 (then get_myaddr), as the prototype's wait_get_addr and wait_get_addr_only call wait_if_started (0x24); was new | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x430160 | 0x423ad0 | get_myaddr: tail call sceInetInterfaceControl(cd, buf, id, 9, addr, 16), as the prototype's (code 9, size 16); callers 0x430180 and 0x430218 after the wait, as get_myaddr's in wait_get_addr / wait_get_addr_only; not a wait (no RPC); was paired with wait_if_attached | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x430180 | 0x423b90 | wait_get_addr: get_if_id, else wait_if_started (0x430068), then get_myaddr(*id, addr); reached from rt_comm_platform2_get_local_ip_from_stack (0x4078cc, same arguments as the prototype's call 0x405dd4 plus n = 1, flags 2) through 0x430300's bit 1; was paired (unsure) with get_interface_id | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x430280 | 0x4239d0 | get_interface_id: get_if_id, else wait_if_attached (0x430050); no address, returns 0 or the error (-540 for a null ID pointer); uncalled, as the prototype's; was paired with wait_get_addr | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x42ff40 | 0x423520 | unreg_handler: command 0x1f, no input, directly after reg_handler (0x1e) on both sides; caller rt_comm_platform2_shutdown (0x406e68 / 0x4054e8) with gSifMClientData, gNetBuf; was new | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x432070 | 0x425f68 | exitEzNetCtl: between initEzNetCtl and ezNetCtlSetProperties (both exact) on both sides; runs only when m_rpcRunning (0x48d140 = 0x4755e0, exact) is 1 and clears it; the release stops and unloads the "eznetctl" module (initEzNetCtl's name 0x47ff60) where the prototype sent RPC 0x1ffff and reset sceSifInitRpc; no arguments; callers CNetCnf 0x404010, InitFromCombo, CHNetCnf::IOPRebootHandler (prototype: uncalled); was paired (unsure) with unreg_handler | socom-release-pairs-k23 | 2026-12-04 | provider:SCE |
+| 0x3d2068 | 0x3b2b00 | MediusVersionClient: copies the client version string into the caller's buffer and answers 0 in both (prototype a 40-byte copy of "Medius Client Library Version 1.37.0000" 0x463890; release strncpy 40 of "...1.40.PRE8" 0x47a800); called at the same place of AuxInitNetwork, after MediusInitializeBare and before MediusGetBuildTimeStamp (0x328bf4 / 0x343ef8) | socom-release-stage4-check-k24 | 2026-12-04 | provider:Medius |
+| 0x432590 | new | KM library run, directly before KM_GetSoftwareID 0x432630 and KM_GetSoftwareKeyPair 0x43263c (prototype 0x420fc0 / 0x420fc8); copies a 64-byte constant key (0x455c08) into the caller's buffer, -1 for NULL; only caller AuxInitNetwork 0x343f44, when theLobby+0x98 is set (the connect info's ServerKey); not MediusVersionClient | socom-release-stage4-check-k24 | 2026-12-04 | provider:Medius |
+| 0x3a1670 | new | CRenderableString::GetSpacing: lwc1 f0,0xb0(a0); slot +0x78 of every CRenderableString-family table (0x48b570, 0x48b4d0, 0x48b3b0, ...) | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3a1ae0 | new | CUIMapCtrl::AdjustZoomedPos: the prototype ZOOM_OUT body with 1 - 0.33333*dT*rate; called by TickZAnimCmd 0x3a213c (rate 1) and HandlePad 0x3a2e94 (-stick) | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3a2180 | new | CUIMapCtrl::LerpPos (no this): from with x / y = c - t(c - from); called by TickZAnimCmd 0x3a20c0 and HandlePad 0x3a2e44 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3a21f0 | new | CUIMapCtrl::Tick: stores dT in 0x48e80c; slot +0x28 of 0x48ad40 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3a8510 | new | CSliderBar::Tick: C2DButton::Tick inline, then +0x4d4 += dT; slot +0x28 of 0x48b160 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3a9f20 | new | CUIListBox::SelectPrev: called by HandlePad 0x3aa7e0 / 0x3aa824; selection-1, FOCUS_ANIM, PlaySelectionSound, ONFOCUS (41) anims; PADHOG at the top | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3aa1f0 | new | CUIListBox::SelectNext: mirror of 0x3a9f20, called by HandlePad 0x3aa858 / 0x3aa89c | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3aaa20 | new | CUIListBox::IsItemVisible(const char*): 1 / 0 / -1; only caller zNetwork 0x34a7fc | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3aee80 | new | CWrappedText::GetZAnimCmdType: Scroll_Up / Scroll_Down (0x478328 / 0x478338) +3 / +4, else CRenderableString's inline; slot +0x58 of 0x48b4d0 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3aef80 | new | CWrappedText::Tick: C2DString::Tick, then the arrows at +0xf0 / +0x190; slot +0x28 of 0x48b4d0 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3aefe0 | new | CWrappedText::TickZAnimCmd: m_scroll (+0xc0) by GetSpacing, else Caption inline; slot +0x54 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3af170 | new | CWrappedText::ParseZAnimCmd: SCROLL_UP / SCROLL_DOWN (lines 952 / 959), else CAPTION (3760); slot +0x50 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3b1490 | new | CListItemImageTypeImpl::GetTrans: tail call C2DBitmap::GetTrans(+0x10); slot +0x18 of 0x48ac80 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3b16d0 | new | CListItemStringTypeImpl::GetTrans: lwc1 f0,0x64(a0); slot +0x18 of 0x48b610 and 0x48acc0 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3b1760 | new | CUIMapCtrl::SetNode: sw a1,0x210(a0); C2D slot +0x20 of 0x48ad40 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x3b23e0 | new | CListItemArrayTypeImpl::GetTrans: the first cell impl's GetTrans, else 128.0; slot +0x18 of 0x48b650 | socom-release-stage4-check-k26 | 2026-12-04 | src/gamez/zUI/zui_2d.cpp |
+| 0x431a40 | new | ezNetCnf client bind (guess ezNetCnfInit): sceSifSearchModuleByName "eznetcnf" (0x47fd28), sceSifBindRpc service 0x75499128 until bound, flag 0x48d130 = 1, returns 1; "could not bind to eznetcnf service" 0x47fd58; caller CNetCnf::Init 0x404684; ezNetCnfExit 0x431b08 clears the same flag; was paired by place with sceNetcnfifSetup | socom-release-stage4-check-k25 | 2026-12-04 | provider:SCE ezNetCnf |
+| removed | 0x425290 | sceNetcnfifSetup: binds RPC 0x80001101 (netcnfif); no release function uses that service id and "netcnfif" is absent; its caller CNetCnf::Init 0x3ffa40 now binds ezNetCnf (0x431a40) | socom-release-stage4-check-k25 | 2026-12-04 | - |
+| 0x34fe20 | new | CZNetVoice constructor: sets theVoice's channel 1, net down, the flags +0xc..+0x18 and +0x1a (as the prototype's inline __sinit_zNetVoice.cpp 0x46ec50, plus +0x1a); only caller __sinit_zNetVoice.cpp 0x4863a4 (tail call with theVoice); directly after CZNetVoice::Init 0x34fb50 | socom-release-stage4-check-k25 | 2026-12-04 | src/gamez/zNetwork/zNetVoice.cpp |
+| 0x3bef30 | new | CWrapSpec's copy constructor (compiler-made), out of line: CDlgObjSpec part (CUIVariableSpec through 0x3bd8b0), CTextSpec part inline (__vt__9CTextSpec 0x3bef9c, +0x8..+0x24 with byte +0x12), then __vt__9CWrapSpec 0x48ba20 (0x3bf018) and +0x24..+0x58 (88 bytes); only caller CScrollSpec::Copy 0x3beef8 (new 92, then only __vt__11CScrollSpec and +0x58); replaces the coordinator's row of 2026-11-29, which paired it with the prototype's CTextSpec copy constructor | socom-release-stage4-check-k27 | 2026-12-04 | src/gamez/zUI/zui_cleanup.cpp |
+| removed | 0x3a0520 | CTextSpec(CTextSpec &) inlined: no out-of-line CTextSpec copy in the release; every other __vt__9CTextSpec store is in a CTextSpec-family Copy (0x3b2d1c, 0x3b793c, 0x3be554, 0x3bf220, 0x3bf474, 0x3bf61c), a destructor or a reader constructor, and the one in 0x3bef30 is overwritten by __vt__9CWrapSpec | socom-release-stage4-check-k27 | 2026-12-04 | - |
 
 ## Unsure pairs
 
-47 pairs: ambiguous 2, low-similarity 45.
+45 pairs: ambiguous 1, low-similarity 44.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
@@ -798,8 +827,6 @@ deviating). 412 rows.
 | 0x42b788 | 0x3e7e90 | `__sbprintf` | 0.444 | call-deviating | low-similarity,moved |
 | 0x42c4f8 | 0x3e8bd8 | `__sbprintf` | 0.444 | call-deviating | low-similarity,moved |
 | 0x42f6d0 | 0x422c38 | `sceInetSend` | 0.373 | position | low-similarity |
-| 0x430180 | 0x4239d0 | `get_interface_id` | 0.317 | position | ambiguous |
-| 0x432070 | 0x423520 | `unreg_handler` | 0.344 | call-deviating | low-similarity,moved |
 | 0x42fe80 | 0x422460 | `libnet_term` | 0.418 | call-deviating | low-similarity,moved |
 | 0x42b840 | 0x3e7f48 | `vfiprintf` | 0.237 | call-deviating | low-similarity,moved |
 | 0x4298a8 | 0x3e5e40 | `_strdup_r` | 0.189 | call-deviating | low-similarity,moved |
@@ -811,8 +838,10 @@ deviating). 412 rows.
 | 0x42ee88 | 0x3eb230 | `_write_r` | 0.375 | call-deviating | low-similarity,moved |
 | 0x424d20 | 0x3e14a0 | `_fstat_r` | 0.391 | call-deviating | low-similarity,moved |
 | 0x428ee0 | 0x3e54e8 | `_kill_r` | 0.391 | call-deviating | low-similarity,moved |
+| 0x422778 | 0x3df100 | `_close_r` | 0.227 | call-deviating | low-similarity,moved |
+| 0x428ae0 | 0x3e5138 | `_sbrk_r` | 0.311 | call-deviating | low-similarity,moved |
 
-(7 more in function-map.tsv.)
+(5 more in function-map.tsv.)
 
 ## Largest new functions
 

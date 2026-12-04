@@ -2317,103 +2317,71 @@ unsigned char UINetCnfInit(C2DAnimCmdHdr *, float *)
 	/* 0x1d20c0. The network-configuration commands (to 0x1d0e50) are written, untested: only
 	 * the online setup screens run them (CNetCnf's provider, netcnfif, is offline:
 	 * port/compat/netcnfif_offline.c). */
-	return CNetCnf::Init(false);
+	CNetCnf::Init(); /* port: compile-only (zNetwork part B): no argument and the result not read, as the release's 0x1d2170 */
+	return true;
 }
 
 /* @socom-skeleton stub UINetCnfUninit__FP13C2DAnimCmdHdrPf */
 unsigned char UINetCnfUninit(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d20a0 */
-	return CNetCnf::Uninit();
+	CNetCnf::Uninit(); /* port: compile-only (zNetwork part B): no result, as the release's 0x1d2150 */
+	return true;
 }
 
 /* @socom-skeleton stub UINetCnfOpen__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfOpen(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetCnfOpen(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2050: the configuration file named by the argument is opened (one handle, HCnf),
-	 * then ticked until it is read */
-	if (HCnf == NULL)
-	{
-		HCnf = CNetCnf::Open(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
-		return false;
-	}
-
-	return CNetCnf::OpenTick(HCnf);
+	 * then ticked until it is read. port: compile-only (zNetwork part B): CNetCnf::Open and
+	 * OpenTick are gone; the release (0x1d1f70) lists the combinations through ezNetCnf into
+	 * NETCNF_DB: zAnim's stage 4 */
+	return true;
 }
 
 /* @socom-skeleton stub UINetCnfClose__FP13C2DAnimCmdHdrPf */
 unsigned char UINetCnfClose(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d2020 */
-	CNetCnf::Close(HCnf);
+	/* 0x1d2020. port: compile-only (zNetwork part B): CNetCnf::Close is gone (the release's
+	 * 0x1d1ef0 empties NETCNF_DB: zAnim's stage 4) */
 	HCnf = NULL;
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfCount__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfCount(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetCnfCount(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1fa0: the valve named by the argument (TEMPORARY) takes the number of combinations */
-	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
-
-	if (valve != NULL)
-		UiSetValve(valve, (u32)CNetCnf::NumCombos(HCnf));
-
+	/* 0x1d1fa0: the valve named by the argument (TEMPORARY) takes the number of combinations.
+	 * port: compile-only (zNetwork part B): CNetCnf::NumCombos is gone (the release's 0x1d1e20
+	 * asks ezNetCnfGetCount: zAnim's stage 4) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfCurrCombo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1f20: the valve takes the default combination, 1-based */
-	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
-
-	if (valve != NULL)
-		UiSetValve(valve, (u32)(CNetCnf::GetDefaultCombo(HCnf) + 1));
-
+	/* 0x1d1f20: the valve takes the default combination, 1-based. port: compile-only (zNetwork
+	 * part B): CNetCnf::GetDefaultCombo is gone (the release's 0x1d1cb0 asks ezNetCnfGetDefault:
+	 * zAnim's stage 4) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfSelectCombo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfSelectCombo(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetCnfSelectCombo(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1ed0: the combination the valve names (1-based) is selected */
-	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
-
-	if (valve != NULL)
-		CNetCnf::SelectCombo(HCnf, (s32)(u16)valve->m_value - 1);
-
+	/* 0x1d1ed0: the combination the valve names (1-based) is selected. port: compile-only
+	 * (zNetwork part B): CNetCnf::SelectCombo is gone (the release's 0x1d1ba0 has
+	 * ezNetCnfGetNetcnfifData fill CNetCnf::m_combo: zAnim's stage 4) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfGetDispNames__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfGetDispNames(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetCnfGetDispNames(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d1d50: the display names of the combination the valve names (1-based): NetDispName,
 	 * DevDispName, IfcDispName and NetDevDispName ("<net>/<dev>"; ELF quirk: when the net name
-	 * is empty, DevDispName is set to "" instead) */
-	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
-	s32 combo = (s32)(u16)valve->m_value - 1;
-	char both[80];
-	char* net = CNetCnf::GetNetDisplayName(HCnf, combo);
-	*theUIVarManager.Add("NetDispName", NULL, UIVL_TEMPORARY) = net;
-	strncpy(both, net, sizeof(both));
-	char* dev = CNetCnf::GetDevDisplayName(HCnf, combo);
-	CUIVariable* devVar = theUIVarManager.Add("DevDispName", NULL, UIVL_TEMPORARY);
-	*devVar = dev;
-
-	if (both[0] != '\0')
-	{
-		strcat(both, "/");
-		strcat(both, dev);
-		*theUIVarManager.Add("NetDevDispName", NULL, UIVL_TEMPORARY) = both;
-	}
-	else
-	{
-		*devVar = "";
-	}
-
-	*theUIVarManager.Add("IfcDispName", NULL, UIVL_TEMPORARY) = CNetCnf::GetIfcDisplayName(HCnf, combo);
+	 * is empty, DevDispName is set to "" instead). port: compile-only (zNetwork part B): the
+	 * display-name functions are gone; the release's 0x1d1b90 answers 1 and does nothing */
 	return true;
 }
 
@@ -2426,47 +2394,10 @@ unsigned char UINetGetInterfaceList(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3513 */
 	static unsigned char ticking;
 
-	if (!ticking)
-	{
-		ticking = CNetCnf::ReadInterfaceList(HCnf);
-		return false;
-	}
-
-	if (!CNetCnf::ReadInterfaceListTick(HCnf))
-		return false;
-
-	CUIVariable* uninstalled = theUIVarManager.Add("UNINSTALLED_NETDEVICE_LIST", NULL, UIVL_TEMPORARY);
-	CUIVariable* installed = theUIVarManager.Add("INSTALLED_NETDEVICE_LIST", NULL, UIVL_TEMPORARY);
-	CUIVariable* all = theUIVarManager.Add("NETDEVICE_LIST", NULL, UIVL_TEMPORARY);
-	s32 count = CNetCnf::InterfaceCount(HCnf);
-	CRdrEditor uninstalledRdr;
-	CRdrEditor installedRdr;
-	CRdrEditor allRdr;
-	uninstalledRdr.push(NULL);
-	installedRdr.push(NULL);
-	allRdr.push(NULL);
-
-	for (s32 i = 0; i < count; i++)
-	{
-		CNetCnfInterface* entry = CNetCnf::GetInterfaceEntry(HCnf, i);
-		char name[128];
-		sprintf(name, "%s/%s", entry->m_vendor, entry->m_product);
-
-		if (entry->m_installed == 0)
-			uninstalledRdr.addstringnode(name);
-		else
-			installedRdr.addstringnode(name);
-
-		allRdr.addstringnode(name);
-	}
-
-	uninstalledRdr.pop();
-	installedRdr.pop();
-	allRdr.pop();
-	uninstalled->Set(&uninstalledRdr);
-	installed->Set(&installedRdr);
-	all->Set(&allRdr);
-	ticking = false;
+	/* port: compile-only (zNetwork part B): the interface-list job and m_installed are gone; the
+	 * release's 0x1d1a50 fills one list (named by the argument) from CNetCnf::GetInterfaceList
+	 * 0x403e30 (release): zAnim's stage 4 */
+	(void)ticking;
 	return true;
 }
 
@@ -2478,25 +2409,11 @@ unsigned char UINetAddDev(C2DAnimCmdHdr *cmd, float *)
 	/* @socom-skeleton stub ticking$3532 */
 	static unsigned char ticking;
 
-	if (!ticking)
-	{
-		/* not UiArgument: the ELF strcmps the name without a NULL test (0x1d1a60) */
-		char* name = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
-
-		if (strcmp(name, "INPUT_STRING") == 0)
-			name = ZAnim.m_CurAnim->m_arg_list->GetCharP(0);
-
-		ticking = CNetCnf::AddDev(HCnf, name);
-		return false;
-	}
-
-	if (!CNetCnf::AddDevTick(HCnf))
-		return false;
-
-	char mac[128];
-	*theUIVarManager.Add("MACAddr", NULL, UIVL_TEMPORARY) = CNetCnf::GetMACAddr(HCnf, mac, sizeof(mac));
-	ticking = false;
-	return true;
+	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
+	 * (0x1d1a40 (release)) */
+	(void)cmd;
+	(void)ticking;
+	return false;
 }
 
 /* @socom-skeleton stub UINetAddIfc__FP13C2DAnimCmdHdrPf */
@@ -2506,17 +2423,10 @@ unsigned char UINetAddIfc(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3546 */
 	static unsigned char ticking;
 
-	if (!ticking)
-	{
-		ticking = CNetCnf::AddIFC(HCnf);
-		return false;
-	}
-
-	if (!CNetCnf::AddIFCTick(HCnf))
-		return false;
-
-	ticking = false;
-	return true;
+	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
+	 * (0x1d1a30 (release)) */
+	(void)ticking;
+	return false;
 }
 
 /* @socom-skeleton stub UINetAddCombo__FP13C2DAnimCmdHdrPf */
@@ -2526,17 +2436,10 @@ unsigned char UINetAddCombo(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3557 */
 	static unsigned char ticking;
 
-	if (!ticking)
-	{
-		ticking = CNetCnf::AddCombo(HCnf);
-		return false;
-	}
-
-	if (!CNetCnf::AddComboTick(HCnf))
-		return false;
-
-	ticking = false;
-	return true;
+	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
+	 * (0x1d1a20 (release)) */
+	(void)ticking;
+	return false;
 }
 
 /* @socom-skeleton stub UINetSaveDev__FP13C2DAnimCmdHdrPf */
@@ -2546,25 +2449,17 @@ unsigned char UINetSaveDev(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3568 */
 	static unsigned char ticking;
 
-	if (!ticking)
-	{
-		ticking = CNetCnf::SaveDev(HCnf);
-		return false;
-	}
-
-	if (!CNetCnf::SaveDevTick(HCnf))
-		return false;
-
-	ticking = false;
-	return true;
+	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
+	 * (0x1d1a10 (release)) */
+	(void)ticking;
+	return false;
 }
 
 /* @socom-skeleton stub UINetGetDevIndex__FP13C2DAnimCmdHdrPf */
-unsigned char UINetGetDevIndex(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetGetDevIndex(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1840: the valve named by the argument takes the device index */
-	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
-	UiSetValve(valve, (u32)CNetCnf::GetDevIndex(HCnf));
+	/* 0x1d1840: the valve named by the argument takes the device index. port: compile-only
+	 * (zNetwork part B): the release's command is a stub answering 1 (0x1d1a00 (release)) */
 	return true;
 }
 
@@ -2586,59 +2481,10 @@ unsigned char UINetSaveIfc(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3582 */
 	static unsigned char ticking;
 
-	if (ticking)
-	{
-		if (!CNetCnf::SaveIFCTick(HCnf))
-			return false;
-
-		ticking = false;
-		return true;
-	}
-
-	sceNetcnfifData* data = CNetCnf::GetEnvData(HCnf);
-	CValve* addressing = CValve::Create("IP_ADDRESSING_TYPE", VALVE_TYPE::VTYPE_TEMP);
-	CUIVariable* ifcName = theUIVarManager.Add("IFC_NAME", NULL, UIVL_TEMPORARY);
-	CValve* index = CValve::Create("INTERFACE_INDEX", VALVE_TYPE::VTYPE_TEMP);
-	CNetCnfInterface* entry = CNetCnf::GetInterfaceEntry(HCnf, (u16)index->m_value);
-	data->dialing_type = 3;
-
-	if (entry->m_flags & 0x10)
-		data->ifc_type = (entry->m_flags & 0x80) ? 3 : 1;
-	else
-		data->ifc_type = 2;
-
-	data->ifc_idle_timeout = 1;
-	data->phy_config = 1;
-	strcpy(data->vendor, entry->m_vendor);
-	strcpy(data->product, entry->m_product);
-
-	switch ((u16)addressing->m_value)
-	{
-	case 0: /* DHCP */
-		strcpy(data->dhcp_host_name, UiVarString("DHCP_HOSTNAME"));
-		data->dhcp = 1;
-		data->pppoe = 0;
-		break;
-	case 1: /* PPPoE */
-		strcpy(data->auth_name, UiVarString("PPPOE_USERNAME"));
-		strcpy(data->auth_key, UiVarString("PPPOE_PASSWORD"));
-		strcpy(data->dns1_address, UiVarString("PRIMARY_DNS"));
-		strcpy(data->dns2_address, UiVarString("SECONDARY_DNS"));
-		data->dhcp = 0;
-		data->pppoe = 1;
-		break;
-	case 2: /* static */
-		strcpy(data->address, UiVarString("IP_ADDRESS"));
-		strcpy(data->netmask, UiVarString("NETMASK"));
-		strcpy(data->dns1_address, UiVarString("PRIMARY_DNS"));
-		strcpy(data->dns2_address, UiVarString("SECONDARY_DNS"));
-		strcpy(data->gateway, UiVarString("DEFAULT_GATEWAY"));
-		data->dhcp = 0;
-		data->pppoe = 0;
-		break;
-	}
-
-	ticking = CNetCnf::SaveIFC(HCnf, data, ifcName->type == ZRDR_STRING ? ifcName->string : NULL);
+	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
+	 * (0x1d19f0 (release)) */
+	(void)ticking;
+	(void)UiVarString;
 	return false;
 }
 
@@ -2656,81 +2502,30 @@ unsigned char UIClanHasInvitations(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UINetUpdateIFCVars__FP13C2DAnimCmdHdrPf */
-unsigned char UINetUpdateIFCVars(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetUpdateIFCVars(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d1170: READ fills the interface variables for the entry INTERFACE_INDEX names
 	 * (IFC_NAME "Settings for <vendor>/<product>", the addresses 0.0.0.0, the PPPoE and DHCP
-	 * names empty). ELF quirk kept: WRITE is compared and does nothing */
-	const char* name = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
-	CUIVariable* ifcName = theUIVarManager.Add("IFC_NAME", NULL, UIVL_TEMPORARY);
-	CUIVariable* address = theUIVarManager.Add("IP_ADDRESS", NULL, UIVL_TEMPORARY);
-	CUIVariable* netmask = theUIVarManager.Add("NETMASK", NULL, UIVL_TEMPORARY);
-	CUIVariable* dns1 = theUIVarManager.Add("PRIMARY_DNS", NULL, UIVL_TEMPORARY);
-	CUIVariable* dns2 = theUIVarManager.Add("SECONDARY_DNS", NULL, UIVL_TEMPORARY);
-	CUIVariable* gateway = theUIVarManager.Add("DEFAULT_GATEWAY", NULL, UIVL_TEMPORARY);
-	CUIVariable* user = theUIVarManager.Add("PPPOE_USERNAME", NULL, UIVL_TEMPORARY);
-	CUIVariable* password = theUIVarManager.Add("PPPOE_PASSWORD", NULL, UIVL_TEMPORARY);
-	CUIVariable* host = theUIVarManager.Add("DHCP_HOSTNAME", NULL, UIVL_TEMPORARY);
-
-	if (strcasecmp(name, "READ") == 0)
-	{
-		CValve* index = CValve::Create("INTERFACE_INDEX", VALVE_TYPE::VTYPE_TEMP);
-		CNetCnfInterface* entry = CNetCnf::GetInterfaceEntry(HCnf, (u16)index->m_value);
-		char text[128];
-		sprintf(text, "Settings for %s/%s", entry->m_vendor, entry->m_product);
-		*ifcName = text;
-		*address = "0.0.0.0";
-		*netmask = "0.0.0.0";
-		*dns1 = "0.0.0.0";
-		*dns2 = "0.0.0.0";
-		*gateway = "0.0.0.0";
-		*user = "";
-		*password = "";
-		*host = "";
-	}
-	else
-	{
-		strcasecmp(name, "WRITE");
-	}
-
+	 * names empty). ELF quirk kept: WRITE is compared and does nothing. port: compile-only
+	 * (zNetwork part B): the release's command is a stub answering 1 (0x1d19d0 (release)) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetGetDevInfo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetGetDevInfo(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetGetDevInfo(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d1080: DEV_COUNT takes the number of device files; the device the argument's valve
-	 * names becomes pDevInfo and DEV_NAME its display name */
-	s32 which = (u16)CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP)->m_value;
-	CUIVariable* devName = theUIVarManager.Add("DEV_NAME", NULL, UIVL_TEMPORARY);
-	CValve* count = CValve::Create("DEV_COUNT", VALVE_TYPE::VTYPE_TEMP);
-	UiSetValve(count, (u32)CNetCnf::NumDevs(HCnf));
-
-	if (which >= 0)
-	{
-		pDevInfo = CNetCnf::GetDev(HCnf, which);
-		*devName = pDevInfo->usr_name;
-	}
-
+	 * names becomes pDevInfo and DEV_NAME its display name. port: compile-only (zNetwork part
+	 * B): the release's command is a stub answering 1 (0x1d19c0 (release)) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetGetIFCInfo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetGetIFCInfo(C2DAnimCmdHdr *cmd, float *)
+unsigned char UINetGetIFCInfo(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d0f90: IFC_COUNT takes the number of interface files; the one the argument's valve
-	 * names becomes pIFCInfo and IFC_NAME its display name */
-	s32 which = (u16)CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP)->m_value;
-	CUIVariable* ifcName = theUIVarManager.Add("IFC_NAME", NULL, UIVL_TEMPORARY);
-	CValve* count = CValve::Create("IFC_COUNT", VALVE_TYPE::VTYPE_TEMP);
-	UiSetValve(count, (u32)CNetCnf::NumIFC(HCnf));
-
-	if (which >= 0)
-	{
-		pIFCInfo = CNetCnf::GetIFC(HCnf, which);
-		*ifcName = pIFCInfo->usr_name;
-	}
-
+	 * names becomes pIFCInfo and IFC_NAME its display name. port: compile-only (zNetwork part
+	 * B): the release's command is a stub answering 1 (0x1d19b0 (release)) */
 	return true;
 }
 
@@ -2742,24 +2537,11 @@ unsigned char UINetSaveCombo(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3624 */
 	static unsigned char ticking;
 
-	if (ticking)
-	{
-		if (!CNetCnf::SaveComboTick(HCnf))
-			return false;
-
-		ticking = false;
-		return true;
-	}
-
-	char name[80];
-	sprintf(name, "Combination%d", CNetCnf::NumCombos(HCnf) + 1);
-	sceNetcnfifData* data = CNetCnf::GetComboData(HCnf);
-	strcpy(data->attach_ifc, pIFCInfo->sys_name);
-	strcpy(data->attach_dev, pDevInfo->sys_name);
-	data->ifc_idle_timeout = 10;
-	data->dev_idle_timeout = 10;
-	ticking = CNetCnf::SaveCombo(HCnf, data, name);
-	return false;
+	/* port: compile-only (zNetwork part B): the save job is gone; the release's 0x1d18a0 makes
+	 * the chosen combination the default through ezNetCnfSetDefault and answers 1: zAnim's
+	 * stage 4 */
+	(void)ticking;
+	return true;
 }
 
 /* @socom-skeleton stub UINetCnfDeleteAll__FP13C2DAnimCmdHdrPf */
@@ -2769,17 +2551,10 @@ unsigned char UINetCnfDeleteAll(C2DAnimCmdHdr *, float *)
 	/* @socom-skeleton stub ticking$3635 */
 	static unsigned char ticking;
 
-	if (!ticking)
-	{
-		ticking = CNetCnf::DeleteAll(HCnf);
-		return false;
-	}
-
-	if (!CNetCnf::DeleteAllTick(HCnf))
-		return false;
-
-	ticking = false;
-	return true;
+	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
+	 * (0x1d1890 (release)) */
+	(void)ticking;
+	return false;
 }
 
 /* @socom-skeleton stub UIHasClanInvitations__FP13C2DAnimCmdHdrPf */

@@ -121,7 +121,7 @@ The vtables above (marks at the classes in `ztwod.h`); 0x46fed0 (new, the reserv
   PrepSkbsForDisplay call it after CNode::Create; the LoadSpec functions of CTickerTapeText,
   CTeleType, CRenderableString, CWrappedText set `m_isRightAligned` from their spec's byte +18
   (the specs need that field); every C2DString-derived class is 4 bytes larger; the new GetSpacing
-  override 0x3a1670 (release); `__vt__9C2DVisual` lost Write (zVisual).
+  override 0x3a1670 (release); `__vt__9C2DVisual` lost Write (zVisual). Done (zUI parts A and B).
 - **gamez/zAnim**: zAnimMessageTick calls the new `Add_Message(text, centered, scale)` and
   `Add_Message(text, r, g, b, centered, scale)` where the prototype called the (text, time) and
   (text, r, g, b) ones.

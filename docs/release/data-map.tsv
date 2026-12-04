@@ -275,7 +275,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x44c480	12	0x43bc58	12	@2599	.data	.data	exact	content:1,operand-aligned:1	2	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x44c490	12	0x43bc68	12	@2600	.data	.data	exact	content:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x44c4a0	9	0x43bc78	9	@2605	.data	.data	exact	settled:1	1	settled	-	src/Apps/FTS/state/st_mpexit.cpp
-0x44c4b0	5	0x45ab28	5	@2141	.rodata	.data	deviating	content:1	1	section-changed	-	src/gamez/zNetwork/zNetDme.cpp
+0x44c4b0	-	-	-	-	-	.data	new	code:5	5	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x44c5b0	86	0x43d4e0	86	netcnf_arg_cd$1690	.data	.data	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x44c610	84	0x43d540	84	netcnf_arg_ho$1694	.data	.data	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x44c668	9	0x43d598	9	@1699	.data	.data	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -338,9 +338,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x455bd0	-	-	-	-	-	.data	new	code:1	1	-	-	-
 0x455bf8	-	-	-	-	-	.data	new	code:2	2	-	-	-
 0x455bfc	-	-	-	-	-	.data	new	code:2	2	-	-	-
-0x455c00	4..8	0x43e2d0	4	gpszVersion	.data	.data	deviating	operand-exact:1	1	size-unconfirmed	-	-
-0x455c08	8..72	0x463890	-	-	.rodata	.data	deviating	operand-aligned:1	1	section-changed,single-aligned	-	-
-0x455c48	-	-	-	-	-	(.rodata)..(.data)	new	code:1	1	-	-	-
+0x455c00	4..80	0x43e2d0	4	gpszVersion	.data	.data	deviating	operand-exact:1	1	size-unconfirmed	-	-
+0x455c08	-	-	-	-	-	.data	new	code:1	1	ref-by-new	-	-
+0x455c48	-	-	-	-	-	.data	new	code:1	1	-	-	-
 0x455c50	71..64	0x43e230	64	pubKey.0	.data	.data	deviating	operand-exact:1	1	content-changed,size-changed	-	-
 0x455c90	71..96	0x43e270	64	priKey.1	.data	.data	deviating	operand-exact:1	1	content-changed,size-changed	-	-
 0x455ce0	-	-	-	-	-	.data	new	code:1	1	ref-by-new	-	src/Apps/FTS/state/st_shutdown.cpp
@@ -1677,7 +1677,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4638d0	5	0x44be40	5	@4072	.rodata	.rodata	exact	operand-aligned:2	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x4638d8	9	0x44be48	9	@4073	.rodata	.rodata	exact	operand-aligned:2	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x4638e8	5	0x44be58	5	@4119	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
-0x4638f0	13	0x44be60	13	@4167	.rodata	.rodata	exact	operand-exact:21,operand-aligned:5	26	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x4638f0	13	0x44be60	13	@4167	.rodata	.rodata	exact	operand-exact:21,operand-aligned:6	27	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463900	18	0x44be70	18	@4242	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463918	3	0x44be88	3	@4260	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463920	37	0x44be90	37	@4261	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/gamez/zAnim/zanim_menu.cpp
@@ -1690,7 +1690,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4639a0	-	-	-	-	-	.rodata	new	code:3	3	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x4639b0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a20	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x463a60	13	0x4682b0	13	@2700	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
+0x463a60	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a70	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a80	0..8	0x44c540	3	@5854	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a88	9	0x44c090	9	@4646	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
@@ -5360,9 +5360,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4776c0	22	0x460a90	22	@2358	.rodata	.rodata	exact	pointer:1	1	-	-	-
 0x4776d8	8	0x460aa8	8	__RTTI__Q23zdb16CTextureRelocMgr	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
 0x4776e0	12	0x460ab0	12	@2357	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
-0x4776f0	8	0x460ac0	8	__RTTI__23CDblBufTextureRelocator	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
-0x4776f8	12	0x44c508	12	@5851	.rodata	.rodata	exact	content:1	1	contradicted	-	src/gamez/zAnim/zanim_menu.cpp
-0x477708	12	0x44c530	12	@5853	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x4776f0	0..64	0x460ac0	8	__RTTI__23CDblBufTextureRelocator	.rodata	.rodata	deviating	content:1,pointer:1	2	size-unconfirmed	-	-
+0x477708	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zUI/zui.cpp
 0x477718	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zUI/zui.cpp
 0x477728	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zUI/zui.cpp
 0x477730	8	0x460ac8	8	@2559	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zUI/zui.cpp
@@ -6070,7 +6069,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47a7c8	-	0x463858	-	-	.rodata	.rodata	exact	operand-exact:1	1	-	-	-
 0x47a7d8	-	0x463868	-	-	.rodata	.rodata	exact	operand-exact:1	1	-	-	-
 0x47a7e0	-	0x463870	-	-	.rodata	.rodata	exact	operand-exact:1	1	-	-	-
-0x47a800	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	-
+0x47a800	-	0x463890	-	-	.rodata	.rodata	unsure	order:1	1	order-only	-	-
 0x47a828	-	0x4638b8	-	-	.rodata	.rodata	exact	operand-aligned:2	2	-	-	-
 0x47a840	-	0x4638d0	-	-	.rodata	.rodata	exact	operand-exact:1	1	-	-	-
 0x47a860	-	0x4638f0	-	-	.rodata	.rodata	exact	operand-exact:1	1	-	-	-
@@ -6752,18 +6751,17 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47e090	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/Apps/FTS/hud/hud_ingame_weaponsel.cpp
 0x47e0a0	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e0b0	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e0d0	0..240	0x467f90	16	@2212	.rodata	.rodata	unsure	operand-aligned:1	1	release-shared,witness-conflict	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e0d0	21	0x468000	21	@2217	.rodata	.rodata	exact	content:1	1	release-shared	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e0d0	21	0x468000	21	@2217	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e0f0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e150	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e170	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e190	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e1b0	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e150	19	0x468070	19	@2326	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e170	17	0x468090	17	@2327	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e190	20	0x4680b0	20	@2328	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e1b0	16	0x467f90	16	@2212	.rodata	.rodata	exact	settled:1	1	contradicted,settled	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e1c0	18	0x467fa0	18	@2213	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e1d8	4	0x467fb8	4	@2214	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e1e0	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e200	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x47e220	20	0x468020	20	@2235	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e1e0	17	0x467fc0	17	@2215	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e200	18	0x467fe0	18	@2216	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
+0x47e220	20	0x468020	20	@2235	.rodata	.rodata	exact	settled:1	1	contradicted,settled	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e240	20	0x468040	20	@2236	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e258	8	0x468058	8	@2237	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x47e278	5	0x468578	5	@1219	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zSystem/zsys_trc.cpp
@@ -6963,9 +6961,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47fcd0	-	0x4697a0	-	-	.rodata	.rodata	exact	operand-exact:1	1	-	-	-
 0x47fcf0	-	0x4697c0	-	-	.rodata	.rodata	exact	operand-aligned:2	2	-	-	-
 0x47fd18	-	0x4697e8	-	-	.rodata	.rodata	exact	operand-exact:2	2	-	-	-
-0x47fd28	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:2	2	-	-	-
-0x47fd38	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:1	1	-	-	-
-0x47fd58	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:1	1	-	-	-
+0x47fd28	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:2	2	ref-by-new	-	-
+0x47fd38	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:1	1	ref-by-new	-	-
+0x47fd58	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:1	1	ref-by-new	-	-
 0x47fd80	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:4	4	ref-by-new	-	-
 0x47fdf0	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:4	4	ref-by-new	-	-
 0x47fe00	-	-	-	-	-	(.rodata)..(between .rodata and .sdata)	new	code:1	1	ref-by-new	-	-
@@ -8027,7 +8025,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d120	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss)	new	code:2	2	ref-by-new	-	src/Apps/FTS/hud/hud_scorepopup.cpp
 0x48d124	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss)	new	code:2	2	ref-by-new	-	src/Apps/FTS/hud/hud_scorepopup.cpp
 0x48d128	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_scorepopup.cpp
-0x48d130	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss)	new	code:6	6	-	-	-
+0x48d130	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss)	new	code:6	6	ref-by-new	-	-
 0x48d138	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss)	new	code:4	4	ref-by-new	-	-
 0x48d140	4	0x4755e0	4	m_rpcRunning	between .sdata and .bss	between .sdata and .bss	exact	operand-exact:7	7	-	-	-
 0x48d148	-	0x4755e8	-	-	between .sdata and .bss	between .sdata and .bss	exact	operand-exact:4	4	-	-	-
@@ -9557,9 +9555,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48eb34	1	0x476c44	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb38	4..8	0x476c48	4	animfile__23@unnamed@st_mpexit_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:2	2	size-unconfirmed	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb40	4	0x476c4c	4	shuffle$3389	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
-0x48eb44	1..12	0x476c50	1	init$3390	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/state/st_mpexit.cpp
+0x48eb44	1..8	0x476c50	1	init$3390	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb48	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
-0x48eb4c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
+0x48eb4c	0..4	0x476ccc	1	m_isinit__7CNetCnf	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zNetwork/zNetCnf.cpp
 0x48eb50	1	0x476d0c	1	m_hddStatus	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSystem/zsys_trc.cpp
 0x48eb54	4..8	0x476d10	4	tid	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1,operand-aligned:1	2	size-unconfirmed	-	src/gamez/zSystem/zsys_trc.cpp
 0x48eb5c	1..16	0x476d14	1	g_bOn__28@unnamed@hud_scorepopup_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:3	3	size-unconfirmed	-	src/Apps/FTS/hud/hud_scorepopup.cpp
@@ -9783,7 +9781,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4b3170	12	0x49b2f0	12	@1724	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x4b3180	12	0x49b300	12	@1605	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_cmd_tick.cpp
 0x4b3190	12	0x49b310	12	@1606	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_cmd_tick.cpp
-0x4b31a0	452	0x49b320	452	ZAnim	.bss	.bss	exact	operand-exact:96,operand-aligned:164	260	-	-	src/gamez/zAnim/anim_main.cpp
+0x4b31a0	452	0x49b320	452	ZAnim	.bss	.bss	exact	operand-exact:96,operand-aligned:165	261	-	-	src/gamez/zAnim/anim_main.cpp
 0x4b3370	20	0x49b4f0	20	_digit_ptr	.bss	.bss	exact	operand-exact:2	2	-	-	src/gamez/zAnim/anim_main.cpp
 0x4b3390	20	0x49b510	20	_digit_val	.bss	.bss	exact	operand-exact:2,operand-aligned:1	3	-	-	src/gamez/zAnim/anim_main.cpp
 0x4b33a8	12	0x49b528	12	@1750	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_anim.cpp
@@ -10438,8 +10436,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x52bea0	156	0x5137c0	156	gNetConnectionInfo__24@unnamed@zNetMedius_cpp@	.bss	.bss	exact	operand-aligned:5	5	-	-	src/gamez/zNetwork/zNetMedius.cpp
 0x52bf40	156	0x513860	156	gGameNetConnectionInfo__24@unnamed@zNetMedius_cpp@	.bss	.bss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zNetwork/zNetMedius.cpp
 0x52bfe0	368	0x513900	368	StoredClanInfo__24@unnamed@zNetMedius_cpp@	.bss	.bss	exact	operand-exact:4,operand-aligned:8	12	-	-	src/gamez/zNetwork/zNetMedius.cpp
-0x52c150	0..192	0x513a70	64	AccountPubKey__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
-0x52c1d0	-	-	-	-	-	.bss	new	code:2	2	-	-	src/gamez/zNetwork/zNetMedius.cpp
+0x52c150	64	0x513a70	64	AccountPubKey__24@unnamed@zNetMedius_cpp@	.bss	.bss	exact	operand-aligned:2	2	-	-	src/gamez/zNetwork/zNetMedius.cpp
+0x52c190	128	0x513ab0	128	rsaKeyPair__24@unnamed@zNetMedius_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/gamez/zNetwork/zNetMedius.cpp
 0x52c210	1..32	0x513300	17	SessionKey__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-exact:2,operand-aligned:62	64	size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
 0x52c230	102404	0x513b30	102404	net_init_thread_stack	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zNetwork/zNetMedius.cpp
 0x545240	72..128080	0x52cb40	72	theVoice	.bss	.bss	deviating	operand-exact:2,operand-aligned:10	12	size-unconfirmed	-	src/gamez/zNetwork/zNetVoice.cpp
@@ -11233,6 +11231,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x44c068	2	@4533	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44c070	15	@4534	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44c080	12	@4535	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
+-	-	0x44c508	12	@5851	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zAnim/zanim_menu.cpp
+-	-	0x44c530	12	@5853	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44c5c0	13	@6329	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44c5f0	11	@6467	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44c600	11	@6468	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zAnim/zanim_menu.cpp
@@ -11482,6 +11482,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x45a938	14	@2599	.rodata	-	removed	-	0	unreached	-	-
 -	-	0x45a948	12	@2600	.rodata	-	removed	-	0	unreached	-	-
 -	-	0x45aa08	15	@3021	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_exit.cpp
+-	-	0x45ab28	5	@2141	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zNetwork/zNetDme.cpp
 -	-	0x45ac98	12	@2183	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetDme.cpp
 -	-	0x45aca8	10	@2184	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetDme.cpp
 -	-	0x45acb8	12	@2185	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetDme.cpp
@@ -11622,12 +11623,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x467f58	12	@1916	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x467f68	6	@2043	.rodata	-	removed	-	0	identical-copy,refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x467f70	30	@2047	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
--	-	0x467fc0	17	@2215	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
--	-	0x467fe0	18	@2216	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x468060	1	@2249	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
--	-	0x468070	19	@2326	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
--	-	0x468090	17	@2327	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
--	-	0x4680b0	20	@2328	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4680d0	21	@2329	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4680f0	23	@2375	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x468110	21	@2679	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -11651,6 +11647,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x468288	10	@2697	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x468298	15	@2698	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4682a8	8	@2699	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
+-	-	0x4682b0	13	@2700	.rodata	-	removed	-	0	refs-removed,settled	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4682c0	13	@2701	.rodata	-	removed	-	0	identical-copy,refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4682d0	31	@2841	.rodata	-	removed	-	0	identical-copy,refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4682f0	26	@2987	.rodata	-	removed	-	0	identical-copy,refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -11745,7 +11742,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x469648	-	-	.rodata	-	removed	-	0	refs-removed	-	-
 -	-	0x469670	-	-	.rodata	-	removed	-	0	refs-unaligned	-	-
 -	-	0x469690	-	-	.rodata	-	removed	-	0	refs-unaligned	-	-
--	-	0x4696b8	-	-	.rodata	-	removed	-	0	refs-removed	-	-
+-	-	0x4696b8	-	-	.rodata	-	removed	-	0	refs-unaligned	-	-
 -	-	0x4696e0	-	-	.rodata	-	removed	-	0	refs-removed	-	-
 -	-	0x469708	-	-	.rodata	-	removed	-	0	refs-removed	-	-
 -	-	0x4697f8	-	-	.rodata	-	removed	-	0	refs-removed	-	-
@@ -12118,7 +12115,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x476ca8	1	init$75	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	-
 -	-	0x476cac	4	nvdcl$17	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	-
 -	-	0x476cb0	1	init$18	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	-
--	-	0x476ccc	1	m_isinit__7CNetCnf	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x476cd0	4	m_open_handle__7CNetCnf	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x476cd4	4	idx$localstatic3$GetEntry__7CSMOpenFQ216CCnfStateMachine10STATE_FLAG	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x476cd8	1	init$localstatic4$GetEntry__7CSMOpenFQ216CCnfStateMachine10STATE_FLAG	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -12170,7 +12166,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4d7880	128	kdata	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zInput/zin_keyboard.cpp
 -	-	0x5086d0	12	BuddyPickupRefpoint	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_env.cpp
 -	-	0x509a20	12	@1993	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_ailines.cpp
--	-	0x513ab0	128	rsaKeyPair__24@unnamed@zNetMedius_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetMedius.cpp
 -	-	0x55bef0	10	zoomtext$2973	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_main.cpp
 -	-	0x55c120	12	@2525	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
 -	-	0x55c130	896	g_arrAnchorIconBitmaps__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp

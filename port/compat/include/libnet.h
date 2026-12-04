@@ -1,7 +1,8 @@
 /* Port compatibility header: the SDK's libnet (EE client of libnetb.irx over the msifrpc
  * multi-RPC, sceSifM*) and its inet calls, as the game calls them (CNetCnf in zNetCnf.cpp, the DME
  * layer in zNetDme.cpp). The client block and the net buffer are the game's own storage
- * (CNetCnf::libnetCd, 60 bytes; CNetCnf::libnetBuffer, 5184 bytes); the port passes them opaque.
+ * (CNetCnf::libnetCd, 60 bytes; CNetCnf::libnetBuffer, 2048 bytes in the release, 5184 in the
+ * prototype); the port passes them opaque.
  * Prototypes from the call sites; names after the SDK. The port's offline stand-ins are in
  * port/compat/libnet_offline.c. */
 #ifndef SOCOM_COMPAT_LIBNET_H

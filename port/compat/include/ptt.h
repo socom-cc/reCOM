@@ -12,7 +12,9 @@ int PTT_DebugForceVolume(int left, int right);
 int PTT_Sync(void *result, int size, int wait);
 int PTT_QueryWANAddress();
 int PTT_PermitWANAddress(unsigned int address, unsigned int port);
-int PTT_JoinGame(unsigned int *addresses, unsigned int *ports, unsigned short channel);
+/* release (SCUS-971.34): the game's Medius world id first (0x437ed0 keeps four arguments; the
+ * prototype's 0x3f0e60 had the last three) */
+int PTT_JoinGame(int worldId, unsigned int *addresses, unsigned int *ports, unsigned short channel);
 int PTT_LeaveGame();
 int PTT_SetChannel(int channel);
 int PTT_PushToTalk(int channel);
@@ -35,7 +37,9 @@ extern SifRpcClientData_t g_cd_hb;
 void _PTT_HeartbeatCallback(void *);
 
 int PTTServer_Init();
-int PTTServer_Start(const char *server, unsigned short port);
+/* release (SCUS-971.34): the game's Medius world id first (0x432c80 stores it in the request's
+ * first word) */
+int PTTServer_Start(int worldId, const char *server, unsigned short port);
 int PTTServer_Sync(void *result, int size, int wait);
 int PTTServer_QueryWANAddress();
 int PTTServer_PermitWANAddress(unsigned int address, unsigned int port);

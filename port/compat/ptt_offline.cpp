@@ -14,7 +14,7 @@ int PTT_DebugForceVolume(int left, int right) { (void)left; (void)right; return 
 int PTT_Sync(void *result, int size, int wait) { (void)result; (void)size; (void)wait; return -1; }
 int PTT_QueryWANAddress() { return -1; }
 int PTT_PermitWANAddress(unsigned int address, unsigned int port) { (void)address; (void)port; return -1; }
-int PTT_JoinGame(unsigned int *addresses, unsigned int *ports, unsigned short channel) { (void)addresses; (void)ports; (void)channel; return -1; }
+int PTT_JoinGame(int worldId, unsigned int *addresses, unsigned int *ports, unsigned short channel) { (void)worldId; (void)addresses; (void)ports; (void)channel; return -1; }
 int PTT_LeaveGame() { return -1; }
 int PTT_SetChannel(int channel) { (void)channel; return -1; }
 int PTT_PushToTalk(int channel) { (void)channel; return -1; }
@@ -23,7 +23,7 @@ int PTT_Status() { return -1; }
 int PTT_Heartbeat(int microseconds) { (void)microseconds; return 0; }
 
 int PTTServer_Init() { return -1; }
-int PTTServer_Start(const char *server, unsigned short port) { (void)server; (void)port; return -1; }
+int PTTServer_Start(int worldId, const char *server, unsigned short port) { (void)worldId; (void)server; (void)port; return -1; }
 int PTTServer_Sync(void *result, int size, int wait) { (void)result; (void)size; (void)wait; return -1; }
 int PTTServer_QueryWANAddress() { return -1; }
 int PTTServer_PermitWANAddress(unsigned int address, unsigned int port) { (void)address; (void)port; return -1; }

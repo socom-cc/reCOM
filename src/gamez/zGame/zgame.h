@@ -178,6 +178,7 @@ public:
 
 	bool m_movieRunning;
 	bool m_has_mpeg_background;
+	bool m_loopMovie; /* release: new member; +0x246 (MW; padding in the prototype), the design's BACKGROUND TYPE MPEG_LOOPING: set by LoadFromDesign 0x39ef84 (release); TickMPEG 0x39d76c (release) loops the movie at its end only when set; guess: the name */
 
 	CSaferStr m_ReaderName;
 	CSaferStr m_MPEGName;
@@ -190,6 +191,10 @@ public:
 
 	zdb::CTextureRelocMgr* m_Reloc;
 	std::vector<zdb::CNode*> _vecModelInstances; /* DWARF +0x878: the design's MODELS, instanced in the world (PrepModels) */
+	/* In the release: 2192 bytes (was 2184; CLoadState::Init's new 0x39b7ac (release)), the vtable
+	   pointer at +0x88c (was +0x884); the two members below are new, and +0x246 above */
+	bool m_memCardInit; /* release: new member; +0x884, whether LoadFromDesign called CMemCard::Init for a design with USES_MEMCARD (0x39e3bc .. 0x39e40c (release): the next design without it calls Uninit); the ctor clears it (0x3a03ec (release)); guess: the name */
+	s32 m_switchDelay;  /* release: new member; +0x888, -1 (the ctor, 0x3a03f4 (release)) or the frames left before a SwitchMenu goes through (3 .. 0): meanwhile Tick only calls SwitchMenu again, the backplane is hidden and the fader opaque (SwitchMenu 0x39c8bc, Tick 0x39c48c, DrawForeplane 0x39f7fc (release)); guess: the name */
 	/* @socom-skeleton decl 9CGameMenu */
 public:
 	virtual ~CGameMenu();
@@ -197,16 +202,16 @@ public:
 	virtual char * GetReaderFileName() { return const_cast<char*>(m_ReaderName.c_str()); } /* 0x382ef0: m_ReaderName's characters (+12 in the MSL string rep) */
 	virtual void PrepControls(zdb::CTextureRelocMgr *) {} /* ELF 0x321330: empty (emitted from zui.h) */
 	CGameMenu();
-	zdb::CNode * AddNode(C2D *, zdb::CTextureRelocMgr *);
+	/* In the release AddNode__9CGameMenuFP3C2DPQ23zdb16CTextureRelocMgr is removed (zUI) */
 	void Draw2dOnly();
 	void HandlePad(const CPad *);
 	void LoadFromDesign(const CGameDlgDesign &, CZAnimZAR *);
 	bool RunEventAnim(ActionItem::EVENT, const char *); /* port: bool - 0x382030 returns whether an anim ran (the skeleton had void) */
-	void MakeNextButtonActive();
-	void MakePrevButtonActive();
+	void MakeNextButtonActive(bool sound); /* release: the new argument says whether the selection sound plays (0x39de90 (release)) */
+	void MakePrevButtonActive(bool sound); /* release: the same (0x39db10 (release)) */
 	void MakeButtonActive(const char *);
 	void HaltBackgroundMPEG();
-	void RestartBackgroundMPEG();
+	void RestartBackgroundMPEG(const char *name); /* release: a new movie name (NULL: the same movie) (0x39d7a0 (release)) */
 	void TickMPEG();
 	void PrepModels(const CGameDlgDesign &);
 	void SwitchMenu(char *);

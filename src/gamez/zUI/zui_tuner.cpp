@@ -59,12 +59,19 @@ inline bool TunerReal(CUIVariable *var, f32 *value)
 class CSoundTuner : public SystemTuner
 {
 public:
+	/* 0x3c0cb0 (release; deviating, no fence: inline here): the same value to the volume
+	 * groups 0, 3, 4 and 5 (the prototype: group 0 only) */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a27c0: volume group 0 */
 	{
 		f32 value;
 
 		if (TunerReal(var, &value))
+		{
 			CSnd::SetGroupVol(0, value);
+			CSnd::SetGroupVol(3, value); /* 0x3c0d2c (release) */
+			CSnd::SetGroupVol(4, value);
+			CSnd::SetGroupVol(5, value);
+		}
 	}
 };
 
@@ -83,12 +90,17 @@ public:
 class CDialogTuner : public SystemTuner
 {
 public:
+	/* 0x3c0a00 (release; deviating, no fence: inline here): the same value to the volume
+	 * groups 2 and 6 (the prototype: group 2 only) */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2a20: volume group 2 */
 	{
 		f32 value;
 
 		if (TunerReal(var, &value))
+		{
 			CSnd::SetGroupVol(2, value);
+			CSnd::SetGroupVol(6, value); /* 0x3c0a7c (release) */
+		}
 	}
 };
 
@@ -108,33 +120,48 @@ public:
 	}
 };
 
+/* In the release the three stick tuners are 12 bytes: the stick they tune at +0x8, set by
+ * InitSystemTuners after the construction (0 at 0x3c15e4 / 0x3c167c / 0x3c1714, 1 at 0x3c17b0 /
+ * 0x3c184c / 0x3c18e8 (release)); guess: the member's name */
 class CStickSensitivityTuner : public SystemTuner
 {
 public:
+	explicit CStickSensitivityTuner(s32 stick) : m_stick(stick) {}
+	s32 m_stick; /* release: new member; +0x8 */
+	/* 0x3c0bb0 (release; deviating, no fence: inline here): the tuner's stick (was 1) */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a28c0: pad 0, stick 1 */
 	{
 		f32 value;
 
 		if (TunerReal(var, &value) && CInput::m_pads[0] != NULL)
-			CInput::m_pads[0]->SetSensitivity(1, value);
+			CInput::m_pads[0]->SetSensitivity(m_stick, value);
 	}
 };
 
-class CStickAccelerationTuner : public SystemTuner
+/* In the release CStickAccelerationTuner (its destructor 0x3a1fa0 and UpdateUIVar 0x3a2920) is
+ * removed: the release's RTTI has CStickInertiaTuner in its place (STICK_INERTIA, below) */
+class CStickInertiaTuner : public SystemTuner
 {
 public:
-	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2920: pad 0, stick 1 */
+	explicit CStickInertiaTuner(s32 stick) : m_stick(stick) {}
+	s32 m_stick; /* +0x8, as the other stick tuners' */
+	/* release 0x3c1050: new; the destructor of CStickInertiaTuner (guess: the name, name sheet row 202; the class from the release's RTTI): it detaches (~UIVarMixin); the port's implicit one */
+	/* release 0x3c0b30: new; CStickInertiaTuner::UpdateUIVar (guess: the name, name sheet row 201; slot +0xc): 1 - the value to pad 0's inertia of the tuner's stick (pad +0x1c4 + 40 x stick), where the prototype's acceleration tuner called CPad::SetAcceleration */
+	virtual void UpdateUIVar(CUIVariable *var)
 	{
 		f32 value;
 
 		if (TunerReal(var, &value) && CInput::m_pads[0] != NULL)
-			CInput::m_pads[0]->m_stickType[1].m_inertia = 1.0f - value; /* port: compile only (zInput, release): CPad::SetAcceleration is gone; the release's CStickInertiaTuner (0x3c0b30 (release)) writes 1 - value to m_pads[0]'s inertia of the stick in its +0x8 member, one tuner per stick (0x3c167c / 0x3c184c (release)); this tuner keeps the prototype's stick 1; zUI follows */
+			CInput::m_pads[0]->m_stickType[m_stick].m_inertia = 1.0f - value; /* 0x3c0b98 (release) */
 	}
 };
 
 class CStickDeadzoneTuner : public SystemTuner
 {
 public:
+	explicit CStickDeadzoneTuner(s32 stick) : m_stick(stick) {}
+	s32 m_stick; /* release: new member; +0x8 */
+	/* 0x3c0aa0 (release; deviating, no fence: inline here): the tuner's stick (was 1) */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2980: pad 0, stick 1; 0.02 more, at most 1 */
 	{
 		f32 value;
@@ -148,7 +175,7 @@ public:
 			value = 1.0f;
 
 		if (CInput::m_pads[0] != NULL)
-			CInput::m_pads[0]->SetDeadZone(1, value);
+			CInput::m_pads[0]->SetDeadZone(m_stick, value);
 	}
 };
 
@@ -156,22 +183,39 @@ public:
 SystemTuner* _pSoundTuner;
 
 /* @socom-skeleton stub _pMusicTuner */
-SystemTuner* _pMusicTuner;
+/* release: removed; _pMusicTuner (0x47691c): the release's music tuner is the word after _pSoundTuner (0x48e82c (release), inside its row), s_pMusicTuner below */
 
 /* @socom-skeleton stub _pBrightnessTuner */
-SystemTuner* _pBrightnessTuner;
+/* release: removed; _pBrightnessTuner (0x476920): the map has the release's brightness tuner as a new row, s_pBrightnessTuner below */
 
 /* @socom-skeleton stub _pStickSensitivityTuner */
-SystemTuner* _pStickSensitivityTuner;
+/* release: removed; _pStickSensitivityTuner (0x476924): one sensitivity tuner per stick in the release, s_pStickTuners below */
 
 /* @socom-skeleton stub _pStickAccelerationTuner */
-SystemTuner* _pStickAccelerationTuner;
+/* release: removed; _pStickAccelerationTuner (0x476928): no acceleration tuner in the release (CStickInertiaTuner, one per stick, s_pStickTuners below) */
 
 /* @socom-skeleton stub _pStickDeadZoneTuner */
-SystemTuner* _pStickDeadZoneTuner;
+/* release: removed; _pStickDeadZoneTuner (0x47692c): one dead-zone tuner per stick in the release, s_pStickTuners below */
+
+/* The release's tuner words between _pSoundTuner and _pDialogTuner (0x48e82c .. 0x48e848
+ * (release)), in this order; guess: the names */
+SystemTuner* s_pMusicTuner; /* 0x48e82c (release): no map row of its own (inside _pSoundTuner's) */
+/* release 0x48e830: new; the brightness tuner (InitSystemTuners 0x3c1550 (release)) */
+SystemTuner* s_pBrightnessTuner;
+/* release 0x48e834: new; stick 0's sensitivity tuner (0x3c15f0 (release)) */
+/* release 0x48e838: new; stick 0's inertia tuner (0x3c1688 (release)) */
+/* release 0x48e83c: new; stick 0's dead-zone tuner (0x3c1720 (release)) */
+/* release 0x48e840: new; stick 1's sensitivity tuner (0x3c17bc (release)) */
+/* release 0x48e844: new; stick 1's inertia tuner (0x3c1858 (release)) */
+/* release 0x48e848: new; stick 1's dead-zone tuner (0x3c18f4 (release)) */
+SystemTuner* s_pStickTuners[2][3]; /* [stick][sensitivity, inertia, dead zone] */
 
 /* @socom-skeleton stub _pDialogTuner */
 SystemTuner* _pDialogTuner;
+
+/* 0x48e850 (release), inside _pDialogTuner's row: the IOP reboot callback's registrant id
+ * (InitSystemTuners registers, UninitSystemTuners unregisters); guess: the name */
+int s_iTunerRebootCallback;
 
 namespace {
 /* port: no symbol - the sequence InitSystemTuners repeats per tuner: the variable (made
@@ -203,28 +247,50 @@ SystemTuner* MakeTuner(SystemTuner *tuner, const char *name, bool hasDefault, f3
 }
 }
 
+unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *); /* zanim_menu.cpp (0x1d3ba0 (release)) */
+
+namespace {
+/* release 0x3c1a70: new; TunerRebootHandler (guess: the name; name sheet row 203 proposes IOPRebootHandler, which st_menu.cpp's file-local handler already has), InitSystemTuners' IOP reboot callback: UIStoreOptions(NULL, NULL), true */
+bool TunerRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMode, void *)
+{
+	UIStoreOptions(NULL, NULL);
+	return true;
+}
+}
+
 /* @socom-skeleton stub InitSystemTuners__Fv */
+/* release 0x3c12d0: deviating; music starts at 0.85 (was 0.5); the sensitivity, inertia (STICK_INERTIA, was the acceleration tuner's STICK_ACCELERATION) and dead-zone tuners once per stick, sharing the three variables, the stick in their +0x8; then TunerRebootHandler registered with the IOP manager */
 void InitSystemTuners()
 {
 	/* 0x3a2220 (main): the seven tuners; sound and dialog volume start at 1, music and
-	 * brightness at 0.5; the stick tuners keep their variables' values */
+	 * brightness at 0.5; the stick tuners keep their variables' values. In the release ten:
+	 * music at 0.85 (0x3f59999a, 0x3c1460 (release)), the stick tuners for sticks 0 and 1 */
 	_pSoundTuner = MakeTuner(new CSoundTuner(), "SOUND_VOLUME", true, 1.0f);
-	_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.5f);
-	_pBrightnessTuner = MakeTuner(new CBrightnessTuner(), "BRIGHTNESS", true, 0.5f);
-	_pStickSensitivityTuner = MakeTuner(new CStickSensitivityTuner(), "STICK_SENSITIVITY", false, 0.0f);
-	_pStickAccelerationTuner = MakeTuner(new CStickAccelerationTuner(), "STICK_ACCELERATION", false, 0.0f);
-	_pStickDeadZoneTuner = MakeTuner(new CStickDeadzoneTuner(), "STICK_DEADZONE", false, 0.0f);
+	s_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.85f);
+	s_pBrightnessTuner = MakeTuner(new CBrightnessTuner(), "BRIGHTNESS", true, 0.5f);
+
+	/* release 0x479dd8: deviating; @1928, "STICK_INERTIA" (was "STICK_ACCELERATION") */
+	for (s32 stick = 0; stick < 2; stick++)
+	{
+		s_pStickTuners[stick][0] = MakeTuner(new CStickSensitivityTuner(stick), "STICK_SENSITIVITY", false, 0.0f);
+		s_pStickTuners[stick][1] = MakeTuner(new CStickInertiaTuner(stick), "STICK_INERTIA", false, 0.0f);
+		s_pStickTuners[stick][2] = MakeTuner(new CStickDeadzoneTuner(stick), "STICK_DEADZONE", false, 0.0f);
+	}
+
 	_pDialogTuner = MakeTuner(new CDialogTuner(), "DIALOG_VOLUME", true, 1.0f);
+	s_iTunerRebootCallback = theIOPManager.RegisterRebootCallback(TunerRebootHandler, NULL); /* 0x3c19d4 (release) */
 }
 
 /* @socom-skeleton stub UninitSystemTuners__Fv */
+/* release 0x3c0dc0: deviating; the ten tuners of the release deleted and cleared, then the IOP reboot callback unregistered */
 void UninitSystemTuners()
 {
 	/* 0x3a1d80: each tuner deleted (virtual dtor: it detaches) and cleared */
 	SystemTuner** tuners[] =
 	{
-		&_pSoundTuner, &_pMusicTuner, &_pBrightnessTuner, &_pStickSensitivityTuner,
-		&_pStickAccelerationTuner, &_pStickDeadZoneTuner, &_pDialogTuner,
+		&_pSoundTuner, &s_pMusicTuner, &s_pBrightnessTuner,
+		&s_pStickTuners[0][0], &s_pStickTuners[0][1], &s_pStickTuners[0][2],
+		&s_pStickTuners[1][0], &s_pStickTuners[1][1], &s_pStickTuners[1][2], &_pDialogTuner,
 	};
 
 	for (u32 i = 0; i < sizeof(tuners) / sizeof(tuners[0]); i++)
@@ -233,5 +299,24 @@ void UninitSystemTuners()
 			delete *tuners[i];
 
 		*tuners[i] = NULL;
+	}
+
+	theIOPManager.UnRegisterRebootCallback(s_iTunerRebootCallback); /* 0x3c0f3c (release) */
+}
+
+/* release 0x3c08d0: new; UpdateSystemTuners (guess: the name, name sheet 2 row 400): every tuner that is set applies its variable again (UpdateUIVar, slot +0xc), in the globals' order; caller UIStoreOptions (zAnim) */
+void UpdateSystemTuners()
+{
+	SystemTuner* tuners[] =
+	{
+		_pSoundTuner, s_pMusicTuner, s_pBrightnessTuner,
+		s_pStickTuners[0][0], s_pStickTuners[0][1], s_pStickTuners[0][2],
+		s_pStickTuners[1][0], s_pStickTuners[1][1], s_pStickTuners[1][2], _pDialogTuner,
+	};
+
+	for (u32 i = 0; i < sizeof(tuners) / sizeof(tuners[0]); i++)
+	{
+		if (tuners[i] != NULL)
+			tuners[i]->UpdateUIVar(tuners[i]->m_uivar);
 	}
 }

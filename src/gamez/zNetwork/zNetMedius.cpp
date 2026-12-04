@@ -421,6 +421,7 @@ class RoomGame;
 #include "gamez/zReader/zrdr_local.h" /* CRdrEditor (the list displays) */
 #include "gamez/zVideo/zvid.h" /* zVid.frameTime (the game clock) */
 #include "gamez/zFTS/zfts.h" /* theMission (OnCorrectClanTeam) */
+#include "gamez/zGame/zgame.h" /* theGame's reboot state (the release's RecoverFromNetError) */
 
 /* ---- port: the lobby's own types (no DWARF; members from the code, names the port's) ---- */
 
@@ -430,7 +431,7 @@ class RoomGame;
 class RoomGame
 {
 public:
-	RoomGame() : m_securityLevel(-1)
+	RoomGame() : m_securityLevel(-1), m_infoTime(0.0f)
 	{
 		m_info.MediusWorldID = -1;
 		memset(&m_gameInfo, 0, sizeof(m_gameInfo));
@@ -441,7 +442,15 @@ public:
 
 	MediusGameListResponse m_info;     /* +0x0 (GameName "<game>$~<room>" for a persistent game) */
 	MediusGameInfoResponse m_gameInfo; /* +0x74 cbGameInfo's copy (MaxPlayers +0x98: MAXPLAYERS) */
-	int m_securityLevel;               /* +0x200 -1 unknown, 1 password (cbGameSecurityCheck) */
+	int m_securityLevel;               /* +0x200 -1 unknown, 1 password (cbGameSecurityCheck); the
+	                                    * release's PersistentGame::Parse and BriefingRoomClone set 0 */
+	/* m_infoTime: the game clock (zVid's, seconds) when its info was last asked for: cleared by the
+	 * constructor (0x340de8, 0x343b4c (release)), set by RequestGameInfo (0x34a7b0 (release)) and
+	 * cbGameInfo (0x34ac9c (release)). m_stale: set on every game by GetGameList before the server's
+	 * list is asked for and cleared by cbGameList for each game the list still has; delstale
+	 * (0x34a3b0 (release)) deletes a transient game still flagged */
+	float m_infoTime; /* release: new member; +0x204 (release). guess: the name */
+	bool m_stale;     /* release: new member; +0x208 (release). guess: the name */
 };
 
 /* a game of the server's game list (TransientGame's vtable 0x473020: RoomGame's IsPersistent) */
@@ -451,22 +460,29 @@ public:
 	TransientGame(MediusGameListResponse *info) { UpdateInfo(info); }
 };
 
-/* a game of mp_rooms.rdr: its mission sequence */
+/* a game of mp_rooms.rdr: its mission sequence (540 bytes in the release, was 528) */
 class PersistentGame : public RoomGame
 {
 public:
-	PersistentGame() { memset(m_missionSequence, 0, sizeof(m_missionSequence)); }
+	/* In the release the constructor is out of line (0x343b20 (release)) and takes the game list
+	 * record (BriefingRoomDB::Parse and BriefingRoomClone pass NULL); the prototype built it inline */
+	PersistentGame(MediusGameListResponse *info);
 	virtual bool IsPersistent(); /* 0x32fe50: true */
 	virtual bool IsAClone(); /* 0x32feb0: false */
 	bool Parse(_zrdr *, const char *); /* 0x328830 */
 
-	unsigned char m_missionSequence[12]; /* +0x204 MISSION_SEQUENCE */
+	unsigned char m_missionSequence[12]; /* +0x204 MISSION_SEQUENCE; release: moved; +0x20c (release), after RoomGame's two new members */
+	/* m_friendlyFire: the room file's FRIENDLYFIRE (Parse 0x3439c8 (release)), copied to the game's
+	 * details (GameLevel, the friendly-fire field); cleared by the constructor (0x343b94 (release)) */
+	int m_friendlyFire; /* release: new member; +0x218 (release). guess: the name */
 };
 
-/* a persistent game of a cloned room (528 bytes; its vtable 0x472fc0: IsAClone 0x32fe40 true) */
+/* a persistent game of a cloned room (528 bytes, 540 in the release; its vtable 0x472fc0: IsAClone
+ * 0x32fe40 true) */
 class PersistentGameClone : public PersistentGame
 {
 public:
+	PersistentGameClone() : PersistentGame(NULL) {} /* release: through the out-of-line PersistentGame(NULL), then its own vtable (0x349c64 (release)) */
 	virtual bool IsAClone(); /* 0x32fe40 */
 };
 
@@ -637,21 +653,41 @@ bool PersistentGame::IsAClone()
 	return false;
 }
 
+/* release 0x343b20: new; name: the user's decision, row 70 */
+PersistentGame::PersistentGame(MediusGameListResponse *info)
+{
+	/* RoomGame's part (its table, the stamp, no world, the security level unknown, no details),
+	 * the record copied (else no world), then no mission sequence and no friendly fire */
+	UpdateInfo(info);
+	memset(m_missionSequence, 0, sizeof(m_missionSequence));
+	m_friendlyFire = 0;
+}
+
+/* the most mission-sequence entries a room's game reads (release: a constant in .sdata, 0x48cfc4
+ * (release), its address taken by std::min in Parse). guess: the name */
+static const int kMissionSequenceMax = 12;
+
+/* release 0x343950: deviating; the security level set 0; FRIENDLYFIRE read (0x471d50 (release)) into m_friendlyFire and the details' GameLevel; at most 12 sequence entries (std::min with 0x48cfc4 (release)); the details' RulesSet = the first mission; the moved members */
 bool PersistentGame::Parse(_zrdr *reader, const char *room)
 {
-	/* 0x328830: GAMENAME (shown as "<game>$~<room>"), MAXPLAYERS, MISSION_SEQUENCE */
+	/* 0x328830: GAMENAME (shown as "<game>$~<room>"), MAXPLAYERS, MISSION_SEQUENCE. 0x343950
+	 * (release): also FRIENDLYFIRE, the sequence limited to 12, the first mission as the rules set */
 	const char *name = zrdr_findstring(reader, "GAMENAME");
 	if (name != NULL)
 		sprintf(m_info.GameName, "%s$~%s", name, room);
 	m_info.MediusWorldID = -1;
+	m_securityLevel = 0;
 	zrdr_findint(reader, "MAXPLAYERS", &m_gameInfo.MaxPlayers, 1);
+	zrdr_findint(reader, "FRIENDLYFIRE", &m_friendlyFire, 1);
+	m_gameInfo.GameLevel = m_friendlyFire;
 
 	_zrdr *seq = zrdr_findtag(reader, "MISSION_SEQUENCE");
 	if (seq != NULL && seq->type == ZRDR_ARRAY)
 	{
-		/* ELF quirk kept: no limit to the 12 entries */
-		for (unsigned int i = 0; i < RdrCount(seq); i++)
+		/* the prototype had no limit to the 12 entries */
+		for (int i = 0; i < std::min((int)RdrCount(seq), kMissionSequenceMax); i++)
 			m_missionSequence[i] = (unsigned char)RdrElement(seq, i)->GetInt();
+		m_gameInfo.RulesSet = m_missionSequence[0];
 	}
 	return true;
 }
@@ -681,6 +717,7 @@ BriefingRoom::BriefingRoom(MediusChannelListResponse *channel)
 		memset(&m_channel, 0, sizeof(m_channel)); /* port: the ELF leaves it unset */
 }
 
+/* release 0x342cb0: deviating; the _free line tag 168 (was 146) */
 BriefingRoom::~BriefingRoom()
 {
 	/* 0x327af0: the games (plain delete), the password */
@@ -691,7 +728,7 @@ BriefingRoom::~BriefingRoom()
 	}
 	m_games.clear();
 	if (m_password != NULL)
-		_free(m_password, "zNetMedius.cpp", 146);
+		_free(m_password, "zNetMedius.cpp", 168); /* the prototype's line 146 */
 	m_password = NULL;
 }
 
@@ -708,10 +745,14 @@ RoomGame * BriefingRoom::FindGame(const char *name)
 	return NULL;
 }
 
+/* release 0x34a420: deviating; only a transient game without players (its details' PlayerCount 0) is dropped, and it is deleted here (plain delete) */
 bool BriefingRoom::deltrans(RoomGame *game)
 {
-	/* 0x32ecb0 */
-	return !game->IsPersistent();
+	/* 0x32ecb0. 0x34a420 (release): not persistent and nobody in it; deleted when dropped */
+	bool drop = !game->IsPersistent() && game->m_gameInfo.PlayerCount == 0;
+	if (drop)
+		delete game;
+	return drop;
 }
 
 bool PersistentGameClone::IsAClone()
@@ -719,11 +760,13 @@ bool PersistentGameClone::IsAClone()
 	return true;
 }
 
+/* release 0x349b00: deviating; each game clone made through the out-of-line PersistentGame(NULL) (540 bytes), its security level set 0 and its details' RulesSet = its first mission */
 BriefingRoomClone::BriefingRoomClone(BriefingRoom *src, int index) : m_src(src), m_cloneIndex(0)
 {
 	/* 0x32e4c0: linked after its source, "<base room> <source's index + 1>", the source's limit, and a
 	 * clone of each of the base room's persistent games ("<game>$~<index>", its player limit and
-	 * mission sequence) */
+	 * mission sequence). 0x349b00 (release): the clone's security level 0, its rules set the first
+	 * mission (its friendly fire is not copied) */
 	src->m_clone = this;
 	BriefingRoom *base = src->BaseSrc();
 	m_cloneIndex = index;
@@ -738,8 +781,10 @@ BriefingRoomClone::BriefingRoomClone(BriefingRoom *src, int index) : m_src(src),
 		PersistentGameClone *clone = new PersistentGameClone();
 		sprintf(clone->m_info.GameName, "%s$~%d", game->m_info.GameName, m_cloneIndex);
 		clone->m_info.MediusWorldID = -1;
+		clone->m_securityLevel = 0;
 		clone->m_gameInfo.MaxPlayers = game->m_gameInfo.MaxPlayers;
 		memcpy(clone->m_missionSequence, ((PersistentGame *)game)->m_missionSequence, sizeof(clone->m_missionSequence));
+		clone->m_gameInfo.RulesSet = clone->m_missionSequence[0];
 		m_games.push_back(clone);
 	}
 }
@@ -770,6 +815,7 @@ BriefingRoomDB::~BriefingRoomDB()
 	m_rooms.clear();
 }
 
+/* release 0x343650: deviating; each game made by the out-of-line PersistentGame(NULL) (0x343b20 (release), 540 bytes, was 528 built inline) */
 void BriefingRoomDB::Parse(char *file)
 {
 	/* 0x328490: every ROOM of the file's list (ROOMNAME, LIMIT, GAMELIST of persistent games). ELF
@@ -796,7 +842,7 @@ void BriefingRoomDB::Parse(char *file)
 			_zrdr *games = zrdr_findtag(entry, "GAMELIST");
 			for (unsigned int j = 0; games != NULL && j < RdrCount(games); j++)
 			{
-				PersistentGame *game = new PersistentGame();
+				PersistentGame *game = new PersistentGame(NULL);
 				if (game->Parse(RdrElement(games, j), room->m_channel.LobbyName))
 					room->m_games.push_back(game);
 			}
@@ -925,14 +971,10 @@ static const char *LobbyVarString(CUIVariable *var)
 }
 
 /* @socom-skeleton stub GameListPage__24@unnamed@zNetMedius_cpp@ */
-namespace {
-int GameListPage = 1;
-}
+/* release: removed; 0x47543c: the game list is always asked for from page 1 (GetGameList, cbGameList, Open) */
 
 /* @socom-skeleton stub RoomListPage__24@unnamed@zNetMedius_cpp@ */
-namespace {
-int RoomListPage = 1;
-}
+/* release: removed; 0x475440: the room list is always asked for from page 1 (GetRoomList, RefreshRoomList, cbRoomList, Open) */
 
 /* @socom-skeleton stub PlayerClanID__24@unnamed@zNetMedius_cpp@ */
 namespace {
@@ -1028,8 +1070,15 @@ int GlobalPlayerFilter;
 }
 
 /* @socom-skeleton stub GlobalSpeedFilter__24@unnamed@zNetMedius_cpp@ */
+/* release 0x48e604: deviating; its bounded row (4..8) holds the new GlobalPasswordFilter after it */
 namespace {
 int GlobalSpeedFilter;
+}
+
+/* New in the release (no data row: within GlobalSpeedFilter's bounded row), 0x48e608 (release; stored by GetGameList 0x34a1c8, read by GamePassesFilters 0x34b090 (release)): the GamePasswordFilter valve's value (0 open games,
+ * 1 passworded, 2 either; read by GamePassesFilters). guess: the name */
+namespace {
+int GlobalPasswordFilter;
 }
 
 /* @socom-skeleton stub GlobalFireFilter__24@unnamed@zNetMedius_cpp@ */
@@ -1258,8 +1307,11 @@ bool GamePassesFilters(RoomGame *game);
 void UpdateGameListDisplay();
 void cbGameInfo(int, int, int, MediusGameInfoResponse *response);
 void cbGameSecurityCheck(int, int, int, MediusGetWorldSecurityLevelResponse *response);
+void RequestGameInfo(CUIListBox *list, RoomGame *game, int seconds); /* release: new */
+extern CRdrEditor *p_rdr_ed_seallist; /* the release's LobbyReadyToConnectStateHandler drops them */
+extern CRdrEditor *p_rdr_ed_terrlist;
 void cbGameList(int, int, int, MediusGameListResponse *response);
-void GetGameList(int page);
+void GetGameList(CUIListBox *list); /* release: was (int page) */
 void UpdateRoomListDisplay();
 void cbChannelInfo(int, int, int, MediusChannelInfoResponse *response);
 void cbRoomList(int, int, int, MediusChannelListResponse *response);
@@ -1275,8 +1327,6 @@ void cbVersionServer(int, int, int, MediusVersionServerResponse *);
 void cbUpdateAccountStats(int, int, int, MediusStatusResponse *);
 void cbGetPlayerStats(int, int, int, MediusPlayerInfoResponse *response);
 void cbLobbyServerConnect(int connection);
-void cbClientConnect(int, int, const char *);
-void cbClientDisconnect(int, int, const char *);
 void cbChatToggle(int, int, int, MediusChatToggleResponse *);
 void cbDMENetPingCallback(NetErrorCode error, char *, unsigned int time);
 void cbRefreshDMEJoinedCount(int, int, int, MediusGameWorldPlayerListResponse *response);
@@ -1343,12 +1393,28 @@ void cbGetClanMemberList(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medi
 void cbDisbandClan(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusDisbandClanResponse *response);
 /* port: end of the forward declarations */
 
-/* port: LobbyPrepareRequest's body (above), after the session key */
+/* port: LobbyPrepareRequest's body (above), after the session key. release: no
+ * MediusCreateMessageID (the release never calls it, 0x3d41ac (release)): every request is
+ * cleared and given the session key only, its message id left empty; the type stays as the
+ * prototype's evidence */
+/* In the release the lobby's application id is 97134 (0x17b6e, the release's product number; the
+ * prototype's 10020): CreateRoomStateHandler, CreateNewGameStateHandler, cbClearGameListFilter,
+ * GetGameList, GetAnnouncements (new) and zNetDme.cpp's zNetInitialize (part B) */
+#define LOBBY_APPLICATION_ID 97134
+
 template <class T> static void LobbyPrepareRequest(T &request, int type)
 {
+	(void)type;
 	memset(&request, 0, sizeof(request));
 	memcpy(request.SessionKey, SessionKey, sizeof(request.SessionKey));
-	MediusCreateMessageID((const char *)SessionKey, type, &request);
+}
+
+/* In the release a few requests name their message id by hand (a 21-byte memcpy from a literal, as
+ * "GetRandomInfo" 0x471b80 (release) in cbGetRandomGameList and cbRandomGameInfo); port: strncpy, so
+ * that the copy does not read past a shorter literal */
+static void LobbySetMessageID(char *id, const char *text)
+{
+	strncpy(id, text, 21);
 }
 
 /* the clan members' lookups (inline loops in the ELF: by name, by account id) */
@@ -1427,17 +1493,29 @@ static void LobbyAppendMOTD(const char *text)
 		}
 	}
 	editor.addstringnode(text);
+	editor.addstringnode("\n"); /* release: a line break after each new line (0x471a88 (release); 0x33f9fc, 0x345d90 (release)) */
 	editor.pop();
 	uiv_MediusMOTD->Set(&editor);
 }
 
+/* release 0x33ff70: new; guess: the name (the second name sheet's row 322): the chat vector's allocator pair's first() (`jr ra; move v0,a0`), an MSL inline the release emits out of line; the port's library supplies it (no source). It is called by the erase below */
+/* In the release the oldest chat line is dropped before an eleventh is added (inline in cbFilterChat
+ * 0x33fce4 and cbChatMessage 0x3442b8 (release): the vector's erase of its first element, with the
+ * new 0x33ff70 (release), its allocator pair's first(), out of line) */
+static void LobbyTrimRoomChat(BriefingRoom *room)
+{
+	if (room->m_chat.size() > 10)
+		room->m_chat.erase(room->m_chat.begin());
+}
+
 /* the current room's chat as "<name>: <text>" lines in MEDIUS_CHAT_RECV_VAR, also written to stdout
- * (inline in cbFilterChat 0x324de0 and cbLobbyServerConnect 0x32d630) */
+ * (inline in cbFilterChat 0x324de0, cbChatMessage and cbLobbyServerConnect 0x32d630). release: no
+ * longer written to stdout (0x33fea4, 0x344480, 0x348cf0 (release)) */
 static void LobbyShowRoomChat()
 {
 	/* 0x324f74..0x325050: nothing without the variable; the room looked up again (FindRoom out of
 	 * line); each line "%s: %s" of name (+0x1c) and text (+0x40) in a 256-byte buffer; the
-	 * editor written to stdout, then set */
+	 * editor written to stdout (not in the release), then set */
 	if (uiv_MediusChatRecvVar == NULL)
 		return;
 	CRdrEditor editor;
@@ -1453,7 +1531,6 @@ static void LobbyShowRoomChat()
 		}
 	}
 	editor.pop();
-	editor.Write(stdout);
 	uiv_MediusChatRecvVar->Set(&editor);
 }
 
@@ -1485,6 +1562,12 @@ static void LobbySendStats()
 	MediusAccountUpdateStatsRequest request;
 	char blob[256];
 	LobbyPrepareRequest(request, 8);
+	/* In the release the rating kept within 100..999999999 before it is sent (0x3445d0, 0x344728,
+	 * 0x348e0c (release)) */
+	if (Ladder_Rating < 100)
+		Ladder_Rating = 100;
+	if (Ladder_Rating > 999999999)
+		Ladder_Rating = 999999999;
 	sprintf(blob, "Q%.10d%c%c%.128s", Ladder_Rating, Team, theNetwork.m_bJoined ? 'j' : 'n', (char *)PlayerDescription);
 	memcpy(request.Stats, blob, sizeof(request.Stats));
 	memcpy((char *)PlayerInfo + 0x48, blob, 256);
@@ -1502,7 +1585,7 @@ static void LobbyRequestTop10()
 	request.Unknown_2c = 10;
 	request.PageSize = 10;
 	request.SortOrder = 1;
-	request.StartPosition = 1;
+	request.StartPosition = 0; /* release: 0 (was 1; 0x344b38, 0x344e80, 0x344f58 (release)) */
 	MediusLadderList(&request, cbGetLadderTop10);
 }
 
@@ -1648,28 +1731,39 @@ CZOnlineLobby::~CZOnlineLobby()
 }
 
 /* @socom-skeleton stub GamePassesTypeFilter__Fi */
+/* release 0x34b1b0: deviating; the release's missions join the groups: 101 also 8, 102 also 12, 103 also 10 and 11 */
 bool GamePassesTypeFilter(int mission)
 {
 	/* 0x32f800: GameTypeFilter: 0 any, 101 missions 2 / 5, 102 missions 1 / 7 / 9, 103 missions
-	 * 4 / 6, else that mission */
+	 * 4 / 6, else that mission. 0x34b1b0 (release): 101 2 / 5 / 8, 102 1 / 7 / 9 / 12, 103
+	 * 4 / 6 / 10 / 11 */
 	int filter = GlobalMapFilter;
 	if (filter == 0)
 		return true;
-	if (filter == 101 && (mission == 2 || mission == 5))
+	if (filter == 101 && (mission == 2 || mission == 5 || mission == 8))
 		return true;
-	if (filter == 102 && (mission == 1 || mission == 7 || mission == 9))
+	if (filter == 102 && (mission == 1 || mission == 7 || mission == 9 || mission == 12))
 		return true;
-	if (filter == 103 && (mission == 4 || mission == 6))
+	if (filter == 103 && (mission == 4 || mission == 6 || mission == 10 || mission == 11))
 		return true;
 	return mission == filter;
 }
 
 /* @socom-skeleton stub GamePassesFilters__FP8RoomGame */
+/* release 0x34b070: deviating; the new password filter first (GlobalPasswordFilter, 0x48e608 (release)): with a known security level and the filter not 2, a passworded game fails filter 0 and an open one fails filter 1 */
 bool GamePassesFilters(RoomGame *game)
 {
 	/* 0x32f720: the map filter (on the mission number), at least the player filter's players, at
 	 * most the speed filter's metric, the friendly-fire filter (2: either), the locked filter (2:
-	 * either, 1: unlocked only; ELF quirk kept: 0 passes nothing) */
+	 * either, 1: unlocked only; ELF quirk kept: 0 passes nothing). 0x34b070 (release): the
+	 * password filter (0: open games, 1: passworded games, 2: either) first */
+	if (game->m_securityLevel != -1 && GlobalPasswordFilter != 2)
+	{
+		if (game->m_securityLevel == 1 && GlobalPasswordFilter == 0)
+			return false;
+		if (game->m_securityLevel != 1 && GlobalPasswordFilter == 1)
+			return false;
+	}
 	if (!GamePassesTypeFilter(game->m_gameInfo.RulesSet))
 		return false;
 	if (game->m_gameInfo.PlayerCount < GlobalPlayerFilter)
@@ -1686,6 +1780,7 @@ bool GamePassesFilters(RoomGame *game)
 }
 
 /* @socom-skeleton stub UpdateGameListDisplay__Fv */
+/* release 0x34acc0: deviating; the speed icons reversed (0xb7 fast .. 0xb9 slow: @9950 0x472228, @9951, 0x472238 (release)) and none for an empty game; friendly fire, locked and password shown by font icons (0xb1 / 0xb6, 0xbc / 0xae: 0x472240, 0x472248, 0x472250, 0x472258 (release); @9952 "\xb7" 0x45b5e0 and @9953 "X" 0x45b5e8 removed); a new column, the mission group's icon (0xbd / 0xab / 0xbe: 0x472260, 0x472268, 0x472270 (release)) */
 void UpdateGameListDisplay()
 {
 	/* 0x32f460: GAMELISTVAR = the current room's games that pass the filters (server games only
@@ -1707,16 +1802,34 @@ void UpdateGameListDisplay()
 			editor.addstringnode(game->m_info.GameName);
 			editor.addintnode(game->m_gameInfo.PlayerCount);
 			editor.addintnode(game->m_gameInfo.MaxPlayers);
-			/* the game font's speed icons (bytes 0xb9, 0xb8, 0xb7) */
-			if (game->m_gameInfo.GenericField2 < 300)
-				editor.addstringnode("\xb9");
+			/* the game font's speed icons (prototype: bytes 0xb9, 0xb8, 0xb7 from fast to slow;
+			 * release: 0xb7, 0xb8, 0xb9 (@9950, @9951 0x472228, 0x472230 and 0x472238 (release)), and
+			 * none (" ") for an empty game) */
+			if (game->m_gameInfo.PlayerCount == 0)
+				editor.addstringnode(" ");
+			else if (game->m_gameInfo.GenericField2 < 300)
+				editor.addstringnode("\xb7");
 			else if (game->m_gameInfo.GenericField2 < 600)
 				editor.addstringnode("\xb8");
 			else
-				editor.addstringnode("\xb7");
-			editor.addstringnode(game->m_gameInfo.GameLevel == 1 ? "X" : " ");
-			editor.addstringnode(game->m_info.WorldStatus == 3 ? "X" : " ");
-			editor.addstringnode(game->m_securityLevel == 1 ? "X" : " ");
+				editor.addstringnode("\xb9");
+			/* In the release the font's on / off icons (0xb1 / 0xb6, 0x472240 / 0x472248 (release)) and the
+			 * lock icons (0xbc / 0xae, 0x472250 / 0x472258 (release)) instead of "X" / " " (@9953
+			 * 0x45b5e8, @4287) */
+			editor.addstringnode(game->m_gameInfo.GameLevel == 1 ? "\xb1" : "\xb6");
+			editor.addstringnode(game->m_info.WorldStatus == 3 ? "\xbc" : "\xae");
+			editor.addstringnode(game->m_securityLevel == 1 ? "\xb1" : "\xb6");
+			/* In the release the mission group's icon by the rules set (GamePassesTypeFilter's groups):
+			 * 0xbd, 0xab, 0xbe (0x472260, 0x472268, 0x472270 (release)), else " " */
+			int mission = game->m_gameInfo.RulesSet;
+			if (mission == 2 || mission == 5 || mission == 8)
+				editor.addstringnode("\xbd");
+			else if (mission == 1 || mission == 7 || mission == 9 || mission == 12)
+				editor.addstringnode("\xab");
+			else if (mission == 4 || mission == 6 || mission == 11 || mission == 10)
+				editor.addstringnode("\xbe");
+			else
+				editor.addstringnode(" ");
 			editor.pop();
 		}
 	}
@@ -1725,9 +1838,11 @@ void UpdateGameListDisplay()
 }
 
 /* @socom-skeleton stub cbGameInfo__FiiiP22MediusGameInfoResponse */
+/* release 0x34aa50: deviating; the game's info stamp set to the game clock (zVid.runTime into RoomGame's new +0x204) */
 void cbGameInfo(int, int, int, MediusGameInfoResponse *response)
 {
-	/* 0x32f200: the current room's game of that name takes the details; the list shown */
+	/* 0x32f200: the current room's game of that name takes the details; the list shown.
+	 * 0x34aa50 (release): restamped */
 	if (response->StatusCode != 0)
 		return;
 	BriefingRoom *room = BriefingRoomVec.FindRoom(LobbyVarString(uiv_LobbyWorldNameVar));
@@ -1738,6 +1853,7 @@ void cbGameInfo(int, int, int, MediusGameInfoResponse *response)
 		return;
 	game->m_gameInfo = *response;
 	UpdateGameListDisplay();
+	game->m_infoTime = zVid.runTime;
 }
 
 /* @socom-skeleton stub cbGameSecurityCheck__FiiiP35MediusGetWorldSecurityLevelResponse */
@@ -1760,11 +1876,40 @@ void cbGameSecurityCheck(int, int, int, MediusGetWorldSecurityLevelResponse *res
 	}
 }
 
+/* release 0x34a7b0: new; guess: the name (the second name sheet's row 326) */
+void RequestGameInfo(CUIListBox *list, RoomGame *game, int seconds)
+{
+	/* a game of the server (with a world) whose info is older than `seconds` of the game clock and
+	 * that the list (if any) shows: its details and security level asked for, and restamped */
+	float now = zVid.runTime;
+	if (game->m_info.MediusWorldID < 0)
+		return;
+	if (now - game->m_infoTime <= (float)seconds)
+		return;
+	/* when a list is given, only a game the list shows (zUI's new CUIListBox::IsItemVisible
+	 * 0x3aaa20 (release); its low byte tested, -1 "not listed" passes) */
+	if (list != NULL && (signed char)list->IsItemVisible(game->m_info.GameName) == 0)
+		return;
+	MediusGameInfoRequest info;
+	LobbyPrepareRequest(info, 28);
+	info.MediusWorldID = game->m_info.MediusWorldID;
+	MediusGetGameInfo(&info, cbGameInfo);
+	MediusGetWorldSecurityLevelRequest security;
+	LobbyPrepareRequest(security, 29);
+	security.MediusWorldID = game->m_info.MediusWorldID;
+	security.AppType = 0;
+	MediusGetWorldSecurityLevel(&security, cbGameSecurityCheck);
+	game->m_infoTime = zVid.runTime;
+}
+
 /* @socom-skeleton stub cbGameList__FiiiP22MediusGameListResponse */
+/* release 0x34a490: deviating; a game's details and security level asked for through RequestGameInfo (0x34a7b0 (release)), for a listed game only when its world changed; each listed game's stale flag cleared; a new game is 524 bytes; no page kept (GameListPage removed) */
 void cbGameList(int, int, int, MediusGameListResponse *response)
 {
 	/* 0x32ece0: one game per call into the current room (kept up to date by name), its details and
-	 * security level asked for; the list shown after the last record (page 0) or on failure */
+	 * security level asked for; the list shown after the last record (page 0) or on failure.
+	 * 0x34a490 (release): the requests go through RequestGameInfo (any time passed since its last
+	 * stamp), for a game already listed only when its world changed; the game is no longer stale */
 	if (response->StatusCode != 0)
 	{
 		UpdateGameListDisplay();
@@ -1777,50 +1922,74 @@ void cbGameList(int, int, int, MediusGameListResponse *response)
 		{
 			RoomGame *game = room->FindGame(response->GameName);
 			if (game != NULL)
+			{
+				bool changed = game->m_info.MediusWorldID != response->MediusWorldID;
 				game->UpdateInfo(response);
+				if (changed)
+					RequestGameInfo(NULL, game, 0);
+			}
 			else
 			{
 				game = new TransientGame(response);
 				room->m_games.push_back(game);
+				RequestGameInfo(NULL, game, 0);
 			}
-			MediusGameInfoRequest info;
-			LobbyPrepareRequest(info, 28);
-			info.MediusWorldID = response->MediusWorldID;
-			MediusGetGameInfo(&info, cbGameInfo);
-			MediusGetWorldSecurityLevelRequest security;
-			LobbyPrepareRequest(security, 29);
-			security.MediusWorldID = game->m_info.MediusWorldID;
-			security.AppType = 0;
-			MediusGetWorldSecurityLevel(&security, cbGameSecurityCheck);
+			game->m_stale = false;
 		}
 	}
 	if (response->EndOfList)
-	{
 		UpdateGameListDisplay();
-		GameListPage = 0;
+}
+
+/* release 0x34a3b0: new; guess: the name (the second name sheet's row 325) */
+bool BriefingRoom::delstale(RoomGame *game)
+{
+	/* GetGameList's second remove_if: a persistent game stays and loses its world; a transient
+	 * game the server's last list did not have (still flagged) is deleted and removed */
+	if (game->IsPersistent())
+	{
+		game->m_info.MediusWorldID = -1;
+		return false;
 	}
+	bool stale = game->m_stale;
+	if (stale)
+		delete game;
+	return stale;
 }
 
 /* @socom-skeleton stub GetGameList__Fi */
-void GetGameList(int page)
+/* release 0x34a030: deviating; takes the list box (was the page); the server games deltrans drops are deleted; the new GamePasswordFilter (0x472210 (release)) read into GlobalPasswordFilter; the application id 97134, page 1, 256 a page (was 999); the room's stale games dropped (delstale), every game's info asked for (RequestGameInfo) and flagged stale; no page kept (GameListPage removed) */
+void GetGameList(CUIListBox *list)
 {
-	/* 0x32ea80: the current room's server games dropped (ELF quirk kept: remove_if + erase, the
-	 * games themselves not deleted), the filters from their valves, and that page of games asked
-	 * for (999) */
+	/* 0x32ea80: the current room's server games dropped (ELF quirk: remove_if + erase, the games
+	 * themselves not deleted), the filters from their valves, and that page of games asked for
+	 * (999). 0x34a030 (release): the menu's list box (or NULL) instead of the page; the games
+	 * deltrans drops are deleted; page 1 of 256; every game of the room flagged stale until
+	 * cbGameList sees it again */
 	BriefingRoom *room = BriefingRoomVec.FindRoom(LobbyVarString(uiv_LobbyWorldNameVar));
 	if (room != NULL)
 		room->m_games.erase(std::remove_if(room->m_games.begin(), room->m_games.end(), BriefingRoom::deltrans), room->m_games.end());
-	GameListPage = page;
 	GlobalMapFilter = CValve::Create("GameTypeFilter", VALVE_TYPE::VTYPE_PERM)->m_value;
 	GlobalPlayerFilter = CValve::Create("GamePlayerFilter", VALVE_TYPE::VTYPE_PERM)->m_value;
 	GlobalSpeedFilter = CValve::Create("GameSpeedFilter", VALVE_TYPE::VTYPE_PERM)->m_value;
+	GlobalPasswordFilter = CValve::Create("GamePasswordFilter", VALVE_TYPE::VTYPE_PERM)->m_value;
 	GlobalFireFilter = CValve::Create("FF_FILTER", VALVE_TYPE::VTYPE_PERM)->m_value;
 	GlobalLockedFilter = CValve::Create("LockedFilter", VALVE_TYPE::VTYPE_PERM)->m_value;
 	MediusGameListRequest request;
 	LobbyPrepareRequest(request, 32);
-	request.ApplicationID = 10020;
-	request.PageSize = 999;
-	request.PageID = (short)GameListPage;
+	request.PageID = 1;
+	request.ApplicationID = LOBBY_APPLICATION_ID;
+	request.PageSize = 256;
+	room = BriefingRoomVec.FindRoom(LobbyVarString(uiv_LobbyWorldNameVar));
+	if (room != NULL)
+	{
+		room->m_games.erase(std::remove_if(room->m_games.begin(), room->m_games.end(), BriefingRoom::delstale), room->m_games.end());
+		for (std::vector<RoomGame *>::iterator it = room->m_games.begin(); it != room->m_games.end(); ++it)
+		{
+			RequestGameInfo(list, *it, 0);
+			(*it)->m_stale = true;
+		}
+	}
 	MediusGetGames(&request, cbGameList);
 }
 
@@ -1887,13 +2056,14 @@ int BriefingRoom::CloneIndex()
 }
 
 /* @socom-skeleton stub cbRoomList__FiiiP25MediusChannelListResponse */
+/* release 0x3496b0: deviating; the info interval 5000 (was 30000); the last record's info request named "DoUpdate" by a 21-byte memcpy (was strcpy); no page reset (RoomListPage removed); no message id */
 void cbRoomList(int, int, int, MediusChannelListResponse *response)
 {
 	/* 0x32e050: one room per call. A known room takes the record (and its channel info is asked for;
-	 * ELF quirk kept: whenever the last ask is under 30 s in the future, i.e. always) and, when it is
-	 * nearly full and not cloned yet, gets a clone. An unknown name that is a clone's name ("<room>
-	 * <n>") gets a clone after that room's last clone; any other is a new room. After the last
-	 * record the page is 0 */
+	 * ELF quirk kept: whenever the last ask is under 30 s (5 s in the release) in the future, i.e.
+	 * always) and, when it is nearly full and not cloned yet, gets a clone. An unknown name that is
+	 * a clone's name ("<room> <n>") gets a clone after that room's last clone; any other is a new
+	 * room. After the last record the page is 0 (not in the release) */
 	if (response->StatusCode != 0)
 		return;
 	if (response->MediusWorldID >= 0)
@@ -1903,13 +2073,13 @@ void cbRoomList(int, int, int, MediusChannelListResponse *response)
 		{
 			int now = theNetwork.zNetGetLocalTime();
 			room->m_channel = *response;
-			if (room->m_lastInfoTime < now + 30000)
+			if (room->m_lastInfoTime < now + 5000)
 			{
 				room->m_lastInfoTime = now;
 				MediusChannelInfoRequest info;
 				LobbyPrepareRequest(info, 29);
 				if (response->EndOfList)
-					strcpy(info.MessageID, "DoUpdate");
+					LobbySetMessageID(info.MessageID, "DoUpdate"); /* release: a 21-byte memcpy */
 				info.MediusWorldID = response->MediusWorldID;
 				MediusGetChannelInfo(&info, cbChannelInfo);
 			}
@@ -1945,30 +2115,29 @@ void cbRoomList(int, int, int, MediusChannelListResponse *response)
 			}
 		}
 	}
-	if (response->EndOfList)
-		RoomListPage = 0;
 }
 
 /* @socom-skeleton stub GetRoomList__Fi */
+/* release 0x349620: deviating; always page 1 (the argument unused; RoomListPage removed); no message id */
 void GetRoomList(int page)
 {
 	/* 0x32dfa0: the room list shown again, and asked for (page `page`, 999 rooms) while the
-	 * lobby is active */
+	 * lobby is active. 0x349620 (release): page 1 whatever the argument */
+	(void)page;
 	UpdateRoomListDisplay();
 	if (theLobby.m_isopen && theLobby.m_current_state == CZOnlineLobby::LOBBY_ACTIVE)
 	{
 		MediusChannelListRequest request;
 		memset(&request, 0, sizeof(request));
-		RoomListPage = page;
 		memcpy(request.SessionKey, SessionKey, sizeof(request.SessionKey));
-		MediusCreateMessageID((const char *)SessionKey, 27, &request);
 		request.PageSize = 999;
-		request.PageID = (short)page;
+		request.PageID = 1;
 		MediusGetChannels(&request, cbRoomList);
 	}
 }
 
 /* @socom-skeleton stub _roomplayer_sort_aux__FR34MediusLobbyWorldPlayerListResponseR34MediusLobbyWorldPlayerListResponse */
+/* release 0x3495f0: deviating; source unchanged; the 68-byte player record (AccountName +0x20, was +0x24) */
 bool _roomplayer_sort_aux(MediusLobbyWorldPlayerListResponse &a, MediusLobbyWorldPlayerListResponse &b)
 {
 	/* 0x32df70: a's name not after b's */
@@ -1976,6 +2145,7 @@ bool _roomplayer_sort_aux(MediusLobbyWorldPlayerListResponse &a, MediusLobbyWorl
 }
 
 /* @socom-skeleton stub UpdateRoomPlayerListDisplay__Fv */
+/* release 0x349460: deviating; source unchanged; the 68-byte player record (stride 68, was 332; AccountName +0x20) */
 void UpdateRoomPlayerListDisplay()
 {
 	/* 0x32dde0: ROOMPLAYERLISTVAR = the current room's player names, sorted */
@@ -2001,12 +2171,18 @@ void UpdateRoomPlayerListDisplay()
 }
 
 /* @socom-skeleton stub cbRoomPlayerList__FiiiP34MediusLobbyWorldPlayerListResponse */
+/* release 0x349320: deviating; a failed answer shows the list and allows the next request (was ignored); the player record is 68 bytes (EndOfList +0x40, was +0x148) */
 void cbRoomPlayerList(int, int, int, MediusLobbyWorldPlayerListResponse *response)
 {
 	/* 0x32dcb0: one player per call into the current room's list; after the last it is shown and
-	 * the next request allowed (ELF quirk kept: only when the room is found) */
+	 * the next request allowed (ELF quirk kept: only when the room is found). 0x349320 (release):
+	 * a failure also ends the request */
 	if (response->StatusCode != 0)
+	{
+		UpdateRoomPlayerListDisplay();
+		PlayerListRequestPending = false;
 		return;
+	}
 	BriefingRoom *room = BriefingRoomVec.FindRoom(LobbyVarString(uiv_LobbyWorldNameVar));
 	if (room == NULL)
 		return;
@@ -2024,6 +2200,7 @@ void cbBanSelfFromGame(int, int, int, MediusBanPlayerResponse *)
 }
 
 /* @socom-skeleton stub BanSelfFromGame__13CZOnlineLobbyFv */
+/* release 0x349290: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::BanSelfFromGame()
 {
 	/* 0x32dc10: while open, this player banned from the game world for 120 s */
@@ -2039,12 +2216,46 @@ void CZOnlineLobby::BanSelfFromGame()
 }
 
 /* @socom-skeleton stub cbGetPolicyRequest__FiiiP23MediusGetPolicyResponse */
+/* release 0x349100: deviating; the policy comes in parts: each is added to the list in TempUsagePolicy (0x4721b0 (release)); the last part sets UsagePolicy to the whole list (was: the one text) */
 void cbGetPolicyRequest(int, int, int, MediusGetPolicyResponse *response)
 {
-	/* 0x32dbb0: the usage policy text to UsagePolicy */
+	/* 0x32dbb0: the usage policy text to UsagePolicy. 0x349100 (release): the parts gathered in
+	 * TempUsagePolicy, the list given to UsagePolicy after the last part */
 	if (response->StatusCode != 0)
 		return;
-	*theUIVarManager.Add("UsagePolicy", NULL, UIVL_TEMPORARY) = response->PolicyText;
+	CRdrEditor editor;
+	CUIVariable *gathered = theUIVarManager.Add("TempUsagePolicy", NULL, UIVL_TEMPORARY);
+	editor.push(NULL);
+	if (gathered->type == ZRDR_ARRAY)
+	{
+		for (unsigned int i = 0; i < RdrCount(gathered); i++)
+		{
+			_zrdr *part = RdrElement(gathered, i);
+			if (part->type == ZRDR_STRING)
+				editor.addstringnode(part->string);
+		}
+	}
+	editor.addstringnode(response->PolicyText);
+	editor.pop();
+	if (!response->EndOfList)
+		gathered->Set(&editor);
+	else
+		theUIVarManager.Add("UsagePolicy", NULL, UIVL_TEMPORARY)->Set(&editor);
+}
+
+/* release 0x349040: new; guess: the name (the second name sheet's row 324); its strings "Retrieving Usage Policy....." 0x472190, "TempUsagePolicy" 0x4721b0 (release) */
+void CZOnlineLobby::GetUsagePolicy()
+{
+	/* while open: UsagePolicy says "Retrieving Usage Policy.....", TempUsagePolicy is emptied (" ")
+	 * and the policy asked for (the prototype asked in LobbyActiveStateHandler) */
+	if (!m_isopen)
+		return;
+	*theUIVarManager.Add("UsagePolicy", NULL, UIVL_TEMPORARY) = "Retrieving Usage Policy.....";
+	*theUIVarManager.Add("TempUsagePolicy", NULL, UIVL_TEMPORARY) = " ";
+	MediusGetPolicyRequest policy;
+	LobbyPrepareRequest(policy, 36);
+	policy.Policy = 0;
+	MediusGetPolicy(&policy, cbGetPolicyRequest);
 }
 
 /* @socom-skeleton stub cbQuitClan__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP34MediusRemovePlayerFromClanResponse */
@@ -2054,6 +2265,7 @@ void cbQuitClan(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusRemoveP
 }
 
 /* @socom-skeleton stub QuitClan__13CZOnlineLobbyFv */
+/* release 0x348fc0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::QuitClan()
 {
 	/* 0x32db10: while open, this account removed from its clan */
@@ -2085,6 +2297,7 @@ void cbUpdateAccountStats(int, int, int, MediusStatusResponse *)
 }
 
 /* @socom-skeleton stub cbGetPlayerStats__FiiiP24MediusPlayerInfoResponse */
+/* release 0x348d40: deviating; the sent rating kept within 100..999999999 (LobbySendStats); no message id */
 void cbGetPlayerStats(int, int, int, MediusPlayerInfoResponse *response)
 {
 	/* 0x32d8b0: the player's stats blob. A blob not in the game's "Q" form is reset (rating 1000,
@@ -2102,16 +2315,7 @@ void cbGetPlayerStats(int, int, int, MediusPlayerInfoResponse *response)
 		Ladder_Rating = 1000;
 		sprintf((char *)PlayerDescription, "Description Not Set");
 		if (theLobby.m_isopen)
-		{
-			MediusAccountUpdateStatsRequest request;
-			char blob[256];
-			LobbyPrepareRequest(request, 8);
-			sprintf(blob, "Q%.10d%c%c%.128s", Ladder_Rating, Team, theNetwork.m_bJoined ? 'j' : 'n',
-				(char *)PlayerDescription);
-			memcpy(request.Stats, blob, sizeof(request.Stats));
-			memcpy(stats, blob, 256);
-			MediusAccountUpdateStats(&request, cbUpdateAccountStats);
-		}
+			LobbySendStats();
 	}
 	else
 	{
@@ -2132,15 +2336,16 @@ void cbGetPlayerStats(int, int, int, MediusPlayerInfoResponse *response)
 }
 
 /* @socom-skeleton stub cbLobbyServerConnect__Fi */
+/* release 0x348b00: deviating; a failed connection (-1) queues CONNECT_ERROR (was LOGIN_FAILURE); the chat no longer written to stdout; no message ids */
 void cbLobbyServerConnect(int connection)
 {
 	/* 0x32d630: connected to the room's server: client state 1, then LOBBY_ACTIVE and MP_JOIN_ROOM
 	 * (or JOIN_GAME for a random game), the game list filtered to this room, the server version
 	 * asked for, and the room's chat shown (MEDIUS_CHAT_RECV_VAR, also written to stdout). -1:
-	 * LOGIN_FAILURE */
+	 * LOGIN_FAILURE. 0x348b00 (release): -1 queues CONNECT_ERROR (0x348d10 (release)); no stdout */
 	if (connection == -1)
 	{
-		theLobby.m_state_change_fifo.push(CZOnlineLobby::LOGIN_FAILURE);
+		theLobby.m_state_change_fifo.push(CZOnlineLobby::CONNECT_ERROR);
 		return;
 	}
 	myConnectionIndex = connection;
@@ -2186,42 +2391,43 @@ void cbLobbyServerConnect(int connection)
 		}
 	}
 	editor.pop();
-	editor.Write(stdout);
 	uiv_MediusChatRecvVar->Set(&editor);
 }
 
 /* @socom-skeleton stub cbClientConnect__FiiPCc */
-void cbClientConnect(int, int, const char *)
-{
-	/* 0x32d600 */
-	if (theLobby.m_event_handler != NULL)
-		theLobby.m_event_handler("ON_CLIENT_CONNECT", NULL);
-}
+/* release: removed; LobbyServerConnectStateHandler no longer registers it (0 in the MediusConnect request); its ON_CLIENT_CONNECT event is gone (the string @9018 0x45b550 removed) */
 
 /* @socom-skeleton stub cbClientDisconnect__FiiPCc */
-void cbClientDisconnect(int, int, const char *)
-{
-	/* 0x32d5d0: ON_CLIENT_CONNECT (the same event as a connect) */
-	if (theLobby.m_event_handler != NULL)
-		theLobby.m_event_handler("ON_CLIENT_CONNECT", NULL);
+/* release: removed; as cbClientConnect (the request's disconnect callback is 0) */
+
+/* release 0x48e674: new; the game clock (zVid.runTime) when LobbyServerConnectStateHandler
+ * asked to connect; nothing reads it. guess: the name */
+namespace {
+float ServerConnectTime;
 }
 
 /* @socom-skeleton stub LobbyServerConnectStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x3488f0: deviating; no client connect / disconnect callbacks (cbClientConnect, cbClientDisconnect removed: 0 in the request); the time of the request kept (the new static 0x48e674 (release)); a refused MediusConnect queues CONNECT_ERROR; an unused scan of the connection info */
 void LobbyServerConnectStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32d420: on entry the lobby moves to the room's (or login) server: disconnect, then connect
-	 * with gNetConnectionInfo (cbLobbyServerConnect, the client connect / disconnect callbacks) */
+	 * with gNetConnectionInfo (cbLobbyServerConnect, the client connect / disconnect callbacks).
+	 * 0x3488f0 (release): no client callbacks; a refused connection is CONNECT_ERROR */
 	if (flag != CZOnlineLobby::ENTRY)
 		return;
 	MediusDisconnect();
 	myConnectionIndex = -1;
+	/* In the release the connection info's two 24-byte entries from +0x4 scanned to the first empty
+	 * one, the result unused (0x348940 (release)) */
 	MediusConnectRequest request;
 	int result;
 	request.ConnectInfo = gNetConnectionInfo;
 	request.Callback = cbLobbyServerConnect;
-	request.ClientConnectCallback = cbClientConnect;
-	request.ClientDisconnectCallback = cbClientDisconnect;
-	MediusConnect(&request, &result);
+	request.ClientConnectCallback = NULL;
+	request.ClientDisconnectCallback = NULL;
+	ServerConnectTime = zVid.runTime;
+	if (MediusConnect(&request, &result) != 0)
+		theLobby.m_state_change_fifo.push(CZOnlineLobby::CONNECT_ERROR);
 }
 
 /* @socom-skeleton stub cbChatToggle__FiiiP24MediusChatToggleResponse */
@@ -2241,10 +2447,14 @@ void cbDMENetPingCallback(NetErrorCode error, char *, unsigned int time)
 }
 
 /* @socom-skeleton stub ForceStatusReport__13CZOnlineLobbyFv */
+/* release 0x348870: deviating; on a network game's session master the game object is sent at once too (CMission::UpdateNetGame 0x1f88b0 (release), zFTS's new) */
 void CZOnlineLobby::ForceStatusReport()
 {
-	/* 0x32d3e0 */
+	/* 0x32d3e0. 0x348870 (release): the session master of a network game also updates the game
+	 * object now */
 	ForceReport = 1;
+	if (theNetwork.m_bNetwork && theNetwork.m_bSessionMaster)
+		theMission.UpdateNetGame(theMission.m_pNetGame);
 }
 
 /* @socom-skeleton stub cbRefreshDMEJoinedCount__FiiiP33MediusGameWorldPlayerListResponse */
@@ -2263,6 +2473,7 @@ void cbRefreshDMEJoinedCount(int, int, int, MediusGameWorldPlayerListResponse *r
 }
 
 /* @socom-skeleton stub RefreshDMEJoinedCount__Fv */
+/* release 0x348770: deviating; CZNetGame's m_my_major_game_state at +0xec (was +0xdc: its layout); no message id */
 void RefreshDMEJoinedCount()
 {
 	/* 0x32d2d0: while loading a game as a late joiner (and no request is out), the game's players
@@ -2282,6 +2493,7 @@ void RefreshDMEJoinedCount()
 }
 
 /* @socom-skeleton stub LobbyReadyToConnectStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x348110: deviating; on entry the game's player lists still being made are deleted; the report's rating kept within 100..999999999; the ping goes over the game connection (theNetwork.m_GameConnectionIndex); on exit MEDIUS_MOTD set "" and GetRoomList(0); CZNetGame's major state at +0xeb (its layout); no message id */
 void LobbyReadyToConnectStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32ccc0: the game server is next (the menus connect DME). On entry the lobby's lists are
@@ -2297,6 +2509,11 @@ void LobbyReadyToConnectStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 
 	if (flag == CZOnlineLobby::ENTRY)
 	{
+		/* In the release the game's player lists still being made are dropped first (0x34817c (release)) */
+		delete p_rdr_ed_seallist;
+		p_rdr_ed_seallist = NULL;
+		delete p_rdr_ed_terrlist;
+		p_rdr_ed_terrlist = NULL;
 		valve_mp_locked_game = CValve::Create("mp_locked_game", VALVE_TYPE::VTYPE_PERM);
 		theLobby.ReleaseUIResources();
 		MediusChatToggleRequest toggle;
@@ -2313,6 +2530,11 @@ void LobbyReadyToConnectStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 			return;
 
 		Team = (theMission.m_pNetGame->m_net_team & 1) ? 'S' : 'T';
+		/* In the release the rating kept within 100..999999999 (0x348274 (release)) */
+		if (Ladder_Rating < 100)
+			Ladder_Rating = 100;
+		if (Ladder_Rating > 999999999)
+			Ladder_Rating = 999999999;
 		sprintf((char *)PlayerInfo + 0x48, "Q%.10d%c%c%.128s", Ladder_Rating, Team,
 			theNetwork.m_bJoined ? 'j' : 'n', (char *)PlayerDescription);
 
@@ -2364,7 +2586,7 @@ void LobbyReadyToConnectStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 				world.WorldStatus = 1;
 			else
 				world.WorldStatus = 2;
-			NetPing(myConnectionIndex, 0xffff, cbDMENetPingCallback);
+			NetPing(theNetwork.m_GameConnectionIndex, 0xffff, cbDMENetPingCallback); /* release: the game connection (theNetwork +0xd0, 0x3484fc (release)); was the lobby's */
 			MediusSendWorldReport(&world);
 		}
 		ForceReport = 0;
@@ -2378,13 +2600,14 @@ void LobbyReadyToConnectStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 		uiv_RoomPlayerList = theUIVarManager.Add("ROOMPLAYERLISTVAR", NULL, UIVL_TEMPORARY);
 		uiv_MediusChatRecvVar = theUIVarManager.Add("MEDIUS_CHAT_RECV_VAR", NULL, UIVL_TEMPORARY);
 		uiv_MediusMOTD = theUIVarManager.Add("MEDIUS_MOTD", NULL, UIVL_TEMPORARY);
+		*uiv_MediusMOTD = ""; /* release: the board starts empty (0x3485e8 (release)) */
 		uiv_ClanInvitations = theUIVarManager.Add("INVITED_PLAYERS", NULL, UIVL_TEMPORARY);
 		uiv_ClanRoster = theUIVarManager.Add("CLAN_ROSTER", NULL, UIVL_TEMPORARY);
 		uiv_MediusMyInvites = theUIVarManager.Add("MY_CLAN_INVITES", NULL, UIVL_TEMPORARY);
 		uiv_MediusLadderTop10 = theUIVarManager.Add("LADDER_TOP_10", NULL, UIVL_TEMPORARY);
 		uiv_MediusLadderRanking = theUIVarManager.Add("LADDER_RANKING", NULL, UIVL_TEMPORARY);
 		uiv_GameClock = NULL;
-		GetRoomList(1);
+		GetRoomList(0); /* release: 0 (was 1); GetRoomList ignores it */
 
 		MediusUpdateClientStateRequest state;
 		memcpy(state.SessionKey, SessionKey, sizeof(state.SessionKey));
@@ -2431,13 +2654,27 @@ int InvitePlayerToClanStatus;
 }
 
 /* @socom-skeleton stub cbAccountLogin__FiiiP26MediusAccountLoginResponse */
+/* release 0x347d60: deviating; a failure with the status -978 raises MP_INVALID_PASSWORD (0x4720e0 (release)), -997 MP_PLAYER_LOGGED_IN (0x472100 (release)), neither queuing a state; any other failure LOGIN_FAILURE as before; an unused scan of the connection info after the copy */
 void cbAccountLogin(int, int, int, MediusAccountLoginResponse *response)
 {
 	/* 0x32c9a0: logged in: the account id, the lobby server's connection (kept as the login
 	 * connection too) and its public key; then LOBBY_SERVER_CONNECT. The stored password is
-	 * forgotten unless SecurePassword is set. Else LOGIN_FAILURE */
+	 * forgotten unless SecurePassword is set. Else LOGIN_FAILURE. 0x347d60 (release): a wrong
+	 * password or an account already logged in only tell the menu */
 	if (response->StatusCode != 0)
 	{
+		if (response->StatusCode == -978)
+		{
+			if (theLobby.m_event_handler != NULL)
+				theLobby.m_event_handler("MP_INVALID_PASSWORD", NULL);
+			return;
+		}
+		if (response->StatusCode == -997)
+		{
+			if (theLobby.m_event_handler != NULL)
+				theLobby.m_event_handler("MP_PLAYER_LOGGED_IN", NULL);
+			return;
+		}
 		theLobby.m_state_change_fifo.push(CZOnlineLobby::LOGIN_FAILURE);
 		return;
 	}
@@ -2452,6 +2689,7 @@ void cbAccountLogin(int, int, int, MediusAccountLoginResponse *response)
 }
 
 /* @socom-skeleton stub AccountLoginStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x347ca0: deviating; no message id (MediusCreateMessageID no longer called) */
 void AccountLoginStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32c8d0: on entry, the login request (the account's name and password) */
@@ -2465,6 +2703,7 @@ void AccountLoginStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 }
 
 /* @socom-skeleton stub cbAccountLoginAfterRegister__FiiiP26MediusAccountLoginResponse */
+/* release 0x347a80: deviating; source unchanged; after the connection info's copy the release scans its two 24-byte entries from +0x4 to the first empty one, the result unused (0x347bb8 (release)) */
 void cbAccountLoginAfterRegister(int, int, int, MediusAccountLoginResponse *response)
 {
 	/* 0x32c6e0: as cbAccountLogin for a new account (no login connection kept); failure is
@@ -2484,6 +2723,7 @@ void cbAccountLoginAfterRegister(int, int, int, MediusAccountLoginResponse *resp
 }
 
 /* @socom-skeleton stub cbAccountRegistration__FiiiP33MediusAccountRegistrationResponse */
+/* release 0x3479d0: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbAccountRegistration(int, int, int, MediusAccountRegistrationResponse *response)
 {
 	/* 0x32c610: registered: log in with the new account; else REGISTRATION_FAILURE */
@@ -2500,12 +2740,15 @@ void cbAccountRegistration(int, int, int, MediusAccountRegistrationResponse *res
 }
 
 /* @socom-skeleton stub cbFilterAcctName__FiiiP24MediusTextFilterResponse */
+/* release 0x347900: deviating; a refused name first raises MP_FILTER_FAILURE (0x4719c0 (release)); no message id */
 void cbFilterAcctName(int, int, int, MediusTextFilterResponse *response)
 {
 	/* 0x32c540: the name passed the text filter: register the account (type 1); else
-	 * REGISTRATION_FAILURE */
+	 * REGISTRATION_FAILURE (after MP_FILTER_FAILURE in the release) */
 	if (response->StatusCode < 0)
 	{
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_FILTER_FAILURE", NULL);
 		theLobby.m_state_change_fifo.push(CZOnlineLobby::REGISTRATION_FAILURE);
 		return;
 	}
@@ -2518,6 +2761,7 @@ void cbFilterAcctName(int, int, int, MediusTextFilterResponse *response)
 }
 
 /* @socom-skeleton stub AccountRegistrationStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x347850: deviating; no message id (MediusCreateMessageID no longer called) */
 void AccountRegistrationStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32c480: on entry, the account name through the server's text filter first (32 of the
@@ -2545,6 +2789,7 @@ void cbSessionBegin(int, int, int, MediusSessionBeginResponse *response)
 }
 
 /* @socom-skeleton stub SessionBeginStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x3476c0: deviating; no message id (MediusCreateMessageID no longer called) */
 void SessionBeginStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32c2d0: on entry (to log in, or without a session yet) a session and the server's
@@ -2583,6 +2828,7 @@ void cbSessionEnd(int, int, int, MediusSessionEndResponse *)
 }
 
 /* @socom-skeleton stub EndSessionStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x347590: deviating; no message id (MediusCreateMessageID no longer called) */
 void EndSessionStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32c190: on entry the session ended; on exit the lobby disconnected from Medius, DME
@@ -2629,15 +2875,25 @@ void CreateFailureStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG)
 }
 
 /* @socom-skeleton stub ConnectErrorStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
-void ConnectErrorStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG)
+/* release 0x3474d0: deviating; was empty: on entry the lobby disconnects (MediusDisconnect), forgets its connection (-1) and raises MP_MEDIUS_ERROR "Unable to connect to server." (0x472090 (release)) */
+void ConnectErrorStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
-	/* 0x32c140: empty in the ELF (the offline path's CONNECT_ERROR state) */
+	/* 0x32c140: empty in the ELF (the offline path's CONNECT_ERROR state). 0x3474d0 (release): the
+	 * entry tells the menu */
+	if (flag != CZOnlineLobby::ENTRY)
+		return;
+	MediusDisconnect();
+	myConnectionIndex = -1;
+	if (theLobby.m_event_handler != NULL)
+		theLobby.m_event_handler("MP_MEDIUS_ERROR", "Unable to connect to server.");
 }
 
 /* @socom-skeleton stub LobbyActiveStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x347430: deviating; the usage policy no longer asked for here (the new GetUsagePolicy 0x349040 (release), a UI command, asks); no message id */
 void LobbyActiveStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
-	/* 0x32c020: on entry (while open) the player's stats and the usage policy asked for */
+	/* 0x32c020: on entry (while open) the player's stats and the usage policy asked for (the
+	 * stats only in the release) */
 	if (flag != CZOnlineLobby::ENTRY)
 		return;
 	if (theLobby.m_isopen)
@@ -2646,13 +2902,6 @@ void LobbyActiveStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 		LobbyPrepareRequest(info, 35);
 		info.AccountID = AccountInfo.m_id;
 		MediusGetPlayerInfo(&info, cbGetPlayerStats);
-	}
-	if (theLobby.m_isopen)
-	{
-		MediusGetPolicyRequest policy;
-		LobbyPrepareRequest(policy, 36);
-		policy.Policy = 0;
-		MediusGetPolicy(&policy, cbGetPolicyRequest);
 	}
 }
 
@@ -2670,10 +2919,12 @@ void cbFindGameByName(int, int, int, MediusFindWorldByNameResponse *response)
 }
 
 /* @socom-skeleton stub cbCreateGame__FiiiP24MediusCreateGameResponse */
+/* release 0x347260: deviating; a failure with the status -975 raises MP_GAME_NAME_EXISTS (0x471bc0 (release)) instead of MP_MEDIUS_JOIN_GAME_FAILURE; no message id */
 void cbCreateGame(int, int, int, MediusCreateGameResponse *response)
 {
 	/* 0x32be70: made: join it. Not made: a persistent game (mp_persistent) may already exist
-	 * under that name, so it is looked up; else MP_MEDIUS_JOIN_GAME_FAILURE and LOBBY_ACTIVE */
+	 * under that name, so it is looked up; else MP_MEDIUS_JOIN_GAME_FAILURE (MP_GAME_NAME_EXISTS for
+	 * -975 in the release) and LOBBY_ACTIVE */
 	if (response->StatusCode == 0)
 	{
 		MediusWorldID = response->MediusWorldID;
@@ -2692,11 +2943,12 @@ void cbCreateGame(int, int, int, MediusCreateGameResponse *response)
 		return;
 	}
 	if (theLobby.m_event_handler != NULL)
-		theLobby.m_event_handler("MP_MEDIUS_JOIN_GAME_FAILURE", NULL);
+		theLobby.m_event_handler(response->StatusCode == -975 ? "MP_GAME_NAME_EXISTS" : "MP_MEDIUS_JOIN_GAME_FAILURE", NULL);
 	theLobby.m_state_change_fifo.push(CZOnlineLobby::LOBBY_ACTIVE);
 }
 
 /* @socom-skeleton stub CreateNewGameStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x346ff0: deviating; the password from PlayerGamePassword (GAMEPASSWORD @8550 0x45b4b8 removed), which is cleared when the password valve is off; the application id 97134; no message id */
 void CreateNewGameStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32bbf0: on entry a game made in the current room: its name (GAMENAMEVAR, "testgame"
@@ -2713,14 +2965,20 @@ void CreateNewGameStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 	CValve *clanValve = CValve::GetByName("CreateClanAffiliation");
 	if (uiv_GameNameVar != NULL && uiv_GameNameVar->type == ZRDR_STRING)
 		name = uiv_GameNameVar->string;
+	/* In the release the password is PlayerGamePassword itself (GAMEPASSWORD, @8550 0x45b4b8, no longer
+	 * read), and cleared without the password valve */
+	CUIVariable *entered = theUIVarManager.Add("PlayerGamePassword", NULL, UIVL_PERMANENT);
 	if (passwordValve != NULL && passwordValve->m_value != 0)
 	{
-		CUIVariable *entered = theUIVarManager.Find("GAMEPASSWORD");
 		if (entered != NULL && entered->type == ZRDR_STRING)
 		{
 			password = entered->string;
-			*theUIVarManager.Add("PlayerGamePassword", NULL, UIVL_PERMANENT) = password;
+			*entered = password;
 		}
+	}
+	else
+	{
+		*entered = "";
 	}
 	if (playersValve != NULL)
 		maxPlayers = playersValve->m_value;
@@ -2737,7 +2995,7 @@ void CreateNewGameStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 	MediusCreateGameRequest request;
 	LobbyPrepareRequest(request, 16);
 	request.MaxPlayers = maxPlayers;
-	request.ApplicationID = 10020;
+	request.ApplicationID = LOBBY_APPLICATION_ID;
 	request.MinPlayers = 2;
 	request.GameLevel = MapToGameLevel(GetDatabase());
 	if (name != NULL)
@@ -2753,10 +3011,11 @@ void CreateNewGameStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 }
 
 /* @socom-skeleton stub cbJoinGame__FiiiP22MediusJoinGameResponse */
+/* release 0x346e20: deviating; a failure with the status -972 raises MP_BANNED_FROM_GAME (0x472040 (release)) instead of MP_MEDIUS_JOIN_GAME_FAILURE */
 void cbJoinGame(int, int, int, MediusJoinGameResponse *response)
 {
 	/* 0x32ba60: joined: the game server's connection (SetConnectionInfo), READY_TO_CONNECT; else
-	 * LOBBY_ACTIVE and MP_MEDIUS_JOIN_GAME_FAILURE */
+	 * LOBBY_ACTIVE and MP_MEDIUS_JOIN_GAME_FAILURE (MP_BANNED_FROM_GAME for -972 in the release) */
 	if (response->StatusCode == 0)
 	{
 		gGameNetConnectionInfo = response->ConnectInfo;
@@ -2764,11 +3023,18 @@ void cbJoinGame(int, int, int, MediusJoinGameResponse *response)
 		return;
 	}
 	theLobby.m_state_change_fifo.push(CZOnlineLobby::LOBBY_ACTIVE);
+	if (response->StatusCode == -972)
+	{
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_BANNED_FROM_GAME", NULL);
+		return;
+	}
 	if (theLobby.m_event_handler != NULL)
 		theLobby.m_event_handler("MP_MEDIUS_JOIN_GAME_FAILURE", NULL);
 }
 
 /* @socom-skeleton stub JoinGameStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x346d20: deviating; no message id (MediusCreateMessageID no longer called) */
 void JoinGameStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32b950: on entry the game world (MediusWorldID) joined with PlayerGamePassword */
@@ -2786,22 +3052,32 @@ void JoinGameStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 }
 
 /* @socom-skeleton stub cbJoinRoom__FiiiP25MediusJoinChannelResponse */
+/* release 0x346b60: deviating; a failure's MP_MEDIUS_JOIN_ROOM_FAILURE says "Cannot join room. It may be full. Please try another." (0x472000 (release); was no text); an unused scan of the connection info after the copy */
 void cbJoinRoom(int, int, int, MediusJoinChannelResponse *response)
 {
 	/* 0x32b7c0: joined: the room's server connection, LOBBY_SERVER_CONNECT; else LOBBY_ACTIVE and
-	 * MP_MEDIUS_JOIN_ROOM_FAILURE */
+	 * MP_MEDIUS_JOIN_ROOM_FAILURE (with a text in the release) */
 	if (response->StatusCode == 0)
 	{
 		gNetConnectionInfo = response->ConnectInfo;
+		/* In the release the two 24-byte entries from +0x4 scanned to the first empty one, the result
+		 * unused (0x346c8c (release)) */
 		theLobby.m_state_change_fifo.push(CZOnlineLobby::LOBBY_SERVER_CONNECT);
 		return;
 	}
 	theLobby.m_state_change_fifo.push(CZOnlineLobby::LOBBY_ACTIVE);
 	if (theLobby.m_event_handler != NULL)
-		theLobby.m_event_handler("MP_MEDIUS_JOIN_ROOM_FAILURE", NULL);
+		theLobby.m_event_handler("MP_MEDIUS_JOIN_ROOM_FAILURE", "Cannot join room. It may be full. Please try another.");
+}
+
+/* release 0x48e68c: new; the game clock (zVid.runTime) when JoinRoomStateHandler asked to
+ * join a room; nothing reads it. guess: the name */
+namespace {
+float JoinRoomTime;
 }
 
 /* @socom-skeleton stub JoinRoomStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x346a70: deviating; the time of the request kept (zVid.runTime into the new static 0x48e68c (release)); no message id */
 void JoinRoomStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32b6d0: on entry the game list emptied and the room's world (LobbyWorldID) joined (no
@@ -2815,16 +3091,21 @@ void JoinRoomStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 	MediusJoinChannelRequest request;
 	LobbyPrepareRequest(request, 43);
 	request.MediusWorldID = LobbyWorldID;
+	JoinRoomTime = zVid.runTime;
 	MediusJoinChannel(&request, cbJoinRoom);
 }
 
 /* @socom-skeleton stub cbFindRoomByName__FiiiP29MediusFindWorldByNameResponse */
+/* release 0x3469e0: deviating; a failure also raises MP_MEDIUS_JOIN_ROOM_FAILURE "Cannot join this room right now. Please try again in a few minutes." (0x471fb0 (release)) */
 void cbFindRoomByName(int, int, int, MediusFindWorldByNameResponse *response)
 {
-	/* 0x32b660: the room exists already: join it; else LOBBY_ACTIVE */
+	/* 0x32b660: the room exists already: join it; else LOBBY_ACTIVE (and the failure told, in the
+	 * release) */
 	if (response->StatusCode != 0)
 	{
 		theLobby.m_state_change_fifo.push(CZOnlineLobby::LOBBY_ACTIVE);
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_MEDIUS_JOIN_ROOM_FAILURE", "Cannot join this room right now. Please try again in a few minutes.");
 		return;
 	}
 	LobbyWorldID = response->MediusWorldID;
@@ -2832,10 +3113,11 @@ void cbFindRoomByName(int, int, int, MediusFindWorldByNameResponse *response)
 }
 
 /* @socom-skeleton stub cbCreateRoom__FiiiP27MediusCreateChannelResponse */
+/* release 0x3467f0: deviating; only the status -974 (the name exists) looks the room up by name; any other failure queues LOBBY_ACTIVE and raises MP_MEDIUS_JOIN_ROOM_FAILURE "Cannot join this room. Please try another." (0x471f80 (release)); no message id */
 void cbCreateRoom(int, int, int, MediusCreateChannelResponse *response)
 {
 	/* 0x32b4a0: made: its world on the room (MEDIUS_LOBBY_NAME), JOIN_ROOM. Not made (it exists
-	 * already): looked up by name */
+	 * already): looked up by name. 0x3467f0 (release): that only for the status -974 */
 	if (response->StatusCode == 0)
 	{
 		LobbyWorldID = response->MediusWorldID;
@@ -2843,6 +3125,13 @@ void cbCreateRoom(int, int, int, MediusCreateChannelResponse *response)
 		if (room != NULL)
 			room->m_channel.MediusWorldID = response->MediusWorldID;
 		theLobby.m_state_change_fifo.push(CZOnlineLobby::JOIN_ROOM);
+		return;
+	}
+	if (response->StatusCode != -974)
+	{
+		theLobby.m_state_change_fifo.push(CZOnlineLobby::LOBBY_ACTIVE);
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_MEDIUS_JOIN_ROOM_FAILURE", "Cannot join this room. Please try another.");
 		return;
 	}
 	MediusFindWorldByNameRequest request;
@@ -2855,6 +3144,7 @@ void cbCreateRoom(int, int, int, MediusCreateChannelResponse *response)
 }
 
 /* @socom-skeleton stub CreateRoomStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG */
+/* release 0x346660: deviating; the application id 97134 (was 10020); no message id */
 void CreateRoomStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32b300: on entry the room named by MEDIUS_LOBBY_NAME made on the server (its limit and
@@ -2866,7 +3156,7 @@ void CreateRoomStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 		return;
 	MediusCreateChannelRequest request;
 	LobbyPrepareRequest(request, 18);
-	request.ApplicationID = 10020;
+	request.ApplicationID = LOBBY_APPLICATION_ID;
 	request.MaxPlayers = room->m_limit;
 	memcpy(request.LobbyName, room->m_channel.LobbyName, sizeof(request.LobbyName));
 	if (room->m_password != NULL)
@@ -2875,6 +3165,7 @@ void CreateRoomStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 }
 
 /* @socom-skeleton stub cbGetMyClans__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP24MediusGetMyClansResponse */
+/* release 0x3464a0: deviating; the clan_badge valve and the clan_badge_image variable no longer set (the image name still printed) */
 void cbGetMyClans(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetMyClansResponse *response)
 {
 	/* 0x32b0d0: the player's clan kept (id, name, leader, stats; MP_MEDIUS_BECAME_LEADER when the
@@ -2894,11 +3185,9 @@ void cbGetMyClans(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetMy
 		char badge[256];
 		memcpy(badge, StoredClanInfo.ClanStats, 3);
 		badge[3] = '\0';
-		int value = atoi(badge);
-		LobbySetValve(CValve::Create("clan_badge", VALVE_TYPE::VTYPE_PERM), value); /* 0x32b1e0: unchecked */
+		/* In the release no clan_badge valve and no clan_badge_image (the name still printed, unused) */
 		*uiv_ClanDescription = StoredClanInfo.ClanStats + 3;
 		sprintf(badge, "clan_icon_%.2d.tif", atoi(badge));
-		*theUIVarManager.Add("clan_badge_image", NULL, UIVL_TEMPORARY) = badge;
 	}
 	else
 	{
@@ -2915,6 +3204,7 @@ void cbGetMyClans(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetMy
 }
 
 /* @socom-skeleton stub GetClan__13CZOnlineLobbyFv */
+/* release 0x3463a0: deviating; no message id (MediusCreateMessageID no longer called) */
 bool CZOnlineLobby::GetClan()
 {
 	/* 0x32afc0: polled by the menus. Closed or not active: true (nothing to wait for). Otherwise
@@ -2953,6 +3243,7 @@ void cbRespondToClanInvitation(MediusErrorCode, MediusErrorCode, MediusErrorCode
 }
 
 /* @socom-skeleton stub AcceptClanInvitation__13CZOnlineLobbyFi */
+/* release 0x346320: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::AcceptClanInvitation(int invitation)
 {
 	/* 0x32af30 */
@@ -2964,6 +3255,7 @@ void CZOnlineLobby::AcceptClanInvitation(int invitation)
 }
 
 /* @socom-skeleton stub DeclineClanInvitation__13CZOnlineLobbyFi */
+/* release 0x3462b0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::DeclineClanInvitation(int invitation)
 {
 	/* 0x32aeb0 */
@@ -3031,6 +3323,7 @@ void cbCheckMyClanInvitations(MediusErrorCode, MediusErrorCode, MediusErrorCode,
 }
 
 /* @socom-skeleton stub CheckClanInvitations__13CZOnlineLobbyFv */
+/* release 0x345e10: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::CheckClanInvitations()
 {
 	/* 0x32aa00: MY_CLAN_INVITES = ((" ", "No Invitations", " ")) and the player's invitations asked
@@ -3057,6 +3350,7 @@ void CZOnlineLobby::CheckClanInvitations()
 }
 
 /* @socom-skeleton stub cbGetMyClanMessages__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP31MediusGetMyClanMessagesResponse */
+/* release 0x345b90: deviating; each appended line followed by a "\n" node (0x471a88 (release)) */
 void cbGetMyClanMessages(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetMyClanMessagesResponse *response)
 {
 	/* 0x32a790: "Clan Message: <text>" appended to MEDIUS_MOTD (the newest earlier lines that fit in
@@ -3071,26 +3365,38 @@ void cbGetMyClanMessages(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medi
 		theLobby.CheckClanInvitations();
 }
 
+/* release 0x345b10: new; guess: the name (the second name sheet's row 323) */
+void CZOnlineLobby::GetClanMessages(bool show)
+{
+	/* the clan's messages asked for (from 1, 999), the board first saying so when wanted */
+	if (show)
+		*uiv_MediusMOTD = "Retrieving messages from server...";
+	MediusGetMyClanMessagesRequest request;
+	LobbyPrepareRequest(request, 73);
+	request.Start = 1;
+	request.PageSize = 999;
+	request.ClanID = StoredClanInfo.ClanID;
+	MediusGetMyClanMessages(&request, cbGetMyClanMessages);
+}
+
 /* @socom-skeleton stub cbSendClanMessage__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP29MediusSendClanMessageResponse */
+/* release 0x345a50: deviating; sent: the clan's messages asked for again ("Retrieving messages from server...", GetClanMessages inline) whatever the lobby's state, where the prototype asked for the announcements while open and active; no message id */
 void cbSendClanMessage(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusSendClanMessageResponse *response)
 {
 	/* 0x32a6c0: sent: while open and active, the message board emptied ("No Message") and the
-	 * announcements asked for. ELF quirk kept: a failure's text is made and not shown */
+	 * announcements asked for. ELF quirk kept: a failure's text is made and not shown.
+	 * 0x345a50 (release): sent: the clan's messages asked for again */
 	if (response->StatusCode != 0)
 	{
 		char text[1024];
 		sprintf(text, "Failed To Send Message. Error -> %s", LookupMediusCallbackStatus((MediusCallbackStatus)response->StatusCode));
 		return;
 	}
-	if (!theLobby.m_isopen || theLobby.m_current_state != CZOnlineLobby::LOBBY_ACTIVE)
-		return;
-	*uiv_MediusMOTD = "No Message";
-	MediusGetAnnouncementsRequest request;
-	LobbyPrepareRequest(request, 24);
-	MediusGetAnnouncements(&request, cbGetAnnouncements);
+	theLobby.GetClanMessages(true);
 }
 
 /* @socom-skeleton stub cbFilterClanMessage__FPCcPv */
+/* release 0x3459e0: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbFilterClanMessage(const char *text, void *)
 {
 	/* 0x32a640: the censored text sent to the clan */
@@ -3101,6 +3407,7 @@ void cbFilterClanMessage(const char *text, void *)
 }
 
 /* @socom-skeleton stub SendClanMessage__13CZOnlineLobbyFPCc */
+/* release 0x345910: deviating; no message id (MediusCreateMessageID no longer called) */
 bool CZOnlineLobby::SendClanMessage(const char *text)
 {
 	/* 0x32a550: while open and active, a non-empty message through the text filter (type 1),
@@ -3132,6 +3439,7 @@ void cbTransferClanLeadership(MediusErrorCode, MediusErrorCode, MediusErrorCode,
 }
 
 /* @socom-skeleton stub TransferLeadership__13CZOnlineLobbyFPCc */
+/* release 0x345710: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::TransferLeadership(const char *name)
 {
 	/* 0x32a330: the clan's leadership given to the named member (MP_PLAYER_NOT_FOUND when there is
@@ -3151,6 +3459,7 @@ void CZOnlineLobby::TransferLeadership(const char *name)
 }
 
 /* @socom-skeleton stub UpdateLadderRanking__Fv */
+/* release 0x345540: deviating; each row's position shown plus one */
 void UpdateLadderRanking()
 {
 	/* 0x32a160: LADDER_RANKING = (position, name) rows in position order; this player's row with
@@ -3161,7 +3470,7 @@ void UpdateLadderRanking()
 	for (std::vector<LadderItem *>::iterator it = LadderRankingVec.m_items.begin(); it != LadderRankingVec.m_items.end(); ++it)
 	{
 		char position[32];
-		sprintf(position, "%d", (*it)->m_position);
+		sprintf(position, "%d", (*it)->m_position + 1); /* release: shown from 1 (positions count from 0) */
 		editor.push(NULL);
 		if (strcmp((*it)->m_name.c_str(), AccountInfo.m_name) == 0)
 		{
@@ -3190,6 +3499,7 @@ void UpdateLadderRanking()
 }
 
 /* @socom-skeleton stub UpdateLadderTop10__Fv */
+/* release 0x345420: deviating; each row's position shown plus one */
 void UpdateLadderTop10()
 {
 	/* 0x32a040: LADDER_TOP_10 = (position, name, description) rows, in position order */
@@ -3199,7 +3509,7 @@ void UpdateLadderTop10()
 	for (std::vector<LadderItem *>::iterator it = LadderRankingTop10Vec.m_items.begin(); it != LadderRankingTop10Vec.m_items.end(); ++it)
 	{
 		char position[32];
-		sprintf(position, "%d", (*it)->m_position);
+		sprintf(position, "%d", (*it)->m_position + 1); /* release: shown from 1 (positions count from 0) */
 		editor.push(NULL);
 		editor.addstringnode(position);
 		editor.addstringnode((*it)->m_name.c_str());
@@ -3257,6 +3567,7 @@ void cbGetLadderTop10Descriptions(int, int, int, MediusPlayerInfoResponse *respo
 }
 
 /* @socom-skeleton stub cbGetLadderTop10__FiiiP24MediusLadderListResponse */
+/* release 0x344f80: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbGetLadderTop10(int, int, int, MediusLadderListResponse *response)
 {
 	/* 0x329b90: one row per call; after the last every row's description asked for and the top ten
@@ -3281,6 +3592,7 @@ void cbGetLadderTop10(int, int, int, MediusLadderListResponse *response)
 }
 
 /* @socom-skeleton stub cbGetLadderInfo__FiiiP24MediusLadderListResponse */
+/* release 0x344c40: deviating; the top ten asked for from position 0 (was 1); no message id */
 void cbGetLadderInfo(int, int, int, MediusLadderListResponse *response)
 {
 	/* 0x329820: one row per call; after the last the ranking shown, then the top ten asked for when
@@ -3299,15 +3611,17 @@ void cbGetLadderInfo(int, int, int, MediusLadderListResponse *response)
 }
 
 /* @socom-skeleton stub GetSurroundingLadderPosition__13CZOnlineLobbyFiib */
+/* release 0x344a30: deviating; position 0 is accepted (positions count from 0: the start not raised to 1, was > 0); the top ten from position 0 (was 1); no message id */
 void CZOnlineLobby::GetSurroundingLadderPosition(int position, int count, bool top10)
 {
 	/* 0x3295e0: a position inside the known ladder (or with none known): 2 * count rows from it asked
-	 * for (the ladder list emptied; the query flagged). Otherwise only the top ten, when wanted */
+	 * for (the ladder list emptied; the query flagged). Otherwise only the top ten, when wanted.
+	 * 0x344a30 (release): from 0 */
 	g_bNeedTop10 = top10;
 	int lowest = LadderRankingVec.m_lowestPosition;
-	if ((position < lowest || lowest == 0) && position > 0)
+	if ((position < lowest || lowest == 0) && position >= 0)
 	{
-		int start = position > 0 ? position : 1;
+		int start = position >= 0 ? position : 0;
 		MediusLadderListRequest request;
 		LobbyPrepareRequest(request, 88);
 		request.LadderStatIndex = 1;
@@ -3328,20 +3642,24 @@ void CZOnlineLobby::GetSurroundingLadderPosition(int position, int count, bool t
 }
 
 /* @socom-skeleton stub cbGetLadderPosition__FiiiP28MediusLadderPositionResponse */
+/* release 0x344970: deviating; LadderRanking set first, then the ladder asked for from two places above the position (not below 0) */
 void cbGetLadderPosition(int, int, int, MediusLadderPositionResponse *response)
 {
 	/* 0x329530: the ladder around the position (10 rows, with the top ten) and LadderRanking; the
-	 * top of the ladder when there is no position */
+	 * top of the ladder when there is no position. 0x344970 (release): the rows start two places
+	 * above it */
 	if (response->StatusCode != 0)
 	{
 		theLobby.GetSurroundingLadderPosition(1, 10, true);
 		return;
 	}
-	theLobby.GetSurroundingLadderPosition(response->LadderPosition, 10, true);
-	LobbySetIntVar("LadderRanking", response->LadderPosition);
+	int position = response->LadderPosition;
+	LobbySetIntVar("LadderRanking", position);
+	theLobby.GetSurroundingLadderPosition(std::max(position - 2, 0), 10, true);
 }
 
 /* @socom-skeleton stub GetLadderInfo__13CZOnlineLobbyFv */
+/* release 0x3448e0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::GetLadderInfo()
 {
 	/* 0x329490: while open and active, this player's position asked for (cbGetLadderPosition then
@@ -3367,6 +3685,7 @@ void cbGetLadderRanking(int, int, int, MediusLadderPositionResponse *response)
 }
 
 /* @socom-skeleton stub GetLadderRanking__13CZOnlineLobbyFv */
+/* release 0x3447f0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::GetLadderRanking()
 {
 	/* 0x329380: this player's ladder position asked for (LadderRanking) */
@@ -3380,16 +3699,20 @@ void CZOnlineLobby::GetLadderRanking()
 }
 
 /* @socom-skeleton stub UpdateLadderRating__13CZOnlineLobbyFi */
+/* release 0x344680: deviating; the rating not below 100 after the change; the sent rating kept within 100..999999999; no message id */
 void CZOnlineLobby::UpdateLadderRating(int points)
 {
 	/* 0x329240: the rating changed by the game's points (LadderRating) and, while open, sent */
 	Ladder_Rating += points;
+	if (Ladder_Rating < 100)
+		Ladder_Rating = 100;
 	LobbySetIntVar("LadderRating", Ladder_Rating);
 	if (m_isopen)
 		LobbySendStats();
 }
 
 /* @socom-skeleton stub cbFilterPlayerDescription__FPCcPv */
+/* release 0x344550: deviating; the sent rating kept within 100..999999999 (LobbySendStats); no message id */
 void cbFilterPlayerDescription(const char *text, void *)
 {
 	/* 0x329120: the censored description kept (PlayerDescription) and, while open, sent with the
@@ -3401,6 +3724,7 @@ void cbFilterPlayerDescription(const char *text, void *)
 }
 
 /* @socom-skeleton stub SetPlayerDescription__13CZOnlineLobbyFPCc */
+/* release 0x3444c0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::SetPlayerDescription(const char *text)
 {
 	/* 0x329080: the description through the text filter (type 1; Censor inline), then kept by
@@ -3416,12 +3740,14 @@ void CZOnlineLobby::SetPlayerDescription(const char *text)
 }
 
 /* @socom-skeleton stub cbChatMessage__FiiiP20MediusChatFwdMessage */
+/* release 0x3441f0: deviating; at most ten lines kept (the oldest dropped before the insert); the chat no longer written to stdout */
 void cbChatMessage(int, int, int, MediusChatFwdMessage *message)
 {
 	/* 0x328ea0: a chat line forwarded to the current room: kept and the chat shown */
 	BriefingRoom *room = BriefingRoomVec.FindRoom(LobbyVarString(uiv_LobbyWorldNameVar));
 	if (room == NULL)
 		return;
+	LobbyTrimRoomChat(room);
 	room->m_chat.push_back(*message);
 	LobbyShowRoomChat();
 }
@@ -3456,14 +3782,21 @@ void cbConnect(int connection)
 }
 
 /* @socom-skeleton stub AuxInitNetwork__Fv */
+/* release 0x343e60: deviating; a failed zNetInitEx queues CONNECT_ERROR (ticked here) and stops; with the lobby's encryption flag the connect info's server key is filled by the KM library's new 0x432590 (release; a 64-byte constant key; guess: KM_GetServerKey), else cleared. MediusVersionClient is 0x3d2068 (release) */
 void AuxInitNetwork()
 {
 	/* 0x328b90 (the connect thread): DME up first when it is not, then the Medius client and
 	 * its connection to the lobby server (theNetwork's Medius address and port); networked when
-	 * MediusConnect is under way, else CONNECT_ERROR queued and the lobby ticked from here */
+	 * MediusConnect is under way, else CONNECT_ERROR queued and the lobby ticked from here.
+	 * 0x343e60 (release): a DME that does not come up ends it the same way */
 	if (!theNetwork.m_network_init)
 	{
-		theNetwork.zNetInitEx();
+		if (theNetwork.zNetInitEx() != 0)
+		{
+			theLobby.m_state_change_fifo.push(CZOnlineLobby::CONNECT_ERROR);
+			theLobby.Tick();
+			return;
+		}
 		DMERegister();
 	}
 
@@ -3478,11 +3811,21 @@ void AuxInitNetwork()
 
 	char version[64];
 	char stamp[64];
-	MediusVersionClient(version);
+	MediusVersionClient(version); /* release: 0x3d2068 (release), "Medius Client Library Version 1.40.PRE8" (see the mark) */
 	MediusGetBuildTimeStamp(stamp);
 	MediusSetDefaultConnectInfo(&gNetConnectionInfo, 0, (const char *)theNetwork.m_MediusIP,
 		atoi((const char *)theNetwork.m_MediusPort), 1);
-	memset(gNetConnectionInfo.ServerKey, 0, sizeof(gNetConnectionInfo.ServerKey));
+	/* In the release the server key (64 bytes) from the KM library when the lobby encrypts
+	 * (0x343f34 (release)): the new 0x432590 (release, before KM_GetSoftwareID 0x432630) copies a
+	 * 64-byte constant key (0x455c08 (release)), -1 for NULL. guess: the name KM_GetServerKey */
+	unsigned char key[64];
+	if (theLobby.m_encryption)
+		KM_GetServerKey(key);
+	else
+		memset(key, 0, sizeof(key));
+	memcpy(gNetConnectionInfo.ServerKey, key, sizeof(gNetConnectionInfo.ServerKey));
+	/* In the release a loop over the connection info's two 24-byte entries from +0x4 that stops at the
+	 * first empty one, its result unused (0x343f90 (release)); nothing to write */
 
 	MediusConnectRequest request;
 	int result;
@@ -3509,18 +3852,37 @@ void NetInitThreadEntry(void *)
 	ExitDeleteThread();
 }
 
+/* In the release the lobby's RSA key pair is made once, when the lobby encrypts (inline in GetKeyPair
+ * 0x343de0 and Init 0x343c5c (release)): KM_GenerateRSAKeyPair (public half, private half);
+ * the guard is a new static (0x48e65c (release), no data row: within uiv_ClanDescription's
+ * bounded row) */
+static bool s_keyPairMade; /* new in the release, 0x48e65c (release). guess: the name */
+static void LobbyMakeKeyPair()
+{
+	if (!s_keyPairMade && theLobby.m_encryption)
+	{
+		KM_GenerateRSAKeyPair(rsaKeyPair, rsaKeyPair + 64);
+		s_keyPairMade = true;
+	}
+}
+
 /* @socom-skeleton stub GetKeyPair__13CZOnlineLobbyFv */
+/* release 0x343de0: deviating; the key pair generated on first use (KM_GenerateRSAKeyPair into rsaKeyPair and rsaKeyPair + 0x40) when the lobby encrypts */
 unsigned char * CZOnlineLobby::GetKeyPair()
 {
-	/* 0x328b50 */
+	/* 0x328b50. 0x343de0 (release): made on first use */
+	LobbyMakeKeyPair();
 	return rsaKeyPair;
 }
 
 /* @socom-skeleton body Init__13CZOnlineLobbyFv */
+/* release 0x343c50: deviating; the RSA key pair made first (as GetKeyPair) */
 void CZOnlineLobby::Init()
 {
 	/* 0x3289f0: once: no lobby connection yet, the lobby's UI variables, no clan, the
-	 * socom_online_state valve; the state queue is primed (a state pushed and popped) */
+	 * socom_online_state valve; the state queue is primed (a state pushed and popped).
+	 * 0x343c50 (release): the key pair made first, every time */
+	LobbyMakeKeyPair();
 	if (!m_isinit)
 	{
 		m_isinit = true;
@@ -3549,6 +3911,7 @@ void CZOnlineLobby::Init()
 }
 
 /* @socom-skeleton stub Open__13CZOnlineLobbyFv */
+/* release 0x342fc0: deviating; no list pages reset (GameListPage, RoomListPage removed); MEDIUS_MOTD set "" when made; GetRoomList(0) */
 bool CZOnlineLobby::Open()
 {
 	/* 0x327e00: the lobby's session data reset, every state's handler registered, the rooms
@@ -3563,8 +3926,6 @@ bool CZOnlineLobby::Open()
 	UniversalGamePerformanceMetric = 65000;
 	AccessKey[0] = 0;
 	Team = 'S';
-	GameListPage = 1;
-	RoomListPage = 1;
 	MediusWorldID = -1;
 	LobbyWorldID = -1;
 	AcctLoggedIn = 0;
@@ -3609,13 +3970,14 @@ bool CZOnlineLobby::Open()
 	uiv_RoomPlayerList = theUIVarManager.Add("ROOMPLAYERLISTVAR", NULL, UIVL_TEMPORARY);
 	uiv_MediusChatRecvVar = theUIVarManager.Add("MEDIUS_CHAT_RECV_VAR", NULL, UIVL_TEMPORARY);
 	uiv_MediusMOTD = theUIVarManager.Add("MEDIUS_MOTD", NULL, UIVL_TEMPORARY);
+	*uiv_MediusMOTD = ""; /* release: the board starts empty (0x34351c (release)) */
 	uiv_ClanInvitations = theUIVarManager.Add("INVITED_PLAYERS", NULL, UIVL_TEMPORARY);
 	uiv_ClanRoster = theUIVarManager.Add("CLAN_ROSTER", NULL, UIVL_TEMPORARY);
 	uiv_MediusMyInvites = theUIVarManager.Add("MY_CLAN_INVITES", NULL, UIVL_TEMPORARY);
 	uiv_MediusLadderTop10 = theUIVarManager.Add("LADDER_TOP_10", NULL, UIVL_TEMPORARY);
 	uiv_MediusLadderRanking = theUIVarManager.Add("LADDER_RANKING", NULL, UIVL_TEMPORARY);
 	uiv_GameClock = NULL;
-	GetRoomList(1);
+	GetRoomList(0); /* release: 0 (was 1); the release's GetRoomList ignores it */
 
 	/* the thread's stack: 0x19000 bytes and a guard word after it */
 	*(unsigned int *)(net_init_thread_stack + 0x19000) = 0xfeedfade;
@@ -3789,17 +4151,37 @@ bool CZOnlineLobby::Register(const char *name, const char *password)
 }
 
 /* @socom-skeleton stub RefreshGameList__13CZOnlineLobbyFP3C2D */
-bool CZOnlineLobby::RefreshGameList(C2D *)
+/* release 0x341fa0: deviating; passes the C2D as a CUIListBox (dynamic_cast; the RTTI records 0x471730, 0x471658 (release)) to GetGameList, which no longer takes a page */
+bool CZOnlineLobby::RefreshGameList(C2D *c2d)
 {
-	/* 0x326e00: the first page of the game list asked for while open */
+	/* 0x326e00: the first page of the game list asked for while open. 0x341fa0 (release): the
+	 * menu's list box handed on */
 	if (!m_isopen)
 		return false;
-	GetGameList(1);
+	GetGameList(dynamic_cast<CUIListBox *>(c2d));
+	return true;
+}
+
+/* release 0x341e40: new; name: the user's decision, row 69 */
+bool CZOnlineLobby::RefreshGameInfo(C2D *c2d)
+{
+	/* while open: each game of the current room (MEDIUS_LOBBY_NAME) gets its info asked for again
+	 * when it is older than 15 seconds and the menu's list box (the C2D as a CUIListBox) shows it */
+	if (!m_isopen)
+		return false;
+	CUIListBox *list = dynamic_cast<CUIListBox *>(c2d);
+	BriefingRoom *room = BriefingRoomVec.FindRoom(LobbyVarString(uiv_LobbyWorldNameVar));
+	if (room != NULL)
+	{
+		for (std::vector<RoomGame *>::iterator it = room->m_games.begin(); it != room->m_games.end(); ++it)
+			RequestGameInfo(list, *it, 15);
+	}
 	return true;
 }
 
 /* @socom-skeleton stub RefreshRoomList__13CZOnlineLobbyFP3C2D */
-bool CZOnlineLobby::RefreshRoomList(C2D *)
+/* release 0x341d60: deviating; casts the C2D to a CUIListBox (unused); always page 1 (RoomListPage removed); no message id */
+bool CZOnlineLobby::RefreshRoomList(C2D *c2d)
 {
 	/* 0x326d20: while open and active, the room list shown again and asked for (page 1, 999
 	 * rooms; GetRoomList inline) */
@@ -3807,28 +4189,32 @@ bool CZOnlineLobby::RefreshRoomList(C2D *)
 		return false;
 	if (m_current_state != LOBBY_ACTIVE)
 		return false;
+	CUIListBox *list = dynamic_cast<CUIListBox *>(c2d); /* release: made and not used */
+	(void)list;
 	UpdateRoomListDisplay();
 	if (theLobby.m_isopen && theLobby.m_current_state == LOBBY_ACTIVE)
 	{
 		MediusChannelListRequest request;
-		RoomListPage = 1;
 		memset(&request, 0, sizeof(request));
 		memcpy(request.SessionKey, SessionKey, sizeof(request.SessionKey));
-		MediusCreateMessageID((const char *)SessionKey, 27, &request);
 		request.PageSize = 999;
-		request.PageID = (short)RoomListPage;
+		request.PageID = 1;
 		MediusGetChannels(&request, cbRoomList);
 	}
 	return true;
 }
 
 /* @socom-skeleton stub RefreshRoomPlayerList__13CZOnlineLobbyFP3C2D */
-bool CZOnlineLobby::RefreshRoomPlayerList(C2D *)
+/* release 0x341c80: deviating; the players asked for with the new MediusGetLobbyPlayerNames (0x3d4ea0 (release); guess: the name), whose answer is the smaller player record; casts the C2D to a CUIListBox (unused); no message id */
+bool CZOnlineLobby::RefreshRoomPlayerList(C2D *c2d)
 {
 	/* 0x326c40: while open and no request is pending, the current room's players asked for (the
-	 * room found by the MEDIUS_LOBBY_NAME variable; its list emptied first) */
+	 * room found by the MEDIUS_LOBBY_NAME variable; its list emptied first). 0x341c80 (release):
+	 * the names only (MediusGetLobbyPlayerNames) */
 	if (!m_isopen)
 		return false;
+	CUIListBox *list = dynamic_cast<CUIListBox *>(c2d); /* release: made and not used */
+	(void)list;
 	if (PlayerListRequestPending)
 		return true;
 	const char *name = (uiv_LobbyWorldNameVar->type == ZRDR_STRING) ? uiv_LobbyWorldNameVar->string : NULL;
@@ -3836,30 +4222,28 @@ bool CZOnlineLobby::RefreshRoomPlayerList(C2D *)
 	if (room != NULL)
 	{
 		MediusLobbyWorldPlayerListRequest request;
+		PlayerListRequestPending = true;
+		room->m_players.clear();
 		memset(&request, 0, sizeof(request));
 		memcpy(request.SessionKey, SessionKey, sizeof(request.SessionKey));
-		MediusCreateMessageID((const char *)SessionKey, 33, &request);
-		PlayerListRequestPending = true;
 		request.MediusWorldID = LobbyWorldID;
-		room->m_players.clear();
-		MediusGetLobbyPlayers(&request, cbRoomPlayerList);
+		MediusGetLobbyPlayerNames(&request, cbRoomPlayerList);
 	}
 	return true;
 }
 
 /* @socom-skeleton stub cbGameWorldPlayerListCallback__FiiiP33MediusGameWorldPlayerListResponse */
+/* release 0x341aa0: deviating; a missing list (either editor NULL) is handled as a failure, and a failure deletes the lists without popping them; theMission's net game at +0xa0 (CMission's layout) */
 void cbGameWorldPlayerListCallback(int, int, int, MediusGameWorldPlayerListResponse *response)
 {
 	/* 0x326a80: one player per call, to the SEAL or terrorist list by his stats' team letter (this
 	 * player by his own team; none while unassigned); joined players counted. After the last the
 	 * lists go to BSEALLISTVAR / BTERRLISTVAR and the joined count is published. On failure the lists
-	 * are dropped */
-	if (response->StatusCode != 0)
+	 * are dropped. 0x341aa0 (release): also dropped when either list is missing, without the pops */
+	if (response->StatusCode != 0 || p_rdr_ed_seallist == NULL || p_rdr_ed_terrlist == NULL)
 	{
-		p_rdr_ed_seallist->pop();
 		delete p_rdr_ed_seallist;
 		p_rdr_ed_seallist = NULL;
-		p_rdr_ed_terrlist->pop();
 		delete p_rdr_ed_terrlist;
 		p_rdr_ed_terrlist = NULL;
 		return;
@@ -3903,6 +4287,7 @@ void cbGameWorldPlayerListCallback(int, int, int, MediusGameWorldPlayerListRespo
 }
 
 /* @socom-skeleton stub RefreshGamePlayerList__13CZOnlineLobbyFP3C2D */
+/* release 0x3419c0: deviating; no message id (MediusCreateMessageID no longer called) */
 bool CZOnlineLobby::RefreshGamePlayerList(C2D *)
 {
 	/* 0x326980: while open and no list is being made, the game's players asked for into two lists
@@ -3924,13 +4309,28 @@ bool CZOnlineLobby::RefreshGamePlayerList(C2D *)
 }
 
 /* @socom-skeleton stub CreateGame__13CZOnlineLobbyFv */
+/* release 0x341720: deviating; the game is named "<game>$~<room>" (0x471bb0 (release)) in GAMENAMEVAR first; a name the current room already has (or no room) raises MP_GAME_NAME_EXISTS (0x471bc0 (release)) and makes nothing */
 bool CZOnlineLobby::CreateGame()
 {
-	/* 0x3268f0: while open and active, a new (not persistent) game: CREATE_NEW_GAME */
+	/* 0x3268f0: while open and active, a new (not persistent) game: CREATE_NEW_GAME. 0x341720
+	 * (release): its name becomes "<game>$~<room>" (std::string), and it is refused when the room
+	 * is unknown or already has a game of that name */
 	if (!m_isopen)
 		return false;
 	if (m_current_state != LOBBY_ACTIVE)
 		return false;
+	std::string game(LobbyVarString(uiv_GameNameVar) != NULL ? LobbyVarString(uiv_GameNameVar) : ""); /* port: the ELF passes the string unchecked */
+	game += "$~";
+	const char *roomName = LobbyVarString(uiv_LobbyWorldNameVar);
+	game.append(roomName != NULL ? roomName : ""); /* port: the ELF's strlen is unchecked */
+	*uiv_GameNameVar = game.c_str();
+	BriefingRoom *room = BriefingRoomVec.FindRoom(roomName);
+	if (room == NULL || room->FindGame(game.c_str()) != NULL)
+	{
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_GAME_NAME_EXISTS", NULL);
+		return false;
+	}
 	/* the inline CValve::Set(0), without the NULL test Tick's copy has (0x326934) */
 	CValve *persistent = CValve::Create("mp_persistent", VALVE_TYPE::VTYPE_PERM);
 	unsigned int change = persistent->m_value != 0 ? 2 : 0;
@@ -4018,6 +4418,7 @@ void cbRandomGameSecurity(int, int, int, MediusGetWorldSecurityLevelResponse *re
 }
 
 /* @socom-skeleton stub cbRandomGameInfo__FiiiP22MediusGameInfoResponse */
+/* release 0x341040: deviating; the next request's message id is "GetRandomInfo" (0x471b80 (release); no MediusCreateMessageID) */
 void cbRandomGameInfo(int, int, int, MediusGameInfoResponse *response)
 {
 	/* 0x326200: a candidate's details; it is dropped when it fails the filters or is locked. The
@@ -4045,6 +4446,7 @@ void cbRandomGameInfo(int, int, int, MediusGameInfoResponse *response)
 			continue;
 		MediusGameInfoRequest info;
 		LobbyPrepareRequest(info, 28);
+		LobbySetMessageID(info.MessageID, "GetRandomInfo");
 		info.MediusWorldID = (*it)->m_info.MediusWorldID;
 		MediusGetGameInfo(&info, cbRandomGameInfo);
 		return;
@@ -4053,6 +4455,7 @@ void cbRandomGameInfo(int, int, int, MediusGameInfoResponse *response)
 }
 
 /* @socom-skeleton stub cbGetRandomGameList__FiiiP22MediusGameListResponse */
+/* release 0x340c30: deviating; a candidate is a 524-byte RoomGame (its new stamp cleared); the details request's message id is "GetRandomInfo" (0x471b80 (release)); no MediusCreateMessageID */
 void cbGetRandomGameList(int, int, int, MediusGameListResponse *response)
 {
 	/* 0x325de0: a game with players, not full (under 16) and over the player filter is a random-game
@@ -4083,6 +4486,7 @@ void cbGetRandomGameList(int, int, int, MediusGameListResponse *response)
 	}
 	MediusGameInfoRequest info;
 	LobbyPrepareRequest(info, 28);
+	LobbySetMessageID(info.MessageID, "GetRandomInfo");
 	info.MediusWorldID = RandomGameVec.m_games[0]->m_info.MediusWorldID;
 	MediusGetGameInfo(&info, cbRandomGameInfo);
 	for (std::vector<RoomGame *>::iterator it = RandomGameVec.m_games.begin(); it != RandomGameVec.m_games.end(); ++it)
@@ -4096,6 +4500,7 @@ void cbGetRandomGameList(int, int, int, MediusGameListResponse *response)
 }
 
 /* @socom-skeleton stub cbClearGameListFilter__FiiiP33MediusClearGameListFilterResponse */
+/* release 0x340b40: deviating; the application id 97134 (was 10020); no message id */
 void cbClearGameListFilter(int, int, int, MediusClearGameListFilterResponse *)
 {
 	/* 0x325ce0: (a random game) the filters from their valves, then every game asked for (page 1, 999) */
@@ -4106,7 +4511,7 @@ void cbClearGameListFilter(int, int, int, MediusClearGameListFilterResponse *)
 	GlobalLockedFilter = CValve::Create("LockedFilter", VALVE_TYPE::VTYPE_PERM)->m_value;
 	MediusGameListRequest request;
 	LobbyPrepareRequest(request, 32);
-	request.ApplicationID = 10020;
+	request.ApplicationID = LOBBY_APPLICATION_ID;
 	request.PageID = 1;
 	request.PageSize = 999;
 	MediusGetGames(&request, cbGetRandomGameList);
@@ -4125,6 +4530,7 @@ bool CZOnlineLobby::GameIsPasswordProtected(const char *name)
 }
 
 /* @socom-skeleton stub JoinGame__13CZOnlineLobbyFPCc */
+/* release 0x340360: deviating; a persistent game sets mp_friendly_fire from its FRIENDLYFIRE (was 0) and mp_persistent 1 (was set only for a game being made), and no clan side (0); its mission sequence at the moved offset; no message id */
 bool CZOnlineLobby::JoinGame(const char *name)
 {
 	/* 0x3254f0: while open and active. "RANDOM": the candidates dropped and the game list filter
@@ -4132,7 +4538,9 @@ bool CZOnlineLobby::JoinGame(const char *name)
 	 * game is joined (JOIN_GAME; no password unless it has one); a persistent game first takes its
 	 * mission sequence, player limit (NumPlayersValve), no friendly fire, its clan side and the
 	 * database of its current mission; a game without a world yet is made (CREATE_NEW_GAME: no
-	 * password, 16 players, persistent). False when closed, not active or without a room */
+	 * password, 16 players, persistent). False when closed, not active or without a room.
+	 * 0x340360 (release): a persistent game's own friendly fire, mp_persistent set there (not for
+	 * a game being made), the clan side 0 */
 	if (!m_isopen)
 		return false;
 	if (m_current_state != LOBBY_ACTIVE)
@@ -4180,8 +4588,9 @@ bool CZOnlineLobby::JoinGame(const char *name)
 			}
 		}
 		LobbySetValve(players, persistent->m_gameInfo.MaxPlayers);
-		LobbySetValve(CValve::Create("mp_friendly_fire", VALVE_TYPE::VTYPE_PERM), 0);
-		g_iCreateGameClanAffiliation = persistent->m_gameInfo.GenericField3;
+		LobbySetValve(CValve::Create("mp_friendly_fire", VALVE_TYPE::VTYPE_PERM), persistent->m_friendlyFire);
+		LobbySetValve(CValve::Create("mp_persistent", VALVE_TYPE::VTYPE_PERM), 1);
+		g_iCreateGameClanAffiliation = 0;
 		int level = m_MissionSequence[m_curr_seq_idx];
 		if (level > 0)
 		{
@@ -4199,7 +4608,6 @@ bool CZOnlineLobby::JoinGame(const char *name)
 	}
 	LobbySetValve(CValve::Create("PasswordValve", VALVE_TYPE::VTYPE_PERM), 0);
 	LobbySetValve(players, 16);
-	LobbySetValve(CValve::Create("mp_persistent", VALVE_TYPE::VTYPE_PERM), 1);
 	m_state_change_fifo.push(CREATE_NEW_GAME);
 	return true;
 }
@@ -4212,6 +4620,7 @@ bool CZOnlineLobby::IsTeamGame()
 }
 
 /* @socom-skeleton stub OnCorrectClanTeam__13CZOnlineLobbyFv */
+/* release 0x3402a0: deviating; source unchanged; theMission's member at +0xa0 (was +0x90: CMission's layout, zFTS) */
 bool CZOnlineLobby::OnCorrectClanTeam()
 {
 	/* 0x325430: a clan game (affiliation +clan: SEALs, -clan: terrorists) wants the player's clan
@@ -4232,6 +4641,7 @@ bool CZOnlineLobby::OnCorrectClanTeam()
 }
 
 /* @socom-skeleton stub JoinRoom__13CZOnlineLobbyFPCc */
+/* release 0x3400b0: deviating; compiler only; the float-to-int conversion of the random room inline (cvt.w.s, was a call of fptosi) */
 bool CZOnlineLobby::JoinRoom(const char *name)
 {
 	/* 0x325240: while open and active, a room joined by name ("RANDOM": any of the list, "NONE":
@@ -4291,6 +4701,7 @@ void cbCensor(int, int, int, MediusTextFilterResponse *response)
 }
 
 /* @socom-skeleton stub Censor__13CZOnlineLobbyFPCcPFPCcPv_vPv */
+/* release 0x33ff80: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::Censor(const char *text, void (*callback)(const char *, void *), void *userdata)
 {
 	/* 0x325100: the text through the server's text filter (type 1); cbCensor hands the result to
@@ -4306,6 +4717,7 @@ void CZOnlineLobby::Censor(const char *text, void (*callback)(const char *, void
 }
 
 /* @socom-skeleton stub cbFilterChat__FPCcPv */
+/* release 0x33fb80: deviating; at most ten lines kept (the oldest dropped before the insert); the chat no longer written to stdout; no message id */
 void cbFilterChat(const char *text, void *)
 {
 	/* 0x324de0: the censored line sent to the room, kept in the room's chat (as this player's)
@@ -4328,11 +4740,13 @@ void cbFilterChat(const char *text, void *)
 	memcpy(line.Message, request.Message, sizeof(line.Message));
 	line.OriginatorAccountID = AccountInfo.m_id;
 	memcpy(line.OriginatorName, AccountInfo.m_name, sizeof(line.OriginatorName));
+	LobbyTrimRoomChat(room);
 	room->m_chat.push_back(line);
 	LobbyShowRoomChat();
 }
 
 /* @socom-skeleton stub SendChat__13CZOnlineLobbyFPCc */
+/* release 0x33fac0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::SendChat(const char *text)
 {
 	/* 0x324d10: while open and active, the line through the text filter (type 1; Censor inline),
@@ -4350,6 +4764,7 @@ void CZOnlineLobby::SendChat(const char *text)
 }
 
 /* @socom-skeleton stub cbGetAnnouncements__FiiiP30MediusGetAnnouncementsResponse */
+/* release 0x33f800: deviating; each appended line followed by a "\n" node (0x471a88 (release)); no message id */
 void cbGetAnnouncements(int, int, int, MediusGetAnnouncementsResponse *response)
 {
 	/* 0x324a50: an announcement appended to MEDIUS_MOTD (as cbGetMyClanMessages); after the last
@@ -4367,15 +4782,18 @@ void cbGetAnnouncements(int, int, int, MediusGetAnnouncementsResponse *response)
 }
 
 /* @socom-skeleton stub GetAnnouncements__13CZOnlineLobbyFv */
+/* release 0x33f770: deviating; the board shows "Retrieving messages from server..." (@5104, 0x471a60 (release); was "No Message"); the request carries the application id 97134; no message id */
 void CZOnlineLobby::GetAnnouncements()
 {
 	/* 0x3249c0: while open and active, the message board emptied ("No Message") and the
-	 * announcements asked for */
+	 * announcements asked for. 0x33f770 (release): "Retrieving messages from server...", and
+	 * the application id set */
 	if (!m_isopen || m_current_state != LOBBY_ACTIVE)
 		return;
-	*uiv_MediusMOTD = "No Message";
+	*uiv_MediusMOTD = "Retrieving messages from server...";
 	MediusGetAnnouncementsRequest request;
 	LobbyPrepareRequest(request, 24);
+	request.ApplicationID = LOBBY_APPLICATION_ID;
 	MediusGetAnnouncements(&request, cbGetAnnouncements);
 }
 
@@ -4386,17 +4804,17 @@ void cbUpdateClanStats(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medius
 }
 
 /* @socom-skeleton stub UpdateClanStats__13CZOnlineLobbyFv */
+/* release 0x33f680: deviating; no clan_badge valve (@5081 "clan_badge" 0x45af88 removed): the badge is 0; clan_badge_image no longer set (@5083 0x45afc0 removed); no message id */
 void CZOnlineLobby::UpdateClanStats()
 {
 	/* 0x324880: the clan's stats "<badge:3><description>" (clan_badge, Clan_Description) sent;
-	 * clan_badge_image follows the badge */
+	 * clan_badge_image follows the badge. 0x33f680 (release): no badge (0), the image name is
+	 * still printed and dropped */
 	CUIVariable *description = theUIVarManager.Add("Clan_Description", NULL, UIVL_TEMPORARY);
-	CValve *badgeValve = CValve::Create("clan_badge", VALVE_TYPE::VTYPE_PERM);
 	const char *text = LobbyVarString(description);
-	int badge = badgeValve->m_value;
+	int badge = 0;
 	char stats[256];
 	sprintf(stats, "clan_icon_%.2d.tif", badge);
-	*theUIVarManager.Add("clan_badge_image", NULL, UIVL_TEMPORARY) = stats;
 	/* port: a description that is not a string prints as empty (the ELF passes NULL to %s) */
 	sprintf(stats, "%.3d%s", badge, text != NULL ? text : "");
 	MediusUpdateClanStatsRequest request;
@@ -4430,14 +4848,15 @@ void cbCreateClan(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusCreat
 }
 
 /* @socom-skeleton stub cbFilterClanName__FiiiP24MediusTextFilterResponse */
+/* release 0x33f4c0: deviating; a refused name raises MP_FILTER_FAILURE (0x4719c0 (release); was MP_CREATE_CLAN_FAILURE); no message id */
 void cbFilterClanName(int, int, int, MediusTextFilterResponse *response)
 {
-	/* 0x3246a0: the filtered name (CLANNAMEVAR) and the clan made; refused: MP_CREATE_CLAN_FAILURE,
-	 * "Unaffiliated" */
+	/* 0x3246a0: the filtered name (CLANNAMEVAR) and the clan made; refused: MP_CREATE_CLAN_FAILURE
+	 * (MP_FILTER_FAILURE in the release), "Unaffiliated" */
 	if (response->StatusCode < 0)
 	{
 		if (theLobby.m_event_handler != NULL)
-			theLobby.m_event_handler("MP_CREATE_CLAN_FAILURE", NULL);
+			theLobby.m_event_handler("MP_FILTER_FAILURE", NULL);
 		*uiv_ClanNameVar = "Unaffiliated";
 		*uiv_ClanDescription = " ";
 		return;
@@ -4450,6 +4869,7 @@ void cbFilterClanName(int, int, int, MediusTextFilterResponse *response)
 }
 
 /* @socom-skeleton stub CreateClan__13CZOnlineLobbyFPCc */
+/* release 0x33f430: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::CreateClan(const char *name)
 {
 	/* 0x324600: while open and active, the name through the text filter first (32 bytes) */
@@ -4464,6 +4884,7 @@ void CZOnlineLobby::CreateClan(const char *name)
 }
 
 /* @socom-skeleton stub cbInvitePlayerToClanInvitation__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP32MediusInvitePlayerToClanResponse */
+/* release 0x33f300: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbInvitePlayerToClanInvitation(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusInvitePlayerToClanResponse *response)
 {
 	/* 0x3244b0: sent: the sent invitations asked for again (while open and active); else
@@ -4481,6 +4902,7 @@ void cbInvitePlayerToClanInvitation(MediusErrorCode, MediusErrorCode, MediusErro
 }
 
 /* @socom-skeleton stub cbInvitePlayerToClanGetID__FiiiP26MediusAccountGetIDResponse */
+/* release 0x33f230: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbInvitePlayerToClanGetID(int, int, int, MediusAccountGetIDResponse *response)
 {
 	/* 0x3243d0: the account found: the invitation ("Clan <name> invites you to join.") sent, status
@@ -4503,6 +4925,7 @@ void cbInvitePlayerToClanGetID(int, int, int, MediusAccountGetIDResponse *respon
 }
 
 /* @socom-skeleton stub InvitePlayerToClan__13CZOnlineLobbyFPCc */
+/* release 0x33ef80: deviating; a player already in the sent invitations gets MP_PLAYER_ALREADY_INVITED (0x471980 (release)) and no request; no message id */
 bool CZOnlineLobby::InvitePlayerToClan(const char *name)
 {
 	/* 0x3241c0: while open and active, a player invited in two steps (his account id, then the
@@ -4536,6 +4959,16 @@ bool CZOnlineLobby::InvitePlayerToClan(const char *name)
 		}
 		return true;
 	}
+	/* 0x33f114 (release): an invitation already sent to that name (strcmp) */
+	for (std::vector<ClanInvitationItem *>::iterator it = ClanInvitationVec.m_items.begin(); it != ClanInvitationVec.m_items.end(); ++it)
+	{
+		if (strcmp((*it)->m_name, name) == 0)
+		{
+			if (theLobby.m_event_handler != NULL)
+				theLobby.m_event_handler("MP_PLAYER_ALREADY_INVITED", NULL);
+			return true;
+		}
+	}
 	MediusAccountGetIDRequest request;
 	LobbyPrepareRequest(request, 1);
 	strncpy(request.AccountName, name, sizeof(request.AccountName));
@@ -4545,6 +4978,7 @@ bool CZOnlineLobby::InvitePlayerToClan(const char *name)
 }
 
 /* @socom-skeleton stub cbRemovePlayerFromClan__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP34MediusRemovePlayerFromClanResponse */
+/* release 0x33ed00: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbRemovePlayerFromClan(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusRemovePlayerFromClanResponse *response)
 {
 	/* 0x323f30: removed: MP_SUCCESS, a clan message "<name> was dropped from the clan." (through the
@@ -4576,6 +5010,7 @@ void cbRemovePlayerFromClan(MediusErrorCode, MediusErrorCode, MediusErrorCode, M
 }
 
 /* @socom-skeleton stub RemovePlayerFromClan__13CZOnlineLobbyFPCc */
+/* release 0x33eb60: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::RemovePlayerFromClan(const char *name)
 {
 	/* 0x323d80: while open and active, the named member removed from the clan (not the player
@@ -4605,6 +5040,7 @@ void CZOnlineLobby::RemovePlayerFromClan(const char *name)
 }
 
 /* @socom-skeleton stub cbRevokePlayerInvitation__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP34MediusRevokeClanInvitationResponse */
+/* release 0x33ea40: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbRevokePlayerInvitation(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusRevokeClanInvitationResponse *)
 {
 	/* 0x323c40: either way, while open and active, the sent invitations asked for again */
@@ -4614,6 +5050,7 @@ void cbRevokePlayerInvitation(MediusErrorCode, MediusErrorCode, MediusErrorCode,
 }
 
 /* @socom-skeleton stub RevokeInvite__13CZOnlineLobbyFPCc */
+/* release 0x33e8e0: deviating; no message id (MediusCreateMessageID no longer called) */
 bool CZOnlineLobby::RevokeInvite(const char *name)
 {
 	/* 0x323ad0: while open and active, the invitation sent to that player revoked (MP_PLAYER_NOT_FOUND
@@ -4695,6 +5132,7 @@ void ClanUpdateInvitations()
 }
 
 /* @socom-skeleton stub cbGetClanInvitationsSent__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP36MediusGetClanInvitationsSentResponse */
+/* release 0x33e4b0: deviating; no message id (MediusCreateMessageID no longer called) */
 void cbGetClanInvitationsSent(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetClanInvitationsSentResponse *response)
 {
 	/* 0x323670: one invitation per call. An accepted one: the player added to the clan (with a
@@ -4740,6 +5178,7 @@ void cbGetClanInvitationsSent(MediusErrorCode, MediusErrorCode, MediusErrorCode,
 }
 
 /* @socom-skeleton stub GetInvitedPlayers__13CZOnlineLobbyFv */
+/* release 0x33e3b0: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::GetInvitedPlayers()
 {
 	/* 0x323550: while open and active, the clan's sent invitations asked for again (1 in the ELF
@@ -4750,10 +5189,12 @@ void CZOnlineLobby::GetInvitedPlayers()
 }
 
 /* @socom-skeleton stub UpdateClanMemberList__Fv */
+/* release 0x33e250: deviating; the clan leader's name entry gains "DISABLED" (0x471850 (release)) */
 void UpdateClanMemberList()
 {
 	/* 0x323410: CLAN_ROSTER = a list of ((VALUE name), position, description). ELF quirk kept: it
-	 * sorts the ladder list (LadderRankingVec), not the members */
+	 * sorts the ladder list (LadderRankingVec), not the members. 0x33e250 (release): the leader's
+	 * entry is ((VALUE name) DISABLED) */
 	CRdrEditor editor;
 	std::sort(LadderRankingVec.m_items.begin(), LadderRankingVec.m_items.end(), compare_ladder());
 	editor.push(NULL);
@@ -4763,6 +5204,8 @@ void UpdateClanMemberList()
 		editor.push(NULL);
 		editor.push(NULL);
 		editor.addSTRING("VALUE", (*it)->m_name.c_str());
+		if (StoredClanInfo.LeaderAccountID == (*it)->m_accountID)
+			editor.addstringnode("DISABLED");
 		editor.pop();
 		sprintf(position, "%d", (*it)->m_ladderPosition);
 		editor.addstringnode(position);
@@ -4813,11 +5256,13 @@ void cbGetClanMemberLadderPosition(int, int, int, MediusLadderPositionResponse *
 }
 
 /* @socom-skeleton stub GetClanMemberRanking__Fv */
+/* release 0x33df30: deviating; one request, for the first unranked member and for that member's account (was every unranked member, each for this player's own account); no message id */
 void GetClanMemberRanking()
 {
-	/* 0x3230d0: unless a rank request is out, one for every unranked member. ELF quirks kept: each
+	/* 0x3230d0: unless a rank request is out, one for every unranked member. ELF quirks: each
 	 * asks for this player's own position (AccountInfo's id), and g_iLastMemberRanked ends on the
-	 * last of them */
+	 * last of them. 0x33df30 (release): the first unranked member only, asked for by its own
+	 * account; its callback (cbGetClanMemberLadderPosition) asks for the next */
 	if (g_iLastMemberRanked != -1)
 		return;
 	for (std::vector<ClanMemberItem *>::iterator it = ClanMemberVec.m_items.begin(); it != ClanMemberVec.m_items.end(); ++it)
@@ -4830,12 +5275,14 @@ void GetClanMemberRanking()
 		request.LadderStatIndex = 1;
 		request.Unknown_30 = 10;
 		request.SortOrder = 1;
-		request.AccountID = AccountInfo.m_id;
+		request.AccountID = (*it)->m_accountID;
 		MediusLadderPosition(&request, cbGetClanMemberLadderPosition);
+		return;
 	}
 }
 
 /* @socom-skeleton stub cbGetClanMemberList__F15MediusErrorCode15MediusErrorCode15MediusErrorCodeP31MediusGetClanMemberListResponse */
+/* release 0x33dd20: deviating; after the last member g_iLastMemberRanked is reset before the ranks are asked for; no message id */
 void cbGetClanMemberList(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetClanMemberListResponse *response)
 {
 	/* 0x322eb0: one member per call, added once; after the last, every member's description asked
@@ -4860,11 +5307,13 @@ void cbGetClanMemberList(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medi
 		request.AccountID = (*it)->m_accountID;
 		MediusGetPlayerInfo(&request, cbGetClanMemberDescriptions);
 	}
+	g_iLastMemberRanked = -1; /* 0x33df00 (release): a rank request still out is forgotten */
 	GetClanMemberRanking();
 	UpdateClanMemberList();
 }
 
 /* @socom-skeleton stub GetClanRoster__13CZOnlineLobbyFv */
+/* release 0x33dc10: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::GetClanRoster()
 {
 	/* 0x322d80: while open and active, the roster emptied ("No Members") and the clan's members
@@ -4908,6 +5357,7 @@ void cbDisbandClan(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusDisb
 }
 
 /* @socom-skeleton stub DisbandClan__13CZOnlineLobbyFv */
+/* release 0x33d990: deviating; no message id (MediusCreateMessageID no longer called) */
 void CZOnlineLobby::DisbandClan()
 {
 	/* 0x322af0: while open and active, the player's clan disbanded */
@@ -5005,36 +5455,64 @@ int CZOnlineLobby::MediusConnectionIndex()
 }
 
 /* @socom-skeleton stub RecoverFromNetError__13CZOnlineLobbyFi */
+/* release 0x33d390: deviating; the error kept in the valve "mp_net_errno" (0x471748 (release)); an error of 32 or more switches theGame to its reboot state (theGame.m_rebootState, 0x48f0dc (release)) once (a guarded local static, its guard 0x48e6ac (release)); READY_TO_CONNECT tells the menu "Disconnected from Game" (0x471770 (release)); LOBBY_ACTIVE only tells it; the other states tell it before the bail-out, not after */
 void CZOnlineLobby::RecoverFromNetError(int error)
 {
 	/* 0x322510: a network error not taken by the error handler: while connecting to a game only
 	 * the menu is told; otherwise the lobby bails out (as Bailout, on theLobby) first. ELF quirk
-	 * kept: the LOBBY_ACTIVE and the other branch are the same */
+	 * kept: the LOBBY_ACTIVE and the other branch are the same.
+	 * 0x33d390 (release): the error is kept in "mp_net_errno" (set before the handler is asked);
+	 * an error of 32 or more (guess: an IOP / hardware loss) switches theGame to its reboot state
+	 * once and does nothing else; READY_TO_CONNECT says "Disconnected from Game"; LOBBY_ACTIVE
+	 * says "Disconnected from Network" and stays connected; any other state says it, then bails
+	 * out */
+	static bool rebooting = false; /* release: new; 0x48e6a8 (release), its guard 0x48e6ac (release). guess: the name */
 	if (error == 0)
 		return;
-	if (m_net_error_handler != NULL && m_net_error_handler(error))
+	LobbySetValve(CValve::Create("mp_net_errno", VALVE_TYPE::VTYPE_PERM), error);
+	bool handled = false;
+	if (m_net_error_handler != NULL)
+		handled = m_net_error_handler(error);
+	if (handled)
 		return;
 
-	if (m_current_state != READY_TO_CONNECT && theLobby.m_isopen)
+	if (error >= 32)
 	{
-		while (ThreadId != 0)
-			zSysSleep(zSys.timerTicksPerSecond);
-		if (theNetwork.m_bNetwork)
-		{
-			MediusDisconnect();
-			MediusCloseBare();
-		}
-		if (theNetwork.m_network_init)
-		{
-			theNetwork.zNetClose();
-			theNetwork.m_bNetwork = false;
-		}
-		theLobby.m_isopen = false;
-		theLobby.ReleaseUIResources();
+		if (!rebooting)
+			theGame.Switch(&theGame.m_rebootState, 0);
+		rebooting = true;
+		return;
 	}
-
+	if (m_current_state == READY_TO_CONNECT)
+	{
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_MEDIUS_ERROR", "Disconnected from Game");
+		return;
+	}
+	if (m_current_state == LOBBY_ACTIVE)
+	{
+		if (theLobby.m_event_handler != NULL)
+			theLobby.m_event_handler("MP_MEDIUS_ERROR", "Disconnected from Network");
+		return;
+	}
 	if (theLobby.m_event_handler != NULL)
 		theLobby.m_event_handler("MP_MEDIUS_ERROR", "Disconnected from Network");
+	if (!theLobby.m_isopen)
+		return;
+	while (ThreadId != 0)
+		zSysSleep(zSys.timerTicksPerSecond);
+	if (theNetwork.m_bNetwork)
+	{
+		MediusDisconnect();
+		MediusCloseBare();
+	}
+	if (theNetwork.m_network_init)
+	{
+		theNetwork.zNetClose();
+		theNetwork.m_bNetwork = false;
+	}
+	theLobby.m_isopen = false;
+	theLobby.ReleaseUIResources();
 }
 
 /* @socom-skeleton stub SyncGameClock__13CZOnlineLobbyFi */
@@ -5052,10 +5530,11 @@ void CZOnlineLobby::SyncGameClock(int seconds)
 }
 
 /* @socom-skeleton stub GetDMEJoinedCount__13CZOnlineLobbyFv */
+/* release 0x33d2d0: deviating; a negative count answers 0 (std::max) */
 int CZOnlineLobby::GetDMEJoinedCount()
 {
-	/* 0x322470: the DME clients joined so far */
-	return dme_joined_count;
+	/* 0x322470: the DME clients joined so far (0x33d2d0 (release): never below 0) */
+	return std::max(dme_joined_count, 0);
 }
 
 /* @socom-skeleton stub SendEndGameReport__13CZOnlineLobbyFv */
@@ -5069,4 +5548,11 @@ void CZOnlineLobby::SendEndGameReport()
 	report.Unknown_58[0] = 0;
 	report.Unknown_78 = 0;
 	MediusSendEndGameReport(&report);
+}
+
+/* release 0x33d270: new; guess: the name (the second name sheet's row 321) */
+int CZOnlineLobby::GetMediusWorldID()
+{
+	/* the game world's id (the CZNetVoice functions hand it to PTTServer_Start) */
+	return MediusWorldID;
 }

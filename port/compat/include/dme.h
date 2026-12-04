@@ -81,6 +81,9 @@ int NetSetDefaultInitializeParams(NetInitializeParams *params);
 int NetInitialize(NetInitializeParams *params, NetOutParams *out);
 int NetGetMyIpAddress(char *address);
 int NetClose(void);
+/* release (SCUS-971.34): zNetInitialize 0x33cc20 calls it (0x4173b8: the message layer's send and
+ * receive buffer sizes stored, 0) */
+int NetSetBufferSize(int sendSize, int receiveSize);
 int NetTick(void);
 int NetUpdate(void);
 int NetSetDefaultConnectParams(NetConnectParams *params);

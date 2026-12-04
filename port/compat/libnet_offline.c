@@ -4,11 +4,13 @@
  * callers (CNetCnf in zNetCnf.cpp, the DME layer in zNetDme.cpp) see a client that cannot bind
  * and a machine with no network interface:
  *   - sceSifMInitRpc / libnet_init / libnet_term / sceSifMExitRpc: nothing to start or stop (0);
- *   - reg_handler: -1 (no libnet server to register with): CNetCnf::Init and LibNETSetup then
- *     register no IOP reboot callback, and LibNETSetup answers false (InitFromCombo gives up);
+ *   - reg_handler: -1 (no libnet server to register with; the release's game no longer calls it);
  *   - sceInetGetInterfaceList: 0 interfaces (the network-configuration screens list none);
  *   - sceInetInterfaceControl: -1 (no such interface; never reached with 0 interfaces);
- *   - ezNetCtl: -1 (unreachable: InitFromCombo stops at LibNETSetup). */
+ *   - ezNetCtl: -1 (the RPC server is not running): ezNetCtlSetProperties's -1 makes
+ *     CNetCnf::InitFromCombo report the hardware as not supported and give up; exitEzNetCtl
+ *     answers 0 (nothing was bound); ezNetCtlGetStatus leaves the status as it is (CNetCnf only
+ *     asks once SetProperties answered a positive id, never offline). */
 #include <stddef.h>
 #include <libnet.h>
 #include <eznetctl.h>
@@ -103,6 +105,25 @@ int ezNetCtlSetProperties(sceNetcnfifData *data)
 }
 
 int ezNetCtlUpInterface(int id)
+{
+    (void)id;
+    return -1;
+}
+
+/* release (SCUS-971.34): CNetCnf::InitFromCombo, PollStatus, CloseInterface and the IOP reboot
+ * handler call these */
+int exitEzNetCtl(void)
+{
+    return 0;
+}
+
+int ezNetCtlGetStatus(ezNetCtlStatus *status)
+{
+    (void)status;
+    return -1;
+}
+
+int ezNetCtlDownInterface(int id)
 {
     (void)id;
     return -1;

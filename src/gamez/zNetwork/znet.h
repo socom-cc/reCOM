@@ -17,6 +17,7 @@ class C2DAnimCmdHdr;
 #include <dme.h> /* port: NetOwnershipStatus, NetObjectLifespan, NetThresholdMethod (Medius DME; header name unproven) */
 #include <medius.h> /* port: MediusChannelListResponse (BriefingRoom), the Medius lobby records (header name unproven) */
 #include <netcnfif.h> /* sceNetcnfifList, sceNetcnfifData (the SDK's libnetcnfif; CNetCnf, the UINet* UI commands) */
+#include <eznetctl.h> /* release: ezNetCtlStatus (CNetCnf::m_status; the SDK sample ezNetCtl) */
 
 #include <string.h>
 
@@ -50,7 +51,7 @@ int PTT_HeartbeatPrepare(); /* 0x3f02c0: 1 sent, -1 not (libptt; port: port/comp
 
 /* port: the global MP_MINOR_GAME_STATE / MP_MAJOR_GAME_STATE duplicates were removed; the binary's types are CZNetGame::MP_*_GAME_STATE (Q29CZNetGame19MP_MAJOR_GAME_STATE) */
 
-enum class MP_GAME_TYPE : unsigned char /* DWARF byte_size 1 (CZNetGame::m_game_type +0xd9) */
+enum class MP_GAME_TYPE : unsigned char /* DWARF byte_size 1 (CZNetGame::m_game_type +0xd9; +0xe9 (release)) */
 {
 	MP_GAME_UNKNOWN,
 	MP_GAME_DEFUSE,
@@ -139,10 +140,12 @@ public:
 		MP_CLAN_DISBANDED
 	};
 public:
-	/* inline in __sinit_zNetDme.cpp (0x46e860): the members it sets (the rest is zero) */
+	/* inline in __sinit_zNetDme.cpp (0x46e860): the members it sets (the rest is zero).
+	 * release: 14 objects and no data stream (were 12 and 2; __sinit_zNetDme.cpp 0x485fc0 (release),
+	 * as zNetLeaveAndDisconnect 0x33c43c (release)) */
 	CZNetwork() : m_SealIndex(0), m_TerrIndex(0), m_bSessionMaster(false), m_bNetwork(false), m_bConnected(false),
 		m_bJoined(false), m_network_init(false), m_monitor_ok(false), m_WorldID(10), m_ClientIndex(256),
-		m_NetObjectCount(12), m_DataStreamCount(2), m_bMediusEnabled(false), m_bNetCnfRequired(true)
+		m_NetObjectCount(14), m_DataStreamCount(0), m_bMediusEnabled(false), m_bNetCnfRequired(true)
 	{
 		m_charName[0] = '\0';
 		strncpy(m_charType, "0", 31);
@@ -207,9 +210,8 @@ public:
 	/* @socom-skeleton decl 9CZNetwork */
 public:
 	class TypeRTimeFixStruct;
-	void zNetInit();
 	bool zNetLoadIRX();
-	int zNetInitEx(); /* 0x321d60: zNetInitialize's error code, 0 when the modules did not load */
+	int zNetInitEx(); /* 0x321d60: zNetInitialize's error code, 0 when the modules did not load (30 in the release, 0x33ccb0) */
 	int zNetInitialize(); /* 0x321ca0: NetInitialize's error code (0 = DME up) */
 	int zNetTick(); /* 0x3219e0: tail call of NetTick (NetTickThreadEntry reads v0) */
 	void AddToFixList(CZNetwork::TypeRTimeFixStruct *);
@@ -247,8 +249,10 @@ class CNetClock
 	friend class CZNetGame;
 public:
 	u32 m_max_game_time;
-	/* port: the release's CNetClock has no m_save_max_game_time (+0x4; 28 bytes, was 32;
-	 * SetInitialRead 0x1f5950, Tick 0x1f58b0 (release)); compile-only, for zNetwork to mark */
+	/* In the release m_save_max_game_time (+0x4) is removed (release: removed member): the
+	 * release's CNetClock is 28 bytes (was 32), every later member 4 bytes nearer (SetInitialRead
+	 * 0x1f5950, Tick 0x1f58b0, GetTimeInRoundSec (release)); DecrementRoundClockSec,
+	 * MasterStartGame and the zFTS net state no longer save the limit */
 	u32 m_initial_read;
 	u32 m_time_in_round;
 	u32 m_game_time;
@@ -319,12 +323,13 @@ public:
 	CValve* m_pPlayerReadyCountValve;
 	CValve* m_pMPPersistentValve;
 	CValve* m_pMPProgTimer1Valve;
-	/* port: the release's CZNetGame (264 bytes, was 248) has three more valves here, made by
-	 * Initialize (0x1f66ec..0x1f6738 (release)); compile-only, for zNetwork to mark. guess:
-	 * the names (from the valve names) */
-	CValve* m_pTeamUnbalanceValve; /* +0x50 (release): "mp_team_unbalance" */
-	CValve* m_pAiTeam00Valve;      /* +0x54 (release): "aiteam_00" */
-	CValve* m_pAiTeam08Valve;      /* +0x58 (release): "aiteam_08" */
+	/* the release's CZNetGame is 264 bytes (was 248): three valves here (the UI variables and the
+	 * radio points 12 bytes further), a byte at +0x7c (the counters and flags 16 further), two at
+	 * +0xb0, the 28-byte clock at +0xb4 (was +0xa0); from m_pTimerValve on 16 further (+0xd0, was
+	 * +0xc0) */
+	CValve* m_pTeamUnbalanceValve; /* release: new member; +0x50 (release), "mp_team_unbalance", set by Initialize 0x1f6708 (release). guess: the name (from the valve's) */
+	CValve* m_pAiTeam00Valve;      /* release: new member; +0x54 (release), "aiteam_00", set by Initialize 0x1f6724 (release). guess: the name */
+	CValve* m_pAiTeam08Valve;      /* release: new member; +0x58 (release), "aiteam_08", set by Initialize 0x1f6738 (release). guess: the name */
 
 	CUIVariable* m_uiv_SealList;
 	CUIVariable* m_uiv_TerrList;
@@ -333,12 +338,11 @@ public:
 
 	PNT2D m_static_radio_loc;
 	PNT2D m_dynamic_radio_loc;
-	/* port: a release byte at +0x7c, cleared by Initialize (0x1f671c (release)) and read by
+	/* The byte below: cleared by Initialize (0x1f671c (release)) and read by
 	 * CZPersonaState::CheckStateSwitch (0x20b5ac (release)): while set, a game with one side
 	 * empty does not raise m_pTeamUnbalanceValve. Nothing in the release sets it (the store at
-	 * 0x2e341c (release) is CSealUnit's own +0x7c). compile-only, for zNetwork to mark. guess:
-	 * name and type */
-	bool m_allow_unbalanced;
+	 * 0x2e341c (release) is CSealUnit's own +0x7c); no zNetwork function reads or writes it */
+	bool m_allow_unbalanced; /* release: new member; +0x7c (release). guess: name and type (zFTS part B's) */
 
 	s32 m_persona_object_index;
 	s32 m_game_object_index;
@@ -363,20 +367,20 @@ public:
 	bool m_bomb_created;
 	bool m_bomb_owned;
 	bool m_ten_second_launch;
-	/* port: two release bytes at +0xb0 / +0xb1, cleared by Initialize (0x1f6310 (release); +0xb0
-	 * by UnInitialize too); +0xb0 set by UICheckJoinMP (0x1d5b14 (release)) and read by
-	 * GameSignalPacketHandler, +0xb1 set by GameSignalPacketHandler and a new zanim_menu
-	 * function, read by CreateLocalPersona and RemotePersonaCreationCallback; compile-only,
-	 * for zNetwork to mark. guess: names and types. +0xb0: UICheckJoinMP set the join valve
-	 * to 10 (this client joined from the lobby); +0xb1: a late-join game signal came while
-	 * +0xb0 was set (GameSignalPacketHandler 0x204728 (release) raises MP_MEDIUS_ERROR
-	 * "Client Collision Error"), and zAnim's new 0x1d10f0 (release) sets it for a client that
-	 * is not the session master while +0xa0 is 0; then no persona is made or taken (0x20c778,
-	 * 0x20cad0 (release)) */
-	bool m_join_checked;
-	bool m_join_collision;
+	/* The two bytes below: cleared by Initialize (0x1f6310, 0x1f6314
+	 * (release); +0xb0 by UnInitialize 0x1f6238 (release) too); +0xb0 set by UICheckJoinMP
+	 * (0x1d5b14 (release)) and read by GameSignalPacketHandler, +0xb1 set by
+	 * GameSignalPacketHandler and a new zanim_menu function, read by CreateLocalPersona and
+	 * RemotePersonaCreationCallback. +0xb0: UICheckJoinMP set the join valve to 10 (this client
+	 * joined from the lobby); +0xb1: a late-join game signal came while +0xb0 was set
+	 * (GameSignalPacketHandler 0x204728 (release) raises MP_MEDIUS_ERROR "Client Collision
+	 * Error"), and zAnim's new 0x1d10f0 (release) sets it for a client that is not the session
+	 * master while +0xa0 is 0; then no persona is made or taken (0x20c778, 0x20cad0 (release)).
+	 * No zNetwork function reads or writes them */
+	bool m_join_checked;   /* release: new member; +0xb0 (release). guess: name and type (zFTS part B's) */
+	bool m_join_collision; /* release: new member; +0xb1 (release). guess: name and type (zFTS part B's) */
 
-	CNetClock m_clock; /* port: +0xb4 in the release (was +0xa0) */
+	CNetClock m_clock; /* release: moved; +0xb4 (release), was +0xa0; 28 bytes (was 32) */
 
 	CValve* m_pTimerValve;
 	CValve* m_pDebugValve;
@@ -433,6 +437,7 @@ public:
 	friend class CSealCtrl; /* port: PostMortemPreTick 0x283fd0 sets m_block_talk (a dead player cannot talk) */
 	friend class CSealUnit; /* port: IssueCommand 0x2d0b44 toggles m_isOn / m_isOn_save (CMD 32, unit 24) */
 	friend void process_arguments(int, char **); /* port: 0x173e80 / 0x174638 / 0x174660 set m_do_voice, m_isDebug */
+	CZNetVoice(); /* release: new, out of line 0x34fe20 (release); the prototype's __sinit_zNetVoice.cpp 0x46ec50 set the same members inline */
 	bool PreTick();
 	bool Tick(f32 dT);
 private:
@@ -454,6 +459,7 @@ private:
 	bool m_new_session_master;
 	bool m_ptt_inited;
 	bool m_thread_going;
+	bool m_ptt_failed; /* release: new member; +0x1a, set when libptt stops answering (WorkerThread 0x34f4d8, UnInit 0x34fadc (release)), read by Tick 0x34f9c0 (release); cleared by the constructor and Init. guess: the name */
 
 	u32 m_SMIPExt;
 	u32 m_SMIPInt;
@@ -476,6 +482,8 @@ public:
 	static unsigned char m_done_with_thread;
 	static int m_lastChannel;
 	static unsigned char m_uninited;
+	static unsigned char m_ptt_timeout; /* release: new; 0x48e6c4 (release). guess: the name and the class */
+	static unsigned char m_sm_changed; /* release: new; 0x48e6c8 (release). guess: the name and the class */
 	/* @socom-skeleton end 10CZNetVoice */
 };
 
@@ -509,8 +517,10 @@ public:
 		RETRIEVE_CLAN_INFO = 21,
 		MAX_LOBBY_STATES = 22
 	};
-	/* inline in __sinit_zNetMedius.cpp (0x46e960): the members it sets */
-	CZOnlineLobby() : m_event_handler(NULL), m_net_error_handler(NULL), m_isinit(false), m_isopen(false), m_curr_seq_idx(-1)
+	/* inline in __sinit_zNetMedius.cpp (0x46e960): the members it sets (0x4860a0 (release): also
+	 * m_encryption, true) */
+	CZOnlineLobby() : m_event_handler(NULL), m_net_error_handler(NULL), m_isinit(false), m_isopen(false), m_curr_seq_idx(-1),
+		m_encryption(true)
 	{
 		for (int i = 0; i < 12; i++)
 			m_MissionSequence[i] = 0;
@@ -608,6 +618,18 @@ public:
 	CValve *socom_online_state;                     /* +0x84 the valve the menus read the state from */
 	unsigned char m_MissionSequence[12];            /* +0x88 */
 	int m_curr_seq_idx;                             /* +0x94 */
+	/* The byte below (the object 160 bytes in the release, was 152; GCC: 168, the byte at +0xa4,
+	 * its std::queue 12 bytes larger than MSL's) switches on the lobby connection's encryption
+	 * keys: Init 0x343c6c and GetKeyPair 0x343df4 make the client RSA key pair once (guard
+	 * 0x48e65c), AuxInitNetwork 0x343f38 fills the connect info's 64-byte ServerKey from 0x432590,
+	 * or zeros when it is clear (release). Only __sinit_zNetMedius.cpp 0x486130 (release) sets it
+	 * (true) */
+	bool m_encryption; /* release: new member; +0x98 (release). guess: name and type */
+	/* the release's new methods */
+	int GetMediusWorldID();              /* 0x33d270 (release): MediusWorldID (the CZNetVoice functions) */
+	bool RefreshGameInfo(C2D *);         /* 0x341e40 (release): the UI command 0x1d1050 (release) */
+	void GetClanMessages(bool);          /* 0x345b10 (release): the UI command 0x1d2ab0 (release) */
+	void GetUsagePolicy();               /* 0x349040 (release): the UI command 0x1d2ae0 (release) */
 };
 class RoomGame;
 struct MediusLobbyWorldPlayerListResponse;
@@ -626,7 +648,8 @@ public:
 	virtual BriefingRoom * BaseSrc(); /* 0x32e4b0: this */
 	BriefingRoom * LastClone();
 	RoomGame * FindGame(const char *); /* 0x325a80 */
-	static bool deltrans(RoomGame *); /* 0x32ecb0: not persistent (GetGameList's remove_if) */
+	static bool deltrans(RoomGame *); /* 0x32ecb0: not persistent (GetGameList's remove_if); 0x34a420 (release): and empty, deleted */
+	static bool delstale(RoomGame *); /* release: new; 0x34a3b0 (release): GetGameList's second remove_if. guess: the name */
 
 	std::vector<RoomGame *> m_games;                               /* +0x0 (vptr +0xc in the ELF) */
 	std::vector<MediusLobbyWorldPlayerListResponse> m_players;     /* +0x10 */
@@ -641,64 +664,39 @@ public:
 /* @socom-skeleton end 12BriefingRoom */
 /* @socom-skeleton decl 7CNetCnf */
 /* one entry of the interface list (no DWARF; 524 bytes: GetInterfaceEntry 0x3fe760's stride; names
- * from UINetGetInterfaceList / UINetSaveIfc / UINetUpdateIFCVars) */
+ * from UINetGetInterfaceList / UINetSaveIfc / UINetUpdateIFCVars). release: 576 bytes, the
+ * records CNetCnf::GetInterfaceList 0x403e30 (release) fills (its memset and stride) */
 struct CNetCnfInterface
 {
 	int m_type;          /* +0x0 */
 	int m_flags;         /* +0x4: 0x10 (with 0x80: PPPoE) an Ethernet interface, else a modem */
-	int m_installed;     /* +0x8 */
-	char m_vendor[256];  /* +0xc */
-	char m_product[256]; /* +0x10c */
+	/* In the release m_installed (+0x8) is removed (release: removed member): nothing looks the interfaces up in the combinations any more */
+	char m_vendor[256];  /* release: moved; +0x8 (release), was +0xc (sceInetInterfaceControl 2, 0x403efc (release)) */
+	char m_product[256]; /* release: moved; +0x108 (release), was +0x10c (sceInetInterfaceControl 3, 0x403f20 (release)) */
+	char m_rest[56];     /* release: new member; +0x208..+0x240, cleared by GetInterfaceList's memset of 576 bytes 0x403eb8 (release), read nowhere. guess: what it holds */
 };
 
 class CNetCnf
 {
 public:
 	/* port: static, with the return types the UINet* commands (zanim_menu.cpp 0x1d0e50..0x1d20c0)
-	 * read from v0; the skeleton had void members. Calls pass the handle in a0 (no this). */
-	static bool Init(bool);
-	static bool Uninit();
-	static bool OpenTick(void *);
-	static void * Open(const char *);
-	static void Close(void *);
-	static int NumCombos(void *);
-	static int NumIFC(void *);
-	static int NumDevs(void *);
-	static sceNetcnfifList * GetIFC(void *, int);
-	static sceNetcnfifList * GetDev(void *, int);
-	static int GetDefaultCombo(void *);
-	static void SelectCombo(void *, int);
-	static char * GetNetDisplayName(void *, int);
-	static char * GetDevDisplayName(void *, int);
-	static char * GetIfcDisplayName(void *, int);
-	static bool InitFromCombo(char *, int); /* 0x3feb80: 1 when the interface is up (zNetLoadIRX) */
-	static bool ReadInterfaceList(void *);
-	static bool ReadInterfaceListTick(void *);
-	static int InterfaceCount(void *);
-	static CNetCnfInterface * GetInterfaceEntry(void *, int);
-	static bool AddDev(void *, const char *);
-	static bool AddDevTick(void *);
-	static bool AddIFC(void *);
-	static bool AddIFCTick(void *);
-	static sceNetcnfifData * GetEnvData(void *);
-	static char * GetMACAddr(void *, char *, int);
-	static int GetDevIndex(void *);
-	static bool SaveDev(void *);
-	static bool SaveDevTick(void *);
-	static bool SaveIFC(void *, sceNetcnfifData *, const char *);
-	static bool SaveIFCTick(void *);
-	static bool AddCombo(void *);
-	static bool AddComboTick(void *);
-	static bool SaveCombo(void *, sceNetcnfifData *, const char *);
-	static bool SaveComboTick(void *);
-	static sceNetcnfifData * GetComboData(void *);
-	static bool DeleteAll(void *);
-	static bool DeleteAllTick(void *);
-	static unsigned char libnetBuffer[5184];
+	 * read from v0; the skeleton had void members. Calls pass the handle in a0 (no this).
+	 * release: the configuration editor (the CCnfStateMachine jobs on theNetCnf) is gone; the
+	 * game reads the configurations through Sony's eznetcnf.irx client and brings the interface
+	 * up with ezNetCtl (zNetCnf.cpp) */
+	static bool Init(); /* release 0x404640: no argument (UINetCnfInit 0x1d2170 (release) passes none) */
+	static void Uninit(); /* release 0x404610: no result (v0 is not set on every path) */
+	static int GetInterfaceList(CNetCnfInterface *, int); /* release: new, 0x403e30 (release) */
+	static bool PollStatus(); /* release: new, 0x403f80 (release) */
+	static bool CloseInterface(); /* release: new, 0x404010 (release) */
+	static bool InitFromCombo(); /* 0x3feb80: 1 when the interface is up (zNetLoadIRX); release 0x404050: no arguments */
+	static bool LoadConfigModules(); /* release: new, 0x404130 (release) */
+	static unsigned char libnetBuffer[2048]; /* release: 2048 bytes (was 5184) */
 	static unsigned char libnetCd[60];
 	static unsigned char m_isinit;
-	static void * m_open_handle; /* the open handle (&theNetCnf; Open 0x3ff8a0) */
-	static int m_selected_combo;
+	static char m_path[256]; /* release: new; the configurations' device ("mc0:"), the UINetCnf* commands' first argument to ezNetCnf */
+	static sceNetcnfifData m_combo; /* release: new; the selected combination's settings (UINetCnfSelectCombo fills it) */
+	static ezNetCtlStatus m_status; /* release: new; ezNetCtl's interface state */
 };
 /* @socom-skeleton end 7CNetCnf */
 /* @socom-skeleton decl 19CZBroadcastSchedule */

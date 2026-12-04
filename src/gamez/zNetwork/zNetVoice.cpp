@@ -36,14 +36,18 @@ static void VoiceWorkerEntry(void *)
 	theVoice.WorkerThread();
 }
 
+/* release 0x545290: new; the worker thread's stack, 128000 bytes up to 0x564690 (release), 16-aligned (the prototype took a new block for every start, __nwa 0x333960) */
+static unsigned char s_workerStack[0x1f400] __attribute__((aligned(16))); /* guess: the name */
+
 /* the worker thread started (inline twice in Init 0x3337a0): priority 5, a 128000-byte stack told
- * as 8000 bytes (ELF quirk kept; never freed) */
+ * as 8000 bytes (ELF quirk kept; never freed). 0x34fce0 (release): the stack is the static
+ * s_workerStack */
 void VoiceStartWorker(CZNetVoice *voice) /* port: a friend of CZNetVoice (znet.h) */
 {
 	ThreadParam param;
 	memset(&param, 0, sizeof(param));
 	param.entry = (void *)VoiceWorkerEntry;
-	param.stack = new unsigned char[0x1f400];
+	param.stack = s_workerStack;
 	param.stackSize = 8000;
 	param.gpReg = &_gp;
 	param.initPriority = 5;
@@ -64,10 +68,39 @@ signed char g_status[2] = {0};
 /* @socom-skeleton stub m_done_with_thread__10CZNetVoice */
 unsigned char CZNetVoice::m_done_with_thread;
 
+/* release 0x48e6c4: new; set when a libptt request was given up (WorkerThread); UnInit then reports net error 33 instead of shutting libptt down */
+unsigned char CZNetVoice::m_ptt_timeout;
+
+/* release 0x48e6c8: new; set by RemoteSMUpdateCallback (and IAmNewSessionMaster) when the session master's address changed: the worker leaves the voice game and joins the new one */
+unsigned char CZNetVoice::m_sm_changed;
+
 /* @socom-skeleton stub theVoice */
 CZNetVoice theVoice;
 
+/* release 0x34fe20: new; guess: the name (the name sheet's row 468) */
+CZNetVoice::CZNetVoice()
+{
+	/* reached only from __sinit_zNetVoice.cpp 0x4863a0 (release), which passes theVoice; the
+	 * prototype's __sinit_zNetVoice.cpp 0x46ec50 set the same members inline, m_ptt_failed aside */
+	m_channel = 1;
+	m_do_voice = false;
+	m_isOn = false;
+	m_isOn_save = false;
+	m_isNetDown = true;
+	m_isPushed = false;
+	m_isServer = false;
+	m_isTalking = false;
+	m_isReceiving = false;
+	m_isDebug = false;
+	m_server_started = false;
+	m_new_session_master = false;
+	m_ptt_inited = false;
+	m_ptt_failed = false;
+	m_block_talk = false;
+}
+
 /* @socom-skeleton stub Init__10CZNetVoiceFPUi */
+/* release 0x34fb50: deviating; no PTT_DebugForceVolume and no PTT_Sync after PTT_Init; m_ptt_failed cleared; PTTServer_Start gets theLobby.GetMediusWorldID(); the worker's stack is the static s_workerStack */
 void CZNetVoice::Init(unsigned int *sessionMaster)
 {
 	/* 0x3337a0 (voice on): the session master runs the voice server; libptt is set up once (its
@@ -84,20 +117,17 @@ void CZNetVoice::Init(unsigned int *sessionMaster)
 		m_isOn = false;
 		m_server_started = false;
 		m_thread_going = false;
+		m_ptt_failed = false;
 		if (PTT_Init("natservice.pdonline.scea.com", 10070) != 0)
 		{
 			m_do_voice = false;
 			return;
 		}
-		if (PTT_DebugForceVolume(80, 80) < 0)
-			return;
-		if (PTT_Sync(NULL, 0, 1) != 0)
-			return;
 		m_ptt_inited = true;
 		PTTServer_Init();
 		if (m_isServer)
 		{
-			if (PTTServer_Start("natservice.pdonline.scea.com", 10070) < 0)
+			if (PTTServer_Start(theLobby.GetMediusWorldID(), "natservice.pdonline.scea.com", 10070) < 0)
 				return;
 			if (PTTServer_Sync(NULL, 0, 1) != 0)
 				return;
@@ -131,19 +161,36 @@ void CZNetVoice::Init(unsigned int *sessionMaster)
 }
 
 /* @socom-skeleton stub UnInit__10CZNetVoiceFv */
+/* release 0x34fa60: deviating; the worker is waited for by sleeping 1/6 s at most 62 times (then m_ptt_failed); after a given-up libptt request net error 33 goes to theLobby.RecoverFromNetError in place of the shutdown */
 void CZNetVoice::UnInit()
 {
 	/* 0x333710 (voice on, once): the worker thread is told to stop and waited for, libptt shut
-	 * down (returns 1 / 0 in the ELF; no caller reads it) */
+	 * down (returns 1 / 0 in the ELF; no caller reads it). 0x34fa60 (release): the wait sleeps
+	 * and gives up after 62 turns (the thread is not stopped then); when the worker gave up on
+	 * libptt (m_ptt_timeout) the lobby recovers from error 33 and libptt is left as it is */
 	if (!m_do_voice)
 		return;
 	if (m_uninited)
 		return;
 	m_done_with_thread = 1;
-	while (m_done_with_thread)
-		RotateThreadReadyQueue(5);
-	PTTServer_Shutdown();
-	PTT_Destroy();
+	for (int tries = 0; m_done_with_thread; )
+	{
+		zSysSleep(zSys.timerTicksPerSecond / 6);
+		if (tries++ >= 61)
+		{
+			m_ptt_failed = true;
+			m_done_with_thread = 0;
+		}
+	}
+	if (m_ptt_timeout)
+	{
+		theLobby.RecoverFromNetError(33);
+	}
+	else
+	{
+		PTTServer_Shutdown();
+		PTT_Destroy();
+	}
 	m_ptt_inited = false;
 	m_uninited = 1;
 }
@@ -158,12 +205,16 @@ bool CZNetVoice::PreTick()
 }
 
 /* @socom-skeleton body Tick__10CZNetVoiceFf */
+/* release 0x34f990: deviating; when libptt was given up (m_ptt_failed) theLobby.RecoverFromNetError(32) every tick */
 bool CZNetVoice::Tick(f32)
 {
 	/* 0x333660: networked with voice on, the worker gets a turn and libptt its heartbeat (its
-	 * time kept, the HUD status line shows it); true when there is nothing to do */
+	 * time kept, the HUD status line shows it); true when there is nothing to do. 0x34f9c0
+	 * (release): a failed voice library reports net error 32 (the lobby reboots, part A) */
 	if (!theNetwork.m_bNetwork || !m_isOn)
 		return true;
+	if (m_ptt_failed)
+		theLobby.RecoverFromNetError(32);
 	RotateThreadReadyQueue(5);
 	if (g_status[0] != 0) /* port: lb/sb g_status+0 at 0x333698/0x3336a4 */
 		g_status[0] = 0;
@@ -171,18 +222,37 @@ bool CZNetVoice::Tick(f32)
 	return false;
 }
 
+/* port: no symbol - inline three times in WorkerThread 0x34f3d0 (release): a libptt request's
+ * answer (no result block) asked for without waiting (PTT_Sync's third argument 0) and asked
+ * again every 1/6 s while libptt answers 1 (busy); true when the 16th retry was reached (the
+ * worker then gives libptt up, whatever that retry answered) */
+static bool VoiceSyncGaveUp(int (*sync)(void *, int, int))
+{
+	int result = sync(NULL, 0, 0);
+	int tries = 1;
+	while (tries++ < 60 && result == 1)
+	{
+		zSysSleep(zSys.timerTicksPerSecond / 6);
+		result = sync(NULL, 0, 0);
+		if (tries++ >= 31)
+			return true;
+	}
+	return result == 1; /* the release's test; false here */
+}
+
 /* @socom-skeleton stub WorkerThread__10CZNetVoiceFv */
+/* release 0x34f3d0: deviating; PTT_JoinGame gets the world id; its answer waited for 1/6 s at a time (at most 62 retries, then m_ptt_timeout / m_ptt_failed); a changed session master (m_sm_changed) makes it leave and join again; who is talking for a receive too (status & 0xf); the leaves and the server stop waited for the same way; no text (@1559, @1560 0x45bbc0, 0x45bbe0 gone); the address and port arrays from zeroed initializers 0x48e6d0, 0x48e6d8 (release; were @1254 0x4767b8, @1255 0x4767c0) */
 void CZNetVoice::WorkerThread()
 {
 	/* 0x3332f0 (its own thread): while voice is on, join the session master's voice game, then
 	 * follow the radio channel, push-to-talk (unless talking is blocked) and libptt's status (net
 	 * down, talking / receiving and who) 30 times a second; on the stop request the server is
 	 * stopped and the game left. ELF quirks kept: a failed join is retried at once, and the outer
-	 * loop spins while voice is off */
-	char text[256];
+	 * loop spins while voice is off. 0x34f3d0 (release): the join is waited for (net down is
+	 * cleared even when the wait gave up), the inner loop also ends when the session master
+	 * moved (RemoteSMUpdateCallback), and then the game is left so that the outer loop joins the
+	 * new one */
 	bool talking = false;
-	unsigned int addresses[2];
-	unsigned int ports[2];
 	int status[9];
 	int joined;
 
@@ -192,23 +262,33 @@ void CZNetVoice::WorkerThread()
 		if (!theVoice.m_isOn || m_done_with_thread)
 			continue;
 
-		sprintf(text, " %x:%d on channel %d", theVoice.m_SMIPInt, theVoice.m_SMPortInt, theVoice.m_channel);
 		joined = -1;
-		addresses[0] = theVoice.m_SMIPExt;
-		addresses[1] = theVoice.m_SMIPInt;
-		ports[0] = theVoice.m_SMPortExt;
-		ports[1] = theVoice.m_SMPortInt;
+		int worldId = theLobby.GetMediusWorldID();
+		unsigned int addresses[2] = { theVoice.m_SMIPExt, theVoice.m_SMIPInt };
+		unsigned int ports[2] = { theVoice.m_SMPortExt, theVoice.m_SMPortInt };
 		theVoice.m_isNetDown = true;
-		if (PTT_JoinGame(addresses, ports, (unsigned short)theVoice.m_channel) != 1 || PTT_Sync(&joined, 4, 1) != 0)
+		if (PTT_JoinGame(worldId, addresses, ports, (unsigned short)theVoice.m_channel) != 1)
 			continue;
+
+		int result = PTT_Sync(&joined, 4, 0);
+		for (int tries = 0; !m_done_with_thread && result == 1;)
+		{
+			zSysSleep(zSys.timerTicksPerSecond / 6);
+			result = PTT_Sync(&joined, 4, 0);
+			if (tries++ >= 61)
+			{
+				m_ptt_timeout = 1;
+				theVoice.m_ptt_failed = true;
+				result = -1;
+			}
+		}
 
 		theVoice.m_isNetDown = false;
 		m_lastChannel = theVoice.m_channel;
-		while (theVoice.m_isOn && !m_done_with_thread)
+		while (!m_sm_changed && theVoice.m_isOn && !m_done_with_thread)
 		{
 			if (theVoice.m_channel != m_lastChannel)
 			{
-				sprintf(text, "changing to RADIO channel %d...\n", theVoice.m_channel);
 				if (PTT_SetChannel(theVoice.m_channel) == 1)
 					PTT_Sync(NULL, 0, 1);
 				m_lastChannel = theVoice.m_channel;
@@ -233,11 +313,13 @@ void CZNetVoice::WorkerThread()
 				theVoice.m_isTalking = false;
 				theVoice.m_isReceiving = false;
 				theVoice.m_whosTalking = -1;
-				if (status[7] == 1)
+				int state = status[7] & 0xf;
+				if (state == 1)
 				{
 					theVoice.m_isReceiving = true;
+					theVoice.m_whosTalking = (u16)status[8];
 				}
-				else if (status[7] == 2)
+				else if (state == 2)
 				{
 					theVoice.m_isTalking = true;
 					theVoice.m_whosTalking = (u16)status[8];
@@ -245,25 +327,39 @@ void CZNetVoice::WorkerThread()
 			}
 			zSysSleep(zSys.timerTicksPerSecond / 30);
 		}
+
+		if (m_sm_changed)
+		{
+			if (PTT_LeaveGame() != -1 && VoiceSyncGaveUp(PTT_Sync))
+			{
+				theVoice.m_ptt_failed = true;
+				m_ptt_timeout = 1;
+			}
+			m_sm_changed = 0;
+		}
 	}
 
-	if (theVoice.m_isServer && PTTServer_Stop() != -1)
-		PTTServer_Sync(NULL, 0, 1);
-	if (PTT_LeaveGame() != -1)
-		PTT_Sync(NULL, 0, 1);
+	if (theVoice.m_isServer && PTTServer_Stop() != -1 && VoiceSyncGaveUp(PTTServer_Sync))
+	{
+		theVoice.m_ptt_failed = true;
+		m_ptt_timeout = 1;
+	}
+	if (PTT_LeaveGame() != -1 && VoiceSyncGaveUp(PTT_Sync))
+	{
+		theVoice.m_ptt_failed = true;
+		m_ptt_timeout = 1;
+	}
 	m_done_with_thread = 0;
 	ExitDeleteThread();
 }
 
 /* @socom-skeleton stub RemoteSMUpdateCallback__10CZNetVoiceFPUi */
+/* release 0x34f350: deviating; the new address is only stored and m_sm_changed set (the worker leaves and joins); no text (@1495 0x45bb80 and the initializers @1319 0x4767c8, @1320 0x4767d0 gone) */
 void CZNetVoice::RemoteSMUpdateCallback(unsigned int *buf)
 {
 	/* 0x333190 (voice on): a new session master address: the voice game is left and joined again
-	 * there, on the current channel */
-	char text[256];
-	unsigned int addresses[2];
-	unsigned int ports[2];
-
+	 * there, on the current channel. 0x34f350 (release): the worker thread does the leave and the
+	 * join (WorkerThread, m_sm_changed) */
 	if (!m_do_voice)
 		return;
 	if (m_SMIPExt == buf[0] && m_SMIPInt == buf[2] && m_SMPortExt == buf[1] && m_SMPortInt == buf[3])
@@ -273,23 +369,11 @@ void CZNetVoice::RemoteSMUpdateCallback(unsigned int *buf)
 	m_SMIPInt = buf[2];
 	m_SMPortExt = (u16)buf[1];
 	m_SMPortInt = (u16)buf[3];
-	addresses[0] = m_SMIPExt;
-	addresses[1] = m_SMIPInt;
-	ports[0] = m_SMPortExt;
-	ports[1] = m_SMPortInt;
-	sprintf(text, "Connecting to new session master at %d.%d.%d.%d:%d\n", m_SMIPExt >> 24, (m_SMIPExt >> 16) & 0xff,
-		(m_SMIPExt >> 8) & 0xff, m_SMIPExt & 0xff, m_SMPortExt);
-	if (PTT_LeaveGame() != -1)
-		PTT_Sync(NULL, 0, 1);
-	if (PTT_JoinGame(addresses, ports, (unsigned short)m_channel) >= 0)
-	{
-		PTT_Sync(NULL, 0, 1);
-		if (PTT_SetChannel(m_channel) != -1)
-			PTT_Sync(NULL, 0, 1);
-	}
+	m_sm_changed = 1;
 }
 
 /* @socom-skeleton stub IAmNewSessionMaster__10CZNetVoiceFv */
+/* release 0x34f1f0: deviating; PTTServer_Start gets theLobby.GetMediusWorldID(); the text gives the WAN and LAN addresses (0x4727d0 (release); was @1470 0x45bb40); RemoteSMUpdateCallback inline */
 void CZNetVoice::IAmNewSessionMaster()
 {
 	/* 0x3330d0 (voice on): this client took over: the voice server starts here and the clients
@@ -297,16 +381,18 @@ void CZNetVoice::IAmNewSessionMaster()
 	char text[512];
 	if (!m_do_voice)
 		return;
-	if (PTTServer_Start("natservice.pdonline.scea.com", 10070) != -1)
+	if (PTTServer_Start(theLobby.GetMediusWorldID(), "natservice.pdonline.scea.com", 10070) != -1)
 		PTTServer_Sync(NULL, 0, 1);
 	if (PTTServer_QueryWANAddress() < 0)
 		return;
 	if (PTTServer_Sync(m_ServerPortBuf, 16, 1) != 0)
 		return;
-	int ip = (int)m_ServerPortBuf[0];
-	sprintf(text, " and we are the new session master at %d.%d.%d.%d:%d\n", (ip >> 24) & 0xff, (ip >> 16) & 0xff,
-		(ip >> 8) & 0xff, ip & 0xff, (u16)m_ServerPortBuf[1]);
-	RemoteSMUpdateCallback(m_ServerPortBuf);
+	int wan = (int)m_ServerPortBuf[0];
+	int lan = (int)m_ServerPortBuf[2];
+	sprintf(text, " and we are the new SM: %d.%d.%d.%d:%d WAN; %d.%d.%d.%d:%d LAN\n", (wan >> 24) & 0xff,
+		(wan >> 16) & 0xff, (wan >> 8) & 0xff, wan & 0xff, (u16)m_ServerPortBuf[1], (lan >> 24) & 0xff,
+		(lan >> 16) & 0xff, (lan >> 8) & 0xff, lan & 0xff, (u16)m_ServerPortBuf[3]);
+	RemoteSMUpdateCallback(m_ServerPortBuf); /* inline at 0x34f2cc (release) */
 }
 
 /* @socom-skeleton stub Channel__10CZNetVoiceFiUi */
@@ -322,11 +408,10 @@ int CZNetVoice::Channel(int channel, unsigned int flags)
 }
 
 /* @socom-skeleton stub Permit__10CZNetVoiceFPUi */
-void CZNetVoice::Permit(unsigned int *buf)
+/* release 0x34f1a0: deviating; empty (no PTT_PermitWANAddress) */
+void CZNetVoice::Permit(unsigned int *)
 {
-	/* 0x333050 */
-	if (m_do_voice && PTT_PermitWANAddress(buf[0], buf[1]) >= 0)
-		PTT_Sync(NULL, 0, 1);
+	/* 0x333050 (the client permitted the address) */
 }
 
 /* @socom-skeleton stub ServerPermit__10CZNetVoiceFPUi */
@@ -338,18 +423,18 @@ void CZNetVoice::ServerPermit(unsigned int *buf)
 }
 
 /* @socom-skeleton stub HandleNewIPBuf__10CZNetVoiceFiPUi */
+/* release 0x34f060: deviating; only the voice server permits the address (no PTT_PermitWANAddress of the client) */
 void CZNetVoice::HandleNewIPBuf(int client, unsigned int *buf)
 {
 	/* 0x332ee0: a client's addresses: permitted by this client's voice, and by the voice server
-	 * when this is the session master (theVoice's flag, not this one's) */
+	 * when this is the session master (theVoice's flag, not this one's). 0x34f060 (release): by
+	 * the server only */
 	char text[512];
 	sprintf(text, "RCI %02d MyIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n", client,
 		buf[0] >> 24, (buf[0] >> 16) & 0xff, (buf[0] >> 8) & 0xff, buf[0] & 0xff, buf[1] & 0xffff, buf[1] >> 16,
 		buf[2] >> 24, (buf[2] >> 16) & 0xff, (buf[2] >> 8) & 0xff, buf[2] & 0xff, buf[3] & 0xffff, buf[3] >> 16);
 	if (buf[0] == 0)
 		return;
-	if (theVoice.m_do_voice && PTT_PermitWANAddress(buf[0], buf[1]) >= 0)
-		PTT_Sync(NULL, 0, 1);
 	if (theNetwork.m_bSessionMaster && theVoice.m_do_voice && PTTServer_PermitWANAddress(buf[0], buf[1]) >= 0)
 		PTTServer_Sync(NULL, 0, 1);
 }

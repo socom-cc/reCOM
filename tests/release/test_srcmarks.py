@@ -655,3 +655,19 @@ def test_a_subfolder_is_not_the_modules_own(tmp_path, capsys):
     files = {"src/gamez/zValve/sub/d.cpp": "/* release 0x30e500: new */\nvoid Elsewhere()\n{\n}\n"}
     code, result = check(tmp_path, capsys, files=files)
     assert (code, result["findings"]) == (0, [])
+
+def test_a_new_member_of_another_class_with_a_removed_members_name(tmp_path, capsys):
+    # the release's new COther::Peek is defined under a new mark: calls of Peek( are not the removed one's
+    header = HEADER.replace("\tbool Compare();\n", "\tbool Compare();\n\tint Peek();\n")
+    files = {"src/gamez/zValve/zvalve.h": header,
+             "src/gamez/zOther/o.cpp": INCLUDER.replace("{\n}", "{\n\tcmd.Peek();\n}")}
+    findings = findings_of(tmp_path, capsys, files=files)
+    assert sorted(f for f in findings if "Peek(" in f) != []
+    files["src/gamez/zOther/n.cpp"] = "/* release 0x30e600: new */\nint COther::Peek()\n{\n\treturn 0;\n}\n"
+    code, result = check(tmp_path / "b", capsys, files=files)
+    assert [f for f in result["findings"] if "Peek(" in f] == []
+    assert any("the release's new COther::Peek has the same name" in n for n in result["notes"])
+    # a new member of the SAME class does not excuse the removed one's calls
+    files["src/gamez/zOther/n.cpp"] = "/* release 0x30e600: new */\nint VALVE_CMD_DATA::Peek()\n{\n\treturn 0;\n}\n"
+    code, result = check(tmp_path / "c", capsys, files=files)
+    assert [f for f in result["findings"] if "Peek(" in f] != []
