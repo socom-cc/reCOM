@@ -872,7 +872,7 @@ bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 			if (ref != NULL)
 			{
 				if (cmd->flags & 0x400)
-					CSndJukebox::Play(MODE_2, ref->sound_handle);
+					CSndJukebox::Play(MODE_1, ref->sound_handle); /* the release's mode 1 (0x1bf288 (release)); the prototype's 2 (0x1be378): zSound's jukebox numbering */
 				else if (cmd->flags & 0x800)
 					CSndJukebox::Play(MODE_3, ref->sound_handle);
 			}

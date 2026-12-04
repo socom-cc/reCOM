@@ -223,7 +223,7 @@ CPickup * CPickup::Create(CPickup::PU_TYPE type, zdb::CNode *node, void *data)
 }
 
 /* @socom-skeleton stub Destroy__7CPickupFP7CPickup */
-/* release 0x250ea0: deviating; an ammo box's animation (the record's new +0x24, read through 0x336e70 (release) before the record is deleted) is stopped (CZAnim::Stop) once the node is out of its parent: not written, the member is zWeapon's; the layout */
+/* release 0x250ea0: deviating; an ammo box's animation (the record's new +0x24, read through 0x336e70 (release) before the record is deleted) is stopped (CZAnim::Stop) once the node is out of its parent; the layout */
 void CPickup::Destroy(CPickup *pickup)
 {
 	/* 0x24ccb0 (PickupItem, Close, the projectiles, CleanupAmmoPickup): only a listed pickup:
@@ -242,6 +242,7 @@ void CPickup::Destroy(CPickup *pickup)
 	m_list.remove(pickup);
 	u32 type = pickup->m_type;
 	zdb::CNode *node = NULL;
+	CZAnim *anim = NULL;
 
 	if (type == PU_DATA)
 	{
@@ -258,11 +259,11 @@ void CPickup::Destroy(CPickup *pickup)
 	{
 		CZAmmoPickupInstance *ammo = static_cast<CZAmmoPickupInstance *>(pickup->m_data);
 
-		/* the release: anim = ammo != NULL ? ammo's +0x24 (0x336e70 (release), guess: GetOwner)
-		 * : NULL, before the delete (0x25100c (release)); zWeapon's member, not in the
-		 * source's CZAmmoPickupInstance yet */
 		if (ammo != NULL)
+		{
+			anim = ammo->GetDropAnim(); /* 0x25100c (release): the box's "drop_item" animation */
 			delete ammo;
+		}
 
 		pickup->m_data = NULL;
 		node = pickup->m_node;
@@ -277,8 +278,8 @@ void CPickup::Destroy(CPickup *pickup)
 		if (node->m_parent != NULL)
 			node->m_parent->DeleteChild(node);
 
-		/* release, an ammo box: CZAnim::Stop(anim) when it has one (0x2510b4 (release));
-		 * waits on zWeapon's +0x24 (above) */
+		if (anim != NULL)
+			anim->Stop(); /* an ammo box's (0x2510b4 (release)) */
 
 		zdb::CWorld::m_world->DeleteTextureAssetCharacter((zdb::_RenderPhase)2, node);
 		zdb::CNode::Delete(node);
@@ -544,7 +545,7 @@ CPickup * CPickup::FindNetPickup(unsigned int id)
 }
 
 /* @socom-skeleton stub CleanupAmmoPickup__7CPickupFP7CPickup */
-/* release 0x250520: deviating; the box's entries whose count is 0 are dropped (was: those without weapon and ammo) and it goes when no entry with rounds is left: two new CZAmmoPickupInstance members (0x336e90, 0x337020 (release)), written here until zWeapon has them; the layout */
+/* release 0x250520: deviating; the box's entries whose count is 0 are dropped (was: those without weapon and ammo) and it goes when no entry with rounds is left: two new CZAmmoPickupInstance members (Compact 0x336e90, GetNumEntries 0x337020 (release)); the layout */
 void CPickup::CleanupAmmoPickup(CPickup *pickup)
 {
 	/* 0x24c4c0 (network HandlePickupAck): an ammo box loses its spent entries and goes when
@@ -555,34 +556,9 @@ void CPickup::CleanupAmmoPickup(CPickup *pickup)
 	{
 		CZAmmoPickupInstance *ammo = static_cast<CZAmmoPickupInstance *>(pickup->m_data);
 
-		/* the release's 0x336e90 (guess: Compact): along the weapons, an entry whose count is 0
-		 * leaves all three vectors */
-		u32 i = 0;
+		ammo->Compact();
 
-		while (i < ammo->m_weapons.size())
-		{
-			if (ammo->m_counts[i] == 0)
-			{
-				ammo->m_weapons.erase(ammo->m_weapons.begin() + i);
-				ammo->m_ammo.erase(ammo->m_ammo.begin() + i);
-				ammo->m_counts.erase(ammo->m_counts.begin() + i);
-			}
-			else
-			{
-				i++;
-			}
-		}
-
-		/* the release's 0x337020 (guess: GetNumEntries): the entries with a count other than 0 */
-		u32 left = 0;
-
-		for (u32 n = 0; n < ammo->m_counts.size(); n++)
-		{
-			if (ammo->m_counts[n] != 0)
-				left++;
-		}
-
-		if (left == 0)
+		if (ammo->GetNumEntries() == 0)
 			Destroy(pickup);
 	}
 	else if (type == PU_WEAPON && pickup->m_data == NULL)

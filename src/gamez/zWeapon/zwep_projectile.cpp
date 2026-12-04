@@ -90,6 +90,7 @@ zdb::CModel* CFlyoutMachine::pFlyout_Model_Ally;
 int CZTracerPool::m_tracerpool[3];
 
 /* @socom-skeleton stub __ct__12CZProjectileFv */
+/* release 0x3342a0: deviating; the new members set (m_los_di NULL and its handle -1, m_animfired, m_remove_ASAP and m_frozen clear, m_lastPlayerHitPos zero, m_lastHitNode, m_restNode NULL, m_nohit_time 0); the layout */
 CZProjectile::CZProjectile()
 {
 	/* 0x31a3a0 */
@@ -102,6 +103,7 @@ CZProjectile::CZProjectile()
 	m_done = 0;
 	m_intersecthandle = -1;
 	m_di = NULL;
+	m_los_di = NULL;
 	m_animinstance = NULL;
 	m_shottype = PROJECTILE_TYPE::NORMAL;
 	m_state = PROJECTILE_STATE::PROJECTILE_EXPIRED;
@@ -109,6 +111,7 @@ CZProjectile::CZProjectile()
 	m_shooterID = 0;
 	m_isfirsthit = 1;
 	m_isplayer = 0;
+	m_animfired = 0;
 	m_lastHitWasPerson = 0;
 	m_lastHitWasVolumetric = 0;
 	m_weapon = NULL;
@@ -117,11 +120,20 @@ CZProjectile::CZProjectile()
 	m_flyout_idx = 1;
 	m_tracer_count = 0;
 	m_echo = 0;
-	m_remove_ASAP = false;
+	m_remove_ASAP = 0;
+	m_frozen = 0;
 	m_di_handle = -1;
+	m_los_di_handle = -1;
+	m_lastPlayerHitPos.x = 0.0f; /* five words cleared from +0x64 (release) */
+	m_lastPlayerHitPos.y = 0.0f;
+	m_lastPlayerHitPos.z = 0.0f;
+	m_lastHitNode = NULL;
+	m_restNode = NULL;
+	m_nohit_time = 0.0f;
 }
 
 /* @socom-skeleton stub __dt__12CZProjectileFv */
+/* release 0x3341e0: deviating; m_los_di is cleared with m_di; the layout */
 CZProjectile::~CZProjectile()
 {
 	/* 0x31a2e0 */
@@ -131,6 +143,7 @@ CZProjectile::~CZProjectile()
 		m_instance = zdb::CNode::Delete(m_instance);
 
 	m_di = NULL;
+	m_los_di = NULL;
 	m_weapon = NULL;
 	m_ammo = NULL;
 	m_owner = NULL;
@@ -149,6 +162,7 @@ CZProjectile::~CZProjectile()
 }
 
 /* @socom-skeleton body SetProjectile__12CZProjectileFPQ23zdb5CNodeP8CZWeaponP6CZAmmoPC6CPnt3DPC6CPnt3DPC6CPnt3DiPQ23zdb6CModelff */
+/* release 0x333e70: deviating; tracers (m_useflyout) for every weapon but pistols, sniper rifles, the MP5SD and the silenced M4A1 (was: every weapon from id 30 on); the new members cleared (m_animfired, m_lastPlayerHitPos, m_lastHitNode, m_restNode, m_nohit_time; in the inline PreFireProjectile m_remove_ASAP and m_frozen); the layout */
 bool CZProjectile::SetProjectile(zdb::CNode *owner, CZWeapon *weapon, CZAmmo *ammo, const CPnt3D *startpos, const CPnt3D *velscale, const CPnt3D *vel, int id, zdb::CModel *model, float time, float removal_time)
 {
 	/* 0x319ff0: flies from startpos at the muzzle velocity along velscale plus vel; direct
@@ -161,7 +175,10 @@ bool CZProjectile::SetProjectile(zdb::CNode *owner, CZWeapon *weapon, CZAmmo *am
 	if (m_weapon != NULL)
 		m_currange = m_weapon->GetMaxRange();
 
-	m_useflyout = (u8)m_weapon->m_ID >= 0x1e;
+	EQUIP_ITEM type = m_weapon->GetIDType();
+	EQUIP_ITEM item = m_weapon->m_ID;
+	m_useflyout = !(type == EQUIP_ITEM::EQUIP_PISTOL || type == EQUIP_ITEM::EQUIP_SNIPER_RIFLE
+		|| item == EQUIP_ITEM::MP5SD || item == EQUIP_ITEM::M4A1_CARBINE_SILENCED);
 	m_ammo = ammo;
 	m_framestartpos = *startpos;
 	m_frameendpos = *startpos;
@@ -184,6 +201,13 @@ bool CZProjectile::SetProjectile(zdb::CNode *owner, CZWeapon *weapon, CZAmmo *am
 	m_isfirsthit = 1;
 	m_lastHitWasPerson = 0;
 	m_lastHitWasVolumetric = 0;
+	m_lastPlayerHitPos.x = 0.0f;
+	m_lastPlayerHitPos.y = 0.0f;
+	m_lastPlayerHitPos.z = 0.0f;
+	m_lastHitNode = NULL;
+	m_restNode = NULL;
+	m_nohit_time = 0.0f;
+	m_animfired = 0;
 
 	if (m_weapon->IsDirectFire())
 	{
@@ -198,22 +222,21 @@ bool CZProjectile::SetProjectile(zdb::CNode *owner, CZWeapon *weapon, CZAmmo *am
 }
 
 /* @socom-skeleton body PreFireProjectile__12CZProjectileFv */
+/* release 0x333de0: deviating; m_remove_ASAP is a bit (bit 7 of +5) and the new m_frozen is cleared too */
 void CZProjectile::PreFireProjectile()
 {
 	/* 0x319f90: one-frame shots take a direct-fire DI, the rest an indirect one */
 	if (m_shottype == PROJECTILE_TYPE::ONE_FRAME)
-	{
 		CZWeapon::m_pProjectilelist->GetNextDirectFireDI(&m_di, &m_di_handle);
-		m_remove_ASAP = false;
-	}
 	else
-	{
 		CZWeapon::m_pProjectilelist->GetNextIndirectFireDI(&m_di, &m_di_handle);
-		m_remove_ASAP = false;
-	}
+
+	m_remove_ASAP = 0;
+	m_frozen = 0;
 }
 
 /* @socom-skeleton body FireValidityCheck__12CZProjectileFv */
+/* release 0x333d30: deviating; source unchanged; m_object_index at +0xa8 (the layout) */
 bool CZProjectile::FireValidityCheck()
 {
 	/* 0x319ee0: true, except a network player's thrown grenade without a free grenade slot
@@ -232,6 +255,7 @@ bool CZProjectile::FireValidityCheck()
 }
 
 /* @socom-skeleton stub SetVelW__12CZProjectileFPC6CPnt3D */
+/* release 0x333cb0: deviating; source unchanged; m_vel and m_intersecthandle further on (the layout) */
 void CZProjectile::SetVelW(const CPnt3D *vel)
 {
 	/* 0x319e60: no velocity: at rest; else flying again */
@@ -250,6 +274,7 @@ void CZProjectile::SetVelW(const CPnt3D *vel)
 }
 
 /* @socom-skeleton stub SetModelOrientation__12CZProjectileFbPC6CPnt3D */
+/* release 0x333990: deviating; a launched grenade (type 170) takes the turn as direct fire does; the square root inline (sqrt.s, was a sqrtf call); the layout */
 void CZProjectile::SetModelOrientation(bool oneframe, const CPnt3D *)
 {
 	/* 0x319b60 (PostTick): the instance is shown, turned along the frame segment (its x axis);
@@ -342,7 +367,7 @@ void CZProjectile::SetModelOrientation(bool oneframe, const CPnt3D *)
 			m_tracer_count = 0;
 		}
 	}
-	else if (m_weapon->IsDirectFire())
+	else if (m_weapon->IsDirectFire() || m_weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE)
 	{
 		m_instance->SetMatrix(&rotation);
 	}
@@ -351,6 +376,7 @@ void CZProjectile::SetModelOrientation(bool oneframe, const CPnt3D *)
 }
 
 /* @socom-skeleton stub PreTick__12CZProjectileFf */
+/* release 0x333540: deviating; nothing for a frozen projectile to be removed; a resting one whose rest node (or a parent) is no longer active flies again; it returns at once in the detonation-handled and removed states (was: removed only); a detonating one that is not frozen registers the line test to its next proximity hit (BlastLOSTest); the shotgun and blast proximity tests only with a DI, the blast's keeping only nodes with an extension (m_NodeExOnly), and the state set directly; the new m_nohit_time counts down; the segment's intersection only with a DI; the states renumbered; the layout */
 bool CZProjectile::PreTick(float dT)
 {
 	/* 0x319850 (CZProjectileList::PreTick): the frame segment: thrown / launched projectiles
@@ -358,8 +384,28 @@ bool CZProjectile::PreTick(float dT)
 	 * range at once (the velocity then 300 along the shot); shotguns register a proximity
 	 * test, a detonating projectile its blast. Then the segment's intersection (ignoring the
 	 * shooter). */
-	if (m_state == PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED)
+	if (m_frozen && m_remove_ASAP)
 		return true;
+
+	if (m_state == PROJECTILE_STATE::PROJECTILE_AT_REST)
+	{
+		for (zdb::CNode *node = m_restNode; node != NULL && m_state == PROJECTILE_STATE::PROJECTILE_AT_REST; node = node->m_parent)
+		{
+			if (!node->m_active)
+				m_state = PROJECTILE_STATE::PROJECTILE_FLYOUT;
+		}
+	}
+
+	if (m_state == PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED || m_state == PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED)
+		return true;
+
+	if (m_state == PROJECTILE_STATE::PROJECTILE_DETONATING)
+	{
+		if (!m_frozen)
+			BlastLOSTest();
+
+		return true;
+	}
 
 	m_intersecthandle = -1;
 	m_framestartpos = m_frameendpos;
@@ -389,17 +435,28 @@ bool CZProjectile::PreTick(float dT)
 	}
 	else if (type == PROJECTILE_TYPE::ONE_FRAME_SHOTGUN && CZWeapon::m_allowWeaponIntersection)
 	{
-		m_intersecthandle = world->RegProximityDelayed(m_di, &m_framestartpos, m_ammo->GetExplosionRadius());
-		zdb::CWorld::m_world->RegIgnoreNodeDelayed(m_di, m_owner);
+		if (m_di != NULL)
+		{
+			m_intersecthandle = world->RegProximityDelayed(m_di, &m_framestartpos, m_ammo->GetExplosionRadius());
+			zdb::CWorld::m_world->RegIgnoreNodeDelayed(m_di, m_owner);
+		}
 	}
 	else if (m_state == PROJECTILE_STATE::PROJECTILE_TO_BE_DETONATED)
 	{
-		m_intersecthandle = world->RegProximityDelayed(m_di, &m_framestartpos, m_ammo->GetExplosionRadius());
+		if (m_di != NULL)
+		{
+			m_di->m_NodeExOnly = 1;
+			m_intersecthandle = world->RegProximityDelayed(m_di, &m_framestartpos, m_ammo->GetExplosionRadius());
+		}
+
 		m_state = PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED;
 	}
 
+	if (!(m_nohit_time <= 0.0f))
+		m_nohit_time -= dT;
+
 	if (CZWeapon::m_allowWeaponIntersection && m_shottype != PROJECTILE_TYPE::ONE_FRAME_SHOTGUN
-		&& m_state != PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED)
+		&& m_state != PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED && m_di != NULL)
 	{
 		m_intersecthandle = zdb::CWorld::m_world->RegIntersectDelayed(m_di, &m_framestartpos, &m_frameendpos);
 		zdb::CWorld::m_world->RegIgnoreNodeDelayed(m_di, m_owner);
@@ -409,39 +466,82 @@ bool CZProjectile::PreTick(float dT)
 }
 
 /* @socom-skeleton stub PostTick__12CZProjectileFf */
+/* release 0x333070: deviating; a frozen projectile to be removed ends as a removed one; the removal's grenade report not for a scripted shot (m_animfired); the detonating state applies one proximity hit per tick (the line test passed: InBlastRadius, then the hit node's extension hears it; a character node's first child is taken), then the projectile is detonated (removed when m_remove_ASAP; was: removed at once after HandleDelayedDetonate); a detonated one is removed when m_remove_ASAP or when its removal time ran out (a local or scripted one) and then goes on as the rest; no early return without a DI; the shotgun pellets only with a DI; the states renumbered; the layout */
 bool CZProjectile::PostTick(float dT)
 {
 	/* 0x319540 (CZProjectileList::PostTick): after the intersection pass: hits (shotgun:
 	 * every pellet), the model and tracer orientation, one-frame shots and finished hits are
 	 * removed; the timers. True when the slot can be freed. */
-	if (m_state == PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED)
+	if (m_state == PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED || (m_frozen && m_remove_ASAP))
 	{
 		if (theNetwork.m_bNetwork)
 		{
 			m_grenadestate = GRENADE_STATE::REMOVE;
 
-			if (m_isplayer && m_shottype != PROJECTILE_TYPE::ONE_FRAME && m_shottype != PROJECTILE_TYPE::ONE_FRAME_SHOTGUN)
+			if (m_isplayer && m_shottype != PROJECTILE_TYPE::ONE_FRAME && m_shottype != PROJECTILE_TYPE::ONE_FRAME_SHOTGUN && !m_animfired)
 				CZGrenadeState::UpdateLocalGrenade(this);
 		}
 
 		return true;
 	}
 
+	if (m_state == PROJECTILE_STATE::PROJECTILE_DETONATING)
+	{
+		/* PlacedExplosive::HandleProximityHit inline (0x333148..0x3331ec (release)) */
+		bool finished = true;
+
+		if (!m_frozen)
+		{
+			if (m_di != NULL && m_los_di != NULL)
+			{
+				if (InBlastRadius(m_los_di))
+				{
+					zdb::IntersectStruct *hit = &m_di->m_Intersects[m_hitindex];
+
+					if (hit->m_node->m_character)
+						hit->m_node = hit->m_node->m_child[0];
+
+					hit->m_node->m_nodeEx->OnWeaponHit(hit->m_node, hit, this);
+				}
+
+				m_hitindex = m_hitindex + 1;
+				finished = false;
+			}
+
+			if (!finished)
+				return false;
+		}
+
+		m_state = m_remove_ASAP ? PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED : PROJECTILE_STATE::PROJECTILE_WAS_DETONATED;
+		return false;
+	}
+
 	if (m_state == PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED)
 	{
 		HandleDelayedDetonate();
-
-		if (m_remove_ASAP)
-			m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED;
-
 		return false;
+	}
+
+	if (m_state == PROJECTILE_STATE::PROJECTILE_WAS_DETONATED)
+	{
+		if (m_remove_ASAP)
+		{
+			m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED;
+		}
+		else if (m_removaltime <= 0.0f && m_removaltime != 9999999.0f)
+		{
+			if (!theNetwork.m_bNetwork || m_isplayer || m_animfired)
+				m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED;
+		}
 	}
 
 	m_grenadestate = GRENADE_STATE::NEWPOS;
 	bool done = false;
-	zdb::CWorld::m_world->ClearIgnoreNodeDelayed(m_di);
 
-	if (m_intersecthandle == -1)
+	if (m_di != NULL)
+		zdb::CWorld::m_world->ClearIgnoreNodeDelayed(m_di);
+
+	if (m_intersecthandle == -1 && m_di != NULL)
 		return false;
 
 	if (m_time != 9999999.0f)
@@ -452,14 +552,17 @@ bool CZProjectile::PostTick(float dT)
 
 	if (m_shottype == PROJECTILE_TYPE::ONE_FRAME_SHOTGUN)
 	{
-		s32 count = m_di->m_Cnt;
-
-		for (s32 i = 0; i < count; i++)
+		if (m_di != NULL)
 		{
-			zdb::IntersectStruct *hit = &m_di->m_Intersects[i];
-			CPnt3D dist;
-			hit->m_pos.Sub(&m_framestartpos, &dist);
-			DoHit(hit, dT, 0.0f, &dist);
+			s32 count = m_di->m_Cnt;
+
+			for (s32 i = 0; i < count; i++)
+			{
+				zdb::IntersectStruct *hit = &m_di->m_Intersects[i];
+				CPnt3D dist;
+				hit->m_pos.Sub(&m_framestartpos, &dist);
+				DoHit(hit, dT, 0.0f, &dist);
+			}
 		}
 	}
 	else
@@ -489,7 +592,7 @@ bool CZProjectile::PostTick(float dT)
 	{
 		u32 t = (u32)m_shottype;
 
-		if (t != 1 && t != 2 && m_isplayer && (t - 1) > 1)
+		if (t != 1 && t != 2 && m_isplayer && (t - 1) > 1 && !m_animfired)
 			CZGrenadeState::UpdateLocalGrenade(this);
 	}
 
@@ -500,6 +603,7 @@ bool CZProjectile::PostTick(float dT)
 }
 
 /* @socom-skeleton stub HandleIntersections__12CZProjectileFf */
+/* release 0x332c80: deviating; nothing without a DI; no hit is taken while m_nohit_time is above 0; the GL smoke grenade (178) bounces too; the layout */
 bool CZProjectile::HandleIntersections(float dT)
 {
 	/* 0x319190: the nearest intersection along the segment beyond the previous one that is
@@ -507,10 +611,13 @@ bool CZProjectile::HandleIntersections(float dT)
 	 * past the max range). A fully penetrable material (penetration 1) is passed; bouncing
 	 * ammo (grenades, explosives, M203 illum / smoke) bounces, shotguns spread, the rest
 	 * impact. One-frame shots keep going after a penetrated hit. The segment ends at the hit. */
+	if (m_di == NULL)
+		return false;
+
 	bool result = false;
 	bool stop = false;
 	zdb::IntersectStruct *nearest = NULL;
-	s32 count = m_di->m_Cnt;
+	s32 count = !(m_nohit_time <= 0.0f) ? 0 : m_di->m_Cnt;
 	CPnt3D end;
 
 	do
@@ -583,7 +690,8 @@ bool CZProjectile::HandleIntersections(float dT)
 
 				if (weapon == NULL
 					|| (weapon->GetIDType() != EQUIP_ITEM::EQUIP_GRENADE && weapon->GetIDType() != EQUIP_ITEM::EQUIP_EXPLOSIVE
-						&& weapon->m_ID != EQUIP_ITEM::M203_IL && weapon->m_ID != EQUIP_ITEM::M203_SMOKE))
+						&& weapon->m_ID != EQUIP_ITEM::M203_IL && weapon->m_ID != EQUIP_ITEM::M203_SMOKE
+						&& weapon->m_ID != EQUIP_ITEM::GL_SMOKE))
 				{
 					if (weapon->GetIDType() == EQUIP_ITEM::EQUIP_SHOTGUN)
 						result = HandleShotgunImpact(nearest, dT, dist, &end);
@@ -609,11 +717,15 @@ bool CZProjectile::HandleIntersections(float dT)
 }
 
 /* @socom-skeleton stub HandleTimers__12CZProjectileFv */
+/* release 0x332a10: deviating; in a network game nothing for a projectile neither the player's nor scripted (m_animfired); a scripted one counts as local where the prototype tested m_shooterID == 0; a finished projectile whose removal time ran out is removed here (a local or scripted one) and the function returns 0 (was 1, which let PostTick free the slot); the states renumbered; the layout */
 bool CZProjectile::HandleTimers()
 {
 	/* 0x318f90: a fuse run out detonates (M203 illum: hidden and removed at once; others
 	 * removed with the removal time already out); true when a finished projectile's removal
 	 * time runs out */
+	if (theNetwork.m_bNetwork && !m_isplayer && !m_animfired)
+		return false;
+
 	if (m_time <= 0.0f && m_time != 9999999.0f && !m_done) /* c.le.s time, 0 (0x318fa8) */
 	{
 		m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_DETONATED;
@@ -624,7 +736,7 @@ bool CZProjectile::HandleTimers()
 			m_instance->SetActive(false);
 			m_grenadestate = GRENADE_STATE::DETONATE;
 
-			if (!theNetwork.m_bNetwork || m_isplayer || m_shooterID == 0)
+			if (!theNetwork.m_bNetwork || m_isplayer || m_animfired)
 				m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED;
 
 			return false;
@@ -640,23 +752,27 @@ bool CZProjectile::HandleTimers()
 
 		m_done = 1;
 
-		if (!theNetwork.m_bNetwork || m_isplayer || m_shooterID == 0)
-			m_remove_ASAP = true;
+		if (!theNetwork.m_bNetwork || m_isplayer || m_animfired)
+			m_remove_ASAP = 1;
 
 		return false;
 	}
 
 	if (m_done && m_removaltime <= 0.0f && m_removaltime != 9999999.0f)
 	{
+		if (!theNetwork.m_bNetwork || m_isplayer || m_animfired)
+			m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED;
+
 		m_done = 0;
 		m_grenadestate = GRENADE_STATE::REMOVE;
-		return true;
+		return false;
 	}
 
 	return false;
 }
 
 /* @socom-skeleton stub DoMiss__12CZProjectileFfP6CPnt3D */
+/* release 0x3327f0: deviating; a scripted projectile (m_animfired) counts as local where the prototype tested m_shooterID == 0; the square root inline (sqrt.s, was a sqrtf call); the states renumbered; the layouts (CZFTSWeapon::m_type at +0x1d4) */
 bool CZProjectile::DoMiss(float dT, CPnt3D *end)
 {
 	/* 0x318d70: a flying throwable spins; the segment end stands; past the max range the
@@ -699,13 +815,14 @@ bool CZProjectile::DoMiss(float dT, CPnt3D *end)
 	if (!theNetwork.m_bNetwork)
 		return true;
 
-	if (!theNetwork.m_bNetwork || m_isplayer || m_shooterID == 0)
+	if (!theNetwork.m_bNetwork || m_isplayer || m_animfired)
 		m_state = PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED;
 
 	return false;
 }
 
 /* @socom-skeleton stub DoHit__12CZProjectileFPQ23zdb15IntersectStructffP6CPnt3D */
+/* release 0x3326a0: deviating; the GL smoke grenade (178) bounces too */
 void CZProjectile::DoHit(zdb::IntersectStruct *hit, float dT, float dist, CPnt3D *end)
 {
 	/* 0x318c30: as HandleIntersections picks the handler */
@@ -713,7 +830,8 @@ void CZProjectile::DoHit(zdb::IntersectStruct *hit, float dT, float dist, CPnt3D
 
 	if (weapon == NULL
 		|| (weapon->GetIDType() != EQUIP_ITEM::EQUIP_GRENADE && weapon->GetIDType() != EQUIP_ITEM::EQUIP_EXPLOSIVE
-			&& weapon->m_ID != EQUIP_ITEM::M203_IL && weapon->m_ID != EQUIP_ITEM::M203_SMOKE))
+			&& weapon->m_ID != EQUIP_ITEM::M203_IL && weapon->m_ID != EQUIP_ITEM::M203_SMOKE
+			&& weapon->m_ID != EQUIP_ITEM::GL_SMOKE))
 	{
 		if (weapon->GetIDType() == EQUIP_ITEM::EQUIP_SHOTGUN)
 			HandleShotgunImpact(hit, dT, dist, end);
@@ -727,16 +845,18 @@ void CZProjectile::DoHit(zdb::IntersectStruct *hit, float dT, float dist, CPnt3D
 }
 
 /* @socom-skeleton stub HandleBounce__12CZProjectileFPQ23zdb15IntersectStructfP6CPnt3D */
+/* release 0x3321c0: deviating; a pass-through goes on 0.0001 of the velocity past the hit (was 0.1); a bounce off a node that is not a person keeps the node (m_restNode); the material's hit anim plays after the velocity is reflected and only above speed 10; rest below speed 8 (was 5), the state set only for a local or scripted projectile (inline SetProjectileState with m_animfired); the segment ends 0.4 off the surface at the hit (this frame's travel no longer added); the square root inline; the layout */
 bool CZProjectile::HandleBounce(zdb::IntersectStruct *hit, float dT, CPnt3D *end)
 {
 	/* 0x318750 (HandleIntersections / DoHit: grenades, explosives, M203 illum / smoke): a
 	 * liquid or a nearly penetrable material (penetration 0.99 or more) is passed through:
 	 * the material's hit anim (the splash), the velocity scaled by its elasticity, the
-	 * segment on a tenth of a second past the hit, the hit node hears it. Otherwise the
-	 * projectile bounces: the hit anim (not under water), the velocity reflected about the
-	 * hit normal and scaled by the elasticity (the first bounce by three quarters of it);
-	 * slower than 5 it comes to rest; the segment ends at the hit, 0.4 off the surface, plus
-	 * this frame's travel. Always 0. ELF quirk kept: with a hit anim the bounce reads the
+	 * segment on 0.0001 of the velocity past the hit, the hit node hears it. Otherwise the
+	 * projectile bounces: a node that is not a person is kept as the rest node, the velocity
+	 * reflected about the hit normal and scaled by the elasticity (the first bounce by three
+	 * quarters of it), then the hit anim (not under water, only above speed 10); slower than
+	 * 8 it comes to rest (a local or scripted projectile); the segment ends at the hit, 0.4
+	 * off the surface. Always 0. ELF quirk kept: with a hit anim the bounce reads the
 	 * material's under-water bit without a NULL test (+0x38 of address 0 for none). */
 	u32 index = hit->GetMaterial();
 	u32 slot = index < CMaterialExArray::m_materialex_list.size() ? index : 0;
@@ -754,7 +874,7 @@ bool CZProjectile::HandleBounce(zdb::IntersectStruct *hit, float dT, CPnt3D *end
 
 		m_vel.Scale(material->m_elasticity_coeff, &m_vel);
 		CPnt3D step;
-		m_vel.Scale(0.100000002f /* 0x3dcccccd */, &step);
+		m_vel.Scale(0.0001f /* 0x38d1b717 (release); was 0.1 */, &step);
 		hit->m_pos.Add(&step, end);
 		zdb::CNode *node = hit->m_node;
 
@@ -764,13 +884,8 @@ bool CZProjectile::HandleBounce(zdb::IntersectStruct *hit, float dT, CPnt3D *end
 		return false;
 	}
 
-	CZAnim *anim = m_weapon->GetHitAnim(index);
-
-	if (anim != NULL && !material->m_underwater && CZWeapon::m_allowImpactAnimations) /* material not NULL-tested, as the ELF */
-	{
-		f32 pos[3] = { hit->m_pos.x, hit->m_pos.y, hit->m_pos.z };
-		anim->ActivateArg(1, 5, pos, 0);
-	}
+	if (hit->m_node != NULL && hit->GetMaterial() != zwep::personMaterialId)
+		m_restNode = hit->m_node;
 
 	CPnt3D reflected = m_vel.Reflect(&hit->m_norm);
 	f32 elasticity = material != NULL ? material->m_elasticity_coeff : 0.0f;
@@ -790,12 +905,24 @@ bool CZProjectile::HandleBounce(zdb::IntersectStruct *hit, float dT, CPnt3D *end
 		reflected.Scale(elasticity, &m_vel);
 	}
 
-	if (sqrtf(m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z) < 5.0f && m_state != PROJECTILE_STATE::PROJECTILE_AT_REST)
+	f32 speed = sqrtf(m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z);
+	CZAnim *anim = m_weapon->GetHitAnim(index);
+
+	if (anim != NULL && !material->m_underwater && CZWeapon::m_allowImpactAnimations && !(speed <= 10.0f)) /* material not NULL-tested, as the ELF */
+	{
+		f32 pos[3] = { hit->m_pos.x, hit->m_pos.y, hit->m_pos.z };
+		anim->ActivateArg(1, 5, pos, 0);
+	}
+
+	if (speed < 8.0f && m_state != PROJECTILE_STATE::PROJECTILE_AT_REST)
 	{
 		m_vel.z = 0.0f;
 		m_vel.y = 0.0f;
 		m_vel.x = 0.0f;
-		SetProjectileState(PROJECTILE_STATE::PROJECTILE_AT_REST, false); /* inline in the ELF */
+
+		/* SetProjectileState(PROJECTILE_AT_REST, false) inline in the ELF */
+		if (!theNetwork.m_bNetwork || m_isplayer || m_animfired)
+			m_state = PROJECTILE_STATE::PROJECTILE_AT_REST;
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("GREN: at rest at %.1f %.1f %.1f, fuse %.2f", hit->m_pos.x, hit->m_pos.y, hit->m_pos.z, m_time);
 #endif
@@ -805,15 +932,12 @@ bool CZProjectile::HandleBounce(zdb::IntersectStruct *hit, float dT, CPnt3D *end
 	normal.Normalize();
 	CPnt3D off;
 	normal.Scale(0.400000006f /* 0x3ecccccd */, &off);
-	CPnt3D travel;
-	m_vel.Scale(dT, &travel);
-	CPnt3D at;
-	hit->m_pos.Add(&travel, &at);
-	at.Add(&off, end);
+	hit->m_pos.Add(&off, end);
 	return false;
 }
 
 /* @socom-skeleton stub HandleShotgunImpact__12CZProjectileFPQ23zdb15IntersectStructffP6CPnt3D */
+/* release 0x332040: deviating; source unchanged; m_currange and m_shooterID further on (the layout) */
 bool CZProjectile::HandleShotgunImpact(zdb::IntersectStruct *hit, float, float distsq, CPnt3D *)
 {
 	/* 0x3185d0: a shotgun pellet's hit within the current range (squared): the hit node's
@@ -855,6 +979,7 @@ bool CZProjectile::HandleShotgunImpact(zdb::IntersectStruct *hit, float, float d
 }
 
 /* @socom-skeleton stub HandleImpact__12CZProjectileFPQ23zdb15IntersectStructffP6CPnt3D */
+/* release 0x331ba0: deviating; a person hit is taken by the top node below the world, remembered in m_lastHitNode: a second hit on the same one (same) keeps the first's flag and position and leaves no mark, AI event or hit anims, though the extension still hears it on that top node; the hit anim gets the top node; grenade-launcher ammo takes the next material's hit anim in a liquid, and returns 1 before the range is cut; the layout */
 bool CZProjectile::HandleImpact(zdb::IntersectStruct *hit, float, float dist, CPnt3D *end)
 {
 	/* 0x318230: the segment ends at the hit. Within the current range the hit node's
@@ -863,28 +988,43 @@ bool CZProjectile::HandleImpact(zdb::IntersectStruct *hit, float, float dist, CP
 	 * the ammo's hit anim play at the hit; the range shrinks by the material's penetration
 	 * (the ammo's armor pierce helps). True when the hit lies past the remaining range. */
 	*end = hit->m_pos;
+	zdb::CNode *node = hit->m_node;
 	u32 index = hit->GetMaterial();
 	u32 slot = index < CMaterialExArray::m_materialex_list.size() ? index : 0;
 	CMaterialEx *material = CMaterialExArray::m_materialex_list[slot];
+	bool same = false;
 
-	if (index == zwep::personMaterialId)
+	if (node != NULL && index == zwep::personMaterialId)
 	{
-		m_lastHitWasPerson = 1;
-		m_lastPlayerHitPos = hit->m_pos;
+		/* the release walks up to the node whose parent has no parent (the parent read
+		 * without a NULL test, 0x331c60 (release)) */
+		for (zdb::CNode *parent = node->m_parent; parent->m_parent != NULL; parent = parent->m_parent)
+			node = parent;
+
+		if (m_lastHitNode == node)
+		{
+			same = true;
+		}
+		else
+		{
+			m_lastHitNode = node;
+			m_lastHitWasPerson = 1;
+			m_lastPlayerHitPos = hit->m_pos;
+		}
 	}
 
 	if (!(dist <= m_currange * m_currange))
 		return true;
 
-	zdb::CNode *node = hit->m_node;
+	f32 pos[3] = { hit->m_pos.x, hit->m_pos.y, hit->m_pos.z };
 
 	if (node != NULL && node->m_nodeEx != NULL)
 		node->m_nodeEx->OnWeaponHit(node, hit, this);
 
-	CZWeapon::m_pMarklist->AddNewMark(hit, this, 1.0f);
-	f32 pos[3] = { hit->m_pos.x, hit->m_pos.y, hit->m_pos.z };
+	if (!same)
+		CZWeapon::m_pMarklist->AddNewMark(hit, this, 1.0f);
 
-	if (m_weapon != NULL)
+	if (m_weapon != NULL && !same)
 	{
 		f32 radius = m_weapon->GetImpactRadius() * material->m_impact_radius_mod;
 
@@ -920,18 +1060,25 @@ bool CZProjectile::HandleImpact(zdb::IntersectStruct *hit, float, float dist, CP
 	}
 
 	CZAnim *anim = NULL;
+	CZFTSWeapon *fts = dynamic_cast<CZFTSWeapon *>(m_weapon); /* used without a NULL test, as the release */
+
+	if (fts->IsGrenadeLauncherAmmo() && material->m_liquid)
+		index++;
 
 	if (index < CMaterialExArray::m_materialex_list.size())
 		anim = m_weapon->GetHitAnim(index);
 
 	/* 0x3184ec: position, normal, velocity and the hit node, 0-terminated */
-	if (anim != NULL && CZWeapon::m_allowImpactAnimations)
-		anim->ActivateArg(1, 5, pos, 7, &hit->m_norm, 6, &m_vel, 3, hit->m_node, 0);
+	if (!same && anim != NULL && CZWeapon::m_allowImpactAnimations)
+		anim->ActivateArg(1, 5, pos, 7, &hit->m_norm, 6, &m_vel, 3, node, 0);
 
 	anim = m_ammo->m_hitanim;
 
-	if (anim != NULL && CZWeapon::m_allowImpactAnimations)
+	if (!same && anim != NULL && CZWeapon::m_allowImpactAnimations)
 		anim->ActivateArg(1, 5, pos, 0);
+
+	if (fts->IsGrenadeLauncherAmmo())
+		return true;
 
 	f32 range = m_currange;
 	f32 reach = (range + range * (m_ammo->GetArmorPierce() * 0.100000002f /* 0x3dcccccd */)) * penetration;
@@ -943,13 +1090,14 @@ bool CZProjectile::HandleImpact(zdb::IntersectStruct *hit, float, float dist, CP
 }
 
 /* @socom-skeleton stub Cleanup__12CZProjectileFv */
+/* release 0x331a10: deviating; ClearTimer takes the timer (NULL here: clears it whichever it is); the blast's line-test DI is released too; the layout */
 void CZProjectile::Cleanup()
 {
 	/* 0x3180d0: the weapon timer it drives is cleared; its DI released; the instance hidden,
 	 * out of the world and the common character textures (thrown items), emptied of children
 	 * and model; pickup and anim dropped */
 	if (&m_time == CZWeapon::m_timer_pCurval)
-		CZWeapon::ClearTimer();
+		CZWeapon::ClearTimer(NULL);
 
 	if (m_di != NULL)
 	{
@@ -960,6 +1108,13 @@ void CZProjectile::Cleanup()
 
 		m_di = NULL;
 		m_di_handle = -1;
+	}
+
+	if (m_los_di != NULL)
+	{
+		CZWeapon::m_pProjectilelist->ReleaseDirectFireDI(&m_los_di, &m_los_di_handle);
+		m_los_di = NULL;
+		m_los_di_handle = -1;
 	}
 
 	if (m_instance != NULL)
@@ -997,6 +1152,7 @@ void CZProjectile::Detonate()
 }
 
 /* @socom-skeleton stub HandleDelayedDetonate__12CZProjectileFv */
+/* release 0x3316f0: deviating; HandleDetonateExplosion inline and changed: with a DI the blast mark on the ground, then the new detonating state with the hit index at 0 (the hits are applied one per tick by the ticks; was: every proximity hit at once); the state set to detonating directly at the start and at the end (was: was-detonated, the end through SetProjectileState); the layout */
 void CZProjectile::HandleDelayedDetonate()
 {
 	/* 0x317df0 (PostTick, the frame after the blast was registered): detonated. A loud
@@ -1005,7 +1161,7 @@ void CZProjectile::HandleDelayedDetonate()
 	 * material below (the default one without a material, or when the ground is 10 or more
 	 * below) at the projectile; explosive ammo explodes; the pickup goes; the claymore's
 	 * instance is hidden. */
-	m_state = PROJECTILE_STATE::PROJECTILE_WAS_DETONATED;
+	m_state = PROJECTILE_STATE::PROJECTILE_DETONATING;
 	f32 radius = m_weapon->GetImpactRadius();
 
 	if (!(radius <= 1.0f))
@@ -1070,8 +1226,29 @@ void CZProjectile::HandleDelayedDetonate()
 		anim != NULL ? "yes" : "none", m_ammo->GetExplosionRadius());
 #endif
 
-	if (!(m_ammo->GetExplosionRadius() <= 0.0f))
-		HandleDetonateExplosion();
+	if (!(m_ammo->GetExplosionRadius() <= 0.0f) && m_di != NULL)
+	{
+		/* the prototype's HandleDetonateExplosion, inline: a blast mark on the ground within
+		 * 10 below (the ground's region read for nothing), then the proximity hits one per
+		 * tick from the first */
+		zdb::IntersectStruct *ground = zdb::CWorld::m_world->GetAltitude(&m_framestartpos, 10.0f);
+
+		if (ground != NULL)
+		{
+			ground->GetRegion();
+			CZWeapon::m_pMarklist->AddNewMark(ground, this, 1.0f);
+		}
+
+		if (m_di != NULL)
+		{
+			m_state = PROJECTILE_STATE::PROJECTILE_DETONATING;
+			m_hitindex = 0;
+		}
+
+#ifdef SOCOM_PORT
+		SOCOM_PORT_TRACE("GREN: blast: %d proximity hits (mark %s)", m_di->m_Cnt, ground != NULL ? "yes" : "no ground");
+#endif
+	}
 
 	if (m_pickup != NULL)
 	{
@@ -1082,57 +1259,144 @@ void CZProjectile::HandleDelayedDetonate()
 	if (m_weapon->m_ID == EQUIP_ITEM::CLAYMORE)
 		m_instance->SetActive(false);
 
-	SetProjectileState(PROJECTILE_STATE::PROJECTILE_WAS_DETONATED, false); /* inline in the ELF */
+	m_state = PROJECTILE_STATE::PROJECTILE_DETONATING;
 }
 
 /* @socom-skeleton stub HandleDetonateExplosion__12CZProjectileFv */
-void CZProjectile::HandleDetonateExplosion()
+/* release: removed; inline in HandleDelayedDetonate (its only caller): the ground mark stays there, its loop over the proximity hits became the per-tick hits (BlastLOSTest, InBlastRadius, PlacedExplosive::HandleProximityHit and CZProjectile::PostTick) */
+
+/* release 0x331550: new */
+bool CZProjectile::InBlastRadius(zdb::DiIntersect *di)
 {
-	/* 0x317cd0 (HandleDelayedDetonate): a blast mark on the ground within 10 below; every
-	 * node the blast's proximity test found (PreTick) hears the hit through its extension,
-	 * its world matrix built first. ELF quirks kept: the ground's region is read for nothing;
-	 * the node is tested twice; the matrix is not used. */
-	zdb::IntersectStruct *ground = zdb::CWorld::m_world->GetAltitude(&m_framestartpos, 10.0f);
-
-	if (ground != NULL)
-	{
-		ground->GetRegion();
-		CZWeapon::m_pMarklist->AddNewMark(ground, this, 1.0f);
-	}
-
-	zdb::DiIntersect *di = m_di;
-
-	if (di == NULL)
-		return;
-
-#ifdef SOCOM_PORT
-	s32 heard = 0;
-#endif
+	/* name: the user's decision, row 213. The blast's line test to a proximity hit (di): every
+	 * material on the line scales the explosion radius squared by its penetration; one that
+	 * stops the blast (penetration below 0.0001) or a target beyond the scaled radius: false */
+	f32 reach = m_ammo->GetExplosionRadius();
+	reach = reach * m_ammo->GetExplosionRadius();
+	bool measured = false;
+	f32 distsq = 0.0f;
 
 	for (s32 i = 0; i < di->m_Cnt; i++)
 	{
 		zdb::IntersectStruct *hit = &di->m_Intersects[i];
-		zdb::CNode *node = hit->m_node;
 
-		if (node == NULL)
+		if (hit == NULL)
 			continue;
 
-		zdb::CNodeEx *ex = node->m_nodeEx;
+		u32 index = hit->GetMaterial();
 
-		if (ex == NULL)
+		if (!(index < CMaterialExArray::m_materialex_list.size()))
+			index = 0;
+
+		CMaterialEx *material = CMaterialExArray::m_materialex_list[index];
+
+		if (material == NULL)
 			continue;
 
-		CMatrix mtw = CMatrix::identity; /* sceVu0CopyMatrix in the ELF */
-		hit->m_node->BuildMTW(mtw);
-		ex->OnWeaponHit(hit->m_node, hit, this);
-#ifdef SOCOM_PORT
-		heard++;
-#endif
+		f32 penetration = material->m_penetration;
+
+		if (penetration < 0.0001f /* 0x38d1b717 */)
+			return false;
+
+		if (!measured)
+		{
+			CPnt3D d;
+			di->m_Tip.Sub(&di->m_Tail, &d);
+			measured = true;
+			distsq = d.x * d.x + d.y * d.y + d.z * d.z;
+		}
+
+		reach = reach * penetration;
+
+		if (reach < distsq)
+			return false;
 	}
 
-#ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("GREN: blast: %d proximity hits, %d heard (mark %s)", di->m_Cnt, heard, ground != NULL ? "yes" : "no ground");
-#endif
+	return true;
+}
+
+/* release 0x331340: new */
+bool CZProjectile::BlastLOSTest()
+{
+	/* name: the user's decision, row 212. From the hit index on, the next proximity hit whose
+	 * node has an extension not already met earlier in the list: a line test (a direct-fire
+	 * DI, m_los_di) from the blast point to the centre of that node's box, characters
+	 * included; false. None left (or no DI to be had): the line-test DI goes back; true. */
+	while (m_di != NULL)
+	{
+		s32 i = m_hitindex;
+
+		if (!(i < m_di->m_Cnt) || !(i < 127))
+			break;
+
+		zdb::IntersectStruct *hit = &m_di->m_Intersects[i];
+		zdb::CNode *node = hit->m_node;
+
+		if (node != NULL && node->m_nodeEx != NULL)
+		{
+			bool fresh = true;
+
+			for (s32 j = i - 1; j >= 0 && fresh; j--)
+			{
+				zdb::CNode *other = m_di->m_Intersects[j].m_node;
+
+				if (other != NULL && other->m_nodeEx == node->m_nodeEx)
+					fresh = false;
+			}
+
+			if (fresh)
+			{
+				CBBox *box = node->GetBBox(); /* inline in the release */
+				CPnt3D centre;
+				box->m_min.Interp(&box->m_max, 0.5f, &centre);
+				hit->m_node->TransformToWorld(centre);
+
+				if (m_los_di == NULL && !CZWeapon::m_pProjectilelist->GetNextDirectFireDI(&m_los_di, &m_los_di_handle))
+					return true;
+
+				zdb::CWorld::m_world->RegIntersectDelayed(m_los_di, &m_framestartpos, &centre);
+				m_los_di->m_Node = hit->m_node;
+				m_los_di->m_IntersectCharacters = 1;
+				return false;
+			}
+		}
+
+		m_hitindex = i + 1;
+	}
+
+	if (m_los_di != NULL)
+	{
+		CZWeapon::m_pProjectilelist->ReleaseDirectFireDI(&m_los_di, &m_los_di_handle);
+		m_los_di = NULL;
+		m_los_di_handle = -1;
+	}
+
+	return true;
+}
+
+/* release 0x331280: new */
+bool PlacedExplosive::HandleProximityHit()
+{
+	/* name: the user's decision, row 211. Without the blast's DI or its line-test DI: true
+	 * (done). Else, when the line test passes (InBlastRadius), the hit at the hit index is
+	 * applied: a character node's first child takes it, and that node's extension hears it
+	 * (OnWeaponHit, not NULL-tested: the proximity test kept only nodes with one); the index
+	 * moves on; false */
+	if (m_di == NULL || m_los_di == NULL)
+		return true;
+
+	if (InBlastRadius(m_los_di))
+	{
+		zdb::IntersectStruct *hit = &m_di->m_Intersects[m_hitindex];
+
+		if (hit->m_node->m_character)
+			hit->m_node = hit->m_node->m_child[0];
+
+		hit->m_node->m_nodeEx->OnWeaponHit(hit->m_node, hit, this);
+	}
+
+	m_hitindex = m_hitindex + 1;
+	return false;
 }
 
 /* @socom-skeleton body GetInstance__12CZProjectileFv */
@@ -1156,6 +1420,7 @@ float CZProjectile::GetExplosionDamage()
 }
 
 /* @socom-skeleton stub GetDamage__12CZProjectileFPC6CPnt3Df */
+/* release 0x330d80: deviating; the distance and the range falloff only for ammo with impact damage above 0 (read first); the square roots inline (sqrt.s, were sqrtf calls); the layout */
 float CZProjectile::GetDamage(const CPnt3D *at, float min)
 {
 	/* 0x317800: the ammo's impact damage at `at`, falling off linearly from the weapon's
@@ -1165,22 +1430,26 @@ float CZProjectile::GetDamage(const CPnt3D *at, float min)
 	 * claymore does a 16th outside its blast cone (along its -z), a shotgun nothing outside
 	 * its cone (along its velocity from the frame start); the cones are as long as the
 	 * explosion radius, radius x tan(84.375 deg) wide. */
-	const CMatrix &m = m_instance->m_matrix;
-	CPnt3D pos(m.m_matrix[3][0], m.m_matrix[3][1], m.m_matrix[3][2]);
-	CPnt3D d;
-	pos.Sub(at, &d);
-	f32 dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
 	f32 damage = m_ammo->GetImpactDamage();
-	f32 effective = m_weapon->GetEffectiveRange();
 
-	if (!(dist <= effective))
+	if (!(damage <= 0.0f))
 	{
-		f32 span = m_weapon->GetMaxRange() - effective;
+		const CMatrix &m = m_instance->m_matrix;
+		CPnt3D pos(m.m_matrix[3][0], m.m_matrix[3][1], m.m_matrix[3][2]);
+		CPnt3D d;
+		pos.Sub(at, &d);
+		f32 dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+		f32 effective = m_weapon->GetEffectiveRange();
 
-		if (span <= 0.0f)
-			damage = 0.0f;
-		else
-			damage = damage * (1.0f - (dist - effective) / span);
+		if (!(dist <= effective))
+		{
+			f32 span = m_weapon->GetMaxRange() - effective;
+
+			if (span <= 0.0f)
+				damage = 0.0f;
+			else
+				damage = damage * (1.0f - (dist - effective) / span);
+		}
 	}
 
 	if (damage == 0.0f)
@@ -1303,6 +1572,7 @@ f32 CZProjectile::ResolveDamage(f32* health, f32* armor, f32 damage, f32 multipl
 }
 
 /* @socom-skeleton stub SetAnimInstance__12CZProjectileFP6CZAnim */
+/* release 0x330b90: deviating; source unchanged; m_animinstance at +0x30 (the layout) */
 void CZProjectile::SetAnimInstance(CZAnim *anim)
 {
 	/* 0x317610 */
@@ -1310,6 +1580,7 @@ void CZProjectile::SetAnimInstance(CZAnim *anim)
 }
 
 /* @socom-skeleton stub IsInRange__12CZProjectileFPC6CPnt3Df */
+/* release 0x330ad0: deviating; source unchanged; m_framestartpos at +0x40 (the layout) */
 bool CZProjectile::IsInRange(const CPnt3D *pos, float range)
 {
 	/* 0x317550 (CZKit::DetonateRemoteExplosives): pos within range of the projectile's frame
@@ -1320,17 +1591,19 @@ bool CZProjectile::IsInRange(const CPnt3D *pos, float range)
 }
 
 /* @socom-skeleton stub ReportGrenadeStatus__12CZProjectileFv */
+/* release 0x330a60: deviating; not for a scripted projectile (m_animfired) */
 void CZProjectile::ReportGrenadeStatus()
 {
 	/* 0x3174f0: the player's thrown grenade (not a bullet or a shotgun shot: shot type 1 / 2)
 	   is copied to its network object (CZGrenadeState::UpdateLocalGrenade; nothing offline) */
-	if (!m_isplayer || (u8)m_shottype == 1 || (u8)m_shottype == 2)
+	if (!m_isplayer || (u8)m_shottype == 1 || (u8)m_shottype == 2 || m_animfired)
 		return;
 
 	CZGrenadeState::UpdateLocalGrenade(this);
 }
 
 /* @socom-skeleton stub UpdateGrenade__12CZProjectileFP6CPnt3DP6CPnt3D13GRENADE_STATE */
+/* release 0x3308f0: deviating; nothing for a projectile with neither weapon nor ammo; the detonating state (5) and the renumbered ones keep a projectile past its flight; the layout */
 void CZProjectile::UpdateGrenade(CPnt3D *pos, CPnt3D *vel, GRENADE_STATE state)
 {
 	/* 0x3173b0 (a remote grenade's network update): the position and velocity are taken
@@ -1338,6 +1611,9 @@ void CZProjectile::UpdateGrenade(CPnt3D *pos, CPnt3D *vel, GRENADE_STATE state)
 	   flight to state 3, and a claymore (172) or C4 (153) model is hidden. State 3: nothing.
 	   ELF: v0 1 for state 3, else 0 (no caller reads it) */
 	if ((u8)state == 3)
+		return;
+
+	if (m_weapon == NULL && m_ammo == NULL)
 		return;
 
 	m_framestartpos = *pos;
@@ -1354,7 +1630,7 @@ void CZProjectile::UpdateGrenade(CPnt3D *pos, CPnt3D *vel, GRENADE_STATE state)
 
 	u8 s = (u8)m_state;
 
-	if (s == 3 || s == 4 || s == 5 || s == 6)
+	if (s == 3 || s == 4 || s == 6 || s == 7 || s == 5) /* release: the order of the tests */
 		return;
 
 	m_state = (decltype(m_state))3;
@@ -1365,14 +1641,16 @@ void CZProjectile::UpdateGrenade(CPnt3D *pos, CPnt3D *vel, GRENADE_STATE state)
 }
 
 /* @socom-skeleton stub SetProjectileState__12CZProjectileF16PROJECTILE_STATEb */
+/* release 0x3308a0: deviating; a scripted projectile (m_animfired) counts as local where the prototype tested m_shooterID == 0 */
 void CZProjectile::SetProjectileState(PROJECTILE_STATE state, bool force)
 {
 	/* 0x317360: a network remote projectile changes state only when forced */
-	if (!theNetwork.m_bNetwork || force || m_isplayer || m_shooterID == 0)
+	if (!theNetwork.m_bNetwork || force || m_isplayer || m_animfired)
 		m_state = state;
 }
 
 /* @socom-skeleton stub WasDetonated__12CZProjectileFv */
+/* release 0x330890: deviating; source unchanged; the was-detonated state is 6 (the enum renumbered) */
 bool CZProjectile::WasDetonated()
 {
 	/* 0x317350 */
@@ -1380,6 +1658,7 @@ bool CZProjectile::WasDetonated()
 }
 
 /* @socom-skeleton body Reset__12CZProjectileFv */
+/* release 0x3306b0: deviating; m_animfired and m_nohit_time cleared too; the layout */
 void CZProjectile::Reset()
 {
 	/* 0x317190: back to an unfired projectile of the same weapon and ammo (one-frame for
@@ -1400,8 +1679,10 @@ void CZProjectile::Reset()
 	m_state = PROJECTILE_STATE::PROJECTILE_EXPIRED;
 	m_currange = 0.0f;
 	m_shooterID = 0;
+	m_nohit_time = 0.0f;
 	m_isfirsthit = 1;
 	m_isplayer = 0;
+	m_animfired = 0;
 	m_lastHitWasPerson = 0;
 	m_lastHitWasVolumetric = 0;
 	m_time = 9999999.0f;
@@ -1418,6 +1699,69 @@ void CZProjectile::Reset()
 		if (m_weapon->IsDirectFire())
 			m_shottype = PROJECTILE_TYPE::ONE_FRAME;
 	}
+}
+
+/* release 0x330620: new */
+void CZProjectile::SetPosStill(const CPnt3D *pos)
+{
+	/* guess: the name (name sheet -2, row 430). CAiSGrenade's grab callback (0x264440
+	 * (release)): the projectile stands at pos, without velocity. ELF quirk kept: pos is read
+	 * before its NULL test */
+	m_frameendpos = *pos;
+	m_framestartpos = m_frameendpos;
+
+	if (pos != NULL)
+		m_instance->SetPosition(pos->x, pos->y, pos->z);
+
+	m_vel = CPnt3D::zero;
+}
+
+/* release 0x3305c0: new */
+void CZProjectile::SetPos(const CPnt3D *pos)
+{
+	/* guess: the name (name sheet -2, row 429). CAiSGrenade's in-hand callback (0x2643a0
+	 * (release)): the projectile stands at pos. ELF quirk kept: pos is read before its NULL
+	 * test */
+	m_frameendpos = *pos;
+	m_framestartpos = m_frameendpos;
+
+	if (pos != NULL)
+		m_instance->SetPosition(pos->x, pos->y, pos->z);
+}
+
+/* release 0x3304d0: new */
+void CZProjectile::SetLaunch(const CPnt3D *pos, const CPnt3D *vel)
+{
+	/* guess: the name (name sheet -2, row 428). CAiSGrenade's throw and release callbacks
+	 * (0x264250, 0x2644e0 (release)): the projectile stands at pos, then SetVelW's work inline
+	 * (no velocity: at rest; else flying again with it). ELF quirk kept: pos is read before
+	 * its NULL test */
+	m_frameendpos = *pos;
+	m_framestartpos = m_frameendpos;
+
+	if (pos != NULL)
+		m_instance->SetPosition(pos->x, pos->y, pos->z);
+
+	if (vel == NULL)
+	{
+		m_state = PROJECTILE_STATE::PROJECTILE_AT_REST;
+		m_vel = CPnt3D::zero;
+	}
+	else
+	{
+		m_state = PROJECTILE_STATE::PROJECTILE_FLYOUT;
+		m_vel = *vel;
+		m_done = 0;
+		m_intersecthandle = -1;
+	}
+}
+
+/* release 0x3304b0: new */
+void CZProjectile::SetAnimFired(bool fired)
+{
+	/* guess: the name (name sheet -2, row 427). zAnimFireWeaponTick after its Fire: the
+	 * projectile was fired by a script (see m_animfired) */
+	m_animfired = fired;
 }
 
 /* @socom-skeleton stub __ct__7CFlyoutFv */
@@ -1515,6 +1859,7 @@ void CFlyoutMachine::ReleaseAllActive()
 }
 
 /* @socom-skeleton stub AcquireFlyout__14CFlyoutMachineFR6CPnt3DR6CPnt3DP6CZAnimP8CZWeaponfP7CMatrixP5CBBox */
+/* release 0x32fca0: deviating; compiler only; the square root inline (sqrt.s, was a sqrtf call) */
 void CFlyoutMachine::AcquireFlyout(CPnt3D &start, CPnt3D &end, CZAnim *anim, CZWeapon *weapon, float speed, CMatrix *matrix, CBBox *box)
 {
 	/* 0x316990: a free flyout (the last) for a shot of 70 units or more: the registered

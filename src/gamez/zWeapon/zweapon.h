@@ -238,8 +238,9 @@ enum class PROJECTILE_STATE : unsigned char /* CZProjectile +0xa: 1 byte */
 	PROJECTILE_AT_REST,
 	PROJECTILE_TO_BE_DETONATED,
 	PROJECTILE_DETONATION_TO_BE_HANDLED,
-	PROJECTILE_WAS_DETONATED,
-	PROJECTILE_TO_BE_REMOVED
+	PROJECTILE_DETONATING, /* release: new value 5: HandleDelayedDetonate sets it (0x331714, 0x33197c (release)) while the blast reaches the proximity hits one per tick (BlastLOSTest in the PreTicks, the hit in the PostTicks); guess: the name */
+	PROJECTILE_WAS_DETONATED, /* release: 6, was 5 (WasDetonated 0x330894 (release)) */
+	PROJECTILE_TO_BE_REMOVED /* release: 7, was 6 (the PostTicks 0x333074, 0x32e62c (release)) */
 };
 
 enum class GRENADE_STATE : unsigned char /* CZProjectile +0x8: 1 byte */
@@ -358,6 +359,8 @@ public:
 	f32 m_firerifle_kickbasedist;
 	f32 m_firerifle_kickrandomdist;
 	f32 m_wiggle_report;
+	s32 m_kick_count; /* release: new member; +0x4c, the "KC(%d)" value of ZWepReader::Read (0x32ead0 (release)), 3 from the constructor (0x32ea7c (release)), read by CZKit::Recoil through 0x32eaf0 (release); guess: the name; the class is 84 bytes (was 76) */
+	f32 m_kick_end_scale; /* release: new member; +0x50, the "KES(%d)" value (0x32eac0 (release)), 1.0 from the constructor (0x32ea84 (release)), read through 0x32eae0 (release); guess: the name */
 	void SetReticuleKnock(float);
 	void SetReticuleKnock_Return(float);
 	void SetReticuleKnock_Max(float);
@@ -395,6 +398,11 @@ public:
 	float GetWiggleReport();
 	void SetWiggleReport(float);
 	CTargetMods();
+	void SetKickEndScale(float); /* release: new, 0x32eac0 (release); guess: the name */
+	void SetKickCount(int); /* release: new, 0x32ead0 (release); guess: the name */
+	float GetKickEndScale() const; /* release: new, 0x32eae0 (release); guess: the name */
+	int GetKickCount() const; /* release: new, 0x32eaf0 (release); guess: the name */
+	float GetFireDilation() const; /* release: new, 0x32ef20 (release); name: the user's decision, row 210 */
 };
 /* @socom-skeleton end 11CTargetMods */
 
@@ -491,7 +499,7 @@ public:
 	static bool DestroyProjectileList(); /* 0x31f5b0: static, 0/1 */
 
 	void ClearAnims();
-	static void ClearTimer(); /* 0x31c9b0: statics only */
+	static void ClearTimer(float *timer = NULL); /* 0x31c9b0: statics only. release: the timer to clear as an argument (NULL: any; 0x3373c0 (release)); the default keeps zSeal's calls compiling (guess: the type) */
 
 	bool HasFireMode(s32 id) const;
 
@@ -656,6 +664,7 @@ public:
 	static CSnd *m_bulletpassSound; /* m_bulletpassSound__8CZWeapon 0x476684 (the ELF's spelling; owner zwep_weapon.cpp) */
 	static CFlyoutMachine m_flyout_machine; /* 0x511db0 */
 	/* @socom-skeleton end 8CZWeapon */
+	static void RemoveSatchels(const CPnt3D *, float); /* release: new, 0x3373a0 (release); guess: the name */
 };
 
 enum class SEAL_ITEM; /* zseal.h */
@@ -670,8 +679,8 @@ public:
 
 	/* DWARF CZFTSWeapon (460 bytes); the provisional zoom-level / slot-cost members were not
 	 * the ELF's */
-	CTargetMods targetmods[3]; /* +0xb0, by stance (TargetMods 0x315800) */
-	bool m_rumblehigh_enable;
+	CTargetMods targetmods[3]; /* +0xb0, by stance (TargetMods 0x315800). release: 3 x 84 bytes (stride 84 in the constructor's loop 0x32f1d0 and TargetMods 0x32ea90 (release)) */
+	bool m_rumblehigh_enable; /* release: moved from +0x194 to +0x1ac, as every member after it (+24): the constructor 0x32f208..0x32f234 (release), the rumble, accuracy and zoom accessors; the class is 484 bytes (was 460: operator new in ZWepReader::Read, 0x335d80 (release)) */
 	f32 m_rumblehigh_time;
 	bool m_rumblelow_enable;
 	f32 m_rumblelow_time;
@@ -706,6 +715,7 @@ public:
 	bool IsM203Weapon(); /* bool: 0x3158c0 */
 	bool IsGrenadeLauncherWeapon(); /* bool: 0x315880 */
 	bool IsGrenadeLauncherAmmo(); /* 0x315850: 0/1 */
+	bool IsGrenadeLauncherGrenade(); /* release: new, 0x32eb20 (release): ids 176-179; guess: the name */
 	CTargetMods * TargetMods(int);
 	float GetZoomRange(unsigned int);
 	/* @socom-skeleton end 11CZFTSWeapon */
@@ -729,11 +739,15 @@ public:
 	u32 m_done : 1;
 	u32 m_isfirsthit : 1;
 	u32 m_isplayer : 1;
-	u32 m_useflyout : 1;
+	u32 m_animfired : 1; /* release: new member; bit 3 of +4, set by 0x3304b0 (release) after a scripted fire (zAnimFireWeaponTick); where the prototype tested m_shooterID == 0 for a projectile of this machine the release tests it (SetProjectileState 0x3308c8, HandleTimers, the PostTicks (release)); guess: the name */
+	u32 m_useflyout : 1; /* release: bit 4, was 3, as the three bits after it (one on): SetProjectile 0x333f24 (release) */
 	u32 m_lastHitWasPerson : 1;
 	u32 m_lastHitWasVolumetric : 1;
 	u32 m_echo : 1;
-	u32 m_unused : 25;
+	u32 m_hitindex : 7; /* release: new member; the low 7 bits of +5: the next proximity hit the blast reaches (HandleDelayedDetonate clears it, 0x331980 (release); BlastLOSTest and the PostTicks advance it); guess: the name */
+	u32 m_remove_ASAP : 1; /* release: moved from the bool at +0xa0 to bit 7 of +5 (SetProjectile clears it 0x334108, HandleTimers sets it 0x332ba4 (release)) */
+	u32 m_frozen : 1; /* release: new member; bit 0 of +6: set on every projectile at the end of a mission (FreezeAll 0x3354a0 (release)): a detonating one reaches no more proximity hits, one also to be removed asap is ended by the ticks; guess: the name */
+	u32 m_unused : 15; /* release: 15 bits, was 25 */
 
 	GRENADE_STATE m_grenadestate;
 	PROJECTILE_TYPE m_shottype;
@@ -750,19 +764,25 @@ public:
 	zdb::DiIntersect* m_di;
 	s32 m_di_handle;
 
-	CZAnim* m_animinstance;
+	zdb::DiIntersect* m_los_di; /* release: new member; +0x28: a direct-fire DI for the blast's line test to a proximity hit (BlastLOSTest 0x33146c, released at 0x331524 (release) and by ~PlacedExplosive); guess: the name */
+	s32 m_los_di_handle; /* release: new member; +0x2c, -1 from the constructor (0x334408 (release)); guess: the name */
+
+	CZAnim* m_animinstance; /* release: moved from +0x28 to +0x30, as every member after it (+8, the next +16 and +20 further): the constructor 0x3342a0, the destructor 0x334238 (release) */
 
 	CPnt3D m_startpos;
 	CPnt3D m_framestartpos;
 	CPnt3D m_frameendpos;
 	CPnt3D m_vel;
 	CPnt3D m_lastPlayerHitPos;
-	CPnt3D m_lastVolumetricHit;
+	zdb::CNode* m_lastHitNode; /* release: new member; +0x70: the top node of the last person hit; a second hit on it leaves no mark, AI event or hit anims (HandleImpact 0x331c74..0x331c88 (release)); guess: the name */
+	zdb::CNode* m_restNode; /* release: new member; +0x74: the node a bouncing projectile came to rest on (HandleBounce 0x3323d0 (release)); one that is no longer active sets it flying again (PreTick 0x333594 (release)); guess: the name */
+	CPnt3D m_lastVolumetricHit; /* release: read nowhere in either executable; kept after the two new members (guess: its place) */
 
 	f32 m_time;
 	f32 m_removaltime;
 	f32 m_currange;
-	f32 m_heading;
+	f32 m_nohit_time; /* release: new member; +0x90: while above 0 HandleIntersections takes no hit (0x332cd0 (release)) and PreTick counts it down (0x3338f0 (release)); cleared by the constructor, Reset and SetProjectile; no other writer found near the projectile calls; guess: the name */
+	f32 m_heading; /* release: moved from +0x80 to +0x94, as every member after it (+20) */
 	f32 m_pitch;
 	f32 m_roll;
 
@@ -772,9 +792,9 @@ public:
 	s32 m_flyout_idx;
 	s32 m_tracer_count;
 
-	bool m_remove_ASAP;
+	/* In the release bool m_remove_ASAP (+0xa0) is gone (release: removed member): it is the bit field above */
 
-	s32 m_lastVolumetricMaterial;
+	s32 m_lastVolumetricMaterial; /* release: read nowhere in either executable; the last word (+0xb4) of the 184-byte class (was 168: the array stride in AcquireProjectile 0x334898 (release), PlacedExplosive's first member at +0xb8) */
 	/* @socom-skeleton decl 12CZProjectile */
 public:
 	virtual bool PreTick(float); /* 0x319850 returns 1 */
@@ -793,7 +813,6 @@ public:
 	bool HandleImpact(zdb::IntersectStruct *, float, float, CPnt3D *); /* 0x318230: 0/1 */
 	void Cleanup();
 	void HandleDelayedDetonate();
-	void HandleDetonateExplosion();
 	zdb::CNode * GetInstance();
 	void SetInstance(zdb::CNode *);
 	float GetExplosionDamage();
@@ -806,6 +825,12 @@ public:
 	void SetProjectileState(PROJECTILE_STATE, bool);
 	bool WasDetonated(); /* 0x317350: 0/1 */
 	/* @socom-skeleton end 12CZProjectile */
+	void SetAnimFired(bool); /* release: new, 0x3304b0 (release); guess: the name */
+	void SetLaunch(const CPnt3D *, const CPnt3D *); /* release: new, 0x3304d0 (release); guess: the name */
+	void SetPos(const CPnt3D *); /* release: new, 0x3305c0 (release); guess: the name */
+	void SetPosStill(const CPnt3D *); /* release: new, 0x330620 (release); guess: the name */
+	bool BlastLOSTest(); /* release: new, 0x331340 (release); name: the user's decision, row 212 */
+	bool InBlastRadius(zdb::DiIntersect *); /* release: new, 0x331550 (release); name: the user's decision, row 213 */
 };
 
 class CZWeaponList : public std::list<CZWeapon*>
@@ -916,17 +941,17 @@ public:
 	~CZMarkList()
 	{
 		if (m_decalTexture != NULL)
-			_free(m_decalTexture, "zweapon.h", 1826);
+			_free(m_decalTexture, "zweapon.h", 1819); /* was 1826 */
 
 		m_decalTexture = NULL;
 
 		if (m_decalminsize != NULL)
-			_free(m_decalminsize, "zweapon.h", 1827);
+			_free(m_decalminsize, "zweapon.h", 1820); /* was 1827 */
 
 		m_decalminsize = NULL;
 
 		if (m_decalmaxsize != NULL)
-			_free(m_decalmaxsize, "zweapon.h", 1828);
+			_free(m_decalmaxsize, "zweapon.h", 1821); /* was 1828 */
 
 		m_decalmaxsize = NULL;
 	}
@@ -959,13 +984,19 @@ public:
 class PlacedExplosive : public CZProjectile
 {
 public:
-	bool m_detonate; /* DWARF +0xa8 (RemoteDetonate 0x315650) */
+	bool m_detonate; /* DWARF +0xa8 (RemoteDetonate 0x315650). release: moved to +0xb8, as every member after it (+16: CZProjectile is 184 bytes; RemoteDetonate 0x32e878 (release)) */
 	bool m_remote; /* DWARF +0xa9 (CZProjectileList::GetNumRemoteExplosives) */
+	zdb::CNode* m_attach_node; /* release: new member; +0xbc: the node the charge rides on (0x32e400 (release)); PostTick rebuilds the instance matrix from it every tick (0x32e5e8 (release)); guess: the name */
+	zdb::CNode* m_placed_on; /* release: new member; +0xc0 (0x32e430 (release)): a C4 or claymore whose node (or a parent) is no longer active detonates (PostTick 0x32e564 (release)); guess: the name */
+	CMatrix m_attach_matrix; /* release: new member; +0xd0, 16-aligned: the charge's matrix relative to m_attach_node (identity without one, 0x32e410 (release)); the class is 272 bytes (was 172: operator new in CZKit's placing, 0x2b5ae0 (release)); guess: the name */
 	virtual bool PreTick(float); /* 0x315420 returns 1 */
 	virtual bool PostTick(float); /* 0x315490: 1 when finished */
 	PlacedExplosive();
 	~PlacedExplosive();
 	void RemoteDetonate();
+	void SetAttachNode(zdb::CNode *, const CMatrix *); /* release: new, 0x32e400 (release); guess: the name */
+	void SetPlacedOnNode(zdb::CNode *); /* release: new, 0x32e430 (release); guess: the name */
+	bool HandleProximityHit(); /* release: new, 0x331280 (release); name: the user's decision, row 211 */
 };
 /* @socom-skeleton end 15PlacedExplosive */
 

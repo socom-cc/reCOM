@@ -47,7 +47,7 @@ the class's fenced region; defined in `char_type.cpp` (see New). CSnd's data lay
 |---|---|---|---|---|
 | 0x24bd80 | 0x248190 | `GetCharacterSoundTypeString` | the switch has 67 cases (`sltiu 67`, table 0x4688d0 (release)); case 57 is the new string `CHRSND_PLAYER_DOWN` (0x468130 (release)) | the 67-name table |
 | 0x24bd00 | 0x248110 | `GetCharacterSoundType` | `slti 67` (was 66) | the bound |
-| 0x24bb80 | 0x247fc0 | `CCharacterType::AcquireSoundHandles` | 67 sounds; type 2 stored at CSnd +0x24 (was +0x20); then, for `i - 57 < 4` or `i == 56` (56-60), the new virtual slot +0x2c (was: 57-59 stored type 3 directly); the fallbacks are sounds 58 (`MALE_DAMAGE`) and 59 (`DEATH_SOUNDS`), were 57 and 58, each followed by the same virtual (was a store of 3) | as the release: `SetDialogMode()` |
+| 0x24bb80 | 0x247fc0 | `CCharacterType::AcquireSoundHandles` | 67 sounds; type 2 stored at CSnd +0x24 (was +0x20); then, for `i - 57 < 4` or `i == 56` (56-60), the new virtual slot +0x2c (was: 57-59 stored type 3 directly); the fallbacks are sounds 58 (`MALE_DAMAGE`) and 59 (`DEATH_SOUNDS`), were 57 and 58, each followed by the same virtual (was a store of 3) | as the release: `EnableDialog()` (renamed by zSound to the user's name, row 41) |
 | 0x24b770 | 0x247bb0 | `CCharacterType::ClearMultiplayerMessageSounds` | `sw zero,16` (0x24b79c (release)): word +0x10 of each message, was `sw zero,4`; MultiplayerMessages +8 | `m_words[4] = 0` (was `m_words[1]`) |
 | 0x24b5f0 | 0x247a70 | `CCharacterType::PlayAt` | `slti 67`; `m_sounds` at +0x120 | the bound |
 | 0x24d380 | 0x249790 | `CCharacterType::CCharacterType` | 67 names built and copied; offsets +8; `_strdup` tags 817 / 836 / 837 / 838 (were 765 / 784 / 785 / 786); the AI-parameter copy is scheduled differently (the same stores) | the bound, the literal tags |
@@ -78,7 +78,7 @@ does. `ModelNameOf` (the inline helper of line 93, 126 in the release) the same.
 | release | name | what it does | source |
 |---|---|---|---|
 | 0x24b6c0 | `CCharacterType::GetSound(CHARACTER_SOUND) const` (guess: the name, `new-function-names-2.md` row 289, not decided) | the argument sign-extended from 8 bits; `m_sounds[i]` for 0..66, else NULL. Callers CSealCtrlAi::OnStunDamage (0x273efc, 0x273fa8 (release)) | between ClearMultiplayerMessageSounds and PlayAt (descending file order) |
-| 0x24bcf0 | `CSnd::SetDialogMode()` (guess: the name, `new-function-names.md` row 41, not decided) | `sb 3` at CSnd +0x24, which is `m_type` in the release (LoadCSnd 0x304260 (release): the prototype's three stores to +0x20 are stores to +0x24, and `m_soundmode` moved from +0x1f to +0x23, as found by the second agent): the body sets `m_type = SND_DEATH_DAMAGE`, and the sheet's name misdescribes it (kept as the provisional name while the names are decided in the sheets; the mark says so). A CSnd virtual (slot +0x2c); CSndGroup's override 0x307350 (release) passes it to every member | written in `char_type.cpp` (the release's text order: between AcquireSoundHandles and GetCharacterSoundType), declared in `zsnd.h` |
+| 0x24bcf0 | `CSnd::EnableDialog()` (name: the user's decision, row 41; was the provisional `SetDialogMode`, renamed when zSound was worked) | `sb 3` at CSnd +0x24, which is `m_type` in the release (LoadCSnd 0x304260 (release): the prototype's three stores to +0x20 are stores to +0x24, and `m_soundmode` moved from +0x1f to +0x23, as found by the second agent): the body sets `m_type = SND_DEATH_DAMAGE`; `EnableDialog` is the user's name (row 41), and the mark says so. A CSnd virtual (slot +0x2c); CSndGroup's override 0x307350 (release) passes it to every member | written in `char_type.cpp` (the release's text order: between AcquireSoundHandles and GetCharacterSoundType), declared in `zsnd.h` |
 | 0x24edd0 | `CCharacterType::ResetAll()` static (guess: the name, `new-function-names-2.md` row 290, not decided; a loose one: the body resets the shared gear cache) | walks `m_gear_list` (0x51e910 (release); the name sheet says `m_char_list`, which is only the inner walk): every gear entry gets `m_model = NULL`, `m_ref_count = 0` (all of them, not only those in use); at the first entry still referenced an empty walk over `m_char_list` (0x24ee3c..0x24ee6c (release)), kept as a loop. Caller CMission::Close 0x1f9aa0 (release), after CleanupTemporary | between remove_if and FindGear: first in the file's functions |
 
 ## Statics and data
@@ -92,7 +92,7 @@ The other data rows pair exact.
 
 ## Touched outside the module
 
-- `src/gamez/zSound/zsnd.h` (zSound, not yet worked): `virtual void SetDialogMode();` after
+- `src/gamez/zSound/zsnd.h` (zSound, worked since): `virtual void EnableDialog();` after
   CSnd's fenced region, with a `release:` mark (the new slot; its body is this module's).
 - zSeal (not yet worked; compile-level follow-ups, the literal only, no marks): the ten sound
   numbers from 57 on take the release's value (one higher), the prototype's in a comment. Source

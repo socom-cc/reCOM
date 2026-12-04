@@ -22,14 +22,19 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub __ct__15PlacedExplosiveFv */
+/* release 0x32e960: deviating; the new members: no attach node or placed-on node, the attach matrix the identity (its constructor, then again in the body); the layout */
 PlacedExplosive::PlacedExplosive()
 {
 	/* 0x315710: not detonating, no fuse (9999999) */
 	m_detonate = false;
 	m_time = 9999999.0f;
+	m_attach_node = NULL;
+	m_placed_on = NULL;
+	sceVu0UnitMatrix(m_attach_matrix.m_matrix);
 }
 
 /* @socom-skeleton stub __dt__15PlacedExplosiveFv */
+/* release 0x32e880: deviating; each DI is released only when set, and the blast's line-test DI (m_los_di) goes back to the direct-fire pool too; the layout */
 PlacedExplosive::~PlacedExplosive()
 {
 	/* 0x315660: the instance leaves the character texture sets and the DI goes back to its
@@ -37,12 +42,21 @@ PlacedExplosive::~PlacedExplosive()
 	zdb::CWorld::m_world->DeleteTextureAssetCharacter((zdb::_RenderPhase)2, m_instance);
 
 	if (m_shottype == PROJECTILE_TYPE::ONE_FRAME)
-		CZWeapon::m_pProjectilelist->ReleaseDirectFireDI(&m_di, &m_di_handle);
-	else
+	{
+		if (m_di != NULL)
+			CZWeapon::m_pProjectilelist->ReleaseDirectFireDI(&m_di, &m_di_handle);
+	}
+	else if (m_di != NULL)
+	{
 		CZWeapon::m_pProjectilelist->ReleaseIndirectFireDI(&m_di, &m_di_handle);
+	}
+
+	if (m_los_di != NULL)
+		CZWeapon::m_pProjectilelist->ReleaseDirectFireDI(&m_los_di, &m_los_di_handle);
 }
 
 /* @socom-skeleton stub RemoteDetonate__15PlacedExplosiveFv */
+/* release 0x32e870: deviating; source unchanged; m_detonate at +0xb8 (the layout) */
 void PlacedExplosive::RemoteDetonate()
 {
 	/* 0x315650 (CZKit::DetonateRemoteExplosives): the next PostTick detonates it */
@@ -50,6 +64,7 @@ void PlacedExplosive::RemoteDetonate()
 }
 
 /* @socom-skeleton stub PostTick__15PlacedExplosiveFf */
+/* release 0x32e540: deviating; first a C4 or claymore in the flyout state whose placed-on node (or a parent) is no longer active detonates, and an attached charge takes its node's world matrix; a frozen charge to be removed ends as a removed one; the new detonating state hands one proximity hit per tick to HandleProximityHit (none when frozen), then the charge is detonated (removed when m_remove_ASAP); the states renumbered; the layout */
 bool PlacedExplosive::PostTick(float dT)
 {
 	/* 0x315490 (CZProjectileList::PostTick; true: finished, the list destroys it). Removed:
@@ -57,9 +72,27 @@ bool PlacedExplosive::PostTick(float dT)
 	 * damage). Detonated: the removal time runs out (none set: at once), then removed.
 	 * Otherwise the fuse runs (a network game only for the local player's; none set: never)
 	 * and a timed charge whose fuse is out detonates; so does a remote one told to. */
+	if (m_state == PROJECTILE_STATE::PROJECTILE_FLYOUT && m_placed_on != NULL && !m_detonate && m_weapon != NULL
+		&& (m_weapon->m_ID == EQUIP_ITEM::CLAYMORE || m_weapon->m_ID == EQUIP_ITEM::C4))
+	{
+		for (zdb::CNode *node = m_placed_on; node != NULL && !m_detonate; node = node->m_parent)
+		{
+			if (!node->m_active)
+				m_detonate = true;
+		}
+	}
+
+	if (m_attach_node != NULL && m_instance != NULL)
+	{
+		CMatrix mtw = m_attach_matrix; /* sceVu0CopyMatrix in the release */
+
+		if (m_attach_node->BuildMTW(mtw) != NULL)
+			m_instance->SetMatrix(&mtw);
+	}
+
 	PROJECTILE_STATE state = m_state;
 
-	if (state == PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED)
+	if (state == PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED || (m_frozen && m_remove_ASAP))
 	{
 		if (theNetwork.m_bNetwork)
 		{
@@ -68,6 +101,19 @@ bool PlacedExplosive::PostTick(float dT)
 		}
 
 		return true;
+	}
+
+	if (state == PROJECTILE_STATE::PROJECTILE_DETONATING)
+	{
+		if (m_frozen || HandleProximityHit())
+		{
+			if (m_remove_ASAP)
+				SetProjectileState(PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED, true);
+			else
+				SetProjectileState(PROJECTILE_STATE::PROJECTILE_WAS_DETONATED, true);
+		}
+
+		return false;
 	}
 
 	if (state == PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED)
@@ -111,16 +157,47 @@ bool PlacedExplosive::PostTick(float dT)
 }
 
 /* @socom-skeleton stub PreTick__15PlacedExplosiveFf */
+/* release 0x32e440: deviating; nothing for a frozen charge to be removed; the blast's proximity test only with a DI, which keeps only nodes with an extension (m_NodeExOnly); a detonating charge that is not frozen registers the line test to its next proximity hit (BlastLOSTest); the layout */
 bool PlacedExplosive::PreTick(float)
 {
 	/* 0x315420 (CZProjectileList::PreTick): a charge to be detonated registers its blast
 	 * (a proximity test of the explosion radius at its position); always true */
+	if (m_frozen && m_remove_ASAP)
+		return true;
+
 	if (m_state == PROJECTILE_STATE::PROJECTILE_TO_BE_DETONATED)
 	{
-		zdb::CWorld *world = zdb::CWorld::m_world;
-		m_intersecthandle = world->RegProximityDelayed(m_di, &m_framestartpos, m_ammo->GetExplosionRadius());
+		if (m_di != NULL)
+		{
+			m_di->m_NodeExOnly = 1;
+			zdb::CWorld *world = zdb::CWorld::m_world;
+			m_intersecthandle = world->RegProximityDelayed(m_di, &m_framestartpos, m_ammo->GetExplosionRadius());
+		}
+
 		SetProjectileState(PROJECTILE_STATE::PROJECTILE_DETONATION_TO_BE_HANDLED, true);
+	}
+	else if (m_state == PROJECTILE_STATE::PROJECTILE_DETONATING && !m_frozen)
+	{
+		BlastLOSTest();
 	}
 
 	return true;
+}
+
+/* release 0x32e430: new */
+void PlacedExplosive::SetPlacedOnNode(zdb::CNode *node)
+{
+	/* guess: the name (name sheet -2, row 421). CZKit::HandleRemotePlaceExplosive: the node the
+	 * charge was placed on (PostTick detonates a C4 or claymore once it is no longer active) */
+	m_placed_on = node;
+}
+
+/* release 0x32e400: new */
+void PlacedExplosive::SetAttachNode(zdb::CNode *node, const CMatrix *matrix)
+{
+	/* guess: the name (name sheet -2, row 420). CZKit::HandleRemotePlaceExplosive: the node the
+	 * charge rides on and its matrix relative to it, the identity without one
+	 * (sceVu0CopyMatrix in the release) */
+	m_attach_node = node;
+	m_attach_matrix = matrix != NULL ? *matrix : CMatrix::identity;
 }

@@ -133,8 +133,18 @@ int g_iReverbDepth = 10922;
 }
 
 /* @socom-skeleton stub g_iReverbTime__23@unnamed@zsnd_csnd_cpp@ */
+/* release 0x48cf14: deviating; source unchanged; the same 4-byte word (240); the row's 4..8 bytes take in the new byte 0x48cf18 (release) that follows it (g_bDialogEnabled below) */
 namespace {
 int g_iReverbTime = 240;
+}
+
+/* new in the release: the byte 0x48cf18 (release), 1 at start, after g_iReverbTime (the data
+ * map has no row of its own for it: g_iReverbTime's row is 4..8 bytes). PostTick sets it when
+ * the listener becomes valid (0x302e18 (release)), OnListenerDeath clears it (0x302dd8
+ * (release)); while it is clear StreamSoundVolPan starts no dialog stream offline (0x3033dc
+ * (release)). guess: the name and the unnamed namespace */
+namespace {
+bool g_bDialogEnabled = true;
 }
 
 /* @socom-skeleton stub m_vagoffset__4CSnd */
@@ -145,6 +155,9 @@ int CSnd::m_bnkoffset = -1;
 
 /* @socom-skeleton stub m_bShowSubtitles__4CSnd */
 bool CSnd::m_bShowSubtitles = 1;
+
+/* release 0x48cf28: new; CSnd::m_fadeRestore, 100.0 at start (no fade to restore); guess: the name */
+float CSnd::m_fadeRestore = 100.0f;
 
 /* @socom-skeleton stub m_curID__4CSnd */
 int CSnd::m_curID;
@@ -162,10 +175,10 @@ bool CSnd::m_listenerIsValid;
 bool CSnd::m_isDisabled;
 
 /* @socom-skeleton stub m_DisplaySounds__4CSnd */
-unsigned char CSnd::m_DisplaySounds;
+/* release: removed; 0x47644c, a debug switch nothing in the release reads */
 
 /* @socom-skeleton stub m_debugMusic__4CSnd */
-unsigned char CSnd::m_debugMusic;
+/* release: removed; 0x476450, a debug switch nothing in the release reads */
 
 /* @socom-skeleton stub m_hasreverb__4CSnd */
 bool CSnd::m_hasreverb;
@@ -189,7 +202,20 @@ bool CSnd::m_vagEnabled;
 float CSnd::m_fadetime;
 
 /* @socom-skeleton stub m_fadepct__4CSnd */
+/* release 0x48e378: deviating; source unchanged; the same float, moved; the row's 0..20 bytes take in the new statics after it (m_streamDucked 0x48e37c and the three pending words 0x48e380..0x48e388 (release)) */
 float CSnd::m_fadepct;
+
+/* CSnd::m_streamDucked: new in the release (0x48e37c (release)); the data map has no row of its own for it (m_fadepct's row 0x48e378 counts 0..20 bytes) */
+bool CSnd::m_streamDucked;
+
+/* release 0x48e380: new; CSnd::m_pendingSound */
+CSnd* CSnd::m_pendingSound;
+
+/* release 0x48e384: new; CSnd::m_pendingInstance */
+CSndInstance* CSnd::m_pendingInstance;
+
+/* release 0x48e388: new; CSnd::m_pendingPos */
+const CPnt3D* CSnd::m_pendingPos;
 
 /* @socom-skeleton stub vagArchiveIsOpen */
 static bool vagArchiveIsOpen;
@@ -225,6 +251,7 @@ std::vector<CSnd *, std::allocator<CSnd *> > CSnd::m_soundlist;
 zar::CZAR CSnd::m_vagArchive;
 
 /* @socom-skeleton stub m_bnkArchive__4CSnd */
+/* release 0x526e40: deviating; source unchanged; zar::CZAR is 180 bytes in the release (zArchive's layout), as m_vagArchive 0x526d70 (release) */
 zar::CZAR CSnd::m_bnkArchive;
 
 /* @socom-skeleton stub m_listenermatrix__4CSnd */
@@ -234,7 +261,11 @@ CMatrix CSnd::m_listenermatrix;
 int CSnd::m_fadegroup[7];
 
 /* @socom-skeleton stub m_fade_oldvol__4CSnd */
+/* release 0x526f60: deviating; source unchanged; the same 28-byte array, moved; the row's 0..64 bytes take in the new m_fade_newvol 0x526f80 (release) after it */
 int CSnd::m_fade_oldvol[7];
+
+/* release 0x526f80: new; CSnd::m_fade_newvol, the faded volumes (SetGroupVolTemp 0x302c08 (release)) */
+int CSnd::m_fade_newvol[7];
 
 /* @socom-skeleton stub GetSoundRdrFile__Fv */
 _zrdr* GetSoundRdrFile()
@@ -263,6 +294,7 @@ static void snd_upper(const char* name, char* buf)
 }
 
 /* @socom-skeleton body __ct__4CSndFv */
+/* release 0x305500: deviating; the new HQ and PD flags cleared (0x305598 / 0x30559c (release)); the members at their new offsets */
 CSnd::CSnd()
 {
 	/* 0x2ee490 */
@@ -288,12 +320,15 @@ CSnd::CSnd()
 	m_isOneShot = false;
 	m_type = SND_NONE;
 	m_soundmode = SND_MODE_UNKNOWN;
+	m_isHQ = false;
+	m_playAfterDeath = false;
 	/* ELF quirk: every sound reserves the instance pool and ends up SND_CONVERSATIONAL */
 	CSndInstance::m_sound_instance_pool.reserve(48);
 	m_type = SND_CONVERSATIONAL;
 }
 
 /* @socom-skeleton stub __dt__4CSndFv */
+/* release 0x305410: deviating; the _free line tags 186..191 (were 163..168); the members at their new offsets */
 CSnd::~CSnd()
 {
 	/* 0x2ee3a0 */
@@ -301,57 +336,56 @@ CSnd::~CSnd()
 		return;
 
 	if (m_name != NULL)
-		_free(m_name, "zsnd_csnd.cpp", 163);
+		_free(m_name, "zsnd_csnd.cpp", 186); /* prototype 163 */
 	m_name = NULL;
 
 	if (m_stream1name != NULL)
-		_free(m_stream1name, "zsnd_csnd.cpp", 165);
+		_free(m_stream1name, "zsnd_csnd.cpp", 188); /* prototype 165 */
 	m_stream1name = NULL;
 
 	if (m_stream2name != NULL)
-		_free(m_stream2name, "zsnd_csnd.cpp", 166);
+		_free(m_stream2name, "zsnd_csnd.cpp", 189); /* prototype 166 */
 	m_stream2name = NULL;
 
 	if (m_headsetstreamname != NULL)
-		_free(m_headsetstreamname, "zsnd_csnd.cpp", 167);
+		_free(m_headsetstreamname, "zsnd_csnd.cpp", 190); /* prototype 167 */
 	m_headsetstreamname = NULL;
 
 	if (m_subtitle != NULL)
-		_free(m_subtitle, "zsnd_csnd.cpp", 168);
+		_free(m_subtitle, "zsnd_csnd.cpp", 191); /* prototype 168 */
 	m_subtitle = NULL;
 }
 
 /* @socom-skeleton stub IOPRebootHandler__FQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv */
+/* release 0x3053c0: deviating; before the reboot the reverb is switched off (0x300d10 (release), new in 989snd) and then the sound system stops */
 static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::RebootMode, void *) /* port: LOCAL in the ELF */
 {
-	/* 0x2ee360: the sound system stops before an IOP reboot and starts again after it */
+	/* 0x2ee360: the sound system stops before an IOP reboot and starts again after it.
+	 * 0x3053d0 (release): first 989snd command 80 with (3, 0, 0, 0, 0), new in the release's
+	 * 989snd between snd_AutoReverb and snd_SetReverbType (guess: snd_SetReverbEx(core, type,
+	 * depth, delay, feedback), reverb off on both cores). The release's snd_StopSoundSystem is
+	 * 0x302220 (release) (the map's "unsure" pair of 0x2eb7c0 with 0x300d10 is this command). */
 	if (phase == CIOPManager::PreReboot)
+	{
+		snd_SetReverbEx(3, 0, 0, 0, 0);
 		snd_StopSoundSystem();
+	}
 	else
+	{
 		snd_StartSoundSystem();
+	}
 
 	return true;
 }
 
 /* @socom-skeleton body Init__4CSndFv */
+/* release 0x305230: deviating; BNKSTORE.ZAR is opened before VAGSTORE.ZAR (was after) */
 void CSnd::Init()
 {
 	/* 0x2ee1d0: open the VAG and bank archives once (directory only, data streamed
 	 * from the disc), start the sound system and its instance pool. */
 	if (m_isDisabled)
 		return;
-
-	if (!m_isDisabled && !vagArchiveIsOpen)
-	{
-		vagArchiveIsOpen = true;
-		_FILECD* file = CFileCD::Find("RUN\\SOUNDS\\VAGSTORE.ZAR;1");
-
-		if (file != NULL)
-			m_vagoffset = file->startSector;
-
-		m_vagArchive.Open("RUN\\SOUNDS\\VAGSTORE.ZAR", 0, 0x21, 16);
-		m_vagArchive.CloseKeepDir();
-	}
 
 	if (!m_isDisabled && !bnkArchiveIsOpen)
 	{
@@ -367,6 +401,18 @@ void CSnd::Init()
 		m_bnkArchive.Open("run/sounds/bnkstore.zar", 0, 0x21, 16);
 		CFileIO::SetRootPath(rootPath);
 		m_bnkArchive.CloseKeepDir();
+	}
+
+	if (!m_isDisabled && !vagArchiveIsOpen)
+	{
+		vagArchiveIsOpen = true;
+		_FILECD* file = CFileCD::Find("RUN\\SOUNDS\\VAGSTORE.ZAR;1");
+
+		if (file != NULL)
+			m_vagoffset = file->startSector;
+
+		m_vagArchive.Open("RUN\\SOUNDS\\VAGSTORE.ZAR", 0, 0x21, 16);
+		m_vagArchive.CloseKeepDir();
 	}
 
 	snd_StartSoundSystem();
@@ -400,6 +446,7 @@ void CSnd::Uninit()
 }
 
 /* @socom-skeleton body NetOpen__4CSndFv */
+/* release 0x3051b0: deviating; streaming always on, with two streams of 0xa000 bytes (was four of 0xf000, only with m_vagEnabled) */
 void CSnd::NetOpen()
 {
 	/* 0x2ee140 */
@@ -407,13 +454,9 @@ void CSnd::NetOpen()
 		_sound_rdr = zrdr_read("sounds.rdr", NULL, 0);
 
 	snd_SetMasterVolume(8, 1024);
-
-	if (m_vagEnabled)
-	{
-		CFileCD::m_streamingSndActive = true;
-		m_max_num_vags = 4;
-		snd_InitVAGStreamingEx(4, 0xf000, 1, 1);
-	}
+	CFileCD::m_streamingSndActive = true;
+	m_max_num_vags = 2;
+	snd_InitVAGStreamingEx(2, 0xa000, 1, 1);
 }
 
 /* @socom-skeleton body UIOpen__4CSndFv */
@@ -432,6 +475,7 @@ void CSnd::UIOpen()
 }
 
 /* @socom-skeleton body Open__4CSndFv */
+/* release 0x3050d0: deviating; then the headset's stream is opened when there is a headset (Headset::OpenStream 0x30aa90 (release)) */
 void CSnd::Open()
 {
 	/* 0x2ee080: mission sounds always stream (six VAG streams) */
@@ -442,14 +486,21 @@ void CSnd::Open()
 
 	m_max_num_vags = 6;
 	snd_InitVAGStreamingEx(6, 0xf000, 1, 1);
+
+	if (Headset::ftsGetHeadset() != NULL)
+		static_cast<Headset*>(Headset::ftsGetHeadset())->OpenStream();
 }
 
 /* @socom-skeleton body Close__4CSndFv */
+/* release 0x305070: deviating; after the headset is deleted its IRX is told to stop (extern call 6) and every stream stops before the streaming closes */
 void CSnd::Close()
 {
-	/* 0x2ee050 */
+	/* 0x2ee050. 0x305080 (release): snd_DoExternCall to the headset IRX (id 0x12c4e67a,
+	 * headset.cpp's HEADSET_EXTERN_ID), function 6 (stop), then snd_StopAllStreams */
 	m_max_num_vags = 0;
 	Headset::ftsDeleteHeadset();
+	snd_DoExternCall(0x12c4e67a, 6, 0, 0, 0, 0, 0);
+	snd_StopAllStreams();
 	snd_CloseVAGStreaming();
 	CFileCD::m_streamingSndActive = false;
 }
@@ -501,6 +552,7 @@ int CSnd::LoadSounds(const char *name)
 }
 
 /* @socom-skeleton stub LoadSounds__4CSndFPCcPCc */
+/* release 0x304bc0: deviating; source unchanged; operator new(72) for each CSnd (was 68: CSnd's layout) */
 int CSnd::LoadSounds(const char *mission, const char *bank)
 {
 	/* 0x2edba0: load the bank, then make a CSnd of every entry of its set in sounds.rdr
@@ -608,6 +660,7 @@ void CSnd::AddNewCSnd(CSnd* sound)
 }
 
 /* @socom-skeleton stub LoadBank__4CSndFPCc */
+/* release 0x304920: deviating; the bank's offset counts from the archive's data area (CZAR::m_data_start + the key's offset, 0x3049e0 (release)) */
 bool CSnd::LoadBank(const char *name)
 {
 	/* 0x2ed910: <name>.BNK from BNKSTORE.ZAR by its CD location on a disc boot, else by
@@ -635,7 +688,7 @@ bool CSnd::LoadBank(const char *name)
 
 			if (key != NULL)
 			{
-				offset = key->GetOffset();
+				offset = m_bnkArchive.m_data_start + key->GetOffset();
 				m_bnkArchive.CloseKey(key);
 			}
 		}
@@ -688,11 +741,13 @@ static void snd_upper_in_place(char* name, int len)
 }
 
 /* @socom-skeleton body LoadCSnd__4CSndFP5_zrdr */
+/* release 0x304260: deviating; four new tags of the ST block (PRIORITY, LOOP, HQ, PD) into the new flags; the line tags 670, 723/724, 753/754, 789/790, 824 */
 void CSnd::LoadCSnd(_zrdr* reader)
 {
 	/* 0x2ed2d0: ('NAME' [DUP] [ONESHOT] [TYPE_*] [STREAMING_EFX] [MUS]
 	 * [ST (N1 (name) N2 (name) HN (name) OFFSET1 n OFFSET2 n)] [RANGE (min max)]
-	 * [VOLUME v] [SUBTITLE s] [SUBTITLE_TIME t] [SUBTITLE_VALVE v]) */
+	 * [VOLUME v] [SUBTITLE s] [SUBTITLE_TIME t] [SUBTITLE_VALVE v]). 0x304260 (release): ST
+	 * also knows PRIORITY (between N2 and HN), LOOP, HQ and PD (after OFFSET2) */
 	bool dup = false;
 
 	if (m_isDisabled)
@@ -700,13 +755,16 @@ void CSnd::LoadCSnd(_zrdr* reader)
 
 	m_soundmode = SND_MODE_BANK_DEFINED;
 	m_isOneShot = false;
+	m_isPriority = false;
 
 	/* not NULL-tested, as the ELF: a reader without elements reads the type at address 0 */
 	_zrdr* first = snd_count(reader) > 0 ? &reader->array[1] : NULL;
 	char* name = first->type == ZRDR_STRING ? first->string : NULL;
 
 	if (name != NULL)
-		m_name = _strdup(name, "zsnd_csnd.cpp", 620);
+		m_name = _strdup(name, "zsnd_csnd.cpp", 670); /* prototype 620 */
+
+	m_isLooping = false;
 
 	if (zrdr_findtag(reader, "DUP") != NULL)
 		dup = true;
@@ -743,10 +801,15 @@ void CSnd::LoadCSnd(_zrdr* reader)
 
 		char** names[3] = {&m_stream1name, &m_stream2name, &m_headsetstreamname};
 		const char* tags[3] = {"N1", "N2", "HN"};
-		static const int lines[3][2] = {{672, 673}, {702, 703}, {732, 733}};
+		/* the release's line tags; the prototype's were {672, 673}, {702, 703}, {732, 733} */
+		static const int lines[3][2] = {{723, 724}, {753, 754}, {789, 790}};
 
 		for (int n = 0; n < 3; n++)
 		{
+			/* release 0x46f4e0: new; "PRIORITY", looked for after N2 (0x304630 (release)) */
+			if (n == 2 && zrdr_findtag(stream, "PRIORITY") != NULL)
+				m_isPriority = true;
+
 			_zrdr* tag = zrdr_findtag(stream, tags[n]);
 
 			if (tag == NULL)
@@ -778,6 +841,18 @@ void CSnd::LoadCSnd(_zrdr* reader)
 
 		zrdr_findint(stream, "OFFSET1", &m_offset1, 1);
 		zrdr_findint(stream, "OFFSET2", &m_offset2, 1);
+
+		/* "LOOP" at 0x46f508 (release) has no data-map row */
+		if (zrdr_findtag(stream, "LOOP") != NULL)
+			m_isLooping = true;
+
+		/* release 0x46f510: new; "HQ" (0x3047a8 (release)) */
+		if (zrdr_findtag(stream, "HQ") != NULL)
+			m_isHQ = true;
+
+		/* release 0x46f518: new; "PD" (0x3047c4 (release)) */
+		if (zrdr_findtag(stream, "PD") != NULL)
+			m_playAfterDeath = true;
 	}
 
 	zrdr_findPNT2D(reader, "RANGE", &m_range);
@@ -787,7 +862,7 @@ void CSnd::LoadCSnd(_zrdr* reader)
 
 	if (subtitle != NULL)
 	{
-		m_subtitle = _strdup(subtitle, "zsnd_csnd.cpp", 760);
+		m_subtitle = _strdup(subtitle, "zsnd_csnd.cpp", 824); /* prototype 760 */
 		int len = strlen(m_subtitle);
 		int n = strlen(m_subtitle);
 		int i;
@@ -857,6 +932,7 @@ static void snd_show_subtitle(CSnd* sound)
 }
 
 /* @socom-skeleton stub PlaySoundVolPanPitch__4CSndFfiiP12CSndInstanceUi */
+/* release 0x303e50: deviating; a PRIORITY stream waits for PostTick while every stream is busy; Remove's new fourth argument false; StreamSoundVolPan's new argument false */
 CSndInstance * CSnd::PlaySoundVolPanPitch(float volume, int pan, int pitch, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2ecef0: a one-shot bank sound plays without an instance; others get one (the
@@ -879,7 +955,7 @@ CSndInstance * CSnd::PlaySoundVolPanPitch(float volume, int pan, int pitch, CSnd
 		return NULL;
 
 	if (m_type == SND_DEATH_DAMAGE)
-		CSndInstance::Remove(entity, true, true);
+		CSndInstance::Remove(entity, true, true, false);
 
 	if (m_isHeadsetStream && m_headsetstreamname != NULL && !theNetwork.m_bNetwork)
 	{
@@ -907,7 +983,17 @@ CSndInstance * CSnd::PlaySoundVolPanPitch(float volume, int pan, int pitch, CSnd
 
 	if (m_isStreamed)
 	{
-		if (StreamSoundVolPan((int)(1024.0f * volume * m_vol * CSndInstance::m_mastervol), pan, instance) == 0)
+		/* 0x304068 (release): every stream busy, a PRIORITY sound is played again by PostTick
+		 * (with its instance, at volume 1.0 and pan 0) */
+		if (m_num_streams_used >= m_max_num_vags && m_isPriority)
+		{
+			m_pendingSound = this;
+			m_pendingInstance = instance;
+			m_pendingPos = NULL;
+			return instance;
+		}
+
+		if (StreamSoundVolPan((int)(1024.0f * volume * m_vol * CSndInstance::m_mastervol), pan, instance, false) == 0)
 		{
 			if (instance != NULL)
 			{
@@ -926,6 +1012,7 @@ CSndInstance * CSnd::PlaySoundVolPanPitch(float volume, int pan, int pitch, CSnd
 }
 
 /* @socom-skeleton stub PlaySound3D__4CSndFPC6CPnt3DfiP12CSndInstanceUi */
+/* release 0x303a10: deviating; a PRIORITY stream waits for PostTick (with its position) while every stream is busy; Remove's new fourth argument false; StreamSoundVolPan's new argument true */
 CSndInstance * CSnd::PlaySound3D(const CPnt3D *pos, float volume, int pitch, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2ecaf0: volume from the distance to the listener (CalcVol over m_range), pan from
@@ -977,7 +1064,7 @@ CSndInstance * CSnd::PlaySound3D(const CPnt3D *pos, float volume, int pitch, CSn
 	snd_StartCaching();
 
 	if (m_type == SND_DEATH_DAMAGE)
-		CSndInstance::Remove(entity, true, true);
+		CSndInstance::Remove(entity, true, true, false);
 
 	if (m_isHeadsetStream && m_headsetstreamname != NULL && !theNetwork.m_bNetwork)
 	{
@@ -1008,7 +1095,17 @@ CSndInstance * CSnd::PlaySound3D(const CPnt3D *pos, float volume, int pitch, CSn
 
 	if (m_isStreamed)
 	{
-		if (StreamSoundVolPan((int)((f32)vol * m_vol * CSndInstance::m_mastervol), pan, instance) == 0)
+		/* 0x303d20 (release): every stream busy, a PRIORITY sound is played again by PostTick
+		 * at pos (the caller's pointer is kept) */
+		if (m_num_streams_used >= m_max_num_vags && m_isPriority)
+		{
+			m_pendingSound = this;
+			m_pendingInstance = instance;
+			m_pendingPos = pos;
+			return instance;
+		}
+
+		if (StreamSoundVolPan((int)((f32)vol * m_vol * CSndInstance::m_mastervol), pan, instance, true) == 0)
 		{
 			if (instance != NULL)
 			{
@@ -1027,6 +1124,7 @@ CSndInstance * CSnd::PlaySound3D(const CPnt3D *pos, float volume, int pitch, CSn
 }
 
 /* @socom-skeleton stub PlaySound__4CSndFbP12CSndInstanceUi */
+/* release 0x3039c0: deviating; source unchanged; m_isOneShot at +0x1e (was +0x1d) */
 CSndInstance * CSnd::PlaySound(bool oneshot, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2ecaa0: the virtual PlaySound with m_isOneShot set for this call */
@@ -1038,6 +1136,7 @@ CSndInstance * CSnd::PlaySound(bool oneshot, CSndInstance *instance, unsigned in
 }
 
 /* @socom-skeleton stub PlaySoundVol__4CSndFfbP12CSndInstanceUi */
+/* release 0x303970: deviating; source unchanged; m_isOneShot at +0x1e (was +0x1d) */
 CSndInstance * CSnd::PlaySoundVol(float volume, bool oneshot, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2eca50 */
@@ -1049,6 +1148,7 @@ CSndInstance * CSnd::PlaySoundVol(float volume, bool oneshot, CSndInstance *inst
 }
 
 /* @socom-skeleton stub PlaySound3D__4CSndFPC6CPnt3DbfiP12CSndInstanceUi */
+/* release 0x303920: deviating; source unchanged; m_isOneShot at +0x1e (was +0x1d) */
 CSndInstance * CSnd::PlaySound3D(const CPnt3D *pos, bool oneshot, float volume, int pitch, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2eca00 */
@@ -1060,6 +1160,7 @@ CSndInstance * CSnd::PlaySound3D(const CPnt3D *pos, bool oneshot, float volume, 
 }
 
 /* @socom-skeleton stub PlaySoundVolPanPitch__4CSndFfiibP12CSndInstanceUi */
+/* release 0x3038d0: deviating; source unchanged; m_isOneShot at +0x1e (was +0x1d) */
 CSndInstance * CSnd::PlaySoundVolPanPitch(float volume, int pan, int pitch, bool oneshot, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2ec9b0 */
@@ -1071,6 +1172,7 @@ CSndInstance * CSnd::PlaySoundVolPanPitch(float volume, int pan, int pitch, bool
 }
 
 /* @socom-skeleton stub CalcVolPan__4CSndFPC6CPnt3DfPiPi */
+/* release 0x303720: deviating; compiler only; sqrtf and fptosi inline (sqrt.s, cvt.w.s); m_range at the same offset */
 void CSnd::CalcVolPan(const CPnt3D *pos, float volume, int *vol, int *pan)
 {
 	/* 0x2ec7f0: as PlaySound3D's distance volume and pan (CalcVol inline) */
@@ -1106,6 +1208,7 @@ void CSnd::CalcVolPan(const CPnt3D *pos, float volume, int *vol, int *pan)
 }
 
 /* @socom-skeleton body CalcVol__4CSndFff */
+/* release 0x3036a0: deviating; compiler only; fptosi inline (cvt.w.s) */
 int CSnd::CalcVol(f32 dist, f32 volume)
 {
 	/* 0x2ec780: 1024 inside m_range.x, falling linearly to 0 at m_range.y */
@@ -1122,7 +1225,8 @@ int CSnd::CalcVol(f32 dist, f32 volume)
 }
 
 /* @socom-skeleton stub StreamSoundVolPan__4CSndFiiP12CSndInstance */
-int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance)
+/* release 0x303340: deviating; a fourth argument (stream flag 2); no dialog stream offline once the listener died; offsets from the archive's data area; HQ streams in group 6 duck groups 0-5; LOOP sets stream flag 4 */
+int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance, bool is3D)
 {
 	/* 0x2ec4f0: the N1/N2 VAGs (VPK for music) by their CD location in VAGSTORE.ZAR;
 	 * -1 when the stream was started, 0 when no stream was free or no VAG was found */
@@ -1144,6 +1248,10 @@ int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance)
 	if (m_num_streams_used >= m_max_num_vags)
 		return 0;
 
+	/* 0x3033cc (release): offline, no dialog stream while the listener is dead */
+	if (m_soundmode == SND_MODE_DIALOG && !g_bDialogEnabled && !theNetwork.m_bNetwork)
+		return 0;
+
 	if (m_stream1name != NULL)
 	{
 		sprintf(soundname, m_soundmode == SND_MODE_MUSIC ? "%s.VPK" : "%s.VAG", m_stream1name);
@@ -1155,7 +1263,7 @@ int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance)
 
 			if (key != NULL)
 			{
-				offset1 = key->GetOffset();
+				offset1 = m_vagArchive.m_data_start + key->GetOffset();
 				m_vagArchive.CloseKey(key);
 			}
 		}
@@ -1178,7 +1286,7 @@ int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance)
 
 			if (key != NULL)
 			{
-				offset2 = key->GetOffset();
+				offset2 = m_vagArchive.m_data_start + key->GetOffset();
 				m_vagArchive.CloseKey(key);
 			}
 		}
@@ -1198,15 +1306,35 @@ int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance)
 
 	if (m_soundmode == SND_MODE_MUSIC)
 		group = 1;
+	else if (m_isHQ)
+		group = 6; /* 0x303590 (release) */
 	else if (m_soundmode == SND_MODE_DIALOG)
 		group = 2;
 
-	snd_PlayVAGStreamByLoc_CB(loc1, loc2, offset1, offset2, volume, pan, group, 0, 0,
+	/* 0x3035b0 (release): the stream flags (the call's ninth argument, was 0) */
+	int flags = 0;
+
+	if (m_isLooping)
+		flags |= 4;
+
+	if (is3D)
+		flags |= 2;
+
+	/* 0x3035d0 (release): the first HQ stream ducks groups 0-5 to 0.6 "until released"
+	 * (time 1e9; ReleaseStreamGroupVolTemp ends it) */
+	if (m_isHQ && !m_streamDucked)
+	{
+		SetGroupVolTemp(1e9f, 0.6f, 0, 1, 2, 3, 4, 5, -1);
+		m_streamDucked = true;
+	}
+
+	snd_PlayVAGStreamByLoc_CB(loc1, loc2, offset1, offset2, volume, pan, group, 0, flags,
 		CSndInstance::PlaySoundCallback, (unsigned long)instance);
 	return -1;
 }
 
 /* @socom-skeleton body vagReadOffset__4CSndFPCcRUiRUi */
+/* release 0x3032b0: deviating; the offset counts from the archive's data area (CZAR::m_data_start + the key's offset, 0x30330c (release)) */
 bool CSnd::vagReadOffset(const char* name, u32& offset, u32& size)
 {
 	if (m_isDisabled)
@@ -1218,7 +1346,7 @@ bool CSnd::vagReadOffset(const char* name, u32& offset, u32& size)
 
 	if (key)
 	{
-		offset = key->GetOffset();
+		offset = m_vagArchive.m_data_start + key->GetOffset();
 		size = key->GetSize();
 		m_vagArchive.CloseKey(key);
 		return true;
@@ -1260,13 +1388,17 @@ void CSnd::UnloadAllSounds()
 }
 
 /* @socom-skeleton body PostTick__4CSndFfPv */
+/* release 0x302df0: deviating; the dialog flag set with the listener; the fade as TickGroupVolTemp (gradual restore, the 1e9 hold); a waiting PRIORITY stream played when a stream is free */
 bool CSnd::PostTick(f32 dT, void* buf)
 {
 	/* 0x2ec080 (task sound_post_tick 11.0): indoor reverb on/off, the inverse listener
 	   matrix, the group volume fade, the sound instances, the jukebox and (offline) the
 	   headset. The port body called itself here instead of CSndInstance::PostTick. */
 	if (!m_listenerIsValid)
+	{
 		m_listenerIsValid = true;
+		g_bDialogEnabled = true; /* 0x302e18 (release) */
+	}
 
 	if (m_listener != NULL)
 	{
@@ -1293,16 +1425,29 @@ bool CSnd::PostTick(f32 dT, void* buf)
 		Vu0MatrixInverseWithUniformScale(&m_listenermatrix, &m_listenermatrix);
 	}
 
-	if (!(m_fadetime <= 0.0f))
-	{
-		m_fadetime -= dT;
-
-		if (m_fadetime <= 0.0f)
-			ResetGroupVolTemp();
-	}
+	/* 0x302ebc (release): the group-volume fade as TickGroupVolTemp (inline there) */
+	TickGroupVolTemp(dT);
 
 	CSndInstance::PostTick(dT, buf);
 	CSndJukebox::Tick(dT);
+
+	/* 0x302f50 (release): a PRIORITY stream that found every stream busy plays now, if one
+	 * is free (through the virtual PlaySound3D or PlaySoundVolPanPitch, entity 255) */
+	if (m_num_streams_used < m_max_num_vags && m_pendingSound != NULL)
+	{
+		if (m_pendingPos != NULL)
+		{
+			m_pendingSound->PlaySound3D(m_pendingPos, 1.0f, 0, m_pendingInstance, 255);
+		}
+		else
+		{
+			m_pendingSound->PlaySoundVolPanPitch(1.0f, 0, 0, m_pendingInstance, 255);
+		}
+
+		m_pendingSound = NULL;
+		m_pendingInstance = NULL;
+		m_pendingPos = NULL;
+	}
 
 	if (!theNetwork.m_bNetwork)
 		static_cast<Headset*>(Headset::ftsGetHeadset())->Tick(dT);
@@ -1311,11 +1456,13 @@ bool CSnd::PostTick(f32 dT, void* buf)
 }
 
 /* @socom-skeleton stub OnListenerDeath__4CSndFv */
+/* release 0x302dc0: deviating; then the dialog flag 0x48cf18 (release) is cleared */
 void CSnd::OnListenerDeath()
 {
 	/* 0x2ec050 */
 	CSndJukebox::FadeOut();
 	CSndInstance::StopAllSounds(SND_MODE_DIALOG);
+	g_bDialogEnabled = false;
 }
 
 /* @socom-skeleton stub PlayErrorSound__4CSndFv */
@@ -1343,6 +1490,7 @@ void CSnd::WaitForCDRead()
 }
 
 /* @socom-skeleton stub SetReverbDepth__4CSndFPCf */
+/* release 0x302cc0: deviating; compiler only; fptosi inline (cvt.w.s) */
 void CSnd::SetReverbDepth(const float *depth)
 {
 	/* 0x2ebf40: 0..1 of 0x7fff; default 10922 (1/3) */
@@ -1350,6 +1498,7 @@ void CSnd::SetReverbDepth(const float *depth)
 }
 
 /* @socom-skeleton stub SetReverbSeconds__4CSndFPCf */
+/* release 0x302c90: deviating; compiler only; fptosi inline (cvt.w.s) */
 void CSnd::SetReverbSeconds(const float *seconds)
 {
 	/* 0x2ebf00: in 1/240 s; default 1 s */
@@ -1357,6 +1506,7 @@ void CSnd::SetReverbSeconds(const float *seconds)
 }
 
 /* @socom-skeleton stub SetGroupVol__4CSndFif */
+/* release 0x302c60: deviating; compiler only; fptosi inline (cvt.w.s), the call a tail jump */
 void CSnd::SetGroupVol(int group, float volume)
 {
 	/* 0x2ebec0 */
@@ -1364,6 +1514,7 @@ void CSnd::SetGroupVol(int group, float volume)
 }
 
 /* @socom-skeleton stub SetGroupVolTemp__4CSndFffiiiiiii */
+/* release 0x302ab0: deviating; a fade still being restored is finished first (ResetGroupVolTemp(0) with m_fadeRestore 1); the faded volumes kept in m_fade_newvol; m_fadeRestore 0 */
 void CSnd::SetGroupVolTemp(float time, float pct, int g0, int g1, int g2, int g3, int g4, int g5, int g6)
 {
 	/* 0x2ebdb0: scale up to seven volume groups (-1 = unused) for a time; a call during
@@ -1376,10 +1527,18 @@ void CSnd::SetGroupVolTemp(float time, float pct, int g0, int g1, int g2, int g3
 		return;
 	}
 
+	/* 0x302b3c (release) */
+	if (m_fadeRestore < 1.0f)
+	{
+		m_fadeRestore = 1.0f;
+		ResetGroupVolTemp(0.0f);
+	}
+
 	m_fadegroup[0] = g0;
 	m_fadepct = pct;
 	m_fadegroup[1] = g1;
 	m_fadetime = time;
+	m_fadeRestore = 0.0f;
 	m_fadegroup[2] = g2;
 	m_fadegroup[3] = g3;
 	m_fadegroup[4] = g4;
@@ -1391,24 +1550,88 @@ void CSnd::SetGroupVolTemp(float time, float pct, int g0, int g1, int g2, int g3
 		if (m_fadegroup[i] == -1)
 			continue;
 
-		m_fade_oldvol[i] = snd_GetMasterVolume(m_fadegroup[i]);
-		snd_SetMasterVolume(m_fadegroup[i], (int)((f32)m_fade_oldvol[i] * m_fadepct));
+		int volume = snd_GetMasterVolume(m_fadegroup[i]);
+		m_fade_newvol[i] = (int)((f32)volume * m_fadepct);
+		m_fade_oldvol[i] = volume;
+		snd_SetMasterVolume(m_fadegroup[i], m_fade_newvol[i]);
+	}
+}
+
+/* release 0x302a20: new; name: the user's decision, row 173 */
+void CSnd::TickGroupVolTemp(float dT)
+{
+	/* the fade time runs down (1e9 holds until ReleaseStreamGroupVolTemp); once it has run
+	 * out the faded volumes come back over 5 s (ResetGroupVolTemp). Caller CMenuState::Tick
+	 * (0x395c94 (release)); PostTick has the same code inline (0x302ebc (release)) */
+	if (m_fadetime > 0.0f && m_fadetime != 1e9f)
+	{
+		m_fadetime -= dT;
+	}
+	else if (m_fadeRestore < 1.0f && m_fadetime <= 0.0f)
+	{
+		ResetGroupVolTemp(dT);
 	}
 }
 
 /* @socom-skeleton stub ResetGroupVolTemp__4CSndFv */
-void CSnd::ResetGroupVolTemp()
+/* release 0x3028d0: deviating; a time step argument: the volumes go back from the faded to the saved ones over 5 s (m_fadeRestore += dT / 5), the groups are freed when they are back */
+void CSnd::ResetGroupVolTemp(float dT)
 {
 	/* 0x2ebd20 */
+	m_fadeRestore += dT / 5.0f;
+
+	if (!(m_fadeRestore <= 1.0f))
+		m_fadeRestore = 1.0f;
+
 	for (int i = 0; i < 7; i++)
 	{
 		if (m_fadegroup[i] != -1)
 		{
-			snd_SetMasterVolume(m_fadegroup[i], m_fade_oldvol[i]);
-			m_fadegroup[i] = -1;
+			/* 0x302930 (release): (old - new) x restore + new, through /1024 and x1024 */
+			f32 volume = (f32)(m_fade_oldvol[i] - m_fade_newvol[i]) * m_fadeRestore + (f32)m_fade_newvol[i];
+			snd_SetMasterVolume(m_fadegroup[i], (int)(1024.0f * (volume / 1024.0f)));
 		}
 	}
 
-	m_fadepct = 0.0f;
-	m_fadetime = 0.0f;
+	if (!(m_fadeRestore < 1.0f))
+	{
+		m_fadegroup[0] = -1;
+		m_fadepct = 0.0f;
+		m_fadegroup[1] = -1;
+		m_fadetime = 0.0f;
+		m_fadegroup[2] = -1;
+		m_fadegroup[3] = -1;
+		m_fadegroup[4] = -1;
+		m_fadegroup[5] = -1;
+		m_fadegroup[6] = -1;
+	}
+}
+
+/* release 0x302870: new; guess: the name StopGroupVolTemp (new-function-names.md row 231, not decided) */
+void CSnd::StopGroupVolTemp()
+{
+	/* the volumes back at once while a fade runs (a 1e9 hold included): m_fadeRestore 1 and
+	 * ResetGroupVolTemp(0.01). The release tests 1e9 only when the time is <= 0 (0x30288c
+	 * (release)), so that test never fires; kept as the release has it. Caller
+	 * CSndInstance::StopAllSounds (0x306348 (release)) */
+	if (m_fadetime > 0.0f || m_fadetime == 1e9f)
+	{
+		m_fadeRestore = 1.0f;
+		ResetGroupVolTemp(0.01f);
+	}
+}
+
+/* release 0x302820: new; guess: the name CSnd::ReleaseStreamGroupVolTemp (new-function-names-guesses.md row 464, not decided; the sheet proposes fn_00302820) */
+void CSnd::ReleaseStreamGroupVolTemp()
+{
+	/* ends an HQ stream's ducking: the 1e9 hold becomes 0.01 s, so that the fade runs out
+	 * and the volumes come back. Caller CSndInstance::ReleaseSoundInstance (0x306f2c
+	 * (release)), when no other instance of an HQ sound is left */
+	if (m_streamDucked)
+	{
+		m_streamDucked = false;
+
+		if (m_fadetime == 1e9f)
+			m_fadetime = 0.01f;
+	}
 }

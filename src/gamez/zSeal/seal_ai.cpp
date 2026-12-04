@@ -1740,7 +1740,7 @@ void CSealCtrlAi::OnSetHealth(float health, float old)
 	 * entity) and plays its hurt sound (0x39); the compare as the ELF has it (c.le.s 0x269bb8) */
 	if (!(old <= health))
 	{
-		CSndInstance::Remove(m_entity->m_id, true, true);
+		CSndInstance::Remove(m_entity->m_id, true, true, false); /* the fourth argument zSound's (0x273c2c (release)) */
 		PlayAiSound((CHARACTER_SOUND)58); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 0x39 */
 	}
 }
@@ -1774,7 +1774,7 @@ void CSealCtrlAi::OnDeath()
 	m_throttle[1] = 0.0f;
 	m_throttle[2] = 0.0f;
 	m_throttle[0] = 0.0f;
-	CSndInstance::Remove(seal->m_id, true, true);
+	CSndInstance::Remove(seal->m_id, true, true, true); /* the fourth argument zSound's: every sound of the seal (0x273980 (release)) */
 
 	switch ((int)seal->m_deathType)
 	{

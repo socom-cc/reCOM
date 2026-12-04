@@ -96,12 +96,11 @@ void HeadsetAudioShutdown()
 }
 
 /* port: a line that plays even after StopCurrent (m_allLines clear): a death-damage line or
- * one with CSnd +0x21 (release) set. guess: +0x21 is m_isOneShot (CSnd's members from
- * m_isStreamed on moved by 4 in the release: m_type +0x20 -> +0x24, m_headsetstreamname
- * +0x2c -> +0x30; zSound's layout) */
+ * one with CSnd +0x21 (release) set: the ST block's new PD flag, m_playAfterDeath (zSound's
+ * layout: LoadCSnd 0x3047d4 (release); was taken here as m_isOneShot, which is +0x1e) */
 static inline bool PlaysAfterStop(const CSnd *sound)
 {
-	return sound->m_type == SND_DEATH_DAMAGE || sound->m_isOneShot;
+	return sound->m_type == SND_DEATH_DAMAGE || sound->m_playAfterDeath;
 }
 
 /* @socom-skeleton body ftsGetHeadset__7HeadsetFv */
@@ -513,7 +512,7 @@ void Headset::DisconnectedTick(float)
 	if (m_instance == NULL)
 		return;
 
-	if (m_sound->StreamSoundVolPan(m_volume, 0, m_instance) != 0)
+	if (m_sound->StreamSoundVolPan(m_volume, 0, m_instance, false) != 0) /* the new fourth argument: false (0x30a22c (release)) */
 	{
 		m_state = 1;
 #ifdef SOCOM_PORT

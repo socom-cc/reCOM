@@ -372,18 +372,19 @@ bool CMenuState::Init()
 /* release: removed; its only caller process_arguments reads only -m in the release (m_skip stays 0) */
 
 /* @socom-skeleton body Tick__10CMenuStateFf */
-/* release 0x395c60: deviating; the sound groups' volume fade ticked (waits for zSound); the relocator's new word cleared after each Load (waits for zUI) */
+/* release 0x395c60: deviating; the sound groups' volume fade ticked (CSnd::TickGroupVolTemp); the relocator's new word cleared after each Load (waits for zUI) */
 bool CMenuState::Tick(f32 dT)
 {
 	/* 0x379240. 0x395c60 (release): after the sound instances' tick, 0x302a20 (release)
-	 * counts the group-volume fade down (zSound's new CSnd function
-	 * TickGroupVolTemp; name: the user's decision, row 173), not written yet: the call waits.
+	 * counts the group-volume fade down (CSnd::TickGroupVolTemp, zSound; name: the user's
+	 * decision, row 173).
 	 * After each of the two texture-buffer loads the release clears a new word of
 	 * g_relocDblBuf (+0x1c, 0x395d20 / 0x395dbc (release); CDblBufTextureRelocator is zUI's
 	 * and its PreGetSprPacket, the reader, is not written yet): the stores wait too. */
 	m_menu->TickMPEG();
 	CInput::Tick(dT);
 	CSndInstance::PostTick(dT, NULL);
+	CSnd::TickGroupVolTemp(dT);
 	m_menu->Tick(dT);
 
 	/* The backplane goes first, as an orthographic UI node. */

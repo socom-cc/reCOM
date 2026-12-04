@@ -140,8 +140,8 @@ the header.
 | 0x1f1770 | 0x1efbf0 | `CEntity::UpdateTargetList` | CTarget::Update inline (cached positions, no NULL test); UpdateAiMapLoc slot +0x48 | the inline Update |
 | 0x1f1f70 | 0x1f0380 | `CEntity::OnUpdateTargetList` | its three inline updates the same way (no 1e6 branch) | the lambda calls the inline Update |
 | 0x1f2350 | 0x1f0930 | `CEntity::ReplaceTargetList` | the same inline update: no NULL test of the new entity (DoRecycleEntity always passes the placeholder) | calls the inline Update |
-| 0x250520 | 0x24c4c0 | `CPickup::CleanupAmmoPickup` | through two new CZAmmoPickupInstance members (0x336e90, 0x337020 (release)): entries whose count is 0 leave the three vectors (was: those without weapon and ammo), and the box goes when no entry with a count is left | the two members' bodies written inline (zWeapon's, not written yet) |
-| 0x250ea0 | 0x24ccb0 | `CPickup::Destroy` | an ammo box: its record's new +0x24 (0x336e70 (release), CZAnim) is read before the record is deleted and stopped (`CZAnim::Stop`, 0x2510b4 (release)) once the node left its parent; the layout | a stated stand-in: the stop is a comment (the member is zWeapon's); the bomb branch calls DestroyMPBombNode (inline in the release) |
+| 0x250520 | 0x24c4c0 | `CPickup::CleanupAmmoPickup` | through two new CZAmmoPickupInstance members (0x336e90, 0x337020 (release)): entries whose count is 0 leave the three vectors (was: those without weapon and ammo), and the box goes when no entry with a count is left | calls Compact and GetNumEntries (done with zWeapon, 2026-12-03; were written inline) |
+| 0x250ea0 | 0x24ccb0 | `CPickup::Destroy` | an ammo box: its record's new +0x24 (0x336e70 (release), CZAnim) is read before the record is deleted and stopped (`CZAnim::Stop`, 0x2510b4 (release)) once the node left its parent; the layout | as the release (the box's "drop_item" animation through GetDropAnim and its Stop: done with zWeapon, 2026-12-03); the bomb branch calls DestroyMPBombNode (inline in the release) |
 | 0x251420 | 0x24d200 | `CPickup::NetworkCreate` | tests `m_isOpen` itself first (`lbu -28008($gp)` 0x251430 (release)) and returns NULL when closed; NULL-tests Create's result (0x251458 (release)) and then skips the net id and the IsNetIdUsed loop (the prototype, 0x24d228 .. 0x24d3a4, wrote the net id through its pointer even when closed); Create is called (the prototype had it inline: compiler); the net id at +0x10 | so (the prototype's quirk, writing through NULL, is gone) |
 | 0x2511f0 | 0x24cfe0 | `CPickup::Create` | `new` 32 bytes; `m_timer` = 9999999 after the net id; the layout | so |
 | 0x251550 | 0x24d4a0 | `CPickup::Close` | the GetMPBomb / Destroy(bomb) branch is gone (it searched the emptied list: dead in the prototype too); the bare bomb node deleted | DestroyMPBombNode() |
@@ -230,6 +230,10 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   at +0x24, which Destroy stops at 0x2510b4 (release); the name sheet's proposal `GetOwner`
   misdescribes it), 0x336e90 (guess Compact) and 0x337020 (guess GetNumEntries): when written,
   Destroy's anim stop (now a comment) and CleanupAmmoPickup's inline bodies become those calls.
+  Done with zWeapon, 2026-12-03 (stage4-zWeapon.md): +0x24 is the box's running "drop_item"
+  animation instance (`m_drop_anim`, set by DropAmmo); Destroy reads it through GetDropAnim
+  (guess: the name; the sheet proposed GetOwner) and stops it, CleanupAmmoPickup calls Compact
+  and GetNumEntries.
 - **gamez/zInput**: CRemoteCtrl::PreTick's refresh call (above) is in; the rest of its release
   changes (it reads the cache at 0x2e04d0, the jump through TeleportTo) are zInput's. Done with
   zInput, 2026-11-29 (stage4-zInput.md): the call marked with the function, the jump through
@@ -254,7 +258,7 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   lists differently (the reversed CRobin test).
 - An ammo box now goes when no entry has rounds left (was: when no entry had a weapon and ammo).
 - A target update no longer survives a NULL entity (none is passed in the release's flow).
-- An ammo box's animation is not stopped on Destroy until zWeapon adds the member.
+- An ammo box's animation is stopped on Destroy (zWeapon, 2026-12-03).
 
 ## Corrected on the way, not release changes
 

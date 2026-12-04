@@ -44,11 +44,13 @@ static CSnd* snd_group_pick(CSndGroup* group)
 }
 
 /* port: no skeleton fence; __dt__9CSndGroupFv (0x2f0350): the two vectors, then CSnd's destructor */
+/* release 0x3072b0: deviating; source unchanged; the two vectors 4 bytes further (CSnd's layout) */
 CSndGroup::~CSndGroup()
 {
 }
 
 /* @socom-skeleton stub PlaySound__9CSndGroupFP12CSndInstanceUi */
+/* release 0x307e40: deviating; source unchanged; the group's members 4 bytes further (CSnd's layout) */
 CSndInstance* CSndGroup::PlaySound(CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2f0e70 */
@@ -64,6 +66,7 @@ CSndInstance* CSndGroup::PlaySound(CSndInstance *instance, unsigned int entity)
 }
 
 /* @socom-skeleton stub PlaySoundVol__9CSndGroupFfP12CSndInstanceUi */
+/* release 0x307ce0: deviating; source unchanged; the group's members 4 bytes further (CSnd's layout) */
 CSndInstance* CSndGroup::PlaySoundVol(float volume, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2f0d10 */
@@ -79,6 +82,7 @@ CSndInstance* CSndGroup::PlaySoundVol(float volume, CSndInstance *instance, unsi
 }
 
 /* @socom-skeleton stub PlaySound3D__9CSndGroupFPC6CPnt3DfiP12CSndInstanceUi */
+/* release 0x307b60: deviating; source unchanged; the group's members 4 bytes further (CSnd's layout) */
 CSndInstance* CSndGroup::PlaySound3D(const CPnt3D *pos, float volume, int pitch, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2f0b90 */
@@ -94,6 +98,7 @@ CSndInstance* CSndGroup::PlaySound3D(const CPnt3D *pos, float volume, int pitch,
 }
 
 /* @socom-skeleton stub PlaySoundVolPanPitch__9CSndGroupFfiiP12CSndInstanceUi */
+/* release 0x3079e0: deviating; source unchanged; the group's members 4 bytes further (CSnd's layout) */
 CSndInstance* CSndGroup::PlaySoundVolPanPitch(float volume, int pan, int pitch, CSndInstance *instance, unsigned int entity)
 {
 	/* 0x2f0a10 */
@@ -109,6 +114,7 @@ CSndInstance* CSndGroup::PlaySoundVolPanPitch(float volume, int pan, int pitch, 
 }
 
 /* @socom-skeleton stub LoadSoundGroups__9CSndGroupFv */
+/* release 0x307800: deviating; source unchanged; operator new(100) (was 96) and the members 4 bytes further (CSnd's layout) */
 void CSndGroup::LoadSoundGroups()
 {
 	/* 0x2f0830: sounds.rdr GROUPS, one CSndGroup per entry */
@@ -138,6 +144,7 @@ void CSndGroup::LoadSoundGroups()
 }
 
 /* @socom-skeleton stub LoadCSndGroup__9CSndGroupFP5_zrdr */
+/* release 0x307570: deviating; source unchanged; the group's members 4 bytes further (CSnd's layout) */
 void CSndGroup::LoadCSndGroup(_zrdr *reader)
 {
 	/* 0x2f05a0: ('NAME' DYNAMIC_WEIGHTS (w) ENTRIES (('SND_X' [WEIGHT (w)]) ...)) */
@@ -185,6 +192,7 @@ void CSndGroup::LoadCSndGroup(_zrdr *reader)
 }
 
 /* @socom-skeleton stub NormalizeWeights__9CSndGroupFv */
+/* release 0x3073c0: deviating; source unchanged; m_weights 4 bytes further (CSnd's layout) */
 void CSndGroup::NormalizeWeights()
 {
 	/* 0x2f03f0: weights summing to 1; all equal when they sum to 0 */
@@ -211,4 +219,13 @@ void CSndGroup::NormalizeWeights()
 		for (u32 i = 0; i < m_weights.size(); i++)
 			m_weights[i] = m_weights[i] * scale;
 	}
+}
+
+/* release 0x307350: new; name: the user's decision, row 174 */
+void CSndGroup::EnableDialog()
+{
+	/* the override of CSnd's new slot +0x2c: every member sound gets it (m_sounds, +0x48 in
+	 * the release) */
+	for (std::vector<CSnd*>::iterator it = m_sounds.begin(); it != m_sounds.end(); ++it)
+		(*it)->EnableDialog();
 }

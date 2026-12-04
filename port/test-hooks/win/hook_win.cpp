@@ -353,7 +353,8 @@ int val(const char *name)
 /* TEST STAND-IN for the unwritten C4 placement (CZKit::TickExplosives' placement branch, the
  * kit worker's): the M67s the player throws at the weapon crates carry the C4 ammo record
  * (explosion 18, radius 15.25) instead of the frag's (10 < the crates' shield 11). The crates'
- * WEAPON_HIT anims then run from the real blast (HandleDetonateExplosion -> CZAnimEx::OnWeaponHit). */
+ * WEAPON_HIT anims then run from the real blast (the proximity hits one per tick:
+ * CZProjectile::PostTick -> CZAnimEx::OnWeaponHit; HandleDetonateExplosion is gone in the release). */
 void c4_standin(CZSealBody *player)
 {
     CZProjectileList *list = CZWeapon::m_pProjectilelist;

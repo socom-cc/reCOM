@@ -27,7 +27,7 @@ comparison to separate compiler-only diffs, the release Ghidra program read-only
 | +0x38 | +0x34 | m_instance | moved |
 
 CSnd (zSound): m_type is at +0x24 (was +0x20), m_headsetstreamname +0x30 (was +0x2c); the byte
-+0x21 the headset tests is taken as `m_isOneShot` (guess).
++0x21 the headset tests was taken as `m_isOneShot` (guess); settled by zSound: it is the ST block's new PD flag, `m_playAfterDeath` (LoadCSnd 0x3047d4 (release)), and `m_isOneShot` is +0x1e.
 
 ### OrdersMenu (hud.h, Apps/FTS/hud): `Disable(bool)` (compile-only declaration change).
 
@@ -72,7 +72,7 @@ CSnd (zSound): m_type is at +0x24 (was +0x20), m_headsetstreamname +0x30 (was +0
 |---|---|---|
 | 0x173940 | `C2D::SetNode` (guess, row 4) | inline in ztwod.h (zTwoD); comment mark in orders.cpp |
 | 0x309c50 | `Headset::StopCurrent` (guess) | headset.cpp: m_allLines cleared, the current line stopped unless it may play |
-| 0x30aa90 | `Headset::OpenStream` (guess) | headset.cpp; caller CSnd::Open (zSound, not written yet) |
+| 0x30aa90 | `Headset::OpenStream` (guess) | headset.cpp; caller CSnd::Open (zSound, written 2026-12-03) |
 | 0x30ab10 | `Headset::FindDevice` (guess, static) | headset.cpp: lgAudEnumerate over the devices for a mono 16-bit 11025 Hz format |
 | 0x309a60 | `Headset::Flush` (guess; not in approved-names.tsv) | headset.cpp, the map's settled owner |
 | 0x30ad00, 0x30ad30 | HeadsetAudioShutdown / Init | headset.cpp (the map's settled owner), marks there |

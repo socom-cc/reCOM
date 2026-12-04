@@ -217,11 +217,24 @@ int snd_StartSoundSystem(void)
     return r;
 }
 
-/* 0x2eb7c0 */
+/* 0x2eb7c0. The release's (0x302220 (release), SCUS_971.34) first sends what is queued (FlushCache(0)
+ * between the tries), and after the stop command waits until neither RPC client is busy. */
 int snd_StopSoundSystem(void)
 {
-    int r = snd_SendIOPCommandAndWait(1, 0, NULL);
+    int r;
+
+    while (snd_FlushSoundCommands())
+        FlushCache(0);
+
+    r = snd_SendIOPCommandAndWait(1, 0, NULL);
     gStreamingInited = 0;
+
+    while (sceSifCheckStatRpc(&gSLClientLoaderData))
+        FlushCache(0);
+
+    while (sceSifCheckStatRpc(&gSLClientData))
+        FlushCache(0);
+
     return r;
 }
 
@@ -712,6 +725,41 @@ void snd_ContinueSound(unsigned int handle)
 void snd_StopSound(unsigned int handle)
 {
     snd_SendIOPCommandNoWait(21, 4, (char *)&handle, NULL, 0);
+}
+
+/* release 0x301b00 (new in the release's 989snd): pause every sound of the groups (bit mask;
+ * CSndInstance::PauseAllSounds passes -1). guess: the name; command 22 as the release sends it */
+void snd_PauseAllSoundsInGroup(unsigned int groups)
+{
+    snd_SendIOPCommandNoWait(22, 4, (char *)&groups, NULL, 0);
+}
+
+/* release 0x301ad0: continue them (CSndInstance::ResumeAllSounds). guess: the name; command 23 */
+void snd_ContinueAllSoundsInGroup(unsigned int groups)
+{
+    snd_SendIOPCommandNoWait(23, 4, (char *)&groups, NULL, 0);
+}
+
+/* release 0x301b30: stop every sound (CSndInstance::StopAllSounds, UIStopAllSounds). guess: the
+ * name; command 24 without data */
+void snd_StopAllSounds(void)
+{
+    snd_SendIOPCommandNoWait(24, 0, NULL, NULL, 0);
+}
+
+/* release 0x300d10: five words, command 80 (IOPRebootHandler sends (3, 0, 0, 0, 0) before an IOP
+ * reboot). guess: the name and the words' meaning; whether the disc's 989SND.IRX knows the
+ * command is not checked (stage 5) */
+void snd_SetReverbEx(int core, int type, int depth, int delay, int feedback)
+{
+    int data[5];
+
+    data[0] = core;
+    data[1] = type;
+    data[2] = depth;
+    data[3] = delay;
+    data[4] = feedback;
+    snd_SendIOPCommandNoWait(80, 20, (char *)data, NULL, 0);
 }
 
 /* 0x2eb2e0 */

@@ -34,11 +34,127 @@
 #include "gamez/zNode/node_world.h" /* CWorld::m_scale (ZWepReader::Read) */
 #include "gamez/zNetwork/znet.h" /* theNetwork (Clear) */
 #include "gamez/zEntity/zentity.h" /* CPickup::Destroy */
+#include "gamez/zSeal/zseal.h" /* CZAmmoPickupInstance (its release members are here) */
 #include <string.h>
 #include <stdio.h>
 /* @socom-skeleton decl forward */
 class PlacedExplosive;
 /* @socom-skeleton end forward */
+
+/* release 0x337320: new */
+CZAmmoPickupInstance::CZAmmoPickupInstance()
+{
+	/* name: the user's decision, row 217. Three empty vectors, no drop animation; built by
+	 * ftsFixupAiMap, CreateNetAmmoPickup and DropAmmo after new(40) (the prototype filled the
+	 * 36-byte record inline) */
+	m_drop_anim = NULL;
+}
+
+/* release 0x337280: new */
+void CZAmmoPickupInstance::AddEntry(CZFTSWeapon *weapon, CZAmmo *ammo, s32 count)
+{
+	/* name: the user's decision, row 216. One entry appended to the three vectors */
+	m_weapons.insert(m_weapons.end(), weapon);
+	m_ammo.insert(m_ammo.end(), ammo);
+	m_counts.insert(m_counts.end(), count);
+}
+
+/* release 0x337180: new */
+void CZAmmoPickupInstance::SetEntry(int i, CZFTSWeapon *weapon, CZAmmo *ammo, s32 count)
+{
+	/* guess: the name (name sheet -2, row 439). CZKit::PickupAmmo: entry i written. ELF quirk
+	 * kept: the bound is the number of entries with a count (GetNumEntries, inline), and i
+	 * equal to it passes */
+	if (GetNumEntries() < i)
+		return;
+
+	m_weapons[i] = weapon;
+	m_ammo[i] = ammo;
+	m_counts[i] = count;
+}
+
+/* release 0x337060: new */
+bool CZAmmoPickupInstance::GetEntry(int i, CZFTSWeapon **weapon, CZAmmo **ammo, s32 *count)
+{
+	/* guess: the name (name sheet -2, row 438). Entry i copied out; false past the entries.
+	 * ELF quirk kept: the bound as in SetEntry */
+	if (GetNumEntries() < i)
+		return false;
+
+	*weapon = m_weapons[i];
+	*ammo = m_ammo[i];
+	*count = m_counts[i];
+	return true;
+}
+
+/* release 0x337020: new */
+int CZAmmoPickupInstance::GetNumEntries()
+{
+	/* guess: the name (name sheet -2, row 437). The entries whose count is not 0 */
+	s32 count = 0;
+
+	for (std::vector<s32>::iterator it = m_counts.begin(); it != m_counts.end(); ++it)
+	{
+		if (*it != 0)
+			count++;
+	}
+
+	return count;
+}
+
+/* release 0x336f40: new */
+void CZAmmoPickupInstance::ClearEntry(int i)
+{
+	/* guess: the name (name sheet -2, row 436). CZSealBody::HandlePickupAck: entry i zeroed in
+	 * the three vectors. ELF quirk kept: the bound as in SetEntry */
+	if (GetNumEntries() < i)
+		return;
+
+	m_counts[i] = 0;
+	m_ammo[i] = NULL;
+	m_weapons[i] = NULL;
+}
+
+/* release 0x336e90: new */
+void CZAmmoPickupInstance::Compact()
+{
+	/* name: the user's decision, row 215. CPickup::CleanupAmmoPickup: the entries whose
+	 * count is 0 leave the three vectors in step */
+	std::vector<CZFTSWeapon*>::iterator weapon = m_weapons.begin();
+	std::vector<CZAmmo*>::iterator ammo = m_ammo.begin();
+	std::vector<s32>::iterator count = m_counts.begin();
+
+	while (weapon != m_weapons.end())
+	{
+		if (*count == 0)
+		{
+			weapon = m_weapons.erase(weapon);
+			ammo = m_ammo.erase(ammo);
+			count = m_counts.erase(count);
+		}
+		else
+		{
+			++weapon;
+			++ammo;
+			++count;
+		}
+	}
+}
+
+/* release 0x336e80: new; guess: the name (the name sheet -2, row 435, proposes SetOwner; the member is the box's "drop_item" animation instance, which DropAmmo stores here) */
+void CZAmmoPickupInstance::SetDropAnim(CZAnim *anim)
+{
+	/* CZSealBody::DropAmmo: the instance ActivateArg(1, 3, the pickup's node, 0) returned
+	 * for the static "drop_item" anim (0x29a47c..0x29a488 (release)) */
+	m_drop_anim = anim;
+}
+
+/* release 0x336e70: new; guess: the name (the name sheet -2, row 434, proposes GetOwner; the member is the drop animation instance, which CPickup::Destroy stops) */
+CZAnim * CZAmmoPickupInstance::GetDropAnim()
+{
+	/* CPickup::Destroy (0x25100c (release)) */
+	return m_drop_anim;
+}
 
 /* @socom-skeleton stub __ct__10ZWepReaderFv */
 ZWepReader::ZWepReader()
@@ -53,6 +169,7 @@ ZWepReader::~ZWepReader()
 }
 
 /* @socom-skeleton body Read__10ZWepReaderFRQ23zar4CZARP12CZWeaponListP10CZAmmoList */
+/* release 0x335d80: deviating; two new stance keys after "FRKRD(%d)": "KC(%d)" (an int, CTargetMods::SetKickCount) and "KES(%d)" (a float, SetKickEndScale); CZFTSWeapon is 484 bytes (new) and its m_type at +0x1d4 (the layout) */
 bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *ammo)
 {
 	/* 0x31b920 (CZWeapon::Init, run/zweapon.zar): version 1, then the Ammunition key (AMMO%d
@@ -329,6 +446,18 @@ bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *amm
 				if (archive.Fetch(mod, &fval))
 					mods->SetFireRifle_KickRandomDist(fval);
 
+				/* release 0x470e50: new; the "KC(%d)" key */
+				sprintf(mod, "KC(%d)", stance);
+
+				if (archive.Fetch(mod, &ival))
+					mods->SetKickCount(ival);
+
+				/* release 0x470e58: new; the "KES(%d)" key */
+				sprintf(mod, "KES(%d)", stance);
+
+				if (archive.Fetch(mod, &fval))
+					mods->SetKickEndScale(fval);
+
 				sprintf(mod, "WR(%d)", stance);
 
 				if (archive.Fetch(mod, &fval))
@@ -408,6 +537,7 @@ CZProjectileList::~CZProjectileList()
 }
 
 /* @socom-skeleton stub Init__16CZProjectileListFv */
+/* release 0x3358e0: deviating; source unchanged; the array of 184-byte projectiles (__construct_new_array, the layout) */
 void CZProjectileList::Init()
 {
 	/* 0x31b480: the projectiles (each with an inactive XRef node as its instance), 60 direct
@@ -453,6 +583,7 @@ void CZProjectileList::Init()
 }
 
 /* @socom-skeleton stub Clear__16CZProjectileListFv */
+/* release 0x335720: deviating; every placed explosive goes (was: in a network game only the local ones), its weapon name read first (the release's debug output compiled out, its argument kept); the array stride 184 (the layout) */
 void CZProjectileList::Clear()
 {
 	/* 0x31b2a0 (CZWeapon::Close): the placed explosives (in a network game only the local
@@ -463,19 +594,12 @@ void CZProjectileList::Clear()
 	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end();)
 	{
 		CZProjectile *explosive = *it;
-
-		if (!theNetwork.m_bNetwork || explosive->m_isplayer)
-		{
-			explosive->m_grenadestate = GRENADE_STATE::REMOVE;
-			explosive->ReportGrenadeStatus();
-			CPickup::Destroy(explosive->m_pickup);
-			delete (PlacedExplosive *)explosive;
-			it = m_explosives.erase(it);
-		}
-		else
-		{
-			++it;
-		}
+		explosive->m_weapon->GetName();
+		explosive->m_grenadestate = GRENADE_STATE::REMOVE;
+		explosive->ReportGrenadeStatus();
+		CPickup::Destroy(explosive->m_pickup);
+		delete (PlacedExplosive *)explosive;
+		it = m_explosives.erase(it);
 	}
 
 	std::vector<CZProjectile*>().swap(m_explosives);
@@ -507,6 +631,7 @@ void CZProjectileList::Clear()
 }
 
 /* @socom-skeleton stub Clear__16CZProjectileListFi */
+/* release 0x335570: deviating; a placed explosive's weapon name is read first (the release's debug output compiled out, its argument kept); a live projectile is set to be removed (SetProjectileState, not forced) before its report; the layout */
 void CZProjectileList::Clear(int shooter)
 {
 	/* 0x31b110 (a network player leaving): Clear() for one shooter's placed explosives and
@@ -520,6 +645,7 @@ void CZProjectileList::Clear(int shooter)
 
 		if ((s32)explosive->m_shooterID == shooter)
 		{
+			explosive->m_weapon->GetName();
 			explosive->m_grenadestate = GRENADE_STATE::REMOVE;
 			explosive->ReportGrenadeStatus();
 			CPickup::Destroy(explosive->m_pickup);
@@ -542,6 +668,7 @@ void CZProjectileList::Clear(int shooter)
 		if (m_used[i] == 1 && (s32)m_projectiles[i].m_shooterID == shooter)
 		{
 			m_projectiles[i].m_grenadestate = GRENADE_STATE::REMOVE;
+			m_projectiles[i].SetProjectileState(PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED, false);
 			m_projectiles[i].ReportGrenadeStatus();
 
 			if (m_used != NULL)
@@ -556,6 +683,30 @@ void CZProjectileList::Clear(int shooter)
 					FindLastUsed();
 			}
 		}
+	}
+}
+
+/* release 0x3354a0: new */
+void CZProjectileList::FreezeAll()
+{
+	/* name: the user's decision, row 214. _OnMissionComplete: every placed explosive and
+	 * every used projectile is frozen (m_frozen: a detonating one reaches no more proximity
+	 * hits, and one to be removed asap is ended by the ticks) */
+	if (m_used == NULL || m_projectiles == NULL)
+		return;
+
+	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
+		(*it)->m_frozen = 1;
+
+	s32 last = m_lastused;
+
+	if (last == -1)
+		return;
+
+	for (s32 i = 0; i <= last; i++)
+	{
+		if (m_used[i] == 1)
+			m_projectiles[i].m_frozen = 1;
 	}
 }
 
@@ -593,6 +744,7 @@ void CZProjectileList::UnInit()
 }
 
 /* @socom-skeleton stub GetNextFreeProjectile__16CZProjectileListFv */
+/* release 0x3352b0: deviating; source unchanged; the array stride 184 (the layout) */
 CZProjectile * CZProjectileList::GetNextFreeProjectile()
 {
 	/* 0x31af20: the first free projectile, its instance shown; the free index advances */
@@ -657,6 +809,7 @@ void CZProjectileList::FindLastUsed()
 }
 
 /* @socom-skeleton stub PreTick__16CZProjectileListFf */
+/* release 0x335110: deviating; source unchanged; the array stride 184 (the layout) */
 void CZProjectileList::PreTick(float dT)
 {
 	/* 0x31ad80 (CZWeapon::PreTick): the tracers move, the placed explosives and every
@@ -677,6 +830,7 @@ void CZProjectileList::PreTick(float dT)
 }
 
 /* @socom-skeleton stub PostTick__16CZProjectileListFf */
+/* release 0x334f90: deviating; a finished placed explosive's weapon name is read before its pickup goes (the release's debug output compiled out, its argument kept); the array stride 184 (the layout) */
 void CZProjectileList::PostTick(float dT)
 {
 	/* 0x31ac00 (CZWeapon::PostTick): finished placed explosives are destroyed; projectiles
@@ -690,6 +844,7 @@ void CZProjectileList::PostTick(float dT)
 		else
 		{
 			PlacedExplosive *explosive = (PlacedExplosive *)*it;
+			explosive->m_weapon->GetName();
 			CPickup::Destroy(explosive->m_pickup);
 			delete explosive;
 			it = m_explosives.erase(it);
@@ -718,14 +873,15 @@ void CZProjectileList::PostTick(float dT)
 }
 
 /* @socom-skeleton stub NetRemoveProjectile__16CZProjectileListFP12CZProjectile */
+/* release 0x334e80: deviating; the detonating state too (states 3-6, renumbered); m_remove_ASAP is a bit; RemoveExplosive takes the projectile without a dynamic_cast (any one not in the explosives' list is left alone there); the layout */
 void CZProjectileList::NetRemoveProjectile(CZProjectile *projectile)
 {
-	/* 0x31aae0 (a remote removal): a projectile in states 3-5 is removed as soon as it can
-	   be; otherwise its slot is cleaned and freed, and a placed explosive leaves the list.
-	   ELF: the state is read before the NULL test */
+	/* 0x31aae0 (a remote removal): a projectile in states 3-6 (to be detonated .. was
+	   detonated) is removed as soon as it can be; otherwise its slot is cleaned and freed,
+	   and a placed explosive leaves the list. ELF: the state is read before the NULL test */
 	u8 state = (u8)projectile->m_state;
 
-	if (state == 3 || state == 4 || state == 5)
+	if (state == 3 || state == 4 || state == 5 || state == 6)
 	{
 		projectile->m_remove_ASAP = 1;
 		return;
@@ -743,13 +899,12 @@ void CZProjectileList::NetRemoveProjectile(CZProjectile *projectile)
 		}
 	}
 
-	PlacedExplosive *placed = dynamic_cast<PlacedExplosive *>(projectile);
-
-	if (placed != NULL)
-		RemoveExplosive(placed);
+	if (projectile != NULL)
+		RemoveExplosive(static_cast<PlacedExplosive *>(projectile)); /* compared by address only */
 }
 
 /* @socom-skeleton stub RemoveProjectile__16CZProjectileListFP12CZProjectile */
+/* release 0x334d00: deviating; no dynamic_cast: the projectile is looked for in the explosives' list by address (with NetRemoveProjectile's, the casts were the only users of the RTTI records __RTTI__12CZProjectile 0x459d20 and __RTTI__15PlacedExplosive 0x459d38, gone in the release); the weapon's name is read before the pickup goes (the release's debug output compiled out, its argument kept); the layout */
 void CZProjectileList::RemoveProjectile(CZProjectile *projectile)
 {
 	/* 0x31a950: the projectile's slot cleaned up and freed; a placed explosive is also
@@ -772,15 +927,12 @@ void CZProjectileList::RemoveProjectile(CZProjectile *projectile)
 		}
 	}
 
-	PlacedExplosive *explosive = dynamic_cast<PlacedExplosive *>(projectile);
-
-	if (explosive == NULL)
-		return;
-
 	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
 	{
-		if (*it == explosive)
+		if (*it == projectile)
 		{
+			PlacedExplosive *explosive = static_cast<PlacedExplosive *>(*it);
+			explosive->m_weapon->GetName();
 			CPickup::Destroy(explosive->m_pickup);
 			delete explosive;
 			m_explosives.erase(it);
@@ -790,6 +942,7 @@ void CZProjectileList::RemoveProjectile(CZProjectile *projectile)
 }
 
 /* @socom-skeleton stub RemoveExplosive__16CZProjectileListFP15PlacedExplosive */
+/* release 0x334c70: deviating; the weapon's name is read before the pickup goes (the release's debug output compiled out, its argument kept) */
 void CZProjectileList::RemoveExplosive(PlacedExplosive *explosive)
 {
 	/* 0x31a8c0: a listed placed explosive loses its pickup, is destroyed and leaves the list */
@@ -800,6 +953,7 @@ void CZProjectileList::RemoveExplosive(PlacedExplosive *explosive)
 	{
 		if (*it == explosive)
 		{
+			explosive->m_weapon->GetName();
 			CPickup::Destroy(explosive->m_pickup);
 			delete explosive;
 			m_explosives.erase(it);
@@ -809,6 +963,7 @@ void CZProjectileList::RemoveExplosive(PlacedExplosive *explosive)
 }
 
 /* @socom-skeleton stub GetNumRemoteExplosives__16CZProjectileListFi */
+/* release 0x334bc0: deviating; source unchanged; m_remote and m_shooterID further on (the layouts) */
 int CZProjectileList::GetNumRemoteExplosives(int shooter)
 {
 	/* 0x31a810: the shooter's placed explosives that are remote (PlacedExplosive +0xa9) and
@@ -827,6 +982,7 @@ int CZProjectileList::GetNumRemoteExplosives(int shooter)
 }
 
 /* @socom-skeleton body GetNextDirectFireDI__16CZProjectileListFPPQ23zdb11DiIntersectPi */
+/* release 0x334b00: deviating; the DI handed out keeps every node again (m_NodeExOnly cleared, 0x334b6c (release)) */
 bool CZProjectileList::GetNextDirectFireDI(zdb::DiIntersect** di, s32* free_handle)
 {
 	/* 0x31a770: the first free direct-fire DI (false with none left or none allocated) */
@@ -838,6 +994,7 @@ bool CZProjectileList::GetNextDirectFireDI(zdb::DiIntersect** di, s32* free_hand
 
 	*di = m_directFireDI[m_direct_firstfree];
 	*free_handle = m_direct_firstfree;
+	(*di)->m_NodeExOnly = 0;
 	m_directFireDIUsed[m_direct_firstfree] = 1;
 
 	while (m_direct_firstfree < 60 && m_directFireDIUsed[m_direct_firstfree] == 1)
@@ -860,19 +1017,21 @@ void CZProjectileList::ReleaseDirectFireDI(zdb::DiIntersect **, int *handle)
 }
 
 /* @socom-skeleton body GetNextIndirectFireDI__16CZProjectileListFPPQ23zdb11DiIntersectPi */
+/* release 0x334a00: deviating; the bound test reads m_indirect_firstfree (+0x204, 0x334a14 (release); the prototype read the direct list's); the DI handed out keeps every node again (m_NodeExOnly cleared, 0x334a6c (release)) */
 bool CZProjectileList::GetNextIndirectFireDI(zdb::DiIntersect** di, s32* free_handle)
 {
 	/* 0x31a690 */
 	if (m_indirectFireDI[0] == NULL)
 		return false;
 
-	/* ELF quirk kept: the bound test reads the direct list's m_direct_firstfree (+0x14c,
-	 * 0x31a6a4 / 0x31a6b0), not m_indirect_firstfree */
-	if (m_direct_firstfree >= 30)
+	/* the prototype's bound test read the direct list's m_direct_firstfree (+0x14c,
+	 * 0x31a6a4 / 0x31a6b0); the release's reads m_indirect_firstfree */
+	if (m_indirect_firstfree >= 30)
 		return false;
 
 	*di = m_indirectFireDI[m_indirect_firstfree];
 	*free_handle = m_indirect_firstfree;
+	(*di)->m_NodeExOnly = 0;
 	m_indirectFireDIUsed[m_indirect_firstfree] = 1;
 
 	while (m_indirect_firstfree < 30 && m_indirectFireDIUsed[m_indirect_firstfree] == 1)
@@ -895,6 +1054,7 @@ void CZProjectileList::ReleaseIndirectFireDI(zdb::DiIntersect **, int *handle)
 }
 
 /* @socom-skeleton stub AcquireProjectile__16CZProjectileListFR8CZWeaponR6CZAmmo */
+/* release 0x334850: deviating; source unchanged; the array stride 184 and m_currange at +0x8c (the layout) */
 CZProjectile * CZProjectileList::AcquireProjectile(CZWeapon &weapon, CZAmmo &ammo)
 {
 	/* 0x31a4e0: takes the first free projectile (NULL when none or past the end), marks it
@@ -945,4 +1105,113 @@ CZProjectile * CZProjectileList::AcquireProjectile(CZWeapon &weapon, CZAmmo &amm
 
 	projectile->m_ammo = &ammo;
 	return projectile;
+}
+
+/* release 0x334730: new */
+void CZProjectileList::RemoveSatchels(const CPnt3D *pos, float radius)
+{
+	/* guess: the name (name sheet -2, row 433). CZWeapon::RemoveSatchels (the REMOVE_SATCHELS
+	 * anim command): every placed satchel charge (152) closer to pos than radius is reported
+	 * removed, loses its pickup, is destroyed and leaves the list (as RemoveExplosive does;
+	 * the weapon's name read for the compiled-out debug output) */
+	f32 rangesq = radius * radius;
+
+	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end();)
+	{
+		PlacedExplosive *explosive = static_cast<PlacedExplosive *>(*it);
+		CZWeapon *weapon = explosive->m_weapon;
+		CPnt3D d;
+		pos->Sub(&explosive->m_framestartpos, &d);
+		f32 distsq = d.x * d.x + d.y * d.y + d.z * d.z;
+
+		if (weapon != NULL && weapon->m_ID == EQUIP_ITEM::SATCHEL_CHARGE && distsq < rangesq)
+		{
+			(*it)->m_grenadestate = GRENADE_STATE::REMOVE;
+			(*it)->ReportGrenadeStatus();
+			CPickup::Destroy(explosive->m_pickup);
+			explosive->m_weapon->GetName();
+			delete explosive;
+			it = m_explosives.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+}
+
+/* release 0x334620: new */
+void CZProjectileList::Dump()
+{
+	/* guess: the name (name sheet -2, row 432). CMission::Close: walks the placed explosives
+	 * and the used projectiles reading each weapon's name; the release's debug output is
+	 * compiled out */
+	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
+	{
+		CZWeapon *weapon = *it != NULL ? (*it)->m_weapon : NULL;
+
+		if (weapon != NULL)
+			weapon->GetName();
+	}
+
+	s32 last = m_lastused;
+
+	if (last == -1 || m_projectiles == NULL || m_used == NULL)
+		return;
+
+	for (s32 i = 0; i <= last; i++)
+	{
+		if (m_used[i] == 1 && m_projectiles[i].m_weapon != NULL)
+			m_projectiles[i].m_weapon->GetName();
+	}
+}
+
+/* release 0x334440: new */
+int CZProjectileList::GetNumActiveExplosives(int owner)
+{
+	/* guess: the name (name sheet -2, row 431). CZKit::WillFireWeapon: the owner's (shooter
+	 * id) placed and live projectiles of the grenade, explosive and launched-grenade types; -1
+	 * without the arrays. ELF quirk kept: -1 also when no projectile slot was ever used
+	 * (m_lastused -1), whatever the placed ones counted */
+	if (m_used == NULL || m_projectiles == NULL)
+		return -1;
+
+	s32 count = 0;
+
+	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
+	{
+		CZProjectile *explosive = *it;
+
+		if (explosive == NULL || owner != explosive->m_shooterID)
+			continue;
+
+		CZWeapon *weapon = explosive->m_weapon;
+
+		if (weapon != NULL && (weapon->GetIDType() == EQUIP_ITEM::EQUIP_GRENADE || weapon->GetIDType() == EQUIP_ITEM::EQUIP_EXPLOSIVE
+			|| weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE))
+		{
+			count++;
+		}
+	}
+
+	s32 last = m_lastused;
+
+	if (last == -1)
+		return -1;
+
+	for (s32 i = 0; i <= last; i++)
+	{
+		if (m_used[i] != 1 || owner != m_projectiles[i].m_shooterID)
+			continue;
+
+		CZWeapon *weapon = m_projectiles[i].m_weapon;
+
+		if (weapon != NULL && (weapon->GetIDType() == EQUIP_ITEM::EQUIP_GRENADE || weapon->GetIDType() == EQUIP_ITEM::EQUIP_EXPLOSIVE
+			|| weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE))
+		{
+			count++;
+		}
+	}
+
+	return count;
 }

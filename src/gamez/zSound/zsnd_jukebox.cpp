@@ -121,6 +121,7 @@ void CSndJukebox::LoadPlaylists(const char *name)
 }
 
 /* @socom-skeleton stub LoadMusicLists__11CSndJukeboxFP5_zrdri */
+/* release 0x308920: deviating; compiler only; the mode test in $v1 (was $at) */
 void CSndJukebox::LoadMusicLists(_zrdr *list, int mode)
 {
 	/* 0x2f18b0: one CSndSequence per entry, equal weights (ELF quirk: m_playlists_loaded
@@ -142,31 +143,14 @@ void CSndJukebox::LoadMusicLists(_zrdr *list, int mode)
 	}
 }
 
-/* port: Tick's repeated "play the queued request, else the stealth or fight music"
- * (0x2f1674, 0x2f1700, 0x2f1764, 0x2f17d8, 0x2f184c) */
-static void snd_jukebox_next()
-{
-	if (CSndJukebox::m_queue.mode >= 2)
-	{
-		CSndJukebox::Play((MUSIC_MODE)CSndJukebox::m_queue.mode, CSndJukebox::m_queue.sound);
-		CSndJukebox::m_queue.sound = NULL;
-		CSndJukebox::m_queue.mode = -1;
-	}
-	else if (CSndJukebox::m_isinfight)
-	{
-		CSndJukebox::Play(MODE_1, NULL);
-	}
-	else
-	{
-		CSndJukebox::Play(MODE_0, NULL);
-	}
-}
-
 /* @socom-skeleton body Tick__11CSndJukeboxFf */
+/* release 0x3087a0: deviating; each "next music" step is ProcessQueue; fight music is mode 2 (was 1); leaving the fight fades the music out (3 s) before the next */
 void CSndJukebox::Tick(float delta)
 {
 	/* 0x2f1640: next sequence or queued sound when the current one ends; switch between
-	 * stealth and fight music when the fight state changes */
+	 * stealth and fight music when the fight state changes. 0x3087a0 (release): the step
+	 * is ProcessQueue (0x308640 (release)); mode 1 is a given sound now and mode 2 the
+	 * fight music (Play 0x308370 (release)) */
 	if (m_jukebox_stopped)
 		return;
 
@@ -176,7 +160,7 @@ void CSndJukebox::Tick(float delta)
 		{
 			m_cursequence = NULL;
 			m_currentmode = -1;
-			snd_jukebox_next();
+			ProcessQueue();
 		}
 	}
 	else if (m_cursound != NULL && !m_cursound->IsPlaying())
@@ -184,28 +168,87 @@ void CSndJukebox::Tick(float delta)
 		m_currentmode = -1;
 		CSndInstance::ReleaseSoundInstance(m_cursound);
 		m_cursound = NULL;
-		snd_jukebox_next();
+		ProcessQueue();
 	}
 	else if (m_cursound == NULL)
 	{
 		m_currentmode = -1;
-		snd_jukebox_next();
+		ProcessQueue();
 	}
+
+	/* 0x308840 (release): a given sound of mode 1 gives way to the fight */
+	if (m_currentmode == 1 && m_isinfight)
+		ProcessQueue();
 
 	if ((m_currentmode == 0 || m_currentmode == -1) && m_isinfight)
 	{
-		snd_jukebox_next();
+		ProcessQueue();
 		return;
 	}
 
-	if ((m_currentmode == 1 || m_currentmode == -1) && !m_isinfight)
-		snd_jukebox_next();
+	/* 0x308898 (release): out of the fight the fight music fades out (3 s) first */
+	if ((m_currentmode == 2 || m_currentmode == -1) && !m_isinfight)
+	{
+		if (m_cursequence != NULL)
+		{
+			if (!m_cursequence->IsFading())
+				m_cursequence->FadeOut();
+		}
+		else if (m_cursound != NULL && !m_cursound->IsFading())
+		{
+			m_cursound->FadeOut(3.0f);
+		}
+
+		ProcessQueue();
+	}
+}
+
+/* release 0x308640: new; name: the user's decision, row 178 */
+void CSndJukebox::ProcessQueue()
+{
+	/* the queued request of mode 3; else the fight music (2) in a fight; else stealth music
+	 * (0) for an empty queue or one of mode 0, the queued sound for one of mode 1 (the current
+	 * music faded out over 3 s first), nothing for one of mode 2 (the queue cleared). The
+	 * port's earlier helper snd_jukebox_next did the prototype's version of this inline. */
+	if (m_queue.mode >= 3)
+	{
+		Play((MUSIC_MODE)m_queue.mode, m_queue.sound);
+		m_queue.sound = NULL;
+		m_queue.mode = -1;
+		return;
+	}
+
+	if (m_isinfight)
+	{
+		Play(MODE_2, NULL);
+		return;
+	}
+
+	if (m_queue.mode <= 0)
+	{
+		FadeOut();
+		Play(MODE_0, NULL);
+		return;
+	}
+
+	if (m_queue.mode == 2)
+	{
+		m_queue.sound = NULL;
+		m_queue.mode = -1;
+		return;
+	}
+
+	FadeOut();
+	Play((MUSIC_MODE)m_queue.mode, m_queue.sound);
+	m_queue.sound = NULL;
+	m_queue.mode = -1;
 }
 
 /* @socom-skeleton stub FadeOut__11CSndJukeboxFv */
+/* release 0x3085d0: deviating; the sound fades over 3 s (was 5.5) */
 void CSndJukebox::FadeOut()
 {
-	/* 0x2f15d0: the sequence, else the sound, over 5.5 s */
+	/* 0x2f15d0: the sequence, else the sound, over 5.5 s (3 s in the release, 0x3085fc) */
 	if (m_cursequence != NULL)
 	{
 		if (!m_cursequence->IsFading())
@@ -213,7 +256,7 @@ void CSndJukebox::FadeOut()
 	}
 	else if (m_cursound != NULL && !m_cursound->IsFading())
 	{
-		m_cursound->FadeOut(5.5f);
+		m_cursound->FadeOut(3.0f);
 	}
 }
 
@@ -226,19 +269,26 @@ void CSndJukebox::ClearQueue()
 }
 
 /* @socom-skeleton stub Play__11CSndJukeboxF10MUSIC_MODEP4CSnd */
+/* release 0x308370: deviating; the current music fades (3 s, was 5.5) only for a higher mode; mode 1 plays the given sound, mode 2 the fight music (were the fight music and a given sound) */
 void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 {
 	/* 0x2f1380: while something plays it fades out and the request is queued unless the
 	 * queued one has a higher mode (was: the mode was always replaced, the sound kept);
-	 * otherwise 0/1 start a random stealth/fight sequence, 2/3 play the given sound. */
-	if (m_cursequence != NULL)
+	 * otherwise 0/1 start a random stealth/fight sequence, 2/3 play the given sound.
+	 * 0x308370 (release): the first fade only when the request is above m_currentmode;
+	 * 0 stealth music, 1 the given sound (while no higher music plays), 2 the fight music
+	 * (random sequence of playlist 1), 3 the given sound */
+	if (m_currentmode < (signed char)mode)
 	{
-		if (!m_cursequence->IsFading())
-			m_cursequence->FadeOut();
-	}
-	else if (m_cursound != NULL && !m_cursound->IsFading())
-	{
-		m_cursound->FadeOut(5.5f);
+		if (m_cursequence != NULL)
+		{
+			if (!m_cursequence->IsFading())
+				m_cursequence->FadeOut();
+		}
+		else if (m_cursound != NULL && !m_cursound->IsFading())
+		{
+			m_cursound->FadeOut(3.0f);
+		}
 	}
 
 	if (m_cursequence != NULL)
@@ -259,7 +309,7 @@ void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 	if (m_cursound != NULL)
 	{
 		if (!m_cursound->IsFading())
-			m_cursound->FadeOut(5.5f);
+			m_cursound->FadeOut(3.0f);
 
 		/* 0x2f1410 / 0x2f1464: a lower mode than the queued one changes nothing */
 		if (!((signed char)mode < m_queue.mode))
@@ -278,13 +328,25 @@ void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 			PlayRandom(MODE_0);
 		break;
 	case 1:
-		if (m_currentmode <= 0)
-			PlayRandom(MODE_1);
+		if (m_currentmode > 0)
+			break;
+
+		if (m_cursequence != NULL)
+		{
+			m_cursequence->Stop();
+			m_cursequence = NULL;
+		}
+
+		if (m_cursound != NULL)
+			CSndInstance::ReleaseSoundInstance(m_cursound);
+
+		m_cursound = sound->PlaySound(false, NULL, 255);
+		m_currentmode = (signed char)mode;
 		break;
 	case 2:
-		if (m_currentmode >= 2)
-			break;
-		/* fall through */
+		if (m_currentmode < 2)
+			PlayRandom(MODE_1);
+		break;
 	case 3:
 		if (m_cursequence != NULL)
 		{
@@ -305,12 +367,15 @@ void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 void CSndJukebox::IsInFight(bool inFight) { m_isinfight = inFight; }
 
 /* @socom-skeleton stub PlayRandom__11CSndJukeboxF10MUSIC_MODE */
+/* release 0x3081f0: deviating; a fight sequence (playlist 1) sets m_currentmode 2, a stealth one 0 (was the playlist's index); the index zero-extended */
 void CSndJukebox::PlayRandom(MUSIC_MODE mode)
 {
-	/* 0x2f1220: a weighted random sequence of the mode; its weight drops to a tenth */
+	/* 0x2f1220: a weighted random sequence of the mode; its weight drops to a tenth. The
+	 * release takes the mode's low byte unsigned (andi 0xff, 0x308308 (release); was
+	 * sign-extended) */
 	f32 r = 4.656613e-10f * (f32)rand();
 	f32 sum = 0.0f;
-	std::vector<float>& weights = m_weights[(signed char)mode];
+	std::vector<float>& weights = m_weights[(unsigned char)mode];
 
 	for (u32 i = 0; i < weights.size(); i++)
 	{
@@ -322,26 +387,33 @@ void CSndJukebox::PlayRandom(MUSIC_MODE mode)
 		weights[i] = weights[i] * 0.100000002f /* 0x3dcccccd */;
 		NormalizeWeights(mode);
 
-		if (i >= m_playlist[(signed char)mode].size())
+		if (i >= m_playlist[(unsigned char)mode].size())
 			continue; /* 0x2f12c0: on to the next weight */
 
-		m_playlist[(signed char)mode][i]->Play();
+		m_playlist[(unsigned char)mode][i]->Play();
 
 		if (m_cursound != NULL)
 			CSndInstance::ReleaseSoundInstance(m_cursound);
 
 		m_cursound = NULL;
-		m_cursequence = m_playlist[(signed char)mode][i];
-		m_currentmode = (signed char)mode;
+		m_cursequence = m_playlist[(unsigned char)mode][i];
+
+		/* 0x3082c4 (release): the fight music is mode 2 */
+		if ((unsigned char)mode == 1)
+			m_currentmode = 2;
+		else if ((unsigned char)mode == 0)
+			m_currentmode = 0;
+
 		return;
 	}
 }
 
 /* @socom-skeleton stub NormalizeWeights__11CSndJukeboxF10MUSIC_MODE */
+/* release 0x308010: deviating; the mode's index zero-extended (andi 0xff, was sign-extended) */
 void CSndJukebox::NormalizeWeights(MUSIC_MODE mode)
 {
 	/* 0x2f1040: as CSndGroup::NormalizeWeights */
-	std::vector<float>& weights = m_weights[(signed char)mode];
+	std::vector<float>& weights = m_weights[(unsigned char)mode];
 	u32 count = weights.size();
 	f32 sum = 0.0f;
 

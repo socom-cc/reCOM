@@ -57,5 +57,9 @@ public:
     void ReleaseIndirectFireDI(zdb::DiIntersect **, int *);
     CZProjectile * AcquireProjectile(CZWeapon &, CZAmmo &);
     /* @socom-skeleton end 16CZProjectileList */
+    int GetNumActiveExplosives(int); /* release: new, 0x334440 (release); guess: the name */
+    void Dump(); /* release: new, 0x334620 (release); guess: the name */
+    void RemoveSatchels(const CPnt3D *, float); /* release: new, 0x334730 (release); guess: the name */
+    void FreezeAll(); /* release: new, 0x3354a0 (release); name: the user's decision, row 214 */
 };
 #endif

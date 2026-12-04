@@ -7276,8 +7276,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48a3e0	0..64	0x472990	48	__vt__10CAiSNoAmmo	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	deviating	operand-exact:1,vtable:1,operand-aligned:1	3	content-changed,size-unconfirmed	-	src/gamez/zSeal/seal_airesponse.cpp
 0x48a420	0..64	0x4729c0	48	__vt__10CAiSReload	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	deviating	operand-exact:1,vtable:1,operand-aligned:1	3	content-changed,size-unconfirmed	-	src/gamez/zSeal/seal_airesponse.cpp
 0x48a460	0..64	0x4729f0	48	__vt__10CAiSShotAt	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	deviating	operand-exact:1,vtable:1,operand-aligned:1	3	content-changed,size-unconfirmed	-	src/gamez/zSeal/seal_airesponse.cpp
-0x48a4a0	44	0x472a20	44	__vt__4CSnd	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	exact	vtable:1,content:1,operand-aligned:2	4	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48a4d0	44	0x472a50	44	__vt__9CSndGroup	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	exact	vtable:1,content:1,operand-aligned:2	4	-	-	src/gamez/zSound/zsnd_csndgroup.cpp
+0x48a4a0	44	0x472a20	44	__vt__4CSnd	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	exact	settled:1,vtable:1,content:1,operand-aligned:2	5	settled	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48a4d0	44	0x472a50	44	__vt__9CSndGroup	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	exact	settled:1,vtable:1,content:1,operand-aligned:2	5	settled	-	src/gamez/zSound/zsnd_csndgroup.cpp
 0x48a500	28	0x472a80	28	__vt__17CValveSaveManager	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	exact	operand-exact:2,vtable:1,content:1	4	-	-	src/gamez/zFTS/fts_mission.cpp
 0x48a520	32	0x472aa0	32	__vt__Q23zdb15CBatchRelocator	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	exact	operand-exact:3,vtable:1,content:1	5	-	-	src/gamez/zTwoD/c2dstring.cpp
 0x48a540	92	0x472ac0	92	__vt__13C2DBitmapPoly	between .rodata and .sdata from __static_init_end	between .rodata and .sdata from __static_init_end	deviating	operand-exact:5,vtable:1,operand-aligned:4	10	content-changed	-	src/gamez/zTwoD/c2dbitmap_poly.cpp
@@ -7902,7 +7902,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48cf00	8	0x475380	8	gSndCommandReturnDefPtr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:2	4	-	-	-
 0x48cf08	8	0x475388	8	gReturnValuesPtr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:2	4	-	-	-
 0x48cf10	4	0x475390	4	g_iReverbDepth__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48cf14	4..8	0x475394	4	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48cf14	4..8	0x475394	4	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-aligned:2	3	settled,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf1c	4	0x475398	4	m_vagoffset__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf20	4	0x47539c	4	m_bnkoffset__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf24	1..8	0x4753a0	1	m_bShowSubtitles__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:2	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
@@ -9088,14 +9088,13 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e364	4	0x47645c	4	m_num_sounds_playing__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e368	4	0x476460	4	m_errorsound__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e36c	4	0x476464	4	m_max_num_vags__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:4	6	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48e370	1..32	0x476468	1	m_vagEnabled__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1,operand-aligned:1	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48e374	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:6	6	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48e378	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48e37c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48e370	1	0x476468	1	m_vagEnabled__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48e374	4	0x47646c	4	m_fadetime__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48e378	0..20	0x476470	4	m_fadepct__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e380	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e384	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e388	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48e38c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48e38c	1	0x476474	1	vagArchiveIsOpen	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e390	1	0x476478	1	bnkArchiveIsOpen	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e394	4	0x47647c	4	_sound_rdr	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:3,operand-aligned:4	7	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e398	4	0x476480	4	_sound_sets_rdr	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSound/zsnd_csnd.cpp
@@ -10319,10 +10318,10 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x526e28	12	0x50e798	12	@1464	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x526e40	0..192	0x50e7b0	164	m_bnkArchive__4CSnd	.bss	.bss	deviating	operand-exact:1,operand-aligned:2	3	contradicted,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
 0x526f00	64	0x50e860	64	m_listenermatrix__4CSnd	.bss	.bss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x526f40	0..160	0x50e8a0	28	m_fadegroup__4CSnd	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
-0x526f60	-	-	-	-	-	.bss	new	code:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
+0x526f40	28	0x50e8a0	28	m_fadegroup__4CSnd	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSound/zsnd_csnd.cpp
+0x526f60	0..64	0x50e8c0	28	m_fade_oldvol__4CSnd	.bss	.bss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
 0x526f80	-	-	-	-	-	.bss	new	code:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x526fa0	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zSound/zsnd_csnd.cpp
+0x526fa0	60	0x50e8e0	60	soundname$1876	.bss	.bss	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x526fe0	12	0x50e920	12	@1009	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zSound/zsnd_csndinstance.cpp
 0x526ff0	12	0x50e930	12	m_instancelist__12CSndInstance	.bss	.bss	exact	operand-exact:3,operand-aligned:5	8	-	-	src/gamez/zSound/zsnd_csndinstance.cpp
 0x527000	12	0x50e940	12	@1010	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zSound/zsnd_csndinstance.cpp
@@ -12008,9 +12007,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4763ec	1	init$2900	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_airesponse.cpp
 -	-	0x47644c	1	m_DisplaySounds__4CSnd	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
 -	-	0x476450	1	m_debugMusic__4CSnd	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
--	-	0x47646c	4	m_fadetime__4CSnd	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
--	-	0x476470	4	m_fadepct__4CSnd	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
--	-	0x476474	1	vagArchiveIsOpen	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
 -	-	0x4764c8	4	preTask__6CBench	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSystem/zsys_bench.cpp
 -	-	0x4764cc	4	postTask__6CBench	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSystem/zsys_bench.cpp
 -	-	0x4764d0	4	inputTime__6CBench	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSystem/zsys_bench.cpp
@@ -12182,8 +12178,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4d7880	128	kdata	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zInput/zin_keyboard.cpp
 -	-	0x5086d0	12	BuddyPickupRefpoint	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_env.cpp
 -	-	0x509a20	12	@1993	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_ailines.cpp
--	-	0x50e8c0	28	m_fade_oldvol__4CSnd	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
--	-	0x50e8e0	60	soundname$1876	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSound/zsnd_csnd.cpp
 -	-	0x513ab0	128	rsaKeyPair__24@unnamed@zNetMedius_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetMedius.cpp
 -	-	0x55bef0	10	zoomtext$2973	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_main.cpp
 -	-	0x55c120	12	@2525	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp

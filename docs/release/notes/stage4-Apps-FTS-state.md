@@ -74,7 +74,7 @@ PrepControls.
 | 0x33b2a0, 0x3fb970, 0x395670 | | `~CExitMenu`, `~CMPExitMenu`, `~CMenuStateMenu` | CGameMenu's table +0x88c | source unchanged (marks above the inline definitions) |
 | 0x395e10 | 0x3793e0 | `CMenuState::Init` | GetLandmarkFarPlane on the camera; no CSnd::Close; SetupSoundGroups for UIOpen; the typewriter sound (0x39fe90 (release), zUI); zSysFifoSetMenuMode(true) | written; the zUI call waits |
 | 0x395580 | 0x378cd0 | `CMenuState::UnInit` | zSysFifoSetMenuMode(false) | the same |
-| 0x395c60 | 0x379240 | `CMenuState::Tick` | 0x302a20 (release) (zSound, `CSnd::TickGroupVolTemp`; name: the user's decision, row 173); g_relocDblBuf +0x1c cleared after both Loads | both wait (comment) |
+| 0x395c60 | 0x379240 | `CMenuState::Tick` | 0x302a20 (release) (zSound, `CSnd::TickGroupVolTemp`; name: the user's decision, row 173); g_relocDblBuf +0x1c cleared after both Loads | the call written by zSound (2026-12-03); the stores wait (comment) |
 | 0x3956d0 | 0x378e10 | `CMenuState::OnPop` | RestartBackgroundMPEG gets a new argument 0 | source unchanged (zUI's signature) |
 | 0x395020 | 0x3788c0 | `CMenuState::RunEventAnim` | the inlined GetEvent knows 12 more events | the same (GetMenuEvent's table, numbers 33..44: zui.h has no names) |
 | 0x396330 | 0x3798e0 | `IOPRebootHandler` | CMemCard::ReInit in both phases; before: UnloadAllSounds, Close only while streaming (a guarded local flag); after: SetupSoundGroups, UIOpen only when closed; the typewriter sound (waits) | the same |
@@ -154,7 +154,7 @@ sweep counts 243 units.
 - **gamez/zUI**: `LoadTtySound` 0x39fe90 (CMenuState::Init, IOPRebootHandler); the 12 new
   ActionItem events by name; CGameMenu::RestartBackgroundMPEG's parameter (OnPop passes 0); the
   relocator's word +0x1c (CMenuState::Tick clears it after each Load).
-- **gamez/zSound**: `CSnd::TickGroupVolTemp` 0x302a20 (CMenuState::Tick; the user's name, row 173).
+- **gamez/zSound**: `CSnd::TickGroupVolTemp` 0x302a20 (CMenuState::Tick; the user's name, row 173). Done: zSound wrote it and the call.
 - **gamez/zAnim**: 0x1d7490 calls TickMpStats (file-local here); the new zanim_menu.cpp command
   0x1d32d0 calls SetMovie(name, false).
 - **gamez/zNetwork**: CNetClock without m_save_max_game_time (its users).

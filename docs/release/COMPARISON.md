@@ -57,13 +57,13 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 6324 | 2914 | 48 | 574 | 420 | 1257392 | 1708176 | 24336 | 131928 | 83644 |
+| all functions | 6324 | 2915 | 47 | 574 | 420 | 1257392 | 1708380 | 24272 | 131788 | 83644 |
 | authored (by prototype classification) | 3771 | 2560 | 0 | 0 | 234 | 690728 | 1548056 | 0 | 0 | 50272 |
-| authored, with new functions placed in authored modules | 3771 | 2560 | 0 | 441 | 234 | 690728 | 1548056 | 0 | 107616 | 50272 |
+| authored, with new functions placed in authored modules | 3771 | 2560 | 0 | 443 | 234 | 690728 | 1548056 | 0 | 107780 | 50272 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
-290 pairs are out of order relative to the order anchors (`moved`).
+289 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
@@ -73,13 +73,13 @@ functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
 | provider: SCE | 687 | 28 | 4 | 0 | 82 | 105132 | 5408 | 568 | 0 | 13016 |
 | provider: Medius | 593 | 115 | 0 | 0 | 78 | 68320 | 62776 | 0 | 0 | 15364 |
 | provider: speech middleware | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 574 | 0 | 0 | 0 | 0 | 131928 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 574 | 0 | 0 | 0 | 0 | 131788 | 0 |
 | provider: newlib | 65 | 85 | 42 | 0 | 5 | 31152 | 26216 | 22604 | 0 | 792 |
 | compiler-generated | 141 | 33 | 0 | 0 | 3 | 20404 | 9756 | 0 | 0 | 932 |
 | provider: MSL | 175 | 0 | 0 | 0 | 0 | 37496 | 0 | 0 | 0 | 0 |
 | provider: libptt | 7 | 57 | 0 | 0 | 5 | 1188 | 42436 | 0 | 0 | 628 |
 | provider: unidentified GNU object | 51 | 1 | 0 | 0 | 1 | 3632 | 540 | 0 | 0 | 244 |
-| provider: 989snd | 36 | 6 | 1 | 0 | 0 | 3908 | 2840 | 64 | 0 | 0 |
+| provider: 989snd | 36 | 7 | 0 | 0 | 0 | 3908 | 3044 | 0 | 0 | 0 |
 | provider: RSA | 16 | 17 | 1 | 0 | 8 | 3012 | 6692 | 1100 | 0 | 2252 |
 | provider: MW runtime | 37 | 0 | 0 | 0 | 4 | 9720 | 0 | 0 | 0 | 144 |
 | provider: libgcc | 28 | 0 | 0 | 0 | 0 | 10616 | 0 | 0 | 0 | 0 |
@@ -115,7 +115,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: SCE) | 687 | 28 | 4 | 34 | 82 | 105132 | 5408 | 568 | 3700 | 13016 |
 | gamez/zVisual | 147 | 28 | 0 | 21 | 3 | 32500 | 13784 | 0 | 7320 | 220 |
 | gamez/zTwoD | 89 | 46 | 0 | 5 | 1 | 13084 | 17812 | 0 | 1744 | 112 |
-| gamez/zSound | 80 | 58 | 0 | 6 | 0 | 9860 | 18012 | 0 | 1024 | 0 |
+| gamez/zSound | 80 | 58 | 0 | 8 | 0 | 9860 | 18012 | 0 | 1188 | 0 |
 | gamez/zRender | 36 | 21 | 0 | 3 | 2 | 6388 | 18152 | 0 | 112 | 332 |
 | (provider: RSA) | 16 | 17 | 1 | 14 | 8 | 3012 | 6692 | 1100 | 5144 | 2252 |
 | gamez/zCharacter | 45 | 20 | 0 | 3 | 0 | 7604 | 12900 | 0 | 324 | 0 |
@@ -124,7 +124,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zEntity | 65 | 36 | 0 | 10 | 1 | 9064 | 10744 | 0 | 1412 | 328 |
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
-| (new, unplaced) | 0 | 0 | 0 | 36 | 0 | 0 | 0 | 0 | 8964 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 0 | 8800 | 0 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
@@ -134,7 +134,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zTexture | 58 | 5 | 0 | 3 | 4 | 14956 | 1712 | 0 | 812 | 1564 |
 | gamez/zValve | 29 | 5 | 0 | 0 | 2 | 6512 | 3124 | 0 | 0 | 400 |
 | gamez/zSoftImage | 23 | 9 | 0 | 1 | 0 | 3256 | 3272 | 0 | 104 | 0 |
-| (provider: 989snd) | 36 | 6 | 1 | 4 | 0 | 3908 | 2840 | 64 | 324 | 0 |
+| (provider: 989snd) | 36 | 7 | 0 | 4 | 0 | 3908 | 3044 | 0 | 184 | 0 |
 | (provider: lgAud) | 15 | 10 | 0 | 1 | 0 | 3496 | 2752 | 0 | 200 | 0 |
 | gamez/zIntersect | 53 | 10 | 0 | 0 | 0 | 14144 | 2612 | 0 | 0 | 0 |
 | gamez/zReader | 94 | 8 | 0 | 0 | 0 | 21372 | 2264 | 0 | 0 | 0 |
@@ -175,7 +175,7 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 21 | 45 | 96 | 108 | 131 | 230 | 186 | 266 | 429 | 721 |
+| call | 21 | 45 | 96 | 107 | 131 | 230 | 186 | 266 | 429 | 721 |
 | call (>= 16 instructions) | 15 | 15 | 17 | 26 | 26 | 49 | 40 | 57 | 109 | 221 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | null | 450 | 489 | 291 | 110 | 80 | 93 | 28 | 37 | 37 | 223 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 391 rows.
+deviating). 395 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -743,10 +743,14 @@ deviating). 391 rows.
 | 0x309c50 | new | Headset::StopCurrent: m_allLines, m_sound +0x24 / +0x21, m_stop; caller CZSealBody::OnDeath 0x254370; between Remove 0x309c90 and StopSound 0x309b20 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
 | 0x30aa90 | new | Headset::OpenStream: extern call 0 with m_device / m_channels; caller CSnd::Open 0x305134; between the constructor 0x30a9a0 and FindDevice 0x30ab10 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
 | 0x30ab10 | new | Headset::FindDevice (static): lgAudEnumerate loop; callers ftsGetHeadset 0x30ac68, DisconnectedTick 0x30a134 | socom-release-stage4-check-k17 | 2026-12-03 | src/Apps/FTS/game/headset.cpp |
+| 0x302820 | new | CSnd static (ReleaseStreamGroupVolTemp, guess): reads / clears 0x48e37c, 1e9 at 0x48e374 becomes 0.01; only caller CSndInstance::ReleaseSoundInstance 0x306f2c; after snd_StartSoundSystem 0x302670, before 0x302870 and ResetGroupVolTemp 0x3028d0 (zsnd_csnd.cpp is emitted in reverse source order) | socom-release-stage4-check-k18 | 2026-12-03 | src/gamez/zSound/zsnd_csnd.cpp |
+| 0x302870 | new | CSnd static (StopGroupVolTemp, guess): fade time > 0: m_fadeRestore 0x48cf28 = 1, ResetGroupVolTemp(0.01); only caller CSndInstance::StopAllSounds 0x306348; between 0x302820 and ResetGroupVolTemp 0x3028d0 | socom-release-stage4-check-k18 | 2026-12-03 | src/gamez/zSound/zsnd_csnd.cpp |
+| 0x302220 | 0x2eb7c0 | snd_StopSoundSystem: command 1 with wait and gStreamingInited = 0 as 0x2eb7c0, plus a flush loop before and sceSifCheckStatRpc waits after; caller IOPRebootHandler 0x3053e8 / 0x2ee370; replaces the unsure pair with 0x300d10 | socom-release-stage4-check-k18 | 2026-12-03 | provider:989snd |
+| 0x300d10 | new | 989snd command 80 with five words (a0..t0); only caller IOPRebootHandler 0x3053e0 (3, 0, 0, 0, 0); between snd_AutoReverb 0x300cd0 and snd_SetReverbType 0x300d50; was paired (unsure) with snd_StopSoundSystem | socom-release-stage4-check-k18 | 2026-12-03 | provider:989snd |
 
 ## Unsure pairs
 
-48 pairs: ambiguous 2, low-similarity 46.
+47 pairs: ambiguous 2, low-similarity 45.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
@@ -791,7 +795,7 @@ deviating). 391 rows.
 | 0x424d20 | 0x3e14a0 | `_fstat_r` | 0.391 | call-deviating | low-similarity,moved |
 | 0x428ee0 | 0x3e54e8 | `_kill_r` | 0.391 | call-deviating | low-similarity,moved |
 
-(8 more in function-map.tsv.)
+(7 more in function-map.tsv.)
 
 ## Largest new functions
 

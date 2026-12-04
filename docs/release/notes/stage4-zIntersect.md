@@ -113,10 +113,11 @@ header keeps them and says so in a comment. A decision for the coordinator.
   without `m_nodeEx` (0x216678..0x216698 (release)). Done with zGrid, 2026-11-29
   (stage4-zGrid.md).
 - zWeapon (`zwep_explosive.cpp`, `zwep_projectile.cpp`): `PlacedExplosive::PreTick` and
-  `CZProjectile::PreTick` set `m_di->m_NodeExOnly = true` before `RegProximityDelayed`.
+  `CZProjectile::PreTick` set `m_di->m_NodeExOnly = true` before `RegProximityDelayed`. Done with zWeapon,
+  2026-12-03 (stage4-zWeapon.md).
 - zWeapon (`zwep_projectilelist.cpp`): `CZProjectileList::GetNextIndirectFireDI` and
   `GetNextDirectFireDI` set `m_NodeExOnly = false` on the DI they return (0x334a6c, 0x334b6c
-  (release)).
+  (release)). Done with zWeapon, 2026-12-03 (stage4-zWeapon.md).
 - zSeal (`seal_env.cpp`): the new 0x2abe70 (release) reads `m_poly->m_setinside` and
   `m_poly->m_inside`.
 - The exact pairs of this module need no change: `CDI::Read` still fetches 28 bytes, and
@@ -142,4 +143,4 @@ header keeps them and says so in a comment. A decision for the coordinator.
 ## Open points
 
 - Not run in an emulator: the VU0 blocks without the extra interlocks, and the projectile and
-  explosive proximity tests (they wait for zGrid and zWeapon).
+  explosive proximity tests (zGrid and zWeapon follow now).

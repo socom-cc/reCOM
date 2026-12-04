@@ -32,6 +32,15 @@ int snd_InitVAGStreamingEx(int streams, int buffer_size, int a2, int a3);
 /* Stop one playing sound by handle (CSndInstance::UIStopAllSounds 0x2ef5a8). */
 void snd_StopSound(unsigned int handle);
 
+/* New in the release's 989snd (SCUS_971.34), called by zSound (stage 4): every sound paused,
+ * continued or stopped in one command, and a five-word reverb command. The names are guesses
+ * from the SDK's 989snd API (commands 22, 23, 24 and 80 at 0x301b00 / 0x301ad0 / 0x301b30 /
+ * 0x300d10 (release)). */
+void snd_PauseAllSoundsInGroup(unsigned int groups);
+void snd_ContinueAllSoundsInGroup(unsigned int groups);
+void snd_StopAllSounds(void);
+void snd_SetReverbEx(int core, int type, int depth, int delay, int feedback);
+
 /* RPC transport (0x2eaaa0, 0x2eae30, 0x2eb7f0) and command caching (0x2eaa90, 0x2eaa80). */
 void snd_SendIOPCommandNoWait(int command, int size, char *data, SndCompleteProc proc, unsigned long user);
 int snd_SendIOPCommandAndWait(int command, int size, char *data);

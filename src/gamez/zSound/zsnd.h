@@ -42,7 +42,9 @@ enum SOUND_MODE
 };
 
 /* port: enumerator names unproven; the jukebox uses 0 = stealth music, 1 = fight music,
- * 2 and 3 = a given sound (CSndJukebox::Play 0x2f1380) */
+ * 2 and 3 = a given sound (CSndJukebox::Play 0x2f1380). The release (Play 0x308370 (release))
+ * uses 0 = stealth music, 1 = a given sound below the fight music, 2 = fight music, 3 = a given
+ * sound; m_currentmode 2 is the fight music (PlayRandom 0x3082e8 (release)) */
 enum MUSIC_MODE
 {
 	MODE_0,
@@ -62,7 +64,10 @@ enum MUSIC_MODE
 /* port: sound_rdr removed - the binary's object is the LOCAL _sound_rdr in zsnd_csnd.cpp */
 
 /* DWARF CSnd, 68 bytes (vptr +0x0). One entry of sounds.rdr: a bank sound (m_bank,
- * m_ID) or a streamed VAG (ST: N1/N2 names in VAGSTORE.ZAR). */
+ * m_ID) or a streamed VAG (ST: N1/N2 names in VAGSTORE.ZAR). The release's is 72 bytes
+ * (operator new(72) in LoadSounds 0x304dc4 (release)): four new flags of the ST block
+ * (LOOP, HQ, PD, PRIORITY) at +0x1c and +0x20..+0x22, every member from m_isStreamed on
+ * moved (the constructor 0x305500 and LoadCSnd 0x304260 (release)). */
 class CSnd
 {
 public:
@@ -85,7 +90,7 @@ public:
 
 	static zdb::CNode* m_listener; /* type: skeleton definition m_listener__4CSnd */
 
-	static f32 m_fadetime;
+	static f32 m_fadetime; /* in the release a fade time of 1e9 means "until released" (StreamSoundVolPan's ducking) */
 
 	static s32 m_max_num_vags;
 
@@ -112,23 +117,27 @@ public:
 	s32 m_bank;
 	s32 m_ID;
 
-	bool m_isStreamed;
-	bool m_isOneShot;
-	bool m_isHeadsetStream;
+	bool m_isLooping; /* release: new member +0x1c; the ST block's LOOP tag (LoadCSnd 0x30479c (release), cleared at 0x304320 (release)); StreamSoundVolPan passes stream flag 4 for it (0x3035bc (release)); guess: the name */
+	bool m_isStreamed; /* release: moved from +0x1c to +0x1d */
+	bool m_isOneShot; /* release: moved from +0x1d to +0x1e (PlaySound(bool, ...) 0x3039d4 (release)) */
+	bool m_isHeadsetStream; /* release: moved from +0x1e to +0x1f */
+	bool m_isHQ; /* release: new member +0x20; the ST block's HQ tag (LoadCSnd 0x3047b8 (release)), cleared by the constructor (0x305598 (release)): the stream plays in volume group 6 and ducks groups 0-5 to 0.6 until it is released (StreamSoundVolPan 0x303590 / 0x3035d0, ReleaseSoundInstance 0x306ed8 (release)); guess: the name */
+	bool m_playAfterDeath; /* release: new member +0x21; the ST block's PD tag (LoadCSnd 0x3047d4 (release)), cleared by the constructor (0x30559c (release)): a headset line that still plays after Headset::StopCurrent (the player's death, 0x309c50 (release)); guess: the name */
+	bool m_isPriority; /* release: new member +0x22; the ST block's PRIORITY tag (LoadCSnd 0x30464c (release), cleared at 0x3042a0 (release)): a stream that finds every stream busy waits for the next PostTick (0x303d34 / 0x30407c (release)); guess: the name */
 
-	u8 m_soundmode; /* SOUND_MODE */
-	u8 m_type; /* SOUND_TYPE */
+	u8 m_soundmode; /* SOUND_MODE; release: moved from +0x1f to +0x23 */
+	u8 m_type; /* SOUND_TYPE; release: moved from +0x20 to +0x24 */
 
-	char* m_stream1name;
-	char* m_stream2name;
-	char* m_headsetstreamname;
+	char* m_stream1name; /* release: moved from +0x24 to +0x28 */
+	char* m_stream2name; /* release: moved from +0x28 to +0x2c */
+	char* m_headsetstreamname; /* release: moved from +0x2c to +0x30 */
 
-	char* m_subtitle;
-	CValve* m_subtitle_translator;
-	f32 m_subtitle_time;
+	char* m_subtitle; /* release: moved from +0x30 to +0x34 */
+	CValve* m_subtitle_translator; /* release: moved from +0x34 to +0x38 */
+	f32 m_subtitle_time; /* release: moved from +0x38 to +0x3c */
 
-	s32 m_offset1;
-	s32 m_offset2;
+	s32 m_offset1; /* release: moved from +0x3c to +0x40 */
+	s32 m_offset2; /* release: moved from +0x40 to +0x44 */
 	/* @socom-skeleton decl 4CSnd */
 public:
 	virtual ~CSnd();
@@ -149,7 +158,7 @@ public:
 	static bool LoadBank(const char *); /* 0x2ed910 returns true when the bank loaded */
 	static void SetSubtitles(bool);
 	void CalcVolPan(const CPnt3D *, float, int *, int *);
-	int StreamSoundVolPan(int, int, CSndInstance *); /* 0x2ec4f0: -1 started, 0 not */
+	int StreamSoundVolPan(int, int, CSndInstance *, bool); /* 0x2ec4f0: -1 started, 0 not. release 0x303340: a fourth argument ($t0) that sets stream flag 2 (PlaySound3D passes true, PlaySoundVolPanPitch and the headset false; guess: "3D") */
 	static void UnloadAllSounds();
 	static void OnListenerDeath();
 	static void PlayErrorSound();
@@ -158,20 +167,27 @@ public:
 	static void SetReverbSeconds(const float *); /* static: as SetReverbDepth (0x1f8dc0) */
 	static void SetGroupVol(int, float);
 	static void SetGroupVolTemp(float, float, int, int, int, int, int, int, int);
-	static void ResetGroupVolTemp(); /* static: PostTick 0x2ec178 passes no object */
-	static unsigned char m_DisplaySounds;
+	static void ResetGroupVolTemp(float); /* static: PostTick 0x2ec178 passes no object. release 0x3028d0: takes the time step ($f12) and brings the volumes back over 5 s */
 	static int m_curID;
 	static int m_curbank;
-	static unsigned char m_debugMusic;
 	static CSnd* m_errorsound; /* 4 bytes: LoadSounds stores sound_map["SND_NEG"], PlayErrorSound calls it */
-	static int m_fade_oldvol[7]; /* 28 bytes: group volumes saved by SetGroupVolTemp */
+	static int m_fade_oldvol[7]; /* 28 bytes: group volumes saved by SetGroupVolTemp (0x526f60 (release)) */
 	static int m_fadegroup[7];
 	static float m_fadepct;
 	static CMatrix m_listenermatrix; /* 0x50e860, 64 B (was uchar[64]): the inverse listener matrix (PostTick) */
 	static int m_num_sounds_playing;
 	static int m_num_streams_used;
 	/* @socom-skeleton end 4CSnd */
-	virtual void SetDialogMode(); /* release: new virtual, slot +0x2c of the CSnd table 0x48a4a0 (release) (9 slots -> 10); defined in gamez/zCharacter/char_type.cpp (0x24bcf0 (release)), where the release has it; guess: the name (name sheet row 41), which misdescribes the body: it sets m_type = SND_DEATH_DAMAGE. CSndGroup's override 0x307350 (release) is zSound's to write */
+	virtual void EnableDialog(); /* release: new virtual, slot +0x2c of the CSnd table 0x48a4a0 (release) (9 slots -> 10, the last: no other slot moves); defined in gamez/zCharacter/char_type.cpp (0x24bcf0 (release)), where the release has it; name: the user's decision, row 41 (the body sets m_type = SND_DEATH_DAMAGE). CSndGroup overrides it (0x307350 (release)) */
+	static void TickGroupVolTemp(float); /* release 0x302a20, new: the group-volume fade's tick (CMenuState::Tick; PostTick has it inline) */
+	static void ReleaseStreamGroupVolTemp(); /* release 0x302820, new: ends the "until released" ducking of an HQ stream (ReleaseSoundInstance) */
+	static void StopGroupVolTemp(); /* release 0x302870, new: the volumes back at once (CSndInstance::StopAllSounds) */
+	static float m_fadeRestore; /* release 0x48cf28, new: how far the faded groups are back, 0..1 (ResetGroupVolTemp adds dT / 5); 100 at start; guess: the name */
+	static int m_fade_newvol[7]; /* release 0x526f80, new: the faded group volumes (SetGroupVolTemp stores them, ResetGroupVolTemp blends back from them); guess: the name */
+	static bool m_streamDucked; /* release 0x48e37c, new: an HQ stream has ducked groups 0-5 (StreamSoundVolPan sets it, ReleaseStreamGroupVolTemp clears it); guess: the name */
+	static CSnd* m_pendingSound; /* release 0x48e380, new: a PRIORITY stream that found every stream busy, played again by PostTick; guess: the name */
+	static CSndInstance* m_pendingInstance; /* release 0x48e384, new: its instance; guess: the name */
+	static const CPnt3D* m_pendingPos; /* release 0x48e388, new: its position (NULL: not 3D); guess: the name */
 };
 
 /* DWARF CSndInstance, 40 bytes, no base class: one playing (or pending) sound. m_handle
@@ -198,12 +214,12 @@ public:
 	CPnt3D m_pos;
 
 	bool m_is3D;
-	bool m_forcedLoop;
-	bool m_paused;
-	bool m_terminateOnFinish;
-	bool m_terminateASAP;
-	bool m_pauseASAP;
-	bool m_continueASAP;
+	bool m_paused; /* release: moved from +0x1a to +0x19 (InitInstance 0x306d3c (release)) */
+	bool m_terminateOnFinish; /* release: moved from +0x1b to +0x1a (TerminateOnFinish 0x3064c8 (release)) */
+	bool m_terminateASAP; /* release: moved from +0x1c to +0x1b (Stop 0x306ce4 (release)) */
+	bool m_pauseASAP; /* release: moved from +0x1d to +0x1c (Tick 0x306674 (release)) */
+	bool m_continueASAP; /* release: moved from +0x1e to +0x1d (Tick 0x306694 (release)) */
+	bool m_forcedLoop; /* release: moved from +0x19 to +0x1e; InitInstance clears it last (0x306dec (release)), IsPlaying counts it as playing (0x3064e0 (release)); nothing in the release sets it, and PostTick's replay of a forced loop is gone. guess: the same member (only its place and the two uses are known) */
 
 	f32 m_fadeTime;
 	u32 m_entityID;
@@ -216,7 +232,7 @@ public:
 	void SetPan(int);
 	void SetPitch(int);
 	void SetPos(const CPnt3D *);
-	static void Remove(unsigned int, bool, bool);
+	static void Remove(unsigned int, bool, bool, bool); /* release 0x3068e0: a fourth argument ($a3): every sound of the entity (CSealCtrlAi::OnDeath 0x27397c (release) passes true) */
 	static void AwarenessUpgrade(unsigned int);
 	static bool PostTick(float, void *); /* returns false (0x2efa5c) */
 	bool Tick(float); /* true once the sound has ended */
@@ -235,6 +251,9 @@ public:
 	static void PlaySoundCallback(unsigned int, unsigned long);
 	static std::vector<CSndInstance*> m_removallist; /* vector_pod<Ui> (12 bytes) */
 	/* @socom-skeleton end 12CSndInstance */
+	static void FadeSounds(); /* release 0x306430, new: every instance to silence over 1.5 s; name: the user's decision, row 175 */
+	void FadeTo(float, float); /* release 0x306bf0, new: (volume, time); name: the user's decision, row 176 */
+	static void CleanupInstances(); /* release 0x307140, new: a walk over the instance list with an empty body; name: the user's decision, row 177 */
 };
 
 /* port: no DWARF type; statics only. Mission music: weighted random sequences of streamed
@@ -273,6 +292,7 @@ public:
 	static struct Queued { CSnd* sound; signed char mode; } m_queue; /* 8 bytes: the request waiting for a fade */
 	static std::vector<float> m_weights[2]; /* 24 bytes: the playlists' weights */
 	/* @socom-skeleton end 11CSndJukebox */
+	static void ProcessQueue(); /* release 0x308640, new: the queued request or the music the fight state wants (Tick's step); name: the user's decision, row 178 */
 };
 
 /* @socom-skeleton decl 17CSndSequenceEntry */
@@ -320,7 +340,8 @@ public:
 
 /* @socom-skeleton decl 9CSndGroup */
 /* port: no DWARF type; members from the asm (0x2f05a0, 0x2f0a10): a CSnd that plays one
- * of its entries, picked by weight (96 bytes). */
+ * of its entries, picked by weight (96 bytes; 100 in the release, operator new(100) in
+ * LoadSoundGroups 0x307854 (release): CSnd's four more bytes). */
 class CSndGroup : public CSnd
 {
 public:
@@ -330,13 +351,14 @@ public:
 	virtual CSndInstance* PlaySoundVol(float, CSndInstance *, unsigned int);
 	virtual CSndInstance* PlaySound3D(const CPnt3D *, float, int, CSndInstance *, unsigned int);
 	virtual CSndInstance* PlaySoundVolPanPitch(float, int, int, CSndInstance *, unsigned int);
+	virtual void EnableDialog(); /* release 0x307350, new: slot +0x2c of the CSndGroup table 0x48a4d0 (release); name: the user's decision, row 174 */
 	static void LoadSoundGroups();
 	void LoadCSndGroup(_zrdr *);
 	void NormalizeWeights();
 
-	std::vector<CSnd*> m_sounds; /* +0x44 */
-	std::vector<f32> m_weights; /* +0x50 */
-	f32 m_dynamic_weights; /* +0x5c: a played entry's weight is scaled by this */
+	std::vector<CSnd*> m_sounds; /* +0x44; release: moved to +0x48 (the destructor 0x3072f0 (release)) */
+	std::vector<f32> m_weights; /* +0x50; release: moved to +0x54 (0x3072d0 (release)) */
+	f32 m_dynamic_weights; /* +0x5c: a played entry's weight is scaled by this; release: moved to +0x60 (LoadSoundGroups 0x307898 (release)) */
 };
 /* @socom-skeleton end 9CSndGroup */
 #endif

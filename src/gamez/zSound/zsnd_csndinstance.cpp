@@ -93,6 +93,17 @@ void CSndInstance::Cleanup()
 	m_removallist.clear();
 }
 
+/* release 0x307140: new; name: the user's decision, row 177 */
+void CSndInstance::CleanupInstances()
+{
+	/* a walk over the instance list whose body is empty: the release never advances the
+	 * iterator (0x30716c..0x307188 (release)), so a list that is not empty would hold it
+	 * here for ever. Caller CMission::Close (zFTS) */
+	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end();)
+	{
+	}
+}
+
 /* @socom-skeleton stub AcquireSoundInstance__12CSndInstanceFUiP4CSnd */
 CSndInstance * CSndInstance::AcquireSoundInstance(unsigned int handle, CSnd *parent)
 {
@@ -120,6 +131,7 @@ CSndInstance * CSndInstance::AcquireSoundInstance(unsigned int handle, CSnd *par
 }
 
 /* @socom-skeleton body ReleaseSoundInstance__12CSndInstanceFP12CSndInstance */
+/* release 0x306e00: deviating; a released stream ends the HQ ducking (ReleaseStreamGroupVolTemp) when no other instance of an HQ sound is left */
 void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 {
 	/* 0x2effa0: back to the pool and off the instance list; one still waiting for its
@@ -138,7 +150,24 @@ void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 	}
 
 	if (instance->m_parent->m_isStreamed)
+	{
 		CSnd::m_num_streams_used--;
+
+		/* 0x306ea4 (release) */
+		bool hq = false;
+
+		for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
+		{
+			if (*it != instance && (*it)->m_parent->m_isHQ)
+			{
+				hq = true;
+				break;
+			}
+		}
+
+		if (!hq)
+			CSnd::ReleaseStreamGroupVolTemp();
+	}
 
 	CSnd::m_num_sounds_playing--;
 
@@ -158,6 +187,7 @@ void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 }
 
 /* @socom-skeleton stub InitInstance__12CSndInstanceFUiP4CSnd */
+/* release 0x306d10: deviating; m_forcedLoop (now +0x1e) cleared last; the flags at their new offsets */
 void CSndInstance::InitInstance(unsigned int handle, CSnd *parent)
 {
 	/* 0x2efeb0: reset and append to the instance list */
@@ -172,15 +202,16 @@ void CSndInstance::InitInstance(unsigned int handle, CSnd *parent)
 	m_vol = 1.0f;
 	m_pos = CPnt3D::zero;
 	m_is3D = false;
-	m_forcedLoop = false;
 	m_fadeTime = 0.0f;
 	m_terminateOnFinish = false;
 	m_terminateASAP = false;
 	m_pauseASAP = false;
 	m_continueASAP = false;
+	m_forcedLoop = false;
 }
 
 /* @socom-skeleton body Stop__12CSndInstanceFv */
+/* release 0x306cc0: deviating; source unchanged; m_terminateASAP and m_terminateOnFinish at +0x1b / +0x1a (were +0x1c / +0x1b) */
 void CSndInstance::Stop()
 {
 	/* 0x2efe60 */
@@ -198,7 +229,31 @@ void CSndInstance::Stop()
 	}
 }
 
+/* release 0x306bf0: new; name: the user's decision, row 176 */
+void CSndInstance::FadeTo(float volume, float time)
+{
+	/* to a volume over a time (989snd time in 1/240 s), after at most 500 waits for the
+	 * handle; as in SetVol the volume is applied twice */
+	if (CSnd::m_isDisabled)
+		return;
+
+	int waits = 0;
+
+	while (m_handle == SND_HANDLE_PENDING && waits < 500)
+	{
+		snd_FlushSoundCommands();
+		waits++;
+	}
+
+	if (waits >= 500)
+		return;
+
+	m_vol = volume;
+	snd_AutoVol(m_handle, (int)(m_vol * (1024.0f * volume * m_mastervol)), (int)(240.0f * time), 2);
+}
+
 /* @socom-skeleton stub SetVol__12CSndInstanceFf */
+/* release 0x306b40: deviating; at most 500 waits for the handle (was unbounded), nothing sent after the last */
 void CSndInstance::SetVol(float volume)
 {
 	/* 0x2efdb0: 2D sounds only; ELF quirk: the volume is applied twice */
@@ -210,8 +265,16 @@ void CSndInstance::SetVol(float volume)
 	if (m_is3D)
 		return;
 
-	while (m_handle == SND_HANDLE_PENDING)
+	int waits = 0;
+
+	while (m_handle == SND_HANDLE_PENDING && waits < 500)
+	{
 		snd_FlushSoundCommands();
+		waits++;
+	}
+
+	if (waits >= 500)
+		return;
 
 	snd_SetSoundVolPan(m_handle, (int)(m_vol * (1024.0f * volume * m_mastervol)), -2);
 }
@@ -255,10 +318,12 @@ void CSndInstance::SetPos(const CPnt3D *pos)
 }
 
 /* @socom-skeleton stub Remove__12CSndInstanceFUibb */
-void CSndInstance::Remove(unsigned int entity, bool conversational, bool sitrep)
+/* release 0x3068e0: deviating; a fourth argument: every sound of the entity */
+void CSndInstance::Remove(unsigned int entity, bool conversational, bool sitrep, bool all)
 {
 	/* 0x2efb60: stop the entity's conversational / sitrep sounds (see snd_parent_is:
-	 * the ELF's type test never matches) */
+	 * the ELF's type test never matches; the release's still does not, 0x306944 (release)).
+	 * 0x3069a8 (release): with all, every sound of the entity stops (CSealCtrlAi::OnDeath) */
 	if (CSnd::m_isDisabled)
 		return;
 
@@ -270,7 +335,7 @@ void CSndInstance::Remove(unsigned int entity, bool conversational, bool sitrep)
 			continue;
 
 		if ((snd_parent_is(instance, SND_CONVERSATIONAL) && conversational)
-			|| (snd_parent_is(instance, SND_SITREP) && sitrep))
+			|| (snd_parent_is(instance, SND_SITREP) && sitrep) || all)
 		{
 			if (CSnd::m_isDisabled)
 				continue;
@@ -289,22 +354,17 @@ void CSndInstance::Remove(unsigned int entity, bool conversational, bool sitrep)
 }
 
 /* @socom-skeleton stub AwarenessUpgrade__12CSndInstanceFUi */
+/* release 0x3068b0: deviating; the walk is Remove(entity, true, false, false) */
 void CSndInstance::AwarenessUpgrade(unsigned int entity)
 {
-	/* 0x2efa80: stop the entity's conversational sounds (never matches, see snd_parent_is) */
-	if (CSnd::m_isDisabled)
-		return;
-
-	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
-	{
-		CSndInstance* instance = *it;
-
-		if (instance->m_entityID == entity && snd_parent_is(instance, SND_CONVERSATIONAL))
-			instance->Stop();
-	}
+	/* 0x2efa80: stop the entity's conversational sounds (never matches, see snd_parent_is).
+	 * 0x3068c8 (release): through Remove, which stops a pending one the same way */
+	if (!CSnd::m_isDisabled)
+		Remove(entity, true, false, false);
 }
 
 /* @socom-skeleton stub PostTick__12CSndInstanceFfPv */
+/* release 0x306790: deviating; the replay of a forced loop is gone */
 bool CSndInstance::PostTick(float dT, void *)
 {
 	/* 0x2ef890: tick every instance with the commands cached, send them, release the
@@ -326,29 +386,7 @@ bool CSndInstance::PostTick(float dT, void *)
 			continue;
 		}
 
-		bool fading = !(instance->m_fadeTime <= 0.0f);
-		bool ended = instance->Tick(dT);
-
-		if (ended && instance->m_forcedLoop && !fading)
-		{
-			/* ELF quirk: this branch does not advance the iterator (0x2ef9c8); nothing
-			 * ever sets m_forcedLoop, so it is never taken */
-			CSndInstance* again = instance->m_parent->PlaySoundVol(instance->m_vol, NULL, 255);
-
-			if (again != NULL && instance->m_is3D)
-			{
-				again->m_vol = instance->m_vol;
-				again->m_is3D = true;
-
-				if (!CSnd::m_isDisabled)
-					again->m_pos = instance->m_pos;
-			}
-
-			m_removallist.insert(m_removallist.end(), instance);
-			continue;
-		}
-
-		if (ended && instance->m_terminateOnFinish)
+		if (instance->Tick(dT) && instance->m_terminateOnFinish)
 			m_removallist.insert(m_removallist.end(), instance);
 
 		++it;
@@ -361,6 +399,7 @@ bool CSndInstance::PostTick(float dT, void *)
 }
 
 /* @socom-skeleton stub Tick__12CSndInstanceFf */
+/* release 0x306600: deviating; a 3D sound's parameters sent with mask 5 (was 1); the flags at their new offsets */
 bool CSndInstance::Tick(float dT)
 {
 	/* 0x2ef700: act on the pending stop/pause/continue and the fade, then ask the IOP
@@ -415,7 +454,7 @@ bool CSndInstance::Tick(float dT)
 		int vol = 1;
 		int pan = -1;
 		m_parent->CalcVolPan(&m_pos, m_vol, &vol, &pan);
-		snd_SetSoundParams_CB(handle, 1, vol, pan, 0, 0, PlaySoundCallback, (unsigned long)this);
+		snd_SetSoundParams_CB(handle, 5, vol, pan, 0, 0, PlaySoundCallback, (unsigned long)this); /* 0x306744 (release); the prototype's mask 1 */
 	}
 	else
 	{
@@ -426,6 +465,7 @@ bool CSndInstance::Tick(float dT)
 }
 
 /* @socom-skeleton stub FadeOut__12CSndInstanceFf */
+/* release 0x306540: deviating; at most 500 waits for the handle (was unbounded), nothing sent after the last */
 void CSndInstance::FadeOut(float time)
 {
 	/* 0x2ef650: to silence over time (989snd time in 1/240 s); Tick stops it at the end */
@@ -434,8 +474,16 @@ void CSndInstance::FadeOut(float time)
 	if (CSnd::m_isDisabled)
 		return;
 
-	while (m_handle == SND_HANDLE_PENDING)
+	int waits = 0;
+
+	while (m_handle == SND_HANDLE_PENDING && waits < 500)
+	{
 		snd_FlushSoundCommands();
+		waits++;
+	}
+
+	if (waits >= 500)
+		return;
 
 	m_vol = 0.0f;
 	snd_AutoVol(m_handle, (int)(m_vol * (0.0f * m_mastervol)), (int)(240.0f * time), 2);
@@ -449,9 +497,13 @@ bool CSndInstance::IsFading()
 }
 
 /* @socom-skeleton stub IsPlaying__12CSndInstanceFv */
+/* release 0x3064e0: deviating; a forced loop counts as playing */
 bool CSndInstance::IsPlaying()
 {
 	/* 0x2ef610: a handle or a pending answer */
+	if (m_forcedLoop)
+		return true;
+
 	return m_handle != 0;
 }
 
@@ -464,17 +516,18 @@ void CSndInstance::Set3D(float volume)
 }
 
 /* @socom-skeleton stub TerminateOnFinish__12CSndInstanceFv */
+/* release 0x3064c0: deviating; source unchanged; m_terminateOnFinish at +0x1a (was +0x1b) */
 void CSndInstance::TerminateOnFinish()
 {
 	/* 0x2ef5f0 */
 	m_terminateOnFinish = true;
 }
 
-/* @socom-skeleton stub UIStopAllSounds__12CSndInstanceFv */
-void CSndInstance::UIStopAllSounds()
+/* release 0x306430: new; name: the user's decision, row 175 */
+void CSndInstance::FadeSounds()
 {
-	/* 0x2ef540: stop every live instance; one without a sound handle yet is marked to
-	 * end as soon as it starts */
+	/* every instance to silence over 1.5 s (its fade time 1.5, so Tick stops it at the
+	 * end). Caller the UI command 0x1d1840 (release) (zAnim, "FadeAllSounds") */
 	if (CSnd::m_isDisabled)
 		return;
 
@@ -482,31 +535,41 @@ void CSndInstance::UIStopAllSounds()
 	{
 		CSndInstance* instance = *it;
 
-		if (instance == NULL || CSnd::m_isDisabled)
-			continue;
-
-		if (instance->m_handle == 0xffffffff)
+		if (instance != NULL)
 		{
-			instance->m_terminateASAP = true;
-			instance->m_terminateOnFinish = true;
-		}
-		else
-		{
-			snd_StopSound(instance->m_handle);
+			instance->m_fadeTime = 1.5f;
+			instance->FadeTo(0.0f, 1.5f);
 		}
 	}
 }
 
+/* @socom-skeleton stub UIStopAllSounds__12CSndInstanceFv */
+/* release 0x306400: deviating; one 989snd call stops every sound (0x301b30 (release), new in 989snd) instead of the walk over the instances */
+void CSndInstance::UIStopAllSounds()
+{
+	/* 0x2ef540: stop every live instance; one without a sound handle yet is marked to
+	 * end as soon as it starts. 0x306414 (release): 989snd command 24 (guess: the SDK's
+	 * snd_StopAllSounds) */
+	if (CSnd::m_isDisabled)
+		return;
+
+	snd_StopAllSounds();
+}
+
 /* @socom-skeleton stub StopAllSounds__12CSndInstanceFv */
+/* release 0x306330: deviating; the group volumes back first (StopGroupVolTemp), one 989snd call stops every sound, every instance's handle is zeroed and all of them released; no first clear of the removal list, no final erase */
 void CSndInstance::StopAllSounds()
 {
 	/* 0x2ef400: stop everything, release the answered instances, tick once and empty
 	 * the list (ELF quirk: instances still waiting for an answer are dropped from the
-	 * list without going back to the pool) */
+	 * list without going back to the pool). 0x306330 (release): every instance, also one
+	 * still waiting for its answer, goes to the removal list with handle 0 and back to the
+	 * pool; the list is emptied by RemoveFromList */
 	if (CSnd::m_isDisabled)
 		return;
 
-	m_removallist.clear();
+	CSnd::StopGroupVolTemp();
+	snd_StopAllSounds();
 
 	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
 	{
@@ -515,29 +578,16 @@ void CSndInstance::StopAllSounds()
 		if (instance == NULL)
 			continue;
 
-		if (!CSnd::m_isDisabled)
-		{
-			if (instance->m_handle == SND_HANDLE_PENDING)
-			{
-				instance->m_terminateASAP = true;
-				instance->m_terminateOnFinish = true;
-			}
-			else
-			{
-				snd_StopSound(instance->m_handle);
-			}
-		}
-
-		if (instance->m_handle != SND_HANDLE_PENDING)
-			m_removallist.insert(m_removallist.end(), instance);
+		instance->m_handle = 0;
+		m_removallist.insert(m_removallist.end(), instance);
 	}
 
 	RemoveFromList();
 	PostTick(0.0f, NULL);
-	m_instancelist.erase(m_instancelist.begin(), m_instancelist.end());
 }
 
 /* @socom-skeleton stub StopAllSounds__12CSndInstanceF10SOUND_MODE */
+/* release 0x306260: deviating; source unchanged; the parent's m_soundmode at +0x23 and the flags at their new offsets */
 void CSndInstance::StopAllSounds(SOUND_MODE mode)
 {
 	/* 0x2ef330: the instances of one sound mode */
@@ -564,65 +614,30 @@ void CSndInstance::StopAllSounds(SOUND_MODE mode)
 }
 
 /* @socom-skeleton body PauseAllSounds__12CSndInstanceFv */
+/* release 0x306230: deviating; one 989snd call pauses every group (0x301b00 (release), new in 989snd) instead of the walk; m_allpaused set after it */
 void CSndInstance::PauseAllSounds()
 {
-	/* 0x2ef260 (the port body tested m_handle = 0xffffffff, an assignment) */
+	/* 0x2ef260 (the port body tested m_handle = 0xffffffff, an assignment). 0x306244
+	 * (release): 989snd command 22 with -1, all groups (guess: the SDK's
+	 * snd_PauseAllSoundsInGroup); the instances' m_paused / m_pauseASAP are no longer set */
 	if (CSnd::m_isDisabled)
 		return;
 
+	snd_PauseAllSoundsInGroup(0xffffffff);
 	m_allpaused = true;
-
-	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
-	{
-		if (CSnd::m_isDisabled)
-			continue;
-
-		CSndInstance* instance = *it;
-		instance->m_paused = true;
-
-		if (instance->m_handle == SND_HANDLE_PENDING)
-		{
-			if (instance->m_continueASAP)
-				instance->m_continueASAP = false;
-
-			instance->m_pauseASAP = true;
-		}
-		else
-		{
-			snd_PauseSound(instance->m_handle);
-		}
-	}
 }
 
 /* @socom-skeleton stub ResumeAllSounds__12CSndInstanceFv */
+/* release 0x306200: deviating; one 989snd call continues every group (0x301ad0 (release), new in 989snd) instead of the walk */
 void CSndInstance::ResumeAllSounds()
 {
-	/* 0x2ef190: continue the paused instances (ELF: m_paused and m_allpaused stay set) */
+	/* 0x2ef190: continue the paused instances (ELF: m_paused and m_allpaused stay set).
+	 * 0x306214 (release): 989snd command 23 with -1, all groups (guess: the SDK's
+	 * snd_ContinueAllSoundsInGroup) */
 	if (CSnd::m_isDisabled)
 		return;
 
-	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
-	{
-		if (CSnd::m_isDisabled)
-			continue;
-
-		CSndInstance* instance = *it;
-
-		if (!instance->m_paused)
-			continue;
-
-		if (instance->m_handle == SND_HANDLE_PENDING)
-		{
-			if (instance->m_pauseASAP)
-				instance->m_pauseASAP = false;
-			else
-				instance->m_continueASAP = true;
-		}
-		else
-		{
-			snd_ContinueSound(instance->m_handle);
-		}
-	}
+	snd_ContinueAllSoundsInGroup(0xffffffff);
 }
 
 /* @socom-skeleton stub Init__12CSndInstanceFv */
@@ -704,12 +719,12 @@ void CSndInstance::InitInstancePool(int count)
 			instance->m_handle = 0;
 			instance->m_parent = NULL;
 			instance->m_is3D = false;
-			instance->m_forcedLoop = false;
 			instance->m_paused = false;
 			instance->m_terminateOnFinish = false;
 			instance->m_terminateASAP = false;
 			instance->m_pauseASAP = false;
 			instance->m_continueASAP = false;
+			instance->m_forcedLoop = false; /* +0x1e, the release's last store (0x306000 (release)) */
 		}
 
 		numSoundInstances++;

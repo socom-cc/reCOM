@@ -230,11 +230,12 @@ void CSndSequenceEntry::Stop()
 }
 
 /* @socom-skeleton stub FadeOut__17CSndSequenceEntryFv */
+/* release 0x308e80: deviating; the sound fades over 3 s (was 5.5) */
 void CSndSequenceEntry::FadeOut()
 {
 	/* 0x2f1e20: a pause entry just ends */
 	if (m_instance != NULL)
-		m_instance->FadeOut(5.5f);
+		m_instance->FadeOut(3.0f); /* 0x308e98 (release); the prototype's 5.5 */
 	else
 		m_timer = m_pausetime;
 }

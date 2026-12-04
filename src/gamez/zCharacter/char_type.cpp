@@ -1078,8 +1078,8 @@ CHARACTER_SOUND GetCharacterSoundType(const char *name)
 	return (CHARACTER_SOUND)-1;
 }
 
-/* release 0x24bcf0: new; guess: the name SetDialogMode (new-function-names.md row 41), which misdescribes the body: it sets m_type to SND_DEATH_DAMAGE, not a dialog mode */
-void CSnd::SetDialogMode()
+/* release 0x24bcf0: new; name: the user's decision, row 41 (the sheet's proposal was SetDialogMode); the body sets m_type to SND_DEATH_DAMAGE */
+void CSnd::EnableDialog()
 {
 	/* a new CSnd virtual (slot +0x2c of the release's CSnd table 0x48a4a0, which grew from 9 to
 	 * 10 slots), placed by the release between AcquireSoundHandles and GetCharacterSoundType;
@@ -1091,14 +1091,14 @@ void CSnd::SetDialogMode()
 }
 
 /* @socom-skeleton stub AcquireSoundHandles__14CCharacterTypeFv */
-/* release 0x24bb80: deviating; 67 sounds; type 3 through the new CSnd virtual SetDialogMode (0x24bcf0 (release)) for 56-60 (was 57-59 set directly), the fallbacks are 58 and 59 (were 57 and 58) */
+/* release 0x24bb80: deviating; 67 sounds; type 3 through the new CSnd virtual EnableDialog (0x24bcf0 (release)) for 56-60 (was 57-59 set directly), the fallbacks are 58 and 59 (were 57 and 58) */
 void CCharacterType::AcquireSoundHandles()
 {
 	/* 0x247fc0 (CMission::Open / ReOpen_Load): every character type with references looks
 	 * its sounds up by name (an empty name keeps the handle); found sounds get type 2, the
 	 * teammate / player down and damage / death ones type 3. Without its own, DAMAGE is
 	 * MALE_DAMAGE and DEATH is DEATH_SOUNDS. release: 67 sounds (CHRSND_PLAYER_DOWN is the new
-	 * 57); type 3 is set by the virtual SetDialogMode, for 56-60 (0x24bbec (release): i - 57 < 4
+	 * 57); type 3 is set by the virtual EnableDialog, for 56-60 (0x24bbec (release): i - 57 < 4
 	 * or i == 56; the prototype's 57-59 were DAMAGE, DEATH, DEATH_QUIET, now 58-60) */
 	for (std::vector<CCharacterType*>::iterator it = m_char_list.begin(); it != m_char_list.end(); ++it)
 	{
@@ -1117,7 +1117,7 @@ void CCharacterType::AcquireSoundHandles()
 				type->m_sounds[i]->m_type = 2;
 
 				if (i - 57 < 4 || i == 56)
-					type->m_sounds[i]->SetDialogMode();
+					type->m_sounds[i]->EnableDialog();
 			}
 		}
 
@@ -1126,7 +1126,7 @@ void CCharacterType::AcquireSoundHandles()
 			type->m_sounds[58] = CSnd::GetSoundByName("MALE_DAMAGE");
 
 			if (type->m_sounds[58] != NULL)
-				type->m_sounds[58]->SetDialogMode();
+				type->m_sounds[58]->EnableDialog();
 		}
 
 		if (type->m_sounds[59] == NULL)
@@ -1134,7 +1134,7 @@ void CCharacterType::AcquireSoundHandles()
 			type->m_sounds[59] = CSnd::GetSoundByName("DEATH_SOUNDS");
 
 			if (type->m_sounds[59] != NULL)
-				type->m_sounds[59]->SetDialogMode();
+				type->m_sounds[59]->EnableDialog();
 		}
 	}
 }

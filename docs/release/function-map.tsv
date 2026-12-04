@@ -5333,7 +5333,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x300c80	16	exact	0x2ea530	16	snd_ResetMovieSound	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x300c90	52	exact	0x2ea540	52	snd_InitMovieSound	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x300cd0	60	exact	0x2ea580	60	snd_AutoReverb	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
-0x300d10	64	unsure	0x2eb7c0	40	snd_StopSoundSystem	provider	989snd	-	0.308	0.462	0.615	+24	call-deviating	low-similarity,moved	-
+0x300d10	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:989snd
 0x300d50	52	exact	0x2ea5c0	52	snd_SetReverbType	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x300d90	48	exact	0x2ea600	48	snd_StreamSafeCdGetError	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x300dc0	172	deviating	0x2ea630	160	snd_StreamSafeCdSync	provider	989snd	-	0.699	0.819	0.916	+12	call	-	-
@@ -5368,11 +5368,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x301d60	24	exact	0x2eb520	24	snd_ResolveBankXREFS	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x301d80	360	exact	0x2eb540	360	snd_BankLoadByLoc	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x301ef0	808	deviating	0x2eb6b0	268	snd_BankLoad	provider	989snd	-	0.424	0.468	0.491	+540	call-deviating	-	-
-0x302220	204	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:989snd
+0x302220	204	deviating	0x2eb7c0	40	snd_StopSoundSystem	provider	989snd	-	0.295	0.295	0.295	+164	settled	owner-settled	provider:989snd
 0x3022f0	884	deviating	0x2eb7f0	884	snd_FlushSoundCommands	provider	989snd	-	0.982	0.982	1.000	+0	call	-	-
 0x302670	432	deviating	0x2ebb70	432	snd_StartSoundSystem	provider	989snd	-	0.991	1.000	1.000	+0	call-deviating	imm-only	-
-0x302820	68	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x302870	96	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x302820	68	new	-	-	-	-	-	src/gamez/zSound/zsnd_csnd.cpp	-	-	-	-	settled	owner-settled	-
+0x302870	96	new	-	-	-	-	-	src/gamez/zSound/zsnd_csnd.cpp	-	-	-	-	settled	owner-settled	-
 0x3028d0	332	deviating	0x2ebd20	136	ResetGroupVolTemp__4CSndFv	authored	-	src/gamez/zSound/zsnd_csnd.cpp	0.325	0.427	0.479	+196	call-deviating	call-and-slot	-
 0x302a20	144	new	-	-	-	-	-	src/gamez/zSound/zsnd_csnd.cpp	-	-	-	-	-	owner-guess	gamez/zSound
 0x302ab0	432	deviating	0x2ebdb0	272	SetGroupVolTemp__4CSndFffiiiiiii	authored	-	src/gamez/zSound/zsnd_csnd.cpp	0.364	0.500	0.670	+160	settled	-	-
