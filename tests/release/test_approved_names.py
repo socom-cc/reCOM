@@ -451,3 +451,12 @@ def test_signatures_leave_a_function_named_by_decision_alone(tmp_path):
                          dwarf={})
     assert {e["address"] for e in plan["entries"]} == {"0x200050", "0x2000a0"}  # the pairs only
     assert plan["stale_signatures"] == []
+
+def test_a_static_initialiser_carries_its_files_name():
+    # as the prototype's symbols spell them (__sinit_main.cpp): a free function only
+    assert names.approval_problem("-", "__sinit_vparms.cpp") is None
+    assert names.approval_problem("-", "__sinit_seal_unknown.cpp") is None
+    assert names.approval_problem("CFoo", "__sinit_vparms.cpp") is not None
+    assert names.approval_problem("-", "__sinit_.cpp") is not None
+    assert names.approval_problem("-", "__sinit_a b.cpp") is not None
+    assert names.approval_problem("-", "vparms.cpp") is not None

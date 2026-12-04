@@ -139,6 +139,9 @@ _OPERATORS = ("_new[]", "_delete[]", "_new", "_delete", "()", "[]", "->*", "->",
               ">=", "==", "!=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|=", "+", "-",
               "*", "/", "%", "^", "&", "|", "~", "!", "=", "<", ">", ",")
 _GHIDRA_DEFAULT = re.compile(r"^(?:thunk_)?FUN_[0-9A-Fa-f]+$")
+# A static-initialiser function carries its file's name, as the prototype's symbols do
+# (__sinit_main.cpp, __sinit_iostream.cpp in ghidra-applied.tsv): a free function, no class.
+_SINIT = re.compile(r"^__sinit_[A-Za-z0-9_]+\.(?:cpp|c)$")
 
 
 def _balanced(text: str) -> bool:
@@ -204,6 +207,8 @@ def approval_problem(cls: str, name: str) -> str | None:
     full = approval_name(cls, name)
     if _GHIDRA_DEFAULT.match(name) or _GHIDRA_DEFAULT.match(full):
         return f"malformed: the name {full!r} is a Ghidra default name"
+    if cls == FREE and _SINIT.match(name):
+        return None
     if name.startswith("operator"):
         if name[len("operator"):] in _OPERATORS:
             return None

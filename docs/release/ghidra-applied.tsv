@@ -12288,8 +12288,10 @@ release_address	applied	value	source_pair	date	state
 0x1f7d5c	reference	to 0x48d820 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CMission::CreateLadderTable)	2026-11-28	saved 2026-11-28
 0x1f7d9c	reference	to 0x48d820 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CMission::CreateLadderTable)	2026-11-28	saved 2026-11-28
 0x1f7f60	reference	to 0x48d820 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CMission::CreateLadderTable)	2026-11-28	saved 2026-11-28
-0x1f7fa0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zFTS/fts_mission.cpp.	new	2026-11-26	saved 2026-11-26
-0x1f7fb0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zFTS/fts_mission.cpp.	new	2026-11-26	saved 2026-11-26
+0x1f7fa0	name	std::__vector_deleter<CLadderData,std::allocator<CLadderData>>::data	approved-names row 294	2026-12-03	saved 2026-12-03
+0x1f7fa0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zFTS/fts_mission.cpp; named by the user's decision (name sheet row 294, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x1f7fb0	name	std::__vector_imp<CLadderData,std::allocator<CLadderData>,0>::size	approved-names row 295	2026-12-03	saved 2026-12-03
+0x1f7fb0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zFTS/fts_mission.cpp; named by the user's decision (name sheet row 295, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x1f7fc0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_mission.cpp.	new	2026-11-26	saved 2026-11-26
 0x1f8110	name	CMatrix::Transform	0x1f5ef0 Transform__7CMatrixCFPC6CPnt3DP6CPnt3Di (exact)	2026-11-26	saved 2026-11-26
 0x1f8110	label	Transform__7CMatrixCFPC6CPnt3DP6CPnt3Di	0x1f5ef0 Transform__7CMatrixCFPC6CPnt3DP6CPnt3Di (exact)	2026-11-26	saved 2026-11-26
@@ -13170,7 +13172,7 @@ release_address	applied	value	source_pair	date	state
 0x201f80	plate	Release map: exact pair with prototype 0x1ff990 Reset__3C2DFv (evidence vtable-slot; flags -). // Owner src/gamez/zTwoD/ztwod_messageq.cpp.	0x1ff990 Reset__3C2DFv (exact)	2026-11-26	saved 2026-11-26
 0x201f80	prototype	void __stdcall C2D::Reset(C2D * this) [storage this=a0_lo:4]	0x1ff990 Reset__3C2DFv (exact)	2026-11-26	saved 2026-11-26
 0x201f90	name	C2DMessage_Q::SetColor	approved-names row 179	2026-12-03	saved 2026-12-03
-0x201f90	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; named by the user's decision (name sheet row 179, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x201f90	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/release/notes/stage4-zTwoD.md; named by the user's decision (name sheet row 179, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x202030	name	C2DMessage_Q::Draw	0x1ff9a0 Draw__12C2DMessage_QFPQ23zdb7CCamera (deviating)	2026-11-26	saved 2026-11-26
 0x202030	label	Draw__12C2DMessage_QFPQ23zdb7CCamera	0x1ff9a0 Draw__12C2DMessage_QFPQ23zdb7CCamera (deviating)	2026-11-26	saved 2026-11-26
 0x202030	plate	Release map: deviating pair with prototype 0x1ff9a0 Draw__12C2DMessage_QFPQ23zdb7CCamera (evidence vtable-slot; flags -). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x1ff9a0 Draw__12C2DMessage_QFPQ23zdb7CCamera (deviating)	2026-11-26	saved 2026-11-26
@@ -13203,9 +13205,9 @@ release_address	applied	value	source_pair	date	state
 0x202c70	plate	Release map: deviating pair with prototype 0x2004b0 Add_Message__12C2DMessage_QFPCci (evidence settled; flags -). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/release/notes/small-2.md; signature carried from the prototype as a starting point (the pair is not exact).	0x2004b0 Add_Message__12C2DMessage_QFPCci (deviating)	2026-11-26	saved 2026-11-26
 0x202c70	prototype	undefined __stdcall C2DMessage_Q::Add_Message(C2DMessage_Q * this, char * msg, int param_3) [storage this=a0_lo:4, msg=a1_lo:4, param_3=a2_lo:4]	0x2004b0 Add_Message__12C2DMessage_QFPCci (deviating)	2026-11-26	saved 2026-11-26
 0x202ca0	name	C2DMessage_Q::Add_Message	approved-names row 181	2026-12-03	saved 2026-12-03
-0x202ca0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; named by the user's decision (name sheet row 181, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x202ca0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/release/notes/stage4-zTwoD.md; named by the user's decision (name sheet row 181, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x202ce0	name	C2DMessage_Q::Add_Message	approved-names row 182	2026-12-03	saved 2026-12-03
-0x202ce0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; named by the user's decision (name sheet row 182, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x202ce0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/release/notes/stage4-zTwoD.md; named by the user's decision (name sheet row 182, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x202d20	name	C2DMessage_Q::SetBkgColor	0x200830 SetBkgColor__12C2DMessage_QFfff (exact)	2026-11-26	saved 2026-11-26
 0x202d20	label	SetBkgColor__12C2DMessage_QFfff	0x200830 SetBkgColor__12C2DMessage_QFfff (exact)	2026-11-26	saved 2026-11-26
 0x202d20	plate	Release map: exact pair with prototype 0x200830 SetBkgColor__12C2DMessage_QFfff (evidence exact; flags -). // Owner src/gamez/zTwoD/ztwod_messageq.cpp.	0x200830 SetBkgColor__12C2DMessage_QFfff (exact)	2026-11-26	saved 2026-11-26
@@ -13563,7 +13565,8 @@ release_address	applied	value	source_pair	date	state
 0x205dc8	reference	to 0x52a5a0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in NetSendAiOrders)	2026-11-28	saved 2026-11-28
 0x205dcc	reference	to 0x48d570 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in NetSendAiOrders)	2026-11-28	saved 2026-11-28
 0x205ddc	reference	to 0x52a5a0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in NetSendAiOrders)	2026-11-28	saved 2026-11-28
-0x205e10	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_remote.cpp.	new	2026-11-26	saved 2026-11-26
+0x205e10	name	DMENetInitPacketHandler	approved-names row 315	2026-12-03	saved 2026-12-03
+0x205e10	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_remote.cpp; named by the user's decision (name sheet row 315, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x205e20	reference	to 0x4d4e14 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_00205e10)	2026-11-28	saved 2026-11-28
 0x205eb0	name	PushBlendAnimPacketHandler	0x203830 PushBlendAnimPacketHandler__FiiiPv (deviating)	2026-11-26	saved 2026-11-26
 0x205eb0	label	PushBlendAnimPacketHandler__FiiiPv	0x203830 PushBlendAnimPacketHandler__FiiiPv (deviating)	2026-11-26	saved 2026-11-26
@@ -14677,9 +14680,12 @@ release_address	applied	value	source_pair	date	state
 0x20dda0	plate	Release map: deviating pair with prototype 0x20a480 GetPitchStickPosDilated__13CCtrlrConfigsFRC4CPad (evidence call-deviating; flags call-and-slot). // Owner src/gamez/zFTS/fts_controller.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x20a480 GetPitchStickPosDilated__13CCtrlrConfigsFRC4CPad (deviating)	2026-11-26	saved 2026-11-26
 0x20dda0	prototype	float __stdcall CCtrlrConfigs::GetPitchStickPosDilated(CPad * pad) [storage pad=a0_lo:4]	0x20a480 GetPitchStickPosDilated__13CCtrlrConfigsFRC4CPad (deviating)	2026-11-26	saved 2026-11-26
 0x20ddb4	reference	to 0x48d784 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CCtrlrConfigs::GetPitchStickPosDilated)	2026-11-28	saved 2026-11-28
-0x20de70	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_controller.cpp.	new	2026-11-26	saved 2026-11-26
-0x20de80	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_controller.cpp.	new	2026-11-26	saved 2026-11-26
-0x20de90	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_controller.cpp.	new	2026-11-26	saved 2026-11-26
+0x20de70	name	CPad::GetButtonState	approved-names row 53	2026-12-03	saved 2026-12-03
+0x20de70	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_controller.cpp; named by the user's decision (name sheet row 53, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x20de80	name	CCtrlrConfigs::ReadButtonSlot	approved-names row 54	2026-12-03	saved 2026-12-03
+0x20de80	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_controller.cpp; named by the user's decision (name sheet row 54, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x20de90	name	CCtrlrConfigs::GetButtonSlot	approved-names row 55	2026-12-03	saved 2026-12-03
+0x20de90	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zFTS/fts_controller.cpp; named by the user's decision (name sheet row 55, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x20dea0	name	CCtrlrConfigs::GetFwdBackStickPos	0x20a520 GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad (deviating)	2026-11-26	saved 2026-11-26
 0x20dea0	label	GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad	0x20a520 GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad (deviating)	2026-11-26	saved 2026-11-26
 0x20dea0	plate	Release map: deviating pair with prototype 0x20a520 GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad (evidence call-deviating; flags call-and-slot). // Owner src/gamez/zFTS/fts_controller.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x20a520 GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad (deviating)	2026-11-26	saved 2026-11-26
@@ -17314,7 +17320,7 @@ release_address	applied	value	source_pair	date	state
 0x235508	reference	to 0x4f1b70 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in zdb::CRipple::Tick)	2026-11-28	saved 2026-11-28
 0x2355d8	reference	to 0x4f1b70 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in zdb::CRipple::Tick)	2026-11-28	saved 2026-11-28
 0x235620	name	UnpackVertex	approved-names row 71	2026-12-03	saved 2026-12-03
-0x235620	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zNode/node_wave.cpp; settled: docs/release/notes/stage4-zNode.md; named by the user's decision (name sheet row 71, user, in conversation, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x235620	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zNode/node_wave.cpp; settled: docs/release/notes/stage4-zNode.md; named by the user's decision (name sheet row 71, user's name, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x235660	name	zdb::CRipple::Uninit	0x232050 Uninit__Q23zdb7CRippleFv (exact)	2026-11-26	saved 2026-11-26
 0x235660	label	Uninit__Q23zdb7CRippleFv	0x232050 Uninit__Q23zdb7CRippleFv (exact)	2026-11-26	saved 2026-11-26
 0x235660	plate	Release map: exact pair with prototype 0x232050 Uninit__Q23zdb7CRippleFv (evidence call; flags -). // Owner src/gamez/zNode/node_wave.cpp.	0x232050 Uninit__Q23zdb7CRippleFv (exact)	2026-11-26	saved 2026-11-26
@@ -17860,7 +17866,7 @@ release_address	applied	value	source_pair	date	state
 0x23ce00	label	CheckExtents__Q28Particle6SourceF6CPnt4Df	0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (exact)	2026-11-26	saved 2026-11-26
 0x23ce00	plate	Release map: exact pair with prototype 0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (evidence exact; flags -). // Owner src/gamez/zParticle/zparticle_source.cpp.	0x2392d0 CheckExtents__Q28Particle6SourceF6CPnt4Df (exact)	2026-11-26	saved 2026-11-26
 0x23cf30	name	Particle::Source::EnableBBox	approved-names row 75	2026-12-03	saved 2026-12-03
-0x23cf30	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zParticle/zparticle_source.cpp; settled: docs/release/notes/stage4-zParticle.md; named by the user's decision (name sheet row 75, user, in conversation, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x23cf30	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zParticle/zparticle_source.cpp; settled: docs/release/notes/stage4-zParticle.md; named by the user's decision (name sheet row 75, user's name, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x23cf90	name	Particle::Source::Reset	0x239400 Reset__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
 0x23cf90	label	Reset__Q28Particle6SourceFv	0x239400 Reset__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
 0x23cf90	plate	Release map: exact pair with prototype 0x239400 Reset__Q28Particle6SourceFv (evidence exact; flags -). // Owner src/gamez/zParticle/zparticle_source.cpp.	0x239400 Reset__Q28Particle6SourceFv (exact)	2026-11-26	saved 2026-11-26
@@ -18794,7 +18800,8 @@ release_address	applied	value	source_pair	date	state
 0x249e40	reference	to 0x51e150 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in InterruptFromVIF1)	2026-11-28	saved 2026-11-28
 0x249e58	reference	to 0x51e150 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in InterruptFromVIF1)	2026-11-28	saved 2026-11-28
 0x249e74	reference	to 0x527178 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in InterruptFromVIF1)	2026-11-28	saved 2026-11-28
-0x249f10	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zRender/zrndr_pipe.cpp; settled: docs/release/notes/stage4-zRender.md.	new	2026-11-29	saved 2026-11-29
+0x249f10	name	Metrowerks::details::compressed_pair_imp<std::allocator<_word128>,unsigned_int,1>::second	approved-names row 330	2026-12-03	saved 2026-12-03
+0x249f10	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zRender/zrndr_pipe.cpp; settled: docs/release/notes/stage4-zRender.md; named by the user's decision (name sheet row 330, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x249f20	name	CPipe::~CPipe	0x2462e0 __dt__5CPipeFv (deviating)	2026-11-26	saved 2026-11-26
 0x249f20	label	__dt__5CPipeFv	0x2462e0 __dt__5CPipeFv (deviating)	2026-11-26	saved 2026-11-26
 0x249f20	plate	Release map: deviating pair with prototype 0x2462e0 __dt__5CPipeFv (evidence call-deviating; flags imm-only). // Owner src/gamez/zRender/zrndr_pipe.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x2462e0 __dt__5CPipeFv (deviating)	2026-11-26	saved 2026-11-26
@@ -28646,7 +28653,7 @@ release_address	applied	value	source_pair	date	state
 0x300c90	plate	Release map: exact pair with prototype 0x2ea540 snd_InitMovieSound (evidence exact; flags -). // Owner -.	0x2ea540 snd_InitMovieSound (exact)	2026-11-26	saved 2026-11-26
 0x300cd0	name	snd_AutoReverb	0x2ea580 snd_AutoReverb (exact)	2026-11-26	saved 2026-11-26
 0x300cd0	plate	Release map: exact pair with prototype 0x2ea580 snd_AutoReverb (evidence exact; flags -). // Owner -.	0x2ea580 snd_AutoReverb (exact)	2026-11-26	saved 2026-11-26
-0x300d10	plate	Release map: unsure pair with prototype 0x2eb7c0 snd_StopSoundSystem (evidence call-deviating; flags low-similarity,moved). // Owner -; prototype name snd_StopSoundSystem not applied: unsure pair: the evidence does not settle it.	0x2eb7c0 snd_StopSoundSystem (unsure)	2026-11-26	saved 2026-11-26
+0x300d10	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zSound.md.	new	2026-12-03	saved 2026-12-03
 0x300d50	name	snd_SetReverbType	0x2ea5c0 snd_SetReverbType (exact)	2026-11-26	saved 2026-11-26
 0x300d50	plate	Release map: exact pair with prototype 0x2ea5c0 snd_SetReverbType (evidence exact; flags -). // Owner -.	0x2ea5c0 snd_SetReverbType (exact)	2026-11-26	saved 2026-11-26
 0x300d90	name	snd_StreamSafeCdGetError	0x2ea600 snd_StreamSafeCdGetError (exact)	2026-11-26	saved 2026-11-26
@@ -28843,7 +28850,8 @@ release_address	applied	value	source_pair	date	state
 0x302160	reference	to 0x526c44 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in snd_BankLoad)	2026-11-28	saved 2026-11-28
 0x302178	reference	to 0x526c44 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in snd_BankLoad)	2026-11-28	saved 2026-11-28
 0x3021f4	reference	to 0x526c80 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in snd_BankLoad)	2026-11-28	saved 2026-11-28
-0x302220	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x302220	name	snd_StopSoundSystem	0x2eb7c0 snd_StopSoundSystem (deviating)	2026-12-03	saved 2026-12-03
+0x302220	plate	Release map: deviating pair with prototype 0x2eb7c0 snd_StopSoundSystem (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zSound.md; named although the pair is not exact: it stands in the same place as in the prototype.	0x2eb7c0 snd_StopSoundSystem (deviating)	2026-12-03	saved 2026-12-03
 0x302274	reference	to 0x48e31c WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00302220)	2026-11-28	saved 2026-11-28
 0x30227c	reference	to 0x526c20 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00302220)	2026-11-28	saved 2026-11-28
 0x302298	reference	to 0x526c20 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00302220)	2026-11-28	saved 2026-11-28
@@ -28916,12 +28924,13 @@ release_address	applied	value	source_pair	date	state
 0x3027f4	reference	to 0x522380 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in snd_StartSoundSystem)	2026-11-28	saved 2026-11-28
 0x302808	reference	to 0x48cefc WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in snd_StartSoundSystem)	2026-11-28	saved 2026-11-28
 0x302810	reference	to 0x523380 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in snd_StartSoundSystem)	2026-11-28	saved 2026-11-28
-0x302820	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x302820	name	CSnd::ReleaseStreamGroupVolTemp	approved-names row 464	2026-12-03	saved 2026-12-03
+0x302820	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zSound/zsnd_csnd.cpp; settled: docs/release/notes/stage4-zSound.md; named by the user's decision (name sheet row 464, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x302820	reference	to 0x48e37c READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00302820)	2026-11-28	saved 2026-11-28
 0x30282c	reference	to 0x48e374 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00302820)	2026-11-28	saved 2026-11-28
 0x30284c	reference	to 0x48e37c WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00302820)	2026-11-28	saved 2026-11-28
 0x302858	reference	to 0x48e374 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00302820)	2026-11-28	saved 2026-11-28
-0x302870	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x302870	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zSound/zsnd_csnd.cpp; settled: docs/release/notes/stage4-zSound.md.	new	2026-12-03	saved 2026-12-03
 0x30287c	reference	to 0x48e374 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00302870)	2026-11-28	saved 2026-11-28
 0x3028c0	reference	to 0x48cf28 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00302870)	2026-11-28	saved 2026-11-28
 0x3028d0	name	CSnd::ResetGroupVolTemp	0x2ebd20 ResetGroupVolTemp__4CSndFv (deviating)	2026-11-26	saved 2026-11-26
@@ -29632,7 +29641,7 @@ release_address	applied	value	source_pair	date	state
 0x3072b0	plate	Release map: deviating pair with prototype 0x2f0350 __dt__9CSndGroupFv (evidence vtable-slot; flags -). // Owner src/gamez/zSound/zsnd_csndgroup.cpp; signature derived from the mangled symbol __dt__9CSndGroupFv: this from destructor, return void * (a destructor returns this).	0x2f0350 __dt__9CSndGroupFv (deviating)	2026-11-27	saved 2026-11-27
 0x3072b0	prototype	void * __stdcall CSndGroup::~CSndGroup(CSndGroup * this, short __dtor_flags) [storage this=a0_lo:4, __dtor_flags=a1_lo:2] [derived from the mangled symbol]	0x2f0350 __dt__9CSndGroupFv (deviating)	2026-11-27	saved 2026-11-27
 0x307350	name	CSndGroup::EnableDialog	approved-names row 174	2026-12-03	saved 2026-12-03
-0x307350	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zSound/zsnd_csndgroup.cpp; named by the user's decision (name sheet row 174, user, in conversation, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x307350	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zSound/zsnd_csndgroup.cpp; named by the user's decision (name sheet row 174, user's name, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x3073c0	name	CSndGroup::NormalizeWeights	0x2f03f0 NormalizeWeights__9CSndGroupFv (deviating)	2026-11-26	saved 2026-11-26
 0x3073c0	label	NormalizeWeights__9CSndGroupFv	0x2f03f0 NormalizeWeights__9CSndGroupFv (deviating)	2026-11-26	saved 2026-11-26
 0x3073c0	plate	Release map: deviating pair with prototype 0x2f03f0 NormalizeWeights__9CSndGroupFv (evidence call-deviating; flags imm-only). // Owner src/gamez/zSound/zsnd_csndgroup.cpp; signature derived from the mangled symbol NormalizeWeights__9CSndGroupFv: this inferred from the code alone (it reads a0 at 0x3073cc, the GPR after the declared ones), return type unknown.	0x2f03f0 NormalizeWeights__9CSndGroupFv (deviating)	2026-11-27	saved 2026-11-27
@@ -29916,13 +29925,13 @@ release_address	applied	value	source_pair	date	state
 0x309a10	name	std::__vector_deleter<CSndSequenceEntry,std::allocator<CSndSequenceEntry>>::clear	0x2f29b0 clear__Q23std76__vector_deleter<17CSndSequenceEntry,Q23std30allocator<17CSndSequenceEntry>>Fv (exact)	2026-11-26	saved 2026-11-26
 0x309a10	label	clear__Q23std76__vector_deleter<17CSndSequenceEntry,Q23std30allocator<17CSndSequenceEntry>>Fv	0x2f29b0 clear__Q23std76__vector_deleter<17CSndSequenceEntry,Q23std30allocator<17CSndSequenceEntry>>Fv (exact)	2026-11-26	saved 2026-11-26
 0x309a10	plate	Release map: exact pair with prototype 0x2f29b0 clear__Q23std76__vector_deleter<17CSndSequenceEntry,Q23std30allocator<17CSndSequenceEntry>>Fv (evidence call; flags -). // Owner src/gamez/zSound/zsnd_csndsequence.cpp.	0x2f29b0 clear__Q23std76__vector_deleter<17CSndSequenceEntry,Q23std30allocator<17CSndSequenceEntry>>Fv (exact)	2026-11-26	saved 2026-11-26
-0x309a60	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x309a60	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/game/headset.cpp; settled: docs/release/notes/stage4-Apps-FTS-game.md.	new	2026-12-03	saved 2026-12-03
 0x309a70	reference	to 0x48e3d4 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00309a60)	2026-11-28	saved 2026-11-28
 0x309b20	name	Headset::StopSound	0x2f2a00 StopSound__7HeadsetFiP4CSnd (deviating)	2026-11-26	saved 2026-11-26
 0x309b20	label	StopSound__7HeadsetFiP4CSnd	0x2f2a00 StopSound__7HeadsetFiP4CSnd (deviating)	2026-11-26	saved 2026-11-26
 0x309b20	plate	Release map: deviating pair with prototype 0x2f2a00 StopSound__7HeadsetFiP4CSnd (evidence call-deviating; flags imm-only). // Owner src/Apps/FTS/game/headset.cpp; signature derived from the mangled symbol StopSound__7HeadsetFiP4CSnd: this inferred from the code alone (it reads a2 at 0x309b48, the GPR after the declared ones), return type unknown.	0x2f2a00 StopSound__7HeadsetFiP4CSnd (deviating)	2026-11-27	saved 2026-11-27
 0x309b20	prototype	undefined __stdcall Headset::StopSound(Headset * this, int param_2, CSnd * param_3) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4] [derived from the mangled symbol]	0x2f2a00 StopSound__7HeadsetFiP4CSnd (deviating)	2026-11-27	saved 2026-11-27
-0x309c50	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/Apps/FTS/game/headset.cpp.	new	2026-11-26	saved 2026-11-26
+0x309c50	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/game/headset.cpp; settled: docs/release/notes/stage4-Apps-FTS-game.md.	new	2026-12-03	saved 2026-12-03
 0x309c90	name	Headset::Remove	0x2f2b30 Remove__7HeadsetFibb (deviating)	2026-11-26	saved 2026-11-26
 0x309c90	label	Remove__7HeadsetFibb	0x2f2b30 Remove__7HeadsetFibb (deviating)	2026-11-26	saved 2026-11-26
 0x309c90	plate	Release map: deviating pair with prototype 0x2f2b30 Remove__7HeadsetFibb (evidence call-deviating; flags imm-only). // Owner src/Apps/FTS/game/headset.cpp; signature derived from the mangled symbol Remove__7HeadsetFibb: this inferred from the code alone (it reads a3 at 0x309cc0, the GPR after the declared ones), return type unknown.	0x2f2b30 Remove__7HeadsetFibb (deviating)	2026-11-27	saved 2026-11-27
@@ -29990,10 +29999,10 @@ release_address	applied	value	source_pair	date	state
 0x30a9a0	label	__ct__7HeadsetFv	0x2f3600 __ct__7HeadsetFv (deviating)	2026-11-26	saved 2026-11-26
 0x30a9a0	plate	Release map: deviating pair with prototype 0x2f3600 __ct__7HeadsetFv (evidence call-deviating; flags -). // Owner src/Apps/FTS/game/headset.cpp; signature derived from the mangled symbol __ct__7HeadsetFv: this from constructor, return void * (a constructor returns this).	0x2f3600 __ct__7HeadsetFv (deviating)	2026-11-27	saved 2026-11-27
 0x30a9a0	prototype	void * __stdcall Headset::Headset(Headset * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x2f3600 __ct__7HeadsetFv (deviating)	2026-11-27	saved 2026-11-27
-0x30aa90	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/Apps/FTS/game/headset.cpp.	new	2026-11-26	saved 2026-11-26
+0x30aa90	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/game/headset.cpp; settled: docs/release/notes/stage4-Apps-FTS-game.md.	new	2026-12-03	saved 2026-12-03
 0x30aaa0	reference	to 0x52a5a9 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0030aa90)	2026-11-28	saved 2026-11-28
 0x30aabc	reference	to 0x48e3d4 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0030aa90)	2026-11-28	saved 2026-11-28
-0x30ab10	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/Apps/FTS/game/headset.cpp.	new	2026-11-26	saved 2026-11-26
+0x30ab10	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/game/headset.cpp; settled: docs/release/notes/stage4-Apps-FTS-game.md.	new	2026-12-03	saved 2026-12-03
 0x30ab34	reference	to 0x52a5a9 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0030ab10)	2026-11-28	saved 2026-11-28
 0x30ac30	name	Headset::ftsGetHeadset	0x2f36b0 ftsGetHeadset__7HeadsetFv (deviating)	2026-11-26	saved 2026-11-26
 0x30ac30	label	ftsGetHeadset__7HeadsetFv	0x2f36b0 ftsGetHeadset__7HeadsetFv (deviating)	2026-11-26	saved 2026-11-26
@@ -31026,7 +31035,7 @@ release_address	applied	value	source_pair	date	state
 0x3168e0	label	__ct__12C2DFontEntryFRC12C2DFontEntry	0x2ffa00 __ct__12C2DFontEntryFRC12C2DFontEntry (exact)	2026-11-26	saved 2026-11-26
 0x3168e0	plate	Release map: exact pair with prototype 0x2ffa00 __ct__12C2DFontEntryFRC12C2DFontEntry (evidence call; flags -). // Owner src/gamez/zTwoD/ztwod_font.cpp.	0x2ffa00 __ct__12C2DFontEntryFRC12C2DFontEntry (exact)	2026-11-26	saved 2026-11-26
 0x3168e0	prototype	void * __stdcall C2DFontEntry::C2DFontEntry(C2DFontEntry * this, C2DFontEntry * other) [storage this=a0_lo:4, other=a1_lo:4]	0x2ffa00 __ct__12C2DFontEntryFRC12C2DFontEntry (exact)	2026-11-26	saved 2026-11-26
-0x316940	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_font.cpp.	new	2026-11-26	saved 2026-11-26
+0x316940	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/release/notes/stage4-zTwoD.md.	new	2026-12-03	saved 2026-12-03
 0x316ad0	name	std::__vector_deleter<C2DFontEntry,std::allocator<C2DFontEntry>>::~__vector_deleter	0x2ffa60 __dt__Q23std66__vector_deleter<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>>Fv (exact)	2026-11-26	saved 2026-11-26
 0x316ad0	label	__dt__Q23std66__vector_deleter<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>>Fv	0x2ffa60 __dt__Q23std66__vector_deleter<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>>Fv (exact)	2026-11-26	saved 2026-11-26
 0x316ad0	plate	Release map: exact pair with prototype 0x2ffa60 __dt__Q23std66__vector_deleter<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>>Fv (evidence exact-position; flags -). // Owner src/gamez/zTwoD/ztwod_font.cpp.	0x2ffa60 __dt__Q23std66__vector_deleter<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>>Fv (exact)	2026-11-26	saved 2026-11-26
@@ -32599,10 +32608,10 @@ release_address	applied	value	source_pair	date	state
 0x325e50	label	RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal	0x30ede0 RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal (exact)	2026-11-26	saved 2026-11-26
 0x325e50	plate	Release map: exact pair with prototype 0x30ede0 RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal (evidence exact; flags -). // Owner src/gamez/zVisual/vis_mesh.cpp.	0x30ede0 RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal (exact)	2026-11-26	saved 2026-11-26
 0x325e50	prototype	void __stdcall zdb::CMesh::RemoveMeshDecal(CMesh * this, CMeshDecal * param_2) [storage this=a0_lo:4, param_2=a1_lo:4]	0x30ede0 RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal (exact)	2026-11-26	saved 2026-11-26
-0x325ea0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_mesh.cpp.	new	2026-11-26	saved 2026-11-26
+0x325ea0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_mesh.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x325eec	reference	to 0x52a300 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00325ea0)	2026-11-28	saved 2026-11-28
 0x325f04	reference	to 0x52a2e0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00325ea0)	2026-11-28	saved 2026-11-28
-0x325fb0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_mesh.cpp.	new	2026-11-26	saved 2026-11-26
+0x325fb0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_mesh.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x326068	reference	to 0x48e538 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00325fb0)	2026-11-28	saved 2026-11-28
 0x326358	reference	to 0x48e534 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00325fb0)	2026-11-28	saved 2026-11-28
 0x326364	reference	to 0x48e538 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00325fb0)	2026-11-28	saved 2026-11-28
@@ -32611,7 +32620,7 @@ release_address	applied	value	source_pair	date	state
 0x3263ec	reference	to 0x48e538 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_00325fb0)	2026-11-28	saved 2026-11-28
 0x326400	reference	to 0x48e538 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00325fb0)	2026-11-28	saved 2026-11-28
 0x326468	reference	to 0x48e538 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_00325fb0)	2026-11-28	saved 2026-11-28
-0x3264b0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_mesh.cpp.	new	2026-11-26	saved 2026-11-26
+0x3264b0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_mesh.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x326680	name	zdb::CSubMesh::Read	0x30ee90 Read__Q23zdb8CSubMeshFRQ23zar4CZAR (exact)	2026-11-26	saved 2026-11-26
 0x326680	label	Read__Q23zdb8CSubMeshFRQ23zar4CZAR	0x30ee90 Read__Q23zdb8CSubMeshFRQ23zar4CZAR (exact)	2026-11-26	saved 2026-11-26
 0x326680	plate	Release map: exact pair with prototype 0x30ee90 Read__Q23zdb8CSubMeshFRQ23zar4CZAR (evidence exact; flags -). // Owner src/gamez/zVisual/vis_mesh.cpp.	0x30ee90 Read__Q23zdb8CSubMeshFRQ23zar4CZAR (exact)	2026-11-26	saved 2026-11-26
@@ -32731,18 +32740,18 @@ release_address	applied	value	source_pair	date	state
 0x327c1c	reference	to 0x48e53c WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in ColConvTo3D)	2026-11-28	saved 2026-11-28
 0x327c58	reference	to 0x48e53c READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in ColConvTo3D)	2026-11-28	saved 2026-11-28
 0x327d00	name	zdb::CVisData::SearchBatchVertex	approved-names row 206	2026-12-03	saved 2026-12-03
-0x327d00	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; named by the user's decision (name sheet row 206, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
-0x327df0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp.	new	2026-11-26	saved 2026-11-26
-0x327eb0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp.	new	2026-11-26	saved 2026-11-26
-0x327ee0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp.	new	2026-11-26	saved 2026-11-26
+0x327d00	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md; named by the user's decision (name sheet row 206, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x327df0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
+0x327eb0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
+0x327ee0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x327fc0	name	zdb::CVisData::SearchMeshVertexInPacket	approved-names row 207	2026-12-03	saved 2026-12-03
-0x327fc0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; named by the user's decision (name sheet row 207, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
-0x3280c0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp.	new	2026-11-26	saved 2026-11-26
+0x327fc0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md; named by the user's decision (name sheet row 207, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x3280c0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x3281c0	name	zdb::CVisData::NextVertex	0x310560 NextVertex__Q23zdb8CVisDataFUi (deviating)	2026-11-26	saved 2026-11-26
 0x3281c0	label	NextVertex__Q23zdb8CVisDataFUi	0x310560 NextVertex__Q23zdb8CVisDataFUi (deviating)	2026-11-26	saved 2026-11-26
 0x3281c0	plate	Release map: deviating pair with prototype 0x310560 NextVertex__Q23zdb8CVisDataFUi (evidence call-deviating; flags -). // Owner src/gamez/zVisual/vis_bands.cpp.	0x310560 NextVertex__Q23zdb8CVisDataFUi (deviating)	2026-11-26	saved 2026-11-26
 0x328290	name	zdb::CVisData::SelectMeshVertex	approved-names row 208	2026-12-03	saved 2026-12-03
-0x328290	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; named by the user's decision (name sheet row 208, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x328290	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_bands.cpp; settled: docs/release/notes/stage4-zVisual.md; named by the user's decision (name sheet row 208, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x328310	name	zdb::CVisData::SetBilinear	0x310650 SetBilinear__Q23zdb8CVisDataFP1Ui (exact)	2026-11-26	saved 2026-11-26
 0x328310	label	SetBilinear__Q23zdb8CVisDataFP1Ui	0x310650 SetBilinear__Q23zdb8CVisDataFP1Ui (exact)	2026-11-26	saved 2026-11-26
 0x328310	plate	Release map: exact pair with prototype 0x310650 SetBilinear__Q23zdb8CVisDataFP1Ui (evidence exact; flags -). // Owner src/gamez/zVisual/vis_bands.cpp.	0x310650 SetBilinear__Q23zdb8CVisDataFP1Ui (exact)	2026-11-26	saved 2026-11-26
@@ -32902,7 +32911,7 @@ release_address	applied	value	source_pair	date	state
 0x32aa90	label	Uninit__Q23zdb14CMeshDecalPoolFv	0x312de0 Uninit__Q23zdb14CMeshDecalPoolFv (exact)	2026-11-26	saved 2026-11-26
 0x32aa90	plate	Release map: exact pair with prototype 0x312de0 Uninit__Q23zdb14CMeshDecalPoolFv (evidence exact; flags -). // Owner src/gamez/zVisual/vis_decal.cpp; signature derived from the mangled symbol Uninit__Q23zdb14CMeshDecalPoolFv: this inferred from the code alone (it reads a0 at 0x32aa9c, the GPR after the declared ones), return type unknown.	0x312de0 Uninit__Q23zdb14CMeshDecalPoolFv (exact)	2026-11-27	saved 2026-11-27
 0x32aa90	prototype	undefined __stdcall zdb::CMeshDecalPool::Uninit(CMeshDecalPool * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x312de0 Uninit__Q23zdb14CMeshDecalPoolFv (exact)	2026-11-27	saved 2026-11-27
-0x32aad0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32aad0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32ab28	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032aad0)	2026-11-28	saved 2026-11-28
 0x32ac3c	reference	to 0x48e548 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0032aad0)	2026-11-28	saved 2026-11-28
 0x32ac74	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032aad0)	2026-11-28	saved 2026-11-28
@@ -33018,7 +33027,7 @@ release_address	applied	value	source_pair	date	state
 0x32b464	reference	to 0x48e548 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032aad0)	2026-11-28	saved 2026-11-28
 0x32b46c	reference	to 0x48e548 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0032aad0)	2026-11-28	saved 2026-11-28
 0x32b470	reference	to 0x48e548 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032aad0)	2026-11-28	saved 2026-11-28
-0x32b4c0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32b4c0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32b4fc	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032b4c0)	2026-11-28	saved 2026-11-28
 0x32b520	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032b4c0)	2026-11-28	saved 2026-11-28
 0x32b690	name	zdb::CMeshDecal::FreeMem	0x312e20 FreeMem__Q23zdb10CMeshDecalFv (deviating)	2026-11-26	saved 2026-11-26
@@ -33042,24 +33051,24 @@ release_address	applied	value	source_pair	date	state
 0x32b7b0	reference	to 0x52a2e0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in zdb::CMeshDecal::PutTempDecal)	2026-11-28	saved 2026-11-28
 0x32b7bc	reference	to 0x52a2f0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in zdb::CMeshDecal::PutTempDecal)	2026-11-28	saved 2026-11-28
 0x32b7c8	reference	to 0x52a2e0 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in zdb::CMeshDecal::PutTempDecal)	2026-11-28	saved 2026-11-28
-0x32b7d0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32b7d0	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32b850	name	zdb::CMeshDecalPool::Init	0x313280 Init__Q23zdb14CMeshDecalPoolFUiUi (exact)	2026-11-26	saved 2026-11-26
 0x32b850	label	Init__Q23zdb14CMeshDecalPoolFUiUi	0x313280 Init__Q23zdb14CMeshDecalPoolFUiUi (exact)	2026-11-26	saved 2026-11-26
 0x32b850	plate	Release map: exact pair with prototype 0x313280 Init__Q23zdb14CMeshDecalPoolFUiUi (evidence call-deviating; flags -). // Owner src/gamez/zVisual/vis_decal.cpp.	0x313280 Init__Q23zdb14CMeshDecalPoolFUiUi (exact)	2026-11-26	saved 2026-11-26
-0x32b8c0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32b8c0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32b8d0	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032b8c0)	2026-11-28	saved 2026-11-28
-0x32b910	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32b910	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32b91c	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032b910)	2026-11-28	saved 2026-11-28
 0x32b924	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032b910)	2026-11-28	saved 2026-11-28
 0x32b92c	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032b910)	2026-11-28	saved 2026-11-28
 0x32b970	reference	to 0x48e544 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0032b910)	2026-11-28	saved 2026-11-28
-0x32b990	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
-0x32ba20	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32b990	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
+0x32ba20	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32ba20	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032ba20)	2026-11-28	saved 2026-11-28
 0x32ba28	reference	to 0x48e544 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in FUN_0032ba20)	2026-11-28	saved 2026-11-28
-0x32ba40	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32ba40	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32baa0	reference	to 0x48e544 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_0032ba40)	2026-11-28	saved 2026-11-28
-0x32bab0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32bab0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32bb50	name	zdb::CDecal::Tick	0x312e70 Tick__Q23zdb6CDecalFf (exact)	2026-11-26	saved 2026-11-26
 0x32bb50	label	Tick__Q23zdb6CDecalFf	0x312e70 Tick__Q23zdb6CDecalFf (exact)	2026-11-26	saved 2026-11-26
 0x32bb50	plate	Release map: exact pair with prototype 0x312e70 Tick__Q23zdb6CDecalFf (evidence call; flags moved). // Owner src/gamez/zVisual/vis_decal.cpp.	0x312e70 Tick__Q23zdb6CDecalFf (exact)	2026-11-26	saved 2026-11-26
@@ -33083,7 +33092,7 @@ release_address	applied	value	source_pair	date	state
 0x32bee0	reference	to 0x52a2a0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in zdb::CDecal::PutTempDecal)	2026-11-28	saved 2026-11-28
 0x32beec	reference	to 0x52a2b0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in zdb::CDecal::PutTempDecal)	2026-11-28	saved 2026-11-28
 0x32bef8	reference	to 0x52a2a0 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in zdb::CDecal::PutTempDecal)	2026-11-28	saved 2026-11-28
-0x32bf00	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp.	new	2026-11-26	saved 2026-11-26
+0x32bf00	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md.	new	2026-12-03	saved 2026-12-03
 0x32bf1c	reference	to 0x52a2b0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0032bf00)	2026-11-28	saved 2026-11-28
 0x32bf28	reference	to 0x52a2a0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0032bf00)	2026-11-28	saved 2026-11-28
 0x32bf38	reference	to 0x52a2b0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0032bf00)	2026-11-28	saved 2026-11-28
@@ -33124,7 +33133,7 @@ release_address	applied	value	source_pair	date	state
 0x32c590	label	PutBack__27RTArray<Q23zdb10CMeshDecal>FPQ23zdb10CMeshDecal	0x313930 PutBack__27RTArray<Q23zdb10CMeshDecal>FPQ23zdb10CMeshDecal (exact)	2026-11-26	saved 2026-11-26
 0x32c590	plate	Release map: exact pair with prototype 0x313930 PutBack__27RTArray<Q23zdb10CMeshDecal>FPQ23zdb10CMeshDecal (evidence call; flags -). // Owner src/gamez/zVisual/vis_decal.cpp.	0x313930 PutBack__27RTArray<Q23zdb10CMeshDecal>FPQ23zdb10CMeshDecal (exact)	2026-11-26	saved 2026-11-26
 0x32c600	name	RTArray<zdb::CMeshDecal>::GetNext	approved-names row 209	2026-12-03	saved 2026-12-03
-0x32c600	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; named by the user's decision (name sheet row 209, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x32c600	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zVisual/vis_decal.cpp; settled: docs/release/notes/stage4-zVisual.md; named by the user's decision (name sheet row 209, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x32c6a0	name	RTArray<zdb::CMeshDecal>::~RTArray	0x3139a0 __dt__27RTArray<Q23zdb10CMeshDecal>Fv (exact)	2026-11-26	saved 2026-11-26
 0x32c6a0	label	__dt__27RTArray<Q23zdb10CMeshDecal>Fv	0x3139a0 __dt__27RTArray<Q23zdb10CMeshDecal>Fv (exact)	2026-11-26	saved 2026-11-26
 0x32c6a0	plate	Release map: exact pair with prototype 0x3139a0 __dt__27RTArray<Q23zdb10CMeshDecal>Fv (evidence call; flags -). // Owner src/gamez/zVisual/vis_decal.cpp.	0x3139a0 __dt__27RTArray<Q23zdb10CMeshDecal>Fv (exact)	2026-11-26	saved 2026-11-26
@@ -37571,7 +37580,8 @@ release_address	applied	value	source_pair	date	state
 0x351e90	label	setLoadImageTagsYX__FPUiPviiiUi	0x3356e0 setLoadImageTagsYX__FPUiPviiiUi (deviating)	2026-11-26	saved 2026-11-26
 0x351e90	plate	Release map: deviating pair with prototype 0x3356e0 setLoadImageTagsYX__FPUiPviiiUi (evidence call; flags call-and-slot). // Owner src/gamez/zMPEG/strfile.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x3356e0 setLoadImageTagsYX__FPUiPviiiUi (deviating)	2026-11-26	saved 2026-11-26
 0x351e90	prototype	void __stdcall setLoadImageTagsYX(uint * param_1, void * param_2, int param_3, int param_4, int param_5, uint param_6) [storage param_1=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4, param_4=a3_lo:4, param_5=t0_lo:4, param_6=t1_lo:4]	0x3356e0 setLoadImageTagsYX__FPUiPviiiUi (deviating)	2026-11-26	saved 2026-11-26
-0x3520d0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zMPEG/strfile.cpp; settled: docs/release/notes/stage4-zMPEG.md.	new	2026-12-03	saved 2026-12-03
+0x3520d0	name	setFillImageTags	approved-names row 317	2026-12-03	saved 2026-12-03
+0x3520d0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zMPEG/strfile.cpp; settled: docs/release/notes/stage4-zMPEG.md; named by the user's decision (name sheet row 317, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x3520f0	name	setLoadImageTags	0x335940 setLoadImageTags__FPUiPviiUi (exact)	2026-11-26	saved 2026-11-26
 0x3520f0	label	setLoadImageTags__FPUiPviiUi	0x335940 setLoadImageTags__FPUiPviiUi (exact)	2026-11-26	saved 2026-11-26
 0x3520f0	plate	Release map: exact pair with prototype 0x335940 setLoadImageTags__FPUiPviiUi (evidence exact; flags -). // Owner src/gamez/zMPEG/strfile.cpp.	0x335940 setLoadImageTags__FPUiPviiUi (exact)	2026-11-26	saved 2026-11-26
@@ -43248,8 +43258,10 @@ release_address	applied	value	source_pair	date	state
 0x3d0400	name	MediusUniqueCallbackGetTotalChannelsResponseHandler	0x3b0eb4 MediusUniqueCallbackGetTotalChannelsResponseHandler (exact)	2026-11-26	saved 2026-11-26
 0x3d0400	plate	Release map: exact pair with prototype 0x3b0eb4 MediusUniqueCallbackGetTotalChannelsResponseHandler (evidence position; flags -). // Owner -.	0x3b0eb4 MediusUniqueCallbackGetTotalChannelsResponseHandler (exact)	2026-11-26	saved 2026-11-26
 0x3d0430	create	0x3d0430-0x3d0437	new	2026-11-26	saved 2026-11-26
-0x3d0430	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x3d0438	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x3d0430	name	MediusUniqueCallbackGetLobbyPlayerNamesRequestHandler	approved-names row 470	2026-12-03	saved 2026-12-03
+0x3d0430	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 470, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x3d0438	name	MediusUniqueCallbackGetLobbyPlayerNamesResponseHandler	approved-names row 471	2026-12-03	saved 2026-12-03
+0x3d0438	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 471, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x3d0468	name	MediusCreateClan	0x3b0ee8 MediusCreateClan (exact)	2026-11-26	saved 2026-11-26
 0x3d0468	plate	Release map: exact pair with prototype 0x3b0ee8 MediusCreateClan (evidence exact-caller; flags -). // Owner -.	0x3b0ee8 MediusCreateClan (exact)	2026-11-26	saved 2026-11-26
 0x3d04c8	reference	to 0x5a0894 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in MediusCreateClan)	2026-11-28	saved 2026-11-28
@@ -45039,7 +45051,8 @@ release_address	applied	value	source_pair	date	state
 0x3eab90	plate	Release map: deviating pair with prototype 0x3ca850 __ct__9CZLineMapFv (evidence call-deviating; flags -). // Owner src/Apps/FTS/hud/hud_linemap.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x3ca850 __ct__9CZLineMapFv (deviating)	2026-11-26	saved 2026-11-26
 0x3eab90	prototype	void * __stdcall CZLineMap::CZLineMap(CZLineMap * this) [storage this=a0_lo:4]	0x3ca850 __ct__9CZLineMapFv (deviating)	2026-11-26	saved 2026-11-26
 0x3eaca0	reference	to 0x48e9b0 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in CZLineMap::CZLineMap)	2026-11-28	saved 2026-11-28
-0x3eacc0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/Apps/FTS/hud/hud_linemap.cpp.	new	2026-11-26	saved 2026-11-26
+0x3eacc0	name	hudResetTacMapPulse	approved-names row 241	2026-12-03	saved 2026-12-03
+0x3eacc0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/Apps/FTS/hud/hud_linemap.cpp; named by the user's decision (name sheet row 241, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x3eacd0	name	hudGetTacMapPulseTrans	0x3ca970 hudGetTacMapPulseTrans__Fv (exact)	2026-11-26	saved 2026-11-26
 0x3eacd0	label	hudGetTacMapPulseTrans__Fv	0x3ca970 hudGetTacMapPulseTrans__Fv (exact)	2026-11-26	saved 2026-11-26
 0x3eacd0	plate	Release map: exact pair with prototype 0x3ca970 hudGetTacMapPulseTrans__Fv (evidence exact-position; flags -). // Owner src/Apps/FTS/hud/hud_linemap.cpp.	0x3ca970 hudGetTacMapPulseTrans__Fv (exact)	2026-11-26	saved 2026-11-26
@@ -46962,7 +46975,8 @@ release_address	applied	value	source_pair	date	state
 0x4076e0	name	rt_comm_platform2_display_state	0x405d50 rt_comm_platform2_display_state (exact)	2026-11-26	saved 2026-11-26
 0x4076e0	plate	Release map: exact pair with prototype 0x405d50 rt_comm_platform2_display_state (evidence exact; flags -). // Owner -.	0x405d50 rt_comm_platform2_display_state (exact)	2026-11-26	saved 2026-11-26
 0x407704	reference	to 0x582a80 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in rt_comm_platform2_display_state)	2026-11-28	saved 2026-11-28
-0x407718	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x407718	name	rt_comm_platform2_wait_interface_up	approved-names row 475	2026-12-03	saved 2026-12-03
+0x407718	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 475, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x407738	reference	to 0x582a80 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00407718)	2026-11-28	saved 2026-11-28
 0x40773c	reference	to 0x582ac0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00407718)	2026-11-28	saved 2026-11-28
 0x407740	reference	to 0x582a00 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00407718)	2026-11-28	saved 2026-11-28
@@ -47104,28 +47118,40 @@ release_address	applied	value	source_pair	date	state
 0x409bac	plate	Release map: exact pair with prototype 0x408ddc lintRandomize (evidence exact; flags -). // Owner -.	0x408ddc lintRandomize (exact)	2026-11-26	saved 2026-11-26
 0x409c8c	name	lintPrime	0x408ebc lintPrime (deviating)	2026-11-27	saved 2026-11-27
 0x409c8c	plate	Release map: deviating pair with prototype 0x408ebc lintPrime (evidence position; flags imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x408ebc lintPrime (deviating)	2026-11-27	saved 2026-11-27
-0x409f20	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x409f70	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x409f20	name	lintKeepLowBits	approved-names row 476	2026-12-03	saved 2026-12-03
+0x409f20	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 476, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x409f70	name	EMOD_Montgomery	approved-names row 477	2026-12-03	saved 2026-12-03
+0x409f70	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 477, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40a588	name	lintGetBits	0x4078b0 lintGetBits (deviating)	2026-11-27	saved 2026-11-27
 0x40a588	plate	Release map: deviating pair with prototype 0x4078b0 lintGetBits (evidence call; flags call-and-slot,moved). // Owner -; named although the pair is not exact: its place in the library differs, its callers decide it.	0x4078b0 lintGetBits (deviating)	2026-11-27	saved 2026-11-27
-0x40a618	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x40a68c	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x40a700	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x40a780	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x40a800	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x40a940	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40a618	name	IsGreater	approved-names row 478	2026-12-03	saved 2026-12-03
+0x40a618	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 478, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x40a68c	name	IsSMaller	approved-names row 479	2026-12-03	saved 2026-12-03
+0x40a68c	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 479, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x40a700	name	IsNotGreater	approved-names row 480	2026-12-03	saved 2026-12-03
+0x40a700	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 480, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x40a780	name	IsNotSmaller	approved-names row 481	2026-12-03	saved 2026-12-03
+0x40a780	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 481, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x40a800	name	ShiftRight	approved-names row 482	2026-12-03	saved 2026-12-03
+0x40a800	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 482, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x40a940	name	ShiftLeft	approved-names row 483	2026-12-03	saved 2026-12-03
+0x40a940	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 483, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40aaa0	name	lintAddIP	0x407484 lintAddIP (deviating)	2026-11-27	saved 2026-11-27
 0x40aaa0	plate	Release map: deviating pair with prototype 0x407484 lintAddIP (evidence call; flags call-and-slot,moved). // Owner -; named although the pair is not exact: its place in the library differs, its callers decide it.	0x407484 lintAddIP (deviating)	2026-11-27	saved 2026-11-27
-0x40ab28	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40ab28	name	lintAddIPBits	approved-names row 484	2026-12-03	saved 2026-12-03
+0x40ab28	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 484, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40abcc	name	lintSubIP	0x40751c lintSubIP (deviating)	2026-11-27	saved 2026-11-27
 0x40abcc	plate	Release map: deviating pair with prototype 0x40751c lintSubIP (evidence call; flags call-and-slot,moved). // Owner -; named although the pair is not exact: its place in the library differs, its callers decide it.	0x40751c lintSubIP (deviating)	2026-11-27	saved 2026-11-27
-0x40ac54	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40ac54	name	lintSubIPBits	approved-names row 485	2026-12-03	saved 2026-12-03
+0x40ac54	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 485, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40acf8	name	MODIP	0x407924 MODIP (deviating)	2026-11-27	saved 2026-11-27
 0x40acf8	plate	Release map: deviating pair with prototype 0x407924 MODIP (evidence call; flags call-and-slot,moved). // Owner -; named although the pair is not exact: its place in the library differs, its callers decide it.	0x407924 MODIP (deviating)	2026-11-27	saved 2026-11-27
-0x40b124	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40b124	name	MULT	approved-names row 486	2026-12-03	saved 2026-12-03
+0x40b124	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 486, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40b2ec	name	XMOD	0x4086e4 XMOD (deviating)	2026-11-27	saved 2026-11-27
 0x40b2ec	plate	Release map: deviating pair with prototype 0x4086e4 XMOD (evidence call; flags call-and-slot,moved). // Owner -; named although the pair is not exact: its place in the library differs, its callers decide it.	0x4086e4 XMOD (deviating)	2026-11-27	saved 2026-11-27
-0x40b4c8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40b4c8	name	lintPickTablePrime	approved-names row 487	2026-12-03	saved 2026-12-03
+0x40b4c8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 487, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40b688	name	RCInitialize	0x409150 RCInitialize (exact)	2026-11-26	saved 2026-11-26
 0x40b688	plate	Release map: exact pair with prototype 0x409150 RCInitialize (evidence exact; flags -). // Owner -.	0x409150 RCInitialize (exact)	2026-11-26	saved 2026-11-26
 0x40b718	name	RCSaltyInitialize	0x4091e0 RCSaltyInitialize (exact)	2026-11-26	saved 2026-11-26
@@ -47136,8 +47162,10 @@ release_address	applied	value	source_pair	date	state
 0x40b8a8	plate	Release map: exact pair with prototype 0x409370 RCDecrypt (evidence exact; flags -). // Owner -.	0x409370 RCDecrypt (exact)	2026-11-26	saved 2026-11-26
 0x40b950	name	RSAGenerateKeyPair	0x409418 RSAGenerateKeyPair (unsure)	2026-11-27	saved 2026-11-27
 0x40b950	plate	Release map: unsure pair with prototype 0x409418 RSAGenerateKeyPair (evidence position; flags ambiguous,imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x409418 RSAGenerateKeyPair (unsure)	2026-11-27	saved 2026-11-27
-0x40bd9c	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x40c1dc	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40bd9c	name	RSAGenerateKeyPairFromTable	approved-names row 488	2026-12-03	saved 2026-12-03
+0x40bd9c	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 488, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x40c1dc	name	RSAEncryptBlock	approved-names row 489	2026-12-03	saved 2026-12-03
+0x40c1dc	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 489, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40c208	name	RSADecryptBlock	0x4098c8 RSADecryptBlock (deviating)	2026-11-27	saved 2026-11-27
 0x40c208	plate	Release map: deviating pair with prototype 0x4098c8 RSADecryptBlock (evidence exact; flags call-conflict,callee-changed). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x4098c8 RSADecryptBlock (deviating)	2026-11-27	saved 2026-11-27
 0x40c4a0	name	RSAEncrypt	0x409b60 RSAEncrypt (deviating)	2026-11-27	saved 2026-11-27
@@ -47245,14 +47273,16 @@ release_address	applied	value	source_pair	date	state
 0x40e624	plate	Release map: deviating pair with prototype 0x40bae4 KM_Cleanup (evidence call-deviating; flags call-and-slot). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40bae4 KM_Cleanup (deviating)	2026-11-27	saved 2026-11-27
 0x40e6e0	name	KM_GenerateRSAKeyPair	0x40bb2c KM_GenerateRSAKeyPair (exact)	2026-11-26	saved 2026-11-26
 0x40e6e0	plate	Release map: exact pair with prototype 0x40bb2c KM_GenerateRSAKeyPair (evidence position; flags ambiguous,identical-copy). // Owner -.	0x40bb2c KM_GenerateRSAKeyPair (exact)	2026-11-26	saved 2026-11-26
-0x40e71c	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40e71c	name	KM_GenerateRSAKeyPairFromTable	approved-names row 490	2026-12-03	saved 2026-12-03
+0x40e71c	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 490, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40e758	name	KM_CreateRandomRCKey	0x40bb68 KM_CreateRandomRCKey (exact)	2026-11-26	saved 2026-11-26
 0x40e758	plate	Release map: exact pair with prototype 0x40bb68 KM_CreateRandomRCKey (evidence exact; flags -). // Owner -.	0x40bb68 KM_CreateRandomRCKey (exact)	2026-11-26	saved 2026-11-26
 0x40e7ac	name	KM_Encrypt	0x40bbbc KM_Encrypt (exact)	2026-11-26	saved 2026-11-26
 0x40e7ac	plate	Release map: exact pair with prototype 0x40bbbc KM_Encrypt (evidence exact; flags -). // Owner -.	0x40bbbc KM_Encrypt (exact)	2026-11-26	saved 2026-11-26
 0x40e9b0	name	KM_Decrypt	0x40bdc0 KM_Decrypt (exact)	2026-11-26	saved 2026-11-26
 0x40e9b0	plate	Release map: exact pair with prototype 0x40bdc0 KM_Decrypt (evidence exact; flags -). // Owner -.	0x40bdc0 KM_Decrypt (exact)	2026-11-26	saved 2026-11-26
-0x40ebf0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x40ebf0	name	KM_GetLocalKeyState	approved-names row 491	2026-12-03	saved 2026-12-03
+0x40ebf0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 491, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40ec48	create	0x40ec48-0x40ec53	0x40c000 rt_msg_client_get_version_string_ptr (exact)	2026-11-27	saved 2026-11-27
 0x40ec48	name	rt_msg_client_get_version_string_ptr	0x40c000 rt_msg_client_get_version_string_ptr (exact)	2026-11-27	saved 2026-11-27
 0x40ec48	plate	Release map: exact pair with prototype 0x40c000 rt_msg_client_get_version_string_ptr (evidence exact-position; flags identical-copy). // Owner -.	0x40c000 rt_msg_client_get_version_string_ptr (exact)	2026-11-27	saved 2026-11-27
@@ -47333,13 +47363,16 @@ release_address	applied	value	source_pair	date	state
 0x40fa88	plate	Release map: deviating pair with prototype 0x40d168 rt_msg_client_udp_clear_target (evidence call; flags call-and-slot). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x40d168 rt_msg_client_udp_clear_target (deviating)	2026-11-27	saved 2026-11-27
 0x40fa88	prototype	undefined __stdcall rt_msg_client_udp_clear_target(char * address, ushort port) [storage address=a0_lo:4, port=a1_lo:2]	0x40d168 rt_msg_client_udp_clear_target (deviating)	2026-11-27	saved 2026-11-27
 0x40fa90	create	0x40fa90-0x40fa97	new	2026-11-27	saved 2026-11-27
-0x40fa90	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x40fa90	name	rt_msg_client_udp_resolve_public_address	approved-names row 492	2026-12-03	saved 2026-12-03
+0x40fa90	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 492, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40fa90	disassemble	0x40fa90-0x40fa97	new	2026-11-27	saved 2026-11-27
 0x40fa98	create	0x40fa98-0x40fa9f	new	2026-11-27	saved 2026-11-27
-0x40fa98	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x40fa98	name	rt_msg_client_udp_get_public_address	approved-names row 493	2026-12-03	saved 2026-12-03
+0x40fa98	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 493, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40fa98	disassemble	0x40fa98-0x40fa9f	new	2026-11-27	saved 2026-11-27
 0x40faa0	create	0x40faa0-0x40faa7	new	2026-11-27	saved 2026-11-27
-0x40faa0	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x40faa0	name	rt_msg_client_udp_disable_heartbeat	approved-names row 494	2026-12-03	saved 2026-12-03
+0x40faa0	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 494, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x40faa0	disassemble	0x40faa0-0x40faa7	new	2026-11-27	saved 2026-11-27
 0x40faa8	name	rt_msg_client_ishutdown	0x40d3d0 rt_msg_client_ishutdown (deviating)	2026-11-27	saved 2026-11-27
 0x40faa8	plate	Release map: deviating pair with prototype 0x40d3d0 rt_msg_client_ishutdown (evidence call; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40d3d0 rt_msg_client_ishutdown (deviating)	2026-11-27	saved 2026-11-27
@@ -47399,7 +47432,8 @@ release_address	applied	value	source_pair	date	state
 0x410fb0	plate	Release map: deviating pair with prototype 0x40f1e8 rt_msg_client_store_pkey_msg_in_send_buf (evidence call-deviating; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40f1e8 rt_msg_client_store_pkey_msg_in_send_buf (deviating)	2026-11-27	saved 2026-11-27
 0x411070	name	rt_msg_client_store_connect_msg_in_send_buf	0x40f298 rt_msg_client_store_connect_msg_in_send_buf (deviating)	2026-11-27	saved 2026-11-27
 0x411070	plate	Release map: deviating pair with prototype 0x40f298 rt_msg_client_store_connect_msg_in_send_buf (evidence call-deviating; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40f298 rt_msg_client_store_connect_msg_in_send_buf (deviating)	2026-11-27	saved 2026-11-27
-0x411240	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x411240	name	rt_msg_client_store_pending_connect_msg_in_send_buf	approved-names row 495	2026-12-03	saved 2026-12-03
+0x411240	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 495, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x411338	name	rt_msg_client_send_disconnect	0x40f470 rt_msg_client_send_disconnect (exact)	2026-11-26	saved 2026-11-26
 0x411338	plate	Release map: exact pair with prototype 0x40f470 rt_msg_client_send_disconnect (evidence exact; flags -). // Owner -.	0x40f470 rt_msg_client_send_disconnect (exact)	2026-11-26	saved 2026-11-26
 0x4113a8	name	rt_msg_client_store_flush_msg_in_send_buf	0x40f4e0 rt_msg_client_store_flush_msg_in_send_buf (deviating)	2026-11-27	saved 2026-11-27
@@ -47600,15 +47634,23 @@ release_address	applied	value	source_pair	date	state
 0x416de4	reference	to 0x5be834 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in NetClientLeaves)	2026-11-28	saved 2026-11-28
 0x416e00	reference	to 0x5be834 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in NetClientLeaves)	2026-11-28	saved 2026-11-28
 0x416e38	reference	to 0x5bd680 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in NetClientLeaves)	2026-11-28	saved 2026-11-28
-0x416f30	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x416f70	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x416fc8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x417000	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x417038	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x417080	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x4171c8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x416f30	name	NetClearAllJoinOrders	approved-names row 496	2026-12-03	saved 2026-12-03
+0x416f30	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 496, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x416f70	name	NetClearJoinOrders	approved-names row 497	2026-12-03	saved 2026-12-03
+0x416f70	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 497, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x416fc8	name	NetClearClientJoinOrder	approved-names row 498	2026-12-03	saved 2026-12-03
+0x416fc8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 498, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x417000	name	NetSetClientJoinOrder	approved-names row 499	2026-12-03	saved 2026-12-03
+0x417000	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 499, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x417038	name	NetGetClientJoinOrder	approved-names row 500	2026-12-03	saved 2026-12-03
+0x417038	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 500, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x417080	name	NetGetJoinOrderRange	approved-names row 501	2026-12-03	saved 2026-12-03
+0x417080	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 501, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x4171c8	name	NetSendJoinOrdersToClient	approved-names row 502	2026-12-03	saved 2026-12-03
+0x4171c8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 502, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x417240	reference	to 0x5d6cf0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_004171c8)	2026-11-28	saved 2026-11-28
-0x417280	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x417280	name	NetBroadcastClientJoinOrder	approved-names row 503	2026-12-03	saved 2026-12-03
+0x417280	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 503, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x4172dc	reference	to 0x5a0900 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_00417280)	2026-11-28	saved 2026-11-28
 0x4172fc	reference	to 0x5a1908 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00417280)	2026-11-28	saved 2026-11-28
 0x417324	reference	to 0x5a0900 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_00417280)	2026-11-28	saved 2026-11-28
@@ -48097,7 +48139,8 @@ release_address	applied	value	source_pair	date	state
 0x41d540	name	ReceiveEnablePacketHandler	0x41ec88 ReceiveEnablePacketHandler (exact)	2026-11-26	saved 2026-11-26
 0x41d540	plate	Release map: exact pair with prototype 0x41ec88 ReceiveEnablePacketHandler (evidence exact; flags -). // Owner -.	0x41ec88 ReceiveEnablePacketHandler (exact)	2026-11-26	saved 2026-11-26
 0x41d55c	reference	to 0x5a0900 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in ReceiveEnablePacketHandler)	2026-11-28	saved 2026-11-28
-0x41d5b8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x41d5b8	name	ClientJoinOrderPacketHandler	approved-names row 504	2026-12-03	saved 2026-12-03
+0x41d5b8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 504, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x41d5f0	name	ClientConnectsPacketHandler	0x41ed00 ClientConnectsPacketHandler (exact)	2026-11-26	saved 2026-11-26
 0x41d5f0	plate	Release map: exact pair with prototype 0x41ed00 ClientConnectsPacketHandler (evidence exact; flags -). // Owner -.	0x41ed00 ClientConnectsPacketHandler (exact)	2026-11-26	saved 2026-11-26
 0x41d620	reference	to 0x5a1d24 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in ClientConnectsPacketHandler)	2026-11-28	saved 2026-11-28
@@ -48887,11 +48930,16 @@ release_address	applied	value	source_pair	date	state
 0x42ee9c	reference	to 0x5d6cf4 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in _write_r)	2026-11-28	saved 2026-11-28
 0x42eee8	name	__swsetup	0x3eb290 __swsetup (deviating)	2026-11-26	saved 2026-11-26
 0x42eee8	plate	Release map: deviating pair with prototype 0x3eb290 __swsetup (evidence call-deviating; flags moved). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x3eb290 __swsetup (deviating)	2026-11-26	saved 2026-11-26
-0x42eff8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42f078	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42f0d0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42f128	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42f1b8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x42eff8	name	CallRpc	approved-names row 524	2026-12-03	saved 2026-12-03
+0x42eff8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 524, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42f078	name	CopyToRpcBuf	approved-names row 525	2026-12-03	saved 2026-12-03
+0x42f078	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 525, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42f0d0	name	CopyFromRpcBuf	approved-names row 526	2026-12-03	saved 2026-12-03
+0x42f0d0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 526, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42f128	name	StrCopyToRpcBuf	approved-names row 527	2026-12-03	saved 2026-12-03
+0x42f128	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 527, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42f1b8	name	StrCopyFromRpcBuf	approved-names row 528	2026-12-03	saved 2026-12-03
+0x42f1b8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 528, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x42f1f0	name	sceInetName2Address	0x4224f0 sceInetName2Address (deviating)	2026-11-27	saved 2026-11-27
 0x42f1f0	plate	Release map: deviating pair with prototype 0x4224f0 sceInetName2Address (evidence call; flags call-and-slot). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x4224f0 sceInetName2Address (deviating)	2026-11-27	saved 2026-11-27
 0x42f298	name	sceInetAddress2String	0x422600 sceInetAddress2String (deviating)	2026-11-27	saved 2026-11-27
@@ -48919,20 +48967,29 @@ release_address	applied	value	source_pair	date	state
 0x42fa98	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-27	saved 2026-11-27
 0x42fa98	disassemble	0x42fa98-0x42fb37	new	2026-11-27	saved 2026-11-27
 0x42fb38	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42fbc8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x42fbc8	name	sceInetChangeThreadPriority	approved-names row 536	2026-12-03	saved 2026-12-03
+0x42fbc8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 536, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x42fc10	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42fca8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42fce8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42fd30	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42fd78	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x42fca8	name	sceInetAbortLog	approved-names row 538	2026-12-03	saved 2026-12-03
+0x42fca8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 538, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42fce8	name	up_interface	approved-names row 539	2026-12-03	saved 2026-12-03
+0x42fce8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 539, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42fd30	name	down_interface	approved-names row 540	2026-12-03	saved 2026-12-03
+0x42fd30	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 540, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42fd78	name	Unknown_InetRpc34Word	approved-names row 541	2026-12-03	saved 2026-12-03
+0x42fd78	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 541, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x42fdc0	plate	Release map: deviating pair with prototype 0x4223a0 libnet_init (evidence call-deviating; flags moved). // Owner -; prototype name libnet_init not applied: library pair that is not exact (libraries are named from exact pairs only).	0x4223a0 libnet_init (deviating)	2026-11-26	saved 2026-11-26
 0x42fe80	plate	Release map: unsure pair with prototype 0x422460 libnet_term (evidence call-deviating; flags low-similarity,moved). // Owner -; prototype name libnet_term not applied: unsure pair: the evidence does not settle it.	0x422460 libnet_term (unsure)	2026-11-26	saved 2026-11-26
 0x42ff00	name	reg_handler	0x4234a0 reg_handler (deviating)	2026-11-27	saved 2026-11-27
 0x42ff00	plate	Release map: deviating pair with prototype 0x4234a0 reg_handler (evidence call-deviating; flags call-and-slot). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x4234a0 reg_handler (deviating)	2026-11-27	saved 2026-11-27
-0x42ff40	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42ff80	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x42ffc8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x430050	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x42ff40	name	unreg_handler	approved-names row 542	2026-12-03	saved 2026-12-03
+0x42ff40	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 542, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42ff80	name	Unknown_InetRpc20Word	approved-names row 543	2026-12-03	saved 2026-12-03
+0x42ff80	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 543, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x42ffc8	name	CallRpcCopyReply	approved-names row 544	2026-12-03	saved 2026-12-03
+0x42ffc8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 544, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x430050	name	wait_if_started	approved-names row 545	2026-12-03	saved 2026-12-03
+0x430050	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 545, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x430068	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
 0x430080	name	get_if_id	0x423838 get_if_id (deviating)	2026-11-27	saved 2026-11-27
 0x430080	plate	Release map: deviating pair with prototype 0x423838 get_if_id (evidence position; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x423838 get_if_id (deviating)	2026-11-27	saved 2026-11-27
@@ -48944,7 +49001,8 @@ release_address	applied	value	source_pair	date	state
 0x430218	plate	Release map: deviating pair with prototype 0x423b18 wait_get_addr_only (evidence position; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x423b18 wait_get_addr_only (deviating)	2026-11-27	saved 2026-11-27
 0x430280	name	wait_get_addr	0x423b90 wait_get_addr (deviating)	2026-11-27	saved 2026-11-27
 0x430280	plate	Release map: deviating pair with prototype 0x423b90 wait_get_addr (evidence position; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x423b90 wait_get_addr (deviating)	2026-11-27	saved 2026-11-27
-0x430300	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x430300	name	sceLibnetWaitGetAddress	approved-names row 547	2026-12-03	saved 2026-12-03
+0x430300	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 547, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x430338	create	0x430338-0x430343	0x423d38 sceBInetGetVersionStringPtr (exact)	2026-11-27	saved 2026-11-27
 0x430338	name	sceBInetGetVersionStringPtr	0x423d38 sceBInetGetVersionStringPtr (exact)	2026-11-27	saved 2026-11-27
 0x430338	plate	Release map: exact pair with prototype 0x423d38 sceBInetGetVersionStringPtr (evidence exact-position; flags identical-copy). // Owner -.	0x423d38 sceBInetGetVersionStringPtr (exact)	2026-11-27	saved 2026-11-27
@@ -48961,12 +49019,14 @@ release_address	applied	value	source_pair	date	state
 0x430770	plate	Release map: deviating pair with prototype 0x424138 sceBInetRecv (evidence call; flags imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x424138 sceBInetRecv (deviating)	2026-11-27	saved 2026-11-27
 0x430888	name	sceBInetRecvFrom	0x424250 sceBInetRecvFrom (exact)	2026-11-26	saved 2026-11-26
 0x430888	plate	Release map: exact pair with prototype 0x424250 sceBInetRecvFrom (evidence exact; flags -). // Owner -.	0x424250 sceBInetRecvFrom (exact)	2026-11-26	saved 2026-11-26
-0x430918	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x430918	name	sceBInetRecvFromU16	approved-names row 548	2026-12-03	saved 2026-12-03
+0x430918	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 548, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x430980	name	sceBInetSend	0x4242e0 sceBInetSend (deviating)	2026-11-27	saved 2026-11-27
 0x430980	plate	Release map: deviating pair with prototype 0x4242e0 sceBInetSend (evidence call-deviating; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x4242e0 sceBInetSend (deviating)	2026-11-27	saved 2026-11-27
 0x430ab8	name	sceBInetSendTo	0x424418 sceBInetSendTo (exact)	2026-11-26	saved 2026-11-26
 0x430ab8	plate	Release map: exact pair with prototype 0x424418 sceBInetSendTo (evidence exact; flags -). // Owner -.	0x424418 sceBInetSendTo (exact)	2026-11-26	saved 2026-11-26
-0x430b50	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x430b50	name	sceBInetSendToU16	approved-names row 549	2026-12-03	saved 2026-12-03
+0x430b50	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 549, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x430bb8	name	sceBInetControl	0x4244b0 sceBInetControl (exact)	2026-11-26	saved 2026-11-26
 0x430bb8	plate	Release map: exact pair with prototype 0x4244b0 sceBInetControl (evidence exact; flags -). // Owner -.	0x4244b0 sceBInetControl (exact)	2026-11-26	saved 2026-11-26
 0x430be8	name	sceBInetGetAvailBytesToRead	0x4244e0 sceBInetGetAvailBytesToRead (deviating)	2026-11-27	saved 2026-11-27
@@ -48981,10 +49041,12 @@ release_address	applied	value	source_pair	date	state
 0x430dc8	plate	Release map: exact pair with prototype 0x4246c0 libnetb_trans_data (evidence exact; flags -). // Owner -.	0x4246c0 libnetb_trans_data (exact)	2026-11-26	saved 2026-11-26
 0x430e60	name	libnetb_recv_from	0x424758 libnetb_recv_from (deviating)	2026-11-27	saved 2026-11-27
 0x430e60	plate	Release map: deviating pair with prototype 0x424758 libnetb_recv_from (evidence call; flags imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x424758 libnetb_recv_from (deviating)	2026-11-27	saved 2026-11-27
-0x431088	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x431088	name	libnetb_recv_from_u16	approved-names row 550	2026-12-03	saved 2026-12-03
+0x431088	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 550, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x431118	name	libnetb_send_to	0x424980 libnetb_send_to (deviating)	2026-11-27	saved 2026-11-27
 0x431118	plate	Release map: deviating pair with prototype 0x424980 libnetb_send_to (evidence call; flags imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x424980 libnetb_send_to (deviating)	2026-11-27	saved 2026-11-27
-0x431328	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x431328	name	libnetb_send_to_u16	approved-names row 551	2026-12-03	saved 2026-12-03
+0x431328	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 551, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x4313a8	name	libnetb_alloc_bufs	0x424b90 libnetb_alloc_bufs (deviating)	2026-11-27	saved 2026-11-27
 0x4313a8	plate	Release map: deviating pair with prototype 0x424b90 libnetb_alloc_bufs (evidence call-deviating; flags call-and-slot). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x424b90 libnetb_alloc_bufs (deviating)	2026-11-27	saved 2026-11-27
 0x431418	name	libnetb_free_bufs	0x424c40 libnetb_free_bufs (deviating)	2026-11-27	saved 2026-11-27
@@ -49716,17 +49778,21 @@ release_address	applied	value	source_pair	date	state
 0x43dd20	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043dcf0)	2026-11-28	saved 2026-11-28
 0x43dd50	reference	to 0x5a04e8 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043dcf0)	2026-11-28	saved 2026-11-28
 0x43dd80	create	0x43dd80-0x43dd8b	new	2026-11-26	saved 2026-11-26
-0x43dd80	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-settled). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43dd80	name	usbkb_rpc_end_callback	approved-names row 609	2026-12-03	saved 2026-12-03
+0x43dd80	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-settled). // Owner -; named by the user's decision (name sheet row 609, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43dd88	reference	to 0x5a04e0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043dd80)	2026-11-28	saved 2026-11-28
-0x43dd90	plate	Release map: new, no prototype counterpart (evidence -; flags owner-settled). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43dd90	name	usbkb_dispatch_result	approved-names row 610	2026-12-03	saved 2026-12-03
+0x43dd90	plate	Release map: new, no prototype counterpart (evidence -; flags owner-settled). // Owner -; named by the user's decision (name sheet row 610, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43dda0	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043dd90)	2026-11-28	saved 2026-11-28
 0x43ddf8	create	0x43ddf8-0x43de4f	new	2026-11-27	saved 2026-11-27
-0x43ddf8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x43ddf8	name	usbkb_result_get_info	approved-names row 611	2026-12-03	saved 2026-12-03
+0x43ddf8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 611, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43ddf8	disassemble	0x43ddf8-0x43de4f	new	2026-11-27	saved 2026-11-27
 0x43de00	reference	to 0x5a04d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043ddf8)	2026-11-28	saved 2026-11-28
 0x43de04	reference	to 0x5a0580 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043ddf8)	2026-11-28	saved 2026-11-28
 0x43de08	reference	to 0x5a0580 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043ddf8)	2026-11-28	saved 2026-11-28
-0x43de50	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43de50	name	usbkb_result_read	approved-names row 612	2026-12-03	saved 2026-12-03
+0x43de50	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 612, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43de6c	reference	to 0x5a0580 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043de50)	2026-11-28	saved 2026-11-28
 0x43de74	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043de50)	2026-11-28	saved 2026-11-28
 0x43dec0	reference	to 0x5a0580 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043de50)	2026-11-28	saved 2026-11-28
@@ -49742,22 +49808,26 @@ release_address	applied	value	source_pair	date	state
 0x43e21c	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043de50)	2026-11-28	saved 2026-11-28
 0x43e27c	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043de50)	2026-11-28	saved 2026-11-28
 0x43e3c8	create	0x43e3c8-0x43e413	new	2026-11-27	saved 2026-11-27
-0x43e3c8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x43e3c8	name	usbkb_result_get_location	approved-names row 613	2026-12-03	saved 2026-12-03
+0x43e3c8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 613, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e3c8	disassemble	0x43e3c8-0x43e413	new	2026-11-27	saved 2026-11-27
 0x43e3d0	reference	to 0x5a0580 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043e3c8)	2026-11-28	saved 2026-11-28
 0x43e3dc	reference	to 0x5a04d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e3c8)	2026-11-28	saved 2026-11-28
 0x43e418	create	0x43e418-0x43e437	new	2026-11-27	saved 2026-11-27
-0x43e418	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x43e418	name	usbkb_result_set_led_status	approved-names row 614	2026-12-03	saved 2026-12-03
+0x43e418	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 614, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e418	disassemble	0x43e418-0x43e437	new	2026-11-27	saved 2026-11-27
 0x43e420	reference	to 0x5a0581 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e418)	2026-11-28	saved 2026-11-28
 0x43e424	reference	to 0x5a0541 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e418)	2026-11-28	saved 2026-11-28
 0x43e438	create	0x43e438-0x43e457	new	2026-11-27	saved 2026-11-27
-0x43e438	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-27	saved 2026-11-27
+0x43e438	name	usbkb_result_set_led_mode	approved-names row 615	2026-12-03	saved 2026-12-03
+0x43e438	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 615, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e438	disassemble	0x43e438-0x43e457	new	2026-11-27	saved 2026-11-27
 0x43e440	reference	to 0x5a0581 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e438)	2026-11-28	saved 2026-11-28
 0x43e444	reference	to 0x5a0541 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e438)	2026-11-28	saved 2026-11-28
 0x43e458	create	0x43e458-0x43e4db	new	2026-11-26	saved 2026-11-26
-0x43e458	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43e458	name	usbkb_repeat_timer_handler	approved-names row 616	2026-12-03	saved 2026-12-03
+0x43e458	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 616, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e45c	reference	to 0x5a0440 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e458)	2026-11-28	saved 2026-11-28
 0x43e468	reference	to 0x5a0440 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_0043e458)	2026-11-28	saved 2026-11-28
 0x43e480	reference	to 0x5a0440 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e458)	2026-11-28	saved 2026-11-28
@@ -49765,16 +49835,21 @@ release_address	applied	value	source_pair	date	state
 0x43e498	reference	to 0x5a0440 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e458)	2026-11-28	saved 2026-11-28
 0x43e4a8	reference	to 0x5a0440 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e458)	2026-11-28	saved 2026-11-28
 0x43e4b8	reference	to 0x5a0440 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e458)	2026-11-28	saved 2026-11-28
-0x43e4e0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43e4e0	name	usbkb_clear_key_queue	approved-names row 617	2026-12-03	saved 2026-12-03
+0x43e4e0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 617, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e4ec	reference	to 0x5a0444 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e4e0)	2026-11-28	saved 2026-11-28
-0x43e510	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43e510	name	usbkb_push_key	approved-names row 618	2026-12-03	saved 2026-12-03
+0x43e510	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 618, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e51c	reference	to 0x5a0444 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e510)	2026-11-28	saved 2026-11-28
-0x43e580	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43e580	name	usbkb_pop_key	approved-names row 619	2026-12-03	saved 2026-12-03
+0x43e580	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 619, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e58c	reference	to 0x5a0444 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e580)	2026-11-28	saved 2026-11-28
-0x43e5e8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43e5e8	name	usbkb_convert_codes	approved-names row 620	2026-12-03	saved 2026-12-03
+0x43e5e8	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 620, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e5f8	reference	to 0x5a0444 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_0043e5e8)	2026-11-28	saved 2026-11-28
 0x43e738	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
-0x43e860	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x43e860	name	usbkb_cnv_keypad_code	approved-names row 622	2026-12-03	saved 2026-12-03
+0x43e860	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -; named by the user's decision (name sheet row 622, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x43e8d0	create	0x43e8d0-0x43e93b	new	2026-11-27	saved 2026-11-27
 0x43e8d0	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-27	saved 2026-11-27
 0x43e8d0	disassemble	0x43e8d0-0x43e93b	new	2026-11-27	saved 2026-11-27
@@ -53504,7 +53579,8 @@ release_address	applied	value	source_pair	date	state
 0x485320	prototype	void __stdcall __sinit_seal_airesponse.cpp(void)	0x46dc20 __sinit_seal_airesponse.cpp (exact)	2026-11-26	saved 2026-11-26
 0x48532c	reference	to 0x522150 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in __sinit_seal_airesponse.cpp)	2026-11-28	saved 2026-11-28
 0x485350	reference	to 0x522140 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in __sinit_seal_airesponse.cpp)	2026-11-28	saved 2026-11-28
-0x485360	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x485360	name	__sinit_seal_unknown.cpp	approved-names row 625	2026-12-03	saved 2026-12-03
+0x485360	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 625, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x48536c	reference	to 0x522180 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00485360)	2026-11-28	saved 2026-11-28
 0x485390	reference	to 0x522170 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00485360)	2026-11-28	saved 2026-11-28
 0x4853a0	name	__sinit_zsnd_csnd.cpp	0x46dc60 __sinit_zsnd_csnd.cpp (exact)	2026-11-26	saved 2026-11-26
@@ -54153,12 +54229,14 @@ release_address	applied	value	source_pair	date	state
 0x488a60	reference	to 0x58d7e0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in __sinit_hud_scorepopup.cpp)	2026-11-28	saved 2026-11-28
 0x488a68	reference	to 0x58d7d0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in __sinit_hud_scorepopup.cpp)	2026-11-28	saved 2026-11-28
 0x488a70	reference	to 0x58d7e8 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in __sinit_hud_scorepopup.cpp)	2026-11-28	saved 2026-11-28
-0x488ae0	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x488ae0	name	__sinit_pttserver.cpp	approved-names row 626	2026-12-03	saved 2026-12-03
+0x488ae0	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 626, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x488aec	reference	to 0x48eb90 DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_00488ae0)	2026-11-28	saved 2026-11-28
 0x488b04	reference	to 0x58db80 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00488ae0)	2026-11-28	saved 2026-11-28
 0x488b0c	reference	to 0x48eb94 DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_00488ae0)	2026-11-28	saved 2026-11-28
 0x488b24	reference	to 0x58db90 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00488ae0)	2026-11-28	saved 2026-11-28
-0x488b40	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x488b40	name	__sinit_vparms.cpp	approved-names row 627	2026-12-03	saved 2026-12-03
+0x488b40	plate	Release map: new, no prototype counterpart (evidence -; flags copy). // Owner -; named by the user's decision (name sheet row 627, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x488b4c	reference	to 0x48ec10 DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_00488b40)	2026-11-28	saved 2026-11-28
 0x488b64	reference	to 0x5a0420 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_00488b40)	2026-11-28	saved 2026-11-28
 0x488b6c	reference	to 0x48ec14 DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in FUN_00488b40)	2026-11-28	saved 2026-11-28
