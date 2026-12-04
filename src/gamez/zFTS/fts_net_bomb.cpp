@@ -80,6 +80,7 @@ void CZBombState::zNetRegisterBomb()
 }
 
 /* @socom-skeleton stub RemoteBombCreationCallback__11CZBombStateFii */
+/* release 0x20ab20: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void CZBombState::RemoteBombCreationCallback(int client, int index)
 {
 	/* 0x2078e0 (the master's bomb object arrives, or an update before it): mp_bomb and
@@ -121,6 +122,7 @@ void CZBombState::RemoteBombCreationCallback(int client, int index)
 }
 
 /* @socom-skeleton stub RemoteBombUpdateCallback__11CZBombStateFiii */
+/* release 0x20aa10: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void CZBombState::RemoteBombUpdateCallback(int client, int index, int field)
 {
 	/* 0x2077d0 (a bomb game): the bomb's position, holder and defuser from the object; with
@@ -157,6 +159,7 @@ void CZBombState::RemoteBombUpdateCallback(int client, int index, int field)
 }
 
 /* @socom-skeleton stub RemoteBombPostUpdateCallback__11CZBombStateFiii */
+/* release 0x20a980: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void CZBombState::RemoteBombPostUpdateCallback(int, int index, int)
 {
 	/* 0x207740 (a bomb game with the bomb made): a new sent bomb state is acted on */
@@ -180,12 +183,15 @@ void CZBombState::RemoteBombPostUpdateCallback(int, int index, int)
 }
 
 /* @socom-skeleton stub RemoteBombDeletionCallback__11CZBombStateFii */
+/* release 0x20a970: deviating; a tail call of CZSealBody::DeleteMPBombPickup (0x298220 (release), zSeal's new static, the user's name row 150), the current bomb state in a0 (unread): the call waits for zSeal */
 void CZBombState::RemoteBombDeletionCallback(int, int)
 {
-	/* 0x207730: nothing */
+	/* 0x207730: nothing. 0x20a970 (release): CZSealBody::DeleteMPBombPickup() - the MP bomb
+	 * node destroyed, the player's bomb compass anchor dropped (not declared in zseal.h yet) */
 }
 
 /* @socom-skeleton stub CreateLocalBomb__11CZBombStateFv */
+/* release 0x20a890: deviating; at the end the new state takes the current one and the current becomes unknown (so the next update acts on it) */
 int CZBombState::CreateLocalBomb()
 {
 	/* 0x207660: a "BombObject" network object (ownership 1, lifespan 2) of the BombState
@@ -205,10 +211,13 @@ int CZBombState::CreateLocalBomb()
 	memset(object->m_data, 0, sizeof(TypeBombState));
 	m_BombStatus.BombObjectIndex = index;
 	m_BombStatus.pBombAnimation = ZAnim.GetAnim("base_explosion1", NULL);
+	m_BombStatus.NewBombState = m_BombStatus.CurrentBombState; /* 0x20a94c (release) */
+	m_BombStatus.CurrentBombState = BOMB_UNKNOWN;
 	return index;
 }
 
 /* @socom-skeleton stub UpdateLocalBomb__11CZBombStateFv */
+/* release 0x20a700: deviating; a placed bomb's 30 s clock no longer saves the old limit (CNetClock has none); CZNetGame's members 16 bytes further */
 void CZBombState::UpdateLocalBomb()
 {
 	/* 0x2074c0 (the session master, in play in a bomb game with the bomb made; CZWeapon::
@@ -239,10 +248,7 @@ void CZBombState::UpdateLocalBomb()
 
 	if (m_BombStatus.CurrentBombState == BOMB_PLACED && !game->m_bomb_clock_started)
 	{
-		if (game->m_clock.m_max_game_time == 0)
-			game->m_clock.m_save_max_game_time = 30000;
-
-		game->m_clock.m_max_game_time = 30000;
+		game->m_clock.m_max_game_time = 30000; /* 0x20a800 (release): no saved limit */
 		game->m_clock.SetInitialRead(theNetwork.zNetGetTime(), true);
 		game->m_bomb_clock_started = true;
 	}
@@ -312,6 +318,7 @@ void CZBombState::HandleBombStateRequest(int object, unsigned char state, CPnt3D
 }
 
 /* @socom-skeleton stub ChangeBombState__11CZBombStateFv */
+/* release 0x20a2c0: deviating; placed without a holder: a bomb pickup at the place (CreateMPBombPickup(pos, true)); detonated: the holder's stats count a bomb (CSealStats::Bomb 0x2530e0 (release), zSeal's: waits) and the bomb node is set inactive after the explosion starts; with no seal, bomb_owner is cleared only outside the placed, defused and detonated states */
 void CZBombState::ChangeBombState()
 {
 	/* 0x2070f0: the new bomb state is acted on - grounded: the holder drops it (no holder: a
@@ -347,6 +354,8 @@ void CZBombState::ChangeBombState()
 
 		if (body != NULL)
 			body->m_kit.HandlePlaceMPBomb(&m_BombStatus.BombLocation);
+		else
+			CZSealBody::CreateMPBombPickup(&m_BombStatus.BombLocation, true); /* 0x20a3b4 (release) */
 		break;
 	case BOMB_DEFUSED:
 		body = CZSealState::GetBodyFromObjectIndex(m_BombStatus.DefuserObjectIndex);
@@ -360,8 +369,14 @@ void CZBombState::ChangeBombState()
 	case BOMB_DETONATED:
 		body = CZSealState::GetBodyFromObjectIndex(m_BombStatus.HolderObjectIndex);
 
+		/* 0x20a40c (release): if (body != NULL) body's CSealStats (+0x4d0 (release)) .Bomb(body)
+		 * - CSealStats::Bomb, zSeal's new function: the call waits for zSeal */
+
 		if (m_BombStatus.pBombAnimation != NULL && CPickup::m_mpbombnode != NULL)
+		{
 			m_BombStatus.pBombAnimation->ActivateArg(1, 3, CPickup::m_mpbombnode, 0);
+			CPickup::m_mpbombnode->SetActive(false); /* 0x20a44c (release): slot +0x34 */
+		}
 		break;
 	default:
 		break;
@@ -379,6 +394,12 @@ void CZBombState::ChangeBombState()
 
 	if (change)
 		valve->MakeCallbacks((VALVE_STATE)change);
+
+	/* 0x20a4a0 (release): without a seal bomb_owner is cleared only while the bomb is not
+	 * placed, defused or detonated */
+	if (body == NULL && (m_BombStatus.CurrentBombState == BOMB_PLACED || m_BombStatus.CurrentBombState == BOMB_DEFUSED
+			|| m_BombStatus.CurrentBombState == BOMB_DETONATED))
+		return;
 
 	valve = game->m_pBombOwnerValve;
 	value = body == NULL ? 0 : ((body->m_team & 0x100) != 0 ? 2 : 1);
@@ -400,6 +421,7 @@ void CZBombState::CreateBombHere(CPnt3D *position)
 }
 
 /* @socom-skeleton stub InitBomb__11CZBombStateFv */
+/* release 0x20a070: deviating; after the bomb object is made the new state takes the current one and the current becomes unknown (CreateLocalBomb's new tail, inline) */
 void CZBombState::InitBomb()
 {
 	/* 0x206ec0 (MasterStartGame in a bomb game): the session master, once per game, makes
@@ -435,6 +457,8 @@ void CZBombState::InitBomb()
 			memset(object->m_data, 0, sizeof(TypeBombState));
 			m_BombStatus.BombObjectIndex = index;
 			m_BombStatus.pBombAnimation = ZAnim.GetAnim("base_explosion1", NULL);
+			m_BombStatus.NewBombState = m_BombStatus.CurrentBombState; /* 0x20a194 (release) */
+			m_BombStatus.CurrentBombState = BOMB_UNKNOWN;
 		}
 	}
 
@@ -462,6 +486,7 @@ void CZBombState::InitBomb()
 }
 
 /* @socom-skeleton stub UninitBomb__11CZBombStateFv */
+/* release 0x209f70: deviating; then mp_bomb and bomb_owner back to 0 (each when there) */
 void CZBombState::UninitBomb()
 {
 	/* 0x206e20 (CLoadState::Init in a network game): a bomb game's bomb goes - the session
@@ -483,4 +508,20 @@ void CZBombState::UninitBomb()
 	m_BombStatus.DefuserObjectIndex = 0;
 	m_BombStatus.HolderObjectIndex = 0;
 	m_BombStatus.BombObjectIndex = 0;
+
+	CValve* valves[2] = { game->m_pBombStatusValve, game->m_pBombOwnerValve }; /* 0x209ffc (release) */
+
+	for (s32 i = 0; i < 2; i++)
+	{
+		CValve* valve = valves[i];
+
+		if (valve == NULL)
+			continue;
+
+		bool changed = valve->m_value != 0;
+		valve->m_value = 0;
+
+		if (changed)
+			valve->MakeCallbacks((VALVE_STATE)2);
+	}
 }

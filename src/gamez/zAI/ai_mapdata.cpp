@@ -73,14 +73,9 @@ template <class V, class T> static T *FindByLocation(V &table, const CAiMapLoc &
 	return NULL;
 }
 
-/* 0x19e020 (CSealUnit::HandleSupport): the location lies in the region's box: x from the
- * corner's x up to (not with) x + m_dx, y likewise (the map id is not compared) */
-bool CAiMap::region::Contains(const CAiMapLoc &loc) const
-{
-	s32 dx = (s32)loc.x - (s32)m_loc.x;
-	s32 dy = (s32)loc.y - (s32)m_loc.y;
-	return dx >= 0 && dx < (s32)m_dx && dy >= 0 && dy < (s32)m_dy;
-}
+/* CAiMap::region::Contains 0x19e020 (no fence: emitted from zai.h) is removed in the release:
+ * its callers CSealUnit::HandleSupport and AllowCommand moved the test into a new function
+ * 0x2ea6e0 (release) that uses CAiMaps::GetLocationDelta (zSeal) */
 
 template <class V, class T> static typename V::iterator FindIteratorByLocation(V &table, const CAiMapLoc &loc)
 {
@@ -96,6 +91,7 @@ template <class V, class T> static typename V::iterator FindIteratorByLocation(V
 }
 
 /* port: body ComputeLength__12CAiMapLocVecCFv (no owner in the render) */
+/* release 0x19e1f0: deviating; compiler only; sqrtf inline as sqrt.s (a leaf without a frame) */
 float CAiMapLocVec::ComputeLength() const
 {
 	/* 0x19dea0: the summed cell distances between consecutive locations */

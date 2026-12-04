@@ -64,12 +64,14 @@ static CAiVisMap *null_vismap; /* 0x475768: the removed entries of globalVisMap 
 static std::list<CAiVisMap *> globalVisMap; /* 0x49b280: timed vis maps (nothing in this build adds one) */
 
 /* @socom-skeleton stub dynamicVisMap */
-static std::list<CAiVisMap *> dynamicVisMap; /* 0x49b2a0: the seals' vis maps (RegisterDynamicVisMap) */
+static std::list<CAiVisMap *> dynamicVisMap; /* 0x49b2a0: the seals' vis maps (RegisterDynamicVisMap; the release registers none) */
 
-/* port: inline in the ELF (UpdateDynamicVisMap, visCallback): a cell's quantized altitude */
+/* port: inline in the ELF (UpdateDynamicVisMap, visCallback): a cell's quantized altitude.
+ * The release reads the map's altitude step m_alt_quant (+0xb4, set by CAiMap::Read); the
+ * prototype computed (max.y - min.y) * 0.000976563 at each use */
 static f32 vis_altitude(const CAiMap *map, const CAiCell *cell)
 {
-	return map->m_bbox.m_min.y + (map->m_bbox.m_max.y - map->m_bbox.m_min.y) * 0.000976563f * (f32)cell->m_altitude;
+	return map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude;
 }
 
 /* port: inline in visCallback: the cell's 2-bit mark (index (x - box x) + (y - box y) * box
@@ -159,57 +161,15 @@ void CAiVisMap::TickVisMaps(float dT)
 }
 
 /* @socom-skeleton stub RegisterDynamicVisMap__9CAiVisMapFP9CAiVisMapRC9CAiMapLoci */
-bool CAiVisMap::RegisterDynamicVisMap(CAiVisMap *vm, const CAiMapLoc &loc, int radius)
-{
+/* release: removed; its only caller CSealCtrl::Initalize no longer makes a vis map (zSeal) */
 	/* @socom-skeleton stub nosee_byte$1028 */
-	static unsigned char nosee_byte = 0;
-
-	/* 0x1a2500 (CSealCtrl::Initalize, radius 50): a box of 2 * radius cells a side, 2 bits a
-	 * cell (under 16000 bytes; the bits are only reallocated to grow), all unseen; the vis map
-	 * joins the list and is centred on the location. 1 when already registered, 0 when the
-	 * bits do not fit */
-	for (std::list<CAiVisMap *>::iterator i = dynamicVisMap.begin(); i != dynamicVisMap.end(); ++i)
-	{
-		if (*i == vm)
-			return true;
-	}
-
-	s32 size = radius * 2;
-	u32 cells = (u32)(size * size);
-	u32 words = (cells >> 4) + ((cells & 15) != 0 ? 1 : 0);
-	u32 bytes = words * 4;
-
-	if (!(bytes < 16000))
-		return false;
-
-	vm->m_cells = cells;
-
-	if (vm->m_bytes < bytes)
-	{
-		vm->m_bytes = 0;
-		vm->m_map = NULL;
-		delete[] vm->m_bits;
-		vm->m_bits = NULL;
-		vm->m_bits = new u32[words];
-		vm->m_width = size;
-		vm->m_height = size;
-	}
-
-	vm->m_bytes = bytes;
-
-	if (vm->m_bits != NULL)
-		memset(vm->m_bits, nosee_byte, vm->m_bytes);
-
-	dynamicVisMap.push_back(vm);
-	vm->m_region.m_loc = CAiMapLoc(0, 0, 0);
-	vm->m_region.m_dx = size;
-	vm->m_region.m_dy = size;
-	vm->m_state = 1;
-	UpdateDynamicVisMap(vm, loc);
-	return true;
-}
+/* port: the "unseen" fill byte (0) that both executables read through a guarded static in
+ * UpdateDynamicVisMap (0x1a2294; 0x1a24f0 (release), exact data 0x48d394 (release)) and the
+ * prototype's RegisterDynamicVisMap; file scope here now that RegisterDynamicVisMap is gone */
+static unsigned char nosee_byte = 0;
 
 /* @socom-skeleton stub CenterRegion__6CAiMapCFRC9CAiMapLocRQ26CAiMap6region */
+/* release 0x1a2560: deviating; compiler only; other registers, the corner's x - half width computed at its store */
 bool CAiMap::CenterRegion(const CAiMapLoc &loc, CAiMap::region &region) const
 {
 	/* 0x1a2300 (UpdateDynamicVisMap): the region's corner set so the location is its centre,
@@ -238,6 +198,7 @@ bool CAiMap::CenterRegion(const CAiMapLoc &loc, CAiMap::region &region) const
 }
 
 /* @socom-skeleton stub UpdateDynamicVisMap__9CAiVisMapFP9CAiVisMapRC9CAiMapLoc */
+/* release 0x1a2180: deviating; the eye cell's altitude (vis_altitude) reads m_alt_quant (+0xb4) */
 bool CAiVisMap::UpdateDynamicVisMap(CAiVisMap *vm, const CAiMapLoc &loc)
 {
 	/* 0x1a1f10 (CSealCtrl::UpdateAiVisMap: the seal moved to a new cell): the box is centred
@@ -252,7 +213,7 @@ bool CAiVisMap::UpdateDynamicVisMap(CAiVisMap *vm, const CAiMapLoc &loc)
 		vm->m_loc = invalid;
 
 		if (vm->m_bits != NULL)
-			memset(vm->m_bits, 0, vm->m_bytes); /* nosee_byte */
+			memset(vm->m_bits, nosee_byte, vm->m_bytes);
 
 		if (vm->m_state == 1)
 		{
@@ -628,6 +589,7 @@ bool CAiMap::UpdateVisibilityMap(CAiVisMap &vm, int &budget)
 }
 
 /* @socom-skeleton stub visCallback__FRC19MAP_LINEWALK_STRUCTPv */
+/* release 0x1a0700: deviating; the cells' altitude (vis_altitude) reads m_alt_quant (+0xb4); sqrtf inline as sqrt.s (compiler) */
 bool visCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 {
 	/* @socom-skeleton stub prone_height$1272 */

@@ -120,6 +120,7 @@ int CZSealState::m_LArmHealthFieldID;
 int CZSealState::m_RArmHealthFieldID;
 
 /* @socom-skeleton stub m_KillerIndexFieldID__11CZSealState */
+/* release 0x48d5f0: deviating; source unchanged; its bounded size holds the next id, 0x48d5f4 (release): the new KillerWeaponIndex field's (m_KillerWeaponIndexFieldID below) */
 int CZSealState::m_KillerIndexFieldID;
 
 /* @socom-skeleton stub m_FireModeSelectFieldID__11CZSealState */
@@ -156,64 +157,97 @@ unsigned char CZSealState::m_SealWeaponsFieldID[4];
 int CZSealState::m_RoundStatsFieldID;
 
 /* @socom-skeleton stub m_GameStatsFieldID__11CZSealState */
+/* release 0x48d624: deviating; source unchanged; its bounded size (124..128) holds the 31 update counters of IncrementalUpdateRemoteSeal that follow it (0x48d628..0x48d6a0 (release); s_seal_field_updates below) */
 int CZSealState::m_GameStatsFieldID;
+
+/* the new killer weapon field's id: 0x48d5f4 (release), registered at +0x79 (zNetRegisterSeal
+ * 0x208434 (release)), in m_KillerIndexFieldID's bounded size (no map row of its own).
+ * m_FireModeSelectFieldID is 0x48d5f8 (+0x7a) and m_UnitIDFieldID 0x48d608 (+0x68, 2 bytes).
+ * guess: the name */
+int CZSealState::m_KillerWeaponIndexFieldID;
+
+/* IncrementalUpdateRemoteSeal's update counters, one word per field in the release's order
+ * (0x48d628..0x48d6a0 (release), no map rows), +1 each time a field is applied; read by
+ * nothing. guess: an array and its name */
+static int s_seal_field_updates[31];
+
+/* port: the id words the port declares as byte placeholders, read as the words they are */
+static int ByteFieldId(const unsigned char *id)
+{
+	int value;
+	memcpy(&value, id, sizeof(value));
+	return value;
+}
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub m_RemoteGuyList__11CZSealState */
-std::list<CZSealState::TypeRemoteGuy*> CZSealState::m_RemoteGuyList;
+CZSealState::CRemoteGuyList CZSealState::m_RemoteGuyList; /* release: the vector of records (0x4ddec0 (release)); __sinit_fts_net_seal.cpp builds it (0x208da0) and reserves 20 (0x208b70 (release)) */
+
+/* The std::vector instance behind m_RemoteGuyList, emitted in this file in the release (the
+ * MSL members of vector<TypeRemoteGuy>; port: GCC's std::vector makes its own) */
+/* release 0x208640: new; vector insert(pos, n, value) for the 8-byte records ("vector::insert length error" 0x4667f0, "Memory allocation failure" 0x466810 (release)); caller RemoteSealCreationCallback. guess: the name (sheet 2 row 309) */
+/* release 0x208a60: new; Metrowerks compressed_pair swap (two words), for the insert and the reserve. guess: the name (sheet 2 row 310) */
+/* release 0x208a80: new; __vector_deleter clear: the size (+4) to 0; callers UnloadRemoteGuyList, RemoteSealUpdateCallback, ClearRemoteGuyList. guess: the name (sheet 2 row 311) */
+/* release 0x208ad0: new; ~__vector_deleter: clear, the buffer deleted, this deleted on a flag > 0; callers ~CRemoteGuyList and the insert; name: the user's decision, row 62 */
+/* release 0x208b70: new; vector reserve(n) ("vector::reserve length error" 0x466830, "Memory allocation failure" 0x466810 (release)); caller __sinit_fts_net_seal.cpp with 20. guess: the name (sheet 2 row 312) */
+/* release 0x208d20: new; compressed_pair first() (`jr ra; move v0,a0`), the allocator; caller the reserve. guess: the name (sheet 2 row 313) */
+/* release 0x208da0: new; the vector constructor (three words cleared); caller __sinit_fts_net_seal.cpp. guess: the name (sheet 2 row 314) */
 
 /* @socom-skeleton stub zNetRegisterSeal__11CZSealStateFv */
+/* release 0x208180: deviating; the release layout of SealState (UnitID a halfword at +0x68, the byte fields 2 further, the new KillerWeaponIndex +0x79, stats 10 bytes); KillerIndex and the new field on the flash schedule, AimElevation on the flags schedule; UnitID registered after WeaponSelect; the stats on a schedule of their own (0x4dddd0 (release)) */
 void CZSealState::zNetRegisterSeal()
 {
 	/* 0x205930 (ftsNetworkGameInit): the 152-byte "SealState" structure - SealPosX/Y/Z
-	 * +0x0/+0x4/+0x8 (position schedule), SealYaw +0x64 2 bytes, ThrottleFB/LR/ST
-	 * +0x68-0x6a, WeaponState +0x6c, StanceState, PeekState, ActionState, the six healths
-	 * +0x70-0x75, KillerIndex +0x76, FireModeSelect +0x77, WeaponSelect +0x66 2 bytes,
-	 * TeamBlock +0xc, AIState +0x10, UnitID +0x78, VehicleIndex +0x7a, SealType +0x14 1x32
-	 * (flags schedule); AimElevation +0x6b, FireTriggerCount +0x79, SealWeapons +0x34 1x48,
-	 * RoundStats +0x7b 1x12, GameStats +0x87 1x12 (flash) - then the remote callbacks (type 6:
-	 * a float, 5: a word, 3 / 2: 16-bit, 1: a byte, 0: a signed byte). The offsets are the
-	 * ELF's (it takes them from a stack template's member addresses; the structure has no port
-	 * type). port: the id words are passed by address as the ELF does */
+	 * (position schedule), SealYaw, ThrottleFB/LR/ST, WeaponState, StanceState, PeekState,
+	 * ActionState, the six healths (flags schedule), KillerIndex, KillerWeaponIndex (flash),
+	 * FireModeSelect, WeaponSelect, UnitID, TeamBlock, AIState, AimElevation (flags),
+	 * FireTriggerCount (flash), VehicleIndex, SealType 1x32 (flags), SealWeapons 1x48 (flash),
+	 * RoundStats, GameStats 1x10 (the stats schedule) - then the remote callbacks (type 6: a
+	 * float, 5: a word, 3 / 2: 16-bit, 1: a byte, 0: a signed byte). The order and offsets are
+	 * the release's (0x208180 (release); it takes the offsets from a stack template's member
+	 * addresses). port: the id words are passed by address as the ELF does */
+	typedef TypeSealState S;
 	NetRegisterObjectStart();
-	NetObjectField(reinterpret_cast<int *>(&m_SealPosXFieldID), 0x0, 4, 6, 1, CZNetObject::m_PositionBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_SealPosYFieldID), 0x4, 4, 6, 1, CZNetObject::m_PositionBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_SealPosZFieldID), 0x8, 4, 6, 1, CZNetObject::m_PositionBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_SealYawFieldID), 0x64, 2, 2, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_ThrottleFBFieldID), 0x68, 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_ThrottleLRFieldID), 0x69, 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_ThrottleSTFieldID), 0x6a, 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_WeaponStateFieldID), 0x6c, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_StanceStateFieldID), 0x6d, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_PeekStateFieldID), 0x6e, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_ActionStateFieldID), 0x6f, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_HeadHealthFieldID), 0x70, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_BodyHealthFieldID), 0x71, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_LLegHealthFieldID), 0x72, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_RLegHealthFieldID), 0x73, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_LArmHealthFieldID), 0x74, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_RArmHealthFieldID), 0x75, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_KillerIndexFieldID), 0x76, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_FireModeSelectFieldID), 0x77, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_WeaponSelectFieldID), 0x66, 2, 3, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_TeamBlockFieldID), 0xc, 4, 5, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_AIStateFieldID), 0x10, 4, 5, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_UnitIDFieldID), 0x78, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_AimElevationFieldID), 0x6b, 1, 0, 1, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_FireTriggerCountFieldID), 0x79, 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_VehicleIndexFieldID), 0x7a, 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_SealTypeFieldID), 0x14, 1, 1, 32, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_SealWeaponsFieldID), 0x34, 1, 1, 48, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_RoundStatsFieldID), 0x7b, 1, 0, 12, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(&m_GameStatsFieldID), 0x87, 1, 0, 12, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_SealPosXFieldID), offsetof(S, SealPosX), 4, 6, 1, CZNetObject::m_PositionBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_SealPosYFieldID), offsetof(S, SealPosY), 4, 6, 1, CZNetObject::m_PositionBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_SealPosZFieldID), offsetof(S, SealPosZ), 4, 6, 1, CZNetObject::m_PositionBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_SealYawFieldID), offsetof(S, SealYaw), 2, 2, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_ThrottleFBFieldID), offsetof(S, ThrottleFB), 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_ThrottleLRFieldID), offsetof(S, ThrottleLR), 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_ThrottleSTFieldID), offsetof(S, ThrottleST), 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_WeaponStateFieldID), offsetof(S, WeaponState), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_StanceStateFieldID), offsetof(S, StanceState), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_PeekStateFieldID), offsetof(S, PeekState), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_ActionStateFieldID), offsetof(S, ActionState), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_HeadHealthFieldID), offsetof(S, HeadHealth), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_BodyHealthFieldID), offsetof(S, BodyHealth), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_LLegHealthFieldID), offsetof(S, LLegHealth), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_RLegHealthFieldID), offsetof(S, RLegHealth), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_LArmHealthFieldID), offsetof(S, LArmHealth), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_RArmHealthFieldID), offsetof(S, RArmHealth), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_KillerIndexFieldID), offsetof(S, KillerIndex), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule); /* flash (0x208410 (release)); was flags */
+	NetObjectField(reinterpret_cast<int *>(&m_KillerWeaponIndexFieldID), offsetof(S, KillerWeaponIndex), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule); /* 0x208434 (release) */
+	NetObjectField(reinterpret_cast<int *>(&m_FireModeSelectFieldID), offsetof(S, FireModeSelect), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule); /* 0x208458 (release) */
+	NetObjectField(reinterpret_cast<int *>(&m_WeaponSelectFieldID), offsetof(S, WeaponSelect), 2, 3, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_UnitIDFieldID), offsetof(S, UnitID), 2, 3, 1, CZNetObject::m_FlagsBroadcastSchedule); /* 0x2084a0 (release): 2 bytes, type 3 */
+	NetObjectField(reinterpret_cast<int *>(&m_TeamBlockFieldID), offsetof(S, TeamBlock), 4, 5, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_AIStateFieldID), offsetof(S, AIState), 4, 5, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_AimElevationFieldID), offsetof(S, AimElevation), 1, 0, 1, CZNetObject::m_FlagsBroadcastSchedule); /* flags (0x20850c (release)); was flash */
+	NetObjectField(reinterpret_cast<int *>(&m_FireTriggerCountFieldID), offsetof(S, FireTriggerCount), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_VehicleIndexFieldID), offsetof(S, VehicleIndex), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_SealTypeFieldID), offsetof(S, SealType), 1, 1, 32, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_SealWeaponsFieldID), offsetof(S, SealWeapons), 1, 1, 48, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(reinterpret_cast<int *>(&m_RoundStatsFieldID), offsetof(S, RoundStats), 1, 0, 10, CZNetObject::m_StatsBroadcastSchedule); /* 0x2085c0 (release): 10 bytes */
+	NetObjectField(reinterpret_cast<int *>(&m_GameStatsFieldID), offsetof(S, GameStats), 1, 0, 10, CZNetObject::m_StatsBroadcastSchedule);
 	NetRegisterStructure(&m_NetStructIndexSealObject, "SealState", 152);
 	theNetwork.zNetRegisterRemoteObjectCallback(m_NetStructIndexSealObject, RemoteSealCreationCallback,
 		RemoteSealUpdateCallback, RemoteSealPostUpdateCallback, RemoteSealDeletionCallback);
 }
 
 /* @socom-skeleton stub RemoteSealCreationCallback__11CZSealStateFii */
+/* release 0x207f90: deviating; a waiting seal is appended to the vector by value (no new record); a vehicle seal is named after its entry's name (+0, was its display name +0x50; past the table NULL); after the team valves the seal teleports to its controller's goal position and rotation (slot +0x3c); the release passes the team block where the unit went to CreateRemoteSeal (zSeal's) */
 void CZSealState::RemoteSealCreationCallback(int client, int index)
 {
 	/* 0x205760 (a remote seal object; UnloadRemoteGuyList): before the characters are
@@ -232,10 +266,10 @@ void CZSealState::RemoteSealCreationCallback(int client, int index)
 
 	if (!theMission.m_chars_loaded)
 	{
-		TypeRemoteGuy* guy = new TypeRemoteGuy;
-		guy->ClientIndex = client;
-		guy->ObjectIndex = index;
-		m_RemoteGuyList.push_back(guy);
+		TypeRemoteGuy guy; /* 0x207fec (release): by value, inserted at the end (0x208640 (release)) */
+		guy.ClientIndex = client;
+		guy.ObjectIndex = index;
+		m_RemoteGuyList.insert(m_RemoteGuyList.end(), 1, guy);
 		state->pBody = NULL;
 		return;
 	}
@@ -253,12 +287,15 @@ void CZSealState::RemoteSealCreationCallback(int client, int index)
 	{
 		CVehicleRdr* reader = theMission.m_vehicleRdr;
 		CVehicleRdrEntry* entry = vehicle < reader->size() ? &(*reader)[vehicle] : NULL;
-		name = entry->m_display_name;
+		name = entry != NULL ? entry->m_name : NULL; /* 0x208058 (release): the entry's name (+0), NULL past the table */
 	}
 	else
 		name = CZPersonaState::GetPersonaName(client);
 
-	state->pBody = CZSealBody::CreateRemoteSeal(client, index, name, vehicle, state->SealType, state->UnitID,
+	/* 0x20808c (release): the sixth argument is the team block (+0xc), which the release's
+	 * CreateRemoteSeal tests (team & 0x10020000) where the prototype's tested the unit (17,
+	 * 28); its parameter is zSeal's (unsigned char here): the unit stands in */
+	state->pBody = CZSealBody::CreateRemoteSeal(client, index, name, vehicle, state->SealType, (u8)state->UnitID,
 		state->SealWeapons);
 
 	if (state->pBody == NULL)
@@ -268,6 +305,12 @@ void CZSealState::RemoteSealCreationCallback(int client, int index)
 	IncrementalUpdateRemoteSeal(client, index, -1);
 	RemoteSealPostUpdateCallback(client, index, -1); /* inlined in the ELF */
 	theMission.RefreshTeamValves();
+
+	CSealCtrl* control = (CSealCtrl*)state->pBody->m_control; /* 0x20810c (release) */
+
+	if (control != NULL)
+		state->pBody->TeleportTo(&control->m_remote_goal_pos, &control->m_remote_goal_quat);
+
 	NetClientRec* record = theNetwork.zNetGetGameClient(client);
 
 	if (record != NULL && record->m_object_index == 4096)
@@ -275,6 +318,7 @@ void CZSealState::RemoteSealCreationCallback(int client, int index)
 }
 
 /* @socom-skeleton stub RemoteSealDeletionCallback__11CZSealStateFii */
+/* release 0x207e90: deviating; source unchanged; the position from the entity's cached m_posW (zEntity), CZNetGame's and CZSealBody's members further */
 void CZSealState::RemoteSealDeletionCallback(int client, int index)
 {
 	/* 0x205640: another client's seal ("S..." object) goes - in a bomb game its captured bomb
@@ -330,6 +374,7 @@ void CZSealState::SealDeleteCleanup(int index)
 }
 
 /* @socom-skeleton stub RemoteSealUpdateCallback__11CZSealStateFiii */
+/* release 0x207d80: deviating; source unchanged; the inlined UnloadRemoteGuyList walks the vector of records (no deletes) and clears it (0x208a80 (release)) */
 void CZSealState::RemoteSealUpdateCallback(int client, int index, int field)
 {
 	/* 0x2054c0: waiting seals are made first (UnloadRemoteGuyList, inlined in the ELF;
@@ -341,14 +386,15 @@ void CZSealState::RemoteSealUpdateCallback(int client, int index, int field)
 }
 
 /* @socom-skeleton stub IncrementalUpdateRemoteSeal__11CZSealStateFiii */
+/* release 0x2074d0: deviating; each applied field counts in its update counter (0x48d628..0x48d6a0 (release)); the killer's index and the new killer weapon index stored on the seal, each followed by CZSealBody::AnnounceKill (0x254020 (release), zSeal's: the call waits); the fire mode +0x7a; GameStats taken from the GameStats bytes (was RoundStats); UnitID, VehicleIndex, SealType and SealWeapons only counted; the aim elevation's bounds -1 / 1, @2483 / @2484, moved to 0x48c8bc / 0x48c8c0 (release) */
 void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 {
 	/* 0x204e10: the changed field (-1: all) is applied to the remote seal (none yet: it is
 	 * created): goal position and yaw (2pi / 65536 units), throttles (/127), weapon, stance,
-	 * peek, action, damages, killer, fire mode, the item in hand (added when missing), team,
-	 * AI net state (bit 30: a live seal dies, the session master syncs the actions), aim
-	 * elevation (/128, -1..1), stats, and the trigger count (rounds fired, 1..10).
-	 * ELF quirks kept: GameStats is filled from the RoundStats bytes, 10 of the 12 bytes */
+	 * peek, action, damages, killer and its weapon, fire mode, the item in hand (added when
+	 * missing), team, AI net state (bit 30: a live seal dies, the session master syncs the
+	 * actions), aim elevation (/128, -1..1), stats, and the trigger count (rounds fired,
+	 * 1..10). 0x2074d0 (release): each field applied counts once in its counter */
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
 
 	if (object == NULL)
@@ -368,15 +414,25 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	}
 
 	CSealCtrl* control = (CSealCtrl*)body->m_control;
+	int* count = s_seal_field_updates;
 
 	if (field == m_SealPosXFieldID || field == -1)
+	{
 		control->m_remote_goal_pos.x = state->SealPosX;
+		count[0]++;
+	}
 
 	if (field == m_SealPosYFieldID || field == -1)
+	{
 		control->m_remote_goal_pos.y = state->SealPosY;
+		count[1]++;
+	}
 
 	if (field == m_SealPosZFieldID || field == -1)
+	{
 		control->m_remote_goal_pos.z = state->SealPosZ;
+		count[2]++;
+	}
 
 	if (field == m_SealYawFieldID || field == -1)
 	{
@@ -384,51 +440,100 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 		rotation.MakeYRot(9.58767e-05f * (f32)state->SealYaw);
 		control->m_remote_goal_quat.vec = rotation.vec;
 		control->m_remote_goal_quat.w = rotation.w;
+		count[3]++;
 	}
 
 	if (field == m_ThrottleFBFieldID || field == -1)
+	{
 		control->SetThrottle(0, 0.007874016f * (f32)state->ThrottleFB);
+		count[4]++;
+	}
 
 	if (field == m_ThrottleLRFieldID || field == -1)
+	{
 		control->SetThrottle(2, 0.007874016f * (f32)state->ThrottleLR);
+		count[5]++;
+	}
 
 	if (field == m_ThrottleSTFieldID || field == -1)
+	{
 		control->SetThrottle(1, 0.007874016f * (f32)state->ThrottleST);
+		count[6]++;
+	}
 
 	if (field == m_WeaponStateFieldID || field == -1)
+	{
 		body->SetWeaponState((WEAPON_STATE)state->WeaponState);
+		count[7]++;
+	}
 
 	if (field == m_StanceStateFieldID || field == -1)
+	{
 		body->m_desiredState = (SEAL_STATE)state->StanceState;
+		count[8]++;
+	}
 
 	if (field == m_PeekStateFieldID || field == -1)
+	{
 		body->m_desiredPeek = (SEAL_PEEK)state->PeekState;
+		count[9]++;
+	}
 
 	if (field == m_ActionStateFieldID || field == -1)
+	{
 		control->m_action = state->ActionState != 0;
+		count[10]++;
+	}
 
 	if (field == m_HeadHealthFieldID || field == -1)
+	{
 		body->SetHeadDamage(state->HeadHealth);
+		count[11]++;
+	}
 
 	if (field == m_BodyHealthFieldID || field == -1)
+	{
 		body->SetBodyDamage(state->BodyHealth);
+		count[12]++;
+	}
 
 	if (field == m_LLegHealthFieldID || field == -1)
+	{
 		body->SetLLegDamage(state->LLegHealth);
+		count[13]++;
+	}
 
 	if (field == m_RLegHealthFieldID || field == -1)
+	{
 		body->SetRLegDamage(state->RLegHealth);
+		count[14]++;
+	}
 
 	if (field == m_LArmHealthFieldID || field == -1)
+	{
 		body->SetLArmDamage(state->LArmHealth);
+		count[15]++;
+	}
 
 	if (field == m_RArmHealthFieldID || field == -1)
+	{
 		body->SetRArmDamage(state->RArmHealth);
+		count[16]++;
+	}
 
 	if (field == m_KillerIndexFieldID || field == -1)
 	{
 		body->m_killer_index = state->KillerIndex;
+		/* 0x207998 (release): body->AnnounceKill() (zSeal's new function, not declared yet) */
 		body->HandleKiller((s32)state->KillerIndex);
+		count[17]++;
+	}
+
+	if (field == m_KillerWeaponIndexFieldID || field == -1) /* 0x2079b8 (release) */
+	{
+		body->m_killer_weapon_index = state->KillerWeaponIndex;
+		/* 0x2079d4 (release): body->AnnounceKill() (zSeal's; waits) */
+		count[18]++;
 	}
 
 	if (field == m_FireModeSelectFieldID || field == -1)
@@ -437,6 +542,8 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 
 		if (mode != (u8)body->m_kit.GetCurFireMode())
 			body->m_kit.SetCurFireMode((FIREMODE)mode);
+
+		count[19]++;
 	}
 
 	if (field == m_WeaponSelectFieldID || field == -1)
@@ -448,10 +555,15 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 			body->m_kit.SetItem(body->m_kit.GetNumItems(), (EQUIP_ITEM)(u8)state->WeaponSelect);
 			body->m_kit.SetCurItemEnum((EQUIP_ITEM)(u8)state->WeaponSelect);
 		}
+
+		count[20]++;
 	}
 
 	if (field == m_TeamBlockFieldID || field == -1)
+	{
 		body->SetTeamMask(state->TeamBlock);
+		count[21]++;
+	}
 
 	if (field == m_AIStateFieldID || field == -1)
 	{
@@ -466,7 +578,21 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 			if (theNetwork.m_bSessionMaster)
 				CNodeAction::SyncActionsMP(client);
 		}
+
+		count[22]++;
 	}
+
+	if (field == ByteFieldId(m_UnitIDFieldID) || field == -1) /* 0x207b84 (release): counted only */
+		count[23]++;
+
+	if (field == ByteFieldId(m_VehicleIndexFieldID) || field == -1)
+		count[26]++;
+
+	if (field == ByteFieldId(m_SealTypeFieldID) || field == -1)
+		count[27]++;
+
+	if (field == ByteFieldId(m_SealWeaponsFieldID) || field == -1)
+		count[28]++;
 
 	if (field == m_AimElevationFieldID || field == -1)
 	{
@@ -478,6 +604,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 			elevation = 1.0f;
 
 		body->m_RemoteFireElevation = elevation;
+		count[24]++;
 	}
 
 	if (field == m_RoundStatsFieldID || field == -1)
@@ -485,25 +612,32 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 		unsigned char stats[16];
 		memcpy(stats, state->RoundStats, 10);
 		body->SetMPStats((MPSealStats*)stats, false);
+		count[29]++;
 	}
 
 	if (field == m_GameStatsFieldID || field == -1)
 	{
 		unsigned char stats[16];
-		memcpy(stats, state->RoundStats, 10);
+		memcpy(stats, state->GameStats, 10); /* 0x207cb4 (release): the GameStats bytes */
 		body->SetMPStats((MPSealStats*)stats, true);
+		count[30]++;
 	}
 
-	if ((field == m_FireTriggerCountFieldID || field == -1) && body->m_TriggerCount != state->FireTriggerCount)
+	if (field == m_FireTriggerCountFieldID || field == -1)
 	{
-		body->m_RemoteRoundCount += (s32)state->FireTriggerCount - (s32)body->m_TriggerCount;
+		if (body->m_TriggerCount != state->FireTriggerCount)
+		{
+			body->m_RemoteRoundCount += (s32)state->FireTriggerCount - (s32)body->m_TriggerCount;
 
-		if (body->m_RemoteRoundCount > 10)
-			body->m_RemoteRoundCount = 10;
-		else if (body->m_RemoteRoundCount <= 0)
-			body->m_RemoteRoundCount = 1;
+			if (body->m_RemoteRoundCount > 10)
+				body->m_RemoteRoundCount = 10;
+			else if (body->m_RemoteRoundCount <= 0)
+				body->m_RemoteRoundCount = 1;
 
-		body->m_TriggerCount = state->FireTriggerCount;
+			body->m_TriggerCount = state->FireTriggerCount;
+		}
+
+		count[25]++;
 	}
 }
 
@@ -523,6 +657,7 @@ void CZSealState::RemoteSealPostUpdateCallback(int, int index, int)
 }
 
 /* @socom-skeleton stub UpdateRollandsUnitStuff__11CZSealStateFP10CZSealBodyPQ211CZSealState13TypeSealState */
+/* release 0x207310: deviating; source unchanged; UnitID a halfword at +0x68 (SealState's layout); m_joined_unit further (zSeal's layout) */
 void CZSealState::UpdateRollandsUnitStuff(CZSealBody *body, CZSealState::TypeSealState *state)
 {
 	/* 0x204c50: a remote seal joins the sent unit (made when missing; m_joined_unit set);
@@ -583,6 +718,7 @@ void CZSealState::UpdateRollandsUnitStuff(CZSealBody *body, CZSealState::TypeSea
 }
 
 /* @socom-skeleton stub CreateLocalSeal__11CZSealStateFP10CZSealBodyb */
+/* release 0x207240: deviating; source unchanged; CZSealBody's m_ClientIndex and m_full_update_time further (zSeal's layout) */
 int CZSealState::CreateLocalSeal(CZSealBody *body, bool lifespan)
 {
 	/* 0x204b80 (a local seal in a network game): a "SealObject" (ownership 1, lifespan 2
@@ -604,6 +740,7 @@ int CZSealState::CreateLocalSeal(CZSealBody *body, bool lifespan)
 }
 
 /* @socom-skeleton stub UpdateLocalSeal__11CZSealStateFP10CZSealBody */
+/* release 0x206de0: deviating; the release layout of SealState (UnitID a halfword); the killer index and the new killer weapon index sent clamped to 0..255 (bounds 0x48c8c4 / 0x48c8c8 and 0x48c8cc / 0x48c8d0 (release)); the game stats taken with GetMPStats(true) (was false twice), 10 bytes each; the throttles' bounds @2331 / @2332 moved to 0x48c8b4 / 0x48c8b8 (release); the position from the cached m_posW (zEntity) */
 void CZSealState::UpdateLocalSeal(CZSealBody *body)
 {
 	/* 0x204740 (CSealCtrl::Tick, a network game): the seal's object is rebuilt - type name
@@ -613,7 +750,7 @@ void CZSealState::UpdateLocalSeal(CZSealBody *body)
 	 * throttles (x127), weapon, stance, peek, action, damages, killer, stats, vehicle, aim
 	 * elevation (x128; the aim goal's y when none came in, then cleared), trigger count,
 	 * the item in hand (255: none), fire mode, packed weapons and the seal.
-	 * ELF quirk kept: the game stats are taken as round stats (both GetMPStats pass false) */
+	 * 0x206de0 (release): the game stats with GetMPStats(true) */
 	if (!theNetwork.m_bNetwork)
 		return;
 
@@ -640,10 +777,10 @@ void CZSealState::UpdateLocalSeal(CZSealBody *body)
 			if (unit == 0)
 				unit = ftsGetPlayer()->m_id + 32;
 
-			state.UnitID = (u8)unit;
+			state.UnitID = (u16)unit;
 		}
 		else
-			state.UnitID = (u8)(body->m_id + 32);
+			state.UnitID = (u16)(body->m_id + 32);
 	}
 
 	state.SealPosX = body->GetPosW()->x;
@@ -681,13 +818,28 @@ void CZSealState::UpdateLocalSeal(CZSealBody *body)
 	state.RLegHealth = (u8)body->GetLegDamage(body->m_rleg_health, body->m_rleg_healthMax);
 	state.LArmHealth = (u8)body->GetArmDamage(body->m_larm_health, body->m_larm_healthMax);
 	state.RArmHealth = (u8)body->GetArmDamage(body->m_rarm_health, body->m_rarm_healthMax);
-	state.KillerIndex = (u8)body->m_killer_index;
+	s32 killer = body->m_killer_index; /* 0x2070e0 (release): _saturate<int> (0, 255) */
 
-	unsigned char stats[12];
+	if (killer > 255)
+		killer = 255;
+	else if (killer < 0)
+		killer = 0;
+
+	state.KillerIndex = (u8)killer;
+	killer = body->m_killer_weapon_index; /* 0x207100 (release) */
+
+	if (killer > 255)
+		killer = 255;
+	else if (killer < 0)
+		killer = 0;
+
+	state.KillerWeaponIndex = (u8)killer;
+
+	unsigned char stats[16];
 	body->GetMPStats((MPSealStats*)stats, false);
-	memcpy(state.RoundStats, stats, 12);
-	body->GetMPStats((MPSealStats*)stats, false);
-	memcpy(state.GameStats, stats, 12);
+	memcpy(state.RoundStats, stats, 10);
+	body->GetMPStats((MPSealStats*)stats, true); /* 0x207138 (release) */
+	memcpy(state.GameStats, stats, 10);
 	state.VehicleIndex = (u8)body->m_vehicle_index;
 	CPnt3D aim = body->m_aim_goal;
 
@@ -712,7 +864,16 @@ void CZSealState::UpdateLocalSeal(CZSealBody *body)
 		memcpy(object->m_data, &state, sizeof(state));
 }
 
+/* release 0x206dd0: new; name: the user's decision, row 61 */
+void CZSealState::ClearRemoteGuyList()
+{
+	/* 0x206dd0 (release; CLoadState::Init, Apps/FTS/state): `j 0x208a80`: the waiting
+	 * records dropped */
+	m_RemoteGuyList.clear();
+}
+
 /* @socom-skeleton stub UnloadRemoteGuyList__11CZSealStateFv */
+/* release 0x206d30: deviating; the records are walked by value in the vector (none deleted), then the vector cleared (0x208a80 (release)) */
 bool CZSealState::UnloadRemoteGuyList()
 {
 	/* 0x204660 (CLoadState::Tick, RemoteSealUpdateCallback): with the characters loaded the
@@ -724,14 +885,14 @@ bool CZSealState::UnloadRemoteGuyList()
 	if (m_RemoteGuyList.empty())
 		return true;
 
-	for (std::list<TypeRemoteGuy*>::iterator it = m_RemoteGuyList.begin(); it != m_RemoteGuyList.end(); ++it)
+	/* port: by index (the release walks a pointer up to data + size * 8, re-read each time) */
+	for (u32 i = 0; i < m_RemoteGuyList.size(); i++)
 	{
-		TypeRemoteGuy* guy = *it;
-		RemoteSealCreationCallback(guy->ClientIndex, guy->ObjectIndex);
-		delete guy;
+		TypeRemoteGuy& guy = m_RemoteGuyList[i];
+		RemoteSealCreationCallback(guy.ClientIndex, guy.ObjectIndex);
 	}
 
-	m_RemoteGuyList.erase(m_RemoteGuyList.begin(), m_RemoteGuyList.end());
+	m_RemoteGuyList.clear();
 	return true;
 }
 
@@ -765,6 +926,7 @@ CCharacterWeapPacked * CZSealState::GetPackedWeaponData(CZSealBody *body)
 }
 
 /* @socom-skeleton stub RemoveNetSeal__11CZSealStateFib */
+/* release 0x206c10: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void CZSealState::RemoveNetSeal(int index, bool force)
 {
 	/* 0x204540: with a net game, forced or at game over, the seal's object is freed */

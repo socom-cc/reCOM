@@ -117,6 +117,8 @@ bool saturate(T& value, T min, T max)
 
 struct Rfloat
 {
+	Rfloat() { }
+	Rfloat(float min, float max); /* 0x17d9a0 (release), new; emitted in zAI's ai_main.cpp */
 	f32 m_min;
 	f32 m_range;
 };

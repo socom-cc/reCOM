@@ -55,12 +55,14 @@ CMissionCam::~CMissionCam()
 }
 
 /* @socom-skeleton stub Set__11CMissionCamFPCcPCcPCcPCcPCcPCcPCc */
+/* release 0x20e990: deviating; without an identifier the animation's name is copied as the identifier ("default" only without either); the _strdup line tags */
 void CMissionCam::Set(const char *identifier, const char *name, const char *description1, const char *description2,
 	const char *description3, const char *animation, const char *music)
 {
 	/* 0x20adf0 (CMission::LoadMissionCams): the old strings are freed; the identifier
-	 * ("default" without one), the name and the descriptions given are copied; the
-	 * ON_CALL animation is looked up in any set, the ON_CALL_MUSIC sound by name */
+	 * (the animation's name without one, 0x20ea5c (release); "default" without either),
+	 * the name and the descriptions given are copied; the ON_CALL animation is looked up in
+	 * any set, the ON_CALL_MUSIC sound by name */
 	if (m_identifier != NULL)
 		_free(m_identifier, "fts_missioncam.cpp", 33);
 
@@ -80,21 +82,28 @@ void CMissionCam::Set(const char *identifier, const char *name, const char *desc
 	}
 
 	if (identifier == NULL)
-		m_identifier = _strdup("default", "fts_missioncam.cpp", 49);
+	{
+		if (animation != NULL)
+			m_identifier = _strdup(animation, "fts_missioncam.cpp", 52); /* release */
+		else
+			m_identifier = _strdup("default", "fts_missioncam.cpp", 56); /* prototype 49 */
+	}
 	else
-		m_identifier = _strdup(identifier, "fts_missioncam.cpp", 51);
+	{
+		m_identifier = _strdup(identifier, "fts_missioncam.cpp", 60); /* prototype 51 */
+	}
 
 	if (name != NULL)
-		m_name = _strdup(name, "fts_missioncam.cpp", 53);
+		m_name = _strdup(name, "fts_missioncam.cpp", 62); /* prototype 53 */
 
 	if (description1 != NULL)
-		m_description[0] = _strdup(description1, "fts_missioncam.cpp", 55);
+		m_description[0] = _strdup(description1, "fts_missioncam.cpp", 64); /* prototype 55 */
 
 	if (description2 != NULL)
-		m_description[1] = _strdup(description2, "fts_missioncam.cpp", 57);
+		m_description[1] = _strdup(description2, "fts_missioncam.cpp", 66); /* prototype 57 */
 
 	if (description3 != NULL)
-		m_description[2] = _strdup(description3, "fts_missioncam.cpp", 59);
+		m_description[2] = _strdup(description3, "fts_missioncam.cpp", 68); /* prototype 59 */
 
 	m_anim = ZAnim.GetAnim(animation, NULL);
 

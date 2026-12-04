@@ -3,8 +3,9 @@
  * never compiled by port/CMakeLists.txt. It may use `#define private public` to reach game internals
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only).
- * 1. Wraps CMission::Open (database.cpp calls it across units) and passes SOCOM_HOOK_AI as its
- *    `ai` argument: 0 = the mission's own "player only" load (CMission::LoadVehicle m_load_ai 0).
+ * 1. Wraps CMission::Open (database.cpp calls it across units) and sets SOCOM_HOOK_AI as the
+ *    mission's m_load_ai first (the release's Open has no `ai` argument): 0 = the mission's own
+ *    "player only" load (CMission::LoadVehicle m_load_ai 0).
  *    The full 41-character load runs out of heap since the AI maps are read (see NOTES.md).
  * 2. A live-heap profiler: malloc/free/realloc/calloc/memalign are wrapped and every block gets
  *    a 16-byte header {magic, size, site, original pointer}. The site is the outermost tracked
@@ -180,12 +181,17 @@ static void dump(const char *why)
 static void dump(const char *) { }
 #endif
 
-class CMission;
-extern "C" void __real__ZN8CMission4OpenEPKci(CMission *, const char *, int);
-extern "C" void __wrap__ZN8CMission4OpenEPKci(CMission *m, const char *db, int ai)
+/* The release's CMission::Open has no AI argument and no longer stores m_load_ai (zFTS stage 4,
+ * 0x1fa610 (release)): the hook sets m_load_ai itself before the real Open. */
+#define private public
+#include "gamez/zFTS/zfts.h"
+#undef private
+extern "C" void __real__ZN8CMission4OpenEPKc(CMission *, const char *);
+extern "C" void __wrap__ZN8CMission4OpenEPKc(CMission *m, const char *db)
 {
-    socom_port_trace("HOOK: CMission::Open(%s, ai %d) -> ai %d", db, ai, SOCOM_HOOK_AI);
+    socom_port_trace("HOOK: CMission::Open(%s) -> ai %d", db, SOCOM_HOOK_AI);
+    m->m_load_ai = SOCOM_HOOK_AI;
     dump("before CMission::Open");
-    __real__ZN8CMission4OpenEPKci(m, db, SOCOM_HOOK_AI);
+    __real__ZN8CMission4OpenEPKc(m, db);
     dump("after CMission::Open");
 }

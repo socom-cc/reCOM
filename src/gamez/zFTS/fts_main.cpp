@@ -79,6 +79,7 @@ static CDIDummy di;
 static zdb::IntersectStruct hit; /* 32 bytes: ftsGetAltitudeApprox's AI-map hit */
 
 /* @socom-skeleton stub ftsGetAltitudeApprox__FPC6CPnt3Dfb */
+/* release 0x1f3a70: deviating; the flat altitude from the map's precomputed step (m_alt_quant) and the world's GetAltitude with characters (the new bool overload, true) */
 zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset, bool skip_aimap)
 {
 	/* 0x1f20f0: unless skipped, the AI map's altitude under the point: the map holding the point
@@ -123,7 +124,9 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 					}
 					else if (under != NULL)
 					{
-						altitude = map->m_bbox.m_min.y + (map->m_bbox.m_max.y - map->m_bbox.m_min.y) * 0.00097656297f * (f32)under->m_altitude;
+						/* 0x1f3d30 (release): the map's altitude step (+0xb4) instead of its
+						 * y range times 1/1024 */
+						altitude = map->m_bbox.m_min.y + map->m_alt_quant * (f32)under->m_altitude;
 						have = true;
 					}
 				}
@@ -147,7 +150,7 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 	}
 
 	if (!found || compare)
-		return zdb::CWorld::m_world->GetAltitude(position, offset);
+		return zdb::CWorld::m_world->GetAltitude(position, offset, true); /* 0x1f3e2c (release) */
 
 	return &hit;
 }

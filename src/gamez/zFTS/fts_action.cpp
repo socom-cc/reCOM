@@ -101,7 +101,7 @@ const char * CNodeAction::GetActionType(CNodeAction::ACTION_TYPE type)
 	case ACTION_TYPE::ACT_MPBOMB:
 		return "MPBOMB";
 	case ACTION_TYPE::ACT_BREACH:
-		return "BREACH";
+		return "ACT_BREACH"; /* 0x201ea8 (release): 0x4664b8 (release); the prototype's "BREACH" */
 	case ACTION_TYPE::ACT_SATCHEL_CHARGE:
 		return "SATCHEL";
 	default:
@@ -147,6 +147,7 @@ void CNodeAction::Close()
 }
 
 /* @socom-skeleton stub Reset__11CNodeActionFv */
+/* release 0x201b90: deviating; the done count cleared with the running copy */
 void CNodeAction::Reset()
 {
 	/* 0x1ff5b0 (mission replay): every action's valve back to 0, no running copy */
@@ -161,10 +162,12 @@ void CNodeAction::Reset()
 			action->m_valve->Set(0);
 
 		action->m_handle = NULL;
+		action->m_done_count = 0; /* 0x201c24 (release) */
 	}
 }
 
 /* @socom-skeleton stub Open__11CNodeActionFPQ23zdb6CWorldPCc */
+/* release 0x201710: deviating; CValve::GetByName of the valve's name before its Create (the result dropped); the descriptor's line tag 174 (was 158) */
 void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 {
 	/* 0x1ff140 (CMission::Open, "actions.rdr"): each entry of the reader's actions list names
@@ -201,6 +204,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 			if (node == NULL)
 				continue;
 
+			CValve::GetByName(valve_name); /* 0x2018d0 (release): the result is not used */
 			CValve* valve = CValve::Create(valve_name, VALVE_TYPE::VTYPE_PERM);
 
 			if (node->m_nodeEx != NULL)
@@ -214,7 +218,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 			valve->AddCallback(3, _actionValveCallback, action);
 
 			if (descriptor != NULL)
-				action->m_descriptor = _strdup(descriptor, "fts_action.cpp", 158);
+				action->m_descriptor = _strdup(descriptor, "fts_action.cpp", 174); /* prototype 158 */
 
 			if (zrdr_findtag(entry, "no_netlog") != NULL)
 				action->m_network_log = 0;
@@ -285,6 +289,7 @@ CNodeAction * CNodeAction::GetActionById(unsigned int id)
 }
 
 /* @socom-skeleton stub GetClosestAction__11CNodeActionFPC6CPnt3Df */
+/* release 0x201430: deviating; the height test in float (fabsf, c.lt.s; was fabs and a compare in double) */
 int CNodeAction::GetClosestAction(const CPnt3D *point, float height)
 {
 	/* 0x1fee40 (ftsFixupAiMap): the id of the action whose node is nearest the point in x/z,
@@ -312,7 +317,7 @@ int CNodeAction::GetClosestAction(const CPnt3D *point, float height)
 		CPnt3D d;
 		reinterpret_cast<const CPnt3D*>(world.m_matrix[3])->Sub(point, &d);
 
-		if (height != -1.0f && !(fabs((double)d.y) < (double)height))
+		if (height != -1.0f && !(fabsf(d.y) < height)) /* 0x2014f0 (release) */
 			continue;
 
 		f32 dist = d.x * d.x + d.z * d.z;
@@ -328,6 +333,7 @@ int CNodeAction::GetClosestAction(const CPnt3D *point, float height)
 }
 
 /* @socom-skeleton stub __ct__11CNodeActionFPQ23zdb5CNodeP6CZAnimP6CValvePQ23zdb10CTexHandle */
+/* release 0x2012f0: deviating; the new done count cleared last */
 CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTexHandle *texture)
 {
 	/* 0x1fed20: m_range is left to Open */
@@ -343,9 +349,11 @@ CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTe
 	m_id = 0;
 	m_network_log = 1;
 	m_descriptor = NULL;
+	m_done_count = 0; /* 0x201408 (release) */
 }
 
 /* @socom-skeleton stub __dt__11CNodeActionFv */
+/* release 0x201250: deviating; line tag 398 (was 381) */
 CNodeAction::~CNodeAction()
 {
 	/* 0x1fec80 */
@@ -353,7 +361,7 @@ CNodeAction::~CNodeAction()
 	m_valve = NULL;
 
 	if (m_descriptor != NULL)
-		_free(m_descriptor, "fts_action.cpp", 381);
+		_free(m_descriptor, "fts_action.cpp", 398); /* prototype 381 */
 
 	m_descriptor = NULL;
 }
@@ -432,6 +440,8 @@ void CNodeAction::GetVUIString(std::basic_string<char, std::char_traits<char>, s
 		*it = tolower(*it);
 }
 
+/* release 0x4895e0: deviating; __vt__11CNodeAction (emitted here): 3 slots (was 7), CNodeEx's OnDelete, OnCopy, OnDoubleClick and OnSelect are gone (zNode's CNodeEx) */
+
 /* @socom-skeleton stub OnAction__11CNodeActionFPQ23zdb5CNodePv */
 int CNodeAction::OnAction(zdb::CNode *, void *seal)
 {
@@ -440,12 +450,33 @@ int CNodeAction::OnAction(zdb::CNode *, void *seal)
 	return ExecuteAction(static_cast<CZSealBody *>(seal), 0);
 }
 
+/* release 0x200f80: new; name: the user's decision, row 52 */
+bool CNodeAction::IsReady()
+{
+	/* 0x200f80 (release): no running copy (OnActionDone cleared it); caller
+	 * CSealCtrlAi::AllowCommand on the reticule's action (zSeal) */
+	return m_handle == NULL;
+}
+
+/* release 0x200f50: new; name: the user's decision, row 51 */
+void CNodeAction::OnActionDone(CZAnim *, void *data)
+{
+	/* 0x200f50 (release): the callback ExecuteAction hangs on the running copy (the anim's
+	 * +0x1c, the action its +0x20 (release)): the action has no running copy any more and its
+	 * done count goes up (8 bits, wrapping) */
+	CNodeAction *action = static_cast<CNodeAction *>(data);
+
+	action->m_handle = NULL;
+	action->m_done_count = action->m_done_count + 1;
+}
+
 /* @socom-skeleton stub ExecuteAction__11CNodeActionFP10CZSealBodyUi */
+/* release 0x200de0: deviating; the seal's desired state is no longer cleared; the running copy gets OnActionDone (0x200f50 (release)) and the action as its end callback (the anim's +0x1c / +0x20 (release); the stores wait for zAnim's CZAnim layout) */
 bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 {
 	/* 0x1fe850: not while the last copy runs. The anim of that index (the first when out of
-	 * range) runs on the node with the valve and the seal's select task as arguments; the
-	 * seal stops (desired state 0). A network game logs a local seal's action. */
+	 * range) runs on the node with the valve and the seal's select task as arguments. A
+	 * network game logs a local seal's action. */
 	if (m_handle != NULL && m_handle->Running())
 		return false;
 
@@ -459,9 +490,6 @@ bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 	if (anim == NULL)
 		return false;
 
-	if (seal != NULL)
-		seal->m_desiredState = (SEAL_STATE)0;
-
 	m_handle = NULL;
 	TASK_SELECT* select = seal != NULL ? seal->m_select : NULL;
 	m_handle = anim->ActivateArg(1, 3, m_node, 4, m_valve, 1, select, 0); /* (type, value) pairs: 3 node, 4 valve, 1 command task; 0 ends */
@@ -469,7 +497,13 @@ bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 	SOCOM_PORT_TRACE("ACTION: execute %d (type %d, valve %d) anim %p -> %p", (int)m_id, (int)m_type, m_valve != NULL ? (int)m_valve->m_value : -1, anim, m_handle);
 #endif
 
-	if (m_handle != NULL && m_network_log && theNetwork.m_bNetwork && seal != NULL)
+	if (m_handle == NULL)
+		return false;
+
+	/* 0x200eac (release): m_handle's end callback = OnActionDone, its user data = this; the
+	 * two members (+0x1c / +0x20 of the release's CZAnim) are not in zanim.h yet (zAnim) */
+
+	if (m_network_log && theNetwork.m_bNetwork && seal != NULL)
 	{
 		bool remote = seal->m_control != NULL ? static_cast<CSealCtrl *>(seal->m_control)->IsRemote() : false;
 
@@ -490,5 +524,27 @@ void CNodeAction::SyncActionsMP(int player)
 
 		if (action->m_network_log && action->m_valve->m_value != 0)
 			NetSendActionAnim(-1, action->m_id, action->m_valve->m_value, player);
+	}
+}
+
+/* release 0x200c30: new; guess: the name (sheet 2 row 292) */
+void CNodeAction::PauseActions(bool pause)
+{
+	/* 0x200c30 (release; callers CZNewHudMap::SwitchToCompassMap and SwitchMapToFullScreen,
+	 * Apps/FTS/hud): with true every running copy is paused, with false every paused one
+	 * resumes */
+	for (Container::iterator it = m_actions.begin(); it != m_actions.end(); ++it)
+	{
+		CNodeAction* action = *it;
+
+		if (pause)
+		{
+			if (action->m_handle != NULL && action->m_handle->Running())
+				action->m_handle->Pause();
+		}
+		else if (action->m_handle != NULL && action->m_handle->m_paused)
+		{
+			action->m_handle->Resume();
+		}
 	}
 }

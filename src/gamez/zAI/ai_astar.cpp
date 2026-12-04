@@ -127,8 +127,11 @@ bool CAiPlanner::is_traversable(CAiMap *, CAiPath *, const CAiMapLoc &, CAiMap::
 	return CAiMap::IsWalkable(cell);
 }
 
-/* 0x182500: a step costs 1 (1.3 diagonally); where either cell has soil 11, a step up (by the
- * cells' quantised altitudes over the map's height range) costs 10 */
+/* 0x182500: a step costs 1 (1.3 diagonally); where either cell has soil 11 (steep), a step up
+ * (by the cells' quantised altitudes) costs 10. 0x1816d0 (release): otherwise a step onto soil
+ * 13 (collision, the new GetSoilName's table) costs 25; the altitudes use the map's
+ * m_alt_quant (+0xb4) where the prototype computed the step from the bounding box */
+/* release 0x1816d0: deviating; a step onto soil 13 costs 25; the altitude step read from m_alt_quant */
 float CAiPlanner::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
 {
 	CAiCell *a = map.GetCell(from);
@@ -136,18 +139,21 @@ float CAiPlanner::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, con
 
 	if (a->m_soil == 11 || b->m_soil == 11)
 	{
-		f32 scale = (map.m_bbox.m_max.y - map.m_bbox.m_min.y) * 0.000976563f;
 		f32 altA = 0.0f; /* port: the ELF leaves these unset when a cell is missing */
 		f32 altB = 0.0f;
 
 		if (a != NULL)
-			altA = map.m_bbox.m_min.y + scale * (f32)a->m_altitude;
+			altA = map.m_bbox.m_min.y + map.m_alt_quant * (f32)a->m_altitude;
 
 		if (b != NULL)
-			altB = map.m_bbox.m_min.y + scale * (f32)b->m_altitude;
+			altB = map.m_bbox.m_min.y + map.m_alt_quant * (f32)b->m_altitude;
 
 		if (!(altB <= altA))
 			return 10.0f;
+	}
+	else if (b->m_soil == 13)
+	{
+		return 25.0f;
 	}
 
 	return (dir & 1) ? 1.3f : 1.0f;
@@ -156,6 +162,7 @@ float CAiPlanner::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, con
 /* 0x183450: the base step cost (inline, as CAiPlanner::fcost), plus 0.8 for a step onto any
  * soil but road (3), doubled when it leaves a road. ELF: the cells' soils are read without a
  * NULL test (port: off-map cells count as not road) */
+/* release 0x182660: deviating; source unchanged; the inlined base cost as CAiPlanner::fcost 0x1816d0 (release) (soil 13, m_alt_quant) */
 float CBasicTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
 {
 	/* non_path$localstatic3 (0x475700) */
@@ -172,14 +179,23 @@ float CBasicTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, c
 	return cost;
 }
 
-/* 0x182ed0: the base step cost (inline), scaled for stealth: a step onto an open cell (no
- * shadow, not water 2, brush 4 or forest 5) costs (1 + bias) times; a step from cover into
- * cover costs less by (bias + shadow_bias[the cell's shadow]) of itself, not below 0; a step
- * from the open into cover the base cost */
+/* port: inline in 0x182090 (release): a cover cell for the stealth planner: soil 2, 4, 5 or
+ * 12 (water, brush, forest, grass by GetSoilName's table) and neither an action nor a link
+ * cell */
+static bool stealth_cover(const CAiCell *cell)
+{
+	u32 soil = cell->m_soil;
+	return (soil == 2 || soil == 4 || soil == 12 || soil == 5) && !cell->m_action && !cell->m_link;
+}
+
+/* 0x182ed0: the base step cost (inline), scaled for stealth: a step onto an open cell costs
+ * (1 + bias) times; a step from cover into cover costs less by half the bias of itself, not
+ * below 0; a step from the open into cover the base cost. 0x182090 (release): cover is soil
+ * 2, 4, 5 or 12 without an action or link bit; the prototype took any shadow or soil 2, 4, 5
+ * as cover and lowered a cover step by (bias + shadow_bias[the cell's shadow]) */
+/* release 0x182090: deviating; cover by soil (2, 4, 5, 12) and no action or link bit, a cover step lowered by half the bias; shadow_bias 0x4390a0 gone */
 float CStealthTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
 {
-	/* shadow_bias$localstatic3 (0x4390a0) */
-	static const float shadow_bias[4] = {0.0f, 0.04f, 0.12f, 0.22f};
 	CAiCell *a = map.GetCell(from);
 	CAiCell *b = map.GetCell(to);
 	f32 cost = CAiPlanner::fcost(map, from, dir, to);
@@ -187,17 +203,13 @@ float CStealthTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir,
 	if (a == NULL || b == NULL) /* port: the ELF reads them unchecked */
 		return cost + bias * cost;
 
-	u32 sa = a->m_soil;
-	u32 sb = b->m_soil;
-	u32 shadow = b->m_shadow;
-
-	if (!(shadow != 0 || sb == 2 || sb == 4 || sb == 5))
+	if (!stealth_cover(b))
 		return cost + bias * cost;
 
-	if (!(a->m_shadow != 0 || sa == 2 || sa == 4 || sa == 5))
+	if (!stealth_cover(a))
 		return cost;
 
-	cost -= cost * (bias + shadow_bias[shadow]);
+	cost -= 0.5f * bias * cost;
 
 	if (cost < 0.0f)
 		cost = 0.0f;
@@ -251,6 +263,7 @@ CAiStar::~CAiStar()
 }
 
 /* @socom-skeleton stub find_path__7CAiStarFP7CAiPath */
+/* release 0x180670: deviating; an action of type 4 is kept to its direction like a door (type 1), in both tests; fptosi inline as cvt.w.s (compiler) */
 void CAiStar::find_path(CAiPath *path)
 {
 	/* @socom-skeleton stub defaultDirections$1063 */
@@ -327,7 +340,8 @@ void CAiStar::find_path(CAiPath *path)
 		if (curCell->m_action)
 		{
 			/* an action cell (a door, a ladder ...) is left only along its direction, and a
-			 * door's not even diagonally */
+			 * door's not even diagonally. 0x180a60 (release): type 4 as a door too (the
+			 * prototype: type 1 only) */
 			CAiMap::action *action = m_map->GetCellAction(cur.m_loc);
 			u32 d = action->m_direction;
 
@@ -337,7 +351,7 @@ void CAiStar::find_path(CAiPath *path)
 				customDirections[1] = (d + 4) & 7;
 				count = 2;
 
-				if (action->m_type != 1)
+				if (action->m_type != 1 && action->m_type != 4)
 				{
 					customDirections[2] = (customDirections[0] + 9) & 7;
 					customDirections[3] = (customDirections[0] + 7) & 7;
@@ -370,15 +384,16 @@ void CAiStar::find_path(CAiPath *path)
 
 			if (cell->m_action)
 			{
-				/* a door is entered only along its direction */
+				/* a door is entered only along its direction (0x180c74 (release): type 1 or 4;
+				 * the prototype: 1) */
 				CAiMap::action *action = m_map->GetCellAction(next);
 				u32 d = action->m_direction;
 
-				if (action->m_type == 1 && d != 8 && (u32)dir != d && (((u32)dir + 4) & 7) != d)
+				if ((action->m_type == 1 || action->m_type == 4) && d != 8 && (u32)dir != d && (((u32)dir + 4) & 7) != d)
 					continue;
 			}
 
-			s16 g = cur.m_g + (s16)(int)(10.0f * m_planner->fcost(*m_map, cur.m_loc, dir, next));
+			s16 g = cur.m_g + (s16)(int)(10.0f * m_planner->fcost(*m_map, cur.m_loc, dir, next)); /* compiler: cvt.w.s inline in the release (the prototype: fptosi) */
 			s16 h = (s16)m_planner->dist(*m_map, next, m_goal);
 
 			if (cell->m_astar_dir == 8)

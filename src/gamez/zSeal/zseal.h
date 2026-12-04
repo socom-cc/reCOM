@@ -2070,8 +2070,6 @@ public:
 	static void SetAiAccuracyAngle(float);
 	static void PlayAiSound(AI_SOUND); /* static: no `this` (UpdateAiMapLoc 0x2a4b44 passes the sound in a0) */
 	static void StopAiSound(AI_SOUND);
-	CAiLog * GetAiLog(); /* 0x26be30 returns the log (NULL when logging is off) */
-	static void SetAiLogEnabled(bool, bool);
 	static void SetAiEnabled(bool, bool);
 	AI_STATE GetAiStateEnum() const;
 	bool AiStateIs(AI_STATE) const; /* 0x26bb40 returns 0/1 */
@@ -2090,7 +2088,6 @@ public:
 	void AllStop(bool);
 	void IdleTick(float);
 	void SetDebug(bool);
-	void PutAiLog(unsigned int, unsigned int, const void *);
 	void Debug(const char *, ...);
 	void Output(const char *, ...);
 	bool SetValve(SEAL_VALVE, unsigned int); /* bool: 0x264050 returns whether the value changed */
@@ -2606,6 +2603,7 @@ public:
 	static float snooze_time; /* snooze_time__2ai 0x475d48 */
 	static int snooze_count; /* snooze_count__2ai 0x475d4c */
 	static CPnt3D * MakeNoise(CPnt3D *, const PNT2D &);
+	template <class T> static T & _interp(const T &, const T &, float, T &); /* the CPnt3D instance 0x1a9a80 (release), new (zAI's ai_mapwalk.cpp); the float one 0x26c870 is removed */
 	static CPnt3D * AddNoise(const CPnt3D *, CPnt3D *, const PNT2D &);
 	static CPnt3D * AddNoise(CPnt3D *, const PNT2D &);
 	static void elevate(CPnt3D &, float, float);

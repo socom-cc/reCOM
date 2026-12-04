@@ -116,6 +116,17 @@ class MAP_LINEWALK_STRUCT;
 /* port: UNIT_MESSAGE is declared in gamez/zSeal/zseal.h */
 /* @socom-skeleton end forward */
 
+/* port: compile-only (zAI stage 4): CAiMap::region::Contains is removed in the release, whose
+ * HandleSupport and AllowCommand moved the test into a new function 0x2ea6e0 (release) using
+ * CAiMaps::GetLocationDelta (zSeal owes it); its prototype body here: the location lies in the
+ * region's box, x from the corner's x up to (not with) x + m_dx, y likewise */
+static bool unit_region_holds(const CAiMap::region *region, const CAiMapLoc &loc)
+{
+	s32 dx = (s32)loc.x - (s32)region->m_loc.x;
+	s32 dy = (s32)loc.y - (s32)region->m_loc.y;
+	return dx >= 0 && dx < (s32)region->m_dx && dy >= 0 && dy < (s32)region->m_dy;
+}
+
 /* @socom-skeleton stub ShouldConfirmVoiceCommands */
 static unsigned char ShouldConfirmVoiceCommands = 1;
 
@@ -342,7 +353,7 @@ bool CSealUnit::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 			CSealCtrlAi *ai = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
 
 			/* 0x2d715c: a rescued escortee standing in the region allows it */
-			if (ai != NULL && ai->AiStateIs(STATE_RESCUED) && region->Contains(seal->m_mapLocValid))
+			if (ai != NULL && ai->AiStateIs(STATE_RESCUED) && unit_region_holds(region, seal->m_mapLocValid))
 				return true;
 		}
 
@@ -1131,7 +1142,7 @@ void CSealUnit::HandleSupport(CZSealBody *source, FT_COMMAND cmd, void *, bool)
 			CZSealBody *seal = *i;
 			CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
 
-			if (ai == NULL || !ai->AiStateIs(STATE_RESCUED) || !area->Contains(seal->m_mapLocValid))
+			if (ai == NULL || !ai->AiStateIs(STATE_RESCUED) || !unit_region_holds(area, seal->m_mapLocValid))
 				continue;
 
 			/* the top state, tested above (AiStateIs): not NULL-tested in the ELF either */

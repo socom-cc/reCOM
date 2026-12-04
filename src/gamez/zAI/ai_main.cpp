@@ -20,13 +20,14 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub LeadTargetG__3CAiFPC6CPnt3DPC6CPnt3DfPC6CPnt3DPC6CPnt3DP6CPnt3D */
+/* release 0x17e050: deviating; the lead point is no longer raised by 49 t^2 for the drop; sqrt.s inline (compiler) */
 bool CAi::LeadTargetG(const CPnt3D *pos, const CPnt3D *vel, float speed, const CPnt3D *targetPos, const CPnt3D *targetVel, CPnt3D *out)
 {
 	/* 0x17eeb0: where to aim a projectile of that speed, fired from a moving shooter, to
 	 * meet a moving target: the intercept time t solves |d + v t| = speed t for the
-	 * relative position d and velocity v; the point is raised by 49 t^2 (half of g = 98)
-	 * for the drop. False (out untouched) for a zero speed or a target that cannot be
-	 * caught. */
+	 * relative position d and velocity v. The prototype raised the point by 49 t^2 (half of
+	 * g = 98) for the drop; 0x17e050 (release) does not. False (out untouched) for a zero
+	 * speed or a target that cannot be caught. */
 	if (speed == 0.0f)
 		return false;
 
@@ -45,10 +46,9 @@ bool CAi::LeadTargetG(const CPnt3D *pos, const CPnt3D *vel, float speed, const C
 
 	f32 b = vs.x * d.x + vs.y * d.y + vs.z * d.z;
 	f32 c = d.x * d.x + d.y * d.y + d.z * d.z;
-	f32 t = (b + sqrtf(a * c + b * b)) / a;
+	f32 t = (b + sqrtf(a * c + b * b)) / a; /* compiler: sqrt.s inline in the release */
 	CPnt3D lead;
 	v.Scale(t, &lead);
-	lead.y += 49.0f * (t * t);
 	targetPos->Add(&lead, out);
 	return true;
 }
@@ -84,38 +84,7 @@ void CAi::AlignToPoint(const CMatrix *mat, const CPnt3D *point, CMatrix *out, fl
 }
 
 /* @socom-skeleton stub GetToRightXZ__3CAiFPC6CPnt3DP6CPnt3Db */
-float CAi::GetToRightXZ(const CPnt3D *in, CPnt3D *out, bool normalize)
-{
-	/* 0x17ec40 (CAiSAvoid::Tick): the x/z vector turned to the right, (-z, 0, x); normalized in
-	 * x/z first when asked. Returns the x/z length (0 when not normalizing). ELF quirk kept: a
-	 * zero length leaves out as it was before the turn */
-	f32 len = 0.0f;
-
-	if (normalize)
-	{
-		len = sqrtf(in->x * in->x + in->z * in->z);
-
-		if (!(0.0f == len))
-		{
-			f32 inv = 1.0f / len;
-			out->x = in->x * inv;
-			out->y = in->y;
-			out->z = in->z * inv;
-		}
-	}
-	else
-	{
-		out->x = in->x;
-		out->y = in->y;
-		out->z = in->z;
-	}
-
-	out->y = out->x;
-	out->x = -out->z;
-	out->z = out->y;
-	out->y = 0.0f;
-	return len;
-}
+/* release: removed; its only caller CAiSAvoid::Tick was rewritten without it (zSeal) */
 
 /* @socom-skeleton stub is_moving__2aiFPC6CPnt3Df */
 bool ai::is_moving(const CPnt3D *vel, float thresholdSq)
@@ -124,26 +93,37 @@ bool ai::is_moving(const CPnt3D *vel, float thresholdSq)
 	return !(vel->x * vel->x + vel->y * vel->y + vel->z * vel->z <= thresholdSq);
 }
 
+/* port: Rfloat::operator float 0x17d930 (release) (0x25aba0, seal_ai.cpp's row; the source has
+ * no operator on Rfloat): min, or min plus range times a uniform draw from rand */
+static f32 ai_rfloat_draw(const Rfloat &r)
+{
+	if (r.m_range == 0.0f)
+		return r.m_min;
+
+	return r.m_min + r.m_range * ((f32)rand() * 4.656613e-10f /* 0x30000000 */);
+}
+
 /* @socom-skeleton stub MakeNoise__2aiFP6CPnt3DRC5PNT2D */
+/* release 0x17dc20: deviating; the sign and magnitude are Rfloat draws, multiplied in single precision (the prototype: double) */
 CPnt3D * ai::MakeNoise(CPnt3D *out, const PNT2D &range)
 {
 	/* 0x17e8a0: a random vector: each component a magnitude drawn from [range.x, range.y]
-	 * with a random sign */
-	f32 min = range.x;
-	f32 span = range.y - range.x;
+	 * with a random sign. 0x17dc20 (release): both are Rfloat draws (inline here: the sign
+	 * from Rfloat(0, 1), the magnitude from {range.x, range.y - range.x}) and their product is
+	 * a float one; the prototype drew rand directly and multiplied in double */
 	f32* c = &out->x;
 
 	for (s32 i = 0; i < 3; i++)
 	{
-		f32 sign = (f32)rand() * 4.656613e-10f <= 0.5f ? 1.0f : -1.0f;
-		f32 mag = span == 0.0f ? min : min + span * ((f32)rand() * 4.656613e-10f);
-		c[i] = (f32)((double)mag * (double)sign);
+		f32 sign = ai_rfloat_draw(Rfloat(0.0f, 1.0f)) <= 0.5f ? 1.0f : -1.0f;
+		c[i] = ai_rfloat_draw(Rfloat(range.x, range.y)) * sign;
 	}
 
 	return out;
 }
 
 /* @socom-skeleton stub AddNoise__2aiFPC6CPnt3DP6CPnt3DRC5PNT2D */
+/* release 0x17d9b0: deviating; the inlined MakeNoise as 0x17dc20 (release) (Rfloat draws, a single-precision product) */
 CPnt3D * ai::AddNoise(const CPnt3D *pnt, CPnt3D *out, const PNT2D &range)
 {
 	/* 0x17e520 (CSealCtrlAi::Tick's STATE_SHOTAT set-up): out = pnt + a MakeNoise vector
@@ -153,7 +133,18 @@ CPnt3D * ai::AddNoise(const CPnt3D *pnt, CPnt3D *out, const PNT2D &range)
 	return out;
 }
 
+/* release 0x17d9a0: new; guess: Rfloat::Rfloat(float min, float max) (name sheet 2 row 261):
+ * m_min = min, m_range = max - min; declared in zmath.h, emitted in this unit; callers
+ * AddNoise 0x17d6f0 (release) (three times), CAiSPursue::Tick, CTurret::AcquireTarget and
+ * CTurret::Tick */
+Rfloat::Rfloat(float min, float max)
+{
+	m_min = min;
+	m_range = max - min;
+}
+
 /* @socom-skeleton stub AddNoise__2aiFP6CPnt3DRC5PNT2D */
+/* release 0x17d6f0: deviating; the inlined MakeNoise's sign is an out-of-line Rfloat(0, 1) (new 0x17d9a0 (release)) and operator float, the product single precision */
 CPnt3D * ai::AddNoise(CPnt3D *pnt, const PNT2D &range)
 {
 	/* 0x17e1b0 (OnWeaponHit): pnt moved by a MakeNoise vector (inlined) */
@@ -174,6 +165,7 @@ void ai::elevate(CPnt3D &dir, float s, float c)
 }
 
 /* @socom-skeleton stub quadratic__2aiFfffRfRf */
+/* release 0x17d5e0: deviating; compiler only; sqrtf inline as sqrt.s (a leaf without a frame) */
 bool ai::quadratic(float a, float b, float c, float &r1, float &r2)
 {
 	/* 0x17e070: the real roots of a x^2 + b x + c (r1 with +sqrt, r2 with -sqrt; a double

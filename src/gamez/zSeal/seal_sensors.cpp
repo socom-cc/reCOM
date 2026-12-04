@@ -1548,7 +1548,7 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 
 	if (crouched || prone)
 	{
-		f32 cover = AiMaps.ComputeLineVisibility(me->m_mapLocValid, e->m_mapLocValid);
+		f32 cover = AiMaps.ComputeLineVisibility(me->m_mapLocValid, e->m_mapLocValid, true); /* port: compile-only (zAI stage 4): the new third argument, 1 as 0x2c0b34 (release) */
 
 		if (prone)
 		{

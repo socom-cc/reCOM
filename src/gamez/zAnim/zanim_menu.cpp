@@ -2224,8 +2224,10 @@ unsigned char UISetMPMissionSeq(C2DAnimCmdHdr *, float *)
 /* @socom-skeleton stub UIHaveBeenBannedFromGame__FP13C2DAnimCmdHdrPf */
 unsigned char UIHaveBeenBannedFromGame(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d23d0 */
-	return CZPersonaState::m_VotedOff;
+	/* 0x1d23d0. port: compile-only (zFTS part B): the release removes m_VotedOff; this
+	 * function (0x1d2780 (release)) is a tail jump to CZPersonaState::IsVotedOut (0x20ae80
+	 * (release)) */
+	return CZPersonaState::IsVotedOut();
 }
 
 /* @socom-skeleton stub UIGameStatePopCommand__FP13C2DAnimCmdHdrPf */

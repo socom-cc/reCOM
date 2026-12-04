@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 395 rows.
+deviating). 412 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -747,6 +747,23 @@ deviating). 395 rows.
 | 0x302870 | new | CSnd static (StopGroupVolTemp, guess): fade time > 0: m_fadeRestore 0x48cf28 = 1, ResetGroupVolTemp(0.01); only caller CSndInstance::StopAllSounds 0x306348; between 0x302820 and ResetGroupVolTemp 0x3028d0 | socom-release-stage4-check-k18 | 2026-12-03 | src/gamez/zSound/zsnd_csnd.cpp |
 | 0x302220 | 0x2eb7c0 | snd_StopSoundSystem: command 1 with wait and gStreamingInited = 0 as 0x2eb7c0, plus a flush loop before and sceSifCheckStatRpc waits after; caller IOPRebootHandler 0x3053e8 / 0x2ee370; replaces the unsure pair with 0x300d10 | socom-release-stage4-check-k18 | 2026-12-03 | provider:989snd |
 | 0x300d10 | new | 989snd command 80 with five words (a0..t0); only caller IOPRebootHandler 0x3053e0 (3, 0, 0, 0, 0); between snd_AutoReverb 0x300cd0 and snd_SetReverbType 0x300d50; was paired (unsure) with snd_StopSoundSystem | socom-release-stage4-check-k18 | 2026-12-03 | provider:989snd |
+| 0x17d9a0 | new | m_min = f12, m_range = f13 - f12; called out of line by AddNoise 0x17d6f0 and CAiSPursue::Tick | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_main.cpp |
+| 0x185db0 | new | _validate_cell 0x185bc0 inlines the same body (action state 0 and type valid, soil 13 -> 1, occupied 0); ResetCells calls it | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_map.cpp |
+| 0x1864e0 | new | 14-way jump table 0x460ac0 over the soil strings 0x460a40..0x460aa8; GetSoilByName 0x186460 loops over it | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_map.cpp |
+| 0x187010 | new | 1 / +-0x460a28 / 0 / -1 by the direction difference; reads GetDirVec's diagonal static | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_map.cpp |
+| 0x192870 | new | vector at +140, state +120 == 4, two WalkLine 0x1a7510 calls with callback 0x192f70, point ctor 0x192e80, PrintPath on flag 0x40 | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_path.cpp |
+| 0x192e80 | new | 12-byte CAiPath::point built from a CAiMapLoc (width / flags / unused 0, angle 0); called only by 0x192870 | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_path.cpp |
+| 0x192f70 | new | MAP_LINEWALK callback: two CanTravelLine 0x1a8fd0 calls, stores the found cell at +8, compares m_dist (+20) with the limit at +12 | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_path.cpp |
+| 0x193150 | new | x / y search over m_points (+144 size, +148 data), index out through a2; between PointInPath 0x193060 and PrintPath 0x193200 | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_path.cpp |
+| 0x19b0c0 | new | GetMapByIndex + inline GetCell; min.y + m_alt_quant (+0xb4) * altitude stored through a2, returns 1 / 0 | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_maps.cpp |
+| 0x1a8e90 | new | twin of ComputeLineVisibility 0x1a8f20 walking WalkLine 0x1a7510 (point form); saturate limits 0x48c810 / 0x48c814 | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_mapwalk.cpp |
+| 0x1a9a80 | new | CPnt3D Scale(t), Scale(1 - t), Add into out, returns out; after GetLocationWidth 0x1a92e0, before the file's templates | socom-release-stage4-check-k20 | 2026-12-03 | src/gamez/zAI/ai_mapwalk.cpp |
+| 0x1f84f0 | new | the only caller is CCoreState::Tick 0x17c300 with theMission; the body is the prototype's nofade end of OnMissionComplete | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
+| 0x1f9710 | new | called by CMission::CMission 0x1fbb08 with this+0xb4; the same twelve stores inline in Read | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
+| 0x1fbcd0 | new | called by CMission::Init 0x1fb548; registers the six HUD commands the prototype's Init registered inline plus two new ones | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
+| 0x1fbe80 | new | registered by 0x1fbcd0 with "HUD_TRIGGER_POPUP"; _calloc tag "fts_mission.cpp" line 1126 | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
+| 0x1fc010 | new | registered by 0x1fbcd0 with "HUD_STOP_DEFUSE_TIMER"; _calloc tag "fts_mission.cpp" line 1091 | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_mission.cpp |
+| 0x20e6a0 | new | the only caller is LoadObjectiveCams 0x1f4b50 (NAV_POINTS); writes CMissionObjectiveCam +0x50 | socom-release-stage4-check-k21 | 2026-12-04 | src/gamez/zFTS/fts_objectivecam.cpp |
 
 ## Unsure pairs
 

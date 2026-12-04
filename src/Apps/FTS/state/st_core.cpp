@@ -434,7 +434,7 @@ bool CCoreState::Init()
 }
 
 /* @socom-skeleton body Tick__10CCoreStateFf */
-/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new end function, stood in); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the score pop-ups' Draw waits for Apps/FTS/hud; oddeven's guard init$2782 0x4756e4 removed (the release's is 0x48d2fc, no map row) */
+/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new CMission::EndMission); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the score pop-ups' Draw waits for Apps/FTS/hud; oddeven's guard init$2782 0x4756e4 removed (the release's is 0x48d2fc, no map row) */
 /* @socom-skeleton body Tick__10CCoreStateFf */
 
 #ifdef SOCOM_PORT
@@ -463,9 +463,8 @@ bool CCoreState::Tick(f32 dT)
 	/* 0x17c2a0 (release): a single-player mission that is no longer running (and not held by
 	 * m_DelayEndMission) fades out over m_endFadeTime; the game frame's input-side work and
 	 * tasks stop meanwhile. At the end the mission ends: 0x1f84f0 (release), zFTS's new
-	 * CMission function EndMission (name: the user's decision, row 58), not written yet;
-	 * its body (in the prototype the nofade end of OnMissionComplete) stands in here. Running
-	 * (or networked), the fade is reset. */
+	 * CMission::EndMission (name: the user's decision, row 58). Running (or networked), the
+	 * fade is reset. */
 	bool tick = true;
 
 	if ((u8)theMission.m_state != MISSION_RUNNING && !theMission.m_DelayEndMission && !theNetwork.m_bNetwork)
@@ -475,17 +474,7 @@ bool CCoreState::Tick(f32 dT)
 
 		if (fade < 0.0f)
 		{
-			if (!theMission.m_DelayEndMission) /* port: stand-in for 0x1f84f0 (release) */
-			{
-				_OnMissionComplete();
-				CVideo::Clear(0, 0, 0, 0);
-				theHUD->m_FlashFXVector.Reset();
-				theMission.m_DelayEndMission = false;
-				theMission.m_FadingToEndMission = false;
-				appCamera->ResetDeathCam();
-				theGame.Push(&theGame.m_exitState, 0);
-			}
-
+			theMission.EndMission();
 			fade = 1.0f;
 		}
 

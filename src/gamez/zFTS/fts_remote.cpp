@@ -99,6 +99,7 @@ int PacketTypeTeamSwitch;
 int PacketTypeReady;
 int PacketTypeNewBombState;
 int PacketTypeGameSignal;
+int PacketTypeDMENetInit; /* 0x48d568 (release), after PacketTypePushBlendAnim (no map row of its own): the DMENetInit packet's type. guess: the name */
 
 /* port: packet layouts (no DWARF): offsets and sizes from the senders and handlers below; names
  * are the port's. All are sent with zNetSendApplicationMessage(64, connection, client (-1 = all),
@@ -152,14 +153,15 @@ struct WeaponPUPacket /* 20 */
 	PNT3D pos;      /* +0x4 */
 	u32 rot;        /* +0x10: Euler x, y, z as 10 bits each (bits 20, 10, 0), 0..1023 over -pi..pi */
 };
-struct ChatPacket /* 33 */
+struct ChatPacket /* 33; release: 34 (AuxSendChatMsg 0x20542c (release)) */
 {
 	u8 index;       /* +0x0: the sender's persona object index */
-	char text[32];  /* +0x1 */
+	u8 team;        /* release: new member; +0x1: 0 all, 1 the SEALs' team chat, 2 the terrorists' (AuxSendChatMsg 0x2053e8, ChatPacketHandler 0x2054e8 (release)). guess: the name */
+	char text[32];  /* +0x1; release: moved; +0x2 */
 };
 struct MessagePacket /* 6 */
 {
-	u8 index;       /* +0x0: the sender's seal object index */
+	s16 index;      /* +0x0: the sender's seal object index; release: retyped u8 -> s16 (sh 0x2057f8, lh 0x2056e0 (release)) */
 	s16 to;         /* +0x2: R_SEND_TO (-1 all, -2 terrorists, -3 SEALs, else an entity id) */
 	s16 message;    /* +0x4 */
 };
@@ -181,6 +183,13 @@ struct AiOrdersPacket /* 5 */
 	u8 command;     /* +0x2: FT_COMMAND */
 	s8 x;           /* +0x3: command 4 only: the point's x and z */
 	s8 z;           /* +0x4 */
+};
+struct DMENetInitPacket /* 7: release only (DMERegister 0x203fd0, DMENetInitPacketHandler 0x205e10 (release)); names the port's */
+{
+	s16 value;      /* +0x0 */
+	u8 index;       /* +0x2: a seal object index */
+	u8 arg;         /* +0x3 */
+	s8 vec[3];      /* +0x4: whole numbers, x y z */
 };
 struct PushBlendPacket /* 6 */
 {
@@ -204,13 +213,13 @@ struct HitPacket /* 6 */
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub m_PositionBroadcastSchedule__11CZNetObject */
-unsigned char CZNetObject::m_PositionBroadcastSchedule[24];
+unsigned char CZNetObject::m_PositionBroadcastSchedule[24]; /* port: the schedules are byte arrays here (the port builds none). __sinit_fts_remote.cpp builds it with the period 100 in the release (0x4822d4 (release)), 30 in the prototype (0x46ada4) */
 
 /* @socom-skeleton stub m_RotationBroadcastSchedule__11CZNetObject */
 unsigned char CZNetObject::m_RotationBroadcastSchedule[24];
 
 /* @socom-skeleton stub m_FlagsBroadcastSchedule__11CZNetObject */
-unsigned char CZNetObject::m_FlagsBroadcastSchedule[24];
+unsigned char CZNetObject::m_FlagsBroadcastSchedule[24]; /* port: a byte array (see above). Period 100 in the release (0x482310 (release)), 50 in the prototype (0x46ade0) */
 
 /* @socom-skeleton stub m_FlashBroadcastSchedule__11CZNetObject */
 unsigned char CZNetObject::m_FlashBroadcastSchedule[24];
@@ -221,7 +230,11 @@ unsigned char CZNetObject::m_GrenadePosBroadcastSchedule[24];
 /* @socom-skeleton stub m_GrenadeVelBroadcastSchedule__11CZNetObject */
 unsigned char CZNetObject::m_GrenadeVelBroadcastSchedule[24];
 
+/* release 0x4dddd0: new; a seventh CZBroadcastSchedule (2000, 1, 0), built by __sinit_fts_remote.cpp after the grenade ones (0x482394 (release)), for the seal's RoundStats and GameStats fields (zNetRegisterSeal 0x2085c4 (release)); the data map's owner is fts_net_seal.cpp (its user), the static initialiser puts it here. guess: the name and the class */
+unsigned char CZNetObject::m_StatsBroadcastSchedule[24];
+
 /* @socom-skeleton stub zRemoteClientConnectsCallback__FiiPCc */
+/* release 0x2069a0: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void zRemoteClientConnectsCallback(int connection, int client, const char *)
 {
 	/* 0x2042d0 (zNetConnect callback): the lobby connection only raises ON_CLIENT_CONNECT;
@@ -289,6 +302,7 @@ void zRemoteClientConnectsCallback(int connection, int client, const char *)
 }
 
 /* @socom-skeleton stub zRemoteClientDisconnectsCallback__FiiPCc */
+/* release 0x206930: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void zRemoteClientDisconnectsCallback(int connection, int client, const char *)
 {
 	/* 0x204260 (zNetConnect callback): forget a game client's late-joiner entry and, unless
@@ -338,6 +352,7 @@ void zRemoteClientLeavesCallback(int connection, int client)
 }
 
 /* @socom-skeleton stub zDoClientLeavesCallback__Fi */
+/* release 0x206480: deviating; the new session master forces a lobby status report, permits every persona's voice (PermitAllVoice 0x20adc0 (release)) and, in play to new round (3..5), recounts the team valves; CZNetGame's members 16 bytes further */
 void zDoClientLeavesCallback(int)
 {
 	/* 0x203de0 (zRemoteDelayedAction type 2): when the session master left and this client is
@@ -377,7 +392,13 @@ void zDoClientLeavesCallback(int)
 				(*it)->Notify(NULL, (UNIT_MESSAGE)2, NULL);
 		}
 
+		theLobby.ForceStatusReport(); /* 0x20674c (release) */
 		theVoice.IAmNewSessionMaster();
+		CZPersonaState::PermitAllVoice(); /* 0x206760 (release) */
+
+		if (netGame->m_mp_major_game_state >= CZNetGame::MP_MAJOR_INPLAY && netGame->m_mp_major_game_state < CZNetGame::MP_MAJOR_GAMEOVER) /* 0x206768 (release): 3..5 */
+			theMission.RefreshTeamValves();
+
 		CZPersonaState::UpdateLocalPersona();
 	}
 
@@ -391,6 +412,7 @@ void zDoClientLeavesCallback(int)
 }
 
 /* @socom-skeleton stub zRemoteDelayedAction__FPQ29CZNetwork18TypeRTimeFixStruct */
+/* release 0x206330: deviating; source unchanged; CZNetGame's members 16 bytes further (the inlined ftsNetworkGameInit and DMEJoinGameServer) */
 void zRemoteDelayedAction(CZNetwork::TypeRTimeFixStruct *fix)
 {
 	/* 0x203c90 (zNetUpdate, per fix-list entry): 2 a client left, 4 join (and end the late
@@ -415,6 +437,7 @@ void zRemoteDelayedAction(CZNetwork::TypeRTimeFixStruct *fix)
 }
 
 /* @socom-skeleton stub SaveFireMessage__FP10CZSealBodyPC6CPnt3D */
+/* release 0x2062a0: deviating; source unchanged; CZSealBody::m_TriggerCount one byte further (zSeal's layout) */
 void SaveFireMessage(CZSealBody *seal, const CPnt3D *target)
 {
 	/* 0x203c00 (CZKit::Fire): a local shooter's trigger count (0..200, wraps) and fire
@@ -433,6 +456,7 @@ void SaveFireMessage(CZSealBody *seal, const CPnt3D *target)
 }
 
 /* @socom-skeleton stub SendHitMessage__FiiiffbUc */
+/* release 0x206190: deviating; compiler only; the float conversions inline (cvt.w.s; were fptosi calls) */
 void SendHitMessage(int attacker, int victim, int location, float damage, float force, bool flag, unsigned char weapon)
 {
 	/* 0x203af0: broadcast a hit (6 bytes, unreliable) */
@@ -457,10 +481,16 @@ void SendHitMessage(int attacker, int victim, int location, float damage, float 
 }
 
 /* @socom-skeleton stub HitPacketHandler__FiiiPv */
+/* release 0x205fd0: deviating; nothing while the mission's abort valve is 1 or 2 (the mission ending) */
 int HitPacketHandler(int, int, int, void *data)
 {
 	/* 0x203950: apply a hit while the game is in play - full damage on a local victim, the
 	   non-victim effects on a remote one; 6 bytes read (was void) */
+	u32 abort = theMission.m_valve_abort->m_value; /* 0x205ffc (release) */
+
+	if (abort == 1 || abort == 2)
+		return 6;
+
 	CZNetGame *netGame = theMission.m_pNetGame;
 
 	if (netGame != NULL && netGame->m_mp_major_game_state == CZNetGame::MP_MAJOR_INPLAY)
@@ -508,6 +538,7 @@ void NetSendPushBlend(unsigned int index, int anim, int arg, bool flag)
 }
 
 /* @socom-skeleton stub PushBlendAnimPacketHandler__FiiiPv */
+/* release 0x205eb0: deviating; source unchanged; CZNetGame's members 16 bytes further */
 int PushBlendAnimPacketHandler(int, int, int, void *data)
 {
 	/* 0x203830: push the blend on the seal while the game is in play; 6 bytes (was void) */
@@ -525,7 +556,37 @@ int PushBlendAnimPacketHandler(int, int, int, void *data)
 	return 6;
 }
 
+/* release 0x205e10: new; name: the user's decision, row 315 */
+int DMENetInitPacketHandler(int, int, int, void *data)
+{
+	/* 0x205e10 (release; registered by DMERegister between PushBlendAnim and ActionAnim):
+	   while the game is in play, the seal of the object index (+2) gets
+	   CZSealBody::DMENetInit(the short +0, the byte +3, the three signed bytes +4..+6 as a
+	   vector); 8 bytes. Its sender is not known. The receiver (0x287500 (release), zSeal's,
+	   the user's name row 147) is empty and not declared yet: the call waits for zSeal */
+	CZNetGame *netGame = theMission.m_pNetGame;
+
+	if (netGame != NULL && netGame->m_mp_major_game_state == CZNetGame::MP_MAJOR_INPLAY)
+	{
+		DMENetInitPacket *packet = (DMENetInitPacket *)data;
+		CPnt3D vec;
+		vec.x = (f32)packet->vec[0];
+		vec.y = (f32)packet->vec[1];
+		vec.z = (f32)packet->vec[2];
+		CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(packet->index);
+
+		if (seal != NULL)
+		{
+			/* seal->DMENetInit(packet->value, packet->arg, &vec); (0x205e94 (release)) */
+			(void)vec;
+		}
+	}
+
+	return 8;
+}
+
 /* @socom-skeleton stub NetSendAiOrders__FUiUiUiPv */
+/* release 0x205d50: deviating; compiler only; the point's float conversions inline (cvt.w.s; were fptosi calls) */
 void NetSendAiOrders(unsigned int commander, unsigned int target, unsigned int command, void *point)
 {
 	/* 0x203780: send an AI order to the session master; command 4 carries a point's x and z
@@ -549,6 +610,7 @@ void NetSendAiOrders(unsigned int commander, unsigned int target, unsigned int c
 }
 
 /* @socom-skeleton stub AiOrdersPacketHandler__FiiiPv */
+/* release 0x205c70: deviating; source unchanged; CZNetGame's members 16 bytes further */
 int AiOrdersPacketHandler(int, int, int, void *data)
 {
 	/* 0x2036a0: issue the order while the game is in play; 5 bytes (was void) */
@@ -589,6 +651,7 @@ void SendZAnimNetworkPacket(void *data, int size)
 }
 
 /* @socom-skeleton stub ZAnimNetworkPacketHandler__FiiiPv */
+/* release 0x205bb0: deviating; source unchanged; CZNetGame's members 16 bytes further */
 int ZAnimNetworkPacketHandler(int, int, int, void *data)
 {
 	/* 0x2035e0: run a ZAnim packet while the game is in play; its size either way */
@@ -616,17 +679,21 @@ void NetSendActionAnim(int index, unsigned int action, unsigned char arg, int cl
 }
 
 /* @socom-skeleton stub ActionAnimPacketHandler__FiiiPv */
+/* release 0x205ae0: deviating; the action is tested for NULL */
 int ActionAnimPacketHandler(int, int, int, void *data)
 {
 	/* 0x203510: run the node action on the seal while the game is in play; 8 bytes (was
-	   void). ELF: neither the seal nor the action is tested for NULL. */
+	   void). ELF: the seal is not tested for NULL; 0x205b24 (release): the action is. */
 	CZNetGame *netGame = theMission.m_pNetGame;
 
 	if (netGame != NULL && netGame->m_mp_major_game_state == CZNetGame::MP_MAJOR_INPLAY)
 	{
 		ActionAnimPacket *packet = (ActionAnimPacket *)data;
 		CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(packet->index);
-		CNodeAction::GetActionById(packet->action)->ExecuteAction(seal, 0);
+		CNodeAction *action = CNodeAction::GetActionById(packet->action);
+
+		if (action != NULL)
+			action->ExecuteAction(seal, 0);
 	}
 
 	return 8;
@@ -695,6 +762,7 @@ void NetSendRequestTeamSwitch(int team)
 }
 
 /* @socom-skeleton stub ReadyPacketHandler__FiiiPv */
+/* release 0x205830: deviating; source unchanged; CZNetGame's members 16 bytes further */
 int ReadyPacketHandler(int, int, int client, void *)
 {
 	/* 0x203260: a client is ready while the game is in play - with ghosts allowed the session
@@ -718,6 +786,7 @@ int ReadyPacketHandler(int, int, int client, void *)
 }
 
 /* @socom-skeleton stub SendMessageMessage__Fi9R_SEND_TOi */
+/* release 0x2057d0: deviating; the sender's index sent as a halfword (was a byte) */
 void SendMessageMessage(int index, R_SEND_TO to, int message)
 {
 	/* 0x203200: broadcast a radio message with its addressees (R_SEND_TO as a signed byte) */
@@ -729,6 +798,7 @@ void SendMessageMessage(int index, R_SEND_TO to, int message)
 }
 
 /* @socom-skeleton stub MessagePacketHandler__FiiiPv */
+/* release 0x2056d0: deviating; the sender's index read as a signed halfword (was a byte) */
 int MessagePacketHandler(int, int, int, void *data)
 {
 	/* 0x203100: play a radio message from a seal when this player is addressed: -1 all,
@@ -766,27 +836,34 @@ int MessagePacketHandler(int, int, int, void *data)
 }
 
 /* @socom-skeleton stub ChatPacketHandler__FiiiPv */
+/* release 0x205470: deviating; 34-byte packet (text at +2); a team chat line (+1: 1 SEALs, 2 terrorists) is shown only on that team; "<name> (Team): <text>" (0x466788 (release)) or "<name> (All): <text>" (0x466798 (release)) in place of "%s: %s" @3347 0x44e928 (removed) */
 int ChatPacketHandler(int, int, int, void *data)
 {
 	/* 0x202f10: append "<name>: <text>" to the chat list variable, keeping the last 20 lines,
-	   and echo the list to stdout; 33 bytes (was void) */
+	   and echo the list to stdout; 33 bytes (was void); 34 in the release */
 	ChatPacket *packet = (ChatPacket *)data;
 	CZNetGame *netGame = theMission.m_pNetGame;
 
 	if (netGame == NULL)
-		return 33;
+		return 34;
 
 	/* the sender's persona object: a DME object of type 'P' whose data (+0x1c) holds the
 	   name at +9 (port: raw offsets - the port declares no DME object or persona record) */
 	u8 *object = (u8 *)theNetwork.zNetGetObject(packet->index);
 
 	if (object == NULL || *(s8 *)(object + 0xc) != 'P')
-		return 33;
+		return 34;
 
 	char *persona = *(char **)(object + 0x1c);
 
 	if (persona == NULL)
-		return 33;
+		return 34;
+
+	if (packet->team == 1 && !netGame->OnSealTeam()) /* 0x2054e8 (release): the SEALs' team chat */
+		return 34;
+
+	if (packet->team == 2 && netGame->OnSealTeam()) /* the terrorists' */
+		return 34;
 
 	CRdrEditor editor;
 	editor.push(NULL);
@@ -806,23 +883,38 @@ int ChatPacketHandler(int, int, int, void *data)
 	}
 
 	char text[64];
-	sprintf(text, "%s: %s", persona + 9, packet->text);
+
+	if (packet->team != 0)
+		sprintf(text, "%s (Team): %s", persona + 9, packet->text);
+	else
+		sprintf(text, "%s (All): %s", persona + 9, packet->text);
+
 	editor.addstringnode(text);
 	editor.pop();
 	editor.Write(stdout);
 	netGame->m_uiv_ChatList->Set(&editor);
-	return 33;
+	return 34;
 }
 
+/* release 0x4dde10: new; the zero 34-byte chat packet AuxSendChatMsg copies first (.bss; port: an aggregate initialiser) */
+
 /* @socom-skeleton stub AuxSendChatMsg__FPCcPv */
+/* release 0x205370: deviating; a 34-byte packet from a zero image (0x4dde10 (release)); with the valve "ChatRecipient" (0x466778 (release)) set, the line goes to the sender's team only (+1: 1 SEALs, 2 terrorists); text at +2 */
 void AuxSendChatMsg(const char *text, void *)
 {
-	/* 0x202e90 (Censor callback): broadcast the censored line and show it here too */
-	ChatPacket packet;
-	packet.index = (u8)theMission.m_pNetGame->m_persona_object_index;
+	/* 0x202e90 (Censor callback): broadcast the censored line and show it here too.
+	   0x205370 (release): CValve::GetByName("ChatRecipient") decides team or all */
+	ChatPacket packet = {0};
+	CZNetGame *netGame = theMission.m_pNetGame;
+	packet.index = (u8)netGame->m_persona_object_index;
+	CValve *recipient = CValve::GetByName("ChatRecipient");
+
+	if (recipient != NULL && recipient->m_value != 0)
+		packet.team = netGame->OnSealTeam() ? 1 : 2;
+
 	strncpy(packet.text, text, 32);
-	packet.text[31] = 0; /* +0x20 */
-	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypeChatText, 33, (unsigned char *)&packet, false);
+	packet.text[31] = 0; /* +0x21 */
+	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypeChatText, 34, (unsigned char *)&packet, false);
 	ChatPacketHandler(0, 0, 0, &packet);
 }
 
@@ -834,6 +926,7 @@ void SendChatMsg(const char *text)
 }
 
 /* @socom-skeleton stub SendWeaponPUMessage__FUsUsP6CPnt3DP5CQuat */
+/* release 0x205150: deviating; compiler only; the three float conversions inline (cvt.w.s; were fptosi calls) */
 void SendWeaponPUMessage(unsigned short weapon, unsigned short pickup, CPnt3D *pos, CQuat *rot)
 {
 	/* 0x202c70: broadcast a dropped weapon pickup; the rotation goes as Euler angles packed to
@@ -931,6 +1024,7 @@ int AmmoPUPacketHandler(int, int, int, void *data)
 }
 
 /* @socom-skeleton stub SendMayIPickupMessage__FiUsPUsUcUc */
+/* release 0x204d30: deviating; source unchanged; CZSealBody::m_ClientIndex 48 bytes further (zSeal's layout) */
 void SendMayIPickupMessage(int host, unsigned short pickup, unsigned short *items, unsigned char type, unsigned char seal_id)
 {
 	/* 0x202850: ask the client owning the seal whether the pickup may be taken */
@@ -993,6 +1087,7 @@ int PickupAckPacketHandler(int, int, int, void *data)
 }
 
 /* @socom-skeleton stub SendVoteMessage__Fiib */
+/* release 0x204b20: deviating; the vote is kept in the target client's persona (SetVote 0x20b200 (release)), no longer on the seal (m_local_voted_against) */
 void SendVoteMessage(int index, int target, bool vote)
 {
 	/* 0x202660: vote for or against a player and tell its client (reliable) */
@@ -1002,62 +1097,28 @@ void SendVoteMessage(int index, int target, bool vote)
 
 	CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(target);
 
-	/* 0x202690: the store follows the NULL test's delay slot (a nop), so only a found seal
-	   is marked (an earlier note had it in the delay slot, written through NULL) */
 	if (seal != NULL)
 	{
-		seal->m_local_voted_against = vote;
+		CZPersonaState::SetVote(seal->m_ClientIndex, vote); /* 0x204b5c (release) */
 		theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, seal->m_ClientIndex, PacketTypeVoter, 2, (unsigned char *)&packet, true);
 	}
 }
 
 /* @socom-skeleton stub VoterPacketHandler__FiiiPv */
-int VoterPacketHandler(int, int, int, void *data)
+/* release 0x204a70: deviating; the sending client's persona records the vote (SetVotedAgainst 0x20b2c0 (release); the packet's index byte is no longer read), the tally is the persona count (NumVotesAgainst) and is announced on every vote; the voted-off test is IsVotedOut (result dropped; the seal's m_voted_against / m_vote_tally are no longer used) */
+int VoterPacketHandler(int, int, int client, void *data)
 {
-	/* 0x202490: count a vote against this player and announce the tally; voted off at half
-	   the active players of its side; 2 bytes (was void) */
+	/* 0x202490: count a vote against this player and announce the tally; 2 bytes (was
+	   void). 0x204a70 (release): the same sprintf and message on both branches of the vote
+	   test, written once */
 	VoterPacket *packet = (VoterPacket *)data;
-	CZSealBody *voter = CZSealState::GetBodyFromObjectIndex(packet->index);
-	CZSealBody *player = ftsGetPlayer();
+	CZPersonaState::SetVotedAgainst(client, packet->vote != 0);
+	int votes = CZPersonaState::NumVotesAgainst();
 
-	if (voter != NULL && voter->m_voted_against && !packet->vote)
-	{
-		voter->m_voted_against = false;
-		int tally = player->m_vote_tally - 1;
-		if (tally < 0) tally = 0;
-		player->m_vote_tally = tally;
-
-		char text[256];
-		sprintf(text, "Voting: You have %d votes against you.", player->m_vote_tally);
-		theMission.m_messenger.Add_Message(text, 0);
-	}
-	else if (voter != NULL && !voter->m_voted_against && packet->vote)
-	{
-		voter->m_voted_against = true;
-		int tally = player->m_vote_tally + 1;
-		if (tally < 0) tally = 0;
-		player->m_vote_tally = tally;
-
-		char text[256];
-		sprintf(text, "Voting: You have %d votes against you.", player->m_vote_tally);
-		theMission.m_messenger.Add_Message(text, 0);
-	}
-
-	if (player->m_team & 0x100)
-	{
-		if (!((f32)player->m_vote_tally < (f32)CZPersonaState::NumActiveTerrorists() / 2.0f))
-			CZPersonaState::m_VotedOff = 1;
-	}
-	else if (player->m_team & 1)
-	{
-		if (!((f32)player->m_vote_tally < (f32)CZPersonaState::NumActiveSeals() / 2.0f))
-			CZPersonaState::m_VotedOff = 1;
-	}
-	else
-	{
-		CZPersonaState::m_VotedOff = 0;
-	}
-
+	char text[128];
+	sprintf(text, "Voting: You have %d votes against you.", votes);
+	theMission.m_messenger.Add_Message(text, 0);
+	CZPersonaState::IsVotedOut(); /* 0x204afc (release): the result is not used */
 	return 2;
 }
 
@@ -1103,6 +1164,7 @@ void SendBombStateRequest(int index, unsigned char state, const CPnt3D *pos)
 }
 
 /* @socom-skeleton stub SendGameSignalMessage__FiUcUcUcib */
+/* release 0x2048a0: deviating; source unchanged; CZNetGame's members 16 bytes further */
 void SendGameSignalMessage(int client, unsigned char signal, unsigned char team, unsigned char e3_index, int value, bool reliable)
 {
 	/* 0x2022c0 (MasterStartGame, UISetMenuState): the session master sends a game signal */
@@ -1120,6 +1182,7 @@ void SendGameSignalMessage(int client, unsigned char signal, unsigned char team,
 }
 
 /* @socom-skeleton stub GameSignalPacketHandler__FiiiPv */
+/* release 0x2045a0: deviating; signal 13 out of the menus no longer sets the database; signals 0 / 1 also take the sent team (SEAL 0x40000001 or terrorist 0x80000100); a late join after this client's lobby join check (CZNetGame +0xb0) raises MP_MEDIUS_ERROR "Client Collision Error" (0x466710, 0x466720 (release)) and sets the join collision (+0xb1) */
 int GameSignalPacketHandler(int, int, int, void *data)
 {
 	/* 0x202000: a game signal from the session master: 12 clock sync (late joiner), 13 new
@@ -1159,8 +1222,7 @@ int GameSignalPacketHandler(int, int, int, void *data)
 			}
 			else
 			{
-				SetDatabase(packet->database);
-				netGame->m_net_start_flag = MP_NET_READY::NET_READY_MENUS;
+				netGame->m_net_start_flag = MP_NET_READY::NET_READY_MENUS; /* 0x204694 (release): no SetDatabase */
 			}
 
 			if (theLobby.m_event_handler != NULL)
@@ -1175,11 +1237,21 @@ int GameSignalPacketHandler(int, int, int, void *data)
 	{
 		netGame->LateJoiner(false);
 		SetDatabase(packet->database);
+		netGame->NetworkTeam(packet->team != 0 ? 0x80000100 : 0x40000001); /* 0x204840 (release) */
 	}
 	else
 	{
 		theLobby.SyncGameClock(packet->value);
 		netGame->LateJoiner(true);
+
+		if (netGame->m_join_checked) /* 0x2046fc (release) */
+		{
+			if (theLobby.m_event_handler != NULL)
+				theLobby.m_event_handler("MP_MEDIUS_ERROR", "Client Collision Error");
+
+			netGame->m_join_collision = true;
+		}
+
 		netGame->m_game_type = (MP_GAME_TYPE)packet->game_type;
 		SetDatabase(packet->database);
 		netGame->MPMajorGameState(CZNetGame::MP_MAJOR_MENUS);

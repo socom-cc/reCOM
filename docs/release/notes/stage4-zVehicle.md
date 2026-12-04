@@ -114,7 +114,8 @@ Nothing.
   cached position at +0x1c, no return value) and CTurret's override with it. Done in zEntity's
   stage 4 (`stage4-zEntity.md`).
 - **gamez/zAI** (`ai_main.cpp`): `Rfloat::Rfloat(float min, float max)` 0x17d9a0 (release), which
-  the sight test uses; the port's `turret_sees` builds the `{0, 1}` pair directly.
+  the sight test uses; the port's `turret_sees` builds the `{0, 1}` pair directly. Done in zAI's
+  stage 4 (`stage4-zAI.md`): `turret_sees` constructs it with `Rfloat(0.0f, 1.0f)`.
 
 ## Behaviour risks for stage 5
 

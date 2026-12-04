@@ -112,7 +112,7 @@ class AnimSet;
 #include "gamez/zMath/zmath.h"
 #include "gamez/zSystem/zsys.h"
 #include "gamez/zReader/zrdr.h"
-#include "gamez/zUtil/util_systemio.h" /* CFileIO (CAiLog) */
+#include "gamez/zUtil/util_systemio.h" /* CFileIO (CAiMap::Read) */
 /* @socom-skeleton decl forward */
 class CAiCell;
 class CAiStar;
@@ -648,7 +648,6 @@ public:
 		void InflateRegion(int, int, int, int, const CAiMap *);
 		void Union(const CAiMapLoc &);
 		CAiMapLoc * GetCenter(CAiMapLoc &) const;
-		bool Contains(const CAiMapLoc &) const; /* 0x19e020 (ai_mapdata.cpp) */
 	};
 	class regions : public std::vector<region> { }; /* DWARF: CAiMap::regions */
 	class route /* DWARF: byte_size 36 */
@@ -671,10 +670,13 @@ public:
 	static CAiMap::DIR GetClosestDir(const CAiMapLoc &, const CAiMapLoc &);
 	CAiMap::DIR GetClosestDir(const CAiMapLoc &, const CPnt3D *);
 	static unsigned char GetSoilByName(const char *);
+	static const char * GetSoilName(unsigned char); /* 0x1864e0 (release), new */
+	static float GetDirDot(CAiMap::DIR, CAiMap::DIR); /* 0x187010 (release), new */
 	CAiMap();
 	~CAiMap();
 	static bool _reset_rtflag(const MAP_FOREACH_STRUCT &, void *); /* 0x186bf0 */
 	static bool _validate_cell(const MAP_FOREACH_STRUCT &, void *); /* 0x186a30: callback, returns 1 */
+	static bool _reset_cell(const MAP_FOREACH_STRUCT &, void *); /* 0x185db0 (release), new: returns 1 */
 	unsigned int ValidateCells(); /* 0x186430 returns the count of links on unwalkable cells */
 	void ResetCells();
 	void GetMapRegion(CAiMap::region &) const;
@@ -705,7 +707,8 @@ public:
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	bool CanSeeLine(const CAiMapLoc &, const CPnt3D *, CAiMapLoc *);
-	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &);
+	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x1a8f20 (release)) */
+	float ComputeLineVisibility(const CAiMapLoc &, const CPnt3D *, bool); /* 0x1a8e90 (release), new */
 	bool WalkLine(const CAiMapLoc &, const CAiMapLoc &, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a7570: 0 when the callback stopped the walk */
 	bool WalkLine(const CAiMapLoc &, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a6b00 */
 	bool FloodFill(const CAiMapLoc &, CAiMap::DIR, int, bool (*)(MAP_FLOODFILL_STRUCT &, void *), void *); /* 0x1a61e0: 1 when the callback stopped it */
@@ -783,6 +786,8 @@ public:
 	/* GetCellCenter__6CAiMapCFRC9CAiMapLocP6CPnt3D 0x197cb0 (an out-of-line copy of the same
 	 * inline code; the tac map's line, region and polygon walkers call it): the cell's position
 	 * as GetCellPos computes it, out, or NULL off the map */
+	/* 0x197640 (release) (deviating, no fence: the out-of-line copy of this inline): the altitude
+	 * reads m_alt_quant (+0xb4) through GetCellPos; the source needs no change */
 	CPnt3D * GetCellCenter(const CAiMapLoc &loc, CPnt3D *out) const
 	{
 		return const_cast<CAiMap *>(this)->GetCellPos(loc, *out) ? out : NULL;
@@ -799,7 +804,9 @@ public:
 	CAiCell *m_cell;
 	char *m_mapex;
 	s32 m_mapid;
-	f32 m_alt_quant;
+	f32 m_alt_quant; /* +0xb4 the altitude step: the prototype's constructor set 1 and nothing read
+	                  * it; in the release CAiMap::Read sets (max.y - min.y) * 0.000976563 and
+	                  * every altitude reads it (no layout change) */
 	CAiMap::names m_namesTable;
 	CAiMap::actions m_actionTable;
 	CAiMap::links m_linksTable;
@@ -985,6 +992,8 @@ public:
 	class point
 	{
 	public:
+		point() { }
+		point(const CAiMapLoc &); /* 0x192e80 (release), new */
 		CAiMapLoc m_loc;
 		u32 m_width : 8;
 		u32 m_flags : 8;
@@ -1071,11 +1080,12 @@ public:
 	void UpdatePointFlags();
 	void UpdatePathWidth(unsigned int);
 	void SetSnakeLength(unsigned int);
-	void AddSnakePoint(const CAiMapLoc &);
+	void AddSnakePoint(const CAiMapLoc &, int); /* the int new in the release (0x193400 (release)) */
 	bool SetPathType(CAiPath::PATH_TYPE); /* 0x1938f0: whether the path has that type now */
-	bool PassesThrough(const CAiMapLoc &, CAiMap::DIR, int); /* 0x1937f0 */
 	void PrintPath() const;
 	bool PointInPath(const CAiMapLoc &, unsigned int *) const; /* 0x193540 */
+	bool FindPoint(const CAiMapLoc &, unsigned int *) const; /* 0x193150 (release), new */
+	bool AddAvoidPoints(const CAiMapLoc &, const CPnt3D *, const CAiMapLoc &, int); /* 0x192870 (release), new */
 	/* @socom-skeleton end 7CAiPath */
 };
 
@@ -1099,40 +1109,82 @@ public:
 
 	static CAiState* Create(AI_STATE state);
 
-	virtual bool Tick(f32 dT, CSealCtrlAi* controller) { return true; }
+	/* The virtuals stand in the order of the release table 0x489ab0 (release) (the prototype's
+	 * 0x4721b0 has the same order without the three new ones): OnSignal, OnNotify, Tick,
+	 * GetStatus, CanPushAiState, CanSwitchAiState, CanAttack, CanScan, CanPursue,
+	 * GetScriptResponse, CanAccept, CanCheckStuck, the destructor. */
 	virtual void OnSignal(SIGNAL signal, CSealCtrlAi* controller) { }
-
-	virtual bool CanAttack() const { return true; }
-	virtual bool CanPursue(CSealCtrlAi* controller) const { return true; }
-	virtual bool CanPushAiState(AI_STATE state, CSealCtrlAi* controller) { return true; }
-	virtual bool CanScan() const { return true; }
-	virtual bool CanSwitchAiState(AI_STATE state, CSealCtrlAi* controller) { return true; }
+	/* release 0x25f050: new; name: the user's decision, row 87; empty. guess: the arguments,
+	 * from the overrides CAiSAction 0x2675c0 and CAiSScript 0x2ed130 (release): an id the state
+	 * holds, a kind (a byte), the controller */
+	virtual void OnNotify(u32 id, u8 kind, CSealCtrlAi* controller) { }
+	virtual bool Tick(f32 dT, CSealCtrlAi* controller) { return true; }
 
 	void Reset(AI_STATE state);
 public: /* port: public - CSealCtrlAi fills a pushed state's parameters and reads m_state */
-	/* port: no DWARF record for CAiState; a 40-byte base (derived data starts at +0x28:
-	 * CAiSEvent, CAiSShotAt). Layout from Reset 0x2d1e60, StateTick 0x2da980 and the state
-	 * users; member names invented. */
-	u32 m_option_flags; /* +0x04: per-state option bits (CAiSEvent: 4, 8) */
-	f32 m_time; /* +0x08: Reset clears it; a duration (CAiSTarget) or a deadline on the state
+	/* port: no DWARF record for CAiState; member names invented. The prototype's base was 40
+	 * bytes (derived data from +0x28), the release's is 36 (from +0x24): new(36) for a bare
+	 * CAiState in Create 0x2f0180 (release) (40 at 0x2dc4e0), and 17 states allocate 4 bytes
+	 * less (stage4-zAI.md). Layout from Reset 0x2d1e60 / 0x2e43f0 (release), StateTick 0x2da980
+	 * / 0x2ee660 (release), Signal 0x2dbdc0 / 0x2efab0 (release), the member-wise state copy in
+	 * AddBreachMember 0x2d3540 / 0x2e63e0 (release) and the states' accesses. The release
+	 * dropped the prototype's +0x0c bit field word: its bits went into the bit field word at
+	 * +0x18 (release), with the +0x1c word's (moved, repacked); m_time and m_option_flags
+	 * changed places. */
+	f32 m_time; /* +0x04 (release: moved; +0x08 in the prototype; lwc1/swc1 +8 -> +4, 34 + 25
+	             * pairs): Reset clears it; a duration (CAiSTarget) or a deadline on the state
 	             * clock (CAiSPursue) */
-	u32 m_setup : 1; /* +0x0c bit 0: set by the code that pushed the state once its parameters are filled */
-	u32 m_unk_0c_1 : 1; /* bit 1: Reset clears it */
-	u32 m_response : 1; /* bit 2: a script response sequence is running (StateTick) */
-	u32 m_unk_0c_3 : 29; /* bits 3-31: Reset clears them */
-	u8 m_state; /* +0x10: AI_STATE (a byte) */
-	u32 m_substate; /* +0x14: Reset clears it; the state's own phase (CAiSEvent, CAiSPursue,
-	                 * CAiSCorpse) */
-	u32 m_unk_18;
-	u32 m_unk_1c_0 : 9; /* +0x1c */
-	u32 m_ticked : 1; /* +0x1d bit 1: cleared after every Tick (StateTick) */
-	u32 m_unk_1c_10 : 22;
-	u32 m_unk_20;
-	u32 m_unk_24;
+	u32 m_option_flags; /* +0x08 (release: moved; +0x04 in the prototype; lw/sw +4 -> +8, 92
+	                     * pairs): per-state option bits (CAiSEvent: 4, 8); StateTick sets and
+	                     * clears bit 31 (0x2ee714 (release)) */
+	u8 m_state; /* +0x0c (release: moved; +0x10 in the prototype): AI_STATE (a byte) */
+	u32 m_substate; /* +0x10 (release: moved; +0x14 in the prototype): Reset clears it; the
+	                 * state's own phase (CAiSEvent, CAiSPursue, CAiSCorpse) */
+	f32 m_unk_18; /* +0x14 (release: moved and retyped; +0x18 in the prototype, there u32: both
+	               * copies read it with lwc1, 0x2d35bc, 0x2e6454 (release)) */
+	/* the bit field word at +0x18 (release: moved and repacked; the prototype had two words,
+	 * +0x0c (m_setup .. m_unk_0c_3) and +0x1c (m_unk_1c_0, m_ticked, m_unk_1c_10)); bits from
+	 * the release's masks: */
+	u32 m_unk_18_0 : 16; /* bits 0-15 (release: new name; no access seen, the copy moves the
+	                      * word; guess: the prototype's unused m_unk_1c_10 bits) */
+	u32 m_ticked : 1; /* bit 16, +0x1a bit 0 (release: moved; +0x1d bit 1 in the prototype):
+	                   * cleared after every Tick (StateTick 0x2ee6fc (release)) */
+	u32 m_setup : 1; /* bit 17, +0x1a bit 1 (release: moved; +0x0c bit 0 in the prototype):
+	                  * set by the code that pushed the state once its parameters are filled
+	                  * (Reset 0x2e443c (release)) */
+	u32 m_unk_0c_1 : 1; /* bit 18, +0x1a bit 2 (release: moved; +0x0c bit 1): Reset clears it */
+	u32 m_response : 1; /* bit 19, +0x1a bit 3 (release: moved; +0x0c bit 2): a script
+	                     * response sequence is running (StateTick 0x2ee750 (release)) */
+	u32 m_unk_1c_0 : 9; /* bits 20-28 (release: moved; +0x1c bits 0-8 in the prototype): what
+	                     * Signal 2 saves and 3 restores, in the same order: the travel flag
+	                     * (bit 20, 0x2efd3c (release)), the stance (21-24, 0x2efd58), the AI
+	                     * mode (25-28, 0x2efd74) */
+	u32 m_unk_1c_29 : 1; /* bit 29 (release: new name; no access seen) */
+	u32 m_unk_0c_3 : 2; /* bits 30-31, +0x1b bits 6-7 (release: moved and narrowed; +0x0c bits
+	                     * 3-31, 29 bits, in the prototype): Reset clears them (0x2e4468
+	                     * (release)) */
+	f32 m_unk_20; /* +0x1c (release: moved and retyped; +0x20 in the prototype, there u32): the
+	               * controller's speed Signal 2 saves (lwc1 +452, 0x2efd7c (release)) */
+	u32 m_unk_24; /* +0x20 (release: moved; +0x24 in the prototype): the CAiMapLoc Signal 2
+	               * saves (0x2efdf0 (release)) */
 	/* @socom-skeleton decl 8CAiState */
 public:
 	virtual const char * GetStatus() const { return ""; } /* ELF 0x2591f0 returns "" (0x4511e8) */
+	virtual bool CanPushAiState(AI_STATE state, CSealCtrlAi* controller) { return true; }
+	virtual bool CanSwitchAiState(AI_STATE state, CSealCtrlAi* controller) { return true; }
+	virtual bool CanAttack() const { return true; }
+	virtual bool CanScan() const { return true; }
+	virtual bool CanPursue(CSealCtrlAi* controller) const { return true; }
 	virtual const char * GetScriptResponse() const { return NULL; } /* ELF 0x26c5f0 returns 0 */
+	/* release 0x25f0a0: new; name: the user's decision, row 88; returns 1. guess: the
+	 * arguments, from its caller CSealCtrlAi::HandleEvent 0x2f1194 (release) (the controller,
+	 * the event, the event's owner when it is a seal, whether that seal shares a team bit) and
+	 * the overrides CAiSAction 0x267650 and CAiSBreach 0x2ec870 (release), which test the
+	 * event's type */
+	virtual bool CanAccept(CSealCtrlAi* controller, const CAiEvent* event, CEntity* source, bool friendly) { return true; }
+	/* release 0x25f0b0: new; name: the user's decision, row 89; returns 1 (CAiSAction's
+	 * override 0x2676b0 (release): its status below 6). guess: no argument but `this` */
+	virtual bool CanCheckStuck() const { return true; }
 	virtual ~CAiState() {}
 	void Signal(CAiState::SIGNAL, CSealCtrlAi *);
 	/* @socom-skeleton end 8CAiState */
@@ -1780,7 +1832,6 @@ public:
 	static bool LeadTargetG(const CPnt3D *, const CPnt3D *, float, const CPnt3D *, const CPnt3D *, CPnt3D *); /* 0x17eeb0: no `this` use; returns 0/1 */
 	static void Extrapolate(const CPnt3D *, const CPnt3D *, float, CPnt3D *);
 	static void AlignToPoint(const CMatrix *, const CPnt3D *, CMatrix *, float);
-	static float GetToRightXZ(const CPnt3D *, CPnt3D *, bool);
 };
 /* @socom-skeleton end 3CAi */
 /* @socom-skeleton decl 9CAiEventQ */
@@ -1803,24 +1854,9 @@ public:
 };
 /* @socom-skeleton end 9CAiEventQ */
 /* @socom-skeleton decl 6CAiLog */
-/* port: no DWARF record; layout from the ctor 0x1a94f0, Write 0x1a9190 and the dtor 0x1a93d0.
- * Member names invented. Records are a 12-byte header (type, a word, the data size) and the
- * data, gathered in an 8 KB buffer flushed to the file. */
-class CAiLog
-{
-public:
-	CAiLog(bool);
-	~CAiLog();
-	bool Create(const char *, bool); /* 0x1a92f0: whether the file is open */
-	bool Write(unsigned int, unsigned int, unsigned int, const void *); /* 0x1a9190: 0 for a masked type */
-	static CAiLog *m_log; /* the global log (a ctor given true) */
-	std::vector<u32> m_unused; /* +0x00 constructed and destroyed, never used */
-	u8 *m_buffer;              /* +0x0c 8192 bytes */
-	u32 m_used;                /* +0x10 */
-	u32 m_mode;                /* +0x14 the file's open mode (bit 1: written) */
-	u32 m_mask;                /* +0x18 the record types (< 32) written: 1 << type */
-	CFileIO m_file;            /* +0x1c */
-};
+/* The release has no AI log: CAiLog (its constructor, destructor, Create, Write and the global
+ * m_log 0x4757d0) is gone with its CSealCtrlAi users (GetAiLog, SetAiLogEnabled, PutAiLog);
+ * the marks stand at the fences in ai_log.cpp */
 /* @socom-skeleton end 6CAiLog */
 struct AIMAPS_PARAMS /* DWARF: byte_size 36 */
 {
@@ -1853,9 +1889,10 @@ public:
 	CPnt3D * GetCellCenter(const CAiMapLoc &, CPnt3D *);
 	float GetInterpolatedShadow(const CAiMapLoc &, const CPnt3D *, bool);
 	float GetAltitude(const CAiMapLoc &);
+	bool GetAltitude(const CAiMapLoc &, float *); /* 0x19b0c0 (release), new */
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
-	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &);
+	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x199c00 (release)) */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc *, int, CAiPath *); /* 0x199870: 0 when a cell is unwalkable or a leg cannot be routed */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc &, CAiPath *);
 	unsigned int GetLocationDelta(const CAiMapLoc &, const CAiMapLoc &);
@@ -1912,7 +1949,6 @@ public:
 	/* the cell marks (port: enumerator names invented; only 0 and 1 are written) */
 	enum VIS_TYPE { VIS_UNSEEN = 0, VIS_SEEN = 1 };
 	static void TickVisMaps(float);
-	static bool RegisterDynamicVisMap(CAiVisMap *, const CAiMapLoc &, int); /* 0x1a2500: 0 when the bits do not fit */
 	static bool UpdateDynamicVisMap(CAiVisMap *, const CAiMapLoc &); /* 0x1a1f10 (no `this`): 0 off the map set */
 	static void ReleaseDynamicVisMap(CAiVisMap *);
 	static void CloseAll();

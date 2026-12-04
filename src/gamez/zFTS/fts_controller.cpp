@@ -28,17 +28,21 @@
 
 /* port: the 24-byte config record Init 0x209b40 news (no DWARF type; layout from Init and the
  * getters): +0 the name (an MSL string), +4..+9 the stick selectors and aim-mode flags
- * (0 none, 1 left stick, 2 right stick), +10 one PAD_BUTTON per PadBtnFunc (16 = none). */
+ * (0 none, 1 left stick, 2 right stick), +10 one PAD_BUTTON per PadBtnFunc (16 = none).
+ * The release's record (`std::vector<const CCtrlrConfig*>` in the mangled destructor 0x20e0d0
+ * (release)) is 24 bytes too (`new 0x18`, 0x20da54 (release)); its stick bytes are
+ * rearranged and the pitch AimMode flag became a second pitch stick. */
 namespace {
 struct CtrlrConfig
 {
 	std::string m_name;    /* +0 "Name" */
 	u8 m_moveLong;         /* +4 MoveLong stick */
 	u8 m_strafe;           /* +5 Strafe stick (0: the StrafeLeft/StrafeRight buttons) */
-	u8 m_pitch;            /* +6 Pitch stick */
-	u8 m_rotate;           /* +7 Rotate stick */
-	u8 m_moveAimOff;       /* +8 MoveLong AimMode "Off": no move while AimMode is held */
-	u8 m_pitchAimMode;     /* +9 Pitch has an AimMode tag: pitch only while AimMode is held */
+	u8 m_rotate;           /* +7 Rotate stick; release: moved; +6 (Init 0x20d8d4, GetRotateStickPosDilated 0x20dd5c (release)) */
+	u8 m_pitchAim;         /* release: new member; +7: the Pitch stick while AimMode is held, written by Init when the mapping's AimMode tag is absent or not "Off" (0x20d83c (release)); read by GetPitchStickPosDilated on KEY_DOWN (0x20de1c) and ApplyConfig on KEY_FALLING (0x20d258 (release)). guess: the name */
+	u8 m_pitch;            /* +6 Pitch stick; release: moved; +8, written by Init when the tag is absent or "Off" (0x20d818 (release)); the other pitch stick */
+	u8 m_moveAimOff;       /* +8 MoveLong AimMode "Off": no move while AimMode is held; release: moved; +9 (Init 0x20d748, GetFwdBackStickPos 0x20dec0 (release)) */
+	/* In the release m_pitchAimMode (+9, pitch only while AimMode is held) is removed (release: removed member): m_pitchAim replaces it */
 	u8 m_buttons[12];      /* +10 one PAD_BUTTON per PadBtnFunc */
 };
 
@@ -54,10 +58,10 @@ CtrlrConfig *NewConfig(const char *name)
 
 	config->m_moveLong = 0;
 	config->m_strafe = 0;
-	config->m_pitch = 0;
 	config->m_rotate = 0;
+	config->m_pitchAim = 0;
+	config->m_pitch = 0;
 	config->m_moveAimOff = 0;
-	config->m_pitchAimMode = 0;
 
 	for (u8 *b = config->m_buttons; b < config->m_buttons + 12; b++)
 		*b = (u8)PAD_BUTTON::PAD_MAX_BUTTONS;
@@ -114,6 +118,19 @@ u8 ReadBtnName(const char *name)
 
 	return strcasecmp(name, "X") == 0 ? (u8)PAD_BUTTON::PAD_CROSS : (u8)PAD_BUTTON::PAD_MAX_BUTTONS;
 }
+
+/* inline in the release's Init and SelectConfig (0x20d9d0, 0x20d328 (release)): pad 0's
+ * response curves follow the config's sticks: x from the rotate stick, y from the normal pitch
+ * stick (stick type 0 the left stick, 1 the right); pad 0 is not tested for NULL */
+inline void SetResponseCurves(const CtrlrConfig *config)
+{
+	CPad *pad = CInput::m_pads[0];
+
+	pad->m_stickType[0].m_responseCurve[0] = config->m_rotate == 1;
+	pad->m_stickType[0].m_responseCurve[1] = config->m_pitch == 1;
+	pad->m_stickType[1].m_responseCurve[0] = config->m_rotate == 2;
+	pad->m_stickType[1].m_responseCurve[1] = config->m_pitch == 2;
+}
 }
 
 /* @socom-skeleton stub g_pCurrentConfig__28@unnamed@fts_controller_cpp@ */
@@ -133,6 +150,19 @@ KEY_STATE CCtrlrConfigs::GetButtonState(PadBtnFunc::_ func, const CPad &pad)
 	return MappedState(g_pCurrentConfig->m_buttons[(u8)func], pad);
 }
 
+/* release 0x20e060: new; name: the user's decision, row 56 */
+float CCtrlrConfigs::GetBtnPressure(PadBtnFunc::_ func, const CPad &pad)
+{
+	/* 0x20e060 (release): the pressure (0..1, CPad::m_pressure) of the button the current
+	 * config maps the function to; 0 when unmapped. Caller CSealCtrl::PreTick (zSeal) */
+	u8 button = g_pCurrentConfig->m_buttons[(u8)func];
+
+	if (button == (u8)PAD_BUTTON::PAD_MAX_BUTTONS)
+		return 0.0f;
+
+	return pad.m_pressure[button];
+}
+
 /* @socom-skeleton stub IsJumpAndActionShared__13CCtrlrConfigsFv */
 bool CCtrlrConfigs::IsJumpAndActionShared()
 {
@@ -141,6 +171,7 @@ bool CCtrlrConfigs::IsJumpAndActionShared()
 }
 
 /* @socom-skeleton stub GetFireButtonPressure__13CCtrlrConfigsFRC4CPad */
+/* release 0x20dfa0: deviating; source unchanged; CPad::m_InData 64 bytes further (zInput's layout) */
 float CCtrlrConfigs::GetFireButtonPressure(const CPad &pad)
 {
 	/* 0x20a5d0: the pressure byte of R1 (read data +17) or X (+14) when Fire maps to it,
@@ -157,28 +188,64 @@ float CCtrlrConfigs::GetFireButtonPressure(const CPad &pad)
 }
 
 /* @socom-skeleton stub GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad */
+/* release 0x20dea0: deviating; m_moveAimOff at +9; the AimMode state through the out-of-line GetButtonSlot / ReadButtonSlot / CPad::GetButtonState; CPad's sticks 64 bytes further (zInput) */
 float CCtrlrConfigs::GetFwdBackStickPos(const CPad &pad)
 {
 	/* 0x20a520: the MoveLong stick's vertical axis (up positive); 0 while AimMode is held
 	 * when MoveLong has AimMode "Off" */
-	if (g_pCurrentConfig->m_moveAimOff != 0 && MappedState(g_pCurrentConfig->m_buttons[PadBtnFunc::AimMode], pad) == KEY_DOWN)
-		return 0.0f;
+	CtrlrConfig *config = g_pCurrentConfig;
 
-	return StickAxis(g_pCurrentConfig->m_moveLong, pad.m_LeftStick[1], pad.m_RightStick[1]);
+	if (config->m_moveAimOff != 0)
+	{
+		const u8 *slot = GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode);
+		KEY_STATE state = KEY_UP;
+
+		if (ReadButtonSlot(slot) != (u8)PAD_BUTTON::PAD_MAX_BUTTONS)
+			state = pad.GetButtonState((PAD_BUTTON)ReadButtonSlot(GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode)));
+
+		if (state == KEY_DOWN)
+			return 0.0f;
+	}
+
+	return StickAxis(config->m_moveLong, pad.m_LeftStick[1], pad.m_RightStick[1]);
 }
 
+/* release 0x20de90: new; CCtrlrConfigs::GetButtonSlot: the address of a function's mapping (buttons + func); name: the user's decision, row 55 */
+const u8 *CCtrlrConfigs::GetButtonSlot(const u8 *buttons, PadBtnFunc::_ func)
+{
+	/* 0x20de90 (release): `addu v0,a0,a1`; the callers pass the config's m_buttons and
+	 * AimMode */
+	return buttons + func;
+}
+
+/* release 0x20de80: new; CCtrlrConfigs::ReadButtonSlot: the PAD_BUTTON in a mapping slot (16 = unmapped); name: the user's decision, row 54 */
+u8 CCtrlrConfigs::ReadButtonSlot(const u8 *slot)
+{
+	/* 0x20de80 (release): `lb v0,0(a0)`; the callers mask the byte */
+	return *slot;
+}
+
+/* release 0x20de70: new; CPad::GetButtonState(PAD_BUTTON) const: CPad::m_state[button], an out-of-line copy of zinput.h's inline emitted here; name: the user's decision, row 53 */
+
 /* @socom-skeleton stub GetPitchStickPosDilated__13CCtrlrConfigsFRC4CPad */
+/* release 0x20dda0: deviating; two pitch sticks: m_pitchAim (+7) while AimMode is KEY_DOWN, else m_pitch (+8) (was: one pitch stick at +6, read only while AimMode was held when it had an AimMode tag); the state through the out-of-line helpers; CPad's sticks 64 bytes further (zInput) */
 float CCtrlrConfigs::GetPitchStickPosDilated(const CPad &pad)
 {
-	/* 0x20a480: the Pitch stick's dilated vertical axis; with an AimMode tag only while
-	 * AimMode is held */
-	if (g_pCurrentConfig->m_pitchAimMode != 0 && MappedState(g_pCurrentConfig->m_buttons[PadBtnFunc::AimMode], pad) != KEY_DOWN)
-		return 0.0f;
+	/* 0x20a480: the Pitch stick's dilated vertical axis. 0x20dda0 (release): the stick is
+	 * the aim pitch stick while AimMode is held, else the normal one */
+	CtrlrConfig *config = g_pCurrentConfig;
+	KEY_STATE state = KEY_UP;
 
-	return StickAxis(g_pCurrentConfig->m_pitch, pad.m_LeftStickDilated[1], pad.m_RightStickDilated[1]);
+	if (ReadButtonSlot(GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode)) != (u8)PAD_BUTTON::PAD_MAX_BUTTONS)
+		state = pad.GetButtonState((PAD_BUTTON)ReadButtonSlot(GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode)));
+
+	const u8 *stick = state == KEY_DOWN ? &config->m_pitchAim : &config->m_pitch;
+
+	return StickAxis(*stick, pad.m_LeftStickDilated[1], pad.m_RightStickDilated[1]);
 }
 
 /* @socom-skeleton stub GetRotateStickPosDilated__13CCtrlrConfigsFRC4CPad */
+/* release 0x20dd50: deviating; source unchanged; m_rotate at +6 (was +7); CPad's sticks 64 bytes further (zInput) */
 float CCtrlrConfigs::GetRotateStickPosDilated(const CPad &pad)
 {
 	/* 0x20a430: the Rotate stick's dilated horizontal axis, negated (right positive) */
@@ -186,6 +253,7 @@ float CCtrlrConfigs::GetRotateStickPosDilated(const CPad &pad)
 }
 
 /* @socom-skeleton stub GetStrafeStickPos__13CCtrlrConfigsFRC4CPad */
+/* release 0x20dc70: deviating; source unchanged; CPad's sticks 64 bytes further (zInput) */
 float CCtrlrConfigs::GetStrafeStickPos(const CPad &pad)
 {
 	/* 0x20a350: the Strafe stick's horizontal axis, negated (right positive); without a
@@ -203,6 +271,7 @@ float CCtrlrConfigs::GetStrafeStickPos(const CPad &pad)
 }
 
 /* @socom-skeleton stub Init__13CCtrlrConfigsFv */
+/* release 0x20d3c0: deviating; the config record's new layout (Rotate at +6, two pitch sticks at +7 / +8 chosen by the Pitch mapping's AimMode tag, MoveLong's AimMode flag at +9); with "Default" found, pad 0's stick response curves are set from it (rotate x, pitch y) */
 void CCtrlrConfigs::Init()
 {
 	/* 0x209b40: data/common/controller.rdr "ControllerConfigs": per entry a config named
@@ -266,13 +335,28 @@ void CCtrlrConfigs::Init()
 			}
 			else if (strcasecmp(result, "Pitch") == 0)
 			{
-				if (strcasecmp(control, "LeftStickVert") == 0)
-					config->m_pitch = 1;
-				else if (strcasecmp(control, "RightStickVert") == 0)
-					config->m_pitch = 2;
+				/* 0x20d750 (release): the stick goes to the normal pitch stick when the
+				 * AimMode tag is absent or "Off", to the aim pitch stick when it is absent
+				 * or anything else (both without a tag) */
+				u8 stick = 0;
 
-				if (zrdr_findtag(input, "AimMode") != NULL)
-					config->m_pitchAimMode = 1;
+				if (strcasecmp(control, "LeftStickVert") == 0)
+					stick = 1;
+				else if (strcasecmp(control, "RightStickVert") == 0)
+					stick = 2;
+
+				bool tagged = zrdr_findtag(input, "AimMode") != NULL;
+				const char *aim = zrdr_findstring(input, "AimMode");
+				bool notOff = true;
+
+				if (aim != NULL && strcasecmp(aim, "Off") == 0)
+					notOff = false;
+
+				if (!tagged || !notOff)
+					config->m_pitch = stick;
+
+				if (!tagged || notOff)
+					config->m_pitchAim = stick;
 			}
 			else if (strcasecmp(result, "Rotate") == 0)
 			{
@@ -298,6 +382,7 @@ void CCtrlrConfigs::Init()
 		if (strcasecmp("Default", g_vecConfigs[i]->m_name.c_str()) == 0)
 		{
 			g_pCurrentConfig = g_vecConfigs[i];
+			SetResponseCurves(g_pCurrentConfig); /* 0x20d9d0 (release) */
 			break;
 		}
 	}
@@ -319,6 +404,7 @@ void CCtrlrConfigs::Init()
 }
 
 /* @socom-skeleton stub SelectConfig__13CCtrlrConfigsFPCc */
+/* release 0x20d2e0: deviating; the found config's sticks set pad 0's response curves (rotate x, pitch y) */
 void CCtrlrConfigs::SelectConfig(const char *name)
 {
 	/* 0x209ab0: the config of that name becomes current (unchanged when none matches) */
@@ -327,9 +413,31 @@ void CCtrlrConfigs::SelectConfig(const char *name)
 		if (strcasecmp(name, g_vecConfigs[i]->m_name.c_str()) == 0)
 		{
 			g_pCurrentConfig = g_vecConfigs[i];
+			SetResponseCurves(g_pCurrentConfig); /* 0x20d328 (release) */
 			return;
 		}
 	}
+}
+
+/* release 0x20d220: new; guess: the name (sheet 2 row 293, `ApplyConfig`; its argument is the pad, not the controller: new-function-names-guesses.md) */
+void CCtrlrConfigs::ApplyConfig(CPad *pad)
+{
+	/* 0x20d220 (release), called by CSealCtrl::PreTick (zSeal) with its pad: on the AimMode
+	 * button's edges the pitch (y) response curve follows the stick in use: on a press
+	 * (KEY_FALLING) the aim pitch stick's, on a release (KEY_RISING) the normal one's */
+	CtrlrConfig *config = g_pCurrentConfig;
+	KEY_STATE state = MappedState(config->m_buttons[PadBtnFunc::AimMode], *pad);
+	u8 stick;
+
+	if (state == KEY_FALLING)
+		stick = config->m_pitchAim;
+	else if (state == KEY_RISING)
+		stick = config->m_pitch;
+	else
+		return;
+
+	pad->m_stickType[0].m_responseCurve[1] = stick == 1;
+	pad->m_stickType[1].m_responseCurve[1] = stick == 2;
 }
 
 /* @socom-skeleton stub SetButtonState__13CCtrlrConfigsFP4CPadQ210PadBtnFunc1_9KEY_STATE */

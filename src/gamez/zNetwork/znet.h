@@ -247,7 +247,8 @@ class CNetClock
 	friend class CZNetGame;
 public:
 	u32 m_max_game_time;
-	u32 m_save_max_game_time;
+	/* port: the release's CNetClock has no m_save_max_game_time (+0x4; 28 bytes, was 32;
+	 * SetInitialRead 0x1f5950, Tick 0x1f58b0 (release)); compile-only, for zNetwork to mark */
 	u32 m_initial_read;
 	u32 m_time_in_round;
 	u32 m_game_time;
@@ -318,6 +319,12 @@ public:
 	CValve* m_pPlayerReadyCountValve;
 	CValve* m_pMPPersistentValve;
 	CValve* m_pMPProgTimer1Valve;
+	/* port: the release's CZNetGame (264 bytes, was 248) has three more valves here, made by
+	 * Initialize (0x1f66ec..0x1f6738 (release)); compile-only, for zNetwork to mark. guess:
+	 * the names (from the valve names) */
+	CValve* m_pTeamUnbalanceValve; /* +0x50 (release): "mp_team_unbalance" */
+	CValve* m_pAiTeam00Valve;      /* +0x54 (release): "aiteam_00" */
+	CValve* m_pAiTeam08Valve;      /* +0x58 (release): "aiteam_08" */
 
 	CUIVariable* m_uiv_SealList;
 	CUIVariable* m_uiv_TerrList;
@@ -326,6 +333,12 @@ public:
 
 	PNT2D m_static_radio_loc;
 	PNT2D m_dynamic_radio_loc;
+	/* port: a release byte at +0x7c, cleared by Initialize (0x1f671c (release)) and read by
+	 * CZPersonaState::CheckStateSwitch (0x20b5ac (release)): while set, a game with one side
+	 * empty does not raise m_pTeamUnbalanceValve. Nothing in the release sets it (the store at
+	 * 0x2e341c (release) is CSealUnit's own +0x7c). compile-only, for zNetwork to mark. guess:
+	 * name and type */
+	bool m_allow_unbalanced;
 
 	s32 m_persona_object_index;
 	s32 m_game_object_index;
@@ -350,8 +363,20 @@ public:
 	bool m_bomb_created;
 	bool m_bomb_owned;
 	bool m_ten_second_launch;
+	/* port: two release bytes at +0xb0 / +0xb1, cleared by Initialize (0x1f6310 (release); +0xb0
+	 * by UnInitialize too); +0xb0 set by UICheckJoinMP (0x1d5b14 (release)) and read by
+	 * GameSignalPacketHandler, +0xb1 set by GameSignalPacketHandler and a new zanim_menu
+	 * function, read by CreateLocalPersona and RemotePersonaCreationCallback; compile-only,
+	 * for zNetwork to mark. guess: names and types. +0xb0: UICheckJoinMP set the join valve
+	 * to 10 (this client joined from the lobby); +0xb1: a late-join game signal came while
+	 * +0xb0 was set (GameSignalPacketHandler 0x204728 (release) raises MP_MEDIUS_ERROR
+	 * "Client Collision Error"), and zAnim's new 0x1d10f0 (release) sets it for a client that
+	 * is not the session master while +0xa0 is 0; then no persona is made or taken (0x20c778,
+	 * 0x20cad0 (release)) */
+	bool m_join_checked;
+	bool m_join_collision;
 
-	CNetClock m_clock;
+	CNetClock m_clock; /* port: +0xb4 in the release (was +0xa0) */
 
 	CValve* m_pTimerValve;
 	CValve* m_pDebugValve;

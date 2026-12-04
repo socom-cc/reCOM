@@ -130,6 +130,7 @@ CAiPath::~CAiPath()
 }
 
 /* @socom-skeleton stub GetLength__7CAiPathFb */
+/* release 0x195ea0: deviating; compiler only; sqrtf inline as sqrt.s */
 float CAiPath::GetLength(bool force)
 {
 	/* 0x196510: the path's length in cells, the straight steps between consecutive points on
@@ -619,10 +620,12 @@ bool CAiPath::SmoothPath()
 }
 
 /* @socom-skeleton stub _SmoothLineCallback__FRC19MAP_LINEWALK_STRUCTPv */
+/* release 0x194920: deviating; the altitude step read from m_alt_quant (+0xb4) */
 bool _SmoothLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 {
 	/* 0x194f80: as _TravelLineCallback (walkable; on soil 11 not climbing), and - for a path
-	 * with flag 8 and a template - only through the template's cells */
+	 * with flag 8 and a template - only through the template's cells. 0x194920 (release):
+	 * the map's m_alt_quant for the step the prototype computed from the bounding box */
 	CAiPath *path = (CAiPath *)data;
 	CAiCell *cell = walk.m_cell;
 
@@ -634,9 +637,8 @@ bool _SmoothLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 	if (ok && cell->m_soil == 11 && walk.m_prev != cell && walk.m_prev != NULL)
 	{
 		const CAiMap *map = walk.m_map;
-		f32 scale = 0.000976563f * (map->m_bbox.m_max.y - map->m_bbox.m_min.y);
-		f32 prev = map->m_bbox.m_min.y + scale * (f32)walk.m_prev->m_altitude;
-		f32 here = map->m_bbox.m_min.y + scale * (f32)cell->m_altitude;
+		f32 prev = map->m_bbox.m_min.y + map->m_alt_quant * (f32)walk.m_prev->m_altitude;
+		f32 here = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude;
 
 		if (!(here <= prev))
 			ok = false;
@@ -649,26 +651,30 @@ bool _SmoothLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 }
 
 /* port: inline in SmoothPathLeg (three times): whether a point may be smoothed away - not a
- * cell with an action of type 1, and on a stealth path not a shadowed walkable cell nor soil
- * 2, 4, 5 or 12 */
+ * cell with an action of type 1 or (0x1944ec (release)) 4, and on a stealth path not soil 2,
+ * 4, 5 or 12. The prototype also kept a shadowed walkable cell on a stealth path; the
+ * release does not test the shadow */
 static bool smooth_point_ok(const CAiPath *path, CAiMap *map, const CAiMapLoc &loc)
 {
 	CAiCell *cell = ((u32)(u16)loc.y < map->m_ny && loc.x < map->m_nx) ? map->GetCell(loc) : NULL;
 
-	if (cell != NULL && cell->m_action && map->GetCellAction(loc)->m_type == 1)
-		return false;
+	if (cell != NULL && cell->m_action)
+	{
+		u32 type = map->GetCellAction(loc)->m_type;
+
+		if (type == 4 || type == 1)
+			return false;
+	}
 
 	if ((u8)path->m_type != 2)
 		return true;
 
-	if (cell->m_shadow != 0 && CAiMap::IsWalkable(cell)) /* ELF: cell not NULL-tested here */
-		return false;
-
-	u32 soil = cell->m_soil;
+	u32 soil = cell->m_soil; /* ELF: cell not NULL-tested here */
 	return !(soil == 2 || soil == 4 || soil == 12 || soil == 5);
 }
 
 /* @socom-skeleton stub SmoothPathLeg__7CAiPathFi */
+/* release 0x194220: deviating; an action of type 4 is kept like a door (type 1); a stealth path no longer keeps shadowed cells */
 bool CAiPath::SmoothPathLeg(int leg)
 {
 	/* 0x194700: along a leg (-1: the leg being planned), from its start, each point whose
@@ -753,12 +759,13 @@ void CAiPath::UpdateTurnAngles()
 }
 
 /* @socom-skeleton stub UpdatePointFlags__7CAiPathFv */
+/* release 0x193c40: deviating; flag 4 by soil (2, 4, 5, 12) only, no longer for a shaded walkable cell */
 void CAiPath::UpdatePointFlags()
 {
 	/* 0x1940a0: in walking order, the points at a leg's goal (and the one after) get flag 2;
 	 * a point gets 1 when the cell of the point after it is an action cell, and 4 when that
-	 * cell is shaded and walkable or of soil 2, 4, 5 or 12 (ELF: the flags go on the point
-	 * before the cell's) */
+	 * cell is of soil 2, 4, 5 or 12 (ELF: the flags go on the point before the cell's). The
+	 * prototype also gave 4 for a shaded walkable cell; 0x193c40 (release) does not */
 	u32 n = m_points.size();
 
 	if (n < 3)
@@ -801,7 +808,7 @@ void CAiPath::UpdatePointFlags()
 
 		u32 soil = cell->m_soil;
 
-		if ((cell->m_shadow != 0 && CAiMap::IsWalkable(cell)) || soil == 2 || soil == 4 || soil == 12 || soil == 5)
+		if (soil == 2 || soil == 4 || soil == 12 || soil == 5)
 			prev.m_flags |= 4;
 	}
 }
@@ -869,12 +876,16 @@ void CAiPath::SetSnakeLength(unsigned int len)
 }
 
 /* @socom-skeleton stub AddSnakePoint__7CAiPathFRC9CAiMapLoc */
-void CAiPath::AddSnakePoint(const CAiMapLoc &loc)
+/* release 0x193400: deviating; a second argument: a cell met again among the first ones of the trail cuts the newer points off */
+void CAiPath::AddSnakePoint(const CAiMapLoc &loc, int lookback)
 {
 	/* 0x193930 (CZSealBody::UpdateAiMapLoc): a new cell at the front of the trail (the
 	 * oldest drops off past m_snake_len); m_length keeps the largest city-block distance
 	 * from the new cell to the oldest one; the new point's width is the walkable width
-	 * there (5 at most); the path id changes */
+	 * there (5 at most); the path id changes. 0x193400 (release): a new second argument
+	 * (guess: its name; UpdateAiMapLoc passes a static 3): when the cell is at index 1 ..
+	 * lookback of the trail (x and y), the points before it are dropped and it stays at the
+	 * front (width and path id as above, m_length untouched) */
 	if (m_snake_len == 0)
 		return;
 
@@ -886,10 +897,32 @@ void CAiPath::AddSnakePoint(const CAiMapLoc &loc)
 	p.m_unused = 0;
 	p.m_angle = 0.0f;
 
+	int found = -1;
+
+	if (n != 0 && lookback != 0)
+	{
+		u32 k = 0;
+
+		for (points::iterator i = m_points.begin(); i != m_points.end() && !((u32)lookback < k); ++i, k++)
+		{
+			if (i->m_loc.x == loc.x && i->m_loc.y == loc.y)
+			{
+				found = (int)k;
+				break;
+			}
+		}
+	}
+
 	if (n == 0)
 	{
 		m_points.reserve(m_snake_len);
 		m_points.push_back(p);
+	}
+	else if (found > 0)
+	{
+		n -= found;
+		memmove(&m_points[0], &m_points[found], n * sizeof(point));
+		m_points.resize(n);
 	}
 	else
 	{
@@ -932,29 +965,7 @@ bool CAiPath::SetPathType(CAiPath::PATH_TYPE type)
 }
 
 /* @socom-skeleton stub PassesThrough__7CAiPathFRC9CAiMapLocQ26CAiMap3DIRi */
-bool CAiPath::PassesThrough(const CAiMapLoc &loc, CAiMap::DIR dir, int)
-{
-	/* 0x1937f0 (CSealCtrlAi::LadderClimbTick): whether the path steps from the location (x, y)
-	 * on towards the start in that direction: the point after it (stored goal first) must
-	 * exist; a point on another map counts as passing. The int is not used */
-	for (points::iterator p = m_points.begin(); p != m_points.end(); ++p)
-	{
-		if (p->m_loc.x != loc.x || p->m_loc.y != loc.y)
-			continue;
-
-		points::iterator next = p + 1;
-
-		if (next == m_points.end())
-			return false;
-
-		if (next->m_loc.m_mapid != p->m_loc.m_mapid)
-			return true;
-
-		return (u8)CAiMap::GetClosestDir(p->m_loc, next->m_loc) == (u8)dir;
-	}
-
-	return false;
-}
+/* release: removed; its only caller CSealCtrlAi::LadderClimbTick was rewritten and no longer asks the path (zSeal) */
 
 /* @socom-skeleton stub PrintPath__7CAiPathCFv */
 void CAiPath::PrintPath() const
@@ -964,6 +975,30 @@ void CAiPath::PrintPath() const
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("AIPATH: path %p state %d status %d legs %u points %u", this, (int)m_state, (int)m_status, m_legcount, (u32)m_points.size());
 #endif
+}
+
+/* release 0x193150: new; guess: CAiPath::FindPoint (name sheet row 24): whether a point lies on
+ * the location's cell (x and y; the map id is not compared) and, when asked, its index from the
+ * front; caller CAiSBreach::Tick (zSeal) */
+bool CAiPath::FindPoint(const CAiMapLoc &loc, unsigned int *index) const
+{
+	if (m_points.size() == 0)
+		return false;
+
+	u32 k = 0;
+
+	for (points::const_iterator p = m_points.begin(); p != m_points.end(); ++p, k++)
+	{
+		if (p->m_loc.x == loc.x && p->m_loc.y == loc.y)
+		{
+			if (index != NULL)
+				*index = k;
+
+			return true;
+		}
+	}
+
+	return false;
 }
 
 /* @socom-skeleton stub PointInPath__7CAiPathCFRC9CAiMapLocPUi */
@@ -992,4 +1027,141 @@ bool CAiPath::PointInPath(const CAiMapLoc &loc, unsigned int *left) const
 	}
 
 	return false;
+}
+
+/* port: the closure AddAvoidPoints hands its line walks (no DWARF; names invented): the walk's
+ * start and the path's end cell, the cell found (CAiMapLoc::invalid: none yet), the distance
+ * walked before giving up */
+struct AVOID_WALK
+{
+	CAiMapLoc m_from;   /* +0x00 */
+	CAiMapLoc m_to;     /* +0x04 */
+	CAiMapLoc m_found;  /* +0x08 */
+	f32 m_max_dist;     /* +0x0c */
+};
+
+/* release 0x192f70: new; guess: _avoid_walk_cb (name sheet 2 row 264): the line walk callback
+ * of AddAvoidPoints: the walk's own start cell goes on; a cell both lines can be travelled to
+ * (from the start) and from (to the path's end) is kept as found and stops the walk; any other
+ * goes on while the distance walked is within the limit */
+static bool _avoid_walk_cb(const MAP_LINEWALK_STRUCT &walk, void *data)
+{
+	AVOID_WALK *avoid = static_cast<AVOID_WALK *>(data);
+
+	if (walk.m_loc.x == avoid->m_from.x && walk.m_loc.y == avoid->m_from.y)
+		return true;
+
+	if (walk.m_map->CanTravelLine(avoid->m_from, walk.m_loc, NULL) && walk.m_map->CanTravelLine(walk.m_loc, avoid->m_to, NULL))
+	{
+		avoid->m_found = walk.m_loc;
+		return false;
+	}
+
+	return walk.m_dist <= avoid->m_max_dist;
+}
+
+/* release 0x192e80: new; guess: CAiPath::point::point(const CAiMapLoc &) (name sheet 2 row 263):
+ * the location's map id, x and y; width, flags and the unused bits 0, the angle 0 */
+CAiPath::point::point(const CAiMapLoc &loc)
+{
+	m_loc.m_mapid = loc.m_mapid;
+	m_loc.x = loc.x;
+	m_loc.y = loc.y;
+	m_width = 0;
+	m_flags = 0;
+	m_unused = 0;
+	m_angle = 0.0f;
+}
+
+/* release 0x192870: new; guess: CAiPath::AddAvoidPoints (name sheet row 23; its arguments are
+ * guesses too): on a complete path (state 4), whose last point is dropped first when it is the
+ * cell to avoid, a side step: from `from` two lines are walked to `pos` moved 10 * width units
+ * sideways (right of the direction from `from` to the path's end, then left), and the first
+ * cell that can be travelled to from `from` and on to the path's end (_avoid_walk_cb) is added
+ * at the path's end, unless a plan runs (state 1, 2 or 3). The path id changes and the path is
+ * printed (flag 0x40) when a point was added; the result. Caller CAiSAvoid::SetAvoidGoal
+ * 0x2f9cb0 (release) (zSeal) */
+bool CAiPath::AddAvoidPoints(const CAiMapLoc &from, const CPnt3D *pos, const CAiMapLoc &avoid, int width)
+{
+	if (m_points.size() == 0 || m_state != ::PATH_STATE::COMPLETE)
+		return false;
+
+	CAiMapLoc end = m_points[m_points.size() - 1].m_loc;
+
+	if (end.x == avoid.x && end.y == avoid.y && m_points.size() != 0)
+	{
+		m_points.pop_back();
+
+		if (m_points.size() == 0) /* port: the ELF reads the point before the vector's data */
+			return false;
+
+		end = m_points[m_points.size() - 1].m_loc;
+	}
+
+	if (from.m_mapid != end.m_mapid)
+		return false;
+
+	CAiMap *map = AiMaps.GetMapByIndex(from.m_mapid);
+	CPnt3D dir;
+	CAiMap::GetDirVec(CAiMap::GetClosestDir(from, end), dir);
+	AVOID_WALK walk;
+	walk.m_from = from;
+	walk.m_to = end;
+	memcpy(&walk.m_found, CAiMapLoc::invalid, 4);
+	walk.m_max_dist = 10.0f * (f32)width;
+	CPnt3D side;
+	side.x = -dir.z;
+	side.y = 0.0f;
+	side.z = dir.x;
+	CPnt3D offset;
+	side.Scale(walk.m_max_dist, &offset);
+	CPnt3D target;
+	pos->Add(&offset, &target);
+	map->WalkLine(from, &target, _avoid_walk_cb, &walk); /* ELF: map not NULL-tested */
+	const CAiMapLoc &invalid = reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid);
+
+	if (walk.m_found.x == invalid.x && walk.m_found.y == invalid.y)
+	{
+		side.x = -side.x;
+		side.y = -side.y;
+		side.z = -side.z;
+		side.Scale(walk.m_max_dist, &offset);
+		pos->Add(&offset, &target);
+		map->WalkLine(from, &target, _avoid_walk_cb, &walk);
+	}
+
+	if (walk.m_found.x == invalid.x && walk.m_found.y == invalid.y)
+		return false;
+
+	CAiMapLoc found;
+	found.m_mapid = map->m_mapid;
+	found.x = walk.m_found.x;
+	found.y = walk.m_found.y;
+	bool added = false;
+	u8 state = (u8)m_state;
+
+	if (!(state == 2 || state == 1 || state == 3))
+	{
+		if (m_points.size() == 0)
+		{
+			m_points.push_back(point(found));
+			m_state = ::PATH_STATE::COMPLETE;
+			added = true;
+		}
+		else if (m_state == ::PATH_STATE::COMPLETE)
+		{
+			m_points.push_back(point(found));
+			added = true;
+		}
+	}
+
+	if (added)
+	{
+		m_pathId++;
+
+		if (m_flags & 0x40)
+			PrintPath();
+	}
+
+	return added;
 }

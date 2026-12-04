@@ -112,7 +112,7 @@ the header.
 
 | prototype | release | member | evidence |
 |---|---|---|---|
-| - | +0x00 | `m_timer` (new; guess: the name), f32 | Create sets 9999999 (0x4b18967f, 0x251358 (release)); TickDroppedPickups counts it; zSeal's weapon drop sets 60 (0x299ffc (release)) |
+| - | +0x00 | `m_timer` (new; guess: the name), f32 | Create sets 9999999 (0x4b18967f, 0x251358 (release)); TickPickups counts it; zSeal's weapon drop sets 60 (0x299ffc (release)) |
 | +0x00 | +0x04 | `m_node` | GetPosW 0x250460 (release) |
 | +0x04 | +0x08 | `m_data` | Destroy, CleanupAmmoPickup |
 | +0x08 | +0x0c | the type / locked / secondary bits | GetMPBomb, GetNext, Create |
@@ -171,7 +171,7 @@ Names from the name sheets (no `ok` cell is filled in yet, so all are `guess:` i
 | 0x1f1210 | `CEntity::DeleteIfInvalid(CEntity *)` (row 46), static | ent_main.cpp | an entity with `m_id == invalidId` is deleted, true |
 | 0x1f1310 / 0x1f1470 | `std::remove_if` / `std::remove_copy_if` over `list<CEntity *>` (rows 291, 47) | marks above OpenRecycler | compiler-made template instances of PurgeInvalid's call; no source of their own |
 | 0x250b80 | `CPickup::DestroyMPBombNode()` (row 48), static | pickup_main.cpp | the bomb node out of its parent and the texture sets, deleted, cleared; caller zSeal's new 0x298220 |
-| 0x250c90 | `CPickup::TickDroppedPickups(const CPnt3D *, float)` (row 49), static | pickup_main.cpp | dropped weapons and ammo boxes count `m_timer` down (not 9999999); run out: destroyed when farther than 300 from the point, else 60 more; caller CMission::Tick |
+| 0x250c90 | `CPickup::TickPickups(const CPnt3D *, float)` (name: the user's decision, row 49), static | pickup_main.cpp | dropped weapons and ammo boxes count `m_timer` down (not 9999999); run out: destroyed when farther than 300 from the point, else 60 more; caller CMission::Tick |
 | 0x250e30 | `CPickup::CleanupMPBomb()` (row 50), static | pickup_main.cpp | while `m_mpbombcleanup` is set: DestroyMPBombNode, then the switch cleared; callers CMission::Tick, ftsNetworkGameUninit |
 
 Removed: `CTarget::Update` 0x1ef980, inlined (the removed mark says so). Its body stays in the
@@ -239,7 +239,7 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   zInput, 2026-11-29 (stage4-zInput.md): the call marked with the function, the jump through
   TeleportTo, the position read through GetPosW (the cache).
 - **Apps/FTS and zFTS** (CMission::Tick, ftsNetworkGameUninit, CMPExitState::Tick in the
-  release): the calls of TickDroppedPickups, CleanupMPBomb and PurgeInvalid.
+  release): the calls of TickPickups, CleanupMPBomb and PurgeInvalid.
 - Every reader of an entity position: GetPosW now returns the cache, refreshed in the release at
   four places: after PostTick (PostTickAll's second loop), at the end of both TeleportTo, in
   CZSealBody::DetachBody and in CRemoteCtrl::PreTick after their SetPosition (a scan of every slot
@@ -253,7 +253,7 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   translation: between a move and the next post-tick (and for a new entity before either, when it
   is 0, 0, 0) every reader sees the old value. The release's behaviour.
 - Dropped weapons (60 s, from zSeal once it follows) and ammo boxes expire far from the point
-  CMission::Tick passes, once Apps/FTS calls TickDroppedPickups; until then nothing expires.
+  CMission::Tick passes, once Apps/FTS calls TickPickups; until then nothing expires.
 - Three target lists are sorted per frame (was two), and the round robin's window covers short
   lists differently (the reversed CRobin test).
 - An ammo box now goes when no entry has rounds left (was: when no entry had a weapon and ammo).

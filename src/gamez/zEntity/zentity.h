@@ -336,7 +336,7 @@ public:
 	/* DWARF (database.cpp) 28 bytes; the ELF's callers (TickPickups, PickupObject, the HUD) read
 	 * the members directly. The offsets are the prototype's; the release's CPickup is 32 bytes
 	 * (Create's new, 0x251238 (release)): every member is 4 further on */
-	f32 m_timer; /* release: new member at +0x0; 9999999 from Create (0x251358 (release)), the "never" value: TickDroppedPickups counts it down for dropped weapons and ammo boxes unless it holds that value, and destroys the pickup when it ran out and no point is within 300 (else 60 more). guess: the name */
+	f32 m_timer; /* release: new member at +0x0; 9999999 from Create (0x251358 (release)), the "never" value: TickPickups counts it down for dropped weapons and ammo boxes unless it holds that value, and destroys the pickup when it ran out and no point is within 300 (else 60 more). guess: the name */
 	zdb::CNode* m_node; /* +0x00 the model in the world (the dropped weapon, the ammo box); release: moved to +0x04 */
 	void* m_data; /* +0x04 type 8: the weapon (CZFTSWeapon), 9: a CZAmmoPickupInstance, 1: the projectile; release: moved to +0x08 */
 	u32 m_type : 7; /* +0x08 PU_TYPE; release: the bits moved to +0x0c */
@@ -378,7 +378,7 @@ public:
 	CPnt3D * GetPosW() const;
 	unsigned short GetPickupNetEntityID();
 	static void DestroyMPBombNode(); /* 0x250b80 (release), new */
-	static void TickDroppedPickups(const CPnt3D *, float); /* 0x250c90 (release), new: static, a0 the point, $f12 the time */
+	static void TickPickups(const CPnt3D *, float); /* 0x250c90 (release), new: static, a0 the point, $f12 the time */
 	static void CleanupMPBomb(); /* 0x250e30 (release), new */
 	static int bit_count;
 	static unsigned char m_isOpen;

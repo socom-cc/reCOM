@@ -680,7 +680,7 @@ void C2DOrderItem::Tick(float dT)
 }
 
 /* @socom-skeleton stub RefreshContext__10OrdersMenuFP9CMD_TABLE */
-/* release 0x17a4a0: deviating; the vote list only for CMD_VOTE_OFF, its entries "<name> - OFF / ON" with a vote or rescind explanation (the vote lookup waits for zFTS); line tags 289; data new 0x460518, 0x460520, 0x460530, 0x460558, 0x460560 (release), removed "Cast vote on this player" 0x448cc0 */
+/* release 0x17a4a0: deviating; the vote list only for CMD_VOTE_OFF, its entries "<name> - OFF / ON" with a vote or rescind explanation (the vote from zFTS's CZPersonaState::GetVote); line tags 289; data new 0x460518, 0x460520, 0x460530, 0x460558, 0x460560 (release), removed "Cast vote on this player" 0x448cc0 */
 void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 {
 	/* 0x17b000: the order's context (third) column, rebuilt from the world: LASETARGET the
@@ -898,8 +898,9 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 		 * 0x17a4a0 (release): only CMD_VOTE_OFF; each entry reads "<name> - OFF" with "VOTE
 		 * THIS PLAYER OUT", or, when the player's persona has voted against it already,
 		 * "<name> - ON" with "RESCIND VOTE AGAINST THIS PLAYER"; the name is cut to 9
-		 * characters. The vote lookup is CZPersonaState::GetVote (0x20b140 (release), zFTS,
-		 * not written yet): "no vote" stands in. The two 64-byte buffers start as copies of
+		 * characters. The vote lookup is CZPersonaState::GetVote (0x20b140 (release), zFTS;
+		 * guess: the name, new-function-names-2.md row 306) of the seal's client (0x17afd0
+		 * (release)). The two 64-byte buffers start as copies of
 		 * zeroed templates 0x4a1e90 / 0x4a1ed0 (release, .bss) */
 		CZSealBody *me = ftsGetPlayer();
 		int count = 0;
@@ -936,7 +937,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 			char line[64] = {};
 			/* release 0x4a1ed0: new; the zeroed template of the cut name (64 bytes, .bss) */
 			char name[64] = {};
-			bool voted = false; /* port: stand-in for CZPersonaState::GetVote (above) */
+			bool voted = CZPersonaState::GetVote(seal->m_ClientIndex) != 0; /* 0x17afd0 (release) */
 			sprintf(name, "%s", seal->m_display_name);
 			name[9] = '\0';
 
@@ -2573,7 +2574,7 @@ void OrdersMenu::AllCollapse(bool given)
 }
 
 /* @socom-skeleton stub ScrollForward__10OrdersMenuFv */
-/* release 0x174300: deviating; only CMD_VOTE_OFF is a vote, sent as a toggle of the chosen player's vote (the persona lookup waits for zFTS) */
+/* release 0x174300: deviating; only CMD_VOTE_OFF is a vote, sent as a toggle of the chosen player's vote (zFTS's CZPersonaState::GetVote) */
 unsigned char OrdersMenu::ScrollForward()
 {
 	/* 0x175420: step right. The context column, an order without one, or a taunt (a random
@@ -2662,8 +2663,7 @@ unsigned char OrdersMenu::ScrollForward()
 				 * 0x1745d0 (release): only CMD_VOTE_OFF is a vote, and it toggles: the vote
 				 * sent is whether the chosen player's persona has no vote yet
 				 * (!CZPersonaState::GetVote(voted +0xee8 (release)), 0x20b140 (release),
-				 * zFTS's new function, guess: the name, new-function-names-2.md row 306), not
-				 * written yet: the prototype's true stands in */
+				 * zFTS's new function, guess: the name, new-function-names-2.md row 306) */
 				CZSealBody *me = ftsGetPlayer();
 				const char *name = m_submenu != NULL ? (const char *)m_submenu->m_data : NULL;
 
@@ -2674,7 +2674,7 @@ unsigned char OrdersMenu::ScrollForward()
 					if (e != NULL)
 					{
 						CZSealBody *voted = (u8)e->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(e) : NULL;
-						SendVoteMessage((int)me->m_id, (int)voted->m_id, true);
+						SendVoteMessage((int)me->m_id, (int)voted->m_id, !CZPersonaState::GetVote(voted->m_ClientIndex)); /* 0x174674 (release) */
 					}
 				}
 			}

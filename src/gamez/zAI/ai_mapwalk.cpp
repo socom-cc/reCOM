@@ -43,6 +43,7 @@
 #include <math.h> /* sqrtf */
 #include <string.h>
 #include <list>
+#include "gamez/zSeal/zseal.h" /* class ai (ai::_interp<CPnt3D>) */
 /* @socom-skeleton decl forward */
 class MAP_FLOODFILL_STRUCT;
 class MAP_FOREACH_STRUCT;
@@ -57,6 +58,21 @@ struct MAP_TILE_STRUCT
 	u32 m_flags;  /* +0x4 4 soil (1 every cell, 2 steep cells too), 8 boundary, 0x10 shadow */
 	u8 m_changed; /* +0x8 */
 };
+
+/* release 0x1a9a80: new; guess: ai::_interp<CPnt3D> (name sheet row 22; the CPnt3D instance of
+ * ai::_interp, whose float instance 0x26c870 the release dropped): a * (1 - t) + b * t (Scale,
+ * Scale, Add), written to out and returned; caller the new 0x1a53f0 (release) (no owner) */
+template <> CPnt3D &ai::_interp<CPnt3D>(const CPnt3D &a, const CPnt3D &b, float t, CPnt3D &out)
+{
+	CPnt3D bt;
+	b.Scale(t, &bt);
+	CPnt3D at;
+	a.Scale(1.0f - t, &at);
+	CPnt3D sum;
+	at.Add(&bt, &sum);
+	out = sum;
+	return out;
+}
 
 /* port: inline in GetLocationWidth (four times): a walkable cell at (x, y) of this map */
 static bool walkable_at(CAiMap *map, int x, int y)
@@ -108,19 +124,20 @@ int CAiMap::GetLocationWidth(const CAiMapLoc &loc, int max)
 }
 
 /* @socom-skeleton stub _TravelLineCallback__FRC19MAP_LINEWALK_STRUCTPv */
+/* release 0x1a9190: deviating; the altitude step read from m_alt_quant (+0xb4) */
 bool _TravelLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 {
 	/* 0x1a84c0: a walkable cell, and on soil 11 not higher than the cell before; the first
-	 * cell that fails is stored at data (a CAiMapLoc *, may be NULL) */
+	 * cell that fails is stored at data (a CAiMapLoc *, may be NULL). 0x1a9190 (release): the
+	 * map's m_alt_quant for the step the prototype computed from the bounding box */
 	CAiCell *cell = walk.m_cell;
 	bool ok = CAiMap::IsWalkable(cell);
 
 	if (ok && cell->m_soil == 11 && walk.m_prev != cell && walk.m_prev != NULL)
 	{
-		const AIMAP_PARAMS *map = walk.m_map;
-		f32 scale = (map->m_bbox.m_max.y - map->m_bbox.m_min.y) * 0.000976563f;
-		f32 prev = map->m_bbox.m_min.y + scale * (f32)walk.m_prev->m_altitude;
-		f32 here = map->m_bbox.m_min.y + scale * (f32)cell->m_altitude;
+		const CAiMap *map = walk.m_map;
+		f32 prev = map->m_bbox.m_min.y + map->m_alt_quant * (f32)walk.m_prev->m_altitude;
+		f32 here = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude;
 
 		if (!(here <= prev))
 			ok = false;
@@ -146,42 +163,57 @@ bool _SeeLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 	return open;
 }
 
+/* port: the visibility walk record of ComputeLineVisibility and _VisLineCallback (no DWARF;
+ * names invented). The prototype's held the cover and the first and last cells' shadows; the
+ * release's (0x1a8f20, 0x1a8fe0 (release)) the cover and a blocked flag (+4, a byte) */
+struct VisLineRecord
+{
+	f32 m_cover;
+	u8 m_blocked;
+};
+
 /* @socom-skeleton stub _VisLineCallback__FRC19MAP_LINEWALK_STRUCTPv */
+/* release 0x1a8fe0: deviating; cover counts only past 30 units, the densities 0.3 / 0.5 / 0.98, a blocking cell (soil 0, 8, 10) is flagged; no shadows */
 bool _VisLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 {
 	/* 0x1a8360 (CAiMap::ComputeLineVisibility): each cell's cover adds up (grass soil 12
 	 * 0.1, brush 4 0.22, forest 5 0.4); the first and the last cell's shadow are kept; the
-	 * walk goes on while the cover is below 1. data: the visibility walk record (no DWARF;
-	 * cover, first shadow (-1: none yet), last shadow). */
+	 * walk goes on while the cover is below 1. 0x1a8fe0 (release): a cell of soil 0, 8 or 10
+	 * sets the record's blocked flag (the walk goes on); cover is added only past 30 units of
+	 * the line (m_dist), at grass 0.3, brush 0.5 and forest 0.98; no shadows are kept */
 	/* @socom-skeleton stub grass_density$789 */
-	static float grass_density = 0.100000002f /* 0x3dcccccd */;
+	/* release: removed; 0x4757b4 grass_density$789 (0.1) and its guard 0x4757b8: the release's grass density is a new static */
+	/* release 0x48d3d4: new; guess: grass_density (0.3), its guard 0x48d3d8 */
+	static float grass_density = 0.300000012f /* 0x3e99999a */;
 	/* @socom-skeleton stub brush_density$792 */
-	static float brush_density = 0.22f;
+	/* release: removed; 0x4757bc brush_density$792 (0.22) and its guard 0x4757c0: a new static in the release */
+	/* release 0x48d3dc: new; guess: brush_density (0.5), its guard 0x48d3e0 */
+	static float brush_density = 0.5f;
 	/* @socom-skeleton stub forest_density$795 */
-	static float forest_density = 0.400000006f /* 0x3ecccccd */;
-	struct Vis
-	{
-		f32 m_cover;
-		s32 m_first_shadow;
-		s32 m_last_shadow;
-	} *vis = static_cast<Vis *>(data);
+	/* release: removed; 0x4757c4 forest_density$795 (0.4) and its guard 0x4757c8: a new static in the release */
+	/* release 0x48d3e4: new; guess: forest_density (0.98), its guard 0x48d3e8 */
+	static float forest_density = 0.980000019f /* 0x3f7ae148 */;
+	/* release 0x48d3ec: new; guess: the name; the distance (30) before cover counts, its guard 0x48d3f0 */
+	static float clear_distance = 30.0f;
+	VisLineRecord *vis = static_cast<VisLineRecord *>(data);
 	u32 soil = walk.m_cell->m_soil;
 	f32 cover = 0.0f;
 
-	if (soil == 12)
-		cover = grass_density;
-	else if (soil == 4)
-		cover = brush_density;
-	else if (soil == 5)
-		cover = forest_density;
+	if (soil == 0 || soil == 8 || soil == 10)
+		vis->m_blocked = 1;
 
-	vis->m_cover += cover;
-	s32 shadow = walk.m_cell->m_shadow;
+	if (!(walk.m_dist <= clear_distance))
+	{
+		if (soil == 12)
+			cover = grass_density;
+		else if (soil == 4)
+			cover = brush_density;
+		else if (soil == 5)
+			cover = forest_density;
 
-	if (vis->m_first_shadow == -1)
-		vis->m_first_shadow = shadow;
+		vis->m_cover += cover;
+	}
 
-	vis->m_last_shadow = shadow;
 	return vis->m_cover < 1.0f;
 }
 
@@ -207,31 +239,46 @@ bool CAiMap::CanSeeLine(const CAiMapLoc &from, const CPnt3D *to, CAiMapLoc *bloc
 }
 
 /* @socom-skeleton stub ComputeLineVisibility__6CAiMapFRC9CAiMapLocRC9CAiMapLoc */
-float CAiMap::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to)
+/* release 0x1a8f20: deviating; a third argument (a bool): without it a blocked line gives 0; no shadow scaling (shadow_scale 0x4390f0 gone) */
+float CAiMap::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, bool ignore_blocked)
 {
 	/* 0x1a8280 (CAiMaps::ComputeLineVisibility; CSealCtrl::ComputeVisibility for crouched or
 	 * prone targets): 1 - the cover along the line (saturated 0..1), scaled by the shadow
-	 * step from the first to the last cell (a darker end: 0.9, 0.5, 0.33). ELF quirk kept:
-	 * the step is not bounded (the table has four entries). */
+	 * step from the first to the last cell. 0x1a8f20 (release): no shadow step; a line over
+	 * a blocking cell gives 0 unless the new third argument is set (guess: its name;
+	 * CSealCtrl::ComputeVisibility passes 1, CSealCtrlAi::HandleEvent 0) */
 	/* @socom-skeleton stub shadow_scale$821 */
-	static const f32 shadow_scale[4] = {1.0f, 0.9f, 0.5f, 0.330000014f /* 0x3ea8f5c3 */};
-	struct Vis
-	{
-		f32 m_cover;
-		s32 m_first_shadow;
-		s32 m_last_shadow;
-	} vis;
+	/* release: removed; 0x4390f0 shadow_scale$821, with the shadow step */
+	VisLineRecord vis;
 	vis.m_cover = 0.0f;
-	vis.m_first_shadow = -1;
-	vis.m_last_shadow = -1;
+	vis.m_blocked = 0;
+	WalkLine(from, to, _VisLineCallback, &vis);
+	f32 v = vis.m_cover;
+	saturate<f32>(v, 0.0f, 1.0f); /* the limits @822, @823 */
+	v = 1.0f - v;
+
+	if (!ignore_blocked && vis.m_blocked)
+		v = 0.0f;
+
+	return v;
+}
+
+/* release 0x1a8e90: new; guess: name sheet row 21; its saturate limits 0x48c810 (in @823's row 0x48c80c) and 0x48c814 (new) (release)
+ * CAiMap::ComputeLineVisibility(const CAiMapLoc &, const CPnt3D *, bool): as the CAiMapLoc
+ * overload above, the line walked to a point (WalkLine 0x1a7510 (release)); called twice by
+ * CAiMaps::ComputeLineVisibility's cross-map part */
+float CAiMap::ComputeLineVisibility(const CAiMapLoc &from, const CPnt3D *to, bool ignore_blocked)
+{
+	VisLineRecord vis;
+	vis.m_cover = 0.0f;
+	vis.m_blocked = 0;
 	WalkLine(from, to, _VisLineCallback, &vis);
 	f32 v = vis.m_cover;
 	saturate<f32>(v, 0.0f, 1.0f);
 	v = 1.0f - v;
-	s32 step = vis.m_last_shadow - vis.m_first_shadow;
 
-	if (step > 0)
-		v *= shadow_scale[step];
+	if (!ignore_blocked && vis.m_blocked)
+		v = 0.0f;
 
 	return v;
 }
@@ -246,8 +293,10 @@ bool CAiMap::GetCellPos(const CAiMapLoc &loc, CPnt3D &out)
 	out.x = m_bbox.m_min.x + ((f32)loc.x * m_dx + 0.5f * m_dx);
 	out.z = m_bbox.m_min.z + ((f32)loc.y * m_dy + 0.5f * m_dy);
 
+	/* the release reads the map's altitude step m_alt_quant (+0xb4, set by Read); the
+	 * prototype computed 0.000976563 * (max.y - min.y) */
 	if (cell != NULL)
-		out.y = m_bbox.m_min.y + (0.000976563f * (m_bbox.m_max.y - m_bbox.m_min.y)) * (f32)cell->m_altitude;
+		out.y = m_bbox.m_min.y + m_alt_quant * (f32)cell->m_altitude;
 	else
 		out.y = 0.0f;
 
@@ -272,7 +321,10 @@ bool CAiMap::GetCellPos(const CAiMapLoc &loc, CPnt3D &out)
  * vftoi0 of (p - bbox min) * idx/idy, map id 0); each new cell goes to the callback (m_dist =
  * t * length, m_prev the cell before). It fails when a point leaves the bounds, the map or its
  * row, or the callback answers 0; the end point (t = 1) is offered last (only its bounds are
- * tested: outside them the previous cell stands). Returns the callback's last answer. */
+ * tested: outside them the previous cell stands). Returns the callback's last answer.
+ * The release (0x1a7510, 0x1a8090 (release)) fails on a cell GetCell gives as NULL, and ends
+ * the walk with the last answer, without a callback, for an end point off the bounds, the grid
+ * or its row. */
 static bool walk_line(CAiMap *map, MAP_LINEWALK_STRUCT &walk, const CPnt3D &p0, const CPnt3D &p1, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
 {
 	CPnt3D d;
@@ -311,7 +363,7 @@ static bool walk_line(CAiMap *map, MAP_LINEWALK_STRUCT &walk, const CPnt3D &p0, 
 			walk.m_dist = t * length;
 			walk.m_cell = map->GetCell(loc);
 			walk.m_loc = loc;
-			ok = callback(walk, data);
+			ok = walk.m_cell != NULL ? callback(walk, data) : false;
 		}
 
 		t += step;
@@ -324,12 +376,20 @@ static bool walk_line(CAiMap *map, MAP_LINEWALK_STRUCT &walk, const CPnt3D &p0, 
 	f32 px = p0.x * (1.0f - t) + p1.x * t;
 	f32 pz = p0.z * (1.0f - t) + p1.z * t;
 
-	if (!(px < map->m_bbox.m_min.x) && px <= map->m_bbox.m_max.x && !(pz < map->m_bbox.m_min.z) && pz <= map->m_bbox.m_max.z)
-	{
-		loc.x = (s32)((px - map->m_bbox.m_min.x) * map->m_idx);
-		loc.y = (s32)((pz - map->m_bbox.m_min.z) * map->m_idy);
-		loc.m_mapid = 0;
-	}
+	if (px < map->m_bbox.m_min.x || !(px <= map->m_bbox.m_max.x) || pz < map->m_bbox.m_min.z || !(pz <= map->m_bbox.m_max.z))
+		return ok;
+
+	loc.x = (s32)((px - map->m_bbox.m_min.x) * map->m_idx);
+	loc.y = (s32)((pz - map->m_bbox.m_min.z) * map->m_idy);
+	loc.m_mapid = 0;
+
+	if (!((u32)(u16)loc.y < map->m_ny && loc.x < map->m_nx))
+		return ok;
+
+	const CAiMap::scanline &row = map->m_scanlines[loc.y];
+
+	if (!(loc.x >= row.m_start && loc.x < row.m_end))
+		return ok;
 
 	if (loc.x == walk.m_loc.x && loc.y == walk.m_loc.y)
 		return ok;
@@ -338,10 +398,11 @@ static bool walk_line(CAiMap *map, MAP_LINEWALK_STRUCT &walk, const CPnt3D &p0, 
 	walk.m_dist = t * length;
 	walk.m_cell = map->GetCell(loc);
 	walk.m_loc = loc;
-	return callback(walk, data);
+	return walk.m_cell != NULL ? callback(walk, data) : false;
 }
 
 /* @socom-skeleton stub WalkLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocPFRC19MAP_LINEWALK_STRUCTPv_bPv */
+/* release 0x1a8090: deviating; a NULL cell fails the walk, an end point off the bounds, grid or row ends it without a callback; the cell positions use m_alt_quant */
 bool CAiMap::WalkLine(const CAiMapLoc &from, const CAiMapLoc &to, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
 {
 	/* 0x1a7570: the line between the two cells' positions (GetCellPos: an action cell's
@@ -364,6 +425,7 @@ bool CAiMap::WalkLine(const CAiMapLoc &from, const CAiMapLoc &to, bool (*callbac
 }
 
 /* @socom-skeleton stub WalkLine__6CAiMapFRC9CAiMapLocPC6CPnt3DPFRC19MAP_LINEWALK_STRUCTPv_bPv */
+/* release 0x1a7510: deviating; as WalkLine 0x1a8090 (release): a NULL cell fails, an end point off the bounds, grid or row ends without a callback; m_alt_quant */
 bool CAiMap::WalkLine(const CAiMapLoc &from, const CPnt3D *to, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
 {
 	/* 0x1a6b00: the line from the cell's position to a point (m_end invalid).
@@ -660,14 +722,18 @@ unsigned char CAiMap::Tile(const CAiMap::region *region, unsigned int value, uns
 }
 
 /* @socom-skeleton stub CountMapVisDir__6CAiMapFRC9CAiMapLocPiP9CAiMapLoci */
+/* release 0x1a5fb0: deviating; a cell more than 15 units above the start cell (its altitude steps times m_alt_quant) ends the view */
 void CAiMap::CountMapVisDir(const CAiMapLoc &loc, int *counts, CAiMapLoc *ends, int depth)
 {
 	/* 0x1a56d0: per direction the cells seen from loc (not soil 0, 8 or 10) up to depth and
 	 * the last one; leaving the map counts as fully open on a map other than the first
-	 * (another floor). port: void (the ELF returns 1, no caller reads it) */
+	 * (another floor). 0x1a5fb0 (release): a cell whose altitude lies more than 15 units
+	 * above the start cell's (the difference of the 10-bit altitudes times m_alt_quant) ends
+	 * the direction too. port: void (the ELF returns 1, no caller reads it) */
 	for (u32 d = 0; d < 8; d++)
 	{
 		ends[d] = loc;
+		CAiCell *start = GetCell(loc); /* ELF: not NULL-tested (port: altitude 0 then) */
 		counts[d] = 0;
 
 		for (int i = 0; i < depth; i++)
@@ -684,6 +750,11 @@ void CAiMap::CountMapVisDir(const CAiMapLoc &loc, int *counts, CAiMapLoc *ends, 
 			}
 
 			if (cell->m_soil == 0 || cell->m_soil == 8 || cell->m_soil == 10)
+				break;
+
+			s32 rise = (s32)cell->m_altitude - (s32)(start != NULL ? start->m_altitude : 0);
+
+			if (rise > 0 && !((f32)rise * m_alt_quant <= 15.0f))
 				break;
 
 			ends[d] = next;

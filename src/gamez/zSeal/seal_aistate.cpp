@@ -284,10 +284,8 @@ void CAiState::Signal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 	if (ctrl != NULL)
 	{
 		ctrl->ClearGoal((GOAL_TYPE)0);
-		u32 rec[2];
-		rec[0] = (u8)ctrl->GetAiStateEnum();
-		rec[1] = (u8)signal;
-		ctrl->PutAiLog(5, 8, rec);
+		/* port: compile-only (zAI stage 4): the AI log record (type 5) is deleted: the release
+		 * has no AI log (zSeal owes the mark) */
 	}
 
 	switch ((s32)signal)
@@ -776,8 +774,25 @@ bool CAiSAvoid::Tick(float, CSealCtrlAi *ai)
 	CPnt3D away;
 	body->GetPosW()->SubXZ(other->GetPosW(), &away);
 	CPnt3D step;
+	/* port: compile-only (zAI stage 4): CAi::GetToRightXZ is removed in the release, which
+	 * rewrote this Tick (zSeal owes it); its prototype body inline: the other's x/z velocity,
+	 * normalized (a zero length leaves step as it was), turned right to (-z, 0, x) */
+	const CPnt3D &vel = other->m_velW;
+	f32 len = sqrtf(vel.x * vel.x + vel.z * vel.z);
 
-	if (CAi::GetToRightXZ(&other->m_velW, &step, true) <= 0.0500000008f /* 0x3d4ccccd */)
+	if (!(0.0f == len))
+	{
+		step.x = vel.x * (1.0f / len);
+		step.y = vel.y;
+		step.z = vel.z * (1.0f / len);
+	}
+
+	step.y = step.x;
+	step.x = -step.z;
+	step.z = step.y;
+	step.y = 0.0f;
+
+	if (len <= 0.0500000008f /* 0x3d4ccccd */)
 	{
 		static_cast<const CPnt3D &>(away).Normalize(&step); /* Normalize__6CPnt3DCFP6CPnt3D */
 		step.Scale(AVOID_BUFFER, &step);

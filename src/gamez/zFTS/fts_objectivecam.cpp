@@ -24,6 +24,7 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub __ct__20CMissionObjectiveCamFv */
+/* release 0x20e830: deviating; the bonus bit (bit 4) and the nav point mask (+0x50) cleared too; m_unused 27 bits */
 CMissionObjectiveCam::CMissionObjectiveCam()
 {
 	/* 0x20acb0: strings and valves cleared, all four flags off, the line vector empty (the
@@ -31,6 +32,8 @@ CMissionObjectiveCam::CMissionObjectiveCam()
 	m_szDisplayValveName = NULL;
 	m_pDisplayValve = NULL;
 	m_isCompass = 0;
+	m_isBonus = 0; /* 0x20e884 (release) */
+	m_navFlags = 0; /* 0x20e8bc (release) */
 	m_valvename = NULL;
 	m_valve = NULL;
 	m_invalidvalvename = NULL;
@@ -43,29 +46,47 @@ CMissionObjectiveCam::CMissionObjectiveCam()
 }
 
 /* @socom-skeleton stub __dt__20CMissionObjectiveCamFv */
+/* release 0x20e710: deviating; the _free line tags 78-81 (were 52-55) */
 CMissionObjectiveCam::~CMissionObjectiveCam()
 {
 	/* 0x20ab90: the map text and the three valve names are freed, the line vector (+0x44)
 	 * released (its member destructor), then the CMissionCam part */
 	if (m_maptext != NULL)
-		_free(m_maptext, "fts_objectivecam.cpp", 52);
+		_free(m_maptext, "fts_objectivecam.cpp", 78); /* prototype 52 */
 
 	m_maptext = NULL;
 
 	if (m_valvename != NULL)
-		_free(m_valvename, "fts_objectivecam.cpp", 53);
+		_free(m_valvename, "fts_objectivecam.cpp", 79); /* prototype 53 */
 
 	m_valvename = NULL;
 
 	if (m_invalidvalvename != NULL)
-		_free(m_invalidvalvename, "fts_objectivecam.cpp", 54);
+		_free(m_invalidvalvename, "fts_objectivecam.cpp", 80); /* prototype 54 */
 
 	m_invalidvalvename = NULL;
 
 	if (m_szDisplayValveName != NULL)
-		_free(m_szDisplayValveName, "fts_objectivecam.cpp", 55);
+		_free(m_szDisplayValveName, "fts_objectivecam.cpp", 81); /* prototype 55 */
 
 	m_szDisplayValveName = NULL;
+}
+
+/* release 0x20e6a0: new; name: the user's decision, row 63 */
+void CMissionObjectiveCam::AddFlag(const char *text)
+{
+	/* (LoadObjectiveCams, each NAV_POINTS string): the bit of the text's first letter, a-z
+	 * or A-Z (bit 0 for a), is set in m_navFlags; anything else is ignored. Name: the
+	 * user's decision, row 63 */
+	if (text == NULL)
+		return;
+
+	s32 letter = (s8)text[0];
+
+	if (letter >= 'a' && letter <= 'z')
+		m_navFlags |= 1u << (letter - 'a');
+	else if (letter >= 'A' && letter <= 'Z')
+		m_navFlags |= 1u << (letter - 'A');
 }
 
 /* @socom-skeleton stub IsAvailable__20CMissionObjectiveCamCFv */
@@ -88,6 +109,7 @@ unsigned char CMissionObjectiveCam::IsAvailable() const
 }
 
 /* @socom-skeleton stub Set__20CMissionObjectiveCamFPCcPCcPCcPCcPCcPCcPCcPCcPCcPCcPC5PNT2D */
+/* release 0x20e370: deviating; the _free line tags 78-81 (were 52-55) and the _strdup line tags 111, 114, 117 (were 83, 86, 89) */
 void CMissionObjectiveCam::Set(const char *identifier, const char *name, const char *description, const char *description2, const char *description3, const char *animation, const char *music, const char *valve, const char *invalid_valve, const char *display_valve, const PNT2D *pos)
 {
 	/* 0x20a960: the camera part, then copies of the valve names and the three valves (type
@@ -96,35 +118,35 @@ void CMissionObjectiveCam::Set(const char *identifier, const char *name, const c
 	CMissionCam::Set(identifier, name, description, description2, description3, animation, music);
 
 	if (m_maptext != NULL)
-		_free(m_maptext, "fts_objectivecam.cpp", 52);
+		_free(m_maptext, "fts_objectivecam.cpp", 78); /* prototype 52 */
 
 	m_maptext = NULL;
 
 	if (m_valvename != NULL)
-		_free(m_valvename, "fts_objectivecam.cpp", 53);
+		_free(m_valvename, "fts_objectivecam.cpp", 79); /* prototype 53 */
 
 	m_valvename = NULL;
 
 	if (m_invalidvalvename != NULL)
-		_free(m_invalidvalvename, "fts_objectivecam.cpp", 54);
+		_free(m_invalidvalvename, "fts_objectivecam.cpp", 80); /* prototype 54 */
 
 	m_invalidvalvename = NULL;
 
 	if (m_szDisplayValveName != NULL)
-		_free(m_szDisplayValveName, "fts_objectivecam.cpp", 55);
+		_free(m_szDisplayValveName, "fts_objectivecam.cpp", 81); /* prototype 55 */
 
 	m_szDisplayValveName = NULL;
 	m_vecLines.clear();
 	std::vector<u32>().swap(m_vecLines); /* 0x20aa08: cleared, then swapped with an empty vector (the buffer freed) */
 
 	if (valve != NULL)
-		m_valvename = _strdup(valve, "fts_objectivecam.cpp", 83);
+		m_valvename = _strdup(valve, "fts_objectivecam.cpp", 111); /* prototype 83 */
 
 	if (invalid_valve != NULL)
-		m_invalidvalvename = _strdup(invalid_valve, "fts_objectivecam.cpp", 86);
+		m_invalidvalvename = _strdup(invalid_valve, "fts_objectivecam.cpp", 114); /* prototype 86 */
 
 	if (display_valve != NULL)
-		m_szDisplayValveName = _strdup(display_valve, "fts_objectivecam.cpp", 89);
+		m_szDisplayValveName = _strdup(display_valve, "fts_objectivecam.cpp", 117); /* prototype 89 */
 
 	if (m_valvename != NULL)
 		m_valve = CValve::Create(m_valvename, (VALVE_TYPE)2);

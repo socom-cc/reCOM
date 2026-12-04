@@ -200,28 +200,39 @@ static CAiCell *map_cell_at(CAiMap *map, const CPnt3D *pos, CAiMapLoc &loc)
 	return map->GetCell(loc);
 }
 
-/* inline: a cell's altitude (10 bits over the map's height range) */
+/* inline: a cell's altitude (10 bits over the map's height range). The release reads the
+ * map's altitude step m_alt_quant (+0xb4, set by Read); the prototype computed
+ * (max.y - min.y) * 0.000976563 at each use */
 static f32 cell_altitude(const CAiMap *map, const CAiCell *cell)
 {
-	return map->m_bbox.m_min.y + (map->m_bbox.m_max.y - map->m_bbox.m_min.y) * 0.000976563f * (f32)cell->m_altitude;
+	return map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude;
 }
 
 /* @socom-skeleton stub GetLocation__7CAiMapsFPC6CPnt3DR9CAiMapLoc */
+/* release 0x19c9b0: deviating; soil 10 is skipped only under the first map's m_mes bit; a match within 0.5 must be walkable; a walkable cell on a later floor wins with 0.5 more; m_alt_quant */
 bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 {
 	/* @socom-skeleton stub floorTolerance$1168 */
 	static float floorTolerance = -10.0f;
+	/* release 0x48d378: new; guess: the name; the height tolerance 0.5 of a match, its guard 0x48d37c; the zero literals 0x48c7e0, 0x48c7e4 (new) and the prototype's zero 0x474d4c (@1198, removed) of the tests
+	 * (the prototype compared with the literal 0.5 inline) */
+	static float heightTolerance = 0.5f;
 
 	/* 0x19c9b0: the cell under a position: the first map (in set order) whose bounds hold it
 	 * in x/z with a cell there that is not soil 10. A height within half a unit of that cell's
 	 * altitude settles it; else, when the set's first map has the cell's m_mes bit set, the
-	 * later maps are tried too and the
-	 * one whose cell lies closest below (no more than 10 above) the position wins. */
+	 * later maps are tried too and the one whose cell lies closest below (no more than 10
+	 * above) the position wins. 0x19c9b0 (release): soil 10 is skipped only once the first
+	 * map's cell has the m_mes bit (the later floors always skip it); the half-unit match
+	 * needs a walkable cell (_close_enough with the new static 0.5; its zero 0x48c7dc
+	 * (release)); on the later floors a walkable cell replaces an unwalkable best within
+	 * 0.5 + |diff| (the zeros 0x48c7e0, 0x48c7e4 (release), new), any other within |diff| */
 	if (size() == 0)
 		return false;
 
 	bool found = false;
 	bool more = false;
+	bool walkable = false;
 	CAiMapLoc best;
 	f32 diff = 0.0f;
 	u32 index = 0;
@@ -239,15 +250,16 @@ bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 		if (index == 0)
 			more = cell->m_mes != 0; /* 0x19ccb4: bit 5 of the third byte (m_mes), not the byte */
 
-		if (cell->m_soil == 10)
+		if (more && cell->m_soil == 10)
 			continue;
 
 		found = true;
 		best = loc;
 		best.m_mapid = index;
 		diff = pos->y - cell_altitude(map, cell);
+		walkable = CAiMap::IsWalkable(cell);
 
-		if (diff < 0.5f && diff > -0.5f)
+		if (walkable && _close_enough(diff, 0.0f, heightTolerance))
 			break;
 
 		if (!more)
@@ -270,11 +282,15 @@ bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 			if (d <= floorTolerance)
 				continue;
 
-			if (d - 0.0f <= fabsf(diff) && 0.0f - d <= fabsf(diff)) /* _close_enough<f>(d, 0, |diff|) */
+			bool w = CAiMap::IsWalkable(cell);
+			bool closer = w && !walkable ? _close_enough(d, 0.0f, 0.5f + fabsf(diff)) : _close_enough(d, 0.0f, fabsf(diff));
+
+			if (closer)
 			{
-				diff = d;
 				best = loc;
 				best.m_mapid = index;
+				diff = d;
+				walkable = w;
 			}
 		}
 
@@ -418,6 +434,7 @@ CAiCell * CAiMaps::GetCell(const CAiMapLoc &loc)
 }
 
 /* @socom-skeleton stub GetCellCenter__7CAiMapsFRC9CAiMapLocP6CPnt3D */
+/* release 0x19bc70: deviating; the altitude step read from m_alt_quant (+0xb4) */
 CPnt3D * CAiMaps::GetCellCenter(const CAiMapLoc &loc, CPnt3D *out)
 {
 	/* 0x19bc60: the cell's centre in x/z, its quantized altitude in y (the map's y range over
@@ -436,7 +453,7 @@ CPnt3D * CAiMaps::GetCellCenter(const CAiMapLoc &loc, CPnt3D *out)
 	out->z = map->m_bbox.m_min.z + ((f32)loc.y * map->m_dy + 0.5f * map->m_dy);
 
 	if (cell != NULL)
-		out->y = map->m_bbox.m_min.y + ((map->m_bbox.m_max.y - map->m_bbox.m_min.y) * 0.00097656297f) * (f32)cell->m_altitude;
+		out->y = cell_altitude(map, cell);
 	else
 		out->y = 0.0f;
 
@@ -552,8 +569,28 @@ bool CAiMap::GetInterpolationCells(const CAiMapLoc &loc, const CPnt3D *pos, IPNT
 	return true;
 }
 
+/* release 0x19b0c0: new; guess: CAiMaps::GetAltitude(const CAiMapLoc &, float *) (name sheet 2
+ * row 262): the cell's quantized altitude through out, true; false for an unknown map or no
+ * cell (out untouched); caller CAiSPathRecover::Tick (zSeal) */
+bool CAiMaps::GetAltitude(const CAiMapLoc &loc, float *out)
+{
+	CAiMap *map = GetMapByIndex(loc.m_mapid);
+
+	if (map == NULL)
+		return false;
+
+	CAiCell *cell = map->GetCell(loc);
+
+	if (cell == NULL)
+		return false;
+
+	*out = cell_altitude(map, cell);
+	return true;
+}
+
 /* port: no skeleton fence for GetBilinearAltitude__6CAiMapCFRC9CAiMapLocPC6CPnt3DPf (annotated
  * as defined in this unit) */
+/* release 0x19a6a0: deviating; the altitude step read from m_alt_quant (+0xb4) */
 bool CAiMap::GetBilinearAltitude(const CAiMapLoc &loc, const CPnt3D *pos, float *out) const
 {
 	/* 0x19a820 (ftsGetAltitudeApprox, on a bilinear cell): the altitude under pos blended from
@@ -584,7 +621,7 @@ bool CAiMap::GetBilinearAltitude(const CAiMapLoc &loc, const CPnt3D *pos, float 
 			continue;
 
 		sum += weight;
-		f32 altitude = m_bbox.m_min.y + 0.00097656297f * (m_bbox.m_max.y - m_bbox.m_min.y) * (f32)cell->m_altitude;
+		f32 altitude = m_bbox.m_min.y + m_alt_quant * (f32)cell->m_altitude;
 		*out = *out + weight * altitude;
 		found = true;
 	}
@@ -596,6 +633,7 @@ bool CAiMap::GetBilinearAltitude(const CAiMapLoc &loc, const CPnt3D *pos, float 
 }
 
 /* @socom-skeleton stub GetAltitude__7CAiMapsFRC9CAiMapLoc */
+/* release 0x19a500: deviating; the altitude step read from m_alt_quant (+0xb4) */
 float CAiMaps::GetAltitude(const CAiMapLoc &loc)
 {
 	/* 0x19a660: the cell's quantized altitude (the map's y range over 1024 steps); 0 for an
@@ -610,7 +648,7 @@ float CAiMaps::GetAltitude(const CAiMapLoc &loc)
 	if (cell == NULL)
 		return 0.0f;
 
-	return map->m_bbox.m_min.y + (0.00097656297f * (map->m_bbox.m_max.y - map->m_bbox.m_min.y)) * (f32)cell->m_altitude;
+	return cell_altitude(map, cell);
 }
 
 /* @socom-skeleton stub CanTravelLine__7CAiMapsFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc */
@@ -636,41 +674,30 @@ unsigned char CAiMaps::CanSeeLine(const CAiMapLoc &from, const CAiMapLoc &to, CA
 }
 
 /* @socom-skeleton stub ComputeLineVisibility__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
-float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to)
+/* release 0x199c00: deviating; a third argument passed on; across maps both ends' lines are walked to the other end's position (new 0x1a8e90 (release)) and 1 returned */
+float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, bool ignore_blocked)
 {
 	/* 0x19a120 (CSealCtrl::ComputeVisibility): on one map, that map's line visibility (1
-	 * without the map); between map 0 and another the other end is moved onto map 0
-	 * (TransformTo) and measured there (1 when it cannot be); other pairs 1. ELF quirk kept:
-	 * the other map is not NULL-tested before TransformTo. */
-	u32 a = from.m_mapid;
-	u32 b = to.m_mapid;
-
-	if (a == b)
+	 * without the map); between map 0 and another the other end was moved onto map 0
+	 * (TransformTo) and measured there. 0x199c00 (release): the new third argument goes to
+	 * CAiMap::ComputeLineVisibility; across maps each end's map walks the line from that end
+	 * to the other end's cell position (GetCellPos inline, the new CPnt3D overload 0x1a8e90
+	 * (release)), and both results are dropped: the answer is 1. ELF: the maps are not
+	 * NULL-tested there, and a position off its map is used unset (port: zero) */
+	if (from.m_mapid == to.m_mapid)
 	{
-		CAiMap *map = GetMapByIndex(a);
-		return map != NULL ? map->ComputeLineVisibility(from, to) : 1.0f;
+		CAiMap *map = GetMapByIndex(from.m_mapid);
+		return map != NULL ? map->ComputeLineVisibility(from, to, ignore_blocked) : 1.0f;
 	}
 
-	if (a == 0)
-	{
-		CAiMap *map = GetMapByIndex(b);
-		CAiMapLoc moved;
-
-		if (map->TransformTo(to, GetMapByIndex(0), moved)) /* 0x19a2f8: map not NULL-tested */
-			return ComputeLineVisibility(from, moved);
-
-		return 1.0f;
-	}
-
-	if (b == 0)
-	{
-		CAiMap *map = GetMapByIndex(a);
-		CAiMapLoc moved;
-
-		if (map->TransformTo(from, GetMapByIndex(0), moved)) /* 0x19a428: map not NULL-tested */
-			return ComputeLineVisibility(moved, to);
-	}
-
+	CAiMap *mapFrom = GetMapByIndex(from.m_mapid);
+	CAiMap *mapTo = GetMapByIndex(to.m_mapid);
+	CPnt3D posFrom = CPnt3D::zero;
+	CPnt3D posTo = CPnt3D::zero;
+	mapFrom->GetCellPos(from, posFrom);
+	mapTo->GetCellPos(to, posTo);
+	mapFrom->ComputeLineVisibility(from, &posTo, ignore_blocked);
+	mapTo->ComputeLineVisibility(to, &posFrom, ignore_blocked);
 	return 1.0f;
 }
 
@@ -804,11 +831,14 @@ bool CAiMaps::RegisterPathPlan(const CAiMapLoc &start, const CAiMapLoc &goal, CA
 }
 
 /* @socom-skeleton stub GetLocationDelta__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
+/* release 0x199040: deviating; across maps both ends are moved onto map 0 and measured there; 10000 when a map is missing */
 unsigned int CAiMaps::GetLocationDelta(const CAiMapLoc &a, const CAiMapLoc &b)
 {
-	/* 0x199610: the cells between two locations (|dx| + |dy|); across maps a is moved onto b's
-	 * map (CAiMap::TransformTo) and measured there, else the larger map's cell count. ELF
-	 * quirk kept: the maps are not NULL-tested (a map off the set is called through NULL) */
+	/* 0x199610: the cells between two locations (|dx| + |dy|); across maps a was moved onto
+	 * b's map (CAiMap::TransformTo) and measured there, else the larger map's cell count.
+	 * 0x199040 (release): across maps both ends are moved onto the set's first map (map 0)
+	 * and measured there; 10000 when either map or map 0 is missing; the larger map's cell
+	 * count when either move fails */
 	if (a.m_mapid == b.m_mapid)
 	{
 		int dx = (int)b.x - (int)a.x;
@@ -818,12 +848,17 @@ unsigned int CAiMaps::GetLocationDelta(const CAiMapLoc &a, const CAiMapLoc &b)
 
 	CAiMap *ma = GetMapByIndex(a.m_mapid);
 	CAiMap *mb = GetMapByIndex(b.m_mapid);
-	CAiMapLoc moved;
+	CAiMap *m0 = GetMapByIndex(0);
 
-	if (ma->TransformTo(a, mb, moved))
+	if (ma == NULL || mb == NULL || m0 == NULL)
+		return 10000;
+
+	CAiMapLoc ta, tb;
+
+	if (ma->TransformTo(a, m0, ta) && mb->TransformTo(b, m0, tb))
 	{
-		int dx = (int)b.x - (int)moved.x;
-		int dy = (int)b.y - (int)moved.y;
+		int dx = (int)tb.x - (int)ta.x;
+		int dy = (int)tb.y - (int)ta.y;
 		return (u32)((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy));
 	}
 
@@ -901,11 +936,21 @@ bool CAiMaps::ExtendPath(CAiPath &path, const CAiMapLoc &goal)
 }
 
 /* @socom-skeleton stub UpdateActionTables__7CAiMapsFv */
+/* release 0x198990: deviating; the seven region lists reserve the set's region count first; every action's own location takes the map id */
 void CAiMaps::UpdateActionTables()
 {
 	/* 0x199010: per map (index = map id): every action's id is reset to invalid and its ex
 	 * locations take the map id; every region takes the map id and, for types 0-6, is listed
-	 * in m_regions[type] */
+	 * in m_regions[type]. 0x198990 (release): each of the seven lists first reserves room for
+	 * all the set's regions, and the action's own location takes the map id too */
+	u32 regions = 0;
+
+	for (iterator m = begin(); m != end(); ++m)
+		regions += ((CAiMap*)*m)->m_regionTable.size();
+
+	for (int t = 0; t < 7; t++)
+		m_regions[t].reserve(regions);
+
 	u32 index = 0;
 
 	for (iterator m = begin(); m != end(); ++m, index++)
@@ -915,6 +960,7 @@ void CAiMaps::UpdateActionTables()
 		for (CAiMap::actions::iterator a = map->m_actionTable.begin(); a != map->m_actionTable.end(); ++a)
 		{
 			a->m_actionId = CAiMap::action::invalid[0];
+			a->m_loc.m_mapid = index;
 
 			if (a->m_locExValid)
 			{
@@ -1300,10 +1346,12 @@ CAiMap::region * CAiMaps::GetClosestRegion(const CAiMapLoc &loc, CAiMap::region:
 }
 
 /* @socom-skeleton stub GetRegionTypeContainer__7CAiMapsFQ36CAiMap6region4TYPERC9CAiMapLoc */
+/* release 0x197040: deviating; a region on another map than the location's is passed over */
 CAiMap::region * CAiMaps::GetRegionTypeContainer(CAiMap::region::TYPE type, const CAiMapLoc &loc)
 {
 	/* 0x1976d0: the first region of that type (m_regions[type]: their corner locations) whose
-	 * x/y box (corner + m_dx / m_dy) holds the location; the map id is not compared. The region
+	 * x/y box (corner + m_dx / m_dy) holds the location; the prototype did not compare the map
+	 * id, 0x197040 (release) passes over a region on another map. The region
 	 * is not NULL-tested, as the ELF (0x1977cc; every corner of the lists is a region of a map
 	 * of the set, UpdateActionTables) */
 	CAiMapLocVec &list = m_regions[(u8)type];
@@ -1312,6 +1360,10 @@ CAiMap::region * CAiMaps::GetRegionTypeContainer(CAiMap::region::TYPE type, cons
 	{
 		CAiMap *map = GetMapByIndex(it->m_mapid);
 		CAiMap::region *r = map != NULL ? map->GetRegion(*it) : NULL;
+
+		if (r->m_loc.m_mapid != loc.m_mapid) /* 0x197140 (release) */
+			continue;
+
 		s32 dx = (s32)loc.x - (s32)r->m_loc.x;
 		s32 dy = (s32)loc.y - (s32)r->m_loc.y;
 

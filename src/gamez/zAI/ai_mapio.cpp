@@ -306,6 +306,7 @@ bool CAiMap::read_readers(CFileIO &io)
 }
 
 /* @socom-skeleton body Read__6CAiMapFR7CFileIO */
+/* release 0x1886a0: deviating; a map read whole sets its altitude step m_alt_quant (+0xb4) to (max.y - min.y) * 0.000976563 before ValidateCells */
 bool CAiMap::Read(CFileIO &io)
 {
 	/* 0x189390: a version word, then a version-specific layout (jump table 0x449380, versions
@@ -321,7 +322,10 @@ bool CAiMap::Read(CFileIO &io)
 	 *   18    the routes; 19 actions in the current layout
 	 * After the layout: version fixups (< 12 the links dropped, < 15 one full-width scanline per
 	 * row, < 17 every action's m_offset 8), then ValidateCells, ValidateRoutes and the map's own
-	 * graph. Each case is its own copy in the ELF; identical ones share a label here. */
+	 * graph. Each case is its own copy in the ELF; identical ones share a label here.
+ * 0x1886a0 (release): the same versions and layouts (the old formats stay); a map read whole
+ * gets its altitude step m_alt_quant, which every altitude reads in the release, before
+ * ValidateCells (the prototype's constructor set 1 and nothing read it). */
 	u32 ver;
 	bool ok;
 
@@ -605,6 +609,7 @@ bool CAiMap::Read(CFileIO &io)
 	if (!ok)
 		return false;
 
+	m_alt_quant = 0.00097656297f /* 0x3a800004 */ * (m_bbox.m_max.y - m_bbox.m_min.y);
 	ValidateCells();
 	ValidateRoutes(false);
 	CreateGraph(false);
@@ -612,6 +617,7 @@ bool CAiMap::Read(CFileIO &io)
 }
 
 /* @socom-skeleton body read_cells__6CAiMapFR7CFileIO */
+/* release 0x188270: deviating; the cells' _malloc tagged 598 (597) */
 bool CAiMap::read_cells(CFileIO &io)
 {
 	/* 0x188f60: before version 15 the cell count is nx * ny (no compression); the cells are
@@ -626,7 +632,7 @@ bool CAiMap::read_cells(CFileIO &io)
 	}
 
 	u32 bytes = m_cellcount * sizeof(CAiCell);
-	m_cell = static_cast<CAiCell*>(_malloc(bytes, "ai_mapio.cpp", 597));
+	m_cell = static_cast<CAiCell*>(_malloc(bytes, "ai_mapio.cpp", 598)); /* 597 in the prototype */
 	memset(m_cell, 0, bytes);
 	u32 count = m_cellcount;
 

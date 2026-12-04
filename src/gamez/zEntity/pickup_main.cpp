@@ -311,8 +311,8 @@ void CPickup::CleanupMPBomb()
 	}
 }
 
-/* release 0x250c90: new; guess: the name and the argument order (name sheet row 49) */
-void CPickup::TickDroppedPickups(const CPnt3D *point, float dT)
+/* release 0x250c90: new; name: the user's decision, row 49; guess: the argument order */
+void CPickup::TickPickups(const CPnt3D *point, float dT)
 {
 	/* (CMission::Tick, release) every dropped weapon (8) and ammo box (9) counts its timer down
 	 * (not the "never" value 9999999); one that ran out is destroyed when it is farther than

@@ -102,13 +102,11 @@ public: /* port: unproven access - CLoadState::Tick (0x37e978) and LoadThreadEnt
 protected:
 	CHUD* m_hud;
 	s32 m_skip_swap;
-	/* port: three floats the release added (CCoreState is 208 bytes there, was 192; layout
-	 * for zFTS to mark, stage4-Apps-FTS-state.md): the single-player end fade of
-	 * CCoreState::Tick (0x17c2c8 (release)); the constructor sets 1 s, its inverse and 1 s
-	 * left (0x17cb74 (release)). guess: the names */
-	f32 m_endFadeTime;  /* +0xc0 (release) */
-	f32 m_endFadeScale; /* +0xc4 (release): 1 / m_endFadeTime */
-	f32 m_endFadeLeft;  /* +0xc8 (release) */
+	/* In the release CCoreState is 208 bytes (was 192): three floats for the single-player end fade
+	 * of CCoreState::Tick (0x17c2c8 (release)); guess: the names */
+	f32 m_endFadeTime;  /* release: new member; +0xc0: the fade's length; set to 1 s by the constructor at 0x17cb74 (release) */
+	f32 m_endFadeScale; /* release: new member; +0xc4: 1 / m_endFadeTime; set by the constructor at 0x17cb74 (release) */
+	f32 m_endFadeLeft;  /* release: new member; +0xc8: the fade's time left; set to m_endFadeTime by the constructor (0x17cb74 (release)) and by CCoreState::Tick while the mission runs */
 	/* @socom-skeleton decl 10CCoreState */
 public:
 	virtual ~CCoreState();
@@ -207,7 +205,7 @@ private:
 	s32 m_savedFrameRate;
 	s32 m_videoSave[2];
 	f32 m_fadeTime;
-	bool m_fadeOnSkip; /* port: +0x20 (release; CCinematicState is 36 bytes there, was 32; layout for zFTS to mark): set by SetMovie, CROSS fades the movie out when set, else ends it at once (Tick 0x17cedc (release)). guess: the name */
+	bool m_fadeOnSkip; /* release: new member; +0x20 (CCinematicState is 36 bytes, was 32): set by SetMovie's new second parameter (0x17d1d0 (release)); CROSS fades the movie out when set, else ends it at once (Tick 0x17cedc (release)). guess: the name */
 	/* @socom-skeleton decl 15CCinematicState */
 public:
 	virtual ~CCinematicState();

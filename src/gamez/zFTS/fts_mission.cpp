@@ -189,7 +189,7 @@ void ClearBodyPartNames_Map(); /* seal_cfg.cpp (0x280e80) */
 
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
 char* SetDatabase(const char*); /* zanim_menu.cpp (CMission::UnSerialize) */
-void hudStartDefuseTimer(float); /* hud_bitmapreticule.cpp (0x3d0aa0; HUDStartDefuseTimerTick) */
+void hudStartDefuseTimer(float, bool); /* hud_bitmapreticule.cpp (0x3d0aa0; HUDStartDefuseTimerTick); release: a count-up flag in a0 (0x1fc098 (release)) */
 void UpdateCharWeaponUiVars(int); /* below (0x1fa2b0) */
 void ftsFixupAiMap(CAiMap *); /* below (0x1f47d0) */
 extern CAiMaps AiMaps; /* ai_maps.cpp (0x49b190) */
@@ -246,6 +246,7 @@ char CMission::m_weaponmodelpostfix[30];
 CMemCard theMemCard; /* built before theMission and theUIVarManager (__sinit_fts_mission.cpp) */
 
 /* @socom-skeleton stub theMission */
+/* release 0x4d4880: deviating; CMission is 1664 bytes (was 1648): the larger AI parameters, the 16-aligned message queues and the new mpconfig.rdr reader (zfts.h) */
 CMission theMission;
 
 /* @socom-skeleton stub theUIVarManager */
@@ -267,16 +268,19 @@ unsigned char g_arrDefCharTypeNames[2048];
 }
 
 /* @socom-skeleton stub g_arrMapVis__25@unnamed@fts_mission_cpp@ */
+/* release 0x4dd7b0: deviating; 32 maps of 31 (992 bytes, was 10 of 9: 90) */
 namespace {
-unsigned char g_arrMapVis[90];
+unsigned char g_arrMapVis[32 * 31];
 }
 
 /* @socom-skeleton stub g_arrMapVisCounts__25@unnamed@fts_mission_cpp@ */
+/* release 0x4ddb90: deviating; 32 counts (128 bytes, was 10: 40) */
 namespace {
-int g_arrMapVisCounts[10];
+int g_arrMapVisCounts[32];
 }
 
 /* @socom-skeleton stub CreateCustomCharTypes__25@unnamed@fts_mission_cpp@FP11CVehicleRdrP5_zrdr */
+/* release 0x1fd2e0: deviating; source unchanged; only addresses differ (no instruction but the relocated ones) */
 namespace {
 void CreateCustomCharTypes(CVehicleRdr *vehicles, _zrdr *mission)
 {
@@ -311,6 +315,7 @@ void CreateCustomCharTypes(CVehicleRdr *vehicles, _zrdr *mission)
 }
 
 /* @socom-skeleton stub CreateCustomCharTypes__25@unnamed@fts_mission_cpp@FP5_zrdr */
+/* release 0x1fd170: deviating; source unchanged; only addresses differ (no instruction but the relocated ones) */
 namespace {
 void CreateCustomCharTypes(_zrdr *mission)
 {
@@ -339,10 +344,12 @@ void CreateCustomCharTypes(_zrdr *mission)
 }
 
 /* @socom-skeleton stub ftsGetNumVisibleMaps__FUi */
+/* release 0x1fd140: deviating; 32 maps (was 10) */
 int ftsGetNumVisibleMaps(unsigned int map)
 {
-	/* 0x1fa880: how many AI maps can be seen from this one (0 past the ten maps) */
-	if (map >= 10)
+	/* 0x1fa880: how many AI maps can be seen from this one (0 past the 32 maps; 10 in the
+	 * prototype) */
+	if (map >= 32)
 		return 0;
 
 	return g_arrMapVisCounts[map];
@@ -370,22 +377,24 @@ float ftsGetTacMapZoomNear()
 }
 
 /* @socom-skeleton stub ftsGetVisibleMap__FUii */
+/* release 0x1fd0f0: deviating; rows of 31 (were 9) */
 unsigned char ftsGetVisibleMap(unsigned int map, int index)
 {
 	/* 0x1fa830: no range test (ELF) */
-	return g_arrMapVis[map * 9 + index];
+	return g_arrMapVis[map * 31 + index];
 }
 
 /* @socom-skeleton stub ftsIsMapInVisibleList__FUiUi */
+/* release 0x1fd080: deviating; 32 viewer maps (was 10), rows of 31 (were 9) */
 bool ftsIsMapInVisibleList(unsigned int map, unsigned int viewer_map)
 {
 	/* 0x1fa7c0: is the map in the viewer map's visibility list */
-	if (viewer_map >= 10)
+	if (viewer_map >= 32)
 		return false;
 
 	for (s32 i = 0; i < g_arrMapVisCounts[viewer_map]; i++)
 	{
-		if (g_arrMapVis[viewer_map * 9 + i] == map)
+		if (g_arrMapVis[viewer_map * 31 + i] == map)
 			return true;
 	}
 
@@ -413,36 +422,43 @@ char * GetDefCharTypeName(int index)
 }
 
 /* @socom-skeleton stub LoadMissionMapVisibilities__25@unnamed@fts_mission_cpp@FP8CRdrFile */
+/* release 0x1fce10: deviating; up to 32 maps of up to 31 seen maps (were 10 of 9); the list count read once and cut to 32 */
 namespace {
 void LoadMissionMapVisibilities(CRdrFile *mission)
 {
-	/* 0x1fa500: mission.rdr ai_map_visibility = one list per AI map (up to ten) of the maps
-	 * seen from it (up to nine) */
-	for (s32 i = 0; i < 10; i++)
+	/* 0x1fa500: mission.rdr ai_map_visibility = one list per AI map (up to 32 in the release,
+	 * ten in the prototype) of the maps seen from it (up to 31; nine) */
+	for (s32 i = 0; i < 32; i++)
 		g_arrMapVisCounts[i] = 0;
 
 	_zrdr* lists = zrdr_findtag(mission, "ai_map_visibility");
+	s32 maps = lists != NULL && lists->IsArray() ? lists->array->integer - 1 : 0;
 
-	for (u32 i = 0; i < (lists != NULL && lists->IsArray() ? static_cast<u32>(lists->array->integer - 1) : 0) && i < 10; i++)
+	if (maps > 32) /* 0x1fce8c (release) */
+		maps = 32;
+
+	for (u32 i = 0; i < 32 && (s32)i < maps; i++)
 	{
 		_zrdr* list = lists->Get(i);
 		s32 count = list != NULL && list->IsArray() ? list->array->integer - 1 : 0;
 
-		g_arrMapVisCounts[i] = count < 10 ? count : 9;
+		g_arrMapVisCounts[i] = count < 32 ? count : 31;
 
 		for (s32 j = 0; j < g_arrMapVisCounts[i]; j++)
-			g_arrMapVis[i * 9 + j] = static_cast<unsigned char>(list->Get(j)->GetInt());
+			g_arrMapVis[i * 31 + j] = static_cast<unsigned char>(list->Get(j)->GetInt());
 	}
 }
 }
 
 /* @socom-skeleton body UpdateCharWeaponUiVars__Fi */
+/* release 0x1fcc40: deviating; a double ammo load or a satchel no longer fills the next slot with "---" (its string @8120 0x44e2c8 removed) */
 void UpdateCharWeaponUiVars(int index)
 {
 	/* 0x1fa2b0: the armory's text for UI character index (0..7): CharNPrimaryWeaponDescr,
 	 * CharNSecondaryWeaponDescr and CharNEquip1..4Descr get each weapon's description in
-	 * list order; a double ammo load or a satchel fills the next slot with "---"; the rest
-	 * read "(empty)". The name table is a local array copied from data (0x439c30). */
+	 * list order (the prototype filled the slot after a double ammo load or a satchel with
+	 * "---"; the release does not); the rest read "(empty)". The name table is a local array
+	 * copied from data (0x439c30). */
 	const char* names[8][6] = {
 		{"Char1PrimaryWeaponDescr", "Char1SecondaryWeaponDescr", "Char1Equip1Descr", "Char1Equip2Descr", "Char1Equip3Descr", "Char1Equip4Descr"},
 		{"Char2PrimaryWeaponDescr", "Char2SecondaryWeaponDescr", "Char2Equip1Descr", "Char2Equip2Descr", "Char2Equip3Descr", "Char2Equip4Descr"},
@@ -470,16 +486,7 @@ void UpdateCharWeaponUiVars(int index)
 		CZWeapon* weapon = CZWeapon::m_listWeapons.GetWeapon(item);
 		const char* text = weapon != NULL ? weapon->GetDescription() : "(empty)";
 		*theUIVarManager.Add(names[index][slot], NULL, (UIVAR_LONGEVITY)1) = text;
-
-		s32 slots = item == EQUIP_ITEM::DOUBLE_AMMO_LOAD ? 2 : item == EQUIP_ITEM::SATCHEL_CHARGE ? 2 : 1;
-
-		if (slots != 1)
-		{
-			slot++;
-
-			if (slot < 6)
-				*theUIVarManager.Add(names[index][slot], NULL, (UIVAR_LONGEVITY)1) = "---";
-		}
+		/* in the release: no "---" in the next slot for a double ammo load or a satchel (0x1fcd6c (release)) */
 	}
 
 	for (; slot < 6; slot++)
@@ -534,6 +541,7 @@ f32 MissionRealAt(_zrdr* array, u32 index)
 }
 
 /* @socom-skeleton stub StartImageRecorderParse__FP5_zrdr */
+/* release 0x1fc810: deviating; the _calloc line tag 725 (was 714) */
 _zanim_cmd_hdr * StartImageRecorderParse(_zrdr *reader)
 {
 	/* 0x1f9e80: START_IMAGE_RECORDER (a development frame grabber; its tick does nothing in
@@ -544,7 +552,7 @@ _zanim_cmd_hdr * StartImageRecorderParse(_zrdr *reader)
 		return NULL;
 
 	CZAnim* anim = ZAnim.m_CurAnim;
-	u8* cmd = (u8*)_calloc(1, 12, "fts_mission.cpp", 714);
+	u8* cmd = (u8*)_calloc(1, 12, "fts_mission.cpp", 725); /* prototype 714 */
 	((_zanim_cmd_hdr*)cmd)->data_size = 12;
 	((_zanim_cmd_hdr*)cmd)->timeless = 1;
 	u32 bits = 0;
@@ -584,13 +592,14 @@ bool StartImageRecorderTick(_zanim_cmd_hdr *, float *)
 }
 
 /* @socom-skeleton stub StopImageRecorderParse__FP5_zrdr */
+/* release 0x1fc790: deviating; the _calloc line tag 806 (was 795) */
 _zanim_cmd_hdr * StopImageRecorderParse(_zrdr *reader)
 {
 	/* 0x1f9e00: STOP_IMAGE_RECORDER, a bare 4-byte timeless header */
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_hdr* cmd = (_zanim_cmd_hdr*)_calloc(1, 4, "fts_mission.cpp", 795);
+	_zanim_cmd_hdr* cmd = (_zanim_cmd_hdr*)_calloc(1, 4, "fts_mission.cpp", 806); /* prototype 795 */
 	cmd->data_size = 4;
 	cmd->timeless = 1;
 	return cmd;
@@ -614,13 +623,14 @@ struct zanim_cmd_hudswitch
 };
 
 /* @socom-skeleton body HUDCmdParseOn__FP5_zrdr */
+/* release 0x1fc6f0: deviating; the _calloc line tag 854 (was 843) */
 _zanim_cmd_hdr* HUDCmdParseOn(_zrdr* reader)
 {
 	/* 0x1f9d60: HUD_ON, timeless, 8 bytes, the on bit (was a stub returning NULL) */
 	if (reader == NULL)
 		return NULL;
 
-	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 843);
+	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 854); /* prototype 843 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 	cmd->on = 1;
@@ -628,13 +638,14 @@ _zanim_cmd_hdr* HUDCmdParseOn(_zrdr* reader)
 }
 
 /* @socom-skeleton body HUDCmdParseOff__FP5_zrdr */
+/* release 0x1fc670: deviating; the _calloc line tag 870 (was 859) */
 _zanim_cmd_hdr* HUDCmdParseOff(_zrdr* reader)
 {
 	/* 0x1f9ce0: HUD_OFF, as HUD_ON with the off bit (was a stub returning NULL) */
 	if (reader == NULL)
 		return NULL;
 
-	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 859);
+	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 870); /* prototype 859 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 	cmd->off = 1;
@@ -660,13 +671,14 @@ bool HUDCmdTickControlSwitch(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body HUDLetterBoxCmdParseOn__FP5_zrdr */
+/* release 0x1fc570: deviating; the _calloc line tag 910 (was 899) */
 _zanim_cmd_hdr*  HUDLetterBoxCmdParseOn(_zrdr* reader)
 {
 	/* 0x1f9be0: HUD_LETTERBOX_ON, timeless, 8 bytes, the on bit (was a stub returning NULL) */
 	if (reader == NULL)
 		return NULL;
 
-	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 899);
+	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 910); /* prototype 899 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 	cmd->on = 1;
@@ -674,13 +686,14 @@ _zanim_cmd_hdr*  HUDLetterBoxCmdParseOn(_zrdr* reader)
 }
 
 /* @socom-skeleton body HUDLetterBoxCmdParseOff__FP5_zrdr */
+/* release 0x1fc4f0: deviating; the _calloc line tag 926 (was 915) */
 _zanim_cmd_hdr* HUDLetterBoxCmdParseOff(_zrdr* reader)
 {
 	/* 0x1f9b60: HUD_LETTERBOX_OFF, the off bit (was a stub returning NULL) */
 	if (reader == NULL)
 		return NULL;
 
-	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 915);
+	zanim_cmd_hudswitch* cmd = (zanim_cmd_hudswitch*)_calloc(1, 8, "fts_mission.cpp", 926); /* prototype 915 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 	cmd->off = 1;
@@ -688,6 +701,7 @@ _zanim_cmd_hdr* HUDLetterBoxCmdParseOff(_zrdr* reader)
 }
 
 /* @socom-skeleton body HUDLetterBoxCmdTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1fc480: deviating; source unchanged; the HUD's letterbox at +0x147b0 (was +0x14280: the CHUD layout, Apps/FTS/hud) */
 bool HUDLetterBoxCmdTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1f9af0: the HUD's letterbox (+0x14280) added (bit 0) or else removed (bit 1); done
@@ -713,6 +727,7 @@ struct zanim_cmd_missioncam
 };
 
 /* @socom-skeleton stub HUDTriggerMissionCamParse__FP5_zrdr */
+/* release 0x1fc310: deviating; the _calloc line tag 972 (was 961) */
 _zanim_cmd_hdr * HUDTriggerMissionCamParse(_zrdr *reader)
 {
 	/* 0x1f9980: HUD_TRIGGER_MISSION_CAM ('identifier'): timeless, 8 bytes, the identifier
@@ -727,7 +742,7 @@ _zanim_cmd_hdr * HUDTriggerMissionCamParse(_zrdr *reader)
 	if (first != NULL && first->type == ZRDR_STRING)
 	{
 		CZAnim* anim = ZAnim.m_CurAnim;
-		cmd = (zanim_cmd_missioncam*)_calloc(1, 8, "fts_mission.cpp", 961);
+		cmd = (zanim_cmd_missioncam*)_calloc(1, 8, "fts_mission.cpp", 972); /* prototype 961 */
 		cmd->header.data_size = 8;
 		cmd->header.timeless = 1;
 		cmd->identifier = (u8)anim->AddName(first->string);
@@ -737,6 +752,7 @@ _zanim_cmd_hdr * HUDTriggerMissionCamParse(_zrdr *reader)
 }
 
 /* @socom-skeleton stub HUDTriggerMissionCamBegin__FP14_zanim_cmd_hdr */
+/* release 0x1fc2c0: deviating; source unchanged; the HUD's mission cameras at +0x14ac0 (was +0x14590: the CHUD layout, Apps/FTS/hud) */
 void HUDTriggerMissionCamBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1f9930: the HUD plays the mission camera of that identifier */
@@ -748,6 +764,7 @@ void HUDTriggerMissionCamBegin(_zanim_cmd_hdr *header)
 }
 
 /* @socom-skeleton stub HUDTriggerMissionCamTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1fc260: deviating; source unchanged; the HUD's mission cameras at +0x14ac0 (was +0x14590: the CHUD layout, Apps/FTS/hud) */
 bool HUDTriggerMissionCamTick(_zanim_cmd_hdr *, float *)
 {
 	/* 0x1f98d0: done unless the HUD's mission camera is still playing */
@@ -757,38 +774,151 @@ bool HUDTriggerMissionCamTick(_zanim_cmd_hdr *, float *)
 	return !theHUD->m_missioncams.IsPlaying();
 }
 
+/* port: no DWARF type; the release's 12-byte HUD_START_DEFUSE_TIMER record (was 8 bytes, the
+ * time at +0x4): HUDStartDefuseTimerParse 0x1fc0b0 (release) builds it */
+struct zanim_cmd_defusetimer
+{
+	_zanim_cmd_hdr header;
+	u8 count_up : 1; /* +0x4 bit 0: the COUNT_UP tag. guess: the name */
+	f32 time;        /* +0x8 */
+};
+
 /* @socom-skeleton stub HUDStartDefuseTimerParse__FP5_zrdr */
+/* release 0x1fc0b0: deviating; a 12-byte record: the time at +0x8 and a COUNT_UP flag (bit 0 of +0x4); a reader that is no list (or an empty one) gives time 0 instead of NULL; the _calloc line tag 1055 (was 1021) */
 _zanim_cmd_hdr * HUDStartDefuseTimerParse(_zrdr *reader)
 {
-	/* 0x1f9760: HUD_START_DEFUSE_TIMER (<seconds>): an 8-byte timeless record, the time at
-	 * +0x4 (a real, or an integer converted); NULL unless the first value is a number */
-	if (reader == NULL || !reader->IsArray())
+	/* 0x1f9760: HUD_START_DEFUSE_TIMER (<seconds> [COUNT_UP]): a 12-byte timeless record, the
+	 * time at +0x8 (a real, or an integer converted; 0 without a list), the COUNT_UP tag in
+	 * bit 0 of +0x4; NULL when the first value is not a number */
+	if (reader == NULL)
 		return NULL;
 
-	_zrdr* value = reader->Get(0);
+	f32 time = 0.0f;
+	bool count_up = false;
 
-	if (value == NULL || !(value->type == ZRDR_REAL || value->type == ZRDR_INTEGER))
-		return NULL;
+	if (reader->IsArray() && reader->array->integer - 1 != 0)
+	{
+		_zrdr* value = reader->Get(0);
 
-	u8* cmd = (u8*)_calloc(1, 8, "fts_mission.cpp", 1021);
-	((_zanim_cmd_hdr*)cmd)->data_size = 8;
-	((_zanim_cmd_hdr*)cmd)->timeless = 1;
-	f32 time = value->GetReal();
-	memcpy(cmd + 4, &time, 4);
-	return (_zanim_cmd_hdr*)cmd;
+		if (!(value->type == ZRDR_REAL || value->type == ZRDR_INTEGER))
+			return NULL;
+
+		time = value->GetReal();
+
+		/* the string "COUNT_UP" (0x4660d0 (release), no data map row) */
+		if (zrdr_findtag(reader, "COUNT_UP") != NULL)
+			count_up = true;
+	}
+
+	zanim_cmd_defusetimer* cmd = (zanim_cmd_defusetimer*)_calloc(1, 12, "fts_mission.cpp", 1055); /* prototype 1021 */
+	cmd->header.data_size = 12;
+	cmd->header.timeless = 1;
+	cmd->time = time;
+	cmd->count_up = count_up;
+	return &cmd->header;
 }
 
 /* @socom-skeleton stub HUDStartDefuseTimerTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1fc080: deviating; the time from +0x8 and the count-up flag passed to hudStartDefuseTimer too */
 bool HUDStartDefuseTimerTick(_zanim_cmd_hdr *header, float *)
 {
-	/* 0x1f9740: the HUD's bomb defuse countdown from the record's time */
-	f32 time;
-	memcpy(&time, (u8*)header + 4, 4);
-	hudStartDefuseTimer(time);
+	/* 0x1f9740: the HUD's bomb defuse timer from the record's time (counting up with the
+	 * flag, 0x1fc098 (release)) */
+	zanim_cmd_defusetimer* cmd = reinterpret_cast<zanim_cmd_defusetimer*>(header);
+	hudStartDefuseTimer(cmd->time, cmd->count_up);
 	return true;
 }
 
+/* release 0x1fc010: new; guess: the name HUDStopDefuseTimerParse (name sheet 2 row 302) */
+_zanim_cmd_hdr * HUDStopDefuseTimerParse(_zrdr *reader)
+{
+	/* HUD_STOP_DEFUSE_TIMER: a bare 4-byte timeless header (no arguments). guess: the name
+	 * (name sheet 2 row 302, not decided) */
+	if (reader == NULL)
+		return NULL;
+
+	_zanim_cmd_hdr* cmd = (_zanim_cmd_hdr*)_calloc(1, 4, "fts_mission.cpp", 1091);
+	cmd->data_size = 4;
+	cmd->timeless = 1;
+	return cmd;
+}
+
+/* release 0x1fbff0: new; guess: the name HUDStopDefuseTimerTick (name sheet 2 row 301) */
+bool HUDStopDefuseTimerTick(_zanim_cmd_hdr *, float *)
+{
+	/* HUD_STOP_DEFUSE_TIMER's tick: the weapon timer cleared, whichever it is
+	 * (CZWeapon::ClearTimer(NULL)); done at once. guess: the name (name sheet 2 row 301,
+	 * not decided) */
+	CZWeapon::ClearTimer(NULL);
+	return true;
+}
+
+/* port: no DWARF type; the 8-byte HUD_TRIGGER_POPUP record HUDTriggerPopupParse builds */
+struct zanim_cmd_popup
+{
+	_zanim_cmd_hdr header;
+	u8 name; /* +0x4: the popup's name in the animation's name table */
+};
+
+/* release 0x1fbe80: new; guess: the name HUDTriggerPopupParse (name sheet 2 row 300) */
+_zanim_cmd_hdr * HUDTriggerPopupParse(_zrdr *reader)
+{
+	/* HUD_TRIGGER_POPUP ('name'): for a list whose first value is a string, a timeless
+	 * 8-byte record with the name added to the animation being loaded's name table; NULL
+	 * otherwise. guess: the name (name sheet 2 row 300, not decided) */
+	zanim_cmd_popup* cmd = NULL;
+
+	if (reader == NULL)
+		return NULL;
+
+	if (reader->IsArray() && reader->array->integer - 1 != 0)
+	{
+		_zrdr* first = reader->Get(0);
+
+		if (first->type == ZRDR_STRING)
+		{
+			CZAnim* anim = ZAnim.m_CurAnim;
+			cmd = (zanim_cmd_popup*)_calloc(1, 8, "fts_mission.cpp", 1126);
+			cmd->header.data_size = 8;
+			cmd->header.timeless = 1;
+			cmd->name = (u8)anim->AddName(first->string);
+		}
+	}
+
+	return cmd != NULL ? &cmd->header : NULL;
+}
+
+/* release 0x1fbe50: new; guess: the name HUDTriggerPopupTick (name sheet 2 row 299) */
+bool HUDTriggerPopupTick(_zanim_cmd_hdr *header, float *)
+{
+	/* HUD_TRIGGER_POPUP's tick: the HUD's "AnimCmd" help popup of the record's name is shown
+	 * (0x420c20 (release), Apps/FTS/hud's new hudHelpPopupAnimCmd); done at once. guess: the
+	 * name (name sheet 2 row 299, not decided) */
+	const char* name = ZAnim.m_CurAnim->GetName(reinterpret_cast<zanim_cmd_popup*>(header)->name);
+	(void)name; /* port: the call hudHelpPopupAnimCmd(name) waits for Apps/FTS/hud (not written yet) */
+	return true;
+}
+
+/* release 0x1fbcd0: new; guess: the name HUDRegisterCommands (name sheet 2 row 298) */
+void HUDRegisterCommands()
+{
+	/* (CMission::Init, where the prototype registered them inline): the eight HUD zAnim
+	 * commands with their parse, begin and tick functions; HUD_STOP_DEFUSE_TIMER and
+	 * HUD_TRIGGER_POPUP are new. guess: the name (name sheet 2 row 298, not decided) */
+	ZAnim.AddCmd("HUD_ON", HUDCmdParseOn, NULL, HUDCmdTickControlSwitch, NULL);
+	ZAnim.AddCmd("HUD_OFF", HUDCmdParseOff, NULL, HUDCmdTickControlSwitch, NULL);
+	ZAnim.AddCmd("HUD_LETTERBOX_ON", HUDLetterBoxCmdParseOn, NULL, HUDLetterBoxCmdTick, NULL);
+	ZAnim.AddCmd("HUD_LETTERBOX_OFF", HUDLetterBoxCmdParseOff, NULL, HUDLetterBoxCmdTick, NULL);
+	ZAnim.AddCmd("HUD_TRIGGER_MISSION_CAM", HUDTriggerMissionCamParse, HUDTriggerMissionCamBegin, HUDTriggerMissionCamTick, NULL);
+	ZAnim.AddCmd("HUD_START_DEFUSE_TIMER", HUDStartDefuseTimerParse, NULL, HUDStartDefuseTimerTick, NULL);
+	/* release 0x465d00: new; the string "HUD_STOP_DEFUSE_TIMER" */
+	ZAnim.AddCmd("HUD_STOP_DEFUSE_TIMER", HUDStopDefuseTimerParse, NULL, HUDStopDefuseTimerTick, NULL);
+	/* release 0x465d20: new; the string "HUD_TRIGGER_POPUP" */
+	ZAnim.AddCmd("HUD_TRIGGER_POPUP", HUDTriggerPopupParse, NULL, HUDTriggerPopupTick, NULL);
+}
+
 /* @socom-skeleton body __ct__8CMissionFv */
+/* release 0x1fba70: deviating; the AI parameters from the new InitAiParams (twelve of them; respawn time 10 s, was 5) before the grid spacing and count; the members further on (the CMission layout) */
 CMission::CMission() : CSaveModule("CMission", theMemCard.m_game)
 {
 	/* 0x1f94a0 (__sinit_fts_mission.cpp): a module of the saved-games manager (theMemCard
@@ -798,13 +928,7 @@ CMission::CMission() : CSaveModule("CMission", theMemCard.m_game)
 	m_state = MISSION_UNLOADED;
 	m_database = NULL;
 	m_timer = 0.0f;
-	m_ai_params.weather_factor = 0.0f;
-	m_ai_params.fireteam_command = FT_COMMAND::CMD_FOLLOW;
-	m_ai_params.recycle_time = 60.0f;
-	m_ai_params.recycle_range = 10000.0f;
-	m_ai_params.respawn_time = 5.0f;
-	m_ai_params.respawn_fade = 0.75f;
-	m_ai_params.respawn_range = 2500.0f;
+	InitAiParams(&m_ai_params); /* 0x1fbb08 (release) */
 	m_ai_params.player_grid_spacing = 15.0f;
 	m_ai_params.player_grid_count = 0;
 	m_ladders = NULL;
@@ -836,11 +960,13 @@ CMission::CMission() : CSaveModule("CMission", theMemCard.m_game)
 }
 
 /* @socom-skeleton stub __dt__8CMissionFv */
+/* release 0x1fb930: deviating; source unchanged; the message queues and the lists 16 and 20 bytes further (the CMission layout) */
 CMission::~CMission()
 {
 }
 
 /* @socom-skeleton body Init__8CMissionFv */
+/* release 0x1fb4f0: deviating; the HUD commands registered by the new HUDRegisterCommands; the held block 0x75e000 bytes (was 0x619000), line tags 1259 / 1272; no CSnd::UIOpen; mpconfig.rdr read and kept in the new m_mpconfigRdr; the larger CZNetGame */
 bool CMission::Init()
 {
 	/* 0x1f8e30 */
@@ -853,12 +979,7 @@ bool CMission::Init()
 	CftsPlayer::RegisterAnimCommands();
 	CWind::RegisterAnimCommands();
 
-	ZAnim.AddCmd("HUD_ON", HUDCmdParseOn, NULL, HUDCmdTickControlSwitch, NULL);
-	ZAnim.AddCmd("HUD_OFF", HUDCmdParseOff, NULL, HUDCmdTickControlSwitch, NULL);
-	ZAnim.AddCmd("HUD_LETTERBOX_ON", HUDLetterBoxCmdParseOn, NULL, HUDLetterBoxCmdTick, NULL);
-	ZAnim.AddCmd("HUD_LETTERBOX_OFF", HUDLetterBoxCmdParseOff, NULL, HUDLetterBoxCmdTick, NULL);
-	ZAnim.AddCmd("HUD_TRIGGER_MISSION_CAM", HUDTriggerMissionCamParse, HUDTriggerMissionCamBegin, HUDTriggerMissionCamTick, NULL);
-	ZAnim.AddCmd("HUD_START_DEFUSE_TIMER", HUDStartDefuseTimerParse, NULL, HUDStartDefuseTimerTick, NULL);
+	HUDRegisterCommands(); /* 0x1fb548 (release): the six inline registrations of the prototype and two new ones */
 	ZAnim.AddCmd("START_IMAGE_RECORDER", StartImageRecorderParse, NULL, StartImageRecorderTick, NULL);
 	ZAnim.AddCmd("STOP_IMAGE_RECORDER", StopImageRecorderParse, NULL, StopImageRecorderTick, NULL);
 
@@ -875,16 +996,16 @@ bool CMission::Init()
 	Sparam.option = 0;
 	m_CharLoadSem = CreateSema(&Sparam);
 
-	/* A 6.4 MB block is held while the reader archives load, then freed, with
-	 * CZAR's aligned allocation switched off around it. */
-	void* block = _malloc(0x619000, "fts_mission.cpp", 1149);
+	/* A 7.4 MB block (release; 6.4 MB in the prototype) is held while the reader archives
+	 * load, then freed, with CZAR's aligned allocation switched off around it. */
+	void* block = _malloc(0x75e000, "fts_mission.cpp", 1259); /* prototype 0x619000, line 1149 */
 	bool memalign = zar::CZAR::DoMemAlign();
 	zar::CZAR::DoMemAlign(false);
 	CRdrArchive::AddArchive("readerc.zar", "run");
 	CRdrArchive::AddArchive("readerc.zar", "run/ui");
 	CRdrArchive::OpenAll();
 	zar::CZAR::DoMemAlign(memalign);
-	_free(block, "fts_mission.cpp", 1162);
+	_free(block, "fts_mission.cpp", 1272); /* prototype 1162 */
 
 	zBoneInit();
 	zBoneOpen();
@@ -892,8 +1013,7 @@ bool CMission::Init()
 	zBoneClose();
 
 	CZSealBody::InitMotionRdrFile();
-	CSnd::Init();
-	CSnd::UIOpen();
+	CSnd::Init(); /* release: no CSnd::UIOpen after it (0x1fb6c4 (release)) */
 
 	m_pNetGame = new CZNetGame();
 
@@ -935,6 +1055,9 @@ bool CMission::Init()
 	m_messagesRdr = zrdr_read("messages.rdr", NULL, 0);
 	m_subtitlesRdr = zrdr_read("subtitles.rdr", NULL, 0);
 	m_smallmessagesRdr = zrdr_read("small_messages.rdr", NULL, 0);
+	/* release 0x466068: new; the string "mpconfig.rdr": the network game's config, kept for
+	 * CLoadState::Init (0x1fb88c (release)) */
+	m_mpconfigRdr = zrdr_read("mpconfig.rdr", NULL, 0);
 
 	Particle::Init();
 	SealInitCharacterDynamics();
@@ -957,6 +1080,7 @@ bool CMission::Init()
 }
 
 /* @socom-skeleton body PreOpen__8CMissionFPCc */
+/* release 0x1fae10: deviating; source unchanged; m_strLoadingScrLib and m_vehicleRdr further on (the CMission layout) */
 void CMission::PreOpen(const char* db)
 {
 	/* 0x1f8750: open the mission's reader archive and read mission.rdr: the loading-
@@ -1055,16 +1179,18 @@ void CMission::PreOpen(const char* db)
 }
 
 /* @socom-skeleton stub FilterNavPointString__FPCc */
+/* release 0x1fadc0: deviating; the types 10..33 (were 9..32) */
 unsigned short FilterNavPointString(const char *name)
 {
 	/* 0x1f8700: a nav point's compass anchor type from its name's first letter: 'c'..'z'
-	 * (any case) are types 9..32 (the compass images of those letters), anything else 0 */
+	 * (any case) are types 10..33 in the release (9..32 in the prototype; the compass images
+	 * of those letters), anything else 0 */
 	s32 letter = (s8)tolower(name[0]) - 'c';
 
 	if (letter < 0 || letter >= 24)
 		return 0;
 
-	return (unsigned short)(letter + 9);
+	return (unsigned short)(letter + 10); /* 0x1fadf4 (release) */
 }
 
 /* @socom-skeleton stub CreateCompassNavPoints__8CMissionFv */
@@ -1092,7 +1218,8 @@ void CMission::CreateCompassNavPoints()
 }
 
 /* @socom-skeleton stub Open__8CMissionFPCci */
-void CMission::Open(const char *db, int ai)
+/* release 0x1fa610: deviating; no AI-flag parameter and no m_load_ai store; the AI database handles taken before LoadVehicles; the camera's LoadHeartbeatSounds after the seal database handles; the layout */
+void CMission::Open(const char *db)
 {
 	/* 0x1f7f50: open the mission on the loaded world: its reader archive, scheduler
 	 * tasks, sounds, materials, valves, AI maps, compass, particles, zAnim scripts,
@@ -1135,7 +1262,7 @@ void CMission::Open(const char *db, int ai)
 
 	m_timer = 0.0f;
 	m_chars_loaded = false;
-	m_load_ai = ai;
+	/* in the release m_load_ai is no longer set here (the prototype stored the AI flags argument) */
 	zTaskScheduler.AddTask("diTick", zdb::CWorld::diTick, 5.0f, NULL);
 	zTaskScheduler.AddTask("Mission", tick, 0.98000002f /* 0x3f7ae148 */, this);
 	zTaskScheduler.AddTask("Update visual effects", zdb::CNode::VisualEffectsTick, 0.5f, NULL);
@@ -1213,16 +1340,17 @@ void CMission::Open(const char *db, int ai)
 		CZSealBody::NetworkPlayerCreate();
 
 	CZSealBody::InitDecalHandles();
-	LoadVehicles(ai);
+	CSealCtrlAi::AcquireDatabaseHandles(); /* 0x1faaf8 (release): before LoadVehicles (was after CZWeapon::Open) */
+	LoadVehicles(); /* 0x1fab00 (release): no argument (a1 not set); LoadVehicles reads m_load_ai itself */
 	CCharacterType::AcquireSoundHandles();
 	CZWeapon::Open();
-	CSealCtrlAi::AcquireDatabaseHandles();
 
 	if (!m_chars_loaded)
 		SignalSema(m_CharLoadSem);
 
 	m_chars_loaded = true;
 	CZSealBody::InitDatabaseHandles();
+	LoadHeartbeatSounds(); /* 0x1fab38 (release): the death camera's heartbeat loops (zCamera) */
 	u32 entities = (u32)CEntity::m_list.size(); /* the ELF passes the first word of CEntity::m_list (0x4bc420): the MSL list's size (CreateEntity 0x1ef670 sets m_index from it) */
 	CAiEvent::Open(entities);
 
@@ -1253,6 +1381,7 @@ void CMission::Open(const char *db, int ai)
 }
 
 /* @socom-skeleton stub ReOpen_Unload1__8CMissionFv */
+/* release 0x1fa310: deviating; the scheduler's free list cleared for good (true); m_timer no longer reset here (ReOpen_Unload2); the camera's StopHeartbeat and CZWeapon::Close after the seal database handles; zSeal's FreeAltitudeBatch after the units; the layout */
 void CMission::ReOpen_Unload1()
 {
 	/* 0x1f7c60 (CExitState::Init, before the debrief): the mission is taken down to what a
@@ -1287,9 +1416,9 @@ void CMission::ReOpen_Unload1()
 	world->RemoveDecals();
 	world->WipeoutTextureAssetCharacters();
 	zTaskScheduler.RemoveTask("MissionFadeToEnd", true);
-	zTaskScheduler.ClearFreeList(false);
+	zTaskScheduler.ClearFreeList(true); /* 0x1fa3dc (release): true (was false) */
 	appCamera->AttachTo(NULL);
-	m_timer = 0.0f;
+	/* in the release m_timer is reset by ReOpen_Unload2 now (0x1fa2b4 (release)) */
 	m_chars_loaded = false;
 	ai::FlushPlannerQueue();
 
@@ -1297,6 +1426,8 @@ void CMission::ReOpen_Unload1()
 	world->m_grid->m_ClutterAnimManager->ClearAnimations(true);
 
 	CZSealBody::Uninit_ReInitDatabaseHandles();
+	StopHeartbeat(); /* 0x1fa420 (release): the death camera's heartbeat loop (zCamera) */
+	CZWeapon::Close(); /* 0x1fa428 (release): here (was after the objectives' valves) */
 	CZAnimSet* set = ZAnim.GetAnimSet("common");
 
 	if (set != NULL)
@@ -1330,9 +1461,11 @@ void CMission::ReOpen_Unload1()
 	BodyAnimCallbackList.Clear();
 	CPickup::Close(true);
 	CSealUnit::UnInit();
+	/* 0x1fa518 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
+	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164),
+	 * not written yet: the call waits */
 	CNodeAction::Reset();
 	reinterpret_cast<CMissionObjectiveCamList*>(&m_objectivecams)->ClearValves();
-	CZWeapon::Close();
 	CValve::Close();
 	theHUD->ReInit_Uninit();
 	m_messenger.Clear_Messages();
@@ -1357,23 +1490,29 @@ void CMission::ReOpen_Unload1()
 }
 
 /* @socom-skeleton stub ReOpen_Unload2__8CMissionFv */
+/* release 0x1fa2a0: deviating; m_timer reset here (moved from ReOpen_Unload1); then the scheduler's free list cleared, the headset deleted and the sound instances ticked once (CSndInstance::PostTick(0, NULL)) */
 void CMission::ReOpen_Unload2()
 {
 	/* 0x1f7c10 (CExitState::Init, after the debrief's stats are read): every entity deleted,
 	 * the AI events closed, the light map and shadow lists cleared and the world's children
 	 * shrunk. The ELF returns 1. */
 	zdb::CWorld* world = zdb::CWorld::m_world;
+	m_timer = 0.0f; /* 0x1fa2b4 (release) */
 	CEntity::RemoveAll();
 	CAiEvent::Close();
 	world->ClearLightMapList();
 	world->ClearShadowList();
 	world->GarbageCollect();
+	zTaskScheduler.ClearFreeList(true); /* 0x1fa2e0 (release) */
+	Headset::ftsDeleteHeadset();
+	CSndInstance::PostTick(0.0f, NULL);
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MISSION: ReOpen_Unload2 done");
 #endif
 }
 
 /* @socom-skeleton stub ReOpen_Load__8CMissionFv */
+/* release 0x1f9fa0: deviating; the AI database handles taken before LoadVehicles; the camera's LoadHeartbeatSounds; the ladders' user counts cleared; each message queue emptied before its scroll; single player, the win / loss timer back to -1; the layout */
 void CMission::ReOpen_Load()
 {
 	/* 0x1f79a0 (CCoreState::OnPop(1): the replay from the debrief or the pause menu): the
@@ -1401,20 +1540,28 @@ void CMission::ReOpen_Load()
 	AiMaps.Reset();
 	Sample_ExtractionLoc();
 	CZWeapon::Open();
-	LoadVehicles(m_load_ai);
+	CSealCtrlAi::AcquireDatabaseHandles(); /* 0x1fa098 (release): before LoadVehicles (was after the sound handles) */
+	LoadVehicles(); /* 0x1fa0a0 (release): no argument (a1 not set); LoadVehicles reads m_load_ai itself */
 
 	if (!m_chars_loaded)
 		SignalSema(m_CharLoadSem);
 
 	m_chars_loaded = true;
 	CCharacterType::AcquireSoundHandles();
-	CSealCtrlAi::AcquireDatabaseHandles();
 	CZSealBody::ReInitDatabaseHandles();
+	LoadHeartbeatSounds(); /* 0x1fa0d0 (release): the death camera's heartbeat loops (zCamera) */
 	u32 entities = (u32)CEntity::m_list.size(); /* port: as Open (the ELF passes the first word of CEntity::m_list) */
 	CAiEvent::Open(entities);
 	CPickup::Open(entities);
 	CSealUnit::CreateSinglePlayerUnits();
 	RefreshTeamValves();
+
+	/* 0x1fa100 (release): nobody is on a ladder any more */
+	if (m_ladders != NULL)
+	{
+		for (CLadderList::iterator it = m_ladders->begin(); it != m_ladders->end(); ++it)
+			it->m_users = 0;
+	}
 
 	for (CAiMaps::iterator i = AiMaps.begin(); i != AiMaps.end(); ++i)
 		ftsFixupAiMap((CAiMap*)*i);
@@ -1422,14 +1569,19 @@ void CMission::ReOpen_Load()
 	Particle::ReserveNodePool();
 	appCamera->AttachTo(ftsGetPlayer());
 	CRdrArchive::CloseAll();
-	C2DMessage_Q* queues[3] = { &m_messenger, &m_ammoMessenger, &m_Subtitles }; /* ELF order: +0x100, +0x400, +0x280 */
+	C2DMessage_Q* queues[3] = { &m_messenger, &m_ammoMessenger, &m_Subtitles }; /* ELF order: +0x100, +0x400, +0x280 (release +0x110, +0x410, +0x290) */
 
 	for (int i = 0; i < 3; i++)
 	{
+		queues[i]->Clear_Messages(); /* 0x1fa1e4 (release): each queue emptied first */
 		queues[i]->ScrollUp();
 		queues[i]->m_moveTime = 2.0f;
-		queues[i]->m_cur_top = (s32)queues[i]->m_target_top;
+		queues[i]->m_cur_top = (s32)queues[i]->m_target_top; /* compiler: an inline cvt.w.s in the release (was a fptosi call) */
 	}
+
+	/* 0x1fa26c (release): single player, the win / loss timer back to -1 */
+	if (!theNetwork.m_bNetwork)
+		m_winlosstimer = -1.0f;
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MISSION: ReOpen_Load done (%u entities, player %p)", (u32)CEntity::m_list.size(), (void *)ftsGetPlayer());
@@ -1437,6 +1589,7 @@ void CMission::ReOpen_Load()
 }
 
 /* @socom-skeleton stub ZAnimLoad__8CMissionFv */
+/* release 0x1f9d70: deviating; the common and mission sets' node states are no longer saved */
 void CMission::ZAnimLoad()
 {
 	/* 0x1f7730 (Open): the anim search paths (data/, data/common/, data/<db>/), the mission's
@@ -1481,11 +1634,11 @@ void CMission::ZAnimLoad()
 	ZAnim.Load("data/common/czanim.rdr", "common");
 	sprintf(reader, "data/%s/zanim.rdr", m_database);
 	ZAnim.Load(reader, "mission");
-	ZAnim.GetAnimSet("common")->SaveNodeStates();
-	ZAnim.GetAnimSet("mission")->SaveNodeStates();
+	/* in the release the two sets' SaveNodeStates calls are gone (0x1f9f8c (release)) */
 }
 
 /* @socom-skeleton stub Close__8CMissionFv */
+/* release 0x1f9780: deviating; the pickups closed early (after the mission cameras); zAnim's network packet buffer freed; CSndInstance::CleanupInstances after the jukebox; CCharacterType::ResetAll after the entities; at the end the temporary character types, CZProjectileList::Dump and the UI variables' garbage collection; the layout */
 void CMission::Close()
 {
 	/* 0x1f7180 (testUnload, the way back to the menus): the mission is unloaded: no state,
@@ -1524,6 +1677,7 @@ void CMission::Close()
 		delete *it;
 
 	m_missioncams.clear();
+	CPickup::Close(true); /* 0x1f9910 (release): here (was after the AI events) */
 	CZAnimSet* set = ZAnim.GetAnimSet("common");
 
 	if (set != NULL)
@@ -1540,6 +1694,7 @@ void CMission::Close()
 		set->Unload();
 	}
 
+	ZAnim.FreeNetworkPacketBuffer(); /* 0x1f997c (release) */
 	BodyAnimCallbackList.Clear();
 	std::vector<BODYANIM_CALLBACK*>().swap(BodyAnimCallbackList.m_callbacks); /* ELF: clear + swap again after Clear */
 
@@ -1549,6 +1704,7 @@ void CMission::Close()
 	CSndJukebox::Stop();
 	CSnd::UnloadAllSounds();
 	CSndJukebox::Cleanup();
+	CSndInstance::CleanupInstances(); /* 0x1f99f4 (release) */
 	CCharacterModelCache::m_ModelCache.clear(); /* 0x1f73e8: the cache vector's size word = 0 */
 	CCharacterType::ClearMultiplayerMessageSounds();
 	ClearBodyPartNames_Map();
@@ -1568,9 +1724,9 @@ void CMission::Close()
 	CAiDodge::Destroy();
 	spawners.Clear();
 	CEntity::RemoveAll();
+	CCharacterType::ResetAll(); /* 0x1f9aa0 (release) */
 	CloseVehicleRdr();
 	CAiEvent::Close();
-	CPickup::Close(true);
 	CZWeapon::Close();
 	zdb::CTextureFX::Clear(true);
 	CSealUnit::UnInit();
@@ -1627,21 +1783,45 @@ void CMission::Close()
 	 * that is destroyed): its buffer (Open's reserve(16)) goes back to the heap */
 	m_objanchor_vec.clear();
 	std::vector<SObjectiveCam_Anchor>().swap(m_objanchor_vec);
+
+	/* 0x1f9cb0 (release): the temporary character types, the projectile list's walk (its
+	 * output compiled out) and the UI variables' garbage */
+	CCharacterType::CleanupTemporary();
+
+	if (CZWeapon::m_pProjectilelist != NULL)
+		CZWeapon::m_pProjectilelist->Dump();
+
+	theUIVarManager.CollectGarbage();
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MISSION: Close done");
 #endif
 }
 
+/* release 0x1f9710: new; name: the user's decision, row 60 */
+void CMission::InitAiParams(AI_PARAMS *params)
+{
+	/* (the constructor; Read has the same stores inline): the AI parameters' defaults, all but
+	 * the grid spacing and count. a0 is the constructor's this + 0xb4, so a static member
+	 * here. Name: the user's decision, row 60 */
+	params->weather_factor = 0.0f;
+	params->fireteam_command = FT_COMMAND::CMD_FOLLOW;
+	params->recycle_range = 10000.0f;
+	params->recycle_time = 60.0f;
+	params->respawn_time = 10.0f; /* 0x48c870 (release) */
+	params->respawn_fade = 0.75f;
+	params->respawn_range = 2500.0f;
+	params->light_scale = 2.0f;
+	params->light_inside = 1.0f;
+	params->shadow_scale = 0.25f;
+	params->active_limit = 9;
+	params->nosnooze_limit = 5;
+}
+
 /* @socom-skeleton body Read__8CMissionFP5_zrdr */
+/* release 0x1f94c0: deviating; InitAiParams' defaults (inline; respawn time 10 s); the five new AI parameters read; the respawn time at least 10 s; recycle_time and recycle_range no longer read (their strings @6670 0x44dc70 and @6671 0x44dc80 removed) but copied from the respawn time and the squared respawn range; the layout */
 void CMission::Read(_zrdr* reader)
 {
-	m_ai_params.weather_factor = 0.0f;
-	m_ai_params.fireteam_command = FT_COMMAND::CMD_FOLLOW;
-	m_ai_params.recycle_time = 60.0f;
-	m_ai_params.recycle_range = 10000.0f;
-	m_ai_params.respawn_time = 5.0f;
-	m_ai_params.respawn_fade = 0.75f;
-	m_ai_params.respawn_range = 2500.0f; /* 0x1f6fc0: 50 squared */
+	InitAiParams(&m_ai_params); /* inline in the release (0x1f94c4..0x1f9544 (release)) */
 
 	auto aiParams = zrdr_findtag(reader, "ai_params");
 	if (aiParams != NULL)
@@ -1653,13 +1833,22 @@ void CMission::Read(_zrdr* reader)
 		if (zrdr_findreal(aiParams, "respawn_range", &m_ai_params.respawn_range, 1))
 			m_ai_params.respawn_range *= m_ai_params.respawn_range;
 
-		zrdr_findreal(aiParams, "recycle_time", &m_ai_params.recycle_time, 1);
-		bool success = zrdr_findreal(aiParams, "recycle_range", &m_ai_params.recycle_range, 1);
+		/* 0x1f95cc (release): the respawn time is 10 s at least (the default's constant) */
+		if (m_ai_params.respawn_time < 10.0f)
+			m_ai_params.respawn_time = 10.0f;
 
-		if (success)
-		{
-			m_ai_params.recycle_range *= m_ai_params.recycle_range;
-		}
+		/* release 0x465a40: new; the string "light_scale" (and 0x465a50 "light_inside", 0x465a60 "shadow_scale" below) */
+		zrdr_findreal(aiParams, "light_scale", &m_ai_params.light_scale, 1);
+		zrdr_findreal(aiParams, "light_inside", &m_ai_params.light_inside, 1);
+		zrdr_findreal(aiParams, "shadow_scale", &m_ai_params.shadow_scale, 1);
+		/* release 0x465a50: new; the string "light_inside" */
+		/* release 0x465a60: new; the string "shadow_scale" */
+		/* release 0x465a70: new; the string "active_limit" (zrdr_findint) */
+		zrdr_findint(aiParams, "active_limit", &m_ai_params.active_limit, 1);
+		/* release 0x465a80: new; the string "nosnooze_limit" (zrdr_findint) */
+		zrdr_findint(aiParams, "nosnooze_limit", &m_ai_params.nosnooze_limit, 1);
+		m_ai_params.recycle_time = m_ai_params.respawn_time;
+		m_ai_params.recycle_range = m_ai_params.respawn_range;
 
 		/* 0x1f70e4: the fireteam's first order (default FOLLOW) */
 		const char *command = zrdr_findstring(aiParams, "fireteam_command");
@@ -1690,23 +1879,15 @@ bool CMission::tick(float dT, void *registrar)
 }
 
 /* @socom-skeleton stub _OnMissionComplete__Fv */
+/* release 0x1f92a0: deviating; the anim sets stopped first; the sound listener marked invalid; a network game resets the player's gear (zSeal's ResetGear, waiting) and freezes the projectiles (FreezeAll); zAnim's network packet buffer freed after the entities */
 void _OnMissionComplete()
 {
-	/* 0x1f6dd0 (the mission's end, before the exit state): silence every sound, close the
-	 * sound banks and the jukebox, stop the player's rumble and the "common" and "mission"
-	 * anim sets, flush the input; a network game also clears the player's projectiles and
-	 * closes the pickups. Then every entity's OnMissionEnd, the camera zoom back to 1 and
-	 * the third-person view (m_ctrl_view 0). */
-	CSndInstance::StopAllSounds();
-	CSnd::Close();
-	CSndJukebox::Stop();
-
-	CZSealBody *player = ftsGetPlayer();
-	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
-
-	if (control != NULL)
-		control->StopRumbler();
-
+	/* 0x1f6dd0 (the mission's end, before the exit state): stop the "common" and "mission"
+	 * anim sets (first in the release), silence every sound, close the sound banks and the
+	 * jukebox (the listener invalid, release), stop the player's rumble, flush the input; a
+	 * network game also clears the player's projectiles, closes the pickups and freezes the
+	 * projectiles (release). Then every entity's OnMissionEnd, zAnim's network packet buffer
+	 * freed (release), the camera zoom back to 1 and the third-person view (m_ctrl_view 0). */
 	CZAnimSet *set = ZAnim.GetAnimSet("common");
 
 	if (set != NULL)
@@ -1717,6 +1898,17 @@ void _OnMissionComplete()
 	if (set != NULL)
 		set->Stop();
 
+	CSndInstance::StopAllSounds();
+	CSnd::Close();
+	CSndJukebox::Stop();
+	CSnd::m_listenerIsValid = false; /* 0x1f9314 (release) */
+
+	CZSealBody *player = ftsGetPlayer();
+	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
+
+	if (control != NULL)
+		control->StopRumbler();
+
 	CInput::Flush();
 
 	if (theNetwork.m_bNetwork)
@@ -1725,19 +1917,49 @@ void _OnMissionComplete()
 		player = ftsGetPlayer();
 
 		if (player != NULL) /* 0x1f6e80: no Clear without a player (was Clear(0)) */
+		{
+			/* 0x1f9364 (release): first 0x279bc0 (release), zSeal's new CZSealBody::ResetGear
+			 * on the player (name: the user's decision, row 135), not written yet: the call
+			 * waits */
 			projectiles->Clear(player->m_id);
+		}
 
 		CPickup::Close(false);
+		projectiles->FreezeAll(); /* 0x1f9384 (release) */
 	}
 
 	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
 		(*it)->OnMissionEnd();
 
+	ZAnim.FreeNetworkPacketBuffer(); /* 0x1f9464 (release) */
 	appCamera->SetZoom(1.0f);
 	appCamera->m_ctrl_view = static_cast<CAMVIEW>(0);
 }
 
+/* release 0x1f9210: new; guess: the name ftsReticuleAllowed (name sheet 2 row 297) */
+bool ftsReticuleAllowed()
+{
+	/* (BitmapReticule::HudTick; CMission::Tick has the same test inline): false without a
+	 * player's controller or while its menu state is 2, 3, 4 or 5, else true. guess: the name
+	 * (name sheet 2 row 297, not decided). port: CSealCtrl::MenuStateIs (0x28f120 (release),
+	 * zSeal, not written yet) stands as GetMenuState() == state */
+	CZSealBody *player = ftsGetPlayer();
+	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
+
+	if (control == NULL)
+		return false;
+
+	for (s32 state = 2; state <= 5; state++)
+	{
+		if ((s32)control->GetMenuState() == state)
+			return false;
+	}
+
+	return true;
+}
+
 /* @socom-skeleton body Tick__8CMissionFf */
+/* release 0x1f8eb0: deviating; the win / loss timer only while the player is out of the menu states 2-5; the game timer valve cleared by the session master only (0x1f900c (release)); after the firefight, single player CPickup::TickPickups at the player, a network game CPickup::CleanupMPBomb; the layout */
 void CMission::Tick(f32 dT)
 {
 	/* 0x1f6b40 (via the Mission task): the mission clocks, the objectives (single player)
@@ -1750,7 +1972,10 @@ void CMission::Tick(f32 dT)
 	if (!(m_wait_before_falling <= 0.0f))
 		m_wait_before_falling -= dT;
 
-	m_winlosstimer += m_winlossinc * dT;
+	/* 0x1f8ef8 (release): the win / loss timer runs only while the player's controller is
+	 * out of the menu states 2-5 (ftsReticuleAllowed's test, inline) */
+	if (ftsReticuleAllowed())
+		m_winlosstimer += m_winlossinc * dT;
 
 	if (theNetwork.m_bNetwork && m_pNetGame != NULL)
 	{
@@ -1762,7 +1987,8 @@ void CMission::Tick(f32 dT)
 		game->m_clock.Tick();
 		CValve *timer = game->m_pTimerValve;
 
-		if (timer != NULL && (u32)(0.00100000005f /* 0x3a83126f */ * (f32)game->m_clock.m_game_time) == 0 && timer->m_value != 0)
+		/* 0x1f900c (release): the session master only (the prototype cleared it on every client) */
+		if (timer != NULL && (u32)(0.00100000005f /* 0x3a83126f */ * (f32)game->m_clock.m_game_time) == 0 && timer->m_value != 0 && theNetwork.m_bSessionMaster)
 		{
 			timer->m_value = 0; /* inline set: a change to 0 (VALVE_STATE 2) */
 			timer->MakeCallbacks((VALVE_STATE)2);
@@ -1809,9 +2035,24 @@ void CMission::Tick(f32 dT)
 
 	spawners.Tick(dT);
 	TickInFirefight(dT);
+
+	/* 0x1f91a4 (release): around the player, single player times out the dropped pickups,
+	 * a network game cleans up the multiplayer bomb (zEntity) */
+	CZSealBody *player = ftsGetPlayer();
+
+	if (!theNetwork.m_bNetwork)
+	{
+		if (player != NULL)
+			CPickup::TickPickups(player->GetPosW(), dT);
+	}
+	else if (player != NULL)
+	{
+		CPickup::CleanupMPBomb(); /* the release passes the player's position and dT too (a0, $f12), unread */
+	}
 }
 
 /* @socom-skeleton stub TickObjectives__8CMissionFf */
+/* release 0x1f8900: deviating; without an available picked objective the anchors are dropped every second (and made again by the search); a picked objective that is available, or closed and not for the compass, skips the search; the HUD's objective list further on (CHUD) */
 void CMission::TickObjectives(float dT)
 {
 	/* 0x1f6610, once a second (the objective list passes 1000 to force it): the compass
@@ -1824,8 +2065,9 @@ void CMission::TickObjectives(float dT)
 
 	m_objectives_timer = 0.0f;
 	CMissionObjectiveCam* selected = theHUD->m_newmap.m_objectivelist.GetCurrentObjectiveRetainer();
+	bool available = selected != NULL && selected->IsAvailable();
 
-	if (selected != NULL && selected->IsAvailable() && m_prev_selected_objcam != selected)
+	if (available && m_prev_selected_objcam != selected)
 	{
 		for (u32 i = 0; i < m_objanchor_vec.size(); i++)
 			CZSealBody::m_compass.DeleteAnchor(m_objanchor_vec[i].m_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
@@ -1857,7 +2099,23 @@ void CMission::TickObjectives(float dT)
 		return;
 	}
 
-	if (m_objanchor_vec.size() == 0)
+	/* 0x1f8ab4 (release): with no available objective picked, the anchors are dropped (and
+	 * the picked one forgotten), so the search below makes them again; a picked objective
+	 * that is still available, or one that is closed and not for the compass, keeps the
+	 * search from running */
+	if (!available && m_objanchor_vec.size() != 0)
+	{
+		for (u32 i = 0; i < m_objanchor_vec.size(); i++)
+			CZSealBody::m_compass.DeleteAnchor(m_objanchor_vec[i].m_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
+
+		m_objanchor_vec.clear();
+		m_prev_selected_objcam = NULL;
+	}
+
+	/* 0x1f8b04..0x1f8b28 (release): such a picked objective goes straight to the completion check */
+	bool search = !(selected != NULL && (available || !selected->m_isCompass));
+
+	if (search && m_objanchor_vec.size() == 0)
 	{
 		/* the first open objective; when it is closed but the next one is a secondary,
 		 * the first open secondary after it */
@@ -1939,6 +2197,7 @@ void CMission::TickObjectives(float dT)
 }
 
 /* @socom-skeleton stub CreateNetGame__8CMissionFv */
+/* release 0x1f88d0: deviating; source unchanged; m_pNetGame at +0x594 (the CMission layout) */
 CZNetGame * CMission::CreateNetGame()
 {
 	/* 0x1f65e0 (UIConnectToGameServer, UIInitNetwork, CMenuState::Init): the mission's net
@@ -1948,24 +2207,35 @@ CZNetGame * CMission::CreateNetGame()
 }
 
 /* @socom-skeleton stub DestroyNetGame__8CMissionFv */
+/* release 0x1f88c0: deviating; source unchanged; m_pNetGame at +0x594 (the CMission layout) */
 void CMission::DestroyNetGame()
 {
 	/* 0x1f65d0 (UIDisconnectFromGameServer, UIConnectToGameServer): tail call */
 	m_pNetGame->UnInitialize();
 }
 
+/* release 0x1f88b0: new; name: the user's decision, row 59 */
+void CMission::UpdateNetGame(CZNetGame *game)
+{
+	/* (CZOnlineLobby::ForceStatusReport, with theMission and its net game): a tail jump to
+	 * CZGameState::UpdateLocalGame on the net game; this is not used. Name: the user's
+	 * decision, row 59 */
+	CZGameState::UpdateLocalGame(game);
+}
+
 /* @socom-skeleton body OnMissionComplete__8CMissionF13MISSION_STATE */
+/* release 0x1f8580: deviating; single player without "nofade" no fade task any more (m_DelayEndMission cleared; CCoreState::Tick fades and calls EndMission); a network abort calls _OnMissionComplete after the switch; the master no longer sends the game object; the layout */
 void CMission::OnMissionComplete(MISSION_STATE state)
 {
 	/* 0x1f6200 (CMission::Tick's end valves): the new state is kept; single player acts
 	 * only on a change, and only for an abort or while the player lives (a dead player's
 	 * end comes from the death camera). With the "nofade" valve at 1 the mission ends at
 	 * once (as FadeToEndMissionTick's end: _OnMissionComplete, black screen, flashes
-	 * deleted, death camera reset, the exit state pushed); else the end fade starts (task
-	 * MissionFadeToEnd, 1 s, then the long black flash) or, already fading, is cut to at
-	 * most 1 s with no more short flashes. Was a guess (inverted alive test, nothing
-	 * pushed). ELF: m_valve_nofade is not NULL-tested; the single-player branch tests
-	 * the network flag a second time. */
+	 * deleted, death camera reset, the exit state pushed); else, in the release, only
+	 * m_DelayEndMission is cleared: CCoreState::Tick fades the screen and ends the mission
+	 * with EndMission (the prototype started the MissionFadeToEnd task here, or cut a
+	 * running one to 1 s, after testing the network flag a second time). Was a guess
+	 * (inverted alive test, nothing pushed). ELF: m_valve_nofade is not NULL-tested. */
 	MISSION_STATE old = m_state;
 
 	if (static_cast<u8>(state) != static_cast<u8>(old))
@@ -1975,11 +2245,12 @@ void CMission::OnMissionComplete(MISSION_STATE state)
 	{
 		/* 0x1f6240 (network, untested): the round's end. The bomb goes; an abort waits 3 s
 		 * (m_delay against m_timer) and then returns to the menus on dlgNetAbort.rdr (the
-		 * lobby's error handler cleared); otherwise the session master, after the same 3 s,
-		 * keeps the scores and winner of the mp_score00 / mp_score08 / mp_winner valves,
-		 * whether the game is over (the game-over valve), counts the round (the round valve
-		 * set to it), sets the round- or game-over state, sends the game object, ends the
-		 * mission (the round time added to the total) and pushes the multiplayer debrief */
+		 * lobby's error handler cleared) and ends the mission (_OnMissionComplete, release);
+		 * otherwise the session master, after the same 3 s, keeps the scores and winner of the
+		 * mp_score00 / mp_score08 / mp_winner valves, whether the game is over (the game-over
+		 * valve), counts the round (the round valve set to it), sets the round- or game-over
+		 * state, updates the local game (the release no longer sends the game object), ends
+		 * the mission (the round time added to the total) and pushes the multiplayer debrief */
 		CZNetGame *game = m_pNetGame;
 
 		if (game == NULL)
@@ -2001,6 +2272,7 @@ void CMission::OnMissionComplete(MISSION_STATE state)
 			theLobby.m_net_error_handler = NULL;
 			strncpy(theGame.m_menuState.m_DefaultMenu, "dlgNetAbort.rdr", 64);
 			theGame.Switch(&theGame.m_menuState, 0);
+			_OnMissionComplete(); /* 0x1f8664 (release) */
 			return;
 		}
 
@@ -2042,7 +2314,7 @@ void CMission::OnMissionComplete(MISSION_STATE state)
 
 		game->m_mp_major_game_state = over ? CZNetGame::MP_MAJOR_GAMEOVER : CZNetGame::MP_MAJOR_ROUNDOVER;
 		CZGameState::UpdateLocalGame(game);
-		NetSendObjectFullUpdate(-1, game->m_game_object_index);
+		/* in the release no NetSendObjectFullUpdate of the game object here (0x1f8798 (release)) */
 		_OnMissionComplete();
 		game->m_clock.m_total_time += game->m_clock.m_time_in_round;
 		theGame.Push(&theGame.m_MPexitState, 0);
@@ -2070,31 +2342,40 @@ void CMission::OnMissionComplete(MISSION_STATE state)
 		appCamera->ResetDeathCam();
 		theGame.Push(&theGame.m_exitState, 0);
 	}
-	else if (!theNetwork.m_bNetwork)
+	else
 	{
-		if (!m_FadingToEndMission)
-		{
-			m_FadingToEndMission = true;
-			theMission.m_DelayEndMission = true;
-			m_fade_counter = 0;
-			m_next_fade_time = 1.0f;
-			zTaskScheduler.AddTask("MissionFadeToEnd", fadeToEndMissionTick, 0.98000002f /* 0x3f7ae148 */, this);
-		}
-		else
-		{
-			if (1.0f < m_next_fade_time)
-				m_next_fade_time = 1.0f;
-
-			if (0 < m_fade_counter)
-				m_fade_counter = 0;
-		}
+		/* 0x1f888c (release): the end fade is CCoreState::Tick's now (it ends the mission with
+		 * EndMission); here only m_DelayEndMission is cleared (was: the MissionFadeToEnd task
+		 * started, or a running one shortened) */
+		m_DelayEndMission = false;
 	}
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MISSION: complete, state %d (was %d), fading %d", (int)m_state, (int)old, (int)m_FadingToEndMission);
 #endif
 }
 
+/* release 0x1f84f0: new; name: the user's decision, row 58 */
+void CMission::EndMission()
+{
+	/* (CCoreState::Tick, at the end of its single-player end fade; the prototype's
+	 * OnMissionComplete "nofade" end and FadeToEndMissionTick's last step): unless the end is
+	 * held (m_DelayEndMission), _OnMissionComplete, a black screen, the HUD's flashes reset,
+	 * the end flags cleared, the death camera reset and the exit state pushed. Name: the
+	 * user's decision, row 58 */
+	if (m_DelayEndMission)
+		return;
+
+	_OnMissionComplete();
+	CVideo::Clear(0, 0, 0, 0);
+	theHUD->m_FlashFXVector.Reset();
+	theMission.m_DelayEndMission = false;
+	m_FadingToEndMission = false;
+	appCamera->ResetDeathCam();
+	theGame.Push(&theGame.m_exitState, 0);
+}
+
 /* @socom-skeleton stub FadeToEndMissionTick__8CMissionFf */
+/* release 0x1f8390: deviating; source unchanged; the HUD's flash list further on (the CHUD layout, Apps/FTS/hud) */
 bool CMission::FadeToEndMissionTick(float dT)
 {
 	/* 0x1f60a0 (task MissionFadeToEnd): count the delay down; at 0, with short flashes
@@ -2186,14 +2467,22 @@ void CMission::FadeToEndMission(float delay, int flashes)
 	}
 }
 
+/* release 0x1f7fc0: new; CBBox::Build(const CPnt3D *), the min/max box of eight points: an inline of zmath.h (the zGrid worker's definition there), emitted out of line in this unit; called below and by zGrid's gridAddNodeToGrids. guess: the name (name sheet 2 row 296, not decided) */
+/* release 0x1f7fb0: new; std::__vector_imp<CLadderData,...>::size (`lw v0,4(a0)`), an out-of-line MSL accessor emitted for CreateLadderTable's m_ladders->size() (no source of its own). guess: the name (new-function-names-guesses.md row 295) */
+/* release 0x1f7fa0: new; std::__vector_deleter<CLadderData,...>::data (`addiu v0,a0,8`), the out-of-line MSL accessor of CreateLadderTable's insert position (no source of its own). guess: the name (new-function-names-guesses.md row 294) */
+
 /* @socom-skeleton stub CreateLadderTable__8CMissionFv */
+/* release 0x1f7d40: deviating; the ladder is the DI node's parent: its eight bbox corners in world space and their min/max box (the new CBBox::Build); no normal; a node already in the table is skipped (GetLadderByNode); the new entry's user count 0 and its index */
 void CMission::CreateLadderTable()
 {
-	/* 0x1f5c40 (Open): every ladder DI (application flags 2) of every node in the universe
-	 * becomes a ladder: the node's bbox in world space (BuildMTW; min / max sorted per axis)
-	 * and the DI's normal rotated to world space. A node off the grid (BuildMTW NULL) adds
-	 * none of its ladders. The table is made once and kept. UNTESTED: the demo's m8 has no
-	 * flag-2 DI (boot-leftovers). ELF quirk kept: the unit matrix is set twice. */
+	/* 0x1f5c40 (Open): the first ladder DI (application flags 2) of every node in the universe
+	 * makes a ladder of the node's parent (0x1f7e0c (release); was the node itself): the
+	 * parent's bbox corners transformed to world space (BuildMTW of the parent) and their
+	 * min/max box (was the two corners, sorted per axis, and the DI's normal rotated to world
+	 * space). A parent already in the table adds nothing; a parent off the grid (BuildMTW
+	 * NULL) neither. The table is made once and kept. UNTESTED: the demo's m8 has no flag-2
+	 * DI (boot-leftovers). ELF quirk kept: the unit matrix is set twice; the table is
+	 * searched again after the insert (the result unused). */
 	if (zdb::NodeUniverse == NULL)
 		return;
 
@@ -2220,36 +2509,31 @@ void CMission::CreateLadderTable()
 			CMatrix mtw;
 			sceVu0UnitMatrix(mtw.m_matrix);
 			sceVu0UnitMatrix(mtw.m_matrix);
+			zdb::CNode* parent = node->m_parent;
 
-			if (node->BuildMTW(mtw) == NULL)
+			if (parent->BuildMTW(mtw) == NULL)
 				break;
 
-			CPnt3D norm(poly->m_nrm.x, poly->m_nrm.y, poly->m_nrm.z);
-			CPnt3D box[2];
-			mtw.Transform(&node->GetBBox()->m_min, box, 2);
+			CBBox8 corners;
+			corners.Build(*parent->GetBBox());
+			mtw.Transform(corners.m_pnt, corners.m_pnt, 8);
+			CBBox box;
+			box.Build(corners.m_pnt);
 
-			for (s32 axis = 0; axis < 3; axis++)
+			if (m_ladders->GetLadderByNode(parent, false) == NULL)
 			{
-				f32* lo = &box[0].x + axis;
-				f32* hi = &box[1].x + axis;
-
-				if (!(*lo <= *hi))
-				{
-					f32 t = *lo;
-					*lo = *hi;
-					*hi = t;
-				}
+				s32 index = (s32)m_ladders->size();
+				CLadderData ladder;
+				ladder.m_bbox.m_min = box.m_min;
+				ladder.m_bbox.m_max = box.m_max;
+				ladder.m_node = parent;
+				ladder.m_users = 0;
+				ladder.m_index = index;
+				m_ladders->insert(m_ladders->end(), ladder);
+				m_ladders->GetLadderByNode(parent, false);
 			}
 
-			mtw.Rotate(&norm, &norm, 1);
-
-			CLadderData ladder;
-			ladder.m_norm = norm;
-			ladder.m_bbox.m_min = box[0];
-			ladder.m_bbox.m_max = box[1];
-			ladder.m_node = node;
-			m_ladders->insert(m_ladders->end(), ladder);
-			break; /* ELF: one ladder per node (the DI loop ends after the insert) */
+			break; /* ELF: one ladder per node (the DI loop ends after the first ladder DI) */
 		}
 	}
 
@@ -2259,6 +2543,7 @@ void CMission::CreateLadderTable()
 }
 
 /* @socom-skeleton stub GetLadderByIndex__11CLadderListFi */
+/* release 0x1f7cf0: deviating; source unchanged; 36-byte entries (CLadderData) */
 CLadderData * CLadderList::GetLadderByIndex(int index)
 {
 	/* 0x1f5bf0: a ladder id (index | LADDER_MASK); NULL past the table. UNTESTED (no m8
@@ -2271,14 +2556,34 @@ CLadderData * CLadderList::GetLadderByIndex(int index)
 	return &(*this)[index];
 }
 
+/* release 0x1f7c80: new; name: the user's decision, row 57 */
+CLadderData * CLadderList::GetLadderByNode(zdb::CNode *node, bool parent)
+{
+	/* (CreateLadderTable; CZSealBody::ImpactFront and CanTraverse with parent set) the ladder
+	 * of that node, or with parent set also the one of the node's parent; NULL when none.
+	 * Name: the user's decision, row 57 */
+	for (iterator it = begin(); it != end(); ++it)
+	{
+		if (it->m_node == node)
+			return &*it;
+
+		if (parent && it->m_node == node->m_parent)
+			return &*it;
+	}
+
+	return NULL;
+}
+
 /* @socom-skeleton stub GetClosestLadder__11CLadderListFPC6CPnt3Df */
+/* release 0x1f7b30: deviating; the height threshold 15 (was 10); the index | LADDER_MASK kept as the best is found; 36-byte entries */
 int CLadderList::GetClosestLadder(const CPnt3D *pos, float maxdist)
 {
 	/* 0x1f5a90 (ftsFixupAiMap's ladder actions): the ladder whose bottom or top is within
-	 * 10 of the point's height and whose middle is the closest in x/z, nearer than maxdist;
-	 * its index | LADDER_MASK, or -1. UNTESTED (no m8 ladders) */
+	 * 15 (release; 10 in the prototype) of the point's height and whose middle is the
+	 * closest in x/z, nearer than maxdist; its index | LADDER_MASK, or -1. UNTESTED (no m8
+	 * ladders) */
 	/* @socom-skeleton stub yThreshold$3625 */
-	static f32 yThreshold = 10.0f; /* ELF: a guarded local static (init$3626) */
+	static f32 yThreshold = 15.0f; /* ELF: a guarded local static (init$3626); 0x1f7b64 (release): 15 (was 10) */
 	s32 best = -1;
 	s32 index = 0;
 
@@ -2293,16 +2598,16 @@ int CLadderList::GetClosestLadder(const CPnt3D *pos, float maxdist)
 		box.m_min.Interp(&box.m_max, 0.5f, &mid);
 		CPnt3D d;
 		pos->Sub(&mid, &d);
-		f32 dist = sqrtf(d.x * d.x + d.z * d.z);
+		f32 dist = sqrtf(d.x * d.x + d.z * d.z); /* compiler: an inline sqrt.s in the release (was a sqrtf call) */
 
 		if (dist < maxdist)
 		{
 			maxdist = dist;
-			best = index;
+			best = index | LADDER_MASK; /* 0x1f7c2c (release) */
 		}
 	}
 
-	return best | LADDER_MASK;
+	return best;
 }
 
 /* @socom-skeleton stub aiMapPlaceItem__FPQ23zdb5CNodeRC6CPnt3DiPC6CPnt3DPC6CPnt3D */
@@ -2363,6 +2668,7 @@ void aiMapPlaceItem(zdb::CNode *node, const CPnt3D &pos, int axis, const CPnt3D 
 }
 
 /* @socom-skeleton stub ftsFixupAiMap__FP6CAiMap */
+/* release 0x1f6a20: deviating; the ammo box made by CZAmmoPickupInstance's new constructor and filled with AddEntry; the cell heights from the map's altitude step (m_alt_quant, also inside the inline GetCellPos); the ladder lookup's 36-byte table */
 void ftsFixupAiMap(CAiMap *map)
 {
 	/* 0x1f47d0 (CMission::Open / ReOpen_Load, per AI map): the map's extra data is freed
@@ -2460,9 +2766,7 @@ void ftsFixupAiMap(CAiMap *map)
 				if (ammo == NULL || rounds == 0)
 					continue;
 
-				box->m_weapons.push_back(dynamic_cast<CZFTSWeapon*>(item));
-				box->m_ammo.push_back(ammo);
-				box->m_counts.push_back(rounds);
+				box->AddEntry(dynamic_cast<CZFTSWeapon*>(item), ammo, rounds); /* 0x1f7298 (release): zWeapon's new AddEntry (was the three inserts inline) */
 			}
 
 			CPickup::Create(CPickup::PU_AMMO, box_node, box);
@@ -2485,7 +2789,7 @@ void ftsFixupAiMap(CAiMap *map)
 		pos.z = map->m_bbox.m_min.z + ((f32)loc.y * map->m_dy + 0.5f * map->m_dy);
 
 		if (cell != NULL)
-			pos.y = map->m_bbox.m_min.y + ((map->m_bbox.m_max.y - map->m_bbox.m_min.y) * 0.00097656297f) * (f32)cell->m_altitude;
+			pos.y = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude; /* 0x1f75dc (release): the map's altitude step (was its y range over 1024) */
 		else
 			pos.y = 0.0f;
 
@@ -2538,6 +2842,7 @@ void ftsFixupAiMap(CAiMap *map)
 }
 
 /* @socom-skeleton body OnMissionStart__8CMissionFv */
+/* release 0x1f6760: deviating; source unchanged; the end valves and m_pNetGame further on (the CMission layout); CEntity::OnMissionStart in vtable slot +0x4c (was +0x40, zEntity) */
 void CMission::OnMissionStart()
 {
 	m_state = MISSION_RUNNING;
@@ -2606,6 +2911,7 @@ void CMission::OnMissionStart()
 }
 
 /* @socom-skeleton body Initialize__9CZNetGameFv */
+/* release 0x1f6270: deviating; the clock reset (its constructor's stores, running) and the two new bytes +0xb0 / +0xb1 cleared; at the end three new valves (mp_team_unbalance, aiteam_00, aiteam_08) and the new byte +0x7c cleared; the CZNetGame layout */
 bool CZNetGame::Initialize()
 {
 	/* 0x1f4090: the net game's state cleared (start flag NET_READY_WAITING), the four list
@@ -2615,6 +2921,15 @@ bool CZNetGame::Initialize()
 	 * valves, no Set calls, "round_count" for mp_round_count, the chat list a bare reader) */
 	m_pTimerValve = NULL;
 	m_pTimerAnim = NULL;
+	/* 0x1f6298 (release): the clock as its constructor leaves it (limit, start, times 0, the
+	 * start not set, running) */
+	m_clock.m_max_game_time = 0;
+	m_clock.m_game_time = 0;
+	m_clock.m_time_in_round = 0;
+	m_clock.m_initial_read = 0;
+	m_clock.m_total_time = 0;
+	m_clock.m_initial_read_set = false;
+	m_clock.m_clock_running = true;
 	m_mp_major_game_state = MP_MAJOR_GAME_STATE::MP_MAJOR_UNKNOWN;
 	m_mp_minor_game_state = MP_MINOR_GAME_STATE::MP_MINOR_UNKNOWN;
 	m_my_major_game_state = MP_MAJOR_GAME_STATE::MP_MAJOR_UNKNOWN;
@@ -2635,6 +2950,8 @@ bool CZNetGame::Initialize()
 	m_ghost_ok = false;
 	m_pos_smooth = 50.0f;
 	m_bdown = false;
+	m_join_checked = false; /* 0x1f6310 (release) */
+	m_join_collision = false;
 
 	m_uiv_SealList = theUIVarManager.Add("BSEALLISTVAR", NULL, UIVL_PERMANENT);
 	m_uiv_TerrList = theUIVarManager.Add("BTERRLISTVAR", NULL, UIVL_PERMANENT);
@@ -2674,11 +2991,19 @@ bool CZNetGame::Initialize()
 	m_pBombOwnerValve = CValve::Create("bomb_owner", VALVE_TYPE::VTYPE_PERM);
 	m_pBombOwnerValve->Set(0);
 	m_pRoundCountValve = CValve::Create("mp_round_count", 0, VALVE_TYPE::VTYPE_PERM);
+	/* release 0x465900: new; the string "mp_team_unbalance" (and 0x465918 "aiteam_00", 0x465928 "aiteam_08" below) */
+	m_pTeamUnbalanceValve = CValve::Create("mp_team_unbalance", 0, VALVE_TYPE::VTYPE_PERM);
+	m_allow_unbalanced = false; /* 0x1f671c (release) */
+	/* release 0x465918: new; the string "aiteam_00" */
+	m_pAiTeam00Valve = CValve::Create("aiteam_00", 0, VALVE_TYPE::VTYPE_PERM);
+	/* release 0x465928: new; the string "aiteam_08" */
+	m_pAiTeam08Valve = CValve::Create("aiteam_08", 0, VALVE_TYPE::VTYPE_PERM);
 
 	return true;
 }
 
 /* @socom-skeleton stub UnInitialize__9CZNetGameFv */
+/* release 0x1f61e0: deviating; the new byte +0xb0 cleared too; the CZNetGame layout */
 void CZNetGame::UnInitialize()
 {
 	/* 0x1f4000 (CMission::DestroyNetGame): back to no game - states, counters and flags
@@ -2705,6 +3030,7 @@ void CZNetGame::UnInitialize()
 	m_pBombStatusValve = NULL;
 	m_pGameOverValve = NULL;
 	m_pBombOwnerValve = NULL;
+	m_join_checked = false; /* 0x1f6238 (release) */
 	m_uiv_SealList = NULL;
 	m_uiv_TerrList = NULL;
 	m_uiv_NoneList = NULL;
@@ -2718,6 +3044,7 @@ void CZNetGame::UnInitialize()
 }
 
 /* @socom-skeleton stub SetE3RoundCount__9CZNetGameFi */
+/* release 0x1f6190: deviating; source unchanged; m_mpe3_round_count at +0xf4 (the CZNetGame layout) */
 void CZNetGame::SetE3RoundCount(int count)
 {
 	/* 0x1f3fb0 (CZGameState::RemoteGameUpdateCallback): rounds played and mp_round_count */
@@ -2731,6 +3058,7 @@ void CZNetGame::SetE3RoundCount(int count)
 }
 
 /* @socom-skeleton stub NetworkTeam__9CZNetGameFUi */
+/* release 0x1f6070: deviating; source unchanged; m_net_team at +0xa0 (the CZNetGame layout) */
 unsigned int CZNetGame::NetworkTeam(unsigned int team)
 {
 	/* 0x1f3e90 (GameSignalPacketHandler, NetSendE3Index, E3IndexPacketHandler,
@@ -2759,6 +3087,7 @@ unsigned int CZNetGame::NetworkTeam(unsigned int team)
 }
 
 /* @socom-skeleton stub MPMajorGameState__9CZNetGameFQ29CZNetGame19MP_MAJOR_GAME_STATE */
+/* release 0x1f6060: deviating; source unchanged; the state byte at +0xeb (the CZNetGame layout) */
 CZNetGame::MP_MAJOR_GAME_STATE CZNetGame::MPMajorGameState(CZNetGame::MP_MAJOR_GAME_STATE state)
 {
 	/* 0x1f3e80 (also single player: CLoadState::Init, OnReplayMission, OnCloseAndSwitch): the
@@ -2768,6 +3097,7 @@ CZNetGame::MP_MAJOR_GAME_STATE CZNetGame::MPMajorGameState(CZNetGame::MP_MAJOR_G
 }
 
 /* @socom-skeleton stub MyMajorGameState__9CZNetGameFQ29CZNetGame19MP_MAJOR_GAME_STATE */
+/* release 0x1f6000: deviating; source unchanged; the state byte at +0xec (the CZNetGame layout) */
 CZNetGame::MP_MAJOR_GAME_STATE CZNetGame::MyMajorGameState(CZNetGame::MP_MAJOR_GAME_STATE state)
 {
 	/* 0x1f3e20 (UISetMenuState, UIReadyToLoad, CheckStateSwitch, CLoadState::Tick): this
@@ -2786,6 +3116,7 @@ CZNetGame::MP_MAJOR_GAME_STATE CZNetGame::MyMajorGameState(CZNetGame::MP_MAJOR_G
 }
 
 /* @socom-skeleton stub MyMinorGameState__9CZNetGameFQ29CZNetGame19MP_MINOR_GAME_STATE */
+/* release 0x1f5fa0: deviating; source unchanged; the state byte at +0xed (the CZNetGame layout) */
 CZNetGame::MP_MINOR_GAME_STATE CZNetGame::MyMinorGameState(CZNetGame::MP_MINOR_GAME_STATE state)
 {
 	/* 0x1f3dc0 (UISetMenuState, ToggleReady, CLoadState): this player's minor state and the
@@ -2804,6 +3135,7 @@ CZNetGame::MP_MINOR_GAME_STATE CZNetGame::MyMinorGameState(CZNetGame::MP_MINOR_G
 }
 
 /* @socom-skeleton stub LateJoiner__9CZNetGameFb */
+/* release 0x1f5f30: deviating; source unchanged; m_late_joiner at +0xa4 (the CZNetGame layout) */
 bool CZNetGame::LateJoiner(bool late)
 {
 	/* 0x1f3d50 (CLoadState::Tick, GameSignalPacketHandler, zRemoteDelayedAction): the late
@@ -2821,6 +3153,7 @@ bool CZNetGame::LateJoiner(bool late)
 }
 
 /* @socom-skeleton stub ResetScores__9CZNetGameFv */
+/* release 0x1f5f10: deviating; source unchanged; the scores and the game-over flag 16 bytes further (the CZNetGame layout) */
 void CZNetGame::ResetScores()
 {
 	/* 0x1f3d30: no rounds, scores 0, winner 64 (none), not over */
@@ -2832,10 +3165,12 @@ void CZNetGame::ResetScores()
 }
 
 /* @socom-skeleton body MasterStartGame__9CZNetGameFv */
+/* release 0x1f5ab0: deviating; the round's start set by the session master only, after the valves; the chat list emptied; the limit a fixed 360000 ms (no saved limit); the layout */
 void CZNetGame::MasterStartGame()
 {
 	/* 0x1f3910: a round starts now (a running ten-second launch is dropped first): the clock
-	 * starts at the network time and runs with the saved limit; mp_timer, mp_game_over (0),
+	 * runs with a six-minute limit (release; the saved limit in the prototype) and the
+	 * session master starts it at the network time (release: at the end); mp_timer, mp_game_over (0),
 	 * mp_max_rounds, mp_half_rounds (half rounded up), the hostage counters and the penalty
 	 * (0), mp_score00 / 08, mp_winner (64) and mp_game_type are set; in a bomb game the
 	 * master places the bomb; the bomb is nobody's. The session master tells every late
@@ -2847,8 +3182,8 @@ void CZNetGame::MasterStartGame()
 	}
 
 	m_ten_second_launch = false;
-	m_clock.m_initial_read = theNetwork.zNetGetTime();
-	m_clock.m_initial_read_set = true;
+	/* in the release the round's start is set by the session master only, at the end (0x1f5e38
+	 * (release)) */
 	m_pTimerValve = CValve::Create("mp_timer", 1, VALVE_TYPE::VTYPE_PERM);
 
 	CValve* valve;
@@ -2900,6 +3235,13 @@ void CZNetGame::MasterStartGame()
 		valve->MakeCallbacks((VALVE_STATE)change);
 
 	m_last_penalty = 0;
+
+	/* 0x1f5cb4 (release): the chat list emptied (an empty reader array) */
+	CRdrEditor chat;
+	chat.push(NULL);
+	chat.pop();
+	m_uiv_ChatList->Set(&chat);
+
 	CValve* score00 = CValve::Create("mp_score00", VALVE_TYPE::VTYPE_PERM);
 	CValve* score08 = CValve::Create("mp_score08", VALVE_TYPE::VTYPE_PERM);
 	CValve* winner = CValve::Create("mp_winner", VALVE_TYPE::VTYPE_PERM);
@@ -2933,7 +3275,7 @@ void CZNetGame::MasterStartGame()
 		type->MakeCallbacks((VALVE_STATE)change);
 
 	m_clock.m_clock_running = true;
-	m_clock.m_max_game_time = m_clock.m_save_max_game_time;
+	m_clock.m_max_game_time = 360000; /* 0x1f5df8 (release): six minutes (was the saved limit) */
 
 	if (m_game_type == MP_GAME_TYPE::MP_GAME_FOOTBOMB && theNetwork.m_bSessionMaster)
 		CZBombState::InitBomb();
@@ -2943,6 +3285,9 @@ void CZNetGame::MasterStartGame()
 	if (!theNetwork.m_bSessionMaster)
 		return;
 
+	m_clock.m_initial_read = theNetwork.zNetGetTime(); /* 0x1f5e38 (release) */
+	m_clock.m_initial_read_set = true;
+
 	for (s32 i = 0; i < 16; i++)
 	{
 		if ((CZPersonaState::m_LJArray[i] & 0x10) != 0)
@@ -2951,6 +3296,7 @@ void CZNetGame::MasterStartGame()
 }
 
 /* @socom-skeleton stub TenSecondLaunch__9CZNetGameFb */
+/* release 0x1f5a00: deviating; source unchanged; the flag and the clock further on (the CZNetGame and CNetClock layouts) */
 bool CZNetGame::TenSecondLaunch(bool launch)
 {
 	/* 0x1f3860 (UIForceMPLaunch, CZGameState::RemoteGameUpdateCallback): the launch countdown.
@@ -2974,6 +3320,7 @@ bool CZNetGame::TenSecondLaunch(bool launch)
 }
 
 /* @socom-skeleton stub GetGameTime__8CMissionFv */
+/* release 0x1f5970: deviating; source unchanged; m_pNetGame at +0x594 and the clock's game time at +0xc0 (the CMission, CZNetGame and CNetClock layouts); the win / loss timer truncated inline (cvt.w.s, was a fptosi call: compiler) */
 int CMission::GetGameTime()
 {
 	/* 0x1f37d0 (CHUD::Tick's clock, zRemoteClientConnectsCallback): seconds - the network
@@ -2985,6 +3332,7 @@ int CMission::GetGameTime()
 }
 
 /* @socom-skeleton stub SetE3Index__9CZNetGameFi */
+/* release 0x1f5960: deviating; source unchanged; m_e3_index at +0x104 (the CZNetGame layout) */
 void CZNetGame::SetE3Index(int index)
 {
 	/* 0x1f37c0: this player's slot on its team */
@@ -2992,6 +3340,7 @@ void CZNetGame::SetE3Index(int index)
 }
 
 /* @socom-skeleton stub SetInitialRead__9CNetClockFUib */
+/* release 0x1f5950: deviating; source unchanged; the members 4 bytes nearer (the release's CNetClock has no m_save_max_game_time) */
 void CNetClock::SetInitialRead(unsigned int read, bool set)
 {
 	/* 0x1f37b0: the round's start (network ms) and whether it is set */
@@ -3000,6 +3349,7 @@ void CNetClock::SetInitialRead(unsigned int read, bool set)
 }
 
 /* @socom-skeleton stub Tick__9CNetClockFv */
+/* release 0x1f58b0: deviating; source unchanged; the members 4 bytes nearer (the release's CNetClock has no m_save_max_game_time) */
 void CNetClock::Tick()
 {
 	/* 0x1f3710: with the start read set and the clock running, the time in the round is the
@@ -3018,37 +3368,30 @@ void CNetClock::Tick()
 }
 
 /* @socom-skeleton stub DecrementRoundClockSec__9CZNetGameFi */
+/* release 0x1f57b0: deviating; no saved limit (the release's CNetClock has no m_save_max_game_time); the clock further on (the CZNetGame layout) */
 unsigned int CZNetGame::DecrementRoundClockSec(int seconds)
 {
 	/* 0x1f35d0 (CZGameState::UpdateLocalGame: 60 s per penalty): the session master takes
 	 * seconds off the round's time limit (ms); a limit that would run out becomes 1 s. The
 	 * seconds left come back in v0 (port: unsigned int, was void; no caller reads it - guess
-	 * that it is the result). ELF quirk kept: the saved limit is only written while the
-	 * limit is 0 */
+	 * that it is the result). Prototype quirk (gone in the release): the saved limit was
+	 * only written while the limit was 0 */
 	if (theNetwork.m_bSessionMaster)
 	{
 		u32 left = (u32)((f32)m_clock.m_max_game_time * 0.00100000005f /* 0x3a83126f */);
 
+		/* in the release no saved limit is written (the release's CNetClock has none) */
 		if (seconds < (s32)left)
-		{
-			if (m_clock.m_max_game_time == 0)
-				m_clock.m_save_max_game_time = (left - seconds) * 1000;
-
 			m_clock.m_max_game_time = (left - seconds) * 1000;
-		}
 		else if (left != 0)
-		{
-			if (m_clock.m_max_game_time == 0)
-				m_clock.m_save_max_game_time = 1000;
-
 			m_clock.m_max_game_time = 1000;
-		}
 	}
 
 	return (u32)((f32)m_clock.m_max_game_time * 0.00100000005f /* 0x3a83126f */);
 }
 
 /* @socom-skeleton stub OnSealTeam__9CZNetGameFv */
+/* release 0x1f5790: deviating; source unchanged; m_net_team at +0xa0 (the CZNetGame layout) */
 bool CZNetGame::OnSealTeam()
 {
 	/* 0x1f35b0 (CLoadState::Tick): whether this player is on the SEAL side (a bit of
@@ -3057,24 +3400,50 @@ bool CZNetGame::OnSealTeam()
 }
 
 /* @socom-skeleton stub Serialize__8CMissionFi */
+/* release 0x1f54e0: deviating; the campaign valves saved too (GameComplete under the key "difficulty", twelve incr_miss_N, ForGameCompleteScreen, ai_difficulty) */
 void CMission::Serialize(int)
 {
-	/* 0x1f3520 (the save manager, memory-card save): "MissionData" = (state, database).
-	 * port: the save path stays unused (no memory-card saving asked for); the provider call
-	 * CSaveModule::SaveRdr is kept as the ELF has it */
+	/* 0x1f3520 (the save manager, memory-card save): "MissionData" = (state, database, and
+	 * in the release the campaign's permanent valves by name; GameComplete's value goes
+	 * under the key "difficulty", 0x1f5534 (release)). port: the save path stays unused (no
+	 * memory-card saving asked for); the provider call CSaveModule::SaveRdr is kept as the
+	 * ELF has it */
 	CRdrEditor rdr;
 	rdr.push(NULL);
 	rdr.addint("state", (u8)m_state);
 	rdr.addSTRING("database", GetDatabase());
+	/* release 0x4655a0: new; the string "difficulty" (0x4655b0 "GameComplete" next) */
+	/* release 0x4655b0: new; the string "GameComplete" */
+	rdr.addint("difficulty", CValve::Create("GameComplete", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_6", CValve::Create("incr_miss_6", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_8", CValve::Create("incr_miss_8", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_5", CValve::Create("incr_miss_5", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_9", CValve::Create("incr_miss_9", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_11", CValve::Create("incr_miss_11", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_12", CValve::Create("incr_miss_12", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_17", CValve::Create("incr_miss_17", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_19", CValve::Create("incr_miss_19", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_21", CValve::Create("incr_miss_21", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_13", CValve::Create("incr_miss_13", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_15", CValve::Create("incr_miss_15", VALVE_TYPE::VTYPE_PERM)->m_value);
+	rdr.addint("incr_miss_16", CValve::Create("incr_miss_16", VALVE_TYPE::VTYPE_PERM)->m_value);
+	/* release 0x465680: new; the string "ForGameCompleteScreen" */
+	rdr.addint("ForGameCompleteScreen", CValve::Create("ForGameCompleteScreen", VALVE_TYPE::VTYPE_PERM)->m_value);
+	/* release 0x465698: new; the string "ai_difficulty" */
+	rdr.addint("ai_difficulty", CValve::Create("ai_difficulty", VALVE_TYPE::VTYPE_PERM)->m_value);
 	rdr.pop();
 	SaveRdr("MissionData", &rdr);
 }
 
 /* @socom-skeleton stub UnSerialize__8CMissionFPCcP8CRdrFilei */
+/* release 0x1f4eb0: deviating; the campaign valves set from the save (GameComplete and ai_difficulty both from the key "difficulty") before PreOpen */
 void CMission::UnSerialize(const char *, CRdrFile *reader, int)
 {
 	/* 0x1f3460 (a loaded save): the state, and with a database the mission is set again -
-	 * CurrentMission (a permanent valve) = the number after its first character, PreOpen */
+	 * CurrentMission (a permanent valve) = the number after its first character, the
+	 * release's campaign valves from their keys (0 when missing; GameComplete and
+	 * ai_difficulty both read "difficulty", 0x1f4f5c / 0x1f5464 (release): ai_difficulty is
+	 * saved under its own name but loaded from GameComplete's key), PreOpen */
 	zrdr_findint(reader, "state", (s32*)&m_state, 1);
 	char* db = zrdr_findstring(reader, "database");
 
@@ -3090,10 +3459,27 @@ void CMission::UnSerialize(const char *, CRdrFile *reader, int)
 	if (change)
 		valve->MakeCallbacks((VALVE_STATE)change);
 
+	s32 value;
+	value = 0; zrdr_findint(reader, "difficulty", &value, 1); CValve::Create("GameComplete", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_6", &value, 1); CValve::Create("incr_miss_6", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_8", &value, 1); CValve::Create("incr_miss_8", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_5", &value, 1); CValve::Create("incr_miss_5", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_9", &value, 1); CValve::Create("incr_miss_9", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_11", &value, 1); CValve::Create("incr_miss_11", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_12", &value, 1); CValve::Create("incr_miss_12", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_17", &value, 1); CValve::Create("incr_miss_17", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_19", &value, 1); CValve::Create("incr_miss_19", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_21", &value, 1); CValve::Create("incr_miss_21", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_13", &value, 1); CValve::Create("incr_miss_13", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_15", &value, 1); CValve::Create("incr_miss_15", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "incr_miss_16", &value, 1); CValve::Create("incr_miss_16", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "ForGameCompleteScreen", &value, 1); CValve::Create("ForGameCompleteScreen", VALVE_TYPE::VTYPE_PERM)->Set(value);
+	value = 0; zrdr_findint(reader, "difficulty", &value, 1); CValve::Create("ai_difficulty", VALVE_TYPE::VTYPE_PERM)->Set(value);
 	PreOpen(db);
 }
 
 /* @socom-skeleton stub LoadMissionCams__8CMissionFP8CRdrFile */
+/* release 0x1f4c00: deviating; source unchanged; m_missioncams at +0x5c8 (the CMission layout) */
 void CMission::LoadMissionCams(CRdrFile *reader)
 {
 	/* 0x1f31b0 (Open): missioncams.rdr MISSIONCAMS - each entry with a NAME becomes a
@@ -3138,6 +3524,7 @@ void CMission::LoadMissionCams(CRdrFile *reader)
 }
 
 /* @socom-skeleton stub LoadObjectiveCams__8CMissionFP8CRdrFile */
+/* release 0x1f4600: deviating; each objective listed before it is set; the new ISBONUS flag and the NAV_POINTS letters (AddFlag); 84-byte objectives; the layout */
 void CMission::LoadObjectiveCams(CRdrFile *rdr)
 {
 	/* 0x1f2ca0 (bool in v0, the one caller ignores it): the objectives of hudobjectives.rdr
@@ -3178,11 +3565,14 @@ void CMission::LoadObjectiveCams(CRdrFile *rdr)
 			continue;
 
 		CMissionObjectiveCam* cam = new CMissionObjectiveCam;
+		m_objectivecams.push_back(cam); /* 0x1f48c0 (release): listed before it is set (was after its lines) */
 		cam->Set(identifier, name, description, description2, description3, animation, music, valve, invalid_valve, display_valve, &location);
 		cam->m_isSecondary = secondary;
 		cam->m_isSubObjective = sub_objective;
 		cam->m_isCompass = compass;
 		cam->m_bExtraction = zrdr_findtag(entry, "ISEXTRACTION") != NULL;
+		/* release 0x465520: new; the string "ISBONUS" (0x1f49a0 (release)) */
+		cam->m_isBonus = zrdr_findtag(entry, "ISBONUS") != NULL;
 
 		_zrdr* lines = zrdr_findtag(entry, "LINE_IDS");
 		s32 count = lines != NULL && lines->IsArray() ? lines->array->integer - 1 : 0;
@@ -3190,12 +3580,22 @@ void CMission::LoadObjectiveCams(CRdrFile *rdr)
 		for (s32 j = 0; j < count; j++)
 			cam->m_vecLines.push_back(static_cast<u32>(lines->Get(j)->GetInt()));
 
-		m_objectivecams.push_back(cam);
+		/* release 0x465538: new; the string "NAV_POINTS": each string of the list sets its
+		 * letter in the objective's nav point mask (AddFlag; not a string: NULL, ignored) */
+		_zrdr* navpoints = zrdr_findtag(entry, "NAV_POINTS");
+
+		for (s32 j = 0; j < (navpoints != NULL && navpoints->IsArray() ? navpoints->array->integer - 1 : 0); j++)
+		{
+			_zrdr* point = navpoints->Get(j);
+			cam->AddFlag(point->type == ZRDR_STRING ? point->string : NULL);
+		}
+
 		SOCOM_PORT_TRACE("OBJ: %s '%s' at %.0f %.0f valve %s%s%s", identifier != NULL ? identifier : "-", name, location.x, location.y, valve != NULL ? valve : "-", secondary ? " secondary" : "", cam->m_bExtraction ? " extraction" : "");
 	}
 }
 
 /* @socom-skeleton stub GetMissionCamByIdentifier__8CMissionFPCc */
+/* release 0x1f4550: deviating; source unchanged; m_missioncams at +0x5c8 (the CMission layout) */
 CMissionCam * CMission::GetMissionCamByIdentifier(const char *identifier)
 {
 	/* 0x1f2bf0: the first mission camera of that identifier */
@@ -3211,6 +3611,7 @@ CMissionCam * CMission::GetMissionCamByIdentifier(const char *identifier)
 }
 
 /* @socom-skeleton body TickInFirefight__8CMissionFf */
+/* release 0x1f4490: deviating; source unchanged; m_fighttimer at +0x5e0 (the CMission layout) */
 void CMission::TickInFirefight(f32 dT)
 {
 	// The "awareness counter" keeps track of how many entities -
@@ -3251,6 +3652,7 @@ void CMission::TickInFirefight(f32 dT)
 }
 
 /* @socom-skeleton stub _RecoverFromNetError__8CMissionFi */
+/* release 0x1f4380: deviating; source unchanged; m_pNetGame at +0x594 and its major state at +0xeb (the CMission and CZNetGame layouts) */
 unsigned char CMission::_RecoverFromNetError(int error)
 {
 	/* 0x1f2a20 (theLobby's net error handler, through RecoverFromNetError): only with an
@@ -3294,6 +3696,7 @@ unsigned char CMission::RecoverFromNetError(int error)
 }
 
 /* @socom-skeleton stub Sample_ExtractionLoc__8CMissionFv */
+/* release 0x1f3f30: deviating; source unchanged; the inline CAiMap::GetCellPos takes the map's altitude step (m_alt_quant, +0xb4) instead of its y range over 1024 (zAI) */
 void CMission::Sample_ExtractionLoc()
 {
 	/* 0x1f25c0 (Open, ReOpen_Load): every extraction region (type 1) of AI map 0 gets an

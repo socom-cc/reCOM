@@ -54,8 +54,8 @@ CSnd (zSound): m_type is at +0x24 (was +0x20), m_headsetstreamname +0x30 (was +0
 | 0x33b1c0 | 0x3205a0 | `AttachHud` | the saved planes forgotten too | the same |
 | 0x33b050 | 0x320430 | `HandleZoomIn` | kit offset | source unchanged |
 | 0x17b1c0 | 0x17bbf0 | `C2DOrderItem::Tick` | the blink lasts 2 x m_speed, then the second leg; new state 3 (half speed) | the same |
-| 0x174300 | 0x175420 | `ScrollForward` | only CMD_VOTE_OFF votes, as a toggle (!GetVote, zFTS 0x20b140) | written; `true` stands in for the lookup |
-| 0x17a4a0 | 0x17b000 | `RefreshContext` | the vote list only for VOTE_OFF, "<name> - OFF/ON" with vote / rescind explanations, the name cut to 9; line tags 289 | written; "no vote" stands in for GetVote |
+| 0x174300 | 0x175420 | `ScrollForward` | only CMD_VOTE_OFF votes, as a toggle (!GetVote, zFTS 0x20b140) | written; the lookup `!CZPersonaState::GetVote(seal->m_ClientIndex)` (zFTS part B, 2026-12-03) |
+| 0x17a4a0 | 0x17b000 | `RefreshContext` | the vote list only for VOTE_OFF, "<name> - OFF/ON" with vote / rescind explanations, the name cut to 9; line tags 289 | written; `CZPersonaState::GetVote(seal->m_ClientIndex)` (zFTS part B, 2026-12-03) |
 | 0x174e70 | 0x175ff0 | `HandlePad` | push-to-talk through a file flag given to theVoice at the end; closing clears it every frame; collapse 5 x m_order_speed | the same |
 | 0x178510 | 0x1792c0 | `SetupCommandDisplay` | the SOP rows show the explanation, their explanation is the persona message | the same |
 | 0x176c50 | 0x177a20 | `Disable` | a bool: the close sound only when set (CHUD passes 0) | the same; `orders_close` takes it |

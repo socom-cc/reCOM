@@ -492,7 +492,7 @@ void CZSealBody::UpdateAiMapLoc(bool &changed)
 				m_mapLocValid = loc;
 
 				if (m_snake_path)
-					m_snakePath.AddSnakePoint(loc);
+					m_snakePath.AddSnakePoint(loc, 3); /* port: compile-only (zAI stage 4): the new second argument; 0x2b3434 (release) passes a guarded static 3 (0x48de34 (release)), zSeal owes it */
 
 				if (changed)
 					changed = static_cast<CSealCtrl *>(m_control)->UpdateAiVisMap();

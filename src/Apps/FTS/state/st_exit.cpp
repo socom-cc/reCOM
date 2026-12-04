@@ -291,7 +291,7 @@ bool CExitState::Init()
 	{
 		const CMissionObjectiveCam *cam = static_cast<const CMissionObjectiveCam *>(*it);
 
-		if (cam->m_bUncounted || !cam->IsDisplayOn())
+		if (cam->m_isBonus || !cam->IsDisplayOn())
 			continue;
 
 		if (cam->m_isSecondary)

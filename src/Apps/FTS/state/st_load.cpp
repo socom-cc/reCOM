@@ -132,16 +132,15 @@ CLoadState::~CLoadState()
 }
 
 /* @socom-skeleton body Init__10CLoadStateFv */
-/* release 0x39b750: deviating; the load menu a bare CGameMenu; a network game updates the local persona unless joining late and clears the remote guy list (waits for zFTS); the config parsed from the mission's mpconfig.rdr (no e3config.rdr, @3542 0x4608f0 removed); a network client whose database differs from the mission's aborts to dlgNetError.rdr */
+/* release 0x39b750: deviating; the load menu a bare CGameMenu; a network game updates the local persona unless joining late and clears the remote guy list (zFTS's ClearRemoteGuyList); the config parsed from the mission's mpconfig.rdr (no e3config.rdr, @3542 0x4608f0 removed); a network client whose database differs from the mission's aborts to dlgNetError.rdr */
 bool CLoadState::Init()
 {
 	/* 0x37f550: hold the mission's loading-screen library, build the load screen
 	 * (dlgLoad.rdr with run/ldzanim.zar) and read e3config.rdr. A network game takes the
 	 * net error handler, drops the bomb and resets its round flags (not ready); a late
 	 * joining client goes to the game's loading state. 0x39b750 (release): the config is
-	 * CMission's mpconfig.rdr reader (theMission +0x5c0 (release), read by CMission::Init
-	 * 0x1fb88c (release) and never freed; zFTS, not written yet: this state reads and frees
-	 * the file itself as a stand-in). A networked game whose mission database is not the
+	 * CMission's mpconfig.rdr reader (theMission +0x5c0 (release), m_mpconfigRdr, read by
+	 * CMission::Init 0x1fb88c (release) and never freed). A networked game whose mission database is not the
 	 * selected one ends in dlgNetError.rdr (AbortLoad inline). */
 	m_abort = false;
 	theGame.m_maxtick = 0.0f;
@@ -180,16 +179,13 @@ bool CLoadState::Init()
 
 		net->m_am_a_ghost = false;
 		net->m_ghost_ok = false;
-		/* 0x39b880 (release): then 0x206dd0 (release), zFTS's new CZSealState function that
-		 * empties the remote guy list (ClearRemoteGuyList; name: the user's decision, row
-		 * 61), not written yet: the call waits */
+		CZSealState::ClearRemoteGuyList(); /* 0x39b880 (release): zFTS's 0x206dd0 (release; name: the user's decision, row 61) */
 	}
 
-	if (CRdrFile* config = zrdr_read("mpconfig.rdr", NULL, 0)) /* port: stand-in for theMission's mpconfig.rdr reader (above) */
+	if (CRdrFile* config = theMission.m_mpconfigRdr) /* 0x39b888 (release): CMission::Init's reader, not freed here */
 	{
 		m_e3config = new CE3Config();
 		m_e3config->Parse(config);
-		zrdr_free(config);
 	}
 
 	if (theNetwork.m_bNetwork && !theNetwork.m_bSessionMaster && theMission.m_pNetGame->m_late_joiner)

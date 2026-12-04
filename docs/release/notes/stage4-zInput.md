@@ -77,6 +77,11 @@ source, `CCheatList`'s destructor and `__sinit_zin_cheats.cpp`); zin_keyboard.cp
 their work). The release's `-m`-only command line (zUtil / Apps-FTS) has nothing to do with
 these 12.
 
+Added by zFTS (part B, 2026-12-03): `CPad::GetButtonState(PAD_BUTTON) const`, an inline in
+`zinput.h` returning `m_state[button]`, layout neutral. The release emits it out of line at
+0x20de70 (release) inside fts_controller.cpp (the user's name, row 53; its new mark is in
+fts_controller.cpp, the map's owner); GetPitchStickPosDilated and GetFwdBackStickPos call it.
+
 ## Statics
 
 - zin_main.cpp (release .sdata from 0x48c8e0: m_pads 8 bytes, 0.5, 1.0, 2.0, -1, 1, -1, 1, -1,

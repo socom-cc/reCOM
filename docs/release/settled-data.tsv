@@ -61,7 +61,6 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 0x48d5e8	0x475a14	m_LArmHealthFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d5ec	0x475a18	m_RArmHealthFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d5f0	0x475a1c	m_KillerIndexFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
-0x48d5f4	0x475a20	m_FireModeSelectFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d5fc	0x475a24	m_WeaponSelectFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d60c	0x475a34	m_AimElevationFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d610	0x475a38	m_FireTriggerCountFieldID__11CZSealState	wrong: zNetRegisterSeal registers it with the same member offset (+2 after offset 136), size and flags	socom-release-data-check-k1	2026-11-27	-
@@ -110,7 +109,6 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 0x48d5cc	0x4759f8	m_StanceStateFieldID__11CZSealState	settled: zNetRegisterSeal member offset (+2 after 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d5d4	0x475a00	m_ActionStateFieldID__11CZSealState	settled: zNetRegisterSeal member offset (+2 after 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d604	0x475a2c	m_AIStateFieldID__11CZSealState	settled: zNetRegisterSeal member offset (+2 after 136), size and flags	socom-release-data-check-k1	2026-11-27	-
-0x48d5f8	0x475a30	m_UnitIDFieldID__11CZSealState	settled: zNetRegisterSeal member offset (+2 after 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d624	0x475a4c	m_GameStatsFieldID__11CZSealState	settled: zNetRegisterSeal member offset (+2 after 136), size and flags	socom-release-data-check-k1	2026-11-27	-
 0x48d6a8	0x475a54	m_MaxGameTimeFieldID__11CZGameState	settled: zNetRegisterGame member offset and order (Flags 8 -> 4 bytes)	socom-release-data-check-k1	2026-11-27	-
 0x48d6ac	0x475a58	m_InitialClockFieldID__11CZGameState	settled: zNetRegisterGame member offset and order (Flags 8 -> 4 bytes)	socom-release-data-check-k1	2026-11-27	-
@@ -178,8 +176,6 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 0x47e020	0x467ef0	@4775	settled: string text, referenced by the paired release function	socom-release-data-check-k1	2026-11-27	-
 0x47e070	0x467f28	@4779	settled: string text, referenced by the paired release function	socom-release-data-check-k1	2026-11-27	-
 0x47e240	0x468040	@2236	settled: string text, referenced by the paired release function	socom-release-data-check-k1	2026-11-27	-
--	0x475a68	m_RoundWinnerFieldID__11CZGameState	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	CZGameState round fields: the release has six one-byte fields where the prototype has four; which four is not known
--	0x475a6c	m_Score00FieldID__11CZGameState	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	CZGameState round fields: the release has six one-byte fields where the prototype has four; which four is not known
 -	0x476928	_pStickAccelerationTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
 -	0x47692c	_pStickDeadZoneTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
 -	0x47691c	_pMusicTuner	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION
@@ -224,3 +220,15 @@ removed	0x4608c0	@3473	"dlgGameLobby.rdr" does not occur in the release image; i
 0x48a4a0	0x472a20	__vt__4CSnd	48 bytes, not 44: 12 words, the first nine slots in the prototype's order, the new last slot +0x2c = 0x24bcf0; CSndGroup's table follows at 0x48a4d0	socom-release-stage4-check-k18	2026-12-03	-
 0x48a4d0	0x472a50	__vt__9CSndGroup	48 bytes, not 44: as __vt__4CSnd, slot +0x2c = 0x307350	socom-release-stage4-check-k18	2026-12-03	-
 0x48cf14	0x475394	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	4 bytes, not 4..8: 0x48cf18 is a separate new byte (initial 1; sb 0x302dd8 / 0x302e18, lbu 0x3033dc: no offline dialog stream while clear)	socom-release-stage4-check-k18	2026-12-03	-
+removed	0x44e2c8	@8120	wrong: '---' is absent from the release; its only user, UpdateCharWeaponUiVars (0x1fa450 prototype), dropped it, and nothing in the release references 0x466128 (4 zero bytes)	socom-release-stage4-check-k21	2026-12-04	-
+0x48d5f8	0x475a20	m_FireModeSelectFieldID__11CZSealState	settled: zNetRegisterSeal 0x208458 (release) registers it at +0x7a (1 byte, type 1, flags), the prototype's +0x77 field; UpdateLocalSeal stores GetCurFireMode there (0x2071f4), IncrementalUpdateRemoteSeal applies it (0x2079e8); 0x48d5f4 is the new +0x79 killer weapon field; replaces the earlier rows by socom-release-data-check-k1, whose offset model was wrong	socom-release-stage4-check-k22	2026-12-04	-
+0x48d608	0x475a30	m_UnitIDFieldID__11CZSealState	settled: registered after AIState as in the prototype (0x2084a0 (release)) at +0x68, 2 bytes type 3; UpdateLocalSeal's sh +0x68 (0x206ed8..0x206f18) follows the prototype's sb +0x78 tests (0x204838..0x204878); UpdateRollandsUnitStuff lhu +0x68 (0x207348)	socom-release-stage4-check-k22	2026-12-04	-
+0x48d6c4	0x475a68	m_RoundWinnerFieldID__11CZGameState	settled: zNetRegisterGame registers it at RoundWinner (+0x1e, 0x2099cc (release); prototype +0x20 0x206874); RemoteGameUpdateCallback stores m_mpe3_round_winner (0x209720); the new ids 0x48d6bc / 0x48d6c0 (round count, max rounds) follow m_FlagsFieldID	socom-release-stage4-check-k22	2026-12-04	-
+0x48d6c8	0x475a6c	m_Score00FieldID__11CZGameState	settled: registered at Score00 (+0x1f, 0x2099f0 (release); prototype +0x21); stored to m_mpe3_score00 (0x209748)	socom-release-stage4-check-k22	2026-12-04	-
+0x48d6cc	0x475a70	m_Score08FieldID__11CZGameState	settled: registered at Score08 (+0x20, 0x209a14 (release); prototype +0x22); stored to m_mpe3_score08 (0x209770)	socom-release-stage4-check-k22	2026-12-04	-
+0x48d6d0	0x475a74	m_RoundIndexFieldID__11CZGameState	settled: registered at RoundIndex (+0x21, 0x209a38 (release); prototype +0x23); SetMissionSequence (0x2097a0)	socom-release-stage4-check-k22	2026-12-04	-
+0x48ca18	0x474f5c	aiEnabled__11CSealCtrlAi	settled: the byte after aiAccuracyAngle in both, value 1; the same readers and SetAiEnabled's store (0x268e00, 0x271350, 0x276008 / 0x276018, 0x2c4a20 (release); 0x260868, 0x267730, 0x26bbe4 / 0x26bbf4, 0x2b392c), also CSpawners::Tick 0x1fef64 (release)	socom-release-stage4-check-k22	2026-12-04	-
+0x48c8b4	0x474e0c	@2331	settled: -1.0, UpdateLocalSeal's throttle lower bound in both (_saturate a1, 0x204910 / 0x206f6c (release))	socom-release-stage4-check-k22	2026-12-04	-
+0x48c8b8	0x474e10	@2332	settled: 1.0, the throttle upper bound (0x204914 / 0x206f74 (release))	socom-release-stage4-check-k22	2026-12-04	-
+0x48c8bc	0x474e14	@2483	settled: -1.0, IncrementalUpdateRemoteSeal's aim elevation lower bound (0x20539c / 0x207c28 (release))	socom-release-stage4-check-k22	2026-12-04	-
+0x48c8c0	0x474e18	@2484	settled: 1.0, the aim elevation upper bound (0x2053a0 / 0x207c2c (release))	socom-release-stage4-check-k22	2026-12-04	-

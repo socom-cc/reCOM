@@ -147,7 +147,7 @@ static bool turret_sees(CEntity *ent)
 	if (soil == 2 || soil == 4 || soil == 12 || soil == 5)
 		chance *= 0.25f;
 
-	Rfloat draw = { 0.0f, 1.0f - 0.0f };
+	Rfloat draw(0.0f, 1.0f); /* the new constructor 0x17d9a0 (release) (zAI) */
 	return turret_draw(draw) <= chance;
 }
 

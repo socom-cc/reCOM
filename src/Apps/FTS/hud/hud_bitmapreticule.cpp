@@ -172,8 +172,9 @@ static float TIMER_IMAGE_WIDTH = TIMER_BKGRD_POSX2 - (TIMER_BKGRD_POSX1 + TIMER_
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub hudStartDefuseTimer__Ff */
-void hudStartDefuseTimer(float time)
+void hudStartDefuseTimer(float time, bool count_up) /* port: the release's count-up flag (a0; zFTS's HUDStartDefuseTimerTick 0x1fc098 (release)), compile-only: unused until Apps/FTS/hud is worked */
 {
+	(void)count_up;
 	/* 0x3d0aa0: the defuse countdown, and its valve set (tail call) */
 	g_fDefuseTime = time;
 	CValve::Create(c_szDefusingValve, 1, (VALVE_TYPE)2);

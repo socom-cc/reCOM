@@ -112,7 +112,11 @@ public:
 	/* constructor: the binary has only __ct__4CPadFii, declared below */
 
 	void SetButtonState(PAD_BUTTON button, KEY_STATE state);
-	
+
+	/* release 0x20de70 (an out-of-line copy emitted in zFTS's fts_controller.cpp, marked there;
+	 * name: the user's decision, row 53): the button's state */
+	KEY_STATE GetButtonState(PAD_BUTTON button) const { return m_state[(u8)button]; }
+
 	void Flush();
 	
 	void Tick(f32 delta);

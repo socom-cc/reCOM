@@ -5,8 +5,9 @@
 /* TEST HOOK (test only): skip CMission::LoadVehicles (no seals are created,
  * so the player chain owned by the other worker is bypassed) to see how far mission start and
  * the first world frames get through the real render path. Linked only into boot-render2-hook. */
-int __wrap__ZN8CMission12LoadVehiclesEj(void *self, unsigned int arg)
+/* CMission::LoadVehicles() takes no argument since zFTS stage 4 (the release's callers leave a1 unset) */
+int __wrap__ZN8CMission12LoadVehiclesEv(void *self)
 {
-    (void)self; (void)arg;
+    (void)self;
     return 1;
 }

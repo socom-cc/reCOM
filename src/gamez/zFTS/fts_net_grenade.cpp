@@ -63,6 +63,7 @@ void CZGrenadeState::zNetRegisterGrenade()
 }
 
 /* @socom-skeleton stub RemoteGrenadeCreationCallback__14CZGrenadeStateFii */
+/* release 0x209dd0: deviating; source unchanged; CZSealBody::m_kit 16 bytes further (zSeal's layout) */
 void CZGrenadeState::RemoteGrenadeCreationCallback(int, int index)
 {
 	/* 0x206c80 (a remote grenade object arrives): the thrower's seal (its object index)
@@ -160,16 +161,21 @@ int CZGrenadeState::CreateLocalGrenade(CZProjectile *projectile)
 }
 
 /* @socom-skeleton stub UpdateLocalGrenade__14CZGrenadeStateFP12CZProjectile */
+/* release 0x209ae0: deviating; the object is tested for NULL; CZProjectile's members further (zWeapon's layout) */
 void CZGrenadeState::UpdateLocalGrenade(CZProjectile *projectile)
 {
 	/* 0x206990 (a network game): the grenade's object gets its frame start position,
 	 * velocity, state (never lower than the sent one) and shooter; a grenade in state 3 frees
-	 * its object instead. ELF quirk kept: the object is not tested for NULL */
+	 * its object instead. 0x209b14 (release): nothing without the object */
 	if (!theNetwork.m_bNetwork)
 		return;
 
 	s32 index = projectile->m_object_index;
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
+
+	if (object == NULL)
+		return;
+
 	TypeGrenadeState* current = (TypeGrenadeState*)object->m_data;
 	TypeGrenadeState state;
 	state.GrenadePosition = projectile->m_framestartpos;

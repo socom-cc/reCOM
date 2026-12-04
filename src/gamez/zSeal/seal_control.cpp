@@ -319,14 +319,10 @@ void CSealCtrl::Initalize()
 {
 	/* 0x288050 (CreateSeal: the controller's virtual Initalize; CSealCtrlAi has its own): a vis
 	 * map of radius 50 registered at (0, 0) of map 0 (it follows the body from its first new
-	 * cell), the aim pitch from the character dynamics, the snake trail on (75 points) */
-	if (m_vismap == NULL)
-	{
-		m_vismap = new CAiVisMap();
-		CAiMapLoc origin(0, 0, 0);
-		CAiVisMap::RegisterDynamicVisMap(m_vismap, origin, 50);
-	}
-
+	 * cell), the aim pitch from the character dynamics, the snake trail on (75 points).
+	 * port: compile-only (zAI stage 4): 0x293ac0 (release) makes no vis map (CAiVisMap::
+	 * RegisterDynamicVisMap is removed); the block is deleted, as the release (zSeal owes the
+	 * mark; UpdateAiVisMap returns for a NULL m_vismap) */
 	m_aimPitch = theCharacterDynamics.m_initAimPitch;
 	static_cast<CZSealBody *>(m_entity)->SetSnakePathUpdate(true, 75);
 }

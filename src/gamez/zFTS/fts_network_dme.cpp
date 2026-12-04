@@ -21,6 +21,7 @@ void SendZAnimNetworkPacket(void *, int); /* fts_remote.cpp (0x203650) */
 int HitPacketHandler(int, int, int, void *);
 int ZAnimNetworkPacketHandler(int, int, int, void *);
 int PushBlendAnimPacketHandler(int, int, int, void *);
+int DMENetInitPacketHandler(int, int, int, void *); /* release 0x205e10 (fts_remote.cpp) */
 int ActionAnimPacketHandler(int, int, int, void *);
 int AiOrdersPacketHandler(int, int, int, void *);
 int E3IndexPacketHandler(int, int, int, void *);
@@ -38,6 +39,7 @@ int GameSignalPacketHandler(int, int, int, void *);
 extern int PacketTypeHit;
 extern int PacketTypeZAnim;
 extern int PacketTypePushBlendAnim;
+extern int PacketTypeDMENetInit; /* 0x48d568 (release; fts_remote.cpp) */
 extern int PacketTypeActionAnim;
 extern int PacketTypeAiOrders;
 extern int PacketTypeE3Index;
@@ -62,6 +64,7 @@ void DMEinit()
 }
 
 /* @socom-skeleton stub DMERegister__Fv */
+/* release 0x203e30: deviating; a new six-field packet (DMENetInitPacketHandler 0x205e10 (release)) registered between PushBlendAnim and ActionAnim; the message packet's first field 2 bytes (was 1); the chat packet's text at +2 (was +1) */
 bool DMERegister()
 {
 	/* 0x201920: register the net object types and the application packets (once, while not
@@ -79,7 +82,7 @@ bool DMERegister()
 	   template (the field's offset in the template, size, count; the template's bytes are never
 	   set), then NetRegisterApplicationMessage with the packet-type word and the handler
 	   (socom-port-mod-znet2, from 0x201960..0x201fb4) */
-	unsigned char hit[8], zanim[8], blend[8], action[8], orders[4], e3[8], ready[4], message[8], chat[36], weapon[20], ammo[48], mayi[24], ack[8], voter[4], team[4], bomb[16], signal[16];
+	unsigned char hit[8], zanim[8], blend[8], netinit[8], action[8], orders[4], e3[8], ready[4], message[8], chat[36], weapon[20], ammo[48], mayi[24], ack[8], voter[4], team[4], bomb[16], signal[16];
 
 	NetRegisterMessageStart();
 	NetMessageField(hit, hit, 1, 1);
@@ -106,6 +109,17 @@ bool DMERegister()
 	NetMessageField(blend, blend + 5, 1, 1);
 	NetRegisterApplicationMessage(&PacketTypePushBlendAnim, PushBlendAnimPacketHandler);
 
+	/* 0x203fd0 (release): the DMENetInit packet (DMENetInitPacketHandler): the byte +2 first,
+	   then the short +0, the byte +3 and the three bytes +4..+6 */
+	NetRegisterMessageStart();
+	NetMessageField(netinit, netinit + 2, 1, 1);
+	NetMessageField(netinit, netinit, 2, 1);
+	NetMessageField(netinit, netinit + 3, 1, 1);
+	NetMessageField(netinit, netinit + 4, 1, 1);
+	NetMessageField(netinit, netinit + 5, 1, 1);
+	NetMessageField(netinit, netinit + 6, 1, 1);
+	NetRegisterApplicationMessage(&PacketTypeDMENetInit, DMENetInitPacketHandler);
+
 	NetRegisterMessageStart();
 	NetMessageField(action, action, 4, 1);
 	NetMessageField(action, action + 4, 2, 1);
@@ -127,13 +141,13 @@ bool DMERegister()
 	NetRegisterApplicationMessage(&PacketTypeReady, ReadyPacketHandler);
 
 	NetRegisterMessageStart();
-	NetMessageField(message, message, 1, 1);
+	NetMessageField(message, message, 2, 1); /* 0x204174 (release): 2 bytes (was 1) */
 	NetMessageField(message, message + 4, 2, 1);
 	NetRegisterApplicationMessage(&PacketTypeMessage, MessagePacketHandler);
 
 	NetRegisterMessageStart();
 	NetMessageField(chat, chat, 1, 1);
-	NetMessageField(chat, chat + 1, 1, 32);
+	NetMessageField(chat, chat + 2, 1, 32); /* 0x2041c8 (release): the text at +2 (was +1) */
 	NetRegisterApplicationMessage(&PacketTypeChatText, ChatPacketHandler);
 
 	/* ELF quirk kept: no NetRegisterMessageStart before the weapon pickup packet's fields
@@ -224,10 +238,14 @@ bool DMEJoinGameServer()
 }
 
 /* @socom-skeleton stub DMEDisconnectFromGameServer__Fv */
+/* release 0x203d00: deviating; after the disconnect theUIVarManager.CollectGarbage */
 void DMEDisconnectFromGameServer()
 {
 	/* 0x201800: leave and disconnect while connected (auxUnload calls it in single player too:
 	   offline m_bConnected is clear, so nothing happens) */
 	if (theNetwork.m_bConnected)
+	{
 		theNetwork.zNetLeaveAndDisconnect();
+		theUIVarManager.CollectGarbage(); /* 0x203d24 (release) */
+	}
 }

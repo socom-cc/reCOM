@@ -226,15 +226,23 @@ CAiEvent * CAiEvent::Acquire()
 }
 
 /* @socom-skeleton stub Create__8CAiEventFP8CAiEvent */
+/* release 0x17ea90: deviating; an expiring event's duration is raised to at least 0.1 (the literal 0x48c7b0 (release), in bit_count's row) */
 CAiEvent * CAiEvent::Create(CAiEvent *event)
 {
 	/* 0x17f8f0: the filled-in event goes live (persistent without expiry, else in-use), then
-	 * every callback hears of it. port: returns the event (the ELF returns nothing useful; no
-	 * caller reads it) */
+	 * every callback hears of it. 0x17ea90 (release): an expiring event lasts at least 0.1.
+	 * port: returns the event (the ELF returns nothing useful; no caller reads it) */
 	if (event->m_duration == NoExpire)
+	{
 		m_persist.push_back(event);
+	}
 	else
+	{
+		if (event->m_duration < 0.100000001f /* 0x3dcccccd */)
+			event->m_duration = 0.100000001f;
+
 		m_inuse.push_back(event);
+	}
 
 	for (std::list<CAiEventCallback>::iterator i = m_callbacks.begin(); i != m_callbacks.end(); ++i)
 		i->m_fn(event, i->m_data);
@@ -255,10 +263,22 @@ void CAiEvent::Release(CAiEvent *event)
 }
 
 /* @socom-skeleton stub Tick__8CAiEventFfPv */
+/* release 0x17e900: deviating; the time is summed in a new static (0x48d304 (release), in nextId's row) and spent at once: the vis maps and events tick with the sum */
 bool CAiEvent::Tick(float dT, void *)
 {
 	/* 0x17f780 (task CAiEventTick 4.5): the vis maps, then every in-use event counts down;
-	 * the expired ones go to the pool's end (remove_if with the _tick functor 0x1800f0) */
+	 * the expired ones go to the pool's end (remove_if with the _tick functor 0x1800f0).
+	 * 0x17e900 (release): dT is added to a static sum, which is tested against itself (never
+	 * less: the work runs every tick; guess: a compare against an interval the compiler
+	 * folded), cleared, and handed to the vis maps and the events */
+	static f32 elapsed = 0.0f; /* 0x48d304 (release) */
+	elapsed += dT;
+
+	if (elapsed < elapsed)
+		return false;
+
+	dT = elapsed;
+	elapsed = 0.0f;
 	CAiVisMap::TickVisMaps(dT);
 #ifdef SOCOM_PORT
 	static u32 trace_count = 0;

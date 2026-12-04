@@ -90,9 +90,9 @@ extern bool testLoad()
 {
 	/* 0x173610: the mission load (the loader thread): the world, the weapon lists, the
 	 * mission (AI load flags from the options), the camera on the player and the
-	 * player's cheat flags. No player means failure. 0x172e60 (release): Open is called
-	 * without loading a2 (its AI-flag parameter is not set: 0 here, zFTS's Open is not
-	 * worked); only m_infiniteammo follows gopt (m_invincible and m_invisible stay) */
+	 * player's cheat flags. No player means failure. 0x172e60 (release): Open has no AI-flag
+	 * parameter any more (zFTS: m_load_ai is no longer set by Open); only m_infiniteammo
+	 * follows gopt (m_invincible and m_invisible stay) */
 	char* db = GetDatabase();
 	CRdrArchive::RemoveArchive("readerc.zar", "run/ui");
 
@@ -106,7 +106,7 @@ extern bool testLoad()
 	CZWeapon::CreateProjectileList(100);
 	CZWeapon::CreateMarkList();
 	CZWeapon::CreateWeaponList();
-	theMission.Open(db, 0); /* port: the release leaves a2 unset (above) */
+	theMission.Open(db); /* 0x172e60 (release): the release's Open has no AI argument (zFTS) */
 	theMission.m_ignore_objectives = gopt.noObjectives;
 	appCamera->AttachTo(ftsGetPlayer());
 	CSnd::m_listener = appCamera->m_camera;

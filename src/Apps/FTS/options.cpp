@@ -25,7 +25,7 @@
 #include "gamez/zWeapon/zweapon.h" /* CZWeapon's switches */
 #include "gamez/zUtil/util_systemio.h" /* CFileIO::SetRootPath */
 #include "gamez/zVideo/zvid.h" /* CVideo::m_defaultFrameRate */
-#include "gamez/zFTS/zfts.h" /* theMission, ftsSetSquirm, SetDatabase */
+#include "gamez/zFTS/zfts.h" /* theMission, SetDatabase */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

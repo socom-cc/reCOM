@@ -868,65 +868,12 @@ void CSealCtrlAi::StopAiSound(AI_SOUND sound)
 }
 
 /* @socom-skeleton stub GetAiLog__11CSealCtrlAiFv */
-CAiLog * CSealCtrlAi::GetAiLog()
-{
-	/* 0x26be30: with logging on, the log file is made on first use: "<database>.ailog" (no
-	 * mission database: none), a global CAiLog created with aiLogFlag (a failed Create deletes
-	 * it); its header records: the database name (type 32) and, per AI map, its index and
-	 * revision (type 33, 8 bytes). v0 = the log, NULL with logging off. */
-	if (!aiLogEnabled)
-		return NULL;
-
-	if (aiLogFile != 0)
-		return (CAiLog *)(uintptr_t)aiLogFile;
-
-	const char *database = theMission.m_database;
-
-	if (database == NULL)
-		return NULL;
-
-	char name[72];
-	sprintf(name, "%s.ailog", database);
-	CAiLog *log = new CAiLog(true);
-	aiLogFile = (int)(uintptr_t)log;
-
-	if (!log->Create(name, aiLogFlag != 0))
-	{
-		delete log;
-		aiLogFile = 0;
-		return NULL;
-	}
-
-	log->Write(32, 0, strlen(database), database);
-	struct { u32 index; u32 revision; } rec = { 0, 0 }; /* ELF: the literal @2555 */
-
-	for (CAiMap *map; (map = AiMaps.GetMapByIndex(rec.index)) != NULL; rec.index++)
-	{
-		rec.revision = map->m_revision;
-		log->Write(33, 0, 8, &rec);
-	}
-
-	return (CAiLog *)(uintptr_t)aiLogFile;
-}
+/* port: compile-only (zAI stage 4): the AI log is gone in the release (CAiLog removed, zAI);
+ * this function is removed there too: its body is deleted, zSeal owes the mark */
 
 /* @socom-skeleton stub SetAiLogEnabled__11CSealCtrlAiFbb */
-void CSealCtrlAi::SetAiLogEnabled(bool on, bool flag)
-{
-	/* 0x26bdf0: on: the flag is kept; off with the flag: the log file is closed (deleted). port:
-	 * aiLogFile holds the CAiLog pointer (an int in the skeleton) */
-	aiLogEnabled = on;
-	aiLogFlag = 0;
-
-	if (on)
-	{
-		aiLogFlag = flag;
-	}
-	else if (flag)
-	{
-		delete (CAiLog *)(uintptr_t)aiLogFile;
-		aiLogFile = 0;
-	}
-}
+/* port: compile-only (zAI stage 4): the AI log is gone in the release (CAiLog removed, zAI);
+ * this function is removed there too: its body is deleted, zSeal owes the mark */
 
 /* @socom-skeleton stub SetAiEnabled__11CSealCtrlAiFbb */
 void CSealCtrlAi::SetAiEnabled(bool enable, bool keep)
@@ -1465,18 +1412,8 @@ void CSealCtrlAi::InitAiBrain()
 			static_cast<CAiSScript *>(state)->ActivateSequence("on_respawn", 3);
 	}
 
-	/* 0x26ad88: the brain's record (type 1: the node name) goes to the AI log when logging;
-	 * the length is taken either way */
-	const char *name = seal->m_node->m_name;
-	u32 len = strlen(name);
-
-	if (aiLogEnabled)
-	{
-		CAiLog *log = GetAiLog();
-
-		if (log != NULL)
-			log->Write(1, m_entity->m_id, len, name);
-	}
+	/* 0x26ad88: the brain's record (type 1: the node name) went to the AI log when logging.
+	 * port: compile-only (zAI stage 4): the release has no AI log; the record is deleted */
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("AI: %s brain: %s range %d fov %d sens %d%% acc %d%% courage %d%% delay %d ms", seal->m_node->m_name,
@@ -2362,18 +2299,10 @@ bool CSealCtrlAi::PreTick(float dT)
 
 	_dT = dT;
 	_dTI = dT <= 0.0f ? 0.0f : 1.0f / dT;
-	/* 0x267674: with aiLogEnabled a frame record (type 0: the frame's dT) goes to the AI log
-	 * once per video frame (logFrameNum, 64-bit in the ELF) */
-	if (logFrameNum != (long)zVid.frameNumber && aiLogEnabled)
-	{
-		CAiLog *log = GetAiLog();
-
-		if (log != NULL)
-		{
-			log->Write(0, 0, 4, &dT);
-			logFrameNum = (long)zVid.frameNumber;
-		}
-	}
+	/* 0x267674: with aiLogEnabled a frame record (type 0: the frame's dT) went to the AI log
+	 * once per video frame (logFrameNum, 64-bit in the ELF). port: compile-only (zAI stage 4):
+	 * the release has no AI log; the record is deleted (logFrameNum is removed data there) */
+	(void)logFrameNum;
 
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
 	CAiState* state = const_cast<const CSealCtrlAi *>(this)->GetAiState();
@@ -2691,10 +2620,8 @@ void CSealCtrlAi::SetAiMode(AI_MODE mode)
 	if (old == (u8)mode)
 		return;
 
-	/* 0x266c1c..0x266c58: the change goes to the AI log first (record 6: the old and the new
-	 * mode as two words), before the follow test; PutAiLog inlined */
-	u32 rec[2] = { old, (u8)mode };
-	PutAiLog(6, sizeof(rec), rec);
+	/* 0x266c1c..0x266c58: the change went to the AI log first (record 6: the old and the new
+	 * mode). port: compile-only (zAI stage 4): the release has no AI log; deleted */
 
 	if (old == AIM_FOLLOW)
 	{
@@ -2837,8 +2764,9 @@ bool CSealCtrlAi::LadderClimbTick(float dT)
 			break;
 		}
 
-		if (action == NULL || action->m_type != 4 || m_path.m_points.size() < 2
-			|| !m_path.PassesThrough(action->m_loc, (CAiMap::DIR)action->m_direction, 0))
+		/* port: compile-only (zAI stage 4): the CAiPath::PassesThrough test is gone (removed in
+		 * the release, whose rewritten LadderClimbTick no longer asks the path; zSeal owes it) */
+		if (action == NULL || action->m_type != 4 || m_path.m_points.size() < 2)
 		{
 			result = false;
 			break;
@@ -2857,9 +2785,8 @@ bool CSealCtrlAi::LadderClimbTick(float dT)
 			CPnt3D mid;
 			ladder->m_bbox.m_min.Interp(&ladder->m_bbox.m_max, 0.5f, &mid);
 			CPnt3D dir;
-			dir.x = -ladder->m_norm.x;
-			dir.y = -ladder->m_norm.y;
-			dir.z = -ladder->m_norm.z;
+			/* port: compile-only (zFTS stage 4): the release's CLadderData has no normal; its
+			 * negation was overwritten by GetDirVec at once (the stores dropped) */
 			CAiMap::GetDirVec((CAiMap::DIR)action->m_direction, dir);
 			f32 y = pos->y;
 			f32 low = ladder->m_bbox.m_min.y;
@@ -3697,17 +3624,8 @@ void CSealCtrlAi::SetDebug(bool debug)
 }
 
 /* @socom-skeleton stub PutAiLog__11CSealCtrlAiFUiUiPCv */
-void CSealCtrlAi::PutAiLog(unsigned int type, unsigned int size, const void *data)
-{
-	/* 0x2641d0: a record with the seal's id in the AI log, when logging */
-	if (!aiLogEnabled)
-		return;
-
-	CAiLog *log = GetAiLog();
-
-	if (log != NULL)
-		log->Write(type, m_entity->m_id, size, data);
-}
+/* port: compile-only (zAI stage 4): the AI log is gone in the release (CAiLog removed, zAI);
+ * this function is removed there too: its body is deleted, zSeal owes the mark */
 
 /* @socom-skeleton stub Debug__11CSealCtrlAiFPCce */
 void CSealCtrlAi::Debug(const char *format, ...)

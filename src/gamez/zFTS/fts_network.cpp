@@ -21,6 +21,7 @@
 bool CZSealBody::m_oktocallinit;
 
 /* @socom-skeleton stub findAlign__FP10CZSealBodyP6CPnt3DP7CMatrixi */
+/* release 0x203bf0: deviating; source unchanged; CZSealBody::m_ClientIndex 48 bytes further (zSeal's layout) */
 void findAlign(CZSealBody *seal, CPnt3D *pos, CMatrix *mat, int team)
 {
 	/* 0x2016f0: the seal's spore (spawn) point and facing; on success pos is lifted 1 up and
@@ -38,6 +39,7 @@ void findAlign(CZSealBody *seal, CPnt3D *pos, CMatrix *mat, int team)
 }
 
 /* @socom-skeleton stub ftsNetworkPlayerInit__Fv */
+/* release 0x2039d0: deviating; no CZKit::PostSetupItems; the voice channel is no longer set here: the player's unit (24) gets CMD_RADIO_CHANNEL_ZERO (IssueCommand) instead, before the ghost test; TeleportTo in its new slot (CEntity) */
 void ftsNetworkPlayerInit()
 {
 	/* 0x2014d0: register the local player's seal with the network, place it on its spore
@@ -47,7 +49,6 @@ void ftsNetworkPlayerInit()
 		CZSealBody *player = ftsGetPlayer();
 
 		player->m_id = CZSealState::CreateLocalSeal(player, true);
-		player->m_kit.PostSetupItems();
 		NetSetMyClientObject(player->m_id); /* DME (provider; port/compat/include/dme.h) */
 
 		CPnt3D pos = CPnt3D::zero;
@@ -67,15 +68,20 @@ void ftsNetworkPlayerInit()
 		/* ELF: also copies pos to an unused stack temporary (0x2015c4) */
 		player->TeleportTo(&mat);
 
+		CSealUnit *unit = CSealUnit::GetUnitByTeam(24); /* 0x203ae8 (release) */
+
+		if (unit != NULL)
+			unit->IssueCommand(player, CMD_RADIO_CHANNEL_ZERO, NULL, false);
+
 		if (theMission.m_pNetGame->m_am_a_ghost)
 			player->MakeGhost();
 
-		theVoice.Channel(0, (player->m_team & 0x100) ? 8 : 0);
 		CZSealState::UpdateLocalSeal(player);
 	}
 }
 
 /* @socom-skeleton stub ftsNetworkSealInit__Fv */
+/* release 0x203830: deviating; no CZKit::PostSetupItems for the AI seals */
 void ftsNetworkSealInit()
 {
 	/* 0x201330 (CLoadState::Tick, once per NetworkPlayerCreate): the player's network seal,
@@ -98,7 +104,6 @@ void ftsNetworkSealInit()
 			if (ai && theNetwork.m_bNetwork && theNetwork.m_bSessionMaster)
 			{
 				seal->m_id = CZSealState::CreateLocalSeal(seal, false);
-				seal->m_kit.PostSetupItems();
 				CZSealState::UpdateLocalSeal(seal);
 			}
 		}
@@ -108,6 +113,7 @@ void ftsNetworkSealInit()
 }
 
 /* @socom-skeleton body ftsNetworkGameInit__Fv */
+/* release 0x2037c0: deviating; source unchanged; CZNetGame's members 16 bytes further (its layout) */
 void ftsNetworkGameInit()
 {
 	/* 0x2012c0: the session master creates the game object; everyone creates their persona
@@ -130,6 +136,7 @@ void ftsNetworkGameInit()
 }
 
 /* @socom-skeleton stub ftsNetworkGameUninit__Fv */
+/* release 0x203780: deviating; then CPickup::CleanupMPBomb (0x250e30 (release); a0 and $f12 0 at the call, unread) */
 void ftsNetworkGameUninit()
 {
 	/* 0x201290: drop the persona list and shut the voice down. Also called by
@@ -138,4 +145,5 @@ void ftsNetworkGameUninit()
 	   process_arguments sets m_do_voice, but m_uninited stays 1 until CZNetVoice::Init). */
 	CZPersonaState::ClearPersonaList();
 	theVoice.UnInit();
+	CPickup::CleanupMPBomb(); /* 0x2037a0 (release) */
 }

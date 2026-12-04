@@ -117,6 +117,7 @@ static bool find_spot(CAiMap *map, const CAiMapLoc &loc, const CPnt3D *target, C
 }
 
 /* @socom-skeleton stub FindCoverLoc__6CAiMapFRC9CAiMapLocPC6CPnt3DR9CAiMapLocRQ26CAiMap3DIRi */
+/* release 0x1aa2d0: deviating; source unchanged; the inlined GetCellPos reads m_alt_quant (+0xb4); sqrtf inline as sqrt.s (compiler) */
 bool CAiMap::FindCoverLoc(const CAiMapLoc &loc, const CPnt3D *target, CAiMapLoc &out, CAiMap::DIR &dir, int depth)
 {
 	/* 0x1a9970: a cell near loc (flood fill, depth) beside a wall in the target's direction;
@@ -125,6 +126,7 @@ bool CAiMap::FindCoverLoc(const CAiMapLoc &loc, const CPnt3D *target, CAiMapLoc 
 }
 
 /* @socom-skeleton stub FindLookLoc__6CAiMapFRC9CAiMapLocPC6CPnt3DR9CAiMapLocRQ26CAiMap3DIRi */
+/* release 0x1a9f10: deviating; source unchanged; the inlined GetCellPos reads m_alt_quant (+0xb4); sqrtf inline as sqrt.s (compiler) */
 bool CAiMap::FindLookLoc(const CAiMapLoc &loc, const CPnt3D *target, CAiMapLoc &out, CAiMap::DIR &dir, int depth)
 {
 	/* 0x1a9590: the nearest cell (flood fill, depth) with a clear map line to the target;

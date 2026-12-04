@@ -93,7 +93,7 @@ void ftsSetPlayer(CZSealBody* player);
 u32 ParseTeamBlock(_zrdr *block); /* 0x1fda10 (fts_player.cpp): a team-number list as a bit mask */
 
 bool ftsGetSquirm();
-void ftsSetSquirm(bool squirm);
+/* ftsSetSquirm (0x1fe130) is removed in the release (release: removed; fts_player.cpp) */
 
 /* fts_main.cpp 0x1f20f0: ground under the point (AI map, else the world); OBJECT_MOTION and
  * aiMapPlaceItem call it */
@@ -118,6 +118,7 @@ float ftsGetTacMapZoom();
 float ftsGetTacMapZoomNear();
 float ftsGetTacMapZoomFar();
 bool ftsIsMapInVisibleList(unsigned int map, unsigned int viewer_map); /* 0x1fa7c0: 0/1 in v0 */
+bool ftsReticuleAllowed(); /* release 0x1f9210, new (BitmapReticule::HudTick); guess: the name (name sheet 2 row 297) */
 int ftsGetNumVisibleMaps(unsigned int map);
 unsigned char ftsGetVisibleMap(unsigned int map, int index);
 
@@ -167,28 +168,29 @@ public:
 		s32 volume;
 	};
 
-	/* port: the release's layout (56 bytes, ftsGetHeadset 0x30ac7c (release); compile-only here,
-	 * for zFTS to mark, stage4-Apps-FTS-game.md): the three device words at +0x0..+0x8 are
-	 * FindDevice's results (they were never used in the prototype), the byte +0xb is new,
-	 * m_irx is gone. guess: the new names */
-	u32 m_device;               /* +0x0: the lgAud device index (FindDevice; ftsGetHeadset 0x30acbc (release)) */
-	u32 m_format;               /* +0x4: the index of its 16-bit 11025 Hz format */
-	u8 m_channels;              /* +0x8: that format's first byte (1: mono); OpenStream passes it << 16 | 0x10 */
+	/* In the release Headset is 56 bytes (was 60; ftsGetHeadset news 56 at 0x30ac7c (release)): the
+	 * three device words at +0x0..+0x8 are FindDevice's results (unused bytes in the
+	 * prototype), the byte +0xb is new, m_irx is gone (stage4-Apps-FTS-game.md, the
+	 * members written there). guess: the new names */
+	u32 m_device;               /* release: new member; +0x0: the lgAud device index, FindDevice's first result; set at 0x30acbc (release) (ftsGetHeadset, DisconnectedTick); OpenStream passes it */
+	u32 m_format;               /* release: new member; +0x4: the index of its 16-bit 11025 Hz format, FindDevice's second result */
+	u8 m_channels;              /* release: new member; +0x8: that format's first byte (1: mono), FindDevice's third result; OpenStream passes it << 16 | 0x10 */
 	u8 m_state;                 /* +0x9: 0 starting, 1 playing, 2 waiting for the IOP, 3 idle, 4 reset */
 	bool m_stop;                /* +0xa: stop the current line */
-	bool m_allLines;            /* +0xb (release): every line plays; cleared by StopCurrent (the player's death), set by the constructor and Flush: while clear only death-damage and +0x21 lines are queued */
+	bool m_allLines;            /* release: new member; +0xb: every line plays; set by the constructor and Flush, cleared by StopCurrent (the player's death): while clear only death-damage and +0x21 (CSnd::m_playAfterDeath) lines are queued */
 	u32 m_entity;               /* +0xc: the current line's entity */
 	CSnd* m_sound;              /* +0x10: the current line */
 	s32 m_volume;               /* +0x14 */
 	std::vector<u32> m_queue;   /* +0x18 vector_pod<Ui> */
 	std::vector<u32> m_free;    /* +0x24 vector_pod<Ui> */
-	Entry* m_entries;           /* +0x30 (release; was +0x34 after m_irx, which the release drops): new[] of 20 */
-	CSndInstance* m_instance;   /* +0x34 (release; was +0x38): the stream playing the current line (disconnected) */
+	/* In the release m_irx (+0x30) is removed (release: removed member): no IRX unload in the destructor, no store in the constructor */
+	Entry* m_entries;           /* release: moved; +0x30 (was +0x34): new[] of 20 */
+	CSndInstance* m_instance;   /* release: moved; +0x34 (was +0x38): the stream playing the current line (disconnected) */
 
-	void StopCurrent();         /* port: release 0x309c50, new (headset.cpp) */
-	void Flush();               /* port: release 0x309a60, new (headset.cpp) */
-	void OpenStream();          /* port: release 0x30aa90, new (headset.cpp) */
-	static bool FindDevice(u32 *device, u32 *format, u8 *channels); /* port: release 0x30ab10, new (headset.cpp) */
+	void StopCurrent();         /* release 0x309c50, new (headset.cpp) */
+	void Flush();               /* release 0x309a60, new (headset.cpp) */
+	void OpenStream();          /* release 0x30aa90, new (headset.cpp) */
+	static bool FindDevice(u32 *device, u32 *format, u8 *channels); /* release 0x30ab10, new (headset.cpp) */
 };
 
 enum MISSION_STATE
@@ -220,8 +222,17 @@ class CMission : CSaveModule
 		f32 respawn_time;
 		f32 respawn_fade;
 		f32 respawn_range;
-		f32 player_grid_spacing;
-		s32 player_grid_count;
+		/* In the release AI_PARAMS is 56 bytes (was 36): five new members here, each read from
+		 * mission.rdr ai_params by its own tag (Read 0x1f95e8..0x1f9658 (release)); the
+		 * defaults come from InitAiParams (0x1f9710 (release)). The rest of CMission from
+		 * m_seefarther_binocs on is 20 bytes further. */
+		f32 light_scale;    /* release: new member; +0x1c (CMission +0xd0); "light_scale", default 2.0 */
+		f32 light_inside;   /* release: new member; +0x20 (CMission +0xd4); "light_inside", default 1.0 */
+		f32 shadow_scale;   /* release: new member; +0x24 (CMission +0xd8); "shadow_scale", default 0.25 */
+		s32 active_limit;   /* release: new member; +0x28 (CMission +0xdc); "active_limit" (zrdr_findint), default 9 */
+		s32 nosnooze_limit; /* release: new member; +0x2c (CMission +0xe0); "nosnooze_limit" (zrdr_findint), default 5 */
+		f32 player_grid_spacing; /* release: moved; +0x30 (was +0x1c); set by the constructor only (0x1fbb18 (release)) */
+		s32 player_grid_count;   /* release: moved; +0x34 (was +0x20) */
 	};
 
 public:
@@ -271,11 +282,14 @@ public:
 	bool m_ignore_objectives;
 
 	u32 m_load_ai; /* DWARF uint (CMission::Open stores the AI flags) */
-	AI_PARAMS m_ai_params;
+	AI_PARAMS m_ai_params; /* +0xb4; release: 56 bytes (was 36), see AI_PARAMS */
 
-	f32 m_seefarther_binocs;
-	f32 m_seefarther_weapzoom;
+	f32 m_seefarther_binocs;   /* release: moved; +0xec (was +0xd8; the constructor 0x1fbca4 (release)) */
+	f32 m_seefarther_weapzoom; /* release: moved; +0xf0 (was +0xdc) */
 
+	/* In the release (release: moved) the five valves +0xf4..+0x104 (were +0xe0..+0xf0; Init 0x1fb784 (release));
+	 * the three message queues (16-aligned) +0x110, +0x290, +0x410 (were +0x100, +0x280, +0x400;
+	 * the constructor and destructor) */
 	CValve* m_valve_complete;
 	CValve* m_valve_failure;
 	CValve* m_valve_abort;
@@ -286,43 +300,47 @@ public:
 	C2DMessage_Q m_Subtitles;
 	C2DMessage_Q m_ammoMessenger;
 
-	CLadderList* m_ladders; /* DWARF +0x580: the world's ladder DIs (CreateLadderTable; Close deletes it) */
+	/* In the release every member from here on is 16 bytes further (the three queues), from
+	 * m_strLoadingScrLib on 20 (m_mpconfigRdr); CMission is 1664 bytes (was 1648; theMission
+	 * 0x4d4880 (release)) */
+	CLadderList* m_ladders; /* DWARF +0x580: the world's ladder DIs (CreateLadderTable; Close deletes it); release: +0x590 */
 
-	CZNetGame* m_pNetGame;
+	CZNetGame* m_pNetGame; /* release: +0x594 (was +0x584) */
 
-	bool m_chars_loaded;
+	bool m_chars_loaded; /* release: +0x598 (was +0x588) */
 	s32 m_CharLoadSem; // Likely a semaphore
 
-	CVehicleRdr* m_vehicleRdr;
+	CVehicleRdr* m_vehicleRdr; /* release: +0x5a0 (was +0x590) */
 	CRdrFile* m_ordersRdr;
 	CRdrFile* m_materialsRdr;
 	CRdrFile* m_decalsRdr;
 	CRdrFile* m_fontsRdr;
 	CRdrFile* m_messagesRdr;
 	CRdrFile* m_subtitlesRdr;
-	CRdrFile* m_smallmessagesRdr;
+	CRdrFile* m_smallmessagesRdr; /* release: +0x5bc (was +0x5ac) */
+	CRdrFile* m_mpconfigRdr; /* release: new member; +0x5c0: Init reads mpconfig.rdr into it (0x1fb88c (release)) and keeps it; CLoadState::Init parses the network game's config from it. guess: the name */
 
-	CSaferStr m_strLoadingScrLib;
-	CMissionCamList m_missioncams; /* +0x5b4: LoadMissionCams fills it */
-	std::list<void const*> m_objectivecams; /* +0x5c0 DWARF CMissionObjectiveCamList (declared later in this header: its list base here; CExitState::Init, SetRoundStatUiVars) */
+	CSaferStr m_strLoadingScrLib; /* release: +0x5c4 (was +0x5b0) */
+	CMissionCamList m_missioncams; /* +0x5b4: LoadMissionCams fills it; release: +0x5c8 */
+	std::list<void const*> m_objectivecams; /* +0x5c0 DWARF CMissionObjectiveCamList (declared later in this header: its list base here; CExitState::Init, SetRoundStatUiVars); release: +0x5d4 */
 
-	f32 m_fighttimer;
-	f32 m_satcheltimer;
+	f32 m_fighttimer;   /* release: +0x5e0 (was +0x5cc) */
+	f32 m_satcheltimer; /* release: +0x5e4 (was +0x5d0) */
 
-	CValve* m_teamValve[32];
-	CValve* m_player_valve;
+	CValve* m_teamValve[32]; /* release: +0x5e8 (was +0x5d4) */
+	CValve* m_player_valve;  /* release: +0x668 (was +0x654) */
 
 	zdb::CNode* m_sealbombshack;
 	zdb::CNode* m_terroristbombshack;
 
-	E3_TEAMS_ENUM m_e3_team; /* DWARF +0x660: CZNetGame::NetworkTeam, CZGameState version numbers */
+	E3_TEAMS_ENUM m_e3_team; /* DWARF +0x660: CZNetGame::NetworkTeam, CZGameState version numbers; release: +0x674 */
 	/* @socom-skeleton decl 8CMission */
 public:
 	virtual ~CMission();
 	virtual void Serialize(int);
 	virtual void UnSerialize(const char *, CRdrFile *, int);
 	void CreateCompassNavPoints();
-	void Open(const char *, int);
+	void Open(const char *); /* release: no AI-flag parameter (0x1fa610 (release)) */
 	void ReOpen_Unload1();
 	void ReOpen_Unload2();
 	void ReOpen_Load();
@@ -343,13 +361,16 @@ public:
 	unsigned char _RecoverFromNetError(int); /* 0x1f2a20: 1 when it handled the error */
 	static unsigned char RecoverFromNetError(int);
 	void Sample_ExtractionLoc();
-	bool LoadVehicles(unsigned int); /* bool: 0x1fd570 returns 1 */
+	bool LoadVehicles(); /* bool: 0x1fd570 returns 1; release: no argument (its callers leave a1 unset, 0x1fab00 (release)); the prototype's unsigned int was never read */
 	CZSealBody * LoadVehicle(CVehicleRdrEntry *, bool);
 	void InitalizeTeamValves();
 	void RefreshTeamValves();
 	void DecrementTeamValves(CEntity *);
 	void RecycleEntity(CEntity *);
 	/* @socom-skeleton end 8CMission */
+	static void InitAiParams(AI_PARAMS *); /* release 0x1f9710, new: static (a0 the constructor's this + 0xb4); name: the user's decision, row 60 */
+	void EndMission(); /* release 0x1f84f0, new (CCoreState::Tick's end fade); name: the user's decision, row 58 */
+	void UpdateNetGame(CZNetGame *); /* release 0x1f88b0, new (CZOnlineLobby::ForceStatusReport); name: the user's decision, row 59 */
 };
 
 class CMissionCam
@@ -429,16 +450,24 @@ public:
 	static void Init();
 	static void SelectConfig(const char *);
 	static void SetButtonState(CPad *, PadBtnFunc::_, KEY_STATE); /* 0x209a70: a0 = pad (no this) */
+	static void ApplyConfig(CPad *); /* release 0x20d220, new; guess: the name (sheet 2 row 293) */
+	static float GetBtnPressure(PadBtnFunc::_, const CPad &); /* release 0x20e060, new; name: the user's decision, row 56 */
+	static const u8 *GetButtonSlot(const u8 *, PadBtnFunc::_); /* release 0x20de90, new; name: the user's decision, row 55 */
+	static u8 ReadButtonSlot(const u8 *); /* release 0x20de80, new; name: the user's decision, row 54 */
 };
 /* @socom-skeleton end 13CCtrlrConfigs */
 /* DWARF CLadderData (40 bytes): one ladder DI (application flags 2) of a world node, in
- * world space (CMission::CreateLadderTable) */
+ * world space (CMission::CreateLadderTable). release: 36 bytes (CreateLadderTable 0x1f7ee0..
+ * 0x1f7f2c (release), the 36-byte strides of GetLadderByNode / GetLadderByIndex /
+ * GetClosestLadder): no normal; the parent node's box, a user count and the index */
 class CLadderData
 {
 public:
-	CPnt3D m_norm;      /* +0x0: the DI's normal, rotated to world space */
-	CBBox m_bbox;       /* +0xc: the node's bbox in world space (min / max sorted per axis) */
-	zdb::CNode* m_node; /* +0x24 */
+	/* In the release m_norm (+0x0, the DI's normal in world space) is removed (release: removed member): no normal is kept */
+	CBBox m_bbox;       /* +0xc: the node's bbox in world space (min / max sorted per axis); release: moved; +0x0: the min/max box of the parent node's eight bbox corners in world space */
+	zdb::CNode* m_node; /* +0x24; release: moved; +0x18: the DI node's parent */
+	s32 m_users;        /* release: new member; +0x1c: the count of seals on the ladder: cleared by CreateLadderTable (0x1f7f08 (release)) and ReOpen_Load (0x1fa114 (release)), incremented by CZSealBody::ImpactFront (0x2ae6f4 (release)), decremented at 0x297dbc (release) through GetLadderByIndex; CanTraverse lets a seal on only while it is <= 0 (0x2afa14 (release)). guess: the name */
+	s32 m_index;        /* release: new member; +0x20: the entry's index in the list, set when made (CreateLadderTable 0x1f7efc (release)); ImpactFront copies it into the seal's halfword +0xf8a (0x2ae6f8 (release)), which 0x297dac (release) passes to GetLadderByIndex. guess: the name */
 };
 /* @socom-skeleton decl 11CLadderList */
 class CLadderList : public std::vector<CLadderData>
@@ -446,6 +475,7 @@ class CLadderList : public std::vector<CLadderData>
 public:
 	CLadderData * GetLadderByIndex(int);
 	int GetClosestLadder(const CPnt3D *, float); /* int: 0x1f5a90 returns the index | LADDER_MASK, or -1 */
+	CLadderData * GetLadderByNode(zdb::CNode *, bool); /* release 0x1f7c80, new; name: the user's decision, row 57 */
 };
 /* @socom-skeleton end 11CLadderList */
 /* @socom-skeleton decl 20CMissionObjectiveCam */
@@ -464,9 +494,11 @@ public: /* DWARF CMissionObjectiveCam (80 bytes) after the CMissionCam part */
 	u32 m_isSubObjective : 1;
 	u32 m_isCompass : 1;
 	u32 m_bExtraction : 1;
-	u32 m_bUncounted : 1;          /* port: bit 4 of +0x40 in the release: CExitState::Init (0x33b400 (release)) leaves such an objective out of the debrief counts; its writer is zFTS's (not found yet). guess: the name */
-	u32 m_unused : 27;
+	u32 m_isBonus : 1;             /* release: new member; bit 4 of +0x40: hudobjectives.rdr ISBONUS (LoadObjectiveCams 0x1f49a8 (release)); CExitState::Init (0x33b400 (release)) leaves such an objective out of the debrief counts. guess: the name (was m_bUncounted, the app-state worker's guess) */
+	u32 m_unused : 27;             /* release: 27 bits (was 28) */
 	std::vector<u32> m_vecLines;   /* +0x44: hudobjectives.rdr LINE_IDS (MSL vector_pod<Ui>) */
+	u32 m_navFlags;                /* release: new member; +0x50 (CMissionObjectiveCam is 84 bytes, was 80): one bit per nav point letter of NAV_POINTS (AddFlag), cleared by the constructor (0x20e8bc (release)). guess: the name */
+	void AddFlag(const char *); /* release 0x20e6a0, new; name: the user's decision, row 63 */
 public:
 	CMissionObjectiveCam();
 	~CMissionObjectiveCam();
@@ -527,24 +559,30 @@ public:
 		unsigned int InitialClock;     /* +0xc: the round start (network ms) */
 		unsigned int CurrentRTime;     /* +0x10 */
 		unsigned int VersionNo;        /* +0x14: 80, 2080 at the E3 show */
+		/* The release's flag word is 4 bytes (was 8: m_flags_1c removed) and rearranged
+		 * (UpdateLocalGame 0x208ef8..0x2090c4, RemoteGameUpdateCallback 0x209440..0x2096b0
+		 * (release)); the round count and the maximum moved out to bytes of their own */
 		unsigned int TenSecondLaunch : 1; /* +0x18 bit 0 */
 		unsigned int NetStartFlag : 2;    /* bits 1-2 MP_NET_READY */
 		unsigned int MajorGameState : 4;  /* bits 3-6 */
-		unsigned int RoundCount : 4;      /* bits 7-10 */
-		unsigned int MaxRounds : 4;       /* bits 11-14 */
-		unsigned int GameType : 3;        /* bits 15-17 MP_GAME_TYPE */
-		unsigned int m_unused_18 : 2;     /* bits 18-19 */
-		unsigned int FriendlyFire : 1;    /* bit 20 (byte 0x1a bit 4) */
-		unsigned int LockedGame : 1;      /* bit 21 */
-		unsigned int Persistent : 1;      /* bit 22 */
-		unsigned int m_unused_23 : 9;
-		unsigned int m_flags_1c;       /* +0x1c: the Flags field is 8 bytes; never written */
-		unsigned char RoundWinner;     /* +0x20 */
-		unsigned char Score00;         /* +0x21 */
-		unsigned char Score08;         /* +0x22 */
-		unsigned char RoundIndex;      /* +0x23: CZOnlineLobby mission sequence */
-		unsigned char RoundBlock[12];  /* +0x24 */
-		unsigned char LJBlock[16];     /* +0x30: CZPersonaState::m_LJArray */
+		unsigned int GameOver : 1;        /* release: new member; bit 7: CZNetGame::m_game_over (0x208fa0 (release); RemoteGameUpdateCallback sets it 0x2094c0 (release)). guess: the name */
+		unsigned int GameType : 3;        /* bits 15-17 MP_GAME_TYPE; release: moved; bits 8-10 (byte +0x19) */
+		unsigned int m_unused_11 : 2;     /* release: bits 11-12 unused */
+		unsigned int FriendlyFire : 1;    /* bit 20 (byte 0x1a bit 4); release: moved; bit 13 (byte +0x19 bit 5) */
+		unsigned int LockedGame : 1;      /* bit 21; release: moved; bit 14 */
+		unsigned int Persistent : 1;      /* bit 22; release: moved; bit 15 */
+		unsigned int AiTeam00 : 4;        /* release: new member; bits 16-19: CZNetGame::m_pAiTeam00Valve's value (0x208fdc (release)). guess: the name */
+		unsigned int AiTeam08 : 4;        /* release: new member; bits 20-23: m_pAiTeam08Valve's value (0x208ffc (release)). guess: the name */
+		unsigned int m_unused_24 : 8;
+		/* In the release RoundCount (bits 7-10) and MaxRounds (bits 11-14) of the flag word are removed (release: removed member): they are the bytes +0x1c / +0x1d below */
+		unsigned char RoundCount;      /* release: new member; +0x1c: m_mpe3_round_count (0x2090dc (release)) */
+		unsigned char MaxRounds;       /* release: new member; +0x1d: m_max_round_count (0x2090e4 (release)) */
+		unsigned char RoundWinner;     /* +0x20; release: moved; +0x1e */
+		unsigned char Score00;         /* +0x21; release: moved; +0x1f */
+		unsigned char Score08;         /* +0x22; release: moved; +0x20 */
+		unsigned char RoundIndex;      /* +0x23: CZOnlineLobby mission sequence; release: moved; +0x21 */
+		unsigned char RoundBlock[12];  /* +0x24; release: moved; +0x22 */
+		unsigned char LJBlock[16];     /* +0x30: CZPersonaState::m_LJArray; release: moved; +0x2e */
 	};
 	static int m_CurrentRTimeFieldID;
 	static int m_FlagsFieldID;
@@ -557,6 +595,8 @@ public:
 	static int m_RoundWinnerFieldID;
 	static int m_Score00FieldID;
 	static int m_Score08FieldID;
+	static int m_RoundCountFieldID; /* release only (0x48d6bc (release)); guess: the name */
+	static int m_MaxRoundsFieldID; /* release only (0x48d6c0 (release)); guess: the name */
 	static int m_VersionNoFieldID;
 	static int m_WorldStrFieldID;
 };
@@ -600,6 +640,7 @@ public:
 	static unsigned char m_GrenadeVelBroadcastSchedule[24];
 	static unsigned char m_PositionBroadcastSchedule[24];
 	static unsigned char m_RotationBroadcastSchedule[24];
+	static unsigned char m_StatsBroadcastSchedule[24]; /* release 0x4dddd0, new (fts_remote.cpp); guess: the name and the class */
 };
 /* @socom-skeleton end 11CZNetObject */
 /* @socom-skeleton decl 14CZPersonaState */
@@ -614,8 +655,14 @@ public:
 	static int CreateLocalPersona();
 	static void UpdateLocalPersona();
 	static void UpdatePersonaLists();
-	static int NumActiveTerrorists();
-	static int NumActiveSeals();
+	/* NumActiveTerrorists (0x2088c0) and NumActiveSeals (0x208810) are removed in the release
+	 * (release: removed; their loops are inline in IsVotedOut) */
+	static void PermitAllVoice(); /* release 0x20adc0, new; guess: the name (sheet 2 row 303) */
+	static bool IsVotedOut(); /* release 0x20ae80, new; guess: the name (sheet 2 row 304) */
+	static int NumVotesAgainst(); /* release 0x20b090, new; guess: the name (sheet 2 row 305) */
+	static unsigned char GetVote(int); /* release 0x20b140, new; guess: the name (sheet 2 row 306) */
+	static void SetVote(int, bool); /* release 0x20b200, new; guess: the name (sheet 2 row 307) */
+	static void SetVotedAgainst(int, bool); /* release 0x20b2c0, new; guess: the name (sheet 2 row 308) */
 	static int FindNextSealIndex();
 	static int FindNextSealIndexEx(); /* port: static int (no this; v0 the slot) */
 	static int FindNextTerrIndex();
@@ -639,7 +686,7 @@ public:
 	static int m_NumSeal;
 	static int m_NumTerr;
 	static std::list<int> m_PersonaList; /* MSL list_deleter<i> (12 bytes): the persona object indices */
-	/* port: no DWARF type; the 724-byte "PersonaState" network structure (zNetRegisterPersona
+	/* port: no DWARF type; the 728-byte (724 in the prototype) "PersonaState" network structure (zNetRegisterPersona
 	 * 0x209500, UpdateLocalPersona 0x208b80); names after the field ids, the last four
 	 * (local, not sent) invented */
 	struct TypePersonaState
@@ -660,6 +707,10 @@ public:
 		unsigned char E3Slot;              /* +0x2d0: the slot in use */
 		unsigned char ClientIndex;         /* +0x2d1 */
 		unsigned char Flag2d2;             /* +0x2d2: only cleared (RemotePersonaCreationCallback) */
+		unsigned char VotedAgainstMe;      /* release: new member; +0x2d3 (local, not sent): this player voted against the local player (SetVotedAgainst 0x20b2c0, counted by NumVotesAgainst 0x20b090 (release)); cleared by RemotePersonaCreationCallback (0x20cafc (release)). guess: the name */
+		unsigned char MyVote;              /* release: new member; +0x2d4 (local, not sent): the local player's vote against this player (SetVote 0x20b200, GetVote 0x20b140 (release)); cleared by RemotePersonaCreationCallback (0x20caf4 (release)). guess: the name */
+		/* the release structure is 728 bytes (NetRegisterStructure 0x20ce80, the copies in
+		 * UpdateLocalPersona and CreateLocalPersona (release)); was 724 */
 	};
 	static int m_PersonaMyIPFieldID;
 	static unsigned char m_PersonaNameFieldID[4];
@@ -670,7 +721,7 @@ public:
 	static unsigned char m_PersonaSoup4FieldID[4];
 	static unsigned char m_PersonaSoup5FieldID[4];
 	static int m_TeamBlockFieldID;
-	static unsigned char m_VotedOff;
+	/* m_VotedOff (0x475aac) is removed in the release (release: removed; IsVotedOut computes it) */
 	static int m_savail_index[8];
 	static int m_tavail_index[8];
 };
@@ -693,35 +744,46 @@ public:
 		unsigned char SealWeapons[48];     /* +0x34: CCharacterWeapPacked */
 		short SealYaw;                     /* +0x64: 65536 / 2pi units */
 		unsigned short WeaponSelect;       /* +0x66: EQUIP_ITEM, 255 none */
-		signed char ThrottleFB;            /* +0x68: x127 */
-		signed char ThrottleLR;            /* +0x69 */
-		signed char ThrottleST;            /* +0x6a */
-		signed char AimElevation;          /* +0x6b: x128 */
-		unsigned char WeaponState;         /* +0x6c */
-		unsigned char StanceState;         /* +0x6d SEAL_STATE */
-		unsigned char PeekState;           /* +0x6e SEAL_PEEK */
-		unsigned char ActionState;         /* +0x6f */
-		unsigned char HeadHealth;          /* +0x70: damage levels */
-		unsigned char BodyHealth;          /* +0x71 */
-		unsigned char LLegHealth;          /* +0x72 */
-		unsigned char RLegHealth;          /* +0x73 */
-		unsigned char LArmHealth;          /* +0x74 */
-		unsigned char RArmHealth;          /* +0x75 */
-		unsigned char KillerIndex;         /* +0x76 */
-		unsigned char FireModeSelect;      /* +0x77 FIREMODE */
-		unsigned char UnitID;              /* +0x78 */
-		unsigned char FireTriggerCount;    /* +0x79 */
-		unsigned char VehicleIndex;        /* +0x7a */
-		unsigned char RoundStats[12];      /* +0x7b: MPSealStats (10 bytes used) */
-		unsigned char GameStats[12];       /* +0x87 */
+		unsigned short UnitID;             /* +0x78; release: moved and retyped u8 -> u16; +0x68 (UpdateLocalSeal sh 0x206f18, UpdateRollandsUnitStuff lhu 0x207348 (release)): the release's inserted 2-byte field */
+		signed char ThrottleFB;            /* +0x68: x127; release: moved; +0x6a (0x206fc0 (release)), and every byte field up to KillerIndex 2 further */
+		signed char ThrottleLR;            /* +0x69; release: moved; +0x6b */
+		signed char ThrottleST;            /* +0x6a; release: moved; +0x6c */
+		signed char AimElevation;          /* +0x6b: x128; release: moved; +0x6d */
+		unsigned char WeaponState;         /* +0x6c; release: moved; +0x6e */
+		unsigned char StanceState;         /* +0x6d SEAL_STATE; release: moved; +0x6f */
+		unsigned char PeekState;           /* +0x6e SEAL_PEEK; release: moved; +0x70 */
+		unsigned char ActionState;         /* +0x6f; release: moved; +0x71 */
+		unsigned char HeadHealth;          /* +0x70: damage levels; release: moved; +0x72 */
+		unsigned char BodyHealth;          /* +0x71; release: moved; +0x73 */
+		unsigned char LLegHealth;          /* +0x72; release: moved; +0x74 */
+		unsigned char RLegHealth;          /* +0x73; release: moved; +0x75 */
+		unsigned char LArmHealth;          /* +0x74; release: moved; +0x76 */
+		unsigned char RArmHealth;          /* +0x75; release: moved; +0x77 */
+		unsigned char KillerIndex;         /* +0x76; release: moved; +0x78 (0..255, 0x2070f8 (release)) */
+		unsigned char KillerWeaponIndex;   /* release: new member; +0x79: CZSealBody::m_killer_weapon_index, 0..255 (UpdateLocalSeal 0x20711c, IncrementalUpdateRemoteSeal 0x2079cc (release)). guess: the name */
+		unsigned char FireModeSelect;      /* +0x77 FIREMODE; release: moved; +0x7a (0x2071f4 (release)) */
+		unsigned char FireTriggerCount;    /* +0x79; release: moved; +0x7b */
+		unsigned char VehicleIndex;        /* +0x7a; release: moved; +0x7c */
+		unsigned char RoundStats[10];      /* +0x7b: MPSealStats; release: moved and 12 -> 10 bytes; +0x7d */
+		unsigned char GameStats[10];       /* +0x87; release: 12 -> 10 bytes */
 		CZSealBody* pBody;                 /* +0x94: local, not sent */
 	};
 	/* port: no type info; the 8-byte record RemoteSealCreationCallback news for a seal object
-	 * that arrives before the characters are loaded (names invented) */
+	 * that arrives before the characters are loaded (names invented). In the release the
+	 * records are kept by value in a vector (CRemoteGuyList) */
 	struct TypeRemoteGuy
 	{
 		int ClientIndex; /* +0x0 */
 		int ObjectIndex; /* +0x4 */
+	};
+	/* the type of m_RemoteGuyList (its destructor __dt__Q211CZSealState14CRemoteGuyListFv):
+	 * a list of record pointers in the prototype; in the release an MSL vector of the 8-byte
+	 * records (size +4, data +8 (release)), reserved for 20 by __sinit_fts_net_seal.cpp
+	 * (0x4823fc (release)) */
+	class CRemoteGuyList : public std::vector<TypeRemoteGuy>
+	{
+	public:
+		CRemoteGuyList() { reserve(20); }
 	};
 	static void zNetRegisterSeal();
 	static void RemoteSealCreationCallback(int, int);
@@ -752,7 +814,8 @@ public:
 	static int m_PeekStateFieldID;
 	static int m_RArmHealthFieldID;
 	static int m_RLegHealthFieldID;
-	static std::list<TypeRemoteGuy*> m_RemoteGuyList; /* MSL list_deleter<PCv> (12 bytes) */
+	static CRemoteGuyList m_RemoteGuyList; /* MSL list_deleter<PCv> (12 bytes); release: retyped: the vector of records */
+	static void ClearRemoteGuyList(); /* release 0x206dd0, new; name: the user's decision, row 61 */
 	static int m_RoundStatsFieldID;
 	static int m_SealPosXFieldID;
 	static int m_SealPosYFieldID;
@@ -766,6 +829,7 @@ public:
 	static int m_ThrottleLRFieldID;
 	static int m_ThrottleSTFieldID;
 	static unsigned char m_UnitIDFieldID[4];
+	static int m_KillerWeaponIndexFieldID; /* release only; guess: the name */
 	static unsigned char m_VehicleIndexFieldID[4];
 	static int m_WeaponSelectFieldID;
 	static int m_WeaponStateFieldID;

@@ -89,7 +89,8 @@ static bool doSquirm;
 CZSealBody* ftsPlayer; /* port: typed as zfts.h declares it; the ELF object is 8 bytes and ftsGetPlayer loads one word */
 
 /* port: no symbol - the second word of the ELF's 8-byte ftsPlayer object (0x475984): the
- * player count set by ftsSetPlayerCount (process_arguments only; 0 otherwise) */
+ * player count set by ftsSetPlayerCount (process_arguments only; 0 otherwise). In the release
+ * (0x48d54c (release)) nothing sets it any more (ftsSetPlayerCount is removed): it stays 0 */
 static int ftsPlayerCount;
 
 /* A CSealCtrl that is not the player (vtable __vt__13CSealCtrlCopy 0x471c00: only its
@@ -109,10 +110,7 @@ static unsigned char MultiplayerMsgStrings[28];
 CSpawners spawners; /* 0x4c5610 (32 B in the ELF) */
 
 /* @socom-skeleton body ftsSetSquirm__Fb */
-void ftsSetSquirm(bool squirm)
-{
-	doSquirm = squirm;
-}
+/* release: removed; its only caller, process_arguments (the command line), is gone; doSquirm stays false */
 
 /* @socom-skeleton body ftsGetSquirm__Fv */
 bool ftsGetSquirm()
@@ -121,6 +119,7 @@ bool ftsGetSquirm()
 }
 
 /* @socom-skeleton stub ftsCreateSeal__FPC14CCharacterTypePCc17SEAL_CONTROL_TYPE */
+/* release 0x200470: deviating; source unchanged; the player and copy controllers are 1680 bytes (was 1488: zSeal's CSealCtrl) */
 CZSealBody* ftsCreateSeal(const CCharacterType *type, const char *name, SEAL_CONTROL_TYPE ctrltype)
 {
 	/* 0x1fdfc0: a body with the controller for ctrltype; the player-controlled one
@@ -163,6 +162,7 @@ CZSealBody* ftsCreateSeal(const CCharacterType *type, const char *name, SEAL_CON
 }
 
 /* @socom-skeleton stub IsInside__10CftsPlayerFv */
+/* release 0x200440: deviating; source unchanged; CZSealBody::m_inside 44 bytes further (zSeal's layout) */
 bool CftsPlayer::IsInside()
 {
 	/* 0x1fdf90 (CSnd::PostTick): the player's body is inside (m_inside). ELF: `this` is the
@@ -194,6 +194,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseIndoorsTest(_zrdr *reader)
 }
 
 /* @socom-skeleton stub CmdTickIndoorsTest__10CftsPlayerFP14_zanim_cmd_hdrPf */
+/* release 0x200300: deviating; source unchanged; CZSealBody::m_inside 44 bytes further (zSeal's layout) */
 bool CftsPlayer::CmdTickIndoorsTest(_zanim_cmd_hdr *, float *)
 {
 	/* 0x1fde50: the player is inside */
@@ -224,6 +225,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseControls(_zrdr *reader)
 }
 
 /* @socom-skeleton stub CmdTickControls__10CftsPlayerFP14_zanim_cmd_hdrPf */
+/* release 0x2001c0: deviating; source unchanged; CSealCtrl::m_input_enabled 8 bytes further (zSeal's layout) */
 bool CftsPlayer::CmdTickControls(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1fdd10: the record's bit 0 (+0x4) turns the player's input off, else on */
@@ -297,13 +299,10 @@ CZSealBody* ftsGetPlayer()
 }
 
 /* @socom-skeleton stub ftsSetPlayerCount__Fi */
-void ftsSetPlayerCount(int count)
-{
-	/* 0x1fdb50 */
-	ftsPlayerCount = count;
-}
+/* release: removed; its only caller, process_arguments (the command line), is gone; ftsPlayerCount stays 0 */
 
 /* @socom-skeleton stub ParseTeamBlock__FP5_zrdr */
+/* release 0x1fff10: deviating; compiler only; the float team number converted inline (cvt.w.s; was fptosi) and the loop kept in registers */
 u32 ParseTeamBlock(_zrdr *block)
 {
 	/* 0x1fda10 (OrdersMenu ctor: an orders.rdr cmdtable row's team list): a bit per team
@@ -331,6 +330,7 @@ u32 ParseTeamBlock(_zrdr *block)
 }
 
 /* @socom-skeleton body OpenVehicleRdr__8CMissionFv */
+/* release 0x1ffee0: deviating; source unchanged; m_vehicleRdr at +0x5a0 (CMission) */
 void CMission::OpenVehicleRdr()
 {
 	if (!m_vehicleRdr)
@@ -340,6 +340,7 @@ void CMission::OpenVehicleRdr()
 }
 
 /* @socom-skeleton body CloseVehicleRdr__8CMissionFv */
+/* release 0x1ffea0: deviating; source unchanged; m_vehicleRdr at +0x5a0 (CMission) */
 void CMission::CloseVehicleRdr()
 {
 	CCharacterType::CleanupTemporary();
@@ -348,7 +349,8 @@ void CMission::CloseVehicleRdr()
 }
 
 /* @socom-skeleton stub LoadVehicles__8CMissionFUi */
-bool CMission::LoadVehicles(unsigned int)
+/* release 0x1ffa40: deviating; no argument (the callers leave a1 unset; the body never read it); with two or more players m_load_ai |= 8 (0x1ffac8 (release)); the grid's square root and int conversion inline (compiler); CMission's and CEntity's layouts */
+bool CMission::LoadVehicles()
 {
 	/* 0x1fd570: create every vehicle of the vehicle reader in order (the first one is the
 	 * player); recycle entries become spawners. The extra player copies (ftsPlayerCount)
@@ -360,6 +362,10 @@ bool CMission::LoadVehicles(unsigned int)
 
 	BodyAnimCallbackList.Clear();
 	CVehicleRdr* vehicles = m_vehicleRdr;
+
+	if (ftsPlayerCount >= 2) /* 0x1ffab0 (release): never true there (nothing sets the count) */
+		m_load_ai |= 8;
+
 	SOCOM_PORT_TRACE("LOAD: %u vehicles, load_ai %u", (unsigned)vehicles->size(), (unsigned)m_load_ai);
 	s32 index = 0;
 
@@ -442,11 +448,14 @@ bool CMission::LoadVehicles(unsigned int)
 }
 
 /* @socom-skeleton stub LoadVehicle__8CMissionFP16CVehicleRdrEntryb */
+/* release 0x1ff580: deviating; the AI choice by m_load_ai rewritten (0 loads every character; bit 0 none; bit 1 only those sharing no team with the player, bit 2 only those sharing one, bits 3 / 5 not team bit 3, bits 3 / 4 not team bit 2), against the player's teams kept in a guarded local static (0x48d550, guard 0x48d554 (release)); the player gets team bit 26 and, by m_load_ai bits 12 / 13, m_invincible / m_invisible; the AI's debug flag cleared (SetDebug removed); TeleportTo in its new slot (CEntity) */
 CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 {
 	/* 0x1fd160: one character of the vehicle reader at its (random) start; the first is
-	 * the player. m_load_ai selects the AI characters: 0 none; bit 1 only team 31,
-	 * bit 2 not team 3, bit 3 not team 2. */
+	 * the player. 0x1ff580 (release): m_load_ai selects the AI characters (see the mark) */
+	/* release 0x48d554: new; the guard of this function-local static (the value 0x48d550 (release), no map row): the player's team mask, kept when the first entry loads (0x1ff620 (release)). guess: the name */
+	static u32 s_player_teams = 0;
+
 	if (entry == NULL)
 		return NULL;
 
@@ -457,19 +466,28 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 
 	u32 mask = m_load_ai;
 	u32 teams = (u32)entry->m_teamMask;
-	bool load = first;
+	bool load = false;
 
-	if (mask != 0 && !first)
+	if (first)
+	{
+		s_player_teams = teams; /* 0x1ff620 (release), before the bit below */
+		load = true;
+		teams |= 0x04000000; /* 0x1ff630 (release): the player's own team bit (26) */
+	}
+	else if (!(mask & 1))
 	{
 		load = true;
 
 		if (mask & 2)
-			load = (teams & 0x80000000) != 0;
+			load = (teams & s_player_teams) == 0;
 
 		if (load && (mask & 4))
+			load = (teams & s_player_teams) != 0;
+
+		if (load && (mask & 0x28))
 			load = (teams & 8) == 0;
 
-		if (load && (mask & 8))
+		if (load && (mask & 0x18))
 			load = (teams & 4) == 0;
 	}
 
@@ -529,18 +547,29 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 
 	if (ai != NULL)
 	{
-		ai->SetDebug(entry->m_debug);
+		ai->m_debug = 0; /* 0x1ff8bc (release): the entry's debug flag is no longer passed (SetDebug is removed) */
 		ai->m_nofade = entry->m_nofade;
 		ai->m_nosnooze = entry->m_nosnooze;
 		ai->m_aiParams = entry->m_aiParams;
 		ai->m_aiParams.m_veh = entry;
 		ai->InitAiBrain();
+		return body;
+	}
+
+	if (first) /* 0x1ff930 (release): the player's cheat flags from m_load_ai (set only) */
+	{
+		if (m_load_ai & 0x1000)
+			body->m_invincible = 1;
+
+		if (m_load_ai & 0x2000)
+			body->m_invisible = 1;
 	}
 
 	return body;
 }
 
 /* @socom-skeleton stub InitalizeTeamValves__8CMissionFv */
+/* release 0x1ff4f0: deviating; source unchanged; m_teamValve and m_player_valve 20 bytes further (CMission) */
 void CMission::InitalizeTeamValves()
 {
 	/* 0x1fd0d0: aiteam_00..31 (the living members of each team bit, for the mission
@@ -557,12 +586,16 @@ void CMission::InitalizeTeamValves()
 }
 
 /* @socom-skeleton stub RefreshTeamValves__8CMissionFv */
+/* release 0x1ff1a0: deviating; a network game's client returns at once (only the session master or single player recounts); CMission's layout */
 void CMission::RefreshTeamValves()
 {
 	/* 0x1fcd90: recount from the entities: every team valve to 0, then each living
 	 * entity adds 1 to the valve of every team bit it has; the player's seal sets
 	 * player_valve_alive to its alive state. The callbacks run on each change (1 set,
 	 * 2 cleared). */
+	if (theNetwork.m_bNetwork && !theNetwork.m_bSessionMaster) /* 0x1ff1bc (release) */
+		return;
+
 	for (s32 i = 0; i < 32; i++)
 	{
 		CValve* valve = m_teamValve[i];
@@ -633,6 +666,7 @@ void CMission::RefreshTeamValves()
 }
 
 /* @socom-skeleton stub DecrementTeamValves__8CMissionFP7CEntity */
+/* release 0x1ff0c0: deviating; source unchanged; m_teamValve and m_player_valve 20 bytes further (CMission) */
 void CMission::DecrementTeamValves(CEntity *entity)
 {
 	/* 0x1fccb0 (a seal's death): the player's death clears player_valve_alive; each of
@@ -680,13 +714,14 @@ void CMission::RecycleEntity(CEntity *entity)
 }
 
 /* @socom-skeleton stub Tick__9CSpawnersFf */
+/* release 0x1fef40: deviating; nothing while the AI is disabled (CSealCtrlAi::aiEnabled); OnMissionStart in its new slot (CEntity) */
 void CSpawners::Tick(float dT)
 {
 	/* 0x1fcb40 (CMission::Tick): for each recycled entity, 2 s later the first waiting
 	 * recycle entry is made (in its own m_list slot: OpenRecycler / RecycleEntity), joins its
 	 * unit and starts its mission; then it leaves the list. ELF quirk kept: the timer keeps
 	 * counting down only while a spawn is due, and an empty list still uses up the spawn. */
-	if (m_pending <= 0)
+	if (m_pending <= 0 || !CSealCtrlAi::aiEnabled) /* 0x1fef64 (release) */
 		return;
 
 	m_timer -= dT;
