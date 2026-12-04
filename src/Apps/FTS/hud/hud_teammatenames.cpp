@@ -25,6 +25,7 @@
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub Init__14CTeamMateNamesFP7C2DFont */
+/* release 0x3fdb60: deviating; source unchanged; the strings 140 bytes (xMargin +0x850), SetFont one slot further */
 void CTeamMateNames::Init(C2DFont *font)
 {
 	/* 0x3dee20 (CHUD::Init / ReInit_Init, network games only): the 15 name texts (the
@@ -41,6 +42,7 @@ void CTeamMateNames::Init(C2DFont *font)
 }
 
 /* @socom-skeleton stub UnInit__14CTeamMateNamesFv */
+/* release 0x3fdae0: deviating; source unchanged; the strings 140 bytes, SetString one slot further */
 void CTeamMateNames::UnInit()
 {
 	/* 0x3deda0 (CHUD::ReInit_Uninit, every game): each name text off and emptied. ELF: the
@@ -53,6 +55,7 @@ void CTeamMateNames::UnInit()
 }
 
 /* @socom-skeleton stub WordIntersectionTest__FiiiiP9C2DString */
+/* release 0x3fda60: deviating; compiler only; cvt.w.s inline (a leaf function now); m_length 4 bytes further (C2DString 140 bytes) */
 unsigned char WordIntersectionTest(int x1, int y1, int x2, int y2, C2DString *str)
 {
 	/* 0x3dece0: does the box (x1, y1)-(x2, y2) overlap the string's box (its position in
@@ -66,6 +69,7 @@ unsigned char WordIntersectionTest(int x1, int y1, int x2, int y2, C2DString *st
 }
 
 /* @socom-skeleton stub Tick__14CTeamMateNamesFf */
+/* release 0x3fd410: deviating; a mate with team bit 0x20000 gets no name (was: keeps its old text); the time dead read through zSeal's new CZSealBody::GetTimeDead 0x2544c0 (release) (the user's decision, row 83; waits: m_TimeSpentDead meanwhile); the empty string @2876 (0x466c88) is gone, the release's "" is a shared one (0x47db78 (release)); cvt.w.s inline (compiler) */
 void CTeamMateNames::Tick(float)
 {
 	/* 0x3de6a0 (CHUD::Tick, network games only; untested offline): a floating name over
@@ -74,8 +78,8 @@ void CTeamMateNames::Tick(float)
 	 * matrix, the name centred on it and kept inside the screen (x < 600, between the
 	 * letterbox margins); a name overlapping an earlier one moves down 5 px until it is
 	 * clear; a dead mate's name fades (100 - 20 x seconds dead). Names left over hide.
-	 * ELF: team bit 0x20000 keeps the text that was there; a mate off screen gets an
-	 * empty text and no slot. */
+	 * ELF: team bit 0x20000 kept the text that was there (the release skips the mate); a
+	 * mate off screen gets an empty text and no slot. */
 	s32 count = 0;
 
 	for (std::list<CEntity*>::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end() && count < 15; ++it)
@@ -86,6 +90,9 @@ void CTeamMateNames::Tick(float)
 		if (seal == NULL || seal->GetNode() == NULL)
 			continue;
 
+		/* the release: CZSealBody::GetTimeDead() (0x3fd4d8 (release), zSeal's new 0x2544c0: 0 while
+		 * alive, else theMission's time less the time of death at seal +3800 (release)); waits
+		 * for zSeal: the prototype's m_TimeSpentDead meanwhile */
 		if (!(seal->m_TimeSpentDead < 5.0f))
 			continue;
 
@@ -96,6 +103,9 @@ void CTeamMateNames::Tick(float)
 			continue;
 
 		if (((ftsGetPlayer()->m_team & 1) != 0) != ((seal->m_team & 1) != 0))
+			continue;
+
+		if (seal->m_team & 0x20000) /* release: skipped (0x3fd554 (release)); the prototype only kept the old text */
 			continue;
 
 		CPnt3D head;
@@ -115,8 +125,7 @@ void CTeamMateNames::Tick(float)
 		f32 inv = 1.0f / s[3];
 		C2DString *name = &m_teamMateNames[count];
 
-		if (!(seal->m_team & 0x20000))
-			name->SetString(seal->m_display_name);
+		name->SetString(seal->m_display_name); /* release: always (0x3fd64c (release)) */
 
 		name->UpdatePos();
 		f32 half = name->m_length / 2.0f;
@@ -149,7 +158,7 @@ void CTeamMateNames::Tick(float)
 		}
 
 		if (!seal->m_isAlive)
-			name->SetTrans(100.0f - 20.0f * seal->m_TimeSpentDead);
+			name->SetTrans(100.0f - 20.0f * seal->m_TimeSpentDead); /* release: GetTimeDead() (0x3fd888 (release)); waits for zSeal */
 		else
 			name->SetTrans(100.0f);
 

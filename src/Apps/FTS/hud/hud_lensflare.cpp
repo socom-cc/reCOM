@@ -26,6 +26,7 @@
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__18CLensFlareSaturateFv */
+/* release 0x3de590: deviating; source unchanged; SetTrans one slot further; the CLensFlareSaturate table 0x48bf00 (release) one slot larger */
 CLensFlareSaturate::CLensFlareSaturate()
 {
 	/* 0x3be4a0: the camera light DI with 8 hits (member ctor), everything off, then a
@@ -260,6 +261,7 @@ void CLensFlareSaturate::PreDITick(float)
 }
 
 /* @socom-skeleton stub Tick__18CLensFlareSaturateFf */
+/* release 0x3dd730: deviating; source unchanged; SetTrans one slot further */
 void CLensFlareSaturate::Tick(float dT)
 {
 	/* 0x3bd640 (CHUD::PostDITick, virtual): how straight the camera looks at the light

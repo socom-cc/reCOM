@@ -45,8 +45,8 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
 - every new, removed or deviating data-map row of the module is named by address in a mark,
   except two kinds of rows that are no release change (each reported as a note):
 
-  * size-only: a deviating row whose flags are only ``size-unconfirmed`` and / or
-    ``single-aligned`` and whose bytes over the prototype's size are equal in both executables
+  * size-only: a deviating row whose flags are only ``size-unconfirmed``, ``single-aligned``
+    and / or ``settled`` (a checker confirmed the pair) and whose bytes over the prototype's size are equal in both executables
     (a word that differs counts as equal when it is a prototype function or data address that
     the function map or the data map pairs with the release word); a row in uninitialised data
     has no bytes, it is size-only when its flags are only those and the two sizes agree as far
@@ -104,7 +104,7 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
 SOURCE_GRAPH = Path("build/cache/source-graph.sqlite")
 PROTOTYPE_ELF = Path("support/socom.elf")
 RELEASE_ELF = Path("support/SCUS_971.34")
-SIZE_ONLY_FLAGS = {"size-unconfirmed", "single-aligned"}
+SIZE_ONLY_FLAGS = {"size-unconfirmed", "single-aligned", "settled"}  # settled: a checker confirmed the pair
 DATA_DEFINES = re.compile(r"@socom-artifact defines \S+ socom:data:0x([0-9a-fA-F]+)")
 
 

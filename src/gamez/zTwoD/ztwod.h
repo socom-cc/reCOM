@@ -174,7 +174,7 @@ public:
 	/* @socom-skeleton decl 3C2D */
 public:
 	virtual ~C2D();
-	virtual int GetZAnimCmdType(const char *) { return GetUICommandType(NULL); } /* 0x174b10: the first 2D-object command type (0x95), whatever the name */
+	virtual int GetZAnimCmdType(const char *) { return GetUICommandType(NULL); } /* 0x174b10: the first 2D-object command type (0xa4 in the release, 0x95 in the prototype), whatever the name */
 	/* @socom-skeleton end 3C2D */
 };
 

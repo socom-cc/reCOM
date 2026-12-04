@@ -123,7 +123,7 @@ init$1115, appCamera and DeltaAim are size-only rows (no mark).
 ## Other modules must follow
 
 - Apps/FTS/hud, `hud_missioncams.cpp`: CZHudMissionCams::HudTick calls
-  `CAppCamera::UpdateRegions` (0x405a40 (release)).
+  `CAppCamera::UpdateRegions` (0x405a40 (release)). Done (Apps/FTS/hud part A, 2026-12-04).
 - zFTS, `fts_mission.cpp`: CMission::Open and ReOpen_Load call `LoadHeartbeatSounds`,
   ReOpen_Unload1 calls `StopHeartbeat` (addresses above). Until then the heartbeat loops are
   NULL and the death camera plays none.

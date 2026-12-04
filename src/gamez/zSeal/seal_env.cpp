@@ -3053,11 +3053,14 @@ void CZSealBody::SetMoveWeaponEncumbMod()
 }
 
 /* @socom-skeleton stub DrawAutoReticle__FP6CPnt3D */
+/* release 0x3f0130: deviating; moved to hud_bitmapreticule.cpp's unit (the map's owner) and called by BitmapReticule::HudTick with the HUD owner (0x3ef6fc (release)), which reads the point CheckDIShoot now stores in the kit (+4..+0xc, its flag bit 0 of +2: zSeal's members wait, so CheckDIShoot still passes the point here); only while the HUD is on; a bracket: two 20-long vertical lines 10 left and right of the point (g_fAutoReticleSize, 0x48d0a0 (release)) with 4-long ticks inward at their ends (g_fAutoReticleTick, 0x48d0a4 (release)), outer ends opaque, inner alpha 0.2 (was four ticks at distOff 5, retLen 10: distOff 0x475024 and retLen 0x475028 are gone) */
 void DrawAutoReticle(CPnt3D *point)
 {
-	/* 0x29b650: four red ticks (alpha 0.2 at the inner ends) distOff from the point's
-	   screen position, retLen long, up, down, right, left. ELF quirk kept: no test of the
-	   projected w */
+	/* 0x29b650: the release's auto-aim bracket (0x3f0130 (release)). ELF quirk kept: no test
+	   of the projected w */
+	if (theHUD == NULL || !theHUD->IsOn()) /* release: new (0x3f0140 (release)); port: the NULL test, as CheckDIShoot still calls it */
+		return;
+
 	const f32 (&screen)[4][4] = zdb::CWorld::m_world->m_camera->m_mtxSet.m_vu->mtxWorldToScreen;
 	f32 s[4];
 
@@ -3076,28 +3079,34 @@ void DrawAutoReticle(CPnt3D *point)
 	outer.w = 1.0f;
 	f32 x = (s[0] * (1.0f / s[3]) - 2048.0f) + 320.0f;
 	f32 y = (s[1] * (1.0f / s[3]) - 2048.0f) + 224.0f;
-	CPnt4D a;
-	a.x = x;
-	a.y = y + distOff;
+	CPnt4D a; /* the lower end of a vertical line */
+	a.x = x - g_fAutoReticleSize;
+	a.y = y + g_fAutoReticleSize;
 	a.z = 0.0f;
 	a.w = 1.0f;
-	CPnt4D b;
-	b.x = x;
-	b.y = y + (distOff + retLen); /* 0x29b7d0: distOff + retLen first */
+	CPnt4D b; /* its upper end */
+	b.x = x - g_fAutoReticleSize;
+	b.y = y - g_fAutoReticleSize;
 	b.z = 0.0f;
 	b.w = 1.0f;
-	Draw2DLine(&a, &b, &inner, &outer);
-	a.y -= distOff * 2.0f;
-	b.y -= (distOff + retLen) * 2.0f;
-	Draw2DLine(&a, &b, &inner, &outer);
-	a.x += distOff;
-	b.x += distOff + retLen;
-	a.y = y;
-	b.y = y;
-	Draw2DLine(&a, &b, &inner, &outer);
-	a.x -= distOff * 2.0f;
-	b.x -= (distOff + retLen) * 2.0f;
-	Draw2DLine(&a, &b, &inner, &outer);
+	Draw2DLine(&a, &b, &outer, &outer); /* the left line */
+	a.x += g_fAutoReticleSize * 2.0f;
+	b.x += g_fAutoReticleSize * 2.0f;
+	Draw2DLine(&a, &b, &outer, &outer); /* the right line */
+	CPnt4D tick = a;
+	tick.x -= g_fAutoReticleTick;
+	Draw2DLine(&a, &tick, &outer, &inner);
+	tick = b;
+	tick.x -= g_fAutoReticleTick;
+	Draw2DLine(&tick, &b, &inner, &outer);
+	a.x -= g_fAutoReticleSize * 2.0f;
+	tick = a;
+	tick.x += g_fAutoReticleTick;
+	Draw2DLine(&a, &tick, &outer, &inner);
+	b.x -= g_fAutoReticleSize * 2.0f;
+	tick = b;
+	tick.x += g_fAutoReticleTick;
+	Draw2DLine(&tick, &b, &inner, &outer);
 }
 
 /* @socom-skeleton stub GetCharacterHit__FP10CZSealBodyP6CPnt3DPQ23zdb15IntersectStruct */

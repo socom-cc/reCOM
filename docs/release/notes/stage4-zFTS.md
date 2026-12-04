@@ -251,7 +251,8 @@ vector insert no longer calls it).
   call waits); BitmapReticule::HudTick calls
   `ftsReticuleAllowed()`; the objective map may read `m_navFlags`.
 - **gamez/zAnim**: zanim_menu's users of CZNetGame +0xb0 / +0xb1 (`m_join_checked`,
-  `m_join_collision`: UICheckJoinMP, 0x1d10f0 (release)).
+  `m_join_collision`: UICheckJoinMP, 0x1d10f0 (release)). Done (zAnim part C, 2026-12-04:
+  `stage4-zAnim-c.md`; 0x1d10f0's +0xa0 is m_net_team).
 
 ### Behaviour risks for stage 5
 
@@ -422,7 +423,7 @@ RemoteGameUpdateCallback 0x2092c0 (release).
 | 0x1ff580 | 0x1fd160 | CMission::LoadVehicle | the AI choice rewritten: m_load_ai 0 loads everyone, bit 0 none, bit 1 / 2 by the player's teams (a guarded local static 0x48d550, guard 0x48d554), bits 3 / 5 not team bit 3, bits 3 / 4 not team bit 2; the player gets team bit 26 and m_invincible / m_invisible from bits 12 / 13; the AI's m_debug cleared (SetDebug removed) | the same |
 | 0x1ffa40 | 0x1fd570 | CMission::LoadVehicles | no argument; two players or more set m_load_ai bit 3 (never: nothing sets the count); sqrtf / int conversion inline | `LoadVehicles()`; part A's two calls follow |
 | 0x1fff10 | 0x1fda10 | ParseTeamBlock | compiler only (cvt.w.s) | mark |
-| 0x200de0 | 0x1fe850 | CNodeAction::ExecuteAction | the seal's desired state no longer cleared; the running copy gets OnActionDone and the action as end callback (CZAnim +0x1c / +0x20 (release)) | the same, without the two stores (they wait for zAnim's CZAnim) |
+| 0x200de0 | 0x1fe850 | CNodeAction::ExecuteAction | the seal's desired state no longer cleared; the running copy gets OnActionDone and the action as end callback (CZAnim +0x1c / +0x20 (release)) | the same, without the two stores (they wait for zAnim's CZAnim); the stores written by zAnim part A, 2026-12-04 |
 | 0x2012f0, 0x201b90 | | constructor, Reset | the done count cleared | the same |
 | 0x201250 | | destructor | line tag 398 | the same |
 | 0x201430 | | GetClosestAction | the height test in float | fabsf |
@@ -578,10 +579,13 @@ declarations deleted from `zfts.h`.
   `CNodeAction::m_done_count`, CSealCtrlAi::AllowCommand calls `IsReady`; the seal's
   m_voted_against / m_local_voted_against / m_vote_tally are unused by zFTS now.
 - **gamez/zAnim**: CZAnim's two new members +0x1c / +0x20 (end callback and its data);
-  ExecuteAction's stores of OnActionDone wait for them; `UIHaveBeenBannedFromGame` (above); the
-  new 0x1d10f0 sets CZNetGame +0xb1.
+  ExecuteAction's stores of OnActionDone wait for them (done by zAnim part A, 2026-12-04:
+  `stage4-zAnim.md`); `UIHaveBeenBannedFromGame` (above); the
+  new 0x1d10f0 sets CZNetGame +0xb1. Done (zAnim part C, 2026-12-04: `stage4-zAnim-c.md`); so is
+  CMenuState's HaltBackgroundMPEG (bool) / RestartBackgroundMPEG(name) in fts_state.h.
 - **Apps/FTS/hud**: CZNewHudMap::SwitchToCompassMap / SwitchMapToFullScreen call
-  `CNodeAction::PauseActions` (0x3e4b70, 0x3e4e6c (release)).
+  `CNodeAction::PauseActions` (0x3e4b70, 0x3e4e6c (release)). Done (Apps/FTS/hud part A,
+  2026-12-04); so is the objective map's use of `m_navFlags` (CZLineMap::TickAnchors).
 - **gamez/zNetwork**: mark the CZNetGame bytes with the names above.
 
 ### Behaviour risks for stage 5
@@ -595,7 +599,8 @@ declarations deleted from `zfts.h`.
 - The controller: the pitch stick depends on AimMode's state; Init / SelectConfig write pad 0's
   response curves (pad 0 not tested for NULL, as the release).
 - An action's IsReady stays false after its first run until zAnim calls OnActionDone (the
-  callback is not hung on the anim yet); nothing in the port calls IsReady yet.
+  callback is not hung on the anim yet); nothing in the port calls IsReady yet. Since zAnim
+  part A (2026-12-04) the callback is hung and CZAnim::State calls it when the copy stops.
 - Network only (not run): the vote rule (more than half), team chat, the join collision, the
   team unbalance valve gating the load, the per-field counters, the remote guy vector, the
   release's broadcast periods (the port builds no schedules).

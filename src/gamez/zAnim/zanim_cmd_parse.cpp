@@ -125,18 +125,20 @@ void zAnimGetDirectionFromAzimuthZenith(float azimuth, float zenith, CPnt3D *dir
 }
 
 /* @socom-skeleton stub zAnimCmdAddData__FP14_zanim_cmd_hdrPvi */
+/* release 0x1b89b0: deviating; line tag only (206) */
 _zanim_cmd_hdr * zAnimCmdAddData(_zanim_cmd_hdr *cmd, void *data, int size)
 {
 	/* 0x1b7af0: grow a command record by size bytes, copy data onto its end; returns the
 	 * moved record (ELF: no NULL checks) */
 	u32 total = cmd->data_size + size;
-	cmd = static_cast<_zanim_cmd_hdr*>(_realloc(cmd, total, "zanim_cmd_parse.cpp", 194));
+	cmd = static_cast<_zanim_cmd_hdr*>(_realloc(cmd, total, "zanim_cmd_parse.cpp", 206)); /* prototype 194 */
 	memcpy(reinterpret_cast<char*>(cmd) + cmd->data_size, data, size);
 	cmd->data_size = total;
 	return cmd;
 }
 
 /* @socom-skeleton stub zAnimLoadDestructor__FP5_zrdr */
+/* release 0x1b8610: deviating; line tag only (232) */
 _zanim_cmd_hdr * zAnimLoadDestructor(_zrdr *reader)
 {
 	/* 0x1b7750: DESTRUCTION_SOURCE: NODE (required), TEXTURE, COLOR { RED GREEN BLUE ALPHA },
@@ -145,7 +147,7 @@ _zanim_cmd_hdr * zAnimLoadDestructor(_zrdr *reader)
 	 * a timeless 80-byte record */
 	f32 values[3] = { 0.0f, 0.0f, 0.0f }; /* ELF: copied from a zero 12-byte initializer (0x49b2f0) */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_destructor *cmd = (_zanim_cmd_destructor *)zcalloc(1, sizeof(_zanim_cmd_destructor));
+	_zanim_cmd_destructor *cmd = (_zanim_cmd_destructor *)_calloc(1, sizeof(_zanim_cmd_destructor), "zanim_cmd_parse.cpp", 232); /* prototype 220 */
 	cmd->header.data_size = sizeof(_zanim_cmd_destructor);
 	cmd->header.timeless = true;
 
@@ -328,6 +330,7 @@ static u32 ParticleTableCount(_zrdr *tag)
 }
 
 /* @socom-skeleton stub zAnimLoadParticleSource__FP5_zrdr */
+/* release 0x1b6cf0: deviating; line tags only (323, 827 .. 938; zAnimCmdAddData's 206) */
 _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 {
 	/* 0x1b5e30: PARTICLE_SOURCE: a timeless 220-byte record (_zanim_cmd_particle) plus the
@@ -347,7 +350,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 	 * 0); BOUNDARY_BOX takes a density only from a tag that is itself a real (never a list,
 	 * so 0.5); MODEL looks the model up and drops the result. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_particle *cmd = static_cast<_zanim_cmd_particle *>(_calloc(1, 220, "zanim_cmd_parse.cpp", 311));
+	_zanim_cmd_particle *cmd = static_cast<_zanim_cmd_particle *>(_calloc(1, 220, "zanim_cmd_parse.cpp", 323)); /* prototype 311 */
 	cmd->header.data_size = 220;
 	cmd->header.timeless = true;
 
@@ -621,7 +624,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		/* random textures: the names (s16 at +0 of 8-byte entries) */
 		cmd->flags |= 0x4000000;
 		u32 count = ParticleTableCount(tag);
-		char *table = static_cast<char *>(_calloc(8, count, "zanim_cmd_parse.cpp", 815));
+		char *table = static_cast<char *>(_calloc(8, count, "zanim_cmd_parse.cpp", 827)); /* prototype 815 */
 
 		for (u32 i = 0; i < count; i++)
 		{
@@ -633,14 +636,14 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		cmd->texture_count = count;
 		cmd->textures = cmd->header.data_size;
 		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 8)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 829);
+		_free(table, "zanim_cmd_parse.cpp", 841); /* prototype 829 */
 	}
 	else if ((tag = zrdr_findtag(reader, "TEXTURE_SEQUENCE")) != NULL)
 	{
 		/* [fraction name] pairs: s16 name index at +0, fraction at +4 */
 		cmd->flags |= 0x8000000;
 		u32 count = ParticleTableCount(tag);
-		char *table = static_cast<char *>(_calloc(8, count, "zanim_cmd_parse.cpp", 844));
+		char *table = static_cast<char *>(_calloc(8, count, "zanim_cmd_parse.cpp", 856)); /* prototype 844 */
 
 		for (u32 i = 0; i < count; i++)
 		{
@@ -658,7 +661,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		cmd->texture_count = count;
 		cmd->textures = cmd->header.data_size;
 		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 8)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 864);
+		_free(table, "zanim_cmd_parse.cpp", 876); /* prototype 864 */
 	}
 
 	tag = zrdr_findtag(reader, "COLORS");
@@ -668,7 +671,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		/* [fraction r g b a] entries */
 		cmd->flags |= 0x10000000;
 		u32 count = ParticleTableCount(tag);
-		f32 *table = static_cast<f32 *>(_calloc(20, count, "zanim_cmd_parse.cpp", 880));
+		f32 *table = static_cast<f32 *>(_calloc(20, count, "zanim_cmd_parse.cpp", 892)); /* prototype 880 */
 
 		for (u32 i = 0; i < count; i++)
 			zrdr_toREAL(tag->Get(i), table + i * 5, 5);
@@ -676,7 +679,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		cmd->color_count = count;
 		cmd->colors = cmd->header.data_size;
 		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 20)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 895);
+		_free(table, "zanim_cmd_parse.cpp", 907); /* prototype 895 */
 	}
 
 	tag = zrdr_findtag(reader, "SCALE_SEQUENCE");
@@ -686,7 +689,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		/* [fraction scale] entries */
 		cmd->flags |= 0x20000000;
 		u32 count = ParticleTableCount(tag);
-		f32 *table = static_cast<f32 *>(_calloc(8, count, "zanim_cmd_parse.cpp", 911));
+		f32 *table = static_cast<f32 *>(_calloc(8, count, "zanim_cmd_parse.cpp", 923)); /* prototype 911 */
 
 		for (u32 i = 0; i < count; i++)
 			zrdr_toREAL(tag->Get(i), table + i * 2, 2);
@@ -694,7 +697,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		cmd->scale_count = count;
 		cmd->scales = cmd->header.data_size;
 		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 8)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 926);
+		_free(table, "zanim_cmd_parse.cpp", 938); /* prototype 926 */
 	}
 
 	tag = zrdr_findtag(reader, "MODEL");
@@ -715,6 +718,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadCamera__FP5_zrdr */
+/* release 0x1b5b60: deviating; line tag only (978) */
 _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 {
 	/* 0x1b4ca0: CAMERA: NAME (the camera node), RUN_TIME (missing: 1e-5, <= 0: 0.001) and per
@@ -726,7 +730,7 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_camera *cmd = (_zanim_cmd_camera *)zcalloc(1, sizeof(_zanim_cmd_camera));
+	_zanim_cmd_camera *cmd = (_zanim_cmd_camera *)_calloc(1, sizeof(_zanim_cmd_camera), "zanim_cmd_parse.cpp", 978); /* prototype 966 */
 	cmd->header.data_size = sizeof(_zanim_cmd_camera);
 
 	_zrdr *tag = zrdr_findtag(reader, "NAME");
@@ -918,13 +922,16 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadSound__FP5_zrdr */
+/* release 0x1b56a0: deviating; STOP and STOP_ON_EXIT read a FADEOUT time, appended to the record (zAnimCmdAddData) with its offset at +0x12 ("FADEOUT" 0x461c70 new); tags 1230 / 1357; the float-to-int conversions inline (compiler) */
 _zanim_cmd_hdr * zAnimLoadSound(_zrdr *reader)
 {
 	/* 0x1b4920: SOUND: NAME (required; added to the anim's names), AT_NODE, TRANSLATION,
 	 * INPUT_TRANSLATION, VOLUME, PAN (degrees wrapped into 0..360, then at most 359),
 	 * PITCH (0..1 -> -32767..32767), MUSIC_LOCAL, MUSIC_EVENT, START, STOP, STOP_ON_EXIT;
-	 * a timeless 32-byte record; NULL (record freed) without NAME */
-	_zanim_cmd_sound *cmd = (_zanim_cmd_sound *)zcalloc(1, sizeof(_zanim_cmd_sound));
+	 * a timeless 32-byte record; NULL (record freed) without NAME. The release reads a
+	 * FADEOUT time inside STOP and STOP_ON_EXIT, appends it to the record and keeps its offset
+	 * at +0x12 */
+	_zanim_cmd_sound *cmd = (_zanim_cmd_sound *)_calloc(1, sizeof(_zanim_cmd_sound), "zanim_cmd_parse.cpp", 1230); /* prototype 1218 */
 	cmd->header.data_size = sizeof(_zanim_cmd_sound);
 	cmd->header.timeless = true;
 
@@ -934,7 +941,7 @@ _zanim_cmd_hdr * zAnimLoadSound(_zrdr *reader)
 	if (!tag)
 	{
 		if (cmd)
-			zfree(cmd);
+			_free(cmd, "zanim_cmd_parse.cpp", 1357); /* prototype 1324 */
 
 		return NULL;
 	}
@@ -999,16 +1006,40 @@ _zanim_cmd_hdr * zAnimLoadSound(_zrdr *reader)
 	if (zrdr_findtag(reader, "START"))
 		cmd->flags |= 0x80;
 
-	if (zrdr_findtag(reader, "STOP"))
-		cmd->flags |= 0x100;
+	/* in the release: STOP and STOP_ON_EXIT may hold a FADEOUT time (0x1b59b8 .. 0x1b5b14 (release)) */
+	tag = zrdr_findtag(reader, "STOP");
 
-	if (zrdr_findtag(reader, "STOP_ON_EXIT"))
+	if (tag)
+	{
+		cmd->flags |= 0x100;
+		f32 fade;
+
+		if (zrdr_findreal(tag, "FADEOUT", &fade, 1))
+		{
+			cmd->fade_offset = cmd->header.data_size;
+			cmd = reinterpret_cast<_zanim_cmd_sound *>(zAnimCmdAddData(&cmd->header, &fade, sizeof(fade)));
+		}
+	}
+
+	tag = zrdr_findtag(reader, "STOP_ON_EXIT");
+
+	if (tag)
+	{
 		cmd->flags |= 0x200;
+		f32 fade;
+
+		if (zrdr_findreal(tag, "FADEOUT", &fade, 1))
+		{
+			cmd->fade_offset = cmd->header.data_size;
+			cmd = reinterpret_cast<_zanim_cmd_sound *>(zAnimCmdAddData(&cmd->header, &fade, sizeof(fade)));
+		}
+	}
 
 	return &cmd->header;
 }
 
 /* @socom-skeleton stub GetBlendMode__15CZAnimBlendModeFPC5_zrdr */
+/* release 0x1b5530: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) */
 int CZAnimBlendMode::GetBlendMode(const _zrdr *reader)
 {
 	/* 0x1b47b0: a GS alpha A/B/C/D selector from a name: SRC 0, FB 1, "0" / ZERO / VALUE 2.
@@ -1069,6 +1100,7 @@ bool CZAnimBlendMode::GetBlendModes(const _zrdr *reader, int *a, int *b, int *c,
 }
 
 /* @socom-skeleton stub GetBlendValueSequence__15CZAnimBlendModeFP14_zanim_cmd_hdrP5_zrdrPfPi */
+/* release 0x1b4e50: deviating; line tags only (1434, 1454; zAnimCmdAddData's 206) */
 _zanim_cmd_hdr * CZAnimBlendMode::GetBlendValueSequence(_zanim_cmd_hdr *cmd, _zrdr *reader, float *end_time, int *count)
 {
 	/* 0x1b40d0: [[time value] ...] -> _zanim_blend_fix[count] appended to the command
@@ -1082,7 +1114,7 @@ _zanim_cmd_hdr * CZAnimBlendMode::GetBlendValueSequence(_zanim_cmd_hdr *cmd, _zr
 		return cmd;
 	}
 
-	_zanim_blend_fix *seq = (_zanim_blend_fix *)zcalloc(sizeof(_zanim_blend_fix), reader->array->integer - 1);
+	_zanim_blend_fix *seq = (_zanim_blend_fix *)_calloc(sizeof(_zanim_blend_fix), reader->array->integer - 1, "zanim_cmd_parse.cpp", 1434); /* prototype 1401 */
 
 	for (u32 i = 0; i < (u32)(reader->array->integer - 1); i++)
 	{
@@ -1103,11 +1135,12 @@ _zanim_cmd_hdr * CZAnimBlendMode::GetBlendValueSequence(_zanim_cmd_hdr *cmd, _zr
 
 	*count = reader->array->integer - 1;
 	cmd = zAnimCmdAddData(cmd, seq, *count * sizeof(_zanim_blend_fix));
-	zfree(seq);
+	_free(seq, "zanim_cmd_parse.cpp", 1454); /* prototype 1421 */
 	return cmd;
 }
 
 /* @socom-skeleton stub GetBlendSequenceValue__15CZAnimBlendModeFPQ23zdb9BLENDMODEP16_zanim_blend_fixif */
+/* release 0x1b4d60: deviating; compiler only; the float-to-int conversion inline (cvt.w.s), no frame */
 void CZAnimBlendMode::GetBlendSequenceValue(zdb::BLENDMODE *mode, _zanim_blend_fix *seq, int count, float time)
 {
 	/* 0x1b3fd0: the alpha FIX at a sequence time: linear between the keys around it, the last
@@ -1143,13 +1176,14 @@ void CZAnimBlendMode::GetBlendSequenceValue(zdb::BLENDMODE *mode, _zanim_blend_f
 }
 
 /* @socom-skeleton stub zAnimLoadLight__FP5_zrdr */
+/* release 0x1b4580: deviating; line tags only (1520, 1621, 1644, 1665; zAnimCmdAddData's 206) */
 _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 {
 	/* 0x1b37f0: LIGHT: NAME (required; marks its node ref a light), LOCAL_LIGHT, TEXTURE, AT_NODE,
 	 * RANGE [min max], TRANSLATION, INPUT_TRANSLATION, DIFFUSE (0..1, stored * 255), OPACITY
 	 * (stored * 64), BLENDMODE, START, STOP, STOP_ON_EXIT, RANGE_SEQUENCE [[time min max] ...],
 	 * BLEND_VALUE_SEQUENCE; a timeless 0x40-byte record + the sequences; duration = the last key */
-	_zanim_cmd_light *cmd = (_zanim_cmd_light *)zcalloc(1, sizeof(_zanim_cmd_light));
+	_zanim_cmd_light *cmd = (_zanim_cmd_light *)_calloc(1, sizeof(_zanim_cmd_light), "zanim_cmd_parse.cpp", 1520); /* prototype 1487 */
 	cmd->header.data_size = sizeof(_zanim_cmd_light);
 	cmd->header.timeless = true;
 
@@ -1159,7 +1193,7 @@ _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 	if (!tag)
 	{
 		if (cmd)
-			zfree(cmd);
+			_free(cmd, "zanim_cmd_parse.cpp", 1665); /* prototype 1632 */
 
 		return NULL;
 	}
@@ -1246,7 +1280,7 @@ _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 	{
 		cmd->flags |= 0x20;
 
-		_zanim_light_range *seq = (_zanim_light_range *)zcalloc(sizeof(_zanim_light_range), tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0);
+		_zanim_light_range *seq = (_zanim_light_range *)_calloc(sizeof(_zanim_light_range), tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0, "zanim_cmd_parse.cpp", 1621); /* prototype 1588 */
 
 		for (u32 i = 0; i < (u32)(tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0); i++)
 		{
@@ -1270,7 +1304,7 @@ _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 		cmd->range_count = count;
 		cmd->range_offset = cmd->header.data_size;
 		cmd = (_zanim_cmd_light *)zAnimCmdAddData(&cmd->header, seq, count * sizeof(_zanim_light_range)); /* inlined in the ELF */
-		zfree(seq);
+		_free(seq, "zanim_cmd_parse.cpp", 1644); /* prototype 1611 */
 	}
 
 	tag = zrdr_findtag(reader, "BLEND_VALUE_SEQUENCE");
@@ -1296,12 +1330,13 @@ _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectBlendMode__FP5_zrdr */
+/* release 0x1b42f0: deviating; line tags only (1684, 1747) */
 _zanim_cmd_hdr * zAnimLoadObjectBlendMode(_zrdr *reader)
 {
 	/* 0x1b3560: OBJECT_BLENDMODE: NAME (required), RECURSIVE / PRIMARY_FACE / SUB_FACE switches,
 	 * BLENDMODE [A B C D FIX] (required), optional BLEND_VALUE_SEQUENCE [[time value] ...];
 	 * a timeless 20-byte record (+ the sequence); NULL (record freed) on a missing tag */
-	_zanim_cmd_blendmode *cmd = (_zanim_cmd_blendmode *)zcalloc(1, sizeof(_zanim_cmd_blendmode));
+	_zanim_cmd_blendmode *cmd = (_zanim_cmd_blendmode *)_calloc(1, sizeof(_zanim_cmd_blendmode), "zanim_cmd_parse.cpp", 1684); /* prototype 1651 */
 	cmd->header.data_size = sizeof(_zanim_cmd_blendmode);
 	cmd->header.timeless = true;
 
@@ -1362,18 +1397,19 @@ _zanim_cmd_hdr * zAnimLoadObjectBlendMode(_zrdr *reader)
 	}
 
 	if (cmd)
-		zfree(cmd);
+		_free(cmd, "zanim_cmd_parse.cpp", 1747); /* prototype 1714 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadObjectActiveState__FP5_zrdr */
+/* release 0x1b41b0: deviating; line tags only (1765, 1813) */
 _zanim_cmd_hdr * zAnimLoadObjectActiveState(_zrdr *reader)
 {
 	/* 0x1b3420: OBJECT_ACTIVE_STATE: a timeless 8-byte record: NAME (required) and STATE
 	 * ACTIVE (1) or INACTIVE (0), required; otherwise the record is freed, NULL. ELF quirk
 	 * kept: STATE's first element is read as a string without a type check. */
-	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 1732));
+	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 1765)); /* prototype 1732 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -1401,18 +1437,19 @@ _zanim_cmd_hdr * zAnimLoadObjectActiveState(_zrdr *reader)
 	}
 
 	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 1780);
+		_free(cmd, "zanim_cmd_parse.cpp", 1813); /* prototype 1780 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadObjectTranslateState__FP5_zrdr */
+/* release 0x1b3f50: deviating; line tags only (1831, 1900) */
 _zanim_cmd_hdr * zAnimLoadObjectTranslateState(_zrdr *reader)
 {
 	/* 0x1b31c0: OBJECT_TRANSLATE_STATE: a timeless 20-byte record: NAME (required), AT_NODE,
 	 * TRANSLATION (1) / INPUT_TRANSLATION (2) / RELATIVE (4) into the offset, UPDATE (X, Y, Z:
 	 * the axes missing from it are kept: 8 / 0x10 / 0x20) */
-	_zanim_cmd_translate_state *cmd = static_cast<_zanim_cmd_translate_state *>(_calloc(1, 20, "zanim_cmd_parse.cpp", 1798));
+	_zanim_cmd_translate_state *cmd = static_cast<_zanim_cmd_translate_state *>(_calloc(1, 20, "zanim_cmd_parse.cpp", 1831)); /* prototype 1798 */
 	bool x = true;
 	bool y = true;
 	bool z = true;
@@ -1424,7 +1461,7 @@ _zanim_cmd_hdr * zAnimLoadObjectTranslateState(_zrdr *reader)
 	if (tag == NULL)
 	{
 		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 1867);
+			_free(cmd, "zanim_cmd_parse.cpp", 1900); /* prototype 1867 */
 
 		return NULL;
 	}
@@ -1476,12 +1513,13 @@ _zanim_cmd_hdr * zAnimLoadObjectTranslateState(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectRotateState__FP5_zrdr */
+/* release 0x1b3d40: deviating; line tags only (1918, 1972) */
 _zanim_cmd_hdr * zAnimLoadObjectRotateState(_zrdr *reader)
 {
 	/* 0x1b2fb0: OBJECT_ROTATE_STATE: a timeless 20-byte record (the translate-state layout:
 	 * the second node is LIKE_NODE): NAME (required), ROTATION (1) or RELATIVE (2) in degrees,
 	 * stored in radians */
-	_zanim_cmd_translate_state *cmd = static_cast<_zanim_cmd_translate_state *>(_calloc(1, 20, "zanim_cmd_parse.cpp", 1885));
+	_zanim_cmd_translate_state *cmd = static_cast<_zanim_cmd_translate_state *>(_calloc(1, 20, "zanim_cmd_parse.cpp", 1918)); /* prototype 1885 */
 	cmd->header.data_size = 20;
 	cmd->header.timeless = 1;
 
@@ -1490,7 +1528,7 @@ _zanim_cmd_hdr * zAnimLoadObjectRotateState(_zrdr *reader)
 	if (tag == NULL)
 	{
 		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 1939);
+			_free(cmd, "zanim_cmd_parse.cpp", 1972); /* prototype 1939 */
 
 		return NULL;
 	}
@@ -1526,6 +1564,7 @@ _zanim_cmd_hdr * zAnimLoadObjectRotateState(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectMotionFromTo__FP5_zrdr */
+/* release 0x1b2900: deviating; the new NO_SNAP tag (0x461ae0) inside TRANSLATE_TO sets flag 0x8000; tag 2035 */
 _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 {
 	/* 0x1b1b90: OBJECT_MOTION_FROM_TO: NAME; RUN_TIME (missing: 1) or RUN_TIME (TRANSLATE_VELOCITY v)
@@ -1551,7 +1590,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_motion_from_to *cmd = (_zanim_cmd_motion_from_to *)zcalloc(1, sizeof(_zanim_cmd_motion_from_to));
+	_zanim_cmd_motion_from_to *cmd = (_zanim_cmd_motion_from_to *)_calloc(1, sizeof(_zanim_cmd_motion_from_to), "zanim_cmd_parse.cpp", 2035); /* prototype 2002 */
 	cmd->header.data_size = sizeof(_zanim_cmd_motion_from_to);
 
 	_zrdr *tag = zrdr_findtag(reader, "NAME");
@@ -1717,6 +1756,11 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 				cmd->flags |= 0x1000;
 			}
 		}
+
+		/* in the release: NO_SNAP inside TRANSLATE_TO (0x1b3418 (release)): the tick does not set the
+		 * node to "to" at the end */
+		if (zrdr_findtag(tag, "NO_SNAP"))
+			cmd->flags |= 0x8000;
 	}
 
 	CPnt3D diff;
@@ -1848,6 +1892,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectOpacityFromTo__FP5_zrdr */
+/* release 0x1b2790: deviating; line tag only (2321) */
 _zanim_cmd_hdr * zAnimLoadObjectOpacityFromTo(_zrdr *reader)
 {
 	/* 0x1b1a20: OBJECT_OPACITY_FROM_TO: a 24-byte record (not timeless): NAME, RUN_TIME
@@ -1856,7 +1901,7 @@ _zanim_cmd_hdr * zAnimLoadObjectOpacityFromTo(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_opacity *cmd = static_cast<_zanim_cmd_opacity *>(_calloc(1, 24, "zanim_cmd_parse.cpp", 2282));
+	_zanim_cmd_opacity *cmd = static_cast<_zanim_cmd_opacity *>(_calloc(1, 24, "zanim_cmd_parse.cpp", 2321)); /* prototype 2282 */
 	cmd->header.data_size = 24;
 
 	_zrdr *tag = zrdr_findtag(reader, "NAME");
@@ -1882,6 +1927,7 @@ _zanim_cmd_hdr * zAnimLoadObjectOpacityFromTo(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadLoop__FP5_zrdr */
+/* release 0x1b2640: deviating; line tags only (2377, 2428) */
 _zanim_cmd_hdr * zAnimLoadLoop(_zrdr *reader)
 {
 	/* 0x1b18d0: LOOP: a timeless 12-byte record: LOOP_COUNT [n] (flag 1, count; -1 forever) or
@@ -1892,7 +1938,7 @@ _zanim_cmd_hdr * zAnimLoadLoop(_zrdr *reader)
 
 	if (reader != NULL)
 	{
-		cmd = static_cast<_zanim_cmd_loop *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2338));
+		cmd = static_cast<_zanim_cmd_loop *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2377)); /* prototype 2338 */
 		cmd->header.data_size = 12;
 		cmd->header.timeless = 1;
 
@@ -1920,12 +1966,13 @@ _zanim_cmd_hdr * zAnimLoadLoop(_zrdr *reader)
 	}
 
 	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 2389);
+		_free(cmd, "zanim_cmd_parse.cpp", 2428); /* prototype 2389 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadWait__FP5_zrdr */
+/* release 0x1b1fa0: deviating; line tags (2455, 2559; zAnimCmdAddData's 206); the float-to-int conversion inline (cvt.w.s, compiler) */
 _zanim_cmd_hdr * zAnimLoadWait(_zrdr *reader)
 {
 	/* 0x1b1230: WAIT: a 12-byte record from a list of words and numbers: ANIMATION_OFFSET (4),
@@ -1941,7 +1988,7 @@ _zanim_cmd_hdr * zAnimLoadWait(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_wait *cmd = static_cast<_zanim_cmd_wait *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2416));
+	_zanim_cmd_wait *cmd = static_cast<_zanim_cmd_wait *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2455)); /* prototype 2416 */
 	cmd->header.data_size = 12;
 
 	for (u32 i = 0; i < (reader->type == ZRDR_ARRAY ? (u32)(reader->array->integer - 1) : 0u); i++)
@@ -1983,7 +2030,7 @@ _zanim_cmd_hdr * zAnimLoadWait(_zrdr *reader)
 				if (time_count >= 2)
 				{
 					if (cmd)
-						_free(cmd, "zanim_cmd_parse.cpp", 2520);
+						_free(cmd, "zanim_cmd_parse.cpp", 2559); /* prototype 2520 */
 
 					return NULL;
 				}
@@ -2044,6 +2091,7 @@ _zanim_cmd_hdr * zAnimLoadWait(_zrdr *reader)
 }
 
 /* @socom-skeleton body AnimParseExpression__10CZAnimMainFP14_zanim_cmd_hdrP5_zrdr */
+/* release 0x1b1b20: deviating; line tags only (2629, 2648; zAnimCmdAddData's 206) */
 _zanim_cmd_hdr* CZAnimMain::AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* reader)
 {
 	/* 0x1b0db0: append a condition's commands to a record: an operator ("!", "&&", "||",
@@ -2078,7 +2126,7 @@ _zanim_cmd_hdr* CZAnimMain::AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* r
 		{
 			_zanim_cmd_hdr* open = CZAnimExpression::NewCmd("(");
 			header = zAnimCmdAddData(header, open, open->data_size); /* inlined in the ELF */
-			_free(open, "zanim_cmd_parse.cpp", 2590);
+			_free(open, "zanim_cmd_parse.cpp", 2629); /* prototype 2590 */
 			header = AnimParseExpression(header, item);
 			cmd = CZAnimExpression::NewCmd(")");
 			i += 1;
@@ -2088,7 +2136,7 @@ _zanim_cmd_hdr* CZAnimMain::AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* r
 		if (cmd != NULL)
 		{
 			header = zAnimCmdAddData(header, cmd, cmd->data_size); /* inlined in the ELF */
-			_free(cmd, "zanim_cmd_parse.cpp", 2609);
+			_free(cmd, "zanim_cmd_parse.cpp", 2648); /* prototype 2609 */
 			cmd = NULL;
 		}
 	}
@@ -2097,6 +2145,7 @@ _zanim_cmd_hdr* CZAnimMain::AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* r
 }
 
 /* @socom-skeleton body zAnimLoadWhile__FP5_zrdr */
+/* release 0x1b1980: deviating; line tags only (2672, 96) */
 _zanim_cmd_hdr* zAnimLoadWhile(_zrdr* tag)
 {
 	/* 0x1b0c10: WHILE: a timeless 8-byte record; WHILE (TRUE) skips the test, otherwise the
@@ -2104,7 +2153,7 @@ _zanim_cmd_hdr* zAnimLoadWhile(_zrdr* tag)
 	if (tag == NULL)
 		return NULL;
 
-	_zanim_cmd_while* cmd = static_cast<_zanim_cmd_while*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2633));
+	_zanim_cmd_while* cmd = static_cast<_zanim_cmd_while*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2672)); /* prototype 2633 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 	_zanim_cmd_hdr* result = &cmd->header;
@@ -2121,13 +2170,14 @@ _zanim_cmd_hdr* zAnimLoadWhile(_zrdr* tag)
 	else
 		result = ZAnim.AnimParseExpression(result, tag);
 
-	seq_offset_stack = static_cast<unsigned int*>(_realloc(seq_offset_stack, (seq_offset_stack_size + 1) * sizeof(unsigned int), "zanim_cmd_parse.cpp", 84));
+	seq_offset_stack = static_cast<unsigned int*>(_realloc(seq_offset_stack, (seq_offset_stack_size + 1) * sizeof(unsigned int), "zanim_cmd_parse.cpp", 96)); /* prototype 84 */
 	seq_offset_stack[seq_offset_stack_size] = ZAnim.m_CurSeq != NULL ? ZAnim.m_CurSeq->seq_data_size : 0;
 	seq_offset_stack_size++;
 	return result;
 }
 
 /* @socom-skeleton stub zAnimLoadEndWhile__FP5_zrdr */
+/* release 0x1b1870: deviating; line tags only (2732, 125, 2757) */
 _zanim_cmd_hdr * zAnimLoadEndWhile(_zrdr *reader)
 {
 	/* 0x1b0b00: END_WHILE: a timeless 8-byte record; pops the open WHILE's offset (the stack is
@@ -2138,7 +2188,7 @@ _zanim_cmd_hdr * zAnimLoadEndWhile(_zrdr *reader)
 
 	if (reader != NULL)
 	{
-		cmd = static_cast<_zanim_cmd_while *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2693));
+		cmd = static_cast<_zanim_cmd_while *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2732)); /* prototype 2693 */
 		cmd->header.data_size = 8;
 		cmd->header.timeless = 1;
 
@@ -2151,7 +2201,7 @@ _zanim_cmd_hdr * zAnimLoadEndWhile(_zrdr *reader)
 
 			if (seq_offset_stack_size == 0)
 			{
-				_free(seq_offset_stack, "zanim_cmd_parse.cpp", 113);
+				_free(seq_offset_stack, "zanim_cmd_parse.cpp", 125); /* prototype 113 */
 				seq_offset_stack = NULL;
 			}
 		}
@@ -2165,25 +2215,27 @@ _zanim_cmd_hdr * zAnimLoadEndWhile(_zrdr *reader)
 	}
 
 	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 2718);
+		_free(cmd, "zanim_cmd_parse.cpp", 2757); /* prototype 2718 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadBreak__FP5_zrdr */
+/* release 0x1b1800: deviating; line tag only (2776) */
 _zanim_cmd_hdr * zAnimLoadBreak(_zrdr *reader)
 {
 	/* 0x1b0a90: BREAK: a timeless 4-byte record */
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_hdr *cmd = static_cast<_zanim_cmd_hdr *>(_calloc(1, 4, "zanim_cmd_parse.cpp", 2737));
+	_zanim_cmd_hdr *cmd = static_cast<_zanim_cmd_hdr *>(_calloc(1, 4, "zanim_cmd_parse.cpp", 2776)); /* prototype 2737 */
 	cmd->data_size = 4;
 	cmd->timeless = 1;
 	return cmd;
 }
 
 /* @socom-skeleton body zAnimLoad_If__FP5_zrdr */
+/* release 0x1b1750: deviating; line tag only (2803) */
 _zanim_cmd_hdr* zAnimLoad_If(_zrdr* tag)
 {
 	/* 0x1b09e0: IF: a timeless 8-byte record and its condition's commands; one IF level
@@ -2192,7 +2244,7 @@ _zanim_cmd_hdr* zAnimLoad_If(_zrdr* tag)
 
 	if (tag != NULL)
 	{
-		_zanim_cmd_if* cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2764));
+		_zanim_cmd_if* cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2803)); /* prototype 2764 */
 		cmd->header.data_size = 8;
 		cmd->header.timeless = 1;
 		result = ZAnim.AnimParseExpression(&cmd->header, tag);
@@ -2204,6 +2256,7 @@ _zanim_cmd_hdr* zAnimLoad_If(_zrdr* tag)
 }
 
 /* @socom-skeleton body zAnimLoad_ElseIf__FP5_zrdr */
+/* release 0x1b16b0: deviating; line tag only (2803) */
 _zanim_cmd_hdr* zAnimLoad_ElseIf(_zrdr* tag)
 {
 	/* 0x1b0940: ELSEIF: like IF at the current level (not deeper) */
@@ -2211,7 +2264,7 @@ _zanim_cmd_hdr* zAnimLoad_ElseIf(_zrdr* tag)
 
 	if (tag != NULL)
 	{
-		_zanim_cmd_if* cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2764));
+		_zanim_cmd_if* cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2803)); /* prototype 2764 */
 		cmd->header.data_size = 8;
 		cmd->header.timeless = 1;
 		result = ZAnim.AnimParseExpression(&cmd->header, tag);
@@ -2222,6 +2275,7 @@ _zanim_cmd_hdr* zAnimLoad_ElseIf(_zrdr* tag)
 }
 
 /* @socom-skeleton body zAnimLoad_Else__FP5_zrdr */
+/* release 0x1b1630: deviating; line tag only (2875) */
 _zanim_cmd_hdr* zAnimLoad_Else(_zrdr* tag)
 {
 	/* 0x1b08c0: ELSE: a timeless 8-byte record of the current IF level */
@@ -2229,7 +2283,7 @@ _zanim_cmd_hdr* zAnimLoad_Else(_zrdr* tag)
 
 	if (tag != NULL)
 	{
-		cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2836));
+		cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2875)); /* prototype 2836 */
 		cmd->header.data_size = 8;
 		cmd->header.timeless = 1;
 	}
@@ -2239,6 +2293,7 @@ _zanim_cmd_hdr* zAnimLoad_Else(_zrdr* tag)
 }
 
 /* @socom-skeleton body zAnimLoad_EndIf__FP5_zrdr */
+/* release 0x1b15a0: deviating; line tag only (2875) */
 _zanim_cmd_hdr* zAnimLoad_EndIf(_zrdr* tag)
 {
 	/* 0x1b0830: ENDIF: a timeless 8-byte record of the current IF level, which it closes */
@@ -2246,7 +2301,7 @@ _zanim_cmd_hdr* zAnimLoad_EndIf(_zrdr* tag)
 
 	if (tag != NULL)
 	{
-		cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2836));
+		cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2875)); /* prototype 2836 */
 		cmd->header.data_size = 8;
 		cmd->header.timeless = 1;
 	}
@@ -2257,13 +2312,14 @@ _zanim_cmd_hdr* zAnimLoad_EndIf(_zrdr* tag)
 }
 
 /* @socom-skeleton stub zAnimLoadNodeActive__FP5_zrdr */
+/* release 0x1b1450: deviating; line tags only (2921, 2969) */
 _zanim_cmd_hdr * zAnimLoadNodeActive(_zrdr *reader)
 {
 	/* 0x1b06e0: NODE_ACTIVE: a timeless 8-byte record: NAME (required) and STATE ACTIVE 1
 	 * (also without STATE) or INACTIVE 2; a missing NAME or another state frees the record,
 	 * NULL. ELF quirk kept: STATE's first element is read as a string without a type check.
 	 * The reader is not NULL-checked. */
-	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2882));
+	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2921)); /* prototype 2882 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2294,17 +2350,18 @@ _zanim_cmd_hdr * zAnimLoadNodeActive(_zrdr *reader)
 	}
 
 	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 2930);
+		_free(cmd, "zanim_cmd_parse.cpp", 2969); /* prototype 2930 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadNodeRendered__FP5_zrdr */
+/* release 0x1b1390: deviating; line tag only (2986) */
 _zanim_cmd_hdr * zAnimLoadNodeRendered(_zrdr *reader)
 {
 	/* 0x1b0620: NODE_RENDERED: a timeless 8-byte record holding the node ref of NAME (or of the
 	 * list itself without one). The reader is not NULL-checked. */
-	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2947));
+	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2986)); /* prototype 2947 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2318,12 +2375,13 @@ _zanim_cmd_hdr * zAnimLoadNodeRendered(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadRangeTest__FP5_zrdr */
+/* release 0x1b0e30: deviating; line tags only (3018, 3115); the comparison strings "==", "<", ">" are the prototype's (0x4614a0, 0x4614c8, 0x4614c0 (release)), which the TIMER parser now shares */
 _zanim_cmd_hdr * zAnimLoadRangeTest(_zrdr *reader)
 {
 	/* 0x1b00c0: RANGE_TEST: a timeless 40-byte record: P1 / P2 (NODE, TRANSLATION,
 	 * INPUT_TRANSLATION), TEST (one of < <= > >= == !=, as a one-string list) and RANGE
 	 * (required; stored squared). A bad TEST or no RANGE frees the record, NULL. */
-	_zanim_cmd_range_test *cmd = static_cast<_zanim_cmd_range_test *>(_calloc(1, 40, "zanim_cmd_parse.cpp", 2979));
+	_zanim_cmd_range_test *cmd = static_cast<_zanim_cmd_range_test *>(_calloc(1, 40, "zanim_cmd_parse.cpp", 3018)); /* prototype 2979 */
 	cmd->header.data_size = 40;
 	cmd->header.timeless = 1;
 
@@ -2404,17 +2462,18 @@ _zanim_cmd_hdr * zAnimLoadRangeTest(_zrdr *reader)
 	}
 
 	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 3076);
+		_free(cmd, "zanim_cmd_parse.cpp", 3115); /* prototype 3076 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadRandomWeight__FP5_zrdr */
+/* release 0x1b0cc0: deviating; line tag only (3133) */
 _zanim_cmd_hdr * zAnimLoadRandomWeight(_zrdr *reader)
 {
 	/* 0x1aff50: RANDOM_WEIGHT [weight]: a timeless 8-byte record; the weight is the first
 	 * element when it is a number, else 0.5. The reader is not NULL-checked. */
-	_zanim_cmd_weight *cmd = static_cast<_zanim_cmd_weight *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3094));
+	_zanim_cmd_weight *cmd = static_cast<_zanim_cmd_weight *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3133)); /* prototype 3094 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2434,16 +2493,18 @@ _zanim_cmd_hdr * zAnimLoadRandomWeight(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadFail__FP5_zrdr */
+/* release 0x1b0c60: deviating; line tag only (3164) */
 _zanim_cmd_hdr * zAnimLoadFail(_zrdr *)
 {
 	/* 0x1afef0: FAIL: a timeless 4-byte record (the reader is not used, not NULL-checked) */
-	_zanim_cmd_hdr *cmd = static_cast<_zanim_cmd_hdr *>(_calloc(1, 4, "zanim_cmd_parse.cpp", 3125));
+	_zanim_cmd_hdr *cmd = static_cast<_zanim_cmd_hdr *>(_calloc(1, 4, "zanim_cmd_parse.cpp", 3164)); /* prototype 3125 */
 	cmd->data_size = 4;
 	cmd->timeless = 1;
 	return cmd;
 }
 
 /* @socom-skeleton stub zAnimLoadAnimHealthTest__FP5_zrdr */
+/* release 0x1b0940: deviating; line tags only (3187, 3217; zAnimCmdAddData's 206) */
 _zanim_cmd_hdr * zAnimLoadAnimHealthTest(_zrdr *reader)
 {
 	/* 0x1afbd0: ANIM_HEALTH [min (max)]: a 12-byte record (not timeless) holding min; a numeric
@@ -2452,7 +2513,7 @@ _zanim_cmd_hdr * zAnimLoadAnimHealthTest(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_health_test *cmd = static_cast<_zanim_cmd_health_test *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 3148));
+	_zanim_cmd_health_test *cmd = static_cast<_zanim_cmd_health_test *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 3187)); /* prototype 3148 */
 	cmd->header.data_size = 12;
 
 	if (reader->type == ZRDR_ARRAY && (reader->IsArray() ? reader->array->integer - 1 : 0) != 0)
@@ -2476,12 +2537,13 @@ _zanim_cmd_hdr * zAnimLoadAnimHealthTest(_zrdr *reader)
 	}
 
 	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 3178);
+		_free(cmd, "zanim_cmd_parse.cpp", 3217); /* prototype 3178 */
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zAnimLoadAnimLODTest__FP5_zrdr */
+/* release 0x1b03c0: deviating; line tag only (3241); the comparison strings "==", "<", ">" are the prototype's (0x4614a0, 0x4614c8, 0x4614c0 (release)), which the TIMER parser now shares */
 _zanim_cmd_hdr * zAnimLoadAnimLODTest(_zrdr *reader)
 {
 	/* 0x1af650: ANIM_LOD [op level]: an 8-byte record (not timeless); each element is an
@@ -2491,7 +2553,7 @@ _zanim_cmd_hdr * zAnimLoadAnimLODTest(_zrdr *reader)
 	if (reader == NULL || reader->type != ZRDR_ARRAY)
 		return NULL;
 
-	_zanim_cmd_lod_test *cmd = static_cast<_zanim_cmd_lod_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3202));
+	_zanim_cmd_lod_test *cmd = static_cast<_zanim_cmd_lod_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3241)); /* prototype 3202 */
 	cmd->header.data_size = 8;
 	cmd->flags = 0x10;
 
@@ -2573,6 +2635,7 @@ _zanim_cmd_hdr * zAnimLoadAnimLODTest(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadCallAnim__FP5_zrdr */
+/* release 0x1b0060: deviating; line tags only (3291, 3361) */
 _zanim_cmd_hdr * zAnimLoadCallAnim(_zrdr *reader)
 {
 	/* 0x1af2f0: CALL_ANIMATION: a timeless 24-byte record: NAME (wildcards applied; required,
@@ -2581,7 +2644,7 @@ _zanim_cmd_hdr * zAnimLoadCallAnim(_zrdr *reader)
 	 * with OFFSET [x y z] 0x10; XYZ [x y z] 0x20), WAIT_FOR_COMPLETION 0x80. The reader is not
 	 * NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_call_anim *cmd = static_cast<_zanim_cmd_call_anim *>(_calloc(1, 24, "zanim_cmd_parse.cpp", 3252));
+	_zanim_cmd_call_anim *cmd = static_cast<_zanim_cmd_call_anim *>(_calloc(1, 24, "zanim_cmd_parse.cpp", 3291)); /* prototype 3252 */
 	cmd->header.data_size = 24;
 	cmd->header.timeless = 1;
 
@@ -2590,7 +2653,7 @@ _zanim_cmd_hdr * zAnimLoadCallAnim(_zrdr *reader)
 	if (tag == NULL)
 	{
 		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 3322);
+			_free(cmd, "zanim_cmd_parse.cpp", 3361); /* prototype 3322 */
 
 		return NULL;
 	}
@@ -2659,12 +2722,13 @@ _zanim_cmd_hdr * zAnimLoadCallAnim(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadStopAnim__FP5_zrdr */
+/* release 0x1aff40: deviating; line tags only (3379, 3391) */
 _zanim_cmd_hdr * zAnimLoadStopAnim(_zrdr *reader)
 {
 	/* 0x1af1d0: STOP_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
 	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3340));
+	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3379)); /* prototype 3340 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2672,7 +2736,7 @@ _zanim_cmd_hdr * zAnimLoadStopAnim(_zrdr *reader)
 
 	if (tag == NULL)
 	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3352);
+		_free(cmd, "zanim_cmd_parse.cpp", 3391); /* prototype 3352 */
 		return NULL;
 	}
 
@@ -2684,12 +2748,13 @@ _zanim_cmd_hdr * zAnimLoadStopAnim(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadPauseAnim__FP5_zrdr */
+/* release 0x1afe40: deviating; line tag only (3409) */
 _zanim_cmd_hdr * zAnimLoadPauseAnim(_zrdr *reader)
 {
 	/* 0x1af0d0: PAUSE_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
 	 * ELF quirk kept: no NAME keeps the record with index 0. The reader is not NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3370));
+	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3409)); /* prototype 3370 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2706,12 +2771,13 @@ _zanim_cmd_hdr * zAnimLoadPauseAnim(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadResumeAnim__FP5_zrdr */
+/* release 0x1afd20: deviating; line tags only (3436, 3448) */
 _zanim_cmd_hdr * zAnimLoadResumeAnim(_zrdr *reader)
 {
 	/* 0x1aefb0: RESUME_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
 	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3397));
+	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3436)); /* prototype 3397 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2719,7 +2785,7 @@ _zanim_cmd_hdr * zAnimLoadResumeAnim(_zrdr *reader)
 
 	if (tag == NULL)
 	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3409);
+		_free(cmd, "zanim_cmd_parse.cpp", 3448); /* prototype 3409 */
 		return NULL;
 	}
 
@@ -2731,12 +2797,13 @@ _zanim_cmd_hdr * zAnimLoadResumeAnim(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadInvalidateAnim__FP5_zrdr */
+/* release 0x1afc00: deviating; line tags only (3466, 3483) */
 _zanim_cmd_hdr * zAnimLoadInvalidateAnim(_zrdr *reader)
 {
 	/* 0x1aee90: INVALIDATE_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
 	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3427));
+	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3466)); /* prototype 3427 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2745,7 +2812,7 @@ _zanim_cmd_hdr * zAnimLoadInvalidateAnim(_zrdr *reader)
 	if (tag == NULL)
 	{
 		cmd->name_index = 0;
-		_free(cmd, "zanim_cmd_parse.cpp", 3444);
+		_free(cmd, "zanim_cmd_parse.cpp", 3483); /* prototype 3444 */
 		return NULL;
 	}
 
@@ -2757,12 +2824,13 @@ _zanim_cmd_hdr * zAnimLoadInvalidateAnim(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadCallSequence__FP5_zrdr */
+/* release 0x1afaf0: deviating; line tags only (3501, 3513) */
 _zanim_cmd_hdr * zAnimLoadCallSequence(_zrdr *reader)
 {
 	/* 0x1aed80: CALL_SEQUENCE: a timeless 8-byte record holding NAME, the sequence's name as a local name index;
 	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3462));
+	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3501)); /* prototype 3462 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2770,7 +2838,7 @@ _zanim_cmd_hdr * zAnimLoadCallSequence(_zrdr *reader)
 
 	if (tag == NULL)
 	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3474);
+		_free(cmd, "zanim_cmd_parse.cpp", 3513); /* prototype 3474 */
 		return NULL;
 	}
 
@@ -2782,12 +2850,13 @@ _zanim_cmd_hdr * zAnimLoadCallSequence(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadStopSequence__FP5_zrdr */
+/* release 0x1af9e0: deviating; line tags only (3531, 3543) */
 _zanim_cmd_hdr * zAnimLoadStopSequence(_zrdr *reader)
 {
 	/* 0x1aec70: STOP_SEQUENCE: a timeless 8-byte record holding NAME, the sequence's name as a local name index;
 	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
 	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3492));
+	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3531)); /* prototype 3492 */
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
@@ -2795,7 +2864,7 @@ _zanim_cmd_hdr * zAnimLoadStopSequence(_zrdr *reader)
 
 	if (tag == NULL)
 	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3504);
+		_free(cmd, "zanim_cmd_parse.cpp", 3543); /* prototype 3504 */
 		return NULL;
 	}
 
@@ -2827,6 +2896,7 @@ bool CZAnimObjectMotion::GetTranslation(_zrdr *reader, float *azimuth, float *ze
 }
 
 /* @socom-skeleton stub zAnimLoadObjectMotion__FP5_zrdr */
+/* release 0x1ad510: deviating; the new IGNORE_CHARACTERS tag (0x4617f0) sets flag 0x40000; tags 3609 / 4084 */
 _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 {
 	/* 0x1ac7d0: OBJECT_MOTION (ballistic motion with contacts): NAME, RELATIVE_NODE, RUN_TIME;
@@ -2846,7 +2916,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_motion *cmd = (_zanim_cmd_motion *)zcalloc(1, sizeof(_zanim_cmd_motion));
+	_zanim_cmd_motion *cmd = (_zanim_cmd_motion *)_calloc(1, sizeof(_zanim_cmd_motion), "zanim_cmd_parse.cpp", 3609); /* prototype 3570 */
 	cmd->header.data_size = sizeof(_zanim_cmd_motion);
 
 	_zrdr *tag = zrdr_findtag(reader, "NAME");
@@ -3057,6 +3127,10 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 	if (zrdr_findtag(reader, "DO_INTERSECTIONS"))
 		cmd->flags |= 0x80;
 
+	/* in the release: IGNORE_CHARACTERS (0x1ae138 (release)): the tick's world probes skip characters */
+	if (zrdr_findtag(reader, "IGNORE_CHARACTERS"))
+		cmd->flags |= 0x40000;
+
 	if (!zrdr_findreal(reader, "BOUNCE_ELASTICITY", &cmd->elasticity, 1))
 		cmd->elasticity = 0.300000012f /* 0x3e99999a */;
 
@@ -3191,7 +3265,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 		}
 		else
 		{
-			zfree(cmd);
+			_free(cmd, "zanim_cmd_parse.cpp", 4084); /* prototype 4042 */
 			return NULL;
 		}
 
@@ -3273,6 +3347,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectMotionSIScriptForObject__FP5_zrdriPCc */
+/* release 0x1ad1a0: deviating; line tags only (4124, 4183, 4217, 4227) */
 _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *reader, int node_ref, const char *object)
 {
 	/* 0x1ac460 (text path): one object of OBJECT_MOTION_SI_SCRIPT, a 60-byte record: the node
@@ -3290,7 +3365,7 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_object_motion_script* cmd = static_cast<_zanim_object_motion_script*>(_calloc(1, 60, "zanim_cmd_parse.cpp", 4082));
+	_zanim_object_motion_script* cmd = static_cast<_zanim_object_motion_script*>(_calloc(1, 60, "zanim_cmd_parse.cpp", 4124)); /* prototype 4082 */
 	cmd->header.data_size = 60;
 	f32 rate = 0.0333333351f /* 0x3d088889: the ELF's folded 1.0f / 30.0f (GCC r5900 folds toward zero: 0x3d088888) */;
 
@@ -3308,7 +3383,7 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 
 			if (cmd->node_ref == 0)
 			{
-				_free(cmd, "zanim_cmd_parse.cpp", 4185);
+				_free(cmd, "zanim_cmd_parse.cpp", 4227); /* prototype 4185 */
 				return NULL;
 			}
 		}
@@ -3349,7 +3424,7 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 
 	if (tag != NULL)
 	{
-		char* name = _strdup(tag->array[1].string, "zanim_cmd_parse.cpp", 4141);
+		char* name = _strdup(tag->array[1].string, "zanim_cmd_parse.cpp", 4183); /* prototype 4141 */
 		ZAnimWildcardApply(name);
 
 		if (object == NULL)
@@ -3370,7 +3445,7 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 		cmd->script = ZAnim.m_CurAnimSet->SIScript(name, object, spline, rate, ignore_translate, ignore_rotate, ignore_scale);
 
 		if (name != NULL)
-			_free(name, "zanim_cmd_parse.cpp", 4175);
+			_free(name, "zanim_cmd_parse.cpp", 4217); /* prototype 4175 */
 	}
 
 	return cmd;
@@ -3381,18 +3456,19 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 static _zanim_cmd_si_script* zAnimSIScriptAddObject(_zanim_cmd_si_script* cmd, _zanim_object_motion_script* object)
 {
 	if (cmd == NULL)
-		cmd = static_cast<_zanim_cmd_si_script*>(_calloc(68, 1, "zanim_cmd_parse.cpp", 4198));
+		cmd = static_cast<_zanim_cmd_si_script*>(_calloc(68, 1, "zanim_cmd_parse.cpp", 4240)); /* prototype 4198 */
 
 	u32 size = cmd->count * 60 + 68;
-	cmd = static_cast<_zanim_cmd_si_script*>(_realloc(cmd, size, "zanim_cmd_parse.cpp", 4204));
+	cmd = static_cast<_zanim_cmd_si_script*>(_realloc(cmd, size, "zanim_cmd_parse.cpp", 4246)); /* prototype 4204 */
 	cmd->header.data_size = size;
 	memcpy(reinterpret_cast<char*>(cmd) + 8 + cmd->count * 60, object, 60);
-	_free(object, "zanim_cmd_parse.cpp", 4210);
+	_free(object, "zanim_cmd_parse.cpp", 4252); /* prototype 4210 */
 	cmd->count++;
 	return cmd;
 }
 
 /* @socom-skeleton stub zAnimLoadObjectMotionSIScript__FP5_zrdr */
+/* release 0x1aca30: deviating; line tags only (4309 .. 4384; the inline zAnimSIScriptAddObject's 4240 / 4246 / 4252, three times) */
 _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 {
 	/* 0x1abcf0 (text path): OBJECT_MOTION_SI_SCRIPT - ROOT, then the objects: ALL_NAMES
@@ -3436,14 +3512,14 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 		if (tag != NULL)
 		{
 			char token[256];
-			char* name = _strdup(tag->array[1].string, "zanim_cmd_parse.cpp", 4267);
+			char* name = _strdup(tag->array[1].string, "zanim_cmd_parse.cpp", 4309); /* prototype 4267 */
 			ZAnimWildcardApply(name);
 			__sFILE* file = ZAnim.OpenFile(name, "r");
 
 			if (file == NULL)
 			{
 				if (name != NULL)
-					_free(name, "zanim_cmd_parse.cpp", 4276);
+					_free(name, "zanim_cmd_parse.cpp", 4318); /* prototype 4276 */
 
 				return NULL;
 			}
@@ -3469,8 +3545,8 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 
 					if (i == count)
 					{
-						names = static_cast<char**>(_realloc(names, (count + 1) * sizeof(char*), "zanim_cmd_parse.cpp", 4301));
-						names[count] = static_cast<char*>(_calloc(1, strlen(token) + 1, "zanim_cmd_parse.cpp", 4302));
+						names = static_cast<char**>(_realloc(names, (count + 1) * sizeof(char*), "zanim_cmd_parse.cpp", 4343)); /* prototype 4301 */
+						names[count] = static_cast<char*>(_calloc(1, strlen(token) + 1, "zanim_cmd_parse.cpp", 4344)); /* prototype 4302 */
 						strcpy(names[count], token);
 						count++;
 					}
@@ -3478,7 +3554,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 			} while (result != -1);
 
 			if (name != NULL)
-				_free(name, "zanim_cmd_parse.cpp", 4312);
+				_free(name, "zanim_cmd_parse.cpp", 4354); /* prototype 4312 */
 
 			fclose(file);
 		}
@@ -3501,9 +3577,9 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 		}
 
 		for (s32 i = 0; i < count; i++)
-			_free(names[i], "zanim_cmd_parse.cpp", 4340);
+			_free(names[i], "zanim_cmd_parse.cpp", 4382); /* prototype 4340 */
 
-		_free(names, "zanim_cmd_parse.cpp", 4342);
+		_free(names, "zanim_cmd_parse.cpp", 4384); /* prototype 4342 */
 		return cmd != NULL ? &cmd->header : NULL;
 	}
 
@@ -3556,6 +3632,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectAddChild__FP5_zrdr */
+/* release 0x1ac8c0: deviating; line tag only (4451) */
 _zanim_cmd_hdr * zAnimLoadObjectAddChild(_zrdr *reader)
 {
 	/* 0x1abb80: OBJECT_ADD_CHILD: PARENT and CHILD (each a node list, or a list holding a NAME),
@@ -3565,7 +3642,7 @@ _zanim_cmd_hdr * zAnimLoadObjectAddChild(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_child *cmd = static_cast<_zanim_cmd_child *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 4409));
+	_zanim_cmd_child *cmd = static_cast<_zanim_cmd_child *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 4451)); /* prototype 4409 */
 	cmd->header.data_size = 8;
 
 	_zrdr *tag = zrdr_findtag(reader, "PARENT");
@@ -3607,6 +3684,7 @@ _zanim_cmd_hdr * zAnimLoadObjectAddChild(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadObjectDeleteChild__FP5_zrdr */
+/* release 0x1ac770: deviating; line tag only (4507) */
 _zanim_cmd_hdr * zAnimLoadObjectDeleteChild(_zrdr *reader)
 {
 	/* 0x1aba30: OBJECT_DELETE_CHILD: PARENT and CHILD (each a node list, or a list holding a
@@ -3616,7 +3694,7 @@ _zanim_cmd_hdr * zAnimLoadObjectDeleteChild(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_child *cmd = static_cast<_zanim_cmd_child *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 4465));
+	_zanim_cmd_child *cmd = static_cast<_zanim_cmd_child *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 4507)); /* prototype 4465 */
 	cmd->header.data_size = 8;
 
 	_zrdr *tag = zrdr_findtag(reader, "PARENT");
@@ -3655,6 +3733,7 @@ _zanim_cmd_hdr * zAnimLoadObjectDeleteChild(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadDebug__FP5_zrdr */
+/* release 0x1abc30: deviating; line tags only (4591; the inline zAnimDebugAddString's 4565 / 4569 and zAnimCmdAddData's 206, five times) */
 /* port: no symbol - DEBUG's inline string add (5 times): the tag's first element, when it is
  * a string, is appended to the record 4-byte aligned through a malloc'd copy
  * (zAnimCmdAddData inlined); its offset in the record, else 0 */
@@ -3671,11 +3750,11 @@ static u32 zAnimDebugAddString(_zanim_cmd_debug** cmd, _zrdr* tag)
 	if (size % 4 != 0)
 		size += 4 - size % 4;
 
-	char* copy = static_cast<char*>(_malloc(size, "zanim_cmd_parse.cpp", 4523));
+	char* copy = static_cast<char*>(_malloc(size, "zanim_cmd_parse.cpp", 4565)); /* prototype 4523 */
 	strcpy(copy, string);
 	u32 offset = (*cmd)->header.data_size;
 	*cmd = reinterpret_cast<_zanim_cmd_debug*>(zAnimCmdAddData(&(*cmd)->header, copy, size));
-	_free(copy, "zanim_cmd_parse.cpp", 4527);
+	_free(copy, "zanim_cmd_parse.cpp", 4569); /* prototype 4527 */
 	return offset;
 }
 
@@ -3690,7 +3769,7 @@ _zanim_cmd_hdr * zAnimLoadDebug(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_debug* cmd = static_cast<_zanim_cmd_debug*>(_calloc(1, 20, "zanim_cmd_parse.cpp", 4549));
+	_zanim_cmd_debug* cmd = static_cast<_zanim_cmd_debug*>(_calloc(1, 20, "zanim_cmd_parse.cpp", 4591)); /* prototype 4549 */
 	cmd->header.data_size = 20;
 	_zrdr* tag = zrdr_findtag(reader, "MASTER");
 
@@ -3773,34 +3852,70 @@ _zanim_cmd_hdr * zAnimLoadDebug(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadTimer__FP5_zrdr */
+/* release 0x1ab8d0: deviating; a 12-byte record: HIDE (-1) and TIME (now a real) set the timer (mode 6), the new TEST [op value] compares it (modes 0..5; "==" 0x4614a0, ">" 0x4614c0, "<" 0x4614c8: the strings of AnimLODTest / RangeTest); tag 4679 */
 _zanim_cmd_hdr * zAnimLoadTimer(_zrdr *reader)
 {
 	/* 0x1aae30: TIMER: HIDE (the win/loss timer off: -1) or TIME seconds (default 0);
-	 * a timeless 8-byte record */
-	_zanim_cmd_timer *cmd = (_zanim_cmd_timer *)_calloc(1, sizeof(_zanim_cmd_timer), "zanim_cmd_parse.cpp", 4637); /* 0x1aae4c */
+	 * a timeless 12-byte record (8 in the prototype). The release adds TEST [op value]
+	 * with op "==", "!=", ">=", "<=", ">" or "<" (modes 0..5; no match leaves 0) and a real
+	 * or integer value: the tick then compares the timer with it */
+	_zanim_cmd_timer *cmd = (_zanim_cmd_timer *)_calloc(1, sizeof(_zanim_cmd_timer), "zanim_cmd_parse.cpp", 4679); /* prototype 4637 */
 	cmd->header.data_size = sizeof(_zanim_cmd_timer);
 	cmd->header.timeless = true;
 
 	if (zrdr_findtag(reader, "HIDE"))
 	{
-		cmd->seconds = -1;
+		cmd->value = -1.0f;
+		cmd->mode = 6;
 	}
-	else
+	else if (zrdr_findtag(reader, "TIME"))
 	{
-		cmd->seconds = 0;
-		zrdr_findint(reader, "TIME", &cmd->seconds, 1);
+		cmd->value = 0.0f;
+		zrdr_findreal(reader, "TIME", &cmd->value, 1);
+		cmd->mode = 6;
+	}
+	else if (zrdr_findtag(reader, "TEST"))
+	{
+		/* in the release: 0x1ab9a0 .. 0x1abc04 (release) */
+		_zrdr *test = zrdr_findtag(reader, "TEST");
+
+		if (test->IsArray() && test->Get(1) != NULL && test->Get(0)->type == ZRDR_STRING
+			&& (test->Get(1)->type == ZRDR_REAL || test->Get(1)->type == ZRDR_INTEGER))
+		{
+			const char *op = test->Get(0)->type == ZRDR_STRING ? test->Get(0)->string : NULL;
+
+			if (op != NULL)
+			{
+				if (strcmp(op, "==") == 0)
+					cmd->mode = 0;
+				else if (strcmp(op, "!=") == 0)
+					cmd->mode = 1;
+				else if (strcmp(op, ">=") == 0)
+					cmd->mode = 2;
+				else if (strcmp(op, "<=") == 0)
+					cmd->mode = 3;
+				else if (strcmp(op, ">") == 0)
+					cmd->mode = 4;
+				else if (strcmp(op, "<") == 0)
+					cmd->mode = 5;
+			}
+
+			cmd->value = test->Get(1)->GetReal();
+		}
 	}
 
 	return &cmd->header;
 }
 
 /* @socom-skeleton stub zAnimLoadMessage__FP5_zrdr */
+/* release 0x1ab6f0: deviating; a 16-byte record with the new CENTER flag (+8; "CENTER" 0x461478 new) and SCALE (+0xc, default 0); tag 4737 */
 _zanim_cmd_hdr * zAnimLoadMessage(_zrdr *reader)
 {
 	/* 0x1aacb0: MESSAGE "text" (a non-empty string, added to the anim's names), RED / GREEN /
 	 * BLUE integers (low byte kept, default 0), or COLOR [r g b] reals (truncated to bytes,
-	 * replacing them); a timeless 8-byte record */
-	_zanim_cmd_message *cmd = (_zanim_cmd_message *)zcalloc(1, sizeof(_zanim_cmd_message));
+	 * replacing them); in the release CENTER and SCALE; a timeless 16-byte record (8 in the
+	 * prototype) */
+	_zanim_cmd_message *cmd = (_zanim_cmd_message *)_calloc(1, sizeof(_zanim_cmd_message), "zanim_cmd_parse.cpp", 4737); /* prototype 4659 */
 	cmd->header.data_size = sizeof(_zanim_cmd_message);
 	cmd->header.timeless = true;
 
@@ -3833,10 +3948,19 @@ _zanim_cmd_hdr * zAnimLoadMessage(_zrdr *reader)
 		cmd->m_blue = color.z < 0.0f ? 0 : (u32)color.z;
 	}
 
+	/* in the release: 0x1ab854 .. 0x1ab8b0 (release) */
+	cmd->m_centered = zrdr_findtag(reader, "CENTER") != NULL;
+
+	if (zrdr_findtag(reader, "SCALE"))
+		zrdr_findreal(reader, "SCALE", &cmd->m_scale, 1);
+	else
+		cmd->m_scale = 0.0f;
+
 	return &cmd->header;
 }
 
 /* @socom-skeleton stub zAnimLoadFireWeapon__FP5_zrdr */
+/* release 0x1ab280: deviating; line tag only (4794) */
 _zanim_cmd_hdr * zAnimLoadFireWeapon(_zrdr *reader)
 {
 	/* 0x1aa840: FIRE_WEAPON: AMMO / WEAPON / MODEL (each a NAME sub-tag or the tag's own first
@@ -3849,7 +3973,7 @@ _zanim_cmd_hdr * zAnimLoadFireWeapon(_zrdr *reader)
 	if (!reader)
 		return NULL;
 
-	_zanim_cmd_fire_weapon *cmd = (_zanim_cmd_fire_weapon *)zcalloc(1, sizeof(_zanim_cmd_fire_weapon));
+	_zanim_cmd_fire_weapon *cmd = (_zanim_cmd_fire_weapon *)_calloc(1, sizeof(_zanim_cmd_fire_weapon), "zanim_cmd_parse.cpp", 4794); /* prototype 4707 */
 	cmd->header.data_size = sizeof(_zanim_cmd_fire_weapon);
 
 	_zrdr *tag = zrdr_findtag(reader, "AMMO");
@@ -3931,7 +4055,30 @@ _zanim_cmd_hdr * zAnimLoadFireWeapon(_zrdr *reader)
 	return &cmd->header;
 }
 
+/* release 0x1ab1b0: new; guess: the name (name sheet -2, row 265); "LOCATION" 0x461398, "RADIUS" 0x4613a8 new */
+_zanim_cmd_hdr * zAnimLoadRemoveSatchels(_zrdr *reader)
+{
+	/* REMOVE_SATCHELS: LOCATION [x y z] and RADIUS, both required (else the record is freed
+	 * and NULL returned); a 20-byte record (0x1ab1e4 .. 0x1ab218 (release)); NULL for no reader */
+	_zanim_cmd_remove_satchels *cmd = NULL;
+
+	if (reader != NULL)
+	{
+		cmd = (_zanim_cmd_remove_satchels *)_calloc(1, sizeof(_zanim_cmd_remove_satchels), "zanim_cmd_parse.cpp", 4881);
+		cmd->header.data_size = sizeof(_zanim_cmd_remove_satchels);
+
+		if (zrdr_findreal(reader, "LOCATION", &cmd->location.x, 3) && zrdr_findreal(reader, "RADIUS", &cmd->radius, 1))
+			return &cmd->header;
+	}
+
+	if (cmd != NULL)
+		_free(cmd, "zanim_cmd_parse.cpp", 4900);
+
+	return NULL;
+}
+
 /* @socom-skeleton body InitCommands__10CZAnimMainFv */
+/* release 0x1aa8b0: deviating; the new REMOVE_SATCHELS command (0x461340) registered after FIRE_WEAPON */
 bool CZAnimMain::InitCommands()
 {
 	/* 0x1a9f70: the built-in commands, in the ELF's order - the compiled ZAR sequence
@@ -3986,6 +4133,7 @@ bool CZAnimMain::InitCommands()
 	ZAnim.AddCmd("MESSAGE", zAnimLoadMessage, NULL, zAnimMessageTick, NULL);
 	ZAnim.AddCmd("TIMER", zAnimLoadTimer, NULL, zAnimTimerTick, NULL);
 	ZAnim.AddCmd("FIRE_WEAPON", zAnimLoadFireWeapon, NULL, zAnimFireWeaponTick, NULL);
+	ZAnim.AddCmd("REMOVE_SATCHELS", zAnimLoadRemoveSatchels, NULL, zAnimRemoveSatchelsTick, NULL); /* release: new (0x1ab124 (release)) */
 	ZAnim.AddCmd("ui::UI_COMMAND", zAnimLoadUIMenu, NULL, zAnimUIMenuTick, NULL);
 	ZAnim.AddCmd("ui::UI_APP_COMMAND", zAnimLoadUIAppMenu, NULL, zAnimUIAppMenuTick, NULL);
 	return true;

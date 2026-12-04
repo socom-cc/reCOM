@@ -55,6 +55,7 @@ CSched_Manager * CZAnimSet::TaskScheduler()
 }
 
 /* @socom-skeleton stub NewAnim__9CZAnimSetFPCc */
+/* release 0x1c8ca0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 CZAnim * CZAnimSet::NewAnim(const char *name)
 {
 	/* 0x1c7e00: the next anim slot (the list grows by 25), cleared and made current */
@@ -91,6 +92,7 @@ CZAnim * CZAnimSet::NewAnim(const char *name)
 }
 
 /* @socom-skeleton stub GetAnimIndex__9CZAnimSetFP6CZAnim */
+/* release 0x1c8c50: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 int CZAnimSet::GetAnimIndex(CZAnim *anim)
 {
 	/* 0x1c7db0: the anim's index in this set's list (CZAnim is 0x60 bytes), -1 when outside */
@@ -113,6 +115,7 @@ void CZAnimSet::Name(const char* name)
 }
 
 /* @socom-skeleton stub Anim__9CZAnimSetFi */
+/* release 0x1c8ba0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 CZAnim * CZAnimSet::Anim(int index)
 {
 	/* 0x1c7d10 */
@@ -123,6 +126,7 @@ CZAnim * CZAnimSet::Anim(int index)
 }
 
 /* @socom-skeleton stub Anim__9CZAnimSetFPCc */
+/* release 0x1c8b00: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 CZAnim * CZAnimSet::Anim(const char *name)
 {
 	/* 0x1c7c70: by name, case-insensitive */
@@ -179,6 +183,7 @@ _zanim_si_script * CZAnimSet::SIScript(int index)
 }
 
 /* @socom-skeleton stub _store_frame_data__FP16_zanim_si_scriptP25zanim_script_frame_headerP6CPnt3DP6CPnt3Difffb */
+/* release 0x1c87b0: deviating; compiler only; the three change tests call fabsf and compare in float (were fabs and a double compare) */
 void _store_frame_data(_zanim_si_script *script, zanim_script_frame_header *header, CPnt3D *from, CPnt3D *to, int type, float start, float end, float rate, bool force)
 {
 	/* 0x1c78f0 (text path, load_si_script): one 80-byte block of the frame for type 1
@@ -206,7 +211,8 @@ void _store_frame_data(_zanim_si_script *script, zanim_script_frame_header *head
 		to->Sub(from, &delta);
 	}
 
-	/* the ELF compares in double with the float 1e-5f widened (0x3ee4f8b5_80000000) */
+	/* the prototype compares in double with the float 1e-5f widened (0x3ee4f8b5_80000000), the
+	 * release in float after fabsf (0x1c8898 (release)): the unit's fabs overload, compiler only */
 	if (!(fabs(delta.x) > 1e-5f) && !(fabs(delta.y) > 1e-5f) && !(fabs(delta.z) > 1e-5f) && !force && !script->spline_interp)
 		return;
 
@@ -622,6 +628,7 @@ void CZAnimSet::Init()
 }
 
 /* @socom-skeleton body Start__9CZAnimSetFv */
+/* release 0x1c73f0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 bool CZAnimSet::Start()
 {
 	/* 0x1c6530: a loaded (not available) set that is not started yet: clear each anim's
@@ -664,6 +671,7 @@ bool CZAnimSet::Start()
 }
 
 /* @socom-skeleton stub Reset__9CZAnimSetFv */
+/* release 0x1c7340: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 void CZAnimSet::Reset()
 {
 	/* 0x1c6480: saved node states back, weapon-hit extensions reset, every anim reset */
@@ -681,22 +689,7 @@ void CZAnimSet::Reset()
 }
 
 /* @socom-skeleton stub SaveNodeStates__9CZAnimSetFv */
-void CZAnimSet::SaveNodeStates()
-{
-	/* 0x1c63b0: every anim of the set (and its sibling chain) resolves its nodes and saves
-	 * their states */
-	ZAnim.m_CurAnim = NULL;
-	ZAnim.m_CurSeq = NULL;
-	ZAnim.m_CurAnimSet = this;
-
-	for (s32 i = 0; i < m_anim_count; i++)
-	{
-		CZAnim *anim = (i < 0 || m_anim_count <= i) ? NULL : &m_anim_list[i];
-
-		for (; anim != NULL; anim = anim->m_sibling_anim)
-			anim->SaveNodeStates(true);
-	}
-}
+/* release: removed; its only caller CMission::ZAnimLoad no longer saves the node states; CZAnim::Start, FindClones and RestartClones save them per anim before the set's first start */
 
 /* @socom-skeleton stub SaveNodeStates__9CZAnimSetFP15_zanim_node_ref */
 void CZAnimSet::SaveNodeStates(_zanim_node_ref *ref)
@@ -710,6 +703,7 @@ void CZAnimSet::SaveNodeStates(_zanim_node_ref *ref)
 }
 
 /* @socom-skeleton stub Stop__9CZAnimSetFv */
+/* release 0x1c71a0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 void CZAnimSet::Stop()
 {
 	/* 0x1c6210: stop every anim and its copies (lights off, particle sources deleted) */
@@ -727,6 +721,7 @@ void CZAnimSet::Stop()
 }
 
 /* @socom-skeleton stub Unload__9CZAnimSetFv */
+/* release 0x1c6e70: deviating; line tags 1150 / 1166 / 1181 (were 1128 / 1144 / 1159); the 104-byte CZAnim */
 void CZAnimSet::Unload()
 {
 	/* 0x1c5ee0: free the names, scripts and anims; the set becomes available again */
@@ -737,7 +732,7 @@ void CZAnimSet::Unload()
 		for (int i = 0; i < m_si_script_count; i++)
 			ZAnim.UnloadSIScript(&m_si_script[i]);
 
-		_free(m_si_script, "zanim_set.cpp", 0x468);
+		_free(m_si_script, "zanim_set.cpp", 1150); /* prototype 1128 */
 		m_si_script = NULL;
 		m_si_script_count = 0;
 	}
@@ -758,7 +753,7 @@ void CZAnimSet::Unload()
 		for (int i = 0; i < m_anim_count; i++)
 			m_anim_list[i].Unload();
 
-		_free(m_anim_list, "zanim_set.cpp", 0x478);
+		_free(m_anim_list, "zanim_set.cpp", 1166); /* prototype 1144 */
 		m_anim_list = NULL;
 		m_anim_count = 0;
 		m_anim_max = 0;
@@ -788,7 +783,7 @@ void CZAnimSet::Unload()
 	}
 
 	if (m_name != NULL)
-		_free(m_name, "zanim_set.cpp", 0x487);
+		_free(m_name, "zanim_set.cpp", 1181); /* prototype 1159 */
 
 	m_name = NULL;
 	m_task_scheduler = NULL;
@@ -797,6 +792,7 @@ void CZAnimSet::Unload()
 }
 
 /* @socom-skeleton stub GarbageCollect__9CZAnimSetFv */
+/* release 0x1c6e00: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
 void CZAnimSet::GarbageCollect()
 {
 	/* 0x1c5e70: every anim's run-time allocations (the ELF returns 1; no caller reads it) */
@@ -808,6 +804,7 @@ void CZAnimSet::GarbageCollect()
 }
 
 /* @socom-skeleton stub Load__9CZAnimSetFRQ23zar4CZAR */
+/* release 0x1c6cb0: deviating; source unchanged; the 104-byte CZAnim (the list's stride) and the key's children an array (zArchive's CKeyRing) */
 bool CZAnimSet::Load(zar::CZAR &archive)
 {
 	/* 0x1c5ce0: the set's name table and SoftImage scripts, then one anim per key under
@@ -846,6 +843,7 @@ bool CZAnimSet::Load(zar::CZAR &archive)
 }
 
 /* @socom-skeleton stub LoadSIScript__9CZAnimSetFRQ23zar4CZAR */
+/* release 0x1c6b40: deviating; line tags 1322 / 1330 (were 1300 / 1308); the key's children are an array (zArchive's CKeyRing; the loop's source unchanged) */
 bool CZAnimSet::LoadSIScript(zar::CZAR &archive)
 {
 	/* 0x1c5b30: each SoftImage script: its 20-byte parameters, then its data */
@@ -865,11 +863,11 @@ bool CZAnimSet::LoadSIScript(zar::CZAR &archive)
 			if (archive.OpenKey(*it) == NULL)
 				continue;
 
-			m_si_script = static_cast<_zanim_si_script*>(_realloc(m_si_script, (m_si_script_count + 1) * sizeof(_zanim_si_script), "zanim_set.cpp", 0x514));
+			m_si_script = static_cast<_zanim_si_script*>(_realloc(m_si_script, (m_si_script_count + 1) * sizeof(_zanim_si_script), "zanim_set.cpp", 1322)); /* prototype 1300 */
 			m_si_script_count++;
 			_zanim_si_script* script = &m_si_script[n++];
 			archive.Fetch("Script_Params", script, 0x14);
-			script->script_data = static_cast<char*>(_malloc(script->script_data_size, "zanim_set.cpp", 0x51c));
+			script->script_data = static_cast<char*>(_malloc(script->script_data_size, "zanim_set.cpp", 1330)); /* prototype 1308 */
 			archive.Fetch("Script_Data", script->script_data, script->script_data_size);
 			archive.CloseKey(*it);
 		}
@@ -965,10 +963,11 @@ void CZAnimSetSave::Add(_zanim_node_ref *ref)
 }
 
 /* @socom-skeleton stub Reset__13CZAnimSetSaveFv */
+/* release 0x1c6570: deviating; a saved parent is restored only through parents that are not NULL (the current one before DeleteChild, the saved one before AddChild) */
 void CZAnimSetSave::Reset()
 {
 	/* 0x1c5580: puts every saved node back: active flag, parent (taken off the current one,
-	 * added to the saved one; ELF quirk kept: the current parent is not NULL-checked),
+	 * added to the saved one; the prototype did not NULL-check the parents, the release does),
 	 * translation, rotation (the saved rows with the current translation). The saved states
 	 * stay (a second Reset restores them again). */
 	for (std::vector<_zanim_node_save*>::iterator it = begin(); it != end(); ++it)
@@ -984,8 +983,12 @@ void CZAnimSetSave::Reset()
 
 			if (save->node->m_parent != parent)
 			{
-				save->node->m_parent->DeleteChild(save->node);
-				parent->AddChild(save->node);
+				/* 0x1c6604 / 0x1c6620 (release): each parent tested for NULL first */
+				if (save->node->m_parent != NULL)
+					save->node->m_parent->DeleteChild(save->node);
+
+				if (parent != NULL)
+					parent->AddChild(save->node);
 			}
 		}
 

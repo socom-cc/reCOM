@@ -90,6 +90,9 @@
 
 #include "gamez/zVideo/zvid.h"
 #include "gamez/zNetwork/znet.h"
+#include "gamez/zFTS/zfts.h" /* ftsReticuleAllowed (release) */
+#include "gamez/zGame/zgame.h" /* MENU_STATE */
+#include <math.h> /* fabsf (release) */
 
 /* @socom-skeleton decl include */
 #include "gamez/zCamera/zcam.h"
@@ -105,16 +108,20 @@
 static const CPnt3D color_base(86.0f, 63.0f, 27.0f); /* port: __sinit_hud_bitmapreticule.cpp stores 0x42ac0000/0x427c0000/0x41d80000 at 0x4659b0 */
 
 /* @socom-skeleton stub TIMER_BKGRD_POSX1 */
-static float TIMER_BKGRD_POSX1 = 580.0f;
+/* release 0x48d084: deviating; 532 (was 580): the weapon timer bar moved to 532,185-586,201 (the image follows through __sinit_hud_bitmapreticule.cpp) */
+static float TIMER_BKGRD_POSX1 = 532.0f;
 
 /* @socom-skeleton stub TIMER_BKGRD_POSY1 */
-static float TIMER_BKGRD_POSY1 = 345.0f;
+/* release 0x48d088: deviating; 185 (was 345) */
+static float TIMER_BKGRD_POSY1 = 185.0f;
 
 /* @socom-skeleton stub TIMER_BKGRD_POSX2 */
-static float TIMER_BKGRD_POSX2 = 630.0f;
+/* release 0x48d08c: deviating; 586 (was 630) */
+static float TIMER_BKGRD_POSX2 = 586.0f;
 
 /* @socom-skeleton stub TIMER_BKGRD_POSY2 */
-static float TIMER_BKGRD_POSY2 = 360.0f;
+/* release 0x48d090: deviating; 201 (was 360) */
+static float TIMER_BKGRD_POSY2 = 201.0f;
 
 /* @socom-skeleton stub TIMER_INSET_SIZE */
 static float TIMER_INSET_SIZE = 2.0f;
@@ -129,28 +136,47 @@ namespace {
 float g_fDefuseTime = -1.0f;
 }
 
+/* new in the release, 0x48d0a0 (release; the data map counts it in g_fDefuseTime's row): the
+   auto-aim bracket's half size, 10 (DrawAutoReticle 0x3f0318 (release), seal_env.cpp's fence).
+   guess: the name */
+float g_fAutoReticleSize = 10.0f;
+
+/* release 0x48d0a4: new; the auto-aim bracket's tick length, 4 (DrawAutoReticle 0x3f03a4 (release)). guess: the name */
+float g_fAutoReticleTick = 4.0f;
+
+/* release 0x57cd80: new; a static CPnt3D (24, 200, 44) built by __sinit_hud_bitmapreticule.cpp (0x487a08: 0x57cd80, 0x57cd84, 0x57cd88 (release)): the grenade gauge's colour while the reticle's node is alive (UpdateColor 0x3ef41c (release)). guess: the name */
+static const CPnt3D color_alive(24.0f, 200.0f, 44.0f);
+
 /* @socom-skeleton stub BLOCKED_RED */
+/* In the release BLOCKED_RED (0x475508) is 0x48d0a8 (release): moved, an exact data pair */
 float BLOCKED_RED = 130.0f;
 
 /* @socom-skeleton stub BLOCKED_GRN */
+/* In the release BLOCKED_GRN (0x47550c) is 0x48d0ac (release): moved, an exact data pair */
 float BLOCKED_GRN = 130.0f;
 
 /* @socom-skeleton stub BLOCKED_BLU */
+/* In the release BLOCKED_BLU (0x475510) is 0x48d0b0 (release): moved, an exact data pair */
 float BLOCKED_BLU = 130.0f;
 
 /* @socom-skeleton stub TRUE_RED */
+/* In the release TRUE_RED (0x475514) is 0x48d0b4 (release): moved, an exact data pair */
 float TRUE_RED = 200.0f;
 
 /* @socom-skeleton stub TRUE_GRN */
+/* In the release TRUE_GRN (0x475518) is 0x48d0b8 (release): moved, an exact data pair */
 float TRUE_GRN = 200.0f;
 
 /* @socom-skeleton stub SCOPED_RED */
+/* In the release SCOPED_RED (0x47551c) is 0x48d0c0 (release): moved, an exact data pair */
 float SCOPED_RED = 90.0f;
 
 /* @socom-skeleton stub SCOPED_GRN */
+/* In the release SCOPED_GRN (0x475520) is 0x48d0c4 (release): moved, an exact data pair */
 float SCOPED_GRN = 90.0f;
 
 /* @socom-skeleton stub SCOPED_BLU */
+/* In the release SCOPED_BLU (0x475524) is 0x48d0c8 (release): moved, an exact data pair */
 float SCOPED_BLU = 90.0f;
 
 /* @socom-skeleton stub TIMER_IMAGE_POSX1 */
@@ -172,15 +198,21 @@ static float TIMER_IMAGE_WIDTH = TIMER_BKGRD_POSX2 - (TIMER_BKGRD_POSX1 + TIMER_
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub hudStartDefuseTimer__Ff */
-void hudStartDefuseTimer(float time, bool count_up) /* port: the release's count-up flag (a0; zFTS's HUDStartDefuseTimerTick 0x1fc098 (release)), compile-only: unused until Apps/FTS/hud is worked */
+/* release 0x3f1780: deviating; a count-up flag (a0; zFTS's HUDStartDefuseTimerTick); unless the weapon timer already runs on g_fDefuseTime the time is registered as CZWeapon's timer (0x3f179c (release); the bar of TimerProgressTick) before the valve is set */
+void hudStartDefuseTimer(float time, bool count_up)
 {
-	(void)count_up;
 	/* 0x3d0aa0: the defuse countdown, and its valve set (tail call) */
 	g_fDefuseTime = time;
+
+	if (CZWeapon::m_timer_pCurval == &g_fDefuseTime) /* release: new */
+		return;
+
+	CZWeapon::RegisterTimer(&g_fDefuseTime, time, count_up); /* release: new */
 	CValve::Create(c_szDefusingValve, 1, (VALVE_TYPE)2);
 }
 
 /* @socom-skeleton stub __ct__14BitmapReticuleFv */
+/* release 0x3f1330: deviating; source unchanged; the members after the three 140-byte strings 4 or 8 bytes further */
 BitmapReticule::BitmapReticule()
 {
 	/* 0x3d0650 */
@@ -220,40 +252,7 @@ BitmapReticule::BitmapReticule()
 }
 
 /* @socom-skeleton stub DefuseTick__14BitmapReticuleFf */
-void BitmapReticule::DefuseTick(float dT)
-{
-	/* 0x3d0520: "DEFUSING: %d" counts the defuse timer down (whole seconds + 1, the
-	 * fraction as its alpha); at 0 the text clears and the defuse valve is set */
-	if (g_fDefuseTime < 0.0f)
-		return;
-
-	s32 before = (s32)g_fDefuseTime;
-	g_fDefuseTime -= dT;
-
-	if (g_fDefuseTime <= 0.0f)
-	{
-		m_detonation_update.SetString("");
-		m_detonation_update.Off();
-		g_fDefuseTime = -1.0f;
-		CValve::Create(c_szDefusingValve, 0, (VALVE_TYPE)2);
-	}
-	else
-	{
-		char text[28];
-		f32 whole;
-
-		m_detonation_update.On();
-		f32 fraction = modff(g_fDefuseTime, &whole);
-
-		if ((s32)whole + 1 < before + 1)
-		{
-			sprintf(text, "DEFUSING: %d", (s32)whole + 1);
-			m_detonation_update.SetString(text);
-		}
-
-		m_detonation_update.SetTrans(fraction * 100.0f);
-	}
-}
+/* release: removed; HudTick counts the defuse time down itself and the weapon timer bar shows it (hudStartDefuseTimer registers it); "DEFUSING: %d" (0x465c48) is gone */
 
 /* @socom-skeleton stub Draw__14BitmapReticuleFPQ23zdb7CCamera */
 void BitmapReticule::Draw(zdb::CCamera *camera)
@@ -265,6 +264,7 @@ void BitmapReticule::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub UnInit__14BitmapReticuleFv */
+/* release 0x3f12a0: deviating; source unchanged; the strings 140 bytes, ClearAndWipe one slot further */
 void BitmapReticule::UnInit()
 {
 	/* 0x3d0490 */
@@ -274,6 +274,7 @@ void BitmapReticule::UnInit()
 }
 
 /* @socom-skeleton stub Init__14BitmapReticuleFPQ23zdb6CWorldP7C2DFont */
+/* release 0x3f04c0: deviating; source unchanged; the two texts' rows computed from the pooled 364 (52 + 364 = 416, 364 - 8 = 356: the same values; 0x47b5b0 (release)); the timer bar through the moved TIMER_* statics; cvt.w.s inline (compiler); the strings 140 bytes */
 void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 {
 	/* 0x3cf6d0: the texts (laser range, detonation, enemy name), the reticule textures
@@ -411,22 +412,42 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	push_back(&m_timer_IMAGE);
 }
 
+/* port: no symbol - the release's ThreatDirTick repeats this for each diagonal (0x3efb2c..
+ * (release)): the side's angle folded into [0, 90), the side lit by its distance from the
+ * next multiple of 90, the diagonal by the angle, 50 alpha shared between them */
+static void ThreatDiagonal(C2DBitmapPoly& side, C2DBitmapPoly& diagonal, f32 angle, f32 inv90)
+{
+	f32 a = fabsf(angle);
+
+	while (!(a < 90.0f))
+		a -= 90.0f;
+
+	side.SetTrans(50.0f * ((90.0f - a) * inv90));
+	diagonal.SetTrans(50.0f * (a * inv90));
+}
+
 /* @socom-skeleton stub ThreatDirTick__14BitmapReticuleFP10CZSealBody */
+/* release 0x3efa70: deviating; a diagonal pair shares 50 alpha between the diagonal and the nearer side by the angle (fabsf, a guarded static 1/90 at 0x48ea44 with its guard 0x48ea48 (release)); the arrows fade at 120 a second (was 180); the four direction statics are 0x48ea34, 0x48ea38, 0x48ea3c, 0x48ea40 (release) */
 void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 {
-	/* 0x3cf360: the seal's threat directions this frame light the arrows (alpha 50; a
-	 * diagonal pair lights the diagonal and the nearer side, its scale half the sum); all
-	 * arrows fade at 180 alpha per second; the directions clear */
+	/* 0x3cf360: the seal's threat directions this frame light the arrows (a diagonal pair
+	 * lights the diagonal and the nearer side, its scale half the sum); all arrows fade
+	 * (120 alpha per second in the release, 180 in the prototype); the directions clear */
 	/* @socom-skeleton stub DIAGONAL_SCALAR$2747 */
 	static float DIAGONAL_SCALAR = 0.5f;
 	/* @socom-skeleton stub dirE$2750 */
+	/* In the release dirE (0x476aa4) is 0x48ea34 (release): moved, an exact data pair */
 	static unsigned char dirE;
 	/* @socom-skeleton stub dirN$2751 */
+	/* In the release dirN (0x476aa8) is 0x48ea38 (release): moved, an exact data pair */
 	static unsigned char dirN;
 	/* @socom-skeleton stub dirW$2752 */
+	/* In the release dirW (0x476aac) is 0x48ea3c (release): moved, an exact data pair */
 	static unsigned char dirW;
 	/* @socom-skeleton stub dirS$2753 */
+	/* release 0x48ea40: deviating; source unchanged; dirS (0x476ab0) moved; its map row reaches the new 1/90 static and its guard after it */
 	static unsigned char dirS;
+	static f32 c_fInv90 = 0.0111111114f /* 0x3c360b61 */; /* release: new, guarded (0x48ea44, guard 0x48ea48 (release)). guess: the name */
 
 	if (seal == NULL)
 		return;
@@ -436,48 +457,47 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 	dirW = seal->m_threatdir[2];
 	dirS = seal->m_threatdir[3];
 
+	/* the release: a diagonal pair shares 50 alpha between the diagonal and the nearer side by
+	 * the nearer side's angle within its 90 degree sector (0x3efb14.. (release)); the
+	 * prototype lit both fully */
 	if (dirE && dirN)
 	{
-		m_threatdirpoly[1].SetTrans(50.0f);
 		seal->m_threatscale[1] = DIAGONAL_SCALAR * (seal->m_threatscale[0] + seal->m_threatscale[2]);
 
-		if (seal->m_threatangle[0] <= seal->m_threatangle[2])
-			m_threatdirpoly[2].SetTrans(50.0f);
+		if (!(seal->m_threatangle[0] <= seal->m_threatangle[2]))
+			ThreatDiagonal(m_threatdirpoly[0], m_threatdirpoly[1], seal->m_threatangle[0], c_fInv90);
 		else
-			m_threatdirpoly[0].SetTrans(50.0f);
+			ThreatDiagonal(m_threatdirpoly[2], m_threatdirpoly[1], seal->m_threatangle[2], c_fInv90);
 	}
 
 	if (dirW && dirN)
 	{
-		m_threatdirpoly[3].SetTrans(50.0f);
 		seal->m_threatscale[3] = DIAGONAL_SCALAR * (seal->m_threatscale[4] + seal->m_threatscale[2]);
 
-		if (seal->m_threatangle[4] <= seal->m_threatangle[2])
-			m_threatdirpoly[2].SetTrans(50.0f);
+		if (!(seal->m_threatangle[4] <= seal->m_threatangle[2]))
+			ThreatDiagonal(m_threatdirpoly[4], m_threatdirpoly[3], seal->m_threatangle[4], c_fInv90);
 		else
-			m_threatdirpoly[4].SetTrans(50.0f);
+			ThreatDiagonal(m_threatdirpoly[2], m_threatdirpoly[3], seal->m_threatangle[2], c_fInv90);
 	}
 
 	if (dirE && dirS)
 	{
-		m_threatdirpoly[7].SetTrans(50.0f);
 		seal->m_threatscale[7] = DIAGONAL_SCALAR * (seal->m_threatscale[0] + seal->m_threatscale[6]);
 
-		if (seal->m_threatangle[0] <= seal->m_threatangle[6])
-			m_threatdirpoly[6].SetTrans(50.0f);
+		if (!(seal->m_threatangle[0] <= seal->m_threatangle[6]))
+			ThreatDiagonal(m_threatdirpoly[0], m_threatdirpoly[7], seal->m_threatangle[0], c_fInv90);
 		else
-			m_threatdirpoly[0].SetTrans(50.0f);
+			ThreatDiagonal(m_threatdirpoly[6], m_threatdirpoly[7], seal->m_threatangle[6], c_fInv90);
 	}
 
 	if (dirW && dirS)
 	{
-		m_threatdirpoly[5].SetTrans(50.0f);
 		seal->m_threatscale[5] = DIAGONAL_SCALAR * (seal->m_threatscale[4] + seal->m_threatscale[6]);
 
-		if (seal->m_threatangle[4] <= seal->m_threatangle[6]) /* ELF: c.le.s [4], [6] (audit-large-hud-b) */
-			m_threatdirpoly[6].SetTrans(50.0f);
+		if (!(seal->m_threatangle[4] <= seal->m_threatangle[6]))
+			ThreatDiagonal(m_threatdirpoly[4], m_threatdirpoly[5], seal->m_threatangle[4], c_fInv90);
 		else
-			m_threatdirpoly[4].SetTrans(50.0f);
+			ThreatDiagonal(m_threatdirpoly[6], m_threatdirpoly[5], seal->m_threatangle[6], c_fInv90);
 	}
 
 	for (u32 i = 0; i < 8; i++)
@@ -486,7 +506,7 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 
 		if (trans != 0.0f)
 		{
-			trans -= zVid.frameTime * 180.0f;
+			trans -= zVid.frameTime * 120.0f; /* release: 120 (was 180) */
 
 			if (trans < 0.0f)
 				trans = 0.0f;
@@ -502,19 +522,24 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 }
 
 /* @socom-skeleton stub TRUE_BLU */
-float TRUE_BLU;
+/* release 0x48d0bc: deviating; TRUE_BLU (0x476ab4, zero in .bss) is 24 in .sdata now (UpdateColor's yellow) */
+float TRUE_BLU = 24.0f;
 
 /* @socom-skeleton stub HudTick__14BitmapReticuleFf */
+/* release 0x3ef6d0: deviating; first the auto-aim bracket (DrawAutoReticle with the HUD owner, 0x3ef6fc (release): waits, see its mark); the defuse time counts down here while the reticule is allowed (zFTS's ftsReticuleAllowed) and no menu is open, and at 0 the weapon timer is cleared (CZWeapon::ClearTimer(NULL)) and the "hud_defuse_timer" valve reset (DefuseTick is gone); the miss X goes off for types 3, 4 and 9 */
 void BitmapReticule::HudTick(float dT)
 {
-	/* 0x3cf070: threat arrows, the weapon timer bar, the defuse text, night vision, the
-	 * reticule type (the kit's, or the HUD's override), its position from the kit's
+	/* 0x3cf070: threat arrows, the weapon timer bar, the defuse countdown, night vision,
+	 * the reticule type (the kit's, or the HUD's override), its position from the kit's
 	 * reticule offset around the screen centre, accuracy and colour */
 	CZSealBody* seal = CHUD::GetHUDOwner();
 
 	if (seal == NULL)
 		return;
 
+	/* in the release here: DrawAutoReticle(seal) (0x3ef6fc (release)), which reads the
+	   auto-aim point CheckDIShoot stores in the kit; zSeal's kit members wait, so CheckDIShoot
+	   still calls it with the point (seal_env.cpp) */
 	ThreatDirTick(seal);
 
 	if (CZWeapon::TimerCleared())
@@ -536,7 +561,23 @@ void BitmapReticule::HudTick(float dT)
 	}
 
 	TimerProgressTick(dT, seal);
-	DefuseTick(dT);
+
+	if (ftsReticuleAllowed() && !(g_fDefuseTime < 0.0f)) /* release: DefuseTick's countdown, here (0x3ef7a4.. (release)) */
+	{
+		CSealCtrl* control = static_cast<CSealCtrl*>(CHUD::GetHUDOwner()->m_control);
+
+		if (control->GetMenuState() == stateNone)
+		{
+			g_fDefuseTime -= dT;
+
+			if (g_fDefuseTime <= 0.0f)
+			{
+				CZWeapon::ClearTimer(NULL);
+				g_fDefuseTime = -1.0f;
+				CValve::Create(c_szDefusingValve, 0, (VALVE_TYPE)2);
+			}
+		}
+	}
 
 	m_nvgenabled = seal->m_kit.NVG_Enabled();
 
@@ -588,17 +629,23 @@ void BitmapReticule::HudTick(float dT)
 		UpdateAccuracy();
 	}
 
+	if (m_rettype == 4 || m_rettype == 9 || m_rettype == 3) /* release: new (0x3efa1c (release)) */
+		m_miss_x.Off();
+
 	UpdateColor();
 }
 
 /* @socom-skeleton stub UpdateColor__14BitmapReticuleFv */
+/* release 0x3ef280: deviating; a teammate green (24, TRUE_GRN, 44), an enemy red (TRUE_RED, 24, 44), else yellow (TRUE_BLU now 24); with the kit's current item 151 the grenade gauge (its four polys) is coloured instead: color_alive while the reticle's node extension is alive (the new CNodeEx slot +0x10, IsAlive: zdb::CNodeEx::IsAlive is a guess; 0x3ef408 (release)), else the TRUE colour; the colour statics moved (0x48d0a8..0x48d0c8 (release)) */
 void BitmapReticule::UpdateColor()
 {
 	/* 0x3ced20: the floating reticule's colour: scoped grey, blocked grey, yellow, or
-	 * (on a live seal under the reticule) blue for a teammate (named in single player),
-	 * red-ish for a visible enemy (named); the name sits right of the reticule */
+	 * (on a live seal under the reticule) green for a teammate (named in single player),
+	 * red for a visible enemy (named); the name sits right of the reticule. The release
+	 * colours the grenade gauge for item 151 instead (0x3ef3b8.. (release)) */
 	CZSealBody* seal = CHUD::GetHUDOwner();
 	f32 r, g, b;
+	bool gauge = false; /* release: new */
 
 	if (seal == NULL || !seal->m_isAlive)
 		return;
@@ -617,8 +664,30 @@ void BitmapReticule::UpdateColor()
 		CZSealBody* target = seal->GetReticuleSeal();
 		bool visible = false;
 		bool friendly = false;
+		CZFTSWeapon* item = seal->m_kit.GetCurItem(); /* release: new (0x3ef3b8 (release)) */
 
-		if (target != NULL && target->m_isAlive)
+		if (item != NULL && (u8)item->m_ID == 151)
+		{
+			zdb::CNode* node = seal->m_last_reticule.m_node;
+			zdb::CNodeEx* ext = node != NULL ? node->m_nodeEx : NULL;
+
+			if (ext != NULL && ext->IsAlive())
+			{
+				r = color_alive.x;
+				g = color_alive.y;
+				b = color_alive.z;
+			}
+			else
+			{
+				r = TRUE_RED;
+				g = TRUE_GRN;
+				b = TRUE_BLU;
+			}
+
+			gauge = true;
+		}
+
+		if (!gauge && target != NULL && target->m_isAlive)
 		{
 			friendly = (target->m_team & seal->m_team) != 0;
 
@@ -634,16 +703,17 @@ void BitmapReticule::UpdateColor()
 		}
 
 		const char* name = NULL;
-		r = TRUE_RED;
-		g = TRUE_GRN;
-		b = TRUE_BLU;
 
-		if (visible)
+		if (gauge)
+		{
+		}
+		else if (visible)
 		{
 			if (friendly)
 			{
-				r = 0.100000002f /* 0x3dcccccd */;
-				b = 0.100000002f /* 0x3dcccccd */; /* ELF: green stays TRUE_GRN */
+				r = 24.0f; /* release: 24 and 44 (were 0.1) */
+				g = TRUE_GRN;
+				b = 44.0f;
 
 				if (!theNetwork.m_bNetwork)
 					name = target->m_display_name;
@@ -651,12 +721,16 @@ void BitmapReticule::UpdateColor()
 			else
 			{
 				name = target->m_display_name;
-				g = 0.100000002f /* 0x3dcccccd */;
-				b = 0.100000002f /* 0x3dcccccd */;
+				r = TRUE_RED;
+				g = 24.0f; /* release: 24 and 44 (were 0.1) */
+				b = 44.0f;
 			}
 		}
 		else
 		{
+			r = TRUE_RED;
+			g = TRUE_GRN;
+			b = TRUE_BLU;
 			m_enemy_name.Off();
 		}
 
@@ -684,17 +758,28 @@ void BitmapReticule::UpdateColor()
 		m_enemy_name.Off();
 	}
 
+	if (gauge) /* release: new (0x3ef5e4 (release)) */
+	{
+		m_grenadeactive[0].SetColor(r, g, b);
+		m_grenadeactive[1].SetColor(r, g, b);
+		m_grenadeback[0].SetColor(r, g, b);
+		m_grenadeback[1].SetColor(r, g, b);
+		return;
+	}
+
 	for (int i = 0; i < 4; i++)
 		m_floatingreticule[i].SetColor(r, g, b);
 }
 
 /* @socom-skeleton stub UpdateAccuracy__14BitmapReticuleFv */
+/* release 0x3ee9d0: deviating; in third person (zoom state 0) half the accuracy size (0x3eea30 (release)); with the scope the miss X is no longer hidden but kept within 200 of the centre (40012.8, 200.032: 0x3eeac4.. (release)); the kit's members further on (zSeal); nudge_y moved (0x48ea4c (release)) */
 void BitmapReticule::UpdateAccuracy()
 {
 	/* 0x3ce4e0: the four floating reticule corners at the accuracy size around the
 	 * reticule position (flipped per corner; the designator type 8 mirrors differently),
 	 * the miss X when the shot is blocked, and the eight threat arrows around them */
 	/* @socom-skeleton stub nudge_y$2873 */
+	/* In the release nudge_y (0x476ab8) is 0x48ea4c (release): moved, an exact data pair */
 	static float nudge_y = 22.0f;
 	/* @socom-skeleton stub nudge_x$2876 */
 	static float nudge_x = 20.0f;
@@ -742,18 +827,31 @@ void BitmapReticule::UpdateAccuracy()
 		return;
 
 	CZKit* kit = &seal->m_kit;
+	f32 size = (s32)seal->m_zoomstate != 0 ? m_retsize : 0.5f * m_retsize; /* release: half in third person (0x3eea30 (release)) */
 	f32 blockedx = kit->m_retblockedX;
 	f32 blockedy = kit->m_retblockedY;
-	f32 size = m_retsize;
 
-	/* the body state 9 test after m_retblocked (lb +0x11d): audit-large-hud-b, was left out */
-	if (!kit->m_retblocked || seal->m_state == 9 || !seal->m_isAlive || kit->IsUsingScope() || kit->IsUsingBinocs() ||
+	/* the body state 9 test after m_retblocked (lb +0x11d): audit-large-hud-b, was left out.
+	   The release tests the scope inside instead (0x3eeac4 (release)) */
+	if (!kit->m_retblocked || seal->m_state == 9 || !seal->m_isAlive || kit->IsUsingBinocs() ||
 		(blockedx <= size && blockedy <= size))
 	{
 		m_miss_x.Off();
 	}
 	else
 	{
+		if (kit->IsUsingScope()) /* release: the miss X kept within 200 of the centre */
+		{
+			f32 d = blockedx * blockedx + blockedy * blockedy;
+
+			if (!(d <= 40012.8008f /* 0x471c4ccd */))
+			{
+				f32 scale = 200.031998f /* 0x43480831 */ / sqrtf(d);
+				blockedx = blockedx * scale;
+				blockedy = blockedy * scale;
+			}
+		}
+
 		zdb::CTexture* x = m_accuracyxtex->m_texture;
 		m_miss_x.Load((blockedx + m_posx) - (f32)x->m_width / 2.0f, (blockedy + m_posy) - (f32)x->m_height / 2.0f, m_accuracyxtex);
 		m_miss_x.On();
@@ -869,6 +967,7 @@ void BitmapReticule::Off()
 }
 
 /* @socom-skeleton stub ChangeReticule__14BitmapReticuleFi */
+/* release 0x3edd30: deviating; type 8 (the designator) shown like 0-3 (0x3ee104 (release)); types 5 and 6 call SetGBarVal(0) and switch the six grenade gauge parts off */
 void BitmapReticule::ChangeReticule(int type)
 {
 	/* 0x3cd930: a type with a texture (or -1 = none): the floating parts' texture and
@@ -968,7 +1067,7 @@ void BitmapReticule::ChangeReticule(int type)
 		m_grenadeback[1].Off();
 		m_enemy_name.Off();
 	}
-	else if (type >= 0 && type <= 3)
+	else if ((type >= 0 && type <= 3) || type == 8) /* release: and 8 */
 	{
 		m_grenadebitmap.Off();
 		m_grenadebitmap2.Off();
@@ -1037,6 +1136,14 @@ void BitmapReticule::ChangeReticule(int type)
 			m_threatdirpoly[i].On();
 		}
 
+		SetGBarVal(0.0f); /* release: new (0x3ee4ec (release)), and the gauge parts off */
+		m_grenadebitmap.Off();
+		m_grenadebitmap2.Off();
+		m_grenadeactive[0].Off();
+		m_grenadeactive[1].Off();
+		m_grenadeback[0].Off();
+		m_grenadeback[1].Off();
+
 		zdb::CTexture* scope = m_reticuleTex[5] != NULL ? m_reticuleTex[5]->m_texture : NULL;
 		m_scopepoly[0].Load(0.0f, -96.0f, 0.0f, 224.0f, 320.0f, 224.0f, 320.0f, -96.0f, scope);
 		m_scopepoly[1].Load(320.0f, -96.0f, 320.0f, 224.0f, 640.0f, 224.0f, 640.0f, -96.0f, scope);
@@ -1059,6 +1166,14 @@ void BitmapReticule::ChangeReticule(int type)
 			m_threatdirpoly[i].On();
 		}
 
+		SetGBarVal(0.0f); /* release: new (0x3ee7e4 (release)), and the gauge parts off */
+		m_grenadebitmap.Off();
+		m_grenadebitmap2.Off();
+		m_grenadeactive[0].Off();
+		m_grenadeactive[1].Off();
+		m_grenadeback[0].Off();
+		m_grenadeback[1].Off();
+
 		m_scopepoly[0].Off();
 		zdb::CTexture* binocs = m_reticuleTex[6] != NULL ? m_reticuleTex[6]->m_texture : NULL;
 		m_scopepoly[1].Load(0.0f, 0.0f, 0.0f, 448.0f, 320.0f, 448.0f, 320.0f, 0.0f, binocs);
@@ -1070,6 +1185,7 @@ void BitmapReticule::ChangeReticule(int type)
 }
 
 /* @socom-skeleton stub SetGBarVal__14BitmapReticuleFf */
+/* release 0x3ed890: deviating; source unchanged; SetTrans one slot further */
 void BitmapReticule::SetGBarVal(float val)
 {
 	/* 0x3cd490 (CHUD::Tick, ChangeReticule): the grenade reticule (type 4) as a throw-power
@@ -1154,6 +1270,7 @@ void BitmapReticule::SetGBarVal(float val)
 }
 
 /* @socom-skeleton stub UpdateGBarColor__14BitmapReticuleFf */
+/* release 0x3ed720: deviating; source unchanged; the seal's members further on (zSeal) */
 void BitmapReticule::UpdateGBarColor(float val)
 {
 	/* 0x3cd320 (SetGBarVal): the bar polys' colour: grey 150 up to 0.15; then a low-power
@@ -1189,6 +1306,7 @@ void BitmapReticule::UpdateGBarColor(float val)
 }
 
 /* @socom-skeleton stub TimerProgressTick__14BitmapReticuleFfP10CZSealBody */
+/* release 0x3ed540: deviating; source unchanged; SetTrans one slot further; cvt.w.s inline (compiler) */
 void BitmapReticule::TimerProgressTick(float, CZSealBody *seal)
 {
 	/* 0x3cd110: a registered weapon timer fills the bar (up, or down when decreasing)

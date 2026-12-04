@@ -71,6 +71,7 @@
 #include "gamez/zUtil/util_stable.h"
 #include "gamez/zAI/zai.h" /* AiMaps */
 #include "gamez/zFTS/zfts.h" /* ftsGetTacMapZoom* */
+#include "gamez/zFTS/fts_action.h" /* CNodeAction::PauseActions (release) */
 #include "gamez/zSound/zsnd.h" /* CSnd */
 #include "gamez/zVideo/zvid.h" /* zVid_Scissor */
 #include "gamez/zEntity/zentity.h" /* CPickup::m_mpbombnode, CEntity::m_list */
@@ -87,6 +88,7 @@ class COverlayLine;
 }
 /* @socom-skeleton end forward */
 /* @socom-skeleton decl Q227@unnamed@hud_newhudmap_cpp@12COverlayLine */
+/* release 0x48c0c0: deviating; __vt__COverlayLine: C2D's new slot +0x20 (22 slots, were 21); its base C2DLine's table 0x48a5b0 (release) the same */
 namespace {
 class COverlayLine : public C2DLine
 {
@@ -133,6 +135,7 @@ namespace {
 }
 
 /* @socom-skeleton stub g_bmpScrollDown__27@unnamed@hud_newhudmap_cpp@ */
+/* (its destructor record: @2552 0x55f9d0 in the prototype, 0x57c190 (release)) */
 namespace {
 C2DBitmapPoly g_bmpScrollDown;
 }
@@ -168,8 +171,21 @@ namespace {
 }
 
 /* @socom-skeleton stub g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@ */
+/* release 0x57b6f0: deviating; an array of nine C2DStrings (its destructor record 0x57b6e0; __arraydtor 0x3e7300 (release)): [0] the north indicator's "N", [1..8] SetupLegend's legend lines; built by __sinit_hud_newhudmap.cpp right after the hash lines (0x487214 (release)); its record is the prototype's @2559 0x5603e0 */
 namespace {
-C2DString g_strNorthIndN;
+C2DString g_strNorthIndN[9];
+}
+
+/* release 0x57bbf0: new; the legend's nine CPlainBmps (destructor record 0x57bbe0, new; __arraydtor 0x3e72e0 (release)): [0] the legend's dark background, [1..8] the anchor icons (SetupLegend 0x3e66b0, drawn by Draw while R2 is held). guess: the name */
+namespace {
+CPlainBmp g_arrLegendBitmaps[9];
+}
+/* release 0x3e72e0: new; __arraydtor of g_arrLegendBitmaps (nine 160-byte CPlainBmps), compiler-made, registered by __sinit_hud_newhudmap.cpp (name sheet 2 row 245); no source of its own */
+/* release 0x3e7300: new; __arraydtor of g_strNorthIndN (nine 140-byte C2DStrings), compiler-made, registered by __sinit_hud_newhudmap.cpp (name sheet 2 row 246); no source of its own */
+
+/* new in the release: the byte 0x48e954 (release): R2 held on the full-screen map (set at the end of TickFullScreenMap, 0x3e4668 (release)); Draw shows the legend while it is set. guess: the name */
+namespace {
+bool g_bShowLegend;
 }
 
 /* @socom-skeleton stub __ct__Q227@unnamed@hud_newhudmap_cpp@12COverlayLineFv */
@@ -189,33 +205,92 @@ COverlayLine::~COverlayLine()
 }
 }
 
+/* in the release SetupLegend (0x3e66b0 (release), below) stands between COverlayLine's destructor
+   and SetupNorthIndicator in the release */
+namespace {
+/* release 0x3e66b0: new; guess: the name (name sheet 2 row 244); the full-screen map's legend, built once by InitMap (was RefreshStatics' at every opening): the rows 64, 82, 100, 118, 136, 154, 172 and the background's bottom 192 (guarded statics 0x47c468, 0x47c470, 0x47c478, 0x47c480, 0x47c488, 0x47c490, 0x47c498, 0x47c4a0, their guards 0x48e95c, 0x48e960, 0x48e964, 0x48e968, 0x48e96c, 0x48e970, 0x48e974, 0x48e978); the background 230,60 - 445,192 black and untextured; the anchor icons by the table 0x47c430 (6, 7, 10, 33, 4, 8, 9, 5; entries 0x47c434, 0x47c438, 0x47c43c, 0x47c440, 0x47c444, 0x47c448, 0x47c44c) in the compass's images and colours; the lines "PRIMARY OBJECTIVE", "SECONDARY OBJECTIVE", "NAV POINTS" with "-" (0x47c6f8) between its two icons, "HOSTAGE/POW/TRAITOR", "ABLE's POSITION" (0x47c730, new), "BRAVO's POSITION", "EXTRACTION POINT" at 0.64, grey 80 (g_strNorthIndN[1..8]: 0x57b77c, 0x57b7d0, 0x57b7d4, 0x57b7d8, 0x57b808, 0x57b85c, 0x57b860, 0x57b864, 0x57b894, 0x57b8e8, 0x57b8ec, 0x57b8f0, 0x57b920, 0x57b974, 0x57b978, 0x57b97c, 0x57b9ac, 0x57ba00, 0x57ba04, 0x57ba08, 0x57ba38, 0x57ba8c, 0x57ba90, 0x57ba94, 0x57bac4, 0x57bb18, 0x57bb1c, 0x57bb20, 0x57bb50, 0x57bba4, 0x57bba8, 0x57bbac); the bitmaps g_arrLegendBitmaps (0x57bc05, 0x57bc90, 0x57bd30, 0x57bdd0, 0x57be70, 0x57bf10, 0x57bfb0, 0x57c050, 0x57c0f0) */
+void SetupLegend()
+{
+	/* ELF: guarded function-local statics, each the one before + 18 (the last + 20) */
+	static s32 s_row0 = (s32)(4.0f + 60.0f);
+	static s32 s_row1 = s_row0 + 18;
+	static s32 s_row2 = s_row1 + 18;
+	static s32 s_row3 = s_row2 + 18;
+	static s32 s_row4 = s_row3 + 18;
+	static s32 s_row5 = s_row4 + 18;
+	static s32 s_row6 = s_row5 + 18;
+	static s32 s_bottom = s_row6 + 20;
+	/* the anchor type of each icon (0x47c430 (release)) */
+	static const s32 c_arrTypes[8] = { 6, 7, 10, 33, 4, 8, 9, 5 };
+	/* the icons' rows and left edges: the two nav point icons share a row, "-" between them */
+	const s32 rows[8] = { s_row0, s_row1, s_row2, s_row2, s_row3, s_row4, s_row5, s_row6 };
+	const float lefts[8] = { 257.0f, 257.0f, 234.0f, 257.0f, 257.0f, 257.0f, 257.0f, 257.0f };
+	MapCompass& compass = theHUD->m_mapcompass;
+
+	g_arrLegendBitmaps[0].m_hasTexture = false;
+	g_arrLegendBitmaps[0].SetColor(0.0f, 0.0f, 0.0f);
+	g_arrLegendBitmaps[0].C2DBitmap::Load(230.0f, 60.0f, 445.0f, (float)s_bottom, NULL);
+
+	for (s32 i = 0; i < 8; i++)
+	{
+		s32 type = c_arrTypes[i];
+		float top = (float)rows[i];
+		bool valid = type >= 0 && type < 34;
+		g_arrLegendBitmaps[i + 1].C2DBitmap::Load(lefts[i], top, lefts[i] + 16.0f, 16.0f + top, valid ? compass.m_anchor_img[type] : NULL);
+		/* ELF: an invalid type takes a default-constructed (unset) CPnt3D; port: zero */
+		CPnt3D colour = valid ? compass.m_anchor_clr[type] : CPnt3D::zero;
+		g_arrLegendBitmaps[i + 1].SetColor(colour.x, colour.y, colour.z);
+	}
+
+	static const char* const c_arrLines[8] = { "PRIMARY OBJECTIVE", "SECONDARY OBJECTIVE", "NAV POINTS", "-",
+		"HOSTAGE/POW/TRAITOR", "ABLE's POSITION", "BRAVO's POSITION", "EXTRACTION POINT" };
+	const s32 lineRows[8] = { s_row0, s_row1, s_row2, s_row2, s_row3, s_row4, s_row5, s_row6 };
+	const s32 lineX[8] = { 276, 276, 276, 252, 276, 276, 276, 276 };
+	/* ELF order: [1], [2], [4] ("-"), [3], [5] .. [8] */
+	const s32 order[8] = { 0, 1, 3, 2, 4, 5, 6, 7 };
+
+	for (s32 k = 0; k < 8; k++)
+	{
+		s32 i = order[k];
+		C2DString& line = g_strNorthIndN[i + 1];
+		line.Load(0.640000046f /* 0x3f23d70b */, c_arrLines[i], theHUD->m_myfont, lineX[i], (s32)(float)(lineRows[i] + 14));
+		line.m_color.x = 80.0f;
+		line.m_color.y = 80.0f;
+		line.m_color.z = 80.0f;
+	}
+}
+}
+
 /* @socom-skeleton stub SetupNorthIndicator__27@unnamed@hud_newhudmap_cpp@FP10CZSealBody */
+/* release 0x3e6440: deviating; the arrow's centre height a guarded static 40 + 60 (0x47c4a8, guard 0x48e97c (release); 100 as before); the length through rsqrt.s (was a double sqrt); the "N" (0x47c6b8, was @5157 0x465478) in g_strNorthIndN[0] at 596, (s32)(7 + the centre) */
 namespace {
 void SetupNorthIndicator(CZSealBody *seal)
 {
 	/* 0x3c6a50: the full-screen north arrow at 600,100 turned by the seal's heading (shaft
 	 * ends 10 and 30 out, the barb from 20 out), and the "N" */
+	static float s_centery = 40.0f + 60.0f; /* release: guarded (0x47c4a8, guard 0x48e97c (release)) */
 	const float* forward = seal->m_node->m_matrix.m_matrix[2];
 	SealDir dir;
 	dir.x = -forward[0];
 	dir.y = -forward[1];
 	dir.z = -forward[2];
-	float inv = (float)(1.0 / sqrt((double)(dir.x * dir.x + dir.z * dir.z)));
+	float inv = 1.0f / sqrtf(dir.x * dir.x + dir.z * dir.z); /* release: rsqrt.s */
 	float nz = dir.z * inv;
 	float nx = dir.x * inv;
 	float tipx = 600.0f - 30.0f * nx;
-	float tipy = 100.0f + 30.0f * nz;
-	g_lineNorthIndFrontShaft.Load(600.0f - 10.0f * nx, 100.0f + 10.0f * nz, tipx, tipy, g_pFov);
+	float tipy = s_centery + 30.0f * nz;
+	g_lineNorthIndFrontShaft.Load(600.0f - 10.0f * nx, s_centery + 10.0f * nz, tipx, tipy, g_pFov);
 	g_lineNorthIndFrontShaft.SetUV(0.5f, 0.9375f, 0.5f, 0.9375f);
-	g_lineNorthIndRearShaft.Load(600.0f + 10.0f * nx, 100.0f - 10.0f * nz, 600.0f + 30.0f * nx, 100.0f - 30.0f * nz, g_pFov);
+	g_lineNorthIndRearShaft.Load(600.0f + 10.0f * nx, s_centery - 10.0f * nz, 600.0f + 30.0f * nx, s_centery - 30.0f * nz, g_pFov);
 	g_lineNorthIndRearShaft.SetUV(0.5f, 0.9375f, 0.5f, 0.9375f);
-	g_lineNorthIndBarb.Load((600.0f - 20.0f * nx) - 10.0f * nz, (100.0f + 20.0f * nz) - 10.0f * nx, tipx, tipy, g_pFov);
+	g_lineNorthIndBarb.Load((600.0f - 20.0f * nx) - 10.0f * nz, (s_centery + 20.0f * nz) - 10.0f * nx, tipx, tipy, g_pFov);
 	g_lineNorthIndBarb.SetUV(0.5f, 0.9375f, 0.5f, 0.9375f);
-	g_strNorthIndN.Load(1.0f, "N", theHUD->m_myfont, 596, 107);
+	g_strNorthIndN[0].Load(1.0f, "N", theHUD->m_myfont, 596, (s32)(7.0f + s_centery));
 }
 }
 
 /* @socom-skeleton stub __ct__11CZNewHudMapFv */
+/* release 0x3e6160: deviating; the three new sounds cleared; the "N" is g_strNorthIndN[0]; the CZNewHudMap table 0x48c060 (release) one slot larger; members moved */
 CZNewHudMap::CZNewHudMap()
 {
 	/* 0x3c6790: identity matrix, the circle clipper, the full-screen north indicator and
@@ -249,13 +324,16 @@ CZNewHudMap::CZNewHudMap()
 	m_isFullScreen = false;
 	m_zoomoutsound = NULL;
 	m_zoominsound = NULL;
-	g_strNorthIndN.m_color.x = 64.0f;
-	g_strNorthIndN.m_color.y = 192.0f;
-	g_strNorthIndN.m_color.z = 255.0f;
+	m_closesound = NULL; /* release: new */
+	m_prevsound = NULL;
+	m_nextsound = NULL;
+	g_strNorthIndN[0].m_color.x = 64.0f;
+	g_strNorthIndN[0].m_color.y = 192.0f;
+	g_strNorthIndN[0].m_color.z = 255.0f;
 	g_lineNorthIndFrontShaft.SetTrans(128.0f);
 	g_lineNorthIndRearShaft.SetTrans(128.0f);
 	g_lineNorthIndBarb.SetTrans(128.0f);
-	g_strNorthIndN.m_color.w = 128.0f;
+	g_strNorthIndN[0].m_color.w = 128.0f;
 
 	/* every horizontal grid line 8: the loop is entered at its test, whose delay slot loads
 	 * 8.0 before the first pass too (audit-large-hud-b: line 0 was given 128) */
@@ -267,6 +345,7 @@ CZNewHudMap::CZNewHudMap()
 }
 
 /* @socom-skeleton stub __dt__11CZNewHudMapFv */
+/* release 0x3e5e60: deviating; source unchanged; the objective list's members (one anchor string, 140-byte strings) and the CZNewHudMap / CZObjectiveList tables (0x48c060, 0x48bfc0 (release)) */
 CZNewHudMap::~CZNewHudMap()
 {
 	/* 0x3c6490: the circle clipper deleted, the map items taken from the back and deleted
@@ -293,6 +372,54 @@ CZNewHudMap::~CZNewHudMap()
 	CZPlayerMapItem::UnInitStaticItems();
 }
 
+/* release 0x3e5c60: new; guess: the name (name sheet row 6); CIRCLE on the full-screen map, split out of TickFullScreenMap: centre between the viewer (CEntity::m_posW) and the current objective, the width so both fit (at most 2200 / the far zoom), then hudResetTacMapPulse (0x3eacc0 (release)) when there is an objective */
+void CZNewHudMap::ZoomToCurrentObjective()
+{
+	float z = m_viewer->GetPosW()->z;
+	float x = m_viewer->GetPosW()->x;
+	CMissionObjectiveCam* objective = m_objectivelist.GetCurrentObjective();
+
+	if (objective != NULL)
+	{
+		x = (x + objective->m_pos.x) * 0.5f;
+		z = (z + objective->m_pos.y) * 0.5f;
+	}
+
+	m_centerx = x;
+	m_centerz = z;
+	CalcNewMatrix();
+
+	if (objective == NULL)
+		return;
+
+	CPnt3D p;
+	m_matrix.Transform(m_viewer->GetPosW(), &p, 1);
+	p.y = CalcDrawPos(p.y);
+
+	float factor = 1.0f;
+	float d = fabsf(m_screencenterx - p.x);
+	float limit = (m_screencenterx - m_screenx1) - 20.0f;
+
+	if (!(d <= limit))
+		factor = d / limit;
+
+	d = fabsf(m_screencentery - p.y);
+	limit = (m_screencentery - m_screeny1) - 20.0f;
+
+	if (!(d <= limit))
+	{
+		float f = d / limit;
+
+		if (!(f <= factor))
+			factor = f;
+	}
+
+	float width = m_width * factor;
+	float widest = 2200.0f / ftsGetTacMapZoomFar();
+	m_width = width < widest ? width : widest;
+	hudResetTacMapPulse();
+}
+
 /* @socom-skeleton stub GetZoomOut__11CZNewHudMapCFv */
 float CZNewHudMap::GetZoomOut() const
 {
@@ -309,22 +436,21 @@ void CZNewHudMap::ReInit()
 }
 
 /* @socom-skeleton stub InitMap__11CZNewHudMapFPQ23zdb6CWorld */
+/* release 0x3e55e0: deviating; no level map background any more (levelmap.tif @4844 0x465448 and m_background's set-up and push_back gone); three new sounds first ("SND_THUNK08_WAV" 0x47c650 close, "SND_THUNK07_WAV" 0x47c660 previous and next); the map rectangle's top and bottom as guarded statics (60 and 365: 0x47c4b0, 0x47c4b8, guards 0x48e980, 0x48e984) for the scroll arrows; the grid and hash spacing from __sinit's statics (0x47c460); at the end the legend (SetupLegend 0x3e66b0 (release)) */
 void CZNewHudMap::InitMap(zdb::CWorld *)
 {
 	/* 0x3c5d90: the zoom sounds, the objective list, the level map texture (levelmap.tif) as
 	 * the background child, the line map item (objective anchors, AI map lines), the map
 	 * item textures, the scroll arrows and the full-screen grid / hash lines */
+	static float s_top = 60.0f;     /* release: guarded (0x47c4b0, guard 0x48e980 (release)) */
+	static float s_bottom = 365.0f; /* release: guarded (0x47c4b8, guard 0x48e984 (release)) */
+	m_closesound = CSnd::GetSoundByName("SND_THUNK08_WAV"); /* release: new */
+	m_prevsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
+	m_nextsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
 	m_zoominsound = CSnd::GetSoundByName("SND_SLIDE_UP_2");
 	m_zoomoutsound = CSnd::GetSoundByName("SND_SLIDE_DOWN_2");
 	m_objectivelist.Init();
-	m_backtex = GetTextureByName(NULL, "levelmap.tif");
-	m_background.SetTrans(64.0f);
-	m_background.SetUV(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f);
-
-	float topy = CalcDrawPos(m_screeny1);
-	float boty = CalcDrawPos(m_screeny2);
-	m_background.Load(m_screenx1, topy, m_screenx1, boty, m_screenx2, boty, m_screenx2, topy, m_backtex);
-	push_back(&m_background);
+	/* in the release: no level map texture or background child (m_backtex and m_background stay unset) */
 
 	g_pFov = GetTextureByName(NULL, "FOV.tif");
 	CZLineMap* linemap = new CZLineMap;
@@ -361,16 +487,16 @@ void CZNewHudMap::InitMap(zdb::CWorld *)
 	float width = arrow != NULL ? (float)arrow->m_width : 0.0f;
 	float upx = 0.5f * (870.0f - width);
 	float upx2 = upx + width;
-	g_bmpScrollUp.Load(upx, 60.0f, upx, 60.0f + height, upx2, 60.0f + height, upx2, 60.0f, arrow);
+	g_bmpScrollUp.Load(upx, s_top, upx, s_top + height, upx2, s_top + height, upx2, s_top, arrow);
 
 	/* the side arrows use the texture turned a quarter (sizes swapped, scaled 448/480) */
 	float sidew = 448.0f * width / 480.0f;
 	float sideh = 480.0f * height / 448.0f;
-	float sidey = 0.5f * (425.0f - sidew);
+	float sidey = 0.5f * ((60.0f + 365.0f) - sidew); /* release: from the literals 0x47b5c8, 0x47b5c0 */
 	float sidey2 = sidey + sidew;
 	g_bmpScrollLeft.Load(230.0f, sidey2, 230.0f + sideh, sidey2, 230.0f + sideh, sidey, 230.0f, sidey, arrow);
 	g_bmpScrollRight.Load(640.0f, sidey, 640.0f - sideh, sidey, 640.0f - sideh, sidey2, 640.0f, sidey2, arrow);
-	g_bmpScrollDown.Load(upx2, 365.0f, upx2, 365.0f - height, upx, 365.0f - height, upx, 365.0f, arrow);
+	g_bmpScrollDown.Load(upx2, s_bottom, upx2, s_bottom - height, upx, s_bottom - height, upx, s_bottom, arrow);
 
 	for (u32 i = 0; i < 7; i++)
 	{
@@ -405,9 +531,12 @@ void CZNewHudMap::InitMap(zdb::CWorld *)
 			g_arrHashLines[(i + 10) * 3 + j].SetUV(0.5f, 0.9375f, 0.5f, 0.9375f);
 		}
 	}
+
+	SetupLegend(); /* release: new (0x3e5bfc (release)) */
 }
 
 /* @socom-skeleton body UninitMap__11CZNewHudMapFv */
+/* release 0x3e5460: deviating; all nine strings of g_strNorthIndN emptied (the "N" and the legend lines; was the one "N") */
 void CZNewHudMap::UninitMap()
 {
 	/* 0x3c5c80: the map items deleted, the objective list cleaned, the children dropped */
@@ -419,95 +548,19 @@ void CZNewHudMap::UninitMap()
 
 	m_itemlist.clear();
 	m_objectivelist.MissionEndCleanup();
-	g_strNorthIndN.SetString(NULL);
+
+	for (u32 i = 0; i < 9; i++) /* release: nine (0x3e5550 (release)) */
+		g_strNorthIndN[i].SetString(NULL);
 
 	while (!empty())
 		erase(begin());
 }
 
 /* @socom-skeleton stub MapWorldPointToUV__11CZNewHudMapFPC6CPnt3DPC5CBBoxPQ23zdb8CTexture */
-CPnt3D CZNewHudMap::MapWorldPointToUV(const CPnt3D *worldpoint, const CBBox *destBBox, zdb::CTexture *tex)
-{
-	/* 0x3c5be0: the point's place in the box as texture UV (through texel units, ELF) */
-	float texwidth = (float)tex->m_width;
-	float texheight = (float)tex->m_height;
-	CPnt3D p;
-	p.x = (worldpoint->x - destBBox->m_min.x) * (texwidth / (destBBox->m_max.x - destBBox->m_min.x));
-	p.y = (worldpoint->z - destBBox->m_min.z) * (texheight / (destBBox->m_max.z - destBBox->m_min.z));
-	p.x = p.x / texwidth;
-	p.y = p.y / texheight;
-	p.z = 0.0f;
-	return p;
-}
-
-namespace {
-/* port: _TransformPointXYZ__FPC6CPnt4DP6CPnt4D (0x3c5bc0, file-local asm helper: VF4..VF7
- * hold the matrix the caller loaded) - here the matrix is passed */
-void TransformPointXYZ(const CMatrix& m, const CPnt4D* in, CPnt4D* out)
-{
-	f32 x = in->x, y = in->y, z = in->z;
-	out->x = m.m_matrix[0][0] * x + m.m_matrix[1][0] * y + m.m_matrix[2][0] * z + m.m_matrix[3][0];
-	out->y = m.m_matrix[0][1] * x + m.m_matrix[1][1] * y + m.m_matrix[2][1] * z + m.m_matrix[3][1];
-	out->z = m.m_matrix[0][2] * x + m.m_matrix[1][2] * y + m.m_matrix[2][2] * z + m.m_matrix[3][2];
-}
-}
+/* release: removed; its only caller RefreshBackground is gone */
 
 /* @socom-skeleton stub RefreshBackground__11CZNewHudMapFPQ23zdb6CWorld */
-void CZNewHudMap::RefreshBackground(zdb::CWorld *)
-{
-	/* 0x3c5780: the level map texture spread over the AI map 0 box; the quad drawn is the
-	 * world square of the shown width around the viewer, turned with him, in map
-	 * coordinates (UVs from its corners), over the old background frame */
-	if (m_backtex == NULL)
-		return;
-
-	CAiMap* map0 = AiMaps.GetMapByIndex(0);
-
-	if (map0 == NULL)
-	{
-		m_background.Off();
-		return;
-	}
-
-	m_background.On();
-
-	float half = sqrtf(m_width * m_width);
-	CPnt4D point[4];
-	point[0].x = -half; point[0].y = 0.0f; point[0].z = -half; point[0].w = 0.0f;
-	point[1].x = half;  point[1].y = 0.0f; point[1].z = -half; point[1].w = 0.0f;
-	point[2].x = half;  point[2].y = 0.0f; point[2].z = half;  point[2].w = 0.0f;
-	point[3].x = -half; point[3].y = 0.0f; point[3].z = half;  point[3].w = 0.0f;
-
-	const CMatrix& viewer = m_viewer->m_node->m_matrix;
-
-	for (s32 i = 0; i < 4; i++)
-		TransformPointXYZ(viewer, &point[i], &point[i]);
-
-	const CBBox* bbox = reinterpret_cast<const CBBox*>(map0); /* CAiMap starts with its box (AIMAP_PARAMS::m_bbox) */
-	CPnt3D result[4];
-
-	for (s32 i = 0; i < 4; i++)
-	{
-		CPnt3D corner;
-		corner.x = point[i].x;
-		corner.y = point[i].y;
-		corner.z = point[i].z;
-		result[i] = MapWorldPointToUV(&corner, bbox, m_backtex);
-	}
-
-	for (s32 i = 0; i < 4; i++)
-		TransformPointXYZ(m_matrix, &point[i], &point[i]);
-
-	m_background.Load(point[0].x, CalcDrawPos(point[0].y), point[1].x, CalcDrawPos(point[1].y), point[2].x, CalcDrawPos(point[2].y), point[3].x, CalcDrawPos(point[3].y), m_backtex);
-
-	float topy = CalcDrawPos(m_screeny1);
-	float boty = CalcDrawPos(m_screeny2);
-	m_oldbackground.Load(m_screenx1, topy, m_screenx1, boty, m_screenx2, boty, m_screenx2, topy, m_oldbacktex);
-	m_oldbackground.SetTrans(128.0f);
-	m_background.SetUseFrameBufferAlpha(true);
-	m_background.SetUV(result[0].x, result[0].y, result[1].x, result[1].y, result[2].x, result[2].y, result[3].x, result[3].y);
-	m_background.SetColor(75.0f, 75.0f, 75.0f);
-}
+/* release: removed; the level map background is gone: HudTick, SwitchToCompassMap and SwitchMapToFullScreen drop the call (the port's TransformPointXYZ helper, its only user here, went with it) */
 
 /* @socom-skeleton stub SetMapScreenPos__11CZNewHudMapFffff */
 void CZNewHudMap::SetMapScreenPos(float x1, float y1, float x2, float y2)
@@ -545,6 +598,7 @@ float CZNewHudMap::CalcDrawPos(float y) const
 }
 
 /* @socom-skeleton stub CalcNewMatrix__11CZNewHudMapFv */
+/* release 0x3e5210: deviating; source unchanged; the viewer's position read inline from CEntity::m_posW (zEntity; was the virtual GetPosW) */
 void CZNewHudMap::CalcNewMatrix()
 {
 	/* 0x3c5510: world -> map screen: moved to the viewer (compass) or the scroll centre (full
@@ -601,13 +655,15 @@ void CZNewHudMap::CalcNewMatrix()
 }
 
 /* @socom-skeleton stub GetScrollPermissions__11CZNewHudMapCFv */
+/* release 0x3e4e90: deviating; the box is always AI map 0's (was the viewer's map, with a NULL test of the viewer); the fallback box is constant data (boxFallback 0x47c4c0, 32 zero bytes, .rodata; its guard 0x48e988 (release), shared with HandleScrolling as init$2761 0x476a1c was) */
 CScrollBools CZNewHudMap::GetScrollPermissions() const
 {
 	/* 0x3c50f0: which full-screen arrows show - the scroll centre against the viewer's AI map
 	 * box, the four world directions mapped onto the turned screen by the heading (the
 	 * diagonal cases or two of them) */
 	/* @socom-skeleton stub boxFallback$2760 */
-	static CBBox boxFallback;
+	/* release 0x47c4c0: deviating; boxFallback moved from .bss (0x560480) to .rodata: a const box, all zero, still behind a guard (0x48e988 (release)) */
+	static const CBBox boxFallback = CBBox();
 
 	const float* forward = m_viewer->m_node->m_matrix.m_matrix[2];
 	SealDir ptDir;
@@ -616,14 +672,10 @@ CScrollBools CZNewHudMap::GetScrollPermissions() const
 	ptDir.z = -forward[2];
 
 	const CBBox* box = &boxFallback;
+	CAiMap* map = AiMaps.GetMapByIndex(0); /* release: map 0 (was m_viewer->m_mapLoc.m_mapid) */
 
-	if (m_viewer != NULL)
-	{
-		CAiMap* map = AiMaps.GetMapByIndex(m_viewer->m_mapLoc.m_mapid);
-
-		if (map != NULL)
-			box = reinterpret_cast<const CBBox*>(map);
-	}
+	if (map != NULL)
+		box = reinterpret_cast<const CBBox*>(map);
 
 	bool bXUnderMax = m_centerx < box->m_max.x;
 	bool bXOverMin = !(m_centerx <= box->m_min.x);
@@ -699,6 +751,7 @@ CScrollBools CZNewHudMap::GetScrollPermissions() const
 }
 
 /* @socom-skeleton stub SwitchMapToFullScreen__11CZNewHudMapFv */
+/* release 0x3e4ba0: deviating; no RefreshBackground; the map rectangle's top and bottom from the literals 60 / 365 (0x47b5c8, 0x47b5c0; SetMapScreenPos inline); the viewer's position from CEntity::m_posW; the close sound (m_closesound) after the HUD switch; at the end the nodes' actions paused (CNodeAction::PauseActions(true), zFTS, 0x3e4e6c (release)) */
 void CZNewHudMap::SwitchMapToFullScreen()
 {
 	/* 0x3c4e20 (SELECT): the full-screen map menu - rumble stopped, the lens effect (night
@@ -720,7 +773,6 @@ void CZNewHudMap::SwitchMapToFullScreen()
 	m_parent->m_mapcompass.Off();
 	SetMapScreenPos(230.0f, 60.0f, 640.0f, 365.0f);
 	m_width = 2200.0f / ftsGetTacMapZoom();
-	RefreshBackground(zdb::CWorld::m_world);
 	m_scale = 1.0f;
 
 	CPnt3D* pos = m_viewer->GetPosW();
@@ -736,8 +788,12 @@ void CZNewHudMap::SwitchMapToFullScreen()
 	m_objectivelist.RefreshList();
 	SetupNorthIndicator(m_viewer);
 	theHUD->SwitchToFullScreenMap();
+
+	if (m_closesound != NULL) /* release: new (0x3e4d9c (release)) */
+		m_closesound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
+
 	g_fShowTime = 0.0f;
-	SOCOM_PORT_TRACE("MAP: full screen (width %.0f, centre %.0f %.0f, level map %p, %u objectives, %u items)", m_width, m_centerx, m_centerz, m_backtex, (u32)m_objectivelist.m_objectivenames.size(), (u32)m_itemlist.size());
+	SOCOM_PORT_TRACE("MAP: full screen (width %.0f, centre %.0f %.0f, %u objectives, %u items)", m_width, m_centerx, m_centerz, (u32)m_objectivelist.m_objectivenames.size(), (u32)m_itemlist.size());
 
 	for (u32 i = 0; i < 7; i++)
 		g_arrHorGridLines[i].SetPos(0, 0, 0, 0);
@@ -747,9 +803,12 @@ void CZNewHudMap::SwitchMapToFullScreen()
 
 	for (u32 i = 0; i < 60; i++)
 		g_arrHashLines[i].SetTrans(0.0f);
+
+	CNodeAction::PauseActions(true); /* release: new (0x3e4e6c (release)) */
 }
 
 /* @socom-skeleton body SwitchToCompassMap__11CZNewHudMapFv */
+/* release 0x3e4980: deviating; no RefreshBackground; after the HUD switch the help popup of the retained objective (hudHelpPopupObjective, 0x420b30 (release), hud_scorepopup.cpp) and the nodes' actions resumed (CNodeAction::PauseActions(false), zFTS, 0x3e4b70 (release)) */
 void CZNewHudMap::SwitchToCompassMap()
 {
 	/* 0x3c4c10 (SELECT / TRIANGLE on the map, the pause menu, ReInit): the menu state back,
@@ -784,20 +843,26 @@ void CZNewHudMap::SwitchToCompassMap()
 	SetWorldWidth(1200.0f);
 	m_scale = 1.0f;
 	m_parent->m_mapcompass.On();
-	RefreshBackground(zdb::CWorld::m_world);
 	m_objectivelist.FreeList(false);
 	pad->SetButtonState(PAD_BUTTON::PAD_TRIANGLE, KEY_DOWN);
 	theHUD->SwitchToCompassMap();
+	CMissionObjectiveCam* retained = m_objectivelist.GetCurrentObjectiveRetainer(); /* release: new (0x3e4b54 (release)) */
+
+	if (retained != NULL)
+		hudHelpPopupObjective(retained);
+
+	CNodeAction::PauseActions(false); /* release: new (0x3e4b70 (release)) */
 	SOCOM_PORT_TRACE("MAP: compass map again");
 }
 
 /* @socom-skeleton stub HandleScrolling__11CZNewHudMapFff */
+/* release 0x3e4760: deviating; the box is always AI map 0's (was the viewer's map); the length through sqrt.s (was a double sqrt); the fallback box the constant one (0x47c4c0 (release)) behind the guard 0x48e988 (release) (was init$2761) */
 void CZNewHudMap::HandleScrolling(float fStickX, float fStickY)
 {
 	/* 0x3c4950: the left stick moves the scroll centre 20 a tick along the turned screen
 	 * axes, while it stays inside the viewer's AI map box */
 	/* port: the ELF shares GetScrollPermissions' boxFallback (one static, one init flag) */
-	static CBBox boxFallback;
+	static const CBBox boxFallback = CBBox();
 
 	if (fStickX == 0.0f && fStickY == 0.0f)
 		return;
@@ -814,7 +879,7 @@ void CZNewHudMap::HandleScrolling(float fStickX, float fStickY)
 	float fConst = 20.0f / fDirLength;
 
 	const CBBox* box = &boxFallback;
-	CAiMap* map = AiMaps.GetMapByIndex(m_viewer->m_mapLoc.m_mapid);
+	CAiMap* map = AiMaps.GetMapByIndex(0); /* release: map 0 */
 
 	if (map != NULL)
 		box = reinterpret_cast<const CBBox*>(map);
@@ -833,6 +898,7 @@ void CZNewHudMap::HandleScrolling(float fStickX, float fStickY)
 }
 
 /* @socom-skeleton stub TickCompassMap__11CZNewHudMapFP4CPad10MENU_STATE */
+/* release 0x3e4690: deviating; only for the player's own seal while it is alive (ftsGetPlayer, 0x3e470c (release)); the control's input flag moved */
 void CZNewHudMap::TickCompassMap(CPad *pad, MENU_STATE menustate)
 {
 	/* 0x3c48b0: SELECT (state 1) falling in single player opens the full-screen map for a
@@ -844,12 +910,13 @@ void CZNewHudMap::TickCompassMap(CPad *pad, MENU_STATE menustate)
 	{
 		bool input = control != NULL && control->m_input_enabled;
 
-		if (input && menustate == stateNone)
+		if (input && menustate == stateNone && seal == ftsGetPlayer() && seal->m_isAlive) /* release: the last two tests new */
 			SwitchMapToFullScreen();
 	}
 }
 
 /* @socom-skeleton stub TickFullScreenMap__11CZNewHudMapFP4CPad10MENU_STATE */
+/* release 0x3e4380: deviating; TRIANGLE, CROSS, CIRCLE, SQUARE on their release (KEY_RISING, the 3 loaded for TRIANGLE at 0x3e4404 reused; were KEY_FALLING); SELECT, DOWN, UP still falling; closing and CROSS play m_closesound, DOWN m_nextsound, UP m_prevsound; CIRCLE calls the new ZoomToCurrentObjective (0x3e5c60 (release)); SQUARE reads CEntity::m_posW; the right stick zooms 24 a tick (was 20); at the end R2 held shows the legend (g_bShowLegend, 0x48e954 (release)) */
 void CZNewHudMap::TickFullScreenMap(CPad *pad, MENU_STATE)
 {
 	/* 0x3c4420: (no mission camera playing, input enabled) SELECT or TRIANGLE close the map;
@@ -866,109 +933,79 @@ void CZNewHudMap::TickFullScreenMap(CPad *pad, MENU_STATE)
 	if (control == NULL || !control->m_input_enabled)
 		return;
 
-	if (pad->m_state[(int)PAD_BUTTON::PAD_SELECT] == KEY_FALLING || pad->m_state[(int)PAD_BUTTON::PAD_TRIANGLE] == KEY_FALLING)
+	if (pad->m_state[(int)PAD_BUTTON::PAD_SELECT] == KEY_FALLING || pad->m_state[(int)PAD_BUTTON::PAD_TRIANGLE] == KEY_RISING) /* release: TRIANGLE rising */
 	{
+		if (m_closesound != NULL) /* release: new */
+			m_closesound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
+
 		SwitchToCompassMap();
 	}
 	else if (pad->m_state[(int)PAD_BUTTON::PAD_DOWN] == KEY_FALLING)
 	{
 		m_objectivelist.NextObjective();
+
+		if (m_nextsound != NULL) /* release: new */
+			m_nextsound->PlaySound(static_cast<CSndInstance*>(NULL), 255);
 	}
 	else if (pad->m_state[(int)PAD_BUTTON::PAD_UP] == KEY_FALLING)
 	{
 		m_objectivelist.PreviousObjective();
+
+		if (m_prevsound != NULL) /* release: new */
+			m_prevsound->PlaySound(static_cast<CSndInstance*>(NULL), 255);
 	}
-	else if (pad->m_state[(int)PAD_BUTTON::PAD_CROSS] == KEY_FALLING)
+	else if (pad->m_state[(int)PAD_BUTTON::PAD_CROSS] == KEY_RISING) /* release: rising */
 	{
 		m_objectivelist.SelectObjective();
+
+		if (m_closesound != NULL) /* release: new */
+			m_closesound->PlaySound(static_cast<CSndInstance*>(NULL), 255);
 	}
-	else if (pad->m_state[(int)PAD_BUTTON::PAD_CIRCLE] == KEY_FALLING)
+	else if (pad->m_state[(int)PAD_BUTTON::PAD_CIRCLE] == KEY_RISING) /* release: rising */
 	{
-		float z = m_viewer->GetPosW()->z;
-		float x = m_viewer->GetPosW()->x;
-		CMissionObjectiveCam* objective = m_objectivelist.GetCurrentObjective();
-
-		if (objective != NULL)
-		{
-			x = (x + objective->m_pos.x) * 0.5f;
-			z = (z + objective->m_pos.y) * 0.5f;
-		}
-
-		m_centerx = x;
-		m_centerz = z;
-		CalcNewMatrix();
-
-		if (objective != NULL)
-		{
-			CPnt3D p;
-			m_matrix.Transform(m_viewer->GetPosW(), &p, 1);
-			p.y = CalcDrawPos(p.y);
-
-			float factor = 1.0f;
-			float d = fabsf(m_screencenterx - p.x);
-			float limit = (m_screencenterx - m_screenx1) - 20.0f;
-
-			if (!(d <= limit))
-				factor = d / limit;
-
-			d = fabsf(m_screencentery - p.y);
-			limit = (m_screencentery - m_screeny1) - 20.0f;
-
-			if (!(d <= limit))
-			{
-				float f = d / limit;
-
-				if (!(f <= factor))
-					factor = f;
-			}
-
-			float width = m_width * factor;
-			float widest = 2200.0f / ftsGetTacMapZoomFar();
-			m_width = width < widest ? width : widest;
-		}
+		ZoomToCurrentObjective(); /* release: the new function (was inline here) */
 	}
-	else if (pad->m_state[(int)PAD_BUTTON::PAD_SQUARE] == KEY_FALLING)
+	else if (pad->m_state[(int)PAD_BUTTON::PAD_SQUARE] == KEY_RISING) /* release: rising */
 	{
 		m_centerx = m_viewer->GetPosW()->x;
 		m_centerz = m_viewer->GetPosW()->z;
 	}
 
-	if (!pad->m_IsAnalog || !m_isFullScreen)
-		return;
-
-	HandleScrolling(pad->m_LeftStick[0], pad->m_LeftStick[1]);
-	float zoom = pad->m_RightStick[1];
-	m_width -= 20.0f * zoom;
-
-	float widest = 2200.0f / ftsGetTacMapZoomFar();
-
-	if (!(m_width <= widest))
+	if (pad->m_IsAnalog && m_isFullScreen)
 	{
-		m_width = widest;
-		return;
+		HandleScrolling(pad->m_LeftStick[0], pad->m_LeftStick[1]);
+		float zoom = pad->m_RightStick[1];
+		m_width -= 24.0f * zoom; /* release: 24 (was 20) */
+
+		float widest = 2200.0f / ftsGetTacMapZoomFar();
+		float closest;
+
+		if (!(m_width <= widest))
+		{
+			m_width = widest;
+		}
+		else if (m_width < (closest = 2200.0f / ftsGetTacMapZoomNear()))
+		{
+			m_width = closest;
+		}
+		else if (!(zoom <= 0.0f))
+		{
+			if (m_zoominsound != NULL)
+				m_zoominsound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
+		}
+		else if (zoom < 0.0f)
+		{
+			if (m_zoomoutsound != NULL)
+				m_zoomoutsound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
+		}
 	}
 
-	float closest = 2200.0f / ftsGetTacMapZoomNear();
-
-	if (m_width < closest)
-	{
-		m_width = closest;
-		return;
-	}
-
-	if (!(zoom <= 0.0f))
-	{
-		if (m_zoominsound != NULL)
-			m_zoominsound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
-	}
-	else if (zoom < 0.0f)
-	{
-		if (m_zoomoutsound != NULL)
-			m_zoomoutsound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
-	}
+	/* in the release the legend shows while R2 is held (0x3e465c (release)) */
+	g_bShowLegend = pad->m_state[(int)PAD_BUTTON::PAD_TRIGGER_R2] == KEY_DOWN;
 }
 
 /* @socom-skeleton stub HudTick__11CZNewHudMapFP4CPadf */
+/* release 0x3e3f20: deviating; no RefreshBackground before CalcNewMatrix; the objective list's Tick one slot further */
 void CZNewHudMap::HudTick(CPad *pad, float dT)
 {
 	/* 0x3c3fc0: compass mode watches for SELECT; the full-screen map ticks its menu. The
@@ -995,7 +1032,6 @@ void CZNewHudMap::HudTick(CPad *pad, float dT)
 		TickFullScreenAnims(dT);
 	}
 
-	RefreshBackground(zdb::CWorld::m_world);
 	CalcNewMatrix();
 
 	std::list<CZMapItem*> finished;
@@ -1036,6 +1072,7 @@ void CZNewHudMap::HudTick(CPad *pad, float dT)
 }
 
 /* @socom-skeleton stub Draw__11CZNewHudMapFPQ23zdb7CCamera */
+/* release 0x3e3b90: deviating; in full screen, after the hash lines, the legend while R2 is held (g_bShowLegend 0x48e954: the nine g_arrLegendBitmaps (0x57bbf0), then g_strNorthIndN[1..8]); the "N" is g_strNorthIndN[0]; cvt.w.s inline (was fptosi) */
 void CZNewHudMap::Draw(zdb::CCamera *camera)
 {
 	/* 0x3c3c60: only the full-screen map, or the radar with gopt.doRadar (off in the
@@ -1074,7 +1111,7 @@ void CZNewHudMap::Draw(zdb::CCamera *camera)
 		g_lineNorthIndFrontShaft.Draw(camera);
 		g_lineNorthIndRearShaft.Draw(camera);
 		g_lineNorthIndBarb.Draw(camera);
-		g_strNorthIndN.Draw(camera);
+		g_strNorthIndN[0].Draw(camera);
 		g_bmpScrollUp.Draw(camera);
 		g_bmpScrollLeft.Draw(camera);
 		g_bmpScrollRight.Draw(camera);
@@ -1088,12 +1125,22 @@ void CZNewHudMap::Draw(zdb::CCamera *camera)
 
 		for (u32 i = 0; i < 60; i++)
 			g_arrHashLines[i].Draw(camera);
+
+		if (g_bShowLegend) /* release: new (0x3e3e84 (release)) */
+		{
+			for (s32 i = 0; i < 9; i++)
+				g_arrLegendBitmaps[i].C2DBitmap::Draw(camera);
+
+			for (s32 i = 1; i < 9; i++)
+				g_strNorthIndN[i].Draw(camera);
+		}
 	}
 
 	zVid_Scissor(0, 0, 640, 448);
 }
 
 /* @socom-skeleton stub TickFullScreenAnims__11CZNewHudMapCFf */
+/* release 0x3e36e0: deviating; source unchanged; the same values from the map rectangle's literals and __sinit's statics (0x47c450 the map height 305, 0x47c458 its eighth 38.125, 0x47c460 40.848 = 38.125 * 15 / 14; the prototype's literals); the arrow pulse's half chosen through a bool converted to float; cvt.w.s inline */
 void CZNewHudMap::TickFullScreenAnims(float dT) const
 {
 	/* 0x3c3790: the scroll arrows that can move pulse 64..128 over 2 s (the others stay at
@@ -1184,6 +1231,7 @@ void CZNewHudMap::TickFullScreenAnims(float dT) const
 }
 
 /* @socom-skeleton stub UpdateExplosives__11CZNewHudMapFv */
+/* release 0x3e34d0: deviating; source unchanged; the type descriptors of the dynamic_cast and the new items' sizes / tables of the release */
 void CZNewHudMap::UpdateExplosives()
 {
 	/* 0x3c3580 (CHUD::Tick when the seal's HUD weapon changed): a CZClaymoreMapItem for

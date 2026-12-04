@@ -194,7 +194,8 @@ switch. No exact pair needed an edit.
 
 ## Other modules must follow
 
-- **gamez/zAnim** (`zanim_menu.cpp`):
+- **gamez/zAnim** (`zanim_menu.cpp`): done (zAnim part C, 2026-12-04: `stage4-zAnim-c.md`; the
+  ezNetCnf declarations and offline stubs in `eznetcnf.h` / `eznetcnf_offline.c`):
   - The seven placeholder commands need their release bodies (all release addresses; all answer 1
     unless stated). The combination list at 0x580500 (zAnim's new data row): the count at +0,
     then 104-byte records from +0x30: +0 in use, +8 the name, +40 and +72 two display strings.
@@ -237,7 +238,8 @@ switch. No exact pair needed an edit.
 - Voice: a libptt that stops answering makes Tick report error 32 every tick, and UnInit reports
   33. UnInit may sleep up to about 10 s waiting for the worker. theVoice now starts with channel 1
   and net down (see below).
-- The zAnim configuration screens do nothing until zAnim is worked. DeleteAll, SaveIfc, SaveDev,
+- The zAnim configuration screens do nothing until zAnim is worked (worked 2026-12-04; offline the
+  list is empty). DeleteAll, SaveIfc, SaveDev,
   AddCombo, AddIfc and AddDev answer 0 (the command waits) as in the release.
 
 ## Corrected on the way, not release changes

@@ -52,7 +52,22 @@ float quadW(float w)
 	return 1.0f - d * 0.5f * d;
 }
 
+/* In the release the acosf calls of GetFractionalRotations are clamped inline (0x1de524 .. 0x1de568,
+ * 0x1de5c4 .. 0x1de614, 0x1de6e8 .. 0x1de72c (release)): 0 from 1 up, pi from -1 down. guess: an
+ * inline helper of the source (name and placement), written here for the one user */
+static inline f32 ClampedAcos(f32 x)
+{
+	if (!(x < 1.0f))
+		return 0.0f;
+
+	if (x <= -1.0f)
+		return 3.14159274f; /* 0x40490fdb */
+
+	return acosf(x);
+}
+
 /* @socom-skeleton stub GetFractionalRotations__FPC6CPnt3DPfPf */
+/* release 0x1de4d0: deviating; each arc cosine is clamped (0 at 1 and above, pi at -1 and below, ClampedAcos) where the prototype called acosf directly; the flat length's sqrtf inline (compiler) */
 void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 {
 	/* 0x1dcde0: a direction as fractions of the look range: yaw = angle from -z over 90
@@ -63,7 +78,7 @@ void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 
 	if (dir->y == 0.0f)
 	{
-		yaw_angle = acosf(-dir->z);
+		yaw_angle = ClampedAcos(-dir->z);
 	}
 	else
 	{
@@ -72,7 +87,7 @@ void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 		if (flat < 0.01f)
 			pitch_angle = 1.5707964f;
 		else
-			pitch_angle = acosf(flat);
+			pitch_angle = ClampedAcos(flat);
 
 		u32 vertical = 1;
 
@@ -80,7 +95,7 @@ void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 			vertical = 0;
 
 		if (fabsf((f32)vertical) == 0.0f)
-			yaw_angle = acosf(-dir->z / flat);
+			yaw_angle = ClampedAcos(-dir->z / flat);
 		else
 			yaw_angle = 0.0f;
 	}

@@ -23,6 +23,7 @@
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton body __ct__10CLetterBoxFv */
+/* release 0x3dd500: deviating; source unchanged; SetTrans one slot further; the CLetterBox table 0x48bea0 (release) one slot larger */
 CLetterBox::CLetterBox()
 {
 	/* 0x3bd410: two untextured black bars (alpha 127, off), appended as children.
@@ -42,11 +43,15 @@ CLetterBox::CLetterBox()
 }
 
 /* @socom-skeleton body Draw__10CLetterBoxFPQ23zdb7CCamera */
+/* release 0x3dd480: deviating; each bar is drawn only while it is on (C2D::IsOn) */
 void CLetterBox::Draw(zdb::CCamera* camera)
 {
 	/* 0x3bd3c0: both bars through their virtual Draw */
-	m_bitmap[0].Draw(camera);
-	m_bitmap[1].Draw(camera);
+	if (m_bitmap[0].IsOn()) /* release: new test */
+		m_bitmap[0].Draw(camera);
+
+	if (m_bitmap[1].IsOn()) /* release: new test */
+		m_bitmap[1].Draw(camera);
 }
 
 /* @socom-skeleton body Tick__10CLetterBoxFf */

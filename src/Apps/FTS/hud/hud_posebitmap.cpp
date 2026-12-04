@@ -25,6 +25,7 @@
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__10PoseBitmapFv */
+/* release 0x3fa4e0: deviating; source unchanged; m_trans 4 bytes further (the 140-byte string before it) */
 PoseBitmap::PoseBitmap()
 {
 	/* 0x3d9790 */
@@ -39,6 +40,7 @@ PoseBitmap::PoseBitmap()
 }
 
 /* @socom-skeleton stub Init__10PoseBitmapFPQ23zdb6CWorld */
+/* release 0x3fa360: deviating; the word at 535,380 (was 382); "STAND" in capitals (0x47d658 (release)); cvt.w.s inline (compiler) */
 void PoseBitmap::Init(zdb::CWorld *world)
 {
 	/* 0x3d9610: the stance textures (unused by the draw), and the stance word as a child
@@ -48,18 +50,19 @@ void PoseBitmap::Init(zdb::CWorld *world)
 	m_posetex[1] = GetTextureByName(world, "stance_crouch.tif");
 	m_posetex[2] = GetTextureByName(world, "stance_prone.tif");
 	m_posx = 535.0f;
-	m_posy = 382.0f;
-	m_text.Load(0.680000008f /* 0x3f2e147b */, "stand", m_myfont, (s32)m_textposx, (s32)m_textposy);
+	m_posy = 380.0f; /* release: 380 (0x3fa3bc (release)); was 382 */
+	m_text.Load(0.680000008f /* 0x3f2e147b */, "STAND", m_myfont, (s32)m_textposx, (s32)m_textposy);
 	m_text.m_color = CHUD::m_hud_textcolor;
 	push_back(&m_text);
 	m_trans = 127.0f;
-	m_text.SetString("stand");
+	m_text.SetString("STAND");
 	m_text.m_pos.x = (s32)m_posx << 4;
 	m_text.m_pos.y = (s32)m_posy << 4;
 	SetTrans(128.0f);
 }
 
 /* @socom-skeleton stub Clear__10PoseBitmapFv */
+/* release 0x3fa300: deviating; source unchanged; ClearAndWipe through a slot one further */
 void PoseBitmap::Clear()
 {
 	/* 0x3d95b0: wipe the string, drop the children */
@@ -76,10 +79,11 @@ void PoseBitmap::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub Tick__10PoseBitmapFf */
+/* release 0x3fa0e0: deviating; the stance words in capitals ("STAND", "CROUCH", "PRONE": 0x47d658, 0x47d660, 0x47d668 (release)); cvt.w.s inline (compiler) */
 void PoseBitmap::Tick(float dT)
 {
-	/* 0x3d93a0: on a stance change of a local seal the word changes ("stand", "crouch",
-	 * "prone") at full alpha 127; otherwise it fades out at 64 alpha per second */
+	/* 0x3d93a0: on a stance change of a local seal the word changes ("STAND", "CROUCH",
+	 * "PRONE"; lower case in the prototype) at full alpha 127; otherwise it fades out at 64 alpha per second */
 	CZSealBody* seal = CHUD::GetHUDOwner();
 
 	if (seal == NULL)
@@ -97,13 +101,13 @@ void PoseBitmap::Tick(float dT)
 			switch ((u8)seal->m_desiredState)
 			{
 			case 0:
-				word = "stand";
+				word = "STAND";
 				break;
 			case 1:
-				word = "crouch";
+				word = "CROUCH";
 				break;
 			case 2:
-				word = "prone";
+				word = "PRONE";
 				break;
 			default:
 				break;

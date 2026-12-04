@@ -43,6 +43,7 @@ static float cur_camzoom = 1.0f;
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__16CZHudMissionCamsFv */
+/* release 0x405d00: deviating; source unchanged; the four 140-byte strings, the members after them 16 bytes further; the CZHudMissionCams table 0x48c450 (release) one slot larger */
 CZHudMissionCams::CZHudMissionCams()
 {
 	/* 0x404380 */
@@ -52,12 +53,14 @@ CZHudMissionCams::CZHudMissionCams()
 }
 
 /* @socom-skeleton stub __dt__16CZHudMissionCamsFv */
+/* release 0x405c40: deviating; source unchanged; the 140-byte strings, the members moved */
 CZHudMissionCams::~CZHudMissionCams()
 {
 	/* 0x4042c0: member and base destruction only */
 }
 
 /* @socom-skeleton stub Init__16CZHudMissionCamsFv */
+/* release 0x405af0: deviating; source unchanged; the members after the strings 16 bytes further */
 void CZHudMissionCams::Init()
 {
 	/* 0x404170: the objective name, three description lines, the cross bitmap
@@ -79,6 +82,7 @@ void CZHudMissionCams::Init()
 }
 
 /* @socom-skeleton stub UnInit__16CZHudMissionCamsFv */
+/* release 0x405a70: deviating; source unchanged; the members after the strings 16 bytes further */
 void CZHudMissionCams::UnInit()
 {
 	/* 0x4040f0 (CHUD::ReInit_Uninit): the texts are wiped */
@@ -90,6 +94,7 @@ void CZHudMissionCams::UnInit()
 }
 
 /* @socom-skeleton stub HudTick__16CZHudMissionCamsFP4CPadf */
+/* release 0x405890: deviating; SELECT or CROSS skip on their release (KEY_RISING; was KEY_FALLING); after the texts come on, the camera's regions are refreshed (CAppCamera::UpdateRegions, zCamera, 0x405a40 (release)); the HUD's letterbox moved */
 void CZHudMissionCams::HudTick(CPad *pad, float dT)
 {
 	/* 0x403f20: while a mission camera plays: SELECT or state 9 falling skips it (three
@@ -104,7 +109,7 @@ void CZHudMissionCams::HudTick(CPad *pad, float dT)
 	CSealCtrl* control = seal != NULL ? static_cast<CSealCtrl*>(seal->m_control) : NULL;
 	bool input = control != NULL && control->m_input_enabled;
 
-	if ((pad->m_state[1] == KEY_FALLING || pad->m_state[9] == KEY_FALLING) && input)
+	if ((pad->m_state[1] == KEY_RISING || pad->m_state[9] == KEY_RISING) && input) /* release: KEY_RISING (was KEY_FALLING) */
 	{
 		if (m_animhandle != NULL)
 			m_animhandle->Stop();
@@ -139,9 +144,12 @@ void CZHudMissionCams::HudTick(CPad *pad, float dT)
 		m_crosstext.On();
 		m_crossbitmap.On();
 	}
+
+	appCamera->UpdateRegions(); /* release: new (0x405a40 (release)), each tick the camera plays */
 }
 
 /* @socom-skeleton stub CleanupCamera__16CZHudMissionCamsFP4CPad */
+/* release 0x405680: deviating; the pad is no longer flushed here: the player's controller clears its pad buttons instead (CSealCtrl::ClearPadButtons, name: the user's decision, row 149; zSeal's new 0x28faa0 (release): the call waits); the heartbeat flag's bit moved (zSeal's CZKit); members moved */
 void CZHudMissionCams::CleanupCamera(CPad *pad)
 {
 	/* 0x403d10 (HudTick, once the camera's animation has ended): texts off, the camera's
@@ -197,6 +205,11 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 	if (kit != NULL)
 		kit->m_heartbeat_enabled = 1;
 
+	/* release: `CZSealBody* player = ftsGetPlayer(); if (player != NULL && player->m_control
+	   != NULL) player->m_control->ClearPadButtons();` (0x405824 (release)): the pad of the
+	   player's controller flushed and CROSS, SQUARE, TRIANGLE, CIRCLE set up. zSeal has not
+	   written ClearPadButtons yet: the call waits; meanwhile the caller's pad is flushed as the
+	   prototype did */
 	if (pad != NULL)
 		pad->Flush();
 
@@ -210,6 +223,7 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 }
 
 /* @socom-skeleton stub Draw__16CZHudMissionCamsFPQ23zdb7CCamera */
+/* release 0x4055c0: deviating; source unchanged; the members after the strings 16 bytes further */
 void CZHudMissionCams::Draw(zdb::CCamera *camera)
 {
 	/* 0x403c50: the texts and cross while a camera plays */
@@ -237,6 +251,7 @@ void CZHudMissionCams::PlayCamera(const char *identifier)
 }
 
 /* @socom-skeleton stub PlayCamera__16CZHudMissionCamsFP11CMissionCamb */
+/* release 0x4051b0: deviating; no menu-state test (the orders menu no longer blocks a camera); the animation is refreshed (CZAnim::Refresh(false)) before it starts, and m_currentcam set only once it runs; the camera's title at y 35 (m_pos.y 560; was 20, 320); the heartbeat flag's bit moved (zSeal's CZKit); cvt.w.s inline */
 void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 {
 	/* 0x403830 (also CZObjectiveList::SelectObjective): unless one plays or the command
@@ -251,22 +266,19 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 	if (cam == NULL || m_currentcam != NULL)
 		return;
 
-	CZSealBody* owner = CHUD::GetHUDOwner();
-	CSealCtrl* ctrl = static_cast<CSealCtrl*>(owner->m_control);
-
-	if (ctrl->GetMenuState() == stateOrders)
-		return;
-
+	/* the release has no GetMenuState() == stateOrders test */
 	m_pause_for_frame = 0;
-	m_currentcam = cam;
 
 	if (cam->m_anim == NULL)
 		return;
 
+	cam->m_anim->Refresh(false); /* release: new (0x405204 (release)) */
 	m_animhandle = cam->m_anim->ActivateArg(0, 0);
 
 	if (m_animhandle == NULL)
 		return;
+
+	m_currentcam = cam; /* release: set here, once the animation runs (was before the anim test) */
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MISSIONCAM: play %s (%s)", cam->m_identifier, cam->m_description[0] != NULL ? cam->m_description[0] : "");
@@ -288,7 +300,7 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 	m_letterboxobjectivename.Load(0.800000012f /* 0x3f4ccccd */, cam->m_name, theHUD->m_myfont, 20, 20);
 	m_letterboxobjectivename.UpdatePos();
 	m_letterboxobjectivename.m_pos.x = (s32)(320.0f - m_letterboxobjectivename.m_length / 2.0f) << 4;
-	m_letterboxobjectivename.m_pos.y = 320; /* ELF: 320 = 20 << 4 */
+	m_letterboxobjectivename.m_pos.y = 560; /* release: 560 = 35 << 4 (was 320 = 20 << 4) */
 	m_letterboxobjectivename.UpdatePos();
 	m_letterboxobjectivename.Off();
 	m_letterboxobjectivename.m_color.x = 80.0f;
@@ -324,6 +336,8 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 		appCamera->SetZoom(1.0f);
 	}
 
+	CZSealBody* owner = CHUD::GetHUDOwner(); /* release: fetched here (0x40547c (release)) */
+	CSealCtrl* ctrl = static_cast<CSealCtrl*>(owner->m_control);
 	CZKit* kit = &owner->m_kit;
 
 	if (kit != NULL && lens && cur_zoomstate == ZOOMSTATE::ZOOMSTATE_UNKNOWN && zdb::CWorld::m_world->m_night_mission)

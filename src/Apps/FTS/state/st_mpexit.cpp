@@ -289,11 +289,13 @@ void SetStatLbUiVar(bool seals, const char *name, CSealStats &(CZSealBody::*stat
 
 /* @socom-skeleton stub TickMpStats__23@unnamed@st_mpexit_cpp@Fv */
 /* release 0x3fc170: deviating; then the two team-total rows (SetFinalTeamTotalsUiVar, moved from SetMpStatUiVars); no longer called by CMPExitState::Tick */
-namespace {
+/* port: outside the unnamed namespace - the release calls it from zanim_menu.cpp
+ * (OnUpdateMpFinalStatsUiVars 0x1d7498 (release)) though its symbol is this unit's unnamed
+ * namespace's (Metrowerks links it; GCC cannot reach another unit's unnamed namespace) */
 void TickMpStats()
 {
-	/* 0x3fc170 (release): its caller is zAnim's new 0x1d7490 (release), not written yet; in
-	 * the port nothing calls it until then (CMPExitState::Tick no longer does) */
+	/* 0x3fc170 (release): its caller is zAnim's new 0x1d7490 (release) (CMPExitState::Tick
+	 * no longer calls it) */
 	/* 0x3dd3c0 (CMPExitState::Tick, every frame): the game's MVP (highest MVP score, then the
 	 * name later in order) and their six game stats. ELF quirk kept: the first list entry is
 	 * the first candidate without a seal test, and the MVP is used without one (0x3dd45c,
@@ -327,7 +329,6 @@ void TickMpStats()
 	theUIVarManager.Add("MvpLbContents", NULL, UIVL_TEMPORARY)->Set(&rdr);
 	SetFinalTeamTotalsUiVar(true, "GameSealsTotLbContents"); /* 0x3fc32c (release) */
 	SetFinalTeamTotalsUiVar(false, "GameTerrsTotLbContents");
-}
 }
 
 /* @socom-skeleton stub __ct__12CMPExitStateFv */

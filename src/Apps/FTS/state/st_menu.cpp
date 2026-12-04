@@ -637,17 +637,19 @@ unsigned char CMenuState::RunEventAnim(const char *name, const char *argument)
 }
 
 /* @socom-skeleton stub HaltBackgroundMPEG__10CMenuStateFv */
-void CMenuState::HaltBackgroundMPEG()
+bool CMenuState::HaltBackgroundMPEG()
 {
-	/* 0x3788b0: tail-calls the menu's */
-	m_menu->HaltBackgroundMPEG();
+	/* 0x3788b0: tail-calls the menu's, its answer passed on (the release's UISetMission reads
+	 * it) */
+	return m_menu->HaltBackgroundMPEG();
 }
 
 /* @socom-skeleton stub RestartBackgroundMPEG__10CMenuStateFv */
-void CMenuState::RestartBackgroundMPEG()
+void CMenuState::RestartBackgroundMPEG(const char *name)
 {
-	/* 0x3788a0: tail-calls the menu's. port: compile only (zUI): CGameMenu::RestartBackgroundMPEG
-	 * takes a movie name in the release; this tail call (0x395000 (release)) passes its own a1
-	 * through, its callers 0 or a name (zanim_menu.cpp, 0x1d2dd8 (release)): NULL here */
-	m_menu->RestartBackgroundMPEG(NULL);
+	/* 0x3788a0: tail-calls the menu's. CGameMenu::RestartBackgroundMPEG takes a movie name in
+	 * the release; this tail call (0x395000 (release)) passes its own a1 through: its callers
+	 * give NULL (the same movie) or a name (zanim_menu.cpp's UIBackgroundMPEG, 0x1d2dd8
+	 * (release)) */
+	m_menu->RestartBackgroundMPEG(name);
 }

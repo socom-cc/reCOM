@@ -210,7 +210,7 @@ public:
 	void MakeNextButtonActive(bool sound); /* release: the new argument says whether the selection sound plays (0x39de90 (release)) */
 	void MakePrevButtonActive(bool sound); /* release: the same (0x39db10 (release)) */
 	void MakeButtonActive(const char *);
-	void HaltBackgroundMPEG();
+	bool HaltBackgroundMPEG(); /* port: bool - 0x381790 answers whether it ended a running movie (UISetMission reads it in the release, 0x1d6210 (release)) */
 	void RestartBackgroundMPEG(const char *name); /* release: a new movie name (NULL: the same movie) (0x39d7a0 (release)) */
 	void TickMPEG();
 	void PrepModels(const CGameDlgDesign &);

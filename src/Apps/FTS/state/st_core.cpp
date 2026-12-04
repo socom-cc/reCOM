@@ -434,7 +434,7 @@ bool CCoreState::Init()
 }
 
 /* @socom-skeleton body Tick__10CCoreStateFf */
-/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new CMission::EndMission); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the score pop-ups' Draw waits for Apps/FTS/hud; oddeven's guard init$2782 0x4756e4 removed (the release's is 0x48d2fc, no map row) */
+/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new CMission::EndMission); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the help pop-ups drawn (hudGetHudPopups()->Draw, Apps/FTS/hud); oddeven's guard init$2782 0x4756e4 removed (the release's is 0x48d2fc, no map row) */
 /* @socom-skeleton body Tick__10CCoreStateFf */
 
 #ifdef SOCOM_PORT
@@ -577,9 +577,7 @@ bool CCoreState::Tick(f32 dT)
 
 		hud->m_FlashFXVector.Draw(camera);
 		hud->m_pausetest.Draw(camera); /* virtual in the ELF (vptr +12 of m_pausetest, slot 1) */
-		/* 0x17c5e0 (release): then the score pop-ups draw (Draw, the same slot, of the object
-		 * 0x421550 (release) returns: guess hudGetHudPopups, new-function-names-2.md row 252,
-		 * Apps/FTS/hud, not written yet): the call waits */
+		hudGetHudPopups()->Draw(camera); /* 0x17c5e0 (release): the help pop-ups (Apps/FTS/hud's 0x421550 (release); guess: the name) */
 		zVid_ZTestOn();
 	}
 	else

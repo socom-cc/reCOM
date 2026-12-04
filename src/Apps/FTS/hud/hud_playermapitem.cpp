@@ -48,7 +48,8 @@ class BLIP_COLOR;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub _blips */
-static BLIP_COLOR _blips[9] = {{{82.0f, 205.0f, 205.0f}, {82.0f, 205.0f, 205.0f}}, {{0.0f, 0.0f, 150.0f}, {0.0f, 0.0f, 150.0f}}, {{0.0f, 120.0f, 120.0f}, {0.0f, 120.0f, 120.0f}}, {{90.0f, 15.0f, 90.0f}, {90.0f, 15.0f, 90.0f}}, {{50.0f, 0.0f, 0.0f}, {50.0f, 0.0f, 0.0f}}, {{150.0f, 0.0f, 0.0f}, {150.0f, 0.0f, 0.0f}}, {{62.0f, 155.0f, 155.0f}, {62.0f, 155.0f, 155.0f}}, {{110.0f, 70.0f, 110.0f}, {110.0f, 110.0f, 110.0f}}, {{10.0f, 10.0f, 10.0f}, {10.0f, 10.0f, 10.0f}}};
+/* release 0x47d6d0: deviating; const: moved from .data (0x43bae0) to .rodata, the same 216 bytes of colours */
+static const BLIP_COLOR _blips[9] = {{{82.0f, 205.0f, 205.0f}, {82.0f, 205.0f, 205.0f}}, {{0.0f, 0.0f, 150.0f}, {0.0f, 0.0f, 150.0f}}, {{0.0f, 120.0f, 120.0f}, {0.0f, 120.0f, 120.0f}}, {{90.0f, 15.0f, 90.0f}, {90.0f, 15.0f, 90.0f}}, {{50.0f, 0.0f, 0.0f}, {50.0f, 0.0f, 0.0f}}, {{150.0f, 0.0f, 0.0f}, {150.0f, 0.0f, 0.0f}}, {{62.0f, 155.0f, 155.0f}, {62.0f, 155.0f, 155.0f}}, {{110.0f, 70.0f, 110.0f}, {110.0f, 110.0f, 110.0f}}, {{10.0f, 10.0f, 10.0f}, {10.0f, 10.0f, 10.0f}}};
 
 /* @socom-skeleton stub m_conetex__15CZPlayerMapItem */
 zdb::CTexture *CZPlayerMapItem::m_conetex;
@@ -63,9 +64,11 @@ zdb::CTexture *CZPlayerMapItem::m_deadbliptex;
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub m_ablestring__15CZPlayerMapItem */
+/* release 0x57e5e0: deviating; source unchanged; a 140-byte C2DString (its record @2527 0x57e670 follows it) */
 C2DString CZPlayerMapItem::m_ablestring;
 
 /* @socom-skeleton stub m_bravostring__15CZPlayerMapItem */
+/* release 0x57e680: deviating; source unchanged; a 140-byte C2DString */
 C2DString CZPlayerMapItem::m_bravostring;
 
 /* @socom-skeleton stub InitStaticItems__15CZPlayerMapItemFv */
@@ -91,6 +94,7 @@ void CZPlayerMapItem::UnInitStaticItems()
 }
 
 /* @socom-skeleton stub __ct__15CZPlayerMapItemFP7CEntity */
+/* release 0x3fb5b0: deviating; source unchanged; the 140-byte name string, the table and type descriptors of the release */
 CZPlayerMapItem::CZPlayerMapItem(CEntity *entity)
 {
 	/* 0x3dc850: alive, the cone and live-blip textures (copied into the clipped fans,
@@ -245,6 +249,7 @@ unsigned int CZPlayerMapItem::GetBlipID(CZSealBody *viewer)
 }
 
 /* @socom-skeleton stub TickSealCone__15CZPlayerMapItemFP11CZNewHudMap */
+/* release 0x3fabe0: deviating; source unchanged; the seal's position read inline from CEntity::m_posW (zEntity; was the virtual GetPosW); the seal's members moved (zSeal); the same calls and comparisons */
 void CZPlayerMapItem::TickSealCone(CZNewHudMap *map)
 {
 	/* 0x3dbe70: only team-mates of the viewer on a visible AI map are shown; a seal that just
@@ -353,6 +358,7 @@ void CZPlayerMapItem::TickSealCone(CZNewHudMap *map)
 }
 
 /* @socom-skeleton stub SetViewCone__15CZPlayerMapItemFP11CZNewHudMapPC6CPnt3DPC6CPnt3DUiff */
+/* release 0x3fa6c0: deviating; the cone 400 x zoom long (was 200); the hostage blip (7) 20 x 20 (half side 0.5 x 20, the literal 0x47b5d8; was 8), the others 8 x 8 as before; the blip is on only for the player's own seal (CSealCtrl::IsPlayer), off for the others; the colours from _blips (0x47d6d0 (release): moved to .rodata) */
 void CZPlayerMapItem::SetViewCone(CZNewHudMap *map, const CPnt3D *dir, const CPnt3D *pos, unsigned int blipId, float, float fovTAN)
 {
 	/* 0x3db9c0: a hidden blip that has faded out goes off. Else the cone (player seals only):
@@ -370,7 +376,7 @@ void CZPlayerMapItem::SetViewCone(CZNewHudMap *map, const CPnt3D *dir, const CPn
 	}
 
 	CZSealBody* seal = m_entity != NULL && m_entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody*>(m_entity) : NULL;
-	float fConeLen = 200.0f * map->GetZoomOut();
+	float fConeLen = 400.0f * map->GetZoomOut(); /* release: 400 (was 200) */
 	float CONEWID = fConeLen * fovTAN;
 	CPnt3D point[3];
 	point[0] = *pos;
@@ -403,7 +409,7 @@ void CZPlayerMapItem::SetViewCone(CZNewHudMap *map, const CPnt3D *dir, const CPn
 	{
 		zdb::CTexHandle* pHandle = theHUD->m_mapcompass.m_anchor_img[4];
 		pTex = pHandle != NULL ? pHandle->m_texture : NULL;
-		fBlipHalfSide = 8.0f;
+		fBlipHalfSide = 0.5f * 20.0f; /* release: 10 (was 8) */
 	}
 
 	float fLeftX = point[0].x - fBlipHalfSide;
@@ -411,7 +417,13 @@ void CZPlayerMapItem::SetViewCone(CZNewHudMap *map, const CPnt3D *dir, const CPn
 	float fTopY = map->CalcDrawPos(point[0].y - fBlipHalfSide);
 	float fBotY = map->CalcDrawPos(point[0].y + fBlipHalfSide);
 	m_blip.Load(fLeftX, fTopY, fLeftX, fBotY, fRightX, fBotY, fRightX, fTopY, pTex);
-	m_blip.On();
+
+	/* in the release only the player's own blip shows (0x3faa90 (release)) */
+	if (seal->m_control != NULL && static_cast<CSealCtrl*>(seal->m_control)->IsPlayer())
+		m_blip.On();
+	else
+		m_blip.Off();
+
 	m_cone.On();
 
 	/* port: _blips has nine rows; blip 9 (hidden, still fading) reads the row past it in the

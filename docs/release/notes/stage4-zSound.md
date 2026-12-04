@@ -164,7 +164,7 @@ Names brought to the user's decisions on 2026-12-04 (row 464).
 
 ## Other modules must follow
 
-- **gamez/zAnim**: the UI command 0x1d1840 (release) ("FadeAllSounds") calls `CSndInstance::FadeSounds`.
+- **gamez/zAnim**: the UI command 0x1d1840 (release) ("FadeAllSounds") calls `CSndInstance::FadeSounds`. Done (zAnim part C, 2026-12-04).
 - **gamez/zFTS**: CMission::Close calls `CSndInstance::CleanupInstances` (the map's caller).
 - Data map (settled by the coordinator): snd_StopSoundSystem is 0x302220 (release), 0x300d10 is the new
   command 80; the moved objects are paired; the vtables print 44 bytes (48 in the release); "LOOP"

@@ -97,6 +97,7 @@ static void BombPlace(CZNewHudMap *map, C2DBitmapPoly *graphic, const zdb::CNode
 }
 
 /* @socom-skeleton stub Tick__15CZMPBombMapItemFP11CZNewHudMapf */
+/* release 0x3e7520: deviating; source unchanged; the bomb node's flag byte 16 bytes further (+0xe9, was +0xd9: zNode's CNode) */
 bool CZMPBombMapItem::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3c6e90 (multiplayer, untested): the bomb icon on; in a network demolition game

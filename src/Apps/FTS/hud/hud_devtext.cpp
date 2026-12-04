@@ -69,18 +69,6 @@
  * @socom-artifact defines main socom:data:0x561e10
  * socom-owner-annotations end socom:work:source-segment-076 */
 
-#include "gamez/zVideo/zvid.h"
-#include "gamez/zSystem/zsys_bench.h" /* CBench (StatusLine) */
-#include "gamez/zGame/zgame.h" /* gopt, theGame */
-#include "gamez/zSeal/zseal.h" /* CSealCtrlAi counts, ai::visinfo / plot_tick */
-#include "gamez/zEntity/zentity.h"
-#include "gamez/zAI/zai.h" /* AiMaps */
-#include "gamez/zCamera/zcam.h" /* appCamera */
-#include "gamez/zInput/zinput.h" /* CInput::m_pads */
-#include "gamez/zNetwork/znet.h" /* theNetwork, theVoice */
-#include "gamez/zRender/zrender.h" /* numCharactersRendered */
-#include <math.h>
-#include <string.h>
 
 /* @socom-skeleton decl include */
 #include "gamez/zMath/zmath.h"
@@ -91,536 +79,138 @@
 class NetBandwidthInfo;
 /* @socom-skeleton end forward */
 
+/* In the release the whole unit is gone (StatusLine, DrawTaskLine, GetAssetReport and
+   __sinit_hud_devtext.cpp 0x470640, whose registrations @2519 0x561e30 and @2520 0x561e40 go with
+   it): only the prototype's fences stay, each with its removed mark */
+
 /* @socom-skeleton stub LineSpacing */
-static float LineSpacing = 13.0f;
+/* release: removed; LineSpacing 0x475568 (the status line's row spacing): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub LineBaseY */
-static float LineBaseY = 19.0f;
+/* release: removed; LineBaseY 0x47556c (the status line's first row): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub LineBaseX */
-static float LineBaseX = 6.0f;
+/* release: removed; LineBaseX 0x475570 (the status line's left edge): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub stayTime */
-static float stayTime = 2.0f;
+/* release: removed; stayTime 0x475574 (how long a peak stays): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub decTime */
-static float decTime = 0.032999999821186066f;
+/* release: removed; decTime 0x475578 (the peaks' decay): the unit is gone in the release (its functions removed, no reader left) */
 
-#ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
-std::__nInit std::__msl_ios_base_ninit;
+/* release: removed; __msl_ios_base_ninit__3std 0x476b7c (the unit's MSL iostream init object): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub __msl_ios_base_winit__3std */
-std::__wInit std::__msl_ios_base_winit;
-#endif
+/* release: removed; __msl_ios_base_winit__3std 0x476b80 (the unit's MSL iostream init object): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub _assetNum */
-unsigned int _assetNum;
+/* release: removed; _assetNum 0x476b84 (the asset report's count): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub _assetTotal */
-unsigned int _assetTotal;
+/* release: removed; _assetTotal 0x476b88 (the asset report's total): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub LineWidX */
-static float LineWidX;
+/* release: removed; LineWidX 0x476b8c (the task bars' x scale): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static CSTable MultiplayerMsgStrings;
+/* release: removed; MultiplayerMsgStrings 0x561e10 and its registration object @2338 0x561e00, with __sinit_hud_devtext.cpp's records @2519 0x561e30 and @2520 0x561e40: the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub _assetStrings */
-char _assetStrings[30][128];
+/* release: removed; _assetStrings 0x561e50 (the asset report's lines): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub TaskLineColor */
-CPnt4D TaskLineColor[4];
+/* release: removed; TaskLineColor 0x562d50 (the task bars' colours): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub maxTime */
-static float maxTime[30];
+/* release: removed; maxTime 0x562d90 (the task peaks): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub keepTime */
-static float keepTime[30];
+/* release: removed; keepTime 0x562e10 (the task peaks' hold times): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub maxTimeX */
-static float maxTimeX[8];
+/* release: removed; maxTimeX 0x562e90 (the render peaks): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub keepTimeX */
-static float keepTimeX[8];
+/* release: removed; keepTimeX 0x562eb0 (the render peaks' hold times): the unit is gone in the release (its functions removed, no reader left) */
 
 /* @socom-skeleton stub GetAssetReport__4CHUDFv */
-void CHUD::GetAssetReport()
-{
-	/* 0x3db860 (CCoreState::Tick with gopt's first flag): empty in the ELF */
-}
-
-void Draw2DLine(CPnt4D *, CPnt4D *, CPnt4D *, CPnt4D *); /* c2dline.cpp 0x2fff40; no header declares it */
+/* release: removed; its only caller CCoreState::Tick drops the call (the asset report was empty) */
 
 /* @socom-skeleton stub DrawTaskLine__FiPfff */
-void DrawTaskLine(int line, float *cursor, float width, float mark)
-{
-	/* 0x3db5f0 (StatusLine's task report, debug only): on report line `line` (y = LineBaseY +
-	 * line x LineSpacing) a bar from the cursor `width` long (x scaled by LineWidX from
-	 * LineBaseX), a second from the cursor `mark` long, and a tick down at the bar's end, in
-	 * TaskLineColor[line % 3]; the cursor moves on by `width`. Line 1 first draws a full-height
-	 * divider at x LineBaseX + LineWidX in TaskLineColor[3]. As in the ELF the points' z / w
-	 * are left unset (CPnt4D() is empty); Draw2DLine reads only their x / y. */
-	CPnt4D from;
-	CPnt4D to;
-	CPnt4D colorFrom;
-	CPnt4D colorTo;
-
-	if (line == 1)
-	{
-		colorFrom = TaskLineColor[3];
-		colorTo = colorFrom;
-		from.x = LineBaseX + LineWidX;
-		from.y = 0.0f;
-		to.x = from.x;
-		to.y = 448.0f;
-		Draw2DLine(&from, &to, &colorFrom, &colorTo);
-	}
-
-	f32 y = LineBaseY + (f32)line * LineSpacing;
-	CPnt4D markEnd;
-	from.x = LineBaseX + LineWidX * *cursor;
-	from.y = y;
-	markEnd.x = LineBaseX + LineWidX * (*cursor + mark);
-	markEnd.y = y;
-	*cursor += width;
-	to.x = LineBaseX + LineWidX * *cursor;
-	to.y = from.y;
-	colorFrom = TaskLineColor[line % 3];
-	colorTo = colorFrom;
-	Draw2DLine(&from, &to, &colorFrom, &colorTo);
-	Draw2DLine(&from, &markEnd, &colorFrom, &colorTo);
-	from = to;
-	to.y += LineSpacing;
-	Draw2DLine(&from, &to, &colorFrom, &colorTo);
-}
-
-/* port: compile fix from zSystem's stage 4 (release): CBench and CSched_Manager::GetTask are
- * removed in the release, and so is this report (CHUD::StatusLine 0x3d9820, removed). Until
- * the HUD module is worked, the bench stamps and counters read as zero here and the task
- * report walks the scheduler itself (the prototype's GetTask, 0x2f4070). */
-static CSched_Task *StatusLineTask(u32 id)
-{
-	u32 index = 0;
-
-	for (CSched_Manager::iterator i = zTaskScheduler.begin(); i != zTaskScheduler.end(); ++i)
-	{
-		if (index == id)
-			return *i;
-
-		index++;
-	}
-
-	return NULL;
-}
-
-/* port: inline in the ELF (StatusLine's timing readouts): a CBench interval in hundredths of a
-   frame (3000 x the stamp difference, rounded by +0.5 and truncated) */
-static s32 BenchInterval(f32 from, f32 to)
-{
-	return (s32)(0.5f + 3000.0f * (to - from));
-}
-
-/* port: inline in the ELF (each task-report bar): the bar's peak `max` follows a larger value
-   at once and holds a smaller one for stayTime seconds of decTime steps */
-static void TaskPeak(f32 value, f32 *keep, f32 *max)
-{
-	if (!(*keep <= stayTime))
-		*keep = stayTime;
-
-	if (!(value < *max))
-	{
-		*max = value;
-		*keep = stayTime;
-	}
-	else if (*keep <= 0.0f)
-	{
-		*max = value;
-	}
-	else
-	{
-		*keep -= decTime;
-	}
-}
-
-extern "C" void NetGetBandwidthInfo(NetBandwidthInfo *); /* SCE-RT network library 0x418e80 (port/compat) */
+/* release: removed; its only caller StatusLine is gone */
 
 /* @socom-skeleton stub StatusLine__4CHUDFv */
-void CHUD::StatusLine()
-{
-	/* @socom-skeleton stub reportTime$2627 */
-	static float reportTime;
-	/* @socom-skeleton stub showTriCnt$2637 */
-	static unsigned char showTriCnt;
-	/* @socom-skeleton stub showTimers$2640 */
-	static unsigned char showTimers;
-	/* @socom-skeleton stub printTime$2650 */
-	static float printTime = 1.0f; /* 0x3d9b28: initialised to 1 on the first call */
-	/* @socom-skeleton stub accumRate$2653 */
-	static float accumRate;
-	/* @socom-skeleton stub avgRate$2656 */
-	static float avgRate;
-	/* @socom-skeleton stub numSamples$2659 */
-	static int numSamples;
-	/* @socom-skeleton stub numSecs$2662 */
-	static int numSecs;
-	/* @socom-skeleton stub accumPTTTime$2665 */
-	static float accumPTTTime;
-	/* @socom-skeleton stub avgPTTTime$2668 */
-	static int avgPTTTime;
-	/* @socom-skeleton stub nbi$2671 */
-	static NetBandwidthInfo nbi = {0};
-	/* @socom-skeleton stub fpsMax$2681 */
-	static int fpsMax;
-	/* @socom-skeleton stub fpsMin$2684 */
-	static int fpsMin = 120; /* 0x3d9e70 */
-	/* @socom-skeleton stub fpsCount$2687 */
-	static int fpsCount;
-	/* @socom-skeleton stub fpsSum$2690 */
-	static int fpsSum;
-	/* @socom-skeleton stub shadowTime$2751 */
-	static int shadowTime;
-	/* @socom-skeleton stub shadowRingTime$2752 */
-	static int shadowRingTime;
-	/* @socom-skeleton stub shadowNoRingTime$2753 */
-	static int shadowNoRingTime;
-	/* @socom-skeleton stub landmarkTime$2754 */
-	static int landmarkTime;
-	/* @socom-skeleton stub particleTime$2755 */
-	static int particleTime;
-	/* @socom-skeleton stub characterTime$2756 */
-	static int characterTime;
-	/* @socom-skeleton stub charCommonTime$2757 */
-	static int charCommonTime;
-	/* @socom-skeleton stub alphaTime$2758 */
-	static int alphaTime;
-	/* @socom-skeleton stub miscTime$2759 */
-	static int miscTime;
+/* release: removed; the debug status line (its only caller CCoreState::Tick drops it; NetGetBandwidthInfo has no caller left); its format strings @3161..@3205 (0x466410, 0x466440, 0x466480, 0x4664b0, 0x4664e0, 0x4664f8, 0x466500, 0x466520, 0x466538, 0x466548, 0x466560, 0x466580, 0x4665a0, 0x4665b8, 0x4665d0, 0x4665f0, 0x466608, 0x466610, 0x466628, 0x466630, 0x466648, 0x466658, 0x466668, 0x466680, 0x4666a0, 0x4666c0, 0x4666e0, 0x466700, 0x466718, 0x466730, 0x466750, 0x466768, 0x466778, 0x466790, 0x4667b0, 0x4667d0, 0x4667f0, 0x466810, 0x466830, 0x466850, 0x466870, 0x466890, 0x4668a8, 0x4668b8, 0x4668c8) gone */
 
-	/* 0x3d9820: the debug readouts. Every perf line goes off; then, by the gopt flags
-	 * (all off in the ELF's defaults), one report of up to 30 lines is printed at x 10 every
-	 * 13 px from y 20 and turned on: the status line (doStatusLine: position, frame rate,
-	 * push-to-talk, network bandwidth, frame timing), the small status (doStatusLineSmall:
-	 * fps, AI and entity counts, the player's target, awareness, position, velocity and map
-	 * cell, with ai::visinfo the AIs that see him), the asset report, the scheduler-task
-	 * report with timing bars (doTaskReport), the render report (doRenderReport) or the
-	 * frame rate alone (doFPS). */
-	char lines[30][128];
-	u32 count = 0;
+/* @socom-skeleton stub reportTime$2627 */
+/* release: removed; StatusLine's reportTime 0x476b90; its guard init$2628 0x476b94: the unit is gone in the release (its functions removed, no reader left) */
 
-	for (u32 i = 0; i < 30; i++)
-		m_perfstats[i].Off();
+/* @socom-skeleton stub showTriCnt$2637 */
+/* release: removed; StatusLine's showTriCnt 0x476b98; its guard init$2638 0x476b9c: the unit is gone in the release (its functions removed, no reader left) */
 
-	f32 rate = 1.0f / zVid.procTime;
+/* @socom-skeleton stub showTimers$2640 */
+/* release: removed; StatusLine's showTimers 0x476ba0; its guard init$2641 0x476ba4: the unit is gone in the release (its functions removed, no reader left) */
 
-	/* the frame's intervals from the CBench stamps (CCoreState::Tick), in 1/100 frame */
-	s32 preTime = BenchInterval(0.0f, 0.0f);
-	s32 dyTime = BenchInterval(0.0f, 0.0f);
-	s32 taskTime = BenchInterval(0.0f, 0.0f);
-	s32 camTime = BenchInterval(0.0f, 0.0f);
-	s32 postDITime = BenchInterval(0.0f, 0.0f);
-	s32 drawTime = BenchInterval(0.0f, 0.0f);
-	s32 hudTime = BenchInterval(0.0f, 0.0f);
-	s32 mapTime = BenchInterval(0.0f, 0.0f);
-	s32 compassTime = BenchInterval(0.0f, 0.0f);
-	s32 swapTime = 100 - (hudTime + (mapTime + (compassTime + (dyTime + drawTime))));
+/* @socom-skeleton stub printTime$2650 */
+/* release: removed; StatusLine's printTime 0x476ba8; its guard init$2651 0x476bac: the unit is gone in the release (its functions removed, no reader left) */
 
-	if (gopt.doStatusLine)
-	{
-		CPad *pad = CInput::m_pads[0];
+/* @socom-skeleton stub accumRate$2653 */
+/* release: removed; StatusLine's accumRate 0x476bb0; its guard init$2654 0x476bb4: the unit is gone in the release (its functions removed, no reader left) */
 
-		if (pad->GetTwoButtons(PAD_BUTTON::PAD_SELECT, PAD_BUTTON::PAD_SQUARE))
-			showTimers = !showTimers;
+/* @socom-skeleton stub avgRate$2656 */
+/* release: removed; StatusLine's avgRate 0x476bb8; its guard init$2657 0x476bbc: the unit is gone in the release (its functions removed, no reader left) */
 
-		if (pad->GetTwoButtons(PAD_BUTTON::PAD_SELECT, PAD_BUTTON::PAD_TRIANGLE))
-		{
-			showTriCnt = !showTriCnt; /* ELF: nothing is printed this frame */
-		}
-		else
-		{
-			if (appCamera->m_entity == NULL)
-				return; /* ELF: before any line is loaded */
+/* @socom-skeleton stub numSamples$2659 */
+/* release: removed; StatusLine's numSamples 0x476bc0; its guard init$2660 0x476bc4: the unit is gone in the release (its functions removed, no reader left) */
 
-			CPnt3D *pos = appCamera->m_entity->GetPosW();
+/* @socom-skeleton stub numSecs$2662 */
+/* release: removed; StatusLine's numSecs 0x476bc8; its guard init$2663 0x476bcc: the unit is gone in the release (its functions removed, no reader left) */
 
-			numSamples++;
-			accumRate += rate;
-			accumPTTTime += (f32)theVoice.m_timeTaken;
-			f32 now = zVid.runTime;
+/* @socom-skeleton stub accumPTTTime$2665 */
+/* release: removed; StatusLine's accumPTTTime 0x476bd0; its guard init$2666 0x476bd4: the unit is gone in the release (its functions removed, no reader left) */
 
-			if (!(now < printTime))
-			{
-				avgRate = accumRate / (f32)numSamples;
-				avgPTTTime = (s32)(accumPTTTime / (f32)numSamples);
-				numSamples = 0;
-				accumRate = 0.0f;
-				accumPTTTime = 0.0f;
-				printTime = 0.5f + now;
-				numSecs++;
+/* @socom-skeleton stub avgPTTTime$2668 */
+/* release: removed; StatusLine's avgPTTTime 0x476bd8; its guard init$2669 0x476bdc: the unit is gone in the release (its functions removed, no reader left) */
 
-				if (theNetwork.m_bNetwork)
-					NetGetBandwidthInfo(&nbi);
-			}
+/* @socom-skeleton stub nbi$2671 */
+/* release: removed; StatusLine's nbi 0x43bac0: the unit is gone in the release (its functions removed, no reader left) */
 
-			/* ELF quirk kept: the frame number is passed as a 64-bit value to the last %d
-			   (port: its low word) */
-			sprintf(lines[count++], "%d %d %d  %4.1f/%02d  PTT: %d FR:%d", (s32)pos->x, (s32)pos->y, (s32)pos->z, (double)avgRate,
-				zVid.frameRate, avgPTTTime, (s32)zVid.frameNumber);
+/* @socom-skeleton stub fpsMax$2681 */
+/* release: removed; StatusLine's fpsMax 0x476be0; its guard init$2682 0x476be4: the unit is gone in the release (its functions removed, no reader left) */
 
-			if (theNetwork.m_bNetwork)
-			{
-				sprintf(lines[count++], "Sec: %d (%5.1f) S: %6.1f (%6.1f) SB: %6.1f (%6.1f)", numSecs, (double)zVid.runTime,
-					(double)nbi.Sends.AverageRate, (double)nbi.Sends.MaxAverageRate, (double)nbi.SendBytes.AverageRate,
-					(double)nbi.SendBytes.MaxAverageRate);
-				sprintf(lines[count++], "R: %6.1f (%6.1f) RB: %6.1f (%6.1f)", (double)nbi.Recvs.AverageRate,
-					(double)nbi.Recvs.MaxAverageRate, (double)nbi.RecvBytes.AverageRate, (double)nbi.RecvBytes.MaxAverageRate);
-			}
+/* @socom-skeleton stub fpsMin$2684 */
+/* release: removed; StatusLine's fpsMin 0x476be8; its guard init$2685 0x476bec: the unit is gone in the release (its functions removed, no reader left) */
 
-			sprintf(lines[count++], "DY%02d 3D%02d 2D%02d SW%02d  MaxTick:%5.2f", dyTime, drawTime, hudTime + (mapTime + compassTime),
-				swapTime, (double)theGame.m_maxtick);
-			sprintf(lines[count++], "Node%04d/%04d Alpha%03d", 0u, 0u, 0u);
-		}
-	}
-	else if (gopt.doStatusLineSmall)
-	{
-		s32 fps = (s32)rate;
-		s32 avg = 0;
+/* @socom-skeleton stub fpsCount$2687 */
+/* release: removed; StatusLine's fpsCount 0x476bf0; its guard init$2688 0x476bf4: the unit is gone in the release (its functions removed, no reader left) */
 
-		if (CSealCtrlAi::aiActiveCount > 0)
-		{
-			if (fpsMax < fps)
-				fpsMax = fps;
-			else if (fps < fpsMin)
-				fpsMin = fps;
+/* @socom-skeleton stub fpsSum$2690 */
+/* release: removed; StatusLine's fpsSum 0x476bf8; its guard init$2691 0x476bfc: the unit is gone in the release (its functions removed, no reader left) */
 
-			fpsSum += fps;
-			fpsCount++;
-			avg = (s32)((f32)fpsSum / (f32)fpsCount);
-		}
+/* @socom-skeleton stub shadowTime$2751 */
+/* release: removed; StatusLine's shadowTime 0x476c00: the unit is gone in the release (its functions removed, no reader left) */
 
-		sprintf(lines[count++], "");
+/* @socom-skeleton stub shadowRingTime$2752 */
+/* release: removed; StatusLine's shadowRingTime 0x476c04: the unit is gone in the release (its functions removed, no reader left) */
 
-		/* the camera's entity is read unchecked, as the ELF (the status line runs in a mission,
-		 * where it is the player) */
-		CZSealBody *seal = appCamera->m_entity;
+/* @socom-skeleton stub shadowNoRingTime$2753 */
+/* release: removed; StatusLine's shadowNoRingTime 0x476c08: the unit is gone in the release (its functions removed, no reader left) */
 
-		{
-			CPnt3D *pos = seal->GetPosW();
-			CAiMapLoc here = seal->m_mapLocValid;
+/* @socom-skeleton stub landmarkTime$2754 */
+/* release: removed; StatusLine's landmarkTime 0x476c0c: the unit is gone in the release (its functions removed, no reader left) */
 
-			sprintf(lines[count++], "fps:%d %d %d %d ent=%d %d %d/%d", fpsMin, fps, fpsMax, avg, CSealCtrlAi::aiActiveCount,
-				CSealCtrlAi::aiSnoozingCount, CSealCtrlAi::aiSleepingCount, (s32)CEntity::m_list.size());
+/* @socom-skeleton stub particleTime$2755 */
+/* release: removed; StatusLine's particleTime 0x476c10: the unit is gone in the release (its functions removed, no reader left) */
 
-			/* the range to the first hostile seal on the target list */
-			s32 range = 0;
+/* @socom-skeleton stub characterTime$2756 */
+/* release: removed; StatusLine's characterTime 0x476c14: the unit is gone in the release (its functions removed, no reader left) */
 
-			for (CTargetList::iterator t = seal->m_targets.begin(); t != seal->m_targets.end(); ++t)
-			{
-				CEntity *ent = t->m_ent;
+/* @socom-skeleton stub charCommonTime$2757 */
+/* release: removed; StatusLine's charCommonTime 0x476c18: the unit is gone in the release (its functions removed, no reader left) */
 
-				if (ent != NULL && (s32)ent->m_type == 2 && !(seal->m_team & ent->m_team))
-				{
-					range = (s32)t->GetRange();
-					break;
-				}
-			}
+/* @socom-skeleton stub alphaTime$2758 */
+/* release: removed; StatusLine's alphaTime 0x476c1c: the unit is gone in the release (its functions removed, no reader left) */
 
-			CSealUnit *unit = static_cast<CSealCtrl *>(seal->m_control)->m_unit;
-			s32 event = (s32)sqrtf(seal->m_aiEvent->m_rangeSq); /* ELF: no NULL tests */
-			sprintf(lines[count++], "e=%d t=%d a=%d u=%d", event, range, seal->m_aware_counter, unit->GetAwareCounter());
-			sprintf(lines[count++], "pos=%d %d %d", (s32)pos->x, (s32)pos->y, (s32)pos->z);
-			sprintf(lines[count++], "vel=%d %d %d", (s32)seal->m_velW.x, (s32)seal->m_velW.y, (s32)seal->m_velW.z);
-			sprintf(lines[count++], "%d:%2d,%2d @ %.1f", here.m_mapid, here.x, here.y, (double)AiMaps.GetAltitude(here));
-
-			/* the cell the seal is really in when it differs from the last valid one (x and y
-			   compared, not the map) */
-			if (seal->m_mapLocValid.x != seal->m_mapLoc.x || seal->m_mapLocValid.y != seal->m_mapLoc.y)
-			{
-				char text[64];
-				CAiMapLoc real = seal->m_mapLoc;
-				sprintf(text, "true=%d:%2d,%2d @ %.1f", real.m_mapid, real.x, real.y, (double)AiMaps.GetAltitude(real));
-				strcat(lines[count - 1], text);
-			}
-
-			if (0) /* port: ai::visinfo is gone in the release, as is this function (CHUD::StatusLine); a compile fix */
-			{
-				/* the awake hostile AIs that hold the seal on their target list: a bar of their
-				   visibility of it (green when visible, as TaskLineColor) and a line each */
-				for (CTargetList::iterator t = seal->m_targets.begin(); t != seal->m_targets.end(); ++t)
-				{
-					CEntity *ent = t->m_ent;
-
-					if (ent == NULL || (s32)ent->m_type != 2)
-						continue;
-
-					if (ent->m_control == NULL || !static_cast<CSealCtrl *>(ent->m_control)->IsAi())
-						continue;
-
-					CTarget *seen = ent->m_targets.FindTarget(seal);
-					CSealCtrlAi *ai = static_cast<CSealCtrl *>(ent->m_control)->GetSealCtrlAi();
-
-					if (ai->m_sleeping || (ent->m_team & seal->m_team) || seen == NULL)
-						continue;
-
-					s32 colour = seen->m_visible ? 1 : 0;
-					CPnt4D from;
-					CPnt4D to;
-					CPnt4D colorFrom;
-					CPnt4D colorTo;
-					from.x = LineBaseX;
-					from.y = LineBaseY + (f32)count * LineSpacing;
-					from.z = 0.0f; /* port: the ELF leaves z / w as the stack had them */
-					from.w = 0.0f;
-					to.x = LineBaseX + LineWidX * seen->m_visibility;
-					to.y = from.y;
-					to.z = 0.0f;
-					to.w = 0.0f;
-					colorFrom = TaskLineColor[colour];
-					colorTo = colorFrom;
-					Draw2DLine(&from, &to, &colorFrom, &colorTo);
-					from = to;
-					to.y -= LineSpacing;
-					Draw2DLine(&from, &to, &colorFrom, &colorTo);
-
-					sprintf(lines[count++], "%-15s %c %6.1f %6.2f", ent->m_node->m_name, ai->m_snoozing ? 'Z' : 'A',
-						(double)(0.100000002f /* 0x3dcccccd */ * seen->GetRange()), (double)seen->m_visibility);
-				}
-			}
-		}
-
-		/* port: ai::plot_tick(rate, !m_pausetest.m_on) was here; the release removed it (an empty function) with this one */
-	}
-	else if (gopt.doAssetReport)
-	{
-		for (u32 i = 0; i < _assetNum; i++)
-			strcpy(lines[count++], _assetStrings[i]); /* ELF: not bounded by the 30 lines */
-
-		sprintf(lines[count++], "Total %d", _assetTotal);
-	}
-	else if (gopt.doTaskReport)
-	{
-		/* the scheduler's tasks grouped by priority: per group a bar of its run time (1/100
-		   frame, from the RCNT0 stamps) with its peak and a line; then the core tick's own
-		   intervals. ELF quirk kept: the walk goes 0, 2, 3, ... (task 1 is never reported). */
-		f32 cursor = 0.0f;
-		StatusLineTask(0);
-		CSched_Task *task = StatusLineTask(0);
-		f32 groupTime = 0.0f;
-		s32 groupCount = 0;
-		f32 priority = task->m_priority; /* ELF: GetTask(0) not NULL-tested */
-		char names[64];
-		strcpy(names, "");
-		sprintf(lines[count++], "          :%2d  %2d%s", preTime, 0, "/PreTasks/Reco/HUDDI");
-		u32 index = 1;
-		u32 peak = count;
-
-		while (task != NULL && count < 30)
-		{
-			if (strcmp(task->m_name, "NA") != 0)
-			{
-				if (priority != task->m_priority)
-				{
-					groupTime = 30.0f * groupTime;
-					s32 pct = (s32)(0.5f + 100.0f * groupTime);
-					TaskPeak(groupTime, &keepTime[peak], &maxTime[peak]);
-					DrawTaskLine(count, &cursor, groupTime, maxTime[peak]);
-					sprintf(lines[count++], "Pri %5.1f:%2d  %2d%s", (double)priority, pct, groupCount, names);
-					peak++;
-					priority = task->m_priority;
-					groupTime = 0.0f;
-					strcpy(names, "");
-					groupCount = 0;
-				}
-
-				groupTime += zSys.timerScale * (f32)(u32)(task->m_stopTime - task->m_startTime);
-				groupCount++;
-
-				if (strlen(names) < 40)
-				{
-					strcat(names, "/");
-					strncat(names, task->m_name, 12);
-				}
-			}
-
-			task = StatusLineTask(++index);
-		}
-
-		groupTime = 30.0f * groupTime;
-		s32 pct = (s32)(0.5f + 100.0f * groupTime);
-		TaskPeak(groupTime, &keepTimeX[0], &maxTimeX[0]);
-		DrawTaskLine(count, &cursor, groupTime, maxTimeX[0]);
-		sprintf(lines[count++], "Pri %5.1f:%2d  %2d%s", (double)priority, pct, groupCount, names);
-
-		static const char *const rows[3] = { "AppCamTick", "RndrCamUpdate", "hudPostDITick" };
-		const s32 rowTime[3] = { taskTime, camTime, postDITime };
-
-		for (u32 i = 0; i < 3; i++)
-		{
-			f32 value = 0.01f * (f32)rowTime[i];
-			TaskPeak(value, &keepTimeX[i + 1], &maxTimeX[i + 1]);
-			DrawTaskLine(count, &cursor, value, maxTimeX[i + 1]);
-			sprintf(lines[count++], "           :%2d  %2d%s", rowTime[i], 0, rows[i]);
-		}
-
-		static const char *const formats[4] = { "3D            %2d", "HUD Tick      %2d", "Map Tick      %2d", "Compass Tick  %2d" };
-		const s32 tickTime[4] = { drawTime, hudTime, mapTime, compassTime };
-
-		for (u32 i = 0; i < 4; i++)
-		{
-			f32 value = 0.01f * (f32)tickTime[i];
-			TaskPeak(value, &keepTimeX[i + 4], &maxTimeX[i + 4]);
-			DrawTaskLine(count, &cursor, value, maxTimeX[i + 4]);
-			sprintf(lines[count++], formats[i], tickTime[i]);
-		}
-
-		sprintf(lines[count++], "SWAP - %03d/%02d", (s32)rate, zVid.frameRate);
-	}
-	else if (gopt.doRenderReport)
-	{
-		/* CPipe::RenderWorld's stamps (CBench::drawTimeX), refreshed once a second */
-		if (!(zVid.runTime <= reportTime))
-		{
-			reportTime = 1.0f + zVid.runTime;
-			shadowTime = BenchInterval(0.0f, 0.0f);
-			shadowRingTime = BenchInterval(0.0f, 0.0f);
-			shadowNoRingTime = BenchInterval(0.0f, 0.0f);
-			landmarkTime = BenchInterval(0.0f, 0.0f);
-			particleTime = BenchInterval(0.0f, 0.0f);
-			characterTime = BenchInterval(0.0f, 0.0f);
-			charCommonTime = BenchInterval(0.0f, 0.0f);
-			alphaTime = BenchInterval(0.0f, 0.0f);
-			miscTime = drawTime - (alphaTime + (charCommonTime + (characterTime + (particleTime + (landmarkTime +
-				(shadowNoRingTime + (shadowTime + shadowRingTime))))))); /* ELF: the frame's 3D time */
-		}
-
-		sprintf(lines[count++], "%04d Nodes", 0u);
-		sprintf(lines[count++], "%04d ..w/visuals", 0u);
-		sprintf(lines[count++], "%04d ..w/clutter", 0u);
-		sprintf(lines[count++], "%04d ..w/alpha", 0u);
-		sprintf(lines[count++], "%04d Visuals", 0u);
-		sprintf(lines[count++], "%04d Alpha Visuals", 0u);
-		sprintf(lines[count++], "%02d Render Time - %02d FPS", drawTime, (s32)rate);
-		sprintf(lines[count++], "%02d ..Setup, shadow render", shadowTime);
-		sprintf(lines[count++], "%02d ..Rings w/shadows", shadowRingTime);
-		sprintf(lines[count++], "%02d ..Rings wo/shadows", shadowNoRingTime);
-		sprintf(lines[count++], "%02d ..Landmarks", landmarkTime);
-		sprintf(lines[count++], "%02d ..Particles(%d/%d %d/%d)", particleTime, 0u,
-			0u, 0u, 0u);
-		sprintf(lines[count++], "%02d ..Characters(%d)", characterTime, numCharactersRendered);
-		sprintf(lines[count++], "%02d ..Char Common", charCommonTime);
-		sprintf(lines[count++], "%02d ..Alpha", alphaTime);
-		sprintf(lines[count++], "%02d ..Misc", miscTime);
-	}
-	else if (gopt.doFPS)
-	{
-		sprintf(lines[count++], "%d", (s32)rate);
-	}
-
-	for (u32 i = 0; i < count && i < 30; i++)
-	{
-		m_perfstats[i].Load(0.9f, lines[i], m_myfont, 10, (s32)(i * 13) + 20);
-		m_perfstats[i].On();
-	}
-
-	(void)showTriCnt;
-}
+/* @socom-skeleton stub miscTime$2759 */
+/* release: removed; StatusLine's miscTime 0x476c20: the unit is gone in the release (its functions removed, no reader left) */

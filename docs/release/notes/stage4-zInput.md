@@ -129,7 +129,8 @@ Names brought to the user's decisions on 2026-12-04 (rows 66, 67).
   +8 = 1: 0x3c17b0, 0x3c184c, 0x3c18e8 (release)); the sensitivity and dead-zone tuners per stick
   are owed too. Done (zUI part B, stage4-zUI-b.md).
 - **gamez/zAnim**: UIStoreOptions' read of the inertia (zInput.md names it a GetAcceleration site;
-  the port source has no such call there).
+  the port source has no such call there). Done (zAnim part C, 2026-12-04: both commands share
+  UiApplyStickPreset, which writes STICK_INERTIA).
 - **gamez/zSeal**: CSealCtrl's OnMissionStart / OnMissionEnd stay virtual at +0x5c / +0x60;
   CZSealBody's layout (m_time_of_death, m_kit) as read by name here.
 

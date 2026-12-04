@@ -238,6 +238,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub FireStand__9AnimTypes */
+/* In the release the same static at 0x48cbb8 (InitializeAnimNames stores the type of "Fire stand" there, 0x2d9644 (release)); the data map has 0x4750a8 as unsure and 0x48cbb8 as new */
 short AnimTypes::FireStand = -1;
 
 /* @socom-skeleton stub FireCrouch__9AnimTypes */
@@ -577,10 +578,45 @@ short AnimTypes::DeathStandLarm01 = -1;
 short AnimTypes::PistolDeathStandLarm01 = -1;
 
 /* @socom-skeleton stub DeathStandChest03__9AnimTypes */
+/* In the release the same static at 0x48cd7c ("Death stand chest03"); the data map has 0x47526c as removed and 0x48cd7c as new */
 short AnimTypes::DeathStandChest03 = -1;
 
 /* @socom-skeleton stub PistolDeathStandChest03__9AnimTypes */
+/* In the release the same static at 0x48cd80 ("Pistol death stand chest03"); the data map has 0x475270 as removed and 0x48cd80 as new; eleven new types follow it */
 short AnimTypes::PistolDeathStandChest03 = -1;
+
+/* release 0x48cd84: new; the type of "Death buddy crouch01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::DeathBuddyCrouch01 = -1;
+
+/* release 0x48cd88: new; the type of "Death buddy prone01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::DeathBuddyProne01 = -1;
+
+/* release 0x48cd8c: new; the type of "Crouch flinch" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::CrouchFlinch = -1;
+
+/* release 0x48cd90: new; the type of "Prone flinch" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ProneFlinch = -1;
+
+/* release 0x48cd94: new; the type of "Flinch right arm" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::FlinchRightArm = -1;
+
+/* release 0x48cd98: new; the type of "Flinch left arm" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::FlinchLeftArm = -1;
+
+/* release 0x48cd9c: new; the type of "Flinch right leg" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::FlinchRightLeg = -1;
+
+/* release 0x48cda0: new; the type of "Flinch left leg" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::FlinchLeftLeg = -1;
+
+/* release 0x48cda4: new; the type of "Hit stomach01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::HitStomach01 = -1;
+
+/* release 0x48cda8: new; the type of "Hit shoulder" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::HitShoulder = -1;
+
+/* release 0x48cdac: new; the type of "Hit01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Hit01 = -1;
 
 /* @socom-skeleton stub Stab__9AnimTypes */
 short AnimTypes::Stab = -1;
@@ -610,7 +646,11 @@ short AnimTypes::ReceiveRestraints = -1;
 short AnimTypes::ApplyRestraints = -1;
 
 /* @socom-skeleton stub PistolApplyRestraints__9AnimTypes */
+/* release 0x48cdd4: deviating; the same static; the new GuardRestrainedDeath (0x48cdd8 (release)) follows it */
 short AnimTypes::PistolApplyRestraints = -1;
+
+/* release 0x48cdd8: new; the type of "Guard restrained death" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::GuardRestrainedDeath = -1;
 
 /* @socom-skeleton stub BuddyCarryStand__9AnimTypes */
 short AnimTypes::BuddyCarryStand = -1;
@@ -706,10 +746,41 @@ short AnimTypes::PistolLadderSlide = -1;
 short AnimTypes::LadderSlideLand = -1;
 
 /* @socom-skeleton stub PistolLadderSlideLand__9AnimTypes */
+/* release 0x48ce58: deviating; the same static; eight new types (0x48ce5c .. 0x48ce78 (release)) follow it */
 short AnimTypes::PistolLadderSlideLand = -1;
+
+/* New in the release at 0x48ce5c (inside the data map's PistolLadderSlideLand row): the type of "Surrender" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Surrender = -1;
+
+/* New in the release at 0x48ce60 (inside the data map's PistolLadderSlideLand row): the type of "Surrender loop" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SurrenderLoop = -1;
+
+/* New in the release at 0x48ce64 (inside the data map's PistolLadderSlideLand row): the type of "Cough" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Cough = -1;
+
+/* New in the release at 0x48ce68 (inside the data map's PistolLadderSlideLand row): the type of "Cough stagger" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::CoughStagger = -1;
+
+/* New in the release at 0x48ce6c (inside the data map's PistolLadderSlideLand row): the type of "Flashbang cower" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::FlashbangCower = -1;
+
+/* New in the release at 0x48ce70 (inside the data map's PistolLadderSlideLand row): the type of "Flashbang cower2" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::FlashbangCower2 = -1;
+
+/* New in the release at 0x48ce74 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::CrouchFlashbangCower = -1;
+
+/* New in the release at 0x48ce78 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower2" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::CrouchFlashbangCower2 = -1;
 
 /* @socom-skeleton stub m_defuse__7AnimSet */
 AnimSet* AnimSet::m_defuse;
+
+/* New in the release at 0x48e06c: the "Restrained anim set" (AnimSet::Load 0x2dec9c (release); read at 0x29d344,
+ * 0x29d4d4, 0x29d7c8 (release), zSeal). The data map pairs 0x48e06c with m_defuse and has 0x48e068 as a
+ * new seal_body.cpp object, but Load stores the "defusebomb anim set" at 0x48e068 (0x2dec74 (release)):
+ * 0x48e068 is m_defuse. guess: the name */
+AnimSet* AnimSet::m_restrained;
 
 /* @socom-skeleton stub numAnimTypes */
 static int numAnimTypes; /* 143 built-in types, then the new names animset.rdr adds */
@@ -1011,6 +1082,7 @@ AnimType FindAnimType(const char *name)
 }
 
 /* @socom-skeleton stub Load__7AnimSetFP5_zrdr */
+/* release 0x2dea60: deviating; the "Restrained anim set" is kept in the new static AnimSet::m_restrained (0x48e06c (release)), the defuse set in m_defuse (0x48e068 (release)); the new string 0x46de00 (release) */
 bool AnimSet::Load(_zrdr *rdr)
 {
 	/* 0x2ccad0: one animset.rdr entry. Each anim_set_anims entry maps an AnimType (by
@@ -1027,6 +1099,8 @@ bool AnimSet::Load(_zrdr *rdr)
 
 	if (strcmp(set->m_name.c_str(), "defusebomb anim set") == 0)
 		m_defuse = set;
+	else if (strcmp(set->m_name.c_str(), "Restrained anim set") == 0) /* 0x2dec88 (release) */
+		m_restrained = set;
 
 	set->m_animIDs.push_back(-1);
 	set->m_basetypes.push_back(AnimType::animTypeUndefined);
@@ -1260,9 +1334,12 @@ bool AnimSet::Load()
 }
 
 /* @socom-skeleton stub InitializeAnimNames__Fv */
+/* release 0x2d95c0: deviating; 177 name / type pairs (was 157): the 157 in the same order and strings, 20 new types with their new strings 0x46d8b0, 0x46d8d0, 0x46d8e8, 0x46d8f8, 0x46d910, 0x46d920, 0x46d930, 0x46d940, 0x46d950, 0x46d9b0, 0x46dd00 (release) and others; FireStand at 0x48cbb8, DeathStandChest03 / PistolDeathStandChest03 at 0x48cd7c / 0x48cd80 (release) */
 void InitializeAnimNames()
 {
-	/* 0x2c7ef0 (FindAnimType inlined at each line); generated from the ELF's 157 name/static pairs */
+	/* 0x2c7ef0 (FindAnimType inlined at each line); generated from the ELF's 157 name/static pairs;
+	 * the release's 177 pairs (0x2d95c0 (release)): the 157 in the same order and strings, and 20 new
+	 * types (marked) */
 	AnimTypes::FireStand = (short)FindAnimType("Fire stand");
 	AnimTypes::FireCrouch = (short)FindAnimType("Fire crouch");
 	AnimTypes::FireProne = (short)FindAnimType("Fire prone");
@@ -1339,7 +1416,7 @@ void InitializeAnimNames()
 	AnimTypes::ProneTurn = (short)FindAnimType("Prone turn");
 	AnimTypes::PistolProneTurn = (short)FindAnimType("Pistol prone turn");
 	AnimTypes::MovingRifle2Pistol = (short)FindAnimType("Moving rifle -> Pistol");
-	/* ELF quirk kept: the same string as MovingRifle2Pistol (0x456310) */
+	/* ELF quirk kept: the same string as MovingRifle2Pistol (0x456310; both executables) */
 	AnimTypes::MovingPistol2Rifle = (short)FindAnimType("Moving rifle -> Pistol");
 	AnimTypes::SwapRifle = (short)FindAnimType("Swap rifle");
 	AnimTypes::StepUp = (short)FindAnimType("Step up");
@@ -1379,17 +1456,29 @@ void InitializeAnimNames()
 	AnimTypes::PistolDeathStandLarm01 = (short)FindAnimType("Pistol death stand larm01");
 	AnimTypes::DeathStandChest03 = (short)FindAnimType("Death stand chest03");
 	AnimTypes::PistolDeathStandChest03 = (short)FindAnimType("Pistol death stand chest03");
+	AnimTypes::DeathBuddyCrouch01 = (short)FindAnimType("Death buddy crouch01"); /* release: new */
+	AnimTypes::DeathBuddyProne01 = (short)FindAnimType("Death buddy prone01"); /* release: new */
+	AnimTypes::CrouchFlinch = (short)FindAnimType("Crouch flinch"); /* release: new */
+	AnimTypes::ProneFlinch = (short)FindAnimType("Prone flinch"); /* release: new */
+	AnimTypes::FlinchRightArm = (short)FindAnimType("Flinch right arm"); /* release: new */
+	AnimTypes::FlinchLeftArm = (short)FindAnimType("Flinch left arm"); /* release: new */
+	AnimTypes::FlinchRightLeg = (short)FindAnimType("Flinch right leg"); /* release: new */
+	AnimTypes::FlinchLeftLeg = (short)FindAnimType("Flinch left leg"); /* release: new */
+	AnimTypes::HitStomach01 = (short)FindAnimType("Hit stomach01"); /* release: new */
+	AnimTypes::HitShoulder = (short)FindAnimType("Hit shoulder"); /* release: new */
+	AnimTypes::Hit01 = (short)FindAnimType("Hit01"); /* release: new */
 	AnimTypes::Stab = (short)FindAnimType("Stab");
 	AnimTypes::PistolStab = (short)FindAnimType("Pistol stab");
 	AnimTypes::Stabbed = (short)FindAnimType("Stabbed");
 	AnimTypes::CQB = (short)FindAnimType("CQB attack");
 	AnimTypes::PistolCQB = (short)FindAnimType("Pistol CQB attack");
-	/* ELF quirk kept: the same string as DeathStandHead01 (0x4565d0) */
+	/* ELF quirk kept: the same string as DeathStandHead01 (0x4565d0; both executables) */
 	AnimTypes::CQBVictimFallBackwards = (short)FindAnimType("Death stand head01");
 	AnimTypes::CQBVictimFallForwards = (short)FindAnimType("Death stand head03");
 	AnimTypes::ReceiveRestraints = (short)FindAnimType("Receive restraints");
 	AnimTypes::ApplyRestraints = (short)FindAnimType("Apply restraints");
 	AnimTypes::PistolApplyRestraints = (short)FindAnimType("Pistol apply restraints");
+	AnimTypes::GuardRestrainedDeath = (short)FindAnimType("Guard restrained death"); /* release: new */
 	AnimTypes::BuddyCarryStand = (short)FindAnimType("Buddycarry stand");
 	AnimTypes::PistolBuddyCarryStand = (short)FindAnimType("Pistol buddycarry stand");
 	AnimTypes::BuddyCarriedStand = (short)FindAnimType("Buddycarried stand");
@@ -1422,6 +1511,14 @@ void InitializeAnimNames()
 	AnimTypes::PistolLadderSlide = (short)FindAnimType("Pistol ladderslide");
 	AnimTypes::LadderSlideLand = (short)FindAnimType("Ladderslide land");
 	AnimTypes::PistolLadderSlideLand = (short)FindAnimType("Pistol ladderslide land");
+	AnimTypes::Surrender = (short)FindAnimType("Surrender"); /* release: new */
+	AnimTypes::SurrenderLoop = (short)FindAnimType("Surrender loop"); /* release: new */
+	AnimTypes::Cough = (short)FindAnimType("Cough"); /* release: new */
+	AnimTypes::CoughStagger = (short)FindAnimType("Cough stagger"); /* release: new */
+	AnimTypes::FlashbangCower = (short)FindAnimType("Flashbang cower"); /* release: new */
+	AnimTypes::FlashbangCower2 = (short)FindAnimType("Flashbang cower2"); /* release: new */
+	AnimTypes::CrouchFlashbangCower = (short)FindAnimType("Crouch flashbang cower"); /* release: new */
+	AnimTypes::CrouchFlashbangCower2 = (short)FindAnimType("Crouch flashbang cower2"); /* release: new */
 }
 
 /* @socom-skeleton stub BaseAnim__7AnimSetF8AnimType */
@@ -1488,6 +1585,7 @@ void CAnimsByFP::SetPistolAnim(AnimType rifle, AnimType pistol)
 }
 
 /* @socom-skeleton stub DefineFPAnims__7AnimSetFv */
+/* release 0x2d1f50: deviating; a new entry: ProneCover's pistol partner PistolProneCover, before StepUp's; the malloc line tag 1408 (was 1351); DeathStandChest03 / PistolDeathStandChest03 / FireStand read at 0x48cd7c / 0x48cd80 / 0x48cbb8 (release), the same statics as 0x47526c / 0x475270 / 0x4750a8 (the data map's removed, removed and unsure rows) */
 /* One DefineFPAnims step (inlined 133 times in 0x2c0970). port: no symbol; name guessed.
  * When the set has both anims, the rifle type's group records the partner in the given
  * field, and the partner's base type is the rifle type. */
@@ -1507,13 +1605,14 @@ static void DefineFPAnim(AnimSet *set, AnimType rifle, AnimType other, AnimType 
 
 void AnimSet::DefineFPAnims()
 {
-	/* 0x2c0970: a 300-group table (malloc, anim.cpp line 1351), then the pistol and FP
-	 * partners of the rifle anims; generated from the ELF's 133 entries */
+	/* 0x2c0970: a 300-group table (malloc, anim.cpp line 1351; 1408 in the release), then the pistol
+	 * and FP partners of the rifle anims; generated from the ELF's 133 entries (134 in the release:
+	 * ProneCover's pistol partner added) */
 	CAnimsByFP *groups = new CAnimsByFP;
 
 	if (groups != NULL)
 	{
-		groups->m_animgroups = (ANIMTYPE_GROUP *)zmalloc(300 * sizeof(ANIMTYPE_GROUP));
+		groups->m_animgroups = (ANIMTYPE_GROUP *)_malloc(300 * sizeof(ANIMTYPE_GROUP), "anim.cpp", 1408); /* prototype 1351 (zmalloc's __LINE__) */
 		groups->Clear();
 	}
 
@@ -1612,6 +1711,7 @@ void AnimSet::DefineFPAnims()
 	DefineFPAnim(this, (AnimType)AnimTypes::RifleReturnThrowGrenade, (AnimType)AnimTypes::PistolReturnThrowGrenade, &ANIMTYPE_GROUP::m_pistol_type);
 	DefineFPAnim(this, (AnimType)AnimTypes::ProneRStrafe, (AnimType)AnimTypes::PistolProneRStrafe, &ANIMTYPE_GROUP::m_pistol_type);
 	DefineFPAnim(this, (AnimType)AnimTypes::ProneLStrafe, (AnimType)AnimTypes::PistolProneLStrafe, &ANIMTYPE_GROUP::m_pistol_type);
+	DefineFPAnim(this, (AnimType)AnimTypes::ProneCover, (AnimType)AnimTypes::PistolProneCover, &ANIMTYPE_GROUP::m_pistol_type); /* release: new entry (0x2d6fc8 (release)) */
 	DefineFPAnim(this, (AnimType)AnimTypes::StepUp, (AnimType)AnimTypes::PistolStepUp, &ANIMTYPE_GROUP::m_pistol_type);
 	DefineFPAnim(this, (AnimType)AnimTypes::ClimbMedium, (AnimType)AnimTypes::PistolClimbMedium, &ANIMTYPE_GROUP::m_pistol_type);
 	DefineFPAnim(this, (AnimType)AnimTypes::ClimbOver, (AnimType)AnimTypes::PistolClimbOver, &ANIMTYPE_GROUP::m_pistol_type);

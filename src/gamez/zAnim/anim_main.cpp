@@ -106,13 +106,14 @@ static int _digit_ptr[5];
 static int _digit_val[5];
 
 /* @socom-skeleton body Open__10CZAnimMainFv */
+/* release 0x1c63a0: deviating; the ZAnim version 33 (was 30); the inline Close's line tag 1914 (was 1898) */
 void CZAnimMain::Open()
 {
 	/* 0x1c53b0 */
 	if (m_IsOpen)
 		Close(); /* the ELF inlines Unload and the rest of Close */
 
-	m_version = 0x1e;
+	m_version = 33; /* 0x1c6420 (release); prototype 0x1e */
 	m_gravity = -9.8000002f /* 0x411ccccd */;
 	m_Lod = 2; /* HIGH */
 	m_search_external_nodes = false;
@@ -145,13 +146,14 @@ void CZAnimMain::Open()
 }
 
 /* @socom-skeleton body Close__10CZAnimMainFv */
+/* release 0x1c6330: deviating; line tag 1914 (was 1898) */
 bool CZAnimMain::Close()
 {
 	bool unloaded = Unload();
 
 	if (_local_wildcard_str)
 	{
-		_free(_local_wildcard_str, "anim_main.cpp", 1898); /* 0x1c5360 */
+		_free(_local_wildcard_str, "anim_main.cpp", 1914); /* 0x1c5360; prototype 1898 */
 		_local_wildcard_str = NULL;
 	}
 
@@ -172,6 +174,7 @@ bool CZAnimMain::Close()
 }
 
 /* @socom-skeleton stub InvExp__10CZAnimMainFf */
+/* release 0x1c62e0: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) where the prototype called fptosi, so no frame */
 float CZAnimMain::InvExp(float x)
 {
 	/* 0x1c52e0: the table entry at 40 x, clamped to 0..40 */
@@ -225,6 +228,7 @@ __sFILE * CZAnimMain::OpenFile(const char *, const char *)
 }
 
 /* @socom-skeleton stub ActivateBegin__10CZAnimMainFP6CZAnim */
+/* release 0x1c6030: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::ActivateBegin(CZAnim *anim)
 {
 	/* 0x1c5030: the anim starts: each live sequence is armed - the activation-1 ones
@@ -633,6 +637,7 @@ CZAnim * CZAnimMain::GetAnim(const char *name, const char *setname)
 }
 
 /* @socom-skeleton stub GetAnimIndex__10CZAnimMainFP6CZAnimPiPi */
+/* release 0x1c52b0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 bool CZAnimMain::GetAnimIndex(CZAnim *anim, int *set_index, int *anim_index)
 {
 	/* 0x1c42b0: the anim's set and index in it; true when found. ELF quirk kept: a set index
@@ -672,6 +677,7 @@ CZAnimSet * CZAnimMain::GetAnimSet(const char *name)
 }
 
 /* @socom-skeleton stub NewSeq__10CZAnimMainFPCc */
+/* release 0x1c5130: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 _zsequence * CZAnimMain::NewSeq(const char *name)
 {
 	/* 0x1c4130: append an empty sequence (its 28-byte header) to the current anim's
@@ -710,6 +716,7 @@ void CZAnimMain::SeqSetState(int state)
 }
 
 /* @socom-skeleton stub SeqAppendCmd__10CZAnimMainFP14_zanim_cmd_hdr */
+/* release 0x1c4f20: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::SeqAppendCmd(_zanim_cmd_hdr *cmd)
 {
 	/* 0x1c3f20: copy a parsed command onto the end of the current anim's sequence data (a
@@ -732,6 +739,7 @@ void CZAnimMain::SeqAppendCmd(_zanim_cmd_hdr *cmd)
 }
 
 /* @socom-skeleton stub SeqTick__10CZAnimMainFf */
+/* release 0x1c4c80: deviating; the command loop goes on past a stopped (state 5) anim while CZAnim::Running() still holds; CZAnim's members from +0x1c 8 bytes on */
 void CZAnimMain::SeqTick(float dT)
 {
 	/* 0x1c3ca0: states 1 waiting, 2 starting, 3 restarting, 4 running, 5 done. A starting
@@ -779,7 +787,9 @@ void CZAnimMain::SeqTick(float dT)
 		if (left <= 0.0f && !reinterpret_cast<_zanim_cmd_hdr*>(m_CurSeq->cmd_pc)->timeless)
 			return;
 
-		if (m_CurAnim->m_state == 5 || m_CurAnim->m_paused)
+		/* 0x1c4ed4 (release): a stopped anim's sequence goes on while the anim still runs
+		 * (a particle source still on); the prototype stopped at state 5 alone */
+		if ((m_CurAnim->m_state == 5 && !m_CurAnim->Running()) || m_CurAnim->m_paused)
 			return;
 
 		bool done = CmdTick(&left);
@@ -798,6 +808,7 @@ void CZAnimMain::SeqTick(float dT)
 }
 
 /* @socom-skeleton stub SeqFirst__10CZAnimMainFv */
+/* release 0x1c4c70: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::SeqFirst()
 {
 	/* 0x1c3c90 */
@@ -812,6 +823,7 @@ void CZAnimMain::SeqNext()
 }
 
 /* @socom-skeleton stub SeqValid__10CZAnimMainFv */
+/* release 0x1c4c30: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 bool CZAnimMain::SeqValid()
 {
 	/* 0x1c3c50 */
@@ -833,6 +845,7 @@ bool CZAnimMain::SeqRunning()
 }
 
 /* @socom-skeleton stub ActivateSequence__10CZAnimMainFPCc */
+/* release 0x1c4a20: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::ActivateSequence(const char *name)
 {
 	/* 0x1c3a40: start the current anim's sequence of that name unless it runs already */
@@ -860,6 +873,7 @@ void CZAnimMain::ActivateSequence(const char *name)
 }
 
 /* @socom-skeleton stub StopSequence__10CZAnimMainFPCc */
+/* release 0x1c4870: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::StopSequence(const char *name)
 {
 	/* 0x1c3890: the current anim's running sequence of that name stops (state 5) */
@@ -890,6 +904,7 @@ void CZAnimMain::StopSequence(const char *name)
 }
 
 /* @socom-skeleton stub PauseSequence__10CZAnimMainFPCc */
+/* release 0x1c4760: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::PauseSequence(const char *name)
 {
 	/* 0x1c3780: the current anim's first running sequence of that name is paused */
@@ -916,6 +931,7 @@ void CZAnimMain::PauseSequence(const char *name)
 }
 
 /* @socom-skeleton stub ResumeSequence__10CZAnimMainFPCc */
+/* release 0x1c46a0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::ResumeSequence(const char *name)
 {
 	/* 0x1c36c0: the current anim's first sequence of that name is unpaused (running or not) */
@@ -942,6 +958,7 @@ void CZAnimMain::ResumeSequence(const char *name)
 }
 
 /* @socom-skeleton stub SequenceExists__10CZAnimMainFPCc */
+/* release 0x1c45e0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 unsigned char CZAnimMain::SequenceExists(const char *name)
 {
 	/* 0x1c3600: the current anim has a sequence of that name */
@@ -970,6 +987,7 @@ unsigned char CZAnimMain::SequenceExists(const char *name)
 }
 
 /* @socom-skeleton stub SequenceRunning__10CZAnimMainFPCc */
+/* release 0x1c44d0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 unsigned char CZAnimMain::SequenceRunning(const char *name)
 {
 	/* 0x1c34f0: a sequence of that name in the current anim is running */
@@ -1036,6 +1054,7 @@ bool CZAnimMain::GetNodeSearchScope(const char *name, int *scope)
 }
 
 /* @socom-skeleton stub GetDatabaseNode__10CZAnimMainFPCci */
+/* release 0x1c4210: deviating; source unchanged; zdb::CWorld's member at +0x6b8c is 16 bytes further (zNode's layout) */
 zdb::CNode * CZAnimMain::GetDatabaseNode(const char *name, int scope)
 {
 	/* 0x1c3230: scope 0 GLOBAL (all), 1 LOCAL, 2 MODEL, 3 WORLD, 4 MENU */
@@ -1111,6 +1130,7 @@ char * CZAnimNameTable::GetName(int index)
 }
 
 /* @socom-skeleton stub AddName__15CZAnimNameTableFPCc */
+/* release 0x1c3ea0: deviating; line tags 1493 / 1494 (were 1477 / 1478) */
 int CZAnimNameTable::AddName(const char *name)
 {
 	/* 0x1c2ec0: index of the name, added if new; entry 0 is always "NA" */
@@ -1119,8 +1139,8 @@ int CZAnimNameTable::AddName(const char *name)
 
 	if (m_count == 0)
 	{
-		m_name = static_cast<char**>(_realloc(m_name, sizeof(char*), "anim_main.cpp", 0x5c5));
-		m_name[m_count] = static_cast<char*>(_malloc(strlen("NA") + 1, "anim_main.cpp", 0x5c6));
+		m_name = static_cast<char**>(_realloc(m_name, sizeof(char*), "anim_main.cpp", 1493)); /* prototype 1477 */
+		m_name[m_count] = static_cast<char*>(_malloc(strlen("NA") + 1, "anim_main.cpp", 1494)); /* prototype 1478 */
 		strcpy(m_name[m_count], "NA");
 		m_count++;
 	}
@@ -1131,14 +1151,15 @@ int CZAnimNameTable::AddName(const char *name)
 			return i;
 	}
 
-	m_name = static_cast<char**>(_realloc(m_name, (m_count + 1) * sizeof(char*), "anim_main.cpp", 0x5c5));
-	m_name[m_count] = static_cast<char*>(_malloc(strlen(name) + 1, "anim_main.cpp", 0x5c6));
+	m_name = static_cast<char**>(_realloc(m_name, (m_count + 1) * sizeof(char*), "anim_main.cpp", 1493)); /* prototype 1477 */
+	m_name[m_count] = static_cast<char*>(_malloc(strlen(name) + 1, "anim_main.cpp", 1494)); /* prototype 1478 */
 	strcpy(m_name[m_count], name);
 	m_count++;
 	return m_count - 1;
 }
 
 /* @socom-skeleton stub Unload__15CZAnimNameTableFv */
+/* release 0x1c3e00: deviating; line tags 1511 / 1513 (were 1495 / 1497) */
 void CZAnimNameTable::Unload()
 {
 	/* 0x1c2e20 (port: re-read as the free loop of Load 0x1c2b20) */
@@ -1147,10 +1168,10 @@ void CZAnimNameTable::Unload()
 		for (int i = 0; i < (int)m_count; i++) /* signed, as DWARF's sint count (slt 0x1c2e7c) */
 		{
 			if (m_name[i] != NULL)
-				_free(m_name[i], "anim_main.cpp", 0x5d7);
+				_free(m_name[i], "anim_main.cpp", 1511); /* prototype 1495 */
 		}
 
-		_free(m_name, "anim_main.cpp", 0x5d9);
+		_free(m_name, "anim_main.cpp", 1513); /* prototype 1497 */
 	}
 
 	m_name = NULL;
@@ -1158,6 +1179,7 @@ void CZAnimNameTable::Unload()
 }
 
 /* @socom-skeleton stub Load__15CZAnimNameTableFRQ23zar4CZAR */
+/* release 0x1c3b40: deviating; line tags 1493 / 1494 / 1511 / 1513 (were 1477 / 1478 / 1495 / 1497); the key's children are an array (zArchive's CKeyRing; the loop's source unchanged) */
 bool CZAnimNameTable::Load(zar::CZAR &archive)
 {
 	/* 0x1c2b20: the names are the child keys of Name_Table (AddName inlined) */
@@ -1173,10 +1195,10 @@ bool CZAnimNameTable::Load(zar::CZAR &archive)
 		for (u32 i = 0; i < m_count; i++)
 		{
 			if (m_name[i] != NULL)
-				_free(m_name[i], "anim_main.cpp", 0x5d7);
+				_free(m_name[i], "anim_main.cpp", 1511); /* prototype 1495 */
 		}
 
-		_free(m_name, "anim_main.cpp", 0x5d9);
+		_free(m_name, "anim_main.cpp", 1513); /* prototype 1497 */
 	}
 
 	m_name = NULL;
@@ -1211,6 +1233,7 @@ char * CZAnimNameIndexTable::GetName(CZAnimSet *set, int index)
 }
 
 /* @socom-skeleton stub AddName__20CZAnimNameIndexTableFP9CZAnimSetPCc */
+/* release 0x1c39b0: deviating; line tag 1627 (was 1611) */
 int CZAnimNameIndexTable::AddName(CZAnimSet *set, const char *name)
 {
 	/* 0x1c2990: the local index of a set name (added to both tables if new); local
@@ -1223,7 +1246,7 @@ int CZAnimNameIndexTable::AddName(CZAnimSet *set, const char *name)
 	if (m_count == 0)
 	{
 		u16 na = set->AddName("NA");
-		m_index = static_cast<u16*>(_realloc(m_index, (m_count + 1) * sizeof(u16), "anim_main.cpp", 0x64b));
+		m_index = static_cast<u16*>(_realloc(m_index, (m_count + 1) * sizeof(u16), "anim_main.cpp", 1627)); /* prototype 1611 */
 		m_index[m_count++] = na;
 	}
 
@@ -1233,23 +1256,25 @@ int CZAnimNameIndexTable::AddName(CZAnimSet *set, const char *name)
 			return i;
 	}
 
-	m_index = static_cast<u16*>(_realloc(m_index, (m_count + 1) * sizeof(u16), "anim_main.cpp", 0x64b));
+	m_index = static_cast<u16*>(_realloc(m_index, (m_count + 1) * sizeof(u16), "anim_main.cpp", 1627)); /* prototype 1611 */
 	m_index[m_count++] = global;
 	return m_count - 1;
 }
 
 /* @socom-skeleton stub Unload__20CZAnimNameIndexTableFv */
+/* release 0x1c3970: deviating; line tag 1639 (was 1623) */
 void CZAnimNameIndexTable::Unload()
 {
 	/* 0x1c2950 */
 	if (m_index != NULL)
-		_free(m_index, "anim_main.cpp", 0x657);
+		_free(m_index, "anim_main.cpp", 1639); /* prototype 1623 */
 
 	m_index = NULL;
 	m_count = 0;
 }
 
 /* @socom-skeleton stub Load__20CZAnimNameIndexTableFRQ23zar4CZAR */
+/* release 0x1c38b0: deviating; line tags 1639 / 1672 (were 1623 / 1656) */
 bool CZAnimNameIndexTable::Load(zar::CZAR &archive)
 {
 	/* 0x1c2890 */
@@ -1260,11 +1285,11 @@ bool CZAnimNameIndexTable::Load(zar::CZAR &archive)
 	if (count > 0)
 	{
 		if (m_index != NULL)
-			_free(m_index, "anim_main.cpp", 0x657);
+			_free(m_index, "anim_main.cpp", 1639); /* prototype 1623 */
 
 		m_index = NULL;
 		m_count = 0;
-		m_index = static_cast<u16*>(_realloc(m_index, count * sizeof(u16), "anim_main.cpp", 0x678));
+		m_index = static_cast<u16*>(_realloc(m_index, count * sizeof(u16), "anim_main.cpp", 1672)); /* prototype 1656 */
 		archive.Fetch("Name_Index_Table", m_index, count * sizeof(u16));
 		m_count = count;
 	}
@@ -1360,6 +1385,7 @@ char * ZAnimWildcardNext()
 }
 
 /* @socom-skeleton stub ZAnimWildcardApply__FPCc */
+/* release 0x1c34e0: deviating; line tag 1883 (was 1867) */
 char * ZAnimWildcardApply(const char *str)
 {
 	/* 0x1c24c0: with wildcard digits running, a copy of the string (kept in
@@ -1386,7 +1412,7 @@ char * ZAnimWildcardApply(const char *str)
 	if (!found)
 		return out;
 
-	_local_wildcard_str = static_cast<char*>(_realloc(_local_wildcard_str, length + 1, "anim_main.cpp", 1867));
+	_local_wildcard_str = static_cast<char*>(_realloc(_local_wildcard_str, length + 1, "anim_main.cpp", 1883)); /* prototype 1867 */
 	strcpy(_local_wildcard_str, str);
 	out = _local_wildcard_str;
 

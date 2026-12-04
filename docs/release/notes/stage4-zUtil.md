@@ -105,6 +105,7 @@ Definitions and declarations deleted; the fences stay with their `release: remov
 - **gamez/zAnim** (`zanim_menu.cpp`): `UIRebootIOP` (0x1d1740 (release)) picks the mode from its
   string argument ("Singleplayer" 1, "Multiplayer" 2, "NetConfig" 3, "MainMenu" 4, else 1); the
   source passes 2. `UIMC_Changed` (0x1d36b0 (release), new) is `theMemCard.CheckCard(true)`.
+  Done (zAnim part C, 2026-12-04: `stage4-zAnim-c.md`).
 - **Apps/FTS/state** (`st_menu.cpp`): the IOP reboot handler (0x396330 (release)) calls
   `CMemCard::ReInit()` (0x39635c (release)).
 - The UI callers of Init / Uninit: CGameMenu::LoadFromDesign also calls them in the release

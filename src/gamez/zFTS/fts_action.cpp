@@ -471,7 +471,7 @@ void CNodeAction::OnActionDone(CZAnim *, void *data)
 }
 
 /* @socom-skeleton stub ExecuteAction__11CNodeActionFP10CZSealBodyUi */
-/* release 0x200de0: deviating; the seal's desired state is no longer cleared; the running copy gets OnActionDone (0x200f50 (release)) and the action as its end callback (the anim's +0x1c / +0x20 (release); the stores wait for zAnim's CZAnim layout) */
+/* release 0x200de0: deviating; the seal's desired state is no longer cleared; the running copy gets OnActionDone (0x200f50 (release)) and the action as its end callback (the anim's +0x1c / +0x20 (release)) */
 bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 {
 	/* 0x1fe850: not while the last copy runs. The anim of that index (the first when out of
@@ -500,8 +500,10 @@ bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 	if (m_handle == NULL)
 		return false;
 
-	/* 0x200eac (release): m_handle's end callback = OnActionDone, its user data = this; the
-	 * two members (+0x1c / +0x20 of the release's CZAnim) are not in zanim.h yet (zAnim) */
+	/* 0x200eac (release): m_handle's end callback = OnActionDone, its user data = this (CZAnim
+	 * +0x1c / +0x20 (release); CZAnim::State calls it when the running copy stops) */
+	m_handle->m_end_callback = OnActionDone;
+	m_handle->m_end_callback_data = this;
 
 	if (m_network_log && theNetwork.m_bNetwork && seal != NULL)
 	{

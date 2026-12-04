@@ -52,6 +52,21 @@ namespace {
 float g_fTimeInPauseMenu;
 }
 
+/* new in the release, 0x48d048 (release): the chosen line's blink timer (-1 idle): HandleSelectionInput sets 0
+   for an action with bFlash (0x3df5dc), HudTick counts it up and blinks the line from 0.1 to
+   0.3 s (0x3decec.. (release)). The data map counts it in hud_main.cpp's g_fElemsFadeInTime row
+   (0x48d044, 4..8 bytes). guess: the name; its initial -1 is the release's .sdata word
+   (0xbf800000 at 0x48d048 (release)) */
+namespace {
+float g_fSelectionBlinkTime = -1.0f;
+}
+
+/* release 0x48e910: new; set by the ABORT action (0x3df3dc), cleared by Clear (0x3dee44); while
+   set START no longer opens the menu (TickOffState 0x3de754 (release)). guess: the name */
+namespace {
+bool g_bAborted;
+}
+
 extern float hackPitchFactor; /* seal_control.cpp */
 extern unsigned char _AutoAim; /* seal_env.cpp */
 
@@ -59,6 +74,7 @@ extern unsigned char _AutoAim; /* seal_env.cpp */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton body __ct__11CZPauseTestFv */
+/* release 0x3df9d0: deviating; source unchanged; six selection strings of 140 bytes constructed (were five of 136), the members after them moved */
 CZPauseTest::CZPauseTest()
 {
 	/* 0x3bf5b0: the selections, background, then the (virtual) Off and the scalars */
@@ -79,6 +95,7 @@ CZPauseTest::CZPauseTest()
 }
 
 /* @socom-skeleton stub ClosePauseMenu__11CZPauseTestFv */
+/* release 0x3df820: deviating; source unchanged; the members moved (six strings of 140 bytes; theHUD's letterbox and the seal's kit further on), slots one further */
 void CZPauseTest::ClosePauseMenu()
 {
 	/* 0x3bf400: sounds resume, the face buttons are released, the old menu state and
@@ -122,13 +139,14 @@ void CZPauseTest::ClosePauseMenu()
 }
 
 /* @socom-skeleton body OpenPauseMenu__11CZPauseTestFv */
+/* release 0x3df610: deviating; the selections at alpha 60 (were 128), six of them recoloured; the select sound played at the end (0x3df7f8 (release)); the owner no longer tested for NULL */
 void CZPauseTest::OpenPauseMenu()
 {
 	/* 0x3bf210: rumble off, START held, sounds paused, the menu on over the letterbox
 	 * (the full-screen map back to the compass), the HUD off, the menu state
-	 * statePauseTestMenu, the player's lens effects off; the selections at full alpha */
+	 * statePauseTestMenu, the player's lens effects off; the selections at alpha 60 */
 	CZSealBody* owner = CHUD::GetHUDOwner();
-	CSealCtrl* control = owner != NULL ? static_cast<CSealCtrl*>(owner->m_control) : NULL;
+	CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control); /* release: no NULL test (0x3df62c (release)) */
 
 	control->StopRumbler();
 
@@ -152,12 +170,12 @@ void CZPauseTest::OpenPauseMenu()
 		owner->m_kit.Apply_LensEffects(false, NULL);
 
 	for (s32 i = 0; i < m_num_selections; i++)
-		m_selections[i].SetTrans(128.0f);
+		m_selections[i].SetTrans(60.0f); /* release: 60 (was 128) */
 
 	m_background.SetTrans(40.0f);
 	g_fTimeInPauseMenu = 0.0f;
 
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 6; i++) /* release: six */
 	{
 		m_selections[i].m_color.x = 86.0f;
 		m_selections[i].m_color.y = 63.0f;
@@ -165,19 +183,29 @@ void CZPauseTest::OpenPauseMenu()
 	}
 
 	m_curcolor = 1.0f;
+
+	if (m_selectsound != NULL) /* release: new (0x3df7e0 (release)) */
+		m_selectsound->PlaySound(NULL, 0xff);
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("HUD: pause menu open (%d selections)", (int)m_num_selections);
 #endif
 }
 
 /* @socom-skeleton stub HandleSelectionInput__11CZPauseTestFRC4CPad */
+/* release 0x3df2a0: deviating; six lines (the table 0x47bee0 (release) of 3-byte actions; @2591 0x464d00 gone): HELP toggles the HelpWindowsEnabled valve (hudToggleHelpWindows / hudHelpWindowsEnabled, "HELP: ON" 0x47c018 / "HELP: OFF" 0x47c028); AIM ASSIST ("AIM ASSIST: ON" / "OFF" 0x47c038, 0x47c050) also sets the "AutoAim" valve when it exists; the INVERT_PITCH_CONTROLLER valve is 1 while the pitch is inverted (hackPitchFactor <= 0; was its fptoui); ABORT sets g_bAborted; an action with bFlash starts the line's blink */
 void CZPauseTest::HandleSelectionInput(const CPad &pad)
 {
 	/* 0x3bef50: input 0 = pad state 9 rising, 1 = state 0 falling, 2 = state 3 or 2
-	 * falling; the table gives the action for the selection (abort, invert pitch,
-	 * replay, auto aim, or none) and whether the menu closes */
+	 * falling; the table gives the action for the selection (abort, invert pitch, help,
+	 * replay, aim assist, or none), whether the menu closes and whether the line blinks */
 	/* @socom-skeleton stub c_arrInputsToActions$2591 */
-	static const Action c_arrInputsToActions[5][3] = {{{(Selection)5, 1}, {(Selection)5, 1}, {(Selection)5, 0}}, {{(Selection)1, 1}, {(Selection)5, 1}, {(Selection)5, 0}}, {{(Selection)2, 0}, {(Selection)5, 1}, {(Selection)2, 0}}, {{(Selection)3, 1}, {(Selection)5, 1}, {(Selection)5, 0}}, {{(Selection)4, 0}, {(Selection)5, 1}, {(Selection)4, 0}}};
+	static const Action c_arrInputsToActions[6][3] = {
+		{{(Selection)6, 1, 1}, {(Selection)6, 1, 0}, {(Selection)6, 0, 0}},
+		{{(Selection)1, 1, 1}, {(Selection)6, 1, 0}, {(Selection)6, 0, 0}},
+		{{(Selection)2, 0, 1}, {(Selection)6, 1, 0}, {(Selection)2, 0, 1}},
+		{{(Selection)3, 0, 1}, {(Selection)6, 1, 0}, {(Selection)3, 0, 1}},
+		{{(Selection)4, 1, 1}, {(Selection)6, 1, 0}, {(Selection)6, 0, 0}},
+		{{(Selection)5, 0, 1}, {(Selection)6, 1, 0}, {(Selection)5, 0, 1}}}; /* release: 0x47bee0 (release) */
 	Input input;
 
 	if (pad.m_state[9] == KEY_RISING)
@@ -209,22 +237,38 @@ void CZPauseTest::HandleSelectionInput(const CPad &pad)
 	else if (action.sel == SEL_AUTOAIM)
 	{
 		_AutoAim = !_AutoAim;
-		CValve* valve = CValve::Create("AUTO_AIM_CONTROLLER", (VALVE_TYPE)2);
+		CValve* valve = CValve::GetByName("AutoAim"); /* release: new (0x3df4ec (release)) */
+
+		if (valve != NULL)
+		{
+			u32 change = valve->m_value != _AutoAim ? (_AutoAim ? 1 : 2) : 0;
+			valve->m_value = _AutoAim;
+
+			if (change)
+				valve->MakeCallbacks((VALVE_STATE)change);
+		}
+
+		valve = CValve::Create("AUTO_AIM_CONTROLLER", (VALVE_TYPE)2);
 		u32 change = valve->m_value != _AutoAim ? (_AutoAim ? 1 : 2) : 0;
 		valve->m_value = _AutoAim;
 
 		if (change)
 			valve->MakeCallbacks((VALVE_STATE)change);
 
-		m_selections[4].SetString(_AutoAim ? "AUTO AIM: ON" : "AUTO AIM: OFF");
+		m_selections[5].SetString(_AutoAim ? "AIM ASSIST: ON" : "AIM ASSIST: OFF"); /* release: line 5, new words */
+	}
+	else if (action.sel == SEL_HELP) /* release: new (0x3df490 (release)) */
+	{
+		hudToggleHelpWindows();
+		m_selections[3].SetString(hudHelpWindowsEnabled() ? "HELP: ON" : "HELP: OFF");
 	}
 	else if (action.sel == SEL_INVERT)
 	{
 		hackPitchFactor = hackPitchFactor * -1.0f;
 		CValve* valve = CValve::Create("INVERT_PITCH_CONTROLLER", (VALVE_TYPE)2);
-		/* ELF 0x3bf0a4: fptoui (0x16d7a0), which gives 0 for a negative value; GCC's (u32) of
-		 * -1.0f gives 0xffffffff, so the negative case is written out */
-		u32 value = hackPitchFactor < 0.0f ? 0 : (u32)hackPitchFactor;
+		/* the release: 1 while inverted (c.le.s, 0x3df40c (release)); the prototype stored its
+		 * fptoui (0x3bf0a4: 1 upright, 0 inverted) */
+		u32 value = hackPitchFactor <= 0.0f ? 1 : 0;
 		u32 change = valve->m_value != value ? (value ? 1 : 2) : 0;
 		valve->m_value = value;
 
@@ -241,13 +285,19 @@ void CZPauseTest::HandleSelectionInput(const CPad &pad)
 
 		if (old != 1)
 			abort->MakeCallbacks((VALVE_STATE)1);
+
+		g_bAborted = true; /* release: new (0x3df3dc (release)) */
 	}
+
+	if (action.bFlash) /* release: new (0x3df5d0 (release)) */
+		g_fSelectionBlinkTime = 0.0f;
 
 	if (action.bClose)
 		ClosePauseMenu();
 }
 
 /* @socom-skeleton stub Init__11CZPauseTestFv */
+/* release 0x3df270: deviating; source unchanged; m_wason further on (the six strings) */
 void CZPauseTest::Init()
 {
 	/* 0x3bef20 */
@@ -256,22 +306,23 @@ void CZPauseTest::Init()
 }
 
 /* @socom-skeleton body ReInit__11CZPauseTestFv */
+/* release 0x3deeb0: deviating; six centred lines at scale 1.44 (was 1.2), x 320 every 25 from 180 (were x 240 every 32 from 200): offline HELP (0x3df020), "REPLAY MISSION" (0x47c088) and AIM ASSIST after the pitch line (their "" 0x47c080); three lines in a network game (were four counted); the "NoAutoAim" valve (0x47c060) drops the aim assist line and clears _AutoAim; the sounds SND_THUNK08_WAV (0x47c0a0) and SND_THUNK07_WAV (0x47c0b0 (release)); the prototype's "REPLAY" 0x464e50, "SND_SLIDE" 0x464e68 and 0x464e48 gone */
 void CZPauseTest::ReInit()
 {
-	/* 0x3bec30: RESUME, ABORT, the pitch line, then (single player) the auto-aim line
-	 * and REPLAY, at x 240 every 32 from 200 in the HUD text colour; the dark background
-	 * (off) and the select/scroll sounds */
+	/* 0x3bec30: RESUME, ABORT, the pitch line, then (single player) the help line,
+	 * REPLAY MISSION and the aim-assist line, centred at x 320 every 25 from 180 in the
+	 * HUD text colour; the dark background (off) and the select/scroll sounds */
 	bool network = theNetwork.m_bNetwork;
 
-	m_selections[0].Load(1.20000005f /* 0x3f99999a */, "RESUME", m_font, 240, 200);
+	m_selections[0].Load(1.44000006f /* 0x3fb851eb */, "RESUME", m_font, 320, 180);
 	m_selections[0].m_color.x = 86.0f;
 	m_selections[0].m_color.y = 63.0f;
 	m_selections[0].m_color.z = 27.0f;
-	m_selections[1].Load(1.20000005f /* 0x3f99999a */, "ABORT", m_font, 240, 232);
+	m_selections[1].Load(1.44000006f /* 0x3fb851eb */, "ABORT", m_font, 320, 205);
 	m_selections[1].m_color.x = 86.0f;
 	m_selections[1].m_color.y = 63.0f;
 	m_selections[1].m_color.z = 27.0f;
-	m_selections[2].Load(1.20000005f /* 0x3f99999a */, "", m_font, 240, 264);
+	m_selections[2].Load(1.44000006f /* 0x3fb851eb */, "", m_font, 320, 230);
 	m_selections[2].SetString(hackPitchFactor < 0.0f ? "INVERT PITCH: ON" : "INVERT PITCH: OFF");
 	m_selections[2].m_color.x = 86.0f;
 	m_selections[2].m_color.y = 63.0f;
@@ -279,18 +330,44 @@ void CZPauseTest::ReInit()
 
 	if (!network)
 	{
-		m_selections[4].Load(1.20000005f /* 0x3f99999a */, "", m_font, 240, 328);
-		m_selections[4].SetString(_AutoAim ? "AUTO AIM: ON" : "AUTO AIM: OFF");
-		m_selections[4].m_color.x = 86.0f;
-		m_selections[4].m_color.y = 63.0f;
-		m_selections[4].m_color.z = 27.0f;
-		m_selections[3].Load(1.20000005f /* 0x3f99999a */, "REPLAY", m_font, 240, 296);
+		m_selections[3].Load(1.44000006f /* 0x3fb851eb */, "", m_font, 320, 255);
+		m_selections[3].SetString(hudHelpWindowsEnabled() ? "HELP: ON" : "HELP: OFF");
 		m_selections[3].m_color.x = 86.0f;
 		m_selections[3].m_color.y = 63.0f;
 		m_selections[3].m_color.z = 27.0f;
+		m_selections[4].Load(1.44000006f /* 0x3fb851eb */, "REPLAY MISSION", m_font, 320, 280);
+		m_selections[4].m_color.x = 86.0f;
+		m_selections[4].m_color.y = 63.0f;
+		m_selections[4].m_color.z = 27.0f;
+		m_selections[5].Load(1.44000006f /* 0x3fb851eb */, "", m_font, 320, 305);
+		m_selections[5].SetString(_AutoAim ? "AIM ASSIST: ON" : "AIM ASSIST: OFF");
+		m_selections[5].m_color.x = 86.0f;
+		m_selections[5].m_color.y = 63.0f;
+		m_selections[5].m_color.z = 27.0f;
 	}
 
-	m_num_selections = network ? 4 : 5;
+	for (int i = 0; i < 6; i++) /* release: every line centred (0x3df12c.. (release)) */
+		m_selections[i].m_isCentered = true;
+
+	if (network)
+	{
+		m_num_selections = 3;
+	}
+	else
+	{
+		CValve* noAutoAim = CValve::GetByName("NoAutoAim"); /* release: new (0x3df158 (release)) */
+
+		if (noAutoAim != NULL && noAutoAim->m_value != 0)
+		{
+			_AutoAim = false;
+			m_num_selections = 5;
+		}
+		else
+		{
+			m_num_selections = 6;
+		}
+	}
+
 	m_curselection = 0;
 	m_background.m_hasTexture = false;
 	m_background.Load(0.0f, 0.0f, 640.0f, 480.0f, NULL);
@@ -298,114 +375,145 @@ void CZPauseTest::ReInit()
 	m_background.SetTrans(40.0f);
 	m_background.m_isTrans = true;
 	m_background.Off();
-	m_selectsound = CSnd::GetSoundByName("SND_THUNK");
-	m_scrollupsound = CSnd::GetSoundByName("SND_SLIDE");
-	m_scrolldownsound = CSnd::GetSoundByName("SND_SLIDE");
+	m_selectsound = CSnd::GetSoundByName("SND_THUNK08_WAV");
+	m_scrollupsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
+	m_scrolldownsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
 }
 
 /* @socom-skeleton stub Clear__11CZPauseTestFv */
+/* release 0x3dee20: deviating; clears g_bAborted (0x48e910 (release)); six strings */
 void CZPauseTest::Clear()
 {
 	/* 0x3beba0 */
+	g_bAborted = false; /* release: new */
 	g_fFadeoutTime = -1.0f;
 
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 6; i++)
 		m_selections[i].ClearAndWipe();
 
 	erase(begin(), end());
 }
 
 /* @socom-skeleton stub HudTick__11CZPauseTestFP4CPadf */
+/* release 0x3de9b0: deviating; the chosen line pulses by its alpha (100 + 28 sin of a phase advancing 4 per second, a guarded static 0x48e918 with its guard 0x48e91c), the others at alpha 60 in the base colour (was a colour pulse); the "NoAutoAim" valve (0x47c060) drops the aim assist line offline; after a selection the line blinks (g_fSelectionBlinkTime 0x48d048, also while off) */
 void CZPauseTest::HudTick(CPad *pad, float dT)
 {
-	/* 0x3be880: off, it watches for START (TickOffState); on, it keeps sound ticking, the
-	 * cheats, up/down move the pulsing selection, and the selection input (only with the
-	 * seal's input enabled; a network game closes after 3 s) */
+	/* 0x3be880: off, it watches for START (TickOffState); on, it keeps sound ticking,
+	 * up/down move the pulsing selection, and the selection input (only with the seal's
+	 * input enabled; a network game closes after 3 s). Then, on or off, a chosen line
+	 * blinks (release) */
+	static f32 s_fPulsePhase = 0.0f; /* release: new; 0x48e918, guard 0x48e91c (release). guess: the name */
+
 	if (!m_on)
 	{
 		TickOffState(*pad, dT);
-		return;
 	}
-
-	CSnd::PostTick(0.0f, NULL);
-	CZSealBody* seal = CHUD::GetHUDOwner();
-	CSealCtrl* control = seal != NULL ? static_cast<CSealCtrl*>(seal->m_control) : NULL;
-	bool input = control != NULL && control->m_input_enabled;
-
-	/* port: compile only (zInput, release): no cheats are ticked; the release's HudTick has no such call */
-
-	KEY_STATE up = pad->m_state[4];
-
-	if (up == KEY_FALLING || pad->m_state[5] == KEY_FALLING)
+	else
 	{
-		if (pad->m_state[5] == KEY_FALLING)
+		CSnd::PostTick(0.0f, NULL);
+
+		CValve* noAutoAim = CValve::GetByName("NoAutoAim"); /* release: new (0x3dea1c (release)) */
+
+		if (!theNetwork.m_bNetwork && noAutoAim != NULL && noAutoAim->m_value != 0)
 		{
-			if (m_scrolldownsound != NULL)
-				m_scrolldownsound->PlaySound(NULL, 0xff);
-
-			m_curselection++;
-
-			if (m_num_selections <= m_curselection)
-				m_curselection = 0;
+			_AutoAim = false;
+			m_num_selections = 5;
 		}
 
-		if (up == KEY_FALLING)
+		CZSealBody* seal = CHUD::GetHUDOwner();
+		CSealCtrl* control = seal != NULL ? static_cast<CSealCtrl*>(seal->m_control) : NULL;
+		bool input = control != NULL && control->m_input_enabled;
+
+		/* port: compile only (zInput, release): no cheats are ticked; the release's HudTick has no such call */
+
+		KEY_STATE up = pad->m_state[4];
+
+		if (up == KEY_FALLING || pad->m_state[5] == KEY_FALLING)
 		{
-			if (m_scrollupsound != NULL)
-				m_scrollupsound->PlaySound(NULL, 0xff);
+			if (pad->m_state[5] == KEY_FALLING)
+			{
+				if (m_scrolldownsound != NULL)
+					m_scrolldownsound->PlaySound(NULL, 0xff);
 
-			m_curselection--;
+				m_curselection++;
 
-			if (m_curselection < 0)
-				m_curselection = m_num_selections - 1;
+				if (m_num_selections <= m_curselection)
+					m_curselection = 0;
+			}
+
+			if (up == KEY_FALLING)
+			{
+				if (m_scrollupsound != NULL)
+					m_scrollupsound->PlaySound(NULL, 0xff);
+
+				m_curselection--;
+
+				if (m_curselection < 0)
+					m_curselection = m_num_selections - 1;
+			}
+
+			for (int i = 0; i < 6; i++) /* release: six; no highlight colour, no m_curcolor reset */
+			{
+				m_selections[i].m_color.x = 86.0f;
+				m_selections[i].m_color.y = 63.0f;
+				m_selections[i].m_color.z = 27.0f;
+			}
 		}
 
-		for (int i = 0; i < 5; i++)
+		g_fTimeInPauseMenu += dT;
+
+		if (g_fTimeInPauseMenu < 3.0f || !theNetwork.m_bNetwork)
+		{
+			if (input)
+				HandleSelectionInput(*pad);
+		}
+		else
+		{
+			ClosePauseMenu();
+		}
+
+		/* the release: every line in the base colour at alpha 60, the chosen one pulsing by its
+		 * alpha (0x3dec04..0x3decd0 (release)); the prototype pulsed the chosen line's colour
+		 * by m_curcolor / m_inc, which the release only resets */
+		for (int i = 0; i < 6; i++)
 		{
 			m_selections[i].m_color.x = 86.0f;
 			m_selections[i].m_color.y = 63.0f;
 			m_selections[i].m_color.z = 27.0f;
+			m_selections[i].SetTrans(60.0f);
 		}
 
-		m_selections[m_curselection].m_color.x = 17.2000008f /* 0x4189999a */;
-		m_selections[m_curselection].m_color.y = 12.6000004f /* 0x4149999a */;
-		m_selections[m_curselection].m_color.z = 5.4000001f /* 0x40accccd */;
+		s_fPulsePhase = s_fPulsePhase + 4.0f * dT;
+
+		if (!(s_fPulsePhase <= 6.28318548f /* 0x40c90fdb */))
+			s_fPulsePhase = s_fPulsePhase - 6.28318548f /* 0x40c90fdb */;
+
+		m_selections[m_curselection].SetTrans(100.0f + 28.0f * sinf(s_fPulsePhase));
 		m_curcolor = 0.200000003f /* 0x3e4ccccd */;
 		m_inc = -0.7f;
 	}
 
-	g_fTimeInPauseMenu += dT;
-
-	if (g_fTimeInPauseMenu < 3.0f || !theNetwork.m_bNetwork)
+	/* the release: after a selection the chosen line blinks: shown below 0.1 s, hidden to 0.3 s
+	 * (0x3decec..0x3dedf4 (release); the test is written as the ELF has it) */
+	if (!(g_fSelectionBlinkTime < 0.0f))
 	{
-		if (input)
-			HandleSelectionInput(*pad);
-	}
-	else
-	{
-		ClosePauseMenu();
-	}
+		f32 time = g_fSelectionBlinkTime + dT;
+		g_fSelectionBlinkTime = time;
+		bool shown = time < 0.100000001f /* 0x3dcccccd */;
 
-	C2DString& selected = m_selections[m_curselection];
-	selected.m_color.x = m_curcolor * 86.0f;
-	selected.m_color.y = m_curcolor * 63.0f;
-	selected.m_color.z = m_curcolor * 27.0f;
-	m_curcolor = m_curcolor + m_inc * dT;
+		if (shown)
+			shown = time < 0.200000003f /* 0x3e4ccccd */;
 
-	if (!(m_curcolor < 0.800000012f /* 0x3f4ccccd */)) /* ELF: c.lt.s, taken when not */
-	{
-		m_curcolor = 0.800000012f /* 0x3f4ccccd */;
-		m_inc = -0.7f;
-	}
+		s32 alpha = shown || !(time < 0.300000012f /* 0x3e99999a */) ? 128 : 0;
+		m_selections[m_curselection].SetTrans((f32)alpha);
 
-	if (m_curcolor <= 0.200000003f /* 0x3e4ccccd */)
-	{
-		m_curcolor = 0.200000003f /* 0x3e4ccccd */;
-		m_inc = 0.7f;
+		if (!(time < 0.300000012f /* 0x3e99999a */))
+			g_fSelectionBlinkTime = -1.0f;
 	}
 }
 
 /* @socom-skeleton body Draw__11CZPauseTestFPQ23zdb7CCamera */
+/* release 0x3de900: deviating; source unchanged; the members moved (six strings of 140 bytes) */
 void CZPauseTest::Draw(zdb::CCamera* camera)
 {
 	/* 0x3be7d0: while on or fading out: the selections, then the background (virtual) */
@@ -419,6 +527,7 @@ void CZPauseTest::Draw(zdb::CCamera* camera)
 }
 
 /* @socom-skeleton stub On__11CZPauseTestFv */
+/* release 0x3de8e0: deviating; source unchanged; m_on at +0x3f8 (was +0x358) */
 void CZPauseTest::On()
 {
 	/* 0x3be7c0 */
@@ -427,6 +536,7 @@ void CZPauseTest::On()
 }
 
 /* @socom-skeleton stub Off__11CZPauseTestFv */
+/* release 0x3de8f0: deviating; source unchanged; m_on at +0x3f8 (was +0x358) */
 void CZPauseTest::Off()
 {
 	/* 0x3be7b0 */
@@ -435,6 +545,7 @@ void CZPauseTest::Off()
 }
 
 /* @socom-skeleton stub TickOffState__11CZPauseTestFRC4CPadf */
+/* release 0x3de680: deviating; START no longer opens the menu after an ABORT (g_bAborted), in the pause menu state or for a seal other than the player (ftsGetPlayer); the fading lines from alpha 60 (were 128) */
 void CZPauseTest::TickOffState(const CPad &pad, float dT)
 {
 	/* 0x3be590: START falling (or, in single player, the pad disconnecting) opens the
@@ -459,7 +570,8 @@ void CZPauseTest::TickOffState(const CPad &pad, float dT)
 
 	bConnected = connected;
 
-	if (start && input && control->GetMenuState() != stateFullScreenMapAnim)
+	if (start && input && !g_bAborted /* release: new */ && control->GetMenuState() != stateFullScreenMapAnim
+		&& control->GetMenuState() != statePauseTestMenu /* release: new */ && ftsGetPlayer() == seal /* release: new */)
 	{
 		OpenPauseMenu();
 	}
@@ -471,7 +583,7 @@ void CZPauseTest::TickOffState(const CPad &pad, float dT)
 		g_fFadeoutTime = time;
 
 		for (s32 i = 0; i < m_num_selections; i++)
-			m_selections[i].SetTrans(128.0f * alpha);
+			m_selections[i].SetTrans(60.0f * alpha); /* release: 60 (was 128) */
 
 		m_background.SetTrans(40.0f * alpha);
 

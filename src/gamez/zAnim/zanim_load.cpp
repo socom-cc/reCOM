@@ -312,6 +312,7 @@ void CZAnimMain::AnimLoadNameZRDR(_zrdr *def, _zrdr *names)
 }
 
 /* @socom-skeleton stub AnimLoadAnim__10CZAnimMainFP5_zrdrPci */
+/* release 0x1c1950: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 {
 	/* 0x1c0930: an ANIMATION_DEFINITION: the current anim (a new one when there is none),
@@ -755,6 +756,7 @@ _zanim_cmd_hdr * CZAnimMain::AnimParseCmd(const char *name, _zrdr *reader)
 }
 
 /* @socom-skeleton stub LoadZAR__10CZAnimMainFP9CZAnimZARPCc */
+/* release 0x1c13a0: deviating; the archive's ZAnim version must be 33 (was 30); the key's children are an array (zArchive's CKeyRing; the loop's source unchanged) */
 bool CZAnimMain::LoadZAR(CZAnimZAR *archive, const char *setname)
 {
 	/* 0x1c0340: the main parameters and name table, then each anim set under Anim_Sets
@@ -768,7 +770,7 @@ bool CZAnimMain::LoadZAR(CZAnimZAR *archive, const char *setname)
 	_zanim_main_params params;
 	bool ok = archive->Fetch("Anim_Main_Params", &params, sizeof(params));
 
-	if (ok && params.m_version != 0x1e)
+	if (ok && params.m_version != 33) /* 0x1c1430 (release); prototype 0x1e */
 		ok = false;
 
 	if (!ok)
@@ -808,6 +810,7 @@ bool CZAnimMain::LoadZAR(CZAnimZAR *archive, const char *setname)
 }
 
 /* @socom-skeleton stub OpenZAR__10CZAnimMainFPCc */
+/* release 0x1c1290: deviating; source unchanged; the CZAR is 180 bytes (was 164) and its Open takes a fifth argument, 0 here (zArchive's default) */
 CZAnimZAR * CZAnimMain::OpenZAR(const char *name)
 {
 	/* 0x1c0240: a name without "zanim.zar" is a folder holding one. */
@@ -845,10 +848,11 @@ void CZAnimMain::CloseZAR(CZAnimZAR *archive)
 }
 
 /* @socom-skeleton stub LoadZAR__10CZAnimMainFPCcPCc */
+/* release 0x1c0f20: deviating; source unchanged; in the inlined OpenZAR and LoadZAR(archive): the 180-byte CZAR with Open's fifth argument 0, the ZAnim version 33 (was 30), the key's children an array (zArchive's CKeyRing) */
 bool CZAnimMain::LoadZAR(const char *name, const char *setname)
 {
 	/* 0x1bfe90 (CMission::ZAnimLoad): the archive (a folder name gets "zanim.zar"), its
-	 * version-30 main parameters, name table and anim sets (only setname's when given).
+	 * version-33 (release; 30 in the prototype) main parameters, name table and anim sets (only setname's when given).
 	 * True when the archive opened (false without ZAR loading or the archive). */
 	CZAnimZAR *archive = OpenZAR(name);
 

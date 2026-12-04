@@ -230,7 +230,8 @@ included) load the same bytes. No jump tables in the file. No exact pair needed 
 
 - **gamez/zAnim** (`zanim_menu.cpp`): the UI commands UIRefreshGameListInfo 0x1d1050 ->
   `theLobby.RefreshGameInfo(c2d)`, UIGetClanMessages 0x1d2ab0 -> `GetClanMessages(true)`,
-  UIGetUsagePolicy 0x1d2ae0 -> `GetUsagePolicy()` (all release).
+  UIGetUsagePolicy 0x1d2ae0 -> `GetUsagePolicy()` (all release). Done (zAnim part C,
+  2026-12-04: `stage4-zAnim-c.md`).
 - **gamez/zUI**: RequestGameInfo calls `CUIListBox::IsItemVisible(const char *)` (0x3aaa20
   (release)), which the zUI worker declared and defines in `zui_2d.cpp` at the same time (its low
   byte tested: 0 skips the game).

@@ -100,6 +100,7 @@ static void ClaymorePlace(CZNewHudMap *map, C2DBitmapPoly *graphic, const CPnt3D
 }
 
 /* @socom-skeleton stub Tick__17CZClaymoreMapItemFP11CZNewHudMapf */
+/* release 0x3e3010: deviating; source unchanged; the projectile's position members 8 bytes further (zWeapon's CZProjectile) */
 bool CZClaymoreMapItem::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3c30c0: hidden without a viewer or when the owner is not on the viewer's team; a

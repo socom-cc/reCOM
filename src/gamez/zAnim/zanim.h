@@ -598,7 +598,9 @@ struct _zanim_cmd_motion_from_to /* OBJECT_MOTION_FROM_TO (0x1ba630 begin, 0x1ba
 	_zanim_cmd_hdr header;
 	u16 flags;                /* +0x4: 1 relative "to"; translation 0x10 given 0x20 node 0x40 arg 0x1000 valves,
 	                             from 2 given 4 node 8 arg (else the node's own); 0x80 SPEED; 0x200 rotate
-	                             (0x100 given); 0x800 scale (0x400 given); 0x2000/0x4000 accelerated */
+	                             (0x100 given); 0x800 scale (0x400 given); 0x2000/0x4000 accelerated;
+	                             release: new flag 0x8000 NO_SNAP (zAnimLoadObjectMotionFromTo 0x1b3434,
+	                             zAnimObjectMotionFromToTick 0x1bb358 (release)) */
 	u8 node_ref;              /* +0x6 */
 	u8 from_node_ref;         /* +0x7 */
 	u8 to_node_ref;           /* +0x8 */
@@ -638,7 +640,9 @@ struct _zanim_cmd_motion      /* OBJECT_MOTION (0x1bc540 begin, 0x1bb330 tick): 
 	                           * 0x1000 direction ARG_NORMAL, 0x2000/0x4000 direction ARG_VELOCITY
 	                           * (0x4000 reflected, 0x8000 normalised); 0x20000 args in node space;
 	                           * 0x20 contact sound; 0x40 ground contact, 0x80 ray contact; 0x100 spin,
-	                           * 0x200 roll by distance, 0x400 roll by velocity; 0x10000 scale */
+	                           * 0x200 roll by distance, 0x400 roll by velocity; 0x10000 scale;
+	                           * release: new flag 0x40000 IGNORE_CHARACTERS, passed to the world probes
+	                           * (zAnimLoadObjectMotion 0x1ae14c, zAnimObjectMotionTick 0x1bc4ec (release)) */
 	u8 node_ref;              /* +0x8 */
 	u8 rel_node_ref;          /* +0x9: directions are relative to this node */
 	u8 impact_sequence;       /* +0xa: name index of the default contact sequence */
@@ -676,11 +680,18 @@ struct _zanim_cmd_sound       /* SOUND (zAnimLoadSound 0x1b4920, zAnimSoundTick 
 	u8 sound_ref;             /* +0x6: the anim's local name index of the sound (GetSoundRef) */
 	u8 node_ref;              /* +0x7: flag 0x1's node */
 	f32 volume;               /* +0x8 */
-	s16 pan;                  /* +0xc: degrees 0..359 */
-	s16 pitch;                /* +0xe: PITCH * 65534 - 32767 (zAnimLoadSound) */
+	u16 pan;                  /* +0xc: degrees 0..359; release: retyped, s16 -> u16 (zAnimSoundTick reads it
+	                           * with lhu, 0x1bf15c (release); lh in the prototype) */
+	u16 pitch;                /* +0xe: PITCH * 65534 - 32767 (zAnimLoadSound); release: retyped, s16 -> u16
+	                           * (lhu 0x1bf16c, 0x1bf378 (release)): a pitch below the middle reads as
+	                           * 32769..65535 */
 	u8 at_node;               /* +0x10: AT_NODE node reference */
-	u8 pad[3];
+	u8 pad;
+	u16 fade_offset;          /* +0x12: release: new member (was padding); the offset of a FADEOUT time added
+	                           * after the record by STOP or STOP_ON_EXIT (zAnimLoadSound 0x1b5a00 (release)),
+	                           * read by zAnimSoundTick (0x1bf0f8 (release)); 0 none; guess: the name */
 	f32 translation[3];       /* +0x14 */
+	/* release: +0x20 a FADEOUT f32 when given (the record grows to 36 or 40 bytes) */
 };
 
 class _zanim_blend_fix        /* blend-value sequence entry (GetBlendSequenceValue 0x1b3fd0); 8 bytes */
@@ -791,10 +802,16 @@ struct _zanim_cmd_debug       /* DEBUG (zAnimLoadDebug 0x1aaef0; the tick 0x1b7c
 	u16 timestamp;            /* +0x12: TIMESTAMP's */
 };
 
-struct _zanim_cmd_timer       /* TIMER (zAnimTimerTick 0x1bfd70); 8 bytes */
+struct _zanim_cmd_timer       /* TIMER (zAnimTimerTick 0x1bfd70); 8 bytes, 12 in the release (zAnimLoadTimer's
+                               * calloc, 0x1ab8f8 (release)) */
 {
 	_zanim_cmd_hdr header;
-	s32 seconds;              /* +0x4: becomes theMission.m_winlosstimer */
+	u8 mode;                  /* +0x4: release: new member; 6 sets theMission.m_winlosstimer to the value
+	                           * (HIDE, TIME), 0 ==, 1 !=, 2 >=, 3 <=, 4 >, 5 < compare it with the
+	                           * value (TEST); zAnimTimerTick's jump table 0x462190 (release); guess: the name */
+	u8 pad[3];
+	f32 value;                /* +0x8: release: replaces the prototype's s32 seconds at +0x4 (TIME is read
+	                           * as a real, 0x1ab98c (release)); guess: the name */
 };
 
 struct _zanim_cmd_fire_weapon /* FIRE_WEAPON (zAnimFireWeaponTick 0x1b7c90); 0x2c bytes */
@@ -846,13 +863,26 @@ struct _zanim_cmd_camera      /* CAMERA (zAnimCameraBegin 0x1be9b0, zAnimCameraT
 	f32 duration;             /* +0x80 */
 };
 
-struct _zanim_cmd_message     /* MESSAGE (zAnimLoadMessage 0x1aacb0, zAnimMessageTick 0x1bfce0); 8 bytes */
+struct _zanim_cmd_message     /* MESSAGE (zAnimLoadMessage 0x1aacb0, zAnimMessageTick 0x1bfce0); 8 bytes, 16 in
+                               * the release (zAnimLoadMessage's calloc, 0x1ab714 (release)) */
 {
 	_zanim_cmd_hdr header;
 	u8 m_text;                /* +0x4: the anim's name index of the text */
 	u8 m_red;                 /* +0x5: RED, GREEN, BLUE (all 0: the queue's colour) */
 	u8 m_green;               /* +0x6 */
 	u8 m_blue;                /* +0x7 */
+	bool m_centered;          /* +0x8: release: new member; CENTER given (0x1ab86c (release)); guess: the name */
+	u8 pad[3];
+	f32 m_scale;              /* +0xc: release: new member; SCALE (default 0, 0x1ab8b0 (release)), the text
+	                           * scale Add_Message takes (0x1c0ca8 (release)); guess: the name */
+};
+
+struct _zanim_cmd_remove_satchels /* REMOVE_SATCHELS (release only: zAnimLoadRemoveSatchels 0x1ab1b0, zAnimRemoveSatchelsTick
+                               * 0x1b8b50 (release)); 20 bytes */
+{
+	_zanim_cmd_hdr header;    /* release: new record; the names are guesses */
+	CPnt3D location;          /* +0x4: LOCATION */
+	f32 radius;               /* +0x10: RADIUS */
 };
 
 struct _zanim_cmd_destructor  /* DESTRUCTION_SOURCE (zAnimLoadDestructor 0x1b7750, zAnimDestructorTick 0x1bfd90); 80 bytes */
@@ -1002,8 +1032,13 @@ struct _zanim_sound
 {
 	s16 name_index;
 	s16 stop_on_exit; /* +0x2, DWARF sshort (holds 0 or 1) */
-	CSnd* sound_handle;
-	CSndInstance* sound_instance;
+	/* fade_out_time, release: new member at +0x4 (the record 12 -> 16 bytes: realloc of (n + 1) << 4 in
+	 * GetSoundRef 0x1cb230 (release)): a stop-on-exit sound fades out over this many seconds
+	 * when it is above 0 (StopSounds 0x1cc984 (release)); GetSoundRef sets -0.1 (0x1cb274
+	 * (release)), zAnimSoundTick stores the command's value (0x1bf104 (release)). guess: the name */
+	f32 fade_out_time;
+	CSnd* sound_handle;           /* release: moved from +0x4 to +0x8 */
+	CSndInstance* sound_instance; /* release: moved from +0x8 to +0xc */
 };
 
 struct _zsequence
@@ -1080,6 +1115,7 @@ public:
 	static std::vector<AnimType> deathanim[6][3];
 	static std::vector<AnimSet*> list; /* every set from animset.rdr */
 	static AnimSet* m_defuse; /* the "defusebomb anim set" */
+	static AnimSet* m_restrained; /* release: new member; the "Restrained anim set" (0x48e06c (release)). guess: the name */
 	static std::vector<AnimType> pistoldamageanim[6][3];
 	static std::vector<AnimType> pistoldeathanim[6][3];
 	static std::vector<AnimType> teammatedeathanim[6][3];
@@ -1160,7 +1196,13 @@ public:
 	void OnWeaponHitInit();
 
 	CZAnimArgList* m_arg_list;                 /* DWARF +0x18 */
-	CZAnimNameIndexTable m_nameindex_table;    /* DWARF +0x1c */
+	/* m_end_callback, release: new member at +0x1c; the end callback: State (0x1ccdc4 (release)) calls it with
+	 * the anim and m_end_callback_data when the anim stops after its cleanup sequence, then
+	 * clears both; CNodeAction::ExecuteAction stores OnActionDone (0x200eb8 (release)), the
+	 * only store of a callback. guess: the name and the type */
+	void (*m_end_callback)(CZAnim*, void*);
+	void* m_end_callback_data;                 /* release: new member at +0x20; the callback's data (0x200ebc (release)). guess: the name */
+	CZAnimNameIndexTable m_nameindex_table;    /* DWARF +0x1c; release: moved to +0x24, every member after it 8 bytes on (CZAnim 96 -> 104 bytes: li a2,104 in CZAnimSet::NewAnim 0x1c8d40 (release)) */
 
 	/// <summary>
 	/// Extension class for debugging animations.
@@ -1263,11 +1305,9 @@ public:
 	zdb::CNode * GetRootNode();
 	unsigned char Tick(float);
 	void State(int);
-	void StopParticleSources();
 	void DeleteParticleSources();
 	void StopSounds();
 	void StopLights(bool);
-	void StopAnims();
 	void GarbageCollect();
 	void Priority(float);
 	zdb::CNode * GetNode(int, bool);
@@ -1334,6 +1374,7 @@ public:
 	~CZAnimEx();
 	void Reset(float *, float *);
 	/* @socom-skeleton end 8CZAnimEx */
+	virtual bool IsAlive(); /* release 0x1c9770, new: the override of CNodeEx's new slot +0x10; name: the user's decision, row 25 */
 };
 
 class CZAnimExVector : public std::vector<CZAnimEx*>
@@ -1403,7 +1444,6 @@ public:
 	_zanim_si_script * SIScript(int);
 	int SIScript(const char *, const char *, bool, float, bool, bool, bool);
 	void Reset();
-	void SaveNodeStates();
 	void SaveNodeStates(_zanim_node_ref *);
 	void Stop();
 	void Unload();
@@ -1872,6 +1912,7 @@ _zanim_cmd_hdr* zAnimLoadDebug(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadDestructor(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadFail(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadFireWeapon(_zrdr*);
+_zanim_cmd_hdr* zAnimLoadRemoveSatchels(_zrdr*); /* release: new, 0x1ab1b0 (release); guess: the name */
 _zanim_cmd_hdr* zAnimLoadMessage(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadMotionSIScript(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadParticleSource(_zrdr*);
@@ -1905,6 +1946,7 @@ bool zAnimIfTick(_zanim_cmd_hdr*, f32*);
 bool zAnimEndIfTick(_zanim_cmd_hdr*, f32*);
 bool zAnimGoToEndIf(_zanim_cmd_hdr*, f32*);
 bool zAnimFireWeaponTick(_zanim_cmd_hdr*, f32*);
+bool zAnimRemoveSatchelsTick(_zanim_cmd_hdr*, f32*); /* release: new, 0x1b8b50 (release); guess: the name */
 bool zAnimDebugTick(_zanim_cmd_hdr*, f32*);
 bool zAnimDestructorTick(_zanim_cmd_hdr*, f32*);
 bool zAnimEndWhileTick(_zanim_cmd_hdr*, f32*);
@@ -2107,6 +2149,26 @@ public:
 	static short TossGrenadePeekRight;
 	static short TossGrenade;
 	static short Walk;
+	static short DeathBuddyCrouch01; /* release: new member; 0x48cd84 (release), "Death buddy crouch01". guess: the name */
+	static short DeathBuddyProne01; /* release: new member; 0x48cd88 (release), "Death buddy prone01". guess: the name */
+	static short CrouchFlinch; /* release: new member; 0x48cd8c (release), "Crouch flinch". guess: the name */
+	static short ProneFlinch; /* release: new member; 0x48cd90 (release), "Prone flinch". guess: the name */
+	static short FlinchRightArm; /* release: new member; 0x48cd94 (release), "Flinch right arm". guess: the name */
+	static short FlinchLeftArm; /* release: new member; 0x48cd98 (release), "Flinch left arm". guess: the name */
+	static short FlinchRightLeg; /* release: new member; 0x48cd9c (release), "Flinch right leg". guess: the name */
+	static short FlinchLeftLeg; /* release: new member; 0x48cda0 (release), "Flinch left leg". guess: the name */
+	static short HitStomach01; /* release: new member; 0x48cda4 (release), "Hit stomach01". guess: the name */
+	static short HitShoulder; /* release: new member; 0x48cda8 (release), "Hit shoulder". guess: the name */
+	static short Hit01; /* release: new member; 0x48cdac (release), "Hit01". guess: the name */
+	static short GuardRestrainedDeath; /* release: new member; 0x48cdd8 (release), "Guard restrained death". guess: the name */
+	static short Surrender; /* release: new member; 0x48ce5c (release), "Surrender". guess: the name */
+	static short SurrenderLoop; /* release: new member; 0x48ce60 (release), "Surrender loop". guess: the name */
+	static short Cough; /* release: new member; 0x48ce64 (release), "Cough". guess: the name */
+	static short CoughStagger; /* release: new member; 0x48ce68 (release), "Cough stagger". guess: the name */
+	static short FlashbangCower; /* release: new member; 0x48ce6c (release), "Flashbang cower". guess: the name */
+	static short FlashbangCower2; /* release: new member; 0x48ce70 (release), "Flashbang cower2". guess: the name */
+	static short CrouchFlashbangCower; /* release: new member; 0x48ce74 (release), "Crouch flashbang cower". guess: the name */
+	static short CrouchFlashbangCower2; /* release: new member; 0x48ce78 (release), "Crouch flashbang cower2". guess: the name */
 };
 /* @socom-skeleton end 9AnimTypes */
 /* @socom-skeleton decl 12CAnimAuxData */
@@ -2137,17 +2199,18 @@ public:
 	/* no DWARF; layout from HandleCommand (0x1d64c0), UISwitchMenu (0x1d5620) and
 	 * CGameMenu::Tick (0x380700): a stack of queued menu commands, the history, and the
 	 * pop-up dialog. Command types seen: 2 switch (adding to the history), 5 switch,
-	 * 6 make a button active, 7/8 enable/disable a control's input. */
+	 * 6 make a button active, 7/8 enable/disable a control's input. release: room for 40
+	 * commands (m_cmds below) */
 	struct Command
 	{
 		s32 type;
 		char arg[0x30];
 	};
-	Command m_cmds[20];          /* +0x0 */
-	s32 m_count;                 /* +0x410: commands queued */
-	s32 m_top;                   /* +0x414: the current command (pushes pre-increment) */
-	CMenuHistory m_history;      /* +0x418 */
-	CPopUpDialog* m_popup;       /* +0xa30: made by GetPopUp */
+	Command m_cmds[40];          /* +0x0; release: 40 commands (was 20): the loops of FlushHistory (`slti 40`, 0x1d64ac (release)) and UIFlushMenuHistory (0x1d4788 (release)), every later member 0x410 further (3652 bytes, was 2612: __sinit 0x481b70 .. 0x481ba8 (release)) */
+	s32 m_count;                 /* +0x410; release: moved, +0x820 (HandleCommand 0x1d6f14 (release)): commands queued */
+	s32 m_top;                   /* +0x414; release: moved, +0x824 (HandleCommand 0x1d6e2c (release)): the current command (pushes pre-increment) */
+	CMenuHistory m_history;      /* +0x418; release: moved, +0x828 (AddToHistory 0x1d6dc4 (release)) */
+	CPopUpDialog* m_popup;       /* +0xa30; release: moved, +0xe40 (GetPopUp 0x1d681c (release)): made by GetPopUp */
 	~CMenuStack();
 	void HandleCommand(const char *);
 	void AddToHistory(const char *);

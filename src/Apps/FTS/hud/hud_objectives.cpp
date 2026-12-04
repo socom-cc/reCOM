@@ -75,64 +75,70 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub c_arrLegendAnchorTypes__28@unnamed@hud_objectives_cpp@ */
-namespace {
-const int c_arrLegendAnchorTypes[7] = {6, 7, 9, 32, 4, 8, 5};
-}
+/* release: removed; c_arrLegendAnchorTypes (0x464ec0): the legend moved to hud_newhudmap.cpp's SetupLegend, whose own table (6, 7, 10, 33, 4, 8, 9, 5) is 0x47c430 (release) */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub g_arrAnchorIconBitmaps__28@unnamed@hud_objectives_cpp@ */
-namespace {
-C2DBitmap g_arrAnchorIconBitmaps[7];
-}
+/* release: removed; g_arrAnchorIconBitmaps (0x55c130), its destructor record @2525 (0x55c120) and __arraydtor$2524: the legend icons are SetupLegend's CPlainBmp array (0x57bbf0 (release), hud_newhudmap.cpp) */
 
+/* The C2DBitmap statics below are the prototype's objects, moved by the dropped array (the
+   release's __sinit_hud_objectives.cpp, 0x486fb8.. (release), builds and registers them in the
+   same order); each pair is settled in the data map. */
 /* @socom-skeleton stub g_bmpCircleBtn__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpCircleBtn 0x55c4c0, record @2526 0x55c4b0: the release's 0x578260, record 0x578250) */
 namespace {
 C2DBitmap g_bmpCircleBtn;
 }
 
 /* @socom-skeleton stub g_bmpSquareBtn__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpSquareBtn 0x55c550, record @2527 0x55c540: the release's 0x5782f0, record 0x5782e0) */
 namespace {
 C2DBitmap g_bmpSquareBtn;
 }
 
 /* @socom-skeleton stub g_bmpTriBtn__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpTriBtn 0x55c5e0, record @2528 0x55c5d0: the release's 0x578380, record 0x578370) */
 namespace {
 C2DBitmap g_bmpTriBtn;
 }
 
 /* @socom-skeleton stub g_bmpXBtn__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpXBtn 0x55c670, record @2529 0x55c660: the release's 0x578410, record 0x578400) */
 namespace {
 C2DBitmap g_bmpXBtn;
 }
 
 /* @socom-skeleton stub g_bmpLegendBg__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpLegendBg 0x55c700, record @2530 0x55c6f0: the release's 0x5784a0, record 0x578490) */
 namespace {
 C2DBitmap g_bmpLegendBg;
 }
 
 /* @socom-skeleton stub g_bmpLegendDiv__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpLegendDiv 0x55c790, record @2531 0x55c780: the release's 0x578530, record 0x578520) */
 namespace {
 C2DBitmap g_bmpLegendDiv;
 }
 
 /* @socom-skeleton stub g_bmpMapTitleBg__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpMapTitleBg 0x55c820, record @2532 0x55c810: the release's 0x5785c0, record 0x5785b0) */
 namespace {
 C2DBitmap g_bmpMapTitleBg;
 }
 
 /* @socom-skeleton stub g_bmpTitlesDiv__28@unnamed@hud_objectives_cpp@ */
+/* (g_bmpTitlesDiv 0x55c8b0, record @2533 0x55c8a0: the release's 0x578650, record 0x578640; RefreshStatics loads it at 0,57 - 640,60 (0x3e1380 (release))) */
 namespace {
 C2DBitmap g_bmpTitlesDiv;
 }
 
 /* @socom-skeleton stub g_bmpAnchorsDiv__28@unnamed@hud_objectives_cpp@ */
-namespace {
-C2DBitmap g_bmpAnchorsDiv;
-}
+/* release: removed; g_bmpAnchorsDiv 0x55c940 (record @2534 0x55c930): the release's __sinit_hud_objectives.cpp builds eight bitmaps, the last being g_bmpTitlesDiv at 0x578650 (release); the legend's divider went with the legend */
 
 /* @socom-skeleton stub __ct__15CZObjectiveListFv */
+/* release 0x3e2450: deviating; source unchanged; one anchor string (was seven), the strings 140 bytes, the members after them moved; the CZObjectiveList table 0x48bfc0 (release) one slot larger */
 CZObjectiveList::CZObjectiveList()
 {
 	/* 0x3c24e0: no objective selected, the checkbox textures unset, the highlight rising */
@@ -145,6 +151,7 @@ CZObjectiveList::CZObjectiveList()
 }
 
 /* port: stub __dt__15CZObjectiveListFv (no owner in the render) */
+/* release 0x3dfb50: deviating; source unchanged; one anchor string destroyed (was seven), the strings 140 bytes, the members moved */
 CZObjectiveList::~CZObjectiveList()
 {
 	/* 0x3bf730: member and base destruction only (FreeList, from ~CZNewHudMap, frees the
@@ -207,6 +214,7 @@ void AddLabel(CZObjectiveList* list, C2DString* string, float scale, const char*
 }
 
 /* @socom-skeleton stub AddObjective__15CZObjectiveListFRC20CMissionObjectiveCamf */
+/* release 0x3e2180: deviating; source unchanged; a 140-byte C2DString newed, its Load one slot further, the vectors moved; cvt.w.s inline (was fptosi) */
 unsigned char CZObjectiveList::AddObjective(const CMissionObjectiveCam &objective, float ypos)
 {
 	/* 0x3c2210: a name string and a checkbox for the objective (every objective gets both,
@@ -261,6 +269,7 @@ unsigned char CZObjectiveList::AddObjective(const CMissionObjectiveCam &objectiv
 }
 
 /* @socom-skeleton stub Init__15CZObjectiveListFv */
+/* release 0x3e2130: deviating; source unchanged; the three texture handles moved (+0x6bc.., were +0x9c0..) */
 void CZObjectiveList::Init()
 {
 	/* 0x3c21c0 */
@@ -270,6 +279,7 @@ void CZObjectiveList::Init()
 }
 
 /* @socom-skeleton stub Tick__15CZObjectiveListFf */
+/* release 0x3e1ff0: deviating; source unchanged; the members moved, the X label's SetTrans one slot further */
 void CZObjectiveList::Tick(float dT)
 {
 	/* 0x3c2080: while no mission camera plays, sounds keep ticking (the game is paused under
@@ -314,11 +324,13 @@ void CZObjectiveList::Tick(float dT)
 }
 
 /* @socom-skeleton stub RefreshList__15CZObjectiveListFv */
+/* release 0x3e1aa0: deviating; the objective selected when the map last closed (m_cur_selected_objective, read first) is selected again when it is still in the list and selectable (0x3e1c88 (release)); only else the first selectable primary one; the first line at 20 below the map top (60 + 20, the pool literals 0x47b5c8); members moved */
 void CZObjectiveList::RefreshList()
 {
 	/* 0x3c1c40 (the map opening): the list rebuilt from theMission.m_objectivecams, 15 a line
 	 * from y 80, then the first selectable primary objective selected. ELF quirk kept: when
 	 * that one is found the function returns at once (no colour hand-over below). */
+	CMissionObjectiveCam* retained = m_cur_selected_objective; /* release: new */
 	m_cur_selected_objective = GetObjective(m_selected_objective);
 	clear();
 
@@ -334,13 +346,29 @@ void CZObjectiveList::RefreshList()
 	m_vecSelectable.clear();
 	RefreshStatics();
 
-	float ypos = 80.0f;
+	float ypos = 20.0f + 60.0f; /* release: the map top (60) + 20 */
 	std::list<void const*>& objectives = theMission.m_objectivecams;
 
 	for (std::list<void const*>::iterator it = objectives.begin(); it != objectives.end(); ++it)
 	{
 		if (AddObjective(*(const CMissionObjectiveCam*)*it, ypos))
 			ypos += 15.0f;
+	}
+
+	if (retained != NULL)
+	{
+		/* in the release: the retained objective again, when it is still selectable */
+		s32 i = 0;
+
+		for (std::list<void const*>::iterator it = objectives.begin(); it != objectives.end(); ++it, i++)
+		{
+			if (*it == retained && m_vecSelectable[i])
+			{
+				m_selected_objective = i;
+				UpdateSelection(this);
+				return;
+			}
+		}
 	}
 
 	m_selected_objective = 0;
@@ -379,94 +407,69 @@ void CZObjectiveList::RefreshList()
 }
 
 /* @socom-skeleton stub RefreshStatics__15CZObjectiveListFv */
+/* release 0x3e10a0: deviating; the map legend (anchor icons, their colours and the seven legend lines, "-" @4245 0x465188) is gone (SetupLegend in hud_newhudmap.cpp builds it once in InitMap); the analog stick lines now read "left analog stick = MOVE MAP" (@4229, 0x47c210) and "right analog stick = ZOOM" (@4230, 0x47c230); a new line "R2 button: LEGEND" (0x47c2e0) at 240,80 in the one anchor string left; the frame's edges from the map rectangle's literals (60, 365: 0x47b5c8, 0x47b5c0); the panels, labels and buttons built in another order; the anchors' divider (g_bmpAnchorsDiv) gone */
 void CZObjectiveList::RefreshStatics()
 {
 	/* 0x3c0c90: the full-screen map's frame - background panels and dividers
 	 * (team_background.tif), the headings, the pad legend and the map legend (anchor icons
 	 * and colours from the compass) - each added to the list */
 	/* @socom-skeleton stub c_szAnalogL$2617 */
-	static const char *const c_szAnalogL = "LEFT ANALOG STICK = MOVE MAP";
+	static const char *const c_szAnalogL = "left analog stick = MOVE MAP"; /* release: @4229 0x47c210 (was "LEFT ANALOG STICK = MOVE MAP") */
 	/* @socom-skeleton stub c_szAnalogR$2620 */
-	static const char *const c_szAnalogR = "RIGHT ANALOG STICK = ZOOM";
+	static const char *const c_szAnalogR = "right analog stick = ZOOM"; /* release: @4230 0x47c230 (was "RIGHT ANALOG STICK = ZOOM") */
 	/* @socom-skeleton stub c_szCircleLabel$2623 */
 	static const char *const c_szCircleLabel = "CENTER OBJECTIVE/PLAYER";
+	/* the map rectangle's edges (the release loads them as the literals 0x47b5c8, 0x47b5c0) */
+	const float top = 60.0f;
+	const float bottom = 365.0f;
 
 	m_textbackground.Load(0.0f, 0.0f, 230.0f, 448.0f, m_background_tex);
 	m_textbackground.SetUV(0.5f, 0.5f, 0.5f, 0.5f);
 	push_back(&m_textbackground);
-	g_bmpMapTitleBg.Load(230.0f, 0.0f, 640.0f, 60.0f, m_background_tex);
+	g_bmpMapTitleBg.Load(230.0f, 0.0f, 640.0f, top, m_background_tex);
 	g_bmpMapTitleBg.SetUV(0.5f, 0.5f, 0.5f, 0.5f);
 	push_back(&g_bmpMapTitleBg);
-	m_mapbackground.Load(230.0f, 60.0f, 640.0f, 365.0f, m_background_tex);
+	m_mapbackground.Load(230.0f, top, 640.0f, bottom, m_background_tex);
 	m_mapbackground.SetUV(0.200000003f /* 0x3e4ccccd */, 0.5f, 0.200000003f /* 0x3e4ccccd */, 0.5f);
 	push_back(&m_mapbackground);
-	g_bmpLegendBg.Load(230.0f, 365.0f, 640.0f, 448.0f, m_background_tex);
+	g_bmpLegendBg.Load(230.0f, bottom, 640.0f, 448.0f, m_background_tex);
 	g_bmpLegendBg.SetUV(0.5f, 0.5f, 0.5f, 0.5f);
 	push_back(&g_bmpLegendBg);
-	m_backgrounddivider.Load(225.0f, 0.0f, 230.0f, 365.0f, m_background_tex);
+	m_backgrounddivider.Load(225.0f, 0.0f, 230.0f, bottom, m_background_tex);
 	m_backgrounddivider.SetUV(0.800000012f /* 0x3f4ccccd */, 0.5f, 0.800000012f /* 0x3f4ccccd */, 0.5f);
 	push_back(&m_backgrounddivider);
-	g_bmpTitlesDiv.Load(0.0f, 57.0f, 640.0f, 60.0f, m_background_tex);
+	g_bmpTitlesDiv.Load(0.0f, top - 3.0f, 640.0f, top, m_background_tex);
 	g_bmpTitlesDiv.SetUV(0.800000012f /* 0x3f4ccccd */, 0.5f, 0.800000012f /* 0x3f4ccccd */, 0.5f);
 	push_back(&g_bmpTitlesDiv);
-	g_bmpLegendDiv.Load(0.0f, 365.0f, 640.0f, 368.0f, m_background_tex);
+	g_bmpLegendDiv.Load(0.0f, bottom, 640.0f, bottom + 3.0f, m_background_tex);
 	g_bmpLegendDiv.SetUV(0.800000012f /* 0x3f4ccccd */, 0.5f, 0.800000012f /* 0x3f4ccccd */, 0.5f);
 	push_back(&g_bmpLegendDiv);
 
+	/* in the release each label follows its button */
 	AddLabel(this, &m_heading, 1.20000005f /* 0x3f99999a */, "OBJECTIVES", 50, 30);
+	g_bmpXBtn.Load(46.0f, 32.0f, 66.0f, 50.6666642f /* 0x424aaaaa */, zdb::CAssetMgr::m_assets.GetTexHandle("action_x.tif"));
+	push_back(&g_bmpXBtn);
+	AddLabel(this, &m_strXLabel, 0.800000012f /* 0x3f4ccccd */, "PLAY MOVIE", 76, 47);
+	m_strXLabel.SetTrans(0.0f);
 	AddLabel(this, &m_strMapHeading, 1.20000005f /* 0x3f99999a */, "TACTICAL MAP", 370, 30);
+	g_bmpTriBtn.Load(375.0f, 32.0f, 395.0f, 50.6666642f /* 0x424aaaaa */, zdb::CAssetMgr::m_assets.GetTexHandle("action_triangle.tif"));
+	push_back(&g_bmpTriBtn);
+	AddLabel(this, &m_strTriLabel, 0.800000012f /* 0x3f4ccccd */, "RESUME GAME", 405, 47);
+	AddLabel(this, &m_arrAnchorStrings[0], 0.800000012f /* 0x3f4ccccd */, "R2 button: LEGEND", 240, (int)(20.0f + top)); /* release: new */
+	g_bmpSquareBtn.Load(20.0f, 375.0f, 40.0f, 393.66666f, zdb::CAssetMgr::m_assets.GetTexHandle("action_square.tif"));
+	push_back(&g_bmpSquareBtn);
+	AddLabel(this, &m_strSquareLabel, 0.800000012f /* 0x3f4ccccd */, "CENTER PLAYER", 50, 390);
+	g_bmpCircleBtn.Load(20.0f, 400.0f, 40.0f, 418.66666f, zdb::CAssetMgr::m_assets.GetTexHandle("action_circle.tif"));
+	push_back(&g_bmpCircleBtn);
+	AddLabel(this, &m_strCircleLabel, 0.800000012f /* 0x3f4ccccd */, c_szCircleLabel, 50, 415);
 	int x = (int)320.0f;
 	AddLabel(this, &m_strAnalogL, 0.800000012f /* 0x3f4ccccd */, c_szAnalogL, x, 390);
 	AddLabel(this, &m_strAnalogR, 0.800000012f /* 0x3f4ccccd */, c_szAnalogR, x, 415);
-
-	g_bmpXBtn.Load(46.0f, 32.0f, 66.0f, 50.6666642f /* 0x424aaaaa */, zdb::CAssetMgr::m_assets.GetTexHandle("action_x.tif"));
-	push_back(&g_bmpXBtn);
-	g_bmpCircleBtn.Load(20.0f, 400.0f, 40.0f, 418.66666f, zdb::CAssetMgr::m_assets.GetTexHandle("action_circle.tif"));
-	push_back(&g_bmpCircleBtn);
-	g_bmpTriBtn.Load(375.0f, 32.0f, 395.0f, 50.6666642f /* 0x424aaaaa */, zdb::CAssetMgr::m_assets.GetTexHandle("action_triangle.tif"));
-	push_back(&g_bmpTriBtn);
-	g_bmpSquareBtn.Load(20.0f, 375.0f, 40.0f, 393.66666f, zdb::CAssetMgr::m_assets.GetTexHandle("action_square.tif"));
-	push_back(&g_bmpSquareBtn);
-
-	AddLabel(this, &m_strXLabel, 0.800000012f /* 0x3f4ccccd */, "PLAY MOVIE", 76, 47);
-	m_strXLabel.SetTrans(0.0f);
-	AddLabel(this, &m_strCircleLabel, 0.800000012f /* 0x3f4ccccd */, c_szCircleLabel, 50, 415);
-	AddLabel(this, &m_strSquareLabel, 0.800000012f /* 0x3f4ccccd */, "CENTER PLAYER", 50, 390);
-	AddLabel(this, &m_strTriLabel, 0.800000012f /* 0x3f4ccccd */, "RESUME GAME", 405, 47);
-
-	/* the map legend: the compass anchor icons, left of their labels */
-	MapCompass& compass = theHUD->m_mapcompass;
-	g_arrAnchorIconBitmaps[6].Load(43.0f, 346.0f, 59.0f, 362.0f, compass.m_anchor_img[5]);
-	g_arrAnchorIconBitmaps[5].Load(43.0f, 328.0f, 59.0f, 344.0f, compass.m_anchor_img[8]);
-	g_arrAnchorIconBitmaps[4].Load(43.0f, 310.0f, 59.0f, 326.0f, compass.m_anchor_img[4]);
-	g_arrAnchorIconBitmaps[3].Load(43.0f, 292.0f, 59.0f, 308.0f, compass.m_anchor_img[32]);
-	g_arrAnchorIconBitmaps[2].Load(20.0f, 292.0f, 36.0f, 308.0f, compass.m_anchor_img[9]);
-	g_arrAnchorIconBitmaps[1].Load(43.0f, 274.0f, 59.0f, 290.0f, compass.m_anchor_img[7]);
-	g_arrAnchorIconBitmaps[0].Load(43.0f, 256.0f, 59.0f, 272.0f, compass.m_anchor_img[6]);
-
-	for (s32 i = 0; i < 7; i++)
-	{
-		s32 type = c_arrLegendAnchorTypes[i];
-		/* port: ELF quirk not reachable - a type outside 0..32 would take an unset stack colour */
-		CPnt3D colour = type >= 0 && type < 33 ? compass.m_anchor_clr[type] : CPnt3D::zero;
-		g_arrAnchorIconBitmaps[i].SetColor(colour.x, colour.y, colour.z);
-		push_back(&g_arrAnchorIconBitmaps[i]);
-	}
-
-	AddLabel(this, &m_arrAnchorStrings[6], 0.640000046f /* 0x3f23d70b */, "EXTRACTION POINT", 62, 360);
-	AddLabel(this, &m_arrAnchorStrings[5], 0.640000046f /* 0x3f23d70b */, "BRAVO's POSITION", 62, 342);
-	AddLabel(this, &m_arrAnchorStrings[4], 0.640000046f /* 0x3f23d70b */, "HOSTAGE/POW/TRAITOR", 62, 324);
-	AddLabel(this, &m_arrAnchorStrings[2], 0.640000046f /* 0x3f23d70b */, "NAV POINTS", 62, 306);
-	AddLabel(this, &m_arrAnchorStrings[3], 0.640000046f /* 0x3f23d70b */, "-", 38, 306);
-	AddLabel(this, &m_arrAnchorStrings[1], 0.640000046f /* 0x3f23d70b */, "SECONDARY OBJECTIVE", 62, 288);
-	AddLabel(this, &m_arrAnchorStrings[0], 0.640000046f /* 0x3f23d70b */, "PRIMARY OBJECTIVE", 62, 270);
-
-	g_bmpAnchorsDiv.Load(0.0f, 253.0f, 225.0f, 250.0f, m_background_tex);
-	g_bmpAnchorsDiv.SetUV(0.800000012f /* 0x3f4ccccd */, 0.5f, 0.800000012f /* 0x3f4ccccd */, 0.5f);
-	push_back(&g_bmpAnchorsDiv);
+	/* the release has no map legend here (SetupLegend, hud_newhudmap.cpp) */
 }
 
 /* @socom-skeleton stub FreeList__15CZObjectiveListFb */
+/* release 0x3e0ec0: deviating; source unchanged; m_selected_objective / m_cur_selected_objective moved (+0x6b4 / +0x6b8, were +0x9b8 / +0x9bc) */
 void CZObjectiveList::FreeList(bool release)
 {
 	/* 0x3c0ab0 (the map closing): the list emptied and the objective lines deleted; with
@@ -523,6 +526,7 @@ unsigned char CZObjectiveList::IsAnySelectable() const
 }
 
 /* @socom-skeleton stub SetCurColor__15CZObjectiveListFi */
+/* release 0x3e0d70: deviating; source unchanged; m_selected_objective moved, C2DString::m_color +0x54 (was +0x50) */
 void CZObjectiveList::SetCurColor(int previous)
 {
 	/* 0x3c0960: the selected line takes the colour the previous one had */
@@ -542,6 +546,7 @@ void CZObjectiveList::SetCurColor(int previous)
 }
 
 /* @socom-skeleton stub NextObjective__15CZObjectiveListFv */
+/* release 0x3e0a60: deviating; source unchanged; the selection members moved, C2DString::m_color +0x54 */
 void CZObjectiveList::NextObjective()
 {
 	/* 0x3c0650 (DOWN on the map): the next selectable objective; the highlight moves with it
@@ -585,6 +590,7 @@ void CZObjectiveList::NextObjective()
 }
 
 /* @socom-skeleton stub SelectNextObjective__15CZObjectiveListFv */
+/* release 0x3e0870: deviating; source unchanged; the selection members moved */
 void CZObjectiveList::SelectNextObjective()
 {
 	/* 0x3c0460: down until a selectable one (the callers make sure there is one) */
@@ -605,6 +611,7 @@ void CZObjectiveList::SelectNextObjective()
 }
 
 /* @socom-skeleton stub PreviousObjective__15CZObjectiveListFv */
+/* release 0x3e05c0: deviating; source unchanged; the selection members moved, C2DString::m_color +0x54 */
 void CZObjectiveList::PreviousObjective()
 {
 	/* 0x3c01b0 (UP on the map) */
@@ -642,6 +649,7 @@ void CZObjectiveList::PreviousObjective()
 }
 
 /* @socom-skeleton stub SelectPreviousObjective__15CZObjectiveListFv */
+/* release 0x3e0400: deviating; source unchanged; the selection members moved */
 void CZObjectiveList::SelectPreviousObjective()
 {
 	/* 0x3bfff0 */
@@ -657,6 +665,7 @@ void CZObjectiveList::SelectPreviousObjective()
 }
 
 /* @socom-skeleton stub SelectObjective__15CZObjectiveListFv */
+/* release 0x3e0370: deviating; source unchanged; m_selected_objective and the HUD's mission cameras / letterbox moved */
 void CZObjectiveList::SelectObjective()
 {
 	/* 0x3bff60 (CROSS on the map): the objective's camera, unless one plays or the letterbox
@@ -673,6 +682,7 @@ void CZObjectiveList::SelectObjective()
 }
 
 /* @socom-skeleton stub Draw__15CZObjectiveListFPQ23zdb7CCamera */
+/* release 0x3e0270: deviating; source unchanged; the HUD's mission cameras moved; the dropped dynamic_cast's C2DString type descriptor of the release */
 void CZObjectiveList::Draw(zdb::CCamera *camera)
 {
 	/* 0x3bfe60: every item of the list, unless a mission camera plays (the ELF also makes a
@@ -685,6 +695,7 @@ void CZObjectiveList::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub GetCurrentObjective__15CZObjectiveListCFv */
+/* release 0x3e0180: deviating; source unchanged; m_selected_objective moved (+0x6b4) */
 CMissionObjectiveCam * CZObjectiveList::GetCurrentObjective() const
 {
 	/* 0x3bfd70 */
@@ -692,6 +703,7 @@ CMissionObjectiveCam * CZObjectiveList::GetCurrentObjective() const
 }
 
 /* @socom-skeleton stub GetCurrentObjectiveRetainer__15CZObjectiveListCFv */
+/* release 0x3e0170: deviating; source unchanged; m_cur_selected_objective moved (+0x6b8) */
 CMissionObjectiveCam * CZObjectiveList::GetCurrentObjectiveRetainer() const
 {
 	/* 0x3bfd60 */
@@ -714,6 +726,7 @@ CMissionObjectiveCam * CZObjectiveList::GetObjective(int index) const
 }
 
 /* @socom-skeleton stub MissionEndCleanup__15CZObjectiveListFv */
+/* release 0x3dfd00: deviating; one anchor string wiped (was seven); members moved */
 void CZObjectiveList::MissionEndCleanup()
 {
 	/* 0x3bf8e0 */
@@ -726,7 +739,7 @@ void CZObjectiveList::MissionEndCleanup()
 	m_strTriLabel.ClearAndWipe();
 	m_strXLabel.ClearAndWipe();
 
-	for (s32 i = 0; i < 7; i++)
+	for (s32 i = 0; i < 1; i++) /* release: one (was seven) */
 		m_arrAnchorStrings[i].ClearAndWipe();
 
 	m_cur_selected_objective = GetObjective(m_selected_objective);
@@ -745,6 +758,7 @@ void CZObjectiveList::MissionEndCleanup()
 }
 
 /* @socom-skeleton stub IsPlayingAnimation__15CZObjectiveListFv */
+/* release 0x3dfce0: deviating; source unchanged; the HUD's mission cameras moved */
 unsigned char CZObjectiveList::IsPlayingAnimation()
 {
 	/* 0x3bf8c0 */

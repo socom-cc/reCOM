@@ -671,3 +671,12 @@ def test_a_new_member_of_another_class_with_a_removed_members_name(tmp_path, cap
     files["src/gamez/zOther/n.cpp"] = "/* release 0x30e600: new */\nint VALVE_CMD_DATA::Peek()\n{\n\treturn 0;\n}\n"
     code, result = check(tmp_path / "c", capsys, files=files)
     assert [f for f in result["findings"] if "Peek(" in f] != []
+
+
+def test_a_settled_pair_with_equal_bytes_is_still_size_only(tmp_path, capsys, monkeypatch):
+    """A checker's row confirms a pair; that must not turn a size-only row into one that needs a mark."""
+    rows = [FLAGGED_ROWS[0], ("0x200000", "0..16", "0x100000", "12", "tableA", "deviating", "settled,size-unconfirmed", OWNER),
+            ("0x200020", "4", "0x100020", "4", "tableC", "deviating", "settled,content-changed", OWNER)]
+    code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=rows)
+    assert result["findings"] == ["data deviating 0x100020/0x200020 tableC: no mark of src/gamez/zValve names its address"]
+    assert code == 1 and result["marked"]["size-only"] == 1

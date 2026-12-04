@@ -895,7 +895,7 @@ bool HUDTriggerPopupTick(_zanim_cmd_hdr *header, float *)
 	 * (0x420c20 (release), Apps/FTS/hud's new hudHelpPopupAnimCmd); done at once. guess: the
 	 * name (name sheet 2 row 299, not decided) */
 	const char* name = ZAnim.m_CurAnim->GetName(reinterpret_cast<zanim_cmd_popup*>(header)->name);
-	(void)name; /* port: the call hudHelpPopupAnimCmd(name) waits for Apps/FTS/hud (not written yet) */
+	hudHelpPopupAnimCmd(name); /* Apps/FTS/hud's 0x420c20 (release) */
 	return true;
 }
 

@@ -235,7 +235,17 @@ float hudGetTacMapPulseTrans()
 	return g_fPulseTrans;
 }
 
+/* release 0x3eacc0: new; name: the user's decision, row 241; empty (`jr ra; nop`); its one call ends CZNewHudMap::ZoomToCurrentObjective (0x3e5e3c (release)) */
+void hudResetTacMapPulse()
+{
+}
+
+/* new in the release: the line map item made last, set by the constructor and cleared by the
+   destructor (the word 0x48e9b0 (release)); nothing reads it. guess: the name */
+static CZLineMap* g_pLineMap;
+
 /* @socom-skeleton stub __ct__9CZLineMapFv */
+/* release 0x3eab90: deviating; 500 lines of 160 bytes (were 400; m_lastline +0x138b0, the strings +0x138b4, the vectors +0x14a38.., m_linetex +0x14a60; 84592 bytes, was 68464); the strings 140 bytes; at the end the new g_pLineMap = this (0x3eaca0 (release)) */
 CZLineMap::CZLineMap()
 {
 	/* 0x3ca850: no AI map or HUD map yet, no triangles (the line, string and vector members
@@ -248,9 +258,11 @@ CZLineMap::CZLineMap()
 	m_lastline = 0;
 	m_laststring = 0;
 	m_linetex = NULL;
+	g_pLineMap = this; /* release: new */
 }
 
 /* port: __dt__9CZLineMapFv 0x3c7210 has no skeleton fence (hud.h declared it inline) */
+/* release 0x3ea8d0: deviating; g_pLineMap cleared after the icons are deleted (0x3eaa80 (release)); the 500 lines and the moved members destroyed; placed after LineTo in the release */
 CZLineMap::~CZLineMap()
 {
 	/* 0x3c7210: every triangle made (active or not), every wide line with its quads and
@@ -273,6 +285,8 @@ CZLineMap::~CZLineMap()
 
 	for (u32 i = 0; i < m_vecBitmaps.size(); i++)
 		delete m_vecBitmaps[i];
+
+	g_pLineMap = NULL; /* release: new */
 }
 
 /* port: TickLine and SetupPolygon inline the same two lookups (no symbol). A line type's
@@ -313,6 +327,7 @@ static bool IsObjectiveLine(CZNewHudMap *hudmap, u32 id)
 }
 
 /* @socom-skeleton stub LineTo__9CZLineMapFPC6CPnt3D */
+/* release 0x3ea660: deviating; 500 lines (was 400); the members after the line array moved */
 C2DLine * CZLineMap::LineTo(const CPnt3D *world)
 {
 	/* 0x3ca5e0: a line from the last point (m_pointA) to this one (m_pointB, map draw
@@ -333,7 +348,7 @@ C2DLine * CZLineMap::LineTo(const CPnt3D *world)
 
 	if (!outside)
 	{
-		if (m_lastline < 400)
+		if (m_lastline < 500) /* release: 500 */
 			line = &m_linelist[m_lastline++];
 
 		if (line != NULL)
@@ -349,6 +364,7 @@ C2DLine * CZLineMap::LineTo(const CPnt3D *world)
 }
 
 /* @socom-skeleton stub SetupPolygon__9CZLineMapFRCQ26CAiMap4linefb */
+/* release 0x3e9a10: deviating; source unchanged; the inline cell position reads the map's altitude step m_alt_quant (+0xb4, zAI; was (max.y - min.y) / 1024 inline); the vectors moved */
 void CZLineMap::SetupPolygon(const CAiMap::line &line, float fPulseTrans, bool bDistant)
 {
 	/* 0x3c9950: a filled polygon line as a fan of triangles from its first point (C2DPolys
@@ -413,6 +429,7 @@ void CZLineMap::SetupPolygon(const CAiMap::line &line, float fPulseTrans, bool b
 }
 
 /* @socom-skeleton stub Tick__9CZLineMapFP11CZNewHudMapf */
+/* release 0x3e9650: deviating; source unchanged; the members after the 500-line array moved */
 bool CZLineMap::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3c9590: the pulse runs 60..127 at 167.5 a second; last tick's lines, strings, wide
@@ -503,12 +520,29 @@ bool CZLineMap::Tick(CZNewHudMap *map, float dT)
 }
 
 /* @socom-skeleton stub TickAnchors__9CZLineMapFf */
+/* release 0x3e90c0: deviating; icons for 14 anchor types (the table 0x47c920: 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 25, 30, 31, 33; was 5..7 only), not for an anchor on the first objective anchor's spot; 20 x 20 centred on the point (the literals 10, 20: 0x47b5e0, 0x47b5d8; was 16 x 16 from it) with the UVs -0.01..1.02 (guarded statics 0x48e9bc, 0x48e9c4, 0x48e9cc, 0x48e9d4, guards 0x48e9c0, 0x48e9c8, 0x48e9d0, 0x48e9d8); the extraction and objective icons always pulse, a nav point icon (types 10 and up) pulses when the current objective's m_navFlags (zFTS) has its letter, the others stay at 128; the compass arrays 34 long */
 void CZLineMap::TickAnchors(float fPulseTrans)
 {
 	/* 0x3c9220: an icon (a new CPlainBmp each tick, 16 x 16, the compass image and colour of
 	 * the anchor type) for every extraction (5), primary (6) and secondary (7) objective
 	 * anchor of the compass; objective icons pulse, the extraction one only while the
 	 * selected objective is the extraction */
+	/* in the release: the anchor types that get an icon (0x47c920 (release)) */
+	static const s32 c_arrAnchorTypes[14] = { 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 25, 30, 31, 33 };
+	/* in the release: the first objective anchor (type 6 or 7): another anchor on its spot gets no icon */
+	CCompassAnchor* pObjAnchor = NULL;
+
+	for (u32 i = 0; i < CZSealBody::m_compass.size(); i++)
+	{
+		CCompassAnchor* a = CZSealBody::m_compass[i];
+
+		if (a != NULL && (a->m_type == 6 || a->m_type == 7))
+		{
+			pObjAnchor = a;
+			break;
+		}
+	}
+
 	for (u32 iAnchor = 0; iAnchor < CZSealBody::m_compass.size(); iAnchor++)
 	{
 		CCompassAnchor* pAnchor = CZSealBody::m_compass[iAnchor];
@@ -516,12 +550,23 @@ void CZLineMap::TickAnchors(float fPulseTrans)
 		if (pAnchor == NULL)
 			continue;
 
-		s32 iType = pAnchor->m_type;
-		bool bExtract = iType == 5;
-		bool bPrim = iType == 6;
-		bool b2nd = iType == 7;
+		if (pObjAnchor != NULL && pObjAnchor != pAnchor && pAnchor->m_posW.x == pObjAnchor->m_posW.x
+			&& pAnchor->m_posW.y == pObjAnchor->m_posW.y && pAnchor->m_posW.z == pObjAnchor->m_posW.z)
+			continue;
 
-		if (!bExtract && !bPrim && !b2nd)
+		s32 iType = pAnchor->m_type;
+		bool bFound = false;
+
+		for (s32 j = 0; j < 14; j++)
+		{
+			if (iType == c_arrAnchorTypes[j])
+			{
+				bFound = true;
+				break;
+			}
+		}
+
+		if (!bFound)
 			continue;
 
 		CPlainBmp* bmp = new CPlainBmp;
@@ -532,29 +577,43 @@ void CZLineMap::TickAnchors(float fPulseTrans)
 		ptDraw.y = m_hudmap->CalcDrawPos(ptDraw.y);
 
 		MapCompass& compass = theHUD->m_mapcompass;
-		float fRightX = 16.0f + ptDraw.x;
-		float fBotY = 16.0f + ptDraw.y;
-		zdb::CTexHandle* image = iType >= 0 && iType < 33 ? compass.m_anchor_img[iType] : NULL;
-		bmp->Load(ptDraw.x, ptDraw.y, fRightX, fBotY, image);
+		zdb::CTexHandle* image = iType >= 0 && iType < 34 ? compass.m_anchor_img[iType] : NULL;
+		ptDraw.x -= 10.0f;
+		ptDraw.y -= 10.0f;
+		bmp->Load(ptDraw.x, ptDraw.y, ptDraw.x + 20.0f, ptDraw.y + 20.0f, image);
 
-		/* port: ELF quirk not reachable (types 5..7 only) - another type would take an
-		 * unset stack colour */
-		CPnt3D ptColor = iType >= 0 && iType < 33 ? compass.m_anchor_clr[iType] : CPnt3D::zero;
+		/* ELF: guarded function-local statics */
+		static float s_fU0 = -0.01f;
+		static float s_fV0 = -0.01f;
+		static float s_fU1 = 1.02f;
+		static float s_fV1 = 1.02f;
+		bmp->SetUV(s_fU0, s_fV0, s_fU1, s_fV1);
+
+		/* port: ELF quirk not reachable (the table's types are below 34) - another type would
+		 * take an unset stack colour */
+		CPnt3D ptColor = iType >= 0 && iType < 34 ? compass.m_anchor_clr[iType] : CPnt3D::zero;
 		bmp->SetColor(ptColor.x, ptColor.y, ptColor.z);
 
-		bool bPulse = true;
+		bool bPulse = (u32)(iType - 6) < 2;
+		CMissionObjectiveCam* pObjv = m_hudmap->m_objectivelist.GetCurrentObjective();
 
-		if (bExtract)
+		if (pObjv != NULL)
 		{
-			CMissionObjectiveCam* pObjv = m_hudmap->m_objectivelist.GetCurrentObjective();
-			bPulse = pObjv != NULL && pObjv->m_bExtraction;
+			if (iType == 5)
+				bPulse = pObjv->m_bExtraction;
+			else if (iType >= 10 && iType < 34)
+				bPulse = (pObjv->m_navFlags & (1u << ((s8)(iType + 'A' - 8) - 'A'))) != 0;
 		}
 
-		bmp->SetTrans(bPulse ? fPulseTrans : 128.0f);
+		if (iType == 5)
+			bmp->SetTrans(fPulseTrans); /* ELF: the extraction's flag above goes unused */
+		else
+			bmp->SetTrans(bPulse ? fPulseTrans : 128.0f);
 	}
 }
 
 /* @socom-skeleton stub TickLine__9CZLineMapFRCQ26CAiMap4linefb */
+/* release 0x3e8b60: deviating; source unchanged; SetTrans one slot further (C2D's new slot) */
 void CZLineMap::TickLine(const CAiMap::line &line, float fPulseTrans, bool bDistant)
 {
 	/* 0x3c8cc0: an AI-map line in its type's TacMap Lines colour (else the built-in one), at
@@ -635,6 +694,7 @@ void CZLineMap::TickLines(const CAiMap &map, float fPulseTrans, bool bDistant)
 }
 
 /* @socom-skeleton stub TickRegions__9CZLineMapFRC6CAiMapb */
+/* release 0x3e8550: deviating; source unchanged; SetTrans one slot further (C2D's new slot) */
 void CZLineMap::TickRegions(const CAiMap &map, bool bDistant)
 {
 	/* 0x3c86b0: the outline of every region of type 1 or 5, corner cell centre to corner
@@ -708,6 +768,7 @@ static void LoadMapString(C2DString *str, const char *text, const CPnt3D &draw)
 }
 
 /* @socom-skeleton stub TickWayPoints__9CZLineMapFRC6CAiMapb */
+/* release 0x3e7e40: deviating; no "ABLE" / "BRAVO" labels any more (@3258 0x465668, @3259 0x465670 gone; the legend and the player blips name the elements); only names of type 5 (was 1 or 5); GetCellCenter inline; the initial's template moved (@2737 0x476a4c, now 0x48e9dc (release)); cvt.w.s inline */
 void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 {
 	/* 0x3c7a70: the map's labels (dark green, 0.8 scale, the HUD font):
@@ -718,45 +779,12 @@ void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 	 * then labels that overlap one another (each grown by 10 around, 15 below) are pushed
 	 * down 3 pixels at a time - the lower of the two - and the check starts over.
 	 * The points go through the map matrix only (no CalcDrawPos, as the ELF). */
-	if (!bDistant)
-	{
-		bool bBravo = false;
-
-		for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
-		{
-			CEntity* entity = *it;
-			CZSealBody* seal = entity != NULL && entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody*>(entity) : NULL;
-
-			if (seal == NULL)
-				continue;
-
-			const char* text = NULL;
-
-			if (seal->m_control != NULL && static_cast<CSealCtrl*>(seal->m_control)->IsPlayer())
-				text = "ABLE";
-			else if ((seal->m_team & 8) != 0 && !bBravo)
-			{
-				bBravo = true;
-				text = "BRAVO";
-			}
-
-			if (text == NULL)
-				continue;
-
-			/* not NULL-tested: with all 32 labels used the ELF writes through NULL (quirk kept) */
-			C2DString* str = NextMapString(m_stringlist, m_laststring);
-			CPnt3D draw;
-			m_hudmap->m_matrix.Transform(seal->GetPosW(), &draw, 1);
-			LoadMapString(str, text, draw);
-			str->m_pos.x = (s32)(draw.x - str->m_length / 2.0f) << 4;
-			str->m_pos.y = (s32)draw.y << 4;
-			str->On();
-		}
-	}
+	/* in the release the "ABLE" / "BRAVO" labels on the seals (the !bDistant block) are gone */
+	(void)bDistant;
 
 	for (const CAiMap::name* name = map.m_namesTable.data(); name != map.m_namesTable.data() + map.m_namesTable.size(); name++)
 	{
-		if (name->m_type != 1 && name->m_type != 5)
+		if (name->m_type != 5) /* release: type 5 only (was 1 or 5) */
 			continue;
 
 		CPnt3D pos;
@@ -818,12 +846,13 @@ void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 }
 
 /* @socom-skeleton stub Clip__9CZLineMapFP11CZNewHudMap */
+/* release 0x3e7ab0: deviating; 500 lines (was 400); m_lastline moved */
 void CZLineMap::Clip(CZNewHudMap *map)
 {
 	/* 0x3c76e0: every line of this tick against the map's clip circle (radius four half
 	 * widths on the full-screen map: nothing is cut there); the cut ends are written back,
 	 * a line wholly outside is switched off. No clipper, no clipping. */
-	for (u32 i = 0; i < m_lastline && i < 400; i++)
+	for (u32 i = 0; i < m_lastline && i < 500; i++) /* release: 500 */
 	{
 		zdb::CCircleClip* clipper = map->m_circleclipper;
 
@@ -884,6 +913,7 @@ void CZLineMap::Clip(CZNewHudMap *map)
 }
 
 /* @socom-skeleton stub Draw__9CZLineMapFPQ23zdb7CCamera */
+/* release 0x3e78a0: deviating; 500 lines (was 400); the members after the line array moved */
 void CZLineMap::Draw(zdb::CCamera *camera)
 {
 	/* 0x3c74d0: the region triangles, the lines (at most 400), the wide lines, the anchor
@@ -891,7 +921,7 @@ void CZLineMap::Draw(zdb::CCamera *camera)
 	for (s32 i = 0; i < m_iNumActiveTriangles; i++)
 		m_vecTriangles[i]->Draw(camera);
 
-	for (u32 i = 0; i < m_lastline && i < 400; i++)
+	for (u32 i = 0; i < m_lastline && i < 500; i++) /* release: 500 */
 		m_linelist[i].Draw(camera);
 
 	for (u32 i = 0; i < m_vecWideLines.size(); i++)

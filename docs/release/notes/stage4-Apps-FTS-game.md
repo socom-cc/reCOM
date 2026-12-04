@@ -178,7 +178,8 @@ sound; 35..46 the same orders without a team; 47..54 the deploy objects alone.
   `CSealUnit::PlayUnitResponse` (0x2e5150 (release), new): HandleRecoCmd's reply calls it with
   CHARACTER_SOUND 54 (CHRSND_NO) on the unit it looks up (0x1760b8 (release)); the call is left out
   until zSeal writes it (a comment at the place).
-- **Apps/FTS/hud**: mark Disable's parameter.
+- **Apps/FTS/hud**: mark Disable's parameter. Done (Apps/FTS/hud part A, 2026-12-04: the
+  declaration's comment in hud.h, CHUD::ReInit_Uninit's mark).
 
 ## Behaviour risks for stage 5
 

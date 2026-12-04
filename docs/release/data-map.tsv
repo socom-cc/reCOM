@@ -1165,12 +1165,12 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x461488	5	0x449b88	5	@3517	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x461490	5	0x449b90	5	@3518	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x461498	5	0x44a078	5	@6723	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
-0x4614a0	-	-	-	-	-	.rodata	new	code:3	3	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
+0x4614a0	0..8	0x44a028	3	@6293	.rodata	.rodata	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x4614a8	0..8	0x44a080	3	@6724	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x4614b0	0..8	0x44a048	3	@6297	.rodata	.rodata	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zAnim/zanim_cmd_parse.cpp
-0x4614b8	0..24	0x44a038	3	@6295	.rodata	.rodata	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zAnim/zanim_cmd_parse.cpp
-0x4614c0	-	-	-	-	-	.rodata	new	code:3	3	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
-0x4614c8	-	-	-	-	-	.rodata	new	code:3	3	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
+0x4614b8	3	0x44a038	3	@6295	.rodata	.rodata	exact	operand-aligned:2	2	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
+0x4614c0	0..8	0x44a040	2	@6296	.rodata	.rodata	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_cmd_parse.cpp
+0x4614c8	0..8	0x44a030	2	@6294	.rodata	.rodata	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x4614d0	7	0x449b98	7	@3837	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x4614d8	3	0x449ba0	3	@3838	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 0x4614e0	5	0x449ba8	5	@3839	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/zanim_cmd_parse.cpp
@@ -1692,7 +1692,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x463a20	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a60	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a70	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x463a80	0..8	0x44c540	3	@5854	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
+0x463a80	0..8	0x44c540	3	@5854	.rodata	.rodata	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a88	9	0x44c090	9	@4646	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463a98	10	0x44c0a0	10	@4647	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463aa8	10	0x44c0b0	10	@4648	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
@@ -1766,7 +1766,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x463fc0	16	0x44c5b0	16	@6328	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463fe0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464010	17	0x44c5d0	17	@6352	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x464028	0..160	0x44c5e8	3	@6466	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
+0x464028	0..136	0x44c5e8	3	@6466	.rodata	.rodata	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
 0x464030	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464040	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464050	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
@@ -1776,10 +1776,10 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x464088	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464098	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x4640a8	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x4640b0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x4640c8	0..8	0x44c610	11	@6469	.rodata	.rodata	deviating	operand-aligned:1	1	content-changed,single-aligned,size-changed,size-from-release	single aligned witness, bytes differ; text changed, role unclear (OnListSavedGames)	src/gamez/zAnim/zanim_menu.cpp
-0x4640d0	4	0x44c620	4	@6470	.rodata	.rodata	deviating	operand-aligned:1	1	content-changed,single-aligned,size-from-release	single aligned witness, bytes differ; text changed, role unclear (OnListSavedGames)	src/gamez/zAnim/zanim_menu.cpp
-0x4640d8	11	0x44c628	11	@6471	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x4640b0	0..32	0x44c610	11	@6469	.rodata	.rodata	deviating	settled:1	1	content-changed,contradicted,settled,size-from-release,size-unconfirmed	text changed, role unclear (OnListSavedGames)	src/gamez/zAnim/zanim_menu.cpp
+0x4640c8	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x4640d0	4	0x44c620	4	@6470	.rodata	.rodata	deviating	settled:1	1	content-changed,settled,size-from-release	text changed, role unclear (OnListSavedGames)	src/gamez/zAnim/zanim_menu.cpp
+0x4640d8	11	0x44c628	11	@6471	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x4640f0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464110	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	src/gamez/zAnim/zanim_menu.cpp
 0x464118	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	src/gamez/zAnim/zanim_menu.cpp
@@ -3867,7 +3867,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x46ddc8	14	0x456a78	14	@10803	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/anim.cpp
 0x46dde0	20	0x456a90	20	@10804	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/anim.cpp
 0x46de00	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/anim.cpp
-0x46de18	8	0x456aa8	8	@10805	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
+0x46de18	8	0x456aa8	8	@10805	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zAnim/anim.cpp
 0x46de20	15	0x456ab0	15	@10806	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/anim.cpp
 0x46de30	10	0x456ac0	10	@10807	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/anim.cpp
 0x46de40	12	0x456ad0	12	@10808	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/anim.cpp
@@ -6546,11 +6546,11 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47d080	10	0x465d98	10	@4209	.rodata	.rodata	unsure	order:1	1	identical-copy,order-only	-	src/Apps/FTS/hud/hud_weaponsel.cpp
 0x47d090	8	0x465da8	8	@2551	.rodata	.rodata	exact	pointer:1,operand-aligned:2	3	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x47d098	12	0x465db0	12	color_base	.rodata	.rodata	exact	operand-exact:1,operand-aligned:4	5	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x47d0a8	12..32	0x465dc0	12	color_incr	.rodata	.rodata	deviating	operand-exact:1,operand-aligned:1	2	size-unconfirmed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x47d0b8	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x47d0c8	12	0x465dd0	12	mainicon_normal$2751	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x47d0d8	12	0x465de0	12	sideicon_normal$2754	.rodata	.rodata	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x47d0e8	12..16	0x465df0	12	mainicon_nvg$2757	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x47d0a8	12	0x465dc0	12	color_incr	.rodata	.rodata	exact	operand-exact:1,operand-aligned:1	2	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x47d0b8	12	0x465dd0	12	mainicon_normal$2751	.rodata	.rodata	exact	settled:1	1	contradicted,settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x47d0c8	12	0x465de0	12	sideicon_normal$2754	.rodata	.rodata	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x47d0d8	12	0x465df0	12	mainicon_nvg$2757	.rodata	.rodata	exact	settled:1	1	contradicted,settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x47d0e8	12	0x465e00	12	sideicon_nvg$2760	.rodata	.rodata	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x47d0f8	5	0x465e10	5	@2969	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x47d100	13	0x465e18	13	@2970	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x47d110	15	0x465e28	15	@2971	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
@@ -7495,7 +7495,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48c814	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	ref-by-new	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48c818	8	0x474d78	8	@889	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48c820	4	0x474d80	4	DEFAULT_ARGNAME	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:5	6	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x48c824	4..8	0x474d84	4	MENUHISTORY_STRPOOL	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:1,content:1,operand-aligned:3	5	size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
+0x48c824	4..8	0x474d84	4	MENUHISTORY_STRPOOL	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-exact:1,content:1,operand-aligned:3	6	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
 0x48c82a	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x48c82c	1	0x474d88	1	bDialogIsOn__24@unnamed@zanim_menu_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x48c830	4	0x474d8c	4	DEFAULT_ZAR_NAME	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:2	3	-	-	src/gamez/zArchive/zar_main.cpp
@@ -7694,13 +7694,13 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48cb94	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zSeal/seal_sensors.cpp
 0x48cb98	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zSeal/seal_tasks.cpp
 0x48cb9c	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zSeal/seal_tasks.cpp
-0x48cba0	2	0x475090	2	@2245	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
-0x48cba4	2	0x475094	2	@2246	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
+0x48cba0	2	0x475090	2	@2245	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zAnim/anim.cpp
+0x48cba4	2	0x475094	2	@2246	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zAnim/anim.cpp
 0x48cba8	2	0x475098	2	@2274	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
 0x48cbac	2	0x47509c	2	@2275	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
 0x48cbb0	2	0x4750a0	2	@2330	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zAnim/anim.cpp
-0x48cbb4	0..8	0x4750a4	2	@2335	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zAnim/anim.cpp
-0x48cbb8	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zAnim/anim.cpp
+0x48cbb4	2	0x4750a4	2	@2335	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zAnim/anim.cpp
+0x48cbb8	2	0x4750a8	2	FireStand__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1,operand-aligned:1	2	contradicted,settled	-	src/gamez/zAnim/anim.cpp
 0x48cbbc	2	0x4750ac	2	FireCrouch__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
 0x48cbc0	2	0x4750b0	2	FireProne__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
 0x48cbc4	2	0x4750b4	2	FireCrouchWalk__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
@@ -7812,9 +7812,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48cd6c	2	0x47525c	2	DeathProneChest01__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
 0x48cd70	2	0x475260	2	PistolDeathProneChest01__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
 0x48cd74	2	0x475264	2	DeathStandLarm01__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
-0x48cd78	2..56	0x475268	2	PistolDeathStandLarm01__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAnim/anim.cpp
-0x48cd7c	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zAnim/anim.cpp
-0x48cd80	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zAnim/anim.cpp
+0x48cd78	2	0x475268	2	PistolDeathStandLarm01__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
+0x48cd7c	2	0x47526c	2	DeathStandChest03__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zAnim/anim.cpp
+0x48cd80	2..48	0x475270	2	PistolDeathStandChest03__9AnimTypes	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zAnim/anim.cpp
 0x48cd84	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zAnim/anim.cpp
 0x48cd88	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/gamez/zAnim/anim.cpp
 0x48cd8c	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zAnim/anim.cpp
@@ -7994,17 +7994,17 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d090	4	0x4754f8	4	TIMER_BKGRD_POSY2	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	content-changed,single-aligned	single aligned witness, bytes differ	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d094	4	0x4754fc	4	TIMER_INSET_SIZE	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d098	4	0x475500	4	c_szDefusingValve__32@unnamed@hud_bitmapreticule_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d09c	4..48	0x475504	4	g_fDefuseTime__32@unnamed@hud_bitmapreticule_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d09c	4..12	0x475504	4	g_fDefuseTime__32@unnamed@hud_bitmapreticule_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d0a4	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0a8	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0ac	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0b0	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0b4	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0b8	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0bc	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0c0	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0c4	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0c8	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0a8	4	0x475508	4	BLOCKED_RED	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0ac	4	0x47550c	4	BLOCKED_GRN	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0b0	4	0x475510	4	BLOCKED_BLU	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0b4	4	0x475514	4	TRUE_RED	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0b8	4	0x475518	4	TRUE_GRN	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0bc	4	0x476ab4	4	TRUE_BLU	between .sdata and .bss from _fbss	between .rodata and .sdata from __data_end	deviating	settled:1	1	content-changed,section-changed,settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0c0	4	0x47551c	4	SCOPED_RED	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0c4	4	0x475520	4	SCOPED_GRN	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0c8	4	0x475524	4	SCOPED_BLU	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d0cc	4	0x475528	4	g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_weaponsel.cpp
 0x48d0d0	4	0x47552c	4	ACTIONICON_CENTERX	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:1	3	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48d0d4	4	0x475530	4	ACTIONICON_YPOS	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
@@ -8015,7 +8015,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d0e8	4	0x475544	4	BOMBTIMER_BKGRD_POSY1	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48d0ec	4	0x475548	4	BOMBTIMER_BKGRD_POSX2	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:1	1	content-changed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48d0f0	4	0x47554c	4	BOMBTIMER_BKGRD_POSY2	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x48d0f4	4..12	0x475550	4	BOMBTIMER_INSET_SIZE	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48d0f4	4	0x475550	4	BOMBTIMER_INSET_SIZE	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48d0f8	0..8	0x475554	4	BOMBTIMER_SCALAR	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1	1	settled,size-unconfirmed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48d100	8	0x475558	8	posWeaponTakenStr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1	2	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48d108	4	0x475560	4	DEFAULT_ACTION_NAME	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:1	3	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48d10c	4	0x475564	4	color_scalar_rate	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
@@ -8177,7 +8178,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d434	4	0x475810	4	g_can_use_switch	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
 0x48d438	4	0x475814	4	g_can_use_ready	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
 0x48d43c	1	0x475818	1	alt$3357	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
-0x48d440	1..12	0x47581c	1	init$3358	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
+0x48d440	1..12	0x47581c	1	init$3358	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
 0x48d444	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new	-	src/gamez/zAnim/zanim_menu.cpp
 0x48d448	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new	-	src/gamez/zAnim/zanim_menu.cpp
 0x48d44c	1	0x4758d4	1	@1797	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zArchive/zar_main.cpp
@@ -8897,9 +8898,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e058	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_tasks.cpp
 0x48e05c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_tasks.cpp
 0x48e060	4	0x4761cc	4	goalTimer$2994	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_tasks.cpp
-0x48e064	1..8	0x4761d0	1	init$2995	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_tasks.cpp
-0x48e068	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:8	8	-	-	src/gamez/zSeal/seal_body.cpp
-0x48e06c	4	0x4761d4	4	m_defuse__7AnimSet	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/anim.cpp
+0x48e064	1	0x4761d0	1	init$2995	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_tasks.cpp
+0x48e068	8..8	0x4761d4	4	m_defuse__7AnimSet	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	offset-changed,offset-outside,settled,size-changed	-	src/gamez/zAnim/anim.cpp
 0x48e070	4	0x4761d8	4	numAnimTypes	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:1	3	-	-	src/gamez/zAnim/anim.cpp
 0x48e074	4	0x4761dc	4	loadCount	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zAnim/anim.cpp
 0x48e078	4	0x4761e0	4	sm$2347	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zInput/remote_control.cpp
@@ -9418,8 +9418,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e8fc	1..24	0x4769d4	1	init$2788	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_main.cpp
 0x48e900	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_main.cpp
 0x48e904	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_main.cpp
-0x48e908	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new	-	-
-0x48e90c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new	-	-
+0x48e908	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_main.cpp
+0x48e90c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_main.cpp
 0x48e910	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x48e914	4..12	0x4769e0	4	g_fTimeInPauseMenu__27@unnamed@hud_pausemenu_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x48e91c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
@@ -9487,19 +9487,19 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48ea24	4	0x476a94	4	TIMER_IMAGE_POSY2	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea28	4	0x476a98	4	TIMER_IMAGE_WIDTH	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea2c	4	0x476a9c	4	DIAGONAL_SCALAR$2747	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea30	1..32	0x476aa0	1	init$2748	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea34	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea38	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea3c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea40	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea30	1	0x476aa0	1	init$2748	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea34	1	0x476aa4	1	dirE$2750	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea38	1	0x476aa8	1	dirN$2751	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea3c	1	0x476aac	1	dirW$2752	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea40	0..12	0x476ab0	1	dirS$2753	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea44	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea48	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea4c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea4c	4	0x476ab8	4	nudge_y$2873	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea50	1	0x476abc	1	init$2874	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea54	4	0x476ac0	4	nudge_x$2876	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea58	1	0x476ac4	1	init$2877	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea5c	4	0x476ac8	4	nudge_x2$2879	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48ea60	1	0x476acc	1	init$2880	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea54	4	0x476ac0	4	nudge_x$2876	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea58	1	0x476ac4	1	init$2877	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea5c	4	0x476ac8	4	nudge_x2$2879	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48ea60	1	0x476acc	1	init$2880	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea64	4	0x476ad0	4	nudge_y2$2882	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea68	1	0x476ad4	1	init$2883	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48ea6c	4	0x476ad8	4	PT_NORTH$2885	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
@@ -9535,11 +9535,11 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48eae4	4	0x476b4c	4	BOMBTIMER_IMAGE_POSY2	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48eae8	4	0x476b50	4	BOMBTIMER_IMAGE_WIDTH	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48eaec	4	0x476b54	4	color_scalar	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x48eaf0	1..8	0x476b58	1	bFadeColor	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x48eaf4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x48eaf8	1	0x476b5c	1	init$2752	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x48eafc	1	0x476b60	1	init$2755	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
-0x48eb00	1..4	0x476b64	1	init$2758	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48eaf0	1	0x476b58	1	bFadeColor	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48eaf4	1	0x476b5c	1	init$2752	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	contradicted,settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48eaf8	1	0x476b60	1	init$2755	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	contradicted,settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48eafc	1	0x476b64	1	init$2758	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	contradicted,settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
+0x48eb00	1	0x476b68	1	init$2761	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48eb04	4	0x476b6c	4	off_time$2914	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48eb08	1	0x476b70	1	init$2915	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x48eb0c	1	0x476b74	1	init$2558	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_teamnames.cpp
@@ -9789,7 +9789,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4b33c8	12	0x49b548	12	@1651	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
 0x4b33e0	28	0x49b560	28	MultiplayerMsgStrings	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
 0x4b3400	64	0x49b580	64	filename$2674	.bss	.bss	exact	operand-exact:3,operand-aligned:2	5	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x4b3440	12	0x49b5c0	12	@3731	.bss	.bss	unsure	order:1	1	order-only	-	src/gamez/zAnim/zanim_menu.cpp
+0x4b3440	12	0x49b5c0	12	@3731	.bss	.bss	exact	settled:1	1	settled	-	src/gamez/zAnim/zanim_menu.cpp
 0x4b3450	3652..3792	0x49b5d0	2612	g_MenuStack	.bss	.bss	deviating	operand-exact:5,operand-aligned:3	8	offset-changed,offset-outside,size-changed	-	src/gamez/zAnim/zanim_menu.cpp
 0x4b42a0	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zArchive/zar_main.cpp
 0x4b4308	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zBone/bone_init.cpp
@@ -9841,7 +9841,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4d4868	12	0x4bc5e8	12	@2753	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_mission.cpp
 0x4d4880	1653..1664	0x4bc600	1648	theMission	.bss	.bss	deviating	operand-exact:13,operand-aligned:29	42	offset-changed,offset-outside,size-changed	-	src/gamez/zFTS/fts_mission.cpp
 0x4d4f00	12	0x4bcc70	12	@2754	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_mission.cpp
-0x4d4f10	32868	0x4bcc80	32868	theUIVarManager	.bss	.bss	exact	operand-exact:26,operand-aligned:40	66	-	-	src/gamez/zFTS/fts_mission.cpp
+0x4d4f10	32868	0x4bcc80	32868	theUIVarManager	.bss	.bss	exact	operand-exact:26,operand-aligned:39	65	-	-	src/gamez/zFTS/fts_mission.cpp
 0x4dcf78	12	0x4c4ce8	12	@2755	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_mission.cpp
 0x4dcf90	24	0x4c4d00	24	theValveSaveManager	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_mission.cpp
 0x4dcfb0	2048	0x4c4d20	2048	g_arrDefCharTypeNames__25@unnamed@fts_mission_cpp@	.bss	.bss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/gamez/zFTS/fts_mission.cpp
@@ -10518,23 +10518,23 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x5781f0	12	0x55c0c0	12	@2338	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x578200	28	0x55c0d0	28	MultiplayerMsgStrings	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x578220	12	0x55c0f0	12	@2338	.bss	.bss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578230	0..1040	0x55c100	28	MultiplayerMsgStrings	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578250	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578260	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x5782e0	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x5782f0	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578370	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578380	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578400	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578410	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578490	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x5784a0	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578520	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578530	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x5785b0	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x5785c0	-	-	-	-	-	.bss	new	code:2	2	-	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578640	12	0x55c930	12	@2534	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_objectives.cpp
-0x578650	128	0x55c940	128	g_bmpAnchorsDiv__28@unnamed@hud_objectives_cpp@	.bss	.bss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578230	0..32	0x55c100	28	MultiplayerMsgStrings	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578250	12	0x55c4b0	12	@2526	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578260	128	0x55c4c0	128	g_bmpCircleBtn__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x5782e0	12	0x55c540	12	@2527	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x5782f0	128	0x55c550	128	g_bmpSquareBtn__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578370	12	0x55c5d0	12	@2528	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578380	128	0x55c5e0	128	g_bmpTriBtn__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578400	12	0x55c660	12	@2529	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578410	128	0x55c670	128	g_bmpXBtn__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578490	12	0x55c6f0	12	@2530	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x5784a0	128	0x55c700	128	g_bmpLegendBg__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578520	12	0x55c780	12	@2531	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578530	128	0x55c790	128	g_bmpLegendDiv__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x5785b0	12	0x55c810	12	@2532	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x5785c0	128	0x55c820	128	g_bmpMapTitleBg__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578640	12	0x55c8a0	12	@2533	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+0x578650	128	0x55c8b0	128	g_bmpTitlesDiv__28@unnamed@hud_objectives_cpp@	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_objectives.cpp
 0x5786d0	12	0x55c9c0	12	@2338	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
 0x5786e0	28	0x55c9d0	28	MultiplayerMsgStrings	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
 0x578700	12	0x55c9f0	12	@2338	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
@@ -10542,9 +10542,11 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x578730	12	0x55ca20	12	@2547	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x578740	1120	0x55ca30	1120	g_arrHorGridLines__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x578ba0	12	0x55ce90	12	@2549	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
-0x578bb0	0..1456	0x55cea0	1440	g_arrVertGridLines__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	deviating	operand-exact:1,operand-aligned:2	3	size-unconfirmed	-	src/Apps/FTS/hud/hud_newhudmap.cpp
-0x579160	0..9616	0x55d450	9600	g_arrHashLines__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	deviating	operand-exact:1,operand-aligned:3	4	size-unconfirmed	-	src/Apps/FTS/hud/hud_newhudmap.cpp
-0x57b6f0	100..1264	0x5603f0	136	g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	deviating	operand-aligned:1	1	offset-changed,single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x578bb0	1440	0x55cea0	1440	g_arrVertGridLines__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-exact:1,operand-aligned:2	3	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x579150	12	0x55d440	12	@2551	.bss	.bss	exact	settled:1	1	contradicted,settled	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x579160	9600	0x55d450	9600	g_arrHashLines__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x57b6e0	12	0x5603e0	12	@2559	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x57b6f0	100..2720	0x5603f0	136	g_strNorthIndN__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	deviating	operand-aligned:1	1	offset-changed,single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57b77c	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57b7d0	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57b7d4	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
@@ -10577,7 +10579,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x57bba4	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57bba8	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57bbac	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
-0x57bbe0	0..1472	0x55d440	12	@2551	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x57bbe0	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57bbf0	-	-	-	-	-	.bss	new	code:4	4	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57bc05	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57bc90	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
@@ -10588,7 +10590,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x57bfb0	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c050	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c0f0	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/Apps/FTS/hud/hud_newhudmap.cpp
-0x57c190	-	-	-	-	-	.bss	new	code:1	1	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x57c190	12	0x55f9d0	12	@2552	.bss	.bss	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c1a0	496	0x55f9e0	496	g_bmpScrollDown__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c390	12	0x55fbd0	12	@2553	.bss	.bss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c3a0	496	0x55fbe0	496	g_bmpScrollLeft__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
@@ -10597,7 +10599,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x57c790	12	0x55ffd0	12	@2555	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c7a0	496	0x55ffe0	496	g_bmpScrollUp__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57c990	12	0x5601d0	12	@2556	.bss	.bss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_newhudmap.cpp
-0x57c9a0	160	0x5601e0	160	g_lineNorthIndBarb__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x57c9a0	160	0x5601e0	160	g_lineNorthIndBarb__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-aligned:3	3	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57ca40	12	0x560280	12	@2557	.bss	.bss	unsure	order:1	1	order-only	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57ca50	160	0x560290	160	g_lineNorthIndFrontShaft__27@unnamed@hud_newhudmap_cpp@	.bss	.bss	exact	operand-aligned:3	3	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x57caf0	12	0x560330	12	@2558	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
@@ -11199,9 +11201,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x448cc0	25	@6579	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/game/orders.cpp
 -	-	0x4491f0	48	@2412	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_map.cpp
 -	-	0x449760	11	@578	.rodata	-	removed	-	0	refs-removed	-	src/gamez/zAI/ai_log.cpp
--	-	0x44a028	3	@6293	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
--	-	0x44a030	2	@6294	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
--	-	0x44a040	2	@6296	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_cmd_parse.cpp
 -	-	0x44beb8	14	@4283	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44bec8	9	@4296	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x44bed8	10	@4297	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
@@ -11536,7 +11535,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x465cb8	10	@3012	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_weaponsel.cpp
 -	-	0x465cc8	10	@3013	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_weaponsel.cpp
 -	-	0x465ce0	32	@3216	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_weaponsel.cpp
--	-	0x465e00	12	sideicon_nvg$2760	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 -	-	0x466170	18	@2490	.rodata	-	removed	-	0	identical-copy,unreached	-	-
 -	-	0x466410	36	@3161	.rodata	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
 -	-	0x466440	51	@3162	.rodata	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
@@ -11826,21 +11824,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x475084	4	@3118	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zSeal/seal_sensors.cpp
 -	-	0x475088	4	@1965	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_tasks.cpp
 -	-	0x47508c	4	@1966	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zSeal/seal_tasks.cpp
--	-	0x4750a8	2	FireStand__9AnimTypes	between .rodata and .sdata from __data_end	-	unsure	-	0	witness-conflict	-	src/gamez/zAnim/anim.cpp
--	-	0x47526c	2	DeathStandChest03__9AnimTypes	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/anim.cpp
--	-	0x475270	2	PistolDeathStandChest03__9AnimTypes	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/anim.cpp
 -	-	0x47543c	4	GameListPage__24@unnamed@zNetMedius_cpp@	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetMedius.cpp
 -	-	0x475440	4	RoomListPage__24@unnamed@zNetMedius_cpp@	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/gamez/zNetwork/zNetMedius.cpp
 -	-	0x475464	1	doAudio	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zMPEG/playpss.cpp
--	-	0x475508	4	BLOCKED_RED	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x47550c	4	BLOCKED_GRN	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x475510	4	BLOCKED_BLU	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x475514	4	TRUE_RED	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x475518	4	TRUE_GRN	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x47551c	4	SCOPED_RED	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x475520	4	SCOPED_GRN	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x475524	4	SCOPED_BLU	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x475554	4	BOMBTIMER_SCALAR	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 -	-	0x475568	4	LineSpacing	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
 -	-	0x47556c	4	LineBaseY	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
 -	-	0x475570	4	LineBaseX	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
@@ -12042,13 +12028,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4769dc	1	init$3050	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_main.cpp
 -	-	0x476a1c	1	init$2761	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 -	-	0x476a4c	2	@2737	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_linemap.cpp
--	-	0x476aa4	1	dirE$2750	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x476aa8	1	dirN$2751	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x476aac	1	dirW$2752	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x476ab0	1	dirS$2753	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x476ab4	4	TRUE_BLU	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x476ab8	4	nudge_y$2873	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
--	-	0x476b68	1	init$2761	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 -	-	0x476b7c	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
 -	-	0x476b80	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
 -	-	0x476b84	4	_assetNum	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
@@ -12169,24 +12148,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x55bef0	10	zoomtext$2973	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_main.cpp
 -	-	0x55c120	12	@2525	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
 -	-	0x55c130	896	g_arrAnchorIconBitmaps__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c4b0	12	@2526	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c4c0	128	g_bmpCircleBtn__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c540	12	@2527	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c550	128	g_bmpSquareBtn__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c5d0	12	@2528	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c5e0	128	g_bmpTriBtn__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c660	12	@2529	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c670	128	g_bmpXBtn__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c6f0	12	@2530	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c700	128	g_bmpLegendBg__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c780	12	@2531	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c790	128	g_bmpLegendDiv__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c810	12	@2532	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c820	128	g_bmpMapTitleBg__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c8a0	12	@2533	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55c8b0	128	g_bmpTitlesDiv__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
--	-	0x55f9d0	12	@2552	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
--	-	0x5603e0	12	@2559	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+-	-	0x55c930	12	@2534	.bss	-	removed	-	0	refs-unaligned,settled	-	src/Apps/FTS/hud/hud_objectives.cpp
+-	-	0x55c940	128	g_bmpAnchorsDiv__28@unnamed@hud_objectives_cpp@	.bss	-	removed	-	0	refs-unaligned,settled	-	src/Apps/FTS/hud/hud_objectives.cpp
 -	-	0x561da0	32	@2570	.bss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_teamnames.cpp
 -	-	0x561e00	12	@2338	.bss	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp
 -	-	0x561e10	28	MultiplayerMsgStrings	.bss	-	removed	-	0	refs-removed	-	src/Apps/FTS/hud/hud_devtext.cpp

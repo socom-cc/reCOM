@@ -41,11 +41,13 @@ static char *const c_szCornerBoxesTx = "newweapnbkrnd.tif";
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub g_strAlphaBracket__27@unnamed@hud_teamnames_cpp@ */
+/* release 0x57e2f0: deviating; source unchanged; a C2DString of 140 bytes (was 136) */
 namespace {
 C2DString g_strAlphaBracket;
 }
 
 /* @socom-skeleton stub g_strBravoBracket__27@unnamed@hud_teamnames_cpp@ */
+/* release 0x57e390: deviating; source unchanged; a C2DString of 140 bytes (was 136) */
 namespace {
 C2DString g_strBravoBracket;
 }
@@ -55,35 +57,54 @@ namespace {
 C2DBitmap g_lnDivider;
 }
 
+/* release 0x57e4c0: new; a second divider line under the first (CTeamNames::Init 0x3f97cc,
+   SetOpacity 0x3f9e18 (release)), constructed and registered by __sinit_hud_teamnames.cpp
+   (0x487d84 (release)). guess: the name */
+namespace {
+C2DBitmap g_lnDivider2;
+}
+
+/* release 0x47d450: new; the dividers' row: 364 + 17 + 15 + 3 = 399, computed by
+   __sinit_hud_teamnames.cpp (0x487dd8 (release)) from the pooled 364 (0x47b5b0 (release));
+   CTeamNames::Init places the box halves and the dividers around it. guess: the name */
+namespace {
+f32 g_fDividerY = 3.0f + (15.0f + (17.0f + 364.0f));
+}
+
+/* the names' rows (release): 364 + 16, 15 apart, Bravo (members 2 and 3) 9 lower (was 382 and 5) */
+static inline f32 TeamNameRowY(int index)
+{
+	s32 bravo = index < 2 ? 0 : 9;
+	return (f32)index * 15.0f + (16.0f + 364.0f) + (f32)bravo;
+}
+
 /* @socom-skeleton stub __ct__10CTeamNamesFv */
+/* release 0x3f9f00: deviating; m_arrOrderFadeTimes no longer set to -1 (nothing writes it but the prototype's Tick); the new m_background2 constructed (0x3fa034 (release)) */
 CTeamNames::CTeamNames()
 {
 	/* 0x3d91a0 */
 	memset(m_ally, 0, sizeof(m_ally));
-	m_arrOrderFadeTimes[0] = -1.0f;
-	m_arrOrderFadeTimes[1] = -1.0f;
-	m_arrOrderFadeTimes[2] = -1.0f;
-	m_arrOrderFadeTimes[3] = -1.0f;
 }
 
 /* @socom-skeleton stub SetOpacity__10CTeamNamesFf */
+/* release 0x3f9d70: deviating; the second box half and the second divider faded too (76.8, pooled 0x47b5b8 (release)); the names and the order texts at opacity x the HUD text colour's alpha (the order texts had the raw opacity); each dot once */
 void CTeamNames::SetOpacity(float opacity)
 {
-	/* 0x3d9020: the box and divider at 0.6 of opacity, names and dots fully, the order
-	 * texts get the raw opacity (ELF: SetTrans(opacity), not * 128), the brackets 0.3 */
+	/* 0x3d9020: the box and dividers at 0.6 of opacity, the dots fully, names and order
+	 * texts by the HUD text alpha, the brackets 0.3 */
 	/* @socom-skeleton stub c_fBracketTrans$2557 */
 	static const float c_fBracketTrans = 76.8000031f /* 0x4299999a */;
-	f32 box = opacity * 76.8000031f /* 0x4299999a */;
 
-	m_background.SetTrans(box);
-	g_lnDivider.C2DBitmap::SetTrans(box);
+	m_background.SetTrans(opacity * 76.8000031f /* 0x4299999a */);
+	m_background2.SetTrans(opacity * 76.8000031f /* 0x4299999a */); /* release: new (0x3f9de8 (release)) */
+	g_lnDivider.C2DBitmap::SetTrans(opacity * 76.8000031f /* 0x4299999a */);
+	g_lnDivider2.C2DBitmap::SetTrans(opacity * 76.8000031f /* 0x4299999a */); /* release: new (0x3f9e18 (release)) */
 
 	for (u32 i = 0; i < 4; i++)
 	{
-		m_teamname[i].SetTrans(opacity * 128.0f);
-		m_healthdot[i].SetTrans(opacity * 128.0f);
-		m_order[i].SetTrans(opacity);
-		m_healthdot[i].SetTrans(opacity * 128.0f);
+		m_teamname[i].SetTrans(opacity * CHUD::m_hud_textcolor.w); /* release: the text alpha (was 128) */
+		m_order[i].SetTrans(opacity * CHUD::m_hud_textcolor.w); /* release: the text alpha (was the raw opacity) */
+		m_healthdot[i].SetTrans(128.0f * opacity);
 	}
 
 	g_strAlphaBracket.m_color.w = opacity * 0.300000012f /* 0x3e99999a */ * c_fBracketTrans;
@@ -91,17 +112,18 @@ void CTeamNames::SetOpacity(float opacity)
 }
 
 /* @socom-skeleton stub SetupTeamNameEntry__10CTeamNamesFiP10CZSealBody */
+/* release 0x3f9b00: deviating; the rows from 380, Bravo 9 lower (were 382 and 5); the zeroed name buffer's initializer now 0x57e540 (release) (@2570 0x561da0 gone); cvt.w.s inline (compiler) */
 void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal)
 {
 	/* 0x3d8dc0: the teammate's display name in capitals, right-aligned at x 510 on its
-	 * row (rows 15 apart from 382, Bravo 5 lower), its health dot green, both texts
-	 * children */
+	 * row (rows 15 apart from 380, Bravo 9 lower in the release; 382 and 5 in the
+	 * prototype), its health dot green, both texts children */
 	if (seal == NULL)
 		return;
 
 	m_ally[index] = seal;
 	C2DString* name = &m_teamname[index];
-	char text[32] = { 0 }; /* @2570 0x561da0: 32 zero bytes */
+	char text[32] = { 0 }; /* @2570 0x561da0: 32 zero bytes; 0x57e540 (release) */
 
 	if (seal->m_display_name != NULL)
 	{
@@ -111,9 +133,8 @@ void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal)
 
 	name->Load(0.76f, text, m_myfont, 0, 0);
 	name->UpdatePos();
-	s32 bravo = index < 2 ? 0 : 5;
 	name->m_pos.x = (s32)(510.0f - name->m_length) << 4;
-	name->m_pos.y = (s32)((f32)index * 15.0f + 382.0f + (f32)bravo) << 4;
+	name->m_pos.y = (s32)TeamNameRowY(index) << 4; /* release: 380 + 15 i (+9) */
 	m_allycolorgoal[index].x = 0.0f;
 	m_allycolorgoal[index].y = 255.0f;
 	m_allycolorgoal[index].z = 0.0f;
@@ -129,27 +150,34 @@ void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal)
 }
 
 /* @socom-skeleton stub Init__10CTeamNamesFv */
+/* release 0x3f95e0: deviating; the box in two halves (m_background 435,364-640,397 with V 0..0.5, the new m_background2 435,405-640,438 with V 0.5..1) around two dividers (435,397-640,399 and the new g_lnDivider2 435,403-640,405, both U 0.8..0, V 0..0.01) at the computed row g_fDividerY (399, 0x47d450 (release)); the rows from 380, Bravo 9 lower; the brackets at 390 and 429; the pooled 364 and 438 (0x47b5b0, 0x47b5a0 (release)); c_szCornerBoxesTx now 0x47b608 (release) */
 void CTeamNames::Init()
 {
 	/* 0x3d8a00: the box (newweapnbkrnd.tif mirrored) at the bottom right with its
 	 * divider, the four health dots, then Able (team 2) and Bravo (team 3) members 0-1,
-	 * and the "[" brackets */
+	 * and the "[" brackets. The release splits the box into two halves around two
+	 * dividers (0x3f9658..0x3f9854 (release)) */
 	m_increment = 500.0f;
 	zdb::CTexHandle* boxes = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
 
-	m_background.Load(435.0f, 364.0f, 640.0f, 438.0f, boxes);
-	m_background.SetUV(1.0f, 0.0f, 0.0f, 1.0f);
+	m_background.Load(435.0f, 364.0f, 640.0f, g_fDividerY - 2.0f, boxes);
+	m_background2.Load(435.0f, 6.0f + g_fDividerY, 640.0f, 438.0f, boxes);
+	m_background.SetUV(1.0f, 0.0f, 0.0f, 0.5f);
+	m_background2.SetUV(1.0f, 0.5f, 0.0f, 1.0f);
 	push_back(&m_background);
-	g_lnDivider.Load(437.0f, 399.0f, 640.0f, 403.0f, boxes);
-	g_lnDivider.SetUV(1.0f, 0.0f, 0.0f, 0.01f);
+	push_back(&m_background2);
+	g_lnDivider.Load(435.0f, g_fDividerY - 2.0f, 640.0f, g_fDividerY, boxes);
+	g_lnDivider.SetUV(0.800000012f /* 0x3f4ccccd */, 0.0f, 0.0f, 0.00999999978f /* 0x3c23d70a */);
+	g_lnDivider2.Load(435.0f, 4.0f + g_fDividerY, 640.0f, 6.0f + g_fDividerY, boxes);
+	g_lnDivider2.SetUV(0.800000012f /* 0x3f4ccccd */, 0.0f, 0.0f, 0.00999999978f /* 0x3c23d70a */);
 	push_back(&g_lnDivider);
+	push_back(&g_lnDivider2);
 
 	zdb::CTexHandle* dot = zdb::CAssetMgr::m_assets.GetTexHandle("teammate_health.tif");
 
 	for (int i = 0; i < 4; i++)
 	{
-		s32 bravo = i < 2 ? 0 : 5;
-		f32 y = ((f32)i * 15.0f + 382.0f + (f32)bravo) - 9.0f;
+		f32 y = TeamNameRowY(i) - 9.0f;
 		m_healthdot[i].Load(519.0f, y, 528.0f, y + 8.0f, dot);
 		push_back(&m_healthdot[i]);
 	}
@@ -172,13 +200,15 @@ void CTeamNames::Init()
 		SetupTeamNameEntry(3, unit->GetSealByIndex(1));
 	}
 
-	g_strAlphaBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435, (s32)392.0f);
-	g_strBravoBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435, (s32)427.0f);
+	/* the release: 10 below rows 0 and 2 (390, 429; were 392, 427) */
+	g_strAlphaBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435, (s32)(10.0f + TeamNameRowY(0)));
+	g_strBravoBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435, (s32)(10.0f + TeamNameRowY(2)));
 	g_strAlphaBracket.m_color = CHUD::m_hud_textcolor;
 	g_strBravoBracket.m_color = CHUD::m_hud_textcolor;
 }
 
 /* @socom-skeleton stub Clear__10CTeamNamesFv */
+/* release 0x3f9520: deviating; source unchanged; the strings 140 bytes (m_order +0x2bc), their calls one slot further */
 void CTeamNames::Clear()
 {
 	/* 0x3d8940 (CHUD::ReInit_Uninit, single player): the names' and order texts' strings
@@ -196,13 +226,15 @@ void CTeamNames::Clear()
 }
 
 /* @socom-skeleton stub Tick__10CTeamNamesFf */
+/* release 0x3f8fd0: deviating; the order text on the name's new row (380, Bravo 9 lower); m_arrOrderFadeTimes no longer written; cvt.w.s inline (compiler) */
 void CTeamNames::Tick(float dT)
 {
 	/* 0x3d83d0: per teammate the health dot eases (500/s) towards its goal colour; a hit
 	 * flashes it (yellow, then a colour from yellow-green to red by health); a dead one
 	 * goes grey with a dark red name and its order text off. A changed order or AI state
 	 * (CZSealBody::m_order_flag) shows the AI controller's status text right of the name.
-	 * ELF: the text stays until the next one (m_arrOrderFadeTimes is written, never read) */
+	 * ELF: the text stays until the next one (the prototype wrote m_arrOrderFadeTimes and
+	 * never read it; the release does not write it) */
 	/* @socom-skeleton stub deadColor$2617 */
 	static CPnt3D deadColor(30.0f, 30.0f, 30.0f);
 
@@ -294,13 +326,11 @@ void CTeamNames::Tick(float dT)
 
 				if (status != NULL)
 				{
-					s32 bravo = i < 2 ? 0 : 5;
 					C2DString* text = &m_order[i];
-					text->Load(0.76f, status, m_myfont, 535, (s32)((f32)i * 15.0f + 382.0f + (f32)bravo));
+					text->Load(0.76f, status, m_myfont, 535, (s32)TeamNameRowY(i));
 					text->Update();
 					text->On();
 					text->SetTrans(128.0f);
-					m_arrOrderFadeTimes[i] = 0.0f;
 				}
 			}
 		}

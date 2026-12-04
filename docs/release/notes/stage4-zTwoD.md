@@ -124,10 +124,11 @@ The vtables above (marks at the classes in `ztwod.h`); 0x46fed0 (new, the reserv
   override 0x3a1670 (release); `__vt__9C2DVisual` lost Write (zVisual). Done (zUI parts A and B).
 - **gamez/zAnim**: zAnimMessageTick calls the new `Add_Message(text, centered, scale)` and
   `Add_Message(text, r, g, b, centered, scale)` where the prototype called the (text, time) and
-  (text, r, g, b) ones.
+  (text, r, g, b) ones. Done (zAnim part B, 2026-12-04).
 - **Apps/FTS/hud**: CHUD::Tick calls `C2DMessage_Q::SetColor` three times; the HUD classes with
   C2DString members move (BitmapReticule, CTeamNames, CTeamMateNames, CZHudMissionCams ...,
-  `changed-layouts.tsv`).
+  `changed-layouts.tsv`). The SetColor calls and part A's classes done (Apps/FTS/hud part A,
+  2026-12-04); BitmapReticule, CTeamNames, CTeamMateNames wait for part B.
 - **gamez/zSeal**: OnDeath's message code (new 0x254020 (release)) calls Add_Message(PCciii).
 
 ## Behaviour risks for stage 5

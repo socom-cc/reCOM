@@ -160,7 +160,10 @@ Names brought to the user's decisions on 2026-12-04 (row 45): CMPExitState::Tick
   stage4-zUI-b.md): the two LoadTtySound calls, OnPop's NULL, the two clears, GetMenuEvent by name.
 - **gamez/zSound**: `CSnd::TickGroupVolTemp` 0x302a20 (CMenuState::Tick; the user's name, row 173). Done: zSound wrote it and the call.
 - **gamez/zAnim**: 0x1d7490 calls TickMpStats (file-local here); the new zanim_menu.cpp command
-  0x1d32d0 calls SetMovie(name, false).
+  0x1d32d0 calls SetMovie(name, false). Done (zAnim part C, 2026-12-04: `stage4-zAnim-c.md`);
+  TickMpStats now stands outside st_mpexit.cpp's unnamed namespace so zanim_menu.cpp can call it,
+  and CMenuState::HaltBackgroundMPEG / RestartBackgroundMPEG (st_menu.cpp) answer the menu's
+  bool and pass a movie name on.
 - **gamez/zNetwork**: CNetClock without m_save_max_game_time (its users).
 - **gamez/zUI / gamez/zNetwork**: theGame's m_shutdownState / m_rebootState users (CGameMenu::SwitchMenu,
   RecoverFromNetError). SwitchMenu done (zUI part B).

@@ -1130,15 +1130,19 @@ void CGameMenu::MakeButtonActive(const char *name)
 }
 
 /* @socom-skeleton stub HaltBackgroundMPEG__9CGameMenuFv */
-void CGameMenu::HaltBackgroundMPEG()
+bool CGameMenu::HaltBackgroundMPEG()
 {
-	/* 0x381790: a running background movie ends. port: void (the ELF returns whether it ran;
-	 * no caller reads it) */
+	/* 0x381790: a running background movie ends; the answer is whether one did (the
+	 * release's UISetMission reads it through CMenuState::HaltBackgroundMPEG, 0x1d6210
+	 * (release)) */
 	if (m_has_mpeg_background && m_movieRunning)
 	{
 		CMPEG::End();
 		m_movieRunning = false;
+		return true;
 	}
+
+	return false;
 }
 
 /* @socom-skeleton stub RestartBackgroundMPEG__9CGameMenuFv */

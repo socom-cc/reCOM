@@ -128,26 +128,52 @@ bool zAnimDestructorTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimTimerTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1c0d00: deviating; mode 6 sets the win/loss timer to the record's real, modes 0..5 return the timer's comparison with it (TIMER TEST; jump table 0x462190 new) */
 bool zAnimTimerTick(_zanim_cmd_hdr *header, float *)
 {
-	/* 0x1bfd70: sets the mission's win/loss timer */
-	theMission.m_winlosstimer = (f32)reinterpret_cast<_zanim_cmd_timer*>(header)->seconds;
+	/* 0x1bfd70: sets the mission's win/loss timer. Release: by the record's mode (jump table
+	 * 0x462190 (release)): 6 sets it, 0..5 test it against the value (a false result keeps
+	 * the sequence at this command), any other mode is done */
+	_zanim_cmd_timer *cmd = reinterpret_cast<_zanim_cmd_timer *>(header);
+	f32 timer = theMission.m_winlosstimer;
+
+	switch (cmd->mode)
+	{
+	case 0:
+		return timer == cmd->value;
+	case 1:
+		return timer != cmd->value;
+	case 2:
+		return !(timer < cmd->value);
+	case 3:
+		return timer <= cmd->value;
+	case 4:
+		return !(timer <= cmd->value);
+	case 5:
+		return timer < cmd->value;
+	case 6:
+		theMission.m_winlosstimer = cmd->value;
+		return true;
+	}
+
 	return true;
 }
 
 
 /* @socom-skeleton stub zAnimMessageTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1c0c60: deviating; the new Add_Message overloads with the record's CENTER flag and SCALE */
 bool zAnimMessageTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bfce0: the text goes to the mission's message queue (theMission.m_messenger), in its
-	 * own colour when one is given, else in the queue's colour for the queue's fade time */
+	 * own colour when one is given, else in the queue's colour for the queue's fade time;
+	 * the release passes the centring and the text scale (0x1c0cbc, 0x1c0cdc (release)) */
 	_zanim_cmd_message *cmd = reinterpret_cast<_zanim_cmd_message *>(header);
 	const char *text = ZAnim.m_CurAnim->GetName(cmd->m_text);
 
 	if (cmd->m_red != 0 || cmd->m_green != 0 || cmd->m_blue != 0)
-		theMission.m_messenger.Add_Message(text, cmd->m_red, cmd->m_green, cmd->m_blue);
+		theMission.m_messenger.Add_Message(text, cmd->m_red, cmd->m_green, cmd->m_blue, cmd->m_centered, cmd->m_scale);
 	else
-		theMission.m_messenger.Add_Message(text, 0);
+		theMission.m_messenger.Add_Message(text, cmd->m_centered, cmd->m_scale);
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MESSAGE: %s", text != NULL ? text : "(null)");
@@ -156,6 +182,7 @@ bool zAnimMessageTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimParticleSourceTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1bfde0: deviating; flag 0x20 skips a missing node (0x1c0028 (release)); the near / far fades and the distance period are stored squared (0x1c0860, 0x1c08d8, 0x1c0944 (release)); flag 0x40000000 calls Particle::Source::EnableBBox(true) (0x1c09e4 (release)) where the prototype set the source's box flag and called its node's virtual */
 bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bee80: set up the anim's particle source from the record (the flags say which
@@ -239,13 +266,20 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 
 	if (cmd->flags & 0x20)
 	{
-		CPnt3D origin;
-		origin.x = 0.0f;
-		origin.y = 0.0f;
-		origin.z = 0.0f;
-		anim->GetNode(cmd->node_ref, false)->TransformToWorld(origin);
-		pos.Add(&origin, &pos);
-		positioned = true;
+		/* in the release: a missing node is skipped (0x1c0028 (release)); the prototype used it
+		 * unchecked (0x1bf0c8) */
+		zdb::CNode* origin_node = anim->GetNode(cmd->node_ref, false);
+
+		if (origin_node != NULL)
+		{
+			CPnt3D origin;
+			origin.x = 0.0f;
+			origin.y = 0.0f;
+			origin.z = 0.0f;
+			origin_node->TransformToWorld(origin);
+			pos.Add(&origin, &pos);
+			positioned = true;
+		}
 	}
 
 	if (positioned && (cmd->flags2 & 0x8) && cmd->random_offset > 0)
@@ -456,7 +490,7 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 	{
 		source->m_props = source->m_props->Branch();
 		Particle::Props* props = source->m_props;
-		/* the release squares the fades (the particle depth is a squared distance there; zParticle) */
+		/* in the release: the fades squared (0x1c0860 (release); the particle depth is a squared distance there; zParticle) */
 		props->m_nearFade1 = cmd->near_fade.m_min * cmd->near_fade.m_min;
 		props->m_nearFade2 = cmd->near_fade.m_max * cmd->near_fade.m_max;
 		props->m_invNearFade = props->m_nearFade1 == props->m_nearFade2 ? 0.0f : 1.0f / (props->m_nearFade2 - props->m_nearFade1);
@@ -474,7 +508,7 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 	}
 
 	if (cmd->flags2 & 0x1000)
-		source->m_distance = cmd->distance * cmd->distance; /* squared in the release */
+		source->m_distance = cmd->distance * cmd->distance; /* release: squared (0x1c0944 (release)) */
 
 	if (cmd->flags2 & 0x2000)
 		source->m_landmark = (cmd->flags2 & 0x4000) != 0;
@@ -487,7 +521,7 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 
 	if (cmd->flags & 0x40000000)
 	{
-		source->EnableBBox(true); /* the release: Particle::Source's new box switch (the node is made on first use) */
+		source->EnableBBox(true); /* release: Particle::Source's new box switch (0x1c09e4 (release); the node is made on first use) */
 
 		source->m_props = source->m_props->Branch();
 		source->m_props->m_visualDensity = cmd->density;
@@ -779,6 +813,7 @@ bool zAnimCameraTick(_zanim_cmd_hdr *header, float *dt)
 }
 
 /* @socom-skeleton stub zAnimSoundTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1bf060: deviating; the record's FADEOUT time goes to the sound record's fade_out_time; STOP fades a sound out when that time is above 0; STOP of a sound without an instance reaches the headset only for a headset stream; MUSIC_LOCAL plays in jukebox mode 1 (was 2); pan / pitch read unsigned; the 16-byte sound record */
 bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1be170: START plays the anim's sound (3D at the TRANSLATION / AT_NODE point, or
@@ -798,6 +833,10 @@ bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 		anim->GetNode(cmd->node_ref, false); /* ELF: the node is looked up and not used; no sound */
 	else
 		ref = anim->GetSoundRef(cmd->sound_ref);
+
+	/* in the release: a FADEOUT time given to STOP / STOP_ON_EXIT (0x1bf0e8 .. 0x1bf104 (release)) */
+	if (ref != NULL && static_cast<s16>(cmd->fade_offset) > 0)
+		memcpy(&ref->fade_out_time, reinterpret_cast<const char*>(cmd) + cmd->fade_offset, sizeof(f32));
 
 	if ((cmd->flags & 0x200) && ref != NULL)
 		ref->stop_on_exit = true;
@@ -935,12 +974,23 @@ bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 	{
 		if (ref != NULL && ref->sound_instance != NULL)
 		{
-			ref->sound_instance->Stop();
-			CSndInstance::ReleaseSoundInstance(ref->sound_instance);
+			if (!(ref->fade_out_time <= 0.0f))
+			{
+				/* in the release: 0x1bf474 .. 0x1bf4a4 (release) */
+				ref->sound_instance->FadeOut(ref->fade_out_time);
+				ref->sound_instance->TerminateOnFinish();
+			}
+			else
+			{
+				ref->sound_instance->Stop();
+				CSndInstance::ReleaseSoundInstance(ref->sound_instance);
+			}
+
 			ref->sound_instance = NULL;
 		}
-		else if (ref != NULL)
+		else if (ref != NULL && ref->sound_handle != NULL && ref->sound_handle->m_isHeadsetStream)
 		{
+			/* in the release: only a headset stream (0x1bf4cc .. 0x1bf4dc (release)) */
 			Headset* headset = static_cast<Headset*>(Headset::ftsGetHeadset());
 
 			if (headset != NULL) /* port: the headset is offline (NULL) */
@@ -952,6 +1002,7 @@ bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimLightTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1be6a0: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) */
 bool zAnimLightTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1bd7c0: drives an anim light: a local light (zdb::CLight node) or a light map (made
@@ -1195,6 +1246,7 @@ bool zAnimLightTick(_zanim_cmd_hdr *header, float *dt)
 }
 
 /* @socom-skeleton stub zAnimObjectBlendModeTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1be470: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) */
 bool zAnimObjectBlendModeTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1bd590: sets a node's blend mode (A, B, C, D, FIX or the FIX sequence) each tick until
@@ -1376,6 +1428,7 @@ bool zAnimObjectRotateStateTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimObjectMotionBegin__FP14_zanim_cmd_hdr */
+/* release 0x1bd420: deviating; compiler only; sqrtf inline (sqrt.s) */
 void zAnimObjectMotionBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1bc540: the start velocity and acceleration of a ballistic move. An optional random
@@ -1632,6 +1685,7 @@ static CMaterialEx* motion_contact_material(zdb::IntersectStruct* hit)
 }
 
 /* @socom-skeleton stub zAnimObjectMotionTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1bc250: deviating; the ground and ray probes call CWorld's new bool overloads of GetAltitude / GetIntersect with the record's new IGNORE_CHARACTERS flag (0x40000); sqrtf inline (compiler) */
 bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 {
 	/* 0x1bb330: one frame of the move. The step (velocity times the frame) is cut against the
@@ -1694,6 +1748,9 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 
 		if ((cmd->flags & 0x40) || (cmd->flags & 0x80))
 		{
+			/* in the release: IGNORE_CHARACTERS (0x40000) is passed to both world probes (0x1bc4ec (release)) */
+			bool ignore_characters = (cmd->flags & 0x40000) != 0;
+
 			while (remaining > 0.01f)
 			{
 				bool contact = false;
@@ -1717,7 +1774,7 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 					zdb::IntersectStruct* ground = ftsGetAltitudeApprox(&probe, lift, false);
 
 					if (ground == NULL)
-						ground = zdb::CWorld::m_world->GetAltitude(&probe, lift);
+						ground = zdb::CWorld::m_world->GetAltitude(&probe, lift, ignore_characters); /* release: the bool overload (0x1bc61c (release)) */
 
 					node->SetActive(active);
 					CMaterialEx* material = motion_contact_material(ground);
@@ -1789,7 +1846,7 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 					pos.Add(&step, &end);
 					bool active = node->m_active;
 					node->SetActive(false);
-					zdb::IntersectStruct* isect = zdb::CWorld::m_world->GetIntersect(&pos, &end);
+					zdb::IntersectStruct* isect = zdb::CWorld::m_world->GetIntersect(&pos, &end, ignore_characters); /* release: the bool overload (0x1bcaa4 (release)) */
 					node->SetActive(active);
 					CMaterialEx* material = motion_contact_material(isect);
 
@@ -1954,6 +2011,7 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 }
 
 /* @socom-skeleton stub ComputeRunTime__15CZAnimFromToAccFP6CPnt3DP6CPnt3D */
+/* release 0x1bc020: deviating; compiler only; sqrtf inline (sqrt.s) */
 f32 CZAnimFromToAcc::ComputeRunTime(CPnt3D *from, CPnt3D *to)
 {
 	/* 0x1bb100: accelerate from the start speed to the cruise speed, cruise, decelerate to the
@@ -2068,6 +2126,7 @@ void CZAnimFromToAcc::Tick(float dt, CPnt3D *pos)
 }
 
 /* @socom-skeleton stub zAnimObjectMotionFromToBegin__FP14_zanim_cmd_hdr */
+/* release 0x1bb550: deviating; compiler only; sqrtf inline (sqrt.s) */
 void zAnimObjectMotionFromToBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1ba630: the start of the move. Translation: the "from" point (given, a node's world
@@ -2279,6 +2338,7 @@ void zAnimObjectMotionFromToBegin(_zanim_cmd_hdr *header)
 }
 
 /* @socom-skeleton stub zAnimObjectMotionFromToTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1bb1e0: deviating; with the new flag 0x8000 (NO_SNAP) the last step does not set the node to "to" */
 bool zAnimObjectMotionFromToTick(_zanim_cmd_hdr *header, float *dT)
 {
 	/* 0x1ba2d0: step the move by the frame (the velocity, the rotation rate from the start,
@@ -2339,7 +2399,8 @@ bool zAnimObjectMotionFromToTick(_zanim_cmd_hdr *header, float *dT)
 
 		flags = cmd->flags;
 
-		if (flags & 0x1070)
+		/* in the release: NO_SNAP (0x8000) leaves the node where the last step put it (0x1bb358 (release)) */
+		if ((flags & 0x1070) && !(flags & 0x8000))
 		{
 			if (flags & 0x1)
 				node->SetPosition(cmd->from[0] + cmd->to[0], cmd->from[1] + cmd->to[1], cmd->from[2] + cmd->to[2]);
@@ -2570,6 +2631,7 @@ f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *scr
 }
 
 /* @socom-skeleton stub zAnimObjectMotionScriptTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1baa90: deviating; source unchanged; CZAnim's bit-field word 8 bytes on (+0x34; part A) */
 bool zAnimObjectMotionScriptTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1b9b80: one object of an SI script command: plays frames from its data offset while
@@ -2953,6 +3015,7 @@ bool CZAnimExpression::ProcExpr(f32* dT)
 }
 
 /* @socom-skeleton body NewCmd__16CZAnimExpressionFPCc */
+/* release 0x1b9ff0: deviating; line tag only (4235) */
 _zanim_cmd_hdr* CZAnimExpression::NewCmd(const char* operation)
 {
 	/* 0x1b90e0: a timeless 8-byte EXPRESSION command for an operator: "!" 1, "&&" 2, "||" 3,
@@ -2962,7 +3025,7 @@ _zanim_cmd_hdr* CZAnimExpression::NewCmd(const char* operation)
 	if (operation != NULL)
 	{
 		zanim_cmd* entry = ZAnim.GetCmdEntry("EXPRESSION", false);
-		cmd = static_cast<_zanim_cmd_expression*>(_calloc(1, 8, "zanim_cmd_tick.cpp", 4153));
+		cmd = static_cast<_zanim_cmd_expression*>(_calloc(1, 8, "zanim_cmd_tick.cpp", 4235)); /* prototype 4153 */
 		s8 op;
 
 		if (strcmp(operation, "!") == 0)
@@ -3470,6 +3533,7 @@ bool zAnimResumeAnimTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimInvalidateAnimTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1b8fd0: deviating; source unchanged; CZAnim's m_invalid word 8 bytes on (+0x34; the two new members, part A) */
 bool zAnimInvalidateAnimTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b80c0: marks this anim (index 0) or a called anim's base invalid */
@@ -3507,6 +3571,7 @@ bool zAnimStopSequenceTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimFireWeaponTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1b8b80: deviating; a network game clears the projectile's m_isplayer (the prototype set it) and calls SetAnimFired(true) after Fire; CZProjectile's members moved (zWeapon) */
 bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b7c90: fires a projectile of the named weapon and ammo from the offset / argument /
@@ -3614,11 +3679,28 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 	projectile->m_owner = NULL;
 	projectile->m_shooterID = 0;
 
+	/* in the release: a network game clears m_isplayer (0x1b8ec4 (release)); the prototype set it
+	 * (0x1b7fdc) */
 	if (theNetwork.m_bNetwork)
-		projectile->m_isplayer = 1;
+		projectile->m_isplayer = 0;
 
 	projectile->m_state = static_cast<PROJECTILE_STATE>(1);
 	CZWeapon::Fire(*projectile);
+
+	/* in the release: a network game's scripted projectile is marked (0x1b8f08 (release)) */
+	if (theNetwork.m_bNetwork)
+		projectile->SetAnimFired(true);
+
+	return true;
+}
+
+/* release 0x1b8b50: new; guess: the name (name sheet -2, row 266) */
+bool zAnimRemoveSatchelsTick(_zanim_cmd_hdr *header, float *)
+{
+	/* REMOVE_SATCHELS: the placed satchel charges within RADIUS of LOCATION are removed
+	 * (CZWeapon::RemoveSatchels 0x3373a0 (release)) */
+	_zanim_cmd_remove_satchels* cmd = reinterpret_cast<_zanim_cmd_remove_satchels*>(header);
+	CZWeapon::RemoveSatchels(&cmd->location, cmd->radius);
 	return true;
 }
 

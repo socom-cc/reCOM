@@ -121,11 +121,11 @@ no fence here (srcmarks: without source).
 | 0x3bef30 | `CWrapSpec::CWrapSpec(CWrapSpec &)` (guess) | compiler-made copy constructor (above) | comment mark, zui_cleanup.cpp; no source |
 | 0x3c0b30 | `CStickInertiaTuner::UpdateUIVar` (guess, row 201) | inertia of the tuner's stick = 1 - value | zui_tuner.cpp (class from the release RTTI) |
 | 0x3c1050 | `~CStickInertiaTuner` (guess, row 202) | detaches (implicit in the port) | comment mark at the class |
-| 0x3c1a70 | `TunerRebootHandler` (guess; row 203 proposes `IOPRebootHandler`) | UIStoreOptions(0, 0), true | zui_tuner.cpp, file-local, before InitSystemTuners |
+| 0x3c1a70 | `TunerRebootHandler` (the user's decision, row 203) | UIStoreOptions(0, 0), true | zui_tuner.cpp, file-local, before InitSystemTuners |
 | 0x3c08d0 | `UpdateSystemTuners` (guess, sheet 2 row 400) | every set tuner's UpdateUIVar again; caller UIStoreOptions (zAnim) | zui_tuner.cpp, after UninitSystemTuners (the file's last) |
 
-For the user: row 203's proposal `IOPRebootHandler` is also the name of st_menu.cpp's file-local
-handler (Apps/FTS/state); the source uses the distinct guess `TunerRebootHandler`.
+Row 203's first proposal `IOPRebootHandler` is also the name of st_menu.cpp's file-local
+handler (Apps/FTS/state); the user chose `TunerRebootHandler` on 2026-12-04.
 | 0x3c3390 | `CBmpWithNode::SetNode` (guess, row 200) | m_node = node (C2D's new virtual +0x20) | zui_skb.cpp, in the class |
 
 ## Removed
@@ -194,7 +194,9 @@ PlaySelectionSound); all written.
   CMenuState::RestartBackgroundMPEG, which passes it on in the release (fts_state.h's declaration,
   st_menu.cpp's tail call: Apps/FTS/state / zFTS); UISetMission passes 0. UiApplyStickPreset's
   variable is "STICK_INERTIA" (0x463c18 (release)) = 1 - stick 1's inertia (pad +0x1ec), at
-  0x1d3ab8 and 0x1d3dc4 (release); the port's still writes "STICK_ACCELERATION".
+  0x1d3ab8 and 0x1d3dc4 (release); the port's still writes "STICK_ACCELERATION". Done (zAnim
+  part C, 2026-12-04: `stage4-zAnim-c.md`); CGameMenu::HaltBackgroundMPEG (zui.cpp, zgame.h)
+  now answers whether it ended a movie, which the release's UISetMission reads.
 - **Apps/FTS/hud**: 0x421620 (release) calls 0x39e210 (compiler-made, no source).
 
 ## Behaviour risks for stage 5

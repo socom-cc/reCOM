@@ -69,6 +69,7 @@
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__16CInGameWeaponSelFv */
+/* release 0x403b30: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), constructed at 140 bytes */
 CInGameWeaponSel::CInGameWeaponSel()
 {
 	/* 0x3fd030: the members, then closed, every slot at the origin, icons 4 px into their
@@ -103,6 +104,7 @@ CInGameWeaponSel::CInGameWeaponSel()
 }
 
 /* @socom-skeleton stub Init__16CInGameWeaponSelFPQ23zdb6CWorldP7C2DFont */
+/* release 0x4030e0: deviating; the sounds SND_THUNK08_WAV and SND_THUNK07_WAV (0x47e080, 0x47e090 (release); "SND_SLIDE" 0x467f48 gone); the placeholders "3", "2", "1" re-pooled (0x47e058, 0x47e060, 0x47e068 (release); 0x467f10, 0x467f18, 0x467f20 gone); cvt.w.s inline (compiler); the members further on (fifteen strings of 140 bytes) */
 void CInGameWeaponSel::Init(zdb::CWorld *world, C2DFont *font)
 {
 	/* 0x3fc5c0 (CHUD::Init, every mission): the textures (icon placeholders, the
@@ -207,12 +209,13 @@ void CInGameWeaponSel::Init(zdb::CWorld *world, C2DFont *font)
 	m_ammocount.Off();
 	m_magcount.Off();
 
-	m_selectsound = CSnd::GetSoundByName("SND_THUNK");
-	m_scrollupsound = CSnd::GetSoundByName("SND_SLIDE");
-	m_scrolldownsound = CSnd::GetSoundByName("SND_SLIDE");
+	m_selectsound = CSnd::GetSoundByName("SND_THUNK08_WAV");
+	m_scrollupsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
+	m_scrolldownsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
 }
 
 /* @socom-skeleton stub UnInit__16CInGameWeaponSelFv */
+/* release 0x402f70: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::UnInit()
 {
 	/* 0x3fc450 (CHUD::ReInit_Uninit): an open menu is closed at once (the close of
@@ -242,6 +245,7 @@ void CInGameWeaponSel::UnInit()
 }
 
 /* @socom-skeleton stub Clear__16CInGameWeaponSelFv */
+/* release 0x402e80: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::Clear()
 {
 	/* 0x3fc360: every text's string freed */
@@ -261,6 +265,7 @@ void CInGameWeaponSel::Clear()
 }
 
 /* @socom-skeleton stub OnOpen__16CInGameWeaponSelFv */
+/* release 0x402800: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further; cvt.w.s inline (compiler) */
 void CInGameWeaponSel::OnOpen()
 {
 	/* 0x3fbcb0: the loadout starts from the seal's character (its first six weapons, the
@@ -382,6 +387,7 @@ void CInGameWeaponSel::OnOpen()
 }
 
 /* @socom-skeleton stub HandleOpenState__16CInGameWeaponSelFP4CPadf */
+/* release 0x4025c0: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::HandleOpenState(CPad *pad, float dT)
 {
 	/* 0x3fba70: the open menu. The current slot's highlight pulses between 0.1 and 0.7;
@@ -438,6 +444,7 @@ void CInGameWeaponSel::HandleOpenState(CPad *pad, float dT)
 }
 
 /* @socom-skeleton stub PulseSelectionArrows__16CInGameWeaponSelFf */
+/* release 0x402340: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::PulseSelectionArrows(float dT)
 {
 	/* 0x3fb7f0 (as CWeaponSel's 0x3d3770): after a scroll one arrow is brighter: it fades
@@ -513,6 +520,7 @@ void CInGameWeaponSel::PulseSelectionArrows(float dT)
 }
 
 /* @socom-skeleton stub HandleScrollUpState__16CInGameWeaponSelFf */
+/* release 0x401fc0: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::HandleScrollUpState(float dT)
 {
 	/* 0x3fb470: slots 1 and 2 move up one slot (950/s); the current weapon fades to 40, the
@@ -539,6 +547,7 @@ void CInGameWeaponSel::HandleScrollUpState(float dT)
 }
 
 /* @socom-skeleton stub HandleScrollDownState__16CInGameWeaponSelFf */
+/* release 0x401c50: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::HandleScrollDownState(float dT)
 {
 	/* 0x3fb100: slots 0 and 1 move down one slot (950/s), the fades as for up; at the goal
@@ -564,6 +573,7 @@ void CInGameWeaponSel::HandleScrollDownState(float dT)
 }
 
 /* @socom-skeleton stub AfterCloseFirst__16CInGameWeaponSelFv */
+/* release 0x401b90: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::AfterCloseFirst()
 {
 	/* 0x3fb040: slots 0 and 2 have merged into 1; slot 1 now shrinks back to the left edge
@@ -591,6 +601,7 @@ static void IgwsLoadHighlight(C2DBitmap &bitmap, f32 posx, f32 posy, zdb::CTexHa
 }
 
 /* @socom-skeleton stub OnScrollDown__16CInGameWeaponSelFv */
+/* release 0x401910: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::OnScrollDown()
 {
 	/* 0x3fadc0: state 5; slot 3 takes slot 0's place and shows the selectable weapon before
@@ -632,6 +643,7 @@ void CInGameWeaponSel::OnScrollDown()
 }
 
 /* @socom-skeleton stub OnScrollUp__16CInGameWeaponSelFv */
+/* release 0x401680: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::OnScrollUp()
 {
 	/* 0x3fab30: state 4; slot 3 takes slot 2's place and shows the selectable weapon after
@@ -673,6 +685,7 @@ void CInGameWeaponSel::OnScrollUp()
 }
 
 /* @socom-skeleton stub SelectWeapon__16CInGameWeaponSelFv */
+/* release 0x401410: deviating; source unchanged; the members further on (fifteen strings of 140 bytes) */
 void CInGameWeaponSel::SelectWeapon()
 {
 	/* 0x3fa8c0 (Action): a primary weapon goes in loadout slot 0, a sidearm in slot 1,
@@ -717,31 +730,32 @@ void CInGameWeaponSel::SelectWeapon()
 }
 
 /* @socom-skeleton stub SelectEquipment__16CInGameWeaponSelFi */
+/* release 0x401320: deviating; a selected item goes through RePackEquipment(index) (its search moved there); at most three equipment items (a fourth gets the error sound, 0x40139c (release)) */
 void CInGameWeaponSel::SelectEquipment(int index)
 {
-	/* 0x3fa7c0: a selected item is taken out of loadout slots 2..5 (the rest packed up),
-	 * an unselected one goes in the first free one; error sound when it is not found / no
-	 * slot is free */
+	/* 0x3fa7c0: a selected item is taken out of loadout slots 2..5 (RePackEquipment), an
+	 * unselected one goes in the first free one; the release allows three equipment items
+	 * (the error sound for a fourth) */
 	if (IsSelected(index))
 	{
-		CZWeapon *weapon = CZWeapon::m_listWeapons.GetWeaponByIndex(index);
-
-		for (s32 i = 2; i < 6; i++)
-		{
-			if (weapon != NULL && m_selected_item_index[i] == weapon->m_ID)
-			{
-				m_selected_item_index[i] = EQUIP_ITEM::EQUIP_NONE;
-				m_icon_selected[1] = 0;
-				RePackEquipment();
-				return;
-			}
-		}
-
-		CSnd::PlayErrorSound();
+		RePackEquipment(index); /* release: the removal moved there (0x401348 (release)) */
 		return;
 	}
 
 	CZWeapon *weapon = CZWeapon::m_listWeapons.GetWeaponByIndex(index);
+	s32 count = 0;
+
+	for (s32 i = 2; i < 6; i++) /* release: new (0x401364.. (release)) */
+	{
+		if (m_selected_item_index[i] != EQUIP_ITEM::EQUIP_NONE)
+			count++;
+	}
+
+	if (!(count + 1 < 4))
+	{
+		CSnd::PlayErrorSound();
+		return;
+	}
 
 	for (s32 i = 2; i < 6; i++)
 	{
@@ -752,28 +766,64 @@ void CInGameWeaponSel::SelectEquipment(int index)
 			return;
 		}
 	}
+}
+
+/* @socom-skeleton stub RePackEquipment__16CInGameWeaponSelFv */
+/* release 0x401190: deviating; takes the list index (a1) and does SelectEquipment's removal itself: the weapon's loadout slot (2..5) emptied (else the error sound), m_icon_selected[1] cleared, the slots packed, and a hot swap button that pointed at the emptied slot moved to slot 0 or 1 (the one the other button does not use) */
+void CInGameWeaponSel::RePackEquipment(int index)
+{
+	/* 0x3fa760: every empty equipment slot (2..5) closes up: the later ones move down one,
+	 * the last becomes empty. The release (0x401190) first empties the weapon's slot and
+	 * afterwards fixes the HUD owner's hot swap buttons (CSealCtrl +548 / +552) */
+	CZWeapon *weapon = CZWeapon::m_listWeapons.GetWeaponByIndex(index);
+	s32 l1 = -1;
+	s32 l2 = -1;
+	CZSealBody *seal = CHUD::GetHUDOwner();
+	CSealCtrl *control = NULL;
+
+	if (seal != NULL)
+	{
+		control = static_cast<CSealCtrl *>(seal->m_control);
+
+		if (control != NULL)
+		{
+			l1 = (s32)control->m_hotswapL1;
+			l2 = (s32)control->m_hotswapL2;
+		}
+	}
+
+	for (s32 slot = 2; slot < 6; slot++)
+	{
+		if (weapon == NULL || m_selected_item_index[slot] != weapon->m_ID)
+			continue;
+
+		m_selected_item_index[slot] = EQUIP_ITEM::EQUIP_NONE;
+		m_icon_selected[1] = 0;
+
+		for (s32 i = 2; i < 6; i++)
+		{
+			if (m_selected_item_index[i] == EQUIP_ITEM::EQUIP_NONE)
+			{
+				for (s32 j = i; j < 5; j++)
+					m_selected_item_index[j] = m_selected_item_index[j + 1];
+
+				m_selected_item_index[5] = EQUIP_ITEM::EQUIP_NONE;
+			}
+		}
+
+		if (l1 == slot && seal != NULL && control != NULL)
+			control->m_hotswapL1 = l2 != 0 ? 0.0f : 1.0f;
+		else if (l2 == slot && seal != NULL && control != NULL)
+			control->m_hotswapL2 = l1 == 1 ? 0.0f : 1.0f;
+
+		return;
+	}
 
 	CSnd::PlayErrorSound();
 }
 
-/* @socom-skeleton stub RePackEquipment__16CInGameWeaponSelFv */
-void CInGameWeaponSel::RePackEquipment()
-{
-	/* 0x3fa760: every empty equipment slot (2..5) closes up: the later ones move down one,
-	 * the last becomes empty */
-	for (s32 i = 2; i < 6; i++)
-	{
-		if (m_selected_item_index[i] == EQUIP_ITEM::EQUIP_NONE)
-		{
-			for (s32 j = i; j < 5; j++)
-				m_selected_item_index[j] = m_selected_item_index[j + 1];
-
-			m_selected_item_index[5] = EQUIP_ITEM::EQUIP_NONE;
-		}
-	}
-}
-
 /* @socom-skeleton stub AfterClose__16CInGameWeaponSelFv */
+/* release 0x401040: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::AfterClose()
 {
 	/* 0x3fa610: closed: the seal's menu state ends, TRIANGLE is held down (so the close does
@@ -806,6 +856,7 @@ void CInGameWeaponSel::AfterClose()
 }
 
 /* @socom-skeleton stub AfterScrollDown__16CInGameWeaponSelFv */
+/* release 0x400d40: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::AfterScrollDown()
 {
 	/* 0x3fa310: the scroll down is done: slot 0's weapon is current; the slots shift down
@@ -859,6 +910,7 @@ void CInGameWeaponSel::AfterScrollDown()
 }
 
 /* @socom-skeleton stub AfterScrollUp__16CInGameWeaponSelFv */
+/* release 0x400a50: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::AfterScrollUp()
 {
 	/* 0x3fa020: the scroll up is done: slot 2's weapon is current; the slots shift up
@@ -912,6 +964,7 @@ void CInGameWeaponSel::AfterScrollUp()
 }
 
 /* @socom-skeleton stub AfterOpenSecond__16CInGameWeaponSelFv */
+/* release 0x400850: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::AfterOpenSecond()
 {
 	/* 0x3f9e20: the menu is open (state 3): the background column behind the slots, the
@@ -946,6 +999,7 @@ void CInGameWeaponSel::AfterOpenSecond()
 }
 
 /* @socom-skeleton stub AfterOpenFirst__16CInGameWeaponSelFv */
+/* release 0x4006e0: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::AfterOpenFirst()
 {
 	/* 0x3f9cb0: slot 1 has slid in; slots 0 and 2 start on it and spread out one slot
@@ -972,6 +1026,7 @@ void CInGameWeaponSel::AfterOpenFirst()
 }
 
 /* @socom-skeleton stub HudTick__16CInGameWeaponSelFP4CPadf */
+/* release 0x400360: deviating; source unchanged; the members further on (fifteen strings of 140 bytes) */
 void CInGameWeaponSel::HudTick(CPad *pad, float dT)
 {
 	/* 0x3f9930 (CHUD::Tick: network game, the player dead): closed (0): Inventory (R2)
@@ -1075,6 +1130,7 @@ static void IgwsPlaceSlot(CInGameWeaponSel &sel, s32 i)
 }
 
 /* @socom-skeleton stub SetItemPos__16CInGameWeaponSelFi */
+/* release 0x3ffb30: deviating; source unchanged; the members further on (fifteen strings of 140 bytes); cvt.w.s inline (compiler) */
 void CInGameWeaponSel::SetItemPos(int state)
 {
 	/* 0x3f8fa0 (a jump table on the open state, 0x467e80): 1 and 7 place slot 1 growing
@@ -1134,6 +1190,7 @@ void CInGameWeaponSel::SetItemPos(int state)
 }
 
 /* @socom-skeleton stub SwitchOffText__16CInGameWeaponSelFv */
+/* release 0x3ffa40: deviating; source unchanged; the members further on (fifteen strings of 140 bytes), slots one further */
 void CInGameWeaponSel::SwitchOffText()
 {
 	/* 0x3f8eb0 */
@@ -1153,6 +1210,7 @@ void CInGameWeaponSel::SwitchOffText()
 }
 
 /* @socom-skeleton stub PlaceWeaponText__16CInGameWeaponSelFv */
+/* release 0x3ff400: deviating; source unchanged; the members further on (fifteen strings of 140 bytes); cvt.w.s inline (compiler) */
 void CInGameWeaponSel::PlaceWeaponText()
 {
 	/* @socom-skeleton stub tempstr$2976 */
@@ -1310,6 +1368,7 @@ int CInGameWeaponSel::GetPrevItem(int curitem)
 }
 
 /* @socom-skeleton stub CanSelectWeapon__16CInGameWeaponSelFi */
+/* release 0x3fecf0: deviating; a new case: FNP90 (34) by its "Enable_FNP" valve (0x47dbf8 (release)) */
 unsigned char CInGameWeaponSel::CanSelectWeapon(int index)
 {
 	/* 0x3f8170: a weapon can be picked when the mission's (or the game's) "Enable_<weapon>"
@@ -1329,6 +1388,7 @@ unsigned char CInGameWeaponSel::CanSelectWeapon(int index)
 	case EQUIP_ITEM::M14: valve = "Enable_m14_gun"; break;
 	case EQUIP_ITEM::SIG552_COMMANDO: valve = "Enablesig_commando"; break;
 	case EQUIP_ITEM::USI: valve = "Enable_uzi"; break;
+	case EQUIP_ITEM::FNP90: valve = "Enable_FNP"; break; /* release: new (0x3feee8 (release)) */
 	case EQUIP_ITEM::REMMINGTON700: valve = "Enable_remington700"; break;
 	case EQUIP_ITEM::M60E: valve = "Enable_m60e"; break;
 	case EQUIP_ITEM::STONER_M63A: valve = "Enable_m63a"; break;
@@ -1368,6 +1428,7 @@ unsigned char CInGameWeaponSel::CanSelectWeapon(int index)
 }
 
 /* @socom-skeleton stub IsSelected__16CInGameWeaponSelFi */
+/* release 0x3fec40: deviating; source unchanged; the members further on (fifteen strings of 140 bytes) */
 unsigned char CInGameWeaponSel::IsSelected(int index)
 {
 	/* 0x3f80c0: the list's weapon at index is in the loadout */
@@ -1386,6 +1447,7 @@ unsigned char CInGameWeaponSel::IsSelected(int index)
 }
 
 /* @socom-skeleton stub UpdateCharacter__16CInGameWeaponSelFv */
+/* release 0x3feb50: deviating; an added weapon entry is also set up unless its item is EQUIP_NONE (0x3febe0 (release)) */
 void CInGameWeaponSel::UpdateCharacter()
 {
 	/* 0x3f8000: the loadout into the HUD owner's character: its existing weapon entries
@@ -1397,5 +1459,10 @@ void CInGameWeaponSel::UpdateCharacter()
 		(*weapons)[i].SetupCharacterWeapon(m_selected_item_index[i]);
 
 	for (; i < 6; i++)
+	{
 		weapons->AddWeapon(m_selected_item_index[i]);
+
+		if (m_selected_item_index[i] != EQUIP_ITEM::EQUIP_NONE) /* release: new */
+			(*weapons)[i].SetupCharacterWeapon(m_selected_item_index[i]);
+	}
 }

@@ -160,6 +160,9 @@ Names brought to the user's decisions on 2026-12-04 (rows 72 to 74).
 - zAnim (`zAnimObjectMotionTick`) and zFTS (`ftsGetAltitudeApprox`): call the new bool overloads
   of `CWorld::GetAltitude` / `GetIntersect` where the release does; zAnim: `CZAnimEx`'s override of
   the new CNodeEx slot (0x1c9770 (release)), and the five removed CNodeEx rows have no source.
+  The override and its mark: done by zAnim part A, 2026-12-04 (`stage4-zAnim.md`); the
+  GetAltitude / GetIntersect calls in `zAnimObjectMotionTick` are zAnim part B's. Done (zAnim part
+  B, 2026-12-04).
 - Apps/FTS (`st_menu.cpp`): CMenuState::Init's call of `CCamera::GetLandmarkFarPlane` is zCamera's
   item for Apps/FTS; nothing of it depends on zNode.
 

@@ -77,6 +77,7 @@ namespace {
 class CScoreBmp : public C2DBitmap
 {
 public:
+	CScoreBmp() { SetTrans(76.8000031f /* 0x4299999a */); } /* release: new (inline in __sinit_hud_scorepopup.cpp; the pooled 76.8, 0x47b5b8 (release)) */
 	virtual ~CScoreBmp();
 };
 }
@@ -105,7 +106,80 @@ public:
 }
 /* @socom-skeleton end Q228@unnamed@hud_scorepopup_cpp@12CTeamDisplay */
 
+/* release 0x48c570: deviating; the CScoreBmp table one slot larger (C2D's new slot +0x20); its objects are made at alpha 76.8 (__sinit_hud_scorepopup.cpp's SetTrans after each construction, 0x4881ec (release)): the inline constructor below */
+/* release 0x48c4b0: deviating; the CScorePopup table one slot larger (C2D's new slot +0x20) */
+
+/* New in the release (hud_scorepopup.cpp): the help popups. hud.rdr's EventPopups / Common
+   settings (hudReadHelpPopupSettings) and its PopupDefinitions entries (hudReadHelpPopup)
+   fill four lists by trigger; a trigger opens its popup once (hudOpenHelpPopup): the game
+   holds in the pause menu state, a dark box with the entry's text lines and the prompt is
+   drawn by CHudPopups::Draw (CCoreState::Tick), and the action button closes it once the
+   force-open time has passed (hudTickScorePopup). No type information: the record layouts
+   below are the release's (offsets in the comments), every name is a guess. */
+
+/* a popup window (36 bytes in the release): hudReadHelpPopup 0x421cb0.. (release) */
+struct HelpPopupDef
+{
+	IPNT2D m_pos;                  /* +0x0: WindowPos (two integers) */
+	IPNT2D m_size;                 /* +0x8: WindowSize */
+	f32 m_textSize;                /* +0x10: TextSize (1 when missing) */
+	f32 m_lineInterval;            /* +0x14: LineInterval (20 when missing) */
+	std::vector<CSaferStr> m_lines; /* +0x18: TextLines */
+
+	HelpPopupDef() : m_textSize(0.0f), m_lineInterval(0.0f)
+	{
+		m_pos.x = 0;
+		m_pos.y = 0;
+		m_size.x = 0;
+		m_size.y = 0;
+	}
+};
+
+/* "ActionIcon1stTime" (56 bytes): the first time an action icon of the list shows in this mission */
+struct HelpPopupActionIcon
+{
+	bool m_shown;                   /* +0x0 */
+	std::vector<CSaferStr> m_icons; /* +0x4: Icons (texture names) */
+	CSaferStr m_mission;            /* +0x10: Mission (the database name) */
+	HelpPopupDef m_def;             /* +0x14 */
+
+	HelpPopupActionIcon() : m_shown(false) {}
+};
+
+/* "AnimCmd" (44 bytes): a HUD_TRIGGER_POPUP zAnim command of this name */
+struct HelpPopupAnimCmd
+{
+	CSaferStr m_name;   /* +0x0: Name */
+	bool m_shown;       /* +0x4 */
+	HelpPopupDef m_def; /* +0x8 */
+
+	HelpPopupAnimCmd() : m_shown(false) {}
+};
+
+/* "HudObjective" (by the objective's valve, Valve) and "ObjUnderRet1stTime" (by the name of
+   the node under the reticule, ObjName): 48 bytes each */
+struct HelpPopupNamed
+{
+	bool m_shown;        /* +0x0 */
+	CSaferStr m_name;    /* +0x4: Valve / ObjName */
+	CSaferStr m_mission; /* +0x8: Mission */
+	HelpPopupDef m_def;  /* +0xc */
+
+	HelpPopupNamed() : m_shown(false) {}
+};
+
+/* release 0x48c510: new; the table of the new class @unnamed@hud_scorepopup_cpp@::CHudPopups (RTTI name; a C2D with no members of its own): its destructor 0x4215c0 at +0x8 and Draw 0x4201f0 at +0xc (release) */
+namespace {
+class CHudPopups : public C2D
+{
+public:
+	virtual ~CHudPopups();
+	virtual void Draw(zdb::CCamera *);
+};
+}
+
 /* @socom-skeleton stub c_szCornerBoxesTx */
+/* In the release c_szCornerBoxesTx (0x4690f8) is 0x47b608 (release), one pointer the hud units share (the map has it new as well) */
 static char *const c_szCornerBoxesTx = "newweapnbkrnd.tif";
 
 /* @socom-skeleton stub g_bOn__28@unnamed@hud_scorepopup_cpp@ */
@@ -124,6 +198,7 @@ int g_iBoxRightX;
 }
 
 /* @socom-skeleton stub g_iBoxTopY__28@unnamed@hud_scorepopup_cpp@ */
+/* release 0x48eb74: deviating; source unchanged; the row reaches the new popup string 0x48eb78 (release) after it */
 namespace {
 int g_iBoxTopY;
 }
@@ -182,14 +257,59 @@ namespace {
 }
 
 /* @socom-skeleton stub g_oSeals2Ds__28@unnamed@hud_scorepopup_cpp@ */
+/* release 0x58b770: deviating; source unchanged; g_oSeals2Ds (0x5ae6e0): 27 strings of 140 bytes (were 136): 4036 bytes (was 3936) */
 namespace {
 ::CTeamDisplay g_oSeals2Ds;
 }
 
 /* @socom-skeleton stub g_oTerrs2Ds__28@unnamed@hud_scorepopup_cpp@ */
+/* release 0x58c750: deviating; source unchanged; g_oTerrs2Ds (0x5af650): 27 strings of 140 bytes (were 136) */
 namespace {
 ::CTeamDisplay g_oTerrs2Ds;
 }
+
+/* release 0x47b5a8: new; pooled literals of __sinit_hud_scorepopup.cpp: 74 (0x47b5a8) and 173 (0x47b5d0 (release)), the box texture's height and width in the corner coordinates below */
+/* New in the release, 0x47ec10 (release; the map's unsure row of the prototype's @2490): the box's bottom, 364 - 10 = 354 (the pooled 364, 0x47b5b0 (release)), and the corner pieces' texture coordinates 1 - 20 / 173 (0x47ec18) and 20 / 74 (0x47ec20): computed by __sinit_hud_scorepopup.cpp (0x488ab4.. (release)) from the pooled 173 and 74 (0x47b5d0, 0x47b5a8 (release)) where the prototype used the literals 354, 0.8843931 and 0.27027. guess: the names */
+static f32 c_fBoxBottomY = 364.0f - 10.0f;
+static f32 c_fCornerU = 1.0f - 20.0f / 173.0f; /* release: 0x47ec18 (release) */
+static f32 c_fCornerV = 20.0f / 74.0f; /* release: 0x47ec20 (release) */
+
+/* release 0x48eb7c: new; the popup settings' strings, std::strings made by __sinit_hud_scorepopup.cpp (records 0x58d720, 0x58d730, 0x58d740; MSL's "Memory allocation failure" 0x47ef10 and its empty character 0x48d128 inline there): OpeningSound 0x48eb78, ClosingSound 0x48eb7c, PromptText 0x48eb80 (release; 0x48eb78 counted in g_iBoxTopY's row). guess: the names */
+static CSaferStr g_strOpeningSound;
+static CSaferStr g_strClosingSound;
+static CSaferStr g_strPromptText;
+
+/* release 0x48d11c: new; the popup settings (hudReadHelpPopupSettings): LeftMargin 20 (0x48d11c), TopMargin 10 (0x48d120), BackgroundOpacity 1 (0x48d124) and BottomMargin 20 (0x48d118, counted in cur_camzoom's row) (release). guess: the names */
+static f32 g_fPopupLeftMargin = 20.0f;
+static f32 g_fPopupTopMargin = 10.0f; /* release: 0x48d120 (release) */
+static f32 g_fPopupBackgroundOpacity = 1.0f; /* release: 0x48d124 (release) */
+static f32 g_fPopupBottomMargin = 20.0f; /* release: 0x48d118 (release) */
+
+/* release 0x48eb64: new; the popup state: ForceOpenTime 0x48eb64, the time open 0x48eb68, the menu state to restore 0x48eb60, open 0x48eb58 (release). guess: the names */
+static f32 g_fPopupForceOpenTime;
+static f32 g_fPopupTime; /* release: 0x48eb68 (release) */
+static MENU_STATE g_ePopupOldMenuState; /* release: 0x48eb60 (release) */
+static bool g_bPopupOpen; /* release: 0x48eb58 (release) */
+
+/* release 0x58b630: new; the popup's dark box, a CPlainBmp (its flag byte 0x58b645 (release) cleared for no texture), constructed by __sinit_hud_scorepopup.cpp (0x4884bc (release)). guess: the name */
+static CPlainBmp g_bmpPopupBackground;
+
+/* release 0x58d760: new; the open popup's texts (record 0x58d750, size 0x58d764, data 0x58d768); destroyed by its vector destructor (0x4223d0, new; compiler-made). guess: the name */
+/* release 0x4223d0: new; g_vecOpenPopupTexts' vector destructor (compiler-made, registered by __sinit_hud_scorepopup.cpp) */
+static std::vector<CHudBrightText *> g_vecOpenPopupTexts;
+/* release 0x58d780: new; the "ActionIcon1stTime" popups (record 0x58d770, 0x58d784, 0x58d788); its destructor 0x422340 (new; compiler-made). guess: the name */
+/* release 0x422340: new; g_vecActionIconPopups' vector destructor (compiler-made) */
+static std::vector<HelpPopupActionIcon *> g_vecActionIconPopups;
+/* release 0x58d7a0: new; the "AnimCmd" popups (record 0x58d790, 0x58d7a4, 0x58d7a8); its destructor 0x4222b0 (new; compiler-made). guess: the name */
+/* release 0x4222b0: new; g_vecAnimCmdPopups' vector destructor (compiler-made) */
+static std::vector<HelpPopupAnimCmd *> g_vecAnimCmdPopups;
+/* release 0x58d7c0: new; the "HudObjective" popups (record 0x58d7b0, 0x58d7c4, 0x58d7c8); its destructor 0x422220 (new; compiler-made). guess: the name */
+/* release 0x422220: new; g_vecObjectivePopups' vector destructor (compiler-made) */
+static std::vector<HelpPopupNamed *> g_vecObjectivePopups;
+/* release 0x58d7e0: new; the "ObjUnderRet1stTime" popups (record 0x58d7d0, 0x58d7e4, 0x58d7e8); its destructor 0x422190 (new; compiler-made). guess: the name */
+/* release 0x422190: new; g_vecObjUnderRetPopups' vector destructor (compiler-made; the map's committed pair with zSave's 0x3f7a90 was wrong, hud.md) */
+static std::vector<HelpPopupNamed *> g_vecObjUnderRetPopups;
+/* release 0x421fc0: new; a vector end() instance (data + 4 x size) that hudReadHelpPopup uses for back() (compiler-made; no source of its own) */
 
 /* port: no skeleton fence for __dt__Q228@unnamed@hud_scorepopup_cpp@9CScoreBmpFv (no owner in the render) */
 namespace {
@@ -200,6 +320,7 @@ CScoreBmp::~CScoreBmp()
 }
 
 /* @socom-skeleton stub GetTeamMembers__28@unnamed@hud_scorepopup_cpp@FPP10CZSealBodyPib */
+/* release 0x422050: deviating; a seal that left the game (m_left_game, 0x4220e4 (release)) is left out; the stat blocks further on (zSeal) */
 namespace {
 int GetTeamMembers(CZSealBody **seals, int *scores, bool team)
 {
@@ -215,6 +336,9 @@ int GetTeamMembers(CZSealBody **seals, int *scores, bool team)
 			continue;
 
 		if (seal->m_display_name == NULL)
+			continue;
+
+		if (seal->m_left_game) /* release: new */
 			continue;
 
 		seals[count] = seal;
@@ -242,11 +366,171 @@ C2D * hudGetScorePopupPtr()
 	return &popup;
 }
 
+/* release 0x421620: new; guess: the name hudReadHelpPopup (name sheet 2 row 253); one PopupDefinitions entry (hudInit): its Trigger's Type picks the list (ActionIcon1stTime with Icons and Mission, AnimCmd with Name, ObjUnderRet1stTime with ObjName and Mission, HudObjective with Valve and Mission), then the window: WindowPos, WindowSize, TextSize (1), LineInterval (20), TextLines; the names 0x47edc8, 0x47edd0, 0x47ede0, 0x47edf8, 0x47ee00, 0x47ee08, 0x47ee10, 0x47ee20, 0x47ee38, 0x47ee40, 0x47ee50, 0x47ee58, 0x47ee68, 0x47ee78, 0x47ee88, 0x47ee98 (release) */
+void hudReadHelpPopup(_zrdr *entry)
+{
+	_zrdr *trigger = zrdr_findtag(entry, "Trigger");
+	const char *type = zrdr_findstring(trigger, "Type");
+	HelpPopupDef *def = NULL;
+
+	if (type != NULL && strcasecmp(type, "ActionIcon1stTime") == 0)
+	{
+		HelpPopupActionIcon *popup = new HelpPopupActionIcon;
+		g_vecActionIconPopups.push_back(popup);
+		def = &popup->m_def;
+		_zrdr *icons = zrdr_findtag(trigger, "Icons");
+
+		if (icons != NULL)
+		{
+			for (u32 i = 0; i < (icons->IsArray() ? static_cast<u32>(icons->array->integer - 1) : 0u); i++)
+			{
+				_zrdr *icon = icons->Get(i);
+				const char *name = icon != NULL && icon->type == ZRDR_STRING ? icon->string : NULL;
+				popup->m_icons.push_back(CSaferStr());
+				popup->m_icons.back() = name;
+			}
+		}
+
+		popup->m_mission = zrdr_findstring(trigger, "Mission");
+	}
+	else if (type != NULL && strcasecmp(type, "AnimCmd") == 0)
+	{
+		HelpPopupAnimCmd *popup = new HelpPopupAnimCmd;
+		g_vecAnimCmdPopups.push_back(popup);
+		def = &popup->m_def;
+		popup->m_name = zrdr_findstring(trigger, "Name");
+	}
+	else if (type != NULL && strcasecmp(type, "ObjUnderRet1stTime") == 0)
+	{
+		HelpPopupNamed *popup = new HelpPopupNamed;
+		g_vecObjUnderRetPopups.push_back(popup);
+		def = &popup->m_def;
+		popup->m_name = zrdr_findstring(trigger, "ObjName");
+		popup->m_mission = zrdr_findstring(trigger, "Mission");
+	}
+	else if (type != NULL && strcasecmp(type, "HudObjective") == 0)
+	{
+		HelpPopupNamed *popup = new HelpPopupNamed;
+		g_vecObjectivePopups.push_back(popup);
+		def = &popup->m_def;
+		popup->m_name = zrdr_findstring(trigger, "Valve");
+		popup->m_mission = zrdr_findstring(trigger, "Mission");
+	}
+
+	if (def == NULL)
+		return;
+
+	_zrdr *pos = zrdr_findtag(entry, "WindowPos");
+	_zrdr *value = pos != NULL ? pos->Get(0) : NULL;
+	def->m_pos.x = value != NULL ? value->GetInt() : 0;
+	value = pos != NULL ? pos->Get(1) : NULL;
+	def->m_pos.y = value != NULL ? value->GetInt() : 0;
+	_zrdr *size = zrdr_findtag(entry, "WindowSize");
+	value = size != NULL ? size->Get(0) : NULL;
+	def->m_size.x = value != NULL ? value->GetInt() : 0;
+	value = size != NULL ? size->Get(1) : NULL;
+	def->m_size.y = value != NULL ? value->GetInt() : 0;
+	f32 textSize = 1.0f;
+	zrdr_findreal(entry, "TextSize", &textSize, 1);
+	def->m_textSize = textSize;
+	f32 lineInterval = 20.0f;
+	zrdr_findreal(entry, "LineInterval", &lineInterval, 1);
+	def->m_lineInterval = lineInterval;
+	_zrdr *lines = zrdr_findtag(entry, "TextLines");
+
+	if (lines == NULL)
+		return;
+
+	for (u32 i = 0; i < (lines->IsArray() ? static_cast<u32>(lines->array->integer - 1) : 0u); i++)
+	{
+		_zrdr *line = lines->Get(i);
+		const char *text = line != NULL && line->type == ZRDR_STRING ? line->string : NULL;
+		def->m_lines.push_back(CSaferStr());
+		def->m_lines.back() = text;
+	}
+}
+
+/* release 0x4215c0: new; CHudPopups' destructor (slot +0x8 of 0x48c510 (release); the C2D part only) */
+namespace {
+CHudPopups::~CHudPopups()
+{
+}
+}
+
+/* release 0x421550: new; guess: the name hudGetHudPopups (name sheet 2 row 252); the popups' drawer, a guarded function-local static (0x58d830, its table word 0x58d83c, guard 0x48eb88, record 0x58d820 (release)); CCoreState::Tick draws it */
+C2D *hudGetHudPopups()
+{
+	static CHudPopups popups;
+	return &popups;
+}
+
+/* release 0x4213c0: new; guess: the name hudReadHelpPopupSettings (name sheet 2 row 251); hud.rdr's EventPopups / Common (hudInit): TopMargin, LeftMargin, BottomMargin, PromptText, BackgroundOpacity, ForceOpenTime, OpeningSound, ClosingSound (0x47ed40, 0x47ed50, 0x47ed60, 0x47ed70, 0x47ed80, 0x47ed98, 0x47eda8, 0x47edb8 (release)) */
+void hudReadHelpPopupSettings(_zrdr *settings)
+{
+	zrdr_findreal(settings, "TopMargin", &g_fPopupTopMargin, 1);
+	zrdr_findreal(settings, "LeftMargin", &g_fPopupLeftMargin, 1);
+	zrdr_findreal(settings, "BottomMargin", &g_fPopupBottomMargin, 1);
+	g_strPromptText = zrdr_findstring(settings, "PromptText");
+	zrdr_findreal(settings, "BackgroundOpacity", &g_fPopupBackgroundOpacity, 1);
+	zrdr_findreal(settings, "ForceOpenTime", &g_fPopupForceOpenTime, 1);
+	g_strOpeningSound = zrdr_findstring(settings, "OpeningSound");
+	g_strClosingSound = zrdr_findstring(settings, "ClosingSound");
+}
+
+/* release 0x421290: new; guess: the name hudHelpPopupActionIcon (name sheet 2 row 250); offline only: the first "ActionIcon1stTime" popup of this mission (GetDatabase) whose Icons name the icon opens, once (CActionTxtrMachine::Open) */
+void hudHelpPopupActionIcon(zdb::CTexHandle *icon)
+{
+	if (theNetwork.m_bNetwork)
+		return;
+
+	for (u32 i = 0; i < g_vecActionIconPopups.size(); i++)
+	{
+		HelpPopupActionIcon *popup = g_vecActionIconPopups[i];
+
+		if (strcasecmp(popup->m_mission.c_str(), GetDatabase()) != 0)
+			continue;
+
+		bool found = false;
+
+		for (u32 k = 0; k < popup->m_icons.size(); k++)
+		{
+			if (strcasecmp(popup->m_icons[k].c_str(), icon->m_name) == 0)
+			{
+				found = true;
+				break;
+			}
+		}
+
+		if (!found)
+			continue;
+
+		if (!popup->m_shown && hudOpenHelpPopup(&popup->m_def))
+			popup->m_shown = true;
+
+		return;
+	}
+}
+
+/* release 0x4211b0: new; guess: the name hudResetHelpPopups (name sheet 2 row 249); the AnimCmd, HudObjective and ObjUnderRet1stTime popups may show again (CHUD::Init, ReInit_Init); the ActionIcon1stTime ones keep their flags */
+void hudResetHelpPopups()
+{
+	for (u32 i = 0; i < g_vecAnimCmdPopups.size(); i++)
+		g_vecAnimCmdPopups[i]->m_shown = false;
+
+	for (u32 i = 0; i < g_vecObjectivePopups.size(); i++)
+		g_vecObjectivePopups[i]->m_shown = false;
+
+	for (u32 i = 0; i < g_vecObjUnderRetPopups.size(); i++)
+		g_vecObjUnderRetPopups[i]->m_shown = false;
+}
+
 /* @socom-skeleton stub hudTickScorePopup__FRC4CPad */
-void hudTickScorePopup(const CPad &pad)
+/* release 0x420ce0: deviating; takes dT; the box's bottom c_fBoxBottomY (the same 354); then the help popup: while open its time counts up and the action button rising after ForceOpenTime closes it (the button released, the old menu state back, its texts deleted, the closing sound); while none is open the first "ObjUnderRet1stTime" popup of this mission naming the node under the reticule opens (once) */
+void hudTickScorePopup(const CPad &pad, float dT)
 {
 	/* 0x421df0: in a network game SELECT (state 1) falling opens the team score box,
-	 * rising closes it and clears the 2 x 27 score strings. Single player does nothing. */
+	 * rising closes it and clears the 2 x 27 score strings. Single player does nothing.
+	 * The release then ticks the help popups (0x420f80.. (release)). */
 	if (!g_bOn)
 	{
 		if (theNetwork.m_bNetwork && pad.m_state[1] == KEY_FALLING)
@@ -261,11 +545,11 @@ void hudTickScorePopup(const CPad &pad)
 			g_iBoxTopY = theMission.m_messenger.m_top + theMission.m_messenger.m_YMargin + 5;
 			SetupBackgroundBox();
 			g_oSeals2Ds.SetupTeam((f32)g_iBoxTopY, 32.0f, 32.0f, 64.0f, "SEALs", &CZNetGame::GetE3ScoreTeam00, true);
-			f32 middle = 0.5f * ((354.0f + (f32)g_iBoxTopY) - 3.0f);
+			f32 middle = 0.5f * (((f32)g_iBoxTopY + c_fBoxBottomY) - 3.0f); /* release: c_fBoxBottomY */
 			g_bmpTeamDivider.Load(3.0f + (f32)g_iBoxLeftX, middle, (f32)g_iBoxRightX - 3.0f, 3.0f + middle,
 				zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
 			g_bmpTeamDivider.SetUV(0.5f, 0.0f, 0.5f, 0.0f);
-			g_oTerrs2Ds.SetupTeam(0.5f * ((354.0f + (f32)g_iBoxTopY) - 3.0f), 64.0f, 32.0f, 32.0f, "TERRORISTS", &CZNetGame::GetE3ScoreTeam08, false);
+			g_oTerrs2Ds.SetupTeam(0.5f * (((f32)g_iBoxTopY + c_fBoxBottomY) - 3.0f), 64.0f, 32.0f, 32.0f, "TERRORISTS", &CZNetGame::GetE3ScoreTeam08, false);
 		}
 	}
 	else if (pad.m_state[1] == KEY_RISING)
@@ -278,9 +562,92 @@ void hudTickScorePopup(const CPad &pad)
 		for (u32 i = 0; i < 27; i++)
 			g_oTerrs2Ds._arrStrs[i].ClearAndWipe();
 	}
+
+	/* the release's help popups */
+	if (g_bPopupOpen)
+	{
+		g_fPopupTime = g_fPopupTime + dT;
+
+		if (pad.m_state[9] == KEY_RISING && !(g_fPopupTime <= g_fPopupForceOpenTime))
+		{
+			const_cast<CPad &>(pad).SetButtonState((PAD_BUTTON)9, KEY_UP);
+			g_bPopupOpen = false;
+			static_cast<CSealCtrl *>(CHUD::GetHUDOwner()->m_control)->SetMenuState(g_ePopupOldMenuState);
+
+			for (u32 i = 0; i < g_vecOpenPopupTexts.size(); i++)
+			{
+				if (g_vecOpenPopupTexts[i] != NULL)
+					delete g_vecOpenPopupTexts[i];
+			}
+
+			std::vector<CHudBrightText *>().swap(g_vecOpenPopupTexts); /* ELF: destroyed and made again in place */
+			CSnd *sound = CSnd::GetSoundByName(g_strClosingSound.c_str());
+
+			if (sound != NULL)
+				sound->PlaySound(true, NULL, 255);
+		}
+
+		return;
+	}
+
+	for (u32 i = 0; i < g_vecObjUnderRetPopups.size(); i++)
+	{
+		HelpPopupNamed *popup = g_vecObjUnderRetPopups[i];
+
+		if (strcasecmp(popup->m_mission.c_str(), GetDatabase()) != 0)
+			continue;
+
+		zdb::CNode *node = CHUD::GetHUDOwner()->m_last_reticule.m_node;
+
+		if (node == NULL || strcasecmp(popup->m_name.c_str(), node->m_name) != 0)
+			continue;
+
+		if (!popup->m_shown && hudOpenHelpPopup(&popup->m_def))
+			popup->m_shown = true;
+
+		return;
+	}
+}
+
+/* release 0x420c20: new; guess: the name hudHelpPopupAnimCmd (name sheet 2 row 248); the first "AnimCmd" popup of the name opens, once (zFTS's HUDTriggerPopupTick) */
+void hudHelpPopupAnimCmd(const char *name)
+{
+	for (u32 i = 0; i < g_vecAnimCmdPopups.size(); i++)
+	{
+		HelpPopupAnimCmd *popup = g_vecAnimCmdPopups[i];
+
+		if (strcasecmp(popup->m_name.c_str(), name) != 0)
+			continue;
+
+		if (!popup->m_shown && hudOpenHelpPopup(&popup->m_def))
+			popup->m_shown = true;
+
+		return;
+	}
+}
+
+/* release 0x420b30: new; guess: the name hudHelpPopupObjective (name sheet 2 row 247); the first "HudObjective" popup of this mission for the objective's valve opens, once (CZNewHudMap::SwitchToCompassMap with the retained objective) */
+void hudHelpPopupObjective(CMissionObjectiveCam *objective)
+{
+	for (u32 i = 0; i < g_vecObjectivePopups.size(); i++)
+	{
+		HelpPopupNamed *popup = g_vecObjectivePopups[i];
+
+		if (strcasecmp(popup->m_mission.c_str(), GetDatabase()) != 0)
+			continue;
+
+		if (strcasecmp(popup->m_name.c_str(), objective->m_valvename) != 0)
+			continue;
+
+		if (!popup->m_shown && hudOpenHelpPopup(&popup->m_def))
+			popup->m_shown = true;
+
+		return;
+	}
 }
 
 /* @socom-skeleton stub hudTurnOffScorePopup__Fv */
+/* release 0x420a80: deviating; source unchanged; the strings 140 bytes, ClearAndWipe one slot further */
 void hudTurnOffScorePopup()
 {
 	/* 0x421d40 (CHUD::ReInit_Uninit): the box off, the 2 x 27 score strings freed */
@@ -293,43 +660,105 @@ void hudTurnOffScorePopup()
 		g_oTerrs2Ds._arrStrs[i].ClearAndWipe();
 }
 
+/* release 0x4206b0: new; guess: the name hudOpenHelpPopup (name sheet row 8); with no menu open, the HUD owner alive, no popup open and help windows enabled (hudHelpWindowsEnabled): the pause menu state (the old one kept), the rumble stopped, the dark box (alpha 128 x BackgroundOpacity) at the window, each text line a CHudBrightText at the margins LineInterval apart and the prompt BottomMargin above the bottom, the opening sound; true when opened */
+bool hudOpenHelpPopup(HelpPopupDef *def)
+{
+	CZSealBody *owner = CHUD::GetHUDOwner();
+	CSealCtrl *control = static_cast<CSealCtrl *>(owner->m_control);
+	MENU_STATE state = control->GetMenuState();
+
+	if (state != stateNone || !owner->m_isAlive || g_bPopupOpen || !hudHelpWindowsEnabled())
+		return false;
+
+	g_bPopupOpen = true;
+	g_ePopupOldMenuState = state;
+	control->SetMenuState(statePauseTestMenu);
+	g_fPopupTime = 0.0f;
+	control->StopRumbler();
+	g_bmpPopupBackground.m_hasTexture = false;
+	s32 x = def->m_pos.x;
+	s32 y = def->m_pos.y;
+	s32 bottom = y + def->m_size.y;
+	g_bmpPopupBackground.Load((f32)x, (f32)y, (f32)(x + def->m_size.x), (f32)bottom, NULL);
+	g_bmpPopupBackground.SetColor(0.0f, 0.0f, 0.0f);
+	g_bmpPopupBackground.C2DBitmap::SetTrans(128.0f * g_fPopupBackgroundOpacity);
+	C2DFont *font = theHUD->m_myfont;
+	f32 left = (f32)x + g_fPopupLeftMargin;
+	f32 top = (f32)y + g_fPopupTopMargin;
+
+	for (s32 i = 0; i < (s32)def->m_lines.size(); i++)
+	{
+		const char *text = def->m_lines[i].c_str();
+		CHudBrightText *line = new CHudBrightText;
+		g_vecOpenPopupTexts.push_back(line);
+		line->Load(def->m_textSize, text, font, (s32)left, (s32)(top + (f32)(i + 1) * def->m_lineInterval));
+	}
+
+	CHudBrightText *prompt = new CHudBrightText;
+	g_vecOpenPopupTexts.push_back(prompt);
+	prompt->Load(def->m_textSize, g_strPromptText.c_str(), font, (s32)left, (s32)((f32)bottom - g_fPopupBottomMargin));
+	CSnd *sound = CSnd::GetSoundByName(g_strOpeningSound.c_str());
+
+	if (sound != NULL)
+		sound->PlaySound(true, NULL, 255);
+
+	return true;
+}
+
 /* @socom-skeleton stub SetupBackgroundBox__28@unnamed@hud_scorepopup_cpp@Fv */
+/* release 0x420280: deviating; the bottom and the corner coordinates from the computed statics c_fBoxBottomY, c_fCornerU, c_fCornerV and a guarded local c_fBoxBottomY - 20 (0x47ec28, guard 0x48eb8c (release)): the same values as the prototype's literals */
 namespace {
 void SetupBackgroundBox()
 {
 	/* 0x421920: the box as nine pieces of newweapnbkrnd.tif: 20 px corners (y 334..354 at
 	 * the bottom), stretched edges and centre */
+	static f32 c_fInnerBottomY = c_fBoxBottomY - 20.0f; /* release: guarded (0x47ec28 (release)) */
 	f32 left = (f32)g_iBoxLeftX;
 	f32 top = (f32)g_iBoxTopY;
 	f32 right = (f32)g_iBoxRightX;
 
 	g_bmpUlCorner.Load(left, top, 20.0f + left, 20.0f + top, zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
-	g_bmpUlCorner.SetUV(1.0f, 0.0f, 0.8843931f, 0.270270259f /* 0x3e8a60dd */);
+	g_bmpUlCorner.SetUV(1.0f, 0.0f, c_fCornerU, c_fCornerV);
 	g_bmpUrCorner.Load(right - 20.0f, top, right, 20.0f + top, zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
-	g_bmpUrCorner.SetUV(0.8843931f, 0.0f, 1.0f, 0.270270259f /* 0x3e8a60dd */);
-	g_bmpLlCorner.Load(left, 334.0f, 20.0f + left, 354.0f, zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
-	g_bmpLlCorner.SetUV(1.0f, 0.7297298f, 0.8843931f, 1.0f);
-	g_bmpLrCorner.Load(right - 20.0f, 334.0f, right, 354.0f, zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
-	g_bmpLrCorner.SetUV(0.8843931f, 0.7297298f, 1.0f, 1.0f);
+	g_bmpUrCorner.SetUV(c_fCornerU, 0.0f, 1.0f, c_fCornerV);
+	g_bmpLlCorner.Load(left, c_fBoxBottomY - 20.0f, 20.0f + left, c_fBoxBottomY, zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
+	g_bmpLlCorner.SetUV(1.0f, 1.0f - c_fCornerV, c_fCornerU, 1.0f);
+	g_bmpLrCorner.Load(right - 20.0f, c_fBoxBottomY - 20.0f, right, c_fBoxBottomY, zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
+	g_bmpLrCorner.SetUV(c_fCornerU, 1.0f - c_fCornerV, 1.0f, 1.0f);
 
 	zdb::CTexHandle *texture = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
 	f32 innerLeft = 20.0f + left;
 	f32 innerRight = right - 20.0f;
 	f32 innerTop = 20.0f + top;
 	g_bmpTopEdge.Load(innerLeft, top, innerRight, innerTop, texture);
-	g_bmpTopEdge.SetUV(0.5f, 0.0f, 0.5f, 0.270270259f /* 0x3e8a60dd */);
-	g_bmpLeftEdge.Load(left, innerTop, innerLeft, 334.0f, texture);
-	g_bmpLeftEdge.SetUV(1.0f, 0.5f, 0.8843931f, 0.5f);
-	g_bmpRightEdge.Load(innerRight, innerTop, right, 334.0f, texture);
-	g_bmpRightEdge.SetUV(0.8843931f, 0.5f, 1.0f, 0.5f);
-	g_bmpBottomEdge.Load(innerLeft, 334.0f, innerRight, 354.0f, texture);
-	g_bmpBottomEdge.SetUV(0.5f, 0.7297298f, 0.5f, 1.0f);
-	g_bmpCenter.Load(innerLeft, innerTop, innerRight, 334.0f, texture);
+	g_bmpTopEdge.SetUV(0.5f, 0.0f, 0.5f, c_fCornerV);
+	g_bmpLeftEdge.Load(left, innerTop, innerLeft, c_fInnerBottomY, texture);
+	g_bmpLeftEdge.SetUV(1.0f, 0.5f, c_fCornerU, 0.5f);
+	g_bmpRightEdge.Load(innerRight, innerTop, right, c_fInnerBottomY, texture);
+	g_bmpRightEdge.SetUV(c_fCornerU, 0.5f, 1.0f, 0.5f);
+	g_bmpBottomEdge.Load(innerLeft, c_fInnerBottomY, innerRight, c_fBoxBottomY, texture);
+	g_bmpBottomEdge.SetUV(0.5f, 1.0f - c_fCornerV, 0.5f, 1.0f);
+	g_bmpCenter.Load(innerLeft, innerTop, innerRight, c_fInnerBottomY, texture);
 	g_bmpCenter.SetUV(0.5f, 0.5f, 0.5f, 0.5f);
 }
 }
 
+/* release 0x4201f0: new; CHudPopups' Draw (slot +0xc of 0x48c510 (release)): while a popup is open, the dark box and its texts */
+namespace {
+void CHudPopups::Draw(zdb::CCamera *camera)
+{
+	if (!g_bPopupOpen)
+		return;
+
+	g_bmpPopupBackground.C2DBitmap::Draw(camera);
+
+	for (u32 i = 0; i < g_vecOpenPopupTexts.size(); i++)
+		g_vecOpenPopupTexts[i]->Draw(camera);
+}
+}
+
 /* @socom-skeleton stub Draw__Q228@unnamed@hud_scorepopup_cpp@11CScorePopupFPQ23zdb7CCamera */
+/* release 0x420030: deviating; source unchanged; the strings 140 bytes, the team displays moved */
 namespace {
 void CScorePopup::Draw(zdb::CCamera *camera)
 {
@@ -363,6 +792,7 @@ void CScorePopup::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub AddRow__Q228@unnamed@hud_scorepopup_cpp@12CTeamDisplayFPCP10CZSealBodyPCiif */
+/* release 0x41fdc0: deviating; the kills and deaths columns 120 and 60 from the right (were 110, 55); the rows' spacing from c_fBoxBottomY (the same 354); cvt.w.s inline (compiler) */
 namespace {
 void CTeamDisplay::AddRow(CZSealBody *const *seals, const int *scores, int row, float top)
 {
@@ -372,7 +802,7 @@ void CTeamDisplay::AddRow(CZSealBody *const *seals, const int *scores, int row, 
 	CZSealBody *seal = seals[row];
 	C2DFont *font = theHUD->m_myfont;
 	f32 boxTop = (f32)g_iBoxTopY;
-	f32 spacing = ((0.5f * ((354.0f + boxTop) - 3.0f) - 2.0f) - (40.0f + boxTop)) / 7.0f;
+	f32 spacing = ((0.5f * ((boxTop + c_fBoxBottomY) - 3.0f) - 2.0f) - (40.0f + boxTop)) / 7.0f; /* release: c_fBoxBottomY */
 	f32 y = (40.0f + top) + spacing * (f32)row;
 	f32 color = seal->m_isAlive ? 255.0f : 128.0f;
 	s32 iy = (s32)y;
@@ -387,14 +817,14 @@ void CTeamDisplay::AddRow(CZSealBody *const *seals, const int *scores, int row, 
 
 	sprintf(strFragsVal._ach, "%d", scores[row]);
 	C2DString *frags = &_arrStrs[row + 11];
-	frags->Load(0.719999969f /* 0x3f3851eb */, strFragsVal._ach, font, g_iBoxRightX - 110, iy);
+	frags->Load(0.719999969f /* 0x3f3851eb */, strFragsVal._ach, font, g_iBoxRightX - 120, iy); /* release: 120 (was 110) */
 	frags->m_color.x = color;
 	frags->m_color.y = color;
 	frags->m_color.z = color;
 
 	sprintf(strDeathsVal._ach, "%d", seal->m_mp_stats.m_deaths + seal->m_stats.m_deaths);
 	C2DString *died = &_arrStrs[row + 19];
-	died->Load(0.719999969f /* 0x3f3851eb */, strDeathsVal._ach, font, g_iBoxRightX - 55, iy);
+	died->Load(0.719999969f /* 0x3f3851eb */, strDeathsVal._ach, font, g_iBoxRightX - 60, iy); /* release: 60 (was 55) */
 	died->m_color.x = color;
 	died->m_color.y = color;
 	died->m_color.z = color;
@@ -402,12 +832,14 @@ void CTeamDisplay::AddRow(CZSealBody *const *seals, const int *scores, int row, 
 }
 
 /* @socom-skeleton stub SetupTeam__Q228@unnamed@hud_scorepopup_cpp@12CTeamDisplayFffffPCcM9CZNetGameFPCvPCv_ib */
+/* release 0x41fa20: deviating; the heading "KILLS" (@2835 0x47ed18, was "FRAGS") and the columns 120 and 60 from the right (were 110, 55); the members sorted by name (strcasecmp, 0x41fcd8 (release); was by life and score); cvt.w.s inline (compiler) */
 namespace {
 void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, const char *title, int (CZNetGame::*score)() const, bool team)
 {
 	/* 0x421140: the team title bar (an untextured bar in the team colour) with
-	 * "<title>: <team score>", the FRAGS / DEATHS headings and a divider, then its members
-	 * sorted (each pick: the best of the rest) and a row each */
+	 * "<title>: <team score>", the KILLS (FRAGS in the prototype) / DEATHS headings and a
+	 * divider, then its members sorted (each pick: the first by name of the rest) and a row
+	 * each */
 	f32 left = 3.0f + (f32)g_iBoxLeftX;
 	f32 right = (f32)g_iBoxRightX - 3.0f;
 	_bmpTitleBg.m_hasTexture = false;
@@ -424,8 +856,8 @@ void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, cons
 	strcat(text, strWins._ach);
 	s32 y = (s32)(20.0f + top);
 	_arrStrs[0].Load(0.800000012f /* 0x3f4ccccd */, text, font, g_iBoxLeftX + 20, y);
-	_arrStrs[1].Load(0.719999969f /* 0x3f3851eb */, "FRAGS", font, g_iBoxRightX - 110, y);
-	_arrStrs[2].Load(0.719999969f /* 0x3f3851eb */, "DEATHS", font, g_iBoxRightX - 55, y);
+	_arrStrs[1].Load(0.719999969f /* 0x3f3851eb */, "KILLS", font, g_iBoxRightX - 120, y); /* release: "KILLS", 120 */
+	_arrStrs[2].Load(0.719999969f /* 0x3f3851eb */, "DEATHS", font, g_iBoxRightX - 60, y); /* release: 60 */
 	_bmpDivider.Load(3.0f + (f32)g_iBoxLeftX, bottom, (f32)g_iBoxRightX - 3.0f, 3.0f + bottom,
 		zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
 	_bmpDivider.SetUV(0.5f, 0.0f, 0.5f, 0.0f);
@@ -442,26 +874,16 @@ void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, cons
 
 		for (s32 j = 1; j < count; j++)
 		{
-			/* ELF quirk: an empty pick loses to anything; a living seal beats a dead one;
-			 * the scores decide only when the current best is alive and the other dead */
+			/* the release: an empty pick loses to anything, else the name decides (strcasecmp,
+			 * 0x41fcb0.. (release)); the prototype sorted by life and score */
 			bool better = false;
 			CZSealBody *a = members[best];
 			CZSealBody *b = members[j];
 
 			if (a == NULL)
-			{
 				better = true;
-			}
 			else if (b != NULL)
-			{
-				bool aliveA = a->m_isAlive;
-				bool aliveB = b->m_isAlive;
-
-				if (aliveB && !aliveA)
-					better = true;
-				else if (!aliveA == aliveB)
-					better = scores[best] < scores[j];
-			}
+				better = strcasecmp(b->m_display_name, a->m_display_name) < 0;
 
 			if (better)
 				best = j;

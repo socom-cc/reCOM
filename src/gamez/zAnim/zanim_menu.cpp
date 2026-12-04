@@ -268,7 +268,11 @@ void UpdateCharWeaponUiVars(int); /* fts_mission.cpp (0x1fa2b0) */
 #include "gamez/zReader/zrdr_local.h" /* CRdrEditor (OnListSavedGames) */
 #include <989snd.h> /* snd_SetPlaybackMode / snd_GetPlaybackMode (options) */
 #include <libcdvd.h> /* sceCdReadClock (_SaveSavedGame) */
+#include <libscf.h> /* sceScfGetLocalTimefromRTC (_SaveSavedGame, release) */
+#include <eznetcnf.h> /* the ezNetCnf client (the UINetCnf* commands, release) */
 extern float hackPitchFactor; /* seal_control.cpp (0x475000) */
+extern unsigned char _AutoAim; /* seal_env.cpp (UIAutoAim, release) */
+void TickMpStats(); /* st_mpexit.cpp (0x3fc170 (release); OnUpdateMpFinalStatsUiVars) */
 void SetRumbleOn(bool); /* seal_control.cpp (0x284360) */
 unsigned char IsRumbleOn(); /* seal_control.cpp (0x284350) */
 void SetPlayAutoMessages(bool); /* seal_unit.cpp (0x2cf720) */
@@ -348,7 +352,10 @@ void UiSetRealVar(const char* name, f32 value)
 
 /* the stick preset's values for the options screens (UISetStickPreset, UIStoreOptions):
  * the "stick_preset" valve (0-2) picks pad 0's right stick preset, and its sensitivity,
- * acceleration and dead zone (less 0.02) go to the STICK_* UI variables */
+ * inertia and dead zone (less 0.02) go to the STICK_* UI variables. release: the second one is
+ * STICK_INERTIA (0x463c18 (release); was STICK_ACCELERATION), 1 - stick 1's inertia (pad
+ * +0x1ec, read inline: 0x1d3b18, 0x1d3e24 (release)) where the prototype called
+ * CPad::GetAcceleration(1) */
 void UiApplyStickPreset(CPad* pad)
 {
 	CValve* preset = CValve::Create("stick_preset", VALVE_TYPE::VTYPE_TEMP);
@@ -359,10 +366,10 @@ void UiApplyStickPreset(CPad* pad)
 	pad->SetPreset(1, preset->m_value);
 	/* the ELF adds the three variables first, then sets them */
 	theUIVarManager.Add("STICK_SENSITIVITY", NULL, (UIVAR_LONGEVITY)1);
-	theUIVarManager.Add("STICK_ACCELERATION", NULL, (UIVAR_LONGEVITY)1);
+	theUIVarManager.Add("STICK_INERTIA", NULL, (UIVAR_LONGEVITY)1);
 	theUIVarManager.Add("STICK_DEADZONE", NULL, (UIVAR_LONGEVITY)1);
 	UiSetRealVar("STICK_SENSITIVITY", pad->GetSensitivity(1));
-	UiSetRealVar("STICK_ACCELERATION", 1.0f - pad->m_stickType[1].m_inertia); /* port: compile only (zInput, release): CPad::GetAcceleration is gone; the release reads 1 - the stick's inertia here (pad +0x1ec) */
+	UiSetRealVar("STICK_INERTIA", 1.0f - pad->m_stickType[1].m_inertia);
 	UiSetRealVar("STICK_DEADZONE", pad->GetDeadZone(1) - 0.02f);
 }
 }
@@ -408,14 +415,25 @@ static zdb::CNode *g_menuRootNode;
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* The one-byte weapon-id vector of OnDoAllSelCharsHaveWeapon (std::vector<EQUIP_ITEM>; guess: the
+ * element type) brings its template instances into this unit; compiler-made, no source of their
+ * own: */
+/* release 0x1d9740: new; __vector_deleter<EQUIP_ITEM>'s element-destroy loop (trivial, then size 0), compiler-made (guess: the name, new-function-names-2.md row 285) */
+/* release 0x1d9620: new; __vector_deleter<EQUIP_ITEM>'s destructor (destroy, free the buffer, delete when asked), compiler-made, called by OnDoAllSelCharsHaveWeapon (guess: the type, new-function-names.md row 30) */
+/* release 0x1d95b0: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>::swap, compiler-made (byte copy of 0x1d91c0 (release); guess: the type, sheet 2 row 284) */
+/* release 0x1d91e0: new; __vector_imp<EQUIP_ITEM>::insert(pos, n, value) (MSL vector, "vector::insert length error"), compiler-made, OnDoAllSelCharsHaveWeapon's push (guess: the type, sheet 2 row 283) */
+
 /* @socom-skeleton stub ChooseEquipmentForCharacter__24@unnamed@zanim_menu_cpp@FRCQ224@unnamed@zanim_menu_cpp@17CSelectedCharsItr10EQUIP_ITEM */
+/* release 0x1d87d0: deviating; returns whether the item was taken (1 after each change, 0 when left alone); every equipment item counts as one slot (the double ammo load's and the satchel's two are gone) */
 namespace {
-void ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
+bool ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
 {
 	/* 0x1d74b0: a primary or secondary replaces slot 0 or 1 (with a full load); any other
-	 * item is appended while the equipment slots (a double ammo load and a satchel take
-	 * two) stay under 4. An item the character already has, or a list without both weapon
-	 * slots, is left alone. */
+	 * item is appended while the equipment slots stay under 4. An item the character already
+	 * has, or a list without both weapon slots, is left alone. release: true when the item was
+	 * taken (0x1d897c (release)), false when left alone; each item past the two weapons is one
+	 * slot (0x1d88bc .. 0x1d88e8 (release): no test of DOUBLE_AMMO_LOAD 0xbc / SATCHEL_CHARGE
+	 * 0x98, the prototype's 0x1d75a8 / 0x1d75b8, 0x1d75f0 / 0x1d75fc) */
 	CCharacterWeapList* list = it.m_list;
 	CCharacterWeapList::iterator weap;
 
@@ -426,37 +444,32 @@ void ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
 	}
 
 	if (weap != list->end())
-		return;
+		return false;
 
 	if (list->size() < 2)
-		return;
+		return false;
 
 	if (CZWeapon::IsPrimary(item))
 	{
 		(*list)[0].SetupCharacterWeapon(item);
 		UpdateCharWeaponUiVars(it.m_index);
-		return;
+		return true;
 	}
 
 	if (CZWeapon::IsSecondary(item))
 	{
 		(*list)[1].SetupCharacterWeapon(item);
 		UpdateCharWeaponUiVars(it.m_index);
-		return;
+		return true;
 	}
 
 	s32 used = 0;
 
 	for (u32 i = 2; i < list->size(); i++)
-	{
-		EQUIP_ITEM id = (*list)[i].m_wepId;
-		used += id == EQUIP_ITEM::DOUBLE_AMMO_LOAD || id == EQUIP_ITEM::SATCHEL_CHARGE ? 2 : 1;
-	}
+		used++;
 
-	s32 need = item == EQUIP_ITEM::DOUBLE_AMMO_LOAD ? 2 : item == EQUIP_ITEM::SATCHEL_CHARGE ? 2 : 1;
-
-	if (used + need >= 4)
-		return;
+	if (used + 1 >= 4)
+		return false;
 
 	CCharacterWeap weap2;
 	weap2.m_wepId = EQUIP_ITEM::EQUIP_NONE;
@@ -466,10 +479,12 @@ void ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
 	weap2.SetupCharacterWeapon(item);
 	list->insert(list->end(), 1, weap2);
 	UpdateCharWeaponUiVars(it.m_index);
+	return true;
 }
 }
 
 /* @socom-skeleton stub ExecuteChooseDefaultEquipment__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d8630: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d86a4 / 0x1d8764 (release)) */
 namespace {
 unsigned char ExecuteChooseDefaultEquipment(C2DAnimCmdHdr *, float *)
 {
@@ -498,20 +513,74 @@ unsigned char ExecuteChooseDefaultEquipment(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub ExecuteChooseEquipment__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d84e0: deviating; answers whether any selected character took the item (was always 1) */
 namespace {
 unsigned char ExecuteChooseEquipment(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d71d0: the argument names a weapon or item; every selected UI character takes it */
+	/* 0x1d71d0: the argument names a weapon or item; every selected UI character takes it.
+	 * release: the answer is whether any of them took it (0x1d8570, 0x1d8608 (release)) */
 	EQUIP_ITEM item = CZWeapon::GetWeaponId(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+	bool taken = false;
 
 	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
-		ChooseEquipmentForCharacter(it, item);
+	{
+		if (ChooseEquipmentForCharacter(it, item))
+			taken = true;
+	}
+
+	return taken;
+}
+}
+
+/* release 0x1d82d0: new; guess: the name OnChooseDefaultEquipmentOnly (new-function-names-2.md row 282) */
+namespace {
+unsigned char OnChooseDefaultEquipmentOnly(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d82d0 (release), "ChooseDefaultEquipmentOnly": each selected UI character with both
+	 * weapon slots gets its original character type's equipment back but keeps its chosen
+	 * primary and secondary (read before, set up again after: 0x1d8350, 0x1d83e8, 0x1d83fc
+	 * (release)); a character whose original type is gone, or whose list then lacks the two
+	 * weapon slots, is left as it is */
+	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
+	{
+		if (it.m_list->size() < 2)
+			continue;
+
+		EQUIP_ITEM primary = (*it.m_list)[0].m_wepId;
+		EQUIP_ITEM secondary = (*it.m_list)[1].m_wepId;
+		CCharacterType* def = CCharacterType::GetByNameMod(GetDefCharTypeName(it.m_index));
+		CCharacterWeapList* src = def != NULL ? &def->m_weapons : NULL;
+
+		if (src == NULL)
+			continue;
+
+		if (it.m_list != src)
+			it.m_list->assign(src->begin(), src->end());
+
+		if (it.m_list->size() < 2)
+			continue;
+
+		(*it.m_list)[0].SetupCharacterWeapon(primary);
+		(*it.m_list)[1].SetupCharacterWeapon(secondary);
+		UpdateCharWeaponUiVars(it.m_index);
+	}
 
 	return true;
 }
 }
 
+/* release 0x1d82b0: new; guess: the name OnCleanupMissionMemory (new-function-names.md row 29) */
+namespace {
+unsigned char OnCleanupMissionMemory(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d82b0 (release), "CleanupMissionMemory": the temporary character types go */
+	CCharacterType::CleanupTemporary();
+	return true;
+}
+}
+
 /* @socom-skeleton stub OnCloseAndSwitch__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d8180: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_game_over 16 bytes further (zFTS's layouts, 0x1d8218 / 0x1d821c (release)) */
 namespace {
 unsigned char OnCloseAndSwitch(C2DAnimCmdHdr *cmd, float *)
 {
@@ -554,6 +623,87 @@ unsigned char OnCloseAndSwitch(C2DAnimCmdHdr *cmd, float *)
 }
 }
 
+/* release 0x1d8170: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>'s constructor (*this = the word, byte copy of 0x1d6400 (release)), compiler-made for OnDoAllSelCharsHaveWeapon's vector (guess: the type, new-function-names-2.md row 281); no source of its own */
+
+namespace {
+/* port: no DWARF - OnDoAllSelCharsHaveWeapon's comma-list reader (12 + the string: the text,
+ * the read position, the current word; 0x1d7e3c .. 0x1d7e58 (release)). guess: the class name */
+struct CWeaponListReader
+{
+	const char* m_text;  /* +0x0 the argument */
+	s32 m_pos;           /* +0x4 the start of the current word */
+	std::string m_word;  /* +0x8 */
+
+	CWeaponListReader(const char* text) : m_text(text), m_pos(0) {}
+	void Next();
+};
+
+/* release 0x1d80b0: new; guess: the name Next (new-function-names-2.md row 280; the class is not named anywhere) */
+void CWeaponListReader::Next()
+{
+	/* 0x1d80b0 (release): past the spaces and commas, then the word is the characters up to
+	 * the next comma or the end (m_pos stays at its start; the caller moves on) */
+	while (m_text[m_pos] == ' ' || m_text[m_pos] == ',')
+		m_pos++;
+
+	m_word.erase();
+
+	for (s32 i = m_pos; m_text[i] != ',' && m_text[i] != '\0'; i++)
+		m_word.append(1, m_text[i]);
+}
+}
+
+/* release 0x1d7db0: new; guess: the name OnDoAllSelCharsHaveWeapon (new-function-names-2.md row 279) */
+namespace {
+unsigned char OnDoAllSelCharsHaveWeapon(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d7db0 (release), "DoAllSelCharsHaveWeapon": the argument (INPUT_STRING: the anim's
+	 * first argument) is a comma list of weapons or items; true when every selected UI
+	 * character carries at least one of them (no selected character: true). ELF: the argument
+	 * is not NULL-tested */
+	const char* name = UiArgument(cmd);
+	std::vector<EQUIP_ITEM> items;
+	CWeaponListReader reader(name);
+	reader.Next();
+
+	while (name[reader.m_pos] != '\0')
+	{
+		EQUIP_ITEM item = CZWeapon::GetWeaponId(reader.m_word.c_str());
+		items.insert(items.end(), 1, item);
+
+		while (name[reader.m_pos] != ',' && name[reader.m_pos] != '\0')
+			reader.m_pos++;
+
+		reader.Next();
+	}
+
+	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
+	{
+		bool found = false;
+
+		for (CCharacterWeapList::iterator weap = it.m_list->begin(); weap != it.m_list->end(); weap++)
+		{
+			for (u32 i = 0; i < items.size(); i++)
+			{
+				if (items[i] == weap->m_wepId)
+				{
+					found = true;
+					break;
+				}
+			}
+
+			if (found)
+				break;
+		}
+
+		if (!found)
+			return false;
+	}
+
+	return true;
+}
+}
+
 /* @socom-skeleton stub OnGetTextFromUser__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 namespace {
 unsigned char OnGetTextFromUser(C2DAnimCmdHdr *cmd, float *dT)
@@ -564,6 +714,7 @@ unsigned char OnGetTextFromUser(C2DAnimCmdHdr *cmd, float *dT)
 }
 
 /* @socom-skeleton stub OnIsEquipmentSelected__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d7c30: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d7d34 (release)) */
 namespace {
 unsigned char OnIsEquipmentSelected(C2DAnimCmdHdr *cmd, float *)
 {
@@ -593,7 +744,42 @@ unsigned char OnIsMissionSuccessful(C2DAnimCmdHdr *, float *)
 }
 }
 
+/* release 0x1d7a30: new; guess: the name GetMissionNumber (new-function-names.md row 28); its strings 0x464110, 0x464118, 0x464120, 0x464128, 0x464130, 0x464138, 0x464140, 0x464148, 0x464150, 0x464158, 0x464160, 0x464168, 0x464170, 0x464178, 0x464180, 0x464188, 0x464190, 0x464198, 0x4641a0, 0x4641a8, 0x4641b0, 0x4641b8, 0x4641c0, 0x4641c8, 0x4641d0 (release) */
+namespace {
+const char* GetMissionNumber(const char *description)
+{
+	/* 0x1d7a30 (release): the saved game's mission prefix (the description's first three
+	 * characters, the database padded by "%-3s", compared case-insensitively) as the
+	 * campaign's two-digit number; any other prefix gives "UU" */
+	static const char* const missions[12][2] =
+	{
+		{ "m6 ", "01" }, /* 0x464110, 0x464118 (release) */
+		{ "m8 ", "02" }, /* 0x464120, 0x464128 */
+		{ "m5 ", "03" }, /* 0x464130, 0x464138 */
+		{ "m9 ", "04" }, /* 0x464140, 0x464148 */
+		{ "m11", "05" }, /* 0x464150, 0x464158 */
+		{ "m12", "06" }, /* 0x464160, 0x464168 */
+		{ "m17", "07" }, /* 0x464170, 0x464178 */
+		{ "m19", "08" }, /* 0x464180, 0x464188 */
+		{ "m21", "09" }, /* 0x464190, 0x464198 */
+		{ "m13", "10" }, /* 0x4641a0, 0x4641a8 */
+		{ "m15", "11" }, /* 0x4641b0, 0x4641b8 */
+		{ "m16", "12" }, /* 0x4641c0, 0x4641d0; "UU" 0x4641c8 */
+	};
+
+	/* the ELF tests the twelve prefixes one after another with strncasecmp(.., 3) */
+	for (s32 i = 0; i < 12; i++)
+	{
+		if (strncasecmp(description, missions[i][0], 3) == 0)
+			return missions[i][1];
+	}
+
+	return "UU";
+}
+}
+
 /* @socom-skeleton stub OnListSavedGames__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d77d0: deviating; a saved slot shows its date and time, the player's rank (the description's fourth character, ranks 0x464030, 0x464040, 0x464050, 0x464060, 0x464070, 0x464080, 0x464088, 0x464098, 0x4640a8 by the jump table 0x4640f0) and the mission's number (GetMissionNumber, from "00" 0x48c828 / 0x48c82a); an empty one "--/--/---- --:--:--" 0x4640b0, "X" 0x4640c8, "XX" 0x4640d0 (release); "Saved Game" @6467 0x44c5f0 and "Empty Slot" @6468 0x44c600 gone */
 namespace {
 /* @socom-skeleton stub filename$2674 */
 /* 0x49b580: the card file name ("SaveGame<n>"). port: at file scope - every memory-card
@@ -602,10 +788,19 @@ unsigned char filename[64];
 
 unsigned char OnListSavedGames(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d6d70: the SavedGames UI variable = a list of 7 slots (number, title, date, mission
-	 * prefix): a saved game's header gives "Saved Game", its date and database prefix, an
-	 * empty slot "Empty Slot", "--/--/----", "XXX". The header (theMemCard's saved-game
-	 * manager, version 2) is read without testing the result (ELF). */
+	/* 0x1d6d70: the SavedGames UI variable = a list of 7 slots. The header (theMemCard's
+	 * saved-game manager, version 2) is read without testing the result (ELF).
+	 * release (0x1d77d0 (release)): a slot is (number, date and time, rank, mission number):
+	 * a saved game's description (_SaveSavedGame: the database padded to three, the rank
+	 * digit, the date) gives the text after the rank digit, the rank's title by that digit
+	 * (0 Ensign .. 7 Vice Admiral, any other Admiral) and the mission's two-digit number; an
+	 * empty slot "--/--/---- --:--:--", "X", "XX". The prototype's were "Saved Game", the
+	 * date, the database prefix and "Empty Slot", "--/--/----", "XXX" */
+	static const char* const ranks[8] =
+	{
+		"Ensign", "Lt Junior Grade", "Lieutenant", "Lt. Commander", "Commander", "Captain",
+		"Rear Admiral", "Vice Admiral"
+	};
 	CRdrEditor rdr;
 	char number[256];
 	rdr.push(NULL);
@@ -620,21 +815,21 @@ unsigned char OnListSavedGames(C2DAnimCmdHdr *, float *)
 		if (theMemCard.Exists((char*)filename))
 		{
 			CSaveManager::CSaveHeader header;
-			char prefix[4];
+			char mission[3] = "00"; /* initialised from the 3 bytes "00" at 0x48c828 (release) */
 			memset(&header, 0, sizeof(header)); /* port: the ELF leaves it as it was when the read fails */
 			sprintf((char*)filename, "SaveGame%d", i);
 			theMemCard.m_game->GetHeader((char*)filename, 2, &header);
-			rdr.addstringnode("Saved Game");
-			rdr.addstringnode(header.m_description + 3);
-			strncpy(prefix, header.m_description, 3);
-			prefix[3] = 0;
-			rdr.addstringnode(prefix);
+			rdr.addstringnode(header.m_description + 4);
+			u32 rank = (u32)(header.m_description[3] - '0'); /* signed char less '0', unsigned compare with 8 (0x1d7890 (release)) */
+			rdr.addstringnode(rank < 8 ? ranks[rank] : "Admiral");
+			strncpy(mission, GetMissionNumber(header.m_description), 3);
+			rdr.addstringnode(mission);
 		}
 		else
 		{
-			rdr.addstringnode("Empty Slot");
-			rdr.addstringnode("--/--/----");
-			rdr.addstringnode("XXX");
+			rdr.addstringnode("--/--/---- --:--:--");
+			rdr.addstringnode("X");
+			rdr.addstringnode("XX");
 		}
 
 		rdr.pop();
@@ -647,9 +842,11 @@ unsigned char OnListSavedGames(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub g_MenuStack */
+/* release 0x4b3450: deviating; 3652 bytes (was 2612): room for 40 menu commands, the later members 0x410 further (zanim.h) */
 CMenuStack g_MenuStack; /* 0x49b5d0 (2612 bytes) */
 
 /* @socom-skeleton stub OnRemoveEquipment__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d7670: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d776c (release)) */
 namespace {
 unsigned char OnRemoveEquipment(C2DAnimCmdHdr *cmd, float *)
 {
@@ -733,6 +930,18 @@ unsigned char OnSetTtySpeedFactor(C2DAnimCmdHdr *cmd, float *)
 }
 }
 
+/* release 0x1d7490: new; guess: the name OnUpdateMpFinalStatsUiVars (new-function-names.md row 27) */
+namespace {
+unsigned char OnUpdateMpFinalStatsUiVars(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d7490 (release), "UpdateMpFinalStatsUiVars": the multiplayer debrief's MVP and team
+	 * totals (st_mpexit.cpp's TickMpStats, which the release's CMPExitState::Tick no longer
+	 * calls) */
+	TickMpStats();
+	return true;
+}
+}
+
 /* @socom-skeleton stub UISetControllerConfig__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 namespace {
 unsigned char UISetControllerConfig(C2DAnimCmdHdr *cmd, float *)
@@ -763,20 +972,39 @@ unsigned char _LoadSavedGame(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub _SaveSavedGame__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* release 0x1d70f0: deviating; the clock in local time (sceScfGetLocalTimefromRTC), its BCD bytes decoded; the description adds the rank (the permanent valve "GameComplete" 0x463fd0 (release), at most 9) and the time: "%-3s%d%d/%d/20%.2d %.2d:%.2d:%.2d" 0x463fe0 (release) for "%-3s%d/%d/%d" @6329 0x44c5c0 */
 namespace {
+/* port: no symbol - a clock byte from BCD (the release's inline shifts and masks, 0x1d71d8 ..
+ * 0x1d7288 (release)) */
+s32 UiFromBcd(u8 value)
+{
+	return (value >> 4 & 0xf) * 10 + (value & 0xf);
+}
+
 unsigned char _SaveSavedGame(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d6790: the slot number argument (INPUT_STRING: the anim's first argument); the save's
-	 * description is the database and the date ("%-3s%d/%d/%d": month, day, year as the
-	 * clock's BCD bytes - ELF quirk kept), the card's "SaveGame<n>" is written, then the
+	 * description is the database and the date, the card's "SaveGame<n>" is written, then the
 	 * SavingSavedGame valve (when there is one) is cleared.
-	 * CMemCard::SaveGame (0x307520). */
+	 * CMemCard::SaveGame (0x307520).
+	 * release: the clock moves to local time (sceScfGetLocalTimefromRTC, 0x1d7180 (release))
+	 * and is decoded from BCD (the prototype printed the raw bytes); the description is the
+	 * database padded to three, the rank (the permanent "GameComplete" valve, 9 at most: the
+	 * one digit OnListSavedGames reads), then month/day/20year hour:minute:second */
 	s32 slot = atoi(UiArgument(cmd));
 	CValve* valve = CValve::GetByName("SavingSavedGame");
 	sceCdCLOCK clock;
 	char description[264];
 	sceCdReadClock(&clock);
-	sprintf(description, "%-3s%d/%d/%d", database, clock.month, clock.day, clock.year);
+	sceScfGetLocalTimefromRTC(&clock);
+	s32 rank = CValve::Create("GameComplete", VALVE_TYPE::VTYPE_PERM)->m_value;
+
+	if (rank >= 10)
+		rank = 9;
+
+	sprintf(description, "%-3s%d%d/%d/20%.2d %.2d:%.2d:%.2d", database, rank, UiFromBcd(clock.month),
+		UiFromBcd(clock.day), UiFromBcd(clock.year), UiFromBcd(clock.hour), UiFromBcd(clock.minute),
+		UiFromBcd(clock.second));
 	sprintf((char*)filename, "SaveGame%d", slot);
 	theMemCard.SaveGame((char*)filename, description);
 
@@ -821,6 +1049,7 @@ zdb::CNode * GetMenuNode()
 }
 
 /* @socom-skeleton stub __dt__10CMenuStackFv */
+/* release 0x1d6f30: deviating; source unchanged; the inlined FlushHistory resets 40 commands (was 20) and every member after them is 0x410 further (zanim.h) */
 CMenuStack::~CMenuStack()
 {
 	/* 0x1d65d0: FlushHistory(true) inlined (arguments reset, history names back to the pool,
@@ -835,6 +1064,7 @@ CMenuStack::~CMenuStack()
 }
 
 /* @socom-skeleton stub HandleCommand__10CMenuStackFPCc */
+/* release 0x1d6e20: deviating; source unchanged; m_count / m_top 0x410 further (40 commands, zanim.h) */
 void CMenuStack::HandleCommand(const char *)
 {
 	/* 0x1d64c0: the current command is done - clear its argument and pop it */
@@ -865,6 +1095,7 @@ void CMenuStack::HandleCommand(const char *)
 }
 
 /* @socom-skeleton stub AddToHistory__10CMenuStackFPCc */
+/* release 0x1d6da0: deviating; source unchanged; the history 0x410 further (40 commands, zanim.h) */
 void CMenuStack::AddToHistory(const char *name)
 {
 	/* 0x1d6440: take a free name buffer for the history */
@@ -874,12 +1105,17 @@ void CMenuStack::AddToHistory(const char *name)
 	strcpy(buffer, name);
 }
 
+/* release 0x1d69c0: new; CWrappedText's constructor out of line (zui.h's inline one, emitted in this unit: CRenderableString's constructor, the CWrappedText tables, colours 0xff, the arrows' C2DBitmaps and the wrap fields), called by GetPopUp and CScrollSpec::CreateDisplayObj (name: the class's, new-function-names-2.md row 278); no source of its own */
+
 /* @socom-skeleton stub GetPopUp__10CMenuStackFv */
+/* release 0x1d6810: deviating; source unchanged; a 2928-byte CPopUpDialog (was 2544; zUI's layout, its table __vt__12CPopUpDialog 0x48af00 (release)) whose CWrappedText the out-of-line constructor 0x1d69c0 (release) makes; SetString one slot further, given the file's one "" 0x4639a0 (release); m_popup 0x410 further */
 CPopUpDialog * CMenuStack::GetPopUp()
 {
 	/* 0x1d6080: the pop-up dialog, made on first use (its ctor inline: a CPlainBmp, the
 	 * CWrappedText at +0xa4 with no text yet (the empty string 0x44bfc0, which SetString
-	 * ignores), the C2D at +0x170, the two buttons) */
+	 * ignores), the C2D at +0x170, the two buttons). release: 2928 bytes (0x1d682c (release)),
+	 * the CWrappedText at +0xb0 made by its out-of-line constructor (0x1d6868 (release)), the
+	 * empty string 0x4639a0 (release) */
 	if (m_popup == NULL)
 	{
 		CPopUpDialog* popup = new CPopUpDialog();
@@ -894,6 +1130,7 @@ CPopUpDialog * CMenuStack::GetPopUp()
 }
 
 /* port: no skeleton fence - __dt__12CPopUpDialogFv 0x1d4090 is emitted in this unit */
+/* release 0x1d4810: deviating; source unchanged; CPopUpDialog's layout (zUI's): the CWrappedText at +0xb0 (was +0xa4), the C2D and m_child 388 bytes further (+0x2f4, +0x310), the buttons 384 (+0x320, +0x740); its table __vt__12CPopUpDialog 0x48af00 (release; was 0x4734a0) */
 CPopUpDialog::~CPopUpDialog()
 {
 	/* 0x1d4090: the shown-instead dialog; the buttons, the C2D, the text and the CPlainBmp
@@ -906,6 +1143,7 @@ CPopUpDialog::~CPopUpDialog()
 }
 
 /* @socom-skeleton stub PopUpDialog__10CMenuStackFPCc */
+/* release 0x1d66b0: deviating; source unchanged; m_count / m_top 0x410 further (40 commands, zanim.h) */
 void CMenuStack::PopUpDialog(const char *name)
 {
 	/* 0x1d5f20: queue menu command 3 with the dialog name (INPUT_STRING: the anim's first
@@ -957,6 +1195,7 @@ CRdrFile * FetchMissionFontsRdr()
 }
 
 /* @socom-skeleton stub CleanPopup__10CMenuStackFv */
+/* release 0x1d6580: deviating; source unchanged; m_popup 0x410 further (40 commands, zanim.h) */
 void CMenuStack::CleanPopup()
 {
 	/* 0x1d5df0 */
@@ -968,11 +1207,12 @@ void CMenuStack::CleanPopup()
 }
 
 /* @socom-skeleton stub FlushHistory__10CMenuStackFb */
+/* release 0x1d6470: deviating; 40 command arguments reset (was 20); the members after them 0x410 further (zanim.h) */
 void CMenuStack::FlushHistory(bool deletePopup)
 {
 	/* 0x1d5ce0: reset the command arguments, return every history name to the free pool,
-	   and on request delete the pop-up dialog */
-	for (u32 i = 0; i < 20; i++)
+	   and on request delete the pop-up dialog. release: 40 commands (0x1d64ac (release)) */
+	for (u32 i = 0; i < 40; i++)
 		strcpy(m_cmds[i].arg, DEFAULT_ARGNAME);
 
 	while (!m_history.m_list.empty())
@@ -992,6 +1232,7 @@ void CMenuStack::FlushHistory(bool deletePopup)
 }
 
 /* @socom-skeleton stub KillPopUp__10CMenuStackFv */
+/* release 0x1d6410: deviating; source unchanged; m_popup 0x410 further (40 commands, zanim.h) */
 void CMenuStack::KillPopUp()
 {
 	/* 0x1d5c80: with a pop-up made, the menu's POPUP node is switched off */
@@ -1019,19 +1260,30 @@ CMenuHistory::CMenuHistory()
 }
 
 /* @socom-skeleton stub UISetMission__FP13C2DAnimCmdHdrPf */
+/* release 0x1d61a0: deviating; a string UI variable of the argument's name gives the database instead; the background movie restarts (with NULL: the same one) only when HaltBackgroundMPEG stopped one */
 unsigned char UISetMission(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d5a60: the database name (INPUT_STRING: the anim's first argument); the mission
-	 * pre-opens with the background movie halted */
+	 * pre-opens with the background movie halted. release: a string UI variable of that name
+	 * gives the database instead (0x1d6218 (release)); the movie restarts (NULL: the same one,
+	 * 0x1d6270 (release)) only when HaltBackgroundMPEG ended a running one */
 	char* name = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
 
 	if (name != NULL && strcmp(name, "INPUT_STRING") == 0)
 		name = ZAnim.m_CurAnim->m_arg_list->GetCharP(0);
 
-	theGame.m_menuState.HaltBackgroundMPEG();
+	bool halted = theGame.m_menuState.HaltBackgroundMPEG();
+	CUIVariable* var = theUIVarManager.Find(name);
+
+	if (var != NULL && var->type == ZRDR_STRING)
+		name = var->string;
+
 	strcpy(database, name);
 	theMission.PreOpen(name);
-	theGame.m_menuState.RestartBackgroundMPEG();
+
+	if (halted)
+		theGame.m_menuState.RestartBackgroundMPEG(NULL);
+
 	return true;
 }
 
@@ -1044,11 +1296,14 @@ unsigned char UIPopUpDialog(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UISwitchMenu__FP13C2DAnimCmdHdrPf */
+/* release 0x1d5db0: deviating; LOAD_SCREEN @5851 0x44c508 and MENU_SCREEN @5853 0x44c530 no longer switch game states here (CGameMenu::SwitchMenu does, zUI); the history 0x410 further */
 unsigned char UISwitchMenu(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d5620: SwitchMenu <dialog>: queue a switch for CGameMenu::Tick. LOAD_SCREEN and
-	 * MENU_SCREEN switch game states; PREVIOUS_SCREEN (or the newest history entry)
-	 * goes back. INPUT_STRING takes the name from the anim's first argument. */
+	/* 0x1d5620: SwitchMenu <dialog>: queue a switch for CGameMenu::Tick. PREVIOUS_SCREEN (or
+	 * the newest history entry) goes back. INPUT_STRING takes the name from the anim's first
+	 * argument. release: LOAD_SCREEN and MENU_SCREEN are queued as any other name (the
+	 * prototype switched the game states here, 0x1d5698 .. 0x1d580c); CGameMenu::SwitchMenu
+	 * switches for them after its three-frame delay (zUI) */
 	CMenuStack* stack = &g_MenuStack;
 	char* name = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
 
@@ -1058,20 +1313,8 @@ unsigned char UISwitchMenu(C2DAnimCmdHdr *cmd, float *)
 	if (name == NULL)
 		return true; /* port: the ELF strcmps NULL here (reads EE address 0); undefined for GCC, so kept */
 
-	if (strcmp(name, "LOAD_SCREEN") == 0)
-	{
-		theGame.Switch(&theGame.m_loadState, 0);
-		return true;
-	}
-
 	bool previous = strcmp(name, "PREVIOUS_SCREEN") == 0;
 	bool back = previous;
-
-	if (!back && strcmp(name, "MENU_SCREEN") == 0)
-	{
-		theGame.Switch(&theGame.m_menuState, 0);
-		return true;
-	}
 
 	if (!back && !stack->m_history.m_list.empty() && strcasecmp(name, stack->m_history.m_list.back()) == 0)
 		back = true;
@@ -1209,6 +1452,7 @@ unsigned char UIDisconnectFromGameServer(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIJoinGameServer__FP13C2DAnimCmdHdrPf */
+/* release 0x1d5b30: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_late_joiner 16 bytes further (zFTS's layouts, 0x1d5b3c / 0x1d5b40 (release)) */
 unsigned char UIJoinGameServer(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d53a0: a player who is not a late joiner joins the game server (failure: 0) and the
@@ -1228,6 +1472,7 @@ unsigned char UIJoinGameServer(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UICheckJoinMP__FP13C2DAnimCmdHdrPf */
+/* release 0x1d5a90: deviating; with no DME client joined the net game's new m_join_checked (+0xb0) is set after the join valve (0x1d5b14 (release)) */
 unsigned char UICheckJoinMP(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d5310: the DME joined count is kept (from -1); none joined sets the game's join
@@ -1247,6 +1492,8 @@ unsigned char UICheckJoinMP(C2DAnimCmdHdr *, float *)
 
 		if (change != 0)
 			valve->MakeCallbacks((VALVE_STATE)change);
+
+		theMission.m_pNetGame->m_join_checked = true; /* release: 0x1d5b14 (release) */
 	}
 
 	return true;
@@ -1374,6 +1621,7 @@ unsigned char UIGetAcctInfo(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIRefreshGameList__FP13C2DAnimCmdHdrPf */
+/* release 0x1d5610: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d566c (release)) */
 unsigned char UIRefreshGameList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4e90 */
@@ -1381,6 +1629,7 @@ unsigned char UIRefreshGameList(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIRefreshRoomList__FP13C2DAnimCmdHdrPf */
+/* release 0x1d5570: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d55cc (release)) */
 unsigned char UIRefreshRoomList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4df0 */
@@ -1388,6 +1637,7 @@ unsigned char UIRefreshRoomList(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIRefreshRoomPlayerList__FP13C2DAnimCmdHdrPf */
+/* release 0x1d54d0: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d552c (release)) */
 unsigned char UIRefreshRoomPlayerList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4d50 */
@@ -1395,6 +1645,7 @@ unsigned char UIRefreshRoomPlayerList(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIRefreshGamePlayerList__FP13C2DAnimCmdHdrPf */
+/* release 0x1d5430: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d548c (release)) */
 unsigned char UIRefreshGamePlayerList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4cb0: the list box is the command node's 2D object */
@@ -1497,6 +1748,7 @@ unsigned char UIKillPopUp(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIIsTerrorist__FP13C2DAnimCmdHdrPf */
+/* release 0x1d4e80: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_net_team 16 bytes further (zFTS's layouts, 0x1d4e84 / 0x1d4e88 (release)) */
 unsigned char UIIsTerrorist(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4700: the network team's low bit clear */
@@ -1504,6 +1756,7 @@ unsigned char UIIsTerrorist(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISwitchSides__FP13C2DAnimCmdHdrPf */
+/* release 0x1d4e20: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_persona_object_index 16 bytes further (zFTS's layouts, 0x1d4e44 / 0x1d4e4c (release)) */
 unsigned char UISwitchSides(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d46a0: at most every 5 s, ask for a team switch */
@@ -1517,6 +1770,7 @@ unsigned char UISwitchSides(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIForceMPLaunch__FP13C2DAnimCmdHdrPf */
+/* release 0x1d4da0: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_ten_second_launch / m_clock 16 bytes further (zFTS's layouts, 0x1d4db0 .. 0x1d4de8 (release)) */
 unsigned char UIForceMPLaunch(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4620: starts the ten-second launch, or stops it while more than 5 s are left;
@@ -1538,6 +1792,7 @@ unsigned char UIForceMPLaunch(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UICheckForcedLaunch__FP13C2DAnimCmdHdrPf */
+/* release 0x1d4b70: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_countdown, m_ten_second_launch and m_clock 16 bytes further (zFTS's layouts, 0x1d4b94 .. 0x1d4c78 (release)) */
 unsigned char UICheckForcedLaunch(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d43f0: the 45-second clock valve gets the seconds left of the countdown; during a
@@ -1573,6 +1828,7 @@ unsigned char UISendChatText(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIReadyToLoad__FP13C2DAnimCmdHdrPf */
+/* release 0x1d4a70: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_late_joiner 16 bytes further (zFTS's layouts, 0x1d4a94 / 0x1d4a98 (release)) */
 unsigned char UIReadyToLoad(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d42f0: at most every 5 s: a late joiner goes loading (not ready), anyone else
@@ -1623,10 +1879,12 @@ unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIFlushMenuHistory__FP13C2DAnimCmdHdrPf */
+/* release 0x1d4750: deviating; 40 command arguments reset (was 20); the history 0x410 further (zanim.h) */
 unsigned char UIFlushMenuHistory(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d3fd0: reset the command arguments and empty the history into the free pool */
-	for (u32 i = 0; i < 20; i++)
+	/* 0x1d3fd0: reset the command arguments and empty the history into the free pool.
+	 * release: 40 commands (0x1d4788 (release)) */
+	for (u32 i = 0; i < 40; i++)
 		strcpy(g_MenuStack.m_cmds[i].arg, DEFAULT_ARGNAME);
 
 	while (!g_MenuStack.m_history.m_list.empty())
@@ -1768,40 +2026,40 @@ unsigned char UICheckVideoMode(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UISwitchProgressiveVideo__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3f50: deviating; NTSC and DTV set the requested mode without testing the current one (the prototype's vidMode / videoMode tests 0x1d3848, 0x1d3874 are gone) */
 unsigned char UISwitchProgressiveVideo(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d37c0: NTSC / DTV (case-insensitive; INPUT_STRING: the anim's first argument) asks
-	 * for that mode in zVid.videoMode (+0x50). ELF quirk kept: NTSC tests the current mode
-	 * (vidMode, +0x51), DTV the requested one (videoMode). */
+	 * for that mode in zVid.videoMode (+0x50). release: the mode is set without a test (the
+	 * prototype's NTSC tested the current mode, vidMode +0x51, DTV the requested one:
+	 * 0x1d3fdc, 0x1d3ffc (release)) */
 	const char* name = UiArgument(cmd);
 
 	if (name == NULL || *name == '\0')
 		return true;
 
 	if (strcasecmp(name, "NTSC") == 0)
-	{
-		if (zVid.vidMode != ZVID_MODE_NTSC)
-			zVid.videoMode = ZVID_MODE_NTSC;
-	}
+		zVid.videoMode = ZVID_MODE_NTSC;
 	else if (strcasecmp(name, "DTV") == 0)
-	{
-		if (zVid.videoMode != ZVID_MODE_DTV480P)
-			zVid.videoMode = ZVID_MODE_DTV480P;
-	}
+		zVid.videoMode = ZVID_MODE_DTV480P;
 
 	return true;
 }
 
 /* @socom-skeleton stub UIStoreOptions__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3ba0: deviating; the video_mode valve is made but no longer read (no zVid change); the stick preset writes STICK_INERTIA (0x463c18 (release)); then the button configuration by the SelectedControllerConfig valve 0x463c90 (1 "Default" 0x463cb0, 2 "Reverse" 0x463cb8, 3 "Config4" 0x463cc0, 4 "Goldeneye" 0x463cc8, else "Default") and UpdateSystemTuners (0x1d3f0c (release)) */
 unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d3470 (the main menu's start, the options screens): the options valves (all
 	 * temporary) become the game's settings, then the stick preset's UI variables.
-	 * ELF quirks kept: INVERT_PITCH_CONTROLLER set gives hackPitchFactor -1 while
-	 * UIInitializeOptions sets it from a factor of 1; STEREO_CONTROLLER set gives playback
-	 * mode 0 while UIInitializeOptions sets it from a mode other than 0; video_mode 0 tests
-	 * the current mode (vidMode), 1 the requested one (as UISwitchProgressiveVideo);
-	 * STICK_SWAP_CONTROLLER is made and not read. */
+	 * INVERT_PITCH_CONTROLLER set gives hackPitchFactor -1 (UIInitializeOptions sets it back
+	 * from a factor <= 0 in the release; the prototype's from a factor of 1). ELF quirks kept:
+	 * STEREO_CONTROLLER set gives playback mode 0 while UIInitializeOptions sets it from a
+	 * mode other than 0; STICK_SWAP_CONTROLLER is made and not read.
+	 * release: video_mode is made and not read either (the prototype set zVid.videoMode from
+	 * it); after the stick preset (its STICK_INERTIA) the button configuration follows the
+	 * SelectedControllerConfig valve (0x1d3c80 .. 0x1d3f04 (release)), then the system tuners
+	 * update their UI variables (UpdateSystemTuners, 0x1d3f0c (release)) */
 	CValve* stereo = CValve::Create("STEREO_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* invert = CValve::Create("INVERT_PITCH_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* vibration = CValve::Create("VIBRATION_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
@@ -1810,19 +2068,9 @@ unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 	CValve* order = CValve::Create("ORDER_RESPONSE_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* bobbing = CValve::Create("BOBBING_1ST_PERSON", VALVE_TYPE::VTYPE_TEMP);
 	CValve::Create("STICK_SWAP_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
-	CValve* video = CValve::Create("video_mode", VALVE_TYPE::VTYPE_TEMP);
+	CValve::Create("video_mode", VALVE_TYPE::VTYPE_TEMP);
+	CValve* config = CValve::Create("SelectedControllerConfig", VALVE_TYPE::VTYPE_TEMP);
 	CPad* pad = CInput::m_pads[0];
-
-	if (video->m_value == 0)
-	{
-		if (zVid.vidMode != ZVID_MODE_NTSC)
-			zVid.videoMode = ZVID_MODE_NTSC;
-	}
-	else if (video->m_value == 1)
-	{
-		if (zVid.vidMode != ZVID_MODE_DTV480P)
-			zVid.videoMode = ZVID_MODE_DTV480P;
-	}
 
 	CSealCtrl::m_bobbing1stperson_enabled = bobbing->m_value != 0;
 	snd_SetPlaybackMode(stereo->m_value != 0 ? 0 : 1);
@@ -1835,10 +2083,31 @@ unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 	if (pad != NULL)
 		UiApplyStickPreset(pad);
 
+	switch (config->m_value)
+	{
+	case 1:
+		CCtrlrConfigs::SelectConfig("Default");
+		break;
+	case 2:
+		CCtrlrConfigs::SelectConfig("Reverse");
+		break;
+	case 3:
+		CCtrlrConfigs::SelectConfig("Config4");
+		break;
+	case 4:
+		CCtrlrConfigs::SelectConfig("Goldeneye");
+		break;
+	default:
+		CCtrlrConfigs::SelectConfig("Default");
+		break;
+	}
+
+	UpdateSystemTuners();
 	return true;
 }
 
 /* @socom-skeleton stub UISetStickPreset__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3a40: deviating; STICK_INERTIA (0x463c18 (release); was STICK_ACCELERATION @5004 0x44c230) = 1 - stick 1's inertia (pad +0x1ec read inline, 0x1d3b18 (release)) for CPad::GetAcceleration(1) */
 unsigned char UISetStickPreset(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d3310: pad 0's right stick takes the "stick_preset" valve's preset (0-2) and the
@@ -1852,11 +2121,14 @@ unsigned char UISetStickPreset(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIInitializeOptions__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3730: deviating; INVERT_PITCH_CONTROLLER is set when hackPitchFactor <= 0 (was == 1.0) */
 unsigned char UIInitializeOptions(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2fd0: the options valves (temporary) from the game's settings, each with its
-	 * callbacks when it changes. ELF quirks kept (see UIStoreOptions): INVERT_PITCH_CONTROLLER
-	 * is set when hackPitchFactor is 1, STEREO_CONTROLLER when the playback mode is not 0. */
+	 * callbacks when it changes. ELF quirk kept (see UIStoreOptions): STEREO_CONTROLLER is set
+	 * when the playback mode is not 0. release: INVERT_PITCH_CONTROLLER is set when
+	 * hackPitchFactor <= 0 (`c.le.s`, 0x1d3838 (release); the prototype's when it was 1.0,
+	 * 0x1d30dc) */
 	CValve* stereo = CValve::Create("STEREO_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* invert = CValve::Create("INVERT_PITCH_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* vibration = CValve::Create("VIBRATION_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
@@ -1865,7 +2137,7 @@ unsigned char UIInitializeOptions(C2DAnimCmdHdr *, float *)
 	CValve* order = CValve::Create("ORDER_RESPONSE_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 
 	UiSetValve(subtitle, CSnd::GetSubtitles() ? 1 : 0);
-	UiSetValve(invert, hackPitchFactor == 1.0f ? 1 : 0);
+	UiSetValve(invert, hackPitchFactor <= 0.0f ? 1 : 0);
 	UiSetValve(vibration, IsRumbleOn() ? 1 : 0);
 	UiSetValve(order, CSealUnit::GetConfirmVoiceCommands() ? 1 : 0);
 	UiSetValve(dialog, bDialogIsOn ? 1 : 0);
@@ -1874,10 +2146,12 @@ unsigned char UIInitializeOptions(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIIsSpaceForSaveGameFile__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3700: deviating; more than 170 free (was 300) */
 unsigned char UIIsSpaceForSaveGameFile(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d2fa0: CMemCard::GetFreeSpace (0x307260) above 300 */
-	return theMemCard.GetFreeSpace() > 300;
+	/* 0x1d2fa0: CMemCard::GetFreeSpace (0x307260) above 300. release: above 170 (`slti 171`,
+	 * 0x1d3718 (release)) */
+	return theMemCard.GetFreeSpace() > 170;
 }
 
 /* @socom-skeleton stub UIMC_Init__FP13C2DAnimCmdHdrPf */
@@ -1894,6 +2168,14 @@ unsigned char UIMC_Uninit(C2DAnimCmdHdr *, float *)
 	/* 0x1d2f60: CMemCard::Uninit */
 	CMemCard::Uninit();
 	return true;
+}
+
+/* release 0x1d36b0: new; guess: the name UIMC_Changed (new-function-names-2.md row 277) */
+unsigned char UIMC_Changed(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d36b0 (release), "MC_Changed": a tail jump to CMemCard::CheckCard(true), the card
+	 * poll; its answer is the command's */
+	return theMemCard.CheckCard(true);
 }
 
 /* @socom-skeleton stub UIMC_ChDir__FP13C2DAnimCmdHdrPf */
@@ -1914,26 +2196,36 @@ unsigned char UIMC_MkDir(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIMC_ChPort__FP13C2DAnimCmdHdrPf */
+/* release 0x1d35d0: deviating; then the card I/O's port and slot (+0x8 / +0xc) take the chosen ones (+0x20 / +0x24), also for a negative argument */
 unsigned char UIMC_ChPort(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d2ea0: a port number of 0 or more becomes the card port (theMemCard+0x20) */
+	/* 0x1d2ea0: a port number of 0 or more becomes the card port (theMemCard+0x20). release:
+	 * then the card I/O's own port and slot (+0x8 / +0xc) take the chosen ones (0x1d3600 ..
+	 * 0x1d3620 (release)) */
 	int port = atoi(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
 
 	if (port >= 0)
 		theMemCard.m_card_port = port;
 
+	theMemCard.m_slot = theMemCard.m_card_slot;
+	theMemCard.m_port = theMemCard.m_card_port;
 	return true;
 }
 
 /* @socom-skeleton stub UIMC_ChSlot__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3570: deviating; then the card I/O's port and slot (+0x8 / +0xc) take the chosen ones (+0x20 / +0x24), also for a negative argument */
 unsigned char UIMC_ChSlot(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d2e60: a slot number of 0 or more becomes the card slot (theMemCard+0x24) */
+	/* 0x1d2e60: a slot number of 0 or more becomes the card slot (theMemCard+0x24). release:
+	 * then the card I/O's own port and slot (+0x8 / +0xc) take the chosen ones (0x1d35a0 ..
+	 * 0x1d35c0 (release)) */
 	int slot = atoi(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
 
 	if (slot >= 0)
 		theMemCard.m_card_slot = slot;
 
+	theMemCard.m_slot = theMemCard.m_card_slot;
+	theMemCard.m_port = theMemCard.m_card_port;
 	return true;
 }
 
@@ -1990,6 +2282,7 @@ unsigned char UIMediusEnabled(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIPlayMPEG__FP13C2DAnimCmdHdrPf */
+/* release 0x1d3360: deviating; SetMovie's new second argument 1 (fade on skip); theGame's cinematic state 16 bytes further (Apps/FTS/state's layout, 0x48f0b0 (release)) */
 unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
 {
 	/* @socom-skeleton stub alt$3357 */
@@ -2004,7 +2297,25 @@ unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
 
 	if (!was)
 	{
-		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), true); /* port: SetMovie's new second argument; the release's UIPlayMPEG passes 1 (0x1d33b8 (release)) */
+		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), true); /* release: SetMovie's new second argument 1, the movie fades out when skipped (0x1d33b8 (release)) */
+		theGame.Push(&theGame.m_cinematicSubState, 0);
+	}
+
+	return was;
+}
+
+/* release 0x1d32d0: new; guess: the name UIPlayMPEGNoFade (new-function-names-2.md row 276); its alternating flag 0x48d444 and that flag's guard 0x48d448 (release) */
+unsigned char UIPlayMPEGNoFade(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d32d0 (release), "PlayMPEGNoFade": UIPlayMPEG with SetMovie(name, false) (0x1d3328
+	 * (release)): a skipped movie ends at once; its own alternating flag */
+	static unsigned char alt;
+	unsigned char was = alt;
+	alt = was == 0 ? 1 : 0;
+
+	if (!was)
+	{
+		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), false);
 		theGame.Push(&theGame.m_cinematicSubState, 0);
 	}
 
@@ -2012,7 +2323,7 @@ unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub HCnf */
-static void* HCnf; /* the open network-configuration handle (UINetCnfOpen / Close) */
+/* release: removed; HCnf (0x475820): there is no open configuration handle (UINetCnfOpen 0x1d1f70 (release) reads the list through ezNetCnf) */
 
 /* @socom-skeleton stub UIGetClan__FP13C2DAnimCmdHdrPf */
 unsigned char UIGetClan(C2DAnimCmdHdr *, float *)
@@ -2090,6 +2401,7 @@ unsigned char UIInvitePlayerToClanWithArg(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIVagStreaming__FP13C2DAnimCmdHdrPf */
+/* release 0x1d2eb0: deviating; OFF also closes the sound streams (CSnd::Close, 0x1d2f4c (release)) */
 unsigned char UIVagStreaming(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2830: ON enables VAG streaming in the front end (CSnd::UIOpen starts it), OFF
@@ -2106,8 +2418,43 @@ unsigned char UIVagStreaming(C2DAnimCmdHdr *cmd, float *)
 	}
 	else if (strcmp(name, "OFF") == 0)
 	{
+		CSnd::Close(); /* release: 0x1d2f4c (release) */
 		CSnd::m_vagEnabled = false;
 	}
+
+	return true;
+}
+
+/* release 0x1d2e00: new; guess: the name UIAutoAim (new-function-names-2.md row 275) */
+unsigned char UIAutoAim(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d2e00 (release), "AutoAim": ON / OFF (INPUT_STRING: the anim's first argument) turn
+	 * the aiming help (_AutoAim, seal_env.cpp) on or off; any other word leaves it. ELF: the
+	 * word is not NULL-tested */
+	const char* name = UiArgument(cmd);
+
+	if (strcmp(name, "ON") == 0)
+		_AutoAim = 1;
+	else if (strcmp(name, "OFF") == 0)
+		_AutoAim = 0;
+
+	return true;
+}
+
+/* release 0x1d2d20: new; guess: the name UIBackgroundMPEG (new-function-names-2.md row 274) */
+unsigned char UIBackgroundMPEG(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d2d20 (release), "BackgroundMPEG": ON restarts the menu's background movie (the same
+	 * one), OFF halts it, any other argument (INPUT_STRING: the anim's first) is a movie the
+	 * background restarts with (0x1d2dd8 (release)). ELF: the word is not NULL-tested */
+	const char* name = UiArgument(cmd);
+
+	if (strcmp(name, "ON") == 0)
+		theGame.m_menuState.RestartBackgroundMPEG(NULL);
+	else if (strcmp(name, "OFF") == 0)
+		theGame.m_menuState.HaltBackgroundMPEG();
+	else
+		theGame.m_menuState.RestartBackgroundMPEG(name);
 
 	return true;
 }
@@ -2157,6 +2504,24 @@ unsigned char UISendClanMessage(C2DAnimCmdHdr *, float *)
 	return theLobby.SendClanMessage(message.c_str());
 }
 
+/* release 0x1d2ae0: new; guess: the name UIGetUsagePolicy (new-function-names-2.md row 273) */
+unsigned char UIGetUsagePolicy(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d2ae0 (release), "GetUsagePolicy": the lobby asks Medius for the usage policy.
+	 * Written, untested (online only) */
+	theLobby.GetUsagePolicy();
+	return true;
+}
+
+/* release 0x1d2ab0: new; guess: the name UIGetClanMessages (new-function-names-2.md row 272) */
+unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d2ab0 (release), "GetClanMessages": the lobby asks for the clan's messages, showing
+	 * that it does (true). Written, untested (online only) */
+	theLobby.GetClanMessages(true);
+	return true;
+}
+
 /* @socom-skeleton stub UIChangeCharacterType__FP13C2DAnimCmdHdrPf */
 unsigned char UIChangeCharacterType(C2DAnimCmdHdr *cmd, float *)
 {
@@ -2174,7 +2539,14 @@ unsigned char UIIsClanChallengeGame(C2DAnimCmdHdr *, float *)
 	return false;
 }
 
+/* port: no symbol - the multiplayer missions a random sequence picks from, new in the release
+ * (40 bytes at 0x44a280 (release), .data, before UICommandTable; its last entry 0x44a2a4
+ * (release) holds the last pick). guess: the name; the table may be UIAdvanceMPMission's own
+ * static */
+static s32 s_mpMissions[10] = { 1, 2, 5, 6, 7, 8, 9, 10, 11, 12 };
+
 /* @socom-skeleton stub UIAdvanceMPMission__FP13C2DAnimCmdHdrPf */
+/* release 0x1d2860: deviating; a sequence answer of 255 picks a random mission from the ten-entry table 0x44a280 (release) (1, 2, 5 .. 12), never the last pick (kept in its last entry 0x44a2a4 (release)); CZNetGame's members 16 bytes further */
 unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2470: in a network game the countdown runs 30 s more (45 s once the game is over);
@@ -2192,6 +2564,18 @@ unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 	{
 		int mission = theLobby.AdvanceMissionSequence();
 
+		/* new in the release: a sequence answer of 255 (random) picks a mission from the table (0x1d28e0 ..
+		 * 0x1d2968 (release)): one of the first nine entries at random, swapped with the last,
+		 * so the last pick is never picked next. The ELF then runs an empty loop of two
+		 * rounds (0x1d296c .. 0x1d2984 (release); guess: a body the compiler dropped) */
+		if (mission == 255)
+		{
+			s32 pick = (s32)(8.91f * ((f32)rand() * 4.65661287e-10f /* 0x30000000: 2^-31 */)) % 10;
+			mission = s_mpMissions[pick];
+			s_mpMissions[pick] = s_mpMissions[9];
+			s_mpMissions[9] = mission;
+		}
+
 		if (mission > 0)
 		{
 			char name[16];
@@ -2207,34 +2591,52 @@ unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISetMPMissionSeq__FP13C2DAnimCmdHdrPf */
+/* release 0x1d2790: deviating; a first map of 0 and a second or third of 13 become 255 */
 unsigned char UISetMPMissionSeq(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d23e0: the lobby's mission sequence from the three map valves (low bytes), from the
-	 * start */
+	 * start. release: a first map of 0 and a second or third of 13 become 255 (0x1d27ec ..
+	 * 0x1d2824 (release); guess: 255 the random pick UIAdvanceMPMission makes, 0 / 13 the
+	 * screens' "random" choices) */
 	unsigned char sequence[4];
 	sequence[0] = (unsigned char)CValve::Create("MapValve", VALVE_TYPE::VTYPE_PERM)->m_value;
 	sequence[1] = (unsigned char)CValve::Create("MapValve2", VALVE_TYPE::VTYPE_PERM)->m_value;
 	sequence[2] = (unsigned char)CValve::Create("MapValve3", VALVE_TYPE::VTYPE_PERM)->m_value;
 	sequence[3] = 0;
+
+	if (sequence[0] == 0)
+		sequence[0] = 255;
+
+	if (sequence[1] == 13)
+		sequence[1] = 255;
+
+	if (sequence[2] == 13)
+		sequence[2] = 255;
+
 	theLobby.SetMissionSequence(0, sequence);
 	theLobby.ResetMissionSequence();
 	return true;
 }
 
 /* @socom-skeleton stub UIHaveBeenBannedFromGame__FP13C2DAnimCmdHdrPf */
+/* release 0x1d2780: deviating; a tail jump to CZPersonaState::IsVotedOut (0x20ae80 (release)); m_VotedOff is gone (zFTS) */
 unsigned char UIHaveBeenBannedFromGame(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d23d0. port: compile-only (zFTS part B): the release removes m_VotedOff; this
-	 * function (0x1d2780 (release)) is a tail jump to CZPersonaState::IsVotedOut (0x20ae80
-	 * (release)) */
+	/* 0x1d23d0. release: m_VotedOff is gone (zFTS); this function (0x1d2780 (release)) is a
+	 * tail jump to CZPersonaState::IsVotedOut (0x20ae80 (release)) */
 	return CZPersonaState::IsVotedOut();
 }
 
 /* @socom-skeleton stub UIGameStatePopCommand__FP13C2DAnimCmdHdrPf */
-unsigned char UIGameStatePopCommand(C2DAnimCmdHdr *, float *)
+/* release 0x1d26c0: deviating; the argument (INPUT_STRING: the anim's first) becomes the front end's default menu, then the exit state pops (0) and the game switches to the menu state */
+unsigned char UIGameStatePopCommand(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d23a0 */
+	/* 0x1d23a0. release (0x1d26c0 (release)): first the named design (INPUT_STRING: the anim's
+	 * first argument) becomes the front end's default menu (64 chars), and after the pop the
+	 * game switches to the menu state (as OnCloseAndSwitch's single player path) */
+	strncpy(theGame.m_menuState.m_DefaultMenu, UiArgument(cmd), 64);
 	theGame.Pop(0);
+	theGame.Switch(&theGame.m_menuState, 0);
 	return true;
 }
 
@@ -2271,7 +2673,44 @@ unsigned char UIGetLadderInfo(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
+/* release 0x1d2450: new; guess: the name UIPruneUIVarSpaces (new-function-names-2.md row 271) */
+unsigned char UIPruneUIVarSpaces(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d2450 (release), "PruneUIVarSpaces": the string UI variable named by the argument
+	 * (INPUT_STRING: the anim's first argument) loses its leading and trailing spaces (copied
+	 * through a 768-byte buffer with "%s" 0x463a80 (release)); no such string: nothing */
+	CUIVariable* var = theUIVarManager.Find(UiArgument(cmd));
+
+	if (var == NULL || var->type != ZRDR_STRING)
+		return true;
+
+	char text[768];
+	sprintf(text, "%s", var->string);
+	s32 length = strlen(text);
+
+	if (length > 0)
+	{
+		char* end = text + length - 1;
+
+		/* port: stops at the buffer's start; the ELF runs on below it for a text of spaces
+		 * only (0x1d252c (release)) */
+		while (end >= text && *end == ' ')
+			end--;
+
+		end[1] = '\0';
+	}
+
+	char* start = text;
+
+	while (*start == ' ')
+		start++;
+
+	*var = start;
+	return true;
+}
+
 /* @socom-skeleton stub UITestUIVar__FP13C2DAnimCmdHdrPf */
+/* release 0x1d22f0: deviating; compiler only; the real's integer conversion inline (cvt.w.s, 0x1d237c (release)) for the call of fptosi */
 unsigned char UITestUIVar(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2120: whether the named UI variable is "set": a non-zero integer or real, a
@@ -2301,6 +2740,55 @@ unsigned char UITestUIVar(C2DAnimCmdHdr *cmd, float *)
 	}
 }
 
+/* release 0x1d21d0: new; guess: the name UIClearUIVar (new-function-names-2.md row 270) */
+unsigned char UIClearUIVar(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d21d0 (release), "ClearUIVar": the UI variable named by the argument (no
+	 * INPUT_STRING) is emptied by its type: a list becomes an empty list, a string "" (the
+	 * file's one, 0x4639a0 (release)), a real or an integer 0 (its children dropped, its
+	 * dependents updated) */
+	const char* name = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
+
+	if (name == NULL)
+		return true;
+
+	CUIVariable* var = theUIVarManager.Find(name);
+
+	if (var == NULL)
+		return true;
+
+	switch (var->type)
+	{
+	case ZRDR_ARRAY:
+	{
+		CRdrEditor rdr;
+		rdr.push(NULL);
+		rdr.pop();
+		var->Set(&rdr);
+		break;
+	}
+	case ZRDR_STRING:
+		*var = "";
+		break;
+	case ZRDR_REAL:
+		var->DeleteChildren();
+		var->type = ZRDR_REAL;
+		var->integer = 0; /* sw zero,4 (0x1d2284 (release)): the word, as an integer */
+		var->UpdateDependents();
+		break;
+	case ZRDR_INTEGER:
+		var->DeleteChildren();
+		var->type = ZRDR_INTEGER;
+		var->integer = 0;
+		var->UpdateDependents();
+		break;
+	default:
+		break;
+	}
+
+	return true;
+}
+
 /* @socom-skeleton stub UIAbortLoad__FP13C2DAnimCmdHdrPf */
 unsigned char UIAbortLoad(C2DAnimCmdHdr *cmd, float *)
 {
@@ -2311,188 +2799,306 @@ unsigned char UIAbortLoad(C2DAnimCmdHdr *cmd, float *)
 	return false;
 }
 
+/* release 0x580500: new; the configuration combinations ezNetCnfGetCombinationList fills (1088 bytes, .bss, to 0x580940 (release); the count at +0, 104-byte records from +0x30). guess: the name */
+static ezNetCnfCombinationList_t s_netcnfList;
+
+namespace {
+/* port: no symbol - the valve of the commands' argument (INPUT_STRING: the anim's first
+ * argument), made temporary (the release's inline Create 0x1d1908 (release) and its twins) */
+CValve* UiNetCnfValve(C2DAnimCmdHdr* cmd)
+{
+	return CValve::Create(UiArgument(cmd), VALVE_TYPE::VTYPE_TEMP);
+}
+
+/* port: no symbol - the n-th in-use combination of the list (0-based, counted among the
+ * in-use ones), NULL past the end: the loop of UINetSaveCombo and UINetCnfSelectCombo
+ * (0x1d1928 .. 0x1d1988, 0x1d1c28 .. 0x1d1c90 (release)); the ELF also tests each record's
+ * address for NULL */
+ezNetCnfCombination_t* UiNetCnfCombo(u32 n)
+{
+	u32 used = 0;
+
+	for (s32 i = 0; i < s_netcnfList.listLength; i++)
+	{
+		ezNetCnfCombination_t* combo = &s_netcnfList.list[i];
+
+		if (combo->status == 0)
+			continue;
+
+		if (used++ == n)
+			return combo;
+	}
+
+	return NULL;
+}
+}
+
 /* @socom-skeleton stub UINetCnfInit__FP13C2DAnimCmdHdrPf */
+/* release 0x1d2170: deviating; CNetCnf::Init without its argument, its answer not read (zNetwork) */
 unsigned char UINetCnfInit(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d20c0. The network-configuration commands (to 0x1d0e50) are written, untested: only
-	 * the online setup screens run them (CNetCnf's provider, netcnfif, is offline:
-	 * port/compat/netcnfif_offline.c). */
-	CNetCnf::Init(); /* port: compile-only (zNetwork part B): no argument and the result not read, as the release's 0x1d2170 */
+	 * the online setup screens run them; the port's ezNetCnf is offline
+	 * (port/compat/eznetcnf_offline.c: no configurations). release: Init takes no argument and
+	 * its answer is not read (0x1d2178 (release)) */
+	CNetCnf::Init();
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfUninit__FP13C2DAnimCmdHdrPf */
+/* release 0x1d2150: deviating; CNetCnf::Uninit gives no answer (zNetwork); the command answers 1 */
 unsigned char UINetCnfUninit(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d20a0 */
-	CNetCnf::Uninit(); /* port: compile-only (zNetwork part B): no result, as the release's 0x1d2150 */
+	/* 0x1d20a0. release: Uninit's answer is gone (0x1d2158 (release)) */
+	CNetCnf::Uninit();
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfOpen__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfOpen(C2DAnimCmdHdr *, float *)
+/* release 0x1d1f70: deviating; the argument is the configurations' device (into CNetCnf::m_path 0x44c4b0 (release), zNetwork's), ezNetCnfGetCombinationList fills the list 0x580500 and NETCNF_DB 0x463990 lists the in-use ones (number, 0x28 and 0x48 names); an error sets NETCNF_ERRNO 0x463a60 and runs NETCNF_ERROR 0x463a70 with 0x4639b0 (-15) or 0x463a20 and answers 0 (release); was the open job on HCnf */
+unsigned char UINetCnfOpen(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d2050: the configuration file named by the argument is opened (one handle, HCnf),
-	 * then ticked until it is read. port: compile-only (zNetwork part B): CNetCnf::Open and
-	 * OpenTick are gone; the release (0x1d1f70) lists the combinations through ezNetCnf into
-	 * NETCNF_DB: zAnim's stage 4 */
-	return true;
+	/* 0x1d2050: the configuration file named by the argument was opened (one handle, HCnf)
+	 * and ticked until it was read.
+	 * release (0x1d1f70 (release)): the argument (INPUT_STRING: the anim's first; not
+	 * NULL-tested) becomes CNetCnf::m_path (256 chars); ezNetCnfGetCombinationList answers
+	 * the count: above 0, NETCNF_DB is a list of the in-use combinations (each its index + 1
+	 * and its two display names), 0 an empty list; below 0 an empty list too, the valve
+	 * NETCNF_ERRNO takes the error (negated) and the menu runs the NETCNF_ERROR event anim with
+	 * a message (-15: a file of another console), and the command answers 0 */
+	unsigned char result = false;
+	const char* name = UiArgument(cmd);
+	CRdrEditor rdr;
+	strncpy(CNetCnf::m_path, name, 256);
+	rdr.push(NULL);
+	s32 count = ezNetCnfGetCombinationList(CNetCnf::m_path, &s_netcnfList);
+
+	if (count > 0)
+	{
+		for (s32 i = 0; i < s_netcnfList.listLength; i++)
+		{
+			ezNetCnfCombination_t* combo = &s_netcnfList.list[i];
+
+			if (combo->status == 0)
+				continue;
+
+			rdr.push(NULL);
+			rdr.addintnode(i + 1);
+			rdr.addstringnode(combo->ifcDispName);
+			rdr.addstringnode(combo->devDispName);
+			rdr.pop();
+		}
+
+		result = true;
+	}
+	else if (count == 0)
+	{
+		result = true;
+	}
+	else
+	{
+		const char* message = count == -15
+			? "Your Network Configuration file was created on another PlayStation 2 console and cannot be used."
+			: "An error occured while reading Your Network Configuration file.";
+		CValve::Create("NETCNF_ERRNO", (unsigned int)-count, VALVE_TYPE::VTYPE_TEMP);
+		theGame.m_menuState.RunEventAnim("NETCNF_ERROR", message);
+	}
+
+	rdr.pop();
+	theUIVarManager.Add("NETCNF_DB", &rdr, (UIVAR_LONGEVITY)1);
+	return result;
 }
 
 /* @socom-skeleton stub UINetCnfClose__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1ef0: deviating; NETCNF_DB becomes an empty list and CNetCnf::m_path "" (0x4639a0 (release)); was CNetCnf::Close of HCnf */
 unsigned char UINetCnfClose(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d2020. port: compile-only (zNetwork part B): CNetCnf::Close is gone (the release's
-	 * 0x1d1ef0 empties NETCNF_DB: zAnim's stage 4) */
-	HCnf = NULL;
+	/* 0x1d2020: the open handle was closed. release (0x1d1ef0 (release)): the list variable is
+	 * emptied and the device forgotten */
+	CRdrEditor rdr;
+	rdr.push(NULL);
+	rdr.pop();
+	theUIVarManager.Add("NETCNF_DB", &rdr, (UIVAR_LONGEVITY)1);
+	strncpy(CNetCnf::m_path, "", 256);
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfCount__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfCount(C2DAnimCmdHdr *, float *)
+/* release 0x1d1e20: deviating; the valve takes ezNetCnfGetCount(CNetCnf::m_path, 0) (was CNetCnf::NumCombos of HCnf) */
+unsigned char UINetCnfCount(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d1fa0: the valve named by the argument (TEMPORARY) takes the number of combinations.
-	 * port: compile-only (zNetwork part B): CNetCnf::NumCombos is gone (the release's 0x1d1e20
-	 * asks ezNetCnfGetCount: zAnim's stage 4) */
+	/* 0x1d1fa0: the valve named by the argument (TEMPORARY; INPUT_STRING: the anim's first
+	 * argument) takes the number of combinations; release: as ezNetCnf counts them
+	 * (0x1d1e9c (release)); the valve is not NULL-tested */
+	CValve* valve = UiNetCnfValve(cmd);
+	UiSetValve(valve, ezNetCnfGetCount(CNetCnf::m_path, 0));
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfCurrCombo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *, float *)
+/* release 0x1d1cb0: deviating; the valve takes the default combination's 0-based place among the in-use ones (ezNetCnfGetDefault, names compared; was CNetCnf::GetDefaultCombo, 1-based) */
+unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d1f20: the valve takes the default combination, 1-based. port: compile-only (zNetwork
-	 * part B): CNetCnf::GetDefaultCombo is gone (the release's 0x1d1cb0 asks ezNetCnfGetDefault:
-	 * zAnim's stage 4) */
+	/* 0x1d1f20: the valve takes the default combination. release (0x1d1cb0 (release)): the
+	 * default's name (ezNetCnfGetDefault) is looked up among the in-use combinations and the
+	 * valve takes its 0-based place among them (set only when found); the valve is not
+	 * NULL-tested */
+	CValve* valve = UiNetCnfValve(cmd);
+	ezNetCnfCombination_t* def = ezNetCnfGetDefault(&s_netcnfList);
+	u32 place = 0;
+
+	if (def == NULL)
+		return true; /* port: the ELF compares the name at NULL + 8 when there is a list but no default */
+
+	for (s32 i = 0; i < s_netcnfList.listLength; i++)
+	{
+		ezNetCnfCombination_t* combo = &s_netcnfList.list[i];
+
+		if (combo->status == 0)
+			continue;
+
+		if (strcmp(def->combinationName, combo->combinationName) == 0)
+		{
+			UiSetValve(valve, place);
+			break;
+		}
+
+		place++;
+	}
+
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfSelectCombo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetCnfSelectCombo(C2DAnimCmdHdr *, float *)
+/* release 0x1d1ba0: deviating; ezNetCnfGetNetcnfifData reads the valve's in-use combination (0-based) into CNetCnf::m_combo (was CNetCnf::SelectCombo, 1-based) */
+unsigned char UINetCnfSelectCombo(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d1ed0: the combination the valve names (1-based) is selected. port: compile-only
-	 * (zNetwork part B): CNetCnf::SelectCombo is gone (the release's 0x1d1ba0 has
-	 * ezNetCnfGetNetcnfifData fill CNetCnf::m_combo: zAnim's stage 4) */
+	/* 0x1d1ed0: the combination the valve names was selected. release (0x1d1ba0 (release)):
+	 * the valve's in-use combination (0-based) has its settings read into CNetCnf::m_combo;
+	 * no valve or no such combination: nothing */
+	CValve* valve = UiNetCnfValve(cmd);
+
+	if (valve == NULL)
+		return true;
+
+	ezNetCnfCombination_t* combo = UiNetCnfCombo(valve->m_value);
+
+	if (combo != NULL)
+		ezNetCnfGetNetcnfifData(CNetCnf::m_path, combo->combinationName, &CNetCnf::m_combo);
+
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfGetDispNames__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1b90: deviating; a stub answering 1 (the display names NetDispName @4531 0x44c048, DevDispName @4532 0x44c058, "/" @4533 0x44c068, NetDevDispName @4534 0x44c070, IfcDispName @4535 0x44c080 are gone, and its "" @4332 0x44bfc0) */
 unsigned char UINetCnfGetDispNames(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1d50: the display names of the combination the valve names (1-based): NetDispName,
-	 * DevDispName, IfcDispName and NetDevDispName ("<net>/<dev>"; ELF quirk: when the net name
-	 * is empty, DevDispName is set to "" instead). port: compile-only (zNetwork part B): the
-	 * display-name functions are gone; the release's 0x1d1b90 answers 1 and does nothing */
+	/* 0x1d1d50: the display names of the combination the valve named (1-based): NetDispName,
+	 * DevDispName, IfcDispName and NetDevDispName ("<net>/<dev>"). release: a stub answering 1
+	 * (0x1d1b90 (release)); UINetCnfOpen's list carries the names */
 	return true;
 }
 
 /* @socom-skeleton stub UINetGetInterfaceList__FP13C2DAnimCmdHdrPf */
-unsigned char UINetGetInterfaceList(C2DAnimCmdHdr *, float *)
+/* release 0x1d1a50: deviating; one list, named by the argument, of "<vendor>/<product>" for each interface CNetCnf::GetInterfaceList reports (at most six), at once (was the read job and the three lists UNINSTALLED_NETDEVICE_LIST @4516 0x44bff0, INSTALLED_NETDEVICE_LIST @4517 0x44c010, NETDEVICE_LIST @4518 0x44c030) */
+unsigned char UINetGetInterfaceList(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d1b10: the interface list is read (ticked until done), then the UI lists are made of
+	/* 0x1d1b10: the interface list was read (ticked until done), then UI lists were made of
 	 * "<vendor>/<product>": UNINSTALLED_NETDEVICE_LIST / INSTALLED_NETDEVICE_LIST by the
-	 * entry's installed word, and NETDEVICE_LIST all of them */
+	 * entry's installed word, and NETDEVICE_LIST all of them.
+	 * release (0x1d1a50 (release)): CNetCnf::GetInterfaceList fills six records on the stack
+	 * at once (0x1d1a70 (release)); the UI variable the argument names (INPUT_STRING: the
+	 * anim's first argument) becomes the list of them */
 	/* @socom-skeleton stub ticking$3513 */
-	static unsigned char ticking;
+	/* release: removed; ticking$3513 (0x475824) and its guard init$3514 (0x475828): the list is read at once */
 
-	/* port: compile-only (zNetwork part B): the interface-list job and m_installed are gone; the
-	 * release's 0x1d1a50 fills one list (named by the argument) from CNetCnf::GetInterfaceList
-	 * 0x403e30 (release): zAnim's stage 4 */
-	(void)ticking;
+	CNetCnfInterface interfaces[6];
+	s32 count = CNetCnf::GetInterfaceList(interfaces, 6);
+	CUIVariable* var = theUIVarManager.Add(UiArgument(cmd), NULL, (UIVAR_LONGEVITY)1);
+	CRdrEditor rdr;
+	char text[128];
+	rdr.push(NULL);
+
+	for (s32 i = 0; i < count; i++)
+	{
+		sprintf(text, "%s/%s", interfaces[i].m_vendor, interfaces[i].m_product);
+		rdr.addstringnode(text);
+	}
+
+	rdr.pop();
+	var->Set(&rdr);
 	return true;
 }
 
 /* @socom-skeleton stub UINetAddDev__FP13C2DAnimCmdHdrPf */
-unsigned char UINetAddDev(C2DAnimCmdHdr *cmd, float *)
+/* release 0x1d1a40: deviating; a stub answering 0 (the device was added, ticked until done, and its MAC address shown in MACAddr @4494 0x44bfe8) */
+unsigned char UINetAddDev(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1a10: a device configuration for the argument's interface (INPUT_STRING: the anim's
-	 * first argument) is added, ticked until done; then MACAddr shows its MAC address */
+	/* 0x1d1a10: a device configuration for the argument's interface was added, ticked until
+	 * done; then MACAddr showed its MAC address. release: a stub answering 0 (0x1d1a40
+	 * (release)): the command never ends */
 	/* @socom-skeleton stub ticking$3532 */
-	static unsigned char ticking;
-
-	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
-	 * (0x1d1a40 (release)) */
-	(void)cmd;
-	(void)ticking;
+	/* release: removed; ticking$3532 (0x47582c) and its guard init$3533 (0x475830): the command is a stub */
 	return false;
 }
 
 /* @socom-skeleton stub UINetAddIfc__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1a30: deviating; a stub answering 0 (was the add-interface job, ticked until done) */
 unsigned char UINetAddIfc(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d19a0: start, then tick until done */
+	/* 0x1d19a0: start, then tick until done. release: a stub answering 0 (0x1d1a30 (release)) */
 	/* @socom-skeleton stub ticking$3546 */
-	static unsigned char ticking;
-
-	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
-	 * (0x1d1a30 (release)) */
-	(void)ticking;
+	/* release: removed; ticking$3546 (0x475834) and its guard init$3547 (0x475838): the command is a stub */
 	return false;
 }
 
 /* @socom-skeleton stub UINetAddCombo__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1a20: deviating; a stub answering 0 (was the add-combination job, ticked until done) */
 unsigned char UINetAddCombo(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1930: start, then tick until done */
+	/* 0x1d1930: start, then tick until done. release: a stub answering 0 (0x1d1a20 (release)) */
 	/* @socom-skeleton stub ticking$3557 */
-	static unsigned char ticking;
-
-	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
-	 * (0x1d1a20 (release)) */
-	(void)ticking;
+	/* release: removed; ticking$3557 (0x47583c) and its guard init$3558 (0x475840): the command is a stub */
 	return false;
 }
 
 /* @socom-skeleton stub UINetSaveDev__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1a10: deviating; a stub answering 0 (was the save-device job, ticked until done) */
 unsigned char UINetSaveDev(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d18c0: start, then tick until done */
+	/* 0x1d18c0: start, then tick until done. release: a stub answering 0 (0x1d1a10 (release)) */
 	/* @socom-skeleton stub ticking$3568 */
-	static unsigned char ticking;
-
-	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
-	 * (0x1d1a10 (release)) */
-	(void)ticking;
+	/* release: removed; ticking$3568 (0x475844) and its guard init$3569 (0x475848): the command is a stub */
 	return false;
 }
 
 /* @socom-skeleton stub UINetGetDevIndex__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1a00: deviating; a stub answering 1 (the valve no longer takes the device index) */
 unsigned char UINetGetDevIndex(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1840: the valve named by the argument takes the device index. port: compile-only
-	 * (zNetwork part B): the release's command is a stub answering 1 (0x1d1a00 (release)) */
+	/* 0x1d1840: the valve named by the argument took the device index. release: a stub
+	 * answering 1 (0x1d1a00 (release)) */
 	return true;
 }
 
-/* port: no symbol - the UI variable's text, NULL when it is not a string (the commands' inline read) */
-static const char* UiVarString(const char* name)
-{
-	CUIVariable* var = theUIVarManager.Add(name, NULL, UIVL_TEMPORARY);
-	return var->type == ZRDR_STRING ? var->string : NULL;
-}
-
 /* @socom-skeleton stub UINetSaveIfc__FP13C2DAnimCmdHdrPf */
+/* release 0x1d19f0: deviating; a stub answering 0 (the interface settings were saved under IFC_NAME, ticked until done; IP_ADDRESSING_TYPE @4409 0x44bfd0 gone) */
 unsigned char UINetSaveIfc(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d1400: the interface settings (from the selected interface entry, IP_ADDRESSING_TYPE:
 	 * 0 DHCP with DHCP_HOSTNAME, 1 PPPoE with PPPOE_USERNAME / PASSWORD and the DNS servers, 2
-	 * static IP_ADDRESS / NETMASK / DEFAULT_GATEWAY and DNS) are saved under IFC_NAME, ticked
-	 * until done. ELF quirk kept: the strings are copied unchecked (strcpy from NULL when a
-	 * variable is not a string) */
+	 * static IP_ADDRESS / NETMASK / DEFAULT_GATEWAY and DNS) were saved under IFC_NAME, ticked
+	 * until done. release: a stub answering 0 (0x1d19f0 (release)) */
 	/* @socom-skeleton stub ticking$3582 */
-	static unsigned char ticking;
-
-	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
-	 * (0x1d19f0 (release)) */
-	(void)ticking;
-	(void)UiVarString;
+	/* release: removed; ticking$3582 (0x47584c) and its guard init$3583 (0x475850): the command is a stub */
 	return false;
 }
 
 /* @socom-skeleton stub pDevInfo */
-sceNetcnfifList* pDevInfo; /* the device chosen by UINetGetDevInfo */
+/* release: removed; pDevInfo (0x475880): no device is chosen (UINetGetDevInfo and UINetSaveCombo no longer use one) */
 
 /* @socom-skeleton stub pIFCInfo */
-sceNetcnfifList* pIFCInfo; /* the interface chosen by UINetGetIFCInfo */
+/* release: removed; pIFCInfo (0x4758c0): no interface is chosen (UINetGetIFCInfo and UINetSaveCombo no longer use one) */
 
 /* @socom-skeleton stub UIClanHasInvitations__FP13C2DAnimCmdHdrPf */
 unsigned char UIClanHasInvitations(C2DAnimCmdHdr *, float *)
@@ -2502,58 +3108,68 @@ unsigned char UIClanHasInvitations(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UINetUpdateIFCVars__FP13C2DAnimCmdHdrPf */
+/* release 0x1d19d0: deviating; a stub answering 1 (READ filled the interface variables; gone with IFC_NAME @4296 0x44bec8, IP_ADDRESS @4320 0x44bf08, NETMASK @4321 0x44bf18, PRIMARY_DNS @4322 0x44bf20, SECONDARY_DNS @4323 0x44bf30, DEFAULT_GATEWAY @4324 0x44bf40, PPPOE_USERNAME @4325 0x44bf50, PPPOE_PASSWORD @4326 0x44bf60, DHCP_HOSTNAME @4327 0x44bf70, READ @4328 0x44bf80, INTERFACE_INDEX @4329 0x44bf90, "Settings for %s/%s" @4330 0x44bfa0, "0.0.0.0" @4331 0x44bfb8, WRITE @4333 0x44bfc8) */
 unsigned char UINetUpdateIFCVars(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1170: READ fills the interface variables for the entry INTERFACE_INDEX names
+	/* 0x1d1170: READ filled the interface variables for the entry INTERFACE_INDEX named
 	 * (IFC_NAME "Settings for <vendor>/<product>", the addresses 0.0.0.0, the PPPoE and DHCP
-	 * names empty). ELF quirk kept: WRITE is compared and does nothing. port: compile-only
-	 * (zNetwork part B): the release's command is a stub answering 1 (0x1d19d0 (release)) */
+	 * names empty); WRITE was compared and did nothing. release: a stub answering 1 (0x1d19d0
+	 * (release)) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetGetDevInfo__FP13C2DAnimCmdHdrPf */
+/* release 0x1d19c0: deviating; a stub answering 1 (was DEV_COUNT @4311 0x44bef8 and DEV_NAME @4310 0x44bee8 of the chosen device file) */
 unsigned char UINetGetDevInfo(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d1080: DEV_COUNT takes the number of device files; the device the argument's valve
-	 * names becomes pDevInfo and DEV_NAME its display name. port: compile-only (zNetwork part
-	 * B): the release's command is a stub answering 1 (0x1d19c0 (release)) */
+	/* 0x1d1080: DEV_COUNT took the number of device files; the device the argument's valve
+	 * named became pDevInfo and DEV_NAME its display name. release: a stub answering 1
+	 * (0x1d19c0 (release)) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetGetIFCInfo__FP13C2DAnimCmdHdrPf */
+/* release 0x1d19b0: deviating; a stub answering 1 (was IFC_COUNT @4297 0x44bed8 and IFC_NAME of the chosen interface file) */
 unsigned char UINetGetIFCInfo(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d0f90: IFC_COUNT takes the number of interface files; the one the argument's valve
-	 * names becomes pIFCInfo and IFC_NAME its display name. port: compile-only (zNetwork part
-	 * B): the release's command is a stub answering 1 (0x1d19b0 (release)) */
+	/* 0x1d0f90: IFC_COUNT took the number of interface files; the one the argument's valve
+	 * named became pIFCInfo and IFC_NAME its display name. release: a stub answering 1
+	 * (0x1d19b0 (release)) */
 	return true;
 }
 
 /* @socom-skeleton stub UINetSaveCombo__FP13C2DAnimCmdHdrPf */
-unsigned char UINetSaveCombo(C2DAnimCmdHdr *, float *)
+/* release 0x1d18a0: deviating; the valve's in-use combination (0-based) becomes the default (ezNetCnfSetDefault on CNetCnf::m_path), at once (was a new combination "Combination%d" @4283 0x44beb8 of pIFCInfo and pDevInfo, saved by a job) */
+unsigned char UINetSaveCombo(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0ec0: a new combination "Combination<n + 1>" of pIFCInfo and pDevInfo (idle
-	 * timeouts 10) is saved, ticked until done */
+	 * timeouts 10) was saved, ticked until done. release (0x1d18a0 (release)): the valve the
+	 * argument names (INPUT_STRING: the anim's first argument) picks an in-use combination
+	 * (0-based), made the default; no valve or no such combination: nothing; answers 1 */
 	/* @socom-skeleton stub ticking$3624 */
-	static unsigned char ticking;
+	/* release: removed; ticking$3624 (0x4758c4) and its guard init$3625 (0x4758c8): the default is set at once */
 
-	/* port: compile-only (zNetwork part B): the save job is gone; the release's 0x1d18a0 makes
-	 * the chosen combination the default through ezNetCnfSetDefault and answers 1: zAnim's
-	 * stage 4 */
-	(void)ticking;
+	CValve* valve = UiNetCnfValve(cmd);
+
+	if (valve == NULL)
+		return true;
+
+	ezNetCnfCombination_t* combo = UiNetCnfCombo(valve->m_value);
+
+	if (combo != NULL)
+		ezNetCnfSetDefault(CNetCnf::m_path, combo->combinationName);
+
 	return true;
 }
 
 /* @socom-skeleton stub UINetCnfDeleteAll__FP13C2DAnimCmdHdrPf */
+/* release 0x1d1890: deviating; a stub answering 0 (was the delete-all job, ticked until done) */
 unsigned char UINetCnfDeleteAll(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d0e50: start, then tick until done */
+	/* 0x1d0e50: start, then tick until done. release: a stub answering 0 (0x1d1890
+	 * (release)): the command never ends */
 	/* @socom-skeleton stub ticking$3635 */
-	static unsigned char ticking;
-
-	/* port: compile-only (zNetwork part B): the release's command is a stub answering 0
-	 * (0x1d1890 (release)) */
-	(void)ticking;
+	/* release: removed; ticking$3635 (0x4758cc) and its guard init$3636 (0x4758d0): the command is a stub */
 	return false;
 }
 
@@ -2572,12 +3188,38 @@ unsigned char UIStopAllSounds(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
+/* release 0x1d1840: new; guess: the name UIFadeAllSounds (new-function-names-2.md row 269) */
+unsigned char UIFadeAllSounds(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d1840 (release), "FadeAllSounds": every sound instance fades to silence over 1.5 s
+	 * (CSndInstance::FadeSounds, 0x306430 (release)) */
+	CSndInstance::FadeSounds();
+	return true;
+}
+
 /* @socom-skeleton stub UIRebootIOP__FP13C2DAnimCmdHdrPf */
-unsigned char UIRebootIOP(C2DAnimCmdHdr *, float *)
+/* release 0x1d1740: deviating; the mode from the argument: "Singleplayer" 0x463948 1, "Multiplayer" 0x463958 2, "NetConfig" 0x463968 3, "MainMenu" 0x463978 4 (case-insensitive), else 1 (was always 2) */
+unsigned char UIRebootIOP(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0df0: reboot the IOP (mode 2) - the missions' briefing anims and the online screens
-	 * ask for it; the m8 path traced here does not reach it */
-	theIOPManager.RebootIOP((CIOPManager::RebootMode)2);
+	 * ask for it; the m8 path traced here does not reach it. release (0x1d1740 (release)): the
+	 * argument (INPUT_STRING: the anim's first) picks the mode */
+	const char* name = UiArgument(cmd);
+	s32 mode = 1;
+
+	if (name != NULL) /* port: the ELF compares a missing argument (NULL) as it is */
+	{
+		if (strcasecmp(name, "Singleplayer") == 0)
+			mode = 1;
+		else if (strcasecmp(name, "Multiplayer") == 0)
+			mode = 2;
+		else if (strcasecmp(name, "NetConfig") == 0)
+			mode = 3;
+		else if (strcasecmp(name, "MainMenu") == 0)
+			mode = 4;
+	}
+
+	theIOPManager.RebootIOP((CIOPManager::RebootMode)mode);
 	return true;
 }
 
@@ -2771,6 +3413,34 @@ unsigned char UISysLoadIRX(C2DAnimCmdHdr *cmd, float *)
 	return true;
 }
 
+/* release 0x1d10f0: new; guess: the name UICheckTeamStatus (new-function-names-2.md row 268) */
+unsigned char UICheckTeamStatus(C2DAnimCmdHdr *, float *)
+{
+	/* 0x1d10f0 (release), "CheckTeamStatus": 1, except for a client that is not the session
+	 * master while the net game's m_net_team (+0xa0 (release), UIIsTerrorist's) is 0: then
+	 * the net game's new m_join_collision (+0xb1) is set and the answer is 0. With no net game
+	 * the release also answers 0 and stores 1 at address 0xb1 (`sb v1,177(a0)` with a0 =
+	 * NULL, 0x1d1124 (release)) */
+	CZNetGame* game = theMission.m_pNetGame;
+
+	if (game != NULL && (theNetwork.m_bSessionMaster || game->m_net_team != 0))
+		return true;
+
+	if (game != NULL) /* port: the ELF writes through the NULL net game */
+		game->m_join_collision = true;
+
+	return false;
+}
+
+/* release 0x1d1050: new; guess: the name UIRefreshGameListInfo (new-function-names-2.md row 267) */
+unsigned char UIRefreshGameListInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d1050 (release), "RefreshGameListInfo": the lobby requests the game details of the
+	 * briefing room's games into the command node's list box (CZOnlineLobby::RefreshGameInfo,
+	 * the user's name, row 69); as UIRefreshGameList. Written, untested (online only) */
+	return theLobby.RefreshGameInfo(UiCommandObject(cmd));
+}
+
 /* @socom-skeleton stub GetMenuStack__Fv */
 CMenuStack * GetMenuStack()
 {
@@ -2779,6 +3449,7 @@ CMenuStack * GetMenuStack()
 }
 
 /* @socom-skeleton stub GetUICommandType__FPCc */
+/* release 0x1d0f80: deviating; a NULL name gives 0xa4 (was 0x95), the first id after the longer table */
 /* 0x439540: the UI_COMMAND functions by id (id, name, function), ended by id 0 */
 struct UI_COMMAND_ENTRY
 {
@@ -2787,6 +3458,7 @@ struct UI_COMMAND_ENTRY
 	unsigned char (*func)(C2DAnimCmdHdr*, float*);
 };
 
+/* release 0x44a2b0: deviating; 162 commands (was 147): FadeAllSounds 0x8f after StopAllSounds, so the later ids one higher (SysPostInit 0x90 .. InvitePlayerToClanWithArg 0x94), PlayMPEGNoFade 0x95 before VagStreaming 0x96, then BackgroundMPEG 0x97 .. CheckTeamStatus 0xa3 (the new commands) */
 UI_COMMAND_ENTRY UICommandTable[] =
 {
 	{ 0x01, "SetMission", UISetMission },
@@ -2930,21 +3602,37 @@ UI_COMMAND_ENTRY UICommandTable[] =
 	{ 0x8c, "SwitchProgressiveVideo", UISwitchProgressiveVideo },
 	{ 0x8d, "CheckVideoMode", UICheckVideoMode },
 	{ 0x8e, "StopAllSounds", UIStopAllSounds },
-	{ 0x8f, "SysPostInit", UISysPostInit },
-	{ 0x90, "HasClanInvitations", UIHasClanInvitations },
-	{ 0x91, "SysLoadIRX", UISysLoadIRX },
-	{ 0x92, "FlushMenuHistory", UIFlushMenuHistory },
-	{ 0x93, "InvitePlayerToClanWithArg", UIInvitePlayerToClanWithArg },
-	{ 0x94, "VagStreaming", UIVagStreaming },
+	{ 0x8f, "FadeAllSounds", UIFadeAllSounds }, /* release: new */
+	{ 0x90, "SysPostInit", UISysPostInit }, /* release: ids 0x90 .. 0x94 were 0x8f .. 0x93 */
+	{ 0x91, "HasClanInvitations", UIHasClanInvitations },
+	{ 0x92, "SysLoadIRX", UISysLoadIRX },
+	{ 0x93, "FlushMenuHistory", UIFlushMenuHistory },
+	{ 0x94, "InvitePlayerToClanWithArg", UIInvitePlayerToClanWithArg },
+	{ 0x95, "PlayMPEGNoFade", UIPlayMPEGNoFade }, /* release: new */
+	{ 0x96, "VagStreaming", UIVagStreaming }, /* release: was 0x94 */
+	{ 0x97, "BackgroundMPEG", UIBackgroundMPEG }, /* release: new, 0x97 .. 0xa3 */
+	{ 0x98, "AutoAim", UIAutoAim },
+	{ 0x99, "GetClanMessages", UIGetClanMessages },
+	{ 0x9a, "PruneUIVarSpaces", UIPruneUIVarSpaces },
+	{ 0x9b, "GetUsagePolicy", UIGetUsagePolicy },
+	{ 0x9c, "MC_Changed", UIMC_Changed },
+	{ 0x9d, "DoAllSelCharsHaveWeapon", OnDoAllSelCharsHaveWeapon },
+	{ 0x9e, "ChooseDefaultEquipmentOnly", OnChooseDefaultEquipmentOnly },
+	{ 0x9f, "RefreshGameListInfo", UIRefreshGameListInfo },
+	{ 0xa0, "ClearUIVar", UIClearUIVar },
+	{ 0xa1, "UpdateMpFinalStatsUiVars", OnUpdateMpFinalStatsUiVars },
+	{ 0xa2, "CleanupMissionMemory", OnCleanupMissionMemory },
+	{ 0xa3, "CheckTeamStatus", UICheckTeamStatus },
 	{ 0, NULL, NULL }
 };
 
 int GetUICommandType(const char *name)
 {
 	/* 0x1d0710: a UI_COMMAND function's id by name (case-insensitive); NULL gives 0x95,
-	 * the first id after the table, where the 2D objects' own command types start */
+	 * the first id after the table, where the 2D objects' own command types start.
+	 * release: 0xa4 (`li v0,164`, 0x1d0fa0 (release)), after the longer table */
 	if (name == NULL)
-		return 0x95;
+		return 0xa4;
 
 	if (*name == '\0')
 		return 0;
@@ -2959,6 +3647,7 @@ int GetUICommandType(const char *name)
 }
 
 /* @socom-skeleton stub zAnimLoadUIMenu__FP5_zrdr */
+/* release 0x1d0d20: deviating; line tag 4724 (was 4287); the inline GetUICommandType's 0xa4 for NULL; zdb::CVisual's Get2DVisual and C2D's ParseZAnimCmd slots (+0x1c, +0x50 (release); zVisual's / zUI's tables) */
 _zanim_cmd_hdr * zAnimLoadUIMenu(_zrdr *reader)
 {
 	/* 0x1d04b0 (text path): UI_COMMAND - NODE: a node whose 2D object parses its own command
@@ -3002,7 +3691,7 @@ _zanim_cmd_hdr * zAnimLoadUIMenu(_zrdr *reader)
 	if (cmd != NULL)
 		return &cmd->header;
 
-	cmd = static_cast<C2DAnimCmdHdr*>(_calloc(1, 8, "zanim_menu.cpp", 4287));
+	cmd = static_cast<C2DAnimCmdHdr*>(_calloc(1, 8, "zanim_menu.cpp", 4724)); /* release: line 4724 (0x1d0e2c (release)); the prototype's 4287 */
 	cmd->header.timeless = true;
 	cmd->header.data_size = 8;
 	cmd->node_ref_index = node_ref;
@@ -3020,12 +3709,13 @@ _zanim_cmd_hdr * zAnimLoadUIMenu(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimLoadUIAppMenu__FP5_zrdr */
+/* release 0x1d0ba0: deviating; line tag 4754 (was 4317); the inline GetUICommandType's 0xa4 for NULL */
 _zanim_cmd_hdr * zAnimLoadUIAppMenu(_zrdr *reader)
 {
 	/* 0x1d0330 (text path): UI_APP_COMMAND - an 8-byte timeless record: +0x4 the TYPE's
 	 * UICommandTable id, +0x5 the ARGUMENT's name index (no node). Its tick does nothing
 	 * (0x1d0130). Written, untested (no retail data takes the text path). */
-	_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, 8, "zanim_menu.cpp", 4317));
+	_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, 8, "zanim_menu.cpp", 4754)); /* release: line 4754 (0x1d0bcc (release)); the prototype's 4317 */
 	u8* bytes = reinterpret_cast<u8*>(cmd);
 	cmd->timeless = true;
 	cmd->data_size = 8;
@@ -3043,6 +3733,7 @@ _zanim_cmd_hdr * zAnimLoadUIAppMenu(_zrdr *reader)
 }
 
 /* @socom-skeleton stub zAnimUIMenuTick__FP14_zanim_cmd_hdrPf */
+/* release 0x1d09b0: deviating; source unchanged; zdb::CVisual's Get2DVisual (+0x1c, was +0x20) and C2D's TickZAnimCmd (+0x54, was +0x50) slots (zVisual's / zUI's tables), UICommandTable 0x44a2b0 (release) */
 bool zAnimUIMenuTick(_zanim_cmd_hdr *header, float *dT)
 {
 	/* 0x1d0140: a command for a node's 2D object goes to its TickZAnimCmd; else the UI
@@ -3097,7 +3788,7 @@ bool zAnimUIMenuTick(_zanim_cmd_hdr *header, float *dT)
 #endif
 
 	/* port: the ELF reads UICommandTable[id] past the table's end for the objects' own command
-	 * types (0x95 on, a command whose node has no 2D object); the port tests the index first */
+	 * types (0xa4 on in the release, 0x95 on in the prototype; a command whose node has no 2D object); the port tests the index first */
 	if (id < sizeof(UICommandTable) / sizeof(UICommandTable[0]) && UICommandTable[id].id == id)
 	{
 		if (UICommandTable[id].func != NULL)
@@ -3123,6 +3814,7 @@ bool zAnimUIAppMenuTick(_zanim_cmd_hdr *, float *)
 }
 
 /* @socom-skeleton stub Advance__Q224@unnamed@zanim_menu_cpp@17CSelectedCharsItrFv */
+/* release 0x1d0900: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d094c (release)) */
 namespace {
 void CSelectedCharsItr::Advance()
 {

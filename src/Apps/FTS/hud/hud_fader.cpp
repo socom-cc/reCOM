@@ -28,6 +28,7 @@
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__6CFaderFv */
+/* release 0x405090: deviating; source unchanged; SetTrans one slot further; the CFader table 0x48c3f0 (release) one slot larger */
 CFader::CFader()
 {
 	/* 0x403710: an untextured black full-screen bitmap, opaque, off */
@@ -107,6 +108,7 @@ void CFader::SetMinBrightness(float brightness)
 }
 
 /* @socom-skeleton stub SetBrightness__6CFaderFf */
+/* release 0x404e70: deviating; source unchanged; SetTrans one slot further */
 void CFader::SetBrightness(float brightness)
 {
 	/* 0x4034f0: clamped to [minimum, 1]; the black bitmap's alpha is the darkness */
@@ -240,6 +242,7 @@ void CFlashFX::Tick(float dT)
 }
 
 /* @socom-skeleton stub Tick__14CFlashFXVectorFf */
+/* release 0x404aa0: deviating; source unchanged; the flashes' Tick one slot further (C2D's new slot) */
 void CFlashFXVector::Tick(float dT)
 {
 	/* 0x403120: every flash's virtual Tick */

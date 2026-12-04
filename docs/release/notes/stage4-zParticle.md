@@ -121,7 +121,7 @@ Names brought to the user's decisions on 2026-12-04 (rows 75, 76): `SetBBox` is 
   declares the release's 3 slots (`int OnWeaponHit`, `int OnAction`, the new `bool IsAlive()`,
   guess: the name), so CParticleEx's table follows; the wind is +0x4e4 (release) by name.
 - zAnim: the fade / distance squaring above, done compile-and-behaviour-only; its own pass
-  should mark it.
+  should mark it. Done (zAnim part B, 2026-12-04: the marks are in place).
 - zSeal (`seal_kit.cpp`, CZKit): the calls of `Particle::SetLensTint` from
   CZKit::Apply_LensEffects (twice) and CZKit::Init.
 

@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6324 | 2918 | 45 | 573 | 419 | 1257392 | 1708048 | 23996 | 132396 | 83848 |
 | authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
-| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 445 | 235 | 690728 | 1547656 | 0 | 108252 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 446 | 235 | 690728 | 1547656 | 0 | 108620 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
@@ -97,7 +97,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 451 | 746 | 0 | 164 | 44 | 87464 | 520508 | 0 | 47020 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
-| Apps/FTS/hud | 141 | 224 | 0 | 24 | 8 | 21276 | 163064 | 0 | 9900 | 10200 |
+| Apps/FTS/hud | 141 | 224 | 0 | 25 | 8 | 21276 | 163064 | 0 | 10268 | 10200 |
 | gamez/zUI | 308 | 197 | 0 | 25 | 6 | 59952 | 117644 | 0 | 6824 | 776 |
 | gamez/zFTS | 186 | 171 | 0 | 37 | 5 | 21988 | 76460 | 0 | 5684 | 376 |
 | gamez/zNetwork | 156 | 138 | 0 | 13 | 89 | 23080 | 56576 | 0 | 2524 | 21628 |
@@ -125,7 +125,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 8728 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 8360 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
 | gamez/zMath | 37 | 15 | 0 | 0 | 1 | 6044 | 6004 | 0 | 0 | 312 |
@@ -348,7 +348,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 441 rows.
+deviating). 482 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -793,6 +793,47 @@ deviating). 441 rows.
 | 0x34fe20 | new | CZNetVoice constructor: sets theVoice's channel 1, net down, the flags +0xc..+0x18 and +0x1a (as the prototype's inline __sinit_zNetVoice.cpp 0x46ec50, plus +0x1a); only caller __sinit_zNetVoice.cpp 0x4863a4 (tail call with theVoice); directly after CZNetVoice::Init 0x34fb50 | socom-release-stage4-check-k25 | 2026-12-04 | src/gamez/zNetwork/zNetVoice.cpp |
 | 0x3bef30 | new | CWrapSpec's copy constructor (compiler-made), out of line: CDlgObjSpec part (CUIVariableSpec through 0x3bd8b0), CTextSpec part inline (__vt__9CTextSpec 0x3bef9c, +0x8..+0x24 with byte +0x12), then __vt__9CWrapSpec 0x48ba20 (0x3bf018) and +0x24..+0x58 (88 bytes); only caller CScrollSpec::Copy 0x3beef8 (new 92, then only __vt__11CScrollSpec and +0x58); replaces the coordinator's row of 2026-11-29, which paired it with the prototype's CTextSpec copy constructor | socom-release-stage4-check-k27 | 2026-12-04 | src/gamez/zUI/zui_cleanup.cpp |
 | removed | 0x3a0520 | CTextSpec(CTextSpec &) inlined: no out-of-line CTextSpec copy in the release; every other __vt__9CTextSpec store is in a CTextSpec-family Copy (0x3b2d1c, 0x3b793c, 0x3be554, 0x3bf220, 0x3bf474, 0x3bf61c), a destructor or a reader constructor, and the one in 0x3bef30 is overwritten by __vt__9CWrapSpec | socom-release-stage4-check-k27 | 2026-12-04 | - |
+| 0x3d6e70 | new | only caller CHUD::Tick 0x3d99a4; CHUD's m_timertext/m_timerbackground, hud_main.cpp's tempstr$3048 0x578100 and guarded statics 0x48e908/0x48e90c in hud_main.cpp's .sbss run; first function of the hud_main.cpp run (after the Sid* library, before DoRangeText 0x3d6fe0); name guess UpdateClockText (sheet row 233) | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_main.cpp |
+| 0x3d79c0 | new | callers ZoomIn 0x3d8100, ZoomOut 0x3d84b0; its .data buffer 0x44c330 just before hud_actionbitmap's tempstr$2631 | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_main.cpp |
+| 0x3dcf50 | new | reads/writes the valve 0x48e8f0 that hudInit 0x3dd254 sets; inside the hud_main.cpp run | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_main.cpp |
+| 0x3dcfc0 | new | the same valve; inside the hud_main.cpp run | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_main.cpp |
+| 0x3e5c60 | new | only caller TickFullScreenMap 0x3e4500 (CIRCLE); CZNewHudMap members | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_newhudmap.cpp |
+| 0x3e66b0 | new | only caller InitMap 0x3e5bfc; uses g_strNorthIndN[1..8], 0x57bbf0 and the .rodata table 0x47c430 of the hud_newhudmap.cpp run | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_newhudmap.cpp |
+| 0x3e72e0 | new | __arraydtor of the 9 CPlainBmp at 0x57bbf0, registered by __sinit_hud_newhudmap 0x487274 | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_newhudmap.cpp |
+| 0x3e7300 | new | __arraydtor of the 9 C2DString g_strNorthIndN, registered by __sinit_hud_newhudmap 0x487238 | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_newhudmap.cpp |
+| 0x3eacc0 | new | empty; only call at the end of 0x3e5c60 (0x3e5e3c); the user's name, row 241 | socom-release-stage4-check-k29 | 2026-12-04 | src/Apps/FTS/hud/hud_linemap.cpp |
+| 0x1d1050 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x9f "RefreshGameListInfo" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d10f0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0xa3 "CheckTeamStatus" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d1840 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x8f "FadeAllSounds" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d21d0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0xa0 "ClearUIVar" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d2450 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x9a "PruneUIVarSpaces" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d2ab0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x99 "GetClanMessages" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d2ae0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x9b "GetUsagePolicy" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d2d20 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x97 "BackgroundMPEG" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d2e00 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x98 "AutoAim" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d32d0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x95 "PlayMPEGNoFade" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d36b0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x9c "MC_Changed" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d69c0 | new | CWrappedText constructor out of line; callers GetPopUp 0x1d6868 and 0x3bee6c | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d7490 | new | UICommandTable 0x44a2b0 (release): the handler of command 0xa1 "UpdateMpFinalStatsUiVars" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d7a30 | new | only caller OnListSavedGames 0x1d7964 | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d7db0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x9d "DoAllSelCharsHaveWeapon" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d80b0 | new | callers 0x1d7e5c, 0x1d7edc (inside 0x1d7db0) | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d8170 | new | caller 0x1d7e1c (inside 0x1d7db0) | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d82b0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0xa2 "CleanupMissionMemory" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d82d0 | new | UICommandTable 0x44a2b0 (release): the handler of command 0x9e "ChooseDefaultEquipmentOnly" | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d91e0 | new | compiler-made vector insert; caller 0x1d7e90 | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x1d95b0 | new | caller 0x1d953c | socom-release-stage4-check-k31 | 2026-12-04 | src/gamez/zAnim/zanim_menu.cpp |
+| 0x4201f0 | new | CHudPopups::Draw: slot +0xc of the new table 0x48c510 (RTTI @unnamed@hud_scorepopup_cpp@::CHudPopups); reads this unit's popup statics 0x48eb58, 0x58b630, 0x58d760; between CScorePopup::Draw 0x420030 and SetupBackgroundBox 0x420280 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x4206b0 | new | callers 0x420b30, 0x420c20, 0x421290 and hudTickScorePopup 0x421128; writes the unit's popup state 0x48eb58..0x48eb68 and box 0x58b630 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x420b30 | new | caller CZNewHudMap::SwitchToCompassMap 0x3e4b64; walks the unit's vector 0x58d7c0 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x420c20 | new | caller HUDTriggerPopupTick 0x1fbe68; walks the unit's vector 0x58d7a0 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x4211b0 | new | callers CHUD::Init, CHUD::ReInit_Init; clears the shown flags in 0x58d7a0, 0x58d7c0, 0x58d7e0 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x421290 | new | caller CActionTxtrMachine::Open 0x3f7f1c..; walks the unit's vector 0x58d780 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x4213c0 | new | caller hudInit 0x3dd198; writes 0x48d118..0x48d124, 0x48eb64, 0x48eb78..0x48eb80 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x421550 | new | caller CCoreState::Tick 0x17c5e0; guarded static 0x58d830 (table 0x48c510) registered with 0x4215c0 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x4215c0 | new | slot +0x8 of 0x48c510; registered by 0x421550 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x421620 | new | caller hudInit 0x3dd208; appends to the unit's vectors 0x58d780, 0x58d7a0, 0x58d7c0, 0x58d7e0 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x421fc0 | new | vector end() instance; only callers hudReadHelpPopup 0x4217f8, 0x421f10; directly after it | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
 
 ## Unsure pairs
 

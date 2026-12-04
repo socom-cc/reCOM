@@ -90,47 +90,49 @@ static CSTable MultiplayerMsgStrings;
 std::vector<nav_package> navpoint_vec;
 
 /* @socom-skeleton stub InitHUD_Compass__10MapCompassFPQ23zdb6CWorld */
+/* release 0x3ec5e0: deviating; 34 anchor types: the new type 8 is ABLE ("ret_able.tif" 0x47cad8, the colour 32,62,62), BRAVO moves to 9, the nav points to 10..33 (green from 10); every anchor and arrow icon gets the UVs -0.01, -0.01, 1.02, 1.02 (C2DBitmapPoly::SetUV, 0x3ecadc, 0x3ecb5c (release)) */
 void MapCompass::InitHUD_Compass(zdb::CWorld *)
 {
 	/* 0x3cc220: the anchor icons per anchor type (0 triangle, 1 bomb, 2/3 base,
 	 * 4 hostage, 5 extraction, 6/7 objective, 8 bravo, 9-32 nav 1-24) and their colours
 	 * (9-32 green 32,62,32); every anchor and arrow slot takes the type-0 icon and size,
 	 * and with a texture both become children of m_anchor_head (arrows coloured as 0) */
-	static const char* const images[33] =
+	static const char* const images[34] =
 	{
 		"ret_triangle.tif", "ret_bomb.tif", "ret_base.tif", "ret_base.tif", "ret_hostage.tif",
-		"ret_extraction.tif", "ret_objective.tif", "ret_objective.tif", "ret_bravo.tif",
+		"ret_extraction.tif", "ret_objective.tif", "ret_objective.tif", "ret_able.tif" /* release: new */, "ret_bravo.tif",
 		"ret_nav_01.tif", "ret_nav_02.tif", "ret_nav_03.tif", "ret_nav_04.tif", "ret_nav_05.tif",
 		"ret_nav_06.tif", "ret_nav_07.tif", "ret_nav_08.tif", "ret_nav_09.tif", "ret_nav_10.tif",
 		"ret_nav_11.tif", "ret_nav_12.tif", "ret_nav_13.tif", "ret_nav_14.tif", "ret_nav_15.tif",
 		"ret_nav_16.tif", "ret_nav_17.tif", "ret_nav_18.tif", "ret_nav_19.tif", "ret_nav_20.tif",
 		"ret_nav_21.tif", "ret_nav_22.tif", "ret_nav_23.tif", "ret_nav_24.tif",
 	};
-	static const f32 colours[9][3] =
+	static const f32 colours[10][3] =
 	{
 		{ 86.0f, 63.0f, 27.0f }, { 62.0f, 62.0f, 32.0f }, { 40.0f, 62.0f, 36.0f },
 		{ 62.0f, 37.0f, 36.0f }, { 62.0f, 49.0f, 36.0f }, { 36.0f, 40.0f, 62.0f },
-		{ 76.0f, 70.0f, 32.0f }, { 70.0f, 76.0f, 76.0f }, { 32.0f, 62.0f, 62.0f },
+		{ 76.0f, 70.0f, 32.0f }, { 70.0f, 76.0f, 76.0f }, { 32.0f, 62.0f, 62.0f } /* release: ABLE */,
+		{ 32.0f, 62.0f, 62.0f },
 	};
 
-	for (int i = 0; i < 33; i++)
+	for (int i = 0; i < 34; i++)
 		m_anchor_img[i] = zdb::CAssetMgr::m_assets.GetTexHandle(images[i]);
 
-	for (int i = 0; i < 9; i++)
+	for (int i = 0; i < 10; i++)
 	{
 		m_anchor_clr[i].x = colours[i][0];
 		m_anchor_clr[i].y = colours[i][1];
 		m_anchor_clr[i].z = colours[i][2];
 	}
 
-	for (int i = 9; i < 33; i++)
+	for (int i = 10; i < 34; i++)
 	{
 		m_anchor_clr[i].x = 32.0f;
 		m_anchor_clr[i].y = 62.0f;
 		m_anchor_clr[i].z = 32.0f;
 	}
 
-	for (u32 i = 0; i < 33; i++)
+	for (u32 i = 0; i < 34; i++)
 	{
 		CHudCompassAnchor& anchor = m_compass_anchors[i];
 		CHudCompassAnchor& arrow = m_compass_arrows[i];
@@ -143,6 +145,7 @@ void MapCompass::InitHUD_Compass(zdb::CWorld *)
 			anchor.m_height = (f32)anchor.m_texture->m_height;
 		}
 
+		anchor.m_icon.SetUV(-0.01f, -0.01f, 1.02f, 1.02f); /* release: new */
 		arrow.m_texture = m_anchor_img[0] != NULL ? m_anchor_img[0]->m_texture : NULL;
 
 		if (arrow.m_texture != NULL)
@@ -150,6 +153,8 @@ void MapCompass::InitHUD_Compass(zdb::CWorld *)
 			arrow.m_width = (f32)arrow.m_texture->m_width;
 			arrow.m_height = (f32)arrow.m_texture->m_height;
 		}
+
+		arrow.m_icon.SetUV(-0.01f, -0.01f, 1.02f, 1.02f); /* release: new */
 
 		zdb::CTexture* texture = anchor.m_texture;
 
@@ -165,6 +170,7 @@ void MapCompass::InitHUD_Compass(zdb::CWorld *)
 }
 
 /* @socom-skeleton stub __ct__10MapCompassFv */
+/* release 0x3ec3c0: deviating; source unchanged; 34 anchors and arrows built (were 33), the members after the arrays moved */
 MapCompass::MapCompass()
 {
 	/* 0x3cc000: the members construct; then room for 48 nav packages in navpoint_vec */
@@ -182,6 +188,7 @@ MapCompass::MapCompass()
 }
 
 /* @socom-skeleton stub __dt__10MapCompassFv */
+/* release 0x3ec140: deviating; source unchanged; 34 anchors and arrows destroyed, the members moved */
 MapCompass::~MapCompass()
 {
 	/* 0x3cbd80: the nav packages' storage released (cleared, then swapped with an empty
@@ -198,6 +205,7 @@ void MapCompass::SetScale(float scale)
 }
 
 /* @socom-skeleton stub On__10MapCompassFv */
+/* release 0x3ec0f0: deviating; source unchanged; m_poly and m_anchor_head 16 bytes further */
 void MapCompass::On()
 {
 	/* 0x3cbd30 */
@@ -206,6 +214,7 @@ void MapCompass::On()
 }
 
 /* @socom-skeleton stub Off__10MapCompassFv */
+/* release 0x3ec0b0: deviating; source unchanged; m_poly and m_anchor_head 16 bytes further */
 void MapCompass::Off()
 {
 	/* 0x3cbcf0 */
@@ -214,6 +223,7 @@ void MapCompass::Off()
 }
 
 /* @socom-skeleton stub SetPos__10MapCompassFffff */
+/* release 0x3ec020: deviating; source unchanged; the members after the anchor arrays 16 bytes further */
 void MapCompass::SetPos(float topx, float topy, float botx, float boty)
 {
 	/* 0x3cbc60: the compass quad over the rectangle, its height scaled about the centre */
@@ -230,6 +240,7 @@ void MapCompass::SetPos(float topx, float topy, float botx, float boty)
 }
 
 /* @socom-skeleton stub SetTexture__10MapCompassFPQ23zdb8CTexture */
+/* release 0x3ebfe0: deviating; source unchanged; m_tex_width / m_tex_height 16 bytes further */
 void MapCompass::SetTexture(zdb::CTexture *texture)
 {
 	/* 0x3cbc20 */
@@ -239,6 +250,7 @@ void MapCompass::SetTexture(zdb::CTexture *texture)
 }
 
 /* @socom-skeleton stub SetTrans__10MapCompassFf */
+/* release 0x3ebfc0: deviating; source unchanged; m_poly 16 bytes further, its SetTrans one slot further */
 void MapCompass::SetTrans(float trans)
 {
 	/* 0x3cbc00: tail call to the quad's virtual SetTrans */
@@ -246,6 +258,7 @@ void MapCompass::SetTrans(float trans)
 }
 
 /* @socom-skeleton stub Draw__10MapCompassFPQ23zdb7CCamera */
+/* release 0x3ebf50: deviating; source unchanged; m_poly and m_anchor_head 16 bytes further */
 void MapCompass::Draw(zdb::CCamera *camera)
 {
 	/* 0x3cbb90: with the HUD on, the compass quad then the anchors (virtual Draw) */
@@ -257,6 +270,7 @@ void MapCompass::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub Tick__10MapCompassFP10CZSealBody */
+/* release 0x3eb4c0: deviating; 34 anchors and types (ABLE 8, BRAVO 9, nav points 10..33: the nav and dim tests start at 10, ABLE and BRAVO are never hidden by distance); a disabled anchor (m_enabled clear) is switched off and skipped like a NULL one; a far nav point (10..33) keeps its arrow (no skip after the distance test); an anchor with its own current colour takes it (CCompassAnchor's new 0x252a10 (release), zSeal: the call waits; the type colour meanwhile) */
 void MapCompass::Tick(CZSealBody *seal)
 {
 	/* 0x3cb160: the compass quad turns with the seal's heading (its node's z axis on the
@@ -317,7 +331,7 @@ void MapCompass::Tick(CZSealBody *seal)
 	CAiMapLoc loc = seal->m_mapLocValid;
 	navpoint_vec.clear();
 
-	for (u32 i = 0; i < 33; i++)
+	for (u32 i = 0; i < 34; i++) /* release: 34 */
 	{
 		C2DBitmapPoly* icon = &m_compass_anchors[i].m_icon;
 		C2DBitmapPoly* arrow = &m_compass_arrows[i].m_icon;
@@ -331,7 +345,7 @@ void MapCompass::Tick(CZSealBody *seal)
 
 		CCompassAnchor* anchor = CZSealBody::m_compass[i];
 
-		if (anchor == NULL)
+		if (anchor == NULL || !anchor->m_enabled) /* release: a disabled anchor too (0x3eb6e8 (release)) */
 		{
 			icon->Off();
 			arrow->Off();
@@ -341,7 +355,7 @@ void MapCompass::Tick(CZSealBody *seal)
 		u32 type = anchor->m_type;
 		nav_package* nav = NULL;
 
-		if (type > 8 && type < 33 && anchor->m_aiMapLoc != NULL)
+		if (type > 9 && type < 34 && anchor->m_aiMapLoc != NULL) /* release: 10..33 */
 		{
 			const CAiMapLoc& at = *anchor->m_aiMapLoc;
 			nav_package package;
@@ -358,7 +372,7 @@ void MapCompass::Tick(CZSealBody *seal)
 			nav = &navpoint_vec.back();
 		}
 
-		if (type == 0 || type > 8)
+		if (type == 0 || type > 9) /* release: 9 */
 			icon->SetTrans(g_anchor_fademax);
 		else
 			icon->SetTrans(g_anchor_trans);
@@ -372,11 +386,15 @@ void MapCompass::Tick(CZSealBody *seal)
 		/* the ELF uses Normalize's result (the length before normalising) */
 		f32 dist = d.Normalize();
 
-		if (type != 6 && type != 7 && type != 8 && type != 2 && type != 3 && dist_reject < dist)
+		if (type != 6 && type != 7 && type != 8 && type != 9 && type != 2 && type != 3 && dist_reject < dist) /* release: 9 too */
 		{
 			icon->Off();
 			arrow->Off();
-			continue;
+
+			/* in the release only types outside 10..33 skip (0x3eb96c (release)); a far nav point goes
+			   on to the placement below, whose far branch shows its arrow (the icon stays off) */
+			if (type < 10 || type >= 34)
+				continue;
 		}
 
 		d.x = -d.x;
@@ -389,10 +407,12 @@ void MapCompass::Tick(CZSealBody *seal)
 		heading.Cross(&CPnt3D::unit_y, &side, false);
 		f32 sine = sinf(angle * (d.z * side.z + d.x * side.x + d.y * side.y < 0.0f ? -1.0f : 1.0f));
 		PNT2D p = center_pt;
-		u32 image = type > 32 ? 0 : type;
+		u32 image = type > 33 ? 0 : type; /* release: 34 types */
 
 		if (m_anchor_img[image] != NULL)
 		{
+			/* in the release: the anchor's own current colour first, when it has one (0x252a10
+			   (release): CCompassAnchor gained a colour list, zSeal; the call waits) */
 			icon->SetColor(m_anchor_clr[image].x, m_anchor_clr[image].y, m_anchor_clr[image].z);
 			icon->Load(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, m_anchor_img[image]->m_texture);
 		}

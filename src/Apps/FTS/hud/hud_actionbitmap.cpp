@@ -117,13 +117,15 @@ static float ACTIONICON_HEIGHT = 50.0f;
 static float TEXT_SCALAR = 1.4600000381469727f;
 
 /* @socom-skeleton stub BOMBTIMER_BKGRD_POSX1 */
-static float BOMBTIMER_BKGRD_POSX1 = 580.0f;
+/* release 0x48d0e4: deviating; 585 (was 580): the bomb timer bar 5 further right (its image left edge and width follow through __sinit_hud_actionbitmap.cpp, an exact pair) */
+static float BOMBTIMER_BKGRD_POSX1 = 585.0f;
 
 /* @socom-skeleton stub BOMBTIMER_BKGRD_POSY1 */
 static float BOMBTIMER_BKGRD_POSY1 = 345.0f;
 
 /* @socom-skeleton stub BOMBTIMER_BKGRD_POSX2 */
-static float BOMBTIMER_BKGRD_POSX2 = 630.0f;
+/* release 0x48d0ec: deviating; 635 (was 630) */
+static float BOMBTIMER_BKGRD_POSX2 = 635.0f;
 
 /* @socom-skeleton stub BOMBTIMER_BKGRD_POSY2 */
 static float BOMBTIMER_BKGRD_POSY2 = 360.0f;
@@ -182,12 +184,14 @@ CActionTxtr::CActionTxtr() : m_texhandle(NULL), m_action_id(0)
 static CActionTxtr ActionTxtrPool[18];
 
 /* @socom-skeleton stub ActionTxtrMachine_HUD */
+/* release 0x57de20: deviating; source unchanged; m_action_string 140 bytes (its members 4 further); the later members in place (the 4 bytes of padding after the prototype's 136-byte string), 1152 bytes */
 static CActionTxtrMachine ActionTxtrMachine_HUD;
 
 /* @socom-skeleton stub color_canvas */
 static CPnt3D color_canvas;
 
 /* @socom-skeleton stub Add__18CActionTxtrMachineFP11CActionTxtr */
+/* release 0x3f8c70: deviating; source unchanged; SetTrans one slot further */
 unsigned int CActionTxtrMachine::Add(CActionTxtr *txtr)
 {
 	/* 0x3d8070 (Open): an action on the list. The cancel entry (0) marks selection bit 0. The
@@ -231,6 +235,7 @@ unsigned int CActionTxtrMachine::Add(CActionTxtr *txtr)
 }
 
 /* @socom-skeleton stub UpdateDriverPickup__18CActionTxtrMachineFv */
+/* release 0x3f8b40: deviating; source unchanged; CPickup's members 4 further (m_node +4, m_data +8, m_type +12; zEntity) */
 unsigned char CActionTxtrMachine::UpdateDriverPickup()
 {
 	/* 0x3d7f40: the first entry a pickup (4 primary, 5 secondary): the driver's current
@@ -277,6 +282,7 @@ unsigned char CActionTxtrMachine::UpdateDriverPickup()
 }
 
 /* @socom-skeleton stub SpecializeActionString__18CActionTxtrMachineFv */
+/* release 0x3f87a0: deviating; with no dropped bomb in the world (planting) the bomb timer bar shows 5 less the time (0x3f88d4 (release)); BOMBTIMER_SCALAR (0x475554) is 0x48d0f8 (release), a deviating data pair (its map row reaches past it); cvt.w.s inline (compiler) */
 void CActionTxtrMachine::SpecializeActionString()
 {
 	/* @socom-skeleton stub tempstr$2631 */
@@ -284,8 +290,9 @@ void CActionTxtrMachine::SpecializeActionString()
 
 	/* 0x3d7b90 (Render_ver_2): the first entry's text centred on posWeaponTakenStr. An MP
 	 * bomb entry (7): with the bomb timer available and engaged the timer bar (its width the
-	 * remaining time); else the bar fades out and the text is BOMB DEFUSAL (a dropped bomb in
-	 * the world) or DEMOLITION. A pickup (4, 5) shows "<name> <pickup>", nothing without the
+	 * remaining time; the release shows 5 less it while planting, with no dropped bomb in the
+	 * world); else the bar fades out and the text is BOMB DEFUSAL (a dropped bomb in the
+	 * world) or DEMOLITION. A pickup (4, 5) shows "<name> <pickup>", nothing without the
 	 * pickup's node. */
 	CActionTxtr *first = (*this)[0];
 	u32 id = first->m_action_id;
@@ -300,6 +307,9 @@ void CActionTxtrMachine::SpecializeActionString()
 
 			if (left < 0.0f)
 				left = 0.0f;
+
+			if (CPickup::m_mpbombnode == NULL) /* release: new (0x3f88d4 (release)) */
+				left = 5.0f - left;
 
 			m_timer_BKGRD.On();
 			m_timer_BKGRD.SetTrans(38.4000016f /* 0x4219999a */);
@@ -349,6 +359,7 @@ void CActionTxtrMachine::SpecializeActionString()
 }
 
 /* @socom-skeleton stub TickTransparencyFade__18CActionTxtrMachineFb */
+/* release 0x3f8540: deviating; source unchanged; m_action_string's alpha 4 bytes further, slots one further */
 void CActionTxtrMachine::TickTransparencyFade(bool active)
 {
 	/* 0x3d7930 (HudTick): 400 alpha a second. With actions the text is opaque and the pool
@@ -439,15 +450,19 @@ void CActionTxtrMachine::TickTransparencyFade(bool active)
 }
 
 /* @socom-skeleton stub Open__18CActionTxtrMachineFUi */
+/* release 0x3f7ec0: deviating; the priority order changed: restraint, knife, CQB, MP bomb, then ladder slide, cancel, climb, action, satchel, talk, pickups, drop bomb, body carry, drop body, the orders (0x3f7ef0..0x3f8460 (release)); each entry listed opens its "ActionIcon1stTime" help popup through the new hudHelpPopupActionIcon (0x421290 (release)) with its icon */
 unsigned int CActionTxtrMachine::Open(unsigned int mask)
 {
 	/* 0x3d7380 (HudTick, the available mask changed): the list again from the mask, in this
-	 * priority (unrolled in the ELF): ladder slide, cancel, restraint, knife, CQB, climb,
-	 * action, satchel, talk, pickups, MP bomb, drop bomb, body carry, drop body, the two
-	 * orders. Each listed pool icon turns on and is marked active. Then the driver's pickup
+	 * priority (unrolled in the ELF): restraint, knife, CQB, MP bomb, ladder slide, cancel,
+	 * climb, action, satchel, talk, pickups, drop bomb, body carry, drop body, the two orders
+	 * (the release's order, 0x3f7ef0..0x3f8460 (release); the prototype's was ladder slide,
+	 * cancel, restraint, knife, CQB, climb, action, satchel, talk, pickups, MP bomb, drop
+	 * bomb, ...). The first entry decides the icon shown and MPBomb_TimerAvailable. Each
+	 * listed pool icon turns on and is marked active. Then the driver's pickup
 	 * and its MP bomb timer (available when the first entry is the bomb). v0 = the count.
 	 * ELF quirk kept: m_driver is not NULL-tested. */
-	static const u8 order[17] = { 16, 1, 11, 10, 12, 2, 13, 17, 3, 4, 5, 7, 6, 8, 9, 14, 15 };
+	static const u8 order[17] = { 11, 10, 12, 7, 16, 1, 2, 13, 17, 3, 4, 5, 6, 8, 9, 14, 15 }; /* release: the masks 0x800, 0x400, 0x1000, 0x80, 0x10000, 0x2, 0x4, 0x2000, 0x20000, 0x8 .. 0x8000 (was 16, 1, 11, 10, 12, 2, 13, 17, 3, 4, 5, 7, 6, ...) */
 	u32 count = 0;
 
 	clear();
@@ -463,6 +478,7 @@ unsigned int CActionTxtrMachine::Open(unsigned int mask)
 				Add(txtr);
 				txtr->m_2DBitmap.On();
 				txtr->m_active = 1;
+				hudHelpPopupActionIcon(txtr->m_texhandle); /* release: new (0x3f7f1c.. (release)) */
 			}
 			else
 			{
@@ -489,6 +505,7 @@ unsigned int CActionTxtrMachine::Open(unsigned int mask)
 }
 
 /* @socom-skeleton stub Render_ver_2__18CActionTxtrMachineFR14CZActionBitmap */
+/* release 0x3f7a30: deviating; no night-vision tint (the main icon's 40 / 40 and the side icons' green are gone); the four guarded colours unchanged, exact pairs by construction order (mainicon_normal 0x47d0b8 .. sideicon_nvg 0x47d0e8, guards init$2752 0x48eaf4 .. init$2761 0x48eb00 (release)); cvt.w.s inline (compiler) */
 unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 {
 	/* @socom-skeleton stub mainicon_normal$2751 */
@@ -504,7 +521,8 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 	 * pulsing HUD colour (color_base + color_incr * color_scalar, the scalar sweeping 0..1 at
 	 * color_scalar_rate; green-ish in night vision), fading in to 90 by 28 a tick, and its
 	 * text; the next two entries beside it (right, then left, 12 apart) in the plain HUD
-	 * colour, fading in to 64 by 19; the rest off. v0 = 1 (0 with no list or driver). ELF
+	 * colour, fading in to 64 by 19 (the prototype tinted both in night vision); the rest
+	 * off. v0 = 1 (0 with no list or driver). ELF
 	 * quirks kept: the four icon colours are made and unused; the side icon's transparency is
 	 * read and unused; the bitmap argument is unused. */
 	if (size() == 0)
@@ -523,12 +541,7 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 	color_incr.Scale(color_scalar, &incr);
 	CPnt3D add = incr;
 	add.Add(&color_canvas, &color_canvas);
-
-	if (kit->NVG_Enabled())
-	{
-		color_canvas.x = 40.0f;
-		color_canvas.z = 40.0f;
-	}
+	/* the release: no night-vision tint here (the prototype set x and z to 40, 0x3d705c) */
 
 	if (bFadeColor)
 	{
@@ -593,10 +606,7 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 		txtr->m_2DBitmap.m_fade_limit = 64.0f;
 		txtr->m_2DBitmap.TickFade();
 
-		if (kit->NVG_Enabled())
-			txtr->m_2DBitmap.SetColor(40.0f, color_base.y, 40.0f);
-		else
-			txtr->m_2DBitmap.SetColor(color_base.x, color_base.y, color_base.z);
+		txtr->m_2DBitmap.SetColor(color_base.x, color_base.y, color_base.z); /* release: no night-vision tint (0x3d72c8) */
 
 		txtr->m_2DBitmap.On();
 	}
@@ -605,6 +615,7 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 }
 
 /* @socom-skeleton stub Init__14CZActionBitmapFP4CHUDP7C2DFont */
+/* release 0x3f69f0: deviating; the bomb timer bar in color_base (was the HUD text colour); its background through the moved BOMBTIMER_BKGRD_POSX1 / POSX2; cvt.w.s inline (compiler) */
 void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 {
 	/* 0x3d5e40 (CHUD::Init): off and nearly opaque, with no children but its own: the voice
@@ -701,7 +712,7 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 
 	C2DBitmap *bar = &machine.m_timer_IMAGE;
 	bar->m_hasTexture = false;
-	bar->SetColor(CHUD::m_hud_textcolor.x, CHUD::m_hud_textcolor.y, CHUD::m_hud_textcolor.z);
+	bar->SetColor(color_base.x, color_base.y, color_base.z); /* release: color_base (0x3f7808 (release)) */
 	bar->SetPos((s32)BOMBTIMER_IMAGE_POSX1, (s32)BOMBTIMER_IMAGE_POSY1, (s32)(BOMBTIMER_IMAGE_POSX1 + BOMBTIMER_IMAGE_WIDTH), (s32)BOMBTIMER_IMAGE_POSY2);
 	bar->SetTrans(0.0f);
 	push_back(bar);
@@ -727,13 +738,21 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 }
 
 /* @socom-skeleton stub UnInit__14CZActionBitmapFv */
+/* release 0x3f6970: deviating; then every pool icon transparent and off (0x3f6990.. (release)) */
 void CZActionBitmap::UnInit()
 {
 	/* 0x3d5e30 (tail call) */
 	ActionTxtrMachine_HUD.m_action_string.ClearAndWipe();
+
+	for (u32 i = 0; i < 18; i++) /* release: new */
+	{
+		ActionTxtrPool[i].m_2DBitmap.SetTrans(0.0f);
+		ActionTxtrPool[i].m_2DBitmap.Off();
+	}
 }
 
 /* @socom-skeleton stub HudTick__14CZActionBitmapF10MENU_STATE */
+/* release 0x3f63a0: deviating; the text and the bomb bar no longer green in night vision (the text in the HUD colour, the bar in color_base); while the voice recognizer listens every pool icon is made transparent and off after Open(0) */
 void CZActionBitmap::HudTick(MENU_STATE state)
 {
 	/* 0x3d5870 (CHUD::Tick): with the HUD on and the full-screen map off. Off (and the
@@ -768,20 +787,11 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 
 	if (kit != NULL)
 	{
-		if (kit->NVG_Enabled())
-		{
-			machine.m_action_string.m_color.x = 0.0f;
-			machine.m_action_string.m_color.y = 127.0f;
-			machine.m_action_string.m_color.z = 0.0f;
-			machine.m_timer_IMAGE.SetColor(0.0f, 127.0f, 0.0f);
-		}
-		else
-		{
-			machine.m_action_string.m_color.x = CHUD::m_hud_textcolor.x;
-			machine.m_action_string.m_color.y = CHUD::m_hud_textcolor.y;
-			machine.m_action_string.m_color.z = CHUD::m_hud_textcolor.z;
-			machine.m_timer_IMAGE.SetColor(CHUD::m_hud_textcolor.x, CHUD::m_hud_textcolor.y, CHUD::m_hud_textcolor.z);
-		}
+		/* the release: no night-vision green (0x3d5958); the bar in color_base (0x3f64d4 (release)) */
+		machine.m_action_string.m_color.x = CHUD::m_hud_textcolor.x;
+		machine.m_action_string.m_color.y = CHUD::m_hud_textcolor.y;
+		machine.m_action_string.m_color.z = CHUD::m_hud_textcolor.z;
+		machine.m_timer_IMAGE.SetColor(color_base.x, color_base.y, color_base.z);
 	}
 
 	if (recoIsRecognizing() && (u8)state == 2)
@@ -799,6 +809,13 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 		machine.m_reco_speechmeter[1].SetPos(332, 400, 329, top);
 		owner->ActionAvailableMask(0, false);
 		machine.Open(0);
+
+		for (u32 i = 0; i < 18; i++) /* release: new (0x3f6604.. (release)) */
+		{
+			ActionTxtrPool[i].m_2DBitmap.SetTrans(0.0f);
+			ActionTxtrPool[i].m_2DBitmap.Off();
+		}
+
 		return;
 	}
 
@@ -861,6 +878,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 }
 
 /* @socom-skeleton stub Init__19CZStaticRadioBitmapFP4CHUD */
+/* release 0x3f62a0: deviating; source unchanged; SetTrans one slot further */
 void CZStaticRadioBitmap::Init(CHUD *parent)
 {
 	/* 0x3d5770: off and clear, fading in up to 64 by 2 a tick, in the HUD colour; the
@@ -880,6 +898,7 @@ void CZStaticRadioBitmap::Init(CHUD *parent)
 }
 
 /* @socom-skeleton stub HudTick__19CZStaticRadioBitmapF10MENU_STATE */
+/* release 0x3f6110: deviating; the channel masked with 7: channel 5 shows the radio-off icon, 3 the dead-zone icon (was the unreachable 4); theVoice's members further on (zNetwork) */
 void CZStaticRadioBitmap::HudTick(MENU_STATE)
 {
 	/* 0x3d55f0: network games only (with the HUD on and the compass map) */
@@ -887,26 +906,27 @@ void CZStaticRadioBitmap::HudTick(MENU_STATE)
 		return;
 
 	/* 0x3d5644 (multiplayer, untested): the voice channel's icon (radio off, team, defense,
-	 * offense) 32 x 32 at the net game's static radio location, fading in; off without a net
-	 * game or an icon. ELF quirk: the channel is masked with 3 and then compared with 4, so the
-	 * dead-zone icon is never chosen. */
+	 * offense, dead zone) 32 x 32 at the net game's static radio location, fading in; off
+	 * without a net game or an icon. The prototype masked the channel with 3 and compared it
+	 * with 4, so its dead-zone icon was never chosen; the release masks with 7 (0x3f6180
+	 * (release)). */
 	zdb::CTexHandle *texture = NULL;
 
-	if (!theVoice.m_isOn)
+	s32 channel = 0;
+
+	if (!theVoice.m_isOn || (channel = theVoice.m_channel & 7) == 5) /* release: & 7, 5 (were & 3) */
 	{
 		texture = m_pRadioOffTexture;
 	}
 	else
 	{
-		s32 channel = theVoice.m_channel & 3;
-
 		if (channel == 0)
 			texture = m_pRadioChannelTeamTexture;
 		else if (channel == 1)
 			texture = m_pRadioChannelDefenseTexture;
 		else if (channel == 2)
 			texture = m_pRadioChannelOffenseTexture;
-		else if (channel == 4)
+		else if (channel == 3) /* release: 3 (was 4) */
 			texture = m_pRadioChannelDeadTexture;
 	}
 
@@ -934,6 +954,7 @@ void CZStaticRadioBitmap::HudTick(MENU_STATE)
 }
 
 /* @socom-skeleton stub Init__20CZDynamicRadioBitmapFP4CHUD */
+/* release 0x3f6050: deviating; source unchanged; SetTrans one slot further */
 void CZDynamicRadioBitmap::Init(CHUD *parent)
 {
 	/* 0x3d5530 */
@@ -949,6 +970,7 @@ void CZDynamicRadioBitmap::Init(CHUD *parent)
 }
 
 /* @socom-skeleton stub HudTick__20CZDynamicRadioBitmapF10MENU_STATE */
+/* release 0x3f5e60: deviating; source unchanged; theVoice's members further on (zNetwork) */
 void CZDynamicRadioBitmap::HudTick(MENU_STATE)
 {
 	/* 0x3d5340: network games only (with the HUD on and the compass map) */

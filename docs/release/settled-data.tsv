@@ -244,3 +244,64 @@ removed	0x4682b0	@2700	wrong: 'NETCNF_ERRNO' was SignalNetCnfError's (removed); 
 removed	0x45ab28	@2141	wrong: the prototype's 'mc0:' literal of zNetLoadIRX (no longer passed); the release's 0x44c4b0 is a 256-byte .data array of zNetCnf.cpp (before netcnf_arg_cd 0x44c5b0) that only the UINet* commands use (CNetCnf::m_path)	socom-release-stage4-check-k25	2026-12-04	-
 removed	0x44c508	@5851	UISwitchMenu (0x1d5db0 (release)) no longer compares LOAD_SCREEN; the release's only copy 0x4776f8 is zui.cpp's, referenced only by CGameMenu::SwitchMenu 0x39c968	socom-release-stage4-check-k27	2026-12-04	-
 removed	0x44c530	@5853	the same for MENU_SCREEN: the release's only copy 0x477708 is referenced only by CGameMenu::SwitchMenu 0x39c99c	socom-release-stage4-check-k27	2026-12-04	-
+0x48e068	0x4761d4	m_defuse__7AnimSet	wrong: AnimSet::Load(_zrdr*) stores the "defusebomb anim set" (0x46dde0) set here (sw -26120(gp), 0x2dec74 (release); the prototype's store of the same string's set into 0x4761d4 at 0x2ccce0); read by CZSealBody::InStateProne / Crouch / Stand, SealAnim and new 0x285760, 0x285890, 0x2afad0 (release). 0x48e06c is the new "Restrained anim set" (0x46de00; stored 0x2dec9c (release), read only by CZSealBody::WeaponHitAnim)	socom-release-stage4-check-k28	2026-12-04	-
+0x48cbb8	0x4750a8	FireStand__9AnimTypes	wrong (unsure): InitializeAnimNames stores the type of "Fire stand" here (0x2d9644 (release); 0x2c7f74); DefineFPAnims reads it at the paired place (0x2d7a18 (release); 0x2c6348); no other users	socom-release-stage4-check-k28	2026-12-04	-
+0x48cd7c	0x47526c	DeathStandChest03__9AnimTypes	wrong (removed + new): InitializeAnimNames stores the type of "Death stand chest03" here (0x2dc7b4 (release); 0x2cb0e4); DefineFPAnims reads it with its pistol partner at the paired place (0x2d6668 (release); 0x2c5088)	socom-release-stage4-check-k28	2026-12-04	-
+0x48cd80	0x475270	PistolDeathStandChest03__9AnimTypes	wrong (removed + new): InitializeAnimNames stores the type of "Pistol death stand chest03" here (0x2dc824 (release); 0x2cb154); DefineFPAnims 0x2d6670 (release); 0x2c5090	socom-release-stage4-check-k28	2026-12-04	-
+0x578260	0x55c4c0	g_bmpCircleBtn__28@unnamed@hud_objectives_cpp@	settled: same __sinit order; RefreshStatics 20,400-40,418.67 action_circle.tif both sides	socom-release-stage4-check-k29	2026-12-04	-
+0x578250	0x55c4b0	@2526	settled: its destructor record	socom-release-stage4-check-k29	2026-12-04	-
+0x5782f0	0x55c550	g_bmpSquareBtn__28@unnamed@hud_objectives_cpp@	settled: same order; 20,375 action_square.tif	socom-release-stage4-check-k29	2026-12-04	-
+0x5782e0	0x55c540	@2527	settled: its record	socom-release-stage4-check-k29	2026-12-04	-
+0x578380	0x55c5e0	g_bmpTriBtn__28@unnamed@hud_objectives_cpp@	settled: same order; 375,32 action_triangle.tif	socom-release-stage4-check-k29	2026-12-04	-
+0x578370	0x55c5d0	@2528	settled: its record	socom-release-stage4-check-k29	2026-12-04	-
+0x578410	0x55c670	g_bmpXBtn__28@unnamed@hud_objectives_cpp@	settled: same order; 46,32 action_x.tif	socom-release-stage4-check-k29	2026-12-04	-
+0x578400	0x55c660	@2529	settled: its record	socom-release-stage4-check-k29	2026-12-04	-
+0x5784a0	0x55c700	g_bmpLegendBg__28@unnamed@hud_objectives_cpp@	settled: same order; 230,365-640,448	socom-release-stage4-check-k29	2026-12-04	-
+0x578490	0x55c6f0	@2530	settled: its record	socom-release-stage4-check-k29	2026-12-04	-
+0x578530	0x55c790	g_bmpLegendDiv__28@unnamed@hud_objectives_cpp@	settled: same order; 0,365-640,368	socom-release-stage4-check-k29	2026-12-04	-
+0x578520	0x55c780	@2531	settled: its record	socom-release-stage4-check-k29	2026-12-04	-
+0x5785c0	0x55c820	g_bmpMapTitleBg__28@unnamed@hud_objectives_cpp@	settled: same order; 230,0-640,60	socom-release-stage4-check-k29	2026-12-04	-
+0x5785b0	0x55c810	@2532	settled: its record	socom-release-stage4-check-k29	2026-12-04	-
+0x578650	0x55c8b0	g_bmpTitlesDiv__28@unnamed@hud_objectives_cpp@	settled (map: g_bmpAnchorsDiv, unsure): eighth and last bitmap of the release's __sinit; RefreshStatics 0,57-640,60 (0x3e1380) as the prototype's TitlesDiv	socom-release-stage4-check-k29	2026-12-04	-
+0x578640	0x55c8a0	@2533	wrong pair in the map (@2534): registered with 0x578650 (0x4870d0)	socom-release-stage4-check-k29	2026-12-04	-
+removed	0x55c940	g_bmpAnchorsDiv__28@unnamed@hud_objectives_cpp@	the legend's divider went with the legend	socom-release-stage4-check-k29	2026-12-04	-
+removed	0x55c930	@2534	its record	socom-release-stage4-check-k29	2026-12-04	-
+0x579150	0x55d440	@2551	wrong pair in the map (0x57bbe0): __sinit_hud_newhudmap registers it with g_arrHashLines (0x487204 / 0x46fb74)	socom-release-stage4-check-k29	2026-12-04	-
+0x57b6e0	0x5603e0	@2559	record of g_strNorthIndN (0x487240 / 0x46fd3c)	socom-release-stage4-check-k29	2026-12-04	-
+0x57c190	0x55f9d0	@2552	record of g_bmpScrollDown (0x4872a0 / 0x46fb98)	socom-release-stage4-check-k29	2026-12-04	-
+0x4614a0	0x44a028	@6293	wrong: string text '=='; the paired zAnimLoadAnimLODTest / zAnimLoadRangeTest reference the same text here (0x1b049c, 0x1b1298 (release); 0x1af72c, 0x1b0528)	socom-release-stage4-check-k30	2026-12-04	-
+0x4614c8	0x44a030	@6294	wrong: string text '<'; the paired zAnimLoadAnimLODTest / zAnimLoadRangeTest reference the same text here (0x1b0524, 0x1b10d8 (release); 0x1af7b4, 0x1b0368)	socom-release-stage4-check-k30	2026-12-04	-
+0x4614c0	0x44a040	@6296	wrong: string text '>'; the paired zAnimLoadAnimLODTest / zAnimLoadRangeTest reference the same text here (0x1b0634, 0x1b11b8 (release); 0x1af8c4, 0x1b0448)	socom-release-stage4-check-k30	2026-12-04	-
+0x463a80	0x44c540	@5854	settled: text '%s', referenced by the paired UISwitchMenu (0x1d60a8 (release), 0x1d5974) and the new UIPruneUIVarSpaces (0x1d2504 (release))	socom-release-stage4-check-k31	2026-12-04	-
+0x464028	0x44c5e8	@6466	settled: text '%d', referenced by the paired OnListSavedGames (0x1d7808 (release))	socom-release-stage4-check-k31	2026-12-04	-
+0x48c824	0x474d84	MENUHISTORY_STRPOOL	settled: a 4-byte pointer to "POOL" in both; 0x48c828 is the new 3-byte "00" of OnListSavedGames (0x1d7950 (release))	socom-release-stage4-check-k31	2026-12-04	-
+0x48d440	0x47581c	init$3358	settled: UIPlayMPEG's 1-byte guard of alt$3357 (lb 0x1d336c (release)); 0x48d444 / 0x48d448 are the new UIPlayMPEGNoFade's	socom-release-stage4-check-k31	2026-12-04	-
+0x4b3440	0x49b5c0	@3731	settled: g_MenuStack's global-object record, __register_global_object's third argument in __sinit_zanim_menu.cpp (0x481ba0 (release), 0x46a670)	socom-release-stage4-check-k31	2026-12-04	-
+0x4640b0	0x44c610	@6469	settled (medium): by role, the empty slot's date ('--/--/----' -> '--/--/---- --:--:--'); 0x4640c8 'X' (the rank) is new	socom-release-stage4-check-k31	2026-12-04	-
+0x46de18	0x456aa8	@10805	restored: text 'include' in both, the tag AnimSet::Load looks up after the anim-set strings (0x2decfc (release), 0x2ccd40); the lane's exact pair until k28's m_defuse row moved the aligned witness	coordinator	2026-12-04	-
+0x48cba0	0x475090	@2245	restored: bytes ff ff in both, directly behind the same 1.0f word (0x48cb9c (release), 0x47508c) and at the distance 0x17b10 its settled neighbours keep (@2335, FireStand); the lane's exact pair until k28's rows moved the aligned witness	coordinator	2026-12-04	-
+0x48cba4	0x475094	@2246	restored: as @2245, the next word	coordinator	2026-12-04	-
+0x4640d0	0x44c620	@6470	restored (medium): by role, the last node of an empty slot in OnListSavedGames (0x1d79bc (release)): text 'XXX' -> 'XX'; the lane's pair until k31's row for @6469 moved the aligned witness	coordinator	2026-12-04	-
+0x48d0f8	0x475554	BOMBTIMER_SCALAR	wrong (removed): 0.2 in both, read by SpecializeActionString at the same step (0x3f8930 (release), 0x3d7d28)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0a8	0x475508	BLOCKED_RED	wrong (removed): UpdateColor's blocked colour, 130, same step (0x3ef36c (release), 0x3cedfc)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0ac	0x47550c	BLOCKED_GRN	as BLOCKED_RED (0x3ef374, 0x3cee04)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0b0	0x475510	BLOCKED_BLU	as BLOCKED_RED (0x3ef378, 0x3cee08)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0b4	0x475514	TRUE_RED	wrong (removed): 200, same steps (0x3ef434 / 0x3ef4cc (release), 0x3ceebc)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0b8	0x475518	TRUE_GRN	wrong (removed): 200 (0x3ef438 / 0x3ef4d0, 0x3ceec0)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0bc	0x476ab4	TRUE_BLU	wrong (removed): the same object, .bss 0 -> .sdata 24 (deviating); same steps (0x3ef43c / 0x3ef4d4, 0x3ceec4)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0c0	0x47551c	SCOPED_RED	wrong (removed): 90 (0x3ef2fc, 0x3ced8c)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0c4	0x475520	SCOPED_GRN	wrong (removed): 90 (0x3ef304, 0x3ced94)	socom-release-stage4-check-k32	2026-12-04	-
+0x48d0c8	0x475524	SCOPED_BLU	wrong (removed): 90 (0x3ef308, 0x3ced98)	socom-release-stage4-check-k32	2026-12-04	-
+0x48ea34	0x476aa4	dirE$2750	wrong (removed): ThreatDirTick stores threatdir[0] there (0x3efad4 (release))	socom-release-stage4-check-k32	2026-12-04	-
+0x48ea38	0x476aa8	dirN$2751	as dirE (threatdir[1], 0x3efadc)	socom-release-stage4-check-k32	2026-12-04	-
+0x48ea3c	0x476aac	dirW$2752	as dirE (threatdir[2], 0x3efae4)	socom-release-stage4-check-k32	2026-12-04	-
+0x48ea40	0x476ab0	dirS$2753	as dirE (threatdir[3], 0x3efaf0)	socom-release-stage4-check-k32	2026-12-04	-
+0x48ea4c	0x476ab8	nudge_y$2873	wrong (removed): UpdateAccuracy's guarded static under init$2874 (exact 0x48ea50/0x476abc); stored at 0x3eeda8 (release) / 0x3ce848	socom-release-stage4-check-k32	2026-12-04	-
+0x47d0b8	0x465dd0	mainicon_normal$2751	wrong pairing (one off): Render_ver_2 builds the four guarded CPnt3D in the same order with the same values (0x3f7a90.. / 0x3d6f00..); 0x47d0b8 is the first	socom-release-stage4-check-k32	2026-12-04	-
+0x47d0c8	0x465de0	sideicon_normal$2754	as above, the second	socom-release-stage4-check-k32	2026-12-04	-
+0x47d0d8	0x465df0	mainicon_nvg$2757	as above, the third	socom-release-stage4-check-k32	2026-12-04	-
+0x47d0e8	0x465e00	sideicon_nvg$2760	as above, the fourth	socom-release-stage4-check-k32	2026-12-04	-
+0x48eaf4	0x476b5c	init$2752	guard of the first (one off in the map)	socom-release-stage4-check-k32	2026-12-04	-
+0x48eaf8	0x476b60	init$2755	guard of the second	socom-release-stage4-check-k32	2026-12-04	-
+0x48eafc	0x476b64	init$2758	guard of the third	socom-release-stage4-check-k32	2026-12-04	-
+0x48eb00	0x476b68	init$2761	guard of the fourth	socom-release-stage4-check-k32	2026-12-04	-

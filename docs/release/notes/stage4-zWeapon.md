@@ -208,7 +208,8 @@ loop became the per-tick hits. Its fence stays with the removed mark; the declar
   `CZSealBody::CanMarkNode` (0x2a97a0 (release), the user's name, row 157): AddNewMark then calls
   it instead of its inline body.
 - **gamez/zAnim**: zAnimFireWeaponTick calls SetAnimFired(true) in a network game (0x1b8f08
-  (release)); the new zAnimRemoveSatchelsTick (0x1b8b50) calls CZWeapon::RemoveSatchels.
+  (release)); the new zAnimRemoveSatchelsTick (0x1b8b50) calls CZWeapon::RemoveSatchels. Done (zAnim part B,
+  2026-12-04).
 - **gamez/zFTS**: CMission::Close calls CZProjectileList::Dump; _OnMissionComplete calls
   FreezeAll; ftsFixupAiMap builds the ammo record with the constructor and AddEntry; a new
   function 0x1fbff0 (release, `fts_mission.cpp`) calls ClearTimer(NULL).

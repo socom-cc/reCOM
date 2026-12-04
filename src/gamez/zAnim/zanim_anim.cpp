@@ -110,6 +110,8 @@
 
 #include <stdarg.h> /* port: CZAnim::ActivateArg */
 #include <string.h> /* memset (GetSoundRef) */
+#include "gamez/zFTS/zfts.h" /* Headset (StopSounds, release) */
+#include "gamez/zSound/zsnd.h" /* CSnd::m_isHeadsetStream (StopSounds, release) */
 
 /* @socom-skeleton decl include */
 #include "gamez/zArchive/zar.h"
@@ -179,7 +181,13 @@ static void RemoveAnimFromWorld(CZAnim* anim)
 	anim->m_added_to_world_internally = 0;
 }
 
+/* release 0x1d0770: new; zdb::CNodeEx::IsAlive, the new virtual in slot +0x10 (where the prototype's OnMove stood), `return false`: defined inline in znode.h (zNode) and emitted here as the prototype's CNodeEx callbacks were; guess: the name (name sheet row 26) */
+
+/* release 0x4892a0: deviating; __vt__Q23zdb7CNodeEx (emitted here): 3 slots (was 7): OnWeaponHit, OnAction and the new IsAlive (+0x10); OnMove, OnDelete, OnCopy, OnDoubleClick and OnSelect are gone (zNode's CNodeEx) */
+/* release 0x489320: deviating; __vt__8CZAnimEx (emitted here): 3 slots (was 7): its OnWeaponHit, CNodeEx's OnAction and its IsAlive (0x1c9770 (release)) */
+
 /* @socom-skeleton stub OnWeaponHitInit__6CZAnimFv */
+/* release 0x1d0540: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::OnWeaponHitInit()
 {
 	/* 0x1cfc90 (Start, Copy, clones of an activation-3 anim): the node that takes the hits
@@ -272,6 +280,7 @@ void CZAnimExVector::Reset()
 }
 
 /* @socom-skeleton stub OnWeaponHit__8CZAnimExFPQ23zdb5CNodePQ23zdb15IntersectStructP12CZProjectile */
+/* release 0x1cff10: deviating; the copy is re-rooted on the extension's root without testing the root it has; CZAnim's members from +0x1c 8 bytes on; the distance's sqrtf inline (compiler) */
 int CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectile *projectile)
 {
 	/* returns 0 (int, as CNodeEx::OnWeaponHit; 0x1d0330 (release)) */
@@ -298,7 +307,9 @@ int CZAnimEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *, CZProjectile
 	SOCOM_PORT_TRACE("ANIMEX: hit %s: health %.1f armor %.1f%s", node->m_name != NULL ? node->m_name : "-", m_health, m_armor, dead ? " - destroyed" : "");
 	zdb::CNode* root = m_root_node;
 
-	if (root != NULL && anim->m_root_node_index != 0 && anim->m_node_ref_list[anim->m_root_node_index].node_ptr != root)
+	/* 0x1cffd8 (release): re-rooted whenever the copy has a root reference; the prototype's
+	 * test against the root it already has (0x1cf744) is gone */
+	if (root != NULL && anim->m_root_node_index != 0)
 	{
 		anim->ClearNodePtrs();
 		anim->m_node_ref_list[anim->m_root_node_index].node_ptr = root;
@@ -375,6 +386,7 @@ void CZAnimEx::Reset(float *armor, float *health)
 }
 
 /* @socom-skeleton stub HealthInit__6CZAnimFv */
+/* release 0x1cfe80: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::HealthInit()
 {
 	/* 0x1cf5d0: an empty health record on the root node, made once */
@@ -387,6 +399,7 @@ void CZAnim::HealthInit()
 }
 
 /* @socom-skeleton stub GetHealth__6CZAnimFv */
+/* release 0x1cfe50: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 float CZAnim::GetHealth()
 {
 	/* 0x1cf5a0: the health record's +4, 0 without one */
@@ -442,6 +455,7 @@ int CZAnimMain::NetworkReceive(void *data)
 }
 
 /* @socom-skeleton stub Activate__6CZAnimFP6CZAnim */
+/* release 0x1cfa80: deviating; the copy enters state 2 through State(2), and a refused activation stops it through State(5) (the prototype made the Stop* calls and the cleanup itself); CZAnim's members from +0x1c 8 bytes on */
 CZAnim * CZAnim::Activate(CZAnim *source)
 {
 	/* 0x1cf0f0: in a started set, take an available copy of the anim, run its activation
@@ -454,23 +468,11 @@ CZAnim * CZAnim::Activate(CZAnim *source)
 
 	if (anim != NULL)
 	{
-		anim->m_paused = false;
-		anim->m_state = 2;
+		anim->State(2); /* 0x1cfae4 (release): was the two stores */
 
 		if (!anim->ExecuteSpecialSequence(anim->m_activation_seq_offset))
 		{
-			bool running = anim->Running();
-			anim->StopParticleSources();
-			anim->StopSounds();
-			anim->StopLights(false);
-			anim->StopAnims();
-			RemoveAnimFromWorld(anim); /* 0x1cf2e8 */
-			anim->m_paused = false;
-
-			if (running)
-				anim->ExecuteSpecialSequence(anim->m_cleanup_seq_offset);
-
-			anim->m_state = 5;
+			anim->State(5); /* 0x1cfc38 (release): was the Stop* calls, the world removal and the cleanup */
 			anim = NULL;
 		}
 		else
@@ -514,11 +516,12 @@ CZAnim * CZAnim::Activate(CZAnim *source)
 }
 
 /* port: helper for the re-root ActivateArgV repeats inline for root-node arguments (0x1ce8c0,
- * 0x1ceb24): a node other than the current root becomes the root; the nodes are found afresh
- * and the instance node is made again */
+ * 0x1ceb24): the node becomes the root; the nodes are found afresh and the instance node is
+ * made again. The release (0x1cf290, 0x1cf4dc, ParseNetworkPacketArgs 0x1ce47c) no longer
+ * skips a node that is the root already (the prototype's test at 0x1ce8d8) */
 static void ReRootAnim(CZAnim* anim, zdb::CNode* node)
 {
-	if (node == NULL || anim->m_root_node_index == 0 || anim->m_node_ref_list[anim->m_root_node_index].node_ptr == node)
+	if (node == NULL || anim->m_root_node_index == 0)
 		return;
 
 	anim->ClearNodePtrs();
@@ -535,6 +538,7 @@ static void ReRootAnim(CZAnim* anim, zdb::CNode* node)
 }
 
 /* @socom-skeleton stub ActivateEx__6CZAnimFie */
+/* release 0x1cf870: deviating; the user-command realloc line tag 485 (was 474); CZAnim's members from +0x1c 8 bytes on */
 CZAnim * CZAnim::ActivateEx(int count, ...)
 {
 	/* 0x1ceee0 (ExecuteAction_CQBAttack): the available copy (its old argument list deleted)
@@ -562,7 +566,7 @@ CZAnim * CZAnim::ActivateEx(int count, ...)
 	do
 	{
 		cmd = va_arg(args, _zanim_cmd_hdr*);
-		anim->m_user_cmd = static_cast<_zanim_cmd_hdr**>(_realloc(anim->m_user_cmd, (n + 1) * sizeof(_zanim_cmd_hdr*), "zanim_anim.cpp", 474));
+		anim->m_user_cmd = static_cast<_zanim_cmd_hdr**>(_realloc(anim->m_user_cmd, (n + 1) * sizeof(_zanim_cmd_hdr*), "zanim_anim.cpp", 485)); /* prototype 474 */
 		anim->m_user_cmd[n] = cmd;
 		CZAnimArgCmd* arg = new CZAnimArgCmd();
 		arg->m_type = 0;
@@ -584,6 +588,7 @@ CZAnim * CZAnim::ActivateEx(int count, ...)
 }
 
 /* @socom-skeleton stub ActivateArgV__6CZAnimFPc */
+/* release 0x1cf110: deviating; a root-node argument re-roots the copy without testing the root it has (ReRootAnim); the _strdup line tag 680 (was 669); CZAnim's members from +0x1c 8 bytes on */
 CZAnim * CZAnim::ActivateArgV(char *args)
 {
 	/* 0x1ce750: the (type, value) pairs, in 8-byte argument slots (the type is the slot's
@@ -639,7 +644,7 @@ CZAnim * CZAnim::ActivateArgV(char *args)
 			CZAnimArgCharP* charp = new CZAnimArgCharP();
 			charp->m_type = 0;
 			charp->m_reserved = 0;
-			charp->m_value = _strdup(value, "zanim_anim.cpp", 0x29d);
+			charp->m_value = _strdup(value, "zanim_anim.cpp", 680); /* prototype 669 */
 			charp->m_type = CZAnimArg::ARG_CHARP;
 			arg = charp;
 			break;
@@ -720,23 +725,25 @@ CZAnim * CZAnim::ActivateArg(int count, ...)
 }
 
 /* @socom-skeleton stub Copy__14CZAnimArgCharPFv */
+/* release 0x1ceff0: deviating; the _strdup line tag 680 (was 669) */
 CZAnimArg* CZAnimArgCharP::Copy()
 {
 	/* 0x1ce630 */
 	CZAnimArgCharP* copy = new CZAnimArgCharP();
 	copy->m_type = 0;
 	copy->m_reserved = 0;
-	copy->m_value = _strdup(m_value, "zanim_anim.cpp", 0x29d);
+	copy->m_value = _strdup(m_value, "zanim_anim.cpp", 680); /* prototype 669 */
 	copy->m_type = m_type;
 	return copy;
 }
 
 /* @socom-skeleton stub __dt__14CZAnimArgCharPFv */
+/* release 0x1cef60: deviating; the _free line tag 692 (was 681) */
 CZAnimArgCharP::~CZAnimArgCharP()
 {
 	/* 0x1ce5a0 */
 	if (m_value != NULL)
-		_free(m_value, "zanim_anim.cpp", 0x2a9);
+		_free(m_value, "zanim_anim.cpp", 692); /* prototype 681 */
 
 	m_value = NULL;
 }
@@ -925,6 +932,7 @@ ZAnimNetworkPacket * CZAnimArgList::AddNetworkPacketArgs(CZAnim *anim, ZAnimNetw
 }
 
 /* @socom-skeleton stub ParseNetworkPacketArgs__13CZAnimArgListFP6CZAnimP18ZAnimNetworkPacket */
+/* release 0x1ce340: deviating; a node argument re-roots the anim without testing the root it has (ReRootAnim); CZAnim's members from +0x1c 8 bytes on */
 void CZAnimArgList::ParseNetworkPacketArgs(CZAnim *anim, ZAnimNetworkPacket *packet)
 {
 	/* 0x1cd960: the arguments after the 8-byte header back into the anim's list (made if
@@ -1001,80 +1009,99 @@ CZAnimArgList::~CZAnimArgList()
 }
 
 /* @socom-skeleton stub ActivateSequence__6CZAnimFPCc */
+/* release 0x1ce140: deviating; the current sequence is saved and restored (the prototype cleared it afterwards) */
 void CZAnim::ActivateSequence(const char *name)
 {
-	/* ZAnim.ActivateSequence on this anim (the current anim swapped in, the current sequence cleared) */
-	ZAnim.m_CurSeq = NULL;
+	/* ZAnim.ActivateSequence on this anim (the current anim swapped in, the current sequence cleared);
+	 * the release saves and restores the current sequence too (the prototype cleared it after) */
+	_zsequence* savedSeq = ZAnim.m_CurSeq;
 	CZAnim* saved = ZAnim.m_CurAnim;
+	ZAnim.m_CurSeq = NULL;
 	ZAnim.m_CurAnim = this;
 	ZAnim.ActivateSequence(name);
 	ZAnim.m_CurAnim = saved;
-	ZAnim.m_CurSeq = NULL;
+	ZAnim.m_CurSeq = savedSeq;
 }
 
 /* @socom-skeleton stub StopSequence__6CZAnimFPCc */
+/* release 0x1ce0e0: deviating; the current sequence is saved and restored (the prototype cleared it afterwards) */
 void CZAnim::StopSequence(const char *name)
 {
-	/* ZAnim.StopSequence on this anim (the current anim swapped in, the current sequence cleared) */
-	ZAnim.m_CurSeq = NULL;
+	/* ZAnim.StopSequence on this anim (the current anim swapped in, the current sequence cleared);
+	 * the release saves and restores the current sequence too (the prototype cleared it after) */
+	_zsequence* savedSeq = ZAnim.m_CurSeq;
 	CZAnim* saved = ZAnim.m_CurAnim;
+	ZAnim.m_CurSeq = NULL;
 	ZAnim.m_CurAnim = this;
 	ZAnim.StopSequence(name);
 	ZAnim.m_CurAnim = saved;
-	ZAnim.m_CurSeq = NULL;
+	ZAnim.m_CurSeq = savedSeq;
 }
 
 /* @socom-skeleton stub PauseSequence__6CZAnimFPCc */
+/* release 0x1ce080: deviating; the current sequence is saved and restored (the prototype cleared it afterwards) */
 void CZAnim::PauseSequence(const char *name)
 {
-	/* ZAnim.PauseSequence on this anim (the current anim swapped in, the current sequence cleared) */
-	ZAnim.m_CurSeq = NULL;
+	/* ZAnim.PauseSequence on this anim (the current anim swapped in, the current sequence cleared);
+	 * the release saves and restores the current sequence too (the prototype cleared it after) */
+	_zsequence* savedSeq = ZAnim.m_CurSeq;
 	CZAnim* saved = ZAnim.m_CurAnim;
+	ZAnim.m_CurSeq = NULL;
 	ZAnim.m_CurAnim = this;
 	ZAnim.PauseSequence(name);
 	ZAnim.m_CurAnim = saved;
-	ZAnim.m_CurSeq = NULL;
+	ZAnim.m_CurSeq = savedSeq;
 }
 
 /* @socom-skeleton stub ResumeSequence__6CZAnimFPCc */
+/* release 0x1ce020: deviating; the current sequence is saved and restored (the prototype cleared it afterwards) */
 void CZAnim::ResumeSequence(const char *name)
 {
-	/* ZAnim.ResumeSequence on this anim (the current anim swapped in, the current sequence cleared) */
-	ZAnim.m_CurSeq = NULL;
+	/* ZAnim.ResumeSequence on this anim (the current anim swapped in, the current sequence cleared);
+	 * the release saves and restores the current sequence too (the prototype cleared it after) */
+	_zsequence* savedSeq = ZAnim.m_CurSeq;
 	CZAnim* saved = ZAnim.m_CurAnim;
+	ZAnim.m_CurSeq = NULL;
 	ZAnim.m_CurAnim = this;
 	ZAnim.ResumeSequence(name);
 	ZAnim.m_CurAnim = saved;
-	ZAnim.m_CurSeq = NULL;
+	ZAnim.m_CurSeq = savedSeq;
 }
 
 /* @socom-skeleton stub SequenceExists__6CZAnimFPCc */
+/* release 0x1cdfb0: deviating; the current sequence is saved and restored (the prototype cleared it afterwards) */
 unsigned char CZAnim::SequenceExists(const char *name)
 {
-	/* ZAnim.SequenceExists on this anim (the current anim swapped in, the current sequence cleared) */
-	ZAnim.m_CurSeq = NULL;
+	/* ZAnim.SequenceExists on this anim (the current anim swapped in, the current sequence cleared);
+	 * the release saves and restores the current sequence too (the prototype cleared it after) */
+	_zsequence* savedSeq = ZAnim.m_CurSeq;
 	CZAnim* saved = ZAnim.m_CurAnim;
+	ZAnim.m_CurSeq = NULL;
 	ZAnim.m_CurAnim = this;
 	unsigned char result = ZAnim.SequenceExists(name);
 	ZAnim.m_CurAnim = saved;
-	ZAnim.m_CurSeq = NULL;
+	ZAnim.m_CurSeq = savedSeq;
 	return result;
 }
 
 /* @socom-skeleton stub SequenceRunning__6CZAnimFPCc */
+/* release 0x1cdf40: deviating; the current sequence is saved and restored (the prototype cleared it afterwards) */
 unsigned char CZAnim::SequenceRunning(const char *name)
 {
-	/* ZAnim.SequenceRunning on this anim (the current anim swapped in, the current sequence cleared) */
-	ZAnim.m_CurSeq = NULL;
+	/* ZAnim.SequenceRunning on this anim (the current anim swapped in, the current sequence cleared);
+	 * the release saves and restores the current sequence too (the prototype cleared it after) */
+	_zsequence* savedSeq = ZAnim.m_CurSeq;
 	CZAnim* saved = ZAnim.m_CurAnim;
+	ZAnim.m_CurSeq = NULL;
 	ZAnim.m_CurAnim = this;
 	unsigned char result = ZAnim.SequenceRunning(name);
 	ZAnim.m_CurAnim = saved;
-	ZAnim.m_CurSeq = NULL;
+	ZAnim.m_CurSeq = savedSeq;
 	return result;
 }
 
 /* @socom-skeleton stub Refresh__6CZAnimFb */
+/* release 0x1cdd40: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::Refresh(bool copies)
 {
 	/* 0x1cd3c0: finds the anim's nodes again (keeping nodes it made, and a clone anim's root),
@@ -1130,6 +1157,7 @@ void CZAnim::Refresh(bool copies)
 }
 
 /* @socom-skeleton stub Reset__6CZAnimFv */
+/* release 0x1cdc40: deviating; ends in State(1) where the prototype made the four Stop* calls, took a world-added root out and stored the state; CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::Reset()
 {
 	/* 0x1cd210: back to the mission-start state: health and armour restored (and the next
@@ -1163,30 +1191,11 @@ void CZAnim::Reset()
 	if (m_animEx != NULL)
 		m_animEx->Reset(&m_health->armor, &m_health->health); /* inlined in the ELF */
 
-	StopParticleSources();
-	StopSounds();
-	StopLights(false);
-	StopAnims();
-
-	if (m_added_to_world_internally)
-	{
-		zdb::CNode* root = m_instance_node;
-
-		if (root == NULL)
-			root = m_root_node_index != 0 ? m_node_ref_list[m_root_node_index].node_ptr : NULL;
-
-		if (root != NULL)
-		{
-			zdb::CWorld::m_world->DeleteChild(root);
-			m_added_to_world_internally = 0;
-		}
-	}
-
-	m_paused = false;
-	m_state = 1;
+	State(1); /* 0x1cdd24 (release): was the four Stop* calls, the world removal and the stores */
 }
 
 /* @socom-skeleton stub Start__6CZAnimFv */
+/* release 0x1cdac0: deviating; before the set has ever started, the nodes to be saved go to CZAnimSet::SaveNodeStates(ref) (the work of the removed CZAnimSet::SaveNodeStates()); CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::Start()
 {
 	/* 0x1cd160: find the anim's nodes, forget its valves, and activate it now if it is
@@ -1196,6 +1205,19 @@ void CZAnim::Start()
 
 	for (u32 i = 0; i < m_valve_ref_count; i++)
 		m_valve_ref_list[i].valve = NULL;
+
+	/* 0x1cdb30 (release): on the set's first start the found nodes whose state is to be
+	 * saved go to the set (CMission::ZAnimLoad no longer calls CZAnimSet::SaveNodeStates) */
+	if (!ZAnim.GetAnimSet(m_animset_index)->m_WasStarted)
+	{
+		_zanim_node_ref* ref = m_node_ref_list;
+
+		for (u32 i = 0; i < m_node_ref_count; i++, ref++)
+		{
+			if ((ref->save_active || ref->save_parent || ref->save_rotation || ref->save_translation) && ref->node_ptr != NULL)
+				ZAnim.GetAnimSet(m_animset_index)->SaveNodeStates(ref);
+		}
+	}
 
 	if (m_state == 1 || m_state == 5)
 	{
@@ -1207,6 +1229,7 @@ void CZAnim::Start()
 }
 
 /* @socom-skeleton stub RestartClones__6CZAnimFv */
+/* release 0x1cd9d0: deviating; before the set's first start each anim saves its nodes' states (SaveNodeStates(false)); CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::RestartClones()
 {
 	/* 0x1cd0a0: (not weapon-hit anims) this anim and its copies find their nodes and valves
@@ -1221,6 +1244,10 @@ void CZAnim::RestartClones()
 		anim->GetNodes();
 		anim->ClearValvePtrs();
 
+		/* 0x1cda28 (release): before the set's first start the nodes' states are saved */
+		if (!ZAnim.GetAnimSet(anim->m_animset_index)->m_WasStarted)
+			anim->SaveNodeStates(false);
+
 		if (anim->m_state == 1 || anim->m_state == 5)
 		{
 			if (anim->m_activation == 1)
@@ -1232,6 +1259,7 @@ void CZAnim::RestartClones()
 }
 
 /* @socom-skeleton stub MakeClones__6CZAnimFv */
+/* release 0x1cd890: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::MakeClones()
 {
 	/* 0x1ccf60: (clone anims, CZAnimSet::Start) nodes and valves found again, then every
@@ -1263,6 +1291,7 @@ void CZAnim::MakeClones()
 }
 
 /* @socom-skeleton stub FindClones__6CZAnimFPQ23zdb5CNodePQ23zdb5CNodeP6CZAnim */
+/* release 0x1cd580: deviating; the root and each clone are re-rooted without testing the root they have, and before the set's first start they save their nodes' states (SaveNodeStates(false)); CZAnim's members from +0x1c 8 bytes on */
 CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 {
 	/* 0x1ccc70: walks node's tree; a node named like the root is the root itself (this anim
@@ -1273,7 +1302,7 @@ CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 	{
 		if (node == root)
 		{
-			if (root != NULL && m_root_node_index != 0 && m_node_ref_list[m_root_node_index].node_ptr != root)
+			if (root != NULL && m_root_node_index != 0) /* 0x1cd5d4 (release): no test against the root it has */
 			{
 				ClearNodePtrs();
 				m_node_ref_list[m_root_node_index].node_ptr = root;
@@ -1291,6 +1320,10 @@ CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 			ClearNodePtrs();
 			GetNodes();
 			ClearValvePtrs();
+
+			/* 0x1cd668 (release): before the set's first start its nodes' states are saved */
+			if (!ZAnim.GetAnimSet(m_animset_index)->m_WasStarted)
+				SaveNodeStates(false);
 
 			if (m_state == 1 || m_state == 5)
 			{
@@ -1312,7 +1345,7 @@ CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 				m_auto_copy_anim = 1;
 			}
 
-			if (node != NULL && last->m_root_node_index != 0 && last->m_node_ref_list[last->m_root_node_index].node_ptr != node)
+			if (node != NULL && last->m_root_node_index != 0) /* 0x1cd734 (release): no test against the root it has */
 			{
 				last->ClearNodePtrs();
 				last->m_node_ref_list[last->m_root_node_index].node_ptr = node;
@@ -1331,6 +1364,9 @@ CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 			last->GetNodes();
 			last->ClearValvePtrs();
 
+			if (!ZAnim.GetAnimSet(last->m_animset_index)->m_WasStarted) /* 0x1cd7c8 (release) */
+				last->SaveNodeStates(false);
+
 			if (last->m_state == 1 || last->m_state == 5)
 			{
 				if (last->m_activation == 1)
@@ -1348,6 +1384,7 @@ CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 }
 
 /* @socom-skeleton stub GetAvailable__6CZAnimFv */
+/* release 0x1cd380: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 CZAnim * CZAnim::GetAvailable()
 {
 	/* 0x1cca70: this anim or a copy that is not running; auto-copy anims make a new copy
@@ -1381,6 +1418,7 @@ CZAnim * CZAnim::GetAvailable()
 }
 
 /* @socom-skeleton stub Running__6CZAnimFv */
+/* release 0x1cd2d0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 unsigned char CZAnim::Running()
 {
 	/* 0x1cc9c0: a running state, or a particle source still on or shutting off */
@@ -1399,6 +1437,7 @@ unsigned char CZAnim::Running()
 }
 
 /* @socom-skeleton stub Pause__6CZAnimFv */
+/* release 0x1cd200: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::Pause()
 {
 	/* 0x1cc8f0: a running anim (Running) is paused. port: void (the ELF returns whether it
@@ -1408,6 +1447,7 @@ void CZAnim::Pause()
 }
 
 /* @socom-skeleton stub Resume__6CZAnimFv */
+/* release 0x1cd130: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::Resume()
 {
 	/* 0x1cc820: unpaused. port: void (the ELF returns Running()) */
@@ -1415,36 +1455,27 @@ void CZAnim::Resume()
 }
 
 /* @socom-skeleton stub Stop__6CZAnimFv */
+/* release 0x1cd000: deviating; a running anim is stopped by State(5) (the cleanup sequence, then the end callback) where the prototype made the four Stop* calls and the stores itself; CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::Stop()
 {
-	/* 0x1cc610: a running anim leaves its scheduler and runs its cleanup sequence */
-	CZAnim* savedAnim = ZAnim.m_CurAnim;
-	_zsequence* savedSeq = ZAnim.m_CurSeq;
-
+	/* 0x1cc610: a running anim leaves its scheduler and runs its cleanup sequence; the
+	 * release (0x1cd0fc) does that through State(5) and saves the current anim and sequence
+	 * only on this path */
 	if (Running())
 	{
+		CZAnim* savedAnim = ZAnim.m_CurAnim;
+		_zsequence* savedSeq = ZAnim.m_CurSeq;
 		ZAnim.GetAnimSet(m_animset_index)->TaskScheduler()->RemoveTask(this, false);
-		ZAnim.m_CurSeq = NULL;
 		ZAnim.m_CurAnim = this;
-		bool running = Running();
-		StopParticleSources();
-		StopSounds();
-		StopLights(false);
-		StopAnims();
-		RemoveAnimFromWorld(this);
-		m_paused = false;
-
-		if (running)
-			ExecuteSpecialSequence(m_cleanup_seq_offset);
-
-		m_state = 5;
+		ZAnim.m_CurSeq = NULL;
+		State(5);
+		ZAnim.m_CurAnim = savedAnim;
+		ZAnim.m_CurSeq = savedSeq;
 	}
-
-	ZAnim.m_CurAnim = savedAnim;
-	ZAnim.m_CurSeq = savedSeq;
 }
 
 /* @socom-skeleton stub GetRootNode__6CZAnimFv */
+/* release 0x1ccfb0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 zdb::CNode * CZAnim::GetRootNode()
 {
 	/* 0x1cc5c0: the instance node when there is one, else the root node reference's node */
@@ -1458,6 +1489,7 @@ zdb::CNode * CZAnim::GetRootNode()
 }
 
 /* @socom-skeleton stub Tick__6CZAnimFf */
+/* release 0x1cce10: deviating; a finished anim stops through State(5) (cleanup sequence, end callback) where the prototype made the Stop* calls and the cleanup itself */
 unsigned char CZAnim::Tick(float dT)
 {
 	/* 0x1cc340: one frame of the anim: its execution sequence may veto the frame; a newly
@@ -1497,33 +1529,26 @@ unsigned char CZAnim::Tick(float dT)
 			}
 
 			m_timer += dT;
-			complete = ZAnim.m_anim_complete;
 
-			if (complete && !m_paused)
-			{
-				bool running = Running();
-				StopParticleSources();
-				StopSounds();
-				StopLights(false);
-				StopAnims();
-				RemoveAnimFromWorld(this);
-				m_paused = false;
+			/* 0x1ccf54 (release): a finished anim stops through State(5) (the prototype made
+			 * the Stop* calls and the cleanup itself) */
+			if (ZAnim.m_anim_complete && !m_paused)
+				State(5);
 
-				if (running)
-					ExecuteSpecialSequence(m_cleanup_seq_offset);
-
-				m_state = 5;
-				complete = ZAnim.m_anim_complete;
-			}
+			ZAnim.m_CurAnim = NULL;
+			ZAnim.m_CurSeq = NULL;
 		}
+
+		ZAnim.m_CurAnim = savedAnim;
+		ZAnim.m_CurSeq = savedSeq;
+		complete = ZAnim.m_anim_complete;
 	}
 
-	ZAnim.m_CurAnim = savedAnim;
-	ZAnim.m_CurSeq = savedSeq;
 	return complete;
 }
 
 /* @socom-skeleton stub State__6CZAnimFi */
+/* release 0x1ccb30: deviating; stopping a running anim calls and clears the new end callback (+0x1c / +0x20) after its cleanup sequence; CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::State(int state)
 {
 	/* 0x1cc080: entering 1 (idle) or 5 (stopped) resets particles, sounds, lights, called
@@ -1542,7 +1567,17 @@ void CZAnim::State(int state)
 		if (state == 5)
 			cleanup = Running();
 
-		StopParticleSources();
+		/* each particle source that is on (or shutting off) shuts off once its instances are
+		 * gone: the body of the prototype's StopParticleSources (0x1cbfe0), inline in both
+		 * executables' State (0x1ccc2c (release)) */
+		for (s32 i = 0; i < (s32)m_particle_count; i++)
+		{
+			Particle::Source* source = m_particle_list[i].particle;
+
+			if (source != NULL && (source->m_active || source->m_shuttingoff))
+				source->Reset();
+		}
+
 		StopSounds();
 		StopLights(false);
 
@@ -1569,26 +1604,26 @@ void CZAnim::State(int state)
 	}
 
 	if (cleanup)
+	{
 		ExecuteSpecialSequence(m_cleanup_seq_offset);
+
+		/* 0x1ccdc4 (release): the end callback (CNodeAction::OnActionDone) is called once and
+		 * forgotten */
+		if (m_end_callback != NULL)
+			m_end_callback(this, m_end_callback_data);
+
+		m_end_callback = NULL;
+		m_end_callback_data = NULL;
+	}
 
 	m_state = state;
 }
 
 /* @socom-skeleton stub StopParticleSources__6CZAnimFv */
-void CZAnim::StopParticleSources()
-{
-	/* 0x1cbfe0: each source that is on (or shutting off) shuts off once its instances are
-	   gone (Reset) */
-	for (s32 i = 0; i < (s32)m_particle_count; i++)
-	{
-		Particle::Source* source = m_particle_list[i].particle;
-
-		if (source != NULL && (source->m_active || source->m_shuttingoff))
-			source->Reset();
-	}
-}
+/* release: removed; Load, Copy, Tick, Stop, Reset and Activate call State(1) or State(5) instead of it and the other Stop* calls; State keeps its loop inline */
 
 /* @socom-skeleton stub DeleteParticleSources__6CZAnimFv */
+/* release 0x1ccab0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::DeleteParticleSources()
 {
 	/* 0x1cbf60 */
@@ -1603,6 +1638,7 @@ void CZAnim::DeleteParticleSources()
 }
 
 /* @socom-skeleton stub StopSounds__6CZAnimFv */
+/* release 0x1cc940: deviating; a stop-on-exit sound with a fade time fades out (FadeOut, TerminateOnFinish) instead of stopping; a headset sound without an instance is stopped on the headset (Headset::StopSound(255, snd)); the 16-byte sound record; CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::StopSounds()
 {
 	/* 0x1cbe70: a STOP_ON_EXIT sound stops; another is released when it has ended or
@@ -1615,8 +1651,17 @@ void CZAnim::StopSounds()
 		{
 			if (ref->stop_on_exit)
 			{
-				ref->sound_instance->Stop();
-				CSndInstance::ReleaseSoundInstance(ref->sound_instance);
+				if (!(ref->fade_out_time <= 0.0f))
+				{
+					/* 0x1cc9a0 (release): a fade time fades it out, then it ends on its own */
+					ref->sound_instance->FadeOut(ref->fade_out_time);
+					ref->sound_instance->TerminateOnFinish();
+				}
+				else
+				{
+					ref->sound_instance->Stop();
+					CSndInstance::ReleaseSoundInstance(ref->sound_instance);
+				}
 			}
 			else if (!ref->sound_instance->IsPlaying())
 			{
@@ -1629,12 +1674,19 @@ void CZAnim::StopSounds()
 
 			ref->sound_instance = NULL;
 		}
+		else if (ref->sound_handle != NULL && ref->sound_handle->m_isHeadsetStream)
+		{
+			/* 0x1cca28 (release): a headset sound without an instance is stopped on the headset */
+			if (Headset* headset = static_cast<Headset*>(Headset::ftsGetHeadset()))
+				headset->StopSound(255, ref->sound_handle);
+		}
 
 		ref->stop_on_exit = false;
 	}
 }
 
 /* @socom-skeleton stub StopLights__6CZAnimFb */
+/* release 0x1cc810: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::StopLights(bool force)
 {
 	/* 0x1cbd40: the anim's lights marked stop-on-exit (all of them when forced): a local light
@@ -1666,39 +1718,10 @@ void CZAnim::StopLights(bool force)
 }
 
 /* @socom-skeleton stub StopAnims__6CZAnimFv */
-void CZAnim::StopAnims()
-{
-	/* 0x1cbb60: stop the anims this one called with stop-on-exit, forget the others */
-	for (u32 i = 0; i < m_call_anim_ref_count; i++)
-	{
-		_zanim_call_anim_ref* ref = &m_call_anim_ref_list[i];
-		CZAnim* called = ref->executing_anim;
-
-		if (called == NULL)
-			continue;
-
-		if (ref->stop_on_exit)
-		{
-			if (called->Running())
-			{
-				CZAnim* savedAnim = ZAnim.m_CurAnim;
-				_zsequence* savedSeq = ZAnim.m_CurSeq;
-				ZAnim.GetAnimSet(called->m_animset_index)->TaskScheduler()->RemoveTask(called, false);
-				ZAnim.m_CurSeq = NULL;
-				ZAnim.m_CurAnim = called;
-				called->State(5);
-				ZAnim.m_CurAnim = savedAnim;
-				ZAnim.m_CurSeq = savedSeq;
-			}
-
-			ref->stop_on_exit = false;
-		}
-
-		ref->executing_anim = NULL;
-	}
-}
+/* release: removed; its callers (Load, Copy, Tick, Stop, Reset, Activate) call State(1) or State(5), whose loop over the called anims stops them */
 
 /* @socom-skeleton stub GarbageCollect__6CZAnimFv */
+/* release 0x1cc5b0: deviating; line tags 1761 .. 1843 (were 1679 .. 1761); CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::GarbageCollect()
 {
 	/* 0x1cb900: frees what an anim allocated while running (args, user commands, particle,
@@ -1712,7 +1735,7 @@ void CZAnim::GarbageCollect()
 
 	if (m_user_cmd != NULL)
 	{
-		_free(m_user_cmd, "zanim_anim.cpp", 1679);
+		_free(m_user_cmd, "zanim_anim.cpp", 1761); /* prototype 1679 */
 		m_user_cmd = NULL;
 	}
 
@@ -1725,14 +1748,14 @@ void CZAnim::GarbageCollect()
 		else
 		{
 			m_sibling_anim->Unload();
-			_free(m_sibling_anim, "zanim_anim.cpp", 1697);
+			_free(m_sibling_anim, "zanim_anim.cpp", 1779); /* prototype 1697 */
 			m_sibling_anim = NULL;
 		}
 	}
 
 	if (m_particle_list != NULL)
 	{
-		_free(m_particle_list, "zanim_anim.cpp", 1706);
+		_free(m_particle_list, "zanim_anim.cpp", 1788); /* prototype 1706 */
 		m_particle_list = NULL;
 		m_particle_count = 0;
 	}
@@ -1761,28 +1784,28 @@ void CZAnim::GarbageCollect()
 
 	if (m_sound_ref_list != NULL)
 	{
-		_free(m_sound_ref_list, "zanim_anim.cpp", 1737);
+		_free(m_sound_ref_list, "zanim_anim.cpp", 1819); /* prototype 1737 */
 		m_sound_ref_list = NULL;
 		m_sound_ref_count = 0;
 	}
 
 	if (m_tex_ref_list != NULL)
 	{
-		_free(m_tex_ref_list, "zanim_anim.cpp", 1745);
+		_free(m_tex_ref_list, "zanim_anim.cpp", 1827); /* prototype 1745 */
 		m_tex_ref_list = NULL;
 		m_tex_ref_count = 0;
 	}
 
 	if (m_valve_ref_list != NULL)
 	{
-		_free(m_valve_ref_list, "zanim_anim.cpp", 1753);
+		_free(m_valve_ref_list, "zanim_anim.cpp", 1835); /* prototype 1753 */
 		m_valve_ref_list = NULL;
 		m_valve_ref_count = 0;
 	}
 
 	if (m_call_anim_ref_list != NULL)
 	{
-		_free(m_call_anim_ref_list, "zanim_anim.cpp", 1761);
+		_free(m_call_anim_ref_list, "zanim_anim.cpp", 1843); /* prototype 1761 */
 		m_call_anim_ref_list = NULL;
 		m_call_anim_ref_count = 0;
 	}
@@ -1796,6 +1819,7 @@ void CZAnim::Priority(float priority)
 }
 
 /* @socom-skeleton stub GetNode__6CZAnimFib */
+/* release 0x1cc140: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 zdb::CNode * CZAnim::GetNode(int index, bool find)
 {
 	/* 0x1cb490: node ref 0 is none, 0xf9 the instance (else root) node, 0xfa the node
@@ -1866,6 +1890,7 @@ zdb::CNode * CZAnim::GetNode(int index, bool find)
 }
 
 /* @socom-skeleton stub GetNodeRef__6CZAnimFi */
+/* release 0x1cc0e0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 _zanim_node_ref * CZAnim::GetNodeRef(int index)
 {
 	/* 0x1cb430 */
@@ -1881,6 +1906,7 @@ _zanim_node_ref * CZAnim::GetNodeRef(int index)
 }
 
 /* @socom-skeleton stub GetNodes__6CZAnimFv */
+/* release 0x1cbf30: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::GetNodes()
 {
 	/* 0x1cb280: the root first (created when the anim makes its own), then every
@@ -1900,6 +1926,7 @@ void CZAnim::GetNodes()
 }
 
 /* @socom-skeleton stub SaveNodeStates__6CZAnimFb */
+/* release 0x1cbe20: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::SaveNodeStates(bool resolve)
 {
 	/* 0x1cb170: with resolve the node pointers are found afresh and the valve pointers
@@ -1924,6 +1951,7 @@ void CZAnim::SaveNodeStates(bool resolve)
 }
 
 /* @socom-skeleton stub CreateRootNode__6CZAnimFv */
+/* release 0x1cbca0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::CreateRootNode()
 {
 	/* 0x1caff0: an anim with m_create_root gets its own empty root node,
@@ -1954,6 +1982,7 @@ void CZAnim::CreateRootNode()
 }
 
 /* @socom-skeleton stub CreateInstanceNode__6CZAnimFv */
+/* release 0x1cb970: deviating; the full instance becomes the root without a test against the root it has; line tags 2130 / 2133 (were 2048 / 2051); CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::CreateInstanceNode()
 {
 	/* 0x1caca0: m_create_instance anims make an xref (or instance) of their root model */
@@ -1978,10 +2007,10 @@ void CZAnim::CreateInstanceNode()
 
 		if (m_instance_node != NULL)
 		{
-			char* name = static_cast<char*>(_malloc(strlen(model->m_name) + 0x12, "zanim_anim.cpp", 0x800));
+			char* name = static_cast<char*>(_malloc(strlen(model->m_name) + 0x12, "zanim_anim.cpp", 2130)); /* prototype 2048 */
 			sprintf(name, "%s:zanim_instance", model->m_name);
 			m_instance_node->SetName(name);
-			_free(name, "zanim_anim.cpp", 0x803);
+			_free(name, "zanim_anim.cpp", 2133); /* prototype 2051 */
 		}
 	}
 	else
@@ -1991,7 +2020,7 @@ void CZAnim::CreateInstanceNode()
 		 * run once more (it returns at once: the root is no CModel now) */
 		zdb::CNode* instance = zdb::CNode::CreateInstance(model, NULL, NULL);
 
-		if (instance != NULL && m_root_node_index != 0 && m_node_ref_list[m_root_node_index].node_ptr != instance)
+		if (instance != NULL && m_root_node_index != 0) /* 0x1cba38 (release): no test against the root it has */
 		{
 			ClearNodePtrs();
 			m_node_ref_list[m_root_node_index].node_ptr = instance;
@@ -2039,6 +2068,7 @@ void CZAnim::CreateInstanceNode()
 }
 
 /* @socom-skeleton stub ClearNodePtrs__6CZAnimFv */
+/* release 0x1cb8f0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::ClearNodePtrs()
 {
 	/* 0x1cac20: forget the found nodes (not the ones made here, nor a clone's root) */
@@ -2050,6 +2080,7 @@ void CZAnim::ClearNodePtrs()
 }
 
 /* @socom-skeleton stub ClearValvePtrs__6CZAnimFv */
+/* release 0x1cb8b0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::ClearValvePtrs()
 {
 	/* 0x1cabe0 */
@@ -2058,6 +2089,7 @@ void CZAnim::ClearValvePtrs()
 }
 
 /* @socom-skeleton stub Name__6CZAnimFPCc */
+/* release 0x1cb840: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::Name(const char *name)
 {
 	/* 0x1cab70 */
@@ -2068,6 +2100,7 @@ void CZAnim::Name(const char *name)
 }
 
 /* @socom-skeleton stub GetName__6CZAnimFv */
+/* release 0x1cb7e0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 char * CZAnim::GetName()
 {
 	/* 0x1cab10 */
@@ -2075,6 +2108,7 @@ char * CZAnim::GetName()
 }
 
 /* @socom-skeleton stub GetName__6CZAnimFi */
+/* release 0x1cb780: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 char * CZAnim::GetName(int index)
 {
 	/* 0x1caab0 */
@@ -2082,6 +2116,7 @@ char * CZAnim::GetName(int index)
 }
 
 /* @socom-skeleton stub AddName__6CZAnimFPCc */
+/* release 0x1cb720: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 int CZAnim::AddName(const char *name)
 {
 	/* 0x1caa50 */
@@ -2089,6 +2124,7 @@ int CZAnim::AddName(const char *name)
 }
 
 /* @socom-skeleton stub AddValve__6CZAnimFPCc */
+/* release 0x1cb6c0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 int CZAnim::AddValve(const char *name)
 {
 	/* 0x1ca9f0: a valve is named in the anim's name table (the local name index) */
@@ -2096,6 +2132,7 @@ int CZAnim::AddValve(const char *name)
 }
 
 /* @socom-skeleton stub GetValve__6CZAnimFi */
+/* release 0x1cb570: deviating; line tag 2257 (was 2175); CZAnim's members from +0x1c 8 bytes on */
 CValve * CZAnim::GetValve(int name_index)
 {
 	/* 0x1ca8a0: the anim's valve of that name (a temporary valve, made on first use) */
@@ -2112,7 +2149,7 @@ CValve * CZAnim::GetValve(int name_index)
 
 	if (ref == NULL)
 	{
-		m_valve_ref_list = static_cast<_zanim_valve_ref*>(_realloc(m_valve_ref_list, (m_valve_ref_count + 1) * sizeof(_zanim_valve_ref), "zanim_anim.cpp", 0x87f));
+		m_valve_ref_list = static_cast<_zanim_valve_ref*>(_realloc(m_valve_ref_list, (m_valve_ref_count + 1) * sizeof(_zanim_valve_ref), "zanim_anim.cpp", 2257)); /* prototype 2175 */
 		ref = &m_valve_ref_list[m_valve_ref_count];
 		memset(ref, 0, sizeof(_zanim_valve_ref));
 		ref->name_index = name_index;
@@ -2127,6 +2164,7 @@ CValve * CZAnim::GetValve(int name_index)
 }
 
 /* @socom-skeleton stub GetParticleSource__6CZAnimFi */
+/* release 0x1cb450: deviating; line tag 2297 (was 2215); CZAnim's members from +0x1c 8 bytes on */
 Particle::Source * CZAnim::GetParticleSource(int name_index)
 {
 	/* 0x1ca780: the anim's source of that name, the entry added (realloc) on first use and
@@ -2144,7 +2182,7 @@ Particle::Source * CZAnim::GetParticleSource(int name_index)
 
 	if (ref == NULL)
 	{
-		m_particle_list = static_cast<_zanim_particle*>(_realloc(m_particle_list, (m_particle_count + 1) * sizeof(_zanim_particle), "zanim_anim.cpp", 0x8a7));
+		m_particle_list = static_cast<_zanim_particle*>(_realloc(m_particle_list, (m_particle_count + 1) * sizeof(_zanim_particle), "zanim_anim.cpp", 2297)); /* prototype 2215 */
 		ref = &m_particle_list[m_particle_count];
 		memset(ref, 0, sizeof(_zanim_particle));
 		ref->name_index = name_index;
@@ -2162,6 +2200,7 @@ Particle::Source * CZAnim::GetParticleSource(int name_index)
 }
 
 /* @socom-skeleton stub GetTexture__6CZAnimFi */
+/* release 0x1cb2f0: deviating; line tag 2337 (was 2255); CZAnim's members from +0x1c 8 bytes on */
 zdb::CTexHandle * CZAnim::GetTexture(int name_index)
 {
 	/* 0x1ca620: the anim's texture of that name (the last matching entry), the entry added
@@ -2176,7 +2215,7 @@ zdb::CTexHandle * CZAnim::GetTexture(int name_index)
 
 	if (ref == NULL)
 	{
-		m_tex_ref_list = static_cast<_zanim_tex_ref*>(_realloc(m_tex_ref_list, (m_tex_ref_count + 1) * sizeof(_zanim_tex_ref), "zanim_anim.cpp", 0x8cf));
+		m_tex_ref_list = static_cast<_zanim_tex_ref*>(_realloc(m_tex_ref_list, (m_tex_ref_count + 1) * sizeof(_zanim_tex_ref), "zanim_anim.cpp", 2337)); /* prototype 2255 */
 		ref = &m_tex_ref_list[m_tex_ref_count];
 		memset(ref, 0, sizeof(_zanim_tex_ref));
 		ref->name_index = name_index;
@@ -2191,6 +2230,7 @@ zdb::CTexHandle * CZAnim::GetTexture(int name_index)
 }
 
 /* @socom-skeleton stub GetSoundRef__6CZAnimFi */
+/* release 0x1cb1c0: deviating; the 16-byte sound record gets the new fade time -0.1 (no fade); line tag 2376 (was 2294); CZAnim's members from +0x1c 8 bytes on */
 _zanim_sound * CZAnim::GetSoundRef(int index)
 {
 	/* 0x1ca4f0: the anim's reference to a sound by local name index (the last match),
@@ -2206,9 +2246,10 @@ _zanim_sound * CZAnim::GetSoundRef(int index)
 	if (ref == NULL)
 	{
 		m_sound_ref_list = (_zanim_sound*)_realloc(m_sound_ref_list, (m_sound_ref_count + 1) * sizeof(_zanim_sound),
-			"zanim_anim.cpp", 2294);
+			"zanim_anim.cpp", 2376); /* prototype 2294 */
 		ref = &m_sound_ref_list[m_sound_ref_count];
 		memset(ref, 0, sizeof(_zanim_sound));
+		ref->fade_out_time = -0.1f; /* 0x1cb274 (release): 0xbdcccccd, no fade */
 		ref->name_index = index;
 		ref->sound_handle = CSnd::GetSoundByName(m_nameindex_table.GetName(ZAnim.GetAnimSet(m_animset_index), index));
 		m_sound_ref_count++;
@@ -2221,6 +2262,7 @@ _zanim_sound * CZAnim::GetSoundRef(int index)
 }
 
 /* @socom-skeleton stub GetCallAnimRef__6CZAnimFii */
+/* release 0x1cb050: deviating; line tag 2402 (was 2319); CZAnim's members from +0x1c 8 bytes on */
 _zanim_call_anim_ref * CZAnim::GetCallAnimRef(int name_index, int local_index)
 {
 	/* 0x1ca380: the ref for (anim name, local name), made (and its base anim looked up)
@@ -2236,7 +2278,7 @@ _zanim_call_anim_ref * CZAnim::GetCallAnimRef(int name_index, int local_index)
 	if (ref != NULL)
 		return ref;
 
-	m_call_anim_ref_list = static_cast<_zanim_call_anim_ref*>(_realloc(m_call_anim_ref_list, (m_call_anim_ref_count + 1) * sizeof(_zanim_call_anim_ref), "zanim_anim.cpp", 0x90f));
+	m_call_anim_ref_list = static_cast<_zanim_call_anim_ref*>(_realloc(m_call_anim_ref_list, (m_call_anim_ref_count + 1) * sizeof(_zanim_call_anim_ref), "zanim_anim.cpp", 2402)); /* prototype 2319 */
 	ref = &m_call_anim_ref_list[m_call_anim_ref_count];
 	memset(ref, 0, sizeof(_zanim_call_anim_ref));
 	ref->name_index = name_index;
@@ -2255,6 +2297,7 @@ _zanim_call_anim_ref * CZAnim::GetCallAnimRef(int name_index, int local_index)
 }
 
 /* @socom-skeleton stub GetCallAnimRef__6CZAnimFi */
+/* release 0x1caec0: deviating; line tag 2402 (was 2319); CZAnim's members from +0x1c 8 bytes on */
 _zanim_call_anim_ref * CZAnim::GetCallAnimRef(int index)
 {
 	/* 0x1ca1f0: by local name first, then by anim name; made on first use */
@@ -2279,7 +2322,7 @@ _zanim_call_anim_ref * CZAnim::GetCallAnimRef(int index)
 	if (ref != NULL)
 		return ref;
 
-	m_call_anim_ref_list = static_cast<_zanim_call_anim_ref*>(_realloc(m_call_anim_ref_list, (count + 1) * sizeof(_zanim_call_anim_ref), "zanim_anim.cpp", 0x90f));
+	m_call_anim_ref_list = static_cast<_zanim_call_anim_ref*>(_realloc(m_call_anim_ref_list, (count + 1) * sizeof(_zanim_call_anim_ref), "zanim_anim.cpp", 2402)); /* prototype 2319 */
 	ref = &m_call_anim_ref_list[m_call_anim_ref_count];
 	memset(ref, 0, sizeof(_zanim_call_anim_ref));
 	ref->name_index = index;
@@ -2298,13 +2341,14 @@ _zanim_call_anim_ref * CZAnim::GetCallAnimRef(int index)
 }
 
 /* @socom-skeleton stub AddNewNodeRef__6CZAnimFiii */
+/* release 0x1cac70: deviating; line tags 2506 / 2528 (were 2423 / 2445); CZAnim's members from +0x1c 8 bytes on */
 int CZAnim::AddNewNodeRef(int name_index, int parent_index, int node_search)
 {
 	/* 0x1c9fa0: append a node ref and return its index (ref 0 is made first as the
 	 * empty ref); 0 when the indices do not fit the ref's bitfields */
 	if (m_node_ref_count == 0)
 	{
-		m_node_ref_list = static_cast<_zanim_node_ref*>(_realloc(m_node_ref_list, (m_node_ref_count + 1) * sizeof(_zanim_node_ref), "zanim_anim.cpp", 0x977));
+		m_node_ref_list = static_cast<_zanim_node_ref*>(_realloc(m_node_ref_list, (m_node_ref_count + 1) * sizeof(_zanim_node_ref), "zanim_anim.cpp", 2506)); /* prototype 2423 */
 		memset(&m_node_ref_list[m_node_ref_count], 0, sizeof(_zanim_node_ref));
 		m_node_ref_list[m_node_ref_count].node_search = 0;
 		m_node_ref_count++;
@@ -2313,7 +2357,7 @@ int CZAnim::AddNewNodeRef(int name_index, int parent_index, int node_search)
 	if (name_index >= 0x800 || parent_index >= 0x100)
 		return 0;
 
-	m_node_ref_list = static_cast<_zanim_node_ref*>(_realloc(m_node_ref_list, (m_node_ref_count + 1) * sizeof(_zanim_node_ref), "zanim_anim.cpp", 0x98d));
+	m_node_ref_list = static_cast<_zanim_node_ref*>(_realloc(m_node_ref_list, (m_node_ref_count + 1) * sizeof(_zanim_node_ref), "zanim_anim.cpp", 2528)); /* prototype 2445 */
 	_zanim_node_ref* ref = &m_node_ref_list[m_node_ref_count];
 	memset(ref, 0, sizeof(_zanim_node_ref));
 	ref->node_search = node_search & 7;
@@ -2325,6 +2369,7 @@ int CZAnim::AddNewNodeRef(int name_index, int parent_index, int node_search)
 }
 
 /* @socom-skeleton stub GetNodeRefName__6CZAnimFi */
+/* release 0x1cabe0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 char * CZAnim::GetNodeRefName(int index)
 {
 	/* 0x1c9f10: the name of a node ref (NULL out of range) */
@@ -2339,6 +2384,7 @@ char * CZAnim::GetNodeRefName(int index)
 }
 
 /* @socom-skeleton stub LoadNodeNames__6CZAnimFP5_zrdrPCcii */
+/* release 0x1ca860: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 int CZAnim::LoadNodeNames(_zrdr *reader, const char *name, int parent, int node_search)
 {
 	/* 0x1c9b90: the node ref of a name, or of a path of names - reader's NAME list (or
@@ -2422,6 +2468,7 @@ int CZAnim::LoadNodeNames(_zrdr *reader, const char *name, int parent, int node_
 }
 
 /* @socom-skeleton stub LoadSaveNodeStates__6CZAnimFP5_zrdr */
+/* release 0x1ca3b0: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 void CZAnim::LoadSaveNodeStates(_zrdr *reader)
 {
 	/* 0x1c96e0: SAVE_NODE_STATES: the flags named so far (TRANSLATION, ROTATION, ACTIVE,
@@ -2518,6 +2565,7 @@ void CZAnim::LoadSaveNodeStates(_zrdr *reader)
 }
 
 /* @socom-skeleton stub Copy__6CZAnimFv */
+/* release 0x1c9e00: deviating; the copy (104 bytes) goes idle through State(1), twice, where the prototype made the four Stop* calls and the stores; the 16-byte sound records; line tags 2734 .. 2852 (were 2651 .. 2769); CZAnim's members from +0x1c 8 bytes on */
 CZAnim * CZAnim::Copy()
 {
 	/* 0x1c8fd0: a new copy of the anim (calloc'd, outside the set's list) for auto-copy anims
@@ -2525,18 +2573,12 @@ CZAnim * CZAnim::Copy()
 	 * pointers are cleared, a light's world-list flag too), its own created root, sound refs
 	 * (no instances), texture and call refs, user commands and sequence data; idle (state 1),
 	 * with its instance node made and its health at the maxima. */
-	CZAnim* copy = static_cast<CZAnim*>(_calloc(sizeof(CZAnim), 1, "zanim_anim.cpp", 0xa5b));
+	CZAnim* copy = static_cast<CZAnim*>(_calloc(sizeof(CZAnim), 1, "zanim_anim.cpp", 2734)); /* prototype 2651 */
 	memcpy(static_cast<_zanim_anim_params*>(copy), static_cast<_zanim_anim_params*>(this), sizeof(_zanim_anim_params));
 	copy->m_animset_index = m_animset_index;
 	copy->m_instance_node = NULL;
 	copy->m_added_to_world_internally = 0;
-	copy->StopParticleSources();
-	copy->StopSounds();
-	copy->StopLights(false);
-	copy->StopAnims();
-	RemoveAnimFromWorld(copy);
-	copy->m_paused = false;
-	copy->m_state = 1;
+	copy->State(1); /* 0x1c9e94 (release): was the four Stop* calls and the state stores */
 
 	for (s32 i = 0; i < m_nameindex_table.m_count; i++)
 	{
@@ -2546,7 +2588,7 @@ CZAnim * CZAnim::Copy()
 
 	if (m_node_ref_count != 0)
 	{
-		copy->m_node_ref_list = static_cast<_zanim_node_ref*>(_calloc(sizeof(_zanim_node_ref), m_node_ref_count, "zanim_anim.cpp", 0xa77));
+		copy->m_node_ref_list = static_cast<_zanim_node_ref*>(_calloc(sizeof(_zanim_node_ref), m_node_ref_count, "zanim_anim.cpp", 2762)); /* prototype 2679 */
 		memcpy(copy->m_node_ref_list, m_node_ref_list, m_node_ref_count * sizeof(_zanim_node_ref));
 		copy->m_node_ref_count = m_node_ref_count;
 
@@ -2569,7 +2611,7 @@ CZAnim * CZAnim::Copy()
 
 	if (m_sound_ref_count != 0)
 	{
-		copy->m_sound_ref_list = static_cast<_zanim_sound*>(_calloc(sizeof(_zanim_sound), m_sound_ref_count, "zanim_anim.cpp", 0xa91));
+		copy->m_sound_ref_list = static_cast<_zanim_sound*>(_calloc(sizeof(_zanim_sound), m_sound_ref_count, "zanim_anim.cpp", 2788)); /* prototype 2705 */
 		memcpy(copy->m_sound_ref_list, m_sound_ref_list, m_sound_ref_count * sizeof(_zanim_sound));
 		copy->m_sound_ref_count = m_sound_ref_count;
 
@@ -2582,14 +2624,14 @@ CZAnim * CZAnim::Copy()
 
 	if (m_tex_ref_count != 0)
 	{
-		copy->m_tex_ref_list = static_cast<_zanim_tex_ref*>(_calloc(sizeof(_zanim_tex_ref), m_tex_ref_count, "zanim_anim.cpp", 0xaa4));
+		copy->m_tex_ref_list = static_cast<_zanim_tex_ref*>(_calloc(sizeof(_zanim_tex_ref), m_tex_ref_count, "zanim_anim.cpp", 2807)); /* prototype 2724 */
 		memcpy(copy->m_tex_ref_list, m_tex_ref_list, m_tex_ref_count * sizeof(_zanim_tex_ref));
 		copy->m_tex_ref_count = m_tex_ref_count;
 	}
 
 	if (m_call_anim_ref_count != 0)
 	{
-		copy->m_call_anim_ref_list = static_cast<_zanim_call_anim_ref*>(_calloc(sizeof(_zanim_call_anim_ref), m_call_anim_ref_count, "zanim_anim.cpp", 0xaae));
+		copy->m_call_anim_ref_list = static_cast<_zanim_call_anim_ref*>(_calloc(sizeof(_zanim_call_anim_ref), m_call_anim_ref_count, "zanim_anim.cpp", 2817)); /* prototype 2734 */
 		memcpy(copy->m_call_anim_ref_list, m_call_anim_ref_list, m_call_anim_ref_count * sizeof(_zanim_call_anim_ref));
 		copy->m_call_anim_ref_count = m_call_anim_ref_count;
 	}
@@ -2606,7 +2648,7 @@ CZAnim * CZAnim::Copy()
 			count++;
 		while (m_user_cmd[count - 1] != NULL);
 
-		copy->m_user_cmd = static_cast<_zanim_cmd_hdr**>(_realloc(copy->m_user_cmd, count * sizeof(_zanim_cmd_hdr*), "zanim_anim.cpp", 0xac9));
+		copy->m_user_cmd = static_cast<_zanim_cmd_hdr**>(_realloc(copy->m_user_cmd, count * sizeof(_zanim_cmd_hdr*), "zanim_anim.cpp", 2844)); /* prototype 2761 */
 
 		if (copy->m_user_cmd != NULL)
 			memcpy(copy->m_user_cmd, m_user_cmd, count * sizeof(_zanim_cmd_hdr*));
@@ -2619,19 +2661,13 @@ CZAnim * CZAnim::Copy()
 	}
 	else
 	{
-		copy->m_seq_data = static_cast<char*>(_malloc(m_seq_data_size, "zanim_anim.cpp", 0xad1));
+		copy->m_seq_data = static_cast<char*>(_malloc(m_seq_data_size, "zanim_anim.cpp", 2852)); /* prototype 2769 */
 		memcpy(copy->m_seq_data, m_seq_data, m_seq_data_size);
 		copy->m_seq_data_size = m_seq_data_size;
 	}
 
 	copy->m_sibling_anim = NULL;
-	copy->StopParticleSources();
-	copy->StopSounds();
-	copy->StopLights(false);
-	copy->StopAnims();
-	RemoveAnimFromWorld(copy);
-	copy->m_paused = false;
-	copy->m_state = 1;
+	copy->State(1); /* 0x1ca324 (release) */
 	copy->CreateInstanceNode();
 
 	if (m_health != NULL)
@@ -2658,6 +2694,7 @@ CZAnim * CZAnim::Copy()
 }
 
 /* @socom-skeleton stub ExecuteSpecialSequence__6CZAnimFi */
+/* release 0x1c9d30: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
 bool CZAnim::ExecuteSpecialSequence(int offset)
 {
 	/* 0x1c8f00: run the sequence at that offset for one 1-second tick; true (go on)
@@ -2682,6 +2719,7 @@ bool CZAnim::ExecuteSpecialSequence(int offset)
 }
 
 /* @socom-skeleton stub Unload__6CZAnimFv */
+/* release 0x1c99b0: deviating; line tags 2931, 2972 .. 3029 (were 2848, 2889 .. 2946); CZAnim's members from +0x1c 8 bytes on */
 void CZAnim::Unload()
 {
 	/* 0x1c8b80: the auto copies first (each unloaded, then freed: Copy callocs them), a
@@ -2694,7 +2732,7 @@ void CZAnim::Unload()
 	if (m_sibling_anim != NULL)
 	{
 		m_sibling_anim->Unload();
-		_free(m_sibling_anim, "zanim_anim.cpp", 0xb20);
+		_free(m_sibling_anim, "zanim_anim.cpp", 2931); /* prototype 2848 */
 		m_sibling_anim = NULL;
 	}
 
@@ -2751,53 +2789,53 @@ void CZAnim::Unload()
 				delete ref->node_ptr;
 		}
 
-		_free(m_node_ref_list, "zanim_anim.cpp", 0xb49);
+		_free(m_node_ref_list, "zanim_anim.cpp", 2972); /* prototype 2889 */
 		m_node_ref_list = NULL;
 		m_node_ref_count = 0;
 	}
 
 	if (m_sound_ref_list != NULL)
 	{
-		_free(m_sound_ref_list, "zanim_anim.cpp", 0xb51);
+		_free(m_sound_ref_list, "zanim_anim.cpp", 2980); /* prototype 2897 */
 		m_sound_ref_list = NULL;
 		m_sound_ref_count = 0;
 	}
 
 	if (m_tex_ref_list != NULL)
 	{
-		_free(m_tex_ref_list, "zanim_anim.cpp", 0xb59);
+		_free(m_tex_ref_list, "zanim_anim.cpp", 2988); /* prototype 2905 */
 		m_tex_ref_list = NULL;
 		m_tex_ref_count = 0;
 	}
 
 	if (m_call_anim_ref_list != NULL)
 	{
-		_free(m_call_anim_ref_list, "zanim_anim.cpp", 0xb61);
+		_free(m_call_anim_ref_list, "zanim_anim.cpp", 2996); /* prototype 2913 */
 		m_call_anim_ref_list = NULL;
 		m_call_anim_ref_count = 0;
 	}
 
 	if (m_valve_ref_list != NULL)
 	{
-		_free(m_valve_ref_list, "zanim_anim.cpp", 0xb69);
+		_free(m_valve_ref_list, "zanim_anim.cpp", 3004); /* prototype 2921 */
 		m_valve_ref_list = NULL;
 		m_valve_ref_count = 0;
 	}
 
 	if (m_particle_list != NULL)
 	{
-		_free(m_particle_list, "zanim_anim.cpp", 0xb72);
+		_free(m_particle_list, "zanim_anim.cpp", 3013); /* prototype 2930 */
 		m_particle_list = NULL;
 		m_particle_count = 0;
 	}
 
 	if (m_user_cmd != NULL)
-		_free(m_user_cmd, "zanim_anim.cpp", 0xb7b);
+		_free(m_user_cmd, "zanim_anim.cpp", 3022); /* prototype 2939 */
 
 	m_user_cmd = NULL;
 
 	if (m_seq_data != NULL)
-		_free(m_seq_data, "zanim_anim.cpp", 0xb82);
+		_free(m_seq_data, "zanim_anim.cpp", 3029); /* prototype 2946 */
 
 	m_seq_data = NULL;
 	m_seq_data_size = 0;
@@ -2811,19 +2849,14 @@ void CZAnim::Unload()
 }
 
 /* @socom-skeleton stub Load__6CZAnimFRQ23zar4CZAR */
+/* release 0x1c97a0: deviating; State(1) after the parameters where the prototype made the four Stop* calls and the state stores; line tags 3117 / 3129 (were 3034 / 3046); CZAnim's members from +0x1c 8 bytes on */
 bool CZAnim::Load(zar::CZAR &archive)
 {
 	/* 0x1c88c0: the 24-byte parameters, health, name index table, node refs and the
 	 * compiled sequence data */
 	zar::CKey* key = archive.GetOpenKey();
 	archive.Fetch("Anim_Params", static_cast<_zanim_anim_params*>(this), sizeof(_zanim_anim_params));
-	StopParticleSources();
-	StopSounds();
-	StopLights(false);
-	StopAnims();
-	RemoveAnimFromWorld(this);
-	m_paused = false;
-	m_state = 1;
+	State(1); /* 0x1c97e4 (release): was the four Stop* calls, the world removal and the state stores */
 
 	if (key->FindKey("Anim_Health") != NULL)
 	{
@@ -2850,7 +2883,7 @@ bool CZAnim::Load(zar::CZAR &archive)
 	else
 	{
 		u32 size = m_node_ref_count * sizeof(_zanim_node_ref);
-		m_node_ref_list = static_cast<_zanim_node_ref*>(_malloc(size, "zanim_anim.cpp", 0xbda));
+		m_node_ref_list = static_cast<_zanim_node_ref*>(_malloc(size, "zanim_anim.cpp", 3117)); /* prototype 3034 */
 		archive.Fetch("Node_Ref_List", m_node_ref_list, size);
 
 		for (u32 i = 0; i < m_node_ref_count; i++)
@@ -2866,9 +2899,18 @@ bool CZAnim::Load(zar::CZAR &archive)
 	}
 	else
 	{
-		m_seq_data = static_cast<char*>(_malloc(m_seq_data_size, "zanim_anim.cpp", 0xbe6));
+		m_seq_data = static_cast<char*>(_malloc(m_seq_data_size, "zanim_anim.cpp", 3129)); /* prototype 3046 */
 		archive.Fetch("Seq_Data", m_seq_data, m_seq_data_size);
 	}
 
 	return true;
+}
+
+/* release 0x1c9770: new; name: the user's decision, row 25 */
+bool CZAnimEx::IsAlive()
+{
+	/* 0x1c9770 (release): CZAnimEx's override of CNodeEx's slot +0x10 (vtable 0x489320
+	 * (release)): alive while its health is above 0. Callers: CZKit::HandleFireWeapon,
+	 * CZKit::TickExplosives (zSeal), BitmapReticule::UpdateColor (Apps/FTS/hud) */
+	return !(m_health <= 0.0f);
 }

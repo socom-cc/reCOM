@@ -151,8 +151,8 @@ public:
 	virtual void OnPush(int);
 	virtual void OnPop(int);
 	unsigned char RunEventAnim(const char *, const char *);
-	void HaltBackgroundMPEG();
-	void RestartBackgroundMPEG();
+	bool HaltBackgroundMPEG(); /* port: bool - the menu's answer passed on (tail call 0x3788b0; UISetMission reads it in the release) */
+	void RestartBackgroundMPEG(const char *name); /* the menu's movie name passed on (tail call 0x395000 (release); zanim_menu.cpp's UIBackgroundMPEG passes one) */
 	/* @socom-skeleton end 10CMenuState */
 };
 
