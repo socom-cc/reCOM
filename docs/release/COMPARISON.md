@@ -59,10 +59,10 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6324 | 2918 | 45 | 573 | 419 | 1257392 | 1708048 | 23996 | 132396 | 83848 |
 | authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
-| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 446 | 235 | 690728 | 1547656 | 0 | 108620 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 448 | 235 | 690728 | 1547656 | 0 | 109272 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
-functions, 759 (251752 bytes) differ only in immediates or offsets (`imm-only`).
+functions, 758 (251304 bytes) differ only in immediates or offsets (`imm-only`).
 290 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
@@ -95,7 +95,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 451 | 746 | 0 | 164 | 44 | 87464 | 520508 | 0 | 47020 | 4480 |
+| gamez/zSeal | 451 | 746 | 0 | 166 | 44 | 87464 | 520508 | 0 | 47672 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 25 | 8 | 21276 | 163064 | 0 | 10268 | 10200 |
 | gamez/zUI | 308 | 197 | 0 | 25 | 6 | 59952 | 117644 | 0 | 6824 | 776 |
@@ -112,10 +112,10 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zGrid | 47 | 30 | 0 | 2 | 0 | 8948 | 24112 | 0 | 376 | 0 |
 | gamez/zParticle | 91 | 21 | 0 | 5 | 0 | 15456 | 22856 | 0 | 1620 | 0 |
 | Apps/FTS/state | 57 | 42 | 0 | 8 | 10 | 9576 | 21484 | 0 | 536 | 1224 |
-| (provider: SCE) | 687 | 32 | 2 | 31 | 80 | 105132 | 5596 | 292 | 3588 | 12860 |
 | gamez/zVisual | 147 | 28 | 0 | 21 | 3 | 32500 | 13784 | 0 | 7320 | 220 |
 | gamez/zTwoD | 89 | 46 | 0 | 5 | 1 | 13084 | 17812 | 0 | 1744 | 112 |
 | gamez/zSound | 80 | 58 | 0 | 8 | 0 | 9860 | 18012 | 0 | 1188 | 0 |
+| (provider: SCE) | 687 | 32 | 2 | 0 | 80 | 105132 | 5596 | 292 | 0 | 12860 |
 | gamez/zRender | 36 | 21 | 0 | 3 | 2 | 6388 | 18152 | 0 | 112 | 332 |
 | (provider: RSA) | 16 | 17 | 1 | 14 | 8 | 3012 | 6692 | 1100 | 5144 | 2252 |
 | gamez/zCharacter | 45 | 20 | 0 | 3 | 0 | 7604 | 12900 | 0 | 324 | 0 |
@@ -125,12 +125,13 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zVehicle | 44 | 15 | 0 | 0 | 0 | 12232 | 11696 | 0 | 0 | 0 |
 | Apps/FTS | 19 | 22 | 0 | 9 | 3 | 2100 | 8944 | 0 | 1916 | 160 |
 | gamez/zBody | 73 | 17 | 0 | 5 | 0 | 11752 | 7920 | 0 | 820 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 8360 | 0 |
 | gamez/zMPEG | 13 | 25 | 0 | 2 | 1 | 1892 | 7236 | 0 | 240 | 60 |
 | gamez/zSystem | 43 | 19 | 0 | 3 | 5 | 5160 | 5588 | 0 | 172 | 864 |
 | gamez/zMath | 37 | 15 | 0 | 0 | 1 | 6044 | 6004 | 0 | 0 | 312 |
+| (provider: SCE libusbkb) | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 5224 | 0 |
 | gamez/zVideo | 14 | 11 | 0 | 3 | 4 | 2088 | 3796 | 0 | 348 | 840 |
 | gamez/zUtil | 62 | 22 | 0 | 2 | 3 | 11196 | 3728 | 0 | 612 | 232 |
+| (new, unplaced) | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 4128 | 0 |
 | gamez/zTexture | 58 | 5 | 0 | 3 | 4 | 14956 | 1712 | 0 | 812 | 1564 |
 | gamez/zValve | 29 | 5 | 0 | 0 | 2 | 6512 | 3124 | 0 | 0 | 400 |
 | gamez/zSoftImage | 23 | 9 | 0 | 1 | 0 | 3256 | 3272 | 0 | 104 | 0 |
@@ -138,17 +139,21 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: lgAud) | 15 | 10 | 0 | 1 | 0 | 3496 | 2752 | 0 | 200 | 0 |
 | gamez/zIntersect | 53 | 10 | 0 | 0 | 0 | 14144 | 2612 | 0 | 0 | 0 |
 | gamez/zReader | 94 | 8 | 0 | 0 | 0 | 21372 | 2264 | 0 | 0 | 0 |
-| (provider: SCE libusbkb) | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 2140 | 0 |
+| (provider: SCE libinet) | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 2128 | 0 |
 | gamez/zSave | 13 | 3 | 0 | 0 | 0 | 1952 | 1944 | 0 | 0 | 0 |
 | gamez/zGraph | 50 | 1 | 0 | 0 | 0 | 8696 | 1448 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 1360 | 0 |
+| (provider: SCE libcdvd) | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1228 | 0 |
 | gamez/zBone | 3 | 6 | 0 | 1 | 0 | 120 | 1116 | 0 | 68 | 0 |
 | (provider: unidentified GNU object) | 51 | 1 | 0 | 0 | 1 | 3632 | 540 | 0 | 0 | 244 |
 | (no owner file) | 35 | 10 | 0 | 0 | 0 | 772 | 520 | 0 | 0 | 0 |
+| (provider: SCE libnetb) | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 468 | 0 |
 | (provider: MSL) | 175 | 0 | 0 | 1 | 0 | 37496 | 0 | 0 | 312 | 0 |
+| (provider: SCE libnet) | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 256 | 0 |
 | (provider: speech middleware) | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
 | (provider: MW runtime) | 37 | 0 | 0 | 1 | 4 | 9720 | 0 | 0 | 76 | 144 |
 | gamez/zGame | 54 | 1 | 0 | 0 | 0 | 13736 | 188 | 0 | 0 | 0 |
+| (provider: SCE libkernel) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 4 | 0 |
 | (provider: libgcc) | 28 | 0 | 0 | 0 | 0 | 10616 | 0 | 0 | 0 | 0 |
 | gamez/zConsole | 38 | 0 | 0 | 0 | 0 | 6580 | 0 | 0 | 0 | 0 |
 
@@ -348,7 +353,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 482 rows.
+deviating). 501 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -834,6 +839,25 @@ deviating). 482 rows.
 | 0x4215c0 | new | slot +0x8 of 0x48c510; registered by 0x421550 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
 | 0x421620 | new | caller hudInit 0x3dd208; appends to the unit's vectors 0x58d780, 0x58d7a0, 0x58d7c0, 0x58d7e0 | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
 | 0x421fc0 | new | vector end() instance; only callers hudReadHelpPopup 0x4217f8, 0x421f10; directly after it | socom-release-stage4-check-k32 | 2026-12-04 | src/Apps/FTS/hud/hud_scorepopup.cpp |
+| 0x140008 | 0x140010 | ENTRYPOINT of the SDK crt0: the same 112 instructions, only link-time addresses differ (_gp, _end, _args, bss bounds); callees _InitSys, FlushCache, main, Exit | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE crt0 |
+| 0x1439f0 | new | __ptmf_cmpr: between __ptmf_scall 0x1439b0 and __DecodeUnsignedNumber 0x143a40 (MW runtime run); compares the three words of two pointer-to-member records | socom-release-stage4-check-k33 | 2026-12-04 | provider:MW runtime |
+| 0x14e310 | new | basic_string::append(n, c) inside the MSL string run (assign 0x14e2b0, resize 0x14e450); its own "basic_string::append results in string > max_size" length_error | socom-release-stage4-check-k33 | 2026-12-04 | provider:MSL |
+| 0x15d124 | new | an empty libkernel function (jr ra) directly before sceSifInitRpc 0x15d128; no caller | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libkernel |
+| 0x16f008-0x16f380 | (owner only) | SCE libcdvd stream functions (sceCdStInit .. sceCdStStat and their RPC worker 0x16f380) after sceCdReadClock; own "sceCdSt..." messages and stream command numbers; callers zMPEG strfile.cpp | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libcdvd |
+| 0x301ad0-0x301b30 | (owner only) | 989snd IOP commands 0x17 / 0x16 / 0x18 (group continue / pause, stop all) between snd_SoundIsStillPlaying_CB 0x301aa0 and snd_ContinueSound 0x301b50; callers CSndInstance | socom-release-stage4-check-k33 | 2026-12-04 | provider:989snd |
+| 0x3d0430-0x3d0438 | (owner only) | Medius request / response handlers of the lobby player names message (registered by RegisterPackets, beside the GetTotalChannels pair) | socom-release-stage4-check-k33 | 2026-12-04 | provider:Medius |
+| 0x3d6350 | new | lgAudPrepareForReboot: between lgAudSetRecordingVolume and lgAudASync; its own "lgAudPrepareForReboot: rpc call failed" message | socom-release-stage4-check-k33 | 2026-12-04 | provider:lgAud |
+| 0x407718 | new | rt_comm_platform2 interface wait between rt_comm_platform2_display_state and _get_local_ip_from_stack; only caller rt_comm_platform2_startup | socom-release-stage4-check-k33 | 2026-12-04 | provider:Medius |
+| 0x409f20-0x40c1dc | (owner only) | the new rows of the RSA lint / key run (lintPrime .. RSADecryptBlock): callers and callees RSA only; "../../../src/RSA.c" assert | socom-release-stage4-check-k33 | 2026-12-04 | provider:RSA |
+| 0x40e71c-0x41d5b8 | (owner only) | the new rows of the Medius KM / rt_msg_client / DME join-order runs (0x40e71c, 0x40ebf0, 0x40fa90-0x40faa0, 0x411240, 0x416f30-0x417280, 0x41d5b8): Medius callers and callees only | socom-release-stage4-check-k33 | 2026-12-04 | provider:Medius |
+| 0x428b38-0x428b90 | (owner only) | setjmp / longjmp between _sbrk_r and _init_signal_r; callers zMPEG playpss.cpp | socom-release-stage4-check-k33 | 2026-12-04 | provider:newlib |
+| 0x42ed20 | new | _vsprintf_r after vsprintf (vfprintf on a string FILE) | socom-release-stage4-check-k33 | 2026-12-04 | provider:newlib |
+| 0x42eff8-0x42fd78 | (owner only) | libinet RPC helpers and commands (CallRpc with "CallRpc() in Libnet" message, buffer copies, sceInetClose .. command 0x34) between __swsetup and libnet_init; every caller a sceInet* function | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libinet |
+| 0x42ff80-0x430300 | (owner only) | libnet helpers (command 0x20, CallRpcCopyReply, sceLibnetWaitGetAddress) between unreg_handler and sceBInetGetVersionStringPtr | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libnet |
+| 0x430918-0x431328 | (owner only) | libnetb u16 recv / send wrappers inside the sceBInet / libnetb run | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libnetb |
+| 0x43ddf8-0x43e940 | (owner only) | the rest of libusbkb after the settled run 0x43d578-0x43dd90, to the text end: result handlers, interrupt repeat handler (installed by 0x43d578), key queue, code conversion ("Arrangement error!"), sceUsbKbSetReadMode / ClearRbuf; state 0x5a0440..0x5a0581 shared with the settled run | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libusbkb |
+| 0x2517a0 | new | passes the file tag "seal.cpp" (0x468cb0, seal.cpp's @4389) to _strdup / _free; before seal.cpp's first function TickHeartbeat 0x251a00; replaces seal.cpp's removed CompassAnchor_Hostage | socom-release-stage4-check-k33 | 2026-12-04 | src/gamez/zSeal/seal.cpp |
+| 0x251770 | new | the delete half of 0x2517a0 (CCompass::DeleteAnchor of +0xde0, then 0), directly before it and after zEntity's pickup_main.cpp run | socom-release-stage4-check-k33 | 2026-12-04 | src/gamez/zSeal/seal.cpp |
 
 ## Unsure pairs
 
@@ -845,7 +869,7 @@ deviating). 482 rows.
 | 0x429f78 | 0x3e66a8 | `_strtod_r` | 0.337 | call-deviating | low-similarity,moved |
 | 0x42df38 | 0x3ea4b0 | `__svfscanf` | 0.219 | call-deviating | low-similarity,moved |
 | 0x428308 | 0x3e49b0 | `_realloc_r` | 0.212 | call-deviating | low-similarity,moved |
-| 0x40b950 | 0x409418 | `RSAGenerateKeyPair` | 0.996 | position | ambiguous,imm-only |
+| 0x40b950 | 0x409418 | `RSAGenerateKeyPair` | 0.996 | position | ambiguous,imm-only,owner-settled |
 | 0x425870 | 0x3e1f48 | `malloc_extend_top` | 0.375 | call-deviating | low-similarity,moved |
 | 0x42afc8 | 0x3e76c8 | `_strtol_r` | 0.345 | call-deviating | low-similarity,moved |
 | 0x4227d0 | 0x3df158 | `quorem` | 0.485 | call-deviating | low-similarity,moved |
@@ -867,7 +891,7 @@ deviating). 482 rows.
 | 0x4226c0 | 0x3df040 | `_calloc_r` | 0.130 | call-deviating | low-similarity,moved |
 | 0x42b788 | 0x3e7e90 | `__sbprintf` | 0.444 | call-deviating | low-similarity,moved |
 | 0x42c4f8 | 0x3e8bd8 | `__sbprintf` | 0.444 | call-deviating | low-similarity,moved |
-| 0x42f6d0 | 0x422c38 | `sceInetSend` | 0.373 | position | low-similarity |
+| 0x42f6d0 | 0x422c38 | `sceInetSend` | 0.373 | position | low-similarity,owner-settled |
 | 0x42fe80 | 0x422460 | `libnet_term` | 0.418 | call-deviating | low-similarity,moved |
 | 0x42b840 | 0x3e7f48 | `vfiprintf` | 0.237 | call-deviating | low-similarity,moved |
 | 0x4298a8 | 0x3e5e40 | `_strdup_r` | 0.189 | call-deviating | low-similarity,moved |
@@ -898,7 +922,7 @@ deviating). 482 rows.
 | 0x409f70 | 1556 | - | provider:RSA |
 | 0x192870 | 1496 | src/gamez/zAI/ai_path.cpp | gamez/zAI |
 | 0x2ae7a0 | 1456 | src/gamez/zSeal/seal_env.cpp | gamez/zSeal |
-| 0x43de50 | 1396 | - | - |
+| 0x43de50 | 1396 | - | provider:SCE libusbkb |
 | 0x2608c0 | 1324 | src/gamez/zSeal/seal_ai.cpp | gamez/zSeal |
 | 0x1a57d0 | 1292 | - | - |
 | 0x325fb0 | 1268 | src/gamez/zVisual/vis_mesh.cpp | gamez/zVisual |

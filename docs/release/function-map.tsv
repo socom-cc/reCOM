@@ -1,5 +1,5 @@
 release_address	release_size	class	prototype_address	prototype_size	prototype_symbol	prototype_classification	prototype_library	owner_file	similarity	shape_similarity	operation_similarity	size_delta	evidence	flags	neighbour_group
-0x140008	448	deviating	0x140010	448	ENTRYPOINT	-	-	-	0.982	1.000	1.000	+0	entry	imm-only	-
+0x140008	448	deviating	0x140010	448	ENTRYPOINT	-	-	-	0.982	1.000	1.000	+0	settled	owner-settled	provider:SCE crt0
 0x1401c8	8	exact	0x1401d0	8	_exit	-	-	-	1.000	1.000	1.000	+0	exact	-	-
 0x1401d0	8	exact	0x1401d8	8	_root	-	-	-	1.000	1.000	1.000	+0	exact	-	-
 0x1401e0	984	deviating	0x1401e0	632	__dt__8COurGameFv	authored	-	src/Apps/FTS/main.cpp	0.564	0.772	0.782	+352	vtable-slot	-	-
@@ -66,7 +66,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x143920	36	exact	0x142bc0	36	__register_global_object	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
 0x143950	92	exact	0x142bf0	92	__initialize_cpp_rts	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
 0x1439b0	52	exact	0x142c50	52	__ptmf_scall	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
-0x1439f0	76	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:MW runtime
+0x1439f0	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:MW runtime
 0x143a40	160	exact	0x142c90	160	__DecodeUnsignedNumber__FPcPUi	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
 0x143ae0	160	exact	0x142d30	160	__DecodeSignedNumber__FPcPi	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
 0x143b80	52	exact	0x142dd0	52	__end__catch	provider	MW runtime	-	1.000	1.000	1.000	+0	exact	-	-
@@ -256,7 +256,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x14de50	140	exact	0x14d0b0	140	__dt__Q23std12out_of_rangeFv	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
 0x14dee0	972	exact	0x14d140	972	replace__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>FUiUiUic	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
 0x14e2b0	92	exact	0x14d510	92	assign__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>FPCcUi	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
-0x14e310	312	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:MSL
+0x14e310	312	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:MSL
 0x14e450	116	exact	0x14d570	116	resize__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>FUic	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
 0x14e4d0	336	exact	0x14d5f0	336	end__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>Fv	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
 0x14e620	328	exact	0x14d740	328	begin__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>Fv	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
@@ -720,7 +720,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x15cf10	60	exact	0x15db50	60	isceSifSendCmd	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x15cf50	296	exact	0x15db90	296	_sceSifCmdIntrHdlr	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x15d078	172	deviating	0x15dcb8	176	sceSifWriteBackDCache	provider	SCE	-	0.989	0.989	0.989	-4	call	-	-
-0x15d124	4	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
+0x15d124	4	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libkernel
 0x15d128	412	exact	0x15dd68	412	sceSifInitRpc	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x15d2c8	36	exact	0x15df08	36	sceSifExitRpc	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x15d2f0	168	exact	0x15df30	168	_sceRpcGetPacket	provider	SCE	-	1.000	1.000	1.000	+0	call	-	-
@@ -973,16 +973,16 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x16edc0	152	exact	0x16fa90	152	sceCdGetError	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x16ee58	180	exact	0x16fb28	180	sceCdPowerOff	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x16ef10	248	exact	0x16fbe0	248	sceCdReadClock	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x16f008	44	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f038	52	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f070	44	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f0a0	44	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f0d0	56	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f108	392	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f290	80	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f2e0	84	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f338	72	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x16f380	360	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
+0x16f008	44	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f038	52	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f070	44	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f0a0	44	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f0d0	56	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f108	392	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f290	80	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f2e0	84	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f338	72	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
+0x16f380	360	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libcdvd
 0x16f4e8	276	exact	0x16fcd8	276	_send_to_iop	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x16f600	320	exact	0x16fdf0	320	scePadInit	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x16f740	156	exact	0x16ff30	156	scePadInit2	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
@@ -3921,8 +3921,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x251550	364	deviating	0x24d4a0	396	Close__7CPickupFb	authored	-	src/gamez/zEntity/pickup_main.cpp	0.884	0.926	0.947	-32	call-deviating	-	-
 0x2516c0	16	exact	0x24d630	16	Open__7CPickupFUi	authored	-	src/gamez/zEntity/pickup_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2516d0	160	exact	0x24d640	160	__dt__11CPickupListFv	authored	-	src/gamez/zEntity/pickup_main.cpp	1.000	1.000	1.000	+0	exact-position	-	-
-0x251770	44	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x2517a0	608	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x251770	44	new	-	-	-	-	-	src/gamez/zSeal/seal.cpp	-	-	-	-	settled	owner-settled	-
+0x2517a0	608	new	-	-	-	-	-	src/gamez/zSeal/seal.cpp	-	-	-	-	settled	owner-settled	-
 0x251a00	296	deviating	0x24d6e0	280	TickHeartbeat__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal.cpp	0.833	0.861	0.944	+16	call-deviating	-	-
 0x251b30	60	exact	0x24d800	60	StopAllHeartbeatSounds__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x251b70	84	exact	0x24d840	84	CloseHeartbeatSounds__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -5352,9 +5352,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x301a20	52	exact	0x2eb260	52	snd_SetSoundPitch	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x301a60	56	exact	0x2eb2a0	56	snd_SetSoundVolPan	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x301aa0	48	exact	0x2eb2e0	48	snd_SoundIsStillPlaying_CB	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
-0x301ad0	48	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:989snd
-0x301b00	48	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:989snd
-0x301b30	24	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:989snd
+0x301ad0	48	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:989snd
+0x301b00	48	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:989snd
+0x301b30	24	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:989snd
 0x301b50	48	exact	0x2eb310	48	snd_ContinueSound	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x301b80	48	exact	0x2eb340	48	snd_PauseSound	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
 0x301bb0	48	exact	0x2eb370	48	snd_StopSound	provider	989snd	-	1.000	1.000	1.000	+0	exact	-	-
@@ -8310,8 +8310,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3d03c8	48	exact	0x3b0e7c	48	MediusUniqueCallbackGetTotalGamesResponseHandler	provider	Medius	-	1.000	1.000	1.000	+0	position	-	-
 0x3d03f8	8	exact	0x3b0eac	8	MediusUniqueCallbackGetTotalChannelsRequestHandler	provider	Medius	-	1.000	1.000	1.000	+0	position	ambiguous	-
 0x3d0400	48	exact	0x3b0eb4	48	MediusUniqueCallbackGetTotalChannelsResponseHandler	provider	Medius	-	1.000	1.000	1.000	+0	position	-	-
-0x3d0430	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x3d0438	48	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
+0x3d0430	8	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:Medius
+0x3d0438	48	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:Medius
 0x3d0468	172	exact	0x3b0ee8	172	MediusCreateClan	provider	Medius	-	1.000	1.000	1.000	+0	exact-caller	-	-
 0x3d0514	160	exact	0x3b0f94	160	MediusDisbandClan	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	-	-
 0x3d05b4	172	exact	0x3b1034	172	MediusGetClanByName	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
@@ -8448,7 +8448,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3d6098	212	exact	0x3b6ab0	212	lgAudResumePlayback	provider	lgAud	-	1.000	1.000	1.000	+0	exact	-	-
 0x3d6170	236	exact	0x3b6b88	236	lgAudSetPlaybackVolume	provider	lgAud	-	1.000	1.000	1.000	+0	exact	-	-
 0x3d6260	236	exact	0x3b6c78	236	lgAudSetRecordingVolume	provider	lgAud	-	1.000	1.000	1.000	+0	exact	-	-
-0x3d6350	200	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:lgAud
+0x3d6350	200	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:lgAud
 0x3d6418	80	exact	0x3b6d68	80	lgAudASync	provider	lgAud	-	1.000	1.000	1.000	+0	exact	-	-
 0x3d6468	100	deviating	0x3b6db8	116	fnReadEndFunc	provider	lgAud	-	0.852	0.852	0.926	-16	call-deviating	-	-
 0x3d64d0	296	deviating	0x3b6e30	320	lgAudARead	provider	lgAud	-	0.844	0.883	0.935	-24	call	-	-
@@ -8916,7 +8916,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x407580	172	exact	0x405bf0	172	rt_comm_platform2_get_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x407630	176	exact	0x405ca0	176	rt_comm_platform2_get_remote_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x4076e0	56	exact	0x405d50	56	rt_comm_platform2_display_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x407718	348	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x407718	348	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
 0x407878	164	deviating	0x405d88	156	rt_comm_platform2_get_local_ip_from_stack	provider	Medius	-	0.925	0.950	0.950	+8	call-deviating	-	-
 0x407920	116	exact	0x405e28	116	rt_memory_allocate	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x407998	112	exact	0x405ea0	112	rt_memory_allocate_init_zero	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
@@ -8974,30 +8974,30 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x409a5c	336	deviating	0x408c8c	336	LucasTest	provider	RSA	-	0.988	0.988	0.988	+0	position	-	-
 0x409bac	224	exact	0x408ddc	224	lintRandomize	provider	RSA	-	1.000	1.000	1.000	+0	exact	-	-
 0x409c8c	660	deviating	0x408ebc	660	lintPrime	provider	RSA	-	0.994	1.000	1.000	+0	position	imm-only	-
-0x409f20	80	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x409f70	1556	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40a588	144	deviating	0x4078b0	116	lintGetBits	provider	RSA	-	0.154	0.154	0.400	+28	call	call-and-slot,moved	-
-0x40a618	116	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40a68c	116	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40a700	128	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40a780	128	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40a800	316	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40a940	348	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40aaa0	132	deviating	0x407484	152	lintAddIP	provider	RSA	-	0.028	0.113	0.197	-20	call	call-and-slot,moved	-
-0x40ab28	160	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40abcc	132	deviating	0x40751c	156	lintSubIP	provider	RSA	-	0.056	0.139	0.222	-24	call	call-and-slot,moved	-
-0x40ac54	160	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40acf8	1068	deviating	0x407924	384	MODIP	provider	RSA	-	0.050	0.077	0.138	+684	call	call-and-slot,moved	-
-0x40b124	456	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40b2ec	476	deviating	0x4086e4	632	XMOD	provider	RSA	-	0.072	0.108	0.274	-156	call	call-and-slot,moved	-
-0x40b4c8	448	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40b688	144	exact	0x409150	144	RCInitialize	provider	RSA	-	1.000	1.000	1.000	+0	exact	-	-
-0x40b718	232	exact	0x4091e0	232	RCSaltyInitialize	provider	RSA	-	1.000	1.000	1.000	+0	exact	-	-
-0x40b800	168	exact	0x4092c8	168	RCEncrypt	provider	RSA	-	1.000	1.000	1.000	+0	exact	-	-
-0x40b8a8	168	exact	0x409370	168	RCDecrypt	provider	RSA	-	1.000	1.000	1.000	+0	exact	-	-
-0x40b950	1100	unsure	0x409418	1100	RSAGenerateKeyPair	provider	RSA	-	0.996	1.000	1.000	+0	position	ambiguous,imm-only	-
-0x40bd9c	1088	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
-0x40c1dc	44	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:RSA
+0x409f20	80	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x409f70	1556	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40a588	144	deviating	0x4078b0	116	lintGetBits	provider	RSA	-	0.154	0.154	0.400	+28	call	call-and-slot,moved,owner-settled	provider:RSA
+0x40a618	116	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40a68c	116	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40a700	128	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40a780	128	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40a800	316	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40a940	348	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40aaa0	132	deviating	0x407484	152	lintAddIP	provider	RSA	-	0.028	0.113	0.197	-20	call	call-and-slot,moved,owner-settled	provider:RSA
+0x40ab28	160	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40abcc	132	deviating	0x40751c	156	lintSubIP	provider	RSA	-	0.056	0.139	0.222	-24	call	call-and-slot,moved,owner-settled	provider:RSA
+0x40ac54	160	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40acf8	1068	deviating	0x407924	384	MODIP	provider	RSA	-	0.050	0.077	0.138	+684	call	call-and-slot,moved,owner-settled	provider:RSA
+0x40b124	456	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40b2ec	476	deviating	0x4086e4	632	XMOD	provider	RSA	-	0.072	0.108	0.274	-156	call	call-and-slot,moved,owner-settled	provider:RSA
+0x40b4c8	448	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40b688	144	exact	0x409150	144	RCInitialize	provider	RSA	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:RSA
+0x40b718	232	exact	0x4091e0	232	RCSaltyInitialize	provider	RSA	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:RSA
+0x40b800	168	exact	0x4092c8	168	RCEncrypt	provider	RSA	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:RSA
+0x40b8a8	168	exact	0x409370	168	RCDecrypt	provider	RSA	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:RSA
+0x40b950	1100	unsure	0x409418	1100	RSAGenerateKeyPair	provider	RSA	-	0.996	1.000	1.000	+0	position	ambiguous,imm-only,owner-settled	provider:RSA
+0x40bd9c	1088	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
+0x40c1dc	44	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:RSA
 0x40c208	664	deviating	0x4098c8	664	RSADecryptBlock	provider	RSA	-	1.000	1.000	1.000	+0	exact	call-conflict,callee-changed	-
 0x40c4a0	52	deviating	0x409b60	116	RSAEncrypt	provider	RSA	-	0.095	0.286	0.571	-64	call	call-and-slot	-
 0x40c4d4	148	exact	0x409bd4	148	RSADecrypt	provider	RSA	-	1.000	1.000	1.000	+0	exact	-	-
@@ -9045,274 +9045,274 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x40e4f4	304	exact	0x40b9b4	304	KM_Destroy	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x40e624	188	deviating	0x40bae4	72	KM_Cleanup	provider	Medius	-	0.185	0.308	0.523	+116	call-deviating	call-and-slot	-
 0x40e6e0	60	exact	0x40bb2c	60	KM_GenerateRSAKeyPair	provider	Medius	-	1.000	1.000	1.000	+0	position	ambiguous,identical-copy	-
-0x40e71c	60	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x40e758	84	exact	0x40bb68	84	KM_CreateRandomRCKey	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40e7ac	516	exact	0x40bbbc	516	KM_Encrypt	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40e9b0	576	exact	0x40bdc0	576	KM_Decrypt	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40ebf0	84	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x40ec48	12	exact	0x40c000	12	rt_msg_client_get_version_string_ptr	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x40ec58	344	exact	0x40c010	344	rt_msg_client_get_build_timestamp	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x40edb0	152	exact	0x40c168	152	rt_msg_client_IPStringToBinary	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40ee48	164	deviating	0x40c200	184	rt_msg_client_startup	provider	Medius	-	0.759	0.828	0.874	-20	call-deviating	-	-
-0x40eef0	176	exact	0x40c2b8	176	rt_msg_client_shutdown	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40efa0	8	deviating	0x40c368	140	rt_msg_client_enable_udp	provider	Medius	-	0.054	0.054	0.108	-132	call	call-and-slot	-
-0x40efa8	160	exact	0x40c3f8	160	rt_msg_client_connect	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	-	-
-0x40f048	140	exact	0x40c498	140	rt_msg_client_disconnect	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40f0d8	120	exact	0x40c528	120	rt_msg_client_disconnect_all	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x40f150	160	exact	0x40c5a0	160	rt_msg_client_update	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	-	-
-0x40f1f0	140	exact	0x40c640	140	rt_msg_client_update_all	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40f280	204	exact	0x40c6d0	204	rt_msg_client_send_target	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40f350	236	exact	0x40c7a0	236	rt_msg_client_send_client_set	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40f440	8	deviating	0x40c890	204	rt_msg_client_send_udp	provider	Medius	-	0.038	0.038	0.075	-196	call	call-and-slot	-
-0x40f448	204	exact	0x40c960	204	rt_msg_client_get_buffer_status	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x40f518	8	deviating	0x40ca30	192	rt_msg_client_udp_get_buffer_status	provider	Medius	-	0.040	0.040	0.080	-184	call	call-and-slot	-
-0x40f520	140	exact	0x40caf0	140	rt_msg_client_get_local_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	-	-
-0x40f5b0	160	exact	0x40cb80	160	rt_msg_client_get_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x40f650	160	exact	0x40cc20	160	rt_msg_client_get_connection_ip	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	-	-
-0x40f6f0	160	exact	0x40ccc0	160	rt_msg_client_receive_broadcasts	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x40f790	160	exact	0x40cd60	160	rt_msg_client_get_metrics	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x40f830	160	exact	0x40ce00	160	rt_msg_client_set_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x40f8d0	160	exact	0x40cea0	160	rt_msg_client_set_server_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x40f970	8	deviating	0x40cf40	140	rt_msg_client_udp_set_send_aggregation_time	provider	Medius	-	0.054	0.054	0.108	-132	call	call-and-slot	-
-0x40f978	140	exact	0x40cfd0	140	rt_msg_client_set_default_connect_options	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	-	-
-0x40fa08	8	deviating	0x40d060	140	rt_msg_client_udp_set_default_options	provider	Medius	-	0.054	0.054	0.108	-132	call	call-and-slot	-
-0x40fa10	120	exact	0x40d0f0	120	rt_msg_client_display_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x40fa88	8	deviating	0x40d168	160	rt_msg_client_udp_clear_target	provider	Medius	-	0.048	0.048	0.095	-152	call	call-and-slot	-
-0x40fa90	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x40fa98	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x40faa0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x40faa8	364	deviating	0x40d3d0	392	rt_msg_client_ishutdown	provider	Medius	-	0.889	0.931	0.931	-28	call	-	-
-0x40fc18	808	deviating	0x40d720	908	rt_msg_client_iconnect	provider	Medius	-	0.667	0.783	0.867	-100	call	-	-
-0x40ff40	280	exact	0x40dab0	280	rt_msg_client_idisconnect	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410058	156	exact	0x40dbc8	156	rt_msg_client_idisconnect_all	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4100f8	32	deviating	0x40dc68	88	rt_msg_client_iupdate	provider	Medius	-	0.333	0.467	0.467	-56	call	-	-
-0x410118	172	deviating	0x40dcc0	208	rt_msg_client_iupdate_all	provider	Medius	-	0.695	0.737	0.884	-36	call	-	-
-0x4101c8	280	deviating	0x40dd90	296	rt_msg_client_isend_target	provider	Medius	-	0.625	0.778	0.917	-16	call	-	-
-0x4102e0	8	exact	0x40deb8	8	rt_msg_client_isend_client_set	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x4102e8	332	exact	0x40dfb8	332	rt_msg_client_iget_buffer_status	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410438	68	exact	0x40e1f0	68	rt_msg_client_iget_local_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410480	80	exact	0x40e238	80	rt_msg_client_iget_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4104d0	116	exact	0x40e288	116	rt_msg_client_iget_connection_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410548	156	deviating	0x40e300	212	rt_msg_client_ireceive_broadcasts	provider	Medius	-	0.370	0.522	0.717	-56	call	-	-
-0x4105e8	188	deviating	0x40e3d8	208	rt_msg_client_iget_metrics	provider	Medius	-	0.141	0.242	0.525	-20	call	call-and-slot	-
-0x4106a8	88	exact	0x40e4a8	88	rt_msg_client_iset_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410700	128	deviating	0x40e500	168	rt_msg_client_iset_server_send_aggregation_time	provider	Medius	-	0.324	0.486	0.703	-40	call	-	-
-0x410780	104	exact	0x40e5e8	104	rt_msg_client_iset_default_connect_options	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4107e8	56	exact	0x40e6b8	56	rt_msg_client_idisplay_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410820	204	deviating	0x40e9a8	176	rt_msg_client_update_single	provider	Medius	-	0.758	0.863	0.863	+28	call-deviating	-	-
-0x4108f0	664	deviating	0x40ea58	628	rt_msg_client_update_connection	provider	Medius	-	0.700	0.780	0.768	+36	call-deviating	-	-
-0x410b88	556	deviating	0x40edc0	548	rt_msg_client_create_new_connection_index	provider	Medius	-	0.899	0.957	0.964	+8	call-deviating	-	-
-0x410db8	208	deviating	0x40efe8	184	rt_msg_client_free_connection_index	provider	Medius	-	0.878	0.939	0.939	+24	call	-	-
-0x410e88	52	deviating	0x40f0a0	84	rt_msg_client_is_valid_connection	provider	Medius	-	0.294	0.294	0.412	-32	call	call-and-slot	-
-0x410ec0	76	exact	0x40f0f8	76	rt_msg_client_is_valid_connection_id	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410f10	80	exact	0x40f148	80	rt_msg_client_get_connection	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410f60	80	exact	0x40f198	80	rt_msg_client_get_valid_connection	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x410fb0	192	deviating	0x40f1e8	176	rt_msg_client_store_pkey_msg_in_send_buf	provider	Medius	-	0.696	0.761	0.891	+16	call-deviating	-	-
-0x411070	464	deviating	0x40f298	472	rt_msg_client_store_connect_msg_in_send_buf	provider	Medius	-	0.786	0.897	0.915	-8	call-deviating	-	-
-0x411240	248	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x411338	112	exact	0x40f470	112	rt_msg_client_send_disconnect	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4113a8	160	deviating	0x40f4e0	168	rt_msg_client_store_flush_msg_in_send_buf	provider	Medius	-	0.610	0.683	0.951	-8	call-deviating	-	-
-0x411448	376	deviating	0x40f588	448	rt_msg_client_store_msg_in_send_buf	provider	Medius	-	0.320	0.515	0.699	-72	call-deviating	call-and-slot	-
-0x4115c0	220	exact	0x40f748	220	rt_msg_client_create_send_buf_space	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4116a0	396	deviating	0x40f828	392	rt_msg_client_process_recv_buf	provider	Medius	-	0.538	0.690	0.853	+4	call-deviating	-	-
-0x411830	636	deviating	0x40f9b0	604	rt_msg_client_process_message	provider	Medius	-	0.626	0.677	0.942	+32	call-deviating	-	-
-0x411ab0	692	deviating	0x40fc10	688	rt_msg_client_process_connect_result	provider	Medius	-	0.707	0.893	0.910	+4	call-deviating	-	-
-0x411d68	484	deviating	0x40fec0	456	rt_msg_client_process_client_connect_notify	provider	Medius	-	0.877	0.953	0.970	+28	call-deviating	-	-
-0x411f50	256	deviating	0x410088	228	rt_msg_client_process_app_message	provider	Medius	-	0.826	0.909	0.926	+28	call-deviating	-	-
-0x412050	224	deviating	0x410170	200	rt_msg_client_process_disconnect_message	provider	Medius	-	0.717	0.811	0.849	+24	call-deviating	-	-
-0x412130	144	exact	0x410238	144	rt_msg_client_set_header	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4121c0	144	exact	0x4102c8	144	rt_msg_client_get_header	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412250	264	exact	0x410358	264	rt_msg_client_send_buffer	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412358	312	deviating	0x410460	292	rt_msg_client_send_circ_buf	provider	Medius	-	0.662	0.755	0.808	+20	call	-	-
-0x412490	356	deviating	0x410588	364	rt_msg_client_recv_circ_buf	provider	Medius	-	0.844	0.889	0.933	-8	call-deviating	-	-
-0x4125f8	124	exact	0x4106f8	124	rt_msg_client_is_valid_outgoing_msg	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412678	36	exact	0x410778	36	rt_msg_client_change_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4126a0	68	exact	0x4107a0	68	rt_msg_client_is_wait_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4126e8	12	exact	0x4107e8	12	rt_msg_client_map_comm_error	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4126f8	120	exact	0x4107f8	120	rt_msg_client_map_reject_reason	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412770	100	exact	0x410870	100	rt_msg_client_map_fdisconnect_reason	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4127d8	140	exact	0x4108d8	140	rt_msg_client_set_scratch_buf_min_size	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412868	564	deviating	0x410968	544	rt_msg_client_tcp_aggregate_msg	provider	Medius	-	0.513	0.578	0.744	+20	call-deviating	-	-
-0x412aa0	32	exact	0x410b88	32	rt_msg_set_byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412ac0	36	exact	0x410ba8	36	rt_msg_get_byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x412ae8	28	exact	0x410bd0	28	rt_msg_set_ubyte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412b08	36	exact	0x410bf0	36	rt_msg_get_ubyte	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x412b30	40	exact	0x410c18	40	rt_msg_set_2byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412b58	56	exact	0x410c40	56	rt_msg_get_2byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x412b90	36	exact	0x410c78	36	rt_msg_set_u2byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412bb8	56	exact	0x410ca0	56	rt_msg_get_u2byte	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x412bf0	56	exact	0x410cd8	56	rt_msg_set_4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412c28	96	exact	0x410d10	96	rt_msg_get_4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x412c88	56	exact	0x410d70	56	rt_msg_set_u4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412cc0	96	exact	0x410da8	96	rt_msg_get_u4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	-	-
-0x412d20	264	exact	0x410e08	264	rt_msg_util_assert	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412e28	72	exact	0x410f10	72	seedMT	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412e70	100	exact	0x410f58	100	seedMTUsingArray	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x412ed4	380	exact	0x410fbc	380	reloadMT	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x413050	136	exact	0x411138	136	randomMT	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4130d8	160	exact	0x4111c0	160	randomMTSetCharArray	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x413178	32	exact	0x411260	32	setNewSeed	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x413198	152	exact	0x411280	152	setNewSeed_platform	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x413230	76	deviating	0x411318	72	rt_mutex_create	provider	Medius	-	0.595	0.757	0.865	+4	call-deviating	-	-
-0x41327c	80	deviating	0x411360	72	rt_mutex_destroy	provider	Medius	-	0.526	0.632	0.737	+8	call	-	-
-0x4132cc	168	deviating	0x4113a8	168	rt_mutex_lock	provider	Medius	-	0.929	0.929	0.929	+0	call	-	-
-0x413374	204	deviating	0x411450	204	rt_mutex_lock_no_block	provider	Medius	-	0.863	0.863	0.922	+0	position	-	-
-0x413440	168	deviating	0x411520	164	rt_mutex_unlock	provider	Medius	-	0.723	0.892	0.916	+4	call	-	-
-0x4134e8	88	deviating	0x4115c8	88	rt_mutex_platform_create	provider	Medius	-	0.727	0.727	0.818	+0	call-deviating	-	-
-0x413540	44	deviating	0x411620	44	rt_mutex_platform_destroy	provider	Medius	-	0.818	0.818	0.818	+0	call-deviating	-	-
-0x41356c	44	deviating	0x411650	44	rt_mutex_platform_lock	provider	Medius	-	0.818	0.818	0.818	+0	call-deviating	-	-
-0x413598	100	deviating	0x411680	100	rt_mutex_platform_lock_no_block	provider	Medius	-	0.400	0.560	0.800	+0	position	call-and-slot	-
-0x4135fc	44	deviating	0x4116e8	44	rt_mutex_platform_unlock	provider	Medius	-	0.818	0.818	0.818	+0	call-deviating	-	-
-0x413628	56	deviating	0x411718	56	rt_mutex_platform_get_thread_id	provider	Medius	-	0.857	0.857	0.857	+0	call-deviating	-	-
-0x413660	152	exact	0x4149d0	152	SHAInit	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4136f8	10428	deviating	0x414a68	12644	SHSTransform	provider	Medius	-	0.517	0.742	0.792	-2216	call	-	-
-0x415fb4	204	exact	0x417bcc	204	longReverse	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416080	516	exact	0x417c98	516	SHAUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416284	448	exact	0x417e9c	448	SHAFinal	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416444	272	exact	0x41805c	272	SHAtoByte	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416554	84	exact	0x41816c	84	endianTest	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4165a8	92	deviating	0x4181c0	88	NetInitializeClients	provider	Medius	-	0.800	0.800	0.800	+4	call-deviating	-	-
-0x416608	116	exact	0x418218	116	NetGetClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416680	156	exact	0x418290	156	NetGetClientStatus	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416720	172	exact	0x418330	172	NetCreateClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4167d0	92	exact	0x4183e0	92	NetFreeClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416830	120	deviating	0x418440	116	NetFreeClients	provider	Medius	-	0.678	0.678	0.915	+4	call	-	-
-0x4168a8	76	exact	0x4184b8	76	NetFreeAllClients	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4168f8	48	exact	0x418508	48	NetFreeClientPointers	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416928	216	exact	0x418538	216	ReserveNetObjectsAndDataStreamsForClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416a00	200	exact	0x418610	200	NetSendMyClientUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416ac8	132	exact	0x4186d8	132	MyClientJoins	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416b50	152	deviating	0x418760	152	NetClientJoins	provider	Medius	-	0.947	0.947	0.947	+0	call-deviating	-	-
-0x416be8	160	exact	0x4187f8	160	NetSetMyClientObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x416c88	676	deviating	0x418898	700	NetClientLeaves	provider	Medius	-	0.721	0.767	0.866	-24	call	-	-
-0x416f30	64	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x416f70	88	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x416fc8	56	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x417000	56	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x417038	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x417080	324	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x4171c8	184	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x417280	264	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x417388	32	exact	0x418b58	32	DmeToRtMsgConnectionIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4173a8	16	exact	0x418b78	16	RtMsgToDmeConnectionIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4173b8	24	exact	0x418b88	24	NetSetBufferSize	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x4173d0	136	exact	0x418ba0	136	NetFindClientByIpAddress	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417458	152	exact	0x418c28	152	NetGetAverageDelayToClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4174f0	244	exact	0x418cc0	244	NetGetBufferStatus	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4175e8	196	exact	0x418db8	196	NetSetSendAggregationInterval	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4176b0	136	exact	0x418e80	136	NetGetBandwidthInfo	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417738	156	exact	0x418f08	156	SendMyReceiveEnableFlags	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4177d8	48	exact	0x418fa8	48	NetGetMyClientIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417808	32	exact	0x418fd8	32	NetGetMyWorldID	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417828	12	exact	0x418ff8	12	NetResetTime	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x417838	64	deviating	0x419008	64	DMEmalloc	provider	Medius	-	1.000	1.000	1.000	+0	exact	call-conflict,callee-changed	-
-0x417878	68	exact	0x419048	68	DmeFree	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4178c0	40	exact	0x419090	40	NetRegisterMallocFreeCallbacks	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4178e8	168	exact	0x4190b8	168	NetIpStringToBinary	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417990	72	exact	0x419160	72	NetIpBinaryToString	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4179d8	52	exact	0x4191a8	52	NetGetMyIpAddress	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417a10	96	exact	0x4191e0	96	NetGetClientIpAddress	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417a70	372	deviating	0x419240	392	RemoteClientConnects	provider	Medius	-	0.513	0.524	0.932	-20	call	-	-
-0x417be8	56	exact	0x4193c8	56	RemoteClientDisconnects	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417c20	32	exact	0x419400	32	NetGetCurrentUDPSourceBinaryIP	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417c40	32	exact	0x419420	32	NetGetMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417c60	48	exact	0x419440	48	NetGetObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417c90	96	exact	0x419470	96	NetGetDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417cf0	52	exact	0x4194d0	52	NetGetLocalTime	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417d28	20	exact	0x419508	20	NetGetTime	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417d40	28	exact	0x419520	28	NetGetSessionMasterClientIndex	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x417d60	28	exact	0x419540	28	NetGetConnectStatus	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x417d80	28	exact	0x419560	28	NetGetValidClientCount	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x417da0	292	exact	0x419580	292	NetGetBuildTimeStamp	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417ec8	36	exact	0x4196a8	36	NetGetClientVersion	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417ef0	48	exact	0x4196d0	48	NetGetServerVersion	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417f20	68	exact	0x419700	68	NetSetClientTargetActive	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x417f68	252	exact	0x419748	252	FilterTargetClientBitmask	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418068	160	exact	0x419848	160	SendPacket	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418108	40	exact	0x4198e8	40	FindFreeMultiPacket	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418130	172	exact	0x419910	172	NetSendMessageByUDPToIP	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4181e0	324	exact	0x4199c0	324	NetSendMessageToAllByUDP	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418328	296	exact	0x419b08	296	NetSendMessageByUDP	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418450	492	deviating	0x419c30	492	NetSendMessageByTCP	provider	Medius	-	0.870	0.902	0.919	+0	call	-	-
-0x418640	140	exact	0x419e20	140	NetSendMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4186d0	304	exact	0x419eb0	304	NetSendTargetClientBitmask	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418800	140	exact	0x419fe0	140	NetSendFilteredMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418890	52	exact	0x41a070	52	NetSendApplicationMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4188c8	52	exact	0x41a0a8	52	NetSendDmeMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418900	100	exact	0x41a0e0	100	RemoteObjectCreation	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	-	-
-0x418968	116	exact	0x41a148	116	RemoteObjectUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4189e0	100	exact	0x41a1c0	100	RemoteObjectDelete	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x418a48	248	exact	0x41a228	248	NetFreeRemoteObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418b40	80	exact	0x41a320	80	NetFreeLocalObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418b90	124	exact	0x41a370	124	NetFreeObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418c10	228	exact	0x41a3f0	228	LocalObjectName2Index	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418cf8	132	deviating	0x41a4d8	128	FindFreeLocalObject	provider	Medius	-	0.892	0.985	0.985	+4	call-deviating	-	-
-0x418d80	352	exact	0x41a558	352	ParseMessageList	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418ee0	232	exact	0x41a6b8	232	IncomingUDPMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x418fc8	96	exact	0x41a7a0	96	NetSetTransportMode	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419028	280	exact	0x41a800	280	RemoteClientDisconnectEvent	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419140	116	exact	0x41a918	116	RemoteClientEvent	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4191b8	108	exact	0x41a990	108	UdpTimeoutCallback	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419228	76	exact	0x41aa00	76	NetSetDefaultInitializeParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419278	1168	deviating	0x41aa50	1168	NetInitialize	provider	Medius	-	0.945	0.945	0.966	+0	call	-	-
-0x419708	64	exact	0x41aee0	64	NetAssignLocalServer	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419748	180	exact	0x41af20	180	NetEnableUDP	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419800	120	exact	0x41afd8	120	NetRequestServersOnSubnet	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419878	112	exact	0x41b050	112	NetFreeAllObjects	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x4198e8	100	exact	0x41b0c0	100	IncomingMessageFunc	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419950	172	exact	0x41b128	172	MapMsgClientFailureReason	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419a00	212	exact	0x41b1d8	212	MyClientConnectsPeerToPeer	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419ad8	268	exact	0x41b2b0	268	NetConnectPeerToPeer	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419be8	440	deviating	0x41b3c0	456	MsgClientConnectCallback	provider	Medius	-	0.750	0.759	0.902	-16	call-deviating	-	-
-0x419da0	76	deviating	0x41b588	88	MsgClientDisonnectCallback	provider	Medius	-	0.732	0.829	0.829	-12	call-deviating	-	-
-0x419df0	108	exact	0x41b5e0	108	NetSetDefaultConnectParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x419e60	448	deviating	0x41b650	440	NetConnect	provider	Medius	-	0.937	0.964	0.991	+8	call	-	-
-0x41a020	880	deviating	0x41b808	856	NetConnect_ClientServerTCP	provider	Medius	-	0.562	0.599	0.889	+24	call-deviating	-	-
-0x41a390	540	deviating	0x41bb60	540	NetConnect_PeerToPeerUDP	provider	Medius	-	0.800	0.822	0.867	+0	call-deviating	-	-
-0x41a5b0	76	exact	0x41bd80	76	NetSetDefaultHostPeerToPeerParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41a600	280	deviating	0x41bdd0	280	NetHostPeerToPeer	provider	Medius	-	0.800	0.800	0.914	+0	call	-	-
-0x41a718	8	exact	0x41bee8	8	NetSetNATServiceAddr	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x41a720	64	exact	0x41bef0	64	NetSetDefaultResolveAddrParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41a760	312	exact	0x41bf30	312	NetResolveAddr	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41a898	64	exact	0x41c068	64	NetSetDefaultIncomingClientParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41a8d8	100	exact	0x41c0a8	100	NetIncomingClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41a940	216	exact	0x41c110	216	NetSetMyClientReceiveBroadcast	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41aa18	692	deviating	0x41c1e8	616	NetJoin	provider	Medius	-	0.550	0.593	0.832	+76	call	-	-
-0x41acd0	176	deviating	0x41c450	168	NetLeave	provider	Medius	-	0.907	0.907	0.953	+8	call-deviating	-	-
-0x41ad80	72	exact	0x41c4f8	72	FindFreePingSlot	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41adc8	304	exact	0x41c540	304	TimeBasePingCallback	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41aef8	256	exact	0x41c670	256	SendTimebaseCorrection	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41aff8	228	exact	0x41c770	228	NetPing	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41b0e0	248	exact	0x41c858	248	NetPingIP	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41b1d8	456	exact	0x41c950	456	NetRequestCreateRemoteNamedObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41b3a0	668	deviating	0x41cb18	660	NetCreateObject	provider	Medius	-	0.886	0.916	0.958	+8	call	-	-
-0x41b640	520	exact	0x41cdb0	520	NetOpenDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41b848	92	exact	0x41cfb8	92	NetEndDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41b8a8	236	exact	0x41d018	236	NetRequestObjectPrivateOwnership	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41b998	168	exact	0x41d108	168	NetReleaseObjectPrivateOwnership	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41ba40	300	exact	0x41d1b0	300	NetGetFilteredObjectTargetClients	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41bb70	464	exact	0x41d2e0	464	SendFieldUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41bd40	820	deviating	0x41d4b0	812	NetSendObjectFullUpdate	provider	Medius	-	0.784	0.809	0.990	+8	call	-	-
-0x41c078	292	deviating	0x41d7e0	280	NetAddToDataStream	provider	Medius	-	0.825	0.881	0.937	+12	position	-	-
-0x41c1a0	792	exact	0x41d8f8	792	ElementErrorExceedsThreshold	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41c4b8	200	exact	0x41dc10	200	GlobalFieldErrorExceedsThreshold	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41c580	348	deviating	0x41dcd8	340	NetGetDataStreamPacket	provider	Medius	-	0.709	0.733	0.977	+8	call	-	-
-0x41c6e0	48	exact	0x41de30	48	CloseDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41c710	192	exact	0x41de60	192	SendCloseDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41c7d0	56	exact	0x41df20	56	DataStreamBytesToSend	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41c808	92	exact	0x41df58	92	NetDataStreamBytesFree	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41c868	560	exact	0x41dfb8	560	SendClientDataStreams	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41ca98	604	exact	0x41e1e8	604	SendClientNetObjectUpdates	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41ccf8	40	exact	0x41e448	40	NetTick	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41cd20	608	exact	0x41e470	608	NetUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41cf80	584	deviating	0x41e6d0	576	NetDisconnect	provider	Medius	-	0.731	0.752	0.862	+8	call	-	-
-0x41d1c8	252	exact	0x41e910	252	NetClose	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41d2c8	84	exact	0x41ea10	84	NetMapMsgClientError	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41d320	88	exact	0x41ea68	88	FindNewClientIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41d378	232	exact	0x41eac0	232	GetFreeNetObjectBlock	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41d460	220	exact	0x41eba8	220	FindFreeDataStreamBlock	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41d540	116	exact	0x41ec88	116	ReceiveEnablePacketHandler	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x41d5b8	56	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x40e71c	60	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:Medius
+0x40e758	84	exact	0x40bb68	84	KM_CreateRandomRCKey	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40e7ac	516	exact	0x40bbbc	516	KM_Encrypt	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40e9b0	576	exact	0x40bdc0	576	KM_Decrypt	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40ebf0	84	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x40ec48	12	exact	0x40c000	12	rt_msg_client_get_version_string_ptr	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x40ec58	344	exact	0x40c010	344	rt_msg_client_get_build_timestamp	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x40edb0	152	exact	0x40c168	152	rt_msg_client_IPStringToBinary	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40ee48	164	deviating	0x40c200	184	rt_msg_client_startup	provider	Medius	-	0.759	0.828	0.874	-20	call-deviating	owner-settled	provider:Medius
+0x40eef0	176	exact	0x40c2b8	176	rt_msg_client_shutdown	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40efa0	8	deviating	0x40c368	140	rt_msg_client_enable_udp	provider	Medius	-	0.054	0.054	0.108	-132	call	call-and-slot,owner-settled	provider:Medius
+0x40efa8	160	exact	0x40c3f8	160	rt_msg_client_connect	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	owner-settled	provider:Medius
+0x40f048	140	exact	0x40c498	140	rt_msg_client_disconnect	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40f0d8	120	exact	0x40c528	120	rt_msg_client_disconnect_all	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x40f150	160	exact	0x40c5a0	160	rt_msg_client_update	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	owner-settled	provider:Medius
+0x40f1f0	140	exact	0x40c640	140	rt_msg_client_update_all	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40f280	204	exact	0x40c6d0	204	rt_msg_client_send_target	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40f350	236	exact	0x40c7a0	236	rt_msg_client_send_client_set	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40f440	8	deviating	0x40c890	204	rt_msg_client_send_udp	provider	Medius	-	0.038	0.038	0.075	-196	call	call-and-slot,owner-settled	provider:Medius
+0x40f448	204	exact	0x40c960	204	rt_msg_client_get_buffer_status	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x40f518	8	deviating	0x40ca30	192	rt_msg_client_udp_get_buffer_status	provider	Medius	-	0.040	0.040	0.080	-184	call	call-and-slot,owner-settled	provider:Medius
+0x40f520	140	exact	0x40caf0	140	rt_msg_client_get_local_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	owner-settled	provider:Medius
+0x40f5b0	160	exact	0x40cb80	160	rt_msg_client_get_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x40f650	160	exact	0x40cc20	160	rt_msg_client_get_connection_ip	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	owner-settled	provider:Medius
+0x40f6f0	160	exact	0x40ccc0	160	rt_msg_client_receive_broadcasts	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x40f790	160	exact	0x40cd60	160	rt_msg_client_get_metrics	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x40f830	160	exact	0x40ce00	160	rt_msg_client_set_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x40f8d0	160	exact	0x40cea0	160	rt_msg_client_set_server_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x40f970	8	deviating	0x40cf40	140	rt_msg_client_udp_set_send_aggregation_time	provider	Medius	-	0.054	0.054	0.108	-132	call	call-and-slot,owner-settled	provider:Medius
+0x40f978	140	exact	0x40cfd0	140	rt_msg_client_set_default_connect_options	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	owner-settled	provider:Medius
+0x40fa08	8	deviating	0x40d060	140	rt_msg_client_udp_set_default_options	provider	Medius	-	0.054	0.054	0.108	-132	call	call-and-slot,owner-settled	provider:Medius
+0x40fa10	120	exact	0x40d0f0	120	rt_msg_client_display_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x40fa88	8	deviating	0x40d168	160	rt_msg_client_udp_clear_target	provider	Medius	-	0.048	0.048	0.095	-152	call	call-and-slot,owner-settled	provider:Medius
+0x40fa90	8	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:Medius
+0x40fa98	8	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:Medius
+0x40faa0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:Medius
+0x40faa8	364	deviating	0x40d3d0	392	rt_msg_client_ishutdown	provider	Medius	-	0.889	0.931	0.931	-28	call	owner-settled	provider:Medius
+0x40fc18	808	deviating	0x40d720	908	rt_msg_client_iconnect	provider	Medius	-	0.667	0.783	0.867	-100	call	owner-settled	provider:Medius
+0x40ff40	280	exact	0x40dab0	280	rt_msg_client_idisconnect	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410058	156	exact	0x40dbc8	156	rt_msg_client_idisconnect_all	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4100f8	32	deviating	0x40dc68	88	rt_msg_client_iupdate	provider	Medius	-	0.333	0.467	0.467	-56	call	owner-settled	provider:Medius
+0x410118	172	deviating	0x40dcc0	208	rt_msg_client_iupdate_all	provider	Medius	-	0.695	0.737	0.884	-36	call	owner-settled	provider:Medius
+0x4101c8	280	deviating	0x40dd90	296	rt_msg_client_isend_target	provider	Medius	-	0.625	0.778	0.917	-16	call	owner-settled	provider:Medius
+0x4102e0	8	exact	0x40deb8	8	rt_msg_client_isend_client_set	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x4102e8	332	exact	0x40dfb8	332	rt_msg_client_iget_buffer_status	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410438	68	exact	0x40e1f0	68	rt_msg_client_iget_local_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410480	80	exact	0x40e238	80	rt_msg_client_iget_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4104d0	116	exact	0x40e288	116	rt_msg_client_iget_connection_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410548	156	deviating	0x40e300	212	rt_msg_client_ireceive_broadcasts	provider	Medius	-	0.370	0.522	0.717	-56	call	owner-settled	provider:Medius
+0x4105e8	188	deviating	0x40e3d8	208	rt_msg_client_iget_metrics	provider	Medius	-	0.141	0.242	0.525	-20	call	call-and-slot,owner-settled	provider:Medius
+0x4106a8	88	exact	0x40e4a8	88	rt_msg_client_iset_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410700	128	deviating	0x40e500	168	rt_msg_client_iset_server_send_aggregation_time	provider	Medius	-	0.324	0.486	0.703	-40	call	owner-settled	provider:Medius
+0x410780	104	exact	0x40e5e8	104	rt_msg_client_iset_default_connect_options	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4107e8	56	exact	0x40e6b8	56	rt_msg_client_idisplay_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410820	204	deviating	0x40e9a8	176	rt_msg_client_update_single	provider	Medius	-	0.758	0.863	0.863	+28	call-deviating	owner-settled	provider:Medius
+0x4108f0	664	deviating	0x40ea58	628	rt_msg_client_update_connection	provider	Medius	-	0.700	0.780	0.768	+36	call-deviating	owner-settled	provider:Medius
+0x410b88	556	deviating	0x40edc0	548	rt_msg_client_create_new_connection_index	provider	Medius	-	0.899	0.957	0.964	+8	call-deviating	owner-settled	provider:Medius
+0x410db8	208	deviating	0x40efe8	184	rt_msg_client_free_connection_index	provider	Medius	-	0.878	0.939	0.939	+24	call	owner-settled	provider:Medius
+0x410e88	52	deviating	0x40f0a0	84	rt_msg_client_is_valid_connection	provider	Medius	-	0.294	0.294	0.412	-32	call	call-and-slot,owner-settled	provider:Medius
+0x410ec0	76	exact	0x40f0f8	76	rt_msg_client_is_valid_connection_id	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410f10	80	exact	0x40f148	80	rt_msg_client_get_connection	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410f60	80	exact	0x40f198	80	rt_msg_client_get_valid_connection	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x410fb0	192	deviating	0x40f1e8	176	rt_msg_client_store_pkey_msg_in_send_buf	provider	Medius	-	0.696	0.761	0.891	+16	call-deviating	owner-settled	provider:Medius
+0x411070	464	deviating	0x40f298	472	rt_msg_client_store_connect_msg_in_send_buf	provider	Medius	-	0.786	0.897	0.915	-8	call-deviating	owner-settled	provider:Medius
+0x411240	248	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x411338	112	exact	0x40f470	112	rt_msg_client_send_disconnect	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4113a8	160	deviating	0x40f4e0	168	rt_msg_client_store_flush_msg_in_send_buf	provider	Medius	-	0.610	0.683	0.951	-8	call-deviating	owner-settled	provider:Medius
+0x411448	376	deviating	0x40f588	448	rt_msg_client_store_msg_in_send_buf	provider	Medius	-	0.320	0.515	0.699	-72	call-deviating	call-and-slot,owner-settled	provider:Medius
+0x4115c0	220	exact	0x40f748	220	rt_msg_client_create_send_buf_space	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4116a0	396	deviating	0x40f828	392	rt_msg_client_process_recv_buf	provider	Medius	-	0.538	0.690	0.853	+4	call-deviating	owner-settled	provider:Medius
+0x411830	636	deviating	0x40f9b0	604	rt_msg_client_process_message	provider	Medius	-	0.626	0.677	0.942	+32	call-deviating	owner-settled	provider:Medius
+0x411ab0	692	deviating	0x40fc10	688	rt_msg_client_process_connect_result	provider	Medius	-	0.707	0.893	0.910	+4	call-deviating	owner-settled	provider:Medius
+0x411d68	484	deviating	0x40fec0	456	rt_msg_client_process_client_connect_notify	provider	Medius	-	0.877	0.953	0.970	+28	call-deviating	owner-settled	provider:Medius
+0x411f50	256	deviating	0x410088	228	rt_msg_client_process_app_message	provider	Medius	-	0.826	0.909	0.926	+28	call-deviating	owner-settled	provider:Medius
+0x412050	224	deviating	0x410170	200	rt_msg_client_process_disconnect_message	provider	Medius	-	0.717	0.811	0.849	+24	call-deviating	owner-settled	provider:Medius
+0x412130	144	exact	0x410238	144	rt_msg_client_set_header	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4121c0	144	exact	0x4102c8	144	rt_msg_client_get_header	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412250	264	exact	0x410358	264	rt_msg_client_send_buffer	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412358	312	deviating	0x410460	292	rt_msg_client_send_circ_buf	provider	Medius	-	0.662	0.755	0.808	+20	call	owner-settled	provider:Medius
+0x412490	356	deviating	0x410588	364	rt_msg_client_recv_circ_buf	provider	Medius	-	0.844	0.889	0.933	-8	call-deviating	owner-settled	provider:Medius
+0x4125f8	124	exact	0x4106f8	124	rt_msg_client_is_valid_outgoing_msg	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412678	36	exact	0x410778	36	rt_msg_client_change_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4126a0	68	exact	0x4107a0	68	rt_msg_client_is_wait_state	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4126e8	12	exact	0x4107e8	12	rt_msg_client_map_comm_error	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4126f8	120	exact	0x4107f8	120	rt_msg_client_map_reject_reason	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412770	100	exact	0x410870	100	rt_msg_client_map_fdisconnect_reason	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4127d8	140	exact	0x4108d8	140	rt_msg_client_set_scratch_buf_min_size	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412868	564	deviating	0x410968	544	rt_msg_client_tcp_aggregate_msg	provider	Medius	-	0.513	0.578	0.744	+20	call-deviating	owner-settled	provider:Medius
+0x412aa0	32	exact	0x410b88	32	rt_msg_set_byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412ac0	36	exact	0x410ba8	36	rt_msg_get_byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x412ae8	28	exact	0x410bd0	28	rt_msg_set_ubyte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412b08	36	exact	0x410bf0	36	rt_msg_get_ubyte	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x412b30	40	exact	0x410c18	40	rt_msg_set_2byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412b58	56	exact	0x410c40	56	rt_msg_get_2byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x412b90	36	exact	0x410c78	36	rt_msg_set_u2byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412bb8	56	exact	0x410ca0	56	rt_msg_get_u2byte	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x412bf0	56	exact	0x410cd8	56	rt_msg_set_4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412c28	96	exact	0x410d10	96	rt_msg_get_4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x412c88	56	exact	0x410d70	56	rt_msg_set_u4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412cc0	96	exact	0x410da8	96	rt_msg_get_u4byte	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	owner-settled	provider:Medius
+0x412d20	264	exact	0x410e08	264	rt_msg_util_assert	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412e28	72	exact	0x410f10	72	seedMT	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412e70	100	exact	0x410f58	100	seedMTUsingArray	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x412ed4	380	exact	0x410fbc	380	reloadMT	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x413050	136	exact	0x411138	136	randomMT	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4130d8	160	exact	0x4111c0	160	randomMTSetCharArray	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x413178	32	exact	0x411260	32	setNewSeed	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x413198	152	exact	0x411280	152	setNewSeed_platform	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x413230	76	deviating	0x411318	72	rt_mutex_create	provider	Medius	-	0.595	0.757	0.865	+4	call-deviating	owner-settled	provider:Medius
+0x41327c	80	deviating	0x411360	72	rt_mutex_destroy	provider	Medius	-	0.526	0.632	0.737	+8	call	owner-settled	provider:Medius
+0x4132cc	168	deviating	0x4113a8	168	rt_mutex_lock	provider	Medius	-	0.929	0.929	0.929	+0	call	owner-settled	provider:Medius
+0x413374	204	deviating	0x411450	204	rt_mutex_lock_no_block	provider	Medius	-	0.863	0.863	0.922	+0	position	owner-settled	provider:Medius
+0x413440	168	deviating	0x411520	164	rt_mutex_unlock	provider	Medius	-	0.723	0.892	0.916	+4	call	owner-settled	provider:Medius
+0x4134e8	88	deviating	0x4115c8	88	rt_mutex_platform_create	provider	Medius	-	0.727	0.727	0.818	+0	call-deviating	owner-settled	provider:Medius
+0x413540	44	deviating	0x411620	44	rt_mutex_platform_destroy	provider	Medius	-	0.818	0.818	0.818	+0	call-deviating	owner-settled	provider:Medius
+0x41356c	44	deviating	0x411650	44	rt_mutex_platform_lock	provider	Medius	-	0.818	0.818	0.818	+0	call-deviating	owner-settled	provider:Medius
+0x413598	100	deviating	0x411680	100	rt_mutex_platform_lock_no_block	provider	Medius	-	0.400	0.560	0.800	+0	position	call-and-slot,owner-settled	provider:Medius
+0x4135fc	44	deviating	0x4116e8	44	rt_mutex_platform_unlock	provider	Medius	-	0.818	0.818	0.818	+0	call-deviating	owner-settled	provider:Medius
+0x413628	56	deviating	0x411718	56	rt_mutex_platform_get_thread_id	provider	Medius	-	0.857	0.857	0.857	+0	call-deviating	owner-settled	provider:Medius
+0x413660	152	exact	0x4149d0	152	SHAInit	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4136f8	10428	deviating	0x414a68	12644	SHSTransform	provider	Medius	-	0.517	0.742	0.792	-2216	call	owner-settled	provider:Medius
+0x415fb4	204	exact	0x417bcc	204	longReverse	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416080	516	exact	0x417c98	516	SHAUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416284	448	exact	0x417e9c	448	SHAFinal	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416444	272	exact	0x41805c	272	SHAtoByte	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416554	84	exact	0x41816c	84	endianTest	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4165a8	92	deviating	0x4181c0	88	NetInitializeClients	provider	Medius	-	0.800	0.800	0.800	+4	call-deviating	owner-settled	provider:Medius
+0x416608	116	exact	0x418218	116	NetGetClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416680	156	exact	0x418290	156	NetGetClientStatus	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416720	172	exact	0x418330	172	NetCreateClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4167d0	92	exact	0x4183e0	92	NetFreeClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416830	120	deviating	0x418440	116	NetFreeClients	provider	Medius	-	0.678	0.678	0.915	+4	call	owner-settled	provider:Medius
+0x4168a8	76	exact	0x4184b8	76	NetFreeAllClients	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4168f8	48	exact	0x418508	48	NetFreeClientPointers	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416928	216	exact	0x418538	216	ReserveNetObjectsAndDataStreamsForClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416a00	200	exact	0x418610	200	NetSendMyClientUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416ac8	132	exact	0x4186d8	132	MyClientJoins	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416b50	152	deviating	0x418760	152	NetClientJoins	provider	Medius	-	0.947	0.947	0.947	+0	call-deviating	owner-settled	provider:Medius
+0x416be8	160	exact	0x4187f8	160	NetSetMyClientObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x416c88	676	deviating	0x418898	700	NetClientLeaves	provider	Medius	-	0.721	0.767	0.866	-24	call	owner-settled	provider:Medius
+0x416f30	64	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x416f70	88	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x416fc8	56	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x417000	56	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x417038	68	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x417080	324	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x4171c8	184	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x417280	264	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
+0x417388	32	exact	0x418b58	32	DmeToRtMsgConnectionIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4173a8	16	exact	0x418b78	16	RtMsgToDmeConnectionIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4173b8	24	exact	0x418b88	24	NetSetBufferSize	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x4173d0	136	exact	0x418ba0	136	NetFindClientByIpAddress	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417458	152	exact	0x418c28	152	NetGetAverageDelayToClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4174f0	244	exact	0x418cc0	244	NetGetBufferStatus	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4175e8	196	exact	0x418db8	196	NetSetSendAggregationInterval	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4176b0	136	exact	0x418e80	136	NetGetBandwidthInfo	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417738	156	exact	0x418f08	156	SendMyReceiveEnableFlags	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4177d8	48	exact	0x418fa8	48	NetGetMyClientIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417808	32	exact	0x418fd8	32	NetGetMyWorldID	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417828	12	exact	0x418ff8	12	NetResetTime	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x417838	64	deviating	0x419008	64	DMEmalloc	provider	Medius	-	1.000	1.000	1.000	+0	exact	call-conflict,callee-changed,owner-settled	provider:Medius
+0x417878	68	exact	0x419048	68	DmeFree	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4178c0	40	exact	0x419090	40	NetRegisterMallocFreeCallbacks	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4178e8	168	exact	0x4190b8	168	NetIpStringToBinary	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417990	72	exact	0x419160	72	NetIpBinaryToString	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4179d8	52	exact	0x4191a8	52	NetGetMyIpAddress	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417a10	96	exact	0x4191e0	96	NetGetClientIpAddress	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417a70	372	deviating	0x419240	392	RemoteClientConnects	provider	Medius	-	0.513	0.524	0.932	-20	call	owner-settled	provider:Medius
+0x417be8	56	exact	0x4193c8	56	RemoteClientDisconnects	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417c20	32	exact	0x419400	32	NetGetCurrentUDPSourceBinaryIP	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417c40	32	exact	0x419420	32	NetGetMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417c60	48	exact	0x419440	48	NetGetObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417c90	96	exact	0x419470	96	NetGetDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417cf0	52	exact	0x4194d0	52	NetGetLocalTime	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417d28	20	exact	0x419508	20	NetGetTime	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417d40	28	exact	0x419520	28	NetGetSessionMasterClientIndex	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x417d60	28	exact	0x419540	28	NetGetConnectStatus	provider	Medius	-	1.000	1.000	1.000	+0	exact-position	identical-copy,owner-settled	provider:Medius
+0x417d80	28	exact	0x419560	28	NetGetValidClientCount	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x417da0	292	exact	0x419580	292	NetGetBuildTimeStamp	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417ec8	36	exact	0x4196a8	36	NetGetClientVersion	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417ef0	48	exact	0x4196d0	48	NetGetServerVersion	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417f20	68	exact	0x419700	68	NetSetClientTargetActive	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x417f68	252	exact	0x419748	252	FilterTargetClientBitmask	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418068	160	exact	0x419848	160	SendPacket	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418108	40	exact	0x4198e8	40	FindFreeMultiPacket	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418130	172	exact	0x419910	172	NetSendMessageByUDPToIP	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4181e0	324	exact	0x4199c0	324	NetSendMessageToAllByUDP	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418328	296	exact	0x419b08	296	NetSendMessageByUDP	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418450	492	deviating	0x419c30	492	NetSendMessageByTCP	provider	Medius	-	0.870	0.902	0.919	+0	call	owner-settled	provider:Medius
+0x418640	140	exact	0x419e20	140	NetSendMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4186d0	304	exact	0x419eb0	304	NetSendTargetClientBitmask	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418800	140	exact	0x419fe0	140	NetSendFilteredMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418890	52	exact	0x41a070	52	NetSendApplicationMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4188c8	52	exact	0x41a0a8	52	NetSendDmeMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418900	100	exact	0x41a0e0	100	RemoteObjectCreation	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	owner-settled	provider:Medius
+0x418968	116	exact	0x41a148	116	RemoteObjectUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4189e0	100	exact	0x41a1c0	100	RemoteObjectDelete	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x418a48	248	exact	0x41a228	248	NetFreeRemoteObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418b40	80	exact	0x41a320	80	NetFreeLocalObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418b90	124	exact	0x41a370	124	NetFreeObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418c10	228	exact	0x41a3f0	228	LocalObjectName2Index	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418cf8	132	deviating	0x41a4d8	128	FindFreeLocalObject	provider	Medius	-	0.892	0.985	0.985	+4	call-deviating	owner-settled	provider:Medius
+0x418d80	352	exact	0x41a558	352	ParseMessageList	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418ee0	232	exact	0x41a6b8	232	IncomingUDPMessage	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x418fc8	96	exact	0x41a7a0	96	NetSetTransportMode	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419028	280	exact	0x41a800	280	RemoteClientDisconnectEvent	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419140	116	exact	0x41a918	116	RemoteClientEvent	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4191b8	108	exact	0x41a990	108	UdpTimeoutCallback	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419228	76	exact	0x41aa00	76	NetSetDefaultInitializeParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419278	1168	deviating	0x41aa50	1168	NetInitialize	provider	Medius	-	0.945	0.945	0.966	+0	call	owner-settled	provider:Medius
+0x419708	64	exact	0x41aee0	64	NetAssignLocalServer	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419748	180	exact	0x41af20	180	NetEnableUDP	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419800	120	exact	0x41afd8	120	NetRequestServersOnSubnet	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419878	112	exact	0x41b050	112	NetFreeAllObjects	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x4198e8	100	exact	0x41b0c0	100	IncomingMessageFunc	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419950	172	exact	0x41b128	172	MapMsgClientFailureReason	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419a00	212	exact	0x41b1d8	212	MyClientConnectsPeerToPeer	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419ad8	268	exact	0x41b2b0	268	NetConnectPeerToPeer	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419be8	440	deviating	0x41b3c0	456	MsgClientConnectCallback	provider	Medius	-	0.750	0.759	0.902	-16	call-deviating	owner-settled	provider:Medius
+0x419da0	76	deviating	0x41b588	88	MsgClientDisonnectCallback	provider	Medius	-	0.732	0.829	0.829	-12	call-deviating	owner-settled	provider:Medius
+0x419df0	108	exact	0x41b5e0	108	NetSetDefaultConnectParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x419e60	448	deviating	0x41b650	440	NetConnect	provider	Medius	-	0.937	0.964	0.991	+8	call	owner-settled	provider:Medius
+0x41a020	880	deviating	0x41b808	856	NetConnect_ClientServerTCP	provider	Medius	-	0.562	0.599	0.889	+24	call-deviating	owner-settled	provider:Medius
+0x41a390	540	deviating	0x41bb60	540	NetConnect_PeerToPeerUDP	provider	Medius	-	0.800	0.822	0.867	+0	call-deviating	owner-settled	provider:Medius
+0x41a5b0	76	exact	0x41bd80	76	NetSetDefaultHostPeerToPeerParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41a600	280	deviating	0x41bdd0	280	NetHostPeerToPeer	provider	Medius	-	0.800	0.800	0.914	+0	call	owner-settled	provider:Medius
+0x41a718	8	exact	0x41bee8	8	NetSetNATServiceAddr	provider	Medius	-	1.000	1.000	1.000	+0	call	owner-settled	provider:Medius
+0x41a720	64	exact	0x41bef0	64	NetSetDefaultResolveAddrParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41a760	312	exact	0x41bf30	312	NetResolveAddr	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41a898	64	exact	0x41c068	64	NetSetDefaultIncomingClientParams	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41a8d8	100	exact	0x41c0a8	100	NetIncomingClient	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41a940	216	exact	0x41c110	216	NetSetMyClientReceiveBroadcast	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41aa18	692	deviating	0x41c1e8	616	NetJoin	provider	Medius	-	0.550	0.593	0.832	+76	call	owner-settled	provider:Medius
+0x41acd0	176	deviating	0x41c450	168	NetLeave	provider	Medius	-	0.907	0.907	0.953	+8	call-deviating	owner-settled	provider:Medius
+0x41ad80	72	exact	0x41c4f8	72	FindFreePingSlot	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41adc8	304	exact	0x41c540	304	TimeBasePingCallback	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41aef8	256	exact	0x41c670	256	SendTimebaseCorrection	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41aff8	228	exact	0x41c770	228	NetPing	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41b0e0	248	exact	0x41c858	248	NetPingIP	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41b1d8	456	exact	0x41c950	456	NetRequestCreateRemoteNamedObject	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41b3a0	668	deviating	0x41cb18	660	NetCreateObject	provider	Medius	-	0.886	0.916	0.958	+8	call	owner-settled	provider:Medius
+0x41b640	520	exact	0x41cdb0	520	NetOpenDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41b848	92	exact	0x41cfb8	92	NetEndDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41b8a8	236	exact	0x41d018	236	NetRequestObjectPrivateOwnership	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41b998	168	exact	0x41d108	168	NetReleaseObjectPrivateOwnership	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41ba40	300	exact	0x41d1b0	300	NetGetFilteredObjectTargetClients	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41bb70	464	exact	0x41d2e0	464	SendFieldUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41bd40	820	deviating	0x41d4b0	812	NetSendObjectFullUpdate	provider	Medius	-	0.784	0.809	0.990	+8	call	owner-settled	provider:Medius
+0x41c078	292	deviating	0x41d7e0	280	NetAddToDataStream	provider	Medius	-	0.825	0.881	0.937	+12	position	owner-settled	provider:Medius
+0x41c1a0	792	exact	0x41d8f8	792	ElementErrorExceedsThreshold	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41c4b8	200	exact	0x41dc10	200	GlobalFieldErrorExceedsThreshold	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41c580	348	deviating	0x41dcd8	340	NetGetDataStreamPacket	provider	Medius	-	0.709	0.733	0.977	+8	call	owner-settled	provider:Medius
+0x41c6e0	48	exact	0x41de30	48	CloseDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41c710	192	exact	0x41de60	192	SendCloseDataStream	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41c7d0	56	exact	0x41df20	56	DataStreamBytesToSend	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41c808	92	exact	0x41df58	92	NetDataStreamBytesFree	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41c868	560	exact	0x41dfb8	560	SendClientDataStreams	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41ca98	604	exact	0x41e1e8	604	SendClientNetObjectUpdates	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41ccf8	40	exact	0x41e448	40	NetTick	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41cd20	608	exact	0x41e470	608	NetUpdate	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41cf80	584	deviating	0x41e6d0	576	NetDisconnect	provider	Medius	-	0.731	0.752	0.862	+8	call	owner-settled	provider:Medius
+0x41d1c8	252	exact	0x41e910	252	NetClose	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41d2c8	84	exact	0x41ea10	84	NetMapMsgClientError	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41d320	88	exact	0x41ea68	88	FindNewClientIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41d378	232	exact	0x41eac0	232	GetFreeNetObjectBlock	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41d460	220	exact	0x41eba8	220	FindFreeDataStreamBlock	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41d540	116	exact	0x41ec88	116	ReceiveEnablePacketHandler	provider	Medius	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:Medius
+0x41d5b8	56	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:Medius
 0x41d5f0	260	exact	0x41ed00	260	ClientConnectsPacketHandler	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x41d6f8	112	exact	0x41ee08	112	ClientDisconnectsPacketHandler	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x41d768	48	exact	0x41ee78	48	ServerVersionPacketHandler	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
@@ -9458,8 +9458,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x428a60	56	deviating	0x3e50b8	56	rewind	provider	newlib	-	0.571	0.857	1.000	+0	call	moved	-
 0x428a98	72	deviating	0x3e50f0	72	__srget	provider	newlib	-	0.722	0.889	0.944	+0	call	moved	-
 0x428ae0	88	unsure	0x3e5138	92	_sbrk_r	provider	newlib	-	0.311	0.356	0.756	-4	call-deviating	low-similarity,moved	-
-0x428b38	88	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:newlib
-0x428b90	100	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:newlib
+0x428b38	88	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:newlib
+0x428b90	100	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:newlib
 0x428bf8	112	deviating	0x3e5198	112	_init_signal_r	provider	newlib	-	0.571	0.643	0.679	+0	call-deviating	moved	-
 0x428c68	128	deviating	0x3e5208	140	_signal_r	provider	newlib	-	0.478	0.627	0.716	-12	settled	moved	-
 0x428ce8	216	unsure	0x3e5298	240	_raise_r	provider	newlib	-	0.281	0.386	0.667	-24	call-deviating	low-similarity,moved	-
@@ -9517,51 +9517,51 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x42df38	3212	unsure	0x3ea4b0	2824	__svfscanf	provider	newlib	-	0.219	0.343	0.582	+388	call-deviating	low-similarity,moved	-
 0x42ebc8	256	unsure	0x3eafb8	260	__sccl	provider	newlib	-	0.264	0.341	0.698	-4	call-deviating	low-similarity,moved	-
 0x42ecc8	84	deviating	0x3eb0c0	84	vsprintf	provider	newlib	-	0.667	0.667	0.810	+0	call	moved	-
-0x42ed20	84	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:newlib
+0x42ed20	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:newlib
 0x42ed78	272	deviating	0x3eb118	276	__swbuf	provider	newlib	-	0.803	0.876	0.934	-4	call	moved	-
 0x42ee88	96	unsure	0x3eb230	96	_write_r	provider	newlib	-	0.375	0.500	0.792	+0	call-deviating	low-similarity,moved	-
 0x42eee8	268	deviating	0x3eb290	268	__swsetup	provider	newlib	-	0.657	0.731	0.940	+0	call-deviating	moved	-
-0x42eff8	124	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x42f078	88	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x42f0d0	88	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x42f128	140	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x42f1b8	56	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x42f1f0	168	deviating	0x4224f0	268	sceInetName2Address	provider	SCE	-	0.165	0.330	0.606	-100	call	call-and-slot	-
-0x42f298	164	deviating	0x422600	212	sceInetAddress2String	provider	SCE	-	0.128	0.277	0.532	-48	call	call-and-slot	-
-0x42f340	172	deviating	0x4226d8	216	sceInetAddress2Name	provider	SCE	-	0.186	0.227	0.515	-44	slot-only	-	-
-0x42f3f0	116	deviating	0x4227b0	256	sceInetCreate	provider	SCE	-	0.129	0.258	0.366	-140	slot-only	-	-
-0x42f468	72	deviating	0x4228b0	136	sceInetOpen	provider	SCE	-	0.231	0.538	0.615	-64	call-deviating	call-and-slot	-
-0x42f4b0	72	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42f4f8	200	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42f5c0	272	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42f6d0	168	unsure	0x422c38	240	sceInetSend	provider	SCE	-	0.373	0.608	0.686	-72	position	low-similarity	-
-0x42f778	228	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42f860	72	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42f8a8	176	deviating	0x422ed0	228	sceInetControl	provider	SCE	-	0.158	0.396	0.614	-52	call	call-and-slot	-
-0x42f958	144	deviating	0x422fb8	184	sceInetGetInterfaceList	provider	SCE	-	0.122	0.341	0.537	-40	call-deviating	call-and-slot	-
-0x42f9e8	176	deviating	0x423070	228	sceInetInterfaceControl	provider	SCE	-	0.178	0.396	0.614	-52	call-deviating	call-and-slot	-
-0x42fa98	160	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fb38	144	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fbc8	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fc10	148	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fca8	64	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fce8	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fd30	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42fd78	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
+0x42eff8	124	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f078	88	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f0d0	88	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f128	140	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f1b8	56	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f1f0	168	deviating	0x4224f0	268	sceInetName2Address	provider	SCE	-	0.165	0.330	0.606	-100	call	call-and-slot,owner-settled	provider:SCE libinet
+0x42f298	164	deviating	0x422600	212	sceInetAddress2String	provider	SCE	-	0.128	0.277	0.532	-48	call	call-and-slot,owner-settled	provider:SCE libinet
+0x42f340	172	deviating	0x4226d8	216	sceInetAddress2Name	provider	SCE	-	0.186	0.227	0.515	-44	slot-only	owner-settled	provider:SCE libinet
+0x42f3f0	116	deviating	0x4227b0	256	sceInetCreate	provider	SCE	-	0.129	0.258	0.366	-140	slot-only	owner-settled	provider:SCE libinet
+0x42f468	72	deviating	0x4228b0	136	sceInetOpen	provider	SCE	-	0.231	0.538	0.615	-64	call-deviating	call-and-slot,owner-settled	provider:SCE libinet
+0x42f4b0	72	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f4f8	200	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f5c0	272	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f6d0	168	unsure	0x422c38	240	sceInetSend	provider	SCE	-	0.373	0.608	0.686	-72	position	low-similarity,owner-settled	provider:SCE libinet
+0x42f778	228	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f860	72	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42f8a8	176	deviating	0x422ed0	228	sceInetControl	provider	SCE	-	0.158	0.396	0.614	-52	call	call-and-slot,owner-settled	provider:SCE libinet
+0x42f958	144	deviating	0x422fb8	184	sceInetGetInterfaceList	provider	SCE	-	0.122	0.341	0.537	-40	call-deviating	call-and-slot,owner-settled	provider:SCE libinet
+0x42f9e8	176	deviating	0x423070	228	sceInetInterfaceControl	provider	SCE	-	0.178	0.396	0.614	-52	call-deviating	call-and-slot,owner-settled	provider:SCE libinet
+0x42fa98	160	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fb38	144	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fbc8	68	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fc10	148	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fca8	64	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fce8	68	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fd30	68	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
+0x42fd78	68	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libinet
 0x42fdc0	192	deviating	0x4223a0	188	libnet_init	provider	SCE	-	0.505	0.589	0.779	+4	call-deviating	moved	-
 0x42fe80	124	unsure	0x422460	144	libnet_term	provider	SCE	-	0.418	0.537	0.776	-20	call-deviating	low-similarity,moved	-
 0x42ff00	64	deviating	0x4234a0	128	reg_handler	provider	SCE	-	0.167	0.458	0.625	-64	call-deviating	call-and-slot	-
 0x42ff40	64	deviating	0x423520	128	unreg_handler	provider	SCE	-	0.167	0.458	0.625	-64	settled	owner-settled	provider:SCE
-0x42ff80	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x42ffc8	136	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x430050	24	deviating	0x423938	148	wait_if_attached	provider	SCE	-	0.000	0.186	0.140	-124	settled	owner-settled	provider:SCE
-0x430068	24	deviating	0x423a38	148	wait_if_started	provider	SCE	-	0.000	0.186	0.140	-124	settled	owner-settled	provider:SCE
-0x430080	220	deviating	0x423838	252	get_if_id	provider	SCE	-	0.763	0.864	0.881	-32	call-deviating	moved	-
-0x430160	32	deviating	0x423ad0	72	get_myaddr	provider	SCE	-	0.462	0.462	0.385	-40	settled	owner-settled	provider:SCE
-0x430180	148	deviating	0x423b90	148	wait_get_addr	provider	SCE	-	0.432	0.514	0.811	+0	settled	owner-settled	provider:SCE
-0x430218	104	deviating	0x423b18	120	wait_get_addr_only	provider	SCE	-	0.821	0.821	0.857	-16	global	moved	-
-0x430280	124	deviating	0x4239d0	104	get_interface_id	provider	SCE	-	0.316	0.491	0.772	+20	settled	moved,owner-settled	provider:SCE
-0x430300	52	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
+0x42ff80	68	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnet
+0x42ffc8	136	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnet
+0x430050	24	deviating	0x423938	148	wait_if_attached	provider	SCE	-	0.000	0.186	0.140	-124	settled	owner-settled	provider:SCE libnet
+0x430068	24	deviating	0x423a38	148	wait_if_started	provider	SCE	-	0.000	0.186	0.140	-124	settled	owner-settled	provider:SCE libnet
+0x430080	220	deviating	0x423838	252	get_if_id	provider	SCE	-	0.763	0.864	0.881	-32	call-deviating	moved,owner-settled	provider:SCE libnet
+0x430160	32	deviating	0x423ad0	72	get_myaddr	provider	SCE	-	0.462	0.462	0.385	-40	settled	owner-settled	provider:SCE libnet
+0x430180	148	deviating	0x423b90	148	wait_get_addr	provider	SCE	-	0.432	0.514	0.811	+0	settled	owner-settled	provider:SCE libnet
+0x430218	104	deviating	0x423b18	120	wait_get_addr_only	provider	SCE	-	0.821	0.821	0.857	-16	global	moved,owner-settled	provider:SCE libnet
+0x430280	124	deviating	0x4239d0	104	get_interface_id	provider	SCE	-	0.316	0.491	0.772	+20	settled	moved,owner-settled	provider:SCE libnet
+0x430300	52	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnet
 0x430338	12	exact	0x423d38	12	sceBInetGetVersionStringPtr	provider	SCE	-	1.000	1.000	1.000	+0	exact-position	identical-copy	-
 0x430348	340	exact	0x423d48	340	sceBInetGetBuildTimestamp	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x4304a0	284	deviating	0x423ea0	224	sceBInetCreate	provider	SCE	-	0.472	0.661	0.803	+60	call-deviating	call-and-slot	-
@@ -9569,20 +9569,20 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4306d8	152	exact	0x4240a0	152	sceBInetClose	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x430770	280	deviating	0x424138	280	sceBInetRecv	provider	SCE	-	0.986	1.000	1.000	+0	call	imm-only	-
 0x430888	140	exact	0x424250	140	sceBInetRecvFrom	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430918	100	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x430980	308	deviating	0x4242e0	308	sceBInetSend	provider	SCE	-	0.740	0.519	0.987	+0	call-deviating	-	-
-0x430ab8	148	exact	0x424418	148	sceBInetSendTo	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430b50	100	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x430bb8	44	exact	0x4244b0	44	sceBInetControl	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430be8	168	deviating	0x4244e0	168	sceBInetGetAvailBytesToRead	provider	SCE	-	0.976	1.000	1.000	+0	call	imm-only	-
-0x430c90	152	exact	0x424588	152	sceBInetIP2Address	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430d28	80	exact	0x424620	80	sceBInetAddress2IP	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430d78	80	exact	0x424670	80	sceBInetDisplayLibnetbState	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430dc8	148	exact	0x4246c0	148	libnetb_trans_data	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
-0x430e60	552	deviating	0x424758	552	libnetb_recv_from	provider	SCE	-	0.993	1.000	1.000	+0	call	imm-only	-
-0x431088	140	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
-0x431118	528	deviating	0x424980	528	libnetb_send_to	provider	SCE	-	0.992	1.000	1.000	+0	call	imm-only	-
-0x431328	128	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:SCE
+0x430918	100	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnetb
+0x430980	308	deviating	0x4242e0	308	sceBInetSend	provider	SCE	-	0.740	0.519	0.987	+0	call-deviating	owner-settled	provider:SCE libnetb
+0x430ab8	148	exact	0x424418	148	sceBInetSendTo	provider	SCE	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:SCE libnetb
+0x430b50	100	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnetb
+0x430bb8	44	exact	0x4244b0	44	sceBInetControl	provider	SCE	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:SCE libnetb
+0x430be8	168	deviating	0x4244e0	168	sceBInetGetAvailBytesToRead	provider	SCE	-	0.976	1.000	1.000	+0	call	imm-only,owner-settled	provider:SCE libnetb
+0x430c90	152	exact	0x424588	152	sceBInetIP2Address	provider	SCE	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:SCE libnetb
+0x430d28	80	exact	0x424620	80	sceBInetAddress2IP	provider	SCE	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:SCE libnetb
+0x430d78	80	exact	0x424670	80	sceBInetDisplayLibnetbState	provider	SCE	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:SCE libnetb
+0x430dc8	148	exact	0x4246c0	148	libnetb_trans_data	provider	SCE	-	1.000	1.000	1.000	+0	exact	owner-settled	provider:SCE libnetb
+0x430e60	552	deviating	0x424758	552	libnetb_recv_from	provider	SCE	-	0.993	1.000	1.000	+0	call	imm-only,owner-settled	provider:SCE libnetb
+0x431088	140	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnetb
+0x431118	528	deviating	0x424980	528	libnetb_send_to	provider	SCE	-	0.992	1.000	1.000	+0	call	imm-only,owner-settled	provider:SCE libnetb
+0x431328	128	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libnetb
 0x4313a8	108	deviating	0x424b90	172	libnetb_alloc_bufs	provider	SCE	-	0.486	0.686	0.657	-64	call-deviating	call-and-slot	-
 0x431418	84	deviating	0x424c40	116	libnetb_free_bufs	provider	SCE	-	0.760	0.840	0.840	-32	call	-	-
 0x431470	168	deviating	0x424cb8	160	libnetb_prepare_async_receive	provider	SCE	-	0.902	0.927	0.976	+8	call-deviating	-	-
@@ -9697,20 +9697,20 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x43dcf0	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libusbkb
 0x43dd80	12	new	-	-	-	-	-	-	-	-	-	-	-	copy,owner-settled	provider:SCE libusbkb
 0x43dd90	100	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
-0x43ddf8	88	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43de50	1396	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e3c8	76	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e418	32	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e438	32	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e458	132	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e4e0	48	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e510	108	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e580	104	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e5e8	332	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e738	296	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e860	112	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e8d0	108	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x43e940	220	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x43ddf8	88	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43de50	1396	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e3c8	76	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e418	32	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e438	32	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e458	132	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e4e0	48	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e510	108	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e580	104	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e5e8	332	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e738	296	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e860	112	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e8d0	108	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
+0x43e940	220	new	-	-	-	-	-	-	-	-	-	-	-	owner-settled	provider:SCE libusbkb
 0x481300	424	deviating	0x469e80	304	__sinit_main.cpp	compiler-generated	-	src/Apps/FTS/main.cpp	0.714	0.780	0.802	+120	table-entry	owner-sinit	-
 0x4814b0	24	exact	0x469fb0	24	__sinit_iostream.cpp	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
 0x4814d0	56	exact	0x469fd0	56	__sinit_locale.cpp	provider	MSL	-	1.000	1.000	1.000	+0	exact	-	-
