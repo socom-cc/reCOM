@@ -34,7 +34,7 @@ export PS2DEV PS2SDK=$PS2DEV/ps2sdk
 export PATH=$PS2DEV/bin:$PS2DEV/ee/bin:$PS2DEV/iop/bin:$PS2DEV/dvp/bin:$PS2DEV/ps2sdk/bin:/usr/bin:/bin
 # Port compile flags shared by the hook, layout and syntax-check scripts.
 SOCOM_DEFS="-DSOCOM_PORT -D_EE -DPS2 -D__PS2__"
-SOCOM_CXXFLAGS="-O2 -G0 -std=gnu++17 -fno-exceptions -Wno-changes-meaning"
+SOCOM_CXXFLAGS="-O2 -G0 -std=gnu++17 -fno-exceptions -faligned-new=16 -Wno-changes-meaning"  # -faligned-new=16 as port/CMakeLists.txt
 socom_incs() {  # socom_incs <tree>
   echo "-I$1/src -I$1/port/compat/include -I$PS2SDK/ee/include -I$PS2SDK/common/include -I$PS2SDK/ports/include"
 }

@@ -311,8 +311,9 @@ void CQuat::Apply(const CPnt3D *in, CPnt3D *out, int count) const
 	/* 0x221240: rotate count points by this quaternion with the VU0 micro subroutine at
 	   0x60 (zrndr_vu0.vsm, loaded by zMath_Init): vf1 = quaternion, vf2 = point (w 0),
 	   result vf3; qmtc2.i waits for the subroutine. port: GCC inline-asm spelling; the
-	   quaternion is copied to an aligned local because GCC does not align CQuat to 16
-	   bytes (the ELF loads it from `this`). */
+	   quaternion is copied to an aligned local (the ELF loads it from `this`; CQuat is
+	   16-aligned now, zmath.h, the copy is kept: a lqc2 from a misaligned CQuat would read
+	   the rounded-down address silently). */
 	f32 quat[4] __attribute__((aligned(16)));
 	f32 point[4] __attribute__((aligned(16)));
 	f32 result[4] __attribute__((aligned(16)));

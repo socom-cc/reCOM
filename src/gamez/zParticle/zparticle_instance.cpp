@@ -80,6 +80,7 @@
 #include "gamez/zCamera/zcam.h" /* CCamera::TestFOV, the camera matrices (Render) */
 #include "gamez/zRender/zrender.h" /* thePipe (Particle::Render) */
 #include <stdlib.h> /* rand */
+#include <string.h> /* memcpy (Particle::Render) */
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
@@ -361,10 +362,14 @@ void Particle::Render()
 {
 	/* 0x237130: queue the live instances with the camera's world-to-view matrix */
 	numParticles = 0;
-	const CMatrix* view = reinterpret_cast<const CMatrix*>(&thePipe.m_camera->m_mtxSet);
+	/* port: the matrix copied out first (the ELF passes &m_mtxSet itself): CMatrix is a
+	 * 16-aligned type (zmath.h), and the port's CCamera has m_mtxSet at 8 mod 16 (the ELF's
+	 * +0x2c0 is 16-aligned) */
+	CMatrix view;
+	memcpy(view.m_matrix, &thePipe.m_camera->m_mtxSet, sizeof(view.m_matrix));
 
 	for (Instance::List::iterator it = Instance::list.begin(); it != Instance::list.end(); ++it)
-		(*it)->Render(*view);
+		(*it)->Render(view);
 }
 
 /* @socom-skeleton stub __ct__Q28Particle8InstanceFRC6CPnt4DRC6CPnt4DRC6CPnt3DfffPQ23zdb10CTexHandlePQ28Particle5PropsPQ28Particle6Source */

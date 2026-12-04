@@ -24,7 +24,7 @@ compile() {
   if [ "$MODE" = headers ]; then src=$OUT/tu/$key.cpp; printf '#include "%s"\n' "${f#src/}" > "$src"; fi
   mips64r5900el-ps2-elf-g++ -std=gnu++17 -O2 -G0 -D_EE -DPS2 -D__PS2__ -DSOCOM_PORT -Isrc -Iport/compat/include \
     -I"$PS2SDK/ee/include" -I"$PS2SDK/common/include" \
-    -include port/include/socom_port_prefix.h -fno-exceptions -Wno-changes-meaning -fmax-errors=50 \
+    -include port/include/socom_port_prefix.h -fno-exceptions -faligned-new=16 -Wno-changes-meaning -fmax-errors=50 \
     -c "$src" -o "$OUT/obj/$key.o" > "$OUT/log/$key.log" 2>&1
   echo "$? $f"
 }

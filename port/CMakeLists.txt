@@ -81,6 +81,15 @@ set(SOCOM_PORT_FLAGS
   # - a loop runs as many times as its test says, even when that reads past the end of an
   #   array (the ELF's unbounded indexes are kept as quirks).
   -fno-aggressive-loop-optimizations
+  # Metrowerks has no aligned operator new: every new of a 16-aligned class (CQuat and CMatrix
+  # are, zmath.h, and so every class holding one: CEntity, the nodes, ...) calls the game's
+  # operator new (Apps/FTS/main.cpp). GCC's default threshold here is 8, above which it calls
+  # libsupc++'s operator new(size_t, align_val_t) instead: past the game's pools and _new.
+  # The game's operator new gives 16-aligned blocks to such classes (their sizes are multiples
+  # of 16, so the 4- and 12-byte pools never serve them, and _new / _new_vec call newlib's
+  # malloc, whose MALLOC_ALIGNMENT is 16 for the EE), so 16 is the threshold that keeps the
+  # original path.
+  -faligned-new=16
   -include "${CMAKE_CURRENT_SOURCE_DIR}/include/socom_port_prefix.h")
 
 # VU microcode (src/**/*.vsm, e.g. zRender/zrndr_vu1.vsm): assembled with the ps2dev dvp-as and

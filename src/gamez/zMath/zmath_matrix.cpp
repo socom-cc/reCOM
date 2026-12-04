@@ -158,8 +158,10 @@ void Vu0MatrixInverseWithUniformScale(CMatrix* dst, CMatrix* src)
 	   left dst unchanged for mirrored or small-scale matrices). Kept on VU0 because the
 	   callers rely on its register side effect: vf10.w = 0 (vmuly.w by vf0.y) before the
 	   CBBox/CDIBBox::GetIntersect microcode, which adds 1 to vf10.w on a hit. port: GCC
-	   inline-asm spelling; src and dst go through 16-byte aligned locals (GCC does not
-	   align CMatrix, the ELF loads and stores it with lqc2/sqc2); dst may be src. */
+	   inline-asm spelling; src and dst go through 16-byte aligned locals (the ELF loads and
+	   stores them in place with lqc2/sqc2; CMatrix is 16-aligned now, zmath.h, the copies are
+	   kept: a lqc2 / sqc2 on a misaligned one would use the rounded-down address silently);
+	   dst may be src. */
 	f32 in[4][4] __attribute__((aligned(16)));
 	f32 out[4][4] __attribute__((aligned(16)));
 	memcpy(in, src->m_matrix, sizeof(in));
