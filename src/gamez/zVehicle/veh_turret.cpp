@@ -712,7 +712,7 @@ void CTurret::Fire()
 		anim->ActivateArg(3, 3, m_firepoint, 5, &CPnt3D::zero, 6, &m_velW, 0);
 
 	CPnt3D aim = m_aimdir;
-	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948985f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
+	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948986f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
 	CZWeapon::Fire(m_node, m_weapon, ammo, &m_firepos, &aim, &CPnt3D::zero, NULL, projectile, m_id, 0.0f, 0.0f);
 	m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 }

@@ -212,8 +212,8 @@ void SetRoundStatUiVars(int primaryDone, int primaryTotal, int secondaryDone, in
 	}
 
 	setInt("StatTeamworkPct", teamwork);
-	s32 overall = (s32)(0.449999988f /* 0x3ee66666 */ * (f32)objectives + 0.200000003f /* 0x3e4ccccd */ * (f32)stealth
-		+ 0.100000001f /* 0x3dcccccd */ * (f32)accuracy + 0.25f * (f32)teamwork);
+	s32 overall = (s32)(0.449999989f /* 0x3ee66666 */ * (f32)objectives + 0.200000003f /* 0x3e4ccccd */ * (f32)stealth
+		+ 0.100000002f /* 0x3dcccccd */ * (f32)accuracy + 0.25f * (f32)teamwork);
 	setInt("StatOverallPct", overall);
 	CValve::Create("StatOverallPct", (u32)overall, (VALVE_TYPE)1);
 

@@ -116,11 +116,14 @@ third) was not decided by rule: the ELF's sites were matched to the source by ha
 
 ## Kept as they are
 
-- `PI = 3.141593f` (`zmath.h`): GCC truncates it to 0x40490fdb, the ELF's word at its one use
-  (TickCameraWiggle 0x1ea710, which multiplies 2.0f by PI at run time; GCC folds to 0x40c90fdb, the
-  same product). Metrowerks would read 0x40490fdc. Comment added, literal untouched (rule: do not
-  touch a literal that already gives the ELF's word in the port). Several other literals are in the
-  same position (right only under truncation, the ELF itself holding the lower word): `11.487f`
+- Corrected 2026-12-05 (the release lane's float audit and its second agent): the earlier entry
+  here said `PI = 3.141593f` (`zmath.h`) truncates to 0x40490fdb. It does not: 3.141593 lies above
+  0x40490fdc's exact value, so GCC and Metrowerks both read 0x40490fdc, one ulp above the word both
+  executables load at PI's one use (TickCameraWiggle, 0x1ea768 in the prototype: 0x40490fdb; the
+  code computes `(2.0 * t) * pi` at run time, GCC does not fold it). The release lane now writes
+  `PI = 3.14159275f /* 0x40490fdb */`; the prototype lane's branch still has the old literal until
+  the same one-line change is made there.
+- Several literals are right only under truncation, the ELF itself holding the lower word: `11.487f`
   (0x4137cac0, seal_env / seal_anim / seal_body), `15.3f` (0x4174cccc, PopBlend), `0.72f`
   (0x3f3851eb, hud_scorepopup). `remain.py` lists them.
 - `0.2f` in `ev_take(this, ev, 0.3f + 0.2f * ev_rand01(), ...)` (HandleEvent, two sites): the ELF

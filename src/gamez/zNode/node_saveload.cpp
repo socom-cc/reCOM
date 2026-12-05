@@ -374,7 +374,7 @@ CWorld* CSaveLoad::Load(const char* name)
 			m_zfile.Fetch("camera", static_cast<tag_CAMERA_PARAMS*>(m_world->m_camera), sizeof(tag_CAMERA_PARAMS)); /* 0x22a424: the params base (+0xc0 in the ELF), not the node */
 			CVisual::m_basefog_color = m_world->m_camera->m_fog_color;
 			CVisual::m_basefog_near = m_world->m_camera->m_fog_near; /* 0x22a480: params +100 */
-			m_world->m_camera->SetHalfHorizontalFOVRadians(0.610865235f /* 0x3f1c61aa, 35 degrees (was 0x3f1c2ea1) */);
+			m_world->m_camera->SetHalfHorizontalFOVRadians(0.610865236f /* 0x3f1c61aa, 35 degrees (was 0x3f1c2ea1) */);
 			m_zfile.CloseKey(key);
 		}
 

@@ -10,7 +10,7 @@ functions, the data rows and the marks listed under "Finished by w38"). Every ro
 now has its mark; the three data findings left are the map's mispairing (see "Statics and
 data").
 
-Second agent:
+Second agent: `socom-release-stage4-check-k38`, 2026-12-05: one behaviour fault (a pistol picked up while a rifle is held mounted on the hips where the release uses the right thigh), five float words one bit under the release's (the port compiler truncates decimal literals; one was a constant the release computes at run time on the EE) and a flag the release resets per segment, corrected and rechecked; the hit reactions, weapon change, auto-aim, pickups and drops, reload, the altitude queue, falling, homing, ladders and CanDoAction read in full, the rest by scripts over every pair (operands, test order, compiled float words), 59 exact pairs with 118 strings and 695 words; three owners and nine data pairs settled: matches the release.
 
 Method: part C's helpers copied to `build/release/stage4-w37` (folded diffs `dr.py`, the
 shift triage `tri.py` with CZSealBody's and CZKit's shift tables, `konst.py`, `strs.py`, the gp
@@ -54,7 +54,7 @@ SealGetAltitude. `__dt__11CZFTSWeaponFv` (no fence): CZFTSWeapon's offset only.
 | 0x298d40 | 0x28d230 | CreateNetAmmoPickup | nothing with the pickups closed; AddEntry; the record deleted without a model, the model deleted without a pickup |
 | 0x2990c0 | 0x28d590 | CreateNetWeaponPickup | rewritten: the kit is left alone, a new model of the weapon list's weapon becomes the pickup |
 | 0x299340 | 0x28da30 | HandleKiller | id 255 ignored; the hostage valve needs theNetwork too |
-| 0x2994e0, 0x299890 | | RemotePickupItem, PickupItem | SetSlot / ClearSlot / GetSlot; m_requested_from_pickup; Remote: the old model deleted, the part holds the new one |
+| 0x2994e0, 0x299890 | | RemotePickupItem, PickupItem | SetSlot / ClearSlot / GetSlot; m_requested_from_pickup; Remote: the old model deleted, the part holds the new one; both: a pistol onto the right thigh when a rifle is held (m_rthigh +668, 0x299a28 / 0x2996e0 (release); was m_hips +648; corrected after k38) |
 | 0x299d00, 0x29a120 | | DropItem, DropAmmo | GetSlot / ClearSlot; m_timer 60 offline; DropAmmo: no box without rounds, "Ammobox" (0x46aee8), SetDropAnim |
 | 0x29a940 | 0x28ee80 | FindRandomDeathAnim | no m_desiredState; fallbacks to the body lists |
 | 0x29b3c0 | 0x28f840 | HandleGrenadeExplosion | strength 1 - d^2/r^2 for all, nothing outside; stun 5 x strength; flat ringing + SetGroupVolTemp; AnnounceKill twice; m_projectiledi kept; state 8 offline |
@@ -92,6 +92,11 @@ checked against the release: unchanged.
 
 - New: 0x468c38 (65535.0f, in IsOnLadder's mark), 0x46b280 / 0x46b2a8 (the two anim names),
   0x48ddf8 / 0x48ddfc (the two anims), 0x48de18 (the batch's allocated count).
+- After k38's data pairs (maps regenerated): m_dropanim is the pair 0x476050 <-> 0x48ddf4
+  (deviating by size: its row spans 0x48ddf8 / 0x48ddfc, which have no rows of their own; the
+  mark names 0x48ddf4, the two new anims carry plain comments); do_shadows$3021 / init$3022 are
+  the pairs 0x48de24 / 0x48de28 (plain comment). New statics also: 0x48de14 (the batch pointer),
+  0x48de1c, 0x48cb04. The two paragraphs below are the state before the regeneration.
 - Mispaired (for the coordinator): the data map pairs `m_dropanim` with 0x48ddf8; the code shows
   m_dropanim ("drop_item", read by DropItem / DropAmmo / CreateNet*Pickup) at 0x48ddf4 (new row)
   and 0x48ddf8 holding "drop_footbomb". Users (w38, `users.py`): 0x48ddf4 (release) is stored by
@@ -166,7 +171,7 @@ says "WeaponHitAnim stops at 30": backwards, as the header comment was (not edit
   the ctor 0x275884 (release); +0x30c in the prototype): the class grew by 0xac bytes before it;
   its mode 7 (new after AIM_FOLLOW; LadderClimbTick turns it to 3, 0x26f7c8 (release)) is what
   CanTraverse asks of an AI; FindAiState(STATE_BREACH) / AiStateIs(STATE_STUNNED) as written in
-  OnWeaponHit / CanUseRestraint.
+  OnWeaponHit / CanUseRestraint; CSealCtrlAi::LadderClimbTick calls IsOnLadder (0x26f734 (release)).
 - seal_kit.cpp (part C, checked): the three `m_body->Reload() == NULL` tests became
   `!m_body->Reload()` (Reload returns bool now); nothing else.
 
@@ -239,8 +244,13 @@ UpdateAiMapLoc 3, the bit masks; CheckDIFwd1 the dropped 3 (both slide paths sto
 prototype). Float words of the compiled unit compared with the release (`flt.py`): every new
 literal gives the release's word (0x3e4ccccd written 0.200000003f, 0x3cb60b61 0.0222222228f,
 0x3a83126f 0.00100000005f, pi 3.14159275f = 0x40490fdb); the remaining differences are GCC's
-folding (the DOT constants, PreClimbLadderDown's -1.412 - 11.487 folded where the release
-subtracts at run time) or loads the heuristic does not pair.
+folding (the DOT constants) or loads the heuristic does not pair. Corrected after k38 (this
+toolchain rounds every literal toward zero): WeaponHitAnim's 0.3 -> 0.300000012f (0x3e99999a),
+HandleSealStep's +-0.1 -> 0.100000002f (0x3dcccccd / 0xbdcccccd), HomingStep's 4.71238899f
+(compiled 0x4096cbe3) -> 4.712389f (0x4096cbe4), PreClimbLadderDown's (-1.412 - 11.487), which
+the release subtracts at run time (0x2adc84, toward zero: 0xc14e624c) and GCC folded to
+0xc14e624d -> one constant -12.8989983f (0xc14e624c). All read back from the compiled unit;
+the whole-file compare (k38's `flt2.py`) has no word one bit off any more.
 
 ## Not done (the list w37 left; every row is written now, see above)
 
@@ -285,7 +295,9 @@ The exact pairs' strings and words are compared; their member offsets are not re
   from the constructor (HandleDamageExplosive, not worked yet, may still make its own).
 - CreateNetWeaponPickup no longer removes the gun from the remote seal's kit.
 - di0 / di1 allocate their 64 hits at static initialisation (as seal.cpp's chords).
-- GetNearestBlockingHit takes only the first blocking hit (the release's never-updated nearest).
+- GetNearestBlockingHit takes the first blocking hit of each segment (the release's
+  never-updated nearest; the flag is cleared per segment, 0x2a8828 (release)).
+- A pistol picked up while a rifle is held hangs on the right thigh (m_rthigh), not the hips.
 
 ## Corrected on the way, not release changes
 
@@ -300,7 +312,8 @@ The exact pairs' strings and words are compared; their member offsets are not re
   the release returns for a remote seal while the count is below 30 (part A's comment; not edited).
   w38: verified (0x29cd6c .. 0x29cd7c (release)) and corrected in zseal.h.
 - w38: the guessed names AccumulateWorldBounds / GetWorldBounds (sheet 2) and the statics'
-  names; the blend flag 2 tested by CanUseRestraint / CanUseCQB (meaning unknown); the
+  names; the blend flag 2 tested by CanUseRestraint / CanUseCQB is the hit-reaction flag
+  (WeaponHitAnim sets it on the hit blend it pushes, 0x29d900 .. 0x29d914 (release)); the
   CSealCtrlAi mode 7 (no name: the release's AI_MODE has a value past AIM_FOLLOW); HandleWater's
   fourth argument keeps the prototype's fence name (the release's mangled name is not known).
 - w38: zAnim's ClampedAcos (zanim_sequence.cpp) returns `3.14159274f`, which this toolchain
@@ -320,3 +333,5 @@ The exact pairs' strings and words are compared; their member offsets are not re
   30 comments that began `/* release:` now begin `/* the release:` or `/* the release, new:`).
   `--check gamez/zNode`: ok. Port: `units zSeal` 28 of 28; the whole sweep 243 of 243; link: exit 0,
   undefined 0, multiple 0. The four audits: pass.
+- After k38's corrections and the maps' regeneration: srcmarks 907, none for seal_env.cpp or its
+  data rows; `units zSeal` 28 of 28; link exit 0, undefined 0, multiple 0.

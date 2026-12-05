@@ -34,31 +34,31 @@ code accesses, and the distance to the next paired release object (`?` when none
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all objects | 9146 | 504 | 155 | 1250 | 1164 | 973833 | 466512 | 1124 | 0 | 201042 |
+| all objects | 9149 | 503 | 154 | 1247 | 1163 | 973836 | 466511 | 1112 | 0 | 201052 |
 
 Bytes are prototype sizes (new rows have none). Flags:
 
 | flag | objects |
 |---|---|
-| `settled` | 335 |
-| `witness-conflict` | 10 |
-| `release-shared` | 16 |
+| `settled` | 345 |
+| `witness-conflict` | 9 |
+| `release-shared` | 14 |
 | `contradicted` | 91 |
-| `offset-outside` | 10 |
-| `offset-changed` | 42 |
-| `size-changed` | 37 |
-| `size-unconfirmed` | 373 |
+| `offset-outside` | 11 |
+| `offset-changed` | 43 |
+| `size-changed` | 38 |
+| `size-unconfirmed` | 371 |
 | `content-changed` | 155 |
 | `pointer-changed` | 1 |
 | `section-changed` | 6 |
 | `size-from-release` | 21 |
 | `unrelocated-word` | 1 |
 | `constant-as-address` | 7 |
-| `single-aligned` | 1320 |
+| `single-aligned` | 1314 |
 | `identical-copy` | 262 |
 | `order-only` | 324 |
 | `refs-removed` | 344 |
-| `refs-unaligned` | 649 |
+| `refs-unaligned` | 648 |
 | `unreached` | 171 |
 | `ref-by-new` | 323 |
 
@@ -72,8 +72,8 @@ address whose paired neighbours below and above lie in different sections reads 
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| .rodata | 5852 | 102 | 36 | 457 | 638 | 87338 | 4762 | 221 | 0 | 12490 |
-| between .sdata and .bss from _fbss | 957 | 130 | 64 | 377 | 253 | 2836 | 295 | 163 | 0 | 717 |
+| .rodata | 5852 | 102 | 35 | 457 | 639 | 87338 | 4762 | 209 | 0 | 12502 |
+| between .sdata and .bss from _fbss | 960 | 129 | 64 | 374 | 251 | 2839 | 294 | 163 | 0 | 715 |
 | .bss | 908 | 74 | 24 | 172 | 113 | 624579 | 185711 | 584 | 0 | 142370 |
 | between .rodata and .sdata from __data_end | 506 | 41 | 13 | 63 | 52 | 1498 | 144 | 52 | 0 | 192 |
 | .data | 274 | 41 | 4 | 45 | 73 | 26602 | 4996 | 24 | 0 | 45019 |
@@ -115,7 +115,7 @@ of the prototype functions that reference it have (the function map's owner colu
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | (no owner) | 3329 | 56 | 42 | 214 | 404 | 307699 | 5026 | 193 | 0 | 121248 |
-| gamez/zSeal | 1302 | 145 | 47 | 389 | 260 | 22276 | 3637 | 189 | 0 | 5341 |
+| gamez/zSeal | 1305 | 144 | 46 | 386 | 259 | 22279 | 3636 | 177 | 0 | 5351 |
 | gamez/zAnim | 858 | 24 | 0 | 90 | 53 | 12786 | 4647 | 0 | 0 | 446 |
 | Apps/FTS/hud | 516 | 82 | 31 | 217 | 134 | 27268 | 12855 | 266 | 0 | 6616 |
 | gamez/zUI | 523 | 43 | 1 | 51 | 6 | 7217 | 3704 | 16 | 0 | 23 |
@@ -161,61 +161,61 @@ of the prototype functions that reference it have (the function map's owner colu
 | measure | value |
 |---|---|
 | named prototype objects | 10377 |
-| named objects paired (no conflict) | 9337 |
+| named objects paired (no conflict) | 9339 |
 | ... strongest evidence `content` | 3371 |
-| ... strongest evidence `operand-exact` | 3288 |
-| ... strongest evidence `operand-aligned` | 1582 |
+| ... strongest evidence `operand-exact` | 3287 |
+| ... strongest evidence `operand-aligned` | 1576 |
 | ... strongest evidence `pointer` | 415 |
-| ... strongest evidence `settled` | 316 |
+| ... strongest evidence `settled` | 325 |
 | ... strongest evidence `order` | 314 |
 | ... strongest evidence `vtable` | 50 |
 | ... strongest evidence `named-table` | 1 |
 | named pairs `content` supports | 4390 |
-| named pairs `operand-aligned` supports | 3617 |
+| named pairs `operand-aligned` supports | 3616 |
 | named pairs `operand-exact` supports | 3294 |
 | named pairs `pointer` supports | 1879 |
-| named pairs `settled` supports | 316 |
+| named pairs `settled` supports | 325 |
 | named pairs `order` supports | 314 |
 | named pairs `vtable` supports | 226 |
 | named pairs `named-table` supports | 2 |
-| pairs resting on one witness | 4755 |
-| ... of them `operand-exact` | 1635 |
-| ... of them `operand-aligned` | 1320 |
+| pairs resting on one witness | 4751 |
+| ... of them `operand-exact` | 1634 |
+| ... of them `operand-aligned` | 1314 |
 | ... of them `content` | 841 |
 | ... of them `pointer` | 403 |
 | ... of them `order` | 324 |
-| ... of them `settled` | 229 |
+| ... of them `settled` | 232 |
 | ... of them `vtable` | 3 |
 | release data addresses code references | 10315 |
-| ... inside a paired object | 9065 |
-| release-only rows (`new`) | 1250 |
+| ... inside a paired object | 9068 |
+| release-only rows (`new`) | 1247 |
 
 Code witnesses: 26560 aligned uses. Uses the alignment rejected:
 
 - imm-only pairs aligned whole: 422
 - operand-aligned uses not aligned: 7629
 - content duplicated: 1698
-- operand-aligned uses rejected by a key: 1510
+- operand-aligned uses rejected by a key: 1514
 - pointer rounds: 11
 - aligned uses whose release address is code or outside the image: 0
 
 Key check of the `operand-aligned` uses (an aligned use votes only when no key near it, a callee
 or decided object used once in the function or its own distinctive bytes, leads elsewhere; one in
-repeated code needs a key that agrees): 541 rejected because a key leads elsewhere, 969 in repeated
+repeated code needs a key that agrees): 546 rejected because a key leads elsewhere, 968 in repeated
 code without a key. Every rejected use is in `build/release/data-map.json` (`key_rejected`).
 
 ## Settled rows and the apply step
 
-`docs/release/settled-data.tsv` (a checker's input, read on every run): 335 rows decide a pair or
+`docs/release/settled-data.tsv` (a checker's input, read on every run): 345 rows decide a pair or
 that there is none (evidence `settled`; evidence that still disagrees is listed as a contradiction),
 15 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
-not carry a pair; 210 committed pairs carry one:
+not carry a pair; 209 committed pairs carry one:
 
 | reason | committed pairs |
 |---|---|
 | order only; its bytes occur more than once, so the order chose among copies | 95 |
 | order only; the paired functions use it in the prototype, not at an aligned place | 83 |
-| single aligned witness, bytes differ | 26 |
+| single aligned witness, bytes differ | 25 |
 | order only; the paired function no longer references it | 4 |
 | text changed, role unclear (OnListSavedGames) | 2 |
 | InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION | 1 |
@@ -272,7 +272,6 @@ shorter content, 4 order.
 |---|---|---|---|---|
 | 0x43b0c0 | `zon_writeon_dmaref` | 16 | 1 | 0x44be00: fn:0x307920; 0x44be40: fn:0x307920 |
 | 0x444e90 | `@1220` | 16 | 2 | 0x45d890: data:0x444ea0 (release-shared) |
-| 0x452ec0 | `@3676` | 12 | 1 | 0x46a2a0: fn:0x282d40 (release-shared) |
 | 0x4572b0 | `__RTTI__8CAiState` | 8 | 2 | 0x46e630: data:0x4572b8 data:0x457898 data:0x4578c0 data:0x4578e8 data:0x457910 data:0x457938 +2; 0x46ec40: data:0x457988 |
 | 0x458910 | `@1119` | 19 | 2 | 0x46f7a0: data:0x43a750 (release-shared) |
 | 0x4645c8 | `c_szCornerBoxesTx` | 4 | 3 | 0x47b608: fn:0x3ba0b0 (release-shared) |
@@ -334,6 +333,7 @@ start or past the next paired release object). The weaker witness does not vote;
 | 0x452e90 | `@3673` | 11 | 0x46a280 | content (0) | 0x46a270: fn:0x282d40 |
 | 0x452ea0 | `@3674` | 11 | 0x46a290 | content (0) | 0x46a280: fn:0x282d40 |
 | 0x452eb0 | `@3675` | 11 | 0x46a2a0 | content (0) | 0x46a290: fn:0x282d40 |
+| 0x452ec0 | `@3676` | 12 | removed |  (-1) | 0x46a2a0: fn:0x282d40 |
 | 0x453e98 | `@9714` | 10 | 0x46b298 | content (0) | 0x46b280: fn:0x2936e0 |
 | 0x458610 | `@3032` | 3 | 0x46f4f0 | settled (-1) | 0x46f4e0: fn:0x2ed2d0 |
 | 0x458620 | `@3034` | 8 | 0x46f500 | content (0) | 0x46f4f8: fn:0x2ed2d0 |
@@ -396,6 +396,7 @@ for the module's note in stage 4). Offsets are prototype -> release.
 | 0x475a4c | `m_GameStatsFieldID__11CZSealState` | 4 | 0x48d624 | +0x0->+0x78 |
 | 0x475cec | `init$2815` | 1 | 0x48d940 | +0x0->+0x8 |
 | 0x475d30 | `init$3466` | 1 | 0x48d9bc | +0x0->+0x8 |
+| 0x476050 | `m_dropanim__10CZSealBody` | 4 | 0x48ddf4 | +0x0->+0x4 |
 | 0x4761d4 | `m_defuse__7AnimSet` | 4 | 0x48e068 | +0x0->+0x4 |
 | 0x49b5d0 | `g_MenuStack` | 2612 | 0x4b3450 | +0x410->+0x820 +0x414->+0x824 +0x418->+0x828 +0xa30->+0xe40 |
 | 0x4bc600 | `theMission` | 1648 | 0x4d4880 | +0xd8->+0xec +0xdc->+0xf0 +0xe8->+0xfc +0x100->+0x110 +0x10c->+0x11c +0x26c->+0x27c +0x278->+0x288 +0x280->+0x290 ... |

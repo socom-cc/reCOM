@@ -1267,15 +1267,21 @@ public:
 	 * 0x10 the fuse is m_fuse, 0x20 the item is given when the kit lacks it. m_substate: 0 start,
 	 * 1 in reach?, 2 route, 3 travel, 4 prefire, 5 aim, 6 fire, 7 fire anyway?, 8 wait for the
 	 * projectile, 9 lasing, 10 complete, 11 failed */
-	CPnt3D m_target;           /* +0x28 where the item goes */
-	CPnt3D m_offset;           /* +0x34 the aim offset (AI_FIREPARAMS::setup) */
-	u32 m_unk_40;              /* +0x40 cleared on release */
-	u32 m_item;                /* +0x44 the EQUIP_ITEM (read as its low byte) */
-	CAiMapLoc m_dest;          /* +0x48 where to deploy from (invalid: from here) */
-	CAiMapLoc m_lase;          /* +0x4c a designator's lase target cell */
-	CZWeapon *m_weapon;        /* +0x50 the item's weapon */
-	CZProjectile *m_projectile; /* +0x54 the thrown / placed item (the kit stores it) */
-	f32 m_fuse;                /* +0x58 */
+	/* In the release 100 bytes too; the members from +0x24 (the release's CAiState is 36 bytes), the
+	 * prototype's +0x40 word dropped and two words added before m_travel (OnSignal 0x265c90,
+	 * Tick 0x264ac0 (release); seal_ai.cpp part F1) */
+	CPnt3D m_target;           /* +0x28 where the item goes; +0x24 (release) */
+	CPnt3D m_offset;           /* +0x34 the aim offset (AI_FIREPARAMS::setup); +0x30 (release) */
+	/* The release removed the prototype's u32 m_unk_40 (+0x40, cleared on release): no store in the
+	 * release's OnSignal 4 (0x265cfc .. 0x265d18 (release)) */
+	u32 m_item;                /* +0x44 the EQUIP_ITEM (read as its low byte); +0x3c (release) */
+	CAiMapLoc m_dest;          /* +0x48 where to deploy from (invalid: from here); +0x40 (release) */
+	CAiMapLoc m_lase;          /* +0x4c a designator's lase target cell; +0x44 (release) */
+	CZWeapon *m_weapon;        /* +0x50 the item's weapon; +0x48 (release) */
+	CZProjectile *m_projectile; /* +0x54 the thrown / placed item (the kit stores it); +0x4c (release) */
+	f32 m_fuse;                /* +0x58; +0x50 (release) */
+	f32 m_unk_54;              /* release: new member; +0x54: a time Tick stores (0x265734 (release)) and reads (0x2659c4); OnSignal 4 clears it (0x265d18 (release)). guess: the name */
+	f32 m_lase_timer;          /* release: new member; +0x58: a weapon timer (CZWeapon::ClearTimer(&m_lase_timer) at the pop and the abort, 0x265d64 / 0x265d94 (release)); OnSignal 4 clears it. guess: the name */
 	f32 m_travel;              /* +0x5c time on the way */
 	u32 m_unk_60;              /* +0x60 cleared with m_travel */
 
@@ -1284,6 +1290,7 @@ public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual bool Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
+	virtual bool CanPushAiState(AI_STATE, CSealCtrlAi *); /* release: new override (0x265e00 (release), seal_ai.cpp) */
 	virtual ~CAiSDeploy() {}
 	bool CanDeployItem(CZKit *, EQUIP_ITEM); /* 0x25e190 returns 0/1 */
 	/* @socom-skeleton end 10CAiSDeploy */
@@ -1404,14 +1411,29 @@ public:
 	 * 0-3 the action's anim index, 0x10 run the action where the AI stands (no route to the
 	 * action cell). m_substate (Tick's jump table 0x451a30): 0 start, 1 slide to m_pos, 2 route,
 	 * 3 planning, 4 travel, 5 (idle), 6 execute, 7 done */
-	CNodeAction *m_action; /* +0x28 the node action (a door) */
-	u32 m_value;           /* +0x2c the valve value wanted: done once the valve has it */
-	CPnt3D m_pos;          /* +0x30 where to stand first (zero: where the AI is) */
+	/* In the release from +0x24 (CAiState 36 bytes); five members added after m_pos (Tick 0x266be0,
+	 * OnSignal 0x2673e0, OnNotify 0x2675c0 (release), seal_ai.cpp part F1). The release's
+	 * m_option_flags: bit 1 (was 0x10) executes where the AI stands, bit 0 asks CanUseAction,
+	 * bit 2 stops the anim on signal 2; m_substate 0 INIT .. 9 FAILED (GetStatus 0x267330) */
+	CNodeAction *m_action; /* +0x28 the node action (a door); +0x24 (release) */
+	u32 m_value;           /* +0x2c the valve value wanted: done once the valve has it; +0x28 (release) */
+	CPnt3D m_pos;          /* +0x30 where to stand first (zero: where the AI is); +0x2c (release) */
+	s32 m_tries;           /* release: new member; +0x38: re-routes after LookAhead found the way blocked (Tick 0x267148 (release)); signal 4 clears it. guess: the name */
+	CAiMapLoc m_loc;       /* release: new member; +0x3c: the action's cell (GetActionById at the first tick, 0x266c90 (release)); signal 4: invalid. guess: the name */
+	u32 m_done_count;      /* release: new member; +0x40: the action's CNodeAction::m_done_count when it was executed; complete once that moves on (0x26723c (release)). guess: the name */
+	AnimSet *m_animset;    /* release: new member; +0x44: the seal's anim set when the state began (signal 0), bound again on signal 2. guess: the name */
+	CZAnim *m_anim;        /* release: new member; +0x48: the action's running anim (Tick 0x267214 (release)); OnNotify clears it (kind 1); CanAttack while it is NULL. guess: the name */
 
 	/* @socom-skeleton decl 10CAiSAction */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
+	virtual void OnNotify(u32 id, u8 kind, CSealCtrlAi* controller); /* release 0x2675c0, new override */
 	virtual bool Tick(float, CSealCtrlAi *);
+	virtual const char * GetStatus() const; /* release 0x267330, new override */
+	virtual bool CanAttack() const; /* release 0x2676c0, new override */
+	virtual bool CanPursue(CSealCtrlAi *) const; /* release 0x2676d0, new override */
+	virtual bool CanAccept(CSealCtrlAi* controller, const CAiEvent* event, CEntity* source, bool friendly); /* release 0x267650, new override */
+	virtual bool CanCheckStuck() const; /* release 0x2676b0, new override */
 	virtual ~CAiSAction() {}
 	/* @socom-skeleton end 10CAiSAction */
 };
@@ -1441,9 +1463,41 @@ class CAiSAnimate : public CAiState
 public:
 	/* port: no DWARF record; layout from Tick 0x25ad00 / OnSignal 0x25aee0 and CAiSGrenade's
 	 * push (0x25c4e4); names invented. m_substate: 0 / 1 start, 2 playing, 3 done */
-	u8 m_mode;    /* +0x28: the end test - 0 the anim reaches m_until, 1 m_time runs out, 2 either */
-	s32 m_anim;   /* +0x2c: the AnimType pushed (read as a half word; -1: nothing to play) */
-	f32 m_until;  /* +0x30: the anim fraction that ends it (OnSignal 4: 1.0) */
+	/* release (OnSignal 0x2629b0, Tick 0x262720 (release)): the anim type a half word at +0x24
+	 * and the end mode a byte at +0x26 (moved), m_until +0x28, a time limit of its own at +0x2c
+	 * (new), and from +0x30 two callback lists (the pending ones, sorted by anim fraction, and
+	 * the running ones at +0x40; the "Return throw grenade" callbacks of CAiSGrenade; moved
+	 * between them by the new 0x277040 (release)): their types are left to the part that writes
+	 * CAiSAnimate::Tick (seal_ai.cpp part F1 did not) */
+	/* release (Tick 0x262720 (release), seal_ai.cpp part F1, second worker): the Tick no longer
+	 * reads m_until or an end mode: the state lasts while its anim is the body's top blend (and,
+	 * with option bit 0, while the state clock is below m_limit); the byte at +0x26 is the
+	 * PushBlend's second argument (0x2627b4 (release)). The callbacks: an MSL list (12 bytes:
+	 * size, then the end node; its nodes hold the record from +8) at +0x30 of one-shot calls
+	 * at an anim fraction (each called once the fraction is reached and erased by 0x277040
+	 * (release)), and one at +0x3c of calls made on every tick inside a fraction span. Each
+	 * call gets the state, the controller and its data; a false answer of a one-shot call ends
+	 * the state. guess: the names */
+	typedef bool (*CALLBACK)(CAiSAnimate *, CSealCtrlAi *, void *);
+	struct AT_CALLBACK /* 12 bytes (release) */
+	{
+		f32 m_frac;     /* +0x0 the anim fraction from which it is called */
+		CALLBACK m_fn;  /* +0x4 */
+		void *m_data;   /* +0x8 */
+	};
+	struct SPAN_CALLBACK /* 16 bytes (release) */
+	{
+		f32 m_from;     /* +0x0 called while the fraction is in [m_from, m_to) */
+		f32 m_to;       /* +0x4 */
+		CALLBACK m_fn;  /* +0x8 */
+		void *m_data;   /* +0xc */
+	};
+	s16 m_anim;   /* +0x2c: the AnimType pushed (read as a half word; -1: nothing to play); +0x24 (release: moved, a half word) */
+	u8 m_mode;    /* +0x28: the end test - 0 the anim reaches m_until, 1 m_time runs out, 2 either; +0x26 (release: moved; the PushBlend's int argument now, no end test) */
+	f32 m_until;  /* +0x30: the anim fraction that ends it (OnSignal 4: 1.0); +0x28 (release: OnSignal 4 still sets it, the Tick no longer reads it) */
+	f32 m_limit;  /* release: new member; +0x2c: the state's time limit (OnSignal 4 clears it, 0x2629ec (release); Tick compares the state clock with it, 0x262914). guess: the name */
+	std::list<AT_CALLBACK> m_at_calls;     /* release: new member; +0x30: the one-shot calls in fraction order (Tick 0x262800 (release)). guess: the name */
+	std::list<SPAN_CALLBACK> m_span_calls; /* release: new member; +0x3c: the span calls (Tick 0x262868 (release)). guess: the name */
 
 	/* @socom-skeleton decl 11CAiSAnimate */
 public:
@@ -1666,10 +1720,25 @@ public:
 	u32 m_unk_34;
 	CAiMapLoc m_dest;   /* +0x38: the grenade's cell */
 	u32 m_unk_3c;
-	u8 m_next;          /* +0x40: the phase once the route ends (4 kick, 6 throw back, 9 hide) */
+	u8 m_next;          /* +0x40: the phase once the route ends (4 kick, 6 throw back, 9 hide); +0x3c (release: the release's phases 4 kick, 5 throw back, 6 hide) */
+	/* The release (Tick 0x262a10 (release), seal_ai.cpp part F1, second worker): every member
+	 * above 4 bytes lower (CAiState is 36 bytes), and the return throw computed ahead by
+	 * CSealCtrlAi::SetReturnVelocity 0x264600 (release) into the members below; the anim
+	 * callbacks (GrenadeThrowCallback .. GrenadeReleaseCallback) launch it from there. */
+	u8 m_return_set;    /* release: new member; +0x3d: set by SetReturnVelocity (0x264a40 (release)); no reader seen. guess: the name */
+	u32 m_unk_40[3];    /* release: new member; +0x40 .. +0x4b: no access seen in the grenade code (Tick, SetReturnVelocity, the four callbacks); the extent lies between +0x3d and +0x4c. guess */
+	CPnt3D m_return_dir; /* release: new member; +0x4c: the return's direction (SetReturnVelocity 0x264778 / 0x2648e0 (release)). guess: the name */
+	CPnt3D m_return_vel; /* release: new member; +0x58: the return's velocity in the thrower's frame (SetReturnVelocity 0x264984 / 0x264a24 (release)); the callbacks rotate it by the body's matrix (0x2642dc, 0x264538 (release)). guess: the name */
 
 	/* @socom-skeleton decl 11CAiSGrenade */
 public:
+	/* The release's anim callbacks of the return throw (CAiSAnimate::CALLBACK; the data is the
+	 * grenade state); names: the user's decisions, rows 96 .. 99 */
+	static bool GrenadeThrowCallback(CAiSAnimate *, CSealCtrlAi *, void *);   /* 0x264250 (release), new */
+	static bool GrenadeInHandCallback(CAiSAnimate *, CSealCtrlAi *, void *);  /* 0x2643a0 (release), new */
+	static bool GrenadeGrabCallback(CAiSAnimate *, CSealCtrlAi *, void *);    /* 0x264440 (release), new */
+	static bool GrenadeReleaseCallback(CAiSAnimate *, CSealCtrlAi *, void *); /* 0x2644e0 (release), new */
+	CZProjectile *GetProjectile() const; /* port: inline in the release's Tick, SetReturnVelocity and the callbacks: the pickup's projectile while the pickup is still the one pushed, else NULL */
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
@@ -1791,6 +1860,17 @@ class CAiState;
  * the front (CSealCtrlAi::GetAiState 0x2dbd20) */
 class CAiStateStack : public std::list<CAiState *>
 {
+public:
+	/* In the release two new members after the list (12 bytes; 20 in the release): the inline
+	 * constructor stores -1 and 0 through the stack's own base (CSealCtrlAi's ctor, 0x2754cc ..
+	 * 0x2754d4 (release)); CSealCtrlAi::UpdateStackFlags 0x2eeba4 / 0x2eeba8 (release) writes
+	 * both from the stacked states. guess: the names */
+	s32 m_allowed_mask; /* release: new member; +0x0c: UpdateStackFlags starts it at -1 and ANDs
+	                     * in a mask per stacked state (the new 0x2eebd0 (release) of the state's
+	                     * type); CanPushAiState reads it (0x2ef6ec (release)) */
+	u32 m_state_mask; /* release: new member; +0x10: bit (1 << AI_STATE) of every stacked state
+	                   * (UpdateStackFlags); FindAiState tests it (0x2ef5f0 (release)) */
+	CAiStateStack() : m_allowed_mask(-1), m_state_mask(0) { }
 };
 
 class CAiCone

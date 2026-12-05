@@ -314,15 +314,15 @@ void CZPauseTest::ReInit()
 	 * HUD text colour; the dark background (off) and the select/scroll sounds */
 	bool network = theNetwork.m_bNetwork;
 
-	m_selections[0].Load(1.44000006f /* 0x3fb851eb */, "RESUME", m_font, 320, 180);
+	m_selections[0].Load(1.43999994f /* 0x3fb851eb */, "RESUME", m_font, 320, 180);
 	m_selections[0].m_color.x = 86.0f;
 	m_selections[0].m_color.y = 63.0f;
 	m_selections[0].m_color.z = 27.0f;
-	m_selections[1].Load(1.44000006f /* 0x3fb851eb */, "ABORT", m_font, 320, 205);
+	m_selections[1].Load(1.43999994f /* 0x3fb851eb */, "ABORT", m_font, 320, 205);
 	m_selections[1].m_color.x = 86.0f;
 	m_selections[1].m_color.y = 63.0f;
 	m_selections[1].m_color.z = 27.0f;
-	m_selections[2].Load(1.44000006f /* 0x3fb851eb */, "", m_font, 320, 230);
+	m_selections[2].Load(1.43999994f /* 0x3fb851eb */, "", m_font, 320, 230);
 	m_selections[2].SetString(hackPitchFactor < 0.0f ? "INVERT PITCH: ON" : "INVERT PITCH: OFF");
 	m_selections[2].m_color.x = 86.0f;
 	m_selections[2].m_color.y = 63.0f;
@@ -330,16 +330,16 @@ void CZPauseTest::ReInit()
 
 	if (!network)
 	{
-		m_selections[3].Load(1.44000006f /* 0x3fb851eb */, "", m_font, 320, 255);
+		m_selections[3].Load(1.43999994f /* 0x3fb851eb */, "", m_font, 320, 255);
 		m_selections[3].SetString(hudHelpWindowsEnabled() ? "HELP: ON" : "HELP: OFF");
 		m_selections[3].m_color.x = 86.0f;
 		m_selections[3].m_color.y = 63.0f;
 		m_selections[3].m_color.z = 27.0f;
-		m_selections[4].Load(1.44000006f /* 0x3fb851eb */, "REPLAY MISSION", m_font, 320, 280);
+		m_selections[4].Load(1.43999994f /* 0x3fb851eb */, "REPLAY MISSION", m_font, 320, 280);
 		m_selections[4].m_color.x = 86.0f;
 		m_selections[4].m_color.y = 63.0f;
 		m_selections[4].m_color.z = 27.0f;
-		m_selections[5].Load(1.44000006f /* 0x3fb851eb */, "", m_font, 320, 305);
+		m_selections[5].Load(1.43999994f /* 0x3fb851eb */, "", m_font, 320, 305);
 		m_selections[5].SetString(_AutoAim ? "AIM ASSIST: ON" : "AIM ASSIST: OFF");
 		m_selections[5].m_color.x = 86.0f;
 		m_selections[5].m_color.y = 63.0f;
@@ -485,8 +485,8 @@ void CZPauseTest::HudTick(CPad *pad, float dT)
 
 		s_fPulsePhase = s_fPulsePhase + 4.0f * dT;
 
-		if (!(s_fPulsePhase <= 6.28318548f /* 0x40c90fdb */))
-			s_fPulsePhase = s_fPulsePhase - 6.28318548f /* 0x40c90fdb */;
+		if (!(s_fPulsePhase <= 6.28318549f /* 0x40c90fdb */))
+			s_fPulsePhase = s_fPulsePhase - 6.28318549f /* 0x40c90fdb */;
 
 		m_selections[m_curselection].SetTrans(100.0f + 28.0f * sinf(s_fPulsePhase));
 		m_curcolor = 0.200000003f /* 0x3e4ccccd */;
@@ -499,7 +499,7 @@ void CZPauseTest::HudTick(CPad *pad, float dT)
 	{
 		f32 time = g_fSelectionBlinkTime + dT;
 		g_fSelectionBlinkTime = time;
-		bool shown = time < 0.100000001f /* 0x3dcccccd */;
+		bool shown = time < 0.100000002f /* 0x3dcccccd */;
 
 		if (shown)
 			shown = time < 0.200000003f /* 0x3e4ccccd */;

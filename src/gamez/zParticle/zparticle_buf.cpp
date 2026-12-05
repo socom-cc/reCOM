@@ -793,8 +793,8 @@ void Particle::SetLensTint(bool on, const CPnt3D &colour)
 	   colour times 0.33 (0x3ea8f5c3) and 90.9 (0x42b5d174) in the fourth word (read by
 	   nothing) */
 	s_lensTint = on;
-	s_lensTintColour[0] = 0.330000013f * colour.x;
-	s_lensTintColour[1] = 0.330000013f * colour.y;
-	s_lensTintColour[2] = 0.330000013f * colour.z;
-	s_lensTintColour[3] = 90.9090881f /* 0x42b5d174 */;
+	s_lensTintColour[0] = 0.330000014f /* 0x3ea8f5c3 */ * colour.x;
+	s_lensTintColour[1] = 0.330000014f /* 0x3ea8f5c3 */ * colour.y;
+	s_lensTintColour[2] = 0.330000014f /* 0x3ea8f5c3 */ * colour.z;
+	s_lensTintColour[3] = 90.9090882f /* 0x42b5d174 */;
 }

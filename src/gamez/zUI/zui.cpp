@@ -588,7 +588,7 @@ void CGameMenu::Draw2dOnly()
 	 * backplane as the pipe's node */
 	if (m_switchDelay >= 0) /* 0x39f87c (release) */
 	{
-		g_pFaderNode->m_Opacity = 0.99f; /* 0x3f7d70a4 */
+		g_pFaderNode->m_Opacity = 0.99000001f; /* 0x3f7d70a4 */
 		_bmpFade.SetTrans(128.0f);
 	}
 
@@ -604,7 +604,7 @@ void CGameMenu::DrawForeplane()
 {
 	if (m_switchDelay >= 0) /* 0x39f7fc (release) */
 	{
-		g_pFaderNode->m_Opacity = 0.99f; /* 0x3f7d70a4 */
+		g_pFaderNode->m_Opacity = 0.99000001f; /* 0x3f7d70a4 */
 		_bmpFade.SetTrans(128.0f);
 	}
 

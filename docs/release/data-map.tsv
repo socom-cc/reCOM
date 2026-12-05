@@ -3171,8 +3171,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x46a270	11	0x452e80	11	@3672	.rodata	.rodata	exact	content:1	1	contradicted	-	src/gamez/zSeal/seal_command.cpp
 0x46a280	11	0x452e90	11	@3673	.rodata	.rodata	exact	content:1	1	contradicted	-	src/gamez/zSeal/seal_command.cpp
 0x46a290	11	0x452ea0	11	@3674	.rodata	.rodata	exact	content:1	1	contradicted	-	src/gamez/zSeal/seal_command.cpp
-0x46a2a0	11	0x452eb0	11	@3675	.rodata	.rodata	exact	content:1	1	contradicted,release-shared	-	src/gamez/zSeal/seal_command.cpp
-0x46a2a0	12	0x452ec0	12	@3676	.rodata	.rodata	unsure	operand-exact:1	1	release-shared,witness-conflict	-	src/gamez/zSeal/seal_command.cpp
+0x46a2a0	11	0x452eb0	11	@3675	.rodata	.rodata	exact	content:1	1	contradicted	-	src/gamez/zSeal/seal_command.cpp
 0x46a2b0	13	0x452ed0	13	@3677	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/gamez/zSeal/seal_command.cpp
 0x46a2c0	14	0x452ee0	14	@3678	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/gamez/zSeal/seal_command.cpp
 0x46a2d0	264	0x452ef0	264	@3679	.rodata	.rodata	deviating	operand-exact:1	1	content-changed	jump table of the GetCommandName switch: 33 of 66 entries changed; carry the name, not the entries	src/gamez/zSeal/seal_command.cpp
@@ -3327,7 +3326,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x46af08	7	0x453b28	7	@8081	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
 0x46af10	16	0x453b30	16	@8503	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zSeal/seal_env.cpp
 0x46af20	15	0x453b40	15	@8504	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zSeal/seal_env.cpp
-0x46af30	13	0x453b50	13	@8792	.rodata	.rodata	exact	content:1,operand-aligned:3	4	-	-	src/gamez/zSeal/seal_env.cpp
+0x46af30	13	0x453b50	13	@8792	.rodata	.rodata	exact	content:1,operand-aligned:2	3	-	-	src/gamez/zSeal/seal_env.cpp
 0x46af40	5	0x453b60	5	@8862	.rodata	.rodata	exact	operand-exact:3	3	-	-	src/gamez/zSeal/seal_env.cpp
 0x46af48	12	0x453b68	12	@8863	.rodata	.rodata	exact	operand-exact:3,content:1	4	-	-	src/gamez/zSeal/seal_env.cpp
 0x46af58	6	0x453b78	6	@9095	.rodata	.rodata	exact	operand-exact:3	3	-	-	src/gamez/zSeal/seal_env.cpp
@@ -6317,7 +6316,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47c018	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x47c028	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x47c038	0..24	0x464dd8	13	@2861	.rodata	.rodata	deviating	operand-aligned:2	2	content-changed,size-from-release,size-unconfirmed	-	src/Apps/FTS/hud/hud_pausemenu.cpp
-0x47c050	0..32	0x464de8	14	@2862	.rodata	.rodata	deviating	operand-aligned:1	1	content-changed,single-aligned,size-from-release,size-unconfirmed	single aligned witness, bytes differ	src/Apps/FTS/hud/hud_pausemenu.cpp
+0x47c050	0..32	0x464de8	14	@2862	.rodata	.rodata	deviating	operand-aligned:2	2	content-changed,size-from-release,size-unconfirmed	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x47c060	-	-	-	-	-	.rodata	new	code:2	2	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x47c070	7	0x464e38	7	@3003	.rodata	.rodata	exact	content:1	1	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x47c078	6	0x464e40	6	@3004	.rodata	.rodata	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_pausemenu.cpp
@@ -7654,13 +7653,13 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48cadc	4	0x475004	4	@2801	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_control.cpp
 0x48cae0	4	0x475008	4	@2802	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_control.cpp
 0x48cae4	1	0x47500c	1	RumbleIsOn__26@unnamed@seal_control_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:2,operand-aligned:3	5	-	-	src/gamez/zSeal/seal_control.cpp
-0x48cae8	1..12	0x475010	1	_AutoAim	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:2	2	size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
+0x48cae8	1..12	0x475010	1	_AutoAim	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-aligned:2	3	settled,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
 0x48caec	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
 0x48caf0	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
 0x48caf4	4	0x475014	4	@3081	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
 0x48caf8	4	0x475018	4	@3082	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
 0x48cafc	4	0x47501c	4	@3114	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zSeal/seal_env.cpp
-0x48cb00	0..12	0x475020	4	@3115	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
+0x48cb00	0..12	0x475020	4	@3115	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-exact:1	2	settled,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
 0x48cb08	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
 0x48cb0c	4	0x475034	4	@2331	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zSeal/seal_kit.cpp
 0x48cb10	4	0x475038	4	m_lase_delay__5CZKit	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_kit.cpp
@@ -8745,19 +8744,18 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48dde4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_create.cpp
 0x48dde8	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_create.cpp
 0x48ddec	1	0x476048	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
-0x48ddf0	0..8	0x47604c	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
-0x48ddf4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:7	7	-	-	src/gamez/zSeal/seal_env.cpp
-0x48ddf8	4..8	0x476050	4	m_dropanim__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
+0x48ddf0	1	0x47604c	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zSeal/seal_env.cpp
+0x48ddf4	8..12	0x476050	4	m_dropanim__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	offset-changed,offset-outside,settled,size-changed	-	src/gamez/zSeal/seal_env.cpp
 0x48de00	4	0x476054	4	m_sealstep__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:3	3	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de04	4	0x476058	4	m_steptexhandles__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de08	4	0x47605c	4	m_motionRdrFile__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de0c	4	0x476060	4	m_cqb_sound__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
-0x48de10	4..16	0x476064	4	m_body_fall_sound__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
+0x48de10	4..16	0x476064	4	m_body_fall_sound__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
 0x48de18	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	ref-by-new	-	src/gamez/zSeal/seal_env.cpp
 0x48de1c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:4	4	ref-by-new	-	src/gamez/zSeal/seal_env.cpp
-0x48de20	1..36	0x476068	1	_stack	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
-0x48de24	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
-0x48de28	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
+0x48de20	1	0x476068	1	_stack	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zSeal/seal_env.cpp
+0x48de24	1	0x47606c	1	do_shadows$3021	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zSeal/seal_env.cpp
+0x48de28	0..28	0x476070	1	init$3022	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
 0x48de2c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de30	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de34	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_env.cpp
@@ -10171,7 +10169,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x520c80	12	0x508690	12	m_smallrippleanim__10CZSealBody	.bss	.bss	unsure	order:1	1	order-only	-	src/gamez/zSeal/seal_env.cpp
 0x520c90	12	0x5086a0	12	@2352	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
 0x520ca0	12	0x5086b0	12	m_blooddriptexhandles__10CZSealBody	.bss	.bss	exact	operand-aligned:4	4	-	-	src/gamez/zSeal/seal_env.cpp
-0x520cb0	0..16	0x5086c0	12	@2362	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
+0x520cb0	0..16	0x5086c0	12	@2362	.bss	.bss	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zSeal/seal_env.cpp
 0x520cc0	192	0x5086e0	192	dQlookhead	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zSeal/seal_env.cpp
 0x520d80	192	0x5087a0	192	dQlookneck	.bss	.bss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSeal/seal_env.cpp
 0x520e40	192	0x508860	192	dQlookspinehi	.bss	.bss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSeal/seal_env.cpp
@@ -11320,6 +11318,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x452860	24	@3217	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_command.cpp
 -	-	0x452880	34	@3218	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_command.cpp
 -	-	0x4528b0	29	@3219	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_command.cpp
+-	-	0x452ec0	12	@3676	.rodata	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zSeal/seal_command.cpp
 -	-	0x454128	1	@7347	.rodata	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_kit.cpp
 -	-	0x454230	12	@2732	.rodata	-	removed	-	0	identical-copy,unreached	-	-
 -	-	0x454240	12	@2734	.rodata	-	removed	-	0	identical-copy,unreached	-	-
@@ -11937,8 +11936,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x475ed4	4	hScale$4634	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_ai.cpp
 -	-	0x475ed8	1	init$4635	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_ai.cpp
 -	-	0x475edc	4	tb_timeToParent$4684	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_ai.cpp
--	-	0x47606c	1	do_shadows$3021	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_env.cpp
--	-	0x476070	1	init$3022	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_env.cpp
 -	-	0x4760c4	4	snooze_rate$2473	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_sensors.cpp
 -	-	0x4760c8	1	init$2474	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_sensors.cpp
 -	-	0x4760cc	4	snoozer_sleep_radius$2476	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zSeal/seal_sensors.cpp

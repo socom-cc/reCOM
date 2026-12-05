@@ -63,7 +63,7 @@ void CVideo::Brightness(float value)
 
 		if (value < 0.0f)
 		{
-			m_brightness = (u32)(204.8f * -value);
+			m_brightness = (u32)(204.800004f /* 0x434ccccd */ * -value);
 			*(volatile u64 *)((u32)(brightnesscode + 0x30) | 0x20000000) = 70;
 
 			if (m_brightness == 0)
@@ -71,7 +71,7 @@ void CVideo::Brightness(float value)
 		}
 		else
 		{
-			m_brightness = (u32)(204.8f * value);
+			m_brightness = (u32)(204.800004f /* 0x434ccccd */ * value);
 			*(volatile u64 *)((u32)(brightnesscode + 0x30) | 0x20000000) = 73;
 		}
 	}

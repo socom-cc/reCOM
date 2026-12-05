@@ -1324,7 +1324,7 @@ int CSnd::StreamSoundVolPan(int volume, int pan, CSndInstance *instance, bool is
 	 * (time 1e9; ReleaseStreamGroupVolTemp ends it) */
 	if (m_isHQ && !m_streamDucked)
 	{
-		SetGroupVolTemp(1e9f, 0.6f, 0, 1, 2, 3, 4, 5, -1);
+		SetGroupVolTemp(1e9f, 0.600000024f /* 0x3f19999a */, 0, 1, 2, 3, 4, 5, -1);
 		m_streamDucked = true;
 	}
 

@@ -395,16 +395,18 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub m_dropanim__10CZSealBody */
-/* release 0x48ddf8: deviating; the data map's pairing, mispaired: by the code m_dropanim ("drop_item": stored by ReInitDatabaseHandles 0x29fc34, read by DropItem 0x29a048, DropAmmo 0x29a444, CreateNetAmmoPickup 0x29901c and CreateNetWeaponPickup 0x2991f0 (release), as 0x476050 by the same five in the prototype) lies at 0x48ddf4 (release), the map's new row; 0x48ddf8 holds "drop_footbomb" (m_dropbombanim below) */
+/* release 0x48ddf4: deviating; the same handle; its map row (8..12 bytes) also spans the two new handles after it, 0x48ddf8 and 0x48ddfc */
+/* m_dropanim ("drop_item") is 0x48ddf4 in the release (stored by ReInitDatabaseHandles 0x29fc34,
+ * read by DropItem 0x29a048, DropAmmo 0x29a444, CreateNetAmmoPickup 0x29901c and
+ * CreateNetWeaponPickup 0x2991f0 (release), as 0x476050 by the same five in the prototype) */
 CZAnim* CZSealBody::m_dropanim;
 
-/* new in the release, at 0x48ddf8 by the code (the data map pairs that address with m_dropanim):
+/* new in the release, at 0x48ddf8 by the code (no row of its own in the data map):
  * "drop_footbomb" (ReInitDatabaseHandles 0x29fc4c (release)), cleared by both Uninit
  * functions (0x29e5f4, 0x29e690 (release)); nothing in the release plays it. guess: the name */
 CZAnim* CZSealBody::m_dropbombanim;
 
-/* new in the release, at 0x48ddfc by the code (no row of the data map: inside its 4..8-byte
- * 0x48ddf8 row): "seal_fall_in_water" (ReInitDatabaseHandles 0x29fc18 (release)), played by
+/* new in the release, at 0x48ddfc by the code (no row of its own in the data map): "seal_fall_in_water" (ReInitDatabaseHandles 0x29fc18 (release)), played by
  * HandleWater (0x2b0f34 (release)); never cleared. guess: the name */
 CZAnim* CZSealBody::m_fallwateranim;
 
@@ -1696,10 +1698,10 @@ float CZSealBody::HomingStep(float *dot)
 	turn.x = 0.0f;
 	turn.y = angle / m_dT;
 
-	if (!(turn.y <= 4.71238899f /* 0x4096cbe4 */))
-		turn.y = 4.71238899f;
-	else if (turn.y < -4.71238899f)
-		turn.y = -4.71238899f;
+	if (!(turn.y <= 4.712389f /* 0x4096cbe4 */))
+		turn.y = 4.712389f /* 0x4096cbe4 */;
+	else if (turn.y < -4.712389f /* 0xc096cbe4 */)
+		turn.y = -4.712389f /* 0xc096cbe4 */;
 
 	turn.z = 0.0f;
 	f32 refvec[4] = { homing->m_refvec_m.x, homing->m_refvec_m.y, homing->m_refvec_m.z, 1.0f };
@@ -2015,7 +2017,7 @@ CZBodyAnimBlend * CZSealBody::PreClimbLadderDown()
 	f32 rise = info->m_goal_pos.y - GetPosW()->y;
 	info->m_goal_norm.Scale(-1.0f, &info->m_goal_norm);
 	top->m_homing.m_blend = top;
-	top->m_homing.m_refpt_m = CPnt3D(0.347000003f /* 0x3eb1a9fc */, (-1.412f - 11.487f) + rise, 3.20000005f /* 0x404ccccd */);
+	top->m_homing.m_refpt_m = CPnt3D(0.347000003f /* 0x3eb1a9fc */, -12.8989983f /* 0xc14e624c: the release's run-time -1.412 - 11.487 on the EE (round toward zero; 0x2adc84 (release)) */ + rise, 3.20000005f /* 0x404ccccd */);
 	top->m_homing.m_norm_w = info->m_goal_norm;
 	top->m_homing.m_int_w = goal;
 	top->m_homing.m_refvec_m = CPnt3D::unit_nz;
@@ -2313,9 +2315,7 @@ void CZSealBody::PreCheckDIDown()
 bool CZSealBody::PostCheckDIDown(float &fb, float &strafe, float &lr)
 {
 	/* @socom-skeleton stub do_shadows$3021 */
-	/* release: removed; do_shadows$3021 (0x47606c) and its guard init$3022 (0x476070): the data map pairs nothing with them, but the release's PostCheckDIDown keeps the same guarded static, at 0x48de24 / 0x48de28 (release) (mispaired: see the next mark) */
-	/* release 0x48de24: new; do_shadows (guard 0x48de28 (release)), the prototype's do_shadows$3021 / init$3022 by the code (the map's new rows are mispaired); now read before the shadow is computed */
-	static unsigned char do_shadows = 1;
+	static unsigned char do_shadows = 1; /* 0x48de24, guard 0x48de28 in the release (the same static); now read before the shadow is computed */
 	/* 0x29eb00: the ground under the root bone (a fresh altitude query when m_get_new_altitude,
 	 * else the last one). Climbs, ladders and hanging just take its height. Otherwise
 	 * gravity: the descent grows and the altitude falls until it meets the ground (plus the
@@ -3736,8 +3736,9 @@ void CZSealBody::GetNearestBlockingHit(zdb::IntersectStruct **hit0, const CPnt3D
 	 * node ignored) and through the world in one batch; the first hit whose material blocks
 	 * (none, or neither volumetric nor liquid and either not fully penetrable or a pickup
 	 * material) is stored for its segment. ELF quirk kept: the distance kept for "nearest" is
-	 * never updated, so after the first blocking hit (of either segment) none other is taken;
-	 * the distances are measured from head0 for both segments */
+	 * never updated, so the first blocking hit of each segment is taken (the flag is cleared
+	 * per segment, 0x2a8828 (release)); the distances are measured from head0 for both
+	 * segments */
 	zdb::DiIntersect *dis[2] = { &di0, &di1 };
 	di0.m_Type = 2;
 	di0.m_Tail = *head0;
@@ -3748,11 +3749,11 @@ void CZSealBody::GetNearestBlockingHit(zdb::IntersectStruct **hit0, const CPnt3D
 	di0.m_Node = GetNode();
 	di1.m_Node = GetNode();
 	zdb::CWorld::m_world->GetIntersectBatch(dis, 2);
-	bool found = false;
 	f32 best = 0.0f;
 
 	for (s32 k = 0; k < 2; k++)
 	{
+		bool found = false;
 		zdb::DiIntersect *di = dis[k];
 		s32 count = di->m_Cnt;
 
@@ -6828,7 +6829,7 @@ void CZSealBody::HandleSealStep()
 		moving = true;
 	else if ((m_state == 1 || m_state == 2) && 0.5f < sqrtf(m_velM.x * m_velM.x + m_velM.y * m_velM.y + m_velM.z * m_velM.z)) /* the ELF's order (0x291be4 / 0x291c30: adda / madd) */
 		moving = true;
-	else if (!(side_throttle < 0.1f) || side_throttle <= -0.1f) /* release: new (0x29e188 .. 0x29e1b8 (release)) */
+	else if (!(side_throttle < 0.100000002f /* 0x3dcccccd */) || side_throttle <= -0.100000002f /* 0xbdcccccd */) /* release: new (0x29e188 .. 0x29e1b8 (release)) */
 		moving = true;
 
 	if (!moving || (m_blends->Top()->m_flags & 0x40) == 0)
@@ -7162,7 +7163,7 @@ void CZSealBody::WeaponHitAnim(AnimType anim, SEAL_STATE state, bool mirror)
 
 		f32 t = top->m_tfrac;
 
-		if (!(t <= 0.3f) || t < 0.0500000008f /* 0x3d4ccccd */ || !(m_numDeathAnimsPlayed < 2))
+		if (!(t <= 0.300000012f /* 0x3e99999a */) || t < 0.0500000008f /* 0x3d4ccccd */ || !(m_numDeathAnimsPlayed < 2))
 			return;
 
 		/* the release: the death's own preparation (0x29d308 .. 0x29d33c (release)): no control,
@@ -8444,13 +8445,14 @@ void CZSealBody::HandlePickupEquip(CPickup *pickup)
 }
 
 /* @socom-skeleton stub PickupItem__10CZSealBodyFP7CPickup */
-/* release 0x299890: deviating; the item model slot through CZKit::ClearSlot / SetSlot; m_requested_from_pickup set with m_requested_item; SwapRifle by its static */
+/* release 0x299890: deviating; the item model slot through CZKit::ClearSlot / SetSlot; m_requested_from_pickup set with m_requested_item; SwapRifle by its static; a pistol onto the right thigh when a rifle is held (was the hips) */
 void CZSealBody::PickupItem(CPickup *pickup)
 {
 	/* 0x28df50 (HandlePickupEquip): a remote seal's pickup goes to RemotePickupItem. A rifle swaps slot 0, a pistol slot 1: that slot's ammo and gun drop (no drop
 	 * anim). The pickup's node leaves the world and goes onto the part for the held item (a
 	 * rifle into the right hand when a rifle is held, else slung on the lower spine; a pistol
-	 * into the right hand when no rifle is held, else on the hips), named rifle / pistol, as
+	 * into the right hand when no rifle is held, else onto the right thigh in the release (the
+	 * prototype: the hips)), named rifle / pistol, as
 	 * the slot's item model; the "Swap rifle" action plays; the gun takes the slot; the kit
 	 * requests the item and the controller its HUD weapon update; the pickup is destroyed.
 	 * The new gun has no ammo until an ammo box is walked over. ELF quirk kept: the item model
@@ -8503,7 +8505,7 @@ void CZSealBody::PickupItem(CPickup *pickup)
 		mount = m_rhand->m_node;
 
 	if (rifle_held && type == SEAL_ITEM::itemPistol)
-		mount = m_hips->m_node;
+		mount = m_rthigh->m_node; /* the release: the right thigh (+668; 0x299a28 / 0x2996e0 (release)); the prototype the hips */
 
 	if (!rifle_held && type == SEAL_ITEM::itemRifle)
 		mount = m_spinelo->m_node;
@@ -8540,13 +8542,14 @@ void CZSealBody::PickupItem(CPickup *pickup)
 }
 
 /* @socom-skeleton stub RemotePickupItem__10CZSealBodyFP7CPickup */
-/* release 0x2994e0: deviating; the slot through CZKit::GetSlot / ClearSlot / SetSlot: the old item model is deleted (was leaked); the weapon part holds the new model; m_requested_from_pickup set */
+/* release 0x2994e0: deviating; the slot through CZKit::GetSlot / ClearSlot / SetSlot: the old item model is deleted (was leaked); the weapon part holds the new model; a pistol onto the right thigh when a rifle is held (was the hips); m_requested_from_pickup set */
 void CZSealBody::RemotePickupItem(CPickup *pickup)
 {
 	/* 0x28dba0 (PickupItem for a seal of another machine): as PickupItem without the drops and
 	 * the swap anim: the gun's slot (the kit's rifle / pistol slot, else 0 / 1); the old gun
 	 * leaves its weapon part and its item model is deleted; the pickup's node leaves the world
-	 * and goes onto the part for the held item (as PickupItem), named rifle / pistol, as the
+	 * and goes onto the part for the held item (as PickupItem: a pistol onto the right thigh
+	 * when a rifle is held), named rifle / pistol, as the
 	 * slot's item model; the gun takes the slot; the kit requests the item, the controller its
 	 * HUD weapon update; the pickup is destroyed. ELF quirk kept: FindAnimType("Swap rifle")
 	 * is looked up and not used. */
@@ -8620,7 +8623,7 @@ void CZSealBody::RemotePickupItem(CPickup *pickup)
 		mount = m_rhand->m_node;
 
 	if (rifle_held && type == SEAL_ITEM::itemPistol)
-		mount = m_hips->m_node;
+		mount = m_rthigh->m_node; /* the release: the right thigh (+668; 0x299a28 / 0x2996e0 (release)); the prototype the hips */
 
 	if (!rifle_held && type == SEAL_ITEM::itemRifle)
 		mount = m_spinelo->m_node;

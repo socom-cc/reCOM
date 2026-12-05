@@ -1575,7 +1575,7 @@ unsigned char CAppCamera::GetTetherCamPoints(CPnt3D *eye, CPnt3D *aim, CPnt3D *t
 		f32 angle = 0.0f;
 
 		if (m_entity->m_state == static_cast<s8>(SEAL_STATE::stateDead))
-			angle = -2.51327419f /* 0xc020d97c */ * dT;
+			angle = -2.5132742f /* 0xc020d97c */ * dT;
 
 		while (angle < -3.14159275f /* 0xc0490fdb */)
 			angle += 6.2831855f;

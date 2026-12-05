@@ -181,7 +181,7 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		sceVu0FVECTOR nearPoint;
 		/* release 0x48d480: new; the static below, the near point's push (guess: its name); the prototype scaled by m_near_plane */
 		/* release 0x48d484: new; its guard */
-		static f32 nearPush = 0.05f; /* 0x3d4ccccd, guarded init (0x1e9938..0x1e9954 (release)) */
+		static f32 nearPush = 0.0500000008f; /* 0x3d4ccccd, guarded init (0x1e9938..0x1e9954 (release)) */
 		sceVu0ScaleVector(nearOffset, (f32*)&m_ClipSet.NearPlaneNormal, nearPush);
 		sceVu0ScaleVector(pushed, nearOffset, 1.00010002f /* 0x3f800347 */);
 		sceVu0AddVector(nearPoint, (f32*)&m_ClipSet.ViewPlanePoint, pushed);
@@ -232,9 +232,9 @@ void zdb::CCamera::InitAltFog()
 	if (!m_fog_alt_enabled)
 	{
 		m_vu_fog[0].y = -10000.0f;   /* 0xc61c4000 */
-		m_vu_fog[1].y = 0.001f;      /* 0x3a83126f */
+		m_vu_fog[1].y = 0.00100000005f; /* 0x3a83126f */
 		m_vu_fog_b[0].y = -10000.0f;
-		m_vu_fog_b[1].y = 0.001f;
+		m_vu_fog_b[1].y = 0.00100000005f; /* 0x3a83126f */
 	}
 
 	m_vu_fog[0].w = m_fogA;

@@ -238,8 +238,8 @@ CAiEvent * CAiEvent::Create(CAiEvent *event)
 	}
 	else
 	{
-		if (event->m_duration < 0.100000001f /* 0x3dcccccd */)
-			event->m_duration = 0.100000001f;
+		if (event->m_duration < 0.100000002f /* 0x3dcccccd */)
+			event->m_duration = 0.100000002f; /* 0x3dcccccd */
 
 		m_inuse.push_back(event);
 	}

@@ -192,7 +192,7 @@ bool _VisLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 	/* @socom-skeleton stub forest_density$795 */
 	/* release: removed; 0x4757c4 forest_density$795 (0.4) and its guard 0x4757c8: a new static in the release */
 	/* release 0x48d3e4: new; guess: forest_density (0.98), its guard 0x48d3e8 */
-	static float forest_density = 0.980000019f /* 0x3f7ae148 */;
+	static float forest_density = 0.98000002f /* 0x3f7ae148 */;
 	/* release 0x48d3ec: new; guess: the name; the distance (30) before cover counts, its guard 0x48d3f0 */
 	static float clear_distance = 30.0f;
 	VisLineRecord *vis = static_cast<VisLineRecord *>(data);

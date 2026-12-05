@@ -349,3 +349,13 @@ removed	0x475ce4	init$2692	wrong: guard; 0x48d938 new	socom-release-stage4-check
 0x48ca98	0x474fc0	@2728	wrong: InStateProne's zero turn constant, 0 in both (0x2794ac; 0x284604 (release)); the tool left it new / removed	socom-release-stage4-check-k37	2026-12-04	-
 0x48ca78	0x474fac	@2518	right: IsStopped's zero_len, 0 in both, its only user in each (0x27b420; 0x286740 (release))	socom-release-stage4-check-k37	2026-12-04	-
 0x48caa0	0x474fc8	@2794	right: InStateCarried's zero constant, 0 in both, its only user in each (0x278908; 0x283b30 (release))	socom-release-stage4-check-k37	2026-12-04	-
+0x48ddf4	0x476050	m_dropanim__10CZSealBody	wrong (new + deviating): the map pairs 0x476050 with 0x48ddf8; same users both sides: stored by ReInitDatabaseHandles 0x29fc34 / 0x2937f4, cleared by both Uninit 0x29e5ec, 0x29e688 / 0x2921e0, 0x29226c, read by CreateNetAmmoPickup, CreateNetWeaponPickup, DropItem, DropAmmo (0x29901c, 0x2991f0, 0x29a048, 0x29a444 / 0x28d4ec, 0x28d824, 0x28e764, 0x28ea08); 4 bytes	socom-release-stage4-check-k38	2026-12-05	-
+0x48de24	0x47606c	do_shadows$3021	wrong (removed + new): PostCheckDIDown's one guarded static, set to 1 under its guard (0x2ac9ac..0x2ac9c4 / 0x29f6d4..0x29f6ec); 1 byte	socom-release-stage4-check-k38	2026-12-05	-
+0x48de28	0x476070	init$3022	wrong (removed + new): do_shadows' guard, as above; 1 byte	socom-release-stage4-check-k38	2026-12-05	-
+0x48cae8	0x475010	_AutoAim	right: 1 byte; CheckDIShoot 0x2a7990 / 0x29ad4c and CZPauseTest on both sides; 0x48caec, 0x48caf0 are new	socom-release-stage4-check-k38	2026-12-05	-
+0x48cb00	0x475020	@3115	right: 4 bytes, 0.01 in both, GetLookQuat's only use (0x2ab800 / 0x29e4a0); 0x48cb04, 0x48cb08 are new	socom-release-stage4-check-k38	2026-12-05	-
+0x48de10	0x476064	m_body_fall_sound__10CZSealBody	right: 4 bytes; ReInitDatabaseHandles 0x29fd28 / 0x2938d0, HandleFallingDamage 0x2a93b0 / 0x29c328; 0x48de14 is new	socom-release-stage4-check-k38	2026-12-05	-
+0x48ddf0	0x47604c	__msl_ios_base_winit__3std	right: 1 byte; __sinit_seal_env.cpp's only use (0x4845e8 / 0x46cf38)	socom-release-stage4-check-k38	2026-12-05	-
+0x48de20	0x476068	_stack	right: 1 byte (empty CStack): __sinit 0x4846a8, 0x4846bc / 0x46cff8, 0x46d00c; the release's AccumulateWorldBounds 0x2b1a6c	socom-release-stage4-check-k38	2026-12-05	-
+0x520cb0	0x5086c0	@2362	right: 12 bytes; __sinit's only use (0x4846b4 / 0x46d004)	socom-release-stage4-check-k38	2026-12-05	-
+removed	0x452ec0	@3676	wrong: text 'CMD_VOTE_ON' absent from the release (GetCommandName's entry 33 names CMD_RADIO_CHANNEL_ONOFF); 0x46a2a0 is @3675 'CMD_TAUNT7'	socom-release-stage4-check-k39	2026-12-05	-

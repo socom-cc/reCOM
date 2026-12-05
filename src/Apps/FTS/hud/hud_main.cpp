@@ -504,7 +504,7 @@ void CHUD::Init(zdb::CWorld* world)
 	Add2D(&m_timertext, -1, true);
 	/* in the release: the clock's background, a black untextured box (0x3da98c (release)) */
 	m_timerbackground.SetColor(0.0f, 0.0f, 0.0f);
-	m_timerbackground.SetTrans(38.4000015f /* 0x4219999a */);
+	m_timerbackground.SetTrans(38.4000016f /* 0x4219999a */);
 	m_timerbackground.m_hasTexture = false;
 	Add2D(&m_timerbackground, -1, true);
 

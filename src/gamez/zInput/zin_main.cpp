@@ -225,7 +225,7 @@ float CPad::GetSensitivity(int stick)
 	if (v < 0.5f)
 		return v / 0.600000024f /* 0x3f19999a */;
 
-	return 0.5f + 0.714285731f /* 0x3f36db6e */ * (v - 0.300000012f /* 0x3e99999a */);
+	return 0.5f + 0.714285732f /* 0x3f36db6e */ * (v - 0.300000012f /* 0x3e99999a */);
 }
 
 /* @socom-skeleton stub SetAcceleration__4CPadFif */
@@ -257,7 +257,7 @@ void CPad::SetPreset(int stick, int preset)
 	/* 0x21af40 (was: constant 0.6 / 1.0 / 1.0, power 1 / 1 / 2, dead zone 0.33) */
 	if (preset == 0)
 	{
-		m_stickType[stick].m_valueForConstant = 0.649999976f /* 0x3f266666 */;
+		m_stickType[stick].m_valueForConstant = 0.649999977f /* 0x3f266666 */;
 		m_stickType[stick].m_valueForN = 3.0f;
 		m_stickType[stick].m_absoluteDeadZone = 0.300000012f /* 0x3e99999a */;
 		m_stickType[stick].m_inertia = 0.75f;
@@ -266,14 +266,14 @@ void CPad::SetPreset(int stick, int preset)
 	{
 		m_stickType[stick].m_valueForConstant = 0.819999993f /* 0x3f51eb85 */;
 		m_stickType[stick].m_valueForN = 3.0f;
-		m_stickType[stick].m_absoluteDeadZone = 0.159999996f /* 0x3e23d70a */;
+		m_stickType[stick].m_absoluteDeadZone = 0.159999997f /* 0x3e23d70a */;
 		m_stickType[stick].m_inertia = 0.5f;
 	}
 	else if (preset == 2)
 	{
 		m_stickType[stick].m_valueForConstant = 1.0f;
 		m_stickType[stick].m_valueForN = 3.0f;
-		m_stickType[stick].m_absoluteDeadZone = 0.159999996f /* 0x3e23d70a */;
+		m_stickType[stick].m_absoluteDeadZone = 0.159999997f /* 0x3e23d70a */;
 		m_stickType[stick].m_inertia = 0.25f;
 	}
 }
@@ -671,7 +671,7 @@ void CPad::Tick(f32 delta)
 			continue;
 
 		f32 inertia = type.m_inertia;
-		f32 keep = 0.870000005f /* 0x3f5eb852 */ + 0.129999995f /* 0x3e051eb8 */ * inertia;
+		f32 keep = 0.870000005f /* 0x3f5eb852 */ + 0.129999996f /* 0x3e051eb8 */ * inertia;
 		f32 step = delta + (1.0f - delta) * (1.0f - keep);
 
 		if (!(delta <= 1.0f))

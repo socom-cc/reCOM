@@ -7,7 +7,7 @@ data rows, the layouts of CSealCtrl and CSealUnit, and the census's four owner-l
 0x28f120, 0x2e0880, 0x2e0a80, 0x2e0c10. Worker `socom-release-stage4-w39`, 2026-12-04 / 05.
 Every row of the five files has its mark.
 
-Second agent:
+Second agent: `socom-release-stage4-check-k39`, 2026-12-05: one fault (CSealUnit::IssueCommand passed the caller's quiet flag on to the sub-units where the release orders them quietly), corrected and rechecked; CSealCtrl's layout at more than 50 offsets with every flag bit and its 41-slot vtable, CSealUnit's (168 bytes), both against the port compiler's; PreTick, the throttles, the unit's commands, OnCommand and the task ticks read in full; the compiled float words; 278 strings and 246 words of the exact pairs; AI_LOOK's task value settled (3); four owners and one data row settled: matches the release.
 
 Method: part D's helpers copied to `build/release/stage4-w39` (folded diffs, a shift-aware
 triage, `konst.py` / `k2.py`, `strs.py`, `refs.py`, `vt.py`). Every written function read in the
@@ -48,7 +48,11 @@ end of seal_unit.cpp (AllowCommand's breach range tests use the first two).
 - Behaviour changes (the hard ones first): CSealCtrl::PreTick (abort valve, binoculars, eased
   Action pressure, new stance tables, aim recentre, throw only when ready), ThrottlesPreTick,
   TickAimPitch, OKToPeek, CSealUnit::IssueCommand (radio channels, CLEARAREA, SetupActionCommand
-  breaches, PlayUnitResponse(54)), CSealUnit::Tick (man-down call-outs 56 / 57),
+  breaches, PlayUnitResponse(54); the final hand-out to the sub-units passes quiet = true,
+  0x2e4330 (release), where the prototype passed the caller's flag: with the old value the
+  sub-units hand-signalled and sent CommandNotifyFromChild to their parent for every order a
+  unit passed down; the members loop before it, 0x2e42c8, still passes quiet; corrected after
+  the second agent k39), CSealUnit::Tick (man-down call-outs 56 / 57),
   CSealCtrlAi::OnCommand (DEPLOY, CLEARAREA, moving orders fall into ACTION), AllowCommand (both),
   VoiceHandSignal, CTParam::Tick (deepsleeper), CTPlay (stance, skip_end, blends only; Begin sets
   the keep-state bit), CTSetMode (always / respawn_only), CTSound (aware, event, a broadcast
@@ -70,8 +74,10 @@ New: s_aimRecentre 0x48dd58; EasePressure's fall / rise 0x48dd5c / 0x48dd64; bin
 0x48ddac; 1/255 0x48ddbc; ESCORT range 0x48dd20; man-down range 0x48e0dc / 0x48e0e0; CTEvent's
 defaults 0x48e050 .. 0x48e05c; strings 0x46b738, 0x46b7b8, 0x46b858, 0x46b8a0, 0x46b8c0, 0x46bac8,
 0x469c88; CTParam's jump tables 0x46b900 .. 0x46ba40. The saturate bounds moved (0x475088 /
-0x47508c -> 0x48cb98 / 0x48cb9c). GetCommandName's table entries 32 / 33 (radio channel). The
-removed Debug strings named in their functions' marks.
+0x47508c -> 0x48cb98 / 0x48cb9c). GetCommandName's table entries 32 / 33 (radio channel);
+"CMD_VOTE_ON" @3676 (prototype 0x452ec0) is removed (no text in the release; entry 33 names
+CMD_RADIO_CHANNEL_ONOFF; 0x46a2a0 is @3675 "CMD_TAUNT7"), named in the table's mark in
+seal_command.cpp. The removed Debug strings named in their functions' marks.
 
 ## Touched outside the part's files
 
@@ -87,12 +93,19 @@ removed Debug strings named in their functions' marks.
 
 - seal_ai.cpp: CSealCtrlAi::PlayAiSound's event (the bool), FindDeployLoc 0x25f260,
   SetStanceTimer 0x269ed0, PostSoundEvent 0x267f60 (CTSound::Tick waits), CAiWepHint's new
-  bits 14-31 (CTFireMode::Parse clears them), CSealCtrlAi +0x280 bits 13-14.
+  bits 14-31 (CTFireMode::Parse clears them). CSealCtrlAi's +0x280 bits 13 and 14 are two
+  separate one-bit fields (the constructor 0x275350 and InitAiBrain clear bit 13 alone; nothing
+  touches bit 14); part E's `m_unknown_13 : 2` is to be split. `aiDeployList` 0x468fd0 changed
+  from {121, 122, 123, 124, 125, 171, 172, 173, 174, 152} to {121, 122, 123, 126, 171, 173,
+  175, 152} (CSealCtrlAi::AllowCommand(DEPLOY) in seal_command.cpp iterates it).
 - ai_target.cpp: CAiTarget::IsTargetValid 0x300940 (CTFireWeapon::Tick, CTComm::Tick and
   seal_command wait; the alive flag stands in).
 - seal_aistate.cpp / zai.h: CanPushAiState's second argument; CAiSDeploy in the release has no
   +0x40 word (part E no longer writes m_unk_40; the header keeps it).
-- zai.h: the release's AI_LOOK numbering (part E writes `(AI_LOOK)3` for the task look).
+- zai.h: the release's AI_LOOK numbering (part E writes `(AI_LOOK)3` for the task look). TASK =
+  3 is settled (nine pairings in seven functions); the other pairings the checker found, for
+  zai.h's later edit: 6 -> 5 (CAiSShotAt), 8 -> 7 (ConfirmAiState), 3 -> 4 (CAiSEvent::Tick),
+  9 -> 9 (CAiSDeploy).
 
 ## Behaviour risks for stage 5
 
@@ -101,8 +114,11 @@ IsTargetValid stand-in accepts a live target the release may reject. PostSoundEv
 
 ## Doubts for the coordinator
 
-- AI_LOOK: the release's numbers inferred (TASK 3); zai.h's enum unchanged.
-- MenuStateIs's file; CameraZoom::Tick's menu state 5 (stage4-Apps-FTS-game.md:51) not settled.
+- AI_LOOK: TASK = 3 settled (nine pairings in seven functions); zai.h's enum unchanged.
+- Menu state 5 unchanged (CZHudMissionCams::PlayCamera sets it in both executables; both test
+  the range 2..5, ThrottlesPreTick 0x2924d8): stage4-Apps-FTS-game.md:51 closed.
+- MenuStateIs's owner settled as seal_ctrl.cpp, flag owner-guess (it stands between the two
+  files; its callers are only in zFTS).
 - The new members' names (m_actionPressure, m_radio_channel, m_deep_sleeper, the task bits) are
   guesses.
 
@@ -110,7 +126,7 @@ IsTargetValid stand-in accepts a live target the release may reject. PostSoundEv
 
 stage4-zSeal.md:92, 235, 241, 242, 243 (seal_command), 247 (MenuStateIs), 251;
 stage4-zSeal-b.md:139-141; stage4-zSeal-c.md:167; stage4-zSeal-d.md:122, 127-128 (+0xec is
-m_trigger); stage4-Apps-FTS-game.md:64, 144, 180, 216; stage4-Apps-FTS-hud.md:85, 154;
+m_trigger); stage4-Apps-FTS-game.md:51 (menu state 5 unchanged), 64, 144, 180, 216; stage4-Apps-FTS-hud.md:85, 154;
 stage4-Apps-FTS-state.md:68, 154; stage4-zAI.md:222, 224.
 
 ## Checks
@@ -119,5 +135,7 @@ stage4-Apps-FTS-state.md:68, 154; stage4-zAI.md:222, 224.
   (other parts moving too); no finding names a row of the five files, CSealCtrl or CSealUnit.
 - Port: `units zSeal` 26 of 26; the whole sweep 243 of 243; link: exit 0, undefined 0, multiple 0.
 - `audit docblocks`, `audit source-trace`, `guard provider`, `audit source-baseline --strict`: pass.
+- After the k39 corrections: srcmarks 880 (other parts moving too), none for the five files
+  or their data rows.
 - Constants (`k2.py`) and strings (`strs.py`) compared for every deviating row: the differences
   are the ones written; float literals checked with f9.py.

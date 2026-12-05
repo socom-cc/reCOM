@@ -241,7 +241,7 @@ void CMatrix::ToEuler(CPnt3D *p) const
 	/* one source for both: the prototype's fabs takes the float promoted to double (fabs, a
 	 * sign flip in double, dptofp, neg.s: 0x221ef0-0x221f40); the release's units see a
 	 * float fabs, so the same call is fabsf and the flip neg.s (0x225890-0x2258c4 (release)) */
-	const f32 half_pi = 1.57079637f /* 0x3fc90fdb */;
+	const f32 half_pi = 1.57079638f /* 0x3fc90fdb */;
 	p->x = -(f32)((f32)m21 < 0.0f ? -fabs(half_pi) : fabs(half_pi));
 	p->y = atan2f(-m_matrix[0][2], m_matrix[0][0]);
 	p->z = 0.0f;

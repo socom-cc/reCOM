@@ -266,7 +266,7 @@ void InitSystemTuners()
 	 * brightness at 0.5; the stick tuners keep their variables' values. In the release ten:
 	 * music at 0.85 (0x3f59999a, 0x3c1460 (release)), the stick tuners for sticks 0 and 1 */
 	_pSoundTuner = MakeTuner(new CSoundTuner(), "SOUND_VOLUME", true, 1.0f);
-	s_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.85f);
+	s_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.850000024f /* 0x3f59999a */);
 	s_pBrightnessTuner = MakeTuner(new CBrightnessTuner(), "BRIGHTNESS", true, 0.5f);
 
 	/* release 0x479dd8: deviating; @1928, "STICK_INERTIA" (was "STICK_ACCELERATION") */

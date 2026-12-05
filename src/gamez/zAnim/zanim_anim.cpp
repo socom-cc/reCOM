@@ -2249,7 +2249,7 @@ _zanim_sound * CZAnim::GetSoundRef(int index)
 			"zanim_anim.cpp", 2376); /* prototype 2294 */
 		ref = &m_sound_ref_list[m_sound_ref_count];
 		memset(ref, 0, sizeof(_zanim_sound));
-		ref->fade_out_time = -0.1f; /* 0x1cb274 (release): 0xbdcccccd, no fade */
+		ref->fade_out_time = -0.100000002f; /* 0x1cb274 (release): 0xbdcccccd, no fade */
 		ref->name_index = index;
 		ref->sound_handle = CSnd::GetSoundByName(m_nameindex_table.GetName(ZAnim.GetAnimSet(m_animset_index), index));
 		m_sound_ref_count++;

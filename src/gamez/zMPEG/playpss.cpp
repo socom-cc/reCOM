@@ -241,7 +241,7 @@ int tickPss(sceMpeg *mp, playPssRsrcs *rsrcs, unsigned int fbp)
 
 		setLoadImageTags(path3tag, rsrcs->rgb32, mp->width, mp->height, dbp[0] + offset);
 		setLoadImageTags(SecondTags(), rsrcs->rgb32, mp->width, mp->height, dbp[1] + offset);
-		readAheadTicks = (int)(0.000151f /* 0x391e55c1 */ * ((float)mp->width * (float)mp->height));
+		readAheadTicks = (int)(0.000151000001f /* 0x391e55c1 */ * ((float)mp->width * (float)mp->height));
 	}
 
 	gFrameCount = mp->frameCount;

@@ -2570,7 +2570,7 @@ unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 		 * rounds (0x1d296c .. 0x1d2984 (release); guess: a body the compiler dropped) */
 		if (mission == 255)
 		{
-			s32 pick = (s32)(8.91f * ((f32)rand() * 4.65661287e-10f /* 0x30000000: 2^-31 */)) % 10;
+			s32 pick = (s32)(8.91f * ((f32)rand() * 4.65661288e-10f /* 0x30000000: 2^-31 */)) % 10;
 			mission = s_mpMissions[pick];
 			s_mpMissions[pick] = s_mpMissions[9];
 			s_mpMissions[9] = mission;

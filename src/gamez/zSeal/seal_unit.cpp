@@ -1648,7 +1648,7 @@ SEAL_HANDLE CSealUnit::GetUnitLeaderHandle()
 }
 
 /* @socom-skeleton stub IssueCommand__9CSealUnitFP10CZSealBody10FT_COMMANDPvb */
-/* release 0x2e2b30: deviating; radio units return after the message; unit 24's channels kept in m_radio_channel, 32 resets, 33 is channel 5 (jump table 0x46df30 new; statics 0x48e0c8, 0x48e0d0 with guards 0x48e0cc, 0x48e0d4 new); REGROUP as FOLLOW; CLEARAREA new; LASETARGET / DEPLOY refused: PlayUnitResponse(54); breaches by SetupActionCommand, frag 2 / bang 4 */
+/* release 0x2e2b30: deviating; sub-units ordered quietly; radio units return after the message; unit 24's channels kept in m_radio_channel, 32 resets, 33 is channel 5 (jump table 0x46df30 new; statics 0x48e0c8, 0x48e0d0 with guards 0x48e0cc, 0x48e0d4 new); REGROUP as FOLLOW; CLEARAREA new; LASETARGET / DEPLOY refused: PlayUnitResponse(54); breaches by SetupActionCommand, frag 2 / bang 4 */
 CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bool quiet)
 {
 	/* @socom-skeleton stub targetOffset$2842 */
@@ -2203,7 +2203,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 	}
 
 	for (std::list<CSealUnit*>::iterator it = m_sub_units.begin(); it != m_sub_units.end(); ++it)
-		result = (*it)->IssueCommand(source, cmd, buffer, quiet);
+		result = (*it)->IssueCommand(source, cmd, buffer, true); /* the release: true (0x2e4330 (release)), was quiet */
 
 	return result;
 }

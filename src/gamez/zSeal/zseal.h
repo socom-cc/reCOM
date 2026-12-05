@@ -1996,9 +1996,10 @@ public:
 	CPnt3D m_aimDirM;
 	CPnt3D m_throwVec;
 	f32 m_throwPower;
-	f32 m_timeout;
-	u8 m_stance; /* SEAL_STANCE (DWARF byte_size 1) */
-	u32 m_flags;
+	f32 m_throwTime; /* +0x54 release: new member; the throw's flight time (ComputeThrowFireParams stores it, 0x266200 (release)); reset and setup clear it (0x266bd4, 0x266954 (release)); no reader identified. guess: the name */
+	f32 m_timeout; /* +0x58 (release: moved; +0x54 in the prototype) */
+	u8 m_stance; /* SEAL_STANCE (DWARF byte_size 1); +0x5c (release: moved; +0x58) */
+	u32 m_flags; /* +0x60 (release: moved; +0x5c; the class is 100 bytes in the release, 96 in the prototype) */
 	void reset();
 	bool setup(CZKit *, const CPnt3D *, const CPnt3D *, unsigned int); /* 0x25eab0 returns 0 while a shot is being worked */
 };
@@ -2043,13 +2044,73 @@ public:
 /* @socom-skeleton end 9CAiTarget */
 
 /* DWARF enumeration_type AI_LADDER_STATE (byte_size 1; the CUs that carry CSealCtrlAi): the
- * type of CSealCtrlAi::m_ladder_state (+0x338), the ladder climb's step (TickLadder) */
+ * type of CSealCtrlAi::m_ladder_state (+0x338), the ladder climb's step (TickLadder); the
+ * release dropped that member (m_ladder_flags) */
 enum AI_LADDER_STATE : unsigned char
 {
 	AIL_SETUP = 0,
 	AIL_MOVETO = 1,
 	AIL_CLIMBUP = 2,
 	AIL_CLIMBDN = 3
+};
+
+/* A new type of the release: the record of CSealCtrlAi +0x28c (release) (112 bytes, +0x28c .. +0x2fc):
+ * LookAroundTick 0x260430 (release) counts the map cells visible in the eight directions from
+ * the seal's cell whenever it changes and turns the look toward a neighbouring direction whose
+ * count rose by more than m_threshold. Layout from the ctor (0x27537c .. 0x2753ec (release): the
+ * member initialisers 15, 7, 0, the cells' (empty) construction loop, then memset of the counts
+ * and the invalid cell) and LookAroundTick's accesses. guess: every name */
+class AI_LOOKAROUND
+{
+public:
+	CAiMapLoc m_loc; /* +0x00 the cell counted last (ctor: CAiMapLoc::invalid) */
+	s32 m_range; /* +0x04 CountMapVisDir's range (ctor 15) */
+	s32 m_threshold; /* +0x08 the rise of a direction's count that turns the look (ctor 7) */
+	s32 m_index; /* +0x0c the half of m_counts that holds the newest counts (0 / 1) */
+	s32 m_counts[2][8]; /* +0x10 visible cells per direction: the newest counts, and in the
+	                     * other half the rise from the counts before */
+	CAiMapLoc m_cells[8]; /* +0x50 CountMapVisDir's cells per direction */
+	AI_LOOKAROUND() : m_range(15), m_threshold(7), m_index(0)
+	{
+		memset(m_counts, 0, sizeof(m_counts));
+		memcpy(&m_loc, CAiMapLoc::invalid, sizeof(m_loc));
+	}
+};
+
+/* A new type of the release: the record of CSealCtrlAi +0x2fc (release) (44 bytes used, +0x2fc ..
+ * +0x328): how long, and why, the seal has been held up. A level is set by the reporter (1 the
+ * same map cell, UpdateCell 0x260160 (PathFollowTick, PostComputeNextPosition's wall repel);
+ * 2 a wall hit, UpdatePos 0x260270 (PostComputeNextPosition); 4 another seal in the way,
+ * UpdateSeal 0x2602e0 (PathFollowTick, CollidePlayers)); the same level adds up the time, level
+ * 0 lets it decay; CheckStuck 0x25fbf0 (release) reads it. Layout from Update 0x260070, Reset
+ * 0x260410 and the ctor's stores (0x2753f0 .. 0x275414 (release): +8, +0, +4, +0xc, +0x18). Class
+ * and member names: guesses (sheet 2 rows 334 .. 339 name the methods) */
+class CAiStuck
+{
+public:
+	f32 m_start; /* +0x00 the mission time the level was taken */
+	f32 m_value; /* +0x04 the time held up at this level (decays at level 0) */
+	u32 m_level; /* +0x08 0 none, 1 cell, 2 wall, 4 seal */
+	u32 m_frame; /* +0x0c the video frame of the last report (zVid.frameNumber) */
+	s8 m_mode; /* +0x10 the AI_MODE when reported (1 without a controller) */
+	CAiMapLoc m_loc; /* +0x14 the cell (or the other seal's cell) */
+	CZSealBody* m_other; /* +0x18 the seal in the way (level 4) */
+	u8 m_flag; /* +0x1c UpdateSeal's flag (CheckStuck: set, no avoid) */
+	CPnt3D m_pos; /* +0x20 the wall point (level 2) */
+	CAiStuck()
+	{
+		m_level = 0;
+		m_start = 0.0f;
+		m_value = 0.0f;
+		m_frame = 0;
+		m_other = NULL;
+	}
+	float GetElapsed(); /* 0x260040 (release) */
+	u8 Update(float, CSealCtrlAi *, u32); /* 0x260070 (release): 0 none, 1 taken / reset, 2 the same level */
+	void UpdateCell(float, CSealCtrlAi *, const CAiMapLoc *); /* 0x260160 (release) */
+	void UpdatePos(float, CSealCtrlAi *, const CPnt3D *); /* 0x260270 (release) */
+	void UpdateSeal(float, CSealCtrlAi *, CZSealBody *, u8); /* 0x2602e0 (release) */
+	void Reset(); /* 0x260410 (release) */
 };
 
 class CSealCtrlAi : public CSealCtrl
@@ -2083,28 +2144,41 @@ public:
 	u32 m_nosnooze : 1; /* bit 10 (0x1fd4a8) */
 	u32 m_weapon_ready : 1;
 	u32 m_do_corpse : 1;
-	u32 m_unknown_13 : 2; /* release: bits 13-14 kept unknown (part E's functions do not use them); they place m_deep_sleeper */
+	u32 m_do_lookaround : 1; /* release: new member; bit 13 (+0x281 bit 5), one bit: the ctor and InitAiBrain clear it (0x275794, 0x274be4 (release)); LookAroundTick runs only while it is set (0x2604b0 (release)); no setter seen in the release. guess: the name */
+	u32 m_unknown_14 : 1; /* release: new member; bit 14: no access seen (it places m_deep_sleeper) */
 	u32 m_deep_sleeper : 1; /* release: new member; bit 15 (+0x281 bit 7): ai::PARAM "deepsleeper" (14) sets and compares it (CTParam::Tick 0x2ca0cc, 0x2ca6e0 (release)). guess: the name */
 	u32 m_unused : 16;
 	u8 m_handle; /* +0x284 SEAL_HANDLE */
 	s8 m_stance; /* +0x285 SEAL_STANCE (DWARF: NONE -1, STAND 0, CROUCH 1, PRONE 2, IDLE 3) */
 	s8 m_stance_goal;
 	f32 m_stance_delay;
-	s8 m_peek_goal; /* +0x28c SEAL_PEEK */
-	CAiTimer m_peek_timer;
-	AI_FIREPARAMS m_fire_params; /* +0x29c */
-	AI_REACTION m_reaction; /* +0x2fc */
-	u8 m_mode; /* +0x30c AI_MODE */
+	/* In the release the class grew by 0xa8 bytes here (m_peek_goal +0x28c -> +0x334), by 4 more in
+	 * AI_FIREPARAMS (m_mode +0x30c -> +0x3b8), by 8 in the state stack and by 4 with the ladder
+	 * words (m_task_anim +0x33c -> +0x3f4, +0xb8 to the end); 0x688 bytes of members, 1680
+	 * allocated (16-aligned; `li a0,1680` 0x200504, 0x271e10 (release); 1488 in the prototype) */
+	AI_LOOKAROUND m_lookaround; /* release: new member; +0x28c (release), 112 bytes: LookAroundTick 0x260430 (release) (addiu s5,s0,652); the ctor's stores 0x27537c .. 0x2753ec (release). guess: the name */
+	CAiStuck m_stuck; /* release: new member; +0x2fc (release): CheckStuck 0x25fbf0, SetSleeping / SetSnoozing (Reset inlined, 0x270c00, 0x270d78), PathFollowTick (addiu s0,s4,764), PostTick (addiu a0,s1,764), CAiSAvoid::OnSignal, CAiSPathRecover::Tick, CZSealBody::PostComputeNextPosition / CollidePlayers (release). guess: the name */
+	u8 m_unk_328[12]; /* release: new member; +0x328 .. +0x334 (release): no access seen in any function that reaches a CSealCtrlAi (the stuck record may own it) */
+	s8 m_peek_goal; /* +0x28c SEAL_PEEK; +0x334 (release: moved, +0xa8) */
+	CAiTimer m_peek_timer; /* +0x338 (release: moved, +0xa8) */
+	AI_FIREPARAMS m_fire_params; /* +0x29c; +0x344 (release: moved, +0xa8; 100 bytes, was 96) */
+	AI_REACTION m_reaction; /* +0x2fc; +0x3a8 (release: moved, +0xac) */
+	u8 m_mode; /* +0x30c AI_MODE; +0x3b8 (release: moved, +0xac; SetAiMode 0x2706ac (release)) */
 	f32 m_modeTimer;
 	f32 m_idleTimer;
-	CPnt3D m_lastPos; /* +0x318 */
-	CAiStateStack m_stateStack; /* +0x324 */
-	f32 m_stateTimer;
-	u32 m_stateFlags;
-	AI_LADDER_STATE m_ladder_state; /* +0x338 */
-	CZAnim* m_task_anim[6]; /* +0x33c; port: element type unproven (24 bytes cleared by the ctor) */
+	CPnt3D m_lastPos; /* +0x318; +0x3c4 (release) */
+	CAiStateStack m_stateStack; /* +0x324; +0x3d0 (release: moved, +0xac; 20 bytes, two new members, zai.h) */
+	f32 m_stateTimer; /* +0x330; +0x3e4 (release: moved, +0xb4; StateTick) */
+	u32 m_stateFlags; /* +0x334; +0x3e8 (release: moved, +0xb4) */
+	/* The release removed m_ladder_state (+0x338, AI_LADDER_STATE): it keeps the climb in
+	 * the two words below (LadderClimbTick 0x26f5f0, PathFollowTick 0x26d9fc / 0x26da04,
+	 * SetAiMode 0x2708c8 .. 0x270aa8, InitAiBrain 0x274a38 / 0x274a4c, ctor 0x2759d8 / 0x2759e8
+	 * (release)) */
+	CAiMap::action* m_ladder_action; /* release: new member; +0x3ec (release): the ladder's cell action (AiMaps.GetCellAction, PathFollowTick 0x26da04); LadderClimbTick takes the ladder by its index (bits 4-19 of its word +4, GetLadderByIndex 0x26f6ac (release)); the ctor and InitAiBrain clear it. guess: the name */
+	u32 m_ladder_flags; /* release: new member; +0x3f0 (release), used with masks (lw / sw, never a bit field): bit 0 climbing, 0x8 / 0x10 down / up (PathFollowTick from the cell's altitude), 0x2 / 0x4 / 0x20 / 0x80 the climb's steps, 0x80000 (from the controller's +0x171 bit 7), 0x100000 (SetAiMode); the ctor clears the low 16 bits (and 0xffff0000, 0x2759dc (release)). guess: the name; the later part of seal_ai.cpp names the bits */
+	CZAnim* m_task_anim[6]; /* +0x33c; +0x3f4 (release: moved, +0xb8, as every member to the end); port: element type unproven (24 bytes cleared by the ctor) */
 	CZAnim* m_task_handle[6]; /* +0x354; port: element type unproven */
-	CAiPath m_path; /* +0x36c */
+	CAiPath m_path; /* +0x36c; +0x424 (release) */
 	f32 m_stuckTimer; /* +0x408 */
 	CAiMapLoc m_last_loc;
 	CAiMapLoc m_close_door;
@@ -2140,7 +2214,7 @@ public:
 	CAiTrigger m_ai_trigger; /* +0x5a0 */
 	f32 m_sprayTimer;
 	CValve* m_valve[4]; /* +0x5bc: the AI's script valves "<node>_valve_holdfire/shotat/alive/aware" (SEAL_VALVE order; Initalize) */
-	f32 m_awareTimer; /* +0x5cc */
+	f32 m_awareTimer; /* +0x5cc; +0x684 (release) */
 	/* @socom-skeleton decl 11CSealCtrlAi */
 public:
 	virtual ~CSealCtrlAi();
@@ -2242,10 +2316,15 @@ public:
 	bool ComputeProjectileFireParams(AI_FIREPARAMS &); /* 0x25e7b0 returns 0/1 */
 	bool UpdateThrowFireParams(AI_FIREPARAMS &, bool); /* 0x25e6a0: a throw is being worked */
 	bool ComputeThrowFireParams(AI_FIREPARAMS &); /* 0x25e360: 0 out of reach */
-	void SetReturnVelocity(CZProjectile *, CPnt3D *, bool);
+	static bool SetReturnVelocity(CAiSGrenade *, CSealCtrlAi *); /* 0x264600 (release): (grenade state, controller) in a0 / a1, returns 1 (was (projectile, out direction, full) on the controller); guess: static (a CAiSGrenade member would pass the same registers) */
 	static CAiMap::DIR ChooseLookDir(const CAiMapLoc &, const CPnt3D *, bool, CAiMapLoc *, int, int *);
-	bool InGuardRegion(); /* 0x259240 */
-	bool HasSniperRifle(); /* 0x259230 */
+	inline bool InGuardRegion(); /* 0x259240; release: removed, inlined at its callers (defined below the class) */
+	inline bool HasSniperRifle(); /* 0x259230; release: removed, inlined at its callers (defined below the class) */
+	CAiState * PushEventState(unsigned char, const CPnt3D *, const Rfloat *, unsigned int, unsigned int); /* 0x25f0c0 (release), new; name: the user's decision, row 90; guess: the arguments */
+	bool FindDeployLoc(const CPnt3D *, const CPnt3D *, CPnt3D *, CAiMapLoc *); /* 0x25f260 (release), new: (from, to, out target point, out cell); `this` is passed (OnCommand 0x28d2b8 (release)) but never read */
+	bool CheckStuck(); /* 0x25fbf0 (release), new */
+	void LookAroundTick(); /* 0x260430 (release), new */
+	bool OnSeeCorpse(CEntity *); /* 0x2608c0 (release), new */
 	void SetAiEvent(CAiEvent::EVENT, float, const CPnt3D *);
 	void EventTick(float);
 	bool HandleEvent(const CAiEvent *); /* 0x2dcd60: true when the event was taken */
@@ -2295,6 +2374,21 @@ public:
 	static CSndInstance* aiSoundInstance[2]; /* 0x474f70: their playing instances */
 	/* @socom-skeleton end 11CSealCtrlAi */
 };
+
+/* In the release CSealCtrlAi::InGuardRegion (0x259240) and HasSniperRifle (0x259230) are no longer
+ * emitted; their callers inline them (OnSeeCorpse 0x2608c0 (release) calls CZKit::HasSniperRifle
+ * and CAiMaps::GetRegionTypeContainer directly) */
+inline bool CSealCtrlAi::InGuardRegion()
+{
+	/* the seal stands in a guard region (type 6) */
+	CAiMapLoc loc = m_entity->m_mapLocValid;
+	return AiMaps.GetRegionTypeContainer((CAiMap::region::TYPE)6, loc) != NULL;
+}
+
+inline bool CSealCtrlAi::HasSniperRifle()
+{
+	return static_cast<CZSealBody *>(m_entity)->m_kit.HasSniperRifle();
+}
 
 class CSealCtrlSquirm : public CSealCtrl
 {

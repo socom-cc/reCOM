@@ -4397,7 +4397,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x28e770	848	exact	0x282d40	848	GetCommandName__9CSealCtrlF10FT_COMMAND	authored	-	src/gamez/zSeal/seal_command.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x28eac0	696	deviating	0x283090	696	AllowCommandHOLDPOS__9CSealCtrlFP10CZSealBody	authored	-	src/gamez/zSeal/seal_command.cpp	0.989	1.000	1.000	+0	call	imm-only	-
 0x28ed80	916	deviating	0x283350	984	AllowCommandFOLLOW__9CSealCtrlFP10CZSealBody	authored	-	src/gamez/zSeal/seal_command.cpp	0.754	0.783	0.939	-68	call	-	-
-0x28f120	20	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
+0x28f120	20	new	-	-	-	-	-	src/gamez/zSeal/seal_ctrl.cpp	-	-	-	-	settled	owner-guess,owner-settled	gamez/zSeal
 0x28f140	32	deviating	0x283730	32	MPBomb_TimerAvailable__9CSealCtrlFb	authored	-	src/gamez/zSeal/seal_ctrl.cpp	0.750	1.000	1.000	+0	call-deviating	imm-only	-
 0x28f160	372	deviating	0x2838f0	772	TickMPBomb__9CSealCtrlFf	authored	-	src/gamez/zSeal/seal_ctrl.cpp	0.427	0.587	0.615	-400	call-deviating	call-and-slot	-
 0x28f2e0	512	deviating	0x283c00	512	PerturbAimVector__9CSealCtrlFP6CPnt3D	authored	-	src/gamez/zSeal/seal_ctrl.cpp	0.992	1.000	1.000	+0	vtable-slot	-	-
@@ -4476,9 +4476,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x297be0	80	exact	0x28c020	80	clear__Q23std110__vector_deleter<Q217CharacterDynamics13CCameraParams,Q23std47allocator<Q217CharacterDynamics13CCameraParams>>Fv	authored	-	src/gamez/zSeal/seal_dyn.cpp	1.000	1.000	1.000	+0	call	-	-
 0x297c30	104	exact	0x28c070	104	__dt__17CharacterDynamicsFv	authored	-	src/gamez/zSeal/seal_dyn.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x297ca0	20	exact	0x28c0e0	20	__ct__Q23std110__vector_deleter<Q217CharacterDynamics13CCameraParams,Q23std47allocator<Q217CharacterDynamics13CCameraParams>>Fv	authored	-	src/gamez/zSeal/seal_dyn.cpp	1.000	1.000	1.000	+0	call	-	-
-0x297cc0	144	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
-0x297d50	148	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
-0x297df0	268	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
+0x297cc0	144	new	-	-	-	-	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x297d50	148	new	-	-	-	-	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x297df0	268	new	-	-	-	-	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
 0x297f00	104	exact	0x28c100	104	CanClimbWall__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_env.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x297f70	8	exact	0x28c170	8	CanClimbLadder__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_env.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x297f80	108	deviating	0x28c180	108	GetAnimationNode__10CZSealBodyFUi	authored	-	src/gamez/zSeal/seal_env.cpp	0.963	1.000	1.000	+0	call-deviating	imm-only	-
@@ -5043,9 +5043,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2e0710	72	exact	0x2ce740	72	OnCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPvb	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2e0760	196	exact	0x2ce790	196	GetRemoteAiFollowMaster__11CRemoteCtrlFv	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2e0830	80	exact	0x2ce860	80	GetRemoteAiState__11CRemoteCtrlFv	authored	-	src/gamez/zInput/remote_control.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x2e0880	504	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x2e0a80	400	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x2e0c10	320	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x2e0880	504	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-
+0x2e0a80	400	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-
+0x2e0c10	320	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-
 0x2e0d50	12	exact	0x2ce8b0	12	front__Q23std42__list_deleter<PCv,Q23std14allocator<PCv>>CFv	authored	-	src/gamez/zSeal/seal_unit.cpp	1.000	1.000	1.000	+0	call	-	-
 0x2e0d60	8	exact	0x2ce8c0	8	second__Q310Metrowerks7details158compressed_pair_imp<Q23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>9node_base,1>CFv	authored	-	src/gamez/zSeal/seal_unit.cpp	1.000	1.000	1.000	+0	call	-	-
 0x2e0d70	504	exact	0x2ce8d0	504	CheckPathProximity__9CSealUnitCFRC7CAiPathif	authored	-	src/gamez/zSeal/seal_unit.cpp	1.000	1.000	1.000	+0	exact	-	-

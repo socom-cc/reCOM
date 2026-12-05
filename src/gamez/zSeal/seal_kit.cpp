@@ -1303,7 +1303,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	if (v == 0x79 || v == 0x7e)
 	{
 		time = theNetwork.m_bNetwork ? 3.0f : 5.0f;
-		removal = theNetwork.m_bNetwork ? 3.0999999f /* 0x40466666 */ : 5.0999999f /* 0x40a33333 */;
+		removal = theNetwork.m_bNetwork ? 3.09999991f /* 0x40466666 */ : 5.09999991f /* 0x40a33333 */;
 		pickup = CPickup::Create(CPickup::PU_GRENADE, projectile->GetInstance(), projectile);
 	}
 	else if (v == 0x7a || v == 0xad || v == 0xb2 || v == 0x7d)
@@ -1325,13 +1325,13 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	else if (v == 0x7b)
 	{
 		time = 1.5f;
-		removal = 1.60000002f; /* 0x3fcccccd */
+		removal = 1.60000003f; /* 0x3fcccccd */
 		pickup = CPickup::Create((CPickup::PU_TYPE)3, projectile->GetInstance(), projectile);
 	}
 	else if (v == 0x7c)
 	{
 		time = 3.0f;
-		removal = 3.0999999f; /* 0x40466666 */
+		removal = 3.09999991f; /* 0x40466666 */
 		pickup = CPickup::Create((CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
 	}
 
@@ -2449,7 +2449,7 @@ bool CZKit::TickExplosives(float dT)
 				elev += DynGrenadeComputeElevOfs(power);
 				f32 s = sinf(elev);
 				f32 c = cosf(elev);
-				f32 speed = 0.0500000007f /* 0x3d4ccccd: the release's (0x2ba464 (release)); the prototype's 0.3 */ * maxvel * (1.0f - power) + maxvel * power;
+				f32 speed = 0.0500000008f /* 0x3d4ccccd: the release's (0x2ba464 (release)); the prototype's 0.3 */ * maxvel * (1.0f - power) + maxvel * power;
 				f32 r1;
 				f32 r2;
 				f32 t = ai::quadratic(0.5f * -98.0f, speed * s, height, r1, r2) ? throw_max(r1, r2) : 0.0f;
@@ -3214,9 +3214,9 @@ void CZKit::SolveLobAim(CZSealBody *body, const CPnt3D *from, const CPnt3D *targ
 	 * computed and not used; the 0.85 static is never read. guess: the class (the call
 	 * passes the body, not the kit, in $a0: written static) */
 	static f32 gravity = 98.0f;
-	static f32 unused_scale = 0.85f;
+	static f32 unused_scale = 0.850000024f; /* 0x3f59999a */
 	static s32 steps = 12;
-	static f32 step = 0.025f;
+	static f32 step = 0.0250000004f; /* 0x3ccccccd */
 	static const f32 target_dy = 0.0f; /* 0x48cb18 (release) */
 	static const f32 tolerance = 5.0f; /* 0x48cb1c (release) */
 	(void)body;
@@ -3440,7 +3440,7 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 
 		/* the release aims along m_aim_dir while the aim is more than 0.9 off the body's
 		 * facing (GetAimDot), else along m_aim_goal (0x2b7de4 .. 0x2b7e44 (release)) */
-		CPnt3D dir = m_body->GetAimDot() <= 0.899999976f /* 0x3f666666 */ ? m_body->m_aim_dir : m_body->m_aim_goal;
+		CPnt3D dir = m_body->GetAimDot() <= 0.899999977f /* 0x3f666666 */ ? m_body->m_aim_dir : m_body->m_aim_goal;
 
 		if (launcher)
 		{

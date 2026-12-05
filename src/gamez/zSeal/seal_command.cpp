@@ -186,7 +186,7 @@ unsigned char CSealCtrl::AllowCommandHOLDPOS(CZSealBody *source)
 char * CSealCtrl::GetCommandName(FT_COMMAND cmd)
 {
 	/* 0x282d40: the order's name (jump table 0x452ef0), "BOGUS COMMAND" past the last */
-	/* release 0x46a2d0: deviating; @3679, the jump table, the same 66 cases; its entries 32 and 33 name "CMD_RADIO_CHANNEL_RESET" and "CMD_RADIO_CHANNEL_ONOFF" (the prototype's ONOFF and VOTE_ON) */
+	/* release 0x46a2d0: deviating; @3679, the jump table, the same 66 cases; "CMD_VOTE_ON" @3676 0x452ec0 removed (no text in the release); its entries 32 and 33 name "CMD_RADIO_CHANNEL_RESET" and "CMD_RADIO_CHANNEL_ONOFF" (the prototype's ONOFF and VOTE_ON) */
 	/* release 0x469fe0: new; the string "CMD_RADIO_CHANNEL_RESET" (entry 32) */
 	static const char* const names[66] = {
 		"CMD_UNKNOWN", "CMD_ACTION", "CMD_DEPLOY", "CMD_FIREATWILL", "CMD_FOLLOW", "CMD_HOLDPOS",
@@ -776,12 +776,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		bool found = false;
 
 		if ((u32)(uintptr_t)buffer != 152)
-		{
-			/* FindDeployLoc(this, source->GetPosW(), &source->m_aim_point, &deploy->m_target,
-			 * &deploy->m_dest) waits for the seal_ai.cpp part; meanwhile the target is the
-			 * source's aim point (as the prototype) and the search counts as failed */
-			deploy->m_target = source->m_aim_point; /* ELF: not NULL-tested */
-		}
+			found = FindDeployLoc(source->GetPosW(), &source->m_aim_point, &deploy->m_target, &deploy->m_dest); /* ELF: deploy not NULL-tested */
 
 		if (found)
 		{

@@ -1860,7 +1860,7 @@ void CZSealBody::Tick(float dT)
 
 		/* 0x48d944 / 0x48d948 (release), new: a second function-local static with its guard,
 		 * which the data map counts in init$2815's row (9..12 bytes). guess: the name */
-		static float adren_incr3 = 0.0500000007f /* 0x3d4ccccd */;
+		static float adren_incr3 = 0.0500000008f /* 0x3d4ccccd */;
 		AdrenalineIncr(fabsf(pre_thr_fb));
 		AdrenalineIncr(adren_incr2 * fabsf(pre_thr_lr));
 		AdrenalineIncr(fabsf(pre_thr_strafe));
@@ -2268,7 +2268,7 @@ bool collideCylinders(float ox, float oy, float oz, float orad, float oheight, f
 }
 
 /* @socom-skeleton stub CollidePlayers__10CZSealBodyFR6CPnt3D */
-/* release 0x2598e0: deviating; no test while the seal neither moves nor turns; firing seals 1.75 x wider; a non-player against an AI seal: both cylinders 0.6 (new static 0x48d990 / 0x48d994) and a cut move slides along the contact (new statics 0x48d998, 0x48d99c, 0x48d9a0, 0x48d9a4, 0x48d9a8, 0x48d9ac); m_QueryCharacterAltitude at +0x178 bit 1; a call into seal_ai.cpp's new 0x2602e0 waits for that part */
+/* release 0x2598e0: deviating; no test while the seal neither moves nor turns; firing seals 1.75 x wider; a non-player against an AI seal: both cylinders 0.6 (new static 0x48d990 / 0x48d994) and a cut move slides along the contact (new statics 0x48d998, 0x48d99c, 0x48d9a0, 0x48d9a4, 0x48d9a8, 0x48d9ac); m_QueryCharacterAltitude at +0x178 bit 1; an AI's cut move reported to its stuck record (CAiStuck::UpdateSeal 0x2602e0, seal_ai.cpp) */
 bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 {
 	/* 0x2545e0 (ComputeNextPosition: this frame's move dpos): a live body that checks player
@@ -2303,7 +2303,7 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 	f32 height = state == 2 ? 6.0f : (state == 1 ? 15.0f : 19.1000004f /* 0x4198cccd */);
 
 	/* a firing seal is wider (0x259aac (release)) */
-	if (m_fire->Weight() > 0.0500000007f /* 0x3d4ccccd */)
+	if (m_fire->Weight() > 0.0500000008f /* 0x3d4ccccd */)
 		radius *= 1.75f;
 
 	f32 reach = 0.0f;
@@ -2335,7 +2335,7 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 
 		f32 other = low ? 8.0f : (seal->m_state == 1 ? 5.5f : 3.5f);
 
-		if (seal->m_fire->Weight() > 0.0500000007f /* 0x3d4ccccd */)
+		if (seal->m_fire->Weight() > 0.0500000008f /* 0x3d4ccccd */)
 			other *= 1.75f;
 
 		f32 near = (radius + other) * (radius + other);
@@ -2435,7 +2435,7 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 			 * (release)). guess: the names */
 			static float slide_ratio = 0.5f;
 			static float slide_min_sq = 0.25f;
-			static float slide_scale = 0.949999988f /* 0x3f733333 */;
+			static float slide_scale = 0.949999989f /* 0x3f733333 */;
 			f32 leftSq = dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z;
 			f32 ratio = leftSq / (moveSq + 0.00100000005f /* 0x3a83126f */);
 
@@ -2464,10 +2464,16 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 
 		hit = true;
 
-		/* waits for the seal_ai.cpp part: a cut move of an AI seal is reported to its new
-		 * 0x2602e0 (release) (sub-object +0x2fc, the AI, the other seal, 1, 0.05; 0x25a370 ..
+		/* the release: a cut move of an AI seal is reported to its stuck record
+		 * (CAiStuck::UpdateSeal 0x2602e0: the other seal, flag 1, 0.05 s; 0x25a370 ..
 		 * 0x25a3c4 (release)) */
-		(void)cut_move;
+		CSealCtrl *own_ctrl = static_cast<CSealCtrl *>(m_control);
+
+		if (cut_move && own_ctrl != NULL && own_ctrl->IsAi())
+		{
+			CSealCtrlAi *ai = own_ctrl->GetSealCtrlAi();
+			ai->m_stuck.UpdateSeal(0.0500000008f /* 0x3d4ccccd */, ai, seal, 1);
+		}
 	}
 
 	return hit;
@@ -3215,8 +3221,8 @@ bool CZSealBody::HandleWeaponIntersect()
 }
 
 /* @socom-skeleton stub PostComputeNextPosition__10CZSealBodyFf */
-/* release 0x254830: deviating; smaller thresholds (moved 2e-5, turning 1e-6, ahead 1e-6); turning prone or crouched into a wall rises one stance; the slide keeps x / z only when moving; HandleWeaponIntersect moved to Tick and NormalizeToTerrain to PostTick; the repel's push is limited by a new static (0x48d9c0 / guard 0x48d9c4, inside init$3466's row 0x48d9bc; radius$3465 now 0x48d9b8), off by the controller's new flag; SetVertical also while carrying with the carry anim; the root's up axis kept (s_rootUp, new 0x51fee0 .. 0x51fee4, 0x51fee8); two new seal_ai.cpp calls wait for that part */
-void CZSealBody::PostComputeNextPosition(float)
+/* release 0x254830: deviating; smaller thresholds (moved 2e-5, turning 1e-6, ahead 1e-6); turning prone or crouched into a wall rises one stance; the slide keeps x / z only when moving; HandleWeaponIntersect moved to Tick and NormalizeToTerrain to PostTick; the repel's push is limited by a new static (0x48d9c0 / guard 0x48d9c4, inside init$3466's row 0x48d9bc; radius$3465 now 0x48d9b8), off by the controller's new flag; SetVertical also while carrying with the carry anim; the root's up axis kept (s_rootUp, new 0x51fee0 .. 0x51fee4, 0x51fee8); an AI reports its first wall hit (CAiStuck::UpdatePos 0x260270) and its repel cell (UpdateCell 0x260160), an AI held by a seal (stuck level 4) gets no push */
+void CZSealBody::PostComputeNextPosition(float dT)
 {
 	/* @socom-skeleton stub radius$3465 */
 	static float radius = 5.0f; /* init$3466 */
@@ -3279,10 +3285,6 @@ void CZSealBody::PostComputeNextPosition(float)
 		f32 turn = fabsf(pre_thr_lr);
 		f32 move_x = dpos.x;
 		f32 move_z = dpos.z;
-		/* waits for the seal_ai.cpp part: an AI's controller hands the first wall hit to its new
-		 * 0x260270 (release) (the CSealCtrlAi sub-object at +0x2fc, the AI, l_int[0].hit, dT;
-		 * 0x254b1c .. 0x254b80 (release)) before the hits are pushed out */
-
 		if (hits == 0)
 		{
 			if (moved)
@@ -3290,6 +3292,17 @@ void CZSealBody::PostComputeNextPosition(float)
 		}
 		else
 		{
+			/* the release: an AI's controller reports the first wall hit to its stuck record
+			 * (CAiStuck::UpdatePos 0x260270, 0x254b1c .. 0x254b80 (release)) before the hits
+			 * are pushed out */
+			CSealCtrl *wall_ctrl = static_cast<CSealCtrl *>(m_control);
+
+			if (wall_ctrl != NULL && wall_ctrl->IsAi())
+			{
+				CSealCtrlAi *ai = wall_ctrl->GetSealCtrlAi();
+				ai->m_stuck.UpdatePos(dT, wall_ctrl->GetSealCtrlAi(), &l_int[0].hit->m_pos); /* the release asks GetSealCtrlAi twice */
+			}
+
 			CPnt3D from;
 			from.x = m_node->m_matrix.m_matrix[3][0];
 			from.y = m_node->m_matrix.m_matrix[3][1];
@@ -3492,14 +3505,25 @@ void CZSealBody::PostComputeNextPosition(float)
 
 		if (AiMaps.GetCellRepelParams(m_mapLocValid, &next_posw, radius, repel, depth))
 		{
-			/* waits for the seal_ai.cpp part: an AI controller without its flag 0x4 at +0x304
-			 * hands the repel to its new 0x260160 (release) (sub-object +0x2fc, the AI, the
-			 * map cell, dT) and an AI with the flag gets no push (0x255700 .. 0x255744 (release));
-			 * meanwhile every seal is pushed */
-			if (push_limit < depth)
-				repel.Scale(push_limit / depth, &repel);
+			/* the release (0x255700 .. 0x255744 (release)): an AI whose stuck record is at
+			 * level 4 (another seal in the way) gets no push; another AI reports its map cell
+			 * (CAiStuck::UpdateCell 0x260160) and is pushed; any other seal is pushed */
+			CSealCtrlAi *repel_ai = ctrl->GetSealCtrlAi();
+			bool push = repel_ai == NULL;
 
-			next_posw.Add(&repel, &next_posw);
+			if (repel_ai != NULL && !(repel_ai->m_stuck.m_level & 4))
+			{
+				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &m_mapLocValid);
+				push = true;
+			}
+
+			if (push)
+			{
+				if (push_limit < depth)
+					repel.Scale(push_limit / depth, &repel);
+
+				next_posw.Add(&repel, &next_posw);
+			}
 		}
 	}
 
@@ -3601,7 +3625,7 @@ void CZSealBody::NormalizeToTerrain()
 		/* a prone seal outside two anims (types 19, 25) eases from the root's last up axis
 		 * by 0.2 (0x25473c .. 0x2547a4 (release)) */
 		if (m_state == 2 && !IsCurrentBlend((AnimType)19) && !IsCurrentBlend((AnimType)25))
-			s_rootUp.Interp(&n, 0.2f, &target);
+			s_rootUp.Interp(&n, 0.200000003f /* 0x3e4ccccd */, &target);
 		else
 			target = n;
 

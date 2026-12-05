@@ -61,7 +61,7 @@ static inline f32 ClampedAcos(f32 x)
 		return 0.0f;
 
 	if (x <= -1.0f)
-		return 3.14159274f; /* 0x40490fdb */
+		return 3.14159275f; /* 0x40490fdb */
 
 	return acosf(x);
 }

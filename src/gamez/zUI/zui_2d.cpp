@@ -2931,7 +2931,7 @@ bool CUIListBox::HandlePad(const CPad *pad, int)
 		return SelectPrev();
 	}
 
-	if (pad->m_state[(u8)PAD_BUTTON::PAD_UP] == KEY_DOWN && !(m_repeatTimer <= 0.4f))
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_UP] == KEY_DOWN && !(m_repeatTimer <= 0.400000006f /* 0x3ecccccd */))
 		return SelectPrev();
 
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_DOWN] == KEY_FALLING || DidStickMoveNext())
@@ -2940,7 +2940,7 @@ bool CUIListBox::HandlePad(const CPad *pad, int)
 		return SelectNext();
 	}
 
-	if (pad->m_state[(u8)PAD_BUTTON::PAD_DOWN] == KEY_DOWN && !(m_repeatTimer <= 0.4f))
+	if (pad->m_state[(u8)PAD_BUTTON::PAD_DOWN] == KEY_DOWN && !(m_repeatTimer <= 0.400000006f /* 0x3ecccccd */))
 		return SelectNext();
 
 	if (!m_padHog)
@@ -3500,7 +3500,7 @@ bool CSliderBar::HandlePad(const CPad *pad, int)
 
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_LEFT] == KEY_DOWN)
 	{
-		if (m_repeatTimer <= 0.4f)
+		if (m_repeatTimer <= 0.400000006f /* 0x3ecccccd */)
 			return true;
 
 		m_value -= 0.01f * (f32)m_intervals;
@@ -3529,7 +3529,7 @@ bool CSliderBar::HandlePad(const CPad *pad, int)
 
 	if (pad->m_state[(u8)PAD_BUTTON::PAD_RIGHT] == KEY_DOWN)
 	{
-		if (m_repeatTimer <= 0.4f)
+		if (m_repeatTimer <= 0.400000006f /* 0x3ecccccd */)
 			return true;
 
 		m_value += 0.01f * (f32)m_intervals;

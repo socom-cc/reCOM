@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6324 | 2918 | 45 | 573 | 419 | 1257392 | 1708048 | 23996 | 132396 | 83848 |
 | authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
-| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 451 | 235 | 690728 | 1547656 | 0 | 111776 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 454 | 235 | 690728 | 1547656 | 0 | 113000 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 758 (251304 bytes) differ only in immediates or offsets (`imm-only`).
@@ -95,7 +95,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 451 | 746 | 0 | 166 | 44 | 87464 | 520508 | 0 | 47672 | 4480 |
+| gamez/zSeal | 451 | 746 | 0 | 169 | 44 | 87464 | 520508 | 0 | 48896 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 25 | 8 | 21276 | 163064 | 0 | 10268 | 10200 |
 | gamez/zUI | 308 | 197 | 0 | 26 | 6 | 59952 | 117644 | 0 | 7048 | 776 |
@@ -140,7 +140,6 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zReader | 94 | 8 | 0 | 0 | 0 | 21372 | 2264 | 0 | 0 | 0 |
 | (provider: SCE libinet) | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 2128 | 0 |
 | gamez/zSave | 13 | 3 | 0 | 0 | 0 | 1952 | 1944 | 0 | 0 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 1624 | 0 |
 | gamez/zGraph | 50 | 1 | 0 | 0 | 0 | 8696 | 1448 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 1360 | 0 |
 | (provider: SCE libcdvd) | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1228 | 0 |
@@ -148,6 +147,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: unidentified GNU object) | 51 | 1 | 0 | 0 | 1 | 3632 | 540 | 0 | 0 | 244 |
 | (no owner file) | 35 | 10 | 0 | 0 | 0 | 772 | 520 | 0 | 0 | 0 |
 | (provider: SCE libnetb) | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 468 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 400 | 0 |
 | (provider: MSL) | 175 | 0 | 0 | 1 | 0 | 37496 | 0 | 0 | 312 | 0 |
 | (provider: SCE libnet) | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 256 | 0 |
 | (provider: speech middleware) | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
@@ -353,7 +353,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 509 rows.
+deviating). 516 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -866,6 +866,13 @@ deviating). 509 rows.
 | 0x2b3a50 | new | as 0x2b3a00: entry index+1, 0 past the count; callers RemotePickupItem 0x29961c, DropItem 0x299ebc | socom-release-stage4-check-k36 | 2026-12-04 | src/gamez/zSeal/seal_kit.cpp |
 | 0x2b3a80 | new | CZKit member: zeroes kit +0x18/+0x1c (m_retoffsetx/y); callers DecrZoomState 0x2520a0, 0x2520f8; in the same run | socom-release-stage4-check-k36 | 2026-12-04 | src/gamez/zSeal/seal_kit.cpp |
 | 0x2bf820 | new | returns CZKit::m_lase_delay (0x48cb10), no a0; between SetCurItemState and sealSaveFireModes inside seal_kit.cpp's run | socom-release-stage4-check-k36 | 2026-12-04 | src/gamez/zSeal/seal_kit.cpp |
+| 0x297cc0 | new | CZSealBody member (IsOnLadder, guess): m_ladderId (+0xf8a) not 65535.0f (0x468c38) and CLadderList::GetLadderByIndex(m_ladderId) == a1; caller CSealCtrlAi::LadderClimbTick 0x26f734; directly below CanClimbWall 0x297f00 (seal_env.cpp's lowest), above seal_dyn.cpp's trailing templates (0x297ca0): seal_env.cpp's last source functions (reverse order) | socom-release-stage4-check-k38 | 2026-12-05 | src/gamez/zSeal/seal_env.cpp |
+| 0x297d50 | new | CZSealBody member (ReleaseLadder, guess): the held ladder's m_users - 1, m_ladderId = 65535 (fptoui of 0x468c38); callers OnDeath 0x254230, PreTick 0x25c350, dtor 0x25cde4, FlingBody 0x27f810, PopBlend x4; same run as 0x297cc0 | socom-release-stage4-check-k38 | 2026-12-05 | src/gamez/zSeal/seal_env.cpp |
+| 0x297df0 | new | CZSealBody member (IsReadyToFire, guess): alive, no grenade throw/toss on top, CanFire 0x2a5400, not airborne, state not 6; callers CSealCtrl::PreTick 0x291d98, CZKit::HandleFireWeapon 0x2b7adc; same run as 0x297cc0 | socom-release-stage4-check-k38 | 2026-12-05 | src/gamez/zSeal/seal_env.cpp |
+| 0x2e0880 | new | CSealUnit member (this+64 / +88 lists); callers CSealUnit::AllowCommand 0x2ea548 and itself; between remote_control.cpp 0x2e0830 and seal_unit.cpp's lowest 0x2e0d50 | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_unit.cpp |
+| 0x2e0a80 | new | CSealUnit member; callers AllowCommand 0x2ea558, 0x2ea56c and itself; same gap | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_unit.cpp |
+| 0x2e0c10 | new | CSealUnit member (m_seals at this+64); callers seal_sensors 0x2c1c10, 0x2c2a30; same gap | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_unit.cpp |
+| 0x28f120 | new | between seal_command's last 0x28ed80 and seal_ctrl's lowest 0x28f140: either seal_ctrl.cpp's last or seal_command.cpp's first function; callers only zFTS 0x1f8f1c.., 0x1f923c..; not decidable | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_ctrl.cpp, owner-guess |
 
 ## Unsure pairs
 
