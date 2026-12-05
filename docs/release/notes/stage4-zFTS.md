@@ -183,7 +183,7 @@ constructor 0x3bd630, zUI: written in the follow-up pass, `stage4-followup-no-ow
 | 0x1f9210 | `ftsReticuleAllowed()`: false without a controller or in menu states 2-5 | guess (sheet 2 row 297) | fts_mission.cpp, declared in zfts.h |
 | 0x1f9710 | `CMission::InitAiParams(AI_PARAMS *)` (static: a0 is this + 0xb4): the twelve defaults | the user's decision, row 60 | fts_mission.cpp |
 | 0x1fbcd0 | `HUDRegisterCommands()`: the eight HUD zAnim commands | guess (sheet 2 row 298) | fts_mission.cpp |
-| 0x1fbe50, 0x1fbe80 | `HUDTriggerPopupTick`, `HUDTriggerPopupParse`: HUD_TRIGGER_POPUP ('name'), 8-byte record | guess (sheet 2 rows 299 / 300) | fts_mission.cpp; the tick's call of Apps/FTS/hud's new 0x420c20 waits |
+| 0x1fbe50, 0x1fbe80 | `HUDTriggerPopupTick`, `HUDTriggerPopupParse`: HUD_TRIGGER_POPUP ('name'), 8-byte record | guess (sheet 2 rows 299 / 300) | fts_mission.cpp; the tick calls Apps/FTS/hud's new 0x420c20 (`hudHelpPopupAnimCmd`). Done (Apps/FTS/hud part B, 2026-12-04) |
 | 0x1fbff0, 0x1fc010 | `HUDStopDefuseTimerTick` (CZWeapon::ClearTimer(NULL)), `HUDStopDefuseTimerParse` (4-byte header, line 1091) | guess (sheet 2 rows 301 / 302) | fts_mission.cpp |
 | 0x20e6a0 | `CMissionObjectiveCam::AddFlag(const char *)`: the bit of the first letter in m_navFlags | the user's decision, row 63 | fts_objectivecam.cpp |
 
@@ -221,7 +221,7 @@ vector insert no longer calls it).
 - `src/Apps/FTS/state/st_exit.cpp` (checked module): `m_bUncounted` -> `m_isBonus`.
 - `src/Apps/FTS/game/database.cpp` (checked module, its waiting line): `theMission.Open(db)`.
 - `src/Apps/FTS/hud/hud_bitmapreticule.cpp` (compile-only, not worked): `hudStartDefuseTimer(float,
-  bool count_up)`, the flag unused.
+  bool count_up)`, the flag unused. Out of date: the flag is used since Apps/FTS/hud part B (2026-12-04).
 - `src/gamez/zSeal/seal_ai.cpp` (compile-only): the dead negation of CLadderData::m_norm dropped
   (GetDirVec overwrote it at once).
 - `src/gamez/zFTS/fts_net_bomb.cpp` (UpdateLocalBomb) and `fts_net_game.cpp`
@@ -249,7 +249,8 @@ vector insert no longer calls it).
   `hudHelpPopupAnimCmd` 0x420c20 looks the name up among the "AnimCmd" popups with strcasecmp and
   opens the popup (0x4206b0) unless it is already active: HUDTriggerPopupTick should call it (its
   call waits); BitmapReticule::HudTick calls
-  `ftsReticuleAllowed()`; the objective map may read `m_navFlags`.
+  `ftsReticuleAllowed()`; the objective map may read `m_navFlags`. Done (Apps/FTS/hud part B, 2026-12-04): the defuse timer, the
+  popup call and the reticule test; the objective map's `m_navFlags` was part A's.
 - **gamez/zAnim**: zanim_menu's users of CZNetGame +0xb0 / +0xb1 (`m_join_checked`,
   `m_join_collision`: UICheckJoinMP, 0x1d10f0 (release)). Done (zAnim part C, 2026-12-04:
   `stage4-zAnim-c.md`; 0x1d10f0's +0xa0 is m_net_team).

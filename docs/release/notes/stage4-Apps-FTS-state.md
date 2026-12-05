@@ -153,7 +153,8 @@ Names brought to the user's decisions on 2026-12-04 (row 45): CMPExitState::Tick
 - **gamez/zSeal**: `CZSealBody::FreeAltitudeBatch` 0x2b1750 (CCoreState::UnInit, CMPExitState::Init), the pad
   clear `CSealCtrl::ClearPadButtons` 0x28faa0 (CCinematicState::UnInit); both names the user's
   decisions (rows 164, 149).
-- **Apps/FTS/hud**: `hudGetHudPopups` 0x421550 and the pop-ups' Draw in CCoreState::Tick.
+- **Apps/FTS/hud**: `hudGetHudPopups` 0x421550 and the pop-ups' Draw in CCoreState::Tick. Done (Apps/FTS/hud part B, 2026-12-04):
+  CCoreState::Tick calls `hudGetHudPopups()->Draw(camera)` (0x17c5e0 (release)), also where the table above says the Draw waits.
 - **gamez/zUI**: `LoadTtySound` 0x39fe90 (CMenuState::Init, IOPRebootHandler); the 12 new
   ActionItem events by name; CGameMenu::RestartBackgroundMPEG's parameter (OnPop passes 0); the
   relocator's word +0x1c (CMenuState::Tick clears it after each Load). Done (zUI part B,

@@ -112,7 +112,8 @@ Compile fixes only, no marks:
 - `src/Apps/FTS/hud/hud_devtext.cpp` (CHUD::StatusLine, removed in the release): every CBench read
   replaced by 0 (48 references, the stamps by `0.0f`, the counters by `0u`), and the three
   `zTaskScheduler.GetTask(n)` calls by a file-local `StatusLineTask(n)` (the prototype's walk,
-  marked `port:`). The debug report now shows zero timings and counts.
+  marked `port:`). The debug report now shows zero timings and counts. Gone since Apps/FTS/hud
+  part B (2026-12-04): StatusLine is removed and the file holds only fences and marks.
 - `src/Apps/FTS/state/st_core.cpp` (CCoreState::Tick): the eleven CBench stamps and `CBench::Reset()`
   deleted (the release has none); the boot trace no longer prints the counters.
 - `src/gamez/zRender/zrndr_pipe.cpp`: the nine `CBench::drawTimeX[i]` stamps of CPipe::RenderWorld
@@ -127,7 +128,7 @@ Compile fixes only, no marks:
 
 - **Apps/FTS**: `Reboot` (0x1416d0 (release), new, main.cpp) calls `zSysShutdown`; CShutdownState and
   CRebootState Init call it too (slot 2); CMenuState::Init / UnInit call `zSysFifoSetMenuMode(true /
-  false)`; CHUD::StatusLine is removed (its remaining compile fix goes with it); CCoreState::Tick's
+  false)`; CHUD::StatusLine is removed (its remaining compile fix goes with it: done (apps/fts/hud part b, 2026-12-04)); CCoreState::Tick's
   other release changes (it is 1004 against 1496 bytes) are not done. Reboot: done with
   Apps/FTS, 2026-11-28 (main.cpp). CShutdownState / CRebootState are not main.cpp's (their
   functions are units of their own at 0x432760 and 0x43d460 (release); stage4-Apps-FTS.md): they
@@ -136,7 +137,8 @@ Compile fixes only, no marks:
   `#include "gamez/zSystem/zsys_bench.h"` in `grid_clutter.cpp:50` (zGrid; deleted with zGrid, 2026-11-29), `st_core.cpp:52` and
   `hud_devtext.cpp:73` (Apps/FTS) and `zrndr_pipe.cpp:93` (zRender); the dead helpers
   `CoreTickBenchTime` (`st_core.cpp:363`) and `RenderWorldBenchTime` (`zrndr_pipe.cpp:434`); the
-  stale comment `hud_devtext.cpp:580` (`CBench::drawTimeX`). In zSystem, `zsys_bench.cpp` keeps
+  stale comment `hud_devtext.cpp:580` (`CBench::drawTimeX`) (the hud_devtext.cpp include and comment are gone
+  with Apps/FTS/hud part B, 2026-12-04). In zSystem, `zsys_bench.cpp` keeps
   its own `zsys_bench.h` include: it is the prototype's include fence, and the empty class stays.
 - **port**: `port/compat/libdev.c:5` and `port/compat/include/libdev.h:11` still name CTTY (its
   only user, gone in the release; zVideo).

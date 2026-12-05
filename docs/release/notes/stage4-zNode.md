@@ -156,7 +156,8 @@ Names brought to the user's decisions on 2026-12-04 (rows 72 to 74).
   (0x2b79d0 (release), on the extension of `m_last_reticule.m_node`, seal +828) and
   `CZKit::TickExplosives` (0x2b9ff0 (release), on the extension of an intersect hit's node,
   +28 of the hit); Apps/FTS/hud `BitmapReticule::UpdateColor` (0x3ef408 (release), on the
-  +828 node's extension).
+  +828 node's extension). The UpdateColor call: done (apps/fts/hud part b, 2026-12-04); the two zSeal callers wait
+  for seal_kit.cpp's part.
 - zAnim (`zAnimObjectMotionTick`) and zFTS (`ftsGetAltitudeApprox`): call the new bool overloads
   of `CWorld::GetAltitude` / `GetIntersect` where the release does; zAnim: `CZAnimEx`'s override of
   the new CNodeEx slot (0x1c9770 (release)), and the five removed CNodeEx rows have no source.

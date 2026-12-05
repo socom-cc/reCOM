@@ -177,7 +177,8 @@ CShutdownState::Init (0x432780 (release)) does not shut down: after the same IOP
   `ai::visinfo` deleted (removed functions' and data's declarations).
 - `src/Apps/FTS/hud/hud_devtext.cpp` (Apps/FTS/hud, not worked; CHUD::StatusLine, removed in the
   release): the `ai::plot_tick` call deleted, `if (ai::visinfo)` now `if (0)`: compile fixes,
-  `port:` comments, no marks.
+  `port:` comments, no marks. Out of date since Apps/FTS/hud part B (2026-12-04): the file now
+  holds only its fences and removed marks.
 - `port/test-hooks/sp/hook_sp.cpp`: `-DSP_VISINFO` no longer sets `ai::visinfo` (gone); the trace
   drops it.
 - `src/gamez/zSystem/zsys_init.cpp` (zSystem, checked): a `release 0x46f880: new` mark at RebootIOP's
@@ -197,7 +198,7 @@ CShutdownState::Init (0x432780 (release)) does not shut down: after the same IOP
 - **gamez/zUI** (`zui.cpp`): CGameMenu::SwitchMenu calls Reboot (0x39ca10 (release)); something
   there uses theGame's CShutdownState (0x48f0d4 (release)). Done (zUI part B: REBOOT and SHUTDOWN).
 - **gamez/zNetwork** (`zNetMedius.cpp`): uses theGame's CRebootState (0x48f0dc (release)).
-- **Apps/FTS/hud**: CHUD::StatusLine is removed (its compile fixes go with it).
+- **Apps/FTS/hud**: CHUD::StatusLine is removed (its compile fixes go with it). Done (Apps/FTS/hud part B, 2026-12-04).
 
 None of the zSysFifoSetMenuMode, zSysShutdown, zVid_SetOffset / zVid_SetScissorRect or
 blankDisplay sites is in this module's files except Reboot's zSysShutdown (done).
@@ -221,7 +222,7 @@ Only `-m` is parsed now, as in the release; getopt prints "option not found" for
 goes on. So:
 
 - the port's `-f` status-line switch does nothing (`gopt.doStatusLine` stays off; CHUD::StatusLine
-  itself is removed in the release, its compile fixes still in hud_devtext.cpp);
+  itself is removed in the release and, since Apps/FTS/hud part B (2026-12-04), in the source);
 - the test hooks' game arguments `--nodie --nosee` (`port/test-hooks/README.md` line 40, the
   `lightspot` hook booted with `-GameArgs '--nodie --nosee'`) are no longer honoured: the player
   can die and be seen;

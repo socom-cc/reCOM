@@ -213,7 +213,7 @@ loop became the per-tick hits. Its fence stays with the removed mark; the declar
 - **gamez/zFTS**: CMission::Close calls CZProjectileList::Dump; _OnMissionComplete calls
   FreezeAll; ftsFixupAiMap builds the ammo record with the constructor and AddEntry; a new
   function 0x1fbff0 (release, `fts_mission.cpp`) calls ClearTimer(NULL).
-- **Apps/FTS/hud**: BitmapReticule::HudTick calls ClearTimer(NULL) (0x3ef80c (release)).
+- **Apps/FTS/hud**: BitmapReticule::HudTick calls ClearTimer(NULL) (0x3ef80c (release)). Done (Apps/FTS/hud part B, 2026-12-04).
 - **gamez/zNetwork**: CZWeapon::PreTick reads CZNetGame::m_game_type at +0xe9 (was +0xd9).
 - zWeapon does not call the new CNodeEx slot +0x10 (`IsAlive`): its virtual calls on a node
   extension are all OnWeaponHit (+8).

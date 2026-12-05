@@ -128,7 +128,7 @@ The vtables above (marks at the classes in `ztwod.h`); 0x46fed0 (new, the reserv
 - **Apps/FTS/hud**: CHUD::Tick calls `C2DMessage_Q::SetColor` three times; the HUD classes with
   C2DString members move (BitmapReticule, CTeamNames, CTeamMateNames, CZHudMissionCams ...,
   `changed-layouts.tsv`). The SetColor calls and part A's classes done (Apps/FTS/hud part A,
-  2026-12-04); BitmapReticule, CTeamNames, CTeamMateNames wait for part B.
+  2026-12-04); BitmapReticule, CTeamNames, CTeamMateNames: done (Apps/FTS/hud part B, 2026-12-04).
 - **gamez/zSeal**: OnDeath's message code (new 0x254020 (release)) calls Add_Message(PCciii).
 
 ## Behaviour risks for stage 5
