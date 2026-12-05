@@ -10210,8 +10210,8 @@ release_address	applied	value	source_pair	date	state
 0x1dd8e0	label	Write__Q23zar4CKeyFPQ23zar4CZAR	0x1dc2d0 Write__Q23zar4CKeyFPQ23zar4CZAR (deviating)	2026-11-26	saved 2026-11-26
 0x1dd8e0	plate	Release map: deviating pair with prototype 0x1dc2d0 Write__Q23zar4CKeyFPQ23zar4CZAR (evidence settled; flags -). // Owner src/gamez/zArchive/zar_search.cpp; settled: docs/release/notes/zArchive.md; signature carried from the prototype as a starting point (the pair is not exact).	0x1dc2d0 Write__Q23zar4CKeyFPQ23zar4CZAR (deviating)	2026-11-26	saved 2026-11-26
 0x1dd8e0	prototype	undefined __stdcall zar::CKey::Write(CKey * this, CZAR * param_2) [storage this=a0_lo:4, param_2=a1_lo:4]	0x1dc2d0 Write__Q23zar4CKeyFPQ23zar4CZAR (deviating)	2026-11-26	saved 2026-11-26
-0x1dda40	name	zar::CKey::GetSize	approved-names row 31	2026-12-03	saved 2026-12-03
-0x1dda40	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zArchive/zar_search.cpp; named by the user's decision (name sheet row 31, user's name, 2026-12-03).	new	2026-12-03	saved 2026-12-03
+0x1dda40	name	zar::CKey::GetKeySize	approved-names row 31	2026-12-04	saved 2026-12-04
+0x1dda40	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zArchive/zar_search.cpp; named by the user's decision (name sheet row 31, user's name, 2026-12-03); replaces the lane's earlier name zar::CKey::GetSize (from approved-names row 31, changed by a later decision).	new	2026-12-04	saved 2026-12-04
 0x1dda50	name	zar::CKey::CountKeys	approved-names row 32	2026-12-03	saved 2026-12-03
 0x1dda50	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zArchive/zar_search.cpp; named by the user's decision (name sheet row 32, accepted, 2026-12-03).	new	2026-12-03	saved 2026-12-03
 0x1ddb40	name	zar::CKey::InsertKey	0x1dc450 InsertKey__Q23zar4CKeyFPQ23zar4CKey (deviating)	2026-11-26	saved 2026-11-26
@@ -37233,7 +37233,7 @@ release_address	applied	value	source_pair	date	state
 0x34fdb0	reference	to 0x545290 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in CZNetVoice::Init)	2026-11-28	saved 2026-11-28
 0x34fdf4	reference	to 0x48cfe0 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in CZNetVoice::Init)	2026-11-28	saved 2026-11-28
 0x34fe20	create	0x34fe20-0x34fe67	new	2026-11-26	saved 2026-11-26
-0x34fe20	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x34fe20	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zNetwork/zNetVoice.cpp; settled: docs/release/notes/stage4-zNetwork-b.md.	new	2026-12-04	saved 2026-12-04
 0x34fe70	name	CMPEG::SetDisplayHeight	0x333a90 SetDisplayHeight__5CMPEGFi (exact)	2026-11-26	saved 2026-11-26
 0x34fe70	label	SetDisplayHeight__5CMPEGFi	0x333a90 SetDisplayHeight__5CMPEGFi (exact)	2026-11-26	saved 2026-11-26
 0x34fe70	plate	Release map: exact pair with prototype 0x333a90 SetDisplayHeight__5CMPEGFi (evidence position; flags -). // Owner src/gamez/zMPEG/zmpeg.cpp.	0x333a90 SetDisplayHeight__5CMPEGFi (exact)	2026-11-26	saved 2026-11-26
@@ -40197,7 +40197,7 @@ release_address	applied	value	source_pair	date	state
 0x3a1660	name	Tick__17CRenderableStringFf	0x3853b0 Tick__17CRenderableStringFf (exact)	2026-11-26	saved 2026-11-26
 0x3a1660	plate	Release map: exact pair with prototype 0x3853b0 Tick__17CRenderableStringFf (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_2d.cpp.	0x3853b0 Tick__17CRenderableStringFf (exact)	2026-11-26	saved 2026-11-26
 0x3a1670	create	0x3a1670-0x3a1677	new	2026-11-26	saved 2026-11-26
-0x3a1670	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3a1670	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3a1680	create	0x3a1680-0x3a16a3	0x3853c0 SetMapOffset__17CRenderableStringFii (deviating)	2026-11-26	saved 2026-11-26
 0x3a1680	name	CRenderableString::SetMapOffset	0x3853c0 SetMapOffset__17CRenderableStringFii (deviating)	2026-11-26	saved 2026-11-26
 0x3a1680	label	SetMapOffset__17CRenderableStringFii	0x3853c0 SetMapOffset__17CRenderableStringFii (deviating)	2026-11-26	saved 2026-11-26
@@ -40242,7 +40242,7 @@ release_address	applied	value	source_pair	date	state
 0x3a19e0	name	ListItem::ListItem	0x385720 __ct__8ListItemFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>> (exact)	2026-11-26	saved 2026-11-26
 0x3a19e0	label	__ct__8ListItemFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>	0x385720 __ct__8ListItemFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>> (exact)	2026-11-26	saved 2026-11-26
 0x3a19e0	plate	Release map: exact pair with prototype 0x385720 __ct__8ListItemFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>> (evidence exact; flags -). // Owner src/gamez/zUI/zui_2d.cpp.	0x385720 __ct__8ListItemFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>> (exact)	2026-11-26	saved 2026-11-26
-0x3a1ae0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3a1ae0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3a1ea0	name	CUIMapCtrl::GetZAnimCmdType	0x385820 GetZAnimCmdType__10CUIMapCtrlFPCc (exact)	2026-11-26	saved 2026-11-26
 0x3a1ea0	label	GetZAnimCmdType__10CUIMapCtrlFPCc	0x385820 GetZAnimCmdType__10CUIMapCtrlFPCc (exact)	2026-11-26	saved 2026-11-26
 0x3a1ea0	plate	Release map: exact pair with prototype 0x385820 GetZAnimCmdType__10CUIMapCtrlFPCc (evidence exact; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol GetZAnimCmdType__10CUIMapCtrlFPCc: this from slot 19 of __vt__10CUIMapCtrl, return int (the signed overrides of its vtable slot).	0x385820 GetZAnimCmdType__10CUIMapCtrlFPCc (exact)	2026-11-27	saved 2026-11-27
@@ -40255,9 +40255,9 @@ release_address	applied	value	source_pair	date	state
 0x3a2004	reference	to 0x4b31d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in CUIMapCtrl::TickZAnimCmd)	2026-11-28	saved 2026-11-28
 0x3a210c	reference	to 0x4b31d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in CUIMapCtrl::TickZAnimCmd)	2026-11-28	saved 2026-11-28
 0x3a2120	reference	to 0x4b31d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in CUIMapCtrl::TickZAnimCmd)	2026-11-28	saved 2026-11-28
-0x3a2180	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3a2180	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3a21f0	create	0x3a21f0-0x3a21f7	new	2026-11-26	saved 2026-11-26
-0x3a21f0	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3a21f0	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3a21f4	reference	to 0x48e80c WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in FUN_003a21f0)	2026-11-28	saved 2026-11-28
 0x3a2200	name	CUIMapCtrl::ParseZAnimCmd	0x385eb0 ParseZAnimCmd__10CUIMapCtrlFP5_zrdr (deviating)	2026-11-26	saved 2026-11-26
 0x3a2200	label	ParseZAnimCmd__10CUIMapCtrlFP5_zrdr	0x385eb0 ParseZAnimCmd__10CUIMapCtrlFP5_zrdr (deviating)	2026-11-26	saved 2026-11-26
@@ -40535,7 +40535,7 @@ release_address	applied	value	source_pair	date	state
 0x3a80b0	label	HandlePad__10CSliderBarFPC4CPadi	0x38baf0 HandlePad__10CSliderBarFPC4CPadi (deviating)	2026-11-26	saved 2026-11-26
 0x3a80b0	plate	Release map: deviating pair with prototype 0x38baf0 HandlePad__10CSliderBarFPC4CPadi (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol HandlePad__10CSliderBarFPC4CPadi: this from slot 10 of __vt__10CSliderBar, return uchar (the signed overrides of its vtable slot).	0x38baf0 HandlePad__10CSliderBarFPC4CPadi (deviating)	2026-11-27	saved 2026-11-27
 0x3a80b0	prototype	uchar __stdcall CSliderBar::HandlePad(CSliderBar * this, CPad * param_2, int param_3) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4] [derived from the mangled symbol]	0x38baf0 HandlePad__10CSliderBarFPC4CPadi (deviating)	2026-11-27	saved 2026-11-27
-0x3a8510	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3a8510	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3a8730	name	CSliderBar::Draw	0x38bc50 Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
 0x3a8730	label	Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr	0x38bc50 Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
 0x3a8730	plate	Release map: deviating pair with prototype 0x38bc50 Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr: this from slot 2 of __vt__10CSliderBar, return void (the signed overrides of its vtable slot).	0x38bc50 Draw__10CSliderBarFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-27	saved 2026-11-27
@@ -40585,10 +40585,10 @@ release_address	applied	value	source_pair	date	state
 0x3a9810	label	Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr	0x38c9a0 Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
 0x3a9810	plate	Release map: deviating pair with prototype 0x38c9a0 Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr: this from slot 2 of __vt__10CUIListBox, return void (the signed overrides of its vtable slot).	0x38c9a0 Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-27	saved 2026-11-27
 0x3a9810	prototype	void __stdcall CUIListBox::Draw(CUIListBox * this, CMatrix * param_2, CTextureRelocMgr * param_3) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4] [derived from the mangled symbol]	0x38c9a0 Draw__10CUIListBoxFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-27	saved 2026-11-27
-0x3a9f20	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3a9f20	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3aa094	reference	to 0x4b31a0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_003a9f20)	2026-11-28	saved 2026-11-28
 0x3aa160	reference	to 0x4b31a0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_003a9f20)	2026-11-28	saved 2026-11-28
-0x3aa1f0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3aa1f0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3aa36c	reference	to 0x4b31a0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_003aa1f0)	2026-11-28	saved 2026-11-28
 0x3aa438	reference	to 0x4b31a0 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FUN_003aa1f0)	2026-11-28	saved 2026-11-28
 0x3aa4d0	name	CUIListBox::HandlePad	0x38d010 HandlePad__10CUIListBoxFPC4CPadi (deviating)	2026-11-26	saved 2026-11-26
@@ -40601,7 +40601,7 @@ release_address	applied	value	source_pair	date	state
 0x3aa920	label	SetPressed__10CUIListBoxFv	0x38d4e0 SetPressed__10CUIListBoxFv (deviating)	2026-11-26	saved 2026-11-26
 0x3aa920	plate	Release map: deviating pair with prototype 0x38d4e0 SetPressed__10CUIListBoxFv (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol SetPressed__10CUIListBoxFv: this from slot 26 of __vt__10CUIListBox, return type unknown.	0x38d4e0 SetPressed__10CUIListBoxFv (deviating)	2026-11-27	saved 2026-11-27
 0x3aa920	prototype	undefined __stdcall CUIListBox::SetPressed(CUIListBox * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x38d4e0 SetPressed__10CUIListBoxFv (deviating)	2026-11-27	saved 2026-11-27
-0x3aaa20	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3aaa20	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3aab50	name	CUIListBox::Tick	0x38d5e0 Tick__10CUIListBoxFf (deviating)	2026-11-26	saved 2026-11-26
 0x3aab50	label	Tick__10CUIListBoxFf	0x38d5e0 Tick__10CUIListBoxFf (deviating)	2026-11-26	saved 2026-11-26
 0x3aab50	plate	Release map: deviating pair with prototype 0x38d5e0 Tick__10CUIListBoxFf (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol Tick__10CUIListBoxFf: this from slot 7 of __vt__10CUIListBox, return void (the signed overrides of its vtable slot).	0x38d5e0 Tick__10CUIListBoxFf (deviating)	2026-11-27	saved 2026-11-27
@@ -40741,11 +40741,11 @@ release_address	applied	value	source_pair	date	state
 0x3ae9a0	label	Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr	0x391110 Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
 0x3ae9a0	plate	Release map: deviating pair with prototype 0x391110 Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr: this from slot 2 of __vt__12CWrappedText, return void (the signed overrides of its vtable slot).	0x391110 Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-27	saved 2026-11-27
 0x3ae9a0	prototype	void __stdcall CWrappedText::Draw(CWrappedText * this, CMatrix * param_2, CTextureRelocMgr * param_3) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4] [derived from the mangled symbol]	0x391110 Draw__12CWrappedTextFRC7CMatrixPQ23zdb16CTextureRelocMgr (deviating)	2026-11-27	saved 2026-11-27
-0x3aee80	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
-0x3aef80	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
-0x3aefe0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3aee80	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
+0x3aef80	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
+0x3aefe0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3af0e4	reference	to 0x4b31d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_003aefe0)	2026-11-28	saved 2026-11-28
-0x3af170	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3af170	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3af320	reference	to 0x4b31d8 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in FUN_003af170)	2026-11-28	saved 2026-11-28
 0x3af350	name	CWrappedText::~CWrappedText	0x391480 __dt__12CWrappedTextFv (deviating)	2026-11-26	saved 2026-11-26
 0x3af350	label	__dt__12CWrappedTextFv	0x391480 __dt__12CWrappedTextFv (deviating)	2026-11-26	saved 2026-11-26
@@ -40853,7 +40853,7 @@ release_address	applied	value	source_pair	date	state
 0x3b1480	prototype	undefined __stdcall @unnamed@zui_2d_cpp@::CListItemImageTypeImpl::GetString(CListItemImageTypeImpl * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x393360 GetString__Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImplFv (exact)	2026-11-27	saved 2026-11-27
 0x3b1484	reference	to 0x48d01c DATA operand 0 ANALYSIS (gp-address)	derived from the code (gp-address in @unnamed@zui_2d_cpp@::CListItemImageTypeImpl::GetString)	2026-11-28	saved 2026-11-28
 0x3b1490	create	0x3b1490-0x3b1497	new	2026-11-26	saved 2026-11-26
-0x3b1490	plate	Release map: new, no prototype counterpart (evidence -; flags copy,owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3b1490	plate	Release map: new, no prototype counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3b14a0	create	0x3b14a0-0x3b14a7	0x393370 PrepListItem__Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr (exact)	2026-11-26	saved 2026-11-26
 0x3b14a0	name	@unnamed@zui_2d_cpp@::CListItemImageTypeImpl::PrepListItem	0x393370 PrepListItem__Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr (exact)	2026-11-26	saved 2026-11-26
 0x3b14a0	label	PrepListItem__Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr	0x393370 PrepListItem__Q220@unnamed@zui_2d_cpp@22CListItemImageTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr (exact)	2026-11-26	saved 2026-11-26
@@ -40912,7 +40912,7 @@ release_address	applied	value	source_pair	date	state
 0x3b16a0	plate	Release map: deviating pair with prototype 0x393570 GetString__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFv (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol GetString__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFv: this from slot 3 of __vt__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImpl, return type unknown.	0x393570 GetString__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFv (deviating)	2026-11-27	saved 2026-11-27
 0x3b16a0	prototype	undefined __stdcall @unnamed@zui_2d_cpp@::CListItemStringTypeImpl::GetString(CListItemStringTypeImpl * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x393570 GetString__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFv (deviating)	2026-11-27	saved 2026-11-27
 0x3b16d0	create	0x3b16d0-0x3b16d7	new	2026-11-26	saved 2026-11-26
-0x3b16d0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3b16d0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3b16e0	create	0x3b16e0-0x3b16e7	0x3935a0 PrepListItem__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr (exact)	2026-11-26	saved 2026-11-26
 0x3b16e0	name	@unnamed@zui_2d_cpp@::CListItemStringTypeImpl::PrepListItem	0x3935a0 PrepListItem__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr (exact)	2026-11-26	saved 2026-11-26
 0x3b16e0	label	PrepListItem__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr	0x3935a0 PrepListItem__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontfPQ23zdb16CTextureRelocMgr (exact)	2026-11-26	saved 2026-11-26
@@ -40931,7 +40931,7 @@ release_address	applied	value	source_pair	date	state
 0x3b1720	plate	Release map: deviating pair with prototype 0x3935f0 SetColor__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFiii (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol SetColor__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFiii: this from slot 8 of __vt__Q220@unnamed@zui_2d_cpp@26CListItemTimedTextTypeImpl, return type unknown.	0x3935f0 SetColor__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFiii (deviating)	2026-11-27	saved 2026-11-27
 0x3b1720	prototype	undefined __stdcall @unnamed@zui_2d_cpp@::CListItemStringTypeImpl::SetColor(CListItemStringTypeImpl * this, int param_2, int param_3, int param_4) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4, param_4=a3_lo:4] [derived from the mangled symbol]	0x3935f0 SetColor__Q220@unnamed@zui_2d_cpp@23CListItemStringTypeImplFiii (deviating)	2026-11-27	saved 2026-11-27
 0x3b1760	create	0x3b1760-0x3b1767	new	2026-11-26	saved 2026-11-26
-0x3b1760	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3b1760	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3b1770	name	C2DVisual::~C2DVisual	0x393630 __dt__9C2DVisualFv (exact)	2026-11-26	saved 2026-11-26
 0x3b1770	label	__dt__9C2DVisualFv	0x393630 __dt__9C2DVisualFv (exact)	2026-11-26	saved 2026-11-26
 0x3b1770	plate	Release map: exact pair with prototype 0x393630 __dt__9C2DVisualFv (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_2d.cpp.	0x393630 __dt__9C2DVisualFv (exact)	2026-11-26	saved 2026-11-26
@@ -41039,7 +41039,7 @@ release_address	applied	value	source_pair	date	state
 0x3b2390	label	GetString__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv	0x394370 GetString__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv (exact)	2026-11-26	saved 2026-11-26
 0x3b2390	plate	Release map: exact pair with prototype 0x394370 GetString__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv (evidence exact; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol GetString__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv: this from slot 3 of __vt__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl, return type unknown.	0x394370 GetString__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv (exact)	2026-11-27	saved 2026-11-27
 0x3b2390	prototype	undefined __stdcall @unnamed@zui_2d_cpp@::CListItemArrayTypeImpl::GetString(CListItemArrayTypeImpl * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x394370 GetString__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFv (exact)	2026-11-27	saved 2026-11-27
-0x3b23e0	plate	Release map: new, no prototype counterpart (evidence -; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp.	new	2026-11-26	saved 2026-11-26
+0x3b23e0	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/release/notes/stage4-zUI.md.	new	2026-12-04	saved 2026-12-04
 0x3b2440	name	@unnamed@zui_2d_cpp@::CListItemArrayTypeImpl::SetFont	0x3943c0 SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont (deviating)	2026-11-26	saved 2026-11-26
 0x3b2440	label	SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont	0x3943c0 SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont (deviating)	2026-11-26	saved 2026-11-26
 0x3b2440	plate	Release map: deviating pair with prototype 0x3943c0 SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_2d.cpp; signature derived from the mangled symbol SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont: this from slot 5 of __vt__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl, return type unknown.	0x3943c0 SetFont__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP7C2DFont (deviating)	2026-11-27	saved 2026-11-27
@@ -41667,9 +41667,9 @@ release_address	applied	value	source_pair	date	state
 0x3beed0	label	Copy__11CScrollSpecFv	0x3a04a0 Copy__11CScrollSpecFv (deviating)	2026-11-26	saved 2026-11-26
 0x3beed0	plate	Release map: deviating pair with prototype 0x3a04a0 Copy__11CScrollSpecFv (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_cleanup.cpp; signature derived from the mangled symbol Copy__11CScrollSpecFv: this from slot 1 of __vt__11CScrollSpec, return type unknown.	0x3a04a0 Copy__11CScrollSpecFv (deviating)	2026-11-27	saved 2026-11-27
 0x3beed0	prototype	undefined __stdcall CScrollSpec::Copy(CScrollSpec * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x3a04a0 Copy__11CScrollSpecFv (deviating)	2026-11-27	saved 2026-11-27
-0x3bef30	name	CTextSpec::CTextSpec	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-26	saved 2026-11-26
+0x3bef30	name	FUN_003bef30	new	2026-12-04	saved 2026-12-04
 0x3bef30	label	__ct__9CTextSpecFR9CTextSpec	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-26	saved 2026-11-26
-0x3bef30	plate	Release map: deviating pair with prototype 0x3a0520 __ct__9CTextSpecFR9CTextSpec (evidence settled; flags class-mismatch). // Owner src/gamez/zUI/zui_cleanup.cpp.	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-29	saved 2026-11-29
+0x3bef30	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_cleanup.cpp; settled: docs/release/notes/stage4-zUI-b.md; replaces the lane's earlier name CTextSpec::CTextSpec (from the pair with 0x3a0520, corrected in the map).	new	2026-12-04	saved 2026-12-04
 0x3bef30	prototype	void * __stdcall CTextSpec::CTextSpec(CTextSpec * this, CTextSpec * param_2) [storage this=a0_lo:4, param_2=a1_lo:4] [derived from the mangled symbol]	0x3a0520 __ct__9CTextSpecFR9CTextSpec (deviating)	2026-11-27	saved 2026-11-27
 0x3bf0c0	name	CWrapSpec::CreateDisplayObj	0x3a0690 CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
 0x3bf0c0	label	CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	0x3a0690 CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr (deviating)	2026-11-26	saved 2026-11-26
@@ -41970,7 +41970,8 @@ release_address	applied	value	source_pair	date	state
 0x3c1a00	label	__dt__11SystemTunerFv	0x3a2750 __dt__11SystemTunerFv (exact)	2026-11-26	saved 2026-11-26
 0x3c1a00	plate	Release map: exact pair with prototype 0x3a2750 __dt__11SystemTunerFv (evidence exact; flags -). // Owner src/gamez/zUI/zui_tuner.cpp; signature derived from the mangled symbol __dt__11SystemTunerFv: this from destructor, return void * (a destructor returns this).	0x3a2750 __dt__11SystemTunerFv (exact)	2026-11-27	saved 2026-11-27
 0x3c1a00	prototype	void * __stdcall SystemTuner::~SystemTuner(SystemTuner * this, short __dtor_flags) [storage this=a0_lo:4, __dtor_flags=a1_lo:2] [derived from the mangled symbol]	0x3a2750 __dt__11SystemTunerFv (exact)	2026-11-27	saved 2026-11-27
-0x3c1a70	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_tuner.cpp; settled: docs/release/notes/zUI.md.	new	2026-11-26	saved 2026-11-26
+0x3c1a70	name	TunerRebootHandler	approved-names row 203	2026-12-04	saved 2026-12-04
+0x3c1a70	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zUI/zui_tuner.cpp; settled: docs/release/notes/zUI.md; named by the user's decision (name sheet row 203, user's name, 2026-12-03).	new	2026-12-04	saved 2026-12-04
 0x3c1aa0	name	SystemTuner::UpdateUIVar	0x3a2a10 UpdateUIVar__11SystemTunerFP11CUIVariable (exact)	2026-11-26	saved 2026-11-26
 0x3c1aa0	label	UpdateUIVar__11SystemTunerFP11CUIVariable	0x3a2a10 UpdateUIVar__11SystemTunerFP11CUIVariable (exact)	2026-11-26	saved 2026-11-26
 0x3c1aa0	plate	Release map: exact pair with prototype 0x3a2a10 UpdateUIVar__11SystemTunerFP11CUIVariable (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_tuner.cpp; signature derived from the mangled symbol UpdateUIVar__11SystemTunerFP11CUIVariable: this from slot 1 of __vt__11SystemTuner, return type unknown.	0x3a2a10 UpdateUIVar__11SystemTunerFP11CUIVariable (exact)	2026-11-27	saved 2026-11-27
@@ -43419,7 +43420,8 @@ release_address	applied	value	source_pair	date	state
 0x3d1f44	name	MediusGetBuildTimeStamp	0x3b29dc MediusGetBuildTimeStamp (exact)	2026-11-26	saved 2026-11-26
 0x3d1f44	plate	Release map: exact pair with prototype 0x3b29dc MediusGetBuildTimeStamp (evidence exact; flags -). // Owner -.	0x3b29dc MediusGetBuildTimeStamp (exact)	2026-11-26	saved 2026-11-26
 0x3d1f44	prototype	undefined __stdcall MediusGetBuildTimeStamp(char * param_1) [storage param_1=a0_lo:4]	0x3b29dc MediusGetBuildTimeStamp (exact)	2026-11-26	saved 2026-11-26
-0x3d2068	plate	Release map: new, no prototype counterpart (evidence -; flags -). // Owner -.	new	2026-11-26	saved 2026-11-26
+0x3d2068	name	MediusVersionClient	0x3b2b00 MediusVersionClient (deviating)	2026-12-04	saved 2026-12-04
+0x3d2068	plate	Release map: deviating pair with prototype 0x3b2b00 MediusVersionClient (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zNetwork.md; named although the pair is not exact: it stands in the same place as in the prototype.	0x3b2b00 MediusVersionClient (deviating)	2026-12-04	saved 2026-12-04
 0x3d2090	name	MediusVersionServer	0x3b2b60 MediusVersionServer (exact)	2026-11-26	saved 2026-11-26
 0x3d2090	plate	Release map: exact pair with prototype 0x3b2b60 MediusVersionServer (evidence exact; flags -). // Owner -.	0x3b2b60 MediusVersionServer (exact)	2026-11-26	saved 2026-11-26
 0x3d20e0	reference	to 0x5a0760 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in MediusVersionServer)	2026-11-28	saved 2026-11-28
@@ -49066,8 +49068,8 @@ release_address	applied	value	source_pair	date	state
 0x431758	plate	Release map: exact pair with prototype 0x424f98 libnetb_udp_create_space (evidence exact; flags -). // Owner -.	0x424f98 libnetb_udp_create_space (exact)	2026-11-26	saved 2026-11-26
 0x431980	name	libnetb_get_valid_data_header_ptr	0x4251c0 libnetb_get_valid_data_header_ptr (exact)	2026-11-26	saved 2026-11-26
 0x431980	plate	Release map: exact pair with prototype 0x4251c0 libnetb_get_valid_data_header_ptr (evidence exact; flags -). // Owner -.	0x4251c0 libnetb_get_valid_data_header_ptr (exact)	2026-11-26	saved 2026-11-26
-0x431a40	name	sceNetcnfifSetup	0x425290 sceNetcnfifSetup (deviating)	2026-11-27	saved 2026-11-27
-0x431a40	plate	Release map: deviating pair with prototype 0x425290 sceNetcnfifSetup (evidence call-deviating; flags call-and-slot,owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x425290 sceNetcnfifSetup (deviating)	2026-11-27	saved 2026-11-27
+0x431a40	name	FUN_00431a40	new	2026-12-04	saved 2026-12-04
+0x431a40	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zNetwork-b.md; replaces the lane's earlier name sceNetcnfifSetup (from the pair with 0x425290, corrected in the map).	new	2026-12-04	saved 2026-12-04
 0x431a40	prototype	void __stdcall sceNetcnfifSetup(void)	0x425290 sceNetcnfifSetup (deviating)	2026-11-27	saved 2026-11-27
 0x431afc	reference	to 0x48d130 WRITE operand 1 ANALYSIS (gp-store)	derived from the code (gp-store in sceNetcnfifSetup)	2026-11-28	saved 2026-11-28
 0x431b08	plate	Release map: new, no prototype counterpart (evidence -; flags owner-settled). // Owner -.	new	2026-11-26	saved 2026-11-26
@@ -49135,7 +49137,7 @@ release_address	applied	value	source_pair	date	state
 0x4324ac	reference	to 0x58da00 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in ezNetCtlDownInterface)	2026-11-28	saved 2026-11-28
 0x4324e0	name	dmaIOP	0x4263b8 dmaIOP (exact)	2026-11-26	saved 2026-11-26
 0x4324e0	plate	Release map: exact pair with prototype 0x4263b8 dmaIOP (evidence exact; flags -). // Owner -.	0x4263b8 dmaIOP (exact)	2026-11-26	saved 2026-11-26
-0x432590	plate	Release map: deviating pair with prototype 0x3b2b00 MediusVersionClient (evidence global; flags moved). // Owner -; prototype name MediusVersionClient not applied: library pair that is not exact (libraries are named from exact pairs only).	0x3b2b00 MediusVersionClient (deviating)	2026-11-26	saved 2026-11-26
+0x432590	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zNetwork.md.	new	2026-12-04	saved 2026-12-04
 0x432630	name	KM_GetSoftwareID	0x420fc0 KM_GetSoftwareID (deviating)	2026-11-27	saved 2026-11-27
 0x432630	plate	Release map: deviating pair with prototype 0x420fc0 KM_GetSoftwareID (evidence call; flags moved). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x420fc0 KM_GetSoftwareID (deviating)	2026-11-27	saved 2026-11-27
 0x43263c	name	KM_GetSoftwareKeyPair	0x420fc8 KM_GetSoftwareKeyPair (exact)	2026-11-26	saved 2026-11-26
