@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6324 | 2918 | 45 | 573 | 419 | 1257392 | 1708048 | 23996 | 132396 | 83848 |
 | authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
-| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 448 | 235 | 690728 | 1547656 | 0 | 109272 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 451 | 235 | 690728 | 1547656 | 0 | 111776 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 758 (251304 bytes) differ only in immediates or offsets (`imm-only`).
@@ -98,11 +98,11 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zSeal | 451 | 746 | 0 | 166 | 44 | 87464 | 520508 | 0 | 47672 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 25 | 8 | 21276 | 163064 | 0 | 10268 | 10200 |
-| gamez/zUI | 308 | 197 | 0 | 25 | 6 | 59952 | 117644 | 0 | 6824 | 776 |
+| gamez/zUI | 308 | 197 | 0 | 26 | 6 | 59952 | 117644 | 0 | 7048 | 776 |
 | gamez/zFTS | 186 | 171 | 0 | 37 | 5 | 21988 | 76460 | 0 | 5684 | 376 |
 | gamez/zNetwork | 156 | 138 | 0 | 13 | 89 | 23080 | 56576 | 0 | 2524 | 21628 |
 | (provider: Medius) | 593 | 115 | 0 | 19 | 78 | 68320 | 62656 | 0 | 2140 | 15364 |
-| gamez/zAI | 398 | 50 | 0 | 11 | 8 | 116580 | 50452 | 0 | 3532 | 2140 |
+| gamez/zAI | 398 | 50 | 0 | 13 | 8 | 116580 | 50452 | 0 | 5812 | 2140 |
 | (provider: newlib) | 65 | 85 | 42 | 3 | 5 | 31152 | 26216 | 22604 | 272 | 792 |
 | (provider: libptt) | 7 | 57 | 0 | 0 | 5 | 1188 | 42436 | 0 | 0 | 628 |
 | Apps/FTS/game | 93 | 45 | 0 | 7 | 0 | 10696 | 39104 | 0 | 700 | 0 |
@@ -131,7 +131,6 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: SCE libusbkb) | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0 | 5224 | 0 |
 | gamez/zVideo | 14 | 11 | 0 | 3 | 4 | 2088 | 3796 | 0 | 348 | 840 |
 | gamez/zUtil | 62 | 22 | 0 | 2 | 3 | 11196 | 3728 | 0 | 612 | 232 |
-| (new, unplaced) | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 4128 | 0 |
 | gamez/zTexture | 58 | 5 | 0 | 3 | 4 | 14956 | 1712 | 0 | 812 | 1564 |
 | gamez/zValve | 29 | 5 | 0 | 0 | 2 | 6512 | 3124 | 0 | 0 | 400 |
 | gamez/zSoftImage | 23 | 9 | 0 | 1 | 0 | 3256 | 3272 | 0 | 104 | 0 |
@@ -141,6 +140,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zReader | 94 | 8 | 0 | 0 | 0 | 21372 | 2264 | 0 | 0 | 0 |
 | (provider: SCE libinet) | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 2128 | 0 |
 | gamez/zSave | 13 | 3 | 0 | 0 | 0 | 1952 | 1944 | 0 | 0 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 1624 | 0 |
 | gamez/zGraph | 50 | 1 | 0 | 0 | 0 | 8696 | 1448 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 1360 | 0 |
 | (provider: SCE libcdvd) | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1228 | 0 |
@@ -353,7 +353,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 501 rows.
+deviating). 504 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -858,6 +858,9 @@ deviating). 501 rows.
 | 0x43ddf8-0x43e940 | (owner only) | the rest of libusbkb after the settled run 0x43d578-0x43dd90, to the text end: result handlers, interrupt repeat handler (installed by 0x43d578), key queue, code conversion ("Arrangement error!"), sceUsbKbSetReadMode / ClearRbuf; state 0x5a0440..0x5a0581 shared with the settled run | socom-release-stage4-check-k33 | 2026-12-04 | provider:SCE libusbkb |
 | 0x2517a0 | new | passes the file tag "seal.cpp" (0x468cb0, seal.cpp's @4389) to _strdup / _free; before seal.cpp's first function TickHeartbeat 0x251a00; replaces seal.cpp's removed CompassAnchor_Hostage | socom-release-stage4-check-k33 | 2026-12-04 | src/gamez/zSeal/seal.cpp |
 | 0x251770 | new | the delete half of 0x2517a0 (CCompass::DeleteAnchor of +0xde0, then 0), directly before it and after zEntity's pickup_main.cpp run | socom-release-stage4-check-k33 | 2026-12-04 | src/gamez/zSeal/seal.cpp |
+| 0x1a53f0 | new | only caller 0x25f510 in 0x25f260; the only caller of ai::_interp<CPnt3D> 0x1a9a80 (ai_mapwalk.cpp's run); first of the run after vehicle_main.cpp's last template 0x1a5340, before 0x1a57d0 and CountMapTravelDir 0x1a5ce0 (the prototype's run starts at 0x1a5400 right after zVehicle) | socom-release-stage4-check-k34 | 2026-12-04 | src/gamez/zAI/ai_mapwalk.cpp |
+| 0x1a57d0 | new | callers CAiSPathRecover::Tick 0x2fb598 / 0x2fb6d0 only; between 0x1a53f0 and CountMapTravelDir 0x1a5ce0 in ai_mapwalk.cpp's run; CountMapVisDir's inline GetCell / GetNeighbor (neighbor__6CAiMap 0x449e00) and other-map-counts-depth rule | socom-release-stage4-check-k34 | 2026-12-04 | src/gamez/zAI/ai_mapwalk.cpp |
+| 0x3bd630 | new | callers: insert<CUIVariable> 0x1fe950 only (six calls); after zui_var.cpp's Destroy 0x3bd530, before CUIVarManager's thunks 0x3bd710 (in the prototype the thunks follow Destroy 0x39ebc0 directly) | socom-release-stage4-check-k34 | 2026-12-04 | src/gamez/zUI/zui_var.cpp |
 
 ## Unsure pairs
 
@@ -924,7 +927,7 @@ deviating). 501 rows.
 | 0x2ae7a0 | 1456 | src/gamez/zSeal/seal_env.cpp | gamez/zSeal |
 | 0x43de50 | 1396 | - | provider:SCE libusbkb |
 | 0x2608c0 | 1324 | src/gamez/zSeal/seal_ai.cpp | gamez/zSeal |
-| 0x1a57d0 | 1292 | - | - |
+| 0x1a57d0 | 1292 | src/gamez/zAI/ai_mapwalk.cpp | - |
 | 0x325fb0 | 1268 | src/gamez/zVisual/vis_mesh.cpp | gamez/zVisual |
 | 0x2c0e40 | 1152 | src/gamez/zSeal/seal_sensors.cpp | gamez/zSeal |
 | 0x3b8bf0 | 1120 | src/gamez/zUI/zui_spec.cpp | gamez/zUI |
@@ -933,7 +936,7 @@ deviating). 501 rows.
 | 0x40bd9c | 1088 | - | provider:RSA |
 | 0x260430 | 1064 | src/gamez/zSeal/seal_ai.cpp | gamez/zSeal |
 | 0x208640 | 1052 | src/gamez/zFTS/fts_net_seal.cpp | gamez/zFTS |
-| 0x1a53f0 | 988 | - | - |
+| 0x1a53f0 | 988 | src/gamez/zAI/ai_mapwalk.cpp | - |
 | 0x2f63c0 | 988 | src/gamez/zSeal/seal_aifollow.cpp | gamez/zSeal |
 | 0x1d91e0 | 972 | src/gamez/zAnim/zanim_menu.cpp | gamez/zAnim |
 | 0x23e1a0 | 972 | src/gamez/zParticle/zparticle_source.cpp | gamez/zParticle |

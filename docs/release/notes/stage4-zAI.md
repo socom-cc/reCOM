@@ -176,7 +176,7 @@ offsets (+0x28 ...): zSeal's when it works them.
 | 0x193150 | `CAiPath::FindPoint(const CAiMapLoc&, unsigned int*) const` | guess: row 24 |
 | 0x19b0c0 | `CAiMaps::GetAltitude(const CAiMapLoc&, float*)` | guess: sheet 2 row 262 |
 | 0x1a8e90 | `CAiMap::ComputeLineVisibility(const CAiMapLoc&, const CPnt3D*, bool)` | guess: row 21 |
-| 0x1a9a80 | `ai::_interp<CPnt3D>` (template declared in zseal.h's class ai; caller the owner-less new 0x1a53f0) | guess: row 22 |
+| 0x1a9a80 | `ai::_interp<CPnt3D>` (template declared in zseal.h's class ai; caller the new 0x1a53f0, CAiMaps::WalkLine: written in the follow-up pass, `stage4-followup-no-owner.md`) | guess: row 22 |
 
 None of these addresses is in `approved-names.tsv`. The three new CAiState bases (rows 87-89)
 are written in zai.h with marks although the map gives them to seal_ai.cpp.

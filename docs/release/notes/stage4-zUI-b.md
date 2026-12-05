@@ -2,7 +2,8 @@
 
 Part B of gamez/zUI: the rows of `zui.cpp` (22 deviating, 2 new, 1 removed), `zui_cleanup.cpp`
 (14 deviating), `zui_skb.cpp` (18 deviating, 1 new), `zui_spec.cpp` (18 deviating, 1 new),
-`zui_tuner.cpp` (6 deviating, 4 new, 2 removed) and `zui_var.cpp` (3 deviating), their data
+`zui_tuner.cpp` (6 deviating, 4 new, 2 removed) and `zui_var.cpp` (3 deviating; its new copy constructor 0x3bd630 came later, see
+`stage4-followup-no-owner.md`), their data
 rows, and part A's compile-only edits in these files (now marked). Part A (`zui_2d.cpp`) is
 `stage4-zUI.md`. Worker `socom-release-stage4-w26`, 2026-12-04.
 

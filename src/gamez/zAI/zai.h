@@ -715,6 +715,7 @@ public:
 	unsigned char Tile(const CAiMap::region *, unsigned int, unsigned int);
 	void CountMapVisDir(const CAiMapLoc &, int *, CAiMapLoc *, int);
 	void CountMapTravelDir(const CAiMapLoc &, int *, CAiMapLoc *, int);
+	void FindOpenCells(const CAiMapLoc &, int *, CAiMapLoc *, int); /* 0x1a57d0 (release), new; guess: the name (sheet 2 row 453); port: void (the ELF returns 1, unread) */
 	bool FindCoverLoc(const CAiMapLoc &, const CPnt3D *, CAiMapLoc &, CAiMap::DIR &, int); /* 0x1a9970 */
 	bool FindLookLoc(const CAiMapLoc &, const CPnt3D *, CAiMapLoc &, CAiMap::DIR &, int); /* 0x1a9590 */
 	bool CenterRegion(const CAiMapLoc &, CAiMap::region &) const; /* 0x1a2300 returns 1 */
@@ -912,6 +913,8 @@ public:
 	CAiCell *m_cell;   /* +0x10 its cell */
 	f32 m_dist;        /* +0x14 the distance walked (world units) */
 	CAiCell *m_prev;   /* +0x18 the cell before */
+	CPnt3D m_dir;      /* +0x1c release: new member; the line's direction (CAiMap::WalkLine: x and z divided by the x/z length, y as is, set at 0x1a78c0 / 0x1a86cc (release); CAiMaps::WalkLine: normalized in 3D, 0x1a554c (release)) */
+	CPnt3D m_pos;      /* +0x28 release: new member; the point reached (set by CAiMaps::WalkLine 0x1a53f0 only, through ai::_interp at 0x1a5570 (release); read by its callback 0x25fa70 (release)) */
 };
 
 class MAP_FOREACH_STRUCT /* port: no DWARF definition; layout from ValidateCells 0x186430 / _validate_cell 0x186a30 (names unproven) */
@@ -1893,6 +1896,7 @@ public:
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x199c00 (release)) */
+	bool WalkLine(const CPnt3D *, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a53f0 (release), new; guess: the name (sheet row 219) */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc *, int, CAiPath *); /* 0x199870: 0 when a cell is unwalkable or a leg cannot be routed */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc &, CAiPath *);
 	unsigned int GetLocationDelta(const CAiMapLoc &, const CAiMapLoc &);

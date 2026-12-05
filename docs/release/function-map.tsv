@@ -1603,8 +1603,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1a5260	120	exact	0x1a5270	120	__ct__9AI_PARAMSFv	authored	-	src/gamez/zVehicle/vehicle_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1a52e0	88	exact	0x1a52f0	88	clear__Q23std74__vector_deleter<16CVehicleRdrEntry,Q23std29allocator<16CVehicleRdrEntry>>Fv	authored	-	src/gamez/zVehicle/vehicle_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1a5340	176	exact	0x1a5350	176	__dt__Q23std74__vector_deleter<16CVehicleRdrEntry,Q23std29allocator<16CVehicleRdrEntry>>Fv	authored	-	src/gamez/zVehicle/vehicle_main.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x1a53f0	988	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x1a57d0	1292	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x1a53f0	988	new	-	-	-	-	-	src/gamez/zAI/ai_mapwalk.cpp	-	-	-	-	settled	owner-settled	-
+0x1a57d0	1292	new	-	-	-	-	-	src/gamez/zAI/ai_mapwalk.cpp	-	-	-	-	settled	owner-settled	-
 0x1a5ce0	716	exact	0x1a5400	716	CountMapTravelDir__6CAiMapFRC9CAiMapLocPiP9CAiMapLoci	authored	-	src/gamez/zAI/ai_mapwalk.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x1a5fb0	1012	deviating	0x1a56d0	716	CountMapVisDir__6CAiMapFRC9CAiMapLocPiP9CAiMapLoci	authored	-	src/gamez/zAI/ai_mapwalk.cpp	0.704	0.731	0.810	+296	call-deviating	-	-
 0x1a63b0	1884	exact	0x1a59a0	1884	Tile__6CAiMapFPCQ26CAiMap6regionUiUi	authored	-	src/gamez/zAI/ai_mapwalk.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -7940,7 +7940,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3bd2d0	300	exact	0x39e940	300	Set__11CUIVariableFP5_zrdr	authored	-	src/gamez/zUI/zui_var.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x3bd400	300	deviating	0x39ea70	336	DetachAll__11CUIVariableFv	authored	-	src/gamez/zUI/zui_var.cpp	0.730	0.730	0.918	-36	call	-	-
 0x3bd530	244	deviating	0x39ebc0	292	Destroy__11CUIVariableFv	authored	-	src/gamez/zUI/zui_var.cpp	0.776	0.806	0.910	-48	call	-	-
-0x3bd630	224	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x3bd630	224	new	-	-	-	-	-	src/gamez/zUI/zui_var.cpp	-	-	-	-	settled	owner-settled	-
 0x3bd710	8	exact	0x39ecf0	8	@12@UnSerialize__13CUIVarManagerFPCcP8CRdrFilei	compiler-generated	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x3bd720	8	exact	0x39ed00	8	@12@Serialize__13CUIVarManagerFi	compiler-generated	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x3bd730	8	exact	0x39ed10	8	@12@__dt__13CUIVarManagerFv	compiler-generated	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-

@@ -61,7 +61,7 @@ struct MAP_TILE_STRUCT
 
 /* release 0x1a9a80: new; guess: ai::_interp<CPnt3D> (name sheet row 22; the CPnt3D instance of
  * ai::_interp, whose float instance 0x26c870 the release dropped): a * (1 - t) + b * t (Scale,
- * Scale, Add), written to out and returned; caller the new 0x1a53f0 (release) (no owner) */
+ * Scale, Add), written to out and returned; caller the new 0x1a53f0 (release) (CAiMaps::WalkLine, below) */
 template <> CPnt3D &ai::_interp<CPnt3D>(const CPnt3D &a, const CPnt3D &b, float t, CPnt3D &out)
 {
 	CPnt3D bt;
@@ -330,6 +330,18 @@ static bool walk_line(CAiMap *map, MAP_LINEWALK_STRUCT &walk, const CPnt3D &p0, 
 	CPnt3D d;
 	p1.Sub(&p0, &d);
 	f32 length = sqrtf(d.x * d.x + d.z * d.z);
+
+	/* 0x1a78c0 / 0x1a86cc (release), new: the record keeps the line's direction, x and z
+	 * divided by the x/z length (unless it is 0), y as it is */
+	walk.m_dir = d;
+
+	if (length != 0.0f)
+	{
+		f32 inv = 1.0f / length;
+		walk.m_dir.x *= inv;
+		walk.m_dir.z *= inv;
+	}
+
 	f32 step = 1.0f / (length / (0.200000003f /* 0x3e4ccccd */ * map->m_dx));
 	bool ok = true;
 	f32 t = 0.0f;
@@ -402,7 +414,7 @@ static bool walk_line(CAiMap *map, MAP_LINEWALK_STRUCT &walk, const CPnt3D &p0, 
 }
 
 /* @socom-skeleton stub WalkLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocPFRC19MAP_LINEWALK_STRUCTPv_bPv */
-/* release 0x1a8090: deviating; a NULL cell fails the walk, an end point off the bounds, grid or row ends it without a callback; the cell positions use m_alt_quant */
+/* release 0x1a8090: deviating; a NULL cell fails the walk, an end point off the bounds, grid or row ends it without a callback; the cell positions use m_alt_quant; the record keeps the line's direction (+0x1c) */
 bool CAiMap::WalkLine(const CAiMapLoc &from, const CAiMapLoc &to, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
 {
 	/* 0x1a7570: the line between the two cells' positions (GetCellPos: an action cell's
@@ -425,7 +437,7 @@ bool CAiMap::WalkLine(const CAiMapLoc &from, const CAiMapLoc &to, bool (*callbac
 }
 
 /* @socom-skeleton stub WalkLine__6CAiMapFRC9CAiMapLocPC6CPnt3DPFRC19MAP_LINEWALK_STRUCTPv_bPv */
-/* release 0x1a7510: deviating; as WalkLine 0x1a8090 (release): a NULL cell fails, an end point off the bounds, grid or row ends without a callback; m_alt_quant */
+/* release 0x1a7510: deviating; as WalkLine 0x1a8090 (release): a NULL cell fails, an end point off the bounds, grid or row ends without a callback; m_alt_quant; the line's direction in the record (+0x1c) */
 bool CAiMap::WalkLine(const CAiMapLoc &from, const CPnt3D *to, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
 {
 	/* 0x1a6b00: the line from the cell's position to a point (m_end invalid).
@@ -785,4 +797,139 @@ void CAiMap::CountMapTravelDir(const CAiMapLoc &loc, int *counts, CAiMapLoc *end
 			ends[d] = next;
 		}
 	}
+}
+
+/* release 0x1a57d0: new; guess: CAiMap::FindOpenCells (name sheet 2 row 453; its arguments are
+ * those of CountMapTravelDir: the counts in a2, the ends in a3, as CAiSPathRecover::Tick passes
+ * its +0xc4 int[8] and +0xe4 CAiMapLoc[8]) */
+void CAiMap::FindOpenCells(const CAiMapLoc &loc, int *counts, CAiMapLoc *ends, int depth)
+{
+	/* 0x1a57d0 (release): from a cell nobody can walk (soil 0, 8, 9 or 10, or off the map) per
+	 * direction the steps to the first walkable cell (that cell counted) and the cell the walk
+	 * ended on, up to depth steps; leaving the map counts as depth steps on a map other than the
+	 * first, as in CountMapVisDir. From a walkable cell every count is 0 and every end the cell.
+	 * ELF quirk left out: each direction looks the start cell up again and drops it.
+	 * port: void (the ELF returns 1, its caller CAiSPathRecover::Tick 0x2fb2e0 (release) does
+	 * not read it) */
+	CAiCell *start = GetCell(loc);
+
+	if (start != NULL && IsWalkable(start))
+	{
+		for (u32 d = 0; d < 8; d++)
+		{
+			counts[d] = 0;
+			ends[d] = loc;
+		}
+
+		return;
+	}
+
+	for (u32 d = 0; d < 8; d++)
+	{
+		ends[d] = loc;
+		counts[d] = 0;
+
+		for (int i = 0; i < depth; i++)
+		{
+			CAiMapLoc next;
+			CAiCell *cell;
+
+			if (!GetNeighbor(ends[d], (CAiMap::DIR)d, next, cell, false))
+			{
+				if (m_mapid != 0)
+					counts[d] = depth;
+
+				break;
+			}
+
+			ends[d] = next;
+			counts[d]++;
+
+			if (IsWalkable(cell))
+				break;
+		}
+	}
+}
+
+/* port: one new cell of CAiMaps::WalkLine's walk (inline twice in 0x1a53f0 (release)): the
+ * record follows the cell's map, distance, cell and location, then the callback answers; a NULL
+ * cell answers 0 without it. ELF: the map GetMapByIndex gives is not NULL-tested. */
+static bool maps_walk_cell(CAiMaps *maps, MAP_LINEWALK_STRUCT &walk, const CAiMapLoc &loc, f32 dist, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
+{
+	if (loc.m_mapid != (u32)walk.m_map->m_mapid)
+		walk.m_map = maps->GetMapByIndex(loc.m_mapid);
+
+	walk.m_dist = dist;
+	walk.m_prev = walk.m_cell;
+	walk.m_cell = maps->GetCell(loc);
+	walk.m_loc = loc;
+	return walk.m_cell != NULL ? callback(walk, data) : false;
+}
+
+/* release 0x1a53f0: new; guess: CAiMaps::WalkLine (name sheet row 219) */
+bool CAiMaps::WalkLine(const CPnt3D *from, const CPnt3D *to, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
+{
+	/* 0x1a53f0 (release): the line between two points across the maps of the set (each point's
+	 * cell by GetLocation, so the walk can change floors): false when either end is on no map.
+	 * Points every 2 units (t from 0 by 2 / length, the 3D length; the point by ai::_interp
+	 * into m_pos); each point's cell that differs from the one before in x or y (the map id
+	 * not compared) goes to the callback (m_dist = t * length, the record's map switched to the
+	 * cell's map). The walk stops at a point on no map (false) or when the callback answers 0;
+	 * the end point (t = 1) is offered last, unless it is on no map or in the last cell (the
+	 * last answer stands). The record starts at CAiMapLoc::invalid, so the start cell is
+	 * offered first; m_dir is the normalized direction. Caller 0x25f260 (release) (zSeal). */
+	MAP_LINEWALK_STRUCT walk;
+	memcpy(&walk.m_start, CAiMapLoc::invalid, 4);
+	memcpy(&walk.m_end, CAiMapLoc::invalid, 4);
+	walk.m_map = NULL;
+	walk.m_dist = 0.0f;
+	walk.m_cell = NULL;
+	walk.m_prev = NULL;
+	memcpy(&walk.m_loc, CAiMapLoc::invalid, 4);
+
+	if (!GetLocation(from, walk.m_start) || !GetLocation(to, walk.m_end))
+		return false;
+
+	walk.m_map = GetMapByIndex(walk.m_start.m_mapid);
+	CPnt3D p0 = *from;
+	CPnt3D p1 = *to;
+	CPnt3D d;
+	p1.Sub(&p0, &d);
+	CPnt3D dir = d;
+	f32 length = dir.Normalize();
+	f32 step = 1.0f / (length / 2.0f);
+	walk.m_dir = dir;
+	bool ok = true;
+	f32 t = 0.0f;
+
+	while (ok && t < 1.0f)
+	{
+		CAiMapLoc loc;
+		ai::_interp<CPnt3D>(p0, p1, t, walk.m_pos);
+
+		if (!GetLocation(&walk.m_pos, loc))
+		{
+			ok = false;
+			break;
+		}
+
+		if (loc.x != walk.m_loc.x || loc.y != walk.m_loc.y)
+			ok = maps_walk_cell(this, walk, loc, t * length, callback, data);
+
+		t += step;
+	}
+
+	if (!ok)
+		return false;
+
+	CAiMapLoc loc;
+	ai::_interp<CPnt3D>(p0, p1, 1.0f, walk.m_pos);
+
+	if (!GetLocation(&walk.m_pos, loc))
+		return ok;
+
+	if (loc.x == walk.m_loc.x && loc.y == walk.m_loc.y)
+		return ok;
+
+	return maps_walk_cell(this, walk, loc, 1.0f * length, callback, data);
 }

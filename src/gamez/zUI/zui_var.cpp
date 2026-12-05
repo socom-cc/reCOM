@@ -34,6 +34,20 @@
 #include "gamez/zReader/zrdr_local.h" /* CRdrEditor (Serialize) */
 #include "gamez/zValve/zvalve.h" /* CValve (Serialize) */
 
+/* release 0x3bd630: new; guess: CUIVariable::CUIVariable(const CUIVariable &) (name sheet 2 row 469) */
+CUIVariable::CUIVariable(const CUIVariable &other) : _zrdr(), m_longevity(UIVL_DORMANT)
+{
+	/* 0x3bd630 (release): the copy the vector<CUIVariable> insert 0x1fe950 (release) builds
+	 * its elements with (six calls; the prototype's insert copied memberwise inline). Only the
+	 * name and the longevity are copied: the value is not (the _zrdr part as its default
+	 * constructor leaves it: isclone and packed cleared), the attached list starts empty with
+	 * room for 16, and the name is made again in the manager's current string table instead
+	 * of shared. */
+	m_attached_items.reserve(16);
+	m_varname = theUIVarManager.CurrentTable()->CreateString(other.m_varname);
+	m_longevity = other.m_longevity;
+}
+
 /* @socom-skeleton stub Destroy__11CUIVariableFv */
 /* release 0x3bd530: deviating; the attached list is emptied (its size 0) but keeps its storage (was swapped with an empty one) */
 void CUIVariable::Destroy()

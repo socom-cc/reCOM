@@ -169,7 +169,7 @@ CreateCustomCharTypes 0x1fd170 / 0x1fd2e0 (relocated addresses only).
 Without source (compiler-made, no fence; nothing written): insert / clear / ~ of
 `vector<CLadderData>` 0x1fdbc0, 0x1fe2d0, 0x1fe320 (the 36-byte element), resize / insert of
 `vector<CUIVariable>` 0x1fe3d0, 0x1fe950 (insert now builds with the out-of-line CUIVariable copy
-constructor 0x3bd630, zUI).
+constructor 0x3bd630, zUI: written in the follow-up pass, `stage4-followup-no-owner.md`).
 
 ### New functions
 
