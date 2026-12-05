@@ -1987,6 +1987,7 @@ public:
 
 extern CAiMaps AiMaps; /* ai_maps.cpp (0x49b190) */
 /* @socom-skeleton body Reset__8CAiStateF8AI_STATE */
+/* release 0x2e43f0: deviating; source unchanged; CAiState's release layout (the zAI worker's), the same members cleared */
 /* held from src/gamez/zAI/ai_main.cpp:129 */
 inline void CAiState::Reset(AI_STATE state)
 {

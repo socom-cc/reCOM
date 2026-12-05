@@ -30,6 +30,9 @@
 /* zdb::_tag_render_map_type: an enum declared in node_shadow.h */
 /* @socom-skeleton end forward */
 
+/* zSeal (seal_env.cpp, 0x2b1d10 (release)): the bounds of a node's subtree in its parent's space */
+CBBox * GetWorldBounds(zdb::CNode *node, CBBox *bounds);
+
 /* @socom-skeleton stub shadowTemplate */
 static unsigned char shadowTemplate[208] = {12, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 36, 53, 96, 113, 53, 36, 113, 96, 68, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0};
 
@@ -165,7 +168,7 @@ zdb::CRenderMap::~CRenderMap()
 }
 
 /* @socom-skeleton body Update__Q23zdb10CRenderMapFv */
-/* release 0x22e630: deviating; the caster's box is the bounds of its first child's subtree in the caster's space (GetWorldBounds, new 0x2b1d10 (release), zSeal, into a static box zeroed each call) instead of its own box widened by boxAdjust; the centre is that box's centre plus the caster's position (was through the whole caster matrix); the light range 1.5 times the largest side (was 2); the corners transformed with inline VU0 code; waiting for zSeal: GetWorldBounds (the box is still the caster's own until then) */
+/* release 0x22e630: deviating; the caster's box is the bounds of its first child's subtree in the caster's space (GetWorldBounds, new 0x2b1d10 (release), zSeal, into a static box zeroed each call) instead of its own box widened by boxAdjust; the centre is that box's centre plus the caster's position (was through the whole caster matrix); the light range 1.5 times the largest side (was 2); the corners transformed with inline VU0 code */
 void zdb::CRenderMap::Update()
 {
 	/* 0x22b310 (CPipe::RenderWorld, each frame before the caster is drawn): the caster's
@@ -190,17 +193,8 @@ void zdb::CRenderMap::Update()
 
 	CNode* node = m_node;
 
-	/* the release: const CBBox* box = GetWorldBounds(node->m_child[0], &bounds) (0x22e710
-	 * (release)); waiting for zSeal, the caster's own box (or its parents') stands in */
-	if (!node->m_use_parent_bbox)
-		bounds = node->m_bbox;
-	else
-	{
-		CNode* parent = node->m_parent;
-		bounds = parent->m_use_parent_bbox ? *parent->m_parent->GetBBox() : parent->m_bbox;
-	}
-
-	const CBBox* box = &bounds;
+	/* the release: the bounds of the caster's first child's subtree (0x22e710 (release)) */
+	const CBBox* box = GetWorldBounds(node->m_child[0], &bounds);
 	CPnt3D lo = box->m_min;
 	CPnt3D hi = box->m_max;
 	CPnt3D size;

@@ -4244,7 +4244,7 @@ void CZSealBody::Tick_0(float turn)
 	{
 		if ((top->m_flags & 0x40) == 0)
 		{
-			HomingTick(); /* the release passes a1 = 0 here (0x27c494 (release)); HomingTick's release signature is the seal_env.cpp part's */
+			HomingTick(NULL); /* the release passes a1 = 0 here (0x27c494 (release)): no dot product wanted, the result unused */
 		}
 		else
 		{

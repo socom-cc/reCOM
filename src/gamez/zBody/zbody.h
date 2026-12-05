@@ -165,6 +165,7 @@ class CZBodyPart
 	friend class CObjAnims; /* port: GetObjAnim 0x27d510 reads m_id */
 	friend class CZKit; /* port: InitItemModel 0x2ae340 sets the grenade part's node */
 	friend class CAiSGrenade; /* port: CAiSGrenade::Tick 0x25c5e8 parents the grenade to the right hand's node */
+	friend bool OKToPeek(CSealCtrl *, float, SEAL_PEEK); /* port: OKToPeek 0x292b20 (release) reads the root part's m_pos */
 	friend class CZBodyAnimBlend; /* port: CallbackTick 0x1e08d0 reads the root part's node */
 	friend void ParentPistolToRHandCallback(void *, void *); /* port: seal_env.cpp 0x2987b0 moves the pistol part */
 	friend void ParentPistolToRThighAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2986e0 */

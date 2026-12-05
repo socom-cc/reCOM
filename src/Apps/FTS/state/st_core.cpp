@@ -262,7 +262,7 @@ bool CCinematicState::Tick(float dT)
 }
 
 /* @socom-skeleton body UnInit__15CCinematicStateFv */
-/* release 0x17ccf0: deviating; DTV480P: scissor and offset back to 640 x 448 instead of the buffers; otherwise blankDisplay set; the player's pad buttons cleared (waits for zSeal) and the sounds resumed; line tag 326 */
+/* release 0x17ccf0: deviating; DTV480P: scissor and offset back to 640 x 448 instead of the buffers; otherwise blankDisplay set; the player's pad buttons cleared (CSealCtrl::ClearPadButtons) and the sounds resumed; line tag 326 */
 void CCinematicState::UnInit()
 {
 	/* 0x17d900: the motion data back from GS memory, the frame limit and buffers back
@@ -299,8 +299,13 @@ void CCinematicState::UnInit()
 	m_moviename = NULL;
 	CVideo::Fade(1.0f, 0, 0, 0);
 	/* 0x17cdf4 (release): when the player has a controller (CZSealBody +0xc0 (release)) its
-	 * pad buttons are cleared by 0x28faa0 (release), zSeal's new CSealCtrl function
-	 * ClearPadButtons (name: the user's decision, row 149), not written yet: the call waits */
+	 * pad buttons are cleared by CSealCtrl::ClearPadButtons (0x28faa0 (release), zSeal) */
+	CZSealBody *player = ftsGetPlayer();
+	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
+
+	if (control != NULL)
+		control->ClearPadButtons();
+
 	CSndInstance::ResumeAllSounds();
 }
 

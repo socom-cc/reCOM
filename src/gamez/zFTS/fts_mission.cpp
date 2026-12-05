@@ -1941,8 +1941,8 @@ bool ftsReticuleAllowed()
 {
 	/* (BitmapReticule::HudTick; CMission::Tick has the same test inline): false without a
 	 * player's controller or while its menu state is 2, 3, 4 or 5, else true. guess: the name
-	 * (name sheet 2 row 297, not decided). port: CSealCtrl::MenuStateIs (0x28f120 (release),
-	 * zSeal, not written yet) stands as GetMenuState() == state */
+	 * (name sheet 2 row 297, not decided); the test is CSealCtrl::MenuStateIs (0x28f120
+	 * (release)) */
 	CZSealBody *player = ftsGetPlayer();
 	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
 
@@ -1951,7 +1951,7 @@ bool ftsReticuleAllowed()
 
 	for (s32 state = 2; state <= 5; state++)
 	{
-		if ((s32)control->GetMenuState() == state)
+		if (control->MenuStateIs((MENU_STATE)state))
 			return false;
 	}
 

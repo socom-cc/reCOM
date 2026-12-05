@@ -2006,7 +2006,7 @@ bool CZKit::Reload()
 
 		m_reloads[index][m_currentmag[index]] = m_item[index]->GetAmmoCapacity();
 
-		if (m_body->Reload() == NULL)
+		if (!m_body->Reload())
 			return false;
 
 		if (m_item[index]->m_reloadsound != NULL)
@@ -2040,7 +2040,7 @@ bool CZKit::Reload()
 
 	if (found)
 	{
-		if (m_body->Reload() == NULL)
+		if (!m_body->Reload())
 			return false;
 
 		m_currentmag[index] = mag;
@@ -2052,7 +2052,7 @@ bool CZKit::Reload()
 	{
 		m_reloads[index][m_currentmag[index]] = m_item[index]->GetAmmoCapacity();
 
-		if (m_body->Reload() == NULL)
+		if (!m_body->Reload())
 			return false;
 
 		if (m_item[index]->m_reloadsound != NULL)

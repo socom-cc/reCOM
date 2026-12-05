@@ -39,6 +39,7 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub AllowCommandFOLLOW__9CSealCtrlFP10CZSealBody */
+/* release 0x28ed80: deviating; an escortee outside the escortee unit may switch masters only in a network game; GetPosW inline */
 unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
 {
 	/* @socom-skeleton stub rangeSqThreshold$2333 */
@@ -101,7 +102,8 @@ unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
 		return (s32)(dx + dy) < 50;
 	}
 
-	if (master == NULL || master == source || state != STATE_FOLLOW)
+	/* the release: only in a network game (0x28efdc (release)) */
+	if (!net || master == NULL || master == source || state != STATE_FOLLOW)
 		return false;
 
 	CPnt3D d;
@@ -113,6 +115,7 @@ unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
 }
 
 /* @socom-skeleton stub AllowCommandHOLDPOS__9CSealCtrlFP10CZSealBody */
+/* release 0x28eac0: deviating; source unchanged; CAiState's m_option_flags (+8) and the body's flags at the release's offsets */
 unsigned char CSealCtrl::AllowCommandHOLDPOS(CZSealBody *source)
 {
 	/* 0x283090: a seal that is not the player or team 0x10000000 may be told to hold unless
@@ -183,6 +186,8 @@ unsigned char CSealCtrl::AllowCommandHOLDPOS(CZSealBody *source)
 char * CSealCtrl::GetCommandName(FT_COMMAND cmd)
 {
 	/* 0x282d40: the order's name (jump table 0x452ef0), "BOGUS COMMAND" past the last */
+	/* release 0x46a2d0: deviating; @3679, the jump table, the same 66 cases; its entries 32 and 33 name "CMD_RADIO_CHANNEL_RESET" and "CMD_RADIO_CHANNEL_ONOFF" (the prototype's ONOFF and VOTE_ON) */
+	/* release 0x469fe0: new; the string "CMD_RADIO_CHANNEL_RESET" (entry 32) */
 	static const char* const names[66] = {
 		"CMD_UNKNOWN", "CMD_ACTION", "CMD_DEPLOY", "CMD_FIREATWILL", "CMD_FOLLOW", "CMD_HOLDPOS",
 		"CMD_HOLDFIRE", "CMD_REGROUP", "CMD_REMOVEKILLS", "CMD_AMBUSH", "CMD_RESTRAIN", "CMD_GETDOWN",
@@ -190,7 +195,7 @@ char * CSealCtrl::GetCommandName(FT_COMMAND cmd)
 		"CMD_BREACHBANGCLEAR", "CMD_BREACHFRAGCLEAR", "CMD_BREACHNONECLEAR", "CMD_BOMB", "CMD_EXTRACT",
 		"CMD_COVERTARGET", "CMD_LASETARGET", "CMD_CLEARAREA", "CMD_AWARE", "CMD_AWAKE",
 		"CMD_RADIO_CHANNEL_ZERO", "CMD_RADIO_CHANNEL_ONE", "CMD_RADIO_CHANNEL_TWO", "CMD_RADIO_CHANNEL_THREE",
-		"CMD_RADIO_CHANNEL_ONOFF", "CMD_VOTE_ON", "CMD_VOTE_OFF", "CMD_GRENADE_THROWN", "CMD_ENEMY_DEAD",
+		"CMD_RADIO_CHANNEL_RESET", "CMD_RADIO_CHANNEL_ONOFF", "CMD_VOTE_OFF", /* the release's names 32 and 33 (table @3679 0x46a2d0, the string 0x469fe0 (release), new); the prototype's were ONOFF and VOTE_ON */ "CMD_GRENADE_THROWN", "CMD_ENEMY_DEAD",
 		"CMD_FRIEND_DEAD", "CMD_UNDER_FIRE", "CMD_GOT_ONE", "CMD_ESCORTEE_FOLLOWING", "CMD_PLAYER_HAS_KILLED",
 		"CMD_COVER_ME", "CMD_DEFUSE", "CMD_PROTECT", "CMD_POINT", "CMD_SOP1", "CMD_SOP2", "CMD_SOP3",
 		"CMD_SOP4", "CMD_SOP5", "CMD_SOP6", "CMD_SOP7", "CMD_TAUNT1", "CMD_TAUNT2", "CMD_TAUNT3",
@@ -242,6 +247,7 @@ bool CanDeploy(CZKit *kit, EQUIP_ITEM item, CNodeAction *action)
 }
 
 /* @socom-skeleton stub AllowCommand__11CSealCtrlAiFP10CZSealBody10FT_COMMANDPv */
+/* release 0x28e0c0: deviating; ACTION needs a pushable action state and a ready action; breaches by CanDeployAtAction; ESCORT within 150 (new static 0x48dd20, guard 0x48dd24); CLEARAREA allowed; LASETARGET needs the designator; jump table @3483 0x469d10 */
 bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 {
 	/* @socom-skeleton stub always_allow$2300 */
@@ -264,14 +270,16 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 	{
 	case CMD_ACTION:
 	{
-		if (source == NULL)
+		/* the release (0x28e1d0 (release)): an action state must be pushable (CanPushAiState,
+		 * second argument 0 in the release) and the action ready (CNodeAction::IsReady) */
+		if (source == NULL || !CanPushAiState(STATE_ACTION))
 			return false;
 
 		CNodeAction *action = source->GetReticuleAction(false);
 		CAiMapLoc loc;
 		CAiMap::action *record = NULL;
 
-		if (action == NULL || !AiMaps.GetActionById(action->m_id, loc, &record))
+		if (action == NULL || !action->IsReady() || !AiMaps.GetActionById(action->m_id, loc, &record))
 			return false;
 
 		u8 type = record->m_type_invalid ? 0 : (u8)record->m_type;
@@ -345,17 +353,14 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 	case CMD_BREACHFRAGCLEAR:
 	case CMD_BREACHNONECLEAR:
 	{
+		/* the release: CanDeployAtAction (0x28e488 .. 0x28e4ac (release)), was the extra-cell
+		 * flag and a flashbang with ammo for all three */
 		CNodeAction *action = source->GetReticuleAction(false);
-		CAiMapLoc loc;
-		CAiMap::action *record = NULL;
 
-		if (action == NULL || !AiMaps.GetActionById(action->m_id, loc, &record))
+		if (action == NULL)
 			return false;
 
-		if (!record->m_locExValid)
-			return false;
-
-		return seal->m_kit.HasItem((EQUIP_ITEM)123) && seal->m_kit.ItemHasAmmo(seal->m_kit.GetItemIndex((EQUIP_ITEM)123));
+		return CanDeployAtAction(source, seal, action, cmd);
 	}
 
 	case CMD_ESCORT:
@@ -382,14 +387,29 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 		if (!ok)
 			ok = escortee && theNetwork.m_bNetwork;
 
-		return ok && !CSealUnit::IsMemberOfUnit(3, target, true);
+		if (!ok || CSealUnit::IsMemberOfUnit(3, target, true))
+			return false;
+
+		/* the release: the escortee within 150 of this AI (the squared range 22500 is the
+		 * static 0x48dd20 (release), new, guard 0x48dd24 (release); 0x28e59c (release)) */
+		static f32 escort_range_sq = 22500.0f;
+		CPnt3D d;
+		target->GetPosW()->Sub(seal->GetPosW(), &d);
+		return d.x * d.x + d.y * d.y + d.z * d.z < escort_range_sq;
 	}
 
 	case CMD_COVERTARGET:
 		return true;
 
+	case CMD_CLEARAREA:
+		return true; /* the release: allowed (0x28e480 (release)), was not */
+
 	case CMD_LASETARGET:
 	{
+		/* the release: the AI must carry the laser designator (item 11, 0x28e148 (release)) */
+		if (!seal->m_kit.HasItem((EQUIP_ITEM)11))
+			return false;
+
 		CAiMap::names &targets = AiMaps.m_names[3];
 
 		for (CAiMap::names::iterator i = targets.begin(); i != targets.end(); ++i)
@@ -409,6 +429,7 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 }
 
 /* @socom-skeleton stub IssueCommand__10CZSealBodyFP10CZSealBody10FT_COMMANDPvb */
+/* release 0x28dfd0: deviating; source unchanged; m_order_flag at the release's offset */
 void CZSealBody::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bool quiet)
 {
 	/* 0x2825e0: the order goes to the seal's control (OnCommand, vtable +0x88); GETDOWN only
@@ -438,6 +459,7 @@ void CSealCtrl::OnCommand(CZSealBody *, FT_COMMAND, void *, bool)
 }
 
 /* @socom-skeleton stub OnCommand__11CSealCtrlAiFP10CZSealBody10FT_COMMANDPvb */
+/* release 0x28c8f0: deviating; no debug output (@3213 .. @3219 removed: 0x4527b0, 0x4527d8, 0x4527e0, 0x452820, 0x452860, 0x452880, 0x4528b0); every state pushed with false; DEPLOY by FindDeployLoc (waits) and the HACK_SATCHEL fuse (string 0x469c88 new); HOLDPOS / COVERTARGET option bit 31, hold fire off for cover; REGROUP follows; CLEARAREA new; a moving order without a location falls into ACTION; LASETARGET's time GetLaseDelay; AI_LOOK 3; jump table @3224 0x469ca0 */
 void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bool quiet)
 {
 	/* @socom-skeleton stub HOSTAGE_ORDER_RANGE_SQUARED$2655 */
@@ -446,10 +468,10 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 	/* 0x281080: an order to this AI (jump table 0x4528d0 for orders 0..27). Written: the
 	 * fire orders, HOLDPOS / COVERTARGET (hold here watching the unit's sector or the
 	 * target), FOLLOW (follow the source at the given offset), the moving orders (go to a
-	 * map location). */
+	 * map location). The release's (0x28c8f0 (release), jump table 0x469ca0 (release))
+	 * changes are noted at their cases. */
 	(void)HOSTAGE_ORDER_RANGE_SQUARED;
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
-	Debug("COMMAND: source=%s, [%s] data=0x%08x\n", source != NULL ? source->m_node->m_name : "UNKNOWN", GetCommandName(cmd), (u32)(uintptr_t)buffer);
 	SOCOM_PORT_TRACE("ORDER: %s <- %s: %s (%p)%s", seal->m_node->m_name, source != NULL ? source->m_node->m_name : "-", GetCommandName(cmd), buffer, quiet ? " quiet" : "");
 	CSealCtrlAi* sourceAi = source != NULL ? static_cast<CSealCtrl *>(source->m_control)->GetSealCtrlAi() : NULL;
 	(void)sourceAi;
@@ -464,6 +486,12 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 	case CMD_HOLDPOS:
 	case CMD_COVERTARGET:
 	{
+		/* the release (0x28d50c .. 0x28d7f4 (release)): COVERTARGET first clears the hold
+		 * fire; the option words get bit 31; a target out of sight drops option 0x20; no
+		 * debug output; the look is AI_LOOK 3 (the release's number for the task look) */
+		if (cmd == CMD_COVERTARGET)
+			SetHoldFire(false);
+
 		bool look = true;
 		ClearRoute();
 		AllStop(true);
@@ -477,7 +505,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 
 			if (cmd == CMD_COVERTARGET)
 			{
-				hold->m_option_flags = 0x20;
+				hold->m_option_flags = 0x80000020;
 				hold->m_lookPos = source->m_aim_point;
 				look = false;
 				CAiMapLoc from = seal->m_mapLocValid;
@@ -487,17 +515,16 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 				{
 					if (!AiMaps.CanSeeLine(from, to, NULL))
 					{
-						PlayAiSound((CHARACTER_SOUND)52);
+						PlayAiSound((CHARACTER_SOUND)52, false);
 						quiet = true;
+						hold->m_option_flags |= 0x80000000;
+						hold->m_option_flags &= ~0x20u;
 					}
 				}
-				else
-					Output("Couldn't get Loc for source's AimPtW %.1f, %.1f, %.1f", (double)source->m_aim_point.x,
-						(double)source->m_aim_point.y, (double)source->m_aim_point.z);
 			}
 			else
 			{
-				hold->m_option_flags = (u32)(uintptr_t)buffer;
+				hold->m_option_flags = (u32)(uintptr_t)buffer | 0x80000000;
 
 				if (hold->m_option_flags & 8)
 					look = false;
@@ -506,7 +533,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 
 		if (seal->m_team & 0x20000)
 		{
-			PlayAiSound((CHARACTER_SOUND)53);
+			PlayAiSound((CHARACTER_SOUND)53, false);
 			CSealUnit::GetUnitByTeam(17)->SealJoinUnit(seal);
 			break;
 		}
@@ -516,23 +543,22 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 			CPnt3D dir;
 			m_unit->GetMyLookDir(&dir, &m_master_head, seal);
 
-			if (SetLookDirW(AIL_TASK, &dir, false))
+			if (SetLookDirW((AI_LOOK)3, &dir, false)) /* the release: 3 (0x28d770 (release)), was AIL_TASK 5 */
 			{
 				ModifyLookFlags(1, 0);
 				SetLookTimer(10.0f);
 			}
-			else
-				Output("Setting lookdir failed for HOLDPOS in seal_command.\n");
 		}
 
 		if (!quiet && m_unit->FrontSeal() == seal)
-			PlayAiSound((CHARACTER_SOUND)53);
+			PlayAiSound((CHARACTER_SOUND)53, false);
 
 		SetStance((SEAL_STANCE)1);
 		break;
 	}
 
 	case CMD_FOLLOW:
+	case CMD_REGROUP: /* the release: REGROUP is a follow (0x28d980 (release)), was nothing */
 	{
 		if (source == NULL)
 			break;
@@ -550,7 +576,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		if (join && sourceUnit != NULL)
 		{
 			sourceUnit->EscorteeJoinUnit(seal);
-			PlayAiSound((CHARACTER_SOUND)53);
+			PlayAiSound((CHARACTER_SOUND)53, false);
 
 			if (theNetwork.m_bNetwork) /* 0x282140: the remote message 40 */
 				PlayRemoteMsg(source, 40);
@@ -565,28 +591,22 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		SetFollowMaster(source);
 		ClearAiState(false);
 
-		if (PushAiState(STATE_FOLLOW, true))
+		if (PushAiState(STATE_FOLLOW, false)) /* the release: false */
 		{
 			CAiState* state = GetAiState();
-			/* m_setup: filled; bit 1 (no confirmation): already following, a quiet order or
-			 * not the unit's first seal */
+			/* m_setup: filled; bit 1 (no confirmation): already following (the release: not
+			 * for REGROUP, 0x28daf0 (release)), a quiet order or not the unit's first seal */
 			state->m_setup = 1;
-			state->m_unk_0c_1 = following;
-			state->m_unk_0c_1 = state->m_unk_0c_1 | quiet;
-			state->m_unk_0c_1 = state->m_unk_0c_1 | (m_unit->FrontSeal() != seal);
+			state->m_unk_0c_1 = (following && cmd != CMD_REGROUP) || quiet || m_unit->FrontSeal() != seal;
 		}
 
 		break;
 	}
 
-	case CMD_GOTONODE:
-	case CMD_STEALTHTO:
-	case CMD_RUNTO:
-	case CMD_LEADTO:
-	case CMD_ATTACKTO:
+	case CMD_CLEARAREA:
 	{
-		/* 0x282278: to the packed map location (buffer: (map id << 26) | (x << 13) | y): a
-		 * hold (not to be confirmed) with a goto on top - stealthy 1, run 2, lead 4, attack 8 */
+		/* the release: new (0x28db3c (release)): to the packed map location as the moving
+		 * orders, a hold (not to be confirmed) with a goto on top with option 0x80 */
 		if (buffer == NULL)
 			break;
 
@@ -597,39 +617,101 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		dest.y = packed & 0x1fff;
 		ClearAiState(false);
 
-		if (!PushAiState(STATE_HOLD, true))
+		if (!PushAiState(STATE_HOLD, false))
 			break;
 
 		CAiState *hold = GetAiState();
-		hold->m_setup = 1;
 		hold->m_unk_0c_1 = 1;
+		hold->m_setup = 1;
 
-		if (!PushAiState(STATE_GOTO, true))
+		if (!PushAiState(STATE_GOTO, false))
 			break;
 
 		CAiState *state = GetAiState();
 		CAiSGoto *go = state->m_state == STATE_GOTO ? static_cast<CAiSGoto *>(state) : NULL;
 		go->m_dest = dest; /* ELF: not NULL-tested */
+		go->m_option_flags |= 0x80000000;
+		go->m_option_flags |= 0x80;
 		go->m_setup = 1;
+		break;
+	}
 
-		switch (cmd)
+	case CMD_GOTONODE:
+	case CMD_STEALTHTO:
+	case CMD_RUNTO:
+	case CMD_LEADTO:
+	case CMD_ATTACKTO:
+	{
+		/* 0x282278: to the packed map location (buffer: (map id << 26) | (x << 13) | y): a
+		 * hold (not to be confirmed) with a goto on top - stealthy 1, run 2, lead 4, attack 8.
+		 * The release (0x28dc94 (release)): the states pushed with false, the option words
+		 * with bit 31; without a location the order falls through to CMD_ACTION's code (the
+		 * prototype did nothing) */
+		if (buffer != NULL)
 		{
-		case CMD_ATTACKTO:
-			go->m_option_flags = 8;
-			break;
-		case CMD_LEADTO:
-			go->m_option_flags = 4;
-			break;
-		case CMD_RUNTO:
-			go->m_option_flags = 2;
-			break;
-		case CMD_STEALTHTO:
-			go->m_option_flags = 1;
-			break;
-		default:
-			go->m_option_flags = 0;
+			u32 packed = (u32)(uintptr_t)buffer;
+			CAiMapLoc dest;
+			dest.m_mapid = (packed >> 26) & 0x3f;
+			dest.x = (packed >> 13) & 0x1fff;
+			dest.y = packed & 0x1fff;
+			ClearAiState(false);
+
+			if (!PushAiState(STATE_HOLD, false))
+				break;
+
+			CAiState *hold = GetAiState();
+			hold->m_unk_0c_1 = 1;
+			hold->m_setup = 1;
+
+			if (!PushAiState(STATE_GOTO, false))
+				break;
+
+			CAiState *state = GetAiState();
+			CAiSGoto *go = state->m_state == STATE_GOTO ? static_cast<CAiSGoto *>(state) : NULL;
+			go->m_dest = dest; /* ELF: not NULL-tested */
+			go->m_setup = 1;
+
+			switch (cmd)
+			{
+			case CMD_ATTACKTO:
+				go->m_option_flags = 0x80000008;
+				break;
+			case CMD_LEADTO:
+				go->m_option_flags = 0x80000004;
+				break;
+			case CMD_RUNTO:
+				go->m_option_flags = 0x80000002;
+				break;
+			case CMD_STEALTHTO:
+				go->m_option_flags = 0x80000001;
+				break;
+			case CMD_GOTONODE:
+				go->m_option_flags = 0x80000000;
+				break;
+			default:
+				break;
+			}
 			break;
 		}
+	}
+	/* fall through: the release */
+
+	case CMD_ACTION:
+	{
+		/* 0x28240c: use the node action given (else the one under the source's reticle):
+		 * STATE_ACTION, done when the action's valve is 0 (a closed / unset valve: wanted 1).
+		 * The release: pushed with false (0x28de58 (release)) */
+		if (source == NULL || !PushAiState(STATE_ACTION, false))
+			break;
+
+		CNodeAction *action = buffer != NULL ? (CNodeAction *)buffer : source->GetReticuleAction(false);
+		CValve *valve = action != NULL ? action->m_valve : NULL;
+		CAiState *state = GetAiState();
+		CAiSAction *act = state->m_state == STATE_ACTION ? static_cast<CAiSAction *>(state) : NULL;
+
+		act->m_action = action; /* ELF: not NULL-tested (0x282474) */
+		act->m_value = valve != NULL ? (valve->m_value == 0) : 1;
+		act->m_setup = 1;
 		break;
 	}
 
@@ -647,7 +729,11 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 
 			if (!obey && aimed != NULL)
 			{
-				HOSTAGE_ORDER_RANGE_SQUARED = 10000.0f;
+				/* the release sets the static once, under its guard init$2656 (0x48dd2c
+				 * (release)); the prototype stored it on every use */
+				if (HOSTAGE_ORDER_RANGE_SQUARED == 0.0f)
+					HOSTAGE_ORDER_RANGE_SQUARED = 10000.0f;
+
 				CPnt3D d;
 				aimed->GetPosW()->Sub(source->GetPosW(), &d);
 				obey = d.x * d.x + d.y * d.y + d.z * d.z < HOSTAGE_ORDER_RANGE_SQUARED;
@@ -657,10 +743,10 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		if (!obey)
 			break;
 
-		if (!AiStateIs(STATE_HOSTAGE) && !PushAiState(STATE_HOSTAGE, true))
+		if (!AiStateIs(STATE_HOSTAGE) && !PushAiState(STATE_HOSTAGE, false)) /* the release: false */
 			break;
 
-		PlayAiSound((CHARACTER_SOUND)53);
+		PlayAiSound((CHARACTER_SOUND)53, false);
 		CAiState *state = GetAiState();
 		CAiSHostage *hostage = state->m_state == STATE_HOSTAGE ? static_cast<CAiSHostage *>(state) : NULL;
 
@@ -670,55 +756,83 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		break;
 	}
 
-	case CMD_ACTION:
-	{
-		/* 0x28240c: use the node action given (else the one under the source's reticle):
-		 * STATE_ACTION, done when the action's valve is 0 (a closed / unset valve: wanted 1) */
-		if (source == NULL || !PushAiState(STATE_ACTION, true))
-			break;
-
-		CNodeAction *action = buffer != NULL ? (CNodeAction *)buffer : source->GetReticuleAction(false);
-		CValve *valve = action != NULL ? action->m_valve : NULL;
-		CAiState *state = GetAiState();
-		CAiSAction *act = state->m_state == STATE_ACTION ? static_cast<CAiSAction *>(state) : NULL;
-
-		act->m_action = action; /* ELF: not NULL-tested (0x282474) */
-		act->m_value = valve != NULL ? (valve->m_value == 0) : 1;
-		act->m_setup = 1;
-		break;
-	}
-
 	case CMD_DEPLOY:
 	{
 		/* 0x281a80: deploy the item (the buffer: an EQUIP_ITEM) at the source's aim point from
 		 * the player's reticle cell (FindValidReticleGotoLoc; invalid: from where the AI is);
 		 * 15 s for C4 / satchel / claymore, else 5 */
-		if (source == NULL || !PushAiState(STATE_DEPLOY, true))
+		/* the release (0x28d268 .. 0x28d4f0 (release)): pushed with false; for every item but
+		 * the satchel (152) CSealCtrlAi::FindDeployLoc (0x25f260 (release), new, seal_ai.cpp's;
+		 * name: the user's decision, row 91) looks for the deploy target and location between
+		 * the source and its aim point (option bits 0x80000000 | 0x40 when it finds them);
+		 * else the source's (was the player's) reticle cell. A satchel / C4 / claymore gets 15 s,
+		 * and inside the AI map region "HACK_SATCHEL" (0x469c88 (release), new) its fuse
+		 * (m_fuse) is 15 too (option bits 0x80000000 | 0x10); else 5 s. No unused vector. */
+		if (source == NULL || !PushAiState(STATE_DEPLOY, false))
 			break;
 
 		CAiState *state = GetAiState();
 		CAiSDeploy *deploy = state->m_state == STATE_DEPLOY ? static_cast<CAiSDeploy *>(state) : NULL;
-		deploy->m_target = source->m_aim_point; /* ELF: not NULL-tested (0x281ab8) */
-		int packed;
+		bool found = false;
 
-		if (ftsGetPlayer()->FindValidReticleGotoLoc(&packed))
+		if ((u32)(uintptr_t)buffer != 152)
 		{
-			u32 p = (u32)packed;
-			deploy->m_dest.m_mapid = (p >> 26) & 0x3f;
-			deploy->m_dest.x = (p >> 13) & 0x1fff;
-			deploy->m_dest.y = p & 0x1fff;
+			/* FindDeployLoc(this, source->GetPosW(), &source->m_aim_point, &deploy->m_target,
+			 * &deploy->m_dest) waits for the seal_ai.cpp part; meanwhile the target is the
+			 * source's aim point (as the prototype) and the search counts as failed */
+			deploy->m_target = source->m_aim_point; /* ELF: not NULL-tested */
+		}
+
+		if (found)
+		{
+			deploy->m_option_flags |= 0x80000000;
+			deploy->m_option_flags |= 0x40;
 		}
 		else
 		{
-			memcpy(&deploy->m_dest, CAiMapLoc::invalid, 4);
+			int packed;
+
+			if (source->FindValidReticleGotoLoc(&packed))
+			{
+				u32 p = (u32)packed;
+				deploy->m_dest.m_mapid = (p >> 26) & 0x3f;
+				deploy->m_dest.x = (p >> 13) & 0x1fff;
+				deploy->m_dest.y = p & 0x1fff;
+			}
+			else
+			{
+				memcpy(&deploy->m_dest, CAiMapLoc::invalid, 4);
+			}
 		}
 
-		CPnt3D unused; /* ELF: the target less the AI's position, not used */
-		deploy->m_target.Sub(seal->GetPosW(), &unused);
 		deploy->m_offset = CPnt3D::zero;
 		deploy->m_item = (u32)(uintptr_t)buffer;
 		u32 code = (u8)(uintptr_t)buffer;
-		deploy->m_time = (code == 153 || code == 152 || code == 151) ? 15.0f : 5.0f;
+
+		if (code == 153 || code == 152 || code == 151)
+		{
+			deploy->m_time = 15.0f;
+			CAiMapLoc where;
+			CAiMap::region *region = AiMaps.GetRegion("HACK_SATCHEL", where);
+
+			if (region != NULL)
+			{
+				s32 dx = (s32)deploy->m_dest.x - (s32)region->m_loc.x;
+				s32 dy = (s32)deploy->m_dest.y - (s32)region->m_loc.y;
+
+				if (dx >= 0 && dx < (s32)region->m_dx && dy >= 0 && dy < (s32)region->m_dy)
+				{
+					deploy->m_fuse = 15.0f;
+					deploy->m_option_flags |= 0x80000000;
+					deploy->m_option_flags |= 0x10;
+				}
+			}
+		}
+		else
+		{
+			deploy->m_time = 5.0f;
+		}
+
 		deploy->m_setup = 1;
 		break;
 	}
@@ -740,19 +854,9 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		CEntity *entity = (CEntity *)buffer;
 		CTarget *target = seal->m_targets.FindTarget(entity);
 
+		/* the release: no debug output (0x28df1c (release); @3217 .. @3219 removed) */
 		if (target != NULL)
-		{
-			Debug("CMD_AWARE target is %s\n", entity->m_node->m_name);
 			SetTarget(target);
-		}
-		else if (entity != NULL)
-		{
-			Debug("CMD_AWARE:  Can't find target %s\n", entity->m_node->m_name);
-		}
-		else
-		{
-			Debug("CMD_AWARE:  Missing data...\n");
-		}
 
 		if (sourceAi->GetAiAware() != 0)
 			SetAiAware(sourceAi->GetAiAware(), NULL);
@@ -793,7 +897,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 			u32 dx = lx < tx ? tx - lx : lx - tx;
 			s32 dy = ly < ty ? ty - ly : ly - ty;
 
-			if (dx + dy != 0 || !PushAiState(STATE_DEPLOY, true))
+			if (dx + dy != 0 || !PushAiState(STATE_DEPLOY, false)) /* the release: false (0x28cafc (release)) */
 				continue;
 
 			CAiState *state = GetAiState();
@@ -806,12 +910,10 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 			if (map->GetCellCenter(loc, &deploy->m_target) == NULL)
 				continue;
 
-			CPnt3D dir;
-			deploy->m_target.Sub(seal->GetPosW(), &dir);
+			/* the release no longer stores the distance to the target (the prototype's
+			 * m_unk_40, a member the release's CAiSDeploy does not have) */
 			deploy->m_offset = CPnt3D::zero;
 			deploy->m_item = 11;
-			f32 len = dir.Normalize();
-			memcpy(&deploy->m_unk_40, &len, 4); /* ELF: the distance stored as a float */
 			deploy->m_lase = loc;
 
 			bool found = false;
@@ -843,7 +945,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 			if (!found)
 				deploy->m_dest = seal->m_mapLocValid;
 
-			deploy->m_time = 30.0f;
+			deploy->m_time = CZKit::GetLaseDelay(); /* the release (0x28d210 (release)); was 30 */
 			deploy->m_setup = 1;
 		}
 		break;

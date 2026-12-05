@@ -6,7 +6,7 @@ removed, 20 exact) and `seal_weapon.cpp` (18 deviating, 1 exact), their data row
 and CZSealBody, part C (`stage4-zSeal-c.md`) seal_kit.cpp and CZKit.
 Worker `socom-release-stage4-w36`, 2026-12-04.
 
-Second agent:
+Second agent: `socom-release-stage4-check-k37`, 2026-12-05: one fault (FlingBody stored the upward push always where the release only raises it to a minimum), corrected and rechecked; the fall, landing and get-up logic, the crouch functions with every quadrant table, the buddy actions and all 15 new functions read in full, every float constant compared as a compiled word, the 37 unchanged rows; Tick_0's homing block (written with part D) re-read in full; two crouch members renamed (+0xe70 is the strafe throttle); four data pairs settled: matches the release.
 
 Method: part C's helpers copied to `build/release/stage4-w36`: every deviating pair diffed with
 branches, callees and data folded through the maps and registers folded (`dr.py`); every new
@@ -74,7 +74,7 @@ GetSpeedState, IsStopped, InStateHang (sqrt.s), PerformAction (IsCurrentBlend in
 | 0x27fa60 | 0x274030 | DropBody | also while stabbing / restraining; a stab victim falls backward | so |
 | 0x27f650 | 0x273bd0 | FlingBody | DropBody inline; AbortWeaponChange (called), ClearToBase, ReleaseLadder; prone: ProneCover (@6575 0x452558 removed) and stunned (single player), no push; fall blend flag 0x2; push cap 100 (was 150); in-air velocity = the push alone, an upward push at least 50 x falloff (max), descent its negative; stunned also in network games | so |
 | 0x27eb60 | 0x272e60 | RePose | remote live landing pops through CBody | so |
-| 0x27b930 | 0x26ffd0 | Tick_0 | overlay tick -> FinishWeaponChange; wall-slide hit NULL-tested; restrained / stabbed bodies follow the partner's time (all need m_carry); the crouch weights split the velocity per quadrant; cycling homing via HomingStep (waits: HomingTick stands in); carrying while homing keeps the root still; the early return needs m_carry; no CQBVictimFall root reset | so |
+| 0x27b930 | 0x26ffd0 | Tick_0 | overlay tick -> FinishWeaponChange; wall-slide hit NULL-tested; restrained / stabbed bodies follow the partner's time (all need m_carry); the crouch weights split the velocity per quadrant; cycling homing via HomingStep and the end-of-homing test (0x27c138..0x27c488 (release); written with part D); carrying while homing keeps the root still; the early return needs m_carry; no CQBVictimFall root reset | so |
 | 0x27b6e0 | 0x26fe50 | BlendOverlayPreTick | a dead body's overlay returned and cleared; after each Trigger SavePartPoses (while blending) and m_poseBlendWt 0.4 | so |
 | 0x27b0e0, 0x27b5a0 | 0x26f750, 0x26fdb0 | CrouchToPickupBuddy(Callback) | crouched: callback at fraction 3 (no delay); the buddy linked back; AlignForPickup gets 0x469920; the callback zeroes m_velM | so |
 | 0x27ae90 | 0x26f530 | PickupBuddy | UpdatePosW of the buddy; the top's homing cleared | so |
@@ -131,7 +131,7 @@ stage4-zFTS.md:133, 239, 576 (DMENetInit); stage4-zWeapon.md:205, 206.
 ## Other parts must follow (by file)
 
 - seal_env.cpp: AlignForPickup's release body (dir copied, levelled, normalised, negated);
-  HomingStep 0x2ae7a0 for Tick_0's cycling homing (stand-in HomingTick) and HomingTick's new
+  HomingStep 0x2ae7a0 for Tick_0's cycling homing (written with part D, 2026-12-05) and HomingTick's new
   a1 = 0; AbortWeaponChange 0x2a3230 (FlingBody's call is written now); WeaponHitAnim (counter +0x1170,
   AnimSet::m_restrained, calls IsFalling 0x29cfb4); IsFalling / IsLandingFromFall / IsJumping /
   IsLanding / IsBlendInStack / RestoreAnimSet callers: CanFire, IsReloading, PostCheckDIDown,
@@ -155,10 +155,9 @@ stage4-zFTS.md:133, 239, 576 (DMENetInit); stage4-zWeapon.md:205, 206.
   AI victims can be restrained. A blast's push is the in-air velocity alone, capped at 100.
 - AIs stop at walls unless m_ai_no_wallstop (set by InitAiBrain); the bit is not cleared by the
   CSealCtrl ctor yet (seal_control's part).
-- Cycling homing still uses HomingTick until HomingStep exists. Until HomingStep and Tick_0's
-  end-of-homing block exist (part D writes both), AlignToStabBuddy, AlignToRestrainBuddy and a
-  crouched CrouchToPickupBuddy set their callback at fraction 3.0, which is never reached: the
-  knife attack, the restraint and the crouched pickup never complete.
+- Resolved with part D (2026-12-05): HomingStep and Tick_0's end-of-homing block exist, so the
+  callbacks AlignToStabBuddy, AlignToRestrainBuddy and a crouched CrouchToPickupBuddy set at
+  fraction 3.0 fire when the homing ends (the second agent re-read the block in the release).
 
 ## Corrected on the way, not release changes
 

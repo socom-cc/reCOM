@@ -314,7 +314,8 @@ enum class AiSig
 	AISIG_BEGINCRITICAL,
 	AISIG_ENDCRITICAL,
 	AISIG_SUSPEND,
-	AISIG_RELEASE
+	AISIG_RELEASE,
+	AISIG_AUTOSTOP /* release: new value 6, "AISIG_AUTOSTOP" in CTSignal::GetSignalByName's table (0x46b858 (release)). The name the release's string */
 };
 
 namespace sealai
@@ -371,6 +372,12 @@ void PlayRemoteMsg(CEntity *, int); /* seal_unit.cpp 0x2cf330 */
 class CAiSBreach;
 class CSealCtrlAi;
 void AddBreachMember(CAiSBreach *, CSealCtrlAi *); /* seal_unit.cpp 0x2d3540 (OnCommand's breach orders) */
+class CNodeAction;
+bool CanUseAction(f32 pressure, CZSealBody *body, CNodeAction *action); /* release 0x2e6b70, new (seal_unit.cpp); guess: the name (sheet 2 row 391) */
+bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action, FT_COMMAND cmd); /* release 0x2e6880, new (seal_unit.cpp); guess: the name (sheet 2 row 390) */
+bool CanDeploy(CZKit *kit, EQUIP_ITEM item, CNodeAction *action); /* seal_command.cpp 0x282c10 */
+class CSealUnit;
+bool SetupActionCommand(CZSealBody *source, CSealUnit *unit, CNodeAction *action, CAiSBreach *breach); /* release 0x2e6620, new (seal_unit.cpp); guess: the name (sheet 2 row 389) */
 CZBodyPart * BodyWepPart(CZSealBody *, SEAL_ITEM); /* seal_cfg.cpp 0x280e30 */
 namespace zdb { class CLightMap; }
 
@@ -935,7 +942,7 @@ public:
 
 	/* corrected on the way: a port-only SEAL_STANCE m_stance stood here (no DWARF member, no
 	 * reader); +0x17c is the release's new byte below and m_TriggerCount in both executables */
-	u8 m_deathHitCount; /* release: new member at +0x17c; PreTick counts the hits a dead seal takes (0x25be80 (release)), WeaponHitAnim plays no more death anims from 30 on (0x29cd74 (release)); the ctor zeroes it (0x25eb08 (release)). guess: the name */
+	u8 m_deathHitCount; /* release: new member at +0x17c; PreTick counts the hits a dead seal takes (0x25be80 (release)), WeaponHitAnim returns at once for a remote seal while it is below 30, so a remote seal's hits play only from 30 on (0x29cd6c .. 0x29cd7c (release); corrected by zSeal part D, it read the test backwards); the ctor zeroes it (0x25eb08 (release)). guess: the name */
 	u8 m_TriggerCount; /* DWARF uchar: rounds fired (CZSealState sends / applies the count); release: moved from +0x17c to +0x17d (SaveFireMessage 0x2062e8, UpdateLocalSeal 0x2071bc (release)) */
 	s32 m_RemoteRoundCount;
 	f32 m_RemoteFireElevation;
@@ -1300,6 +1307,8 @@ public:
 	void ProcessQueuedAltitude(); /* 0x2ad0e0 (release), seal_env.cpp; the user's name, row 159 */
 	void QueueAltitudeCheck(); /* 0x2ad2d0 (release), seal_env.cpp; the user's name, row 161 */
 	static void FreeAltitudeBatch(); /* 0x2b1750 (release), seal_env.cpp; the user's name, row 164 */
+	bool CanUsePickup(); /* 0x2a5800 (release); the user's name, row 155 */
+	void ApplyFall(zdb::IntersectStruct *, float *, bool); /* 0x2abe70 (release); the user's name, row 158 */
 	/* the release's new members of seal_body.cpp (zSeal part B); names: the user's decisions */
 	void ResetGear(); /* 0x279bc0 (release); row 135 */
 	CZBodyAnimBlend * AlignToRestrainBuddy(CZSealBody *); /* 0x27a420 (release); row 136 */
@@ -1479,13 +1488,13 @@ public:
 	zdb::IntersectStruct * SealGetIntersect(const CPnt3D *, const CPnt3D *);
 	zdb::IntersectStruct * SealProcessAltitude(zdb::DiIntersect *, const CPnt3D *, float);
 	float GetTerrainMotionFactor();
-	void HandleWater(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *);
+	void HandleWater(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *, bool); /* release: a fourth argument (t0), whether the body was in water before the query (0x2b14e4 (release)) */
 	void HandleSmokeAndGas(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *);
 	zdb::IntersectStruct * SealGetAltitude(CPnt3D *, float);
 	bool CheckDIFwd1(float &, float &, float &); /* 0x2a1bb0: 1 when sliding along the hit */
 	bool CanTraverse(CDIType); /* 0x2a1850: v0 = 0/1 */
 	bool PlaceLaterally(CPnt3D *, CPnt3D *, CPnt3D *, bool); /* 0x2a15d0 returns 0/1 (placed; was void) */
-	void HomingTick();
+	float HomingTick(float *); /* release: the dot product out (NULL from Tick_0) and the step's horizontal length back (0x2aed50 (release)); was void () */
 	float ImpactFront(zdb::IntersectStruct *, CPnt3D *);
 	void AlignForClimb(bool, CPnt3D &, CPnt3D &, CPnt3D *);
 	CZBodyAnimBlend * PreClimbLadderDown();
@@ -1526,7 +1535,7 @@ public:
 	bool CanChangeItem(); /* 0x299360: 0/1 */
 	bool CanUseBodyCarry(CZSealBody *); /* 0x299170: PerformProximityActions tests v0 */
 	void AimWeapon();
-	CZBodyAnimBlend * Reload();
+	bool Reload(); /* release: returns 0/1 (0x2a58c0 (release)); was the pushed blend */
 	bool CanFire(); /* 0x298ad0: 0/1 */
 	bool IsThrowing(bool); /* 0x298a10: 0/1 */
 	bool IsReloading(); /* 0x298930: 0/1 */
@@ -1698,6 +1707,7 @@ public:
 	u8 m_follower_is_pointing; /* +0x98 */
 	s32 m_point_ticks; /* +0x9c */
 	CValve* m_radio_channel_valve; /* +0xa0 */
+	u32 m_radio_channel; /* release: new member at +0xa4 (the class is 168 bytes: new(168) in Create, CreateSinglePlayerUnits, CreateMultiPlayerUnits); the voice channel IssueCommand's CMD_RADIO_CHANNEL_* last set (0..5), passed to CZNetVoice::Channel on a repeat (0x2e2f28, 0x2e2f64 (release)); zeroed where the unit's valve is made (Create 0x2ead4c, 0x2e75e0, 0x2e8820 (release)). guess: the name */
 	/* port: inline helpers for the MSL list reads the ELF inlines (front() of an empty list
 	 * reads the list head there) */
 	FT_COMMAND FrontCommand() const { return m_commands.empty() ? CMD_UNKNOWN : m_commands.front(); }
@@ -1735,12 +1745,16 @@ public:
 	CZSealBody * GetLeader() const;
 	CZSealBody * GetTail();
 	void Tick(float, void *);
-	unsigned int GetAwareCounter() const;
 	void UpdatePointOutState();
 	void ResetPointOutState();
 	bool GetMyPointOutTurnDir(CZSealBody *, CPnt3D **);
 	bool GetMyPointOutAnimStart(CZSealBody *);
 	bool CheckPathProximity(const CAiPath &, int, float) const; /* returns 0/1 */
+	bool IsTargetSeenByOther(CEntity *self, CEntity *target); /* release 0x2e0c10, new; guess: the name (sheet 2 row 460) */
+	void PlayUnitResponse(CHARACTER_SOUND sound); /* release 0x2e5150, new; guess: the name (sheet 2 row 388) */
+	CZSealBody * CanExtractEscortee(CZSealBody *seal); /* release 0x2ea6e0, new; name: the user's decision, row 171 */
+	float GetMaxDistSq(const CPnt3D *point, int depth); /* release 0x2e0a80, new; guess: the name (sheet row 229) */
+	float GetCenter(CPnt3D *out, int depth); /* release 0x2e0880, new; guess: the name (sheet row 228) */
 	static unsigned char m_created_units_test;
 	static std::list<CSealUnit*> m_list; /* 0x5097b0, MSL list (was int[3]); TickAll walks it */
 	/* @socom-skeleton end 9CSealUnit */
@@ -1767,7 +1781,8 @@ public:
 
 	MENU_STATE GetMenuState();
 	void SetMenuState(MENU_STATE state);
-	
+	bool MenuStateIs(MENU_STATE state); /* release 0x28f120, new (seal_ctrl.cpp); guess: the name (sheet row 225) */
+
 	void StopRumbler();
 	
 	/* [0] walk, [1] crawl: 8-byte ELF objects; CharacterDynamics::Load writes +0 and +4 (Ghidra 0x28b000) */
@@ -1804,9 +1819,10 @@ public:
 
 	u32 m_ai_net_state;
 	u32 m_padid;
-	TRIGGER m_trigger;
+	TRIGGER m_trigger; /* +0xec (a byte): CZSealBody::CanChangeItem (0x2a5e50 (release)) tests it against 1 */
 	f32 m_trigger_power;
-	s32 m_throwwait;
+	f32 m_actionPressure; /* release: new member at +0xf4; PreTick eases it toward the Action button's pressure (CCtrlrConfigs::GetBtnPressure(Action)), rising at 3 / s, falling at 1.5 / s (0x291308 .. 0x291398 (release)); OnActionButton passes it to CanUseAction (0x28fcd0 (release)); the ctor zeroes it (0x294170 (release)). guess: the name */
+	s32 m_throwwait; /* release: moved; +0xf8 (was +0xf4); the members below up to m_aimYaw are 4 bytes further */
 	f32 m_buttonreading[10];
 	s32 m_firstreading;
 	s32 m_lastreading;
@@ -1816,7 +1832,7 @@ public:
 	f32 m_aimPitch;
 	f32 m_aimYaw;
 	f32 m_pitchStick; /* release: new member at +0x13c; ThrottlesPreTick stores the dilated pitch stick (0x2926a8 (release)), the ctor zeroes it (0x29420c (release)); CZSealBody::Tick raises the adrenaline by 0.05 x its size (0x25ba14 (release)). guess: the name. Added by zSeal part A for Tick only; CSealCtrl's other changes are the seal_control.cpp part's */
-	f32 m_highrumbletime;
+	f32 m_highrumbletime; /* release: moved; +0x140 (was +0x138); the members from here to m_remote_goal_pos are 8 bytes further (m_remote_goal_quat, 16-aligned at +0x210, and the rest keep their offsets) */
 	f32 m_rumbletime;
 	f32 m_rumblestr;
 
@@ -1848,9 +1864,9 @@ public:
 	u32 m_mpbomb_bTimerEngaged : 1;
 	u32 m_has_respawned : 1;
 	u32 m_do_aimap_collide : 1;
-	u32 m_no_aimap_collide : 1; /* release: new member, bit 16 of the flag word (+0x172 bit 0 (release)); CZSealBody::PostComputeNextPosition skips the AI map repel when it is set (0x255670 (release)). guess: the name; added by zSeal part A for that read only */
-	u32 m_ai_no_wallstop : 1; /* release: new member, bit 17 of the flag word (+0x172 bit 1 (release)); CSealCtrlAi::InitAiBrain sets it (0x274aec (release)), GetDefaultRouteType clears it (0x26978c (release)), the CSealCtrl constructor clears it (0x294068 .. 0x294074 (release), mask -3; seal_control.cpp's part), CZSealBody::DoWallStop lets an AI stop at walls only while it is clear (0x27fea0 (release)). guess: the name; added by zSeal part B for that read only */
-	u32 m_unused : 14; /* release: was 16 bits */
+	u32 m_no_aimap_collide : 1; /* release: new member, bit 16 of the flag word (+0x172 bit 0 (release)); CZSealBody::PostComputeNextPosition skips the AI map repel when it is set (0x255670 (release)); the CSealCtrl constructor SETS it (0x294050 .. 0x294060 (release)), CZSealBody::UpdateAiMapLoc clears / sets it (0x2b34a8, 0x2b3548 (release)), CAiSPathRecover::Tick reads it (0x2fb4ac (release)). guess: the name */
+	u32 m_ai_no_wallstop : 1; /* release: new member, bit 17 of the flag word (+0x172 bit 1 (release)); CSealCtrlAi::InitAiBrain sets it (0x274aec (release)), GetDefaultRouteType clears it (0x26978c (release)), the CSealCtrl constructor clears it (0x294068 .. 0x294074 (release), mask -3), CZSealBody::DoWallStop lets an AI stop at walls only while it is clear (0x27fea0 (release)). guess: the name; added by zSeal part B for that read only */
+	u32 m_unused : 14; /* release: was 16 bits; the word moved to +0x170 (was +0x168); no access to bits 18..31 in the release (bit tests and stores of every function) */
 
 	CPnt3D m_goal_dir;
 	CPnt3D m_goal_pos;
@@ -1865,8 +1881,8 @@ public:
 	f32 m_speed;
 
 	f32 m_event_time[15];
-	CPnt3D m_remote_goal_pos;
-	CQuat m_remote_goal_quat;
+	CPnt3D m_remote_goal_pos; /* release: +0x204 (was +0x1fc), the last member 8 bytes further */
+	CQuat m_remote_goal_quat; /* +0x210 in both (16-aligned: the release fills the prototype's padding) */
 
 	PLAYER_CAM_STATE m_camState;
 	MENU_STATE m_menustate;
@@ -1884,7 +1900,7 @@ public:
 	virtual bool Tick(float); /* 0x2872e0: li v0,1 */
 	virtual void PostMortemPreTick(float);
 	virtual void OnDeath();
-	virtual void PlayAiSound(CHARACTER_SOUND);
+	virtual void PlayAiSound(CHARACTER_SOUND, bool event = false); /* release: a second argument (a2), unread here; CSealCtrlAi's override makes an AI event at the seal when it is set (0x268094 (release)); the callers seen pass 0 (OnDeath, OnSetHealth). guess: the name */
 	virtual CSealCtrlAi * GetSealCtrlAi() { return NULL; } /* ELF 0x1fd560: move v0,zero */
 	virtual void PostTick(float);
 	virtual void Initalize();
@@ -1941,8 +1957,8 @@ public:
 	void TickVictims();
 	void TickPickups(float);
 	void SampleActionAvailable();
-	float GetThrowAverage();
 	void TriggerPowerReset();
+	void ClearPadButtons(); /* release 0x28faa0, new; name: the user's decision, row 149 */
 	void SetCameraZoom(float, float);
 	bool UpdateHudWeapon();
 	float GetZoomLevel();
@@ -1955,7 +1971,6 @@ public:
 	bool UpdateAiVisMap(); /* 0x283e60: UpdateDynamicVisMap's answer, 0 without a vis map */
 	void SetViewRange(float);
 	void TickMPBomb(float);
-	void InitMPBomb();
 	void MPBomb_TimerAvailable(bool);
 	bool _GetTargetPerception(CTarget &); /* 0x2b2ca0 returns 0/1: the target is in range and in the view cone (a sight line is requested) */
 	void SensorPreTick(float);
@@ -2068,7 +2083,9 @@ public:
 	u32 m_nosnooze : 1; /* bit 10 (0x1fd4a8) */
 	u32 m_weapon_ready : 1;
 	u32 m_do_corpse : 1;
-	u32 m_unused : 19;
+	u32 m_unknown_13 : 2; /* release: bits 13-14 kept unknown (part E's functions do not use them); they place m_deep_sleeper */
+	u32 m_deep_sleeper : 1; /* release: new member; bit 15 (+0x281 bit 7): ai::PARAM "deepsleeper" (14) sets and compares it (CTParam::Tick 0x2ca0cc, 0x2ca6e0 (release)). guess: the name */
+	u32 m_unused : 16;
 	u8 m_handle; /* +0x284 SEAL_HANDLE */
 	s8 m_stance; /* +0x285 SEAL_STANCE (DWARF: NONE -1, STAND 0, CROUCH 1, PRONE 2, IDLE 3) */
 	s8 m_stance_goal;
@@ -2132,7 +2149,7 @@ public:
 	virtual void PostMortemPreTick(float);
 	virtual void OnDeath();
 	virtual void SetThrottle(unsigned int, float);
-	virtual void PlayAiSound(CHARACTER_SOUND);
+	virtual void PlayAiSound(CHARACTER_SOUND, bool event = false); /* release: the second argument (CSealCtrl's virtual, part E); this override's use of it (an AI event at the seal, 0x268094 .. 0x2680f4 (release)) is seal_ai.cpp's to write */
 	virtual bool AllowCommand(CZSealBody *, FT_COMMAND, void *); /* port: an override returns its base's type */
 	virtual bool IsPlayer() const { return false; } /* port: base CSealCtrl::IsPlayer returns bool (DWARF fund_type 3); ELF 0x26c850: move v0,zero */
 	virtual bool IsAi() const { return true; } /* ELF 0x26c860: li v0,1 */

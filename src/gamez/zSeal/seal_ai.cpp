@@ -4976,7 +4976,7 @@ void CSealCtrlAi::ConfirmAiState(CAiState *state, bool yes)
 }
 
 /* @socom-skeleton stub PlayAiSound__11CSealCtrlAiF15CHARACTER_SOUND */
-void CSealCtrlAi::PlayAiSound(CHARACTER_SOUND sound)
+void CSealCtrlAi::PlayAiSound(CHARACTER_SOUND sound, bool)
 {
 	/* 0x25fc90: the character's sound for that line, at the seal (a SEAL's: unplaced) */
 	CCharacterType *ct = static_cast<CZSealBody *>(m_entity)->GetCharacter();

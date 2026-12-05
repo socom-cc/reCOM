@@ -149,7 +149,7 @@ void CZHudMissionCams::HudTick(CPad *pad, float dT)
 }
 
 /* @socom-skeleton stub CleanupCamera__16CZHudMissionCamsFP4CPad */
-/* release 0x405680: deviating; the pad is no longer flushed here: the player's controller clears its pad buttons instead (CSealCtrl::ClearPadButtons, name: the user's decision, row 149; zSeal's new 0x28faa0 (release): the call waits); the heartbeat flag's bit moved (zSeal's CZKit); members moved */
+/* release 0x405680: deviating; the pad is no longer flushed here: the player's controller clears its pad buttons instead (CSealCtrl::ClearPadButtons, name: the user's decision, row 149; zSeal's new 0x28faa0 (release)); the heartbeat flag's bit moved (zSeal's CZKit); members moved */
 void CZHudMissionCams::CleanupCamera(CPad *pad)
 {
 	/* 0x403d10 (HudTick, once the camera's animation has ended): texts off, the camera's
@@ -205,13 +205,13 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 	if (kit != NULL)
 		kit->m_heartbeat_enabled = 1;
 
-	/* release: `CZSealBody* player = ftsGetPlayer(); if (player != NULL && player->m_control
-	   != NULL) player->m_control->ClearPadButtons();` (0x405824 (release)): the pad of the
-	   player's controller flushed and CROSS, SQUARE, TRIANGLE, CIRCLE set up. zSeal has not
-	   written ClearPadButtons yet: the call waits; meanwhile the caller's pad is flushed as the
-	   prototype did */
-	if (pad != NULL)
-		pad->Flush();
+	/* the release (0x405824 (release)): the pad of the player's controller flushed and CROSS,
+	   SQUARE, TRIANGLE, CIRCLE set up (CSealCtrl::ClearPadButtons); the pad argument is no
+	   longer used here */
+	CZSealBody* player = ftsGetPlayer();
+
+	if (player != NULL && player->m_control != NULL)
+		static_cast<CSealCtrl*>(player->m_control)->ClearPadButtons();
 
 	m_currentcam = NULL;
 	theGame.m_coreState.m_skip_swap = 1;

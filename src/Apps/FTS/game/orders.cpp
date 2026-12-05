@@ -2043,10 +2043,10 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 					unit = CSealUnit::GetUnitByTeam((u32)team_table[t].team);
 				}
 
-				/* 0x1760b8 (release): the unit answers, CHARACTER_SOUND 54 (CHRSND_NO):
-				 * CSealUnit::PlayUnitResponse (0x2e5150 (release), new, zSeal, not written
-				 * yet) is left out until zSeal provides it */
-				(void)unit;
+				/* 0x1760b8 (release): the unit answers, CHARACTER_SOUND 54 (CHRSND_NO),
+				 * through CSealUnit::PlayUnitResponse (0x2e5150 (release), zSeal) */
+				if (unit != NULL)
+					unit->PlayUnitResponse((CHARACTER_SOUND)54);
 			}
 
 			if (m_list.IsOn())

@@ -23,6 +23,7 @@
 #include "gamez/zFTS/zfts.h" /* CZBombState (TickMPBomb) */
 
 /* @socom-skeleton body StopRumbler__9CSealCtrlFv */
+/* release 0x28f8e0: deviating; source unchanged; the rumble members 8 bytes further (+0x140 ..) */
 void CSealCtrl::StopRumbler()
 {
     CPad* pad;
@@ -51,6 +52,7 @@ void CSealCtrl::StopRumbler()
 }
 
 /* @socom-skeleton stub TickRumbler__9CSealCtrlFf */
+/* release 0x28f820: deviating; source unchanged; the rumble members 8 bytes further; the float-to-int conversions inline (cvt.w.s, was fptosi: compiler) */
 void CSealCtrl::TickRumbler(float dT)
 {
 	/* 0x284180: the controller pad's actuators: the small motor at the rumble strength while
@@ -83,6 +85,7 @@ void CSealCtrl::TickRumbler(float dT)
 }
 
 /* @socom-skeleton stub GetThrottleFromSpeed__9CSealCtrlFfi */
+/* release 0x28f770: deviating; source unchanged; CZSealBody's m_movespeedmod at the release's offset */
 float CSealCtrl::GetThrottleFromSpeed(float speed, int axis)
 {
 	/* 0x2840d0: the throttle that gives a speed (GetSpeedFromThrottle's inverse): forward (0)
@@ -112,6 +115,7 @@ float CSealCtrl::GetThrottleFromSpeed(float speed, int axis)
 }
 
 /* @socom-skeleton stub GetSpeedFromThrottle__9CSealCtrlFfi */
+/* release 0x28f6c0: deviating; source unchanged; CZSealBody's m_movespeedmod at the release's offset */
 float CSealCtrl::GetSpeedFromThrottle(float throttle, int axis)
 {
 	/* 0x284020: the speed a throttle gives: forward (0) and strafe (1) scale the seal's
@@ -140,27 +144,20 @@ float CSealCtrl::GetSpeedFromThrottle(float throttle, int axis)
 }
 
 /* @socom-skeleton stub PostMortemPreTick__9CSealCtrlFf */
+/* release 0x28f600: deviating; no talk block for a dead network player, no SELECT+X respawn request */
 void CSealCtrl::PostMortemPreTick(float dT)
 {
 	/* 0x283f20 (CZSealBody::PreTick while dead; ELF returns 1): the pad still drives the
 	 * throttles (the death camera's rotate stick), right / left (rising, outside the
-	 * weapon menu) ask to move the spectator camera on / back; single player: SELECT+X asks
-	 * for a respawn (CZSealBody::PostMortemPreTick). ELF: the pad is not NULL-tested. */
+	 * weapon menu) ask to move the spectator camera on / back. The prototype then blocked a
+	 * dead network player's talk (theVoice) and, in single player, let SELECT+X ask for a
+	 * respawn; the release has neither (0x28f6a0 (release)). ELF: the pad is not NULL-tested. */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
 	CPad *pad = m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
 	ThrottlesPreTick(pad, dT);
 	MENU_STATE menu = m_menustate;
 	seal->m_advance_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_RIGHT)] == KEY_RISING && menu != stateWeaponSel;
 	seal->m_retreat_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_LEFT)] == KEY_RISING && menu != stateWeaponSel;
-
-	if (theNetwork.m_bNetwork)
-	{
-		theVoice.m_block_talk = true; /* 0x283fd0: a dead network player cannot talk */
-	}
-	else if (pad->GetTwoButtons(PAD_BUTTON::PAD_SELECT, PAD_BUTTON::PAD_CROSS))
-	{
-		seal->m_needs_respawn = true;
-	}
 }
 
 /* @socom-skeleton stub UpdateAiVisMap__9CSealCtrlFv */
@@ -197,6 +194,7 @@ void CSealCtrl::SetViewRange(float range)
 }
 
 /* @socom-skeleton stub PerturbAimVector__9CSealCtrlFP6CPnt3D */
+/* release 0x28f2e0: deviating; source unchanged; CZSealBody's m_accuracy at the release's offset */
 void CSealCtrl::PerturbAimVector(CPnt3D *dir)
 {
 	/* 0x283c00 (HandleFireWeapon): the shot direction spread by the body's accuracy: its
@@ -223,6 +221,7 @@ void CSealCtrl::PerturbAimVector(CPnt3D *dir)
 }
 
 /* @socom-skeleton stub TickMPBomb__9CSealCtrlFf */
+/* release 0x28f160: deviating; no search for the dropped bomb's node (GetClosestNode); the timer runs on the reticle's action node or the last reticle node; the site test is CanPerformAction (was CanPlaceBomb and the kit's bomb) */
 void CSealCtrl::TickMPBomb(float dT)
 {
 	/* 0x2838f0 (PostTick-side, network: the action button held on the MP bomb): while a bomb
@@ -230,12 +229,12 @@ void CSealCtrl::TickMPBomb(float dT)
 	 * else, the node of the last reticle hit (m_last_reticule.m_node, seal +828 in the
 	 * release: 0x28f1a4..0x28f1dc (release)); the prototype instead searched the dropped MP
 	 * bomb's node within 20 in front of the body (GetClosestNode, removed in the release) and
-	 * made it the defusal node, which TickPickups now sets. zSeal owes the mark (this compile
-	 * edit follows 0x28f160 (release) and has none). When it runs out: at the defusal node with
-	 * the bomb placed (state 3) the defuse is attempted (bomb pickup timer 1) and the defusal
-	 * node cleared; else at an MP bomb site the body may use (CanPerformAction, inlined) the bomb
-	 * is placed unless already placed (the action runs, HandlePlacingExlosive(154, 1, 0.2)) and
-	 * the timer is disengaged. The engaged node is cleared then. */
+	 * made it the defusal node, which TickPickups now sets. When it runs out: at the defusal
+	 * node with the bomb placed (state 3) the defuse is attempted (bomb pickup timer 1) and the
+	 * defusal node cleared; else at an MP bomb site the body may use (CanPerformAction, called
+	 * at 0x28f238 (release)) the bomb is placed unless already placed (the action runs,
+	 * HandlePlacingExlosive(154, 1, 0.2)) and the timer is disengaged. The engaged node is
+	 * cleared then. */
 	if (m_mpbomb_node == NULL)
 		return;
 
@@ -275,36 +274,23 @@ void CSealCtrl::TickMPBomb(float dT)
 }
 
 /* @socom-skeleton stub InitMPBomb__9CSealCtrlFv */
-void CSealCtrl::InitMPBomb()
-{
-	/* 0x283750 (the action button pressed, network): with a defusal node in front, it is the
-	 * engaged node (5 s, timer engaged); else at an MP bomb site the body may use
-	 * (CanPerformAction, inlined) the last reticle node is */
-	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	CNodeAction *action = seal->GetReticuleAction(true);
-
-	if (m_bomb_defusal_node != NULL)
-	{
-		m_mpbomb_node = m_bomb_defusal_node;
-		m_mpbomb_timer = 5.0f;
-		m_mpbomb_bTimerEngaged = 1;
-		return;
-	}
-
-	if (action == NULL)
-		return;
-
-	if (CanPerformAction(action) && action->m_type == CNodeAction::ACT_MPBOMB)
-	{
-		m_mpbomb_node = seal->m_last_reticule.m_node;
-		m_mpbomb_timer = 5.0f;
-		m_mpbomb_bTimerEngaged = 1;
-	}
-}
+/* release: removed; inlined into CSealCtrl::PreTick (0x2915c0 .. 0x291654 (release)), which now engages the bomb timer itself */
 
 /* @socom-skeleton stub MPBomb_TimerAvailable__9CSealCtrlFb */
+/* release 0x28f140: deviating; source unchanged; the flag word at +0x170 (was +0x168) */
 void CSealCtrl::MPBomb_TimerAvailable(bool available)
 {
 	/* 0x283730 */
 	m_mpbomb_bTimerAvailable = available ? 1 : 0;
+}
+
+/* release 0x28f120: new; guess: the name (sheet row 225, MenuStateIs); the file is a guess too:
+ * it lies between seal_command.cpp (AllowCommandFOLLOW 0x28ed80 (release)) and this file's
+ * lowest function MPBomb_TimerAvailable 0x28f140 (release), so it is either this file's last
+ * function or seal_command.cpp's first; placed with the other small CSealCtrl helpers */
+bool CSealCtrl::MenuStateIs(MENU_STATE state)
+{
+	/* 0x28f120 (release): the menu-state byte (+0x221) against the argument's low byte;
+	 * callers CMission::Tick and 0x1f9210 (release) on the player's controller */
+	return (u8)state == (u8)m_menustate;
 }
