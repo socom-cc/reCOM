@@ -4692,10 +4692,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2b37b0	16	exact	0x2a4d20	16	OnWeaponHit__7CSealExFPQ23zdb5CNodePQ23zdb15IntersectStructP12CZProjectile	authored	-	src/gamez/zSeal/seal_ex.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2b37c0	148	deviating	0x2a4d30	148	TurnSetup__10CZSealBodyFi	authored	-	src/gamez/zSeal/seal_ik.cpp	0.838	1.000	1.000	+0	call-deviating	imm-only	-
 0x2b3860	404	exact	0x2a4dd0	404	FootInSpace__10CZSealBodyFP10CZBodyAnimP6CPnt3DP6CPnt3Dffb	authored	-	src/gamez/zSeal/seal_ik.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x2b3a00	24	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
-0x2b3a20	44	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
-0x2b3a50	48	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
-0x2b3a80	12	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
+0x2b3a00	24	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x2b3a20	44	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x2b3a50	48	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x2b3a80	12	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
 0x2b3a90	76	deviating	0x2a4f70	36	ResetScreenOffsetXY__5CZKitFv	authored	-	src/gamez/zSeal/seal_kit.cpp	0.286	0.500	0.500	+40	call-deviating	call-and-slot	-
 0x2b3ae0	16	deviating	0x2a4fa0	16	IncrScreenOffsetY__5CZKitFf	authored	-	src/gamez/zSeal/seal_kit.cpp	0.500	1.000	1.000	+0	call-deviating	imm-only	-
 0x2b3af0	8	deviating	0x2a4fb0	8	ScreenOffsetY__5CZKitFv	authored	-	src/gamez/zSeal/seal_kit.cpp	0.500	1.000	1.000	+0	call-deviating	imm-only	-
@@ -4815,7 +4815,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2bf230	140	deviating	0x2af580	140	GetCurItemEnum__5CZKitCFv	authored	-	src/gamez/zSeal/seal_kit.cpp	0.857	1.000	1.000	+0	call-deviating	imm-only	-
 0x2bf2c0	1036	deviating	0x2af610	884	SetCurItemEnum__5CZKitF10EQUIP_ITEM	authored	-	src/gamez/zSeal/seal_kit.cpp	0.604	0.846	0.917	+152	call-deviating	-	-
 0x2bf6d0	332	deviating	0x2af990	320	SetCurItemState__5CZKitFUi	authored	-	src/gamez/zSeal/seal_kit.cpp	0.724	0.908	0.969	+12	call-deviating	-	-
-0x2bf820	8	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
+0x2bf820	8	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zSeal
 0x2bf830	200	deviating	0x2afad0	200	sealSaveFireModes__Fv	authored	-	src/gamez/zSeal/seal_kit.cpp	0.900	1.000	1.000	+0	call-deviating	imm-only	-
 0x2bf900	20	exact	0x2afba0	20	__ct__Q222@unnamed@seal_kit_cpp@18CSavedFireModeInfoFv	authored	-	src/gamez/zSeal/seal_kit.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2bf920	488	deviating	0x2afbc0	384	PerturbAimVector__11CSealCtrlAiFP6CPnt3D	authored	-	src/gamez/zSeal/seal_sensors.cpp	0.624	0.761	0.780	+104	vtable-slot	-	-

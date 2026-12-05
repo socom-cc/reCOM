@@ -149,6 +149,7 @@ CZBodyPart * BodyWepPart(CZSealBody *body, SEAL_ITEM item)
 }
 
 /* @socom-skeleton stub GpAnim__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM */
+/* release 0x28c5f0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 CZBodyAnim * CZSealBody::GpAnim(CZBodyAnim *anim, SEAL_ITEM item)
 {
 	/* 0x280d80: the pistol variant of the anim (by the anim groups) with the pistol; the anim
@@ -172,6 +173,7 @@ CZBodyAnim * CZSealBody::GpAnim(CZBodyAnim *anim, SEAL_ITEM item)
 }
 
 /* @socom-skeleton stub FirePosAnim__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM */
+/* release 0x28c530: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 CZBodyAnim * CZSealBody::FirePosAnim(CZBodyAnim *anim, SEAL_ITEM item)
 {
 	/* 0x280cc0: the anim's fire-position variant for the item (NULL when it has none) */
@@ -198,6 +200,7 @@ SEAL_ITEM CZSealBody::BaseFirePose()
 }
 
 /* @socom-skeleton stub BaseAnim__10CZSealBodyF8AnimType */
+/* release 0x28c490: deviating; source unchanged; m_animset and m_item at the release's offsets (+0x464, +0xe88) */
 CZBodyAnim * CZSealBody::BaseAnim(AnimType type)
 {
 	/* 0x280c20: the anim of that type, as played with the current item */
@@ -210,6 +213,7 @@ CZBodyAnim * CZSealBody::BaseAnim(AnimType type)
 }
 
 /* @socom-skeleton stub BaseAnim_0__10CZSealBodyF8AnimType9SEAL_ITEM */
+/* release 0x28c420: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 CZBodyAnim * CZSealBody::BaseAnim_0(AnimType type, SEAL_ITEM item)
 {
 	/* 0x280bb0: the anim of that type, as played with item */
@@ -222,6 +226,7 @@ CZBodyAnim * CZSealBody::BaseAnim_0(AnimType type, SEAL_ITEM item)
 }
 
 /* @socom-skeleton stub BaseAnim_0__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM */
+/* release 0x28bd70: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 CZBodyAnim * CZSealBody::BaseAnim_0(CZBodyAnim *anim, SEAL_ITEM item)
 {
 	/* 0x280500: the anim's variant for the item (anim itself when there is none). Another
@@ -279,6 +284,7 @@ CZBodyAnim * CZSealBody::BaseAnim_0(CZBodyAnim *anim, SEAL_ITEM item)
 }
 
 /* @socom-skeleton stub ReadMotionRdr__10CZSealBodyFv */
+/* release 0x28a610: deviating; BodyAddAnim takes the archive index -1 (load by name); the script's ready flag is a byte at +0x4 (zAnim's CZSIScriptCommon); members at the release's offsets */
 /* The value of an optional motion.rdr tag (inlined per tag in ReadMotionRdr 0x27eda0):
  * missing -> absent, present without a value -> empty, else its first value.
  * port: no symbol; name guessed. */
@@ -515,6 +521,7 @@ bool CZSealBody::ReadMotionRdr()
 }
 
 /* @socom-skeleton stub AnimSetup__10CZSealBodyFv */
+/* release 0x28a330: deviating; BodyAddAnim takes the template script's archive index (+0xe, 0x28a478 (release)); members at the release's offsets */
 bool CZSealBody::AnimSetup()
 {
 	/* 0x27eac0: the first seal reads motion.rdr; the others copy the template's anims (by
@@ -590,6 +597,7 @@ bool CZSealBody::AnimSetup()
 }
 
 /* @socom-skeleton stub GetAnimByType__10CZSealBodyF8AnimType */
+/* release 0x28a2f0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 CZBodyAnim * CZSealBody::GetAnimByType(AnimType type)
 {
 	/* 0x27ea80 */
@@ -615,6 +623,7 @@ void CZSealBody::BindAnimSet(const char *name)
 }
 
 /* @socom-skeleton stub BindAnimSet__10CZSealBodyFP7AnimSet */
+/* release 0x28a020: deviating; source unchanged; m_animset and m_carry at the release's offsets (+0x464, +0xdcc) */
 void CZSealBody::BindAnimSet(AnimSet *set)
 {
 	/* 0x27e7b0: a new set re-types the body anims (the old set's types are cleared), then
@@ -687,6 +696,7 @@ void CZSealBody::BindAnimSet(AnimSet *set)
 }
 
 /* @socom-skeleton stub RefPoint__10CZSealBodyFP10CZBodyAnimP6CPnt3D */
+/* release 0x289f80: deviating; source unchanged; m_refpoints at +0xe90 (was +0xe60) */
 bool CZSealBody::RefPoint(CZBodyAnim *anim, CPnt3D *out)
 {
 	/* 0x27e710: the anim's reference point from the motion reader (zero and 0 when it has
@@ -709,6 +719,7 @@ bool CZSealBody::RefPoint(CZBodyAnim *anim, CPnt3D *out)
 }
 
 /* @socom-skeleton stub RefPointY__10CZSealBodyF8AnimType */
+/* release 0x289ef0: deviating; source unchanged; m_animset and m_refpoints at the release's offsets */
 float CZSealBody::RefPointY(AnimType type)
 {
 	/* 0x27e680: the height of the type's anim reference point (0 without one; without an
@@ -728,6 +739,7 @@ float CZSealBody::RefPointY(AnimType type)
 }
 
 /* @socom-skeleton stub MixAnims__10CZSealBodyFP15CActiveAnimListP10CBlendableffb */
+/* release 0x289a20: deviating; an anim's speed range holds its lower end (t0 <= target, was t0 < target); m_animset at +0x464 */
 int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, float wt, bool)
 {
 	/* 0x27e1b0: of the set's anims (up to 4, ordered by speed range) the ones whose
@@ -777,7 +789,7 @@ int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, fl
 			highest = anim;
 		}
 
-		if (t0 < target && target <= t1)
+		if (t0 <= target && target <= t1) /* the release's range is closed below (c.le.s, 0x289ba0 (release); was t0 < target) */
 		{
 			ACTIVE_ANIM *active = m_blends->Top()->FindAnim(anim);
 
@@ -858,6 +870,7 @@ int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, fl
 }
 
 /* @socom-skeleton stub SetMaxMotion__10CZSealBodyFv */
+/* release 0x289880: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 void CZSealBody::SetMaxMotion()
 {
 	/* 0x27e010: the set's movement maxima, then prone crawl/strafe and ladder speeds from
@@ -887,6 +900,7 @@ void CZSealBody::SetMaxMotion()
 }
 
 /* @socom-skeleton body GetMaxZMotion__10CZSealBodyFRfRf */
+/* release 0x2897e0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 void CZSealBody::GetMaxZMotion(f32& fwd, f32& back)
 {
 	/* 0x27df70: as GetMaxXMotion, on the body's current state (lb +0x11d; was m_desiredState),
@@ -921,6 +935,7 @@ void CZSealBody::GetMaxZMotion(f32& fwd, f32& back)
 }
 
 /* @socom-skeleton stub GetMaxXMotion__10CZSealBodyFRfRf */
+/* release 0x289740: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
 void CZSealBody::GetMaxXMotion(float &left, float &right)
 {
 	/* 0x27ded0 (GetSpeedFromThrottle / GetThrottleFromSpeed, strafe): the anim set's largest

@@ -36,6 +36,7 @@ static unsigned char MultiplayerMsgStrings[28];
 CharacterDynamics theCharacterDynamics;
 
 /* @socom-skeleton body Load__17CharacterDynamicsFRC8CRdrFile */
+/* release 0x296140: deviating; compiler only; sqrtf inline (sqrt.s) in the three-axis loop, other register and stack allocation */
 void CharacterDynamics::Load(const CRdrFile &reader_ref)
 {
     _zrdr* reader = const_cast<CRdrFile *>(&reader_ref); /* port: the zrdr_find* calls take _zrdr * (Ghidra passes &param->super_zrdr) */

@@ -57,6 +57,7 @@ CSealAnim::~CSealAnim()
 }
 
 /* @socom-skeleton stub Animate__10CZSealBodyFv */
+/* release 0x2794a0: deviating; source unchanged; IsCurrentBlend inline (removed as a function); the flag word at +0xf87 */
 void CZSealBody::Animate()
 {
 	/* 0x26e300: the pose: every anim of the top blend and its overlays is pushed on the pose
@@ -417,7 +418,133 @@ int CSealAnim::AnimOverlay(float wt)
 	return m_stack->m_depth;
 }
 
+/* release 0x2780f0: new; name: the user's decision, row 134 */
+void CZSealBody::SmoothBlendWeights()
+{
+	/* the blend easing the prototype's Post did, out on its own and with a second weight
+	 * (m_poseBlendWt, eased over 0.4 s toward the saved part poses, BlendPartPoses): each
+	 * running weight counts down by the frame time (not below 0); the blend transition's
+	 * (m_interp1 of m_interp2) eases the parts from their snapshot (SmoothAnims at quadW),
+	 * the pose weight's blends the saved poses; when the weight that runs reaches 0 the root,
+	 * weapon and leg parts blend again */
+	bool done = false;
+	f32 w;
+
+	if (m_poseBlendWt <= 0.0f)
+	{
+		if (m_interp1 <= 0.0f)
+			return;
+
+		m_interp1 -= m_dT;
+
+		if (m_interp1 < 0.0f)
+			m_interp1 = 0.0f;
+
+		w = quadW(m_interp1 / m_interp2);
+
+		if (w == 0.0f)
+			done = true;
+		else
+			SmoothAnims(w);
+	}
+	else if (m_interp1 <= 0.0f)
+	{
+		m_poseBlendWt -= m_dT;
+
+		if (m_poseBlendWt < 0.0f)
+			m_poseBlendWt = 0.0f;
+
+		if (quadW(m_poseBlendWt / 0.400000006f /* 0x3ecccccd */) == 0.0f)
+			done = true;
+		else
+			BlendPartPoses();
+	}
+	else
+	{
+		m_interp1 -= m_dT;
+
+		if (m_interp1 < 0.0f)
+			m_interp1 = 0.0f;
+
+		m_poseBlendWt -= m_dT;
+
+		if (m_poseBlendWt < 0.0f)
+			m_poseBlendWt = 0.0f;
+
+		if (m_interp1 <= 0.0f)
+		{
+			if (quadW(m_poseBlendWt / 0.400000006f /* 0x3ecccccd */) == 0.0f)
+				done = true;
+			else
+				BlendPartPoses();
+		}
+		else
+		{
+			/* the release has two copies of this branch, by m_poseBlendWt <= 0 (0x2782d8 (release)) */
+			w = quadW(m_interp1 / m_interp2);
+
+			if (w == 0.0f)
+				done = true;
+			else
+				SmoothAnims(w);
+		}
+	}
+
+	if (done)
+	{
+		m_root->m_blendme = 1;
+		m_rifle->m_blendme = 1;
+		m_pistol->m_blendme = 1;
+		m_weapon->m_blendme = 1;
+		m_rthigh->m_blendme = 1;
+		m_lthigh->m_blendme = 1;
+		m_rcalf->m_blendme = 1;
+		m_lcalf->m_blendme = 1;
+		m_rfoot->m_blendme = 1;
+		m_lfoot->m_blendme = 1;
+	}
+}
+
+/* release 0x277ec0: new; guess: the name (sheet 2 row 366) */
+void CZSealBody::BlendPartPoses()
+{
+	/* each listed part's pose blends toward its saved one by m_poseBlendWt (CBody::BlendPose) */
+	CZBodyPart *parts[17] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
+		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
+
+	for (int i = 0; i < 17; i++)
+		BlendPose(parts[i]->m_id, m_poseBlendWt);
+
+	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
+
+	for (int i = 0; i < 4; i++)
+	{
+		if (m_body_parts[weapons[i]->m_id] != NULL)
+			BlendPose(weapons[i]->m_id, m_poseBlendWt);
+	}
+}
+
+/* release 0x277ce0: new; name: the user's decision, row 133 */
+void CZSealBody::SavePartPoses()
+{
+	/* each listed part's pose is saved (CBody::SavePose) for BlendPartPoses */
+	CZBodyPart *parts[17] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
+		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
+
+	for (int i = 0; i < 17; i++)
+		SavePose(parts[i]->m_id);
+
+	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
+
+	for (int i = 0; i < 4; i++)
+	{
+		if (m_body_parts[weapons[i]->m_id] != NULL)
+			SavePose(weapons[i]->m_id);
+	}
+}
+
 /* @socom-skeleton stub ConfigureWeaponAnim__10CZSealBodyFP10CZBodyAnim */
+/* release 0x2779d0: deviating; source unchanged; m_item at +0xe88 (was +0xe58) */
 void CZSealBody::ConfigureWeaponAnim(CZBodyAnim *anim)
 {
 	/* 0x26cf40: the held weapon (rifle or pistol) is animated either by its own part (the
@@ -459,6 +586,7 @@ void CZSealBody::ConfigureWeaponAnim(CZBodyAnim *anim)
 }
 
 /* @socom-skeleton stub SetVertical__10CZSealBodyFv */
+/* release 0x277610: deviating; source unchanged; IsCurrentBlend inline (removed as a function), GetPosW reads CEntity's cached m_posW (zEntity); members at the release's offsets */
 float CZSealBody::SetVertical()
 {
 	/* 0x26cb90: the next height. Without vertical anim motion: the altitude (a pending
@@ -530,6 +658,7 @@ float CZSealBody::SetVertical()
 }
 
 /* @socom-skeleton stub GetRootPos__10CZSealBodyFfR6CPnt3D */
+/* release 0x277570: deviating; source unchanged; the script's frame count is a byte at +0x5 (zAnim's CZSIScriptCommon); cvt.w.s inline for fptosi (compiler) */
 void CZSealBody::GetRootPos(float t, CPnt3D &pos)
 {
 	/* 0x26cae0: the top blend's representative anim's base part position at time t */
@@ -541,39 +670,15 @@ void CZSealBody::GetRootPos(float t, CPnt3D &pos)
 }
 
 /* @socom-skeleton stub Post__10CZSealBodyFv */
+/* release 0x277480: deviating; the blend easing moved to SmoothBlendWeights (0x2780f0 (release)); Post only snaps and places the part nodes */
 void CZSealBody::Post()
 {
 	/* 0x26c930: after the pose: while a blend transition runs (m_interp1 of m_interp2 left)
 	 * the parts ease from their snapshot (SmoothAnims at quadW of the remaining fraction;
 	 * at 0 the root and weapon parts blend again); without one the pose is snapshot. Then
 	 * every posed part's node takes its position and rotation. */
-	f32 w;
+	/* the release eases the blends in SmoothBlendWeights (0x2780f0 (release), Tick calls it) */
 	m_take_snapshot = true;
-
-	if (m_interp2 <= 0.0f || m_interp1 <= 0.0f)
-	{
-		w = 0.0f;
-	}
-	else
-	{
-		m_interp1 -= m_dT;
-
-		if (m_interp1 < 0.0f)
-			m_interp1 = 0.0f;
-
-		w = quadW(m_interp1 / m_interp2);
-
-		if (w == 0.0f)
-		{
-			m_root->m_blendme = 1;
-			m_rifle->m_blendme = 1;
-			m_pistol->m_blendme = 1;
-			m_weapon->m_blendme = 1;
-		}
-	}
-
-	if (!(w <= 0.0f)) /* c.le.s / bc1t (0x26ca04): a NaN weight smooths */
-		SmoothAnims(w);
 
 	if (m_interp1 <= 0.0f)
 		Snap();

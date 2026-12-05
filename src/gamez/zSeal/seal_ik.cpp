@@ -69,6 +69,7 @@ void CZSealBody::FootInSpace(CZBodyAnim *, CPnt3D *footL, CPnt3D *footR, float r
 }
 
 /* @socom-skeleton stub TurnSetup__10CZSealBodyFi */
+/* release 0x2b37c0: deviating; source unchanged; the foot members 48 bytes further (m_footL +0xea4, m_twist_back +0xeb0, m_footR +0xeb4, m_local_drot +0xec0) */
 void CZSealBody::TurnSetup(int)
 {
 	/* 0x2a4d30: the turn starts from the feet's current positions (mirrored anim: left) */

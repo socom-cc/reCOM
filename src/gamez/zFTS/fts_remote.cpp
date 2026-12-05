@@ -563,7 +563,7 @@ int DMENetInitPacketHandler(int, int, int, void *data)
 	   while the game is in play, the seal of the object index (+2) gets
 	   CZSealBody::DMENetInit(the short +0, the byte +3, the three signed bytes +4..+6 as a
 	   vector); 8 bytes. Its sender is not known. The receiver (0x287500 (release), zSeal's,
-	   the user's name row 147) is empty and not declared yet: the call waits for zSeal */
+	   the user's name row 147) is empty */
 	CZNetGame *netGame = theMission.m_pNetGame;
 
 	if (netGame != NULL && netGame->m_mp_major_game_state == CZNetGame::MP_MAJOR_INPLAY)
@@ -576,10 +576,7 @@ int DMENetInitPacketHandler(int, int, int, void *data)
 		CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(packet->index);
 
 		if (seal != NULL)
-		{
-			/* seal->DMENetInit(packet->value, packet->arg, &vec); (0x205e94 (release)) */
-			(void)vec;
-		}
+			seal->DMENetInit(packet->value, packet->arg, &vec); /* 0x205e94 (release) */
 	}
 
 	return 8;

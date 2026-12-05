@@ -45,6 +45,7 @@ static unsigned char MultiplayerMsgStrings[28];
 static int nullAimPoint[3];
 
 /* @socom-skeleton stub GetWeaponState__10CZSealBodyCFv */
+/* release 0x2d1c50: deviating; source unchanged; the weapon state at the release's offset */
 WEAPON_STATE CZSealBody::GetWeaponState() const
 {
 	/* 0x2c0670: m_weapon_state without bit 4, as a byte */
@@ -52,6 +53,7 @@ WEAPON_STATE CZSealBody::GetWeaponState() const
 }
 
 /* @socom-skeleton stub WepWaitOff__10CZSealBodyFv */
+/* release 0x2d1c30: deviating; source unchanged; the wait members at the release's offsets */
 void CZSealBody::WepWaitOff()
 {
 	/* 0x2c0650: no raise/wait/lower timing (throwables) */
@@ -62,6 +64,7 @@ void CZSealBody::WepWaitOff()
 }
 
 /* @socom-skeleton stub WepWaitOn__10CZSealBodyFv */
+/* release 0x2d1c00: deviating; source unchanged; the wait members at the release's offsets */
 void CZSealBody::WepWaitOn()
 {
 	/* 0x2c0620: the weapon raise/wait/lower timing (the wait practically forever) */
@@ -72,6 +75,7 @@ void CZSealBody::WepWaitOn()
 }
 
 /* @socom-skeleton stub SetWeaponState__10CZSealBodyF12WEAPON_STATE */
+/* release 0x2d1a70: deviating; source unchanged; m_kit, the weapon state and the wait members at the release's offsets */
 void CZSealBody::SetWeaponState(WEAPON_STATE state)
 {
 	/* 0x2c0490: a new state (bit 4 = in transition): 2 lowers (the fire sequence restarts
@@ -112,6 +116,7 @@ void CZSealBody::SetWeaponState(WEAPON_STATE state)
 }
 
 /* @socom-skeleton stub WeaponsTick__10CZSealBodyFf */
+/* release 0x2d18a0: deviating; source unchanged; m_kit, the weapon state, the wait members and m_fire at the release's offsets */
 void CZSealBody::WeaponsTick(float dT)
 {
 	/* 0x2c02c0 (PreTick): the weapon raise/lower transition on the fire sequence; settled
@@ -179,6 +184,7 @@ void CZSealBody::WeaponsTick(float dT)
 }
 
 /* @socom-skeleton stub GetFirepointPos__10CZSealBodyFR6CPnt3DPCc */
+/* release 0x2d1720: deviating; source unchanged; m_kit, m_weapons and CEntity's m_node at the release's offsets */
 bool CZSealBody::GetFirepointPos(CPnt3D &pos, const char *name)
 {
 	/* 0x2c0140: the current weapon part's named child (its origin; the part origin without
@@ -215,6 +221,7 @@ bool CZSealBody::GetFirepointPos(CPnt3D &pos, const char *name)
 }
 
 /* @socom-skeleton stub GetFirepointNode__10CZSealBodyFPCc */
+/* release 0x2d1680: deviating; source unchanged; m_kit and m_weapons at the release's offsets */
 zdb::CNode * CZSealBody::GetFirepointNode(const char *name)
 {
 	/* 0x2c00a0: the current weapon part's node, or its named child (none: the node) */
@@ -235,6 +242,7 @@ zdb::CNode * CZSealBody::GetFirepointNode(const char *name)
 }
 
 /* @socom-skeleton stub GetNodePos__10CZSealBodyFPCQ23zdb5CNodeR6CPnt3Db */
+/* release 0x2d14b0: deviating; source unchanged; m_kit, m_weapons and CEntity's m_node at the release's offsets */
 bool CZSealBody::GetNodePos(const zdb::CNode *node, CPnt3D &out, bool translate)
 {
 	/* 0x2bfed0: node's position (a child of the current item's weapon part) through the
@@ -272,6 +280,7 @@ bool CZSealBody::GetNodePos(const zdb::CNode *node, CPnt3D &out, bool translate)
 }
 
 /* @socom-skeleton stub SetAimDirR__10CZSealBodyFPC6CPnt3Db */
+/* release 0x2d1440: deviating; source unchanged; the aim members at the release's offsets */
 unsigned char CZSealBody::SetAimDirR(const CPnt3D *dir, bool reset)
 {
 	/* 0x2bfe60: the aim goal toward dir (relative); an unattainable dir with reset aims
@@ -285,6 +294,7 @@ unsigned char CZSealBody::SetAimDirR(const CPnt3D *dir, bool reset)
 }
 
 /* @socom-skeleton stub CalcAimGoal__10CZSealBodyFPC6CPnt3DPC6CPnt3DP6CPnt3D */
+/* release 0x2d11a0: deviating; source unchanged; sqrtf -> sqrt.s (compiler); the flag at the release's offset */
 unsigned char CZSealBody::CalcAimGoal(const CPnt3D *curr, const CPnt3D *dir, CPnt3D *out)
 {
 	/* 0x2bfba0: in the stand, crouch, in-air and prone states (a peek counts as its base
@@ -339,6 +349,7 @@ unsigned char CZSealBody::CalcAimGoal(const CPnt3D *curr, const CPnt3D *dir, CPn
 }
 
 /* @socom-skeleton stub SetAimPointW__10CZSealBodyFPC6CPnt3DPC6CPnt3Db */
+/* release 0x2d1080: deviating; source unchanged; the aim members and flags at the release's offsets */
 unsigned char CZSealBody::SetAimPointW(const CPnt3D *point, const CPnt3D *norm, bool keep_reticle)
 {
 	/* 0x2bfa80: the world aim point (and the reticle point too, unless keep_reticle: a
@@ -374,6 +385,7 @@ unsigned char CZSealBody::SetAimPointW(const CPnt3D *point, const CPnt3D *norm, 
 }
 
 /* @socom-skeleton stub UpdateAimParams__10CZSealBodyFv */
+/* release 0x2d0f20: deviating; source unchanged; m_kit and the aim / fire members at the release's offsets */
 void CZSealBody::UpdateAimParams()
 {
 	/* 0x2bf920: the current weapon part's "aimpoint" and "firepoint" nodes (found once),
@@ -405,6 +417,7 @@ void CZSealBody::UpdateAimParams()
 }
 
 /* @socom-skeleton stub GetAP__10CZSealBodyFR6CPnt3D */
+/* release 0x2d0ec0: deviating; source unchanged; GetPosW reads CEntity's cached m_posW (zEntity); m_curr_aimpos at the release's offset */
 bool CZSealBody::GetAP(CPnt3D &pos)
 {
 	/* 0x2bf8a0: the weapon's aim point in world space (the cached "aimpoint" node's
@@ -418,6 +431,7 @@ bool CZSealBody::GetAP(CPnt3D &pos)
 }
 
 /* @socom-skeleton stub GetFP__10CZSealBodyFR6CPnt3D */
+/* release 0x2d0e60: deviating; source unchanged; GetPosW reads CEntity's cached m_posW (zEntity); m_curr_firepos at the release's offset */
 bool CZSealBody::GetFP(CPnt3D &out)
 {
 	/* 0x2bf820: the current fire point (its offset from the position), else the "firepoint"
@@ -433,6 +447,7 @@ bool CZSealBody::GetFP(CPnt3D &out)
 }
 
 /* @socom-skeleton stub UpdateAimDir__10CZSealBodyFb */
+/* release 0x2d0910: deviating; the prone test also when peeking from prone, through CanProneAim (inline: the player only, bound 0.422; was 0.642 for every seal); a peek is aborted before the crouch, restored and cut with ClearToBase after it; GetPosW reads the cached m_posW */
 unsigned char CZSealBody::UpdateAimDir(bool)
 {
 	/* 0x2bf340: with an aim point, the aim goal toward the reticle point in body space,
@@ -501,26 +516,30 @@ unsigned char CZSealBody::UpdateAimDir(bool)
 	inverse.Apply(&dir, &dir, 1);
 	dir.Normalize();
 
-	if (m_state == 2)
+	/* the release (0x2d0b5c (release)): also when peeking from prone */
+	if (m_state == 2 || (m_state == 3 && PeekBaseState() == SEAL_STATE::stateProne))
 	{
-		bool level = true;
-
-		if (m_velM.x * m_velM.x + m_velM.y * m_velM.y + m_velM.z * m_velM.z == 0.0f)
-		{
-			zdb::CCamera *camera = zdb::CWorld::m_world->m_camera;
-			CPnt3D look;
-			look.x = camera->m_matrix.m_matrix[2][0];
-			look.y = camera->m_matrix.m_matrix[2][1];
-			look.z = camera->m_matrix.m_matrix[2][2];
-			look.Scale(-1.0f, &look);
-			/* 0x2bf640: (x x' + y y') + z z' as the ELF; level when -0.642 <= d <= 0.642 */
-			f32 d = look.x * m_groundNormal.x + look.y * m_groundNormal.y + look.z * m_groundNormal.z;
-			level = !(d < -0.64200002f /* 0xbf245a1d */) && d <= 0.64200002f /* 0x3f245a1d */;
-		}
+		/* the release: CanProneAim inline (the player only, the bound 0.422); the
+		 * prototype's inline test (0x2bf640) bounded 0.642 for every seal */
+		bool level = CanProneAim();
 
 		if (!level)
 		{
+			/* the release (0x2d0c9c (release)): a peek is aborted first and, after the
+			 * crouch, restored and cut back to the base (ClearToBase clears it again) */
+			SEAL_PEEK peek = m_desiredPeek;
+
+			if (peek != SEAL_PEEK::PEEK_NONE)
+				AbortPeek();
+
 			Crouch();
+
+			if (peek != SEAL_PEEK::PEEK_NONE)
+			{
+				m_desiredPeek = peek;
+				ClearToBase(false);
+			}
+
 			m_desiredState = SEAL_STATE::stateCrouch;
 		}
 
@@ -543,11 +562,18 @@ unsigned char CZSealBody::UpdateAimDir(bool)
 }
 
 /* @socom-skeleton stub CanProneAim__10CZSealBodyFv */
+/* release 0x2d07e0: deviating; only the player is limited (any other seal can); the camera bound 0.422 (was 0.642) */
 bool CZSealBody::CanProneAim()
 {
 	/* 0x2bf240 (Prone, InStateProne, SetStance): moving, yes; stopped, only while the camera's
 	 * view axis is within 0.642 (cosine) of the ground plane: the dot of the reversed view
-	 * axis with the ground normal between -0.642 and 0.642 */
+	 * axis with the ground normal between -0.642 and 0.642. The release (0x2d07e0 (release)):
+	 * a seal that is not the player always can; the bound is 0.422 */
+	bool player = m_control != NULL ? static_cast<CSealCtrl *>(m_control)->IsPlayer() : false;
+
+	if (!player)
+		return true;
+
 	if (!(m_velM.x * m_velM.x + m_velM.y * m_velM.y + m_velM.z * m_velM.z == 0.0f))
 		return true;
 
@@ -559,13 +585,14 @@ bool CZSealBody::CanProneAim()
 	view.Scale(-1.0f, &view);
 	f32 dot = view.x * m_groundNormal.x + view.y * m_groundNormal.y + view.z * m_groundNormal.z;
 
-	if (dot < -0.64200002f /* 0x3f245a1d */)
+	if (dot < -0.421999991f /* 0xbed81062 (release; was 0xbf245a1d) */)
 		return false;
 
-	return dot <= 0.64200002f /* 0x3f245a1d */;
+	return dot <= 0.421999991f /* 0x3ed81062 (release; was 0x3f245a1d) */;
 }
 
 /* @socom-skeleton stub GetAimDot__10CZSealBodyFv */
+/* release 0x2d07b0: deviating; source unchanged; the aim members at the release's offsets */
 float CZSealBody::GetAimDot()
 {
 	/* 0x2bf210: how close the aim direction is to its goal */
@@ -573,6 +600,7 @@ float CZSealBody::GetAimDot()
 }
 
 /* @socom-skeleton stub CanAttainAim__10CZSealBodyFR6CPnt3D */
+/* release 0x2d0570: deviating; source unchanged; GetPosW reads CEntity's cached m_posW (zEntity); sqrtf -> sqrt.s (compiler); members at the release's offsets */
 bool CZSealBody::CanAttainAim(CPnt3D &dir)
 {
 	/* 0x2befc0 (UpdateAimDir): with an aim normal (and AI-map collision off), a rifle or

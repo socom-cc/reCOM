@@ -525,8 +525,10 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 /* release 0x48d0bc: deviating; TRUE_BLU (0x476ab4, zero in .bss) is 24 in .sdata now (UpdateColor's yellow) */
 float TRUE_BLU = 24.0f;
 
+void DrawAutoReticle(BitmapReticule *, CZSealBody *); /* port: its fence and body in seal_env.cpp (0x3f0130 (release)) */
+
 /* @socom-skeleton stub HudTick__14BitmapReticuleFf */
-/* release 0x3ef6d0: deviating; first the auto-aim bracket (DrawAutoReticle with the HUD owner, 0x3ef6fc (release): waits, see its mark); the defuse time counts down here while the reticule is allowed (zFTS's ftsReticuleAllowed) and no menu is open, and at 0 the weapon timer is cleared (CZWeapon::ClearTimer(NULL)) and the "hud_defuse_timer" valve reset (DefuseTick is gone); the miss X goes off for types 3, 4 and 9 */
+/* release 0x3ef6d0: deviating; first the auto-aim bracket (DrawAutoReticle with the reticule and the HUD owner, 0x3ef6fc (release)); the defuse time counts down here while the reticule is allowed (zFTS's ftsReticuleAllowed) and no menu is open, and at 0 the weapon timer is cleared (CZWeapon::ClearTimer(NULL)) and the "hud_defuse_timer" valve reset (DefuseTick is gone); the miss X goes off for types 3, 4 and 9 */
 void BitmapReticule::HudTick(float dT)
 {
 	/* 0x3cf070: threat arrows, the weapon timer bar, the defuse countdown, night vision,
@@ -537,9 +539,9 @@ void BitmapReticule::HudTick(float dT)
 	if (seal == NULL)
 		return;
 
-	/* in the release here: DrawAutoReticle(seal) (0x3ef6fc (release)), which reads the
-	   auto-aim point CheckDIShoot stores in the kit; zSeal's kit members wait, so CheckDIShoot
-	   still calls it with the point (seal_env.cpp) */
+	/* the release (0x3ef6fc (release)): the auto-aim bracket at the point CheckDIShoot
+	   stores in the kit, while its flag is set */
+	DrawAutoReticle(this, seal);
 	ThreatDirTick(seal);
 
 	if (CZWeapon::TimerCleared())

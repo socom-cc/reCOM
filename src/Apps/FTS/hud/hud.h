@@ -1170,10 +1170,18 @@ public:
 	u32 m_name_enabled : 1;
 	u32 m_echo : 1;
 	u32 m_type : 16;
-	u32 m_unused : 12;
+	u32 m_setup : 1; /* release: new member, bit 20; CZSealBody::CreateHostageAnchor switches a fresh escortee anchor's icon and arrow off outside a network game once and sets it (0x2518c4 .. 0x251938 (release)); CCompass::CreateAnchor clears it (0x252810 (release)). guess: the name */
+	u32 m_unused : 10; /* release: was 12 bits (20..31); CreateAnchor clears bits 21..30 (0x2528c0 (release)), bit 31 is never written */
 	CPnt3D m_posW; /* +0x4 */
 	char* m_name; /* +0x10 */
 	CAiMapLoc* m_aiMapLoc; /* +0x14 */
+	/* (in the release the anchor is 44 bytes: CCompass::CreateAnchor's operator new, 0x2527f8 (release); it was 24) */
+	s32 m_curPoint; /* release: new member at +0x18; -1 (none) from CreateAnchor (0x2528f8 (release)); GetCurrentPoint reads it (0x252a10 (release)). guess: the name */
+	s32 m_lastPoint; /* release: new member at +0x1c; -1 from CreateAnchor; GetCurrentPoint notes the point it returned (0x252a2c (release)). guess: the name */
+	std::vector<CPnt3D> m_points; /* release: new member at +0x20 (MSL vector: size +0x24, data +0x28); constructed by CreateAnchor, destroyed by DeleteAnchor (0x252808, 0x2527a0 (release)), filled by AddPoint (0x252aa0 (release)). guess: the name */
+
+	bool GetCurrentPoint(CPnt3D *out); /* release: new (0x252a10 (release)), seal.cpp; guess: the name */
+	int AddPoint(const CPnt3D &point); /* release: new (0x252aa0 (release)), seal.cpp; guess: the name */
 };
 
 /* port: DWARF class_type nav_package (die 0x302ada, hud_mapcompass.cpp CU), byte_size 20; element of navpoint_vec */

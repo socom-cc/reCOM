@@ -341,7 +341,7 @@ CMPExitState::CMPExitState()
 }
 
 /* @socom-skeleton body Init__12CMPExitStateFv */
-/* release 0x3fbc50: deviating; the game hit share only with shots; the local seal sent (UpdateLocalSeal); the altitude batch freed (waits for zSeal) */
+/* release 0x3fbc50: deviating; the game hit share only with shots; the local seal sent (UpdateLocalSeal); the altitude batch freed (CZSealBody::FreeAltitudeBatch) */
 bool CMPExitState::Init()
 {
 	/* 0x3dcee0 (pushed at a network round's end): fire modes saved, the anim packet buffer
@@ -403,8 +403,8 @@ bool CMPExitState::Init()
 	theMission.m_ammoMessenger.Clear_Messages();
 	theMission.m_Subtitles.Clear_Messages();
 	/* 0x3fbed8 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
-	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164),
-	 * not written yet: the call waits */
+	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164) */
+	CZSealBody::FreeAltitudeBatch();
 	CRdrArchive::AddArchive("readerx.zar", "run/ui");
 	CRdrArchive::OpenAll();
 

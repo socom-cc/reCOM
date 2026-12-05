@@ -52,6 +52,7 @@ static f32 SquirmDraw(const Rfloat &r)
 }
 
 /* @socom-skeleton stub __ct__15CSealCtrlSquirmFv */
+/* release 0x2f7ee0: deviating; the hold's end time is a float sum (was computed in double) */
 CSealCtrlSquirm::CSealCtrlSquirm()
 {
 	/* 0x2e2e00 */
@@ -62,7 +63,7 @@ CSealCtrlSquirm::CSealCtrlSquirm()
 	m_hold.m_min = 0.5f;
 	m_hold.m_range = 0.700000048f /* 0x3f333334 */;
 	m_timer = SquirmDraw(m_wait);
-	m_until = (f32)((double)SquirmDraw(m_hold) + (double)m_timer);
+	m_until = m_timer + SquirmDraw(m_hold); /* the release adds in float (was a double add) */
 	m_unk_260.m_min = 0.0f;
 	m_unk_260.m_range = 0.0f;
 	m_unk_268 = SquirmDraw(m_unk_260);
@@ -75,6 +76,7 @@ CSealCtrlSquirm::~CSealCtrlSquirm()
 }
 
 /* @socom-skeleton stub Initalize__15CSealCtrlSquirmFv */
+/* release 0x2f7d60: deviating; the hold's end time is a float sum (was computed in double); m_kit at +0x530 */
 void CSealCtrlSquirm::Initalize()
 {
 	/* 0x2e2c50: on; the kit on its first item in fire mode 3; a 1 s wait and a 5 s hold
@@ -97,7 +99,7 @@ void CSealCtrlSquirm::Initalize()
 	m_wait.m_range = 0.0f;
 	m_timer = m_wait.m_min;
 	f32 hold = m_hold.m_range == 0.0f ? m_hold.m_min : m_hold.m_min + m_hold.m_range * ((f32)rand() * 4.656613e-10f);
-	m_until = (f32)((double)m_timer + (double)hold);
+	m_until = m_timer + hold; /* the release adds in float (was a double add) */
 }
 
 /* @socom-skeleton stub OnWeaponHit__15CSealCtrlSquirmFPQ23zdb15IntersectStructP12CZProjectile */
@@ -131,6 +133,7 @@ void CSealCtrlSquirm::ResetToInitialState()
 }
 
 /* @socom-skeleton stub PreTick__15CSealCtrlSquirmFf */
+/* release 0x2f7660: deviating; the hold's end times are float sums (were computed in double); m_kit at +0x530 */
 bool CSealCtrlSquirm::PreTick(float dT)
 {
 	/* @socom-skeleton stub _hackPitchFactor$2295 */
@@ -184,7 +187,7 @@ bool CSealCtrlSquirm::PreTick(float dT)
 	{
 		m_timer = SquirmDraw(m_wait);
 		f32 hold = SquirmDraw(m_hold);
-		m_until = (f32)((double)m_timer + (double)hold);
+		m_until = m_timer + hold; /* the release adds in float (was a double add) */
 	}
 
 	bool stance = false;
@@ -220,10 +223,10 @@ bool CSealCtrlSquirm::PreTick(float dT)
 		m_wait.m_range = 0.0f;
 		m_timer = m_wait.m_min;
 		f32 hold = SquirmDraw(m_hold);
-		m_until = (f32)((double)m_timer + (double)hold);
+		m_until = m_timer + hold; /* the release adds in float (was a double add) */
 		m_timer = SquirmDraw(m_wait);
 		hold = SquirmDraw(m_hold);
-		m_until = (f32)((double)m_timer + (double)hold);
+		m_until = m_timer + hold; /* the release adds in float (was a double add) */
 	}
 
 	m_unk_240 += dT;

@@ -1462,8 +1462,8 @@ void CMission::ReOpen_Unload1()
 	CPickup::Close(true);
 	CSealUnit::UnInit();
 	/* 0x1fa518 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
-	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164),
-	 * not written yet: the call waits */
+	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164) */
+	CZSealBody::FreeAltitudeBatch();
 	CNodeAction::Reset();
 	reinterpret_cast<CMissionObjectiveCamList*>(&m_objectivecams)->ClearValves();
 	CValve::Close();
@@ -1879,7 +1879,7 @@ bool CMission::tick(float dT, void *registrar)
 }
 
 /* @socom-skeleton stub _OnMissionComplete__Fv */
-/* release 0x1f92a0: deviating; the anim sets stopped first; the sound listener marked invalid; a network game resets the player's gear (zSeal's ResetGear, waiting) and freezes the projectiles (FreezeAll); zAnim's network packet buffer freed after the entities */
+/* release 0x1f92a0: deviating; the anim sets stopped first; the sound listener marked invalid; a network game resets the player's gear (zSeal's ResetGear) and freezes the projectiles (FreezeAll); zAnim's network packet buffer freed after the entities */
 void _OnMissionComplete()
 {
 	/* 0x1f6dd0 (the mission's end, before the exit state): stop the "common" and "mission"
@@ -1918,9 +1918,9 @@ void _OnMissionComplete()
 
 		if (player != NULL) /* 0x1f6e80: no Clear without a player (was Clear(0)) */
 		{
-			/* 0x1f9364 (release): first 0x279bc0 (release), zSeal's new CZSealBody::ResetGear
-			 * on the player (name: the user's decision, row 135), not written yet: the call
-			 * waits */
+			/* 0x1f9364 (release): first zSeal's new CZSealBody::ResetGear (0x279bc0 (release))
+			 * on the player (name: the user's decision, row 135) */
+			player->ResetGear();
 			projectiles->Clear(player->m_id);
 		}
 

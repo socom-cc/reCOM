@@ -64,6 +64,7 @@ void CZSealBody::InitHandSignals()
 }
 
 /* @socom-skeleton stub DoHandSignal__10CZSealBodyF15SEAL_HANDSIGNAL */
+/* release 0x2f8470: deviating; no signal unless the top blend cycles (flag 0x40); body states other than standing, crouched and prone give none (were the standing column) */
 int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 {
 	/* 0x2e3760: the signal's anim for the body state (crouched 1, prone 2, else standing)
@@ -71,6 +72,10 @@ int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 	 * a top blend in 8, 4, 5) or carrying a body. Returns the anim type */
 	CZBodyAnimBlend *top = m_blends->Top();
 	s8 state = (s8)m_state;
+
+	/* the release signals only while the top blend cycles (flag 0x40, 0x2f8494 (release)) */
+	if (!(top->m_flags & 0x40))
+		return -1;
 
 	if (state == 8 || top->m_state == 8)
 		return -1;
@@ -87,7 +92,18 @@ int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 	if (state == 5 || top->m_state == 5)
 		return -1;
 
-	int column = state == 2 ? 2 : state == 1 ? 1 : 0;
+	/* the release has no column for other body states (-1, 0x2f8578 (release)); the
+	 * prototype used the standing one */
+	int column;
+
+	if (state == 2)
+		column = 2;
+	else if (state == 1)
+		column = 1;
+	else if (state == 0)
+		column = 0;
+	else
+		return -1;
 	int type = m_handSignal[(s8)signal * 3 + column];
 
 	if (type == -1)

@@ -593,7 +593,7 @@ bool CCoreState::Tick(f32 dT)
 }
 
 /* @socom-skeleton body UnInit__10CCoreStateFv */
-/* release 0x17c1f0: deviating; then a full fade and the altitude batch freed (waits for zSeal) */
+/* release 0x17c1f0: deviating; then a full fade and the altitude batch freed (CZSealBody::FreeAltitudeBatch) */
 void CCoreState::UnInit()
 {
 	/* 0x17cc70 (the switch back to the menus): intermittent PATH3 off again, not loading,
@@ -609,8 +609,8 @@ void CCoreState::UnInit()
 	CVideo::MaxFrameRate(-1);
 	CVideo::Fade(1.0f, 0, 0, 0); /* 0x17c250 (release) */
 	/* 0x17c258 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
-	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164),
-	 * not written yet: the call waits */
+	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164) */
+	CZSealBody::FreeAltitudeBatch();
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("CORE: UnInit done");
 #endif

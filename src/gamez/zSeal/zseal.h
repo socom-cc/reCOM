@@ -197,6 +197,7 @@ struct SEAL_REFPOINT
 class CZSealBody;
 class CSealCtrl;
 class CAppCamera;
+class CLadderData; /* zFTS: CZSealBody::IsOnLadder's argument */
 
 class CCharacterGear;
 
@@ -464,10 +465,13 @@ public:
 	u32 m_waiting_to_raise : 1;
 	u32 m_changeToRifle : 1;
 	u32 m_requested_item : 1;
-	u32 m_current_requested_ammo : 1;
-	u32 m_heartbeat_enabled : 1;
-	u32 m_unused : 17;
+	u32 m_requested_from_pickup : 1; /* release: new member, bit 13 (+1 bit 5); set with m_requested_item by CZSealBody::PickupItem / RemotePickupItem (0x299890, 0x2994e0 (release)), cleared where SetCurItemEnum / SetCurItemByIndex request a change (0x2bf4a8, 0x2bc4f8 (release)); PreTick passes it to ChangeWeapon as a third argument and clears it (0x2b9770 (release)). guess: the name */
+	u32 m_current_requested_ammo : 1; /* release: bit 13 -> 14 (PickupAmmo 0x2b50f0, PendingPickupHandled 0x2b4340 (release)) */
+	u32 m_heartbeat_enabled : 1; /* release: bit 14 -> 15 (+1 bit 7: the ctor sets it, 0x2bee28 (release); CZSealBody::Tick tests it) */
+	u32 m_autoAimActive : 1; /* release: new member, bit 16 (+2 bit 0); CZSealBody::CheckDIShoot sets it with m_autoAimPoint (0x2a7c70 (release)), CHUD::Off clears it (0x3d879c (release)), DrawAutoReticle draws while it is set (0x3f0150 (release)); the ctor clears it (0x2bee3c (release)). guess: the name */
+	u32 m_unused : 15; /* release: was 17 bits (the ctor's halfword store at +2, 0x2beeb0 (release)) */
 
+	CPnt3D m_autoAimPoint; /* release: new member at +0x4 (12 bytes; every later member up to m_lasesnd_fin 12 bytes further): the auto-aim point CZSealBody::CheckDIShoot stores (0x2a7c44 .. 0x2a7c54 (release)) and DrawAutoReticle projects (0x3f0160 (release)). guess: the name */
 	f32 m_retposx;
 	f32 m_retposy;
 	f32 m_retoffsetx;
@@ -542,8 +546,10 @@ public:
 	CSnd* m_clicksnd;
 	CSnd* m_lasesnd_start; /* DWARF names */
 	CSnd* m_lasesnd_fin;
+	CSndInstance* m_lasesnd_start_inst; /* release: new member at +0x884; the player's lasing loop: TickLaserDesignator starts m_lasesnd_start into it while the designator holds a target (0x2b83c0 (release)) and stops and releases it when the target is lost (0x2b8224 (release)); HandleFireWeapon stops it when no target is found (0x2b782c (release)); the ctor clears it (0x2bee94 (release)). guess: the name */
+	CSndInstance* m_lasesnd_fin_inst; /* release: new member at +0x888; m_lasesnd_fin played once for the player when the designator finds no target (HandleFireWeapon 0x2b780c (release)); stopped when a target is held (TickLaserDesignator 0x2b83dc) or the trigger goes up (WillFireWeapon 0x2b8cb8 (release)); the ctor clears it (0x2bee9c (release)). guess: the name */
 
-	f32 m_pickupRequestWait;
+	f32 m_pickupRequestWait; /* release: +0x878 -> +0x88c (the ctor 0x2bed94 (release)); CZKit is 2192 bytes (was 2172) */
 	/* @socom-skeleton decl 5CZKit */
 public:
 	void SetCurItemState(unsigned int);
@@ -572,7 +578,6 @@ public:
 	void GetWeapon(int, CZFTSWeapon **, CZAmmo **);
 	CZProjectile * FireCur(const CPnt3D *, const CPnt3D *, const CPnt3D *);
 	CZProjectile * Fire(int, const CPnt3D *, const CPnt3D *, const CPnt3D *);
-	void ChangeItemModel(int, int, int, bool);
 	bool CanChangeItem(); /* 0x2acc00: 0/1 */
 	void SetCurItemByIndex(int);
 	int GetCurNumMags();
@@ -628,7 +633,7 @@ public:
 	void SetCurAccuracy();
 	int GetTotalEnc();
 	CZProjectile * FireGrenade(const CPnt3D *, const CPnt3D *);
-	PlacedExplosive * HandleRemotePlaceExplosive(const CPnt3D *, const CQuat *);
+	PlacedExplosive * HandleRemotePlaceExplosive(const CPnt3D *, const CQuat *, zdb::CNode *, zdb::CNode *); /* release: two node arguments ($a3: placed on, $t0: attached to; 0x2b5af8, 0x2b5b28 (release)) */
 	void FillWeaponEnum(int, CZFTSWeapon **);
 	bool CurItemHasFiremodeGraphic();
 	bool WeaponInfoChanged();
@@ -648,6 +653,10 @@ public:
 	bool IsUsingItem(int); /* 0x2a5530: 0/1 */
 	void SniperTick(float, CTargetMods &);
 	void InitializeSniperKick();
+	void ClearSniperKick(); /* release: new (0x2b3a80 (release)); written ahead by zSeal part A for DecrZoomState */
+	zdb::CNode * GetSlot(int); /* release: new (0x2b3a50 (release)); guess: the name */
+	void ClearSlot(int); /* release: new (0x2b3a20 (release)); guess: the name */
+	void SetSlot(int, zdb::CNode *); /* release: new (0x2b3a00 (release)); guess: the name */
 	void Binocs_Enabled(bool);
 	bool IsUsingBinocs(); /* 0x2a4fd0: sltiu */
 	float ScreenOffsetX();
@@ -657,6 +666,13 @@ public:
 	static float m_lase_delay;
 	static int m_lase_dist_max;
 	/* @socom-skeleton end 5CZKit */
+	/* the release's new members of seal_kit.cpp (zSeal part C) */
+	bool GrenadeLauncherFull(); /* release: new (0x2b6670 (release)); name: the user's decision, row 165 */
+	int GetCurReticule(); /* release: new (0x2b7500 (release)); name: the user's decision, row 166 */
+	static void SolveLobAim(CZSealBody *, const CPnt3D *, const CPnt3D *, CPnt3D *, float); /* release: new (0x2b7f40 (release)); name: the user's decision, row 167; static is a guess (HandleFireWeapon passes the body in $a0) */
+	void FirstTickSetup(); /* release: new (0x2b89a0 (release)); name: the user's decision, row 168 */
+	zdb::IntersectStruct * GetPlacementPos(bool); /* release: new (0x2ba780 (release)); name: the user's decision, row 169 */
+	static float GetLaseDelay(); /* release: new (0x2bf820 (release)); guess: the name (sheet 2 row 371) */
 };
 
 class CSealStats
@@ -710,10 +726,13 @@ public:
 	void IncrGrenadesUsed(int);
 	void IncrPrimaryRoundsFired(int);
 	void IncrSecondaryRoundsFired(int);
-	int GetPointsEarned(int, int, int, float) const;
 	void Shot(const CZSealBody &);
 	void UpdateMvpScore(const CZSealBody &);
 	void WasHit(const CZSealBody &);
+	/* in the release GetPointsEarned (0x24e7d0) is removed; three new members, seal.cpp (the user's names, rows 78 .. 80) */
+	void Rescue(const CZSealBody &); /* 0x253070 (release) */
+	void Bomb(const CZSealBody &); /* 0x2530e0 (release) */
+	void Pack(MPSealStats *); /* 0x2532f0 (release) */
 	/* @socom-skeleton end 10CSealStats */
 };
 
@@ -780,7 +799,8 @@ public:
 	void OnMissionEnd();
 	void OnWeaponHit(zdb::IntersectStruct* intersection, CZProjectile* projectile);
 	void OnDeath();
-	void OnRecycleEntity() {}
+	/* corrected on the way: a zero-argument OnRecycleEntity() {} stood here, an override of a
+	 * CEntity virtual neither executable has (zEntity's note); nothing called it */
 
 	/// -------------------------------------------
 	/// HEALTH
@@ -865,13 +885,14 @@ public:
 	void HandleSealStep();
 	void HandleSliding(f32 delta);
 	void HandleSmokeAndGas(zdb::IntersectStruct* intersection, const void* material, const CPnt3D* position); // TODO: Create the CMaterialEx type
-	void HandleStunFromHit(EQUIP_ITEM itemType, const CPnt3D* position);
+	void HandleStunFromHit(EQUIP_ITEM itemType, const CPnt3D* position, const f32* strength); /* release: the third argument (a3; 0x2a0380 (release)); guess: its type and name */
 	void HandleWater(zdb::IntersectStruct* intersection, const void* material, const CPnt3D* position); // TODO: Create the CMaterialEx type
 	static void HandleWeaponEvent(CZProjectile* projectile, u32 eventIdx, void* eventData); /* static: the weapon event callback ReInitDatabaseHandles registers (0x293bc0) */
 	bool HandleWeaponIntersect();
 	void HandleWeaponInterp();
 
-	void TeleportTo(const CMatrix& mat) {}
+	/* corrected on the way: a TeleportTo(const CMatrix &) {} stood here (no such member in either
+	 * executable; the virtual takes a pointer) */
 
 	void AttemptBombDefuse() const;
 
@@ -908,11 +929,14 @@ public:
 
 	CZSealBody* m_cachedReticuleSeal;
 	u32 m_useCachedReticuleSeal : 1;
-	u32 m_unused : 31;
+	u32 m_QueryCharacterAltitude : 1; /* release: moved from +0xde8 bit 0 to +0x178 bit 1 (CollidePlayers sets it, 0x259c24 (release); SealGetAltitude 0x2b0904 and PostCheckDIDown 0x2acca8 (release) read it) */
+	u32 m_crouchAsStand : 1; /* release: new member, +0x178 bit 2; InStateCrouch sets it when a crouched seal may stand (OKToStand, 0x284fcc (release)) and clears it otherwise (0x2850f0 (release)); GetStance(bool) then reports a crouch as a stand (0x288c1c (release)); the ctor clears it (0x25d654 (release)). guess: the name */
+	u32 m_unused : 29; /* release: was 31 bits */
 
-	SEAL_STANCE m_stance;
-
-	u8 m_TriggerCount; /* DWARF uchar: rounds fired (CZSealState sends / applies the count) */
+	/* corrected on the way: a port-only SEAL_STANCE m_stance stood here (no DWARF member, no
+	 * reader); +0x17c is the release's new byte below and m_TriggerCount in both executables */
+	u8 m_deathHitCount; /* release: new member at +0x17c; PreTick counts the hits a dead seal takes (0x25be80 (release)), WeaponHitAnim plays no more death anims from 30 on (0x29cd74 (release)); the ctor zeroes it (0x25eb08 (release)). guess: the name */
+	u8 m_TriggerCount; /* DWARF uchar: rounds fired (CZSealState sends / applies the count); release: moved from +0x17c to +0x17d (SaveFireMessage 0x2062e8, UpdateLocalSeal 0x2071bc (release)) */
 	s32 m_RemoteRoundCount;
 	f32 m_RemoteFireElevation;
 
@@ -984,12 +1008,19 @@ public:
 	CObjAnims m_obj_anims;
 	TASK_SELECT* m_select; /* CTSelect::Create (PostCreateSeal 0x289e54) */
 
-	zdb::IntersectStruct m_last_altitude;
-	zdb::IntersectStruct m_last_reticule;
-	zdb::IntersectStruct m_last_reticule_action;
+	/* in the release m_last_altitude moved from +0x320 to +0x360, after the two reticule hits, which
+	 * move up by 32 (m_last_reticule +0x340 -> +0x320: CacheReticuleSeal / GetReticuleSeal read
+	 * its node at +0x33c (0x2a7400, 0x2a7464 (release)); m_last_reticule_action +0x360 -> +0x340:
+	 * GetReticuleAction, CheckDIShoot); the altitude at +0x360: DetachBody, PutdownBuddy,
+	 * HandleBloodDrip (+0x37c), both TeleportTo and ProcessQueuedAltitude (0x2ad0e0 (release)) */
+	zdb::IntersectStruct m_last_reticule; /* release: moved from +0x340 to +0x320 */
+	zdb::IntersectStruct m_last_reticule_action; /* release: moved from +0x360 to +0x340 */
+	zdb::IntersectStruct m_last_altitude; /* release: moved from +0x320 to +0x360 */
 
 	CAiEvent* m_aiEvent;
-	CAiPath m_snakePath;
+	f32 m_concealment; /* release: new member at +0x384; GetConcealment (0x2c0cc0 (release)) caches its result here (0x2c0e14 (release)) and returns it while m_concealmentFrame is this frame; the ctor zeroes it (0x25d968 (release)). guess: the name */
+	u32 m_concealmentFrame; /* release: new member at +0x388; the frame stamp (zVid +0x10) of m_concealment (0x2c0ce4, 0x2c0d14 (release)); the ctor zeroes it (0x25d960 (release)). guess: the name */
+	CAiPath m_snakePath; /* release: +0x384 -> +0x38c, and every member up to m_CurrentBlendAnimType 8 bytes further */
 
 	CPnt3D m_look_dir;
 	CPnt3D m_formation_dir;
@@ -1005,9 +1036,11 @@ public:
 	AnimSet* m_animset;
 	AnimSet* m_default_animset;
 	AnimType m_CurrentBlendAnimType;
-	
-	CCharacterType* m_charType;
-	
+	CZAnim* m_actionAnim; /* release: new member at +0x470; CSealCtrl::OnActionButton stores the anim of the node action it executes (CNodeAction +0x10, 0x28fcf8 (release)); InStateProne / InStateCrouch / InStateStand stop and clear it (0x284590 .. (release)); the ctor and the destructor clear it (0x25e2b4, 0x25d408 (release)). guess: the name */
+	CZAnim* m_zoomAnim; /* release: new member at +0x474; SetCurZoomState activates the "zoom_control" anim for the binoculars and the weapon zooms and stops it for the other views (0x252398 .. 0x2525f0 (release)); the ctor clears it (0x25e2bc (release)). guess: the name */
+
+	CCharacterType* m_charType; /* release: +0x468 -> +0x478 (GetCharacter 0x2953f0 (release)), and every member up to m_kit 16 bytes further */
+
 	CSealStats m_mp_stats;
 	CSealStats m_stats;
 	/* emitted in st_mpexit.cpp (the multiplayer debrief takes their addresses): the game's
@@ -1015,7 +1048,7 @@ public:
 	CSealStats & GetGameStats();
 	CSealStats & GetRoundStats();
 	CAccuracy m_accuracy;
-	CZKit m_kit;
+	CZKit m_kit; /* release: +0x520 -> +0x530 (OnMissionStart 0x25d5a0 (release)); CZKit is 20 bytes longer in the release (2192, was 2172: its members from +0xc 12 bytes further, from +0x878 20; the seal_kit.cpp part's layout), so m_sealEx and every later member up to numChords lie 36 bytes further */
 	CSealEx m_sealEx;
 
 	CAppCamera* m_camera;
@@ -1039,9 +1072,11 @@ public:
 	f32 m_wep_sumT;
 
 	s32 chordStart;
-	s32 numChords;
+	s32 numChords; /* release: +0xde4 -> +0xe08 */
 
-	u32 m_QueryCharacterAltitude : 1;
+	/* in the release m_QueryCharacterAltitude (+0xde8 bit 0) moved to +0x178 bit 1 (above); the
+	 * threat arrays follow numChords directly (m_threatdir +0xde9 -> +0xe0c, m_threatscale
+	 * +0xdf0 -> +0xe10, the ctor's stores 0x25e604 .. (release)) */
 	u8 m_threatdir[4];
 	f32 m_threatscale[8];
 	f32 m_threatangle[8];
@@ -1050,9 +1085,19 @@ public:
 
 	CPnt3D dpos;
 	f32 m_my;
-	CPnt3D next_posw;
+	CPnt3D next_posw; /* release: +0xe44 -> +0xe64 (32 further, as every member from m_threatscale) */
 
-	bool m_anim_handled;
+	/* in the release four new members at +0xe70 .. +0xe7c: CrouchMoveControl stores its two throttles
+	 * and the side / forward weights of the crouched move (0x282f10 .. 0x282f28 (release));
+	 * Tick_0 scales the blend's velocity by them per throttle quadrant unless the side weight
+	 * is -99 and sets both weights to -99 afterwards (0x27bea8 .. 0x27bfe4 (release)); SealAnim
+	 * sets them to -99 (0x286a04 (release)). guess: the names */
+	f32 m_crouchThrX; /* release: new member at +0xe70; the strafe throttle (CrouchMoveControl's third argument, 0x282f10 (release)), read in the z-velocity quadrants 1 and 3 */
+	f32 m_crouchThrZ; /* release: new member at +0xe74; the forward throttle (the second argument, 0x282f18 (release)), read in the x-velocity quadrants 0 and 2 */
+	f32 m_crouchSideWt; /* release: new member at +0xe78; -99: none */
+	f32 m_crouchFwdWt; /* release: new member at +0xe7c */
+
+	bool m_anim_handled; /* release: +0xe50 -> +0xe80, and every member up to m_lastkiller_id 48 bytes further */
 	u32 m_weapon_state;
 
 	SEAL_ITEM m_item;
@@ -1076,14 +1121,14 @@ public:
 	f32 m_time_of_death;
 	s32 m_killer_index;
 	s32 m_killer_weapon_index;
-	s32 m_lastkiller_id;
+	s32 m_lastkiller_id; /* release: +0xeb4 -> +0xee4 (HandleKiller 0x299354 (release)) */
 
-	s32 m_ClientIndex;
-	s32 m_vote_tally;
-	bool m_new_stats;
-	bool m_voted_against;
-	bool m_local_voted_against;
-	bool m_advance_camera;
+	s32 m_ClientIndex; /* release: +0xeb8 -> +0xee8 */
+	/* in the release m_vote_tally (+0xebc), m_voted_against (+0xec1) and m_local_voted_against
+	 * (+0xec2) removed: the votes are kept in the clients' personas (zFTS, fts_remote.cpp) and
+	 * the ctor no longer clears them (0x258dd4 .. 0x258de8 (prototype) are gone) */
+	bool m_new_stats; /* release: +0xec0 -> +0xeec */
+	bool m_advance_camera; /* release: +0xec3 -> +0xeed, and the next five bytes 42 further (m_needs_respawn +0xeef, m_stunned +0xef0); m_full_update_time and every later member up to m_lastregion 44 bytes further */
 	bool m_retreat_camera;
 	bool m_needs_respawn;
 	bool m_stunned;
@@ -1157,13 +1202,15 @@ public:
 	u32 m_prev_have_aim_norm : 1;
 	u32 m_am_stunned : 1;
 	u32 m_iszooming : 1;
-	u32 m_unused_bits : 26;
+	u32 m_unused_bits : 10; /* release: was 26 bits; the halfword at +0xf8a is a member now */
+	u16 m_ladderId; /* release: new member at +0xf8a; 0xffff (none) from the ctor (0x25ecb4 (release)); ImpactFront stores the id (+0x20) of the ladder it finds through 0x1f7c80 (release) while it holds 65535 (0x2ae68c .. 0x2ae700 (release)); CanTraverse tests it (0x2af9a0 (release)). guess: the name */
 
-	CQuat m_fwdlook;
+	CQuat m_fwdlook; /* release: +0xf60 -> +0xf90 */
 	f32 m_zoomval;
-	zdb::CHit* m_fwdhit;
+	zdb::CHit* m_fwdhit; /* release: +0xf74 -> +0xfa4 */
+	f32 m_poseBlendWt; /* release: new member at +0xfa8; SmoothBlendWeights counts it down by dT (0x2781c0 (release)), BlendPartPoses blends the body parts' poses by it (0x277ed8 (release)), BlendOverlayPreTick and 0x27b620 (release) set it; the ctor zeroes it (0x25e2f8 (release)). guess: the name */
 
-	std::vector<CZBodyPart*> m_weapons; /* the weapon parts by SEAL_ITEM (AddWeapon 0x256e90; DWARF 1 has no element type) */
+	std::vector<CZBodyPart*> m_weapons; /* the weapon parts by SEAL_ITEM (AddWeapon 0x256e90; DWARF 1 has no element type); release: +0xf78 -> +0xfac, and every member up to m_inwateranim 52 bytes further; m_wateranimnode (16-aligned) +0xfe0 -> +0x1020, and every later member up to m_fixed_foot 64 further (m_TimeSpentDead removed, m_numDeathAnimsPlayed +0x1134 -> +0x1170): the release's object is 4480 bytes (Create's and CreateRemoteSeal's operator new, 0x2955a0, 0x295060 (release); 16-aligned), was 4416 */
 	zdb::IntersectStruct* m_wephit;
 
 	CFire* m_fire;
@@ -1207,8 +1254,9 @@ public:
 	s16 m_last_foot;
 	s16 m_fixed_foot;
 
-	f32 m_TimeSpentDead;
-	s32 m_numDeathAnimsPlayed; /* DWARF name */
+	/* release: removed member; f32 m_TimeSpentDead (+0x1130): no access in the release (Tick
+	 * no longer counts it; GetTimeDead 0x2544c0 (release) replaces it for CTeamMateNames) */
+	s32 m_numDeathAnimsPlayed; /* DWARF name */ /* release: moved member; +0x1134 -> +0x1170 (+60); Tick clears it while alive (0x25b20c (release)), WeaponHitAnim counts it (0x29d2f0, 0x29d380 (release)) */
 	/* @socom-skeleton decl 10CZSealBody */
 public:
 	virtual ~CZSealBody();
@@ -1219,6 +1267,53 @@ public:
 	virtual void ResetToInitialState();
 	virtual void UpdateAiMapLoc(bool &);
 	virtual void OnRecycleEntity(CEntity *);
+	/* in the release __vt__10CZSealBody (0x4899f0 (release)) has 21 slots (was 18): CEntity's three
+	 * new virtuals, all overridden here; the CBody-in-CZSealBody table (0x489a4c (release)) has
+	 * 7 (was 5): the thunk 0x25ef90 to BodySetState (CBody's new virtual, zBody) and BodySetState */
+	virtual void PostPostTick(float); /* release: new override, slot +0x24 (0x25a6d0 (release)), seal.cpp; name: the user's decision, row 85 */
+	virtual CPnt3D * GetHeadPosW(CPnt3D *); /* release: new override, slot +0x34 (0x29dc10 (release)), seal_env.cpp; name: the user's decision, row 152 */
+	virtual CPnt3D * GetNeckPosW(CPnt3D *); /* release: new override, slot +0x38 (0x29db40 (release)), seal_env.cpp; name: the user's decision, row 151 */
+	/* the release's new members of seal.cpp / seal_anim.cpp / seal_env.cpp (zSeal part A) */
+	CCompassAnchor * CreateHostageAnchor(int, const char *); /* 0x2517a0 (release); guess: the name */
+	void DeleteHostageAnchor(); /* 0x251770 (release); guess: the name */
+	bool ExecuteAction_PickupBuddy(CZSealBody *); /* 0x253700 (release); the user's name, row 81 */
+	void AnnounceKill(); /* 0x254020 (release); the user's name, row 82 */
+	float GetTimeDead(); /* 0x2544c0 (release); the user's name, row 83 */
+	bool IsStanceBlocked(); /* 0x255da0 (release); the user's name, row 84 */
+	int GetFollowState(); /* 0x25a800 (release); the user's name, row 86 */
+	void SavePartPoses(); /* 0x277ce0 (release); the user's name, row 133 */
+	void BlendPartPoses(); /* 0x277ec0 (release); guess: the name (sheet 2 row 366) */
+	void SmoothBlendWeights(); /* 0x2780f0 (release); the user's name, row 134 */
+	void ReleaseLadder(); /* 0x297d50 (release), seal_env.cpp; guess: the name (sheet 1 row 226) */
+	/* the release's new members of seal_env.cpp (zSeal part D) */
+	bool IsReadyToFire(); /* 0x297df0 (release); guess: the name (sheet 1 row 227) */
+	bool IsOnLadder(CLadderData *); /* 0x297cc0 (release); guess: the name (sheet 2 row 455) */
+	void CreateFootprint(CPnt3D *); /* 0x29ddb0 (release); the user's name, row 153 */
+	void AbortWeaponChange(); /* 0x2a3230 (release); the user's name, row 154 */
+	static void DeleteMPBombPickup(); /* 0x298220 (release); the user's name, row 150 */
+	bool CanDoAction(u8); /* 0x2afad0 (release); the user's name, row 163 */
+	bool IsClimbing(); /* 0x2a5000 (release); guess: the name (sheet 2 row 368) */
+	static bool CanMarkNode(zdb::CNode *); /* 0x2a97a0 (release); the user's name, row 157 */
+	float HomingStep(float *); /* 0x2ae7a0 (release); the user's name, row 162 */
+	void GetNearestBlockingHit(zdb::IntersectStruct **, const CPnt3D *, const CPnt3D *, zdb::IntersectStruct **, const CPnt3D *, const CPnt3D *); /* 0x2a8700 (release); the user's name, row 156 */
+	static void FlushAltitudeBatch(); /* 0x2ad2a0 (release), seal_env.cpp; the user's name, row 160 */
+	void ProcessQueuedAltitude(); /* 0x2ad0e0 (release), seal_env.cpp; the user's name, row 159 */
+	void QueueAltitudeCheck(); /* 0x2ad2d0 (release), seal_env.cpp; the user's name, row 161 */
+	static void FreeAltitudeBatch(); /* 0x2b1750 (release), seal_env.cpp; the user's name, row 164 */
+	/* the release's new members of seal_body.cpp (zSeal part B); names: the user's decisions */
+	void ResetGear(); /* 0x279bc0 (release); row 135 */
+	CZBodyAnimBlend * AlignToRestrainBuddy(CZSealBody *); /* 0x27a420 (release); row 136 */
+	CZBodyAnimBlend * AlignToStabBuddy(CZSealBody *); /* 0x27a890 (release); row 138 */
+	void FinishWeaponChange(); /* 0x27b620 (release); row 139 */
+	bool CanProneAimNow(); /* 0x284800 (release); row 140 */
+	CZBodyAnimBlend * CheckRestoreAnimSet(float, float, float); /* 0x285760 (release); row 141 (returns the top blend) */
+	void RestoreAnimSet(); /* 0x285890 (release); row 142 */
+	bool IsLanding() const; /* 0x2872c0 (release); row 143 */
+	bool IsJumping() const; /* 0x287350 (release); row 144 */
+	bool IsLandingFromFall() const; /* 0x2873e0 (release); row 145 */
+	bool IsFalling() const; /* 0x287470 (release); row 146 */
+	int DMENetInit(s16, u8, CPnt3D *); /* 0x287500 (release); row 147 (empty, returns 0) */
+	bool IsBlendInStack(AnimType); /* 0x288720 (release); row 148 */
 	bool AddWeapon(SEAL_ITEM); /* bool: 0x256e90 */
 	void UpdateLODFlags();
 	void CreateAiEvent();
@@ -1230,7 +1325,6 @@ public:
 	bool PickupObject(CPickup *); /* 0x24f330: the grenade anim's activation (type 1), else 0 */
 	void AdvancePiggyBack();
 	void RetreatPiggyBack();
-	void ResetAltitude(float);
 	void SetSnakePathUpdate(bool, unsigned int);
 	void ExecuteAction_KnifeAttack(CZSealBody *);
 	bool ExecuteAction_CQBAttack(CZSealBody *); /* 0x24ed60: v0 0/1 (the anim started) */
@@ -1247,7 +1341,6 @@ public:
 	void ActionCommand(unsigned int);
 	unsigned char CompassAnchor_MPBomb(CCompassAnchor *);
 	unsigned char CompassAnchor_MPBase(CCompassAnchor *);
-	unsigned char CompassAnchor_Hostage(CCompassAnchor *);
 	CPickup * CurrentPickup();
 	CPickup * CurrentPickupSecondary();
 	void SetCurZoomState(ZOOMSTATE);
@@ -1274,10 +1367,10 @@ public:
 	s8 GetSpeedState(); /* 0x27d3e0: 0..3 (callers compare the byte) */
 	SEAL_STATE GetStance(bool) const;
 	void BodySetState(int);
-	void ClearStack(unsigned int, bool);
+	CZBodyAnimBlend * ClearStack(unsigned int, bool); /* returns the last top blend in both executables (0x27d1c0 / 0x288960 (release): v0 kept; was void); SealAnim's default case uses it in the release */
 	CZBodyAnimBlend * PopBlend();
 	CZBodyAnimBlend * PushBlend(AnimType, int, bool);
-	bool IsCurrentBlend(AnimType) const; /* 0x27c050: sltiu */
+	bool IsCurrentBlend(AnimType type) const { return m_CurrentBlendAnimType == m_animset->BaseAnim(type); } /* 0x27c050; inlined in the release (no function, every caller compares inline) */
 	bool CanTurn(); /* 0x27bfd0: 0/1 */
 	bool CanInterrupt(); /* 0x27be40: 0/1 */
 	bool CanHeadLook(); /* bool: 0x27bd70 */
@@ -1380,7 +1473,7 @@ public:
 	static CZSealBody * Create(const CCharacterType *, const char *, CSealCtrl *);
 	static void Destroy(CZSealBody *);
 	CCharacterType * GetCharacter();
-	static CZSealBody * CreateRemoteSeal(int, int, const char *, int, char *, unsigned char, unsigned char *);
+	static CZSealBody * CreateRemoteSeal(int, int, const char *, int, char *, unsigned int, unsigned char *); /* release: the sixth argument is the team block (was the unit, unsigned char) */
 	void DoRespawn();
 	void RemoteRespawn(bool);
 	zdb::IntersectStruct * SealGetIntersect(const CPnt3D *, const CPnt3D *);
@@ -1396,7 +1489,7 @@ public:
 	float ImpactFront(zdb::IntersectStruct *, CPnt3D *);
 	void AlignForClimb(bool, CPnt3D &, CPnt3D &, CPnt3D *);
 	CZBodyAnimBlend * PreClimbLadderDown();
-	void AlignForPickup(CPnt3D *, CPnt3D *);
+	void AlignForPickup(CPnt3D *, CPnt3D *, CPnt3D *); /* release: the model refpoint first (0x2ad9a0 (release); was BuddyPickupRefpoint inside) */
 	bool PostCheckDILadder(float &, float &, float &); /* 0x2a01d0: Tick 0x255b30 tests v0 */
 	bool CheckDILadder(float &, float &, float &); /* 0x29ff80: PostCheckDILadder returns its v0 */
 	void Slide(zdb::IntersectStruct *);
@@ -1440,7 +1533,7 @@ public:
 	bool IsChangingWeapons(); /* 0x298870: 0/1 */
 	void ChangeToPistolMode(bool);
 	void ChangeToRifleMode(bool);
-	bool ChangeWeapon(SEAL_ITEM, SEAL_ITEM); /* 0x297060: 0/1 */
+	bool ChangeWeapon(SEAL_ITEM, SEAL_ITEM, bool); /* 0x297060: 0/1; release: the third argument, the kit's m_requested_from_pickup (0x2a3784, CZKit::PreTick 0x2b9770 (release)) */
 	void PostChangeWeapon(SEAL_ITEM);
 	void UpdateHealth(DAMAGE_LOCATION, SEAL_DEATH_TYPE);
 	bool GetHudHitFlag(); /* 0x2941d0: test and clear m_hudwashit */
@@ -1526,6 +1619,8 @@ public:
 	static unsigned char m_delayed_footbomb_creation;
 	static float m_delayed_footbomb_creation_pos[3];
 	static CZAnim* m_dropanim; /* drop_item (ReInitDatabaseHandles) */
+	static CZAnim* m_dropbombanim; /* release: new static, drop_footbomb (0x48ddf8 (release)); guess: the name */
+	static CZAnim* m_fallwateranim; /* release: new static, seal_fall_in_water (0x48ddfc (release)); guess: the name */
 	static CSnd* m_heartbeat_sound[3]; /* SND_HEARTBEAT_SLOW / MEDIUM / FAST_LOOP (OpenHeartbeatSounds 0x24d8a0) */
 	static unsigned char m_renderShadow;
 	static CZAnim** m_sealstep; /* per material: seal_footfall_<material> (calloc, ReInitDatabaseHandles) */
@@ -1720,6 +1815,7 @@ public:
 	f32 m_zoomincrement;
 	f32 m_aimPitch;
 	f32 m_aimYaw;
+	f32 m_pitchStick; /* release: new member at +0x13c; ThrottlesPreTick stores the dilated pitch stick (0x2926a8 (release)), the ctor zeroes it (0x29420c (release)); CZSealBody::Tick raises the adrenaline by 0.05 x its size (0x25ba14 (release)). guess: the name. Added by zSeal part A for Tick only; CSealCtrl's other changes are the seal_control.cpp part's */
 	f32 m_highrumbletime;
 	f32 m_rumbletime;
 	f32 m_rumblestr;
@@ -1752,7 +1848,9 @@ public:
 	u32 m_mpbomb_bTimerEngaged : 1;
 	u32 m_has_respawned : 1;
 	u32 m_do_aimap_collide : 1;
-	u32 m_unused : 16;
+	u32 m_no_aimap_collide : 1; /* release: new member, bit 16 of the flag word (+0x172 bit 0 (release)); CZSealBody::PostComputeNextPosition skips the AI map repel when it is set (0x255670 (release)). guess: the name; added by zSeal part A for that read only */
+	u32 m_ai_no_wallstop : 1; /* release: new member, bit 17 of the flag word (+0x172 bit 1 (release)); CSealCtrlAi::InitAiBrain sets it (0x274aec (release)), GetDefaultRouteType clears it (0x26978c (release)), the CSealCtrl constructor clears it (0x294068 .. 0x294074 (release), mask -3; seal_control.cpp's part), CZSealBody::DoWallStop lets an AI stop at walls only while it is clear (0x27fea0 (release)). guess: the name; added by zSeal part B for that read only */
+	u32 m_unused : 14; /* release: was 16 bits */
 
 	CPnt3D m_goal_dir;
 	CPnt3D m_goal_pos;

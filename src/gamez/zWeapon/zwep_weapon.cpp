@@ -1382,7 +1382,7 @@ zdb::CNode * GetVisualNode(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub AddNewMark__10CZMarkListFPQ23zdb15IntersectStructP12CZProjectilef */
-/* release 0x337e70: deviating; a blood mark (after a person hit) only when the hit node is not a dead seal (the new CZSealBody::CanMarkNode, written inline until zSeal has it); the layout (m_lastHitWasPerson bit 5, m_vel, m_lastPlayerHitPos) */
+/* release 0x337e70: deviating; a blood mark (after a person hit) only when the hit node is not a dead seal (the new CZSealBody::CanMarkNode); the layout (m_lastHitWasPerson bit 5, m_vel, m_lastPlayerHitPos) */
 void CZMarkList::AddNewMark(zdb::IntersectStruct *hit, CZProjectile *projectile, float scale)
 {
 	/* 0x31d360 (CZProjectile::HandleImpact, HandleDetonateExplosion): leave a mark at a hit.
@@ -1424,10 +1424,8 @@ void CZMarkList::AddNewMark(zdb::IntersectStruct *hit, CZProjectile *projectile,
 		scale *= 0.5f;
 
 		/* the release's CZSealBody::CanMarkNode(instance) (0x2a97a0 (release); name: the user's
-		 * decision, row 157; zSeal's, not written yet): its body inline here */
-		CZSealBody *seal = CZSealBody::GetSeal(instance);
-
-		if (seal != NULL && !seal->m_isAlive)
+		 * decision, row 157) */
+		if (!CZSealBody::CanMarkNode(instance))
 			return;
 	}
 	else

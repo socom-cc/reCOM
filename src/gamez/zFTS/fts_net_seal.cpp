@@ -294,8 +294,8 @@ void CZSealState::RemoteSealCreationCallback(int client, int index)
 
 	/* 0x20808c (release): the sixth argument is the team block (+0xc), which the release's
 	 * CreateRemoteSeal tests (team & 0x10020000) where the prototype's tested the unit (17,
-	 * 28); its parameter is zSeal's (unsigned char here): the unit stands in */
-	state->pBody = CZSealBody::CreateRemoteSeal(client, index, name, vehicle, state->SealType, (u8)state->UnitID,
+	 * 28) */
+	state->pBody = CZSealBody::CreateRemoteSeal(client, index, name, vehicle, state->SealType, state->TeamBlock,
 		state->SealWeapons);
 
 	if (state->pBody == NULL)
@@ -386,7 +386,7 @@ void CZSealState::RemoteSealUpdateCallback(int client, int index, int field)
 }
 
 /* @socom-skeleton stub IncrementalUpdateRemoteSeal__11CZSealStateFiii */
-/* release 0x2074d0: deviating; each applied field counts in its update counter (0x48d628..0x48d6a0 (release)); the killer's index and the new killer weapon index stored on the seal, each followed by CZSealBody::AnnounceKill (0x254020 (release), zSeal's: the call waits); the fire mode +0x7a; GameStats taken from the GameStats bytes (was RoundStats); UnitID, VehicleIndex, SealType and SealWeapons only counted; the aim elevation's bounds -1 / 1, @2483 / @2484, moved to 0x48c8bc / 0x48c8c0 (release) */
+/* release 0x2074d0: deviating; each applied field counts in its update counter (0x48d628..0x48d6a0 (release)); the killer's index and the new killer weapon index stored on the seal, each followed by CZSealBody::AnnounceKill (0x254020 (release), zSeal's); the fire mode +0x7a; GameStats taken from the GameStats bytes (was RoundStats); UnitID, VehicleIndex, SealType and SealWeapons only counted; the aim elevation's bounds -1 / 1, @2483 / @2484, moved to 0x48c8bc / 0x48c8c0 (release) */
 void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 {
 	/* 0x204e10: the changed field (-1: all) is applied to the remote seal (none yet: it is
@@ -524,7 +524,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	if (field == m_KillerIndexFieldID || field == -1)
 	{
 		body->m_killer_index = state->KillerIndex;
-		/* 0x207998 (release): body->AnnounceKill() (zSeal's new function, not declared yet) */
+		body->AnnounceKill(); /* 0x207998 (release) */
 		body->HandleKiller((s32)state->KillerIndex);
 		count[17]++;
 	}
@@ -532,7 +532,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	if (field == m_KillerWeaponIndexFieldID || field == -1) /* 0x2079b8 (release) */
 	{
 		body->m_killer_weapon_index = state->KillerWeaponIndex;
-		/* 0x2079d4 (release): body->AnnounceKill() (zSeal's; waits) */
+		body->AnnounceKill(); /* 0x2079d4 (release) */
 		count[18]++;
 	}
 

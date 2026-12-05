@@ -18,6 +18,8 @@
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* release 0x489d90: deviating; __vt__7CSealEx follows CNodeEx's release table (zNode): OnWeaponHit, OnAction, then CNodeEx::IsAlive (0x1d0770 (release)) at +0x10; OnMove .. OnSelect are gone */
+
 /* @socom-skeleton body OnWeaponHit__7CSealExFPQ23zdb5CNodePQ23zdb15IntersectStructP12CZProjectile */
 int CSealEx::OnWeaponHit(zdb::CNode *node, zdb::IntersectStruct *intersection, CZProjectile *projectile)
 {

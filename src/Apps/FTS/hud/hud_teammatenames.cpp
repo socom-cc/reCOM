@@ -69,7 +69,7 @@ unsigned char WordIntersectionTest(int x1, int y1, int x2, int y2, C2DString *st
 }
 
 /* @socom-skeleton stub Tick__14CTeamMateNamesFf */
-/* release 0x3fd410: deviating; a mate with team bit 0x20000 gets no name (was: keeps its old text); the time dead read through zSeal's new CZSealBody::GetTimeDead 0x2544c0 (release) (the user's decision, row 83; waits: m_TimeSpentDead meanwhile); the empty string @2876 (0x466c88) is gone, the release's "" is a shared one (0x47db78 (release)); cvt.w.s inline (compiler) */
+/* release 0x3fd410: deviating; a mate with team bit 0x20000 gets no name (was: keeps its old text); the time dead read through zSeal's new CZSealBody::GetTimeDead 0x2544c0 (release) (the user's decision, row 83); the empty string @2876 (0x466c88) is gone, the release's "" is a shared one (0x47db78 (release)); cvt.w.s inline (compiler) */
 void CTeamMateNames::Tick(float)
 {
 	/* 0x3de6a0 (CHUD::Tick, network games only; untested offline): a floating name over
@@ -90,10 +90,9 @@ void CTeamMateNames::Tick(float)
 		if (seal == NULL || seal->GetNode() == NULL)
 			continue;
 
-		/* the release: CZSealBody::GetTimeDead() (0x3fd4d8 (release), zSeal's new 0x2544c0: 0 while
-		 * alive, else theMission's time less the time of death at seal +3800 (release)); waits
-		 * for zSeal: the prototype's m_TimeSpentDead meanwhile */
-		if (!(seal->m_TimeSpentDead < 5.0f))
+		/* CZSealBody::GetTimeDead() (0x3fd4d8 (release), zSeal's new 0x2544c0: 0 while alive,
+		 * else theMission's time less the time of death at seal +3800 (release)) */
+		if (!(seal->GetTimeDead() < 5.0f))
 			continue;
 
 		if (!seal->GetNode()->Rendered())
@@ -158,7 +157,7 @@ void CTeamMateNames::Tick(float)
 		}
 
 		if (!seal->m_isAlive)
-			name->SetTrans(100.0f - 20.0f * seal->m_TimeSpentDead); /* release: GetTimeDead() (0x3fd888 (release)); waits for zSeal */
+			name->SetTrans(100.0f - 20.0f * seal->GetTimeDead()); /* 0x3fd888 (release) */
 		else
 			name->SetTrans(100.0f);
 

@@ -1395,11 +1395,7 @@ void CSealCtrlAi::InitAiBrain()
 		}
 
 		if (seal->m_hostage_anchor == NULL)
-		{
-			CCompassAnchor *anchor = CCompass::CreateAnchor(*seal->GetPosW(), "ESCORTEE");
-			anchor->m_type = 4;
-			seal->CompassAnchor_Hostage(anchor);
-		}
+			seal->CreateHostageAnchor(4, NULL); /* CompassAnchor_Hostage is gone (zSeal part A); the release's call here is this part's to check */
 	}
 
 	if (m_has_respawned)
@@ -1738,10 +1734,7 @@ void CSealCtrlAi::OnDeath()
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
 
 	if (body->m_hostage_anchor != NULL)
-	{
-		CZSealBody::m_compass.DeleteAnchor(body->m_hostage_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
-		body->CompassAnchor_Hostage(NULL);
-	}
+		body->DeleteHostageAnchor(); /* CompassAnchor_Hostage is gone (zSeal part A); the release's call here is this part's to check */
 
 	seal->m_restrained = 0;
 
@@ -2120,16 +2113,11 @@ void CRemoteCtrl::SetAiNetState(unsigned int word)
 	if (state.m_hostage_anchor)
 	{
 		if (seal->m_hostage_anchor == NULL)
-		{
-			CCompassAnchor *anchor = CCompass::CreateAnchor(*seal->GetPosW(), "ESCORTEE");
-			anchor->m_type = 4;
-			seal->CompassAnchor_Hostage(anchor);
-		}
+			seal->CreateHostageAnchor(4, NULL); /* CompassAnchor_Hostage is gone (zSeal part A); the release's call here is this part's to check */
 	}
 	else if (seal->m_hostage_anchor != NULL)
 	{
-		CZSealBody::m_compass.DeleteAnchor(seal->m_hostage_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
-		seal->CompassAnchor_Hostage(NULL);
+		seal->DeleteHostageAnchor(); /* CompassAnchor_Hostage is gone (zSeal part A); the release's call here is this part's to check */
 	}
 
 	if (old_state.m_ai_state != state.m_ai_state && state.m_ai_state == STATE_RESCUED)
@@ -7100,8 +7088,7 @@ void CAiSRescued::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 
 		if (body->m_hostage_anchor != NULL)
 		{
-			CZSealBody::m_compass.DeleteAnchor(body->m_hostage_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
-			body->CompassAnchor_Hostage(NULL);
+			body->DeleteHostageAnchor(); /* CompassAnchor_Hostage is gone (zSeal part A); the release's call here is this part's to check */
 		}
 
 		if (theNetwork.m_bNetwork)

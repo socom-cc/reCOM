@@ -183,11 +183,12 @@ void CZBombState::RemoteBombPostUpdateCallback(int, int index, int)
 }
 
 /* @socom-skeleton stub RemoteBombDeletionCallback__11CZBombStateFii */
-/* release 0x20a970: deviating; a tail call of CZSealBody::DeleteMPBombPickup (0x298220 (release), zSeal's new static, the user's name row 150), the current bomb state in a0 (unread): the call waits for zSeal */
+/* release 0x20a970: deviating; a tail call of CZSealBody::DeleteMPBombPickup (0x298220 (release), zSeal's new static, the user's name row 150), the current bomb state in a0 (unread) */
 void CZBombState::RemoteBombDeletionCallback(int, int)
 {
 	/* 0x207730: nothing. 0x20a970 (release): CZSealBody::DeleteMPBombPickup() - the MP bomb
-	 * node destroyed, the player's bomb compass anchor dropped (not declared in zseal.h yet) */
+	 * node destroyed, the player's bomb compass anchor dropped */
+	CZSealBody::DeleteMPBombPickup();
 }
 
 /* @socom-skeleton stub CreateLocalBomb__11CZBombStateFv */
@@ -318,7 +319,7 @@ void CZBombState::HandleBombStateRequest(int object, unsigned char state, CPnt3D
 }
 
 /* @socom-skeleton stub ChangeBombState__11CZBombStateFv */
-/* release 0x20a2c0: deviating; placed without a holder: a bomb pickup at the place (CreateMPBombPickup(pos, true)); detonated: the holder's stats count a bomb (CSealStats::Bomb 0x2530e0 (release), zSeal's: waits) and the bomb node is set inactive after the explosion starts; with no seal, bomb_owner is cleared only outside the placed, defused and detonated states */
+/* release 0x20a2c0: deviating; placed without a holder: a bomb pickup at the place (CreateMPBombPickup(pos, true)); detonated: the holder's stats count a bomb (CSealStats::Bomb 0x2530e0 (release), zSeal's) and the bomb node is set inactive after the explosion starts; with no seal, bomb_owner is cleared only outside the placed, defused and detonated states */
 void CZBombState::ChangeBombState()
 {
 	/* 0x2070f0: the new bomb state is acted on - grounded: the holder drops it (no holder: a
@@ -369,8 +370,9 @@ void CZBombState::ChangeBombState()
 	case BOMB_DETONATED:
 		body = CZSealState::GetBodyFromObjectIndex(m_BombStatus.HolderObjectIndex);
 
-		/* 0x20a40c (release): if (body != NULL) body's CSealStats (+0x4d0 (release)) .Bomb(body)
-		 * - CSealStats::Bomb, zSeal's new function: the call waits for zSeal */
+		/* 0x20a40c (release): the holder's round stats (+0x4d0 (release)) count the bomb */
+		if (body != NULL)
+			body->m_stats.Bomb(*body);
 
 		if (m_BombStatus.pBombAnimation != NULL && CPickup::m_mpbombnode != NULL)
 		{
