@@ -2035,13 +2035,13 @@ void CSealCtrl::OnActionButton()
 		/* release (0x28fcb0 .. 0x28fcf8 (release)): CanPerformAction called (the prototype
 		 * inlined it); the action's flag argument is CanUseAction's answer for the eased action
 		 * pressure (a door with two anims, pressed half or more); the action's running anim
-		 * is kept in the body (m_actionAnim) */
+		 * is kept in the body (m_action_anim) */
 		CNodeAction *action = seal->GetReticuleAction(true);
 
 		if (action != NULL && CanPerformAction(action) && action->m_type != CNodeAction::ACT_MPBOMB)
 		{
 			action->ExecuteAction(seal, CanUseAction(m_actionPressure, seal, action));
-			seal->m_actionAnim = action->m_handle;
+			seal->m_action_anim = action->m_handle;
 		}
 	}
 	else if (selected & 0x20000)

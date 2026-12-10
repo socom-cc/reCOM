@@ -1077,8 +1077,8 @@ CZBodyAnimBlend * CZSealBody::SealAnim(bool next, float fb, float strafe, float 
 	if ((top->m_flags & 0x40) == 0)
 		return top;
 
-	m_crouchSideWt = -99.0f; /* release: none (0x286a00 (release)); CrouchMoveControl sets them */
-	m_crouchFwdWt = -99.0f;
+	m_crouch_wt_x = -99.0f; /* release: none (0x286a00 (release)); CrouchMoveControl sets them */
+	m_crouch_wt_z = -99.0f;
 
 	switch (m_state)
 	{
@@ -1363,16 +1363,16 @@ CZBodyAnimBlend * CZSealBody::StandTurning(float fb, float, float turn)
 void CZSealBody::RestoreAnimSet()
 {
 	/* 0x285890 (release): with the defuse anim set bound, the default set is bound again, the
-	 * action anim (m_actionAnim) stopped and cleared, and the weapon timers cleared */
+	 * action anim (m_action_anim) stopped and cleared, and the weapon timers cleared */
 	if (m_animset != AnimSet::m_defuse)
 		return;
 
 	BindAnimSet(m_default_animset);
 
-	if (m_actionAnim != NULL)
-		m_actionAnim->Stop();
+	if (m_action_anim != NULL)
+		m_action_anim->Stop();
 
-	m_actionAnim = NULL;
+	m_action_anim = NULL;
 	CZWeapon::ClearTimer(NULL);
 }
 
@@ -2318,10 +2318,10 @@ CZBodyAnimBlend * CZSealBody::CrouchMoveControl(float, float fb, float strafe)
 
 	/* stored for Tick_0 (0x282f10 (release)): +0xe70 gets the strafe throttle (x) and +0xe74
 	 * the forward one (z) */
-	m_crouchThrX = strafe;
-	m_crouchThrZ = fb;
-	m_crouchSideWt = share;
-	m_crouchFwdWt = rest;
+	m_crouch_thr_x = strafe;
+	m_crouch_thr_z = fb;
+	m_crouch_wt_x = share;
+	m_crouch_wt_z = rest;
 
 	if (newanims.Begin() == NULL)
 	{
@@ -4156,10 +4156,10 @@ void CZSealBody::Tick_0(float turn)
 		 * velocity is split by its weights for the throttle quadrant (a velocity against the
 		 * quadrant's direction gives none; the sign follows the stored throttle), then the
 		 * weights are spent (-99) */
-		if (m_crouchSideWt != -99.0f)
+		if (m_crouch_wt_x != -99.0f)
 		{
-			f32 side = m_crouchSideWt;
-			f32 fwd = m_crouchFwdWt;
+			f32 side = m_crouch_wt_x;
+			f32 fwd = m_crouch_wt_z;
 			f32 x = 0.0f;
 			f32 z = 0.0f;
 
@@ -4171,7 +4171,7 @@ void CZSealBody::Tick_0(float turn)
 					x = m_velM.z * side;
 					z = m_velM.z * fwd;
 
-					if (m_crouchThrX < 0.0f)
+					if (m_crouch_thr_x < 0.0f)
 						x = -x;
 				}
 				break;
@@ -4181,7 +4181,7 @@ void CZSealBody::Tick_0(float turn)
 					x = m_velM.x * side;
 					z = m_velM.x * fwd;
 
-					if (m_crouchThrZ < 0.0f)
+					if (m_crouch_thr_z < 0.0f)
 						z = -z;
 				}
 				break;
@@ -4191,7 +4191,7 @@ void CZSealBody::Tick_0(float turn)
 					x = m_velM.z * side;
 					z = m_velM.z * fwd;
 
-					if (!(m_crouchThrX < 0.0f))
+					if (!(m_crouch_thr_x < 0.0f))
 						x = -x;
 				}
 				break;
@@ -4201,7 +4201,7 @@ void CZSealBody::Tick_0(float turn)
 					x = m_velM.x * side;
 					z = m_velM.x * fwd;
 
-					if (!(m_crouchThrZ < 0.0f))
+					if (!(m_crouch_thr_z < 0.0f))
 						z = -z;
 				}
 				break;
@@ -4211,8 +4211,8 @@ void CZSealBody::Tick_0(float turn)
 
 			m_velM.x = x;
 			m_velM.z = z;
-			m_crouchSideWt = -99.0f;
-			m_crouchFwdWt = -99.0f;
+			m_crouch_wt_x = -99.0f;
+			m_crouch_wt_z = -99.0f;
 		}
 
 		m_velM.Scale(velocityFactor, &m_velM);
@@ -4402,7 +4402,7 @@ void CZSealBody::Tick_0(float turn)
 }
 
 /* @socom-skeleton stub BlendOverlayPreTick__10CZSealBodyFff */
-/* release 0x27b6e0: deviating; a dead body's overlay is returned to the pool and cleared; after each Trigger the part poses are saved while blending and m_poseBlendWt is 0.4 */
+/* release 0x27b6e0: deviating; a dead body's overlay is returned to the pool and cleared; after each Trigger the part poses are saved while blending and m_pose_blend_wt is 0.4 */
 bool CZSealBody::BlendOverlayPreTick(float from, float to)
 {
 	/* 0x26fe50: an idle blend overlay starts at its trigger time: a pistol swap out (event 4:
@@ -4447,7 +4447,7 @@ bool CZSealBody::BlendOverlayPreTick(float from, float to)
 			if (!(body->m_interp1 <= 0.0f))
 				body->SavePartPoses();
 
-			body->m_poseBlendWt = 0.400000006f /* 0x3ecccccd */;
+			body->m_pose_blend_wt = 0.400000006f /* 0x3ecccccd */;
 		}
 	};
 
@@ -4503,7 +4503,7 @@ void CZSealBody::FinishWeaponChange()
 	if (!(m_interp1 <= 0.0f))
 		SavePartPoses();
 
-	m_poseBlendWt = 0.400000006f /* 0x3ecccccd */;
+	m_pose_blend_wt = 0.400000006f /* 0x3ecccccd */;
 }
 
 /* @socom-skeleton stub PickupBuddyCallback__FPvPv */

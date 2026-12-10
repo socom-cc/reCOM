@@ -209,7 +209,7 @@ HandleLanding 0x2abc50 (IsCurrentBlend inline, BodySetState virtual).
 | 0x2ad9a0 | 0x2a0210 | AlignForPickup | the refpoint from the caller; the normal a level, normalised, negated copy of dir (dir untouched); m_tick_count 0; the target refpoint = the refpoint |
 | 0x2adae0 | 0x2a0350 | PreClimbLadderDown | the refpoint's height adds the goal's rise over m_posW; target refpoint zero (was (0, 8, 0)); m_tick_count 0; IsRemote once, no representative |
 | 0x2add80 | 0x2a05f0 | AlignForClimb | ClampedAcos; m_tick_count 0 |
-| 0x2ae250 | 0x2a0a40 | ImpactFront | a ladder (flags 2) is taken when none is held: GetLadderByNode(node, true), m_users + 1, m_ladderId = m_index |
+| 0x2ae250 | 0x2a0a40 | ImpactFront | a ladder (flags 2) is taken when none is held: GetLadderByNode(node, true), m_users + 1, m_ladder_id = m_index |
 | 0x2aed50 | 0x2a0f20 | HomingTick | (hard) `float HomingTick(float *dot)`: the dot product out, returns the horizontal length of the eased step (999999 without homing); ClampedAcos; only Stand2Hang eases the height (the reversed ClimbOffLadder case gone); m_tick_count + 1; no TrueLoopTime |
 | 0x2af6f0 | 0x2a1850 | CanTraverse | m_fwdhit NULL-tested; CanDoAction(2) for the state and stun tests; flags 2: only with no ladder held and the ladder's m_users <= 0, an AI only in its mode 7 |
 | 0x2b01e0 | 0x2a1bb0 | CheckDIFwd1 | m_fwdhit NULL-tested (three times); sliding along no longer sets the top blend's m_ctrl 3 |
@@ -264,7 +264,7 @@ m_projectiledi), HandleFallingDamage 0x2a90c0, OnWeaponHit 0x2a94e0, PitchAnim 0
 CLook::SetDir 0x2aa3a0, CLook::SetLookDir 0x2aa5c0, CalcGoalDir 0x2aa9f0, HandleLanding 0x2abc50,
 PostCheckDIDown 0x2ac150 (with do_shadows / init$3022 removed, 0x48caec / 0x48caf0 / 0x48cb08 and
 0x48de24 .. 0x48de30 new), CheckDILadder 0x2ad730, AlignForPickup 0x2ad9a0 (BuddyPickupRefpoint
-removed), PreClimbLadderDown 0x2adae0, AlignForClimb 0x2add80, ImpactFront 0x2ae250 (m_ladderId),
+removed), PreClimbLadderDown 0x2adae0, AlignForClimb 0x2add80, ImpactFront 0x2ae250 (m_ladder_id),
 HomingTick 0x2aed50 (an out argument, a1 = 0 from Tick_0, returns a distance), PlaceLaterally
 0x2af470, CanTraverse 0x2af6f0, CheckDIFwd1 0x2b01e0, HandleWater 0x2b0d70 (m_fallwateranim),
 GetTerrainMotionFactor 0x2b1120, SealProcessAltitude 0x2b1320, UpdateAiMapLoc 0x2b31f0 (0x48de34 /

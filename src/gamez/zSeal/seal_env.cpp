@@ -1438,7 +1438,7 @@ bool CZSealBody::CanTraverse(CDIType type)
 	case 2:
 	{
 		/* 0x2af9a0 .. 0x2afa98 (release) */
-		if ((f32)m_ladderId != 65535.0f)
+		if ((f32)m_ladder_id != 65535.0f)
 			return false;
 
 		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
@@ -1752,7 +1752,7 @@ float CZSealBody::HomingStep(float *dot)
 }
 
 /* @socom-skeleton stub ImpactFront__10CZSealBodyFPQ23zdb15IntersectStructP6CPnt3D */
-/* release 0x2ae250: deviating; a ladder climb (flags 2) takes the ladder (GetLadderByNode) when none is held: its user count up, its index in m_ladderId; sqrt.s, IsCurrentBlend and GetPosW inline */
+/* release 0x2ae250: deviating; a ladder climb (flags 2) takes the ladder (GetLadderByNode) when none is held: its user count up, its index in m_ladder_id; sqrt.s, IsCurrentBlend and GetPosW inline */
 float CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 {
 	/* 0x2a0a40 (CheckDIFwd1, the action button at a wall): pos = the probe tail
@@ -1830,15 +1830,15 @@ float CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 		}
 
 		/* the release: a seal holding no ladder takes this one, found by its node: one more
-		 * user, its index kept in m_ladderId (0x2ae68c .. 0x2ae700 (release)) */
-		if ((f32)m_ladderId == 65535.0f)
+		 * user, its index kept in m_ladder_id (0x2ae68c .. 0x2ae700 (release)) */
+		if ((f32)m_ladder_id == 65535.0f)
 		{
 			CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
 
 			if (ladder != NULL)
 			{
 				ladder->m_users++;
-				m_ladderId = (u16)ladder->m_index;
+				m_ladder_id = (u16)ladder->m_index;
 			}
 		}
 
@@ -9178,29 +9178,29 @@ bool CZSealBody::IsReadyToFire()
 /* release 0x297d50: new; guess: the name (sheet 1 row 226); written ahead by zSeal part A (the destructor, OnDeath and PreTick call it); seal_env.cpp's (see IsReadyToFire) */
 void CZSealBody::ReleaseLadder()
 {
-	/* with a ladder held (m_ladderId not 65535) the ladder's user count drops by one and the
+	/* with a ladder held (m_ladder_id not 65535) the ladder's user count drops by one and the
 	 * seal holds none */
-	if ((f32)m_ladderId != 65535.0f)
+	if ((f32)m_ladder_id != 65535.0f)
 	{
-		CLadderData *ladder = theMission.m_ladders->GetLadderByIndex(m_ladderId);
+		CLadderData *ladder = theMission.m_ladders->GetLadderByIndex(m_ladder_id);
 
 		if (ladder != NULL)
 			ladder->m_users--;
 
-		m_ladderId = (u16)65535.0f;
+		m_ladder_id = (u16)65535.0f;
 	}
 }
 
 /* release 0x297cc0: new; guess: the name (sheet 2 row 455); seal_env.cpp's (see IsReadyToFire); the "no ladder" value 65535.0f is a new constant (0x468c38 (release), also read by ReleaseLadder, ImpactFront and CanTraverse) */
 bool CZSealBody::IsOnLadder(CLadderData *ladder)
 {
-	/* whether the seal holds this ladder: m_ladderId (+0xf8a) not 65535 and the mission's ladder
+	/* whether the seal holds this ladder: m_ladder_id (+0xf8a) not 65535 and the mission's ladder
 	 * of that index is the one given (the index converted to a float and compared) */
 	if (ladder == NULL)
 		return false;
 
-	if ((f32)m_ladderId == 65535.0f)
+	if ((f32)m_ladder_id == 65535.0f)
 		return false;
 
-	return theMission.m_ladders->GetLadderByIndex(m_ladderId) == ladder;
+	return theMission.m_ladders->GetLadderByIndex(m_ladder_id) == ladder;
 }

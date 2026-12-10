@@ -590,7 +590,7 @@ void SealInitCharacterDynamics()
 /* release 0x4899f0: deviating; __vt__10CZSealBody: 21 slots (was 18), word for word: dtor, UpdatePosW, PreTick, Tick, PostPreTick, PrePostTick, PostTick, PostPostTick (0x25a6d0), ComputeNextPosition, UpdateNextPosition, GetTargetPosW, GetHeadPosW (0x29dc10), GetNeckPosW (0x29db40), TeleportTo x2, ResetToInitialState, UpdateAiMapLoc, OnMissionStart, OnMissionEnd, OnRecycleEntity, OnDeath; the CBody table at 0x489a4c (release): @272 dtor, NullNode, @272 GetRootPart, the thunk 0x25ef90 to BodySetState, GetRootPart, PostMortemPreTick, BodySetState (all (release)) */
 
 /* @socom-skeleton body __ct__10CZSealBodyFPQ23zdb5CNodeP14CCharacterType */
-/* release 0x25d5e0: deviating; the release's new members set (m_crouchAsStand, the concealment cache, m_actionAnim / m_zoomAnim, m_poseBlendWt, m_deathHitCount, m_ladderId 0xffff); the killer ids 255 (none) and the killer weapon -1; no vote members; the fixed character box -12..12 x 0..20 x -14..14 (was -10..10 x -2..20 x -10..10); m_projectiledi is a new 64-entry DiIntersect at the end (was deleted there) */
+/* release 0x25d5e0: deviating; the release's new members set (m_crouchAsStand, the concealment cache, m_action_anim / m_zoom_anim, m_pose_blend_wt, m_deathHitCount, m_ladder_id 0xffff); the killer ids 255 (none) and the killer weapon -1; no vote members; the fixed character box -12..12 x 0..20 x -14..14 (was -10..10 x -2..20 x -10..10); m_projectiledi is a new 64-entry DiIntersect at the end (was deleted there) */
 CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT_TYPE_SEAL, node), CBody(), pa_di(8)
 {
 	/* 0x2577d0: the seal's state, kit and body parts from the instance's skeleton
@@ -632,7 +632,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_action_available_mask = 0;
 	m_action_selection_mask = 0;
 	m_action_display_on = false;
-	m_concealmentFrame = 0; /* 0x25d960 (release) */
+	m_concealment_frame = 0; /* 0x25d960 (release) */
 	m_concealment = 0.0f;
 	m_formation_clock = 0;
 	m_follow_params_are_current = false;
@@ -794,14 +794,14 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_was_turning = false;
 	SetBlendPool(8);
 	m_animset = NULL;
-	m_actionAnim = NULL; /* 0x25e2b4 (release) */
-	m_zoomAnim = NULL;
+	m_action_anim = NULL; /* 0x25e2b4 (release) */
+	m_zoom_anim = NULL;
 
 	if (!AnimSetup())
 		return;
 
 	m_animate_me = true;
-	m_poseBlendWt = 0.0f; /* 0x25e2f8 (release) */
+	m_pose_blend_wt = 0.0f; /* 0x25e2f8 (release) */
 	AddDIPolys();
 	zdb::CDIBBox::SetCDIBBox();
 	skeleton->SetUseParentBBoxTree(true);
@@ -989,7 +989,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	/* the release gives the seal a projectile DI of 64 intersections (0x25ec8c (release));
 	 * the prototype deleted any one here */
 	m_projectiledi = new zdb::DiIntersect(64);
-	m_ladderId = 0xffff; /* none (0x25ecb4 (release)) */
+	m_ladder_id = 0xffff; /* none (0x25ecb4 (release)) */
 }
 
 /* @socom-skeleton body OnMissionStart__10CZSealBodyFv */
@@ -1031,7 +1031,7 @@ CZBodyPart * CZSealBody::GetRootPart() const
 void SeeFarther(bool on, float dist);
 
 /* @socom-skeleton stub __dt__10CZSealBodyFv */
-/* release 0x25cd50: deviating; the blend overlay's anim goes back to the pool first; the ladder is released (0x297d50 (release)); player_ is cleared only when it is this seal; a player's view also stops seeing farther, its rumble stops and the zoom state and camera zoom are reset through SetCurZoomState(0) and SetZoom(1); the deleted control is cleared; CBody::PopBlend; m_actionAnim cleared */
+/* release 0x25cd50: deviating; the blend overlay's anim goes back to the pool first; the ladder is released (0x297d50 (release)); player_ is cleared only when it is this seal; a player's view also stops seeing farther, its rumble stops and the zoom state and camera zoom are reset through SetCurZoomState(0) and SetZoom(1); the deleted control is cleared; CBody::PopBlend; m_action_anim cleared */
 CZSealBody::~CZSealBody()
 {
 	/* the release first returns the blend overlay's anim to the pool and clears the
@@ -1234,7 +1234,7 @@ CZSealBody::~CZSealBody()
 		zdb::CNode::Delete(static_cast<zdb::CNode*>(*it));
 
 	m_deallocList.clear();
-	m_actionAnim = NULL; /* 0x25d408 (release) */
+	m_action_anim = NULL; /* 0x25d408 (release) */
 }
 
 /* @socom-skeleton stub AddWeapon__10CZSealBodyF9SEAL_ITEM */
@@ -4610,21 +4610,21 @@ CPickup * CZSealBody::CurrentPickupSecondary()
 /* port: three blocks SetCurZoomState repeats inline in the release (0x2522a0 (release)) */
 static void StopZoomAnim(CZSealBody *seal)
 {
-	if (seal->m_zoomAnim != NULL)
+	if (seal->m_zoom_anim != NULL)
 	{
-		seal->m_zoomAnim->Stop();
-		seal->m_zoomAnim = NULL;
+		seal->m_zoom_anim->Stop();
+		seal->m_zoom_anim = NULL;
 	}
 }
 
 static void StartZoomAnim(CZSealBody *seal)
 {
-	if (seal->m_zoomAnim == NULL)
+	if (seal->m_zoom_anim == NULL)
 	{
-		seal->m_zoomAnim = ZAnim.GetAnim("zoom_control", NULL);
+		seal->m_zoom_anim = ZAnim.GetAnim("zoom_control", NULL);
 
-		if (seal->m_zoomAnim != NULL)
-			seal->m_zoomAnim->Activate(NULL);
+		if (seal->m_zoom_anim != NULL)
+			seal->m_zoom_anim->Activate(NULL);
 	}
 }
 
@@ -4638,7 +4638,7 @@ static void ClearTargetVisibility(CZSealBody *seal)
 }
 
 /* @socom-skeleton stub SetCurZoomState__10CZSealBodyF9ZOOMSTATE */
-/* release 0x2522a0: deviating; no TriggerPowerReset; NVG zoom range 2 (was 1.5); for a player the NVG and binocular views clear every target's visibility; the "zoom_control" anim (m_zoomAnim) runs in the binocular and weapon views and is stopped in the others */
+/* release 0x2522a0: deviating; no TriggerPowerReset; NVG zoom range 2 (was 1.5); for a player the NVG and binocular views clear every target's visibility; the "zoom_control" anim (m_zoom_anim) runs in the binocular and weapon views and is stopped in the others */
 void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 {
 	/* 0x24df40: a new zoom state hides the body outside third person, marks a player

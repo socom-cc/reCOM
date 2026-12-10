@@ -49,24 +49,24 @@ header keeps the executables' order, not their offsets). CEntity (+0, 272 bytes)
 | - | +0x17c | `u8 m_deathHitCount` (new, guess) | PreTick increments it per dead hit (0x25be80); WeaponHitAnim stops at 30 (0x29cd74); ctor 0 (0x25eb08) |
 | +0x17c | +0x17d | `m_TriggerCount` | SaveFireMessage 0x2062e8, UpdateLocalSeal 0x2071bc, PostCreateSeal 0x295ca0 |
 | +0x320, +0x340, +0x360 | +0x360, +0x320, +0x340 | `m_last_altitude`, `m_last_reticule`, `m_last_reticule_action` (reordered) | the reticule node at +0x33c (CacheReticuleSeal 0x2a7400), the action's at +0x35c (GetReticuleAction), the altitude's normal / node at +0x370 / +0x37c (DetachBody, PutdownBuddy, HandleBloodDrip, both TeleportTo, 0x2ad0e0) |
-| - | +0x384, +0x388 | `f32 m_concealment`, `u32 m_concealmentFrame` (new, guess) | GetConcealment 0x2c0cc0 caches its value and frame stamp; ctor 0 (0x25d960) |
+| - | +0x384, +0x388 | `f32 m_concealment`, `u32 m_concealment_frame` (new, guess) | GetConcealment 0x2c0cc0 caches its value and frame stamp; ctor 0 (0x25d960) |
 | +0x384 .. +0x464 | +0x38c .. +0x46c | `m_snakePath` .. `m_CurrentBlendAnimType` (+8) | ctor stores; SetSnakePathUpdate; GetMaxXMotion etc. (`m_animset` +0x464) |
-| - | +0x470 | `CZAnim *m_actionAnim` (new, guess) | CSealCtrl::OnActionButton stores the node action's anim (0x28fcf8); InStateProne / Crouch / Stand stop and clear it; ctor / dtor clear it |
-| - | +0x474 | `CZAnim *m_zoomAnim` (new, guess) | SetCurZoomState: "zoom_control" started for binoculars / weapon zoom, stopped otherwise |
+| - | +0x470 | `CZAnim *m_action_anim` (new, guess) | CSealCtrl::OnActionButton stores the node action's anim (0x28fcf8); InStateProne / Crouch / Stand stop and clear it; ctor / dtor clear it |
+| - | +0x474 | `CZAnim *m_zoom_anim` (new, guess) | SetCurZoomState: "zoom_control" started for binoculars / weapon zoom, stopped otherwise |
 | +0x468 .. +0x520 | +0x478 .. +0x530 | `m_charType` .. `m_kit` (+16) | GetCharacter 0x2953f0; m_mp_stats +0x47c, m_stats +0x4d0 (HandleKiller `addiu a0,s0,1232`); OnMissionStart (m_kit) |
 | +0xd9c .. +0xde4 | +0xdc0 .. +0xe08 | `m_sealEx` .. `numChords` (+36) | CZKit is 2192 bytes in the release (+20; seal_kit.cpp's part); the ctor's stores 0x25d944.., the action masks, the anchors |
 | +0xde8 | - | `m_QueryCharacterAltitude` | moved to +0x178 bit 1 |
 | +0xde9 .. +0xe30 | +0xe0c .. +0xe50 | `m_threatdir`, `m_threatscale`, `m_threatangle`, `m_doCZSealBodyPostTick` (+35 / +32) | ctor loops; Tick / PostTick 0x25b194, 0x25a8e8 |
 | +0xe34 .. +0xe50 | +0xe54 .. +0xe70 | `dpos`, `m_my`, `next_posw` (+32) | PostComputeNextPosition, ComputeNextPosition |
-| - | +0xe70 .. +0xe7c | `m_crouchThrX` (strafe), `m_crouchThrZ` (forward), `m_crouchSideWt`, `m_crouchFwdWt` (new, guess) | CrouchMoveControl stores them (0x282f10..); Tick_0 scales by them, -99 none (0x27bea8..); SealAnim sets -99 |
+| - | +0xe70 .. +0xe7c | `m_crouch_thr_x` (strafe), `m_crouch_thr_z` (forward), `m_crouch_wt_x`, `m_crouch_wt_z` (new, guess) | CrouchMoveControl stores them (0x282f10..); Tick_0 scales by them, -99 none (0x27bea8..); SealAnim sets -99 |
 | +0xe50 .. +0xeb4 | +0xe80 .. +0xee4 | `m_anim_handled` .. `m_lastkiller_id` (+48) | ctor; HandleKiller 0x299354 (+0xee4); GetTimeDead (+0xed8 m_time_of_death) |
 | +0xeb8 | +0xee8 | `m_ClientIndex` | CreateRemoteSeal 0x295388 |
 | +0xebc, +0xec1, +0xec2 | - | `m_vote_tally`, `m_voted_against`, `m_local_voted_against` (removed) | the ctor's stores gone; the votes live in the personas (zFTS) |
 | +0xec0, +0xec3 .. +0xec7 | +0xeec, +0xeed .. +0xef1 | `m_new_stats`, `m_advance_camera` .. `m_left_game` | PostMortemPreTick (+42), HandleStunDamage |
 | +0xec8 .. +0xf5c | +0xef4 .. +0xf88 | `m_full_update_time` .. the two flag words (+44) | ctor; the bit tests of every paired function agree bit for bit (bits.py: 0 differences) |
-| +0xf5c bits 6..31 | +0xf88 bits 6..15, +0xf8a | `m_unused_bits` 26 -> 10; `u16 m_ladderId` (new, guess) | ctor 0xffff (0x25ecb4); ImpactFront stores the ladder's index (0x2ae700), ReleaseLadder 0x297d50 / CanTraverse read it |
+| +0xf5c bits 6..31 | +0xf88 bits 6..15, +0xf8a | `m_unused_bits` 26 -> 10; `u16 m_ladder_id` (new, guess) | ctor 0xffff (0x25ecb4); ImpactFront stores the ladder's index (0x2ae700), ReleaseLadder 0x297d50 / CanTraverse read it |
 | +0xf60 .. +0xf74 | +0xf90 .. +0xfa4 | `m_fwdlook` (16-aligned), `m_zoomval`, `m_fwdhit` (+48) | ctor, dtor |
-| - | +0xfa8 | `f32 m_poseBlendWt` (new, guess) | SmoothBlendWeights / BlendPartPoses; BlendOverlayPreTick and 0x27b620 set it; ctor 0 |
+| - | +0xfa8 | `f32 m_pose_blend_wt` (new, guess) | SmoothBlendWeights / BlendPartPoses; BlendOverlayPreTick and 0x27b620 set it; ctor 0 |
 | +0xf78 .. +0xfdc | +0xfac .. +0x1010 | `m_weapons` .. `m_inwateranim` (+52) | dtor, HandleSliding |
 | +0xfe0 .. +0x112e | +0x1020 .. +0x116e | `m_wateranimnode` (16-aligned) .. `m_fixed_foot` (+64) | ctor (`addiu a0,v0,4128`), UpdateAimParams etc. |
 | +0x1130 | - | `m_TimeSpentDead` (removed) | no access in the release; the prototype's readers were Tick and CTeamMateNames::Tick (now GetTimeDead) |
@@ -115,7 +115,7 @@ SetVertical, Animate. Compiler only: collideCylinders (sqrt.s, div.s), Character
 | 0x251c20, 0x251d90 | 0x24d8f0, 0x24da30 | UnMakeGhost, MakeGhost | unit 24 issues CMD_RADIO_CHANNEL_ZERO / THREE for the seal | so |
 | 0x252050 | 0x24dcc0 | DecrZoomState | ClearSniperKick for the binoculars and a weapon's first zoom | so |
 | 0x252150 | 0x24ddb0 | IncrZoomState | no InitializeSniperKick | so |
-| 0x2522a0 | 0x24df40 | SetCurZoomState | no TriggerPowerReset; NVG range 2; the player's NVG / binoculars clear all targets' visibility; "zoom_control" anim (m_zoomAnim) | so (three file-local helpers for the repeated blocks) |
+| 0x2522a0 | 0x24df40 | SetCurZoomState | no TriggerPowerReset; NVG range 2; the player's NVG / binoculars clear all targets' visibility; "zoom_control" anim (m_zoom_anim) | so (three file-local helpers for the repeated blocks) |
 | 0x2526c0, 0x2527d0 | 0x24e1a0, 0x24e290 | DeleteAnchor, CreateAnchor | the 44-byte anchor; tags 5676 / 5681 (were 4901 / 4906) | so |
 | 0x252db0, 0x253150 | 0x24e6c0, 0x24e9f0 | CSealStats::Shot, Hit | hit percentage 0 without shots | so |
 | 0x253530, 0x2536b0 | 0x24ed10, 0x24ee90 | ApplyRestraint, KnifeAttack | the round stats (m_stats) count; the release aligns first (AlignTo*Buddy: waits) | so, the align calls a comment |
@@ -339,7 +339,7 @@ nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZ
 | stage4-zFTS.md:133, 239 | ResetGear 0x279bc0 | seal_body.cpp | for part seal_body.cpp |
 | stage4-zFTS.md:139 | ReOpen_Unload1: FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp |
 | stage4-zFTS.md:225 | CLadderData::m_norm in seal_ai | seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zFTS.md:241 | MenuStateIs, ladders | seal_env.cpp, seal_control.cpp | part done (ReleaseLadder, m_ladderId) |
+| stage4-zFTS.md:241 | MenuStateIs, ladders | seal_env.cpp, seal_control.cpp | part done (ReleaseLadder, m_ladder_id) |
 | stage4-zFTS.md:298, 359, 382, 464, 484, 531, 562 | CZSealState (zFTS) | - | info |
 | stage4-zFTS.md:369 | KillerWeaponIndex | zseal.h | done |
 | stage4-zFTS.md:421 | CSealCtrlAi::aiEnabled | seal_ai.cpp | for part seal_ai.cpp |

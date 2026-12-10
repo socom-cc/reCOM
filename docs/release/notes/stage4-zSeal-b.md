@@ -75,7 +75,7 @@ GetSpeedState, IsStopped, InStateHang (sqrt.s), PerformAction (IsCurrentBlend in
 | 0x27f650 | 0x273bd0 | FlingBody | DropBody inline; AbortWeaponChange (called), ClearToBase, ReleaseLadder; prone: ProneCover (@6575 0x452558 removed) and stunned (single player), no push; fall blend flag 0x2; push cap 100 (was 150); in-air velocity = the push alone, an upward push at least 50 x falloff (max), descent its negative; stunned also in network games | so |
 | 0x27eb60 | 0x272e60 | RePose | remote live landing pops through CBody | so |
 | 0x27b930 | 0x26ffd0 | Tick_0 | overlay tick -> FinishWeaponChange; wall-slide hit NULL-tested; restrained / stabbed bodies follow the partner's time (all need m_carry); the crouch weights split the velocity per quadrant; cycling homing via HomingStep and the end-of-homing test (0x27c138..0x27c488 (release); written with part D); carrying while homing keeps the root still; the early return needs m_carry; no CQBVictimFall root reset | so |
-| 0x27b6e0 | 0x26fe50 | BlendOverlayPreTick | a dead body's overlay returned and cleared; after each Trigger SavePartPoses (while blending) and m_poseBlendWt 0.4 | so |
+| 0x27b6e0 | 0x26fe50 | BlendOverlayPreTick | a dead body's overlay returned and cleared; after each Trigger SavePartPoses (while blending) and m_pose_blend_wt 0.4 | so |
 | 0x27b0e0, 0x27b5a0 | 0x26f750, 0x26fdb0 | CrouchToPickupBuddy(Callback) | crouched: callback at fraction 3 (no delay); the buddy linked back; AlignForPickup gets 0x469920; the callback zeroes m_velM | so |
 | 0x27ae90 | 0x26f530 | PickupBuddy | UpdatePosW of the buddy; the top's homing cleared | so |
 | 0x27aae0 | 0x26f0f0 | DetachBody | the carrier's matrix and quat (no turn by the root); root pose and saved pose reset, Orient; unlinked after; m_get_new_altitude | so |
@@ -168,7 +168,7 @@ stage4-zFTS.md:133, 239, 576 (DMENetInit); stage4-zWeapon.md:205, 206.
 
 ## Doubts for the coordinator
 
-- Settled (k37): +0xe70 is `m_crouchThrX` (the strafe throttle), +0xe74 `m_crouchThrZ` (the
+- Settled (k37): +0xe70 is `m_crouch_thr_x` (the strafe throttle), +0xe74 `m_crouch_thr_z` (the
   forward one); names swapped in zseal.h and seal_body.cpp, the compiled unit unchanged.
 - RestrainBuddyCallback's class: the approved list says CZSealBody; written free, as
   PickupBuddyCallback (a tail jump with a0 / a1).

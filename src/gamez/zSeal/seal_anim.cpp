@@ -422,7 +422,7 @@ int CSealAnim::AnimOverlay(float wt)
 void CZSealBody::SmoothBlendWeights()
 {
 	/* the blend easing the prototype's Post did, out on its own and with a second weight
-	 * (m_poseBlendWt, eased over 0.4 s toward the saved part poses, BlendPartPoses): each
+	 * (m_pose_blend_wt, eased over 0.4 s toward the saved part poses, BlendPartPoses): each
 	 * running weight counts down by the frame time (not below 0); the blend transition's
 	 * (m_interp1 of m_interp2) eases the parts from their snapshot (SmoothAnims at quadW),
 	 * the pose weight's blends the saved poses; when the weight that runs reaches 0 the root,
@@ -430,7 +430,7 @@ void CZSealBody::SmoothBlendWeights()
 	bool done = false;
 	f32 w;
 
-	if (m_poseBlendWt <= 0.0f)
+	if (m_pose_blend_wt <= 0.0f)
 	{
 		if (m_interp1 <= 0.0f)
 			return;
@@ -449,12 +449,12 @@ void CZSealBody::SmoothBlendWeights()
 	}
 	else if (m_interp1 <= 0.0f)
 	{
-		m_poseBlendWt -= m_dT;
+		m_pose_blend_wt -= m_dT;
 
-		if (m_poseBlendWt < 0.0f)
-			m_poseBlendWt = 0.0f;
+		if (m_pose_blend_wt < 0.0f)
+			m_pose_blend_wt = 0.0f;
 
-		if (quadW(m_poseBlendWt / 0.400000006f /* 0x3ecccccd */) == 0.0f)
+		if (quadW(m_pose_blend_wt / 0.400000006f /* 0x3ecccccd */) == 0.0f)
 			done = true;
 		else
 			BlendPartPoses();
@@ -466,21 +466,21 @@ void CZSealBody::SmoothBlendWeights()
 		if (m_interp1 < 0.0f)
 			m_interp1 = 0.0f;
 
-		m_poseBlendWt -= m_dT;
+		m_pose_blend_wt -= m_dT;
 
-		if (m_poseBlendWt < 0.0f)
-			m_poseBlendWt = 0.0f;
+		if (m_pose_blend_wt < 0.0f)
+			m_pose_blend_wt = 0.0f;
 
 		if (m_interp1 <= 0.0f)
 		{
-			if (quadW(m_poseBlendWt / 0.400000006f /* 0x3ecccccd */) == 0.0f)
+			if (quadW(m_pose_blend_wt / 0.400000006f /* 0x3ecccccd */) == 0.0f)
 				done = true;
 			else
 				BlendPartPoses();
 		}
 		else
 		{
-			/* the release has two copies of this branch, by m_poseBlendWt <= 0 (0x2782d8 (release)) */
+			/* the release has two copies of this branch, by m_pose_blend_wt <= 0 (0x2782d8 (release)) */
 			w = quadW(m_interp1 / m_interp2);
 
 			if (w == 0.0f)
@@ -508,19 +508,19 @@ void CZSealBody::SmoothBlendWeights()
 /* release 0x277ec0: new; guess: the name (sheet 2 row 366) */
 void CZSealBody::BlendPartPoses()
 {
-	/* each listed part's pose blends toward its saved one by m_poseBlendWt (CBody::BlendPose) */
+	/* each listed part's pose blends toward its saved one by m_pose_blend_wt (CBody::BlendPose) */
 	CZBodyPart *parts[17] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
 		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
 
 	for (int i = 0; i < 17; i++)
-		BlendPose(parts[i]->m_id, m_poseBlendWt);
+		BlendPose(parts[i]->m_id, m_pose_blend_wt);
 
 	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
 
 	for (int i = 0; i < 4; i++)
 	{
 		if (m_body_parts[weapons[i]->m_id] != NULL)
-			BlendPose(weapons[i]->m_id, m_poseBlendWt);
+			BlendPose(weapons[i]->m_id, m_pose_blend_wt);
 	}
 }
 

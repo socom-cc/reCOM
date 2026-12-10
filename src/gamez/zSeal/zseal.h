@@ -1025,8 +1025,8 @@ public:
 	zdb::IntersectStruct m_last_altitude; /* release: moved from +0x320 to +0x360 */
 
 	CAiEvent* m_aiEvent;
-	f32 m_concealment; /* release: new member at +0x384; GetConcealment (0x2c0cc0 (release)) caches its result here (0x2c0e14 (release)) and returns it while m_concealmentFrame is this frame; the ctor zeroes it (0x25d968 (release)). guess: the name */
-	u32 m_concealmentFrame; /* release: new member at +0x388; the frame stamp (zVid +0x10) of m_concealment (0x2c0ce4, 0x2c0d14 (release)); the ctor zeroes it (0x25d960 (release)). guess: the name */
+	f32 m_concealment; /* release: new member at +0x384; GetConcealment (0x2c0cc0 (release)) caches its result here (0x2c0e14 (release)) and returns it while m_concealment_frame is this frame; the ctor zeroes it (0x25d968 (release)). name: the user's decision, row M186 */
+	u32 m_concealment_frame; /* release: new member at +0x388; the frame stamp (zVid +0x10) of m_concealment (0x2c0ce4, 0x2c0d14 (release)); the ctor zeroes it (0x25d960 (release)). name: the user's decision, row M187 */
 	CAiPath m_snakePath; /* release: +0x384 -> +0x38c, and every member up to m_CurrentBlendAnimType 8 bytes further */
 
 	CPnt3D m_look_dir;
@@ -1043,8 +1043,8 @@ public:
 	AnimSet* m_animset;
 	AnimSet* m_default_animset;
 	AnimType m_CurrentBlendAnimType;
-	CZAnim* m_actionAnim; /* release: new member at +0x470; CSealCtrl::OnActionButton stores the anim of the node action it executes (CNodeAction +0x10, 0x28fcf8 (release)); InStateProne / InStateCrouch / InStateStand stop and clear it (0x284590 .. (release)); the ctor and the destructor clear it (0x25e2b4, 0x25d408 (release)). guess: the name */
-	CZAnim* m_zoomAnim; /* release: new member at +0x474; SetCurZoomState activates the "zoom_control" anim for the binoculars and the weapon zooms and stops it for the other views (0x252398 .. 0x2525f0 (release)); the ctor clears it (0x25e2bc (release)). guess: the name */
+	CZAnim* m_action_anim; /* release: new member at +0x470; CSealCtrl::OnActionButton stores the anim of the node action it executes (CNodeAction +0x10, 0x28fcf8 (release)); InStateProne / InStateCrouch / InStateStand stop and clear it (0x284590 .. (release)); the ctor and the destructor clear it (0x25e2b4, 0x25d408 (release)). name: the user's decision, row M188 */
+	CZAnim* m_zoom_anim; /* release: new member at +0x474; SetCurZoomState activates the "zoom_control" anim for the binoculars and the weapon zooms and stops it for the other views (0x252398 .. 0x2525f0 (release)); the ctor clears it (0x25e2bc (release)). name: the user's decision, row M189 */
 
 	CCharacterType* m_charType; /* release: +0x468 -> +0x478 (GetCharacter 0x2953f0 (release)), and every member up to m_kit 16 bytes further */
 
@@ -1098,11 +1098,11 @@ public:
 	 * and the side / forward weights of the crouched move (0x282f10 .. 0x282f28 (release));
 	 * Tick_0 scales the blend's velocity by them per throttle quadrant unless the side weight
 	 * is -99 and sets both weights to -99 afterwards (0x27bea8 .. 0x27bfe4 (release)); SealAnim
-	 * sets them to -99 (0x286a04 (release)). guess: the names */
-	f32 m_crouchThrX; /* release: new member at +0xe70; the strafe throttle (CrouchMoveControl's third argument, 0x282f10 (release)), read in the z-velocity quadrants 1 and 3 */
-	f32 m_crouchThrZ; /* release: new member at +0xe74; the forward throttle (the second argument, 0x282f18 (release)), read in the x-velocity quadrants 0 and 2 */
-	f32 m_crouchSideWt; /* release: new member at +0xe78; -99: none */
-	f32 m_crouchFwdWt; /* release: new member at +0xe7c */
+	 * sets them to -99 (0x286a04 (release)). names: the user's decision, row M190 */
+	f32 m_crouch_thr_x; /* release: new member at +0xe70; the strafe throttle (CrouchMoveControl's third argument, 0x282f10 (release)), read in the z-velocity quadrants 1 and 3 */
+	f32 m_crouch_thr_z; /* release: new member at +0xe74; the forward throttle (the second argument, 0x282f18 (release)), read in the x-velocity quadrants 0 and 2 */
+	f32 m_crouch_wt_x; /* release: new member at +0xe78; -99: none */
+	f32 m_crouch_wt_z; /* release: new member at +0xe7c */
 
 	bool m_anim_handled; /* release: +0xe50 -> +0xe80, and every member up to m_lastkiller_id 48 bytes further */
 	u32 m_weapon_state;
@@ -1210,12 +1210,12 @@ public:
 	u32 m_am_stunned : 1;
 	u32 m_iszooming : 1;
 	u32 m_unused_bits : 10; /* release: was 26 bits; the halfword at +0xf8a is a member now */
-	u16 m_ladderId; /* release: new member at +0xf8a; 0xffff (none) from the ctor (0x25ecb4 (release)); ImpactFront stores the id (+0x20) of the ladder it finds through 0x1f7c80 (release) while it holds 65535 (0x2ae68c .. 0x2ae700 (release)); CanTraverse tests it (0x2af9a0 (release)). guess: the name */
+	u16 m_ladder_id; /* release: new member at +0xf8a; 0xffff (none) from the ctor (0x25ecb4 (release)); ImpactFront stores the id (+0x20) of the ladder it finds through 0x1f7c80 (release) while it holds 65535 (0x2ae68c .. 0x2ae700 (release)); CanTraverse tests it (0x2af9a0 (release)). name: the user's decision, row M191 */
 
 	CQuat m_fwdlook; /* release: +0xf60 -> +0xf90 */
 	f32 m_zoomval;
 	zdb::CHit* m_fwdhit; /* release: +0xf74 -> +0xfa4 */
-	f32 m_poseBlendWt; /* release: new member at +0xfa8; SmoothBlendWeights counts it down by dT (0x2781c0 (release)), BlendPartPoses blends the body parts' poses by it (0x277ed8 (release)), BlendOverlayPreTick and 0x27b620 (release) set it; the ctor zeroes it (0x25e2f8 (release)). guess: the name */
+	f32 m_pose_blend_wt; /* release: new member at +0xfa8; SmoothBlendWeights counts it down by dT (0x2781c0 (release)), BlendPartPoses blends the body parts' poses by it (0x277ed8 (release)), BlendOverlayPreTick and 0x27b620 (release) set it; the ctor zeroes it (0x25e2f8 (release)). name: the user's decision, row M192 */
 
 	std::vector<CZBodyPart*> m_weapons; /* the weapon parts by SEAL_ITEM (AddWeapon 0x256e90; DWARF 1 has no element type); release: +0xf78 -> +0xfac, and every member up to m_inwateranim 52 bytes further; m_wateranimnode (16-aligned) +0xfe0 -> +0x1020, and every later member up to m_fixed_foot 64 further (m_TimeSpentDead removed, m_numDeathAnimsPlayed +0x1134 -> +0x1170): the release's object is 4480 bytes (Create's and CreateRemoteSeal's operator new, 0x2955a0, 0x295060 (release); 16-aligned), was 4416 */
 	zdb::IntersectStruct* m_wephit;
@@ -1628,8 +1628,8 @@ public:
 	static unsigned char m_delayed_footbomb_creation;
 	static float m_delayed_footbomb_creation_pos[3];
 	static CZAnim* m_dropanim; /* drop_item (ReInitDatabaseHandles) */
-	static CZAnim* m_dropbombanim; /* release: new static, drop_footbomb (0x48ddf8 (release)); guess: the name */
-	static CZAnim* m_fallwateranim; /* release: new static, seal_fall_in_water (0x48ddfc (release)); guess: the name */
+	static CZAnim* m_dropbombanim; /* release: new static, drop_footbomb (0x48ddf8 (release)); name: the user's decision, row M193 */
+	static CZAnim* m_fallwateranim; /* release: new static, seal_fall_in_water (0x48ddfc (release)); name: the user's decision, row M194 */
 	static CSnd* m_heartbeat_sound[3]; /* SND_HEARTBEAT_SLOW / MEDIUM / FAST_LOOP (OpenHeartbeatSounds 0x24d8a0) */
 	static unsigned char m_renderShadow;
 	static CZAnim** m_sealstep; /* per material: seal_footfall_<material> (calloc, ReInitDatabaseHandles) */
@@ -2276,7 +2276,7 @@ public:
 	virtual void UpdateViewCone();
 	virtual void OnSetTargetVisible(CTarget &, bool, zdb::DiIntersect *);
 	virtual void SetTarget(CTarget *);
-	void SetTargetEntity(CEntity *); /* release 0x26c890, new: the entity's target-list entry becomes the target. guess: the name (sheet 2 row 342 proposes the overload SetTarget(CEntity *); as an overload every SetTarget(NULL) of the source would be ambiguous) */
+	void SetTargetEntity(CEntity *); /* release 0x26c890, new: the entity's target-list entry becomes the target. name: the user's decision, row 342 (the sheet proposed the overload SetTarget(CEntity *); as an overload every SetTarget(NULL) of the source would be ambiguous) */
 	virtual bool GetJumpFlag() const { return false; } /* ELF 0x26c840: move v0,zero; bool unproven */
 	static void AcquireDatabaseHandles();
 	static void ReleaseDatabaseHandles();
@@ -2303,9 +2303,7 @@ public:
 	CZSealBody *FindEnemyNear(float radius, const CPnt3D *pt); /* release 0x26ee30, new; guess: the name (sheet 2 row 345) */
 	void AllStop(bool);
 	void IdleTick(float);
-	/* SetDebug: removed in the release (no caller); Debug and Output removed too, but kept while calls in part G's files remain (seal_ai.cpp's removed marks list them) */
-	void Debug(const char *, ...);
-	void Output(const char *, ...);
+	/* SetDebug, Debug and Output: removed in the release (seal_ai.cpp's removed marks) */
 	bool SetValve(SEAL_VALVE, unsigned int); /* bool: 0x264050 returns whether the value changed */
 	void SelectFireParams();
 	unsigned char CanAttack(CEntity *);
