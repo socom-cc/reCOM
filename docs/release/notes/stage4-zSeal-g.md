@@ -3,7 +3,9 @@
 Part G of gamez/zSeal: the rows of `docs/release/function-map.tsv` owned by
 `src/gamez/zSeal/seal_aistate.cpp`, `seal_airesponse.cpp` and `seal_aievent.cpp`, their data
 rows, and the release layouts of the AI state classes these files own. Worker
-`socom-release-stage4-w44`, 2026-12-10. NOT every row is written: see "Rows not done".
+`socom-release-stage4-w44`, 2026-12-10, who stopped with the rows under "Rows not done"; those
+rows written by `socom-release-stage4-w46` the same day (see "Second worker" below): every row
+of the three files is written now.
 
 Second agent:
 
@@ -148,7 +150,7 @@ hold more uses (CAiSEvent::Tick 4, CAiSShotAt::Tick, HandleEvent's looks).
   order, ai_target's code follows seal_airesponse's (0x2ffca0) and its offset$1498 (0x5221a0)
   follows the CSTable in .bss. Nothing written for it.
 
-## Rows not done
+## Rows not done (the first worker's list; all written by w46, below)
 
 seal_aistate.cpp: CAiSBreach::Tick 0x2eb640 (4408 bytes, 14 phases; its data @3550 .. @3554,
 breachTimeout 0x4762ac -> 0x48e158 (20.0) with guard init$2920 0x48e15c, new 0x48e160 / 0x48e164,
@@ -200,3 +202,135 @@ Restrained, Surrender overrides), :243 (SetAvoidGoal's AddAvoidPoints); stage4-z
   link: see the report. Floats: 0.649999977f read back as 0x3f266666 from seal_aistate.s; the other
   constants added are exact.
 - `audit docblocks`, `audit source-trace`, `guard provider`, `audit source-baseline --strict`: ok.
+
+## Second worker (w46): the rows not done
+
+Method: the first worker's helpers (`build/release/stage4-w46`, copied), each release function read
+whole (compact listings) beside the first worker's folded diffs; the folded diff hides changed
+constants in its "offsets" line, so every function's non-offset constant pairs were listed from it
+(the frantic look 6 -> 5 found that way). Ghidra not needed. No layout changed.
+
+Deviating, written (seal_aistate.cpp):
+- CAiSBreach::Tick 0x2eb640 (hard): 14 phases (jump table @3555 0x46e660, 13 cases); ABORT (13) runs
+  after the switch, also when reached inside it or with m_setup clear; a missing lead state aborts
+  only before CLEAR (11). BEGIN counts the members into m_unk_5c; option 1 swaps the stack and entry
+  places; STACK (2) waits for the plan and, when the route crosses the door's cell (CAiPath::
+  FindPoint), counts down, sets valve 4 and goes straight to ENTER; STACK2 (3) looks at the door
+  (look 3, 8 s); WAIT 20 s (breachTimeout); OPEN pushes the door's ACTION with 0x80000003 (was 0x10);
+  BANG skips on valve 4, option 4 flashbang (fuse 1), option 2 frag (fuse 1.5, was 2), options
+  0x800000b4; BANG_WAIT asks the opener's stack mask for DEPLOY; ENTER sets the body's m_order_flag,
+  looks 5 s (look 3), staggers the entry (ENTER_WAIT: m_time = 1.0 x m_index / count, static
+  0x48e160 / guard 0x48e164); CLEAR counts members back (+1) and leaves END 10 s, shouts only while
+  FindSealInRange(body, 200, m_team == 0) finds a seal; END ends when time is up, all are back, or a
+  valid visible target (IsTargetValid stand-in, AI +0x598 bit 2). Output / Debug gone.
+- StateTick (first worker's): a port-only guard after the state's Tick (see "Behaviour risks").
+
+seal_aievent.cpp:
+- HandleEvent 0x2f0bd0 (hard): see its mark. Auto sighting: same map and a draw under 0.05 x
+  CAiMaps::ComputeLineVisibility(here, there, false); the top state's CanAccept (vtable +0x30) can
+  refuse; ENTITY: within 15 in height, stale after 1.5 s, a SEAL takes the event (2 s), an AI pushes
+  EVENT (options 8, bit 31 when the owner is not m_known in its target list; looks 1-3 s) only with a
+  clear line from the owner's cell, an enemy player's event stays unmarked; VOICE new (range halved
+  by walls; a team mate's: AcquireAiAware, EVENT options 2 or 3 (his target), look time from the
+  distance and his awareness, m_wait 0.25; an enemy's: aware 3 and EVENT looks 1-3 s); DOOR joins
+  LIGHTSOFF (stale 3 s, options 8 | 2, looks 0.25-1 s, aware 1); WEPHIT stale 3 s (was 0.5), m_wait
+  0, flinch below awareness 2; WEPFIRE team mate's only while stale 3 s; HELPATTACK pursues 15 s; the
+  default stale 5 s. The corpse case passes the owner as a seal (NULL otherwise) to OnSeeCorpse.
+- CanHearAttenuatedExplosionEvent 0x2f2fa0: not heard when a cell is missing.
+- EventTick 0x2f30e0: no target look (the AIL_TARGET block gone); the hearing factor x the skill
+  scale 0x48ca08 (seal_ai.cpp's file-local s_aiSkillScale: 1.0 stands in); the event look 4.
+- New: 0x2f2f50 `IsValidLoc` (guess: CAiMap::IsValidLoc, sheet 2 row 360; a file-local function
+  here, zai.h not touched), 0x2f2f30 (MW's non-const scanline operator[], sheet 2 row 359,
+  compiler-made: mark only, the port's vector stands in).
+
+seal_airesponse.cpp:
+- CAiSRush::Tick 0x2fa760: the AI's own target follows the rush unless fresh (then the rush follows
+  it: SetTargetEntity), a team mate ends it, a prone seal is rushed to 75 (5625; a second, dead test
+  for 2500 kept as written), within range or with the target seen it pursues (new phase 4: PURSUE
+  pushed with flags 2, timer -0.0, options 2 | bit 31), the cry 65 (as an event) on the m_timer /
+  m_period timer, an unenterable cell waits in 3, a failed route waited out plans again (1), at the
+  route's end pursue within rush_threshold (6, was 4). OnSignal 0x2fb0b0: a 10 s deadline (option
+  1), the cry timer drawn and advanced by 0.5 .. 2 x 3 s (static Rfloat 0x46ec18 / 0x46ec1c, guard
+  0x48e2e0); reset sets m_period {1, 4}.
+- CAiSFlee::Tick 0x2fbd10: at the safehouse and when the cover route times out the flee ends (was
+  STATE_HOLD / phase 0); Output gone.
+- CAiSEvent::Tick 0x2fc2e0 (hard): a SEAL drops options 2 / 4 / 8, a flinch drops 0x10 / 0x20; phase
+  0 waits m_react_wait; the reaction in phase 1 (flinch: sound 64 as an event, arm anim only standing
+  with GetStance(true); option 8: sound 63 one time in four (was 20 always); a corpse: 66 one in
+  four), looks 4 with ModifyLookFlags(1), option 2 waits m_wait; search limit 10000; travel at 0.65,
+  arrived within 5 cells of the goal; ARRIVED looks 1.5 s, WAITED walks back to m_start (5 s, full
+  speed); LOOK_AROUND ChooseLookDir count 10, last look 0 s; at the end the state pops itself and
+  runs ActivateSeq(m_name, 3) (port: the name copied first, true returned).
+- CAiSRestrained::Tick 0x2fce70: clears m_noshoot, option bit 31, SetStanceDelayed(2, 1 s).
+- CAiSStunResponse::Tick 0x2fd120: a phase 3 (option 1: lasts while the state clock is below
+  m_time); the cough in every phase, gated by options 2 / 4, its instance TerminateOnFinish.
+  OnSignal 0x2fd3f0: AllStop and AI mode 2 on entry, signals 2 / 3 end it, reset clears anim (-1),
+  sound and m_time.
+- CAiSHold::Tick 0x2fd500: ChooseLookDir count 10. OnSignal 0x2fd8b0: ClearGoal on 0 / 3; a prone AI
+  crouches on 1 and 2.
+- CAiSSurrender::Tick 0x2fd980: AnimTypes::Surrender / SurrenderLoop (zAnim's new types), the wait
+  also while the top blend has flag 2.
+- find_closest_ammo 0x2fe4e0: GetNumEntries / GetEntry. CAiSReload::Tick 0x2fe6a0: PlayAiSound(62).
+- CAiSShotAt::Tick 0x2febd0: jump table 0x46eda0 (new), frantic look 5, ChooseLookDir 10, the
+  underfire compared in float with ai::underfire_return (0.75 at 0x48ca04 (release)).
+
+Removed (debug output): every Output / Debug call of the three files was confirmed gone in the
+release (seal_aievent's ev_take helper and HandleEvent's four, seal_airesponse's six in Rush, Flee,
+ShotAt, seal_aistate's five in CAiSBreach::Tick); then CSealCtrlAi::Debug / Output deleted from
+seal_ai.cpp (fences and removed marks kept, the marks' "waits" text updated) and from zseal.h.
+
+Statics and data (marks): @3550 .. @3554, @3243 .. @3250, @3126 .. @3128, @3436 / @3437, @4618 /
+@4619 removed (each address in its function's mark); @3555, @3604 0x46ed30, @3966 0x46ed80
+(deviating jump tables; strings "Flinch right arm" / "Flinch left arm" 0x46ed00 / 0x46ed20 compared:
+equal); new 0x48e158 / 0x48e160 / 0x48e164 (Breach), 0x46ec18 / 0x46ec1c / 0x48e2e0 (Rush
+OnSignal), 0x48e2e4 / 0x48e2e8 (Rush Tick), 0x46eda0 (ShotAt), 0x48ca04 (ShotAt's read). Map rows
+I believe mispaired: breachTimeout 0x4762ac (removed) = 0x48e158 (new); rush_threshold 0x4763e8 /
+init$2900 0x4763ec (removed) = 0x48e2e4 / 0x48e2e8 (new); underfire_return 0x474f50 (removed) =
+0x48ca04 (new, seal_ai.cpp's global). Not this part's: 0x48e190 .. 0x48e1bc (new 0x2f63c0 / 0x2f7290),
+0x48e224 / 0x48e228 and 0x48e264 .. 0x48e278 (FollowTick), 0x46ebf0 (SetDefaultLookParams).
+
+Floats: 0.0500000008f (0x3d4ccccd), 0.199999989f (0x3e4ccccc: the release's word is the truncated
+one), 0.649999977f (0x3f266666), 0.261799396f (0x3e860a92), 4.65661288e-10f (0x30000000) read back
+from the compiled .s files; the rest exact.
+
+AI_LOOK uses (release values): CAiSBreach::Tick 3 (STACK2, was AIL_DEPLOY 9; ENTER, was AIL_TASK
+5; ClearLook 3); EventTick 4 (was AIL_EVENT 3); CAiSEvent::Tick 4 (three looks, was AIL_EVENT 3);
+CAiSShotAt::Tick 5 (was AIL_FRANTIC 6); CAiSEvent::Tick's look-around 0 (was 0: unchanged, so the
+release's 0 may still be the prototype's NORMAL); 1 and 2 not seen.
+
+Touched outside the three files (w46): `src/gamez/zSeal/seal_ai.cpp` OnSeeCorpse (`ev->m_wait`,
+checked at 0x260c84 (release): `swc1 $f0,76(s3)`; `ev->SetName("on_corpse")` made real; its mark's
+"waits" dropped) and the Debug / Output definitions (removed); `src/gamez/zSeal/zseal.h` the
+Debug / Output declarations (removed).
+
+Reads of other parts' classes (w46): CSealCtrlAi +0x598 bit 2 (m_target.m_target.m_visible) and
+CAiTarget::IsTargetValid (alive flag stand-in) in Breach END, HandleEvent's stale tests, EventTick,
+Rush, Flee, Event, Reload; CTarget +0x24 bit 1 (m_known, HandleEvent ENTITY); CSealCtrlAi +0x285
+(m_stance, Hold OnSignal), +0x63c (m_underfire), +0x624 (m_audiofactor), +0x3e8 (m_stateFlags);
+CZSealBody +0xf85 bit 1 (m_order_flag, Breach ENTER); CEntity +0xc4 (m_team), +0xdd bit 0
+(m_noshoot, Restrained); CZBodyAnimBlend +0x2c bit 1 (m_flags, Surrender); CAiPath +0x78 (m_state)
+and its first point (Breach, Event); CAiMap +0x18 / +0x1c (IsValidLoc).
+
+For other parts: seal_ai.cpp (F3): make s_aiSkillScale (0x48ca08) readable from seal_aievent.cpp
+(EventTick's stand-in 1.0); ai::underfire_return lives at 0x48ca04 in the release (a float in
+.sdata). ai_target.cpp: IsTargetValid 0x300940 (every stand-in above). zAI: the inlined
+CAiMap::GetCellPos in ShotAt::Tick reads a stored scale at CAiMap +0xb4 (y = min + scale x
+altitude) where the prototype computed (max - min) / 1024: the callee's owner should check.
+
+Lines of other notes this finishes (w46): stage4-zSeal-f1.md:111-112 and :211-212 (OnSeeCorpse's
+member and SetName), :268 (HandleEvent's corpse case); stage4-zSeal-f2.md:269, :299-300 (the
+Output / Debug calls, SetTargetEntity / FindSealInRange used); stage4-zSeal.md:291 (HandleEvent
+tables), :379 (find_closest_ammo); stage4-zWeapon.md:200 (find_closest_ammo's entries);
+stage4-zAI.md:39 / :240 (HandleEvent's CanAccept), :245 (ComputeLineVisibility(..., false)).
+
+Behaviour risks (w46): a CAiSEvent pops itself at its end and the release goes on with the freed
+state; the port copies the name first and StateTick (port-only guard) no longer touches a state
+that left the stack during its Tick. The Breach abort sets valve 3 without a NULL test (as the
+release) when m_count was missing. EventTick hears with scale 1.0 until the skill scale is shared.
+OnSeeCorpse's EVENT now waits on m_wait (fixed). Rush pursues instead of ending at range.
+
+Checks (w46): `srcmarks.py --check gamez/zSeal` 402 findings before, 333 after, none for the three
+files or their data (left: seal_ai.cpp's last third, the sensor files, zseal.h:1264 (older),
+aiDebugEnabled 0x475d64 / debug_snoozer 0x4760ec (seal_ai.cpp's)); `--check gamez/zAI` ok. The four
+units compile; sweep and link: see the report. `audit docblocks`, `audit source-trace`, `guard
+provider`, `audit source-baseline --strict`: ok.

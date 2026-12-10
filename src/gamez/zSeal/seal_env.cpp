@@ -7035,10 +7035,11 @@ void CZSealBody::WeaponHitAnim(AnimType anim, SEAL_STATE state, bool mirror)
 	 * the base; a stance change clears under it; otherwise the hit plays over an
 	 * interruptible top blend (flag 0x40) or replaces an idle stretch/slouch. The pushed
 	 * blend's anim is mirrored (flag 0x40) when asked. */
-	/* the release: a remote seal's hits play here only once it has taken 30 hits while dead
-	 * (m_deathHitCount, counted by PreTick; 0x29cd74 (release)); the prototype never played
-	 * them for a remote seal */
-	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote() && m_deathHitCount < 30)
+	/* the release: for a remote seal nothing plays here until m_death_ticks reaches 30: PreTick
+	 * counts the ticks a seal is dead without a dead state or blend and asks for a death anim
+	 * each of them (0x25be80, 0x29cd74 (release)), so a remote seal's death waits 30 ticks for
+	 * the network's own; the prototype never played them for a remote seal */
+	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote() && m_death_ticks < 30)
 		return;
 
 	if (anim == AnimType::animTypeUndefined)

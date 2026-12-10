@@ -937,12 +937,12 @@ public:
 	CZSealBody* m_cachedReticuleSeal;
 	u32 m_useCachedReticuleSeal : 1;
 	u32 m_QueryCharacterAltitude : 1; /* release: moved from +0xde8 bit 0 to +0x178 bit 1 (CollidePlayers sets it, 0x259c24 (release); SealGetAltitude 0x2b0904 and PostCheckDIDown 0x2acca8 (release) read it) */
-	u32 m_crouchAsStand : 1; /* release: new member, +0x178 bit 2; InStateCrouch sets it when a crouched seal may stand (OKToStand, 0x284fcc (release)) and clears it otherwise (0x2850f0 (release)); GetStance(bool) then reports a crouch as a stand (0x288c1c (release)); the ctor clears it (0x25d654 (release)). guess: the name */
+	u32 m_crouch_to_stand : 1; /* release: new member, +0x178 bit 2; InStateCrouch sets it when a crouched seal may stand (OKToStand, 0x284fcc (release)) and clears it otherwise (0x2850f0 (release)); GetStance(bool) then reports a crouch as a stand (0x288c1c (release)); the ctor clears it (0x25d654 (release)). name: the user's decision, row M184 */
 	u32 m_unused : 29; /* release: was 31 bits */
 
 	/* corrected on the way: a port-only SEAL_STANCE m_stance stood here (no DWARF member, no
 	 * reader); +0x17c is the release's new byte below and m_TriggerCount in both executables */
-	u8 m_deathHitCount; /* release: new member at +0x17c; PreTick counts the hits a dead seal takes (0x25be80 (release)), WeaponHitAnim returns at once for a remote seal while it is below 30, so a remote seal's hits play only from 30 on (0x29cd6c .. 0x29cd7c (release); corrected by zSeal part D, it read the test backwards); the ctor zeroes it (0x25eb08 (release)). guess: the name */
+	u8 m_death_ticks; /* release: new member at +0x17c; PreTick counts the ticks a seal is dead without a dead state or blend, asking for a death anim each of them (0x25be80 (release)), WeaponHitAnim returns at once for a remote seal while it is below 30, so a remote seal's hits play only from 30 on (0x29cd6c .. 0x29cd7c (release); corrected by zSeal part D, it read the test backwards); the ctor zeroes it (0x25eb08 (release)). name: the user's decision, row M185 */
 	u8 m_TriggerCount; /* DWARF uchar: rounds fired (CZSealState sends / applies the count); release: moved from +0x17c to +0x17d (SaveFireMessage 0x2062e8, UpdateLocalSeal 0x2071bc (release)) */
 	s32 m_RemoteRoundCount;
 	f32 m_RemoteFireElevation;

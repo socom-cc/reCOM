@@ -141,7 +141,7 @@ FlingBody's AbortWeaponChange and Tick_0's HomingStep.
 
 Touched outside the file by w38:
 - `zseal.h`: CanUsePickup and ApplyFall declared; `bool Reload()`; `float HomingTick(float *)`;
-  HandleWater's fourth `bool`; the m_deathHitCount comment corrected (it read the 30-hit test
+  HandleWater's fourth `bool`; the m_death_ticks comment corrected (it read the 30-hit test
   backwards: WeaponHitAnim returns for a remote seal while the count is below 30, 0x29cd6c ..
   0x29cd7c (release)).
 - `seal_kit.cpp` (part C): the three `m_body->Reload() == NULL` became `!m_body->Reload()`.
@@ -308,7 +308,7 @@ The exact pairs' strings and words are compared; their member offsets are not re
 - The guessed names (IsOnLadder, IsReadyToFire, IsClimbing, m_dropbombanim, m_fallwateranim,
   s_altitudeBatchAlloc, HandleStunFromHit's `strength`), DrawAutoReticle as a free function
   (BitmapReticule*, CZSealBody*).
-- zseal.h's comment on m_deathHitCount says WeaponHitAnim "plays no more death anims from 30 on";
+- zseal.h's comment on m_death_ticks says WeaponHitAnim "plays no more death anims from 30 on";
   the release returns for a remote seal while the count is below 30 (part A's comment; not edited).
   w38: verified (0x29cd6c .. 0x29cd7c (release)) and corrected in zseal.h.
 - w38: the guessed names AccumulateWorldBounds / GetWorldBounds (sheet 2) and the statics'

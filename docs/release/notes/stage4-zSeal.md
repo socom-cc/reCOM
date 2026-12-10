@@ -45,8 +45,8 @@ header keeps the executables' order, not their offsets). CEntity (+0, 272 bytes)
 
 | prototype | release | member | evidence |
 |---|---|---|---|
-| +0x178 bits 0, 1..31 | +0x178 bit 0, bit 1, bit 2, 3..31 | `m_useCachedReticuleSeal`; `m_QueryCharacterAltitude` (moved from +0xde8 bit 0); `m_crouchAsStand` (new, guess) | CacheReticuleSeal / GetReticuleSeal bit 0; CollidePlayers sets bit 1 (0x259c24), SealGetAltitude / PostCheckDIDown read it; InStateCrouch sets / clears bit 2 (0x284fcc, 0x2850f0), GetStance reads it (0x288c1c), the ctor clears it (0x25d654) |
-| - | +0x17c | `u8 m_deathHitCount` (new, guess) | PreTick increments it per dead hit (0x25be80); WeaponHitAnim stops at 30 (0x29cd74); ctor 0 (0x25eb08) |
+| +0x178 bits 0, 1..31 | +0x178 bit 0, bit 1, bit 2, 3..31 | `m_useCachedReticuleSeal`; `m_QueryCharacterAltitude` (moved from +0xde8 bit 0); `m_crouch_to_stand` (new, guess) | CacheReticuleSeal / GetReticuleSeal bit 0; CollidePlayers sets bit 1 (0x259c24), SealGetAltitude / PostCheckDIDown read it; InStateCrouch sets / clears bit 2 (0x284fcc, 0x2850f0), GetStance reads it (0x288c1c), the ctor clears it (0x25d654) |
+| - | +0x17c | `u8 m_death_ticks` (new, guess) | PreTick increments it per dead hit (0x25be80); WeaponHitAnim stops at 30 (0x29cd74); ctor 0 (0x25eb08) |
 | +0x17c | +0x17d | `m_TriggerCount` | SaveFireMessage 0x2062e8, UpdateLocalSeal 0x2071bc, PostCreateSeal 0x295ca0 |
 | +0x320, +0x340, +0x360 | +0x360, +0x320, +0x340 | `m_last_altitude`, `m_last_reticule`, `m_last_reticule_action` (reordered) | the reticule node at +0x33c (CacheReticuleSeal 0x2a7400), the action's at +0x35c (GetReticuleAction), the altitude's normal / node at +0x370 / +0x37c (DetachBody, PutdownBuddy, HandleBloodDrip, both TeleportTo, 0x2ad0e0) |
 | - | +0x384, +0x388 | `f32 m_concealment`, `u32 m_concealment_frame` (new, guess) | GetConcealment 0x2c0cc0 caches its value and frame stamp; ctor 0 (0x25d960) |

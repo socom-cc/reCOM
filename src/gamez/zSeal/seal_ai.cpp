@@ -3192,7 +3192,7 @@ bool CSealCtrlAi::LookAhead(float dist, const CAiMapLoc *loc, PATH_LOOKAHEAD *lo
 	return !look->m_blocked && !look->m_occupied;
 }
 
-/* release 0x26ee30: new; guess: the name (sheet 2 row 345); the first live seal of another team (no team bit shared) in the body's target list within radius of pt, skipping sleeping or snoozing AIs; none while the seal itself cannot be attacked (CanAttack, inline) */
+/* release 0x26ee30: new; guess: the name (sheet 2 row 345); the first live seal of another team (no team bit shared) in the body's target list, skipping sleeping or snoozing AIs, decides: returned when within radius of pt, else none (0x26efc4, as FindSealInRange); none while the seal itself cannot be attacked (CanAttack, inline) */
 CZSealBody *CSealCtrlAi::FindEnemyNear(float radius, const CPnt3D *pt)
 {
 	CEntity *self = m_entity;
@@ -3208,8 +3208,8 @@ CZSealBody *CSealCtrlAi::FindEnemyNear(float radius, const CPnt3D *pt)
 		CPnt3D d;
 		pt->Sub(seal->GetPosW(), &d);
 
-		if (d.x * d.x + d.y * d.y + d.z * d.z < range)
-			return seal;
+		/* the first such seal decides (0x26efc4): within radius it is returned, else none */
+		return d.x * d.x + d.y * d.y + d.z * d.z < range ? seal : NULL;
 	}
 
 	return NULL;
@@ -3794,14 +3794,14 @@ void CSealCtrlAi::CreepTick(float dT, bool move)
 }
 
 /* @socom-skeleton stub CreepTick__9CSealCtrlFf */
-/* release 0x26cd00: deviating; a new bool argument, move: the goal position is steered to only with it; an AI in mode 7 (ladder: GetSealCtrlAi, its m_mode) turns to the goal direction while it still moves; GetPosW reads CEntity's cached m_posW inline, sqrtf an inline sqrt.s */
+/* release 0x26cd00: deviating; a new bool argument, move: the goal position is steered to only with it; an AI in mode 7 (ladder: GetSealCtrlAi, its m_mode) turns to the goal direction while it still moves; GetPosW reads CEntity's cached m_posW inline, sqrtf an inline sqrt.s; @3546 0x48ca3c (release): the goal direction is reached within 0.05 (was 0.1) */
 void CSealCtrl::CreepTick(float dT, bool move)
 {
 	/* 0x2646a0: steer to the current goal with throttles: toward the goal position (XZ;
 	 * forward and strafe throttles from the speed needed to arrive this frame, clamped to
 	 * m_speed and ai::rateStrafeMax) until within its tolerance, and - once clear of the
 	 * last 25 units - turn to the goal direction (ComputeTurnThrottle) until the turn
-	 * throttle is under 0.1. An expired goal timer clears the goal. */
+	 * throttle is under 0.05 (0.1 in the prototype). An expired goal timer clears the goal. */
 	/* @socom-skeleton stub move_tolerance$3532 */
 	static float move_tolerance = 25.0f;
 
@@ -3881,7 +3881,7 @@ void CSealCtrl::CreepTick(float dT, bool move)
 		f32 dot = 0.0f;
 		throttle[2] = ComputeTurnThrottle(&fwd, &m_goal_dir, &dot);
 
-		if (_close_enough<f32>(throttle[2], 0.0f, 0.100000002f /* 0x3dcccccd */))
+		if (_close_enough<f32>(throttle[2], 0.0f, 0.0500000008f /* 0x3d4ccccd */))
 			m_goal_dir_valid = 0;
 	}
 
@@ -4003,51 +4003,12 @@ unsigned char CSealCtrl::SlideTick(float dT)
 /* release: removed; the AI log is gone in the release (CAiLog removed, zAI); its body was deleted with zAI's stage 4 */
 
 /* @socom-skeleton stub Debug__11CSealCtrlAiFPCce */
-/* release: removed; the debug output is gone everywhere in the release. Waits: calls remain in seal_aievent.cpp, seal_airesponse.cpp and seal_aistate.cpp, which part G works now (part F2's note lists them); the definition goes with the last of them */
-void CSealCtrlAi::Debug(const char *format, ...)
-{
-	/* 0x2641a0: 36 bytes - the retail build formats nothing. port: as Output */
-#if defined(SOCOM_PORT) && defined(SOCOM_PORT_TRACE_ON)
-	char text[160];
-	va_list args;
-	va_start(args, format);
-	vsnprintf(text, sizeof(text), format, args);
-	va_end(args);
-	size_t n = strlen(text);
-
-	if (n != 0 && text[n - 1] == '\n')
-		text[n - 1] = '\0';
-
-	SOCOM_PORT_TRACE("AI: %s: %s", m_entity != NULL ? m_entity->m_node->m_name : "?", text);
-#else
-	(void)format;
-#endif
-}
+/* release: removed; the debug output is gone everywhere in the release (the last calls, in seal_aievent.cpp, seal_airesponse.cpp and seal_aistate.cpp, went with part G) */
 
 /* @socom-skeleton stub Output__11CSealCtrlAiFPCce */
-/* release: removed; the debug output is gone everywhere in the release. Waits: calls remain in seal_aievent.cpp, seal_airesponse.cpp and seal_aistate.cpp, which part G works now (part F2's note lists them); the definition goes with the last of them */
-void CSealCtrlAi::Output(const char *format, ...)
-{
-	/* 0x264170: 36 bytes - the retail build formats nothing. port: with the port trace on,
-	 * the ELF's own AI messages go to the trace log */
-#if defined(SOCOM_PORT) && defined(SOCOM_PORT_TRACE_ON)
-	char text[160];
-	va_list args;
-	va_start(args, format);
-	vsnprintf(text, sizeof(text), format, args);
-	va_end(args);
-	size_t n = strlen(text);
+/* release: removed; the debug output is gone everywhere in the release (the last calls, in seal_aievent.cpp, seal_airesponse.cpp and seal_aistate.cpp, went with part G) */
 
-	if (n != 0 && text[n - 1] == '\n')
-		text[n - 1] = '\0';
-
-	SOCOM_PORT_TRACE("AI: %s: %s", m_entity != NULL ? m_entity->m_node->m_name : "?", text);
-#else
-	(void)format;
-#endif
-}
-
-/* release 0x26c890: new; guess: the name (sheet 2 row 342 proposes the overload SetTarget(CEntity *), which would make every SetTarget(NULL) of the source ambiguous); the entity's entry in the body's target list, when there is one, becomes the target (the virtual SetTarget(CTarget *)) */
+/* release 0x26c890: new; name: the user's decision, row 342 (the sheet proposed the overload SetTarget(CEntity *), which would make every SetTarget(NULL) of the source ambiguous); the entity's entry in the body's target list, when there is one, becomes the target (the virtual SetTarget(CTarget *)) */
 void CSealCtrlAi::SetTargetEntity(CEntity *ent)
 {
 	CTarget *target = m_entity->m_targets.FindTarget(ent);
@@ -4614,17 +4575,17 @@ unsigned char CSealCtrlAi::AttackTick(float dT, bool allowFire)
 }
 
 /* @socom-skeleton stub FireWhenReady__11CSealCtrlAiFR13AI_FIREPARAMSf */
-/* release 0x26a770: deviating; the team-mate check of the line of fire within 8 (a new function-local static 0x48db3c, guard 0x48db40; was the constant 10); AI_FIREPARAMS' members after +0x54 4 bytes later */
+/* release 0x26a770: deviating; the team-mate check of the line of fire within 8 (a new function-local static 0x48db3c, guard 0x48db40; was the constant 10); AI_FIREPARAMS' members after +0x54 4 bytes later; the head-to-look threshold 0.92 (was 0.98; 0x26a7d8 (release)) */
 unsigned char CSealCtrlAi::FireWhenReady(AI_FIREPARAMS &fp, float dT)
 {
 	/* 0x2624b0: whether the trigger may be pulled for fp this frame. In order: the head
-	 * must be within 0.98 of the look direction (flag 0x1000000; the look is requested as
+	 * must be within 0.92 of the look direction (0.98 in the prototype) (flag 0x1000000; the look is requested as
 	 * AIL_DEPLOY), the body able to fire, the line of fire clear of team mates within 10
 	 * (0x400000), the aim set (direction 0x80000 or point 0x200000; neither: the shot is
 	 * dropped), and with 0x800000 the weapon raised (state 1) and the aim within 0.98 of
 	 * its goal. */
 	/* @socom-skeleton stub look_dot_threshold$3770 */
-	static float look_dot_threshold = 0.98000002f /* 0x3f7ae148 */;
+	static float look_dot_threshold = 0.920000017f /* 0x3f6b851f */;
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
 
 	fp.m_timeout += dT;
@@ -4716,7 +4677,11 @@ void CSealCtrlAi::ChooseWeapon(CAiWepHint &hint)
 		if (item == NULL || (u8)item->m_ID == 152) /* 0x26a2a4 (release): item 152 never chosen */
 			continue;
 
-		f32 score = 1.0f; /* 0x26a2b4 (release): 1 without the accuracy rule (was 0) */
+		/* port: the start read through a volatile access keeps the penalties' subtraction at
+		 * run time, as the release does it through its stack slot (0x26a2b4..0x26a38c): 1 - 0.2
+		 * is 0x3f4ccccd on the EE; GCC's folding of the known 1.0 gave 0x3f4ccccc (F2's checker) */
+		volatile f32 score_start = 1.0f;
+		f32 score = score_start; /* 0x26a2b4 (release): 1 without the accuracy rule (was 0) */
 
 		if (hint.m_use_accuracy)
 			score = CAiWepHint::GetWeaponAccuracy(item, hint.m_range, false);
@@ -5238,7 +5203,7 @@ unsigned char CSealCtrlAi::SetHoldFire(bool hold)
 }
 
 /* @socom-skeleton stub AnimSignal__11CSealCtrlAiFP6CZAnim9AI_SIGNAL */
-/* release 0x268ef0: deviating; signals 1, 2, 3 and the new 6 go to every stacked state's OnNotify (top down) instead of the script states' fields; signal 4 pushes STATE_SUSPENDED critical with options 0x80000007; the Debug strings gone (@8738 0x451b10, @8739 0x451b40 removed); the jump table @8740 (0x469340 (release)) has 7 cases */
+/* release 0x268ef0: deviating; signals 1, 2, 3 and the new 6 go to every stacked state's OnNotify (bottom up, the top last) instead of the script states' fields; signal 4 pushes STATE_SUSPENDED critical with options 0x80000007; the Debug strings gone (@8738 0x451b10, @8739 0x451b40 removed); the jump table @8740 (0x469340 (release)) has 7 cases */
 void CSealCtrlAi::AnimSignal(CZAnim *anim, AI_SIGNAL signal)
 {
 	/* 0x2609a0 (ai::SIGNAL, CTSignal::Tick): a script anim's signal to its AI.
@@ -5249,7 +5214,7 @@ void CSealCtrlAi::AnimSignal(CZAnim *anim, AI_SIGNAL signal)
 	 *   push did not land on top); 5: it is popped.
 	 * Then the stack flags are updated. The ELF walks the stack from the bottom up.
 	 * The release (jump table @8740 0x469340 (release), 7 cases): 1, 2, 3 and the new 6 are
-	 * handed to every stacked state, from the top down, as OnNotify(anim, signal, this) (CAiState
+	 * handed to every stacked state, walked from end() backward (bottom up, the top last), as OnNotify(anim, signal, this) (CAiState
 	 * slot +0xc): the script state's override (CAiSScript::OnNotify 0x2ed130 (release),
 	 * seal_aistate.cpp's) does what cases 1-3 did here, CAiSAction's answers 1 and 6 */
 	switch ((u8)signal)
@@ -8425,7 +8390,7 @@ bool CAiSRescued::Tick(float dT, CSealCtrlAi *ai)
 /* The release's new functions of this file below 0x260df0 (release), in its address order
  * (high to low, as the file): CSealCtrlAi's stuck record, look-around and the rest. */
 
-/* release 0x2608c0: new; name: the user's decision, row 93; the body of a team mate (any team bit shared): taken unless the AI holds a valid target that it sees or saw within 3 s, corpses are off (m_do_corpse), a navy seal sees a body that no player controls, it holds cover, has a sniper rifle, or (not a navy seal) guards a region; then STATE_EVENT (was STATE_CORPSE, in HandleEvent) is pushed with kind 6 at the body, options 0x32 and 1: a death under 5 s ago by a living seal looks at the killer and waits 1 + 2 x (the time / 5) s; else the source is the killer (or the body) and the event is named "on_corpse" (@3791 0x4690e0 (release); CAiSEvent::SetName waits); half the time the corpse sound (64) with its AI event */
+/* release 0x2608c0: new; name: the user's decision, row 93; the body of a team mate (any team bit shared): taken unless the AI holds a valid target that it sees or saw within 3 s, corpses are off (m_do_corpse), a navy seal sees a body that no player controls, it holds cover, has a sniper rifle, or (not a navy seal) guards a region; then STATE_EVENT (was STATE_CORPSE, in HandleEvent) is pushed with kind 6 at the body, options 0x32 and 1: a death under 5 s ago by a living seal looks at the killer and waits 1 + 2 x (the time / 5) s; else the source is the killer (or the body) and the event is named "on_corpse" (@3791 0x4690e0 (release); CAiSEvent::SetName); half the time the corpse sound (64) with its AI event */
 bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 {
 	if (!(entity != NULL && (m_entity->m_team & entity->m_team)))
@@ -8477,7 +8442,7 @@ bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 		ev->m_type = 6;
 		ev->m_pos = entity->m_posW;
 		ev->m_vec = killer->m_posW;
-		ev->m_timer = 1.0f + 2.0f * (dead / 5.0f); /* +0x4c (release) */
+		ev->m_wait = 1.0f + 2.0f * (dead / 5.0f); /* +0x4c (release, 0x260c84): CAiSEvent::m_wait (zSeal part G) */
 		ev->m_option_flags |= 0x80000000u;
 		ev->m_option_flags |= 1;
 	}
@@ -8489,10 +8454,9 @@ bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 		ev->m_vec = *src;
 		ev->m_option_flags |= 0x80000000u;
 		ev->m_option_flags |= 1;
-		/* the release: ev->SetName("on_corpse") (0x260d3c (release); CAiSEvent::SetName
-		 * 0x2fccb0 (release), name: the user's decision, row 119: up to 16 characters at
-		 * +0x59 (release), a member zai.h does not model yet; seal_airesponse.cpp's part: the
-		 * call waits) */
+		/* the release (0x260d3c (release)); CAiSEvent::SetName 0x2fccb0 (release), name: the
+		 * user's decision, row 119: up to 16 characters at +0x59 (release) */
+		ev->SetName("on_corpse");
 	}
 
 	f32 chance = 0.5f;

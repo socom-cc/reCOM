@@ -7,7 +7,7 @@ and `socom-release-stage4-w45` (the rest: from SelectFireParams 0x26bea0 to SetS
 the removed debug output, aiDeployList), 2026-12-10. Every row of the range is written; Output
 and Debug stay defined while part G's files still call them (below).
 
-Second agent:
+Second agent: `socom-release-stage4-check-k42`, 2026-12-10: three behaviour faults (FireWhenReady kept the prototype's 0.98 where the release's head-to-look threshold is 0.92; CSealCtrl::CreepTick's tolerance is 0.05, was 0.1; FindEnemyNear went on past the first candidate, which decides in the release) and a sum the release makes at run time, corrected by a small worker (w47) and rechecked by `socom-release-stage4-check-k43` from its own compile; the attack tick, path following, the ladder climb with its flag bits, the look-ahead, weapon choice, the fire parameters, the creep ticks and the finders read in full; m_last_mode and CAiWepHint's bits against the port compiler's layout; three data rows settled: matches the release.
 
 Method: F1's helpers copied to `build/release/stage4-w43` (`dr.py` folded diffs, `ls.py`,
 `mydata.py` for the data findings of the range, `elf.py` for bytes); every changed function read
@@ -44,7 +44,7 @@ Deviating:
 - DoReaction 0x268a90: FLEE no longer clears the states; pushes not critical.
 - ActivateEx 0x268dd0: the script state pushed critical; Debug gone.
 - AnimSignal 0x268ef0: signals 1, 2, 3 and 6 go to every stacked state's OnNotify(anim, signal)
-  top down (CAiSScript::OnNotify 0x2ed130 does what cases 1-3 did; seal_aistate.cpp's, not
+  bottom up, the top state last (CAiSScript::OnNotify 0x2ed130 does what cases 1-3 did; seal_aistate.cpp's, not
   written); signal 4 pushes SUSPENDED critical with options 0x80000007.
 - SetRoute(loc) 0x269260: a stealth route over 200 cells (|dx| + |dy|) gets bias 0; Debug gone.
   SetRoute(list) 0x269140, ClearRoute 0x2697d0: Debug gone.
@@ -58,7 +58,9 @@ Deviating:
   0x48db4c; duckRange 0x475e84 removed).
 - ChooseWeapon 0x26a1a0: item 152 never chosen; score 1 without the accuracy rule, best from -1
   with it; a change selects the fire params.
-- FireWhenReady 0x26a770: line-of-fire range 8 (new static 0x48db3c; was 10).
+- FireWhenReady 0x26a770: line-of-fire range 8 (new static 0x48db3c; was 10); the head-to-look
+  threshold 0.92 (static 0x48db34 set to 0x3f6b851f at 0x26a7d0 .. 0x26a7dc; was 0.98; the
+  GetAimDot test's 0.98 at 0x26a93c unchanged).
 - AttackTick 0x26a990: TargetLost (visible or seen within 3 s) keeps the attack; the 0.6
   accuracy a static (0x48db1c); reload / no-ammo pushes not critical, a SEAL out of ammunition is
   refilled with 30 rounds; CanPursue asked after cover / sniper / guard (cannot pursue: target);
@@ -120,7 +122,8 @@ the m_ladder_flags comment is corrected (0x8 is up, 0x10 down).
   unit answer (CSealUnit::PlayUnitResponse(19)).
 - SlideTick 0x26c8e0: source unchanged (GetPosW inline, sqrt.s).
 - CreepTick 0x26cd00 (CSealCtrl): a new bool `move`: the goal position only with it; in AI mode 7
-  the AI turns while moving.
+  the AI turns while moving; the goal direction is reached within 0.05 (@3546 0x48ca3c
+  (release) 0x3d4ccccd, read at 0x26d0ec; was 0.1).
 - CreepTick 0x26d1a0 (CSealCtrlAi): with move and a goal position LookAhead(7.5) to the goal's
   cell; not clear: the goal position dropped and move false, except in mode 7 without a seal in
   the way.
@@ -175,7 +178,8 @@ which would make every `SetTarget(NULL)` of the source ambiguous: callers CAiSGo
 CAiSRush::Tick, part G); 0x26eb20 `FindSealAtLoc`, 0x26ecb0 `FindSealInRange` (free functions),
 0x26ee30 `CSealCtrlAi::FindEnemyNear` (guesses, sheet 2 rows 343-345; the three share an inline
 "awake live seal" filter: type 2, alive, not a sleeping or snoozing AI; FindSealInRange returns
-NULL at the first matching seal out of range; FindEnemyNear tests CanAttack(m_entity) inline);
+NULL at the first matching seal out of range; FindEnemyNear tests CanAttack(m_entity) inline and
+the first candidate decides too: within the radius it is returned, else NULL (0x26efc4));
 0x26f020 `LookAhead` (row 112, no guess; `bool (float dist, const CAiMapLoc *, PATH_LOOKAHEAD *)`:
 the top state STATE_FOLLOW offline sets m_check_height from CZSealBody::m_restrained;
 WalkLine; a seal in the way counts only when another seal stands there; true when clear);
@@ -225,6 +229,22 @@ both (AIL_NORMAL); no new cast.
 8. State vtables marked in seal_ai.cpp above their classes' Tick fences: CAiSRescued 0x489a70,
    CAiSPursue 0x489af0, CAiSAnimate 0x489b30, CAiSGrenade 0x489b70, CAiSDeploy 0x489bb0, CAiSAction
    0x489bf0; __vt__8CAiState 0x489ab0 is seal_airesponse.cpp's.
+
+## F2's checker items (w47), done here
+
+1. FireWhenReady: `look_dot_threshold` 0.920000017f (0x3f6b851f; was 0.98) with its mark and
+   comment; behaviour: the head need only be within 0.92 of the look direction.
+2. CreepTick (CSealCtrl): `_close_enough` tolerance 0.0500000008f (0x3d4ccccd, @3546); behaviour:
+   the goal direction is reached within 0.05 (was 0.1).
+3. FindEnemyNear: the first candidate decides (returned within the radius, else NULL), as
+   FindSealInRange; before, a seal out of range was passed over.
+4. ChooseWeapon: the score's 1.0 start read through a volatile local (`port:` comment, the form of
+   CAiSGrenade::Tick), so `1 - 0.2` is made at run time (0x3f4ccccd) as the release does through
+   its stack slot (0x26a2b4 .. 0x26a38c); no 0x3f4ccccc word in ChooseWeapon.
+5. AnimSignal: bottom up (the top state last): wording of the mark and comment only.
+
+Read back from the compiled `seal_ai.s` (w47): 0x3f6b851f and 0x3f7ae148 (the GetAimDot test)
+in FireWhenReady, 0x3d4ccccd in CreepTick; the one 0x3f4ccccc word left is CAiSGrenade::Tick's.
 
 ## Touched outside the range and file
 
@@ -298,6 +318,7 @@ stage4-zSeal.md:288 (init$localstatic4: named as unused in LadderClimbTick's mar
   between shots (the release's default case); pistols always fire singles; navy seals choose
   their weapon on every new target. The deliberate misses (CAiTarget +0x5d) wait for
   ai_target.cpp. FollowTick passes move = true (the release mostly false).
+- w47: the port's `m_last_mode` is uninitialised until the first SetAiMode (harmless).
 
 ## Checks
 

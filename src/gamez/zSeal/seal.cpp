@@ -590,7 +590,7 @@ void SealInitCharacterDynamics()
 /* release 0x4899f0: deviating; __vt__10CZSealBody: 21 slots (was 18), word for word: dtor, UpdatePosW, PreTick, Tick, PostPreTick, PrePostTick, PostTick, PostPostTick (0x25a6d0), ComputeNextPosition, UpdateNextPosition, GetTargetPosW, GetHeadPosW (0x29dc10), GetNeckPosW (0x29db40), TeleportTo x2, ResetToInitialState, UpdateAiMapLoc, OnMissionStart, OnMissionEnd, OnRecycleEntity, OnDeath; the CBody table at 0x489a4c (release): @272 dtor, NullNode, @272 GetRootPart, the thunk 0x25ef90 to BodySetState, GetRootPart, PostMortemPreTick, BodySetState (all (release)) */
 
 /* @socom-skeleton body __ct__10CZSealBodyFPQ23zdb5CNodeP14CCharacterType */
-/* release 0x25d5e0: deviating; the release's new members set (m_crouchAsStand, the concealment cache, m_action_anim / m_zoom_anim, m_pose_blend_wt, m_deathHitCount, m_ladder_id 0xffff); the killer ids 255 (none) and the killer weapon -1; no vote members; the fixed character box -12..12 x 0..20 x -14..14 (was -10..10 x -2..20 x -10..10); m_projectiledi is a new 64-entry DiIntersect at the end (was deleted there) */
+/* release 0x25d5e0: deviating; the release's new members set (m_crouch_to_stand, the concealment cache, m_action_anim / m_zoom_anim, m_pose_blend_wt, m_death_ticks, m_ladder_id 0xffff); the killer ids 255 (none) and the killer weapon -1; no vote members; the fixed character box -12..12 x 0..20 x -14..14 (was -10..10 x -2..20 x -10..10); m_projectiledi is a new 64-entry DiIntersect at the end (was deleted there) */
 CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT_TYPE_SEAL, node), CBody(), pa_di(8)
 {
 	/* 0x2577d0: the seal's state, kit and body parts from the instance's skeleton
@@ -599,7 +599,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	 * ends the program (exit(-1), ELF quirk kept). */
 	m_MaxFollowerDistance = 0;
 	m_MaxFollowerDistanceNext = 0;
-	m_crouchAsStand = 0; /* 0x25d654 (release) */
+	m_crouch_to_stand = 0; /* 0x25d654 (release) */
 	m_desiredState = SEAL_STATE::stateStand;
 	m_desiredPeek = SEAL_PEEK::PEEK_NONE; /* 0x2578d0 stores 2 */
 	m_recoilParam = 0.0f;
@@ -959,7 +959,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_velW = CPnt3D::zero;
 	m_skel_y_w = 0.0f;
 	m_fix_skel_y = false;
-	m_deathHitCount = 0; /* 0x25eb08 (release) */
+	m_death_ticks = 0; /* 0x25eb08 (release) */
 	pre_thr_strafe = 0.0f;
 	pre_thr_fb = 0.0f;
 	pre_thr_lr = 0.0f;
@@ -1447,7 +1447,7 @@ void CZSealBody::UpdateLODFlags()
 }
 
 /* @socom-skeleton stub PreTick__10CZSealBodyFf */
-/* release 0x25bcd0: deviating; m_am_stunned no longer cleared; a dead body's hits counted (m_deathHitCount); the carry break resets a homing blend or detaches by the root part; a homing carry stops turn and strafe (was the crouched-carry test); off a ladder / climb-off / turn-round the ladder is released; m_wephit NULL-tested */
+/* release 0x25bcd0: deviating; m_am_stunned no longer cleared; the ticks a body is dead without a dead state or blend counted (m_death_ticks); the carry break resets a homing blend or detaches by the root part; a homing carry stops turn and strafe (was the crouched-carry test); off a ladder / climb-off / turn-round the ladder is released; m_wephit NULL-tested */
 void CZSealBody::PreTick(float dT)
 {
 	/* 0x2563e0: the controller's input for the frame (a dead body runs its post-mortem tick
@@ -1492,7 +1492,7 @@ void CZSealBody::PreTick(float dT)
 	if (!m_isAlive && m_state != 8 && m_state != 10 && m_blends->Top()->m_state != 8)
 	{
 		bool flag = false;
-		m_deathHitCount++; /* 0x25be80 (release) */
+		m_death_ticks++; /* 0x25be80 (release) */
 		WeaponHitAnim(FindRandomDeathAnim((DAMAGE_LOCATION)3, &flag), SEAL_STATE::stateDead, false);
 	}
 

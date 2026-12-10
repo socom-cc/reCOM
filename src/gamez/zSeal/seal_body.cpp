@@ -342,13 +342,13 @@ s8 CZSealBody::GetSpeedState()
 }
 
 /* @socom-skeleton body GetStance__10CZSealBodyCFb */
-/* release 0x288b30: deviating; with flag, a crouch reports a stand while m_crouchAsStand is set (0x288c1c (release)) */
+/* release 0x288b30: deviating; with flag, a crouch reports a stand while m_crouch_to_stand is set (0x288c1c (release)) */
 SEAL_STATE CZSealBody::GetStance(bool flag) const
 {
 	/* 0x27d2a0: the body's state; with flag, during a stance transition (the top blend not
 	 * cycling) the stance it started from: stand-to-crouch 0 (reversed 1), crouch-to-prone 1
 	 * (reversed 2), stand-to-prone 0 (reversed 2); the release: otherwise a crouch whose
-	 * InStateCrouch allowed standing (m_crouchAsStand) counts as a stand */
+	 * InStateCrouch allowed standing (m_crouch_to_stand) counts as a stand */
 	if (flag)
 	{
 		u16 flags = m_blends->Top()->m_flags;
@@ -367,7 +367,7 @@ SEAL_STATE CZSealBody::GetStance(bool flag) const
 				return reversed ? SEAL_STATE::stateProne : SEAL_STATE::stateStand;
 		}
 
-		if ((SEAL_STATE)(u8)m_state == SEAL_STATE::stateCrouch && m_crouchAsStand)
+		if ((SEAL_STATE)(u8)m_state == SEAL_STATE::stateCrouch && m_crouch_to_stand)
 			return SEAL_STATE::stateStand;
 	}
 
@@ -1543,7 +1543,7 @@ static void ClearHoming(CHoming &homing)
 bool OKToStand(CZSealBody *seal);
 
 /* @socom-skeleton stub InStateCrouch__10CZSealBodyFfff */
-/* release 0x284870: deviating; m_crouchAsStand cleared, set on the fast move with head room; a remote seal skips the CanCrouch stand-up; the defuse anim set runs CheckRestoreAnimSet (inline); UpdateQuadrant without snap; the fast-move threshold 12.4 (was 10.36, of 14.8); both moves store pre_thr_fb / pre_thr_strafe; the crouch walk cuts with ClearToBase and gets the smoothed raw throttles; ClearStack(2, true) called (was inline) */
+/* release 0x284870: deviating; m_crouch_to_stand cleared, set on the fast move with head room; a remote seal skips the CanCrouch stand-up; the defuse anim set runs CheckRestoreAnimSet (inline); UpdateQuadrant without snap; the fast-move threshold 12.4 (was 10.36, of 14.8); both moves store pre_thr_fb / pre_thr_strafe; the crouch walk cuts with ClearToBase and gets the smoothed raw throttles; ClearStack(2, true) called (was inline) */
 CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 {
 	/* 0x279740 (SealAnim, state 1): crouched. Unable to crouch (CanCrouch, inline): stand
@@ -1559,7 +1559,7 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 	 * smoothed throttles but the crouch walk's CrouchMoveControl the quadranted ones (the
 	 * release: the smoothed raw ones too), with a first argument of 1. */
 	static const f32 zero_turn = 0.0f; /* @2675 (0x48ca94 in the release, the same constant) */
-	m_crouchAsStand = 0; /* release (0x2848b4 (release)) */
+	m_crouch_to_stand = 0; /* release (0x2848b4 (release)) */
 
 	struct Local
 	{
@@ -1688,7 +1688,7 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 	 * was 107.33, 10.36 squared) */
 	if (!(219.040009f /* 0x435b0a3e */ * (x * x + z * z) < 153.759995f /* 0x4319c28f */) && OKToStand(this))
 	{
-		m_crouchAsStand = 1; /* release (0x284fc8 (release)) */
+		m_crouch_to_stand = 1; /* release (0x284fc8 (release)) */
 		SmoothXZThrottles(x, z);
 		pre_thr_strafe = x; /* release */
 		pre_thr_fb = z;
@@ -1708,7 +1708,7 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 		return MoveControl(z, x);
 	}
 
-	m_crouchAsStand = 0; /* release (0x2850e4 (release)) */
+	m_crouch_to_stand = 0; /* release (0x2850e4 (release)) */
 
 	if (m_CurrentBlendAnimType != m_animset->BaseAnim(AnimType::animTypeCrouchWalk)
 		&& m_CurrentBlendAnimType != m_animset->BaseAnim(AnimType::animTypeJumpFall))

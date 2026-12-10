@@ -707,6 +707,16 @@ void CSealCtrlAi::StateTick(float dT)
 
 	bool keep = state->Tick(dT, this);
 	m_stateTimer += dT;
+#ifdef SOCOM_PORT
+	/* port: a state may pop itself in its Tick and still answer true (CAiSEvent's end,
+	 * 0x2fcbb0 (release)); the release goes on reading and writing the freed state (its bit
+	 * 31 is set: the flags refreshed without the type mask); the port touches it no more */
+	if (keep && state != &_unknown && (m_stateStack.empty() || m_stateStack.front() != state))
+	{
+		UpdateStackFlags(false);
+		goto port_popped;
+	}
+#endif
 	state->m_ticked = 0;
 
 	if (keep)
@@ -751,6 +761,9 @@ void CSealCtrlAi::StateTick(float dT)
 		PopTop(this);
 	}
 
+#ifdef SOCOM_PORT
+port_popped:
+#endif
 	/* the release (0x2ee928 .. 0x2ee9b8 (release)): an avoid state stacked under another state
 	 * is dropped: every avoid state is deleted and removed from the stack (std::remove_if with
 	 * DeleteIfAvoidState, then erase) */
@@ -2037,34 +2050,37 @@ const char * CAiSBreach::GetStatus() const
 }
 
 /* @socom-skeleton stub Tick__10CAiSBreachFfP11CSealCtrlAi */
+/* release 0x2eb640: deviating; 14 phases (jump table @3555 0x46e660 (release), 13 cases; ABORT 13 is run after the switch, also when reached inside it or with m_setup clear); no Output / Debug lines (@3550 .. @3554: 0x4572e0, 0x457300, 0x457330, 0x457360, 0x457380, removed); a missing lead state aborts only before CLEAR; option bit 0 swaps the stack and entry places, the throw is option 4 flashbang (fuse 1) / 2 frag (fuse 1.5), pushed with options 0x800000b4 (the door's ACTION with 0x80000003); STACK skips to ENTER when the planned route crosses the door's cell (FindPoint; valve 4), STACK2 looks at the door (look 3, 8 s); the opener's deploy is asked through the stack's state mask; ENTER sets the body's order flag, looks 5 s, staggers the members (ENTER_WAIT: m_index / count s, static 0x48e160 with guard 0x48e164, new); CLEAR counts the members back, shouts only near a seal (FindSealInRange 200); END waits up to 10 s for all, or a valid visible target; breachTimeout 20 (0x48e158) */
 bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 {
 	/* @socom-skeleton stub breachTimeout$2919 */
-	static float breachTimeout = 10.0f; /* ELF: set on the first Tick (init$2920) */
+	/* release: removed; breachTimeout 0x4762ac: the data map pairs nothing with it; the same static is the release's 0x48e158 below (mispaired) */
+	/* release 0x48e158: new; breachTimeout is 20.0 (was 10.0), set on the first Tick (guard init$2920 0x48e15c (release)) */
+	static float breachTimeout = 20.0f;
 
 	/* 0x2d8000 (a fire-team breach order: AddBreachMember fills the state from the unit's
 	 * template). The first member leads, the second opens the door and throws the frag /
-	 * flashbang. Each member goes to its stack place by the door (2), waits there (3); the
-	 * leader waits for all (10 s, else abort), then the door is opened (4: STATE_ACTION when
-	 * shut) and the opener throws (5: STATE_DEPLOY); the others wait for his throw (6), then
-	 * all go in behind the leader to their entry cells (8), shouting while they clear (9). A
-	 * dead leader, a missing state or a failed route aborts (11); the breach valve (named
-	 * after the door's cell) goes 1 moving, 2 done, 3 aborted. Returns m_setup. */
+	 * flashbang. The release (0x2eb640 (release)): each member routes to its stack place by
+	 * the door (0 -> 2), waits for the plan (2: a route through the door's cell goes straight
+	 * to ENTER), arrives (3), waits (4: the leader for all, 20 s, else abort); the door is
+	 * opened (5: STATE_ACTION when shut), the opener throws (6: STATE_DEPLOY), the others wait
+	 * for his throw (7); all go in behind the leader to their entry cells (9), one after the
+	 * other (10), clear (11, shouting near a seal) and wait for each other (12). A dead
+	 * leader, a missing state or a failed route aborts (13); the breach valve (named after
+	 * the door's cell) goes 1 moving, 4 crossing, 2 done, 3 aborted. Returns m_setup. */
 	u32 next = (u8)m_substate;
 
 	if (!m_setup)
-	{
-		m_substate = next;
-		return false;
-	}
+		goto done; /* release: the abort below still runs (0x2eb6a4 (release)) */
 
+	{
 	CSealCtrlAi *opener = m_opener;
 	CSealCtrlAi *leader = m_leader;
+	CZSealBody *seal = static_cast<CZSealBody *>(ai->m_entity);
 
 	if (m_count == NULL || m_map_action == NULL)
 	{
-		ai->Output("Invalid BREACH Parameters...\n");
-		next = 11;
+		next = 13;
 	}
 	else if (m_valve == NULL)
 	{
@@ -2073,14 +2089,12 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 	if (leader == NULL || !leader->m_entity->m_isAlive)
 	{
-		ai->Debug("Breach leader is dead -- ABORT BREACH\n");
-
-		BreachSetValve(m_valve, 3); /* ELF: the valve is not NULL-tested (0x2d80ec) */
-		next = 11;
+		BreachSetValve(m_valve, 3); /* ELF: the valve is not NULL-tested (0x2d80ec, 0x2eb718 (release)) */
+		next = 13;
 	}
 	else if (m_valve->m_value == 3) /* ELF: not NULL-tested (0x2d8120) */
 	{
-		next = 11;
+		next = 13;
 	}
 
 	if (opener == NULL || !opener->m_entity->m_isAlive)
@@ -2100,15 +2114,19 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		}
 	}
 
-	if (lead == NULL)
-		next = 11;
+	if (lead == NULL && (u8)next < 11)
+		next = 13; /* release: only before CLEAR (0x2eb828 (release)) */
 
 	switch (next)
 	{
 	case 0:
 	{
-		/* BEGIN: route to the stack place */
-		const CAiMapLoc *loc = m_index < 6 ? &m_map_action->m_locEx[m_index] : (const CAiMapLoc *)CAiMapLoc::invalid;
+		/* BEGIN: the members to wait for are counted; route to the stack place (option 1:
+		 * the entry place) */
+		m_unk_5c = m_count->m_value;
+
+		u32 i = (m_option_flags & 1) ? m_index + 3 : m_index;
+		const CAiMapLoc *loc = i < 6 ? &m_map_action->m_locEx[i] : (const CAiMapLoc *)CAiMapLoc::invalid;
 
 		if (ai->SetRoute(*loc))
 		{
@@ -2120,46 +2138,73 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		else
 		{
 #ifdef SOCOM_PORT
-			SOCOM_PORT_TRACE("BREACH: %s: no route to place %u (%d:%d,%d)", ai->m_entity->m_node->m_name, m_index,
+			SOCOM_PORT_TRACE("BREACH: %s: no route to place %u (%d:%d,%d)", ai->m_entity->m_node->m_name, i,
 				(int)loc->m_mapid, (int)loc->x, (int)loc->y);
 #endif
 			ai->ConfirmAiState(this, false);
-			next = 11;
+			next = 13;
 		}
 		break;
 	}
 
 	case 2:
-		/* STACK: there - one fewer to wait for; creep, look at the door */
+	{
+		/* STACK: once the route is planned; a route through the door's cell goes straight in
+		 * (one fewer to wait for, valve 4) */
+		::PATH_STATE st = ai->m_path.m_state;
+
+		if (st == ::PATH_STATE::PLANNING || st == ::PATH_STATE::INQUEUE || st == ::PATH_STATE::ABORT)
+			break;
+
+		next = 3;
+
+		if (ai->m_path.FindPoint(m_loc, NULL))
+		{
+			u32 count = m_count->m_value;
+			BreachSetValve(m_count, count != 0 ? count - 1 : 0);
+			BreachSetValve(m_valve, 4);
+			next = 9;
+		}
+		break;
+	}
+
+	case 3:
+		/* STACK2: there - one fewer to wait for; creep, look at the door */
 		if (ai->GetRouteComplete())
 		{
 			u32 count = m_count->m_value;
 			BreachSetValve(m_count, count != 0 ? count - 1 : 0);
 			ai->SetAiMode(AIM_CREEP);
-			ai->SetLookPosW(AIL_DEPLOY, &m_target);
-			next = 3;
+
+			if (ai->SetLookPosW((AI_LOOK)3, &m_target)) /* release: look 3 (AIL_DEPLOY 9 in the prototype) */
+			{
+				ai->ModifyLookFlags(1, 0);
+				ai->SetLookTimer(8.0f);
+			}
+
+			next = 4;
 		}
 		break;
 
-	case 3:
+	case 4:
 		/* WAIT: the leader for everybody (or the time out), the others for the leader */
 		m_time += dT;
 
 		if (isLeader)
 		{
 			if (m_count->m_value == 0)
-				next = 4;
+				next = 5;
 			else if (!(m_time <= breachTimeout))
-				next = 11;
+				next = 13;
 		}
-		else if (lead->m_substate >= 4)
+		else if (lead->m_substate >= 5)
 		{
 			ai->SetAiMode(AIM_CREEP);
-			next = isOpener ? 5 : 6;
+			next = isOpener ? 6 : 7;
 		}
 		break;
 
-	case 4:
+	case 5:
 	{
 		/* OPEN: a shut door (map action type 1, valve 0) is opened where the AI stands */
 		CNodeAction *action = m_action;
@@ -2176,7 +2221,7 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 				{
 					if (!ai->PushAiState(STATE_ACTION, 0)) /* flags 0 (the release's CanPushAiState(11, 0), 0x2ebb80 (release); the prototype's unique `true`) */
 					{
-						next = 11;
+						next = 13;
 						break;
 					}
 
@@ -2185,7 +2230,7 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 					open->m_action = action; /* ELF: not NULL-tested (0x2d8468) */
 					open->m_value = 1;
-					open->m_option_flags = 0x10;
+					open->m_option_flags = 0x80000003; /* release: was 0x10 (0x2ebd48 (release)) */
 					open->m_substate = 6;
 					open->m_setup = 1;
 				}
@@ -2196,29 +2241,36 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			}
 		}
 
-		next = isOpener ? 5 : 6;
+		next = isOpener ? 6 : 7;
 		break;
 	}
 
-	case 5:
+	case 6:
 	{
-		/* BANG: the opener throws a flashbang (option 2) or a frag (option 1) at the door */
+		/* BANG: unless the route crossed the door (valve 4), the opener throws a flashbang
+		 * (option 4) or a frag (option 2) at the door */
+		if (m_valve->m_value == 4)
+		{
+			next = 7;
+			break;
+		}
+
 		EQUIP_ITEM item;
 		f32 fuse;
 
-		if (m_option_flags & 2)
+		if (m_option_flags & 4)
 		{
-			item = EQUIP_ITEM::FLASHBANG;
+			item = EQUIP_ITEM::FLASHBANG; /* 123 */
 			fuse = 1.0f;
 		}
-		else if (m_option_flags & 1)
+		else if (m_option_flags & 2)
 		{
-			item = EQUIP_ITEM::GRENADE;
-			fuse = 2.0f;
+			item = EQUIP_ITEM::GRENADE; /* 121 */
+			fuse = 1.5f; /* release: was 2.0 (0x2ec190 (release)) */
 		}
 		else
 		{
-			next = 6;
+			next = 7;
 			break;
 		}
 
@@ -2231,78 +2283,91 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			deploy->m_offset.x = 0.0f;
 			deploy->m_offset.y = 0.0f;
 			deploy->m_offset.z = 100.0f;
-			deploy->m_item = (u8)item;
-			deploy->m_option_flags = 0x34;
+			deploy->m_item = (u32)item; /* release: a word store (0x2ebfa8 (release)) */
+			deploy->m_option_flags = 0x800000b4; /* release: was 0x34 */
 			deploy->m_fuse = fuse;
 			deploy->m_substate = 4;
 			deploy->m_setup = 1;
 		}
 
-		next = 6;
+		next = 7;
 		break;
 	}
 
-	case 6:
-	{
-		/* the others wait while the opener still deploys */
-		if (isOpener)
-		{
-			next = 8;
-			break;
-		}
-
-		bool deploying = false;
-
-		for (std::list<CAiState *>::const_iterator it = m_opener->m_stateStack.begin(); it != m_opener->m_stateStack.end(); ++it)
-		{
-			if ((*it)->m_state == STATE_DEPLOY)
-			{
-				deploying = true;
-				break;
-			}
-		}
-
-		if (!deploying)
-			next = 8;
+	case 7:
+		/* BANG_WAIT: the others wait while the opener still deploys (the stack's state mask,
+		 * +0x3e0 (release)) */
+		if (isOpener || !(m_opener->m_stateStack.m_state_mask & (1u << STATE_DEPLOY)))
+			next = 9;
 		break;
-	}
 
-	case 8:
+	case 9:
 	{
-		/* ENTER: behind the leader (once he clears), to the entry cell */
+		/* ENTER: behind the leader (once he clears), to the entry cell (option 1: the stack
+		 * place); the members go in one after the other */
 		if (!isLeader)
 		{
 			ai->SetAiMode(AIM_CREEP);
 
-			if (ai->SetLookPosW(AIL_TASK, &m_target))
+			if (ai->SetLookPosW((AI_LOOK)3, &m_target)) /* release: look 3 (AIL_TASK 5 in the prototype) */
+			{
 				ai->ModifyLookFlags(1, 0);
+				ai->SetLookTimer(5.0f);
+			}
 
-			if (!leader->AiStateIs(STATE_BREACH) || lead->m_substate < 9)
+			if (!leader->AiStateIs(STATE_BREACH) || lead->m_substate < 10)
 				break;
 		}
 
-		u32 i = m_index + 3;
+		u32 i = (m_option_flags & 1) ? m_index : m_index + 3;
 		CAiMapLoc dest = i < 6 ? m_map_action->m_locEx[i] : *(const CAiMapLoc *)CAiMapLoc::invalid;
-		ai->Debug("BREACH_ENTER -- setting route to (%d:%d,%d)\n", (int)dest.m_mapid, (int)dest.x, (int)dest.y);
-		next = 11;
+		next = 13;
 
 		if (ai->SetRoute(dest))
 		{
-			ai->ClearLook(AIL_TASK);
-			next = 9;
+			/* release 0x48e160: new; the entry stagger per member (1.0, set on the first use; guard 0x48e164 (release), new); guess: the name */
+			static float enterDelay = 1.0f;
+
+			ai->ClearLook((AI_LOOK)3);
+			next = 10;
 			m_shout_time.m_min = 0.5f;
 			m_shout_time.m_range = 0.5f;
+			m_time = enterDelay * ((f32)(s32)m_index / (f32)m_unk_5c);
 		}
+
+		seal->m_order_flag = 1; /* release: new (0x2ec3e0 (release)), also after a failed route */
 		break;
 	}
 
-	case 9:
+	case 10:
+		/* ENTER_WAIT: this member's turn */
+		ai->SetAiMode(AIM_HOLD);
+		m_time -= dT;
+
+		if (m_time <= 0.0f)
+			next = 11;
+		break;
+
+	case 11:
 	{
-		/* CLEAR: on the way in, a shout (sound 5 or 6) every 0.5-1 s */
+		/* CLEAR: on the way in; there, one more member back, END waits 10 s; a shout (sound 5
+		 * or 6) every 0.5-1 s while a seal is within 200 */
 		if (ai->GetRouteComplete())
-			next = 10;
+		{
+			ai->SetAiMode(AIM_IDLE);
+			next = 12;
+			BreachSetValve(m_count, m_count->m_value + 1);
+			m_time = 10.0f;
+		}
 		else
+		{
 			ai->SetAiMode(AIM_PATH);
+		}
+
+		float range = 200.0f;
+
+		if (FindSealInRange(seal, &range, seal->m_team == 0) == NULL)
+			break;
 
 		bool shout = false;
 
@@ -2324,29 +2389,47 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		break;
 	}
 
-	case 10:
-		/* END */
+	case 12:
+	{
+		/* END: done when the time is up, every member is back, or a valid target is in
+		 * sight */
 		BreachSetValve(m_valve, 2);
-		m_setup = 0;
-		break;
+		m_time -= dT;
 
-	case 11:
-		ai->Output("Aborting breach...\n");
-		ai->ConfirmAiState(this, false);
-		m_setup = 0;
+		bool over = m_time <= 0.0f || !(m_count->m_value < m_unk_5c);
+
+		if (!over)
+		{
+			/* CAiTarget::IsTargetValid (0x300940 (release), ai_target.cpp's, not written yet:
+			 * the alive flag stands in) and the target's visible bit (release: AI +0x598 bit 2,
+			 * m_target.m_target.m_visible) */
+			CEntity *te = ai->m_target.m_target.m_ent;
+			over = te != NULL && te->m_isAlive && ai->m_target.m_target.m_visible;
+		}
+
+		if (over)
+			m_setup = 0;
 		break;
+	}
 
 	default:
 		break;
 	}
 
-	if ((u8)next != m_substate)
-	{
-		ai->Debug("BREACH -- substate = %s\n", GetStatus());
 #ifdef SOCOM_PORT
+	if ((u8)next != m_substate)
 		SOCOM_PORT_TRACE("BREACH: %s: phase %u -> %u (time %.1f, %d on the way, valve %d)", ai->m_entity->m_node->m_name, (u32)(u8)m_substate, next,
 			(double)m_time, m_count != NULL ? (int)m_count->m_value : -1, m_valve != NULL ? (int)m_valve->m_value : -1);
 #endif
+	}
+
+done:
+	if ((u8)next == 13)
+	{
+		/* ABORT (0x2ec6bc (release)) */
+		BreachSetValve(m_valve, 3); /* ELF: not NULL-tested */
+		ai->ConfirmAiState(this, false);
+		m_setup = 0;
 	}
 
 	m_substate = (u8)next;
