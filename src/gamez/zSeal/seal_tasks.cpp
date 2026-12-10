@@ -522,7 +522,7 @@ _zanim_cmd_hdr* CTComm::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Tick__6CTCommFP14_zanim_cmd_hdrPf */
-/* release 0x2cf5d0: deviating; the Debug line removed (@9201 0x454aa0 removed); the target test is IsTargetValid (waits for ai_target.cpp) */
+/* release 0x2cf5d0: deviating; the Debug line removed (@9201 0x454aa0 removed); the target test is IsTargetValid */
 bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bde00: a team order. 27: every AI seal of the team wakes up (SetSleeping false; all
@@ -546,9 +546,8 @@ bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 	{
 		CEntity *cur = ai != NULL ? ai->m_target.m_target.m_ent : NULL;
 
-		/* the release (0x2cf680 (release)): CAiTarget::IsTargetValid (0x300940 (release),
-		 * ai_target.cpp's, not written yet: the call waits; the alive flag stands in) */
-		if (cmd == 26 && (cur == NULL || !cur->m_isAlive))
+		/* the release (0x2cf680 (release)): CAiTarget::IsTargetValid (0x300940 (release)) */
+		if (cmd == 26 && !(ai != NULL && ai->m_target.IsTargetValid()))
 			goto issue;
 
 		if (cmd == 26)
@@ -805,7 +804,7 @@ _zanim_cmd_hdr* CTFireMode::Parse(_zrdr* reader)
 	task->m_hint.m_use_index = 0;
 	/* the release (0x2cec64 .. 0x2cec74 (release)): also clears bits 14-31 of the hint's first
 	 * word, the member CAiWepHint gains in the release (zseal.h, part F2) */
-	task->m_hint.m_unk_14 = 0;
+	task->m_hint.m_unused = 0;
 	s32 weapon;
 
 	if (zrdr_findint(reader, "weapon", &weapon, 1))
@@ -907,7 +906,7 @@ void CTFireWeapon::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__12CTFireWeaponFP14_zanim_cmd_hdrPf */
-/* release 0x2ce570: deviating; the deploy pushed with false, option bit 31 set, no +0x40 word; the target test is IsTargetValid (waits for ai_target.cpp) */
+/* release 0x2ce570: deviating; the deploy pushed with false, option bit 31 set, no +0x40 word; the target test is IsTargetValid */
 bool CTFireWeapon::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bcd70: once armed: the AI deploys the item (STATE_DEPLOY, option 1) at the task's
@@ -940,9 +939,8 @@ bool CTFireWeapon::Tick(_zanim_cmd_hdr* header, f32* dT)
 	{
 		CEntity *target = ai->m_target.m_target.m_ent;
 
-		/* the release (0x2ce684 (release)): CAiTarget::IsTargetValid (0x300940 (release),
-		 * ai_target.cpp's, not written yet: the call waits; the alive flag stands in) */
-		if (target != NULL && target->m_isAlive)
+		/* the release (0x2ce684 (release)): CAiTarget::IsTargetValid (0x300940 (release)) */
+		if (ai->m_target.IsTargetValid())
 		{
 			at = *target->GetPosW();
 			ok = true;
@@ -3362,7 +3360,7 @@ _zanim_cmd_hdr* CTState::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Tick__7CTStateFP14_zanim_cmd_hdrPf */
-/* release 0x2c7040: deviating; pushed with false; RUSH: option bit 31 with each change, the target valid (IsTargetValid waits), else the player when not on the seal's team */
+/* release 0x2c7040: deviating; pushed with false; RUSH: option bit 31 with each change, the target valid (IsTargetValid), else the player when not on the seal's team */
 bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b5820: the AI state is pushed (critical); a FOLLOW state gets its master (the
@@ -3401,8 +3399,8 @@ bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 	else if (state == STATE_RUSH)
 	{
 		/* the release (0x2c7128 .. 0x2c7384 (release)): every option change also sets bit 31;
-		 * the AI's own target counts when CAiTarget::IsTargetValid holds (0x300940 (release),
-		 * the ai_target.cpp part's, not written yet: the alive flag stands in); without one
+		 * the AI's own target counts when CAiTarget::IsTargetValid holds (0x300940 (release));
+		 * without one
 		 * the player is rushed when he shares no team bit with the seal */
 		CAiSRush *rush = top->m_state == STATE_RUSH ? static_cast<CAiSRush *>(top) : NULL;
 		f32 time = task->m_time;
@@ -3438,7 +3436,7 @@ bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 		{
 			CEntity *te = ai->m_target.m_target.m_ent;
 
-			if (te != NULL && te->m_isAlive)
+			if (ai->m_target.IsTargetValid())
 			{
 				rush->SetTarget((u8)te->m_type == 2 ? static_cast<CZSealBody *>(te) : NULL);
 				rush->m_setup = 1;

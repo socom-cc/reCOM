@@ -1866,7 +1866,7 @@ void CZSealBody::Tick(float dT)
 		AdrenalineIncr(fabsf(pre_thr_strafe));
 
 		if (ctrl != NULL) /* the pitch stick raises it too (0x25ba14 (release)) */
-			AdrenalineIncr(adren_incr3 * fabsf(ctrl->m_pitchStick));
+			AdrenalineIncr(adren_incr3 * fabsf(ctrl->m_pitch_stick));
 		f32 eps = 0.005f;
 		CAiDecay *adrenaline = m_adrenaline;
 

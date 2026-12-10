@@ -45,27 +45,23 @@ static f32 ev_rand01()
 }
 
 /* the target is gone or out of sight: no living target, or not visible and not seen for
- * longer than `t` seconds. The release asks CAiTarget::IsTargetValid (0x300940 (release),
- * ai_target.cpp's, not written yet: the alive flag stands in) and the visible bit (AI +0x598
- * bit 2 (release)) */
+ * longer than `t` seconds. The release asks CAiTarget::IsTargetValid (0x300940 (release))
+ * and the visible bit (AI +0x598 bit 2 (release)) */
 static bool ev_target_stale(CSealCtrlAi *ai, f32 t)
 {
-	CEntity *e = ai->m_target.m_target.m_ent;
-
-	if (!(e != NULL && e->m_isAlive))
+	if (!ai->m_target.IsTargetValid())
 		return true;
 
-	if (e->m_isAlive && ai->m_target.m_target.m_visible)
+	if (ai->m_target.IsTargetValid() && ai->m_target.m_target.m_visible)
 		return false;
 
 	return !(ai->m_target.GetTimeSinceLastSighting() <= t);
 }
 
-/* the target is alive and visible */
+/* the target is valid and visible */
 static bool ev_target_seen(CSealCtrlAi *ai)
 {
-	CEntity *e = ai->m_target.m_target.m_ent;
-	return e != NULL && e->m_isAlive && ai->m_target.m_target.m_visible;
+	return ai->m_target.IsTargetValid() && ai->m_target.m_target.m_visible;
 }
 
 /* the asking seal's bit in the event (ENTITY events are never marked) */
@@ -151,7 +147,7 @@ void CSealCtrlAi::SetAiEvent(CAiEvent::EVENT event, float duration, const CPnt3D
 }
 
 /* @socom-skeleton stub EventTick__11CSealCtrlAiFf */
-/* release 0x2f30e0: deviating; no target look here any more (the AIL_TARGET block gone); the hearing factor scaled by the skill scale 0x48ca08 (release); the event look is AI_LOOK 4 (was AIL_EVENT 3); the target tests by IsTargetValid (waits for ai_target.cpp) */
+/* release 0x2f30e0: deviating; no target look here any more (the AIL_TARGET block gone); the hearing factor scaled by the skill scale 0x48ca08 (release); the event look is AI_LOOK 4 (was AIL_EVENT 3); the target tests by IsTargetValid */
 void CSealCtrlAi::EventTick(float dT)
 {
 	/* 0x2debc0 (SensorPreTick): the AI's own event counts down; every other frame (by the
@@ -263,7 +259,7 @@ static bool IsValidLoc(const CAiMap *map, const CAiMapLoc &loc)
 /* release 0x2f2f30: new; MW's non-const operator[] of CAiMap's scanline vector (sheet 2 row 359, compiler-made; the prototype had only the const one, 0x197020), called by HandleEvent: the port's std::vector stands for it (no definition) */
 
 /* @socom-skeleton stub HandleEvent__11CSealCtrlAiFPC8CAiEvent */
-/* release 0x2f0bd0: deviating; no Output / Debug lines (@3243 .. @3250: 0x4579d0, 0x4579f0, 0x457a10, 0x457a40, 0x457a60, 0x457aa8, 0x457ab0, 0x457ac0, removed); the auto sighting needs the same map and is a draw under 0.05 x the line's visibility (CAiMaps::ComputeLineVisibility) instead of a clear line; the top state's CanAccept (vtable +0x30) may refuse the event; the target tests by IsTargetValid (waits for ai_target.cpp) with new times; ENTITY only within 15 in height, a SEAL takes it as its own event (2 s), an AI looks only along a clear line from the owner (EVENT options 8, + bit 31 for an unknown owner; 1-3 s), an enemy player's event is not marked; VOICE handled (new: heard within the event's range, halved by walls (0x2f2f30 / 0x2f2f50 new); a team mate's shares awareness and makes the AI look where he looks; an enemy's makes it aware); DOOR and LIGHTSOFF one case (options 0xa, awareness 1); WEPHIT stale after 3 s, flinch below awareness 2, m_wait 0; CORPSE through OnSeeCorpse 0x2608c0 (release); HELPATTACK pursues 15 s; the rest stale after 5 s; pushes with option bit 31 (jump table @3256 0x46e990 (release)) */
+/* release 0x2f0bd0: deviating; no Output / Debug lines (@3243 .. @3250: 0x4579d0, 0x4579f0, 0x457a10, 0x457a40, 0x457a60, 0x457aa8, 0x457ab0, 0x457ac0, removed); the auto sighting needs the same map and is a draw under 0.05 x the line's visibility (CAiMaps::ComputeLineVisibility) instead of a clear line; the top state's CanAccept (vtable +0x30) may refuse the event; the target tests by IsTargetValid with new times; ENTITY only within 15 in height, a SEAL takes it as its own event (2 s), an AI looks only along a clear line from the owner (EVENT options 8 and bit 31 only for an unknown owner, neither for a known one; 1-3 s), an enemy player's event is not marked; VOICE handled (new: heard within the event's range, halved by walls (0x2f2f30 / 0x2f2f50 new); a team mate's shares awareness and makes the AI look where he looks; an enemy's makes it aware); DOOR and LIGHTSOFF one case (options 0xa, awareness 1); WEPHIT stale after 3 s, flinch below awareness 2, m_wait 0; CORPSE through OnSeeCorpse 0x2608c0 (release); HELPATTACK pursues 15 s; the rest stale after 5 s; pushes with option bit 31 (jump table @3256 0x46e990 (release)) */
 bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 {
 	/* 0x2dcd60 (EventTick): one event the AI hears. Not its own, not one it has seen, not of a
@@ -412,10 +408,11 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			{
 				CTarget *t = body->m_targets.FindTarget(seal);
 
+				/* option 8 only together with bit 31, for an owner the AI does not know; a
+				 * known owner sets neither (0x2f1450 -> 0x2f1488 (release)) */
 				if (t == NULL || !t->m_known)
-					st->m_option_flags |= 0x80000000;
+					st->m_option_flags |= 0x80000000 | 8;
 
-				st->m_option_flags |= 8;
 				st->m_look_time.m_min = 1.0f;
 				st->m_look_time.m_range = 2.0f;
 				st->m_setup = 1;
@@ -670,9 +667,8 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			CSealCtrlAi *ally = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
 			CEntity *aim = ally != NULL ? ally->m_target.m_target.m_ent : NULL;
 
-			/* the ally's CAiTarget::IsTargetValid (0x2f2538 (release); waits for ai_target.cpp:
-			 * the alive flag stands in) */
-			if (ally != NULL && aim != NULL && aim->m_isAlive)
+			/* the ally's CAiTarget::IsTargetValid (0x2f2538 (release)) */
+			if (ally != NULL && ally->m_target.IsTargetValid())
 			{
 				SetAiAware((AI_AWARE)3, NULL);
 				const CPnt3D *p = aim->GetPosW();

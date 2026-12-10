@@ -17,7 +17,7 @@ release beside the prototype. Ghidra not needed.
 
 | Class | Change (release) | Evidence |
 | --- | --- | --- |
-| CSealCtrl | new `f32 m_actionPressure` +0xf4 (the eased Action button pressure); m_throwwait .. m_aimYaw +4; `m_pitchStick` +0x13c; m_highrumbletime .. m_remote_goal_pos +8; size 0x240 unchanged | ctor 0x294000 .. (release), PreTick, OnActionButton |
+| CSealCtrl | new `f32 m_action_pressure` +0xf4 (the eased Action button pressure); m_throwwait .. m_aimYaw +4; `m_pitch_stick` +0x13c; m_highrumbletime .. m_remote_goal_pos +8; size 0x240 unchanged | ctor 0x294000 .. (release), PreTick, OnActionButton |
 | CSealCtrl | flag word +0x170: bit 16 `m_no_aimap_collide` (ctor sets 1), bit 17 `m_ai_no_wallstop` (ctor clears), `m_unused : 14`; +0xec is `m_trigger` | ctor 0x294068 .. 0x294074 (release); CanChangeItem |
 | CSealCtrl | methods: `MenuStateIs` (new), `ClearPadButtons` (new); `InitMPBomb`, `GetThrowAverage` removed; `PlayAiSound(CHARACTER_SOUND, bool event = false)` (also CSealCtrlAi's) | callers listed below |
 | CSealUnit | new `u32 m_radio_channel` +0xa4; 168 bytes (was 164); `GetAwareCounter` removed; `IsTargetSeenByOther`, `GetMaxDistSq`, `GetCenter`, `PlayUnitResponse`, `CanExtractEscortee` new | Create, CreateSinglePlayerUnits / CreateMultiPlayerUnits (li 168) |
@@ -119,7 +119,7 @@ IsTargetValid stand-in accepts a live target the release may reject. PostSoundEv
   the range 2..5, ThrottlesPreTick 0x2924d8): stage4-Apps-FTS-game.md:51 closed.
 - MenuStateIs's owner settled as seal_ctrl.cpp, flag owner-guess (it stands between the two
   files; its callers are only in zFTS).
-- The new members' names (m_actionPressure, m_radio_channel, m_deep_sleeper, the task bits) are
+- The new members' names (m_action_pressure, m_radio_channel, m_deep_sleeper, the task bits) are
   guesses.
 
 ## Finishes these items of other notes

@@ -50,7 +50,16 @@ static bool compare_target(const CTarget *a, const CTarget *b)
 	return a->m_ent == b->m_ent;
 }
 
+/* release 0x522180: new; this unit's copy of the header's `static CSTable MultiplayerMsgStrings`
+ * (28 bytes, .bss), built by the unit's static initialiser 0x485360 (release)
+ * (`__sinit_seal_unknown.cpp`, name: the user's decision, row 625: CSTable(0, 0x400), its
+ * destructor registered with the record 0x522170 (release)); the sinit follows
+ * seal_airesponse's (0x485320 (release)) as this code follows seal_airesponse's, and offset$1498
+ * (0x5221a0 (release)) follows the table. Unreferenced, as in the other zSeal units */
+static unsigned char MultiplayerMsgStrings[28];
+
 /* @socom-skeleton stub __ct__9CAiTargetFv */
+/* release 0x300a30: deviating; the new miss counts set (both 4, the shots left then taken from the count), m_targeted moved to +0x5e bit 1; no m_first_aim, no second word at +0x60 */
 CAiTarget::CAiTarget()
 {
 	/* 0x2ea2d0 */
@@ -61,13 +70,46 @@ CAiTarget::CAiTarget()
 	m_time_lost_sight = 0.0f;
 	m_last_pos = CPnt3D::zero;
 	m_last_vel = CPnt3D::zero;
+	m_reset_aim = 1;
+	m_miss_count = 4;
+	m_misses_left = 4;
 	m_targeted = 0;
 	m_unused = 0;
-	m_reset_aim = 1;
-	m_first_aim = 0;
+	m_reset_aim = 1; /* 0x300b24 (release): the aim reset again, as in SetTarget */
+	m_misses_left = m_miss_count;
+}
+
+/* release 0x300940: new; name: the user's decision, row 77; the target entity is set and alive, and when it is a seal under an AI that AI neither sleeps nor snoozes (CSealCtrlAi +0x281 bits 1 and 0); the release's 31 callers ask it where the prototype tested the alive flag */
+bool CAiTarget::IsTargetValid() const
+{
+	CEntity *e = m_target.m_ent;
+
+	if (e == NULL || !e->m_isAlive)
+		return false;
+
+	CZSealBody *seal = e->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(e) : NULL;
+
+	if (seal == NULL)
+		return true;
+
+	CSealCtrl *ctrl = static_cast<CSealCtrl *>(seal->m_control);
+
+	if (ctrl == NULL || !ctrl->IsAi()) /* virtual +0x30 */
+		return true;
+
+	CSealCtrlAi *ai = ctrl->GetSealCtrlAi(); /* virtual +0x38 */
+
+	if (ai == NULL)
+		return true;
+
+	if (ai->m_snoozing) /* +0x281 bit 1 (0x3009e4 (release)) */
+		return false;
+
+	return !ai->m_sleeping; /* +0x281 bit 0 */
 }
 
 /* @socom-skeleton stub UpdateTarget__9CAiTargetFP7CTargetf */
+/* release 0x3006c0: deviating; source unchanged; m_targeted is +0x5e bit 1 (was +0x5c bit 2); the CTarget copy and GetPosW inline, no stack frame */
 bool CAiTarget::UpdateTarget(CTarget *target, float threat)
 {
 	/* 0x2ea020: refresh the copy from the list entry (NULL: no target entity). Returns
@@ -94,6 +136,7 @@ bool CAiTarget::UpdateTarget(CTarget *target, float threat)
 }
 
 /* @socom-skeleton stub SetTarget__9CAiTargetFP7CTargetf */
+/* release 0x300360: deviating; a new entity reloads the miss shots (m_misses_left = m_miss_count) instead of setting m_first_aim; m_targeted at +0x5e bit 1; GetPosW inline */
 void CAiTarget::SetTarget(CTarget *target, float threat)
 {
 	/* 0x2e9ca0: take a copy of the target record (NULL clears it). A new entity restarts
@@ -130,10 +173,13 @@ void CAiTarget::SetTarget(CTarget *target, float threat)
 	}
 
 	m_reset_aim = 1;
-	m_first_aim = changed;
+
+	if (changed)
+		m_misses_left = m_miss_count; /* 0x3004dc (release) */
 }
 
 /* @socom-skeleton stub UpdateLastKnownPosW__9CAiTargetFv */
+/* release 0x300320: deviating; source unchanged; GetPosW inline (the entity's cached +0x1c), no virtual call */
 void CAiTarget::UpdateLastKnownPosW()
 {
 	/* 0x2e9c40 */
@@ -158,24 +204,22 @@ float CAiTarget::GetTimeAcquired() const
 }
 
 /* @socom-skeleton stub GetTimeVisible__9CAiTargetCFv */
+/* release 0x300260: deviating; the target test is IsTargetValid (was the alive flag) */
 float CAiTarget::GetTimeVisible() const
 {
-	/* 0x2e9b90: how long the living target has been in sight (0 when it is not) */
-	const CEntity* e = m_target.m_ent;
-
-	if (e != NULL && e->m_isAlive && m_target.m_visible)
+	/* 0x2e9b90: how long the valid target has been in sight (0 when it is not) */
+	if (IsTargetValid() && m_target.m_visible)
 		return theMission.m_timer - m_time_visible;
 
 	return 0.0f;
 }
 
 /* @socom-skeleton stub Tick__9CAiTargetFP7CEntityf */
+/* release 0x3000e0: deviating; a target that is not valid (IsTargetValid, inline; was: dead) is dropped; a drop that changed the entity reloads the miss shots instead of setting m_first_aim */
 void CAiTarget::Tick(CEntity *owner, float)
 {
-	/* 0x2e9ad0: a target that died or is (now) on the owner's team is dropped */
-	CEntity* e = m_target.m_ent;
-
-	if (e != NULL && e->m_isAlive && (e->m_team & owner->m_team) == 0)
+	/* 0x2e9ad0: a target that is no longer valid or is (now) on the owner's team is dropped */
+	if (IsTargetValid() && (m_target.m_ent->m_team & owner->m_team) == 0)
 		return;
 
 	bool changed = UpdateTarget(NULL, 0.0f);
@@ -187,19 +231,21 @@ void CAiTarget::Tick(CEntity *owner, float)
 	}
 
 	m_reset_aim = 1;
-	m_first_aim = changed;
+
+	if (changed)
+		m_misses_left = m_miss_count; /* 0x300230 (release) */
 }
 
 /* @socom-skeleton stub OnSetVisible__9CAiTargetFb */
+/* release 0x2fff60: deviating; the test is IsTargetValid (inline; was the alive flag); coming into sight reloads the miss shots (m_misses_left = m_miss_count) instead of clearing m_first_aim; GetPosW inline */
 void CAiTarget::OnSetVisible(bool visible)
 {
-	/* 0x2e99e0: the living target came into or went out of sight: its position and
+	/* 0x2e99e0: the valid target came into or went out of sight: its position and
 	 * velocity are remembered with the mission time; coming into sight restarts the aim */
-	CEntity* e = m_target.m_ent;
-
-	if (e == NULL || !e->m_isAlive)
+	if (!IsTargetValid())
 		return;
 
+	CEntity* e = m_target.m_ent;
 	m_last_pos = *e->GetPosW();
 	m_last_vel = e->m_velW;
 
@@ -207,7 +253,7 @@ void CAiTarget::OnSetVisible(bool visible)
 	{
 		m_time_visible = theMission.m_timer;
 		m_reset_aim = 1;
-		m_first_aim = 0;
+		m_misses_left = m_miss_count; /* 0x3000a8 (release) */
 	}
 	else
 	{
@@ -216,24 +262,28 @@ void CAiTarget::OnSetVisible(bool visible)
 }
 
 /* @socom-skeleton stub ModifyAimDir__9CAiTargetFP6CPnt3Dff */
+/* release 0x2ffe90: deviating; while miss shots are left (m_misses_left, counted down per shot; was: the first shot only, m_first_aim) the error is drawn from 0.85 x max up (was 0.75) */
 void CAiTarget::ModifyAimDir(CPnt3D *dir, float accuracy, float angle)
 {
 	/* 0x2e9900: the aim error. A new error vector is drawn (ai::MakeNoise, each component
 	 * +-[min, max]) whenever m_reset_aim is set - which this function leaves set (ELF: the
-	 * bit is rewritten 1), so every shot draws one; the first shot at a new target draws
-	 * from 0.75 x max up, later ones from 0. max = angle x (1 - accuracy). The error's z is
+	 * bit is rewritten 1), so every shot draws one; the release draws the first m_miss_count
+	 * shots after a reload from 0.85 x max up, later ones from 0 (the prototype: the first
+	 * shot at a new target from 0.75 x max). max = angle x (1 - accuracy). The error's z is
 	 * dropped and the sum renormalized. */
-	PNT2D noise = { 0.0f, 0.0f }; /* @1484 (0x4763f0) */
+	PNT2D noise = { 0.0f, 0.0f }; /* @1484 (0x4763f0; 0x48e300 (release)) */
 	f32 spread = angle * (1.0f - accuracy);
 
 	if (m_reset_aim)
 	{
-		if (m_first_aim)
-			noise.x = 0.75f * spread;
+		if (m_misses_left > 0)
+		{
+			noise.x = 0.850000024f /* 0x3f59999a */ * spread;
+			m_misses_left--;
+		}
 
 		noise.y = spread;
 		ai::MakeNoise(&m_aim_noise, noise);
-		m_first_aim = 0;
 		m_reset_aim = 1;
 	}
 
@@ -243,6 +293,7 @@ void CAiTarget::ModifyAimDir(CPnt3D *dir, float accuracy, float angle)
 }
 
 /* @socom-skeleton stub CheckLineOfFire__2aiFPC7CEntityPC7CTargetf */
+/* release 0x2ffca0: deviating; source unchanged; GetPosW inline (the entities' cached +0x1c), no virtual calls */
 bool ai::CheckLineOfFire(const CEntity *me, const CTarget *target, float radius)
 {
 	/* 0x2e96d0: whether a shot at the target is clear of team mates: walking the shooter's

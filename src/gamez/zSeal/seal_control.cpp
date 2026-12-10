@@ -161,7 +161,7 @@ static unsigned char MultiplayerMsgStrings[28];
 static u8 s_aimRecentre;
 
 /* @socom-skeleton body __ct__9CSealCtrlFv */
-/* release 0x293db0: deviating; m_no_aimap_collide set, m_ai_no_wallstop cleared; m_trigger_power, m_actionPressure, m_aimYaw and m_pitchStick zeroed; members at the release's offsets */
+/* release 0x293db0: deviating; m_no_aimap_collide set, m_ai_no_wallstop cleared; m_trigger_power, m_action_pressure, m_aimYaw and m_pitch_stick zeroed; members at the release's offsets */
 /* port: no symbol - the CAiTimer reset inlined three times into the ctor (0x288330): a
  * zero period, then a timer drawn from it (min, or min + range * rand() / 2^31) */
 static void SealCtrlResetTimer(CAiTimer& timer)
@@ -222,7 +222,7 @@ CSealCtrl::CSealCtrl() : CEntityCtrl(3)
 	memset(m_buttonreading, 0, sizeof(m_buttonreading));
 	m_wasthrowing = false;
 	m_trigger_power = 0.0f; /* release: zeroed (0x294168 (release)) */
-	m_actionPressure = 0.0f; /* release: new member (0x294170 (release)) */
+	m_action_pressure = 0.0f; /* release: new member (0x294170 (release)) */
 	m_zoomincrement = 0.0f;
 	m_zoomlevel = 0.0f;
 	m_update_zoom = false;
@@ -235,7 +235,7 @@ CSealCtrl::CSealCtrl() : CEntityCtrl(3)
 	m_curMPBOMBpickup_ID = -1;
 	m_aimPitch = theCharacterDynamics.m_initAimPitch;
 	m_aimYaw = 0.0f; /* release: zeroed (0x294204 (release)) */
-	m_pitchStick = 0.0f; /* release: new member (0x29420c (release)) */
+	m_pitch_stick = 0.0f; /* release: new member (0x29420c (release)) */
 	m_action = false;
 	m_highrumbletime = 0.0f;
 	m_rumbletime = 0.0f;
@@ -850,7 +850,7 @@ static f32 EasePressure(f32 cur, f32 target, f32 dT)
 }
 
 /* @socom-skeleton stub ThrottlesPreTick__9CSealCtrlFP4CPadf */
-/* release 0x292490: deviating; pitch / yaw speed 1.72 (were 1.05 / 1.15); m_pitchStick kept; a fwd / back move starts an armed aim recentre; binoculars slow turn and pitch to 0.2 (new static 0x48ddac, guard 0x48ddb0); the rumble's conversions inline (compiler) */
+/* release 0x292490: deviating; pitch / yaw speed 1.72 (were 1.05 / 1.15); m_pitch_stick kept; a fwd / back move starts an armed aim recentre; binoculars slow turn and pitch to 0.2 (new static 0x48ddac, guard 0x48ddb0); the rumble's conversions inline (compiler) */
 bool CSealCtrl::ThrottlesPreTick(CPad *pad, float dT)
 {
 	/* @socom-skeleton stub pitchSpeedControl$2856 */
@@ -880,8 +880,8 @@ bool CSealCtrl::ThrottlesPreTick(CPad *pad, float dT)
 			f32 turn = -CCtrlrConfigs::GetRotateStickPosDilated(*pad);
 			f32 strafe = CCtrlrConfigs::GetStrafeStickPos(*pad);
 			f32 fwd = CCtrlrConfigs::GetFwdBackStickPos(*pad);
-			m_pitchStick = CCtrlrConfigs::GetPitchStickPosDilated(*pad); /* release: kept (0x2926a8 (release)) */
-			pitch = hackPitchFactor * m_pitchStick * pitchSpeedControl;
+			m_pitch_stick = CCtrlrConfigs::GetPitchStickPosDilated(*pad); /* release: kept (0x2926a8 (release)) */
+			pitch = hackPitchFactor * m_pitch_stick * pitchSpeedControl;
 			turn *= yawSpeedControl;
 
 			/* the release: an armed aim recentre starts with a forward / back stick move (0x2926f8 ..
@@ -1010,7 +1010,7 @@ bool CSealCtrl::ThrottlesPreTick(CPad *pad, float dT)
 }
 
 /* @socom-skeleton stub PreTick__9CSealCtrlFf */
-/* release 0x291130: deviating; aborted mission returns 0; ApplyConfig; m_actionPressure; jump only with mask bit 0 clear; InitMPBomb inline on the site's node; new stance rules; peek 7.8375 / 9.5; aim recentre; throw waits for IsReadyToFire, eased power (new statics 0x48dd5c, 0x48dd64 with guards 0x48dd60, 0x48dd68 (EasePressure); 0x48ddbc with guard 0x48ddc0); see its comment */
+/* release 0x291130: deviating; aborted mission returns 0; ApplyConfig; m_action_pressure; jump only with mask bit 0 clear; InitMPBomb inline on the site's node; new stance rules; peek 7.8375 / 9.5; aim recentre; throw waits for IsReadyToFire, eased power (new statics 0x48dd5c, 0x48dd64 with guards 0x48dd60, 0x48dd68 (EasePressure); 0x48ddbc with guard 0x48ddc0); see its comment */
 bool CSealCtrl::PreTick(float dT)
 {
 	/* 0x285af0: the player's per-frame input. Follow params and the screen offset reset, the
@@ -1025,7 +1025,7 @@ bool CSealCtrl::PreTick(float dT)
 	 * release (0x291130 (release)): an aborted mission (the abort valve at 1 or 2) ends the
 	 * frame at once with 0; the pad's button configuration is applied each frame
 	 * (CCtrlrConfigs::ApplyConfig); the Action button's pressure is eased into
-	 * m_actionPressure; a jump needs the HUD's first action (mask bit 0) unselected; the MP
+	 * m_action_pressure; a jump needs the HUD's first action (mask bit 0) unselected; the MP
 	 * bomb is engaged on the reticle action's own node (InitMPBomb inline); the stance
 	 * clicks follow CanCrouch / CanProneAimNow; the peek distances are 7.8375 (left) and 9.5
 	 * (right), were 12; releasing AimMode with the pitch stick at rest arms the aim pitch's
@@ -1070,7 +1070,7 @@ bool CSealCtrl::PreTick(float dT)
 	if (m_menustate == stateNone)
 	{
 		KEY_STATE action = CCtrlrConfigs::GetButtonState(PadBtnFunc::Action, *pad);
-		m_actionPressure = EasePressure(m_actionPressure, CCtrlrConfigs::GetBtnPressure(PadBtnFunc::Action, *pad), dT);
+		m_action_pressure = EasePressure(m_action_pressure, CCtrlrConfigs::GetBtnPressure(PadBtnFunc::Action, *pad), dT);
 		action_rising = action == KEY_RISING;
 		action_down = action == KEY_DOWN;
 		action_falling = action == KEY_FALLING;
@@ -2040,7 +2040,7 @@ void CSealCtrl::OnActionButton()
 
 		if (action != NULL && CanPerformAction(action) && action->m_type != CNodeAction::ACT_MPBOMB)
 		{
-			action->ExecuteAction(seal, CanUseAction(m_actionPressure, seal, action));
+			action->ExecuteAction(seal, CanUseAction(m_action_pressure, seal, action));
 			seal->m_action_anim = action->m_handle;
 		}
 	}

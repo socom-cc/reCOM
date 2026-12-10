@@ -99,7 +99,7 @@
 #include "gamez/zValve/zvalve.h" /* CAiSBreach's valves */
 #include "gamez/zFTS/fts_action.h" /* CAiSBreach's door */
 #include <stdlib.h> /* rand (CAiSBreach) */
-#include <algorithm> /* std::remove_if (StateTick, the release's 0x2f09f0) */
+#include <algorithm> /* std::remove_if (StateTick, the release's 0x2f09f0); std::find (StateTick's port guard) */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
@@ -694,7 +694,7 @@ bool CSealCtrlAi::DeleteIfAvoidState(CAiState *state)
 }
 
 /* @socom-skeleton stub StateTick__11CSealCtrlAiFf */
-/* release 0x2ee660: deviating; the pop's debug string 0x457680 removed; the stack flags refreshed unless the state's option bit 31 is set (UpdateStackFlags(!bit31)), then bit 31 set and cleared; the response wait asks for two states on the stack; the pop without the order flag and the timer reset; then avoid states stacked below the top are deleted and removed (remove_if with DeleteIfAvoidState, new 0x2f09f0 / 0x2f0b20) */
+/* release 0x2ee660: deviating; the pop's debug string 0x457680 removed; the stack flags refreshed unless the state's option bit 31 is set (UpdateStackFlags(!bit31)), then bit 31 set and cleared; the response wait asks for two states on the stack; the pop without the order flag and the timer reset; then avoid states stacked below the top are deleted and removed (remove_if with DeleteIfAvoidState, new 0x2f09f0 / 0x2f0b20), the stack flags refreshed only when one was removed */
 void CSealCtrlAi::StateTick(float dT)
 {
 	/* 0x2da980: tick the top state. A state that returns false is popped: it gets signal
@@ -708,10 +708,16 @@ void CSealCtrlAi::StateTick(float dT)
 	bool keep = state->Tick(dT, this);
 	m_stateTimer += dT;
 #ifdef SOCOM_PORT
-	/* port: a state may pop itself in its Tick and still answer true (CAiSEvent's end,
-	 * 0x2fcbb0 (release)); the release goes on reading and writing the freed state (its bit
-	 * 31 is set: the flags refreshed without the type mask); the port touches it no more */
-	if (keep && state != &_unknown && (m_stateStack.empty() || m_stateStack.front() != state))
+	/* port: a state may pop and free itself in its Tick and still answer true (CAiSEvent's
+	 * end, 0x2fcbb0 (release)); the release goes on reading and writing the freed state (bit 31
+	 * normally clear, so UpdateStackFlags(true), a no-op after PopAiState's refresh, 0x2ef118
+	 * (release); UpdateStackFlags(false) gives the same flags while a state remains); the port
+	 * touches it no more.
+	 * Only a state that has left the stack takes this way: one that pushed another state
+	 * during its Tick (Breach, Goto, Rush, Grenade, Rescued) is still live and runs the
+	 * release's normal path below */
+	if (keep && state != &_unknown
+		&& std::find(m_stateStack.begin(), m_stateStack.end(), state) == m_stateStack.end())
 	{
 		UpdateStackFlags(false);
 		goto port_popped;
@@ -771,10 +777,12 @@ port_popped:
 	{
 		CAiStateStack::iterator end = std::remove_if(m_stateStack.begin(), m_stateStack.end(), DeleteIfAvoidState);
 
+		/* the flags are refreshed only when something was removed (0x2ee990 (release)) */
 		if (end != m_stateStack.end())
+		{
 			m_stateStack.erase(end, m_stateStack.end());
-
-		UpdateStackFlags(false);
+			UpdateStackFlags(false);
+		}
 	}
 }
 
@@ -1296,7 +1304,7 @@ bool CAiSHostage::Tick(float, CSealCtrlAi *ctrl)
 }
 
 /* @socom-skeleton stub OnSignal__8CAiSGotoFQ28CAiState6SIGNALP11CSealCtrlAi */
-/* release 0x2ee110: deviating; started: SetStanceDelayed (crouch after 0.25 s for a navy seal or option 1, else stand after 0.5 s) instead of SetStance; resumed: a finished goto (3) is not replanned */
+/* release 0x2ee110: deviating; started: SetStanceDelayed (crouch after 0.25 s for a navy seal or option 1, else stand after 0.5 s) instead of SetStance; suspended: a goto in its pursue phase (4) keeps it (not replanned on resume) */
 void CAiSGoto::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 {
 	/* 0x2da1d0: started - crouched for a stealthy move (option 1), else standing; the route
@@ -1321,7 +1329,7 @@ void CAiSGoto::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 		break;
 
 	case CAiState::SIGNAL::AISIG_SUSPEND:
-		if (m_substate != 3) /* release: a finished goto stays finished (0x2ee1f4 (release)) */
+		if (m_substate != 4) /* release: the pursue phase (4) stays; the compare's 4 is the register loaded at 0x2ee124 (0x2ee1f8 (release)) */
 			m_substate = 0;
 		break;
 
@@ -1840,11 +1848,11 @@ void CAiSScript::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 }
 
 /* @socom-skeleton stub CanPursue__10CAiSScriptCFP11CSealCtrlAi */
-/* release 0x2ecdb0: deviating; source unchanged; m_aware +0x2a, m_timer +0x2c (release); the answer kept in a saved register (compiler) */
+/* release 0x2ecdb0: deviating; the awareness must hold 3 s (was 5); m_aware +0x2a, m_timer +0x2c (release) */
 bool CAiSScript::CanPursue(CSealCtrlAi *ctrl) const
 {
-	/* 0x2d9130: once the awareness has held for 5 s */
-	return m_aware == (u8)ctrl->GetAiAware() && !(m_timer < 5.0f);
+	/* once the awareness has held for 3 s (0x2ecde8 (release); the prototype's 5 s at 0x2d9160) */
+	return m_aware == (u8)ctrl->GetAiAware() && !(m_timer < 3.0f);
 }
 
 /* port: KillResponse 0x2d9040 (seal_aistate.cpp's artifact; no skeleton fence was generated
@@ -2054,8 +2062,8 @@ const char * CAiSBreach::GetStatus() const
 bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 {
 	/* @socom-skeleton stub breachTimeout$2919 */
-	/* release: removed; breachTimeout 0x4762ac: the data map pairs nothing with it; the same static is the release's 0x48e158 below (mispaired) */
-	/* release 0x48e158: new; breachTimeout is 20.0 (was 10.0), set on the first Tick (guard init$2920 0x48e15c (release)) */
+	/* breachTimeout 0x4762ac (guard init$2920 0x4762b0) is the release's 0x48e158 (guard
+	 * 0x48e15c (release)), a pair; it is set on the first Tick, to 20.0 in the release (was 10.0) */
 	static float breachTimeout = 20.0f;
 
 	/* 0x2d8000 (a fire-team breach order: AddBreachMember fills the state from the unit's
@@ -2400,11 +2408,9 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 		if (!over)
 		{
-			/* CAiTarget::IsTargetValid (0x300940 (release), ai_target.cpp's, not written yet:
-			 * the alive flag stands in) and the target's visible bit (release: AI +0x598 bit 2,
-			 * m_target.m_target.m_visible) */
-			CEntity *te = ai->m_target.m_target.m_ent;
-			over = te != NULL && te->m_isAlive && ai->m_target.m_target.m_visible;
+			/* CAiTarget::IsTargetValid (0x300940 (release)) and the target's visible bit
+			 * (release: AI +0x598 bit 2, m_target.m_target.m_visible) */
+			over = ai->m_target.IsTargetValid() && ai->m_target.m_target.m_visible;
 		}
 
 		if (over)

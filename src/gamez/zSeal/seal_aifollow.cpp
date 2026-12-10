@@ -72,6 +72,7 @@
 #include <math.h> /* floorf, ceilf, sqrtf */
 #include <stdlib.h> /* rand */
 /* @socom-skeleton end include */
+#include "gamez/zFTS/zfts.h" /* ftsGetPlayer (the release's HandleFollowTickMasterPath) */
 
 /* @socom-skeleton stub snakeStateData */
 /* 0x43a620: per handle (6 bytes each) debug flags of the follow code, written only: 0 on the
@@ -81,12 +82,94 @@ unsigned char snakeStateData[24] = {0};
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* release 0x48e190: new (and 0x48e194; the answers 1 / 3 at 0x48ceac / 0x48ceb0 (release), new, inside @1966's row 0x48cea8): PointInWedgeXZ's tolerance (an unsigned 0) and its answers. guess: the names */
+static u32 s_wedgeEps = 0;
+static s32 s_wedgeMiss = 0;
+static const s32 s_wedgeSide = 1;
+static const s32 s_wedgeCross = 3;
+
+/* release 0x2f7290: new; name: the user's decision, row 118; in XZ: the segment p-q against the edge a-b: 0 when p and q lie on the same side of the line a-b inward (negative) or when a and b lie on the same side of the line p-q, 1 when both lie outward (positive), 3 when the two cross */
+static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, const CPnt3D *q)
+{
+	f32 nx = b->z - a->z;
+	f32 nz = a->x - b->x;
+	CPnt3D qb;
+	q->Sub(b, &qb);
+	CPnt3D pb;
+	p->Sub(b, &pb);
+	f32 dq = nx * qb.x + nz * qb.z;
+	f32 dp = nx * pb.x + nz * pb.z;
+
+	if (dq < (f32)(0u - s_wedgeEps) && dp < (f32)(0u - s_wedgeEps))
+		return s_wedgeMiss;
+
+	if (!(dq <= (f32)s_wedgeEps) && !(dp <= (f32)s_wedgeEps))
+		return s_wedgeSide;
+
+	nx = q->z - p->z;
+	nz = p->x - q->x;
+	CPnt3D bq;
+	b->Sub(q, &bq);
+	CPnt3D aq;
+	a->Sub(q, &aq);
+	f32 db = nx * bq.x + nz * bq.z;
+	f32 da = nx * aq.x + nz * aq.z;
+
+	if (db < (f32)(0u - s_wedgeEps) && da < (f32)(0u - s_wedgeEps))
+		return s_wedgeMiss;
+
+	if (!(db <= (f32)s_wedgeEps) && !(da <= (f32)s_wedgeEps))
+		return s_wedgeMiss;
+
+	return s_wedgeCross;
+}
+
+/* release 0x2f6fc0: new; guess: the name (sheet 2 row 361, InFireCone); the triangle in front of origin along dir (a point width behind, two points dist ahead and dist x tanHalf to either side, side = (-dir.z, 0, dir.x)) against the segment from-to, all relative to origin: true when the segment crosses an edge or lies inside (PointInWedgeXZ's answers summed to 3 or more) */
+static bool InFireCone(f32 dist, f32 width, f32 tanHalf, const CPnt3D *origin, const CPnt3D *dir, const CPnt3D *from, const CPnt3D *to)
+{
+	CPnt3D side;
+	side.x = -dir->z;
+	side.y = 0.0f;
+	side.z = dir->x;
+	CPnt3D back;
+	dir->Scale(-width, &back);
+	f32 wide = dist * tanHalf;
+	CPnt3D across;
+	side.Scale(wide, &across);
+	CPnt3D ahead;
+	dir->Scale(dist, &ahead);
+	CPnt3D left;
+	ahead.Add(&across, &left);
+	side.Scale(wide, &across);
+	dir->Scale(dist, &ahead);
+	CPnt3D right;
+	ahead.Sub(&across, &right);
+	CPnt3D p;
+	from->Sub(origin, &p);
+	CPnt3D q;
+	to->Sub(origin, &q);
+	s32 count = PointInWedgeXZ(&back, &left, &p, &q);
+
+	if (count < 3)
+	{
+		count += PointInWedgeXZ(&left, &right, &p, &q);
+
+		if (count < 3)
+			count += PointInWedgeXZ(&right, &back, &p, &q);
+	}
+
+	return !(count < 3);
+}
+
 /* @socom-skeleton stub GetSnakeFollowLoc__FR7CAiPathiiR9CAiMapLocRC6CPnt3D */
-bool GetSnakeFollowLoc(CAiPath &snake, int index, int side, CAiMapLoc &out, const CPnt3D &dir)
+/* release 0x2f6aa0: deviating; a new sixth argument (soil_only): with it a cell across counts only on soil 2, 4, 12 or 5; the step across is dir turned 90 degrees (x by -dir.z, y by dir.x), reversed for a negative side (was: x by dir.z, y by dir.x whatever the side's sign) */
+bool GetSnakeFollowLoc(CAiPath &snake, int index, int side, CAiMapLoc &out, const CPnt3D &dir, bool soil_only)
 {
 	/* 0x2e20e0 (FollowTick): the cell `index` points back along the master's trail, then
-	 * up to |side| cells across it (dir turned 90 degrees: x steps by dir.z, y by dir.x)
-	 * while still on the trail (within its width) and walkable */
+	 * up to |side| cells across it while still on the trail (within its width) and walkable.
+	 * The release (0x2f6b6c .. 0x2f6c5c (release)): the step is (-dir.z, dir.x) for a side of
+	 * 0 or more and (dir.z, -dir.x) below; soil_only (t1, guess: the name) also asks the
+	 * cell's soil to be 2, 4, 12 or 5 (0x2f6e10 .. 0x2f6f60 (release)) */
 	if (snake.m_snake_len == 0)
 		return false;
 
@@ -102,13 +185,22 @@ bool GetSnakeFollowLoc(CAiPath &snake, int index, int side, CAiMapLoc &out, cons
 	CAiMapLoc cur = p->m_loc;
 	f32 fy = 0.5f;
 	f32 fx = 0.5f;
-	int n = side < 0 ? -side : side;
+	f32 sx = -dir.z;
+	f32 sy = dir.x;
+	int n = side;
+
+	if (n < 0)
+	{
+		n = -n;
+		sx = -sx;
+		sy = -sy;
+	}
 
 	while (n-- != 0)
 	{
-		fy += dir.z;
-		fx += dir.x;
+		fy += sx;
 		cur.x = p->m_loc.x + (s32)fy;
+		fx += sy;
 		cur.y = (u16)p->m_loc.y + (s32)fx;
 
 		if (!snake.PointInPath(cur, NULL))
@@ -120,6 +212,14 @@ bool GetSnakeFollowLoc(CAiPath &snake, int index, int side, CAiMapLoc &out, cons
 		if (cell == NULL || !CAiMap::IsWalkable(cell))
 			break;
 
+		if (soil_only)
+		{
+			u32 soil = cell->m_soil;
+
+			if (!(soil == 2 || soil == 4 || soil == 12 || soil == 5))
+				break;
+		}
+
 		best = cur;
 	}
 
@@ -127,7 +227,10 @@ bool GetSnakeFollowLoc(CAiPath &snake, int index, int side, CAiMapLoc &out, cons
 	return true;
 }
 
+/* release 0x48a070: deviating; __vt__10CAiSFollow (0x4726d0): 13 slots with CAiState's three new virtuals (OnNotify 0x25f050, CanAccept 0x25f0a0, CanCheckStuck 0x25f0b0 (release), the bases); its own OnSignal, Tick, GetStatus, the destructor */
+
 /* @socom-skeleton stub OnSignal__10CAiSFollowFQ28CAiState6SIGNALP11CSealCtrlAi */
+/* release 0x2f68b0: deviating; entry (0) clears the route first; leaving (1) gets a prone follower up to a crouch; covered (2) turns the AI-map collision on and resume (3) off (were the other way round); signal 4 a case of its own that does nothing */
 void CAiSFollow::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 {
 	/* 0x2e1f20: on entry (0) and resume (3) the AI goes to follow mode with its path
@@ -141,6 +244,7 @@ void CAiSFollow::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 	{
 	case 0:
 		ai->SetAiMode(AIM_FOLLOW);
+		ai->ClearRoute(); /* 0x2f6944 (release) */
 		path->m_app_flags |= 1;
 
 		if (snake != NULL)
@@ -155,18 +259,22 @@ void CAiSFollow::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 		path->SetTemplatePath(NULL);
 		path->m_flags &= ~8u;
 		ai->m_do_aimap_collide = 1;
+
+		/* 0x2f69e8 (release): a prone follower gets up to a crouch */
+		if (ai->m_stance == 2)
+			ai->SetStance((SEAL_STANCE)1);
 		break;
 
 	case 2:
 		path->m_app_flags &= ~1u;
-		ai->m_do_aimap_collide = 0;
+		ai->m_do_aimap_collide = 1; /* release: 1 (was 0), 0x2f6a10 (release) */
 		break;
 
 	case 3:
 		ai->SetAiMode(AIM_FOLLOW);
 		path->m_app_flags |= 1;
 		m_substate = 0;
-		ai->m_do_aimap_collide = 1;
+		ai->m_do_aimap_collide = 0; /* release: 0 (was 1), 0x2f6a40 (release) */
 		break;
 
 	default:
@@ -175,6 +283,7 @@ void CAiSFollow::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 }
 
 /* @socom-skeleton stub GetStatus__10CAiSFollowCFv */
+/* release 0x2f6800: deviating; source unchanged; m_substate at +0x10 (CAiState lost a word) */
 const char * CAiSFollow::GetStatus() const
 {
 	/* 0x2e1e70: the follow mode's name, in the jump table's order (0x457c60: 2 is WAIT, 3
@@ -186,35 +295,91 @@ const char * CAiSFollow::GetStatus() const
 }
 
 /* @socom-skeleton stub Tick__10CAiSFollowFfP11CSealCtrlAi */
+/* release 0x2f67a0: deviating; the state no longer ends by itself: the follow chain's head is not looked up and a gone or dead head does not clear m_setup */
 bool CAiSFollow::Tick(float, CSealCtrlAi *ai)
 {
 	/* 0x2e1d80: the order is confirmed (the unit leader answers); the state shows the follow
-	 * mode; it ends when the head of the follow chain is gone or dead (an escortee keeps
-	 * following) */
+	 * mode (the prototype also ended it when the head of the follow chain was gone or dead,
+	 * an escortee excepted) */
 	ai->ConfirmAiState(this, true);
 	m_substate = ai->m_followMode;
-	CZSealBody* master = ai->m_master;
-
-	if (master != NULL)
-	{
-		CSealCtrlAi* up = static_cast<CSealCtrl *>(master->m_control)->GetSealCtrlAi();
-
-		if (up != NULL && up != ai)
-		{
-			CZSealBody* head = up->GetFollowMaster(NULL);
-
-			if (head != NULL)
-				master = head;
-		}
-	}
-
-	if ((master == NULL || !master->m_isAlive) && !(static_cast<CZSealBody *>(ai->m_entity)->m_team & 0x20000))
-		m_setup = 0;
-
 	return m_setup;
 }
 
+/* release 0x2f63c0: new; name: the user's decision, row 117; true unless this follower's way lies in its player master's fire cone: the master must be the player (an escortee's only with the weapon up), this seal within 1.25 ranges of it (range 100, 40 when the master's cell is inside, halved with the weapon state 2); the way is to the route's last point (mode 3, a planned route) or the goal position (mode 4); the cone 20 behind, 40 degrees each side (statics 0x48e198, 0x48e1a0, 0x48e1a8, 0x48e1b0, 0x48e1b8, guards 0x48e19c, 0x48e1a4, 0x48e1ac, 0x48e1b4, 0x48e1bc (release)) */
+bool CSealCtrlAi::CheckFollowFireLane(u8 mode)
+{
+	/* guess: the names; the 400 (0x48e1b8 (release)) is never read */
+	static float fireRange = 100.0f;
+	static float fireRangeInside = 40.0f;
+	static float fireBack = 20.0f;
+	static float fireTanHalf = tanf(0.698131741f /* 0x3f32b8c2 */);
+	static float fireUnused = 400.0f;
+	(void)fireUnused;
+	CZSealBody* master = m_master;
+	CEntity* me = m_entity;
+
+	if (master == NULL)
+		return true;
+
+	if (master->m_control == NULL || !static_cast<CSealCtrl *>(master->m_control)->IsPlayer())
+		return true;
+
+	if ((m_entity->m_team & 0x20000) && (u8)master->GetWeaponState() != 1)
+		return true;
+
+	CAiMap* map = AiMaps.GetMapByIndex(master->m_mapLocValid.m_mapid);
+	CAiCell* cell = map != NULL ? map->GetCell(master->m_mapLocValid) : NULL;
+	f32 range = cell != NULL && cell->m_inside ? fireRangeInside : fireRange;
+
+	if ((u8)master->GetWeaponState() == 2)
+		range *= 0.5f;
+
+	const CMatrix& m = master->m_node->m_matrix;
+	CPnt3D dir;
+	dir.x = -m.m_matrix[2][0];
+	dir.y = -m.m_matrix[2][1];
+	dir.z = -m.m_matrix[2][2];
+	CPnt3D d;
+	me->m_posW.Sub(&master->m_posW, &d);
+	f32 reach = 1.25f * range;
+
+	if (!(d.x * d.x + d.z * d.z <= reach * reach))
+		return true;
+
+	CPnt3D from = me->m_posW;
+	CPnt3D to;
+	bool have = false;
+
+	if (mode == 3)
+	{
+		u32 n = m_path.m_points.size();
+
+		if (n != 0 && m_path.m_state == ::PATH_STATE::COMPLETE)
+		{
+			CAiPath::point* last = &m_path.m_points.data()[n - 1];
+
+			if (last != NULL && AiMaps.GetCellCenter(last->m_loc, &to) != NULL)
+				have = true;
+		}
+	}
+	else if (mode == 4)
+	{
+		if (m_goal_pos_valid)
+		{
+			to = m_goal_pos;
+			have = true;
+		}
+	}
+
+	if (!have)
+		return true;
+
+	return !InFireCone(range, fireBack, fireTanHalf, &master->m_posW, &dir, &from, &to);
+}
+
 /* @socom-skeleton stub SetFollowMaster__11CSealCtrlAiFP10CZSealBody */
+/* release 0x2f63a0: deviating; source unchanged; m_master and m_followMode at CSealCtrlAi's release offsets (+0x4d0, +0x50c) */
 void CSealCtrlAi::SetFollowMaster(CZSealBody *master)
 {
 	/* 0x2e1d60: the seal itself is refused (nothing stored: beq 0x2e1d64 skips both stores;
@@ -227,6 +392,7 @@ void CSealCtrlAi::SetFollowMaster(CZSealBody *master)
 }
 
 /* @socom-skeleton stub SetFollowOffset__11CSealCtrlAiFPC6CPnt3D */
+/* release 0x2f6350: deviating; source unchanged; sqrtf inline (sqrt.s); the members at CSealCtrlAi's release offsets */
 void CSealCtrlAi::SetFollowOffset(const CPnt3D *offset)
 {
 	/* 0x2e1d00: the place beside / behind the master (x to the side, z along) */
@@ -235,6 +401,7 @@ void CSealCtrlAi::SetFollowOffset(const CPnt3D *offset)
 }
 
 /* @socom-skeleton stub GetFollowMaster__11CSealCtrlAiFPi */
+/* release 0x2f6270: deviating; source unchanged; m_master at +0x4d0 (CSealCtrlAi's shift) */
 CZSealBody * CSealCtrlAi::GetFollowMaster(int *depth)
 {
 	/* 0x2e1c20: the head of the follow chain (the master's own master, recursively; a
@@ -281,6 +448,7 @@ CZSealBody * CSealCtrlAi::GetFollowMaster(int *depth)
 }
 
 /* @socom-skeleton stub HasFollower__10CZSealBodyFv */
+/* release 0x2f6260: deviating; source unchanged; m_has_follower at +0x461 (CZSealBody's +8 shift) */
 unsigned char CZSealBody::HasFollower()
 {
 	/* 0x2e1c10: someone updated this seal's follow parameters lately */
@@ -288,6 +456,7 @@ unsigned char CZSealBody::HasFollower()
 }
 
 /* @socom-skeleton stub InvalidateFollowParams__10CZSealBodyFv */
+/* release 0x2f61f0: deviating; source unchanged; the follow flags at +0x460 / +0x461 (CZSealBody's +8 shift) */
 void CZSealBody::InvalidateFollowParams()
 {
 	/* 0x2e1ba0 (every PreTick): the follow parameters are stale; a seal nobody followed in
@@ -305,6 +474,7 @@ void CZSealBody::InvalidateFollowParams()
 }
 
 /* @socom-skeleton stub UpdateFollowParams__10CZSealBodyFf */
+/* release 0x2f5f00: deviating; source unchanged; the members at CZSealBody's release offsets (+8) and CEntity's (+12 after the new m_posW), the float-to-int inline (cvt.w.s, was fptosi) */
 void CZSealBody::UpdateFollowParams(float dT)
 {
 	/* @socom-skeleton stub VelThreshSquared$2132 */
@@ -398,6 +568,7 @@ SEAL_STANCE CZSealBody::GetStanceFromState(SEAL_STATE state, SEAL_STANCE stance)
 }
 
 /* @socom-skeleton stub HandleFollowTickHideCheck__11CSealCtrlAiFbb9CAiMapLocPv */
+/* release 0x2f5ba0: deviating; source unchanged; GetPosW inline (no virtual calls); the follow members at CSealCtrlAi's release offsets */
 bool CSealCtrlAi::HandleFollowTickHideCheck(bool arrived, bool hiding, CAiMapLoc, void *mode)
 {
 	/* @socom-skeleton stub distanceSQ$2201 */
@@ -467,21 +638,30 @@ bool CSealCtrlAi::HandleFollowTickHideCheck(bool arrived, bool hiding, CAiMapLoc
 }
 
 /* @socom-skeleton stub HandleFollowTickStance__11CSealCtrlAiFbbf */
+/* release 0x2f5940: deviating; an escortee (team bit 0x20000) only stands (SetStance 0); the follower distance by CAiMaps::GetLocationDelta */
 void CSealCtrlAi::HandleFollowTickStance(bool stopped, bool hiding, float dT)
 {
 	/* 0x2e12a0: the follower's stance (after 0.5..1.5 s): moving, SEALs crouch and others
 	 * stand; stopped or hiding, the master's stance (a standing hider crouches behind the
 	 * player), or a duck when in front of the master. Also notes the farthest follower
 	 * distance for the master. */
-	CZSealBody* master = m_master;
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
+
+	/* the release (0x2f596c .. 0x2f5988 (release)): a seal of team bit 17 (0x20000, the
+	 * escortee's) just stands */
+	if (seal->m_team & 0x20000)
+	{
+		SetStance((SEAL_STANCE)0);
+		return;
+	}
+
+	CZSealBody* master = m_master;
 
 	if (!master->m_follow_params_are_current)
 		master->UpdateFollowParams(dT);
 
-	s32 dx = (s32)seal->m_mapLocValid.x - (s32)master->m_mapLocValid.x;
-	s32 dy = (s32)(u16)seal->m_mapLocValid.y - (s32)(u16)master->m_mapLocValid.y;
-	s32 d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+	/* the release: CAiMaps::GetLocationDelta (0x2f59b4 (release); was the same sum inline) */
+	s32 d = (s32)AiMaps.GetLocationDelta(seal->m_mapLocValid, master->m_mapLocValid);
 
 	if (master->m_MaxFollowerDistanceNext < d)
 		master->m_MaxFollowerDistanceNext = d;
@@ -513,6 +693,7 @@ void CSealCtrlAi::HandleFollowTickStance(bool stopped, bool hiding, float dT)
 }
 
 /* @socom-skeleton stub HandleFollowTickMasterPath__11CSealCtrlAiFv */
+/* release 0x2f5840: deviating; a trail still too short holds only a follower of the player (ftsGetPlayer); another master's follower goes on (true) */
 bool CSealCtrlAi::HandleFollowTickMasterPath()
 {
 	/* @socom-skeleton stub MIN_PATH_LENGTH_BEFORE_MOVING$2264 */
@@ -531,7 +712,8 @@ bool CSealCtrlAi::HandleFollowTickMasterPath()
 		if (!data[1])
 			data[1] = 1;
 
-		return false;
+		/* the release (0x2f58ec .. 0x2f5908 (release)): only the player's followers wait */
+		return m_master != ftsGetPlayer();
 	}
 
 	if (data[1])
@@ -541,6 +723,7 @@ bool CSealCtrlAi::HandleFollowTickMasterPath()
 }
 
 /* @socom-skeleton stub HandleFollowTickPointMode__11CSealCtrlAiFv */
+/* release 0x2f5760: deviating; the point-out look is the release's AI_LOOK 3 (the prototype's AIL_TASK 5); m_speed at +0x1c4 (CSealCtrl's shift) */
 bool CSealCtrlAi::HandleFollowTickPointMode()
 {
 	/* 0x2e10d0: while the unit points something out the follower turns that way, gives
@@ -556,7 +739,7 @@ bool CSealCtrlAi::HandleFollowTickPointMode()
 
 	CPnt3D* dir = NULL;
 
-	if (m_unit->GetMyPointOutTurnDir(seal, &dir) && SetLookDirW(AIL_TASK, dir, true))
+	if (m_unit->GetMyPointOutTurnDir(seal, &dir) && SetLookDirW((AI_LOOK)3 /* release 3 (AIL_TASK 5 in the prototype) */, dir, true))
 	{
 		ModifyLookFlags(1, 0);
 		SetLookTimer(10.0f);
@@ -571,10 +754,11 @@ bool CSealCtrlAi::HandleFollowTickPointMode()
 }
 
 /* @socom-skeleton stub FollowTick__11CSealCtrlAiFf */
+/* release 0x2f3590: deviating; a follower in STATE_FOLLOW whose master is gone or dead holds position and returns (no distance test); beyond 600 of its goal it does nothing (0x48e224 / guard 0x48e228 (release)); a too-short trail creeps; INIT clears the unit's hold-up; no AVOID push (case 9 breaks); HIDE neither re-routes nor sets a look timer and looks with AI_LOOK 0 (count 10); a seal of team 0x40000000 matches its master's speed (0x48e264 3.2, 0x48e26c 1.0, 0x48e274 0, guards 0x48e268 / 0x48e270 / 0x48e278; clamp 0x48ceb4 (release)); the fire lane decides creeping and following (CheckFollowFireLane 0x2f63c0); creeps instead of AllStop; no Debug line (@3397 0x457be0, @3496 0x457c00 removed) */
 void CSealCtrlAi::FollowTick(float dT)
 {
 	/* @socom-skeleton stub lostFollowThreshold$2298 */
-	static float lostFollowThreshold = 90000.0f;
+	/* release: removed; lostFollowThreshold 0x476318 (90000) and its guard init$2299 0x47631c: a dead or missing master ends the follow at any distance */
 	/* @socom-skeleton stub SLOP$2316 */
 	static float SLOP = 15.0f;
 	/* @socom-skeleton stub foobar$2328 */
@@ -613,15 +797,25 @@ void CSealCtrlAi::FollowTick(float dT)
 	(void)a_followMultiplier;
 	(void)acceptablePathDelta;
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
+	bool quit = false;
 
-	if (m_master == NULL)
+	/* the release (0x2f35d4 .. 0x2f3660): in STATE_FOLLOW a missing or dead master ends the
+	 * follow (escortee or not), and the tick returns after the order */
+	if (AiStateIs(STATE_FOLLOW))
 	{
-		/* ELF quirk kept (0x2df284): after the HOLDPOS order the tick goes on with the NULL
-		 * master (its fields are read from low memory); not reached in the m8 runs */
-		seal->IssueCommand(NULL, CMD_HOLDPOS, NULL, false);
+		if (m_master == NULL)
+			quit = true;
+		else if (seal->m_team & 0x20000)
+			quit = !m_master->m_isAlive;
+		else if (!m_master->m_isAlive)
+			quit = true;
 	}
-	else if (AiStateIs(STATE_FOLLOW) && (seal->m_team & 0x20000) && (!m_master->m_isAlive || m_followError > lostFollowThreshold))
+
+	if (quit)
+	{
 		seal->IssueCommand(NULL, CMD_HOLDPOS, NULL, false);
+		return;
+	}
 
 	u8 mode = (u8)m_followMode;
 	u8 handle = (u8)m_handle;
@@ -671,6 +865,7 @@ void CSealCtrlAi::FollowTick(float dT)
 			SEAL_STANCE stance = CZSealBody::GetStanceFromState((SEAL_STATE)(u8)master->m_state, (SEAL_STANCE)1);
 			GetDuckStance(master, stance);
 			SetStanceDelayed(stance, -1.0f);
+			CreepTick(dT, false); /* the release creeps here (0x2f387c (release), move 0) */
 			return;
 		}
 	}
@@ -688,8 +883,25 @@ void CSealCtrlAi::FollowTick(float dT)
 	if (snake != NULL)
 	{
 		CAiMapLoc onTrail;
+		/* the release (0x2f3a24 .. 0x2f3ba0 (release)): a navy seal follower that is unaware
+		 * (CEntity::m_aware_counter 0) keeps to the soil 2 / 4 / 12 / 5 when the master stands
+		 * on such a cell */
+		bool soil_only = false;
 
-		if (GetSnakeFollowLoc(*snake, back * foobar, across * foobar, onTrail, m_master_head))
+		if (m_navyseal && seal->m_aware_counter == 0)
+		{
+			const CAiMapLoc &at = master->m_mapLocValid;
+			CAiMap* map = AiMaps.GetMapByIndex(at.m_mapid);
+			CAiCell* cell = map != NULL && (u32)(u16)at.y < map->m_ny && at.x < map->m_nx ? map->GetCell(at) : NULL;
+
+			if (cell != NULL)
+			{
+				u32 soil = cell->m_soil;
+				soil_only = soil == 2 || soil == 4 || soil == 12 || soil == 5;
+			}
+		}
+
+		if (GetSnakeFollowLoc(*snake, back * foobar, across * foobar, onTrail, m_master_head, soil_only))
 		{
 			CAiMap* map = AiMaps.GetMapByIndex(onTrail.m_mapid);
 
@@ -751,6 +963,12 @@ void CSealCtrlAi::FollowTick(float dT)
 		else
 			waitUpTimer = waitUpTimer - dT;
 	}
+
+	/* release 0x48e224: new (guard 0x48e228 (release)); 360000: a follower farther than 600 from its goal does nothing this tick (0x2f41ac (release)). guess: the name */
+	static float followGiveUpSq = 360000.0f;
+
+	if (!(m_followError <= followGiveUpSq))
+		return;
 
 	bool haveGoal = trailLoc ? true : AiMaps.GetLocation(&goal, goalLoc);
 	bool goalWalkable = false;
@@ -839,6 +1057,10 @@ void CSealCtrlAi::FollowTick(float dT)
 			break;
 		}
 
+		/* the release: the front seal (or handle 1) releases the unit's hold-up (0x2f47ec .. 0x2f481c (release)) */
+		if (m_unit->FrontSeal() == seal || handle == 1)
+			m_unit->m_hold_up = 0;
+
 		m_path.SetTemplatePath(onTrail ? snake : NULL);
 		ai::AbortPathPlan(&m_path);
 		SetRoute(goalLoc);
@@ -848,15 +1070,7 @@ void CSealCtrlAi::FollowTick(float dT)
 	case 1:
 		break;
 
-	case 9: /* AVOID */
-		if (PushAiState(STATE_AVOID, true))
-		{
-			CAiState* state = GetAiState();
-			CAiSAvoid* avoid = state->m_state == STATE_AVOID ? static_cast<CAiSAvoid *>(state) : NULL;
-			avoid->m_avoid = m_master; /* ELF: written through NULL when the push did not land on top */
-			avoid->m_setup = 1;
-		}
-
+	case 9: /* AVOID: the release pushes nothing here any more (jump table @3445 0x46ea10 (release): 9 breaks) */
 		break;
 
 	case 2: /* the plan */
@@ -915,7 +1129,29 @@ void CSealCtrlAi::FollowTick(float dT)
 				m_followTimer = -4.0f;
 			}
 
-			m_speed = 1.0f; /* _saturate<f>(m_speed, 0, 1) */
+			if (seal->m_team & 0x40000000)
+			{
+				/* the release: a seal of team 0x40000000 matches its master's speed (its
+				 * throttle 0 as a speed, x 1, back to this seal's throttle, clamped 0 .. 1),
+				 * full speed beyond 3.2 slops from its goal (0x2f4ccc .. 0x2f4dcc (release)).
+				 * guess: the names */
+				static float catchUpSlops = 3.20000005f /* 0x404ccccd */;
+				static float speedScale = 1.0f;
+				static float speedMin = 0.0f;
+				f32 speed = GetThrottleFromSpeed(static_cast<CSealCtrl *>(master->m_control)->GetSpeedFromThrottle(master->m_control->m_throttle[0], 0) * speedScale, 0);
+				saturate<f32>(speed, speedMin, 1.0f);
+				f32 reach = m_followSlop * catchUpSlops;
+
+				if (!(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z <= reach * reach))
+					speed = 1.0f;
+
+				m_speed = speed; /* _saturate<f>(m_speed, 0, 1) */
+			}
+			else
+			{
+				m_speed = 1.0f; /* _saturate<f>(m_speed, 0, 1) */
+			}
+
 			follow = true;
 		}
 		else if (arrived)
@@ -934,8 +1170,7 @@ void CSealCtrlAi::FollowTick(float dT)
 			m_unit->m_hold_up = 1;
 
 		m_path.SetTemplatePath(NULL);
-		CAiMapLoc spot = myLoc;
-		SetRoute(spot);
+		CAiMapLoc spot = myLoc; /* the release no longer routes to it (SetRoute gone, 0x2f4e70 (release)) */
 		f32 far = m_followOfs.x * m_followOfs.x + m_followOfs.y * m_followOfs.y + m_followOfs.z * m_followOfs.z
 			+ m_followSlop * (2.0f * (m_followOfs.x + m_followOfs.y)) + m_followSlop * m_followSlop;
 		CPnt3D toMaster;
@@ -962,13 +1197,13 @@ void CSealCtrlAi::FollowTick(float dT)
 		m_noturn_travel = 1;
 		CPnt3D dir;
 		m_unit->GetMyLookDir(&dir, &m_master_head, seal);
-		CAiMap::DIR look = ChooseLookDir(myLoc, &dir, false, NULL, 0, NULL);
+		/* the release: ChooseLookDir's count 10 (was 0), AI_LOOK 0 (was AIL_TASK 5), no look timer */
+		CAiMap::DIR look = ChooseLookDir(myLoc, &dir, false, NULL, 10, NULL);
 
-		if (SetLookDirW(AIL_TASK, look))
+		if (SetLookDirW((AI_LOOK)0, look))
 		{
 			ModifyLookFlags(5, 0);
 			SetScanAngle(0.349065841f /* 0x3eb2b8c2 */);
-			SetLookTimer(10.0f);
 		}
 
 		wait = true;
@@ -1047,9 +1282,43 @@ void CSealCtrlAi::FollowTick(float dT)
 	m_followMode = mode;
 
 	if (wait)
-		CreepTick(dT, true);
-	else if (follow)
-		PathFollowTick(dT);
-	else
-		AllStop(false);
+	{
+		/* the release: moving while waiting only with a goal position and a clear fire lane
+		 * (0x2f55e4 .. 0x2f5618 (release)) */
+		bool move = m_goal_pos_valid ? CheckFollowFireLane(4) : false;
+		CreepTick(dT, move);
+		return;
+	}
+
+	if (follow)
+	{
+		if (CheckFollowFireLane(3))
+		{
+			PathFollowTick(dT);
+			return;
+		}
+
+		/* the fire lane is blocked: stop and watch the unit's sector (30 degrees of scan) */
+		CPnt3D dir;
+		CZSealBody* me = static_cast<CZSealBody *>(m_entity);
+		bool looking = false;
+		m_unit->GetMyLookDir(&dir, &m_master_head, me);
+		CAiMap::DIR look = ChooseLookDir(me->m_mapLocValid, &dir, false, NULL, 10, NULL);
+
+		if (SetLookDirW((AI_LOOK)0, look))
+		{
+			ModifyLookFlags(5, 0);
+			SetScanAngle(0.523598791f /* 0x3f060a92 */);
+			looking = true;
+		}
+
+		if (looking)
+			CreepTick(dT, false);
+		else
+			AllStop(false);
+
+		return;
+	}
+
+	CreepTick(dT, false); /* the release creeps here (was AllStop) */
 }

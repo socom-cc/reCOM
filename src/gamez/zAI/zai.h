@@ -1821,8 +1821,8 @@ public:
 	 * bit 0 end at m_time (state clock), bit 1 end within sqrt(m_range_sq) of the target, bit 2
 	 * end when the AI's own target is in sight, bit 3 one route failure is waited out */
 	/* The release (60 bytes, was 52: Create 0x2f0494 (release); zSeal part G; Tick 0x2fa760 and
-	 * OnSignal 0x2fb0b0 (release) not worked yet): the members 4 bytes lower and a timer after
-	 * them */
+	 * OnSignal 0x2fb0b0 (release) worked in seal_airesponse.cpp): the members 4 bytes lower and
+	 * a timer after them */
 	f32 m_range_sq; /* +0x28; +0x24 (release) */
 	u32 m_target; /* +0x2c: the rushed seal's entity id (invalidId none); +0x28 (release) */
 	CAiMapLoc m_dest; /* +0x30: the target's cell the route was planned to; +0x2c (release) */

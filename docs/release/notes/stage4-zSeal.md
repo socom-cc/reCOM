@@ -89,7 +89,7 @@ CNodeEx's release table (zNode; marked in seal_ex.cpp).
 |---|---|---|
 | CCompassAnchor (hud.h, 24 -> 44 bytes) | `m_setup` bit 20 (new), `m_unused` 12 -> 10; `s32 m_cur_color` +0x18, `s32 m_last_color` +0x1c, `std::vector<CPnt3D> m_colors` +0x20 (all new; names: the user's decisions, rows M11 .. M14: the list holds the anchor's own icon colours, which MapCompass::Tick passes to SetColor) | CreateAnchor's new(44) and stores (0x2527f8..), DeleteAnchor destroys the vector, GetCurrentColor / AddColor |
 | CZKit (seal_kit.cpp's) | `ClearSniperKick()` declared (0x2b3a80) | DecrZoomState |
-| CSealCtrl (seal_control.cpp's) | `f32 m_pitchStick` after m_aimYaw (+0x13c (release)); `m_no_aimap_collide` bit 16 of the flag word (+0x172 bit 0) | Tick 0x25ba14; PostComputeNextPosition 0x255670; ThrottlesPreTick stores the stick (0x2926a8) |
+| CSealCtrl (seal_control.cpp's) | `f32 m_pitch_stick` after m_aimYaw (+0x13c (release)); `m_no_aimap_collide` bit 16 of the flag word (+0x172 bit 0) | Tick 0x25ba14; PostComputeNextPosition 0x255670; ThrottlesPreTick stores the stick (0x2926a8) |
 | CSealStats | GetPointsEarned removed; Rescue, Bomb, Pack | rows 78 .. 80 |
 
 Seen but left for later parts: CSealCtrl's other shifts (+4 from +0x130, +8 from +0x138), CZKit's
@@ -197,7 +197,7 @@ network game or for the network player.
 ## Touched outside part A's files
 
 - `src/gamez/zSeal/zseal.h` (classes of later parts): CZKit::ClearSniperKick, CSealCtrl
-  m_pitchStick / m_no_aimap_collide, IsCurrentBlend inline, CreateRemoteSeal's parameter.
+  m_pitch_stick / m_no_aimap_collide, IsCurrentBlend inline, CreateRemoteSeal's parameter.
 - `src/gamez/zSeal/seal_kit.cpp`: ClearSniperKick (new). `seal_env.cpp`: GetHeadPosW,
   GetNeckPosW, ReleaseLadder, FlushAltitudeBatch, ProcessQueuedAltitude (new) and the batch
   statics. `seal_body.cpp`: IsCurrentBlend's removed mark. `seal_ai.cpp`: four

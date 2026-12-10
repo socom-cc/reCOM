@@ -591,8 +591,8 @@ void CTurret::Tick(float dT)
 	CEntity *ent = m_target.m_target.m_ent;
 
 	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
-	 * zSeal, not written yet: IsTargetValid, the user's decision, row 77); the prototype's alive test stands in */
-	if (ent == NULL || !ent->m_isAlive)
+	 * IsTargetValid, the user's decision, row 77) */
+	if (!m_target.IsTargetValid())
 		return;
 
 	if (!turret_sees(ent)) /* 0x397b3c-0x397c00 (release) */
@@ -732,8 +732,8 @@ void CTurret::Rotate()
 	CPnt3D local;
 
 	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
-	 * zSeal, not written yet: IsTargetValid, the user's decision, row 77); the prototype's alive test stands in */
-	if (ent != NULL && ent->m_isAlive)
+	 * IsTargetValid, the user's decision, row 77) */
+	if (m_target.IsTargetValid())
 	{
 		CPnt3D tpos;
 		ent->GetTargetPosW(&tpos);
@@ -850,10 +850,9 @@ void CTurret::AcquireTarget()
 	CEntity *ent = m_target.m_target.m_ent;
 
 	/* the release calls CAiTarget's new validity check here and below (0x300940 (release),
-	 * zSeal, not written yet: IsTargetValid, the user's decision, row 77: false for no entity, a dead one, or a seal
-	 * whose AI controller has bit 0 or 1 of its +0x281 set); the prototype's alive test stands
-	 * in: the same answer for every entity but such a flagged seal, which it accepts */
-	if (ent != NULL && ent->m_isAlive)
+	 * IsTargetValid, the user's decision, row 77: false for no entity, a dead one, or a seal
+	 * whose AI controller has bit 0 or 1 of its +0x281 set) */
+	if (m_target.IsTargetValid())
 	{
 		f32 distSq = m_target.m_target.m_distSq;
 
@@ -902,7 +901,7 @@ void CTurret::AcquireTarget()
 		{
 			CEntity *old = m_target.m_target.m_ent;
 
-			if (old != NULL && old->m_isAlive)
+			if (m_target.IsTargetValid()) /* 0x3970f8 (release) */
 				m_targets.FindTarget(old); /* ELF: result unused */
 
 			m_target.SetTarget(target, 1.0f);
@@ -919,13 +918,13 @@ void CTurret::AcquireTarget()
 			SetTarget(t);
 	}
 
-	/* 0x39724c (release): sb zero, 0x1cd(this): a byte at +0x5d of m_target, new in
-	 * CAiTarget's release layout (zSeal; not in the source's CAiTarget yet, so not written
-	 * here: zSeal must follow) */
+	/* 0x39724c (release): sb zero, 0x1cd(this): CAiTarget::m_miss_count (+0x5d), no shots
+	 * aimed off on purpose for a turret */
+	m_target.m_miss_count = 0;
 }
 
 /* @socom-skeleton stub SetTarget__7CTurretFP7CTarget */
-/* release 0x396dc0: deviating; the old target is tested with CAiTarget's new validity check (0x300940 (release), zSeal, not written yet) before its unused lookup; the prototype's alive test stands in */
+/* release 0x396dc0: deviating; the old target is tested with CAiTarget's new validity check (0x300940 (release), IsTargetValid) before its unused lookup */
 void CTurret::SetTarget(CTarget *target)
 {
 	/* 0x37a2a0: the same entity: refresh; else switch (the old entity is looked up in the
@@ -938,7 +937,7 @@ void CTurret::SetTarget(CTarget *target)
 
 	CEntity *old = m_target.m_target.m_ent;
 
-	if (old != NULL && old->m_isAlive)
+	if (m_target.IsTargetValid()) /* 0x396e2c (release) */
 		m_targets.FindTarget(old);
 
 	m_target.SetTarget(target, 1.0f);

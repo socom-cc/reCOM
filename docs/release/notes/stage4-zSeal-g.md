@@ -7,7 +7,7 @@ rows, and the release layouts of the AI state classes these files own. Worker
 rows written by `socom-release-stage4-w46` the same day (see "Second worker" below): every row
 of the three files is written now.
 
-Second agent:
+Second agent: `socom-release-stage4-check-k44`, 2026-12-10: four behaviour faults (HandleEvent's ENTITY case set option 8 always; CAiSScript::CanPursue waited 5 s where the release waits 3; CAiSFlee's scream was not posted as an event; CAiSEvent's look-around did not fall through) and two refinements of the port-only StateTick guard, corrected by a small worker (w49); a second reader, `socom-release-stage4-check-k45`, verified them and read in full the functions the first check had only scripted, finding one more (a suspended goto keeps its pursue phase 4), corrected and rechecked by `socom-release-stage4-check-k46`; the state classes' layouts against the port compiler's, all 22 vtables slot by slot, the state stack, every tick of the three files read in full, five jump tables and the 48 exact pairs by bytes, the compiled float words; four data pairs settled: matches the release.
 
 Method: the helpers of `build/release/stage4-w43` copied to `build/release/stage4-w44` (`dr.py`
 folded diffs of every deviating row, `ls.py`, `vtc.py` (vtables word by word)), plus `sites.py`
@@ -58,13 +58,15 @@ clear m_stateTimer or write Debug; Signal 0x2efab0 sets the order flag for every
 seals flag their unit's seal 1 too), clears the timer on 0 / 3, the goal only for 0 .. 3, the travel
 flag on 1 / 2 / 3, and calls SetStanceTimer(0, 2, true) (no m_desiredPeek). StateTick 0x2ee660:
 UpdateStackFlags(!bit 31), avoid states stacked below the top are deleted (remove_if with
-DeleteIfAvoidState). New: GetPrevState, HasFlags, GetStateMask, DeleteIfAvoidState.
+DeleteIfAvoidState) and the flags refreshed only when one was removed (`beq` at 0x2ee990 (release)
+returns past UpdateStackFlags). New: GetPrevState, HasFlags, GetStateMask, DeleteIfAvoidState.
 
 Deviating, done: Signal, Create (sizes, CORPSE), GetAiState x2, FindAiState, ClearAiState,
 CanPushAiState, SetAiState, PushAiState, PopAiState x2, PopToAiState, UpdateStackFlags, StateTick;
 CAiSCQBAttack Tick / OnSignal, CAiSSuspended Tick (bit 31) / OnSignal, CAiSBreach OnSignal
 (crouch, m_do_lookaround cleared on 0 and set on 1, SetHoldFire), GetStatus (14 phases); CAiSScript
-Tick (awareness rise delay table 0x44b460, timer 3), KillResponse, CanPursue, OnSignal,
+Tick (awareness rise delay table 0x44b460, timer 3), KillResponse, CanPursue (0x2ecdb0: the
+awareness must hold 3 s, was 5: `lui 0x4040` at 0x2ecde8 (release), 0x40a0 at 0x2d9160), OnSignal,
 GetStatus, ActivateSequence, ActivateSeq; CAiSGoto Tick (hard: look 3, leader 0.75 / 0.65 floats,
 follower wait 12 / 25 for every travel tick, the new phase 4 pursuing FindEnemyNear(400)), OnSignal
 (SetStanceDelayed); CAiSHostage x2, CAiSPickup x2; CAiSAvoid Tick (hard: rewritten, six phases),
@@ -229,7 +231,8 @@ seal_aievent.cpp:
 - HandleEvent 0x2f0bd0 (hard): see its mark. Auto sighting: same map and a draw under 0.05 x
   CAiMaps::ComputeLineVisibility(here, there, false); the top state's CanAccept (vtable +0x30) can
   refuse; ENTITY: within 15 in height, stale after 1.5 s, a SEAL takes the event (2 s), an AI pushes
-  EVENT (options 8, bit 31 when the owner is not m_known in its target list; looks 1-3 s) only with a
+  EVENT (option 8 only together with bit 31, for an owner missing from its target list or not
+  m_known; neither for a known owner (0x2f1450 -> 0x2f1488 (release)); looks 1-3 s) only with a
   clear line from the owner's cell, an enemy player's event stays unmarked; VOICE new (range halved
   by walls; a team mate's: AcquireAiAware, EVENT options 2 or 3 (his target), look time from the
   distance and his awareness, m_wait 0.25; an enemy's: aware 3 and EVENT looks 1-3 s); DOOR joins
@@ -253,13 +256,16 @@ seal_airesponse.cpp:
   1), the cry timer drawn and advanced by 0.5 .. 2 x 3 s (static Rfloat 0x46ec18 / 0x46ec1c, guard
   0x48e2e0); reset sets m_period {1, 4}.
 - CAiSFlee::Tick 0x2fbd10: at the safehouse and when the cover route times out the flee ends (was
-  STATE_HOLD / phase 0); Output gone.
+  STATE_HOLD / phase 0); Output gone; the scream is PlayAiSound(66, true), posted as an AI event
+  (`li a2,1` in the delay slot at 0x2fbeb0 (release)).
 - CAiSEvent::Tick 0x2fc2e0 (hard): a SEAL drops options 2 / 4 / 8, a flinch drops 0x10 / 0x20; phase
   0 waits m_react_wait; the reaction in phase 1 (flinch: sound 64 as an event, arm anim only standing
   with GetStance(true); option 8: sound 63 one time in four (was 20 always); a corpse: 66 one in
   four), looks 4 with ModifyLookFlags(1), option 2 waits m_wait; search limit 10000; travel at 0.65,
   arrived within 5 cells of the goal; ARRIVED looks 1.5 s, WAITED walks back to m_start (5 s, full
-  speed); LOOK_AROUND ChooseLookDir count 10, last look 0 s; at the end the state pops itself and
+  speed); LOOK_AROUND ChooseLookDir count 10, last look 0 s, and no branch after it (0x2fcb84 ..
+  0x2fcb90 (release); the prototype's `b` at 0x2e64a4): it falls into LAST_LOOK, which pops the
+  state in the same tick; at the end the state pops itself and
   runs ActivateSeq(m_name, 3) (port: the name copied first, true returned).
 - CAiSRestrained::Tick 0x2fce70: clears m_noshoot, option bit 31, SetStanceDelayed(2, 1 s).
 - CAiSStunResponse::Tick 0x2fd120: a phase 3 (option 1: lasts while the state clock is below
@@ -283,10 +289,14 @@ Statics and data (marks): @3550 .. @3554, @3243 .. @3250, @3126 .. @3128, @3436 
 @4619 removed (each address in its function's mark); @3555, @3604 0x46ed30, @3966 0x46ed80
 (deviating jump tables; strings "Flinch right arm" / "Flinch left arm" 0x46ed00 / 0x46ed20 compared:
 equal); new 0x48e158 / 0x48e160 / 0x48e164 (Breach), 0x46ec18 / 0x46ec1c / 0x48e2e0 (Rush
-OnSignal), 0x48e2e4 / 0x48e2e8 (Rush Tick), 0x46eda0 (ShotAt), 0x48ca04 (ShotAt's read). Map rows
-I believe mispaired: breachTimeout 0x4762ac (removed) = 0x48e158 (new); rush_threshold 0x4763e8 /
-init$2900 0x4763ec (removed) = 0x48e2e4 / 0x48e2e8 (new); underfire_return 0x474f50 (removed) =
-0x48ca04 (new, seal_ai.cpp's global). Not this part's: 0x48e190 .. 0x48e1bc (new 0x2f63c0 / 0x2f7290),
+OnSignal), 0x46eda0 (ShotAt). Pairs since the coordinator settled the checker's rows (plain
+comments, no marks): breachTimeout 0x4762ac = 0x48e158 (exact; 20, was 10, set on the first Tick);
+rush_threshold 0x4763e8 / init$2900 0x4763ec = 0x48e2e4 / 0x48e2e8 (exact; 6, was 4);
+underfire_return 0x474f50 = 0x48ca04 (size-only, 0.75 in both; seal_ai.cpp's global). 0x48cee4
+(25.0) is read by seal_ai.cpp (0x2602e0 (release)) and by InitAvoid: a shared global whose owner
+is open (the source uses a local const and a literal). 0x48ca08 (EventTick's skill scale) and
+0x48ca0c (Script Tick's skill inverse) are seal_ai.cpp-shared globals left for the last third of
+seal_ai.cpp. Not this part's: 0x48e190 .. 0x48e1bc (new 0x2f63c0 / 0x2f7290),
 0x48e224 / 0x48e228 and 0x48e264 .. 0x48e278 (FollowTick), 0x46ebf0 (SetDefaultLookParams).
 
 Floats: 0.0500000008f (0x3d4ccccd), 0.199999989f (0x3e4ccccc: the release's word is the truncated
@@ -325,7 +335,10 @@ stage4-zAI.md:39 / :240 (HandleEvent's CanAccept), :245 (ComputeLineVisibility(.
 
 Behaviour risks (w46): a CAiSEvent pops itself at its end and the release goes on with the freed
 state; the port copies the name first and StateTick (port-only guard) no longer touches a state
-that left the stack during its Tick. The Breach abort sets valve 3 without a NULL test (as the
+that left the stack during its Tick. The guard fires only for a ticked state that is no longer in
+the stack's list (std::find), not when the front changed: a state that pushed another during its
+Tick (Breach, Goto phase 4, Rush, Grenade, Rescued) runs the release's normal path (m_ticked
+cleared, UpdateStackFlags(!bit 31), bit 31 set and cleared, the response wait). The Breach abort sets valve 3 without a NULL test (as the
 release) when m_count was missing. EventTick hears with scale 1.0 until the skill scale is shared.
 OnSeeCorpse's EVENT now waits on m_wait (fixed). Rush pursues instead of ending at range.
 
@@ -334,3 +347,15 @@ files or their data (left: seal_ai.cpp's last third, the sensor files, zseal.h:1
 aiDebugEnabled 0x475d64 / debug_snoozer 0x4760ec (seal_ai.cpp's)); `--check gamez/zAI` ok. The four
 units compile; sweep and link: see the report. `audit docblocks`, `audit source-trace`, `guard
 provider`, `audit source-baseline --strict`: ok.
+
+Corrections after the checker (w49): HandleEvent ENTITY (option 8 only with bit 31), CanPursue 3 s,
+Flee's scream as an event, CAiSEvent::Tick's fall-through into LAST_LOOK, the StateTick guard
+(left the stack) and its avoid clean-up (flags only when removed), the three settled data pairs.
+`srcmarks.py --check gamez/zSeal`: no finding for the three files or their data rows; `--check
+gamez/zAI` ok; `sweep.sh units zSeal` 28 / 28, link exit 0 (0 undefined, 0 multiple);
+CanPursue's 3.0 read back as 0x40400000 from seal_aistate's object.
+
+## After the second reading (k45, 2026-12-10)
+
+- `CAiSGoto::OnSignal`, SUSPEND: a suspended goto keeps phase 4 (its pursue phase, the one whose PURSUE push suspends it) and every other phase goes back to 0: the compare's 4 is a register loaded earlier on another path (`li a1,4` at 0x2ee124, used at 0x2ee1f8 (release)); the source had 3. Corrected by the coordinator exactly as the second agent gave it, and rechecked.
+- The StateTick guard's comment said the freed state's bit 31 is set; it is normally clear (cleared after every kept tick), and the release's UpdateStackFlags(true) is then a no-op after PopAiState's own refresh: the port's UpdateStackFlags(false) gives the same flags while a state remains; only a pop that empties the stack differs (the release keeps the old masks).

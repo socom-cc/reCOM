@@ -20,7 +20,7 @@ Floats written nine-digit, rounded up, and read back from `seal_ai.s`: 0x3f73333
 
 | type | change | evidence |
 |---|---|---|
-| CAiWepHint (zseal.h) | the bit fields one u32 word (were u8; bits 0-13 the same); new `m_unk_14 : 18` (bits 14-31, was m_unused : 2 and padding), only cleared | AttackTick 0x26b068 .. 0x26b0e0, CTFireMode::Parse 0x2cec64 (`and 0x3fff`) |
+| CAiWepHint (zseal.h) | the bit fields one u32 word (were u8; bits 0-13 the same); new `m_unused : 18` (bits 14-31, was m_unused : 2 and padding), only cleared | AttackTick 0x26b068 .. 0x26b0e0, CTFireMode::Parse 0x2cec64 (`and 0x3fff`) |
 | CAiSAction (zai.h) | two new overrides: CanScan +0x24, CanPushAiState +0x18 | __vt__10CAiSAction 0x489bf0 |
 | CSealCtrlAi (zseal.h) | no Dump override any more (vtable +0x68 = CSealCtrl::Dump 0x2735b0); new methods PostSoundEvent, SetStanceTimer, CanEngageTarget; SetRouteType removed | vtable 0x489c30; the rows |
 
@@ -251,7 +251,7 @@ in FireWhenReady, 0x3d4ccccd in CreepTick; the one 0x3f4ccccc word left is CAiSG
 - seal_ai.cpp outside the range: Dump (item 1), F1's marks (items 2, 7, 8), CAiSGrenade::Tick
   (item 6); ResetTrigger (file static) sums in float.
 - seal_tasks.cpp (part E's): CTSound::Tick calls PostSoundEvent(250, 0.5); CTStance::Begin /
-  End call SetStanceTimer; CTFireMode::Parse clears m_unk_14; the marks reworded.
+  End call SetStanceTimer; CTFireMode::Parse clears m_unused; the marks reworded.
 - seal_aistate.cpp (unworked): CAiSGoto::Tick's SetRouteType call deleted (compile only, no mark).
 - zseal.h: CAiWepHint; PlayAiSound's comment; PostSoundEvent, SetStanceTimer, CanEngageTarget
   declared; SetRouteType and the Dump override gone; m_do_lookaround's comment.

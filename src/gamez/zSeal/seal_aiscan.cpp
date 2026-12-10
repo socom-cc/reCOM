@@ -90,6 +90,7 @@ void CSealCtrl::SetScanRate(float period)
 }
 
 /* @socom-skeleton stub SetDefaultLookParams__9CSealCtrlF7AI_LOOK */
+/* release 0x2f9400: deviating; a jump table by the release's AI_LOOK numbers (0x46ebf0 (release), new): the scan angle and period drawn once; EVENT (4) flags 5; new defaults for 6 and the new look 8 (15 degrees); the look stored only when it changed, no GetSealCtrlAi call */
 void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 {
 	/* @socom-skeleton stub look_rate$2015 */
@@ -106,58 +107,97 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 	m_look_flags = 0x20;
 	m_look_bias = CPnt3D::zero;
 
-	switch (look)
+	/* the release's AI_LOOK numbers (the enum keeps the prototype's): 0 the look-around
+	 * (NORMAL's defaults), 4 the prototype's EVENT 3, 5 FRANTIC 6, 6 (guess: the prototype's
+	 * TARGET 7), 7 BUDDY 8, 8 new (a fixed 15 degree scan: LookAroundTick's look), 9 DEPLOY 9;
+	 * 1 .. 3 keep the defaults. The scan angle and the scan period are drawn once here (the
+	 * range parts 0), the timer starts at the drawn period. Jump table 0x46ebf0 (release, new) */
+	switch ((s32)look)
 	{
-	case AIL_DEPLOY:
+	case 0:
+	{
+		f32 lo = -m_scan_limits;
+		f32 span = m_scan_limits - lo;
+		m_scan_angle.m_min = span == 0.0f ? lo : lo + span * ((f32)rand() * (1.0f / 2147483648.0f));
+		m_scan_angle.m_range = 0.0f;
+		f32 period = 1.0f + 2.0f * ((f32)rand() * (1.0f / 2147483648.0f));
+		m_scan_timer.m_timer = period;
+		m_scan_timer.m_period.m_min = period;
+		m_scan_timer.m_period.m_range = 0.0f;
+		m_look_timer = CAiTimer::infinite;
+		m_look_flags |= 6;
+		break;
+	}
+
+	case 5: /* the prototype's AIL_FRANTIC 6 */
+	{
+		f32 lo = -m_scan_limits;
+		f32 span = m_scan_limits - lo;
+		m_scan_angle.m_min = span == 0.0f ? lo : lo + span * ((f32)rand() * (1.0f / 2147483648.0f));
+		m_scan_angle.m_range = 0.0f;
+		f32 period = 0.5f + 0.700000048f /* 0x3f333334 */ * ((f32)rand() * (1.0f / 2147483648.0f));
+		m_scan_timer.m_timer = period;
+		m_scan_timer.m_period.m_min = period;
+		m_scan_timer.m_period.m_range = 0.0f;
+		m_look_rate.m_min = 0.800000012f /* 0x3f4ccccd */;
+		m_look_rate.m_range = 0.0f;
+		m_look_flags |= 0xa;
+		break;
+	}
+
+	case 7: /* the prototype's AIL_BUDDY 8 */
+		m_look_timer = 1.0f + 1.5f * ((f32)rand() * (1.0f / 2147483648.0f));
+		break;
+
+	case 4: /* the prototype's AIL_EVENT 3: flags 5 (was 1) */
+	{
+		m_look_flags |= 5;
+		f32 lo = 0.5f * -m_scan_limits;
+		f32 span = 0.5f * m_scan_limits - lo;
+		m_scan_angle.m_min = span == 0.0f ? lo : lo + span * ((f32)rand() * (1.0f / 2147483648.0f));
+		m_scan_angle.m_range = 0.0f;
+		f32 period = 0.5f + 2.0f * ((f32)rand() * (1.0f / 2147483648.0f));
+		m_scan_timer.m_timer = period;
+		m_scan_timer.m_period.m_min = period;
+		m_scan_timer.m_period.m_range = 0.0f;
+		m_look_rate.m_min = 0.800000012f /* 0x3f4ccccd */;
+		m_look_rate.m_range = 0.0f;
+		break;
+	}
+
+	case 6: /* guess: the prototype's AIL_TARGET 7 (it had no defaults there) */
 		m_look_flags |= 1;
 		m_look_rate.m_min = 1.0f;
 		m_look_rate.m_range = 0.0f;
 		m_look_timer = CAiTimer::infinite;
 		break;
 
-	case AIL_EVENT:
+	case 8: /* new: a fixed scan 15 degrees off, every 0.25 s, for 3 s */
+		m_look_flags |= 5;
+		m_look_rate.m_min = 1.0f;
+		m_look_rate.m_range = 0.0f;
+		m_look_timer = 3.0f;
+		m_scan_timer.m_timer = 0.25f;
+		m_scan_timer.m_period.m_min = 0.25f;
+		m_scan_timer.m_period.m_range = 0.0f;
+		m_scan_angle.m_min = 0.261799396f /* 0x3e860a92 */;
+		m_scan_angle.m_range = 0.0f;
+		break;
+
+	case 9: /* AIL_DEPLOY */
 		m_look_flags |= 1;
-		m_scan_angle.m_min = 0.5f * -m_scan_limits;
-		m_scan_angle.m_range = 0.5f * m_scan_limits - m_scan_angle.m_min;
-		m_scan_timer.m_period.m_min = 0.5f;
-		m_scan_timer.m_period.m_range = 2.0f;
-		m_scan_timer.m_timer = m_scan_timer.m_period.m_min + m_scan_timer.m_period.m_range * ((f32)rand() * (1.0f / 2147483648.0f));
-		m_look_rate.m_min = 0.800000012f /* 0x3f4ccccd */;
+		m_look_rate.m_min = 1.0f;
 		m_look_rate.m_range = 0.0f;
-		break;
-
-	case AIL_BUDDY:
-		m_look_timer = 1.0f + 1.5f * ((f32)rand() * (1.0f / 2147483648.0f));
-		break;
-
-	case AIL_FRANTIC:
-		m_scan_angle.m_min = -m_scan_limits;
-		m_scan_angle.m_range = m_scan_limits - m_scan_angle.m_min;
-		m_scan_timer.m_period.m_min = 0.5f;
-		m_scan_timer.m_period.m_range = 0.700000048f /* 0x3f333334 */;
-		m_scan_timer.m_timer = m_scan_timer.m_period.m_min + m_scan_timer.m_period.m_range * ((f32)rand() * (1.0f / 2147483648.0f));
-		m_look_rate.m_min = 0.800000012f /* 0x3f4ccccd */;
-		m_look_rate.m_range = 0.0f;
-		m_look_flags |= 0xa;
-		break;
-
-	case AIL_NORMAL:
-		m_scan_angle.m_min = -m_scan_limits;
-		m_scan_angle.m_range = m_scan_limits - m_scan_angle.m_min;
-		m_scan_timer.m_period.m_min = 1.0f;
-		m_scan_timer.m_period.m_range = 2.0f;
-		m_scan_timer.m_timer = m_scan_timer.m_period.m_min + m_scan_timer.m_period.m_range * ((f32)rand() * (1.0f / 2147483648.0f));
 		m_look_timer = CAiTimer::infinite;
-		m_look_flags |= 6;
 		break;
 
 	default:
 		break;
 	}
 
-	/* ELF: on a change of look an AI seal's controller is asked for GetSealCtrlAi (the answer
-	 * is not used) */
-	m_look_mode = look;
+	/* the release stores the look only when it changed (no GetSealCtrlAi call any more) */
+	if (m_look_mode != look)
+		m_look_mode = look;
 }
 
 /* @socom-skeleton stub SetLookPosW__9CSealCtrlF7AI_LOOKPC6CPnt3D */
@@ -265,6 +305,7 @@ static f32 scan_draw(const Rfloat &r)
 }
 
 /* @socom-skeleton stub ScanTick__9CSealCtrlFf */
+/* release 0x2f8930: deviating; a seal outside the entity window s_aiRange0 (0x51ff20 (release)) with no look flag does not scan this frame, the window counts the others; the scan's bias draw r_min / r_max 0.05 / 0.25 (were 0.25 / 1.0); GetPosW inline */
 void CSealCtrl::ScanTick(float dT)
 {
 	/* 0x2e3bf0 (CSealCtrlAi::Tick, CSealCtrl::Tick): the head follows the look. A point (type
@@ -281,13 +322,20 @@ void CSealCtrl::ScanTick(float dT)
 	/* @socom-skeleton stub _look_threshold$2085 */
 	static float _look_threshold = 0.970000029f /* 0x3f7851ec */;
 	/* @socom-skeleton stub r_min$2093 */
-	static float r_min = 0.25f;
+	static float r_min = 0.0500000008f /* 0x3d4ccccd */; /* release: 0.05 (was 0.25; the same row 0x48e2c0) */
 	/* @socom-skeleton stub r_max$2096 */
-	static float r_max = 1.0f;
+	static float r_max = 0.25f; /* release: 0.25 (was 1.0; the same row 0x48e2c8) */
 	/* @socom-skeleton stub yDir$2115 */
 	static float yDir = 0.200000003f /* 0x3e4ccccd */; /* port: float, as the ELF's word (0x3e4ccccd); unused */
 	(void)yDir;
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
+
+	/* the release: only the seals inside this frame's window (s_aiRange0, moved along by
+	 * CSealCtrlAi::PostTick) or with a look flag set scan; the window counts them */
+	if (!s_aiRange0.Contains((s32)body->m_index) && m_look_flags == 0)
+		return;
+
+	s_aiRange0.m_count++;
 	bool have = false;
 	CPnt3D world;  /* the look in world space (sp+0x90) */
 	CPnt3D local;  /* the look in the body's space (sp+0x80) */

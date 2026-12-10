@@ -51,7 +51,7 @@ note for those it marked.
 
 | type | change | evidence |
 |---|---|---|
-| AI_FIREPARAMS (zseal.h) | new `f32 m_throwTime` +0x54 (the throw's flight time); m_timeout +0x58, m_stance +0x5c, m_flags +0x60; 100 bytes | reset 0x266bd4, setup 0x266954, ComputeThrowFireParams 0x266200 |
+| AI_FIREPARAMS (zseal.h) | new `f32 m_throw_time` +0x54 (the throw's flight time); m_timeout +0x58, m_stance +0x5c, m_flags +0x60; 100 bytes | reset 0x266bd4, setup 0x266954, ComputeThrowFireParams 0x266200 |
 | CAiStateStack (zai.h) | new `s32 m_allowed_mask` (+0xc, -1) and `u32 m_state_mask` (+0x10, 1 << state), inline ctor | ctor 0x2754cc; UpdateStackFlags; FindAiState 0x2ef5f0; CanPushAiState 0x2ef6ec |
 | CAiSDeploy (zai.h) | from +0x24; m_unk_40 removed; new `f32 m_unk_54` (+0x54) and `f32 m_lase_timer` (+0x58, ClearTimer's timer); m_travel / m_unk_60 stay at +0x5c / +0x60; 100 bytes; new override CanPushAiState | OnSignal 0x265c90, Tick's accesses |
 | CAiSAction (zai.h) | from +0x24; new m_tries +0x38, m_loc +0x3c, m_done_count +0x40, m_animset +0x44, m_anim +0x48; six new overrides | Tick 0x266be0, OnSignal 0x2673e0, OnNotify 0x2675c0 |
@@ -143,7 +143,7 @@ Deviating:
 - 0x264ac0 CAiSDeploy::Tick: see its mark. Thrown 120 .. 126; option 0x40 (FindDeployLoc found
   a cell) skips the sight test and the walk watches only the stuck record (> 0.25 s drops the
   option); a prone seal rises to a crouch on setting off; flag 0x1000000 flattens fp's look
-  direction; SetAiMode(4) in phase 5; m_unk_54 = fp.m_throwTime (so AI_FIREPARAMS +0x54 has a
+  direction; SetAiMode(4) in phase 5; m_unk_54 = fp.m_throw_time (so AI_FIREPARAMS +0x54 has a
   reader); the designator's lase time is CZKit::GetLaseDelay (0x2657dc, 0x26580c) with
   CZWeapon::RegisterTimer on m_lase_timer, which phase 9 counts up; a non-thrown item waits 7 s
   and gets SetItemAmmo(index, NULL, 2, 1); phase 8: option 0x80 clamps m_unk_54 to 0 .. 0.25

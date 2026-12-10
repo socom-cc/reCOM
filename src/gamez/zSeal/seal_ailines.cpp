@@ -66,7 +66,7 @@ static void ai_line_render(const CPnt3D *from, const CPnt3D *to)
 {
 	CPnt4D p0(from->x, from->y, from->z, 1.0f);
 	CPnt4D p1(to->x, to->y, to->z, 1.0f);
-	const CPnt3D &color = ai::ai_line_color.front();
+	const PNT3D &color = ai::ai_line_color.m_color; /* release: the current colour (was the list's front) */
 	CPnt4D c0(color.x, color.y, color.z, ai::ai_line_opacity);
 	CPnt4D c1(color.x, color.y, color.z, ai::ai_line_opacity);
 	CPnt4D w0;
@@ -109,20 +109,26 @@ static unsigned char MultiplayerMsgStrings[28];
 float ai::ai_line_pos[3];
 
 /* @socom-skeleton stub ai_line_color__2ai */
-ai::color_stack ai::ai_line_color; /* __sinit_seal_ailines.cpp: one colour, (127, 0, 0) */
+/* release 0x52204c: deviating; retyped: the current and the saved colour (two PNT3D, 24 bytes at 0x522050 .. 0x522068 (release); the map's row starts 4 bytes lower, at an unreferenced word, and the new rows 0x52205c / 0x522060 / 0x522064 are its m_saved: mispaired); the saved one (1, 0, 0) at start, no destructor record (the prototype's @1993 0x509a20 removed) */
+ai::color_stack ai::ai_line_color; /* __sinit_seal_ailines.cpp 0x485198 .. 0x4851e4 (release) */
 
 /* @socom-skeleton stub PushLineColor__2aiFRC6CPnt3D */
+/* release 0x2f8410: deviating; one level: the current colour is saved, then replaced (was pushed on the front of a list; the list's insert and its "Memory allocation failure" string @2581 0x457d00 and the 1-byte @2490 0x4763a8 removed) */
 void ai::PushLineColor(const CPnt3D &color)
 {
-	/* 0x2e3380: the colour goes on the front of the stack (ELF returns 1) */
-	ai_line_color.push_front(color);
+	/* 0x2e3380 (ELF returns 1) */
+	ai_line_color.m_saved = ai_line_color.m_color;
+	ai_line_color.m_color.x = color.x;
+	ai_line_color.m_color.y = color.y;
+	ai_line_color.m_color.z = color.z;
 }
 
 /* @socom-skeleton stub PopLineColor__2aiFv */
+/* release 0x2f83d0: deviating; the saved colour comes back (was: the list's front dropped) */
 void ai::PopLineColor()
 {
-	/* 0x2e3340: the front colour is dropped (no empty test) */
-	ai_line_color.pop_front();
+	/* 0x2e3340 */
+	ai_line_color.m_color = ai_line_color.m_saved;
 }
 
 /* @socom-skeleton stub SetLineOpacity__2aiFf */
@@ -166,6 +172,7 @@ void ai::MoveTo(const CPnt3D &pos)
 }
 
 /* @socom-skeleton stub LineTo__2aiFRC6CPnt3D */
+/* release 0x2f81a0: deviating; source unchanged; the colour is ai_line_color's current one (read directly, was the list's front node) */
 void ai::LineTo(const CPnt3D &pos)
 {
 	/* 0x2e3110: a line from the pen to the point (no mask test); the pen moves there */
@@ -177,6 +184,7 @@ void ai::LineTo(const CPnt3D &pos)
 }
 
 /* @socom-skeleton stub DrawLine__2aiFQ22ai9LINE_TYPEPC6CPnt3DPC6CPnt3D */
+/* release 0x2f8030: deviating; source unchanged; the colour is ai_line_color's current one (read directly, was the list's front node) */
 void ai::DrawLine(ai::LINE_TYPE type, const CPnt3D *from, const CPnt3D *to)
 {
 	/* 0x2e2f90 (CTurret::Tick): a line of a type (0: always) the mask lets through */

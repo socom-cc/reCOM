@@ -624,7 +624,7 @@ CZSealBody * CSealUnit::GetSealByIndex(unsigned int index)
 }
 
 /* @socom-skeleton stub PrivateNotify__9CSealUnitFP10CZSealBody12UNIT_MESSAGEPv */
-/* release 0x2e9260: deviating; a called-out enemy replaces an AI's target when that is invalid or untargeted and unseen for over 3 s (IsTargetValid waits); GetPosW inline */
+/* release 0x2e9260: deviating; a called-out enemy replaces an AI's target when that is invalid or untargeted and unseen for over 3 s (IsTargetValid); GetPosW inline */
 void CSealUnit::PrivateNotify(CZSealBody *sender, UNIT_MESSAGE message, void *data)
 {
 	/* 0x2d5c90: the unit's own handling of a message.
@@ -665,11 +665,8 @@ void CSealUnit::PrivateNotify(CZSealBody *sender, UNIT_MESSAGE message, void *da
 					/* the release (0x2e93f0 .. 0x2e9490 (release)): the called target is taken
 					 * when the AI's own target is not valid, or valid but not in sight (its
 					 * CTarget's m_visible, CSealCtrlAi +0x598 bit 2, 0x2e9418 (release)) and
-					 * unseen for more than 3 s. CAiTarget::IsTargetValid (0x300940 (release),
-					 * the ai_target.cpp part's) is not written yet: the target entity's alive
-					 * flag stands in */
-					CEntity *own = ai->m_target.m_target.m_ent;
-					bool valid = own != NULL && own->m_isAlive;
+					 * unseen for more than 3 s (CAiTarget::IsTargetValid 0x300940 (release)) */
+					bool valid = ai->m_target.IsTargetValid();
 					bool take;
 
 					if (!valid)
@@ -2862,8 +2859,7 @@ bool CSealUnit::IsTargetSeenByOther(CEntity *self, CEntity *target)
 {
 	/* 0x2e0c10 (release) (seal_sensors' 0x2c1c10, 0x2c2a30 (release)): another member than
 	 * self whose AI targets the entity, the target valid (CAiTarget::IsTargetValid 0x300940
-	 * (release), the ai_target.cpp part's, not written yet: the target entity's alive flag
-	 * stands in) and in sight (its CTarget's m_visible, CSealCtrlAi +0x598 bit 2, 0x2e0cbc
+	 * (release)) and in sight (its CTarget's m_visible, CSealCtrlAi +0x598 bit 2, 0x2e0cbc
 	 * (release)) */
 	for (std::list<CZSealBody *>::iterator i = m_seals.begin(); i != m_seals.end(); ++i)
 	{
@@ -2877,9 +2873,7 @@ bool CSealUnit::IsTargetSeenByOther(CEntity *self, CEntity *target)
 		if (ai == NULL || ai->m_target.m_target.m_ent != target)
 			continue;
 
-		CEntity *ent = ai->m_target.m_target.m_ent;
-
-		if (ent != NULL && ent->m_isAlive && ai->m_target.m_target.m_visible)
+		if (ai->m_target.IsTargetValid() && ai->m_target.m_target.m_visible)
 			return true;
 	}
 

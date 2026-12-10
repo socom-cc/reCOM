@@ -149,7 +149,7 @@ void CAiSShotAt::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 }
 
 /* @socom-skeleton stub Tick__10CAiSShotAtFfP11CSealCtrlAi */
-/* release 0x2febd0: deviating; no Debug line (@4618 0x458060 removed); the jump table is 0x46eda0 (release, new; @4619 0x458090 removed); the frantic look is AI_LOOK 5 (was 6); the dodge direction with ChooseLookDir's count 10 (was 0); the underfire compared in float with ai::underfire_return, which the release keeps at 0x48ca04 (0.75; the data map has the prototype's 0x474f50 as removed and this word as new: the same global, seal_ai.cpp's) */
+/* release 0x2febd0: deviating; no Debug line (@4618 0x458060 removed); the jump table is 0x46eda0 (release, new; @4619 0x458090 removed); the frantic look is AI_LOOK 5 (was 6); the dodge direction with ChooseLookDir's count 10 (was 0); the underfire compared in float with ai::underfire_return, which the release keeps at 0x48ca04 (0.75, paired with the prototype's 0x474f50; seal_ai.cpp's global) */
 bool CAiSShotAt::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x2e8590 (STATE_SHOTAT: under fire with no target in sight). Phases (m_substate):
@@ -324,7 +324,7 @@ void CAiSReload::OnSignal(CAiState::SIGNAL, CSealCtrlAi *)
 }
 
 /* @socom-skeleton stub Tick__10CAiSReloadFfP11CSealCtrlAi */
-/* release 0x2fe6a0: deviating; the reload call is the AI's PlayAiSound(62) (was the character's PlayAt at the seal); the target test by IsTargetValid (waits for ai_target.cpp) */
+/* release 0x2fe6a0: deviating; the reload call is the AI's PlayAiSound(62) (was the character's PlayAt at the seal); the target test by IsTargetValid */
 bool CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x2e8030 (STATE_RELOAD, AttackTick: an empty magazine with ammunition left). Phases:
@@ -363,9 +363,8 @@ bool CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 		CEntity *te = ctrl->m_target.m_target.m_ent;
 		bool evade = false;
 
-		/* CAiTarget::IsTargetValid (0x2fe844 (release), ai_target.cpp's, not written yet: the
-		 * alive flag stands in) */
-		if (te != NULL && te->m_isAlive)
+		/* CAiTarget::IsTargetValid (0x2fe844 (release)) */
+		if (ctrl->m_target.IsTargetValid())
 		{
 			f32 half = 0.5f;
 			evade = 0.0f + 1.0f * ((f32)rand() * 4.656613e-10f) <= half;
@@ -1268,7 +1267,7 @@ static f32 rfloat_draw(const Rfloat &r)
 }
 
 /* @socom-skeleton stub Tick__9CAiSEventFfP11CSealCtrlAi */
-/* release 0x2fc2e0: deviating; a SEAL drops options 2, 4 and 8, a flinch drops 0x10 / 0x20; phase 0 waits m_react_wait, the reaction moved to phase 1 (flinch: sound 64 as an event and the arm anim only standing (GetStance(true)); option 8: sound 63 one time in four (was 20); a corpse: sound 66 one time in four), with option 2 the look waits m_wait; the looks are AI_LOOK 4 (was AIL_EVENT 3) and lock (ModifyLookFlags 1); the route search limit 10000 (was 5000); travel at 0.65 speed, arrived within 5 cells of the goal; there a 1.5 s look at the spot, then back to the start (5 s wait at full speed); the last look 0 s; at the end the state pops itself and runs its named sequence (m_name, ActivateSeq 3) (jump table @3604 0x46ed30 (release)) */
+/* release 0x2fc2e0: deviating; a SEAL drops options 2, 4 and 8, a flinch drops 0x10 / 0x20; phase 0 waits m_react_wait, the reaction moved to phase 1 (flinch: sound 64 as an event and the arm anim only standing (GetStance(true)); option 8: sound 63 one time in four (was 20); a corpse: sound 66 one time in four), with option 2 the look waits m_wait; the looks are AI_LOOK 4 (was AIL_EVENT 3) and lock (ModifyLookFlags 1); the route search limit 10000 (was 5000); travel at 0.65 speed, arrived within 5 cells of the goal; there a 1.5 s look at the spot, then back to the start (5 s wait at full speed); the last look 0 s, entered in the same tick (no branch after the look-around, 0x2fcb84 .. 0x2fcb90 (release)); at the end the state pops itself and runs its named sequence (m_name, ActivateSeq 3) (jump table @3604 0x46ed30 (release)) */
 bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x2e5e80: an AI investigating an event: it reacts (a flinch or a sound), looks at the
@@ -1294,11 +1293,8 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 
 	if (m_option_flags & 0x10)
 	{
-		CEntity *e = ctrl->m_target.m_target.m_ent;
-
-		/* CAiTarget::IsTargetValid (0x2fc39c (release), ai_target.cpp's, not written yet: the
-		 * alive flag stands in); the visible bit AI +0x598 bit 2 (release) */
-		if (e != NULL && e->m_isAlive && ctrl->m_target.m_target.m_visible)
+		/* CAiTarget::IsTargetValid (0x2fc39c (release)); the visible bit AI +0x598 bit 2 (release) */
+		if (ctrl->m_target.IsTargetValid() && ctrl->m_target.m_target.m_visible)
 			return false;
 	}
 
@@ -1466,7 +1462,8 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 
 		m_timer = 0.0f; /* release: was 0.5 */
 		state = ES_LAST_LOOK;
-		break;
+		/* falls through: the release runs the last look in the same tick (0x2fcb90 (release));
+		 * the prototype branched past it (0x2e64a4) */
 	}
 
 	case ES_LAST_LOOK:
@@ -1551,7 +1548,7 @@ bool CAiSFlee::CanAttack() const
 }
 
 /* @socom-skeleton stub Tick__8CAiSFleeFfP11CSealCtrlAi */
-/* release 0x2fbd10: deviating; no Output lines (@3436 / @3437, 0x457f10 / 0x457f40, removed); at the safehouse the flee ends (was: STATE_HOLD set), and so does a cover route that runs out of time (was: phase 0 again); the target test by IsTargetValid (waits for ai_target.cpp) */
+/* release 0x2fbd10: deviating; no Output lines (@3436 / @3437, 0x457f10 / 0x457f40, removed); at the safehouse the flee ends (was: STATE_HOLD set), and so does a cover route that runs out of time (was: phase 0 again); the target test by IsTargetValid; the scream posted as an AI event */
 bool CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x2e5850 (STATE_FLEE, a DoReaction choice). Phases:
@@ -1597,7 +1594,7 @@ bool CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 		f32 chance = 0.75f;
 
 		if (0.0f + 1.0f * ((f32)rand() * 4.656613e-10f) <= chance)
-			ctrl->PlayAiSound((CHARACTER_SOUND)66); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 65 */
+			ctrl->PlayAiSound((CHARACTER_SOUND)66, true); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 65; posted as an AI event (a2 1 at 0x2fbeb0 (release)) */
 
 		ctrl->SetStance((SEAL_STANCE)0);
 		ctrl->m_speed = 1.0f;
@@ -1664,9 +1661,8 @@ bool CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 	{
 		CEntity *te = ctrl->m_target.m_target.m_ent;
 
-		/* CAiTarget::IsTargetValid (0x2fc03c (release), ai_target.cpp's, not written yet: the
-		 * alive flag stands in) */
-		if (te != NULL && te->m_isAlive)
+		/* CAiTarget::IsTargetValid (0x2fc03c (release)) */
+		if (ctrl->m_target.IsTargetValid())
 		{
 			SEAL_PEEK peek = (SEAL_PEEK)2;
 			CAiMapLoc cover;
@@ -2003,7 +1999,7 @@ static u32 rush_cells(const CAiMapLoc &a, const CAiMapLoc &b)
 }
 
 /* @socom-skeleton stub Tick__8CAiSRushFfP11CSealCtrlAi */
-/* release 0x2fa760: deviating; no Debug lines (@3126 .. @3128: 0x457e00, 0x457e30, 0x457e60, removed); the AI's own target becomes the rushed seal unless it is fresh (then the rush follows the AI's target); a team mate ends it; a prone seal is rushed to 75 (option 2); within range or with the target in sight the AI pursues (new phase 4: PURSUE pushed with flags 2, options 2 and bit 31); the cry (65, as an event) on the timer m_timer / m_period; a cell that cannot be entered waits (3) instead of ending; a failed route waited out goes back to 1; rush_threshold 6 (0x48e2e4, guard 0x48e2e8, new; was 4: 0x4763e8 / 0x4763ec removed) */
+/* release 0x2fa760: deviating; no Debug lines (@3126 .. @3128: 0x457e00, 0x457e30, 0x457e60, removed); the AI's own target becomes the rushed seal unless it is fresh (then the rush follows the AI's target); a team mate ends it; a prone seal is rushed to 75 (option 2); within range or with the target in sight the AI pursues (new phase 4: PURSUE pushed with flags 2, options 2 and bit 31); the cry (65, as an event) on the timer m_timer / m_period; a cell that cannot be entered waits (3) instead of ending; a failed route waited out goes back to 1; rush_threshold 6 (was 4; 0x48e2e4, guard 0x48e2e8 (release), paired with 0x4763e8 / 0x4763ec) */
 bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x2e4ab0 (STATE_RUSH, from a script's ai::STATE): run at a seal. It ends when the seal
@@ -2015,8 +2011,8 @@ bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 	 * again (1); at the route's end: on the seal's cell the rush ends, else 1; 3 waits until
 	 * the seal is 2 cells from the planned cell -> 1. */
 	/* @socom-skeleton stub rush_threshold$2899 */
-	/* release: removed; rush_threshold 0x4763e8 (guard init$2900 0x4763ec): the data map pairs nothing with them; the same static is the release's 0x48e2e4 below (mispaired) */
-	/* release 0x48e2e4: new; rush_threshold is 6 (was 4), set on the first Tick (guard 0x48e2e8 (release), new) */
+	/* rush_threshold 0x4763e8 (guard init$2900 0x4763ec) is the release's 0x48e2e4 (guard
+	 * 0x48e2e8 (release)), a pair; it is set on the first Tick, to 6 in the release (was 4) */
 	static u32 rush_threshold = 6;
 	CEntity *body = ctrl->m_entity;
 
@@ -2034,10 +2030,9 @@ bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 	if (ctrl->m_target.m_target.m_ent != t)
 	{
 		CEntity *te = ctrl->m_target.m_target.m_ent;
-		/* CAiTarget::IsTargetValid (0x300940 (release), ai_target.cpp's, not written yet: the
-		 * alive flag stands in) and the visible bit (release: AI +0x598 bit 2) */
-		bool stale = !(te != NULL && te->m_isAlive)
-			|| (!(te->m_isAlive && ctrl->m_target.m_target.m_visible) && !(ctrl->m_target.GetTimeSinceLastSighting() <= 3.0f));
+		/* CAiTarget::IsTargetValid (0x300940 (release)) and the visible bit (release: AI +0x598 bit 2) */
+		bool stale = !ctrl->m_target.IsTargetValid()
+			|| (!(ctrl->m_target.IsTargetValid() && ctrl->m_target.m_target.m_visible) && !(ctrl->m_target.GetTimeSinceLastSighting() <= 3.0f));
 
 		if (stale)
 			ctrl->SetTargetEntity(t);
@@ -2080,10 +2075,8 @@ bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 
 	if (m_option_flags & 4)
 	{
-		CEntity *te = ctrl->m_target.m_target.m_ent;
-
-		/* IsTargetValid: the alive flag stands in; AI +0x598 bit 2 (release) */
-		if (te != NULL && te->m_isAlive && ctrl->m_target.m_target.m_visible)
+		/* IsTargetValid; AI +0x598 bit 2 (release) */
+		if (ctrl->m_target.IsTargetValid() && ctrl->m_target.m_target.m_visible)
 			phase = 4; /* release: pursue (was: the rush ends) */
 	}
 
