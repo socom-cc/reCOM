@@ -184,7 +184,6 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 -	0x44c610	@6469	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	text changed, role unclear (OnListSavedGames)
 -	0x44c620	@6470	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	text changed, role unclear (OnListSavedGames)
 -	0x44ea68	@3348	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	text changed, role unclear
--	0x475600	init$localstatic4$next__7CAiPathFv	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	only the alias _fbss is witnessed (the entry function's bss start): carry _fbss, not the local static
 -	0x452ef0	@3679	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	jump table of the GetCommandName switch: 33 of 66 entries changed; carry the name, not the entries
 -	0x449190	@2401	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	order only; the paired function no longer references it
 -	0x4491b8	@2406	data-pairing check: pairs to withhold	socom-release-data-check-k1	2026-11-27	order only; the paired function no longer references it
@@ -366,3 +365,6 @@ removed	0x452ec0	@3676	wrong: text 'CMD_VOTE_ON' absent from the release (GetCom
 0x48dbe4	0x475ed8	init$4635	wrong (removed + new): its guard; 1 byte	socom-release-stage4-check-k41	2026-12-10	-
 0x489c30	0x4722d0	__vt__11CSealCtrlAi	wrong (exact): word 26 (+0x68) is CSealCtrl::Dump 0x2735b0 (also __vt__9CSealCtrl+0x68) where the prototype has CSealCtrlAi::Dump 0x269430 (removed); 41 other words pair; 168 bytes	socom-release-stage4-check-k41	2026-12-10	-
 0x4690f0	0x451210	@5234	right: CAiSRescued::Tick's jump table, 7 cases in the same order	socom-release-stage4-check-k41	2026-12-10	-
+0x469380	0x451d60	@11016	wrong (removed): PathFollowTick's action-switch jump table, same use (0x26d934 .. 0x26d948 (release) / 0x2650f0); 6 words, case 4 added (was 5)	socom-release-stage4-check-k42	2026-12-10	-
+0x48ca3c	0x474f84	@3546	right: CSealCtrl::CreepTick's _close_enough tolerance, same use (0x26d0e4 (release) / 0x264a48); 0.1 -> 0.05	socom-release-stage4-check-k42	2026-12-10	-
+removed	0x475600	init$localstatic4$next__7CAiPathFv	wrong: guard of dummy$localstatic3$next__7CAiPathFv (0x476ec8, removed); its only user LadderClimbTick (0x26638c, 0x2663e0) has no guard in the release (0x26f5f0); 0x48d200 is main.cpp's std::__nInit; replaces the withhold row of socom-release-data-check-k1 (2026-11-27)	socom-release-stage4-check-k42	2026-12-10	-

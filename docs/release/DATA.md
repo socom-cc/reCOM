@@ -34,13 +34,13 @@ code accesses, and the distance to the next paired release object (`?` when none
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all objects | 9153 | 504 | 154 | 1242 | 1158 | 973849 | 466512 | 1112 | 0 | 201038 |
+| all objects | 9153 | 504 | 154 | 1243 | 1158 | 973849 | 466535 | 1112 | 0 | 201015 |
 
 Bytes are prototype sizes (new rows have none). Flags:
 
 | flag | objects |
 |---|---|
-| `settled` | 352 |
+| `settled` | 355 |
 | `witness-conflict` | 9 |
 | `release-shared` | 14 |
 | `contradicted` | 91 |
@@ -53,8 +53,8 @@ Bytes are prototype sizes (new rows have none). Flags:
 | `section-changed` | 6 |
 | `size-from-release` | 21 |
 | `unrelocated-word` | 1 |
-| `constant-as-address` | 7 |
-| `single-aligned` | 1313 |
+| `constant-as-address` | 6 |
+| `single-aligned` | 1311 |
 | `identical-copy` | 262 |
 | `order-only` | 324 |
 | `refs-removed` | 344 |
@@ -72,8 +72,8 @@ address whose paired neighbours below and above lie in different sections reads 
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| .rodata | 5852 | 102 | 35 | 457 | 639 | 87338 | 4762 | 209 | 0 | 12502 |
-| between .sdata and .bss from _fbss | 964 | 130 | 64 | 369 | 246 | 2852 | 295 | 163 | 0 | 701 |
+| .rodata | 5852 | 103 | 35 | 457 | 638 | 87338 | 4786 | 209 | 0 | 12478 |
+| between .sdata and .bss from _fbss | 964 | 129 | 64 | 367 | 247 | 2852 | 294 | 163 | 0 | 702 |
 | .bss | 908 | 74 | 24 | 172 | 113 | 624579 | 185711 | 584 | 0 | 142370 |
 | between .rodata and .sdata from __data_end | 506 | 41 | 13 | 63 | 52 | 1498 | 144 | 52 | 0 | 192 |
 | .data | 274 | 41 | 4 | 45 | 73 | 26602 | 4996 | 24 | 0 | 45019 |
@@ -85,8 +85,8 @@ address whose paired neighbours below and above lie in different sections reads 
 | (.rodata)..(.bss) | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.rodata)..(between .rodata and .sdata from __static_init) | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.bss)..(between .bss and .vubss) | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 |
+| (between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss) | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.rodata)..(between .rodata and .sdata) | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
-| (between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss) | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
 | between .rodata and .sdata | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (between .rodata and .sdata from __data_end)..(between .sdata and .bss) | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (between .sdata and .bss)..(between .rodata and .sdata from __data_end) | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -115,7 +115,7 @@ of the prototype functions that reference it have (the function map's owner colu
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | (no owner) | 3329 | 56 | 42 | 214 | 404 | 307699 | 5026 | 193 | 0 | 121248 |
-| gamez/zSeal | 1309 | 145 | 46 | 381 | 254 | 22292 | 3637 | 177 | 0 | 5337 |
+| gamez/zSeal | 1309 | 145 | 46 | 381 | 254 | 22292 | 3660 | 177 | 0 | 5314 |
 | gamez/zAnim | 858 | 24 | 0 | 90 | 53 | 12786 | 4647 | 0 | 0 | 446 |
 | Apps/FTS/hud | 516 | 82 | 31 | 217 | 134 | 27268 | 12855 | 266 | 0 | 6616 |
 | gamez/zUI | 523 | 43 | 1 | 51 | 6 | 7217 | 3704 | 16 | 0 | 23 |
@@ -129,7 +129,7 @@ of the prototype functions that reference it have (the function map's owner colu
 | gamez/zSound | 107 | 10 | 0 | 8 | 2 | 1319 | 401 | 0 | 0 | 2 |
 | gamez/zNode | 110 | 5 | 0 | 6 | 0 | 1402 | 232 | 0 | 0 | 0 |
 | gamez/zVisual | 111 | 6 | 1 | 2 | 1 | 2996 | 138 | 4 | 0 | 6 |
-| Apps/FTS | 39 | 4 | 0 | 25 | 49 | 691 | 601 | 0 | 0 | 570 |
+| Apps/FTS | 39 | 4 | 0 | 26 | 49 | 691 | 601 | 0 | 0 | 570 |
 | gamez/zSystem | 33 | 5 | 1 | 5 | 39 | 394 | 262300 | 31 | 0 | 8742 |
 | gamez/zParticle | 63 | 4 | 5 | 4 | 6 | 20641 | 160044 | 20 | 0 | 18 |
 | gamez/zVehicle | 65 | 2 | 2 | 3 | 9 | 606 | 84 | 5 | 0 | 19 |
@@ -164,31 +164,31 @@ of the prototype functions that reference it have (the function map's owner colu
 | named objects paired (no conflict) | 9344 |
 | ... strongest evidence `content` | 3371 |
 | ... strongest evidence `operand-exact` | 3287 |
-| ... strongest evidence `operand-aligned` | 1575 |
+| ... strongest evidence `operand-aligned` | 1573 |
 | ... strongest evidence `pointer` | 415 |
-| ... strongest evidence `settled` | 332 |
+| ... strongest evidence `settled` | 334 |
 | ... strongest evidence `order` | 314 |
 | ... strongest evidence `vtable` | 49 |
 | ... strongest evidence `named-table` | 1 |
 | named pairs `content` supports | 4390 |
-| named pairs `operand-aligned` supports | 3616 |
+| named pairs `operand-aligned` supports | 3615 |
 | named pairs `operand-exact` supports | 3294 |
 | named pairs `pointer` supports | 1879 |
-| named pairs `settled` supports | 332 |
+| named pairs `settled` supports | 334 |
 | named pairs `order` supports | 314 |
 | named pairs `vtable` supports | 226 |
 | named pairs `named-table` supports | 2 |
-| pairs resting on one witness | 4755 |
+| pairs resting on one witness | 4754 |
 | ... of them `operand-exact` | 1634 |
-| ... of them `operand-aligned` | 1313 |
+| ... of them `operand-aligned` | 1311 |
 | ... of them `content` | 841 |
 | ... of them `pointer` | 403 |
 | ... of them `order` | 324 |
-| ... of them `settled` | 237 |
+| ... of them `settled` | 238 |
 | ... of them `vtable` | 3 |
 | release data addresses code references | 10315 |
-| ... inside a paired object | 9073 |
-| release-only rows (`new`) | 1242 |
+| ... inside a paired object | 9072 |
+| release-only rows (`new`) | 1243 |
 
 Code witnesses: 26560 aligned uses. Uses the alignment rejected:
 
@@ -206,23 +206,22 @@ code without a key. Every rejected use is in `build/release/data-map.json` (`key
 
 ## Settled rows and the apply step
 
-`docs/release/settled-data.tsv` (a checker's input, read on every run): 352 rows decide a pair or
+`docs/release/settled-data.tsv` (a checker's input, read on every run): 355 rows decide a pair or
 that there is none (evidence `settled`; evidence that still disagrees is listed as a contradiction),
-15 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
-not carry a pair; 209 committed pairs carry one:
+14 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
+not carry a pair; 207 committed pairs carry one:
 
 | reason | committed pairs |
 |---|---|
 | order only; its bytes occur more than once, so the order chose among copies | 95 |
 | order only; the paired functions use it in the prototype, not at an aligned place | 83 |
-| single aligned witness, bytes differ | 25 |
+| single aligned witness, bytes differ | 24 |
 | order only; the paired function no longer references it | 4 |
 | text changed, role unclear (OnListSavedGames) | 2 |
 | InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION | 1 |
 | InitSystemTuners group: the release table at 0x48bb80 is CStickInertiaTuner (its record 0x479f68 holds that string; its two slots are new functions; the release has no string CStickAccelerationTuner). Kept as a withheld row, not settled as removed, so that the map keeps the object at 0x48bb80 and its neighbours their extents | 1 |
 | contradicted and offset-changed (aligned uses point at 0x47d098..0x47d0a0 in the data): carry the name, not the type | 1 |
 | jump table of the GetCommandName switch: 33 of 66 entries changed; carry the name, not the entries | 1 |
-| only the alias _fbss is witnessed (the entry function's bss start): carry _fbss, not the local static | 1 |
 
 `single-aligned` marks every committed pair that rests on one `operand-aligned` witness and nothing
 else; `size-from-release` a string whose release text differs (its size and type come from the
@@ -358,6 +357,7 @@ start or past the next paired release object). The weaker witness does not vote;
 | 0x4750a8 | `FireStand__9AnimTypes` | 2 | 0x48cbb8 | operand-aligned, settled (-1) | 0x48ce3c: fn:0x2c0970 |
 | 0x475110 | `Rotate180__9AnimTypes` | 2 | 0x48cc20 | operand-aligned, settled (-1) | 0x48ce54: fn:0x27cbf0 |
 | 0x4752b8 | `BuddyCarryPickup__9AnimTypes` | 2 | 0x48cdf8 | operand-aligned, settled (-1) | 0x48ce00: fn:0x26f530 |
+| 0x475600 | `init$localstatic4$next__7CAiPathFv` | 1 | removed |  (-1) | 0x48d200: fn:0x140010 |
 | 0x4759e8 | `m_ThrottleFBFieldID__11CZSealState` | 4 | 0x48d5bc | settled (-1) | 0x48d634: fn:0x204e10 |
 | 0x475a24 | `m_WeaponSelectFieldID__11CZSealState` | 4 | 0x48d5fc | settled (-1) | 0x48d608: fn:0x205930 |
 | 0x475a2c | `m_AIStateFieldID__11CZSealState` | 4 | 0x48d604 | settled (-1) | 0x48d67c: fn:0x204e10 |

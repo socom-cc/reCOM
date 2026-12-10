@@ -564,7 +564,7 @@ CZKit::CZKit()
 	m_nvg_enabled = 0;
 	m_binocs_enabled = 0;
 	m_heartbeat_enabled = 1;
-	m_autoAimActive = 0; /* 0x2bee3c (release) */
+	m_auto_aim_active = 0; /* 0x2bee3c (release) */
 	m_lase_timer = 0.0f;
 	m_lase_anim = NULL;
 	m_lase_mapname = NULL;

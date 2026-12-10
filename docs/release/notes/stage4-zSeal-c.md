@@ -30,9 +30,9 @@ same order (the CPnt3D and the vector have the port's sizes).
 | - | +0x0 bit 13 (+1 bit 5) | `m_requested_from_pickup` (new, guess) | PickupItem / RemotePickupItem set it with m_requested_item; SetCurItemEnum / SetCurItemByIndex clear it (0x2bf4a8, 0x2bc4f8); PreTick passes it to ChangeWeapon and clears it (0x2b9770 (release)) |
 | bit 13 | bit 14 | `m_current_requested_ammo` | PickupAmmo -33 -> -65, PendingPickupHandled 0x2b4340 (release) |
 | bit 14 | bit 15 (+1 bit 7) | `m_heartbeat_enabled` | the ctor sets it (0x2bee28 (release)); CZSealBody::Tick's bit 7 (part A's doubt: this flag) |
-| - | bit 16 (+2 bit 0) | `m_autoAimActive` (new, guess) | CheckDIShoot sets it (0x2a7c70), CHUD::Off clears it (0x3d879c), DrawAutoReticle tests it (0x3f0150), the ctor clears it (all release) |
+| - | bit 16 (+2 bit 0) | `m_auto_aim_active` (new, guess) | CheckDIShoot sets it (0x2a7c70), CHUD::Off clears it (0x3d879c), DrawAutoReticle tests it (0x3f0150), the ctor clears it (all release) |
 | bits 15..31 `m_unused : 17` | bits 17..31 `: 15` | `m_unused` | the ctor's halfword store at +2 (0x2beeb0 (release)) |
-| - | +0x4 | `CPnt3D m_autoAimPoint` (new, guess) | CheckDIShoot stores it (0x2a7c44 .. 0x2a7c54), DrawAutoReticle projects it (0x3f0160) (release) |
+| - | +0x4 | `CPnt3D m_auto_aim_point` (new, guess) | CheckDIShoot stores it (0x2a7c44 .. 0x2a7c54), DrawAutoReticle projects it (0x3f0160) (release) |
 | +0x4 .. +0x874 | +0x10 .. +0x880 | `m_retposx` .. `m_lasesnd_fin` (+12) | the ctor, Init (sounds 0x2be6f0 ..), every accessor |
 | - | +0x884 | `CSndInstance *m_lasesnd_start_inst` (new, guess) | TickLaserDesignator starts the lock loop into it (0x2b83c0) and stops / releases it (0x2b8224); HandleFireWeapon stops it (0x2b782c); ctor 0 (release) |
 | - | +0x888 | `CSndInstance *m_lasesnd_fin_inst` (new, guess) | HandleFireWeapon plays the miss sound into it (0x2b780c); TickLaserDesignator (0x2b83dc) and WillFireWeapon (0x2b8cb8) stop it; ctor 0 (release) |
@@ -144,7 +144,7 @@ Removed: ChangeItemModel (its only caller became FirstTickSetup; declaration del
 
 - `src/gamez/zSeal/zseal.h`: CZKit's layout, the new / removed declarations,
   HandleRemotePlaceExplosive's signature.
-- `src/Apps/FTS/hud/hud_main.cpp` (checked): CHUD::Off clears m_autoAimActive (its waiting comment
+- `src/Apps/FTS/hud/hud_main.cpp` (checked): CHUD::Off clears m_auto_aim_active (its waiting comment
   made real, mark wording updated; port: NULL camera entity guarded).
 
 Lines of other notes this part finishes: stage4-Apps-FTS-hud.md:53, 153, 180 (the flag part);
@@ -153,7 +153,7 @@ stage4-zNode.md:155, 157; stage4-zParticle.md:66, 125, 126; stage4-zWeapon.md:23
 
 ## Other parts must follow (by file)
 
-- seal_env.cpp: CheckDIShoot stores m_autoAimPoint (+4..+0xc) and m_autoAimActive (bit 16)
+- seal_env.cpp: CheckDIShoot stores m_auto_aim_point (+4..+0xc) and m_auto_aim_active (bit 16)
   (0x2a7c44 .. 0x2a7c70) and calls GetCurReticule (0x2a799c); DrawAutoReticle (fence there, the
   HUD's function) reads them; the slot accessors' callers: SetSlot by PickupItem and
   RemotePickupItem, ClearSlot by PickupItem, RemotePickupItem and DropItem, GetSlot by

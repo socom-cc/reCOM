@@ -987,7 +987,7 @@ void CHUD::On()
 }
 
 /* @socom-skeleton body Off__4CHUDFv */
-/* release 0x3d8560: deviating; in a network game the mission clock stays on (only the client count goes off), else the clock and its new background go off; at the end the camera seal's CZKit::m_autoAimActive (kit +2 bit 0, seal +0x532, the auto-aim point's valid flag) is cleared (0x3d8780 (release)); members moved, slots one further */
+/* release 0x3d8560: deviating; in a network game the mission clock stays on (only the client count goes off), else the clock and its new background go off; at the end the camera seal's CZKit::m_auto_aim_active (kit +2 bit 0, seal +0x532, the auto-aim point's valid flag) is cleared (0x3d8780 (release)); members moved, slots one further */
 void CHUD::Off()
 {
 	/* 0x3b8ed0 */
@@ -1025,7 +1025,7 @@ void CHUD::Off()
 	m_ison = false;
 	theMission.m_messenger.Off();
 	theMission.m_ammoMessenger.Off();
-	/* in the release: then clears the camera seal's CZKit::m_autoAimActive (bit 0 of kit +2,
+	/* in the release: then clears the camera seal's CZKit::m_auto_aim_active (bit 0 of kit +2,
 	   seal +0x532): the flag of the auto-aim point that CheckDIShoot stores in the kit and the
 	   reticule's auto-aim lines (0x3f0130 (release)) draw (0x3d8780..0x3d879c (release); the
 	   entity read unchecked) */
@@ -1033,7 +1033,7 @@ void CHUD::Off()
 	if (appCamera->m_entity == NULL) /* port: no write through a missing camera seal */
 		return;
 #endif
-	appCamera->m_entity->m_kit.m_autoAimActive = 0;
+	appCamera->m_entity->m_kit.m_auto_aim_active = 0;
 }
 
 /* @socom-skeleton stub IsOn__4CHUDFv */

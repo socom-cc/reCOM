@@ -3793,7 +3793,7 @@ void CZSealBody::GetNearestBlockingHit(zdb::IntersectStruct **hit0, const CPnt3D
 }
 
 /* @socom-skeleton stub DrawAutoReticle__FP6CPnt3D */
-/* release 0x3f0130: deviating; moved to hud_bitmapreticule.cpp's unit (the map's owner) and called by BitmapReticule::HudTick every HUD tick with (the reticule, the HUD owner) (0x3ef6fc (release)); draws only while the HUD is on and the kit's m_autoAimActive is set, at the kit's m_autoAimPoint (+4..+0xc) that CheckDIShoot stores; a bracket: two 20-long vertical lines 10 left and right of the point (g_fAutoReticleSize, 0x48d0a0 (release)) with 4-long ticks inward at their ends (g_fAutoReticleTick, 0x48d0a4 (release)), outer ends opaque, inner alpha 0.2 (was four ticks at distOff 5, retLen 10: distOff 0x475024 and retLen 0x475028 are gone) */
+/* release 0x3f0130: deviating; moved to hud_bitmapreticule.cpp's unit (the map's owner) and called by BitmapReticule::HudTick every HUD tick with (the reticule, the HUD owner) (0x3ef6fc (release)); draws only while the HUD is on and the kit's m_auto_aim_active is set, at the kit's m_auto_aim_point (+4..+0xc) that CheckDIShoot stores; a bracket: two 20-long vertical lines 10 left and right of the point (g_fAutoReticleSize, 0x48d0a0 (release)) with 4-long ticks inward at their ends (g_fAutoReticleTick, 0x48d0a4 (release)), outer ends opaque, inner alpha 0.2 (was four ticks at distOff 5, retLen 10: distOff 0x475024 and retLen 0x475028 are gone) */
 void DrawAutoReticle(BitmapReticule *, CZSealBody *seal)
 {
 	/* 0x29b650: the release's auto-aim bracket (0x3f0130 (release)). ELF quirk kept: no test
@@ -3801,10 +3801,10 @@ void DrawAutoReticle(BitmapReticule *, CZSealBody *seal)
 	if (theHUD == NULL || !theHUD->IsOn()) /* release: new (0x3f0140 (release)); port: the NULL test */
 		return;
 
-	if (!seal->m_kit.m_autoAimActive) /* release: new (0x3f0150 (release)) */
+	if (!seal->m_kit.m_auto_aim_active) /* release: new (0x3f0150 (release)) */
 		return;
 
-	CPnt3D *point = &seal->m_kit.m_autoAimPoint;
+	CPnt3D *point = &seal->m_kit.m_auto_aim_point;
 
 	const f32 (&screen)[4][4] = zdb::CWorld::m_world->m_camera->m_mtxSet.m_vu->mtxWorldToScreen;
 	f32 s[4];
@@ -3960,7 +3960,7 @@ CZSealBody * GetCharacterHit(CZSealBody *body, CPnt3D *point, zdb::IntersectStru
 }
 
 /* @socom-skeleton stub CheckDIShoot__10CZSealBodyFP6CPnt3DP7CMatrix */
-/* release 0x2a7490: deviating; the auto aim also needs an unblocked reticle and a kit reticule other than 4 (GetCurReticule 0x2b7500 (release)), scatters the point by the target's m_accuracy, and stores it in the kit (m_autoAimPoint, m_autoAimActive at 0x2a7c44 .. 0x2a7c70 (release)) instead of drawing it; the grid's bbox-hit switch gone; sqrt.s inline */
+/* release 0x2a7490: deviating; the auto aim also needs an unblocked reticle and a kit reticule other than 4 (GetCurReticule 0x2b7500 (release)), scatters the point by the target's m_accuracy, and stores it in the kit (m_auto_aim_point, m_auto_aim_active at 0x2a7c44 .. 0x2a7c70 (release)) instead of drawing it; the grid's bbox-hit switch gone; sqrt.s inline */
 void CZSealBody::CheckDIShoot(CPnt3D *eye, CMatrix *mat)
 {
 	/* 0x29a850 (CAppCamera::Tick, every FTS camera tick; not for AI or remote seals): the
@@ -4112,12 +4112,12 @@ void CZSealBody::CheckDIShoot(CPnt3D *eye, CMatrix *mat)
 		SetAimPointW(&target, NULL, false);
 		aimed = true;
 		aimed_at = target;
-		m_kit.m_autoAimPoint = target;
+		m_kit.m_auto_aim_point = target;
 		autoaim = true;
 		solid = NULL;
 	}
 
-	m_kit.m_autoAimActive = autoaim;
+	m_kit.m_auto_aim_active = autoaim;
 
 	if (solid == NULL)
 	{

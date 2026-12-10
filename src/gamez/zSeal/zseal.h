@@ -472,13 +472,13 @@ public:
 	u32 m_waiting_to_raise : 1;
 	u32 m_changeToRifle : 1;
 	u32 m_requested_item : 1;
-	u32 m_requested_from_pickup : 1; /* release: new member, bit 13 (+1 bit 5); set with m_requested_item by CZSealBody::PickupItem / RemotePickupItem (0x299890, 0x2994e0 (release)), cleared where SetCurItemEnum / SetCurItemByIndex request a change (0x2bf4a8, 0x2bc4f8 (release)); PreTick passes it to ChangeWeapon as a third argument and clears it (0x2b9770 (release)). guess: the name */
+	u32 m_requested_from_pickup : 1; /* release: new member, bit 13 (+1 bit 5); set with m_requested_item by CZSealBody::PickupItem / RemotePickupItem (0x299890, 0x2994e0 (release)), cleared where SetCurItemEnum / SetCurItemByIndex request a change (0x2bf4a8, 0x2bc4f8 (release)); PreTick passes it to ChangeWeapon as a third argument and clears it (0x2b9770 (release)). name: the user's decision, row M179 */
 	u32 m_current_requested_ammo : 1; /* release: bit 13 -> 14 (PickupAmmo 0x2b50f0, PendingPickupHandled 0x2b4340 (release)) */
 	u32 m_heartbeat_enabled : 1; /* release: bit 14 -> 15 (+1 bit 7: the ctor sets it, 0x2bee28 (release); CZSealBody::Tick tests it) */
-	u32 m_autoAimActive : 1; /* release: new member, bit 16 (+2 bit 0); CZSealBody::CheckDIShoot sets it with m_autoAimPoint (0x2a7c70 (release)), CHUD::Off clears it (0x3d879c (release)), DrawAutoReticle draws while it is set (0x3f0150 (release)); the ctor clears it (0x2bee3c (release)). guess: the name */
+	u32 m_auto_aim_active : 1; /* release: new member, bit 16 (+2 bit 0); CZSealBody::CheckDIShoot sets it with m_auto_aim_point (0x2a7c70 (release)), CHUD::Off clears it (0x3d879c (release)), DrawAutoReticle draws while it is set (0x3f0150 (release)); the ctor clears it (0x2bee3c (release)). name: the user's decision, row M180 */
 	u32 m_unused : 15; /* release: was 17 bits (the ctor's halfword store at +2, 0x2beeb0 (release)) */
 
-	CPnt3D m_autoAimPoint; /* release: new member at +0x4 (12 bytes; every later member up to m_lasesnd_fin 12 bytes further): the auto-aim point CZSealBody::CheckDIShoot stores (0x2a7c44 .. 0x2a7c54 (release)) and DrawAutoReticle projects (0x3f0160 (release)). guess: the name */
+	CPnt3D m_auto_aim_point; /* release: new member at +0x4 (12 bytes; every later member up to m_lasesnd_fin 12 bytes further): the auto-aim point CZSealBody::CheckDIShoot stores (0x2a7c44 .. 0x2a7c54 (release)) and DrawAutoReticle projects (0x3f0160 (release)). name: the user's decision, row M181 */
 	f32 m_retposx;
 	f32 m_retposy;
 	f32 m_retoffsetx;
@@ -553,8 +553,8 @@ public:
 	CSnd* m_clicksnd;
 	CSnd* m_lasesnd_start; /* DWARF names */
 	CSnd* m_lasesnd_fin;
-	CSndInstance* m_lasesnd_start_inst; /* release: new member at +0x884; the player's lasing loop: TickLaserDesignator starts m_lasesnd_start into it while the designator holds a target (0x2b83c0 (release)) and stops and releases it when the target is lost (0x2b8224 (release)); HandleFireWeapon stops it when no target is found (0x2b782c (release)); the ctor clears it (0x2bee94 (release)). guess: the name */
-	CSndInstance* m_lasesnd_fin_inst; /* release: new member at +0x888; m_lasesnd_fin played once for the player when the designator finds no target (HandleFireWeapon 0x2b780c (release)); stopped when a target is held (TickLaserDesignator 0x2b83dc) or the trigger goes up (WillFireWeapon 0x2b8cb8 (release)); the ctor clears it (0x2bee9c (release)). guess: the name */
+	CSndInstance* m_lasesnd_start_inst; /* release: new member at +0x884; the player's lasing loop: TickLaserDesignator starts m_lasesnd_start into it while the designator holds a target (0x2b83c0 (release)) and stops and releases it when the target is lost (0x2b8224 (release)); HandleFireWeapon stops it when no target is found (0x2b782c (release)); the ctor clears it (0x2bee94 (release)). name: the user's decision, row M182 */
+	CSndInstance* m_lasesnd_fin_inst; /* release: new member at +0x888; m_lasesnd_fin played once for the player when the designator finds no target (HandleFireWeapon 0x2b780c (release)); stopped when a target is held (TickLaserDesignator 0x2b83dc) or the trigger goes up (WillFireWeapon 0x2b8cb8 (release)); the ctor clears it (0x2bee9c (release)). name: the user's decision, row M183 */
 
 	f32 m_pickupRequestWait; /* release: +0x878 -> +0x88c (the ctor 0x2bed94 (release)); CZKit is 2192 bytes (was 2172) */
 	/* @socom-skeleton decl 5CZKit */
