@@ -1034,10 +1034,7 @@ void CSealCtrlAi::FollowTick(float dT)
 
 	if ((u32)m_followMode != mode)
 	{
-		static const char* const names[10] = {
-			"INIT", "PLAN", "FOLLOW", "WAIT", "HIDE", "HIDE PLAN", "HIDE WAIT", "HIDE FOLLOW", "COVERING", "AVOID"
-		};
-		Debug("New follow mode: %s\n", mode < 10 ? names[mode] : "UNKNOWN");
+		/* the Debug line and its mode names gone (the release has no CSealCtrlAi::Debug) */
 		SOCOM_PORT_TRACE("FOLLOW: %s mode %d -> %d err %d goal (%d,%d) me (%d,%d)%s", seal->m_node->m_name, (int)m_followMode, (int)mode,
 			(int)sqrtf(m_followError), (int)goalLoc.x, (int)(u16)goalLoc.y, (int)myLoc.x, (int)(u16)myLoc.y, trailLoc ? " trail" : "");
 	}
@@ -1050,7 +1047,7 @@ void CSealCtrlAi::FollowTick(float dT)
 	m_followMode = mode;
 
 	if (wait)
-		CreepTick(dT);
+		CreepTick(dT, true);
 	else if (follow)
 		PathFollowTick(dT);
 	else

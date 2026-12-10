@@ -746,9 +746,8 @@ void CSealCtrlAi::SensorPreTick(float dT)
 			{
 				/* 0x2b2460: me->CanUseCQB(seal) decides: yes pushes STATE_CQB with the
 				 * victim (+0x28 of the state, m_setup), no logs the failure. ELF: the state
-				 * is not NULL-tested */
-				Debug("[%s] within CQB Range!\n", seal->m_node->m_name);
-
+				 * is not NULL-tested (the release has no CSealCtrlAi::Debug: the two lines
+				 * gone) */
 				if (me->CanUseCQB(seal))
 				{
 					if (PushAiState(STATE_CQB, true))
@@ -764,8 +763,6 @@ void CSealCtrlAi::SensorPreTick(float dT)
 						cqb->m_setup = 1;
 					}
 				}
-				else
-					Debug("CanUseCQB( %s) failed!\n", seal->m_node->m_name);
 			}
 		}
 		else
@@ -1111,7 +1108,6 @@ void CSealCtrlAi::OnSetTargetVisible(CTarget &target, bool visible, zdb::DiInter
 
 			if (cur != NULL && cur->m_isAlive)
 			{
-				Debug("Lost sight of %s,  setting up POI\n", e->m_node->m_name);
 				f32 duration = 1.0f + 3.0f * ((f32)rand() * 4.656613e-10f);
 				SetAiEvent(CAiEvent::AIE_POINT, duration, e->GetPosW());
 				m_target.OnSetVisible(false);
@@ -1348,7 +1344,6 @@ void CSealCtrlAi::EnemyCallout(const CTarget *target, CEntity *listener)
 	if (ent == NULL)
 		return;
 
-	Output("EnemyCallout() -- sighted [%s]\n", ent->m_node->m_name);
 	u32 team = m_entity->m_team;
 	bool fresh = (team & ent->m_UnitsSeenBy) == 0;
 

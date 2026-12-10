@@ -129,6 +129,35 @@ stage4-zSeal-b.md:139-141; stage4-zSeal-c.md:167; stage4-zSeal-d.md:122, 127-128
 m_trigger); stage4-Apps-FTS-game.md:51 (menu state 5 unchanged), 64, 144, 180, 216; stage4-Apps-FTS-hud.md:85, 154;
 stage4-Apps-FTS-state.md:68, 154; stage4-zAI.md:222, 224.
 
+## Corrected after part F1's check (2026-12-10)
+
+Rechecked by the second agent `socom-release-stage4-check-k39` on 2026-12-10: both sites read the release's bit now (CSealCtrlAi +0x598 bit 2, the target's `m_visible`), eight entries of the list below spot-checked: part E matches the release. Its first check had read both instructions but taken the member names on trust, because the AI controller's layout was not written then.
+
+Part E was written before CSealCtrlAi's release layout was known (part F1, commit 7f7eb848).
+The checker k41 found two sites that tested the wrong bit of the AI's target, both read in the
+listing:
+
+- `CSealUnit::PrivateNotify` 0x2e9418 (release): `lbu 1432(s2)` bit 2 is CSealCtrlAi +0x598 bit
+  2, `m_target.m_target.m_visible` (CTarget +0x24), not CAiTarget's `m_targeted`. The logic,
+  unchanged otherwise: take the called target when the own one is not valid, or not in sight
+  and unseen for more than 3 s. Effect: with the old test an AI kept a target it saw but had
+  not marked targeted, and dropped one it had targeted but lost from sight for 3 s.
+- `CSealUnit::IsTargetSeenByOther` 0x2e0cbc (release): the same bit; another member now counts
+  only while its target is in sight (was: while targeted).
+
+The other reads and writes of CSealCtrlAi members in the five files, against the release's
+offsets (all agree): +0x260 m_master_head (OnCommand 0x28d768); +0x280 bit 6 m_nobindanimset
+(PerformProximityActions 0x2904cc, CTPlay::Tick 0x2c939c, CTMacro::Tick 0x2cc280); +0x280 bit 0
+m_debug (CTDebug::Tick 0x2cf404); +0x280 bit 1 m_navyseal (GetMyPointOutAnimStart 0x2e1254,
+GetMyPointOutTurnDir 0x2e14c0, CanUseAction 0x2e6c40); +0x281 bits 0 / 1 m_sleeping /
+m_snoozing (TickVictims 0x290c98; CTParam 0x2ca514); +0x281 bits 3 / 4 / 7 m_weapon_ready /
+m_do_corpse / m_deep_sleeper (CTParam 0x2ca040 .. 0x2ca928); +0x284 m_handle
+(GetUnitLeaderHandle 0x2e44e8); +0x285 m_stance (CTParam 0x2ca65c); +0x574 m_target's entity
+(CTState 0x2c72f0, CTFireWeapon 0x2ce694, CTComm 0x2cf690, IsTargetSeenByOther 0x2e0ca0);
++0x5dc m_aiParams (CTParam 0x2c9f20); +0x618 / +0x61c m_courage value / goal (CTParam 0x2ca244,
+0x2c9f8c); +0x658 m_ai_trigger (CTFireMode::Begin 0x2cea40); +0x670 m_sprayTimer (CTParam
+0x2ca98c); CSealCtrl +0x171 bit 6 m_has_respawned through the AI (CTSetMode 0x2c8ce8).
+
 ## Checks
 
 - `python tools/release/srcmarks.py --check gamez/zSeal`: 1319 at the start, 907 at the end

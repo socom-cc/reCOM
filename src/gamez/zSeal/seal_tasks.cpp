@@ -804,8 +804,8 @@ _zanim_cmd_hdr* CTFireMode::Parse(_zrdr* reader)
 	task->m_hint.m_range = 0.0f;
 	task->m_hint.m_use_index = 0;
 	/* the release (0x2cec64 .. 0x2cec74 (release)): also clears bits 14-31 of the hint's first
-	 * word, a field CAiWepHint gains in the release (the record is calloc'd, so already 0; the
-	 * class is the seal_ai.cpp part's to extend) */
+	 * word, the member CAiWepHint gains in the release (zseal.h, part F2) */
+	task->m_hint.m_unk_14 = 0;
 	s32 weapon;
 
 	if (zrdr_findint(reader, "weapon", &weapon, 1))
@@ -3037,7 +3037,7 @@ void CTSound::End(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__7CTSoundFP14_zanim_cmd_hdrPf */
-/* release 0x2c7d20: deviating; a dead speaker is silent; an AI speaker's "event" posts a sound event (PostSoundEvent waits for seal_ai.cpp); an unnamed broadcast plays without a speaker; CSnd's m_type at the release's offset */
+/* release 0x2c7d20: deviating; a dead speaker is silent; an AI speaker's "event" posts a sound event (PostSoundEvent(250, 0.5)); an unnamed broadcast plays without a speaker; CSnd's m_type at the release's offset */
 bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b64b0: once, one of the task's sounds (picked at random from the names after the
@@ -3078,8 +3078,7 @@ bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 		/* the release (0x2c7eac .. 0x2c8090 (release)): a dead seal says nothing; an AI speaker
 		 * with an "event" posts a sound event (CSealCtrlAi::PostSoundEvent(250, 0.5), 0x267f60
-		 * (release), name: the user's decision, row 109; the seal_ai.cpp part's, not written
-		 * yet: the call waits); without a (live) seal and without an entity name a broadcast
+		 * (release), name: the user's decision, row 109; seal_ai.cpp part F2); without a (live) seal and without an entity name a broadcast
 		 * sound plays anyway (owner id 0) */
 		if (seal != NULL && seal->m_isAlive)
 		{
@@ -3106,9 +3105,7 @@ bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 						task->m_instance = snd->PlaySound3D(seal->GetPosW(), 1.0f, 0, NULL, seal->m_id);
 
 					if (speaker != NULL && task->m_event != 0)
-					{
-						/* speaker->PostSoundEvent(250.0f, 0.5f): waits (above) */
-					}
+						speaker->PostSoundEvent(250.0f, 0.5f);
 				}
 			}
 		}
@@ -3248,7 +3245,7 @@ _zanim_cmd_hdr* CTStance::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Begin__8CTStanceFP14_zanim_cmd_hdr */
-/* release 0x2c7820: deviating; the peek through CSealCtrlAi::SetStanceTimer (infinite, forced; waits for seal_ai.cpp) */
+/* release 0x2c7820: deviating; the peek through CSealCtrlAi::SetStanceTimer (infinite, forced) */
 void CTStance::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2b5f70: the stance and the peek are set, the delay starts */
@@ -3261,15 +3258,14 @@ void CTStance::Begin(_zanim_cmd_hdr* header)
 
 	ai->SetStance((SEAL_STANCE)(s8)task->m_stance);
 	/* the release (0x2c78a4 (release)): CSealCtrlAi::SetStanceTimer(CAiTimer::infinite, peek,
-	 * true) (0x269ed0 (release), name: the user's decision, row 110; the seal_ai.cpp part's,
-	 * not written yet: the call waits; meanwhile the peek is set as the prototype did) */
-	seal->m_desiredPeek = (SEAL_PEEK)(s8)task->m_peek;
+	 * true) (0x269ed0 (release), name: the user's decision, row 110; seal_ai.cpp part F2) */
+	ai->SetStanceTimer(CAiTimer::infinite, (SEAL_PEEK)(s8)task->m_peek, true);
 	task->m_timer = task->m_delay;
 
 }
 
 /* @socom-skeleton body End__8CTStanceFP14_zanim_cmd_hdr */
-/* release 0x2c7760: deviating; the held peek ends through CSealCtrlAi::SetStanceTimer(0, 2, true) (waits for seal_ai.cpp) */
+/* release 0x2c7760: deviating; the held peek ends through CSealCtrlAi::SetStanceTimer(0, 2, true) */
 void CTStance::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2b5eb0: a peek held for a while ends */
@@ -3278,10 +3274,9 @@ void CTStance::End(_zanim_cmd_hdr* header)
 	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
 
 	/* the release (0x2c7800 (release)): CSealCtrlAi::SetStanceTimer(0, 2, true) (0x269ed0
-	 * (release), the seal_ai.cpp part's, not written yet: the call waits; meanwhile the peek
-	 * ends as the prototype did) */
+	 * (release), seal_ai.cpp part F2) */
 	if (ai != NULL && task->m_delay != 0.0f && task->m_peek != 2)
-		seal->m_desiredPeek = (SEAL_PEEK)2;
+		ai->SetStanceTimer(0.0f, (SEAL_PEEK)2, true);
 
 }
 

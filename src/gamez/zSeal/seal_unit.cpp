@@ -663,8 +663,9 @@ void CSealUnit::PrivateNotify(CZSealBody *sender, UNIT_MESSAGE message, void *da
 				if (ai != NULL)
 				{
 					/* the release (0x2e93f0 .. 0x2e9490 (release)): the called target is taken
-					 * when the AI's own target is not valid, or valid but not targeted and out
-					 * of sight for more than 3 s. CAiTarget::IsTargetValid (0x300940 (release),
+					 * when the AI's own target is not valid, or valid but not in sight (its
+					 * CTarget's m_visible, CSealCtrlAi +0x598 bit 2, 0x2e9418 (release)) and
+					 * unseen for more than 3 s. CAiTarget::IsTargetValid (0x300940 (release),
 					 * the ai_target.cpp part's) is not written yet: the target entity's alive
 					 * flag stands in */
 					CEntity *own = ai->m_target.m_target.m_ent;
@@ -673,7 +674,7 @@ void CSealUnit::PrivateNotify(CZSealBody *sender, UNIT_MESSAGE message, void *da
 
 					if (!valid)
 						take = true;
-					else if (ai->m_target.m_targeted)
+					else if (ai->m_target.m_target.m_visible)
 						take = false;
 					else
 						take = !(ai->m_target.GetTimeSinceLastSighting() <= 3.0f);
@@ -2862,7 +2863,8 @@ bool CSealUnit::IsTargetSeenByOther(CEntity *self, CEntity *target)
 	/* 0x2e0c10 (release) (seal_sensors' 0x2c1c10, 0x2c2a30 (release)): another member than
 	 * self whose AI targets the entity, the target valid (CAiTarget::IsTargetValid 0x300940
 	 * (release), the ai_target.cpp part's, not written yet: the target entity's alive flag
-	 * stands in) and targeted (m_targeted) */
+	 * stands in) and in sight (its CTarget's m_visible, CSealCtrlAi +0x598 bit 2, 0x2e0cbc
+	 * (release)) */
 	for (std::list<CZSealBody *>::iterator i = m_seals.begin(); i != m_seals.end(); ++i)
 	{
 		CZSealBody *seal = *i;
@@ -2877,7 +2879,7 @@ bool CSealUnit::IsTargetSeenByOther(CEntity *self, CEntity *target)
 
 		CEntity *ent = ai->m_target.m_target.m_ent;
 
-		if (ent != NULL && ent->m_isAlive && ai->m_target.m_targeted)
+		if (ent != NULL && ent->m_isAlive && ai->m_target.m_target.m_visible)
 			return true;
 	}
 

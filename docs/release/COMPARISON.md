@@ -353,7 +353,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 516 rows.
+deviating). 517 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -873,6 +873,7 @@ deviating). 516 rows.
 | 0x2e0a80 | new | CSealUnit member; callers AllowCommand 0x2ea558, 0x2ea56c and itself; same gap | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_unit.cpp |
 | 0x2e0c10 | new | CSealUnit member (m_seals at this+64); callers seal_sensors 0x2c1c10, 0x2c2a30; same gap | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_unit.cpp |
 | 0x28f120 | new | between seal_command's last 0x28ed80 and seal_ctrl's lowest 0x28f140: either seal_ctrl.cpp's last or seal_command.cpp's first function; callers only zFTS 0x1f8f1c.., 0x1f923c..; not decidable | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_ctrl.cpp, owner-guess |
+| 0x2735b0 | 0x2694f0 | right: CSealCtrl::Dump; both vtables point to it at +0x68; CSealCtrlAi no longer overrides (0x269430 removed) | socom-release-stage4-check-k41 | 2026-12-10 | src/gamez/zSeal/seal_ai.cpp |
 
 ## Unsure pairs
 

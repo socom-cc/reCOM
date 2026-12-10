@@ -4167,7 +4167,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x272750	3440	deviating	0x268880	2968	Tick__11CSealCtrlAiFf	authored	-	src/gamez/zSeal/seal_ai.cpp	0.122	0.147	0.607	+472	vtable-slot	-	-
 0x2734c0	224	exact	0x267e20	224	ContainsPoint__7CAiConeCFPC6CPnt3DPC6CPnt3DPC6CPnt3D	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	moved	-
 0x2735a0	8	exact	0x269420	8	CanScan__8CAiStateCFv	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact-position	-	-
-0x2735b0	188	deviating	0x2694f0	224	Dump__9CSealCtrlFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.718	0.854	0.913	-36	vtable-slot	-	-
+0x2735b0	188	deviating	0x2694f0	224	Dump__9CSealCtrlFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.718	0.854	0.913	-36	settled	-	-
 0x273670	380	deviating	0x2695d0	272	PlayAnim__11CSealCtrlAiF8AnimType10SEAL_STATE	authored	-	src/gamez/zSeal/seal_ai.cpp	0.528	0.528	0.798	+108	call-deviating	-	-
 0x2737f0	68	deviating	0x2696e0	280	PlayAnim__11CSealCtrlAiFPCc10SEAL_STATE	authored	-	src/gamez/zSeal/seal_ai.cpp	0.115	0.207	0.391	-212	settled	-	-
 0x273840	80	exact	0x269800	80	AnimIsPlaying__11CSealCtrlAiF8AnimType	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-

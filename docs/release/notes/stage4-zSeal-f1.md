@@ -8,7 +8,7 @@ Part F1 of gamez/zSeal: the first third of `src/gamez/zSeal/seal_ai.cpp` by rele
 CAiSGrenade and CAiSDeploy, SetReturnVelocity and the grenade callbacks), 2026-12-05. Every row
 of the range is written.
 
-Second agent:
+Second agent: `socom-release-stage4-check-k41`, 2026-12-10: no fault in the code of any function read in full (the grenade, pursue, deploy and animate ticks, FindDeployLoc, OnSeeCorpse, the action state, the fire parameters, the stuck record); CSealCtrlAi's layout by 847 `this` accesses at 129 offsets, against the port compiler's, and the state classes' sizes from their allocations; corrected and rechecked: a Dump override the release no longer has, a missing jump-table mark, the look-around flag's setters, a folded sum the release makes at run time; five statics re-paired: matches the release. Open for the data lane: the map classes `__vt__11CSealCtrlAi` exact although its word +0x68 now names CSealCtrl::Dump (the override 0x269430 is removed); the header says so in a plain comment until the tool classes the row deviating.
 
 Method: part E's helpers copied to `build/release/stage4-w40` (`dr.py` folded diffs, `ls.py`,
 `rng.py` (accesses by displacement and address-of over the AI functions), `fw.py` (the masks on a
@@ -23,7 +23,7 @@ of +0x280 and +0x3f0 in all functions, the allocation (`li a0,1680`). Ghidra not
 | prototype | release | member | evidence |
 |---|---|---|---|
 | +0x240 .. +0x288 | same | m_holdCover .. m_stance_delay | ctor; the pairs |
-| +0x280 bits 13-31 (`m_unused : 19`) | bit 13 `m_do_lookaround`, bit 14 `m_unknown_14`, bit 15 `m_deep_sleeper`, `m_unused : 16` | ctor clears 13 and 15 alone (`and -33`, `and -129` on +0x281, 0x275794, 0x27580c) and bits 16-31 (`sh zero,642`); LookAroundTick runs only while 13 is set (0x2604b0); bit 14: no access anywhere |
+| +0x280 bits 13-31 (`m_unused : 19`) | bit 13 `m_do_lookaround`, bit 14 `m_unknown_14`, bit 15 `m_deep_sleeper`, `m_unused : 16` | ctor clears 13 and 15 alone (`and -33`, `and -129` on +0x281, 0x275794, 0x27580c) and bits 16-31 (`sh zero,642`); InitAiBrain sets 13 (0x274be4 .. 0x274bf0) and clears 15 (0x274b10); CAiSBreach::OnSignal 0x2ec8f0 clears 13 on signal 0 (0x2ec97c) and sets it on signal 1 (0x2eca0c); LookAroundTick runs only while 13 is set (0x2604b0); bit 14: no access anywhere (corrected by part F2 after F1's checker) |
 | - | +0x28c (112) | `AI_LOOKAROUND m_lookaround` (new type: cell, range 15, threshold 7, index, counts[2][8], cells[8]) | ctor 0x27537c .. 0x2753ec; LookAroundTick `addiu s5,s0,652` |
 | - | +0x2fc (44) | `CAiStuck m_stuck` (new type: start, value, level, frame, mode, cell, other seal, flag, point) | Update / Reset 0x260070 / 0x260410; ctor 0x2753f0 .. 0x275414; CheckStuck; seal.cpp's three calls |
 | - | +0x328 (12) | `u8 m_unk_328[12]` | no access in any function that reaches a CSealCtrlAi |
@@ -37,7 +37,15 @@ of +0x280 and +0x3f0 in all functions, the allocation (`li a0,1680`). Ghidra not
 | - | +0x3f0 | `u32 m_ladder_flags` (masks, lw / sw only: 1, 2, 4, 8 / 0x10, 0x20, 0x80, 0x80000, 0x100000) | PathFollowTick 0x26d9fc, LadderClimbTick, SetAiMode 0x2708c8 .., ctor `and 0xffff0000` |
 | +0x33c .. +0x5cc | +0x3f4 .. +0x684 (+0xb8) | m_task_anim .. m_awareTimer | ctor, every pair (offs.py) |
 
-The vtable `__vt__11CSealCtrlAi` is an exact pair (168 bytes); nothing changed there.
+The vtable `__vt__11CSealCtrlAi` (0x4722d0 / 0x489c30 (release), 168 bytes) pairs, but CSealCtrlAi
+no longer overrides `Dump`: word 26 (+0x68) is `CSealCtrl::Dump` 0x2735b0 (release), as in
+`__vt__9CSealCtrl` (the prototype's `CSealCtrlAi::Dump` 0x269430 is a removed row). Part F2 removed
+the override (declaration in zseal.h, definition in seal_ai.cpp with the removed mark under its
+fence) and marked the vtable (found by F1's checker).
+
+For later parts: seven state-class vtables are deviating with no mark and need an owner
+(CAiSRescued, CAiState (seal_airesponse), Pursue, Animate, Grenade, Deploy, Action); see part F2's
+note for those it marked.
 
 ### Other types
 
@@ -153,8 +161,10 @@ AI_LOOK: not renumbered. Release uses seen in this third: 5 = the prototype's FR
 9 (UpdateThrowFireParams), -1. Not enough to place 0, 1, 2, 6 (CORPSE and TARGET of the
 prototype are 4 and 7 there); casts kept.
 
-Doubts: who sets m_do_lookaround (bit 13 of +0x280) and what `m_unk_328[12]` is: neither is
-touched by these rows. CAiSGrenade +0x40 .. +0x4b and the reader of m_return_set unknown.
+Doubts: what `m_unk_328[12]` is: not touched by these rows. m_do_lookaround (bit 13) is set by
+InitAiBrain and by CAiSBreach::OnSignal (signal 1): until InitAiBrain is written (last third)
+nothing in the port sets the bit, so LookAroundTick never turns the look; seal_aistate.cpp's
+CAiSBreach::OnSignal follows. CAiSGrenade +0x40 .. +0x4b and the reader of m_return_set unknown.
 FindDeployLoc's member-vs-static form is a guess.
 
 ## Touched outside the range and file
@@ -184,7 +194,7 @@ FindDeployLoc's member-vs-static form is a guess.
 - `_look_ahead` 0x26f210 reads MAP_LINEWALK_STRUCT m_dir; LookAhead 0x26f020 (row 112) is needed
   by CAiSAction::Tick (waiting comment there).
 - InitAiBrain 0x274aec sets, GetDefaultRouteType 0x26978c clears m_ai_no_wallstop; InitAiBrain
-  clears bits 13 / 15 too.
+  clears bit 15 and sets bit 13 too.
 - PostSoundEvent 0x267f60, SetStanceTimer 0x269ed0, PlayAiSound's bool, CAiWepHint bits 14-31:
   the second third. `aiDeployList` 0x468fd0 (now {121, 122, 123, 126, 171, 173, 175, 152}) is
   not written here.

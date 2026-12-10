@@ -111,7 +111,7 @@ static void ev_take(CSealCtrlAi *ai, const CAiEvent *ev, f32 duration, const CPn
  * NULL when refused */
 static CAiSEvent *ev_push(CSealCtrlAi *ai, const CAiEvent *ev, s8 type)
 {
-	if (!ai->PushAiState(STATE_EVENT, true))
+	if (!ai->PushAiState(STATE_EVENT, 0)) /* the release's flags 0 (HandleEvent's pushes, zSeal part G: the prototype's unique `true`) */
 		return NULL;
 
 	CAiState *top = ai->GetAiState();
@@ -124,6 +124,7 @@ static CAiSEvent *ev_push(CSealCtrlAi *ai, const CAiEvent *ev, s8 type)
 }
 
 /* @socom-skeleton stub SetAiEvent__11CSealCtrlAiFQ28CAiEvent5EVENTfPC6CPnt3D */
+/* release 0x2f33c0: deviating; source unchanged; the controller's last event at +0x538 (release) */
 void CSealCtrlAi::SetAiEvent(CAiEvent::EVENT event, float duration, const CPnt3D *pos)
 {
 	/* 0x2deff0: the AI's own event (what it looks at, EventTick) */
@@ -448,7 +449,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			if (t != NULL)
 				t->m_hostile = 1;
 
-			if (PushAiState(STATE_EVENT, true))
+			if (PushAiState(STATE_EVENT, 0)) /* flags 0 (the prototype's unique `true`) */
 			{
 				CAiState *top = GetAiState();
 				CAiSEvent *st = top->m_state == STATE_EVENT ? static_cast<CAiSEvent *>(top) : NULL;
@@ -528,32 +529,10 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		/* a body: a team mate's may be investigated (STATE_CORPSE) by an enemy AI that is not
 		 * holding cover, has no sniper rifle and does not guard a region; always aware and
 		 * looking there for 1-2 s */
-		Debug("CORPSE! (%d:%d)\n", (int)ev->m_id, (int)type);
-
-		if (friendly)
-		{
-			CEntity *cur = m_target.m_target.m_ent;
-
-			if (!(cur != NULL && cur->m_isAlive) && owner != NULL && !m_navyseal && m_do_corpse)
-			{
-				AI_AWARE aware = GetAiAware();
-
-				if ((u8)aware < 4)
-				{
-					bool skip = m_holdCover != 0 || HasSniperRifle() || (!m_navyseal && InGuardRegion());
-
-					if (!skip && PushAiState(STATE_CORPSE, true))
-					{
-						CAiState *top = GetAiState();
-						CAiSCorpse *st = top->m_state == STATE_CORPSE ? static_cast<CAiSCorpse *>(top) : NULL;
-						st->SetCorpse(owner);
-						st->m_substate = (u8)aware < 3 ? 0 : 3;
-						st->m_setup = 1;
-					}
-				}
-			}
-		}
-
+		/* the release (0x2f26f0 .. 0x2f27a8 (release); zSeal part G, this case only: the rest of
+		 * HandleEvent is not worked yet): the corpse block is CSealCtrlAi::OnSeeCorpse
+		 * 0x2608c0 (release), which tests the team and pushes an EVENT; CAiSCorpse is gone */
+		OnSeeCorpse(owner);
 		SetAiAware((AI_AWARE)2, NULL);
 		ev_take(this, ev, 1.0f + 1.0f * ev_rand01(), NULL);
 		return true;
@@ -664,7 +643,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			{
 				SetTarget(t);
 
-				if (PushAiState(STATE_PURSUE, true))
+				if (PushAiState(STATE_PURSUE, 0)) /* flags 0 (the prototype's unique `true`) */
 				{
 					Output("%s HELP ATTACK: pursue pushed!\n", m_navyseal ? "SEAL" : "TERRORIST");
 					CAiState *top = GetAiState();

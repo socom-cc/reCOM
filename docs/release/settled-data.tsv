@@ -359,3 +359,10 @@ removed	0x475ce4	init$2692	wrong: guard; 0x48d938 new	socom-release-stage4-check
 0x48de20	0x476068	_stack	right: 1 byte (empty CStack): __sinit 0x4846a8, 0x4846bc / 0x46cff8, 0x46d00c; the release's AccumulateWorldBounds 0x2b1a6c	socom-release-stage4-check-k38	2026-12-05	-
 0x520cb0	0x5086c0	@2362	right: 12 bytes; __sinit's only use (0x4846b4 / 0x46d004)	socom-release-stage4-check-k38	2026-12-05	-
 removed	0x452ec0	@3676	wrong: text 'CMD_VOTE_ON' absent from the release (GetCommandName's entry 33 names CMD_RADIO_CHANNEL_ONOFF); 0x46a2a0 is @3675 'CMD_TAUNT7'	socom-release-stage4-check-k39	2026-12-05	-
+0x48dc00	0x475edc	tb_timeToParent$4684	wrong (removed + new): one static of CAiSGrenade::Tick, 0.21 -> 0.26; guard init$4685 0x48dc04/0x475ee0 already paired; set 0x262d7c/0x25b2c4, read 0x263f40, 0x263fac/0x25c5a4; 4 bytes	socom-release-stage4-check-k41	2026-12-10	-
+0x48dbd8	0x475ecc	vScale$4631	wrong (removed + new): the same static of SetReturnVelocity, 80.0 both (0x264680/0x25c8cc); unread in the release; 4 bytes	socom-release-stage4-check-k41	2026-12-10	-
+0x48dbdc	0x475ed0	init$4632	wrong (removed + new): its guard; 1 byte	socom-release-stage4-check-k41	2026-12-10	-
+0x48dbe0	0x475ed4	hScale$4634	wrong (removed + new): the same static, 150.0 both (0x264698/0x25c8e4); 4 bytes	socom-release-stage4-check-k41	2026-12-10	-
+0x48dbe4	0x475ed8	init$4635	wrong (removed + new): its guard; 1 byte	socom-release-stage4-check-k41	2026-12-10	-
+0x489c30	0x4722d0	__vt__11CSealCtrlAi	wrong (exact): word 26 (+0x68) is CSealCtrl::Dump 0x2735b0 (also __vt__9CSealCtrl+0x68) where the prototype has CSealCtrlAi::Dump 0x269430 (removed); 41 other words pair; 168 bytes	socom-release-stage4-check-k41	2026-12-10	-
+0x4690f0	0x451210	@5234	right: CAiSRescued::Tick's jump table, 7 cases in the same order	socom-release-stage4-check-k41	2026-12-10	-

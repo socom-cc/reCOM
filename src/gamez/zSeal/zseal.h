@@ -1922,7 +1922,7 @@ public:
 	virtual void PerformReticleActions();
 	virtual void PerformProximityActions();
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, void *, bool);
-	virtual void CreepTick(float);
+	virtual void CreepTick(float, bool move); /* release: the second argument (0x26cd00 (release)): the goal position is moved to only when it is set (false: turn only) */
 	virtual unsigned char SlideTick(float);
 	virtual void NotifyTargetDown(CZSealBody *);
 	virtual void UpdateViewCone();
@@ -2054,6 +2054,21 @@ enum AI_LADDER_STATE : unsigned char
 	AIL_CLIMBDN = 3
 };
 
+/* The release's bits of CSealCtrlAi::m_ladder_flags (+0x3f0 (release)), from LadderClimbTick
+ * 0x26f5f0, PathFollowTick 0x26d9b4 .. 0x26da04 and SetAiMode 0x2708c8 .. 0x270ab8 (release).
+ * guess: the names */
+enum AI_LADDER_FLAGS : u32
+{
+	AILF_WAIT = 0x1,                /* PathFollowTick: wait until nobody is on the ladder or the seal holds it (given up after 15 s) */
+	AILF_APPROACH = 0x2,            /* set the goal before the ladder */
+	AILF_MOVETO = 0x4,              /* creep there until a climb anim runs */
+	AILF_CLIMBUP = 0x8,             /* PathFollowTick: the next cell lies above the seal */
+	AILF_CLIMBDN = 0x10,            /* the next cell lies below (or a climb anim without a plan) */
+	AILF_STEPOFF = 0x20,            /* walk off the ladder's end */
+	AILF_SAVED_COLLIDE = 0x80000,   /* m_do_aimap_collide when ladder mode was entered (restored on leaving it) */
+	AILF_PASS_POINT = 0x100000      /* leaving ladder mode into path mode passes the path point */
+};
+
 /* A new type of the release: the record of CSealCtrlAi +0x28c (release) (112 bytes, +0x28c .. +0x2fc):
  * LookAroundTick 0x260430 (release) counts the map cells visible in the eight directions from
  * the seal's cell whenever it changes and turns the look toward a neighbouring direction whose
@@ -2113,6 +2128,12 @@ public:
 	void Reset(); /* 0x260410 (release) */
 };
 
+/* The release's new free functions of seal_ai.cpp (the body's target list) and the look-ahead
+ * record of CSealCtrlAi::LookAhead (defined in seal_ai.cpp) */
+struct PATH_LOOKAHEAD;
+CZSealBody *FindSealAtLoc(CZSealBody *body, const CAiMapLoc *loc); /* release 0x26eb20, new; guess: the name (sheet 2 row 343) */
+CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask); /* release 0x26ecb0, new; guess: the name (sheet 2 row 344) */
+
 class CSealCtrlAi : public CSealCtrl
 {
 public:
@@ -2144,7 +2165,7 @@ public:
 	u32 m_nosnooze : 1; /* bit 10 (0x1fd4a8) */
 	u32 m_weapon_ready : 1;
 	u32 m_do_corpse : 1;
-	u32 m_do_lookaround : 1; /* release: new member; bit 13 (+0x281 bit 5), one bit: the ctor and InitAiBrain clear it (0x275794, 0x274be4 (release)); LookAroundTick runs only while it is set (0x2604b0 (release)); no setter seen in the release. guess: the name */
+	u32 m_do_lookaround : 1; /* release: new member; bit 13 (+0x281 bit 5), one bit: the ctor clears it (0x275794 (release)), InitAiBrain sets it (0x274be4 .. 0x274bf0 (release)), CAiSBreach::OnSignal clears it on signal 0 and sets it on signal 1 (0x2ec97c, 0x2eca0c (release)); LookAroundTick runs only while it is set (0x2604b0 (release)). guess: the name */
 	u32 m_unknown_14 : 1; /* release: new member; bit 14: no access seen (it places m_deep_sleeper) */
 	u32 m_deep_sleeper : 1; /* release: new member; bit 15 (+0x281 bit 7): ai::PARAM "deepsleeper" (14) sets and compares it (CTParam::Tick 0x2ca0cc, 0x2ca6e0 (release)). guess: the name */
 	u32 m_unused : 16;
@@ -2164,6 +2185,7 @@ public:
 	AI_FIREPARAMS m_fire_params; /* +0x29c; +0x344 (release: moved, +0xa8; 100 bytes, was 96) */
 	AI_REACTION m_reaction; /* +0x2fc; +0x3a8 (release: moved, +0xac) */
 	u8 m_mode; /* +0x30c AI_MODE; +0x3b8 (release: moved, +0xac; SetAiMode 0x2706ac (release)) */
+	s8 m_last_mode; /* release: new member; +0x3b9 (release), in the prototype's padding after m_mode: the mode before the last change (SetAiMode 0x270ac4 (release)); LadderClimbTick returns to it and sets it to AIM_IDLE (0x26f79c, 0x26f7b0 (release)); read at 0x2f9f30 (release, seal_airesponse.cpp). Found by part F2, not in F1's layout. guess: the name */
 	f32 m_modeTimer;
 	f32 m_idleTimer;
 	CPnt3D m_lastPos; /* +0x318; +0x3c4 (release) */
@@ -2175,7 +2197,7 @@ public:
 	 * SetAiMode 0x2708c8 .. 0x270aa8, InitAiBrain 0x274a38 / 0x274a4c, ctor 0x2759d8 / 0x2759e8
 	 * (release)) */
 	CAiMap::action* m_ladder_action; /* release: new member; +0x3ec (release): the ladder's cell action (AiMaps.GetCellAction, PathFollowTick 0x26da04); LadderClimbTick takes the ladder by its index (bits 4-19 of its word +4, GetLadderByIndex 0x26f6ac (release)); the ctor and InitAiBrain clear it. guess: the name */
-	u32 m_ladder_flags; /* release: new member; +0x3f0 (release), used with masks (lw / sw, never a bit field): bit 0 climbing, 0x8 / 0x10 down / up (PathFollowTick from the cell's altitude), 0x2 / 0x4 / 0x20 / 0x80 the climb's steps, 0x80000 (from the controller's +0x171 bit 7), 0x100000 (SetAiMode); the ctor clears the low 16 bits (and 0xffff0000, 0x2759dc (release)). guess: the name; the later part of seal_ai.cpp names the bits */
+	u32 m_ladder_flags; /* release: new member; +0x3f0 (release), used with masks (lw / sw, never a bit field): the AI_LADDER_FLAGS below (part F2: 0x1 wait, 0x2 / 0x4 / 0x20 the climb's steps, 0x8 / 0x10 up / down (PathFollowTick: 8 when the next cell lies above the seal), 0x80000 the saved m_do_aimap_collide (CSealCtrl +0x171 bit 7), 0x100000 pass the path point on leaving ladder mode); the ctor clears the low 16 bits (and 0xffff0000, 0x2759dc (release)). guess: the name */
 	CZAnim* m_task_anim[6]; /* +0x33c; +0x3f4 (release: moved, +0xb8, as every member to the end); port: element type unproven (24 bytes cleared by the ctor) */
 	CZAnim* m_task_handle[6]; /* +0x354; port: element type unproven */
 	CAiPath m_path; /* +0x36c; +0x424 (release) */
@@ -2223,7 +2245,8 @@ public:
 	virtual void PostMortemPreTick(float);
 	virtual void OnDeath();
 	virtual void SetThrottle(unsigned int, float);
-	virtual void PlayAiSound(CHARACTER_SOUND, bool event = false); /* release: the second argument (CSealCtrl's virtual, part E); this override's use of it (an AI event at the seal, 0x268094 .. 0x2680f4 (release)) is seal_ai.cpp's to write */
+	virtual void PlayAiSound(CHARACTER_SOUND, bool event = false); /* release: the second argument (CSealCtrl's virtual, part E); set, this override posts a voice event at the seal (0x268094 .. 0x2680f4 (release), part F2) */
+	CAiEvent *PostSoundEvent(f32 radius, f32 duration); /* release 0x267f60, new: a voice event at the seal (the duration argument is not read: 0.5) */
 	virtual bool AllowCommand(CZSealBody *, FT_COMMAND, void *); /* port: an override returns its base's type */
 	virtual bool IsPlayer() const { return false; } /* port: base CSealCtrl::IsPlayer returns bool (DWARF fund_type 3); ELF 0x26c850: move v0,zero */
 	virtual bool IsAi() const { return true; } /* ELF 0x26c860: li v0,1 */
@@ -2239,7 +2262,7 @@ public:
 	virtual void OnMissionStart();
 	virtual void OnMissionEnd();
 	virtual void OnStateChange(SEAL_STATE, SEAL_STATE);
-	virtual void Dump();
+	/* the release has no Dump override (0x269430 removed): word 26 (+0x68) of __vt__11CSealCtrlAi (0x489c30 (release)) is CSealCtrl::Dump 0x2735b0 (release) */
 	virtual unsigned int GetAiNetState() const;
 	virtual void PerturbAimVector(CPnt3D *);
 	virtual void OnActionButton();
@@ -2247,12 +2270,13 @@ public:
 	virtual void PerformReticleActions();
 	virtual void PerformProximityActions();
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, void *, bool);
-	virtual void CreepTick(float);
+	virtual void CreepTick(float, bool move); /* release: the second argument (0x26d1a0 (release)): move to the goal position, after a look-ahead (false: turn only) */
 	virtual unsigned char SlideTick(float);
 	virtual void NotifyTargetDown(CZSealBody *);
 	virtual void UpdateViewCone();
 	virtual void OnSetTargetVisible(CTarget &, bool, zdb::DiIntersect *);
 	virtual void SetTarget(CTarget *);
+	void SetTargetEntity(CEntity *); /* release 0x26c890, new: the entity's target-list entry becomes the target. guess: the name (sheet 2 row 342 proposes the overload SetTarget(CEntity *); as an overload every SetTarget(NULL) of the source would be ambiguous) */
 	virtual bool GetJumpFlag() const { return false; } /* ELF 0x26c840: move v0,zero; bool unproven */
 	static void AcquireDatabaseHandles();
 	static void ReleaseDatabaseHandles();
@@ -2272,11 +2296,14 @@ public:
 	void SetSnoozing(bool);
 	void SetSleeping(bool);
 	void SetAiMode(AI_MODE);
-	bool LadderClimbTick(float); /* 0x266320: 1 while climbing (PathFollowTick waits) */
+	void UpdateThrottle(float dT); /* release 0x2704c0, new: the throttles ramp toward their goals (PreTick's, split out) */
+	void LadderClimbTick(float); /* 0x266320: 1 while climbing (PathFollowTick waited); release 0x26f5f0: AI mode 7's tick (PreTick), no answer */
 	void PathFollowTick(float);
+	bool LookAhead(float dist, const CAiMapLoc *loc, PATH_LOOKAHEAD *look); /* release 0x26f020, new: true when the line to loc is clear (seal_ai.cpp) */
+	CZSealBody *FindEnemyNear(float radius, const CPnt3D *pt); /* release 0x26ee30, new; guess: the name (sheet 2 row 345) */
 	void AllStop(bool);
 	void IdleTick(float);
-	void SetDebug(bool);
+	/* SetDebug: removed in the release (no caller); Debug and Output removed too, but kept while calls in part G's files remain (seal_ai.cpp's removed marks list them) */
 	void Debug(const char *, ...);
 	void Output(const char *, ...);
 	bool SetValve(SEAL_VALVE, unsigned int); /* bool: 0x264050 returns whether the value changed */
@@ -2284,11 +2311,13 @@ public:
 	unsigned char CanAttack(CEntity *);
 	void SetSprayTimer(float);
 	unsigned char AttackTick(float, bool);
+	bool CanEngageTarget(); /* release 0x26bc70, new */
 	unsigned char FireWhenReady(AI_FIREPARAMS &, float);
 	void ChooseWeapon(CAiWepHint &);
 	bool GetDuckStance(CZSealBody *, SEAL_STANCE &) const; /* 0x261d20: whether to duck (stance set) */
 	unsigned char SetStance(SEAL_STANCE);
 	unsigned char SetStanceDelayed(SEAL_STANCE, float);
+	void SetStanceTimer(f32 time, SEAL_PEEK peek, bool force); /* release 0x269ed0, new */
 	unsigned char DoSetStance(SEAL_STANCE);
 	void SetupAnimations();
 	bool GetRouteComplete() const; /* 0x2615e0: no points left and no plan running */
@@ -2298,7 +2327,6 @@ public:
 	float GetDefaultRouteBias();
 	bool SetRoute(const CAiMapLoc &); /* 0x261090 returns 0/1 */
 	bool SetRoute(const CAiMapLoc *, int); /* 0x260eb0 returns 0/1 */
-	void SetRouteType(CAiPath::PATH_TYPE, float);
 	void SetRouteSearchLimit(unsigned int);
 	CValve * GetValve(SEAL_VALVE) const; /* 0x260e30 */
 	unsigned char SetHoldFire(bool);
@@ -2338,11 +2366,15 @@ public:
 	void FollowTick(float);
 	CAiState * GetAiState(); /* 0x2dbd70: the top of the stack, else the shared CAiSUnknown */
 	CAiState * GetAiState() const; /* 0x2dbd20 */
-	CAiState * FindAiState(AI_STATE) const; /* 0x2dbc30: the stacked state of that type or NULL */
+	CAiState * FindAiState(AI_STATE) const; /* 0x2dbc30: the stacked state of that type or NULL; the release 0x2ef5f0 returns whether one is stacked (state mask) */
+	bool HasFlags(AI_STATE, u32) const; /* release 0x2ef4f0, new (zSeal part G) */
+	CAiState * GetPrevState(); /* release 0x2ef9c0, new (zSeal part G) */
+	static u32 GetStateMask(AI_STATE); /* release 0x2eebd0, new (zSeal part G) */
+	static bool DeleteIfAvoidState(CAiState *); /* release 0x2ee9e0, new (zSeal part G) */
 	void ClearAiState(bool);
-	bool CanPushAiState(AI_STATE); /* 0x2db7c0 returns 0/1 */
+	bool CanPushAiState(AI_STATE, u32 flags = 0); /* 0x2db7c0 returns 0/1; release 0x2ef610: a flags word (bit 0 the same type as the top allowed, bit 1 the stack's mask not asked); port: the default 0 is what every release caller of it passes */
 	bool SetAiState(AI_STATE); /* 0x2db580 returns 0/1 */
-	bool PushAiState(AI_STATE, bool); /* 0x2db390 returns 0/1 */
+	bool PushAiState(AI_STATE, u32 flags); /* 0x2db390 returns 0/1; release 0x2ef150: the second argument is CanPushAiState's flags word (the prototype's bool refused a duplicate top) */
 	void PopAiState();
 	bool PopToAiState(AI_STATE); /* 0x2dafa0: whether that state is on top afterwards */
 	AI_STATE PopAiState(AI_STATE); /* 0x2dadf0 returns the top state's type afterwards */
@@ -2695,18 +2727,11 @@ public:
 };
 /* @socom-skeleton end 8CAiDodge */
 /* @socom-skeleton decl 10CAiSCorpse */
-class CAiSCorpse : public CAiState
-{
-public:
-	/* STATE_CORPSE, 56 bytes (CAiState::Create 0x2dc3a8); layout from SetCorpse 0x2e6e20 and
-	 * Tick 0x2e6c30, names invented. m_substate: 0 route, 1 walk, 2 look, 3 end */
-	CPnt3D m_pos;  /* +0x28 the body's position */
-	u32 m_corpse;  /* +0x34 the body's entity id (CEntity::invalidId: none) */
-	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
-	virtual ~CAiSCorpse() {}
-	void SetCorpse(CEntity *);
-};
+/* The release has no CAiSCorpse (zSeal part G): Create 0x2efef0 (release) makes a plain CAiState
+ * for STATE_CORPSE, its Tick, SetCorpse, OnSignal, destructor (0x2e6c30, 0x2e6e20, 0x2e6e80,
+ * 0x2e9440) and table (0x472900) are gone; HandleEvent calls CSealCtrlAi::OnSeeCorpse instead.
+ * The prototype's class: STATE_CORPSE, 56 bytes, m_pos +0x28 (the body's position), m_corpse
+ * +0x34 (its entity id) */
 /* @socom-skeleton end 10CAiSCorpse */
 /* @socom-skeleton decl 10CAiSPickup */
 class CAiSPickup : public CAiState
@@ -2758,14 +2783,17 @@ public:
 	/* port: no DWARF members; 8 bytes, layout from ChooseWeapon 0x261eb0, AttackTick's hint
 	 * (0x262d50) and CTFireMode::Parse 0x2bd3a0. Each 2-bit preference: 1 prefers (0.2 off
 	 * the score without), 2 avoids (1 off with), 3 requires (1 off without) */
-	u8 m_quiet : 2; /* +0x00 bits 0-1: a quiet weapon (sound radius under 100) */
-	u8 m_quiet_again : 2; /* bits 2-3: non-zero applies m_quiet's penalty once more, without testing the weapon */
-	u8 m_auto : 2; /* bits 4-5: full auto (m_maxfiremode >= 3) */
-	u8 m_burst : 2; /* bits 6-7: burst (m_maxfiremode >= 2) */
-	u8 m_use_accuracy : 1; /* +0x01 bit 0: score by the accuracy at m_range (else 0: nothing is chosen) */
-	u8 m_use_index : 1; /* bit 1: take kit item m_index */
-	u8 m_index : 4; /* bits 2-5 */
-	u8 m_unused : 2;
+	/* In the release the bit fields are one 32-bit word (u32, was u8: the same bits 0-13) and
+	 * bits 14-31 are a new member (AttackTick 0x26b068 .. 0x26b0e0, CTFireMode::Parse 0x2cec64
+	 * (release) clear it: an `and 0x3fff` on the word) */
+	u32 m_quiet : 2; /* +0x00 bits 0-1: a quiet weapon (sound radius under 100) */
+	u32 m_quiet_again : 2; /* bits 2-3: non-zero applies m_quiet's penalty once more, without testing the weapon */
+	u32 m_auto : 2; /* bits 4-5: full auto (m_maxfiremode >= 3) */
+	u32 m_burst : 2; /* bits 6-7: burst (m_maxfiremode >= 2) */
+	u32 m_use_accuracy : 1; /* +0x01 bit 0: score by the accuracy at m_range (release: else 1, and the best starts at -1 with it) */
+	u32 m_use_index : 1; /* bit 1: take kit item m_index */
+	u32 m_index : 4; /* bits 2-5 */
+	u32 m_unk_14 : 18; /* release: new member; bits 14-31 (was m_unused : 2 and padding): only cleared (AttackTick 0x26b0e0, CTFireMode::Parse 0x2cec74 (release)); no reader seen in the release. guess: the name */
 	f32 m_range; /* +0x04 */
 	static float GetWeaponEffectiveRange(CZWeapon *);
 	static float GetWeaponAccuracy(CZWeapon *, float, bool);
