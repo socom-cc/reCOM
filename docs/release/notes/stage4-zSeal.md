@@ -87,7 +87,7 @@ CNodeEx's release table (zNode; marked in seal_ex.cpp).
 
 | class | change | evidence |
 |---|---|---|
-| CCompassAnchor (hud.h, 24 -> 44 bytes) | `m_setup` bit 20 (new), `m_unused` 12 -> 10; `s32 m_curPoint` +0x18, `s32 m_lastPoint` +0x1c, `std::vector<CPnt3D> m_points` +0x20 (all new, guesses) | CreateAnchor's new(44) and stores (0x2527f8..), DeleteAnchor destroys the vector, GetCurrentPoint / AddPoint |
+| CCompassAnchor (hud.h, 24 -> 44 bytes) | `m_setup` bit 20 (new), `m_unused` 12 -> 10; `s32 m_cur_color` +0x18, `s32 m_last_color` +0x1c, `std::vector<CPnt3D> m_colors` +0x20 (all new; names: the user's decisions, rows M11 .. M14: the list holds the anchor's own icon colours, which MapCompass::Tick passes to SetColor) | CreateAnchor's new(44) and stores (0x2527f8..), DeleteAnchor destroys the vector, GetCurrentColor / AddColor |
 | CZKit (seal_kit.cpp's) | `ClearSniperKick()` declared (0x2b3a80) | DecrZoomState |
 | CSealCtrl (seal_control.cpp's) | `f32 m_pitchStick` after m_aimYaw (+0x13c (release)); `m_no_aimap_collide` bit 16 of the flag word (+0x172 bit 0) | Tick 0x25ba14; PostComputeNextPosition 0x255670; ThrottlesPreTick stores the stick (0x2926a8) |
 | CSealStats | GetPointsEarned removed; Rescue, Bomb, Pack | rows 78 .. 80 |
@@ -152,7 +152,7 @@ SetVertical, Animate. Compiler only: collideCylinders (sqrt.s, div.s), Character
 |---|---|---|---|
 | 0x251770 | CZSealBody::DeleteHostageAnchor | guess (sheet 2 row 454) | seal.cpp, last |
 | 0x2517a0 | CZSealBody::CreateHostageAnchor(int type, const char *) | guess (sheet 2 row 223) | seal.cpp, before it |
-| 0x252a10, 0x252aa0 | CCompassAnchor::GetCurrentPoint, AddPoint | guesses (rows 331, 332) | seal.cpp, before Open |
+| 0x252a10, 0x252aa0 | CCompassAnchor::GetCurrentColor, AddColor | guesses (rows 331, 332) | seal.cpp, before Open |
 | 0x253070, 0x2530e0, 0x2532f0 | CSealStats::Rescue, Bomb, Pack | the user's decisions, rows 78 .. 80 | seal.cpp |
 | 0x253700 | ExecuteAction_PickupBuddy | row 81 | seal.cpp |
 | 0x254020 | AnnounceKill | row 82 | seal.cpp |
@@ -269,7 +269,7 @@ nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZ
 | stage4-Apps-FTS-hud-b.md:176 | distOff / retLen removed rows | seal_env.cpp | for part seal_env.cpp |
 | stage4-Apps-FTS-hud.md:51 | CZKit::IsZoomed | seal_kit.cpp | for part seal_kit.cpp |
 | stage4-Apps-FTS-hud.md:53 | CHUD::On / Off, the kit flag | seal_kit.cpp | for part seal_kit.cpp |
-| stage4-Apps-FTS-hud.md:81 | MapCompass::Tick: 0x252a10 | seal.cpp | part done: anchor layout and GetCurrentPoint exist; the HUD call can now be written |
+| stage4-Apps-FTS-hud.md:81 | MapCompass::Tick: 0x252a10 | seal.cpp | part done: anchor layout and GetCurrentColor exist; the HUD call can now be written |
 | stage4-Apps-FTS-hud.md:85 | CSealCtrl::ClearPadButtons | seal_control.cpp | for part seal_control.cpp |
 | stage4-Apps-FTS-hud.md:153 | the kit flag; ClearPadButtons; 0x252a10 | seal.cpp, seal_kit.cpp | part done (anchor); the rest seal_control / seal_kit |
 | stage4-Apps-FTS-hud.md:154 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp |

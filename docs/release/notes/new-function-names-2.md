@@ -242,8 +242,8 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 331 | 0x252a10 | member | `CCompassAnchor` | `GetCurrentPoint` | (this, CPnt3D* out): with a current point index (+0x18, not -1) copies that point of the vector at +0x28 out, notes the index in +0x1c and returns true; false without one | zSeal-f.md proposed it; caller MapCompass::Tick | medium |
-|  | 332 | 0x252aa0 | member | `CCompassAnchor` | `AddPoint` | (this, const CPnt3D&): returns the index of an equal point in the CPnt3D vector at +0x20, else appends it (vector insert) and returns the new last index | zSeal-f.md proposed it; caller CZSealBody::CreateHostageAnchor (row 223) four times | medium |
+| `GetCurrentColor` | 331 | 0x252a10 | member | `CCompassAnchor` | `GetCurrentPoint` | (this, CPnt3D* out): with a current point index (+0x18, not -1) copies that point of the vector at +0x28 out, notes the index in +0x1c and returns true; false without one | zSeal-f.md proposed it; caller MapCompass::Tick | medium |
+| `AddColor` | 332 | 0x252aa0 | member | `CCompassAnchor` | `AddPoint` | (this, const CPnt3D&): returns the index of an equal point in the CPnt3D vector at +0x20, else appends it (vector insert) and returns the new last index | zSeal-f.md proposed it; caller CZSealBody::CreateHostageAnchor (row 223) four times | medium |
 
 ## src/gamez/zSeal/seal_ai.cpp
 

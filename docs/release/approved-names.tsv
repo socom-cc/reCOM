@@ -240,3 +240,5 @@ row	release	class	name	decision	date	note
 53	0x20de70	CPad	GetButtonState	accepted	2026-12-03	companion sheet (best guess, medium); the user: "Everything looks good in the document."
 54	0x20de80	CCtrlrConfigs	ReadButtonSlot	accepted	2026-12-03	companion sheet (best guess, low); the user: "Everything looks good in the document."
 55	0x20de90	CCtrlrConfigs	GetButtonSlot	accepted	2026-12-03	companion sheet (best guess, low); the user: "Everything looks good in the document."
+331	0x252a10	CCompassAnchor	GetCurrentColor	user's name	2026-12-10	second sheet; sheet proposal GetCurrentPoint
+332	0x252aa0	CCompassAnchor	AddColor	user's name	2026-12-10	second sheet; sheet proposal AddPoint

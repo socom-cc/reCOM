@@ -2117,10 +2117,10 @@ void CZSealBody::PostTick(float dT)
 
 		if (m_hostage_anchor->m_type == 4)
 		{
-			s32 point = GetFollowState();
+			s32 state = GetFollowState();
 
-			if (point >= 0 && (u32)point < m_hostage_anchor->m_points.size())
-				m_hostage_anchor->m_curPoint = point;
+			if (state >= 0 && (u32)state < m_hostage_anchor->m_colors.size())
+				m_hostage_anchor->m_cur_color = state;
 		}
 	}
 
@@ -4442,35 +4442,36 @@ void CZSealBody::ActionCommand(unsigned int command)
 	m_action_command = command;
 }
 
-/* release 0x252aa0: new; guess: the name (sheet 2 row 332) */
-int CCompassAnchor::AddPoint(const CPnt3D &point)
+/* release 0x252aa0: new; name: the user's decision, row 332 */
+int CCompassAnchor::AddColor(const CPnt3D &color)
 {
-	/* the index of an equal point already listed, else the point appended and its index
-	 * (CZSealBody::CreateHostageAnchor's four route points) */
-	u32 count = m_points.size();
+	/* the index of an equal color already listed, else the color appended and its index
+	 * (CZSealBody::CreateHostageAnchor's four colours) */
+	u32 count = m_colors.size();
 
 	for (u32 i = 0; i < count; i++)
 	{
-		if (point.x == m_points[i].x && point.y == m_points[i].y && point.z == m_points[i].z)
+		if (color.x == m_colors[i].x && color.y == m_colors[i].y && color.z == m_colors[i].z)
 			return i;
 	}
 
-	m_points.insert(m_points.end(), point);
-	return m_points.size() - 1;
+	m_colors.insert(m_colors.end(), color);
+	return m_colors.size() - 1;
 }
 
-/* release 0x252a10: new; guess: the name (sheet 2 row 331) */
-bool CCompassAnchor::GetCurrentPoint(CPnt3D *out)
+/* release 0x252a10: new; name: the user's decision, row 331 */
+bool CCompassAnchor::GetCurrentColor(CPnt3D *out)
 {
-	/* MapCompass::Tick: with a current point (not -1) that point is copied out, noted as the
+	/* MapCompass::Tick, which passes the result to the icon's SetColor (0x3ebaec .. 0x3ebb08
+	 * (release)): with a current colour (not -1) that colour is copied out, noted as the
 	 * last one returned, and true returned */
-	if (m_curPoint == -1)
+	if (m_cur_color == -1)
 		return false;
 
-	if (m_curPoint != m_lastPoint)
-		m_lastPoint = m_curPoint;
+	if (m_cur_color != m_last_color)
+		m_last_color = m_cur_color;
 
-	*out = m_points[m_curPoint];
+	*out = m_colors[m_cur_color];
 	return true;
 }
 
@@ -4510,8 +4511,8 @@ CCompassAnchor * CCompass::CreateAnchor(const CPnt3D &pos, const char *name)
 	anchor->m_posW = CPnt3D::zero;
 	anchor->m_name = NULL;
 	anchor->m_aiMapLoc = NULL;
-	anchor->m_curPoint = -1;
-	anchor->m_lastPoint = -1;
+	anchor->m_cur_color = -1;
+	anchor->m_last_color = -1;
 	anchor->m_posW = pos;
 
 	if (anchor->m_name != NULL)
@@ -4558,7 +4559,7 @@ void CCompass::DeleteAnchor(CCompassAnchor *anchor)
 		_free(anchor->m_name, "seal.cpp", 5676); /* prototype 4901 */
 
 	anchor->m_name = NULL;
-	delete anchor; /* the release's delete destroys m_points first (0x2527a0 (release)) */
+	delete anchor; /* the release's delete destroys m_colors first (0x2527a0 (release)) */
 }
 
 /* @socom-skeleton stub CompassAnchor_MPBomb__10CZSealBodyFP14CCompassAnchor */
@@ -5016,7 +5017,8 @@ void CZSealBody::TickHeartbeat()
 CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 {
 	/* the seal's compass anchor of the given type, made once (NULL when it has one): type 4
-	 * an escortee ("ESCORTEE") at the seal with four route points, switched off (icon and
+	 * an escortee ("ESCORTEE") at the seal with four colours (its compass icon's, picked by the
+	 * follow state in PostTick), switched off (icon and
 	 * arrow) outside a network game the first time; 8 "ABLE" and 9 "BRAVO" at the origin;
 	 * other types none. A name replaces the anchor's; the type is stored and the anchor kept
 	 * in m_hostage_anchor (+0xde0 (release)). Replaces CompassAnchor_Hostage (removed). */
@@ -5036,23 +5038,23 @@ CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 	else if (type == 4)
 	{
 		anchor = CCompass::CreateAnchor(m_posW, "ESCORTEE");
-		CPnt3D point;
-		point.x = 62.0f;
-		point.y = 49.0f;
-		point.z = 36.0f;
-		anchor->AddPoint(point);
-		point.x = 80.0f;
-		point.y = 42.0f;
-		point.z = 30.0f;
-		anchor->AddPoint(point);
-		point.x = 30.0f;
-		point.y = 42.0f;
-		point.z = 80.0f;
-		anchor->AddPoint(point);
-		point.x = 30.0f;
-		point.y = 76.0f;
-		point.z = 80.0f;
-		anchor->AddPoint(point);
+		CPnt3D color;
+		color.x = 62.0f;
+		color.y = 49.0f;
+		color.z = 36.0f;
+		anchor->AddColor(color);
+		color.x = 80.0f;
+		color.y = 42.0f;
+		color.z = 30.0f;
+		anchor->AddColor(color);
+		color.x = 30.0f;
+		color.y = 42.0f;
+		color.z = 80.0f;
+		anchor->AddColor(color);
+		color.x = 30.0f;
+		color.y = 76.0f;
+		color.z = 80.0f;
+		anchor->AddColor(color);
 
 		if (!theNetwork.m_bNetwork)
 		{
