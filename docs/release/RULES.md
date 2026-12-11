@@ -476,7 +476,13 @@ python tools/release/datapair.py --out build/release/<scratch>   # the same file
   a withhold reason) is the checker's input, in the spirit of `settled-pairs.tsv`. A row with an
   address or `removed` decides the pair above every other tier (evidence `settled`); evidence that still
   disagrees is listed as a contradiction, not hidden. A row with `-` decides nothing and only carries
-  its withhold reason. `--no-settled` ignores the file (to measure the tool alone).
+  its withhold reason. `--no-settled` ignores the file (to measure the tool alone). Two more optional
+  columns follow the withhold reason. `owner` names the source file that owns the object; it outranks
+  the annotation and the referrers, and a row with `-` may carry it alone. `size` is the byte count of
+  a `new` object. A `new` row always gives the map a row at its release address (flag `settled`),
+  referenced by code or not; the addresses inside its size belong to it, and it bounds the object
+  before it as a paired object does. A `new` address that the map pairs with a prototype object is
+  refused: settle that object too.
 - **Objects**: the prototype's OBJECT and NOTYPE symbols outside the map's functions, aliases at one
   address grouped (the largest size kept; VU microcode labels dropped), plus an anonymous object at
   every address the prototype's code reaches that no symbol holds. An address inside an object pairs
@@ -857,7 +863,8 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
 - **Guards**, each with its reason: the pair (exact, or deviating with only `settled`,
   `size-unconfirmed`, `content-changed`, `section-changed`, `pointer-changed`,
   `constant-as-address`, `unrelocated-word`, `identical-copy`, `ref-by-new`; any other flag, a map
-  withhold, conflicting rows withhold; `single-aligned` alone, where the pairing does not decide
+  withhold, conflicting rows withhold; `contradicted` beside `settled` does not: a checker decided
+  the pair, and the flag only says a weaker witness still disagrees; `single-aligned` alone, where the pairing does not decide
   the type, under rule A, a `code` entry whose class the release's own registration names, or rule
   B, a `dwarf` entry with at least one release access, every access fitting the type in width,
   opcode class and bit mask; the plate says which rule); the name resolution above and what the write adds to the
@@ -909,6 +916,18 @@ python tools/release/globaltypes.py --discard-unsaved build/release/globaltypes/
   layout holds (below).
 - **Also in the plan**: the same layout check over the types the globals step laid
   (`existing_types`), as findings for stage 4; nothing is changed for them.
+- **The step's own stale types** (`stale_types`, plan schema 3): every release address whose latest
+  type row of this step (`data-type-dwarf`, `-code`, `-source`, `data-type`) was laid for a pair
+  the data map no longer gives there (another prototype object, or no committed pair). A newer
+  row of this step for the current pair that names the laid type settles it. Each item gives the
+  laid type, the recorded pair, the current pair and the type the step derives for it now (the
+  laid item set aside). Same type, the live item as recorded and a plate of the globals step or of
+  this step only: the apply rewrites the type line of the plate for the current pair (no type
+  write; it stops before if the live item changed), recorded as `data-type-comment` with the
+  current pair, so the address is no longer stale after `--confirm-saved`. Anything else is listed
+  with its reason and needs review: the bridge client has no write that turns a data item back
+  into undefined bytes (`apply_data_type` with `clear_existing` true clears only to lay another
+  type), so the step does not remove a type.
 - **Apply**: the coordinator only, after a second agent reviewed the plan: the dry run first, then
   `--yes`. The guards of the other steps (open programs, recorded SHA-256, idle analysis, plan digest,
   data map, function map and layouts file, no unsaved rows, release program only, never a save) and

@@ -9335,7 +9335,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e7a0	4	0x47688c	4	g_pSkbLib__21@unnamed@st_menu_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/state/st_menu.cpp
 0x48e7a4	4..12	0x476890	4	animfile__21@unnamed@st_menu_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/state/st_menu.cpp
 0x48e7ac	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/state/st_menu.cpp
-0x48e7b0	4..20	0x476894	4	turret_debug_mask	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zVehicle/veh_turret.cpp
+0x48e7b0	4	0x476894	4	turret_debug_mask	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zVehicle/veh_turret.cpp
+0x48e7b4	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zVehicle/veh_turret.cpp
 0x48e7b8	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zVehicle/veh_turret.cpp
 0x48e7bc	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zVehicle/veh_turret.cpp
 0x48e7c0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zVehicle/veh_turret.cpp

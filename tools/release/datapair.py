@@ -76,7 +76,7 @@ KINDS = ("settled", "operand-exact", "vtable", "named-table", "content", "pointe
 STRONG = frozenset(KINDS[:7])
 SETTLED = Path("docs/release/settled-data.tsv")
 SETTLED_COLUMNS = ("release", "prototype", "symbol", "basis", "checker", "date")
-SETTLED_OPTIONAL = ("withhold",)
+SETTLED_OPTIONAL = ("withhold", "owner", "size")
 # Measured on the checker's verdicts (docs/release/notes/data-pairing.md): radius 3/4/6 and window
 # 12/20/32/48 tried; 4 and 32 leave 10 of the 71 wrong pairs and demote 115 confirmed ones, 97 of them
 # single-aligned .bss pairs the checker could confirm only by position.
@@ -103,7 +103,9 @@ def read_settled(path: Path) -> list[dict]:
     Columns: release address, ``removed`` (the object has no release counterpart) or ``-`` (no
     decision: the row only carries a withhold reason); prototype address or ``new`` (a release address
     with no prototype counterpart); the prototype symbol (checked against the object's names); basis;
-    checker; date; optionally ``withhold``: why the apply step must not carry the pair.
+    checker; date; optionally ``withhold``: why the apply step must not carry the pair; ``owner``: the
+    source file that owns the object (it outranks the annotation and the referrers); ``size``: the
+    size in bytes of a ``new`` object.
     """
 
     if not path.is_file():
@@ -128,11 +130,21 @@ def read_settled(path: Path) -> list[dict]:
             raise SettledError("%s:%d: addresses are hex, or removed / - / new" % (path.name, number)) from None
         if not cells[3] or not cells[4]:
             raise SettledError("%s:%d: basis and checker are required" % (path.name, number))
-        withhold = cells[6] if len(cells) > 6 and cells[6] not in ("", "-") else ""
-        if release == "-" and not withhold:
-            raise SettledError("%s:%d: a row without a decision needs a withhold reason" % (path.name, number))
+        optional = {name: (cells[6 + k] if len(cells) > 6 + k and cells[6 + k] not in ("", "-") else "")
+                    for k, name in enumerate(SETTLED_OPTIONAL)}
+        withhold, owner = optional["withhold"], optional["owner"].replace("\\", "/")
+        if release == "-" and not withhold and not owner:
+            raise SettledError("%s:%d: a row without a decision needs a withhold reason or an owner"
+                               % (path.name, number))
+        if p_value is None and r_value is None:
+            raise SettledError("%s:%d: a new row needs its release address" % (path.name, number))
+        if optional["size"] and (p_value is not None or not optional["size"].isdigit() or not int(optional["size"])):
+            raise SettledError("%s:%d: size is a positive byte count, of a new row only" % (path.name, number))
+        if owner and (not owner.startswith("src/") or " " in owner):
+            raise SettledError("%s:%d: the owner is a file under src/" % (path.name, number))
         out.append({"release": r_value, "prototype": p_value, "symbol": cells[2], "basis": cells[3],
-                    "checker": cells[4], "date": cells[5], "decides": release != "-", "withhold": withhold})
+                    "checker": cells[4], "date": cells[5], "decides": release != "-", "withhold": withhold,
+                    "owner": owner, "size": int(optional["size"]) if optional["size"] else 0})
     return out
 CONTENT_STRONG = 8  # bytes: shorter unique content is tier 3, unless it is a C string
 
@@ -548,6 +560,7 @@ class DataPairing:
         self.constants: dict[int, set] = defaultdict(set)  # object -> witnesses without a relocation behind them
         self.unrelocated: set[int] = set()  # objects with an unrelocated address word that maps
         self.settled: dict[int, dict] = {}
+        self.settled_new: dict[int, dict] = {}  # release address -> a row that settles a new object there
         self.withheld: dict[int, str] = {}
         for row in settled or []:
             self.add_settled(row)
@@ -556,7 +569,8 @@ class DataPairing:
         """A checker's row: it decides the pair (or that there is none); a withhold reason travels with it."""
 
         if row["prototype"] is None:
-            return  # a release address settled as new: see release_only
+            self.settled_new[row["release"]] = row  # a release address settled as new: see release_only
+            return
         obj = self.index.by_address.get(row["prototype"])
         if obj is None:
             raise SettledError("settled-data: no prototype object at %#x" % row["prototype"])
@@ -564,6 +578,8 @@ class DataPairing:
             raise SettledError("settled-data: %#x is %s, not %s" % (obj.address, obj.name, row["symbol"]))
         if row["decides"]:
             self.settled[obj.address] = row
+        if row.get("owner"):
+            obj.owner, obj.owner_source = row["owner"], "settled"
         if row["withhold"]:
             self.withheld[obj.address] = row["withhold"]
 
@@ -1011,7 +1027,12 @@ def finish(pairing_: DataPairing) -> None:
     results = pairing_.results
     proto, release = pairing_.proto, pairing_.release
     paired = sorted((r.base, r.obj.address) for r in results.values() if r.base is not None and not r.conflict)
-    r_starts = [b for b, _ in paired]
+    for base, address in paired:
+        if base in pairing_.settled_new:
+            raise SettledError("settled-data: %#x is settled as new, but the map pairs it with %s (%#x): "
+                               "settle that object too" % (base, results[address].obj.name, address))
+    # a settled new object bounds the object before it, as a paired one does
+    r_starts = sorted([b for b, _ in paired] + list(pairing_.settled_new))
     objs = pairing_.index.objects
     position = {o.address: k for k, o in enumerate(objs)}
     for result in results.values():
@@ -1229,12 +1250,18 @@ def release_section(address: int, paired, results, exclude: int | None = None) -
 # -- release-only addresses and owners ---------------------------------------------------------
 
 def release_only(pairing_: DataPairing, fmap) -> tuple[list[dict], dict]:
-    """Release data addresses code references that no paired object covers."""
+    """Release data addresses code references that no paired object covers, and the settled new objects.
+
+    A settled ``new`` row always gives a row (flag ``settled``, its size and owner when the row has
+    them), referenced or not, whatever extent the tool gave a neighbour; the addresses inside its
+    size are covered by it."""
 
     results = pairing_.results
     release = pairing_.release
-    extents = sorted((r.base, r.base + max(r.obj.size, r.lower, 1)) for r in results.values()
-                     if r.base is not None and not r.conflict)
+    forced = pairing_.settled_new
+    extents = sorted([(r.base, r.base + max(r.obj.size, r.lower, 1)) for r in results.values()
+                      if r.base is not None and not r.conflict]
+                     + [(a, a + max(row.get("size", 0), 1)) for a, row in forced.items()])
     starts = [s for s, _ in extents]
     reach_end = []  # running maximum end, for nested extents
     top = 0
@@ -1254,20 +1281,25 @@ def release_only(pairing_: DataPairing, fmap) -> tuple[list[dict], dict]:
         for ref in release.refs(row["r"], row["r_size"]):
             if release.is_data(ref.address):
                 total.add(ref.address)
-                if not covered(ref.address):
+                if not covered(ref.address) or ref.address in forced:
                     referrers[ref.address].add(row["r"])
     stats = {"release referenced addresses": len(total),
              "covered by a paired object": sum(1 for a in total if covered(a))}
     paired = sorted((r.base, r.obj.address) for r in results.values() if r.base is not None and not r.conflict)
     rows = []
-    for address in sorted(referrers):
-        callers = sorted(referrers[address])
+    for address in sorted(set(referrers) | set(forced)):
+        callers = sorted(referrers.get(address, ()))
         classes = {pairing_.r_func[c]["class"] for c in callers}
         flags = ["ref-by-new"] if classes == {"new"} else []
         owners = Counter(pairing_.r_func[c]["owner"] for c in callers if pairing_.r_func[c]["owner"])
         owner = sorted(owners.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if owners else ""
+        size = 0
+        if address in forced:
+            flags.append("settled")
+            owner = forced[address].get("owner") or owner
+            size = forced[address].get("size", 0)
         rows.append({"release": address, "section": release_section(address, paired, results), "callers": callers,
-                     "flags": flags, "owner": owner})
+                     "flags": flags, "owner": owner, "size": size})
     return rows, stats
 
 
@@ -1302,7 +1334,8 @@ def tsv_rows(pairing_: DataPairing, new_rows: list[dict]) -> list[dict]:
             "withhold": "; ".join(result.withhold) or "-", "owner_file": obj.owner or "-"})
     for row in new_rows:
         rows.append({
-            "release_address": row["release"], "release_size": "-", "prototype_address": None, "prototype_size": "-",
+            "release_address": row["release"], "release_size": row.get("size") or "-", "prototype_address": None,
+            "prototype_size": "-",
             "prototype_symbol": "-", "prototype_section": "-", "release_section": row["section"], "class": "new",
             "evidence": "code:%d" % len(row["callers"]), "witnesses": len(row["callers"]),
             "flags": ",".join(row["flags"]) or "-", "withhold": "-", "owner_file": row["owner"] or "-"})
@@ -1342,6 +1375,9 @@ def run(root: Path, write: bool = True, out: Path | None = None, use_settled: bo
     owners = protofacts.data_annotations(root)
     objects = build_objects(proto_image, p_spans, owners)
     settled_rows = read_settled(root / SETTLED) if use_settled else []
+    for row in settled_rows:
+        if row["owner"] and not (root / row["owner"]).is_file():
+            raise SettledError("settled-data: the owner %s is no file of this tree" % row["owner"])
     data_pairing = DataPairing(proto, release, objects, fmap, key_check=key_check, demote_bytes=demote_bytes)
     envelopes, boundaries = proto_regions(proto_image)
 
@@ -1390,10 +1426,6 @@ def run(root: Path, write: bool = True, out: Path | None = None, use_settled: bo
                 result.flags.add("refs-unaligned")
     weak_order(data_pairing, refs_by)
     new_rows, coverage = release_only(data_pairing, fmap)
-    settled_new = {row["release"] for row in settled_rows if row["prototype"] is None}
-    for row in new_rows:
-        if row["release"] in settled_new:
-            row["flags"].append("settled")
     rows = tsv_rows(data_pairing, new_rows)
 
     import datareport

@@ -89,9 +89,9 @@ None (GetPosW's stage 2 "new" row was corrected to the deviating pair above).
 | - | 0x4768a0 / 0x4768a4 | `aimDotThreshold$2078` (0.95) and its guard (removed) | Tick's mark and its fence |
 | - | 0x4768a8 / 0x4768ac | `use_vel$2120` (1) and its guard (removed) | Fire's mark and its fence |
 | - | 0x4768b0 / 0x4768b4 | `_vel$localstatic3$is_moving` (900) and its guard (removed with the moving test) | AcquireTarget's mark |
-| 0x48e7b4 / 0x48e7b8 | - | Fire's new byte static (0, never read; guess: the old velocity switch, `use_vel`) and its guard; the data map counts 0x48e7b4 inside turret_debug_mask's bounded size | Fire's mark |
+| 0x48e7b4 / 0x48e7b8 | - | Fire's new byte static (0, never read; guess: the old velocity switch, `use_vel`) and its guard; 0x48e7b4 has its own map row since 2026-12-11 (a settled new row, 1 byte) | a new mark under the fence of `use_vel$2120`; the guard in Fire's mark |
 | 0x48e7bc / 0x48e7c0 | - | Rotate's new `always_aimed` (1) and its guard (guess: the name) | Rotate's mark and its definition |
-| 0x48e7b0 | 0x476894 | `turret_debug_mask`: size only | none needed |
+| 0x48e7b0 | 0x476894 | `turret_debug_mask`: an exact pair of 4 bytes since the new row at 0x48e7b4 bounds it (was size only) | none needed |
 | 0x48e7c4 / 0x48e7c8 | 0x4768b8 / 0x4768bc | `target_delta` (exact) and its guard (`unsure`, order only: the same guard) | none |
 
 Absolute offsets in the port: the port's `CEntity` is 456 bytes (the executables' is 272) and

@@ -1,4 +1,4 @@
-release	prototype	symbol	basis	checker	date	withhold
+release	prototype	symbol	basis	checker	date	withhold	owner	size
 removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListSavedGames dropped it	socom-release-data-check-k1	2026-11-27	-
 0x4663d8	0x44e5b8	@2438	wrong by the literal rule: 'BREACH' is at this address (UISTR_ACT_BREACH points here); the exact function now uses 'ACT_BREACH'	socom-release-data-check-k1	2026-11-27	-
 0x4697f0	0x451db8	@11431	wrong: string text; the paired release function references the same text here	socom-release-data-check-k1	2026-11-27	-
@@ -395,3 +395,4 @@ removed	0x475600	init$localstatic4$next__7CAiPathFv	wrong: guard of dummy$locals
 0x48c9f4	0x474f4c	underfire_threshold__2ai	same object: 1.5, Tick's under-fire compare, its only read (0x269284; 0x273314 (release))	socom-release-stage4-check-k50	2026-12-10	-
 0x48da24	0x475d98	navyseal_ignore$2780	same object (map: unsure): UpdateEventMask's SEAL mask, stored under init$2781 (0x48da28 / 0x475d9c) and read at the SEAL branch (0x26a688 / 0x26a72c; 0x274724 / 0x274748 (release)); its MakeMaskEx arguments changed (run-time value)	socom-release-stage4-check-k50	2026-12-10	-
 0x48da08	0x475d84	_dTI	size 4: PreTick's store (0x2712e0 (release)); 0x48da0c is UpdateEventMask's new start mask (sw 0x274630, lw 0x274730), guarded by 0x48da10	socom-release-stage4-check-k50	2026-12-10	-
+0x48e7b4	new	-	a new 1-byte function static of CTurret::Fire: sb zero at 0x397768 (release) behind the guard 0x48e7b8 (lb 0x397758, sb 0x39776c (release)); no other access; the map counted it inside turret_debug_mask (0x48e7b0)	coordinator	2026-12-11	-	src/gamez/zVehicle/veh_turret.cpp	1

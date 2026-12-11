@@ -62,6 +62,12 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
     object of its name.
 
   A mark that names such a row is still accepted;
+- a removed data-map row whose object has a definition fence in its owner file has no definition of
+  the object after that fence, up to the next fence (``type [Class::]name [dims] [= ...];``; an
+  ``extern`` declaration is none): the mark alone does not remove it. A definition that stands under
+  a ``new`` mark there is the release's new object of that name, which the map could not pair with
+  the prototype's (a note). A literal (``@N``), a compiler's object (``init$N``, ``__...``) and a
+  row without a fence have no such check;
 - a mark sits under the fence of the row it names, except a data row of the module whose symbol has
   no definition fence in ``src/``, at the base nor now (an object of an assembly source): its mark
   (the row's class; a deviating or new one naming the release address, a removed one the prototype
@@ -195,6 +201,27 @@ def strip_code(text: str) -> str:
             out.append(c)
             i += 1
     return "".join(out)
+
+
+_NO_DECLARATION = r"(?![ \t]*(?:extern|typedef|return|delete|throw|case|goto|else|if|while|do|new|using|friend)\b)"
+
+
+def data_name(symbol: str) -> str | None:
+    """The source name of a data symbol (``name``, ``name$123``, ``name__5Class``,
+    ``name$localstatic3$fn__...``); None for a literal or an object the compiler made."""
+    if not re.match(r"[A-Za-z_]", symbol or "") or symbol.startswith("__"):
+        return None
+    name = re.split(r"\$|__", symbol, maxsplit=1)[0]
+    return None if not name or name == "init" else name
+
+
+def object_definition(code: str, name: str) -> int | None:
+    """Offset in ``code`` (comments and strings stripped) of a definition of the object ``name``:
+    ``type [Class::]name [dims] [= ... | (...)];``. None when there is none."""
+    pattern = re.compile(r"^" + _NO_DECLARATION + r"[ \t]*[A-Za-z_][\w:<>, \t\*&]*?[ \t\*&](?:\w+::)*"
+                         + re.escape(name) + r"\s*(?:\[[^\]]*\]\s*)*(?:=[^;]*|\([^;{]*\))?;", re.M)
+    found = pattern.search(code)
+    return found.start() if found else None
 
 
 def source_files(root: Path, relative_dir: str) -> list[Path]:
@@ -959,6 +986,27 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             if where:
                 findings.append(f"{label}: provider data, but src/ defines an object of its name at {where}")
             continue
+        if row["class"] == "removed":
+            name = data_name(row["prototype_symbol"])
+            # a file static of one name in several files: only the row's owner file holds its fence
+            for rel, number in tree.fences.get(row["prototype_symbol"], []) if name else []:
+                if rel != row["owner_file"]:
+                    continue
+                lines = tree.lines(rel)
+                last_copy = tree.copies.get((rel, number), [number])[-1]
+                end = next((n for n in range(last_copy + 1, len(lines)) if FENCE.match(lines[n])), len(lines))
+                code = strip_code("\n".join(lines[last_copy + 1:end]))
+                at = object_definition(code, name)
+                if at is None:
+                    continue
+                defined = last_copy + 1 + code.count("\n", 0, at)
+                marks = [MARK.match(line) for line in lines[last_copy + 1:defined]]
+                if any(m and m.group(2) == "new" for m in marks):
+                    notes.append(f"{label}: removed; the definition after its fence is the release's new object "
+                                 f"of that name ({rel}:{defined + 1}, under a new mark)")
+                else:
+                    findings.append(f"{label}: removed, but a definition of {name} follows its fence "
+                                    f"({rel}:{defined + 1})")
         size_only = facts.size_only(row) if facts else None
         if size_only:
             counts["size-only"] += 1

@@ -43,8 +43,9 @@ release address holds no data item yet. Sources, in this order, each kept with i
 * nothing else: a global that only ``src/`` defines is counted as ``source only``.
 
 Guards, each with its reason in the plan: the pair (exact, or deviating with only the flags in
-``ALLOWED_FLAGS``; ``contradicted``, ``offset-changed`` and the other flags, unsure, withheld and
-settled-as-removed rows get nothing; ``single-aligned`` alone only by rule A, a ``code`` entry whose
+``ALLOWED_FLAGS``; ``contradicted`` (except beside ``settled``: a checker decided the pair),
+``offset-changed`` and the other flags, unsure, withheld and settled-as-removed rows get nothing;
+``single-aligned`` alone only by rule A, a ``code`` entry whose
 class the release's own registration names, or rule B, a ``dwarf`` entry with release accesses
 that all fit the type in width, opcode class and bit mask); never a placeholder type
 (``docs/release/ghidra-types.tsv``), an empty, a zero-length or an anonymous type, a two-dimensional
@@ -117,7 +118,8 @@ APPROVALS = Path("docs/release/clear-approved.tsv")
 APPROVAL_COLUMNS = ("release_address", "symbol", "group", "approved_by", "date", "note")
 NOT_APPROVED = "clear not approved by the user yet"
 PLAN_KIND = "socom-release-globaltypes-plan"
-PLAN_SCHEMA = 2  # 2: groups source and globals, the clear entries, accepted and vtable-only layout rows
+PLAN_SCHEMA = 3  # 2: groups source and globals, the clear entries, accepted and vtable-only layout rows;
+# 3: stale_types (types this step laid for a pair the data map no longer gives the address)
 TYPE_DWARF, TYPE_CODE, TYPE_COMMENT = "data-type-dwarf", "data-type-code", "data-type-comment"
 TYPE_SOURCE, CLEAR = "data-type-source", "data-clear"
 REFERENCE = "reference"
@@ -1370,6 +1372,18 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
     say("the layout check on the types laid already")
     existing = check_existing(record, rows, code, types, changed, module, debug)
     source_check = source_against_applied(record, rows, annotations, types, module, ctx)
+
+    def derive(row: dict) -> dict:
+        # the type this step derives now for the address's current pair, as if the laid item were not there
+        r = int(row["release_address"], 16)
+        data = gl.DataIndex([d for d in rel_data.items if d[0] != r])
+        own = dict(ctx, vtables=dict(ctx["vtables"]), this=dict(ctx["this"]), sources=dict(ctx["sources"]),
+                   lane_typed=ctx["lane_typed"] - {row["release_address"]})
+        return decide(bridge, row, r, gl.audit(bridge, gb.RELEASE_PROGRAM, r), code, debug, variables, types,
+                      changed, segments, data, rel_labels, committed_starts, release_image, by_release, annotations,
+                      added_refs, own)
+    say("the types laid for a pair the data map no longer gives")
+    stale = stale_types(bridge, record, rows, module, derive)
     plan = {
         "kind": PLAN_KIND, "schema_version": PLAN_SCHEMA, "program": gb.RELEASE_PROGRAM,
         "selection": module or "--all", "data_map_sha256": map_sha, "function_map_sha256": fmap_sha,
@@ -1388,6 +1402,7 @@ def build_plan(root: Path, bridge, module: str | None, release_image=None, proto
         "globals_plan": None if gplan is None else {"file": gplan["file"], "plan_sha256": gplan["plan_sha256"],
                                                     "decisions": len(gplan["decisions"])},
         "source_against_applied": source_check,
+        "stale_types": stale,
         # declarations the release's own code contradicts: for the user (src/ is not changed here)
         "source_defects": [{"address": e["address"], "symbol": e["symbol"],
                             "declaration": f"{e['evidence']['source']['file']}:{e['evidence']['source']['line']} "
@@ -1421,6 +1436,9 @@ def decide(bridge, row, r, state, code, debug, variables, types, changed, segmen
     # the pair
     rows_here = [x for x in by_release.get(row["release_address"], []) if x is not row]
     bad = [f for f in row["flag_set"] if f not in ALLOWED_FLAGS]
+    if "settled" in row["flag_set"]:
+        # a checker decided the pair; contradicted then only says a weaker witness still disagrees
+        bad = [f for f in bad if f != "contradicted"]
     # a pair on one aligned witness: rule A (the release's own registration names the class) or rule B
     # (release accesses that fit the type in width and opcode class), decided below
     single = bad == ["single-aligned"]
@@ -2239,7 +2257,8 @@ def plan_plate(entry: dict, current: dict) -> None:
     if line in plate.split("\n"):
         entry["comment"] = {"text": plate, "type": "plate", "before": plate, "line": line}
         return
-    if plate and not plate.startswith(gl.COMMENT_PREFIX):
+    if plate and not plate.startswith(gl.COMMENT_PREFIX) and \
+            not all(x.startswith(PLATE_LINES) for x in plate.split("\n") if x):  # a plate of this step's lines only
         entry["comment_reason"] = "a plate comment not written by the globals step is there"
         return
     kept = [x for x in plate.split("\n") if x and not x.startswith(PLATE_LINES)]
@@ -2537,6 +2556,89 @@ def source_against_applied(record, rows, annotations, types, module, ctx) -> dic
     return out
 
 
+_TYPE_VALUE = re.compile(r"^(.*) \((/.*), (\d+) bytes\)$")  # a type row's value: "<name> (<path>, <n> bytes)"
+_PAIR_P = re.compile(r"^p (0x[0-9a-fA-F]+) ")  # globals.source_pair(): "p <address> <symbol> (<class>)"
+NO_REMOVAL = ("the bridge client sends no write that turns a data item back into undefined bytes "
+              "(apply_data_type with clear_existing true clears only to lay another type): needs review")
+
+
+def stale_types(bridge, record: dict, rows: list[dict], module: str | None, derive) -> list[dict]:
+    """The addresses whose latest type of this step was laid for a pair the data map no longer gives
+    there (another prototype object, or no committed pair). A newer row of this step (the type or
+    its comment) for the current pair that names the laid type settles it. ``derive(row)``: the
+    entry ``decide`` makes for the current pair with the laid item set aside. Same type and the live
+    item as recorded: a refresh of the type comment (``refresh``); otherwise listed with the reason."""
+
+    current, modules = defaultdict(list), defaultdict(set)
+    for x in rows:
+        for column in ("release_address", "prototype_address"):
+            if x[column] not in ("-", ""):
+                modules[x[column]].add(x["module"])
+        if gl.committed(x):
+            current[x["release_address"]].append(x)
+    by_address = defaultdict(dict)
+    for (a, kind), row in record.items():
+        if kind in LANE_TYPES or kind == TYPE_COMMENT:
+            by_address[a][kind] = row
+    out = []
+    for a in sorted(by_address, key=lambda x: int(x, 16)):
+        pairs = {int(x["prototype_address"], 16) for x in current.get(a, [])}
+        def holds(row):
+            m = _PAIR_P.match(row["source_pair"])
+            return m is None or int(m.group(1), 16) in pairs  # a row corrected by hand is not a pair
+        laid = [row for k, row in by_address[a].items() if k in LANE_TYPES]
+        if not laid:
+            continue
+        latest = max(laid, key=lambda row: (row["date"], holds(row)))
+        value = _TYPE_VALUE.match(latest["value"])
+        if holds(latest) or not value:
+            continue
+        name, path, length = value.group(1), value.group(2), int(value.group(3))
+        if any(row is not latest and row["date"] >= latest["date"] and _PAIR_P.match(row["source_pair"])
+               and holds(row) and f"-> {path}, {length} bytes" in row["value"] for row in by_address[a].values()):
+            continue
+        recorded_p = _PAIR_P.match(latest["source_pair"]).group(1)
+        if module and module not in modules.get(a, set()) | modules.get(recorded_p, set()):
+            continue
+        cur = current.get(a, [])
+        live = gl.audit(bridge, gb.RELEASE_PROGRAM, int(a, 16))
+        item = {"address": a, "laid": {"kind": latest["applied"], "value": latest["value"], "date": latest["date"]},
+                "recorded_pair": latest["source_pair"], "current_pair": "; ".join(gl.source_pair(x) for x in cur) or None,
+                "live": {"type": live.get("type") or "", "length": live.get("length") or 0},
+                "derived": None, "same_type": None, "action": "list", "why": None}
+        live_as_recorded = item["live"] == {"type": name, "length": length}
+        if not cur:
+            item["why"] = "no committed pair at the address now; " + NO_REMOVAL
+        elif len(cur) > 1:
+            item["why"] = "several committed pairs at the address"
+        else:
+            entry = derive(cur[0])
+            t = entry["type"] or entry.get("planned_type")
+            if t:
+                n = t.get("length", t.get("size"))
+                item["derived"] = {"name": t["name"], "path": t["path"], "length": n}
+                item["same_type"] = (t["name"], n) == (name, length)
+            if not t:
+                item["why"] = f"no type derived for the current pair: {entry['reason']}"
+            elif not item["same_type"]:
+                item["why"] = f"the current pair's type is {t['path']}, not the laid {path}; " + NO_REMOVAL
+            elif not live_as_recorded:
+                item["why"] = f"the live item is {item['live']['type']} ({item['live']['length']} bytes), not as recorded"
+            elif not entry["type"]:
+                item["why"] = f"the current pair's type is withheld: {entry['reason']}"
+            elif entry.get("clear"):
+                item["why"] = "other analysis data lies in the range"
+            else:
+                plan_plate(entry, gl.read_comment(bridge, int(a, 16)))
+                if not entry["comment"]:
+                    item["why"] = entry.get("comment_reason") or "no comment planned"
+                else:
+                    item["action"] = "refresh-comment"
+                    item["refresh"] = dict(entry, refresh=True, clear=None)
+        out.append(item)
+    return out
+
+
 def summarize(plan: dict) -> dict:
     entries = plan["entries"]
     planned = [e for e in entries if e["type"]]
@@ -2623,6 +2725,9 @@ def summarize(plan: dict) -> dict:
         "source_against_applied": {k: (len(v) if isinstance(v, list) else v)
                                    for k, v in plan["source_against_applied"].items()},
         "changed_layout_rows_matching_no_table_type": len(plan["changed_layouts_unmatched"]),
+        "stale_types": {"listed": len(plan["stale_types"]),
+                        "comment_refresh_planned": sum(1 for x in plan["stale_types"] if x["action"] == "refresh-comment"),
+                        "needs_review": sum(1 for x in plan["stale_types"] if x["action"] == "list")},
     }
 
 
@@ -2668,6 +2773,12 @@ def plan_markdown(plan: dict) -> str:
                   "| Release | Symbol | Applied | Source | Declaration |", "|---|---|---|---|---|"]
         lines += [f"| {x['address']} | `{x['symbol']}` | `{x['applied']}` | `{x['source']}` | {x['declaration']} |"
                   for x in sa["contradictions"] + sa["spelling"]]
+    if plan["stale_types"]:
+        lines += ["", "## Types laid for a pair the data map no longer gives", "",
+                  "| Release | Laid | Recorded pair | Current pair | Derived now | Action | Why |", "|---|---|---|---|---|---|---|"]
+        lines += [f"| {x['address']} | `{x['laid']['value']}` | {x['recorded_pair']} | {x['current_pair'] or '-'} | "
+                  f"{'`' + x['derived']['path'] + '`' if x['derived'] else '-'} | {x['action']} | {x['why'] or '-'} |"
+                  for x in plan["stale_types"]]
     if plan["existing_types"]:
         lines += ["", "## Types laid already that the layout check contradicts", "", "| Release | Symbol | Type | Finding |",
                   "|---|---|---|---|"]
@@ -2731,8 +2842,10 @@ class Applier(gl.Applier):
             return True
         self.not_approved = Counter()
         self.plan_entries = self.plan["entries"]
+        # the stale types whose type comment is refreshed for the current pair (the type stays)
+        refresh = [x["refresh"] for x in self.plan.get("stale_types", []) if x.get("refresh")]
         self.plan = dict(self.plan, entries=[e if keep(e) else dict(e, type=None, comment=None)
-                                             for e in self.plan["entries"]])
+                                             for e in self.plan["entries"] + refresh])
         if self.clear:
             held = sorted(e["address"] for e in self.plan_entries if e["address"] in self.only and e["type"]
                           and e.get("clear") and not e["clear"].get("approved"))
@@ -2754,7 +2867,13 @@ class Applier(gl.Applier):
             raise sg.StopBefore(f"{entry['address']} holds code now: {AFTER_NOTHING}")
         if gl.function_at(self.bridge, address) is not None:
             raise sg.StopBefore(f"{entry['address']} lies in a function now: {AFTER_NOTHING}")
-        if entry.get("clear"):
+        if entry.get("refresh"):
+            t = entry["type"]
+            if state.get("type") != t["name"] or state.get("length") != t["length"]:
+                raise sg.StopBefore(f"{entry['address']}: the item is {state.get('type')!r} {state.get('length')!r} "
+                                    f"now, the comment refresh is for {t['name']} {t['length']}: {AFTER_NOTHING}")
+            self.unchanged["type"] += 1
+        elif entry.get("clear"):
             self.clear_type(entry, state)
         else:
             self.type(entry, state)

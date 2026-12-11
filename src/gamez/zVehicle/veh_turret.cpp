@@ -685,7 +685,7 @@ void CTurret::Fire()
 {
 	/* @socom-skeleton stub use_vel$2120 */
 	/* release: removed; use_vel 0x4768a8 (1, with its guard init$2121 0x4768ac): the release picks the velocities itself */
-	/* new in the release: a 1-byte local static 0x48e7b4 (release) set to 0 on first use (guard 0x48e7b8 (release), 0x397758-0x39776c (release)) that nothing reads; the data map counts 0x48e7b4 inside turret_debug_mask's bounded size; guess: the name, and that it is the old velocity switch, now off */
+	/* release 0x48e7b4: new; a 1-byte local static set to 0 on first use (guard 0x48e7b8 (release), 0x397758-0x39776c (release)) that nothing reads; guess: the name, and that it is the old velocity switch, now off */
 	static bool use_vel = false;
 	(void)use_vel;
 	/* 0x37ae70: one round from the fire point along the aim (spread by the accuracy, up to

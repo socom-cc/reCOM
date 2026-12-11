@@ -371,3 +371,73 @@ def test_constants_read_as_addresses_and_unrelocated_address_words_are_flagged()
     assert "constant-as-address" not in a.flags
     assert "constant-as-address" in ptr.flags
     assert ptr.content == "equal" and "unrelocated-word" in ptr.flags and "content-changed" not in ptr.flags
+
+
+# -- settled new objects and owners ------------------------------------------------------------------
+
+def test_settled_file_owner_and_size_columns(tmp_path):
+    path = tmp_path / "settled-data.tsv"
+    head = "release\tprototype\tsymbol\tbasis\tchecker\tdate\twithhold\towner\tsize\n"
+    path.write_text(head + "0x100850\tnew\t-\ta new string\tk\t2026-12-11\t-\tsrc/a/b.cpp\t8\n"
+                    "0x100840\t0x100800\tg_s\tby text\tk\t2026-12-11\t-\tsrc/a/c.cpp\n"
+                    "-\t0x100820\tg_t\tthe owner only\tk\t2026-12-11\t-\tsrc/a/d.cpp\n", encoding="utf-8")
+    rows = datapair.read_settled(path)
+    assert [(r["release"], r["prototype"], r["owner"], r["size"], r["decides"]) for r in rows] == [
+        (0x100850, None, "src/a/b.cpp", 8, True), (0x100840, 0x100800, "src/a/c.cpp", 0, True),
+        (None, 0x100820, "src/a/d.cpp", 0, False)]
+    for bad in ("0x100840\t0x100800\tg_s\tb\tk\td\t-\t-\t8\n",      # a size on a paired row
+                "0x100850\tnew\t-\tb\tk\td\t-\t-\tbig\n",            # no byte count
+                "removed\tnew\t-\tb\tk\td\n",                          # a new row without its address
+                "0x100850\tnew\t-\tb\tk\td\t-\tport/x.cpp\n"):        # an owner outside src/
+        path.write_text(head + bad, encoding="utf-8")
+        with pytest.raises(datapair.SettledError):
+            datapair.read_settled(path)
+
+
+def new_object_images():
+    """g_a (16 bytes) pairs at +0x40; a new release function uses the address right after it and +4."""
+    f_p = [*la(A0, DATA), JR_RA, NOP]
+    f_r = [*la(A0, DATA + 0x40), JR_RA, NOP]
+    g_r = [*la(A0, DATA + 0x50), *la(A1, DATA + 0x54), JR_RA, NOP]
+    p = image({BASE: f_p}, {DATA: bytes(range(16))}, [(DATA, 16, "g_a")])
+    r = image({BASE: f_r, BASE + 0x40: g_r}, {DATA + 0x40: bytes(range(16))})
+    return p, r, [row(BASE, BASE, 16), row(None, BASE + 0x40, 0, 24, cls="new")]
+
+
+def test_a_settled_new_object_gets_a_row_a_size_and_an_owner():
+    p, r, fmap = new_object_images()
+    plain = run(p, r, fmap)
+    rows, _ = datapair.release_only(plain, fmap)
+    # the address at the end of g_a passes for one past its end; only +0x54 is listed
+    assert [x["release"] for x in rows] == [DATA + 0x54] and result(plain, DATA).upper is None
+    new = {"release": DATA + 0x50, "prototype": None, "symbol": "-", "basis": "test", "checker": "k",
+           "date": "2026-12-11", "decides": True, "withhold": "", "owner": "src/a/b.cpp", "size": 8}
+    settled = run(p, r, fmap, settled=[new])
+    rows, _ = datapair.release_only(settled, fmap)
+    assert [(x["release"], x["size"], x["owner"], x["flags"]) for x in rows] == [
+        (DATA + 0x50, 8, "src/a/b.cpp", ["ref-by-new", "settled"])]  # +0x54 lies inside its 8 bytes
+    got = result(settled, DATA)
+    assert got.upper == 16 and got.r_size == "16"  # the new object bounds the one before it
+    line = [x for x in datapair.tsv_rows(settled, rows) if x["class"] == "new"]
+    assert [(x["release_address"], x["release_size"], x["owner_file"], x["flags"]) for x in line] == [
+        (DATA + 0x50, 8, "src/a/b.cpp", "ref-by-new,settled")]
+    unreferenced = dict(new, release=DATA + 0x80, size=0, owner="")
+    rows, _ = datapair.release_only(run(p, r, fmap, settled=[unreferenced]), fmap)
+    assert [(x["release"], x["callers"], x["flags"]) for x in rows] == [
+        (DATA + 0x54, [BASE + 0x40], ["ref-by-new"]), (DATA + 0x80, [], ["settled"])]
+
+
+def test_a_settled_new_address_the_map_pairs_is_refused():
+    p, r, fmap = new_object_images()
+    new = {"release": DATA + 0x40, "prototype": None, "symbol": "-", "basis": "test", "checker": "k",
+           "date": "2026-12-11", "decides": True, "withhold": "", "owner": "", "size": 0}
+    with pytest.raises(datapair.SettledError, match="settled as new, but the map pairs it with g_a"):
+        run(p, r, fmap, settled=[new])
+
+
+def test_a_settled_owner_outranks_the_others():
+    p, r, fmap = new_object_images()
+    owner_only = dict(settled_row("-", DATA, "g_a"), owner="src/a/d.cpp")
+    pairing = run(p, r, fmap, settled=[owner_only])
+    obj = result(pairing, DATA).obj
+    assert (obj.owner, obj.owner_source) == ("src/a/d.cpp", "settled") and result(pairing, DATA).base == DATA + 0x40

@@ -252,9 +252,13 @@ def read_data(bridge, program: str) -> list[tuple[int, int, str]]:
 
 
 def is_dynamic(name: str, address: int) -> bool:
-    """A dynamic symbol's name: a prefix and the address (``DAT_00464fe0``, ``s_text_00464fe0``)."""
+    """A dynamic symbol's name: a prefix and the address (``DAT_00464fe0``, ``s_text_00464fe0``).
 
-    return bool(re.match(r"^[A-Za-z]+_", name or "")) and (name or "").endswith("_%08x" % address)
+    Typed data takes its type's name as the prefix (``CPnt3D_0047d0c8``, seen in the release program
+    where a stale label was removed from a typed address), so the prefix may hold digits and the
+    other characters of a type name."""
+
+    return bool(re.match(r"^[A-Za-z]\S*_%08x$" % address, name or ""))
 
 
 def read_labels(bridge, program: str, substring: str | None = None) -> dict[int, list[str]]:

@@ -421,3 +421,12 @@ def test_stop_after_a_reference_that_is_not_made(tmp_path):
     g.data_effects[0x400010] = lambda p: p.refs_from.pop(0x400010)
     result = gl.apply(root, path, g, dry_run=False, only=frozenset({"0x400010"}))
     assert result["stop_kind"] == "StopAfter" and "no reference from 0x400010 to 0x400040" in result["stopped"]
+
+
+def test_a_typed_address_has_a_dynamic_name_of_its_type():
+    # Ghidra names typed data after its type: such a primary symbol is no obstacle to a label
+    assert gl.is_dynamic("DAT_00464fe0", 0x464fe0) and gl.is_dynamic("s_text_00464fe0", 0x464fe0)
+    assert gl.is_dynamic("CPnt3D_0047d0c8", 0x47d0c8) and gl.is_dynamic("basic_istream@79dedcebec_0048f100", 0x48f100)
+    assert not gl.is_dynamic("CPnt3D_0047d0c8", 0x47d0cc)  # another address: a stored name
+    assert not gl.is_dynamic("mainicon_normal$2751", 0x47d0c8) and not gl.is_dynamic("_0047d0c8", 0x47d0c8)
+    assert not gl.is_dynamic("", 0x47d0c8) and not gl.is_dynamic("two words_0047d0c8", 0x47d0c8)

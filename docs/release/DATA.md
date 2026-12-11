@@ -34,20 +34,20 @@ code accesses, and the distance to the next paired release object (`?` when none
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all objects | 9175 | 503 | 154 | 1219 | 1137 | 973936 | 466517 | 1112 | 0 | 200946 |
+| all objects | 9176 | 502 | 154 | 1220 | 1137 | 973940 | 466513 | 1112 | 0 | 200946 |
 
 Bytes are prototype sizes (new rows have none). Flags:
 
 | flag | objects |
 |---|---|
-| `settled` | 382 |
+| `settled` | 383 |
 | `witness-conflict` | 9 |
 | `release-shared` | 14 |
 | `contradicted` | 92 |
 | `offset-outside` | 10 |
 | `offset-changed` | 43 |
 | `size-changed` | 37 |
-| `size-unconfirmed` | 372 |
+| `size-unconfirmed` | 371 |
 | `content-changed` | 155 |
 | `pointer-changed` | 1 |
 | `section-changed` | 6 |
@@ -73,7 +73,7 @@ address whose paired neighbours below and above lie in different sections reads 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | .rodata | 5852 | 103 | 35 | 457 | 638 | 87338 | 4786 | 209 | 0 | 12478 |
-| between .sdata and .bss from _fbss | 977 | 128 | 63 | 359 | 236 | 2895 | 284 | 159 | 0 | 673 |
+| between .sdata and .bss from _fbss | 978 | 127 | 63 | 360 | 236 | 2899 | 280 | 159 | 0 | 673 |
 | .bss | 909 | 73 | 24 | 167 | 113 | 624591 | 185699 | 584 | 0 | 142370 |
 | between .rodata and .sdata from __data_end | 514 | 42 | 14 | 52 | 42 | 1530 | 148 | 56 | 0 | 152 |
 | .data | 274 | 41 | 4 | 45 | 73 | 26602 | 4996 | 24 | 0 | 45019 |
@@ -132,7 +132,7 @@ of the prototype functions that reference it have (the function map's owner colu
 | Apps/FTS | 39 | 4 | 0 | 26 | 49 | 691 | 601 | 0 | 0 | 570 |
 | gamez/zSystem | 33 | 5 | 1 | 5 | 39 | 394 | 262300 | 31 | 0 | 8742 |
 | gamez/zParticle | 63 | 4 | 5 | 4 | 6 | 20641 | 160044 | 20 | 0 | 18 |
-| gamez/zVehicle | 65 | 2 | 2 | 3 | 9 | 606 | 84 | 5 | 0 | 19 |
+| gamez/zVehicle | 66 | 1 | 2 | 4 | 9 | 610 | 80 | 5 | 0 | 19 |
 | gamez/zCamera | 50 | 3 | 0 | 20 | 0 | 830 | 9 | 0 | 0 | 0 |
 | gamez/zTwoD | 53 | 7 | 4 | 1 | 0 | 504 | 708 | 24 | 0 | 0 |
 | gamez/zInput | 21 | 5 | 0 | 8 | 21 | 108 | 685 | 0 | 0 | 533 |
@@ -188,7 +188,7 @@ of the prototype functions that reference it have (the function map's owner colu
 | ... of them `vtable` | 3 |
 | release data addresses code references | 10315 |
 | ... inside a paired object | 9096 |
-| release-only rows (`new`) | 1219 |
+| release-only rows (`new`) | 1220 |
 
 Code witnesses: 26560 aligned uses. Uses the alignment rejected:
 

@@ -713,3 +713,55 @@ def test_a_settled_pair_with_equal_bytes_is_still_size_only(tmp_path, capsys, mo
     code, result = flagged_check(tmp_path, capsys, monkeypatch, rows=rows)
     assert result["findings"] == ["data deviating 0x100020/0x200020 tableC: no mark of src/gamez/zValve names its address"]
     assert code == 1 and result["marked"]["size-only"] == 1
+
+
+# -- a removed data row whose object is still defined after its fence ---------------------------------
+
+FENCED = "/* @socom-skeleton stub valveWatch$1141 */\n"
+REMOVED_MARK = "/* release: removed; 0x43a7e0 valveWatch$1141: the debug table is gone */\n"
+
+
+def fenced_tree(tmp, capsys, after: str, data_rows=DATA_ROWS, files=None):
+    """The clean module with a fence for the removed table at its end, ``after`` under it."""
+    source = CLEAN + "\n" + FENCED + after
+    return check(tmp, capsys, source=source, base_source=CLEAN + "\n" + FENCED, data_rows=data_rows, files=files)[1]
+
+
+def test_h_removed_data_still_defined(tmp_path, capsys):
+    result = fenced_tree(tmp_path, capsys, REMOVED_MARK + "static const int valveWatch[28] = { 1, 2 };\n")
+    assert result["findings"] == ["data removed 0x43a7e0 valveWatch$1141: removed, but a definition of valveWatch "
+                                  "follows its fence (src/gamez/zValve/a.cpp:44)"]
+
+
+def test_h_removed_data_mark_alone_and_other_text_pass(tmp_path, capsys):
+    after = (REMOVED_MARK + "extern int valveWatch[28];\n/* static int valveWatch[28]; */\n"
+             "void CValve::Late()\n{\n\tint n = sizeof(valveWatch);\n\treturn valveWatch;\n}\n")
+    assert fenced_tree(tmp_path, capsys, after)["findings"] == []
+
+
+def test_h_a_definition_under_a_new_mark_is_the_new_object(tmp_path, capsys):
+    rows = DATA_ROWS + [("0x5272f0", "-", "-", "-", "-", "new", "src/gamez/zValve/a.cpp")]
+    after = REMOVED_MARK + "/* release 0x5272f0: new; the same table, moved */\nstatic int valveWatch[28];\n"
+    result = fenced_tree(tmp_path, capsys, after, data_rows=rows)
+    assert result["findings"] == []
+    assert any("the release's new object of that name (src/gamez/zValve/a.cpp:45, under a new mark)" in n
+               for n in result["notes"])
+
+
+def test_h_a_static_of_that_name_in_another_file_is_not_the_row(tmp_path, capsys):
+    other = FENCED + "static int valveWatch[28];\n"
+    result = fenced_tree(tmp_path, capsys, REMOVED_MARK, files={"src/gamez/zValve/b.cpp": other})
+    assert not any("follows its fence" in f for f in result["findings"])
+
+
+def test_h_data_names():
+    assert srcmarks.data_name("aiLogEnabled__11CSealCtrlAi") == "aiLogEnabled"
+    assert srcmarks.data_name("mainicon_normal$2751") == "mainicon_normal" and srcmarks.data_name("_dT") == "_dT"
+    assert srcmarks.data_name("tlist$localstatic3$GetComboList__5CFooFv") == "tlist"
+    assert srcmarks.data_name("@1234") is None and srcmarks.data_name("init$2752") is None
+    assert srcmarks.data_name("__vt__6CValve") is None and srcmarks.data_name("-") is None
+    code = "bool CSealCtrlAi::aiLogEnabled = false;\n"
+    assert srcmarks.object_definition(code, "aiLogEnabled") == 0
+    assert srcmarks.object_definition("\tstatic const CPnt3D tint(128.0f, 128.0f, 128.0f);\n", "tint") == 0
+    assert srcmarks.object_definition("extern bool aiLogEnabled;\n\taiLogEnabled = true;\n", "aiLogEnabled") is None
+    assert srcmarks.object_definition("\treturn aiLogEnabled;\n\tx = aiLogEnabled;\n", "aiLogEnabled") is None
