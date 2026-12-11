@@ -99,7 +99,8 @@ int PacketTypeTeamSwitch;
 int PacketTypeReady;
 int PacketTypeNewBombState;
 int PacketTypeGameSignal;
-int PacketTypeDMENetInit; /* 0x48d568 (release), after PacketTypePushBlendAnim (no map row of its own): the DMENetInit packet's type. guess: the name */
+/* release 0x48d568: new; after PacketTypePushBlendAnim: the DMENetInit packet's type (DMERegister 0x204054 (release)). guess: the name */
+int PacketTypeDMENetInit;
 
 /* port: packet layouts (no DWARF): offsets and sizes from the senders and handlers below; names
  * are the port's. All are sent with zNetSendApplicationMessage(64, connection, client (-1 = all),

@@ -136,9 +136,8 @@ namespace {
 float g_fDefuseTime = -1.0f;
 }
 
-/* new in the release, 0x48d0a0 (release; the data map counts it in g_fDefuseTime's row): the
-   auto-aim bracket's half size, 10 (DrawAutoReticle 0x3f0318 (release), seal_env.cpp's fence).
-   guess: the name */
+/* release 0x48d0a0: new; the auto-aim bracket's half size, 10 (DrawAutoReticle 0x3f0318
+   (release), seal_env.cpp's fence). guess: the name */
 float g_fAutoReticleSize = 10.0f;
 
 /* release 0x48d0a4: new; the auto-aim bracket's tick length, 4 (DrawAutoReticle 0x3f03a4 (release)). guess: the name */

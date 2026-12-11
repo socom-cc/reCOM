@@ -248,7 +248,7 @@ int recoGetDownSubjectNum;
 /* @socom-skeleton stub recoHack__10OrdersMenu */
 OrdersMenu *OrdersMenu::recoHack;
 
-/* 0x48d2cc (release): the index of the first reply tuple in tuples, set by SetupTuples in single player (0x179f70 (release)); HandleRecoCmd takes a tuple from it on as a reply (0x175e74 (release)). No mark: the data map counts this word inside recoHack's row (0x48d2c8 (release), 4..12 bytes). guess: the name and the file static */
+/* release 0x48d2cc: new; the index of the first reply tuple in tuples, set by SetupTuples in single player (0x179f70 (release)); HandleRecoCmd takes a tuple from it on as a reply (0x175e74 (release)). guess: the name and the file static */
 static int recoReplyFirst;
 
 /* release 0x48d2d0: new; whether the reply tuples were registered: set by SetupTuples in single player, cleared in a network game (0x179f78, 0x17a0ac (release)), tested by HandleRecoCmd (0x175e84 (release)); a byte. guess: the name and the file static */

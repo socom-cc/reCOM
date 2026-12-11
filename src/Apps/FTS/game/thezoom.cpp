@@ -289,7 +289,8 @@ void CameraZoom::HandleNewZoom()
 		CPnt3D tint = world->m_lensfx_nvg;
 		kit->Apply_LensEffects(true, &tint);
 		kit->NVG_Enabled(true);
-		/* release 0x48e5ac: new; the guard of this function-local static (the value 0x48e5a8 (release), no map row); guess: the name */
+		/* release 0x48e5a8: new; this function-local static (200, sw 0x33addc, lwc1 0x33ade4 (release)); guess: the name */
+		/* release 0x48e5ac: new; its guard */
 		static float nvgFarther = 200.0f;
 		SeeFarther(true, nvgFarther); /* 0x33ade8 (release) */
 		break;

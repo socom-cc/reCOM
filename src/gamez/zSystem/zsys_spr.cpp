@@ -58,9 +58,9 @@ static unsigned char mfifoBase[262144] __attribute__((aligned(0x40000))) = {0};
 /* @socom-skeleton stub mfifoDrainTADR */
 static int mfifoDrainTADR;
 
-/* 0x48e404 (release, .sbss, right after mfifoDrainTADR 0x48e400 (release)): set by
+/* release 0x48e404: new; .sbss, right after mfifoDrainTADR 0x48e400 (release): set by
  * zSysFifoSetMenuMode; zSysFifoKick then waits for the drain to empty the ring instead of for
- * room. guess: the name (no symbol, no data-map row of its own) */
+ * room. guess: the name (no symbol) */
 static bool fifoMenuMode;
 
 /* @socom-skeleton stub sprBeingKicked */

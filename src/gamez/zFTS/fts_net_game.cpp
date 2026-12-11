@@ -48,13 +48,14 @@ int CZGameState::m_CurrentRTimeFieldID;
 int CZGameState::m_VersionNoFieldID;
 
 /* @socom-skeleton stub m_FlagsFieldID__11CZGameState */
-/* release 0x48d6b8: deviating; the flag word's field is 4 bytes (was 8); the next field id in its bounded size, 0x48d6bc (release), is the new round count's (m_RoundCountFieldID below) */
+/* the flag word's field is 4 bytes in the release (was 8); the next field id, 0x48d6bc (release), is the new round count's (m_RoundCountFieldID below) */
 int CZGameState::m_FlagsFieldID;
 
 /* The release registers six one-byte fields after the flag word (round count, maximum
  * rounds, then the prototype's winner, two scores and round index; zNetRegisterGame
  * 0x209984..0x209a38 (release)): two new ids before the four kept ones */
-int CZGameState::m_RoundCountFieldID; /* 0x48d6bc (release), in m_FlagsFieldID's bounded size: no map row of its own. guess: the name */
+/* release 0x48d6bc: new; m_RoundCountFieldID: the round count (zNetRegisterGame 0x209974 (release)). guess: the name */
+int CZGameState::m_RoundCountFieldID;
 
 /* release 0x48d6c0: new; m_MaxRoundsFieldID: the maximum rounds (+0x1d). guess: the name */
 int CZGameState::m_MaxRoundsFieldID;
@@ -71,7 +72,7 @@ int CZGameState::m_Score08FieldID;
 /* @socom-skeleton stub m_RoundIndexFieldID__11CZGameState */
 int CZGameState::m_RoundIndexFieldID;
 
-/* release 0x48d6e4: new; the update counters of RemoteGameUpdateCallback, one word per field, +1 each time the field is applied, read by nothing (WorldStr 0x48d6e0 (no map row), then 0x48d6e4, 0x48d6e8, 0x48d6ec, 0x48d6f0, 0x48d6f4, 0x48d6f8, 0x48d6fc, 0x48d700, 0x48d704, 0x48d708, 0x48d70c, 0x48d710, 0x48d714 (release)). guess: an array (the release has fourteen words in field order) */
+/* release 0x48d6e0: new; the update counters of RemoteGameUpdateCallback, one word per field, +1 each time the field is applied, read by nothing (WorldStr 0x48d6e0, then 0x48d6e4, 0x48d6e8, 0x48d6ec, 0x48d6f0, 0x48d6f4, 0x48d6f8, 0x48d6fc, 0x48d700, 0x48d704, 0x48d708, 0x48d70c, 0x48d710, 0x48d714 (release)). guess: an array (the release has fourteen words in field order) */
 static int s_game_field_updates[14];
 
 /* @socom-skeleton stub m_RoundBlockFieldID__11CZGameState */

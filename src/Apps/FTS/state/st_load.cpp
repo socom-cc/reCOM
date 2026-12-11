@@ -391,7 +391,8 @@ bool CLoadState::Tick(float dT)
 			}
 			else
 			{
-				AbortLoad("dlgNetAbandoned.rdr"); /* 0x39b4e4 (release); was dlgNetError.rdr. The string 0x4775c0 (release) is new; the data map has no row for it, so no mark */
+				/* release 0x4775c0: new; the string "dlgNetAbandoned.rdr" */
+				AbortLoad("dlgNetAbandoned.rdr"); /* 0x39b4e4 (release); was dlgNetError.rdr */
 			}
 		}
 

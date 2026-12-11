@@ -120,7 +120,7 @@ int CZSealState::m_LArmHealthFieldID;
 int CZSealState::m_RArmHealthFieldID;
 
 /* @socom-skeleton stub m_KillerIndexFieldID__11CZSealState */
-/* release 0x48d5f0: deviating; source unchanged; its bounded size holds the next id, 0x48d5f4 (release): the new KillerWeaponIndex field's (m_KillerWeaponIndexFieldID below) */
+/* the next id, 0x48d5f4 (release), is the new KillerWeaponIndex field's (m_KillerWeaponIndexFieldID below) */
 int CZSealState::m_KillerIndexFieldID;
 
 /* @socom-skeleton stub m_FireModeSelectFieldID__11CZSealState */
@@ -157,18 +157,17 @@ unsigned char CZSealState::m_SealWeaponsFieldID[4];
 int CZSealState::m_RoundStatsFieldID;
 
 /* @socom-skeleton stub m_GameStatsFieldID__11CZSealState */
-/* release 0x48d624: deviating; source unchanged; its bounded size (124..128) holds the 31 update counters of IncrementalUpdateRemoteSeal that follow it (0x48d628..0x48d6a0 (release); s_seal_field_updates below) */
+/* the 31 update counters of IncrementalUpdateRemoteSeal follow it in the release (0x48d628..0x48d6a0 (release); s_seal_field_updates below) */
 int CZSealState::m_GameStatsFieldID;
 
-/* the new killer weapon field's id: 0x48d5f4 (release), registered at +0x79 (zNetRegisterSeal
- * 0x208434 (release)), in m_KillerIndexFieldID's bounded size (no map row of its own).
+/* release 0x48d5f4: new; the killer weapon field's id, registered at +0x79 (zNetRegisterSeal
+ * 0x208434 (release)), right after m_KillerIndexFieldID.
  * m_FireModeSelectFieldID is 0x48d5f8 (+0x7a) and m_UnitIDFieldID 0x48d608 (+0x68, 2 bytes).
  * guess: the name */
 int CZSealState::m_KillerWeaponIndexFieldID;
 
-/* IncrementalUpdateRemoteSeal's update counters, one word per field in the release's order
- * (0x48d628..0x48d6a0 (release), no map rows), +1 each time a field is applied; read by
- * nothing. guess: an array and its name */
+/* release 0x48d628: new; IncrementalUpdateRemoteSeal's update counters, one word per field in the release's order: 0x48d628, 0x48d62c, 0x48d630, 0x48d634, 0x48d638, 0x48d63c, 0x48d640, 0x48d644, 0x48d648, 0x48d64c, 0x48d650, 0x48d654, 0x48d658, 0x48d65c, 0x48d660, 0x48d664, 0x48d668, 0x48d66c, 0x48d670, 0x48d674, 0x48d678, 0x48d67c, 0x48d680, 0x48d684, 0x48d688, 0x48d68c, 0x48d690, 0x48d694, 0x48d698, 0x48d69c, 0x48d6a0 (release) */
+/* +1 each time a field is applied; read by nothing. guess: an array and its name */
 static int s_seal_field_updates[31];
 
 /* port: the id words the port declares as byte placeholders, read as the words they are */

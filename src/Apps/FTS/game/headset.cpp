@@ -59,9 +59,9 @@ struct lgAudDeviceDesc
 
 extern "C" int lgAudEnumerate(int index, lgAudDeviceDesc *desc); /* release 0x3d5260 (exact pair with 0x3b5c78): 0 while a device exists at the index; guess: the signature */
 
-/* 0x48e3d0 (release, .sbss): the headset audio is up (HeadsetAudioInit sets it,
- * HeadsetAudioShutdown clears it); the release places it just before theHeadsetState
- * (0x48e3d4 (release)). guess: the name, and a file static (no data-map row) */
+/* release 0x48e3d0: new; the headset audio is up (HeadsetAudioInit sets it,
+ * HeadsetAudioShutdown clears it; .sbss, just before theHeadsetState 0x48e3d4 (release)).
+ * guess: the name, and a file static */
 static bool headsetAudioUp;
 
 /* @socom-skeleton stub theHeadsetState__7Headset */
@@ -428,7 +428,8 @@ void Headset::DisconnectedTick(float)
 	 * or starts on the headset (device found) */
 	/* release 0x5270a0: new; DisconnectedTick's own name buffer (ConnectedTick's is soundname$1360 0x5270e0 (release)); guess: the size, as ConnectedTick's */
 	static char soundname[60];
-	/* release 0x48e3e0: new; the guard of this factor (the factor itself 0x48e3dc (release), no map row) */
+	/* release 0x48e3dc: new; this factor (0.75), set on first use (sw 0x30a2c8, lwc1 0x30a2e0 (release)) */
+	/* release 0x48e3e0: new; the guard of this factor */
 	static float sound_mod = 0.75f;
 	bool next = false;
 

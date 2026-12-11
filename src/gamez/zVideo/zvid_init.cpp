@@ -81,10 +81,10 @@ s64 finalcode[34] __attribute__((aligned(16))) = {1152921504606879760, 14, 65536
 s64 mpegcode[20] __attribute__((aligned(16))) = {1152921504606879753, 14, 655360, 76, 133040906988544, 24, 62768919848353792, 64, 196608, 71, 5268046104, 78, 6, 0, 549755813888, 1, 2030070784, 4, 2264962048, 4};
 
 /* @socom-skeleton stub zon_writeon */
-/* release: removed; the prototype's 5-qword packet (0x43af80: TEST_1/2 0x5000d, ZBUF_1/2 writing), a copy of ztest_on_vif that only zon_writeon_dmaref reached; the release has two 3-qword packets for zVid_ZTestOnWriteSet, referenced by its two DMA tags (zvid_main.cpp) */
-/* 0x44bd80 (release): TEST_1 0x5000d, ZBUF_1 with writes masked; no data-map row of its own (only the tag 0x44be00 (release) points at it) */
+/* release 0x44bdc0: deviating; 3 qwords, was 5 (0x43af80: TEST_1/2 0x5000d, ZBUF_1/2 writing): TEST_1 0x5000d, ZBUF_1 writing, reached by the write tag 0x44be40 (release) as the prototype's zon_writeon_dmaref reached it; again a copy of ztest_on_vif; the release adds zon_writeoff (below) for the !write tag (zvid_main.cpp) */
+/* release 0x44bd80: new; TEST_1 0x5000d, ZBUF_1 with writes masked (only the tag 0x44be00 (release) points at it) */
 unsigned char zon_writeoff[48] __attribute__((aligned(16))) = {2, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 1, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0};
-/* 0x44bdc0 (release): TEST_1 0x5000d, ZBUF_1 writing (the tag 0x44be40 (release) points at it) */
+/* zon_writeon itself (the deviating mark at its fence above): after zon_writeoff in the release */
 unsigned char zon_writeon[48] __attribute__((aligned(16))) = {2, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 13, 0, 5, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 24, 1, 0, 58, 0, 0, 0, 0, 78, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub vramcode */

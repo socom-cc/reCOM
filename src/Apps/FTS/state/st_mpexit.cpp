@@ -153,7 +153,9 @@ void SetFinalTeamTotalsUiVar(bool seals, const char *name)
 	 * (compared with __ptmf_cmpr 0x1439f0 (release) against the static copy 0x47d838 (release),
 	 * from the record 0x44c430 (release), guard 0x48eb3c (release)) is divided by the number
 	 * of team members counted */
-	/* release 0x44c430: new; the GetHitPct member-pointer record this static copies (its copy 0x47d838 and guard 0x48eb3c (release) have no map row) */
+	/* release 0x44c430: new; the GetHitPct member-pointer record this static copies */
+	/* release 0x47d838: new; this static, the record's 12-byte copy (0x3fcbe0 .. 0x3fcbf0 (release)) */
+	/* release 0x48eb3c: new; its guard (lb 0x3fcbc4, sb 0x3fcbf4 (release)) */
 	static int (CSealStats::*hitPct)() const = &CSealStats::GetHitPct;
 	CRdrEditor rdr;
 	char text[16];

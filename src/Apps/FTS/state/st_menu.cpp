@@ -132,7 +132,8 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 	 * sounds are unloaded, and the sound system is closed only when a sound was streaming
 	 * (the function-local flag 0x48e7a8, its guard 0x48e7ac (release)); after it the groups
 	 * are set up (SetupSoundGroups) and UIOpen runs only if Close did. */
-	/* release 0x48e7ac: new; the guard byte of this function-local flag (the flag itself 0x48e7a8 (release), no map row) */
+	/* release 0x48e7a8: new; this function-local flag (sb 0x396354, 0x396388, 0x396398, lbu 0x3963d4 (release)) */
+	/* release 0x48e7ac: new; the guard byte of this function-local flag */
 	static bool closedSound = false; /* guess: the name */
 	CMemCard::ReInit();
 

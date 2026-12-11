@@ -133,13 +133,12 @@ int g_iReverbDepth = 10922;
 }
 
 /* @socom-skeleton stub g_iReverbTime__23@unnamed@zsnd_csnd_cpp@ */
-/* release 0x48cf14: deviating; source unchanged; the same 4-byte word (240); the row's 4..8 bytes take in the new byte 0x48cf18 (release) that follows it (g_bDialogEnabled below) */
+/* the same 4-byte word (240) in the release; the new byte 0x48cf18 (release) follows it (g_bDialogEnabled below) */
 namespace {
 int g_iReverbTime = 240;
 }
 
-/* new in the release: the byte 0x48cf18 (release), 1 at start, after g_iReverbTime (the data
- * map has no row of its own for it: g_iReverbTime's row is 4..8 bytes). PostTick sets it when
+/* release 0x48cf18: new; a byte, 1 at start, after g_iReverbTime. PostTick sets it when
  * the listener becomes valid (0x302e18 (release)), OnListenerDeath clears it (0x302dd8
  * (release)); while it is clear StreamSoundVolPan starts no dialog stream offline (0x3033dc
  * (release)). guess: the name and the unnamed namespace */
@@ -202,10 +201,10 @@ bool CSnd::m_vagEnabled;
 float CSnd::m_fadetime;
 
 /* @socom-skeleton stub m_fadepct__4CSnd */
-/* release 0x48e378: deviating; source unchanged; the same float, moved; the row's 0..20 bytes take in the new statics after it (m_streamDucked 0x48e37c and the three pending words 0x48e380..0x48e388 (release)) */
+/* the same float, moved in the release; the new statics follow it (m_streamDucked 0x48e37c and the three pending words 0x48e380..0x48e388 (release)) */
 float CSnd::m_fadepct;
 
-/* CSnd::m_streamDucked: new in the release (0x48e37c (release)); the data map has no row of its own for it (m_fadepct's row 0x48e378 counts 0..20 bytes) */
+/* release 0x48e37c: new; CSnd::m_streamDucked */
 bool CSnd::m_streamDucked;
 
 /* release 0x48e380: new; CSnd::m_pendingSound */
@@ -842,7 +841,7 @@ void CSnd::LoadCSnd(_zrdr* reader)
 		zrdr_findint(stream, "OFFSET1", &m_offset1, 1);
 		zrdr_findint(stream, "OFFSET2", &m_offset2, 1);
 
-		/* "LOOP" at 0x46f508 (release) has no data-map row */
+		/* release 0x46f508: new; the string "LOOP" */
 		if (zrdr_findtag(stream, "LOOP") != NULL)
 			m_isLooping = true;
 

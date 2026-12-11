@@ -183,10 +183,10 @@ public:
 SystemTuner* _pSoundTuner;
 
 /* @socom-skeleton stub _pMusicTuner */
-/* release: removed; _pMusicTuner (0x47691c): the release's music tuner is the word after _pSoundTuner (0x48e82c (release), inside its row), s_pMusicTuner below */
+SystemTuner* _pMusicTuner;
 
 /* @socom-skeleton stub _pBrightnessTuner */
-/* release: removed; _pBrightnessTuner (0x476920): the map has the release's brightness tuner as a new row, s_pBrightnessTuner below */
+SystemTuner* _pBrightnessTuner;
 
 /* @socom-skeleton stub _pStickSensitivityTuner */
 /* release: removed; _pStickSensitivityTuner (0x476924): one sensitivity tuner per stick in the release, s_pStickTuners below */
@@ -197,17 +197,9 @@ SystemTuner* _pSoundTuner;
 /* @socom-skeleton stub _pStickDeadZoneTuner */
 /* release: removed; _pStickDeadZoneTuner (0x47692c): one dead-zone tuner per stick in the release, s_pStickTuners below */
 
-/* The release's tuner words between _pSoundTuner and _pDialogTuner (0x48e82c .. 0x48e848
- * (release)), in this order; guess: the names */
-SystemTuner* s_pMusicTuner; /* 0x48e82c (release): no map row of its own (inside _pSoundTuner's) */
-/* release 0x48e830: new; the brightness tuner (InitSystemTuners 0x3c1550 (release)) */
-SystemTuner* s_pBrightnessTuner;
-/* release 0x48e834: new; stick 0's sensitivity tuner (0x3c15f0 (release)) */
-/* release 0x48e838: new; stick 0's inertia tuner (0x3c1688 (release)) */
-/* release 0x48e83c: new; stick 0's dead-zone tuner (0x3c1720 (release)) */
-/* release 0x48e840: new; stick 1's sensitivity tuner (0x3c17bc (release)) */
-/* release 0x48e844: new; stick 1's inertia tuner (0x3c1858 (release)) */
-/* release 0x48e848: new; stick 1's dead-zone tuner (0x3c18f4 (release)) */
+/* The release's stick tuner words between _pBrightnessTuner and _pDialogTuner (0x48e834 ..
+ * 0x48e848 (release)), in this order; guess: the names and the array */
+/* release 0x48e834: new; the stick tuners: stick 0's sensitivity, inertia and dead zone 0x48e834, 0x48e838, 0x48e83c (0x3c15f0, 0x3c1688, 0x3c1720 (release)), then stick 1's 0x48e840, 0x48e844, 0x48e848 (0x3c17bc, 0x3c1858, 0x3c18f4 (release)) */
 SystemTuner* s_pStickTuners[2][3]; /* [stick][sensitivity, inertia, dead zone] */
 
 /* @socom-skeleton stub _pDialogTuner */
@@ -266,8 +258,8 @@ void InitSystemTuners()
 	 * brightness at 0.5; the stick tuners keep their variables' values. In the release ten:
 	 * music at 0.85 (0x3f59999a, 0x3c1460 (release)), the stick tuners for sticks 0 and 1 */
 	_pSoundTuner = MakeTuner(new CSoundTuner(), "SOUND_VOLUME", true, 1.0f);
-	s_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.850000024f /* 0x3f59999a */);
-	s_pBrightnessTuner = MakeTuner(new CBrightnessTuner(), "BRIGHTNESS", true, 0.5f);
+	_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.850000024f /* 0x3f59999a */);
+	_pBrightnessTuner = MakeTuner(new CBrightnessTuner(), "BRIGHTNESS", true, 0.5f);
 
 	/* release 0x479dd8: deviating; @1928, "STICK_INERTIA" (was "STICK_ACCELERATION") */
 	for (s32 stick = 0; stick < 2; stick++)
@@ -288,7 +280,7 @@ void UninitSystemTuners()
 	/* 0x3a1d80: each tuner deleted (virtual dtor: it detaches) and cleared */
 	SystemTuner** tuners[] =
 	{
-		&_pSoundTuner, &s_pMusicTuner, &s_pBrightnessTuner,
+		&_pSoundTuner, &_pMusicTuner, &_pBrightnessTuner,
 		&s_pStickTuners[0][0], &s_pStickTuners[0][1], &s_pStickTuners[0][2],
 		&s_pStickTuners[1][0], &s_pStickTuners[1][1], &s_pStickTuners[1][2], &_pDialogTuner,
 	};
@@ -309,7 +301,7 @@ void UpdateSystemTuners()
 {
 	SystemTuner* tuners[] =
 	{
-		_pSoundTuner, s_pMusicTuner, s_pBrightnessTuner,
+		_pSoundTuner, _pMusicTuner, _pBrightnessTuner,
 		s_pStickTuners[0][0], s_pStickTuners[0][1], s_pStickTuners[0][2],
 		s_pStickTuners[1][0], s_pStickTuners[1][1], s_pStickTuners[1][2], _pDialogTuner,
 	};

@@ -28,7 +28,7 @@ static int tid;
 
 /* @socom-skeleton stub g_stack */
 /* the power-off thread's 8 KB stack */
-/* release 0x580940: new; the same stack, moved: the map has no pair for it, so the prototype's g_stack 0x583fc0 is a removed row (one definition serves both) */
+/* the release's stack is 0x580940 (release), the same 8192 bytes, moved */
 #ifdef SOCOM_PORT
 /* port: a thread stack must be quadword aligned (the kernel saves the context with sq); the
  * ELF's linker happened to place it so, GCC's only by chance: unaligned, the power-off thread

@@ -381,3 +381,33 @@ alignment-free search), not the tool's flow analysis.
   `an986.irx`, release 0x47e150..0x47e200).
 - The CZGameState round fields and the `InitSystemTuners` group (above).
 - Nothing was read from Ghidra.
+
+## New objects and owners settled on 2026-12-11
+
+Until this date a checker could not settle a new release object or an owner, so stage 4 recorded
+such objects in plain source comments ("no map row") and in the module notes. `datapair.py` now
+takes them (`docs/release/RULES.md`, Settled rows), and the backlog was entered in one pass: worker
+`socom-release-data-d2`, checked twice by `socom-release-data-check-k58` (its verdict and the
+instruction addresses it read: `build/release/data-check-k58/VERDICT.md`, not tracked).
+
+- 60 settled rows: 48 new objects with their owner and size, and 12 rows with a prototype address
+  (pairs and two owner corrections: 0x44c4b0 `CNetCnf::m_path` belongs to `zNetCnf.cpp`, 0x48d818
+  to `int_material.cpp`).
+- Objects the map had as "removed" beside a "new" release address are pairs now: `g_stack`
+  (0x580940), `c_arrInputsToActions` (0x47bee0, grown to six lines of 3-byte actions), the three
+  density statics of `_VisLineCallback` with their guards (0x48d3d4 .. 0x48d3e8; the values are
+  stored at run time behind the guards, so the map calls them exact), oddeven's guard `init$2782`
+  (0x48d2fc), `_pMusicTuner` (0x48e82c), `_pBrightnessTuner` (0x48e830) and `zon_writeon`
+  (0x44bdc0, three qwords, was five).
+- The update counters of `IncrementalUpdateRemoteSeal` (31 words from 0x48d628) and
+  `RemoteGameUpdateCallback` (14 words from 0x48d6e0) and the six stick tuner words (from
+  0x48e834) are reached one word at a time, so each word keeps its own row; the source arrays that
+  hold them stay flagged as guesses. The stick tuners stay unpaired: six per-stick words replaced
+  three globals and the acceleration tuner is gone.
+- 28 neighbour rows went from deviating to exact, because a new object now bounds them (their
+  "bounded size" used to take in the new object). Their deviating marks are gone from the source.
+- Left open: 0x455cec is no object (`analys_` takes `tau - 4` for 1-based indexing), but the map
+  still lists it as new; 0x44be40 is a sizeless new row that by its role is `zon_writeon_dmaref`.
+
+The remarks in the stage 4 module notes that an object "has no map row" or lies "inside the
+bounded size" of a neighbour predate this section.

@@ -1259,19 +1259,25 @@ def release_only(pairing_: DataPairing, fmap) -> tuple[list[dict], dict]:
     results = pairing_.results
     release = pairing_.release
     forced = pairing_.settled_new
-    extents = sorted([(r.base, r.base + max(r.obj.size, r.lower, 1)) for r in results.values()
-                      if r.base is not None and not r.conflict]
-                     + [(a, a + max(row.get("size", 0), 1)) for a, row in forced.items()])
+    extents = sorted((r.base, r.base + max(r.obj.size, r.lower, 1)) for r in results.values()
+                     if r.base is not None and not r.conflict)
     starts = [s for s, _ in extents]
     reach_end = []  # running maximum end, for nested extents
     top = 0
     for _, e in extents:
         top = max(top, e)
         reach_end.append(top)
+    # a settled new object covers exactly its size: the address at its end is the next object
+    # (a paired object's end may be a one-past-the-end pointer, a checker's size is not open)
+    settled_extents = sorted((a, a + max(row.get("size", 0), 1)) for a, row in forced.items())
+    settled_starts = [s for s, _ in settled_extents]
 
     def covered(address: int) -> bool:
         k = bisect.bisect_right(starts, address) - 1
-        return k >= 0 and reach_end[k] >= address and (address < reach_end[k] or address == extents[k][1])
+        if k >= 0 and reach_end[k] >= address and (address < reach_end[k] or address == extents[k][1]):
+            return True
+        k = bisect.bisect_right(settled_starts, address) - 1
+        return k >= 0 and address < settled_extents[k][1]
 
     referrers: dict[int, set] = defaultdict(set)
     total = set()

@@ -1270,7 +1270,7 @@ void CHUD::Add2D(C2D *element, int phase, bool append)
 /* release 0x3d79c0: new; guess: the name (name sheet row 5); the zoom read from the viewer's zoom state (binoculars 9, a weapon zoom CZKit::GetCurZoom, else 0; the jump table 0x47b6a0 (release)); "ZOOM: %2.1fx" (0x47b690 (release)) at 20,420 into its own buffer (0x44c330 (release), "uninit" before the first print); was inline in ZoomIn / ZoomOut ("ZOOM: %0.1fX" at 512,430) */
 void CHUD::UpdateZoomText()
 {
-	/* ELF: a 32-byte initialised .data buffer of this unit (0x44c330 (release)); no map row */
+	/* release 0x44c330: new; a 32-byte initialised .data buffer of this unit */
 	static char zoomtext[32] = "uninit";
 	CZSealBody* seal = appCamera->m_entity;
 

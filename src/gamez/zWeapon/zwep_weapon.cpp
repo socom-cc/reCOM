@@ -1097,7 +1097,8 @@ char * CZWeapon::GetWeaponUIName(EQUIP_ITEM id)
 	case 174: return (char *)"Gas II";
 	case 175: return (char *)"Frag II";
 	case 151: return (char *)"C4";
-	case 152: return (char *)"Satchel"; /* 0x471088 (release); was "Satchel Charge" */
+	/* release 0x471088: new; the string "Satchel" (was "Satchel Charge"), also GetWeaponVUIName's */
+	case 152: return (char *)"Satchel";
 	case 153: return (char *)"Claymore";
 	default: return (char *)"error";
 	}

@@ -395,18 +395,17 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub m_dropanim__10CZSealBody */
-/* release 0x48ddf4: deviating; the same handle; its map row (8..12 bytes) also spans the two new handles after it, 0x48ddf8 and 0x48ddfc */
 /* m_dropanim ("drop_item") is 0x48ddf4 in the release (stored by ReInitDatabaseHandles 0x29fc34,
  * read by DropItem 0x29a048, DropAmmo 0x29a444, CreateNetAmmoPickup 0x29901c and
  * CreateNetWeaponPickup 0x2991f0 (release), as 0x476050 by the same five in the prototype) */
 CZAnim* CZSealBody::m_dropanim;
 
-/* new in the release, at 0x48ddf8 by the code (no row of its own in the data map):
+/* release 0x48ddf8: new;
  * "drop_footbomb" (ReInitDatabaseHandles 0x29fc4c (release)), cleared by both Uninit
  * functions (0x29e5f4, 0x29e690 (release)); nothing in the release plays it. guess: the name */
 CZAnim* CZSealBody::m_dropbombanim;
 
-/* new in the release, at 0x48ddfc by the code (no row of its own in the data map): "seal_fall_in_water" (ReInitDatabaseHandles 0x29fc18 (release)), played by
+/* release 0x48ddfc: new; "seal_fall_in_water" (ReInitDatabaseHandles 0x29fc18 (release)), played by
  * HandleWater (0x2b0f34 (release)); never cleared. guess: the name */
 CZAnim* CZSealBody::m_fallwateranim;
 

@@ -107,7 +107,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x449e00	64	0x4390b0	64	neighbor__6CAiMap	.data	.data	exact	operand-exact:5,content:1,operand-aligned:4	10	-	-	src/gamez/zAI/ai_mapwalk.cpp
 0x449e40	64	0x439100	64	database	.data	.data	exact	operand-exact:2,operand-aligned:1	3	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x449e80	1024	0x439140	1024	@2830	.data	.data	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x44a2a4	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x44a280	40	-	-	-	-	.data	new	code:1	1	settled	-	src/gamez/zAnim/zanim_menu.cpp
 0x44a2b0	8..1968	0x439540	1776	UICommandTable	.data	.data	deviating	named-table:1,operand-aligned:4	5	content-changed,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
 0x44aa60	192	0x439c30	192	@2949	.data	.data	exact	content:1	1	-	-	src/gamez/zFTS/fts_mission.cpp
 0x44ab20	1024	0x439cf0	1024	@3182	.data	.data	exact	order:1	1	identical-copy,order-only	order only; the paired functions use it in the prototype, not at an aligned place	src/gamez/zFTS/fts_mission.cpp
@@ -154,7 +154,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x44b8c0	12..64	0x43ab10	12	@1255	.data	.data	deviating	content:1,operand-aligned:1	2	size-unconfirmed	-	src/gamez/zUtil/util_memcard.cpp
 0x44b900	256	0x43ab40	256	initcode	.data	.data	exact	operand-exact:1,content:1,operand-aligned:1	3	-	-	src/gamez/zVideo/zvid_init.cpp
 0x44ba00	176..256	0x43ac40	192	framecode	.data	.data	deviating	operand-exact:1,operand-aligned:1	2	content-changed,offset-changed,size-unconfirmed	-	src/gamez/zVideo/zvid_init.cpp
-0x44bb00	80..896	0x43ad00	128	brightnesscode	.data	.data	deviating	settled:1	1	content-changed,offset-changed,settled,size-unconfirmed	-	src/gamez/zVideo/zvid_init.cpp
+0x44bb00	80..640	0x43ad00	128	brightnesscode	.data	.data	deviating	settled:1	1	content-changed,offset-changed,settled,size-unconfirmed	-	src/gamez/zVideo/zvid_init.cpp
 0x44bb90	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_init.cpp
 0x44bbd0	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_init.cpp
 0x44bbe0	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_init.cpp
@@ -165,7 +165,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x44bcc0	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_init.cpp
 0x44bcd0	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_init.cpp
 0x44bce0	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_init.cpp
-0x44be00	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_main.cpp
+0x44bd80	48	-	-	-	-	.data	new	code:0	0	settled	-	src/gamez/zVideo/zvid_init.cpp
+0x44bdc0	0..64	0x43af80	80	zon_writeon	.data	.data	deviating	settled:1	1	content-changed,settled,size-changed	-	src/gamez/zVideo/zvid_init.cpp
+0x44be00	16	-	-	-	-	.data	new	code:1	1	settled	-	src/gamez/zVideo/zvid_main.cpp
 0x44be40	-	-	-	-	-	.data	new	code:1	1	-	-	src/gamez/zVideo/zvid_main.cpp
 0x44be80	152..192	0x43b000	160	vramcode	.data	.data	deviating	operand-exact:2,content:1	3	size-unconfirmed	-	src/gamez/zVideo/zvid_init.cpp
 0x44bf40	0..64	0x43b100	80	ztest_off_vif	.data	.data	deviating	operand-aligned:1	1	content-changed,single-aligned,size-changed	single aligned witness, bytes differ	src/gamez/zVideo/zvid_init.cpp
@@ -259,7 +261,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x44c320	4	0x43ba2c	4	gpfClientConnectCallback	.data	.data	exact	operand-exact:3	3	-	-	-
 0x44c324	4	0x43ba30	4	MsgCounter.0	.data	.data	exact	operand-aligned:1	1	single-aligned	-	-
 0x44c328	4	0x43ba38	4	devicechanged	.data	.data	exact	operand-exact:14,operand-aligned:6	20	-	-	-
-0x44c32c	4..36	0x43ba3c	4	threadsafeSema	.data	.data	deviating	operand-exact:13,operand-aligned:7	20	size-unconfirmed	-	-
+0x44c32c	4	0x43ba3c	4	threadsafeSema	.data	.data	exact	operand-exact:13,operand-aligned:7	20	-	-	-
+0x44c330	32	-	-	-	-	.data	new	code:1	1	ref-by-new,settled	-	src/Apps/FTS/hud/hud_main.cpp
 0x44c350	128	0x43ba40	128	tempstr$2631	.data	.data	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_actionbitmap.cpp
 0x44c3d0	12	0x43bbb8	12	@2552	.data	.data	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x44c3e0	12	0x43bbc8	12	@2553	.data	.data	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
@@ -275,7 +278,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x44c480	12	0x43bc58	12	@2599	.data	.data	exact	content:1,operand-aligned:1	2	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x44c490	12	0x43bc68	12	@2600	.data	.data	exact	content:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x44c4a0	9	0x43bc78	9	@2605	.data	.data	exact	settled:1	1	settled	-	src/Apps/FTS/state/st_mpexit.cpp
-0x44c4b0	-	-	-	-	-	.data	new	code:5	5	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x44c4b0	256	-	-	-	-	.data	new	code:5	5	settled	-	src/gamez/zNetwork/zNetCnf.cpp
 0x44c5b0	86	0x43d4e0	86	netcnf_arg_cd$1690	.data	.data	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x44c610	84	0x43d540	84	netcnf_arg_ho$1694	.data	.data	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x44c668	9	0x43d598	9	@1699	.data	.data	exact	content:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -342,7 +345,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x455c08	-	-	-	-	-	.data	new	code:1	1	ref-by-new	-	-
 0x455c48	-	-	-	-	-	.data	new	code:1	1	-	-	-
 0x455c50	71..64	0x43e230	64	pubKey.0	.data	.data	deviating	operand-exact:1	1	content-changed,size-changed	-	-
-0x455c90	71..96	0x43e270	64	priKey.1	.data	.data	deviating	operand-exact:1	1	content-changed,size-changed	-	-
+0x455c90	71..64	0x43e270	64	priKey.1	.data	.data	deviating	operand-exact:1	1	content-changed,size-changed	-	-
+0x455cd0	12	-	-	-	-	.data	new	code:1	1	ref-by-new,settled	-	src/Apps/FTS/state/st_shutdown.cpp
 0x455ce0	-	-	-	-	-	.data	new	code:1	1	ref-by-new	-	src/Apps/FTS/state/st_shutdown.cpp
 0x455cec	-	-	-	-	-	.data	new	code:1	1	-	-	-
 0x455cf0	240	0x43c3f0	240	tau$13	.data	.data	exact	content:1	1	-	-	-
@@ -1757,6 +1761,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x463f18	15	0x44c4e8	15	@5670	.rodata	.rodata	exact	operand-exact:2	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463f28	11	0x44c4f8	11	@5715	.rodata	.rodata	exact	operand-exact:3,content:1,operand-aligned:2	6	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463f40	16	0x44c520	16	@5852	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x463f50	2	-	-	-	-	.rodata	new	code:1	1	settled	-	src/gamez/zAnim/zanim_menu.cpp
 0x463f58	3	0x44c548	3	@6044	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463f60	4	0x44c550	4	@6045	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463f68	2	0x44c558	2	@6046	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
@@ -1764,6 +1769,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x463f78	12	0x44c568	12	@6048	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x463f90	40	0x44c580	40	@6212	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAnim/zanim_menu.cpp
 0x463fc0	16	0x44c5b0	16	@6328	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x463fd0	13	-	-	-	-	.rodata	new	code:1	1	settled	-	src/gamez/zAnim/zanim_menu.cpp
 0x463fe0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464010	17	0x44c5d0	17	@6352	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x464028	0..136	0x44c5e8	3	@6466	.rodata	.rodata	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
@@ -2973,6 +2979,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x469488	9	0x452090	9	@13701	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zSeal/seal_ai.cpp
 0x469498	8	0x4520a0	8	@13702	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zSeal/seal_ai.cpp
 0x4694a0	8	0x4520a8	8	@13703	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zSeal/seal_ai.cpp
+0x4694a8	8	-	-	-	-	.rodata	new	code:1	1	settled	-	src/gamez/zSeal/seal_ai.cpp
 0x4694b0	12	0x4520b0	12	@13724	.rodata	.rodata	exact	operand-exact:2,content:1	3	-	-	src/gamez/zSeal/seal_ai.cpp
 0x4694c0	12	0x4520c0	12	@13725	.rodata	.rodata	exact	operand-exact:2,content:1	3	-	-	src/gamez/zSeal/seal_ai.cpp
 0x4694d0	15	0x4520d0	15	@13726	.rodata	.rodata	exact	operand-exact:2,content:1	3	-	-	src/gamez/zSeal/seal_ai.cpp
@@ -4173,6 +4180,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x46f4f0	3	0x458610	3	@3032	.rodata	.rodata	exact	settled:1	1	contradicted,settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x46f4f8	8	0x458618	8	@3033	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x46f500	8	0x458620	8	@3034	.rodata	.rodata	exact	content:1	1	contradicted	-	src/gamez/zSound/zsnd_csnd.cpp
+0x46f508	5	-	-	-	-	.rodata	new	code:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x46f510	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x46f518	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x46f520	6	0x458628	6	@3035	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSound/zsnd_csnd.cpp
@@ -4611,6 +4619,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x471068	10	0x45a300	10	@3249	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zWeapon/zwep_weapon.cpp
 0x471078	8	0x45a310	8	@3250	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zWeapon/zwep_weapon.cpp
 0x471080	8	0x45a318	8	@3251	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zWeapon/zwep_weapon.cpp
+0x471088	8	-	-	-	-	.rodata	new	code:2	2	settled	-	src/gamez/zWeapon/zwep_weapon.cpp
 0x471090	9	0x45a330	9	@3253	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zWeapon/zwep_weapon.cpp
 0x4710a0	6	0x45a340	6	@3254	.rodata	.rodata	exact	settled:1	1	settled	-	src/gamez/zWeapon/zwep_weapon.cpp
 0x4710a8	0..8	0x45a2b8	3	@3242	.rodata	.rodata	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zWeapon/zwep_weapon.cpp
@@ -5345,6 +5354,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x477590	11	0x460870	11	@3011	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_load.cpp
 0x4775a0	0..16	0x4608a8	2	@3471	.rodata	.rodata	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/state/st_load.cpp
 0x4775b0	16	0x4608b0	16	@3472	.rodata	.rodata	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/state/st_load.cpp
+0x4775c0	20	-	-	-	-	.rodata	new	code:1	1	settled	-	src/Apps/FTS/state/st_load.cpp
 0x4775e0	16	0x4608e0	16	@3541	.rodata	.rodata	exact	content:1	1	-	-	src/Apps/FTS/state/st_load.cpp
 0x4775f0	8	0x460900	8	@3605	.rodata	.rodata	exact	operand-exact:1,operand-aligned:1	2	-	-	src/Apps/FTS/state/st_load.cpp
 0x4775f8	10	0x460908	10	@3611	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/Apps/FTS/state/st_load.cpp
@@ -6300,7 +6310,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47beb0	11	0x464cd0	11	@3197	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/Apps/FTS/hud/hud_lensflare.cpp
 0x47bec0	21	0x464ce0	21	@3198	.rodata	.rodata	exact	operand-exact:1,content:1	2	-	-	src/Apps/FTS/hud/hud_lensflare.cpp
 0x47bed8	6	0x464cf8	6	@3199	.rodata	.rodata	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_lensflare.cpp
-0x47bee0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
+0x47bee0	0..56	0x464d00	30	c_arrInputsToActions$2591	.rodata	.rodata	deviating	settled:1	1	content-changed,settled,size-unconfirmed	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x47bf18	12	0x464d20	12	@2731	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
 0x47bf30	40	0x464d30	40	@2733	.rodata	.rodata	exact	pointer:1	1	-	-	-
 0x47bf58	8	0x464d58	8	__RTTI__Q23std36list<P3C2D,Q23std16allocator<P3C2D>>	.rodata	.rodata	exact	content:1,pointer:3	4	-	-	-
@@ -6635,7 +6645,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x47d7d0	8	0x4668f0	8	__RTTI__9CZMapItem	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
 0x47d7d8	12	0x4668f8	12	@2657	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
 0x47d7e8	8	0x466908	8	__RTTI__15CZPlayerMapItem	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
-0x47d7f0	72..88	0x466910	72	c_arrStatFuncs__23@unnamed@st_mpexit_cpp@	.rodata	.rodata	deviating	operand-exact:1,operand-aligned:2	3	size-unconfirmed	-	src/Apps/FTS/state/st_mpexit.cpp
+0x47d7f0	72	0x466910	72	c_arrStatFuncs__23@unnamed@st_mpexit_cpp@	.rodata	.rodata	exact	operand-exact:1,operand-aligned:2	3	-	-	src/Apps/FTS/state/st_mpexit.cpp
+0x47d838	12	-	-	-	-	.rodata	new	code:1	1	settled	-	src/Apps/FTS/state/st_mpexit.cpp
 0x47d848	13	0x466958	13	@2738	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
 0x47d858	11	0x466968	11	@2740	.rodata	.rodata	exact	pointer:1	1	-	-	-
 0x47d868	8	0x466978	8	__RTTI__10CGameState	.rodata	.rodata	exact	content:1,pointer:1	2	-	-	-
@@ -7495,8 +7506,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48c814	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	ref-by-new	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48c818	8	0x474d78	8	@889	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48c820	4	0x474d80	4	DEFAULT_ARGNAME	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:5	6	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x48c824	4..8	0x474d84	4	MENUHISTORY_STRPOOL	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-exact:1,content:1,operand-aligned:3	6	settled,size-unconfirmed	-	src/gamez/zAnim/zanim_menu.cpp
-0x48c82a	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/gamez/zAnim/zanim_menu.cpp
+0x48c824	4	0x474d84	4	MENUHISTORY_STRPOOL	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1,operand-exact:1,content:1,operand-aligned:3	6	settled	-	src/gamez/zAnim/zanim_menu.cpp
+0x48c828	3	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	settled	-	src/gamez/zAnim/zanim_menu.cpp
 0x48c82c	1	0x474d88	1	bDialogIsOn__24@unnamed@zanim_menu_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/gamez/zAnim/zanim_menu.cpp
 0x48c830	4	0x474d8c	4	DEFAULT_ZAR_NAME	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:2	3	-	-	src/gamez/zArchive/zar_main.cpp
 0x48c834	4	0x474d90	4	DELETED_ZAR_NAME	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1	1	-	-	src/gamez/zArchive/zar_main.cpp
@@ -7899,7 +7910,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48cf00	8	0x475380	8	gSndCommandReturnDefPtr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:2	4	-	-	-
 0x48cf08	8	0x475388	8	gReturnValuesPtr	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,content:1,operand-aligned:2	4	-	-	-
 0x48cf10	4	0x475390	4	g_iReverbDepth__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48cf14	4..8	0x475394	4	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1,operand-aligned:2	3	settled,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48cf14	4	0x475394	4	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1,operand-aligned:2	3	settled	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48cf18	1	-	-	-	-	between .rodata and .sdata from __data_end	new	code:3	3	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf1c	4	0x475398	4	m_vagoffset__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf20	4	0x47539c	4	m_bnkoffset__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48cf24	1..8	0x4753a0	1	m_bShowSubtitles__4CSnd	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:2	2	size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
@@ -7974,7 +7986,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d038	1	0x4754a8	1	@7904	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zUI/zui_skb.cpp
 0x48d03c	1	0x4754ac	1	@7905	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zUI/zui_skb.cpp
 0x48d040	1	0x4754b0	1	@7929	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1	1	-	-	src/gamez/zUI/zui_skb.cpp
-0x48d044	4..8	0x4754b4	4	g_fElemsFadeInTime__22@unnamed@hud_main_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:3	3	size-unconfirmed	-	src/Apps/FTS/hud/hud_main.cpp
+0x48d044	4	0x4754b4	4	g_fElemsFadeInTime__22@unnamed@hud_main_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:3	3	-	-	src/Apps/FTS/hud/hud_main.cpp
+0x48d048	4	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	settled	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x48d04c	4	0x4754b8	4	g_fFadeoutTime__27@unnamed@hud_pausemenu_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:3	3	-	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 0x48d050	4	0x4754bc	4	m_U1__17CZClaymoreMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
 0x48d054	4	0x4754c0	4	m_V1__17CZClaymoreMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:2	2	-	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
@@ -7993,8 +8006,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d090	4	0x4754f8	4	TIMER_BKGRD_POSY2	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	content-changed,single-aligned	single aligned witness, bytes differ	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d094	4	0x4754fc	4	TIMER_INSET_SIZE	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d098	4	0x475500	4	c_szDefusingValve__32@unnamed@hud_bitmapreticule_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d09c	4..12	0x475504	4	g_fDefuseTime__32@unnamed@hud_bitmapreticule_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
-0x48d0a4	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d09c	4	0x475504	4	g_fDefuseTime__32@unnamed@hud_bitmapreticule_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0a0	4	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
+0x48d0a4	4	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d0a8	4	0x475508	4	BLOCKED_RED	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d0ac	4	0x47550c	4	BLOCKED_GRN	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x48d0b0	4	0x475510	4	BLOCKED_BLU	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
@@ -8096,8 +8110,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d2bc	4	0x4756b4	4	recoGetDownWordID	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/game/orders.cpp
 0x48d2c0	4	0x4756b8	4	recoSurrenderSubjectNum	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/game/orders.cpp
 0x48d2c4	4	0x4756bc	4	recoGetDownSubjectNum	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/game/orders.cpp
-0x48d2c8	4..12	0x4756c0	4	recoHack__10OrdersMenu	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:2,operand-aligned:2	4	size-unconfirmed	-	src/Apps/FTS/game/orders.cpp
-0x48d2d0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/Apps/FTS/game/orders.cpp
+0x48d2c8	4	0x4756c0	4	recoHack__10OrdersMenu	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:2	4	-	-	src/Apps/FTS/game/orders.cpp
+0x48d2cc	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/Apps/FTS/game/orders.cpp
+0x48d2d0	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/Apps/FTS/game/orders.cpp
 0x48d2d4	4	0x4756c4	4	cmd_table	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:5	6	-	-	src/Apps/FTS/game/orders.cpp
 0x48d2d8	1	0x4756c8	1	was_reco_command	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/game/orders.cpp
 0x48d2dc	4	0x4756cc	4	n_cmds	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:5	6	-	-	src/Apps/FTS/game/orders.cpp
@@ -8107,7 +8122,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d2ec	1	0x4756d8	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_core.cpp
 0x48d2f0	0..8	0x4756dc	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/state/st_core.cpp
 0x48d2f4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/Apps/FTS/state/st_core.cpp
-0x48d2f8	4..8	0x4756e0	4	oddeven$2781	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/state/st_core.cpp
+0x48d2f8	4	0x4756e0	4	oddeven$2781	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/state/st_core.cpp
+0x48d2fc	0..4	0x4756e4	1	init$2782	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/Apps/FTS/state/st_core.cpp
 0x48d300	4..8	0x4756ec	4	nextId__8CAiEvent	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zAI/ai_events.cpp
 0x48d308	1	0x4756f0	1	@2061	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zAI/ai_events.cpp
 0x48d30c	1	0x4756f4	1	@2080	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zAI/ai_events.cpp
@@ -8149,13 +8165,13 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d3c4	1	0x4757a4	1	use_taxi_cab$1281	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/gamez/zAI/ai_vismap.cpp
 0x48d3c8	1	0x4757a8	1	init$1282	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zAI/ai_vismap.cpp
 0x48d3cc	4	0x4757ac	4	MINIMUM_SLOPE$localstatic3$reset_line__9CAiVisMapFv	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zAI/ai_vismap.cpp
-0x48d3d0	1..36	0x4757b0	1	init$localstatic4$reset_line__9CAiVisMapFv	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zAI/ai_vismap.cpp
-0x48d3d4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
-0x48d3d8	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
-0x48d3dc	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
-0x48d3e0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
-0x48d3e4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
-0x48d3e8	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
+0x48d3d0	1	0x4757b0	1	init$localstatic4$reset_line__9CAiVisMapFv	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zAI/ai_vismap.cpp
+0x48d3d4	4	0x4757b4	4	grass_density$789	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zAI/ai_mapwalk.cpp
+0x48d3d8	1	0x4757b8	1	init$790	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zAI/ai_mapwalk.cpp
+0x48d3dc	4	0x4757bc	4	brush_density$792	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zAI/ai_mapwalk.cpp
+0x48d3e0	1	0x4757c0	1	init$793	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zAI/ai_mapwalk.cpp
+0x48d3e4	4	0x4757c4	4	forest_density$795	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zAI/ai_mapwalk.cpp
+0x48d3e8	0..12	0x4757c8	1	init$796	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48d3ec	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48d3f0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zAI/ai_mapwalk.cpp
 0x48d3f4	1..4	0x4757cc	1	@2495	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zAI/ai_mapwalk.cpp
@@ -8241,12 +8257,14 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d53c	4	0x475974	4	yThreshold$3625	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_mission.cpp
 0x48d540	1	0x475978	1	init$3626	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_mission.cpp
 0x48d544	1	0x47597c	1	doSquirm	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zFTS/fts_player.cpp
-0x48d548	8..16	0x475980	8	ftsPlayer	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:4,operand-aligned:9	13	size-unconfirmed	-	src/gamez/zFTS/fts_player.cpp
-0x48d554	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_player.cpp
+0x48d548	8	0x475980	8	ftsPlayer	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:4,operand-aligned:9	13	-	-	src/gamez/zFTS/fts_player.cpp
+0x48d550	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zFTS/fts_player.cpp
+0x48d554	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zFTS/fts_player.cpp
 0x48d558	1	0x475988	1	@3287	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_player.cpp
 0x48d55c	4	0x47598c	4	PacketTypeHit	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/gamez/zFTS/fts_network_dme.cpp
 0x48d560	4	0x475990	4	PacketTypeActionAnim	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_network_dme.cpp
-0x48d564	4..8	0x475994	4	PacketTypePushBlendAnim	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zFTS/fts_network_dme.cpp
+0x48d564	4	0x475994	4	PacketTypePushBlendAnim	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_network_dme.cpp
+0x48d568	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zFTS/fts_remote.cpp
 0x48d56c	4	0x475998	4	PacketTypeZAnim	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_network_dme.cpp
 0x48d570	4	0x47599c	4	PacketTypeAiOrders	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zFTS/fts_network_dme.cpp
 0x48d574	4	0x4759a0	4	PacketTypeE3Index	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zFTS/fts_network_dme.cpp
@@ -8280,7 +8298,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d5e4	4	0x475a10	4	m_RLegHealthFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d5e8	4	0x475a14	4	m_LArmHealthFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d5ec	4	0x475a18	4	m_RArmHealthFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_seal.cpp
-0x48d5f0	0..8	0x475a1c	4	m_KillerIndexFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d5f0	4	0x475a1c	4	m_KillerIndexFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d5f4	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d5f8	4	0x475a20	4	m_FireModeSelectFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d5fc	4	0x475a24	4	m_WeaponSelectFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	contradicted,settled	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d600	4	0x475a28	4	m_TeamBlockFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/gamez/zFTS/fts_net_seal.cpp
@@ -8292,21 +8311,54 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d618	4	0x475a40	4	m_SealTypeFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d61c	4	0x475a44	4	m_SealWeaponsFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d620	4	0x475a48	4	m_RoundStatsFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	contradicted,settled	-	src/gamez/zFTS/fts_net_seal.cpp
-0x48d624	124..128	0x475a4c	4	m_GameStatsFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-aligned:1	2	offset-changed,offset-outside,settled,size-changed	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d624	4	0x475a4c	4	m_GameStatsFieldID__11CZSealState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	contradicted,settled	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d628	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d62c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d630	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d634	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d638	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d63c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d640	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d644	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d648	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d64c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d650	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d654	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d658	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d65c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d660	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d664	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d668	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d66c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d670	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d674	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d678	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d67c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d680	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d684	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d688	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d68c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d690	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d694	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d698	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d69c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
+0x48d6a0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_seal.cpp
 0x48d6a4	4	0x475a50	4	m_WorldStrFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6a8	4	0x475a54	4	m_MaxGameTimeFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	contradicted,settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6ac	4	0x475a58	4	m_InitialClockFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	contradicted,settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6b0	4	0x475a5c	4	m_CurrentRTimeFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6b4	4	0x475a60	4	m_VersionNoFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_net_game.cpp
-0x48d6b8	0..12	0x475a64	4	m_FlagsFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-aligned:1	2	contradicted,settled,size-unconfirmed	-	src/gamez/zFTS/fts_net_game.cpp
-0x48d6c0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/gamez/zFTS/fts_net_game.cpp
+0x48d6b8	4	0x475a64	4	m_FlagsFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	contradicted,settled	-	src/gamez/zFTS/fts_net_game.cpp
+0x48d6bc	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zFTS/fts_net_game.cpp
+0x48d6c0	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6c4	4	0x475a68	4	m_RoundWinnerFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6c8	4	0x475a6c	4	m_Score00FieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6cc	4	0x475a70	4	m_Score08FieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6d0	4	0x475a74	4	m_RoundIndexFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6d4	4	0x475a78	4	m_RoundBlockFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6d8	4	0x475a7c	4	m_LJBlockFieldID__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/gamez/zFTS/fts_net_game.cpp
-0x48d6dc	4..60	0x475a80	4	m_NetStructIndexGameObject__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1,operand-aligned:1	2	size-unconfirmed	-	src/gamez/zFTS/fts_net_game.cpp
+0x48d6dc	4	0x475a80	4	m_NetStructIndexGameObject__11CZGameState	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zFTS/fts_net_game.cpp
+0x48d6e0	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6e4	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6e8	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_game.cpp
 0x48d6ec	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zFTS/fts_net_game.cpp
@@ -8383,8 +8435,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d808	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zInput/zin_main.cpp
 0x48d80c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zInput/zin_keyboard.cpp
 0x48d810	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zInput/zin_keyboard.cpp
-0x48d814	1..8	0x475bac	1	initCDIBBoxOnce	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zIntersect/int_bbox.cpp
-0x48d818	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	-	-	src/gamez/zIntersect/int_main.cpp
+0x48d814	1..4	0x475bac	1	initCDIBBoxOnce	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zIntersect/int_bbox.cpp
+0x48d818	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zIntersect/int_material.cpp
 0x48d81c	1	0x475bb0	1	tableInit	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2	2	-	-	src/gamez/zMath/zmath_trig.cpp
 0x48d820	4	0x475bb4	4	NodeUniverse__3zdb	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:3,operand-aligned:6	9	-	-	src/gamez/zNode/node_main.cpp
 0x48d824	4	0x475bb8	4	numNodes	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zNode/node_main.cpp
@@ -8440,7 +8492,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d8f4	1	0x475ca4	1	init$2255	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zRender/zrndr_pipe.cpp
 0x48d8f8	4	0x475ca8	4	m_rdr_file__14CCharacterType	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zCharacter/char_type.cpp
 0x48d8fc	4	0x475cac	4	_angle_units	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zCharacter/char_type.cpp
-0x48d900	4..8	0x475cb0	4	m_mpbombnode__7CPickup	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:7	7	size-unconfirmed	-	src/gamez/zEntity/pickup_main.cpp
+0x48d900	4	0x475cb0	4	m_mpbombnode__7CPickup	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:7	7	-	-	src/gamez/zEntity/pickup_main.cpp
+0x48d904	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	ref-by-new,settled	-	src/gamez/zEntity/pickup_main.cpp
 0x48d908	1	0x475cb4	1	m_isOpen__7CPickup	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:4	5	-	-	src/gamez/zEntity/pickup_main.cpp
 0x48d90c	1	0x475cb8	1	m_allow_friendly_fire__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/gamez/zSeal/seal.cpp
 0x48d910	4	0x475cbc	4	m_sealanim__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/gamez/zSeal/seal.cpp
@@ -8454,7 +8507,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d934	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x48d938	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x48d93c	4	0x475ce8	4	adren_incr2$2814	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	contradicted,settled	-	src/gamez/zSeal/seal.cpp
-0x48d940	9..12	0x475cec	1	init$2815	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-aligned:1	2	offset-changed,offset-outside,settled,size-changed	-	src/gamez/zSeal/seal.cpp
+0x48d940	1..4	0x475cec	1	init$2815	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-aligned:1	2	contradicted,settled,size-unconfirmed	-	src/gamez/zSeal/seal.cpp
+0x48d944	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zSeal/seal.cpp
+0x48d948	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zSeal/seal.cpp
 0x48d94c	4	0x475cf0	4	_speed_bias$2840	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal.cpp
 0x48d950	1	0x475cf4	1	init$2841	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zSeal/seal.cpp
 0x48d954	4	0x475cf8	4	_speed_scale$2843	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zSeal/seal.cpp
@@ -8471,8 +8526,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48d980	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x48d984	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x48d988	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
-0x48d98c	4..36	0x475d20	4	curChord__18@unnamed@seal_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1,operand-exact:1,operand-aligned:1	3	settled,size-unconfirmed	-	src/gamez/zSeal/seal.cpp
-0x48d994	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
+0x48d98c	4	0x475d20	4	curChord__18@unnamed@seal_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-exact:1,operand-aligned:1	3	settled	-	src/gamez/zSeal/seal.cpp
+0x48d990	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zSeal/seal.cpp
+0x48d994	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zSeal/seal.cpp
 0x48d998	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x48d99c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x48d9a0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
@@ -8745,7 +8801,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48dde8	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSeal/seal_create.cpp
 0x48ddec	1	0x476048	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_env.cpp
 0x48ddf0	1	0x47604c	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zSeal/seal_env.cpp
-0x48ddf4	8..12	0x476050	4	m_dropanim__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	offset-changed,offset-outside,settled,size-changed	-	src/gamez/zSeal/seal_env.cpp
+0x48ddf4	4	0x476050	4	m_dropanim__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	contradicted,settled	-	src/gamez/zSeal/seal_env.cpp
+0x48ddf8	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	settled	-	src/gamez/zSeal/seal_env.cpp
+0x48ddfc	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zSeal/seal_env.cpp
 0x48de00	4	0x476054	4	m_sealstep__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:3	3	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de04	4	0x476058	4	m_steptexhandles__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/gamez/zSeal/seal_env.cpp
 0x48de08	4	0x47605c	4	m_motionRdrFile__10CZSealBody	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSeal/seal_env.cpp
@@ -9087,7 +9145,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e36c	4	0x476464	4	m_max_num_vags__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:4	6	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e370	1	0x476468	1	m_vagEnabled__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e374	4	0x47646c	4	m_fadetime__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
-0x48e378	0..20	0x476470	4	m_fadepct__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48e378	4	0x476470	4	m_fadepct__4CSnd	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zSound/zsnd_csnd.cpp
+0x48e37c	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e380	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e384	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zSound/zsnd_csnd.cpp
 0x48e388	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zSound/zsnd_csnd.cpp
@@ -9106,17 +9165,20 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e3bc	1	0x4764a4	1	m_currentmode__11CSndJukebox	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:2	3	-	-	src/gamez/zSound/zsnd_jukebox.cpp
 0x48e3c0	1	0x4764a8	1	m_playlists_loaded__11CSndJukebox	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2	2	-	-	src/gamez/zSound/zsnd_jukebox.cpp
 0x48e3c4	1	0x4764ac	1	m_isinfight__11CSndJukebox	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zSound/zsnd_jukebox.cpp
-0x48e3c8	5..12	0x4764b0	8	m_queue__11CSndJukebox	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:3,operand-aligned:1	4	size-unconfirmed	-	src/gamez/zSound/zsnd_jukebox.cpp
+0x48e3c8	8	0x4764b0	8	m_queue__11CSndJukebox	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:3,operand-aligned:1	4	-	-	src/gamez/zSound/zsnd_jukebox.cpp
+0x48e3d0	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	ref-by-new,settled	-	src/Apps/FTS/game/headset.cpp
 0x48e3d4	1	0x4764b8	1	theHeadsetState__7Headset	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:2	3	-	-	src/Apps/FTS/game/headset.cpp
-0x48e3d8	4..12	0x4764bc	4	theHeadset__7Headset	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:2	2	size-unconfirmed	-	src/Apps/FTS/game/headset.cpp
-0x48e3e0	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/game/headset.cpp
+0x48e3d8	4	0x4764bc	4	theHeadset__7Headset	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/game/headset.cpp
+0x48e3dc	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/Apps/FTS/game/headset.cpp
+0x48e3e0	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/Apps/FTS/game/headset.cpp
 0x48e3e4	4	0x4764c0	4	sound_mod$1363	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/game/headset.cpp
 0x48e3e8	1..4	0x4764c4	1	init$1364	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/game/headset.cpp
 0x48e3ec	4	0x47651c	4	__HeapSize	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zSystem/zsys_memory.cpp
 0x48e3f0	1	0x476524	1	postinited	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSystem/zsys_init.cpp
 0x48e3f4	4..12	0x476528	4	m_last_id__Q211CIOPManager11CRegistrant	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/gamez/zSystem/zsys_init.cpp
 0x48e3fc	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zSystem/zsys_init.cpp
-0x48e400	4..8	0x47652c	4	mfifoDrainTADR	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1,operand-aligned:1	2	size-unconfirmed	-	src/gamez/zSystem/zsys_spr.cpp
+0x48e400	4	0x47652c	4	mfifoDrainTADR	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:1	2	-	-	src/gamez/zSystem/zsys_spr.cpp
+0x48e404	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:2	2	settled	-	src/gamez/zSystem/zsys_spr.cpp
 0x48e408	4	0x476530	4	sprBeingKicked	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:2	4	-	-	src/gamez/zSystem/zsys_spr.cpp
 0x48e40c	4	0x476534	4	sprBeingWritten	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:2,operand-aligned:1	3	-	-	src/gamez/zSystem/zsys_spr.cpp
 0x48e410	4	0x476538	4	tadr$1154	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSystem/zsys_spr.cpp
@@ -9219,8 +9281,9 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e598	1	0x4766ac	1	m_isGoalHit__10CameraZoom	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/Apps/FTS/game/thezoom.cpp
 0x48e59c	4	0x4766b0	4	BaseFarClip	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/game/thezoom.cpp
 0x48e5a0	4	0x4766b4	4	BaseMidClip	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/game/thezoom.cpp
-0x48e5a4	4..12	0x4766b8	4	BaseFogFar	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/game/thezoom.cpp
-0x48e5ac	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/game/thezoom.cpp
+0x48e5a4	4	0x4766b8	4	BaseFogFar	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/game/thezoom.cpp
+0x48e5a8	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/Apps/FTS/game/thezoom.cpp
+0x48e5ac	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/Apps/FTS/game/thezoom.cpp
 0x48e5b0	1	0x4766bc	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_exit.cpp
 0x48e5b4	1	0x4766c0	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_exit.cpp
 0x48e5b8	4	0x4766c4	4	animfile__21@unnamed@st_exit_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/state/st_exit.cpp
@@ -9333,7 +9396,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e798	1	0x476884	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/state/st_menu.cpp
 0x48e79c	1	0x476888	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/state/st_menu.cpp
 0x48e7a0	4	0x47688c	4	g_pSkbLib__21@unnamed@st_menu_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/state/st_menu.cpp
-0x48e7a4	4..12	0x476890	4	animfile__21@unnamed@st_menu_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/state/st_menu.cpp
+0x48e7a4	4	0x476890	4	animfile__21@unnamed@st_menu_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/state/st_menu.cpp
+0x48e7a8	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/Apps/FTS/state/st_menu.cpp
 0x48e7ac	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/Apps/FTS/state/st_menu.cpp
 0x48e7b0	4	0x476894	4	turret_debug_mask	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zVehicle/veh_turret.cpp
 0x48e7b4	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/gamez/zVehicle/veh_turret.cpp
@@ -9364,9 +9428,10 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48e818	4	0x476908	4	accum_time$3454	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zUI/zui_2d.cpp
 0x48e81c	1	0x47690c	1	init$3455	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/gamez/zUI/zui_2d.cpp
 0x48e820	8	0x476910	8	@1911	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zUI/zui_spec.cpp
-0x48e828	4..36	0x476918	4	_pSoundTuner	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zUI/zui_tuner.cpp
-0x48e830	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zUI/zui_tuner.cpp
-0x48e834	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zUI/zui_tuner.cpp
+0x48e828	4	0x476918	4	_pSoundTuner	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zUI/zui_tuner.cpp
+0x48e82c	4	0x47691c	4	_pMusicTuner	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION	src/gamez/zUI/zui_tuner.cpp
+0x48e830	4	0x476920	4	_pBrightnessTuner	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	src/gamez/zUI/zui_tuner.cpp
+0x48e834	4	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	settled	-	src/gamez/zUI/zui_tuner.cpp
 0x48e838	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zUI/zui_tuner.cpp
 0x48e83c	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zUI/zui_tuner.cpp
 0x48e840	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:3	3	-	-	src/gamez/zUI/zui_tuner.cpp
@@ -9553,7 +9618,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x48eb2c	1	0x476c3c	1	init$2603	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_playermapitem.cpp
 0x48eb30	1	0x476c40	1	__msl_ios_base_ninit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb34	1	0x476c44	1	__msl_ios_base_winit__3std	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
-0x48eb38	4..8	0x476c48	4	animfile__23@unnamed@st_mpexit_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:2	2	size-unconfirmed	-	src/Apps/FTS/state/st_mpexit.cpp
+0x48eb38	4	0x476c48	4	animfile__23@unnamed@st_mpexit_cpp@	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/Apps/FTS/state/st_mpexit.cpp
+0x48eb3c	1	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	settled	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb40	4	0x476c4c	4	shuffle$3389	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-exact:1	1	-	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb44	1..8	0x476c50	1	init$3390	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-exact:1	1	size-unconfirmed	-	src/Apps/FTS/state/st_mpexit.cpp
 0x48eb48	-	-	-	-	-	between .sdata and .bss from _fbss	new	code:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -9949,10 +10015,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x4f1bd0	24	0x4d96a0	24	m_dyntexlist__8Particle	.bss	.bss	exact	operand-exact:6	6	-	-	src/gamez/zParticle/zparticle.cpp
 0x4f1be8	12	0x4d96b8	12	@807	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zParticle/zparticle_buf.cpp
 0x4f1bf8	12	0x4d96c8	12	@808	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zParticle/zparticle_buf.cpp
-0x4f1c10	0..160016	0x4d96e0	160000	buffer__8Particle	.bss	.bss	deviating	operand-exact:1,operand-aligned:3	4	size-unconfirmed	-	src/gamez/zParticle/zparticle_buf.cpp
-0x518d14	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/gamez/zParticle/zparticle_buf.cpp
-0x518d18	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/gamez/zParticle/zparticle_buf.cpp
-0x518d1c	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/gamez/zParticle/zparticle_buf.cpp
+0x4f1c10	160000	0x4d96e0	160000	buffer__8Particle	.bss	.bss	exact	operand-exact:1,operand-aligned:3	4	-	-	src/gamez/zParticle/zparticle_buf.cpp
+0x518d10	16	-	-	-	-	.bss	new	code:5	5	settled	-	src/gamez/zParticle/zparticle_buf.cpp
 0x518d20	20000	0x5007e0	20000	bufferPtr__8Particle	.bss	.bss	exact	operand-exact:1,operand-aligned:2	3	-	-	src/gamez/zParticle/zparticle_buf.cpp
 0x51db40	12	0x505600	12	@593	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zParticle/zparticle_instance.cpp
 0x51db50	12	0x505610	12	@594	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zParticle/zparticle_instance.cpp
@@ -10103,9 +10167,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x51fc30	72	0x507700	72	dilr48__18@unnamed@seal_cpp@	.bss	.bss	exact	operand-exact:1,pointer:1	2	-	-	src/gamez/zSeal/seal.cpp
 0x51fc78	12	0x507748	12	@2946	.bss	.bss	exact	operand-exact:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x51fc90	72	0x507760	72	dilr49__18@unnamed@seal_cpp@	.bss	.bss	exact	operand-exact:1,pointer:1	2	-	-	src/gamez/zSeal/seal.cpp
-0x51fce0	0..528	0x5077b0	512	l_int	.bss	.bss	deviating	settled:1,operand-aligned:1	2	settled,size-unconfirmed	-	src/gamez/zSeal/seal.cpp
-0x51fee4	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
-0x51fee8	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
+0x51fce0	512	0x5077b0	512	l_int	.bss	.bss	exact	settled:1,operand-aligned:1	2	settled	-	src/gamez/zSeal/seal.cpp
+0x51fee0	12	-	-	-	-	.bss	new	code:2	2	settled	-	src/gamez/zSeal/seal.cpp
 0x51fef0	12	0x5079b0	12	@2016	.bss	.bss	exact	operand-aligned:1	1	single-aligned	-	src/gamez/zSeal/seal_ai.cpp
 0x51ff00	0..160	0x5079c0	28	MultiplayerMsgStrings	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zSeal/seal_ai.cpp
 0x51ff20	-	-	-	-	-	.bss	new	code:5	5	-	-	src/gamez/zSeal/seal_ai.cpp
@@ -10663,7 +10726,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x57e7c0	28	0x575960	28	MultiplayerMsgStrings	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_ingame_weaponsel.cpp
 0x57e7e0	0..96	0x575980	80	tempstr$2976	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_ingame_weaponsel.cpp
 0x57e840	0..2048	0x575a00	5184	libnetBuffer__7CNetCnf	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-changed	-	src/gamez/zNetwork/zNetCnf.cpp
-0x57f040	0..14592	0x576e40	60	libnetCd__7CNetCnf	.bss	.bss	deviating	settled:1,operand-aligned:4	5	contradicted,settled,size-unconfirmed	-	src/gamez/zNetwork/zNetCnf.cpp
+0x57f040	0..6400	0x576e40	60	libnetCd__7CNetCnf	.bss	.bss	deviating	settled:1,operand-aligned:4	5	contradicted,settled,size-unconfirmed	-	src/gamez/zNetwork/zNetCnf.cpp
 0x57fe80	-	-	-	-	-	.bss	new	code:2	2	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x57ff80	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zNetwork/zNetCnf.cpp
 0x580380	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/gamez/zNetwork/zNetCnf.cpp
@@ -10674,7 +10737,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x5803cc	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/gamez/zNetwork/zNetCnf.cpp
 0x5803d0	-	-	-	-	-	.bss	new	code:1	1	ref-by-new	-	src/gamez/zNetwork/zNetCnf.cpp
 0x580500	-	-	-	-	-	.bss	new	code:4	4	-	-	src/gamez/zAnim/zanim_menu.cpp
-0x580940	-	-	-	-	-	.bss	new	code:1	1	-	-	src/gamez/zSystem/zsys_trc.cpp
+0x580940	8192	0x583fc0	8192	g_stack	.bss	.bss	exact	settled:1	1	settled	-	src/gamez/zSystem/zsys_trc.cpp
 0x582940	12	0x585fc0	12	@2338	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_fader.cpp
 0x582950	28	0x585fd0	28	MultiplayerMsgStrings	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_fader.cpp
 0x582970	12	0x585ff0	12	@2338	.bss	.bss	exact	operand-exact:1	1	-	-	src/Apps/FTS/hud/hud_missioncams.cpp
@@ -11062,7 +11125,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x43a850	16	@1379	.data	-	removed	-	0	refs-unaligned	-	src/gamez/zTexture/ztex_manager.cpp
 -	-	0x43ad80	256	finalcode	.data	-	removed	-	0	refs-unaligned	-	src/gamez/zVideo/zvid_init.cpp
 -	-	0x43ae80	208	mpegcode	.data	-	removed	-	0	refs-unaligned	-	src/gamez/zVideo/zvid_init.cpp
--	-	0x43af80	80	zon_writeon	.data	-	removed	-	0	identical-copy,unreached	-	src/gamez/zVideo/zvid_init.cpp
 -	-	0x43b0c0	16	zon_writeon_dmaref	.data	-	unsure	-	0	witness-conflict	-	src/gamez/zVideo/zvid_init.cpp
 -	-	0x43b280	688	picframecode	.data	-	removed	-	0	refs-unaligned	-	src/gamez/zVideo/zvid_init.cpp
 -	-	0x43b548	12	@2541	.data	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/state/st_exit.cpp
@@ -11515,7 +11577,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4645b0	18	@2490	.rodata	-	removed	-	0	identical-copy,unreached	-	-
 -	-	0x464630	13	@3225	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_main.cpp
 -	-	0x464640	11	@3711	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_main.cpp
--	-	0x464d00	30	c_arrInputsToActions$2591	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 -	-	0x464e48	1	@3005	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 -	-	0x464e50	7	@3006	.rodata	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_pausemenu.cpp
 -	-	0x464e68	10	@3008	.rodata	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_pausemenu.cpp
@@ -11834,14 +11895,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4755cc	4	m_selected_combo__7CNetCnf	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x4755d8	4	KM_SOFTWARE_ID	.sdata	-	removed	-	0	refs-unaligned	-	-
 -	-	0x475600	1	init$localstatic4$next__7CAiPathFv	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned,settled	-	src/gamez/zSeal/seal_ai.cpp
--	-	0x4756e4	1	init$2782	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/state/st_core.cpp
 -	-	0x4756e8	1	visinfo__2ai	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/Apps/FTS/aidemo.cpp
--	-	0x4757b4	4	grass_density$789	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_mapwalk.cpp
--	-	0x4757b8	1	init$790	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_mapwalk.cpp
--	-	0x4757bc	4	brush_density$792	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_mapwalk.cpp
--	-	0x4757c0	1	init$793	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_mapwalk.cpp
--	-	0x4757c4	4	forest_density$795	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_mapwalk.cpp
--	-	0x4757c8	1	init$796	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAI/ai_mapwalk.cpp
 -	-	0x4757d0	4	m_log__6CAiLog	between .sdata and .bss from _fbss	-	removed	-	0	refs-removed	-	src/gamez/zAI/ai_log.cpp
 -	-	0x475820	4	HCnf	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
 -	-	0x475824	1	ticking$3513	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zAnim/zanim_menu.cpp
@@ -11988,8 +12042,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x4768ac	1	init$2121	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zVehicle/veh_turret.cpp
 -	-	0x4768b0	4	_vel$localstatic3$is_moving__FPC7CEntity	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zVehicle/veh_turret.cpp
 -	-	0x4768b4	1	init$localstatic4$is_moving__FPC7CEntity	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zVehicle/veh_turret.cpp
--	-	0x47691c	4	_pMusicTuner	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION	src/gamez/zUI/zui_tuner.cpp
--	-	0x476920	4	_pBrightnessTuner	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zUI/zui_tuner.cpp
 -	-	0x476924	4	_pStickSensitivityTuner	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/gamez/zUI/zui_tuner.cpp
 -	-	0x476928	4	_pStickAccelerationTuner	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION	src/gamez/zUI/zui_tuner.cpp
 -	-	0x47692c	4	_pStickDeadZoneTuner	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	InitSystemTuners group: the release creates more tuners and has no STICK_ACCELERATION	src/gamez/zUI/zui_tuner.cpp
@@ -12137,7 +12189,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x56d4d0	32768	results$73	.bss	-	removed	-	0	refs-unaligned	-	-
 -	-	0x576e80	12	@1682	.bss	-	removed	-	0	refs-removed	-	src/gamez/zNetwork/zNetCnf.cpp
 -	-	0x576ec0	53504	theNetCnf	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zNetwork/zNetCnf.cpp
--	-	0x583fc0	8192	g_stack	.bss	-	removed	-	0	refs-unaligned	-	src/gamez/zSystem/zsys_trc.cpp
 -	-	0x58a208	0	gUDPInfo	.bss	-	removed	-	0	refs-unaligned	-	-
 -	-	0x58a228	-	-	.bss	-	removed	-	0	refs-removed	-	-
 -	-	0x58a248	0	RelUdpReSendBuffer	.bss	-	removed	-	0	refs-removed	-	-

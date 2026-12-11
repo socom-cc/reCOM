@@ -266,8 +266,8 @@ float Particle::DrawPrep()
 
 /* the lens-effect tint (SetLensTint): the flag at 0x48d880 (release) and the colour * 0.33,
    with 90.9 in the fourth word, at 0x518d10 (release). guess: the names (file statics) */
-/* release 0x518d14: new; with 0x518d18 and 0x518d1c (release), the words of the tint colour after its first (0x518d10, no row of its own); written by SetLensTint only, read by the four element draws */
 static bool s_lensTint;
+/* release 0x518d10: new; the tint colour, four floats (0x518d10..0x518d1c (release)); written by SetLensTint only, read by the four element draws */
 static f32 s_lensTintColour[4];
 
 /* the colour a particle vertex is drawn with: as queued, or with the lens tint the tint

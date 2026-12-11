@@ -182,16 +182,13 @@ bool _VisLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 	 * sets the record's blocked flag (the walk goes on); cover is added only past 30 units of
 	 * the line (m_dist), at grass 0.3, brush 0.5 and forest 0.98; no shadows are kept */
 	/* @socom-skeleton stub grass_density$789 */
-	/* release: removed; 0x4757b4 grass_density$789 (0.1) and its guard 0x4757b8: the release's grass density is a new static */
-	/* release 0x48d3d4: new; guess: grass_density (0.3), its guard 0x48d3d8 */
+	/* the release's value is 0.3 (was 0.1), set on first use; 0x48d3d4, guard 0x48d3d8 (release) */
 	static float grass_density = 0.300000012f /* 0x3e99999a */;
 	/* @socom-skeleton stub brush_density$792 */
-	/* release: removed; 0x4757bc brush_density$792 (0.22) and its guard 0x4757c0: a new static in the release */
-	/* release 0x48d3dc: new; guess: brush_density (0.5), its guard 0x48d3e0 */
+	/* the release's value is 0.5 (was 0.22); 0x48d3dc, guard 0x48d3e0 (release) */
 	static float brush_density = 0.5f;
 	/* @socom-skeleton stub forest_density$795 */
-	/* release: removed; 0x4757c4 forest_density$795 (0.4) and its guard 0x4757c8: a new static in the release */
-	/* release 0x48d3e4: new; guess: forest_density (0.98), its guard 0x48d3e8 */
+	/* the release's value is 0.98 (was 0.4); 0x48d3e4, guard 0x48d3e8 (release) */
 	static float forest_density = 0.98000002f /* 0x3f7ae148 */;
 	/* release 0x48d3ec: new; guess: the name; the distance (30) before cover counts, its guard 0x48d3f0 */
 	static float clear_distance = 30.0f;

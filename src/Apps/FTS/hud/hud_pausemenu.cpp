@@ -52,11 +52,11 @@ namespace {
 float g_fTimeInPauseMenu;
 }
 
-/* new in the release, 0x48d048 (release): the chosen line's blink timer (-1 idle): HandleSelectionInput sets 0
+/* release 0x48d048: new; the chosen line's blink timer (-1 idle): HandleSelectionInput sets 0
    for an action with bFlash (0x3df5dc), HudTick counts it up and blinks the line from 0.1 to
-   0.3 s (0x3decec.. (release)). The data map counts it in hud_main.cpp's g_fElemsFadeInTime row
-   (0x48d044, 4..8 bytes). guess: the name; its initial -1 is the release's .sdata word
-   (0xbf800000 at 0x48d048 (release)) */
+   0.3 s (0x3decec.. (release)); right after hud_main.cpp's g_fElemsFadeInTime (0x48d044).
+   guess: the name; its initial -1 is the release's .sdata word (0xbf800000 at 0x48d048
+   (release)) */
 namespace {
 float g_fSelectionBlinkTime = -1.0f;
 }
@@ -199,8 +199,7 @@ void CZPauseTest::HandleSelectionInput(const CPad &pad)
 	 * falling; the table gives the action for the selection (abort, invert pitch, help,
 	 * replay, aim assist, or none), whether the menu closes and whether the line blinks */
 	/* @socom-skeleton stub c_arrInputsToActions$2591 */
-	/* release: removed; 0x464d00 (30 bytes, 2-byte actions): the map has no pair for it, the release's table is a new row */
-	/* release 0x47bee0: new; the same table rewritten: six lines of 3-byte actions (bFlash added) */
+	/* release 0x47bee0: deviating; six lines of three 3-byte actions (54 bytes: bFlash added, a sixth line), was five lines of three 2-byte actions (30 bytes) */
 	static const Action c_arrInputsToActions[6][3] = {
 		{{(Selection)6, 1, 1}, {(Selection)6, 1, 0}, {(Selection)6, 0, 0}},
 		{{(Selection)1, 1, 1}, {(Selection)6, 1, 0}, {(Selection)6, 0, 0}},

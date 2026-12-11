@@ -25,7 +25,7 @@ bool CShutdownState::Tick(f32)
 	return false;
 }
 
-/* release 0x432780: new; guess: CShutdownState::Init (row 237); the argument array 0x455ce0, the executables 0x4801a0 / 0x4801c0 (release); the host array 0x455cd0 (release) has no map row */
+/* release 0x432780: new; guess: CShutdownState::Init (row 237); the argument array 0x455ce0, the executables 0x4801a0 / 0x4801c0 (release); the host array 0x455cd0 (release) */
 bool CShutdownState::Init()
 {
 	/* 0x432780 (release): the same teardown as Reboot (main.cpp): the IOP side (zSysShutdown),
@@ -47,6 +47,7 @@ bool CShutdownState::Init()
 	}
 	else
 	{
+		/* release 0x455cd0: new; the host arguments (addiu 0x4327f4 (release)); guess: three entries, the zero word after them padding */
 		static char* hostArgs[3] = { (char*)"host0:./ftsd0.elf", (char*)"-m", (char*)"dlgReturnFromNTGUI2.rdr" };
 		LoadExecPS2("host0:./ntguihost.elf", 3, hostArgs);
 	}

@@ -421,6 +421,9 @@ def test_a_settled_new_object_gets_a_row_a_size_and_an_owner():
     line = [x for x in datapair.tsv_rows(settled, rows) if x["class"] == "new"]
     assert [(x["release_address"], x["release_size"], x["owner_file"], x["flags"]) for x in line] == [
         (DATA + 0x50, 8, "src/a/b.cpp", "ref-by-new,settled")]
+    # a size of 4 covers +0x50..+0x53 only: the word at its end is the next object
+    rows, _ = datapair.release_only(run(p, r, fmap, settled=[dict(new, size=4)]), fmap)
+    assert [(x["release"], x["size"]) for x in rows] == [(DATA + 0x50, 4), (DATA + 0x54, 0)]
     unreferenced = dict(new, release=DATA + 0x80, size=0, owner="")
     rows, _ = datapair.release_only(run(p, r, fmap, settled=[unreferenced]), fmap)
     assert [(x["release"], x["callers"], x["flags"]) for x in rows] == [

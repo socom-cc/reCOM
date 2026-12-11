@@ -52,10 +52,9 @@ int CPickup::bit_count = 32;
 unsigned char CPickup::m_nextNetPickupId = 1;
 
 /* @socom-skeleton stub m_mpbombnode__7CPickup */
-/* release 0x48d900: deviating; source unchanged; the object itself is the prototype's (4 bytes); the map's bounded size 4..8 holds the new byte at 0x48d904 (release), m_mpbombcleanup below */
 zdb::CNode *CPickup::m_mpbombnode;
 
-/* the release's 0x48d904, new: the byte after m_mpbombnode (the data map counts it inside m_mpbombnode's bounded size): CleanupMPBomb deletes the bomb node while it is set, then clears it; no store but those clears in the release (every access is -28012($gp)); guess: the name and bool */
+/* release 0x48d904: new; the byte after m_mpbombnode: CleanupMPBomb deletes the bomb node while it is set, then clears it; no store but those clears in the release (every access is -28012($gp)); guess: the name and bool */
 bool CPickup::m_mpbombcleanup;
 
 /* @socom-skeleton stub m_isOpen__7CPickup */

@@ -439,7 +439,7 @@ bool CCoreState::Init()
 }
 
 /* @socom-skeleton body Tick__10CCoreStateFf */
-/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new CMission::EndMission); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the help pop-ups drawn (hudGetHudPopups()->Draw, Apps/FTS/hud); oddeven's guard init$2782 0x4756e4 removed (the release's is 0x48d2fc, no map row) */
+/* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new CMission::EndMission); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the help pop-ups drawn (hudGetHudPopups()->Draw, Apps/FTS/hud) */
 /* @socom-skeleton body Tick__10CCoreStateFf */
 
 #ifdef SOCOM_PORT

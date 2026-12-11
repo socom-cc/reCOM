@@ -815,7 +815,8 @@ unsigned char OnListSavedGames(C2DAnimCmdHdr *, float *)
 		if (theMemCard.Exists((char*)filename))
 		{
 			CSaveManager::CSaveHeader header;
-			char mission[3] = "00"; /* initialised from the 3 bytes "00" at 0x48c828 (release) */
+			/* release 0x48c828: new; the 3 bytes "00" this array is initialised from */
+			char mission[3] = "00";
 			memset(&header, 0, sizeof(header)); /* port: the ELF leaves it as it was when the read fails */
 			sprintf((char*)filename, "SaveGame%d", i);
 			theMemCard.m_game->GetHeader((char*)filename, 2, &header);
@@ -997,6 +998,7 @@ unsigned char _SaveSavedGame(C2DAnimCmdHdr *cmd, float *)
 	char description[264];
 	sceCdReadClock(&clock);
 	sceScfGetLocalTimefromRTC(&clock);
+	/* release 0x463fd0: new; the string "GameComplete" */
 	s32 rank = CValve::Create("GameComplete", VALVE_TYPE::VTYPE_PERM)->m_value;
 
 	if (rank >= 10)
@@ -1316,6 +1318,8 @@ unsigned char UISwitchMenu(C2DAnimCmdHdr *cmd, float *)
 	bool previous = strcmp(name, "PREVIOUS_SCREEN") == 0;
 	bool back = previous;
 
+	/* release 0x463f50: new; the string " ", the release's name for an empty history (0x1d5e8c,
+	 * 0x1d5f84, 0x1d6010 (release)); every use sits behind an empty() test, so it is dead */
 	if (!back && !stack->m_history.m_list.empty() && strcasecmp(name, stack->m_history.m_list.back()) == 0)
 		back = true;
 
@@ -2539,8 +2543,8 @@ unsigned char UIIsClanChallengeGame(C2DAnimCmdHdr *, float *)
 	return false;
 }
 
-/* port: no symbol - the multiplayer missions a random sequence picks from, new in the release
- * (40 bytes at 0x44a280 (release), .data, before UICommandTable; its last entry 0x44a2a4
+/* release 0x44a280: new; no symbol - the multiplayer missions a random sequence picks from
+ * (40 bytes, .data, before UICommandTable; its last entry 0x44a2a4
  * (release) holds the last pick). guess: the name; the table may be UIAdvanceMPMission's own
  * static */
 static s32 s_mpMissions[10] = { 1, 2, 5, 6, 7, 8, 9, 10, 11, 12 };

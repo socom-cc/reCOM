@@ -562,10 +562,9 @@ zdb::DiIntersect* dilr[50] = {
 
 /* @socom-skeleton stub l_int */
 static struct { zdb::IntersectStruct* hit; int chord; } l_int[64]; /* 512 bytes: PostComputeNextPosition's wall hits with their chord (was int[128]) */
-/* 0x51fee0 (release), new: the root part node's up axis (matrix row 1) PostComputeNextPosition
+/* release 0x51fee0: new; the root part node's up axis (matrix row 1) PostComputeNextPosition
  * keeps at its end (0x2557f4 (release)); NormalizeToTerrain eases a prone seal's tilt from it
- * (0x254798 (release)). The data map counts its first word in l_int's row and has rows for
- * 0x51fee4 / 0x51fee8. name: the user's decision, row M162 */
+ * (0x254798 (release)). name: the user's decision, row M162 */
 static CPnt3D root_up;
 
 /* @socom-skeleton body SealInitCharacterDynamics__Fv */
@@ -1858,8 +1857,8 @@ void CZSealBody::Tick(float dT)
 		if (GetSpeedState() == 3)
 			rate = 1.0f - fabsf(pre_thr_fb);
 
-		/* 0x48d944 / 0x48d948 (release), new: a second function-local static with its guard,
-		 * which the data map counts in init$2815's row (9..12 bytes). guess: the name */
+		/* release 0x48d944: new; a second function-local static (sw 0x25b9c8, lwc1 0x25ba1c (release)). guess: the name */
+		/* release 0x48d948: new; its guard (lb 0x25b9b0, sb 0x25b9c0 (release)) */
 		static float adren_incr3 = 0.0500000008f /* 0x3d4ccccd */;
 		AdrenalineIncr(fabsf(pre_thr_fb));
 		AdrenalineIncr(adren_incr2 * fabsf(pre_thr_lr));
@@ -2382,8 +2381,10 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 		else if (seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsAi())
 		{
 			/* the release: a non-player meets an AI seal with both cylinders at 0.6 (a
-			 * function-local static, 0x48d990 / guard 0x48d994 (release); the data map counts
-			 * the value in curChord's row) (0x259ea0 .. 0x259ef4 (release)). guess: the name */
+			 * function-local static, 0x48d990 / guard 0x48d994 (release)) (0x259ea0 .. 0x259ef4
+			 * (release)). guess: the name */
+			/* release 0x48d990: new; this function-local static */
+			/* release 0x48d994: new; its guard (lb 0x259ec8, sb 0x259ed8 (release)) */
 			static float ai_radius_scale = 0.600000024f /* 0x3f19999a */;
 			aiTarget = true;
 			other *= ai_radius_scale;

@@ -1139,7 +1139,7 @@ const char* CSealCtrlAi::get_valve(SEAL_VALVE valve)
 }
 
 /* @socom-skeleton stub GetStatusString__11CSealCtrlAiFv */
-/* release 0x275ac0: deviating; a GOTO with option bit 0x80 reads "AMBUSHING" (new string 0x469420 (release)); BREACHING below substate 8 (was 7); a follower whose unit leader is another AI shows the leader's word (GetLeader, the leader's IsAi / GetSealCtrlAi, then this function on it), else FOLLOWING; an ACTION that is no door opening or closing reads "WORKING" (new string 0x4694a8 (release), 8 bytes, no map row of its own) */
+/* release 0x275ac0: deviating; a GOTO with option bit 0x80 reads "AMBUSHING" (new string 0x469420 (release)); BREACHING below substate 8 (was 7); a follower whose unit leader is another AI shows the leader's word (GetLeader, the leader's IsAi / GetSealCtrlAi, then this function on it), else FOLLOWING; an ACTION that is no door opening or closing reads "WORKING" (new string 0x4694a8 (release)) */
 char * CSealCtrlAi::GetStatusString()
 {
 	/* 0x26b7e0 (CTeamNames::Tick): the team panel's word for what the AI does, from the
@@ -1212,6 +1212,7 @@ char * CSealCtrlAi::GetStatusString()
 		}
 
 		/* new in the release (0x275d34 .. 0x275d40 (release)): any other action */
+		/* release 0x4694a8: new; the string "WORKING" */
 		if (status == NULL)
 			status = "WORKING";
 
