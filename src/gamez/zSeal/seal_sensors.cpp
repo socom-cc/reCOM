@@ -414,29 +414,29 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 	static int active_limit = 9;
 	/* @socom-skeleton stub debug_snoozer$2490 */
 	/* release: removed; debug_snoozer 0x4760ec and its guard init$2491 0x4760f0: no controller dumps */
-	/* release 0x48debc: new (guard 0x48dec0; rate 0x48deb4 guard 0x48deb8; 0x48dec4 guard 0x48dec8; 0x48decc guard 0x48ded0; 0x48ded4 guard 0x48ded8 (release)); name: the user's decision, row M290 (snooze_rate); guess: the other names */
+	/* release 0x48debc: new (guard 0x48dec0; rate 0x48deb4 guard 0x48deb8; 0x48dec4 guard 0x48dec8; 0x48decc guard 0x48ded0; 0x48ded4 guard 0x48ded8 (release)); names: the user's decision, row M290 */
 	static float snooze_rate = 1.5f;
-	static float bubbleRangeSq = 160000.0f;
-	static float bubbleRangeFarSq = 360000.0f; /* never read */
-	static float wakeRangeSq = 40000.0f;
-	static float bubbleLow = -50.0f;
-	/* release 0x48deec: new (guard 0x48def0; the countdown 0x48def4 guard 0x48def8; 0x48defc guard 0x48df00; 0x48df04 guard 0x48df08; 0x48df0c guard 0x48df10 (release)): the nosnooze count of the last pass, the aware refresh countdown and three statics nothing reads. name: the user's decision, row M291 (nosnooze_count); guess: the other names */
+	static float bubble_range_sq = 160000.0f;
+	static float bubble_range_far_sq = 360000.0f; /* never read */
+	static float wake_range_sq = 40000.0f;
+	static float bubble_low = -50.0f;
+	/* release 0x48deec: new (guard 0x48def0; the countdown 0x48def4 guard 0x48def8; 0x48defc guard 0x48df00; 0x48df04 guard 0x48df08; 0x48df0c guard 0x48df10 (release)): the nosnooze count of the last pass, the aware refresh countdown and three statics nothing reads. names: the user's decision, row M291 */
 	static s32 nosnooze_count = 0;
-	static s32 refreshCountdown = 0;
+	static s32 refresh_countdown = 0;
 
 	diFireCount = 0;
 	diSpecialCount = 0;
 
 	if (aiEnabled)
 	{
-		static s32 s_unused_defc = 0; /* 0x48defc (release): set once, never read */
-		(void)s_unused_defc;
+		static s32 unused_defc = 0; /* 0x48defc (release): set once, never read */
+		(void)unused_defc;
 
-		if (refreshCountdown > 0)
+		if (refresh_countdown > 0)
 		{
-			refreshCountdown--;
+			refresh_countdown--;
 
-			if (refreshCountdown == 0)
+			if (refresh_countdown == 0)
 				CEntity::RefreshAwareCounters();
 		}
 
@@ -450,16 +450,16 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 			CZSealBody* player = ftsGetPlayer();
 			CZSealBody* leader = CSealUnit::GetUnitByTeam(3)->GetLeader();
 			CSealCtrl* pctrl = static_cast<CSealCtrl *>(player->m_control);
-			static f32 s_unused_df04 = 1.0f; /* 0x48df04 (release): set once, never read */
-			(void)s_unused_df04;
-			(void)bubbleRangeFarSq;
+			static f32 unused_df04 = 1.0f; /* 0x48df04 (release): set once, never read */
+			(void)unused_df04;
+			(void)bubble_range_far_sq;
 			CPnt3D ppos = player->m_posW;
 			CSnoozeBubble near;
 			near.m_valid = false;
-			near.Init(bubbleRangeSq, snoozer_height, bubbleLow, &ppos);
+			near.Init(bubble_range_sq, snoozer_height, bubble_low, &ppos);
 			CSnoozeBubble lead;
 			lead.m_valid = false;
-			lead.Init(bubbleRangeSq, snoozer_height, bubbleLow, leader != NULL ? &leader->m_posW : NULL);
+			lead.Init(bubble_range_sq, snoozer_height, bubble_low, leader != NULL ? &leader->m_posW : NULL);
 			SnoozeList awake; /* may snooze, nearest first */
 			SnoozeList snoozing; /* may wake, nearest first */
 			s32 awakeCount = 0;
@@ -530,7 +530,7 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 						dist = other < dist ? other : dist; /* ai::_min<float> */
 					}
 
-					if (dist <= wakeRangeSq)
+					if (dist <= wake_range_sq)
 						continue;
 
 					SnoozeList::iterator i = snoozing.begin();
@@ -544,8 +544,8 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 
 			if (!awake.empty() || !snoozing.empty())
 			{
-				static s32 s_unused_df0c = 1; /* 0x48df0c (release): set once, never read */
-				(void)s_unused_df0c;
+				static s32 unused_df0c = 1; /* 0x48df0c (release): set once, never read */
+				(void)unused_df0c;
 				s32 limit = active_limit;
 
 				if (theMission.m_ai_params.nosnooze_limit < nosnooze_count)
@@ -590,7 +590,7 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 				}
 			}
 
-			refreshCountdown = 3;
+			refresh_countdown = 3;
 		}
 	}
 
@@ -1192,9 +1192,9 @@ void CSealCtrl::SensorPreTick(float dT)
 	 * near to far, so the first one beyond ends the walk) that cannot be perceived loses
 	 * visibility at vis_rate_min per second, drops its sight-line request and is reported
 	 * not visible. */
-	/* name: the user's decision, row M294 (avoid_lead_time); guess: the other names */
+	/* names: the user's decision, row M294 */
 	static float avoid_lead_time = 1.0f;
-	static float avoidRange = 10.0f;
+	static float avoid_range = 10.0f;
 	CEntity* me = m_entity;
 	viewer = me;
 	viewer->GetHeadPosW(&viewer_eye);
@@ -1263,7 +1263,7 @@ void CSealCtrl::SensorPreTick(float dT)
 		if (!e->m_posW.DistToVector(&from, &to, &nearest, &dist))
 			continue;
 
-		if (!(dist < avoidRange))
+		if (!(dist < avoid_range))
 			continue;
 
 		if (!ai->AiStateIs(STATE_AVOID) && !ai->PushAiState(STATE_AVOID, 0))
@@ -2074,11 +2074,11 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 	}
 
 	/* release 0x48e024: new (guards 0x48e028, 0x48e030; the value 0x48e02c (release)): the
-	 * mission's weather factor blends k between 1 and 0.9. name: the user's decision, row M298 (weather_clear); guess: the other names */
+	 * mission's weather factor blends k between 1 and 0.9. names: the user's decision, row M298 */
 	static float weather_clear = 1.0f;
-	static float weatherBad = 0.899999977f /* 0x3f666666 */;
+	static float weather_bad = 0.899999977f /* 0x3f666666 */;
 	f32 weather = theMission.m_ai_params.weather_factor;
-	k *= weather_clear * (1.0f - weather) + weatherBad * weather;
+	k *= weather_clear * (1.0f - weather) + weather_bad * weather;
 	f32 cover = AiMaps.ComputeLineVisibility(me->m_mapLocValid, e->m_mapLocValid, true); /* port: compile-only (zAI stage 4): the new third argument, 1 as 0x2c0b34 (release) */
 
 	if (prone)

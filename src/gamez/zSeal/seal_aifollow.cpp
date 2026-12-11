@@ -82,11 +82,11 @@ unsigned char snakeStateData[24] = {0};
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
-/* release 0x48e190: new (and 0x48e194; the answers 1 / 3 at 0x48ceac / 0x48ceb0 (release), new, after @1966 0x48cea8 (4 bytes, the prototype's 0x475348)): PointInWedgeXZ's tolerance (an unsigned 0) and its answers. name: the user's decision, row M286 (wedge_eps); guess: the other names */
+/* release 0x48e190: new (and 0x48e194; the answers 1 / 3 at 0x48ceac / 0x48ceb0 (release), new, after @1966 0x48cea8 (4 bytes, the prototype's 0x475348)): PointInWedgeXZ's tolerance (an unsigned 0) and its answers. names: the user's decision, row M286 */
 static u32 wedge_eps = 0;
-static s32 s_wedgeMiss = 0;
-static const s32 s_wedgeSide = 1;
-static const s32 s_wedgeCross = 3;
+static s32 wedge_miss = 0;
+static const s32 wedge_side = 1;
+static const s32 wedge_cross = 3;
 
 /* release 0x2f7290: new; name: the user's decision, row 118; in XZ: the segment p-q against the edge a-b: 0 when p and q lie on the same side of the line a-b inward (negative) or when a and b lie on the same side of the line p-q, 1 when both lie outward (positive), 3 when the two cross */
 static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, const CPnt3D *q)
@@ -101,10 +101,10 @@ static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, con
 	f32 dp = nx * pb.x + nz * pb.z;
 
 	if (dq < (f32)(0u - wedge_eps) && dp < (f32)(0u - wedge_eps))
-		return s_wedgeMiss;
+		return wedge_miss;
 
 	if (!(dq <= (f32)wedge_eps) && !(dp <= (f32)wedge_eps))
-		return s_wedgeSide;
+		return wedge_side;
 
 	nx = q->z - p->z;
 	nz = p->x - q->x;
@@ -116,12 +116,12 @@ static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, con
 	f32 da = nx * aq.x + nz * aq.z;
 
 	if (db < (f32)(0u - wedge_eps) && da < (f32)(0u - wedge_eps))
-		return s_wedgeMiss;
+		return wedge_miss;
 
 	if (!(db <= (f32)wedge_eps) && !(da <= (f32)wedge_eps))
-		return s_wedgeMiss;
+		return wedge_miss;
 
-	return s_wedgeCross;
+	return wedge_cross;
 }
 
 /* release 0x2f6fc0: new; guess: the name (sheet 2 row 361, InFireCone); the triangle in front of origin along dir (a point width behind, two points dist ahead and dist x tanHalf to either side, side = (-dir.z, 0, dir.x)) against the segment from-to, all relative to origin: true when the segment crosses an edge or lies inside (PointInWedgeXZ's answers summed to 3 or more) */
@@ -309,11 +309,11 @@ bool CAiSFollow::Tick(float, CSealCtrlAi *ai)
 /* release 0x2f63c0: new; name: the user's decision, row 117; true unless this follower's way lies in its player master's fire cone: the master must be the player (an escortee's only with the weapon up), this seal within 1.25 ranges of it (range 100, 40 when the master's cell is inside, halved with the weapon state 2); the way is to the route's last point (mode 3, a planned route) or the goal position (mode 4); the cone 20 behind, 40 degrees each side (statics 0x48e198, 0x48e1a0, 0x48e1a8, 0x48e1b0, 0x48e1b8, guards 0x48e19c, 0x48e1a4, 0x48e1ac, 0x48e1b4, 0x48e1bc (release)) */
 bool CSealCtrlAi::CheckFollowFireLane(u8 mode)
 {
-	/* names: the user's decision, row M287 (fire_range, fire_range_inside); guess: the other names; the 400 (0x48e1b8 (release)) is never read */
+	/* names: the user's decision, row M287; the 400 (0x48e1b8 (release)) is never read */
 	static float fire_range = 100.0f;
 	static float fire_range_inside = 40.0f;
-	static float fireBack = 20.0f;
-	static float fireTanHalf = 0.839099587f /* 0x3f56cf3b: tanf(0x3f32b8c2) as the release computes it (0x2f64b0 (release)) */;
+	static float fire_back = 20.0f;
+	static float fire_tan_half = 0.839099587f /* 0x3f56cf3b: tanf(0x3f32b8c2) as the release computes it (0x2f64b0 (release)) */;
 	static float fireUnused = 400.0f;
 	(void)fireUnused;
 	CZSealBody* master = m_master;
@@ -375,7 +375,7 @@ bool CSealCtrlAi::CheckFollowFireLane(u8 mode)
 	if (!have)
 		return true;
 
-	return !InFireCone(range, fireBack, fireTanHalf, &master->m_posW, &dir, &from, &to);
+	return !InFireCone(range, fire_back, fire_tan_half, &master->m_posW, &dir, &from, &to);
 }
 
 /* @socom-skeleton stub SetFollowMaster__11CSealCtrlAiFP10CZSealBody */

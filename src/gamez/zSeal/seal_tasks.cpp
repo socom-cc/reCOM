@@ -744,7 +744,7 @@ bool CTEvent::Tick(_zanim_cmd_hdr* header, f32* dT)
 	CAiEvent *event = CAiEvent::Acquire();
 	/* the release (0x2cee00 .. 0x2cee88 (release)): defaults from two function statics (with
 	 * their guard bytes): a 0.15 s duration (0x48e050, guard 0x48e054) instead of no expiry,
-	 * and a 75 range (0x48e058, guard 0x48e05c) when none is given. name: the user's decision, row M176 (duration); guess: the other names */
+	 * and a 75 range (0x48e058, guard 0x48e05c) when none is given. names: the user's decision, row M176 */
 	static f32 duration = 0.150000006f; /* 0x3e19999a */
 	static f32 range = 75.0f;
 	event->m_duration = task->m_has_duration ? task->m_duration : duration;

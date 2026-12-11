@@ -1355,7 +1355,7 @@ void CZSealBody::UpdateLODFlags()
 	 * animate their footsteps; a near seal sets this body's player collision check (no
 	 * IsPlayer test, the targets' own flags untouched). The three statics take the data map's
 	 * rows of Tick's former debug statics: 0x48d924 / 0x48d92c / 0x48d934 (release) with their
-	 * guards 0x48d928 / 0x48d930 / 0x48d938; the third (2) is not read. name: the user's decision, row M163 (max_detail_seals); guess: the other names */
+	 * guards 0x48d928 / 0x48d930 / 0x48d938; the third (2) is not read. names: the user's decision, row M163 */
 	static s32 max_detail_seals = 3;
 	static s32 max_footstep_seals = 3;
 	static s32 max_third = 2;

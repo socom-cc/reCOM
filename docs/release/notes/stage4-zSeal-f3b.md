@@ -39,7 +39,7 @@ Reads of other parts' classes: none outside written layouts (CSealUnit::GetLeade
 | 0x275f60 | 0x26bb40 | AiStateIs(state) | enum at +0xc; source unchanged |
 | 0x275fb0 | 0x26bb90 | GetAiStateEnum | enum at +0xc; source unchanged |
 | 0x275fe0 | 0x26bbc0 | SetAiEnabled | read in full. Push with flags 1 (was false); option bit 31 set besides bit 0; without keep StateTick(0.0333) at once; enabled: CBody::ApplyPose 0x1e3dd0 after the pop |
-| 0x276370 | 0x26c070 | AcquireDatabaseHandles | read in full. snooze_time -2 (was -3), stored before the count; new: s_unit_spotted 0x48d9e8 cleared; the skill scale 0x48ca08 = 1 + 0.5 x the "ai_difficulty" valve (1 without it; the 0.5 a function-local static 0x48d9fc, guard 0x48da00; the value converted unsigned) and 0x48ca0c = 1 / scale (1 when the scale is not above 0); SetTeammateSoundValve(NULL, 0); scan_range / look_range Init(0, 0, 0) (inline in the release) |
+| 0x276370 | 0x26c070 | AcquireDatabaseHandles | read in full. snooze_time -2 (was -3), stored before the count; new: unit_spotted 0x48d9e8 cleared; the skill scale 0x48ca08 = 1 + 0.5 x the "ai_difficulty" valve (1 without it; the 0.5 a function-local static 0x48d9fc, guard 0x48da00; the value converted unsigned) and 0x48ca0c = 1 / scale (1 when the scale is not above 0); SetTeammateSoundValve(NULL, 0); scan_range / look_range Init(0, 0, 0) (inline in the release) |
 | 0x276500 | - | SetTeammateSoundValve(ai, value) | new (row 116), a static: NULL ai sets "snd_hutchins", "snd_bailey", "snd_dimone"; else the one of m_handle 1 / 2 / 3; callbacks 1 / 2 on a change (a file-local helper for the four inlined copies) |
 | 0x276a10 | 0x26c4b0 | sealai::get_mode | eight modes (was seven): AIM_LADDER "climb" (0x4697f8); the jump table 0x469800 nine entries |
 | 0x276ca0 .. 0x277470 | - | 12 compiler-made list instances | CAiSAnimate's two new lists (destructors, erases, inserts, compressed_pair accessors); marks only, sheet 2 rows 346 .. 358 (guess: the names) |
@@ -57,7 +57,7 @@ table 0x469530 has the same six entries plus padding: marked deviating there).
 
 ## Statics
 
-- 0x48d9e8 `s_unit_spotted` (F2's local static in SetTarget) is now a file static: the release
+- 0x48d9e8 `unit_spotted` (F2's local static in SetTarget) is now a file static: the release
   clears it in AcquireDatabaseHandles; the mark stands at the new definition.
 - 0x48d9fc / 0x48da00: AcquireDatabaseHandles' local 0.5 and its guard.
 - 0x48dcc0 / 0x48dcc4: the two lists' empty allocator bytes, named in the inserts' marks.

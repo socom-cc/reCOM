@@ -2163,12 +2163,12 @@ void CZSealBody::SetWepHit(zdb::IntersectStruct *hit)
 /* port: the altitude batch of the release (0x48de14 (release), inside the data map's row of
  * m_body_fall_sound, and 0x48de1c (release)): the queued altitude DIs and their count. Written
  * ahead by zSeal part A for PostPostTick; QueueAltitudeCheck fills it and sets
- * pa_diIntersectHandle. name: the user's decision, row M171 (altitude_batch); guess: the other names */
+ * pa_diIntersectHandle. names: the user's decision, row M171 */
 static zdb::DiIntersect **altitude_batch;
 /* release 0x48de18: new; the number of DIs the batch holds (QueueAltitudeCheck grows it, FreeAltitudeBatch clears it). name: the user's decision, row M172 */
 static s32 altitude_batch_alloc;
 /* release 0x48de1c: new */
-static s32 s_altitudeBatchCount;
+static s32 altitude_batch_count;
 
 /* port: CZSealBody::FreeAltitudeBatch's body (0x2b1750 (release)) */
 static void AltitudeBatchFree()
@@ -2181,7 +2181,7 @@ static void AltitudeBatchFree()
 
 	altitude_batch = NULL;
 	altitude_batch_alloc = 0;
-	s_altitudeBatchCount = 0;
+	altitude_batch_count = 0;
 }
 
 /* release 0x2ad2d0: new; name: the user's decision, row 161 */
@@ -2212,7 +2212,7 @@ void CZSealBody::QueueAltitudeCheck()
 	else
 		pt.Add(&rw, &pt);
 
-	if (s_altitudeBatchCount == altitude_batch_alloc)
+	if (altitude_batch_count == altitude_batch_alloc)
 	{
 		zdb::DiIntersect *di = new zdb::DiIntersect(32);
 
@@ -2229,9 +2229,9 @@ void CZSealBody::QueueAltitudeCheck()
 		altitude_batch_alloc++;
 	}
 
-	pa_diIntersectHandle = s_altitudeBatchCount;
+	pa_diIntersectHandle = altitude_batch_count;
 	zdb::DiIntersect *di = altitude_batch[pa_diIntersectHandle];
-	s_altitudeBatchCount++;
+	altitude_batch_count++;
 	di->m_Tail = pt;
 	di->m_AltitudeCharacters = m_QueryCharacterAltitude ? 1 : 0;
 	di->m_Node = GetNode();
@@ -2241,10 +2241,10 @@ void CZSealBody::QueueAltitudeCheck()
 void CZSealBody::FlushAltitudeBatch()
 {
 	/* the queued altitude DIs are intersected in one batch, the queue emptied */
-	if (s_altitudeBatchCount > 0)
+	if (altitude_batch_count > 0)
 	{
-		zdb::CWorld::m_world->GetIntersectBatch(altitude_batch, s_altitudeBatchCount);
-		s_altitudeBatchCount = 0;
+		zdb::CWorld::m_world->GetIntersectBatch(altitude_batch, altitude_batch_count);
+		altitude_batch_count = 0;
 	}
 }
 

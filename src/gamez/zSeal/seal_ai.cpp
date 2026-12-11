@@ -449,8 +449,8 @@ float ai_skill_scale_inv = 1.0f;
 /* release 0x48cee4: new; 25.0, never written: CAiStuck::UpdateSeal passes it to CAiSAvoid::SetAvoid (0x260320 (release)) and CAiSAvoid::InitAvoid uses it as the avoid time (0x2f9c2c, 0x2f9c84 (release), seal_aistate.cpp). By its place (between 0x48cee0 and 0x48cee8, both read by SetAvoid) it may belong to the CAiSAvoid code's unit; the map gives it to this file. name: the user's decision, row M284. Not static (zseal.h) */
 float avoid_time = 25.0f;
 
-/* release 0x48d9e8: new; a byte: set once any non-navy-seal AI takes a target of team bit 1 (that seal's unit answers, SetTarget 0x26c80c .. 0x26c878 (release)); AcquireDatabaseHandles clears it for every mission (0x2763b4 (release)), so it is a file static, not SetTarget's local. guess: the name */
-static bool s_unit_spotted;
+/* release 0x48d9e8: new; a byte: set once any non-navy-seal AI takes a target of team bit 1 (that seal's unit answers, SetTarget 0x26c80c .. 0x26c878 (release)); AcquireDatabaseHandles clears it for every mission (0x2763b4 (release)), so it is a file static, not SetTarget's local. name: the user's decision, row M304 */
+static bool unit_spotted;
 
 /* CAiRange (a new type of the release, Init 0x260860 (release)) is declared in zseal.h: part H1
  * moved it there for CSealCtrlAi::PostTick (seal_sensors.cpp), which moves the first two windows
@@ -914,7 +914,7 @@ void CSealCtrlAi::AcquireDatabaseHandles()
 	OpenDiPool();
 	ai::snooze_time = -2.0f; /* the release: -2 (0x27639c (release)), stored first */
 	ai::snooze_count = 0;
-	s_unit_spotted = false; /* release: new (0x2763b4 (release)) */
+	unit_spotted = false; /* release: new (0x2763b4 (release)) */
 
 	/* new in the release (0x2763a8 .. 0x276468 (release)) */
 	CValve *difficulty = CValve::GetByName("ai_difficulty");
@@ -4472,9 +4472,9 @@ void CSealCtrlAi::SetTarget(CTarget *target)
 		}
 		else
 		{
-			/* 0x26c80c .. 0x26c878 (release): the file static s_unit_spotted 0x48d9e8 (release)
+			/* 0x26c80c .. 0x26c878 (release): the file static unit_spotted 0x48d9e8 (release)
 			 * (AcquireDatabaseHandles clears it) */
-			if (!s_unit_spotted && e != NULL && (e->m_team & 2))
+			if (!unit_spotted && e != NULL && (e->m_team & 2))
 			{
 				CZSealBody *body = e->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(e) : NULL;
 				CSealUnit *unit = body != NULL ? static_cast<CSealCtrl *>(body->m_control)->m_unit : NULL;
@@ -4482,7 +4482,7 @@ void CSealCtrlAi::SetTarget(CTarget *target)
 				if (unit != NULL)
 					unit->PlayUnitResponse((CHARACTER_SOUND)19);
 
-				s_unit_spotted = true;
+				unit_spotted = true;
 			}
 		}
 	}
