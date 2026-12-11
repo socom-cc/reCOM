@@ -11,6 +11,8 @@ Second agent: `socom-release-stage4-check-k35`, 2026-12-04: two faults (Tick cle
 
 Second reading: `socom-release-stage4-check-k53`, 2026-12-11 (the functions the first checker covered by script only): collideCylinders matches; CharacterDynamics::Load left the five cameras' m_cam_offset unset where both executables start it at (0, 0, 0) (0x296d48, 0x296e58, 0x296f64, 0x297070, 0x29717c (release)): a source fault of both lanes, not a release change; corrected by the coordinator and rechecked by `socom-release-stage4-check-k57` (RECHECK k57: CLEAN).
 
+Cross-part audit: `socom-release-stage4-check-k56`, 2026-12-11 (the whole module, all thirteen parts): the port compiler's layouts of the zSeal classes agree with the digest's release layouts (member order, bit positions and widths); 2098 accesses to members of another part's class in about 309 paired functions compared with the release by offset, width, kind and bit, the 16 flagged places read at the instruction: no fault. Limits of the method: an access counts as matching when the same offset, width and kind occurs anywhere in the paired function (the base register is checked only at the places read by hand); release accesses the source never names were not looked for; 12 accesses with a variable index and the lambda closures' own captures were not compared.
+
 Method: both executables' listings (`build/release/stage4-check-k8`) sliced per map row and diffed
 with branch targets, callees and data folded through the maps (`build/release/stage4-w32/dr.py`,
 `L.py`); the prototype's DWARF layout of CZSealBody (`dw.py`) against every release access
