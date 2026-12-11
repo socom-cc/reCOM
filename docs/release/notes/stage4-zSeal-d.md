@@ -12,6 +12,8 @@ data").
 
 Second agent: `socom-release-stage4-check-k38`, 2026-12-05: one behaviour fault (a pistol picked up while a rifle is held mounted on the hips where the release uses the right thigh), five float words one bit under the release's (the port compiler truncates decimal literals; one was a constant the release computes at run time on the EE) and a flag the release resets per segment, corrected and rechecked; the hit reactions, weapon change, auto-aim, pickups and drops, reload, the altitude queue, falling, homing, ladders and CanDoAction read in full, the rest by scripts over every pair (operands, test order, compiled float words), 59 exact pairs with 118 strings and 695 words; three owners and nine data pairs settled: matches the release.
 
+Second reading: `socom-release-stage4-check-k53`, 2026-12-11 (the 40 functions the first checker covered by script only, each read in full beside the release): two behaviour faults: CanUseCQB missed the release's test of a prone victim (0x2a68a8 .. 0x2a68c4 (release)), and HandleDamageExplosive stored m_tempprojectile on every path where the release keeps it only while no query is pending (0x2a9000 (release)); every other function matches; corrected by the coordinator and rechecked by `socom-release-stage4-check-k57` (RECHECK k57: CLEAN).
+
 Method: part C's helpers copied to `build/release/stage4-w37` (folded diffs `dr.py`, the
 shift triage `tri.py` with CZSealBody's and CZKit's shift tables, `konst.py`, `strs.py`, the gp
 and lui users of data `users.py` / `refs.py`). Every written function read in the release beside

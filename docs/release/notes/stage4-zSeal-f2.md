@@ -9,6 +9,8 @@ and Debug stay defined while part G's files still call them (below).
 
 Second agent: `socom-release-stage4-check-k42`, 2026-12-10: three behaviour faults (FireWhenReady kept the prototype's 0.98 where the release's head-to-look threshold is 0.92; CSealCtrl::CreepTick's tolerance is 0.05, was 0.1; FindEnemyNear went on past the first candidate, which decides in the release) and a sum the release makes at run time, corrected by a small worker (w47) and rechecked by `socom-release-stage4-check-k43` from its own compile; the attack tick, path following, the ladder climb with its flag bits, the look-ahead, weapon choice, the fire parameters, the creep ticks and the finders read in full; m_last_mode and CAiWepHint's bits against the port compiler's layout; three data rows settled: matches the release.
 
+Second reading: `socom-release-stage4-check-k55`, 2026-12-11 (the 12 functions the first checker covered by script only, each read in full beside the release): no fault: matches the release.
+
 Method: F1's helpers copied to `build/release/stage4-w43` (`dr.py` folded diffs, `ls.py`,
 `mydata.py` for the data findings of the range, `elf.py` for bytes); every changed function read
 whole in the release beside the prototype; compares against registers traced to their loads.

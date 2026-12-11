@@ -8621,11 +8621,12 @@ void CAiSRescued::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 }
 
 /* @socom-skeleton stub SetExtractValve__11CAiSRescuedFP6CValve */
-/* release 0x261180: deviating; source unchanged; CAiState's m_option_flags at +8 and the valve 4 bytes lower; the bit is set or cleared in one masked or */
+/* release 0x261180: deviating; CAiState's m_option_flags at +8 and the valve 4 bytes lower; option bit 31 is set on every call (new), then bit 0 by the valve */
 void CAiSRescued::SetExtractValve(CValve *valve)
 {
 	/* 0x259680 (CSealUnit::HandleSupport, CMD_EXTRACT): the valve, and option bit 0 = given */
 	m_valve = valve;
+	m_option_flags |= 0x80000000u; /* 0x261194 .. 0x2611a4 (release): new, on every call */
 
 	if (valve != NULL)
 		m_option_flags |= 1;

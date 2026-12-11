@@ -9,6 +9,8 @@ Every row of the five files has its mark.
 
 Second agent: `socom-release-stage4-check-k39`, 2026-12-05: one fault (CSealUnit::IssueCommand passed the caller's quiet flag on to the sub-units where the release orders them quietly), corrected and rechecked; CSealCtrl's layout at more than 50 offsets with every flag bit and its 41-slot vtable, CSealUnit's (168 bytes), both against the port compiler's; PreTick, the throttles, the unit's commands, OnCommand and the task ticks read in full; the compiled float words; 278 strings and 246 words of the exact pairs; AI_LOOK's task value settled (3); four owners and one data row settled: matches the release.
 
+Second reading: `socom-release-stage4-check-k54`, 2026-12-11 (the 38 functions the first checker covered by script only, each read in full beside the release): one behaviour fault: CSealCtrl::PostTick's throw arc kept the prototype's speed blend 0.3 where the release has 0.05 (0x3d4ccccd at 0x29307c (release)); every other function matches; corrected by the coordinator and rechecked by `socom-release-stage4-check-k57` (RECHECK k57: CLEAN).
+
 Method: part D's helpers copied to `build/release/stage4-w39` (folded diffs, a shift-aware
 triage, `konst.py` / `k2.py`, `strs.py`, `refs.py`, `vt.py`). Every written function read in the
 release beside the prototype. Ghidra not needed.

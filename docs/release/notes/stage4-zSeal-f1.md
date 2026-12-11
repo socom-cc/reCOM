@@ -10,6 +10,8 @@ of the range is written.
 
 Second agent: `socom-release-stage4-check-k41`, 2026-12-10: no fault in the code of any function read in full (the grenade, pursue, deploy and animate ticks, FindDeployLoc, OnSeeCorpse, the action state, the fire parameters, the stuck record); CSealCtrlAi's layout by 847 `this` accesses at 129 offsets, against the port compiler's, and the state classes' sizes from their allocations; corrected and rechecked: a Dump override the release no longer has, a missing jump-table mark, the look-around flag's setters, a folded sum the release makes at run time; five statics re-paired: matches the release. Open for the data lane: the map classes `__vt__11CSealCtrlAi` exact although its word +0x68 now names CSealCtrl::Dump (the override 0x269430 is removed); the header says so in a plain comment until the tool classes the row deviating.
 
+Second reading: `socom-release-stage4-check-k55`, 2026-12-11 (the 13 functions the first checker covered by script only, each read in full beside the release): one behaviour fault: CAiSRescued::SetExtractValve missed the release's new store of option bit 31 (0x261194 .. 0x2611a4 (release)); every other function matches; corrected by the coordinator and rechecked by `socom-release-stage4-check-k57` (RECHECK k57: CLEAN).
+
 Method: part E's helpers copied to `build/release/stage4-w40` (`dr.py` folded diffs, `ls.py`,
 `rng.py` (accesses by displacement and address-of over the AI functions), `fw.py` (the masks on a
 word), `spell.py` (the float spelling)). The layout from the constructor 0x275350 against

@@ -3526,7 +3526,7 @@ int CZSealBody::HandleFallingDamage(float impact)
 }
 
 /* @socom-skeleton stub HandleDamageExplosive__10CZSealBodyFP12CZProjectileP10CZBodyPart15DAMAGE_LOCATION */
-/* release 0x2a8ef0: deviating; only a remote seal is not thrown; no network test of a harmless blast; the constructor's m_projectiledi reused, registered only while no query is pending */
+/* release 0x2a8ef0: deviating; only a remote seal is not thrown; no network test of a harmless blast; the constructor's m_projectiledi reused, registered only while no query is pending; m_tempprojectile kept only then too */
 void CZSealBody::HandleDamageExplosive(CZProjectile *projectile, CZBodyPart *, DAMAGE_LOCATION)
 {
 	/* 0x29bdd0 (HandleDamage: a blast's proximity test found one of the body's parts): a
@@ -3560,12 +3560,14 @@ void CZSealBody::HandleDamageExplosive(CZProjectile *projectile, CZBodyPart *, D
 	/* the release dropped the network test of a harmless blast (not the player's shot) */
 
 	projectile->m_isfirsthit = 0;
-	m_tempprojectile = projectile;
 
 	/* the release keeps the constructor's sight line (m_projectiledi) and registers it only
-	 * while no query is pending (handle -1, 0x2a8ff4 (release)) */
+	 * while no query is pending (handle -1, 0x2a8ff4 (release)); the projectile is kept only
+	 * then too (0x2a9000 (release)) */
 	if (m_projectileintersecthandle != -1)
 		return;
+
+	m_tempprojectile = projectile;
 
 	CPnt3D head;
 	PartInSpace(m_head, NULL, &head, NULL);
@@ -4461,7 +4463,7 @@ bool CZSealBody::CanUseKnife(CZSealBody *victim)
 }
 
 /* @socom-skeleton stub CanUseCQB__10CZSealBodyFP10CZSealBody */
-/* release 0x2a6670: deviating; CanDoAction(7) for the stun test; not with top blend flag 2; the victim's m_restrained and the AI victim's stance test dropped; only prone refuses */
+/* release 0x2a6670: deviating; CanDoAction(7) for the stun test; not with top blend flag 2; the victim's m_restrained test dropped; only prone refuses; the AI victim's stance test replaced by: neither seal prone */
 bool CZSealBody::CanUseCQB(CZSealBody *victim)
 {
 	/* 0x2999f0 (PerformProximityActions): a living enemy; the seal not stunned; neither in a
@@ -4505,7 +4507,10 @@ bool CZSealBody::CanUseCQB(CZSealBody *victim)
 	if (GetStance(true) == SEAL_STATE::stateProne) /* the release; was >= 2 */
 		return false;
 
-	/* the release dropped the AI victim's test (lying down only when surrendering) */
+	/* the release asks whether any victim is prone (0x2a68a8 .. 0x2a68c4 (release)) instead of
+	 * the AI victim's test (lying down only when surrendering) */
+	if (victim->GetStance(true) == SEAL_STATE::stateProne)
+		return false;
 
 	f32 length;
 	f32 dot = CqbFacingDot(this, victim, &length);

@@ -9,6 +9,8 @@ Worker `socom-release-stage4-w32`, 2026-12-04.
 
 Second agent: `socom-release-stage4-check-k35`, 2026-12-04: two faults (Tick cleared a time-dead count the release does not have and never reset the death-anim count, which the release clears while the seal is alive; UpdateAiEvent's 1e-6 was one bit under the release's word) and two wrong statements about statics (init$2856 is kept; PostComputeNextPosition's radius and push limit were swapped), corrected and rechecked; CZSealBody's layout at 323 offsets of 191 members and against the port compiler's order of all 220, both vtables word for word, the hard functions and all new ones read in full, 854 literal and word loads; 27 data pairs settled: matches the release.
 
+Second reading: `socom-release-stage4-check-k53`, 2026-12-11 (the functions the first checker covered by script only): collideCylinders matches; CharacterDynamics::Load left the five cameras' m_cam_offset unset where both executables start it at (0, 0, 0) (0x296d48, 0x296e58, 0x296f64, 0x297070, 0x29717c (release)): a source fault of both lanes, not a release change; corrected by the coordinator and rechecked by `socom-release-stage4-check-k57` (RECHECK k57: CLEAN).
+
 Method: both executables' listings (`build/release/stage4-check-k8`) sliced per map row and diffed
 with branch targets, callees and data folded through the maps (`build/release/stage4-w32/dr.py`,
 `L.py`); the prototype's DWARF layout of CZSealBody (`dw.py`) against every release access

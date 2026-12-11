@@ -602,7 +602,7 @@ void ai::DrawFunc(ai::LINE_TYPE, f32 t0, f32 t1, u32 steps, T func)
 }
 
 /* @socom-skeleton stub PostTick__9CSealCtrlFf */
-/* release 0x292f30: deviating; no throw arc while using binoculars; the speed's square root inline (sqrt.s, compiler) */
+/* release 0x292f30: deviating; no throw arc while using binoculars; the arc's speed blend 0.05, was 0.3; the speed's square root inline (sqrt.s, compiler) */
 void CSealCtrl::PostTick(float dT)
 {
 	/* @socom-skeleton stub step_count$2779 */
@@ -651,7 +651,7 @@ void CSealCtrl::PostTick(float dT)
 	elev += CDynGrenade::ComputeElevOfs(power);
 	f32 s = sinf(elev);
 	f32 c = cosf(elev);
-	f32 speed = 0.300000012f /* 0x3e99999a */ * maxvel * (1.0f - power) + maxvel * power;
+	f32 speed = 0.0500000008f /* 0x3d4ccccd: the release's (0x29307c (release)); the prototype's 0.3 */ * maxvel * (1.0f - power) + maxvel * power;
 	f32 r1;
 	f32 r2;
 	f32 t = ai::quadratic(-49.0f, speed * s, height, r1, r2) ? (r1 < r2 ? r2 : r1) : 0.0f;

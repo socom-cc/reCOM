@@ -324,6 +324,11 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
         CCameraParams peekl;
         CCameraParams peekr;
 
+        /* both executables: each camera's offset starts at (0, 0, 0) before its values are
+         * read (0x296d48, 0x296e58, 0x296f64, 0x297070, 0x29717c (release)); CPnt3D() leaves
+         * it unset */
+        back.m_cam_offset.x = back.m_cam_offset.y = back.m_cam_offset.z = 0.0f;
+
         if (zrdr_findreal(reader, "cam_back_side", &fval, 1))
         {
             back.m_cam_offset.x = fval;
@@ -347,6 +352,8 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
         }
 
         m_cam_params.insert(m_cam_params.end(), back); /* 0x28b284: at the end (data + size) */
+
+        side.m_cam_offset.x = side.m_cam_offset.y = side.m_cam_offset.z = 0.0f;
 
         if (zrdr_findreal(reader, "cam_side_side", &fval, 1))
         {
@@ -372,6 +379,8 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
 
         m_cam_params.insert(m_cam_params.end(), side);
 
+        first.m_cam_offset.x = first.m_cam_offset.y = first.m_cam_offset.z = 0.0f;
+
         if (zrdr_findreal(reader, "cam_first_side", &fval, 1))
         {
             first.m_cam_offset.x = fval;
@@ -396,6 +405,8 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
 
         m_cam_params.insert(m_cam_params.end(), first);
 
+        peekl.m_cam_offset.x = peekl.m_cam_offset.y = peekl.m_cam_offset.z = 0.0f;
+
         if (zrdr_findreal(reader, "cam_peekl_side", &fval, 1))
         {
             peekl.m_cam_offset.x = fval;
@@ -419,6 +430,8 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
         }
 
         m_cam_params.insert(m_cam_params.end(), peekl);
+
+        peekr.m_cam_offset.x = peekr.m_cam_offset.y = peekr.m_cam_offset.z = 0.0f;
 
         if (zrdr_findreal(reader, "cam_peekr_side", &fval, 1))
         {
