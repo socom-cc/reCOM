@@ -393,7 +393,7 @@ unsigned char CameraZoom::Tick(float dT)
 
 	CSealCtrl* ctrl = m_seal != NULL ? static_cast<CSealCtrl*>(m_seal->m_control) : NULL;
 
-	if (ctrl != NULL && ctrl->GetMenuState() == stateFullScreenMapAnim) /* 5; whether the release's 5 still means the full-screen map's animation is unconfirmed (zSeal's MENU_STATE to settle) */
+	if (ctrl != NULL && ctrl->GetMenuState() == stateFullScreenMapAnim) /* 5 in both executables (CZHudMissionCams::PlayCamera sets it; settled with zSeal) */
 	{
 		m_current = appCamera->m_camera->m_screenAspect.y;
 		appCamera->SetZoom(m_current);

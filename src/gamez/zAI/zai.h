@@ -292,19 +292,25 @@ enum AI_MODE
 	AIM_MAX
 };
 
+/* The release renumbered AI_LOOK (zSeal stage 4, part F3b: every look value the release passes
+ * to ClearLook / SetLookDirR / SetLookDirW / SetLookPosW and SetDefaultLookParams' jump table
+ * (0, 4 .. 9), beside the prototype's at the same calls). The prototype's DWARF element_list:
+ * ALL -1, NORMAL 0, TURNING 1, CURIOUS 2, EVENT 3, CORPSE 4, TASK 5, FRANTIC 6, TARGET 7, BUDDY 8,
+ * DEPLOY 9. */
 enum AI_LOOK
 {
-	AIL_ALL = -1, /* DWARF element_list: ALL -1, NORMAL 0 ... DEPLOY 9 (was 0..10) */
-	AIL_NORMAL,
-	AIL_TURNING,
-	AIL_CURIOUS,
-	AIL_EVENT,
-	AIL_CORPSE,
-	AIL_TASK,
-	AIL_FRANTIC,
-	AIL_TARGET,
-	AIL_BUDDY,
-	AIL_DEPLOY
+	AIL_ALL = -1, /* ClearLook(-1) in both (InitAiBrain, CSealCtrl's ctor, CTLookAt::Tick, CAiSBreach::OnSignal) */
+	AIL_NORMAL = 0, /* 0 in both: IdleTick, FollowTick, CAiSHold::Tick, CAiSEvent::Tick, ScanTick's default look */
+	AIL_TURNING = 1, /* 1 in both: CSealCtrl::Tick's turn look (0x292ed8, 0x292ee8 (release)) */
+	AIL_CURIOUS = 2, /* release: no call passes 2 (the prototype's HandleEvent did, 0x2dd488); guess: kept at 2 */
+	/* AIL_CORPSE (4): gone in the release with CAiSCorpse (no corpse look; 4 is EVENT there) */
+	AIL_TASK = 3, /* release: 3 (was 5): CSealCtrl::Tick, CTLookAt::Tick, CTGoto::Begin, OnCommand, CAiSGoto / CAiSBreach / CAiSGrenade::Tick, HandleFollowTickPointMode (0x292e50, 0x2cc64c, 0x2ce0c8, 0x28d778, 0x2ed54c, 0x2eba6c, 0x263cd8, 0x2f57ac (release)) */
+	AIL_EVENT = 4, /* release: 4 (was 3): EventTick, CAiSEvent::Tick (0x2f3378, 0x2fc654 (release)) */
+	AIL_FRANTIC = 5, /* release: 5 (was 6): CAiSShotAt::Tick / OnSignal, CAiSPursue::Tick (0x2fed60, 0x2ff63c, 0x262594 (release)) */
+	AIL_TARGET = 6, /* release: 6 (was 7): PreTick's target look (0x271898, 0x2718bc (release); the prototype's EventTick set 7); guess: the same look moved */
+	AIL_BUDDY = 7, /* release: 7 (was 8): ConfirmAiState's look at the leader (0x2681c8 (release)) */
+	AIL_LOOKAROUND = 8, /* release: new enumerator, 8: LookAroundTick turns the look 15 degrees off toward a direction that opened (0x2607e8 (release)); SetDefaultLookParams' case 8. guess: the name */
+	AIL_DEPLOY = 9 /* 9 in both: FireWhenReady, CAiSDeploy::OnSignal, UpdateThrowFireParams */
 };
 
 enum LOOK_DATA_TYPE
@@ -1256,11 +1262,11 @@ public:
 	 * m_option_flags bit 1: m_goal_dir is set too. Names invented */
 	CEntity* m_avoid; /* +0x28 the entity to keep clear of (FollowTick's AVOID: the master); no DWARF; +0x24 (release: moved; InitAvoid / SetAvoidGoal store the other seal, Tick reads its alive bit and controller, OnSignal 4 clears it) */
 	u32 m_unk_28[3]; /* release: new member; +0x28 .. +0x33: no access seen (Tick, InitAvoid, SetAvoidGoal, SetAvoid, OnSignal, Create) */
-	f32 m_timer; /* release: new member; +0x34: InitAvoid stores 25 - the time (or 25), nothing reads it. guess: the name */
-	CPnt3D m_dir; /* release: new member; +0x38: the way to step (InitAvoid), Tick's phase 3 looks for a cell along it (ChooseLookDir). guess: the name */
-	CPnt3D m_goal; /* release: new member; +0x44: the controller's goal position taken over by SetAvoidGoal, Tick's phase 1 goes there. guess: the name */
-	CPnt3D m_goal_dir; /* release: new member; +0x50: the goal direction with it (option bit 1). guess: the name */
-	s8 m_goal_type; /* release: new member; +0x5c: the goal's GOAL_TYPE (CSealCtrl +0x1b0 (release)). guess: the name */
+	f32 m_timer; /* release: new member; +0x34: InitAvoid stores 25 - the time (or 25), nothing reads it. name: the user's decision, row M266 */
+	CPnt3D m_dir; /* release: new member; +0x38: the way to step (InitAvoid), Tick's phase 3 looks for a cell along it (ChooseLookDir). name: the user's decision, row M267 */
+	CPnt3D m_goal; /* release: new member; +0x44: the controller's goal position taken over by SetAvoidGoal, Tick's phase 1 goes there. name: the user's decision, row M268 */
+	CPnt3D m_goal_dir; /* release: new member; +0x50: the goal direction with it (option bit 1). name: the user's decision, row M269 */
+	s8 m_goal_type; /* release: new member; +0x5c: the goal's GOAL_TYPE (CSealCtrl +0x1b0 (release)). name: the user's decision, row M270 */
 
 	/* @socom-skeleton decl 9CAiSAvoid */
 public:
@@ -1299,8 +1305,8 @@ public:
 	CZWeapon *m_weapon;        /* +0x50 the item's weapon; +0x48 (release) */
 	CZProjectile *m_projectile; /* +0x54 the thrown / placed item (the kit stores it); +0x4c (release) */
 	f32 m_fuse;                /* +0x58; +0x50 (release) */
-	f32 m_unk_54;              /* release: new member; +0x54: a time Tick stores (0x265734 (release)) and reads (0x2659c4); OnSignal 4 clears it (0x265d18 (release)). guess: the name */
-	f32 m_lase_timer;          /* release: new member; +0x58: a weapon timer (CZWeapon::ClearTimer(&m_lase_timer) at the pop and the abort, 0x265d64 / 0x265d94 (release)); OnSignal 4 clears it. guess: the name */
+	f32 m_flight_time;              /* release: new member; +0x54: a time Tick stores (0x265734 (release)) and reads (0x2659c4); OnSignal 4 clears it (0x265d18 (release)). name: the user's decision, row M38 */
+	f32 m_lase_timer;          /* release: new member; +0x58: a weapon timer (CZWeapon::ClearTimer(&m_lase_timer) at the pop and the abort, 0x265d64 / 0x265d94 (release)); OnSignal 4 clears it. name: the user's decision, row M39 */
 	f32 m_travel;              /* +0x5c time on the way */
 	u32 m_unk_60;              /* +0x60 cleared with m_travel */
 
@@ -1414,7 +1420,7 @@ public:
 	CAiMapLoc m_loc;           /* +0x50 the action cell; +0x4c (release) */
 	Rfloat m_shout_time;       /* +0x54 the clearing shout interval (entry: 0.5 + 0.5); +0x50 (release) */
 	f32 m_shout_timer;         /* +0x5c; +0x58 (release) */
-	u32 m_unk_5c;              /* release: new member; +0x5c: Tick stores it (0x2eb870 (release)) and reads it (0x2ec394); OnSignal 4 clears it (0x2eca38 (release)). guess: the name */
+	u32 m_member_count;              /* release: new member; +0x5c: Tick stores it (0x2eb870 (release)) and reads it (0x2ec394); OnSignal 4 clears it (0x2eca38 (release)). name: the user's decision, row M271 */
 
 	CAiSBreach() { m_shout_time.m_min = 0.0f; m_shout_time.m_range = 0.0f; m_shout_timer = 0.0f; } /* ELF: Rfloat{0, 0} drawn */
 
@@ -1445,11 +1451,11 @@ public:
 	CNodeAction *m_action; /* +0x28 the node action (a door); +0x24 (release) */
 	u32 m_value;           /* +0x2c the valve value wanted: done once the valve has it; +0x28 (release) */
 	CPnt3D m_pos;          /* +0x30 where to stand first (zero: where the AI is); +0x2c (release) */
-	s32 m_tries;           /* release: new member; +0x38: re-routes after LookAhead found the way blocked (Tick 0x267148 (release)); signal 4 clears it. guess: the name */
-	CAiMapLoc m_loc;       /* release: new member; +0x3c: the action's cell (GetActionById at the first tick, 0x266c90 (release)); signal 4: invalid. guess: the name */
-	u32 m_done_count;      /* release: new member; +0x40: the action's CNodeAction::m_done_count when it was executed; complete once that moves on (0x26723c (release)). guess: the name */
-	AnimSet *m_animset;    /* release: new member; +0x44: the seal's anim set when the state began (signal 0), bound again on signal 2. guess: the name */
-	CZAnim *m_anim;        /* release: new member; +0x48: the action's running anim (Tick 0x267214 (release)); OnNotify clears it (kind 1); CanAttack while it is NULL. guess: the name */
+	s32 m_tries;           /* release: new member; +0x38: re-routes after LookAhead found the way blocked (Tick 0x267148 (release)); signal 4 clears it. name: the user's decision, row M40 */
+	CAiMapLoc m_loc;       /* release: new member; +0x3c: the action's cell (GetActionById at the first tick, 0x266c90 (release)); signal 4: invalid. name: the user's decision, row M41 */
+	u32 m_done_count;      /* release: new member; +0x40: the action's CNodeAction::m_done_count when it was executed; complete once that moves on (0x26723c (release)). name: the user's decision, row M42 */
+	AnimSet *m_animset;    /* release: new member; +0x44: the seal's anim set when the state began (signal 0), bound again on signal 2. name: the user's decision, row M43 */
+	CZAnim *m_anim;        /* release: new member; +0x48: the action's running anim (Tick 0x267214 (release)); OnNotify clears it (kind 1); CanAttack while it is NULL. name: the user's decision, row M44 */
 
 	/* @socom-skeleton decl 10CAiSAction */
 public:
@@ -1524,9 +1530,9 @@ public:
 	s16 m_anim;   /* +0x2c: the AnimType pushed (read as a half word; -1: nothing to play); +0x24 (release: moved, a half word) */
 	u8 m_mode;    /* +0x28: the end test - 0 the anim reaches m_until, 1 m_time runs out, 2 either; +0x26 (release: moved; the PushBlend's int argument now, no end test) */
 	f32 m_until;  /* +0x30: the anim fraction that ends it (OnSignal 4: 1.0); +0x28 (release: OnSignal 4 still sets it, the Tick no longer reads it) */
-	f32 m_limit;  /* release: new member; +0x2c: the state's time limit (OnSignal 4 clears it, 0x2629ec (release); Tick compares the state clock with it, 0x262914). guess: the name */
-	std::list<AT_CALLBACK> m_at_calls;     /* release: new member; +0x30: the one-shot calls in fraction order (Tick 0x262800 (release)). guess: the name */
-	std::list<SPAN_CALLBACK> m_span_calls; /* release: new member; +0x3c: the span calls (Tick 0x262868 (release)). guess: the name */
+	f32 m_time_limit;  /* release: new member; +0x2c: the state's time limit (OnSignal 4 clears it, 0x2629ec (release); Tick compares the state clock with it, 0x262914). name: the user's decision, row M45 */
+	std::list<AT_CALLBACK> m_once_calls;     /* release: new member; +0x30: the one-shot calls in fraction order (Tick 0x262800 (release)). name: the user's decision, row M261 */
+	std::list<SPAN_CALLBACK> m_span_calls; /* release: new member; +0x3c: the span calls (Tick 0x262868 (release)). name: the user's decision, row M262 */
 
 	/* @socom-skeleton decl 11CAiSAnimate */
 public:
@@ -1587,9 +1593,9 @@ public:
 	 * open-cell search's counts and end cells per direction and the direction chosen */
 	CAiPath m_path;   /* +0x28: the route from where the AI got to back to m_dest; +0x24 (release) */
 	CAiMapLoc m_dest; /* +0xc4: the path point the AI was stuck short of; +0xc0 (release) */
-	s32 m_counts[8];  /* release: new member; +0xc4: CAiMap::FindOpenCells' cell counts per direction (Tick 0x2fb590 (release)); a direction stuck in is set to the blocked count 10 (0x2fb8d4). guess: the name */
-	CAiMapLoc m_ends[8]; /* release: new member; +0xe4: FindOpenCells' end cells (0x2fb594 (release)); constructed by Create (0x2f0330 .. 0x2f0350 (release)). guess: the name */
-	s32 m_best;       /* release: new member; +0x104: the direction walked to (Tick 0x2fb7e0 (release)). guess: the name */
+	s32 m_counts[8];  /* release: new member; +0xc4: CAiMap::FindOpenCells' cell counts per direction (Tick 0x2fb590 (release)); a direction stuck in is set to the blocked count 10 (0x2fb8d4). name: the user's decision, row M272 */
+	CAiMapLoc m_ends[8]; /* release: new member; +0xe4: FindOpenCells' end cells (0x2fb594 (release)); constructed by Create (0x2f0330 .. 0x2f0350 (release)). name: the user's decision, row M273 */
+	s32 m_best_dir;       /* release: new member; +0x104: the direction walked to (Tick 0x2fb7e0 (release)). name: the user's decision, row M274 */
 
 	/* @socom-skeleton decl 15CAiSPathRecover */
 public:
@@ -1715,11 +1721,11 @@ public:
 	CPnt3D m_vec;       /* +0x38 its source (a shooter); +0x34 (release) */
 	Rfloat m_look_time; /* +0x44 how long each look lasts; +0x40 (release) */
 	CAiMapLoc m_start;  /* +0x4c where the AI stood when it set off; +0x48 (release) */
-	f32 m_wait;         /* release: new member; +0x4c: the wait before the next phase with option 2 (Tick 0x2fc6f4 (release)); OnSignal 4 sets 0.5 (0x2fcd74 (release)); OnSeeCorpse sets 1 + 2 x (the time dead / 5) (0x260c84 (release); seal_ai.cpp writes m_timer there: to follow). guess: the name */
+	f32 m_wait;         /* release: new member; +0x4c: the wait before the next phase with option 2 (Tick 0x2fc6f4 (release)); OnSignal 4 sets 0.5 (0x2fcd74 (release)); OnSeeCorpse sets 1 + 2 x (the time dead / 5) (0x260c84 (release); seal_ai.cpp writes m_timer there: to follow). name: the user's decision, row M275 */
 	f32 m_timer;        /* +0x50 the wait (phase 7); +0x50 (release) */
-	f32 m_react_wait;   /* release: new member; +0x54: the wait after the reaction (ComputeNextState's argument in phase 0, 0x2fc444 (release)); OnSignal 4 clears it. guess: the name */
+	f32 m_react_wait;   /* release: new member; +0x54: the wait after the reaction (ComputeNextState's argument in phase 0, 0x2fc444 (release)); OnSignal 4 clears it. name: the user's decision, row M276 */
 	u8 m_next;          /* +0x54 the phase after the wait; +0x58 (release) */
-	char m_name[16];    /* release: new member; +0x59: a script sequence run when the state ends (ActivateSeq, Tick 0x2fcbc8 (release)); SetName copies it (16 characters), OnSignal 4 clears it. guess: the name */
+	char m_seq_name[16];    /* release: new member; +0x59: a script sequence run when the state ends (ActivateSeq, Tick 0x2fcbc8 (release)); SetName copies it (16 characters), OnSignal 4 clears it. name: the user's decision, row M277 */
 	CAiSEvent() { m_look_time.m_min = 0.0f; m_look_time.m_range = 0.0f; }
 
 	/* @socom-skeleton decl 9CAiSEvent */
@@ -1768,10 +1774,10 @@ public:
 	 * above 4 bytes lower (CAiState is 36 bytes), and the return throw computed ahead by
 	 * CSealCtrlAi::SetReturnVelocity 0x264600 (release) into the members below; the anim
 	 * callbacks (GrenadeThrowCallback .. GrenadeReleaseCallback) launch it from there. */
-	u8 m_return_set;    /* release: new member; +0x3d: set by SetReturnVelocity (0x264a40 (release)); no reader seen. guess: the name */
+	u8 m_return_set;    /* release: new member; +0x3d: set by SetReturnVelocity (0x264a40 (release)); no reader seen. name: the user's decision, row M263 */
 	u32 m_unk_40[3];    /* release: new member; +0x40 .. +0x4b: no access seen in the grenade code (Tick, SetReturnVelocity, the four callbacks); the extent lies between +0x3d and +0x4c. guess */
-	CPnt3D m_return_dir; /* release: new member; +0x4c: the return's direction (SetReturnVelocity 0x264778 / 0x2648e0 (release)). guess: the name */
-	CPnt3D m_return_vel; /* release: new member; +0x58: the return's velocity in the thrower's frame (SetReturnVelocity 0x264984 / 0x264a24 (release)); the callbacks rotate it by the body's matrix (0x2642dc, 0x264538 (release)). guess: the name */
+	CPnt3D m_return_dir; /* release: new member; +0x4c: the return's direction (SetReturnVelocity 0x264778 / 0x2648e0 (release)). name: the user's decision, row M264 */
+	CPnt3D m_return_vel; /* release: new member; +0x58: the return's velocity in the thrower's frame (SetReturnVelocity 0x264984 / 0x264a24 (release)); the callbacks rotate it by the body's matrix (0x2642dc, 0x264538 (release)). name: the user's decision, row M265 */
 
 	/* @socom-skeleton decl 11CAiSGrenade */
 public:
@@ -1784,8 +1790,8 @@ public:
 	CZProjectile *GetProjectile() const; /* port: inline in the release's Tick, SetReturnVelocity and the callbacks: the pickup's projectile while the pickup is still the one pushed, else NULL */
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
-	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
-	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero */
+	/* the release removed the override CanAttack (0x26c750, false): the table's slot +0x20 is CAiState's (0x276b50 (release), true) */
+	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero; 0x276de0 (release) */
 	virtual ~CAiSGrenade() {}
 	/* @socom-skeleton end 11CAiSGrenade */
 };
@@ -1826,9 +1832,9 @@ public:
 	f32 m_range_sq; /* +0x28; +0x24 (release) */
 	u32 m_target; /* +0x2c: the rushed seal's entity id (invalidId none); +0x28 (release) */
 	CAiMapLoc m_dest; /* +0x30: the target's cell the route was planned to; +0x2c (release) */
-	Rfloat m_period; /* release: new member; +0x30: a CAiTimer's period (CAiTimer is declared below): Create clears it (0x2f04d0 .. 0x2f04e0 (release)), OnSignal 4 sets 1 + 0..4 (0x2fb144 (release)). guess: the name */
-	f32 m_timer; /* release: new member; +0x38: the timer drawn from it (Create 0x2f04f4, OnSignal 0 0x2fb1dc (release)). guess: the name */
-	CAiSRush() { m_period.m_min = 0.0f; m_period.m_range = 0.0f; m_timer = 0.0f; } /* release: Create draws the timer from the period {0, 0} */
+	Rfloat m_cry_period; /* release: new member; +0x30: a CAiTimer's period (CAiTimer is declared below): Create clears it (0x2f04d0 .. 0x2f04e0 (release)), OnSignal 4 sets 1 + 0..4 (0x2fb144 (release)). name: the user's decision, row M278 */
+	f32 m_cry_timer; /* release: new member; +0x38: the timer drawn from it (Create 0x2f04f4, OnSignal 0 0x2fb1dc (release)). name: the user's decision, row M279 */
+	CAiSRush() { m_cry_period.m_min = 0.0f; m_cry_period.m_range = 0.0f; m_cry_timer = 0.0f; } /* release: Create draws the timer from the period {0, 0} */
 
 	/* @socom-skeleton decl 8CAiSRush */
 public:
@@ -1913,7 +1919,7 @@ public:
 	/* In the release two new members after the list (12 bytes; 20 in the release): the inline
 	 * constructor stores -1 and 0 through the stack's own base (CSealCtrlAi's ctor, 0x2754cc ..
 	 * 0x2754d4 (release)); CSealCtrlAi::UpdateStackFlags 0x2eeba4 / 0x2eeba8 (release) writes
-	 * both from the stacked states. guess: the names */
+	 * both from the stacked states. names: the user's decision, row M46 */
 	s32 m_allowed_mask; /* release: new member; +0x0c: UpdateStackFlags starts it at -1 and ANDs
 	                     * in a mask per stacked state (the new 0x2eebd0 (release) of the state's
 	                     * type); CanPushAiState reads it (0x2ef6ec (release)) */

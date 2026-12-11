@@ -139,7 +139,7 @@ void CAiSShotAt::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 
 	case 1:
 		ctrl->SetStanceDelayed((SEAL_STANCE)m_old_stance, 0.25f + 0.25f * ((f32)rand() * 4.656613e-10f));
-		ctrl->ClearLook((AI_LOOK)5); /* release: 5 (0x2ff640 (release)), the prototype's AIL_FRANTIC 6 */
+		ctrl->ClearLook(AIL_FRANTIC); /* release: 5 (0x2ff640 (release)), the prototype's AIL_FRANTIC 6 */
 		ctrl->m_underfire.m_value = 0.0f;
 		break;
 
@@ -196,7 +196,7 @@ bool CAiSShotAt::Tick(float dT, CSealCtrlAi *ctrl)
 		ctrl->SetAiAware(AIA_DIRECTION, &m_pos);
 		phase = 2;
 
-		if (ctrl->SetLookPosW((AI_LOOK)5, &m_pos)) /* release: look 5 (AIL_FRANTIC 6 in the prototype; 0x2fed58 (release)) */
+		if (ctrl->SetLookPosW(AIL_FRANTIC, &m_pos)) /* release: look 5 (AIL_FRANTIC 6 in the prototype; 0x2fed58 (release)) */
 			ctrl->ModifyLookFlags(1, 4);
 
 		ctrl->m_speed = 1.0f;
@@ -1186,7 +1186,7 @@ void CAiSEvent::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 		m_wait = 0.5f;
 		m_type = 0;
 		m_pos = CPnt3D::zero;
-		m_name[0] = 0;
+		m_seq_name[0] = 0;
 		m_react_wait = 0.0f;
 		break;
 	default:
@@ -1213,9 +1213,9 @@ bool CAiSEvent::CanPursue(CSealCtrlAi *) const
 void CAiSEvent::SetName(const char *name)
 {
 	if (name != NULL)
-		strncpy(m_name, name, 16);
+		strncpy(m_seq_name, name, 16);
 	else
-		m_name[0] = 0;
+		m_seq_name[0] = 0;
 }
 
 /* @socom-skeleton stub GetStatus__9CAiSEventCFv */
@@ -1340,7 +1340,7 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 		m_option_flags &= ~0xcu;
 		ctrl->m_stateFlags |= 1;
 
-		if (ctrl->SetLookPosW((AI_LOOK)4, &m_pos)) /* release: look 4 (AIL_EVENT 3 in the prototype) */
+		if (ctrl->SetLookPosW(AIL_EVENT, &m_pos)) /* release: look 4 (AIL_EVENT 3 in the prototype) */
 		{
 			ctrl->SetLookTimer(rfloat_draw(m_look_time));
 			ctrl->SetScanAngle(0.349065841f /* 0x3eb2b8c2 */);
@@ -1353,7 +1353,7 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 	}
 
 	case ES_LOOK_SOURCE:
-		if (ctrl->SetLookPosW((AI_LOOK)4, &m_vec)) /* release: look 4 */
+		if (ctrl->SetLookPosW(AIL_EVENT, &m_vec)) /* release: look 4 */
 		{
 			ctrl->ModifyLookFlags(1, 0);
 			ctrl->SetLookTimer(rfloat_draw(m_look_time));
@@ -1417,7 +1417,7 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 	case ES_ARRIVED:
 		/* the release: a 1.5 s look at the spot (was 0.25 s, no look) */
 		m_timer = 1.5f;
-		ctrl->SetLookPosW((AI_LOOK)4, (m_option_flags & 2) ? &m_vec : &m_pos);
+		ctrl->SetLookPosW(AIL_EVENT, (m_option_flags & 2) ? &m_vec : &m_pos);
 		m_next = ES_WAITED;
 		state = ES_WAIT;
 		break;
@@ -1454,7 +1454,7 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 	{
 		CAiMap::DIR dir = CSealCtrlAi::ChooseLookDir(body->m_mapLocValid, NULL, false, NULL, 10, NULL); /* release: 10 (was 0) */
 
-		if (ctrl->SetLookDirW((AI_LOOK)0, dir))
+		if (ctrl->SetLookDirW(AIL_NORMAL, dir))
 		{
 			ctrl->ModifyLookFlags(5, 0);
 			ctrl->SetScanAngle(0.261799396f /* 0x3e860a92 */);
@@ -1475,8 +1475,8 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 			 * 0x2fcbd4 (release)); the release then reads the name, and without one stores the
 			 * phase, out of the popped state. port: the name copied first, nothing touched after
 			 * the pop, true returned (what the release's freed state still holds) */
-			char name[sizeof(m_name)];
-			memcpy(name, m_name, sizeof(name));
+			char name[sizeof(m_seq_name)];
+			memcpy(name, m_seq_name, sizeof(name));
 			ctrl->PopAiState();
 
 			if (name[0] != 0)
@@ -1778,12 +1778,9 @@ bool CAiSPathRecover::Tick(float, CSealCtrlAi *ctrl)
 		if (phase == 0)
 		{
 			/* the release: CSealCtrl::SetGoalPos(3.0, GOAL_RECOVER, the valid cell) 0x271020
-			 * (release) (name: the user's decision, row 114; seal_ai.cpp's, not written yet):
-			 * its body inline (the cell's centre, then SetGoalPos); not while the AI-map repel
-			 * is off for the seal (m_no_aimap_collide, 0x2fb4ac (release)) */
-			CPnt3D goal;
-
-			if (!ctrl->m_no_aimap_collide && AiMaps.GetCellCenter(valid, &goal) && ctrl->SetGoalPos(GOAL_RECOVER, &goal, 3.0f))
+			 * (release) (name: the user's decision, row 114; 0x2fb4d0 (release)); not while the
+			 * AI-map repel is off for the seal (m_no_aimap_collide, 0x2fb4ac (release)) */
+			if (!ctrl->m_no_aimap_collide && ctrl->SetGoalPos(3.0f, GOAL_RECOVER, &valid))
 			{
 				ctrl->SetAiMode(AIM_CREEP);
 				phase = 3;
@@ -1847,11 +1844,10 @@ bool CAiSPathRecover::Tick(float, CSealCtrlAi *ctrl)
 			}
 		}
 
-		m_best = best;
-		/* the release: SetGoalPos(5.0, GOAL_RECOVER, the cell) 0x271020 (release), inline */
-		CPnt3D goal;
-
-		if (AiMaps.GetCellCenter(m_ends[best], &goal) && ctrl->SetGoalPos(GOAL_RECOVER, &goal, 5.0f))
+		m_best_dir = best;
+		/* the release: SetGoalPos(5.0, GOAL_RECOVER, the cell) 0x271020 (release) (0x2fb7dc
+		 * (release)) */
+		if (ctrl->SetGoalPos(5.0f, GOAL_RECOVER, &m_ends[best]))
 		{
 			ctrl->m_stuck.Reset();
 			ctrl->SetAiMode((AI_MODE)4);
@@ -1872,7 +1868,7 @@ bool CAiSPathRecover::Tick(float, CSealCtrlAi *ctrl)
 		else
 		{
 			/* stuck on the way for over 1 s: that direction counts as blocked, choose again */
-			m_counts[m_best] = s_blockedCount;
+			m_counts[m_best_dir] = s_blockedCount;
 			phase = 1;
 		}
 		break;
@@ -1953,15 +1949,15 @@ void CAiSRush::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 		ctrl->SetStance((SEAL_STANCE)0);
 		m_time = 10.0f; /* release: was -1 */
 		m_option_flags |= 0x80000000u | 1;
-		m_timer = m_period.m_range == 0.0f ? m_period.m_min : m_period.m_min + m_period.m_range * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */);
+		m_cry_timer = m_cry_period.m_range == 0.0f ? m_cry_period.m_min : m_cry_period.m_min + m_cry_period.m_range * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */);
 
 		/* the timer advanced by a draw from 0.5 .. 2 x the stagger's minimum (its expiry
 		 * not used here) */
 		f32 span = 2.0f * rushCryStagger.m_min - 0.5f;
 		f32 step = span == 0.0f ? 0.5f : 0.5f + span * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */);
 
-		if (m_timer != CAiTimer::infinite)
-			m_timer -= step;
+		if (m_cry_timer != CAiTimer::infinite)
+			m_cry_timer -= step;
 		break;
 	}
 
@@ -1971,8 +1967,8 @@ void CAiSRush::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 
 	case 4:
 		m_target = (u32)CEntity::invalidId;
-		m_period.m_min = 1.0f; /* release: new (0x2fb144 (release)) */
-		m_period.m_range = 4.0f;
+		m_cry_period.m_min = 1.0f; /* release: new (0x2fb144 (release)) */
+		m_cry_period.m_range = 4.0f;
 		break;
 
 	default:
@@ -2083,14 +2079,14 @@ bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 	/* the release: the cry timer (m_timer, drawn again from m_period when it runs out) */
 	bool cry = false;
 
-	if (m_timer != CAiTimer::infinite)
+	if (m_cry_timer != CAiTimer::infinite)
 	{
-		m_timer -= dT;
-		cry = m_timer != CAiTimer::infinite && m_timer <= 0.0f;
+		m_cry_timer -= dT;
+		cry = m_cry_timer != CAiTimer::infinite && m_cry_timer <= 0.0f;
 
 		if (cry)
-			m_timer = m_period.m_range == 0.0f ? m_period.m_min
-				: m_period.m_min + m_period.m_range * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */);
+			m_cry_timer = m_cry_period.m_range == 0.0f ? m_cry_period.m_min
+				: m_cry_period.m_min + m_cry_period.m_range * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */);
 	}
 
 	if (cry)

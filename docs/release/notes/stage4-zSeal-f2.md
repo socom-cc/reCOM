@@ -115,11 +115,11 @@ the m_ladder_flags comment is corrected (0x8 is up, 0x10 down).
   sniper rifle 0.15 + 0.35 / 1 + 2, every other item (grenades, launchers, single-fire rifles)
   0.1 / 8; BURST-only weapons always burst; the AUTOFIRE coin `0 + 1 x random <= 0.5`; the fire
   mode set for every item. New statics 0x48db04 = 4 / 0x48db0c = 2 (guards 0x48db08 / 0x48db10)
-  feed CAiTarget +0x5d (a miss count: navy seal 0, else 4, a sniper rifle 2): not written (below).
+  feed CAiTarget +0x5d (a miss count: navy seal 0, else 4, a sniper rifle 2): not written (below). Done with zSeal (2026-12-10): seal_ai.cpp:SelectFireParams (m_miss_count).
 - SetTarget 0x26c600: after the change a navy seal calls ChooseWeapon (hint: quiet = hold fire,
   quiet again 2, auto 1, burst 1, accuracy at the target's range; no target: CAiTarget +0x60,
   0 stands in); another AI, once per game (new static 0x48d9e8), makes a targeted team-2 seal's
-  unit answer (CSealUnit::PlayUnitResponse(19)).
+  unit answer (CSealUnit::PlayUnitResponse(19)). Done with zSeal (2026-12-10): seal_ai.cpp:SetTarget (m_nearest_enemy_range).
 - SlideTick 0x26c8e0: source unchanged (GetPosW inline, sqrt.s).
 - CreepTick 0x26cd00 (CSealCtrl): a new bool `move`: the goal position only with it; in AI mode 7
   the AI turns while moving; the goal direction is reached within 0.05 (@3546 0x48ca3c
@@ -208,7 +208,7 @@ both (AIL_NORMAL); no new cast.
 ### Reads of other parts' classes (re-verify when their layouts land)
 
 - CAiTarget (ai_target.cpp): +0x5d byte (miss count; SelectFireParams, waits), +0x60 float
-  (SetTarget, 0 stands in); IsTargetValid in SelectFireParams, IdleTick (alive flag).
+  (SetTarget, 0 stands in); IsTargetValid in SelectFireParams, IdleTick (alive flag). Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid; seal_ai.cpp (m_miss_count, m_nearest_enemy_range).
 - CAiSPathRecover (seal_airesponse.cpp): m_dest written at +0xc0 (release) by PathFollowTick.
 
 ## F1's checker items (k41), done here
@@ -282,9 +282,9 @@ stage4-zSeal.md:288 (init$localstatic4: named as unused in LadderClimbTick's mar
 
 - Hostage anchors: Delete 0x272090 / 0x273b54, Create(4) 0x27207c / 0x274efc, Create(8) 0x274c84,
   Create(9) 0x274c98; InitAiBrain 0x274aec sets bit 17 and bit 13 (m_do_lookaround), clears 15;
-  the ctor 0x275350; Tick 0x272750: not read by this part.
+  the ctor 0x275350; Tick 0x272750: not read by this part. Done with zSeal (2026-12-10): seal_ai.cpp (anchors, InitAiBrain, ctor, Tick).
 - ai_target.cpp: IsTargetValid 0x300940 waits in AcquireAiAware, DoSetStance, SetStanceTimer,
-  AttackTick, CanEngageTarget (the alive flag stands in); CAiTarget's release flag bytes.
+  AttackTick, CanEngageTarget (the alive flag stands in); CAiTarget's release flag bytes. Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid.
 - seal_aistate.cpp: HasFlags 0x2ef4f0 (row 128; CanEngageTarget's stand-in tests the goto state's
   flags); CAiSScript::OnNotify 0x2ed130 (AnimSignal's cases 1-3 now reach scripts only through it).
 - w45, the last third (read, not written): PreTick 0x271290 runs the modes by an 8-case table:
@@ -295,18 +295,18 @@ stage4-zSeal.md:288 (init$localstatic4: named as unused in LadderClimbTick's mar
   a2 0): SetAiNetState 0x271f70 Create(4) 0x27207c or Delete 0x272090 by a flag; OnDeath Delete
   0x273b54 after SetAiAware(0, 3); InitAiBrain Create(8) 0x274c84 / Create(9) 0x274c98 by a test,
   Create(4) 0x274efc after 0x2e9ef0. The ctor 0x275350 and Tick 0x272750: not read.
-  CAiStuck::Reset is inlined in SetSnoozing too (0x270d78).
+  CAiStuck::Reset is inlined in SetSnoozing too (0x270d78). Done with zSeal (2026-12-10): seal_ai.cpp:PreTick / InitAiBrain / SetAiNetState / OnDeath.
 - w45, part G: SetTargetEntity (0x26c890) for CAiSGoto::Tick / CAiSRush::Tick; FindSealInRange for
   CAiSBreach::Tick; FindEnemyNear for CAiSGoto::Tick; the remaining Output / Debug calls (above);
   m_last_mode is read at 0x2f9f30 (release, seal_airesponse.cpp); CAiSPathRecover's m_dest at
-  +0xc0.
+  +0xc0. Done with zSeal (2026-12-10): seal_aistate.cpp / seal_airesponse.cpp (part G).
 - w45, seal_aifollow.cpp: FollowTick's four CreepTick calls (0x2f387c, 0x2f5610, 0x2f56e0, 0x2f5714
   (release): 0, computed, 0, 0).
 
 ## Behaviour risks for stage 5
 
 - Until CAiSScript::OnNotify is written, scripts no longer forget a finished anim or enter /
-  leave critical sections on ai::SIGNAL 1-3.
+  leave critical sections on ai::SIGNAL 1-3. Done with zSeal (2026-12-10): seal_aistate.cpp:CAiSScript::OnNotify.
 - SEALs never run out of ammunition (30 rounds refilled); AIs no longer pick item 152.
 - Awareness spreads only within the buddy's m_awareTimer distance; hand signals added.
 - Dead seals stay silent except for death sounds.
@@ -314,10 +314,10 @@ stage4-zSeal.md:288 (init$localstatic4: named as unused in LadderClimbTick's mar
   run yet: they stop there (m8 has no ladders). Path following now turns in place near sharp
   points, creeps only after a clear look-ahead, and relies on the stuck record (UpdateCell /
   UpdateSeal) instead of the stuck timer; CheckStuck has no caller until PreTick is written, so
-  STATE_PATHRECO comes only from a restrained seal's drop. Single-fire rifles now wait 8 s
+  STATE_PATHRECO comes only from a restrained seal's drop. Single-fire rifles now wait 8 s. Done with zSeal (2026-12-10): seal_ai.cpp:PreTick (mode 7, CheckStuck).
   between shots (the release's default case); pistols always fire singles; navy seals choose
   their weapon on every new target. The deliberate misses (CAiTarget +0x5d) wait for
-  ai_target.cpp. FollowTick passes move = true (the release mostly false).
+  ai_target.cpp. FollowTick passes move = true (the release mostly false). Done with zSeal (2026-12-10): seal_ai.cpp:SelectFireParams (m_miss_count).
 - w47: the port's `m_last_mode` is uninitialised until the first SetAiMode (harmless).
 
 ## Checks

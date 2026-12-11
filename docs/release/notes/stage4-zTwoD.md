@@ -129,7 +129,7 @@ The vtables above (marks at the classes in `ztwod.h`); 0x46fed0 (new, the reserv
   C2DString members move (BitmapReticule, CTeamNames, CTeamMateNames, CZHudMissionCams ...,
   `changed-layouts.tsv`). The SetColor calls and part A's classes done (Apps/FTS/hud part A,
   2026-12-04); BitmapReticule, CTeamNames, CTeamMateNames: done (Apps/FTS/hud part B, 2026-12-04).
-- **gamez/zSeal**: OnDeath's message code (new 0x254020 (release)) calls Add_Message(PCciii).
+- **gamez/zSeal**: OnDeath's message code (new 0x254020 (release)) calls Add_Message(PCciii). Done with zSeal (2026-12-10): seal.cpp:AnnounceKill.
 
 ## Behaviour risks for stage 5
 

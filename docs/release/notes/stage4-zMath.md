@@ -101,7 +101,7 @@ The marks are under each fence (`deviating; compiler only; ...`).
   a new zSeal static: `CZSealBody::PostComputeNextPosition` copies the root part's node's +0x10..
   +0x18 into 0x51fee0..0x51fee8 (0x2557f4-0x25580c (release)); the data map has `new` rows at
   0x51fee4 and 0x51fee8 (`seal.cpp`) but none at 0x51fee0. (`GetRootPart` is slot +116 of the
-  table, was +100.)
+  table, was +100.). Done with zSeal (2026-12-10): seal.cpp:NormalizeToTerrain / PostComputeNextPosition (s_rootUp).
 - **gamez/zRender** (`zrndr_vu0.vsm`): the VU0 microcode changed (see above). Done there by
   socom-release-stage4-w10 (`stage4-zRender.md`, "VU microcode"): the file assembles to the
   release's words; the mark here says so.
@@ -231,7 +231,7 @@ release in all three segments.
 - None from zMath itself: every function computes what it did. `NormalizeToTerrain` in zSeal now
   tilts by interpolated vectors rather than a scaled angle (a different curve for the same
   weight) and sets the root node's rotation, without the release's posture blend until zSeal is
-  worked.
+  worked. Done with zSeal (2026-12-10): seal.cpp:NormalizeToTerrain.
 - The 16-byte alignment of `CQuat` and `CMatrix` (above) is compiled, linked and reasoned
   through, not run: nothing has been booted with it. The 64-bit accesses GCC now emits were
   checked only where raw data meets these types (two readers fixed), not one by one.

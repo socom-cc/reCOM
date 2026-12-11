@@ -20,7 +20,7 @@ No DWARF. `ScanForTurretDefinitionHookups` allocates 768 (0x3981b4 (release)). C
 size is unchanged (the turret's first member is at +0x110 on both sides); its inside changed
 (zEntity, not worked: the node pointer moved from +0x1c to +0x28, a cached position at +0x1c,
 `m_velW` from +0x2c to +0x38, three new virtuals). CAiTarget (zSeal) is 96 bytes in the release
-(100 before), which moves every later member down by 4 until the 16-aligned `m_mtw`.
+(100 before), which moves every later member down by 4 until the 16-aligned `m_mtw`. Done with zSeal (2026-12-10): zseal.h:CAiTarget (96 bytes).
 
 | prototype | release | member | evidence |
 |---|---|---|---|
@@ -55,8 +55,8 @@ mark (the table has no fence).
 | release | prototype | function | finding | source now |
 |---|---|---|---|---|
 | 0x1a2e90 | 0x1a2e80 | `CVehicleRdr::Load` | compiler only: two float to int conversions inline (`cvt.w.s` 0x1a3084, 0x1a3610 (release)) | unchanged |
-| 0x396dc0 | 0x37a2a0 | `CTurret::SetTarget` | the old target is tested with CAiTarget's new validity check 0x300940 (release) before the unused lookup | the prototype's alive test stands in (the check is zSeal's, not written) |
-| 0x396e70 | 0x37a360 | `CTurret::AcquireTarget` | the sight test (inlined twice) drops the view cone, the walkable-shadow quarter and the moving double: cell not inside, chance 1 or a quarter on soils 2, 4, 5, 12, a draw of `Rfloat {0, 1}` (new ctor 0x17d9a0 (release)); the current and replaced targets go through 0x300940; a byte at m_target +0x5d is cleared at the end (0x39724c (release)) | the new `turret_sees(CEntity *)`; the alive test for 0x300940; the byte clear is a comment (the member is not in the source's CAiTarget) |
+| 0x396dc0 | 0x37a2a0 | `CTurret::SetTarget` | the old target is tested with CAiTarget's new validity check 0x300940 (release) before the unused lookup | the prototype's alive test stands in (the check is zSeal's, not written). Done with zSeal (2026-12-10): veh_turret.cpp:CTurret::SetTarget. |
+| 0x396e70 | 0x37a360 | `CTurret::AcquireTarget` | the sight test (inlined twice) drops the view cone, the walkable-shadow quarter and the moving double: cell not inside, chance 1 or a quarter on soils 2, 4, 5, 12, a draw of `Rfloat {0, 1}` (new ctor 0x17d9a0 (release)); the current and replaced targets go through 0x300940; a byte at m_target +0x5d is cleared at the end (0x39724c (release)) | the new `turret_sees(CEntity *)`; the alive test for 0x300940; the byte clear is a comment (the member is not in the source's CAiTarget). Done with zSeal (2026-12-10): veh_turret.cpp:CTurret::AcquireTarget (IsTargetValid; m_miss_count cleared). |
 | 0x397280 | 0x37a9b0 | `CTurret::Rotate` | the aim runs from `m_firepos` (was the barrel's position through `m_mtw`) and is normalized (0x397308 (release)); the result is `m_aimed`: set when both limits hold or a new static switch 0x48e7bc (release) (set to 1 on first use, never cleared) is on; else the aim becomes the barrel's forward axis and the bit is cleared; no dot product | so (`always_aimed`, guess: the name); the dead copy of the wanted aim is kept as a comment |
 | 0x3976a0 | 0x37ae70 | `CTurret::Fire` | no shot without a free projectile (0x397714 (release), also no new fire wait); the fire animation always gets `&m_velW`, the round `&CPnt3D::zero` (the prototype passed `use_vel ? &m_velW : &zero` to both); a new byte static 0x48e7b4 (guard 0x48e7b8 (release)) set to 0 and never read; the spread limit 0x3e89309c (about tan 15 degrees), was 0x3eba5a47 (tan 20) | so |
 | 0x397880 | 0x37b070 | `CTurret::SampleDynamics` | `m_velW` +0x38 (release), was +0x2c | source unchanged (zEntity's layout) |
@@ -98,7 +98,7 @@ Absolute offsets in the port: the port's `CEntity` is 456 bytes (the executables
 the source's `CAiTarget` is still 100 bytes, so the turret's absolute offsets match neither
 executable until zEntity and zSeal are worked; no code depends on an absolute offset (the
 offsets in this note are the executables'). `GetRootPart`'s slot in the CZSealBody table moved
-from +100 to +116 (zBody / zSeal), as NormalizeToTerrain's call shows (0x2547e4 (release)).
+from +100 to +116 (zBody / zSeal), as NormalizeToTerrain's call shows (0x2547e4 (release)). Done with zSeal (2026-12-10): zseal.h:CAiTarget 96 bytes; GetRootPart slot.
 
 ## Touched outside the module
 
@@ -109,7 +109,7 @@ Nothing.
 - **gamez/zSeal**: `CAiTarget::IsTargetValid` (0x300940 (release), the user's name, row 77) is called by SetTarget,
   AcquireTarget (twice), Rotate and Tick; when zSeal writes it, these five places replace the
   alive test with it. CAiTarget's release layout (96 bytes; the bits at +0x5c..+0x5e) must give
-  the byte at +0x5d that AcquireTarget clears at its end (0x39724c (release)).
+  the byte at +0x5d that AcquireTarget clears at its end (0x39724c (release)). Done with zSeal (2026-12-10): veh_turret.cpp:SetTarget / AcquireTarget / Rotate / Tick; ai_target.cpp; zseal.h:CAiTarget::m_miss_count.
 - **gamez/zEntity**: CEntity's layout and its three new virtuals; GetPosW's new form (fill the
   cached position at +0x1c, no return value) and CTurret's override with it. Done in zEntity's
   stage 4 (`stage4-zEntity.md`).
@@ -126,7 +126,7 @@ Nothing.
   answers false for no entity, a dead one (+221 bit 3), or a seal (+16 == 2) whose controller
   (+0xc0) is an AI (its virtual +0x30 true) and whose AI object (virtual +0x38) has bit 0 or 1 of
   its +0x281 set. So the stand-in gives the same answer for every non-seal and every unflagged
-  seal, and only wrongly accepts such flagged seals.
+  seal, and only wrongly accepts such flagged seals. Done with zSeal (2026-12-10): veh_turret.cpp (IsTargetValid).
 - No shot (and no new fire wait) when the projectile pool is empty.
 
 ## Corrected on the way, not release changes

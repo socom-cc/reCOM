@@ -1077,7 +1077,9 @@ there."). Each is a general rule of `tools/release/globaltypes.py`, planned and 
   module is listed in the module's note and followed when that module is worked.
   Where the release inlined it (the removed mark says `inlined`), its body may stay as an inline
   definition in a header of the module, in its class or marked `inline`, and only there; its
-  calls stay. An out-of-line definition stays a finding.
+  calls stay. An out-of-line definition stays a finding. A function of another module's class
+  whose out-of-line copy the prototype emitted in this module (`CEntity::IsAlive` in
+  `seal_ai.cpp`) keeps its fence, mark and inline body in that class's own header.
 - A deviating function that never had a fence (defined inline in a header, a compiler-made
   member): its mark goes on the line(s) directly above its definition in the module.
 - A new function: `/* release 0x<address>: new */` above it, no prototype fence.

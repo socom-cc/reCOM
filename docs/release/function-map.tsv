@@ -4190,7 +4190,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x275ac0	676	deviating	0x26b7e0	512	GetStatusString__11CSealCtrlAiFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.377	0.593	0.862	+164	call-deviating	-	-
 0x275d70	104	exact	0x26b9e0	104	get_valve__11CSealCtrlAiF10SEAL_VALVE	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x275de0	240	exact	0x26ba50	240	get_valve__11CSealCtrlAiFPCc	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
-0x275ed0	140	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
+0x275ed0	140	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	-,owner-guess	gamez/zSeal
 0x275f60	72	deviating	0x26bb40	72	AiStateIs__11CSealCtrlAiCF8AI_STATE	authored	-	src/gamez/zSeal/seal_ai.cpp	0.944	1.000	1.000	+0	call	imm-only	-
 0x275fb0	48	deviating	0x26bb90	48	GetAiStateEnum__11CSealCtrlAiCFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.917	1.000	1.000	+0	call-deviating	imm-only	-
 0x275fe0	612	deviating	0x26bbc0	552	SetAiEnabled__11CSealCtrlAiFbb	authored	-	src/gamez/zSeal/seal_ai.cpp	0.536	0.735	0.921	+60	call	-	-
@@ -4199,7 +4199,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x276310	32	exact	0x26c010	32	SetAiAccuracyAngle__11CSealCtrlAiFf	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x276330	60	exact	0x26c030	60	ReleaseDatabaseHandles__11CSealCtrlAiFv	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x276370	396	deviating	0x26c070	68	AcquireDatabaseHandles__11CSealCtrlAiFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.259	0.259	0.293	+328	string	call-and-slot	-
-0x276500	388	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
+0x276500	388	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	-,owner-guess	gamez/zSeal
 0x276690	224	exact	0x26c0c0	224	get_stance__6sealaiFPCc	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x276770	116	exact	0x26c210	116	get_aiseq__6sealaiFUi	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2767f0	116	exact	0x26c290	116	get_state__6sealaiFPCc	authored	-	src/gamez/zSeal/seal_ai.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -4826,7 +4826,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2bfe20	112	exact	0x2aff70	112	SetViewFOV__9CSealCtrlFf	authored	-	src/gamez/zSeal/seal_sensors.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2bfe90	1752	deviating	0x2affe0	1744	ComputeVisibility__9CSealCtrlFPQ23zdb11DiIntersectPQ23zdb5CNode	authored	-	src/gamez/zSeal/seal_sensors.cpp	0.970	0.982	0.984	+8	call-deviating	-	-
 0x2c0570	1872	deviating	0x2b06b0	1168	ComputeVisibility__9CSealCtrlFPQ23zdb11DiIntersectP7CTarget	authored	-	src/gamez/zSeal/seal_sensors.cpp	0.442	0.526	0.647	+704	call-deviating	call-and-slot	-
-0x2c0cc0	380	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
+0x2c0cc0	380	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	guess-name,owner-guess	gamez/zSeal
 0x2c0e40	1152	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
 0x2c12c0	444	deviating	0x2b0b40	444	RegisterCanSee__11CSealCtrlAiFRiPC6CPnt3D	authored	-	src/gamez/zSeal/seal_sensors.cpp	0.991	1.000	1.000	+0	call-deviating	imm-only	-
 0x2c1480	28	exact	0x2b0d00	28	__ct__Q27CDiPool3dirFv	authored	-	src/gamez/zSeal/seal_sensors.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -4856,7 +4856,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2c52e0	8	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
 0x2c52f0	8	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
 0x2c5300	112	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
-0x2c5370	64	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
+0x2c5370	64	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	guess-name,owner-guess	gamez/zSeal
 0x2c53b0	168	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
 0x2c5460	116	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
 0x2c54e0	328	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	-	copy,owner-guess	gamez/zSeal
@@ -9805,7 +9805,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x485280	96	exact	0x46db80	96	__sinit_seal_handsig.cpp	compiler-generated	-	src/gamez/zSeal/seal_handsig.cpp	1.000	1.000	1.000	+0	exact	owner-sinit	-
 0x4852e0	64	exact	0x46dbe0	64	__sinit_seal_aiscan.cpp	compiler-generated	-	src/gamez/zSeal/seal_aiscan.cpp	1.000	1.000	1.000	+0	position	ambiguous,owner-sinit	-
 0x485320	64	exact	0x46dc20	64	__sinit_seal_airesponse.cpp	compiler-generated	-	src/gamez/zSeal/seal_airesponse.cpp	1.000	1.000	1.000	+0	position	ambiguous,owner-sinit	-
-0x485360	64	new	-	-	-	-	-	-	-	-	-	-	-	copy	compiler-generated
+0x485360	64	new	-	-	-	-	-	src/gamez/zSeal/ai_target.cpp	-	-	-	-	settled	copy,owner-settled	compiler-generated
 0x4853a0	348	exact	0x46dc60	348	__sinit_zsnd_csnd.cpp	compiler-generated	-	src/gamez/zSound/zsnd_csnd.cpp	1.000	1.000	1.000	+0	exact	owner-sinit	-
 0x485500	160	exact	0x46ddc0	160	__sinit_zsnd_csndinstance.cpp	compiler-generated	-	src/gamez/zSound/zsnd_csndinstance.cpp	1.000	1.000	1.000	+0	exact	owner-sinit	-
 0x4855a0	140	exact	0x46de60	140	__sinit_zsnd_jukebox.cpp	compiler-generated	-	src/gamez/zSound/zsnd_jukebox.cpp	1.000	1.000	1.000	+0	exact	owner-sinit	-

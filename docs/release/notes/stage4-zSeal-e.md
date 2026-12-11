@@ -97,20 +97,20 @@ seal_command.cpp. The removed Debug strings named in their functions' marks.
   separate one-bit fields (the constructor 0x275350 and InitAiBrain clear bit 13 alone; nothing
   touches bit 14); part E's `m_unknown_13 : 2` is to be split. `aiDeployList` 0x468fd0 changed
   from {121, 122, 123, 124, 125, 171, 172, 173, 174, 152} to {121, 122, 123, 126, 171, 173,
-  175, 152} (CSealCtrlAi::AllowCommand(DEPLOY) in seal_command.cpp iterates it).
+  175, 152} (CSealCtrlAi::AllowCommand(DEPLOY) in seal_command.cpp iterates it). Done with zSeal (2026-12-10): seal_ai.cpp (PlayAiSound, FindDeployLoc, SetStanceTimer, PostSoundEvent, aiDeployList); seal_tasks.cpp:CTSound::Tick.
 - ai_target.cpp: CAiTarget::IsTargetValid 0x300940 (CTFireWeapon::Tick, CTComm::Tick and
-  seal_command wait; the alive flag stands in).
+  seal_command wait; the alive flag stands in). Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid; seal_tasks.cpp.
 - seal_aistate.cpp / zai.h: CanPushAiState's second argument; CAiSDeploy in the release has no
-  +0x40 word (part E no longer writes m_unk_40; the header keeps it).
+  +0x40 word (part E no longer writes m_unk_40; the header keeps it). Done with zSeal (2026-12-10): zai.h:CAiSDeploy (m_unk_40 removed).
 - zai.h: the release's AI_LOOK numbering (part E writes `(AI_LOOK)3` for the task look). TASK =
   3 is settled (nine pairings in seven functions); the other pairings the checker found, for
   zai.h's later edit: 6 -> 5 (CAiSShotAt), 8 -> 7 (ConfirmAiState), 3 -> 4 (CAiSEvent::Tick),
-  9 -> 9 (CAiSDeploy).
+  9 -> 9 (CAiSDeploy). Done with zSeal (2026-12-10): zai.h:AI_LOOK (release numbers).
 
 ## Behaviour risks for stage 5
 
 CTPlay::Begin's keep-state bit means End never stands the seal up (a release quirk, kept). The
-IsTargetValid stand-in accepts a live target the release may reject. PostSoundEvent not sent.
+IsTargetValid stand-in accepts a live target the release may reject. PostSoundEvent not sent. Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid; seal_tasks.cpp:CTSound::Tick (PostSoundEvent).
 
 ## Doubts for the coordinator
 

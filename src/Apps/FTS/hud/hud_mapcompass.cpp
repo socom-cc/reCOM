@@ -270,7 +270,7 @@ void MapCompass::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub Tick__10MapCompassFP10CZSealBody */
-/* release 0x3eb4c0: deviating; 34 anchors and types (ABLE 8, BRAVO 9, nav points 10..33: the nav and dim tests start at 10, ABLE and BRAVO are never hidden by distance); a disabled anchor (m_enabled clear) is switched off and skipped like a NULL one; a far nav point (10..33) keeps its arrow (no skip after the distance test); an anchor with its own current colour takes it (CCompassAnchor's new 0x252a10 (release), zSeal: the call waits; the type colour meanwhile) */
+/* release 0x3eb4c0: deviating; 34 anchors and types (ABLE 8, BRAVO 9, nav points 10..33: the nav and dim tests start at 10, ABLE and BRAVO are never hidden by distance); a disabled anchor (m_enabled clear) is switched off and skipped like a NULL one; a far nav point (10..33) keeps its arrow (no skip after the distance test); an anchor with its own current colour takes it (CCompassAnchor::GetCurrentColor 0x252a10 (release), zSeal; the call at 0x3ebaec (release)), else its type's colour */
 void MapCompass::Tick(CZSealBody *seal)
 {
 	/* 0x3cb160: the compass quad turns with the seal's heading (its node's z axis on the
@@ -411,9 +411,15 @@ void MapCompass::Tick(CZSealBody *seal)
 
 		if (m_anchor_img[image] != NULL)
 		{
-			/* in the release: the anchor's own current colour first, when it has one (0x252a10
-			   (release): CCompassAnchor gained a colour list, zSeal; the call waits) */
-			icon->SetColor(m_anchor_clr[image].x, m_anchor_clr[image].y, m_anchor_clr[image].z);
+			/* the release: the anchor's own current colour first, when it has one (0x3ebaec ..
+			   0x3ebb34 (release)), else the type's colour */
+			CPnt3D own;
+
+			if (anchor->GetCurrentColor(&own))
+				icon->SetColor(own.x, own.y, own.z);
+			else
+				icon->SetColor(m_anchor_clr[image].x, m_anchor_clr[image].y, m_anchor_clr[image].z);
+
 			icon->Load(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, m_anchor_img[image]->m_texture);
 		}
 

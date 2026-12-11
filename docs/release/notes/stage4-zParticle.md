@@ -123,7 +123,7 @@ Names brought to the user's decisions on 2026-12-04 (rows 75, 76): `SetBBox` is 
 - zAnim: the fade / distance squaring above, done compile-and-behaviour-only; its own pass
   should mark it. Done (zAnim part B, 2026-12-04: the marks are in place).
 - zSeal (`seal_kit.cpp`, CZKit): the calls of `Particle::SetLensTint` from
-  CZKit::Apply_LensEffects (twice) and CZKit::Init.
+  CZKit::Apply_LensEffects (twice) and CZKit::Init. Done with zSeal (2026-12-10): seal_kit.cpp:Apply_LensEffects / Init.
 
 ## Mark check
 

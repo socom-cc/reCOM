@@ -208,7 +208,7 @@ this module: not this module's.
 
 - `src/gamez/zSeal/seal_body.cpp` (`CZSealBody::DetachBody`): `UpdatePosW()` right after the
   node's `SetPosition`, as the release (0x27ac94, after SetPosition at 0x27ac84 (release)). The
-  call only, no mark; the rest of DetachBody is zSeal's.
+  call only, no mark; the rest of DetachBody is zSeal's. Done with zSeal (2026-12-10): seal_body.cpp:DetachBody.
 - `src/gamez/zInput/remote_control.cpp` (`CRemoteCtrl::PreTick`, the smoothing branch):
   `seal->UpdatePosW()` right after `SetPosition`, as the release (0x2e0500, after SetPosition at
   0x2e04f0 (release)); the jump branch goes through TeleportTo there (slot +0x3c, 0x2e0478
@@ -228,7 +228,7 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   overrode CEntity's removed zero-argument virtuals and are now plain members nothing calls. The
   weapon drop (0x299ffc (release)) sets a dropped pickup's `m_timer` to 60 unless the byte 0x52a5a9
   (release) is set; new 0x298220 calls DestroyMPBombNode. `CZAmmoPickupInstance` (declared in
-  zseal.h) has a new member at +0x24 in the release.
+  zseal.h) has a new member at +0x24 in the release. Done with zSeal (2026-12-10): zseal.h (overrides; stale members removed); seal_env.cpp:DropItem (m_timer 60), DeleteMPBombPickup (DestroyMPBombNode); zseal.h:CZAmmoPickupInstance::m_drop_anim.
 - **gamez/zWeapon**: CZAmmoPickupInstance's new members 0x336e70 (returns the record's `CZAnim *`
   at +0x24, which Destroy stops at 0x2510b4 (release); the name sheet's proposal `GetOwner`
   misdescribes it), 0x336e90 (guess Compact) and 0x337020 (guess GetNumEntries): when written,
@@ -256,7 +256,7 @@ Nothing else needed a change to compile: no code called the removed zero-argumen
   translation: between a move and the next post-tick (and for a new entity before either, when it
   is 0, 0, 0) every reader sees the old value. The release's behaviour.
 - Dropped weapons (60 s, from zSeal once it follows) and ammo boxes expire far from the point
-  CMission::Tick passes, once Apps/FTS calls TickPickups; until then nothing expires.
+  CMission::Tick passes, once Apps/FTS calls TickPickups; until then nothing expires. Done with zSeal (2026-12-10): seal_env.cpp (m_timer 60 at the weapon drop).
 - Three target lists are sorted per frame (was two), and the round robin's window covers short
   lists differently (the reversed CRobin test).
 - An ammo box now goes when no entry has rounds left (was: when no entry had a weapon and ammo).

@@ -119,7 +119,7 @@ header keeps them and says so in a comment. A decision for the coordinator.
   `GetNextDirectFireDI` set `m_NodeExOnly = false` on the DI they return (0x334a6c, 0x334b6c
   (release)). Done with zWeapon, 2026-12-03 (stage4-zWeapon.md).
 - zSeal (`seal_env.cpp`): the new 0x2abe70 (release) reads `m_poly->m_setinside` and
-  `m_poly->m_inside`.
+  `m_poly->m_inside`. Done with zSeal (2026-12-10): seal_env.cpp:ApplyFall.
 - The exact pairs of this module need no change: `CDI::Read` still fetches 28 bytes, and
   `CMaterialEx::m_reserved` (SetDefaultMaterial's copy) is another class.
 

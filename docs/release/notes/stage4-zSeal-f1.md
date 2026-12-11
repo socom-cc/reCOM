@@ -45,7 +45,7 @@ fence) and marked the vtable (found by F1's checker).
 
 For later parts: seven state-class vtables are deviating with no mark and need an owner
 (CAiSRescued, CAiState (seal_airesponse), Pursue, Animate, Grenade, Deploy, Action); see part F2's
-note for those it marked.
+note for those it marked. Done with zSeal (2026-12-10): the seven tables marked (parts F2, G).
 
 ### Other types
 
@@ -109,8 +109,8 @@ New:
 - 0x2608c0 `OnSeeCorpse` (row 93): see its mark. It pushes STATE_EVENT (kind 6, options 0x32
   and 1), not STATE_CORPSE; a recent kill by a living seal looks at the killer and waits
   1 + 2 x (time dead / 5) (CAiSEvent +0x4c, m_timer); else the event is named "on_corpse"
-  (CAiSEvent::SetName 0x2fccb0 and its +0x59 name are seal_airesponse.cpp's: the call waits).
-  Half the time PlayAiSound(64, true). The target test is IsTargetValid (waits; the alive flag).
+  (CAiSEvent::SetName 0x2fccb0 and its +0x59 name are seal_airesponse.cpp's: the call waits). Done with zSeal (2026-12-10): seal_ai.cpp:OnSeeCorpse (SetName).
+  Half the time PlayAiSound(64, true). The target test is IsTargetValid (waits; the alive flag). Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid.
 - 0x2629a0 / 0x264240 `GetSelf` (rows 94 / 95): out-of-line end() of the anim callback lists;
   the port's std::list stands for them (marks only, no definition).
 - 0x264250 / 0x2643a0 / 0x264440 / 0x2644e0 (rows 96-99): CAiSGrenade statics: the throw (hand
@@ -164,7 +164,7 @@ prototype are 4 and 7 there); casts kept.
 Doubts: what `m_unk_328[12]` is: not touched by these rows. m_do_lookaround (bit 13) is set by
 InitAiBrain and by CAiSBreach::OnSignal (signal 1): until InitAiBrain is written (last third)
 nothing in the port sets the bit, so LookAroundTick never turns the look; seal_aistate.cpp's
-CAiSBreach::OnSignal follows. CAiSGrenade +0x40 .. +0x4b and the reader of m_return_set unknown.
+CAiSBreach::OnSignal follows. CAiSGrenade +0x40 .. +0x4b and the reader of m_return_set unknown. Done with zSeal (2026-12-10): seal_ai.cpp:InitAiBrain.
 FindDeployLoc's member-vs-static form is a guess.
 
 ## Touched outside the range and file
@@ -192,31 +192,31 @@ FindDeployLoc's member-vs-static form is a guess.
   replaces the ladder state (the unworked LadderClimbTick uses it as a state number); m_mode 7.
 - LadderClimbTick 0x26f5f0: IsOnLadder at 0x26f734, the flag word's bits, m_ladder_action.
 - `_look_ahead` 0x26f210 reads MAP_LINEWALK_STRUCT m_dir; LookAhead 0x26f020 (row 112) is needed
-  by CAiSAction::Tick (waiting comment there).
+  by CAiSAction::Tick (waiting comment there). Done with zSeal (2026-12-10): seal_ai.cpp:LookAhead.
 - InitAiBrain 0x274aec sets, GetDefaultRouteType 0x26978c clears m_ai_no_wallstop; InitAiBrain
   clears bit 15 and sets bit 13 too.
 - PostSoundEvent 0x267f60, SetStanceTimer 0x269ed0, PlayAiSound's bool, CAiWepHint bits 14-31:
   the second third. `aiDeployList` 0x468fd0 (now {121, 122, 123, 126, 171, 173, 175, 152}) is
-  not written here.
+  not written here. Done with zSeal (2026-12-10): seal_ai.cpp (PostSoundEvent, SetStanceTimer, aiDeployList).
 - Hostage anchors: Delete at 0x261240 written (this third); Delete 0x272090 / 0x273b54, Create(4)
-  0x27207c / 0x274efc, Create(8) 0x274c84, Create(9) 0x274c98 are the later thirds'.
+  0x27207c / 0x274efc, Create(8) 0x274c84, Create(9) 0x274c98 are the later thirds'. Done with zSeal (2026-12-10): seal_ai.cpp (all seven anchor calls).
 - CAiSPathRecover::Tick 0x2fb2e0 is seal_airesponse.cpp's (not seal_ai.cpp's): FindOpenCells.
 - seal_airesponse.cpp: CAiSAvoid::SetAvoid 0x2fa470 (row 132) and SetAvoidGoal 0x2f9cb0 (row 131):
-  UpdateSeal and CheckStuck wait for them (UpdateSeal reports nothing until then).
-- ai_target.cpp: IsTargetValid 0x300940 (UpdateThrowFireParams waits, the alive flag stands in).
+  UpdateSeal and CheckStuck wait for them (UpdateSeal reports nothing until then). Done with zSeal (2026-12-10): seal_aistate.cpp:SetAvoid / SetAvoidGoal.
+- ai_target.cpp: IsTargetValid 0x300940 (UpdateThrowFireParams waits, the alive flag stands in). Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid.
 - AI_LOOK: this part uses the release's numbers as casts ((AI_LOOK)9 UpdateThrowFireParams,
   (AI_LOOK)8 LookAroundTick; AIL_DEPLOY 9 is the same in both; w42: (AI_LOOK)5 in
   CAiSPursue::Tick, (AI_LOOK)3 in CAiSGrenade::Tick). The enum was not renumbered.
-- ai_target.cpp: IsTargetValid also waits in OnSeeCorpse and CAiSPursue::Tick (alive flag).
+- ai_target.cpp: IsTargetValid also waits in OnSeeCorpse and CAiSPursue::Tick (alive flag). Done with zSeal (2026-12-10): ai_target.cpp:CAiTarget::IsTargetValid.
 - seal_airesponse.cpp: CAiSEvent::SetName 0x2fccb0 and its name member (+0x59) for OnSeeCorpse's
-  "on_corpse"; CAiSEvent's release layout (m_timer +0x4c is written by OnSeeCorpse).
+  "on_corpse"; CAiSEvent's release layout (m_timer +0x4c is written by OnSeeCorpse). Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSEvent::SetName.
 - Later thirds: 0x2676e0 / 0x2676f0 (new rows past this range); CSealCtrlAi::ClearRoute (the
   release inlines it without Debug in the Grenade and Deploy Ticks: the port calls it);
-  PlayAiSound's event bool (OnSeeCorpse passes true).
+  PlayAiSound's event bool (OnSeeCorpse passes true). Done with zSeal (2026-12-10): seal_ai.cpp (0x2676e0, 0x2676f0, PlayAiSound).
 - A fault in seal_unit.cpp (part D's, not changed here): 0x2e9418 (release) reads
   CSealCtrlAi +0x598 bit 2, which is `m_target.m_target.m_visible` (CTarget +0x24 bit 2), not
   `m_target.m_targeted` (CAiTarget's own word); the same test stands in OnSeeCorpse and
-  CAiSPursue::Tick here.
+  CAiSPursue::Tick here. Done with zSeal (2026-12-10): seal_unit.cpp (stage4-zSeal-e.md correction); ai_target.cpp:CAiTarget::IsTargetValid.
 
 ## Statics and data
 
@@ -240,7 +240,7 @@ Rows the coordinator's list named that these rows do not use: @8740 (AnimSignal)
 (PreTick), _look$3310 / mmt_move$3307 (LadderClimbTick), stuckThreshold$3433 (PathFollowTick),
 duckRange$3858 (GetDuckStance), 0x48ca00 (OnStunDamage), 0x48db74 / 0x48db78 (AcquireAiAware),
 0x48ca0c (AcquireDatabaseHandles, CAiSScript::Tick), 0x48ca04 / 0x48cee0 / 0x48cee8
-(seal_airesponse.cpp): the later thirds' and seal_airesponse.cpp's.
+(seal_airesponse.cpp): the later thirds' and seal_airesponse.cpp's. Done with zSeal (2026-12-10): seal_ai.cpp, seal_airesponse.cpp.
 
 ## Lines of other notes this part finishes (for the coordinator)
 
@@ -255,9 +255,9 @@ w42: stage4-zSeal-c.md:166 (GetLaseDelay in CAiSDeploy::Tick); stage4-zSeal-e.md
 ## Behaviour risks for stage 5
 
 - The stuck record now runs for AIs (UpdateCell / UpdatePos), but CheckStuck has no caller until
-  the later thirds write PreTick; the seal-in-the-way level never arises (SetAvoid waits).
+  the later thirds write PreTick; the seal-in-the-way level never arises (SetAvoid waits). Done with zSeal (2026-12-10): seal_ai.cpp:PreTick (CheckStuck); seal_aistate.cpp:SetAvoid.
 - CAiSAction now keeps the action's anim itself and completes on the action's done count; the
-  look-ahead re-route waits (LookAhead).
+  look-ahead re-route waits (LookAhead). Done with zSeal (2026-12-10): seal_ai.cpp:LookAhead.
 - Thrown grenades: noise for non-navy seals; a different hand point; projectile arcs searched.
 - seal.cpp: other code writes `0.0500000007f` for 0x3d4ccccd, which this toolchain compiles to
   0x3d4ccccc (seen in seal.s); not this part's lines (settled by the float audit).

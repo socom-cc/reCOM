@@ -56,7 +56,7 @@ No other class of part B moved. CInGameWeaponSel::RePackEquipment takes the list
 | 0x3ee9d0 | 0x3ce4e0 | UpdateAccuracy | half the size in third person (zoom state 0); with the scope the miss X clamped to 200 instead of hidden | as the release |
 | 0x3edd30 | 0x3cd930 | ChangeReticule | type 8 like 0-3; types 5, 6 call SetGBarVal(0) and switch the gauge off | as the release |
 | 0x3f1780 | 0x3d0aa0 | hudStartDefuseTimer | the count-up flag; registers g_fDefuseTime as CZWeapon's timer unless it already is | as the release |
-| 0x3f0130 | 0x29b650 | DrawAutoReticle | moved from zSeal; a bracket (two 20-long lines 10 left / right, 4-long ticks) instead of four ticks; only while the HUD is on | body as the release; still called by CheckDIShoot with the point (zSeal's kit members wait) |
+| 0x3f0130 | 0x29b650 | DrawAutoReticle | moved from zSeal; a bracket (two 20-long lines 10 left / right, 4-long ticks) instead of four ticks; only while the HUD is on | body as the release; still called by CheckDIShoot with the point (zSeal's kit members wait). Done with zSeal (2026-12-10): hud_bitmapreticule.cpp:BitmapReticule::HudTick calls DrawAutoReticle(this, seal); seal_env.cpp:CheckDIShoot stores the point. |
 | 0x3f04c0, 0x3f12a0, 0x3f1330, 0x3ed890, 0x3ed720, 0x3ed540 | | Init, UnInit, ctor, SetGBarVal, UpdateGBarColor, TimerProgressTick | layout, slots, the pooled 364, cvt.w.s | source unchanged |
 | 0x3f63a0 | 0x3d5870 | CZActionBitmap::HudTick | no night-vision green; the bar in color_base; the pool icons off after Open(0) while the recogniser listens | as the release |
 | 0x3f6970 | 0x3d5e30 | CZActionBitmap::UnInit | then the 18 pool icons transparent and off | as the release |
@@ -77,7 +77,7 @@ No other class of part B moved. CInGameWeaponSel::RePackEquipment takes the list
 | 0x4030e0 | 0x3fc5c0 | CInGameWeaponSel::Init | THUNK08 / THUNK07 sounds | as the release |
 | 22 other CInGameWeaponSel rows | | | layout, slots, cvt.w.s | source unchanged |
 | 0x3f95e0, 0x3f9b00, 0x3f8fd0, 0x3f9d70, 0x3f9f00 | 0x3d8a00, 0x3d8dc0, 0x3d83d0, 0x3d9020, 0x3d91a0 | CTeamNames Init, SetupTeamNameEntry, Tick, SetOpacity, ctor | the box in two halves around two dividers (a new g_lnDivider2, a computed row 399); rows from 380, Bravo 9 lower; brackets at 390 / 429; names and orders fade with the text alpha; m_arrOrderFadeTimes no longer written | as the release |
-| 0x3fd410 | 0x3de6a0 | CTeamMateNames::Tick | team bit 0x20000 skips the mate; the time dead through zSeal's new GetTimeDead (waits) | as the release, GetTimeDead a comment |
+| 0x3fd410 | 0x3de6a0 | CTeamMateNames::Tick | team bit 0x20000 skips the mate; the time dead through zSeal's new GetTimeDead (waits) | as the release, GetTimeDead a comment. Done with zSeal (2026-12-10): hud_teammatenames.cpp:CTeamMateNames::Tick. |
 | 0x3fa360, 0x3fa0e0 | 0x3d9610, 0x3d93a0 | PoseBitmap Init, Tick | the words in capitals; y 380 (was 382) | as the release |
 | 0x420ce0 | 0x421df0 | hudTickScorePopup | takes dT; then the help popup: closes on the action button after ForceOpenTime, else the ObjUnderRet1stTime trigger | as the release |
 | 0x41fa20, 0x41fdc0 | 0x421140, 0x421510 | SetupTeam, AddRow | "KILLS" (was "FRAGS"), columns 120 / 60; members sorted by name | as the release |
@@ -159,7 +159,7 @@ ForceOpenTime.
 - `src/gamez/zSeal/seal_env.cpp` (zSeal, not worked): DrawAutoReticle's fence is there (this
   module's row): its mark and the release's drawing; it reads `g_fAutoReticleSize` /
   `g_fAutoReticleTick` (hud_bitmapreticule.cpp, declared in hud.h) and keeps taking the point,
-  as CheckDIShoot still calls it (compile-only bridge).
+  as CheckDIShoot still calls it (compile-only bridge). Done with zSeal (2026-12-10): seal_env.cpp:CheckDIShoot stores the point; hud_bitmapreticule.cpp:HudTick calls DrawAutoReticle.
 - `src/gamez/zFTS/fts_mission.cpp` (checked): HUDTriggerPopupTick calls hudHelpPopupAnimCmd(name).
 - `src/Apps/FTS/state/st_core.cpp` (checked): CCoreState::Tick draws `hudGetHudPopups()`; its mark's
   "waits" wording.
@@ -173,7 +173,7 @@ ForceOpenTime.
   CTeamMateNames::Tick reads m_TimeSpentDead meanwhile); the kit's auto-aim point +4..+0xc and its
   flag bit 0 of +2: CheckDIShoot stores them instead of calling DrawAutoReticle, which
   BitmapReticule::HudTick then calls with the HUD owner (0x3ef6fc (release)); distOff / retLen
-  (0x475024, 0x475028) are removed rows of seal_env.cpp.
+  (0x475024, 0x475028) are removed rows of seal_env.cpp. Done with zSeal (2026-12-10): hud_teammatenames.cpp:Tick (GetTimeDead); seal_env.cpp:CheckDIShoot; distOff / retLen removed marks.
 - The waiting lines this part finishes in other notes (not edited here; the edit was refused):
   stage4-zFTS.md (HUDTriggerPopupTick, hudStartDefuseTimer, ftsReticuleAllowed),
   stage4-Apps-FTS-state.md (the pop-ups' Draw), stage4-Apps-FTS.md and stage4-zSystem.md
@@ -190,10 +190,10 @@ ForceOpenTime.
 - DrawAutoReticle: the release's HudTick calls it every HUD tick with (this, seal) and draws
   while bit 0 of kit +2 is set (set by CheckDIShoot 0x2a7c70, cleared only by CHUD::Off
   0x3d879c (release)), so the bracket stays at the last stored point until the HUD goes off; the
-  stand-in draws only on frames where CheckDIShoot reaches the auto-aim.
+  stand-in draws only on frames where CheckDIShoot reaches the auto-aim. Done with zSeal (2026-12-10): hud_bitmapreticule.cpp:HudTick; seal_env.cpp:CheckDIShoot.
 - CTeamMateNames::Tick reads m_TimeSpentDead where the release calls GetTimeDead (0x2544c0
   (release): 0 while alive, else the mission time, theMission +0x60, less seal +3800): equal
-  unless the seal's tick and the mission clock run at different rates.
+  unless the seal's tick and the mission clock run at different rates. Done with zSeal (2026-12-10): hud_teammatenames.cpp:Tick calls GetTimeDead.
 - The weapon menu closes itself after 5 s idle; equipment is limited to three items.
 - Team names, the timer bar and the score box moved; the action icons' priority changed.
 

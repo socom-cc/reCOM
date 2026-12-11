@@ -23,16 +23,16 @@ functions); vtables word for word (`vt.py`); for every deviating row the immedia
   `stage4-zSeal-a2.md`.
 - `CZSealBody::IsStanceBlocked` (0x255da0, new) is written as `return false`: its ray test needs
   `GetNearestBlockingHit` (0x2a8700 (release), seal_env.cpp's new function); the segment it builds
-  is described in its comment.
+  is described in its comment. Done with zSeal (2026-12-10): seal.cpp:IsStanceBlocked (part D).
 - Calls of later parts' new functions are comments at their places: `QueueAltitudeCheck`
   (0x2ad2d0, PostTick), seal_ai.cpp's 0x260270 / 0x260160 (PostComputeNextPosition) and 0x2602e0
   (CollidePlayers), `AlignToRestrainBuddy` / `AlignToStabBuddy` (0x27a420 / 0x27a890, the action
-  functions still call RestrainBuddy / StabBuddy).
+  functions still call RestrainBuddy / StabBuddy). Done with zSeal (2026-12-10): seal.cpp:PostTick (QueueAltitudeCheck), PostComputeNextPosition, CollidePlayers, ApplyRestraint / KnifeAttack (AlignTo*Buddy).
   While seal_ai's 0x260160 waits, the source pushes every seal off the AI map cells; the release
-  gives an AI with flag 0x4 at ai+0x304 no push.
+  gives an AI with flag 0x4 at ai+0x304 no push. Done with zSeal (2026-12-10): seal.cpp:PostComputeNextPosition (UpdateCell).
 - For the seal_ai.cpp part, the release's seven hostage-anchor call sites: DeleteHostageAnchor at
   0x261240 / 0x272090 / 0x273b54; CreateHostageAnchor(4) at 0x27207c / 0x274efc; CreateHostageAnchor(8)
-  at 0x274c84 and CreateHostageAnchor(9) at 0x274c98 (these two not written yet).
+  at 0x274c84 and CreateHostageAnchor(9) at 0x274c98 (these two not written yet). Done with zSeal (2026-12-10): seal_ai.cpp:SetAiNetState, OnDeath, InitAiBrain, CAiSEscort (all seven).
 
 ## Layouts
 
@@ -95,7 +95,7 @@ CNodeEx's release table (zNode; marked in seal_ex.cpp).
 Seen but left for later parts: CSealCtrl's other shifts (+4 from +0x130, +8 from +0x138), CZKit's
 +12 / +20 shifts, CSealCtrlAi's +172 / +184 shifts and the sub-object at +0x2fc used by the three
 waiting seal_ai calls, CSealUnit (168 bytes), CAiTarget (+2 from +92), the 20 new CAiState vtable
-slots.
+slots. Done with zSeal (2026-12-10): zseal.h (CSealCtrl, CZKit, CSealCtrlAi, CSealUnit, CAiTarget layouts); the state tables.
 
 ## Deviating
 
@@ -118,21 +118,21 @@ SetVertical, Animate. Compiler only: collideCylinders (sqrt.s, div.s), Character
 | 0x2522a0 | 0x24df40 | SetCurZoomState | no TriggerPowerReset; NVG range 2; the player's NVG / binoculars clear all targets' visibility; "zoom_control" anim (m_zoom_anim) | so (three file-local helpers for the repeated blocks) |
 | 0x2526c0, 0x2527d0 | 0x24e1a0, 0x24e290 | DeleteAnchor, CreateAnchor | the 44-byte anchor; tags 5676 / 5681 (were 4901 / 4906) | so |
 | 0x252db0, 0x253150 | 0x24e6c0, 0x24e9f0 | CSealStats::Shot, Hit | hit percentage 0 without shots | so |
-| 0x253530, 0x2536b0 | 0x24ed10, 0x24ee90 | ApplyRestraint, KnifeAttack | the round stats (m_stats) count; the release aligns first (AlignTo*Buddy: waits) | so, the align calls a comment |
+| 0x253530, 0x2536b0 | 0x24ed10, 0x24ee90 | ApplyRestraint, KnifeAttack | the round stats (m_stats) count; the release aligns first (AlignTo*Buddy: waits) | so, the align calls a comment. Done with zSeal (2026-12-10): seal.cpp:ApplyRestraint / KnifeAttack. |
 | 0x253580 | 0x24ed60 | ExecuteAction_CQBAttack | the victim's killer index, AnnounceKill, HandleKiller(id) | so |
 | 0x2537d0, 0x2538c0 | 0x24ef80, 0x24efe0 | TeleportTo x2 | m_last_altitude reset to the new point (normal up) | a file-local helper |
 | 0x2539b0, 0x253af0 | 0x24f050, 0x24f180 | Retreat / AdvancePiggyBack | escortees (team 0x20000) skipped | so |
 | 0x253f10 | 0x24f590 | SetHealth | a dead body stays dead | so |
 | 0x2541f0 | 0x24f6d0 | OnDeath | ReleaseLadder; the player's view reset (SeeFarther, heartbeat, rumble, zoom, SetZoom(1)); headset StopCurrent offline; the kill message moved to AnnounceKill; a remote seal's pistol / throwable nodes off | so |
 | 0x254500 | 0x24f9a0 | NormalizeToTerrain | (Pow gone, done by zMath compile-only) a prone seal eases from s_rootUp by 0.2; called from PostTick | so |
-| 0x254830 | 0x24fc10 | PostComputeNextPosition | thresholds 2e-5 / 1e-6 / 1e-6; turning prone / crouched into a wall rises one stance; slide keeps x / z only when moving; HandleWeaponIntersect -> Tick, NormalizeToTerrain -> PostTick; repel statics and the new controller flag; SetVertical also while carrying with the carry anim; s_rootUp | so; two seal_ai calls waiting |
-| 0x2598e0 | 0x2545e0 | CollidePlayers | early out without move / turn; firing seals 1.75 x; AI targets at 0.6 and a slide (four new statics) | so; one seal_ai call waiting |
-| 0x25a8d0 | 0x255080 | PostTick | region shift -> PostPostTick; carry block; NormalizeToTerrain; escortee route point | so; QueueAltitudeCheck waits |
+| 0x254830 | 0x24fc10 | PostComputeNextPosition | thresholds 2e-5 / 1e-6 / 1e-6; turning prone / crouched into a wall rises one stance; slide keeps x / z only when moving; HandleWeaponIntersect -> Tick, NormalizeToTerrain -> PostTick; repel statics and the new controller flag; SetVertical also while carrying with the carry anim; s_rootUp | so; two seal_ai calls waiting. Done with zSeal (2026-12-10): seal.cpp:PostComputeNextPosition. |
+| 0x2598e0 | 0x2545e0 | CollidePlayers | early out without move / turn; firing seals 1.75 x; AI targets at 0.6 and a slide (four new statics) | so; one seal_ai call waiting. Done with zSeal (2026-12-10): seal.cpp:CollidePlayers. |
+| 0x25a8d0 | 0x255080 | PostTick | region shift -> PostPostTick; carry block; NormalizeToTerrain; escortee route point | so; QueueAltitudeCheck waits. Done with zSeal (2026-12-10): seal.cpp:PostTick. |
 | 0x25abd0 | 0x255400 | UpdateAiEvent | sleeping / snoozing AI silent; range clamped 0.01..120 | so |
 | 0x25b160 | 0x255870 | Tick | see its mark (eight changes) | so |
 | 0x25bcd0 | 0x2563e0 | PreTick | see its mark (seven changes) | so |
 | 0x25c3f0 | 0x256820 | UpdateLODFlags | three-seal limits, sleeping AI skipped, player collision on this body only | so |
-| 0x25c990 | 0x256c80 | UpdateStance | prone refused when IsStanceBlocked | so (IsStanceBlocked waits) |
+| 0x25c990 | 0x256c80 | UpdateStance | prone refused when IsStanceBlocked | so (IsStanceBlocked waits). Done with zSeal (2026-12-10): seal.cpp:IsStanceBlocked. |
 | 0x25cd50 | 0x256fe0 | ~CZSealBody | overlay anim back to the pool; ReleaseLadder; player_ only if this; player view reset; CBody::PopBlend; tag 801 (786) | so |
 | 0x25d5e0 | 0x2577d0 | CZSealBody() | new members; killer ids 255; no votes; box -12..12 x 0..20 x -14..14; m_projectiledi = new DiIntersect(64) | so |
 | 0x277480 | 0x26c930 | Post | the easing moved to SmoothBlendWeights | so |
@@ -157,7 +157,7 @@ SetVertical, Animate. Compiler only: collideCylinders (sqrt.s, div.s), Character
 | 0x253700 | ExecuteAction_PickupBuddy | row 81 | seal.cpp |
 | 0x254020 | AnnounceKill | row 82 | seal.cpp |
 | 0x2544c0 | GetTimeDead | row 83 | seal.cpp |
-| 0x255da0 | IsStanceBlocked | row 84 | seal.cpp (waits, `return false`) |
+| 0x255da0 | IsStanceBlocked | row 84 | seal.cpp (waits, `return false`). Done with zSeal (2026-12-10): seal.cpp:IsStanceBlocked. |
 | 0x25a6d0, 0x25a800 | PostPostTick, GetFollowState | rows 85, 86 | seal.cpp |
 | 0x277ce0, 0x277ec0, 0x2780f0 | SavePartPoses, BlendPartPoses, SmoothBlendWeights | row 133; guess (row 366); row 134 | seal_anim.cpp |
 
@@ -249,136 +249,136 @@ The census's later-part functions (`build/release/stage4-check-k33/no-owner.tsv`
 nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZKit::SetSlot` /
 `ClearSlot` / `GetSlot` (seal_kit.cpp; ClearSniperKick 0x2b3a80 written); 0x2e0880 / 0x2e0a80 /
 0x2e0c10 `CSealUnit::GetCenter` / `GetMaxDistSq` / `IsTargetSeenByOther` (seal_unit.cpp);
-0x485360 `__sinit_seal_unknown.cpp` (file unknown).
+0x485360 `__sinit_seal_unknown.cpp` (file unknown). Done with zSeal (2026-12-10): seal_ctrl.cpp:MenuStateIs; seal_env.cpp:IsOnLadder / IsReadyToFire; seal_kit.cpp slot accessors; seal_unit.cpp; ai_target.cpp (0x485360).
 
 | note:line | owed | file | status |
 |---|---|---|---|
-| stage4-Apps-FTS-game.md:51 | `CameraZoom::Tick` menu state 5 | seal_control.cpp | for part seal_control.cpp |
-| stage4-Apps-FTS-game.md:64 | `HandleRecoCmd` unit response | seal_unit.cpp | for part seal_unit.cpp |
-| stage4-Apps-FTS-game.md:144 | PlayUnitResponse(54) | seal_unit.cpp | for part seal_unit.cpp |
+| stage4-Apps-FTS-game.md:51 | `CameraZoom::Tick` menu state 5 | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
+| stage4-Apps-FTS-game.md:64 | `HandleRecoCmd` unit response | seal_unit.cpp | for part seal_unit.cpp. Done with zSeal (2026-12-10): seal_unit.cpp. |
+| stage4-Apps-FTS-game.md:144 | PlayUnitResponse(54) | seal_unit.cpp | for part seal_unit.cpp. Done with zSeal (2026-12-10): seal_unit.cpp. |
 | stage4-Apps-FTS-game.md:176 | OnDeath calls Headset::StopCurrent | seal.cpp | done |
-| stage4-Apps-FTS-game.md:180 | (the unit response) | seal_unit.cpp | for part seal_unit.cpp |
+| stage4-Apps-FTS-game.md:180 | (the unit response) | seal_unit.cpp | for part seal_unit.cpp. Done with zSeal (2026-12-10): seal_unit.cpp. |
 | stage4-Apps-FTS-game.md:188 | StopCurrent after death | seal.cpp | done |
-| stage4-Apps-FTS-game.md:216 | deploy reply, IssueCommand | seal_command.cpp | for part seal_command.cpp |
-| stage4-Apps-FTS-hud-b.md:6 | DrawAutoReticle's fence | seal_env.cpp | for part seal_env.cpp |
+| stage4-Apps-FTS-game.md:216 | deploy reply, IssueCommand | seal_command.cpp | for part seal_command.cpp. Done with zSeal (2026-12-10): seal_command.cpp. |
+| stage4-Apps-FTS-hud-b.md:6 | DrawAutoReticle's fence | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-Apps-FTS-hud-b.md:8 | (context) | - | info |
-| stage4-Apps-FTS-hud-b.md:59 | DrawAutoReticle moved to the HUD | seal_env.cpp | for part seal_env.cpp |
+| stage4-Apps-FTS-hud-b.md:59 | DrawAutoReticle moved to the HUD | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-Apps-FTS-hud-b.md:80 | GetTimeDead | seal.cpp | done (hud_teammatenames.cpp switched) |
-| stage4-Apps-FTS-hud-b.md:159 | DrawAutoReticle's fence | seal_env.cpp | for part seal_env.cpp |
+| stage4-Apps-FTS-hud-b.md:159 | DrawAutoReticle's fence | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-Apps-FTS-hud-b.md:172 | GetTimeDead; the kit's auto-aim point | seal.cpp | done for GetTimeDead; the rest seal_kit / seal_env |
-| stage4-Apps-FTS-hud-b.md:176 | distOff / retLen removed rows | seal_env.cpp | for part seal_env.cpp |
-| stage4-Apps-FTS-hud.md:51 | CZKit::IsZoomed | seal_kit.cpp | for part seal_kit.cpp |
-| stage4-Apps-FTS-hud.md:53 | CHUD::On / Off, the kit flag | seal_kit.cpp | for part seal_kit.cpp |
-| stage4-Apps-FTS-hud.md:81 | MapCompass::Tick: 0x252a10 | seal.cpp | part done: anchor layout and GetCurrentColor exist; the HUD call can now be written |
-| stage4-Apps-FTS-hud.md:85 | CSealCtrl::ClearPadButtons | seal_control.cpp | for part seal_control.cpp |
-| stage4-Apps-FTS-hud.md:153 | the kit flag; ClearPadButtons; 0x252a10 | seal.cpp, seal_kit.cpp | part done (anchor); the rest seal_control / seal_kit |
-| stage4-Apps-FTS-hud.md:154 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp |
-| stage4-Apps-FTS-hud.md:180 | auto-aim flag; anchor colours | seal.cpp, seal_kit.cpp | part done (anchor); the flag seal_kit |
+| stage4-Apps-FTS-hud-b.md:176 | distOff / retLen removed rows | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-Apps-FTS-hud.md:51 | CZKit::IsZoomed | seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): seal_kit.cpp. |
+| stage4-Apps-FTS-hud.md:53 | CHUD::On / Off, the kit flag | seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): seal_kit.cpp. |
+| stage4-Apps-FTS-hud.md:81 | MapCompass::Tick: 0x252a10 | seal.cpp | part done: anchor layout and GetCurrentColor exist; the HUD call can now be written. Done with zSeal (2026-12-10): seal.cpp. |
+| stage4-Apps-FTS-hud.md:85 | CSealCtrl::ClearPadButtons | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
+| stage4-Apps-FTS-hud.md:153 | the kit flag; ClearPadButtons; 0x252a10 | seal.cpp, seal_kit.cpp | part done (anchor); the rest seal_control / seal_kit. Done with zSeal (2026-12-10): seal.cpp, seal_kit.cpp. |
+| stage4-Apps-FTS-hud.md:154 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
+| stage4-Apps-FTS-hud.md:180 | auto-aim flag; anchor colours | seal.cpp, seal_kit.cpp | part done (anchor); the flag seal_kit. Done with zSeal (2026-12-10): seal.cpp, seal_kit.cpp. |
 | stage4-Apps-FTS-state.md:53 | m_mp_stats / m_stats offsets | zseal.h | done |
-| stage4-Apps-FTS-state.md:64 | FreeAltitudeBatch 0x2b1750 | seal_env.cpp | for part seal_env.cpp |
-| stage4-Apps-FTS-state.md:68 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp |
+| stage4-Apps-FTS-state.md:64 | FreeAltitudeBatch 0x2b1750 | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-Apps-FTS-state.md:68 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
 | stage4-Apps-FTS-state.md:81 | CZSealState (zFTS) | - | info |
-| stage4-Apps-FTS-state.md:85 | FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp |
+| stage4-Apps-FTS-state.md:85 | FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-Apps-FTS-state.md:117 | the removed CSealStats getters | - | info (done by Apps/FTS/state) |
 | stage4-Apps-FTS-state.md:144 | their declarations deleted | - | info |
 | stage4-Apps-FTS-state.md:151 | ClearRemoteGuyList (zFTS) | - | info |
-| stage4-Apps-FTS-state.md:153 | FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp |
-| stage4-Apps-FTS-state.md:154 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp |
+| stage4-Apps-FTS-state.md:153 | FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-Apps-FTS-state.md:154 | ClearPadButtons | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
 | stage4-Apps-FTS.md:135 | ai::visinfo removed | - | info |
-| stage4-Apps-FTS.md:142 | init$localstatic4 pairing | seal_ai.cpp | for part seal_ai.cpp |
+| stage4-Apps-FTS.md:142 | init$localstatic4 pairing | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
 | stage4-Apps-FTS.md:176 | ai::plot_tick declarations | - | info |
-| stage4-zAI.md:31 | CAiState's functions | seal_aistate.cpp | for part seal_aistate.cpp |
-| stage4-zAI.md:39 | HandleEvent tables | seal_aievent.cpp | for part seal_aievent.cpp |
-| stage4-zAI.md:94 .. 103 | the AI state classes' sizes (10 lines) | seal_aistate.cpp, seal_airesponse.cpp | for those parts |
-| stage4-zAI.md:106 | member comments in zai.h / zseal.h | zseal.h, seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zAI.md:107 | their offsets | seal_aistate.cpp | for part seal_aistate.cpp |
+| stage4-zAI.md:31 | CAiState's functions | seal_aistate.cpp | for part seal_aistate.cpp. Done with zSeal (2026-12-10): seal_aistate.cpp. |
+| stage4-zAI.md:39 | HandleEvent tables | seal_aievent.cpp | for part seal_aievent.cpp. Done with zSeal (2026-12-10): seal_aievent.cpp. |
+| stage4-zAI.md:94 .. 103 | the AI state classes' sizes (10 lines) | seal_aistate.cpp, seal_airesponse.cpp | for those parts. Done with zSeal (2026-12-10): seal_aistate.cpp, seal_airesponse.cpp. |
+| stage4-zAI.md:106 | member comments in zai.h / zseal.h | zseal.h, seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): zseal.h, seal_ai.cpp. |
+| stage4-zAI.md:107 | their offsets | seal_aistate.cpp | for part seal_aistate.cpp. Done with zSeal (2026-12-10): seal_aistate.cpp. |
 | stage4-zAI.md:179 | ai::_interp | - | info |
-| stage4-zAI.md:182 | zai.h members marked | seal_ai.cpp | for part seal_ai.cpp |
+| stage4-zAI.md:182 | zai.h members marked | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
 | stage4-zAI.md:214, 216, 217 | AI log removed (done by zAI) | - | info |
-| stage4-zAI.md:220 | CAiState::Signal, CAiSAvoid::Tick | seal_aistate.cpp | for part seal_aistate.cpp |
-| stage4-zAI.md:222 | HandleSupport, AllowCommand | seal_unit.cpp | for part seal_unit.cpp |
-| stage4-zAI.md:224 | CSealCtrl::Initalize vis map | seal_control.cpp | for part seal_control.cpp |
-| stage4-zAI.md:226 | AddSnakePoint(loc, 3) | seal_env.cpp | for part seal_env.cpp |
-| stage4-zAI.md:228 | ComputeLineVisibility | seal_sensors.cpp | for part seal_sensors.cpp |
-| stage4-zAI.md:233 | Reset (held body) | seal_aistate.cpp | for part seal_aistate.cpp |
+| stage4-zAI.md:220 | CAiState::Signal, CAiSAvoid::Tick | seal_aistate.cpp | for part seal_aistate.cpp. Done with zSeal (2026-12-10): seal_aistate.cpp. |
+| stage4-zAI.md:222 | HandleSupport, AllowCommand | seal_unit.cpp | for part seal_unit.cpp. Done with zSeal (2026-12-10): seal_unit.cpp. |
+| stage4-zAI.md:224 | CSealCtrl::Initalize vis map | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
+| stage4-zAI.md:226 | AddSnakePoint(loc, 3) | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zAI.md:228 | ComputeLineVisibility | seal_sensors.cpp | for part seal_sensors.cpp. Done with zSeal (2026-12-10): seal_sensors.cpp. |
+| stage4-zAI.md:233 | Reset (held body) | seal_aistate.cpp | for part seal_aistate.cpp. Done with zSeal (2026-12-10): seal_aistate.cpp. |
 | stage4-zAI.md:246 | PostComputeNextPosition depth | seal.cpp | done |
-| stage4-zAnim-c.md:119 | _AutoAim | seal_env.cpp | for part seal_env.cpp |
-| stage4-zAnim.md:65, 73, 228, 255 | AnimSet::m_defuse readers | seal_body.cpp | for part seal_body.cpp |
-| stage4-zAnim.md:66 | AnimSet::m_restrained (WeaponHitAnim) | seal_env.cpp | for part seal_env.cpp |
-| stage4-zAnim.md:223 | new AnimTypes in OnStunDamage | seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zAnim.md:225 | WeaponHitAnim's new types | seal_env.cpp | for part seal_env.cpp |
-| stage4-zBody.md:11, 35, 116 | HomingTick m_tick_count | seal_env.cpp | for part seal_env.cpp |
-| stage4-zBody.md:78 | PopBlendTo | seal_body.cpp | for part seal_body.cpp |
+| stage4-zAnim-c.md:119 | _AutoAim | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zAnim.md:65, 73, 228, 255 | AnimSet::m_defuse readers | seal_body.cpp | for part seal_body.cpp. Done with zSeal (2026-12-10): seal_body.cpp. |
+| stage4-zAnim.md:66 | AnimSet::m_restrained (WeaponHitAnim) | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zAnim.md:223 | new AnimTypes in OnStunDamage | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
+| stage4-zAnim.md:225 | WeaponHitAnim's new types | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zBody.md:11, 35, 116 | HomingTick m_tick_count | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zBody.md:78 | PopBlendTo | seal_body.cpp | for part seal_body.cpp. Done with zSeal (2026-12-10): seal_body.cpp. |
 | stage4-zBody.md:79 | BlendPose | seal_anim.cpp | done (BlendPartPoses) |
-| stage4-zBody.md:80 | ApplyPose (SetAiEnabled) | seal_ai.cpp | for part seal_ai.cpp |
+| stage4-zBody.md:80 | ApplyPose (SetAiEnabled) | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
 | stage4-zBody.md:81 | SavePose | seal_anim.cpp | done (SavePartPoses) |
 | stage4-zBody.md:102, 107 | BodyAddAnim calls in seal_cfg | seal_cfg.cpp | done (marked) |
-| stage4-zBody.md:108 | sound literals | seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp | for those parts |
-| stage4-zBody.md:113, 138 | BodySetState override | seal_body.cpp | for part seal_body.cpp |
+| stage4-zBody.md:108 | sound literals | seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp | for those parts. Done with zSeal (2026-12-10): seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp. |
+| stage4-zBody.md:113, 138 | BodySetState override | seal_body.cpp | for part seal_body.cpp. Done with zSeal (2026-12-10): seal_body.cpp. |
 | stage4-zBody.md:120 | the CBody table's thunk | zseal.h | done (vtable mark) |
-| stage4-zBody.md:122 | PushBlend -> PopBlendTo; SavePose | seal_body.cpp | part done (SavePartPoses); PushBlend for seal_body |
-| stage4-zBody.md:123 | BlendPose; SetAiEnabled ApplyPose | seal_ai.cpp | for part seal_ai.cpp (BlendPose done) |
-| stage4-zBody.md:124, 132 | the overlay blend time callers | seal_body.cpp | for part seal_body.cpp |
+| stage4-zBody.md:122 | PushBlend -> PopBlendTo; SavePose | seal_body.cpp | part done (SavePartPoses); PushBlend for seal_body. Done with zSeal (2026-12-10): seal_body.cpp. |
+| stage4-zBody.md:123 | BlendPose; SetAiEnabled ApplyPose | seal_ai.cpp | for part seal_ai.cpp (BlendPose done). Done with zSeal (2026-12-10): seal_ai.cpp. |
+| stage4-zBody.md:124, 132 | the overlay blend time callers | seal_body.cpp | for part seal_body.cpp. Done with zSeal (2026-12-10): seal_body.cpp. |
 | stage4-zBone.md:71 .. 74, 116, 118 | BodyAddAnim's fifth argument | seal_cfg.cpp | done (marked) |
 | stage4-zCamera.md:63, 135 | CZSealBody members by name | zseal.h | done (layout) |
-| stage4-zCamera.md:136 | CSealCtrl members, m_inwater | seal_control.cpp | for part seal_control.cpp |
-| stage4-zCharacter.md:80, 115, 119 | GetSound, PlayAiSound | seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zCharacter.md:97, 133 | sound numbers (compile-only) | seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp | for those parts (marks) |
-| stage4-zCharacter.md:100 .. 102 | seal_ai sound literals | seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zCharacter.md:103 .. 105 | seal_control sound literals | seal_control.cpp | for part seal_control.cpp |
-| stage4-zCharacter.md:106 .. 109 | seal_airesponse sound literals | seal_airesponse.cpp | for part seal_airesponse.cpp |
+| stage4-zCamera.md:136 | CSealCtrl members, m_inwater | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
+| stage4-zCharacter.md:80, 115, 119 | GetSound, PlayAiSound | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
+| stage4-zCharacter.md:97, 133 | sound numbers (compile-only) | seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp | for those parts (marks). Done with zSeal (2026-12-10): seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp. |
+| stage4-zCharacter.md:100 .. 102 | seal_ai sound literals | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
+| stage4-zCharacter.md:103 .. 105 | seal_control sound literals | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
+| stage4-zCharacter.md:106 .. 109 | seal_airesponse sound literals | seal_airesponse.cpp | for part seal_airesponse.cpp. Done with zSeal (2026-12-10): seal_airesponse.cpp. |
 | stage4-zEntity.md:98, 100 | CZSealBody's table, the overrides | zseal.h | done |
-| stage4-zEntity.md:115, 258 | dropped weapons' m_timer (60) | seal_env.cpp | for part seal_env.cpp |
-| stage4-zEntity.md:173 | DestroyMPBombNode (0x298220) | seal_env.cpp | for part seal_env.cpp |
-| stage4-zEntity.md:209, 211, 225, 248 | DetachBody (UpdatePosW in) | seal_body.cpp | for part seal_body.cpp |
+| stage4-zEntity.md:115, 258 | dropped weapons' m_timer (60) | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zEntity.md:173 | DestroyMPBombNode (0x298220) | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zEntity.md:209, 211, 225, 248 | DetachBody (UpdatePosW in) | seal_body.cpp | for part seal_body.cpp. Done with zSeal (2026-12-10): seal_body.cpp. |
 | stage4-zEntity.md:222 | PostPostTick, GetHeadPosW, GetNeckPosW | zseal.h, seal.cpp, seal_env.cpp | done |
 | stage4-zEntity.md:226 | (context) | zseal.h | info |
 | stage4-zEntity.md:227 | stale OnRecycleEntity() / TeleportTo(&) | zseal.h | done (removed) |
-| stage4-zEntity.md:231 | CZAmmoPickupInstance +0x24 | zseal.h, seal_kit.cpp | for part seal_kit.cpp |
-| stage4-zFTS.md:74 | ladder m_users | seal_env.cpp | part done (ReleaseLadder); ImpactFront / CanTraverse seal_env |
-| stage4-zFTS.md:133, 239 | ResetGear 0x279bc0 | seal_body.cpp | for part seal_body.cpp |
-| stage4-zFTS.md:139 | ReOpen_Unload1: FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp |
-| stage4-zFTS.md:225 | CLadderData::m_norm in seal_ai | seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zFTS.md:241 | MenuStateIs, ladders | seal_env.cpp, seal_control.cpp | part done (ReleaseLadder, m_ladder_id) |
+| stage4-zEntity.md:231 | CZAmmoPickupInstance +0x24 | zseal.h, seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): zseal.h, seal_kit.cpp. |
+| stage4-zFTS.md:74 | ladder m_users | seal_env.cpp | part done (ReleaseLadder); ImpactFront / CanTraverse seal_env. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zFTS.md:133, 239 | ResetGear 0x279bc0 | seal_body.cpp | for part seal_body.cpp. Done with zSeal (2026-12-10): seal_body.cpp. |
+| stage4-zFTS.md:139 | ReOpen_Unload1: FreeAltitudeBatch | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zFTS.md:225 | CLadderData::m_norm in seal_ai | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
+| stage4-zFTS.md:241 | MenuStateIs, ladders | seal_env.cpp, seal_control.cpp | part done (ReleaseLadder, m_ladder_id). Done with zSeal (2026-12-10): seal_env.cpp, seal_control.cpp. |
 | stage4-zFTS.md:298, 359, 382, 464, 484, 531, 562 | CZSealState (zFTS) | - | info |
 | stage4-zFTS.md:369 | KillerWeaponIndex | zseal.h | done |
-| stage4-zFTS.md:421 | CSealCtrlAi::aiEnabled | seal_ai.cpp | for part seal_ai.cpp |
-| stage4-zFTS.md:432 | SealInit: unit 24, PostSetupItems | seal_kit.cpp | for part seal_kit.cpp |
+| stage4-zFTS.md:421 | CSealCtrlAi::aiEnabled | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
+| stage4-zFTS.md:432 | SealInit: unit 24, PostSetupItems | seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): seal_kit.cpp. |
 | stage4-zFTS.md:445 | AnnounceKill | seal.cpp | done (both calls enabled) |
 | stage4-zFTS.md:446 | CreateRemoteSeal's team block | seal_create.cpp | done (TeamBlock passed) |
-| stage4-zFTS.md:456 | DeleteMPBombPickup | seal_env.cpp | for part seal_env.cpp |
-| stage4-zFTS.md:573 | ApplyConfig, GetBtnPressure | seal_control.cpp | for part seal_control.cpp |
+| stage4-zFTS.md:456 | DeleteMPBombPickup | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zFTS.md:573 | ApplyConfig, GetBtnPressure | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
 | stage4-zFTS.md:574 | AnnounceKill, DMENetInit, DeleteMPBombPickup, Bomb | seal.cpp, seal_env.cpp, seal_control.cpp | done: AnnounceKill, Bomb (calls enabled); DMENetInit, DeleteMPBombPickup for later parts |
 | stage4-zFTS.md:579 | m_done_count, IsReady; votes | zseal.h, seal_ai.cpp | done: votes removed; IsReady seal_ai |
-| stage4-zGrid.md:79, 81, 85, 98 | CheckDIShoot, GetCharacterHit | seal_env.cpp | for part seal_env.cpp |
+| stage4-zGrid.md:79, 81, 85, 98 | CheckDIShoot, GetCharacterHit | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-zInput.md:62, 134, 135 | layout, OnMissionStart | zseal.h | done |
-| stage4-zIntersect.md:74, 75, 121 | ApplyFall 0x2abe70 | seal_env.cpp | for part seal_env.cpp |
+| stage4-zIntersect.md:74, 75, 121 | ApplyFall 0x2abe70 | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-zIntersect.md:92 | (members by name) | - | info |
 | stage4-zMath.md:28, 30 | (compiler) | - | info |
 | stage4-zMath.md:68, 89, 98, 101, 231, 233 | NormalizeToTerrain / s_rootUp | seal.cpp | done |
-| stage4-zMath.md:121, 167 | CSealCtrl m_remote_goal_quat | seal_control.cpp | for part seal_control.cpp |
+| stage4-zMath.md:121, 167 | CSealCtrl m_remote_goal_quat | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
 | stage4-zMath.md:124, 172 | CZSealBody size / alignment | zseal.h | done |
-| stage4-zNode.md:78, 151, 182 | GetWorldBounds 0x2b1d10 | seal_env.cpp | for part seal_env.cpp |
-| stage4-zNode.md:108, 130 .. 132 | GetClosestNode callers | seal_ctrl.cpp, seal_control.cpp | for those parts |
+| stage4-zNode.md:78, 151, 182 | GetWorldBounds 0x2b1d10 | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zNode.md:108, 130 .. 132 | GetClosestNode callers | seal_ctrl.cpp, seal_control.cpp | for those parts. Done with zSeal (2026-12-10): seal_ctrl.cpp, seal_control.cpp. |
 | stage4-zNode.md:126, 127 | CSealEx::OnWeaponHit int | seal_ex.cpp | done (by zNode; vtable marked) |
-| stage4-zNode.md:155, 157 | IsAlive callers in CZKit | seal_kit.cpp | for part seal_kit.cpp |
-| stage4-zParticle.md:66, 125, 126 | SetLensTint calls | seal_kit.cpp | for part seal_kit.cpp |
+| stage4-zNode.md:155, 157 | IsAlive callers in CZKit | seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): seal_kit.cpp. |
+| stage4-zParticle.md:66, 125, 126 | SetLensTint calls | seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): seal_kit.cpp. |
 | stage4-zRender.md:227 | (int returns) | - | info |
 | stage4-zSoftImage.md:31, 75, 76, 92 .. 95 | archive index, byte members | seal_cfg.cpp, seal_anim.cpp | done (marked) |
-| stage4-zSound.md:150, 151 | Remove's fourth argument | seal_ai.cpp | for part seal_ai.cpp |
+| stage4-zSound.md:150, 151 | Remove's fourth argument | seal_ai.cpp | for part seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
 | stage4-zTwoD.md:132 | Add_Message(PCciii) | seal.cpp | done (AnnounceKill) |
-| stage4-zVehicle.md:22, 109, 110, 125 | CAiTarget::IsTargetValid | ai_target.cpp | for part ai_target.cpp |
-| stage4-zVehicle.md:58 | CTurret::SetTarget validity | seal_ai.cpp | for part ai_target.cpp |
+| stage4-zVehicle.md:22, 109, 110, 125 | CAiTarget::IsTargetValid | ai_target.cpp | for part ai_target.cpp. Done with zSeal (2026-12-10): ai_target.cpp. |
+| stage4-zVehicle.md:58 | CTurret::SetTarget validity | seal_ai.cpp | for part ai_target.cpp. Done with zSeal (2026-12-10): seal_ai.cpp. |
 | stage4-zVehicle.md:75, 99 | (context) | - | info |
 | stage4-zVehicle.md:100, 101 | GetRootPart's slot | zseal.h, seal.cpp | done |
-| stage4-zWeapon.md:23, 74, 190, 199, 200, 203 | CZKit / weapon members and calls | seal_kit.cpp | for part seal_kit.cpp |
-| stage4-zWeapon.md:76, 177 | CZAmmoPickupInstance 40 bytes | zseal.h, seal_kit.cpp | for part seal_kit.cpp |
+| stage4-zWeapon.md:23, 74, 190, 199, 200, 203 | CZKit / weapon members and calls | seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): seal_kit.cpp. |
+| stage4-zWeapon.md:76, 177 | CZAmmoPickupInstance 40 bytes | zseal.h, seal_kit.cpp | for part seal_kit.cpp. Done with zSeal (2026-12-10): zseal.h, seal_kit.cpp. |
 | stage4-zWeapon.md:131, 232 | ClearTimer(NULL) callers | seal.cpp | done for OnDeath, ~CZSealBody |
-| stage4-zWeapon.md:135, 208 | CanMarkNode 0x2a97a0 | seal_env.cpp | for part seal_env.cpp |
-| stage4-zWeapon.md:180 | CZAmmoPickupInstance users | seal_env.cpp | for part seal_env.cpp |
-| stage4-zWeapon.md:201 | find_closest_ammo | seal_airesponse.cpp | for part seal_airesponse.cpp |
-| stage4-zWeapon.md:204 | CAiSDeploy::OnSignal timer | seal_ai.cpp, seal_kit.cpp | for those parts |
-| stage4-zWeapon.md:205 | ClearTimer(NULL) callers | seal.cpp, seal_body.cpp | part done (OnDeath, dtor); InState*: seal_body |
+| stage4-zWeapon.md:135, 208 | CanMarkNode 0x2a97a0 | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zWeapon.md:180 | CZAmmoPickupInstance users | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
+| stage4-zWeapon.md:201 | find_closest_ammo | seal_airesponse.cpp | for part seal_airesponse.cpp. Done with zSeal (2026-12-10): seal_airesponse.cpp. |
+| stage4-zWeapon.md:204 | CAiSDeploy::OnSignal timer | seal_ai.cpp, seal_kit.cpp | for those parts. Done with zSeal (2026-12-10): seal_ai.cpp, seal_kit.cpp. |
+| stage4-zWeapon.md:205 | ClearTimer(NULL) callers | seal.cpp, seal_body.cpp | part done (OnDeath, dtor); InState*: seal_body. Done with zSeal (2026-12-10): seal.cpp, seal_body.cpp. |
 
 ## Behaviour risks for stage 5
 
@@ -388,8 +388,8 @@ nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZ
 - The zoom views run the "zoom_control" anim from the release's zanim data (absent in the
   prototype's archive: GetAnim returns NULL, harmless).
 - The ladder index stays 0xffff until the seal_env part's ImpactFront stores it, so ReleaseLadder
-  does nothing yet; the altitude batch stays empty until QueueAltitudeCheck exists.
-- IsStanceBlocked is false until GetNearestBlockingHit exists (prone never refused).
+  does nothing yet; the altitude batch stays empty until QueueAltitudeCheck exists. Done with zSeal (2026-12-10): seal_env.cpp:ImpactFront / QueueAltitudeCheck.
+- IsStanceBlocked is false until GetNearestBlockingHit exists (prone never refused). Done with zSeal (2026-12-10): seal.cpp:IsStanceBlocked.
 - ComputeNextPosition: see `stage4-zSeal-a2.md`.
 - AnnounceKill also runs from CQB kills now (network only).
 

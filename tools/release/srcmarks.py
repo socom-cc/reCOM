@@ -28,7 +28,11 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
 - a removed row whose mark says ``inlined`` and whose function the module's headers define inline
   (in its class, or marked ``inline``) is "removed as a function, inlined" (a note): its calls
   and uses are accepted, and any other definition (out of line, in a ``.cpp``, outside the
-  module) is a finding. Without that word, or without such a definition, the rule above holds;
+  module) is a finding. The header that holds the row's own fence counts as the module's (a
+  function of another module's class whose out-of-line copy the prototype emitted here). For
+  such a row the text after its fence is not searched for a definition (the definitions are
+  found by name, wherever they stand). Without that word, or without such a definition, the
+  rule above holds;
 - a deviating or removed row whose prototype symbol has no definition fence anywhere in ``src/``
   at the base (a compiler-made instance or member that never had source of its own) is "without
   source": a note, not a finding, unless ``src/`` now defines that function without a mark (the
@@ -551,7 +555,7 @@ def definitions(tree: Tree, name: str, cls: str | None) -> list[tuple[str, int, 
     return found
 
 
-def check_inlined(tree: Tree, row, live_names, own_files, findings, notes) -> bool:
+def check_inlined(tree: Tree, row, live_names, own_files, findings, notes, fence_file=None) -> bool:
     """A removed function whose mark says it was inlined: accepted inline in a header of the module.
 
     True when the module's headers define it inline (in its class, or marked inline): then its
@@ -566,7 +570,8 @@ def check_inlined(tree: Tree, row, live_names, own_files, findings, notes) -> bo
     if any(n_c == cls for s, n_c in live_names.get(name, []) if s != symbol) or (others and not cls):
         return False
     found = definitions(tree, name, cls)
-    accepted = [d for d in found if d[0] in own_files and d[0].endswith(HEADER_SUFFIXES) and d[2] != "out-of-line"]
+    accepted = [d for d in found if (d[0] in own_files or d[0] == fence_file)
+                and d[0].endswith(HEADER_SUFFIXES) and d[2] != "out-of-line"]
     if not accepted:
         return False
     for rel, line, _ in accepted:
@@ -838,8 +843,10 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 counts["deviating"] += 1
         elif cls == "removed":
             mark_line = tree.lines(fence[0])[mark_line_at(*fence)] if fence and mark == ("removed", None) else ""
-            if not (re.search(r"\binlined\b", mark_line.split("*/")[0])
-                    and check_inlined(tree, row, live_names, own_files, findings, notes)):
+            inlined = bool(re.search(r"\binlined\b", mark_line.split("*/")[0])
+                           and check_inlined(tree, row, live_names, own_files, findings, notes,
+                                             fence[0] if fence else None))
+            if not inlined:
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if fence is None:
                 findings.append(f"{symbol} (removed): no definition fence in src/"
@@ -849,6 +856,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 findings.append(f"{symbol}: no 'release: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")
                 continue
             counts["removed"] += 1
+            if inlined:
+                continue
             lines = tree.lines(fence[0])
             last_copy = tree.copies.get(fence, [fence[1]])[-1]
             end = next((n for n in range(last_copy + 1, len(lines)) if FENCE.match(lines[n])), len(lines))

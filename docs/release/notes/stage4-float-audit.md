@@ -196,3 +196,12 @@ Second agent: `socom-release-stage4-check-k40`, 2026-12-05: no fault; every one 
   is corrected.
 - The srcmarks counts under "Checks" were taken while another worker's edit was moving: at the
   commit every module passes but gamez/zSeal (in work).
+
+## CharacterDynamics defaults (2026-12-10)
+
+Done: `src/gamez/zCharacter/zchar.h`'s thirteen aim / look defaults (+0x54 .. +0x84) and
+`m_DamageToNewtons` (+0x4, 120.0) now hold the words the static initialiser of seal_dyn.cpp stores
+(release 0x4840b0, prototype 0x46ca00, the same in both), each read at its member's offset by the
+second agent k52; the literals read back from the port compiler. `m_minEyelookPitch` is
+0xbe7a35dd (-14 degrees), not the negative of the maximum. The members without a source default
+(+0x88 .. +0x90, +0xc4 .. +0xd8, +0xf4 .. +0x1a8) are stored by the initialiser too: not written.

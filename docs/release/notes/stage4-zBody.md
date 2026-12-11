@@ -102,7 +102,7 @@ says exact at 20 bytes, while the release's table has the new slot +0x14 and is 
 - `src/gamez/zSeal/seal_cfg.cpp` (zSeal, not yet worked; compile-only, no mark): the two calls of
   BodyAddAnim pass the release's fifth argument: ReadMotionRdr `-1` (line 345; `li t0,-1` at
   0x28a874 (release)), AnimSetup `other->m_pCommon->m_archive_index` (line 552; `lh 14` at
-  0x28a478 (release)).
+  0x28a478 (release)). Done with zSeal (2026-12-10): seal_cfg.cpp:ReadMotionRdr / AnimSetup (marked by part A).
 - `docs/release/notes/stage4-zBone.md`: its open point on the by-index share now says that zBody
   and zSeal pass the index.
 - The zSeal sound literals (`seal_ai.cpp`, `seal_control.cpp`, `seal_airesponse.cpp`): listed in
@@ -122,14 +122,14 @@ says exact at 20 bytes, while the release's table has the new slot +0x14 and is 
   its slot +0x20 is BodySetState 0x288ad0 itself. New callers: CZSealBody::PushBlend calls PopBlendTo; new 0x277ce0 calls SavePose;
   new 0x277ec0 calls BlendPose; CSealCtrlAi::SetAiEnabled calls ApplyPose. The snapshot and
   blend time that CBlendOverlay::Trigger and Tick no longer do: see whether their zSeal callers
-  (BlendOverlayPreTick, the overlay step split out of Tick_0 into 0x27b620 (release)) do them now.
+  (BlendOverlayPreTick, the overlay step split out of Tick_0 into 0x27b620 (release)) do them now. Done with zSeal (2026-12-10): seal_body.cpp:PushBlend / BlendOverlayPreTick / FinishWeaponChange; seal_anim.cpp:SavePartPoses / BlendPartPoses; seal_ai.cpp:SetAiEnabled (ApplyPose); seal_env.cpp:HomingTick.
 
 ## Behaviour risks for stage 5
 
 Nothing was run in an emulator.
 
 - Overlays (BlendOverlayPreTick): Trigger and Tick no longer snap the body or start the
-  interpolation; until zSeal's callers are worked an overlay starts and ends without the blend.
+  interpolation; until zSeal's callers are worked an overlay starts and ends without the blend. Done with zSeal (2026-12-10): seal_body.cpp:BlendOverlayPreTick, FinishWeaponChange (0x27b620).
   The overlay's time now goes to SetTime without the `(n-1)/n` share, and SetTime clamps an
   unlooped anim at its last frame.
 - CBlendOverlay::IsTriggerTime tests one bound only: an overlay callback whose time is anywhere

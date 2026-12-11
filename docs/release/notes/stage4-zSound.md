@@ -148,7 +148,7 @@ Names brought to the user's decisions on 2026-12-04 (row 464).
 - `src/Apps/FTS/state/st_menu.cpp` (checked): CMenuState::Tick's waiting `CSnd::TickGroupVolTemp(dT)`
   written, its mark and `stage4-Apps-FTS-state.md` updated.
 - `src/gamez/zSeal/seal_ai.cpp` (not worked; compile-only, no marks): Remove's fourth argument,
-  `true` in CSealCtrlAi::OnDeath (0x273980 (release)), `false` in OnSetHealth (0x273c2c (release)).
+  `true` in CSealCtrlAi::OnDeath (0x273980 (release)), `false` in OnSetHealth (0x273c2c (release)). Done with zSeal (2026-12-10): seal_ai.cpp:OnDeath / OnSetHealth (marked).
 - `port/compat/snd989.c`, `port/compat/include/989snd.h`: four functions the release's 989snd adds
   and zSound calls: `snd_PauseAllSoundsInGroup` (command 22), `snd_ContinueAllSoundsInGroup` (23),
   `snd_StopAllSounds` (24), `snd_SetReverbEx` (80, five words); names guessed from the SDK's API.

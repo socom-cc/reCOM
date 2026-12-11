@@ -52,8 +52,8 @@ callback of the port reads it.
 
 | callee | caller (release) | module | state of the source | what changed |
 |---|---|---|---|---|
-| CAiMaps::WalkLine | 0x25f510 in new 0x25f260 (deploy-location search; owner guess seal_ai.cpp) | zSeal | 0x25f260 is not in the source yet | nothing (zSeal is being worked): for the zSeal worker |
-| CAiMap::FindOpenCells | 0x2fb598 and 0x2fb6d0 in CAiSPathRecover::Tick 0x2fb2e0 (seal_airesponse.cpp) | zSeal | the prototype's Tick: no stand-in, no waiting comment | nothing: for the zSeal worker |
+| CAiMaps::WalkLine | 0x25f510 in new 0x25f260 (deploy-location search; owner guess seal_ai.cpp) | zSeal | 0x25f260 is not in the source yet | nothing (zSeal is being worked): for the zSeal worker. Done with zSeal (2026-12-10): seal_ai.cpp:FindDeployLoc (0x25f260). |
+| CAiMap::FindOpenCells | 0x2fb598 and 0x2fb6d0 in CAiSPathRecover::Tick 0x2fb2e0 (seal_airesponse.cpp) | zSeal | the prototype's Tick: no stand-in, no waiting comment | nothing: for the zSeal worker. Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSPathRecover::Tick. |
 | CUIVariable copy | insert of `vector<CUIVariable>` 0x1fe950 (six calls), fts_mission.cpp | zFTS | compiler-made, no source | nothing to edit: the port's vector uses the declared copy constructor by itself |
 
 For the zSeal worker: at both sites CAiSPathRecover::Tick builds a location in a local (its x
@@ -62,7 +62,7 @@ and y fields copied in from another record; not traced further here), takes its 
 `map->FindOpenCells(loc, (int *)(this + 0xc4), (CAiMapLoc *)(this + 0xe4), 5)` (eight of each)
 and then sets s6 = 1 before the common exit. 0x25f260 calls
 `AiMaps.WalkLine(from, to, 0x25fa70, &record)`; its callback 0x25fa70 reads `m_loc`, `m_start`
-and `m_pos` of the walk record.
+and `m_pos` of the walk record. Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSPathRecover::Tick; seal_ai.cpp:FindDeployLoc.
 
 ## The default constructor (zui.h)
 
@@ -80,7 +80,7 @@ now reserves 16 too (a comment, no mark: it has no symbol of its own).
   256 slots through it (the same end state: no name, dormant, room for 16).
 - 256 attached lists now hold 64 bytes each from the start (as in the release).
 - CAiMaps::WalkLine has no caller in the port until zSeal writes 0x25f260; FindOpenCells none
-  until CAiSPathRecover::Tick is worked.
+  until CAiSPathRecover::Tick is worked. Done with zSeal (2026-12-10): seal_ai.cpp:FindDeployLoc; seal_airesponse.cpp:CAiSPathRecover::Tick.
 
 ## Lines this finishes (for the coordinator)
 
@@ -107,10 +107,10 @@ Second agent: `socom-release-stage4-check-k34`, 2026-12-04: no fault; the three 
 - "No present callback of the port reads it" holds for the port only: the release's `_look_ahead`
   0x26f210 (seal_ai.cpp, deviating; reached through WalkLine 0x1a8090 from the new 0x26f020)
   reads m_dir and, at the start cell, stores dot(data+0x18, m_dir) to data+0x10. For the zSeal
-  worker of seal_ai.cpp.
+  worker of seal_ai.cpp. Done with zSeal (2026-12-10): seal_ai.cpp:_look_ahead.
 - The two FindOpenCells sites in CAiSPathRecover::Tick (0x2fb598, 0x2fb6d0 (release)) copy the
   map id too, not only x and y: the loc is the CAiMapLoc at +0xe0 of `*(CSealCtrlAi+4)`; the map
   is GetMapByIndex(loc.mapid), the call skipped when it is NULL; a2 = this+0xc4, a3 = this+0xe4,
-  depth 5.
+  depth 5. Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSPathRecover::Tick.
 - The new 0x25f260 (zSeal) ignores WalkLine's return; it passes AiMaps, from, to, the callback
-  0x25fa70 and a 28-byte record at sp+128 (+0 u8, +4 CPnt3D, +0x10 u8, +0x14 loc, +0x18 int).
+  0x25fa70 and a 28-byte record at sp+128 (+0 u8, +4 CPnt3D, +0x10 u8, +0x14 loc, +0x18 int). Done with zSeal (2026-12-10): seal_ai.cpp:FindDeployLoc / _check_goto_cell.

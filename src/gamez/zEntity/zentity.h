@@ -407,6 +407,7 @@ inline CEntityList& CEntity::GetEntityList()
 }
 
 /* @socom-skeleton body IsAlive__7CEntityCFv */
+/* release: removed; inlined at every caller (the prototype's out-of-line copy 0x25ab70 was emitted in seal_ai.cpp; the release emits none); the body stands inline here */
 /* held from src/gamez/zEntity/ent_main.cpp:52 */
 inline bool CEntity::IsAlive() const
 {

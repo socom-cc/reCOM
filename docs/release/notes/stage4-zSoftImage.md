@@ -92,7 +92,7 @@ destructor records (`@666`, `@678`) pair exact.
 - **gamez/zSeal** (`seal_cfg.cpp`): the release has exactly two callers of BodyAddAnim, both with
   the new fifth argument: `CZSealBody::AnimSetup` (0x28a330 (release)) passes
   `m_pCommon->m_archive_index` (0x28a478 (release)); `CZSealBody::ReadMotionRdr` (0x28a610
-  (release)) passes -1 (`li t0,-1` at 0x28a874 (release); `seal_cfg.cpp` line 345).
+  (release)) passes -1 (`li t0,-1` at 0x28a874 (release); `seal_cfg.cpp` line 345). Done with zSeal (2026-12-10): seal_cfg.cpp:AnimSetup / ReadMotionRdr.
 
 ## Corrected on the way, not release changes
 

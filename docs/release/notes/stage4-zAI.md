@@ -91,20 +91,20 @@ member at +0x24 (36) in the port (CAiSSuspended's 16-aligned matrix at +0x30 in 
 | CAiSShotAt | 64 | 60 | 60 | equal |
 | CAiSStunResponse | 68 | 64 | 64 | equal |
 | CAiSSuspended | 128 | 128 | 128 | equal (16-aligned) |
-| CAiSAction | 60 | 76 | 56 | differs: +20 own members in the release (zSeal) |
-| CAiSAnimate | 52 | 72 | 48 | differs: +24 own (zSeal; `zSeal-b.md`: its anim type +44 -> +36) |
-| CAiSAvoid | 44 | 96 | 40 | differs: +56 own (zSeal: the rewritten avoid) |
-| CAiSBreach | 96 | 96 | 92 | differs: +4 own (zSeal) |
-| CAiSDeploy | 100 | 100 | 96 | differs: +4 own (zSeal) |
-| CAiSEvent | 88 | 108 | 84 | differs: +24 own (zSeal; SetName 0x2fccb0) |
-| CAiSGrenade | 68 | 100 | 64 | differs: +36 own (zSeal: the new grenade callbacks) |
-| CAiSPathRecover | 200 | 264 | 196 | differs: +68 own (zSeal) |
-| CAiSRush | 52 | 60 | 48 | differs: +12 own (zSeal) |
-| CAiSCorpse | 56 | - | 52 | gone from the release's Create (its OnSignal is a removed row; zSeal) |
+| CAiSAction | 60 | 76 | 56 | differs: +20 own members in the release (zSeal). Done with zSeal (2026-12-10): zai.h:CAiSAction. |
+| CAiSAnimate | 52 | 72 | 48 | differs: +24 own (zSeal; `zSeal-b.md`: its anim type +44 -> +36). Done with zSeal (2026-12-10): zai.h:CAiSAnimate. |
+| CAiSAvoid | 44 | 96 | 40 | differs: +56 own (zSeal: the rewritten avoid). Done with zSeal (2026-12-10): zai.h:CAiSAvoid. |
+| CAiSBreach | 96 | 96 | 92 | differs: +4 own (zSeal). Done with zSeal (2026-12-10): zai.h:CAiSBreach. |
+| CAiSDeploy | 100 | 100 | 96 | differs: +4 own (zSeal). Done with zSeal (2026-12-10): zai.h:CAiSDeploy. |
+| CAiSEvent | 88 | 108 | 84 | differs: +24 own (zSeal; SetName 0x2fccb0). Done with zSeal (2026-12-10): zai.h:CAiSEvent. |
+| CAiSGrenade | 68 | 100 | 64 | differs: +36 own (zSeal: the new grenade callbacks). Done with zSeal (2026-12-10): zai.h:CAiSGrenade. |
+| CAiSPathRecover | 200 | 264 | 196 | differs: +68 own (zSeal). Done with zSeal (2026-12-10): zai.h:CAiSPathRecover. |
+| CAiSRush | 52 | 60 | 48 | differs: +12 own (zSeal). Done with zSeal (2026-12-10): zai.h:CAiSRush. |
+| CAiSCorpse | 56 | - | 52 | gone from the release's Create (its OnSignal is a removed row; zSeal). Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSCorpse::OnSignal (removed mark). |
 | CAiSPlan, CAiSUnknown, CAiSUseVehicle | - | - | 36 | not allocated by Create in either executable |
 
 The comments of the derived classes' members in zai.h and zseal.h still give their prototype
-offsets (+0x28 ...): zSeal's when it works them.
+offsets (+0x28 ...): zSeal's when it works them. Done with zSeal (2026-12-10): zai.h (release offsets in the member comments).
 
 `CAiSSuspended`'s pads stay removed (e3c8dae3).
 
@@ -218,15 +218,15 @@ data rows are size-only (srcmarks).
   PreTick (`logFrameNum` now unused) and SetAiMode deleted; LadderClimbTick's PassesThrough
   test deleted (the release rewrote it).
 - `src/gamez/zSeal/seal_aistate.cpp`: CAiState::Signal's log record deleted; CAiSAvoid::Tick
-  computes GetToRightXZ's turn inline (prototype behaviour; the release rewrote the Tick).
+  computes GetToRightXZ's turn inline (prototype behaviour; the release rewrote the Tick). Done with zSeal (2026-12-10): seal_aistate.cpp:CAiSAvoid::Tick (rewritten).
 - `src/gamez/zSeal/seal_unit.cpp`: HandleSupport and AllowCommand test the region with a
-  file-local copy of the removed region::Contains (prototype behaviour).
+  file-local copy of the removed region::Contains (prototype behaviour). Done with zSeal (2026-12-10): seal_unit.cpp:CanExtractEscortee (0x2ea6e0).
 - `src/gamez/zSeal/seal_control.cpp`: CSealCtrl::Initalize makes no vis map (as 0x293ac0
   (release)).
 - `src/gamez/zSeal/seal_env.cpp`: `AddSnakePoint(loc, 3)` (the release passes a guarded static
-  3, 0x48de34 (release)).
+  3, 0x48de34 (release)). Done with zSeal (2026-12-10): seal_env.cpp:UpdateAiMapLoc.
 - `src/gamez/zSeal/seal_sensors.cpp`: `AiMaps.ComputeLineVisibility(..., true)` (as 0x2c0b34
-  (release)).
+  (release)). Done with zSeal (2026-12-10): seal_sensors.cpp (ComputeLineVisibility).
 
 ## Other modules must follow
 

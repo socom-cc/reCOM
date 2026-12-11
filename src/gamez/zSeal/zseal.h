@@ -324,7 +324,24 @@ namespace sealai
 
 	AI_MODE get_mode(const char* name);
 
-	const char* get_stance(SEAL_STANCE stance);
+	/* 0x26c1a0; release: removed, inlined (get_stance(const char *) has it inline in both
+	 * executables; the release emits no out-of-line copy): the stance's script name */
+	inline const char* get_stance(SEAL_STANCE stance)
+	{
+		switch ((s8)stance)
+		{
+		case 0:
+			return "stand";
+		case 1:
+			return "crouch";
+		case 2:
+			return "prone";
+		case 3:
+			return "idle";
+		default:
+			return "none";
+		}
+	}
 	SEAL_STANCE get_stance(const char* name);
 
 	AI_STATE get_state(const char* name);
@@ -1263,7 +1280,7 @@ public:
 	s16 m_last_foot;
 	s16 m_fixed_foot;
 
-	/* release: removed member; f32 m_TimeSpentDead (+0x1130): no access in the release (Tick
+	/* the release removed the member f32 m_TimeSpentDead (+0x1130): no access in the release (Tick
 	 * no longer counts it; GetTimeDead 0x2544c0 (release) replaces it for CTeamMateNames) */
 	s32 m_numDeathAnimsPlayed; /* DWARF name */ /* release: moved member; +0x1134 -> +0x1170 (+60); Tick clears it while alive (0x25b20c (release)), WeaponHitAnim counts it (0x29d2f0, 0x29d380 (release)) */
 	/* @socom-skeleton decl 10CZSealBody */
@@ -2033,8 +2050,8 @@ public:
 	 * bit 2, m_unused : 30 running into a second word at +0x60) became two bytes and a half word
 	 * of flags; the class is 96 bytes in the release (100 in the prototype): the ctor 0x300a30
 	 * (release) writes nothing past +0x5f, CTurret's m_aiParams moved 4 lower (zvehicle.h) */
-	u8 m_misses_left; /* release: new member; +0x5c: the shots still aimed off on purpose: ModifyAimDir draws the error from 0.85 x its maximum while it is above 0 and counts it down (0x2ffed0 .. 0x2ffef8 (release)); SetTarget (a new entity), OnSetVisible (in sight) and Tick (dropped) reload it from m_miss_count; the ctor 4, then m_miss_count (0x300b00, 0x300b38 (release)). Replaces m_first_aim. guess: the name */
-	u8 m_miss_count; /* release: new member; +0x5d: the number of such shots: the ctor 4 (0x300afc (release)); CSealCtrlAi::SelectFireParams sets 4, a sniper rifle 2, a navy seal 0 (0x26bf64, 0x26c090, 0x26c09c (release)), InitAiBrain 0 (0x274cc0 (release)). guess: the name */
+	u8 m_misses_left; /* release: new member; +0x5c: the shots still aimed off on purpose: ModifyAimDir draws the error from 0.85 x its maximum while it is above 0 and counts it down (0x2ffed0 .. 0x2ffef8 (release)); SetTarget (a new entity), OnSetVisible (in sight) and Tick (dropped) reload it from m_miss_count; the ctor 4, then m_miss_count (0x300b00, 0x300b38 (release)). Replaces m_first_aim. name: the user's decision, row M301 */
+	u8 m_miss_count; /* release: new member; +0x5d: the number of such shots: the ctor 4 (0x300afc (release)); CSealCtrlAi::SelectFireParams sets 4, a sniper rifle 2, a navy seal 0 (0x26bf64, 0x26c090, 0x26c09c (release)), InitAiBrain 0 (0x274cc0 (release)). name: the user's decision, row M302 */
 	u16 m_reset_aim : 1; /* release: moved; +0x5e bit 0 (was +0x5c bit 0): ModifyAimDir 0x2ffec0 (release) */
 	u16 m_targeted : 1; /* release: moved; +0x5e bit 1 (was +0x5c bit 2): SetTarget / UpdateTarget copy CTarget's m_targeted (+0x24 bit 4) into it (0x3003e4, 0x3008b4 (release)); CSealCtrlAi::CanEngageTarget sets it (0x26bdb8 (release)) */
 	u16 m_unused : 14; /* release: +0x5e bits 2-15 (lhu / sh, the ctor 0x300b14 (release)); the prototype's m_first_aim and its second word at +0x60 are gone */
@@ -2275,7 +2292,7 @@ public:
 	CAiEventQ m_eventQueue; /* +0x4a8 */
 	u32 m_eventMask;
 	CAiTarget m_target; /* +0x4bc; +0x574 (release), 96 bytes there (100 in the prototype) */
-	f32 m_no_target_range; /* release: new member; +0x5d4 (the 4 bytes CAiTarget gave up, so m_recycleTimer keeps its +0xb8 shift): the ctor stores 1.0 (0x2759c8 (release)); SetTarget's navy-seal hint takes it as the range when there is no target (0x26c6d0 (release)). guess: the name */
+	f32 m_nearest_enemy_range; /* release: new member; +0x5d4 (the 4 bytes CAiTarget gave up, so m_recycleTimer keeps its +0xb8 shift): the ctor stores 1.0 (0x2759c8 (release)); SensorPreTick stores the nearest hostile CTarget::GetRange (0x2c3210 (release)); SetTarget's navy-seal hint takes it as the range when there is no target (0x26c6d0 (release)). name: the user's decision, row M303 */
 	f32 m_recycleTimer;
 	AI_PARAMS m_aiParams; /* +0x524 (0x1fd4a4 copies the vehicle's, then sets m_veh) */
 	CAiDecay m_courage; /* +0x560 */
@@ -2337,6 +2354,8 @@ public:
 	static void SetAiEnabled(bool, bool);
 	AI_STATE GetAiStateEnum() const;
 	bool AiStateIs(AI_STATE) const; /* 0x26bb40 returns 0/1 */
+	bool AiStateIs(AI_STATE, u32 mask) const; /* release 0x275ed0, new: the top state and its option flags */
+	static void SetTeammateSoundValve(CSealCtrlAi *ai, u16 value); /* release 0x276500, new: the team mates' sound valves (all three with a NULL ai) */
 	char * GetStatusString();
 	CSealCtrlAi();
 	void InitAiBrain();
@@ -2423,7 +2442,7 @@ public:
 	static bool DeleteIfAvoidState(CAiState *); /* release 0x2ee9e0, new (zSeal part G) */
 	void ClearAiState(bool);
 	bool CanPushAiState(AI_STATE, u32 flags = 0); /* 0x2db7c0 returns 0/1; release 0x2ef610: a flags word (bit 0 the same type as the top allowed, bit 1 the stack's mask not asked); port: the default 0 is what every release caller of it passes */
-	bool SetAiState(AI_STATE); /* 0x2db580 returns 0/1 */
+	bool SetAiState(AI_STATE, u32 flags); /* 0x2db580 returns 0/1; release 0x2ef2e0: the second argument is CanPushAiState's flags word (every release caller passes 0) */
 	bool PushAiState(AI_STATE, u32 flags); /* 0x2db390 returns 0/1; release 0x2ef150: the second argument is CanPushAiState's flags word (the prototype's bool refused a duplicate top) */
 	void PopAiState();
 	bool PopToAiState(AI_STATE); /* 0x2dafa0: whether that state is on top afterwards */
@@ -2445,13 +2464,11 @@ public:
 	static int aiSleepingCount; /* 0x475d58 */
 	static int aiSnoozingCount; /* 0x475d5c */
 	static int diCount; /* diCount__11CSealCtrlAi 0x475d60: sight lines queued this frame */
-	static unsigned char aiDebugEnabled; /* aiDebugEnabled__11CSealCtrlAi 0x475d64 (1 byte): --aid (CTGoto::Begin reads it) */
-	static unsigned char aiCameraRangeFilter; /* aiCameraRangeFilter__11CSealCtrlAi 0x474f60 (1 byte, 1): --noaifilter clears it; nothing reads it */
+	/* aiDebugEnabled (0x475d64) and aiCameraRangeFilter (0x474f60): removed in the release
+	 * (seal_ai.cpp's removed marks) */
 	static const EQUIP_ITEM aiDeployList[11];
 	static unsigned char aiEnabled;
-	static unsigned char aiLogEnabled;
-	static int aiLogFile;
-	static unsigned char aiLogFlag;
+	/* aiLogEnabled (0x475d68), aiLogFile (0x475d70) and aiLogFlag (0x475d6c): removed in the release with the AI log */
 	static CSnd* aiSoundHandle[2]; /* 0x474f68: SND_STREAM_ABORT, STREAMING_BOUNDRY_WARNING (AcquireDatabaseHandles) */
 	static CSndInstance* aiSoundInstance[2]; /* 0x474f70: their playing instances */
 	/* @socom-skeleton end 11CSealCtrlAi */
@@ -2913,13 +2930,14 @@ public:
 	 * (list_deleter<CPnt3D>; dtor 0x2e35e0), the lines' colour the front one, (127, 0, 0) at
 	 * start. release: retyped; one level only: the current colour and the one PushLineColor saved
 	 * (two PNT3D, 0x522050 and 0x52205c (release)); __sinit_seal_ailines.cpp builds both empty and
-	 * sets the saved one to (1, 0, 0) (0x4851a8 .. 0x4851e0 (release)); no destructor any more.
-	 * The current colour starts at 0 (.bss). guess: the member names */
+	 * sets the saved one to (1, 0, 0) (0x4851a8 .. 0x4851e0 (release)), then copies it into the
+	 * current one (0x4851f0 .. 0x485230 (release)): both start at (1, 0, 0); no destructor any
+	 * more. guess: the member names */
 	struct color_stack
 	{
 		PNT3D m_color; /* release: new member; +0: DrawLine / LineTo draw with it (0x2f80c4, 0x2f8224 (release)) */
 		PNT3D m_saved; /* release: new member; +0xc: PushLineColor saves m_color here, PopLineColor restores it (0x2f8430, 0x2f83d4 (release)) */
-		color_stack() { m_saved.x = 1.0f; m_saved.y = 0.0f; m_saved.z = 0.0f; } /* inline in __sinit_seal_ailines.cpp */
+		color_stack() { m_saved.x = 1.0f; m_saved.y = 0.0f; m_saved.z = 0.0f; m_color = m_saved; } /* inline in __sinit_seal_ailines.cpp */
 	};
 	static color_stack ai_line_color;
 	static int ai_line_mask;

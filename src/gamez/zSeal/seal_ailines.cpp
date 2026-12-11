@@ -109,8 +109,8 @@ static unsigned char MultiplayerMsgStrings[28];
 float ai::ai_line_pos[3];
 
 /* @socom-skeleton stub ai_line_color__2ai */
-/* release 0x52204c: deviating; retyped: the current and the saved colour (two PNT3D, 24 bytes at 0x522050 .. 0x522068 (release); the map's row starts 4 bytes lower, at an unreferenced word, and the new rows 0x52205c / 0x522060 / 0x522064 are its m_saved: mispaired); the saved one (1, 0, 0) at start, no destructor record (the prototype's @1993 0x509a20 removed) */
-ai::color_stack ai::ai_line_color; /* __sinit_seal_ailines.cpp 0x485198 .. 0x4851e4 (release) */
+/* release 0x522050: deviating; retyped: the current and the saved colour (two PNT3D, 24 bytes, 0x522050 .. 0x522068 (release); the new rows 0x522060 / 0x522064 are words of its m_saved); both (1, 0, 0) at start (the saved one set, then copied into the current one, 0x4851e0 .. 0x485230 (release)), no destructor record (the prototype's @1993 0x509a20 removed) */
+ai::color_stack ai::ai_line_color; /* __sinit_seal_ailines.cpp 0x485198 .. 0x485230 (release) */
 
 /* @socom-skeleton stub PushLineColor__2aiFRC6CPnt3D */
 /* release 0x2f8410: deviating; one level: the current colour is saved, then replaced (was pushed on the front of a list; the list's insert and its "Memory allocation failure" string @2581 0x457d00 and the 1-byte @2490 0x4763a8 removed) */

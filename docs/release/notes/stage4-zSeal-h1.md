@@ -6,7 +6,7 @@ the exact rest), `seal_aiscan.cpp` (2 deviating), their data rows, and what part
 `stage4-zSeal-h2.md`, section "Part H1: FollowTick and its helpers"). The other parts' notes are
 `stage4-zSeal.md`, `-b` .. `-g`, `-h2`. Worker `socom-release-stage4-w50`, 2026-12-10.
 
-Second agent:
+Second agent: `socom-release-stage4-check-k48`, 2026-12-10: no source fault; every changed and new function of seal_sensors.cpp and seal_aiscan.cpp read in full beside the release (none covered by script only), the layouts read by the two files confirmed with a probe, constants read as bytes; one earlier settled data row corrected (init$2658 is 0x48df88, not 0x48df80), 14 data pairs and 2 owners settled, three corrections to this note entered: matches the release.
 
 Method: part F's / H2's helpers (`L.py`, `d.py`) copied to `build/release/stage4-w50`; every
 deviating pair diffed with the offsets folded, the release read in full where the diff was more
@@ -49,9 +49,9 @@ shadow_scale, nosnooze_limit; `m_timer` +0x60); CZNetwork `m_bNetwork` (+9); CCo
 | 0x2c14a0 | 0x2b0d20 | CSealCtrlAi::SensorTick | source unchanged |
 | 0x2c1610 | 0x2b0e90 | EnemyCallout | takes the entity; a NULL listener calls at random from the table 0x48cb38 as an event; no Output |
 | 0x2c1860 | 0x2b10f0 | CSealCtrlAi::NotifyTargetDown | source unchanged (PlayAiSound's new argument) |
-| 0x2c1880 | 0x2b1110 | CSealCtrl::SensorTick | ComputeThreat 0.1 base / 0.3 / -1 / x0.9 unit-shared (IsTargetSeenByOther 0x2c1c10); enemies counted when known or hostile; buddies only team mates; no m_aware store; gain = skill scale x0.95 for team 2 x awareness blend 1 .. 1.5 |
+| 0x2c1880 | 0x2b1110 | CSealCtrl::SensorTick | ComputeThreat 0.1 base / 0.3 / -1 / x0.9 unit-shared (the call of IsTargetSeenByOther 0x2e0c10 at 0x2c1c10); enemies counted when known or hostile; buddies only team mates; no m_aware store; gain = skill scale x0.95 for team 2 x awareness blend 1 .. 1.5 |
 | 0x2c2150 | 0x2b1910 | CSealCtrl::OnSetTargetVisible | a seen enemy: unit Notify 0; outside a network game an escortee's hostage anchor (type 4) switched on |
-| 0x2c2300 | 0x2b1980 | CSealCtrlAi::OnSetTargetVisible | the hard one: IsTargetValid; EnemyCallout(entity); startle event type 3, 0.5 s, options bit 31 + 4 within 150 else 8, push 0; the seen seal's m_stats.IncrTimesSeen; becomes hostile within 150 or with the weapon up; a targeted target's sighting time in CTarget::m_aware and its untargeting after 5 s; ComputeThreat as SensorTick (IsTargetSeenByOther 0x2c2a30); an unreachable chance callout kept (ELF: its flag is never set) |
+| 0x2c2300 | 0x2b1980 | CSealCtrlAi::OnSetTargetVisible | the hard one: IsTargetValid; EnemyCallout(entity); startle event type 3, 0.5 s, options bit 31 + 4 within 150 else 8, push 0; the seen seal's m_stats.IncrTimesSeen; becomes hostile within 150 or with the weapon up; a targeted target's sighting time in CTarget::m_aware and its untargeting after 5 s; ComputeThreat as SensorTick (the call of IsTargetSeenByOther 0x2e0c10 at 0x2c2a30); an unreachable chance callout kept (ELF: its flag is never set) |
 | 0x2c2c10 | 0x2b20b0 | CSealCtrl::SensorPreTick | the eye stored; an AI team mate within 10 of the player's 1 s path ahead: CanPushAiState(AVOID, 0), SetAvoid, PushAiState(AVOID, 0) unless on top, InitAvoid, m_setup |
 | 0x2c3020 | 0x2b21e0 | CSealCtrlAi::SensorPreTick | LookAroundTick; the eye; nearest enemy range into m_no_target_range; awake AI within 100 sets m_check_player_collision; CQB push 0, its victim; no AVOID; SetTarget(NULL) when the target left the list; grenade tests reordered (see the mark); EVENT 2, GRENADE 0; flinch look 0.75 + delay (static 0x48df94) |
 | 0x2c3c50 | 0x2b2ca0 | _GetTargetPerception | GetNeckPosW for the cone and the line's tip; the line's tail is the stored eye |
@@ -85,14 +85,13 @@ CSealCtrl::SensorPreTick AVOID 0 (0x2c2f34; CanPushAiState 0 at 0x2c2ec0); Senso
 ## Statics and data
 
 New, marked: 0x48e044 / 48 (GetWeaponAccuracy), 0x48e03c / 40 (UpdateViewCone), 0x48dff4 .. 0x48e038
-(ComputeVisibility), 0x48dfcc / d0 (GetConcealment), 0x48df3c / 40, 0x48df6c / 70 (ComputeThreat),
+(ComputeVisibility), 0x48dfcc / d0 (GetConcealment), 0x48df3c / 40 (ComputeThreat),
 0x48df7c (guard 0x48df80), 0x48df94 / 98 (SensorPreTick), 0x48df9c .. 0x48dfa8 (CSealCtrl's),
 0x48deb4 .. 0x48df10 (PreTick), 0x48df14 .. 0x48df20 (PostTick), 0x48cb38 (callout table),
 0x48cb4c .. 0x48cb5c, 0x48cb80 .. 0x48cb94 (clamp constants), 0x48e04c (the list's allocator),
 0x521600 .. 0x521640 (colours, viewer, eye). Removed, marked: snooze_rate, snoozer_sleep_radius,
 snoozer_wakeup_radius, debug_snoozer (and guards), AVOID_THRESHOLD, surprisedRange, v_min, v_max,
-nominal_time_base, ff_min, ff_max, four ComputeThreat rows (0x476108, 0x476130, 0x476134,
-0x476138), @3894, @4401, @4790, @4791, the two RTTI rows, @3117 / @3118. Value changes on exact
+nominal_time_base, @3894, @4401, @4790, @4791, the two RTTI rows. Moved, not removed (the second agent's settled pairs): ff_min 0x48dffc (1.1, was 0.5) and its guard 0x48e000, ff_max 0x48e004 (0.9, was 1.0) and its guard 0x48e008; ComputeThreat's init$localstatic6 0x48df38, init$localstatic16 0x48df68, threatVerticalFactor$localstatic17 0x48df6c (0.5 in both) and init$localstatic18 0x48df70; @3117 0x48cb90 and @3118 0x48cb94 (PerturbAimVector's final clamp); vis_rate_see 0x48cb34; the colours _colorEntNoBlock 0x521600 and _colorPlayerNoSee 0x521610. Value changes on exact
 rows: snoozer_height 300 (was 50), r_min / r_max.
 
 Strings / tables compared: the callout table 0x48cb38 (new), the jump table 0x46ebf0 (new),
@@ -116,7 +115,7 @@ skill scale readable); stage4-zSeal-f2.md:198-199, 266-268, 303, 320; stage4-zSe
 
 - seal_ai.cpp (F3): `CSealCtrlAi::AiStateIs(AI_STATE, u32 mask)` 0x275ed0 is inline in
   ComputeVisibility until written; `s_aiSkillScale` can now replace seal_aievent.cpp's stand-in
-  1.0 (stage4-zSeal-g.md:244).
+  1.0 (stage4-zSeal-g.md:244). Done with zSeal (2026-12-10): seal_ai.cpp:AiStateIs(state, mask); seal_aievent.cpp:EventTick.
 - AI_LOOK release numbers used here: 0 (FollowTick's two looks, SetDefaultLookParams' look-
   around), 4 (EVENT), 5 (FRANTIC), 6 (guess: TARGET), 7 (BUDDY), 8 (new 15 degree scan), 9.
 
@@ -131,8 +130,8 @@ None left as offsets.
   0x521620 a new colour; 0x521630 / 0x521634 inside _colorPlayerNoSee's row are new statics.
 - ff_min / ff_max (removed) and init$2982 -> 0x48e000: the fog blend's two statics moved
   (0x48dffc / 0x48e004).
-- AWARE_THRESHOLD 0x48df84 with its guard at 0x48df88; init$2658 0x48df80 is the guard of the
-  new 0x48df7c.
+- AWARE_THRESHOLD 0x48df84 with its guard at 0x48df88; the map's old pairing of init$2658 with 0x48df80 (the guard of the
+  new 0x48df7c) is replaced by the second agent's settled row 0x48df88.
 - @3117 / @3118 (removed) -> 0x48cb90 / 0x48cb94.
 
 ## Behaviour risks for stage 5

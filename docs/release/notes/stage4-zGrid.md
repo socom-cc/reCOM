@@ -78,12 +78,12 @@ Removed, marked at their fences in `grid_di.cpp`: `m_BBoxHitNodes` 0x43a100, `m_
   guess: the name, row 296 of sheet 2); the "port: operator- removed" comment updated.
 - `src/gamez/zSeal/seal_env.cpp` (compile only): `CheckDIShoot` no longer sets or clears the
   bbox-hit switch and count; `GetCharacterHit`'s loop runs over an empty list (comment) until
-  zSeal writes the release's version, which walks another list (0x2a8268 (release)).
+  zSeal writes the release's version, which walks another list (0x2a8268 (release)). Done with zSeal (2026-12-10): seal_env.cpp:GetCharacterHit.
 
 ## Other modules must follow
 
 - **gamez/zSeal**: `GetCharacterHit` (0x2a8200 (release), 1244 bytes) finds its candidates in a
-  list of its own; `CheckDIShoot`'s release changes.
+  list of its own; `CheckDIShoot`'s release changes. Done with zSeal (2026-12-10): seal_env.cpp:GetCharacterHit / CheckDIShoot.
 - **gamez/zNode**: the new CWorld light level calls `CGrid::GetCell(x, z)` (declared in `zgrid.h`).
 - **gamez/zFTS**: `CBBox::Build(const CPnt3D*)` (0x1f7fc0 (release)) is defined inline in
   `zmath.h`; its new mark is zFTS's (fts_mission.cpp), and CreateLadderTable's call.
@@ -95,7 +95,7 @@ Removed, marked at their fences in `grid_di.cpp`: `m_BBoxHitNodes` 0x43a100, `m_
 - Clutter without DI (models with no DI in their tree) no longer collides, and the DI walks skip
   it; only the DI list is set up by InitDescendants*.
 - The altitude ray is +-50000; nothing above 50000 is found.
-- Character bbox hits are no longer recorded: the auto aim finds no character (zSeal follows).
+- Character bbox hits are no longer recorded: the auto aim finds no character (zSeal follows). Done with zSeal (2026-12-10): seal_env.cpp:GetCharacterHit (the seal's target list).
 - A sphere at an `m_NOTUSED` node is done there; GetBBox now gives a flagged node's parent box.
 
 ## Corrected on the way, not release changes

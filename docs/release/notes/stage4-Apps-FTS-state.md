@@ -61,11 +61,11 @@ PrepControls.
 | 0x17cae0 | 0x17d730 | `CCoreState::CCoreState` | the three end-fade floats | the same |
 | 0x17c690 | 0x17d2e0 | `CCoreState::Init` | only CHUD's size (0x14ea0) | source unchanged |
 | 0x17c270 | 0x17ccd0 | `CCoreState::Tick` | a single-player end fade: when the mission is not running, not held by m_DelayEndMission and not networked, the fade counts down, the frame's input-side work and tasks stop, CVideo::Fade(t); at its end 0x1f84f0 (release) (zFTS's new `CMission::EndMission`; name: the user's decision, row 58); else the fade resets. No CBench, StatusLine, GetAssetReport; blankDisplay cleared after a skipped swap; the flashes tick only when not recognising; the score pop-ups draw (0x421550 (release)) | written; EndMission's body (the prototype's nofade end of OnMissionComplete) stands in; the pop-up Draw waits for Apps/FTS/hud |
-| 0x17c1f0 | 0x17cc70 | `CCoreState::UnInit` | then Fade(1) and 0x2b1750 (release) (zSeal, `FreeAltitudeBatch`; name: the user's decision, row 164) | Fade written; the call waits |
+| 0x17c1f0 | 0x17cc70 | `CCoreState::UnInit` | then Fade(1) and 0x2b1750 (release) (zSeal, `FreeAltitudeBatch`; name: the user's decision, row 164) | Fade written; the call waits. Done with zSeal (2026-12-10): st_core.cpp:CCoreState::UnInit. |
 | 0x17cbd0 | 0x17d7f0 | `CCoreState::OnPop` | a zVid_Sync0 before m_skip_swap = 2 | the same |
 | 0x17cfc0 | 0x17db20 | `CCinematicState::Init` | sounds paused, the headset flushed (Headset::Flush), half a second of idle CD awaited (RCNT0 against zSys.timerTicksPerSecond / 2), the first-frame flag set; in DTV480P zVid_SetScissorRect(640x224) / zVid_SetOffset(640x448) instead of the buffer swap | the same |
 | 0x17ce40 | 0x17d9d0 | `CCinematicState::Tick` | CROSS on KEY_RISING; without m_fadeOnSkip the movie ends at once; swap `(!firstFrame, true)`, flag cleared | the same |
-| 0x17ccf0 | 0x17d900 | `CCinematicState::UnInit` | DTV480P: scissor and offset back to 640x448; otherwise blankDisplay set; line tag 326 (was 275); the player's controller's pad buttons cleared (0x28faa0 (release), zSeal, `CSealCtrl::ClearPadButtons`; name: the user's decision, row 149); sounds resumed | written; the pad call waits |
+| 0x17ccf0 | 0x17d900 | `CCinematicState::UnInit` | DTV480P: scissor and offset back to 640x448; otherwise blankDisplay set; line tag 326 (was 275); the player's controller's pad buttons cleared (0x28faa0 (release), zSeal, `CSealCtrl::ClearPadButtons`; name: the user's decision, row 149); sounds resumed | written; the pad call waits. Done with zSeal (2026-12-10): st_core.cpp:CCinematicState::UnInit. |
 | 0x17d1d0 | 0x17dc60 | `CCinematicState::SetMovie` | a 2nd parameter into m_fadeOnSkip | the same |
 | 0x33b370 | 0x320740 | `CExitState::Init` | no CSnd::UIOpen; objectives counted only when displayed and their new bit 4 is clear, totals counted too | the same (bit: `m_bUncounted` in zfts.h, compile-only) |
 | 0x33b7e0 | 0x320b60 | `SetRoundStatUiVars` | 4 arguments; the eleven per-seal counters gone; StatStealthPct, StatAccuracyPct, StatTeamworkPct, StatOverallPct, TimeInGame; objectives 0.75 / 0.25 | rewritten from the release |
@@ -82,7 +82,7 @@ PrepControls.
 | 0x39ae80 | 0x37e940 | `CLoadState::Tick` | no bitmaps or text lines; host: one clock store; SetE3RoundCount(0) at the start; menus/no DME: abort to dlgNetError.rdr (the late joiner's return to the lobby is gone: @3473 0x4608c0 "dlgGameLobby.rdr" removed, settled pair); failed ghost join: dlgNetAbandoned.rdr (the string 0x4775c0 (release) is new; the map has no row for it: an address comment); a former late joiner aborts on game over / menus | the same |
 | 0x39ace0, 0x39b990 | | `CLoadState::UnInit`, `~CLoadState` | CGameMenu's table offset | source unchanged |
 | 0x39ae20 | 0x37e6e0 | `~CLoadMenu` | no members left | source (mark above) |
-| 0x3fbc50 | 0x3dcee0 | `CMPExitState::Init` | hit share only with shots; UpdateLocalSeal; 0x2b1750 (release) | written; the zSeal call waits |
+| 0x3fbc50 | 0x3dcee0 | `CMPExitState::Init` | hit share only with shots; UpdateLocalSeal; 0x2b1750 (release) | written; the zSeal call waits. Done with zSeal (2026-12-10): st_mpexit.cpp:CMPExitState::Init. |
 | 0x3fb9d0 | 0x3dcc60 | `CMPExitState::Tick` | no TickMpStats; CEntity::ClearInvalid in play / new round | the same |
 | 0x3fb7f0 | 0x3dca90 | `CMPExitState::UnInit` | CNodeAction::Reset before ResetDeathCam | the same |
 | 0x3fc170 | 0x3dd3c0 | `TickMpStats` | the two team-total rows; its caller is zAnim's new 0x1d7490 (release) | the same; nothing calls it in the port until zAnim |
@@ -152,7 +152,7 @@ Names brought to the user's decisions on 2026-12-04 (row 45): CMPExitState::Tick
   (0x206dd0 (release), CLoadState::Init), the writer of the objective bit 4.
 - **gamez/zSeal**: `CZSealBody::FreeAltitudeBatch` 0x2b1750 (CCoreState::UnInit, CMPExitState::Init), the pad
   clear `CSealCtrl::ClearPadButtons` 0x28faa0 (CCinematicState::UnInit); both names the user's
-  decisions (rows 164, 149).
+  decisions (rows 164, 149). Done with zSeal (2026-12-10): st_core.cpp:UnInit / CCinematicState::UnInit; st_mpexit.cpp:Init.
 - **Apps/FTS/hud**: `hudGetHudPopups` 0x421550 and the pop-ups' Draw in CCoreState::Tick. Done (Apps/FTS/hud part B, 2026-12-04):
   CCoreState::Tick calls `hudGetHudPopups()->Draw(camera)` (0x17c5e0 (release)), also where the table above says the Draw waits.
 - **gamez/zUI**: `LoadTtySound` 0x39fe90 (CMenuState::Init, IOPRebootHandler); the 12 new

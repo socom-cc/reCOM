@@ -166,12 +166,12 @@ says "WeaponHitAnim stops at 30": backwards, as the header comment was (not edit
 ## Other parts must follow
 
 - seal_control.cpp: CSealCtrl::PreTick's IsReadyToFire (0x291d98 (release)); CSealCtrl::TickPickups
-  asks the new CanUsePickup (0x2a5800 (release)); m_trigger (+0xec) is read by CanChangeItem.
+  asks the new CanUsePickup (0x2a5800 (release)); m_trigger (+0xec) is read by CanChangeItem. Done with zSeal (2026-12-10): seal_control.cpp:PreTick / TickPickups.
 - seal_ai.cpp (CSealCtrlAi): the release's m_mode is at +0x3b8 (SetAiMode 0x2706ac / 0x2709b8,
   the ctor 0x275884 (release); +0x30c in the prototype): the class grew by 0xac bytes before it;
   its mode 7 (new after AIM_FOLLOW; LadderClimbTick turns it to 3, 0x26f7c8 (release)) is what
   CanTraverse asks of an AI; FindAiState(STATE_BREACH) / AiStateIs(STATE_STUNNED) as written in
-  OnWeaponHit / CanUseRestraint; CSealCtrlAi::LadderClimbTick calls IsOnLadder (0x26f734 (release)).
+  OnWeaponHit / CanUseRestraint; CSealCtrlAi::LadderClimbTick calls IsOnLadder (0x26f734 (release)). Done with zSeal (2026-12-10): seal_ai.cpp:LadderClimbTick (IsOnLadder), SetAiMode.
 - seal_kit.cpp (part C, checked): the three `m_body->Reload() == NULL` tests became
   `!m_body->Reload()` (Reload returns bool now); nothing else.
 

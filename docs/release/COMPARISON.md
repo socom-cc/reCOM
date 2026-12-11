@@ -59,7 +59,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 6324 | 2918 | 45 | 573 | 419 | 1257392 | 1708048 | 23996 | 132396 | 83848 |
 | authored (by prototype classification) | 3771 | 2559 | 0 | 0 | 235 | 690728 | 1547656 | 0 | 0 | 50632 |
-| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 454 | 235 | 690728 | 1547656 | 0 | 113000 | 50632 |
+| authored, with new functions placed in authored modules | 3771 | 2559 | 0 | 455 | 235 | 690728 | 1547656 | 0 | 113064 | 50632 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 758 (251304 bytes) differ only in immediates or offsets (`imm-only`).
@@ -95,7 +95,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 451 | 746 | 0 | 169 | 44 | 87464 | 520508 | 0 | 48896 | 4480 |
+| gamez/zSeal | 451 | 746 | 0 | 170 | 44 | 87464 | 520508 | 0 | 48960 | 4480 |
 | gamez/zAnim | 334 | 243 | 0 | 27 | 8 | 58020 | 187876 | 0 | 5436 | 860 |
 | Apps/FTS/hud | 141 | 224 | 0 | 25 | 8 | 21276 | 163064 | 0 | 10268 | 10200 |
 | gamez/zUI | 308 | 197 | 0 | 26 | 6 | 59952 | 117644 | 0 | 7048 | 776 |
@@ -147,7 +147,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: unidentified GNU object) | 51 | 1 | 0 | 0 | 1 | 3632 | 540 | 0 | 0 | 244 |
 | (no owner file) | 35 | 10 | 0 | 0 | 0 | 772 | 520 | 0 | 0 | 0 |
 | (provider: SCE libnetb) | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 468 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 400 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 336 | 0 |
 | (provider: MSL) | 175 | 0 | 0 | 1 | 0 | 37496 | 0 | 0 | 312 | 0 |
 | (provider: SCE libnet) | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 256 | 0 |
 | (provider: speech middleware) | 699 | 1 | 0 | 0 | 0 | 268564 | 256 | 0 | 0 | 0 |
@@ -353,7 +353,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 517 rows.
+deviating). 522 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -874,6 +874,11 @@ deviating). 517 rows.
 | 0x2e0c10 | new | CSealUnit member (m_seals at this+64); callers seal_sensors 0x2c1c10, 0x2c2a30; same gap | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_unit.cpp |
 | 0x28f120 | new | between seal_command's last 0x28ed80 and seal_ctrl's lowest 0x28f140: either seal_ctrl.cpp's last or seal_command.cpp's first function; callers only zFTS 0x1f8f1c.., 0x1f923c..; not decidable | socom-release-stage4-check-k39 | 2026-12-05 | src/gamez/zSeal/seal_ctrl.cpp, owner-guess |
 | 0x2735b0 | 0x2694f0 | right: CSealCtrl::Dump; both vtables point to it at +0x68; CSealCtrlAi no longer overrides (0x269430 removed) | socom-release-stage4-check-k41 | 2026-12-10 | src/gamez/zSeal/seal_ai.cpp |
+| 0x485360 | new | ai_target.cpp's static initialiser: CSTable(0,0x400) for its header copy of MultiplayerMsgStrings at 0x522180, registered with the record 0x522170; between __sinit_seal_airesponse.cpp 0x485320 and __sinit_zsnd_csnd.cpp 0x4853a0 as ai_target's code follows seal_airesponse's; its .bss precedes ai_target's offset$1498 0x5221a0 | socom-release-stage4-check-k47 | 2026-12-10 | src/gamez/zSeal/ai_target.cpp |
+| 0x2c0cc0 | new | CZSealBody::GetConcealment; called first in ComputeVisibility(target); inside seal_sensors.cpp's run | socom-release-stage4-check-k48 | 2026-12-10 | src/gamez/zSeal/seal_sensors.cpp, guess-name |
+| 0x2c5370 | new | CSnoozeBubble::Init; called by PreTick 0x2c4910; inside seal_sensors.cpp's run | socom-release-stage4-check-k48 | 2026-12-10 | src/gamez/zSeal/seal_sensors.cpp, guess-name |
+| 0x275ed0 | new | CSealCtrlAi::AiStateIs(state, mask); caller ComputeVisibility 0x2c0768 only; between get_valve 0x275de0 and AiStateIs 0x275f60 | socom-release-stage4-check-k51 | 2026-12-10 | src/gamez/zSeal/seal_ai.cpp, - |
+| 0x276500 | new | CSealCtrlAi::SetTeammateSoundValve; callers AcquireDatabaseHandles 0x276470, OnDeath 0x273950, InitAiBrain 0x274ca4; between AcquireDatabaseHandles 0x276370 and get_stance 0x276690 | socom-release-stage4-check-k51 | 2026-12-10 | src/gamez/zSeal/seal_ai.cpp, - |
 
 ## Unsure pairs
 

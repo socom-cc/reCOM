@@ -408,10 +408,10 @@ void CSealCtrl::ScanTick(float dT)
 		{
 			m_look_data = CPnt3D::unit_nz;
 			m_look_type = (LOOK_DATA_TYPE)3;
-			m_look_mode = (AI_LOOK)0;
+			m_look_mode = AIL_NORMAL;
 			m_look_timer = CAiTimer::infinite;
 			m_look_flags = 0;
-			SetDefaultLookParams((AI_LOOK)0);
+			SetDefaultLookParams(AIL_NORMAL);
 		}
 	}
 

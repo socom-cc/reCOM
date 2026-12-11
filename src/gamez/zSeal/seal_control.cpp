@@ -248,7 +248,7 @@ CSealCtrl::CSealCtrl() : CEntityCtrl(3)
 	m_hotswapL2 = 1.0f;
 	m_scan_limits = 0.349065841f /* 0x3eb2b8c2 */;
 	ClearGoal(GOAL_NONE);
-	ClearLook((AI_LOOK)-1); /* 0x2887e0: li a1,-1 (all) */
+	ClearLook(AIL_ALL); /* 0x2887e0: li a1,-1 (all) */
 	m_victimbody = NULL;
 	SetViewFOV(1.3962634f);
 	m_visrange.m_value = 1000.0f;
@@ -704,11 +704,11 @@ bool CSealCtrl::Tick(float dT)
 
 	if ((int)wep == 1 || !upright)
 	{
-		SetLookDirR((AI_LOOK)3, &CPnt3D::unit_nz, true); /* release: 3 (was AIL_TASK 5): the release's AI_LOOK numbers TASK 3 (0x292e50 (release)) */
+		SetLookDirR(AIL_TASK, &CPnt3D::unit_nz, true); /* release: 3 (was AIL_TASK 5): the release's AI_LOOK numbers TASK 3 (0x292e50 (release)) */
 	}
 	else
 	{
-		ClearLook((AI_LOOK)3); /* release: 3 (was AIL_TASK 5) */
+		ClearLook(AIL_TASK); /* release: 3 (was AIL_TASK 5) */
 
 		if (!still)
 		{

@@ -139,7 +139,7 @@ static CAiState* PopTop(CSealCtrlAi *ai)
 	return now;
 }
 
-/* release 0x2f0ae0: new; MW's __list_deleter constructor of CAiSAnimate's one-shot callback list (+0x30 (release); sheet 2 row 363, compiler-made), called by Create: the port's std::list stands for it (zai.h's m_at_calls) */
+/* release 0x2f0ae0: new; MW's __list_deleter constructor of CAiSAnimate's one-shot callback list (+0x30 (release); sheet 2 row 363, compiler-made), called by Create: the port's std::list stands for it (zai.h's m_once_calls) */
 /* release 0x2f0b00: new; the same constructor for CAiSAnimate's span callback list (+0x3c (release); sheet 2 row 364, compiler-made): the port's std::list stands for it (m_span_calls) */
 
 /* The state tables of this file (zSeal part G). Every release table has CAiState's 13 slots
@@ -502,12 +502,12 @@ bool CSealCtrlAi::CanPushAiState(AI_STATE state, u32 flags)
 }
 
 /* @socom-skeleton stub SetAiState__11CSealCtrlAiF8AI_STATE */
-/* release 0x2ef2e0: deviating; CanPushAiState(state, 0); no timer reset (Signal 0 does it) and no debug line (0x4576d0 removed) */
-bool CSealCtrlAi::SetAiState(AI_STATE state)
+/* release 0x2ef2e0: deviating; a second argument, the flags word passed on to CanPushAiState (every release caller passes 0); no timer reset (Signal 0 does it) and no debug line (0x4576d0 removed) */
+bool CSealCtrlAi::SetAiState(AI_STATE state, u32 flags)
 {
 	/* 0x2db580: replace the top state (signal 1, deleted) with a new one (signal 0); an
 	 * empty stack just gets it */
-	if (!CanPushAiState(state, 0))
+	if (!CanPushAiState(state, flags)) /* a2 passed on (0x2ef2fc (release)) */
 		return false;
 
 	if (!m_stateStack.empty())
@@ -1120,7 +1120,7 @@ done:
 /* release 0x2f9ba0: new; name: the user's decision, row 130 (CAiSAvoid::InitAvoid); SensorPreTick's set-up: phase 3 away from the other seal; with a time the step is (the seal - the point) / the time and m_timer 25 - the time, else the direction from -> to, normalized, and 25 (0x48cee4 (release), seal_ai.cpp's constant) */
 bool CAiSAvoid::InitAvoid(f32 time, CZSealBody *seal, CZSealBody *other, const CPnt3D *from, const CPnt3D *to, const CPnt3D *point)
 {
-	const f32 avoidTime = 25.0f; /* 0x48cee4 (release) */
+	const f32 avoidTime = s_avoidTime; /* seal_ai.cpp's 0x48cee4 (release) (0x2f9c2c, 0x2f9c84 (release)) */
 	m_substate = 3;
 	m_avoid = other;
 
@@ -1196,13 +1196,8 @@ bool CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
 			break;
 
 		/* the release: CSealCtrl::SetGoalPos(5.0, 5, loc) 0x271020 (release) (name: the user's
-		 * decision, row 114; seal_ai.cpp's, not written yet): its body (GetCellCenter, then
-		 * SetGoalPos) inline here */
-		CPnt3D center;
-
-		if (AiMaps.GetCellCenter(loc, &center))
-			ai->SetGoalPos((GOAL_TYPE)5, &center, 5.0f);
-
+		 * decision, row 114), its answer not tested (0x2f9a8c (release)) */
+		ai->SetGoalPos(5.0f, (GOAL_TYPE)5, &loc);
 		ai->SetAiMode((AI_MODE)4);
 		m_time = 2.0f;
 		m_substate = 4;
@@ -1393,7 +1388,7 @@ bool CAiSGoto::Tick(float, CSealCtrlAi *ai)
 		{
 			CPnt3D *dir = NULL;
 
-			if (ai->m_unit->GetMyPointOutTurnDir(seal, &dir) && ai->SetLookDirW((AI_LOOK)3, dir, true)) /* release: look 3 (0x2ed548 (release)), the prototype's 5 */
+			if (ai->m_unit->GetMyPointOutTurnDir(seal, &dir) && ai->SetLookDirW(AIL_TASK, dir, true)) /* release: look 3 (0x2ed548 (release)), the prototype's 5 */
 			{
 				ai->ModifyLookFlags(1, 0);
 				ai->SetLookTimer(10.0f);
@@ -1912,11 +1907,9 @@ bool CAiSScript::Tick(float dT, CSealCtrlAi *ctrl)
 	static f32 awareDelay[5] = { 0.0f, 0.0f, 3.0f, 2.0f, 0.0f };
 	u8 old = m_aware;
 	u8 aware = (u8)ctrl->GetAiAware();
-	/* the release reads the seal_ai.cpp static 0x48ca0c (release): 1 / the skill scale 0x48ca08,
-	 * set by AcquireDatabaseHandles (0x276468 (release)), not in the source yet: its initial
-	 * 1.0 stands for it (seal_ai.cpp's later third) */
-	const f32 inv_skill = 1.0f;
-	f32 delay = old < aware ? inv_skill * awareDelay[aware] : 0.0f;
+	/* the release reads seal_ai.cpp's s_aiSkillScaleInv 0x48ca0c (release) (0x2ecb98
+	 * (release)): 1 / the skill scale 0x48ca08, set by AcquireDatabaseHandles (0x276468 (release)) */
+	f32 delay = old < aware ? s_aiSkillScaleInv * awareDelay[aware] : 0.0f;
 
 	/* the release: a rise of the awareness waits until the controller's aware time exceeds the
 	 * delay (0x2ecb7c .. 0x2ecbb8 (release)) */
@@ -2022,7 +2015,7 @@ void CAiSBreach::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 		m_count = NULL;
 		m_action = NULL;
 		m_index = 0;
-		m_unk_5c = 0; /* release: new member (0x2eca38 (release)) */
+		m_member_count = 0; /* release: new member (0x2eca38 (release)) */
 		m_map_action = NULL;
 		m_valve = NULL;
 		break;
@@ -2131,7 +2124,7 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 	{
 		/* BEGIN: the members to wait for are counted; route to the stack place (option 1:
 		 * the entry place) */
-		m_unk_5c = m_count->m_value;
+		m_member_count = m_count->m_value;
 
 		u32 i = (m_option_flags & 1) ? m_index + 3 : m_index;
 		const CAiMapLoc *loc = i < 6 ? &m_map_action->m_locEx[i] : (const CAiMapLoc *)CAiMapLoc::invalid;
@@ -2184,7 +2177,7 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			BreachSetValve(m_count, count != 0 ? count - 1 : 0);
 			ai->SetAiMode(AIM_CREEP);
 
-			if (ai->SetLookPosW((AI_LOOK)3, &m_target)) /* release: look 3 (AIL_DEPLOY 9 in the prototype) */
+			if (ai->SetLookPosW(AIL_TASK, &m_target)) /* release: look 3 (AIL_DEPLOY 9 in the prototype) */
 			{
 				ai->ModifyLookFlags(1, 0);
 				ai->SetLookTimer(8.0f);
@@ -2317,7 +2310,7 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		{
 			ai->SetAiMode(AIM_CREEP);
 
-			if (ai->SetLookPosW((AI_LOOK)3, &m_target)) /* release: look 3 (AIL_TASK 5 in the prototype) */
+			if (ai->SetLookPosW(AIL_TASK, &m_target)) /* release: look 3 (AIL_TASK 5 in the prototype) */
 			{
 				ai->ModifyLookFlags(1, 0);
 				ai->SetLookTimer(5.0f);
@@ -2336,11 +2329,11 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			/* release 0x48e160: new; the entry stagger per member (1.0, set on the first use; guard 0x48e164 (release), new); guess: the name */
 			static float enterDelay = 1.0f;
 
-			ai->ClearLook((AI_LOOK)3);
+			ai->ClearLook(AIL_TASK);
 			next = 10;
 			m_shout_time.m_min = 0.5f;
 			m_shout_time.m_range = 0.5f;
-			m_time = enterDelay * ((f32)(s32)m_index / (f32)m_unk_5c);
+			m_time = enterDelay * ((f32)(s32)m_index / (f32)m_member_count);
 		}
 
 		seal->m_order_flag = 1; /* release: new (0x2ec3e0 (release)), also after a failed route */
@@ -2404,7 +2397,7 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		BreachSetValve(m_valve, 2);
 		m_time -= dT;
 
-		bool over = m_time <= 0.0f || !(m_count->m_value < m_unk_5c);
+		bool over = m_time <= 0.0f || !(m_count->m_value < m_member_count);
 
 		if (!over)
 		{

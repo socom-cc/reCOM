@@ -497,7 +497,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		AllStop(true);
 		ClearAiState(false);
 
-		if (!PopToAiState(STATE_RESTRAINED) && !PopToAiState(STATE_SURRENDER) && SetAiState(STATE_HOLD))
+		if (!PopToAiState(STATE_RESTRAINED) && !PopToAiState(STATE_SURRENDER) && SetAiState(STATE_HOLD, 0)) /* flags 0 (0x28d570 (release)) */
 		{
 			CAiState* state = GetAiState();
 			CAiSHold* hold = state->m_state == STATE_HOLD ? static_cast<CAiSHold *>(state) : NULL;
@@ -543,7 +543,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 			CPnt3D dir;
 			m_unit->GetMyLookDir(&dir, &m_master_head, seal);
 
-			if (SetLookDirW((AI_LOOK)3, &dir, false)) /* the release: 3 (0x28d770 (release)), was AIL_TASK 5 */
+			if (SetLookDirW(AIL_TASK, &dir, false)) /* the release: 3 (0x28d770 (release)), was AIL_TASK 5 */
 			{
 				ModifyLookFlags(1, 0);
 				SetLookTimer(10.0f);

@@ -226,7 +226,7 @@ Sorted by the owner file of the function (the map's owner column).
   GuardRestrainedDeath, Surrender, HitStomach01, HitShoulder, Hit01, and `AnimSet::m_restrained`:
   0x29d234 .. 0x29d894 (release)), CAiSSurrender::Tick (Surrender, SurrenderLoop: 0x2fda54
   (release)); `AnimSet::m_defuse` by CZSealBody::InStateProne / Crouch / Stand, SealAnim and two
-  new seal_body functions (0x28449c .. 0x2aff90 (release)).
+  new seal_body functions (0x28449c .. 0x2aff90 (release)). Done with zSeal (2026-12-10): seal_ai.cpp:OnStunDamage; seal_env.cpp:WeaponHitAnim; seal_airesponse.cpp:CAiSSurrender::Tick; seal_body.cpp (m_defuse).
 - **Data map**: 0x48e068 is m_defuse, 0x48e06c the new restrained set (see Doubts).
 
 ## Behaviour risks for stage 5

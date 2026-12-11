@@ -135,7 +135,6 @@ removed	0x44c600	@6468	wrong: text 'Empty Slot' absent from the release; OnListS
 0x48d570	0x47599c	PacketTypeAiOrders	settled (medium): 2 aligned uses	socom-release-data-check-k1	2026-11-27	-
 0x48d93c	0x475ce8	adren_incr2$2814	settled (medium): 2 aligned uses, next to init$2815	socom-release-data-check-k1	2026-11-27	-
 0x48d940	0x475cec	init$2815	settled (medium): 2 aligned uses, next to adren_incr2$2814	socom-release-data-check-k1	2026-11-27	-
-0x48df80	0x476150	init$2658	settled (medium): 2 aligned uses	socom-release-data-check-k1	2026-11-27	-
 0x48e354	0x476444	m_listenerIsValid__4CSnd	settled (medium): 4 aligned uses in 2 functions	socom-release-data-check-k1	2026-11-27	-
 0x48e5fc	0x476704	GlobalMapFilter__24@unnamed@zNetMedius_cpp@	settled (medium): 2 functions against 1 (p 0x32ea80 is one slot off for all three filters)	socom-release-data-check-k1	2026-11-27	-
 0x48e600	0x476708	GlobalPlayerFilter__24@unnamed@zNetMedius_cpp@	settled (medium): as GlobalMapFilter	socom-release-data-check-k1	2026-11-27	-
@@ -372,3 +371,27 @@ removed	0x475600	init$localstatic4$next__7CAiPathFv	wrong: guard of dummy$locals
 0x48e2e4	0x4763e8	rush_threshold$2899	same static: the only int static of CAiSRush::Tick, read at the route's end (0x2fae7c, 0x2faf44 / 0x2e5020); value 6 (was 4)	socom-release-stage4-check-k44	2026-12-10	-
 0x48e2e8	0x4763ec	init$2900	the guard of rush_threshold (0x2fac24 / 0x2e4fa0)	socom-release-stage4-check-k44	2026-12-10	-
 0x48ca04	0x474f50	underfire_return__2ai	one reader in each executable, CAiSShotAt::Tick (0x2ff4a4 / 0x2e8ec8); 0.75 in both	socom-release-stage4-check-k44	2026-12-10	-
+0x522050	0x509a30	ai_line_color__2ai	wrong (row 0x52204c): 24 bytes at 0x522050 (the sinit's loop 0x4851a8 builds two 12-byte PNT3D up to 0x522068; DrawLine / LineTo / Push / PopLineColor address 0x522050 and 0x52205c); 0x52204c is an unreferenced word after ai_line_pos; 0x52205c/0x522060/0x522064 are its second member	socom-release-stage4-check-k47	2026-12-10	-
+0x48cea8	0x475348	@1966	size 4: the float 1.0 in both; 0x48ceac (word 1, lw at 0x2f7448) is a new object of seal_aifollow.cpp (PointInWedgeXZ's answer)	socom-release-stage4-check-k47	2026-12-10	-
+0x48df88	0x476150	init$2658	the guard of AWARE_THRESHOLD 0x48df84 (2500, AI SensorPreTick 0x2c3020); replaces the 0x48df80 row of socom-release-data-check-k1 (0x48df80 guards the new 0x48df7c, 10000)	socom-release-stage4-check-k48	2026-12-10	-
+0x48cb34	0x475054	vis_rate_see	same constant: 1.0, CSealCtrl::SensorTick's only read (see = !(v < it)); inside vis_rate_max's row 0x48cb30, which becomes 4 bytes	socom-release-stage4-check-k48	2026-12-10	-
+0x48cb90	0x475080	@3117	PerturbAimVector's final clamp, low end 0.0	socom-release-stage4-check-k48	2026-12-10	-
+0x48cb94	0x475084	@3118	PerturbAimVector's final clamp, high end 1.0	socom-release-stage4-check-k48	2026-12-10	-
+0x48df38	0x476108	init$localstatic6$ComputeThreat__FP10CZSealBodyR7CTarget	the guard of threatRangeFactor (ComputeThreat)	socom-release-stage4-check-k48	2026-12-10	-
+0x48df68	0x476130	init$localstatic16$ComputeThreat__FP10CZSealBodyR7CTarget	the guard of threatVerticalThreshold 0x48df64	socom-release-stage4-check-k48	2026-12-10	-
+0x48df6c	0x476134	threatVerticalFactor$localstatic17$ComputeThreat__FP10CZSealBodyR7CTarget	same static, 0.5 in both	socom-release-stage4-check-k48	2026-12-10	-
+0x48df70	0x476138	init$localstatic18$ComputeThreat__FP10CZSealBodyR7CTarget	the guard of threatVerticalFactor	socom-release-stage4-check-k48	2026-12-10	-
+0x48dffc	0x4761bc	ff_min$2981	fog blend low end: lwc1 x (1 - fog) in both; value 1.1 (was 0.5)	socom-release-stage4-check-k48	2026-12-10	-
+0x48e000	0x4761c0	init$2982	the guard of ff_min; 1 byte	socom-release-stage4-check-k48	2026-12-10	-
+0x48e004	0x4761c4	ff_max$2984	fog blend high end (x fog); value 0.9 (was 1.0)	socom-release-stage4-check-k48	2026-12-10	-
+0x48e008	0x4761c8	init$2985	the guard of ff_max	socom-release-stage4-check-k48	2026-12-10	-
+0x521600	0x509000	_colorEntNoBlock	same colour (0,0,127) at __sinit's first store	socom-release-stage4-check-k48	2026-12-10	-
+0x521610	0x509010	_colorPlayerNoSee	same colour (127,127,0), the second store	socom-release-stage4-check-k48	2026-12-10	-
+0x48ca10	0x474f54	throttleEps	same constant: the throttle step's _close_enough tolerance (PreTick's inline step 0x267a84 / UpdateThrottle 0x270614 (release)), 0x3c23d70a in both, between underfire_return and aiAccuracyAngle in both	socom-release-stage4-check-k51	2026-12-10	-
+0x48d9ec	0x475d54	aiActiveCount__11CSealCtrlAi	same counter: PreTick counts the awake AIs (0x2677f8 / 0x271758 (release)), cleared with the sleeping / snoozing counts (0x2b3e04 / 0x2c5284 (release))	socom-release-stage4-check-k51	2026-12-10	-
+0x48d9f8	0x475d60	diCount__11CSealCtrlAi	size 4: the next word 0x48d9fc is AcquireDatabaseHandles' new local 0.5 (guard 0x48da00)	socom-release-stage4-check-k51	2026-12-10	-
+0x48c9ec	0x474f44	underfire_hit_delta__2ai	same object: 2.0 in both, OnWeaponHit's only read (0x26a210; 0x274314 (release)); inside pathShortLimit's row 0x48c9e8, which becomes 4 bytes	socom-release-stage4-check-k50	2026-12-10	-
+0x48c9f0	0x474f48	underfire_thip_delta__2ai	same object: 2.0, OnWeaponEvent's only read (0x26a4a8; 0x274574 (release))	socom-release-stage4-check-k50	2026-12-10	-
+0x48c9f4	0x474f4c	underfire_threshold__2ai	same object: 1.5, Tick's under-fire compare, its only read (0x269284; 0x273314 (release))	socom-release-stage4-check-k50	2026-12-10	-
+0x48da24	0x475d98	navyseal_ignore$2780	same object (map: unsure): UpdateEventMask's SEAL mask, stored under init$2781 (0x48da28 / 0x475d9c) and read at the SEAL branch (0x26a688 / 0x26a72c; 0x274724 / 0x274748 (release)); its MakeMaskEx arguments changed (run-time value)	socom-release-stage4-check-k50	2026-12-10	-
+0x48da08	0x475d84	_dTI	size 4: PreTick's store (0x2712e0 (release)); 0x48da0c is UpdateEventMask's new start mask (sw 0x274630, lw 0x274730), guarded by 0x48da10	socom-release-stage4-check-k50	2026-12-10	-

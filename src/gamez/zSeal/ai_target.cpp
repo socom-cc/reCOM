@@ -50,6 +50,8 @@ static bool compare_target(const CTarget *a, const CTarget *b)
 	return a->m_ent == b->m_ent;
 }
 
+/* release 0x485360: new; this unit's static initialiser (compiler-made: it builds MultiplayerMsgStrings below) */
+/* release 0x522170: new; the destructor record of MultiplayerMsgStrings below, registered by this unit's static initialiser 0x485360 (release) (0x485390 (release)) */
 /* release 0x522180: new; this unit's copy of the header's `static CSTable MultiplayerMsgStrings`
  * (28 bytes, .bss), built by the unit's static initialiser 0x485360 (release)
  * (`__sinit_seal_unknown.cpp`, name: the user's decision, row 625: CSTable(0, 0x400), its

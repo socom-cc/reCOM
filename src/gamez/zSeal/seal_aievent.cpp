@@ -165,11 +165,9 @@ void CSealCtrlAi::EventTick(float dT)
 	if (((zVid.frameNumber ^ (s64)(u32)body->m_id) & 1) == 0 && do_every_other)
 		return;
 
-	/* the release: the hearing factor times the skill scale 0x48ca08 (release), seal_ai.cpp's
-	 * file-local s_aiSkillScale (1.0 unless AcquireDatabaseHandles raised it): 1.0 stands in
-	 * here until seal_ai.cpp lets this file read it */
-	const f32 skillScale = 1.0f;
-	f32 hearing = skillScale * m_audiofactor.m_value;
+	/* the release: the hearing factor times the skill scale 0x48ca08 (release) (0x2f3188
+	 * (release)), seal_ai.cpp's s_aiSkillScale (AcquireDatabaseHandles sets it) */
+	f32 hearing = s_aiSkillScale * m_audiofactor.m_value;
 	const CPnt3D *pos = body->GetPosW();
 	bool handled = false;
 
@@ -213,9 +211,9 @@ void CSealCtrlAi::EventTick(float dT)
 		return;
 
 	if (m_event.m_duration != CAiEvent::NoExpire && m_event.m_duration <= 0.0f)
-		ClearLook((AI_LOOK)4); /* release: look 4 (AIL_EVENT 3 in the prototype) */
+		ClearLook(AIL_EVENT); /* release: look 4 (AIL_EVENT 3 in the prototype) */
 	else
-		SetLookPosW((AI_LOOK)4, &m_event.m_pos);
+		SetLookPosW(AIL_EVENT, &m_event.m_pos);
 }
 
 /* @socom-skeleton stub CanHearAttenuatedExplosionEvent__FP7CAiCellP7CAiCellff */

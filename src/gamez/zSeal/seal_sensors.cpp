@@ -159,7 +159,7 @@ static float vis_rate_min = -0.15000000596046448f;
 static float vis_rate_max = 1.14999998f /* 0x3f933333 */;
 
 /* @socom-skeleton stub vis_rate_see */
-/* release: removed; vis_rate_see 0x475054 is believed mispaired: the release reads the same 1.0 at 0x48cb34, inside vis_rate_max's deviating row 0x48cb30 (SensorTick 0x2c1ee4 (release)); kept */
+/* release 0x48cb34: deviating; settled pair of 0x475054: the same 1.0, read by SensorTick (0x2c1ee4 (release)); the row's size is unconfirmed (the callout table 0x48cb38 follows) */
 static float vis_rate_see = 1.0f;
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
@@ -198,11 +198,11 @@ static int _colorViewDir[3];
 static int _colorEntVisible[3];
 
 /* @socom-skeleton stub _colorEntNoBlock */
-/* release 0x521614: deviating; believed mispaired: the release's blue (0, 0, 127) stands at 0x521600 (new; its words 0x521604, 0x521608), and 0x521614 is the second word of the colour at 0x521610 (new) below (__sinit 0x484a60 .. (release)) */
+/* in the release at 0x521600 (settled pair, exact): the same blue (0, 0, 127) (__sinit 0x484a60 .. (release)) */
 static int _colorEntNoBlock[3];
 
 /* @socom-skeleton stub _colorPlayerNoSee */
-/* release 0x521624: deviating; believed mispaired: the release's (127, 127, 0) stands at 0x521610, and 0x521620 .. 0x521628 is a new white (1, 1, 1) (__sinit 0x484a78 .. 0x484aa0 (release)); the colours are unused (debug lines) */
+/* release 0x521610: deviating; settled pair: the same (127, 127, 0); the row also holds a new white (1, 1, 1) at 0x521620 .. 0x521628 and the new viewer statics 0x521630 .. 0x521640 (__sinit 0x484a78 .. 0x484aa0 (release)); the colours are unused (debug lines) */
 static int _colorPlayerNoSee[3];
 
 /* release 0x521638: new (and 0x52163c, the flag 0x521640; the pointer 0x521630 and the eye's first word 0x521634 lie inside _colorPlayerNoSee's row): the viewer, its eye and a flag
@@ -903,7 +903,7 @@ void CSealCtrlAi::SensorPreTick(float dT)
 	/* @socom-skeleton stub CQB_THRESHOLD$2654 */
 	static float CQB_THRESHOLD = 625.0f;
 	/* @socom-skeleton stub AWARE_THRESHOLD$2657 */
-	/* release 0x48df84: deviating; the same 2500, its guard at 0x48df88 (release), after the new 0x48df7c and its guard 0x48df80 */
+	/* in the release at 0x48df84 (exact): the same 2500, its guard at 0x48df88 (release) (settled pair of init$2658), after the new 0x48df7c and its guard 0x48df80 */
 	static float AWARE_THRESHOLD = 2500.0f;
 	/* @socom-skeleton stub pickupSearchRadius$2692 */
 	static float pickupSearchRadius = 200.0f;
@@ -946,11 +946,11 @@ void CSealCtrlAi::SensorPreTick(float dT)
 		bool enemy = (e->m_team & me->m_team) == 0;
 		f32 distSq = t->m_distSq;
 
-		/* the nearest enemy's range (m_no_target_range: guess, the name of H2's member) */
+		/* the nearest enemy's range (m_nearest_enemy_range: guess, the name of H2's member) */
 		if (enemy && distSq < nearestSq)
 		{
 			nearestSq = distSq;
-			m_no_target_range = t->GetRange();
+			m_nearest_enemy_range = t->GetRange();
 		}
 
 		if (valid && !listed)
@@ -1297,8 +1297,8 @@ void CSealCtrlAi::OnSetTargetVisible(CTarget &target, bool visible, zdb::DiInter
 	/* @socom-skeleton stub surprisedRange$2792 */
 	/* release: removed; surprisedRange 0x47615c and its guard init$2793 0x476160: the release's startle range is the constant 22500 (150 squared) */
 	/* port: ComputeThreat(CZSealBody *, CTarget &)'s local statics (see CSealCtrl::SensorTick) */
-	/* release 0x48df3c: new (guard 0x48df40; the vertical factor 0x48df6c, guard 0x48df70 (release)); ComputeThreat's base threat 0.1 for an enemy seal (guess: the names); the weapon and facing factors 0.3 (were 0.35), the buddy bonus -1 (was -1.5) */
-	/* release: removed; init$localstatic6 0x476108, init$localstatic16 0x476130, threatVerticalFactor$localstatic17 0x476134, init$localstatic18 0x476138: ComputeThreat's guards and vertical factor moved (threatRangeFactor's guard is 0x48df38 (release), inside that deviating row 0x48df34; threatVerticalThreshold 0x48df64 the same) */
+	/* release 0x48df3c: new (guard 0x48df40 (release)); ComputeThreat's base threat 0.1 for an enemy seal (guess: the names); the weapon and facing factors 0.3 (were 0.35), the buddy bonus -1 (was -1.5) */
+	/* moved in the release (settled pairs): init$localstatic6 0x476108 -> 0x48df38, init$localstatic16 0x476130 -> 0x48df68, threatVerticalFactor$localstatic17 0x476134 -> 0x48df6c (0.5 in both), init$localstatic18 0x476138 -> 0x48df70: ComputeThreat's guards and vertical factor */
 	static float threatRangeThreshold = 1000000.0f;
 	static float threatRangeFactor = 1e-6f; /* 0x358637bd */
 	static float threatBase = 0.100000002f /* 0x3dcccccd */;
@@ -1740,7 +1740,7 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 	static float MoveSqThresh = 800.0f; /* ELF: set on the first use (guard init$2903) */
 	/* @socom-skeleton stub HighHeight$2905 */
 	static float HighHeight = 0.150000006f /* 0x3e19999a */; /* ELF: set on the first use (guard init$2906) */
-	/* release 0x48cb38: new; the calls without a listener, by rand() % 5 (-1 none): bytes ff ff 3f 40 41 (release). guess: the name */
+	/* new in the release at 0x48cb38 (inside the map's vis_rate_see row 0x48cb34): the calls without a listener, by rand() % 5 (-1 none): bytes ff ff 3f 40 41 (release). guess: the name */
 	static const s8 s_calloutSounds[5] = { -1, -1, 63, 64, 65 };
 
 	if (ent == NULL)
@@ -1966,9 +1966,11 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 	/* @socom-skeleton stub crouch_factor$2967 */
 	static float crouch_factor = 1.5f;
 	/* @socom-skeleton stub ff_min$2981 */
-	/* release: removed; ff_min 0x4761bc (0.5): the fog blend's low end is the new static 0x48dffc (1.1, below) */
+	/* in the release at 0x48dffc (settled pair, guard 0x48e000 (release)): the fog blend's low end, 1.1 (was 0.5) */
+	static float ff_min = 1.10000003f /* 0x3f8ccccd */;
 	/* @socom-skeleton stub ff_max$2984 */
-	/* release: removed; ff_max 0x4761c4 (1.0) and its guard init$2985 0x4761c8: the fog blend's high end is the new static 0x48e004 (0.9, below) */
+	/* in the release at 0x48e004 (settled pair, guard 0x48e008 (release)): the fog blend's high end, 0.9 (was 1.0) */
+	static float ff_max = 0.899999977f /* 0x3f666666 */;
 	/* port: w_func(CZSealBody *)'s local statics (0x47618c, 0x476194) */
 	static float wf_min = 1.0f;
 	static float wf_max = 0.5f;
@@ -2006,10 +2008,9 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 
 		if (seal->m_team & 2)
 		{
-			/* the release calls CSealCtrlAi::AiStateIs(STATE_GOTO, 1) 0x275ed0 (seal_ai.cpp's
-			 * new row, not written yet), inline here: the top state is a GOTO with option bit 0 */
-			CAiState* top = ai->GetAiState();
-			movingAlly = (top != NULL ? top->m_state : 0) == STATE_GOTO && (ai->GetAiState()->m_option_flags & 1) != 0;
+			/* the release calls CSealCtrlAi::AiStateIs(STATE_GOTO, 1) 0x275ed0 (release): the
+			 * top state is a GOTO with option bit 0 */
+			movingAlly = ai->AiStateIs(STATE_GOTO, 1);
 
 			if (!movingAlly)
 				movingAlly = ai->AiStateIs(STATE_FOLLOW);
@@ -2053,14 +2054,8 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 	}
 
 	k *= (1.0f - w) + 2.0f * w;
-	/* release 0x48dffc: new (guard 0x48e000 (release), the map's init$2982 row); 1.1, the fog
-	 * blend's low end (was ff_min 0.5). guess: the name */
-	static float fogNear = 1.10000003f /* 0x3f8ccccd */;
-	/* release 0x48e004: new (guard 0x48e008 (release)); 0.9, the fog blend's high end (was
-	 * ff_max 1.0). guess: the name */
-	static float fogFar = 0.899999977f /* 0x3f666666 */;
 	f32 fog = zoom * cam->GetFogVisibility(target->m_ent != NULL ? target->m_ent->GetPosW() : NULL, me->GetPosW());
-	seenRange *= fogNear * (1.0f - fog) + fogFar * fog;
+	seenRange *= ff_min * (1.0f - fog) + ff_max * fog;
 
 	if (!target->m_visible)
 	{

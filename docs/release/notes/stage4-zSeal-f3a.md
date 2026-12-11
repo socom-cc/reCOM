@@ -5,7 +5,7 @@ release address (25 deviating, 1 new, 5 exact rows), the removed `CSealCtrlAi::D
 (fence and removed mark checked, no definition or declaration left) and the data rows these
 functions own or use. Worker `socom-release-stage4-w51`, 2026-12-10.
 
-Second agent:
+Second agent: `socom-release-stage4-check-k50`, 2026-12-10: no mismatch in any of the 26 rows; every function read in full beside the release (none covered by script only), compares traced to their loads in both executables, delay-slot arguments, look values, float words against a compile of the unit; one declared port deviation kept (PostTick's NULL test on the follow master before CSealStats::Rescue); five data pairs settled: matches the release.
 
 Method: w45's helpers copied to `build/release/stage4-w51` (`dr.py` folded diffs, `ls.py`,
 `mydata.py` with this range, `elf.py`, `flt3.py`, `cc.sh`, `full.sh`). Every changed function
@@ -69,7 +69,7 @@ Deviating:
 - OnDeath 0x2738f0: node +0x5e bit 6 set; death type 7 clears the body's event type; type 3
   and the default line post a voice event (PostSoundEvent 15 / 50, inline in the release);
   SetAiAware(0, 3); DeleteHostageAnchor untested (0x273b54). SetTeammateSoundValve(this, 0)
-  at 0x273950 is NOT written (F3b's function): a comment waits there.
+  at 0x273950 is NOT written (F3b's function): a comment waits there. Done with zSeal (2026-12-10): seal_ai.cpp:OnDeath.
 - OnSetHealth 0x273c00: the hurt line 58, PlayAiSound's event 0 (the source already had it,
   unmarked): marked.
 - OnStunDamage 0x273c60: navy seals (static 0x48da3c false, guard 0x48da40) and stunned AIs
@@ -93,7 +93,7 @@ Deviating:
   Create(9) 0x274c98 (handles 2, 3), Create(4) 0x274efc untested; RESTRAINED flags 0
   (0x274e68); SetAiAware(2, NULL), m_miss_count 0 (SEALs); discipline no longer seeded;
   target_delay / skill, stealth x skill, SEAL training 1; SetTeammateSoundValve(this, 1) at
-  0x274ca4 waits for F3b. The constructor's m_lookaround etc. are F3b's.
+  0x274ca4 waits for F3b. The constructor's m_lookaround etc. are F3b's. Done with zSeal (2026-12-10): seal_ai.cpp:InitAiBrain / CSealCtrlAi().
 
 New: CSealCtrl::SetGoalPos(tolerance, type, cell) 0x271020 (row 114, the user's decision).
 
@@ -128,9 +128,9 @@ zseal.h: the SetGoalPos overload, `extern s_aiSkillScaleInv`, `extern s_avoidTim
 
 - Stand-ins to replace: seal_aievent.cpp:171 (`skillScale = 1.0f` -> s_aiSkillScale);
   seal_aistate.cpp:1918 (`inv_skill = 1.0f` -> s_aiSkillScaleInv); seal_aistate.cpp:1123
-  (`avoidTime = 25.0f`) and seal_ai.cpp:8841 (UpdateSeal's 25.0f, F1's) -> s_avoidTime.
+  (`avoidTime = 25.0f`) and seal_ai.cpp:8841 (UpdateSeal's 25.0f, F1's) -> s_avoidTime. Done with zSeal (2026-12-10): seal_aievent.cpp, seal_aistate.cpp, seal_ai.cpp.
 - SetGoalPos(tolerance, type, cell) inlined at seal_airesponse.cpp:1786, :1854 and
-  seal_aistate.cpp:1204: can call it now.
+  seal_aistate.cpp:1204: can call it now. Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSPathRecover::Tick; seal_aistate.cpp:CAiSAvoid::Tick (SetGoalPos).
 - Not this range, seen on the way: throttleEps 0x474f54 (removed in the map) is the new
   0x48ca10 (0.01, read by UpdateThrottle 0x2704c0, F2's): believed mispaired, unmarked.
 - SetAiState's flags argument (0x2ef2e0 passes a2 to CanPushAiState): seal_aistate.cpp.
@@ -138,7 +138,7 @@ zseal.h: the SetGoalPos overload, `extern s_aiSkillScaleInv`, `extern s_avoidTim
   snd_hutchins / snd_bailey / snd_dimone, else the one of m_handle 1 / 2 / 3; MakeCallbacks
   on a change); then OnDeath (0, at 0x273950) and InitAiBrain (1, at 0x274ca4) call it:
   comments wait there. AiStateIs(state, mask) 0x275ed0 is inlined in ComputeVisibility
-  (seal_sensors.cpp) until F3b writes it. AcquireDatabaseHandles writes 0x48ca08 / 0x48ca0c
+  (seal_sensors.cpp) until F3b writes it. AcquireDatabaseHandles writes 0x48ca08 / 0x48ca0c. Done with zSeal (2026-12-10): seal_ai.cpp:SetTeammateSoundValve, AiStateIs(state, mask).
   and reads "ai_difficulty" with a function-local 0.5 (0x48d9fc, guard 0x48da00); 0x48d9e8
   byte cleared there.
 - Lines of other notes this part finishes: stage4-zSeal.md:34; stage4-zSeal-b.md:145;
@@ -152,3 +152,15 @@ hear fewer events; hits of team-mates no longer add under-fire; OnStunDamage pus
 without an anim (CoughStagger must load); the team-mate sound valves stay untouched until
 F3b's function exists. The port tests a NULL follow master before Rescue in PostTick (the
 release does not).
+
+## The second agent's corrections to this note (k50, 2026-12-10)
+
+- The range has 6 exact rows, not 5: ResetToInitialState, OnRecycleEntity, ContainsPoint, CanScan,
+  AnimIsPlaying, OnMissionStart.
+- The two SetTeammateSoundValve calls (OnDeath 0, InitAiBrain 1) no longer wait: part F3b wrote them.
+- 0x48da0c (UpdateEventMask's start mask, -2) is no map row of its own: it lies inside `_dTI`'s row,
+  now settled at 4 bytes. `navyseal_ignore$2780` (0x48da24 / 0x475d98) is the same object in both
+  (settled); so are `underfire_hit_delta` 0x48c9ec, `underfire_thip_delta` 0x48c9f0 and
+  `underfire_threshold` 0x48c9f4 (their marks are plain comments or `deviating` now).
+- Float comparison: the release-only words 2.0 / 1.5 / 0.005 are data loads (0x48c9ec, 0x48c9f0,
+  0x48c9f4, DecayTick's epsilon), and 300, 999999 and 3.0 are words GCC drops or folds.

@@ -48,7 +48,7 @@ CSnd (zSound): m_type is at +0x24 (was +0x20), m_headsetstreamname +0x30 (was +0
 | 0x30a480, 0x309c90, 0x309b20 | | DeQueue, Remove, StopSound | offsets only | source unchanged |
 | 0x353110 | 0x3369e0 | `recoGrabMemory` | line tags 273 (were 271) | the same |
 | 0x3534c0 | 0x336d90 | `recoInit` | recoShouldInit = (ftsGetHeadset() != NULL), i.e. always | the same (see risks) |
-| 0x33a870 | 0x31fcf0 | `CameraZoom::Tick` | with the controller's menu state 5 the zoom only follows the camera | the same, written `stateFullScreenMapAnim` (zgame.h's 5; that the release's 5 still means it is unconfirmed, zSeal's to settle) |
+| 0x33a870 | 0x31fcf0 | `CameraZoom::Tick` | with the controller's menu state 5 the zoom only follows the camera | the same, written `stateFullScreenMapAnim` (zgame.h's 5; that the release's 5 still means it is unconfirmed, zSeal's to settle). Done with zSeal (2026-12-10): stage4-zSeal-e.md (menu state 5 unchanged in both executables; the comment in thezoom.cpp still says unconfirmed). |
 | 0x33a9b0 | 0x31fde0 | `OnGoal` | a goal of 2 handled as 1.5 | the same |
 | 0x33aad0 | 0x31fee0 | `HandleNewZoom` | night vision: SeeFarther(true, 200) (a guarded local static); no optics: the saved planes forgotten | the same |
 | 0x33b1c0 | 0x3205a0 | `AttachHud` | the saved planes forgotten too | the same |
@@ -61,7 +61,7 @@ CSnd (zSound): m_type is at +0x24 (was +0x20), m_headsetstreamname +0x30 (was +0
 | 0x176c50 | 0x177a20 | `Disable` | a bool: the close sound only when set (CHUD passes 0) | the same; `orders_close` takes it |
 | 0x176bc0 | 0x177990 | `~CSubMenu` (orders.h) | line tags 288 | the same |
 | 0x1790c0 | 0x179da0 | `SetupTuples` | in single player the column's reply entries follow as tuples (see "Reply table"); the surrender pair counts two subject numbers; team 32 needs the HUD owner to be the player | the same |
-| 0x175d80 | 0x176e60 | `HandleRecoCmd` | reply tuples answered, not ordered; the recognizer restarts only with the menu on | the same; the unit's response left out (owed by zSeal) |
+| 0x175d80 | 0x176e60 | `HandleRecoCmd` | reply tuples answered, not ordered; the recognizer restarts only with the menu on | the same; the unit's response left out (owed by zSeal). Done with zSeal (2026-12-10): orders.cpp:HandleRecoCmd (PlayUnitResponse(54)). |
 | 0x1748e0, 0x174b60, 0x176a20, 0x177310, 0x17b5c0 | | AllCollapse, RefreshDisplay, Load, constructor, HandleMoving | conversions inline | compiler only |
 | 0x173a10, 0x173d20, 0x176500, 0x176a60, 0x178100, 0x178be0, 0x17b550, 0x17b920 | | Tick, ScrollBack, LoadTextures, ClearText, SetupContextDisplay, SetupTeamDisplay, SetTrans, Draw | C2D's new slot (and conversions) | source unchanged |
 | 0x173770, 0x173880, 0x17b5b0 | | C2DBitmap / C2D::GetAssetLibs, C2DString::SetTrans | inline header members of zTwoD (0x173880's mark is zTwoD's, at its fence in ztwod.h) | without source |
@@ -146,7 +146,7 @@ sound; 35..46 the same orders without a team; 47..54 the deploy objects alone.
   the complete sound) and returns. No match falls through to the prototype's handling. The menu
   path restarts recognition only when nothing was taken and the menu is on (0x1764b0 (release)).
   The AI event's position reads +0x1c of the player (CEntity::GetPosW is inline in the release:
-  source unchanged).
+  source unchanged). Done with zSeal (2026-12-10): orders.cpp:HandleRecoCmd (the unit response PlayUnitResponse(54)).
 - ELF quirks kept: SetupTuple gives a tuple a subject number only in column 0, so in column 1 the
   comparison finds the entry whose number is 0 (or none); a chosen team missing from team_table
   reads team_table[-1] (the release has no test).
@@ -177,7 +177,7 @@ sound; 35..46 the same orders without a team; 47..54 the deploy objects alone.
   MENU_STATE 5 is still `stateFullScreenMapAnim` (CameraZoom::Tick uses the name);
   `CSealUnit::PlayUnitResponse` (0x2e5150 (release), new): HandleRecoCmd's reply calls it with
   CHARACTER_SOUND 54 (CHRSND_NO) on the unit it looks up (0x1760b8 (release)); the call is left out
-  until zSeal writes it (a comment at the place).
+  until zSeal writes it (a comment at the place). Done with zSeal (2026-12-10): seal.cpp:OnDeath (StopCurrent); orders.cpp:HandleRecoCmd (PlayUnitResponse(54)); menu state 5: stage4-zSeal-e.md.
 - **Apps/FTS/hud**: mark Disable's parameter. Done (Apps/FTS/hud part A, 2026-12-04: the
   declaration's comment in hud.h, CHUD::ReInit_Uninit's mark).
 
@@ -186,7 +186,7 @@ sound; 35..46 the same orders without a team; 47..54 the deploy objects alone.
 - A real USB headset is never found in the port (lgAudEnumerate stub): lines play on the TV as before,
   but every queued line runs FindDevice first.
 - After the player's death (StopCurrent, once zSeal calls it) only death-damage / +0x21 lines play
-  until the next Flush.
+  until the next Flush. Done with zSeal (2026-12-10): seal.cpp:OnDeath calls StopCurrent.
 - Voice recognition is now set up as in the release: recoInit requests it, the OrdersMenu
   constructor's recoInit2 sets recoInited and then fails at gsapi_Init (offline stub), and
   recoUnInit (the OrdersMenu destructor) now runs the release (stop, unload, close) and deletes
@@ -215,7 +215,7 @@ sound; 35..46 the same orders without a team; 47..54 the deploy objects alone.
   (recoGetWordID answers -1: no word counts), so no reply is ever recognised in the port. Where it runs, a reply
   answers instead of ordering (no IssueCommand), a deploy reply has no answer until zSeal's
   PlayUnitResponse is called, and in column 1 only the entry whose subject number is 0 can answer
-  (the ELF quirk below).
+  (the ELF quirk below). Done with zSeal (2026-12-10): orders.cpp:HandleRecoCmd calls PlayUnitResponse(54).
 
 ## reco.cpp: the set-up written (k17, G1)
 

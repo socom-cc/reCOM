@@ -75,7 +75,7 @@ not changed (as zCamera noted).
 | 0x22e540 | 0x22b220 | `CSaveLoad::CSaveLoad` | `m_zed_filename` +184 | source unchanged |
 | 0x233d70 | 0x2307a0 | `CAssetMgr::GetLoadedLibRef` | the stack CSaveLoad 16 bytes larger (frame 1376) | source unchanged |
 | 0x22d560 | 0x22a170 | `CSaveLoad::Load` | the new "WorldTextSpecs" fetch (16 bytes into a stack buffer, copied to +0xcc only when found) after the starlight scope colour; the free's tag 1852 (1838); the strdup keeps "zworld.h" 376 | as the release |
-| 0x22e630 | 0x22b310 | `CRenderMap::Update` | the box is new 0x2b1d10's (zSeal; guess `GetWorldBounds`): the bounds of the caster's first child's subtree, into a static box zeroed each call (0x4f1ad0 (release)); no boxAdjust; the centre is the box centre plus the caster's position (was through the whole caster matrix, ApplyMatrix); range 1.5 times the largest side (was 2); the corner transform inline VU0 code; an inline unit-initialised matrix with a never-set "pushed" flag that would pop CStack | the release's centre, range and static box; waiting for zSeal: the box (the caster's own box stands in) |
+| 0x22e630 | 0x22b310 | `CRenderMap::Update` | the box is new 0x2b1d10's (zSeal; guess `GetWorldBounds`): the bounds of the caster's first child's subtree, into a static box zeroed each call (0x4f1ad0 (release)); no boxAdjust; the centre is the box centre plus the caster's position (was through the whole caster matrix, ApplyMatrix); range 1.5 times the largest side (was 2); the corner transform inline VU0 code; an inline unit-initialised matrix with a never-set "pushed" flag that would pop CStack | the release's centre, range and static box; waiting for zSeal: the box (the caster's own box stands in). Done with zSeal (2026-12-10): node_shadow.cpp:CRenderMap::Update (GetWorldBounds). |
 | 0x22ef10 | 0x22bc30 | `CRenderMap::CRenderMap` | the least axis with `fabsf` in float (was `fabs` in double, `fptodp` / `dptofp`, `_dpflt`); the shadow vector at +1652 | `fabsf` |
 | 0x230cc0 | 0x22dc50 | `CWorld::RemoveDecals` | first `CMeshDecal::m_tempPool.RecycleTick()` and `CDecal::m_tempPool.RecycleTick()`, the children with id 0, then new 0x32bf00 (release) (zVisual; guess `CDecalPool::RemoveAll`) on `CDecal::m_tempPool` and `m_permPool` | as the release (done with zVisual, 2026-11-29) |
 | 0x231050 | 0x22e070 | `CWorld::DeleteTextureAssetCharacter(CAssetLib *, CNode *)` | the `CNodeVector::Remove` is gone: only the empty sets are taken out, their buffers given back and deleted; called every frame by CPipe::RenderWorld | Remove deleted |
@@ -136,7 +136,7 @@ Names brought to the user's decisions on 2026-12-04 (rows 72 to 74).
   defusal node. TickPickups (0x290a50..0x290b04 (release)) sets the defusal node to
   `m_last_reticule.m_node` when the dropped MP bomb's node lies within 10 of the hit point
   (x / z, `< 100`) and the hit point within 25 of the seal's `m_posW` (+28, `< 625`), else NULL.
-  Network only.
+  Network only. Done with zSeal (2026-12-10): seal_ctrl.cpp:TickMPBomb; seal_control.cpp:TickPickups (marked).
 - Waiting lines this work finishes: `src/gamez/zRender/zrndr_pipe.cpp` (the RenderWorld comment),
   `notes/stage4-zRender.md` and `notes/stage4-zParticle.md` ("Done with zNode" lines); and the
   comment at `CRipple::m_ripplefreepool` in `src/gamez/zTexture/ztex.h` (prototype / release).
@@ -151,13 +151,13 @@ Names brought to the user's decisions on 2026-12-04 (rows 72 to 74).
 - zSeal: the new `GetWorldBounds` (0x2b1d10 (release), seal_env.cpp) for CRenderMap::Update (waits
   here); the new concealment 0x2c0cc0 (release) calls `CWorld::GetLightLevel` twice; the marks of
   TickPickups (the defusal test) and TickMPBomb (the second timer step), written here without
-  marks (above).
+  marks (above). Done with zSeal (2026-12-10): node_shadow.cpp:CRenderMap::Update; seal_sensors.cpp:GetConcealment; seal_ctrl.cpp:TickMPBomb; seal_control.cpp:TickPickups.
 - Callers of the new CNodeEx slot +0x10 (`IsAlive`, guess): zSeal `CZKit::HandleFireWeapon`
   (0x2b79d0 (release), on the extension of `m_last_reticule.m_node`, seal +828) and
   `CZKit::TickExplosives` (0x2b9ff0 (release), on the extension of an intersect hit's node,
   +28 of the hit); Apps/FTS/hud `BitmapReticule::UpdateColor` (0x3ef408 (release), on the
   +828 node's extension). The UpdateColor call: done (apps/fts/hud part b, 2026-12-04); the two zSeal callers wait
-  for seal_kit.cpp's part.
+  for seal_kit.cpp's part. Done with zSeal (2026-12-10): seal_kit.cpp:HandleFireWeapon / TickExplosives (IsAlive).
 - zAnim (`zAnimObjectMotionTick`) and zFTS (`ftsGetAltitudeApprox`): call the new bool overloads
   of `CWorld::GetAltitude` / `GetIntersect` where the release does; zAnim: `CZAnimEx`'s override of
   the new CNodeEx slot (0x1c9770 (release)), and the five removed CNodeEx rows have no source.
@@ -181,7 +181,7 @@ at the base (`Read__Q23zdb5CNodeFRQ23zdb9CSaveLoadPQ23zdb5CNode`,
   empty sets are deleted every frame by RenderWorld (zRender already calls it).
 - CRenderMap: the shadow range is 1.5 times the box (was 2) and the centre ignores the caster's
   rotation, while the box is still the caster's own until zSeal's GetWorldBounds exists: shadows
-  of rotated or child-built casters may sit or scale differently from the release.
+  of rotated or child-built casters may sit or scale differently from the release. Done with zSeal (2026-12-10): node_shadow.cpp:CRenderMap::Update.
 - Decals: removal is per instance id now (0 from the world and DeleteChild); a deleted child loses
   its decals; the decal pools are emptied by RemoveAll (zVisual, 2026-11-29).
 - No CNodeEx hears moves any more (no override did anything with OnMove).

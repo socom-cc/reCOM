@@ -23,7 +23,7 @@ m_curr_aimpos / firepos / firept +64; CSealCtrl's fudge velocities +8; GetRootPa
 | release | finding | source now |
 |---|---|---|
 | 0x2560fc .. 0x256194 | Crouch2Prone: the shift is `(flags & 0x20 ? -8 : 8) / Top()->Representative()->TrueLoopTime()` (was -5 / 5) and is stored into the blend's m_dpos directly (the prototype turned it by the node's matrix) | so |
-| 0x256314, 0x256320 | IsFalling (0x287470 (release), new) replaces the inline fall test; IsLandingFromFall (0x2873e0 (release), new) is asked too | both written inline (the same two-anim tests), waiting comment |
+| 0x256314, 0x256320 | IsFalling (0x287470 (release), new) replaces the inline fall test; IsLandingFromFall (0x2873e0 (release), new) is asked too | both written inline (the same two-anim tests), waiting comment. Done with zSeal (2026-12-10): seal.cpp:ComputeNextPosition calls IsFalling / IsLandingFromFall. |
 | 0x256784 .. 0x2567f8 | the stay test: state 8 stays; with m_carry set only state 10, Stabbed or ReceiveRestraints stay (the still test skipped; the prototype: state 10 with m_carry, else the still test) | so |
 | 0x256814, 0x25684c | a body landing from a fall never stays (player and other bodies) | so |
 | 0x256878 | BuddyCarryBody playing: always moves (overrides the above, state 8 included) | so |
@@ -50,7 +50,7 @@ None.
 
 - `IsFalling` 0x287470 (release) and `IsLandingFromFall` 0x2873e0 (release) (seal_body.cpp, the
   user's names, rows 146 / 145): written inline with a waiting comment at 0x256314 (release); the
-  seal_body.cpp part replaces the two lines with the calls.
+  seal_body.cpp part replaces the two lines with the calls. Done with zSeal (2026-12-10): seal.cpp:ComputeNextPosition.
 
 ## Statics and data
 

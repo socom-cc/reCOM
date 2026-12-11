@@ -132,7 +132,7 @@ The others:
 | 0x337450 | 0x31ca20 | `AI_PARAMS::SetDefaults` | grenades 100..550 (was 150); heavy weapons 150..800, hard minimum; other categories 50..1000 (was: untouched) | so |
 | 0x3375b0 | 0x31cb50 | `AI_PARAMS::GetAccuracy` | a body (was `return 1.0`): 0 at range <= 0; below the minimum 0 (hard) or range / min; 1.0 to the maximum and below twice it; then 0 | so |
 | 0x3377d0 | 0x31ccd0 | `CZWeapon::Init` | the flyouts first; CZAR::Open's new argument (default) | so |
-| 0x337e70 | 0x31d360 | `CZMarkList::AddNewMark` | a blood mark only when the hit node is not a dead seal (new `CZSealBody::CanMarkNode`, 0x2a97a0) | CanMarkNode's body inline (`GetSeal`, `m_isAlive`) until zSeal has it |
+| 0x337e70 | 0x31d360 | `CZMarkList::AddNewMark` | a blood mark only when the hit node is not a dead seal (new `CZSealBody::CanMarkNode`, 0x2a97a0) | CanMarkNode's body inline (`GetSeal`, `m_isAlive`) until zSeal has it. Done with zSeal (2026-12-10): zwep_weapon.cpp:CZMarkList::AddNewMark. |
 | 0x338a20, 0x338b50 | 0x31df00, 0x31e020 | `GetWeaponVUIName`, `GetWeaponUIName` | 171 is HE ("H E Two", "HE II"; was the frag names); the new 175 frag ("Frag Two", "Frag II"); 152 "Satchel"; VUI 126 "H E" | so |
 | 0x338c80 | 0x31e140 | `GetWeaponName` | 253: "falling damage" | so |
 | 0x339660 | 0x31eaf0 | `IsLegalAmmo` | false for NULL | so |
@@ -178,7 +178,7 @@ loop became the per-tick hits. Its fence stays with the removed mark; the declar
   with a `release:` member comment) and the declarations of its nine new members, which this
   module defines (`zwep_projectilelist.cpp`). The three `new CZAmmoPickupInstance` sites
   (`seal_env.cpp` x2, `zfts/fts_mission.cpp`) compile unchanged and now run the constructor, as
-  the release.
+  the release. Done with zSeal (2026-12-10): zseal.h:CZAmmoPickupInstance.
 - `src/gamez/zEntity/pickup_main.cpp` (zEntity, checked: its waiting lines finished):
   CPickup::Destroy reads the anim through GetDropAnim before the delete and stops it after the
   node left its parent; CleanupAmmoPickup calls Compact and GetNumEntries (were written
@@ -206,7 +206,7 @@ loop became the per-tick hits. Its fence stays with the removed mark; the declar
   seal_body functions (0x285760, 0x285890) (all release). The NULL default compiles them all;
   only the timer sites change behaviour. The new
   `CZSealBody::CanMarkNode` (0x2a97a0 (release), the user's name, row 157): AddNewMark then calls
-  it instead of its inline body.
+  it instead of its inline body. Done with zSeal (2026-12-10): seal_kit.cpp (Recoil, WillFireWeapon, ClearTimer sites); seal_ai.cpp (grenade callbacks, CAiSDeploy::OnSignal); seal_env.cpp (ammo pickups, CanMarkNode); seal_airesponse.cpp:find_closest_ammo.
 - **gamez/zAnim**: zAnimFireWeaponTick calls SetAnimFired(true) in a network game (0x1b8f08
   (release)); the new zAnimRemoveSatchelsTick (0x1b8b50) calls CZWeapon::RemoveSatchels. Done (zAnim part B,
   2026-12-04).
@@ -229,7 +229,7 @@ loop became the per-tick hits. Its fence stays with the removed mark; the declar
 - HandleImpact walks a person's node to the top without a NULL test of the first parent, and
   calls IsGrenadeLauncherAmmo on an unchecked dynamic_cast (both as the release).
 - `m_nohit_time` has no writer found: if one exists elsewhere, hits are skipped while it runs.
-- ClearTimer's callers in zSeal still pass nothing (NULL): they clear any registered timer.
+- ClearTimer's callers in zSeal still pass nothing (NULL): they clear any registered timer. Done with zSeal (2026-12-10): seal_kit.cpp / seal_ai.cpp pass &m_lase_timer.
 - Tracers: every weapon but pistols, sniper rifles and the two silenced ones may fire them
   (was: every weapon from id 30 on, the sniper rifles included).
 - Placed C4 / claymores detonate when the node they were placed on goes inactive; attached

@@ -79,16 +79,16 @@ PostSetupItems, SetCurItemEnum, SetCurItemState): the source calls SetWeaponInfo
 | 0x2b6270 | 0x2a75a0 | SetCurAccuracy | the spread size is m_retsize (not x5) and no burst growth | so |
 | 0x2b7030, 0x2b7100 | 0x2a8370, 0x2a8440 | GetFiremodeName / Graphic | an empty slot gives NULL | so |
 | 0x2b75c0 | 0x2a8890 | UpdateCurItemReticule | GetStance(true) | so |
-| 0x2b7730 | 0x2a8a00 | HandleFireWeapon | see its mark: designator sounds, claymore not in water deeper than 0.32 x scale, C4 only on a live node extension, aim along m_aim_dir when GetAimDot <= 0.9, the player's launcher grenade lobbed by SolveLobAim; @6888 now "Max Claymores Placed (4)" | so; the throw's `!IsReadyToFire -> TriggerPowerReset` (0x2b7adc) waits: the source still tests IsThrowing(false) |
+| 0x2b7730 | 0x2a8a00 | HandleFireWeapon | see its mark: designator sounds, claymore not in water deeper than 0.32 x scale, C4 only on a live node extension, aim along m_aim_dir when GetAimDot <= 0.9, the player's launcher grenade lobbed by SolveLobAim; @6888 now "Max Claymores Placed (4)" | so; the throw's `!IsReadyToFire -> TriggerPowerReset` (0x2b7adc) waits: the source still tests IsThrowing(false). Done with zSeal (2026-12-10): seal_kit.cpp:HandleFireWeapon (IsReadyToFire). |
 | 0x2b81a0 | 0x2a90a0 | TickLaserDesignator | lock loop / miss sound instances; no PlayErrorSound; ClearTimer(&m_lase_timer) | so |
 | 0x2b8b10 | 0x2a97d0 | GetFireDelay | a launcher grenade mode takes the grenade's wait (not the multi launcher) | so |
 | 0x2b8c40 | 0x2a98a0 | WillFireWeapon | no printf; trigger up stops the miss sound; network: at most 6 live grenades / explosives (GetNumActiveExplosives) for a local seal | so |
 | 0x2b9140 | 0x2a9c20 | Tick | the empty-launcher cycle needs a launcher mode; fire mode 0 cycles to m_maxfiremode (1..3) | so |
-| 0x2b9720 | 0x2aa190 | PreTick | FirstTickSetup; m_requested_from_pickup | so; ChangeWeapon's third argument waits |
+| 0x2b9720 | 0x2aa190 | PreTick | FirstTickSetup; m_requested_from_pickup | so; ChangeWeapon's third argument waits. Done with zSeal (2026-12-10): seal_kit.cpp:PreTick (ChangeWeapon's third argument). |
 | 0x2b9820 | 0x2aa310 | Apply_LensEffects | Particle::SetLensTint | so |
 | 0x2b9cd0 | 0x2aa7a0 | TickExplosives | C4: probe 20, live node extension, turned to the normal, both node arguments; the others via GetPlacementPos with a height check, placed on the hit node; throw's least speed 0.05 (was 0.3); the trigger power read first (0x2ba200), before the inlined SetWeaponInfoChanged resets it (0x2ba260) | so (fixed after k36: the source had read it after the reset) |
 | 0x2ba9f0 | 0x2ab220 | TickReticule | GetStance(true); m_retmin floor; goal <= 0.25 x target max; growth by the dilate-upon-movement step | so |
-| 0x2bad60 | 0x2ab530 | Reload | the release's order: IsThrowing, IsReloading, IsClimbing (0x2a5000), state 9 (carrying), CanDoAction(body, 3) (0x2afad0), binoculars | so; IsClimbing and CanDoAction wait |
+| 0x2bad60 | 0x2ab530 | Reload | the release's order: IsThrowing, IsReloading, IsClimbing (0x2a5000), state 9 (carrying), CanDoAction(body, 3) (0x2afad0), binoculars | so; IsClimbing and CanDoAction wait. Done with zSeal (2026-12-10): seal_kit.cpp:Reload (IsClimbing, CanDoAction). |
 | 0x2bb1b0 | 0x2ab910 | Recoil | GetStance(true); kick count / end scale; the reticule grows by the fire dilation and the accuracy slope (SetCurAccuracy's former growth) | so |
 | 0x2bb820 | 0x2abed0 | GetCurAmmoCount | the launcher test on the wrapped slot | so |
 | 0x2bb940 | 0x2abf80 | GetAmmoCount | the item's own launcher test (the prototype's quirk gone) | so |
@@ -159,12 +159,12 @@ stage4-zNode.md:155, 157; stage4-zParticle.md:66, 125, 126; stage4-zWeapon.md:23
   RemotePickupItem, ClearSlot by PickupItem, RemotePickupItem and DropItem, GetSlot by
   RemotePickupItem and DropItem (not PickupItem); PickupItem / RemotePickupItem set
   m_requested_from_pickup; ChangeWeapon's third argument (PreTick passes bit 13 at 0x2b9770);
-  CZSealBody::Reload calls GrenadeLauncherFull (0x2a5af8).
+  CZSealBody::Reload calls GrenadeLauncherFull (0x2a5af8). Done with zSeal (2026-12-10): seal_env.cpp:CheckDIShoot, PickupItem, RemotePickupItem, DropItem, Reload.
 - No owner in the map: IsReadyToFire 0x297df0 (callers: HandleFireWeapon's throw, 0x2b7adc, and
   CSealCtrl::PreTick 0x291d98, seal_control.cpp); the kit Reload's IsClimbing 0x2a5000 and
-  CanDoAction 0x2afad0 where their parts place them.
-- seal_ai.cpp: CAiSDeploy::Tick calls GetLaseDelay twice (0x2657dc, 0x26580c).
-- seal_command.cpp: CSealCtrlAi::OnCommand calls GetLaseDelay (0x28d210).
+  CanDoAction 0x2afad0 where their parts place them. Done with zSeal (2026-12-10): seal_env.cpp:IsReadyToFire / IsClimbing / CanDoAction.
+- seal_ai.cpp: CAiSDeploy::Tick calls GetLaseDelay twice (0x2657dc, 0x26580c). Done with zSeal (2026-12-10): seal_ai.cpp:CAiSDeploy::Tick.
+- seal_command.cpp: CSealCtrlAi::OnCommand calls GetLaseDelay (0x28d210). Done with zSeal (2026-12-10): seal_command.cpp:OnCommand.
 
 ## Behaviour risks for stage 5
 

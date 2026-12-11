@@ -50,7 +50,7 @@ CLensFlareSaturate, CLetterBox, CZPlayerMapItem, the map items.
 | 0x3d6fe0 | 0x3b7820 | CHUD::DoRangeText | m_posW inline (zEntity), sqrt.s | source unchanged |
 | 0x3d7170, 0x3d74a0 | 0x3b79d0, 0x3b7ce0 | SetupAmmoCount, SetupFiremode | return at once while zoomed (CZKit::IsZoomed); the texts 40 right of the box (a guarded static 40, 0x48e900; was 60) | as the release |
 | 0x3d7f30, 0x3d81a0 | 0x3b86a0, 0x3b8a50 | ZoomIn, ZoomOut | the clock no longer switched; with night vision ZoomIn only hides the weapon box (no green); the zoom text through the new UpdateZoomText | as the release |
-| 0x3d87b0, 0x3d8560 | 0x3b90f0, 0x3b8ed0 | On, Off | the clock's background with the clock; Off keeps the clock in a network game; Off clears the camera seal's auto-aim flag (kit +2 bit 0: the store waits for zSeal) | as the release, the store a comment |
+| 0x3d87b0, 0x3d8560 | 0x3b90f0, 0x3b8ed0 | On, Off | the clock's background with the clock; Off keeps the clock in a network game; Off clears the camera seal's auto-aim flag (kit +2 bit 0: the store waits for zSeal) | as the release, the store a comment. Done with zSeal (2026-12-10): hud_main.cpp:CHUD::Off. |
 | 0x3d8bb0 | 0x3b94e0 | CHUD::Tick | the death texts rewritten (multiplayer cause line, "KILLED BY" over the killer's name in capitals, centred); the orders menu hides the death texts and team-mate names; weapon menus only for the player's own seal; the queues' SetColor ×3; a changed weapon recolours the box; the clock in UpdateClockText; the fading texts' alpha from m_hud_textcolor.w | as the release (the two port helpers `hud_death_message`, `hud_piggyback_home` hold the doubled inline code) |
 | 0x3d9df0 | 0x3ba040 | PauseGame | statePauseTestMenu instead of CZPauseTest::m_on | as the release |
 | 0x3d9e50 | 0x3ba0b0 | CHUD::Init | the text colour from the world's WorldTextSpecs; the clock offline at 540,180 via m_pos; the clock's background; hudTurnOffScorePopup; no SetXSpacing; the help popups' reset (0x4211b0) | as the release |
@@ -78,11 +78,11 @@ CLensFlareSaturate, CLetterBox, CZPlayerMapItem, the map items.
 | 0x3ea660, 0x3e78a0, 0x3e7ab0 | | LineTo, Draw, Clip | 500 lines | as the release |
 | 0x3eab90, 0x3ea8d0 | 0x3ca850, 0x3c7210 | CZLineMap ctor, dtor | g_pLineMap set / cleared (0x48e9b0; nothing reads it) | as the release |
 | 0x3ec5e0 | 0x3cc220 | InitHUD_Compass | type 8 ABLE ("ret_able.tif"), BRAVO 9, nav 10..33; icon UVs -0.01..1.02 | as the release |
-| 0x3eb4c0 | 0x3cb160 | MapCompass::Tick | 34 types; ABLE / BRAVO never hidden by distance; an anchor with `m_enabled` clear is switched off and skipped like a NULL one (0x3eb6e8); a far nav point (10..33) is not skipped after its icon and arrow go off: the placement's far branch turns its arrow on and sets `m_show_arrow` (0x3eb96c..0x3eb97c); an anchor's own colour first (CCompassAnchor's new 0x252a10, zSeal: waits) | as the release, that call a comment |
+| 0x3eb4c0 | 0x3cb160 | MapCompass::Tick | 34 types; ABLE / BRAVO never hidden by distance; an anchor with `m_enabled` clear is switched off and skipped like a NULL one (0x3eb6e8); a far nav point (10..33) is not skipped after its icon and arrow go off: the placement's far branch turns its arrow on and sets `m_show_arrow` (0x3eb96c..0x3eb97c); an anchor's own colour first (CCompassAnchor's new 0x252a10, zSeal: waits) | as the release, that call a comment. Done with zSeal (2026-12-10): hud_mapcompass.cpp:MapCompass::Tick. |
 | 0x3fa6c0 | 0x3db9c0 | SetViewCone | the cone 400 long; the hostage blip (7) 20 x 20 (half side 0.5 x 20, was 8), the others 8 x 8 as before (half side 4, 0x3fa9ec); only the player's blip shown | as the release |
 | 0x4051b0 | 0x403830 | PlayCamera | no orders-menu test; CZAnim::Refresh(false) first; m_currentcam once running; the title at y 35 | as the release |
 | 0x405890 | 0x403f20 | CZHudMissionCams::HudTick | SELECT / CROSS on release; CAppCamera::UpdateRegions each tick (zCamera) | as the release |
-| 0x405680 | 0x403d10 | CleanupCamera | CSealCtrl::ClearPadButtons (row 149, zSeal: waits) instead of the pad's Flush | the prototype's Flush kept meanwhile, the call a comment |
+| 0x405680 | 0x403d10 | CleanupCamera | CSealCtrl::ClearPadButtons (row 149, zSeal: waits) instead of the pad's Flush | the prototype's Flush kept meanwhile, the call a comment. Done with zSeal (2026-12-10): hud_missioncams.cpp:CleanupCamera. |
 | 0x3dd480 | 0x3bd3c0 | CLetterBox::Draw | each bar drawn only while on | as the release |
 
 Source unchanged (members moved, slots, m_posW, cvt.w.s): Add2D, SwitchToCompassMap /
@@ -156,7 +156,7 @@ None (part B's classes CZPauseTest and CTeamNames in hud.h: see "for part B").
   0x3ebaec (release)). The three wait as comments at their places. CCompassAnchor grows in the
   release: 0x252a10 reads +0x18 (the current colour index), +0x1c (the last index) and +0x28 (an
   array of 12-byte colours); CCompass::CreateAnchor 0x2527d0 (release) is where to check its size.
-  The waiting colour call depends on that layout.
+  The waiting colour call depends on that layout. Done with zSeal (2026-12-10): hud_main.cpp:CHUD::Off; hud_missioncams.cpp:CleanupCamera; hud_mapcompass.cpp:MapCompass::Tick.
 - **Apps/FTS/hud part B**: see below.
 
 ### For part B
@@ -178,7 +178,7 @@ None (part B's classes CZPauseTest and CTeamNames in hud.h: see "for part B").
 - The death texts and the clock's new background are drawn at the release's positions; the
   multiplayer ghost / cause line is untested.
 - Until zSeal: the auto-aim flag is not cleared by CHUD::Off, the anchors' own colours are not
-  used, and CleanupCamera flushes the caller's pad instead of the player's buttons.
+  used, and CleanupCamera flushes the caller's pad instead of the player's buttons. Done with zSeal (2026-12-10): hud_main.cpp:CHUD::Off; hud_mapcompass.cpp:MapCompass::Tick; hud_missioncams.cpp:CleanupCamera.
 
 ## Corrected on the way
 

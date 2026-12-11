@@ -234,7 +234,7 @@ public:
 	/* port: provisional Load(_zrdr *) removed; the ELF one is Load(const CRdrFile &) (skeleton region) */
 
 	f32 m_gravity = 98.1f;
-	f32 m_DamageToNewtons = 235.0f;
+	f32 m_DamageToNewtons = 120.0f; /* 0x42f00000: the static initialiser's word in both executables (release 0x4840b0, prototype 0x46ca00; was a guessed 235; dynamics.rdr may overwrite it) */
 	f32 m_jumpFactor = 1.0f;
 	f32 m_landFallRate = 0.0f;
 	f32 m_landHardFallRate = 90.0f;
@@ -250,19 +250,22 @@ public:
 	f32 m_accelXMax = 5.0f;
 	f32 m_accelZMin = 2.0f;
 	f32 m_accelZMax = 5.0f;
-	f32 m_initAimPitch = -0.159f;
-	f32 m_maxAimPitch = 1.483f;
-	f32 m_minAimPitch = -1.483f;
-	f32 m_maxAimYaw = 1.483f;
-	f32 m_proneMaxAimPitch = 0.349f;
-	f32 m_proneMinAimPitch = -0.349f;
-	f32 m_proneMaxAimYaw = 0.785f;
-	f32 m_proneZoomDeltaYaw = 0.349f;
-	f32 m_maxLookPitch = 1.55f;
-	f32 m_minLookPitch = -1.55f;
-	f32 m_maxLookYaw = 1.55f;
-	f32 m_maxEyelookPitch = 0.139f;
-	f32 m_minEyelookPitch = -0.139f;
+	/* the thirteen defaults below: the words of the static initialiser of seal_dyn.cpp, the same in both
+	 * executables (release 0x4840b0, prototype 0x46ca00); each member's word read from the initialiser's store
+	 * at its offset (+0x54 .. +0x84; second agent k52) */
+	f32 m_initAimPitch = -0.159994334f /* 0xbe23d58e */;
+	f32 m_maxAimPitch = 1.48352981f /* 0x3fbde44e, 85 degrees */;
+	f32 m_minAimPitch = -1.48352981f /* 0xbfbde44e */;
+	f32 m_maxAimYaw = 1.48352981f /* 0x3fbde44e, 85 degrees */;
+	f32 m_proneMaxAimPitch = 0.349065841f /* 0x3eb2b8c2, 20 degrees */;
+	f32 m_proneMinAimPitch = -0.349065841f /* 0xbeb2b8c2 */;
+	f32 m_proneMaxAimYaw = 0.785398186f /* 0x3f490fdb, 45 degrees */;
+	f32 m_proneZoomDeltaYaw = 0.349065841f /* 0x3eb2b8c2, 20 degrees */;
+	f32 m_maxLookPitch = 1.55334306f /* 0x3fc6d3f2, 89 degrees */;
+	f32 m_minLookPitch = -1.55334306f /* 0xbfc6d3f2 */;
+	f32 m_maxLookYaw = 1.55334306f /* 0x3fc6d3f2, 89 degrees */;
+	f32 m_maxEyelookPitch = 0.13962634f /* 0x3e0efa35, 8 degrees */;
+	f32 m_minEyelookPitch = -0.244346102f /* 0xbe7a35dd, -14 degrees (the literal rounded up: the port compiler truncates) */;
 	f32 m_maxEyelookYaw;
 	f32 m_maxBlinkRate;
 	f32 m_maxBlinkAngle;

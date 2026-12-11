@@ -505,6 +505,39 @@ def test_an_inline_definition_outside_the_module_is_not_accepted(tmp_path, capsy
                         "src/gamez/zOther/zother.h:4 (only an inline definition in a header of the module is accepted)"]
 
 
+def test_an_inlined_function_called_by_code_after_its_fence_is_accepted(tmp_path, capsys):
+    # new code placed after the removed function's fence calls the inline body: no definition
+    mark = "/* release: removed; inlined into Compare */\n"
+    source = INLINED.replace(mark + "\n/* @socom-skeleton body MakeCallbacks",
+                             mark + "\nstatic void Helper()\n{\n\tcmd.Peek();\n}\n\n/* @socom-skeleton body MakeCallbacks")
+    assert source != INLINED
+    code, result = check(tmp_path, capsys, source=source, base_source=INLINED,
+                         files={"src/gamez/zValve/zvalve.h": IN_CLASS, **CALLERS})
+    assert (code, result["findings"]) == (0, [])
+    findings = findings_of(tmp_path / "b", capsys, source=source.replace("inlined into Compare */\n\nstatic", "gone */\n\nstatic"),
+                           base_source=INLINED, files=CALLERS)
+    assert "Peek__14VALVE_CMD_DATAFv: removed, but a definition follows its fence (src/gamez/zValve/a.cpp:14)" in findings
+
+
+def test_an_inlined_function_whose_fence_is_in_another_modules_header_is_accepted(tmp_path, capsys):
+    # a function of another module's class: the prototype emitted its out-of-line copy in this
+    # module's unit, its fence and inline body stand in the class's own header
+    fence = "/* @socom-skeleton stub Peek__14VALVE_CMD_DATAFv */\n/* release: removed; inlined into Compare */\n"
+    source = INLINED.replace(fence + "\n", "")
+    assert source != INLINED
+    other = ("class VALVE_CMD_DATA;\n" + fence.replace(" stub ", " body ")
+             + "inline int VALVE_CMD_DATA::Peek()\n{\n\treturn 0;\n}\n")
+    root, base = make_tree(tmp_path, source=source, base_source=source,
+                           files={"src/gamez/zOther/zother.h": other, **CALLERS})
+    (base / "src/gamez/zOther").mkdir(parents=True)
+    (base / "src/gamez/zOther/zother.h").write_text(other, encoding="utf-8")
+    code = srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base-dir", str(base)])
+    result = json.loads(capsys.readouterr().out)["modules"]["gamez/zValve"]
+    assert (code, result["findings"]) == (0, [])
+    assert ("Peek__14VALVE_CMD_DATAFv: removed as a function, inlined: defined inline at src/gamez/zOther/zother.h:4"
+            in result["notes"])
+
+
 def test_an_inline_definition_without_the_word_stays_a_finding(tmp_path, capsys):
     findings = findings_of(tmp_path, capsys, files={"src/gamez/zValve/zvalve.h": IN_CLASS, **CALLERS})
     assert sorted(findings) == sorted([

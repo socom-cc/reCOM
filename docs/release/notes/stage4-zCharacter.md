@@ -106,7 +106,7 @@ The other data rows pair exact.
   - `seal_airesponse.cpp:383` CAiSReload 61 -> 62 (0x2fea90)
   - `seal_airesponse.cpp:1266` CAiSEvent 63 -> 64 (0x2fc474)
   - `seal_airesponse.cpp:1484` CAiSFlee 65 -> 66 (0x2fbea4)
-  - `seal_airesponse.cpp:1845` CAiSRush 64 -> 65 (0x2fac14)
+  - `seal_airesponse.cpp:1845` CAiSRush 64 -> 65 (0x2fac14). Done with zSeal (2026-12-10): seal_ai.cpp, seal_control.cpp, seal_airesponse.cpp (the ten literals).
 
   Every other sound literal in `src/` is 56 or lower.
 
@@ -117,7 +117,7 @@ The other data rows pair exact.
   (0x2fea90 (release)) makes a virtual call where the prototype called PlayAt; CAiSEvent adds
   calls with 63 (0x2fc584 (release)) and 66 (0x2fc600 (release));
   CSealCtrlAi::OnStunDamage calls GetSound (0x273efc, 0x273fa8 (release)) where it looked the
-  sounds up by name.
+  sounds up by name. Done with zSeal (2026-12-10): seal_ai.cpp:OnDeath / OnStunDamage (GetSound); seal_airesponse.cpp:CAiSReload / CAiSEvent (PlayAiSound 63, 66).
 - **gamez/zFTS**: CMission::Close calls `CCharacterType::ResetAll()` after CleanupTemporary
   (0x1f9aa0 (release)).
 - **gamez/zSound**: CSnd's layout (`m_type` at +0x24, `m_soundmode` at +0x23, the class 72 bytes,
@@ -132,7 +132,7 @@ Nothing was run in an emulator.
 
 - The zSeal sound numbers now follow the release's table (above); the reader files name the
   sounds, so the loaded handles are right. The calls the release adds (CAiSEvent's 63 and 66)
-  and PlayAiSound's second argument are still missing.
+  and PlayAiSound's second argument are still missing. Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSEvent (63, 66); PlayAiSound's second argument (zseal.h).
 - Until zSound writes CSndGroup's override of the new virtual, a group sound marked type 3 gets
   it on the group itself while its members keep type 2; in the release the members get 3.
 - AcquireSoundHandles now marks the teammate-down and player-down sounds type 3 too; the fallback

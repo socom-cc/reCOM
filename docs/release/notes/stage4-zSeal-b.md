@@ -135,15 +135,15 @@ stage4-zFTS.md:133, 239, 576 (DMENetInit); stage4-zWeapon.md:205, 206.
   a1 = 0; AbortWeaponChange 0x2a3230 (FlingBody's call is written now); WeaponHitAnim (counter +0x1170,
   AnimSet::m_restrained, calls IsFalling 0x29cfb4); IsFalling / IsLandingFromFall / IsJumping /
   IsLanding / IsBlendInStack / RestoreAnimSet callers: CanFire, IsReloading, PostCheckDIDown,
-  OnWeaponHit, the new 0x2a5800, 0x2abe70, 0x2afad0; BuddyPickupRefpoint now unused.
+  OnWeaponHit, the new 0x2a5800, 0x2abe70, 0x2afad0; BuddyPickupRefpoint now unused. Done with zSeal (2026-12-10): seal_env.cpp (AlignForPickup, HomingStep, AbortWeaponChange, WeaponHitAnim, the callers).
 - seal_control.cpp: CSealCtrl::PreTick calls CanProneAimNow (0x291910, 0x291a68);
   SampleActionAvailable calls IsJumping / IsLanding; the ctor's +0x172 bits, among them the
-  clear of bit 17 (m_ai_no_wallstop) at 0x294068 .. 0x294074 (release), mask -3.
+  clear of bit 17 (m_ai_no_wallstop) at 0x294068 .. 0x294074 (release), mask -3. Done with zSeal (2026-12-10): seal_control.cpp:PreTick / SampleActionAvailable / CSealCtrl().
 - data: 0x48ca88 is its own new 4-byte object (CheckRestoreAnimSet), today counted inside @2544's
   map row; the new objects 0x469920 / 0x469930 / 0x469940 (12-byte reference points), 0x4699f0
   "rifle", 0x48ca8c / 0x48ca90.
 - seal_ai.cpp: InitAiBrain sets, GetDefaultRouteType clears m_ai_no_wallstop; CanPushAiState's
-  second argument (RestrainBuddy passes 0).
+  second argument (RestrainBuddy passes 0). Done with zSeal (2026-12-10): seal_ai.cpp:InitAiBrain / GetDefaultRouteType; seal_aistate.cpp:CanPushAiState.
 
 ## Behaviour risks for stage 5
 

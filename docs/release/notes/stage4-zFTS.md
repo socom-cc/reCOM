@@ -130,13 +130,13 @@ comments only.
 | 0x1f8580 | 0x1f6200 | OnMissionComplete | single player: no fade task (only m_DelayEndMission cleared; CCoreState::Tick fades and calls EndMission); network abort: _OnMissionComplete after the switch; the master no longer sends the game object | the same |
 | 0x1f8900 | 0x1f6610 | TickObjectives | without an available picked objective the anchors are dropped every second (and m_prev_selected_objcam cleared) and made again by the search; a picked objective that is available, or closed and not for the compass, skips the search | the same |
 | 0x1f8eb0 | 0x1f6b40 | CMission::Tick | the win / loss timer runs only while the player's controller is outside menu states 2-5 (0x1f9210's test inline); the game timer valve cleared by the session master only (0x1f900c (release)); after the firefight: single player CPickup::TickPickups(player pos, dT), network CPickup::CleanupMPBomb (with the same unread arguments) | the same |
-| 0x1f92a0 | 0x1f6dd0 | _OnMissionComplete | the anim sets stopped first; CSnd::m_listenerIsValid cleared; network: CZSealBody::ResetGear (0x279bc0) on the player, then the projectiles cleared, pickups closed, CZProjectileList::FreezeAll; ZAnim.FreeNetworkPacketBuffer after the entities | the same; ResetGear waits for zSeal |
+| 0x1f92a0 | 0x1f6dd0 | _OnMissionComplete | the anim sets stopped first; CSnd::m_listenerIsValid cleared; network: CZSealBody::ResetGear (0x279bc0) on the player, then the projectiles cleared, pickups closed, CZProjectileList::FreezeAll; ZAnim.FreeNetworkPacketBuffer after the entities | the same; ResetGear waits for zSeal. Done with zSeal (2026-12-10): fts_mission.cpp:_OnMissionComplete. |
 | 0x1f94c0 | 0x1f6fc0 | CMission::Read | InitAiParams inline; the five new parameters; respawn time >= 10 s; recycle_time / recycle_range copied from respawn_time / respawn_range (no longer read) | the same |
 | 0x1f9780 | 0x1f7180 | CMission::Close | CPickup::Close early; ZAnim.FreeNetworkPacketBuffer; CSndInstance::CleanupInstances; CCharacterType::ResetAll after RemoveAll; at the end CleanupTemporary, CZProjectileList::Dump, theUIVarManager.CollectGarbage | the same |
 | 0x1f9d70 | 0x1f7730 | ZAnimLoad | no SaveNodeStates | the same |
 | 0x1f9fa0 | 0x1f79a0 | ReOpen_Load | AI database handles before LoadVehicles; LoadHeartbeatSounds; the ladders' user counts cleared; each queue emptied (Clear_Messages) before its scroll; single player m_winlosstimer = -1 | the same |
 | 0x1fa2a0 | 0x1f7c10 | ReOpen_Unload2 | m_timer reset here; then ClearFreeList(true), ftsDeleteHeadset, CSndInstance::PostTick(0, NULL) | the same |
-| 0x1fa310 | 0x1f7c60 | ReOpen_Unload1 | ClearFreeList(true); no m_timer reset; StopHeartbeat and CZWeapon::Close after Uninit_ReInitDatabaseHandles; zSeal's FreeAltitudeBatch (0x2b1750) after CSealUnit::UnInit | the same; FreeAltitudeBatch waits for zSeal |
+| 0x1fa310 | 0x1f7c60 | ReOpen_Unload1 | ClearFreeList(true); no m_timer reset; StopHeartbeat and CZWeapon::Close after Uninit_ReInitDatabaseHandles; zSeal's FreeAltitudeBatch (0x2b1750) after CSealUnit::UnInit | the same; FreeAltitudeBatch waits for zSeal. Done with zSeal (2026-12-10): fts_mission.cpp:ReOpen_Unload1. |
 | 0x1fa610 | 0x1f7f50 | CMission::Open | no AI argument (`Open(const char *)`), m_load_ai not stored; AI database handles before LoadVehicles (a1 unset there); LoadHeartbeatSounds after InitDatabaseHandles | the same; LoadVehicles(m_load_ai) |
 | 0x1fadc0 | 0x1f8700 | FilterNavPointString | the types 10..33 (were 9..32) | the same |
 | 0x1fb4f0 | 0x1f8e30 | CMission::Init | HUDRegisterCommands (new) for the HUD commands; the block Init allocates and frees itself around the archives' opening is 0x75e000 (`_malloc` 0x1fb62c, line 1259; `_free` 0x1fb68c, line 1272; was 0x619000, 1149 / 1162); no CSnd::UIOpen; mpconfig.rdr kept in +0x5c0; 264-byte CZNetGame | the same |
@@ -242,7 +242,7 @@ vector insert no longer calls it).
   `GetMenuState() == state` meanwhile). The ladder code: ImpactFront (0x2ae6dc) and CanTraverse
   (0x2afa00) call `GetLadderByNode` with the parent flag 1 and use `m_users`; ImpactFront keeps
   `m_index` in the seal's halfword +0xf8a, which 0x297d50 (release) passes to GetLadderByIndex to
-  decrement `m_users`.
+  decrement `m_users`. Done with zSeal (2026-12-10): fts_mission.cpp (ResetGear, FreeAltitudeBatch, MenuStateIs); seal_env.cpp:ImpactFront / CanTraverse / ReleaseLadder.
 - **Apps/FTS/hud**: `hudStartDefuseTimer(float, bool)` 0x3f1780 (release) stores the time in
   g_fDefuseTime and, unless `CZWeapon::m_timer_pCurval` already points at it, passes the flag as
   `CZWeapon::RegisterTimer`'s third argument (0x337430) and then creates the defusing valve;
@@ -443,8 +443,8 @@ RemoteGameUpdateCallback 0x2092c0 (release).
 | 0x206480 | 0x203de0 | zDoClientLeavesCallback | the new master: ForceStatusReport, PermitAllVoice, RefreshTeamValves in states 3..5 | the same |
 | 0x206d30, 0x207d80 | | UnloadRemoteGuyList, RemoteSealUpdateCallback | the vector walked by value and cleared | the same (by index) |
 | 0x206de0 | 0x204740 | UpdateLocalSeal | the release layout; killer index and killer weapon clamped; GetMPStats(true) for the game stats | the same |
-| 0x2074d0 | 0x204e10 | IncrementalUpdateRemoteSeal | per-field update counters; the killer weapon field; AnnounceKill after both killer fields; GameStats from GameStats | the same; AnnounceKill waits for zSeal |
-| 0x207f90 | 0x205760 | RemoteSealCreationCallback | waiting records by value; a vehicle seal named after its entry's name; teleport to the goal after the team valves; the team block passed to CreateRemoteSeal | the same; the sixth argument (zSeal's parameter, unsigned char) stays the unit |
+| 0x2074d0 | 0x204e10 | IncrementalUpdateRemoteSeal | per-field update counters; the killer weapon field; AnnounceKill after both killer fields; GameStats from GameStats | the same; AnnounceKill waits for zSeal. Done with zSeal (2026-12-10): fts_net_seal.cpp:IncrementalUpdateRemoteSeal. |
+| 0x207f90 | 0x205760 | RemoteSealCreationCallback | waiting records by value; a vehicle seal named after its entry's name; teleport to the goal after the team valves; the team block passed to CreateRemoteSeal | the same; the sixth argument (zSeal's parameter, unsigned char) stays the unit. Done with zSeal (2026-12-10): fts_net_seal.cpp:RemoteSealCreationCallback passes TeamBlock. |
 | 0x208180 | 0x205930 | zNetRegisterSeal | the layout and schedules above | the same |
 | 0x208dc0 | 0x205e70 | UpdateLocalGame | version 106 / 2106; the flag word; the new bytes | the same |
 | 0x2092c0 | 0x206320 | RemoteGameUpdateCallback | per-field counters; no saved limit; version 106 / 2106; game over; the AI team valves; a new round out of game over goes to RecoverFromNetError(754) | the same |
@@ -454,7 +454,7 @@ RemoteGameUpdateCallback 0x2092c0 (release).
 | 0x20a070, 0x20a890 | | InitBomb, CreateLocalBomb | the new state takes the current, the current becomes unknown | the same |
 | 0x20a2c0 | 0x2070f0 | ChangeBombState | placed without a holder: a pickup; detonated: CSealStats::Bomb (waits), the node set inactive; bomb_owner kept in states 3-5 without a seal | the same |
 | 0x20a700 | 0x2074c0 | UpdateLocalBomb | no saved limit (part A's compile edit, now marked) | the same |
-| 0x20a970 | 0x207730 | RemoteBombDeletionCallback | tail call of CZSealBody::DeleteMPBombPickup | the call waits for zSeal |
+| 0x20a970 | 0x207730 | RemoteBombDeletionCallback | tail call of CZSealBody::DeleteMPBombPickup | the call waits for zSeal. Done with zSeal (2026-12-10): fts_net_bomb.cpp:RemoteBombDeletionCallback. |
 | 0x20b560 | 0x207d70 | CheckStateSwitch | mp_team_unbalance kept; loading starts only while it is 0; game over taken by a player out of the menus | the same |
 | 0x20c120 | 0x208970 | UpdatePersonaLists | only in the menus; ready marks "\xa7 %s" / "\xaa %s"; no stdout | the same |
 | 0x20c760, 0x20ca90 | | CreateLocalPersona, RemotePersonaCreationCallback | the join collision; vote bytes cleared; a full update, the lists and the local persona at the end | the same |
@@ -578,7 +578,7 @@ declarations deleted from `zfts.h`.
   call is a comment until declared; CreateRemoteSeal's sixth parameter is the team block (tests
   team & 0x10020000); SetDebug is removed; CAiSAction / CAiSRush::Tick read
   `CNodeAction::m_done_count`, CSealCtrlAi::AllowCommand calls `IsReady`; the seal's
-  m_voted_against / m_local_voted_against / m_vote_tally are unused by zFTS now.
+  m_voted_against / m_local_voted_against / m_vote_tally are unused by zFTS now. Done with zSeal (2026-12-10): seal_control.cpp:PreTick; fts_net_seal.cpp; fts_remote.cpp; fts_net_bomb.cpp; seal_ai.cpp:CAiSAction::Tick; seal_command.cpp:AllowCommand (CAiSRush::Tick's 0x2faf90 reads the state's own +0x2e, not the done count).
 - **gamez/zAnim**: CZAnim's two new members +0x1c / +0x20 (end callback and its data);
   ExecuteAction's stores of OnActionDone wait for them (done by zAnim part A, 2026-12-04:
   `stage4-zAnim.md`); `UIHaveBeenBannedFromGame` (above); the

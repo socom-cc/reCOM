@@ -71,7 +71,7 @@ Names brought to the user's decisions on 2026-12-04 (row 38).
 - **gamez/zSeal** (`seal_cfg.cpp`): the release has exactly two callers of `CBody::BodyAddAnim`,
   both with the new fifth argument: `CZSealBody::AnimSetup` 0x28a330 (release) passes the
   common's `m_archive_index` (`lh 14`, 0x28a478 (release)); `CZSealBody::ReadMotionRdr` 0x28a610
-  (release) passes -1 (`li t0,-1` at 0x28a874 (release); `seal_cfg.cpp` line 345).
+  (release) passes -1 (`li t0,-1` at 0x28a874 (release); `seal_cfg.cpp` line 345). Done with zSeal (2026-12-10): seal_cfg.cpp:AnimSetup / ReadMotionRdr.
 - **gamez/zBody** (`body.cpp`, `CBody::BodyAddAnim` 0x1e40c0 (release)): the fifth argument (t0):
   `< 0` -> `Load(name, false)`, else `Load(index)`; the rest in `stage4-zSoftImage.md`.
 

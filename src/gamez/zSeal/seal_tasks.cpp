@@ -1124,7 +1124,7 @@ void CTGoto::Begin(_zanim_cmd_hdr* header)
 	ai->m_speed = speed < 0.0f ? 0.0f : (speed > 1.0f ? 1.0f : speed); /* _saturate<f> 0..1 */
 	ai->SetAiMode(AIM_PATH);
 	ai->SetStance((SEAL_STANCE)0);
-	ai->ClearLook((AI_LOOK)3); /* the release (0x2ce0c4 (release)): the task look cleared (AI_LOOK 3) */
+	ai->ClearLook(AIL_TASK); /* the release (0x2ce0c4 (release)): the task look cleared (AI_LOOK 3) */
 	task->m_armed = 0;
 }
 
@@ -1599,7 +1599,7 @@ bool CTLookAt::Tick(_zanim_cmd_hdr* header, f32* dT)
 	switch (task->m_mode)
 	{
 	case 1:
-		set = ctrl->SetLookPosW((AI_LOOK)3, &task->m_pos); /* the release: 3 (was AIL_TASK 5) */
+		set = ctrl->SetLookPosW(AIL_TASK, &task->m_pos); /* the release: 3 (was AIL_TASK 5) */
 		break;
 
 	case 2:
@@ -1627,13 +1627,13 @@ bool CTLookAt::Tick(_zanim_cmd_hdr* header, f32* dT)
 		}
 
 		if (entity != NULL)
-			set = ctrl->SetLookPosW((AI_LOOK)3, entity->GetPosW()); /* the release: 3 */
+			set = ctrl->SetLookPosW(AIL_TASK, entity->GetPosW()); /* the release: 3 */
 
 		break;
 	}
 
 	case 4:
-		set = ctrl->SetLookDirW((AI_LOOK)3, (CAiMap::DIR)task->m_dir); /* the release: 3 */
+		set = ctrl->SetLookDirW(AIL_TASK, (CAiMap::DIR)task->m_dir); /* the release: 3 */
 		break;
 
 	default:
