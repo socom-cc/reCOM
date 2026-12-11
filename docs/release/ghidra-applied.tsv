@@ -21077,7 +21077,7 @@ release_address	applied	value	source_pair	date	state
 0x2735a0	prototype	undefined __stdcall CAiState::CanScan(CAiState * this) [storage this=a0_lo:4] [derived from the mangled symbol]	0x269420 CanScan__8CAiStateCFv (exact)	2026-11-27	saved 2026-11-27
 0x2735b0	name	CSealCtrl::Dump	0x2694f0 Dump__9CSealCtrlFv (deviating)	2026-11-26	saved 2026-11-26
 0x2735b0	label	Dump__9CSealCtrlFv	0x2694f0 Dump__9CSealCtrlFv (deviating)	2026-11-26	saved 2026-11-26
-0x2735b0	plate	Release map: deviating pair with prototype 0x2694f0 Dump__9CSealCtrlFv (evidence settled; flags -). // Owner src/gamez/zSeal/seal_ai.cpp; settled: docs/release/notes/stage4-zSeal-f1.md.	0x2694f0 Dump__9CSealCtrlFv (deviating)	2026-12-11	saved 2026-12-11
+0x2735b0	plate	Release map: deviating pair with prototype 0x2694f0 Dump__9CSealCtrlFv (evidence settled; flags -). // Owner src/gamez/zSeal/seal_ai.cpp; settled: docs/release/notes/stage4-zSeal-f1.md; signature carried from the prototype as a starting point (the pair is not exact).	0x2694f0 Dump__9CSealCtrlFv (deviating)	2026-12-11	saved 2026-12-11
 0x2735b0	prototype	undefined __stdcall CSealCtrl::Dump(CSealCtrl * this) [storage this=a0_lo:4]	0x2694f0 Dump__9CSealCtrlFv (deviating)	2026-11-26	saved 2026-11-26
 0x273670	name	CSealCtrlAi::PlayAnim	0x2695d0 PlayAnim__11CSealCtrlAiF8AnimType10SEAL_STATE (deviating)	2026-11-26	saved 2026-11-26
 0x273670	label	PlayAnim__11CSealCtrlAiF8AnimType10SEAL_STATE	0x2695d0 PlayAnim__11CSealCtrlAiF8AnimType10SEAL_STATE (deviating)	2026-11-26	saved 2026-11-26
@@ -47365,7 +47365,7 @@ release_address	applied	value	source_pair	date	state
 0x40fa10	plate	Release map: exact pair with prototype 0x40d0f0 rt_msg_client_display_comm_state (evidence exact-position; flags identical-copy,owner-settled). // Owner -.	0x40d0f0 rt_msg_client_display_comm_state (exact)	2026-12-11	saved 2026-12-11
 0x40fa3c	reference	to 0x586c08 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in rt_msg_client_display_comm_state)	2026-11-28	saved 2026-11-28
 0x40fa88	name	rt_msg_client_udp_clear_target	0x40d168 rt_msg_client_udp_clear_target (deviating)	2026-11-27	saved 2026-11-27
-0x40fa88	plate	Release map: deviating pair with prototype 0x40d168 rt_msg_client_udp_clear_target (evidence call; flags call-and-slot,owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40d168 rt_msg_client_udp_clear_target (deviating)	2026-12-11	saved 2026-12-11
+0x40fa88	plate	Release map: deviating pair with prototype 0x40d168 rt_msg_client_udp_clear_target (evidence call; flags call-and-slot,owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x40d168 rt_msg_client_udp_clear_target (deviating)	2026-12-11	saved 2026-12-11
 0x40fa88	prototype	undefined __stdcall rt_msg_client_udp_clear_target(char * address, ushort port) [storage address=a0_lo:4, port=a1_lo:2]	0x40d168 rt_msg_client_udp_clear_target (deviating)	2026-11-27	saved 2026-11-27
 0x40fa90	create	0x40fa90-0x40fa97	new	2026-11-27	saved 2026-11-27
 0x40fa90	name	rt_msg_client_udp_resolve_public_address	approved-names row 492	2026-12-03	saved 2026-12-03
@@ -47405,7 +47405,7 @@ release_address	applied	value	source_pair	date	state
 0x4104d0	name	rt_msg_client_iget_connection_ip	0x40e288 rt_msg_client_iget_connection_ip (exact)	2026-11-26	saved 2026-11-26
 0x4104d0	plate	Release map: exact pair with prototype 0x40e288 rt_msg_client_iget_connection_ip (evidence exact; flags owner-settled). // Owner -.	0x40e288 rt_msg_client_iget_connection_ip (exact)	2026-12-11	saved 2026-12-11
 0x410548	name	rt_msg_client_ireceive_broadcasts	0x40e300 rt_msg_client_ireceive_broadcasts (deviating)	2026-11-27	saved 2026-11-27
-0x410548	plate	Release map: deviating pair with prototype 0x40e300 rt_msg_client_ireceive_broadcasts (evidence call; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40e300 rt_msg_client_ireceive_broadcasts (deviating)	2026-12-11	saved 2026-12-11
+0x410548	plate	Release map: deviating pair with prototype 0x40e300 rt_msg_client_ireceive_broadcasts (evidence call; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x40e300 rt_msg_client_ireceive_broadcasts (deviating)	2026-12-11	saved 2026-12-11
 0x410548	prototype	undefined __stdcall rt_msg_client_ireceive_broadcasts(ushort connection_index, uchar param_2) [storage connection_index=a0_lo:2, param_2=a1_lo:1]	0x40e300 rt_msg_client_ireceive_broadcasts (deviating)	2026-11-27	saved 2026-11-27
 0x4105e8	name	rt_msg_client_iget_metrics	0x40e3d8 rt_msg_client_iget_metrics (deviating)	2026-11-27	saved 2026-11-27
 0x4105e8	plate	Release map: deviating pair with prototype 0x40e3d8 rt_msg_client_iget_metrics (evidence call; flags call-and-slot,owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x40e3d8 rt_msg_client_iget_metrics (deviating)	2026-12-11	saved 2026-12-11
@@ -47577,7 +47577,7 @@ release_address	applied	value	source_pair	date	state
 0x416554	name	endianTest	0x41816c endianTest (exact)	2026-11-26	saved 2026-11-26
 0x416554	plate	Release map: exact pair with prototype 0x41816c endianTest (evidence exact; flags owner-settled). // Owner -.	0x41816c endianTest (exact)	2026-12-11	saved 2026-12-11
 0x4165a8	name	NetInitializeClients	0x4181c0 NetInitializeClients (deviating)	2026-11-27	saved 2026-11-27
-0x4165a8	plate	Release map: deviating pair with prototype 0x4181c0 NetInitializeClients (evidence call-deviating; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x4181c0 NetInitializeClients (deviating)	2026-12-11	saved 2026-12-11
+0x4165a8	plate	Release map: deviating pair with prototype 0x4181c0 NetInitializeClients (evidence call-deviating; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x4181c0 NetInitializeClients (deviating)	2026-12-11	saved 2026-12-11
 0x4165a8	prototype	void __stdcall NetInitializeClients(void)	0x4181c0 NetInitializeClients (deviating)	2026-11-27	saved 2026-11-27
 0x4165b4	reference	to 0x5a0900 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in NetInitializeClients)	2026-11-28	saved 2026-11-28
 0x4165d0	reference	to 0x586c20 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in NetInitializeClients)	2026-11-28	saved 2026-11-28
@@ -47692,7 +47692,7 @@ release_address	applied	value	source_pair	date	state
 0x417828	plate	Release map: exact pair with prototype 0x418ff8 NetResetTime (evidence call; flags owner-settled). // Owner -.	0x418ff8 NetResetTime (exact)	2026-12-11	saved 2026-12-11
 0x417830	reference	to 0x5a1d18 WRITE operand 1 ANALYSIS (pair-store)	derived from the code (pair-store in NetResetTime)	2026-11-28	saved 2026-11-28
 0x417838	name	DMEmalloc	0x419008 DMEmalloc (deviating)	2026-11-27	saved 2026-11-27
-0x417838	plate	Release map: deviating pair with prototype 0x419008 DMEmalloc (evidence exact; flags call-conflict,callee-changed,owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x419008 DMEmalloc (deviating)	2026-12-11	saved 2026-12-11
+0x417838	plate	Release map: deviating pair with prototype 0x419008 DMEmalloc (evidence exact; flags call-conflict,callee-changed,owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x419008 DMEmalloc (deviating)	2026-12-11	saved 2026-12-11
 0x417838	prototype	void * __stdcall DMEmalloc(uint size) [storage size=a0_lo:4]	0x419008 DMEmalloc (deviating)	2026-11-27	saved 2026-11-27
 0x417878	name	DmeFree	0x419048 DmeFree (exact)	2026-11-26	saved 2026-11-26
 0x417878	plate	Release map: exact pair with prototype 0x419048 DmeFree (evidence exact; flags owner-settled). // Owner -.	0x419048 DmeFree (exact)	2026-12-11	saved 2026-12-11
@@ -47817,7 +47817,7 @@ release_address	applied	value	source_pair	date	state
 0x418c10	plate	Release map: exact pair with prototype 0x41a3f0 LocalObjectName2Index (evidence exact; flags owner-settled). // Owner -.	0x41a3f0 LocalObjectName2Index (exact)	2026-12-11	saved 2026-12-11
 0x418c60	reference	to 0x5bd680 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in LocalObjectName2Index)	2026-11-28	saved 2026-11-28
 0x418cf8	name	FindFreeLocalObject	0x41a4d8 FindFreeLocalObject (deviating)	2026-11-27	saved 2026-11-27
-0x418cf8	plate	Release map: deviating pair with prototype 0x41a4d8 FindFreeLocalObject (evidence call-deviating; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x41a4d8 FindFreeLocalObject (deviating)	2026-12-11	saved 2026-12-11
+0x418cf8	plate	Release map: deviating pair with prototype 0x41a4d8 FindFreeLocalObject (evidence call-deviating; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x41a4d8 FindFreeLocalObject (deviating)	2026-12-11	saved 2026-12-11
 0x418cf8	prototype	int __stdcall FindFreeLocalObject(void)	0x41a4d8 FindFreeLocalObject (deviating)	2026-11-27	saved 2026-11-27
 0x418d38	reference	to 0x5bd680 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in FindFreeLocalObject)	2026-11-28	saved 2026-11-28
 0x418d80	name	ParseMessageList	0x41a558 ParseMessageList (exact)	2026-11-26	saved 2026-11-26
@@ -48112,7 +48112,7 @@ release_address	applied	value	source_pair	date	state
 0x41ce9c	reference	to 0x588e70 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in NetUpdate)	2026-11-28	saved 2026-11-28
 0x41cec8	reference	to 0x5a0900 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in NetUpdate)	2026-11-28	saved 2026-11-28
 0x41cf80	name	NetDisconnect	0x41e6d0 NetDisconnect (deviating)	2026-11-27	saved 2026-11-27
-0x41cf80	plate	Release map: deviating pair with prototype 0x41e6d0 NetDisconnect (evidence call; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x41e6d0 NetDisconnect (deviating)	2026-12-11	saved 2026-12-11
+0x41cf80	plate	Release map: deviating pair with prototype 0x41e6d0 NetDisconnect (evidence call; flags owner-settled). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x41e6d0 NetDisconnect (deviating)	2026-12-11	saved 2026-12-11
 0x41cf80	prototype	undefined __stdcall NetDisconnect(int connection_index) [storage connection_index=a0_lo:4]	0x41e6d0 NetDisconnect (deviating)	2026-11-27	saved 2026-11-27
 0x41cff8	reference	to 0x5a1908 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in NetDisconnect)	2026-11-28	saved 2026-11-28
 0x41d000	reference	to 0x5d6ce0 READ operand 1 ANALYSIS (pair-load)	derived from the code (pair-load in NetDisconnect)	2026-11-28	saved 2026-11-28
