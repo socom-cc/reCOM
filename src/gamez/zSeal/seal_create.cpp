@@ -486,7 +486,7 @@ void CZSealBody::DoRespawn()
 	s32 count = veh->m_start.m_count;
 	/* release 0x48dde4 / 0x48dde8: new; the squared distance a respawn prefers (250000, set
 	 * once under its guard byte); the start whose squared distance from the player lies nearest
-	 * to it wins (0x294e0c .. 0x294f6c (release)). guess: the name */
+	 * to it wins (0x294e0c .. 0x294f6c (release)). name: the user's decision, row M170 */
 	static f32 ideal_dist_sq = 250000.0f;
 	bool found = false;
 	CZSealBody *player = ftsGetPlayer();

@@ -152,13 +152,13 @@ unsigned char RumbleIsOn = 1;
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
-/* release 0x48dd58: new; the aim pitch's recentre state (a byte, file static; guess: the name):
+/* release 0x48dd58: new; the aim pitch's recentre state (a byte, file static; name: the user's decision, row M169):
  * PreTick arms it (1) when the AimMode button is released with the pitch stick at rest
  * (0x291d6c (release)); ThrottlesPreTick starts it (2) at the next forward / back stick move
  * (0x292720 (release)); TickAimPitch then pins both limits to the dynamics' initial aim pitch
  * (inside the prone limits when prone) and ends it (0) once the pitch got there (0x291100
  * (release)) */
-static u8 s_aimRecentre;
+static u8 aim_recentre_state;
 
 /* @socom-skeleton body __ct__9CSealCtrlFv */
 /* release 0x293db0: deviating; m_no_aimap_collide set, m_ai_no_wallstop cleared; m_trigger_power, m_action_pressure, m_aimYaw and m_pitch_stick zeroed; members at the release's offsets */
@@ -886,8 +886,8 @@ bool CSealCtrl::ThrottlesPreTick(CPad *pad, float dT)
 
 			/* the release: an armed aim recentre starts with a forward / back stick move (0x2926f8 ..
 			 * 0x292720 (release)) */
-			if (s_aimRecentre == 1 && fwd != 0.0f)
-				s_aimRecentre = 2;
+			if (aim_recentre_state == 1 && fwd != 0.0f)
+				aim_recentre_state = 2;
 
 			if (use_piecewise)
 			{
@@ -1291,7 +1291,7 @@ bool CSealCtrl::PreTick(float dT)
 	 * 0x291d6c (release)) */
 	if (CCtrlrConfigs::GetButtonState(PadBtnFunc::AimMode, *pad) == KEY_RISING
 		&& CCtrlrConfigs::GetPitchStickPosDilated(*pad) == 0.0f)
-		s_aimRecentre = 1;
+		aim_recentre_state = 1;
 
 	if ((m_throwing || m_justthrew) && body->IsReadyToFire())
 	{
@@ -1424,7 +1424,7 @@ bool CSealCtrl::PreTick(float dT)
 }
 
 /* @socom-skeleton stub TickAimPitch__9CSealCtrlFff */
-/* release 0x290ee0: deviating; while recentring (s_aimRecentre 2, new static 0x48dd58) both limits are the initial aim pitch; the pitch eases back at 0.5 / s (was 1) */
+/* release 0x290ee0: deviating; while recentring (aim_recentre_state 2, new static 0x48dd58) both limits are the initial aim pitch; the pitch eases back at 0.5 / s (was 1) */
 void CSealCtrl::TickAimPitch(float dT, float pitch)
 {
 	/* 0x285960: the stick pitch moves the aim pitch at m_pitchRate x 500 / the seal's
@@ -1438,7 +1438,7 @@ void CSealCtrl::TickAimPitch(float dT, float pitch)
 	f32 max;
 	f32 min;
 
-	if (s_aimRecentre == 2)
+	if (aim_recentre_state == 2)
 	{
 		/* release (0x290f18 .. 0x290f7c (release)): recentring: both limits are the initial
 		 * aim pitch, inside the prone limits when prone */
@@ -1499,8 +1499,8 @@ void CSealCtrl::TickAimPitch(float dT, float pitch)
 			m_aimPitch = min;
 	}
 
-	if (s_aimRecentre == 2 && min == m_aimPitch) /* release: the recentre ends (0x2910dc (release)) */
-		s_aimRecentre = 0;
+	if (aim_recentre_state == 2 && min == m_aimPitch) /* release: the recentre ends (0x2910dc (release)) */
+		aim_recentre_state = 0;
 
 	body->RotateHead(m_aimPitch, 0.0f);
 #ifdef SOCOM_PORT

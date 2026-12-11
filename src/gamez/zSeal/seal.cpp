@@ -565,8 +565,8 @@ static struct { zdb::IntersectStruct* hit; int chord; } l_int[64]; /* 512 bytes:
 /* 0x51fee0 (release), new: the root part node's up axis (matrix row 1) PostComputeNextPosition
  * keeps at its end (0x2557f4 (release)); NormalizeToTerrain eases a prone seal's tilt from it
  * (0x254798 (release)). The data map counts its first word in l_int's row and has rows for
- * 0x51fee4 / 0x51fee8. guess: the name */
-static CPnt3D s_rootUp;
+ * 0x51fee4 / 0x51fee8. name: the user's decision, row M162 */
+static CPnt3D root_up;
 
 /* @socom-skeleton body SealInitCharacterDynamics__Fv */
 void SealInitCharacterDynamics()
@@ -1355,7 +1355,7 @@ void CZSealBody::UpdateLODFlags()
 	 * animate their footsteps; a near seal sets this body's player collision check (no
 	 * IsPlayer test, the targets' own flags untouched). The three statics take the data map's
 	 * rows of Tick's former debug statics: 0x48d924 / 0x48d92c / 0x48d934 (release) with their
-	 * guards 0x48d928 / 0x48d930 / 0x48d938; the third (2) is not read. guess: the names */
+	 * guards 0x48d928 / 0x48d930 / 0x48d938; the third (2) is not read. name: the user's decision, row M163 (max_detail_seals); guess: the other names */
 	static s32 max_detail_seals = 3;
 	static s32 max_footstep_seals = 3;
 	static s32 max_third = 2;
@@ -3221,7 +3221,7 @@ bool CZSealBody::HandleWeaponIntersect()
 }
 
 /* @socom-skeleton stub PostComputeNextPosition__10CZSealBodyFf */
-/* release 0x254830: deviating; smaller thresholds (moved 2e-5, turning 1e-6, ahead 1e-6); turning prone or crouched into a wall rises one stance; the slide keeps x / z only when moving; HandleWeaponIntersect moved to Tick and NormalizeToTerrain to PostTick; the repel's push is limited by a new static (0x48d9c0 / guard 0x48d9c4, inside init$3466's row 0x48d9bc; radius$3465 now 0x48d9b8), off by the controller's new flag; SetVertical also while carrying with the carry anim; the root's up axis kept (s_rootUp, new 0x51fee0 .. 0x51fee4, 0x51fee8); an AI reports its first wall hit (CAiStuck::UpdatePos 0x260270) and its repel cell (UpdateCell 0x260160), an AI held by a seal (stuck level 4) gets no push */
+/* release 0x254830: deviating; smaller thresholds (moved 2e-5, turning 1e-6, ahead 1e-6); turning prone or crouched into a wall rises one stance; the slide keeps x / z only when moving; HandleWeaponIntersect moved to Tick and NormalizeToTerrain to PostTick; the repel's push is limited by a new static (0x48d9c0 / guard 0x48d9c4, inside init$3466's row 0x48d9bc; radius$3465 now 0x48d9b8), off by the controller's new flag; SetVertical also while carrying with the carry anim; the root's up axis kept (root_up, new 0x51fee0 .. 0x51fee4, 0x51fee8); an AI reports its first wall hit (CAiStuck::UpdatePos 0x260270) and its repel cell (UpdateCell 0x260160), an AI held by a seal (stuck level 4) gets no push */
 void CZSealBody::PostComputeNextPosition(float dT)
 {
 	/* @socom-skeleton stub radius$3465 */
@@ -3533,7 +3533,7 @@ void CZSealBody::PostComputeNextPosition(float dT)
 
 	/* NormalizeToTerrain runs from PostTick in the release; the root's up axis is kept for it */
 	CPnt3D *up = (CPnt3D *)&GetRootPart()->m_node->m_matrix.m_matrix[1][0];
-	s_rootUp = *up;
+	root_up = *up;
 	m_next_matrix.m_matrix[3][0] = next_posw.x;
 	m_next_matrix.m_matrix[3][1] = next_posw.y;
 	m_next_matrix.m_matrix[3][2] = next_posw.z;
@@ -3551,7 +3551,7 @@ void CZSealBody::PostComputeNextPosition(float dT)
 }
 
 /* @socom-skeleton stub NormalizeToTerrain__10CZSealBodyFv */
-/* release 0x254500: deviating; the tilt is scaled by interpolating the up axis toward the ground normal (CQuat::Pow gone) and set on the root part's node; a prone seal eases from the root's last up axis (s_rootUp) by 0.2; called from PostTick now */
+/* release 0x254500: deviating; the tilt is scaled by interpolating the up axis toward the ground normal (CQuat::Pow gone) and set on the root part's node; a prone seal eases from the root's last up axis (root_up) by 0.2; called from PostTick now */
 void CZSealBody::NormalizeToTerrain()
 {
 	/* 0x24f9a0: the root part tilts toward the ground normal (in body space) by a weight from
@@ -3625,7 +3625,7 @@ void CZSealBody::NormalizeToTerrain()
 		/* a prone seal outside two anims (types 19, 25) eases from the root's last up axis
 		 * by 0.2 (0x25473c .. 0x2547a4 (release)) */
 		if (m_state == 2 && !IsCurrentBlend((AnimType)19) && !IsCurrentBlend((AnimType)25))
-			s_rootUp.Interp(&n, 0.200000003f /* 0x3e4ccccd */, &target);
+			root_up.Interp(&n, 0.200000003f /* 0x3e4ccccd */, &target);
 		else
 			target = n;
 

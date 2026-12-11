@@ -101,7 +101,7 @@ The marks are under each fence (`deviating; compiler only; ...`).
   a new zSeal static: `CZSealBody::PostComputeNextPosition` copies the root part's node's +0x10..
   +0x18 into 0x51fee0..0x51fee8 (0x2557f4-0x25580c (release)); the data map has `new` rows at
   0x51fee4 and 0x51fee8 (`seal.cpp`) but none at 0x51fee0. (`GetRootPart` is slot +116 of the
-  table, was +100.). Done with zSeal (2026-12-10): seal.cpp:NormalizeToTerrain / PostComputeNextPosition (s_rootUp).
+  table, was +100.). Done with zSeal (2026-12-10): seal.cpp:NormalizeToTerrain / PostComputeNextPosition (root_up).
 - **gamez/zRender** (`zrndr_vu0.vsm`): the VU0 microcode changed (see above). Done there by
   socom-release-stage4-w10 (`stage4-zRender.md`, "VU microcode"): the file assembles to the
   release's words; the mark here says so.

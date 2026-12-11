@@ -207,10 +207,10 @@ static int _colorPlayerNoSee[3];
 
 /* release 0x521638: new (and 0x52163c, the flag 0x521640; the pointer 0x521630 and the eye's first word 0x521634 lie inside _colorPlayerNoSee's row): the viewer, its eye and a flag
  * that SensorPreTick sets around its target walk; _GetTargetPerception starts every line at
- * the eye (0x2c2c58, 0x2c3168, 0x2c3eec (release)). guess: the names */
-static CEntity* s_viewer;
-static CPnt3D s_eye;
-static bool s_eye_valid;
+ * the eye (0x2c2c58, 0x2c3168, 0x2c3eec (release)). names: the user's decision, row M289 */
+static CEntity* viewer;
+static CPnt3D viewer_eye;
+static bool viewer_eye_valid;
 
 /* port: CDiPool has no DWARF record. Layout from __sinit_seal_sensors.cpp 0x46d2d0 and the
  * users below; member names invented. The pool owns diPoolSize sight-line DiIntersects (32
@@ -414,14 +414,14 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 	static int active_limit = 9;
 	/* @socom-skeleton stub debug_snoozer$2490 */
 	/* release: removed; debug_snoozer 0x4760ec and its guard init$2491 0x4760f0: no controller dumps */
-	/* release 0x48debc: new (guard 0x48dec0; rate 0x48deb4 guard 0x48deb8; 0x48dec4 guard 0x48dec8; 0x48decc guard 0x48ded0; 0x48ded4 guard 0x48ded8 (release)); guess: every name */
+	/* release 0x48debc: new (guard 0x48dec0; rate 0x48deb4 guard 0x48deb8; 0x48dec4 guard 0x48dec8; 0x48decc guard 0x48ded0; 0x48ded4 guard 0x48ded8 (release)); name: the user's decision, row M290 (snooze_rate); guess: the other names */
 	static float snooze_rate = 1.5f;
 	static float bubbleRangeSq = 160000.0f;
 	static float bubbleRangeFarSq = 360000.0f; /* never read */
 	static float wakeRangeSq = 40000.0f;
 	static float bubbleLow = -50.0f;
-	/* release 0x48deec: new (guard 0x48def0; the countdown 0x48def4 guard 0x48def8; 0x48defc guard 0x48df00; 0x48df04 guard 0x48df08; 0x48df0c guard 0x48df10 (release)): the nosnooze count of the last pass, the aware refresh countdown and three statics nothing reads. guess: every name */
-	static s32 nosnoozeCount = 0;
+	/* release 0x48deec: new (guard 0x48def0; the countdown 0x48def4 guard 0x48def8; 0x48defc guard 0x48df00; 0x48df04 guard 0x48df08; 0x48df0c guard 0x48df10 (release)): the nosnooze count of the last pass, the aware refresh countdown and three statics nothing reads. name: the user's decision, row M291 (nosnooze_count); guess: the other names */
+	static s32 nosnooze_count = 0;
 	static s32 refreshCountdown = 0;
 
 	diFireCount = 0;
@@ -446,7 +446,7 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 		{
 			typedef std::list<std::pair<CSealCtrlAi *, f32> > SnoozeList;
 			ai::snooze_time = 0.0f;
-			nosnoozeCount = 0;
+			nosnooze_count = 0;
 			CZSealBody* player = ftsGetPlayer();
 			CZSealBody* leader = CSealUnit::GetUnitByTeam(3)->GetLeader();
 			CSealCtrl* pctrl = static_cast<CSealCtrl *>(player->m_control);
@@ -489,7 +489,7 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 					/* a nosnooze AI or one in ladder mode is counted and stays awake */
 					if (ai->m_nosnooze || ai->m_mode == 7)
 					{
-						nosnoozeCount++;
+						nosnooze_count++;
 						continue;
 					}
 
@@ -548,8 +548,8 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 				(void)s_unused_df0c;
 				s32 limit = active_limit;
 
-				if (theMission.m_ai_params.nosnooze_limit < nosnoozeCount)
-					limit += theMission.m_ai_params.nosnooze_limit - nosnoozeCount;
+				if (theMission.m_ai_params.nosnooze_limit < nosnooze_count)
+					limit += theMission.m_ai_params.nosnooze_limit - nosnooze_count;
 
 				s32 kept = awakeCount - candidates;
 
@@ -680,9 +680,9 @@ s32 CAiRange::GetIndex(s32 index) const
 /* release 0x2c4340: deviating; then the two entity windows move along: the first by 6, the look window by 1 (function-local statics 0x48df14 / 0x48df1c, guards 0x48df18 / 0x48df20 (release)), each over the entity list, their counters cleared */
 bool CSealCtrlAi::PostTick(float, void *)
 {
-	/* guess: the names */
-	static s32 s_windowLen = 6;
-	static s32 s_lookLen = 1;
+	/* names: the user's decision, row M292 */
+	static s32 scan_window_len = 6;
+	static s32 look_window_len = 1;
 	/* 0x2b33b0 (task ai_post_tick): finished (1) and fire-slot (2) requests go back to the
 	 * free list; a request still holding its DiIntersect (4) loses it (index -1, then
 	 * counted down each frame it stays unread). ELF: the requests counted below -1 are
@@ -723,10 +723,10 @@ bool CSealCtrlAi::PostTick(float, void *)
 
 	/* the windows over the entity list move on (0x2c4540 .. 0x2c45dc (release)) */
 	s32 count = (s32)CEntity::m_list.size();
-	s_aiRange0.Init(s_aiRange0.GetIndex(-1), s_windowLen, count);
-	s_aiRange0.m_count = 0;
-	s_lookRange.Init(s_lookRange.GetIndex(-1), s_lookLen, count);
-	s_lookRange.m_count = 0;
+	scan_range.Init(scan_range.GetIndex(-1), scan_window_len, count);
+	scan_range.m_count = 0;
+	look_range.Init(look_range.GetIndex(-1), look_window_len, count);
+	look_range.m_count = 0;
 	return false;
 }
 
@@ -851,8 +851,8 @@ bool CSealCtrl::_GetTargetPerception(CTarget &target)
 	if (!seen)
 		return false;
 
-	/* the line runs from the viewer's eye (s_eye, set by SensorPreTick) to the neck point */
-	CPnt3D tail = s_eye;
+	/* the line runs from the viewer's eye (viewer_eye, set by SensorPreTick) to the neck point */
+	CPnt3D tail = viewer_eye;
 	CPnt3D tip = point;
 	zdb::CNode* node = e->GetNode();
 	CDiPool::dir* d = (CDiPool::dir *)target.m_diHandle;
@@ -927,13 +927,13 @@ void CSealCtrlAi::SensorPreTick(float dT)
 
 	EventTick(dT);
 	LookAroundTick();
-	s_viewer = me;
-	s_viewer->GetHeadPosW(&s_eye);
-	s_eye_valid = true;
+	viewer = me;
+	viewer->GetHeadPosW(&viewer_eye);
+	viewer_eye_valid = true;
 	bool valid = m_target.IsTargetValid();
 	bool listed = false;
 	f32 nearestSq = 1000000.0f;
-	/* release 0x48df7c: new (guard 0x48df80, the map's init$2658 row (release)); 10000, the range squared within which an awake AI seal turns this seal's player collision on. guess: the name */
+	/* release 0x48df7c: new (guard 0x48df80, the map's init$2658 row (release)); 10000, the range squared within which an awake AI seal turns this seal's player collision on. name: the user's decision, row M293 */
 	static float COLLIDE_THRESHOLD = 10000.0f;
 
 	for (CTarget* t = me->m_targets.data(); t != me->m_targets.data() + me->m_targets.size(); t++)
@@ -1010,8 +1010,8 @@ void CSealCtrlAi::SensorPreTick(float dT)
 	if (valid && !listed)
 		SetTarget(NULL);
 
-	s_eye_valid = false;
-	s_viewer = NULL;
+	viewer_eye_valid = false;
+	viewer = NULL;
 
 	/* 0x2b26b8: the pickups within pickupSearchRadius: a live grenade (pickup types 1, 2, 4,
 	 * 5) with under 16 s on its clock, in blast range, pushes STATE_GRENADE. The first time
@@ -1185,24 +1185,24 @@ void CSealCtrlAi::SensorPreTick(float dT)
 }
 
 /* @socom-skeleton stub SensorPreTick__9CSealCtrlFf */
-/* release 0x2c2c10: deviating; the viewer's eye stored for the sight lines (s_eye, GetHeadPosW); an AI team mate standing in the player's path ahead (a second of its speed, statics 0x48df9c 1.0 / 0x48dfa4 10.0, guards 0x48dfa0 / 0x48dfa8 (release)) within 10 of it is told to step aside: STATE_AVOID pushed with flags 0 (0x2c2f34 (release)) after SetAvoid, set up by InitAvoid */
+/* release 0x2c2c10: deviating; the viewer's eye stored for the sight lines (viewer_eye, GetHeadPosW); an AI team mate standing in the player's path ahead (a second of its speed, statics 0x48df9c 1.0 / 0x48dfa4 10.0, guards 0x48dfa0 / 0x48dfa8 (release)) within 10 of it is told to step aside: STATE_AVOID pushed with flags 0 (0x2c2f34 (release)) after SetAvoid, set up by InitAvoid */
 void CSealCtrl::SensorPreTick(float dT)
 {
 	/* 0x2b20b0 (the player's controller): each living target within m_visrange (the list is
 	 * near to far, so the first one beyond ends the walk) that cannot be perceived loses
 	 * visibility at vis_rate_min per second, drops its sight-line request and is reported
 	 * not visible. */
-	/* guess: the names of the two new statics */
-	static float avoidLeadTime = 1.0f;
+	/* name: the user's decision, row M294 (avoid_lead_time); guess: the other names */
+	static float avoid_lead_time = 1.0f;
 	static float avoidRange = 10.0f;
 	CEntity* me = m_entity;
-	s_viewer = me;
-	s_viewer->GetHeadPosW(&s_eye);
-	s_eye_valid = true;
+	viewer = me;
+	viewer->GetHeadPosW(&viewer_eye);
+	viewer_eye_valid = true;
 	f32 rangeSq = m_visrange.m_value * m_visrange.m_value;
-	/* the stretch the player covers in avoidLeadTime: from its position along its velocity */
+	/* the stretch the player covers in avoid_lead_time: from its position along its velocity */
 	CPnt3D dir = me->m_velW;
-	f32 lead = dir.Normalize() * avoidLeadTime;
+	f32 lead = dir.Normalize() * avoid_lead_time;
 	f32 leadSq = lead * lead;
 	CPnt3D from = me->m_posW;
 	CPnt3D step;
@@ -1277,8 +1277,8 @@ void CSealCtrl::SensorPreTick(float dT)
 		avoid->m_setup = 1;
 	}
 
-	s_eye_valid = false;
-	s_viewer = NULL;
+	viewer_eye_valid = false;
+	viewer = NULL;
 }
 
 /* @socom-skeleton stub OnSetTargetVisible__11CSealCtrlAiFR7CTargetbPQ23zdb11DiIntersect */
@@ -1297,7 +1297,7 @@ void CSealCtrlAi::OnSetTargetVisible(CTarget &target, bool visible, zdb::DiInter
 	/* @socom-skeleton stub surprisedRange$2792 */
 	/* release: removed; surprisedRange 0x47615c and its guard init$2793 0x476160: the release's startle range is the constant 22500 (150 squared) */
 	/* port: ComputeThreat(CZSealBody *, CTarget &)'s local statics (see CSealCtrl::SensorTick) */
-	/* release 0x48df3c: new (guard 0x48df40 (release)); ComputeThreat's base threat 0.1 for an enemy seal (guess: the names); the weapon and facing factors 0.3 (were 0.35), the buddy bonus -1 (was -1.5) */
+	/* release 0x48df3c: new (guard 0x48df40 (release)); ComputeThreat's base threat 0.1 for an enemy seal (name: the user's decision, row M295 (threatBase); guess: the other names); the weapon and facing factors 0.3 (were 0.35), the buddy bonus -1 (was -1.5) */
 	/* moved in the release (settled pairs): init$localstatic6 0x476108 -> 0x48df38, init$localstatic16 0x476130 -> 0x48df68, threatVerticalFactor$localstatic17 0x476134 -> 0x48df6c (0.5 in both), init$localstatic18 0x476138 -> 0x48df70: ComputeThreat's guards and vertical factor */
 	static float threatRangeThreshold = 1000000.0f;
 	static float threatRangeFactor = 1e-6f; /* 0x358637bd */
@@ -1665,7 +1665,7 @@ void CSealCtrl::SensorTick(float)
 		f32 waited = d->m_time;
 		f32 v = ComputeVisibility(di, t);
 		/* seal_ai.cpp's skill scale 0x48ca08 (release) */
-		f32 gain = s_aiSkillScale;
+		f32 gain = ai_skill_scale;
 
 		if (e->m_team & 2)
 			gain *= 0.949999989f /* 0x3f733333 */;
@@ -1740,8 +1740,8 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 	static float MoveSqThresh = 800.0f; /* ELF: set on the first use (guard init$2903) */
 	/* @socom-skeleton stub HighHeight$2905 */
 	static float HighHeight = 0.150000006f /* 0x3e19999a */; /* ELF: set on the first use (guard init$2906) */
-	/* new in the release at 0x48cb38 (inside the map's vis_rate_see row 0x48cb34): the calls without a listener, by rand() % 5 (-1 none): bytes ff ff 3f 40 41 (release). guess: the name */
-	static const s8 s_calloutSounds[5] = { -1, -1, 63, 64, 65 };
+	/* new in the release at 0x48cb38 (inside the map's vis_rate_see row 0x48cb34): the calls without a listener, by rand() % 5 (-1 none): bytes ff ff 3f 40 41 (release). name: the user's decision, row M296 */
+	static const s8 callout_sounds[5] = { -1, -1, 63, 64, 65 };
 
 	if (ent == NULL)
 		return;
@@ -1764,7 +1764,7 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 
 	if (listener == NULL)
 	{
-		PlayAiSound((CHARACTER_SOUND)s_calloutSounds[rand() % 5], true);
+		PlayAiSound((CHARACTER_SOUND)callout_sounds[rand() % 5], true);
 		return;
 	}
 
@@ -1928,10 +1928,10 @@ f32 CZSealBody::GetConcealment(bool force)
 	SampleCellCover(&m_mapLoc, &shade, &inside);
 	zdb::CWorld *world = zdb::CWorld::m_world;
 	/* release 0x48dfcc: new (guard 0x48dfd0 (release)); 75, the radius the light levels take.
-	 * guess: the name */
-	static float lightRadius = 75.0f;
-	f32 light = world->GetLightLevel(&m_posW, 4, lightRadius);
-	f32 ambient = world->GetLightLevel(&m_posW, 3, lightRadius);
+	 * name: the user's decision, row M297 */
+	static float light_radius = 75.0f;
+	f32 light = world->GetLightLevel(&m_posW, 4, light_radius);
+	f32 ambient = world->GetLightLevel(&m_posW, 3, light_radius);
 	f32 indoor = theMission.m_ai_params.light_inside * inside + 1.0f * (1.0f - inside);
 
 	if (!(ambient <= 0.0f))
@@ -2074,11 +2074,11 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 	}
 
 	/* release 0x48e024: new (guards 0x48e028, 0x48e030; the value 0x48e02c (release)): the
-	 * mission's weather factor blends k between 1 and 0.9. guess: the names */
-	static float weatherClear = 1.0f;
+	 * mission's weather factor blends k between 1 and 0.9. name: the user's decision, row M298 (weather_clear); guess: the other names */
+	static float weather_clear = 1.0f;
 	static float weatherBad = 0.899999977f /* 0x3f666666 */;
 	f32 weather = theMission.m_ai_params.weather_factor;
-	k *= weatherClear * (1.0f - weather) + weatherBad * weather;
+	k *= weather_clear * (1.0f - weather) + weatherBad * weather;
 	f32 cover = AiMaps.ComputeLineVisibility(me->m_mapLocValid, e->m_mapLocValid, true); /* port: compile-only (zAI stage 4): the new third argument, 1 as 0x2c0b34 (release) */
 
 	if (prone)
@@ -2285,15 +2285,15 @@ void CSealCtrl::UpdateViewCone()
 	/* 0x2afeb0: the view cone from the head: m_visrange long (x the zoom), m_fovtan wide at
 	 * the range (narrowed by the zoom), 25 wide at the eye */
 	/* release 0x48e03c: new (guard 0x48e040 (release)); 1.0, scales the zoom that narrows the
-	 * cone. guess: the name */
-	static float zoomNarrowScale = 1.0f;
+	 * cone. name: the user's decision, row M299 */
+	static float zoom_narrow_scale = 1.0f;
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
 	f32 zoom = seal->m_zoom_range;
 	f32 height = m_visrange.m_value * zoom;
 	f32 radius = m_visrange.m_value * m_fovtan;
 
 	if (!(zoom <= 1.0f))
-		radius /= zoom * zoomNarrowScale;
+		radius /= zoom * zoom_narrow_scale;
 
 	CPnt3D pos;
 	CPnt3D dir;
@@ -2352,12 +2352,12 @@ float CAiWepHint::GetWeaponAccuracy(CZWeapon *weapon, float range, bool doubled)
 {
 	/* 0x2afd40 */
 	/* release 0x48e044: new (guard 0x48e048 (release)); the factor of the third argument, 2.0.
-	 * guess: the name */
-	static float accuracyBoost = 2.0f;
+	 * name: the user's decision, row M300 */
+	static float accuracy_boost = 2.0f;
 	f32 accuracy = weapon != NULL ? weapon->m_ai_params.GetAccuracy(range) : 0.0f;
 
 	if (doubled)
-		accuracy *= accuracyBoost;
+		accuracy *= accuracy_boost;
 
 	saturate<f32>(accuracy, 0.0f, 1.0f);
 	return accuracy;
@@ -2399,7 +2399,7 @@ void CSealCtrlAi::PerturbAimVector(CPnt3D *dir)
 
 	/* seal_ai.cpp's skill scale 0x48ca08 (release) (1.0 unless AcquireDatabaseHandles raised it) */
 	own *= m_dicipline.m_value;
-	f32 accuracy = weapon * own * (s_aiSkillScale * s_aiSkillScale);
+	f32 accuracy = weapon * own * (ai_skill_scale * ai_skill_scale);
 
 	if (m_navyseal)
 		accuracy *= 1.20000005f /* 0x3f99999a */;

@@ -15,7 +15,7 @@ included), the order of mask / state tests compared. Floats written nine-digit, 
 (0.899999977; two older spellings 0.899999976 in OnStunDamage corrected), 0x3f4ccccd
 (0.800000012); `flt3.py 0x270c40 0x275060`: no compiled word one ULP low (the differences
 are inline-expansion artefacts: GetAiAware's range table, DecayTick's 0.005, GCC folding
-s_stunDiscipline squared to 0.5625).
+stun_discipline_factor squared to 0.5625).
 
 ## Layouts
 
@@ -36,7 +36,7 @@ Deviating:
 - SetGoalDir 0x270db0: compiler only (sqrtf inline). SetGoalPos 0x270f30, ClearGoal 0x271120:
   source unchanged (CSealCtrl +8).
 - PreTick 0x271290: an AI that does not run (suspended and asleep, dead, asleep, snoozing)
-  widens the two entity windows s_aiRange0 / s_lookRange past its index (helper SkipIdleAi);
+  widens the two entity windows scan_range / look_range past its index (helper SkipIdleAi);
   a sleeping AI with an active node calls Dump once (statics 0x48da4c / 0x48da54, guards
   0x48da50 / 0x48da58); the target look moved here from EventTick (look 6: cleared when the
   target is lost, else the target's position while seen or within 2 s, else its last
@@ -58,7 +58,7 @@ Deviating:
   NULL, 0) when the record was not reported this video frame; SetAiState a2 0.
 - Tick 0x272750: outmatched only by a valid visible target within 250 (static 62500
   0x48da44, guard 0x48da48) and, without courage -1, threat >= 2 x courage; RUSH stacked
-  counts as a reaction; rush weight 0.5; decay rates x s_aiSkillScale (courage -0.3,
+  counts as a reaction; rush weight 0.5; decay rates x ai_skill_scale (courage -0.3,
   sight / sensitivity / hearing -0.25, under-fire -0.1), threat -0.5, discipline (new decay)
   -0.75 x skill x 5 for a navy seal else 0; under fire: float compare with the threshold
   (0x48c9f4), courage x 0.95, SetAiAware(3, shot position), SHOTAT flags 0 (0x2733e8); the
@@ -109,26 +109,26 @@ EventTick); InitAiBrain ClearLook(-1).
 ## Statics
 
 - New marked: 0x48d9ec (aiActiveCount), 0x48c9f0 / 0x48c9f4 (underfire_thip_delta /
-  _threshold), 0x48c9f8, 0x48ca00, 0x48ca0c (`s_aiSkillScaleInv`), 0x48cee4 (`s_avoidTime`),
+  _threshold), 0x48c9f8, 0x48ca00, 0x48ca0c (`ai_skill_scale_inv`), 0x48cee4 (`avoid_time`),
   the function-local 0x48da0c .. 0x48da58 (named in the function marks).
 - Believed mispaired: aiActiveCount 0x475d54 = 0x48d9ec; underfire_hit_delta 0x474f44 =
   0x48c9ec (inside pathShortLimit's 4..28 row); underfire_thip_delta 0x474f48 = 0x48c9f0;
   underfire_threshold 0x474f4c = 0x48c9f4. The removed marks say so; the definitions kept.
-- 0x48ca08 s_aiSkillScale: = 1 + 0.5 x valve "ai_difficulty" (AcquireDatabaseHandles); F1's
+- 0x48ca08 ai_skill_scale: = 1 + 0.5 x valve "ai_difficulty" (AcquireDatabaseHandles); F1's
   "release 0x48ca08: new" line (no map row: inside underfire_return's 0..16 row) made a plain
-  comment, which cleared its finding. 0x48ca0c = 1 / s_aiSkillScale. 0x48cee4 = 25.0, never
+  comment, which cleared its finding. 0x48ca0c = 1 / ai_skill_scale. 0x48cee4 = 25.0, never
   written; by its place it may belong to the CAiSAvoid unit. Both declared in zseal.h.
 
 ## Touched outside the range
 
 seal_ai.cpp: the comment of 0x48ca08 (above); the underfire_* and aiActiveCount data marks.
-zseal.h: the SetGoalPos overload, `extern s_aiSkillScaleInv`, `extern s_avoidTime`.
+zseal.h: the SetGoalPos overload, `extern ai_skill_scale_inv`, `extern avoid_time`.
 
 ## For the coordinator and other parts
 
-- Stand-ins to replace: seal_aievent.cpp:171 (`skillScale = 1.0f` -> s_aiSkillScale);
-  seal_aistate.cpp:1918 (`inv_skill = 1.0f` -> s_aiSkillScaleInv); seal_aistate.cpp:1123
-  (`avoidTime = 25.0f`) and seal_ai.cpp:8841 (UpdateSeal's 25.0f, F1's) -> s_avoidTime. Done with zSeal (2026-12-10): seal_aievent.cpp, seal_aistate.cpp, seal_ai.cpp.
+- Stand-ins to replace: seal_aievent.cpp:171 (`skillScale = 1.0f` -> ai_skill_scale);
+  seal_aistate.cpp:1918 (`inv_skill = 1.0f` -> ai_skill_scale_inv); seal_aistate.cpp:1123
+  (`avoidTime = 25.0f`) and seal_ai.cpp:8841 (UpdateSeal's 25.0f, F1's) -> avoid_time. Done with zSeal (2026-12-10): seal_aievent.cpp, seal_aistate.cpp, seal_ai.cpp.
 - SetGoalPos(tolerance, type, cell) inlined at seal_airesponse.cpp:1786, :1854 and
   seal_aistate.cpp:1204: can call it now. Done with zSeal (2026-12-10): seal_airesponse.cpp:CAiSPathRecover::Tick; seal_aistate.cpp:CAiSAvoid::Tick (SetGoalPos).
 - Not this range, seen on the way: throttleEps 0x474f54 (removed in the map) is the new

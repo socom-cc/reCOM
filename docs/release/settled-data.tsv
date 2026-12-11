@@ -316,7 +316,7 @@ removed	0x475ce4	init$2692	wrong: guard; 0x48d938 new	socom-release-stage4-check
 0x48d9b8	0x475d2c	radius$3465	right by role: GetCellRepelParams' radius (0x2556ec / 0x250948)	socom-release-stage4-check-k35	2026-12-04	-
 0x48d9bc	0x475d30	init$3466	right: its guard (0x255688 / 0x250900)	socom-release-stage4-check-k35	2026-12-04	-
 0x48dde0	0x476044	init$2346	right: 1 byte (maxShadow's guard)	socom-release-stage4-check-k35	2026-12-04	-
-0x51fce0	0x5077b0	l_int	right: 512 bytes; 0x51fee0 is s_rootUp	socom-release-stage4-check-k35	2026-12-04	-
+0x51fce0	0x5077b0	l_int	right: 512 bytes; 0x51fee0 is root_up	socom-release-stage4-check-k35	2026-12-04	-
 0x468c30	0x450d30	seal_foot_bone__10CZSealBody	right: 4 bytes (1.09)	socom-release-stage4-check-k35	2026-12-04	-
 0x468c88	0x450d88	__RTTI__10CZSealBody	right: 8 bytes; 0x468c90 "ESCORTEE" new	socom-release-stage4-check-k35	2026-12-04	-
 0x468d70	0x450e40	@4251	right: 48-byte jump table	socom-release-stage4-check-k35	2026-12-04	-

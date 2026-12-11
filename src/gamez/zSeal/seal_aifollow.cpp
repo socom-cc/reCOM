@@ -82,8 +82,8 @@ unsigned char snakeStateData[24] = {0};
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
-/* release 0x48e190: new (and 0x48e194; the answers 1 / 3 at 0x48ceac / 0x48ceb0 (release), new, after @1966 0x48cea8 (4 bytes, the prototype's 0x475348)): PointInWedgeXZ's tolerance (an unsigned 0) and its answers. guess: the names */
-static u32 s_wedgeEps = 0;
+/* release 0x48e190: new (and 0x48e194; the answers 1 / 3 at 0x48ceac / 0x48ceb0 (release), new, after @1966 0x48cea8 (4 bytes, the prototype's 0x475348)): PointInWedgeXZ's tolerance (an unsigned 0) and its answers. name: the user's decision, row M286 (wedge_eps); guess: the other names */
+static u32 wedge_eps = 0;
 static s32 s_wedgeMiss = 0;
 static const s32 s_wedgeSide = 1;
 static const s32 s_wedgeCross = 3;
@@ -100,10 +100,10 @@ static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, con
 	f32 dq = nx * qb.x + nz * qb.z;
 	f32 dp = nx * pb.x + nz * pb.z;
 
-	if (dq < (f32)(0u - s_wedgeEps) && dp < (f32)(0u - s_wedgeEps))
+	if (dq < (f32)(0u - wedge_eps) && dp < (f32)(0u - wedge_eps))
 		return s_wedgeMiss;
 
-	if (!(dq <= (f32)s_wedgeEps) && !(dp <= (f32)s_wedgeEps))
+	if (!(dq <= (f32)wedge_eps) && !(dp <= (f32)wedge_eps))
 		return s_wedgeSide;
 
 	nx = q->z - p->z;
@@ -115,10 +115,10 @@ static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, con
 	f32 db = nx * bq.x + nz * bq.z;
 	f32 da = nx * aq.x + nz * aq.z;
 
-	if (db < (f32)(0u - s_wedgeEps) && da < (f32)(0u - s_wedgeEps))
+	if (db < (f32)(0u - wedge_eps) && da < (f32)(0u - wedge_eps))
 		return s_wedgeMiss;
 
-	if (!(db <= (f32)s_wedgeEps) && !(da <= (f32)s_wedgeEps))
+	if (!(db <= (f32)wedge_eps) && !(da <= (f32)wedge_eps))
 		return s_wedgeMiss;
 
 	return s_wedgeCross;
@@ -309,9 +309,9 @@ bool CAiSFollow::Tick(float, CSealCtrlAi *ai)
 /* release 0x2f63c0: new; name: the user's decision, row 117; true unless this follower's way lies in its player master's fire cone: the master must be the player (an escortee's only with the weapon up), this seal within 1.25 ranges of it (range 100, 40 when the master's cell is inside, halved with the weapon state 2); the way is to the route's last point (mode 3, a planned route) or the goal position (mode 4); the cone 20 behind, 40 degrees each side (statics 0x48e198, 0x48e1a0, 0x48e1a8, 0x48e1b0, 0x48e1b8, guards 0x48e19c, 0x48e1a4, 0x48e1ac, 0x48e1b4, 0x48e1bc (release)) */
 bool CSealCtrlAi::CheckFollowFireLane(u8 mode)
 {
-	/* guess: the names; the 400 (0x48e1b8 (release)) is never read */
-	static float fireRange = 100.0f;
-	static float fireRangeInside = 40.0f;
+	/* names: the user's decision, row M287 (fire_range, fire_range_inside); guess: the other names; the 400 (0x48e1b8 (release)) is never read */
+	static float fire_range = 100.0f;
+	static float fire_range_inside = 40.0f;
 	static float fireBack = 20.0f;
 	static float fireTanHalf = 0.839099587f /* 0x3f56cf3b: tanf(0x3f32b8c2) as the release computes it (0x2f64b0 (release)) */;
 	static float fireUnused = 400.0f;
@@ -330,7 +330,7 @@ bool CSealCtrlAi::CheckFollowFireLane(u8 mode)
 
 	CAiMap* map = AiMaps.GetMapByIndex(master->m_mapLocValid.m_mapid);
 	CAiCell* cell = map != NULL ? map->GetCell(master->m_mapLocValid) : NULL;
-	f32 range = cell != NULL && cell->m_inside ? fireRangeInside : fireRange;
+	f32 range = cell != NULL && cell->m_inside ? fire_range_inside : fire_range;
 
 	if ((u8)master->GetWeaponState() == 2)
 		range *= 0.5f;
@@ -968,10 +968,10 @@ void CSealCtrlAi::FollowTick(float dT)
 		else
 			waitUpTimer = waitUpTimer - dT;
 
-		/* release 0x48e224: new (guard 0x48e228 (release)); 360000: a handle-0 follower beyond the wait-up distance and beyond 600 of its goal does nothing this tick (0x2f418c .. 0x2f41bc (release), reached only after the timer update). guess: the name */
-		static float followGiveUpSq = 360000.0f;
+		/* release 0x48e224: new (guard 0x48e228 (release)); 360000: a handle-0 follower beyond the wait-up distance and beyond 600 of its goal does nothing this tick (0x2f418c .. 0x2f41bc (release), reached only after the timer update). name: the user's decision, row M288 */
+		static float follow_give_up_dist_sq = 360000.0f;
 
-		if (!(m_followError <= followGiveUpSq))
+		if (!(m_followError <= follow_give_up_dist_sq))
 			return;
 	}
 

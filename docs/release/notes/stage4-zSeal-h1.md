@@ -31,9 +31,9 @@ shadow_scale, nosnooze_limit; `m_timer` +0x60); CZNetwork `m_bNetwork` (+9); CCo
 
 | type | change | evidence |
 |---|---|---|
-| CAiRange (seal_ai.cpp -> zseal.h) | moved to zseal.h unchanged; new member `GetIndex` 0x2c4600; `s_aiRange0`, `s_lookRange` and `s_aiSkillScale` (0x48ca08) made extern there | PostTick moves the two windows (0x2c4540 .. 0x2c45dc), ScanTick reads the first (0x2f8958) |
+| CAiRange (seal_ai.cpp -> zseal.h) | moved to zseal.h unchanged; new member `GetIndex` 0x2c4600; `scan_range`, `look_range` and `ai_skill_scale` (0x48ca08) made extern there | PostTick moves the two windows (0x2c4540 .. 0x2c45dc), ScanTick reads the first (0x2f8958) |
 | CSnoozeBubble (seal_sensors.cpp, new, guess: every name) | +0 m_dist, +4 m_dy, +8 m_result, +9 m_valid, +0xc m_height, +0x10 m_low, +0x14 m_rangeSq, +0x18 m_pos | PreTick's two stack records (sp176, sp224), Init 0x2c5370 |
-| seal_sensors.cpp file statics (new) | `s_viewer` (0x521630), `s_eye` (0x521634), `s_eye_valid` (0x521640) | SensorPreTick x2 set them, _GetTargetPerception reads the eye |
+| seal_sensors.cpp file statics (new) | `viewer` (0x521630), `viewer_eye` (0x521634), `viewer_eye_valid` (0x521640) | SensorPreTick x2 set them, _GetTargetPerception reads the eye |
 
 ## Deviating (seal_sensors.cpp)
 
@@ -66,7 +66,7 @@ the new statics' zero stores, the _malloc tag.
 
 | release | prototype | function | change |
 |---|---|---|---|
-| 0x2f8930 | 0x2e3bf0 | ScanTick | outside the window s_aiRange0 with no look flag: no scan (the window counts); r_min / r_max 0.05 / 0.25 (were 0.25 / 1.0) |
+| 0x2f8930 | 0x2e3bf0 | ScanTick | outside the window scan_range with no look flag: no scan (the window counts); r_min / r_max 0.05 / 0.25 (were 0.25 / 1.0) |
 | 0x2f9400 | 0x2e4660 | SetDefaultLookParams | jump table 0x46ebf0 by the release's AI_LOOK; scan angle and period drawn once; EVENT flags 5; 6 and the new 8; the look stored when changed |
 
 ## New functions (seal_sensors.cpp)
@@ -100,8 +100,8 @@ the same); every gp constant pair of the clamps read from the release (`elf.py`)
 
 ## Touched outside the part's files
 
-- seal_ai.cpp (part F3's third, unworked): CAiRange's class body moved to zseal.h; `s_aiRange0`,
-  `s_lookRange`, `s_aiSkillScale` lost `static` (marks unchanged, comments say why).
+- seal_ai.cpp (part F3's third, unworked): CAiRange's class body moved to zseal.h; `scan_range`,
+  `look_range`, `ai_skill_scale` lost `static` (marks unchanged, comments say why).
 - zseal.h: CAiRange, the three externs, GetConcealment, CheckFollowFireLane, EnemyCallout's
   first parameter.
 
@@ -114,7 +114,7 @@ skill scale readable); stage4-zSeal-f2.md:198-199, 266-268, 303, 320; stage4-zSe
 ## For other parts
 
 - seal_ai.cpp (F3): `CSealCtrlAi::AiStateIs(AI_STATE, u32 mask)` 0x275ed0 is inline in
-  ComputeVisibility until written; `s_aiSkillScale` can now replace seal_aievent.cpp's stand-in
+  ComputeVisibility until written; `ai_skill_scale` can now replace seal_aievent.cpp's stand-in
   1.0 (stage4-zSeal-g.md:244). Done with zSeal (2026-12-10): seal_ai.cpp:AiStateIs(state, mask); seal_aievent.cpp:EventTick.
 - AI_LOOK release numbers used here: 0 (FollowTick's two looks, SetDefaultLookParams' look-
   around), 4 (EVENT), 5 (FRANTIC), 6 (guess: TARGET), 7 (BUDDY), 8 (new 15 degree scan), 9.

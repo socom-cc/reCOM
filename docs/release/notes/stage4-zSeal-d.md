@@ -308,7 +308,7 @@ The exact pairs' strings and words are compared; their member offsets are not re
 ## Doubts for the coordinator
 
 - The guessed names (IsOnLadder, IsReadyToFire, IsClimbing, m_dropbombanim, m_fallwateranim,
-  s_altitudeBatchAlloc, HandleStunFromHit's `strength`), DrawAutoReticle as a free function
+  altitude_batch_alloc, HandleStunFromHit's `strength`), DrawAutoReticle as a free function
   (BitmapReticule*, CZSealBody*).
 - zseal.h's comment on m_death_ticks says WeaponHitAnim "plays no more death anims from 30 on";
   the release returns for a remote seal while the count is below 30 (part A's comment; not edited).

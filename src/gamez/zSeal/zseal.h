@@ -160,7 +160,7 @@ public:
 	std::vector<CZFTSWeapon*> m_weapons; /* +0x00 the item for a non-gun (grenades...), NULL for a gun's ammo */
 	std::vector<CZAmmo*> m_ammo; /* +0x0c */
 	std::vector<s32> m_counts; /* +0x18 rounds left in the box */
-	CZAnim* m_drop_anim; /* release: new member; +0x24: the box's running "drop_item" animation instance: CZSealBody::DropAmmo activates the static "drop_item" anim (0x48ddf4, looked up at 0x29fc34 (release)) on the pickup's node and stores the instance (0x29a47c..0x29a488 (release)); CPickup::Destroy stops it (0x2510b4 (release)); the record is 40 bytes (was 36: new(40) before the constructor 0x337320 (release)); guess: the name */
+	CZAnim* m_drop_anim; /* release: new member; +0x24: the box's running "drop_item" animation instance: CZSealBody::DropAmmo activates the static "drop_item" anim (0x48ddf4, looked up at 0x29fc34 (release)) on the pickup's node and stores the instance (0x29a47c..0x29a488 (release)); CPickup::Destroy stops it (0x2510b4 (release)); the record is 40 bytes (was 36: new(40) before the constructor 0x337320 (release)); name: the user's decision, row M178 */
 	/* the release's member functions below are zWeapon's (defined in zwep_projectilelist.cpp) */
 	CZAmmoPickupInstance(); /* release: new, 0x337320 (release); name: the user's decision, row 217 */
 	CZAnim* GetDropAnim(); /* release: new, 0x336e70 (release); guess: the name (the name sheet's row 434 proposes GetOwner; the member is the drop animation instance) */
@@ -2130,11 +2130,11 @@ public:
 	}
 };
 
-extern CAiRange s_aiRange0; /* seal_ai.cpp's (0x51ff20 (release)) */
-extern CAiRange s_lookRange; /* seal_ai.cpp's (0x51ff40 (release)) */
-extern float s_aiSkillScale; /* seal_ai.cpp's (0x48ca08 (release)) */
-extern float s_aiSkillScaleInv; /* seal_ai.cpp's (0x48ca0c (release)): 1 / s_aiSkillScale; CAiSScript::Tick reads it */
-extern float s_avoidTime; /* seal_ai.cpp's (0x48cee4 (release)): 25.0; CAiStuck::UpdateSeal, CAiSAvoid::InitAvoid read it */
+extern CAiRange scan_range; /* seal_ai.cpp's (0x51ff20 (release)) */
+extern CAiRange look_range; /* seal_ai.cpp's (0x51ff40 (release)) */
+extern float ai_skill_scale; /* seal_ai.cpp's (0x48ca08 (release)) */
+extern float ai_skill_scale_inv; /* seal_ai.cpp's (0x48ca0c (release)): 1 / ai_skill_scale; CAiSScript::Tick reads it */
+extern float avoid_time; /* seal_ai.cpp's (0x48cee4 (release)): 25.0; CAiStuck::UpdateSeal, CAiSAvoid::InitAvoid read it */
 
 /* A new type of the release: the record of CSealCtrlAi +0x28c (release) (112 bytes, +0x28c .. +0x2fc):
  * LookAroundTick 0x260430 (release) counts the map cells visible in the eight directions from

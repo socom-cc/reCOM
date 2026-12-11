@@ -241,7 +241,7 @@ seal_aievent.cpp:
   default stale 5 s. The corpse case passes the owner as a seal (NULL otherwise) to OnSeeCorpse.
 - CanHearAttenuatedExplosionEvent 0x2f2fa0: not heard when a cell is missing.
 - EventTick 0x2f30e0: no target look (the AIL_TARGET block gone); the hearing factor x the skill
-  scale 0x48ca08 (seal_ai.cpp's file-local s_aiSkillScale: 1.0 stands in); the event look 4. Done with zSeal (2026-12-10): seal_aievent.cpp:EventTick (s_aiSkillScale).
+  scale 0x48ca08 (seal_ai.cpp's file-local ai_skill_scale: 1.0 stands in); the event look 4. Done with zSeal (2026-12-10): seal_aievent.cpp:EventTick (ai_skill_scale).
 - New: 0x2f2f50 `IsValidLoc` (guess: CAiMap::IsValidLoc, sheet 2 row 360; a file-local function
   here, zai.h not touched), 0x2f2f30 (MW's non-const scanline operator[], sheet 2 row 359,
   compiler-made: mark only, the port's vector stands in).
@@ -296,7 +296,7 @@ underfire_return 0x474f50 = 0x48ca04 (size-only, 0.75 in both; seal_ai.cpp's glo
 (25.0) is read by seal_ai.cpp (0x2602e0 (release)) and by InitAvoid: a shared global whose owner
 is open (the source uses a local const and a literal). 0x48ca08 (EventTick's skill scale) and
 0x48ca0c (Script Tick's skill inverse) are seal_ai.cpp-shared globals left for the last third of
-seal_ai.cpp. Not this part's: 0x48e190 .. 0x48e1bc (new 0x2f63c0 / 0x2f7290),. Done with zSeal (2026-12-10): seal_ai.cpp:AcquireDatabaseHandles (s_aiSkillScale, s_aiSkillScaleInv).
+seal_ai.cpp. Not this part's: 0x48e190 .. 0x48e1bc (new 0x2f63c0 / 0x2f7290),. Done with zSeal (2026-12-10): seal_ai.cpp:AcquireDatabaseHandles (ai_skill_scale, ai_skill_scale_inv).
 0x48e224 / 0x48e228 and 0x48e264 .. 0x48e278 (FollowTick), 0x46ebf0 (SetDefaultLookParams).
 
 Floats: 0.0500000008f (0x3d4ccccd), 0.199999989f (0x3e4ccccc: the release's word is the truncated
@@ -321,9 +321,9 @@ CZSealBody +0xf85 bit 1 (m_order_flag, Breach ENTER); CEntity +0xc4 (m_team), +0
 (m_noshoot, Restrained); CZBodyAnimBlend +0x2c bit 1 (m_flags, Surrender); CAiPath +0x78 (m_state)
 and its first point (Breach, Event); CAiMap +0x18 / +0x1c (IsValidLoc).
 
-For other parts: seal_ai.cpp (F3): make s_aiSkillScale (0x48ca08) readable from seal_aievent.cpp
+For other parts: seal_ai.cpp (F3): make ai_skill_scale (0x48ca08) readable from seal_aievent.cpp
 (EventTick's stand-in 1.0); ai::underfire_return lives at 0x48ca04 in the release (a float in
-.sdata). ai_target.cpp: IsTargetValid 0x300940 (every stand-in above). zAI: the inlined. Done with zSeal (2026-12-10): seal_aievent.cpp (s_aiSkillScale); ai_target.cpp:CAiTarget::IsTargetValid.
+.sdata). ai_target.cpp: IsTargetValid 0x300940 (every stand-in above). zAI: the inlined. Done with zSeal (2026-12-10): seal_aievent.cpp (ai_skill_scale); ai_target.cpp:CAiTarget::IsTargetValid.
 CAiMap::GetCellPos in ShotAt::Tick reads a stored scale at CAiMap +0xb4 (y = min + scale x
 altitude) where the prototype computed (max - min) / 1024: the callee's owner should check.
 

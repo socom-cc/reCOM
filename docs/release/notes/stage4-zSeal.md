@@ -128,8 +128,8 @@ SetVertical, Animate. Compiler only: collideCylinders (sqrt.s, div.s), Character
 | 0x2539b0, 0x253af0 | 0x24f050, 0x24f180 | Retreat / AdvancePiggyBack | escortees (team 0x20000) skipped | so |
 | 0x253f10 | 0x24f590 | SetHealth | a dead body stays dead | so |
 | 0x2541f0 | 0x24f6d0 | OnDeath | ReleaseLadder; the player's view reset (SeeFarther, heartbeat, rumble, zoom, SetZoom(1)); headset StopCurrent offline; the kill message moved to AnnounceKill; a remote seal's pistol / throwable nodes off | so |
-| 0x254500 | 0x24f9a0 | NormalizeToTerrain | (Pow gone, done by zMath compile-only) a prone seal eases from s_rootUp by 0.2; called from PostTick | so |
-| 0x254830 | 0x24fc10 | PostComputeNextPosition | thresholds 2e-5 / 1e-6 / 1e-6; turning prone / crouched into a wall rises one stance; slide keeps x / z only when moving; HandleWeaponIntersect -> Tick, NormalizeToTerrain -> PostTick; repel statics and the new controller flag; SetVertical also while carrying with the carry anim; s_rootUp | so; two seal_ai calls waiting. Done with zSeal (2026-12-10): seal.cpp:PostComputeNextPosition. |
+| 0x254500 | 0x24f9a0 | NormalizeToTerrain | (Pow gone, done by zMath compile-only) a prone seal eases from root_up by 0.2; called from PostTick | so |
+| 0x254830 | 0x24fc10 | PostComputeNextPosition | thresholds 2e-5 / 1e-6 / 1e-6; turning prone / crouched into a wall rises one stance; slide keeps x / z only when moving; HandleWeaponIntersect -> Tick, NormalizeToTerrain -> PostTick; repel statics and the new controller flag; SetVertical also while carrying with the carry anim; root_up | so; two seal_ai calls waiting. Done with zSeal (2026-12-10): seal.cpp:PostComputeNextPosition. |
 | 0x2598e0 | 0x2545e0 | CollidePlayers | early out without move / turn; firing seals 1.75 x; AI targets at 0.6 and a slide (four new statics) | so; one seal_ai call waiting. Done with zSeal (2026-12-10): seal.cpp:CollidePlayers. |
 | 0x25a8d0 | 0x255080 | PostTick | region shift -> PostPostTick; carry block; NormalizeToTerrain; escortee route point | so; QueueAltitudeCheck waits. Done with zSeal (2026-12-10): seal.cpp:PostTick. |
 | 0x25abd0 | 0x255400 | UpdateAiEvent | sleeping / snoozing AI silent; range clamped 0.01..120 | so |
@@ -182,7 +182,7 @@ network game or for the network player.
 
 ## Statics and data
 
-- New statics marked at their definitions / functions: s_rootUp 0x51fee0 (+0x51fee4/8 rows),
+- New statics marked at their definitions / functions: root_up 0x51fee0 (+0x51fee4/8 rows),
   UpdateLODFlags' three counters 0x48d924 / 0x48d92c / 0x48d934 with guards 0x48d928 / 0x48d930 /
   0x48d938 (new rows since the maps' regeneration), UpdateAiEvent's 0x48d97c .. 0x48d988, Tick's 0x48d944 / 0x48d948 (in
   init$2815's row), PostComputeNextPosition's push limit 0x48d9c0 / 0x48d9c4 (radius$3465 now 0x48d9b8, guard 0x48d9bc),
@@ -359,7 +359,7 @@ nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZ
 | stage4-zIntersect.md:74, 75, 121 | ApplyFall 0x2abe70 | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
 | stage4-zIntersect.md:92 | (members by name) | - | info |
 | stage4-zMath.md:28, 30 | (compiler) | - | info |
-| stage4-zMath.md:68, 89, 98, 101, 231, 233 | NormalizeToTerrain / s_rootUp | seal.cpp | done |
+| stage4-zMath.md:68, 89, 98, 101, 231, 233 | NormalizeToTerrain / root_up | seal.cpp | done |
 | stage4-zMath.md:121, 167 | CSealCtrl m_remote_goal_quat | seal_control.cpp | for part seal_control.cpp. Done with zSeal (2026-12-10): seal_control.cpp. |
 | stage4-zMath.md:124, 172 | CZSealBody size / alignment | zseal.h | done |
 | stage4-zNode.md:78, 151, 182 | GetWorldBounds 0x2b1d10 | seal_env.cpp | for part seal_env.cpp. Done with zSeal (2026-12-10): seal_env.cpp. |
@@ -408,7 +408,7 @@ nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZ
 - Tick's kit flag (CZKit byte +1 bit 7): settled, it is `m_heartbeat_enabled`.
 - GetFollowState's remote branch is dead in the release (written without it).
 - Data map (settled by the regeneration for Tick's statics): CollidePlayers'
-  0x48d990 sits in curChord's row; s_rootUp's first word in l_int's row.
+  0x48d990 sits in curChord's row; root_up's first word in l_int's row.
 - `sed` was used once on seal.cpp (three call lines `StopZoomAnim(this)` etc.), against the
   "Edit tool only" rule; the change is three tokens on three lines.
 

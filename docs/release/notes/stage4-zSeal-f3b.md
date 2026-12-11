@@ -39,7 +39,7 @@ Reads of other parts' classes: none outside written layouts (CSealUnit::GetLeade
 | 0x275f60 | 0x26bb40 | AiStateIs(state) | enum at +0xc; source unchanged |
 | 0x275fb0 | 0x26bb90 | GetAiStateEnum | enum at +0xc; source unchanged |
 | 0x275fe0 | 0x26bbc0 | SetAiEnabled | read in full. Push with flags 1 (was false); option bit 31 set besides bit 0; without keep StateTick(0.0333) at once; enabled: CBody::ApplyPose 0x1e3dd0 after the pop |
-| 0x276370 | 0x26c070 | AcquireDatabaseHandles | read in full. snooze_time -2 (was -3), stored before the count; new: s_unit_spotted 0x48d9e8 cleared; the skill scale 0x48ca08 = 1 + 0.5 x the "ai_difficulty" valve (1 without it; the 0.5 a function-local static 0x48d9fc, guard 0x48da00; the value converted unsigned) and 0x48ca0c = 1 / scale (1 when the scale is not above 0); SetTeammateSoundValve(NULL, 0); s_aiRange0 / s_lookRange Init(0, 0, 0) (inline in the release) |
+| 0x276370 | 0x26c070 | AcquireDatabaseHandles | read in full. snooze_time -2 (was -3), stored before the count; new: s_unit_spotted 0x48d9e8 cleared; the skill scale 0x48ca08 = 1 + 0.5 x the "ai_difficulty" valve (1 without it; the 0.5 a function-local static 0x48d9fc, guard 0x48da00; the value converted unsigned) and 0x48ca0c = 1 / scale (1 when the scale is not above 0); SetTeammateSoundValve(NULL, 0); scan_range / look_range Init(0, 0, 0) (inline in the release) |
 | 0x276500 | - | SetTeammateSoundValve(ai, value) | new (row 116), a static: NULL ai sets "snd_hutchins", "snd_bailey", "snd_dimone"; else the one of m_handle 1 / 2 / 3; callbacks 1 / 2 on a change (a file-local helper for the four inlined copies) |
 | 0x276a10 | 0x26c4b0 | sealai::get_mode | eight modes (was seven): AIM_LADDER "climb" (0x4697f8); the jump table 0x469800 nine entries |
 | 0x276ca0 .. 0x277470 | - | 12 compiler-made list instances | CAiSAnimate's two new lists (destructors, erases, inserts, compressed_pair accessors); marks only, sheet 2 rows 346 .. 358 (guess: the names) |
@@ -87,10 +87,10 @@ Left: seal_aifollow.cpp:747, :1208, :1313 (another worker's file during this par
 ## Touched outside the range
 
 - seal_ai.cpp outside F3b: OnDeath / InitAiBrain call SetTeammateSoundValve (their marks lose
-  "waits for F3b"); SetTarget's local static moved to file scope; UpdateSeal reads s_avoidTime;
+  "waits for F3b"); SetTarget's local static moved to file scope; UpdateSeal reads avoid_time;
   InitAiBrain / PostTick pass SetAiState flags 0; three removed data rows named in F1 / F2 marks.
-- seal_aievent.cpp EventTick: s_aiSkillScale (was a 1.0 stand-in).
-- seal_aistate.cpp: CAiSScript::Tick s_aiSkillScaleInv; CAiSAvoid::InitAvoid s_avoidTime;
+- seal_aievent.cpp EventTick: ai_skill_scale (was a 1.0 stand-in).
+- seal_aistate.cpp: CAiSScript::Tick ai_skill_scale_inv; CAiSAvoid::InitAvoid avoid_time;
   CAiSAvoid::Tick calls SetGoalPos(5, 5, &loc) (its answer untested, as the release);
   SetAiState(state, flags) passes flags on (mark updated).
 - seal_airesponse.cpp CAiSPathRecover::Tick: SetGoalPos(3 / 5, GOAL_RECOVER, cell) x2.

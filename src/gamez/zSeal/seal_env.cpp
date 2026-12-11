@@ -2163,24 +2163,24 @@ void CZSealBody::SetWepHit(zdb::IntersectStruct *hit)
 /* port: the altitude batch of the release (0x48de14 (release), inside the data map's row of
  * m_body_fall_sound, and 0x48de1c (release)): the queued altitude DIs and their count. Written
  * ahead by zSeal part A for PostPostTick; QueueAltitudeCheck fills it and sets
- * pa_diIntersectHandle. guess: the names */
-static zdb::DiIntersect **s_altitudeBatch;
-/* release 0x48de18: new; the number of DIs the batch holds (QueueAltitudeCheck grows it, FreeAltitudeBatch clears it). guess: the name */
-static s32 s_altitudeBatchAlloc;
+ * pa_diIntersectHandle. name: the user's decision, row M171 (altitude_batch); guess: the other names */
+static zdb::DiIntersect **altitude_batch;
+/* release 0x48de18: new; the number of DIs the batch holds (QueueAltitudeCheck grows it, FreeAltitudeBatch clears it). name: the user's decision, row M172 */
+static s32 altitude_batch_alloc;
 /* release 0x48de1c: new */
 static s32 s_altitudeBatchCount;
 
 /* port: CZSealBody::FreeAltitudeBatch's body (0x2b1750 (release)) */
 static void AltitudeBatchFree()
 {
-	for (s32 i = 0; i < s_altitudeBatchAlloc; i++)
-		delete s_altitudeBatch[i];
+	for (s32 i = 0; i < altitude_batch_alloc; i++)
+		delete altitude_batch[i];
 
-	if (s_altitudeBatch != NULL)
-		_free(s_altitudeBatch, "seal_env.cpp", 475);
+	if (altitude_batch != NULL)
+		_free(altitude_batch, "seal_env.cpp", 475);
 
-	s_altitudeBatch = NULL;
-	s_altitudeBatchAlloc = 0;
+	altitude_batch = NULL;
+	altitude_batch_alloc = 0;
 	s_altitudeBatchCount = 0;
 }
 
@@ -2212,7 +2212,7 @@ void CZSealBody::QueueAltitudeCheck()
 	else
 		pt.Add(&rw, &pt);
 
-	if (s_altitudeBatchCount == s_altitudeBatchAlloc)
+	if (s_altitudeBatchCount == altitude_batch_alloc)
 	{
 		zdb::DiIntersect *di = new zdb::DiIntersect(32);
 
@@ -2220,17 +2220,17 @@ void CZSealBody::QueueAltitudeCheck()
 			return;
 
 		di->m_Type = 1;
-		s_altitudeBatch = static_cast<zdb::DiIntersect **>(_realloc(s_altitudeBatch, (s_altitudeBatchAlloc + 1) * sizeof(zdb::DiIntersect *), "seal_env.cpp", 2880));
+		altitude_batch = static_cast<zdb::DiIntersect **>(_realloc(altitude_batch, (altitude_batch_alloc + 1) * sizeof(zdb::DiIntersect *), "seal_env.cpp", 2880));
 
-		if (s_altitudeBatch == NULL)
+		if (altitude_batch == NULL)
 			return;
 
-		s_altitudeBatch[s_altitudeBatchAlloc] = di;
-		s_altitudeBatchAlloc++;
+		altitude_batch[altitude_batch_alloc] = di;
+		altitude_batch_alloc++;
 	}
 
 	pa_diIntersectHandle = s_altitudeBatchCount;
-	zdb::DiIntersect *di = s_altitudeBatch[pa_diIntersectHandle];
+	zdb::DiIntersect *di = altitude_batch[pa_diIntersectHandle];
 	s_altitudeBatchCount++;
 	di->m_Tail = pt;
 	di->m_AltitudeCharacters = m_QueryCharacterAltitude ? 1 : 0;
@@ -2243,7 +2243,7 @@ void CZSealBody::FlushAltitudeBatch()
 	/* the queued altitude DIs are intersected in one batch, the queue emptied */
 	if (s_altitudeBatchCount > 0)
 	{
-		zdb::CWorld::m_world->GetIntersectBatch(s_altitudeBatch, s_altitudeBatchCount);
+		zdb::CWorld::m_world->GetIntersectBatch(altitude_batch, s_altitudeBatchCount);
 		s_altitudeBatchCount = 0;
 	}
 }
@@ -2258,7 +2258,7 @@ void CZSealBody::ProcessQueuedAltitude()
 	if (pa_diIntersectHandle < 0)
 		return;
 
-	zdb::DiIntersect *di = s_altitudeBatch[pa_diIntersectHandle];
+	zdb::DiIntersect *di = altitude_batch[pa_diIntersectHandle];
 	zdb::IntersectStruct *hit = SealProcessAltitude(di, &di->m_Tail, 1.0f);
 
 	if (hit != NULL)

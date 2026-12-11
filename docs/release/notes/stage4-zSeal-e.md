@@ -72,7 +72,7 @@ GetAwareCounter, the targetOffset static of IssueCommand.
 
 ## Statics and data
 
-New: s_aimRecentre 0x48dd58; EasePressure's fall / rise 0x48dd5c / 0x48dd64; binoculars 0.2
+New: aim_recentre_state 0x48dd58; EasePressure's fall / rise 0x48dd5c / 0x48dd64; binoculars 0.2
 0x48ddac; 1/255 0x48ddbc; ESCORT range 0x48dd20; man-down range 0x48e0dc / 0x48e0e0; CTEvent's
 defaults 0x48e050 .. 0x48e05c; strings 0x46b738, 0x46b7b8, 0x46b858, 0x46b8a0, 0x46b8c0, 0x46bac8,
 0x469c88; CTParam's jump tables 0x46b900 .. 0x46ba40. The saturate bounds moved (0x475088 /

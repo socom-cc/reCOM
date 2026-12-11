@@ -439,15 +439,15 @@ static const float throttleEps = 0.00999999978f; /* 0x3c23d70a */
  * a function-local static 0x48d9fc, guard 0x48da00) (0x27643c (release)); ComputeThrowFireParams
  * adds throw noise scaled by its inverse from 1 up (0x265f5c (release)); Tick scales the decay
  * rates by it (0x272bbc .. 0x273130 (release)), EventTick the hearing (seal_aievent.cpp).
- * guess: the name and its meaning (a difficulty scale). Not static: seal_sensors.cpp reads it
+ * name: the user's decision, row M164 and its meaning (a difficulty scale). Not static: seal_sensors.cpp reads it
  * too (zseal.h, part H1) */
-float s_aiSkillScale = 1.0f;
+float ai_skill_scale = 1.0f;
 
-/* release 0x48ca0c: new; 1 / s_aiSkillScale (1.0 when the scale is not above 0), set with it by AcquireDatabaseHandles (0x276468 (release)); CAiSScript::Tick scales its awareness delays by it (0x2ecb98 (release), seal_aistate.cpp). guess: the name. Not static (zseal.h) */
-float s_aiSkillScaleInv = 1.0f;
+/* release 0x48ca0c: new; 1 / ai_skill_scale (1.0 when the scale is not above 0), set with it by AcquireDatabaseHandles (0x276468 (release)); CAiSScript::Tick scales its awareness delays by it (0x2ecb98 (release), seal_aistate.cpp). name: the user's decision, row M283. Not static (zseal.h) */
+float ai_skill_scale_inv = 1.0f;
 
-/* release 0x48cee4: new; 25.0, never written: CAiStuck::UpdateSeal passes it to CAiSAvoid::SetAvoid (0x260320 (release)) and CAiSAvoid::InitAvoid uses it as the avoid time (0x2f9c2c, 0x2f9c84 (release), seal_aistate.cpp). By its place (between 0x48cee0 and 0x48cee8, both read by SetAvoid) it may belong to the CAiSAvoid code's unit; the map gives it to this file. guess: the name. Not static (zseal.h) */
-float s_avoidTime = 25.0f;
+/* release 0x48cee4: new; 25.0, never written: CAiStuck::UpdateSeal passes it to CAiSAvoid::SetAvoid (0x260320 (release)) and CAiSAvoid::InitAvoid uses it as the avoid time (0x2f9c2c, 0x2f9c84 (release), seal_aistate.cpp). By its place (between 0x48cee0 and 0x48cee8, both read by SetAvoid) it may belong to the CAiSAvoid code's unit; the map gives it to this file. name: the user's decision, row M284. Not static (zseal.h) */
+float avoid_time = 25.0f;
 
 /* release 0x48d9e8: new; a byte: set once any non-navy-seal AI takes a target of team bit 1 (that seal's unit answers, SetTarget 0x26c80c .. 0x26c878 (release)); AcquireDatabaseHandles clears it for every mission (0x2763b4 (release)), so it is a file static, not SetTarget's local. guess: the name */
 static bool s_unit_spotted;
@@ -456,10 +456,10 @@ static bool s_unit_spotted;
  * moved it there for CSealCtrlAi::PostTick (seal_sensors.cpp), which moves the first two windows
  * along */
 
-/* release 0x51ff20: new (its words 0x51ff24, 0x51ff28, 0x51ff2c, 0x51ff30 and counter 0x51ff34); the first window (PreTick / PostTick, seal_sensors.cpp). guess: the name */
-CAiRange s_aiRange0;
-/* release 0x51ff40: new (its words 0x51ff44, 0x51ff48, 0x51ff4c, 0x51ff50 and counter 0x51ff54); LookAroundTick's window: one more seal each frame nothing was turned. guess: the name */
-CAiRange s_lookRange;
+/* release 0x51ff20: new (its words 0x51ff24, 0x51ff28, 0x51ff2c, 0x51ff30 and counter 0x51ff34); the first window (PreTick / PostTick, seal_sensors.cpp). name: the user's decision, row M165 */
+CAiRange scan_range;
+/* release 0x51ff40: new (its words 0x51ff44, 0x51ff48, 0x51ff4c, 0x51ff50 and counter 0x51ff54); LookAroundTick's window: one more seal each frame nothing was turned. name: the user's decision, row M166 */
+CAiRange look_range;
 /* release 0x51ff60: new (counter 0x51ff74); a third window the release only constructs (__sinit 0x483c04 .. 0x483c20 (release)): nothing else reads or writes it. name: the user's decision, row M167 */
 static CAiRange spare_range_1;
 /* release 0x51ff80: new (counter 0x51ff94); a fourth window the release only constructs (__sinit 0x483c24 .. 0x483c40 (release)): nothing else reads or writes it. name: the user's decision, row M168 */
@@ -903,7 +903,7 @@ void CSealCtrlAi::SetTeammateSoundValve(CSealCtrlAi *ai, u16 value)
 }
 
 /* @socom-skeleton stub AcquireDatabaseHandles__11CSealCtrlAiFv */
-/* release 0x276370: deviating; the snooze clock starts at -2 (was -3); then new: the unit-spotted flag 0x48d9e8 cleared, the skill scale 0x48ca08 = 1 + 0.5 x the "ai_difficulty" valve (string 0x469590 (release); 1 without the valve; the 0.5 a function-local static 0x48d9fc, guard 0x48da00) and its inverse 0x48ca0c (1 when the scale is not above 0), the team mates' sound valves cleared (SetTeammateSoundValve(NULL, 0)), the first two entity windows (s_aiRange0, s_lookRange) reset (Init(0, 0, 0) inline) */
+/* release 0x276370: deviating; the snooze clock starts at -2 (was -3); then new: the unit-spotted flag 0x48d9e8 cleared, the skill scale 0x48ca08 = 1 + 0.5 x the "ai_difficulty" valve (string 0x469590 (release); 1 without the valve; the 0.5 a function-local static 0x48d9fc, guard 0x48da00) and its inverse 0x48ca0c (1 when the scale is not above 0), the team mates' sound valves cleared (SetTeammateSoundValve(NULL, 0)), the first two entity windows (scan_range, look_range) reset (Init(0, 0, 0) inline) */
 void CSealCtrlAi::AcquireDatabaseHandles()
 {
 	/* 0x26c070 (CMission::Open, ReOpen_Load): the two mission-boundary warning sounds, the DI
@@ -928,11 +928,11 @@ void CSealCtrlAi::AcquireDatabaseHandles()
 		scale = 1.0f + step * (f32)(u32)difficulty->m_value;
 	}
 
-	s_aiSkillScale = scale;
-	s_aiSkillScaleInv = scale <= 0.0f ? 1.0f : 1.0f / scale;
+	ai_skill_scale = scale;
+	ai_skill_scale_inv = scale <= 0.0f ? 1.0f : 1.0f / scale;
 	SetTeammateSoundValve(NULL, 0); /* release: new (0x276470 (release)) */
-	s_aiRange0.Init(0, 0, 0); /* release: new (0x276478 .. 0x2764ec (release), inline) */
-	s_lookRange.Init(0, 0, 0);
+	scan_range.Init(0, 0, 0); /* release: new (0x276478 .. 0x2764ec (release), inline) */
+	look_range.Init(0, 0, 0);
 }
 
 /* @socom-skeleton stub ReleaseDatabaseHandles__11CSealCtrlAiFv */
@@ -1590,8 +1590,8 @@ void CSealCtrlAi::InitAiBrain()
 		m_vissens.m_goal = m_aiParams.visual_sens;
 		/* 0x274d84 .. 0x274dd0 (release): new; the skill scale shortens the target delay and
 		 * raises the stealth; a navy seal's training is 1 */
-		m_aiParams.target_delay *= 1.0f / s_aiSkillScale;
-		m_aiParams.stealth *= s_aiSkillScale;
+		m_aiParams.target_delay *= 1.0f / ai_skill_scale;
+		m_aiParams.stealth *= ai_skill_scale;
 
 		if (m_navyseal)
 			m_aiParams.training = 1.0f;
@@ -1835,8 +1835,8 @@ void CSealCtrlAi::OnWeaponHit(zdb::IntersectStruct *, CZProjectile *projectile)
 	}
 }
 
-/* release 0x48ca00: new; 0.75, the discipline's factor per stun (OnStunDamage 0x273dfc, 0x273f3c (release): once, twice for tear gas and smoke). guess: the name */
-static float s_stunDiscipline = 0.75f;
+/* release 0x48ca00: new; 0.75, the discipline's factor per stun (OnStunDamage 0x273dfc, 0x273f3c (release): once, twice for tear gas and smoke). name: the user's decision, row M285 */
+static float stun_discipline_factor = 0.75f;
 
 /* @socom-skeleton stub OnStunDamage__11CSealCtrlAiF9STUN_TYPEfPC6CPnt3D */
 /* release 0x273c60: deviating; a navy seal (unless the new static 0x48da3c, guard 0x48da40) or an AI already stunned gets nothing; the losses by type changed (flashbang and type 2: courage 0.9, discipline x 0.75 (0x48ca00), a cower within 50 (was 15), the character's sound 66 (CCharacterType::GetSound); tear gas and smoke: the anim CoughStagger (zAnim's new 0x48ce68; "Cough_stagger" @12946 0x451f68 and the old cough strings @12953 0x451f90 removed), sight 0.5, option 2; explosion: sight, hearing, courage, discipline, sound 66); the cowers are zAnim's new types 0x48ce6c .. 0x48ce78; without an anim nothing is pushed; STUNNED pushed with flags 0 and options 0x80000000 | 1 or 2 */
@@ -1886,12 +1886,12 @@ void CSealCtrlAi::OnStunDamage(STUN_TYPE type, float amount, const CPnt3D *from)
 	case 0:
 	case 2:
 		/* flashbang (and type 2, new): sight 0.1, hearing 0, courage 0.9 (was 0.5), discipline
-		 * x 0.75 (s_stunDiscipline; was 0.6); a cower unless the blast is behind the head and
+		 * x 0.75 (stun_discipline_factor; was 0.6); a cower unless the blast is behind the head and
 		 * farther than 50 (was 15); the character's sound 66 */
 		m_visrange.m_value *= 0.100000002f /* 0x3dcccccd */;
 		m_audiofactor.m_value = 0.0f;
 		m_courage.m_value *= 0.899999977f /* 0x3f666666 */;
-		m_dicipline.m_value *= s_stunDiscipline;
+		m_dicipline.m_value *= stun_discipline_factor;
 
 		if (!(dot <= 0.0f) || dist <= 50.0f)
 		{
@@ -1920,7 +1920,7 @@ void CSealCtrlAi::OnStunDamage(STUN_TYPE type, float amount, const CPnt3D *from)
 		m_visrange.m_value *= 0.5f;
 		sound = CSnd::GetSoundByName("SND_COUGH");
 		options = 2;
-		m_dicipline.m_value *= s_stunDiscipline * s_stunDiscipline;
+		m_dicipline.m_value *= stun_discipline_factor * stun_discipline_factor;
 		break;
 
 	case 4:
@@ -1930,7 +1930,7 @@ void CSealCtrlAi::OnStunDamage(STUN_TYPE type, float amount, const CPnt3D *from)
 		m_visrange.m_value *= 0.100000002f /* 0x3dcccccd */;
 		m_courage.m_value *= 0.899999977f /* 0x3f666666 */;
 		sound = seal->GetCharacter()->GetSound((CHARACTER_SOUND)66);
-		m_dicipline.m_value *= s_stunDiscipline;
+		m_dicipline.m_value *= stun_discipline_factor;
 		break;
 
 	default:
@@ -2244,13 +2244,13 @@ bool CSealCtrlAi::Tick(float dT)
 	/* the release's rates scale with the skill scale (0x48ca08 (release)); the discipline
 	 * decays too, a navy seal's only (5 x), and the threat at a constant -0.5 */
 	DecayTick(m_aware, aware_decay, dT);
-	DecayTick(m_courage, -0.300000012f /* 0xbe99999a */ * s_aiSkillScale, dT);
-	DecayTick(m_visrange, -0.25f * s_aiSkillScale, dT);
-	DecayTick(m_vissens, -0.25f * s_aiSkillScale, dT);
-	DecayTick(m_audiofactor, -0.25f * s_aiSkillScale, dT);
-	DecayTick(m_dicipline, (-0.75f * s_aiSkillScale) * (m_navyseal ? 5.0f : 0.0f), dT); /* 0x272f38 .. 0x273034 (release): new */
+	DecayTick(m_courage, -0.300000012f /* 0xbe99999a */ * ai_skill_scale, dT);
+	DecayTick(m_visrange, -0.25f * ai_skill_scale, dT);
+	DecayTick(m_vissens, -0.25f * ai_skill_scale, dT);
+	DecayTick(m_audiofactor, -0.25f * ai_skill_scale, dT);
+	DecayTick(m_dicipline, (-0.75f * ai_skill_scale) * (m_navyseal ? 5.0f : 0.0f), dT); /* 0x272f38 .. 0x273034 (release): new */
 	DecayTick(m_targetThreat, -0.5f, dT);
-	DecayTick(m_underfire, -0.100000002f /* 0xbdcccccd */ * s_aiSkillScale, dT);
+	DecayTick(m_underfire, -0.100000002f /* 0xbdcccccd */ * ai_skill_scale, dT);
 
 	u32 level = GetAiAware();
 	CValve* aware = m_valve[3];
@@ -2665,15 +2665,15 @@ void CSealCtrlAi::PostMortemPreTick(float dT)
  * (0x27135c .. 0x271448 (release), three times) */
 static inline void SkipIdleAi(s32 index)
 {
-	if (s_aiRange0.Contains(index))
-		s_aiRange0.Init(s_aiRange0.m_base, s_aiRange0.m_len + 1, s_aiRange0.m_limit);
+	if (scan_range.Contains(index))
+		scan_range.Init(scan_range.m_base, scan_range.m_len + 1, scan_range.m_limit);
 
-	if (s_lookRange.Contains(index))
-		s_lookRange.Init(s_lookRange.m_base, s_lookRange.m_len + 1, s_lookRange.m_limit);
+	if (look_range.Contains(index))
+		look_range.Init(look_range.m_base, look_range.m_len + 1, look_range.m_limit);
 }
 
 /* @socom-skeleton stub PreTick__11CSealCtrlAiFf */
-/* release 0x271290: deviating; an AI that does not run (suspended and asleep, dead, asleep or snoozing) widens the two entity windows past its index (s_aiRange0, s_lookRange); a sleeping AI whose node is active dumps itself once (new statics 0x48da4c, 0x48da54, guards 0x48da50, 0x48da58); the target look (look 6, was EventTick's AIL_TARGET 7) set here: cleared when the target is lost, else at the target while seen or within 2 s, else at its last position; CheckStuck (new) turns the mode into a creep without moving; mode 7 (ladder) calls LadderClimbTick (jump table @11755 0x4693a0 (release), 8 cases; the HOLD case's Output and @11740 0x451e48 gone); the throttles by UpdateThrottle (new); logFrameNum 0x475dd8 and its guard init$3102 0x475de0 removed; aiActiveCount at 0x48d9ec (release) */
+/* release 0x271290: deviating; an AI that does not run (suspended and asleep, dead, asleep or snoozing) widens the two entity windows past its index (scan_range, look_range); a sleeping AI whose node is active dumps itself once (new statics 0x48da4c, 0x48da54, guards 0x48da50, 0x48da58); the target look (look 6, was EventTick's AIL_TARGET 7) set here: cleared when the target is lost, else at the target while seen or within 2 s, else at its last position; CheckStuck (new) turns the mode into a creep without moving; mode 7 (ladder) calls LadderClimbTick (jump table @11755 0x4693a0 (release), 8 cases; the HOLD case's Output and @11740 0x451e48 gone); the throttles by UpdateThrottle (new); logFrameNum 0x475dd8 and its guard init$3102 0x475de0 removed; aiActiveCount at 0x48d9ec (release) */
 bool CSealCtrlAi::PreTick(float dT)
 {
 	/* 0x2675e0 (CZSealBody::PreTick): the AI's frame. A sleeping or snoozing AI only
@@ -6744,7 +6744,7 @@ bool CSealCtrlAi::ComputeThrowFireParams(AI_FIREPARAMS &fp)
 	 * with noise (25, 50) divided by the skill scale when that is 1 or more (new statics
 	 * 0x48dba8 / 0x48dbb0 with guards 0x48dbac / 0x48dbb4; the noise starts as a copy of
 	 * 0x48dbb8 (new, zero), both halves then set) */
-	if (!m_navyseal && !(s_aiSkillScale < 1.0f))
+	if (!m_navyseal && !(ai_skill_scale < 1.0f))
 	{
 		static float s_noise_x = 25.0f; /* guess: the name */
 		static float s_noise_y = 50.0f; /* guess: the name */
@@ -6754,8 +6754,8 @@ bool CSealCtrlAi::ComputeThrowFireParams(AI_FIREPARAMS &fp)
 		noise.y = s_noise_y;
 		f32 scale = 1.0f;
 
-		if (!(s_aiSkillScale < 1.0f))
-			scale = 1.0f / s_aiSkillScale;
+		if (!(ai_skill_scale < 1.0f))
+			scale = 1.0f / ai_skill_scale;
 
 		noise.x = s_noise_x * scale;
 		noise.y = s_noise_y * scale;
@@ -8881,12 +8881,12 @@ void CAiRange::Init(int base, int len, int limit)
 		m_wrap = 0;
 }
 
-/* release 0x260430: new; guess: the name (sheet 2 row 340, LookAroundTick); for a seal inside the look window (s_lookRange) with look-around on and neither breaching nor deploying: on a new map cell the visible cells per direction are counted again; when a direction near the facing (one or two steps either side) gained more than the threshold the look turns there (look 8, 0.75 s) and the window's counter rises; else the window grows by one */
+/* release 0x260430: new; guess: the name (sheet 2 row 340, LookAroundTick); for a seal inside the look window (look_range) with look-around on and neither breaching nor deploying: on a new map cell the visible cells per direction are counted again; when a direction near the facing (one or two steps either side) gained more than the threshold the look turns there (look 8, 0.75 s) and the window's counter rises; else the window grows by one */
 void CSealCtrlAi::LookAroundTick()
 {
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
 
-	if (!s_lookRange.Contains((s32)body->m_index))
+	if (!look_range.Contains((s32)body->m_index))
 		return;
 
 	bool turned = false;
@@ -8927,7 +8927,7 @@ void CSealCtrlAi::LookAroundTick()
 
 		if (rose)
 		{
-			s_lookRange.m_count++;
+			look_range.m_count++;
 			turned = true;
 
 			if ((s8)m_look_mode < 8)
@@ -8955,7 +8955,7 @@ void CSealCtrlAi::LookAroundTick()
 	}
 
 	if (!turned)
-		s_lookRange.Init(s_lookRange.m_base, s_lookRange.m_len + 1, s_lookRange.m_limit);
+		look_range.Init(look_range.m_base, look_range.m_len + 1, look_range.m_limit);
 }
 
 /* release 0x260410: new; guess: the name (sheet 2 row 339, Reset); level, value, seal and flag cleared, the clock restarted */
@@ -8977,7 +8977,7 @@ void CAiStuck::UpdateSeal(float dT, CSealCtrlAi *ai, CZSealBody *other, u8 flag)
 	/* the release asks CAiSAvoid::SetAvoid(25.0, the seal, other) first (0x260324 (release);
 	 * name: the user's decision, row 132; the constant 0x48cee4 (release), new; written by zSeal
 	 * part G in seal_aistate.cpp) */
-	if (!CAiSAvoid::SetAvoid(s_avoidTime, static_cast<CZSealBody *>(ai->m_entity), other)) /* lwc1 0x48cee4 (0x260320 (release)) */
+	if (!CAiSAvoid::SetAvoid(avoid_time, static_cast<CZSealBody *>(ai->m_entity), other)) /* lwc1 0x48cee4 (0x260320 (release)) */
 		return;
 
 	switch (Update(dT, ai, 4))

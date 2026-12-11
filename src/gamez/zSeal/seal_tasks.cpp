@@ -206,7 +206,7 @@ struct TASK_PLAY : public TASK_HDR /* ai::ANIMATE (Tick 0x2b7640) */
 	/* +0x20: release: one word of bits (was a halfword: bit 0, 8 bits of count, 7 unused) */
 	u32 m_keep_state : 1;  /* bit 0: End leaves the seal's desired state alone; release: the tag "skip_end" sets it (Parse 0x2c9950 (release)) */
 	u32 m_count : 8;       /* bits 1-8 */
-	u32 m_stance : 8;      /* release: new member; bits 9-16: the stance the anim is pushed in ("stance", get_stance 0-2), 11 none: the seal's state (Create 0x2c9b40, Tick 0x2c92e8 (release)). guess: the name */
+	u32 m_stance : 8;      /* release: new member; bits 9-16: the stance the anim is pushed in ("stance", get_stance 0-2), 11 none: the seal's state (Create 0x2c9b40, Tick 0x2c92e8 (release)). name: the user's decision, row M173 */
 	u32 m_unknown : 15;
 	s32 m_anims[1];        /* +0x24 m_count anim types, one picked at random */
 };
@@ -257,8 +257,8 @@ struct TASK_SETMODE : public TASK_HDR /* ai::SETMODE (Parse 0x2b73a0) */
 {
 	/* +0x08: release: one word of bits (Parse 0x2c8e88 .. 0x2c8f4c (release)); was the s32 mode */
 	u32 m_mode : 16;         /* AI_MODE (get_mode; 1 by default), read as its low byte */
-	u32 m_always : 1;        /* release: new member; bit 16, the value "always": a mode 0 puts the AI to sleep even after a respawn (Tick 0x2c8d24 (release)). guess: the name */
-	u32 m_respawn_only : 1;  /* release: new member; bit 17, the value "respawn_only" (0x46b8a0 (release)): a mode 0 puts the AI to sleep only once it has respawned (Tick 0x2c8d14 (release)). guess: the name */
+	u32 m_always : 1;        /* release: new member; bit 16, the value "always": a mode 0 puts the AI to sleep even after a respawn (Tick 0x2c8d24 (release)). name: the user's decision, row M174 */
+	u32 m_respawn_only : 1;  /* release: new member; bit 17, the value "respawn_only" (0x46b8a0 (release)): a mode 0 puts the AI to sleep only once it has respawned (Tick 0x2c8d14 (release)). name: the user's decision, row M175 */
 	u32 m_unused : 14;
 };
 
@@ -744,7 +744,7 @@ bool CTEvent::Tick(_zanim_cmd_hdr* header, f32* dT)
 	CAiEvent *event = CAiEvent::Acquire();
 	/* the release (0x2cee00 .. 0x2cee88 (release)): defaults from two function statics (with
 	 * their guard bytes): a 0.15 s duration (0x48e050, guard 0x48e054) instead of no expiry,
-	 * and a 75 range (0x48e058, guard 0x48e05c) when none is given. guess: the names */
+	 * and a 75 range (0x48e058, guard 0x48e05c) when none is given. name: the user's decision, row M176 (duration); guess: the other names */
 	static f32 duration = 0.150000006f; /* 0x3e19999a */
 	static f32 range = 75.0f;
 	event->m_duration = task->m_has_duration ? task->m_duration : duration;
@@ -2917,7 +2917,7 @@ struct TASK_SOUND : public TASK_HDR /* ai::SOUND (Tick 0x2b64b0) */
 	u32 m_pending : 1;          /* bit 8: set by Begin */
 	u32 m_num_names : 8;        /* bits 9-16: the sound names */
 	u32 m_count : 8;            /* bits 17-24: the command's values (the pick's range) */
-	u32 m_event : 7;            /* release: new member; bits 25-31 (+0xb bits 1-7): "event" x 127 (Parse 0x2c85b8 (release)); Tick then posts a sound event for an AI speaker (0x2c7ff0 (release)). guess: the name */
+	u32 m_event : 7;            /* release: new member; bits 25-31 (+0xb bits 1-7): "event" x 127 (Parse 0x2c85b8 (release)); Tick then posts a sound event for an AI speaker (0x2c7ff0 (release)). name: the user's decision, row M177 */
 	CSndInstance *m_instance;   /* +0x0c */
 	char m_names[4];            /* +0x10 the entity's name, then the sound names */
 };

@@ -1120,7 +1120,7 @@ done:
 /* release 0x2f9ba0: new; name: the user's decision, row 130 (CAiSAvoid::InitAvoid); SensorPreTick's set-up: phase 3 away from the other seal; with a time the step is (the seal - the point) / the time and m_timer 25 - the time, else the direction from -> to, normalized, and 25 (0x48cee4 (release), seal_ai.cpp's constant) */
 bool CAiSAvoid::InitAvoid(f32 time, CZSealBody *seal, CZSealBody *other, const CPnt3D *from, const CPnt3D *to, const CPnt3D *point)
 {
-	const f32 avoidTime = s_avoidTime; /* seal_ai.cpp's 0x48cee4 (release) (0x2f9c2c, 0x2f9c84 (release)) */
+	const f32 avoidTime = avoid_time; /* seal_ai.cpp's 0x48cee4 (release) (0x2f9c2c, 0x2f9c84 (release)) */
 	m_substate = 3;
 	m_avoid = other;
 
@@ -1903,13 +1903,13 @@ bool CAiSScript::Tick(float dT, CSealCtrlAi *ctrl)
 		return true;
 	}
 
-	/* release 0x44b460: new; the delay (seconds at the new awareness) before a rise to it switches the sequence, by AI_AWARE; guess: the name */
-	static f32 awareDelay[5] = { 0.0f, 0.0f, 3.0f, 2.0f, 0.0f };
+	/* release 0x44b460: new; the delay (seconds at the new awareness) before a rise to it switches the sequence, by AI_AWARE; name: the user's decision, row M280 */
+	static f32 aware_delay[5] = { 0.0f, 0.0f, 3.0f, 2.0f, 0.0f };
 	u8 old = m_aware;
 	u8 aware = (u8)ctrl->GetAiAware();
-	/* the release reads seal_ai.cpp's s_aiSkillScaleInv 0x48ca0c (release) (0x2ecb98
+	/* the release reads seal_ai.cpp's ai_skill_scale_inv 0x48ca0c (release) (0x2ecb98
 	 * (release)): 1 / the skill scale 0x48ca08, set by AcquireDatabaseHandles (0x276468 (release)) */
-	f32 delay = old < aware ? s_aiSkillScaleInv * awareDelay[aware] : 0.0f;
+	f32 delay = old < aware ? ai_skill_scale_inv * aware_delay[aware] : 0.0f;
 
 	/* the release: a rise of the awareness waits until the controller's aware time exceeds the
 	 * delay (0x2ecb7c .. 0x2ecbb8 (release)) */

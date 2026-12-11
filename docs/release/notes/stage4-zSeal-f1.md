@@ -173,7 +173,7 @@ FindDeployLoc's member-vs-static form is a guess.
 
 - seal_ai.cpp outside the range (compile only, no marks): `m_ladder_state` renamed to
   `m_ladder_flags` in the ctor (InitAiBrain block, about line 1167), SetAiMode (about 2622) and
-  LadderClimbTick (about 2730 .. 2874); the file-scope `s_aiSkillScale` (0x48ca08) and the four
+  LadderClimbTick (about 2730 .. 2874); the file-scope `ai_skill_scale` (0x48ca08) and the four
   CAiRange statics with their type near the top (marked).
 - seal.cpp (part A's): PostComputeNextPosition names its argument `dT`, makes the two waiting
   calls real (UpdatePos on the first wall hit; UpdateCell on the repel, no push for an AI at

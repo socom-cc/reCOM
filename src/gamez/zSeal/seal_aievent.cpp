@@ -166,8 +166,8 @@ void CSealCtrlAi::EventTick(float dT)
 		return;
 
 	/* the release: the hearing factor times the skill scale 0x48ca08 (release) (0x2f3188
-	 * (release)), seal_ai.cpp's s_aiSkillScale (AcquireDatabaseHandles sets it) */
-	f32 hearing = s_aiSkillScale * m_audiofactor.m_value;
+	 * (release)), seal_ai.cpp's ai_skill_scale (AcquireDatabaseHandles sets it) */
+	f32 hearing = ai_skill_scale * m_audiofactor.m_value;
 	const CPnt3D *pos = body->GetPosW();
 	bool handled = false;
 

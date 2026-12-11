@@ -305,7 +305,7 @@ static f32 scan_draw(const Rfloat &r)
 }
 
 /* @socom-skeleton stub ScanTick__9CSealCtrlFf */
-/* release 0x2f8930: deviating; a seal outside the entity window s_aiRange0 (0x51ff20 (release)) with no look flag does not scan this frame, the window counts the others; the scan's bias draw r_min / r_max 0.05 / 0.25 (were 0.25 / 1.0); GetPosW inline */
+/* release 0x2f8930: deviating; a seal outside the entity window scan_range (0x51ff20 (release)) with no look flag does not scan this frame, the window counts the others; the scan's bias draw r_min / r_max 0.05 / 0.25 (were 0.25 / 1.0); GetPosW inline */
 void CSealCtrl::ScanTick(float dT)
 {
 	/* 0x2e3bf0 (CSealCtrlAi::Tick, CSealCtrl::Tick): the head follows the look. A point (type
@@ -330,12 +330,12 @@ void CSealCtrl::ScanTick(float dT)
 	(void)yDir;
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
 
-	/* the release: only the seals inside this frame's window (s_aiRange0, moved along by
+	/* the release: only the seals inside this frame's window (scan_range, moved along by
 	 * CSealCtrlAi::PostTick) or with a look flag set scan; the window counts them */
-	if (!s_aiRange0.Contains((s32)body->m_index) && m_look_flags == 0)
+	if (!scan_range.Contains((s32)body->m_index) && m_look_flags == 0)
 		return;
 
-	s_aiRange0.m_count++;
+	scan_range.m_count++;
 	bool have = false;
 	CPnt3D world;  /* the look in world space (sp+0x90) */
 	CPnt3D local;  /* the look in the body's space (sp+0x80) */

@@ -353,7 +353,7 @@ Collected by the coordinator from the "Doubts" and "Behaviour risks" sections of
 - A pistol picked up while a rifle is held hangs on the right thigh (m_rthigh), not the hips.
 **Doubts for the coordinator**
 
-- The guessed names (IsOnLadder, IsReadyToFire, IsClimbing, m_dropbombanim, m_fallwateranim, s_altitudeBatchAlloc, HandleStunFromHit's `strength`), DrawAutoReticle as a free function (BitmapReticule*, CZSealBody*).
+- The guessed names (IsOnLadder, IsReadyToFire, IsClimbing, m_dropbombanim, m_fallwateranim, altitude_batch_alloc, HandleStunFromHit's `strength`), DrawAutoReticle as a free function (BitmapReticule*, CZSealBody*).
 - zseal.h's comment on m_deathHitCount says WeaponHitAnim "plays no more death anims from 30 on"; the release returns for a remote seal while the count is below 30 (part A's comment; not edited). w38: verified (0x29cd6c .. 0x29cd7c (release)) and corrected in zseal.h.
 - w38: the guessed names AccumulateWorldBounds / GetWorldBounds (sheet 2) and the statics' names; the blend flag 2 tested by CanUseRestraint / CanUseCQB is the hit-reaction flag (WeaponHitAnim sets it on the hit blend it pushes, 0x29d900 .. 0x29d914 (release)); the CSealCtrlAi mode 7 (no name: the release's AI_MODE has a value past AIM_FOLLOW); HandleWater's fourth argument keeps the prototype's fence name (the release's mangled name is not known).
 - w38: zAnim's ClampedAcos (zanim_sequence.cpp) returns `3.14159274f`, which this toolchain rounds toward zero to 0x40490fda (the release: 0x40490fdb); seal_env.cpp writes 3.14159275f. w37's HomingStep had the same literal; it calls ClampedAcos now.
@@ -383,7 +383,7 @@ Collected by the coordinator from the "Doubts" and "Behaviour risks" sections of
 - The names of every new member and of the guessed functions above.
 - Tick's kit flag (CZKit byte +1 bit 7): settled, it is `m_heartbeat_enabled`.
 - GetFollowState's remote branch is dead in the release (written without it).
-- Data map (settled by the regeneration for Tick's statics): CollidePlayers' 0x48d990 sits in curChord's row; s_rootUp's first word in l_int's row.
+- Data map (settled by the regeneration for Tick's statics): CollidePlayers' 0x48d990 sits in curChord's row; root_up's first word in l_int's row.
 - `sed` was used once on seal.cpp (three call lines `StopZoomAnim(this)` etc.), against the "Edit tool only" rule; the change is three tokens on three lines.
 
 ## stage4-zSound.md
