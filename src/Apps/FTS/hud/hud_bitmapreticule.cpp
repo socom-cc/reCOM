@@ -446,7 +446,7 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 	/* @socom-skeleton stub dirS$2753 */
 	/* release 0x48ea40: deviating; source unchanged; dirS (0x476ab0) moved; its map row reaches the new 1/90 static and its guard after it */
 	static unsigned char dirS;
-	static f32 c_fInv90 = 0.0111111114f /* 0x3c360b61 */; /* release: new, guarded (0x48ea44, guard 0x48ea48 (release)). guess: the name */
+	static f32 inv_90 = 0.0111111114f /* 0x3c360b61 */; /* release: new, guarded (0x48ea44, guard 0x48ea48 (release)). name: the user's decision, row M305 */
 
 	if (seal == NULL)
 		return;
@@ -464,9 +464,9 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 		seal->m_threatscale[1] = DIAGONAL_SCALAR * (seal->m_threatscale[0] + seal->m_threatscale[2]);
 
 		if (!(seal->m_threatangle[0] <= seal->m_threatangle[2]))
-			ThreatDiagonal(m_threatdirpoly[0], m_threatdirpoly[1], seal->m_threatangle[0], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[0], m_threatdirpoly[1], seal->m_threatangle[0], inv_90);
 		else
-			ThreatDiagonal(m_threatdirpoly[2], m_threatdirpoly[1], seal->m_threatangle[2], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[2], m_threatdirpoly[1], seal->m_threatangle[2], inv_90);
 	}
 
 	if (dirW && dirN)
@@ -474,9 +474,9 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 		seal->m_threatscale[3] = DIAGONAL_SCALAR * (seal->m_threatscale[4] + seal->m_threatscale[2]);
 
 		if (!(seal->m_threatangle[4] <= seal->m_threatangle[2]))
-			ThreatDiagonal(m_threatdirpoly[4], m_threatdirpoly[3], seal->m_threatangle[4], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[4], m_threatdirpoly[3], seal->m_threatangle[4], inv_90);
 		else
-			ThreatDiagonal(m_threatdirpoly[2], m_threatdirpoly[3], seal->m_threatangle[2], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[2], m_threatdirpoly[3], seal->m_threatangle[2], inv_90);
 	}
 
 	if (dirE && dirS)
@@ -484,9 +484,9 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 		seal->m_threatscale[7] = DIAGONAL_SCALAR * (seal->m_threatscale[0] + seal->m_threatscale[6]);
 
 		if (!(seal->m_threatangle[0] <= seal->m_threatangle[6]))
-			ThreatDiagonal(m_threatdirpoly[0], m_threatdirpoly[7], seal->m_threatangle[0], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[0], m_threatdirpoly[7], seal->m_threatangle[0], inv_90);
 		else
-			ThreatDiagonal(m_threatdirpoly[6], m_threatdirpoly[7], seal->m_threatangle[6], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[6], m_threatdirpoly[7], seal->m_threatangle[6], inv_90);
 	}
 
 	if (dirW && dirS)
@@ -494,9 +494,9 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 		seal->m_threatscale[5] = DIAGONAL_SCALAR * (seal->m_threatscale[4] + seal->m_threatscale[6]);
 
 		if (!(seal->m_threatangle[4] <= seal->m_threatangle[6]))
-			ThreatDiagonal(m_threatdirpoly[4], m_threatdirpoly[5], seal->m_threatangle[4], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[4], m_threatdirpoly[5], seal->m_threatangle[4], inv_90);
 		else
-			ThreatDiagonal(m_threatdirpoly[6], m_threatdirpoly[5], seal->m_threatangle[6], c_fInv90);
+			ThreatDiagonal(m_threatdirpoly[6], m_threatdirpoly[5], seal->m_threatangle[6], inv_90);
 	}
 
 	for (u32 i = 0; i < 8; i++)

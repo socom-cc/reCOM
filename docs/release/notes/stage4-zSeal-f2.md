@@ -163,7 +163,7 @@ before the speed choice (kept). The Output strings @11011 / @11012 are gone.
 LadderClimbTick is AI mode 7's tick (PreTick): speed 0.5; flag 1 waits until nobody is on the
 ladder (CLadderData::m_users <= 0) or CZSealBody::IsOnLadder, given up after 15 s (mode before,
 the ladder words cleared, goal 3 cleared, speed 1); flag 2 sets a goal 15 units from the ladder's
-middle along the action direction turned by 4 (static facingFlip) at the height of its nearer end,
+middle along the action direction turned by 4 (static reverse_ladder_dir) at the height of its nearer end,
 tolerance 1, facing that direction (no ladder: the plan aborted and the path cleared); flag 4
 creeps there until a climb anim runs (none and no goal: given up with the path cleared), then
 clears the goal and stops; flag 8 / 0x10 climbs at throttle +-0.75 (static 0x48da84), then sets a
