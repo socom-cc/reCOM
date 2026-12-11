@@ -1297,7 +1297,7 @@ void CSealCtrlAi::OnSetTargetVisible(CTarget &target, bool visible, zdb::DiInter
 	/* @socom-skeleton stub surprisedRange$2792 */
 	/* release: removed; surprisedRange 0x47615c and its guard init$2793 0x476160: the release's startle range is the constant 22500 (150 squared) */
 	/* port: ComputeThreat(CZSealBody *, CTarget &)'s local statics (see CSealCtrl::SensorTick) */
-	/* release 0x48df3c: new (guard 0x48df40 (release)); ComputeThreat's base threat 0.1 for an enemy seal (name: the user's decision, row M295 (threatBase); guess: the other names); the weapon and facing factors 0.3 (were 0.35), the buddy bonus -1 (was -1.5) */
+	/* release 0x48df3c: new (guard 0x48df40 (release)); ComputeThreat's base threat 0.1 for an enemy seal (name: the user's decision, row M295: threatBase; the other threat statics are the prototype's); the weapon and facing factors 0.3 (were 0.35), the buddy bonus -1 (was -1.5) */
 	/* moved in the release (settled pairs): init$localstatic6 0x476108 -> 0x48df38, init$localstatic16 0x476130 -> 0x48df68, threatVerticalFactor$localstatic17 0x476134 -> 0x48df6c (0.5 in both), init$localstatic18 0x476138 -> 0x48df70: ComputeThreat's guards and vertical factor */
 	static float threatRangeThreshold = 1000000.0f;
 	static float threatRangeFactor = 1e-6f; /* 0x358637bd */
