@@ -460,10 +460,10 @@ static bool s_unit_spotted;
 CAiRange s_aiRange0;
 /* release 0x51ff40: new (its words 0x51ff44, 0x51ff48, 0x51ff4c, 0x51ff50 and counter 0x51ff54); LookAroundTick's window: one more seal each frame nothing was turned. guess: the name */
 CAiRange s_lookRange;
-/* release 0x51ff60: new (counter 0x51ff74); the third window (a later part of this file). guess: the name */
-static CAiRange s_aiRange2;
-/* release 0x51ff80: new (counter 0x51ff94); the fourth window (a later part of this file). guess: the name */
-static CAiRange s_aiRange3;
+/* release 0x51ff60: new (counter 0x51ff74); a third window the release only constructs (__sinit 0x483c04 .. 0x483c20 (release)): nothing else reads or writes it. name: the user's decision, row M167 */
+static CAiRange spare_range_1;
+/* release 0x51ff80: new (counter 0x51ff94); a fourth window the release only constructs (__sinit 0x483c24 .. 0x483c40 (release)): nothing else reads or writes it. name: the user's decision, row M168 */
+static CAiRange spare_range_2;
 
 /* @socom-skeleton stub aiAccuracyAngle__11CSealCtrlAi */
 float CSealCtrlAi::aiAccuracyAngle = 0.261799396f /* 0x3e860a92 */;
