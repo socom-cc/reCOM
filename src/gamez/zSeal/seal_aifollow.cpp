@@ -124,7 +124,7 @@ static s32 PointInWedgeXZ(const CPnt3D *a, const CPnt3D *b, const CPnt3D *p, con
 	return wedge_cross;
 }
 
-/* release 0x2f6fc0: new; guess: the name (sheet 2 row 361, InFireCone); the triangle in front of origin along dir (a point width behind, two points dist ahead and dist x tanHalf to either side, side = (-dir.z, 0, dir.x)) against the segment from-to, all relative to origin: true when the segment crosses an edge or lies inside (PointInWedgeXZ's answers summed to 3 or more) */
+/* release 0x2f6fc0: new; name: the user's decision (sheet 2 row 361, InFireCone); the triangle in front of origin along dir (a point width behind, two points dist ahead and dist x tanHalf to either side, side = (-dir.z, 0, dir.x)) against the segment from-to, all relative to origin: true when the segment crosses an edge or lies inside (PointInWedgeXZ's answers summed to 3 or more) */
 static bool InFireCone(f32 dist, f32 width, f32 tanHalf, const CPnt3D *origin, const CPnt3D *dir, const CPnt3D *from, const CPnt3D *to)
 {
 	CPnt3D side;

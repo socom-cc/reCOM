@@ -336,3 +336,35 @@ row	release	class	name	decision	date	note
 621	0x43e738	-	sceUsbKbCnvRawCode	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
 623	0x43e8d0	-	sceUsbKbSetReadMode	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
 624	0x43e940	-	sceUsbKbClearRbuf	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
+333	0x25fa70	-	_check_goto_cell	accepted	2026-12-11	the user: "Accept the rows."
+334	0x260040	CAiStuck	GetElapsed	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (a new AI tracker record, seal_ai.cpp))
+335	0x260070	CAiStuck	Update	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (same record))
+336	0x260160	CAiStuck	UpdateCell	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (same record))
+337	0x260270	CAiStuck	UpdatePos	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (same record))
+338	0x2602e0	CAiStuck	UpdateSeal	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (same record))
+339	0x260410	CAiStuck	Reset	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (same record))
+340	0x260430	CSealCtrlAi	LookAroundTick	accepted	2026-12-11	the user: "Accept the rows."
+341	0x260860	CAiRange	Init	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (a 5-word range record, seal_ai.cpp))
+343	0x26eb20	-	FindSealAtLoc	accepted	2026-12-11	the user: "Accept the rows."
+344	0x26ecb0	-	FindSealInRange	accepted	2026-12-11	the user: "Accept the rows."
+345	0x26ee30	CSealCtrlAi	FindEnemyNear	accepted	2026-12-11	the user: "Accept the rows."
+360	0x2f2f50	CAiMap	IsValidLoc	accepted	2026-12-11	the user: "Accept the rows."
+361	0x2f6fc0	-	InFireCone	accepted	2026-12-11	the user: "Accept the rows."
+366	0x277ec0	CZSealBody	BlendPartPoses	accepted	2026-12-11	the user: "Accept the rows."
+367	0x27aac0	-	StabBuddyCallback	accepted	2026-12-11	the user: "Accept the rows."
+368	0x2a5000	CZSealBody	IsClimbing	accepted	2026-12-11	the user: "Accept the rows."
+369	0x2b1a30	-	AccumulateWorldBounds	accepted	2026-12-11	the user: "Accept the rows."
+370	0x2b1d10	-	GetWorldBounds	accepted	2026-12-11	the user: "Accept the rows."
+371	0x2bf820	CZKit	GetLaseDelay	accepted	2026-12-11	the user: "Accept the rows."
+372	0x2c0cc0	CZSealBody	GetConcealment	accepted	2026-12-11	the user: "Accept the rows."
+373	0x2c0e40	-	SampleCellCover	accepted	2026-12-11	the user: "Accept the rows."
+374	0x2c4600	CAiRange	GetIndex	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (a ring record of CSealCtrlAi::PostTick))
+380	0x2c5370	CSnoozeBubble	Init	accepted	2026-12-11	the user: "Accept the rows."; the class as the source names it (the sheet's cell: unknown (record R of CSealCtrlAi::PreTick))
+388	0x2e5150	CSealUnit	PlayUnitResponse	accepted	2026-12-11	the user: "Accept the rows."
+389	0x2e6620	-	SetupActionCommand	accepted	2026-12-11	the user: "Accept the rows."
+390	0x2e6880	-	CanDeployAtAction	accepted	2026-12-11	the user: "Accept the rows."
+391	0x2e6b70	-	CanUseAction	accepted	2026-12-11	the user: "Accept the rows."
+533	0x42f860	-	sceInetAbort	accepted	2026-12-11	the user: "Accept the rows."
+534	0x42fa98	-	sceInetGetRoutingTable	accepted	2026-12-11	the user: "Accept the rows."
+535	0x42fb38	-	sceInetGetNameServers	accepted	2026-12-11	the user: "Accept the rows."
+537	0x42fc10	-	sceInetGetLog	accepted	2026-12-11	the user: "Accept the rows."

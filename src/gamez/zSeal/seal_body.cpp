@@ -4802,7 +4802,7 @@ void RestoreCameraPosition(void *, void *)
 	/* 0x26f0e0 (the stab / restraint blend callback): empty in the ELF (jr ra) */
 }
 
-/* release 0x27aac0: new; guess: the name (sheet 2 row 367) */
+/* release 0x27aac0: new; name: the user's decision (sheet 2 row 367) */
 CZBodyAnimBlend * StabBuddyCallback(void *seal, void *buddy)
 {
 	/* 0x27aac0 (release; AlignToStabBuddy's blend callback): a tail jump to StabBuddy */

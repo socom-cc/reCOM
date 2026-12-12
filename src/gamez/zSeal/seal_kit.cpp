@@ -246,7 +246,7 @@ void sealSaveFireModes()
 	}
 }
 
-/* release 0x2bf820: new; guess: the name (sheet 2 row 371) */
+/* release 0x2bf820: new; name: the user's decision (sheet 2 row 371) */
 float CZKit::GetLaseDelay()
 {
 	/* m_lase_delay (0x48cb10 (release), 16); callers CAiSDeploy::Tick, CSealCtrlAi::OnCommand */

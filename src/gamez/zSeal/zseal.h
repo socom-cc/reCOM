@@ -390,11 +390,11 @@ class CAiSBreach;
 class CSealCtrlAi;
 void AddBreachMember(CAiSBreach *, CSealCtrlAi *); /* seal_unit.cpp 0x2d3540 (OnCommand's breach orders) */
 class CNodeAction;
-bool CanUseAction(f32 pressure, CZSealBody *body, CNodeAction *action); /* release 0x2e6b70, new (seal_unit.cpp); guess: the name (sheet 2 row 391) */
-bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action, FT_COMMAND cmd); /* release 0x2e6880, new (seal_unit.cpp); guess: the name (sheet 2 row 390) */
+bool CanUseAction(f32 pressure, CZSealBody *body, CNodeAction *action); /* release 0x2e6b70, new (seal_unit.cpp); name: the user's decision (sheet 2 row 391) */
+bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action, FT_COMMAND cmd); /* release 0x2e6880, new (seal_unit.cpp); name: the user's decision (sheet 2 row 390) */
 bool CanDeploy(CZKit *kit, EQUIP_ITEM item, CNodeAction *action); /* seal_command.cpp 0x282c10 */
 class CSealUnit;
-bool SetupActionCommand(CZSealBody *source, CSealUnit *unit, CNodeAction *action, CAiSBreach *breach); /* release 0x2e6620, new (seal_unit.cpp); guess: the name (sheet 2 row 389) */
+bool SetupActionCommand(CZSealBody *source, CSealUnit *unit, CNodeAction *action, CAiSBreach *breach); /* release 0x2e6620, new (seal_unit.cpp); name: the user's decision (sheet 2 row 389) */
 CZBodyPart * BodyWepPart(CZSealBody *, SEAL_ITEM); /* seal_cfg.cpp 0x280e30 */
 namespace zdb { class CLightMap; }
 
@@ -696,7 +696,7 @@ public:
 	static void SolveLobAim(CZSealBody *, const CPnt3D *, const CPnt3D *, CPnt3D *, float); /* release: new (0x2b7f40 (release)); name: the user's decision, row 167; static is a guess (HandleFireWeapon passes the body in $a0) */
 	void FirstTickSetup(); /* release: new (0x2b89a0 (release)); name: the user's decision, row 168 */
 	zdb::IntersectStruct * GetPlacementPos(bool); /* release: new (0x2ba780 (release)); name: the user's decision, row 169 */
-	static float GetLaseDelay(); /* release: new (0x2bf820 (release)); guess: the name (sheet 2 row 371) */
+	static float GetLaseDelay(); /* release: new (0x2bf820 (release)); name: the user's decision (sheet 2 row 371) */
 };
 
 class CSealStats
@@ -929,7 +929,7 @@ public:
 
 	CZBodyPart* GetRootPart() const;
 
-	f32 GetConcealment(bool force); /* release 0x2c0cc0, new (seal_sensors.cpp): cached in m_concealment for the frame. guess: the name (sheet 2 row 372) */
+	f32 GetConcealment(bool force); /* release 0x2c0cc0, new (seal_sensors.cpp): cached in m_concealment for the frame. name: the user's decision (sheet 2 row 372) */
 
 	static CSealAnim* m_sealanim;
 	static CRdrFile* m_motionRdrFile;
@@ -1308,7 +1308,7 @@ public:
 	bool IsStanceBlocked(); /* 0x255da0 (release); the user's name, row 84 */
 	int GetFollowState(); /* 0x25a800 (release); the user's name, row 86 */
 	void SavePartPoses(); /* 0x277ce0 (release); the user's name, row 133 */
-	void BlendPartPoses(); /* 0x277ec0 (release); guess: the name (sheet 2 row 366) */
+	void BlendPartPoses(); /* 0x277ec0 (release); name: the user's decision (sheet 2 row 366) */
 	void SmoothBlendWeights(); /* 0x2780f0 (release); the user's name, row 134 */
 	void ReleaseLadder(); /* 0x297d50 (release), seal_env.cpp; guess: the name (sheet 1 row 226) */
 	/* the release's new members of seal_env.cpp (zSeal part D) */
@@ -1318,7 +1318,7 @@ public:
 	void AbortWeaponChange(); /* 0x2a3230 (release); the user's name, row 154 */
 	static void DeleteMPBombPickup(); /* 0x298220 (release); the user's name, row 150 */
 	bool CanDoAction(u8); /* 0x2afad0 (release); the user's name, row 163 */
-	bool IsClimbing(); /* 0x2a5000 (release); guess: the name (sheet 2 row 368) */
+	bool IsClimbing(); /* 0x2a5000 (release); name: the user's decision (sheet 2 row 368) */
 	static bool CanMarkNode(zdb::CNode *); /* 0x2a97a0 (release); the user's name, row 157 */
 	float HomingStep(float *); /* 0x2ae7a0 (release); the user's name, row 162 */
 	void GetNearestBlockingHit(zdb::IntersectStruct **, const CPnt3D *, const CPnt3D *, zdb::IntersectStruct **, const CPnt3D *, const CPnt3D *); /* 0x2a8700 (release); the user's name, row 156 */
@@ -1770,7 +1770,7 @@ public:
 	bool GetMyPointOutAnimStart(CZSealBody *);
 	bool CheckPathProximity(const CAiPath &, int, float) const; /* returns 0/1 */
 	bool IsTargetSeenByOther(CEntity *self, CEntity *target); /* release 0x2e0c10, new; guess: the name (sheet 2 row 460) */
-	void PlayUnitResponse(CHARACTER_SOUND sound); /* release 0x2e5150, new; guess: the name (sheet 2 row 388) */
+	void PlayUnitResponse(CHARACTER_SOUND sound); /* release 0x2e5150, new; name: the user's decision (sheet 2 row 388) */
 	CZSealBody * CanExtractEscortee(CZSealBody *seal); /* release 0x2ea6e0, new; name: the user's decision, row 171 */
 	float GetMaxDistSq(const CPnt3D *point, int depth); /* release 0x2e0a80, new; guess: the name (sheet row 229) */
 	float GetCenter(CPnt3D *out, int depth); /* release 0x2e0880, new; guess: the name (sheet row 228) */
@@ -2099,7 +2099,8 @@ enum AI_LADDER_FLAGS : u32
  * + len, len, limit, the part past the limit) and a counter; Init 0x260860 (release). Four
  * statics of it (0x51ff20, 0x51ff40, 0x51ff60, 0x51ff80 (release)) are built by
  * __sinit_seal_ai.cpp (0x483bc4 .. 0x483c40 (release): Init(0, 0, 0), the counter 0); CSealCtrlAi::PostTick
- * moves the first two along (seal_sensors.cpp). guess: every name. (Moved here from seal_ai.cpp
+ * moves the first two along (seal_sensors.cpp). The class name, Init and GetIndex: the user's decision
+ * (sheet 2 rows 341, 374); guess: the member names. (Moved here from seal_ai.cpp
  * by part H1, so that seal_sensors.cpp reaches the windows.) */
 class CAiRange
 {
@@ -2165,8 +2166,8 @@ public:
  * 2 a wall hit, UpdatePos 0x260270 (PostComputeNextPosition); 4 another seal in the way,
  * UpdateSeal 0x2602e0 (PathFollowTick, CollidePlayers)); the same level adds up the time, level
  * 0 lets it decay; CheckStuck 0x25fbf0 (release) reads it. Layout from Update 0x260070, Reset
- * 0x260410 and the ctor's stores (0x2753f0 .. 0x275414 (release): +8, +0, +4, +0xc, +0x18). Class
- * and member names: guesses (sheet 2 rows 334 .. 339 name the methods) */
+ * 0x260410 and the ctor's stores (0x2753f0 .. 0x275414 (release): +8, +0, +4, +0xc, +0x18). The class
+ * name and the methods: the user's decision (sheet 2 rows 334 .. 339); guess: the member names */
 class CAiStuck
 {
 public:
@@ -2198,8 +2199,8 @@ public:
 /* The release's new free functions of seal_ai.cpp (the body's target list) and the look-ahead
  * record of CSealCtrlAi::LookAhead (defined in seal_ai.cpp) */
 struct PATH_LOOKAHEAD;
-CZSealBody *FindSealAtLoc(CZSealBody *body, const CAiMapLoc *loc); /* release 0x26eb20, new; guess: the name (sheet 2 row 343) */
-CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask); /* release 0x26ecb0, new; guess: the name (sheet 2 row 344) */
+CZSealBody *FindSealAtLoc(CZSealBody *body, const CAiMapLoc *loc); /* release 0x26eb20, new; name: the user's decision (sheet 2 row 343) */
+CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask); /* release 0x26ecb0, new; name: the user's decision (sheet 2 row 344) */
 
 class CSealCtrlAi : public CSealCtrl
 {
@@ -2370,7 +2371,7 @@ public:
 	void LadderClimbTick(float); /* 0x266320: 1 while climbing (PathFollowTick waited); release 0x26f5f0: AI mode 7's tick (PreTick), no answer */
 	void PathFollowTick(float);
 	bool LookAhead(float dist, const CAiMapLoc *loc, PATH_LOOKAHEAD *look); /* release 0x26f020, new: true when the line to loc is clear (seal_ai.cpp) */
-	CZSealBody *FindEnemyNear(float radius, const CPnt3D *pt); /* release 0x26ee30, new; guess: the name (sheet 2 row 345) */
+	CZSealBody *FindEnemyNear(float radius, const CPnt3D *pt); /* release 0x26ee30, new; name: the user's decision (sheet 2 row 345) */
 	void AllStop(bool);
 	void IdleTick(float);
 	/* SetDebug, Debug and Output: removed in the release (seal_ai.cpp's removed marks) */

@@ -3606,7 +3606,7 @@ bool CSealCtrlAi::LookAhead(float dist, const CAiMapLoc *loc, PATH_LOOKAHEAD *lo
 	return !look->m_blocked && !look->m_occupied;
 }
 
-/* release 0x26ee30: new; guess: the name (sheet 2 row 345); the first live seal of another team (no team bit shared) in the body's target list, skipping sleeping or snoozing AIs, decides: returned when within radius of pt, else none (0x26efc4, as FindSealInRange); none while the seal itself cannot be attacked (CanAttack, inline) */
+/* release 0x26ee30: new; name: the user's decision (sheet 2 row 345); the first live seal of another team (no team bit shared) in the body's target list, skipping sleeping or snoozing AIs, decides: returned when within radius of pt, else none (0x26efc4, as FindSealInRange); none while the seal itself cannot be attacked (CanAttack, inline) */
 CZSealBody *CSealCtrlAi::FindEnemyNear(float radius, const CPnt3D *pt)
 {
 	CEntity *self = m_entity;
@@ -3629,7 +3629,7 @@ CZSealBody *CSealCtrlAi::FindEnemyNear(float radius, const CPnt3D *pt)
 	return NULL;
 }
 
-/* release 0x26ecb0: new; guess: the name (sheet 2 row 344); *range is squared; the first live seal in the body's target list whose team shares a bit of mask: when nearer than the range it is returned and *range takes its squared distance, else none (the list is in distance order); sleeping or snoozing AIs skipped */
+/* release 0x26ecb0: new; name: the user's decision (sheet 2 row 344); *range is squared; the first live seal in the body's target list whose team shares a bit of mask: when nearer than the range it is returned and *range takes its squared distance, else none (the list is in distance order); sleeping or snoozing AIs skipped */
 CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask)
 {
 	*range = *range * *range;
@@ -3651,7 +3651,7 @@ CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask)
 	return NULL;
 }
 
-/* release 0x26eb20: new; guess: the name (sheet 2 row 343); the first live seal in the body's target list standing in loc's cell (m_mapLocValid, x and y), sleeping or snoozing AIs skipped */
+/* release 0x26eb20: new; name: the user's decision (sheet 2 row 343); the first live seal in the body's target list standing in loc's cell (m_mapLocValid, x and y), sleeping or snoozing AIs skipped */
 CZSealBody *FindSealAtLoc(CZSealBody *body, const CAiMapLoc *loc)
 {
 	for (CTarget *t = body->m_targets.data(), *end = t + body->m_targets.size(); t != end; t++)
@@ -8861,7 +8861,7 @@ bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 	return true;
 }
 
-/* release 0x260860: new; guess: the name (sheet 2 row 341, Init); the window from base over len indices; past the limit it goes on from 0 (m_wrap); a window at least as long as the limit covers len from 0 */
+/* release 0x260860: new; name: the user's decision (sheet 2 row 341, Init); the window from base over len indices; past the limit it goes on from 0 (m_wrap); a window at least as long as the limit covers len from 0 */
 void CAiRange::Init(int base, int len, int limit)
 {
 	m_base = base;
@@ -8882,7 +8882,7 @@ void CAiRange::Init(int base, int len, int limit)
 		m_wrap = 0;
 }
 
-/* release 0x260430: new; guess: the name (sheet 2 row 340, LookAroundTick); for a seal inside the look window (look_range) with look-around on and neither breaching nor deploying: on a new map cell the visible cells per direction are counted again; when a direction near the facing (one or two steps either side) gained more than the threshold the look turns there (look 8, 0.75 s) and the window's counter rises; else the window grows by one */
+/* release 0x260430: new; name: the user's decision (sheet 2 row 340, LookAroundTick); for a seal inside the look window (look_range) with look-around on and neither breaching nor deploying: on a new map cell the visible cells per direction are counted again; when a direction near the facing (one or two steps either side) gained more than the threshold the look turns there (look 8, 0.75 s) and the window's counter rises; else the window grows by one */
 void CSealCtrlAi::LookAroundTick()
 {
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
@@ -8959,7 +8959,7 @@ void CSealCtrlAi::LookAroundTick()
 		look_range.Init(look_range.m_base, look_range.m_len + 1, look_range.m_limit);
 }
 
-/* release 0x260410: new; guess: the name (sheet 2 row 339, Reset); level, value, seal and flag cleared, the clock restarted */
+/* release 0x260410: new; name: the user's decision (sheet 2 row 339, Reset); level, value, seal and flag cleared, the clock restarted */
 void CAiStuck::Reset()
 {
 	m_level = 0;
@@ -8969,7 +8969,7 @@ void CAiStuck::Reset()
 	m_flag = 0;
 }
 
-/* release 0x2602e0: new; guess: the name (sheet 2 row 338, UpdateSeal); another seal in the way (level 4): kept with its cell and the flag (the time restarts with the flag); the constant 25.0 0x48cee4 (new) for SetAvoid */
+/* release 0x2602e0: new; name: the user's decision (sheet 2 row 338, UpdateSeal); another seal in the way (level 4): kept with its cell and the flag (the time restarts with the flag); the constant 25.0 0x48cee4 (new) for SetAvoid */
 void CAiStuck::UpdateSeal(float dT, CSealCtrlAi *ai, CZSealBody *other, u8 flag)
 {
 	if (other == NULL || other == ai->m_entity)
@@ -9016,7 +9016,7 @@ void CAiStuck::UpdateSeal(float dT, CSealCtrlAi *ai, CZSealBody *other, u8 flag)
 	}
 }
 
-/* release 0x260270: new; guess: the name (sheet 2 row 337, UpdatePos); a wall hit (level 2): the point and its map cell kept on a report */
+/* release 0x260270: new; name: the user's decision (sheet 2 row 337, UpdatePos); a wall hit (level 2): the point and its map cell kept on a report */
 void CAiStuck::UpdatePos(float dT, CSealCtrlAi *ai, const CPnt3D *point)
 {
 	if (Update(dT, ai, 2))
@@ -9026,7 +9026,7 @@ void CAiStuck::UpdatePos(float dT, CSealCtrlAi *ai, const CPnt3D *point)
 	}
 }
 
-/* release 0x260160: new; guess: the name (sheet 2 row 336, UpdateCell); held on a map cell (level 1): a new cell restarts the record */
+/* release 0x260160: new; name: the user's decision (sheet 2 row 336, UpdateCell); held on a map cell (level 1): a new cell restarts the record */
 void CAiStuck::UpdateCell(float dT, CSealCtrlAi *ai, const CAiMapLoc *loc)
 {
 	switch (Update(dT, ai, 1))
@@ -9050,7 +9050,7 @@ void CAiStuck::UpdateCell(float dT, CSealCtrlAi *ai, const CAiMapLoc *loc)
 	}
 }
 
-/* release 0x260070: new; guess: the name (sheet 2 row 335, Update); new static 0x48dca0 with its guard 0x48dca4; the frame stamped; the same level adds the time (2); level 0 lets it decay at half speed and resets it at 0 (1); a higher level takes over with the clock restarted (1); else 0 */
+/* release 0x260070: new; name: the user's decision (sheet 2 row 335, Update); new static 0x48dca0 with its guard 0x48dca4; the frame stamped; the same level adds the time (2); level 0 lets it decay at half speed and resets it at 0 (1); a higher level takes over with the clock restarted (1); else 0 */
 u8 CAiStuck::Update(float dT, CSealCtrlAi *ai, u32 level)
 {
 	u8 lv = (u8)level;
@@ -9091,7 +9091,7 @@ u8 CAiStuck::Update(float dT, CSealCtrlAi *ai, u32 level)
 	return 0;
 }
 
-/* release 0x260040: new; guess: the name (sheet 2 row 334, GetElapsed); the mission time since the level was taken, 0 without a level */
+/* release 0x260040: new; name: the user's decision (sheet 2 row 334, GetElapsed); the mission time since the level was taken, 0 without a level */
 float CAiStuck::GetElapsed()
 {
 	if (m_level == 0)
@@ -9215,7 +9215,7 @@ struct DEPLOY_WALK
 	s32 m_count;     /* +0x18 the cells walked on the other side */
 };
 
-/* release 0x25fa70: new; guess: the name (sheet 2 row 333, _check_goto_cell); the walk of
+/* release 0x25fa70: new; name: the user's decision (sheet 2 row 333, _check_goto_cell); the walk of
  * FindDeployLoc: a cell on the far point's side of the inside flag ends the walk (the start
  * cell taken when nothing was found yet); before it each cell keeps its point, and the fourth
  * one is the deploy cell */

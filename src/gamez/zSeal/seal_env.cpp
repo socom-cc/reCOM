@@ -622,7 +622,7 @@ void CZSealBody::UpdateAiMapLoc(bool &changed)
 
 void AccumulateWorldBounds(zdb::CNode *node, CBBox *bounds);
 
-/* release 0x2b1d10: new; guess: the name (sheet 2 row 370) */
+/* release 0x2b1d10: new; name: the user's decision (sheet 2 row 370) */
 CBBox * GetWorldBounds(zdb::CNode *node, CBBox *bounds)
 {
 	/* (zdb::CRenderMap::Update, the shadow caster's first child) the identity pushed on the
@@ -637,7 +637,7 @@ CBBox * GetWorldBounds(zdb::CNode *node, CBBox *bounds)
 	return bounds;
 }
 
-/* release 0x2b1a30: new; guess: the name (sheet 2 row 369) */
+/* release 0x2b1a30: new; name: the user's decision (sheet 2 row 369) */
 void AccumulateWorldBounds(zdb::CNode *node, CBBox *bounds)
 {
 	/* an active node with visuals (m_hasVisuals): its matrix multiplied onto the stack
@@ -4938,7 +4938,7 @@ bool CZSealBody::IsChangingWeapons()
 	return overlay->m_anim->m_animType == AnimTypes::MovingRifle2Pistol;
 }
 
-/* release 0x2a5000: new; guess: the name (sheet 2 row 368) */
+/* release 0x2a5000: new; name: the user's decision (sheet 2 row 368) */
 bool CZSealBody::IsClimbing()
 {
 	/* whether the current blend is a climb: ClimbCrate, ClimbMedium, Stand2Hang, ClimbOver,

@@ -247,7 +247,7 @@ bool CanHearAttenuatedExplosionEvent(CAiCell *from, CAiCell *to, float distSq, f
 	return 0.0f + 1.0f * ev_rand01() <= left;
 }
 
-/* release 0x2f2f50: new; guess: CAiMap::IsValidLoc (sheet 2 row 360), an inline of CAiMap emitted out of line (port: file-local here, CAiMap's header not touched): the location's row below the map's row count (+0x1c) and its column below the column count (+0x18) */
+/* release 0x2f2f50: new; CAiMap::IsValidLoc (name: the user's decision, sheet 2 row 360), an inline of CAiMap emitted out of line (port: file-local here, CAiMap's header not touched): the location's row below the map's row count (+0x1c) and its column below the column count (+0x18) */
 static bool IsValidLoc(const CAiMap *map, const CAiMapLoc &loc)
 {
 	s32 y = (u16)loc.y;

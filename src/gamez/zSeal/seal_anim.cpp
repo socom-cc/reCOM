@@ -505,7 +505,7 @@ void CZSealBody::SmoothBlendWeights()
 	}
 }
 
-/* release 0x277ec0: new; guess: the name (sheet 2 row 366) */
+/* release 0x277ec0: new; name: the user's decision (sheet 2 row 366) */
 void CZSealBody::BlendPartPoses()
 {
 	/* each listed part's pose blends toward its saved one by m_pose_blend_wt (CBody::BlendPose) */

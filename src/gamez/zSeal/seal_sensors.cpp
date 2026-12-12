@@ -310,8 +310,8 @@ public:
 static CDiPool _diPool; /* 0x509030 (40 bytes); destructor 0x2b3e40 registered at exit */
 
 /* PreTick's two local records (no DWARF; layout from the release's stack slots and Init
- * 0x2c5370 (release)): a bubble around a seal that keeps the AIs inside it awake. guess: every
- * name */
+ * 0x2c5370 (release)): a bubble around a seal that keeps the AIs inside it awake. The class
+ * name and Init: the user's decision (sheet 2 row 380); guess: the member names */
 class CSnoozeBubble
 {
 public:
@@ -372,7 +372,7 @@ public:
 /* release 0x2c5460: new; __list_deleter::erase(it) (sheet 2 row 382), compiler-made: the port's std::list stands for it */
 /* release 0x2c53b0: new; __list_deleter::erase(first, last) (sheet 2 row 381), compiler-made: the port's std::list stands for it */
 
-/* release 0x2c5370: new; guess: the name (sheet 2 row 380, Init); the range squared, the height above and the depth below, the centre (none: the bubble is off) */
+/* release 0x2c5370: new; name: the user's decision (sheet 2 row 380, Init); the range squared, the height above and the depth below, the centre (none: the bubble is off) */
 void CSnoozeBubble::Init(f32 rangeSq, f32 height, f32 low, const CPnt3D *pos)
 {
 	m_rangeSq = rangeSq;
@@ -659,7 +659,7 @@ bool CSealCtrlAi::PrePostTick(float dT, void *)
 	return false;
 }
 
-/* release 0x2c4600: new; guess: the name (sheet 2 row 374, GetIndex); index -1 means the window's length: (base + index) mod limit, 0 for limit 0 */
+/* release 0x2c4600: new; name: the user's decision (sheet 2 row 374, GetIndex); index -1 means the window's length: (base + index) mod limit, 0 for limit 0 */
 s32 CAiRange::GetIndex(s32 index) const
 {
 	if (index == -1)
@@ -1878,7 +1878,7 @@ bool CSealCtrlAi::RegisterCanSee(int &handle, const CPnt3D *pos)
 	return true;
 }
 
-/* release 0x2c0e40: new; guess: the name (sheet 2 row 373, SampleCellCover); over the cell and its eight walkable neighbours (CAiMap::GetNeighbor, inline in the release): the mean of 0.25 x (m_shadow + 1) into *shade and the share of m_inside cells into *inside; nothing written without the map or the cell */
+/* release 0x2c0e40: new; name: the user's decision (sheet 2 row 373, SampleCellCover); over the cell and its eight walkable neighbours (CAiMap::GetNeighbor, inline in the release): the mean of 0.25 x (m_shadow + 1) into *shade and the share of m_inside cells into *inside; nothing written without the map or the cell */
 static void SampleCellCover(const CAiMapLoc *loc, f32 *shade, f32 *inside)
 {
 	CAiMap *map = AiMaps.GetMapByIndex(loc->m_mapid);
@@ -1916,7 +1916,7 @@ static void SampleCellCover(const CAiMapLoc *loc, f32 *shade, f32 *inside)
 	*inside = insideSum * inv;
 }
 
-/* release 0x2c0cc0: new; guess: the name (sheet 2 row 372, CZSealBody::GetConcealment); unless forced, the value cached this frame; else (1 - the cell's shade, halved again indoors, x the mission's shadow_scale where any light falls) x (the world's light with flags 3 + the light with flags 4 x light_scale x the indoor blend light_inside), clamped to 0 .. 2 (0x48cb48 / 0x48cb4c (release)) */
+/* release 0x2c0cc0: new; name: the user's decision (sheet 2 row 372, CZSealBody::GetConcealment); unless forced, the value cached this frame; else (1 - the cell's shade, halved again indoors, x the mission's shadow_scale where any light falls) x (the world's light with flags 3 + the light with flags 4 x light_scale x the indoor blend light_inside), clamped to 0 .. 2 (0x48cb48 / 0x48cb4c (release)) */
 f32 CZSealBody::GetConcealment(bool force)
 {
 	if (!force && m_concealment_frame == (u32)zVid.frameNumber)

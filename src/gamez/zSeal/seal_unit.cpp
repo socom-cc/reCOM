@@ -970,7 +970,7 @@ void CSealUnit::CreateSinglePlayerUnits()
 #endif
 }
 
-/* release 0x2e6b70: new; guess: the name (sheet 2 row 391, CanUseAction); new static 0x48e090 with its guard 0x48e094 */
+/* release 0x2e6b70: new; name: the user's decision (sheet 2 row 391, CanUseAction); new static 0x48e090 with its guard 0x48e094 */
 bool CanUseAction(f32 pressure, CZSealBody *body, CNodeAction *action)
 {
 	/* 0x2e6b70 (release) (CSealCtrl::OnActionButton with the eased action pressure; CAiSAction
@@ -1013,7 +1013,7 @@ bool CanUseAction(f32 pressure, CZSealBody *body, CNodeAction *action)
 	return CAiMap::GetDirDot((CAiMap::DIR)dir, (CAiMap::DIR)found->m_direction) > 0.0f;
 }
 
-/* release 0x2e6880: new; guess: the name (sheet 2 row 390, CanDeployAtAction) */
+/* release 0x2e6880: new; name: the user's decision (sheet 2 row 390, CanDeployAtAction) */
 bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action, FT_COMMAND cmd)
 {
 	/* 0x2e6880 (release) (CSealCtrlAi::AllowCommand's breach orders, 0x28e4a4 (release)):
@@ -1071,7 +1071,7 @@ bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action
 	return cell != NULL && cell->m_inside;
 }
 
-/* release 0x2e6620: new; guess: the name (sheet 2 row 389, SetupActionCommand); new statics 0x48e098, 0x48e0a0 with guards 0x48e09c, 0x48e0a4 */
+/* release 0x2e6620: new; name: the user's decision (sheet 2 row 389, SetupActionCommand); new statics 0x48e098, 0x48e0a0 with guards 0x48e09c, 0x48e0a4 */
 bool SetupActionCommand(CZSealBody *source, CSealUnit *, CNodeAction *action, CAiSBreach *breach)
 {
 	/* 0x2e6620 (release) (CSealUnit::IssueCommand's breach orders, on its template
@@ -1403,7 +1403,7 @@ void CSealUnit::HandleSupport(CZSealBody *source, FT_COMMAND cmd, void *, bool)
 	}
 }
 
-/* release 0x2e5150: new; guess: the name (sheet 2 row 388, PlayUnitResponse) */
+/* release 0x2e5150: new; name: the user's decision (sheet 2 row 388, PlayUnitResponse) */
 void CSealUnit::PlayUnitResponse(CHARACTER_SOUND sound)
 {
 	/* 0x2e5150 (release) (IssueCommand, CSealCtrlAi 0x26c86c, OrdersMenu 0x1760b8 (release)):
