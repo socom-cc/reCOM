@@ -66,7 +66,7 @@ $log = Join-Path $PlayDir 'last-run.log'
 if (Test-Path $log) { Move-Item $log (Join-Path $PlayDir 'last-run.prev.log') -Force }
 $pargs = @('-fastboot', '-earlyconsolelog')
 if ($GameArgs -ne "") { $pargs += @('-gameargs', "`"$GameArgs`"") }
-$p = Start-Process -FilePath $Pcsx2 -PassThru -ArgumentList ($pargs + @('-logfile', "`"$log`"", '-elf', "`"$copy`"", '--', "`"$Disc`""))
+$p = Start-Process -FilePath $Pcsx2 -PassThru -ArgumentList ($pargs + @('-logfile', "`"$log`"", '-elf', "`"$copy`"") + (Get-SocomDiscArgs $Disc))
 # Test runs turn their PCSX2 down to 15% in the Windows mixer; make sure this session is at the
 # normal level in case Windows carried that over (PCSX2's own volume setting still applies).
 $vol = Join-Path $PSScriptRoot 'set-appvolume.ps1'

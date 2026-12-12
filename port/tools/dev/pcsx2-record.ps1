@@ -64,7 +64,7 @@ Get-CimInstance Win32_Process -Filter "Name = 'pcsx2-qt.exe'" -ErrorAction Silen
 
 $prev = [PcsxWin]::GetForegroundWindow()
 if (Test-Path $Log) { Remove-Item $Log }
-$p = Start-Process $pcsx2 -PassThru -WindowStyle Minimized -ArgumentList '-nogui', '-batch', '-fastboot', '-earlyconsolelog', '-logfile', "`"$Log`"", '-elf', "`"$Elf`"", '--', "`"$disc`""
+$p = Start-Process $pcsx2 -PassThru -WindowStyle Minimized -ArgumentList (@('-nogui', '-batch', '-fastboot', '-earlyconsolelog', '-logfile', "`"$Log`"", '-elf', "`"$Elf`"") + (Get-SocomDiscArgs $disc))
 
 # Quiet test runs: set this PCSX2's slider in the Windows volume mixer to 15% as soon as it opens
 # its audio (PCSX2's own settings are untouched; set-appvolume.ps1 next to this script, skipped

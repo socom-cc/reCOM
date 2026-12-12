@@ -48,7 +48,7 @@ $env:SOCOM_SCRATCH = 'build\port\boot-mywork'      # your scratch folder (lists,
 | variable | used by | meaning |
 | --- | --- | --- |
 | `SOCOM_PCSX2` | pcsx2-boot, pcsx2-record, run, socom-run | PCSX2 executable or its folder (required to boot) |
-| `SOCOM_GAME` | pcsx2-boot, pcsx2-record, run, socom-run, iso.py | the game disc image (required to boot) |
+| `SOCOM_GAME` | pcsx2-boot, pcsx2-record, run, socom-run, iso.py | the game disc image, or the root of the DVD drive holding the disc, e.g. `D:\` (required to boot; a drive is booted with PCSX2's `-disc` and reads much slower) |
 | `SOCOM_WSL_DISTRO` | all WSL calls | WSL distribution (default: WSL's default), as `tools/_socom/port_toolchain.py` |
 | `SOCOM_PS2DEV` | Linux-side scripts | pinned toolchain, default `$HOME/.local/share/socom/ps2dev-v2.0.0` (`python tools/socom.py port toolchain bootstrap`) |
 | `SOCOM_SCRATCH` | all | your scratch folder: absolute, or relative to the checkout; default `build/port/dev` |
@@ -182,7 +182,7 @@ Emulator and data (Windows side):
   (or the working tree) and play it in PCSX2 (GUI left running; log `build/port/play/last-run.log`).
 - `lg.sh <log> [n] [regex]` - interesting lines of a boot log.
 - `zoom.py <png> <x0> <y0> <x1> <y1> [scale] [out]` - crop and upscale a screenshot region (Pillow).
-- `iso.py [<image>] [ls [prefix] | get <path> <out>]` - read-only ISO9660 walk of the disc image.
+- `iso.py [<image>] [ls [prefix] | get <path> <out>]` - read-only ISO9660 walk of the disc image, or of the disc in a DVD drive (`D:`, read raw).
 - `zar.py <file> [tree|get|hex]`, `rdr.py <zar> <name>`, `zseq.py <zar> <anim>` - read game archives
   extracted to your scratch folder (never commit disc data).
 

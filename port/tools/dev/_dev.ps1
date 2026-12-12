@@ -2,7 +2,8 @@
 #   $SocomRepo                 checkout root, derived from this file's location
 #   Get-SocomScratch           $env:SOCOM_SCRATCH (absolute or repo-relative), default build\port\dev
 #   Get-SocomPcsx2             $env:SOCOM_PCSX2: the PCSX2 executable or the folder holding pcsx2-qt.exe
-#   Get-SocomDisc              $env:SOCOM_GAME: the game disc image (user-local)
+#   Get-SocomDisc              $env:SOCOM_GAME: the game disc image, or the root of the DVD drive holding the disc (user-local)
+#   Get-SocomDiscArgs <disc>   the PCSX2 arguments that select it (trailing file name, or -disc <drive>)
 #   $env:SOCOM_PCSX2_PORTABLE  1 = pcsx2-boot.ps1 starts PCSX2 with -portable (its own settings profile)
 #   Get-SocomWslArgs           wsl.exe arguments selecting $env:SOCOM_WSL_DISTRO (default distribution)
 #   ConvertTo-SocomWslPath     a Windows path in its Linux (WSL) form, via wslpath
@@ -33,9 +34,24 @@ function Get-SocomPcsx2 {
 
 function Get-SocomDisc {
     $d = $env:SOCOM_GAME
-    if (-not $d) { throw 'SOCOM_GAME is not set (path to the game disc image)' }
+    if (-not $d) { throw 'SOCOM_GAME is not set (path to the game disc image, or the DVD drive holding the disc)' }
+    # A drive root (D: or D:\) names the disc itself in a DVD drive; anything else is an image file.
+    if ($d -match '^[A-Za-z]:[\\/]?$') {
+        $root = $d.Substring(0, 2).ToUpper() + '\'
+        $di = New-Object System.IO.DriveInfo $root
+        if ($di.DriveType -ne [System.IO.DriveType]::CDRom) { throw "SOCOM_GAME names drive $root, which is not a DVD drive (give an image file instead)" }
+        if (-not $di.IsReady) { throw "SOCOM_GAME names DVD drive $root, but no disc is readable in it" }
+        return $root
+    }
     if (-not (Test-Path $d -PathType Leaf)) { throw "SOCOM_GAME does not exist (drive not attached?): $d" }
     (Resolve-Path $d).Path
+}
+
+# The PCSX2 arguments that select the disc Get-SocomDisc returned: an image file is the trailing
+# file name; a disc in a DVD drive goes through -disc with the drive root (reads are much slower).
+function Get-SocomDiscArgs([string]$Disc) {
+    if ($Disc -match '^[A-Za-z]:\\$') { return @('-disc', $Disc) }
+    @('--', "`"$Disc`"")
 }
 
 function Get-SocomWslArgs {

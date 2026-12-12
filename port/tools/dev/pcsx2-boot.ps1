@@ -108,7 +108,7 @@ if ($portable) {
     "memory cards for this run: $(if ($MemCard -ne '') { "slot 1 = $MemCard" } else { 'none' }) ($(Split-Path $gameIni -Leaf))"
 } elseif ($MemCard -ne "") { "-MemCard needs the portable profile (SOCOM_PCSX2_PORTABLE=1): it never touches the user's own cards"; exit 1 }
 if ($GameArgs -ne "") { $pargs += @('-gameargs', "`"$GameArgs`"") }
-$pargs += @('-logfile', "`"$Log`"", '-elf', "`"$Elf`"", '--', "`"$disc`"")
+$pargs += @('-logfile', "`"$Log`"", '-elf', "`"$Elf`"") + (Get-SocomDiscArgs $disc)
 $p = Start-Process $pcsx2 -PassThru -WindowStyle Minimized -ArgumentList $pargs
 
 # Silent test runs: set this PCSX2's slider in the Windows volume mixer to 0 as soon as it opens
