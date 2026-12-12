@@ -12,7 +12,7 @@ param(
                                                       # should open on the feature, not on loading or the walk-up
     [int]$Length = 0                                  # with -StartPattern: record this many seconds (0 = until -To)
 )
-# Recording variant of pcsx2-boot.ps1 ($env:SOCOM_PCSX2, $env:SOCOM_DISC_IMAGE; ffmpeg on PATH): same boot, plus
+# Recording variant of pcsx2-boot.ps1 ($env:SOCOM_PCSX2, $env:SOCOM_GAME; ffmpeg on PATH): same boot, plus
 # PrintWindow frames of the PCSX2 window only (never the rest of the screen) between -From and -To, encoded to
 # -Video with ffmpeg. No audio. Frames carry their real capture times, so playback speed is true.
 # The user works on the primary monitor, so this:

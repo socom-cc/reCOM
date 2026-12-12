@@ -21,7 +21,7 @@ param(
 # folder name without boot-> (e.g. gate-limiter for build\port\boot-limiter), so workers running the
 # gate side by side never share one. Each run ends when its evidence is in the log
 # (pcsx2-boot.ps1 -DonePattern), not at a fixed time. Prints a table and exits 0 only if all passed.
-# Needs SOCOM_PCSX2 and SOCOM_DISC_IMAGE (user-local) as pcsx2-boot.ps1 does.
+# Needs SOCOM_PCSX2 and SOCOM_GAME (user-local) as pcsx2-boot.ps1 does.
 . (Join-Path $PSScriptRoot '_dev.ps1')
 $ErrorActionPreference = 'Continue'
 $dir = Get-SocomScratch

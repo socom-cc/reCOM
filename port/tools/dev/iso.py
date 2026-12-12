@@ -1,13 +1,13 @@
 """iso.py [<image>] [ls [path-prefix]] | [get <path> <out>]: read-only ISO9660 walk of the game disc
 image (2048 or raw 2352-byte sectors). The image is the first argument when it names a file, else
-SOCOM_DISC_IMAGE (user-local; never record its path). Never writes disc data into the repository."""
+SOCOM_GAME (user-local; never record its path). Never writes disc data into the repository."""
 import os, sys, struct
 if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
     pass
-elif os.environ.get('SOCOM_DISC_IMAGE'):
-    sys.argv.insert(1, os.environ['SOCOM_DISC_IMAGE'])
+elif os.environ.get('SOCOM_GAME'):
+    sys.argv.insert(1, os.environ['SOCOM_GAME'])
 else:
-    sys.exit('iso.py: give the disc image path or set SOCOM_DISC_IMAGE')
+    sys.exit('iso.py: give the disc image path or set SOCOM_GAME')
 img = open(sys.argv[1], 'rb')
 def probe():
     for ss, off in ((2048, 0), (2352, 24), (2352, 16)):

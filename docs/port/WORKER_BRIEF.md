@@ -48,7 +48,7 @@ You write game code in `src/` for the GCC/ps2sdk port so one system works in the
 ## Emulator runs
 - Boot only through `port/tools/dev/run.ps1` / `pcsx2-boot.ps1` (second monitor, never takes
   focus, low volume). They read the emulator and disc image from `SOCOM_PCSX2` and
-  `SOCOM_DISC_IMAGE`; don't hardcode either. Batch your checks: few runs, each answering several
+  `SOCOM_GAME`; don't hardcode either. Batch your checks: few runs, each answering several
   questions. Prefer log traces (`SOCOM_PORT_TRACE_ON`) to screenshots.
 - Pass absolute paths for the ELF and the log: a relative ELF path boots to a black screen.
 - Test hooks and pad scripts for existing features are in `port/test-hooks/<feature>/`; a new

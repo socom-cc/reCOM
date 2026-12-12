@@ -2,7 +2,7 @@
 #   $SocomRepo                 checkout root, derived from this file's location
 #   Get-SocomScratch           $env:SOCOM_SCRATCH (absolute or repo-relative), default build\port\dev
 #   Get-SocomPcsx2             $env:SOCOM_PCSX2: the PCSX2 executable or the folder holding pcsx2-qt.exe
-#   Get-SocomDisc              $env:SOCOM_DISC_IMAGE: the game disc image (user-local)
+#   Get-SocomDisc              $env:SOCOM_GAME: the game disc image (user-local)
 #   $env:SOCOM_PCSX2_PORTABLE  1 = pcsx2-boot.ps1 starts PCSX2 with -portable (its own settings profile)
 #   Get-SocomWslArgs           wsl.exe arguments selecting $env:SOCOM_WSL_DISTRO (default distribution)
 #   ConvertTo-SocomWslPath     a Windows path in its Linux (WSL) form, via wslpath
@@ -32,9 +32,9 @@ function Get-SocomPcsx2 {
 }
 
 function Get-SocomDisc {
-    $d = $env:SOCOM_DISC_IMAGE
-    if (-not $d) { throw 'SOCOM_DISC_IMAGE is not set (path to the game disc image)' }
-    if (-not (Test-Path $d -PathType Leaf)) { throw "SOCOM_DISC_IMAGE does not exist (drive not attached?): $d" }
+    $d = $env:SOCOM_GAME
+    if (-not $d) { throw 'SOCOM_GAME is not set (path to the game disc image)' }
+    if (-not (Test-Path $d -PathType Leaf)) { throw "SOCOM_GAME does not exist (drive not attached?): $d" }
     (Resolve-Path $d).Path
 }
 

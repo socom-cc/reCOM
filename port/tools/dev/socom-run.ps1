@@ -8,7 +8,7 @@ param(
 # Play launcher: builds the normal port ELF (no test hooks, no fake pad) from the last commit's src/
 # and port/ (or the working tree with -WorkingTree) into its own WSL build dir
 # (~/.cache/socom/play), then boots it in PCSX2 (GUI, left running) with your disc image.
-# Needs $env:SOCOM_PCSX2 and $env:SOCOM_DISC_IMAGE (user-local); $env:SOCOM_WSL_DISTRO picks the
+# Needs $env:SOCOM_PCSX2 and $env:SOCOM_GAME (user-local); $env:SOCOM_WSL_DISTRO picks the
 # WSL distribution. Session logs: build\port\play\last-run.log (previous: last-run.prev.log).
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '_dev.ps1')

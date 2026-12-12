@@ -48,7 +48,7 @@ $env:SOCOM_SCRATCH = 'build\port\boot-mywork'      # your scratch folder (lists,
 | variable | used by | meaning |
 | --- | --- | --- |
 | `SOCOM_PCSX2` | pcsx2-boot, pcsx2-record, run, socom-run | PCSX2 executable or its folder (required to boot) |
-| `SOCOM_DISC_IMAGE` | pcsx2-boot, pcsx2-record, run, socom-run, iso.py | the game disc image (required to boot) |
+| `SOCOM_GAME` | pcsx2-boot, pcsx2-record, run, socom-run, iso.py | the game disc image (required to boot) |
 | `SOCOM_WSL_DISTRO` | all WSL calls | WSL distribution (default: WSL's default), as `tools/_socom/port_toolchain.py` |
 | `SOCOM_PS2DEV` | Linux-side scripts | pinned toolchain, default `$HOME/.local/share/socom/ps2dev-v2.0.0` (`python tools/socom.py port toolchain bootstrap`) |
 | `SOCOM_SCRATCH` | all | your scratch folder: absolute, or relative to the checkout; default `build/port/dev` |

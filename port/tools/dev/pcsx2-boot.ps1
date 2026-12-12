@@ -12,7 +12,7 @@ param(
     [string]$GameArgs = ""                            # the game's command line (PCSX2 -gameargs), e.g. "-f"; empty = none
 )
 # Shared PCSX2 boot helper for port test runs. The emulator and the disc image come from
-# $env:SOCOM_PCSX2 (pcsx2-qt.exe or its folder) and $env:SOCOM_DISC_IMAGE; both are user-local.
+# $env:SOCOM_PCSX2 (pcsx2-qt.exe or its folder) and $env:SOCOM_GAME; both are user-local.
 # The user works on the primary monitor, so this:
 #   - moves the PCSX2 window to the secondary monitor as soon as it exists,
 #   - never activates it, and hands focus back to whatever window the user had,
