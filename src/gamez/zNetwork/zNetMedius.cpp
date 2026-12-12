@@ -449,8 +449,8 @@ public:
 	 * cbGameInfo (0x34ac9c (release)). m_stale: set on every game by GetGameList before the server's
 	 * list is asked for and cleared by cbGameList for each game the list still has; delstale
 	 * (0x34a3b0 (release)) deletes a transient game still flagged */
-	float m_infoTime; /* release: new member; +0x204 (release). guess: the name */
-	bool m_stale;     /* release: new member; +0x208 (release). guess: the name */
+	float m_infoTime; /* release: new member; +0x204 (release). name: the user's decision, row M141 */
+	bool m_stale;     /* release: new member; +0x208 (release). name: the user's decision, row M142 */
 };
 
 /* a game of the server's game list (TransientGame's vtable 0x473020: RoomGame's IsPersistent) */
@@ -474,7 +474,7 @@ public:
 	unsigned char m_missionSequence[12]; /* +0x204 MISSION_SEQUENCE; release: moved; +0x20c (release), after RoomGame's two new members */
 	/* m_friendlyFire: the room file's FRIENDLYFIRE (Parse 0x3439c8 (release)), copied to the game's
 	 * details (GameLevel, the friendly-fire field); cleared by the constructor (0x343b94 (release)) */
-	int m_friendlyFire; /* release: new member; +0x218 (release). guess: the name */
+	int m_friendlyFire; /* release: new member; +0x218 (release). name: the user's decision, row M143 */
 };
 
 /* a persistent game of a cloned room (528 bytes, 540 in the release; its vtable 0x472fc0: IsAClone
@@ -664,8 +664,8 @@ PersistentGame::PersistentGame(MediusGameListResponse *info)
 }
 
 /* the most mission-sequence entries a room's game reads (release: a constant in .sdata, 0x48cfc4
- * (release), its address taken by std::min in Parse). guess: the name */
-static const int kMissionSequenceMax = 12;
+ * (release), its address taken by std::min in Parse). name: the user's decision, row M144 */
+static const int c_iMissionSequenceMax = 12;
 
 /* release 0x343950: deviating; the security level set 0; FRIENDLYFIRE read (0x471d50 (release)) into m_friendlyFire and the details' GameLevel; at most 12 sequence entries (std::min with 0x48cfc4 (release)); the details' RulesSet = the first mission; the moved members */
 bool PersistentGame::Parse(_zrdr *reader, const char *room)
@@ -685,7 +685,7 @@ bool PersistentGame::Parse(_zrdr *reader, const char *room)
 	if (seq != NULL && seq->type == ZRDR_ARRAY)
 	{
 		/* the prototype had no limit to the 12 entries */
-		for (int i = 0; i < std::min((int)RdrCount(seq), kMissionSequenceMax); i++)
+		for (int i = 0; i < std::min((int)RdrCount(seq), c_iMissionSequenceMax); i++)
 			m_missionSequence[i] = (unsigned char)RdrElement(seq, i)->GetInt();
 		m_gameInfo.RulesSet = m_missionSequence[0];
 	}
@@ -3856,13 +3856,13 @@ void NetInitThreadEntry(void *)
  * 0x343de0 and Init 0x343c5c (release)): KM_GenerateRSAKeyPair (public half, private half);
  * the guard is a new static (0x48e65c (release), no data row: within uiv_ClanDescription's
  * bounded row) */
-static bool s_keyPairMade; /* new in the release, 0x48e65c (release). guess: the name */
+static bool key_pair_made; /* new in the release, 0x48e65c (release). name: the user's decision, row M146 */
 static void LobbyMakeKeyPair()
 {
-	if (!s_keyPairMade && theLobby.m_encryption)
+	if (!key_pair_made && theLobby.m_encryption)
 	{
 		KM_GenerateRSAKeyPair(rsaKeyPair, rsaKeyPair + 64);
-		s_keyPairMade = true;
+		key_pair_made = true;
 	}
 }
 
@@ -5466,7 +5466,7 @@ void CZOnlineLobby::RecoverFromNetError(int error)
 	 * once and does nothing else; READY_TO_CONNECT says "Disconnected from Game"; LOBBY_ACTIVE
 	 * says "Disconnected from Network" and stays connected; any other state says it, then bails
 	 * out */
-	static bool rebooting = false; /* release: new; 0x48e6a8 (release), its guard 0x48e6ac (release). guess: the name */
+	static bool rebooting = false; /* release: new; 0x48e6a8 (release), its guard 0x48e6ac (release). name: the user's decision, row M147 */
 	if (error == 0)
 		return;
 	LobbySetValve(CValve::Create("mp_net_errno", VALVE_TYPE::VTYPE_PERM), error);

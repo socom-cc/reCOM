@@ -117,13 +117,13 @@ public:
 	s32 m_bank;
 	s32 m_ID;
 
-	bool m_isLooping; /* release: new member +0x1c; the ST block's LOOP tag (LoadCSnd 0x30479c (release), cleared at 0x304320 (release)); StreamSoundVolPan passes stream flag 4 for it (0x3035bc (release)); guess: the name */
+	bool m_isLooping; /* release: new member +0x1c; the ST block's LOOP tag (LoadCSnd 0x30479c (release), cleared at 0x304320 (release)); StreamSoundVolPan passes stream flag 4 for it (0x3035bc (release)); name: the user's decision, row M207 */
 	bool m_isStreamed; /* release: moved from +0x1c to +0x1d */
 	bool m_isOneShot; /* release: moved from +0x1d to +0x1e (PlaySound(bool, ...) 0x3039d4 (release)) */
 	bool m_isHeadsetStream; /* release: moved from +0x1e to +0x1f */
-	bool m_isHQ; /* release: new member +0x20; the ST block's HQ tag (LoadCSnd 0x3047b8 (release)), cleared by the constructor (0x305598 (release)): the stream plays in volume group 6 and ducks groups 0-5 to 0.6 until it is released (StreamSoundVolPan 0x303590 / 0x3035d0, ReleaseSoundInstance 0x306ed8 (release)); guess: the name */
-	bool m_playAfterDeath; /* release: new member +0x21; the ST block's PD tag (LoadCSnd 0x3047d4 (release)), cleared by the constructor (0x30559c (release)): a headset line that still plays after Headset::StopCurrent (the player's death, 0x309c50 (release)); guess: the name */
-	bool m_isPriority; /* release: new member +0x22; the ST block's PRIORITY tag (LoadCSnd 0x30464c (release), cleared at 0x3042a0 (release)): a stream that finds every stream busy waits for the next PostTick (0x303d34 / 0x30407c (release)); guess: the name */
+	bool m_isHQ; /* release: new member +0x20; the ST block's HQ tag (LoadCSnd 0x3047b8 (release)), cleared by the constructor (0x305598 (release)): the stream plays in volume group 6 and ducks groups 0-5 to 0.6 until it is released (StreamSoundVolPan 0x303590 / 0x3035d0, ReleaseSoundInstance 0x306ed8 (release)); name: the user's decision, row M208 */
+	bool m_playAfterDeath; /* release: new member +0x21; the ST block's PD tag (LoadCSnd 0x3047d4 (release)), cleared by the constructor (0x30559c (release)): a headset line that still plays after Headset::StopCurrent (the player's death, 0x309c50 (release)); name: the user's decision, row M209 */
+	bool m_isPriority; /* release: new member +0x22; the ST block's PRIORITY tag (LoadCSnd 0x30464c (release), cleared at 0x3042a0 (release)): a stream that finds every stream busy waits for the next PostTick (0x303d34 / 0x30407c (release)); name: the user's decision, row M210 */
 
 	u8 m_soundmode; /* SOUND_MODE; release: moved from +0x1f to +0x23 */
 	u8 m_type; /* SOUND_TYPE; release: moved from +0x20 to +0x24 */
@@ -182,12 +182,12 @@ public:
 	static void TickGroupVolTemp(float); /* release 0x302a20, new: the group-volume fade's tick (CMenuState::Tick; PostTick has it inline) */
 	static void ReleaseStreamGroupVolTemp(); /* release 0x302820, new: ends the "until released" ducking of an HQ stream (ReleaseSoundInstance); name: the user's decision, row 464 */
 	static void StopGroupVolTemp(); /* release 0x302870, new: the volumes back at once (CSndInstance::StopAllSounds) */
-	static float m_fadeRestore; /* release 0x48cf28, new: how far the faded groups are back, 0..1 (ResetGroupVolTemp adds dT / 5); 100 at start; guess: the name */
-	static int m_fade_newvol[7]; /* release 0x526f80, new: the faded group volumes (SetGroupVolTemp stores them, ResetGroupVolTemp blends back from them); guess: the name */
-	static bool m_streamDucked; /* release 0x48e37c, new: an HQ stream has ducked groups 0-5 (StreamSoundVolPan sets it, ReleaseStreamGroupVolTemp clears it); guess: the name */
-	static CSnd* m_pendingSound; /* release 0x48e380, new: a PRIORITY stream that found every stream busy, played again by PostTick; guess: the name */
-	static CSndInstance* m_pendingInstance; /* release 0x48e384, new: its instance; guess: the name */
-	static const CPnt3D* m_pendingPos; /* release 0x48e388, new: its position (NULL: not 3D); guess: the name */
+	static float m_fadeRestore; /* release 0x48cf28, new: how far the faded groups are back, 0..1 (ResetGroupVolTemp adds dT / 5); 100 at start; name: the user's decision, row M211 */
+	static int m_fade_newvol[7]; /* release 0x526f80, new: the faded group volumes (SetGroupVolTemp stores them, ResetGroupVolTemp blends back from them); name: the user's decision, row M212 */
+	static bool m_streamDucked; /* release 0x48e37c, new: an HQ stream has ducked groups 0-5 (StreamSoundVolPan sets it, ReleaseStreamGroupVolTemp clears it); name: the user's decision, row M213 */
+	static CSnd* m_pendingSound; /* release 0x48e380, new: a PRIORITY stream that found every stream busy, played again by PostTick; name: the user's decision, row M214 */
+	static CSndInstance* m_pendingInstance; /* release 0x48e384, new: its instance; name: the user's decision, row M215 */
+	static const CPnt3D* m_pendingPos; /* release 0x48e388, new: its position (NULL: not 3D); name: the user's decision, row M216 */
 };
 
 /* DWARF CSndInstance, 40 bytes, no base class: one playing (or pending) sound. m_handle

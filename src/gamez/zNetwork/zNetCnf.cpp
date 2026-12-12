@@ -165,7 +165,7 @@ unsigned char CNetCnf::libnetBuffer[2048];
 /* release 0x57f040: deviating; 60 bytes as before, at another place (0x57f040..0x57f07c (release)) */
 unsigned char CNetCnf::libnetCd[60];
 
-/* release 0x48eb48: new; eznetcnf.irx's module id (Init stores zSysLoadIRX's answer; nothing reads it). guess: the name */
+/* release 0x48eb48: new; eznetcnf.irx's module id (Init stores zSysLoadIRX's answer; nothing reads it). name: the user's decision, row M140 */
 static int modid_EZNETCNF;
 
 /* release 0x57fe80: new; CNetCnf::m_combo, the selected combination's settings at 0x57f080 (release), 4928 bytes: UINetCnfSelectCombo has ezNetCnf fill them (0x1d1c78 (release)), InitFromCombo gives them to ezNetCtl; LoadConfigModules reads vendor 0x57fe80, ifc_type 0x580380, dev_type 0x58038c and pppoe 0x5803a5, InitFromCombo's message vendor and product 0x57ff80 (release). guess: the name */

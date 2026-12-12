@@ -155,7 +155,7 @@ int CSnd::m_bnkoffset = -1;
 /* @socom-skeleton stub m_bShowSubtitles__4CSnd */
 bool CSnd::m_bShowSubtitles = 1;
 
-/* release 0x48cf28: new; CSnd::m_fadeRestore, 100.0 at start (no fade to restore); guess: the name */
+/* release 0x48cf28: new; CSnd::m_fadeRestore, 100.0 at start (no fade to restore); name: the user's decision, row M211 */
 float CSnd::m_fadeRestore = 100.0f;
 
 /* @socom-skeleton stub m_curID__4CSnd */

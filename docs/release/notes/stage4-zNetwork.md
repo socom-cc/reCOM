@@ -206,7 +206,7 @@ source).
   GamePassesFilters 0x34b090 (release)); ServerConnectTime 0x48e674 and JoinRoomTime 0x48e68c
   (write-only clocks); the key-pair guard 0x48e65c (no row: inside uiv_ClanDescription's 4..8);
   the last two are address comments, no `new` mark;
-  kMissionSequenceMax 0x48cfc4 (12, for std::min); the RTTI records of CUIListBox 0x471730 and C2D
+  c_iMissionSequenceMax 0x48cfc4 (12, for std::min); the RTTI records of CUIListBox 0x471730 and C2D
   0x471658 (the dynamic casts); the strings and icon bytes, each named in its function's mark.
 - @5104 0x471a60: "No Message" -> "Retrieving messages from server..." (GetAnnouncements).
 

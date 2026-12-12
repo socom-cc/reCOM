@@ -327,9 +327,9 @@ public:
 	 * radio points 12 bytes further), a byte at +0x7c (the counters and flags 16 further), two at
 	 * +0xb0, the 28-byte clock at +0xb4 (was +0xa0); from m_pTimerValve on 16 further (+0xd0, was
 	 * +0xc0) */
-	CValve* m_pTeamUnbalanceValve; /* release: new member; +0x50 (release), "mp_team_unbalance", set by Initialize 0x1f6708 (release). guess: the name (from the valve's) */
-	CValve* m_pAiTeam00Valve;      /* release: new member; +0x54 (release), "aiteam_00", set by Initialize 0x1f6724 (release). guess: the name */
-	CValve* m_pAiTeam08Valve;      /* release: new member; +0x58 (release), "aiteam_08", set by Initialize 0x1f6738 (release). guess: the name */
+	CValve* m_pTeamUnbalanceValve; /* release: new member; +0x50 (release), "mp_team_unbalance", set by Initialize 0x1f6708 (release). name: the user's decision, row M148 (from the valve's) */
+	CValve* m_pAiTeam00Valve;      /* release: new member; +0x54 (release), "aiteam_00", set by Initialize 0x1f6724 (release). name: the user's decision, row M149 */
+	CValve* m_pAiTeam08Valve;      /* release: new member; +0x58 (release), "aiteam_08", set by Initialize 0x1f6738 (release). name: the user's decision, row M150 */
 
 	CUIVariable* m_uiv_SealList;
 	CUIVariable* m_uiv_TerrList;
@@ -342,7 +342,7 @@ public:
 	 * CZPersonaState::CheckStateSwitch (0x20b5ac (release)): while set, a game with one side
 	 * empty does not raise m_pTeamUnbalanceValve. Nothing in the release sets it (the store at
 	 * 0x2e341c (release) is CSealUnit's own +0x7c); no zNetwork function reads or writes it */
-	bool m_allow_unbalanced; /* release: new member; +0x7c (release). guess: name and type (zFTS part B's) */
+	bool m_allow_unbalanced; /* release: new member; +0x7c (release). name: the user's decision, row M151; guess: the type (zFTS part B's) */
 
 	s32 m_persona_object_index;
 	s32 m_game_object_index;
@@ -377,8 +377,8 @@ public:
 	 * Error"), and zAnim's new 0x1d10f0 (release) sets it for a client that is not the session
 	 * master while +0xa0 is 0; then no persona is made or taken (0x20c778, 0x20cad0 (release)).
 	 * No zNetwork function reads or writes them */
-	bool m_join_checked;   /* release: new member; +0xb0 (release). guess: name and type (zFTS part B's) */
-	bool m_join_collision; /* release: new member; +0xb1 (release). guess: name and type (zFTS part B's) */
+	bool m_join_checked;   /* release: new member; +0xb0 (release). name: the user's decision, row M152; guess: the type (zFTS part B's) */
+	bool m_join_collision; /* release: new member; +0xb1 (release). name: the user's decision, row M153; guess: the type (zFTS part B's) */
 
 	CNetClock m_clock; /* release: moved; +0xb4 (release), was +0xa0; 28 bytes (was 32) */
 
@@ -459,7 +459,7 @@ private:
 	bool m_new_session_master;
 	bool m_ptt_inited;
 	bool m_thread_going;
-	bool m_ptt_failed; /* release: new member; +0x1a, set when libptt stops answering (WorkerThread 0x34f4d8, UnInit 0x34fadc (release)), read by Tick 0x34f9c0 (release); cleared by the constructor and Init. guess: the name */
+	bool m_ptt_failed; /* release: new member; +0x1a, set when libptt stops answering (WorkerThread 0x34f4d8, UnInit 0x34fadc (release)), read by Tick 0x34f9c0 (release); cleared by the constructor and Init. name: the user's decision, row M154 */
 
 	u32 m_SMIPExt;
 	u32 m_SMIPInt;
@@ -482,8 +482,8 @@ public:
 	static unsigned char m_done_with_thread;
 	static int m_lastChannel;
 	static unsigned char m_uninited;
-	static unsigned char m_ptt_timeout; /* release: new; 0x48e6c4 (release). guess: the name and the class */
-	static unsigned char m_sm_changed; /* release: new; 0x48e6c8 (release). guess: the name and the class */
+	static unsigned char m_ptt_timeout; /* release: new; 0x48e6c4 (release). name: the user's decision, row M155; guess: the class */
+	static unsigned char m_sm_changed; /* release: new; 0x48e6c8 (release). name: the user's decision, row M156; guess: the class */
 	/* @socom-skeleton end 10CZNetVoice */
 };
 
@@ -624,7 +624,7 @@ public:
 	 * 0x48e65c), AuxInitNetwork 0x343f38 fills the connect info's 64-byte ServerKey from 0x432590,
 	 * or zeros when it is clear (release). Only __sinit_zNetMedius.cpp 0x486130 (release) sets it
 	 * (true) */
-	bool m_encryption; /* release: new member; +0x98 (release). guess: name and type */
+	bool m_encryption; /* release: new member; +0x98 (release). name: the user's decision, row M157; guess: the type */
 	/* the release's new methods */
 	int GetMediusWorldID();              /* 0x33d270 (release): MediusWorldID (the CZNetVoice functions) */
 	bool RefreshGameInfo(C2D *);         /* 0x341e40 (release): the UI command 0x1d1050 (release) */
