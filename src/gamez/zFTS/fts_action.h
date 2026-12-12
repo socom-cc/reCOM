@@ -72,7 +72,7 @@ public:
 	char* m_descriptor;               /* +0x28 the HUD text (rdr descriptor), else GetUIString */
 	u32 m_id : 16;                    /* +0x2c the index in m_actions */
 	u32 m_network_log : 1;            /* cleared by the rdr's no_netlog */
-	u32 m_done_count : 8;             /* release: new member; bits 1-8 of the halfword +0x2e: +1 (mod 256) each time an action's animation ends (OnActionDone 0x200f50), 0 from the constructor (0x201408) and Reset (0x201c24 (release)); CAiSAction::Tick and CAiSRush::Tick (zSeal) wait for it to change (0x267244, 0x2faf90 (release)). guess: the name */
+	u32 m_done_count : 8;             /* release: new member; bits 1-8 of the halfword +0x2e: +1 (mod 256) each time an action's animation ends (OnActionDone 0x200f50), 0 from the constructor (0x201408) and Reset (0x201c24 (release)); CAiSAction::Tick and CAiSRush::Tick (zSeal) wait for it to change (0x267244, 0x2faf90 (release)). name: the user's decision, row M93 */
 	u32 m_unused : 7;                 /* release: 15 -> 7 bits (m_done_count) */
 
 	static Container m_actions;

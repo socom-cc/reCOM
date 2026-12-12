@@ -99,7 +99,7 @@ int PacketTypeTeamSwitch;
 int PacketTypeReady;
 int PacketTypeNewBombState;
 int PacketTypeGameSignal;
-/* release 0x48d568: new; after PacketTypePushBlendAnim: the DMENetInit packet's type (DMERegister 0x204054 (release)). guess: the name */
+/* release 0x48d568: new; after PacketTypePushBlendAnim: the DMENetInit packet's type (DMERegister 0x204054 (release)). name: the user's decision, row M99 */
 int PacketTypeDMENetInit;
 
 /* port: packet layouts (no DWARF): offsets and sizes from the senders and handlers below; names
@@ -157,7 +157,7 @@ struct WeaponPUPacket /* 20 */
 struct ChatPacket /* 33; release: 34 (AuxSendChatMsg 0x20542c (release)) */
 {
 	u8 index;       /* +0x0: the sender's persona object index */
-	u8 team;        /* release: new member; +0x1: 0 all, 1 the SEALs' team chat, 2 the terrorists' (AuxSendChatMsg 0x2053e8, ChatPacketHandler 0x2054e8 (release)). guess: the name */
+	u8 team;        /* release: new member; +0x1: 0 all, 1 the SEALs' team chat, 2 the terrorists' (AuxSendChatMsg 0x2053e8, ChatPacketHandler 0x2054e8 (release)). name: the user's decision, row M100 */
 	char text[32];  /* +0x1; release: moved; +0x2 */
 };
 struct MessagePacket /* 6 */
@@ -231,7 +231,7 @@ unsigned char CZNetObject::m_GrenadePosBroadcastSchedule[24];
 /* @socom-skeleton stub m_GrenadeVelBroadcastSchedule__11CZNetObject */
 unsigned char CZNetObject::m_GrenadeVelBroadcastSchedule[24];
 
-/* release 0x4dddd0: new; a seventh CZBroadcastSchedule (2000, 1, 0), built by __sinit_fts_remote.cpp after the grenade ones (0x482394 (release)), for the seal's RoundStats and GameStats fields (zNetRegisterSeal 0x2085c4 (release)); the data map's owner is fts_net_seal.cpp (its user), the static initialiser puts it here. guess: the name and the class */
+/* release 0x4dddd0: new; a seventh CZBroadcastSchedule (2000, 1, 0), built by __sinit_fts_remote.cpp after the grenade ones (0x482394 (release)), for the seal's RoundStats and GameStats fields (zNetRegisterSeal 0x2085c4 (release)); the data map's owner is fts_net_seal.cpp (its user), the static initialiser puts it here. name: the user's decision, row M114; guess: the class */
 unsigned char CZNetObject::m_StatsBroadcastSchedule[24];
 
 /* @socom-skeleton stub zRemoteClientConnectsCallback__FiiPCc */

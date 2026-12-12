@@ -454,8 +454,8 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 	/* 0x1fd160: one character of the vehicle reader at its (random) start; the first is
 	 * the player. 0x1ff580 (release): m_load_ai selects the AI characters (see the mark) */
 	/* release 0x48d550: new; this function-local static (sw 0x1ff610, 0x1ff620, lw 0x1ff650, 0x1ff670 (release)) */
-	/* release 0x48d554: new; the guard of this function-local static: the player's team mask, kept when the first entry loads (0x1ff620 (release)). guess: the name */
-	static u32 s_player_teams = 0;
+	/* release 0x48d554: new; the guard of this function-local static: the player's team mask, kept when the first entry loads (0x1ff620 (release)). name: the user's decision, row M98 */
+	static u32 player_teams = 0;
 
 	if (entry == NULL)
 		return NULL;
@@ -471,7 +471,7 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 
 	if (first)
 	{
-		s_player_teams = teams; /* 0x1ff620 (release), before the bit below */
+		player_teams = teams; /* 0x1ff620 (release), before the bit below */
 		load = true;
 		teams |= 0x04000000; /* 0x1ff630 (release): the player's own team bit (26) */
 	}
@@ -480,10 +480,10 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 		load = true;
 
 		if (mask & 2)
-			load = (teams & s_player_teams) == 0;
+			load = (teams & player_teams) == 0;
 
 		if (load && (mask & 4))
-			load = (teams & s_player_teams) != 0;
+			load = (teams & player_teams) != 0;
 
 		if (load && (mask & 0x28))
 			load = (teams & 8) == 0;

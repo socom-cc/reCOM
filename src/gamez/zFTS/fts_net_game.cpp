@@ -54,10 +54,10 @@ int CZGameState::m_FlagsFieldID;
 /* The release registers six one-byte fields after the flag word (round count, maximum
  * rounds, then the prototype's winner, two scores and round index; zNetRegisterGame
  * 0x209984..0x209a38 (release)): two new ids before the four kept ones */
-/* release 0x48d6bc: new; m_RoundCountFieldID: the round count (zNetRegisterGame 0x209974 (release)). guess: the name */
+/* release 0x48d6bc: new; m_RoundCountFieldID: the round count (zNetRegisterGame 0x209974 (release)). name: the user's decision, row M112 */
 int CZGameState::m_RoundCountFieldID;
 
-/* release 0x48d6c0: new; m_MaxRoundsFieldID: the maximum rounds (+0x1d). guess: the name */
+/* release 0x48d6c0: new; m_MaxRoundsFieldID: the maximum rounds (+0x1d). name: the user's decision, row M113 */
 int CZGameState::m_MaxRoundsFieldID;
 
 /* @socom-skeleton stub m_RoundWinnerFieldID__11CZGameState */
@@ -72,8 +72,8 @@ int CZGameState::m_Score08FieldID;
 /* @socom-skeleton stub m_RoundIndexFieldID__11CZGameState */
 int CZGameState::m_RoundIndexFieldID;
 
-/* release 0x48d6e0: new; the update counters of RemoteGameUpdateCallback, one word per field, +1 each time the field is applied, read by nothing (WorldStr 0x48d6e0, then 0x48d6e4, 0x48d6e8, 0x48d6ec, 0x48d6f0, 0x48d6f4, 0x48d6f8, 0x48d6fc, 0x48d700, 0x48d704, 0x48d708, 0x48d70c, 0x48d710, 0x48d714 (release)). guess: an array (the release has fourteen words in field order) */
-static int s_game_field_updates[14];
+/* release 0x48d6e0: new; the update counters of RemoteGameUpdateCallback, one word per field, +1 each time the field is applied, read by nothing (WorldStr 0x48d6e0, then 0x48d6e4, 0x48d6e8, 0x48d6ec, 0x48d6f0, 0x48d6f4, 0x48d6f8, 0x48d6fc, 0x48d700, 0x48d704, 0x48d708, 0x48d70c, 0x48d710, 0x48d714 (release)). name: the user's decision, row M97 (the sibling of seal_field_updates); guess: an array (the release has fourteen words in field order) */
+static int game_field_updates[14];
 
 /* @socom-skeleton stub m_RoundBlockFieldID__11CZGameState */
 int CZGameState::m_RoundBlockFieldID;
@@ -144,25 +144,25 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 	if (field == m_WorldStrFieldID || field == -1)
 	{
 		SetDatabase(state->WorldStr);
-		s_game_field_updates[0]++;
+		game_field_updates[0]++;
 	}
 
 	if (field == m_MaxGameTimeFieldID || field == -1)
 	{
 		game->m_clock.m_max_game_time = state->MaxGameTime * 1000; /* 0x209354 (release): no saved limit */
-		s_game_field_updates[1]++;
+		game_field_updates[1]++;
 	}
 
 	if (field == m_InitialClockFieldID || field == -1)
 	{
 		game->m_clock.SetInitialRead(state->InitialClock, true);
-		s_game_field_updates[2]++;
+		game_field_updates[2]++;
 	}
 
 	if (field == m_CurrentRTimeFieldID || field == -1)
 	{
 		game->m_clock.m_rtime_delta = 0;
-		s_game_field_updates[3]++;
+		game_field_updates[3]++;
 	}
 
 	if (field == m_VersionNoFieldID || field == -1)
@@ -172,12 +172,12 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 		if (state->VersionNo != version && theLobby.m_event_handler != NULL)
 			theLobby.m_event_handler("MP_VERSION_NUMBER_ERROR", 0);
 
-		s_game_field_updates[4]++;
+		game_field_updates[4]++;
 	}
 
 	if (field == m_FlagsFieldID || field == -1)
 	{
-		s_game_field_updates[5]++;
+		game_field_updates[5]++;
 		CZNetGame::MP_MAJOR_GAME_STATE major = (CZNetGame::MP_MAJOR_GAME_STATE)state->MajorGameState;
 
 		if ((u8)major != (u8)game->m_mp_major_game_state)
@@ -273,49 +273,49 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 	if (field == m_RoundCountFieldID || field == -1) /* 0x2096b4 (release) */
 	{
 		game->SetE3RoundCount(state->RoundCount);
-		s_game_field_updates[6]++;
+		game_field_updates[6]++;
 	}
 
 	if (field == m_MaxRoundsFieldID || field == -1)
 	{
 		game->m_max_round_count = state->MaxRounds;
-		s_game_field_updates[7]++;
+		game_field_updates[7]++;
 	}
 
 	if (field == m_RoundWinnerFieldID || field == -1)
 	{
 		game->m_mpe3_round_winner = state->RoundWinner;
-		s_game_field_updates[8]++;
+		game_field_updates[8]++;
 	}
 
 	if (field == m_Score00FieldID || field == -1)
 	{
 		game->m_mpe3_score00 = state->Score00;
-		s_game_field_updates[9]++;
+		game_field_updates[9]++;
 	}
 
 	if (field == m_Score08FieldID || field == -1)
 	{
 		game->m_mpe3_score08 = state->Score08;
-		s_game_field_updates[10]++;
+		game_field_updates[10]++;
 	}
 
 	if (field == m_RoundIndexFieldID || field == -1)
 	{
 		theLobby.SetMissionSequence(state->RoundIndex, state->RoundBlock);
-		s_game_field_updates[11]++;
+		game_field_updates[11]++;
 	}
 
 	if (field == m_RoundBlockFieldID || field == -1)
 	{
 		theLobby.SetMissionSequence(state->RoundIndex, state->RoundBlock);
-		s_game_field_updates[12]++;
+		game_field_updates[12]++;
 	}
 
 	if (field == m_LJBlockFieldID || field == -1)
 	{
 		memcpy(CZPersonaState::m_LJArray, state->LJBlock, 16);
-		s_game_field_updates[13]++;
+		game_field_updates[13]++;
 	}
 }
 

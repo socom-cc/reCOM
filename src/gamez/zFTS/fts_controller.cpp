@@ -39,7 +39,7 @@ struct CtrlrConfig
 	u8 m_moveLong;         /* +4 MoveLong stick */
 	u8 m_strafe;           /* +5 Strafe stick (0: the StrafeLeft/StrafeRight buttons) */
 	u8 m_rotate;           /* +7 Rotate stick; release: moved; +6 (Init 0x20d8d4, GetRotateStickPosDilated 0x20dd5c (release)) */
-	u8 m_pitchAim;         /* release: new member; +7: the Pitch stick while AimMode is held, written by Init when the mapping's AimMode tag is absent or not "Off" (0x20d83c (release)); read by GetPitchStickPosDilated on KEY_DOWN (0x20de1c) and ApplyConfig on KEY_FALLING (0x20d258 (release)). guess: the name */
+	u8 m_pitchAim;         /* release: new member; +7: the Pitch stick while AimMode is held, written by Init when the mapping's AimMode tag is absent or not "Off" (0x20d83c (release)); read by GetPitchStickPosDilated on KEY_DOWN (0x20de1c) and ApplyConfig on KEY_FALLING (0x20d258 (release)). name: the user's decision, row M94 */
 	u8 m_pitch;            /* +6 Pitch stick; release: moved; +8, written by Init when the tag is absent or "Off" (0x20d818 (release)); the other pitch stick */
 	u8 m_moveAimOff;       /* +8 MoveLong AimMode "Off": no move while AimMode is held; release: moved; +9 (Init 0x20d748, GetFwdBackStickPos 0x20dec0 (release)) */
 	/* In the release m_pitchAimMode (+9, pitch only while AimMode is held) is removed (release: removed member): m_pitchAim replaces it */

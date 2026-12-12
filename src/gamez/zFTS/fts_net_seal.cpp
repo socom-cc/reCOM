@@ -157,18 +157,18 @@ unsigned char CZSealState::m_SealWeaponsFieldID[4];
 int CZSealState::m_RoundStatsFieldID;
 
 /* @socom-skeleton stub m_GameStatsFieldID__11CZSealState */
-/* the 31 update counters of IncrementalUpdateRemoteSeal follow it in the release (0x48d628..0x48d6a0 (release); s_seal_field_updates below) */
+/* the 31 update counters of IncrementalUpdateRemoteSeal follow it in the release (0x48d628..0x48d6a0 (release); seal_field_updates below) */
 int CZSealState::m_GameStatsFieldID;
 
 /* release 0x48d5f4: new; the killer weapon field's id, registered at +0x79 (zNetRegisterSeal
  * 0x208434 (release)), right after m_KillerIndexFieldID.
  * m_FireModeSelectFieldID is 0x48d5f8 (+0x7a) and m_UnitIDFieldID 0x48d608 (+0x68, 2 bytes).
- * guess: the name */
+ * name: the user's decision, row M118 */
 int CZSealState::m_KillerWeaponIndexFieldID;
 
 /* release 0x48d628: new; IncrementalUpdateRemoteSeal's update counters, one word per field in the release's order: 0x48d628, 0x48d62c, 0x48d630, 0x48d634, 0x48d638, 0x48d63c, 0x48d640, 0x48d644, 0x48d648, 0x48d64c, 0x48d650, 0x48d654, 0x48d658, 0x48d65c, 0x48d660, 0x48d664, 0x48d668, 0x48d66c, 0x48d670, 0x48d674, 0x48d678, 0x48d67c, 0x48d680, 0x48d684, 0x48d688, 0x48d68c, 0x48d690, 0x48d694, 0x48d698, 0x48d69c, 0x48d6a0 (release) */
-/* +1 each time a field is applied; read by nothing. guess: an array and its name */
-static int s_seal_field_updates[31];
+/* +1 each time a field is applied; read by nothing. name: the user's decision, row M97; guess: an array */
+static int seal_field_updates[31];
 
 /* port: the id words the port declares as byte placeholders, read as the words they are */
 static int ByteFieldId(const unsigned char *id)
@@ -413,7 +413,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	}
 
 	CSealCtrl* control = (CSealCtrl*)body->m_control;
-	int* count = s_seal_field_updates;
+	int* count = seal_field_updates;
 
 	if (field == m_SealPosXFieldID || field == -1)
 	{

@@ -103,7 +103,7 @@ protected:
 	CHUD* m_hud;
 	s32 m_skip_swap;
 	/* In the release CCoreState is 208 bytes (was 192): three floats for the single-player end fade
-	 * of CCoreState::Tick (0x17c2c8 (release)); guess: the names */
+	 * of CCoreState::Tick (0x17c2c8 (release)); names: the user's decision, row M101 */
 	f32 m_endFadeTime;  /* release: new member; +0xc0: the fade's length; set to 1 s by the constructor at 0x17cb74 (release) */
 	f32 m_endFadeScale; /* release: new member; +0xc4: 1 / m_endFadeTime; set by the constructor at 0x17cb74 (release) */
 	f32 m_endFadeLeft;  /* release: new member; +0xc8: the fade's time left; set to m_endFadeTime by the constructor (0x17cb74 (release)) and by CCoreState::Tick while the mission runs */
@@ -205,7 +205,7 @@ private:
 	s32 m_savedFrameRate;
 	s32 m_videoSave[2];
 	f32 m_fadeTime;
-	bool m_fadeOnSkip; /* release: new member; +0x20 (CCinematicState is 36 bytes, was 32): set by SetMovie's new second parameter (0x17d1d0 (release)); CROSS fades the movie out when set, else ends it at once (Tick 0x17cedc (release)). guess: the name */
+	bool m_fadeOnSkip; /* release: new member; +0x20 (CCinematicState is 36 bytes, was 32): set by SetMovie's new second parameter (0x17d1d0 (release)); CROSS fades the movie out when set, else ends it at once (Tick 0x17cedc (release)). name: the user's decision, row M102 */
 	/* @socom-skeleton decl 15CCinematicState */
 public:
 	virtual ~CCinematicState();

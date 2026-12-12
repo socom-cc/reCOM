@@ -779,7 +779,7 @@ bool HUDTriggerMissionCamTick(_zanim_cmd_hdr *, float *)
 struct zanim_cmd_defusetimer
 {
 	_zanim_cmd_hdr header;
-	u8 count_up : 1; /* +0x4 bit 0: the COUNT_UP tag. guess: the name */
+	u8 count_up : 1; /* +0x4 bit 0: the COUNT_UP tag. name: the user's decision, row M95 */
 	f32 time;        /* +0x8 */
 };
 
