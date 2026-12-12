@@ -186,13 +186,13 @@ CZSealState::CRemoteGuyList CZSealState::m_RemoteGuyList; /* release: the vector
 
 /* The std::vector instance behind m_RemoteGuyList, emitted in this file in the release (the
  * MSL members of vector<TypeRemoteGuy>; port: GCC's std::vector makes its own) */
-/* release 0x208640: new; vector insert(pos, n, value) for the 8-byte records ("vector::insert length error" 0x4667f0, "Memory allocation failure" 0x466810 (release)); caller RemoteSealCreationCallback. guess: the name (sheet 2 row 309) */
-/* release 0x208a60: new; Metrowerks compressed_pair swap (two words), for the insert and the reserve. guess: the name (sheet 2 row 310) */
-/* release 0x208a80: new; __vector_deleter clear: the size (+4) to 0; callers UnloadRemoteGuyList, RemoteSealUpdateCallback, ClearRemoteGuyList. guess: the name (sheet 2 row 311) */
+/* release 0x208640: new; vector insert(pos, n, value) for the 8-byte records ("vector::insert length error" 0x4667f0, "Memory allocation failure" 0x466810 (release)); caller RemoteSealCreationCallback. name: the user's decision (sheet 2 row 309) */
+/* release 0x208a60: new; Metrowerks compressed_pair swap (two words), for the insert and the reserve. name: the user's decision (sheet 2 row 310) */
+/* release 0x208a80: new; __vector_deleter clear: the size (+4) to 0; callers UnloadRemoteGuyList, RemoteSealUpdateCallback, ClearRemoteGuyList. name: the user's decision (sheet 2 row 311) */
 /* release 0x208ad0: new; ~__vector_deleter: clear, the buffer deleted, this deleted on a flag > 0; callers ~CRemoteGuyList and the insert; name: the user's decision, row 62 */
-/* release 0x208b70: new; vector reserve(n) ("vector::reserve length error" 0x466830, "Memory allocation failure" 0x466810 (release)); caller __sinit_fts_net_seal.cpp with 20. guess: the name (sheet 2 row 312) */
-/* release 0x208d20: new; compressed_pair first() (`jr ra; move v0,a0`), the allocator; caller the reserve. guess: the name (sheet 2 row 313) */
-/* release 0x208da0: new; the vector constructor (three words cleared); caller __sinit_fts_net_seal.cpp. guess: the name (sheet 2 row 314) */
+/* release 0x208b70: new; vector reserve(n) ("vector::reserve length error" 0x466830, "Memory allocation failure" 0x466810 (release)); caller __sinit_fts_net_seal.cpp with 20. name: the user's decision (sheet 2 row 312) */
+/* release 0x208d20: new; compressed_pair first() (`jr ra; move v0,a0`), the allocator; caller the reserve. name: the user's decision (sheet 2 row 313) */
+/* release 0x208da0: new; the vector constructor (three words cleared); caller __sinit_fts_net_seal.cpp. name: the user's decision (sheet 2 row 314) */
 
 /* @socom-skeleton stub zNetRegisterSeal__11CZSealStateFv */
 /* release 0x208180: deviating; the release layout of SealState (UnitID a halfword at +0x68, the byte fields 2 further, the new KillerWeaponIndex +0x79, stats 10 bytes); KillerIndex and the new field on the flash schedule, AimElevation on the flags schedule; UnitID registered after WeaponSelect; the stats on a schedule of their own (0x4dddd0 (release)) */

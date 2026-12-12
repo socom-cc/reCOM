@@ -418,10 +418,10 @@ static unsigned char MultiplayerMsgStrings[28];
 /* The one-byte weapon-id vector of OnDoAllSelCharsHaveWeapon (std::vector<EQUIP_ITEM>; guess: the
  * element type) brings its template instances into this unit; compiler-made, no source of their
  * own: */
-/* release 0x1d9740: new; __vector_deleter<EQUIP_ITEM>'s element-destroy loop (trivial, then size 0), compiler-made (guess: the name, new-function-names-2.md row 285) */
+/* release 0x1d9740: new; __vector_deleter<EQUIP_ITEM>'s element-destroy loop (trivial, then size 0), compiler-made (name: the user's decision, new-function-names-2.md row 285) */
 /* release 0x1d9620: new; __vector_deleter<EQUIP_ITEM>'s destructor (destroy, free the buffer, delete when asked), compiler-made, called by OnDoAllSelCharsHaveWeapon (guess: the type, new-function-names.md row 30) */
-/* release 0x1d95b0: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>::swap, compiler-made (byte copy of 0x1d91c0 (release); guess: the type, sheet 2 row 284) */
-/* release 0x1d91e0: new; __vector_imp<EQUIP_ITEM>::insert(pos, n, value) (MSL vector, "vector::insert length error"), compiler-made, OnDoAllSelCharsHaveWeapon's push (guess: the type, sheet 2 row 283) */
+/* release 0x1d95b0: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>::swap, compiler-made (byte copy of 0x1d91c0 (release); type: the user's decision, sheet 2 row 284) */
+/* release 0x1d91e0: new; __vector_imp<EQUIP_ITEM>::insert(pos, n, value) (MSL vector, "vector::insert length error"), compiler-made, OnDoAllSelCharsHaveWeapon's push (type: the user's decision, sheet 2 row 283) */
 
 /* @socom-skeleton stub ChooseEquipmentForCharacter__24@unnamed@zanim_menu_cpp@FRCQ224@unnamed@zanim_menu_cpp@17CSelectedCharsItr10EQUIP_ITEM */
 /* release 0x1d87d0: deviating; returns whether the item was taken (1 after each change, 0 when left alone); every equipment item counts as one slot (the double ammo load's and the satchel's two are gone) */
@@ -623,7 +623,7 @@ unsigned char OnCloseAndSwitch(C2DAnimCmdHdr *cmd, float *)
 }
 }
 
-/* release 0x1d8170: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>'s constructor (*this = the word, byte copy of 0x1d6400 (release)), compiler-made for OnDoAllSelCharsHaveWeapon's vector (guess: the type, new-function-names-2.md row 281); no source of its own */
+/* release 0x1d8170: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>'s constructor (*this = the word, byte copy of 0x1d6400 (release)), compiler-made for OnDoAllSelCharsHaveWeapon's vector (type: the user's decision, new-function-names-2.md row 281); no source of its own */
 
 namespace {
 /* port: no DWARF - OnDoAllSelCharsHaveWeapon's comma-list reader (12 + the string: the text,

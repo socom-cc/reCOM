@@ -1498,7 +1498,7 @@ static void LobbyAppendMOTD(const char *text)
 	uiv_MediusMOTD->Set(&editor);
 }
 
-/* release 0x33ff70: new; guess: the name (the second name sheet's row 322): the chat vector's allocator pair's first() (`jr ra; move v0,a0`), an MSL inline the release emits out of line; the port's library supplies it (no source). It is called by the erase below */
+/* release 0x33ff70: new; name: the user's decision (the second name sheet's row 322): the chat vector's allocator pair's first() (`jr ra; move v0,a0`), an MSL inline the release emits out of line; the port's library supplies it (no source). It is called by the erase below */
 /* In the release the oldest chat line is dropped before an eleventh is added (inline in cbFilterChat
  * 0x33fce4 and cbChatMessage 0x3442b8 (release): the vector's erase of its first element, with the
  * new 0x33ff70 (release), its allocator pair's first(), out of line) */

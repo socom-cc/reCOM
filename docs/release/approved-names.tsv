@@ -243,3 +243,96 @@ row	release	class	name	decision	date	note
 331	0x252a10	CCompassAnchor	GetCurrentColor	user's name	2026-12-10	second sheet; sheet proposal GetCurrentPoint
 332	0x252aa0	CCompassAnchor	AddColor	user's name	2026-12-10	second sheet; sheet proposal AddPoint
 342	0x26c890	CSealCtrlAi	SetTargetEntity	user's name	2026-12-10	second sheet; sheet proposal SetTarget
+245	0x3e72e0	-	__arraydtor	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+246	0x3e7300	-	__arraydtor	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+254	0x421fc0	std::vector	end	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+255	0x142480	_zmalloc<sixteen>	_zmalloc	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+256	0x1424c0	_zmalloc<sixteen>	init_page	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+257	0x142560	_zmalloc<twenty>	_zmalloc	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+258	0x1425a0	_zmalloc<twenty>	init_page	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+259	0x142cf0	_zmalloc<twenty>	acquire	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+260	0x142d80	_zmalloc<sixteen>	acquire	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+281	0x1d8170	Metrowerks::details::compressed_pair_imp<std::allocator<EQUIP_ITEM>,unsigned_int,1>	compressed_pair_imp	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+283	0x1d91e0	std::__vector_imp<EQUIP_ITEM,std::allocator<EQUIP_ITEM>,1>	insert	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+284	0x1d95b0	Metrowerks::details::compressed_pair_imp<std::allocator<EQUIP_ITEM>,unsigned_int,1>	swap	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+285	0x1d9740	std::__vector_deleter<EQUIP_ITEM,std::allocator<EQUIP_ITEM>>	destroy	accepted	2026-12-11	the user's rule: every compiler-made row (low)
+291	0x1f1310	std	remove_if	accepted	2026-12-11	the user's rule: every compiler-made row (high); the sheet's proposal lists template arguments: written without them
+309	0x208640	std::__vector_imp	insert	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+310	0x208a60	Metrowerks::details::compressed_pair_imp	swap	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+311	0x208a80	std::__vector_deleter	clear	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+312	0x208b70	std::__vector_imp	reserve	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+313	0x208d20	Metrowerks::details::compressed_pair_imp	first	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+314	0x208da0	std::vector	vector	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+322	0x33ff70	Metrowerks::details::compressed_pair_imp	first	accepted	2026-12-11	the user's rule: every compiler-made row (low); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+346	0x276ca0	std::__list_deleter	~__list_deleter	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+347	0x276d10	std::__list_deleter	~__list_deleter	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+348	0x276f90	std::__list_deleter	erase	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+349	0x277040	std::__list_deleter	erase	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+350	0x2770c0	std::__list_deleter	insert	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+351	0x277210	Metrowerks::details::compressed_pair_imp	first	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+352	0x277220	Metrowerks::details::compressed_pair_imp	second	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+353	0x277230	Metrowerks::details::compressed_pair_imp	compressed_pair_imp	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+354	0x277240	std::__list_deleter	erase	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+355	0x2772f0	std::__list_deleter	insert	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+356	0x277450	Metrowerks::details::compressed_pair_imp	first	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+357	0x277460	Metrowerks::details::compressed_pair_imp	second	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+358	0x277470	Metrowerks::details::compressed_pair_imp	compressed_pair_imp	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+359	0x2f2f30	std::__vector_imp<CAiMap::scanline,std::allocator<CAiMap::scanline>,0>	operator[]	accepted	2026-12-11	the user's rule: every compiler-made row (medium)
+362	0x2f09f0	std	remove_if	accepted	2026-12-11	the user's rule: every compiler-made row (high); the sheet's proposal lists template arguments: written without them
+363	0x2f0ae0	std::__list_deleter	__list_deleter	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+364	0x2f0b00	std::__list_deleter	__list_deleter	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+365	0x2f0b20	std	remove_copy_if	accepted	2026-12-11	the user's rule: every compiler-made row (high); the sheet's proposal lists template arguments: written without them
+375	0x2c52c0	std::__list_deleter::generic_iterator	generic_iterator	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+376	0x2c52d0	std::__list_deleter::generic_iterator	generic_iterator	accepted	2026-12-11	the user's rule: every compiler-made row (low); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+377	0x2c52e0	Metrowerks::details::compressed_pair_imp	first	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+378	0x2c52f0	std::__list_deleter	tail	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+379	0x2c5300	std::__list_deleter	~__list_deleter	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+381	0x2c53b0	std::__list_deleter	erase	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+382	0x2c5460	std::__list_deleter	erase	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+383	0x2c54e0	std::__list_deleter	insert	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+384	0x2c5630	Metrowerks::details::compressed_pair_imp	first	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+385	0x2c5640	Metrowerks::details::compressed_pair_imp	second	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+386	0x2c5650	Metrowerks::details::compressed_pair_imp	compressed_pair_imp	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+387	0x2c5660	std::__list_deleter	__list_deleter	accepted	2026-12-11	the user's rule: every compiler-made row (medium); the sheet's class cell has a placeholder, an unknown or an elision: written without template arguments
+397	0x316940	std::__vector_imp<C2DFontEntry,std::allocator<C2DFontEntry>,0>	reserve	accepted	2026-12-11	the user's rule: every compiler-made row (high)
+441	0x1439f0	-	__ptmf_cmpr	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: Metrowerks runtime
+443	0x16f008	-	sceCdStInit	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+444	0x16f038	-	sceCdStStart	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+445	0x16f070	-	sceCdStSeekF	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libcdvd
+446	0x16f0a0	-	sceCdStSeek	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+447	0x16f0d0	-	sceCdStStop	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+448	0x16f108	-	sceCdStRead	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+449	0x16f290	-	sceCdStPause	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+450	0x16f2e0	-	sceCdStResume	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+451	0x16f338	-	sceCdStStat	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libcdvd
+452	0x16f380	-	sceCdStream	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libcdvd
+461	0x301ad0	-	snd_ContinueAllSoundsInGroup	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: 989snd
+462	0x301b00	-	snd_PauseAllSoundsInGroup	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: 989snd
+474	0x3d6350	-	lgAudPrepareForReboot	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: lgAud
+514	0x428b38	-	setjmp	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: newlib (MIPS)
+515	0x428b90	-	longjmp	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: newlib (MIPS)
+523	0x42ed20	-	_vsprintf_r	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: newlib
+529	0x42f4b0	-	sceInetClose	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libinet
+530	0x42f4f8	-	sceInetRecv	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libinet
+531	0x42f5c0	-	sceInetRecvFrom	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libinet
+532	0x42f778	-	sceInetSendTo	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libinet
+552	0x431b88	-	ezNetCnfGetCount	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE ezNetCnf
+553	0x431c48	-	ezNetCnfGetCombinationList	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE ezNetCnf
+554	0x431d08	-	ezNetCnfGetCombination	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE ezNetCnf
+555	0x431d88	-	ezNetCnfGetDefault	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE ezNetCnf
+556	0x431e08	-	ezNetCnfSetDefault	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE ezNetCnf
+557	0x431ed0	-	ezNetCnfGetNetcnfifData	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE ezNetCnf
+598	0x43d578	-	sceUsbKbInit	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+599	0x43d760	-	sceUsbKbEnd	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+600	0x43d808	-	sceUsbKbGetInfo	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+601	0x43d8a8	-	sceUsbKbRead	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+602	0x43d978	-	sceUsbKbGetLocation	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+603	0x43da48	-	sceUsbKbSetLEDStatus	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+604	0x43db18	-	sceUsbKbSetLEDMode	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+605	0x43dc08	-	sceUsbKbSetRepeat	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
+606	0x43dc50	-	sceUsbKbSetCodeType	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
+607	0x43dca0	-	sceUsbKbSetArrangement	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
+608	0x43dcf0	-	sceUsbKbSync	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (high); library: SCE libusbkb
+621	0x43e738	-	sceUsbKbCnvRawCode	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
+623	0x43e8d0	-	sceUsbKbSetReadMode	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb
+624	0x43e940	-	sceUsbKbClearRbuf	accepted	2026-12-11	the user's rule: library rows of high or medium confidence (medium); library: SCE libusbkb

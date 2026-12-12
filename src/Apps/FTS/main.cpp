@@ -101,13 +101,13 @@ static CSTable MultiplayerMsgStrings;
 void* zmalloc_pool_top;
 
 /* release 0x48ee20: new; twenty_pool, 32 bytes, its words 0x48ee24, 0x48ee28, 0x48ee2c, 0x48ee34, 0x48ee38, 0x48ee3c (release) */
-/* release 0x142560: new; _zmalloc<twenty>'s constructor (template, compiler-made here; guess: the type name, new-function-names-2.md row 257), built with 4700 by __sinit_main.cpp */
+/* release 0x142560: new; _zmalloc<twenty>'s constructor (template, compiler-made here; type name: the user's decision, new-function-names-2.md row 257), built with 4700 by __sinit_main.cpp */
 /* release 0x1425a0: new; _zmalloc<twenty>::init_page (template; row 258) */
 /* release 0x142cf0: new; _zmalloc<twenty>::acquire (template; row 259); also inline in operator new */
 static _zmalloc<twenty> twenty_pool(4700);
 
 /* release 0x48ee40: new; sixteen_pool, 32 bytes, its words 0x48ee44, 0x48ee48, 0x48ee4c, 0x48ee54, 0x48ee58, 0x48ee5c (release) */
-/* release 0x142480: new; _zmalloc<sixteen>'s constructor (template, compiler-made here; guess: the type name, row 255), built with 12500 */
+/* release 0x142480: new; _zmalloc<sixteen>'s constructor (template, compiler-made here; type name: the user's decision, row 255), built with 12500 */
 /* release 0x1424c0: new; _zmalloc<sixteen>::init_page (template; row 256) */
 /* release 0x142d80: new; _zmalloc<sixteen>::acquire (template; row 260); also inline in operator new */
 static _zmalloc<sixteen> sixteen_pool(12500);

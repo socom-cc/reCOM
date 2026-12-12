@@ -619,19 +619,19 @@ static unsigned char MultiplayerMsgStrings[28];
  * after the file's last function; no source of their own (the port's std::list stands in).
  * Their callers: CAiSAnimate's destructor 0x276bf0 (release), CAiSAnimate::Tick, the pushes in
  * CAiSGrenade::Tick. */
-/* release 0x276ca0: new; list A's __list_deleter destructor (erase of the whole list by 0x276f90, then delete when asked), compiler-made; guess: the name (sheet 2 row 346) */
-/* release 0x276d10: new; list B's __list_deleter destructor (erase by 0x277240), compiler-made; guess: the name (sheet 2 row 347) */
-/* release 0x276f90: new; list A's erase(first, last), compiler-made; guess: the name (sheet 2 row 348) */
-/* release 0x277040: new; list A's erase(it) (CAiSAnimate::Tick), compiler-made; guess: the name (sheet 2 row 349) */
-/* release 0x2770c0: new; list A's insert(pos, value) (operator new(20), the 12-byte element copied), compiler-made; it copies the allocator's empty byte 0x48dcc4 (release, new); guess: the name (sheet 2 row 350) */
-/* release 0x277210: new; list A's compressed_pair_imp::first (returns this), compiler-made; guess: the name (sheet 2 row 351) */
-/* release 0x277220: new; list A's compressed_pair_imp::second (this + 4), compiler-made; guess: the name (sheet 2 row 352) */
-/* release 0x277230: new; list A's compressed_pair_imp copy constructor, compiler-made; guess: the name (sheet 2 row 353) */
-/* release 0x277240: new; list B's erase(first, last), compiler-made; guess: the name (sheet 2 row 354) */
-/* release 0x2772f0: new; list B's insert(pos, value) (operator new(24), the 16-byte element copied), compiler-made; it copies the allocator's empty byte 0x48dcc0 (release, new); guess: the name (sheet 2 row 355) */
-/* release 0x277450: new; list B's compressed_pair_imp::first, compiler-made; guess: the name (sheet 2 row 356) */
-/* release 0x277460: new; list B's compressed_pair_imp::second, compiler-made; guess: the name (sheet 2 row 357) */
-/* release 0x277470: new; list B's compressed_pair_imp copy constructor, compiler-made; guess: the name (sheet 2 row 358) */
+/* release 0x276ca0: new; list A's __list_deleter destructor (erase of the whole list by 0x276f90, then delete when asked), compiler-made; name: the user's decision (sheet 2 row 346) */
+/* release 0x276d10: new; list B's __list_deleter destructor (erase by 0x277240), compiler-made; name: the user's decision (sheet 2 row 347) */
+/* release 0x276f90: new; list A's erase(first, last), compiler-made; name: the user's decision (sheet 2 row 348) */
+/* release 0x277040: new; list A's erase(it) (CAiSAnimate::Tick), compiler-made; name: the user's decision (sheet 2 row 349) */
+/* release 0x2770c0: new; list A's insert(pos, value) (operator new(20), the 12-byte element copied), compiler-made; it copies the allocator's empty byte 0x48dcc4 (release, new); name: the user's decision (sheet 2 row 350) */
+/* release 0x277210: new; list A's compressed_pair_imp::first (returns this), compiler-made; name: the user's decision (sheet 2 row 351) */
+/* release 0x277220: new; list A's compressed_pair_imp::second (this + 4), compiler-made; name: the user's decision (sheet 2 row 352) */
+/* release 0x277230: new; list A's compressed_pair_imp copy constructor, compiler-made; name: the user's decision (sheet 2 row 353) */
+/* release 0x277240: new; list B's erase(first, last), compiler-made; name: the user's decision (sheet 2 row 354) */
+/* release 0x2772f0: new; list B's insert(pos, value) (operator new(24), the 16-byte element copied), compiler-made; it copies the allocator's empty byte 0x48dcc0 (release, new); name: the user's decision (sheet 2 row 355) */
+/* release 0x277450: new; list B's compressed_pair_imp::first, compiler-made; name: the user's decision (sheet 2 row 356) */
+/* release 0x277460: new; list B's compressed_pair_imp::second, compiler-made; name: the user's decision (sheet 2 row 357) */
+/* release 0x277470: new; list B's compressed_pair_imp copy constructor, compiler-made; name: the user's decision (sheet 2 row 358) */
 
 /* @socom-skeleton body get_mode__6sealaiFPCc */
 /* release 0x276a10: deviating; eight modes searched (was seven): the new AIM_LADDER (7) is named "climb" (new string 0x4697f8 (release)); the inlined switch's jump table @14129 0x469800 (release) has nine entries (was eight, 0x452370), index 8 "error" */
