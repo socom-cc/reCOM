@@ -42,8 +42,6 @@
 
 void socom_port_trace(const char *fmt, ...);
 
-extern int _iop_reboot_count; /* ps2sdk: counts IOP reboots (a reboot drops the MCSERV binding) */
-
 /* 1 (normal builds): the game's card calls reach the card. 0: every call answers "no card"
  * (-100); a test may switch it off before the game's first CMemCard::Init. */
 int socom_port_memcard = 1;
@@ -56,7 +54,6 @@ int socom_port_memcard = 1;
 int socom_port_memcard_format = 0;
 
 static int mc_bound;         /* mcInit succeeded */
-static int mc_reboot_count;  /* _iop_reboot_count when it did */
 
 /* What was registered last (for the bookkeeping at sceMcSync). */
 enum { PEND_NONE, PEND_INFO, PEND_FORMAT, PEND_OTHER };
@@ -105,9 +102,14 @@ int sceMcInit(void)
         socom_port_trace("MC: sceMcInit: card layer off (socom_port_memcard = 0): no card");
         return -1;
     }
-    if (mc_bound && mc_reboot_count == _iop_reboot_count)
-        return 0;
+    /* Sony's sceMcInit (0x170880 (release), exact with 0x171070) binds the card server on every
+     * call, and the release counts on it: CMemCard::Uninit unloads MCSERV and MCMAN when the last
+     * user leaves, the next Init loads them again and calls this. Keeping the first binding sent
+     * the later calls to the unloaded server's address: fine while the module landed at the same
+     * address again, a call that never ends when it did not (the game froze while saving). */
     mc_bound = 0;
+    pend_kind = PEND_NONE;
+    mcReset();
     r = mcInit(MC_TYPE_MC); /* the pinned ps2sdk ignores the type: it tries the newer protocol first */
     if (r < 0) {
         int r2 = mcInit(MC_TYPE_MC);
@@ -122,7 +124,6 @@ int sceMcInit(void)
         if (probe == 0)
             mcSync(MC_WAIT, &cmd, &res);
         mc_bound = 1;
-        mc_reboot_count = _iop_reboot_count;
         memset(last, 0, sizeof(last));
         socom_port_trace("MC: mcInit -> %d: bound, %s protocol (the game's libmc speaks the newer one)", r,
                          probe == 0 ? "newer (GET_INFO 1)" : "old (GET_INFO 0x78)");
