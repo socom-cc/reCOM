@@ -3782,7 +3782,7 @@ void cbConnect(int connection)
 }
 
 /* @socom-skeleton stub AuxInitNetwork__Fv */
-/* release 0x343e60: deviating; a failed zNetInitEx queues CONNECT_ERROR (ticked here) and stops; with the lobby's encryption flag the connect info's server key is filled by the KM library's new 0x432590 (release; a 64-byte constant key; guess: KM_GetServerKey), else cleared. MediusVersionClient is 0x3d2068 (release) */
+/* release 0x343e60: deviating; a failed zNetInitEx queues CONNECT_ERROR (ticked here) and stops; with the lobby's encryption flag the connect info's server key is filled by the KM library's new 0x432590 (release; a 64-byte constant key; KM_GetServerKey, name: the user's decision, row 628), else cleared. MediusVersionClient is 0x3d2068 (release) */
 void AuxInitNetwork()
 {
 	/* 0x328b90 (the connect thread): DME up first when it is not, then the Medius client and
@@ -3817,7 +3817,7 @@ void AuxInitNetwork()
 		atoi((const char *)theNetwork.m_MediusPort), 1);
 	/* In the release the server key (64 bytes) from the KM library when the lobby encrypts
 	 * (0x343f34 (release)): the new 0x432590 (release, before KM_GetSoftwareID 0x432630) copies a
-	 * 64-byte constant key (0x455c08 (release)), -1 for NULL. guess: the name KM_GetServerKey */
+	 * 64-byte constant key (0x455c08 (release)), -1 for NULL. KM_GetServerKey: name: the user's decision, row 628 */
 	unsigned char key[64];
 	if (theLobby.m_encryption)
 		KM_GetServerKey(key);

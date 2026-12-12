@@ -103,7 +103,7 @@ int MediusGetLobbyPlayerNames(struct MediusLobbyWorldPlayerListRequest *request,
     return MEDIUS_OFFLINE_ERROR;
 }
 
-/* the server's public key (0x432590 (release), the KM library's, guess: the name; it copies 64
+/* the server's public key (0x432590 (release), the KM library's; name: the user's decision, row 628; it copies 64
  * constant bytes): no server offline, a cleared key, done; -1 for NULL as the release */
 int KM_GetServerKey(unsigned char *key)
 {

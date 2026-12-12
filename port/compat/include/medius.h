@@ -129,8 +129,8 @@ extern "C" {
 int MediusGetLobbyPlayers(struct MediusLobbyWorldPlayerListRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerListResponse *));
 /* release (SCUS-971.34) library calls the lobby newly makes: MediusGetLobbyPlayerNames (0x3d4ea0;
  * the same 44-byte request, the 68-byte answer; guess: the SDK name), KM_GetServerKey (0x432590, new
- * in the KM library before KM_GetSoftwareID: copies a 64-byte constant key, -1 for NULL; guess: the
- * name), KM_GenerateRSAKeyPair (0x40e6e0,
+ * in the KM library before KM_GetSoftwareID: copies a 64-byte constant key, -1 for NULL; name: the
+ * user's decision, row 628), KM_GenerateRSAKeyPair (0x40e6e0,
  * the same function the prototype has uncalled: public half, private half, 64 bytes each) */
 int MediusGetLobbyPlayerNames(struct MediusLobbyWorldPlayerListRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerListResponse *));
 int KM_GetServerKey(unsigned char *key);

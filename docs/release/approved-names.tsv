@@ -565,3 +565,4 @@ row	release	class	name	decision	date	note
 238	0x43d460	CRebootState	UnInit	accepted	2026-12-12	the user: "Commit all batches."
 239	0x43d470	CRebootState	Tick	accepted	2026-12-12	the user: "Commit all batches."
 240	0x43d480	CRebootState	Init	accepted	2026-12-12	the user: "Commit all batches."
+628	0x432590	-	KM_GetServerKey	accepted	2026-12-12	the user: "Keep that proposed name."

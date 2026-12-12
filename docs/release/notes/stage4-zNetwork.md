@@ -124,7 +124,7 @@ Beyond the 33 message-id rows above:
 | 0x343950 | 0x328830 | PersistentGame::Parse | security level 0; FRIENDLYFIRE into m_friendlyFire and GameLevel; at most 12 sequence entries (`std::min` with a .sdata constant 12); RulesSet = the first mission | the same |
 | 0x343c50 | 0x3289f0 | Init | the key pair made first (GetKeyPair's inline) | `LobbyMakeKeyPair` |
 | 0x343de0 | 0x328b50 | GetKeyPair | KM_GenerateRSAKeyPair(rsaKeyPair, rsaKeyPair + 64) once, when m_encryption | the same |
-| 0x343e60 | 0x328b90 | AuxInitNetwork | zNetInitEx failing: CONNECT_ERROR, Tick, return; the server key from the KM library's new 0x432590 (guess: KM_GetServerKey) when m_encryption, else 0 (was always 0); MediusVersionClient is 0x3d2068 | the same |
+| 0x343e60 | 0x328b90 | AuxInitNetwork | zNetInitEx failing: CONNECT_ERROR, Tick, return; the server key from the KM library's new 0x432590 (KM_GetServerKey; name: the user's decision, row 628) when m_encryption, else 0 (was always 0); MediusVersionClient is 0x3d2068 | the same |
 | 0x3441f0 | 0x328ea0 | cbChatMessage | ten lines; no stdout | the same |
 | 0x344550, 0x348d40 | 0x329120, 0x32d8b0 | cbFilterPlayerDescription, cbGetPlayerStats | the rating sent within 100..999999999 | `LobbySendStats` |
 | 0x344680 | 0x329240 | UpdateLadderRating | not below 100 after the change; the clamp when sent | the same |
@@ -263,7 +263,7 @@ None.
   is a new function of the KM library, directly before KM_GetSoftwareID 0x432630 /
   KM_GetSoftwareKeyPair 0x43263c (release): it copies a 64-byte constant key (0x455c08 (release))
   into the caller's buffer and returns -1 for NULL; its only caller is AuxInitNetwork 0x343f44,
-  when theLobby +0x98 is set. Port name `KM_GetServerKey` (guess).
+  when theLobby +0x98 is set. Name `KM_GetServerKey`: the user's decision, row 628.
 - Settled: rsaKeyPair is the same object in both (above).
 - 0x341e40's name (row 69) and the PersistentGame constructor (row 70) are the user's; the other
   names are proposals.
