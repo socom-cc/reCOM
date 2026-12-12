@@ -50111,6 +50111,9 @@ release_address	applied	value	source_pair	date	state
 0x44b180	data-label	ai::isolate_character	p 0x43a370 isolate_character__2ai (exact)	2026-11-29	saved 2026-11-29
 0x44b180	data-label-mangled	isolate_character__2ai	p 0x43a370 isolate_character__2ai (exact)	2026-11-29	saved 2026-11-29
 0x44b180	data-comment	Release data map: exact pair with prototype 0x43a370 isolate_character__2ai (evidence settled:1; flags settled)	p 0x43a370 isolate_character__2ai (exact)	2026-11-29	saved 2026-11-29
+0x44b180	data-type-dwarf	char[32] (/char[32], 32 bytes)	p 0x43a370 isolate_character__2ai (exact)	2026-12-11	saved 2026-12-11
+0x44b180	data-clear	undefined1, 1 bytes, cleared for char[32] (/char[32], 32 bytes) at 0x44b180	p 0x43a370 isolate_character__2ai (exact)	2026-12-11	saved 2026-12-11
+0x44b180	data-type-comment	Type from the prototype's debug data: global isolate_character (DWARF entry 0x068213, options.cpp) is char[32]; the globals step decided the same type from the prototype program's data item -> /char[32], 32 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined1 at 0x44b180 (1 bytes)	p 0x43a370 isolate_character__2ai (exact)	2026-12-11	saved 2026-12-11
 0x44b1a0	data-label	accelRate	p 0x43a390 accelRate (exact)	2026-11-27	saved 2026-11-27
 0x44b1a0	data-comment	Release data map: exact pair with prototype 0x43a390 accelRate (evidence content:1,operand-aligned:1; flags none)	p 0x43a390 accelRate (exact)	2026-11-27	saved 2026-11-27
 0x44b1a0	data-type-source	float[3] (/float[3], 12 bytes)	p 0x43a390 accelRate (exact)	2026-11-28	saved 2026-11-28
@@ -52545,6 +52548,10 @@ release_address	applied	value	source_pair	date	state
 0x47d0b0	data-clear	undefined4, 4 bytes, cleared for CPnt3D (/project/CPnt3D, 12 bytes) at 0x47d0a8	p 0x465dc0 color_incr (deviating)	2026-11-28	saved 2026-11-28
 0x47d0b8	data-label	mainicon_normal$2751	p 0x465dd0 mainicon_normal$2751 (exact)	2026-12-11	saved 2026-12-11
 0x47d0b8	data-comment	Release data map: exact pair with prototype 0x465dd0 mainicon_normal$2751 (evidence settled:1; flags contradicted, settled)	p 0x465dd0 mainicon_normal$2751 (exact)	2026-12-11	saved 2026-12-11
+0x47d0b8	data-type-dwarf	CPnt3D (/project/CPnt3D, 12 bytes)	p 0x465dd0 mainicon_normal$2751 (exact)	2026-12-11	saved 2026-12-11
+0x47d0b8	data-clear	undefined8, 8 bytes, cleared for CPnt3D (/project/CPnt3D, 12 bytes) at 0x47d0b8	p 0x465dd0 mainicon_normal$2751 (exact)	2026-12-11	saved 2026-12-11
+0x47d0b8	data-type-comment	Type from the prototype's debug data: function static mainicon_normal (DWARF entry 0x3894db, hud_actionbitmap.cpp, in Render_ver_2) is class CPnt3D (12 bytes) -> /project/CPnt3D, 12 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined8 at 0x47d0b8 (8 bytes), undefined4 at 0x47d0c0 (4 bytes)	p 0x465dd0 mainicon_normal$2751 (exact)	2026-12-11	saved 2026-12-11
+0x47d0c0	data-clear	undefined4, 4 bytes, cleared for CPnt3D (/project/CPnt3D, 12 bytes) at 0x47d0b8	p 0x465dd0 mainicon_normal$2751 (exact)	2026-12-11	saved 2026-12-11
 0x47d0c8	data-label	sideicon_normal$2754	p 0x465de0 sideicon_normal$2754 (exact)	2026-12-11	saved 2026-12-11
 0x47d0c8	data-comment	Release data map: exact pair with prototype 0x465dd0 mainicon_normal$2751 (evidence operand-aligned:1; flags single-aligned)	p 0x465dd0 mainicon_normal$2751 (exact)	2026-11-27	saved 2026-11-27
 0x47d0c8	data-type-dwarf	CPnt3D (/project/CPnt3D, 12 bytes)	p 0x465dd0 mainicon_normal$2751 (exact)	2026-11-28	saved 2026-11-28
@@ -52555,6 +52562,10 @@ release_address	applied	value	source_pair	date	state
 0x47d0d0	data-clear	undefined4, 4 bytes, cleared for CPnt3D (/project/CPnt3D, 12 bytes) at 0x47d0c8	p 0x465dd0 mainicon_normal$2751 (exact)	2026-11-28	saved 2026-11-28
 0x47d0d8	data-label	mainicon_nvg$2757	p 0x465df0 mainicon_nvg$2757 (exact)	2026-12-11	saved 2026-12-11
 0x47d0d8	data-comment	Release data map: exact pair with prototype 0x465df0 mainicon_nvg$2757 (evidence settled:1; flags contradicted, settled)	p 0x465df0 mainicon_nvg$2757 (exact)	2026-12-11	saved 2026-12-11
+0x47d0d8	data-type-dwarf	CPnt3D (/project/CPnt3D, 12 bytes)	p 0x465df0 mainicon_nvg$2757 (exact)	2026-12-11	saved 2026-12-11
+0x47d0d8	data-clear	undefined8, 8 bytes, cleared for CPnt3D (/project/CPnt3D, 12 bytes) at 0x47d0d8	p 0x465df0 mainicon_nvg$2757 (exact)	2026-12-11	saved 2026-12-11
+0x47d0d8	data-type-comment	Type from the prototype's debug data: function static mainicon_nvg (DWARF entry 0x389444, hud_actionbitmap.cpp, in Render_ver_2) is class CPnt3D (12 bytes) -> /project/CPnt3D, 12 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined8 at 0x47d0d8 (8 bytes), undefined4 at 0x47d0e0 (4 bytes)	p 0x465df0 mainicon_nvg$2757 (exact)	2026-12-11	saved 2026-12-11
+0x47d0e0	data-clear	undefined4, 4 bytes, cleared for CPnt3D (/project/CPnt3D, 12 bytes) at 0x47d0d8	p 0x465df0 mainicon_nvg$2757 (exact)	2026-12-11	saved 2026-12-11
 0x47d0e8	data-label	sideicon_nvg$2760	p 0x465e00 sideicon_nvg$2760 (exact)	2026-12-11	saved 2026-12-11
 0x47d0e8	data-comment	Release data map: deviating pair with prototype 0x465df0 mainicon_nvg$2757 (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x465df0 mainicon_nvg$2757 (deviating)	2026-11-27	saved 2026-11-27
 0x47d0e8	data-type-dwarf	CPnt3D (/project/CPnt3D, 12 bytes)	p 0x465df0 mainicon_nvg$2757 (deviating)	2026-11-28	saved 2026-11-28
@@ -55363,10 +55374,19 @@ release_address	applied	value	source_pair	date	state
 0x48c9e8	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_ai.cpp:415 declares int -> /int, 4 bytes	p 0x474f40 pathShortLimit__2ai (deviating)	2026-11-28	saved 2026-11-28
 0x48c9ec	data-label	underfire_hit_delta__2ai	p 0x474f44 underfire_hit_delta__2ai (exact)	2026-12-11	saved 2026-12-11
 0x48c9ec	data-comment	Release data map: exact pair with prototype 0x474f44 underfire_hit_delta__2ai (evidence settled:1; flags settled)	p 0x474f44 underfire_hit_delta__2ai (exact)	2026-12-11	saved 2026-12-11
+0x48c9ec	data-type-source	float (/float, 4 bytes)	p 0x474f44 underfire_hit_delta__2ai (exact)	2026-12-11	saved 2026-12-11
+0x48c9ec	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48c9ec	p 0x474f44 underfire_hit_delta__2ai (exact)	2026-12-11	saved 2026-12-11
+0x48c9ec	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_ai.cpp:420 declares float -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48c9ec (4 bytes)	p 0x474f44 underfire_hit_delta__2ai (exact)	2026-12-11	saved 2026-12-11
 0x48c9f0	data-label	underfire_thip_delta__2ai	p 0x474f48 underfire_thip_delta__2ai (exact)	2026-12-11	saved 2026-12-11
 0x48c9f0	data-comment	Release data map: exact pair with prototype 0x474f48 underfire_thip_delta__2ai (evidence settled:1; flags settled)	p 0x474f48 underfire_thip_delta__2ai (exact)	2026-12-11	saved 2026-12-11
+0x48c9f0	data-type-source	float (/float, 4 bytes)	p 0x474f48 underfire_thip_delta__2ai (exact)	2026-12-11	saved 2026-12-11
+0x48c9f0	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48c9f0	p 0x474f48 underfire_thip_delta__2ai (exact)	2026-12-11	saved 2026-12-11
+0x48c9f0	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_ai.cpp:424 declares float -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48c9f0 (4 bytes)	p 0x474f48 underfire_thip_delta__2ai (exact)	2026-12-11	saved 2026-12-11
 0x48c9f4	data-label	underfire_threshold__2ai	p 0x474f4c underfire_threshold__2ai (deviating)	2026-12-11	saved 2026-12-11
 0x48c9f4	data-comment	Release data map: deviating pair with prototype 0x474f4c underfire_threshold__2ai (evidence settled:1; flags settled, size-unconfirmed)	p 0x474f4c underfire_threshold__2ai (deviating)	2026-12-11	saved 2026-12-11
+0x48c9f4	data-type-source	float (/float, 4 bytes)	p 0x474f4c underfire_threshold__2ai (deviating)	2026-12-11	saved 2026-12-11
+0x48c9f4	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48c9f4	p 0x474f4c underfire_threshold__2ai (deviating)	2026-12-11	saved 2026-12-11
+0x48c9f4	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_ai.cpp:428 declares float -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48c9f4 (4 bytes)	p 0x474f4c underfire_threshold__2ai (deviating)	2026-12-11	saved 2026-12-11
 0x48ca04	data-label	underfire_return__2ai	p 0x474f50 underfire_return__2ai (deviating)	2026-12-11	saved 2026-12-11
 0x48ca04	data-comment	Release data map: deviating pair with prototype 0x474f50 underfire_return__2ai (evidence settled:1; flags settled, size-unconfirmed)	p 0x474f50 underfire_return__2ai (deviating)	2026-12-11	saved 2026-12-11
 0x48ca04	data-type-source	float (/float, 4 bytes)	p 0x474f50 underfire_return__2ai (deviating)	2026-12-11	saved 2026-12-11
@@ -55379,6 +55399,9 @@ release_address	applied	value	source_pair	date	state
 0x48ca14	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_ai.cpp:433 declares float -> /float, 4 bytes	p 0x474f58 aiAccuracyAngle__11CSealCtrlAi (deviating)	2026-11-28	saved 2026-11-28
 0x48ca18	data-label	aiEnabled__11CSealCtrlAi	p 0x474f5c aiEnabled__11CSealCtrlAi (deviating)	2026-12-11	saved 2026-12-11
 0x48ca18	data-comment	Release data map: deviating pair with prototype 0x474f5c aiEnabled__11CSealCtrlAi (evidence settled:1; flags settled, size-unconfirmed)	p 0x474f5c aiEnabled__11CSealCtrlAi (deviating)	2026-12-11	saved 2026-12-11
+0x48ca18	data-type-source	uchar (/uchar, 1 bytes)	p 0x474f5c aiEnabled__11CSealCtrlAi (deviating)	2026-12-11	saved 2026-12-11
+0x48ca18	data-clear	undefined1, 1 bytes, cleared for uchar (/uchar, 1 bytes) at 0x48ca18	p 0x474f5c aiEnabled__11CSealCtrlAi (deviating)	2026-12-11	saved 2026-12-11
+0x48ca18	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_ai.cpp:472 declares unsigned char -> /uchar, 1 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined1 at 0x48ca18 (1 bytes)	p 0x474f5c aiEnabled__11CSealCtrlAi (deviating)	2026-12-11	saved 2026-12-11
 0x48ca20	data-label	aiSoundHandle__11CSealCtrlAi	p 0x474f68 aiSoundHandle__11CSealCtrlAi (exact)	2026-11-27	saved 2026-11-27
 0x48ca20	data-comment	Release data map: exact pair with prototype 0x474f68 aiSoundHandle__11CSealCtrlAi (evidence operand-exact:2,operand-aligned:1; flags none)	p 0x474f68 aiSoundHandle__11CSealCtrlAi (exact)	2026-11-27	saved 2026-11-27
 0x48ca20	data-type-source	CSnd *[2] (/project/CSnd *[2], 8 bytes)	p 0x474f68 aiSoundHandle__11CSealCtrlAi (exact)	2026-11-28	saved 2026-11-28
@@ -55488,6 +55511,9 @@ release_address	applied	value	source_pair	date	state
 0x48cb30	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_sensors.cpp:156 declares float -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48cb30 (4 bytes)	p 0x475050 vis_rate_max (deviating)	2026-11-28	saved 2026-11-28
 0x48cb34	data-label	vis_rate_see	p 0x475054 vis_rate_see (deviating)	2026-12-11	saved 2026-12-11
 0x48cb34	data-comment	Release data map: deviating pair with prototype 0x475054 vis_rate_see (evidence settled:1; flags settled, size-unconfirmed)	p 0x475054 vis_rate_see (deviating)	2026-12-11	saved 2026-12-11
+0x48cb34	data-type-source	float (/float, 4 bytes)	p 0x475054 vis_rate_see (deviating)	2026-12-11	saved 2026-12-11
+0x48cb34	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48cb34	p 0x475054 vis_rate_see (deviating)	2026-12-11	saved 2026-12-11
+0x48cb34	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zSeal/seal_sensors.cpp:163 declares float -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48cb34 (4 bytes)	p 0x475054 vis_rate_see (deviating)	2026-12-11	saved 2026-12-11
 0x48cbb8	data-label	FireStand__9AnimTypes	p 0x4750a8 FireStand__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
 0x48cbb8	data-comment	Release data map: exact pair with prototype 0x4750a8 FireStand__9AnimTypes (evidence settled:1,operand-aligned:1; flags contradicted, settled)	p 0x4750a8 FireStand__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
 0x48cbb8	data-type-source	short (/short, 2 bytes)	p 0x4750a8 FireStand__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
@@ -55595,6 +55621,9 @@ release_address	applied	value	source_pair	date	state
 0x48cc1c	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zAnim/anim.cpp:316 declares short -> /short, 2 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined2 at 0x48cc1c (2 bytes)	p 0x47510c Slide__9AnimTypes (exact)	2026-11-28	saved 2026-11-28
 0x48cc20	data-label	Rotate180__9AnimTypes	p 0x475110 Rotate180__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
 0x48cc20	data-comment	Release data map: exact pair with prototype 0x475110 Rotate180__9AnimTypes (evidence settled:1,operand-aligned:3; flags contradicted, settled)	p 0x475110 Rotate180__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
+0x48cc20	data-type-source	short (/short, 2 bytes)	p 0x475110 Rotate180__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
+0x48cc20	data-clear	undefined2, 2 bytes, cleared for short (/short, 2 bytes) at 0x48cc20	p 0x475110 Rotate180__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
+0x48cc20	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zAnim/anim.cpp:320 declares short -> /short, 2 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined2 at 0x48cc20 (2 bytes)	p 0x475110 Rotate180__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
 0x48cc24	data-label	Jump__9AnimTypes	p 0x475114 Jump__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
 0x48cc24	data-comment	Release data map: exact pair with prototype 0x475114 Jump__9AnimTypes (evidence operand-aligned:1; flags single-aligned)	p 0x475114 Jump__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
 0x48cc24	data-type-source	short (/short, 2 bytes)	p 0x475114 Jump__9AnimTypes (exact)	2026-11-28	saved 2026-11-28
@@ -56065,6 +56094,9 @@ release_address	applied	value	source_pair	date	state
 0x48cdf4	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zAnim/anim.cpp:634 declares short -> /short, 2 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined2 at 0x48cdf4 (2 bytes)	p 0x4752b4 BuddyCarriedWalk__9AnimTypes (exact)	2026-11-28	saved 2026-11-28
 0x48cdf8	data-label	BuddyCarryPickup__9AnimTypes	p 0x4752b8 BuddyCarryPickup__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
 0x48cdf8	data-comment	Release data map: exact pair with prototype 0x4752b8 BuddyCarryPickup__9AnimTypes (evidence settled:1,operand-aligned:3; flags contradicted, settled)	p 0x4752b8 BuddyCarryPickup__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
+0x48cdf8	data-type-source	short (/short, 2 bytes)	p 0x4752b8 BuddyCarryPickup__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
+0x48cdf8	data-clear	undefined2, 2 bytes, cleared for short (/short, 2 bytes) at 0x48cdf8	p 0x4752b8 BuddyCarryPickup__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
+0x48cdf8	data-type-comment	Type from the reconstructed source (not from debug data): src/gamez/zAnim/anim.cpp:677 declares short -> /short, 2 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined2 at 0x48cdf8 (2 bytes)	p 0x4752b8 BuddyCarryPickup__9AnimTypes (exact)	2026-12-11	saved 2026-12-11
 0x48cdfc	data-label	PistolBuddyCarryPickup__9AnimTypes	p 0x4752bc PistolBuddyCarryPickup__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
 0x48cdfc	data-comment	Release data map: exact pair with prototype 0x4752bc PistolBuddyCarryPickup__9AnimTypes (evidence settled:1; flags settled)	p 0x4752bc PistolBuddyCarryPickup__9AnimTypes (exact)	2026-11-27	saved 2026-11-27
 0x48cdfc	data-type-source	short (/short, 2 bytes)	p 0x4752bc PistolBuddyCarryPickup__9AnimTypes (exact)	2026-11-28	saved 2026-11-28
@@ -56506,22 +56538,49 @@ release_address	applied	value	source_pair	date	state
 0x48d09c	data-type-comment	Type from the prototype's debug data: file static g_fDefuseTime (DWARF entry 0x321e47, hud_bitmapreticule.cpp) is float; the pair rests on one aligned witness: 6 release accesses fit the type in width and opcode class (rule B) -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d09c (4 bytes)	p 0x475504 g_fDefuseTime__32@unnamed@hud_bitmapreticule_cpp@ (deviating)	2026-11-28	saved 2026-11-28
 0x48d0a8	data-label	BLOCKED_RED	p 0x475508 BLOCKED_RED (exact)	2026-12-11	saved 2026-12-11
 0x48d0a8	data-comment	Release data map: exact pair with prototype 0x475508 BLOCKED_RED (evidence settled:1; flags settled)	p 0x475508 BLOCKED_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0a8	data-type-dwarf	float (/float, 4 bytes)	p 0x475508 BLOCKED_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0a8	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0a8	p 0x475508 BLOCKED_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0a8	data-type-comment	Type from the prototype's debug data: global BLOCKED_RED (DWARF entry 0x321ea4, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0a8 (4 bytes)	p 0x475508 BLOCKED_RED (exact)	2026-12-11	saved 2026-12-11
 0x48d0ac	data-label	BLOCKED_GRN	p 0x47550c BLOCKED_GRN (exact)	2026-12-11	saved 2026-12-11
 0x48d0ac	data-comment	Release data map: exact pair with prototype 0x47550c BLOCKED_GRN (evidence settled:1; flags settled)	p 0x47550c BLOCKED_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0ac	data-type-dwarf	float (/float, 4 bytes)	p 0x47550c BLOCKED_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0ac	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0ac	p 0x47550c BLOCKED_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0ac	data-type-comment	Type from the prototype's debug data: global BLOCKED_GRN (DWARF entry 0x321ecb, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0ac (4 bytes)	p 0x47550c BLOCKED_GRN (exact)	2026-12-11	saved 2026-12-11
 0x48d0b0	data-label	BLOCKED_BLU	p 0x475510 BLOCKED_BLU (exact)	2026-12-11	saved 2026-12-11
 0x48d0b0	data-comment	Release data map: exact pair with prototype 0x475510 BLOCKED_BLU (evidence settled:1; flags settled)	p 0x475510 BLOCKED_BLU (exact)	2026-12-11	saved 2026-12-11
+0x48d0b0	data-type-dwarf	float (/float, 4 bytes)	p 0x475510 BLOCKED_BLU (exact)	2026-12-11	saved 2026-12-11
+0x48d0b0	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0b0	p 0x475510 BLOCKED_BLU (exact)	2026-12-11	saved 2026-12-11
+0x48d0b0	data-type-comment	Type from the prototype's debug data: global BLOCKED_BLU (DWARF entry 0x321ef2, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0b0 (4 bytes)	p 0x475510 BLOCKED_BLU (exact)	2026-12-11	saved 2026-12-11
 0x48d0b4	data-label	TRUE_RED	p 0x475514 TRUE_RED (exact)	2026-12-11	saved 2026-12-11
 0x48d0b4	data-comment	Release data map: exact pair with prototype 0x475514 TRUE_RED (evidence settled:1; flags settled)	p 0x475514 TRUE_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0b4	data-type-dwarf	float (/float, 4 bytes)	p 0x475514 TRUE_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0b4	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0b4	p 0x475514 TRUE_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0b4	data-type-comment	Type from the prototype's debug data: global TRUE_RED (DWARF entry 0x321f19, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0b4 (4 bytes)	p 0x475514 TRUE_RED (exact)	2026-12-11	saved 2026-12-11
 0x48d0b8	data-label	TRUE_GRN	p 0x475518 TRUE_GRN (exact)	2026-12-11	saved 2026-12-11
 0x48d0b8	data-comment	Release data map: exact pair with prototype 0x475518 TRUE_GRN (evidence settled:1; flags settled)	p 0x475518 TRUE_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0b8	data-type-dwarf	float (/float, 4 bytes)	p 0x475518 TRUE_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0b8	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0b8	p 0x475518 TRUE_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0b8	data-type-comment	Type from the prototype's debug data: global TRUE_GRN (DWARF entry 0x321f3d, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0b8 (4 bytes)	p 0x475518 TRUE_GRN (exact)	2026-12-11	saved 2026-12-11
 0x48d0bc	data-label	TRUE_BLU	p 0x476ab4 TRUE_BLU (deviating)	2026-12-11	saved 2026-12-11
 0x48d0bc	data-comment	Release data map: deviating pair with prototype 0x476ab4 TRUE_BLU (evidence settled:1; flags content-changed, section-changed, settled)	p 0x476ab4 TRUE_BLU (deviating)	2026-12-11	saved 2026-12-11
+0x48d0bc	data-type-dwarf	float (/float, 4 bytes)	p 0x476ab4 TRUE_BLU (deviating)	2026-12-11	saved 2026-12-11
+0x48d0bc	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0bc	p 0x476ab4 TRUE_BLU (deviating)	2026-12-11	saved 2026-12-11
+0x48d0bc	data-type-comment	Type from the prototype's debug data: global TRUE_BLU (DWARF entry 0x321f61, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0bc (4 bytes)	p 0x476ab4 TRUE_BLU (deviating)	2026-12-11	saved 2026-12-11
 0x48d0c0	data-label	SCOPED_RED	p 0x47551c SCOPED_RED (exact)	2026-12-11	saved 2026-12-11
 0x48d0c0	data-comment	Release data map: exact pair with prototype 0x47551c SCOPED_RED (evidence settled:1; flags settled)	p 0x47551c SCOPED_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0c0	data-type-dwarf	float (/float, 4 bytes)	p 0x47551c SCOPED_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0c0	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0c0	p 0x47551c SCOPED_RED (exact)	2026-12-11	saved 2026-12-11
+0x48d0c0	data-type-comment	Type from the prototype's debug data: global SCOPED_RED (DWARF entry 0x321f85, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0c0 (4 bytes)	p 0x47551c SCOPED_RED (exact)	2026-12-11	saved 2026-12-11
 0x48d0c4	data-label	SCOPED_GRN	p 0x475520 SCOPED_GRN (exact)	2026-12-11	saved 2026-12-11
 0x48d0c4	data-comment	Release data map: exact pair with prototype 0x475520 SCOPED_GRN (evidence settled:1; flags settled)	p 0x475520 SCOPED_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0c4	data-type-dwarf	float (/float, 4 bytes)	p 0x475520 SCOPED_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0c4	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0c4	p 0x475520 SCOPED_GRN (exact)	2026-12-11	saved 2026-12-11
+0x48d0c4	data-type-comment	Type from the prototype's debug data: global SCOPED_GRN (DWARF entry 0x321fab, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0c4 (4 bytes)	p 0x475520 SCOPED_GRN (exact)	2026-12-11	saved 2026-12-11
 0x48d0c8	data-label	SCOPED_BLU	p 0x475524 SCOPED_BLU (exact)	2026-12-11	saved 2026-12-11
 0x48d0c8	data-comment	Release data map: exact pair with prototype 0x475524 SCOPED_BLU (evidence settled:1; flags settled)	p 0x475524 SCOPED_BLU (exact)	2026-12-11	saved 2026-12-11
+0x48d0c8	data-type-dwarf	float (/float, 4 bytes)	p 0x475524 SCOPED_BLU (exact)	2026-12-11	saved 2026-12-11
+0x48d0c8	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0c8	p 0x475524 SCOPED_BLU (exact)	2026-12-11	saved 2026-12-11
+0x48d0c8	data-type-comment	Type from the prototype's debug data: global SCOPED_BLU (DWARF entry 0x321fd1, hud_bitmapreticule.cpp) is float; the globals step decided the same type from the prototype program's data item -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0c8 (4 bytes)	p 0x475524 SCOPED_BLU (exact)	2026-12-11	saved 2026-12-11
 0x48d0cc	data-label	@unnamed@hud_weaponsel_cpp@::g_fFadeInTime	p 0x475528 g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@ (exact)	2026-11-27	saved 2026-11-27
 0x48d0cc	data-label-mangled	g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@	p 0x475528 g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@ (exact)	2026-11-27	saved 2026-11-27
 0x48d0cc	data-comment	Release data map: exact pair with prototype 0x475528 g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@ (evidence operand-aligned:1; flags single-aligned)	p 0x475528 g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@ (exact)	2026-11-27	saved 2026-11-27
@@ -56579,6 +56638,9 @@ release_address	applied	value	source_pair	date	state
 0x48d0f4	data-type-comment	Type from the prototype's debug data: file static BOMBTIMER_INSET_SIZE (DWARF entry 0x3667f0, hud_actionbitmap.cpp) is float -> /float, 4 bytes	p 0x475550 BOMBTIMER_INSET_SIZE (deviating)	2026-11-28	saved 2026-11-28
 0x48d0f8	data-label	BOMBTIMER_SCALAR	p 0x475554 BOMBTIMER_SCALAR (deviating)	2026-12-11	saved 2026-12-11
 0x48d0f8	data-comment	Release data map: deviating pair with prototype 0x475554 BOMBTIMER_SCALAR (evidence settled:1; flags settled, size-unconfirmed)	p 0x475554 BOMBTIMER_SCALAR (deviating)	2026-12-11	saved 2026-12-11
+0x48d0f8	data-type-dwarf	float (/float, 4 bytes)	p 0x475554 BOMBTIMER_SCALAR (deviating)	2026-12-11	saved 2026-12-11
+0x48d0f8	data-clear	undefined4, 4 bytes, cleared for float (/float, 4 bytes) at 0x48d0f8	p 0x475554 BOMBTIMER_SCALAR (deviating)	2026-12-11	saved 2026-12-11
+0x48d0f8	data-type-comment	Type from the prototype's debug data: file static BOMBTIMER_SCALAR (DWARF entry 0x3668e4, hud_actionbitmap.cpp) is float -> /float, 4 bytes; laid after clearing analysis data (the user's decision of 2026-11-28): undefined4 at 0x48d0f8 (4 bytes)	p 0x475554 BOMBTIMER_SCALAR (deviating)	2026-12-11	saved 2026-12-11
 0x48d100	data-label	posWeaponTakenStr	p 0x475558 posWeaponTakenStr (exact)	2026-11-27	saved 2026-11-27
 0x48d100	data-comment	Release data map: exact pair with prototype 0x475558 posWeaponTakenStr (evidence operand-exact:1,content:1; flags none)	p 0x475558 posWeaponTakenStr (exact)	2026-11-27	saved 2026-11-27
 0x48d100	data-type-dwarf	PNT2D (/project/PNT2D, 8 bytes)	p 0x475558 posWeaponTakenStr (exact)	2026-11-28	saved 2026-11-28
