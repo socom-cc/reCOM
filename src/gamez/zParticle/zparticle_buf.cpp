@@ -265,21 +265,21 @@ float Particle::DrawPrep()
 }
 
 /* the lens-effect tint (SetLensTint): the flag at 0x48d880 (release) and the colour * 0.33,
-   with 90.9 in the fourth word, at 0x518d10 (release). guess: the names (file statics) */
-static bool s_lensTint;
+   with 90.9 in the fourth word, at 0x518d10 (release). names: the user's decision, row M161 (file statics) */
+static bool lens_tint;
 /* release 0x518d10: new; the tint colour, four floats (0x518d10..0x518d1c (release)); written by SetLensTint only, read by the four element draws */
-static f32 s_lensTintColour[4];
+static f32 lens_tint_colour[4];
 
 /* the colour a particle vertex is drawn with: as queued, or with the lens tint the tint
    times (r + g + b + the tint's blue) for its rgb, alpha as queued (vmulax / vmadday /
    vmaddaz / vmaddz.xyz, 0x238478 (release)) */
 static inline CPnt4D TintedColour(const CPnt4D& colour)
 {
-	if (!s_lensTint)
+	if (!lens_tint)
 		return colour;
 
-	f32 k = colour.x + colour.y + colour.z + s_lensTintColour[2];
-	return CPnt4D(s_lensTintColour[0] * k, s_lensTintColour[1] * k, s_lensTintColour[2] * k, colour.w);
+	f32 k = colour.x + colour.y + colour.z + lens_tint_colour[2];
+	return CPnt4D(lens_tint_colour[0] * k, lens_tint_colour[1] * k, lens_tint_colour[2] * k, colour.w);
 }
 
 /* the fog word (XYZF2's fourth word, F in 12.4) of the release's particle vertices: VU0 slot
@@ -792,9 +792,9 @@ void Particle::SetLensTint(bool on, const CPnt3D &colour)
 	/* 0x239b10 (release; CZKit::Apply_LensEffects twice, CZKit::Init): the tint flag, the
 	   colour times 0.33 (0x3ea8f5c3) and 90.9 (0x42b5d174) in the fourth word (read by
 	   nothing) */
-	s_lensTint = on;
-	s_lensTintColour[0] = 0.330000014f /* 0x3ea8f5c3 */ * colour.x;
-	s_lensTintColour[1] = 0.330000014f /* 0x3ea8f5c3 */ * colour.y;
-	s_lensTintColour[2] = 0.330000014f /* 0x3ea8f5c3 */ * colour.z;
-	s_lensTintColour[3] = 90.9090882f /* 0x42b5d174 */;
+	lens_tint = on;
+	lens_tint_colour[0] = 0.330000014f /* 0x3ea8f5c3 */ * colour.x;
+	lens_tint_colour[1] = 0.330000014f /* 0x3ea8f5c3 */ * colour.y;
+	lens_tint_colour[2] = 0.330000014f /* 0x3ea8f5c3 */ * colour.z;
+	lens_tint_colour[3] = 90.9090882f /* 0x42b5d174 */;
 }

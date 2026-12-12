@@ -214,9 +214,9 @@ bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 {
 	/* @socom-skeleton stub floorTolerance$1168 */
 	static float floorTolerance = -10.0f;
-	/* release 0x48d378: new; guess: the name; the height tolerance 0.5 of a match, its guard 0x48d37c; the zero literals 0x48c7e0, 0x48c7e4 (new) and the prototype's zero 0x474d4c (@1198, removed) of the tests
+	/* release 0x48d378: new; name: the user's decision, row M35; the height tolerance 0.5 of a match, its guard 0x48d37c; the zero literals 0x48c7e0, 0x48c7e4 (new) and the prototype's zero 0x474d4c (@1198, removed) of the tests
 	 * (the prototype compared with the literal 0.5 inline) */
-	static float heightTolerance = 0.5f;
+	static float height_tolerance = 0.5f;
 
 	/* 0x19c9b0: the cell under a position: the first map (in set order) whose bounds hold it
 	 * in x/z with a cell there that is not soil 10. A height within half a unit of that cell's
@@ -259,7 +259,7 @@ bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 		diff = pos->y - cell_altitude(map, cell);
 		walkable = CAiMap::IsWalkable(cell);
 
-		if (walkable && _close_enough(diff, 0.0f, heightTolerance))
+		if (walkable && _close_enough(diff, 0.0f, height_tolerance))
 			break;
 
 		if (!more)

@@ -40,7 +40,7 @@ namespace zdb
 	public: /* port: BuildNodeLocalLightList (zrndr_pipe.cpp) walks m_lightList */
 		CLightList m_lightList;
 		CClutterList m_clutterList; /* +204; release: the clutter whose model has no DI (CCell::AddClutter 0x21acd0 (release)) */
-		CClutterList m_clutterListDI; /* release: new member; +224, the clutter whose model has DI, the only list the DI walks take (GetAltitude, GetIntersect, GetIntersectBatch, InitDescendantsDI / Visuals); constructed at 0x21b084, destroyed at 0x21ae3c (release); guess: the name */
+		CClutterList m_clutterListDI; /* release: new member; +224, the clutter whose model has DI, the only list the DI walks take (GetAltitude, GetIntersect, GetIntersectBatch, InitDescendantsDI / Visuals); constructed at 0x21b084, destroyed at 0x21ae3c (release); name: the user's decision, row M124 */
 		CDynTexList m_dyntexlist; /* release: moved; +244, was +224 (~CCell 0x21addc (release)) */
 		/* @socom-skeleton decl Q23zdb5CCell */
 public:

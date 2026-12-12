@@ -126,8 +126,8 @@ fences kept); their "vtype" string (@1537, 0x459a40) is named in the CSubMesh / 
 
 | release | prototype | static | source |
 |---|---|---|---|
-| 0x48e544 | - | the decal builder pointer (`s_decalBuilder`; guess: the name) | new, vis_decal.cpp |
-| 0x48e548 | - | CMeshDecal::AddDecal's word cursor (`s_decalWord`; guess: the name) | new, vis_decal.cpp |
+| 0x48e544 | - | the decal builder pointer (`decal_builder`; guess: the name) | new, vis_decal.cpp |
+| 0x48e548 | - | CMeshDecal::AddDecal's word cursor (`decal_word`; guess: the name) | new, vis_decal.cpp |
 | 0x48a910, 0x48a930, 0x48a950 | 0x472e90, 0x472ec0, 0x472ef0 | the three vtables | marks at the classes (zvis.h) |
 | 0x44c030, 0x48e540, 0x48e550 | decalps, init$1286, @1691 | size-only rows | nothing |
 

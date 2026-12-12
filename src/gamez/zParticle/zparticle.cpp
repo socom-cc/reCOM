@@ -55,9 +55,9 @@ std::__wInit std::__msl_ios_base_winit;
 /* @socom-skeleton stub particle_node_count__8Particle */
 int Particle::particle_node_count;
 
-/* release 0x48d864: new; guess: the name numDestructionInstances, a file static: the shards thrown (CreateVisuals, Create3Sided); with 0x48d860 (release), guess: numDestructionVisuals, the shard visuals made; Create3Sided zeroes both per triangle; nothing reads them */
-static int numDestructionInstances;
-static int numDestructionVisuals;
+/* release 0x48d864: new; name: the user's decision, row M160 (num_destruction_instances; guess: a file static): the shards thrown (CreateVisuals, Create3Sided); with 0x48d860 (release), num_destruction_visuals (the same decision), the shard visuals made; Create3Sided zeroes both per triangle; nothing reads them */
+static int num_destruction_instances;
+static int num_destruction_visuals;
 
 /* @socom-skeleton stub particle_node_free_list__8Particle */
 std::vector<zdb::CNode*> Particle::particle_node_free_list;
@@ -318,7 +318,7 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 			centre.Scale(0.333333344f, &centre);
 			CPnt4D pos(centre.x, centre.y, centre.z, 0.0f); /* port: w (the ELF leaves it) */
 			Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, CPnt3D(1.0f, 1.0f, 1.0f), props)->AddVisual(visual);
-			numDestructionInstances++;
+			num_destruction_instances++;
 		}
 
 		return NULL;
@@ -351,7 +351,7 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 	::CVisBase* vbase = NULL;
 	_word128* chain = model->m_visual[0]->CopyBuffer(&vbase, 0);
 	zdb::CVisual* visual = new zdb::CVisual();
-	numDestructionVisuals++;
+	num_destruction_visuals++;
 	visual->m_buffers.insert(visual->m_buffers.end(), 1, static_cast<_word128*>(NULL));
 	visual->m_decals.insert(visual->m_decals.end(), 1, static_cast<zdb::CDecal*>(NULL));
 	visual->SetBuffer(chain, 0, vbase);
@@ -423,7 +423,7 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 			continue;
 
 		Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, CPnt3D(1.0f, 1.0f, 1.0f), props)->AddVisual(shards[i]);
-		numDestructionInstances++;
+		num_destruction_instances++;
 	}
 
 	return NULL;
@@ -474,8 +474,8 @@ void Particle::Create3Sided(zdb::CDIVector *polys, zdb::CNode *node, CPnt4D *col
 			}
 
 			colour->w = 100.0f;
-			numDestructionInstances = 0;
-			numDestructionVisuals = 0;
+			num_destruction_instances = 0;
+			num_destruction_visuals = 0;
 			zdb::CVisual* visual = CreateVisuals(&p[0], &p[1], &p[2], uv[0], uv[1], uv[2], mtw, texture, colour, size, model, vel0, vel1, life, props, opacity, NULL, NULL, NULL, NULL);
 
 			if (visual == NULL)
@@ -503,7 +503,7 @@ void Particle::Create3Sided(zdb::CDIVector *polys, zdb::CNode *node, CPnt4D *col
 			centre.Scale(0.333333344f /* 0x3eaaaaab */, &centre);
 			CPnt4D pos(centre.x, centre.y, centre.z, 0.0f); /* port: w (the ELF leaves it) */
 			Destruction_Instance::Create(pos, vel, spin, 0.0f, lifespan, opacity, CPnt3D(1.0f, 1.0f, 1.0f), props)->AddVisual(visual);
-			numDestructionInstances++;
+			num_destruction_instances++;
 		}
 	}
 }

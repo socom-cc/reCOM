@@ -28,12 +28,12 @@ public:
 	/* the scripts fetched so far */
 	std::vector<CZSIScript*> m_scripts; /* release: retyped, was std::list<CZSIScript*>: an MSL __vector_pod<unsigned> (size at +0x4, data at +0x8; still 12 bytes), walked by index in Fetch 0x1dea50 (release) and zBoneUnloadAll 0x1decf0 (release) */
 
-	/* +0xc: motion.zar. guess: the name */
+	/* +0xc: motion.zar. name: the user's decision, row M85 */
 	zar::CZAR m_archive; /* release: 180 bytes, was 164 (zar.h) */
 
 	/* the word after the archive (+0xb0; release: moved to +0xc0, the CZAR grew): freed by the
 	 * destructor at bone_archive.cpp line 73; nothing in either executable stores to it but
-	 * the static's constructor (0). guess: the name */
+	 * the static's constructor (0). name: the user's decision, row M86 */
 	void *m_buffer;
 
 	CScriptArchive() : m_buffer(NULL) {}

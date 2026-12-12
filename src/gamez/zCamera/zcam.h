@@ -227,7 +227,7 @@ namespace zdb
 		   before m_mtxSet: the LOD multiplier. CAMERA_PARAMS' LOD_MULTIPLIER sets it and
 		   SAVE_PARAMS / RESTORE_PARAMS keep it (0x1e7374, 0x1e758c, 0x1e76a0 (release)), SetZoom
 		   divides it by the zoom into m_RangeScale (0x1ecca0 (release)), 1 from the constructor
-		   (0x1e8fb0 (release)). guess: the name */
+		   (0x1e8fb0 (release)). name: the user's decision, row M88 */
 
 		tag_ZCAM_MTX_SET m_mtxSet;
 		ZCAM_CLIP_DATA m_ClipSet;
@@ -253,9 +253,9 @@ namespace zdb
 		   fog's two qwords, copies of m_fog_alt with m_fogA / m_fogB in w and, with the altitude
 		   fog off, a bottom of -10000 and an inverse range of 0.001 (InitAltFog, set at 0x1e9370
 		   (release) and inline in Update, 0x1e9acc (release)); vu0ParticleFog reads them as
-		   vf17 / vf18 (zParticle, 0x2384d0 (release)). guess: the name */
+		   vf17 / vf18 (zParticle, 0x2384d0 (release)). name: the user's decision, row M89 */
 		CPnt4D m_vu_fog_b[2]; /* release: new member; +0x530 / +0x540 (release): a second copy
-		   of the same, written with the first; no reader found. guess: the name */
+		   of the same, written with the first; no reader found. name: the user's decision, row M90 */
 
 		tag_ZCAM_TYPE m_type; /* release: moved member; +0x550 (release), was +0x510 */
 

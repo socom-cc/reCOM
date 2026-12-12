@@ -359,8 +359,8 @@ public:
 	f32 m_firerifle_kickbasedist;
 	f32 m_firerifle_kickrandomdist;
 	f32 m_wiggle_report;
-	s32 m_kick_count; /* release: new member; +0x4c, the "KC(%d)" value of ZWepReader::Read (0x32ead0 (release)), 3 from the constructor (0x32ea7c (release)), read by CZKit::Recoil through 0x32eaf0 (release); guess: the name; the class is 84 bytes (was 76) */
-	f32 m_kick_end_scale; /* release: new member; +0x50, the "KES(%d)" value (0x32eac0 (release)), 1.0 from the constructor (0x32ea84 (release)), read through 0x32eae0 (release); guess: the name */
+	s32 m_kick_count; /* release: new member; +0x4c, the "KC(%d)" value of ZWepReader::Read (0x32ead0 (release)), 3 from the constructor (0x32ea7c (release)), read by CZKit::Recoil through 0x32eaf0 (release); name: the user's decision, row M246; the class is 84 bytes (was 76) */
+	f32 m_kick_end_scale; /* release: new member; +0x50, the "KES(%d)" value (0x32eac0 (release)), 1.0 from the constructor (0x32ea84 (release)), read through 0x32eae0 (release); name: the user's decision, row M247 */
 	void SetReticuleKnock(float);
 	void SetReticuleKnock_Return(float);
 	void SetReticuleKnock_Max(float);
@@ -739,14 +739,14 @@ public:
 	u32 m_done : 1;
 	u32 m_isfirsthit : 1;
 	u32 m_isplayer : 1;
-	u32 m_animfired : 1; /* release: new member; bit 3 of +4, set by 0x3304b0 (release) after a scripted fire (zAnimFireWeaponTick); where the prototype tested m_shooterID == 0 for a projectile of this machine the release tests it (SetProjectileState 0x3308c8, HandleTimers, the PostTicks (release)); guess: the name */
+	u32 m_animfired : 1; /* release: new member; bit 3 of +4, set by 0x3304b0 (release) after a scripted fire (zAnimFireWeaponTick); where the prototype tested m_shooterID == 0 for a projectile of this machine the release tests it (SetProjectileState 0x3308c8, HandleTimers, the PostTicks (release)); name: the user's decision, row M248 */
 	u32 m_useflyout : 1; /* release: bit 4, was 3, as the three bits after it (one on): SetProjectile 0x333f24 (release) */
 	u32 m_lastHitWasPerson : 1;
 	u32 m_lastHitWasVolumetric : 1;
 	u32 m_echo : 1;
-	u32 m_hitindex : 7; /* release: new member; the low 7 bits of +5: the next proximity hit the blast reaches (HandleDelayedDetonate clears it, 0x331980 (release); BlastLOSTest and the PostTicks advance it); guess: the name */
+	u32 m_hitindex : 7; /* release: new member; the low 7 bits of +5: the next proximity hit the blast reaches (HandleDelayedDetonate clears it, 0x331980 (release); BlastLOSTest and the PostTicks advance it); name: the user's decision, row M249 */
 	u32 m_remove_ASAP : 1; /* release: moved from the bool at +0xa0 to bit 7 of +5 (SetProjectile clears it 0x334108, HandleTimers sets it 0x332ba4 (release)) */
-	u32 m_frozen : 1; /* release: new member; bit 0 of +6: set on every projectile at the end of a mission (FreezeAll 0x3354a0 (release)): a detonating one reaches no more proximity hits, one also to be removed asap is ended by the ticks; guess: the name */
+	u32 m_frozen : 1; /* release: new member; bit 0 of +6: set on every projectile at the end of a mission (FreezeAll 0x3354a0 (release)): a detonating one reaches no more proximity hits, one also to be removed asap is ended by the ticks; name: the user's decision, row M250 */
 	u32 m_unused : 15; /* release: 15 bits, was 25 */
 
 	GRENADE_STATE m_grenadestate;
@@ -764,8 +764,8 @@ public:
 	zdb::DiIntersect* m_di;
 	s32 m_di_handle;
 
-	zdb::DiIntersect* m_los_di; /* release: new member; +0x28: a direct-fire DI for the blast's line test to a proximity hit (BlastLOSTest 0x33146c, released at 0x331524 (release) and by ~PlacedExplosive); guess: the name */
-	s32 m_los_di_handle; /* release: new member; +0x2c, -1 from the constructor (0x334408 (release)); guess: the name */
+	zdb::DiIntersect* m_los_di; /* release: new member; +0x28: a direct-fire DI for the blast's line test to a proximity hit (BlastLOSTest 0x33146c, released at 0x331524 (release) and by ~PlacedExplosive); name: the user's decision, row M251 */
+	s32 m_los_di_handle; /* release: new member; +0x2c, -1 from the constructor (0x334408 (release)); name: the user's decision, row M252 */
 
 	CZAnim* m_animinstance; /* release: moved from +0x28 to +0x30, as every member after it (+8, the next +16 and +20 further): the constructor 0x3342a0, the destructor 0x334238 (release) */
 
@@ -774,14 +774,14 @@ public:
 	CPnt3D m_frameendpos;
 	CPnt3D m_vel;
 	CPnt3D m_lastPlayerHitPos;
-	zdb::CNode* m_lastHitNode; /* release: new member; +0x70: the top node of the last person hit; a second hit on it leaves no mark, AI event or hit anims (HandleImpact 0x331c74..0x331c88 (release)); guess: the name */
-	zdb::CNode* m_restNode; /* release: new member; +0x74: the node a bouncing projectile came to rest on (HandleBounce 0x3323d0 (release)); one that is no longer active sets it flying again (PreTick 0x333594 (release)); guess: the name */
+	zdb::CNode* m_lastHitNode; /* release: new member; +0x70: the top node of the last person hit; a second hit on it leaves no mark, AI event or hit anims (HandleImpact 0x331c74..0x331c88 (release)); name: the user's decision, row M253 */
+	zdb::CNode* m_restNode; /* release: new member; +0x74: the node a bouncing projectile came to rest on (HandleBounce 0x3323d0 (release)); one that is no longer active sets it flying again (PreTick 0x333594 (release)); name: the user's decision, row M254 */
 	CPnt3D m_lastVolumetricHit; /* release: read nowhere in either executable; kept after the two new members (guess: its place) */
 
 	f32 m_time;
 	f32 m_removaltime;
 	f32 m_currange;
-	f32 m_nohit_time; /* release: new member; +0x90: while above 0 HandleIntersections takes no hit (0x332cd0 (release)) and PreTick counts it down (0x3338f0 (release)); cleared by the constructor, Reset and SetProjectile; no other writer found near the projectile calls; guess: the name */
+	f32 m_nohit_time; /* release: new member; +0x90: while above 0 HandleIntersections takes no hit (0x332cd0 (release)) and PreTick counts it down (0x3338f0 (release)); cleared by the constructor, Reset and SetProjectile; no other writer found near the projectile calls; name: the user's decision, row M255 */
 	f32 m_heading; /* release: moved from +0x80 to +0x94, as every member after it (+20) */
 	f32 m_pitch;
 	f32 m_roll;
@@ -986,9 +986,9 @@ class PlacedExplosive : public CZProjectile
 public:
 	bool m_detonate; /* DWARF +0xa8 (RemoteDetonate 0x315650). release: moved to +0xb8, as every member after it (+16: CZProjectile is 184 bytes; RemoteDetonate 0x32e878 (release)) */
 	bool m_remote; /* DWARF +0xa9 (CZProjectileList::GetNumRemoteExplosives) */
-	zdb::CNode* m_attach_node; /* release: new member; +0xbc: the node the charge rides on (0x32e400 (release)); PostTick rebuilds the instance matrix from it every tick (0x32e5e8 (release)); guess: the name */
-	zdb::CNode* m_placed_on; /* release: new member; +0xc0 (0x32e430 (release)): a C4 or claymore whose node (or a parent) is no longer active detonates (PostTick 0x32e564 (release)); guess: the name */
-	CMatrix m_attach_matrix; /* release: new member; +0xd0, 16-aligned: the charge's matrix relative to m_attach_node (identity without one, 0x32e410 (release)); the class is 272 bytes (was 172: operator new in CZKit's placing, 0x2b5ae0 (release)); guess: the name */
+	zdb::CNode* m_attach_node; /* release: new member; +0xbc: the node the charge rides on (0x32e400 (release)); PostTick rebuilds the instance matrix from it every tick (0x32e5e8 (release)); name: the user's decision, row M256 */
+	zdb::CNode* m_placed_on; /* release: new member; +0xc0 (0x32e430 (release)): a C4 or claymore whose node (or a parent) is no longer active detonates (PostTick 0x32e564 (release)); name: the user's decision, row M257 */
+	CMatrix m_attach_matrix; /* release: new member; +0xd0, 16-aligned: the charge's matrix relative to m_attach_node (identity without one, 0x32e410 (release)); the class is 272 bytes (was 172: operator new in CZKit's placing, 0x2b5ae0 (release)); name: the user's decision, row M258 */
 	virtual bool PreTick(float); /* 0x315420 returns 1 */
 	virtual bool PostTick(float); /* 0x315490: 1 when finished */
 	PlacedExplosive();

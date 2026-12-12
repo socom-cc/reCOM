@@ -82,7 +82,7 @@ playPssRsrcs rsrcs;
 }
 
 /* IdleTick's T0 period and read-ahead limit (H-blanks) per video mode (0x350138..0x350154
- * (release)); the prototype had the constants 525 / 480. guess: the names, and that they
+ * (release)); the prototype had the constants 525 / 480. names: the user's decision, row M139; guess: that they
  * are file statics */
 /* release 0x48cfe8: new */
 static unsigned int idleTickPeriodDTV = 1050;

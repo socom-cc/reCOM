@@ -385,7 +385,7 @@ public:
 	char* m_string;
 	s32 m_stringlen_max;
 	s32 m_numChars;
-	s32 m_allocated; /* release: new member; +44, the size AddCharacter grows m_string to (50 more when 5 from full); set at 0x319144 (release), cleared by the constructor 0x319ff0 and SetString (NULL) 0x31952c (release); guess: the name; every member after it +4 */
+	s32 m_allocated; /* release: new member; +44, the size AddCharacter grows m_string to (50 more when 5 from full); set at 0x319144 (release), cleared by the constructor 0x319ff0 and SetString (NULL) 0x31952c (release); name: the user's decision, row M218; every member after it +4 */
 
 	char* m_Ustring;
 	s32 m_Ustringlen_max;
@@ -410,7 +410,7 @@ public:
 	tag_string_type m_Type;
 
 	bool m_isCentered;
-	bool m_isRightAligned; /* release: new member; +118 (padding in the prototype, so the members after it do not move further); MakePacket 0x3198b8 (release) shifts each packet's glyphs left by its whole width; cleared by the constructor 0x31a084, set by zUI's LoadSpec functions from their specs (+18), 0x3a5538 (release); guess: the name */
+	bool m_isRightAligned; /* release: new member; +118 (padding in the prototype, so the members after it do not move further); MakePacket 0x3198b8 (release) shifts each packet's glyphs left by its whole width; cleared by the constructor 0x31a084, set by zUI's LoadSpec functions from their specs (+18), 0x3a5538 (release); name: the user's decision, row M219 */
 	
 	u32 m_firstCharPos;
 	s32 m_shortLength;
@@ -705,7 +705,7 @@ public:
 	ButtonState _DisabledState;
 	/* release (zUI): the four states are 4 bytes further (+0xb8, +0xe4, +0x110, +0x13c in the
 	   release, the C2DString of C3StateButton); _bmp stays at +0x170 (16-aligned) */
-	const ButtonState* m_currentState; /* release: new member; +0x168, the state ShowState showed last (stored by SetNormal 0x3a3fac, SetPressed 0x3a6308, SetActive 0x3ac428, Tick 0x3a89c4 (release)); SetCanHandleInput 0x3acef8 (release) leaves an ACTIVE button alone; the constructor 0x3ad270 (release) leaves it unset (port: NULL); guess: the name */
+	const ButtonState* m_currentState; /* release: new member; +0x168, the state ShowState showed last (stored by SetNormal 0x3a3fac, SetPressed 0x3a6308, SetActive 0x3ac428, Tick 0x3a89c4 (release)); SetCanHandleInput 0x3acef8 (release) leaves an ACTIVE button alone; the constructor 0x3ad270 (release) leaves it unset (port: NULL); name: the user's decision, row M220 */
 
 	CPlainBmp _bmp;
 

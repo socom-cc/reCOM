@@ -685,7 +685,7 @@ void CTurret::Fire()
 {
 	/* @socom-skeleton stub use_vel$2120 */
 	/* release: removed; use_vel 0x4768a8 (1, with its guard init$2121 0x4768ac): the release picks the velocities itself */
-	/* release 0x48e7b4: new; a 1-byte local static set to 0 on first use (guard 0x48e7b8 (release), 0x397758-0x39776c (release)) that nothing reads; guess: the name, and that it is the old velocity switch, now off */
+	/* release 0x48e7b4: new; a 1-byte local static set to 0 on first use (guard 0x48e7b8 (release), 0x397758-0x39776c (release)) that nothing reads; name: the user's decision, row M240, and that it is the old velocity switch, now off */
 	static bool use_vel = false;
 	(void)use_vel;
 	/* 0x37ae70: one round from the fire point along the aim (spread by the accuracy, up to
@@ -721,7 +721,7 @@ void CTurret::Fire()
 /* release 0x397280: deviating; the aim runs from the fire point (m_firepos), not the barrel's position, and is normalized; the result is the m_aimed bit (set when both limits hold or the new always-aimed switch 0x48e7bc (release) is on, which it always is), no dot product */
 void CTurret::Rotate()
 {
-	/* release 0x48e7bc: new; a 1-byte local static set to 1 on first use (guard 0x48e7c0 (release), 0x3975cc-0x3975dc (release)) and never cleared; guess: the name */
+	/* release 0x48e7bc: new; a 1-byte local static set to 1 on first use (guard 0x48e7c0 (release), 0x3975cc-0x3975dc (release)) and never cleared; name: the user's decision, row M241 */
 	static bool always_aimed = true;
 	/* 0x37a9b0: turn the yaw part, then the barrel, toward the target (straight ahead with
 	 * none), each clamped to its limits by the sine. Release: m_aimed is set when both are

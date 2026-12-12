@@ -75,12 +75,12 @@ static int (*fileRead)(void *, int);
 
 /* new in the release at 0x48e708 (release), inside fileRead's data-map row: the blocking
  * player's read-ahead budget in T0 ticks per picture, (int)(width * height * 0.000151)
- * from the first picture (tickPss), used by backgroundCallback. guess: the name */
+ * from the first picture (tickPss), used by backgroundCallback. name: the user's decision, row M135 */
 static int readAheadTicks;
 
 /* @socom-skeleton stub OKtoFillBuff */
 /* release: removed; OKtoFillBuff (0x476800): fillBuff no longer reads it; its two writers store to the byte 0x48e70c (release) instead */
-/* release 0x48e70c: new; the byte backgroundCallback sets (0x3512d0 (release)) and tickPss clears (0x3519e0 (release)) as they set and cleared OKtoFillBuff; nothing reads it. guess: the name */
+/* release 0x48e70c: new; the byte backgroundCallback sets (0x3512d0 (release)) and tickPss clears (0x3519e0 (release)) as they set and cleared OKtoFillBuff; nothing reads it. name: the user's decision, row M136 */
 static unsigned char fillAllowed;
 
 /* @socom-skeleton stub gFrameCount */
@@ -109,14 +109,14 @@ static unsigned char *demuxBuffFuture;
 
 /* new in the release at 0x48e730 (release), inside demuxBuffFuture's data-map row: the
  * stop flag. startPss clears it; stopPss, tickPss's decoder-error path and pad button
- * 0x40 during playPss set it; testdonePss returns it. guess: the name */
+ * 0x40 during playPss set it; testdonePss returns it. name: the user's decision, row M137 */
 static unsigned char stopRequested;
 
 /* @socom-skeleton stub dbp */
 static unsigned int dbp[2];
 
 /* new in the release at 0x48e740 (release), inside dbp's data-map row: T0 ticks per
- * frame, zSys.timerTicksPerSecond / 30 (playPss's DTV480P frame wait). guess: the name */
+ * frame, zSys.timerTicksPerSecond / 30 (playPss's DTV480P frame wait). name: the user's decision, row M138 */
 static unsigned int ticksPerFrame;
 
 /* @socom-skeleton stub audioDec */

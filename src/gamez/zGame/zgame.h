@@ -140,8 +140,8 @@ public: /* port: unproven access - st_menu.cpp reaches m_menuState (0x3798e0, 0x
 	CExitState m_exitState;
 	CMPExitState m_MPexitState;
 	CCinematicState m_cinematicSubState;
-	CShutdownState m_shutdownState; /* release: new member; +548 (release), constructed by __sinit_main.cpp (0x432810 (release)); used by CGameMenu::SwitchMenu (theGame+0x224, 0x39c9e8 (release)). guess: the name */
-	CRebootState m_rebootState; /* release: new member; +556 (release), constructor 0x43d500 (release); used by RecoverFromNetError (theGame+0x22c, 0x33d448 (release)). guess: the name */
+	CShutdownState m_shutdownState; /* release: new member; +548 (release), constructed by __sinit_main.cpp (0x432810 (release)); used by CGameMenu::SwitchMenu (theGame+0x224, 0x39c9e8 (release)). name: the user's decision, row M119 */
+	CRebootState m_rebootState; /* release: new member; +556 (release), constructor 0x43d500 (release); used by RecoverFromNetError (theGame+0x22c, 0x33d448 (release)). name: the user's decision, row M120 */
 	/* @socom-skeleton decl 8COurGame */
 public:
 	virtual ~COurGame() {}
@@ -178,7 +178,7 @@ public:
 
 	bool m_movieRunning;
 	bool m_has_mpeg_background;
-	bool m_loopMovie; /* release: new member; +0x246 (MW; padding in the prototype), the design's BACKGROUND TYPE MPEG_LOOPING: set by LoadFromDesign 0x39ef84 (release); TickMPEG 0x39d76c (release) loops the movie at its end only when set; guess: the name */
+	bool m_loopMovie; /* release: new member; +0x246 (MW; padding in the prototype), the design's BACKGROUND TYPE MPEG_LOOPING: set by LoadFromDesign 0x39ef84 (release); TickMPEG 0x39d76c (release) loops the movie at its end only when set; name: the user's decision, row M121 */
 
 	CSaferStr m_ReaderName;
 	CSaferStr m_MPEGName;
@@ -193,8 +193,8 @@ public:
 	std::vector<zdb::CNode*> _vecModelInstances; /* DWARF +0x878: the design's MODELS, instanced in the world (PrepModels) */
 	/* In the release: 2192 bytes (was 2184; CLoadState::Init's new 0x39b7ac (release)), the vtable
 	   pointer at +0x88c (was +0x884); the two members below are new, and +0x246 above */
-	bool m_memCardInit; /* release: new member; +0x884, whether LoadFromDesign called CMemCard::Init for a design with USES_MEMCARD (0x39e3bc .. 0x39e40c (release): the next design without it calls Uninit); the ctor clears it (0x3a03ec (release)); guess: the name */
-	s32 m_switchDelay;  /* release: new member; +0x888, -1 (the ctor, 0x3a03f4 (release)) or the frames left before a SwitchMenu goes through (3 .. 0): meanwhile Tick only calls SwitchMenu again, the backplane is hidden and the fader opaque (SwitchMenu 0x39c8bc, Tick 0x39c48c, DrawForeplane 0x39f7fc (release)); guess: the name */
+	bool m_memCardInit; /* release: new member; +0x884, whether LoadFromDesign called CMemCard::Init for a design with USES_MEMCARD (0x39e3bc .. 0x39e40c (release): the next design without it calls Uninit); the ctor clears it (0x3a03ec (release)); name: the user's decision, row M122 */
+	s32 m_switchDelay;  /* release: new member; +0x888, -1 (the ctor, 0x3a03f4 (release)) or the frames left before a SwitchMenu goes through (3 .. 0): meanwhile Tick only calls SwitchMenu again, the backplane is hidden and the fader opaque (SwitchMenu 0x39c8bc, Tick 0x39c48c, DrawForeplane 0x39f7fc (release)); name: the user's decision, row M123 */
 	/* @socom-skeleton decl 9CGameMenu */
 public:
 	virtual ~CGameMenu();

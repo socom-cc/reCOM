@@ -116,14 +116,14 @@ CAppCamera *appCamera;
 
 /* The death camera's heartbeat loop (the release; no fence): the three loops LoadHeartbeatSounds
    looks up and the playing instance. 0x48d48c (release) is the slow loop (the data map's appCamera
-   row, size unconfirmed, reaches it). guess: the four names */
-static CSnd *heartbeatSlow;
-/* release 0x48d490: new; heartbeatMedium, the SND_HEARTBEAT_MEDIUM_LOOP sound (its name string 0x464760 (release), new) */
-static CSnd *heartbeatMedium;
-/* release 0x48d494: new; heartbeatFast, the SND_HEARTBEAT_FAST_LOOP sound */
-static CSnd *heartbeatFast;
-/* release 0x48d498: new; heartbeatInstance, the playing loop (StopHeartbeat, LoadHeartbeatSounds, UpdateDeathCamState) */
-static CSndInstance *heartbeatInstance;
+   row, size unconfirmed, reaches it). names: the user's decision, row M87 */
+static CSnd *heartbeat_slow;
+/* release 0x48d490: new; heartbeat_medium, the SND_HEARTBEAT_MEDIUM_LOOP sound (its name string 0x464760 (release), new) */
+static CSnd *heartbeat_medium;
+/* release 0x48d494: new; heartbeat_fast, the SND_HEARTBEAT_FAST_LOOP sound */
+static CSnd *heartbeat_fast;
+/* release 0x48d498: new; heartbeat_instance, the playing loop (StopHeartbeat, LoadHeartbeatSounds, UpdateDeathCamState) */
+static CSndInstance *heartbeat_instance;
 
 /* @socom-skeleton stub camera_tether_intersects_something */
 static bool camera_tether_intersects_something; /* DWARF uchar = MW bool */
@@ -1156,7 +1156,7 @@ void CAppCamera::UpdateDeathCamState(float dT)
 		if (loop != NULL)
 		{
 			StopHeartbeat();
-			heartbeatInstance = loop->PlaySound(NULL, 255);
+			heartbeat_instance = loop->PlaySound(NULL, 255);
 		}
 	};
 	auto isPlayer = [](CZSealBody *seal)
@@ -1247,7 +1247,7 @@ void CAppCamera::UpdateDeathCamState(float dT)
 					/* release 0x4647b8: new; the part name "spinelo" */
 					follow(m_killed, "spinelo"); /* the release; the prototype skel_root */
 					DeltaRot = 0.0f;
-					heartbeat(heartbeatFast); /* 0x1eb134..0x1eb17c (release) */
+					heartbeat(heartbeat_fast); /* 0x1eb134..0x1eb17c (release) */
 				}
 				else if (m_flashcounter == 0)
 				{
@@ -1291,7 +1291,7 @@ void CAppCamera::UpdateDeathCamState(float dT)
 					m_flashcounter++;
 					m_death_state_timer = 1.0f /* release; the prototype 3 */ + (0.5f * m_death_faded_time + m_death_fade_in_time);
 					theHUD->Flash(1.0f /* release; the prototype 0.8 */, black, 0.01f, 0.200000003f /* 0x3e4ccccd */, -0.100000002f /* 0x3dcccccd */);
-					heartbeat(heartbeatMedium); /* 0x1eb314..0x1eb35c (release) */
+					heartbeat(heartbeat_medium); /* 0x1eb314..0x1eb35c (release) */
 					break;
 
 				case 2:
@@ -1320,7 +1320,7 @@ void CAppCamera::UpdateDeathCamState(float dT)
 					m_death_state_timer = 0.5f /* release; the prototype 3 */ + (0.5f * m_death_faded_time + m_death_fade_in_time);
 					theHUD->Flash(1.0f /* release; the prototype 0.4 */, black, 0.01f, 0.200000003f /* 0x3e4ccccd */, -0.100000002f /* 0x3dcccccd */);
 					m_rumble_timer = m_death_state_timer;
-					heartbeat(heartbeatSlow); /* 0x1eb4b0..0x1eb4f8 (release) */
+					heartbeat(heartbeat_slow); /* 0x1eb4b0..0x1eb4f8 (release) */
 					break;
 
 				case 4:
@@ -1711,9 +1711,9 @@ void LoadHeartbeatSounds()
 {
 	/* (CMission::Open, CMission::ReOpen_Load) the death camera's three heartbeat loops, then
 	   the playing one stopped (StopHeartbeat's body, inline) */
-	heartbeatSlow = CSnd::GetSoundByName("SND_HEARTBEAT_SLOW_LOOP");
-	heartbeatMedium = CSnd::GetSoundByName("SND_HEARTBEAT_MEDIUM_LOOP");
-	heartbeatFast = CSnd::GetSoundByName("SND_HEARTBEAT_FAST_LOOP");
+	heartbeat_slow = CSnd::GetSoundByName("SND_HEARTBEAT_SLOW_LOOP");
+	heartbeat_medium = CSnd::GetSoundByName("SND_HEARTBEAT_MEDIUM_LOOP");
+	heartbeat_fast = CSnd::GetSoundByName("SND_HEARTBEAT_FAST_LOOP");
 	StopHeartbeat();
 }
 
@@ -1721,11 +1721,11 @@ void LoadHeartbeatSounds()
 void StopHeartbeat()
 {
 	/* (CMission::ReOpen_Unload1) the playing heartbeat loop stopped and given back */
-	if (heartbeatInstance != NULL)
+	if (heartbeat_instance != NULL)
 	{
-		heartbeatInstance->Stop();
-		CSndInstance::ReleaseSoundInstance(heartbeatInstance);
+		heartbeat_instance->Stop();
+		CSndInstance::ReleaseSoundInstance(heartbeat_instance);
 	}
 
-	heartbeatInstance = NULL;
+	heartbeat_instance = NULL;
 }

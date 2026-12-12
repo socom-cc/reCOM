@@ -60,7 +60,7 @@ static int mfifoDrainTADR;
 
 /* release 0x48e404: new; .sbss, right after mfifoDrainTADR 0x48e400 (release): set by
  * zSysFifoSetMenuMode; zSysFifoKick then waits for the drain to empty the ring instead of for
- * room. guess: the name (no symbol) */
+ * room. name: the user's decision, row M217 (no symbol) */
 static bool fifoMenuMode;
 
 /* @socom-skeleton stub sprBeingKicked */

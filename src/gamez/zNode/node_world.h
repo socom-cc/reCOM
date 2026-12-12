@@ -71,7 +71,7 @@ namespace zdb
 		   the grid +0x680, the landmarks +0x6b9c, the character sets
 		   +0x6bac; size 27632, was 27616); the "WorldTextSpecs" key's four words, read by
 		   CSaveLoad::Load (0x22d71c (release)), 86, 63, 27, 128 by default (the constructor,
-		   0x233a44.. (release)); guess: the name and float[4] (RGBA-like values; no reader
+		   0x233a44.. (release)); name: the user's decision, row M159; guess: float[4] (RGBA-like values; no reader
 		   found in this module) */
 		f32 m_world_text_specs[4]; /* release: new member; +0xcc, 16 bytes; set at 0x233a44 (release) */
 

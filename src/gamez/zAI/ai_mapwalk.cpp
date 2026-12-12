@@ -190,7 +190,7 @@ bool _VisLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 	/* @socom-skeleton stub forest_density$795 */
 	/* the release's value is 0.98 (was 0.4); 0x48d3e4, guard 0x48d3e8 (release) */
 	static float forest_density = 0.98000002f /* 0x3f7ae148 */;
-	/* release 0x48d3ec: new; guess: the name; the distance (30) before cover counts, its guard 0x48d3f0 */
+	/* release 0x48d3ec: new; name: the user's decision, row M36; the distance (30) before cover counts, its guard 0x48d3f0 */
 	static float clear_distance = 30.0f;
 	VisLineRecord *vis = static_cast<VisLineRecord *>(data);
 	u32 soil = walk.m_cell->m_soil;
@@ -242,7 +242,7 @@ float CAiMap::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, 
 	/* 0x1a8280 (CAiMaps::ComputeLineVisibility; CSealCtrl::ComputeVisibility for crouched or
 	 * prone targets): 1 - the cover along the line (saturated 0..1), scaled by the shadow
 	 * step from the first to the last cell. 0x1a8f20 (release): no shadow step; a line over
-	 * a blocking cell gives 0 unless the new third argument is set (guess: its name;
+	 * a blocking cell gives 0 unless the new third argument is set (name: the user's decision, row M37;
 	 * CSealCtrl::ComputeVisibility passes 1, CSealCtrlAi::HandleEvent 0) */
 	/* @socom-skeleton stub shadow_scale$821 */
 	/* release: removed; 0x4390f0 shadow_scale$821, with the shadow step */

@@ -204,14 +204,14 @@ public:
 		CKeyRing m_keys; /* +0x04: the open-key stack, innermost last (release: the vector's back(); the prototype's list kept it at the front) */
 		CIO* m_pFileAlloc; /* +0x10: the stream this archive allocated (and deletes) */
 		CIO* m_pFile; /* +0x14: the stream it reads */
-		CIO* m_tmp_file; /* release: new member +0x18; the temp file <name>_tmp.<ext> that Insert writes the data to when Open's fifth argument is set (a CFileIO, mode 0x3c); set at 0x1dae1c (release) in Open, closed and deleted by Close; guess: the name */
+		CIO* m_tmp_file; /* release: new member +0x18; the temp file <name>_tmp.<ext> that Insert writes the data to when Open's fifth argument is set (a CFileIO, mode 0x3c); set at 0x1dae1c (release) in Open, closed and deleted by Close; name: the user's decision, row M81 */
 		void* m_databuffer; /* +0x1c; release: moved from +0x18 */
 		size_t m_databuffer_size; /* +0x20; release: moved from +0x1c */
 		bool m_modified; /* +0x24; release: moved from +0x20 */
 		u32 m_data_padded; /* +0x28; release: moved from +0x24 */
-		s32 m_data_start; /* release: new member +0x2c; the file position of the data area (the directory and its padding come first): Fetch and FetchString seek to it plus the key's offset; 0 once the data is in the memory stream; set at 0x1da624 / 0x1da67c / 0x1da70c (release) in ReadDirectory; guess: the name */
-		BUFFER* m_write_buffer; /* release: new member +0x30; the memory store Insert appends the data to when no temp file is open, written after the directory by WriteDirectory; set at 0x1d97d0 (release) in BufferWrite, freed by Close; guess: the name */
-		HEAD m_head; /* +0x34; release: was TAIL m_tail at +0x28 (96 bytes), now the 100-byte HEAD; guess: the member name (it follows the type) */
+		s32 m_data_start; /* release: new member +0x2c; the file position of the data area (the directory and its padding come first): Fetch and FetchString seek to it plus the key's offset; 0 once the data is in the memory stream; set at 0x1da624 / 0x1da67c / 0x1da70c (release) in ReadDirectory; name: the user's decision, row M82 */
+		BUFFER* m_write_buffer; /* release: new member +0x30; the memory store Insert appends the data to when no temp file is open, written after the directory by WriteDirectory; set at 0x1d97d0 (release) in BufferWrite, freed by Close; name: the user's decision, row M83 */
+		HEAD m_head; /* +0x34; release: was TAIL m_tail at +0x28 (96 bytes), now the 100-byte HEAD; name: the user's decision, row M84 (it follows the type) */
 		CKey* m_root; /* +0x98; release: moved from +0x88 */
 		CSTable* m_stable; /* +0x9c; release: moved from +0x8c */
 		char* m_filename; /* +0xa0; release: moved from +0x90 */

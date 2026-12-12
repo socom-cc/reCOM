@@ -187,7 +187,7 @@ void zdb::CRenderMap::Update()
 	/* release 0x4f1adc: new; the static box's max.x */
 	/* release 0x4f1ae0: new; the static box's max.y */
 	/* release 0x4f1ae4: new; the static box's max.z */
-	static CBBox bounds; /* 0x4f1ad0 (release): set to zero on every call (0x22e6c8.. (release)); guess: the name */
+	static CBBox bounds; /* 0x4f1ad0 (release): set to zero on every call (0x22e6c8.. (release)); name: the user's decision, row M158 */
 	bounds.m_min = CPnt3D::zero;
 	bounds.m_max = CPnt3D::zero;
 

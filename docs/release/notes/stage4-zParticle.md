@@ -81,8 +81,8 @@ Names brought to the user's decisions on 2026-12-04 (rows 75, 76): `SetBBox` is 
 |---|---|---|
 | `clipLimScreen` (0x474e94), `maxZ` (0x474e98) | removed (the draws use literals) | at their fences |
 | `XRate$1514`, `init$1515`, `YRate$1517`, `init$1518` (0x475c10..0x475c1c) | removed | at their fences in DrawRotated |
-| 0x48d864 (new) and 0x48d860 (no row of its own; inside `particle_node_count`'s 4..12) | the shard and shard-visual counters (guess: the names `numDestructionInstances`, `numDestructionVisuals`; file statics); zeroed per triangle by Create3Sided; nothing reads them | at their definitions in `zparticle.cpp` |
-| 0x518d14, 0x518d18, 0x518d1c (new; 0x518d10 has no row) and 0x48d880 | the tint colour and flag (guess: file statics `s_lensTintColour`, `s_lensTint`) | at their definitions in `zparticle_buf.cpp` |
+| 0x48d864 (new) and 0x48d860 (no row of its own; inside `particle_node_count`'s 4..12) | the shard and shard-visual counters (guess: the names `num_destruction_instances`, `num_destruction_visuals`; file statics); zeroed per triangle by Create3Sided; nothing reads them | at their definitions in `zparticle.cpp` |
+| 0x518d14, 0x518d18, 0x518d1c (new; 0x518d10 has no row) and 0x48d880 | the tint colour and flag (guess: file statics `lens_tint_colour`, `lens_tint`) | at their definitions in `zparticle_buf.cpp` |
 | `__vt__11CParticleEx` (0x4720d0 / 0x4899c0) | 3 slots | named in BuildDI's mark |
 
 ## Touched outside the module

@@ -582,7 +582,7 @@ public:
 		u32 m_vif_normal[2];  /* +248: STCYCL 2,1 + UNPACK V3-16 x1 to 14 */
 		s16 m_normal[4];      /* +256: the triangle normal, 0 */
 		u32 m_vif_end[2];     /* +264: MSCNT, NOP */
-		CPnt3D m_pos;         /* release: new member; the decal's world position (AddDecal's new argument); set at 0x32be54 (release); no reader found; guess: the name. 12 bytes, ending at 284; the class is 288 by 4 bytes of tail padding */
+		CPnt3D m_pos;         /* release: new member; the decal's world position (AddDecal's new argument); set at 0x32be54 (release); no reader found; name: the user's decision, row M245. 12 bytes, ending at 284; the class is 288 by 4 bytes of tail padding */
 	};
 
 	/* A decal on a skinned mesh (64 bytes, RTArray<zdb::CMeshDecal> 0x313aa0, whose inline

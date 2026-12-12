@@ -103,7 +103,7 @@ public:
 	bool pcrtcDo;
 	IPNT2D pcrtcOffset;
 
-	bool blankDisplay; /* release: new member at +0x64: when set, a frame that is not swapped turns both read circuits off (PMODE 0x60, zVid_Swap 0x31f2dc (release)); zVid_Init clears it, CCinematicState::UnInit sets it, CCoreState::Tick clears it after a skipped swap. guess: the name */
+	bool blankDisplay; /* release: new member at +0x64: when set, a frame that is not swapped turns both read circuits off (PMODE 0x60, zVid_Swap 0x31f2dc (release)); zVid_Init clears it, CCinematicState::UnInit sets it, CCoreState::Tick clears it after a skipped swap. name: the user's decision, row M242 */
 
 	u16* ztest_on; /* DWARF uint16 * (VIF packets ztest_on_vif / ztest_off_vif); release: moved from +0x64 to +0x68 */
 	u16* ztest_off; /* release: moved from +0x68 to +0x6c */

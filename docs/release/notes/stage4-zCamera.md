@@ -99,9 +99,9 @@ provisional.
 | release | what | mark |
 |---|---|---|
 | 0x48d480, 0x48d484 | `nearPush` (0.05) and its guard, in Update | at the static (zcam_update.cpp) |
-| 0x48d48c (in the map's appCamera row, size unconfirmed), 0x48d490, 0x48d494, 0x48d498 | `heartbeatSlow`, `heartbeatMedium`, `heartbeatFast`, `heartbeatInstance` (guess: names) | at their definitions (camera.cpp) |
+| 0x48d48c (in the map's appCamera row, size unconfirmed), 0x48d490, 0x48d494, 0x48d498 | `heartbeat_slow`, `heartbeat_medium`, `heartbeat_fast`, `heartbeat_instance` (guess: names) | at their definitions (camera.cpp) |
 | 0x48d4ac (in the map's DeltaAim row) .. 0x48d4e0 | UpdateDeathCamState's seven guarded statics (`fadeOut`, `faded`, `fadeIn` twice, `endFade`; guess: names) and their guards | at the statics |
-| 0x464760, 0x4647b8 (.rodata) | "SND_HEARTBEAT_MEDIUM_LOOP", "spinelo" (the slow and fast names at 0x464740 / 0x464780 (release) have no rows of their own) | at the heartbeatMedium static and at the "spinelo" re-target |
+| 0x464760, 0x4647b8 (.rodata) | "SND_HEARTBEAT_MEDIUM_LOOP", "spinelo" (the slow and fast names at 0x464740 / 0x464780 (release) have no rows of their own) | at the heartbeat_medium static and at the "spinelo" re-target |
 
 init$1115, appCamera and DeltaAim are size-only rows (no mark).
 

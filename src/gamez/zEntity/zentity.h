@@ -143,7 +143,7 @@ public:
 	char* m_display_name;
 	u32 m_UnitsSeenBy;
 
-	CPnt3D m_posW; /* release: new member at +0x1c; the world position cached from the node's translation by UpdatePosW (0x1effc0 (release)) after every PostTick and at the end of both TeleportTo; zeroed in the ctor (0x1f045c (release)); GetPosW, GetTargetPosW, GetHeadPosW, GetNeckPosW and the target updates read it. guess: the name */
+	CPnt3D m_posW; /* release: new member at +0x1c; the world position cached from the node's translation by UpdatePosW (0x1effc0 (release)) after every PostTick and at the end of both TeleportTo; zeroed in the ctor (0x1f045c (release)); GetPosW, GetTargetPosW, GetHeadPosW, GetNeckPosW and the target updates read it. name: the user's decision, row M91 */
 
 	zdb::CNode* m_node; /* release: moved from +0x1c to +0x28 (GetNode 0x1f00c0 (release)) */
 
@@ -336,7 +336,7 @@ public:
 	/* DWARF (database.cpp) 28 bytes; the ELF's callers (TickPickups, PickupObject, the HUD) read
 	 * the members directly. The offsets are the prototype's; the release's CPickup is 32 bytes
 	 * (Create's new, 0x251238 (release)): every member is 4 further on */
-	f32 m_timer; /* release: new member at +0x0; 9999999 from Create (0x251358 (release)), the "never" value: TickPickups counts it down for dropped weapons and ammo boxes unless it holds that value, and destroys the pickup when it ran out and no point is within 300 (else 60 more). guess: the name */
+	f32 m_timer; /* release: new member at +0x0; 9999999 from Create (0x251358 (release)), the "never" value: TickPickups counts it down for dropped weapons and ammo boxes unless it holds that value, and destroys the pickup when it ran out and no point is within 300 (else 60 more). name: the user's decision, row M92 */
 	zdb::CNode* m_node; /* +0x00 the model in the world (the dropped weapon, the ammo box); release: moved to +0x04 */
 	void* m_data; /* +0x04 type 8: the weapon (CZFTSWeapon), 9: a CZAmmoPickupInstance, 1: the projectile; release: moved to +0x08 */
 	u32 m_type : 7; /* +0x08 PU_TYPE; release: the bits moved to +0x0c */
