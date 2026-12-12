@@ -25,8 +25,8 @@ void zVid_Open();
  * false, every other caller true. guess: the parameter's name */
 void zVid_Swap(bool doSwap, bool kickFrame);
 void zVid_FrameRestore();
-void zVid_SetOffset(int x0, int y0, int x1, int y1); /* release 0x31f630; guess: the name (new-function-names-2.md row 401) */
-void zVid_SetScissorRect(int u0, int v0, int u1, int v1); /* release 0x31f6c0; guess: the name (row 402) */
+void zVid_SetOffset(int x0, int y0, int x1, int y1); /* release 0x31f630; name: the user's decision (new-function-names-2.md row 401) */
+void zVid_SetScissorRect(int u0, int v0, int u1, int v1); /* release 0x31f6c0; name: the user's decision (row 402) */
 void zVid_ClearColor(u32* color); /* port: binary has only zVid_ClearColor__FPUi */
 void SetGSReg(short reg, u64 value); /* port: SetGSReg__FsUl (0x308500); MW unsigned long is 64-bit */
 void zVid_Sync0();

@@ -337,7 +337,7 @@ public:
 	static std::vector<zdb::CNode*> particle_node_free_list; /* vector_pod<CNode*>: the pool of "PNODE%d" nodes */
 	/* new in the release (no fence): the VIF flush packet sent before the particles are
 	   drawn (0x2399f0 (release)) and the lens-effect tint (0x239b10 (release), CZKit's lens
-	   effects). guess: both names */
+	   effects). Both names: the user's decision (name sheet 2 rows 327, 328) */
 	static void Flush();
 	static void SetLensTint(bool, const CPnt3D &);
 	/* @socom-skeleton end 8Particle */

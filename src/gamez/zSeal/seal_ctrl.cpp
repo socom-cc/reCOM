@@ -284,7 +284,7 @@ void CSealCtrl::MPBomb_TimerAvailable(bool available)
 	m_mpbomb_bTimerAvailable = available ? 1 : 0;
 }
 
-/* release 0x28f120: new; guess: the name (sheet row 225, MenuStateIs); the file is a guess too:
+/* release 0x28f120: new; name: the user's decision (sheet row 225, MenuStateIs); the file is a guess:
  * it lies between seal_command.cpp (AllowCommandFOLLOW 0x28ed80 (release)) and this file's
  * lowest function MPBomb_TimerAvailable 0x28f140 (release), so it is either this file's last
  * function or seal_command.cpp's first; placed with the other small CSealCtrl helpers */

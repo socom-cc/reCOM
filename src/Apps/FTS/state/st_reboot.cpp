@@ -13,18 +13,18 @@
 #include <libpad.h> /* scePadEnd */
 #include <sifcmd.h> /* sceSifExitCmd */
 
-/* release 0x43d460: new; guess: CRebootState::UnInit (new-function-names.md row 238): empty */
+/* release 0x43d460: new; CRebootState::UnInit (name: the user's decision, new-function-names.md row 238): empty */
 void CRebootState::UnInit()
 {
 }
 
-/* release 0x43d470: new; guess: CRebootState::Tick (row 239): nothing, returns false */
+/* release 0x43d470: new; CRebootState::Tick (name: the user's decision, row 239): nothing, returns false */
 bool CRebootState::Tick(f32)
 {
 	return false;
 }
 
-/* release 0x43d480: new; guess: CRebootState::Init (row 240); the argument arrays 0x48d1a0 / 0x48d1a8 (.sdata), the executables 0x480480 / 0x4804a0 (release) */
+/* release 0x43d480: new; CRebootState::Init (name: the user's decision, row 240); the argument arrays 0x48d1a0 / 0x48d1a8 (.sdata), the executables 0x480480 / 0x4804a0 (release) */
 bool CRebootState::Init()
 {
 	/* 0x43d480 (release): the same teardown as Reboot (main.cpp), then the game loads itself

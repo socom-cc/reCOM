@@ -287,7 +287,7 @@ void CNetCnf::Uninit()
 /* @socom-skeleton stub GetIfcDisplayName__7CNetCnfFPvi */
 /* release: removed; UINetCnfGetDispNames 0x1d1b90 (release) is a stub */
 
-/* release 0x403e30: new; guess: the name (the second name sheet's row 318) */
+/* release 0x403e30: new; name: the user's decision (the second name sheet's row 318) */
 int CNetCnf::GetInterfaceList(CNetCnfInterface *list, int max)
 {
 	/* the network interfaces libinet reports, at most `max`, each record cleared and given its
@@ -313,7 +313,7 @@ int CNetCnf::GetInterfaceList(CNetCnfInterface *list, int max)
 	return count;
 }
 
-/* release 0x403f80: new; guess: the name (the second name sheet's row 319); its switch's table 0x47e0b0 (release), the event "MP_MEDIUS_ERROR" 0x47e0a0 (release) */
+/* release 0x403f80: new; name: the user's decision (the second name sheet's row 319); its switch's table 0x47e0b0 (release), the event "MP_MEDIUS_ERROR" 0x47e0a0 (release) */
 bool CNetCnf::PollStatus()
 {
 	/* every zNetUpdate (0x33ca54 (release)), once ezNetCtl has an interface (m_status.id > 0):
@@ -337,7 +337,7 @@ bool CNetCnf::PollStatus()
 	return up;
 }
 
-/* release 0x404010: new; guess: the name (the second name sheet's row 320 proposes Close, the name of the removed prototype CNetCnf::Close(void *), which the marks check requires gone) */
+/* release 0x404010: new; name: the user's decision (the second name sheet's row 320 proposes Close, the name of the removed prototype CNetCnf::Close(void *), which the marks check requires gone) */
 bool CNetCnf::CloseInterface()
 {
 	/* zNetClose 0x33c7f4 (release): when ezNetCtl has an interface, it is taken down, the id

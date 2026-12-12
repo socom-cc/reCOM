@@ -332,7 +332,7 @@ bool zdb::CSubMesh::Read(zar::CZAR &archive)
 /* @socom-skeleton stub Write__Q23zdb8CSubMeshFRQ23zar4CZAR */
 /* release: removed; the release has no ZAR writer for visuals: slot +0x1c is gone from the CSubMesh table (vtable 0x48a930 (release)); with CMesh::Write its "vtype" string (@1537, 0x459a40) is gone too */
 
-/* release 0x3264b0: new; guess: CMesh::ApplyDecalRender (the callers' symmetry decides it: CNode::ApplyDecal calls this for a sub-mesh, 0x228b80 (release), where it calls CVisual::ApplyDecalRender for other visuals, 0x228bac (release), and both build the matrices and call the walk; name sheet -2 row 419 reads it the other way, `ok` empty) */
+/* release 0x3264b0: new; CMesh::ApplyDecalRender (name: the user's decision, name sheet -2 row 419; the callers' symmetry decides it: CNode::ApplyDecal calls this for a sub-mesh, 0x228b80 (release), where it calls CVisual::ApplyDecalRender for other visuals, 0x228bac (release), and both build the matrices and call the walk) */
 void zdb::CMesh::ApplyDecalRender(CMatrix *mtw, unsigned int matrix_id, CPnt3D *proj, float opacity, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV)
 {
 	/* CNode::ApplyDecal 0x228b80 (release), for a sub-mesh visual: its mesh, the node's
@@ -359,7 +359,7 @@ void zdb::CMesh::ApplyDecalRender(CMatrix *mtw, unsigned int matrix_id, CPnt3D *
 	ApplyDecal(matrix_id, opacity, &localProj, &localDir, &toUV, handle);
 }
 
-/* release 0x325fb0: new; guess: CMesh::ApplyDecal (the callers' symmetry decides it: the walk, called by 0x3264b0 (release) as CVisual::ApplyDecalRender calls CVisual::ApplyDecal; name sheet -2 row 418 reads it the other way, `ok` empty) */
+/* release 0x325fb0: new; CMesh::ApplyDecal (name: the user's decision, name sheet -2 row 418; the callers' symmetry decides it: the walk, called by 0x3264b0 (release) as CVisual::ApplyDecalRender calls CVisual::ApplyDecal) */
 s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt3D *dir, CMatrix *toUV, zdb::CTexHandle *handle)
 {
 	/* every triangle of the mesh's matrix_id batches that faces against dir (its normal
@@ -492,7 +492,7 @@ s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt
 	return total;
 }
 
-/* release 0x325ea0: new; guess: CMesh::AttachMeshDecal (name sheet -2 row 417, `ok` empty) */
+/* release 0x325ea0: new; CMesh::AttachMeshDecal (name: the user's decision, name sheet -2 row 417) */
 void zdb::CMesh::AttachMeshDecal(float life, unsigned int tris, zdb::CTexHandle *handle)
 {
 	/* as CVisual::AttachDecal: a mesh decal from the perm pool (negative life) or the temp

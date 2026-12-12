@@ -439,7 +439,7 @@ CMD_TABLE::~CMD_TABLE()
 }
 
 /* release 0x489140: deviating; __vt__12C2DOrderItem (emitted here; the class is hud.h's): C2D's new slot +0x20 (SetNode), every later slot one further */
-/* release 0x173940: new; C2D::SetNode, the empty base of C2D's new slot +0x20 (guess: the name, name sheet row 4), defined inline in ztwod.h (zTwoD) and emitted in this unit among the C2D inline defaults */
+/* release 0x173940: new; C2D::SetNode, the empty base of C2D's new slot +0x20 (name: the user's decision, name sheet row 4), defined inline in ztwod.h (zTwoD) and emitted in this unit among the C2D inline defaults */
 
 /* @socom-skeleton stub Draw__12C2DOrderItemFPQ23zdb7CCamera */
 /* release 0x17b920: deviating; source unchanged; SetTrans one slot further (C2D's SetNode) */
@@ -899,7 +899,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 		 * THIS PLAYER OUT", or, when the player's persona has voted against it already,
 		 * "<name> - ON" with "RESCIND VOTE AGAINST THIS PLAYER"; the name is cut to 9
 		 * characters. The vote lookup is CZPersonaState::GetVote (0x20b140 (release), zFTS;
-		 * guess: the name, new-function-names-2.md row 306) of the seal's client (0x17afd0
+		 * name: the user's decision, new-function-names-2.md row 306) of the seal's client (0x17afd0
 		 * (release)). The two 64-byte buffers start as copies of
 		 * zeroed templates 0x4a1e90 / 0x4a1ed0 (release, .bss) */
 		CZSealBody *me = ftsGetPlayer();
@@ -2663,7 +2663,7 @@ unsigned char OrdersMenu::ScrollForward()
 				 * 0x1745d0 (release): only CMD_VOTE_OFF is a vote, and it toggles: the vote
 				 * sent is whether the chosen player's persona has no vote yet
 				 * (!CZPersonaState::GetVote(voted +0xee8 (release)), 0x20b140 (release),
-				 * zFTS's new function, guess: the name, new-function-names-2.md row 306) */
+				 * zFTS's new function, name: the user's decision, new-function-names-2.md row 306) */
 				CZSealBody *me = ftsGetPlayer();
 				const char *name = m_submenu != NULL ? (const char *)m_submenu->m_data : NULL;
 

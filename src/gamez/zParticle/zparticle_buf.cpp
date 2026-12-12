@@ -764,7 +764,7 @@ float Particle::DrawRange(float range, float limit)
 	return range;
 }
 
-/* release 0x2399f0: new; guess: the name Flush (name sheet row 327, not decided) */
+/* release 0x2399f0: new; name Flush: the user's decision (name sheet row 327) */
 void Particle::Flush()
 {
 	/* 0x2399f0 (release; inlined in DrawPrep): an 11-qword packet to the MFIFO - a DMA CNT
@@ -786,7 +786,7 @@ void Particle::Flush()
 	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 11);
 }
 
-/* release 0x239b10: new; guess: the name SetLensTint (name sheet row 328, not decided) */
+/* release 0x239b10: new; name SetLensTint: the user's decision (name sheet row 328) */
 void Particle::SetLensTint(bool on, const CPnt3D &colour)
 {
 	/* 0x239b10 (release; CZKit::Apply_LensEffects twice, CZKit::Init): the tint flag, the

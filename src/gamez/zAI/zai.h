@@ -2031,7 +2031,7 @@ public:
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x199c00 (release)) */
-	bool WalkLine(const CPnt3D *, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a53f0 (release), new; guess: the name (sheet row 219) */
+	bool WalkLine(const CPnt3D *, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a53f0 (release), new; name: the user's decision (sheet row 219) */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc *, int, CAiPath *); /* 0x199870: 0 when a cell is unwalkable or a leg cannot be routed */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc &, CAiPath *);
 	unsigned int GetLocationDelta(const CAiMapLoc &, const CAiMapLoc &);

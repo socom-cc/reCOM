@@ -3694,7 +3694,7 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 	return true;
 }
 
-/* release 0x1b8b50: new; guess: the name (name sheet -2, row 266) */
+/* release 0x1b8b50: new; name: the user's decision (name sheet -2, row 266) */
 bool zAnimRemoveSatchelsTick(_zanim_cmd_hdr *header, float *)
 {
 	/* REMOVE_SATCHELS: the placed satchel charges within RADIUS of LOCATION are removed

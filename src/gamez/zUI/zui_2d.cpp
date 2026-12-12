@@ -260,7 +260,7 @@ public:
 	virtual void Finish();
 	virtual const char * GetString() = 0; /* port: unproven const; derived bodies return a char pointer in v0 */
 	/* In the release: a new pure virtual, slot +0x18: the item's transparency (0x3b1490, 0x3b16d0,
-	   0x3b23e0 (release)); no release caller is known; guess: the name (name sheet rows 196, 197, 199) */
+	   0x3b23e0 (release)); no release caller is known; name: the user's decision (name sheet rows 196, 197, 199) */
 	virtual float GetTrans() = 0;
 	virtual void PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *) = 0;
 	virtual void SetFont(C2DFont *) = 0;
@@ -493,7 +493,7 @@ void CListItemArrayTypeImpl::SetFont(C2DFont *font)
 }
 }
 
-/* release 0x3b23e0: new; guess: CListItemArrayTypeImpl::GetTrans (name sheet row 199): the first cell's, 128 (opaque) without an impl; like GetString, the row is assumed to have a cell */
+/* release 0x3b23e0: new; CListItemArrayTypeImpl::GetTrans (name: the user's decision, name sheet row 199): the first cell's, 128 (opaque) without an impl; like GetString, the row is assumed to have a cell */
 namespace {
 float CListItemArrayTypeImpl::GetTrans()
 {
@@ -686,7 +686,7 @@ C2DVisual::~C2DVisual()
 	/* 0x393630: nothing of its own (~zdb::CVisual) */
 }
 
-/* release 0x3b1760: new; guess: CUIMapCtrl::SetNode (name sheet row 198; its override of C2D's new slot +0x20): keeps the menu node that carries the map, for HandlePad's stick zoom */
+/* release 0x3b1760: new; CUIMapCtrl::SetNode (name: the user's decision, name sheet row 198; its override of C2D's new slot +0x20): keeps the menu node that carries the map, for HandlePad's stick zoom */
 void CUIMapCtrl::SetNode(zdb::CNode *node)
 {
 	m_node = node;
@@ -743,7 +743,7 @@ void CListItemStringTypeImpl::PrepListItem(const std::vector<ColumnData *, std::
 }
 }
 
-/* release 0x3b16d0: new; guess: CListItemStringTypeImpl::GetTrans (name sheet row 197; the new slot +0x18; the timed-text kind's too): the string's transparency (m_color.w, what SetTrans sets) */
+/* release 0x3b16d0: new; CListItemStringTypeImpl::GetTrans (name: the user's decision, name sheet row 197; the new slot +0x18; the timed-text kind's too): the string's transparency (m_color.w, what SetTrans sets) */
 namespace {
 float CListItemStringTypeImpl::GetTrans()
 {
@@ -870,7 +870,7 @@ void CListItemImageTypeImpl::PrepListItem(const std::vector<ColumnData *, std::a
 }
 }
 
-/* release 0x3b1490: new; guess: CListItemImageTypeImpl::GetTrans (name sheet row 196; the new slot +0x18): the image's (C2DBitmap::GetTrans, a tail jump) */
+/* release 0x3b1490: new; CListItemImageTypeImpl::GetTrans (name: the user's decision, name sheet row 196; the new slot +0x18): the image's (C2DBitmap::GetTrans, a tail jump) */
 namespace {
 float CListItemImageTypeImpl::GetTrans()
 {
@@ -1443,7 +1443,7 @@ CWrappedText::~CWrappedText()
 	}
 }
 
-/* release 0x3af170: new; guess: CWrappedText::ParseZAnimCmd (name sheet row 195; its slot +0x50 (release), was CRenderableString's): SCROLL_UP, SCROLL_DOWN (8-byte timeless commands), else CRenderableString's CAPTION (inline) */
+/* release 0x3af170: new; CWrappedText::ParseZAnimCmd (name: the user's decision, name sheet row 195; its slot +0x50 (release), was CRenderableString's): SCROLL_UP, SCROLL_DOWN (8-byte timeless commands), else CRenderableString's CAPTION (inline) */
 C2DAnimCmdHdr * CWrappedText::ParseZAnimCmd(_zrdr *reader)
 {
 	/* release 0x478348: new; "SCROLL_UP" */
@@ -1469,7 +1469,7 @@ C2DAnimCmdHdr * CWrappedText::ParseZAnimCmd(_zrdr *reader)
 	return CRenderableString::ParseZAnimCmd(reader);
 }
 
-/* release 0x3aefe0: new; guess: CWrappedText::TickZAnimCmd (name sheet row 194; slot +0x54 (release)): Scroll_Up scrolls a line up while scrolled, Scroll_Down a line down while lines are below the box (both leave *result alone); else CRenderableString's Caption (inline) */
+/* release 0x3aefe0: new; CWrappedText::TickZAnimCmd (name: the user's decision, name sheet row 194; slot +0x54 (release)): Scroll_Up scrolls a line up while scrolled, Scroll_Down a line down while lines are below the box (both leave *result alone); else CRenderableString's Caption (inline) */
 bool CWrappedText::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *result)
 {
 	C2DAnimCmdHdr* cmd = reinterpret_cast<C2DAnimCmdHdr*>(header);
@@ -1494,7 +1494,7 @@ bool CWrappedText::TickZAnimCmd(_zanim_cmd_hdr *header, float *delta, bool *resu
 	return CRenderableString::TickZAnimCmd(header, delta, result);
 }
 
-/* release 0x3aef80: new; guess: CWrappedText::Tick (name sheet row 193; slot +0x28 (release), was CRenderableString's): C2DString::Tick, then the two arrows' (their pulse) */
+/* release 0x3aef80: new; CWrappedText::Tick (name: the user's decision, name sheet row 193; slot +0x28 (release), was CRenderableString's): C2DString::Tick, then the two arrows' (their pulse) */
 void CWrappedText::Tick(float dT)
 {
 	C2DString::Tick(dT);
@@ -1502,7 +1502,7 @@ void CWrappedText::Tick(float dT)
 	m_downArrow.Tick(dT);
 }
 
-/* release 0x3aee80: new; guess: CWrappedText::GetZAnimCmdType (name sheet row 192; slot +0x58 (release)): Scroll_Up, Scroll_Down after CRenderableString's types (+3, +4), else CRenderableString's (inline); NULL gives the next free type (+5) */
+/* release 0x3aee80: new; CWrappedText::GetZAnimCmdType (name: the user's decision, name sheet row 192; slot +0x58 (release)): Scroll_Up, Scroll_Down after CRenderableString's types (+3, +4), else CRenderableString's (inline); NULL gives the next free type (+5) */
 int CWrappedText::GetZAnimCmdType(const char *name)
 {
 	/* release 0x478328: new; "Scroll_Up" */
@@ -2790,7 +2790,7 @@ void CUIListBox::Tick(float dT)
 	}
 }
 
-/* release 0x3aaa20: new; guess: CUIListBox::IsItemVisible (name sheet row 191): the row whose text (GetString; achFallback$3573 without an impl) is the given one (case blind): 1 when it is in the window, 0 when scrolled off, -1 when there is none; caller zNetwork 0x34a7b0 (release) */
+/* release 0x3aaa20: new; CUIListBox::IsItemVisible (name: the user's decision, name sheet row 191): the row whose text (GetString; achFallback$3573 without an impl) is the given one (case blind): 1 when it is in the window, 0 when scrolled off, -1 when there is none; caller zNetwork 0x34a7b0 (release) */
 s32 CUIListBox::IsItemVisible(const char *text)
 {
 	s32 row = 0;
@@ -3012,7 +3012,7 @@ void ListFocusChanged(CUIListBox* list)
 }
 }
 
-/* release 0x3aa1f0: new; guess: CUIListBox::SelectNext (name sheet row 190): the row below (none past the last: PADHOG's answer), with the row's FOCUS_ANIM (DOWN ran none in the prototype), the selection sound and the list's ONFOCUS anims */
+/* release 0x3aa1f0: new; CUIListBox::SelectNext (name: the user's decision, name sheet row 190): the row below (none past the last: PADHOG's answer), with the row's FOCUS_ANIM (DOWN ran none in the prototype), the selection sound and the list's ONFOCUS anims */
 bool CUIListBox::SelectNext()
 {
 	if (!(m_selection < (s32)m_items.size() - 1))
@@ -3024,7 +3024,7 @@ bool CUIListBox::SelectNext()
 	return true;
 }
 
-/* release 0x3a9f20: new; guess: CUIListBox::SelectPrev (name sheet row 189): the row above (none before the first: PADHOG's answer), with the row's FOCUS_ANIM, the selection sound and the list's ONFOCUS anims */
+/* release 0x3a9f20: new; CUIListBox::SelectPrev (name: the user's decision, name sheet row 189): the row above (none before the first: PADHOG's answer), with the row's FOCUS_ANIM, the selection sound and the list's ONFOCUS anims */
 bool CUIListBox::SelectPrev()
 {
 	if (m_selection <= 0)
@@ -3442,7 +3442,7 @@ void CSliderBar::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	m_knob.Draw(unit, reloc);
 }
 
-/* release 0x3a8510: new; guess: CSliderBar::Tick (name sheet row 188; C2D's slot +0x28 (release), the prototype used C2DButton's): C2DButton::Tick inline, then the repeat time counts up */
+/* release 0x3a8510: new; CSliderBar::Tick (name: the user's decision, name sheet row 188; C2D's slot +0x28 (release), the prototype used C2DButton's): C2DButton::Tick inline, then the repeat time counts up */
 void CSliderBar::Tick(float dT)
 {
 	C2DButton::Tick(dT);
@@ -5157,13 +5157,13 @@ C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 	return cmd;
 }
 
-/* release 0x3a21f0: new; guess: CUIMapCtrl::Tick (name sheet row 187; C2D's slot +0x28 (release) in its table, the prototype used C2D's): keeps the frame time for HandlePad's stick zoom */
+/* release 0x3a21f0: new; CUIMapCtrl::Tick (name: the user's decision, name sheet row 187; C2D's slot +0x28 (release) in its table, the prototype used C2D's): keeps the frame time for HandlePad's stick zoom */
 void CUIMapCtrl::Tick(float dT)
 {
 	g_fMapCtrlDT = dT;
 }
 
-/* release 0x3a2180: new; guess: CUIMapCtrl::LerpPos (name sheet row 186; static: no this): the point zoomed by t about (x, y): x - t (x - from.x), y - t (y - from.y), from.z */
+/* release 0x3a2180: new; CUIMapCtrl::LerpPos (name: the user's decision, name sheet row 186; static: no this): the point zoomed by t about (x, y): x - t (x - from.x), y - t (y - from.y), from.z */
 CPnt3D CUIMapCtrl::LerpPos(float t, float x, float y, const CPnt3D &from)
 {
 	CPnt3D pos = from;
@@ -5249,7 +5249,7 @@ int CUIMapCtrl::GetZAnimCmdType(const char *name)
 	return GetUICommandType(NULL);
 }
 
-/* release 0x3a1ae0: new; guess: CUIMapCtrl::AdjustZoomedPos (name sheet row 185): the prototype ZOOM_OUT of TickZAnimCmd, its zoom step 1 - dT / 3 times a rate (1 from ZOOM_OUT, the stick from HandlePad); kept only when the map still covers the window, else about the anchor the covered corners give (CalcAlternateZoomedPos) when that covers it */
+/* release 0x3a1ae0: new; CUIMapCtrl::AdjustZoomedPos (name: the user's decision, name sheet row 185): the prototype ZOOM_OUT of TickZAnimCmd, its zoom step 1 - dT / 3 times a rate (1 from ZOOM_OUT, the stick from HandlePad); kept only when the map still covers the window, else about the anchor the covered corners give (CalcAlternateZoomedPos) when that covers it */
 void CUIMapCtrl::AdjustZoomedPos(float rate, float dT, zdb::CNode *node)
 {
 	f32 factor = 1.0f - 0.333330006f /* 0x3eaaaa3b */ * dT * rate;
@@ -5385,7 +5385,7 @@ void CRenderableString::SetMapOffset(int x, int y)
 	m_offset.z = 0.0f;
 }
 
-/* release 0x3a1670: new; guess: CRenderableString::GetSpacing (name sheet row 184; C2DString's slot +0x78 (release)): the line height, m_spacing (+0xb0 (release)); it serves every table of the family, where the prototype had C2DString's (0.0) or the removed CWrappedText / CTeleType overrides */
+/* release 0x3a1670: new; CRenderableString::GetSpacing (name: the user's decision, name sheet row 184; C2DString's slot +0x78 (release)): the line height, m_spacing (+0xb0 (release)); it serves every table of the family, where the prototype had C2DString's (0.0) or the removed CWrappedText / CTeleType overrides */
 float CRenderableString::GetSpacing()
 {
 	return m_spacing;

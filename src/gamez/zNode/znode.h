@@ -356,8 +356,8 @@ public:
 		virtual int OnWeaponHit(CNode* node, IntersectStruct* intersection, CZProjectile* projectile) { return -1; }
 		virtual int OnAction(CNode* node, void* action) { return 0; }
 		/* new in the release: a virtual at +0x10 (0x1d0770 (release), returns false); CZAnimEx
-		   overrides it (0x1c9770 (release): its health > 0). guess: the name (name sheet row
-		   26, `ok` empty), the bool return and no arguments (neither body reads one) */
+		   overrides it (0x1c9770 (release): its health > 0). name: the user's decision (name sheet row
+		   26); guess: the bool return and no arguments (neither body reads one) */
 		virtual bool IsAlive() { return false; } /* release: new member; vtable slot +0x10 */
 	};
 }

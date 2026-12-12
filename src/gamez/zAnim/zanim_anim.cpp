@@ -181,7 +181,7 @@ static void RemoveAnimFromWorld(CZAnim* anim)
 	anim->m_added_to_world_internally = 0;
 }
 
-/* release 0x1d0770: new; zdb::CNodeEx::IsAlive, the new virtual in slot +0x10 (where the prototype's OnMove stood), `return false`: defined inline in znode.h (zNode) and emitted here as the prototype's CNodeEx callbacks were; guess: the name (name sheet row 26) */
+/* release 0x1d0770: new; zdb::CNodeEx::IsAlive, the new virtual in slot +0x10 (where the prototype's OnMove stood), `return false`: defined inline in znode.h (zNode) and emitted here as the prototype's CNodeEx callbacks were; name: the user's decision (name sheet row 26) */
 
 /* release 0x4892a0: deviating; __vt__Q23zdb7CNodeEx (emitted here): 3 slots (was 7): OnWeaponHit, OnAction and the new IsAlive (+0x10); OnMove, OnDelete, OnCopy, OnDoubleClick and OnSelect are gone (zNode's CNodeEx) */
 /* release 0x489320: deviating; __vt__8CZAnimEx (emitted here): 3 slots (was 7): its OnWeaponHit, CNodeEx's OnAction and its IsAlive (0x1c9770 (release)) */

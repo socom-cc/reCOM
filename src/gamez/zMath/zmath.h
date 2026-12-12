@@ -417,8 +417,8 @@ public:
 
 	/* the min/max box of eight points (a box's transformed corners): new in the release,
 	   emitted in fts_mission.cpp (0x1f7fc0 (release), zFTS's row); callers
-	   CGrid::gridAddNodeToGrids and CMission::CreateLadderTable. guess: the name (name sheet
-	   2 row 296, not decided) and that it is an inline of this class */
+	   CGrid::gridAddNodeToGrids and CMission::CreateLadderTable. name: the user's decision (name sheet
+	   2 row 296) and that it is an inline of this class */
 	void Build(const CPnt3D* pnt)
 	{
 		m_min = pnt[0];

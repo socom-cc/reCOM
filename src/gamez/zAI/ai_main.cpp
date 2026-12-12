@@ -133,7 +133,7 @@ CPnt3D * ai::AddNoise(const CPnt3D *pnt, CPnt3D *out, const PNT2D &range)
 	return out;
 }
 
-/* release 0x17d9a0: new; guess: Rfloat::Rfloat(float min, float max) (name sheet 2 row 261):
+/* release 0x17d9a0: new; Rfloat::Rfloat(float min, float max) (name: the user's decision, name sheet 2 row 261):
  * m_min = min, m_range = max - min; declared in zmath.h, emitted in this unit; callers
  * AddNoise 0x17d6f0 (release) (three times), CAiSPursue::Tick, CTurret::AcquireTarget and
  * CTurret::Tick */

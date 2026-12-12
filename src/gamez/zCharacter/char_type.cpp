@@ -145,7 +145,7 @@ zdb::CModel* CachedModel(const char* name)
 }
 }
 
-/* release 0x24edd0: new; guess: the name ResetAll (new-function-names-2.md row 290), a loose one: the body resets the shared gear cache (every gear entry's model and references), and it walks m_gear_list (0x51e910 (release)), not m_char_list as the sheet reads */
+/* release 0x24edd0: new; name ResetAll: the user's decision (new-function-names-2.md row 290), a loose one: the body resets the shared gear cache (every gear entry's model and references), and it walks m_gear_list (0x51e910 (release)), not m_char_list as the sheet reads */
 void CCharacterType::ResetAll()
 {
 	/* caller CMission::Close (0x1f9aa0 (release)), after CleanupTemporary: every shared gear
@@ -1202,7 +1202,7 @@ void CCharacterType::ClearMultiplayerMessageSounds()
 	}
 }
 
-/* release 0x24b6c0: new; guess: the name GetSound (new-function-names-2.md row 289) */
+/* release 0x24b6c0: new; name GetSound: the user's decision (new-function-names-2.md row 289) */
 CSnd* CCharacterType::GetSound(CHARACTER_SOUND sound) const
 {
 	/* the handle of a character sound, NULL outside 0..66 (the argument sign-extended from 8

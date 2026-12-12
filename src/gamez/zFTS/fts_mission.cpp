@@ -829,11 +829,11 @@ bool HUDStartDefuseTimerTick(_zanim_cmd_hdr *header, float *)
 	return true;
 }
 
-/* release 0x1fc010: new; guess: the name HUDStopDefuseTimerParse (name sheet 2 row 302) */
+/* release 0x1fc010: new; name HUDStopDefuseTimerParse: the user's decision (name sheet 2 row 302) */
 _zanim_cmd_hdr * HUDStopDefuseTimerParse(_zrdr *reader)
 {
-	/* HUD_STOP_DEFUSE_TIMER: a bare 4-byte timeless header (no arguments). guess: the name
-	 * (name sheet 2 row 302, not decided) */
+	/* HUD_STOP_DEFUSE_TIMER: a bare 4-byte timeless header (no arguments). name: the user's decision
+	 * (name sheet 2 row 302) */
 	if (reader == NULL)
 		return NULL;
 
@@ -843,11 +843,11 @@ _zanim_cmd_hdr * HUDStopDefuseTimerParse(_zrdr *reader)
 	return cmd;
 }
 
-/* release 0x1fbff0: new; guess: the name HUDStopDefuseTimerTick (name sheet 2 row 301) */
+/* release 0x1fbff0: new; name HUDStopDefuseTimerTick: the user's decision (name sheet 2 row 301) */
 bool HUDStopDefuseTimerTick(_zanim_cmd_hdr *, float *)
 {
 	/* HUD_STOP_DEFUSE_TIMER's tick: the weapon timer cleared, whichever it is
-	 * (CZWeapon::ClearTimer(NULL)); done at once. guess: the name (name sheet 2 row 301,
+	 * (CZWeapon::ClearTimer(NULL)); done at once. name: the user's decision (name sheet 2 row 301,
 	 * not decided) */
 	CZWeapon::ClearTimer(NULL);
 	return true;
@@ -860,12 +860,12 @@ struct zanim_cmd_popup
 	u8 name; /* +0x4: the popup's name in the animation's name table */
 };
 
-/* release 0x1fbe80: new; guess: the name HUDTriggerPopupParse (name sheet 2 row 300) */
+/* release 0x1fbe80: new; name HUDTriggerPopupParse: the user's decision (name sheet 2 row 300) */
 _zanim_cmd_hdr * HUDTriggerPopupParse(_zrdr *reader)
 {
 	/* HUD_TRIGGER_POPUP ('name'): for a list whose first value is a string, a timeless
 	 * 8-byte record with the name added to the animation being loaded's name table; NULL
-	 * otherwise. guess: the name (name sheet 2 row 300, not decided) */
+	 * otherwise. name: the user's decision (name sheet 2 row 300) */
 	zanim_cmd_popup* cmd = NULL;
 
 	if (reader == NULL)
@@ -888,23 +888,23 @@ _zanim_cmd_hdr * HUDTriggerPopupParse(_zrdr *reader)
 	return cmd != NULL ? &cmd->header : NULL;
 }
 
-/* release 0x1fbe50: new; guess: the name HUDTriggerPopupTick (name sheet 2 row 299) */
+/* release 0x1fbe50: new; name HUDTriggerPopupTick: the user's decision (name sheet 2 row 299) */
 bool HUDTriggerPopupTick(_zanim_cmd_hdr *header, float *)
 {
 	/* HUD_TRIGGER_POPUP's tick: the HUD's "AnimCmd" help popup of the record's name is shown
-	 * (0x420c20 (release), Apps/FTS/hud's new hudHelpPopupAnimCmd); done at once. guess: the
-	 * name (name sheet 2 row 299, not decided) */
+	 * (0x420c20 (release), Apps/FTS/hud's new hudHelpPopupAnimCmd); done at once. name: the
+	 * user's decision (name sheet 2 row 299) */
 	const char* name = ZAnim.m_CurAnim->GetName(reinterpret_cast<zanim_cmd_popup*>(header)->name);
 	hudHelpPopupAnimCmd(name); /* Apps/FTS/hud's 0x420c20 (release) */
 	return true;
 }
 
-/* release 0x1fbcd0: new; guess: the name HUDRegisterCommands (name sheet 2 row 298) */
+/* release 0x1fbcd0: new; name HUDRegisterCommands: the user's decision (name sheet 2 row 298) */
 void HUDRegisterCommands()
 {
 	/* (CMission::Init, where the prototype registered them inline): the eight HUD zAnim
 	 * commands with their parse, begin and tick functions; HUD_STOP_DEFUSE_TIMER and
-	 * HUD_TRIGGER_POPUP are new. guess: the name (name sheet 2 row 298, not decided) */
+	 * HUD_TRIGGER_POPUP are new. name: the user's decision (name sheet 2 row 298) */
 	ZAnim.AddCmd("HUD_ON", HUDCmdParseOn, NULL, HUDCmdTickControlSwitch, NULL);
 	ZAnim.AddCmd("HUD_OFF", HUDCmdParseOff, NULL, HUDCmdTickControlSwitch, NULL);
 	ZAnim.AddCmd("HUD_LETTERBOX_ON", HUDLetterBoxCmdParseOn, NULL, HUDLetterBoxCmdTick, NULL);
@@ -1936,12 +1936,12 @@ void _OnMissionComplete()
 	appCamera->m_ctrl_view = static_cast<CAMVIEW>(0);
 }
 
-/* release 0x1f9210: new; guess: the name ftsReticuleAllowed (name sheet 2 row 297) */
+/* release 0x1f9210: new; name ftsReticuleAllowed: the user's decision (name sheet 2 row 297) */
 bool ftsReticuleAllowed()
 {
 	/* (BitmapReticule::HudTick; CMission::Tick has the same test inline): false without a
-	 * player's controller or while its menu state is 2, 3, 4 or 5, else true. guess: the name
-	 * (name sheet 2 row 297, not decided); the test is CSealCtrl::MenuStateIs (0x28f120
+	 * player's controller or while its menu state is 2, 3, 4 or 5, else true. name: the user's decision
+	 * (name sheet 2 row 297); the test is CSealCtrl::MenuStateIs (0x28f120
 	 * (release)) */
 	CZSealBody *player = ftsGetPlayer();
 	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
@@ -2467,7 +2467,7 @@ void CMission::FadeToEndMission(float delay, int flashes)
 	}
 }
 
-/* release 0x1f7fc0: new; CBBox::Build(const CPnt3D *), the min/max box of eight points: an inline of zmath.h (the zGrid worker's definition there), emitted out of line in this unit; called below and by zGrid's gridAddNodeToGrids. guess: the name (name sheet 2 row 296, not decided) */
+/* release 0x1f7fc0: new; CBBox::Build(const CPnt3D *), the min/max box of eight points: an inline of zmath.h (the zGrid worker's definition there), emitted out of line in this unit; called below and by zGrid's gridAddNodeToGrids. name: the user's decision (name sheet 2 row 296) */
 /* release 0x1f7fb0: new; std::__vector_imp<CLadderData,...>::size (`lw v0,4(a0)`), an out-of-line MSL accessor emitted for CreateLadderTable's m_ladders->size() (no source of its own); name: the user's decision, row 295 */
 /* release 0x1f7fa0: new; std::__vector_deleter<CLadderData,...>::data (`addiu v0,a0,8`), the out-of-line MSL accessor of CreateLadderTable's insert position (no source of its own); name: the user's decision, row 294 */
 

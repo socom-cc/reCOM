@@ -1373,7 +1373,7 @@ void zdb::CWorld::ClearShadowList()
 }
 
 /* @socom-skeleton stub RemoveDecals__Q23zdb6CWorldFv */
-/* release 0x230cc0: deviating; the temporary decal pools recycled first (CMeshDecal::m_tempPool, CDecal::m_tempPool RecycleTick), the children's RemoveDecals with instance id 0, then the new CDecalPool::RemoveAll on CDecal::m_tempPool and m_permPool (0x32bf00 (release), zVisual; guess: the name); done with zVisual, 2026-11-29 */
+/* release 0x230cc0: deviating; the temporary decal pools recycled first (CMeshDecal::m_tempPool, CDecal::m_tempPool RecycleTick), the children's RemoveDecals with instance id 0, then the new CDecalPool::RemoveAll on CDecal::m_tempPool and m_permPool (0x32bf00 (release), zVisual; name: the user's decision (sheet 2 row 416)); done with zVisual, 2026-11-29 */
 void zdb::CWorld::RemoveDecals()
 {
 	/* 0x22dc50 (CMission::Close, ReOpen_Unload1, CMPExitState): the temporary decal pools
@@ -1386,7 +1386,7 @@ void zdb::CWorld::RemoveDecals()
 	for (u32 i = 0; i < count; i++)
 		m_child[i]->RemoveDecals(0);
 
-	/* 0x32bf00 (release), new in zVisual (guess: the name) */
+	/* 0x32bf00 (release), new in zVisual (name: the user's decision (sheet 2 row 416)) */
 	CDecal::m_tempPool.RemoveAll();
 	CDecal::m_permPool.RemoveAll();
 }

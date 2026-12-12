@@ -649,7 +649,7 @@ public:
 	BriefingRoom * LastClone();
 	RoomGame * FindGame(const char *); /* 0x325a80 */
 	static bool deltrans(RoomGame *); /* 0x32ecb0: not persistent (GetGameList's remove_if); 0x34a420 (release): and empty, deleted */
-	static bool delstale(RoomGame *); /* release: new; 0x34a3b0 (release): GetGameList's second remove_if. guess: the name */
+	static bool delstale(RoomGame *); /* release: new; 0x34a3b0 (release): GetGameList's second remove_if. name: the user's decision (sheet 2 row 325) */
 
 	std::vector<RoomGame *> m_games;                               /* +0x0 (vptr +0xc in the ELF) */
 	std::vector<MediusLobbyWorldPlayerListResponse> m_players;     /* +0x10 */

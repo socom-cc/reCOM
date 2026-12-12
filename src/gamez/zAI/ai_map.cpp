@@ -177,7 +177,7 @@ CPnt3D * CAiMap::GetDirVec(CAiMap::DIR dir, CPnt3D &vec)
 	return &vec;
 }
 
-/* release 0x187010: new; guess: CAiMap::GetDirDot (name sheet row 20): the cosine between two
+/* release 0x187010: new; CAiMap::GetDirDot (name: the user's decision, name sheet row 20): the cosine between two
  * 8-way directions by their difference: 0 gives 1, +-1 the diagonal 0.5 * sqrt(2), +-2 0, +-3
  * its negative, any other -1; caller 0x2e6b70 (release) (zSeal) */
 float CAiMap::GetDirDot(CAiMap::DIR a, CAiMap::DIR b)
@@ -347,7 +347,7 @@ CAiMap::DIR CAiMap::GetClosestDir(const CAiMapLoc &loc, const CPnt3D *pos)
 	return ::GetClosestDir(6, 10, &d);
 }
 
-/* release 0x1864e0: new; guess: CAiMap::GetSoilName (name sheet row 19); new data: its jump table 0x460ac0, the strings "grass" 0x460aa0 and "collision" 0x460aa8
+/* release 0x1864e0: new; CAiMap::GetSoilName (name: the user's decision, name sheet row 19); new data: its jump table 0x460ac0, the strings "grass" 0x460aa0 and "collision" 0x460aa8
  * a soil's name by a 14-way switch, "default" for any other */
 const char * CAiMap::GetSoilName(unsigned char soil)
 {
@@ -452,7 +452,7 @@ bool CAiMap::_reset_rtflag(const MAP_FOREACH_STRUCT &each, void *)
 	return true;
 }
 
-/* release 0x185db0: new; guess: CAiMap::_reset_cell (name sheet row 18): a cell back to its
+/* release 0x185db0: new; CAiMap::_reset_cell (name: the user's decision, name sheet row 18): a cell back to its
  * read state: its action's state 0 and type valid again, soil 13 (collision) back to 1
  * (default), not occupied; returns 1. ResetCells calls it per cell, _validate_cell inlines it */
 bool CAiMap::_reset_cell(const MAP_FOREACH_STRUCT &fe, void *)

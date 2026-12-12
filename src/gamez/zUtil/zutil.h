@@ -54,7 +54,7 @@ public:
 		Multiplayer = 2,
 		NetConfig = 3,
 		MainMenu = 4, /* release: new value; UIRebootIOP 0x1d1740 (release) passes 4 for its argument "MainMenu" (0x463978 (release)), as it passes 1 to 3 for "Singleplayer", "Multiplayer", "NetConfig" */
-		Shutdown = 5 /* release: new value; passed by zSysShutdown 0x30c310 (release) only, RebootIOP returns after the PreReboot callbacks (0x30c480 (release)); guess: the name */
+		Shutdown = 5 /* release: new value; passed by zSysShutdown 0x30c310 (release) only, RebootIOP returns after the PreReboot callbacks (0x30c480 (release)); name: the user's decision (sheet 2 row 393) */
 	};
 	enum RebootPhase
 	{

@@ -1300,7 +1300,7 @@ public:
 	virtual CPnt3D * GetHeadPosW(CPnt3D *); /* release: new override, slot +0x34 (0x29dc10 (release)), seal_env.cpp; name: the user's decision, row 152 */
 	virtual CPnt3D * GetNeckPosW(CPnt3D *); /* release: new override, slot +0x38 (0x29db40 (release)), seal_env.cpp; name: the user's decision, row 151 */
 	/* the release's new members of seal.cpp / seal_anim.cpp / seal_env.cpp (zSeal part A) */
-	CCompassAnchor * CreateHostageAnchor(int, const char *); /* 0x2517a0 (release); guess: the name */
+	CCompassAnchor * CreateHostageAnchor(int, const char *); /* 0x2517a0 (release); name: the user's decision (name sheet row 223) */
 	void DeleteHostageAnchor(); /* 0x251770 (release); name: the user's decision (sheet 2 row 454) */
 	bool ExecuteAction_PickupBuddy(CZSealBody *); /* 0x253700 (release); the user's name, row 81 */
 	void AnnounceKill(); /* 0x254020 (release); the user's name, row 82 */
@@ -1310,9 +1310,9 @@ public:
 	void SavePartPoses(); /* 0x277ce0 (release); the user's name, row 133 */
 	void BlendPartPoses(); /* 0x277ec0 (release); name: the user's decision (sheet 2 row 366) */
 	void SmoothBlendWeights(); /* 0x2780f0 (release); the user's name, row 134 */
-	void ReleaseLadder(); /* 0x297d50 (release), seal_env.cpp; guess: the name (sheet 1 row 226) */
+	void ReleaseLadder(); /* 0x297d50 (release), seal_env.cpp; name: the user's decision (sheet 1 row 226) */
 	/* the release's new members of seal_env.cpp (zSeal part D) */
-	bool IsReadyToFire(); /* 0x297df0 (release); guess: the name (sheet 1 row 227) */
+	bool IsReadyToFire(); /* 0x297df0 (release); name: the user's decision (sheet 1 row 227) */
 	bool IsOnLadder(CLadderData *); /* 0x297cc0 (release); name: the user's decision (sheet 2 row 455) */
 	void CreateFootprint(CPnt3D *); /* 0x29ddb0 (release); the user's name, row 153 */
 	void AbortWeaponChange(); /* 0x2a3230 (release); the user's name, row 154 */
@@ -1772,8 +1772,8 @@ public:
 	bool IsTargetSeenByOther(CEntity *self, CEntity *target); /* release 0x2e0c10, new; name: the user's decision (sheet 2 row 460) */
 	void PlayUnitResponse(CHARACTER_SOUND sound); /* release 0x2e5150, new; name: the user's decision (sheet 2 row 388) */
 	CZSealBody * CanExtractEscortee(CZSealBody *seal); /* release 0x2ea6e0, new; name: the user's decision, row 171 */
-	float GetMaxDistSq(const CPnt3D *point, int depth); /* release 0x2e0a80, new; guess: the name (sheet row 229) */
-	float GetCenter(CPnt3D *out, int depth); /* release 0x2e0880, new; guess: the name (sheet row 228) */
+	float GetMaxDistSq(const CPnt3D *point, int depth); /* release 0x2e0a80, new; name: the user's decision (sheet row 229) */
+	float GetCenter(CPnt3D *out, int depth); /* release 0x2e0880, new; name: the user's decision (sheet row 228) */
 	static unsigned char m_created_units_test;
 	static std::list<CSealUnit*> m_list; /* 0x5097b0, MSL list (was int[3]); TickAll walks it */
 	/* @socom-skeleton end 9CSealUnit */
@@ -1800,7 +1800,7 @@ public:
 
 	MENU_STATE GetMenuState();
 	void SetMenuState(MENU_STATE state);
-	bool MenuStateIs(MENU_STATE state); /* release 0x28f120, new (seal_ctrl.cpp); guess: the name (sheet row 225) */
+	bool MenuStateIs(MENU_STATE state); /* release 0x28f120, new (seal_ctrl.cpp); name: the user's decision (sheet row 225) */
 
 	void StopRumbler();
 	

@@ -153,8 +153,8 @@ static zdb::CVisData _vdataTex; /* port: unproven type - 96-byte LOCAL object th
 /* @socom-skeleton stub assetWait */
 unsigned int assetWait[17];
 
-/* release 0x24b260: new; guess: __vector_deleter (name sheet row 222, not decided), an out-of-line default constructor of a 12-byte MSL vector base (allocator<unsigned>() 0x24b250 (release), then the three words zeroed); only caller __sinit_zrndr_pipe.cpp (0x48303c (release)) for thePipe.m_alpha +24, m_dyntexlist's texture-handle vector, where the prototype's CPipe::CPipe called vector_imp<CTexHandle*>() 0x245f00 (still in the release, 0x249b60, an exact pair); compiler-made, the port's std::vector needs no source */
-/* release 0x24b210: new; guess: __vector_deleter (name sheet row 221, not decided), the byte twin of 0x24b260 (release) for thePipe.m_alpha +36, m_dyntexlist's palette vector (0x483048 (release); the prototype called vector_imp<CTexPalette*>() 0x245e70, in the release 0x249ad0, exact); compiler-made, no source */
+/* release 0x24b260: new; __vector_deleter (name: the user's decision, name sheet row 222), an out-of-line default constructor of a 12-byte MSL vector base (allocator<unsigned>() 0x24b250 (release), then the three words zeroed); only caller __sinit_zrndr_pipe.cpp (0x48303c (release)) for thePipe.m_alpha +24, m_dyntexlist's texture-handle vector, where the prototype's CPipe::CPipe called vector_imp<CTexHandle*>() 0x245f00 (still in the release, 0x249b60, an exact pair); compiler-made, the port's std::vector needs no source */
+/* release 0x24b210: new; __vector_deleter (name: the user's decision, name sheet row 221), the byte twin of 0x24b260 (release) for thePipe.m_alpha +36, m_dyntexlist's palette vector (0x483048 (release); the prototype called vector_imp<CTexPalette*>() 0x245e70, in the release 0x249ad0, exact); compiler-made, no source */
 
 /* @socom-skeleton body __ct__5CPipeFv */
 /* release: removed; inlined into __sinit_zrndr_pipe.cpp (0x482fb0 (release)), with the compressed_pair_imp<allocator<tag_DelayedNode>> constructor (0x246580) it called: the body is now the inline constructor in zrender.h */

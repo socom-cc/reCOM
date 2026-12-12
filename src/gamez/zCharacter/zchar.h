@@ -224,8 +224,8 @@ public:
 	static std::list<char*> m_anim_set_names; /* every anim set name, once (Parse 0x2489c0) */
 	static CRdrFile* m_rdr_file; /* the characters reader, kept open (Open 0x24a4c0) */
 	/* @socom-skeleton end 14CCharacterType */
-	CSnd* GetSound(CHARACTER_SOUND) const; /* 0x24b6c0 (release), new; guess: the name (name sheet 2 row 289) */
-	static void ResetAll(); /* 0x24edd0 (release), new; guess: the name (name sheet 2 row 290) */
+	CSnd* GetSound(CHARACTER_SOUND) const; /* 0x24b6c0 (release), new; name: the user's decision (name sheet 2 row 289) */
+	static void ResetAll(); /* 0x24edd0 (release), new; name: the user's decision (name sheet 2 row 290) */
 };
 
 class CharacterDynamics

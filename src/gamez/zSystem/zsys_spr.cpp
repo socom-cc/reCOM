@@ -257,7 +257,7 @@ void zSysFifoEnd()
 void zSysFifoSetMenuMode(bool on)
 {
 	/* 0x30d120 (release): the flag zSysFifoKick reads; CMenuState::Init sets it, UnInit
-	 * clears it. guess: the name (new-function-names-2.md row 394) */
+	 * clears it. name: the user's decision (new-function-names-2.md row 394) */
 	fifoMenuMode = on;
 }
 

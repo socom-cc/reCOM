@@ -1912,7 +1912,7 @@ _zanim_cmd_hdr* zAnimLoadDebug(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadDestructor(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadFail(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadFireWeapon(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadRemoveSatchels(_zrdr*); /* release: new, 0x1ab1b0 (release); guess: the name */
+_zanim_cmd_hdr* zAnimLoadRemoveSatchels(_zrdr*); /* release: new, 0x1ab1b0 (release); name: the user's decision (sheet 2 row 265) */
 _zanim_cmd_hdr* zAnimLoadMessage(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadMotionSIScript(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadParticleSource(_zrdr*);
@@ -1946,7 +1946,7 @@ bool zAnimIfTick(_zanim_cmd_hdr*, f32*);
 bool zAnimEndIfTick(_zanim_cmd_hdr*, f32*);
 bool zAnimGoToEndIf(_zanim_cmd_hdr*, f32*);
 bool zAnimFireWeaponTick(_zanim_cmd_hdr*, f32*);
-bool zAnimRemoveSatchelsTick(_zanim_cmd_hdr*, f32*); /* release: new, 0x1b8b50 (release); guess: the name */
+bool zAnimRemoveSatchelsTick(_zanim_cmd_hdr*, f32*); /* release: new, 0x1b8b50 (release); name: the user's decision (sheet 2 row 266) */
 bool zAnimDebugTick(_zanim_cmd_hdr*, f32*);
 bool zAnimDestructorTick(_zanim_cmd_hdr*, f32*);
 bool zAnimEndWhileTick(_zanim_cmd_hdr*, f32*);

@@ -1606,7 +1606,7 @@ void CSnd::ResetGroupVolTemp(float dT)
 	}
 }
 
-/* release 0x302870: new; guess: the name StopGroupVolTemp (new-function-names.md row 231, not decided) */
+/* release 0x302870: new; name StopGroupVolTemp: the user's decision (new-function-names.md row 231) */
 void CSnd::StopGroupVolTemp()
 {
 	/* the volumes back at once while a fade runs (a 1e9 hold included): m_fadeRestore 1 and

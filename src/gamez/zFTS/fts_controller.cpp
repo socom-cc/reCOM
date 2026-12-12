@@ -419,7 +419,7 @@ void CCtrlrConfigs::SelectConfig(const char *name)
 	}
 }
 
-/* release 0x20d220: new; guess: the name (sheet 2 row 293, `ApplyConfig`; its argument is the pad, not the controller: new-function-names-guesses.md) */
+/* release 0x20d220: new; name: the user's decision (sheet 2 row 293, `ApplyConfig`; its argument is the pad, not the controller: new-function-names-guesses.md) */
 void CCtrlrConfigs::ApplyConfig(CPad *pad)
 {
 	/* 0x20d220 (release), called by CSealCtrl::PreTick (zSeal) with its pad: on the AimMode

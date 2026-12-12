@@ -605,7 +605,7 @@ void Particle::Destruction_Instance::Render(const CMatrix &)
 		m_node->SetPosition(m_pos.x, m_pos.y, m_pos.z);
 }
 
-/* release 0x239e80: new; guess: the name AddVisual (name sheet row 329, not decided) */
+/* release 0x239e80: new; name AddVisual: the user's decision (name sheet row 329) */
 void Particle::Destruction_Instance::AddVisual(zdb::CVisual *visual)
 {
 	/* 0x239e80 (release; the prototype constructor 0x2368a0 did it): the shard's pool node

@@ -529,7 +529,7 @@ void CNodeAction::SyncActionsMP(int player)
 	}
 }
 
-/* release 0x200c30: new; guess: the name (sheet 2 row 292) */
+/* release 0x200c30: new; name: the user's decision (sheet 2 row 292) */
 void CNodeAction::PauseActions(bool pause)
 {
 	/* 0x200c30 (release; callers CZNewHudMap::SwitchToCompassMap and SwitchMapToFullScreen,

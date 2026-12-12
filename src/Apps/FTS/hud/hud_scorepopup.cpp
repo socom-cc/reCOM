@@ -366,7 +366,7 @@ C2D * hudGetScorePopupPtr()
 	return &popup;
 }
 
-/* release 0x421620: new; guess: the name hudReadHelpPopup (name sheet 2 row 253); one PopupDefinitions entry (hudInit): its Trigger's Type picks the list (ActionIcon1stTime with Icons and Mission, AnimCmd with Name, ObjUnderRet1stTime with ObjName and Mission, HudObjective with Valve and Mission), then the window: WindowPos, WindowSize, TextSize (1), LineInterval (20), TextLines; the names 0x47edc8, 0x47edd0, 0x47ede0, 0x47edf8, 0x47ee00, 0x47ee08, 0x47ee10, 0x47ee20, 0x47ee38, 0x47ee40, 0x47ee50, 0x47ee58, 0x47ee68, 0x47ee78, 0x47ee88, 0x47ee98 (release) */
+/* release 0x421620: new; name hudReadHelpPopup: the user's decision (name sheet 2 row 253); one PopupDefinitions entry (hudInit): its Trigger's Type picks the list (ActionIcon1stTime with Icons and Mission, AnimCmd with Name, ObjUnderRet1stTime with ObjName and Mission, HudObjective with Valve and Mission), then the window: WindowPos, WindowSize, TextSize (1), LineInterval (20), TextLines; the names 0x47edc8, 0x47edd0, 0x47ede0, 0x47edf8, 0x47ee00, 0x47ee08, 0x47ee10, 0x47ee20, 0x47ee38, 0x47ee40, 0x47ee50, 0x47ee58, 0x47ee68, 0x47ee78, 0x47ee88, 0x47ee98 (release) */
 void hudReadHelpPopup(_zrdr *entry)
 {
 	_zrdr *trigger = zrdr_findtag(entry, "Trigger");
@@ -457,14 +457,14 @@ CHudPopups::~CHudPopups()
 }
 }
 
-/* release 0x421550: new; guess: the name hudGetHudPopups (name sheet 2 row 252); the popups' drawer, a guarded function-local static (0x58d830, its table word 0x58d83c, guard 0x48eb88, record 0x58d820 (release)); CCoreState::Tick draws it */
+/* release 0x421550: new; name hudGetHudPopups: the user's decision (name sheet 2 row 252); the popups' drawer, a guarded function-local static (0x58d830, its table word 0x58d83c, guard 0x48eb88, record 0x58d820 (release)); CCoreState::Tick draws it */
 C2D *hudGetHudPopups()
 {
 	static CHudPopups popups;
 	return &popups;
 }
 
-/* release 0x4213c0: new; guess: the name hudReadHelpPopupSettings (name sheet 2 row 251); hud.rdr's EventPopups / Common (hudInit): TopMargin, LeftMargin, BottomMargin, PromptText, BackgroundOpacity, ForceOpenTime, OpeningSound, ClosingSound (0x47ed40, 0x47ed50, 0x47ed60, 0x47ed70, 0x47ed80, 0x47ed98, 0x47eda8, 0x47edb8 (release)) */
+/* release 0x4213c0: new; name hudReadHelpPopupSettings: the user's decision (name sheet 2 row 251); hud.rdr's EventPopups / Common (hudInit): TopMargin, LeftMargin, BottomMargin, PromptText, BackgroundOpacity, ForceOpenTime, OpeningSound, ClosingSound (0x47ed40, 0x47ed50, 0x47ed60, 0x47ed70, 0x47ed80, 0x47ed98, 0x47eda8, 0x47edb8 (release)) */
 void hudReadHelpPopupSettings(_zrdr *settings)
 {
 	zrdr_findreal(settings, "TopMargin", &g_fPopupTopMargin, 1);
@@ -477,7 +477,7 @@ void hudReadHelpPopupSettings(_zrdr *settings)
 	g_strClosingSound = zrdr_findstring(settings, "ClosingSound");
 }
 
-/* release 0x421290: new; guess: the name hudHelpPopupActionIcon (name sheet 2 row 250); offline only: the first "ActionIcon1stTime" popup of this mission (GetDatabase) whose Icons name the icon opens, once (CActionTxtrMachine::Open) */
+/* release 0x421290: new; name hudHelpPopupActionIcon: the user's decision (name sheet 2 row 250); offline only: the first "ActionIcon1stTime" popup of this mission (GetDatabase) whose Icons name the icon opens, once (CActionTxtrMachine::Open) */
 void hudHelpPopupActionIcon(zdb::CTexHandle *icon)
 {
 	if (theNetwork.m_bNetwork)
@@ -511,7 +511,7 @@ void hudHelpPopupActionIcon(zdb::CTexHandle *icon)
 	}
 }
 
-/* release 0x4211b0: new; guess: the name hudResetHelpPopups (name sheet 2 row 249); the AnimCmd, HudObjective and ObjUnderRet1stTime popups may show again (CHUD::Init, ReInit_Init); the ActionIcon1stTime ones keep their flags */
+/* release 0x4211b0: new; name hudResetHelpPopups: the user's decision (name sheet 2 row 249); the AnimCmd, HudObjective and ObjUnderRet1stTime popups may show again (CHUD::Init, ReInit_Init); the ActionIcon1stTime ones keep their flags */
 void hudResetHelpPopups()
 {
 	for (u32 i = 0; i < g_vecAnimCmdPopups.size(); i++)
@@ -609,7 +609,7 @@ void hudTickScorePopup(const CPad &pad, float dT)
 	}
 }
 
-/* release 0x420c20: new; guess: the name hudHelpPopupAnimCmd (name sheet 2 row 248); the first "AnimCmd" popup of the name opens, once (zFTS's HUDTriggerPopupTick) */
+/* release 0x420c20: new; name hudHelpPopupAnimCmd: the user's decision (name sheet 2 row 248); the first "AnimCmd" popup of the name opens, once (zFTS's HUDTriggerPopupTick) */
 void hudHelpPopupAnimCmd(const char *name)
 {
 	for (u32 i = 0; i < g_vecAnimCmdPopups.size(); i++)
@@ -626,7 +626,7 @@ void hudHelpPopupAnimCmd(const char *name)
 	}
 }
 
-/* release 0x420b30: new; guess: the name hudHelpPopupObjective (name sheet 2 row 247); the first "HudObjective" popup of this mission for the objective's valve opens, once (CZNewHudMap::SwitchToCompassMap with the retained objective) */
+/* release 0x420b30: new; name hudHelpPopupObjective: the user's decision (name sheet 2 row 247); the first "HudObjective" popup of this mission for the objective's valve opens, once (CZNewHudMap::SwitchToCompassMap with the retained objective) */
 void hudHelpPopupObjective(CMissionObjectiveCam *objective)
 {
 	for (u32 i = 0; i < g_vecObjectivePopups.size(); i++)
@@ -660,7 +660,7 @@ void hudTurnOffScorePopup()
 		g_oTerrs2Ds._arrStrs[i].ClearAndWipe();
 }
 
-/* release 0x4206b0: new; guess: the name hudOpenHelpPopup (name sheet row 8); with no menu open, the HUD owner alive, no popup open and help windows enabled (hudHelpWindowsEnabled): the pause menu state (the old one kept), the rumble stopped, the dark box (alpha 128 x BackgroundOpacity) at the window, each text line a CHudBrightText at the margins LineInterval apart and the prompt BottomMargin above the bottom, the opening sound; true when opened */
+/* release 0x4206b0: new; name hudOpenHelpPopup: the user's decision (name sheet row 8); with no menu open, the HUD owner alive, no popup open and help windows enabled (hudHelpWindowsEnabled): the pause menu state (the old one kept), the rumble stopped, the dark box (alpha 128 x BackgroundOpacity) at the window, each text line a CHudBrightText at the margins LineInterval apart and the prompt BottomMargin above the bottom, the opening sound; true when opened */
 bool hudOpenHelpPopup(HelpPopupDef *def)
 {
 	CZSealBody *owner = CHUD::GetHUDOwner();

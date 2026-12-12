@@ -21,7 +21,7 @@ extern CAppCamera* appCamera;
 
 /* new in the release (camera.cpp, no fence): the death camera's heartbeat loop. The first
    stops the playing loop (CMission::ReOpen_Unload1), the second looks the three loops up
-   (CMission::Open, CMission::ReOpen_Load). guess: both names (name sheet 2 rows 287, 288) */
+   (CMission::Open, CMission::ReOpen_Load). Both names: the user's decision (name sheet 2 rows 287, 288) */
 void StopHeartbeat();
 void LoadHeartbeatSounds();
 

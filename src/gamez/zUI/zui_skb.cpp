@@ -244,7 +244,7 @@ public:
 	zdb::CNode* m_node;
 	zdb::CTexHandle* TexHandle() const { return m_pTexHandle; } /* port: the ELF reads +0x70 directly */
 	virtual ~CBmpWithNode();
-	/* release 0x3c3390: new; CBmpWithNode::SetNode (guess: the name, name sheet row 200; the override of C2D's new virtual +0x20, zTwoD): m_node = the node; PrepForDisplay, InvalidateDisplay and PrepSkbsForDisplay set the node through it (they stored +0xa0 directly) */
+	/* release 0x3c3390: new; CBmpWithNode::SetNode (name: the user's decision, name sheet row 200; the override of C2D's new virtual +0x20, zTwoD): m_node = the node; PrepForDisplay, InvalidateDisplay and PrepSkbsForDisplay set the node through it (they stored +0xa0 directly) */
 	virtual void SetNode(zdb::CNode* node) { m_node = node; }
 };
 }

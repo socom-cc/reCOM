@@ -99,11 +99,11 @@ void zSysPostInit();
 void zSysMain();
 void zSysReset();
 void zSysSleep(int ticks); /* zSysSleep__Fi (zsys_init.cpp 0x2f4980) */
-void zSysSetTimerRate(); /* release 0x30be90 (zsys_init.cpp); guess: the name (new-function-names-2.md row 392) */
-void zSysShutdown(); /* release 0x30c310 (zsys_init.cpp); guess: the name (row 393) */
+void zSysSetTimerRate(); /* release 0x30be90 (zsys_init.cpp); name: the user's decision (new-function-names-2.md row 392) */
+void zSysShutdown(); /* release 0x30c310 (zsys_init.cpp); name: the user's decision (row 393) */
 
 void zSysFifoKick(unsigned __int128* packet, u32 qwc); /* zSysFifoKick__FP1Ui */
-void zSysFifoSetMenuMode(bool on); /* release 0x30d120 (zsys_spr.cpp); guess: the name (row 394) */
+void zSysFifoSetMenuMode(bool on); /* release 0x30d120 (zsys_spr.cpp); name: the user's decision (row 394) */
 void zSysFifoEnd();
 void zSysFifoInit();
 void zSysFifoEnable(u32 mode);

@@ -197,8 +197,8 @@ public:
 
 		void* ReleaseDataBuffer();
 
-		/* 0x1d9780 (release), new: append size bytes to the write buffer; returns size. guess: the
-		 * name (name sheet row 220) */
+		/* 0x1d9780 (release), new: append size bytes to the write buffer; returns size. name: the
+		 * user's decision (name sheet row 220) */
 		s32 BufferWrite(const void* buf, s32 size);
 
 		CKeyRing m_keys; /* +0x04: the open-key stack, innermost last (release: the vector's back(); the prototype's list kept it at the front) */

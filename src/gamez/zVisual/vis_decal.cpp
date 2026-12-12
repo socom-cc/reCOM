@@ -76,8 +76,8 @@ CMeshDecalPool CMeshDecal::m_permPool; /* 0x511c00 */
 
 /* The release's decal builder (vis_decal.cpp, no symbols): an 11856-byte object (operator new
  * in CreateDecalBuilder 0x32ba40 (release)) that CMesh::ApplyDecal fills with the corners
- * of the triangles it takes and CMeshDecal::AddDecal turns into a VIF chain. guess: the type
- * and member names (the name sheets give none) */
+ * of the triangles it takes and CMeshDecal::AddDecal turns into a VIF chain. The group's type name: the
+ * user's decision (name sheet -2 rows 412, 415); guess: the builder's type name and the member names */
 struct DecalBuilderGroup /* 40 bytes: __construct_array 296 x 40 (0x32ba7c (release)) */
 {
 	DecalBuilderGroup();
@@ -194,7 +194,7 @@ void CDecalPool::RecycleTick()
 	}
 }
 
-/* release 0x32bf00: new; guess: CDecalPool::RemoveAll (name sheet -2 row 416, `ok` empty) */
+/* release 0x32bf00: new; CDecalPool::RemoveAll (name: the user's decision, name sheet -2 row 416) */
 void zdb::CDecalPool::RemoveAll()
 {
 	/* CWorld::RemoveDecals 0x230cc0 (release), on CDecal::m_tempPool and m_permPool: first
@@ -226,7 +226,7 @@ void zdb::CDecal::PutPermDecal(zdb::CDecal *decal)
 	m_permPool.m_array->PutBack(decal);
 }
 
-/* release 0x32bab0: new; guess: the group's constructor (name sheet -2 row 415, `ok` empty; the type has no name) */
+/* release 0x32bab0: new; the group's constructor (name: the user's decision, name sheet -2 row 415) */
 DecalBuilderGroup::DecalBuilderGroup()
 {
 	m_uv.x = CPnt3D::zero.x;
@@ -236,7 +236,7 @@ DecalBuilderGroup::DecalBuilderGroup()
 	m_slot = -1;
 }
 
-/* release 0x32ba40: new; guess: CreateDecalBuilder (name sheet -2 row 414, `ok` empty) */
+/* release 0x32ba40: new; CreateDecalBuilder (name: the user's decision, name sheet -2 row 414) */
 void zdb::CreateDecalBuilder()
 {
 	DecalBuilder* builder = new DecalBuilder;
@@ -250,20 +250,20 @@ void zdb::CreateDecalBuilder()
 	decal_builder = builder;
 }
 
-/* release 0x32ba20: new; guess: ResetDecalBuilder (name sheet -2 row 413, `ok` empty) */
+/* release 0x32ba20: new; ResetDecalBuilder (name: the user's decision, name sheet -2 row 413) */
 void zdb::ResetDecalBuilder()
 {
 	decal_builder->m_group_count = 0;
 	decal_builder->m_indices.clear(); /* the size word set to 0 */
 }
 
-/* release 0x32b990: new; guess: the group's destructor (name sheet -2 row 412, `ok` empty) */
+/* release 0x32b990: new; the group's destructor (name: the user's decision, name sheet -2 row 412) */
 DecalBuilderGroup::~DecalBuilderGroup()
 {
 	m_matrix_ids.clear(); /* its size word set to 0 before the two vectors go */
 }
 
-/* release 0x32b910: new; guess: DestroyDecalBuilder (name sheet -2 row 411, `ok` empty) */
+/* release 0x32b910: new; DestroyDecalBuilder (name: the user's decision, name sheet -2 row 411) */
 void zdb::DestroyDecalBuilder()
 {
 	decal_builder->m_group_count = 0;
@@ -272,7 +272,7 @@ void zdb::DestroyDecalBuilder()
 	decal_builder = NULL;
 }
 
-/* release 0x32b8c0: new; guess: DecalBuilderPushIndex (name sheet -2 row 410, `ok` empty) */
+/* release 0x32b8c0: new; DecalBuilderPushIndex (name: the user's decision, name sheet -2 row 410) */
 void zdb::DecalBuilderPushIndex(unsigned int slot)
 {
 	decal_builder->m_indices.push_back(slot);
@@ -287,7 +287,7 @@ void zdb::CMeshDecalPool::Init(unsigned int base, unsigned int overflow)
 	m_array = new RTArray<CMeshDecal>(base + overflow, true, true);
 }
 
-/* release 0x32b7d0: new; guess: CMeshDecalPool::Get (name sheet -2 row 409, `ok` empty) */
+/* release 0x32b7d0: new; CMeshDecalPool::Get (name: the user's decision, name sheet -2 row 409) */
 zdb::CMeshDecal * zdb::CMeshDecalPool::Get(bool recycle)
 {
 	/* the masked bytes of CDecalPool::Get on the CMeshDecal array */
@@ -458,7 +458,7 @@ void zdb::CMeshDecal::FreeMem()
 	m_qwc = 0;
 }
 
-/* release 0x32b4c0: new; guess: DecalBuilderAddGroup (name sheet -2 row 408, `ok` empty) */
+/* release 0x32b4c0: new; DecalBuilderAddGroup (name: the user's decision, name sheet -2 row 408) */
 void zdb::DecalBuilderAddGroup(s16 *record, unsigned int matrix_id, CPnt3D *uv, u16 vertex, s16 slot, zdb::CVisData *data)
 {
 	/* a new group for a vertex of a taken triangle: its uv, number and slot, its record and
@@ -498,7 +498,7 @@ void zdb::DecalBuilderAddGroup(s16 *record, unsigned int matrix_id, CPnt3D *uv, 
 	}
 }
 
-/* release 0x32aad0: new; guess: CMeshDecal::AddDecal (name sheet -2 row 407, `ok` empty) */
+/* release 0x32aad0: new; CMeshDecal::AddDecal (name: the user's decision, name sheet -2 row 407) */
 void zdb::CMeshDecal::AddDecal(float life, unsigned int tris, zdb::CTexHandle *handle, zdb::CMesh *mesh, std::vector<CMatrix*> *matrices)
 {
 	/* the decal's block from the builder: one VIF batch for each batch of the run that holds

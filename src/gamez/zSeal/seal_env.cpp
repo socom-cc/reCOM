@@ -9154,7 +9154,7 @@ bool CZSealBody::CanClimbWall()
 	return CanTraverse((CDIType)3) || CanTraverse((CDIType)4) || CanTraverse((CDIType)1) || CanTraverse((CDIType)5);
 }
 
-/* release 0x297df0: new; guess: the name (sheet 1 row 227); seal_env.cpp's: MW emits the unit's functions in reverse source order and these three lie directly below CanClimbWall (0x297f00 (release)), above seal_dyn.cpp's trailing templates (0x297ca0 (release)); callers CZKit::HandleFireWeapon (0x2b7adc (release)) and CSealCtrl::PreTick (0x291d98 (release)) */
+/* release 0x297df0: new; name: the user's decision (sheet 1 row 227); seal_env.cpp's: MW emits the unit's functions in reverse source order and these three lie directly below CanClimbWall (0x297f00 (release)), above seal_dyn.cpp's trailing templates (0x297ca0 (release)); callers CZKit::HandleFireWeapon (0x2b7adc (release)) and CSealCtrl::PreTick (0x291d98 (release)) */
 bool CZSealBody::IsReadyToFire()
 {
 	/* alive, no grenade throw or toss on top of the blends (the release tests CrouchThrowGrenade
@@ -9180,7 +9180,7 @@ bool CZSealBody::IsReadyToFire()
 	return m_state != 6;
 }
 
-/* release 0x297d50: new; guess: the name (sheet 1 row 226); written ahead by zSeal part A (the destructor, OnDeath and PreTick call it); seal_env.cpp's (see IsReadyToFire) */
+/* release 0x297d50: new; name: the user's decision (sheet 1 row 226); written ahead by zSeal part A (the destructor, OnDeath and PreTick call it); seal_env.cpp's (see IsReadyToFire) */
 void CZSealBody::ReleaseLadder()
 {
 	/* with a ladder held (m_ladder_id not 65535) the ladder's user count drops by one and the

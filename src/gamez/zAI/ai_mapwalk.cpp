@@ -59,7 +59,7 @@ struct MAP_TILE_STRUCT
 	u8 m_changed; /* +0x8 */
 };
 
-/* release 0x1a9a80: new; guess: ai::_interp<CPnt3D> (name sheet row 22; the CPnt3D instance of
+/* release 0x1a9a80: new; ai::_interp<CPnt3D> (name: the user's decision, name sheet row 22; the CPnt3D instance of
  * ai::_interp, whose float instance 0x26c870 the release dropped): a * (1 - t) + b * t (Scale,
  * Scale, Add), written to out and returned; caller the new 0x1a53f0 (release) (CAiMaps::WalkLine, below) */
 template <> CPnt3D &ai::_interp<CPnt3D>(const CPnt3D &a, const CPnt3D &b, float t, CPnt3D &out)
@@ -260,7 +260,7 @@ float CAiMap::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, 
 	return v;
 }
 
-/* release 0x1a8e90: new; guess: name sheet row 21; its saturate limits 0x48c810 (in @823's row 0x48c80c) and 0x48c814 (new) (release)
+/* release 0x1a8e90: new; name: the user's decision (name sheet row 21); its saturate limits 0x48c810 (in @823's row 0x48c80c) and 0x48c814 (new) (release)
  * CAiMap::ComputeLineVisibility(const CAiMapLoc &, const CPnt3D *, bool): as the CAiMapLoc
  * overload above, the line walked to a point (WalkLine 0x1a7510 (release)); called twice by
  * CAiMaps::ComputeLineVisibility's cross-map part */
@@ -863,7 +863,7 @@ static bool maps_walk_cell(CAiMaps *maps, MAP_LINEWALK_STRUCT &walk, const CAiMa
 	return walk.m_cell != NULL ? callback(walk, data) : false;
 }
 
-/* release 0x1a53f0: new; guess: CAiMaps::WalkLine (name sheet row 219) */
+/* release 0x1a53f0: new; CAiMaps::WalkLine (name: the user's decision, name sheet row 219) */
 bool CAiMaps::WalkLine(const CPnt3D *from, const CPnt3D *to, bool (*callback)(const MAP_LINEWALK_STRUCT &, void *), void *data)
 {
 	/* 0x1a53f0 (release): the line between two points across the maps of the set (each point's

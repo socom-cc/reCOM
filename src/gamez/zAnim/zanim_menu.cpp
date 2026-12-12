@@ -419,7 +419,7 @@ static unsigned char MultiplayerMsgStrings[28];
  * element type) brings its template instances into this unit; compiler-made, no source of their
  * own: */
 /* release 0x1d9740: new; __vector_deleter<EQUIP_ITEM>'s element-destroy loop (trivial, then size 0), compiler-made (name: the user's decision, new-function-names-2.md row 285) */
-/* release 0x1d9620: new; __vector_deleter<EQUIP_ITEM>'s destructor (destroy, free the buffer, delete when asked), compiler-made, called by OnDoAllSelCharsHaveWeapon (guess: the type, new-function-names.md row 30) */
+/* release 0x1d9620: new; __vector_deleter<EQUIP_ITEM>'s destructor (destroy, free the buffer, delete when asked), compiler-made, called by OnDoAllSelCharsHaveWeapon (type: the user's decision, new-function-names.md row 30) */
 /* release 0x1d95b0: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>::swap, compiler-made (byte copy of 0x1d91c0 (release); type: the user's decision, sheet 2 row 284) */
 /* release 0x1d91e0: new; __vector_imp<EQUIP_ITEM>::insert(pos, n, value) (MSL vector, "vector::insert length error"), compiler-made, OnDoAllSelCharsHaveWeapon's push (type: the user's decision, sheet 2 row 283) */
 
@@ -532,7 +532,7 @@ unsigned char ExecuteChooseEquipment(C2DAnimCmdHdr *cmd, float *)
 }
 }
 
-/* release 0x1d82d0: new; guess: the name OnChooseDefaultEquipmentOnly (new-function-names-2.md row 282) */
+/* release 0x1d82d0: new; name OnChooseDefaultEquipmentOnly: the user's decision (new-function-names-2.md row 282) */
 namespace {
 unsigned char OnChooseDefaultEquipmentOnly(C2DAnimCmdHdr *, float *)
 {
@@ -569,7 +569,7 @@ unsigned char OnChooseDefaultEquipmentOnly(C2DAnimCmdHdr *, float *)
 }
 }
 
-/* release 0x1d82b0: new; guess: the name OnCleanupMissionMemory (new-function-names.md row 29) */
+/* release 0x1d82b0: new; name OnCleanupMissionMemory: the user's decision (new-function-names.md row 29) */
 namespace {
 unsigned char OnCleanupMissionMemory(C2DAnimCmdHdr *, float *)
 {
@@ -638,7 +638,7 @@ struct CWeaponListReader
 	void Next();
 };
 
-/* release 0x1d80b0: new; guess: the name Next (new-function-names-2.md row 280; the class is not named anywhere) */
+/* release 0x1d80b0: new; name Next: the user's decision (new-function-names-2.md row 280; the class is not named anywhere) */
 void CWeaponListReader::Next()
 {
 	/* 0x1d80b0 (release): past the spaces and commas, then the word is the characters up to
@@ -653,7 +653,7 @@ void CWeaponListReader::Next()
 }
 }
 
-/* release 0x1d7db0: new; guess: the name OnDoAllSelCharsHaveWeapon (new-function-names-2.md row 279) */
+/* release 0x1d7db0: new; name OnDoAllSelCharsHaveWeapon: the user's decision (new-function-names-2.md row 279) */
 namespace {
 unsigned char OnDoAllSelCharsHaveWeapon(C2DAnimCmdHdr *cmd, float *)
 {
@@ -744,7 +744,7 @@ unsigned char OnIsMissionSuccessful(C2DAnimCmdHdr *, float *)
 }
 }
 
-/* release 0x1d7a30: new; guess: the name GetMissionNumber (new-function-names.md row 28); its strings 0x464110, 0x464118, 0x464120, 0x464128, 0x464130, 0x464138, 0x464140, 0x464148, 0x464150, 0x464158, 0x464160, 0x464168, 0x464170, 0x464178, 0x464180, 0x464188, 0x464190, 0x464198, 0x4641a0, 0x4641a8, 0x4641b0, 0x4641b8, 0x4641c0, 0x4641c8, 0x4641d0 (release) */
+/* release 0x1d7a30: new; name GetMissionNumber: the user's decision (new-function-names.md row 28); its strings 0x464110, 0x464118, 0x464120, 0x464128, 0x464130, 0x464138, 0x464140, 0x464148, 0x464150, 0x464158, 0x464160, 0x464168, 0x464170, 0x464178, 0x464180, 0x464188, 0x464190, 0x464198, 0x4641a0, 0x4641a8, 0x4641b0, 0x4641b8, 0x4641c0, 0x4641c8, 0x4641d0 (release) */
 namespace {
 const char* GetMissionNumber(const char *description)
 {
@@ -931,7 +931,7 @@ unsigned char OnSetTtySpeedFactor(C2DAnimCmdHdr *cmd, float *)
 }
 }
 
-/* release 0x1d7490: new; guess: the name OnUpdateMpFinalStatsUiVars (new-function-names.md row 27) */
+/* release 0x1d7490: new; name OnUpdateMpFinalStatsUiVars: the user's decision (new-function-names.md row 27) */
 namespace {
 unsigned char OnUpdateMpFinalStatsUiVars(C2DAnimCmdHdr *, float *)
 {
@@ -2174,7 +2174,7 @@ unsigned char UIMC_Uninit(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
-/* release 0x1d36b0: new; guess: the name UIMC_Changed (new-function-names-2.md row 277) */
+/* release 0x1d36b0: new; name UIMC_Changed: the user's decision (new-function-names-2.md row 277) */
 unsigned char UIMC_Changed(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d36b0 (release), "MC_Changed": a tail jump to CMemCard::CheckCard(true), the card
@@ -2308,7 +2308,7 @@ unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
 	return was;
 }
 
-/* release 0x1d32d0: new; guess: the name UIPlayMPEGNoFade (new-function-names-2.md row 276); its alternating flag 0x48d444 and that flag's guard 0x48d448 (release) */
+/* release 0x1d32d0: new; name UIPlayMPEGNoFade: the user's decision (new-function-names-2.md row 276); its alternating flag 0x48d444 and that flag's guard 0x48d448 (release) */
 unsigned char UIPlayMPEGNoFade(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d32d0 (release), "PlayMPEGNoFade": UIPlayMPEG with SetMovie(name, false) (0x1d3328
@@ -2429,7 +2429,7 @@ unsigned char UIVagStreaming(C2DAnimCmdHdr *cmd, float *)
 	return true;
 }
 
-/* release 0x1d2e00: new; guess: the name UIAutoAim (new-function-names-2.md row 275) */
+/* release 0x1d2e00: new; name UIAutoAim: the user's decision (new-function-names-2.md row 275) */
 unsigned char UIAutoAim(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2e00 (release), "AutoAim": ON / OFF (INPUT_STRING: the anim's first argument) turn
@@ -2445,7 +2445,7 @@ unsigned char UIAutoAim(C2DAnimCmdHdr *cmd, float *)
 	return true;
 }
 
-/* release 0x1d2d20: new; guess: the name UIBackgroundMPEG (new-function-names-2.md row 274) */
+/* release 0x1d2d20: new; name UIBackgroundMPEG: the user's decision (new-function-names-2.md row 274) */
 unsigned char UIBackgroundMPEG(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2d20 (release), "BackgroundMPEG": ON restarts the menu's background movie (the same
@@ -2508,7 +2508,7 @@ unsigned char UISendClanMessage(C2DAnimCmdHdr *, float *)
 	return theLobby.SendClanMessage(message.c_str());
 }
 
-/* release 0x1d2ae0: new; guess: the name UIGetUsagePolicy (new-function-names-2.md row 273) */
+/* release 0x1d2ae0: new; name UIGetUsagePolicy: the user's decision (new-function-names-2.md row 273) */
 unsigned char UIGetUsagePolicy(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2ae0 (release), "GetUsagePolicy": the lobby asks Medius for the usage policy.
@@ -2517,7 +2517,7 @@ unsigned char UIGetUsagePolicy(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
-/* release 0x1d2ab0: new; guess: the name UIGetClanMessages (new-function-names-2.md row 272) */
+/* release 0x1d2ab0: new; name UIGetClanMessages: the user's decision (new-function-names-2.md row 272) */
 unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2ab0 (release), "GetClanMessages": the lobby asks for the clan's messages, showing
@@ -2677,7 +2677,7 @@ unsigned char UIGetLadderInfo(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
-/* release 0x1d2450: new; guess: the name UIPruneUIVarSpaces (new-function-names-2.md row 271) */
+/* release 0x1d2450: new; name UIPruneUIVarSpaces: the user's decision (new-function-names-2.md row 271) */
 unsigned char UIPruneUIVarSpaces(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2450 (release), "PruneUIVarSpaces": the string UI variable named by the argument
@@ -2744,7 +2744,7 @@ unsigned char UITestUIVar(C2DAnimCmdHdr *cmd, float *)
 	}
 }
 
-/* release 0x1d21d0: new; guess: the name UIClearUIVar (new-function-names-2.md row 270) */
+/* release 0x1d21d0: new; name UIClearUIVar: the user's decision (new-function-names-2.md row 270) */
 unsigned char UIClearUIVar(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d21d0 (release), "ClearUIVar": the UI variable named by the argument (no
@@ -3192,7 +3192,7 @@ unsigned char UIStopAllSounds(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
-/* release 0x1d1840: new; guess: the name UIFadeAllSounds (new-function-names-2.md row 269) */
+/* release 0x1d1840: new; name UIFadeAllSounds: the user's decision (new-function-names-2.md row 269) */
 unsigned char UIFadeAllSounds(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d1840 (release), "FadeAllSounds": every sound instance fades to silence over 1.5 s
@@ -3417,7 +3417,7 @@ unsigned char UISysLoadIRX(C2DAnimCmdHdr *cmd, float *)
 	return true;
 }
 
-/* release 0x1d10f0: new; guess: the name UICheckTeamStatus (new-function-names-2.md row 268) */
+/* release 0x1d10f0: new; name UICheckTeamStatus: the user's decision (new-function-names-2.md row 268) */
 unsigned char UICheckTeamStatus(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d10f0 (release), "CheckTeamStatus": 1, except for a client that is not the session
@@ -3436,7 +3436,7 @@ unsigned char UICheckTeamStatus(C2DAnimCmdHdr *, float *)
 	return false;
 }
 
-/* release 0x1d1050: new; guess: the name UIRefreshGameListInfo (new-function-names-2.md row 267) */
+/* release 0x1d1050: new; name UIRefreshGameListInfo: the user's decision (new-function-names-2.md row 267) */
 unsigned char UIRefreshGameListInfo(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d1050 (release), "RefreshGameListInfo": the lobby requests the game details of the

@@ -229,7 +229,7 @@ void operator delete[](void * p)
 	}
 }
 
-/* release 0x1416d0: new; guess: the name Reboot (new-function-names.md row 17); its argument arrays 0x48c680 / 0x48c688 (release, .sdata: "-m" 0x45ce00, "dlgAfterErrorReboot.rdr" 0x45ce10 (release)), the executables "cdrom0:\SCUS_971.34;1" 0x45cf20 and "host0:./ftsd0.elf" 0x45cf40 (release) */
+/* release 0x1416d0: new; name Reboot: the user's decision (new-function-names.md row 17); its argument arrays 0x48c680 / 0x48c688 (release, .sdata: "-m" 0x45ce00, "dlgAfterErrorReboot.rdr" 0x45ce10 (release)), the executables "cdrom0:\SCUS_971.34;1" 0x45cf20 and "host0:./ftsd0.elf" 0x45cf40 (release) */
 void Reboot()
 {
 	/* 0x1416d0 (release): the IOP side shut down (zSysShutdown), the renderer, the pads, the
@@ -292,7 +292,7 @@ int main(int argc, char** argv)
 	while (true) theGame.CGame::Tick(zVid.frameTime);
 }
 
-/* release 0x140980: new; ~CShutdownState (guess: the name, new-function-names.md row 16), compiler-made here for theGame's member (CShutdownState's table 0x48c5d0 (release)); the class is not written: its Init / Tick / UnInit and constructor (0x432760..0x432888 (release)) are st_shutdown.cpp's (Apps/FTS/state) */
+/* release 0x140980: new; ~CShutdownState (name: the user's decision, new-function-names.md row 16), compiler-made here for theGame's member (CShutdownState's table 0x48c5d0 (release)); the class is not written: its Init / Tick / UnInit and constructor (0x432760..0x432888 (release)) are st_shutdown.cpp's (Apps/FTS/state) */
 /* release 0x140760: new; ~CRebootState (name: the user's decision (sheet 2 row 598), row 15), the same for CRebootState (table 0x48c600 (release); its functions 0x43d460..0x43d578 (release), st_reboot.cpp's) */
 
 /* @socom-skeleton body StartEngine__8COurGameFv */

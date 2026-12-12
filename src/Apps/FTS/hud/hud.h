@@ -411,7 +411,7 @@ public:
 	void UpdateExplosives();
 	CZMPBombMapItem * FindMPBombItem();
 	/* @socom-skeleton end 11CZNewHudMap */
-	void ZoomToCurrentObjective(); /* new in the release: 0x3e5c60 (release). guess: the name (name sheet row 6) */
+	void ZoomToCurrentObjective(); /* new in the release: 0x3e5c60 (release). name: the user's decision (name sheet row 6) */
 	/* WorldToDraw__11CZNewHudMapCFRC6CPnt3D 0x3c8b10 (inline, emitted in hud_linemap.cpp's
 	 * unit): a world point through the map matrix, y scaled about the centre (CalcDrawPos) */
 	CPnt3D WorldToDraw(const CPnt3D &world) const
@@ -1133,19 +1133,19 @@ public:
 	void DoRangeText(CZSealBody *, MENU_STATE);
 	static CPnt4D m_hud_textcolor;
 	/* @socom-skeleton end 4CHUD */
-	void UpdateClockText(); /* new in the release: 0x3d6e70 (release), hud_main.cpp. guess: the name (name sheet row 233) */
-	void UpdateZoomText(); /* new in the release: 0x3d79c0 (release), hud_main.cpp. guess: the name (name sheet row 5) */
+	void UpdateClockText(); /* new in the release: 0x3d6e70 (release), hud_main.cpp. name: the user's decision (name sheet row 233) */
+	void UpdateZoomText(); /* new in the release: 0x3d79c0 (release), hud_main.cpp. name: the user's decision (name sheet row 5) */
 };
 
 /* new in the release (hud_main.cpp): the "HelpWindowsEnabled" valve that the pause menu toggles
-   and the help popups test (0x3dcf50, 0x3dcfc0 (release)). guess: the names (name sheet 2 rows
+   and the help popups test (0x3dcf50, 0x3dcfc0 (release)). The names: the user's decision (name sheet 2 rows
    242, 243) */
 void hudToggleHelpWindows();
 bool hudHelpWindowsEnabled();
 
 /* new in the release (hud_scorepopup.cpp): the help popups (0x4206b0, 0x420b30, 0x420c20,
-   0x4211b0, 0x421290, 0x4213c0, 0x421550, 0x421620 (release)). guess: the names (name sheet
-   row 8, sheet 2 rows 247 to 253) */
+   0x4211b0, 0x421290, 0x4213c0, 0x421550, 0x421620 (release)). The names: the user's decision
+   (name sheet row 8, sheet 2 rows 247 to 253) */
 struct HelpPopupDef;
 bool hudOpenHelpPopup(HelpPopupDef *def);
 

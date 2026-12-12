@@ -14,18 +14,18 @@
 #include <libpad.h> /* scePadEnd */
 #include <sifcmd.h> /* sceSifExitCmd */
 
-/* release 0x432760: new; guess: CShutdownState::UnInit (new-function-names.md row 235): empty */
+/* release 0x432760: new; CShutdownState::UnInit (name: the user's decision, new-function-names.md row 235): empty */
 void CShutdownState::UnInit()
 {
 }
 
-/* release 0x432770: new; guess: CShutdownState::Tick (row 236): nothing, returns false */
+/* release 0x432770: new; CShutdownState::Tick (name: the user's decision, row 236): nothing, returns false */
 bool CShutdownState::Tick(f32)
 {
 	return false;
 }
 
-/* release 0x432780: new; guess: CShutdownState::Init (row 237); the argument array 0x455ce0, the executables 0x4801a0 / 0x4801c0 (release); the host array 0x455cd0 (release) */
+/* release 0x432780: new; CShutdownState::Init (name: the user's decision, row 237); the argument array 0x455ce0, the executables 0x4801a0 / 0x4801c0 (release); the host array 0x455cd0 (release) */
 bool CShutdownState::Init()
 {
 	/* 0x432780 (release): the same teardown as Reboot (main.cpp): the IOP side (zSysShutdown),

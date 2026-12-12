@@ -955,7 +955,7 @@ static CZPersonaState::TypePersonaState* PersonaOf(int index)
 	return (CZPersonaState::TypePersonaState*)object->m_data;
 }
 
-/* release 0x20b2c0: new; guess: the name (sheet 2 row 308) */
+/* release 0x20b2c0: new; name: the user's decision (sheet 2 row 308) */
 void CZPersonaState::SetVotedAgainst(int client, bool vote)
 {
 	/* 0x20b2c0 (release; VoterPacketHandler): the persona of that client records whether it
@@ -972,7 +972,7 @@ void CZPersonaState::SetVotedAgainst(int client, bool vote)
 	}
 }
 
-/* release 0x20b200: new; guess: the name (sheet 2 row 307) */
+/* release 0x20b200: new; name: the user's decision (sheet 2 row 307) */
 void CZPersonaState::SetVote(int client, bool vote)
 {
 	/* 0x20b200 (release; SendVoteMessage): the local player's vote against that client's
@@ -989,7 +989,7 @@ void CZPersonaState::SetVote(int client, bool vote)
 	}
 }
 
-/* release 0x20b140: new; guess: the name (sheet 2 row 306) */
+/* release 0x20b140: new; name: the user's decision (sheet 2 row 306) */
 unsigned char CZPersonaState::GetVote(int client)
 {
 	/* 0x20b140 (release; OrdersMenu::ScrollForward and RefreshContext, Apps/FTS/game): the
@@ -1005,7 +1005,7 @@ unsigned char CZPersonaState::GetVote(int client)
 	return 0;
 }
 
-/* release 0x20b090: new; guess: the name (sheet 2 row 305) */
+/* release 0x20b090: new; name: the user's decision (sheet 2 row 305) */
 int CZPersonaState::NumVotesAgainst()
 {
 	/* 0x20b090 (release; VoterPacketHandler, IsVotedOut): the players voting against the
@@ -1023,7 +1023,7 @@ int CZPersonaState::NumVotesAgainst()
 	return count;
 }
 
-/* release 0x20ae80: new; guess: the name (sheet 2 row 304) */
+/* release 0x20ae80: new; name: the user's decision (sheet 2 row 304) */
 bool CZPersonaState::IsVotedOut()
 {
 	/* 0x20ae80 (release; VoterPacketHandler, UIHaveBeenBannedFromGame): more than half of the
@@ -1053,7 +1053,7 @@ bool CZPersonaState::IsVotedOut()
 	return !((f32)NumVotesAgainst() <= (f32)count / 2.0f);
 }
 
-/* release 0x20adc0: new; guess: the name (sheet 2 row 303) */
+/* release 0x20adc0: new; name: the user's decision (sheet 2 row 303) */
 void CZPersonaState::PermitAllVoice()
 {
 	/* 0x20adc0 (release; zDoClientLeavesCallback, the new session master): every persona

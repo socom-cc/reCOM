@@ -5014,7 +5014,7 @@ void CZSealBody::TickHeartbeat()
 	}
 }
 
-/* release 0x2517a0: new; guess: the name (sheet 2 row 223); the strings "ABLE" 0x468ca0 and "BRAVO" 0x468ca8 (release, new) */
+/* release 0x2517a0: new; name: the user's decision (sheet 2 row 223); the strings "ABLE" 0x468ca0 and "BRAVO" 0x468ca8 (release, new) */
 CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 {
 	/* the seal's compass anchor of the given type, made once (NULL when it has one): type 4

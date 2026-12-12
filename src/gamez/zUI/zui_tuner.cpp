@@ -145,8 +145,8 @@ class CStickInertiaTuner : public SystemTuner
 public:
 	explicit CStickInertiaTuner(s32 stick) : m_stick(stick) {}
 	s32 m_stick; /* +0x8, as the other stick tuners' */
-	/* release 0x3c1050: new; the destructor of CStickInertiaTuner (guess: the name, name sheet row 202; the class from the release's RTTI): it detaches (~UIVarMixin); the port's implicit one */
-	/* release 0x3c0b30: new; CStickInertiaTuner::UpdateUIVar (guess: the name, name sheet row 201; slot +0xc): 1 - the value to pad 0's inertia of the tuner's stick (pad +0x1c4 + 40 x stick), where the prototype's acceleration tuner called CPad::SetAcceleration */
+	/* release 0x3c1050: new; the destructor of CStickInertiaTuner (name: the user's decision, name sheet row 202; the class from the release's RTTI): it detaches (~UIVarMixin); the port's implicit one */
+	/* release 0x3c0b30: new; CStickInertiaTuner::UpdateUIVar (name: the user's decision, name sheet row 201; slot +0xc): 1 - the value to pad 0's inertia of the tuner's stick (pad +0x1c4 + 40 x stick), where the prototype's acceleration tuner called CPad::SetAcceleration */
 	virtual void UpdateUIVar(CUIVariable *var)
 	{
 		f32 value;
@@ -296,7 +296,7 @@ void UninitSystemTuners()
 	theIOPManager.UnRegisterRebootCallback(_iTunerRebootCallback); /* 0x3c0f3c (release) */
 }
 
-/* release 0x3c08d0: new; UpdateSystemTuners (guess: the name, name sheet 2 row 400): every tuner that is set applies its variable again (UpdateUIVar, slot +0xc), in the globals' order; caller UIStoreOptions (zAnim) */
+/* release 0x3c08d0: new; UpdateSystemTuners (name: the user's decision, name sheet 2 row 400): every tuner that is set applies its variable again (UpdateUIVar, slot +0xc), in the globals' order; caller UIStoreOptions (zAnim) */
 void UpdateSystemTuners()
 {
 	SystemTuner* tuners[] =

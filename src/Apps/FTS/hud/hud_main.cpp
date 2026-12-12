@@ -156,13 +156,13 @@ s32 hudInit()
 	return result; /* ELF: v0 is the valve when it returns; the one caller (CMission::Init) ignores it */
 }
 
-/* release 0x3dcfc0: new; guess: the name (name sheet 2 row 243); true while the "HelpWindowsEnabled" valve is on or missing */
+/* release 0x3dcfc0: new; name: the user's decision (name sheet 2 row 243); true while the "HelpWindowsEnabled" valve is on or missing */
 bool hudHelpWindowsEnabled()
 {
 	return g_pHelpWindowsValve == NULL || g_pHelpWindowsValve->m_value != 0;
 }
 
-/* release 0x3dcf50: new; guess: the name (name sheet 2 row 242); flips the "HelpWindowsEnabled" valve (CValve::Set inline: its callbacks run on a change); caller CZPauseTest::HandleSelectionInput (part B) */
+/* release 0x3dcf50: new; name: the user's decision (name sheet 2 row 242); flips the "HelpWindowsEnabled" valve (CValve::Set inline: its callbacks run on a change); caller CZPauseTest::HandleSelectionInput (part B) */
 void hudToggleHelpWindows()
 {
 	if (g_pHelpWindowsValve == NULL)
@@ -1267,7 +1267,7 @@ void CHUD::Add2D(C2D *element, int phase, bool append)
 		m_phase[phase].push_front(element);
 }
 
-/* release 0x3d79c0: new; guess: the name (name sheet row 5); the zoom read from the viewer's zoom state (binoculars 9, a weapon zoom CZKit::GetCurZoom, else 0; the jump table 0x47b6a0 (release)); "ZOOM: %2.1fx" (0x47b690 (release)) at 20,420 into its own buffer (0x44c330 (release), "uninit" before the first print); was inline in ZoomIn / ZoomOut ("ZOOM: %0.1fX" at 512,430) */
+/* release 0x3d79c0: new; name: the user's decision (name sheet row 5); the zoom read from the viewer's zoom state (binoculars 9, a weapon zoom CZKit::GetCurZoom, else 0; the jump table 0x47b6a0 (release)); "ZOOM: %2.1fx" (0x47b690 (release)) at 20,420 into its own buffer (0x44c330 (release), "uninit" before the first print); was inline in ZoomIn / ZoomOut ("ZOOM: %0.1fX" at 512,430) */
 void CHUD::UpdateZoomText()
 {
 	/* release 0x44c330: new; a 32-byte initialised .data buffer of this unit */
@@ -1499,7 +1499,7 @@ void CHUD::DoRangeText(CZSealBody *seal, MENU_STATE menustate)
 		m_rangetext.Off();
 }
 
-/* release 0x3d6e70: new; guess: the name (name sheet row 233); the mission clock, from CHUD::Tick: "%02d:%02d" (@3084) into tempstr$3048 (0x578100 (release)) when the second changes (its guarded static 0x48e908, guard 0x48e90c (release)), then the clock and its background shown, hidden for a dead viewer in single player; a negative time empties the clock and hides the background in single player */
+/* release 0x3d6e70: new; name: the user's decision (name sheet row 233); the mission clock, from CHUD::Tick: "%02d:%02d" (@3084) into tempstr$3048 (0x578100 (release)) when the second changes (its guarded static 0x48e908, guard 0x48e90c (release)), then the clock and its background shown, hidden for a dead viewer in single player; a negative time empties the clock and hides the background in single player */
 void CHUD::UpdateClockText()
 {
 	static char tempstr[120]; /* tempstr$3048 (0x578100 (release); the prototype's CHUD::Tick static) */

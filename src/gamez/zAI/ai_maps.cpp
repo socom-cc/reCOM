@@ -569,7 +569,7 @@ bool CAiMap::GetInterpolationCells(const CAiMapLoc &loc, const CPnt3D *pos, IPNT
 	return true;
 }
 
-/* release 0x19b0c0: new; guess: CAiMaps::GetAltitude(const CAiMapLoc &, float *) (name sheet 2
+/* release 0x19b0c0: new; CAiMaps::GetAltitude(const CAiMapLoc &, float *) (name: the user's decision, name sheet 2
  * row 262): the cell's quantized altitude through out, true; false for an unknown map or no
  * cell (out untouched); caller CAiSPathRecover::Tick (zSeal) */
 bool CAiMaps::GetAltitude(const CAiMapLoc &loc, float *out)

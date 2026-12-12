@@ -1876,7 +1876,7 @@ void cbGameSecurityCheck(int, int, int, MediusGetWorldSecurityLevelResponse *res
 	}
 }
 
-/* release 0x34a7b0: new; guess: the name (the second name sheet's row 326) */
+/* release 0x34a7b0: new; name: the user's decision (the second name sheet's row 326) */
 void RequestGameInfo(CUIListBox *list, RoomGame *game, int seconds)
 {
 	/* a game of the server (with a world) whose info is older than `seconds` of the game clock and
@@ -1941,7 +1941,7 @@ void cbGameList(int, int, int, MediusGameListResponse *response)
 		UpdateGameListDisplay();
 }
 
-/* release 0x34a3b0: new; guess: the name (the second name sheet's row 325) */
+/* release 0x34a3b0: new; name: the user's decision (the second name sheet's row 325) */
 bool BriefingRoom::delstale(RoomGame *game)
 {
 	/* GetGameList's second remove_if: a persistent game stays and loses its world; a transient
@@ -2243,7 +2243,7 @@ void cbGetPolicyRequest(int, int, int, MediusGetPolicyResponse *response)
 		theUIVarManager.Add("UsagePolicy", NULL, UIVL_TEMPORARY)->Set(&editor);
 }
 
-/* release 0x349040: new; guess: the name (the second name sheet's row 324); its strings "Retrieving Usage Policy....." 0x472190, "TempUsagePolicy" 0x4721b0 (release) */
+/* release 0x349040: new; name: the user's decision (the second name sheet's row 324); its strings "Retrieving Usage Policy....." 0x472190, "TempUsagePolicy" 0x4721b0 (release) */
 void CZOnlineLobby::GetUsagePolicy()
 {
 	/* while open: UsagePolicy says "Retrieving Usage Policy.....", TempUsagePolicy is emptied (" ")
@@ -3365,7 +3365,7 @@ void cbGetMyClanMessages(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medi
 		theLobby.CheckClanInvitations();
 }
 
-/* release 0x345b10: new; guess: the name (the second name sheet's row 323) */
+/* release 0x345b10: new; name: the user's decision (the second name sheet's row 323) */
 void CZOnlineLobby::GetClanMessages(bool show)
 {
 	/* the clan's messages asked for (from 1, 999), the board first saying so when wanted */
@@ -5550,7 +5550,7 @@ void CZOnlineLobby::SendEndGameReport()
 	MediusSendEndGameReport(&report);
 }
 
-/* release 0x33d270: new; guess: the name (the second name sheet's row 321) */
+/* release 0x33d270: new; name: the user's decision (the second name sheet's row 321) */
 int CZOnlineLobby::GetMediusWorldID()
 {
 	/* the game world's id (the CZNetVoice functions hand it to PTTServer_Start) */

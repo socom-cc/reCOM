@@ -977,7 +977,7 @@ void CAiPath::PrintPath() const
 #endif
 }
 
-/* release 0x193150: new; guess: CAiPath::FindPoint (name sheet row 24): whether a point lies on
+/* release 0x193150: new; CAiPath::FindPoint (name: the user's decision, name sheet row 24): whether a point lies on
  * the location's cell (x and y; the map id is not compared) and, when asked, its index from the
  * front; caller CAiSBreach::Tick (zSeal) */
 bool CAiPath::FindPoint(const CAiMapLoc &loc, unsigned int *index) const
@@ -1040,7 +1040,7 @@ struct AVOID_WALK
 	f32 m_max_dist;     /* +0x0c */
 };
 
-/* release 0x192f70: new; guess: _avoid_walk_cb (name sheet 2 row 264): the line walk callback
+/* release 0x192f70: new; _avoid_walk_cb (name: the user's decision, name sheet 2 row 264): the line walk callback
  * of AddAvoidPoints: the walk's own start cell goes on; a cell both lines can be travelled to
  * (from the start) and from (to the path's end) is kept as found and stops the walk; any other
  * goes on while the distance walked is within the limit */
@@ -1060,7 +1060,7 @@ static bool _avoid_walk_cb(const MAP_LINEWALK_STRUCT &walk, void *data)
 	return walk.m_dist <= avoid->m_max_dist;
 }
 
-/* release 0x192e80: new; guess: CAiPath::point::point(const CAiMapLoc &) (name sheet 2 row 263):
+/* release 0x192e80: new; CAiPath::point::point(const CAiMapLoc &) (name: the user's decision, name sheet 2 row 263):
  * the location's map id, x and y; width, flags and the unused bits 0, the angle 0 */
 CAiPath::point::point(const CAiMapLoc &loc)
 {
@@ -1073,7 +1073,7 @@ CAiPath::point::point(const CAiMapLoc &loc)
 	m_angle = 0.0f;
 }
 
-/* release 0x192870: new; guess: CAiPath::AddAvoidPoints (name sheet row 23; its arguments are
+/* release 0x192870: new; CAiPath::AddAvoidPoints (name: the user's decision, name sheet row 23; its arguments are
  * guesses too): on a complete path (state 4), whose last point is dropped first when it is the
  * cell to avoid, a side step: from `from` two lines are walked to `pos` moved 10 * width units
  * sideways (right of the direction from `from` to the path's end, then left), and the first

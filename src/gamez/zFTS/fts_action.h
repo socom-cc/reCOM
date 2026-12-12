@@ -91,7 +91,7 @@ public:
 	bool ExecuteAction(CZSealBody *, unsigned int); /* 0x1fe850: v0 = the running copy != NULL */
 	static void SyncActionsMP(int);
 	/* @socom-skeleton end 11CNodeAction */
-	static void PauseActions(bool); /* release 0x200c30, new; guess: the name (sheet 2 row 292) */
+	static void PauseActions(bool); /* release 0x200c30, new; name: the user's decision (sheet 2 row 292) */
 	static void OnActionDone(CZAnim *, void *); /* release 0x200f50, new; name: the user's decision, row 51 */
 	bool IsReady(); /* release 0x200f80, new; name: the user's decision, row 52 */
 };

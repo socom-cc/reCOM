@@ -4055,7 +4055,7 @@ _zanim_cmd_hdr * zAnimLoadFireWeapon(_zrdr *reader)
 	return &cmd->header;
 }
 
-/* release 0x1ab1b0: new; guess: the name (name sheet -2, row 265); "LOCATION" 0x461398, "RADIUS" 0x4613a8 new */
+/* release 0x1ab1b0: new; name: the user's decision (name sheet -2, row 265); "LOCATION" 0x461398, "RADIUS" 0x4613a8 new */
 _zanim_cmd_hdr * zAnimLoadRemoveSatchels(_zrdr *reader)
 {
 	/* REMOVE_SATCHELS: LOCATION [x y z] and RADIUS, both required (else the record is freed

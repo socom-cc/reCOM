@@ -180,7 +180,7 @@ C2D * CImageSpec::CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *reloc) cons
 	return bmp;
 }
 
-/* release 0x3b8bf0: new; CWrapSpec's reader constructor out of line (guess: the place of the name, name sheet 2 row 399; the prototype inlined it in GetObjectSpec and GetControlSpec, the release still inlines it in GetObjectSpec): the CTextSpec part (inline), WIDTH, SPACING (10), HEIGHT (-1), then the new scroll arrows DOWN_ARROW and UP_ARROW, each with TEXTURE, SIZE and OFFSET; CScrollSpec's reader (GetControlSpec) calls it */
+/* release 0x3b8bf0: new; CWrapSpec's reader constructor out of line (the user's decision, name sheet 2 row 399; the prototype inlined it in GetObjectSpec and GetControlSpec, the release still inlines it in GetObjectSpec): the CTextSpec part (inline), WIDTH, SPACING (10), HEIGHT (-1), then the new scroll arrows DOWN_ARROW and UP_ARROW, each with TEXTURE, SIZE and OFFSET; CScrollSpec's reader (GetControlSpec) calls it */
 CWrapSpec::CWrapSpec(_zrdr* reader) : CTextSpec(reader), m_width(0.0f), m_spacing(10), m_height(-1.0f)
 {
 	/* port: the arrows' places and sizes zeroed (the release leaves them as new left them

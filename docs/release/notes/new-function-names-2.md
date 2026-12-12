@@ -18,14 +18,14 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 242 | 0x3dcf50 | free function |  | `hudToggleHelpWindows` | flips the cached HelpWindowsEnabled valve (0x48e8f0, set by hudInit) and runs its callbacks (CValve::MakeCallbacks) | hud.md proposed it; caller CZPauseTest::HandleSelectionInput; before hudInit | medium |
-|  | 243 | 0x3dcfc0 | free function |  | `hudHelpWindowsEnabled` | true when that valve is missing or on | hud.md proposed it; callers CZPauseTest::ReInit, HandleSelectionInput, hudOpenHelpPopup (row 8) | medium |
+| y | 242 | 0x3dcf50 | free function |  | `hudToggleHelpWindows` | flips the cached HelpWindowsEnabled valve (0x48e8f0, set by hudInit) and runs its callbacks (CValve::MakeCallbacks) | hud.md proposed it; caller CZPauseTest::HandleSelectionInput; before hudInit | medium |
+| y | 243 | 0x3dcfc0 | free function |  | `hudHelpWindowsEnabled` | true when that valve is missing or on | hud.md proposed it; callers CZPauseTest::ReInit, HandleSelectionInput, hudOpenHelpPopup (row 8) | medium |
 
 ## src/Apps/FTS/hud/hud_newhudmap.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 244 | 0x3e66b0 | free function | `@unnamed@hud_newhudmap_cpp@` | `SetupLegend` | builds the map legend: static row positions, the "NAV POINTS", "PRIMARY OBJECTIVE", "EXTRACTION POINT", "HOSTAGE/POW/TRAITOR" and new "ABLE's POSITION" / "BRAVO's POSITION" lines with their bitmaps | hud.md proposed it (next to SetupNorthIndicator); caller CZNewHudMap::InitMap | medium |
+| y | 244 | 0x3e66b0 | free function | `@unnamed@hud_newhudmap_cpp@` | `SetupLegend` | builds the map legend: static row positions, the "NAV POINTS", "PRIMARY OBJECTIVE", "EXTRACTION POINT", "HOSTAGE/POW/TRAITOR" and new "ABLE's POSITION" / "BRAVO's POSITION" lines with their bitmaps | hud.md proposed it (next to SetupNorthIndicator); caller CZNewHudMap::InitMap | medium |
 | y | 245 | 0x3e72e0 | compiler-made | (hud_newhudmap.cpp) | `__arraydtor` | __destroy_arr of the 9 CPlainBmp (0xa0 bytes) at 0x57bbf0 | hud.md: registered by __sinit_hud_newhudmap.cpp; the compiler's number suffix is not known | medium |
 | y | 246 | 0x3e7300 | compiler-made | (hud_newhudmap.cpp) | `__arraydtor` | __destroy_arr of the 9 C2DString (0x8c bytes) of g_strNorthIndN | hud.md; the same | medium |
 
@@ -33,13 +33,13 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 247 | 0x420b30 | free function |  | `hudHelpPopupObjective` | (objective): finds the "HudObjective" popup (vector 0x58d7c0) of this mission (GetDatabase) for the objective's name (+0x20); unless shown, opens it (hudOpenHelpPopup, row 8) and marks it | hud.md proposed it; caller CZNewHudMap::SwitchToCompassMap | medium |
-|  | 248 | 0x420c20 | free function |  | `hudHelpPopupAnimCmd` | (name): finds the "AnimCmd" popup (vector 0x58d7a0) of that name; unless shown, opens it and marks it | hud.md proposed it; caller HUDTriggerPopupTick (0x1fbe50) | medium |
-|  | 249 | 0x4211b0 | free function |  | `hudResetHelpPopups` | clears the shown flags of the entries of the popup vectors 0x58d7a0, 0x58d7c0 and 0x58d7e0 | hud.md proposed it; callers CHUD::Init, CHUD::ReInit_Init | medium |
-|  | 250 | 0x421290 | free function |  | `hudHelpPopupActionIcon` | (icon): offline only (theNetwork.m_bNetwork false): finds the "ActionIcon1stTime" popup (vector 0x58d780) of this mission that lists the icon; unless shown, opens it and marks it | hud.md proposed it; caller CActionTxtrMachine::Open | medium |
-|  | 251 | 0x4213c0 | free function |  | `hudReadHelpPopupSettings` | (_zrdr*): reads TopMargin, LeftMargin, BottomMargin, PromptText, BackgroundOpacity, ForceOpenTime, OpeningSound, ClosingSound into the popup statics | hud.md proposed it; caller hudInit | medium |
-|  | 252 | 0x421550 | free function |  | `hudGetHudPopups` | returns the function-local static CHudPopups (0x58d830), building it on first use (C2D constructor, the CHudPopups table, __register_global_object with ~CHudPopups row 9) | hud.md proposed it (next to hudGetScorePopupPtr); caller CCoreState::Tick | medium |
-|  | 253 | 0x421620 | free function |  | `hudReadHelpPopup` | (_zrdr*): reads one popup entry (Trigger: ActionIcon1stTime, AnimCmd, ObjUnderRet1stTime ...; Type, Name, Mission, Icons, ObjName, Valve, WindowPos, WindowSize, TextSize, LineInterval, TextLines) and appends it to its trigger's vector | hud.md proposed it; caller hudInit, once per tag | medium |
+| y | 247 | 0x420b30 | free function |  | `hudHelpPopupObjective` | (objective): finds the "HudObjective" popup (vector 0x58d7c0) of this mission (GetDatabase) for the objective's name (+0x20); unless shown, opens it (hudOpenHelpPopup, row 8) and marks it | hud.md proposed it; caller CZNewHudMap::SwitchToCompassMap | medium |
+| y | 248 | 0x420c20 | free function |  | `hudHelpPopupAnimCmd` | (name): finds the "AnimCmd" popup (vector 0x58d7a0) of that name; unless shown, opens it and marks it | hud.md proposed it; caller HUDTriggerPopupTick (0x1fbe50) | medium |
+| y | 249 | 0x4211b0 | free function |  | `hudResetHelpPopups` | clears the shown flags of the entries of the popup vectors 0x58d7a0, 0x58d7c0 and 0x58d7e0 | hud.md proposed it; callers CHUD::Init, CHUD::ReInit_Init | medium |
+| y | 250 | 0x421290 | free function |  | `hudHelpPopupActionIcon` | (icon): offline only (theNetwork.m_bNetwork false): finds the "ActionIcon1stTime" popup (vector 0x58d780) of this mission that lists the icon; unless shown, opens it and marks it | hud.md proposed it; caller CActionTxtrMachine::Open | medium |
+| y | 251 | 0x4213c0 | free function |  | `hudReadHelpPopupSettings` | (_zrdr*): reads TopMargin, LeftMargin, BottomMargin, PromptText, BackgroundOpacity, ForceOpenTime, OpeningSound, ClosingSound into the popup statics | hud.md proposed it; caller hudInit | medium |
+| y | 252 | 0x421550 | free function |  | `hudGetHudPopups` | returns the function-local static CHudPopups (0x58d830), building it on first use (C2D constructor, the CHudPopups table, __register_global_object with ~CHudPopups row 9) | hud.md proposed it (next to hudGetScorePopupPtr); caller CCoreState::Tick | medium |
+| y | 253 | 0x421620 | free function |  | `hudReadHelpPopup` | (_zrdr*): reads one popup entry (Trigger: ActionIcon1stTime, AnimCmd, ObjUnderRet1stTime ...; Type, Name, Mission, Icons, ObjName, Valve, WindowPos, WindowSize, TextSize, LineInterval, TextLines) and appends it to its trigger's vector | hud.md proposed it; caller hudInit, once per tag | medium |
 | y | 254 | 0x421fc0 | compiler-made | `std::vector<T*>` (T unknown, a popup vector) | `end` | returns data (+8) + 4 * size (+4) | hud.md: a vector end() instance; caller hudReadHelpPopup 0x421620 | medium |
 
 ## src/Apps/FTS/main.cpp
@@ -57,53 +57,53 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 261 | 0x17d9a0 | member | `Rfloat` | `Rfloat` | constructor (min, max, this): stores min at +0 and max - min at +4, the layout Rfloat::operator float reads | zAI.md proposed `__ct__6RfloatFff`; callers AddNoise (three times), CAiSPursue::Tick, CTurret::AcquireTarget, CTurret::Tick | high |
+| y | 261 | 0x17d9a0 | member | `Rfloat` | `Rfloat` | constructor (min, max, this): stores min at +0 and max - min at +4, the layout Rfloat::operator float reads | zAI.md proposed `__ct__6RfloatFff`; callers AddNoise (three times), CAiSPursue::Tick, CTurret::AcquireTarget, CTurret::Tick | high |
 
 ## src/gamez/zAI/ai_maps.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 262 | 0x19b0c0 | member | `CAiMaps` | `GetAltitude` | (this, CAiMapLoc&, float* out): finds the map by index in the list, the cell through its scanline; when found, *out = altitude bits * scale (+0xb4) + base (+4) and returns true | zAI.md proposed `GetAltitude__7CAiMapsFRC9CAiMapLocPf` (an overload of the release GetAltitude); caller CAiSPathRecover::Tick | medium |
+| y | 262 | 0x19b0c0 | member | `CAiMaps` | `GetAltitude` | (this, CAiMapLoc&, float* out): finds the map by index in the list, the cell through its scanline; when found, *out = altitude bits * scale (+0xb4) + base (+4) and returns true | zAI.md proposed `GetAltitude__7CAiMapsFRC9CAiMapLocPf` (an overload of the release GetAltitude); caller CAiSPathRecover::Tick | medium |
 
 ## src/gamez/zAI/ai_path.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 263 | 0x192e80 | member | `CAiPath::point` | `point` | constructor from a CAiMapLoc: copies the map index (6 bits), x and z bit fields, clears width, flags and angle, +8 = 0 | zAI.md; caller CAiPath::AddAvoidPoints (row 23) | medium |
-|  | 264 | 0x192f70 | free function |  | `_avoid_walk_cb` | MAP_LINEWALK callback (closure, CAiMapLoc*): 1 when the cell is the closure's target; else tests CanTravelLine both ways and a distance limit (+0x14), keeps the location, returns 0 to stop | zAI.md: the callback AddAvoidPoints (row 23) passes to WalkLine; the name follows the file's `_<verb>_cell`-style statics and is a guess | low |
+| y | 263 | 0x192e80 | member | `CAiPath::point` | `point` | constructor from a CAiMapLoc: copies the map index (6 bits), x and z bit fields, clears width, flags and angle, +8 = 0 | zAI.md; caller CAiPath::AddAvoidPoints (row 23) | medium |
+| y | 264 | 0x192f70 | free function |  | `_avoid_walk_cb` | MAP_LINEWALK callback (closure, CAiMapLoc*): 1 when the cell is the closure's target; else tests CanTravelLine both ways and a distance limit (+0x14), keeps the location, returns 0 to stop | zAI.md: the callback AddAvoidPoints (row 23) passes to WalkLine; the name follows the file's `_<verb>_cell`-style statics and is a guess | low |
 
 ## src/gamez/zAnim/zanim_cmd_parse.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 265 | 0x1ab1b0 | free function |  | `zAnimLoadRemoveSatchels` | parser for "REMOVE_SATCHELS": calloc 0x14 at zanim_cmd_parse.cpp:0x1311, command id 0x50, reads LOCATION (3 reals, +4) and RADIUS (+0x10); frees and returns 0 on failure | zAnim.md: the release-only AddCmd("REMOVE_SATCHELS"); the file's zAnimLoad<Command> pattern (next zAnimLoadFireWeapon) | high |
+| y | 265 | 0x1ab1b0 | free function |  | `zAnimLoadRemoveSatchels` | parser for "REMOVE_SATCHELS": calloc 0x14 at zanim_cmd_parse.cpp:0x1311, command id 0x50, reads LOCATION (3 reals, +4) and RADIUS (+0x10); frees and returns 0 on failure | zAnim.md: the release-only AddCmd("REMOVE_SATCHELS"); the file's zAnimLoad<Command> pattern (next zAnimLoadFireWeapon) | high |
 
 ## src/gamez/zAnim/zanim_cmd_tick.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 266 | 0x1b8b50 | free function |  | `zAnimRemoveSatchelsTick` | tick for REMOVE_SATCHELS: 0x3373a0(radius +0x10, location +4), returns 1 | zAnim.md; the <Command>Tick pattern (neighbours zAnimDebugTick, zAnimFireWeaponTick) | high |
+| y | 266 | 0x1b8b50 | free function |  | `zAnimRemoveSatchelsTick` | tick for REMOVE_SATCHELS: 0x3373a0(radius +0x10, location +4), returns 1 | zAnim.md; the <Command>Tick pattern (neighbours zAnimDebugTick, zAnimFireWeaponTick) | high |
 
 ## src/gamez/zAnim/zanim_menu.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 267 | 0x1d1050 | free function |  | `UIRefreshGameListInfo` | UI command: for the node id at +4 refreshes ZAnim, takes the node's first visual and its virtual +0x1c, then passes that object's +0x68 to CZOnlineLobby::RefreshGameInfo (0x341e40, row 69) on theLobby | zAnim.md: the release-only key "RefreshGameListInfo" in the handler table (0x44aa14); handlers outside the unnamed namespace are UI<Key> | high |
-|  | 268 | 0x1d10f0 | free function |  | `UICheckTeamStatus` | UI command: returns 1, but 0 when the object at theMission +0x594 is missing, or when this console is not the session master (theNetwork.m_bSessionMaster) and that object's +0xa0 is 0; in the second case it also sets the object's +0xb1 | zAnim.md: key "CheckTeamStatus" (0x44aa44) | high |
-|  | 269 | 0x1d1840 | free function |  | `UIFadeAllSounds` | UI command: calls 0x306430 (fades out every sound instance over 1.5 s), returns 1 | zAnim.md: key "FadeAllSounds" (0x44a954); next to UIRebootIOP and UIStopAllSounds | high |
-|  | 270 | 0x1d21d0 | free function |  | `UIClearUIVar` | UI command: finds the UI variable named by the argument (CUIVarManager::Find) and clears it by type: list 4 to an empty list (CRdrEditor), string 3 to "", 2 and 1 to 0.0 with UpdateDependents | zAnim.md: key "ClearUIVar" (0x44aa20) | high |
-|  | 271 | 0x1d2450 | free function |  | `UIPruneUIVarSpaces` | UI command: for a string UI variable (type 3) named by the argument (or INPUT_STRING's argument), copies it, strips trailing and leading spaces, stores it back | zAnim.md: key "PruneUIVarSpaces" (0x44a9d8) | high |
-|  | 272 | 0x1d2ab0 | free function |  | `UIGetClanMessages` | UI command: 0x345b10(theLobby, 1), which requests MediusGetMyClanMessages; returns 1 | zAnim.md, zNetwork-a.md: key "GetClanMessages" | high |
-|  | 273 | 0x1d2ae0 | free function |  | `UIGetUsagePolicy` | UI command: 0x349040(theLobby), which sends MediusGetPolicy; returns 1 | zAnim.md, zNetwork-a.md: key "GetUsagePolicy" | high |
-|  | 274 | 0x1d2d20 | free function |  | `UIBackgroundMPEG` | UI command: by the argument string ("ON"-like DAT_00463ad8 or the other) restarts or halts the menu's background movie (CMenuState::RestartBackgroundMPEG / HaltBackgroundMPEG on theGame +0x7c); returns 1 | zAnim.md: key "BackgroundMPEG" (0x44a9b4) | high |
-|  | 275 | 0x1d2e00 | free function |  | `UIAutoAim` | UI command: sets the global _AutoAim to 1 or 0 by the argument string; returns 1 | zAnim.md: key "AutoAim" (0x44a9c0) | high |
-|  | 276 | 0x1d32d0 | free function |  | `UIPlayMPEGNoFade` | UI command: toggles a once-initialised static flag; on the first call of each pair sets the movie named by the argument on the cinematic state (0x48f0b0) and pushes it on theGame; returns the old flag | zAnim.md: key "PlayMPEGNoFade" (0x44a99c), next to UIPlayMPEG | high |
-|  | 277 | 0x1d36b0 | free function |  | `UIMC_Changed` | UI command: 0x31e370(theMemCard, 1), the card poll | zAnim.md: key "MC_Changed" (0x44a9f0), between UIMC_ChDir and UIMC_Uninit | high |
-|  | 278 | 0x1d69c0 | member | `CWrappedText` | `CWrappedText` | constructor: CRenderableString's constructor, then the CWrappedText tables, colour 0xff x4, C2DBitmap and the wrap fields | zAnim.md (`__ct__12CWrappedTextFv`): the tables it stores; callers CMenuStack::GetPopUp, CScrollSpec::CreateDisplayObj | high |
-|  | 279 | 0x1d7db0 | free function | `@unnamed@zanim_menu_cpp@` | `OnDoAllSelCharsHaveWeapon` | UI command: splits the argument (a comma list of weapons, tokenizer 0x1d80b0) into a byte vector and tests the selected characters' weapon lists against it | zAnim.md proposed it: key "DoAllSelCharsHaveWeapon" (0x44a9fc); it sits among the unnamed namespace's On<Key> handlers | medium |
-|  | 280 | 0x1d80b0 | member | local tokenizer of `OnDoAllSelCharsHaveWeapon` (class unnamed) | `Next` | (this = {text, pos, std::string token}): skips spaces and commas, clears the token, appends characters up to the next comma or the end | zAnim.md: a comma-list tokenizer step called only by 0x1d7db0; the class is not named anywhere, `Next` is a guess | low |
+| y | 267 | 0x1d1050 | free function |  | `UIRefreshGameListInfo` | UI command: for the node id at +4 refreshes ZAnim, takes the node's first visual and its virtual +0x1c, then passes that object's +0x68 to CZOnlineLobby::RefreshGameInfo (0x341e40, row 69) on theLobby | zAnim.md: the release-only key "RefreshGameListInfo" in the handler table (0x44aa14); handlers outside the unnamed namespace are UI<Key> | high |
+| y | 268 | 0x1d10f0 | free function |  | `UICheckTeamStatus` | UI command: returns 1, but 0 when the object at theMission +0x594 is missing, or when this console is not the session master (theNetwork.m_bSessionMaster) and that object's +0xa0 is 0; in the second case it also sets the object's +0xb1 | zAnim.md: key "CheckTeamStatus" (0x44aa44) | high |
+| y | 269 | 0x1d1840 | free function |  | `UIFadeAllSounds` | UI command: calls 0x306430 (fades out every sound instance over 1.5 s), returns 1 | zAnim.md: key "FadeAllSounds" (0x44a954); next to UIRebootIOP and UIStopAllSounds | high |
+| y | 270 | 0x1d21d0 | free function |  | `UIClearUIVar` | UI command: finds the UI variable named by the argument (CUIVarManager::Find) and clears it by type: list 4 to an empty list (CRdrEditor), string 3 to "", 2 and 1 to 0.0 with UpdateDependents | zAnim.md: key "ClearUIVar" (0x44aa20) | high |
+| y | 271 | 0x1d2450 | free function |  | `UIPruneUIVarSpaces` | UI command: for a string UI variable (type 3) named by the argument (or INPUT_STRING's argument), copies it, strips trailing and leading spaces, stores it back | zAnim.md: key "PruneUIVarSpaces" (0x44a9d8) | high |
+| y | 272 | 0x1d2ab0 | free function |  | `UIGetClanMessages` | UI command: 0x345b10(theLobby, 1), which requests MediusGetMyClanMessages; returns 1 | zAnim.md, zNetwork-a.md: key "GetClanMessages" | high |
+| y | 273 | 0x1d2ae0 | free function |  | `UIGetUsagePolicy` | UI command: 0x349040(theLobby), which sends MediusGetPolicy; returns 1 | zAnim.md, zNetwork-a.md: key "GetUsagePolicy" | high |
+| y | 274 | 0x1d2d20 | free function |  | `UIBackgroundMPEG` | UI command: by the argument string ("ON"-like DAT_00463ad8 or the other) restarts or halts the menu's background movie (CMenuState::RestartBackgroundMPEG / HaltBackgroundMPEG on theGame +0x7c); returns 1 | zAnim.md: key "BackgroundMPEG" (0x44a9b4) | high |
+| y | 275 | 0x1d2e00 | free function |  | `UIAutoAim` | UI command: sets the global _AutoAim to 1 or 0 by the argument string; returns 1 | zAnim.md: key "AutoAim" (0x44a9c0) | high |
+| y | 276 | 0x1d32d0 | free function |  | `UIPlayMPEGNoFade` | UI command: toggles a once-initialised static flag; on the first call of each pair sets the movie named by the argument on the cinematic state (0x48f0b0) and pushes it on theGame; returns the old flag | zAnim.md: key "PlayMPEGNoFade" (0x44a99c), next to UIPlayMPEG | high |
+| y | 277 | 0x1d36b0 | free function |  | `UIMC_Changed` | UI command: 0x31e370(theMemCard, 1), the card poll | zAnim.md: key "MC_Changed" (0x44a9f0), between UIMC_ChDir and UIMC_Uninit | high |
+| y | 278 | 0x1d69c0 | member | `CWrappedText` | `CWrappedText` | constructor: CRenderableString's constructor, then the CWrappedText tables, colour 0xff x4, C2DBitmap and the wrap fields | zAnim.md (`__ct__12CWrappedTextFv`): the tables it stores; callers CMenuStack::GetPopUp, CScrollSpec::CreateDisplayObj | high |
+| y | 279 | 0x1d7db0 | free function | `@unnamed@zanim_menu_cpp@` | `OnDoAllSelCharsHaveWeapon` | UI command: splits the argument (a comma list of weapons, tokenizer 0x1d80b0) into a byte vector and tests the selected characters' weapon lists against it | zAnim.md proposed it: key "DoAllSelCharsHaveWeapon" (0x44a9fc); it sits among the unnamed namespace's On<Key> handlers | medium |
+| y | 280 | 0x1d80b0 | member | local tokenizer of `OnDoAllSelCharsHaveWeapon` (class unnamed) | `Next` | (this = {text, pos, std::string token}): skips spaces and commas, clears the token, appends characters up to the next comma or the end | zAnim.md: a comma-list tokenizer step called only by 0x1d7db0; the class is not named anywhere, `Next` is a guess | low |
 | y | 281 | 0x1d8170 | compiler-made | `Metrowerks::details::compressed_pair_imp<std::allocator<EQUIP_ITEM>,unsigned_int,1>` | `compressed_pair_imp` | template constructor: *this = second, returns this; the byte copy of the unsigned-int instance 0x1d6400 | zAnim.md; element type from the one-byte weapon-id vector of 0x1d7db0 (a guess) | medium |
-|  | 282 | 0x1d82d0 | free function | `@unnamed@zanim_menu_cpp@` | `OnChooseDefaultEquipmentOnly` | UI command: for each character bit of the "UiCharSet" valve copies the default character type's weapon list into the custom type's and sets up its first two weapons again (SetupCharacterWeapon), then UpdateCharWeaponUiVars | key "ChooseDefaultEquipmentOnly" (0x44aa08), registered directly like the namespace's On<Key> handlers; zAnim.md proposed `ExecuteChooseDefaultEquipmentOnly` (beside ExecuteChooseDefaultEquipment, which the table does not hold) | medium |
+| y | 282 | 0x1d82d0 | free function | `@unnamed@zanim_menu_cpp@` | `OnChooseDefaultEquipmentOnly` | UI command: for each character bit of the "UiCharSet" valve copies the default character type's weapon list into the custom type's and sets up its first two weapons again (SetupCharacterWeapon), then UpdateCharWeaponUiVars | key "ChooseDefaultEquipmentOnly" (0x44aa08), registered directly like the namespace's On<Key> handlers; zAnim.md proposed `ExecuteChooseDefaultEquipmentOnly` (beside ExecuteChooseDefaultEquipment, which the table does not hold) | medium |
 | y | 283 | 0x1d91e0 | compiler-made | `std::__vector_imp<EQUIP_ITEM,std::allocator<EQUIP_ITEM>,1>` | `insert` | vector insert(pos, n, value) for one-byte elements: "vector::insert length error", grows the buffer (doubling), shifts and fills | zAnim.md; the message is MSL vector's; element type as 0x1d8170 (guess) | medium |
 | y | 284 | 0x1d95b0 | compiler-made | `Metrowerks::details::compressed_pair_imp<std::allocator<EQUIP_ITEM>,unsigned_int,1>` | `swap` | swaps the words at *a and *b; byte copy of the neighbouring compressed_pair_imp::swap 0x1d91c0 | zAnim.md; caller 0x1d91e0 | medium |
 | y | 285 | 0x1d9740 | compiler-made | `std::__vector_deleter<EQUIP_ITEM,std::allocator<EQUIP_ITEM>>` | `destroy` | the trivial element-destroy loop of the one-byte vector (walks the size at +4 down to 0, nothing to destroy), then size = 0 | zAnim.md; callers 0x1d91e0 and the vector destructor 0x1d9620 (row 30); the member name is a guess | low |
@@ -112,21 +112,21 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 286 | 0x1d9a70 | member | `zar::CKey` | `~CKey` | deleting destructor: frees the buffer at +8 (operator delete), deletes this when the flag > 0 | zArchive.md: the temporary key's destructor in NewKey, Insert, ~CZAR and CSaveManager::Save; next function zar::CKey::~CKey is the prototype's | medium |
+| y | 286 | 0x1d9a70 | member | `zar::CKey` | `~CKey` | deleting destructor: frees the buffer at +8 (operator delete), deletes this when the flag > 0 | zArchive.md: the temporary key's destructor in NewKey, Insert, ~CZAR and CSaveManager::Save; next function zar::CKey::~CKey is the prototype's | medium |
 
 ## src/gamez/zCamera/camera.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 287 | 0x1e9e40 | free function |  | `StopHeartbeat` | stops and releases the playing heartbeat sound instance (static pCRam0048d498), clears it | small-2.md proposed it; caller CMission::ReOpen_Unload1 | medium |
-|  | 288 | 0x1e9e80 | free function |  | `LoadHeartbeatSounds` | looks up SND_HEARTBEAT_SLOW_LOOP, _MEDIUM_LOOP, _FAST_LOOP into three statics, stops any playing instance | small-2.md proposed it; callers CMission::Open, CMission::ReOpen_Load | medium |
+| y | 287 | 0x1e9e40 | free function |  | `StopHeartbeat` | stops and releases the playing heartbeat sound instance (static pCRam0048d498), clears it | small-2.md proposed it; caller CMission::ReOpen_Unload1 | medium |
+| y | 288 | 0x1e9e80 | free function |  | `LoadHeartbeatSounds` | looks up SND_HEARTBEAT_SLOW_LOOP, _MEDIUM_LOOP, _FAST_LOOP into three statics, stops any playing instance | small-2.md proposed it; callers CMission::Open, CMission::ReOpen_Load | medium |
 
 ## src/gamez/zCharacter/char_type.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 289 | 0x24b6c0 | member | `CCharacterType` | `GetSound` | (this, index): the sound handle at +0x120 + 4 * index for an index 0 to 66 ('B'), else 0 | small-3.md proposed `GetSound__14CCharacterTypeCF15CHARACTER_SOUND`; caller CSealCtrlAi::OnStunDamage, which looked the sound up by name in the prototype | medium |
-|  | 290 | 0x24edd0 | static member | `CCharacterType` | `ResetAll` | walks CCharacterType::m_char_list; for each type whose +0 is set clears +0 and +0x18 (the first time also an empty loop over m_gear_list) | small-3.md proposed it; caller CMission::Close after CleanupTemporary; the name is a guess | medium |
+| y | 289 | 0x24b6c0 | member | `CCharacterType` | `GetSound` | (this, index): the sound handle at +0x120 + 4 * index for an index 0 to 66 ('B'), else 0 | small-3.md proposed `GetSound__14CCharacterTypeCF15CHARACTER_SOUND`; caller CSealCtrlAi::OnStunDamage, which looked the sound up by name in the prototype | medium |
+| y | 290 | 0x24edd0 | static member | `CCharacterType` | `ResetAll` | walks CCharacterType::m_char_list; for each type whose +0 is set clears +0 and +0x18 (the first time also an empty loop over m_gear_list) | small-3.md proposed it; caller CMission::Close after CleanupTemporary; the name is a guess | medium |
 
 ## src/gamez/zEntity/ent_main.cpp
 
@@ -138,13 +138,13 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 292 | 0x200c30 | static member | `CNodeAction` | `PauseActions` | (bool pause): walks CNodeAction::m_actions; with true pauses each action's running CZAnim (+0x10), with false resumes the paused ones | zFTS.md: the static list and its place before CNodeAction::SyncActionsMP; callers CZNewHudMap::SwitchToCompassMap and SwitchMapToFullScreen; the name is a guess | medium |
+| y | 292 | 0x200c30 | static member | `CNodeAction` | `PauseActions` | (bool pause): walks CNodeAction::m_actions; with true pauses each action's running CZAnim (+0x10), with false resumes the paused ones | zFTS.md: the static list and its place before CNodeAction::SyncActionsMP; callers CZNewHudMap::SwitchToCompassMap and SwitchMapToFullScreen; the name is a guess | medium |
 
 ## src/gamez/zFTS/fts_controller.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 293 | 0x20d220 | static member | `CCtrlrConfigs` | `ApplyConfig` | (CSealCtrl*): reads g_pCurrentConfig's selector (+0xb); by the controller's byte at that index (1 or 3) takes setting +7 or +8 and sets the controller's flags +0x1c9 (== 1) and +0x1f1 (== 2) | zFTS.md proposed `ApplyConfig__13CCtrlrConfigsFP9CSealCtrl`; caller CSealCtrl::PreTick; before CCtrlrConfigs::SetButtonState. its first argument is the controller, so it is a static or a free function of fts_controller.cpp | low |
+| y | 293 | 0x20d220 | static member | `CCtrlrConfigs` | `ApplyConfig` | (CSealCtrl*): reads g_pCurrentConfig's selector (+0xb); by the controller's byte at that index (1 or 3) takes setting +7 or +8 and sets the controller's flags +0x1c9 (== 1) and +0x1f1 (== 2) | zFTS.md proposed `ApplyConfig__13CCtrlrConfigsFP9CSealCtrl`; caller CSealCtrl::PreTick; before CCtrlrConfigs::SetButtonState. its first argument is the controller, so it is a static or a free function of fts_controller.cpp | low |
 
 ## src/gamez/zFTS/fts_mission.cpp
 
@@ -152,24 +152,24 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 |---|---|---|---|---|---|---|---|---|
 |  | 294 | 0x1f7fa0 | member | unknown (ladder table element) | `fn_001f7fa0` | returns this + 8 (`jr ra; addiu v0,a0,8`), an out-of-line inline accessor | zFTS.md; the only caller CMission::CreateLadderTable; nothing names the field | low |
 |  | 295 | 0x1f7fb0 | member | unknown (ladder table element) | `fn_001f7fb0` | returns the word at +4 | zFTS.md; the same caller | low |
-|  | 296 | 0x1f7fc0 | member | `CBBox` | `Build` | (this = min/max box, const CPnt3D pts[8]): starts min and max at the first point and widens them over the other seven | zFTS.md guessed `CBBox::Build(const CPnt3D*)`; callers CMission::CreateLadderTable (after its 8-point Transform) and zdb::CGrid::gridAddNodeToGrids; CBBox8::Build (0x1f8190) follows it | medium |
-|  | 297 | 0x1f9210 | free function |  | `ftsReticuleAllowed` | returns 0 when the player has no controller or its menu state is 2, 3, 4 or 5 (CSealCtrl::MenuStateIs, row 225), else 1 | zFTS.md proposed it; caller BitmapReticule::HudTick; between CMission::Tick and _OnMissionComplete, next to the file's fts* functions | medium |
-|  | 298 | 0x1fbcd0 | free function |  | `HUDRegisterCommands` | registers the eight HUD zAnim commands (HUD_ON, HUD_OFF, HUD_LETTERBOX_ON / _OFF, HUD_TRIGGER_MISSION_CAM, HUD_START_DEFUSE_TIMER, HUD_STOP_DEFUSE_TIMER, HUD_TRIGGER_POPUP) with their parse and tick functions | zFTS.md: what CMission::Init (its only caller) did inline in the prototype; the HUD<…> prefix of the functions it registers; the name is a guess | medium |
-|  | 299 | 0x1fbe50 | free function |  | `HUDTriggerPopupTick` | tick of HUD_TRIGGER_POPUP: the name of the command's index (+4) from ZAnim, then hud 0x420c20 (matches it against the "AnimCmd" popups); returns 1 | zFTS.md proposed it: registered by 0x1fbcd0 under that string; the file's HUD<Command>Tick pattern | high |
-|  | 300 | 0x1fbe80 | free function |  | `HUDTriggerPopupParse` | parse of HUD_TRIGGER_POPUP: for a list with a string argument, calloc 8 at fts_mission.cpp:0x466, command id 0x20, stores ZAnim AddName of the string at +4 | zFTS.md proposed it; the HUD<Command>Parse pattern | high |
-|  | 301 | 0x1fbff0 | free function |  | `HUDStopDefuseTimerTick` | tick of HUD_STOP_DEFUSE_TIMER: CZWeapon::ClearTimer, returns 1 | zFTS.md: registered with that string (parse 0x1fc010); the map's pairing with HUDStartDefuseTimerTick was wrong (the start tick is 0x1fc080) | high |
-|  | 302 | 0x1fc010 | free function |  | `HUDStopDefuseTimerParse` | parse of HUD_STOP_DEFUSE_TIMER: calloc 4 at fts_mission.cpp:0x443, command id 0x10, no arguments | zFTS.md; the HUD<Command>Parse pattern | high |
+| y | 296 | 0x1f7fc0 | member | `CBBox` | `Build` | (this = min/max box, const CPnt3D pts[8]): starts min and max at the first point and widens them over the other seven | zFTS.md guessed `CBBox::Build(const CPnt3D*)`; callers CMission::CreateLadderTable (after its 8-point Transform) and zdb::CGrid::gridAddNodeToGrids; CBBox8::Build (0x1f8190) follows it | medium |
+| y | 297 | 0x1f9210 | free function |  | `ftsReticuleAllowed` | returns 0 when the player has no controller or its menu state is 2, 3, 4 or 5 (CSealCtrl::MenuStateIs, row 225), else 1 | zFTS.md proposed it; caller BitmapReticule::HudTick; between CMission::Tick and _OnMissionComplete, next to the file's fts* functions | medium |
+| y | 298 | 0x1fbcd0 | free function |  | `HUDRegisterCommands` | registers the eight HUD zAnim commands (HUD_ON, HUD_OFF, HUD_LETTERBOX_ON / _OFF, HUD_TRIGGER_MISSION_CAM, HUD_START_DEFUSE_TIMER, HUD_STOP_DEFUSE_TIMER, HUD_TRIGGER_POPUP) with their parse and tick functions | zFTS.md: what CMission::Init (its only caller) did inline in the prototype; the HUD<…> prefix of the functions it registers; the name is a guess | medium |
+| y | 299 | 0x1fbe50 | free function |  | `HUDTriggerPopupTick` | tick of HUD_TRIGGER_POPUP: the name of the command's index (+4) from ZAnim, then hud 0x420c20 (matches it against the "AnimCmd" popups); returns 1 | zFTS.md proposed it: registered by 0x1fbcd0 under that string; the file's HUD<Command>Tick pattern | high |
+| y | 300 | 0x1fbe80 | free function |  | `HUDTriggerPopupParse` | parse of HUD_TRIGGER_POPUP: for a list with a string argument, calloc 8 at fts_mission.cpp:0x466, command id 0x20, stores ZAnim AddName of the string at +4 | zFTS.md proposed it; the HUD<Command>Parse pattern | high |
+| y | 301 | 0x1fbff0 | free function |  | `HUDStopDefuseTimerTick` | tick of HUD_STOP_DEFUSE_TIMER: CZWeapon::ClearTimer, returns 1 | zFTS.md: registered with that string (parse 0x1fc010); the map's pairing with HUDStartDefuseTimerTick was wrong (the start tick is 0x1fc080) | high |
+| y | 302 | 0x1fc010 | free function |  | `HUDStopDefuseTimerParse` | parse of HUD_STOP_DEFUSE_TIMER: calloc 4 at fts_mission.cpp:0x443, command id 0x10, no arguments | zFTS.md; the HUD<Command>Parse pattern | high |
 
 ## src/gamez/zFTS/fts_net_persona.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 303 | 0x20adc0 | static member | `CZPersonaState` | `PermitAllVoice` | for every persona in m_PersonaList whose network object is a player ('P') with a voice address (+0x2ac) calls CZNetVoice::ServerPermit on theVoice | zFTS.md proposed it; caller zDoClientLeavesCallback; next to ClearPersonaList | medium |
-|  | 304 | 0x20ae80 | static member | `CZPersonaState` | `IsVotedOut` | counts the personas of the local player's team (terrorist bit 0x100, else seal bit 1) and returns whether the votes against the player (0x20b090) exceed half of them | zFTS.md (it replaced the prototype's NumActiveTerrorists / NumActiveSeals loops); callers VoterPacketHandler and UIHaveBeenBannedFromGame (through its thunk 0x1d2780); the name is a guess | medium |
-|  | 305 | 0x20b090 | static member | `CZPersonaState` | `NumVotesAgainst` | counts the personas whose vote byte +0x2d3 is set | zFTS.md: VoterPacketHandler prints it as "Voting: You have %d votes against you."; the map's pairing with NumActiveSeals was wrong | medium |
-|  | 306 | 0x20b140 | static member | `CZPersonaState` | `GetVote` | (id): byte +0x2d4 of the persona whose id byte +0x2d1 is id, else 0 | zFTS.md proposed it; callers OrdersMenu::RefreshContext, OrdersMenu::ScrollForward | medium |
-|  | 307 | 0x20b200 | static member | `CZPersonaState` | `SetVote` | (id, value): stores value in byte +0x2d4 of that persona | zFTS.md proposed it; caller SendVoteMessage | medium |
-|  | 308 | 0x20b2c0 | static member | `CZPersonaState` | `SetVotedAgainst` | (id, value): stores value in byte +0x2d3 (a vote against the local player) of that persona | zFTS.md: caller VoterPacketHandler, which the counter 0x20b090 reads back; the name is a guess | medium |
+| y | 303 | 0x20adc0 | static member | `CZPersonaState` | `PermitAllVoice` | for every persona in m_PersonaList whose network object is a player ('P') with a voice address (+0x2ac) calls CZNetVoice::ServerPermit on theVoice | zFTS.md proposed it; caller zDoClientLeavesCallback; next to ClearPersonaList | medium |
+| y | 304 | 0x20ae80 | static member | `CZPersonaState` | `IsVotedOut` | counts the personas of the local player's team (terrorist bit 0x100, else seal bit 1) and returns whether the votes against the player (0x20b090) exceed half of them | zFTS.md (it replaced the prototype's NumActiveTerrorists / NumActiveSeals loops); callers VoterPacketHandler and UIHaveBeenBannedFromGame (through its thunk 0x1d2780); the name is a guess | medium |
+| y | 305 | 0x20b090 | static member | `CZPersonaState` | `NumVotesAgainst` | counts the personas whose vote byte +0x2d3 is set | zFTS.md: VoterPacketHandler prints it as "Voting: You have %d votes against you."; the map's pairing with NumActiveSeals was wrong | medium |
+| y | 306 | 0x20b140 | static member | `CZPersonaState` | `GetVote` | (id): byte +0x2d4 of the persona whose id byte +0x2d1 is id, else 0 | zFTS.md proposed it; callers OrdersMenu::RefreshContext, OrdersMenu::ScrollForward | medium |
+| y | 307 | 0x20b200 | static member | `CZPersonaState` | `SetVote` | (id, value): stores value in byte +0x2d4 of that persona | zFTS.md proposed it; caller SendVoteMessage | medium |
+| y | 308 | 0x20b2c0 | static member | `CZPersonaState` | `SetVotedAgainst` | (id, value): stores value in byte +0x2d3 (a vote against the local player) of that persona | zFTS.md: caller VoterPacketHandler, which the counter 0x20b090 reads back; the name is a guess | medium |
 
 ## src/gamez/zFTS/fts_net_seal.cpp
 
@@ -192,7 +192,7 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 316 | 0x350c20 | free function |  | `iopGetArea` | (int* p0, int* n0, int* p1, int* n1, AudioDec*, int pos): from the IOP play position computes the two IOP destination areas of the next transfer in 1024-byte units (nothing when the position is within 1024 bytes) | zMPEG.md: the SDK audio-decoder sample's static of that name; called only by audioDecSendToIOP, which had it inline | medium |
+| y | 316 | 0x350c20 | free function |  | `iopGetArea` | (int* p0, int* n0, int* p1, int* n1, AudioDec*, int pos): from the IOP play position computes the two IOP destination areas of the next transfer in 1024-byte units (nothing when the position is within 1024 bytes) | zMPEG.md: the SDK audio-decoder sample's static of that name; called only by audioDecSendToIOP, which had it inline | medium |
 
 ## src/gamez/zMPEG/strfile.cpp
 
@@ -204,33 +204,33 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 318 | 0x403e30 | static member | `CNetCnf` | `GetInterfaceList` | (out records, max): sceInetGetInterfaceList on CNetCnf's libnet buffers; for each interface (up to max) clears a 0x240-byte record and reads three interface values (sceInetInterfaceControl 8, 2, 3); returns the count | zNetwork-b.md (it took over what CSMAddDev::GetHWAddr did); the statics libnetCd / libnetBuffer of CNetCnf; caller UINetGetInterfaceList | medium |
-|  | 319 | 0x403f80 | static member | `CNetCnf` | `PollStatus` | when ezNetCtl was started (0x5803c4 > 0): ezNetCtlGetStatus; status 3 returns 1; status 5 calls the lobby's message callback (theLobby +0x58) with "MP_MEDIUS_ERROR"; else 0 | zNetwork-a.md (an ezNetCtl status poll; zNetCnf.cpp by position); caller CZNetwork::zNetUpdate; the class and name are guesses (no `this`) | low |
-|  | 320 | 0x404010 | static member | `CNetCnf` | `Close` | when ezNetCtl was started: ezNetCtlDownInterface(0), clears the started count, 0x432070 (exitEzNetCtl in zNetwork-a.md); returns whether it was started | zNetwork-a.md; caller CZNetwork::zNetClose; before CNetCnf::InitFromCombo; the class and name are guesses | low |
+| y | 318 | 0x403e30 | static member | `CNetCnf` | `GetInterfaceList` | (out records, max): sceInetGetInterfaceList on CNetCnf's libnet buffers; for each interface (up to max) clears a 0x240-byte record and reads three interface values (sceInetInterfaceControl 8, 2, 3); returns the count | zNetwork-b.md (it took over what CSMAddDev::GetHWAddr did); the statics libnetCd / libnetBuffer of CNetCnf; caller UINetGetInterfaceList | medium |
+| y | 319 | 0x403f80 | static member | `CNetCnf` | `PollStatus` | when ezNetCtl was started (0x5803c4 > 0): ezNetCtlGetStatus; status 3 returns 1; status 5 calls the lobby's message callback (theLobby +0x58) with "MP_MEDIUS_ERROR"; else 0 | zNetwork-a.md (an ezNetCtl status poll; zNetCnf.cpp by position); caller CZNetwork::zNetUpdate; the class and name are guesses (no `this`) | low |
+| y | 320 | 0x404010 | static member | `CNetCnf` | `Close` | when ezNetCtl was started: ezNetCtlDownInterface(0), clears the started count, 0x432070 (exitEzNetCtl in zNetwork-a.md); returns whether it was started | zNetwork-a.md; caller CZNetwork::zNetClose; before CNetCnf::InitFromCombo; the class and name are guesses | low |
 
 ## src/gamez/zNetwork/zNetMedius.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 321 | 0x33d270 | member | `CZOnlineLobby` | `GetMediusWorldID` | returns the zNetMedius.cpp static MediusWorldID (gp) | zNetwork-c.md; callers CZNetVoice::IAmNewSessionMaster, Init, WorkerThread pass theLobby in a0 and hand the result to PTTServer_Start; the class rests on that a0 only (it may be a free getter) | medium |
+| y | 321 | 0x33d270 | member | `CZOnlineLobby` | `GetMediusWorldID` | returns the zNetMedius.cpp static MediusWorldID (gp) | zNetwork-c.md; callers CZNetVoice::IAmNewSessionMaster, Init, WorkerThread pass theLobby in a0 and hand the result to PTTServer_Start; the class rests on that a0 only (it may be a free getter) | medium |
 | y | 322 | 0x33ff70 | compiler-made | `Metrowerks::details::compressed_pair_imp<std::allocator<MediusChatFwdMessage>,…>` (the chat vector) | `first` | returns its argument (`jr ra; move v0,a0`) | zNetwork-a.md: called on the chat vector (+0x1c) by cbFilterChat and cbChatMessage before the insert that drops the oldest message; the element type is the note's guess | low |
-|  | 323 | 0x345b10 | member | `CZOnlineLobby` | `GetClanMessages` | (this, bool show): optionally sets uiv_MediusMOTD to "Retrieving messages from server...", builds the request (session key, StoredClanInfo +0x1c, start 1, count 999) and sends MediusGetMyClanMessages with callback cbGetMyClanMessages | zNetwork-a.md; the only caller UIGetClanMessages (0x1d2ab0) passes theLobby; between cbSendClanMessage and cbGetMyClanMessages | medium |
-|  | 324 | 0x349040 | member | `CZOnlineLobby` | `GetUsagePolicy` | (this): when +0x81 is set, the UI variables UsagePolicy ("Retrieving Usage Policy.....") and TempUsagePolicy, then MediusGetPolicy with callback cbGetPolicyRequest | zNetwork-a.md (the request moved out of LobbyActiveStateHandler); caller UIGetUsagePolicy (0x1d2ae0) with theLobby | medium |
-|  | 325 | 0x34a3b0 | static member | `BriefingRoom` | `delstale` | remove_if predicate (RoomGame*): a persistent game (its virtual +8 true) gets id (+0x1c) -1 and stays; a transient one flagged at +0x208 is deleted and removed | zNetwork-a.md proposed it (beside deltrans; GetGameList sets +0x208 on every game before MediusGetGames) | medium |
-|  | 326 | 0x34a7b0 | free function |  | `RequestGameInfo` | (C2D*, RoomGame*, int seconds): for a game with an id whose stamp (+0x204) is older than the interval (zVid +0x20 clock) and that passes 0x3aaa20, sends MediusGetGameInfo (cbGameInfo) and MediusGetWorldSecurityLevel (cbGameSecurityCheck) and restamps it | zNetwork-a.md proposed it (the prototype cbGameList did this inline); callers cbGameList (twice), GetGameList, CZOnlineLobby::RefreshGameInfo (row 69) | medium |
+| y | 323 | 0x345b10 | member | `CZOnlineLobby` | `GetClanMessages` | (this, bool show): optionally sets uiv_MediusMOTD to "Retrieving messages from server...", builds the request (session key, StoredClanInfo +0x1c, start 1, count 999) and sends MediusGetMyClanMessages with callback cbGetMyClanMessages | zNetwork-a.md; the only caller UIGetClanMessages (0x1d2ab0) passes theLobby; between cbSendClanMessage and cbGetMyClanMessages | medium |
+| y | 324 | 0x349040 | member | `CZOnlineLobby` | `GetUsagePolicy` | (this): when +0x81 is set, the UI variables UsagePolicy ("Retrieving Usage Policy.....") and TempUsagePolicy, then MediusGetPolicy with callback cbGetPolicyRequest | zNetwork-a.md (the request moved out of LobbyActiveStateHandler); caller UIGetUsagePolicy (0x1d2ae0) with theLobby | medium |
+| y | 325 | 0x34a3b0 | static member | `BriefingRoom` | `delstale` | remove_if predicate (RoomGame*): a persistent game (its virtual +8 true) gets id (+0x1c) -1 and stays; a transient one flagged at +0x208 is deleted and removed | zNetwork-a.md proposed it (beside deltrans; GetGameList sets +0x208 on every game before MediusGetGames) | medium |
+| y | 326 | 0x34a7b0 | free function |  | `RequestGameInfo` | (C2D*, RoomGame*, int seconds): for a game with an id whose stamp (+0x204) is older than the interval (zVid +0x20 clock) and that passes 0x3aaa20, sends MediusGetGameInfo (cbGameInfo) and MediusGetWorldSecurityLevel (cbGameSecurityCheck) and restamps it | zNetwork-a.md proposed it (the prototype cbGameList did this inline); callers cbGameList (twice), GetGameList, CZOnlineLobby::RefreshGameInfo (row 69) | medium |
 
 ## src/gamez/zParticle/zparticle_buf.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 327 | 0x2399f0 | static member | `Particle` | `Flush` | builds an 11-quadword scratchpad packet (DMA tag 0x1000000a, then ten VIF FLUSH 0x11000000 codes) and sends it with zSysFifoKick | small-3.md proposed it; caller Particle::Draw | medium |
-|  | 328 | 0x239b10 | static member | `Particle` | `SetLensTint` | (bool, const CPnt3D&): stores the flag in a gp byte (0x48d880), the colour * 0.33 in three statics (0x518d10) and 90.9 in 0x518d1c | small-3.md proposed it; callers CZKit::Apply_LensEffects (twice), CZKit::Init | low |
+| y | 327 | 0x2399f0 | static member | `Particle` | `Flush` | builds an 11-quadword scratchpad packet (DMA tag 0x1000000a, then ten VIF FLUSH 0x11000000 codes) and sends it with zSysFifoKick | small-3.md proposed it; caller Particle::Draw | medium |
+| y | 328 | 0x239b10 | static member | `Particle` | `SetLensTint` | (bool, const CPnt3D&): stores the flag in a gp byte (0x48d880), the colour * 0.33 in three statics (0x518d10) and 90.9 in 0x518d1c | small-3.md proposed it; callers CZKit::Apply_LensEffects (twice), CZKit::Init | low |
 
 ## src/gamez/zParticle/zparticle_instance.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 329 | 0x239e80 | member | `Particle::Destruction_Instance` | `AddVisual` | (this, CVisual*): adds the visual to the instance's node (+0x44), sets bit 7 of the node's +0x5c when the visual is transparent and not bump-mapped, copies +0x6c to the node's +0x9c, calls the node's virtual +0x34 (SetActive) with 1 | small-3.md; callers Particle::Create3Sided and CreateVisuals; first function of zparticle_instance.cpp, before Destruction_Instance::Tick | medium |
+| y | 329 | 0x239e80 | member | `Particle::Destruction_Instance` | `AddVisual` | (this, CVisual*): adds the visual to the instance's node (+0x44), sets bit 7 of the node's +0x5c when the visual is transparent and not bump-mapped, copies +0x6c to the node's +0x9c, calls the node's virtual +0x34 (SetActive) with 1 | small-3.md; callers Particle::Create3Sided and CreateVisuals; first function of zparticle_instance.cpp, before Destruction_Instance::Tick | medium |
 
 ## src/gamez/zRender/zrndr_pipe.cpp
 
@@ -358,21 +358,21 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 392 | 0x30be90 | free function |  | `zSysSetTimerRate` | zSys.timerTicksPerSecond = the float at zVid +0x54 as an integer, zSys.timerScale = 1 / that | small-1.md guessed `zSysSetFrameRate`; the globals it writes now show as zSys.timerTicksPerSecond / timerScale, hence Timer; caller zvid_SetVideoMode | low |
-|  | 393 | 0x30c310 | free function |  | `zSysShutdown` | CIOPManager::RebootIOP(&theIOPManager, 5), then HeadsetAudioShutdown 0x30ad00 | small-1.md proposed it; callers Reboot (0x1416d0, row 17) and slot 2 of CShutdownState / CRebootState (0x432780, 0x43d480); between zSysLoadIRX and zSysPostInit | medium |
+| y | 392 | 0x30be90 | free function |  | `zSysSetTimerRate` | zSys.timerTicksPerSecond = the float at zVid +0x54 as an integer, zSys.timerScale = 1 / that | small-1.md guessed `zSysSetFrameRate`; the globals it writes now show as zSys.timerTicksPerSecond / timerScale, hence Timer; caller zvid_SetVideoMode | low |
+| y | 393 | 0x30c310 | free function |  | `zSysShutdown` | CIOPManager::RebootIOP(&theIOPManager, 5), then HeadsetAudioShutdown 0x30ad00 | small-1.md proposed it; callers Reboot (0x1416d0, row 17) and slot 2 of CShutdownState / CRebootState (0x432780, 0x43d480); between zSysLoadIRX and zSysPostInit | medium |
 
 ## src/gamez/zSystem/zsys_spr.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 394 | 0x30d120 | free function |  | `zSysFifoSetMenuMode` | stores its bool in the static 0x48e404 that zSysFifoKick reads | small-1.md proposed it; callers CMenuState::Init (true), CMenuState::UnInit (false); between zSysFifoKick and zSysFifoEnd | low |
+| y | 394 | 0x30d120 | free function |  | `zSysFifoSetMenuMode` | stores its bool in the static 0x48e404 that zSysFifoKick reads | small-1.md proposed it; callers CMenuState::Init (true), CMenuState::UnInit (false); between zSysFifoKick and zSysFifoEnd | low |
 
 ## src/gamez/zTexture/ztex_manager.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 395 | 0x3112a0 | member | `zdb::CTexture` | `UpdateTextureSelects` | (this, a, tbp): sets the texture's TBP in its GS register word (+0x50), MIPUpdateTextureSelects for each mip (+0x64, count +0x60), the palette CBP (+0x1c); writes the word back (also uncached) when changed; returns tbp + the size (+0x2e) | small-2.md proposed it (the per-texture block of the prototype CGSTexBuffer::UpdateTextureSelects, its only caller) | medium |
-|  | 396 | 0x3129b0 | member | `zdb::CGSTexBuffer` | `ReserveChain` | (this, n): clears the vector at +0x1c, then inserts up to n entries when it is smaller | small-2.md proposed it; caller LoadWorld (twice) | low |
+| y | 395 | 0x3112a0 | member | `zdb::CTexture` | `UpdateTextureSelects` | (this, a, tbp): sets the texture's TBP in its GS register word (+0x50), MIPUpdateTextureSelects for each mip (+0x64, count +0x60), the palette CBP (+0x1c); writes the word back (also uncached) when changed; returns tbp + the size (+0x2e) | small-2.md proposed it (the per-texture block of the prototype CGSTexBuffer::UpdateTextureSelects, its only caller) | medium |
+| y | 396 | 0x3129b0 | member | `zdb::CGSTexBuffer` | `ReserveChain` | (this, n): clears the vector at +0x1c, then inserts up to n entries when it is smaller | small-2.md proposed it; caller LoadWorld (twice) | low |
 
 ## src/gamez/zTwoD/ztwod_font.cpp
 
@@ -384,58 +384,58 @@ Reading the rows: offsets are hexadecimal; `this` is the first argument; a "row 
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 398 | 0x39fe90 | free function |  | `LoadTtySound` | g_pTtySound (zui.cpp) = CSnd::GetSoundByName of the name at theGame +0x90's +0xc | zUI.md proposed it (the global PlayCountSound plays; not CGameMenu::AddNode, as the map had it); callers CMenuState::Init and the IOP reboot handler | medium |
+| y | 398 | 0x39fe90 | free function |  | `LoadTtySound` | g_pTtySound (zui.cpp) = CSnd::GetSoundByName of the name at theGame +0x90's +0xc | zUI.md proposed it (the global PlayCountSound plays; not CGameMenu::AddNode, as the map had it); callers CMenuState::Init and the IOP reboot handler | medium |
 
 ## src/gamez/zUI/zui_spec.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 399 | 0x3b8bf0 | member | `CWrapSpec` | `CWrapSpec` | constructor from a reader: the CDlgObjSpec, CTextSpec and CWrapSpec tables, UIVAR, WIDTH, SPACING, HEIGHT and the new UP_ARROW / DOWN_ARROW (TEXTURE, SIZE, OFFSET) | zUI.md proposed `__ct__9CWrapSpecFP5_zrdr`: the tables it stores; caller GetControlSpec, which built it inline in the prototype | high |
+| y | 399 | 0x3b8bf0 | member | `CWrapSpec` | `CWrapSpec` | constructor from a reader: the CDlgObjSpec, CTextSpec and CWrapSpec tables, UIVAR, WIDTH, SPACING, HEIGHT and the new UP_ARROW / DOWN_ARROW (TEXTURE, SIZE, OFFSET) | zUI.md proposed `__ct__9CWrapSpecFP5_zrdr`: the tables it stores; caller GetControlSpec, which built it inline in the prototype | high |
 
 ## src/gamez/zUI/zui_tuner.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 400 | 0x3c08d0 | free function |  | `UpdateSystemTuners` | for each of the ten system-tuner globals (__pSoundTuner ... _pDialogTuner) that is set, calls its virtual +0xc (UpdateUIVar) with its variable (+4) | zUI.md: the globals InitSystemTuners writes and UninitSystemTuners clears; caller UIStoreOptions; the name is a guess in that family | medium |
+| y | 400 | 0x3c08d0 | free function |  | `UpdateSystemTuners` | for each of the ten system-tuner globals (__pSoundTuner ... _pDialogTuner) that is set, calls its virtual +0xc (UpdateUIVar) with its variable (+4) | zUI.md: the globals InitSystemTuners writes and UninitSystemTuners clears; caller UIStoreOptions; the name is a guess in that family | medium |
 
 ## src/gamez/zVideo/zvid_init.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 401 | 0x31f630 | free function |  | `zVid_SetOffset` | (x, y, w, h): writes two GS register words of the static packet 0x44bc60 (uncached): an offset pair from (x, y) round 2048 in 12.4 and a second pair from (640 - w, 448 - h) | small-1.md proposed it; callers CCinematicState::Init and UnInit | low |
-|  | 402 | 0x31f6c0 | free function |  | `zVid_SetScissorRect` | (a, b, c, d): packs the four values * 16 into the two packet words before (0x44bc50, 0x44bc70) | small-1.md proposed it; the same callers | low |
+| y | 401 | 0x31f630 | free function |  | `zVid_SetOffset` | (x, y, w, h): writes two GS register words of the static packet 0x44bc60 (uncached): an offset pair from (x, y) round 2048 in 12.4 and a second pair from (640 - w, 448 - h) | small-1.md proposed it; callers CCinematicState::Init and UnInit | low |
+| y | 402 | 0x31f6c0 | free function |  | `zVid_SetScissorRect` | (a, b, c, d): packs the four values * 16 into the two packet words before (0x44bc50, 0x44bc70) | small-1.md proposed it; the same callers | low |
 
 ## src/gamez/zVisual/vis_bands.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 403 | 0x327df0 | member | `zdb::CVisData` | `SearchBatch` | steps the packets: a type 9 stores its matrix word (+0x18) at +0x54, a type 10 loads its batch counts (+8, +0xc) and data (+0x1c, +0x2c) and searches it (SearchBatchVertex 0x327d00, row 206); 0 at the end | zVisual.md; caller the decal builder's group opener 0x32b4c0; name in the family of rows 206-208 | low |
-|  | 404 | 0x327eb0 | member | `zdb::CVisData` | `ResumeAfter` | (this, const CVisData& other): continues the walk just after the position the other walk saved (+0x58 packet, +0x5c index; packet count from +4) | zVisual.md; caller 0x32b4c0 | low |
-|  | 405 | 0x327ee0 | member | `zdb::CVisData` | `NextMeshVertex` | (this, bool* crossed): steps one index like NextVertex; past the batch sets *crossed and searches on with SearchMeshVertex 0x3280c0 | zVisual.md (like NextVertex, with the new search); caller 0x325fb0; name in the family of SelectMeshVertex (row 208) | medium |
-|  | 406 | 0x3280c0 | member | `zdb::CVisData` | `SearchMeshVertex` | outer search of the mesh walk: type 9 packets whose +0x18 equals the id at +0x54, then a type 10 batch of mode 2; saves the position at +0x58 / +0x5c and searches inside (0x327fc0, row 207); Clear and 0 at the end | zVisual.md: the counterpart of SearchVertex; callers NextMeshVertex 0x327ee0, SelectMeshVertex 0x328290 | medium |
+| y | 403 | 0x327df0 | member | `zdb::CVisData` | `SearchBatch` | steps the packets: a type 9 stores its matrix word (+0x18) at +0x54, a type 10 loads its batch counts (+8, +0xc) and data (+0x1c, +0x2c) and searches it (SearchBatchVertex 0x327d00, row 206); 0 at the end | zVisual.md; caller the decal builder's group opener 0x32b4c0; name in the family of rows 206-208 | low |
+| y | 404 | 0x327eb0 | member | `zdb::CVisData` | `ResumeAfter` | (this, const CVisData& other): continues the walk just after the position the other walk saved (+0x58 packet, +0x5c index; packet count from +4) | zVisual.md; caller 0x32b4c0 | low |
+| y | 405 | 0x327ee0 | member | `zdb::CVisData` | `NextMeshVertex` | (this, bool* crossed): steps one index like NextVertex; past the batch sets *crossed and searches on with SearchMeshVertex 0x3280c0 | zVisual.md (like NextVertex, with the new search); caller 0x325fb0; name in the family of SelectMeshVertex (row 208) | medium |
+| y | 406 | 0x3280c0 | member | `zdb::CVisData` | `SearchMeshVertex` | outer search of the mesh walk: type 9 packets whose +0x18 equals the id at +0x54, then a type 10 batch of mode 2; saves the position at +0x58 / +0x5c and searches inside (0x327fc0, row 207); Clear and 0 at the end | zVisual.md: the counterpart of SearchVertex; callers NextMeshVertex 0x327ee0, SelectMeshVertex 0x328290 | medium |
 
 ## src/gamez/zVisual/vis_decal.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 407 | 0x32aad0 | member | `zdb::CMeshDecal` | `AddDecal` | (life, this, n, builder …): stores life (+0), the mesh (+8) and the texture-select qword (+0x20); counts the builder's groups and indices, mallocs the chain (vis_decal.cpp:809) and writes the VIF chain | zVisual.md (the CMeshDecal chain builder); caller AttachMeshDecal 0x325ea0, as CVisual::AttachDecal calls CDecal::AddDecal | medium |
-|  | 408 | 0x32b4c0 | free function |  | `DecalBuilderAddGroup` | opens a group in the decal builder (global 0x48e544; count +0x2e4c, centre = CPnt3D::zero, tag -1), pushes the indices into the group's two vectors, then walks the batch (ResumeAfter, SearchBatch) | zVisual.md (a static helper, name unknown); caller 0x325fb0; the name is a guess | low |
-|  | 409 | 0x32b7d0 | member | `zdb::CMeshDecalPool` | `Get` | (this, bool): when below the limit takes the next free decal (RTArray<CMeshDecal>::GetNext 0x32c600, row 209), counts it in use and the overflow | zVisual.md: masked bytes of CDecalPool::Get; caller passes the CMeshDecal pools; it sits between CMeshDecal::PutTempDecal and CMeshDecalPool::Init | high |
-|  | 410 | 0x32b8c0 | free function |  | `DecalBuilderPushIndex` | appends one index to the builder's vector at +0 (vector_pod<unsigned int>::insert) | zVisual.md; caller 0x325fb0; the name is a guess | low |
-|  | 411 | 0x32b910 | free function |  | `DestroyDecalBuilder` | clears the builder's counts, destroys its 296 groups (__destroy_arr, 40 bytes, 0x32b990) and its vector, deletes it, clears the global 0x48e544 | zVisual.md; caller 0x325fb0; the name is a guess | low |
-|  | 412 | 0x32b990 | member | unknown (the 40-byte decal-builder group) | `~(group)` | destructor: size of the vector at +0x1c = 0, both vector_pod<unsigned int> (+0x1c, +0x10) destroyed, deletes when the flag > 0 | zVisual.md: passed to __destroy_arr / __construct_array by 0x32b910 and 0x32ba40; the type has no name | low |
-|  | 413 | 0x32ba20 | free function |  | `ResetDecalBuilder` | group count (+0x2e4c) and vector size (+4) of the builder = 0 | zVisual.md; caller 0x325fb0; the name is a guess | low |
-|  | 414 | 0x32ba40 | free function |  | `CreateDecalBuilder` | operator new(0x2e50), vector_pod constructor, __construct_array of 296 groups of 40 bytes (0x32bab0 / 0x32b990), reserve 296, group count 0; stores it in the global 0x48e544 | zVisual.md; caller zdb::CMesh::ApplyDecalRender 0x325fb0; the name is a guess | low |
-|  | 415 | 0x32bab0 | member | unknown (the 40-byte decal-builder group) | `(group)` | constructor: two empty vector_pod<unsigned int> (+0x10, +0x1c), centre = CPnt3D::zero, shorts 0 and -1 at +0xc / +0xe | zVisual.md; passed to __construct_array by 0x32ba40; the type has no name | low |
-|  | 416 | 0x32bf00 | member | `zdb::CDecalPool` | `RemoveAll` | while the in-use count (+0xc) is not 0: oldest used decal of CDecal::m_tempPool's array back (GetOldestUsed, PutBack, CVisual::RemoveDecal); then DereferenceDecals on every visual still holding one of this pool's array (+0x10) | zVisual.md proposed `RemoveAll__Q23zdb10CDecalPoolFv` (RecycleTick's loop to the end); caller zdb::CWorld::RemoveDecals on both CDecal pools. The first loop uses m_tempPool's array whatever `this` is: see the end of the sheet | medium |
+| y | 407 | 0x32aad0 | member | `zdb::CMeshDecal` | `AddDecal` | (life, this, n, builder …): stores life (+0), the mesh (+8) and the texture-select qword (+0x20); counts the builder's groups and indices, mallocs the chain (vis_decal.cpp:809) and writes the VIF chain | zVisual.md (the CMeshDecal chain builder); caller AttachMeshDecal 0x325ea0, as CVisual::AttachDecal calls CDecal::AddDecal | medium |
+| y | 408 | 0x32b4c0 | free function |  | `DecalBuilderAddGroup` | opens a group in the decal builder (global 0x48e544; count +0x2e4c, centre = CPnt3D::zero, tag -1), pushes the indices into the group's two vectors, then walks the batch (ResumeAfter, SearchBatch) | zVisual.md (a static helper, name unknown); caller 0x325fb0; the name is a guess | low |
+| y | 409 | 0x32b7d0 | member | `zdb::CMeshDecalPool` | `Get` | (this, bool): when below the limit takes the next free decal (RTArray<CMeshDecal>::GetNext 0x32c600, row 209), counts it in use and the overflow | zVisual.md: masked bytes of CDecalPool::Get; caller passes the CMeshDecal pools; it sits between CMeshDecal::PutTempDecal and CMeshDecalPool::Init | high |
+| y | 410 | 0x32b8c0 | free function |  | `DecalBuilderPushIndex` | appends one index to the builder's vector at +0 (vector_pod<unsigned int>::insert) | zVisual.md; caller 0x325fb0; the name is a guess | low |
+| y | 411 | 0x32b910 | free function |  | `DestroyDecalBuilder` | clears the builder's counts, destroys its 296 groups (__destroy_arr, 40 bytes, 0x32b990) and its vector, deletes it, clears the global 0x48e544 | zVisual.md; caller 0x325fb0; the name is a guess | low |
+| `~DecalBuilderGroup` | 412 | 0x32b990 | member | unknown (the 40-byte decal-builder group) | `~(group)` | destructor: size of the vector at +0x1c = 0, both vector_pod<unsigned int> (+0x1c, +0x10) destroyed, deletes when the flag > 0 | zVisual.md: passed to __destroy_arr / __construct_array by 0x32b910 and 0x32ba40; the type has no name | low |
+| y | 413 | 0x32ba20 | free function |  | `ResetDecalBuilder` | group count (+0x2e4c) and vector size (+4) of the builder = 0 | zVisual.md; caller 0x325fb0; the name is a guess | low |
+| y | 414 | 0x32ba40 | free function |  | `CreateDecalBuilder` | operator new(0x2e50), vector_pod constructor, __construct_array of 296 groups of 40 bytes (0x32bab0 / 0x32b990), reserve 296, group count 0; stores it in the global 0x48e544 | zVisual.md; caller zdb::CMesh::ApplyDecalRender 0x325fb0; the name is a guess | low |
+| `DecalBuilderGroup` | 415 | 0x32bab0 | member | unknown (the 40-byte decal-builder group) | `(group)` | constructor: two empty vector_pod<unsigned int> (+0x10, +0x1c), centre = CPnt3D::zero, shorts 0 and -1 at +0xc / +0xe | zVisual.md; passed to __construct_array by 0x32ba40; the type has no name | low |
+| y | 416 | 0x32bf00 | member | `zdb::CDecalPool` | `RemoveAll` | while the in-use count (+0xc) is not 0: oldest used decal of CDecal::m_tempPool's array back (GetOldestUsed, PutBack, CVisual::RemoveDecal); then DereferenceDecals on every visual still holding one of this pool's array (+0x10) | zVisual.md proposed `RemoveAll__Q23zdb10CDecalPoolFv` (RecycleTick's loop to the end); caller zdb::CWorld::RemoveDecals on both CDecal pools. The first loop uses m_tempPool's array whatever `this` is: see the end of the sheet | medium |
 
 ## src/gamez/zVisual/vis_mesh.cpp
 
 | ok | # | address | kind | class or library | proposed name | what the body does | basis | confidence |
 |---|---|---|---|---|---|---|---|---|
-|  | 417 | 0x325ea0 | member | `zdb::CMesh` | `AttachMeshDecal` | (life, this, …): takes a CMeshDecal from CMeshDecal::m_permPool (life < 0) or m_tempPool (CMeshDecalPool::Get 0x32b7d0), links it at the end of the mesh's decal list (+0x6c), builds it (CMeshDecal::AddDecal 0x32aad0), FlushCache | zVisual.md: the mesh counterpart of CVisual::AttachDecal (which calls CDecal::AddDecal); next to CMesh::RemoveMeshDecal; caller 0x325fb0 (twice) | medium |
-|  | 418 | 0x325fb0 | member | `zdb::CMesh` | `ApplyDecal` | walks the mesh's vertex data (CVisData mesh walk 0x328290 / 0x327ee0), tests each triangle against the decal (Sub, outer product, Normalize, UVCompare, fabsf), fills the decal builder (0x32ba40 ... 0x32b910) and attaches each batch (0x325ea0) | zVisual.md: the mesh counterpart of CVisual::ApplyDecalRender; caller 0x3264b0; the class of its first argument is not checked; names of rows 418 / 419 swapped 2026-12-03: CNode::ApplyDecal calls 0x3264b0 where it calls CVisual::ApplyDecalRender for other visuals, and this walk is what that one calls (second agent k16) | low |
-|  | 419 | 0x3264b0 | member | `zdb::CMesh` | `ApplyDecalRender` | builds the model and inverse matrices (sceVu0UnitMatrix, MulMatrix, CopyMatrix, Vu0MatrixInverseWithUniformScale) and calls 0x325fb0 | zVisual.md, zNode.md: caller zdb::CNode::ApplyDecal with the sub-mesh's mesh (+0x6c) and matrix id (+0x68), as CVisual::ApplyDecal for other visuals; names of rows 418 / 419 swapped 2026-12-03: it is called where CVisual::ApplyDecalRender is called for other visuals, and like it builds the matrices and calls the walk (second agent k16) | low |
+| y | 417 | 0x325ea0 | member | `zdb::CMesh` | `AttachMeshDecal` | (life, this, …): takes a CMeshDecal from CMeshDecal::m_permPool (life < 0) or m_tempPool (CMeshDecalPool::Get 0x32b7d0), links it at the end of the mesh's decal list (+0x6c), builds it (CMeshDecal::AddDecal 0x32aad0), FlushCache | zVisual.md: the mesh counterpart of CVisual::AttachDecal (which calls CDecal::AddDecal); next to CMesh::RemoveMeshDecal; caller 0x325fb0 (twice) | medium |
+| y | 418 | 0x325fb0 | member | `zdb::CMesh` | `ApplyDecal` | walks the mesh's vertex data (CVisData mesh walk 0x328290 / 0x327ee0), tests each triangle against the decal (Sub, outer product, Normalize, UVCompare, fabsf), fills the decal builder (0x32ba40 ... 0x32b910) and attaches each batch (0x325ea0) | zVisual.md: the mesh counterpart of CVisual::ApplyDecalRender; caller 0x3264b0; the class of its first argument is not checked; names of rows 418 / 419 swapped 2026-12-03: CNode::ApplyDecal calls 0x3264b0 where it calls CVisual::ApplyDecalRender for other visuals, and this walk is what that one calls (second agent k16) | low |
+| y | 419 | 0x3264b0 | member | `zdb::CMesh` | `ApplyDecalRender` | builds the model and inverse matrices (sceVu0UnitMatrix, MulMatrix, CopyMatrix, Vu0MatrixInverseWithUniformScale) and calls 0x325fb0 | zVisual.md, zNode.md: caller zdb::CNode::ApplyDecal with the sub-mesh's mesh (+0x6c) and matrix id (+0x68), as CVisual::ApplyDecal for other visuals; names of rows 418 / 419 swapped 2026-12-03: it is called where CVisual::ApplyDecalRender is called for other visuals, and like it builds the matrices and calls the walk (second agent k16) | low |
 
 ## src/gamez/zWeapon/zwep_explosive.cpp
 

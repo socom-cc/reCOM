@@ -82,7 +82,7 @@ C2DFontEntry* C2DFont::GetEntry(char character)
 
 /* @socom-skeleton body Load__7C2DFontFP8CRdrFilePCc */
 /* release 0x3158f0: deviating; the entries are reserved first (the item count; the new vector<C2DFontEntry>::reserve); the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
-/* release 0x316940: new; std::vector<C2DFontEntry>::reserve (MSL template, compiler-made here for Load; name sheet -2 row 397, `ok` empty: the mangled name is not known) */
+/* release 0x316940: new; std::vector<C2DFontEntry>::reserve (MSL template, compiler-made here for Load; name sheet -2 row 397: the mangled name is not known) */
 /* release 0x46fed0: new; that reserve's "vector::reserve length error" string (.rodata, emitted with the template in this unit) */
 /* port: helpers for the inlined _zrdr element reads in Load (0x2fea10). As the ELF, neither
  * tests its argument: an element missing from a short charoffsets item is Get's NULL, read

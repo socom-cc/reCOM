@@ -2880,7 +2880,7 @@ bool CSealUnit::IsTargetSeenByOther(CEntity *self, CEntity *target)
 	return false;
 }
 
-/* release 0x2e0a80: new; guess: the name (sheet row 229, GetMaxDistSq) */
+/* release 0x2e0a80: new; name: the user's decision (sheet row 229, GetMaxDistSq) */
 float CSealUnit::GetMaxDistSq(const CPnt3D *point, int depth)
 {
 	/* 0x2e0a80 (release) (CSealUnit::AllowCommand and itself): the largest squared distance
@@ -2911,7 +2911,7 @@ float CSealUnit::GetMaxDistSq(const CPnt3D *point, int depth)
 	return max;
 }
 
-/* release 0x2e0880: new; guess: the name (sheet row 228, GetCenter) */
+/* release 0x2e0880: new; name: the user's decision (sheet row 228, GetCenter) */
 float CSealUnit::GetCenter(CPnt3D *out, int depth)
 {
 	/* 0x2e0880 (release) (CSealUnit::AllowCommand and itself): the average position of the

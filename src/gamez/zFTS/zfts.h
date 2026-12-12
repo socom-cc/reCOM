@@ -118,7 +118,7 @@ float ftsGetTacMapZoom();
 float ftsGetTacMapZoomNear();
 float ftsGetTacMapZoomFar();
 bool ftsIsMapInVisibleList(unsigned int map, unsigned int viewer_map); /* 0x1fa7c0: 0/1 in v0 */
-bool ftsReticuleAllowed(); /* release 0x1f9210, new (BitmapReticule::HudTick); guess: the name (name sheet 2 row 297) */
+bool ftsReticuleAllowed(); /* release 0x1f9210, new (BitmapReticule::HudTick); name: the user's decision (name sheet 2 row 297) */
 int ftsGetNumVisibleMaps(unsigned int map);
 unsigned char ftsGetVisibleMap(unsigned int map, int index);
 
@@ -450,7 +450,7 @@ public:
 	static void Init();
 	static void SelectConfig(const char *);
 	static void SetButtonState(CPad *, PadBtnFunc::_, KEY_STATE); /* 0x209a70: a0 = pad (no this) */
-	static void ApplyConfig(CPad *); /* release 0x20d220, new; guess: the name (sheet 2 row 293) */
+	static void ApplyConfig(CPad *); /* release 0x20d220, new; name: the user's decision (sheet 2 row 293) */
 	static float GetBtnPressure(PadBtnFunc::_, const CPad &); /* release 0x20e060, new; name: the user's decision, row 56 */
 	static const u8 *GetButtonSlot(const u8 *, PadBtnFunc::_); /* release 0x20de90, new; name: the user's decision, row 55 */
 	static u8 ReadButtonSlot(const u8 *); /* release 0x20de80, new; name: the user's decision, row 54 */
@@ -657,12 +657,12 @@ public:
 	static void UpdatePersonaLists();
 	/* NumActiveTerrorists (0x2088c0) and NumActiveSeals (0x208810) are removed in the release
 	 * (release: removed; their loops are inline in IsVotedOut) */
-	static void PermitAllVoice(); /* release 0x20adc0, new; guess: the name (sheet 2 row 303) */
-	static bool IsVotedOut(); /* release 0x20ae80, new; guess: the name (sheet 2 row 304) */
-	static int NumVotesAgainst(); /* release 0x20b090, new; guess: the name (sheet 2 row 305) */
-	static unsigned char GetVote(int); /* release 0x20b140, new; guess: the name (sheet 2 row 306) */
-	static void SetVote(int, bool); /* release 0x20b200, new; guess: the name (sheet 2 row 307) */
-	static void SetVotedAgainst(int, bool); /* release 0x20b2c0, new; guess: the name (sheet 2 row 308) */
+	static void PermitAllVoice(); /* release 0x20adc0, new; name: the user's decision (sheet 2 row 303) */
+	static bool IsVotedOut(); /* release 0x20ae80, new; name: the user's decision (sheet 2 row 304) */
+	static int NumVotesAgainst(); /* release 0x20b090, new; name: the user's decision (sheet 2 row 305) */
+	static unsigned char GetVote(int); /* release 0x20b140, new; name: the user's decision (sheet 2 row 306) */
+	static void SetVote(int, bool); /* release 0x20b200, new; name: the user's decision (sheet 2 row 307) */
+	static void SetVotedAgainst(int, bool); /* release 0x20b2c0, new; name: the user's decision (sheet 2 row 308) */
 	static int FindNextSealIndex();
 	static int FindNextSealIndexEx(); /* port: static int (no this; v0 the slot) */
 	static int FindNextTerrIndex();

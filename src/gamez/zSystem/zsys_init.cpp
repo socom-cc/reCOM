@@ -362,8 +362,8 @@ void zSysShutdown()
 {
 	/* 0x30c310 (release): the IOP side shut down - RebootIOP's mode 5 runs the PreReboot
 	 * callbacks and returns - then the headset audio. Callers: Reboot (0x1416d0 (release)) and
-	 * the Init of CShutdownState and CRebootState (slot 2 of their tables). guess: the name
-	 * (new-function-names-2.md row 393); mode 5 is zutil.h's Shutdown (guess: that name too).
+	 * the Init of CShutdownState and CRebootState (slot 2 of their tables). name: the user's decision
+	 * (new-function-names-2.md row 393); mode 5 is zutil.h's Shutdown (guess: that name).
 	 * Placed by the release's address order (this file runs from high addresses to low). */
 	theIOPManager.RebootIOP(CIOPManager::Shutdown);
 	HeadsetAudioShutdown();
@@ -441,7 +441,7 @@ void zSysSetTimerRate()
 {
 	/* 0x30be90 (release): timer 0's rate from the video mode's H-blank rate and its reciprocal,
 	 * as zSysReset computes them; zvid_SetVideoMode calls it last, so a mode change (DTV480P:
-	 * 31500 H-blanks a second) keeps the frame clock right. guess: the name
+	 * 31500 H-blanks a second) keeps the frame clock right. name: the user's decision
 	 * (new-function-names-2.md row 392) */
 	zSys.timerTicksPerSecond = (u32)zVid.hblnkRate;
 	zSys.timerScale = 1.0f / (f32)zSys.timerTicksPerSecond;

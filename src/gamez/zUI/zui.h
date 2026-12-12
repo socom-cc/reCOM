@@ -627,7 +627,7 @@ public:
 	virtual void Update();
 	CRenderableString();
 	void LoadSpec(const CTextSpec &);
-	virtual float GetSpacing(); /* release 0x3a1670 (new): C2DString's slot +0x78 (release) in every table of the family; guess: the name (name sheet row 184) */
+	virtual float GetSpacing(); /* release 0x3a1670 (new): C2DString's slot +0x78 (release) in every table of the family; name: the user's decision (name sheet row 184) */
 };
 /* @socom-skeleton end 17CRenderableString */
 /* @socom-skeleton decl 8C2DClock */

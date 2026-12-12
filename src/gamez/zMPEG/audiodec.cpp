@@ -207,7 +207,7 @@ int audioDecSendToIOP(AudioDec *ad)
 	return sent;
 }
 
-/* release 0x350c20: new; guess: iopGetArea (name sheet row 316, not decided; the SDK audio-decoder sample's static of that name) */
+/* release 0x350c20: new; iopGetArea (name: the user's decision, name sheet row 316; the SDK audio-decoder sample's static of that name) */
 static void iopGetArea(int *dst0, int *dsz0, int *dst1, int *dsz1, AudioDec *ad, int pos)
 {
 	/* the IOP areas for the next transfer while playing: from the last write up to 1 KB

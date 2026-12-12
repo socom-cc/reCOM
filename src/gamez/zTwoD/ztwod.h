@@ -153,7 +153,7 @@ public:
 	/* new in the release: slot +0x20, after On / Off; empty in C2D (0x173940 (release), emitted
 	   in orders.cpp's unit, Apps/FTS/game's row); CUIMapCtrl and CBmpWithNode (zUI) store the
 	   node; called with a node just made by Add2dNode, CGameMenu::LoadFromDesign and
-	   PrepSkbsForDisplay (zUI). guess: the name (name sheet row 4, `ok` empty) */
+	   PrepSkbsForDisplay (zUI). name: the user's decision (name sheet row 4) */
 	virtual void SetNode(zdb::CNode* node) {}
 	
 	bool IsOn() const;

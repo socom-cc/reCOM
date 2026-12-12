@@ -353,7 +353,7 @@ void zVid_SetScissorRect(int u0, int v0, int u1, int v1)
 {
 	/* 0x31f6c0 (release): the texture corners of finalcode's copy sprite (its two UV values,
 	 * 0x44bc50 and 0x44bc70 (release)) in 12.4 fixed point, written through the uncached
-	 * mirror. Callers: CCinematicState::Init and UnInit. guess: the name
+	 * mirror. Callers: CCinematicState::Init and UnInit. name: the user's decision
 	 * (new-function-names-2.md row 402; the body sets the sprite's source rectangle) */
 	*(volatile u64*)((u32)&finalcode[26] | 0x20000000) = (u64)(u32)(u0 << 4) | (u64)(u32)(v0 << 4) << 16;
 	*(volatile u64*)((u32)&finalcode[30] | 0x20000000) = (u64)(u32)(u1 << 4) | (u64)(u32)(v1 << 4) << 16;

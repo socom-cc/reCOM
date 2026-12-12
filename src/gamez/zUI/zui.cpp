@@ -451,7 +451,7 @@ CGameMenu::~CGameMenu()
 /* @socom-skeleton stub AddNode__9CGameMenuFP3C2DPQ23zdb16CTextureRelocMgr */
 /* release: removed; its only caller CLoadMenu::PrepControls is gone (CLoadMenu is a bare CGameMenu, Apps/FTS/state); 0x39fe90 (release) at its place is the new LoadTtySound */
 
-/* release 0x39fe90: new; LoadTtySound (guess: the name, name sheet 2 row 398): the menu's typewriter sound looked up again from theGame.m_menuState.TtySoundString into g_pTtySound; callers CMenuState::Init and its IOP reboot handler (Apps/FTS/state) */
+/* release 0x39fe90: new; LoadTtySound (name: the user's decision, name sheet 2 row 398): the menu's typewriter sound looked up again from theGame.m_menuState.TtySoundString into g_pTtySound; callers CMenuState::Init and its IOP reboot handler (Apps/FTS/state) */
 void LoadTtySound()
 {
 	g_pTtySound = CSnd::GetSoundByName(theGame.m_menuState.TtySoundString.c_str());

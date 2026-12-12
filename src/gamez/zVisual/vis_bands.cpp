@@ -389,7 +389,7 @@ CVisData* CVisData::NextVertex(u32 count)
 	}
 }
 
-/* release 0x3280c0: new; guess: SearchMeshVertex (name sheet -2 row 406, `ok` empty) */
+/* release 0x3280c0: new; SearchMeshVertex (name: the user's decision, name sheet -2 row 406) */
 zdb::CVisData * zdb::CVisData::SearchMeshVertex()
 {
 	/* the outer search of the mesh walk: a type 9 packet whose +0x18 word is m_matrix_id
@@ -477,7 +477,7 @@ zdb::CVisData * zdb::CVisData::SearchMeshVertexInPacket()
 	return NULL;
 }
 
-/* release 0x327ee0: new; guess: NextMeshVertex (name sheet -2 row 405, `ok` empty) */
+/* release 0x327ee0: new; NextMeshVertex (name: the user's decision, name sheet -2 row 405) */
 zdb::CVisData * zdb::CVisData::NextMeshVertex(bool *crossed)
 {
 	/* NextVertex(1) of the mesh walk: *crossed is set when the batch ends and the search
@@ -505,7 +505,7 @@ zdb::CVisData * zdb::CVisData::NextMeshVertex(bool *crossed)
 	return this;
 }
 
-/* release 0x327eb0: new; guess: ResumeAfter (name sheet -2 row 404, `ok` empty) */
+/* release 0x327eb0: new; ResumeAfter (name: the user's decision, name sheet -2 row 404) */
 zdb::CVisData * zdb::CVisData::ResumeAfter(const zdb::CVisData &other)
 {
 	/* this walk goes on just after the batch the other one stopped at */
@@ -515,7 +515,7 @@ zdb::CVisData * zdb::CVisData::ResumeAfter(const zdb::CVisData &other)
 	return this;
 }
 
-/* release 0x327df0: new; guess: SearchBatch (name sheet -2 row 403, `ok` empty) */
+/* release 0x327df0: new; SearchBatch (name: the user's decision, name sheet -2 row 403) */
 zdb::CVisData * zdb::CVisData::SearchBatch(unsigned int key)
 {
 	/* the next batch of the run: a type 9 packet sets the matrix id, a type 10 packet is

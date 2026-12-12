@@ -613,7 +613,7 @@ public:
 		/* @socom-skeleton end Q23zdb10CMeshDecal */
 
 		/* new in the release: the mesh decal's VIF chain from the decal builder (vis_decal.cpp);
-		   guess: the name (name sheet -2 row 407) */
+		   name: the user's decision (name sheet -2 row 407) */
 		void AddDecal(f32 life, u32 tris, CTexHandle* handle, CMesh* mesh, std::vector<CMatrix*>* matrices); /* 0x32aad0 (release) */
 
 		f32 m_life;           /* +0: release: retyped (was u32 m_unk00, only cleared); AddDecal stores the life there (swc1, 0x32ab0c (release)) */
@@ -644,7 +644,7 @@ namespace zdb
 	void LimitUVs(short *, short *, short *);
 
 	/* new in the release: the decal builder of the mesh decals (vis_decal.cpp, called by
-	   CMesh::ApplyDecal); guess: the names (name sheet -2 rows 408-414) */
+	   CMesh::ApplyDecal); names: the user's decision (name sheet -2 rows 408-414) */
 	void CreateDecalBuilder();     /* 0x32ba40 (release) */
 	void ResetDecalBuilder();      /* 0x32ba20 (release) */
 	void DestroyDecalBuilder();    /* 0x32b910 (release) */

@@ -75,7 +75,7 @@ void HeadsetAudioInit()
 {
 	/* 0x30ad30 (release): the flag set, then a tail call of lgAudInit (0x3d4f40 (release)), whose
 	 * result is dropped (guess: the release's return type is not known; RebootIOP ignores it).
-	 * Caller: CIOPManager::RebootIOP after loading LGAUD.IRX (modes 1 and 2). guess: the name
+	 * Caller: CIOPManager::RebootIOP after loading LGAUD.IRX (modes 1 and 2). name: the user's decision
 	 * (new-function-names-2.md row 466). This file runs from high addresses to low: the pair
 	 * follows ftsGetHeadset (0x30ac30 (release)) in the release, before zsys_sched.cpp */
 	headset_audio_up = true;
@@ -140,7 +140,7 @@ void * Headset::ftsGetHeadset()
 	return theHeadset;
 }
 
-/* release 0x30ab10: new; guess: Headset::FindDevice (new-function-names.md row 3, static: no this) */
+/* release 0x30ab10: new; Headset::FindDevice (name: the user's decision, new-function-names.md row 3, static: no this) */
 bool Headset::FindDevice(u32 *device, u32 *format, u8 *channels)
 {
 	/* 0x30ab10 (release): offline only (no network game), the lgAud devices in turn until
@@ -172,7 +172,7 @@ bool Headset::FindDevice(u32 *device, u32 *format, u8 *channels)
 	return false;
 }
 
-/* release 0x30aa90: new; guess: Headset::OpenStream (row 2) */
+/* release 0x30aa90: new; Headset::OpenStream (name: the user's decision, row 2) */
 void Headset::OpenStream()
 {
 	/* 0x30aa90 (release, caller CSnd::Open): offline, the headset IRX opens the device's
@@ -642,7 +642,7 @@ void Headset::Remove(int entity, bool conversational, bool sitrep)
 	}
 }
 
-/* release 0x309c50: new; guess: Headset::StopCurrent (new-function-names.md row 1) */
+/* release 0x309c50: new; Headset::StopCurrent (name: the user's decision, new-function-names.md row 1) */
 void Headset::StopCurrent()
 {
 	/* 0x309c50 (release, caller CZSealBody::OnDeath): from now on only the lines that
@@ -684,7 +684,7 @@ void Headset::StopSound(int entity, CSnd *sound)
 	}
 }
 
-/* release 0x309a60: new; guess: Headset::Flush (new-function-names.md row 232); the map gives it no owner: it lies just before StopSound, the lowest of this file's functions, and is a Headset method (decision for the coordinator) */
+/* release 0x309a60: new; Headset::Flush (name: the user's decision, new-function-names.md row 232); the map gives it no owner: it lies just before StopSound, the lowest of this file's functions, and is a Headset method (decision for the coordinator) */
 void Headset::Flush()
 {
 	/* 0x309a60 (release, caller CCinematicState::Init, which loads a1 = 1 that the body never

@@ -582,7 +582,7 @@ bool CCoreState::Tick(f32 dT)
 
 		hud->m_FlashFXVector.Draw(camera);
 		hud->m_pausetest.Draw(camera); /* virtual in the ELF (vptr +12 of m_pausetest, slot 1) */
-		hudGetHudPopups()->Draw(camera); /* 0x17c5e0 (release): the help pop-ups (Apps/FTS/hud's 0x421550 (release); guess: the name) */
+		hudGetHudPopups()->Draw(camera); /* 0x17c5e0 (release): the help pop-ups (Apps/FTS/hud's 0x421550 (release); name: the user's decision (sheet 2 row 252)) */
 		zVid_ZTestOn();
 	}
 	else

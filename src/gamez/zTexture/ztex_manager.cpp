@@ -601,7 +601,7 @@ unsigned __int128 * zdb::CGSTexBuffer::Load(bool upload)
 }
 
 /* release 0x313ef0: new; std::__vector_imp<_word128>::reserve(unsigned) (template, compiler-made here, no source of its own): ReserveChain and Load call it for the chain packet; its error string is "vector::reserve length error" (0x46fd00 (release)); the prototype's insert of this vector (0x2fccd0) is removed */
-/* release 0x3129b0: new; guess: the name (name sheet row 396) */
+/* release 0x3129b0: new; name: the user's decision (name sheet row 396) */
 void zdb::CGSTexBuffer::ReserveChain(unsigned int qwc)
 {
 	/* the chain packet emptied and room for qwc qwords reserved, as Load does before
@@ -840,7 +840,7 @@ void zdb::CGSTexBuffer::UpdateTextureSelects()
 	__asm__ volatile("sync.l"); /* 0x3114a8 (release); port: GCC inline-asm spelling */
 }
 
-/* release 0x3112a0: new; guess: the name (name sheet row 395) */
+/* release 0x3112a0: new; name: the user's decision (name sheet row 395) */
 unsigned int zdb::CTexture::UpdateTextureSelects(unsigned int oldAddr, unsigned int addr)
 {
 	/* the per-texture block of the prototype's CGSTexBuffer::UpdateTextureSelects, now
