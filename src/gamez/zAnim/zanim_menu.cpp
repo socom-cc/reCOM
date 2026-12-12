@@ -3773,10 +3773,16 @@ bool zAnimUIMenuTick(_zanim_cmd_hdr *header, float *dT)
 	u32 id = cmd->m_command_type;
 #ifdef SOCOM_PORT
 	{
+		/* port: the first 2000 commands; one that runs again right away (each frame while it
+		 * answers false, or a poll) is traced once, so a command that never ends shows as the
+		 * log's last UI line */
 		static u32 portCalls = 0;
+		static const C2DAnimCmdHdr* portLast = NULL;
 
-		if (portCalls++ < 40)
+		if (cmd != portLast && portCalls < 2000)
 		{
+			portCalls++;
+			portLast = cmd;
 			const char* portName = "?";
 
 			for (u32 i = 0; UICommandTable[i].id != 0; i++)
