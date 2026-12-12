@@ -2901,6 +2901,14 @@ bool CZAnimExpression::IsOperator(const char* operation)
     return false;
 }
 
+/* port: what the ELF's result register holds when ProcExpr starts. The ELF never sets its result
+ * (s3, 0x1b9230 / 0x1ba140 (release)) before the first operand, so an operator in front of the first
+ * operand joins it with what the caller left in s3: from zAnimIfTick / zAnimWhileTick that is
+ * CZAnimMain::CmdTick's dT pointer (0x1c5888 (release); never NULL, so true), in a "(" the outer
+ * expression's result so far. The release's menus count on it: "IF && IsMemCardFormatted" guards
+ * ListSavedGames (the save slots' rows). */
+static bool expr_entry_result = true;
+
 /* @socom-skeleton body ProcExpr__16CZAnimExpressionFPf */
 bool CZAnimExpression::ProcExpr(f32* dT)
 {
@@ -2913,7 +2921,8 @@ bool CZAnimExpression::ProcExpr(f32* dT)
 	bool negate = false;
 	bool have = false;
 	s8 op = 0;
-	bool result = false;
+	bool result = expr_entry_result; /* port: see expr_entry_result (was false; the ELF leaves it unset) */
+	expr_entry_result = true;
 
 	while (true)
 	{
@@ -2929,6 +2938,7 @@ bool CZAnimExpression::ProcExpr(f32* dT)
 			if (c == 4)
 			{
 				ZAnim.CmdNext();
+				expr_entry_result = result; /* port: the inner call starts from this result (s3) */
 				bool value = ProcExpr(dT);
 
 				if (negate)
