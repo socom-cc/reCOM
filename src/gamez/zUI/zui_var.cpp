@@ -34,7 +34,7 @@
 #include "gamez/zReader/zrdr_local.h" /* CRdrEditor (Serialize) */
 #include "gamez/zValve/zvalve.h" /* CValve (Serialize) */
 
-/* release 0x3bd630: new; guess: CUIVariable::CUIVariable(const CUIVariable &) (name sheet 2 row 469) */
+/* release 0x3bd630: new; CUIVariable::CUIVariable(const CUIVariable &) (the user's decision, name sheet 2 row 469) */
 CUIVariable::CUIVariable(const CUIVariable &other) : _zrdr(), m_longevity(UIVL_DORMANT)
 {
 	/* 0x3bd630 (release): the copy the vector<CUIVariable> insert 0x1fe950 (release) builds

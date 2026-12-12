@@ -398,10 +398,10 @@ public:
 	float GetWiggleReport();
 	void SetWiggleReport(float);
 	CTargetMods();
-	void SetKickEndScale(float); /* release: new, 0x32eac0 (release); guess: the name */
-	void SetKickCount(int); /* release: new, 0x32ead0 (release); guess: the name */
-	float GetKickEndScale() const; /* release: new, 0x32eae0 (release); guess: the name */
-	int GetKickCount() const; /* release: new, 0x32eaf0 (release); guess: the name */
+	void SetKickEndScale(float); /* release: new, 0x32eac0 (release); name: the user's decision (sheet 2 row 422) */
+	void SetKickCount(int); /* release: new, 0x32ead0 (release); name: the user's decision (sheet 2 row 423) */
+	float GetKickEndScale() const; /* release: new, 0x32eae0 (release); name: the user's decision (sheet 2 row 424) */
+	int GetKickCount() const; /* release: new, 0x32eaf0 (release); name: the user's decision (sheet 2 row 425) */
 	float GetFireDilation() const; /* release: new, 0x32ef20 (release); name: the user's decision, row 210 */
 };
 /* @socom-skeleton end 11CTargetMods */
@@ -664,7 +664,7 @@ public:
 	static CSnd *m_bulletpassSound; /* m_bulletpassSound__8CZWeapon 0x476684 (the ELF's spelling; owner zwep_weapon.cpp) */
 	static CFlyoutMachine m_flyout_machine; /* 0x511db0 */
 	/* @socom-skeleton end 8CZWeapon */
-	static void RemoveSatchels(const CPnt3D *, float); /* release: new, 0x3373a0 (release); guess: the name */
+	static void RemoveSatchels(const CPnt3D *, float); /* release: new, 0x3373a0 (release); name: the user's decision (sheet 2 row 440) */
 };
 
 enum class SEAL_ITEM; /* zseal.h */
@@ -715,7 +715,7 @@ public:
 	bool IsM203Weapon(); /* bool: 0x3158c0 */
 	bool IsGrenadeLauncherWeapon(); /* bool: 0x315880 */
 	bool IsGrenadeLauncherAmmo(); /* 0x315850: 0/1 */
-	bool IsGrenadeLauncherGrenade(); /* release: new, 0x32eb20 (release): ids 176-179; guess: the name */
+	bool IsGrenadeLauncherGrenade(); /* release: new, 0x32eb20 (release): ids 176-179; name: the user's decision (sheet 2 row 426) */
 	CTargetMods * TargetMods(int);
 	float GetZoomRange(unsigned int);
 	/* @socom-skeleton end 11CZFTSWeapon */
@@ -825,10 +825,10 @@ public:
 	void SetProjectileState(PROJECTILE_STATE, bool);
 	bool WasDetonated(); /* 0x317350: 0/1 */
 	/* @socom-skeleton end 12CZProjectile */
-	void SetAnimFired(bool); /* release: new, 0x3304b0 (release); guess: the name */
-	void SetLaunch(const CPnt3D *, const CPnt3D *); /* release: new, 0x3304d0 (release); guess: the name */
-	void SetPos(const CPnt3D *); /* release: new, 0x3305c0 (release); guess: the name */
-	void SetPosStill(const CPnt3D *); /* release: new, 0x330620 (release); guess: the name */
+	void SetAnimFired(bool); /* release: new, 0x3304b0 (release); name: the user's decision (sheet 2 row 427) */
+	void SetLaunch(const CPnt3D *, const CPnt3D *); /* release: new, 0x3304d0 (release); name: the user's decision (sheet 2 row 428) */
+	void SetPos(const CPnt3D *); /* release: new, 0x3305c0 (release); name: the user's decision (sheet 2 row 429) */
+	void SetPosStill(const CPnt3D *); /* release: new, 0x330620 (release); name: the user's decision (sheet 2 row 430) */
 	bool BlastLOSTest(); /* release: new, 0x331340 (release); name: the user's decision, row 212 */
 	bool InBlastRadius(zdb::DiIntersect *); /* release: new, 0x331550 (release); name: the user's decision, row 213 */
 };
@@ -994,8 +994,8 @@ public:
 	PlacedExplosive();
 	~PlacedExplosive();
 	void RemoteDetonate();
-	void SetAttachNode(zdb::CNode *, const CMatrix *); /* release: new, 0x32e400 (release); guess: the name */
-	void SetPlacedOnNode(zdb::CNode *); /* release: new, 0x32e430 (release); guess: the name */
+	void SetAttachNode(zdb::CNode *, const CMatrix *); /* release: new, 0x32e400 (release); name: the user's decision (sheet 2 row 420) */
+	void SetPlacedOnNode(zdb::CNode *); /* release: new, 0x32e430 (release); name: the user's decision (sheet 2 row 421) */
 	bool HandleProximityHit(); /* release: new, 0x331280 (release); name: the user's decision, row 211 */
 };
 /* @socom-skeleton end 15PlacedExplosive */

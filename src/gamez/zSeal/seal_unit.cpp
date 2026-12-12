@@ -2853,7 +2853,7 @@ bool CSealUnit::CheckPathProximity(const CAiPath &path, int cells, float range) 
 	return false;
 }
 
-/* release 0x2e0c10: new; guess: the name (sheet 2 row 460, IsTargetSeenByOther); the file: the
+/* release 0x2e0c10: new; name: the user's decision (sheet 2 row 460, IsTargetSeenByOther); the file: the
  * census's (below seal_unit.cpp's lowest functions, CSealUnit's member list) */
 bool CSealUnit::IsTargetSeenByOther(CEntity *self, CEntity *target)
 {

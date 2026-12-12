@@ -796,7 +796,7 @@ void CAiMap::CountMapTravelDir(const CAiMapLoc &loc, int *counts, CAiMapLoc *end
 	}
 }
 
-/* release 0x1a57d0: new; guess: CAiMap::FindOpenCells (name sheet 2 row 453; its arguments are
+/* release 0x1a57d0: new; CAiMap::FindOpenCells (name: the user's decision, sheet 2 row 453; its arguments are
  * those of CountMapTravelDir: the counts in a2, the ends in a3, as CAiSPathRecover::Tick passes
  * its +0xc4 int[8] and +0xe4 CAiMapLoc[8]) */
 void CAiMap::FindOpenCells(const CAiMapLoc &loc, int *counts, CAiMapLoc *ends, int depth)

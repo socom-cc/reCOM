@@ -481,7 +481,7 @@ bool CZFTSWeapon::IsGrenadeLauncherAmmo()
 /* release 0x32eb20: new */
 bool CZFTSWeapon::IsGrenadeLauncherGrenade()
 {
-	/* guess: the name (name sheet -2, row 426). CZKit::FindNextGrenadeLauncherAmmo: the
+	/* name: the user's decision (name sheet -2, row 426). CZKit::FindNextGrenadeLauncherAmmo: the
 	 * grenade launcher's rounds, ids 176-179 (GL_HE, GL_IL, GL_SMOKE, GL_FRAG) */
 	u8 id = (u8)m_ID;
 	return id == 176 || (u32)(id - 177) < 2 || id == 179;
@@ -502,28 +502,28 @@ void CTargetMods::SetWiggleReport(float v)
 /* release 0x32eaf0: new */
 int CTargetMods::GetKickCount() const
 {
-	/* guess: the name (name sheet -2, row 425). CZKit::Recoil */
+	/* name: the user's decision (name sheet -2, row 425). CZKit::Recoil */
 	return m_kick_count;
 }
 
 /* release 0x32eae0: new */
 float CTargetMods::GetKickEndScale() const
 {
-	/* guess: the name (name sheet -2, row 424). CZKit::Recoil */
+	/* name: the user's decision (name sheet -2, row 424). CZKit::Recoil */
 	return m_kick_end_scale;
 }
 
 /* release 0x32ead0: new */
 void CTargetMods::SetKickCount(int v)
 {
-	/* guess: the name (name sheet -2, row 423). ZWepReader::Read, "KC(%d)" */
+	/* name: the user's decision (name sheet -2, row 423). ZWepReader::Read, "KC(%d)" */
 	m_kick_count = v;
 }
 
 /* release 0x32eac0: new */
 void CTargetMods::SetKickEndScale(float v)
 {
-	/* guess: the name (name sheet -2, row 422). ZWepReader::Read, "KES(%d)" */
+	/* name: the user's decision (name sheet -2, row 422). ZWepReader::Read, "KES(%d)" */
 	m_kick_end_scale = v;
 }
 

@@ -250,8 +250,8 @@ several): file / lines / done by part A.
 The census's later-part functions (`build/release/stage4-check-k33/no-owner.tsv`): 0x28f120
 `CSealCtrl::MenuStateIs` (seal_ctrl.cpp or seal_command.cpp); 0x297cc0 / 0x297df0
 `IsOnLadder` / `IsReadyToFire` (seal_env.cpp likely; 0x297d50 ReleaseLadder written ahead there:
-nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZKit::SetSlot` /
-`ClearSlot` / `GetSlot` (seal_kit.cpp; ClearSniperKick 0x2b3a80 written); 0x2e0880 / 0x2e0a80 /
+nothing in part A's layout work places them elsewhere); 0x2b3a00 .. 0x2b3a70 `CZKit::SetItemModel` /
+`ClearItemModel` / `GetItemModel` (seal_kit.cpp; ClearSniperKick 0x2b3a80 written); 0x2e0880 / 0x2e0a80 /
 0x2e0c10 `CSealUnit::GetCenter` / `GetMaxDistSq` / `IsTargetSeenByOther` (seal_unit.cpp);
 0x485360 `__sinit_seal_unknown.cpp` (file unknown). Done with zSeal (2026-12-10): seal_ctrl.cpp:MenuStateIs; seal_env.cpp:IsOnLadder / IsReadyToFire; seal_kit.cpp slot accessors; seal_unit.cpp; ai_target.cpp (0x485360).
 

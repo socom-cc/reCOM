@@ -176,7 +176,7 @@ namespace {
 C2DString g_strNorthIndN[9];
 }
 
-/* release 0x57bbf0: new; the legend's nine CPlainBmps (destructor record 0x57bbe0, new; __arraydtor 0x3e72e0 (release)): [0] the legend's dark background, [1..8] the anchor icons (SetupLegend 0x3e66b0, drawn by Draw while R2 is held). guess: the name */
+/* release 0x57bbf0: new; the legend's nine CPlainBmps (destructor record 0x57bbe0, new; __arraydtor 0x3e72e0 (release)): [0] the legend's dark background, [1..8] the anchor icons (SetupLegend 0x3e66b0, drawn by Draw while R2 is held). name: the user's decision (sheet 2 row 245) */
 namespace {
 CPlainBmp g_arrLegendBitmaps[9];
 }

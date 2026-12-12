@@ -51,7 +51,7 @@ bool CRebootState::Init()
 	return true;
 }
 
-/* release 0x43d500: new; guess: the constructor (new-function-names-2.md row 597); the name "RebootState" 0x4804b8 and the inline SetName's tag "zgame.h" 0x480478 (release) */
+/* release 0x43d500: new; the constructor (the user's decision, new-function-names-2.md row 597); the name "RebootState" 0x4804b8 and the inline SetName's tag "zgame.h" 0x480478 (release) */
 CRebootState::CRebootState()
 {
 	/* 0x43d500 (release, __sinit_main.cpp for theGame's member): CGameState's inline

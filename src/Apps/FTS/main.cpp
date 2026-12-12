@@ -293,7 +293,7 @@ int main(int argc, char** argv)
 }
 
 /* release 0x140980: new; ~CShutdownState (guess: the name, new-function-names.md row 16), compiler-made here for theGame's member (CShutdownState's table 0x48c5d0 (release)); the class is not written: its Init / Tick / UnInit and constructor (0x432760..0x432888 (release)) are st_shutdown.cpp's (Apps/FTS/state) */
-/* release 0x140760: new; ~CRebootState (guess: the name, row 15), the same for CRebootState (table 0x48c600 (release); its functions 0x43d460..0x43d578 (release), st_reboot.cpp's) */
+/* release 0x140760: new; ~CRebootState (name: the user's decision (sheet 2 row 598), row 15), the same for CRebootState (table 0x48c600 (release); its functions 0x43d460..0x43d578 (release), st_reboot.cpp's) */
 
 /* @socom-skeleton body StartEngine__8COurGameFv */
 /* release 0x140610: deviating; no RestoreImage("RUN\\LOADING.RAW") (RebootIOP shows it now, with its own literal; this one, @2749 0x4444d0, is gone), zVid_Swap(false, true), two permanent valves "R_NAME_SIZE" (0x45ce78) and "MAX_CHAT_TEXT_LENGTH" (0x45ce90 (release)) made with 31 after the clock seed */

@@ -56,8 +56,8 @@ SealGetAltitude. `__dt__11CZFTSWeaponFv` (no fence): CZFTSWeapon's offset only.
 | 0x298d40 | 0x28d230 | CreateNetAmmoPickup | nothing with the pickups closed; AddEntry; the record deleted without a model, the model deleted without a pickup |
 | 0x2990c0 | 0x28d590 | CreateNetWeaponPickup | rewritten: the kit is left alone, a new model of the weapon list's weapon becomes the pickup |
 | 0x299340 | 0x28da30 | HandleKiller | id 255 ignored; the hostage valve needs theNetwork too |
-| 0x2994e0, 0x299890 | | RemotePickupItem, PickupItem | SetSlot / ClearSlot / GetSlot; m_requested_from_pickup; Remote: the old model deleted, the part holds the new one; both: a pistol onto the right thigh when a rifle is held (m_rthigh +668, 0x299a28 / 0x2996e0 (release); was m_hips +648; corrected after k38) |
-| 0x299d00, 0x29a120 | | DropItem, DropAmmo | GetSlot / ClearSlot; m_timer 60 offline; DropAmmo: no box without rounds, "Ammobox" (0x46aee8), SetDropAnim |
+| 0x2994e0, 0x299890 | | RemotePickupItem, PickupItem | SetItemModel / ClearItemModel / GetItemModel; m_requested_from_pickup; Remote: the old model deleted, the part holds the new one; both: a pistol onto the right thigh when a rifle is held (m_rthigh +668, 0x299a28 / 0x2996e0 (release); was m_hips +648; corrected after k38) |
+| 0x299d00, 0x29a120 | | DropItem, DropAmmo | GetItemModel / ClearItemModel; m_timer 60 offline; DropAmmo: no box without rounds, "Ammobox" (0x46aee8), SetDropAnim |
 | 0x29a940 | 0x28ee80 | FindRandomDeathAnim | no m_desiredState; fallbacks to the body lists |
 | 0x29b3c0 | 0x28f840 | HandleGrenadeExplosion | strength 1 - d^2/r^2 for all, nothing outside; stun 5 x strength; flat ringing + SetGroupVolTemp; AnnounceKill twice; m_projectiledi kept; state 8 offline |
 | 0x29bab0 | 0x28feb0 | GetNumExplosiveHits | 8 within 30; random 1, 2, 4..7 |

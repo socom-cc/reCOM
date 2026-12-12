@@ -115,7 +115,7 @@ themselves afterwards, as the release.
 
 | release | function | name | placement |
 |---|---|---|---|
-| 0x2b3a00, 0x2b3a20, 0x2b3a50 | CZKit::SetSlot / ClearSlot / GetSlot (m_items_avail entry index + 1) | guesses (sheet 2 rows 456 .. 458); srcmarks: no finding (owner-less rows, marks accepted) | last in the file |
+| 0x2b3a00, 0x2b3a20, 0x2b3a50 | CZKit::SetItemModel / ClearItemModel / GetItemModel (m_items_avail entry index + 1) | guesses (sheet 2 rows 456 .. 458); srcmarks: no finding (owner-less rows, marks accepted) | last in the file |
 | 0x2b3a80 | CZKit::ClearSniperKick | guess (row 459); written by part A, comment corrected (m_retoffsetx / y) | last |
 | 0x2b6670 | GrenadeLauncherFull | the user's decision, row 165 | before CurMagHasAmmo |
 | 0x2b7500 | GetCurReticule | row 166 | before GetReticuleByIndex |
@@ -155,8 +155,8 @@ stage4-zNode.md:155, 157; stage4-zParticle.md:66, 125, 126; stage4-zWeapon.md:23
 
 - seal_env.cpp: CheckDIShoot stores m_auto_aim_point (+4..+0xc) and m_auto_aim_active (bit 16)
   (0x2a7c44 .. 0x2a7c70) and calls GetCurReticule (0x2a799c); DrawAutoReticle (fence there, the
-  HUD's function) reads them; the slot accessors' callers: SetSlot by PickupItem and
-  RemotePickupItem, ClearSlot by PickupItem, RemotePickupItem and DropItem, GetSlot by
+  HUD's function) reads them; the slot accessors' callers: SetItemModel by PickupItem and
+  RemotePickupItem, ClearItemModel by PickupItem, RemotePickupItem and DropItem, GetItemModel by
   RemotePickupItem and DropItem (not PickupItem); PickupItem / RemotePickupItem set
   m_requested_from_pickup; ChangeWeapon's third argument (PreTick passes bit 13 at 0x2b9770);
   CZSealBody::Reload calls GrenadeLauncherFull (0x2a5af8). Done with zSeal (2026-12-10): seal_env.cpp:CheckDIShoot, PickupItem, RemotePickupItem, DropItem, Reload.

@@ -62,7 +62,7 @@ void CZAmmoPickupInstance::AddEntry(CZFTSWeapon *weapon, CZAmmo *ammo, s32 count
 /* release 0x337180: new */
 void CZAmmoPickupInstance::SetEntry(int i, CZFTSWeapon *weapon, CZAmmo *ammo, s32 count)
 {
-	/* guess: the name (name sheet -2, row 439). CZKit::PickupAmmo: entry i written. ELF quirk
+	/* name: the user's decision (name sheet -2, row 439). CZKit::PickupAmmo: entry i written. ELF quirk
 	 * kept: the bound is the number of entries with a count (GetNumEntries, inline), and i
 	 * equal to it passes */
 	if (GetNumEntries() < i)
@@ -76,7 +76,7 @@ void CZAmmoPickupInstance::SetEntry(int i, CZFTSWeapon *weapon, CZAmmo *ammo, s3
 /* release 0x337060: new */
 bool CZAmmoPickupInstance::GetEntry(int i, CZFTSWeapon **weapon, CZAmmo **ammo, s32 *count)
 {
-	/* guess: the name (name sheet -2, row 438). Entry i copied out; false past the entries.
+	/* name: the user's decision (name sheet -2, row 438). Entry i copied out; false past the entries.
 	 * ELF quirk kept: the bound as in SetEntry */
 	if (GetNumEntries() < i)
 		return false;
@@ -90,7 +90,7 @@ bool CZAmmoPickupInstance::GetEntry(int i, CZFTSWeapon **weapon, CZAmmo **ammo, 
 /* release 0x337020: new */
 int CZAmmoPickupInstance::GetNumEntries()
 {
-	/* guess: the name (name sheet -2, row 437). The entries whose count is not 0 */
+	/* name: the user's decision (name sheet -2, row 437). The entries whose count is not 0 */
 	s32 count = 0;
 
 	for (std::vector<s32>::iterator it = m_counts.begin(); it != m_counts.end(); ++it)
@@ -105,7 +105,7 @@ int CZAmmoPickupInstance::GetNumEntries()
 /* release 0x336f40: new */
 void CZAmmoPickupInstance::ClearEntry(int i)
 {
-	/* guess: the name (name sheet -2, row 436). CZSealBody::HandlePickupAck: entry i zeroed in
+	/* name: the user's decision (name sheet -2, row 436). CZSealBody::HandlePickupAck: entry i zeroed in
 	 * the three vectors. ELF quirk kept: the bound as in SetEntry */
 	if (GetNumEntries() < i)
 		return;
@@ -141,7 +141,7 @@ void CZAmmoPickupInstance::Compact()
 	}
 }
 
-/* release 0x336e80: new; guess: the name (the name sheet -2, row 435, proposes SetOwner; the member is the box's "drop_item" animation instance, which DropAmmo stores here) */
+/* release 0x336e80: new; name: the user's decision (the name sheet -2, row 435, proposes SetOwner; the member is the box's "drop_item" animation instance, which DropAmmo stores here) */
 void CZAmmoPickupInstance::SetDropAnim(CZAnim *anim)
 {
 	/* CZSealBody::DropAmmo: the instance ActivateArg(1, 3, the pickup's node, 0) returned
@@ -149,7 +149,7 @@ void CZAmmoPickupInstance::SetDropAnim(CZAnim *anim)
 	m_drop_anim = anim;
 }
 
-/* release 0x336e70: new; guess: the name (the name sheet -2, row 434, proposes GetOwner; the member is the drop animation instance, which CPickup::Destroy stops) */
+/* release 0x336e70: new; name: the user's decision (the name sheet -2, row 434, proposes GetOwner; the member is the drop animation instance, which CPickup::Destroy stops) */
 CZAnim * CZAmmoPickupInstance::GetDropAnim()
 {
 	/* CPickup::Destroy (0x25100c (release)) */
@@ -1110,7 +1110,7 @@ CZProjectile * CZProjectileList::AcquireProjectile(CZWeapon &weapon, CZAmmo &amm
 /* release 0x334730: new */
 void CZProjectileList::RemoveSatchels(const CPnt3D *pos, float radius)
 {
-	/* guess: the name (name sheet -2, row 433). CZWeapon::RemoveSatchels (the REMOVE_SATCHELS
+	/* name: the user's decision (name sheet -2, row 433). CZWeapon::RemoveSatchels (the REMOVE_SATCHELS
 	 * anim command): every placed satchel charge (152) closer to pos than radius is reported
 	 * removed, loses its pickup, is destroyed and leaves the list (as RemoveExplosive does;
 	 * the weapon's name read for the compiled-out debug output) */
@@ -1143,7 +1143,7 @@ void CZProjectileList::RemoveSatchels(const CPnt3D *pos, float radius)
 /* release 0x334620: new */
 void CZProjectileList::Dump()
 {
-	/* guess: the name (name sheet -2, row 432). CMission::Close: walks the placed explosives
+	/* name: the user's decision (name sheet -2, row 432). CMission::Close: walks the placed explosives
 	 * and the used projectiles reading each weapon's name; the release's debug output is
 	 * compiled out */
 	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
@@ -1169,7 +1169,7 @@ void CZProjectileList::Dump()
 /* release 0x334440: new */
 int CZProjectileList::GetNumActiveExplosives(int owner)
 {
-	/* guess: the name (name sheet -2, row 431). CZKit::WillFireWeapon: the owner's (shooter
+	/* name: the user's decision (name sheet -2, row 431). CZKit::WillFireWeapon: the owner's (shooter
 	 * id) placed and live projectiles of the grenade, explosive and launched-grenade types; -1
 	 * without the arrays. ELF quirk kept: -1 also when no projectile slot was ever used
 	 * (m_lastused -1), whatever the placed ones counted */

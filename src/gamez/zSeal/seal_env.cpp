@@ -8306,7 +8306,7 @@ void CZSealBody::DropAmmo(int index)
 }
 
 /* @socom-skeleton stub DropItem__10CZSealBodyFib */
-/* release 0x299d00: deviating; the item model through CZKit::GetSlot / ClearSlot; offline the pickup's m_timer is 60; PartInSpace without an offset; GetPosW inline */
+/* release 0x299d00: deviating; the item model through CZKit::GetItemModel / ClearItemModel; offline the pickup's m_timer is 60; PartInSpace without an offset; GetPosW inline */
 CPickup * CZSealBody::DropItem(int index, bool noanim)
 {
 	/* 0x28e3e0 (DropAllItems with false; PickupItem with true, no drop anim): in a network game
@@ -8356,8 +8356,8 @@ CPickup * CZSealBody::DropItem(int index, bool noanim)
 	held->m_parent->DeleteChild(held);
 	CQuat rot;
 	m_quat.Mul(&partrot, &rot);
-	zdb::CNode *model = m_kit.GetSlot(index); /* release: GetSlot / ClearSlot (0x299ebc, 0x299ecc (release)) */
-	m_kit.ClearSlot(index);
+	zdb::CNode *model = m_kit.GetItemModel(index); /* release: GetItemModel / ClearItemModel (0x299ebc, 0x299ecc (release)) */
+	m_kit.ClearItemModel(index);
 
 	/* the model is used unchecked, as the ELF (every rifle / pistol slot has one) */
 	model->SetPosition(pos.x, pos.y, pos.z);
@@ -8450,7 +8450,7 @@ void CZSealBody::HandlePickupEquip(CPickup *pickup)
 }
 
 /* @socom-skeleton stub PickupItem__10CZSealBodyFP7CPickup */
-/* release 0x299890: deviating; the item model slot through CZKit::ClearSlot / SetSlot; m_requested_from_pickup set with m_requested_item; SwapRifle by its static; a pistol onto the right thigh when a rifle is held (was the hips) */
+/* release 0x299890: deviating; the item model slot through CZKit::ClearItemModel / SetItemModel; m_requested_from_pickup set with m_requested_item; SwapRifle by its static; a pistol onto the right thigh when a rifle is held (was the hips) */
 void CZSealBody::PickupItem(CPickup *pickup)
 {
 	/* 0x28df50 (HandlePickupEquip): a remote seal's pickup goes to RemotePickupItem. A rifle swaps slot 0, a pistol slot 1: that slot's ammo and gun drop (no drop
@@ -8533,8 +8533,8 @@ void CZSealBody::PickupItem(CPickup *pickup)
 	else
 		node->SetName("grenade");
 
-	m_kit.ClearSlot(slot); /* release: the slot accessors (0x299b38, 0x299b48 (release)) */
-	m_kit.SetSlot(slot, node);
+	m_kit.ClearItemModel(slot); /* release: the slot accessors (0x299b38, 0x299b48 (release)) */
+	m_kit.SetItemModel(slot, node);
 	m_kit.SetItemByIndex(slot, weapon);
 	m_kit.m_requested_item = 1;
 	m_kit.m_requested_from_pickup = 1; /* release: new (0x299bb4 (release)) */
@@ -8547,7 +8547,7 @@ void CZSealBody::PickupItem(CPickup *pickup)
 }
 
 /* @socom-skeleton stub RemotePickupItem__10CZSealBodyFP7CPickup */
-/* release 0x2994e0: deviating; the slot through CZKit::GetSlot / ClearSlot / SetSlot: the old item model is deleted (was leaked); the weapon part holds the new model; a pistol onto the right thigh when a rifle is held (was the hips); m_requested_from_pickup set */
+/* release 0x2994e0: deviating; the slot through CZKit::GetItemModel / ClearItemModel / SetItemModel: the old item model is deleted (was leaked); the weapon part holds the new model; a pistol onto the right thigh when a rifle is held (was the hips); m_requested_from_pickup set */
 void CZSealBody::RemotePickupItem(CPickup *pickup)
 {
 	/* 0x28dba0 (PickupItem for a seal of another machine): as PickupItem without the drops and
@@ -8596,10 +8596,10 @@ void CZSealBody::RemotePickupItem(CPickup *pickup)
 		return;
 
 	part->m_node->m_parent->DeleteChild(part->m_node);
-	/* the release: the old item model is read through GetSlot and, when there is one, deleted
+	/* the release: the old item model is read through GetItemModel and, when there is one, deleted
 	 * and its slot cleared (0x29961c .. 0x299660 (release)); the prototype only cleared the
 	 * slot first (the model leaked) */
-	zdb::CNode *model = slot != -1 ? m_kit.GetSlot(slot) : NULL;
+	zdb::CNode *model = slot != -1 ? m_kit.GetItemModel(slot) : NULL;
 
 	if (slot != -1 && model != NULL)
 	{
@@ -8607,7 +8607,7 @@ void CZSealBody::RemotePickupItem(CPickup *pickup)
 			part->m_node = NULL;
 
 		zdb::CNode::Delete(model);
-		m_kit.ClearSlot(slot);
+		m_kit.ClearItemModel(slot);
 	}
 
 	zdb::CNode *node = pickup->m_node;
@@ -8650,7 +8650,7 @@ void CZSealBody::RemotePickupItem(CPickup *pickup)
 	else
 		node->SetName("grenade");
 
-	m_kit.SetSlot(slot, node); /* release: SetSlot (0x2997bc (release)) */
+	m_kit.SetItemModel(slot, node); /* release: SetItemModel (0x2997bc (release)) */
 	m_kit.GetSelectedItemNum(); /* release: read, unused (0x2997c4 (release)) */
 
 	if (slot != -1)
@@ -9196,7 +9196,7 @@ void CZSealBody::ReleaseLadder()
 	}
 }
 
-/* release 0x297cc0: new; guess: the name (sheet 2 row 455); seal_env.cpp's (see IsReadyToFire); the "no ladder" value 65535.0f is a new constant (0x468c38 (release), also read by ReleaseLadder, ImpactFront and CanTraverse) */
+/* release 0x297cc0: new; name: the user's decision (sheet 2 row 455); seal_env.cpp's (see IsReadyToFire); the "no ladder" value 65535.0f is a new constant (0x468c38 (release), also read by ReleaseLadder, ImpactFront and CanTraverse) */
 bool CZSealBody::IsOnLadder(CLadderData *ladder)
 {
 	/* whether the seal holds this ladder: m_ladder_id (+0xf8a) not 65535 and the mission's ladder

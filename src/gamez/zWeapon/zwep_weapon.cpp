@@ -1854,7 +1854,7 @@ unsigned char CZWeapon::TimerCleared()
 /* release 0x3373a0: new */
 void CZWeapon::RemoveSatchels(const CPnt3D *pos, float radius)
 {
-	/* guess: the name (name sheet -2, row 440). zAnimRemoveSatchelsTick (0x1b8b50 (release),
+	/* name: the user's decision (name sheet -2, row 440). zAnimRemoveSatchelsTick (0x1b8b50 (release),
 	 * the REMOVE_SATCHELS anim command): CZProjectileList::RemoveSatchels on the module's
 	 * list (a jump) */
 	m_pProjectilelist->RemoveSatchels(pos, radius);

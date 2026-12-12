@@ -88,7 +88,7 @@ void HeadsetAudioShutdown()
 	/* 0x30ad00 (release): when the headset audio is up (the flag 0x48e3d0 (release)), the
 	 * lgAud library prepares for the IOP reboot (lgAudPrepareForReboot 0x3d6350 (release)); the
 	 * flag is cleared either way. Callers: CIOPManager::RebootIOP before the reboot,
-	 * zSysShutdown and TRC_PowerOffThread (zSystem). guess: the name (row 465) */
+	 * zSysShutdown and TRC_PowerOffThread (zSystem). name: the user's decision (row 465) */
 	if (headset_audio_up)
 		lgAudPrepareForReboot();
 

@@ -722,7 +722,7 @@ public:
 	unsigned char Tile(const CAiMap::region *, unsigned int, unsigned int);
 	void CountMapVisDir(const CAiMapLoc &, int *, CAiMapLoc *, int);
 	void CountMapTravelDir(const CAiMapLoc &, int *, CAiMapLoc *, int);
-	void FindOpenCells(const CAiMapLoc &, int *, CAiMapLoc *, int); /* 0x1a57d0 (release), new; guess: the name (sheet 2 row 453); port: void (the ELF returns 1, unread) */
+	void FindOpenCells(const CAiMapLoc &, int *, CAiMapLoc *, int); /* 0x1a57d0 (release), new; name: the user's decision (sheet 2 row 453); port: void (the ELF returns 1, unread) */
 	bool FindCoverLoc(const CAiMapLoc &, const CPnt3D *, CAiMapLoc &, CAiMap::DIR &, int); /* 0x1a9970 */
 	bool FindLookLoc(const CAiMapLoc &, const CPnt3D *, CAiMapLoc &, CAiMap::DIR &, int); /* 0x1a9590 */
 	bool CenterRegion(const CAiMapLoc &, CAiMap::region &) const; /* 0x1a2300 returns 1 */

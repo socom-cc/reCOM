@@ -55,7 +55,7 @@ bool CShutdownState::Init()
 	return true;
 }
 
-/* release 0x432810: new; guess: the constructor (new-function-names-2.md row 558); the name "ShutdownState" 0x4801d8 and the inline SetName's tag "zgame.h" 0x480198 (release) */
+/* release 0x432810: new; the constructor (the user's decision, new-function-names-2.md row 558); the name "ShutdownState" 0x4801d8 and the inline SetName's tag "zgame.h" 0x480198 (release) */
 CShutdownState::CShutdownState()
 {
 	/* 0x432810 (release, __sinit_main.cpp for theGame's member): CGameState's inline

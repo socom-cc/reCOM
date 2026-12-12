@@ -163,13 +163,13 @@ public:
 	CZAnim* m_drop_anim; /* release: new member; +0x24: the box's running "drop_item" animation instance: CZSealBody::DropAmmo activates the static "drop_item" anim (0x48ddf4, looked up at 0x29fc34 (release)) on the pickup's node and stores the instance (0x29a47c..0x29a488 (release)); CPickup::Destroy stops it (0x2510b4 (release)); the record is 40 bytes (was 36: new(40) before the constructor 0x337320 (release)); name: the user's decision, row M178 */
 	/* the release's member functions below are zWeapon's (defined in zwep_projectilelist.cpp) */
 	CZAmmoPickupInstance(); /* release: new, 0x337320 (release); name: the user's decision, row 217 */
-	CZAnim* GetDropAnim(); /* release: new, 0x336e70 (release); guess: the name (the name sheet's row 434 proposes GetOwner; the member is the drop animation instance) */
-	void SetDropAnim(CZAnim *); /* release: new, 0x336e80 (release); guess: the name (the name sheet's row 435 proposes SetOwner) */
+	CZAnim* GetDropAnim(); /* release: new, 0x336e70 (release); name: the user's decision (the name sheet's row 434 proposes GetOwner; the member is the drop animation instance) */
+	void SetDropAnim(CZAnim *); /* release: new, 0x336e80 (release); name: the user's decision (the name sheet's row 435 proposes SetOwner) */
 	void Compact(); /* release: new, 0x336e90 (release); name: the user's decision, row 215 */
-	void ClearEntry(int); /* release: new, 0x336f40 (release); guess: the name */
-	int GetNumEntries(); /* release: new, 0x337020 (release); guess: the name */
-	bool GetEntry(int, CZFTSWeapon **, CZAmmo **, s32 *); /* release: new, 0x337060 (release); guess: the name */
-	void SetEntry(int, CZFTSWeapon *, CZAmmo *, s32); /* release: new, 0x337180 (release); guess: the name */
+	void ClearEntry(int); /* release: new, 0x336f40 (release); name: the user's decision (sheet 2 row 436) */
+	int GetNumEntries(); /* release: new, 0x337020 (release); name: the user's decision (sheet 2 row 437) */
+	bool GetEntry(int, CZFTSWeapon **, CZAmmo **, s32 *); /* release: new, 0x337060 (release); name: the user's decision (sheet 2 row 438) */
+	void SetEntry(int, CZFTSWeapon *, CZAmmo *, s32); /* release: new, 0x337180 (release); name: the user's decision (sheet 2 row 439) */
 	void AddEntry(CZFTSWeapon *, CZAmmo *, s32); /* release: new, 0x337280 (release); name: the user's decision, row 216 */
 };
 /* @socom-skeleton decl 8AI_AWARE */
@@ -678,9 +678,9 @@ public:
 	void SniperTick(float, CTargetMods &);
 	void InitializeSniperKick();
 	void ClearSniperKick(); /* release: new (0x2b3a80 (release)); written ahead by zSeal part A for DecrZoomState */
-	zdb::CNode * GetSlot(int); /* release: new (0x2b3a50 (release)); guess: the name */
-	void ClearSlot(int); /* release: new (0x2b3a20 (release)); guess: the name */
-	void SetSlot(int, zdb::CNode *); /* release: new (0x2b3a00 (release)); guess: the name */
+	zdb::CNode * GetItemModel(int); /* release: new (0x2b3a50 (release)); name: the user's decision (sheet 2 row 458) */
+	void ClearItemModel(int); /* release: new (0x2b3a20 (release)); name: the user's decision (sheet 2 row 457) */
+	void SetItemModel(int, zdb::CNode *); /* release: new (0x2b3a00 (release)); name: the user's decision (sheet 2 row 456) */
 	void Binocs_Enabled(bool);
 	bool IsUsingBinocs(); /* 0x2a4fd0: sltiu */
 	float ScreenOffsetX();
@@ -1301,7 +1301,7 @@ public:
 	virtual CPnt3D * GetNeckPosW(CPnt3D *); /* release: new override, slot +0x38 (0x29db40 (release)), seal_env.cpp; name: the user's decision, row 151 */
 	/* the release's new members of seal.cpp / seal_anim.cpp / seal_env.cpp (zSeal part A) */
 	CCompassAnchor * CreateHostageAnchor(int, const char *); /* 0x2517a0 (release); guess: the name */
-	void DeleteHostageAnchor(); /* 0x251770 (release); guess: the name */
+	void DeleteHostageAnchor(); /* 0x251770 (release); name: the user's decision (sheet 2 row 454) */
 	bool ExecuteAction_PickupBuddy(CZSealBody *); /* 0x253700 (release); the user's name, row 81 */
 	void AnnounceKill(); /* 0x254020 (release); the user's name, row 82 */
 	float GetTimeDead(); /* 0x2544c0 (release); the user's name, row 83 */
@@ -1313,7 +1313,7 @@ public:
 	void ReleaseLadder(); /* 0x297d50 (release), seal_env.cpp; guess: the name (sheet 1 row 226) */
 	/* the release's new members of seal_env.cpp (zSeal part D) */
 	bool IsReadyToFire(); /* 0x297df0 (release); guess: the name (sheet 1 row 227) */
-	bool IsOnLadder(CLadderData *); /* 0x297cc0 (release); guess: the name (sheet 2 row 455) */
+	bool IsOnLadder(CLadderData *); /* 0x297cc0 (release); name: the user's decision (sheet 2 row 455) */
 	void CreateFootprint(CPnt3D *); /* 0x29ddb0 (release); the user's name, row 153 */
 	void AbortWeaponChange(); /* 0x2a3230 (release); the user's name, row 154 */
 	static void DeleteMPBombPickup(); /* 0x298220 (release); the user's name, row 150 */
@@ -1769,7 +1769,7 @@ public:
 	bool GetMyPointOutTurnDir(CZSealBody *, CPnt3D **);
 	bool GetMyPointOutAnimStart(CZSealBody *);
 	bool CheckPathProximity(const CAiPath &, int, float) const; /* returns 0/1 */
-	bool IsTargetSeenByOther(CEntity *self, CEntity *target); /* release 0x2e0c10, new; guess: the name (sheet 2 row 460) */
+	bool IsTargetSeenByOther(CEntity *self, CEntity *target); /* release 0x2e0c10, new; name: the user's decision (sheet 2 row 460) */
 	void PlayUnitResponse(CHARACTER_SOUND sound); /* release 0x2e5150, new; name: the user's decision (sheet 2 row 388) */
 	CZSealBody * CanExtractEscortee(CZSealBody *seal); /* release 0x2ea6e0, new; name: the user's decision, row 171 */
 	float GetMaxDistSq(const CPnt3D *point, int depth); /* release 0x2e0a80, new; guess: the name (sheet row 229) */

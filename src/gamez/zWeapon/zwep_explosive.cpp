@@ -187,7 +187,7 @@ bool PlacedExplosive::PreTick(float)
 /* release 0x32e430: new */
 void PlacedExplosive::SetPlacedOnNode(zdb::CNode *node)
 {
-	/* guess: the name (name sheet -2, row 421). CZKit::HandleRemotePlaceExplosive: the node the
+	/* name: the user's decision (name sheet -2, row 421). CZKit::HandleRemotePlaceExplosive: the node the
 	 * charge was placed on (PostTick detonates a C4 or claymore once it is no longer active) */
 	m_placed_on = node;
 }
@@ -195,7 +195,7 @@ void PlacedExplosive::SetPlacedOnNode(zdb::CNode *node)
 /* release 0x32e400: new */
 void PlacedExplosive::SetAttachNode(zdb::CNode *node, const CMatrix *matrix)
 {
-	/* guess: the name (name sheet -2, row 420). CZKit::HandleRemotePlaceExplosive: the node the
+	/* name: the user's decision (name sheet -2, row 420). CZKit::HandleRemotePlaceExplosive: the node the
 	 * charge rides on and its matrix relative to it, the identity without one
 	 * (sceVu0CopyMatrix in the release) */
 	m_attach_node = node;

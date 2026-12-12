@@ -77,7 +77,7 @@ unsigned char CZNetVoice::m_sm_changed;
 /* @socom-skeleton stub theVoice */
 CZNetVoice theVoice;
 
-/* release 0x34fe20: new; guess: the name (the name sheet's row 468) */
+/* release 0x34fe20: new; name: the user's decision (the name sheet's row 468) */
 CZNetVoice::CZNetVoice()
 {
 	/* reached only from __sinit_zNetVoice.cpp 0x4863a0 (release), which passes theVoice; the

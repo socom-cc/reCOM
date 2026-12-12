@@ -101,7 +101,7 @@ public:
 	 * (release)) builds its default variable with the attached list reserved for 16, as the
 	 * new copy constructor does (the prototype's left it empty) */
 	CUIVariable() : m_varname(NULL), m_longevity(UIVL_DORMANT) { m_attached_items.reserve(16); }
-	CUIVariable(const CUIVariable &other); /* 0x3bd630 (release), new; guess: the name (sheet 2 row 469) */
+	CUIVariable(const CUIVariable &other); /* 0x3bd630 (release), new; name: the user's decision (sheet 2 row 469) */
 	~CUIVariable() { Destroy(); } /* 0x1fbc60 (inline; emitted in fts_mission.cpp) */
 
 	void Set(_zrdr* reader);

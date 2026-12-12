@@ -5188,7 +5188,7 @@ void CZKit::ResetScreenOffsetXY()
 	}
 }
 
-/* release 0x2b3a80: new; guess: the name (sheet 2 row 459); written ahead by zSeal part A (DecrZoomState calls it) */
+/* release 0x2b3a80: new; name: the user's decision (sheet 2 row 459); written ahead by zSeal part A (DecrZoomState calls it) */
 void CZKit::ClearSniperKick()
 {
 	/* the two words at +0x18 / +0x1c (release): m_retoffsetx / m_retoffsety in the release's
@@ -5198,8 +5198,8 @@ void CZKit::ClearSniperKick()
 	m_retoffsety = 0.0f;
 }
 
-/* release 0x2b3a50: new; guess: the name (sheet 2 row 458) */
-zdb::CNode * CZKit::GetSlot(int index)
+/* release 0x2b3a50: new; name: the user's decision (sheet 2 row 458) */
+zdb::CNode * CZKit::GetItemModel(int index)
 {
 	/* entry index + 1 of m_items_avail (the item models, InitItemModel), NULL past the count
 	 * (unsigned compare); callers CZSealBody::DropItem, RemotePickupItem */
@@ -5211,8 +5211,8 @@ zdb::CNode * CZKit::GetSlot(int index)
 	return m_items_avail[i];
 }
 
-/* release 0x2b3a20: new; guess: the name (sheet 2 row 457) */
-void CZKit::ClearSlot(int index)
+/* release 0x2b3a20: new; name: the user's decision (sheet 2 row 457) */
+void CZKit::ClearItemModel(int index)
 {
 	/* entry index + 1 of m_items_avail to NULL when below the count; callers
 	 * CZSealBody::DropItem, PickupItem, RemotePickupItem */
@@ -5222,8 +5222,8 @@ void CZKit::ClearSlot(int index)
 		m_items_avail[i] = NULL;
 }
 
-/* release 0x2b3a00: new; guess: the name (sheet 2 row 456) */
-void CZKit::SetSlot(int index, zdb::CNode *node)
+/* release 0x2b3a00: new; name: the user's decision (sheet 2 row 456) */
+void CZKit::SetItemModel(int index, zdb::CNode *node)
 {
 	/* entry index + 1 of m_items_avail, unchecked (0x2b3a08 (release)); callers
 	 * CZSealBody::PickupItem, RemotePickupItem */

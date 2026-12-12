@@ -1704,7 +1704,7 @@ void CZProjectile::Reset()
 /* release 0x330620: new */
 void CZProjectile::SetPosStill(const CPnt3D *pos)
 {
-	/* guess: the name (name sheet -2, row 430). CAiSGrenade's grab callback (0x264440
+	/* name: the user's decision (name sheet -2, row 430). CAiSGrenade's grab callback (0x264440
 	 * (release)): the projectile stands at pos, without velocity. ELF quirk kept: pos is read
 	 * before its NULL test */
 	m_frameendpos = *pos;
@@ -1719,7 +1719,7 @@ void CZProjectile::SetPosStill(const CPnt3D *pos)
 /* release 0x3305c0: new */
 void CZProjectile::SetPos(const CPnt3D *pos)
 {
-	/* guess: the name (name sheet -2, row 429). CAiSGrenade's in-hand callback (0x2643a0
+	/* name: the user's decision (name sheet -2, row 429). CAiSGrenade's in-hand callback (0x2643a0
 	 * (release)): the projectile stands at pos. ELF quirk kept: pos is read before its NULL
 	 * test */
 	m_frameendpos = *pos;
@@ -1732,7 +1732,7 @@ void CZProjectile::SetPos(const CPnt3D *pos)
 /* release 0x3304d0: new */
 void CZProjectile::SetLaunch(const CPnt3D *pos, const CPnt3D *vel)
 {
-	/* guess: the name (name sheet -2, row 428). CAiSGrenade's throw and release callbacks
+	/* name: the user's decision (name sheet -2, row 428). CAiSGrenade's throw and release callbacks
 	 * (0x264250, 0x2644e0 (release)): the projectile stands at pos, then SetVelW's work inline
 	 * (no velocity: at rest; else flying again with it). ELF quirk kept: pos is read before
 	 * its NULL test */
@@ -1759,7 +1759,7 @@ void CZProjectile::SetLaunch(const CPnt3D *pos, const CPnt3D *vel)
 /* release 0x3304b0: new */
 void CZProjectile::SetAnimFired(bool fired)
 {
-	/* guess: the name (name sheet -2, row 427). zAnimFireWeaponTick after its Fire: the
+	/* name: the user's decision (name sheet -2, row 427). zAnimFireWeaponTick after its Fire: the
 	 * projectile was fired by a script (see m_animfired) */
 	m_animfired = fired;
 }

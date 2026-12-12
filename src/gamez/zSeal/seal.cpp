@@ -5089,7 +5089,7 @@ CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 	return anchor;
 }
 
-/* release 0x251770: new; guess: the name (sheet 2 row 454) */
+/* release 0x251770: new; name: the user's decision (sheet 2 row 454) */
 void CZSealBody::DeleteHostageAnchor()
 {
 	/* the escortee anchor goes (CCompass::DeleteAnchor tests NULL) */
