@@ -604,6 +604,10 @@ void zVid_Assert(bool condition, unsigned int mask, char *file, int line)
 
 	if (!condition)
 	{
+#ifdef SOCOM_PORT
+		/* port: the release restarts the game without a word; the log names the assertion */
+		SOCOM_PORT_TRACE("ASSERT: %s:%d failed, the game reboots itself", file != NULL ? file : "?", line);
+#endif
 		Reboot(); /* 0x31ee5c (release) */
 	}
 }

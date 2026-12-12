@@ -76,7 +76,12 @@ unsigned char CFileCD::m_streamingActive;
 bool CFileCD::m_streamingSndActive;
 
 /* @socom-skeleton stub alignedBuffer */
-static unsigned char alignedBuffer[8192];
+/* 64-byte aligned: 0x50ec40 in the prototype, 0x527340 (release). It must be: with VAG streaming
+   open the read goes through 989snd's IOP side (snd_StreamSafeCdRead's command 0x38), which
+   delivers the sectors by SIF DMA to a quadword address; unaligned, the data arrived 8 bytes early
+   (the menus' archives read wrong after a won mission, whose debrief music still streams: a
+   garbage key count, a failed allocation, the release's reboot). guess: the attribute's spelling */
+static unsigned char alignedBuffer[8192] __attribute__((aligned(64)));
 
 /* @socom-skeleton body fread__7CFileIOFiPPv */
 size_t CFileIO::fread(int offset, void** buf)
