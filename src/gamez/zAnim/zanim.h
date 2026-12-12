@@ -352,7 +352,7 @@ public:
 	CPnt3D m_refpt_m;        /* +0x0 */
 	CZBodyAnimBlend* m_blend; /* +0xc */
 	CPnt3D m_norm_w;          /* +0x10 */
-	s32 m_tick_count;         /* release: new member at +0x1c; zeroed with the others (RTArray<CZBodyAnimBlend> 0x1e5868, CZBodyAnimBlend::Clear 0x1e116c, Reset 0x1e23d8, CBody::PushBlend 0x1e37fc (release)), incremented once per CZSealBody::HomingTick (0x2af438 (release)). guess: the name and s32 */
+	s32 m_tick_count;         /* release: new member at +0x1c; zeroed with the others (RTArray<CZBodyAnimBlend> 0x1e5868, CZBodyAnimBlend::Clear 0x1e116c, Reset 0x1e23d8, CBody::PushBlend 0x1e37fc (release)), incremented once per CZSealBody::HomingTick (0x2af438 (release)). name: the user's decision, row M47; guess: s32 */
 	CPnt3D m_int_w;           /* +0x1c; release: moved to +0x20 */
 	CPnt3D m_refvec_m;        /* +0x28; release: moved to +0x2c */
 	CPnt3D m_target_refpt_m;  /* +0x34; release: moved to +0x38 */
@@ -689,7 +689,7 @@ struct _zanim_cmd_sound       /* SOUND (zAnimLoadSound 0x1b4920, zAnimSoundTick 
 	u8 pad;
 	u16 fade_offset;          /* +0x12: release: new member (was padding); the offset of a FADEOUT time added
 	                           * after the record by STOP or STOP_ON_EXIT (zAnimLoadSound 0x1b5a00 (release)),
-	                           * read by zAnimSoundTick (0x1bf0f8 (release)); 0 none; guess: the name */
+	                           * read by zAnimSoundTick (0x1bf0f8 (release)); 0 none; name: the user's decision, row M48 */
 	f32 translation[3];       /* +0x14 */
 	/* release: +0x20 a FADEOUT f32 when given (the record grows to 36 or 40 bytes) */
 };
@@ -808,10 +808,10 @@ struct _zanim_cmd_timer       /* TIMER (zAnimTimerTick 0x1bfd70); 8 bytes, 12 in
 	_zanim_cmd_hdr header;
 	u8 mode;                  /* +0x4: release: new member; 6 sets theMission.m_winlosstimer to the value
 	                           * (HIDE, TIME), 0 ==, 1 !=, 2 >=, 3 <=, 4 >, 5 < compare it with the
-	                           * value (TEST); zAnimTimerTick's jump table 0x462190 (release); guess: the name */
+	                           * value (TEST); zAnimTimerTick's jump table 0x462190 (release); name: the user's decision, row M49 */
 	u8 pad[3];
 	f32 value;                /* +0x8: release: replaces the prototype's s32 seconds at +0x4 (TIME is read
-	                           * as a real, 0x1ab98c (release)); guess: the name */
+	                           * as a real, 0x1ab98c (release)); name: the user's decision, row M50 */
 };
 
 struct _zanim_cmd_fire_weapon /* FIRE_WEAPON (zAnimFireWeaponTick 0x1b7c90); 0x2c bytes */
@@ -871,10 +871,10 @@ struct _zanim_cmd_message     /* MESSAGE (zAnimLoadMessage 0x1aacb0, zAnimMessag
 	u8 m_red;                 /* +0x5: RED, GREEN, BLUE (all 0: the queue's colour) */
 	u8 m_green;               /* +0x6 */
 	u8 m_blue;                /* +0x7 */
-	bool m_centered;          /* +0x8: release: new member; CENTER given (0x1ab86c (release)); guess: the name */
+	bool m_centered;          /* +0x8: release: new member; CENTER given (0x1ab86c (release)); name: the user's decision, row M51 */
 	u8 pad[3];
 	f32 m_scale;              /* +0xc: release: new member; SCALE (default 0, 0x1ab8b0 (release)), the text
-	                           * scale Add_Message takes (0x1c0ca8 (release)); guess: the name */
+	                           * scale Add_Message takes (0x1c0ca8 (release)); name: the user's decision, row M52 */
 };
 
 struct _zanim_cmd_remove_satchels /* REMOVE_SATCHELS (release only: zAnimLoadRemoveSatchels 0x1ab1b0, zAnimRemoveSatchelsTick
@@ -1035,7 +1035,7 @@ struct _zanim_sound
 	/* fade_out_time, release: new member at +0x4 (the record 12 -> 16 bytes: realloc of (n + 1) << 4 in
 	 * GetSoundRef 0x1cb230 (release)): a stop-on-exit sound fades out over this many seconds
 	 * when it is above 0 (StopSounds 0x1cc984 (release)); GetSoundRef sets -0.1 (0x1cb274
-	 * (release)), zAnimSoundTick stores the command's value (0x1bf104 (release)). guess: the name */
+	 * (release)), zAnimSoundTick stores the command's value (0x1bf104 (release)). name: the user's decision, row M53 */
 	f32 fade_out_time;
 	CSnd* sound_handle;           /* release: moved from +0x4 to +0x8 */
 	CSndInstance* sound_instance; /* release: moved from +0x8 to +0xc */
@@ -1115,7 +1115,7 @@ public:
 	static std::vector<AnimType> deathanim[6][3];
 	static std::vector<AnimSet*> list; /* every set from animset.rdr */
 	static AnimSet* m_defuse; /* the "defusebomb anim set" */
-	static AnimSet* m_restrained; /* release: new member; the "Restrained anim set" (0x48e06c (release)). guess: the name */
+	static AnimSet* m_restrained; /* release: new member; the "Restrained anim set" (0x48e06c (release)). name: the user's decision, row M54 */
 	static std::vector<AnimType> pistoldamageanim[6][3];
 	static std::vector<AnimType> pistoldeathanim[6][3];
 	static std::vector<AnimType> teammatedeathanim[6][3];
@@ -1201,7 +1201,7 @@ public:
 	 * clears both; CNodeAction::ExecuteAction stores OnActionDone (0x200eb8 (release)), the
 	 * only store of a callback. guess: the name and the type */
 	void (*m_end_callback)(CZAnim*, void*);
-	void* m_end_callback_data;                 /* release: new member at +0x20; the callback's data (0x200ebc (release)). guess: the name */
+	void* m_end_callback_data;                 /* release: new member at +0x20; the callback's data (0x200ebc (release)). name: the user's decision, row M55 */
 	CZAnimNameIndexTable m_nameindex_table;    /* DWARF +0x1c; release: moved to +0x24, every member after it 8 bytes on (CZAnim 96 -> 104 bytes: li a2,104 in CZAnimSet::NewAnim 0x1c8d40 (release)) */
 
 	/// <summary>
@@ -1778,10 +1778,10 @@ public: /* port: public (read by CZSIScript, CBody, CZSealBody in the ELF) */
 	s8 m_objects_ready; /* release: moved from +0xe to +0x4 and retyped s16 -> s8 (lb 4 in Share 0x1e0454 (release), Read, CBody::BodyAddAnim) */
 	s8 m_nFrames; /* release: moved from +0x4 to +0x5 and retyped s16 -> s8 (lb 5 in SetFrameRate 0x1df9f8 (release), ReadLIP, GetVelRaw, CZSIObject::Read) */
 	s8 m_nObjects; /* release: retyped s16 -> s8 at +0x6 (lb 6 in GetObject 0x1dfac4 (release), ReadLIP, Read) */
-	s8 m_root_part_id; /* release: new member at +0x7, -1 from the constructor: CBody::BodyAddAnim stores the body part id of the object named "skel_root" there (0x1e43bc (release)) and reads it back (0x1e42f4 (release)). guess: the name */
+	s8 m_root_part_id; /* release: new member at +0x7, -1 from the constructor: CBody::BodyAddAnim stores the body part id of the object named "skel_root" there (0x1e43bc (release)) and reads it back (0x1e42f4 (release)). name: the user's decision, row M56 */
 	CZSIObject* m_pObjects;
 	s16 m_refCount;
-	s16 m_archive_index; /* release: new member at +0xe (where m_objects_ready was), -1 from the constructor: CScriptArchive::Fetch stores the index of the archive's script it shared (0x1dec18 (release)), CZSealBody::AnimSetup passes it on to BodyAddAnim (0x28a478 (release)). guess: the name */
+	s16 m_archive_index; /* release: new member at +0xe (where m_objects_ready was), -1 from the constructor: CScriptArchive::Fetch stores the index of the archive's script it shared (0x1dec18 (release)), CZSealBody::AnimSetup passes it on to BodyAddAnim (0x28a478 (release)). name: the user's decision, row M57 */
 	f32 m_distance;
 	f32 m_thr_scale;
 	f32 m_blendtime;
@@ -1835,7 +1835,7 @@ class CSealAnim
 public:
 	CSealAnim();
 	~CSealAnim();
-	SEALANIM_STACK* m_stack; /* +0x0 (port: guess name) */
+	SEALANIM_STACK* m_stack; /* +0x0 (name: the user's decision, row M58) */
 	/* @socom-skeleton decl 9CSealAnim */
 public:
 	int AnimPush(CZSealBody *, ACTIVE_ANIM *); /* int: 0x26deb0 returns the new depth */
@@ -2149,26 +2149,26 @@ public:
 	static short TossGrenadePeekRight;
 	static short TossGrenade;
 	static short Walk;
-	static short DeathBuddyCrouch01; /* release: new member; 0x48cd84 (release), "Death buddy crouch01". guess: the name */
-	static short DeathBuddyProne01; /* release: new member; 0x48cd88 (release), "Death buddy prone01". guess: the name */
-	static short CrouchFlinch; /* release: new member; 0x48cd8c (release), "Crouch flinch". guess: the name */
-	static short ProneFlinch; /* release: new member; 0x48cd90 (release), "Prone flinch". guess: the name */
-	static short FlinchRightArm; /* release: new member; 0x48cd94 (release), "Flinch right arm". guess: the name */
-	static short FlinchLeftArm; /* release: new member; 0x48cd98 (release), "Flinch left arm". guess: the name */
-	static short FlinchRightLeg; /* release: new member; 0x48cd9c (release), "Flinch right leg". guess: the name */
-	static short FlinchLeftLeg; /* release: new member; 0x48cda0 (release), "Flinch left leg". guess: the name */
-	static short HitStomach01; /* release: new member; 0x48cda4 (release), "Hit stomach01". guess: the name */
-	static short HitShoulder; /* release: new member; 0x48cda8 (release), "Hit shoulder". guess: the name */
-	static short Hit01; /* release: new member; 0x48cdac (release), "Hit01". guess: the name */
-	static short GuardRestrainedDeath; /* release: new member; 0x48cdd8 (release), "Guard restrained death". guess: the name */
-	static short Surrender; /* release: new member; 0x48ce5c (release), "Surrender". guess: the name */
-	static short SurrenderLoop; /* release: new member; 0x48ce60 (release), "Surrender loop". guess: the name */
-	static short Cough; /* release: new member; 0x48ce64 (release), "Cough". guess: the name */
-	static short CoughStagger; /* release: new member; 0x48ce68 (release), "Cough stagger". guess: the name */
-	static short FlashbangCower; /* release: new member; 0x48ce6c (release), "Flashbang cower". guess: the name */
-	static short FlashbangCower2; /* release: new member; 0x48ce70 (release), "Flashbang cower2". guess: the name */
-	static short CrouchFlashbangCower; /* release: new member; 0x48ce74 (release), "Crouch flashbang cower". guess: the name */
-	static short CrouchFlashbangCower2; /* release: new member; 0x48ce78 (release), "Crouch flashbang cower2". guess: the name */
+	static short DeathBuddyCrouch01; /* release: new member; 0x48cd84 (release), "Death buddy crouch01". name: the user's decision, row M59 */
+	static short DeathBuddyProne01; /* release: new member; 0x48cd88 (release), "Death buddy prone01". name: the user's decision, row M60 */
+	static short CrouchFlinch; /* release: new member; 0x48cd8c (release), "Crouch flinch". name: the user's decision, row M61 */
+	static short ProneFlinch; /* release: new member; 0x48cd90 (release), "Prone flinch". name: the user's decision, row M62 */
+	static short FlinchRightArm; /* release: new member; 0x48cd94 (release), "Flinch right arm". name: the user's decision, row M63 */
+	static short FlinchLeftArm; /* release: new member; 0x48cd98 (release), "Flinch left arm". name: the user's decision, row M64 */
+	static short FlinchRightLeg; /* release: new member; 0x48cd9c (release), "Flinch right leg". name: the user's decision, row M65 */
+	static short FlinchLeftLeg; /* release: new member; 0x48cda0 (release), "Flinch left leg". name: the user's decision, row M66 */
+	static short HitStomach01; /* release: new member; 0x48cda4 (release), "Hit stomach01". name: the user's decision, row M67 */
+	static short HitShoulder; /* release: new member; 0x48cda8 (release), "Hit shoulder". name: the user's decision, row M68 */
+	static short Hit01; /* release: new member; 0x48cdac (release), "Hit01". name: the user's decision, row M69 */
+	static short GuardRestrainedDeath; /* release: new member; 0x48cdd8 (release), "Guard restrained death". name: the user's decision, row M70 */
+	static short Surrender; /* release: new member; 0x48ce5c (release), "Surrender". name: the user's decision, row M71 */
+	static short SurrenderLoop; /* release: new member; 0x48ce60 (release), "Surrender loop". name: the user's decision, row M72 */
+	static short Cough; /* release: new member; 0x48ce64 (release), "Cough". name: the user's decision, row M73 */
+	static short CoughStagger; /* release: new member; 0x48ce68 (release), "Cough stagger". name: the user's decision, row M74 */
+	static short FlashbangCower; /* release: new member; 0x48ce6c (release), "Flashbang cower". name: the user's decision, row M75 */
+	static short FlashbangCower2; /* release: new member; 0x48ce70 (release), "Flashbang cower2". name: the user's decision, row M76 */
+	static short CrouchFlashbangCower; /* release: new member; 0x48ce74 (release), "Crouch flashbang cower". name: the user's decision, row M77 */
+	static short CrouchFlashbangCower2; /* release: new member; 0x48ce78 (release), "Crouch flashbang cower2". name: the user's decision, row M78 */
 };
 /* @socom-skeleton end 9AnimTypes */
 /* @socom-skeleton decl 12CAnimAuxData */

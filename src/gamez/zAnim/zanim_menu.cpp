@@ -2545,7 +2545,7 @@ unsigned char UIIsClanChallengeGame(C2DAnimCmdHdr *, float *)
 
 /* release 0x44a280: new; no symbol - the multiplayer missions a random sequence picks from
  * (40 bytes, .data, before UICommandTable; its last entry 0x44a2a4
- * (release) holds the last pick). guess: the name; the table may be UIAdvanceMPMission's own
+ * (release) holds the last pick). name: the user's decision, row M79; guess: the table may be UIAdvanceMPMission's own
  * static */
 static s32 s_mpMissions[10] = { 1, 2, 5, 6, 7, 8, 9, 10, 11, 12 };
 
@@ -2803,7 +2803,7 @@ unsigned char UIAbortLoad(C2DAnimCmdHdr *cmd, float *)
 	return false;
 }
 
-/* release 0x580500: new; the configuration combinations ezNetCnfGetCombinationList fills (1088 bytes, .bss, to 0x580940 (release); the count at +0, 104-byte records from +0x30). guess: the name */
+/* release 0x580500: new; the configuration combinations ezNetCnfGetCombinationList fills (1088 bytes, .bss, to 0x580940 (release); the count at +0, 104-byte records from +0x30). name: the user's decision, row M80 */
 static ezNetCnfCombinationList_t s_netcnfList;
 
 namespace {

@@ -585,37 +585,37 @@ short AnimTypes::DeathStandChest03 = -1;
 /* In the release the same static at 0x48cd80 ("Pistol death stand chest03"); the data map has 0x475270 as removed and 0x48cd80 as new; eleven new types follow it */
 short AnimTypes::PistolDeathStandChest03 = -1;
 
-/* release 0x48cd84: new; the type of "Death buddy crouch01" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd84: new; the type of "Death buddy crouch01" (InitializeAnimNames). name: the user's decision, row M59, from the string */
 short AnimTypes::DeathBuddyCrouch01 = -1;
 
-/* release 0x48cd88: new; the type of "Death buddy prone01" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd88: new; the type of "Death buddy prone01" (InitializeAnimNames). name: the user's decision, row M60, from the string */
 short AnimTypes::DeathBuddyProne01 = -1;
 
-/* release 0x48cd8c: new; the type of "Crouch flinch" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd8c: new; the type of "Crouch flinch" (InitializeAnimNames). name: the user's decision, row M61, from the string */
 short AnimTypes::CrouchFlinch = -1;
 
-/* release 0x48cd90: new; the type of "Prone flinch" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd90: new; the type of "Prone flinch" (InitializeAnimNames). name: the user's decision, row M62, from the string */
 short AnimTypes::ProneFlinch = -1;
 
-/* release 0x48cd94: new; the type of "Flinch right arm" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd94: new; the type of "Flinch right arm" (InitializeAnimNames). name: the user's decision, row M63, from the string */
 short AnimTypes::FlinchRightArm = -1;
 
-/* release 0x48cd98: new; the type of "Flinch left arm" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd98: new; the type of "Flinch left arm" (InitializeAnimNames). name: the user's decision, row M64, from the string */
 short AnimTypes::FlinchLeftArm = -1;
 
-/* release 0x48cd9c: new; the type of "Flinch right leg" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cd9c: new; the type of "Flinch right leg" (InitializeAnimNames). name: the user's decision, row M65, from the string */
 short AnimTypes::FlinchRightLeg = -1;
 
-/* release 0x48cda0: new; the type of "Flinch left leg" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cda0: new; the type of "Flinch left leg" (InitializeAnimNames). name: the user's decision, row M66, from the string */
 short AnimTypes::FlinchLeftLeg = -1;
 
-/* release 0x48cda4: new; the type of "Hit stomach01" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cda4: new; the type of "Hit stomach01" (InitializeAnimNames). name: the user's decision, row M67, from the string */
 short AnimTypes::HitStomach01 = -1;
 
-/* release 0x48cda8: new; the type of "Hit shoulder" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cda8: new; the type of "Hit shoulder" (InitializeAnimNames). name: the user's decision, row M68, from the string */
 short AnimTypes::HitShoulder = -1;
 
-/* release 0x48cdac: new; the type of "Hit01" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cdac: new; the type of "Hit01" (InitializeAnimNames). name: the user's decision, row M69, from the string */
 short AnimTypes::Hit01 = -1;
 
 /* @socom-skeleton stub Stab__9AnimTypes */
@@ -649,7 +649,7 @@ short AnimTypes::ApplyRestraints = -1;
 /* release 0x48cdd4: deviating; the same static; the new GuardRestrainedDeath (0x48cdd8 (release)) follows it */
 short AnimTypes::PistolApplyRestraints = -1;
 
-/* release 0x48cdd8: new; the type of "Guard restrained death" (InitializeAnimNames). guess: the name, from the string */
+/* release 0x48cdd8: new; the type of "Guard restrained death" (InitializeAnimNames). name: the user's decision, row M70, from the string */
 short AnimTypes::GuardRestrainedDeath = -1;
 
 /* @socom-skeleton stub BuddyCarryStand__9AnimTypes */
@@ -749,28 +749,28 @@ short AnimTypes::LadderSlideLand = -1;
 /* release 0x48ce58: deviating; the same static; eight new types (0x48ce5c .. 0x48ce78 (release)) follow it */
 short AnimTypes::PistolLadderSlideLand = -1;
 
-/* New in the release at 0x48ce5c (inside the data map's PistolLadderSlideLand row): the type of "Surrender" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce5c (inside the data map's PistolLadderSlideLand row): the type of "Surrender" (InitializeAnimNames). name: the user's decision, row M71, from the string */
 short AnimTypes::Surrender = -1;
 
-/* New in the release at 0x48ce60 (inside the data map's PistolLadderSlideLand row): the type of "Surrender loop" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce60 (inside the data map's PistolLadderSlideLand row): the type of "Surrender loop" (InitializeAnimNames). name: the user's decision, row M72, from the string */
 short AnimTypes::SurrenderLoop = -1;
 
-/* New in the release at 0x48ce64 (inside the data map's PistolLadderSlideLand row): the type of "Cough" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce64 (inside the data map's PistolLadderSlideLand row): the type of "Cough" (InitializeAnimNames). name: the user's decision, row M73, from the string */
 short AnimTypes::Cough = -1;
 
-/* New in the release at 0x48ce68 (inside the data map's PistolLadderSlideLand row): the type of "Cough stagger" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce68 (inside the data map's PistolLadderSlideLand row): the type of "Cough stagger" (InitializeAnimNames). name: the user's decision, row M74, from the string */
 short AnimTypes::CoughStagger = -1;
 
-/* New in the release at 0x48ce6c (inside the data map's PistolLadderSlideLand row): the type of "Flashbang cower" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce6c (inside the data map's PistolLadderSlideLand row): the type of "Flashbang cower" (InitializeAnimNames). name: the user's decision, row M75, from the string */
 short AnimTypes::FlashbangCower = -1;
 
-/* New in the release at 0x48ce70 (inside the data map's PistolLadderSlideLand row): the type of "Flashbang cower2" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce70 (inside the data map's PistolLadderSlideLand row): the type of "Flashbang cower2" (InitializeAnimNames). name: the user's decision, row M76, from the string */
 short AnimTypes::FlashbangCower2 = -1;
 
-/* New in the release at 0x48ce74 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce74 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower" (InitializeAnimNames). name: the user's decision, row M77, from the string */
 short AnimTypes::CrouchFlashbangCower = -1;
 
-/* New in the release at 0x48ce78 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower2" (InitializeAnimNames). guess: the name, from the string */
+/* New in the release at 0x48ce78 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower2" (InitializeAnimNames). name: the user's decision, row M78, from the string */
 short AnimTypes::CrouchFlashbangCower2 = -1;
 
 /* @socom-skeleton stub m_defuse__7AnimSet */
