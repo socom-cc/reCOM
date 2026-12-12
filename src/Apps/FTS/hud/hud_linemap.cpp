@@ -241,7 +241,7 @@ void hudResetTacMapPulse()
 }
 
 /* new in the release: the line map item made last, set by the constructor and cleared by the
-   destructor (the word 0x48e9b0 (release)); nothing reads it. guess: the name */
+   destructor (the word 0x48e9b0 (release)); nothing reads it. name: the user's decision, row M18 */
 static CZLineMap* g_pLineMap;
 
 /* @socom-skeleton stub __ct__9CZLineMapFv */

@@ -113,7 +113,7 @@ CPnt4D CHUD::m_hud_textcolor(86.0f, 63.0f, 27.0f, 128.0f); /* __sinit_hud_main.c
 /* @socom-skeleton stub X_WeaponBackground */
 static C2DBitmap X_WeaponBackground;
 
-/* release 0x48e8f0: new; the "HelpWindowsEnabled" valve (0x47b940 (release)), looked up by hudInit and read by hudHelpWindowsEnabled / hudToggleHelpWindows. guess: the name */
+/* release 0x48e8f0: new; the "HelpWindowsEnabled" valve (0x47b940 (release)), looked up by hudInit and read by hudHelpWindowsEnabled / hudToggleHelpWindows. name: the user's decision, row M19 */
 static CValve* g_pHelpWindowsValve;
 
 /* @socom-skeleton body hudInit__Fv */
@@ -1412,14 +1412,14 @@ void CHUD::SetupAmmoCount(CZSealBody *seal)
 		return;
 
 	/* in the release: a guarded function-local static (0x48e900, guard 0x48e904 (release)) set to 40
-	   on the first call; guess: the name */
-	static f32 s_fTextOffsetX = 40.0f;
+	   on the first call; name: the user's decision, row M20 */
+	static f32 fTextOffsetX = 40.0f;
 	f32 x = m_weapontopx;
 	f32 y = m_weapontopy + 24.0f;
 	s32 rounds = kit->GetCurAmmoCount();
 	s32 capacity = kit->GetCurMaxAmmoCount();
 	strcpy(newstr, kit->GetItemName(seal->m_kit.m_selected_item));
-	s32 textx = (s32)(x + s_fTextOffsetX); /* release: was x + 60 */
+	s32 textx = (s32)(x + fTextOffsetX); /* release: was x + 60 */
 	m_weaponname.Load(0.800000012f /* 0x3f4ccccd */, newstr, m_myfont, textx, (s32)(y - 3.0f));
 	m_ammotype.Off();
 	y += 18.0f;

@@ -384,9 +384,9 @@ public:
 
 	CSnd* m_zoominsound;
 	CSnd* m_zoomoutsound;
-	CSnd* m_closesound; /* release: new member; +0xbac (release); "SND_THUNK08_WAV" (InitMap 0x3e5668 (release)); played when the full-screen map opens or closes and on CROSS. guess: the name */
-	CSnd* m_prevsound;  /* release: new member; +0xbb0 (release); "SND_THUNK07_WAV" (InitMap 0x3e5678 (release)); played on UP. guess: the name */
-	CSnd* m_nextsound;  /* release: new member; +0xbb4 (release); "SND_THUNK07_WAV" (InitMap 0x3e5688 (release)); played on DOWN. guess: the name */
+	CSnd* m_closesound; /* release: new member; +0xbac (release); "SND_THUNK08_WAV" (InitMap 0x3e5668 (release)); played when the full-screen map opens or closes and on CROSS. name: the user's decision, row M5 */
+	CSnd* m_prevsound;  /* release: new member; +0xbb0 (release); "SND_THUNK07_WAV" (InitMap 0x3e5678 (release)); played on UP. name: the user's decision, row M6 */
+	CSnd* m_nextsound;  /* release: new member; +0xbb4 (release); "SND_THUNK07_WAV" (InitMap 0x3e5688 (release)); played on DOWN. name: the user's decision, row M7 */
 	/* @socom-skeleton decl 11CZNewHudMap */
 public:
 	virtual ~CZNewHudMap();
@@ -634,7 +634,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 	f32 m_increment;
 
 	C2DBitmap m_background;
-	C2DBitmap m_background2; /* release: new member; +0x580 (release), between m_background (+0x500) and m_healthdot (+0x600, was +0x570); a second background bitmap (Init 0x3f9674, 0x3f96c0: SetUV 0..1, 0.5..1; SetOpacity 0x3f9de0 (release)); destroyed by ~CTeamNames 0x3dc974 (release). guess: the name (part B: Init, SetOpacity) */
+	C2DBitmap m_background2; /* release: new member; +0x580 (release), between m_background (+0x500) and m_healthdot (+0x600, was +0x570); a second background bitmap (Init 0x3f9674, 0x3f96c0: SetUV 0..1, 0.5..1; SetOpacity 0x3f9de0 (release)); destroyed by ~CTeamNames 0x3dc974 (release). name: the user's decision, row M8 (part B: Init, SetOpacity) */
 	C2DBitmap m_healthdot[4];
 	/* @socom-skeleton decl 10CTeamNames */
 public:
@@ -1079,7 +1079,7 @@ public:
 	CInGameWeaponSel m_ingameweaponsel;
 
 	C2DString m_timertext;
-	C2DBitmap m_timerbackground; /* release: new member; +0x35d0 (release), after m_timertext (+0x3540); an untextured black box (SetColor 0, SetTrans 38.4, m_hasTexture cleared) behind the mission clock, placed by Init 0x3da8e0 / 0x3da940 (release), shown and hidden with the clock (On, Off, UpdateClockText); constructed by the ctor 0x3dc310, destroyed by ~CHUD 0x3dbab8 (release). guess: the name */
+	C2DBitmap m_timerbackground; /* release: new member; +0x35d0 (release), after m_timertext (+0x3540); an untextured black box (SetColor 0, SetTrans 38.4, m_hasTexture cleared) behind the mission clock, placed by Init 0x3da8e0 / 0x3da940 (release), shown and hidden with the clock (On, Off, UpdateClockText); constructed by the ctor 0x3dc310, destroyed by ~CHUD 0x3dbab8 (release). name: the user's decision, row M9 */
 	C2DString m_rangetext;
 
 	MapCompass m_mapcompass;
@@ -1224,7 +1224,7 @@ class Action
 public:
 	Selection sel;
 	unsigned char bClose;
-	unsigned char bFlash; /* release: new member; +2, Action 3 bytes (was 2): set, the chosen line blinks (HandleSelectionInput clears the blink timer 0x48d048 at 0x3df5dc (release)). guess: the name */
+	unsigned char bFlash; /* release: new member; +2, Action 3 bytes (was 2): set, the chosen line blinks (HandleSelectionInput clears the blink timer 0x48d048 at 0x3df5dc (release)). name: the user's decision, row M15 */
 };
 /* @socom-skeleton end 6Action */
 /* @socom-skeleton decl 10BLIP_COLOR */

@@ -94,7 +94,7 @@ Definitions and declarations deleted, fences kept with their `release: removed` 
 | new 0x46f880 | `"RUN\\LOADING.RAW"` | RebootIOP's literal (0x30c69c (release)); settled 2026-11-28 (main.cpp's @2749 removed) | mark at the RestoreImage call, added with Apps/FTS |
 | new 0x48e3fc | guard byte of the headset id (0x48e3f8 (release)) | function-local static in RebootIOP | mark there (guess: function-local, as the zGame worker wrote) |
 | new 0x580940 / removed 0x583fc0 | `g_stack` | the power-off thread's 8 KB stack, moved (the map cannot pair it) | one definition, a `new` mark naming both |
-| - | 0x48e3d0 (release) | the headset-audio flag, no map row | `static bool headsetAudioUp` in Apps/FTS headset.cpp (guess: the name) |
+| - | 0x48e3d0 (release) | the headset-audio flag, no map row | `static bool headset_audio_up` in Apps/FTS headset.cpp (guess: the name) |
 | - | 0x48e404 (release) | the FIFO menu-mode flag, within mfifoDrainTADR's row (size 4..8) | `static bool fifoMenuMode` in zsys_spr.cpp (guess: name) |
 | removed 0x43a6d0, 0x4764c8..0x476518 | the 22 CBench statics (`drawTimeX[10]`, eleven stamps, six render counters, four particle counters) | gone | definitions and declarations deleted, each fence with a removed mark |
 | removed 0x476520 | `__HeapSizePS2` | only zsys_MemoryReport wrote it | removed mark |

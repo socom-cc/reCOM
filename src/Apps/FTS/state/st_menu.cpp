@@ -134,7 +134,7 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 	 * are set up (SetupSoundGroups) and UIOpen runs only if Close did. */
 	/* release 0x48e7a8: new; this function-local flag (sb 0x396354, 0x396388, 0x396398, lbu 0x3963d4 (release)) */
 	/* release 0x48e7ac: new; the guard byte of this function-local flag */
-	static bool closedSound = false; /* guess: the name */
+	static bool closed_sound = false; /* name: the user's decision, row M34 */
 	CMemCard::ReInit();
 
 	if (phase == CIOPManager::PreReboot)
@@ -143,12 +143,12 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 
 		if (CFileCD::m_streamingSndActive)
 		{
-			closedSound = true;
+			closed_sound = true;
 			CSnd::Close();
 		}
 		else
 		{
-			closedSound = false;
+			closed_sound = false;
 		}
 
 		return true;
@@ -159,7 +159,7 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 	CSnd::LoadSounds("sounds.rdr", "SMUS");
 	CSnd::SetupSoundGroups();
 
-	if (closedSound)
+	if (closed_sound)
 		CSnd::UIOpen();
 
 	CMenuState& menu = theGame.m_menuState;

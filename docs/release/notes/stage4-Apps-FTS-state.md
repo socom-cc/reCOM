@@ -121,7 +121,7 @@ Names brought to the user's decisions on 2026-12-04 (row 45): CMPExitState::Tick
 | row | object | source |
 |---|---|---|
 | removed 0x474d1c, 0x474d20 | mpegWorkspaceSize, gsTexAddr | immediates in the release: enum constants, removed marks |
-| new 0x48d2f4 | the cinematic first-frame flag | `static bool cinematicFirstFrame` |
+| new 0x48d2f4 | the cinematic first-frame flag | `static bool cinematic_first_frame` |
 | removed 0x4756e4 | oddeven's guard | named in Tick's mark (the release's guard 0x48d2fc has no row) |
 | st_exit: removed 0x43b548 .. 0x43b5e8, 0x43b600, 0x45aa08; new 0x44c068, 0x4712b8 .. 0x471300 | the old member-pointer table and format; "00:00:00" and the new names | SetRoundStatUiVars' mark |
 | st_menu: new 0x477060 .. 0x477170 (12) | the new event names | a mark per table line |

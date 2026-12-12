@@ -115,7 +115,7 @@ public:
    holds in the pause menu state, a dark box with the entry's text lines and the prompt is
    drawn by CHudPopups::Draw (CCoreState::Tick), and the action button closes it once the
    force-open time has passed (hudTickScorePopup). No type information: the record layouts
-   below are the release's (offsets in the comments), every name is a guess. */
+   below are the release's (offsets in the comments), the records' and their members' names: the user's decision, row M10. */
 
 /* a popup window (36 bytes in the release): hudReadHelpPopup 0x421cb0.. (release) */
 struct HelpPopupDef
@@ -269,44 +269,44 @@ namespace {
 }
 
 /* release 0x47b5a8: new; pooled literals of __sinit_hud_scorepopup.cpp: 74 (0x47b5a8) and 173 (0x47b5d0 (release)), the box texture's height and width in the corner coordinates below */
-/* New in the release, 0x47ec10 (release; the map's unsure row of the prototype's @2490): the box's bottom, 364 - 10 = 354 (the pooled 364, 0x47b5b0 (release)), and the corner pieces' texture coordinates 1 - 20 / 173 (0x47ec18) and 20 / 74 (0x47ec20): computed by __sinit_hud_scorepopup.cpp (0x488ab4.. (release)) from the pooled 173 and 74 (0x47b5d0, 0x47b5a8 (release)) where the prototype used the literals 354, 0.8843931 and 0.27027. guess: the names */
+/* New in the release, 0x47ec10 (release; the map's unsure row of the prototype's @2490): the box's bottom, 364 - 10 = 354 (the pooled 364, 0x47b5b0 (release)), and the corner pieces' texture coordinates 1 - 20 / 173 (0x47ec18) and 20 / 74 (0x47ec20): computed by __sinit_hud_scorepopup.cpp (0x488ab4.. (release)) from the pooled 173 and 74 (0x47b5d0, 0x47b5a8 (release)) where the prototype used the literals 354, 0.8843931 and 0.27027. names: the user's decision, row M22 */
 static f32 c_fBoxBottomY = 364.0f - 10.0f;
 static f32 c_fCornerU = 1.0f - 20.0f / 173.0f; /* release: 0x47ec18 (release) */
 static f32 c_fCornerV = 20.0f / 74.0f; /* release: 0x47ec20 (release) */
 
-/* release 0x48eb7c: new; the popup settings' strings, std::strings made by __sinit_hud_scorepopup.cpp (records 0x58d720, 0x58d730, 0x58d740; MSL's "Memory allocation failure" 0x47ef10 and its empty character 0x48d128 inline there): OpeningSound 0x48eb78, ClosingSound 0x48eb7c, PromptText 0x48eb80 (release; 0x48eb78 counted in g_iBoxTopY's row). guess: the names */
+/* release 0x48eb7c: new; the popup settings' strings, std::strings made by __sinit_hud_scorepopup.cpp (records 0x58d720, 0x58d730, 0x58d740; MSL's "Memory allocation failure" 0x47ef10 and its empty character 0x48d128 inline there): OpeningSound 0x48eb78, ClosingSound 0x48eb7c, PromptText 0x48eb80 (release; 0x48eb78 counted in g_iBoxTopY's row). names: the user's decision, row M23 */
 static CSaferStr g_strOpeningSound;
 static CSaferStr g_strClosingSound;
 static CSaferStr g_strPromptText;
 
-/* release 0x48d11c: new; the popup settings (hudReadHelpPopupSettings): LeftMargin 20 (0x48d11c), TopMargin 10 (0x48d120), BackgroundOpacity 1 (0x48d124) and BottomMargin 20 (0x48d118, counted in cur_camzoom's row) (release). guess: the names */
+/* release 0x48d11c: new; the popup settings (hudReadHelpPopupSettings): LeftMargin 20 (0x48d11c), TopMargin 10 (0x48d120), BackgroundOpacity 1 (0x48d124) and BottomMargin 20 (0x48d118, counted in cur_camzoom's row) (release). names: the user's decision, row M24 */
 static f32 g_fPopupLeftMargin = 20.0f;
 static f32 g_fPopupTopMargin = 10.0f; /* release: 0x48d120 (release) */
 static f32 g_fPopupBackgroundOpacity = 1.0f; /* release: 0x48d124 (release) */
 static f32 g_fPopupBottomMargin = 20.0f; /* release: 0x48d118 (release) */
 
-/* release 0x48eb64: new; the popup state: ForceOpenTime 0x48eb64, the time open 0x48eb68, the menu state to restore 0x48eb60, open 0x48eb58 (release). guess: the names */
+/* release 0x48eb64: new; the popup state: ForceOpenTime 0x48eb64, the time open 0x48eb68, the menu state to restore 0x48eb60, open 0x48eb58 (release). names: the user's decision, row M25 */
 static f32 g_fPopupForceOpenTime;
 static f32 g_fPopupTime; /* release: 0x48eb68 (release) */
 static MENU_STATE g_ePopupOldMenuState; /* release: 0x48eb60 (release) */
 static bool g_bPopupOpen; /* release: 0x48eb58 (release) */
 
-/* release 0x58b630: new; the popup's dark box, a CPlainBmp (its flag byte 0x58b645 (release) cleared for no texture), constructed by __sinit_hud_scorepopup.cpp (0x4884bc (release)). guess: the name */
+/* release 0x58b630: new; the popup's dark box, a CPlainBmp (its flag byte 0x58b645 (release) cleared for no texture), constructed by __sinit_hud_scorepopup.cpp (0x4884bc (release)). name: the user's decision, row M26 */
 static CPlainBmp g_bmpPopupBackground;
 
-/* release 0x58d760: new; the open popup's texts (record 0x58d750, size 0x58d764, data 0x58d768); destroyed by its vector destructor (0x4223d0, new; compiler-made). guess: the name */
+/* release 0x58d760: new; the open popup's texts (record 0x58d750, size 0x58d764, data 0x58d768); destroyed by its vector destructor (0x4223d0, new; compiler-made). name: the user's decision, row M27 */
 /* release 0x4223d0: new; g_vecOpenPopupTexts' vector destructor (compiler-made, registered by __sinit_hud_scorepopup.cpp) */
 static std::vector<CHudBrightText *> g_vecOpenPopupTexts;
-/* release 0x58d780: new; the "ActionIcon1stTime" popups (record 0x58d770, 0x58d784, 0x58d788); its destructor 0x422340 (new; compiler-made). guess: the name */
+/* release 0x58d780: new; the "ActionIcon1stTime" popups (record 0x58d770, 0x58d784, 0x58d788); its destructor 0x422340 (new; compiler-made). name: the user's decision, row M28 */
 /* release 0x422340: new; g_vecActionIconPopups' vector destructor (compiler-made) */
 static std::vector<HelpPopupActionIcon *> g_vecActionIconPopups;
-/* release 0x58d7a0: new; the "AnimCmd" popups (record 0x58d790, 0x58d7a4, 0x58d7a8); its destructor 0x4222b0 (new; compiler-made). guess: the name */
+/* release 0x58d7a0: new; the "AnimCmd" popups (record 0x58d790, 0x58d7a4, 0x58d7a8); its destructor 0x4222b0 (new; compiler-made). name: the user's decision, row M29 */
 /* release 0x4222b0: new; g_vecAnimCmdPopups' vector destructor (compiler-made) */
 static std::vector<HelpPopupAnimCmd *> g_vecAnimCmdPopups;
-/* release 0x58d7c0: new; the "HudObjective" popups (record 0x58d7b0, 0x58d7c4, 0x58d7c8); its destructor 0x422220 (new; compiler-made). guess: the name */
+/* release 0x58d7c0: new; the "HudObjective" popups (record 0x58d7b0, 0x58d7c4, 0x58d7c8); its destructor 0x422220 (new; compiler-made). name: the user's decision, row M30 */
 /* release 0x422220: new; g_vecObjectivePopups' vector destructor (compiler-made) */
 static std::vector<HelpPopupNamed *> g_vecObjectivePopups;
-/* release 0x58d7e0: new; the "ObjUnderRet1stTime" popups (record 0x58d7d0, 0x58d7e4, 0x58d7e8); its destructor 0x422190 (new; compiler-made). guess: the name */
+/* release 0x58d7e0: new; the "ObjUnderRet1stTime" popups (record 0x58d7d0, 0x58d7e4, 0x58d7e8); its destructor 0x422190 (new; compiler-made). name: the user's decision, row M31 */
 /* release 0x422190: new; g_vecObjUnderRetPopups' vector destructor (compiler-made; the map's committed pair with zSave's 0x3f7a90 was wrong, hud.md) */
 static std::vector<HelpPopupNamed *> g_vecObjUnderRetPopups;
 /* release 0x421fc0: new; a vector end() instance (data + 4 x size) that hudReadHelpPopup uses for back() (compiler-made; no source of its own) */

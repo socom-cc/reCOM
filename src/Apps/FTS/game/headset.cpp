@@ -61,8 +61,8 @@ extern "C" int lgAudEnumerate(int index, lgAudDeviceDesc *desc); /* release 0x3d
 
 /* release 0x48e3d0: new; the headset audio is up (HeadsetAudioInit sets it,
  * HeadsetAudioShutdown clears it; .sbss, just before theHeadsetState 0x48e3d4 (release)).
- * guess: the name, and a file static */
-static bool headsetAudioUp;
+ * name: the user's decision, row M1; guess: a file static */
+static bool headset_audio_up;
 
 /* @socom-skeleton stub theHeadsetState__7Headset */
 unsigned char Headset::theHeadsetState;
@@ -78,7 +78,7 @@ void HeadsetAudioInit()
 	 * Caller: CIOPManager::RebootIOP after loading LGAUD.IRX (modes 1 and 2). guess: the name
 	 * (new-function-names-2.md row 466). This file runs from high addresses to low: the pair
 	 * follows ftsGetHeadset (0x30ac30 (release)) in the release, before zsys_sched.cpp */
-	headsetAudioUp = true;
+	headset_audio_up = true;
 	lgAudInit();
 }
 
@@ -89,10 +89,10 @@ void HeadsetAudioShutdown()
 	 * lgAud library prepares for the IOP reboot (lgAudPrepareForReboot 0x3d6350 (release)); the
 	 * flag is cleared either way. Callers: CIOPManager::RebootIOP before the reboot,
 	 * zSysShutdown and TRC_PowerOffThread (zSystem). guess: the name (row 465) */
-	if (headsetAudioUp)
+	if (headset_audio_up)
 		lgAudPrepareForReboot();
 
-	headsetAudioUp = false;
+	headset_audio_up = false;
 }
 
 /* port: a line that plays even after StopCurrent (m_allLines clear): a death-damage line or

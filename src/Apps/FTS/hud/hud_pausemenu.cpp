@@ -403,7 +403,7 @@ void CZPauseTest::HudTick(CPad *pad, float dT)
 	 * up/down move the pulsing selection, and the selection input (only with the seal's
 	 * input enabled; a network game closes after 3 s). Then, on or off, a chosen line
 	 * blinks (release) */
-	static f32 s_fPulsePhase = 0.0f; /* release: new; 0x48e918, guard 0x48e91c (release). guess: the name */
+	static f32 fPulsePhase = 0.0f; /* release: new; 0x48e918, guard 0x48e91c (release). name: the user's decision, row M21 */
 
 	if (!m_on)
 	{
@@ -484,12 +484,12 @@ void CZPauseTest::HudTick(CPad *pad, float dT)
 			m_selections[i].SetTrans(60.0f);
 		}
 
-		s_fPulsePhase = s_fPulsePhase + 4.0f * dT;
+		fPulsePhase = fPulsePhase + 4.0f * dT;
 
-		if (!(s_fPulsePhase <= 6.28318549f /* 0x40c90fdb */))
-			s_fPulsePhase = s_fPulsePhase - 6.28318549f /* 0x40c90fdb */;
+		if (!(fPulsePhase <= 6.28318549f /* 0x40c90fdb */))
+			fPulsePhase = fPulsePhase - 6.28318549f /* 0x40c90fdb */;
 
-		m_selections[m_curselection].SetTrans(100.0f + 28.0f * sinf(s_fPulsePhase));
+		m_selections[m_curselection].SetTrans(100.0f + 28.0f * sinf(fPulsePhase));
 		m_curcolor = 0.200000003f /* 0x3e4ccccd */;
 		m_inc = -0.7f;
 	}

@@ -248,10 +248,10 @@ int recoGetDownSubjectNum;
 /* @socom-skeleton stub recoHack__10OrdersMenu */
 OrdersMenu *OrdersMenu::recoHack;
 
-/* release 0x48d2cc: new; the index of the first reply tuple in tuples, set by SetupTuples in single player (0x179f70 (release)); HandleRecoCmd takes a tuple from it on as a reply (0x175e74 (release)). guess: the name and the file static */
+/* release 0x48d2cc: new; the index of the first reply tuple in tuples, set by SetupTuples in single player (0x179f70 (release)); HandleRecoCmd takes a tuple from it on as a reply (0x175e74 (release)). name: the user's decision, row M2; guess: a file static */
 static int recoReplyFirst;
 
-/* release 0x48d2d0: new; whether the reply tuples were registered: set by SetupTuples in single player, cleared in a network game (0x179f78, 0x17a0ac (release)), tested by HandleRecoCmd (0x175e84 (release)); a byte. guess: the name and the file static */
+/* release 0x48d2d0: new; whether the reply tuples were registered: set by SetupTuples in single player, cleared in a network game (0x179f78, 0x17a0ac (release)), tested by HandleRecoCmd (0x175e84 (release)); a byte. name: the user's decision, row M3; guess: a file static */
 static bool recoReplyActive;
 
 /* @socom-skeleton stub cmd_table */
@@ -266,8 +266,8 @@ static int n_cmds;
 /* @socom-skeleton stub g_FlashGlow */
 static unsigned char g_FlashGlow;
 
-/* release 0x48d2e4: new; HandlePad's push-to-talk flag (guess: the name and a file static: only HandlePad reads and writes it, 0x174e9c .. 0x175b90 (release)) */
-static bool pttPushed;
+/* release 0x48d2e4: new; HandlePad's push-to-talk flag (name: the user's decision, row M4; guess: a file static: only HandlePad reads and writes it, 0x174e9c .. 0x175b90 (release)) */
+static bool ptt_pushed;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
@@ -2197,7 +2197,7 @@ void OrdersMenu::PlayScrollSound()
 }
 
 /* @socom-skeleton stub HandlePad__10OrdersMenuFP4CPadf */
-/* release 0x174e70: deviating; push-to-talk through the new file flag pttPushed, given to theVoice at the end (network, no menu); a closing menu clears it every frame; the collapse fades over 5 x m_order_speed */
+/* release 0x174e70: deviating; push-to-talk through the new file flag ptt_pushed, given to theVoice at the end (network, no menu); a closing menu clears it every frame; the collapse fades over 5 x m_order_speed */
 int OrdersMenu::HandlePad(CPad *pad, float dT)
 {
 	/* 0x175ff0 (CHUD::Tick, menu state none or orders): the orders button (TeamCommand):
@@ -2212,12 +2212,12 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	 * there run again); the TeamCommand state is set to pressed again after the press.
 	 * Port deviation: moving up in the first column wraps before the team is tested (the ELF
 	 * tests team_table[-1] first) */
-	/* 0x174e70 (release): push-to-talk goes through the file flag pttPushed: cleared on entry,
+	/* 0x174e70 (release): push-to-talk goes through the file flag ptt_pushed: cleared on entry,
 	 * set while the button is held long enough, and copied to theVoice.m_isPushed only at the
 	 * end, in a network game whose player is in no menu (cleared otherwise, and whenever the
 	 * voice's first word has 5 in its low three bits: guess: m_channel); a closing menu clears
 	 * m_isPushed on every frame of its fade; the collapse fades over 5 x m_order_speed */
-	pttPushed = false;
+	ptt_pushed = false;
 	bool wasOn = m_list.IsOn();
 	int result = 0;
 
@@ -2232,7 +2232,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	if (theNetwork.m_bNetwork)
 	{
 		if ((m_shutdown && m_fade_time < dT) || !(m_circle_down_time <= 10.0f))
-			pttPushed = false;
+			ptt_pushed = false;
 	}
 
 	if (m_shutdown)
@@ -2274,7 +2274,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 			if (button == KEY_UP)
 			{
 				if (theNetwork.m_bNetwork)
-					pttPushed = false;
+					ptt_pushed = false;
 
 				m_time_since_last_chat += dT;
 			}
@@ -2306,7 +2306,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 					&& (m_time_since_last_chat == 0.0f || !(m_time_since_last_chat <= 2.0f)))
 				{
 					m_time_since_last_chat = 0.0f;
-					pttPushed = true;
+					ptt_pushed = true;
 				}
 			}
 			else if (button == KEY_RISING)
@@ -2449,7 +2449,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	if (theNetwork.m_bNetwork) /* 0x175b50 (release) */
 	{
 		bool talk = static_cast<CSealCtrl *>(ftsGetPlayer()->m_control)->GetMenuState() == stateNone;
-		theVoice.m_isPushed = talk && (theVoice.m_channel & 7) != 5 ? pttPushed : false;
+		theVoice.m_isPushed = talk && (theVoice.m_channel & 7) != 5 ? ptt_pushed : false;
 	}
 
 	return result;

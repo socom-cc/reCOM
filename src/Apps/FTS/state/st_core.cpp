@@ -81,8 +81,8 @@ enum { mpegWorkspaceSize = 1835008 }; /* port: the release's constant, no object
 /* release: removed; the GS address of the parked motion data 0x474d20: an immediate 9216 in the release (0x17d158, 0x17cd18 (release)) */
 enum { gsTexAddr = 9216 }; /* port: the release's constant, no object */
 
-/* release 0x48d2f4: new; the cinematic state's first-frame flag (guess: the name): Init sets it (0x17d074 (release)), Tick swaps with !flag and clears it (0x17cf8c (release)), so the first movie frame is not shown */
-static bool cinematicFirstFrame;
+/* release 0x48d2f4: new; the cinematic state's first-frame flag (name: the user's decision, row M33): Init sets it (0x17d074 (release)), Tick swaps with !flag and clears it (0x17cf8c (release)), so the first movie frame is not shown */
+static bool cinematic_first_frame;
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
@@ -165,7 +165,7 @@ bool CCinematicState::Init()
 	zSysFifoEnd();
 	zSysFifoDisable();
 	m_movierunning = false;
-	cinematicFirstFrame = true;
+	cinematic_first_frame = true;
 	CVideo::Clear(0, 0, 0, 0);
 	m_savedFrameRate = (s32)CVideo::MaxFrameRate(-1);
 
@@ -256,8 +256,8 @@ bool CCinematicState::Tick(float dT)
 	}
 
 	CMPEG::Tick(zVid.renderBuf);
-	zVid_Swap(!cinematicFirstFrame, true); /* 0x17cf98 (release) */
-	cinematicFirstFrame = false;
+	zVid_Swap(!cinematic_first_frame, true); /* 0x17cf98 (release) */
+	cinematic_first_frame = false;
 	return false;
 }
 

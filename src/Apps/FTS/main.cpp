@@ -97,7 +97,7 @@ static CSTable MultiplayerMsgStrings;
 /* release 0x48d204: new; the release's main.cpp includes <iostream>: its __sinit_main.cpp builds std::__nInit (0x48d200) and std::__wInit (0x48d204 (release)) right after MultiplayerMsgStrings and before the pools, their destructor links 0x48ee00 / 0x48ee10 (release); the prototype's had neither. In the port <iostream> already came in through zutil.h (util_systemio.h), so this line changes nothing there */
 #include <iostream>
 
-/* release 0x48d208: new; zmalloc_pool_top (guess: the name), the mark the pools' init_page raise and operator delete tests (14 references, all in this file); .sbss right after this unit's two <iostream> init objects 0x48d200 / 0x48d204 (release) */
+/* release 0x48d208: new; zmalloc_pool_top (name: the user's decision, row M32), the mark the pools' init_page raise and operator delete tests (14 references, all in this file); .sbss right after this unit's two <iostream> init objects 0x48d200 / 0x48d204 (release) */
 void* zmalloc_pool_top;
 
 /* release 0x48ee20: new; twenty_pool, 32 bytes, its words 0x48ee24, 0x48ee28, 0x48ee2c, 0x48ee34, 0x48ee38, 0x48ee3c (release) */

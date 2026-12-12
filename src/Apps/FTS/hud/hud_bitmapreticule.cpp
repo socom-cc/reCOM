@@ -137,10 +137,10 @@ float g_fDefuseTime = -1.0f;
 }
 
 /* release 0x48d0a0: new; the auto-aim bracket's half size, 10 (DrawAutoReticle 0x3f0318
-   (release), seal_env.cpp's fence). guess: the name */
+   (release), seal_env.cpp's fence). name: the user's decision, row M16 */
 float g_fAutoReticleSize = 10.0f;
 
-/* release 0x48d0a4: new; the auto-aim bracket's tick length, 4 (DrawAutoReticle 0x3f03a4 (release)). guess: the name */
+/* release 0x48d0a4: new; the auto-aim bracket's tick length, 4 (DrawAutoReticle 0x3f03a4 (release)). name: the user's decision, row M17 */
 float g_fAutoReticleTick = 4.0f;
 
 /* release 0x57cd80: new; a static CPnt3D (24, 200, 44) built by __sinit_hud_bitmapreticule.cpp (0x487a08: 0x57cd80, 0x57cd84, 0x57cd88 (release)): the grenade gauge's colour while the reticle's node is alive (UpdateColor 0x3ef41c (release)). guess: the name */

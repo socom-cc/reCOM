@@ -83,7 +83,7 @@ None of the module's new functions is in `docs/release/approved-names.tsv`: the 
 
 | row | object | source |
 |---|---|---|
-| new 0x48d2e4 | HandlePad's push-to-talk flag | `static bool pttPushed` |
+| new 0x48d2e4 | HandlePad's push-to-talk flag | `static bool ptt_pushed` |
 | new 0x460518, 0x460520, 0x460530, 0x460558, 0x460560; removed 0x448cc0 | the vote strings; "Cast vote on this player" | RefreshContext's mark |
 | new 0x4a1e90, 0x4a1ed0 | the vote buffers' zeroed templates | marks at the two local arrays |
 | new 0x446f00, 0x446f4c | the reply table (0x446f4c is entry 0's sound field) | `recoReplyTuples`, mark at the definition |
