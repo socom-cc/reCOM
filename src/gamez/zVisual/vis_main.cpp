@@ -184,10 +184,16 @@ class CLightMapVector;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub NoAltFogBottomV */
-static const unsigned char NoAltFogBottomV[16] = {0};
+/* __sinit_vis_main.cpp fills both (0x485b28 (release), an exact pair with the prototype's
+   0x46e190; the file's bytes are zero): the altitude fog rows when the camera's altitude fog is
+   off, a bottom of -1e8 (0xccbebc20) and an up vector over a range of 1, so the VU1 fog's
+   altitude factor clamp((position - bottom) . vector, 0, 1) is 1 and only the depth fog acts.
+   As zeros the factor was 0: every fogged vertex took the full fog colour (a world with
+   FOG_ALTITUDE off drew in one flat colour, black at night) */
+static const CPnt4D NoAltFogBottomV(0.0f, -100000000.0f, 0.0f, 1.0f);
 
 /* @socom-skeleton stub NoAltFogVectorV */
-static const unsigned char NoAltFogVectorV[16] = {0};
+static const CPnt4D NoAltFogVectorV(0.0f, 1.0f, 0.0f, 0.0f);
 
 extern _word128 m_savedTS[32]; /* defined below (GLOBAL m_savedTS, 512 bytes) */
 
@@ -443,7 +449,7 @@ std::deque<unsigned int, std::allocator<unsigned int> > CVisual::m_stack_vid;
 
 /* @socom-skeleton body m_basefog_color__Q23zdb7CVisual */
 namespace zdb {
-CPnt4D CVisual::m_basefog_color = CPnt4D::zero;
+CPnt4D CVisual::m_basefog_color(1.0f, 1.0f, 1.0f, 0.0f); /* __sinit_vis_main.cpp (0x485b28 (release)); was zero */
 }
 
 /* @socom-skeleton stub localLightBuf__Q23zdb7CVisual */
@@ -458,7 +464,7 @@ zdb::CLight *CVisual::localLightPtr[10];
 
 /* @socom-skeleton stub m_scaleColor__Q23zdb7CVisual */
 namespace zdb {
-float CVisual::m_scaleColor[3];
+float CVisual::m_scaleColor[3] = {1.0f, 1.0f, 1.0f}; /* __sinit_vis_main.cpp (0x485b28 (release)); was zero */
 }
 
 /* @socom-skeleton stub m_addColor__Q23zdb7CVisual */
@@ -1459,9 +1465,9 @@ _word128 * zdb::CVisual::VuObjectSetup(_word128 *p, tag_ObjectHeader *header)
 		else
 		{
 			/* ELF quirk: the asm reads two qwords from NoAltFogBottomV; the second is the
-			   adjacent NoAltFogVectorV (both zero) */
-			fog[0] = reinterpret_cast<const f32*>(NoAltFogBottomV);
-			fog[1] = reinterpret_cast<const f32*>(NoAltFogVectorV);
+			   adjacent NoAltFogVectorV */
+			fog[0] = reinterpret_cast<const f32*>(&NoAltFogBottomV);
+			fog[1] = reinterpret_cast<const f32*>(&NoAltFogVectorV);
 		}
 
 		for (u32 i = 0; i < 2; i++)
