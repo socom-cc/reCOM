@@ -78,7 +78,7 @@ class KeyInput;
 
 /* release 0x4efd84: new; kbdata.mkey */
 /* release 0x4efd88: new; kbdata.len */
-/* release 0x4efd8c: new; kbdata.keycode: the last USB keyboard report (sceUsbKbRead), a USBKBDATA_t at 0x4efd80 (release), whose first word lies in m_DmaBufArray's data-map row; guess: the name */
+/* release 0x4efd8c: new; kbdata.keycode: the last USB keyboard report (sceUsbKbRead), a USBKBDATA_t at 0x4efd80 (release), whose first word lies in m_DmaBufArray's data-map row; name: the user's decision, row M125 */
 static USBKBDATA_t kbdata;
 
 /* @socom-skeleton stub __ct__9CKeyboardFv */
@@ -121,7 +121,7 @@ u8 GetKeyReadThisFrame(KeyInput *in)
 	/* release: removed; repeatTimer$598 (0x475ba0) */
 	/* @socom-skeleton stub repeatTimeout$601 */
 	/* release: removed; repeatTimeout$601 (0x475ba8) */
-	/* release 0x48d80c: new; the next key code of kbdata to hand out; guess: the name */
+	/* release 0x48d80c: new; the next key code of kbdata to hand out; name: the user's decision, row M126 */
 	/* release 0x48d810: new; its first-call guard */
 	static bool init = false;
 	static int next;

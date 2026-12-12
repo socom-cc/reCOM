@@ -267,7 +267,7 @@ public:
 	bool m_hasFont;
 	f32 m_scale;
 	bool m_hCentered;
-	bool m_rightJustified; /* release: new member; +0x12 (MW, after HCENTERED +0x11), RIGHT_JUSTIFIED: set by the reader ctor 0x3b8698 (release), which clears HCENTERED for it (HCENTERED clears it); copied by the copy ctor; the LoadSpec functions copy it to C2DString::m_isRightAligned (0x3ae888 (release)); guess: the name */
+	bool m_rightJustified; /* release: new member; +0x12 (MW, after HCENTERED +0x11), RIGHT_JUSTIFIED: set by the reader ctor 0x3b8698 (release), which clears HCENTERED for it (HCENTERED clears it); copied by the copy ctor; the LoadSpec functions copy it to C2DString::m_isRightAligned (0x3ae888 (release)); name: the user's decision, row M221 */
 	PNT3D m_color;
 	/* @socom-skeleton decl 9CTextSpec */
 public:
@@ -373,7 +373,7 @@ public:
 	f32 m_width;    /* +0x24 WIDTH: line width */
 	s32 m_spacing;  /* +0x28 SPACING (10): line height */
 	f32 m_height;   /* +0x2c HEIGHT (-1: none) */
-	/* In the release: new members (the reader ctor 0x3b8bf0 (release); CWrappedText::LoadSpec 0x3afaec (release)); guess: the names */
+	/* In the release: new members (the reader ctor 0x3b8bf0 (release); CWrappedText::LoadSpec 0x3afaec (release)); names: the user's decision, row M222 */
 	std::string m_upArrowTexture;   /* release: new member; +0x30 UP_ARROW TEXTURE */
 	std::string m_downArrowTexture; /* release: new member; +0x34 DOWN_ARROW TEXTURE */
 	IPNT2D m_upArrowOffset;         /* release: new member; +0x38 UP_ARROW OFFSET */
@@ -500,7 +500,7 @@ public:
 	std::vector<CDesignDlgObj> m_objects;   /* +0x38 OBJECTS */
 	std::vector<CDlgDesignModel> m_models;  /* +0x44 */
 	bool m_fontlib;                         /* +0x50 cleared by NOFONTLIB */
-	bool m_usesMemcard;                     /* release: new member; +0x51 USES_MEMCARD (LoadFromRdr 0x3b7500 (release)): LoadFromDesign calls CMemCard::Init for it (0x39e3cc (release)); the ctor leaves it unset (port: false); guess: the name */
+	bool m_usesMemcard;                     /* release: new member; +0x51 USES_MEMCARD (LoadFromRdr 0x3b7500 (release)): LoadFromDesign calls CMemCard::Init for it (0x39e3cc (release)); the ctor leaves it unset (port: false); name: the user's decision, row M223 */
 };
 
 extern CUIVarManager theUIVarManager;
@@ -615,7 +615,7 @@ public:
 	C2DFont* m_alternateFont;   /* +0x90: the spec's own FONT (+0x94 in the release) */
 	CPnt3D m_offset;            /* +0x94: drawn at the node matrix applied to this point (+0x98 in the release) */
 	CPnt3D m_specColor;         /* +0xa0: the spec COLOR (+0xa4 in the release) */
-	f32 m_spacing;              /* release: new member; +0xb0, the line height GetSpacing returns (CWrappedText's SPACING, CTeleType's, CPopUpDialog's 20): it replaces CWrappedText's +0xb0 and CTeleType's +0x3cc; cleared by the ctor 0x3afdfc (release); guess: the name */
+	f32 m_spacing;              /* release: new member; +0xb0, the line height GetSpacing returns (CWrappedText's SPACING, CTeleType's, CPopUpDialog's 20): it replaces CWrappedText's +0xb0 and CTeleType's +0x3cc; cleared by the ctor 0x3afdfc (release); name: the user's decision, row M224 */
 	virtual ~CRenderableString();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual void Tick(float);
@@ -782,7 +782,7 @@ public:
 	unsigned __int128 *_pSavedPacket;
 	unsigned int _uSavedQwc;
 	zdb::CTexPalette *_pSavedPalette;
-	zdb::CTexHandle *_pLastTexHandle; /* release: new member; +0x1c (32 bytes, was 28: g_relocDblBuf 0x572960 (release)), the texture PreGetSprPacket uploaded last: the same one again is not uploaded again (0x39c37c (release)); CMenuState::Tick clears it after each buffer Load (0x395d20 / 0x395dbc (release)); guess: the name */
+	zdb::CTexHandle *_pLastTexHandle; /* release: new member; +0x1c (32 bytes, was 28: g_relocDblBuf 0x572960 (release)), the texture PreGetSprPacket uploaded last: the same one again is not uploaded again (0x39c37c (release)); CMenuState::Tick clears it after each buffer Load (0x395d20 / 0x395dbc (release)); name: the user's decision, row M225 */
 	virtual void PreGetSprPacket(zdb::CTexHandle *);
 	virtual void TakeDrawPacket(unsigned __int128 *, unsigned int);
 };
@@ -928,7 +928,7 @@ public:
 	/* In the release s32 m_spacing (+0xb0) is removed (release: removed member): the spacing is CRenderableString::m_spacing (+0xb0 (release), a float) */
 	s32 m_height;     /* +0xb4 spec HEIGHT (-1: none): above 0, a scissor box, and the last lines stay in it (+0xb8 in the release) */
 	s32 m_unknownBC;            /* release: new member; +0xbc, cleared by the ctor 0x1d6a04 (release), read nowhere in zUI; port: unproven use */
-	f32 m_scroll;               /* release: new member; +0xc0, how far the text is scrolled up (pixels): Scroll_Up / Scroll_Down move it a line (TickZAnimCmd 0x3af038 (release)), Draw 0x3aeacc (release) draws the words that much higher; guess: the name */
+	f32 m_scroll;               /* release: new member; +0xc0, how far the text is scrolled up (pixels): Scroll_Up / Scroll_Down move it a line (TickZAnimCmd 0x3af038 (release)), Draw 0x3aeacc (release) draws the words that much higher; name: the user's decision, row M226 */
 	zdb::CTexHandle* m_downTex; /* release: new member; +0xc4, the spec's DOWN_ARROW TEXTURE (LoadSpec 0x3afb10 (release)) */
 	zdb::CTexHandle* m_upTex;   /* release: new member; +0xc8, UP_ARROW TEXTURE (0x3afafc (release)) */
 	IPNT2D m_downOffset;        /* release: new member; +0xcc, DOWN_ARROW OFFSET (from the text's origin) */
@@ -1041,10 +1041,10 @@ public:
 	f32 m_value;                  /* +0x418: 0..1, the knob along the bar (a REAL UI variable) */
 	zdb::CTexHandle* m_knobTex;   /* +0x41c KNOB_TEXTURE */
 	IPNT2D m_knobSize;            /* +0x420 KNOB_SIZE */
-	f32 m_centerValue;            /* release: new member; +0x428 (padding in the prototype), the spec's CENTER_VALUE (LoadSpec 0x3a8c2c (release)): the variable's value shown at the bar's middle; UpdateUIVar and HandlePad map the variable's 0..center..1 onto the knob's 0..0.5..1; the inline ctor sets 0.5 (CSliderBarSpec::CreateDisplayObj 0x3b440c (release)); guess: the name */
+	f32 m_centerValue;            /* release: new member; +0x428 (padding in the prototype), the spec's CENTER_VALUE (LoadSpec 0x3a8c2c (release)): the variable's value shown at the bar's middle; UpdateUIVar and HandlePad map the variable's 0..center..1 onto the knob's 0..0.5..1; the inline ctor sets 0.5 (CSliderBarSpec::CreateDisplayObj 0x3b440c (release)); name: the user's decision, row M227 */
 	CPlainBmp m_knob;             /* +0x430 the knob image */
 	s32 m_intervals;              /* +0x4d0 NUM_INTERVALS: a LEFT / RIGHT step is 1/100 of this */
-	f32 m_repeatTimer;            /* release: new member; +0x4d4 (in the prototype's tail padding; still 1248 bytes), time since LEFT / RIGHT last moved the knob: Tick 0x3a8700 (release) adds dT, a press clears it, a held LEFT / RIGHT steps again past 0.4 s (HandlePad 0x3a81ec (release)); the inline ctor leaves it unset (port: 0); guess: the name */
+	f32 m_repeatTimer;            /* release: new member; +0x4d4 (in the prototype's tail padding; still 1248 bytes), time since LEFT / RIGHT last moved the knob: Tick 0x3a8700 (release) adds dT, a press clears it, a held LEFT / RIGHT steps again past 0.4 s (HandlePad 0x3a81ec (release)); the inline ctor leaves it unset (port: 0); name: the user's decision, row M228 */
 	virtual ~CSliderBar();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual void Tick(float); /* release 0x3a8510 (new) */
@@ -1080,7 +1080,7 @@ public:
 	}
 	std::string m_knobTexture;  /* +0xe8 KNOB_TEXTURE */
 	IPNT2D m_knobSize;          /* +0xec KNOB_SIZE */
-	f32 m_centerValue;          /* release: new member; +0xf4 CENTER_VALUE (0.5 by default), copied to CSliderBar::m_centerValue by LoadSpec; guess: the name */
+	f32 m_centerValue;          /* release: new member; +0xf4 CENTER_VALUE (0.5 by default), copied to CSliderBar::m_centerValue by LoadSpec; name: the user's decision, row M229 */
 	s32 m_intervals;            /* +0xf4 NUM_INTERVALS (10) (+0xf8 in the release) */
 	virtual ~CSliderBarSpec();
 	virtual CDlgObjSpec * Copy();
@@ -1159,8 +1159,8 @@ public:
 	s32 m_length;     /* +0x8 IMAGE LENGTH */
 	s32 m_width;      /* +0xc IMAGE WIDTH */
 	s32 m_topOffset;  /* +0x10 TOP_OFFSET: y in the row */
-	bool m_rightJustified; /* release: new member; +0x14 RIGHT_JUSTIFIED (0x3b50f8 (release)): the column's strings right-aligned at POSITION; guess: the name */
-	f32 m_scale;           /* release: new member; +0x18 SCALE (0 without it, 0x3b5138 (release)): the column's strings' own scale; guess: the name */
+	bool m_rightJustified; /* release: new member; +0x14 RIGHT_JUSTIFIED (0x3b50f8 (release)): the column's strings right-aligned at POSITION; name: the user's decision, row M230 */
+	f32 m_scale;           /* release: new member; +0x18 SCALE (0 without it, 0x3b5138 (release)): the column's strings' own scale; name: the user's decision, row M231 */
 };
 
 class CListItemTypeImpl; /* zui_2d.cpp: what a list item shows (a string, an image, columns) */
@@ -1231,8 +1231,8 @@ public:
 	f32 m_glowMin;                       /* +0x174 the glow now (0: none) */
 	f32 m_glowMax;                       /* +0x178 */
 	f32 m_glowTime;                      /* +0x17c */
-	f32 m_repeatTimer;                   /* release: new member; +0x180, time since UP / DOWN last moved the selection: Tick adds dT (0x3aae70 (release)), a new press clears it, a held UP / DOWN moves again past 0.4 s (HandlePad 0x3aa800 (release)); the ctor leaves it unset (port: 0); guess: the name */
-	f32 m_speed;                         /* release: new member; +0x184, the spec's SPEED (60 by default; LoadSpec 0x3abb44, the inline ctor 0x3b466c (release)): the rows' least scroll speed in Tick (was 60); guess: the name */
+	f32 m_repeatTimer;                   /* release: new member; +0x180, time since UP / DOWN last moved the selection: Tick adds dT (0x3aae70 (release)), a new press clears it, a held UP / DOWN moves again past 0.4 s (HandlePad 0x3aa800 (release)); the ctor leaves it unset (port: 0); name: the user's decision, row M232 */
+	f32 m_speed;                         /* release: new member; +0x184, the spec's SPEED (60 by default; LoadSpec 0x3abb44, the inline ctor 0x3b466c (release)): the rows' least scroll speed in Tick (was 60); name: the user's decision, row M233 */
 	zdb::CTexHandle* m_downTex;          /* +0x180 DOWN_ARROW TEXTURE (+0x188 in the release) */
 	zdb::CTexHandle* m_upTex;            /* +0x184 UP_ARROW TEXTURE (+0x18c in the release) */
 	s32 m_selection;                     /* +0x188 the selected row (+0x190 in the release) */
@@ -1301,7 +1301,7 @@ public:
 	f32 m_seqInterval;                     /* +0xc8 SEQUENCE_INTERVAL (0) */
 	f32 m_activeRange[2];                  /* +0xcc ACTIVE_COLOR RANGE */
 	f32 m_activeTime;                      /* +0xd4 ACTIVE_COLOR TIME */
-	f32 m_speed;                           /* release: new member; +0xd8 SPEED (60 without it; the reader ctor 0x3b5c30 (release)); guess: the name */
+	f32 m_speed;                           /* release: new member; +0xd8 SPEED (60 without it; the reader ctor 0x3b5c30 (release)); name: the user's decision, row M234 */
 	virtual ~CUIListBoxSpec();
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -1322,7 +1322,7 @@ public:
 	s32 m_numCommands;          /* +0x1fc */
 	IPNT2D m_upperLeft;         /* +0x200 UPPERLEFT: the window (scissor) */
 	IPNT2D m_lowerRight;        /* +0x208 LOWERRIGHT */
-	zdb::CNode* m_node;         /* release: new member; +0x210 (532 bytes, CreateDisplayObj 0x3b2e70 (release)): the menu node carrying the map, stored by SetNode 0x3b1760 (release), cleared by the ctor 0x3a333c (release); HandlePad zooms it with the right stick; guess: the name */
+	zdb::CNode* m_node;         /* release: new member; +0x210 (532 bytes, CreateDisplayObj 0x3b2e70 (release)): the menu node carrying the map, stored by SetNode 0x3b1760 (release), cleared by the ctor 0x3a333c (release); HandlePad zooms it with the right stick; name: the user's decision, row M235 */
 	virtual ~CUIMapCtrl();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual bool HandlePad(const CPad *, int);

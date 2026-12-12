@@ -149,9 +149,9 @@ removed @2370 0x462980 (" \n"); c_arrUsb44Upper / Lower 0x47a0f0 / 0x47a100 (key
 edited); the six member-function constants @2237 .. @2499 0x44c198 .. 0x44c1e8 (SetPressed /
 SetNormal / SetActive one vtable slot further); `__vt__...CBmpWithNode` 0x48bbc0; the new
 g_bSkbIgnoreUnchanged 0x48e858; the tuner words: new 0x48e830 .. 0x48e848 (s_pBrightnessTuner,
-s_pStickTuners[2][3]; guess: the names), removed _pMusicTuner .. _pStickDeadZoneTuner (marks
+_pStickTuners[2][3]; guess: the names), removed _pMusicTuner .. _pStickDeadZoneTuner (marks
 under their fences, definitions deleted; s_pMusicTuner is 0x48e82c inside _pSoundTuner's row,
-s_iTunerRebootCallback 0x48e850 inside _pDialogTuner's). Size-only: _pSoundTuner, _pDialogTuner,
+_iTunerRebootCallback 0x48e850 inside _pDialogTuner's). Size-only: _pSoundTuner, _pDialogTuner,
 init$1792.
 
 Compared by bytes, every row of the six files (exact ones too): 1247 string-literal references

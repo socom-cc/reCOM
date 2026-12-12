@@ -31,7 +31,7 @@ Addresses without a tag are the prototype's.
 | prototype offset | release offset | member | evidence |
 |---|---|---|---|
 | +0x00 - +0x1d | same | m_minStickVelocity ... m_dilate | |
-| - | +0x1e | `bool m_inertiaEnable` (new; stick 1 only; guess) | 0x21f124, Tick 0x21e648 (release) |
+| - | +0x1e | `bool m_doInertia` (new; stick 1 only; guess) | 0x21f124, Tick 0x21e648 (release) |
 | - | +0x20 | `f32 m_inertia` (new; 1.0; SetPreset 0.75 / 0.5 / 0.25) | 0x21f0bc, SetPreset +452 (release) |
 | - | +0x24 / +0x25 | `bool m_responseCurve[2]` (new; x, y; stick 1 only; guess) | 0x21f128, Tick 0x21e21c (release) |
 
@@ -48,7 +48,7 @@ GCC's CPad layout differs from the executables' where it did before; not imitate
 | 0x21d450 | 0x219770 | `IOPRebootHandler` | CreatePad's new body inline twice | source unchanged |
 | 0x21d5b0 | 0x219850 | `CPad::UpdateButton` | third argument, the pressure byte; `m_pressure[b] = p * (1/255)` (a function-local static and its guard, 0x48d804 / 0x48d808 (release)) | `UpdateButton(PAD_BUTTON, u32, float)` |
 | 0x21d720, 0x21d780, 0x21d7d0 | 0x2199a0, 0x219a00, 0x219a50 | `SetButtonState`, `GetDoubleClick`, `GetSingleClick` | m_click +64 | source unchanged |
-| 0x21d820 | 0x219aa0 | `CPad::Tick` | the response curve gated by `m_responseCurve[axis]`; then per axis with curve and `m_inertiaEnable` an inertia step: `keep = 0.87 + 0.13 i`, `step = dt + (1 - dt)(1 - keep)` (1 for dt > 1), times `1 / (0.5 + i)` for i > 0.5; the axis moves from its last value by at most step, saturated, kept; UpdateButton gets `m_InData[8..19]` as pressures (0 for START, SELECT, L3, R3); `fabsf` / `cvt.w.s` for the double fabs / fptosi | as the release |
+| 0x21d820 | 0x219aa0 | `CPad::Tick` | the response curve gated by `m_responseCurve[axis]`; then per axis with curve and `m_doInertia` an inertia step: `keep = 0.87 + 0.13 i`, `step = dt + (1 - dt)(1 - keep)` (1 for dt > 1), times `1 / (0.5 + i)` for i > 0.5; the axis moves from its last value by at most step, saturated, kept; UpdateButton gets `m_InData[8..19]` as pressures (0 for START, SELECT, L3, R3); `fabsf` / `cvt.w.s` for the double fabs / fptosi | as the release |
 | 0x21ec70 | 0x21aa50 | `CPad::Dilate` | the axes compare as `(int)fabsf` (truncated): the ratio stays 1 unless one axis reaches 1, so the scale is mostly sqrt(2) before the clamp; float sums | as the release (quirk kept) |
 | 0x21ee00 | 0x21ac30 | `CheckStickVelocity` | layouts only | source unchanged |
 | 0x21f060 | 0x21ae80 | `CStickType::ReadControlFile` | power 1 / 3 (was 2 / 2); the new members (stick 1: inertia on, both curves) | as the release |

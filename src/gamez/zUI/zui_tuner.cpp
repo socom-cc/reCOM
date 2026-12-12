@@ -189,25 +189,25 @@ SystemTuner* _pMusicTuner;
 SystemTuner* _pBrightnessTuner;
 
 /* @socom-skeleton stub _pStickSensitivityTuner */
-/* release: removed; _pStickSensitivityTuner (0x476924): one sensitivity tuner per stick in the release, s_pStickTuners below */
+/* release: removed; _pStickSensitivityTuner (0x476924): one sensitivity tuner per stick in the release, _pStickTuners below */
 
 /* @socom-skeleton stub _pStickAccelerationTuner */
-/* release: removed; _pStickAccelerationTuner (0x476928): no acceleration tuner in the release (CStickInertiaTuner, one per stick, s_pStickTuners below) */
+/* release: removed; _pStickAccelerationTuner (0x476928): no acceleration tuner in the release (CStickInertiaTuner, one per stick, _pStickTuners below) */
 
 /* @socom-skeleton stub _pStickDeadZoneTuner */
-/* release: removed; _pStickDeadZoneTuner (0x47692c): one dead-zone tuner per stick in the release, s_pStickTuners below */
+/* release: removed; _pStickDeadZoneTuner (0x47692c): one dead-zone tuner per stick in the release, _pStickTuners below */
 
 /* The release's stick tuner words between _pBrightnessTuner and _pDialogTuner (0x48e834 ..
- * 0x48e848 (release)), in this order; guess: the names and the array */
+ * 0x48e848 (release)), in this order; names: the user's decision, row M329; guess: the array */
 /* release 0x48e834: new; the stick tuners: stick 0's sensitivity, inertia and dead zone 0x48e834, 0x48e838, 0x48e83c (0x3c15f0, 0x3c1688, 0x3c1720 (release)), then stick 1's 0x48e840, 0x48e844, 0x48e848 (0x3c17bc, 0x3c1858, 0x3c18f4 (release)) */
-SystemTuner* s_pStickTuners[2][3]; /* [stick][sensitivity, inertia, dead zone] */
+SystemTuner* _pStickTuners[2][3]; /* [stick][sensitivity, inertia, dead zone] */
 
 /* @socom-skeleton stub _pDialogTuner */
 SystemTuner* _pDialogTuner;
 
 /* 0x48e850 (release), inside _pDialogTuner's row: the IOP reboot callback's registrant id
- * (InitSystemTuners registers, UninitSystemTuners unregisters); guess: the name */
-int s_iTunerRebootCallback;
+ * (InitSystemTuners registers, UninitSystemTuners unregisters); name: the user's decision, row M239 */
+int _iTunerRebootCallback;
 
 namespace {
 /* port: no symbol - the sequence InitSystemTuners repeats per tuner: the variable (made
@@ -264,13 +264,13 @@ void InitSystemTuners()
 	/* release 0x479dd8: deviating; @1928, "STICK_INERTIA" (was "STICK_ACCELERATION") */
 	for (s32 stick = 0; stick < 2; stick++)
 	{
-		s_pStickTuners[stick][0] = MakeTuner(new CStickSensitivityTuner(stick), "STICK_SENSITIVITY", false, 0.0f);
-		s_pStickTuners[stick][1] = MakeTuner(new CStickInertiaTuner(stick), "STICK_INERTIA", false, 0.0f);
-		s_pStickTuners[stick][2] = MakeTuner(new CStickDeadzoneTuner(stick), "STICK_DEADZONE", false, 0.0f);
+		_pStickTuners[stick][0] = MakeTuner(new CStickSensitivityTuner(stick), "STICK_SENSITIVITY", false, 0.0f);
+		_pStickTuners[stick][1] = MakeTuner(new CStickInertiaTuner(stick), "STICK_INERTIA", false, 0.0f);
+		_pStickTuners[stick][2] = MakeTuner(new CStickDeadzoneTuner(stick), "STICK_DEADZONE", false, 0.0f);
 	}
 
 	_pDialogTuner = MakeTuner(new CDialogTuner(), "DIALOG_VOLUME", true, 1.0f);
-	s_iTunerRebootCallback = theIOPManager.RegisterRebootCallback(TunerRebootHandler, NULL); /* 0x3c19d4 (release) */
+	_iTunerRebootCallback = theIOPManager.RegisterRebootCallback(TunerRebootHandler, NULL); /* 0x3c19d4 (release) */
 }
 
 /* @socom-skeleton stub UninitSystemTuners__Fv */
@@ -281,8 +281,8 @@ void UninitSystemTuners()
 	SystemTuner** tuners[] =
 	{
 		&_pSoundTuner, &_pMusicTuner, &_pBrightnessTuner,
-		&s_pStickTuners[0][0], &s_pStickTuners[0][1], &s_pStickTuners[0][2],
-		&s_pStickTuners[1][0], &s_pStickTuners[1][1], &s_pStickTuners[1][2], &_pDialogTuner,
+		&_pStickTuners[0][0], &_pStickTuners[0][1], &_pStickTuners[0][2],
+		&_pStickTuners[1][0], &_pStickTuners[1][1], &_pStickTuners[1][2], &_pDialogTuner,
 	};
 
 	for (u32 i = 0; i < sizeof(tuners) / sizeof(tuners[0]); i++)
@@ -293,7 +293,7 @@ void UninitSystemTuners()
 		*tuners[i] = NULL;
 	}
 
-	theIOPManager.UnRegisterRebootCallback(s_iTunerRebootCallback); /* 0x3c0f3c (release) */
+	theIOPManager.UnRegisterRebootCallback(_iTunerRebootCallback); /* 0x3c0f3c (release) */
 }
 
 /* release 0x3c08d0: new; UpdateSystemTuners (guess: the name, name sheet 2 row 400): every tuner that is set applies its variable again (UpdateUIVar, slot +0xc), in the globals' order; caller UIStoreOptions (zAnim) */
@@ -302,8 +302,8 @@ void UpdateSystemTuners()
 	SystemTuner* tuners[] =
 	{
 		_pSoundTuner, _pMusicTuner, _pBrightnessTuner,
-		s_pStickTuners[0][0], s_pStickTuners[0][1], s_pStickTuners[0][2],
-		s_pStickTuners[1][0], s_pStickTuners[1][1], s_pStickTuners[1][2], _pDialogTuner,
+		_pStickTuners[0][0], _pStickTuners[0][1], _pStickTuners[0][2],
+		_pStickTuners[1][0], _pStickTuners[1][1], _pStickTuners[1][2], _pDialogTuner,
 	};
 
 	for (u32 i = 0; i < sizeof(tuners) / sizeof(tuners[0]); i++)

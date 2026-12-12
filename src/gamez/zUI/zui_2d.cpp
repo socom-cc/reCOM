@@ -4874,8 +4874,8 @@ void CUIMapCtrl::CalcAlternateZoomedPos(CPnt3D *out, const CCorners &corners, co
 }
 
 namespace {
-/* release 0x48e80c: new; the last CUIMapCtrl::Tick's dT (0x3a21f4 (release)), read by HandlePad 0x3a2da4 / 0x3a2e8c (release); guess: the name and a file static */
-f32 s_mapCtrlDT;
+/* release 0x48e80c: new; the last CUIMapCtrl::Tick's dT (0x3a21f4 (release)), read by HandlePad 0x3a2da4 / 0x3a2e8c (release); name: the user's decision, row M236; guess: a file static */
+f32 g_fMapCtrlDT;
 }
 
 /* @socom-skeleton stub HandlePad__10CUIMapCtrlFPC4CPadi */
@@ -4950,7 +4950,7 @@ bool CUIMapCtrl::HandlePad(const CPad *pad, int)
 	{
 		f32 cx = 0.5f * (f32)(m_upperLeft.x + m_lowerRight.x);
 		f32 cy = 0.5f * (f32)(m_upperLeft.y + m_lowerRight.y);
-		f32 factor = 1.0f + 0.5f * s_mapCtrlDT * stick;
+		f32 factor = 1.0f + 0.5f * g_fMapCtrlDT * stick;
 		zdb::CNode* node = m_node;
 
 		if (!(factor * node->GetScale() <= 2.0f))
@@ -4967,7 +4967,7 @@ bool CUIMapCtrl::HandlePad(const CPad *pad, int)
 	}
 	else
 	{
-		AdjustZoomedPos(-stick, s_mapCtrlDT, m_node);
+		AdjustZoomedPos(-stick, g_fMapCtrlDT, m_node);
 	}
 
 	return ran;
@@ -5160,7 +5160,7 @@ C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 /* release 0x3a21f0: new; guess: CUIMapCtrl::Tick (name sheet row 187; C2D's slot +0x28 (release) in its table, the prototype used C2D's): keeps the frame time for HandlePad's stick zoom */
 void CUIMapCtrl::Tick(float dT)
 {
-	s_mapCtrlDT = dT;
+	g_fMapCtrlDT = dT;
 }
 
 /* release 0x3a2180: new; guess: CUIMapCtrl::LerpPos (name sheet row 186; static: no this): the point zoomed by t about (x, y): x - t (x - from.x), y - t (y - from.y), from.z */

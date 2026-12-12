@@ -155,7 +155,7 @@ C2DButton SetNormal, SetPressed, SetCanHandleInput, DrawBackground, SetBackgroun
 | 0x3a1670 | `CRenderableString::GetSpacing` (row 184) | returns m_spacing | after SetMapOffset |
 | 0x3a1ae0 | `CUIMapCtrl::AdjustZoomedPos(rate, dT, node)` (row 185) | the prototype's ZOOM_OUT with a rate | after GetZAnimCmdType |
 | 0x3a2180 | `CUIMapCtrl::LerpPos` (row 186, static) | the point zoomed about (x, y) | before TickZAnimCmd |
-| 0x3a21f0 | `CUIMapCtrl::Tick` (row 187) | keeps dT in 0x48e80c (release) (`s_mapCtrlDT`, guess) | the same |
+| 0x3a21f0 | `CUIMapCtrl::Tick` (row 187) | keeps dT in 0x48e80c (release) (`g_fMapCtrlDT`, guess) | the same |
 | 0x3a8510 | `CSliderBar::Tick` (row 188) | C2DButton::Tick, then the repeat time | before HandlePad |
 | 0x3a9f20, 0x3aa1f0 | `CUIListBox::SelectPrev` / `SelectNext` (rows 189, 190) | move the selection, FOCUS_ANIM, the sound, ONFOCUS (41) anims; PADHOG's answer at the ends | before Draw |
 | 0x3aaa20 | `CUIListBox::IsItemVisible(const char*)` (row 191) | 1 in the window, 0 scrolled off, -1 absent | before SetPressed |
@@ -175,7 +175,7 @@ Marked: the vtables of zui_2d.cpp's classes (at the classes in zui.h / zui_2d.cp
 C3StateButton and CPlainBmp in zui_2d.cpp, CWrappedText and CycleItem too though their tables are
 emitted in zui_cleanup.cpp / zui_spec.cpp); 0x478240 (the new jump table); 0x478298, 0x4782a8,
 0x4782b8, 0x478328 .. 0x478358 (the new command names); 0x4782f0 "%d", 0x478320 "%s" (same
-bytes); 0x48e80c (new, s_mapCtrlDT); 0x5735a0 (@2178, UpdateUIVar's zero template, 10500 bytes).
+bytes); 0x48e80c (new, g_fMapCtrlDT); 0x5735a0 (@2178, UpdateUIVar's zero template, 10500 bytes).
 0x573290 is order-only; 0x48e808 size-only.
 
 Compared by bytes, every zui_2d.cpp row (exact ones too): 457 string-literal references (every

@@ -339,7 +339,7 @@ public:
 	s32 m_cursorHeight;          /* +0x9c */
 	f32 m_scaleUpSec;            /* +0xa0 ScaleUpSec (0.25) */
 	f32 m_scaleDownSec;          /* +0xa4 ScaleDownSec (0.25) */
-	bool m_ignoreUnchanged;      /* release: new member; +0xa8, IgnoreUnchangedString (CreateSoftKeyboard 0x3c8130 (release); the ctor clears it, 0x3c6e74 (release)): ShowSkb copies it to g_bSkbIgnoreUnchanged; an accept that leaves the UI variable's string unchanged then cancels; guess: the name */
+	bool m_ignoreUnchanged;      /* release: new member; +0xa8, IgnoreUnchangedString (CreateSoftKeyboard 0x3c8130 (release); the ctor clears it, 0x3c6e74 (release)): ShowSkb copies it to g_bSkbIgnoreUnchanged; an accept that leaves the UI variable's string unchanged then cancels; name: the user's decision, row M237 */
 	zdb::CNode* m_root;          /* +0xa8 the keyboard's node, named after it (+0xac in the release) */
 	zdb::CNode* m_purposeNode;   /* +0xac */
 	zdb::CNode* m_userNode;      /* +0xb0 */

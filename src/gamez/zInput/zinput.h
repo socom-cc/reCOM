@@ -71,9 +71,9 @@ private:
 	bool m_dilate;
 
 public: /* the new members: zAnim's stick preset reads m_inertia inline (0x1ec of the pad) */
-	bool m_inertiaEnable;     /* release: new member; +0x1e (stick 1 only: ReadControlFile 0x21f124 (release)); with m_responseCurve, CPad::Tick's inertia step for the axis; guess: the name */
-	f32 m_inertia;            /* release: new member; +0x20, 1.0 by default (0x21f0bc, 0x21f120 (release)); SetPreset sets it, CStickInertiaTuner writes 1 - value (zUI); the larger, the slower an axis follows the stick (CPad::Tick 0x21e654 (release)); guess: the name */
-	bool m_responseCurve[2];  /* release: new member; +0x24 / +0x25, x and y (stick 1 only, 0x21f128 (release)): the axis takes the response curve and the inertia step (CPad::Tick 0x21e21c, 0x21e63c (release)); guess: the name */
+	bool m_doInertia;     /* release: new member; +0x1e (stick 1 only: ReadControlFile 0x21f124 (release)); with m_responseCurve, CPad::Tick's inertia step for the axis; name: the user's decision, row M127 */
+	f32 m_inertia;            /* release: new member; +0x20, 1.0 by default (0x21f0bc, 0x21f120 (release)); SetPreset sets it, CStickInertiaTuner writes 1 - value (zUI); the larger, the slower an axis follows the stick (CPad::Tick 0x21e654 (release)); name: the user's decision, row M128 */
+	bool m_responseCurve[2];  /* release: new member; +0x24 / +0x25, x and y (stick 1 only, 0x21f128 (release)): the axis takes the response curve and the inertia step (CPad::Tick 0x21e21c, 0x21e63c (release)); name: the user's decision, row M129 */
 	/* 40 bytes in the release, was 32 (the CPad array stride, 0x21f620 (release)) */
 	/* @socom-skeleton decl 10CStickType */
 public:
@@ -133,7 +133,7 @@ public:
 	bool m_IsAnalog;         /* +0x12 */
 
 	KEY_STATE m_state[16];   /* +0x13 */
-	f32 m_pressure[16];      /* release: new member; +0x24, each button's pressure 0..1 (the pad's pressure byte / 255, UpdateButton 0x21d690 (release)), cleared by Flush (0x21f468 (release)); guess: the name */
+	f32 m_pressure[16];      /* release: new member; +0x24, each button's pressure 0..1 (the pad's pressure byte / 255, UpdateButton 0x21d690 (release)), cleared by Flush (0x21f468 (release)); name: the user's decision, row M130 */
 	u8 m_singleClick[16];    /* +0x23; release: moved to +0x64 (not accessed in either) */
 	u8 m_doubleClick[16];    /* +0x33; release: moved to +0x74 (not accessed in either) */
 	f32 m_click[16];         /* +0x44 click timers: -1 single, -2 double, -3 consumed; release: moved to +0x84 (SetButtonState 0x21d73c (release)) */
@@ -158,7 +158,7 @@ public:
 
 	f32 m_LeftStickDilated[2];  /* +0xe8 */
 	f32 m_RightStickDilated[2]; /* +0xf0 */
-	f32 m_inertiaStick[4];   /* release: new member; +0x138, each axis's value after the last inertia step (left x, y, right x, y), zeroed by the constructor (0x21f5b8 (release)), kept by Tick (0x21e70c (release)); guess: the name */
+	f32 m_inertiaStick[4];   /* release: new member; +0x138, each axis's value after the last inertia step (left x, y, right x, y), zeroed by the constructor (0x21f5b8 (release)), kept by Tick (0x21e70c (release)); name: the user's decision, row M131 */
 
 	bool m_DataIsGood;       /* +0xf8; release: moved to +0x148, and every member from here on 80 bytes further (m_stickType +0x1a4; the release CPad is 500 bytes, new 500 in CreatePad 0x21d22c (release)) */
 

@@ -305,7 +305,7 @@ void CStickType::ReadControlFile(int stick)
 
 	m_normalize = true;
 	m_dilate = true;
-	m_inertiaEnable = stick != 0;
+	m_doInertia = stick != 0;
 	m_inertia = 1.0f;
 	m_responseCurve[0] = stick != 0;
 	m_responseCurve[1] = stick != 0;
@@ -411,7 +411,7 @@ void CPad::Dilate(float &x, float &y, int stick)
 }
 
 /* @socom-skeleton body Tick__4CPadFf */
-/* release 0x21d820: deviating; the response curve only on the axes that have it (CStickType::m_responseCurve); a new inertia step after it on those axes (the stick type's m_inertiaEnable); UpdateButton gets each button's pressure byte (none for START, SELECT and the stick buttons); the layouts' new offsets */
+/* release 0x21d820: deviating; the response curve only on the axes that have it (CStickType::m_responseCurve); a new inertia step after it on those axes (the stick type's m_doInertia); UpdateButton gets each button's pressure byte (none for START, SELECT and the stick buttons); the layouts' new offsets */
 void CPad::Tick(f32 delta)
 {
 	/* 0x219aa0: the Sony pad state machine (detect the pad, switch it to analog and
@@ -667,7 +667,7 @@ void CPad::Tick(f32 delta)
 		f32 value = *axis;
 		CStickType& type = m_stickType[stick];
 
-		if (!type.m_responseCurve[xy] || !type.m_inertiaEnable)
+		if (!type.m_responseCurve[xy] || !type.m_doInertia)
 			continue;
 
 		f32 inertia = type.m_inertia;
