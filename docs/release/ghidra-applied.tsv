@@ -49440,7 +49440,8 @@ release_address	applied	value	source_pair	date	state
 0x4324ac	reference	to 0x58da00 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in ezNetCtlDownInterface)	2026-11-28	saved 2026-11-28
 0x4324e0	name	dmaIOP	0x4263b8 dmaIOP (exact)	2026-11-26	saved 2026-11-26
 0x4324e0	plate	Release map: exact pair with prototype 0x4263b8 dmaIOP (evidence exact; flags -). // Owner -.	0x4263b8 dmaIOP (exact)	2026-11-26	saved 2026-11-26
-0x432590	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zNetwork.md.	new	2026-12-04	saved 2026-12-04
+0x432590	name	KM_GetServerKey	approved-names row 628	2026-12-12	saved 2026-12-12
+0x432590	plate	Release map: new, no prototype counterpart (evidence settled; flags owner-settled). // Owner -; settled: docs/release/notes/stage4-zNetwork.md; named by the user's decision (name sheet row 628, accepted, 2026-12-12).	new	2026-12-12	saved 2026-12-12
 0x432630	name	KM_GetSoftwareID	0x420fc0 KM_GetSoftwareID (deviating)	2026-11-27	saved 2026-11-27
 0x432630	plate	Release map: deviating pair with prototype 0x420fc0 KM_GetSoftwareID (evidence call; flags moved). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x420fc0 KM_GetSoftwareID (deviating)	2026-11-27	saved 2026-11-27
 0x43263c	name	KM_GetSoftwareKeyPair	0x420fc8 KM_GetSoftwareKeyPair (exact)	2026-11-26	saved 2026-11-26
