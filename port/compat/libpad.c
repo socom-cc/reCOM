@@ -549,7 +549,12 @@ int scePadInfoAct(int port, int slot, int actno, int term)
     if (SOCOM_FAKE_PORT(port))
         return 0; /* no actuators */
 
-    return padInfoAct(port, slot, actno, term);
+    /* ps2sdk's padInfoAct indexes the actuator's four bytes (function, sub-type, size, current)
+     * from 0 although its header numbers them 1..4 like Sony's InfoActFunc..InfoActCurr: measured
+     * on a DualShock 2's small motor, term 1 gave 2 (the sub-type) and term 2 gave 0 (the size).
+     * CPad's set-up stops at a sub-type of 0, so the pad never entered pressure mode and the
+     * pressure bytes stayed 0 (no lean: CSealCtrl wants the D-pad's pressure above 3%). */
+    return padInfoAct(port, slot, actno, actno >= 0 && term >= 1 ? term - 1 : term);
 }
 
 int scePadSetActAlign(int port, int slot, const unsigned char *data)
