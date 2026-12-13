@@ -117,7 +117,17 @@ if(SOCOM_VSM_SOURCES)
 endif()
 
 add_library(socom_game STATIC ${SOCOM_GAME_SOURCES} ${SOCOM_VSM_OBJECTS})
-target_compile_definitions(socom_game PRIVATE SOCOM_PORT _EE SOCOM_PORT_TRACE_ON)
+# The trace (SOCOM_PORT_TRACE, port/compat/port_diag.c) is on by default: the test boots read it.
+# -DSOCOM_PORT_TRACE=OFF builds without it, for real hardware: every line is formatted, asks the
+# heap for its state and waits on the serial port, and play makes about 75 lines a second.
+option(SOCOM_PORT_TRACE "Compile the port trace in" ON)
+if(SOCOM_PORT_TRACE)
+  set(SOCOM_TRACE_DEF SOCOM_PORT_TRACE_ON)
+else()
+  set(SOCOM_TRACE_DEF "")
+endif()
+
+target_compile_definitions(socom_game PRIVATE SOCOM_PORT _EE ${SOCOM_TRACE_DEF})
 target_include_directories(socom_game PRIVATE
   "${SOCOM_ROOT}/src"
   "${CMAKE_CURRENT_SOURCE_DIR}/compat/include")
@@ -174,7 +184,7 @@ endforeach()
 add_executable(socom_port ${SOCOM_COMPAT_SOURCES})
 set_target_properties(socom_port PROPERTIES OUTPUT_NAME "socom_port.elf" LINKER_LANGUAGE CXX)
 target_include_directories(socom_port PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat/include")
-target_compile_definitions(socom_port PRIVATE SOCOM_PORT _EE SOCOM_PORT_TRACE_ON)
+target_compile_definitions(socom_port PRIVATE SOCOM_PORT _EE ${SOCOM_TRACE_DEF})
 target_link_libraries(socom_port PRIVATE
   -Wl,--whole-archive socom_game -Wl,--no-whole-archive
   -liopreboot -lpatches -lcdvd -lpad -lmc -lmpeg -ldebug -leedebug -lkernel)

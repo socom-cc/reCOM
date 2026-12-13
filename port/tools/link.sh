@@ -2,6 +2,7 @@
 # Build and link the functional port ELF (run inside the Linux side).
 #   port/tools/link.sh            configure + build socom_game + link socom_port.elf
 # Build dir: $SOCOM_PORT_BUILD (default $HOME/.cache/socom/port-build). Writes there:
+# $SOCOM_PORT_CMAKE_ARGS: extra configure arguments for a new build dir, e.g. -DSOCOM_PORT_TRACE=OFF.
 #   lib.log, link.log, undefined.txt (demangled, one per line), multiple.txt
 set -u
 export PS2DEV=${SOCOM_PS2DEV:-$HOME/.local/share/socom/ps2dev-v2.0.0}
@@ -11,7 +12,7 @@ REPO=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 B=${SOCOM_PORT_BUILD:-$HOME/.cache/socom/port-build}
 mkdir -p "$B"
 if [ ! -f "$B/CMakeCache.txt" ]; then
-  cmake -S "$REPO/port" -B "$B" -DCMAKE_TOOLCHAIN_FILE="$PS2DEV/share/ps2dev.cmake" -DCMAKE_BUILD_TYPE=Release > "$B/configure.log" 2>&1 || { tail -20 "$B/configure.log"; exit 1; }
+  cmake -S "$REPO/port" -B "$B" -DCMAKE_TOOLCHAIN_FILE="$PS2DEV/share/ps2dev.cmake" -DCMAKE_BUILD_TYPE=Release ${SOCOM_PORT_CMAKE_ARGS:-} > "$B/configure.log" 2>&1 || { tail -20 "$B/configure.log"; exit 1; }
 fi
 cmake --build "$B" --target socom_game -j"$(nproc)" -- -k > "$B/lib.log" 2>&1
 lib=$?
