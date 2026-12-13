@@ -665,8 +665,17 @@ void script(CZSealBody *player)
         if (t == 10)
             kill(seal_named("Shed1"), player);
 
-        if (t == 60)
-            put_in_region(player, "Safe1", 0.0f, 0.0f);
+        {
+            /* once, at the first tick from 60 on: the release plays a movie here, and the
+             * script does not tick during it (the exact tick 60 fell inside it) */
+            static unsigned int put_for = 0xffffffffu;
+
+            if (t >= 60 && put_for != g_step_at)
+            {
+                put_for = g_step_at;
+                put_in_region(player, "Safe1", 0.0f, 0.0f);
+            }
+        }
 
         if ((t > 60 && val("POBJ5") == 1) || t > 500)
         {
@@ -966,14 +975,15 @@ void script(CZSealBody *player)
 }
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+/* the script's tick, from a call made in the player's frame */
+static void script_tick(CZSealBody *body)
 {
     static unsigned int last_read = 0;
 
     if (body == ftsGetPlayer() && g_step >= 0 && g_reads != last_read)
     {
-        /* the player's motion factor is asked more than once a frame; the script runs once per
-         * tick since the last frame (at most 30), so its exact-tick steps are all taken */
+        /* the calls come more than once a frame; the script runs once per tick since the last
+         * frame (at most 30), so its exact-tick steps are all taken */
         unsigned int now = g_reads;
         unsigned int from = last_read != 0 && now - last_read <= 30 ? last_read + 1 : now;
         last_read = now;
@@ -983,8 +993,23 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
 
         g_reads = now;
     }
+}
 
+extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+{
+    script_tick(body);
     return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+}
+
+/* the release asks the motion factor only while the player moves (0x283030, 0x282c60 (release)),
+ * so a player standing still never ran the script: CSealCtrl::PreTick's first call of every frame
+ * (0x291130 (release)) ticks it too */
+extern "C" void __real__ZN10CZSealBody22InvalidateFollowParamsEv(CZSealBody *body);
+
+extern "C" void __wrap__ZN10CZSealBody22InvalidateFollowParamsEv(CZSealBody *body)
+{
+    script_tick(body);
+    __real__ZN10CZSealBody22InvalidateFollowParamsEv(body);
 }
 
 extern "C" void __wrap__ZN8CMission14OnMissionStartEv(CMission *mission)
@@ -992,6 +1017,16 @@ extern "C" void __wrap__ZN8CMission14OnMissionStartEv(CMission *mission)
     __real__ZN8CMission14OnMissionStartEv(mission);
     g_new_mission = true;
     SOCOM_PORT_TRACE("HOOK: CMission::OnMissionStart (player %p)", (void *)ftsGetPlayer());
+
+    /* the release's help pop-ups hold the game in its pause state: off for the run (the demo
+     * has no such valve) */
+    CValve *help = CValve::GetByName("HelpWindowsEnabled");
+
+    if (help != NULL)
+    {
+        SOCOM_PORT_TRACE("HOOK: help windows valve %u -> 0", (unsigned)help->m_value);
+        help->Set(0);
+    }
 }
 
 extern "C" int __wrap_scePadRead(int port, int slot, unsigned char *rdata)

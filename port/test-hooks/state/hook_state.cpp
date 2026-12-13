@@ -28,6 +28,7 @@
 #define private public
 #include "gamez/zSeal/zseal.h"
 #include "gamez/zFTS/zfts.h"
+#include "gamez/zValve/zvalve.h"
 #include "gamez/zGame/zgame.h"
 #include "Apps/FTS/state/state.h"
 #include "Apps/FTS/hud/hud.h"
@@ -96,6 +97,7 @@ bool g_new_mission;
 unsigned int g_last_cam;       /* read of the last frame a mission camera played */
 unsigned int g_mission_since;
 bool g_acted;                  /* this mission's pause / death is done */
+bool g_fall_pending = false; /* mission n (even): the fatal fall, dealt in the player's frame */
 int g_pause_target = -1;
 unsigned int g_pause_from;
 unsigned int g_pause_next;
@@ -289,10 +291,11 @@ void watch()
             }
             else
             {
-                CZSealBody *player = ftsGetPlayer();
-                int level = player != NULL ? player->HandleFallingDamage(300.0f) : -1;
-                SOCOM_PORT_TRACE("HOOK: tick %u mission %d: fatal fall level %d health %.2f alive %d", g_reads, g_mission, level,
-                    player != NULL ? player->m_health : 0.0f, player != NULL ? (int)player->m_isAlive : -1);
+                /* the fall is dealt in the player's own frame (the InvalidateFollowParams wrap below),
+                 * not here inside the pad read: the release's death flushes the pad (CPad::Flush
+                 * 0x21b2b0 ticks it again), and from inside CPad::Tick's read that left a START
+                 * press behind, which opened the pause menu on the dead player */
+                g_fall_pending = true;
             }
         }
     }
@@ -337,12 +340,35 @@ unsigned short pressed_now()
 }
 }
 
+extern "C" void __real__ZN10CZSealBody22InvalidateFollowParamsEv(CZSealBody *body);
+
+/* CSealCtrl::PreTick's first call of every frame (0x291130 (release)) */
+extern "C" void __wrap__ZN10CZSealBody22InvalidateFollowParamsEv(CZSealBody *body)
+{
+    __real__ZN10CZSealBody22InvalidateFollowParamsEv(body);
+
+    if (g_fall_pending && body == ftsGetPlayer())
+    {
+        g_fall_pending = false;
+        int level = body->HandleFallingDamage(300.0f);
+        SOCOM_PORT_TRACE("HOOK: tick %u mission %d: fatal fall level %d health %.2f alive %d", g_reads, g_mission, level, body->m_health,
+            (int)body->m_isAlive);
+    }
+}
+
 extern "C" void __real__ZN8CMission14OnMissionStartEv(CMission *mission);
 
 extern "C" void __wrap__ZN8CMission14OnMissionStartEv(CMission *mission)
 {
     __real__ZN8CMission14OnMissionStartEv(mission);
     g_new_mission = true;
+
+    /* the release's help pop-ups hold the game in its pause state: off for the run (the demo
+     * has no such valve) */
+    CValve *help = CValve::GetByName("HelpWindowsEnabled");
+
+    if (help != NULL)
+        help->Set(0);
 }
 
 extern "C" int __wrap_scePadRead(int port, int slot, unsigned char *rdata)

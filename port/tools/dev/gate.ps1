@@ -4,20 +4,26 @@ param(
     [int]$Missions = 4,             # missions (= returns to the menus) in the round trip
     [switch]$SkipBuild,             # boot the ELFs of the last gate run again
     [switch]$BuildOnly,             # build the four ELFs and stop (boot them later with -SkipBuild)
-    [string[]]$Only = @()           # run only these checks: default, frontend, win, roundtrip
+    [string[]]$Only = @(),          # run only these checks: default, frontend, win, roundtrip
+    [switch]$Release                # SOCOM_GAME is the release disc (SCUS-971.34), not the demo: frontend starts
+                                    # at the main menu with the release's pad script, win and roundtrip start
+                                    # at the m8 briefing (the release's second mission)
 )
 # gate.ps1: the full behaviour check of one tree, in one command. It builds the isolated tree
 # (tree.sh --fresh: HEAD plus the scratch folder's mine.txt / shared.txt; an empty mine.txt = HEAD
 # alone) and boots four test builds side by side:
 #   default    no hook, no fake pad: reaches the main menu
-#   frontend   fake pad through the options screens (port/test-hooks/common/pad_fe.txt)
-#   win        the scripted m8 playthrough (port/test-hooks/win): debrief with objectives 3/7
+#   frontend   fake pad through the options screens (port/test-hooks/common/pad_fe.txt;
+#              -Release: pad_fe_release.txt from the main menu, where OPTIONS is the third entry)
+#   win        the scripted m8 playthrough (port/test-hooks/win): debrief with every primary
+#              objective and 7 secondary ones (demo 3/7 of 3, release 4/7 of 4/8)
 #   roundtrip  menus -> m8 -> menus, -Missions times (port/test-hooks/state, malloc traced):
 #              in-use equal at every return from the second on
 # All four fail on a STOP, a TLB miss or an assert in the log. The four ELFs are built one after
 # the other in ONE build dir (only the fake pad file and the link differ), copied to the scratch
 # folder as gate-<check>.elf, and booted together through pcsx2-boot.ps1, so the wall-clock time is
-# the longest run (the round trip), not the sum. The build dir is -Build, by default gate-<scratch
+# the longest run (the round trip), not the sum (with the disc in a DVD drive, which one emulator
+# holds at a time, they boot one after the other). The build dir is -Build, by default gate-<scratch
 # folder name without boot-> (e.g. gate-limiter for build\port\boot-limiter), so workers running the
 # gate side by side never share one. Each run ends when its evidence is in the log
 # (pcsx2-boot.ps1 -DonePattern), not at a fixed time. Prints a table and exits 0 only if all passed.
@@ -37,11 +43,14 @@ $w = Get-SocomWslArgs
 $checks = @(
     @{ Name = 'default';   Seconds = 150; Done = 'MENU: CMenuState::Init done'; Count = 1; Extra = 8
        Build = { & $wsl fake.sh $Build '-' } },
-    @{ Name = 'frontend';  Seconds = 300; Done = 'UI: SwitchMenu'; Count = 10; Extra = 15
-       Build = { & $wsl fake.sh $Build 'port/test-hooks/common/pad_fe.txt' } },
+    @{ Name = 'frontend';  Seconds = 300; Done = 'UI: SwitchMenu'; Count = $(if ($Release) { 9 } else { 10 }); Extra = 15
+       Args = $(if ($Release) { '-m dlgMenu.rdr' } else { '' })
+       Build = { & $wsl fake.sh $Build $(if ($Release) { 'port/test-hooks/common/pad_fe_release.txt' } else { 'port/test-hooks/common/pad_fe.txt' }) } },
     @{ Name = 'win';       Seconds = 520; Done = 'EXIT: debrief open'; Count = 1; Extra = 8
+       Args = $(if ($Release) { '-m dlgAlaska_mission3.rdr' } else { '' })
        Build = { & $wsl port/test-hooks/win/build.sh $Build 'port/test-hooks/win/pad_a1.txt' '-DSOCOM_HOOK_WIN' } },
     @{ Name = 'roundtrip'; Seconds = (120 + 160 * $Missions); Done = 'heap return \d+ to the menus: largest'; Count = $Missions; Extra = 5
+       Args = $(if ($Release) { '-m dlgAlaska_mission3.rdr' } else { '' })
        Build = { & $wsl port/test-hooks/state/build.sh $Build 'port/test-hooks/state/pad_idle.txt' '-DSOCOM_HOOK_MALLOC' "-DSOCOM_HOOK_MISSIONS=$Missions" } }
 )
 if ($Only.Count -gt 0) { $checks = @($checks | Where-Object { $Only -contains $_.Name }) }
@@ -67,14 +76,22 @@ if (-not $SkipBuild) {
 
 if ($BuildOnly) { "gate: built in $([int]((Get-Date) - $t0).TotalSeconds) s; boot with -SkipBuild"; exit 0 }
 $procs = @()
+# a disc in a DVD drive is opened by one emulator at a time: the boots then run one after the other
+$serial = (Get-SocomDisc) -match '^[A-Za-z]:\\$'
 foreach ($c in $checks) {
     $elf = Join-Path $dir "gate-$($c.Name).elf"
     if (-not (Test-Path $elf)) { "gate: no $elf (build first)"; exit 2 }
     $log = Join-Path $dir "gate-$($c.Name).log"
     $rep = Join-Path $dir "gate-$($c.Name).run.txt"
-    $cmd = "& '$boot' -Elf '$elf' -Log '$log' -Seconds $($c.Seconds) -DonePattern '$($c.Done)' -DoneCount $($c.Count) -DoneExtra $($c.Extra) > '$rep' 2>&1"
-    $procs += Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $cmd
+    $ga = if ($c.Args) { " -GameArgs '$($c.Args)'" } else { '' }
+    $cmd = "& '$boot' -Elf '$elf' -Log '$log'$ga -Seconds $($c.Seconds) -DonePattern '$($c.Done)' -DoneCount $($c.Count) -DoneExtra $($c.Extra) > '$rep' 2>&1"
+    $p = Start-Process powershell -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $cmd
+    $procs += $p
     Start-Sleep -Seconds 3
+    if ($serial) {
+        $end = (Get-Date).AddSeconds($c.Seconds + 120)
+        while ((Get-Date) -lt $end -and -not $p.HasExited) { Start-Sleep -Seconds 5 }
+    }
 }
 $longest = ($checks | ForEach-Object { $_.Seconds } | Measure-Object -Maximum).Maximum
 $deadline = (Get-Date).AddSeconds($longest + 120)
@@ -100,7 +117,10 @@ function Test-GateLog([string]$name, [string]$log) {
             if (-not $m) { return @{ Ok = $false; Note = 'no debrief' } }
             $o = "$($m.Matches[0].Groups[1].Value)/$($m.Matches[0].Groups[2].Value)"
             $t = if ($m.Line -match '^\[\s*([\d.]+)\]') { $Matches[1] } else { '?' }
-            return @{ Ok = ($o -eq '3/7'); Note = "debrief at $t s, objectives $o" }
+            # every primary objective done (demo: 3 of 3, with 7 secondary; release: 4 of 4, with 7 of 8)
+            $of = if ($m.Line -match 'objectives \d+/\d+ of (\d+)/(\d+)') { "$($Matches[1])/$($Matches[2])" } else { '' }
+            $ok = if ($of) { $m.Matches[0].Groups[1].Value -eq ($of -split '/')[0] -and $m.Matches[0].Groups[2].Value -eq '7' } else { $o -eq '3/7' }
+            return @{ Ok = $ok; Note = "debrief at $t s, objectives $o$(if ($of) { " of $of" })" }
         }
         'roundtrip' {
             $use = @(Select-String -Path $log -Pattern 'heap return (\d+) to the menus: arena \d+ in use (\d+)' | ForEach-Object { [int64]$_.Matches[0].Groups[2].Value })
