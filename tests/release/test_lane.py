@@ -88,3 +88,21 @@ def test_the_bridge_reads_the_new_program_and_never_writes_it():
     with pytest.raises(gb.WriteRefused, match="writes go to SCUS_971.34 only"):
         bridge.write("rename_function_by_address", gb.APACHE_PROTO_PROGRAM, function_address="0x180008", new_name="x")
     assert bridge.sent == []
+
+
+def test_the_line_flags_unsettled_deviating_pairs_below_it_and_lists_hold_them():
+    import lists
+
+    def row(cls, similarity, evidence=(), flags=()):
+        return {"class": cls, "similarity": similarity, "evidence": list(evidence), "flags": list(flags)}
+
+    rows = [row("deviating", 0.69, ["call-deviating"]), row("deviating", 0.70, ["call"]),
+            row("deviating", 0.20, ["settled"]), row("exact", 1.0), row("new", None),
+            row("deviating", 0.40, ["position"], ["moved"])]
+    assert lane.APACHE_PROTO.carry_line == 0.70 and lane.RELEASE.carry_line is None
+    assert lane.mark_below_line(rows, lane.RELEASE) == 0 and all("below-line" not in r["flags"] for r in rows)
+    assert lane.mark_below_line(rows, lane.APACHE_PROTO) == 2
+    assert [("below-line" in r["flags"]) for r in rows] == [True, False, False, False, False, True]
+    assert rows[5]["flags"] == ["below-line", "moved"]
+    assert lane.mark_below_line(rows, lane.APACHE_PROTO) == 0  # once
+    assert lists.kind(rows[0]) == "weak" and lists.kind(rows[1]) is None

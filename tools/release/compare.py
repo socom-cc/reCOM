@@ -240,6 +240,7 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
     rows = report.build_rows(matcher, protos, {f.start: f.evidence for f in release_found})
     report.static_init_owners(rows)
     report.apply_settled_owners(rows, settled_rows)
+    below_line = lanes.mark_below_line(rows, which)
     by_evidence = {"call": [], "position": [], "string": [], "global": []}
     for pair in matcher.pairs.values():
         if pair.p.key == pair.r.key:
@@ -268,7 +269,8 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
                                         "reference_file": which.reference.as_posix(),
                                         "target_file": which.target.as_posix(),
                                         "record": which.record.as_posix(), "scratch": which.scratch.as_posix(),
-                                        "reference_record": which.reference_record.as_posix()}}),
+                                        "reference_record": which.reference_record.as_posix(),
+                                        "carry_line": which.carry_line, "below_line": below_line}}),
         "inputs": {
             "prototype": {"sha256": proto_image.sha256, "entry": proto_image.entry, "base": proto_image.base,
                           "image_bytes": len(proto_image.data), "functions": len(protos)},

@@ -28,6 +28,9 @@ class Lane:
     record: Path  # tracked record folder
     scratch: Path  # ignored build folder
     reference_record: Path | None = None  # a stripped reference: the lane that named it
+    # a deviating pair below this similarity carries nothing over until a checker settled it
+    # (flag ``below-line``; the user's decision of 2026-12-13 for apache-proto, a first baseline)
+    carry_line: float | None = None
 
     @property
     def settled(self) -> Path:
@@ -65,7 +68,7 @@ APACHE_PROTO = Lane(
     "SOCOM 2 prototype comparison: SOCOM 1 release SCUS-971.34 against SOCOM 2 prototype SCUS-973.68",
     Path("support/SCUS_971.34"), "release", "SOCOM 1 release",
     Path("support/s2_proto.elf"), "apache-proto", "SOCOM 2 prototype",
-    Path("docs/apache-proto"), Path("build/apache-proto"), reference_record=Path("docs/release"))
+    Path("docs/apache-proto"), Path("build/apache-proto"), reference_record=Path("docs/release"), carry_line=0.70)
 
 LANES = {lane.name: lane for lane in (RELEASE, APACHE_PROTO)}
 
@@ -77,6 +80,21 @@ def get(name: str | None) -> Lane:
         return LANES[name]
     except KeyError:
         raise ValueError("unknown lane %r (known: %s)" % (name, ", ".join(sorted(LANES)))) from None
+
+
+def mark_below_line(rows: list[dict], lane: Lane) -> int:
+    """Flag the deviating rows under the lane's line that no checker settled; returns their count."""
+
+    if lane.carry_line is None:
+        return 0
+    count = 0
+    for row in rows:
+        if (row["class"] == "deviating" and row["similarity"] is not None and row["similarity"] < lane.carry_line
+                and "settled" not in row["evidence"] and "below-line" not in row["flags"]):
+            row["flags"].append("below-line")
+            row["flags"].sort()
+            count += 1
+    return count
 
 
 def reference_functions(root: Path, lane: Lane) -> dict[int, protofacts.ProtoFunction]:

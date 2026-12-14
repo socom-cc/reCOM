@@ -11,6 +11,10 @@ side (the SOCOM 1 release, `support/SCUS_971.34`). The known side is stripped to
 function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
+**The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
+type) until a checker has settled it: flag `below-line`, 3705 rows. Check lists hold them
+as uncertain rows.
+
 ## Inputs
 
 | role | SHA-256 | entry | loaded image | functions |

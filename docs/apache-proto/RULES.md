@@ -31,6 +31,9 @@ only what differs. `AGENTS.md` holds wherever neither file says otherwise.
   counterpart, the SOCOM 1 prototype (`support/socom.elf`) may be consulted as further evidence.
 - **Far more code is new or changed** (see `notes/intake.md`). A weak pairing is not evidence:
   a pair below the comparison's settled threshold carries nothing over until it has been checked.
+  The threshold is a similarity of **0.70** (the user's decision of 2026-12-13, as a first
+  baseline whose accuracy the module checks measure): the tool flags a deviating pair under it
+  `below-line`, and the check lists hold it as an uncertain row.
 
 ## The record
 

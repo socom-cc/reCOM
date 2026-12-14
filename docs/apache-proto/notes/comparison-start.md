@@ -75,6 +75,10 @@ name over without a check (1,382 deviating pairs and the 2,149 exact ones); ever
 is a candidate that the module's checker confirms or drops before anything is carried over.
 `RULES.md` leaves the line to be settled; this is the figure to settle.
 
+Decided by the user the same day: 0.70, as a baseline whose accuracy the checks will show. The
+tool flags the 3,705 deviating pairs under it `below-line`; each module's note reports how many
+of them were right.
+
 ## Order of work
 
 Libraries first, as the rules of the lane say: Sony's SDK (605 exact of 758), the C library,

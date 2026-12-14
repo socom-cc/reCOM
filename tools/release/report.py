@@ -266,6 +266,13 @@ def markdown(data: dict, rows: list[dict]) -> str:
         add("function extents, names, owners and classification are read from `%s/`" % lane["reference_record"])
         add("(the map and the approved names), not from a symbol table.")
         add("")
+        if lane.get("carry_line") is not None:
+            add("**The line.** A deviating pair with a similarity below %.2f carries nothing over (no name, no" % (
+                lane["carry_line"]))
+            add("type) until a checker has settled it: flag `below-line`, %d rows. Check lists hold them" % (
+                lane["below_line"]))
+            add("as uncertain rows.")
+            add("")
     add("## Inputs")
     add("")
     add("| role | SHA-256 | entry | loaded image | functions |")
