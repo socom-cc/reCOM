@@ -39,8 +39,12 @@ only what differs. `AGENTS.md` holds wherever neither file says otherwise.
 - the commits.
 
 The tools are the release lane's, under `tools/release/`, given this lane's executables and
-record folder; their tests stay in `tests/release/`. Scratch output goes under
-`build/apache-proto/`.
+record folder (`tools/release/lane.py`; `compare.py --lane apache-proto`); their tests stay in
+`tests/release/`. Scratch output goes under `build/apache-proto/`.
+
+The tools keep the release lane's words. In the map's columns, the generated report and the
+check sheets, `release` is this lane's target (the SOCOM 2 prototype) and `prototype` is its
+reference (the SOCOM 1 release).
 
 ## Ghidra
 

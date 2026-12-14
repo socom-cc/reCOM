@@ -23,6 +23,7 @@ if str(HERE) not in sys.path:
 import discover  # noqa: E402
 import elfimage  # noqa: E402
 import functions  # noqa: E402
+import lane as lanes  # noqa: E402
 import mips  # noqa: E402
 import pairing  # noqa: E402
 import protofacts  # noqa: E402
@@ -185,20 +186,32 @@ def read_settled(path: Path) -> list[dict]:
 def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | None = None,
         sheet_list: str | None = None, lists_module: str | None = None, split: int = 1, sample: int = 15,
         out: Path | None = None, done: list[str] | None = None, first: str = "a",
-        pairs_only: bool = False, only: list[str] | None = None) -> dict:
-    """Compare; ``out`` (default: the repository root) receives every output under the same relative paths."""
+        pairs_only: bool = False, only: list[str] | None = None, lane: str | None = None) -> dict:
+    """Compare; ``out`` (default: the repository root) receives every output under the same relative paths.
+
+    ``lane`` (default: the release lane) names the two executables and the record, see lane.py.
+    """
 
     out = out or root
-    proto_image = elfimage.load(root / PROTOTYPE, "prototype")
-    release_image = elfimage.load(root / RELEASE, "release")
+    which = lanes.get(lane)
+    default = which is lanes.RELEASE
+    settled_path, out_tsv, out_md, out_json, sheets_dir, lists_dir = (
+        (SETTLED, OUT_TSV, OUT_MD, OUT_JSON, SHEETS, LISTS) if default else
+        (which.settled, which.map_tsv, which.comparison, which.map_json, which.sheets, which.lists))
+    proto_image = elfimage.load(root / (PROTOTYPE if default else which.reference), which.reference_role)
+    release_image = elfimage.load(root / (RELEASE if default else which.target), which.target_role)
 
     proto_found = discover.Discovery(proto_image).run()
     release_discovery = discover.Discovery(release_image)
     release_found = release_discovery.run()
 
-    protos = prototype_functions(proto_image, proto_found)
-    has_graph = protofacts.apply_source_graph(protos, root / SOURCE_GRAPH)
-    protofacts.apply_annotations(protos, root)
+    if which.reference_record is None:
+        protos = prototype_functions(proto_image, proto_found)
+        has_graph = protofacts.apply_source_graph(protos, root / SOURCE_GRAPH)
+        protofacts.apply_annotations(protos, root)
+    else:  # a stripped reference: extents, names and owners from the lane that studied it
+        protos = lanes.reference_functions(root, which)
+        has_graph = False
 
     p_words = mips.words_of(proto_image.data)
     r_words = mips.words_of(release_image.data)
@@ -220,7 +233,8 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
                               ([t for t in p_entry_tables if t.kind == "index"],
                                [t for t in r_entry_tables if t.kind == "index"]))
     matcher.proto_tables, matcher.release_tables = proto_tables, release_tables
-    settled_rows = read_settled(root / SETTLED) if use_settled else []
+    # a later lane starts without a settled-pairs file; the release lane's is required
+    settled_rows = read_settled(root / settled_path) if use_settled and (default or (root / settled_path).is_file()) else []
     matcher.run([(row["release"], row["prototype"]) for row in settled_rows if row["span"] is None])
 
     rows = report.build_rows(matcher, protos, {f.start: f.evidence for f in release_found})
@@ -249,6 +263,12 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
                 break
     data = {
         "schema_version": 1,
+        **({} if default else {"lane": {"name": which.name, "title": which.title,
+                                        "reference": which.reference_words, "target": which.target_words,
+                                        "reference_file": which.reference.as_posix(),
+                                        "target_file": which.target.as_posix(),
+                                        "record": which.record.as_posix(), "scratch": which.scratch.as_posix(),
+                                        "reference_record": which.reference_record.as_posix()}}),
         "inputs": {
             "prototype": {"sha256": proto_image.sha256, "entry": proto_image.entry, "base": proto_image.base,
                           "image_bytes": len(proto_image.data), "functions": len(protos)},
@@ -293,8 +313,8 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
         "entry_tables": entry_table_report(matcher, entry_pairs + matcher.index_pairs, p_entry_tables, r_entry_tables),
     }
     if write:
-        for relative, text in ((OUT_TSV, report.write_tsv(rows)), (OUT_MD, report.markdown(data, rows)),
-                               (OUT_JSON, report.write_json(data, rows))):
+        for relative, text in ((out_tsv, report.write_tsv(rows)), (out_md, report.markdown(data, rows)),
+                               (out_json, report.write_json(data, rows))):
             path = out / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(text.encode("utf-8"))
@@ -303,16 +323,16 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
 
         if pairs_only:
             made = lists.split_pairs(lists_module, rows, matcher, split, only)
-            data["pair_lists"] = list(zip(lists.write_pairs(out, lists_module, made, LISTS), made))
+            data["pair_lists"] = list(zip(lists.write_pairs(out, lists_module, made, lists_dir), made))
         else:
             made = lists.split(lists_module, rows, matcher, split, sample, lists.parse_done(done), first)
-            data["lists"] = [(path, item) for path, item in zip(lists.write(out, lists_module, made, sample, LISTS), made)]
+            data["lists"] = [(path, item) for path, item in zip(lists.write(out, lists_module, made, sample, lists_dir), made)]
     if sheet:
         import lists
         import sheets
 
-        selected = lists.select(out, sheet, sheet_list, rows, LISTS) if sheet_list else None
-        path = sheet_path(out, sheet, sheet_list)
+        selected = lists.select(out, sheet, sheet_list, rows, lists_dir) if sheet_list else None
+        path = sheet_path(out, sheet, sheet_list, sheets_dir)
         path.parent.mkdir(parents=True, exist_ok=True)
         text = sheets.module_sheet(sheet, matcher, rows, protos, proto_image, release_image, selected=selected,
                                    title=sheet + (" list " + sheet_list if sheet_list else ""))
@@ -322,10 +342,10 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
     return data
 
 
-def sheet_path(out: Path, module: str, letter: str | None = None) -> Path:
+def sheet_path(out: Path, module: str, letter: str | None = None, folder: Path = SHEETS) -> Path:
     """A flat sheet name: build/release/sheets/<module with / as ->[-<letter>].md under ``out``."""
 
-    return out / SHEETS / ("%s%s.md" % (module.replace("/", "-"), "-" + letter if letter else ""))
+    return out / folder / ("%s%s.md" % (module.replace("/", "-"), "-" + letter if letter else ""))
 
 
 def shown(path, root: Path) -> str:
@@ -338,6 +358,8 @@ def shown(path, root: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=HERE.parent.parent)
+    parser.add_argument("--lane", choices=sorted(lanes.LANES), default="release",
+                        help="which pair of executables and which record (default: release)")
     parser.add_argument("--no-write", action="store_true", help="compute without writing the map")
     parser.add_argument("--write-map", action="store_true",
                         help="with --sheet or --lists: also rewrite the map (otherwise only the sheet or lists)")
@@ -364,7 +386,8 @@ def main(argv: list[str] | None = None) -> int:
         data = run(root, write=write, out=out,
                    use_settled=not arguments.no_settled, sheet=arguments.sheet, sheet_list=arguments.list,
                    lists_module=arguments.lists, split=arguments.split, sample=arguments.sample,
-                   done=arguments.done, first=arguments.first, pairs_only=arguments.pairs_only, only=arguments.only)
+                   done=arguments.done, first=arguments.first, pairs_only=arguments.pairs_only, only=arguments.only,
+                   lane=arguments.lane)
     except elfimage.InputRefused as error:
         print("refused: %s" % error, file=sys.stderr)
         return 2

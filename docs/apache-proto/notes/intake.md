@@ -1,7 +1,7 @@
 # Stage 1: intake of the SOCOM 2 prototype (2026-12-13)
 
 Read-only facts about the executable, and a first scouting comparison with the SOCOM 1 release.
-The disc's content had not been handed over when this note was written; its section is open.
+The disc's content arrived later the same day; its section is at the end.
 
 ## The executable
 
@@ -18,14 +18,16 @@ The disc's content had not been handed over when this note was written; its sect
 - 90 strings end in `.cpp` (source file names kept by the build), 56 in `.rdr`, 45 in `.zar`,
   36 in `.irx`.
 - Code starts at the entry point, `0x180008` (SOCOM 1 release: `0x140008`), and the last
-  function found ends at `0x5531f4`.
+  function found ends at `0x5531f4`. The main run of code ends at `0x4ff474`; the static
+  initialisers sit apart, among read-only data, from `0x5365d0`.
 
 ## Ghidra
 
 Program `s2_proto.elf`, project path `/s2_proto.elf`, language `r5900:LE:32:default`, image base
 `00100000`, imported and analysed by the user: 11,320 functions. The comparison tool's own
-discovery finds 12,678 (3,657,572 bytes of code). The difference of 1,358 is not reconciled
-yet; it is the first task of stage 2.
+discovery finds 12,678 (3,657,572 bytes of code). The difference is reconciled in
+[comparison-start.md](comparison-start.md): 1,368 functions Ghidra's analysis did not reach, and
+10 in the data that only Ghidra has.
 
 ## Scouting comparison with the SOCOM 1 release
 
@@ -63,5 +65,34 @@ stage 2 uses them. For comparison, the SOCOM 1 prototype and release had 6,324 e
 
 ## The disc
 
-Open: its file list, `SYSTEM.CNF` and the differences from the SOCOM 1 disc's layout are added
-when the user hands the content over.
+Handed over by the user on 2026-12-13 as a disc in a drive; its location is user-local and not
+recorded.
+
+- `SYSTEM.CNF`: `BOOT2 = cdrom0:\SCUS_973.68;1`, `VER = 1.00`, `VMODE = NTSC`.
+- The disc's `SCUS_973.68` has the SHA-256 of `support/s2_proto.elf`: the executable under
+  study is the one the disc boots.
+- 146 files, 491 MB: 78 `.zed`, 37 `.zar` (161 MB, of which `RUN\SOUNDS\VAGSTORE.ZAR` is
+  144 MB), 6 `.pss` movies (306 MB), 19 `.irx` modules, `IOPRP271.IMG`, 1 `.mps`. File dates run
+  to 2003-08-18, the executable's build day.
+- Top level: the executable, `ENDER` (1,146,880 bytes, the same size as on the SOCOM 1 disc),
+  `SYSTEM.CNF` and the folder `RUN`. There is no `ntgui.elf`, no network configuration file and
+  no `cnf` or `netgui` folder.
+- `RUN` holds `COMMON`, `IRX`, `LOCALE`, `MOVIES`, `SOUNDS`, `SP`, `UI`, the archives
+  `CZANIM.ZAR`, `EXTZANIM.ZAR`, `LDZANIM.ZAR`, `MOTION_P.ZAR`, `MPZANIM.ZAR`, `READERC.ZAR`,
+  `SOUNDRDR.ZAR`, `UIZANIM.ZAR`, `ZWEAPON.ZAR`, and `LOADING.RAW` (1,146,880 bytes).
+
+Differences from the SOCOM 1 release disc (674 files, 3.49 GB):
+
+- **One mission.** `RUN\SP` holds only `M51`, with five movies under `RUN\MOVIES\M51` and the
+  interface's per-mission art (`BF51`, `EQ51`, `LD51`, `MM51`). There is no `MP` folder, though
+  `RUN\LOCALE\STATES\MP51LOC.ZAR` and `MPZANIM.ZAR` exist. Behaviour checks in stage 5 are
+  limited to this mission and the menus.
+- New at the top of `RUN`: `SOUNDRDR.ZAR`, `LOADING.RAW`; `MOTION.ZAR` is now `MOTION_P.ZAR`,
+  and the mission has its own `MOTION_S.ZAR`. No `Icons` or `reco` folder.
+- New folder `RUN\LOCALE\STATES` with seven `*LOC.ZAR` archives (localised text, by the names).
+- `RUN\IRX`: 19 modules against 49. `IOPRP271.IMG` as the executable asks; `989SND.IRX`,
+  `989DSTRM.IRX`, `LGAUD.IRX`, `HEADSETO.IRX`, `USBD.IRX`, `USBKB.IRX`, `DEV9.IRX`, `SMAP.IRX`,
+  the memory-card and pad modules. No network stack modules beyond `DEV9` and `SMAP`.
+- Not read yet: the archive format. The archives begin with a small header (a zero word, two
+  counts, one more word, then `0x10`), not obviously the release's 100-byte `HEAD`; the
+  archive module's stage-2 note settles it from the code.

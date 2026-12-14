@@ -61,6 +61,11 @@ PROTOTYPE_PATH = "/socom.elf"
 RELEASE_PROGRAM = "SCUS_971.34"
 RELEASE_PATH = "/socom-release"
 PROGRAMS = {PROTOTYPE_PROGRAM: PROTOTYPE_PATH, RELEASE_PROGRAM: RELEASE_PATH}
+# docs/apache-proto/RULES.md: the SOCOM 2 prototype's program can be read; the release lane's
+# steps (their preflight, their writes) keep to PROGRAMS until that lane has steps of its own
+APACHE_PROTO_PROGRAM = "s2_proto.elf"
+APACHE_PROTO_PATH = "/s2_proto.elf"
+READ_PROGRAMS = {**PROGRAMS, APACHE_PROTO_PROGRAM: APACHE_PROTO_PATH}
 
 # Read-only GET endpoints (each checked in the plugin: no transaction, no save).
 READS = frozenset({
@@ -225,9 +230,9 @@ class Bridge:
         if endpoint not in READS:
             raise BridgeError(f"{endpoint} is not a read this tool may send")
         if endpoint not in NO_PROGRAM:
-            if program not in PROGRAMS:
-                raise BridgeError(f"{endpoint} needs program= one of {sorted(PROGRAMS)}, not {program!r}")
-            params["program"] = PROGRAMS[program]
+            if program not in READ_PROGRAMS:
+                raise BridgeError(f"{endpoint} needs program= one of {sorted(READ_PROGRAMS)}, not {program!r}")
+            params["program"] = READ_PROGRAMS[program]
         query = "&".join(f"{quote(k, safe='')}={_value(v)}" for k, v in params.items() if v is not None)
         return self._send("GET", f"/{endpoint}" + (f"?{query}" if query else ""))
 
