@@ -152,7 +152,124 @@ release	prototype	basis	checker	date	owner	flags
 0x1ae870	0x171920	libmc RPC function 0x10 on both sides	apache-proto-check-sce	2026-12-13		
 0x1aea58	0x171b10	libmc RPC function 0xa on both sides; caller fflush__10CMemCardIO	apache-proto-check-sce	2026-12-13		
 0x1aee30	0x171f08	libmc RPC function 0x11 on both sides	apache-proto-check-sce	2026-12-13		
+0x1bca60	new	operator new(size_t, void*), placement (returns a1): 16 callers, each right before a copy construction; the tool's pair with compressed_pair::first (returns a0) is wrong	apache-proto-check-g5	2026-12-14		
+0x1d0e70	0x1a2be0	CVehicleRdrEntry::GetStartMatrix: caller 0x2d3c60 agrees; 5 of 5 paired calls common	apache-proto-check-g5	2026-12-14		
+0x1d10a0	new	direction of the current entry of the second (respawn) start list (+0xdc + 20*i); caller DoRespawn	apache-proto-check-g5	2026-12-14		
+0x1d10e0	new	name of the current entry of the second start list (count +0xc8, entries +0xcc, index bits of +0x15d); caller DoRespawn; the tool's pair with GetStart is wrong	apache-proto-check-g5	2026-12-14		
+0x1d1120	0x1a2d30	CVehicleRdrEntry::GetStartDir: caller 0x22b0c0 agrees; the start index is now bits of +0x15c, the array at +0x74	apache-proto-check-g5	2026-12-14		
+0x1d1160	0x1a2d70	CVehicleRdrEntry::GetStartPos: caller 0x22b0c0 agrees; same index and array	apache-proto-check-g5	2026-12-14		
+0x1d11a0	0x1a2de0	CVehicleRdrEntry::Randomize: callers 0x22b0c0 and DoRespawn agree	apache-proto-check-g5	2026-12-14		
+0x1d12f0	0x1a2e60	CVehicleRdrEntry::SetCharacterName: sampled; callers and calls agree	apache-proto-check-g5	2026-12-14		
+0x1d1330	new	CVehicleRdrEntry default constructor, out of line (guess): two 4-entry start arrays, AI_PARAMS defaults inline at +0x11c, bitfield word +0x15c; the entry is now 0x160 bytes (was 0x10c)	apache-proto-check-g5	2026-12-14		
+0x1d14d0	0x1a2e90	CVehicleRdr::Load: caller Open agrees; 17 of 31 paired calls common; the start lists are now read by 0x1d1bc0	apache-proto-check-g5	2026-12-14		
+0x1d1880	0x1a3710	CVehicleRdr::GetEntryByName: callers agree	apache-proto-check-g5	2026-12-14		
+0x1d1950	0x1a37a0	CVehicleRdr::Open: callers agree; zrdr_read, Load, zrdr_free in order	apache-proto-check-g5	2026-12-14		
+0x1d1a80	0x1a3800	CVehicleRdr::Close: sampled; swap, clear and the vector_deleter destructor at the same places	apache-proto-check-g5	2026-12-14		
+0x1d1ad0	0x1a5340	__vector_deleter<CVehicleRdrEntry>::~__vector_deleter: Close's call place +0x34	apache-proto-check-g5	2026-12-14		
+0x1d1b30	0x1a3850	swap<CVehicleRdrEntry>: Close's call place +0x28	apache-proto-check-g5	2026-12-14		
+0x1d1b70	new	stub `j 0x1d3160` at Close's second clear place	apache-proto-check-g5	2026-12-14		
+0x1d1ba0	0x1a38d0	CVehicleRdr::CVehicleRdr: missed pair; called right after new in CMission::Init at SOCOM 1's place; the compressed_pair constructor is inlined	apache-proto-check-g5	2026-12-14		
+0x1d1bc0	new	start-list reader split out of Load (count saturated by _saturate<unsigned>, names by strncpy); Load calls it twice	apache-proto-check-g5	2026-12-14		
+0x1d1d60	new	byte-identical twin of ParseTeamBlock 0x22bc50 (team bitmask 1<<n from a reader array); callers CTurretDef::Parse, CTRegion::Parse, CNodeAction::Open, zAnimLoadObjectBlendMode	apache-proto-check-g5	2026-12-14		
+0x1d1e40	new	blends cos 10 deg and cos 2 deg, held in local statics, by the value at +0x34; caller turret 0x3e2120; the tool's pair with the CVehicleRdr constructor is wrong	apache-proto-check-g5	2026-12-14		
+0x1d2160	0x1a3be0	AI_PARAMS::Parse: sampled; callers and calls agree	apache-proto-check-g5	2026-12-14		
+0x1d2440	0x1a3e50	__vector_imp<CVehicleRdrEntry>::resize: insert and erase in order; its caller moved from Load to Open	apache-proto-check-g5	2026-12-14		
+0x1d2520	0x1a3ff0	_saturate<unsigned>: sampled; its caller moved from Load into the new start-list reader 0x1d1bc0	apache-proto-check-g5	2026-12-14		
+0x1d2570	0x1a4040	__vector_imp<CVehicleRdrEntry>::erase: only caller resize on both sides	apache-proto-check-g5	2026-12-14		
+0x1d2750	0x1a42a0	__vector_imp<CVehicleRdrEntry>::insert: caller resize; each copy construction is now placement new plus 0x1d2e60	apache-proto-check-g5	2026-12-14		
+0x1d2e60	new	CVehicleRdrEntry copy constructor, out of line (member-wise, no return value); insert's six construction places after placement new; the tool's pair with operator= is wrong	apache-proto-check-g5	2026-12-14		
+0x1d3160	0x1a52e0	clear of vector_deleter<CVehicleRdrEntry> (zVehicle, outside these lists; S2 0x1d1b70 is a thunk to it), not first() of the C2DPoly vector	apache-proto-check-g3	2026-12-14		
 0x1fea70	0x1d9690	vector_deleter<CCharacterWeap> destructor (not LOD's): calls CCharacterWeap's destructor 0x285630; callers insert<CCharacterWeap> 0x1fe580 and the CCharacterType destructor on member +0x298 (S1 +0x258)	apache-proto-check-g2	2026-12-14		
+0x203850	0x1ddc10	CBody::PartInSpace: callers CAppCamera::GetThirdPersonCamPos, GetFirstPersonCamPos, CZSealBody::PostTick +19 agree (others moved or inlined); 6 of 6 paired calls common	apache-proto-check-g4	2026-12-14		
+0x2077b0	0x1e2ea0	CZBodyAnim::GetMaxVelocity: caller CZSealBody::SetMaxMotion agrees	apache-proto-check-g4	2026-12-14		
+0x207800	0x1e3030	CZBodyAnim::Setup: the same Sub, bit test, Scale by 1/t and horizontal speed; called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr); keys now decoded by 0x206750	apache-proto-check-g4	2026-12-14		
+0x2079d0	0x1e3300	CZBodyAnim::GetCallbackIndex: callers CZBodyAnimBlend::SetBlendAnims, CBody::PushBlend agree (others moved or inlined)	apache-proto-check-g4	2026-12-14		
+0x207a30	0x1e3360	CZBodyAnim::SetCallbackIndex: the same four-way switch storing a byte (+0x58..+0x5b, was +0x20..+0x23); called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr)	apache-proto-check-g4	2026-12-14		
+0x207a90	0x1e2c20	CZBodyAnim::TrueLoopTime: callers CZSealBody::ComputeNextPosition, CZSealBody::Tick, CZSealBody::BeginThrowItem +2 agree (others moved or inlined)	apache-proto-check-g4	2026-12-14		
+0x207b30	new	zSoftImage script code (callers the CZSIScriptCommon constructor and 0x207080); not zBody	apache-proto-check-g4	2026-12-14		
+0x207da0	0x1e0910	CZBodyAnimCallbackList::AddCallback: called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr); 5 of 7 calls in order	apache-proto-check-g4	2026-12-14		
+0x207f60	new	resets every entry of a pointer vector (+0xc = 0, +0x10 = 1); callers CMission::ReOpen_Unload1 and LoadVehicles; owner guess body.cpp unconfirmed	apache-proto-check-g4	2026-12-14		
+0x207fd0	0x1e0af0	CZBodyAnimCallbackList::Clear: the same loop freeing each callback's string, then a swap with an empty vector on the global list 0x5634c0 (S1 0x4b4450); called by the list destructor 0x208180	apache-proto-check-g4	2026-12-14		
+0x2080a0	0x1e0ba0	vector_imp<CZBodyAnimCallback*> destructor: frees the buffer at +8, then itself; the body.cpp copy beside the callback-list code; the tool's 0x224650 destroys elements through another destructor first	apache-proto-check-g4	2026-12-14		
+0x208110	new	vector swap, outlined; callers the callback list's Clear, 0x224720, HUDRegisterCommands	apache-proto-check-g4	2026-12-14		
+0x208150	0x1e0d30	vector_pod<Ui>::clear: byte-identical, body.cpp's copy; the callback list's Clear calls it on the global list (S1: inline there, called by the list destructor)	apache-proto-check-g4	2026-12-14		
+0x208160	new	empty vector constructor, outlined; same callers	apache-proto-check-g4	2026-12-14		
+0x208180	0x1e0c10	~CZBodyAnimCallbackList: __sinit_body registers it for the callback list 0x5634c0 (S1 0x4b4450); calls Clear 0x207fd0	apache-proto-check-g4	2026-12-14		
+0x208260	0x1e0da0	CBody::Destroy: caller CBody::~CBody agrees; 5 of 11 paired calls common	apache-proto-check-g4	2026-12-14		
+0x208690	0x1e1000	CBody::~CBody: caller CZSealBody::~CZSealBody agrees; 2 of 5 paired calls common	apache-proto-check-g4	2026-12-14		
+0x2087e0	new	blend release wrapper: Clear 0x209980 on the blend, then PutBack 0x20c480 to the pool; callers PopBlend, PushBlend (not CZBodyAnimBlend::Clear itself)	apache-proto-check-g4	2026-12-14		
+0x208820	new	blend acquire wrapper: GetNext 0x20c500 from the blend pool, then Clear 0x209980; caller PushBlend (not GetNext<ACTIVE_ANIM>)	apache-proto-check-g4	2026-12-14		
+0x2088f0	0x1e1250	CZBodyAnimBlend::FindAnim: caller CZSealBody::MixAnims agrees; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x208960	0x1e12c0	CZBodyAnimBlend::AddOverlay: caller CZSealBody::Tick_0 agrees; the same opening (links the overlay, stores the weight, copies the time, fields 4 bytes later); the callback-index part with its GetCallbackIndex call was dropped	apache-proto-check-g4	2026-12-14		
+0x208a70	0x1e14a0	CZBodyAnimBlend::SetBlendAnims: callers CZSealBody::BlendedClimb, CZSealBody::CrouchMoveControl, CZSealBody::MoveControl agree; 12 of 13 paired calls common	apache-proto-check-g4	2026-12-14		
+0x208ce0	0x1e1650	CZBodyAnimBlend::ReverseDir: caller CZSealBody::PushBlend agrees; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x208d60	0x1e16d0	CZBodyAnimBlend::Representative: Begin of the active-anim list (now embedded at +48, was a pointer at +0x34); the same 30-odd CZSealBody callers	apache-proto-check-g4	2026-12-14		
+0x208dd0	0x1e1750	CZBodyAnimBlend::GetVelocity: caller CZSealBody::Tick_0 agrees; 4 of 5 paired calls common	apache-proto-check-g4	2026-12-14		
+0x208f00	0x1e1920	CZBodyAnimBlend::Synch: caller CZSealBody::Tick_0 agrees; 4 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x209070	0x1e1a90	CZBodyAnimBlend::Propagate: callers CZSealBody::Tick, CZSealBody::Tick_0 agree (others moved or inlined); 2 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x209260	0x1e1c90	CZBodyAnimBlend::IsDone: callers CZSealBody::CheckAnim, CZSealBody::CanInterrupt agree (others moved or inlined); 1 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x209340	0x1e1da0	CZBodyAnimBlend::IsTriggerTime: callers CZBodyAnimBlend::CallbackTick, CZSealBody::Tick_0 agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x2094d0	0x1e1f40	CZBodyAnimBlend::CallbackTick: caller CZSealBody::Tick_0 agrees; 7 of 8 paired calls common	apache-proto-check-g4	2026-12-14		
+0x2096f0	0x1e2190	CZBodyAnimBlend::Reset: caller CBody::PushBlend agrees (others moved or inlined); 8 of 13 paired calls common	apache-proto-check-g4	2026-12-14		
+0x209980	0x1e10b0	CZBodyAnimBlend::Clear: resets the blend and calls RTList<ACTIVE_ANIM>::Clear on its list; reached from PopBlend and PushBlend through the wrappers 0x2087e0 / 0x208820	apache-proto-check-g4	2026-12-14		
+0x209b70	0x1e24b0	CBlendOverlay::IsTriggerTime: caller CBlendOverlay::CallbackTick agrees; 0 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x209c40	0x1e2590	CBlendOverlay::Tick: caller CZSealBody::FinishWeaponChange agrees; 5 of 6 paired calls common	apache-proto-check-g4	2026-12-14		
+0x209ec0	0x1e27c0	CBlendOverlay::Trigger: caller CZSealBody::BlendOverlayPreTick agrees	apache-proto-check-g4	2026-12-14		
+0x209f20	0x1e2820	CBlendOverlay::IsTriggerTime: caller CZSealBody::BlendOverlayPreTick agrees	apache-proto-check-g4	2026-12-14		
+0x20a040	new	ACTIVE_ANIM time scale: if the anim's flag is set, scale by its factor, store at +0x24; does what S1's virtual CZBodyAnim::SetTimeScale did; CZSealBody controllers and MixAnims call it	apache-proto-check-g4	2026-12-14		
+0x20a070	0x1e2950	ACTIVE_ANIM::ClearOverlays: caller CZSealBody::MixAnims agrees; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20a140	0x1e29d0	ACTIVE_ANIM::SetTime: callers CZBodyAnimBlend::Synch, CZBodyAnimBlend::Reset, CBlendOverlay::Tick agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20a250	0x1e2ae0	ACTIVE_ANIM::Clear: caller CZSealBody::Tick_0 agrees (others moved or inlined)	apache-proto-check-g4	2026-12-14		
+0x20a2c0	0x1e2b10	CActiveAnimPool::PutBack: callers CZSealBody::~CZSealBody, CZSealBody::BlendOverlayPreTick, CZSealBody::Tick_0 +2 agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20a330	0x1e2b40	CActiveAnimPool::GetActiveAnim: callers CZSealBody::Tick, CZSealBody::Tick_0, CZSealBody::BlendedClimb +2 agree; 0 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20a410	0x1e33c0	CBody::ClearBlendOverlay: callers CZSealBody::Tick, CZSealBody::PushBlend, CZSealBody::BindAnimSet agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20a4d0	0x1e3440	CBody::PopBlend: callers CBody::Destroy, CZSealBody::~CZSealBody, CZSealBody::PopBlend agree (others moved or inlined); 9 of 16 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20a760	0x1e36e0	CBody::PushBlend: caller CZSealBody::PushBlend agrees; 9 of 17 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20aa80	0x1e3bd0	CBody::BodySetState: callers CZSealBody::CZSealBody, CZSealBody::BodySetState agree	apache-proto-check-g4	2026-12-14		
+0x20aa90	new	sets or clears a part's flag bit (+0x42) by its id; caller CZSealBody::SmoothBlendWeights	apache-proto-check-g4	2026-12-14		
+0x20ab00	0x1e3c20	CBody::BlendPose: caller CZSealBody::BlendPartPoses agrees; 1 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20ab90	0x1e3cd0	CBody::SmoothAnims: caller CZSealBody::SmoothBlendWeights agrees; 1 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20ac70	new	applies a part's saved pose to its node (SetPosition, SetRotation); caller new 0x2d56a0	apache-proto-check-g4	2026-12-14		
+0x20ad50	0x1e3dd0	CBody::ApplyPose: caller CSealCtrlAi::SetAiEnabled agrees; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20ae30	0x1e3e80	CBody::SavePose: caller CZSealBody::SavePartPoses agrees; 0 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20aea0	0x1e3ef0	CBody::Snap: callers CZSealBody::Post, CZSealBody::DetachBody, CZSealBody::CrouchMoveControl +2 agree (others moved or inlined); 0 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20af40	new	copies each part's node position into the part and updates its rotation (0x25ad80); caller the CZSealBody constructor	apache-proto-check-g4	2026-12-14		
+0x20aff0	0x1e40c0	CBody::BodyAddAnim: stores the CZBodyAnim vtable; CZSIScript constructor, GetObject, strcmp, BodyId in order; S1 callers AnimSetup / ReadMotionRdr are gone, S2 caller 0x2c8f10 (called by the CZSealBody constructor) takes AnimSetup's place	apache-proto-check-g4	2026-12-14		
+0x20b240	new	sets parts[i] with a bounds check (+0x60 / +0x64); ~CZSealBody and the weapon/gear code call it	apache-proto-check-g4	2026-12-14		
+0x20b270	0x1e4540	CBody::FindPart: caller CZSealBody::CZSealBody agrees (others moved or inlined); 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20b340	0x1e4630	CBody::FindAuxNode: callers CZSealBody::SetupEyes, CZSealBody::DropMPBomb, CZSealBody::RemoteDropMPBomb +1 agree (others moved or inlined); 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20b440	0x1e4710	CBody::AttachAuxPart: caller CZSealBody::AddItem agrees; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20b4c0	new	creates an aux part on a node with a position and quaternion, adds it to the parts vector, positions the node; caller AttachAuxNode (now a wrapper that converts the rotation)	apache-proto-check-g4	2026-12-14		
+0x20b620	new	empty constructor (returns this); used for the quaternions of a new part	apache-proto-check-g4	2026-12-14		
+0x20b630	0x1e47a0	CBody::AttachAuxNode: caller CZSealBody::AddItem agrees; 1 of 9 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20b6a0	0x1e48b0	CBody::AddBodyPart: calls NewBodyPart 0x20b6f0 and stores the part in the parts vector (+0x64)[id]; callers AddWeapon and the CZSealBody constructor on both sides (the tool paired it with CLook's constructor, zSeal)	apache-proto-check-g4	2026-12-14		
+0x20b6f0	0x1e4980	CBody::NewBodyPart: virtual call +0xc, BodyId, new(80), returns the part without storing it; callers BodySetup, SetupEyes, AddItem as S1's, and the CZSealBody constructor; NewBodyPart's place (after NullNode, before BodySetup)	apache-proto-check-g4	2026-12-14		
+0x20b7b0	0x1e4a70	CBody::BodySetup: caller CZSealBody::CZSealBody agrees; 0 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20b890	0x1e4c10	CBody constructor: stores the CBody vtable; caller the CZSealBody constructor; now builds the two pools (0x20c2c0, 0x20ca60) and the blend stack, SetBlendPool's work	apache-proto-check-g4	2026-12-14		
+0x20b940	new	destructor of a 12-byte member (+96) of the blend element: zeroes three words; only caller 0x20c590 (not ~CZBodyPart, which S2 inlines)	apache-proto-check-g4	2026-12-14		
+0x20b9f0	new	CZBodyPart reset (guess Clear/Reset): returns nothing, takes no node; NewBodyPart calls it before storing the node, ~CZSealBody before freeing parts; S1's constructor is inlined	apache-proto-check-g4	2026-12-14		
+0x20bad0	0x1e4e50	RTStack<CZBodyAnimBlend> constructor: S1 caller SetBlendPool, S2 caller the CBody constructor that absorbed it; 0.70	apache-proto-check-g4	2026-12-14		
+0x20bc80	new	flag test (a & b) != 0 on 16-bit masks; about 50 blend and CZSealBody callers	apache-proto-check-g4	2026-12-14		
+0x20bca0	new	flag set or clear on a 16-bit mask; blend and CZSealBody callers	apache-proto-check-g4	2026-12-14		
+0x20bdd0	0x1e4f70	RTList<11ACTIVE_ANIM>::Clear: callers CBody::PushBlend, CZSealBody::BlendedClimb, CZSealBody::CrouchMoveControl +1 agree (others moved or inlined)	apache-proto-check-g4	2026-12-14		
+0x20be20	0x1e4fc0	RTList<11ACTIVE_ANIM>::Remove: callers CZBodyAnimBlend::SetBlendAnims, CZSealBody::MixAnims agree	apache-proto-check-g4	2026-12-14		
+0x20bf60	0x1e5220	RTArray<11ACTIVE_ANIM>::PutBack: callers CBody::Destroy, CZBodyAnimBlend::SetBlendAnims, CBlendOverlay::Tick +4 agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x20bfe0	0x1e5290	RTArray<ACTIVE_ANIM>::GetNext: takes the last free element and inserts it in the used list (insert, not remove_if); callers GetActiveAnim and PushBlend on both sides	apache-proto-check-g4	2026-12-14		
+0x20c070	0x1e5330	~RTArray<ACTIVE_ANIM>: destroys the element array, then the used list; CBody's destructor calls it (S1 Destroy did); place after GetNext<ACTIVE_ANIM>	apache-proto-check-g4	2026-12-14		
+0x20c210	new	ACTIVE_ANIM element destructor for the pool array (resets fields, frees if asked)	apache-proto-check-g4	2026-12-14		
+0x20c2c0	0x1e5420	RTArray<ACTIVE_ANIM> constructor: __construct_new_array with the ACTIVE_ANIM element ctor/dtor 0x20c410 / 0x20c210; the CBody constructor calls it (S1 SetBlendPool did)	apache-proto-check-g4	2026-12-14		
+0x20c410	new	ACTIVE_ANIM element constructor for the pool array	apache-proto-check-g4	2026-12-14		
+0x20c480	0x1e5550	RTArray<CZBodyAnimBlend>::PutBack: remove_if from the used list; operations 0.95 against S1; caller the release wrapper 0x2087e0 (S1 callers PopBlend, PushBlend)	apache-proto-check-g4	2026-12-14		
+0x20c500	0x1e55c0	RTArray<CZBodyAnimBlend>::GetNext: the same take-last-free and insert into the used list (operations 0.86; count +0x18, was +0x14); caller the acquire wrapper 0x208820, itself called by PushBlend	apache-proto-check-g4	2026-12-14		
+0x20c590	0x1e5660	~RTArray<CZBodyAnimBlend>: tears down each blend element, then the array and the used list; CBody's destructor calls it (S1 Destroy did)	apache-proto-check-g4	2026-12-14		
+0x20c780	new	destructor of a member (+68) of the blend element; caller 0x20c590	apache-proto-check-g4	2026-12-14		
+0x20c810	new	destructor of a member (+108) of the blend element; caller 0x20c590	apache-proto-check-g4	2026-12-14		
+0x20c8b0	new	blend element destructor for the pool array (calls 0x209980, 0x20c9a0, ~RTList 0x20cc70)	apache-proto-check-g4	2026-12-14		
+0x20c9a0	new	resets an embedded record of the blend element (same opening as the part reset 0x20b9f0); callers 0x20c8b0, 0x20cbb0	apache-proto-check-g4	2026-12-14		
+0x20ca60	0x1e57a0	RTArray<CZBodyAnimBlend> constructor: __construct_new_array with the blend element ctor/dtor 0x20cbb0 / 0x20c8b0; the CBody constructor calls it (S1 SetBlendPool did)	apache-proto-check-g4	2026-12-14		
+0x20cbb0	new	blend element constructor for the pool array (RTList constructor, 0x20c9a0, 0x209980)	apache-proto-check-g4	2026-12-14		
+0x20cc70	0x1e5070	~RTList<ACTIVE_ANIM>: __destroy_new_array then delete; callers the blend element destructor 0x20c8b0 and ~CActiveAnimList (S1: the blend array destructor)	apache-proto-check-g4	2026-12-14		
+0x20cdd0	0x1e5200	RTList<ACTIVE_ANIM>::LIST_ITEM constructor: byte-identical 20 bytes; caller the RTList constructor on both sides (S2 row unowned, outside the list)	apache-proto-check-g4	2026-12-14		
 0x20ce00	new	world point to screen through the camera matrix (w > 1e-5, offset 2048); callers CheckDIShoot, GetCharacterHit; name a guess: zdb::CCamera::WorldToScreen	apache-proto-check-g2	2026-12-14		
 0x20cee0	new	projects a vector with sceVu0RotTransPers and ITOF4; caller new 0x27b5a0	apache-proto-check-g2	2026-12-14		
 0x20cf70	0x1e5990	GetVuMtxSet: one member load, only the offset changed; the same caller	apache-proto-check-g2	2026-12-14		
@@ -219,6 +336,29 @@ release	prototype	basis	checker	date	owner	flags
 0x2170d0	0x1ed470	ClipCameraChord: the same two callers (and new 0x212540); 35 of 38 calls	apache-proto-check-g2	2026-12-14		
 0x217b40	0x1ede60	GetNearestIntersectCamPoint: caller ClipCameraChord; its 3 calls	apache-proto-check-g2	2026-12-14		
 0x224570	0x14d9b0	same destructor body; its 2 callers are partners of SOCOM 1 callers; the other call sites inline it	apache-proto-check-clib	2026-12-13		
+0x224650	new	vector destructor in CMission's code (caller CMission::Close) that destroys elements through another destructor first; not the callback vector's	apache-proto-check-g4	2026-12-14		
+0x2246b0	new	vector swap in CMission's code (caller CMission::Close); owner guess body.cpp is wrong	apache-proto-check-g4	2026-12-14		
+0x2246f0	new	jump to 0x229b40; caller CMission::Close; owner guess body.cpp is wrong	apache-proto-check-g4	2026-12-14		
+0x224700	new	empty vector constructor (zeroes three words, returns this); caller CMission::Close; not vector_pod clear	apache-proto-check-g4	2026-12-14		
+0x22de10	new	C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14	apache-proto-check-g3	2026-12-14		
+0x22de30	new	C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14	apache-proto-check-g3	2026-12-14		
+0x22de50	new	C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14	apache-proto-check-g3	2026-12-14		
+0x22de70	new	C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14	apache-proto-check-g3	2026-12-14		
+0x22dfc0	0x202030	C2DMessage_Q::Draw (0.455): same vtable slot; 6 of 7 callees paired	apache-proto-check-g3	2026-12-14		
+0x22e3c0	0x17b5b0	C2DString::SetTrans: one float store, in the same 10 vtables at S1's slot + 4 (field +0x60 is now +0x54). The tool's exact partner 0x38ed90 is a byte-identical setter of another class (one direct caller, new 0x38a730)	apache-proto-check-g3	2026-12-14		
+0x22e3d0	0x2023f0	C2DMessage_Q::Tick (0.196): same vtable slot; 4 of 11 callees paired	apache-proto-check-g3	2026-12-14		
+0x22e9e0	0x2027e0	C2DMessage_Q::ScrollUp (0.222): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x22eab0	0x202810	C2DMessage_Q::Add_Message (0.331): 21 of 23 callees paired	apache-proto-check-g3	2026-12-14		
+0x22f080	0x202d80	C2DMessage_Q::LastMessage (weak, 0.152): walks the message list to the last entry and returns its string, else a default string; the list iterators are inlined. S1's caller PickupAmmo 0x2b4ec0 became S2 0x2f3230	apache-proto-check-g3	2026-12-14		
+0x22f100	0x202e10	C2DMessage_Q::Clear_Messages (0.273): 4 of 4 S1 callers paired; 1 of 4 callees paired	apache-proto-check-g3	2026-12-14		
+0x22f1d0	0x202f00	C2DMessage_Q destructor (0.441): same vtable slot; 1 of 1 S1 callers paired; 4 of 5 callees paired	apache-proto-check-g3	2026-12-14		
+0x22f580	new	returns the address of the message colour table	apache-proto-check-g3	2026-12-14		
+0x22f590	new	fills the message colour table	apache-proto-check-g3	2026-12-14		
+0x22f670	0x2033e0	C2DMessage_Q constructor (0.138): 1 of 1 S1 callers paired; 2 of 3 callees paired	apache-proto-check-g3	2026-12-14		
+0x22f730	0x2035a0	C2DMessageString::SetString (0.655): same vtable slot; 1 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x22f7b0	0x203620	C2DMessageString::Tick (0.231): same vtable slot; 5 of 5 callees paired	apache-proto-check-g3	2026-12-14		
+0x23dd90	0x20e4f0	vector<int> destructor (zFTS list, unsure there): __sinit_zsnd_csnd registers it on both sides (S1 for 0x526d30, S2 for four int vectors 0x5c6a70..0x5c6ad0)	apache-proto-check-g4	2026-12-14		
+0x242fb0	0x24a490	push_back of deque<unsigned> (0.228): 5 of 5 S1 callers paired; 4 of 5 callees paired	apache-proto-check-g3	2026-12-14		
 0x245e30	0x215230	CGrid::NodeGetIntersect: the three call places in CGrid::GetIntersect (same arguments); calls GetBBox, CBBox::GetIntersect, LoadTipAndTail, size in order; slot before InitDescendantsVisuals; also absorbs NodeGetAltitude (GetAltitude calls it)	apache-proto-check-g1	2026-12-14		
 0x246350	0x215ab0	CGrid::InitDescendantsVisuals: caller CWorld::InitDescendantsVisuals agrees; 6 of 6 paired calls common	apache-proto-check-g1	2026-12-14		
 0x246470	0x215bb0	CGrid::InitDescendantsDI: caller CWorld::InitDescendantsDI agrees; 6 of 6 paired calls common	apache-proto-check-g1	2026-12-14		
@@ -253,6 +393,7 @@ release	prototype	basis	checker	date	owner	flags
 0x24b050	0x21ad80	CCell::~CCell: same vtable slot; 7 of 10 paired calls common	apache-proto-check-g1	2026-12-14		
 0x24b2d0	0x21afb0	CCell::UpdateBBox: same vtable slot; 1 of 1 paired calls common	apache-proto-check-g1	2026-12-14		
 0x24b300	0x21b030	CCell::CCell: caller CGrid::Create agrees; 4 of 11 paired calls common	apache-proto-check-g1	2026-12-14		
+0x24b560	new	destructor of a vector with trivial elements (frees the block); its callers include the new zRender helper 0x27fff0	apache-proto-check-g3	2026-12-14		
 0x24b5d0	0x21b340	CClutterAnimManager::UnRegisterEffector: caller CZSealBody::~CZSealBody agrees; 2 of 5 paired calls common	apache-proto-check-g1	2026-12-14		
 0x24b770	0x21b500	CClutterAnimManager::l_Tick: caller CClutterAnimManager::Tick agrees; 8 of 14 paired calls common	apache-proto-check-g1	2026-12-14		
 0x24ba60	0x21b860	CClutterAnimManager::ClutterTick: caller CClutter::Render agrees; 9 of 16 paired calls common	apache-proto-check-g1	2026-12-14		
@@ -269,6 +410,8 @@ release	prototype	basis	checker	date	owner	flags
 0x24cde0	0x21ccf0	CClutterList::Free: callers CCell::DeleteClutter x2 and ~CCell x2 on both sides	apache-proto-check-g1	2026-12-14		
 0x24cee0	0x21cd70	CClutterList::Render: called twice by CCell::RenderClutter (0x24af40) on both sides; GetMidPoint, TestCellMid, CClutter::Render in order	apache-proto-check-g1	2026-12-14		
 0x24d1c0	0x21cff0	CClutterList::Add: caller CCell::AddClutter agrees; 2 of 5 paired calls common	apache-proto-check-g1	2026-12-14		
+0x250290	0x1f8190	CBBox8::Build (0.510): 1 of 3 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x2506f0	new	VU0 helper (three lqc2, one cop2) of CGrid's intersect code; callers NodeGetIntersect, NodeGetIntersectBatch; not vector_pod size	apache-proto-check-g4	2026-12-14		
 0x2562c0	0x21ca90	CMatrix::Multiply: the only copy of these bytes on each side; SOCOM 2 copy emitted with zNode code (caller BuildMTW), CClutter::Render inlines it	apache-proto-check-g1	2026-12-14		
 0x267660	0x2358a0	Particle::ReleaseInstance: callers Particle::Instance::Expire, Particle::Instance::~Instance agree (others moved or inlined); 3 of 4 paired calls common	apache-proto-check-g1	2026-12-14		
 0x267800	0x235a90	Particle::DestructionManager: caller zAnimDestructorTick agrees; 8 of 13 paired calls common	apache-proto-check-g1	2026-12-14		
@@ -336,8 +479,242 @@ release	prototype	basis	checker	date	owner	flags
 0x270490	0x23ead0	vector_imp<SE<CPnt4D>>::insert: caller Particle::Source::ColorSequenceAdd agrees; 5 of 6 paired calls common	apache-proto-check-g1	2026-12-14		
 0x2709d0	0x23efe0	vector_imp<SE<float>>::insert: caller Particle::Source::ScaleSequenceAdd agrees; 5 of 6 paired calls common	apache-proto-check-g1	2026-12-14		
 0x270e10	0x23f420	Particle::Source::List::~List: caller __sinit_zparticle_source.cpp agrees; 1 of 10 paired calls common	apache-proto-check-g1	2026-12-14		
+0x270e80	0x23f560	CRdrArchive::FindRdr: 2 of 2 callers agree; 8 of 11 paired calls common	apache-proto-check-g5	2026-12-14		
+0x271020	0x23f6f0	CRdrArchive::AddArchive: 6 of 6 callers agree; now checks the name through 0x271270	apache-proto-check-g5	2026-12-14		
+0x2710f0	0x23f840	CRdrArchive::RemoveArchive: 9 of 9 callers agree	apache-proto-check-g5	2026-12-14		
+0x271270	new	looks an archive up by name (strcasecmp over the list at 0x5bc1a4); caller AddArchive	apache-proto-check-g5	2026-12-14		
+0x271330	0x23f9e0	CRdrArchive::CloseAll: 3 of 3 callers agree	apache-proto-check-g5	2026-12-14		
+0x2713b0	0x23fa70	CRdrArchive::OpenAll: 5 of 5 callers agree	apache-proto-check-g5	2026-12-14		
+0x271430	0x23fb10	CRdrArchiveList::~CRdrArchiveList: registered for 0x5bc1a0 by the archive static initialiser 0x54bb30, as in SOCOM 1	apache-proto-check-g5	2026-12-14		
+0x271510	0x23fbb0	CRdrFile::ReadPacked: caller agrees; 2 of 3 calls	apache-proto-check-g5	2026-12-14		
+0x2715b0	new	builds a CRdrFile around a fetched buffer (new, CSTable constructor, Resolve(false); frees and deletes on failure); split out of Load	apache-proto-check-g5	2026-12-14		
+0x2717b0	0x23fca0	CRdrFile::Insert: caller agrees; 3 of 4 calls	apache-proto-check-g5	2026-12-14		
+0x271820	0x23fd80	CRdrFile::Load: caller agrees; the building part moved to 0x2715b0	apache-proto-check-g5	2026-12-14		
+0x271900	0x23fed0	CRdrFile::Resolve(bool): missed pair; called at every place where SOCOM 1 calls Resolve, _resolveA or _resolveB; on its flag calls 0x271b50, otherwise 0x271a30; sets a resolved bit at +2; then LoadTable; the tool's pair with _resolveB is wrong	apache-proto-check-g5	2026-12-14		
+0x271a30	0x240080	_resolveB: missed pair; recursive, adds the base (addu)	apache-proto-check-g5	2026-12-14		
+0x271b50	0x2401d0	_resolveA: missed pair; recursive, subtracts the base (subu); uses the new node accessors	apache-proto-check-g5	2026-12-14		
+0x271dd0	new	_zrdr type getter (lbu v0,0(a0))	apache-proto-check-g5	2026-12-14		
+0x271de0	0x240310	CRdrFile::Pack(): caller agrees; CSTable::Pack, zrdr_countarray (0x27a990), Relocate, Pack(node), freearray, ~_zrdr in SOCOM 1's order, plus the new pre-pass 0x279c40 and the pointer set	apache-proto-check-g5	2026-12-14		
+0x272060	0x2406c0	_fixup: caller agrees	apache-proto-check-g5	2026-12-14		
+0x272270	0x240850	CRdrFile::Pack(_zrdr*, _zrdr*, int): caller agrees; enters each node in the pointer set through 0x272630	apache-proto-check-g5	2026-12-14		
+0x2723f0	0x240a00	CRdrFile::~CRdrFile: 2 of 3 callers agree (Load's call moved into 0x2715b0)	apache-proto-check-g5	2026-12-14		
+0x2724a0	0x240aa0	CRdrFile::CRdrFile: 3 of 3 callers agree	apache-proto-check-g5	2026-12-14		
+0x272590	0x240b20	zrdr_free: 21 of 24 callers agree	apache-proto-check-g5	2026-12-14		
+0x272630	new	enters a node pointer in the red-black-tree set used by Pack(node) (calls 0x272980)	apache-proto-check-g5	2026-12-14		
+0x2726f0	new	destroys that set at the end of Pack() (node walk through 0x272920..0x272950)	apache-proto-check-g5	2026-12-14		
+0x272920	new	tree-node step of 0x2726f0 (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x272930	new	tree-node step of 0x2726f0 (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x272940	new	tree-node step of 0x2726f0 (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x272950	new	tree-node step of 0x2726f0 (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x272960	new	sets up the set's header at the start of Pack()	apache-proto-check-g5	2026-12-14		
+0x272980	new	red-black-tree insert (new node, balance_insert, "Memory allocation failure")	apache-proto-check-g5	2026-12-14		
+0x272af0	new	zrdr_findtag_startidx then the conversion 0x273460; caller 0x1f61a0 (zAnim menu) for DEST_RECT and SOURCE_RECT: a rectangle finder (guess)	apache-proto-check-g5	2026-12-14		
+0x272b30	0x240be0	zrdr_findIPNT2D: 7 of 7 callers agree	apache-proto-check-g5	2026-12-14		
+0x272c30	0x240cb0	zrdr_findPNT2D: 6 of 6 callers agree	apache-proto-check-g5	2026-12-14		
+0x272d30	0x240d80	zrdr_findPNT3D: 13 of 13 callers agree	apache-proto-check-g5	2026-12-14		
+0x272e30	0x240e50	zrdr_findSTRING: 5 of 5 callers agree	apache-proto-check-g5	2026-12-14		
+0x272f50	0x240f00	zrdr_toREAL: caller agrees	apache-proto-check-g5	2026-12-14		
+0x273020	0x240fc0	zrdr_toINT: 1 of 2 callers agree (zrdr_finduint now inlines it)	apache-proto-check-g5	2026-12-14		
+0x273100	0x241090	zrdr_tobool: 3 of 3 callers agree; 4 of 4 calls	apache-proto-check-g5	2026-12-14		
+0x2732b0	new	the Rfloat conversion split out of zrdr_findRfloat (zrdr_toRfloat, guess); callers zrdr_findRfloat and CTHold::Parse	apache-proto-check-g5	2026-12-14		
+0x273460	new	the conversion behind 0x272af0 (no calls)	apache-proto-check-g5	2026-12-14		
+0x273680	0x2411c0	zrdr_finduint: 6 of 7 callers agree	apache-proto-check-g5	2026-12-14		
+0x273790	0x241210	zrdr_findRfloat: 6 of 6 callers agree; the conversion moved to 0x2732b0	apache-proto-check-g5	2026-12-14		
+0x2737d0	0x2413e0	zrdr_findint: 27 of 29 callers agree	apache-proto-check-g5	2026-12-14		
+0x2738e0	0x2414d0	zrdr_findreal: 37 of 38 callers agree	apache-proto-check-g5	2026-12-14		
+0x2739e0	new	tests whether element i of an array node (type 4) has type t; callers CTSignal::Parse, CTSelect::Parse, CTParam::Parse and new parsers	apache-proto-check-g5	2026-12-14		
+0x273a80	new	string lookup over a reader array (strcmp); callers new lip-sync layout code (VowelRangeLayouts) and 0x412730	apache-proto-check-g5	2026-12-14		
+0x273c70	0x2415b0	zrdr_findstring: 65 of 73 callers agree	apache-proto-check-g5	2026-12-14		
+0x273df0	0x241690	_zrdr_nexttag: caller zrdr_nexttag agrees	apache-proto-check-g5	2026-12-14		
+0x273f30	0x241790	zrdr_findtag: 89 of 90 callers agree	apache-proto-check-g5	2026-12-14		
+0x273f40	0x2417a0	zrdr_findtag_startidx: 11 of 11 callers agree	apache-proto-check-g5	2026-12-14		
+0x274060	0x241980	zrdr_flat_findtag_startidx: 2 of 2 callers agree	apache-proto-check-g5	2026-12-14		
+0x2741b0	0x241a90	_zrdr::DeleteChildren: 17 of 20 callers agree	apache-proto-check-g5	2026-12-14		
+0x2741f0	0x241c90	_zrdr::Clone: the paired caller agrees, the others are the callers of the inlined _zrdr(_zrdr*, CSTable*); arrays are now made by 0x278f20	apache-proto-check-g5	2026-12-14		
+0x2744a0	0x242040	zrdr_read: 21 of 24 callers agree	apache-proto-check-g5	2026-12-14		
+0x274980	new	helper of zrdr_read (only caller); part of its CRdrIO / std::string set-up	apache-proto-check-g5	2026-12-14		
+0x2749f0	new	helper of zrdr_read (only caller)	apache-proto-check-g5	2026-12-14		
+0x274a00	new	helper of zrdr_read (only caller); calls 0x2772d0 (symbol-record vector)	apache-proto-check-g5	2026-12-14		
+0x274a40	new	helper of zrdr_read (only caller)	apache-proto-check-g5	2026-12-14		
+0x274a60	new	helper of zrdr_read (only caller)	apache-proto-check-g5	2026-12-14		
+0x274a80	new	helper of zrdr_read (only caller)	apache-proto-check-g5	2026-12-14		
+0x274a90	new	helper of zrdr_read (only caller)	apache-proto-check-g5	2026-12-14		
+0x274ab0	new	string append stub (j 0x277200); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
+0x274ac0	new	helper of 0x274ce0: destroys a symbol record (two strings, delete)	apache-proto-check-g5	2026-12-14		
+0x274b30	new	helper of 0x274ce0 (calls the symbol-vector insert 0x2774c0)	apache-proto-check-g5	2026-12-14		
+0x274b60	new	helper of 0x274ce0: assigns a symbol record's two strings	apache-proto-check-g5	2026-12-14		
+0x274be0	new	string assign stub; callers 0x274ce0 and the symbol-vector code	apache-proto-check-g5	2026-12-14		
+0x274bf0	new	helper of 0x274ce0 (calls 0x276ee0)	apache-proto-check-g5	2026-12-14		
+0x274ce0	new	the preprocessor: one pass over the whole text, built on std::string; directives through 0x276410 (#ifdef, #else, #endif, #define, #include, #undef); includes read and marked ";; RDR_INCLUDE: "; symbols kept in the list 0x5bc2c0; called by zrdr_read; replaces _preproc_filter, _eval_defined, _get_pptoken and the file stack	apache-proto-check-g5	2026-12-14		
+0x276290	new	helper of 0x274ce0 (no calls)	apache-proto-check-g5	2026-12-14		
+0x276410	new	directive matcher (strncmp against #ifdef, #else, #endif, #define, #include, #undef); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x276520	new	CRdrIO::Open(void*, unsigned): the slot of CBufferIO::Open(void*, unsigned) in CRdrIO's vtable 0x554170 (RTTI "CRdrIO")	apache-proto-check-g5	2026-12-14		
+0x2765a0	new	CRdrIO::Open(const char*, unsigned): the slot of CBufferIO::Open(const char*, unsigned) in CRdrIO's vtable; finds and opens the file	apache-proto-check-g5	2026-12-14		
+0x2766f0	new	CRdrIO's last slot: frees the buffer and two strings, then deletes (the destructor, guess)	apache-proto-check-g5	2026-12-14		
+0x2767d0	0x242290	CRdrFile::ReadArray: only caller zrdr_read on both sides	apache-proto-check-g5	2026-12-14		
+0x2769b0	0x242460	CRdrFile::ReadToken: only caller ReadArray on both sides; the MakeUnion call is kept	apache-proto-check-g5	2026-12-14		
+0x276cb0	new	small helper of zrdr_read (12 bytes)	apache-proto-check-g5	2026-12-14		
+0x276cc0	new	std::string at() range check ("basic_string::at index out of range"); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x276d60	new	std::string search by C string (strlen, 0x277bd0); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
+0x276dc0	new	std::string search by C string (strlen, 0x277c90); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
+0x276e20	new	std::string search by C string (strlen, 0x277d60); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x276e80	new	std::string search by C string (strlen, 0x277e30); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x276ee0	new	std::string helper (calls 0x252430); callers 0x274bf0, 0x274ce0, 0x44b480	apache-proto-check-g5	2026-12-14		
+0x276f70	new	symbol-list helper of zrdr_read (calls 0x277f00)	apache-proto-check-g5	2026-12-14		
+0x277060	new	std::string search wrapper (0x277d60); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x2770a0	new	std::string search wrapper (0x277bd0); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x2770e0	new	std::string helper; callers 0x274ce0 and three new functions (0x419930, 0x419b50, 0x41b620)	apache-proto-check-g5	2026-12-14		
 0x277140	0x24fef0	basic_string::assign(const basic_string&) rebuilt on the new MSL string (short form inline, else replace core 0x18ca30); at S1's call sites in insert<LOD> and do_assign<LOD>; provider MSL, not zReader	apache-proto-check-g2	2026-12-14		
+0x277200	new	std::string append (reserve, copy); behind the stub 0x274ab0	apache-proto-check-g5	2026-12-14		
+0x2772d0	new	destroys the vector of 28-byte symbol records (/7 division by 28); caller 0x274a00	apache-proto-check-g5	2026-12-14		
+0x277440	new	symbol-record assignment (two strings); caller 0x2772d0	apache-proto-check-g5	2026-12-14		
+0x2774c0	new	insert into the vector of 28-byte symbol records ("Memory allocation failure"); caller 0x274b30	apache-proto-check-g5	2026-12-14		
+0x277940	new	symbol-record assignment step of 0x2774c0	apache-proto-check-g5	2026-12-14		
+0x2779b0	new	symbol-record assignment step of 0x2774c0	apache-proto-check-g5	2026-12-14		
+0x277a30	new	symbol-record move step of 0x2774c0	apache-proto-check-g5	2026-12-14		
+0x277bd0	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277c90	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277d60	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277e30	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277f00	new	symbol-record assignment; caller 0x276f70	apache-proto-check-g5	2026-12-14		
+0x277fd0	new	innermost layer of the symbol list's destructor (erase 0x278040, then frees the node at +8); the tool's pair with list<zrdr_sym>::~list is wrong	apache-proto-check-g5	2026-12-14		
+0x278040	0x243720	__list_deleter<zrdr_sym>::erase: reached through the symbol list's destructor on both sides; ~zrdr_sym inlined (it frees two strings)	apache-proto-check-g5	2026-12-14		
+0x278110	new	middle layer of the symbol list's destructor; the tool's pair with ~CFileStack is wrong	apache-proto-check-g5	2026-12-14		
+0x278170	0x2434e0	list<zrdr_sym>::~list: missed pair; registered for the symbol list 0x5bc2c0 by zrdr_parse's static initialiser 0x54bb70, as SOCOM 1's is for 0x51e020; the tool's pair with deque<const void*>::back is wrong	apache-proto-check-g5	2026-12-14		
+0x2781d0	0x244060	CRdrEditor::addSTRING: 2 of 3 callers agree; now push, addstringnode, pop	apache-proto-check-g5	2026-12-14		
+0x278220	0x244190	CRdrEditor::addPNT3D: missed pair; push, three float nodes from the PNT3D (+0, +4, +8), pop; its callers are new stat-leaderboard UI code (SOCOM 1's only caller, UpdateLadderRanking, is gone)	apache-proto-check-g5	2026-12-14		
+0x278280	0x244360	CRdrEditor::addint: caller CMission::Serialize agrees; push, int node 0x2784a0, pop	apache-proto-check-g5	2026-12-14		
+0x2782d0	0x244480	CRdrEditor::addrdrnode: 2 of 2 callers agree	apache-proto-check-g5	2026-12-14		
+0x278360	0x243ff0	deque<CRdrEditor::CRDRNodeVec*>::back: missed pair; returns the address of the last element of the block deque at this+52; every node adder uses it	apache-proto-check-g5	2026-12-14		
+0x2783b0	0x244570	CRdrEditor::addstringnode: 16 of 18 callers agree	apache-proto-check-g5	2026-12-14		
+0x278430	new	float-node adder (type 2, value from $f12, appended to the back node vector; addfloatnode, guess); callers 0x278220 and 0x3fe9c0; the tool's pair with addintnode is wrong	apache-proto-check-g5	2026-12-14		
+0x2784a0	0x244650	CRdrEditor::addintnode: missed pair; type 1, int value at +4, appended as in SOCOM 1; callers UINetCnfOpen and UpdateRoomListDisplay agree; the tool's pair with deque back is wrong	apache-proto-check-g5	2026-12-14		
+0x278510	0x244720	CRdrEditor::pop: 26 of 29 callers agree	apache-proto-check-g5	2026-12-14		
+0x278740	0x244a90	CRdrEditor::push: 24 of 27 callers agree	apache-proto-check-g5	2026-12-14		
+0x278870	0x244c20	CRdrEditor::CRdrEditor: 25 of 27 callers agree; CRdrFile constructor, deque(allocator) constructor, deque copy constructor, deque destructor at SOCOM 1's places	apache-proto-check-g5	2026-12-14		
+0x2788c0	0x244c80	deque<const void*> copy constructor: its call place in CRdrEditor's constructor (a row of another list: the tool pairs 0x2788c0 with cdeque's destructor 0x20f2b0)	apache-proto-check-g5	2026-12-14		
+0x278940	new	deque helper of the copy constructor 0x2788c0 (calls 0x2791f0)	apache-proto-check-g5	2026-12-14		
+0x278a60	new	deque helper of 0x2788c0 (calls 0x279840)	apache-proto-check-g5	2026-12-14		
+0x278ac0	new	deque helper of 0x2788c0 (calls 0x279840)	apache-proto-check-g5	2026-12-14		
+0x278b20	new	deque helper of 0x2788c0, also used by stack<unsigned>'s destructor 0x375750	apache-proto-check-g5	2026-12-14		
+0x278b90	new	deque helper (0x278b20 to 0x278bd0)	apache-proto-check-g5	2026-12-14		
+0x278bd0	new	deque helper (0x278b90 to 0x278c50)	apache-proto-check-g5	2026-12-14		
+0x278c50	new	deque helper calling the range construction 0x278f70	apache-proto-check-g5	2026-12-14		
+0x278d20	new	deque helper of 0x278bd0 (no calls)	apache-proto-check-g5	2026-12-14		
+0x278dc0	new	deque helper of 0x278bd0 (no calls)	apache-proto-check-g5	2026-12-14		
+0x278e30	new	small deque accessor (24 bytes); callers 0x278bd0, 0x36cdc0, 0x430d90	apache-proto-check-g5	2026-12-14		
+0x278e50	new	small deque accessor (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x278e60	new	small deque accessor (24 bytes)	apache-proto-check-g5	2026-12-14		
+0x278e80	new	small deque accessor (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x278e90	new	small deque accessor (8 bytes)	apache-proto-check-g5	2026-12-14		
+0x278ea0	new	at the call place of SOCOM 1's deque<const void*>(const allocator&) (0x20f520) in CRdrEditor's constructor: a second instance (the tool pairs 0x20f520 with 0x2424b0)	apache-proto-check-g5	2026-12-14		
+0x278ed0	new	deque constructor helper (0x278ea0, 0x375940)	apache-proto-check-g5	2026-12-14		
+0x278f00	new	small deque accessor (24 bytes)	apache-proto-check-g5	2026-12-14		
+0x278f20	new	makes a node an array of n (allocates through 0x27a950, type 4, count at +2); caller Clone	apache-proto-check-g5	2026-12-14		
+0x278f70	new	deque range construction from two 20-byte iterators (newer library); reached from the copy constructor 0x2788c0 through 0x278b20..0x278c50; the tool's pair with the copy constructor is wrong	apache-proto-check-g5	2026-12-14		
+0x2791f0	new	deque construction ("deque::construction length error", "Memory allocation failure"); reached through 0x278940	apache-proto-check-g5	2026-12-14		
+0x279600	new	deque helper of 0x2791f0	apache-proto-check-g5	2026-12-14		
+0x279620	new	deque helper of 0x2791f0 and 0x3759a0	apache-proto-check-g5	2026-12-14		
+0x279680	new	deque helper of 0x2791f0	apache-proto-check-g5	2026-12-14		
+0x2796e0	new	deque helper of 0x2791f0	apache-proto-check-g5	2026-12-14		
+0x279750	new	small deque accessor of 0x2791f0 and 0x3759a0	apache-proto-check-g5	2026-12-14		
+0x279760	0x24a320	deque<unsigned>::pop_back: S1's callers (RenderUiNodeRecursive, CAlpha::Render, RenderNode, RenderWorld, CVisual::Init), at S1's call place after the recursion	apache-proto-check-g3	2026-12-14		
+0x279760	new	pop_back of a deque<unsigned> (guess), shared by CRdrEditor::pop and CPipe's render functions	apache-proto-check-g5	2026-12-14		
+0x279840	new	deque helper of 0x278a60 and 0x278ac0 (also 0x375880, 0x3758e0)	apache-proto-check-g5	2026-12-14		
+0x279980	new	deque helper of 0x2791f0 and 0x3759a0	apache-proto-check-g5	2026-12-14		
+0x279ac0	0x243e80	zrdr_IsComplex: its only caller, CButtonSpec::CButtonSpec, agrees	apache-proto-check-g5	2026-12-14		
+0x279b50	0x245050	zrdr_pack: caller agrees; zrdr_countarray (0x27a990), then zrdr_relocate	apache-proto-check-g5	2026-12-14		
+0x279c10	new	list push helper of 0x279c40 and 0x279da0	apache-proto-check-g5	2026-12-14		
+0x279c40	new	Pack()'s new pre-pass: walks the tree with a list work queue and frees subtrees equal to an earlier one (guess; compare 0x27a550, freearray)	apache-proto-check-g5	2026-12-14		
+0x279da0	new	the pre-pass's inner walk	apache-proto-check-g5	2026-12-14		
+0x27a030	new	small node accessor of 0x279da0 (20 bytes)	apache-proto-check-g5	2026-12-14		
+0x27a050	new	small node accessor of 0x279da0 (12 bytes)	apache-proto-check-g5	2026-12-14		
+0x27a060	new	small node accessor of 0x279da0 (20 bytes)	apache-proto-check-g5	2026-12-14		
+0x27a080	new	deep comparison of two nodes (type bytes, counts, strcmp of strings); callers 0x279da0, 0x27a550, 0x27abb0	apache-proto-check-g5	2026-12-14		
+0x27a490	new	node value accessor used by the comparisons (also 0x4086a0)	apache-proto-check-g5	2026-12-14		
+0x27a4b0	new	node value accessor used by the comparisons	apache-proto-check-g5	2026-12-14		
+0x27a4f0	new	node value accessor used by the comparisons	apache-proto-check-g5	2026-12-14		
+0x27a530	new	small node accessor of 0x279da0 (12 bytes)	apache-proto-check-g5	2026-12-14		
+0x27a540	new	small node accessor of 0x279da0 (12 bytes)	apache-proto-check-g5	2026-12-14		
+0x27a550	new	compares two arrays element by element (0x27a080); callers 0x279c40, 0x279da0	apache-proto-check-g5	2026-12-14		
+0x27a750	0x2451f0	zrdr_relocate: only caller zrdr_pack on both sides	apache-proto-check-g5	2026-12-14		
+0x27a830	0x241ec0	zrdr_freearray: 3 of 3 callers agree; SOCOM 2 names its file zrdr_util.cpp	apache-proto-check-g5	2026-12-14		
+0x27a990	0x2405a0	zrdr_countarray: missed pair; called by Pack() and zrdr_pack at SOCOM 1's places (plus by the new 0x279c40); recursive over IsArray, count, Get	apache-proto-check-g5	2026-12-14		
+0x27afc0	new	per-frame render step called from CCoreState::Tick (calls 0x22f980 and 0x27b5a0)	apache-proto-check-g3	2026-12-14		
+0x27b0d0	new	deletes every pointer in the vector at +4 of the global 0x5bcb40 and releases it, at the end of Flush; the tool paired it with swap<CTexPalette>. Its helpers are 0x27b180, 0x27b1f0, 0x27b230, 0x27b240	apache-proto-check-g3	2026-12-14		
+0x27b180	new	destructor, swap, clear and constructor for 0x27b0d0's vector	apache-proto-check-g3	2026-12-14		
+0x27b1f0	new	destructor, swap, clear and constructor for 0x27b0d0's vector	apache-proto-check-g3	2026-12-14		
+0x27b230	new	destructor, swap, clear and constructor for 0x27b0d0's vector	apache-proto-check-g3	2026-12-14		
+0x27b240	new	destructor, swap, clear and constructor for 0x27b0d0's vector	apache-proto-check-g3	2026-12-14		
+0x27b260	new	element accessors (flag bits, a float) of a render-entry vector, used by CLensFlareSaturate and new UI code	apache-proto-check-g3	2026-12-14		
+0x27b2b0	new	element accessors (flag bits, a float) of a render-entry vector, used by CLensFlareSaturate and new UI code	apache-proto-check-g3	2026-12-14		
+0x27b310	new	element accessors (flag bits, a float) of a render-entry vector, used by CLensFlareSaturate and new UI code	apache-proto-check-g3	2026-12-14		
+0x27b370	new	element accessors (flag bits, a float) of a render-entry vector, used by CLensFlareSaturate and new UI code	apache-proto-check-g3	2026-12-14		
+0x27b3e0	new	builds that render-entry vector (callers CLensFlareSaturate::LoadRdr and new 0x4c12d0)	apache-proto-check-g3	2026-12-14		
+0x27b5a0	new	vector maths for 0x27afc0	apache-proto-check-g3	2026-12-14		
+0x27b710	new	appends to a growable array (realloc), out of line from S1's RenderDelayedNodes and RenderUiNodeRecursive	apache-proto-check-g3	2026-12-14		
+0x27b7a0	new	queues a node through 0x27b710 when its alpha (+0x9c) is below 0.99 (callers RenderUiNodeRecursive, RenderMesh, RenderNode)	apache-proto-check-g3	2026-12-14		
+0x27b7f0	0x2455d0	CPipe::RenderUiNodeRecursive (0.444): 1 of 1 S1 callers paired; 4 of 6 callees paired	apache-proto-check-g3	2026-12-14		
+0x27ba10	0x245840	CPipe::CAlpha::Render (0.503): 1 of 1 S1 callers paired; 10 of 14 callees paired	apache-proto-check-g3	2026-12-14		
+0x27bc70	0x245ae0	CPipe::CAlpha::Add (0.263): 1 of 1 S1 callers paired; 7 of 15 callees paired	apache-proto-check-g3	2026-12-14		
+0x27c060	0x245fd0	CPipe::RenderVisual (0.447): 3 of 3 S1 callers paired; 8 of 11 callees paired	apache-proto-check-g3	2026-12-14		
+0x27c400	new	destructor of the CPipe member at +1592 (texture list and two texture vectors), out of line from the CPipe destructor	apache-proto-check-g3	2026-12-14		
+0x27c500	new	constructor of that member	apache-proto-check-g3	2026-12-14		
+0x27c7e0	0x246620	CPipe::RenderNodeShadow (0.475): 2 of 2 S1 callers paired; 5 of 5 callees paired	apache-proto-check-g3	2026-12-14		
+0x27ca30	0x246940	CPipe::RenderDelayedNodes (0.418): 1 of 1 S1 callers paired; 2 of 3 callees paired	apache-proto-check-g3	2026-12-14		
+0x27cbf0	0x246b40	CPipe::SaveDelayedNode (0.330): 1 of 1 S1 callers paired; 2 of 4 callees paired	apache-proto-check-g3	2026-12-14		
+0x27cdf0	new	adds a node's dynamic textures to a CDynTexList (caller SaveDelayedNode)	apache-proto-check-g3	2026-12-14		
+0x27ce80	0x246d90	CPipe::RenderMesh (0.344): 4 of 4 S1 callers paired; 16 of 19 callees paired	apache-proto-check-g3	2026-12-14		
+0x27d360	0x247310	CPipe::RenderNode (0.297): 4 of 4 S1 callers paired; 11 of 16 callees paired	apache-proto-check-g3	2026-12-14		
+0x27d900	0x247b40	BuildNodeLocalLightList (0.261): 2 of 2 S1 callers paired; 7 of 10 callees paired	apache-proto-check-g3	2026-12-14		
+0x27ddc0	new	second half of the light-map list build (radius test, insert)	apache-proto-check-g3	2026-12-14		
+0x27dfb0	0x248280	CPipe::BuildLightMapList, split in two: called at S1's place in RenderDelayedNodes and, through the new 0x27f9f0, from RenderAtom; the bounding-box and vector work (0.271, operations 0.519). Its second half is 0x27ddc0	apache-proto-check-g3	2026-12-14		
+0x27e360	new	collects a node's light maps (CLightMapVector::Exists, insert); callers RenderUiNodeRecursive and RenderNode	apache-proto-check-g3	2026-12-14		
 0x27e580	new	new CPipe helper: the fog test and RenderClutter call that SOCOM 1 RenderWorld had inline twice; calls 0x24af40 (RenderClutter)	apache-proto-check-g1	2026-12-14		
+0x27e660	0x248710	CPipe::RenderWorld (0.259): 2 of 2 S1 callers paired; 50 of 74 callees paired	apache-proto-check-g3	2026-12-14		
+0x27f9f0	new	RenderAtom's landmark and FOG tests put out of line; calls the light-map list build	apache-proto-check-g3	2026-12-14		
+0x27fb30	new	per-frame calls from CCoreState::Tick into new code at 0x36ee20-0x36ef00 when the CPipe field +0x6e8 is set	apache-proto-check-g3	2026-12-14		
+0x27fb70	new	per-frame calls from CCoreState::Tick into new code at 0x36ee20-0x36ef00 when the CPipe field +0x6e8 is set	apache-proto-check-g3	2026-12-14		
+0x27fc90	0x249670	CPipe::Flush (0.269): 3 of 3 S1 callers paired; 12 of 39 callees paired	apache-proto-check-g3	2026-12-14		
+0x27fdd0	new	destructor of that global vector, registered by S2's zrndr_pipe initialiser; the tool paired it with swap of vector_imp<1>	apache-proto-check-g3	2026-12-14		
+0x27fe40	new	swap of that global vector; the tool paired it with the compressed_pair swap	apache-proto-check-g3	2026-12-14		
+0x27fe80	new	clear of that global vector (byte-identical to S1 0x249ac0, its partner on bytes alone)	apache-proto-check-g3	2026-12-14		
+0x27fe90	new	constructor of the temporary for the global vector 0x5bc3f0 at the end of Flush, the work of S1's CVisual::Flush	apache-proto-check-g3	2026-12-14		
+0x27feb0	new	resets a packet buffer's vector<1> at +28 (clear, swap with an empty temporary, destroy) and zeroes +0x18; callers CPipe::Flush and CGameMenu::Clear; the same body as 0x356220	apache-proto-check-g3	2026-12-14		
+0x27ff10	0x249980	~vector<1> (the tool paired it with ~vector_deleter<1> at 0.531): two nested checks, then ~vector_deleter<1>; it destroys the temporary of the vector<1> reset, as S1's Flush does; 0.723 against it	apache-proto-check-g3	2026-12-14		
+0x27ff70	0x2498f0	swap of vector_imp<1>: the swap step of the vector<1> reset (0x27feb0, 0x356220), with the inner swaps inlined	apache-proto-check-g3	2026-12-14		
+0x27ffb0	0x249970	clear of vector_imp<1> (exact, identical copy, caller-mismatch): the clear step of the vector<1> reset at S1's place, and it calls clear of vector_deleter<1> as S1's does	apache-proto-check-g3	2026-12-14		
+0x27ffc0	0x249a40	constructor of vector_imp<1>: the temporary of the vector<1> reset reached from Flush and CGameMenu::Clear. The tool paired S1's function on bytes alone with 0x27fe90	apache-proto-check-g3	2026-12-14		
+0x27ffe0	new	zeroes the sizes at +0x18, +0x2c and +0x38 of a packet buffer, which S1 did with clear calls; the tool paired it with a vector constructor at 0.222	apache-proto-check-g3	2026-12-14		
+0x27fff0	new	empties and releases a CTexHandle (+0) and CTexPalette (+12) vector pair; called from Flush (CPipe +1616 and each packet buffer +40) and CGameMenu::Clear. It was the unsure partner of S1 0x21b2b0, outside these lists	apache-proto-check-g3	2026-12-14		
+0x280060	0x249a60	swap of vector_imp<CTexPalette>: the +12 swap inside 0x27fff0	apache-proto-check-g3	2026-12-14		
+0x2800b0	0x249ad0	constructor of vector_imp<CTexPalette>: the temporary before the +12 swap inside 0x27fff0	apache-proto-check-g3	2026-12-14		
+0x2800d0	0x249af0	swap of vector_imp<CTexHandle>: the +0 swap inside 0x27fff0, which takes S1's inline sequence in Flush and CGameMenu::Clear	apache-proto-check-g3	2026-12-14		
+0x280120	0x249b60	constructor of vector_imp<CTexHandle>: the temporary before the +0 swap inside 0x27fff0	apache-proto-check-g3	2026-12-14		
+0x280140	new	empties a list (erase over all), out of line from Flush	apache-proto-check-g3	2026-12-14		
+0x280180	new	destructor of Flush's DelayedNode temporary (calls 0x280980), where S1 called 0x24a270 directly; the tool paired it with swap<CTexHandle> at 0.553	apache-proto-check-g3	2026-12-14		
+0x2801e0	0x249b80	swap<tag_DelayedNode> (0.103): Flush's swap of member +1652 with its temporary (S1 +1664)	apache-proto-check-g3	2026-12-14		
+0x280220	new	thunk to 0x280970 (Flush's clear of +1652)	apache-proto-check-g3	2026-12-14		
+0x2802d0	new	installs the VIF1 interrupt handler (DisableIntc, RemoveIntcHandler, AddIntcHandler, EnableIntc), out of line from CPipe::Init	apache-proto-check-g3	2026-12-14		
+0x280330	new	sends a packet through zSysSprGetPacket/zSysFifoKick for 0x2812f0, like S1's FIFO_Insert	apache-proto-check-g3	2026-12-14		
+0x280410	0x249c70	CPipe::FIFO_Signal (0.582): 1 of 1 S1 callers paired; 2 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x2804d0	0x249d00	CPipe::FIFO_Signal (0.646): 2 of 2 S1 callers paired; 3 of 3 callees paired	apache-proto-check-g3	2026-12-14		
+0x2805b0	0x249e20	InterruptFromVIF1 (0.480): 1 of 1 S1 callers paired; 2 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x2806c0	0x249f20	CPipe destructor (unsure 0.308): S2's zrndr_pipe static initialiser 0x54bc10 registers it for the CPipe object; it clears and destroys the DelayedNode vector (+1652, S1 +1664) at S1's places	apache-proto-check-g3	2026-12-14		
+0x280770	new	CPipe constructor, out of line from the static initialiser (calloc, DelayedNode resize, members 0x27c500 and 0x2816e0)	apache-proto-check-g3	2026-12-14		
+0x280840	0x24a080	resize of vector_imp<tag_DelayedNode> (0.548): 1 of 1 S1 callers paired; 3 of 3 callees paired	apache-proto-check-g3	2026-12-14		
+0x2808f0	0x24a130	clear of vector_deleter<1> (0.200): the first step of the vector<1> reset, at S1's place; S1's empty element loop is gone	apache-proto-check-g3	2026-12-14		
+0x280900	0x24a180	~vector_deleter<1>: frees the block at +8; called by 0x27ff10; 0.606 against it	apache-proto-check-g3	2026-12-14		
+0x280970	0x24a220	clear of vector_deleter<tag_DelayedNode>: the CPipe destructor calls it on +1652 (S1 +1664) at S1's place; Flush reaches it through the thunk 0x280220. The tool paired it on bytes alone with S1 0x249b50	apache-proto-check-g3	2026-12-14		
+0x280980	0x24a270	~vector_deleter<tag_DelayedNode> (the tool paired it with deque pop_back at 0.174): frees the block at +8; the CPipe destructor calls it on +1652 (S1 +1664) at S1's place; 0.588 against it	apache-proto-check-g3	2026-12-14		
+0x2809f0	0x24a690	erase of vector_imp<tag_DelayedNode> (0.407): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x280b60	0x24a870	insert of vector_imp<tag_DelayedNode> (0.478): 1 of 1 S1 callers paired; 6 of 7 callees paired	apache-proto-check-g3	2026-12-14		
+0x281270	new	destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser	apache-proto-check-g3	2026-12-14		
+0x2812f0	new	a new per-frame screen effect from CCoreState::Tick (sine, cosine, decay, packet)	apache-proto-check-g3	2026-12-14		
+0x281680	new	sets a byte at +0x30 and a global (caller new 0x1e0f10); the tool paired it with first()	apache-proto-check-g3	2026-12-14		
+0x281690	new	deleting destructor of the member at CPipe +1672 (called from the CPipe destructor); the tool paired it with a vector_deleter constructor	apache-proto-check-g3	2026-12-14		
+0x2816e0	new	constructor of a CPipe settings member (defaults; its byte +0x30 is set by 0x281680)	apache-proto-check-g3	2026-12-14		
+0x2817b0	new	float getter (lwc1 $f0,0x14(a0)), one of six new getters 0x2817b0..0x281800; caller UIChangeCharacterType; not allocator<Ui>'s constructor	apache-proto-check-g4	2026-12-14		
 0x281a80	0x24b2a0	CCharacterWeapList::RemoveWeapon: the same caller; remove_if and erase as in S1	apache-proto-check-g2	2026-12-14		
 0x281b20	0x24ec50	CCharacterWeapList::AddWeapon: the same caller (and one new); its call	apache-proto-check-g2	2026-12-14		
 0x281ba0	0x24b360	GetBaseName: the same caller	apache-proto-check-g2	2026-12-14		
@@ -389,6 +766,7 @@ release	prototype	basis	checker	date	owner	flags
 0x286bc0	0x250310	list<const char*> destructor: registered by the static initialiser in the same place	apache-proto-check-g2	2026-12-14		
 0x286c20	0x2503e0	CCharTypeVec destructor: registered by the static initialiser in the same place	apache-proto-check-g2	2026-12-14		
 0x2e4d10	0x217090	CPnt3D::operator-: the only copy of these bytes on each side; SOCOM 2 copy emitted with zSeal code (caller CheckDIShoot)	apache-proto-check-g1	2026-12-14		
+0x318ad0	new	bounds-checked lookup in a pointer vector (+0x48/+0x4c) returning a flag bit of the element; caller FirePosAnim; new anim-set code beside 0x318c30, not GetAnimById	apache-proto-check-g4	2026-12-14		
 0x323e80	0x24efd0	do_assign of list_deleter<const void*>: moved; 4 of 10 calls; its caller is now the new 0x3209c0	apache-proto-check-g2	2026-12-14		
 0x324200	0x250060	advance_to of list_imp<const void*>: same half-size walk, __advance inlined; shared caller resize 0x37e1f0	apache-proto-check-g2	2026-12-14		
 0x340e40	0x300c40	snd_StartMovieSound: IOP command 62; caller audioDecStart	apache-proto-check-snd	2026-12-13		
@@ -405,10 +783,284 @@ release	prototype	basis	checker	date	owner	flags
 0x342420	0x302220	snd_StopSoundSystem: IOP command 1, same flag cleared; caller IOPRebootHandler	apache-proto-check-snd	2026-12-13		
 0x342450	0x3022f0	snd_FlushSoundCommands: the same callers; string	apache-proto-check-snd	2026-12-13		
 0x342840	0x302670	snd_StartSoundSystem: 989snd.c line tags; callers CSnd::Init, IOPRebootHandler	apache-proto-check-snd	2026-12-13		
+0x342ac0	0x3028d0	CSnd::ResetGroupVolTemp: callers CSnd::StopGroupVolTemp, CSnd::TickGroupVolTemp, CSnd::SetGroupVolTemp +1 agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x342cb0	0x302ab0	CSnd::SetGroupVolTemp: callers CZSealBody::HandleGrenadeExplosion, CSnd::StreamSoundVolPan agree; 3 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x342e80	new	reverb list loader: reads tagged reals from a zrdr into two vectors; caller 0x3431c0	apache-proto-check-g4	2026-12-14		
+0x343020	new	second reverb list loader, same shape as 0x342e80; caller 0x3431c0	apache-proto-check-g4	2026-12-14		
+0x3431c0	new	loads both reverb lists; caller CMission::PreOpen (which called SetReverbSeconds / SetReverbDepth in S1)	apache-proto-check-g4	2026-12-14		
+0x3432e0	new	snd_AutoReverb(2, x, 240, 3) wrapper; callers audioDecCreate / audioDecDelete	apache-proto-check-g4	2026-12-14		
+0x343300	new	getter of the word gp-0x6150; caller audioDecCreate	apache-proto-check-g4	2026-12-14		
+0x343340	new	player-node helper for PostTick (GetBBox of the player node, then a virtual call)	apache-proto-check-g4	2026-12-14		
+0x343390	0x302df0	CSnd::PostTick: callers CCoreState::Init, CExitState::Tick, CZPauseTest::HudTick +2 agree (others moved or inlined); 10 of 12 paired calls common	apache-proto-check-g4	2026-12-14		
+0x343730	0x303010	CSnd::UnloadAllSounds: callers CMission::Close, IOPRebootHandler, CLoadState::Tick agree (others moved or inlined); 5 of 11 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3438c0	0x303190	vector<CSnd*> destructor: __sinit_zsnd_csnd registers it for the CSnd* vector 0x5c6b10 (S1 0x526d50, whose destructor is 0x303190); UnloadAllSounds destroys its temporary with it	apache-proto-check-g4	2026-12-14		
+0x343930	new	vector swap, outlined; caller UnloadAllSounds	apache-proto-check-g4	2026-12-14		
+0x343970	new	vector clear (size = 0), outlined; caller UnloadAllSounds	apache-proto-check-g4	2026-12-14		
+0x343980	new	empty vector constructor, outlined; caller UnloadAllSounds	apache-proto-check-g4	2026-12-14		
+0x3439a0	new	destructor of the new vector of 24-byte bank records 0x5c6af0 (registered by __sinit_zsnd_csnd; frees through 0x347410)	apache-proto-check-g4	2026-12-14		
+0x343a00	new	vector swap, outlined (bank-record vector); caller UnloadAllSounds	apache-proto-check-g4	2026-12-14		
+0x343a40	new	jump to the clear 0x347400; caller UnloadAllSounds	apache-proto-check-g4	2026-12-14		
+0x343a50	new	empty vector constructor, outlined; caller UnloadAllSounds	apache-proto-check-g4	2026-12-14		
+0x343a70	0x3032b0	CSnd::vagReadOffset: callers Headset::ConnectedTick, Headset::DisconnectedTick agree (others moved or inlined); 2 of 9 paired calls common	apache-proto-check-g4	2026-12-14		
+0x343ba0	new	opens the voice archives (CZAR Close, many sprintf of file names); callers CSnd::Init and 0x36b110	apache-proto-check-g4	2026-12-14		
+0x343e60	0x303340	CSnd::StreamSoundVolPan: callers CSnd::PlaySound3D, CSnd::PlaySoundVolPanPitch, Headset::DisconnectedTick agree; 8 of 12 paired calls common	apache-proto-check-g4	2026-12-14		
+0x344250	0x303720	CSnd::CalcVolPan: caller CSndInstance::Tick agrees; 1 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3443c0	new	forwarder to the global sound object 0x5c6e40 (0x34d890); caller CZSealBody::OnDeath	apache-proto-check-g4	2026-12-14		
+0x3443d0	new	forwarder to the global sound object 0x5c6e40 (0x34d9b0); caller CCharacterType::PlayAt	apache-proto-check-g4	2026-12-14		
+0x344400	0x3038d0	CSnd::PlaySoundVolPanPitch: same vtable slot	apache-proto-check-g4	2026-12-14		
+0x344480	0x303920	CSnd::PlaySound3D: same vtable slot	apache-proto-check-g4	2026-12-14		
+0x344510	0x303970	CSnd::PlaySoundVol: same vtable slot	apache-proto-check-g4	2026-12-14		
+0x344590	0x3039c0	CSnd::PlaySound: same vtable slot	apache-proto-check-g4	2026-12-14		
+0x344610	0x303a10	CSnd::PlaySound3D: same vtable slot; 13 of 14 paired calls common	apache-proto-check-g4	2026-12-14		
+0x344b60	0x303e50	CSnd::PlaySoundVolPanPitch: same vtable slot; 8 of 9 paired calls common	apache-proto-check-g4	2026-12-14		
+0x344fc0	0x304230	CSnd::SetSubtitles: stores the byte gp-0x7038 that GetSubtitles reads; UIStoreOptions calls it with the subtitle option (the tool's exact pair with S1 SetConfirmVoiceCommands 0x2e4830 is wrong)	apache-proto-check-g4	2026-12-14		
+0x344fd0	0x304260	CSnd::LoadCSnd: caller CSnd::LoadSounds agrees; 24 of 44 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3455b0	0x304920	CSnd::LoadBank: caller CSnd::LoadSounds agrees; 9 of 12 paired calls common	apache-proto-check-g4	2026-12-14		
+0x345770	0x304b30	CSnd::AddNewCSnd: caller CSndGroup::LoadSoundGroups agrees (others moved or inlined); 1 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x345890	0x304bc0	CSnd::LoadSounds: callers CMenuState::Init, IOPRebootHandler agree (others moved or inlined); 15 of 21 paired calls common	apache-proto-check-g4	2026-12-14		
+0x345b70	new	mission sound loader: builds file names and calls LoadSounds(const char*, const char*); caller CMission::Open (took over S1 LoadSounds(const char*))	apache-proto-check-g4	2026-12-14		
+0x345f70	new	mission sound-group loader: calls CSndGroup::LoadSoundGroups per file; caller CMission::Open	apache-proto-check-g4	2026-12-14		
+0x346230	new	binary search over the CRC-sorted CSnd* vector (floor-based midpoints); caller 0x346520	apache-proto-check-g4	2026-12-14		
+0x3464d0	new	iterator helper of the sorted-vector search; caller 0x346230	apache-proto-check-g4	2026-12-14		
+0x3464e0	new	iterator helper of the sorted-vector search; caller 0x346230	apache-proto-check-g4	2026-12-14		
+0x346500	new	iterator helper of the sorted-vector search; caller 0x346230	apache-proto-check-g4	2026-12-14		
+0x346510	new	iterator helper of the sorted-vector search; caller 0x346230	apache-proto-check-g4	2026-12-14		
+0x346520	new	lower_bound wrapper over the sorted CSnd* vector; caller 0x346560	apache-proto-check-g4	2026-12-14		
+0x346560	new	lookup entry of the sorted CSnd* vector; callers AddNewCSnd and GetSoundByName (S1 used the map's find / find_or_insert)	apache-proto-check-g4	2026-12-14		
+0x346570	0x304fe0	CSnd::GetSoundByName: callers CZAnim::GetSoundRef, UISwitchMenu, LoadHeartbeatSounds +22 agree (others moved or inlined); 0 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3466f0	0x305150	CSnd::UIOpen: callers UISysPostInit, UIVagStreaming, CZNetwork::zNetLoadIRX +1 agree; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x346760	0x3051b0	CSnd::NetOpen: caller CMission::OnMissionStart agrees; 3 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x346800	0x305230	CSnd::Init: caller CMission::Init agrees; 13 of 18 paired calls common	apache-proto-check-g4	2026-12-14		
+0x346a00	0x3053c0	IOPRebootHandler: caller CSnd::Init agrees; 3 of 5 paired calls common	apache-proto-check-g4	2026-12-14		
+0x346af0	0x305410	CSnd::~CSnd: caller CSndGroup::~CSndGroup agrees; 1 of 6 paired calls common	apache-proto-check-g4	2026-12-14		
+0x346b40	0x305500	CSnd::CSnd: callers CSnd::LoadSounds, CSndGroup::LoadSoundGroups agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x346ca0	new	bank parser with fprintf/abort error paths; caller CSnd::LoadBank	apache-proto-check-g4	2026-12-14		
+0x347250	new	reserve of the bank-record vector: CSnd::Init calls it with (0x5c6af0, 10)	apache-proto-check-g4	2026-12-14		
+0x347400	new	clear of a vector (size = 0); 0x343a40 jumps to it	apache-proto-check-g4	2026-12-14		
+0x347410	new	frees the bank-record vector's buffers; caller the destructor 0x3439a0 (unowned)	apache-proto-check-g4	2026-12-14		
+0x347480	new	destructor registered by __sinit_zsnd_csnd, frees three blocks (unowned)	apache-proto-check-g4	2026-12-14		
+0x347550	new	walks the active instance list 0x5c6ec0 for another instance with flag bit +0x24 (guess: is the sound still playing elsewhere); caller ReleaseSoundInstance (unowned)	apache-proto-check-g4	2026-12-14		
+0x3475f0	0x305e70	vector<P12CSndInstance,Q23std26allocator<P12CSndInstance>>::~vector: caller __sinit_zsnd_csndinstance.cpp agrees; 2 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x347660	0x305f00	CSndInstance::InitInstancePool: caller CGame::StartEngine agrees; 4 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x347820	0x306080	CSndInstance::RemoveFromList: callers CSndInstance::StopAllSounds, CSndInstance::PostTick agree; 2 of 5 paired calls common	apache-proto-check-g4	2026-12-14		
+0x347920	new	find and erase of an instance on the active list 0x5c6ec0; caller ReleaseSoundInstance (S1 DebugSoundList is removed)	apache-proto-check-g4	2026-12-14		
+0x347a20	0x306260	CSndInstance::StopAllSounds: caller CSnd::OnListenerDeath agrees (others moved or inlined); 1 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x347b00	0x306330	CSndInstance::StopAllSounds: callers _OnMissionComplete, CMission::Close, CSnd::UnloadAllSounds agree; 5 of 9 paired calls common	apache-proto-check-g4	2026-12-14		
+0x347c00	0x306430	CSndInstance::FadeSounds: caller UIFadeAllSounds agrees; 0 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x347d00	0x3064c0	CSndInstance::TerminateOnFinish: callers zAnimSoundTick, CZAnim::StopSounds, CCharacterType::PlayAt +4 agree	apache-proto-check-g4	2026-12-14		
+0x347d20	0x3064d0	CSndInstance::Set3D: caller CSnd::PlaySound3D agrees	apache-proto-check-g4	2026-12-14		
+0x347e60	0x306600	CSndInstance::Tick: caller CSndInstance::PostTick agrees; 9 of 9 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348040	0x306790	CSndInstance::PostTick: callers CMission::ReOpen_Unload2, CSnd::PostTick, CSndInstance::StopAllSounds +1 agree (others moved or inlined); 6 of 10 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348190	0x3068e0	CSndInstance::Remove: callers CSealCtrlAi::OnDeath, CSealCtrlAi::OnSetHealth, CSnd::PlaySound3D +2 agree; 1 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348400	0x306b40	CSndInstance::SetVol: caller zAnimSoundTick agrees; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3484c0	0x306cc0	CSndInstance::Stop: callers zAnimSoundTick, CZAnim::StopSounds, StopHeartbeat +15 agree; 1 of 1 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348530	0x306e00	CSndInstance::ReleaseSoundInstance: callers zAnimSoundTick, CZAnim::StopSounds, StopHeartbeat +22 agree; 3 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348680	0x307070	CSndInstance::AcquireSoundInstance: callers CSnd::PlaySound3D, CSnd::PlaySoundVolPanPitch, Headset::DisconnectedTick agree; 1 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3489e0	0x307140	CSndInstance::CleanupInstances: caller CMission::Close agrees; 0 of 3 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348a30	0x3071b0	CSndInstanceVec::~CSndInstanceVec: caller __sinit_zsnd_csndinstance.cpp agrees; 1 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348ab0	0x307220	list<P12CSndInstance,Q23std26allocator<P12CSndInstance>>::~list: caller __sinit_zsnd_csndinstance.cpp agrees; 2 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348b30	0x3072b0	CSndGroup::~CSndGroup: same vtable slot; 2 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x348c90	0x3073c0	CSndGroup::NormalizeWeights: callers CSndGroup::LoadCSndGroup, CSndGroup::PlaySoundVolPanPitch, CSndGroup::PlaySound3D +2 agree	apache-proto-check-g4	2026-12-14		
+0x348e40	0x307570	CSndGroup::LoadCSndGroup: caller CSndGroup::LoadSoundGroups agrees; 7 of 10 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349060	0x307800	CSndGroup::LoadSoundGroups: caller CSnd::SetupSoundGroups agrees; 6 of 8 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349190	0x307950	vector<f,Q23std12allocator<f>>::~vector: callers __arraydtor$1011, __sinit_zsnd_jukebox.cpp agree (others moved or inlined); 2 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349200	0x3079e0	CSndGroup::PlaySoundVolPanPitch: same vtable slot; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349370	0x307b60	CSndGroup::PlaySound3D: same vtable slot; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x3494e0	0x307ce0	CSndGroup::PlaySoundVol: same vtable slot; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349630	0x307e40	CSndGroup::PlaySound: same vtable slot; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349800	0x308010	CSndJukebox::NormalizeWeights: caller CSndJukebox::PlayRandom agrees	apache-proto-check-g4	2026-12-14		
+0x349a20	0x3081f0	CSndJukebox::PlayRandom: caller CSndJukebox::Play agrees; 4 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x349bd0	0x308360	CSndJukebox::IsInFight: the same caller and both call places in TickInFirefight; now graded (count to level 0-3, byte gp-0x6118, changed flag gp-0x6114)	apache-proto-check-g4	2026-12-14		
+0x349f30	0x308640	CSndJukebox::ProcessQueue: caller CSndJukebox::Tick agrees; 12 of 12 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34a260	0x308920	CSndJukebox::LoadMusicLists: caller CSndJukebox::LoadPlaylists agrees; 5 of 5 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34a440	0x308b20	CSndJukebox::LoadPlaylists: caller CSnd::SetupJukebox agrees; 8 of 12 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34a550	0x308be0	CSndJukebox::Cleanup: callers CMission::Close, CSndJukebox::LoadPlaylists agree; 1 of 5 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34a690	new	vector swap, outlined; caller CSndJukebox::Cleanup	apache-proto-check-g4	2026-12-14		
+0x34a6d0	new	vector clear, outlined; caller CSndJukebox::Cleanup	apache-proto-check-g4	2026-12-14		
+0x34a6e0	0x308db0	vector<float> constructor: __construct_array for the jukebox array 0x5c6f60 (S1 0x527080); 4 elements, was 2	apache-proto-check-g4	2026-12-14		
+0x34a700	0x308d00	vector<P12CSndSequence,Q23std26allocator<P12CSndSequence>>::~vector: callers __arraydtor$1009, __sinit_zsnd_jukebox.cpp agree (others moved or inlined); 2 of 4 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34a770	new	vector swap, outlined; caller CSndJukebox::Cleanup	apache-proto-check-g4	2026-12-14		
+0x34a7b0	new	vector clear, outlined; caller CSndJukebox::Cleanup	apache-proto-check-g4	2026-12-14		
+0x34a7c0	0x308e10	vector<CSndSequence*> constructor: __construct_array for the jukebox array 0x5c6f20 (S1 0x527050)	apache-proto-check-g4	2026-12-14		
+0x34ab60	0x309160	CSndSequence::Tick: caller CSndJukebox::Tick agrees; 2 of 2 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34ac40	0x309230	CSndSequence::CreateSequence: caller CSndJukebox::LoadMusicLists agrees; 8 of 9 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34ae70	0x309470	CSndSequence::CSndSequence: caller CSndJukebox::LoadMusicLists agrees	apache-proto-check-g4	2026-12-14		
+0x34aea0	0x3094d0	__vector_imp<17CSndSequenceEntry,Q23std30allocator<17CSndSequenceEn...: caller CSndSequence::CreateSequence agrees; 6 of 6 paired calls common	apache-proto-check-g4	2026-12-14		
+0x34b3e0	0x309a10	vector_deleter<CSndSequenceEntry>::clear: callers insert 0x34aea0 and the destructor 0x34b370 on both sides (S2 row unowned, outside the list)	apache-proto-check-g4	2026-12-14		
+0x356220	new	the vector<1> reset of a packet buffer, the same body as 0x27feb0 (callers WipePktBuf, CCinematicState::UnInit); the tool paired it with ~vector_imp<1>	apache-proto-check-g3	2026-12-14		
+0x3575b0	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
+0x357600	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
+0x357650	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
+0x3576a0	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
+0x3577d0	0x3142f0	C2DWidePolyline::SetSegments (0.226): 1 of 1 S1 callers paired; 10 of 10 callees paired	apache-proto-check-g3	2026-12-14		
+0x357e40	0x314110	C2DBitmapPoly::GetAssetLibs (0.281): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x357f30	new	iterator helpers of the asset-library vector used by GetAssetLibs	apache-proto-check-g3	2026-12-14		
+0x357f50	new	iterator helpers of the asset-library vector used by GetAssetLibs	apache-proto-check-g3	2026-12-14		
+0x357fa0	new	iterator helpers of the asset-library vector used by GetAssetLibs	apache-proto-check-g3	2026-12-14		
+0x357fc0	new	iterator helpers of the asset-library vector used by GetAssetLibs	apache-proto-check-g3	2026-12-14		
+0x357fd0	0x3149e0	C2DBitmapPoly::Rotate_Zaxis (0.350): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x358270	0x314c80	C2DBitmapPoly::Rotate_Zaxis (0.435): 1 of 1 S1 callers paired; 2 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x358560	0x314f70	C2DBitmapPoly::FlipImage_XYaxis: same size (132), same caller BitmapReticule::UpdateAccuracy (S2 0x4d56a0), same order	apache-proto-check-g3	2026-12-14		
+0x3585f0	0x315000	C2DBitmapPoly::FlipImage_Yaxis: same size (196), same caller, same order	apache-proto-check-g3	2026-12-14		
+0x3586c0	0x3150d0	C2DBitmapPoly::FlipImage_Xaxis: same size (196), same caller, same order	apache-proto-check-g3	2026-12-14		
+0x358810	new	sets a per-vertex float on both polygons of a C2DBitmapPoly through 0x3613a0	apache-proto-check-g3	2026-12-14		
+0x358b00	0x3153f0	C2DBitmapPoly::SetCenterPos (0.535): 2 of 2 S1 callers paired; 2 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x358bb0	new	sets the position of both polygons of a C2DBitmapPoly	apache-proto-check-g3	2026-12-14		
+0x358ee0	0x315640	C2DBitmapPoly constructor (0.298): 9 of 10 S1 callers paired; 5 of 6 callees paired	apache-proto-check-g3	2026-12-14		
+0x359040	new	font map internals (insert and find)	apache-proto-check-g3	2026-12-14		
+0x3591f0	new	font map internals (insert and find)	apache-proto-check-g3	2026-12-14		
+0x359460	0x3158f0	C2DFont::Load (0.050): 5 of 7 S1 callers paired; 12 of 18 callees paired	apache-proto-check-g3	2026-12-14		
+0x359960	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359980	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359990	new	font setter (new font map); the tool paired it with data() at 0.5	apache-proto-check-g3	2026-12-14		
+0x3599a0	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359a50	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359a60	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359a80	new	stores the halfword -1 (font map helper); the tool paired it with a compressed_pair constructor at 0.571	apache-proto-check-g3	2026-12-14		
+0x359a90	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359ab0	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359ad0	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359af0	new	deleting destructor of the font's tree (the new map); the tool paired it with C2DFont::GetAssetLibs	apache-proto-check-g3	2026-12-14		
+0x359b70	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359bc0	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359e70	new	font cleanup: the inline C2DFont destructor work put out of line; the tool paired it at 0.214	apache-proto-check-g3	2026-12-14		
 0x35d730	new	end() of a vector of 20-byte elements in new code (0x35d300..0x35d790); not zParticle's end<SequenceEntry<CPnt4D>> (whose only caller, Branch, inlines it)	apache-proto-check-g1	2026-12-14		
+0x35fc30	0x316b90	C2DLine::GetAssetLibs (0.281): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x35fd00	0x316c90	clip3DLine (0.672): 1 of 1 S1 callers paired; 5 of 5 callees paired	apache-proto-check-g3	2026-12-14		
+0x35fe00	0x316d70	clip3DLine (0.530): 1 of 1 S1 callers paired; 8 of 10 callees paired	apache-proto-check-g3	2026-12-14		
+0x360020	0x316fb0	Draw2DLine (0.301): 1 of 1 S1 callers paired; 6 of 6 callees paired	apache-proto-check-g3	2026-12-14		
+0x360370	0x317220	Draw3DLine (0.444): 1 of 1 S1 callers paired; 6 of 6 callees paired	apache-proto-check-g3	2026-12-14		
+0x3605c0	0x317450	C2DLine::SetClipInfo (0.054): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x360650	0x3174f0	C2DLine::FillClipInfo (0.054): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x3606e0	0x317590	C2DLine::MakePacket (0.170): 1 of 1 S1 callers paired; 3 of 3 callees paired	apache-proto-check-g3	2026-12-14		
+0x360880	0x3177f0	C2DLine::SetPos (0.620): 2 of 2 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x360a00	0x317940	C2DLine::SetTrans (0.245): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x360ac0	new	C2DLine overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x360b10	new	C2DLine overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x360b60	new	C2DLine overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x360bb0	new	C2DLine overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x360c10	0x317990	C2DLine constructor (0.114): 3 of 3 S1 callers paired; 1 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x360d40	0x317da0	C2DTriFan::GetAssetLibs (0.281): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x360e10	0x317ea0	C2DTriFan::Draw (0.667): same vtable slot; 1 of 1 callees paired	apache-proto-check-g3	2026-12-14		
+0x360f70	0x317fc0	C2DTriFan constructor (0.180): 3 of 3 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x360fc0	0x3180f0	C2DPoly::MakePacket (0.203): 1 of 1 S1 callers paired; 5 of 5 callees paired	apache-proto-check-g3	2026-12-14		
+0x3612d0	0x318400	C2DPoly::SetPos (0.231): 3 of 3 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x361340	0x3184d0	C2DPoly::Load (0.300): 2 of 2 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x3613a0	new	C2DPoly per-vertex float setter	apache-proto-check-g3	2026-12-14		
+0x361430	0x318590	C2DPoly::SetTrans (0.250): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x361540	new	C2DPoly overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x361590	new	C2DPoly overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x3615e0	new	C2DPoly overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x361630	new	C2DPoly overrides of the four new virtuals	apache-proto-check-g3	2026-12-14		
+0x361690	0x318630	C2DPoly constructor (0.049): 3 of 3 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x361810	0x318930	C2DPoly::GetAssetLibs (0.281): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x3618e0	new	C2DPoly copy constructor (the list<C2D*> copy inlined), called by reserve 0x361aa0; the tool paired it with reserve at 0.061	apache-proto-check-g3	2026-12-14		
+0x361aa0	0x318a60	reserve of vector_imp<C2DPoly>: S1's caller (the C2DTriFan constructor), S1's new/fprintf/abort calls; 0.368 (operations 0.644). The tool gave the name to 0x3618e0	apache-proto-check-g3	2026-12-14		
+0x361e10	new	increments a text-table counter	apache-proto-check-g3	2026-12-14		
+0x361e20	new	text lookups in the table at 0x5c7840 (callers pop-up dialogs, HUD, lobby, sound, wrapped text)	apache-proto-check-g3	2026-12-14		
+0x361e40	new	text lookups in the table at 0x5c7840 (callers pop-up dialogs, HUD, lobby, sound, wrapped text)	apache-proto-check-g3	2026-12-14		
+0x361e60	new	text lookups in the table at 0x5c7840 (callers pop-up dialogs, HUD, lobby, sound, wrapped text)	apache-proto-check-g3	2026-12-14		
+0x361ec0	new	returns the text table's address	apache-proto-check-g3	2026-12-14		
+0x361ed0	new	the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0	apache-proto-check-g3	2026-12-14		
+0x362630	new	the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0	apache-proto-check-g3	2026-12-14		
+0x362870	new	the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0	apache-proto-check-g3	2026-12-14		
+0x362ab0	new	the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0	apache-proto-check-g3	2026-12-14		
+0x362c40	0x318f30	C2DString::SetFont (0.632): 18 of 21 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x362c90	0x318f80	C2DString::UpdatePos (0.230): 12 of 16 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x362ee0	new	removes the last character (guess: C2DString::DeleteCharacter)	apache-proto-check-g3	2026-12-14		
+0x362f20	0x319110	C2DString::AddCharacter (0.256): 4 of 4 S1 callers paired; 1 of 1 callees paired	apache-proto-check-g3	2026-12-14		
+0x363150	0x319280	C2DString::Load (0.418): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x363200	0x319340	C2DString::Load (0.408): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x3632c0	new	sets two floats at +0x8c/+0x90 from two integers	apache-proto-check-g3	2026-12-14		
+0x3632e0	0x319420	C2DString::Load (0.375): same vtable slot; 3 of 4 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x363310	0x319440	C2DString::SetString (0.300): same vtable slot; 7 of 7 S1 callers paired; 5 of 6 callees paired	apache-proto-check-g3	2026-12-14		
+0x363580	new	sets the string from a text-table ID (guess: C2DString::SetStringID); the tool paired it with Format at 0.147	apache-proto-check-g3	2026-12-14		
+0x3636d0	0x319750	C2DString::MakePacket, reworked: both C2DString::Draw functions call it at S1's place (between IsOn and C2D::Draw); it builds the GIF tag and calls slot 0x18 of the CTextureRelocMgr as S1 does, and its glyph loop now calls the new builder 0x361ed0 (0.170, operations 0.272)	apache-proto-check-g3	2026-12-14		
+0x363930	0x319550	C2DString::Format (the tool paired it with GetString 0x203750 at 0.020): the same strlen/realloc/strcpy body, 0.632 (operations 0.902) against Format	apache-proto-check-g3	2026-12-14		
+0x363ac0	0x3196d0	C2DString::Draw (0.342): same vtable slot; 2 of 2 S1 callers paired; 2 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x363b70	0x319c50	C2DString::Draw (0.209): 9 of 9 S1 callers paired; 2 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x363d20	new	the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0	apache-proto-check-g3	2026-12-14		
+0x363f50	new	static float setters (two globals)	apache-proto-check-g3	2026-12-14		
+0x363f60	new	static float setters (two globals)	apache-proto-check-g3	2026-12-14		
+0x363f70	0x319ed0	C2DString constructor (0.144): 23 of 23 S1 callers paired; 2 of 3 callees paired	apache-proto-check-g3	2026-12-14		
+0x364070	new	copies a text-table entry into a buffer with a length limit (callers network configuration and UI)	apache-proto-check-g3	2026-12-14		
+0x364420	0x31a0f0	C2DBitmap::TickFade (0.500): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x364500	0x31a1d0	C2DBitmap::MakePacket (0.342): 2 of 2 S1 callers paired; 8 of 8 callees paired	apache-proto-check-g3	2026-12-14		
+0x364800	0x31a5e0	C2DBitmap::Load (0.597): 38 of 49 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x364990	0x31a780	C2DBitmap::SetTrans (0.267): same vtable slot; 2 of 5 S1 callers paired	apache-proto-check-g3	2026-12-14		
 0x364a20	0x237860	CMatrix::GetTranslate: the only copy of these bytes on each side; SOCOM 2 copy emitted elsewhere (caller new 0x4fd700)	apache-proto-check-g1	2026-12-14		
+0x364a30	new	C2DBitmap colour setter from a three-float vector (guess: SetColor(const CPnt3D&)); the same stores as SetColor(float, float, float)	apache-proto-check-g3	2026-12-14		
+0x364c30	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
+0x364c80	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
+0x364cd0	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
+0x364d20	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
+0x364d80	0x31a960	C2DBitmap constructor (0.113): 23 of 25 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x364e90	new	turns the +0x14 flag bits into draw flags (0x10, 0x40, 0x80, 0x8); called by the C2DLine, C2DPoly and C2DBitmap constructors	apache-proto-check-g3	2026-12-14		
+0x364f20	0x317c00	C2D::Enable (0.500): same vtable slot	apache-proto-check-g3	2026-12-14		
+0x364f40	0x317c20	C2D::IsOn (0.600): 24 of 24 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x364f60	0x317c40	C2D::On (0.429): same vtable slot; 3 of 4 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x364f80	0x317c60	C2D::Off (0.500): same vtable slot; 3 of 3 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x364fa0	0x317c80	C2D::Draw (0.441): same vtable slot; 9 of 9 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x365060	0x31ac00	C2D::Init (0.078): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x365170	0x317d20	C2D destructor (0.537): same vtable slot; 48 of 48 S1 callers paired; 1 of 2 callees paired	apache-proto-check-g3	2026-12-14		
+0x36c8d0	new	virtual function of other classes (in two vtables, 0x50b6c0 and 0x50d560): three-way switch storing 1 at +0x2c; not SetCallbackIndex	apache-proto-check-g4	2026-12-14		
 0x391cf0	new	game method of the network code (this, message-ID pointer, handler, name) that forwards to the NetRegisterApplicationMessage wrapper 0x464798; called by DMERegister and the radio code 0x394f20	apache-proto-check-medius-if	2026-12-14		
 0x3d7778	new	speech-library helper (count of words, then memcpy), caller ControlTriggerLR; not newlib log	apache-proto-check-clib	2026-12-13		
+0x3e1fa0	0x396dc0	CTurret::SetTarget: called by AcquireTarget on both sides; the same calls plus one IsTargetValid	apache-proto-check-g5	2026-12-14		
+0x3e2090	new	AI query: turret target valid and recently seen; caller 0x304b20	apache-proto-check-g5	2026-12-14		
+0x3e2120	new	CAiTarget::Tick plus the line-of-fire trigger part split out of Tick; reached through 0x3e29a0 from PreTick	apache-proto-check-g5	2026-12-14		
+0x3e23b0	0x396e70	CTurret::AcquireTarget: missed pair; the only caller of SetTarget on each side; IsTargetValid, target-age test, SetTarget, UpdateTarget; now called from PostTick	apache-proto-check-g5	2026-12-14		
+0x3e25c0	0x397280	CTurret::Rotate: missed pair; Tick's first call; IsTargetValid, Sub, Normalize; the matrix part moved to 0x3e29f0	apache-proto-check-g5	2026-12-14		
+0x3e29a0	new	PreTick helper calling 0x3e1c40 and 0x3e2120	apache-proto-check-g5	2026-12-14		
+0x3e29f0	new	barrel aim matrix with yaw and pitch limits (_saturate); callers Rotate, 0x3e2c90 and seal AI 0x340250	apache-proto-check-g5	2026-12-14		
+0x3e2c90	new	aims the turret at a point; used by seal AI (manned turrets)	apache-proto-check-g5	2026-12-14		
+0x3e2de0	0x3976a0	CTurret::Fire: only caller Tick; 6 of 6 calls in order	apache-proto-check-g5	2026-12-14		
+0x3e3010	0x397880	CTurret::SampleDynamics: callers PreTick and the constructor; 9 of 9 calls	apache-proto-check-g5	2026-12-14		
+0x3e3180	new	CTurret's override of the new CEntity slot +0x5c	apache-proto-check-g5	2026-12-14		
+0x3e32f0	0x3979e0	CTurret::ComputeNextPosition: equal bytes, confirmed by CTurret's vtable slot +0x28	apache-proto-check-g5	2026-12-14		
+0x3e3300	0x397a00	CTurret::GetPosW: sampled; callers agree	apache-proto-check-g5	2026-12-14		
+0x3e3320	0x3979f0	CTurret::PostTick: missed pair; vtable slot +0x20; empty in SOCOM 1, now runs AcquireTarget	apache-proto-check-g5	2026-12-14		
+0x3e33a0	0x397a20	CTurret::Tick: missed pair; vtable slot +0x18; first call Rotate, last Fire	apache-proto-check-g5	2026-12-14		
+0x3e3560	0x397e60	CTurret::PreTick: missed pair; vtable slot +0x14; calls SampleDynamics and 0x3e29a0	apache-proto-check-g5	2026-12-14		
+0x3e36e0	new	CTurret's override at slot +0x48; calls GetLocation (an AI map location update, guess)	apache-proto-check-g5	2026-12-14		
+0x3e3730	0x398130	CTurret::ScanForTurretDefinitionHookups: PrefixMatch, new, constructor, CreateEntity; caller LoadTurrets	apache-proto-check-g5	2026-12-14		
+0x3e38e0	new	CTurret's override at slot +0x4c (a mission-start hook, guess)	apache-proto-check-g5	2026-12-14		
+0x3e3900	0x398250	CTurret::Init(zdb::CNode*, const CTurretDef&): missed pair; at Init's call place in the constructor; SetTeamMask, JoinTeam, GetWeapon, GetAmmo (now by enum), "scope"/"thermal_scope"	apache-proto-check-g5	2026-12-14		
+0x3e3ce0	new	scope / thermal-scope view; used by seal-body code and IncrZoomState	apache-proto-check-g5	2026-12-14		
+0x3e3df0	new	scope view helper, same family as 0x3e3ce0	apache-proto-check-g5	2026-12-14		
+0x3e3e60	new	scope view helper, same family as 0x3e3ce0	apache-proto-check-g5	2026-12-14		
+0x3e3ee0	new	second create-turret-by-name path; caller 0x23e940	apache-proto-check-g5	2026-12-14		
+0x3e3fe0	0x396d60	CTurret::~CTurret: missed pair; vtable slot +8; also takes the turret off the list 0x5df8c0 and empties it with the last turret	apache-proto-check-g5	2026-12-14		
+0x3e40a0	new	helper of the temporary turret vector in ~CTurret	apache-proto-check-g5	2026-12-14		
+0x3e4110	new	swap of the temporary turret vector in ~CTurret	apache-proto-check-g5	2026-12-14		
+0x3e4150	new	clear of the temporary turret vector in ~CTurret	apache-proto-check-g5	2026-12-14		
+0x3e4160	new	constructor of the temporary turret-list vector in ~CTurret; the tool's exact pair with 0x398af0 is wrong	apache-proto-check-g5	2026-12-14		
+0x3e4180	0x398670	CTurret::CTurret: stores vtable 0x555620 (RTTI "CTurret"); CEntity constructor, rand, Rfloat, CAiTarget constructor, unit matrices, Init 0x3e3900 in order	apache-proto-check-g5	2026-12-14		
+0x3e4630	0x398a80	CTurret::LoadTurrets: missed pair; calls Scan twice; caller LoadVehicles	apache-proto-check-g5	2026-12-14		
+0x3e46d0	new	refills turret ammunition over the list (GetAmmoCapacity, GetNumMags); caller CMPExitState::Tick	apache-proto-check-g5	2026-12-14		
+0x3e4790	new	24-byte wrapper passing the def vector 0x5df8a0 to 0x3e47b0; caller CMission::Init	apache-proto-check-g5	2026-12-14		
+0x3e47b0	0x398b10	CTurret::Init(const char*, const char*): missed pair; zrdr_read, "TURRET", resize, Parse, zrdr_free; reached through the new wrapper 0x3e4790	apache-proto-check-g5	2026-12-14		
+0x3e4940	0x398cb0	CTurretDefVector::PrefixMatch: called by Scan; its twin 0x3e7ba0 serves CVehicle	apache-proto-check-g5	2026-12-14		
+0x3e4a20	0x398d80	CTurretDef::Parse: the same tag strings plus MANUAL, AUTOSCAN, MOUNTABLE_RANGE/ANGLE, THERMAL; caller 0x3e47b0	apache-proto-check-g5	2026-12-14		
+0x3e52d0	0x3994f0	CTurretDef::CTurretDef: caller resize; the same AI defaults	apache-proto-check-g5	2026-12-14		
+0x3e5580	0x399710	__vector_imp<CTurretDef>::resize: missed pair; constructor, insert, erase in order	apache-proto-check-g5	2026-12-14		
+0x3e5630	new	find in the turret pointer vector; caller 0x3e1400	apache-proto-check-g5	2026-12-14		
+0x3e56a0	0x3997d0	__vector_imp<CTurretDef>::erase: missed pair; at resize's call place	apache-proto-check-g5	2026-12-14		
+0x3e5770	new	copy over CTurretDef ranges (operator= inlined)	apache-proto-check-g5	2026-12-14		
+0x3e59d0	new	copy of six floats	apache-proto-check-g5	2026-12-14		
+0x3e5a10	0x399b00	__vector_imp<CTurretDef>::insert: caller resize; "Memory allocation failure"; copy constructor at six places; CTurretDef is now 412 bytes	apache-proto-check-g5	2026-12-14		
+0x3e5e80	new	fill_n over CTurretDef (operator= inlined)	apache-proto-check-g5	2026-12-14		
+0x3e60d0	new	copy_backward over CTurretDef (operator= inlined)	apache-proto-check-g5	2026-12-14		
+0x3e6330	0x399ff0	CTurretDef copy constructor: sampled; at insert's places	apache-proto-check-g5	2026-12-14		
+0x3e65b0	new	destructor of the new turret list 0x5df8c0 (registered by the static initialiser); the tool's pair with ~CTurretDefVector is wrong	apache-proto-check-g5	2026-12-14		
+0x3e6630	0x39a2c0	CTurretDefVector::~CTurretDefVector: missed pair; the veh_turret static initialiser registers the def vector 0x5df8a0 with it (the tool has 0x3e6630 as st_load's ~CE3MissionPlayers)	apache-proto-check-g5	2026-12-14		
+0x3e6f50	new	CVehicle's Tick slot	apache-proto-check-g5	2026-12-14		
+0x3e6fc0	new	CVehicle's PreTick slot	apache-proto-check-g5	2026-12-14		
+0x3e7060	new	creates a CVehicle by name; caller 0x3e77b0	apache-proto-check-g5	2026-12-14		
+0x3e7200	new	scans for vehicle definitions (the CVehicle counterpart of ScanForTurretDefinitionHookups)	apache-proto-check-g5	2026-12-14		
+0x3e7390	new	CVehicle's Init (guess; "healthy"), called by the CVehicle constructor 0x3e76d0 (vtable 0x555690, RTTI "CVehicle"); the tool's pair with CTurret::Init is wrong	apache-proto-check-g5	2026-12-14		
+0x3ed440	0x316290	C2DFont constructor (0.308): 5 of 7 S1 callers paired	apache-proto-check-g3	2026-12-14		
+0x3f1b60	new	C2DButton float setter (+0x5c), called by SetNormal, SetPressed, Tick and SetActive with a float of the button; the tool paired it with C2DString::Update at 0.5	apache-proto-check-g3	2026-12-14		
 0x40a760	0x1ede40	CPnt3D copy constructor: the only identical copy; it sits among S2's UI code; the camera callers inline it	apache-proto-check-g2	2026-12-14		
 0x40da00	new	game code (not MSL): $gp globals, virtual call, SetFaderOpacity(0.5); paired only by position of its one call	apache-proto-check-clib	2026-12-13		
 0x41d288	0x3c9b58	caller IsT10K; sceOpen, sceRead, sceClose of rom0:ROMVER; the error prints are gone	apache-proto-check-sce	2026-12-13		
@@ -741,8 +1393,17 @@ release	prototype	basis	checker	date	owner	flags
 0x49bc60	new	new request (40 bytes); labels "GetLadderInfo", "GetLadderLeaders" (guess MediusLadderList_ExtraInfo)	apache-proto-check-medius-if	2026-12-14		
 0x49bcf0	new	new request (36 bytes) for the player's ladder position; labels "GetLadderPosition", "GetLadderRanking" (guess MediusLadderPosition_ExtraInfo); was paired with MediusLadderPosition	apache-proto-check-medius-if	2026-12-14		
 0x49bd80	new	new request (88 bytes); labels "MediusUpdateClanRanking", "MediusUpdateLadderRanking" (guess MediusUpdateLadderStatsWide)	apache-proto-check-medius-if	2026-12-14		
+0x4c0910	new	reads hud.rdr in data/common (TacMap Polygons/Lines, EventPopups, PopupDefinitions, HelpWindowsEnabled); caller CMission::Init right after hudInit; the tool's pair with CTurret::Init is wrong	apache-proto-check-g5	2026-12-14		
+0x4d10f0	new	TacMap element parser ("Type", "Color", "Opacity", "Width"); caller 0x4c0910; the tool's pair with resize<CTurretDef> is wrong	apache-proto-check-g5	2026-12-14		
+0x54a620	0x481ca0	__sinit_body.cpp: registers the callback list global (S2 0x5634c0, S1 0x4b4450) with its destructor 0x208180 / 0x1e0c10 (S2 row unowned)	apache-proto-check-g4	2026-12-14		
 0x54b8e0	0x482c40	__sinit_zparticle.cpp: between the grid and zparticle_buf initialisers on both sides; sets up the dyn-tex list global that FlushDynTexList and Close use	apache-proto-check-g1	2026-12-14		
+0x54bb70	0x482ee0	__sinit_zrdr_parse.cpp: missed pair; registers the symbol list 0x5bc2c0 (used by zrdr_read and 0x274ce0) with 0x278170; SOCOM 1's registered the file stack and the symbol list	apache-proto-check-g5	2026-12-14		
+0x54bbb0	new	static initialiser of a following unit holding only the <iostream> Init objects (31 such initialisers in SOCOM 2); the tool's pair with __sinit_zrdr_parse.cpp is wrong	apache-proto-check-g5	2026-12-14		
+0x54bc10	0x482fb0	__sinit_zrndr_pipe.cpp: registers nInit, wInit and the CPipe destructor as S1 does; CPipe is now built by the new constructor 0x280770	apache-proto-check-g3	2026-12-14		
 0x54bd80	0x483150	__sinit_char_type.cpp: the same objects and destructors registered in order	apache-proto-check-g2	2026-12-14		
+0x54e2b0	0x4853a0	__sinit_zsnd_csnd.cpp: the CSnd* vector 0x5c6b10 (S1 0x526d50) is registered with its destructor on both sides; the map and the void* bank vector gave way to four int vectors and the bank-record vector	apache-proto-check-g4	2026-12-14		
+0x54e4c0	0x485500	__sinit_zsnd_csndinstance.cpp: the same registered objects in order; 4 of 5 calls	apache-proto-check-g4	2026-12-14		
+0x54f170	0x4864c0	__sinit_veh_turret.cpp: registers the def vector (0x5df8a0, was 0x5731a8) as before, plus a CSTable 0x5df870 (destructor 0x368160) and the turret list 0x5df8c0	apache-proto-check-g5	2026-12-14		
 removed	0x14be00	inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly	apache-proto-check-clib	2026-12-13		
 removed	0x14be70	inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly	apache-proto-check-clib	2026-12-13		
 removed	0x14d4f0	only caller is the removed vector_deleter destructor 0x14be00	apache-proto-check-clib	2026-12-13		
@@ -805,15 +1466,94 @@ removed	0x1706e0	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or
 removed	0x170748	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
 removed	0x1707b0	split from 0x452768: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
 removed	0x170818	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x1a2da0	CVehicleRdrEntry::GetStart: DoRespawn now calls 0x1d10e0 and 0x1d10a0, with no index or out arguments	apache-proto-check-g5	2026-12-14		
+removed	0x1a3910	compressed_pair constructor: inlined into 0x1d1ba0	apache-proto-check-g5	2026-12-14		
+removed	0x1a41a0	CVehicleRdrEntry::operator=: inlined into erase and insert	apache-proto-check-g5	2026-12-14		
+removed	0x1a51b0	compressed_pair<allocator<CVehicleRdrEntry>,...>::first: inlined	apache-proto-check-g5	2026-12-14		
+removed	0x1a51c0	compressed_pair swap: inlined into insert	apache-proto-check-g5	2026-12-14		
+removed	0x1a51e0	AI_PARAMS copy constructor: inlined into 0x1d2e60	apache-proto-check-g5	2026-12-14		
+removed	0x1a5260	AI_PARAMS::AI_PARAMS(): inlined into 0x1d1330 (+0x11c) and the CTurretDef constructor	apache-proto-check-g5	2026-12-14		
+removed	0x1e0900	CZBodyAnim::NullNode: its vtable slot is gone (S2 CZBodyAnim vtable 0x5539c0 has three slots)	apache-proto-check-g4	2026-12-14		
+removed	0x1e1910	vector_pod<Ui>::size: inlined everywhere; no S2 copy of its bytes has its callers	apache-proto-check-g4	2026-12-14		
+removed	0x1e2be0	CZBodyAnim::SetTimeScale: its vtable slot is gone; the scaling now lives on ACTIVE_ANIM (0x20a040)	apache-proto-check-g4	2026-12-14		
+removed	0x1e2c10	CZBodyAnim::SetTS: inlined (AnimsScaleTS no longer calls it)	apache-proto-check-g4	2026-12-14		
+removed	0x1e2c90	CZBodyAnim::Reset: inlined (MixAnims no longer calls it)	apache-proto-check-g4	2026-12-14		
+removed	0x1e2cd0	CZBodyAnim::SetMultiplier: its callers Update and CopyValues are gone	apache-proto-check-g4	2026-12-14		
+removed	0x1e2e00	CZBodyAnim::CopyValues: its caller AnimSetup is gone	apache-proto-check-g4	2026-12-14		
+removed	0x1e2f00	CZBodyAnim::Update: Setup 0x207800 no longer calls it	apache-proto-check-g4	2026-12-14		
+removed	0x1e3b70	CBody::PopBlendTo: inlined (CZSealBody::PushBlend calls PopBlend itself)	apache-proto-check-g4	2026-12-14		
+removed	0x1e3be0	CBody::GetAnimById: no S2 function has its body; S2 callers look animations up through new code (0x318c30)	apache-proto-check-g4	2026-12-14		
+removed	0x1e3f90	CBody::SetBlendPool: folded into the CBody constructor, which builds both pools and the stack	apache-proto-check-g4	2026-12-14		
+removed	0x1e4040	CBody::AddAnim: its caller AnimSetup is gone	apache-proto-check-g4	2026-12-14		
+removed	0x1e45e0	CBody::FindBodyPart: inlined into CZSealBody::Action	apache-proto-check-g4	2026-12-14		
+removed	0x1e4d20	~CZBodyPart: inlined (~CZSealBody calls the reset 0x20b9f0 and frees); the tool's 0x20b940 is a member destructor	apache-proto-check-g4	2026-12-14		
+removed	0x1e4d70	CZBodyPart constructor: inlined into NewBodyPart and 0x20b4c0 (member constructors, reset 0x20b9f0, node store)	apache-proto-check-g4	2026-12-14		
 removed	0x1e6830	zdb::CCamera::SetNearClip: inlined into its two callers (S2 0x1e27c0, 0x1e2bc0)	apache-proto-check-g2	2026-12-14		
 removed	0x1e6870	zdb::CCamera::SetFarClip: inlined into its four callers (S2 0x1e27c0, 0x1e2bc0, 0x4afe40, 0x4b5580)	apache-proto-check-g2	2026-12-14		
 removed	0x1e9be0	zdb::CCamera::GetFogVisibility: its only caller CSealCtrl::ComputeVisibility is gone too; no S2 body like it	apache-proto-check-g2	2026-12-14		
 removed	0x1ecc70	operator[] of vector_imp<CCameraParams>: accessor inlined in FTSTick	apache-proto-check-g2	2026-12-14		
 removed	0x1ecfe0	data of vector_deleter<CCameraParams>: accessor inlined in AttachTo	apache-proto-check-g2	2026-12-14		
+removed	0x201f90	C2DMessage_Q::SetColor: its only caller CHUD::Tick no longer calls it	apache-proto-check-g3	2026-12-14		
+removed	0x202c50	C2DMessage_Q::Add_Message wrappers: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x202c70	C2DMessage_Q::Add_Message wrappers: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x202ca0	C2DMessage_Q::Add_Message wrappers: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x202ce0	C2DMessage_Q::Add_Message wrappers: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x203080	list iterator operator: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x203750	C2DString::GetString: in no S2 vtable and called by no S2 function; inlined	apache-proto-check-g3	2026-12-14		
 removed	0x214c10	CGrid::NodeGetAltitude: merged into NodeGetIntersect 0x245e30 (GetAltitude calls it at the same three places)	apache-proto-check-g1	2026-12-14		
 removed	0x23bcb0	vector_imp<SequenceEntry<CPnt4D>>::end: its only caller Branch inlines it; the exact pair with 0x35d730 (equal bytes, other code) is dropped	apache-proto-check-g1	2026-12-14		
 removed	0x23bce0	vector_deleter<SequenceEntry<CPnt4D>> ctor: inlined into the new copy constructor 0x26dbe0 (the unsure pair with 0x26db90 is wrong: that is the float vector's copy constructor)	apache-proto-check-g1	2026-12-14		
 removed	0x23bd40	vector_deleter<SequenceEntry<CTexHandle*>> ctor: inlined into the new copy constructor 0x26dc40	apache-proto-check-g1	2026-12-14		
+removed	0x241880	zrdr_flat_nexttag: its only caller, CZAnimMain::AnimLoadAnimList, is gone	apache-proto-check-g5	2026-12-14		
+removed	0x241c40	_zrdr::_zrdr(_zrdr*, CSTable*): inlined; its callers (CUIVariable::Set and others) now call new and Clone themselves	apache-proto-check-g5	2026-12-14		
+removed	0x241e80	_zrdr::_zrdr(): arrays are now allocated with calloc through 0x278f20 / 0x27a950, with no constructor	apache-proto-check-g5	2026-12-14		
+removed	0x242770	compressed_pair second (CBufferIO list): gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x242780	_preproc_filter: replaced by the whole-text preprocessor 0x274ce0	apache-proto-check-g5	2026-12-14		
+removed	0x242bb0	constructor of a class nested in __list_deleter<CBufferIO>: gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x242bc0	__list_deleter<CBufferIO>::tail: gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x242bd0	_eval_defined: replaced by 0x274ce0 (symbols in the list 0x5bc2c0)	apache-proto-check-g5	2026-12-14		
+removed	0x242d40	compressed_pair second (zrdr_sym list): inlined by the newer library	apache-proto-check-g5	2026-12-14		
+removed	0x242d50	__list_deleter<zrdr_sym>::tail: inlined by the newer library	apache-proto-check-g5	2026-12-14		
+removed	0x242d60	zrdr_sym::~zrdr_sym: inlined into erase 0x278040	apache-proto-check-g5	2026-12-14		
+removed	0x242de0	_get_pptoken: replaced by 0x274ce0 and the directive matcher 0x276410	apache-proto-check-g5	2026-12-14		
+removed	0x242f40	CRdrFile::ValidateFormat: zrdr_read no longer calls such a check; its work was not found	apache-proto-check-g5	2026-12-14		
+removed	0x2431e0	CFileStack::pop: the file stack is gone (0x274ce0 reads includes inline)	apache-proto-check-g5	2026-12-14		
+removed	0x243260	__list_deleter<CBufferIO>::erase: gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x243330	__list_deleter<CBufferIO>::insert: gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x243470	compressed_pair first (CBufferIO list node): gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x243480	compressed_pair second (CBufferIO list node): gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x243490	compressed_pair constructor (CBufferIO list node): gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x2434a0	__list_deleter<CBufferIO> constructor: gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x2434c0	__list_deleter<zrdr_sym> constructor: inlined (zrdr_parse's static initialiser 0x54bb70 only zeroes four words)	apache-proto-check-g5	2026-12-14		
+removed	0x243570	CFileStack::~CFileStack: the file stack is gone; no static initialiser registers it any more	apache-proto-check-g5	2026-12-14		
+removed	0x243610	constructor of a class nested in __list_deleter<CBufferIO>: gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x243620	__list_deleter<CBufferIO>::erase (destructor's): gone with the file stack	apache-proto-check-g5	2026-12-14		
+removed	0x2437e0	_zrdr::Write: the text writer is gone; SOCOM 2's ChatPacketHandler no longer writes a node	apache-proto-check-g5	2026-12-14		
+removed	0x243810	_OutputASCII: gone with Write	apache-proto-check-g5	2026-12-14		
+removed	0x243d90	_NeedQuotes: gone with Write	apache-proto-check-g5	2026-12-14		
+removed	0x243f60	deque<const void*>::back: the name stack is now a deque<unsigned> (push calls its push_back); no back is left	apache-proto-check-g5	2026-12-14		
+removed	0x243fd0	__vector_imp<_zrdr*> constructor: inlined or gone with the newer editor	apache-proto-check-g5	2026-12-14		
+removed	0x244190	see 0x278220 (CRdrEditor::addPNT3D, missed pair)	apache-proto-check-g5	2026-12-14		
+removed	0x244560	cdeque<const void**>::operator[]: inlined into 0x278360	apache-proto-check-g5	2026-12-14		
+removed	0x244980	deque<const void*>::pop_back: the name stack is a deque<unsigned>; pop calls 0x279760 instead	apache-proto-check-g5	2026-12-14		
+removed	0x244ec0	cdeque const_iterator::operator++: inlined by the newer library	apache-proto-check-g5	2026-12-14		
+removed	0x244f00	deque<const void*>::make_iterator: inlined by the newer library	apache-proto-check-g5	2026-12-14		
+removed	0x245030	cdeque const_iterator constructor (second form): inlined by the newer library	apache-proto-check-g5	2026-12-14		
+removed	0x249950	swap of compressed_pair<allocator<1>>: inlined into the three-word swaps	apache-proto-check-g3	2026-12-14		
+removed	0x2499e0	~vector_imp<1>: S2's resets all destroy through 0x27ff10	apache-proto-check-g3	2026-12-14		
+removed	0x249ac0	clear of vector_imp<CTexPalette>: done by 0x27ffe0's stores	apache-proto-check-g3	2026-12-14		
+removed	0x249b50	clear of vector_imp<CTexHandle>: done by 0x27ffe0's stores	apache-proto-check-g3	2026-12-14		
+removed	0x249db0	FIFO_Insert: inlined into RenderWorld (its zSysSprGetPacket/zSysFifoKick pairs)	apache-proto-check-g3	2026-12-14		
+removed	0x249f10	second() of compressed_pair<allocator<_word128>>: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x24a7e0	tag_DelayedNode::operator=: inlined into erase and insert (their sceVu0CopyMatrix calls)	apache-proto-check-g3	2026-12-14		
+removed	0x24acf0	first() of compressed_pair<allocator<tag_DelayedNode>>: inlined into insert	apache-proto-check-g3	2026-12-14		
+removed	0x24ad00	swap of compressed_pair<allocator<tag_DelayedNode>>: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x24ad20	tag_DelayedNode copy constructor: inlined into insert	apache-proto-check-g3	2026-12-14		
+removed	0x24adb0	deque<unsigned>::grow_buf_back and cdeque do_assign: the deque was rebuilt on the newer MSL (push_back 0x242fb0 calls 0x240b50 and 0x240da0)	apache-proto-check-g3	2026-12-14		
+removed	0x24b000	deque<unsigned>::grow_buf_back and cdeque do_assign: the deque was rebuilt on the newer MSL (push_back 0x242fb0 calls 0x240b50 and 0x240da0)	apache-proto-check-g3	2026-12-14		
+removed	0x24b210	vector_deleter constructors: their static-initialiser caller became the CPipe constructor	apache-proto-check-g3	2026-12-14		
+removed	0x24b250	allocator<Ui> constructor: inlined	apache-proto-check-g4	2026-12-14		
+removed	0x24b260	vector_deleter constructors: their static-initialiser caller became the CPipe constructor	apache-proto-check-g3	2026-12-14		
 removed	0x24bd00	GetCharacterSoundType: inlined into the new 0x2825d0 (the same strcasecmp loop, 67 types now 75)	apache-proto-check-g2	2026-12-14		
 removed	0x24d0f0	LOD destructor: inlined into the LOD vector code	apache-proto-check-g2	2026-12-14		
 removed	0x24dbe0	data of vector_deleter<LOD>: accessor inlined in the CCharacterType constructor	apache-proto-check-g2	2026-12-14		
@@ -829,6 +1569,56 @@ removed	0x2503a0	compressed_pair constructor of the list_deleter: inlined in the
 removed	0x2503b0	allocator<const void*> converting constructor: inlined in the static initialisers	apache-proto-check-g2	2026-12-14		
 removed	0x2503c0	alloc of list_deleter<const void*>: accessor inlined in the static initialisers	apache-proto-check-g2	2026-12-14		
 removed	0x2503d0	compressed_pair constructor (allocator): inlined in the static initialisers	apache-proto-check-g2	2026-12-14		
+removed	0x2e4830	CSealUnit::SetConfirmVoiceCommands (zSeal list): inlined, the order-response byte gp-0x726c is stored in place; its exact partner 0x344fc0 is SetSubtitles	apache-proto-check-g4	2026-12-14		
+removed	0x302c90	CSnd::SetReverbSeconds: CMission::PreOpen now calls the reverb list loader 0x3431c0	apache-proto-check-g4	2026-12-14		
+removed	0x302cc0	CSnd::SetReverbDepth: as SetReverbSeconds	apache-proto-check-g4	2026-12-14		
+removed	0x303220	vector<void*> destructor: the void* bank vector 0x526d10 is gone (S2 keeps 24-byte bank records in 0x5c6af0)	apache-proto-check-g4	2026-12-14		
+removed	0x3036a0	CSnd::CalcVol: inlined into PlaySound3D	apache-proto-check-g4	2026-12-14		
+removed	0x304240	map tree constructor: the name map became a CRC-sorted CSnd* vector	apache-proto-check-g4	2026-12-14		
+removed	0x304250	map tree tail: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x304f70	CSnd::LoadSounds(const char*): its work went into the mission loader 0x345b70	apache-proto-check-g4	2026-12-14		
+removed	0x305060	CSnd::CleanupLoading: empty, no longer called	apache-proto-check-g4	2026-12-14		
+removed	0x3055d0	map find_or_insert: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x3057a0	map pair destructor: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x305860	map find: the map is gone (lookup 0x346560)	apache-proto-check-g4	2026-12-14		
+removed	0x305980	map tree clear: the map is gone (the tool's unsure partner 0x3438c0 is the CSnd* vector destructor)	apache-proto-check-g4	2026-12-14		
+removed	0x3059c0	map insert_node_at: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x305b20	map tree destroy: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x305d40	map compressed_pair first: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x305d50	map compressed_pair first: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x305d60	map tree constructor: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x305d80	map destructor: the map is gone (no longer registered by __sinit_zsnd_csnd)	apache-proto-check-g4	2026-12-14		
+removed	0x305e50	map compressed_pair second: the map is gone	apache-proto-check-g4	2026-12-14		
+removed	0x306170	CSndInstance::DebugSoundList: an empty debug walk; PlaySound3D and PlaySoundVolPanPitch no longer call it	apache-proto-check-g4	2026-12-14		
+removed	0x306bf0	CSndInstance::FadeTo: inlined into FadeSounds	apache-proto-check-g4	2026-12-14		
+removed	0x306d10	CSndInstance::InitInstance: inlined into AcquireSoundInstance	apache-proto-check-g4	2026-12-14		
+removed	0x3094c0	compressed_pair constructor: inlined into the CSndSequence constructor	apache-proto-check-g4	2026-12-14		
+removed	0x309980	compressed_pair swap: inlined into insert	apache-proto-check-g4	2026-12-14		
+removed	0x3149d0	C2DWidePolyline CPnt2D constructor: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x316120	data() of the font entry vector	apache-proto-check-g3	2026-12-14		
+removed	0x316130	C2DFont::GetEntry and GetIndex: the entry vector became a map	apache-proto-check-g3	2026-12-14		
+removed	0x316230	C2DFont::GetEntry and GetIndex: the entry vector became a map	apache-proto-check-g3	2026-12-14		
+removed	0x316300	~vector_imp<C2DFontEntry>: the font entry vector is gone	apache-proto-check-g3	2026-12-14		
+removed	0x316360	compressed_pair constructor of the font entry vector, which S2 no longer has	apache-proto-check-g3	2026-12-14		
+removed	0x316370	C2DFont::GetAssetLibs: C2DFont has no vtable in S2	apache-proto-check-g3	2026-12-14		
+removed	0x316420	font entry vector members (insert, swap, operator=, copy constructor, reserve)	apache-proto-check-g3	2026-12-14		
+removed	0x316860	font entry vector members (insert, swap, operator=, copy constructor, reserve)	apache-proto-check-g3	2026-12-14		
+removed	0x316880	font entry vector members (insert, swap, operator=, copy constructor, reserve)	apache-proto-check-g3	2026-12-14		
+removed	0x3168e0	font entry vector members (insert, swap, operator=, copy constructor, reserve)	apache-proto-check-g3	2026-12-14		
+removed	0x316940	font entry vector members (insert, swap, operator=, copy constructor, reserve)	apache-proto-check-g3	2026-12-14		
+removed	0x316ad0	~vector_deleter<C2DFontEntry>	apache-proto-check-g3	2026-12-14		
+removed	0x316b40	clear of vector_deleter<C2DFontEntry>	apache-proto-check-g3	2026-12-14		
+removed	0x3180e0	compressed_pair constructor of the C2DPoly vector: inlined	apache-proto-check-g3	2026-12-14		
+removed	0x318a30	first() of compressed_pair<allocator<C2DPoly>>: inlined into reserve	apache-proto-check-g3	2026-12-14		
+removed	0x318a40	swap of compressed_pair<allocator<C2DPoly>>: inlined into reserve	apache-proto-check-g3	2026-12-14		
+removed	0x319270	C2DString::Update: an empty body. S1 calls it on the button's string member (+32); S2's button functions make no call on that member	apache-proto-check-g3	2026-12-14		
+removed	0x398050	_is_active: no body like it in SOCOM 2; PreTick, its only caller, no longer calls it	apache-proto-check-g5	2026-12-14		
+removed	0x398af0	__vector_deleter<CTurretDef> constructor: inlined into the static initialiser	apache-proto-check-g5	2026-12-14		
+removed	0x3994a0	CTurretDef::~CTurretDef: inlined	apache-proto-check-g5	2026-12-14		
+removed	0x399930	CTurretDef::operator=: inlined into 0x3e5770, 0x3e5e80 and 0x3e60d0	apache-proto-check-g5	2026-12-14		
+removed	0x399fc0	compressed_pair first (CTurretDef vector): inlined	apache-proto-check-g5	2026-12-14		
+removed	0x399fd0	compressed_pair swap (CTurretDef vector): inlined	apache-proto-check-g5	2026-12-14		
+removed	0x39a210	__vector_deleter<CTurretDef> destructor: inlined into 0x3e6630	apache-proto-check-g5	2026-12-14		
 removed	0x423d28	callers zAnimLoadObjectMotionSIScript, load_si_script have no partner	apache-proto-check-clib	2026-12-13		
 removed	0x424818	callers zAnimLoadObjectMotionSIScript, load_si_script have no partner	apache-proto-check-clib	2026-12-13		
 removed	0x428a60	caller load_si_script has no partner	apache-proto-check-clib	2026-12-13		
