@@ -12,7 +12,7 @@ function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
 **The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
-type) until a checker has settled it: flag `below-line`, 3607 rows. Check lists hold them
+type) until a checker has settled it: flag `below-line`, 3466 rows. Check lists hold them
 as uncertain rows.
 
 ## Inputs
@@ -68,26 +68,26 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2150 | 5200 | 521 | 4807 | 1989 | 233836 | 2071096 | 191628 | 1161012 | 635524 |
-| authored (by prototype classification) | 818 | 4071 | 416 | 0 | 1480 | 23664 | 1628708 | 164300 | 0 | 527524 |
-| authored, with new functions placed in authored modules | 818 | 4071 | 416 | 2242 | 1480 | 23664 | 1628708 | 164300 | 566460 | 527524 |
+| all functions | 2148 | 5361 | 475 | 4694 | 1876 | 233432 | 2146800 | 149500 | 1127840 | 604256 |
+| authored (by prototype classification) | 812 | 4171 | 353 | 0 | 1449 | 23472 | 1695292 | 112772 | 0 | 512020 |
+| authored, with new functions placed in authored modules | 812 | 4171 | 353 | 2195 | 1449 | 23472 | 1695292 | 112772 | 549428 | 512020 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
-functions, 203 (13276 bytes) differ only in immediates or offsets (`imm-only`).
-1311 pairs are out of order relative to the order anchors (`moved`).
+functions, 202 (13068 bytes) differ only in immediates or offsets (`imm-only`).
+1375 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 818 | 4071 | 416 | 0 | 1480 | 23664 | 1628708 | 164300 | 0 | 527524 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4807 | 0 | 0 | 0 | 0 | 1161012 | 0 |
-| provider: Medius | 163 | 155 | 49 | 0 | 360 | 14616 | 33800 | 14684 | 0 | 72660 |
+| authored | 812 | 4171 | 353 | 0 | 1449 | 23472 | 1695292 | 112772 | 0 | 512020 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4694 | 0 | 0 | 0 | 0 | 1127840 | 0 |
+| provider: Medius | 167 | 214 | 68 | 0 | 278 | 14404 | 42532 | 24472 | 0 | 56896 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 526 | 25 | 0 | 25 | 3032 | 276888 | 9556 | 0 | 5708 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
 | provider: MSL | 37 | 125 | 0 | 0 | 14 | 752 | 35300 | 0 | 0 | 3756 |
-| compiler-generated | 29 | 98 | 29 | 0 | 18 | 1400 | 18992 | 2912 | 0 | 7288 |
+| compiler-generated | 29 | 100 | 27 | 0 | 18 | 1400 | 19380 | 2524 | 0 | 7288 |
 | provider: libptt | 0 | 28 | 0 | 0 | 36 | 0 | 19604 | 0 | 0 | 8472 |
 | provider: unidentified GNU object | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
 | provider: RSA | 8 | 40 | 0 | 0 | 0 | 2504 | 13620 | 0 | 0 | 0 |
@@ -114,48 +114,48 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 112 | 952 | 74 | 518 | 229 | 2872 | 534844 | 27164 | 151056 | 84192 |
-| (new, unplaced) | 0 | 0 | 0 | 1488 | 0 | 0 | 0 | 0 | 398720 | 0 |
+| gamez/zSeal | 112 | 954 | 73 | 518 | 228 | 2872 | 535116 | 27044 | 151056 | 84068 |
+| (new, unplaced) | 0 | 0 | 0 | 1590 | 0 | 0 | 0 | 0 | 417760 | 0 |
 | (provider: speech middleware) | 124 | 526 | 25 | 29 | 25 | 3032 | 276888 | 9556 | 9464 | 5708 |
-| gamez/zAnim | 89 | 357 | 17 | 122 | 141 | 2508 | 125148 | 6760 | 39764 | 125864 |
-| (provider: Medius) | 163 | 155 | 49 | 992 | 360 | 14616 | 33800 | 14684 | 176044 | 72660 |
-| Apps/FTS/hud | 32 | 151 | 71 | 164 | 136 | 1336 | 63616 | 56460 | 80416 | 75980 |
-| gamez/zUI | 70 | 333 | 12 | 154 | 116 | 1172 | 133892 | 3480 | 27608 | 37096 |
-| gamez/zAI | 31 | 247 | 35 | 115 | 148 | 1572 | 110284 | 8568 | 25128 | 45860 |
-| gamez/zNetwork | 15 | 89 | 58 | 252 | 145 | 596 | 22088 | 17344 | 70772 | 43640 |
-| gamez/zFTS | 46 | 274 | 19 | 109 | 55 | 1192 | 107020 | 2372 | 17132 | 4304 |
-| gamez/zVisual | 18 | 119 | 14 | 84 | 45 | 740 | 38268 | 6924 | 23364 | 8456 |
-| gamez/zNode | 35 | 178 | 4 | 67 | 11 | 1160 | 57772 | 576 | 8800 | 1432 |
-| gamez/zWeapon | 81 | 194 | 16 | 88 | 28 | 1260 | 44204 | 2592 | 12944 | 3180 |
-| Apps/FTS/state | 16 | 50 | 10 | 43 | 31 | 180 | 23676 | 4060 | 16088 | 9004 |
-| Apps/FTS/game | 21 | 43 | 8 | 14 | 73 | 300 | 12236 | 2156 | 300 | 37400 |
+| gamez/zAnim | 89 | 358 | 17 | 120 | 140 | 2508 | 125332 | 6760 | 39600 | 125696 |
+| (provider: Medius) | 167 | 214 | 68 | 824 | 278 | 14404 | 42532 | 24472 | 140864 | 56896 |
+| Apps/FTS/hud | 35 | 229 | 19 | 136 | 107 | 1384 | 125132 | 12532 | 62940 | 60540 |
+| gamez/zUI | 70 | 333 | 12 | 152 | 116 | 1172 | 133892 | 3480 | 27116 | 37096 |
+| gamez/zAI | 29 | 248 | 34 | 122 | 150 | 1532 | 108688 | 7592 | 28080 | 48076 |
+| gamez/zNetwork | 13 | 93 | 58 | 253 | 143 | 468 | 22332 | 16840 | 71312 | 42964 |
+| gamez/zFTS | 46 | 271 | 21 | 109 | 56 | 1192 | 106612 | 2532 | 17228 | 4544 |
+| gamez/zVisual | 18 | 120 | 14 | 82 | 44 | 740 | 38296 | 6924 | 23308 | 8396 |
+| gamez/zNode | 35 | 177 | 7 | 67 | 9 | 1160 | 57676 | 924 | 8712 | 1316 |
+| gamez/zWeapon | 79 | 197 | 16 | 87 | 27 | 1244 | 44228 | 2592 | 12936 | 3172 |
+| Apps/FTS/state | 16 | 56 | 5 | 43 | 30 | 180 | 27696 | 456 | 16088 | 8800 |
+| Apps/FTS/game | 20 | 42 | 9 | 9 | 74 | 280 | 12204 | 2180 | 196 | 37408 |
 | gamez/zCamera | 12 | 63 | 1 | 18 | 5 | 596 | 32856 | 760 | 10568 | 400 |
-| gamez/zReader | 2 | 57 | 8 | 85 | 35 | 68 | 13788 | 1356 | 21820 | 7500 |
 | (provider: MSL) | 37 | 125 | 0 | 5 | 14 | 752 | 35300 | 0 | 1508 | 3756 |
-| gamez/zParticle | 9 | 79 | 2 | 8 | 27 | 236 | 38164 | 152 | 384 | 1624 |
 | gamez/zTwoD | 26 | 90 | 4 | 47 | 20 | 1224 | 25836 | 324 | 9684 | 4212 |
+| gamez/zParticle | 8 | 83 | 0 | 6 | 26 | 208 | 38196 | 0 | 504 | 1348 |
+| gamez/zReader | 2 | 56 | 8 | 62 | 36 | 68 | 13712 | 1356 | 17180 | 7508 |
 | gamez/zSound | 17 | 98 | 6 | 35 | 25 | 596 | 27212 | 820 | 6580 | 2816 |
 | gamez/zVehicle | 3 | 24 | 13 | 39 | 19 | 48 | 8616 | 8764 | 11100 | 5556 |
-| gamez/zGrid | 12 | 63 | 1 | 3 | 3 | 468 | 27280 | 224 | 464 | 3876 |
+| gamez/zGrid | 12 | 65 | 0 | 2 | 2 | 468 | 28656 | 0 | 400 | 1704 |
 | (provider: libptt) | 0 | 28 | 0 | 9 | 36 | 0 | 19604 | 0 | 2300 | 8472 |
-| gamez/zRender | 7 | 31 | 9 | 29 | 13 | 224 | 19660 | 832 | 5016 | 2948 |
+| gamez/zRender | 7 | 32 | 8 | 31 | 13 | 224 | 19480 | 780 | 6612 | 3344 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
-| gamez/zBody | 3 | 61 | 10 | 18 | 21 | 52 | 13744 | 2328 | 2516 | 3876 |
-| gamez/zCharacter | 0 | 47 | 5 | 7 | 16 | 0 | 18536 | 1548 | 1268 | 652 |
-| gamez/zArchive | 7 | 43 | 9 | 18 | 16 | 164 | 16644 | 1340 | 1684 | 1492 |
+| gamez/zBody | 2 | 61 | 10 | 23 | 22 | 44 | 13744 | 1948 | 3136 | 4116 |
+| gamez/zCharacter | 0 | 53 | 0 | 7 | 15 | 0 | 20312 | 0 | 1268 | 596 |
+| gamez/zArchive | 7 | 45 | 6 | 21 | 17 | 164 | 16892 | 1068 | 1776 | 1424 |
 | gamez/zEntity | 29 | 69 | 2 | 11 | 11 | 744 | 18604 | 184 | 1512 | 848 |
-| gamez/zGame | 6 | 22 | 7 | 17 | 20 | 240 | 5832 | 1224 | 4584 | 5912 |
+| gamez/zGame | 6 | 21 | 6 | 15 | 22 | 240 | 5176 | 812 | 4472 | 6948 |
 | gamez/zSystem | 8 | 43 | 3 | 36 | 11 | 336 | 10580 | 400 | 4836 | 528 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
 | gamez/zUtil | 22 | 46 | 4 | 23 | 14 | 600 | 11360 | 656 | 1584 | 2020 |
-| gamez/zTexture | 8 | 47 | 1 | 8 | 10 | 560 | 12648 | 96 | 952 | 764 |
-| gamez/zIntersect | 7 | 47 | 1 | 9 | 8 | 348 | 12888 | 600 | 320 | 188 |
+| gamez/zTexture | 8 | 47 | 1 | 9 | 10 | 560 | 12728 | 96 | 1004 | 764 |
+| gamez/zIntersect | 7 | 47 | 1 | 9 | 8 | 348 | 12888 | 164 | 320 | 188 |
 | gamez/zValve | 3 | 29 | 1 | 11 | 1 | 68 | 9132 | 96 | 1948 | 8 |
 | gamez/zInput | 12 | 32 | 2 | 4 | 3 | 128 | 5540 | 4204 | 420 | 796 |
 | gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
-| Apps/FTS | 10 | 21 | 4 | 10 | 15 | 112 | 3784 | 476 | 1040 | 4844 |
+| Apps/FTS | 10 | 22 | 4 | 11 | 14 | 112 | 4384 | 476 | 1048 | 4156 |
 | (provider: MW runtime) | 15 | 23 | 0 | 0 | 0 | 660 | 9340 | 0 | 0 | 0 |
-| gamez/zGraph | 7 | 32 | 1 | 36 | 11 | 188 | 7496 | 8 | 632 | 1140 |
+| gamez/zGraph | 7 | 31 | 1 | 36 | 12 | 188 | 7368 | 8 | 632 | 1300 |
 | gamez/zMPEG | 8 | 30 | 0 | 1 | 2 | 244 | 9060 | 0 | 52 | 32 |
 | gamez/zSoftImage | 0 | 15 | 4 | 7 | 14 | 0 | 4300 | 1080 | 824 | 1440 |
 | (provider: lgAud) | 2 | 24 | 0 | 2 | 0 | 204 | 6764 | 0 | 732 | 0 |
@@ -163,7 +163,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: newlib) | 187 | 1 | 0 | 6 | 7 | 75800 | 736 | 0 | 2448 | 3708 |
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
 | gamez/zConsole | 14 | 22 | 1 | 3 | 1 | 520 | 4204 | 68 | 524 | 612 |
-| gamez/zSave | 4 | 6 | 1 | 1 | 5 | 140 | 880 | 68 | 156 | 2568 |
+| gamez/zSave | 4 | 4 | 2 | 2 | 6 | 140 | 624 | 228 | 252 | 2816 |
 | gamez/zBone | 0 | 1 | 3 | 16 | 6 | 0 | 504 | 164 | 1144 | 968 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
@@ -224,14 +224,14 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 33 | 157 | 591 | 496 | 473 | 420 | 362 | 316 | 310 | 139 |
-| call (>= 16 instructions) | 9 | 21 | 25 | 26 | 24 | 18 | 16 | 24 | 27 | 22 |
-| global | 0 | 0 | 0 | 1 | 3 | 9 | 13 | 17 | 23 | 11 |
-| null | 442 | 478 | 240 | 122 | 93 | 99 | 34 | 40 | 30 | 103 |
-| null (>= 16 instructions) | 341 | 387 | 186 | 101 | 68 | 49 | 25 | 21 | 28 | 28 |
-| position | 2 | 14 | 26 | 138 | 144 | 154 | 123 | 90 | 89 | 71 |
-| position (>= 16 instructions) | 2 | 14 | 26 | 124 | 127 | 116 | 109 | 75 | 66 | 68 |
-| string | 1 | 4 | 6 | 2 | 2 | 4 | 1 | 3 | 3 | 0 |
+| call | 33 | 156 | 565 | 466 | 443 | 396 | 315 | 310 | 310 | 144 |
+| call (>= 16 instructions) | 9 | 20 | 23 | 26 | 25 | 19 | 15 | 24 | 27 | 22 |
+| global | 0 | 0 | 0 | 1 | 3 | 7 | 14 | 15 | 23 | 10 |
+| null | 413 | 466 | 235 | 119 | 93 | 92 | 28 | 39 | 28 | 101 |
+| null (>= 16 instructions) | 316 | 380 | 180 | 99 | 68 | 45 | 24 | 20 | 26 | 26 |
+| position | 2 | 14 | 27 | 131 | 137 | 147 | 115 | 90 | 88 | 63 |
+| position (>= 16 instructions) | 2 | 14 | 27 | 117 | 120 | 108 | 101 | 74 | 65 | 60 |
+| string | 1 | 5 | 5 | 2 | 2 | 4 | 1 | 3 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
 similarity, so this is the distribution of real counterparts); `position`: pairs from the
@@ -243,8 +243,8 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 1.0; for them the order between anchors decides and a pair is unsure (`ambiguous`) when an
 unpaired alternative in the same gap scores within 0.05.
 
-Thresholds, from the >= 16-instruction rows: 87.8% of null pairs stay below 0.50 and
-74.1% below 0.30, while 50.5% of call-tree counterparts reach 0.50. So:
+Thresholds, from the >= 16-instruction rows: 88.1% of null pairs stay below 0.50 and
+74.0% below 0.30, while 51.0% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -281,7 +281,7 @@ pair is deviating with >= 5 distinct callees matched, or with equal lists and a 
 ## Virtual function tables
 
 Tables are found through their RTTI records (the release keeps them) and paired by class
-name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2186 slot places agree with the pairs; 228 release functions in a slot are new (new virtuals or new overrides), 52 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
+name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2196 slot places agree with the pairs; 227 release functions in a slot are new (new virtuals or new overrides), 50 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
 
 ### Slots added and dropped per paired table
 
@@ -297,19 +297,19 @@ descendants).
 | CAiPlanner | 0x489260 | 0x5538a0 | 4 / 5 | +0x8 | +0x8 +0xc | - |
 | CZSIScript | 0x489360 | 0x5539a0 | 4 / 3 | +0x14 | - | +0x14 |
 | CZBodyAnim | 0x489380 | 0x5539c0 | 5 / 3 | +0x14 +0x18 | - | +0x14 +0x18 |
-| zdb::CCamera | 0x4893c0 | 0x553a00 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
+| zdb::CCamera | 0x4893c0 | 0x553a00 | 14 / 15 | - | +0x2c | +0x2c |
 | CEntity | 0x489450 | 0x553aa0 | 21 / 25 | +0x10 +0x14 +0x18 +0x1c | +0xc +0x14 +0x18 +0x1c +0x5c +0x60 +0x64 +0x68 | +0xc +0x5c +0x60 +0x64 +0x68 |
 | CSealCtrlCopy | 0x489530 | 0x553bb0 | 39 / 43 | +0x7c +0x94 | +0x90 +0x94 +0x98 +0x9c +0xa0 +0xa4 | +0x90 +0x94 +0x98 +0x9c |
 | C2DMessage_Q | 0x489600 | 0x553c90 | 22 / 26 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
 | C2DMessageString | 0x489660 | 0x553d00 | 30 / 34 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
-| zdb::CCell | 0x489720 | 0x553e40 | 15 / 16 | +0x2c | +0x2c +0x30 | - |
-| zdb::CNode | 0x4897d0 | 0x553ef0 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
-| zdb::CLightMap | 0x489810 | 0x553f40 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
-| zdb::CLight | 0x489850 | 0x553f90 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
-| zdb::CModel | 0x489890 | 0x553fe0 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
-| zdb::CRenderMap | 0x4898d0 | 0x554030 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
-| zdb::CWorld | 0x489910 | 0x554080 | 17 / 18 | +0x2c | +0x2c +0x30 | - |
-| zdb::CLensFlare | 0x489960 | 0x5540d0 | 14 / 15 | +0x2c | +0x2c +0x30 | - |
+| zdb::CCell | 0x489720 | 0x553e40 | 15 / 16 | - | +0x2c | +0x2c |
+| zdb::CNode | 0x4897d0 | 0x553ef0 | 14 / 15 | - | +0x2c | +0x2c |
+| zdb::CLightMap | 0x489810 | 0x553f40 | 14 / 15 | - | +0x2c | +0x2c |
+| zdb::CLight | 0x489850 | 0x553f90 | 14 / 15 | - | +0x2c | +0x2c |
+| zdb::CModel | 0x489890 | 0x553fe0 | 14 / 15 | - | +0x2c | +0x2c |
+| zdb::CRenderMap | 0x4898d0 | 0x554030 | 14 / 15 | - | +0x2c | +0x2c |
+| zdb::CWorld | 0x489910 | 0x554080 | 17 / 18 | - | +0x2c | +0x2c |
+| zdb::CLensFlare | 0x489960 | 0x5540d0 | 14 / 15 | - | +0x2c | +0x2c |
 | CZSealBody | 0x4899f0 | 0x5541c0 | 21 / 25 | +0x18 +0x1c | +0xc +0x1c +0x5c +0x60 +0x64 +0x68 | +0xc +0x5c +0x60 +0x64 +0x68 |
 | CAiSRescued | 0x489a70 | 0x554250 | 13 / 18 | +0x14 +0x18 +0x1c +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 | +0x14 +0x18 +0x1c +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 +0x38 +0x3c +0x40 +0x44 +0x48 | +0x14 |
 | CAiState | 0x489ab0 | 0x5542a0 | 13 / 18 | +0x34 | +0x14 +0x38 +0x3c +0x40 +0x44 +0x48 | +0x14 |
@@ -393,7 +393,7 @@ descendants).
 | BitmapReticule | 0x48c180 | 0x556f60 | 22 / 54 | +0x5c | +0x20 +0x24 +0x28 +0x2c +0x6c +0x70 +0x74 +0x78 +0x7c +0x80 +0x84 +0x88 +0x8c +0x90 +0x94 +0x98 +0x9c +0xa0 +0xa4 +0xa8 +0xac +0xb0 +0xb4 +0xb8 +0xbc +0xc0 +0xc4 +0xc8 +0xcc +0xd0 +0xd4 +0xd8 +0xdc | +0x20 +0x24 +0x28 +0x2c +0x90 +0x94 +0x98 +0x9c +0xa0 +0xa4 +0xa8 +0xac +0xb0 +0xb4 +0xb8 +0xbc +0xc0 +0xc4 +0xc8 +0xcc +0xd0 +0xd4 +0xd8 +0xdc |
 | CTeamNames | 0x48c1e0 | 0x557040 | 22 / 26 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
 | PoseBitmap | 0x48c240 | 0x5570b0 | 22 / 26 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
-| CZPlayerMapItem | 0x48c2a0 | 0x557120 | 5 / 25 | +0x14 +0x18 | +0x14 +0x18 +0x1c +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 +0x38 +0x3c +0x40 +0x44 +0x48 +0x4c +0x50 +0x54 +0x58 +0x5c +0x60 +0x64 +0x68 | - |
+| CZPlayerMapItem | 0x48c2a0 | 0x557120 | 5 / 25 | +0x18 | +0x18 +0x1c +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 +0x38 +0x3c +0x40 +0x44 +0x48 +0x4c +0x50 +0x54 +0x58 +0x5c +0x60 +0x64 +0x68 | - |
 | CMPExitState | 0x48c2c0 | 0x557140 | 8 / 17 | +0xc +0x18 +0x20 +0x24 | +0xc +0x18 +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 +0x38 +0x3c +0x40 +0x44 +0x48 | +0x28 |
 | CMPExitMenu | 0x48c2f0 | 0x557170 | 4 / 5 | +0x14 | +0x14 +0x18 | - |
 | CFlashFX | 0x48c390 | 0x557200 | 22 / 26 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
@@ -409,7 +409,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 376 rows.
+deviating). 834 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -566,7 +566,245 @@ deviating). 376 rows.
 | 0x1ae870 | 0x171920 | libmc RPC function 0x10 on both sides | apache-proto-check-sce | 2026-12-13 | - |
 | 0x1aea58 | 0x171b10 | libmc RPC function 0xa on both sides; caller fflush__10CMemCardIO | apache-proto-check-sce | 2026-12-13 | - |
 | 0x1aee30 | 0x171f08 | libmc RPC function 0x11 on both sides | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1fea70 | 0x1d9690 | vector_deleter<CCharacterWeap> destructor (not LOD's): calls CCharacterWeap's destructor 0x285630; callers insert<CCharacterWeap> 0x1fe580 and the CCharacterType destructor on member +0x298 (S1 +0x258) | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20ce00 | new | world point to screen through the camera matrix (w > 1e-5, offset 2048); callers CheckDIShoot, GetCharacterHit; name a guess: zdb::CCamera::WorldToScreen | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20cee0 | new | projects a vector with sceVu0RotTransPers and ITOF4; caller new 0x27b5a0 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20cf70 | 0x1e5990 | GetVuMtxSet: one member load, only the offset changed; the same caller | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20cf80 | 0x1e59a0 | TestLandmarkFOG: the same caller; slot before TestFOG | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d090 | 0x1e5ac0 | TestFOG: slot after TestLandmarkFOG; callers changed with the rework; the swap scores 0.25 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d180 | 0x1e5bc0 | GetLandmarkFarPlane: the same two callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d2b0 | 0x1e5ce0 | GetZ: the same three callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d310 | 0x1e5d50 | InsideMidPlane(CNode*): the same caller; its 4 callees, which tell the overloads apart | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d470 | 0x1e5f50 | InsideMidPlane(CCell*): the same caller; its own callee | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d5a0 | 0x1e6080 | PlayerCanSeeRegion: the same caller; next to the exact GetPlayerCanSeeRegion | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d5f0 | 0x1e60c0 | CanSeeRegion: the same four callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d6a0 | 0x1e6160 | TestFOV: the same four callers; calls the paired _OutsideGuardBand and sceVu0ClipBBox | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20d860 | 0x1e6320 | find_convex_hull_xz: caller UpdateFrustum; calls theta_x_z | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20dac0 | 0x1e65a0 | UpdateFrustum: caller Update; calls find_convex_hull_xz | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20dc20 | new | vertical FOV from a full angle in degrees and the screen size: half angle at +0xe4, sine and cosine; callers CmdTickParams, the constructor; name a guess: SetVerticalFOVDegrees | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20dd30 | 0x1e6880 | SetHalfVerticalFOVRadians: the same two callers; sinf, cosf; half angle at +0xe4 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20de60 | new | horizontal FOV from a full angle in degrees: half angle at +0xe0, sine and cosine; callers CmdTickParams, the constructor; name a guess: SetHorizontalFOVDegrees | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20df00 | 0x1e6910 | SetHalfHorizontalFOVRadians: the same three callers; sinf, cosf; half angle at +0xe0 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20dfc0 | new | sets both FOV halves with their sines and cosines; caller CmdTickParams | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20e280 | 0x1e6990 | CmdTickParams: registered in its slot by RegisterAnimCommands; now calls the new FOV setters | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x20edd0 | 0x1e7720 | CmdParseParams: registered in its slot; all 19 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2100a0 | 0x1e8810 | CmdTickIndoorsTest: registered in its slot; immediates only | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x210130 | 0x1e8890 | CmdTickControlSwitch: registered in its slot | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x210290 | 0x1e89e0 | zdb::CCamera::RegisterAnimCommands: byte-identical; caller S2 0x224a60 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2103b0 | 0x1e8b00 | zdb::CCamera destructor: CCamera vtable slot +0x8 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x210480 | 0x1e8ba0 | zdb::CCamera constructor: stores the CCamera vtable; the same two callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2108c0 | 0x1e92a0 | UpdateDirectionalFog: caller Update | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x210990 | 0x1e9370 | InitAltFog: caller the constructor (and now Update) | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x210a70 | 0x1e9450 | zdb::CCamera::Update: the same four callers; all 23 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x211390 | new | tether-camera rotation from the player (SetRotate, ToEuler x2); caller GetTetherCamPoints | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2115d0 | new | distance test of camera points (Transform, DistToVector); caller 0x2118f0 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2118f0 | new | a new FTSTick step on the player and camera-effects part; caller FTSTick | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x211d40 | new | finds the "camera_effects" part of the attached body, factored out of the constructor, AttachTo and UpdateDeathCamState; name a guess: CAppCamera::FindCameraEffectsPart | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x212150 | new | jump to 0x211d40 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x212160 | 0x1e9ef0 | APFirstPersonCam: caller Tick; all 10 calls in order | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x212530 | new | returns word +0x28; a new virtual at slot +0xc of CEntity, CZSealBody and CVehicle | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x212540 | new | tether camera with aim pitch (GetPitchStickPosDilated, TickAimPitch, GetTetherCamPoints, ClipCameraChord); caller Tick | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x212ac0 | new | a new camera mode (0x216070, SetRotate, OuterProduct); caller Tick | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x213350 | 0x1ea120 | APTeatherCam: caller Tick; 15 of 16 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x213810 | 0x1ea3d0 | GetTetherCamPoints: caller APTeatherCam (and new 0x212540); 10 of 12 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x213e20 | 0x1ea7c0 | GetDeadCamPoints: caller GetTetherCamPoints; 7 of 10 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x214390 | 0x1eac50 | UpdateDeathCamState: caller GetDeadCamPoints; 22 of 28 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x214e90 | 0x1eb980 | ResetDeathCam: the same five callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x214ef0 | 0x1eb9b0 | APLookAt: caller Tick; its 5 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215050 | 0x1ebbd0 | WiggleEcho: the same two callers; same body, field +0x88 now +0xd8 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215070 | 0x1ebbf0 | WiggleScalar: the same two callers; same body, field +0x84 now +0xd4 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215170 | 0x1ebce0 | CAppCamera::Tick: CAppCamera vtable slot +0x8; its 16 paired calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215480 | new | calls slot +0x8 of a global object and returns 0; caller CCoreState::Init | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2154b0 | 0x1ebf70 | TickCameraWiggle: caller Tick; its 2 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2155e0 | new | a second first-to-third-person transition (0x216070, CQuat::Apply, atan2f, RotateHead); caller Tick | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215890 | 0x1ec0b0 | FirstToThirdPersonTransition: caller Tick; 10 of 10 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215b00 | 0x1ec340 | ThirdToFirstPersonTransition: caller Tick; 10 of 10 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216070 | new | a second third-person camera position (PartInSpace, CQuat::Apply); callers APTeatherCam, 0x212ac0, 0x2155e0; twin of 0x215d70 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216420 | 0x1ec820 | GetFirstPersonCamPos: the same two callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216670 | 0x1ec970 | FTSTick: caller Tick; its look-at tail moved into the new 0x216f50 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216890 | 0x1ecc90 | SetZoom: the same six callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2168d0 | new | stores its argument in byte +0xd9 unless, under a global flag, the byte is already 6; caller new 0x4b58e0 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216960 | 0x1eccc0 | AttachTo: CAppCamera vtable slot +0xc | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216b70 | 0x1ed050 | CAppCamera constructor: the same caller; stores the vtable; its part lookup moved into 0x211d40 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216d20 | 0x1ed240 | CmdTick3rdPersonTest: registered by CAppCamera::RegisterAnimCommands | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216dc0 | 0x1ed2d0 | CAppCamera::RegisterAnimCommands: byte-identical; caller S2 0x224a60 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216df0 | 0x1ed300 | LookAt: the same five callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x216f50 | new | FTSTick's look-at tail (Transform x2, LookAt, SetMatrix) | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2170d0 | 0x1ed470 | ClipCameraChord: the same two callers (and new 0x212540); 35 of 38 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x217b40 | 0x1ede60 | GetNearestIntersectCamPoint: caller ClipCameraChord; its 3 calls | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x224570 | 0x14d9b0 | same destructor body; its 2 callers are partners of SOCOM 1 callers; the other call sites inline it | apache-proto-check-clib | 2026-12-13 | - |
+| 0x245e30 | 0x215230 | CGrid::NodeGetIntersect: the three call places in CGrid::GetIntersect (same arguments); calls GetBBox, CBBox::GetIntersect, LoadTipAndTail, size in order; slot before InitDescendantsVisuals; also absorbs NodeGetAltitude (GetAltitude calls it) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x246350 | 0x215ab0 | CGrid::InitDescendantsVisuals: caller CWorld::InitDescendantsVisuals agrees; 6 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x246470 | 0x215bb0 | CGrid::InitDescendantsDI: caller CWorld::InitDescendantsDI agrees; 6 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x246590 | 0x215cb0 | CGrid::NodeGetIntersectBatch: caller CGrid::GetIntersectBatch agrees; 13 of 19 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x247190 | 0x2170e0 | CGrid::GetIntersectBatch: callers CWorld::diTick, CWorld::GetIntersectBatch agree; 17 of 17 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x247ba0 | 0x217bb0 | CGrid::GetIntersect: callers CWorld::GetIntersects, CWorld::GetIntersect, zdb::CWorld::GetIntersect agree; 8 of 8 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x247da0 | 0x217e70 | CGrid::GetAltitude: callers CWorld::GetAltitudes, CWorld::GetAltitude, zdb::CWorld::GetAltitude agree; 8 of 8 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x247fb0 | 0x218140 | DiIntersect::GetHighestAltitude: callers CWorld::GetAltitude, zdb::CWorld::GetAltitude agree | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x248050 | 0x2181e0 | DiIntersect::GetNearestIntersect: callers CAppCamera::ClipCameraChord, CWorld::GetIntersect, zdb::CWorld::GetIntersect agree (others moved or inlined); 2 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2481a0 | 0x218310 | DiIntersect::SortNearToFar: the only function passing _cmpdi to qsort on each side; Sub, qsort, _cmpdi in order | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2482f0 | 0x218420 | _cmpdi: caller DiIntersect::SortNearToFar agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2483d0 | 0x218500 | CGrid::ReadClutter: caller CSaveLoad::Load agrees; 24 of 35 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x248790 | 0x218890 | CGrid::Read: caller CSaveLoad::Load agrees; 2 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x248930 | 0x218a10 | CGrid::AddClutter: the only caller of CCell::AddClutter on both sides; same place in ReadClutter | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x248c20 | 0x218c50 | CGrid::Destroy: caller CGrid::~CGrid agrees; 3 of 13 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x248f20 | 0x218e00 | zdb::CGrid::GetCell: caller zdb::CWorld::GetLightLevel agrees (others moved or inlined) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x249050 | 0x218f30 | CGrid::Create: caller CGrid::Read agrees; 10 of 10 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x249640 | 0x2194f0 | CGrid::GetNextAtomOrdered: callers CGrid::StartTraversalOrdered, CPipe::RenderWorld agree | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x249b40 | 0x2199d0 | CGrid::gridCellOut: callers CGrid::GetIntersectBatch, CGrid::GetNextAtom, CGrid::addOrderedCellAtom agree | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x249c90 | 0x219b10 | CGrid::SetTraversalBoundary: callers CGrid::InitDescendantsVisuals, CGrid::InitDescendantsDI, CGrid::GetIntersectBatch +3 agree; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x249db0 | 0x219c20 | CGrid::SetTraversalBoundaryOrdered: caller CPipe::RenderWorld agrees; 4 of 4 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x249f40 | new | new CGrid traversal set-up from a four-float rectangle (SetTraversalExtents, then the SetTraversalBoundary loop); only caller CGrid::AddClutter | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24a0d0 | 0x219da0 | CGrid::SetTraversalExtents: callers CGrid::GetIntersectBatch, CGrid::SetTraversalBoundary, CGrid::SetTraversalBoundaryOrdered agree | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24a2d0 | 0x219fb0 | CGrid::buildOrderedCellAtomList: caller CGrid::SetTraversalBoundaryOrdered agrees; 5 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24a650 | 0x21a320 | CGrid::GetNextCell: caller BuildNodeLocalLightList agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24a9f0 | 0x21a6b0 | CGrid::gridAddNodeToGrids: callers CGrid::Update, CGrid::Insert agree; 4 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24adf0 | 0x21ab00 | CGrid::CGrid: caller CWorld::CWorld agrees; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24ae70 | 0x21abc0 | CCell::IsCell: CCell vtable slot after FindChild(CNode*), same neighbours on both sides | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24ae80 | 0x21abd0 | CCell::GetMidPoint: caller CClutterList::Render agrees; 3 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24af40 | 0x21ac90 | CCell::RenderClutter: same 64-byte body, CClutterList::Render twice; second list at +232 (was +224); the slot after GetMidPoint | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24af80 | new | new CCell setter: a byte flag at +0x19 of both clutter lists; RenderWorld sets it 1 before, 0 after a cell's clutter | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24b050 | 0x21ad80 | CCell::~CCell: same vtable slot; 7 of 10 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24b2d0 | 0x21afb0 | CCell::UpdateBBox: same vtable slot; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24b300 | 0x21b030 | CCell::CCell: caller CGrid::Create agrees; 4 of 11 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24b5d0 | 0x21b340 | CClutterAnimManager::UnRegisterEffector: caller CZSealBody::~CZSealBody agrees; 2 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24b770 | 0x21b500 | CClutterAnimManager::l_Tick: caller CClutterAnimManager::Tick agrees; 8 of 14 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24ba60 | 0x21b860 | CClutterAnimManager::ClutterTick: caller CClutter::Render agrees; 9 of 16 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24be70 | 0x21bc20 | CClutterAnimManager::TestCellMid: caller CClutterList::Render agrees; 4 of 9 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24bfc0 | 0x21bde0 | CClutterAnimManager::ClearEffectors: caller CMission::ReOpen_Unload1 agrees; 2 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24c050 | 0x21be90 | CClutterAnimManager::ClearAnimations: caller CMission::ReOpen_Unload1 agrees (others moved or inlined); 3 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24c170 | 0x21bfd0 | CClutterAnimManager::~CClutterAnimManager: caller CGrid::~CGrid agrees; 6 of 17 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24c2c0 | 0x21c230 | CClutterAnimManager::CClutterAnimManager: caller CGrid::ReadClutter agrees; 6 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24c360 | 0x21c2d0 | CClutterAnim::TickForce: caller CClutterAnimManager::ClutterTick agrees; 7 of 7 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24c6e0 | 0x21c6d0 | CClutter::Render: caller CClutterList::Render agrees; 11 of 12 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24cb00 | 0x21caa0 | CClutter::GetMatrix: callers CGrid::GetIntersectBatch, CGrid::GetIntersect, CGrid::GetAltitude agree (others moved or inlined); 5 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24cbe0 | 0x21cb70 | CClutter::Read: caller CGrid::ReadClutter agrees; 5 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24cc90 | 0x21cc00 | CClutter::CClutter: caller CGrid::ReadClutter agrees; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24cde0 | 0x21ccf0 | CClutterList::Free: callers CCell::DeleteClutter x2 and ~CCell x2 on both sides | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24cee0 | 0x21cd70 | CClutterList::Render: called twice by CCell::RenderClutter (0x24af40) on both sides; GetMidPoint, TestCellMid, CClutter::Render in order | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24d1c0 | 0x21cff0 | CClutterList::Add: caller CCell::AddClutter agrees; 2 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2562c0 | 0x21ca90 | CMatrix::Multiply: the only copy of these bytes on each side; SOCOM 2 copy emitted with zNode code (caller BuildMTW), CClutter::Render inlines it | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x267660 | 0x2358a0 | Particle::ReleaseInstance: callers Particle::Instance::Expire, Particle::Instance::~Instance agree (others moved or inlined); 3 of 4 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x267800 | 0x235a90 | Particle::DestructionManager: caller zAnimDestructorTick agrees; 8 of 13 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x267a80 | 0x235cc0 | Particle::Create3Sided: caller Particle::DestructionManager agrees; 16 of 19 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x268060 | 0x2363b0 | Particle::CreateVisuals: caller Particle::Create3Sided agrees; 61 of 63 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2697f0 | 0x237870 | Particle::PullVisuals: caller Particle::DestructionManager agrees; 1 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x269930 | 0x237980 | Particle::FlushDynTexList: caller CMission::ReOpen_Unload1 agrees; empties the same dyn-tex list vectors (+0, +12), now through the new helpers 0x2699e0 / 0x269960 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x269960 | new | new helper: empty a pointer vector and free its buffer; FlushDynTexList and Close call it for the dyn-tex list's second vector (+12) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2699e0 | new | new helper: empty a pointer vector and free its buffer; FlushDynTexList and Close call it for the dyn-tex list's first vector (+0) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x269a60 | 0x237a10 | Particle::Close: caller CMission::Close agrees; 4 of 18 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x269b10 | 0x237ba0 | Particle::FreeNodePool: caller CMission::ReOpen_Unload1 agrees (others moved or inlined); 1 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x269ca0 | 0x237cf0 | Particle::Tick: caller Particle::Open agrees; 2 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x269fa0 | 0x237ff0 | Particle::Draw: caller CPipe::CAlpha::Render agrees; 3 of 9 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26a240 | 0x238160 | Particle::bufferPtrCompare: callers Particle::Draw, Particle::DrawPrep agree | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26a270 | 0x238190 | Particle::DrawFlush: caller CPipe::CAlpha::Render agrees; 4 of 4 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26a350 | 0x238330 | Particle::BufferElement::Draw: callers Particle::DrawRange, Particle::DrawFlush agree (others moved or inlined); 7 of 7 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26a700 | 0x238710 | Particle::BufferElement::DrawRotated: callers Particle::DrawRange, Particle::DrawFlush agree (others moved or inlined); 6 of 11 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26ae20 | 0x238bf0 | Particle::BufferElement::DrawXZ: callers Particle::DrawRange, Particle::DrawFlush agree (others moved or inlined); 13 of 17 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26b490 | 0x2390d0 | Particle::BufferElement::DrawStreaked: callers Particle::DrawRange, Particle::DrawFlush agree (others moved or inlined); 10 of 10 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26bb20 | 0x239790 | Particle::DrawPrep: caller CPipe::CAlpha::Render agrees; 5 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26bd20 | 0x239b10 | Particle::SetLensTint: called by Apply_LensEffects at the two places of SOCOM 1; slot after DrawPrep; only the flag store is left, the tint computation went to new 0x375280 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26bd30 | 0x239b90 | zqsort<PQ28Particle13BufferElement>: callers Particle::Draw, Particle::DrawPrep agree | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26c0f0 | 0x239f20 | Particle::Destruction_Instance::Tick: same vtable slot; 13 of 14 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26c5b0 | 0x23a430 | Particle::Destruction_Instance::Destruction_Instance: caller Particle::Destruction_Instance::Create agrees; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26c6c0 | 0x23a5a0 | Particle::Instance::Render: same vtable slot; 9 of 9 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26cd70 | 0x23ac50 | Particle::Render: caller CPipe::RenderWorld agrees; SOCOM 1 list-iterator calls inlined | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26ce20 | 0x23ad10 | Particle::Instance::List::Tick: caller Particle::Tick agrees; 1 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d360 | 0x23b240 | Particle::Instance::List::Uninit: caller Particle::Close agrees (others moved or inlined); 2 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d460 | 0x23b310 | Particle::Instance::List::~List: caller __sinit_zparticle_instance.cpp agrees; 1 of 10 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d4d0 | 0x23b450 | Particle::Props::GetOpacity: caller Particle::Instance::Render agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d550 | 0x23b4e0 | Particle::Props::GetScale: caller Particle::Instance::Render agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d660 | 0x23b5d0 | Particle::Props::GetColor: caller Particle::Instance::Render agrees; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d850 | 0x23b7a0 | Particle::Props::GetTexture: caller Particle::Instance::Render agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d910 | 0x23b830 | Particle::Props::DecRefCount: callers Particle::Instance::Expire, Particle::Instance::~Instance, Particle::Source::Tick +1 agree (others moved or inlined); 4 of 4 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26d9d0 | 0x23b9f0 | Particle::Props::Branch: callers zAnimParticleSourceTick, Particle::Source::ScaleSequenceAdd, Particle::Source::ScaleSequenceClear +4 agree; 4 of 8 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26db60 | 0x23a290 | CPnt4D copy constructor: the only copy of these bytes on each side, same file range; SOCOM 2 Branch calls it for Props +48 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26db90 | new | new vector<Particle::SequenceEntry<float>> copy constructor (zero, init<float> over the source range); Branch copies Props +28 with it | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26dbe0 | new | new vector<Particle::SequenceEntry<CPnt4D>> copy constructor (element 20 bytes, init<CPnt4D>); Branch copies Props +16 with it | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26dc40 | new | new vector<Particle::SequenceEntry<CTexHandle*>> copy constructor (zero, init<CTexHandle*>); Branch copies Props +4 with it | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26dc90 | 0x23be90 | Particle::Props::Create: callers DestructionManager, Source::Default on both sides; new(104), then the three vector_deleter ctors at +4, +16, +28 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26dd40 | new | returns FLT_MAX in $f0 (guess: std::numeric_limits<float>::max(), outlined); Props::Create calls it twice | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26ddc0 | 0x23bfe0 | vector_imp<SequenceEntry<CTexHandle*>>::init: called by the copy constructor of Props +4 (0x26dc40); SOCOM 1 Branch called it for +4 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e020 | 0x23c240 | vector_imp<SequenceEntry<float>>::init: called by the copy constructor of Props +28 (0x26db90); SOCOM 1 Branch called it for +28 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e130 | 0x23b8d0 | vector_imp<SE<tex>>::dtor: caller Particle::Props::DecRefCount agrees (others moved or inlined); 1 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e1a0 | 0x23b930 | vector_imp<SE<CPnt4D>>::dtor: caller Particle::Props::DecRefCount agrees (others moved or inlined); 1 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e210 | 0x23b990 | vector_imp<SE<float>>::dtor: caller Particle::Props::DecRefCount agrees (others moved or inlined); 1 of 2 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e280 | 0x23c4a0 | vector_deleter<SequenceEntry<CTexHandle*>>::clear: callers TextureSequenceClear and the matching vector_imp destructor 0x26e130; now only size = 0 (copies told apart by callers) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e290 | 0x23c4f0 | vector_deleter<SequenceEntry<CPnt4D>>::clear: callers ColorSequenceClear and the matching vector_imp destructor 0x26e1a0; now only size = 0 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e2a0 | 0x23c540 | vector_deleter<SequenceEntry<float>>::clear: callers ScaleSequenceClear and the matching vector_imp destructor 0x26e210; now only size = 0 | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e2b0 | 0x23c590 | Particle::Source::RenderBBox: callers Particle::Draw, Particle::DrawPrep agree; 1 of 4 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e310 | 0x23c610 | Particle::Source::GetBBox: caller Particle::Source::RenderBBox agrees; 33 of 49 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e720 | 0x23ce00 | Particle::Source::CheckExtents: caller Particle::Instance::Render agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e8a0 | 0x23cf90 | Particle::Source::Reset: caller CZAnim::State agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e8b0 | 0x23cfa0 | Particle::Source::SetActive: caller zAnimParticleSourceTick agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26e930 | 0x23d020 | Particle::Source::Tick: caller Particle::Tick agrees; 22 of 26 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26f480 | 0x23da50 | Particle::Source::~Source: callers CZAnim::Unload, CZAnim::DeleteParticleSources, Particle::Source::List::Uninit agree (others moved or inlined); 6 of 13 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26f690 | 0x23dc90 | Particle::Source::Source: caller Particle::Source::Create agrees; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26f970 | 0x23dfa0 | Particle::Source::TexturesAdd: caller zAnimParticleSourceTick agrees; 2 of 3 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26f9b0 | 0x23e000 | Particle::Source::Default: callers Particle::Source::Tick, Particle::Source::Source agree; 1 of 1 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26fb60 | 0x23e1a0 | Particle::Source::BuildDI: caller Particle::Source::EnableBBox agrees; 23 of 23 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26ff50 | 0x23e570 | Particle::Source::TexturesClear: caller zAnimParticleSourceTick agrees | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26ff60 | 0x23e580 | Particle::Source::Create: caller CZAnim::GetParticleSource agrees; 3 of 4 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x26ffc0 | 0x23e5e0 | Particle::Source::List::Uninit: caller Particle::Close agrees (others moved or inlined); 2 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x270050 | 0x23e690 | vector_imp<SE<tex>>::insert: caller Particle::Source::TextureSequenceAdd agrees; 5 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x270490 | 0x23ead0 | vector_imp<SE<CPnt4D>>::insert: caller Particle::Source::ColorSequenceAdd agrees; 5 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x2709d0 | 0x23efe0 | vector_imp<SE<float>>::insert: caller Particle::Source::ScaleSequenceAdd agrees; 5 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x270e10 | 0x23f420 | Particle::Source::List::~List: caller __sinit_zparticle_source.cpp agrees; 1 of 10 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x277140 | 0x24fef0 | basic_string::assign(const basic_string&) rebuilt on the new MSL string (short form inline, else replace core 0x18ca30); at S1's call sites in insert<LOD> and do_assign<LOD>; provider MSL, not zReader | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x27e580 | new | new CPipe helper: the fog test and RenderClutter call that SOCOM 1 RenderWorld had inline twice; calls 0x24af40 (RenderClutter) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x281a80 | 0x24b2a0 | CCharacterWeapList::RemoveWeapon: the same caller; remove_if and erase as in S1 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x281b20 | 0x24ec50 | CCharacterWeapList::AddWeapon: the same caller (and one new); its call | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x281ba0 | 0x24b360 | GetBaseName: the same caller | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x281c30 | 0x24b400 | RdrFetch_CharacterType: the same caller; 5 of 6 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x281d70 | 0x24b4c0 | match_name_to_chartype: caller RdrFetch_CharacterType; its 4 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x281e90 | 0x24b5f0 | PlayAt: the same three callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x281fd0 | 0x24b6c0 | CCharacterType::GetSound: the same caller | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x282010 | new | frees the multiplayer-message vector (+0x354) and swaps in an empty one; caller the CCharacterType destructor; name a guess: ClearMultiplayerMessages | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x282170 | new | swap of two 12-byte vectors; caller 0x282010 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2821b0 | new | sets a vector's size word to 0; caller 0x282010 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2821c0 | new | constructs an empty 12-byte vector; caller 0x282010 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2821e0 | 0x24b770 | ClearMultiplayerMessageSounds: the same caller | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2822b0 | 0x24b7f0 | InitMultiplayerMessages: 10 of 11 calls; Parse reaches it through the new 0x2825d0 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2825d0 | new | parses the sound list (name to type over 75 types, string at +0x14 + 4 * type), then InitMultiplayerMessages; caller Parse; name a guess: CCharacterType::ParseSounds | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2827e0 | new | reads gear names into a list<const char*> (strcmp, _strdup); caller Parse | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2828d0 | 0x24bb80 | AcquireSoundHandles: the same two callers; its 3 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x282a60 | 0x24bcf0 | CSnd::EnableDialog: its vtable slot +0x2c | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x282a70 | 0x24bd80 | GetCharacterSoundTypeString: the CHRSND_ strings; called by the new 0x2825d0 in GetCharacterSoundType's loop | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x282fe0 | 0x24c150 | CCharacterType::CreateInstance: the same caller, told apart from CCharacterGear's by its callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x283070 | 0x24c1e0 | Release: the same two callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x283150 | 0x24c2e0 | CreateLODs: the same caller; 4 of 7 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2832d0 | 0x24c430 | Acquire: the same two callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x283430 | 0x24c5b0 | CCharacterType::Parse: caller Open; 32 of 50 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x283c40 | 0x24d160 | CCharacterType destructor: the same three callers; members +0x40 later | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x283e20 | 0x24d380 | CCharacterType constructor: callers Create and Open; 13 of 23 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x284420 | 0x24dc30 | CCharacterGearList destructor: registered by the static initialiser in the same place; the list became a vector | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x284640 | 0x24deb0 | CleanupTemporary: the same three callers; remove_if | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x284700 | 0x24df50 | CCharacterType::Create: the same three callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x284860 | 0x24e030 | GetByNameMod: the same callers | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x284910 | 0x24e0b0 | CCharacterType::Open: the same caller; 31 of 35 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285340 | 0x24e990 | UnPack: the same two callers; its 3 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285430 | new | packs the weapon vector (+0x2a0) with CZWeapon::PackItemAndAmmoEnums; caller KorusGetPackedWeapons | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2854f0 | 0x24ea90 | KorusGetPackedWeapons: the same caller; its packing loop moved into the new 0x285430 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2856b0 | new | default constructor of a 12-byte record (two bytes 0xff, two words 0), likely CCharacterWeap; callers new 0x1fd3d0, 0x1fd640, 0x1fd870 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2856d0 | 0x24ecb0 | CCharacterGearList::FindGear: the same caller | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285790 | 0x24edd0 | CCharacterType::ResetAll: the same caller; the same walk over the gear vector | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285880 | 0x24eed0 | remove_if<CCharacterType**>: caller CleanupTemporary | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285970 | 0x24ef60 | remove_if<CCharacterWeap*>: caller RemoveWeapon | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285a50 | 0x24f1b0 | do_assign<const LOD*>: caller the constructor; 10 of 13 calls; 28-byte stride | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285dc0 | 0x24f650 | erase of vector<CCharacterWeap>: caller RemoveWeapon | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x285fe0 | 0x24f770 | reserve of vector<CCharacterWeap>: caller the constructor; 12-byte stride | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286180 | 0x24f950 | insert of vector<LOD>: caller Parse; 18 of 19 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286680 | 0x24ff00 | clear of vector_deleter<LOD>: caller Parse; 28-byte stride | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286740 | 0x24ff90 | vector_deleter<LOD> destructor: walks 28-byte LODs freeing both strings; CCharacterType destructor on member +0x26c (S1 +0x22c) and insert<LOD>; 0.41 against it, 0.18 against LOD's destructor | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286840 | 0x250150 | remove_copy_if<CCharacterType**>: caller remove_if<CCharacterType**> | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2868f0 | 0x2501d0 | remove_copy_if<CCharacterWeap*>: caller remove_if<CCharacterWeap*> | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286980 | 0x2502a0 | CCharacterModelCache destructor: registered by the static initialiser in the same place | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286a00 | new | reserve of a vector of 4-byte elements; caller __sinit_char_type.cpp | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286bc0 | 0x250310 | list<const char*> destructor: registered by the static initialiser in the same place | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x286c20 | 0x2503e0 | CCharTypeVec destructor: registered by the static initialiser in the same place | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2e4d10 | 0x217090 | CPnt3D::operator-: the only copy of these bytes on each side; SOCOM 2 copy emitted with zSeal code (caller CheckDIShoot) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x323e80 | 0x24efd0 | do_assign of list_deleter<const void*>: moved; 4 of 10 calls; its caller is now the new 0x3209c0 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x324200 | 0x250060 | advance_to of list_imp<const void*>: same half-size walk, __advance inlined; shared caller resize 0x37e1f0 | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x340e40 | 0x300c40 | snd_StartMovieSound: IOP command 62; caller audioDecStart | apache-proto-check-snd | 2026-12-13 | - |
 | 0x340ea0 | 0x300c90 | snd_InitMovieSound: IOP command 59; caller audioDecCreate | apache-proto-check-snd | 2026-12-13 | - |
 | 0x340fd0 | 0x300dc0 | snd_StreamSafeCdSync: callers LoadBank, CFileCD::Read | apache-proto-check-snd | 2026-12-13 | - |
@@ -581,7 +819,11 @@ deviating). 376 rows.
 | 0x342420 | 0x302220 | snd_StopSoundSystem: IOP command 1, same flag cleared; caller IOPRebootHandler | apache-proto-check-snd | 2026-12-13 | - |
 | 0x342450 | 0x3022f0 | snd_FlushSoundCommands: the same callers; string | apache-proto-check-snd | 2026-12-13 | - |
 | 0x342840 | 0x302670 | snd_StartSoundSystem: 989snd.c line tags; callers CSnd::Init, IOPRebootHandler | apache-proto-check-snd | 2026-12-13 | - |
+| 0x35d730 | new | end() of a vector of 20-byte elements in new code (0x35d300..0x35d790); not zParticle's end<SequenceEntry<CPnt4D>> (whose only caller, Branch, inlines it) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x364a20 | 0x237860 | CMatrix::GetTranslate: the only copy of these bytes on each side; SOCOM 2 copy emitted elsewhere (caller new 0x4fd700) | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x391cf0 | new | game method of the network code (this, message-ID pointer, handler, name) that forwards to the NetRegisterApplicationMessage wrapper 0x464798; called by DMERegister and the radio code 0x394f20 | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x3d7778 | new | speech-library helper (count of words, then memcpy), caller ControlTriggerLR; not newlib log | apache-proto-check-clib | 2026-12-13 | - |
+| 0x40a760 | 0x1ede40 | CPnt3D copy constructor: the only identical copy; it sits among S2's UI code; the camera callers inline it | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x40da00 | new | game code (not MSL): $gp globals, virtual call, SetFaderOpacity(0.5); paired only by position of its one call | apache-proto-check-clib | 2026-12-13 | - |
 | 0x41d288 | 0x3c9b58 | caller IsT10K; sceOpen, sceRead, sceClose of rom0:ROMVER; the error prints are gone | apache-proto-check-sce | 2026-12-13 | - |
 | 0x41df78 | 0x3d5430 | lgAudOpen: RPC 2; strings; caller openmic | apache-proto-check-snd | 2026-12-13 | - |
@@ -623,6 +865,31 @@ deviating). 376 rows.
 | 0x42eb98 | 0x43dcf0 | callers GetKeyReadThisFrame and sceUsbKbInit; same WaitSema, sceSifCheckStatRpc, usbkb_dispatch_result | apache-proto-check-sce | 2026-12-13 | - |
 | 0x42ec38 | 0x43dd80 | equal code; address loaded by the six paired RPC wrappers on both sides | apache-proto-check-sce | 2026-12-13 | - |
 | 0x42f5f0 | 0x43e738 | caller usbkb_convert_codes; unique string Arrangement error! | apache-proto-check-sce | 2026-12-13 | - |
+| 0x4363c0 | new | game: refreshes the clan message list through MediusGetAllClanMessages 0x497198 (callback 0x436440, label "GetLeaderMessages"); was paired unsure with MediusSendClanMessage | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x442d30 | new | game helper "return a0 == 0": the result check after Medius requests (60+ callers); was paired unsure with MediusCloseBare | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44fd00 | new | game helper: MediusDisconnect 0x498638 if connected, then clears the flag and handle; was paired with MediusDisconnect | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44fd40 | new | game: MediusUpdate 0x4986a0 or MediusUpdateBare 0x498740 by connection state, else the NetUpdate wrapper; zNetUpdate calls it where S1 called MediusUpdate | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44fda0 | new | game: disconnects if connected, then MediusConnect 0x498360 with the caller's callback; stands at S1's MediusConnect sites (AuxInitNetwork, LobbyServerConnectStateHandler) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44fe70 | new | game: MediusInitializeBare 0x497f98 with the chat, buddy-invitation ("has invited you to join their friends list.") and error ("MP_MEDIUS_ERROR") callbacks; S1 did this inside AuxInitNetwork | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44ffa0 | new | game: answers a friend request through MediusBuddyAddConfirmation 0x499f70 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x450010 | new | game: 12-byte tail call to 0x450f40 (drops an entry of the friend-confirmation list) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x450020 | new | game: adds a friend through MediusAddToBuddyList 0x499d90 (label "AddToBuddyList") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x450160 | new | game: looks up an account ID for the ignore list through MediusAccountGetID (label "FindIgnoreListPlayerID") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4502d0 | new | game: refreshes the ignore list through 0x499ff8 (label "GetIgnoreList") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4503b0 | new | game: removes a player from the ignore list through 0x49a138 (label "RemoveFromIgnoreList") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4504d0 | new | game: sets the UI variables FriendInfoName, FriendInfoGame, FriendInfoLobby | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x450640 | new | game: add-friend by name: checks "MP_PLAYER_IS_FRIEND", then MediusFindPlayer 0x499b08 (label "FindBuddyListPlayerID") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x450920 | new | game: removes a friend through MediusRemoveFromBuddyList 0x499e30 (label "RemoveFromBuddyList") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4509d0 | new | game: refreshes the friend list through 0x49b990 (label "GetBuddyList") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x450e90 | new | game: name lookup by strcmp over a list (caller 0x43f7c0, the player-info callback) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x451850 | new | game, LAN play: the LAN path of UIGameHasPassword after the "ComeFromLan" test (calls 0x4345b0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4518a0 | new | game, LAN play: valves of a LAN session ("mp_locked_game", client count) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x451ad0 | new | game, LAN play: joins a LAN game, sets the game valves ("MaxPlayersValve", "mp_friendly_fire" ...); caller UIJoinMPGame | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x452040 | new | game, LAN play: creates a LAN game from the valves ("PasswordValve", "testgame"); caller UICreateMPGame | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4523b0 | new | game, LAN play: refreshes the LAN game list; caller UIRefreshGameList | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4524d0 | new | game, LAN play: small helper of the online/LAN UI (calls 0x42fc80, 0x434900) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x452510 | new | game, LAN play, it seems: allocates a game list and registers the callback 0x4525d0, which fills MediusGameListResponse entries from network addresses | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x452710 | new | game: "ComeFromLan" valve test (LAN or online menus); 19 UI callers | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x452768 | new | split from scePadGetModVersion: libdbc, not libpad: gets the dbcman.irx version for sceDbcInit (guess sceDbcGetModVersion) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x4527c0 | new | split from scePadInit: libdbc, not libpad: string libdbc: Module version mismatch [libdbc.a ..., dbcman.irx ...] (sceDbcInit) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x452a00 | new | libdbc: deletes the semaphore and clears the init flag; caller ClosePadIO (guess sceDbcEnd) | apache-proto-check-sce | 2026-12-13 | - |
@@ -658,6 +925,87 @@ deviating). 376 rows.
 | 0x453f58 | new | libpad2: tells whether the counter of the newest buffer changed (new data); caller 0x453b98 | apache-proto-check-sce | 2026-12-13 | - |
 | 0x453fb8 | new | libpad2: expands a 5-byte button bitmap into a 40-entry table | apache-proto-check-sce | 2026-12-13 | - |
 | 0x454068 | new | split from scePadReqIntToStr: exact code but a libpad2 table: NOLINK/STABLE/EXECCMD/ERROR, not COMPLETE/FAILED/BUSY (guess scePad2StateIntToStr) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x456d38 | 0x416608 | NetGetClient: DME body; slot after NetInitializeClients; its lock wrapper 0x4660e8 is called at zNetGetGameClient's NetGetClient site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4573d0 | 0x416be8 | NetSetMyClientObject: DME body; slot between NetClientJoins and NetClientLeaves; same callees in order (NetGetClient, NetGetObject, NetSendMyClientUpdate); wrapper 0x466aa0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x457bc8 | 0x4173b8 | NetSetBufferSize: identical (24 bytes), same slot; wrapper 0x4669f8 at zNetInitialize's site (8192, 0x8000) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x458010 | 0x4177d8 | NetGetMyClientIndex: reworked (connection lookup 0x45fd58); wrapper 0x466388 at the zNetGetMyGameClientIndex and zNetCreateObject sites | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x458320 | 0x4179d8 | NetGetMyIpAddress: slot after NetIpBinaryToString; wrapper 0x4661a0 at zNetInitialize's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x458740 | 0x417c60 | NetGetObject: DME body; its wrapper 0x465ee0 stands at every S1 NetGetObject call site (zNetGetObject, zNetUpdate, zNetRemoteObjectUpdateCallback, CZSealState) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4588a0 | 0x417cf0 | NetGetLocalTime: 0.759; wrapper 0x4664d8 at zNetUpdate's NetGetLocalTime site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4588e0 | 0x417d28 | NetGetTime: slot; wrapper 0x466570 at zNetUpdate's NetGetTime site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x458908 | 0x417d40 | NetGetSessionMasterClientIndex: reworked (connection lookup 0x45fd58); wrapper 0x466608 at zNetGetGameSessionMasterClientIndex's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x458970 | 0x417d60 | NetGetConnectStatus (outside the list): slot between NetGetSessionMasterClientIndex and NetGetValidClientCount, the same (out, connection) contract; wrapper 0x4666b0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4589d8 | 0x417d80 | NetGetValidClientCount: rewritten (counts valid entries of a 256-slot table); slot; wrapper 0x466758 at zNetGetValidGameClientCount's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4595e0 | 0x418890 | NetSendApplicationMessage: calls the NetSendMessage code 0x459170 as S1 calls NetSendMessage; wrapper 0x464b20 at zNetSendApplicationMessage's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x459a18 | 0x418b90 | NetFreeObject: 0.430 / ops 0.658, NetGetObject and NetFreeRemoteObject as in S1; reached through the wrapper 0x466b38 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45a030 | 0x419278 | NetInitialize: DME body; callee order (NetGetClientVersion, NetResetTime, RegisterDMEmessages, NetInitializeClients, rt_msg_client_startup ...); wrapper 0x463d70 at zNetInitialize's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45ae00 | 0x419df0 | NetSetDefaultConnectParams: 0.542 / ops 0.780; wrapper 0x464e40 at zNetConnect's first site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45ae80 | 0x419e60 | NetConnect: dispatches to the TCP (0x45af70) and UDP (0x45b488) connects like S1; wrapper 0x464ed8 at zNetConnect's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45b918 | 0x41a5b0 | NetSetDefaultHostPeerToPeerParams (outside the list): 0.605 / ops 0.837, S1 order; wrapper 0x464f80 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45b978 | 0x41a600 | NetHostPeerToPeer (outside the list): S1 order after its defaults call; reworked; wrapper 0x465018 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45c290 | new | front of NetJoin: checks and calls the NetJoin code 0x45c2f8; wrapped by 0x465518 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45c2f8 | 0x41aa18 | NetJoin: callee order (NetCreateClient, strncpy, NetSendDmeMessage, MyClientJoins, NetGetLocalTime x2, NetUpdate); reached through the new front 0x45c290 and wrapper 0x465518 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45c738 | 0x41acd0 | NetLeave: NetFreeAllObjects, NetFreeClients as in S1; slot; wrapper 0x466f30 at zNetLeaveAndDisconnect's NetLeave site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45cbb8 | 0x41aff8 | NetPing: FindFreePingSlot, NetSendMessage, NetGetLocalTime; slot; wrapper 0x465658 at the LobbyReadyToConnect handler's NetPing site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45d190 | 0x41b3a0 | NetCreateObject: NetGetClient, DMEmalloc, strncpy, memcpy; slot after NetRequestCreateRemoteNamedObject; wrapper 0x4657b8 at zNetCreateObject's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45d9f0 | 0x41b998 | NetReleaseObjectPrivateOwnership (outside the list): 0.420 / 0.620, NetGetObject, RemoteObjectUpdate, NetSendDmeMessage as in S1; S1 order; wrapper 0x466cf0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45f610 | 0x41ccf8 | NetTick: 0.762 / 0.857; wrapper 0x466ea8 at zNetTick's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45f640 | 0x41cd20 | NetUpdate: ops 0.582, SendClientNetObjectUpdates; wrapper 0x466d88 at zNetUpdate's NetUpdate site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45f8a8 | 0x41cf80 | NetDisconnect: rt_time_start, NetMapMsgClientError, rt_time_elapsed, DmeToRtMsgConnectionIndex, rt_msg_client_disconnect; wrapper 0x466fc8 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x45fa48 | 0x41d1c8 | NetClose: NetDisconnect, NetFreeAllObjects, NetFreeAllClients, NetFreeClientPointers, DmeFree, rt_msg_client_shutdown; wrapper 0x463ed8 at zNetInitialize's NetClose site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x463be0 | 0x417da0 | NetGetBuildTimeStamp: "Time of build: ..." format and the DME build date; uncalled on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x463d10 | 0x419228 | NetSetDefaultInitializeParams: same call site in zNetInitialize, KM_GetSoftwareID; not wrapped (0.605 / ops 0.837) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x463d70 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetInitialize (body 0x45a030); also creates the DME mutex | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x463ed8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetClose (body 0x45fa48) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4642a0 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetRegisterMessageStart (body 0x4675c0, now an empty stub) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464328 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetMessageField (body 0x4675c8, now an empty stub) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4643f0 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetRegisterObjectStart (body 0x4675d0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464478 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetObjectField (body 0x4675f8) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464560 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetRegisterStructure (body 0x467848) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464618 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetRegisterRemoteObjectCallback (body 0x467b28) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464798 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetRegisterApplicationMessage (body 0x467b08); was paired unsure with NetRegisterMessage | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464b20 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetSendApplicationMessage (body 0x4595e0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464d80 | new | public NetRegisterMallocFreeCallbacks entry: a tail call to the exact body 0x4581f0, no lock | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464e40 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetSetDefaultConnectParams (body 0x45ae00) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464ed8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetConnect (body 0x45ae80) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x464f80 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetSetDefaultHostPeerToPeerParams (body 0x45b918); the game now hosts peer-to-peer (caller 0x391eb0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x465018 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetHostPeerToPeer (body 0x45b978) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x465480 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of 0x45c218, a new defaults call before NetJoin (zNetJoin calls it first, like NetSetDefaultConnectParams before NetConnect; guess NetSetDefaultJoinParams) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x465518 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetJoin (0x45c290, a new front that calls the S1 NetJoin code 0x45c2f8) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x465658 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetPing (body 0x45cbb8); at the NetPing site of the LobbyReadyToConnect handler | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4657b8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetCreateObject (body 0x45d190) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x465c40 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetSendObjectFullUpdate (body 0x45dfb0, paired by the tool) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x465ee0 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetObject (body 0x458740); at every S1 NetGetObject site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4660e8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetClient (body 0x456d38) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4661a0 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetMyIpAddress (body 0x458320) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466388 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetMyClientIndex (body 0x458010) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4664d8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetLocalTime (body 0x4588a0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466570 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetTime (body 0x4588e0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466608 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetSessionMasterClientIndex (body 0x458908) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4666b0 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetConnectStatus (body 0x458970); new use by the game (0x391eb0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466758 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetGetValidClientCount (body 0x4589d8) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4669f8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetSetBufferSize (body 0x457bc8) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466b38 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetFreeObject (body 0x459a18) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466c58 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetRequestObjectPrivateOwnership (body 0x45d8c8, paired by the tool); reached through the 8-byte game forwarder 0x391d10 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466cf0 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetReleaseObjectPrivateOwnership (body 0x45d9f0); reached through the game forwarder 0x391d00 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466d88 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetUpdate (body 0x45f640) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466ea8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetTick (body 0x45f610) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466f30 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetLeave (body 0x45c738) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x466fc8 | new | DME lock wrapper (rt_mutex_lock, body, rt_mutex_unlock): the public entry of NetDisconnect (body 0x45f8a8) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467060 | new | DME voice-channel call, lock wrapper of 0x47f360 (new; no S1 counterpart); callers the new headset code 0x3949f0, 0x394ab0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4671b0 | new | DME voice-channel call, lock wrapper of 0x47f4c0 (new); caller the headset controller 0x393990 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467268 | new | DME voice-channel call, lock wrapper of 0x47f5d0 (new); callers 0x394560, 0x3949f0, 0x394ab0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467320 | new | DME voice-channel call, lock wrapper of 0x47f728 (new); caller 0x393990 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4673c8 | new | DME voice-channel call, lock wrapper of 0x47f7b0 (new); caller 0x393990 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4675c0 | 0x41f408 | NetRegisterMessageStart: emptied to "return 0"; slot; wrapper 0x4642a0 at every DMERegister site (twin of 0x4675c8, told apart by the wrappers) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4675c8 | 0x41f430 | NetMessageField: emptied to "return 0"; slot; wrapper 0x464328 at every NetMessageField site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4675d0 | 0x41f480 | NetRegisterObjectStart: identical (36 bytes); wrapper 0x4643f0 at the zNetRegister* sites | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4675f8 | 0x41f4a8 | NetObjectField: slot; wrapper 0x464478 at the same zNetRegister* sites with the same arguments | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467738 | 0x41f550 | RegisterChildStructure: 0.815 / ops 0.969, recursive like S1 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467848 | 0x41f650 | NetRegisterStructure: 0.709 / ops 0.854, strncpy then RegisterChildStructure; was paired with RegisterChildStructure | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467ae0 | 0x41f890 | NetRegisterMessage (outside the list): NetRegisterApplicationMessage 0x467b08 calls it with type 2 as in S1; slot; rewritten (calls 0x478c18) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467b08 | 0x41f958 | NetRegisterApplicationMessage: 0.800, same body (a2 = a1, a1 = 2, call NetRegisterMessage); was paired unsure with the game method 0x391cf0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x467b28 | 0x41f978 | NetRegisterRemoteObjectCallback: 0.541 / ops 0.811; wrapper 0x464618 at zNetRegisterRemoteObjectCallback's site | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x46a1d8 | 0x408700 | lintSetSmallValue: same body, registers renamed; callers QUO, QRMOD, MULT, XMOD, EMOD_Montgomery | apache-proto-check-snd | 2026-12-13 | - |
 | 0x46a2a8 | 0x4087cc | IsZero: slot after IsEven; same body; callers GCD x2 and the key generators through their pairs | apache-proto-check-snd | 2026-12-13 | - |
 | 0x46a2e0 | 0x408804 | IsOne: callers lintIsbSPRP x2, LucasTest x2 | apache-proto-check-snd | 2026-12-13 | - |
@@ -687,6 +1035,7 @@ deviating). 376 rows.
 | 0x46e710 | 0x40c208 | RSADecryptBlock: memset x3, EMOD_Montgomery; callers RSADecrypt, RSAEncryptBlock | apache-proto-check-snd | 2026-12-13 | - |
 | 0x46e9a8 | 0x40c4a0 | RSAEncrypt: tail call to RSADecrypt; caller KM_Encrypt | apache-proto-check-snd | 2026-12-13 | - |
 | 0x46e9d8 | 0x40c4d4 | RSADecrypt: calls RSADecryptBlock; callers RSAEncrypt, KM_Decrypt | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4730b8 | 0x40e6e0 | KM_GenerateRSAKeyPair: InitializePRNG, RSAGenerateKeyPair; caller GetKeyPair (exact pair) | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x489210 | 0x4316b8 | caller libnetb_udp_create_space; same walk over 64-byte headers, the recursion became a loop | apache-proto-check-sce | 2026-12-13 | - |
 | 0x489758 | new | libinet: CallRpc function 20 with an array of 8-byte poll records in and out (guess sceInetPoll) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x489800 | 0x42f1f0 | the same three callers; CallRpc function 6 on both sides; varargs added | apache-proto-check-sce | 2026-12-13 | - |
@@ -723,6 +1072,91 @@ deviating). 376 rows.
 | 0x493840 | 0x43c140 | tbdm_: sixth callee of analys_; difmag_ x3 | apache-proto-check-snd | 2026-12-13 | - |
 | 0x493b38 | 0x43c4e0 | voicin_: seventh callee of analys_; calls vparms_ | apache-proto-check-snd | 2026-12-13 | - |
 | 0x494478 | 0x43cef0 | vparms_: voicin_'s callee | apache-proto-check-snd | 2026-12-13 | - |
+| 0x496388 | 0x3d0468 | MediusCreateClan: Medius request: 76-byte message, same string fields, S1 order; callback label "MediusCreateClan" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496430 | 0x3d0514 | MediusDisbandClan: request 44 bytes, order, caller DisbandClan | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496618 | 0x3d0700 | MediusTransferClanLeadership: request 76 bytes, order, label "TransferClanLeadership" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4966c0 | 0x3d07ac | MediusAddPlayerToClan: request 244 bytes, order, label "MediusAddPlayerToClan" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496768 | 0x3d0858 | MediusRemovePlayerFromClan: request 48 bytes, order, label "MediusRemovePlayerFromClan" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496808 | 0x3d08f8 | MediusInvitePlayerToClan: request 244 bytes, order, label "MediusInvitePlayerToClanInvitation" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4968b0 | 0x3d09a4 | MediusCheckMyClanInvitations: request 48 bytes, order, label "CheckMyClanInvitations" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496950 | 0x3d0a44 | MediusGetClanInvitationsSent: request 48 bytes, order, label "MediusGetClanInvitationsSent" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4969f0 | 0x3d0ae4 | MediusRespondToClanInvitation: request 248 bytes, order, label "RespondToClanInvitation" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496a98 | 0x3d0b90 | MediusRevokeClanInvitation: request 44 bytes, order, label "MediusRevokePlayerInvitation" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496b38 | 0x3d0c30 | MediusGetMyClanMessages: request 52 bytes, order, label "GetMyClanMessages" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496bd8 | 0x3d0cd0 | MediusSendClanMessage: 238-byte request with the 200-byte text at +38, S1 order, label "SendClanMessage"; was paired with MediusGetClanMemberList | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496c80 | 0x3d0d7c | MediusModifyClanMessage: 244-byte request in S1 order, label "ModifyClanMessage" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x496d28 | 0x3d0e28 | MediusDeleteClanMessage: 44-byte request in S1 order, label "DeleteClanMessage" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497058 | 0x3d1160 | MediusGetMyClans: request 48 bytes, order, label "GetMyClans" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497198 | 0x3d12a0 | MediusGetAllClanMessages: 48-byte request in S1 order; label "GetLeaderMessages" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4972d8 | 0x3d13e0 | MediusUpdateClanStats: request 300 bytes, order, label "MediusUpdateClanStats" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497380 | 0x3d148c | MediusGetClanMemberList: 44-byte request, last of the clan block as in S1; no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497420 | new | new request (40 bytes, message ID only) after the clan block; labels "GetClanLadderList", "ClanLadderLeaders" (guess MediusClanLadderList) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4974b0 | new | new request (36 bytes); labels "GetClanLadderRanking", "ClanLadderRanking" (guess MediusClanLadderPosition) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497540 | new | new request (36 bytes) that GetClanRoster now makes instead of MediusGetClanMemberList; label "MemberListRequest" (guess MediusGetClanMemberList_ExtraInfo) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497c68 | 0x3d1bf4 | MediusCheckRequestQueue (outside the list): 236-byte send without string fields as in S1; called by MediusUpdate and MediusUpdateBare | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497e60 | 0x3d1d80 | MediusInitialize (outside the list): NetSetDefaultInitializeParams, NetInitialize wrapper, NetGetLocalTime, RegisterPackets as in S1 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x497f98 | 0x3d1e7c | MediusInitializeBare: same callees (processing state, NetGetLocalTime, RegisterPackets); called by the game helper 0x44fe70 with the S1 callbacks' counterparts | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498070 | 0x3d1f44 | MediusGetBuildTimeStamp (see the removed row); was exact with NetGetBuildTimeStamp 0x417da0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498198 | 0x3d2068 | MediusVersionClient: copies the version string ("Medius Client Library Version 1.50.0010"), S1 order, AuxInitNetwork's site | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4981c8 | 0x3d2090 | MediusVersionServer: request 38 bytes, S1 order, SessionBegin handler and cbLobbyServerConnect on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498240 | 0x3d2104 | MediusGetMySessionKey (outside the list): the same strlen/strncpy of the session key; S1 order | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4982a0 | 0x3d215c | MediusClose (outside the list): MediusDisconnect then the NetClose wrapper, as S1; S1 order | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498318 | 0x3d21b8 | MediusCloseBare: clears the connection flag if it is 1 (else -15) as S1, now also clears the session key; S1 order (between MediusClose and MediusConnect) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498360 | 0x3d21e0 | MediusConnect: same callee order (NetSetDefaultConnectParams, Set/ClearClientConnectCallback, MediusLocalConnectCallback, NetConnect), reached through the game helper 0x44fda0 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498638 | 0x3d23e0 | MediusDisconnect: 100 bytes both, the NetDisconnect wrapper at S1's NetDisconnect place, S1 order; reached through the game helper 0x44fd00 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4986a0 | 0x3d2444 | MediusUpdate: NetGetLocalTime, MediusCheckRequestQueue, NetUpdate (ops 0.786); reached through the game helper 0x44fd40 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498740 | 0x3d24f4 | MediusUpdateBare (outside the list): NetGetLocalTime, MediusCheckRequestQueue; called by 0x44fd40 when not connected | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4988e0 | 0x3d25a8 | MediusUpdateClientState: request 24 bytes, S1 order, LobbyReadyToConnect handler and cbLobbyServerConnect on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498968 | 0x3d262c | MediusSessionBegin: 28-byte request, S1 order, at the SessionBegin handler's MediusSessionBegin site (label "SessionBegin") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498a08 | 0x3d26c4 | MediusSessionEnd: request 38 bytes, order, label "SessionEnd" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498b40 | 0x3d2768 | MediusAccountLogin: request 102 bytes, order, label "AccountLogin" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498d38 | 0x3d2960 | MediusAccountRegistration: request 108 bytes, order, label "AccountRegistration" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498ea8 | 0x3d2ad0 | MediusAccountUpdateStats: 294-byte request (256-byte stats at +38), S1 order, label "MediusUpdateAccountStats" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4991b0 | 0x3d2dd8 | MediusCreateGame: S1 slot, at the CreateNewGame handler's site (label "CreateGame"); the request grew from 176 to 208 bytes (one more 32-byte string) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499270 | 0x3d2e90 | MediusTextFilter: request 108 bytes, order, Censor and CreateClan on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499438 | 0x3d305c | MediusCreateChannel: S1 slot, label "CreateRoom"; request 144 to 148 bytes | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4994f0 | 0x3d3114 | MediusJoinGame: S1 slot, label "JoinGame"; request 128 to 196 bytes | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499600 | 0x3d3228 | MediusJoinChannel: request 76 bytes, order, label "JoinRoom" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4996a8 | 0x3d32d4 | MediusGetGames: 48-byte request in S1 order, 0.658 like its confirmed neighbours; no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499748 | 0x3d3374 | MediusGetChannels: 42-byte request in S1 order; no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499888 | 0x3d34b4 | MediusGetGamePlayers: request 44 bytes, order, label "MediusGetGamePlayers" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499928 | 0x3d3554 | MediusGetPlayerInfo: 44-byte request in S1 order; labels "MediusGetPlayerStats" (S1's cbGetPlayerStats took a MediusPlayerInfoResponse) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x4999c8 | 0x3d35f4 | MediusGetGameInfo: 44-byte request in S1 order between GetPlayerInfo and GetChannelInfo; no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499a68 | 0x3d3694 | MediusGetChannelInfo: 44-byte request in S1 order; no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499b08 | 0x3d3734 | MediusFindPlayer: 80-byte request in S1 order; labels "FindChatPlayerID", "FindBuddyListPlayerID" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499bb0 | 0x3d37e0 | MediusFindWorldByName: request 108 bytes, order, labels "FindRoomByName", "FindGameByName" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499c58 | 0x3d388c | MediusSendChatMessage: 112-byte request (64-byte text at +48) in S1 order | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499d90 | 0x3d39c4 | MediusAddToBuddyList (outside the list): 44-byte request in S1 order; label "AddToBuddyList" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499e30 | 0x3d3a64 | MediusRemoveFromBuddyList (outside the list): S1 order; label "RemoveFromBuddyList" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499ed0 | 0x3d3b04 | MediusBuddyGetPermission (outside the list): S1 order; its answer leads to AddToBuddyList (label "BuddyListConfirmation") | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499f70 | 0x3d3ba4 | MediusBuddyAddConfirmation (outside the list): 52 bytes with the session key at +28 as in S1 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x499ff8 | new | new request (38 bytes) after MediusBuddyAddConfirmation; label "GetIgnoreList" (proposed MediusGetIgnoreList) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a098 | new | new request (44 bytes); label "AddToIgnoreList" (proposed MediusAddToIgnoreList) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a138 | new | new request (44 bytes); label "RemoveFromIgnoreList" (proposed MediusRemoveFromIgnoreList) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a1d8 | 0x3d3c30 | MediusGetPolicy: request 44 bytes, order after three new ignore-list requests, label "GetPolicyRequest" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a278 | 0x3d3cd0 | MediusSendPlayerReport: 280-byte request, at the LobbyReadyToConnect handler's site (256-byte argument) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a2f8 | 0x3d3d5c | MediusSendWorldReport: 384-byte request, the next site of the same handler | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a380 | 0x3d3df4 | MediusSendEndGameReport: request 124 bytes, order, caller SendEndGameReport | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a418 | 0x3d3e8c | MediusGetAnnouncements: request 44 bytes, order, label "MediusGetAnnouncements" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a558 | 0x3d3fcc | MediusSetGameListFilter: request 52 bytes, order, label "SetGameListFilter" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a5f8 | 0x3d406c | MediusClearGameListFilter: request 44 bytes, order, label "GetRandomGame::ClearGameListFilter" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a8e0 | 0x3d436c | MediusGetWorldSecurityLevel: 48-byte request in S1 order (after GetMyIP); no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49a980 | 0x3d440c | MediusBanPlayer: request 56 bytes, order, label "BanSelfFromGame" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49aa20 | 0x3d44ac | MediusAccountGetID: request 70 bytes, order, InvitePlayerToClan on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49ac00 | 0x3d468c | MediusGetLastNetUpdateError: 12 bytes, operations 1.000, S1 order, zNetUpdate on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49ac10 | 0x3d4698 | MediusLadderPosition: 56-byte request in S1 order, 0.658; no S2 game caller | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49ad50 | 0x3d4738 | MediusLadderList: 60-byte request in S1 order; no S2 game caller (the game uses 0x49bc60) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49adf0 | 0x3d47d8 | MediusChatToggleFilter: 44-byte request in S1 order; the LobbyReadyToConnect handler no longer calls it | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49b348 | 0x3d4ca4 | MediusSetDefaultConnectInfo: S1 order (after MediusGetErrorCodeString), AuxInitNetwork's call with the same arguments; now also sets the DME connect defaults | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49ba20 | new | new request (28 bytes); labels "GetTotalRankings", "PlayerTotal", "TotalClans" (guess MediusGetTotalRankings) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49bab0 | new | new request (28 bytes) for the lobby player list ("Retrieving player list from server..."); unnamed | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49bb40 | new | new request (26 bytes, message ID only) the game list now uses; label "GameList Callback"; the game keeps MediusGameList_ExtraInfoResponse objects (guess MediusGameList_ExtraInfo); was paired with MediusGetGames | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49bbd0 | new | new request (26 bytes) the room list now uses; label "RoomList"; the game keeps MediusChannelList_ExtraInfoResponse objects (guess MediusChannelList_ExtraInfo); was paired with MediusGetChannels | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49bc60 | new | new request (40 bytes); labels "GetLadderInfo", "GetLadderLeaders" (guess MediusLadderList_ExtraInfo) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49bcf0 | new | new request (36 bytes) for the player's ladder position; labels "GetLadderPosition", "GetLadderRanking" (guess MediusLadderPosition_ExtraInfo); was paired with MediusLadderPosition | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x49bd80 | new | new request (88 bytes); labels "MediusUpdateClanRanking", "MediusUpdateLadderRanking" (guess MediusUpdateLadderStatsWide) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x54b8e0 | 0x482c40 | __sinit_zparticle.cpp: between the grid and zparticle_buf initialisers on both sides; sets up the dyn-tex list global that FlushDynTexList and Close use | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x54bd80 | 0x483150 | __sinit_char_type.cpp: the same objects and destructors registered in order | apache-proto-check-g2 | 2026-12-14 | - |
 | removed | 0x14be00 | inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly | apache-proto-check-clib | 2026-12-13 | - |
 | removed | 0x14be70 | inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly | apache-proto-check-clib | 2026-12-13 | - |
 | removed | 0x14d4f0 | only caller is the removed vector_deleter destructor 0x14be00 | apache-proto-check-clib | 2026-12-13 | - |
@@ -785,6 +1219,30 @@ deviating). 376 rows.
 | removed | 0x170748 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
 | removed | 0x1707b0 | split from 0x452768: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
 | removed | 0x170818 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1e6830 | zdb::CCamera::SetNearClip: inlined into its two callers (S2 0x1e27c0, 0x1e2bc0) | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x1e6870 | zdb::CCamera::SetFarClip: inlined into its four callers (S2 0x1e27c0, 0x1e2bc0, 0x4afe40, 0x4b5580) | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x1e9be0 | zdb::CCamera::GetFogVisibility: its only caller CSealCtrl::ComputeVisibility is gone too; no S2 body like it | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x1ecc70 | operator[] of vector_imp<CCameraParams>: accessor inlined in FTSTick | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x1ecfe0 | data of vector_deleter<CCameraParams>: accessor inlined in AttachTo | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x214c10 | CGrid::NodeGetAltitude: merged into NodeGetIntersect 0x245e30 (GetAltitude calls it at the same three places) | apache-proto-check-g1 | 2026-12-14 | - |
+| removed | 0x23bcb0 | vector_imp<SequenceEntry<CPnt4D>>::end: its only caller Branch inlines it; the exact pair with 0x35d730 (equal bytes, other code) is dropped | apache-proto-check-g1 | 2026-12-14 | - |
+| removed | 0x23bce0 | vector_deleter<SequenceEntry<CPnt4D>> ctor: inlined into the new copy constructor 0x26dbe0 (the unsure pair with 0x26db90 is wrong: that is the float vector's copy constructor) | apache-proto-check-g1 | 2026-12-14 | - |
+| removed | 0x23bd40 | vector_deleter<SequenceEntry<CTexHandle*>> ctor: inlined into the new copy constructor 0x26dc40 | apache-proto-check-g1 | 2026-12-14 | - |
+| removed | 0x24bd00 | GetCharacterSoundType: inlined into the new 0x2825d0 (the same strcasecmp loop, 67 types now 75) | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24d0f0 | LOD destructor: inlined into the LOD vector code | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24dbe0 | data of vector_deleter<LOD>: accessor inlined in the CCharacterType constructor | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24dbf0 | list_deleter<const void*> iterator constructor: inlined in the CCharacterType constructor | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24dc00 | sz of list_deleter<const void*>: accessor inlined; no S2 copy of its bytes | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24dc10 | vector_deleter<CCharacterWeap> constructor: inlined in the CCharacterType constructor | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24dcd0 | vector_deleter<LOD> constructor: inlined in the CCharacterType constructor | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24f4c0 | first of compressed_pair (LOD vector): inlined in do_assign<LOD> and insert<LOD> | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24f4d0 | basic_string::find (old MSL string): S2 Parse calls strchr instead | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x24fed0 | swap of compressed_pair (LOD vector): inlined in insert<LOD> | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x2500f0 | __advance on the list iterator: inlined into advance_to 0x324200 | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x2503a0 | compressed_pair constructor of the list_deleter: inlined in the static initialisers | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x2503b0 | allocator<const void*> converting constructor: inlined in the static initialisers | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x2503c0 | alloc of list_deleter<const void*>: accessor inlined in the static initialisers | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x2503d0 | compressed_pair constructor (allocator): inlined in the static initialisers | apache-proto-check-g2 | 2026-12-14 | - |
 | removed | 0x423d28 | callers zAnimLoadObjectMotionSIScript, load_si_script have no partner | apache-proto-check-clib | 2026-12-13 | - |
 | removed | 0x424818 | callers zAnimLoadObjectMotionSIScript, load_si_script have no partner | apache-proto-check-clib | 2026-12-13 | - |
 | removed | 0x428a60 | caller load_si_script has no partner | apache-proto-check-clib | 2026-12-13 | - |
@@ -792,52 +1250,52 @@ deviating). 376 rows.
 
 ## Unsure pairs
 
-521 pairs: ambiguous 102, low-similarity 415, ref-kind 4.
+475 pairs: ambiguous 101, low-similarity 370, ref-kind 4.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
-| 0x4d4380 | 0x3edd30 | `ChangeReticule__14BitmapReticuleFi` | 0.378 | call-deviating | low-similarity,moved |
 | 0x24dfe0 | 0x21d820 | `Tick__4CPadFf` | 0.281 | call-deviating | low-similarity,moved |
-| 0x4bd3d0 | 0x3d9e50 | `Init__4CHUDFPQ23zdb6CWorld` | 0.074 | call-deviating | low-similarity,moved |
 | 0x3a33e0 | 0x35bcf0 | `CreateSecondPassContext` | 0.175 | call-deviating | low-similarity,moved |
 | 0x318f00 | 0x2dea60 | `Load__7AnimSetFP5_zrdr` | 0.166 | position | low-similarity |
 | 0x2a3e40 | 0x26a990 | `AttackTick__11CSealCtrlAiFfb` | 0.335 | position | low-similarity |
-| 0x4ccd80 | 0x3e66b0 | `@unnamed@hud_newhudmap_cpp@::SetupLegend` | 0.195 | call-deviating | low-similarity,moved |
-| 0x4be9d0 | 0x3db2d0 | `__dt__4CHUDFv` | 0.200 | call-deviating | low-similarity,moved |
-| 0x4dce20 | 0x3f4fb0 | `Init__10CWeaponSelFPQ23zdb6CWorldP7C2DFont` | 0.261 | call-deviating | low-similarity,moved |
-| 0x4d56a0 | 0x3ee9d0 | `UpdateAccuracy__14BitmapReticuleFv` | 0.377 | call-deviating | low-similarity,moved |
-| 0x4c1eb0 | 0x3dddb0 | `LoadRdr__18CLensFlareSaturateFPCc` | 0.298 | string | low-similarity,moved |
+| 0x4c1eb0 | 0x3dddb0 | `LoadRdr__18CLensFlareSaturateFPCc` | 0.298 | string | low-similarity |
 | 0x3e4a20 | 0x398d80 | `Parse__10CTurretDefFPCcP5_zrdr` | 0.077 | position | low-similarity |
-| 0x4dfa90 | 0x3f7ec0 | `Open__18CActionTxtrMachineFUi` | 0.357 | global | low-similarity,moved |
-| 0x4cfeb0 | 0x3e9a10 | `SetupPolygon__9CZLineMapFRCQ26CAiMap4linefb` | 0.202 | call-deviating | low-similarity,moved |
+| 0x4dfa90 | 0x3f7ec0 | `Open__18CActionTxtrMachineFUi` | 0.357 | global | low-similarity |
 | 0x447330 | 0x340360 | `JoinGame__13CZOnlineLobbyFPCc` | 0.211 | call-deviating | low-similarity,moved |
-| 0x4d7040 | 0x3efa70 | `ThreatDirTick__14BitmapReticuleFP10CZSealBody` | 0.438 | global | low-similarity,moved |
+| 0x4d7040 | 0x3efa70 | `ThreatDirTick__14BitmapReticuleFP10CZSealBody` | 0.438 | global | low-similarity |
 | 0x2e0780 | 0x2a3770 | `ChangeWeapon__10CZSealBodyF9SEAL_ITEM9SEAL_ITEM` | 0.127 | position | low-similarity |
-| 0x4c5860 | 0x3df2a0 | `HandleSelectionInput__11CZPauseTestFRC4CPad` | 0.278 | string | low-similarity,moved |
-| 0x4e1280 | 0x3f95e0 | `Init__10CTeamNamesFv` | 0.320 | call-deviating | low-similarity,moved |
 | 0x4b4f90 | 0x33aad0 | `HandleNewZoom__10CameraZoomFv` | 0.429 | call-deviating | low-similarity,moved |
-| 0x4ec7d0 | 0x421620 | `hudReadHelpPopup` | 0.268 | string | caller-mismatch,low-similarity,moved |
+| 0x4ec7d0 | 0x421620 | `hudReadHelpPopup` | 0.268 | string | caller-mismatch,low-similarity |
 | 0x376010 | 0x325fb0 | `zdb::CMesh::ApplyDecal` | 0.336 | position | low-similarity |
-| 0x4e5f30 | 0x3fcea0 | `sort<PP10CZSealBody,PFP10CZSealBodyP10CZSealBody_b>__3stdFPP10CZSealBodyPP10CZSealBodyPFP10CZSealBodyP10CZSealBody_b` | 0.285 | call-deviating | low-similarity,moved |
-| 0x4d33b0 | 0x3ecc60 | `insert__Q23std62__vector_imp<11nav_package,Q23std24allocator<11nav_package>,0>FP11nav_packageUiRC11nav_package` | 0.395 | call-deviating | low-similarity,moved |
 | 0x298db0 | 0x25f260 | `CSealCtrlAi::FindDeployLoc` | 0.417 | position | low-similarity |
 | 0x439a10 | 0x34b960 | `sort<PP10LadderItem,14compare_ladder>__3stdFPP10LadderItemPP10LadderItem14compare_ladder` | 0.238 | call-deviating | low-similarity,moved |
 | 0x442d50 | 0x34b4f0 | `LookupMediusCallbackStatus__F20MediusCallbackStatus` | 0.272 | call-deviating | low-similarity,moved |
+| 0x45af70 | 0x41a020 | `NetConnect_ClientServerTCP` | 0.209 | call-deviating | low-similarity,moved |
 | 0x418930 | 0x4213c0 | `hudReadHelpPopupSettings` | 0.257 | call-deviating | low-similarity,moved |
 | 0x2f7e70 | 0x2b89a0 | `CZKit::FirstTickSetup` | 0.210 | call-deviating | low-similarity |
 | 0x2aa850 | 0x2704c0 | `CSealCtrlAi::UpdateThrottle` | 0.202 | call-deviating | low-similarity |
 | 0x31ccb0 | 0x2e1600 | `PlayRemoteMsg__FP7CEntityi` | 0.352 | position | low-similarity |
 | 0x3fd890 | 0x3b0540 | `__ct__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontf` | 0.238 | position | low-similarity |
-| 0x4e2480 | 0x3fa6c0 | `SetViewCone__15CZPlayerMapItemFP11CZNewHudMapPC6CPnt3DPC6CPnt3DUiff` | 0.470 | call-deviating | low-similarity,moved |
-| 0x4e2950 | 0x3fabe0 | `TickSealCone__15CZPlayerMapItemFP11CZNewHudMap` | 0.418 | call-deviating | low-similarity,moved |
+| 0x482cf8 | 0x40fc18 | `rt_msg_client_iconnect` | 0.188 | call | low-similarity,moved |
 | 0x1bc540 | 0x18bc50 | `insert__Q23std64__vector_imp<Q26CAiMap4line,Q23std25allocator<Q26CAiMap4line>,0>FPQ26CAiMap4lineUiRCQ26CAiMap4line` | 0.549 | position | ambiguous |
 | 0x3e4180 | 0x398670 | `__ct__7CTurretFPQ23zdb5CNodeRC10CTurretDef` | 0.273 | call-deviating | low-similarity,moved |
 | 0x4cf3e0 | 0x3e90c0 | `TickAnchors__9CZLineMapFf` | 0.414 | call-deviating | low-similarity,moved |
 | 0x462010 | 0x41e3b8 | `NetObjectFullUpdatePacketHandler` | 0.320 | call-deviating | low-similarity,moved |
 | 0x2d5a50 | 0x277610 | `SetVertical__10CZSealBodyFv` | 0.360 | call-deviating | low-similarity,moved |
 | 0x3e5a10 | 0x399b00 | `insert__Q23std60__vector_imp<10CTurretDef,Q23std23allocator<10CTurretDef>,0>FP10CTurretDefUiRC10CTurretDef` | 0.435 | position | low-similarity |
+| 0x379ff0 | 0x329c50 | `insert__Q23std80__vector_imp<Q23zdb14CMaterial_band,Q23std33allocator<Q23zdb14CMaterial_band>,0>FPQ23zdb14CMaterial_bandUiRCQ23zdb14CMaterial_band` | 0.365 | position | low-similarity |
+| 0x2d5ec0 | 0x2abe70 | `CZSealBody::ApplyFall` | 0.321 | call-deviating | low-similarity,moved |
+| 0x1cd390 | 0x19e030 | `CreateGraph__6CAiMapFb` | 0.197 | position | low-similarity |
+| 0x45dfb0 | 0x41bd40 | `NetSendObjectFullUpdate` | 0.143 | call-deviating | low-similarity,moved |
+| 0x29f530 | 0x266380 | `ComputeProjectileFireParams__11CSealCtrlAiFR13AI_FIREPARAMS` | 0.330 | position | low-similarity |
+| 0x485660 | 0x411830 | `rt_msg_client_process_message` | 0.465 | call-deviating | low-similarity,moved |
+| 0x321d50 | 0x2e9260 | `PrivateNotify__9CSealUnitFP10CZSealBody12UNIT_MESSAGEPv` | 0.290 | call-deviating | low-similarity,moved |
+| 0x380ff0 | 0x324560 | `SetBuffer__Q23zdb7CVisualFP8_word128UiP8CVisBase` | 0.257 | call-deviating | low-similarity,moved |
+| 0x4843c8 | 0x410b88 | `rt_msg_client_create_new_connection_index` | 0.360 | call-deviating | low-similarity,moved |
+| 0x436bb0 | 0x33e250 | `UpdateClanMemberList__Fv` | 0.242 | call-deviating | low-similarity,moved |
+| 0x290bf0 | 0x255da0 | `CZSealBody::IsStanceBlocked` | 0.295 | position | low-similarity |
 
-(481 more in function-map.tsv.)
+(435 more in function-map.tsv.)
 
 ## Largest new functions
 
