@@ -13,7 +13,8 @@ from pathlib import Path
 
 PROTOTYPE_SHA256 = "00c9cee7f75b921fda1e848d04f64881b5a0b7841300591cac91371bb23d4f8a"
 RELEASE_SHA256 = "5111e776f64611ae1dcdc725f0ce9db660e90e1763e897e8f5b90f7402ce30d1"
-KNOWN_INPUTS = {PROTOTYPE_SHA256: "prototype", RELEASE_SHA256: "release"}
+APACHE_PROTO_SHA256 = "2ef31ae1184dcf9d01f1b1fe000c9bdd39111c843018dec4e19e18ac45d0e34b"  # docs/apache-proto/RULES.md
+KNOWN_INPUTS = {PROTOTYPE_SHA256: "prototype", RELEASE_SHA256: "release", APACHE_PROTO_SHA256: "apache-proto"}
 
 SHT_SYMTAB = 2
 SHT_REL = 9
@@ -67,7 +68,7 @@ def load(path: Path, expected_role: str | None = None) -> Image:
     digest = hashlib.sha256(raw).hexdigest()
     role = KNOWN_INPUTS.get(digest)
     if role is None:
-        raise InputRefused(f"{Path(path).name}: SHA-256 {digest} is neither the prototype nor the release")
+        raise InputRefused(f"{Path(path).name}: SHA-256 {digest} is not one of the pinned executables")
     if expected_role and role != expected_role:
         raise InputRefused(f"{Path(path).name}: is the {role} executable, expected the {expected_role}")
     return parse(raw, role, digest)

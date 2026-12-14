@@ -141,6 +141,18 @@ stages, a light record under `docs/release/`, standalone tools under
 rules of this file hold for release work wherever that document does not say
 otherwise.
 
+### SOCOM 2 prototype lane
+
+On the branch `apache-proto` the target is a prototype build of SOCOM 2,
+`support/s2_proto.elf` (SHA-256
+`2ef31ae1184dcf9d01f1b1fe000c9bdd39111c843018dec4e19e18ac45d0e34b`), which is
+stripped. Its reference is the SOCOM 1 release that the branch `fts` finished;
+that executable, the prototype above, their Ghidra programs and their records
+are read-only there. The work follows
+[docs/apache-proto/RULES.md](docs/apache-proto/RULES.md): the release lane's
+rules and stages with this target, a record under `docs/apache-proto/`, and
+Ghidra writes only to the program `s2_proto.elf`.
+
 ## Reconstruction rules
 
 ### Evidence precedence

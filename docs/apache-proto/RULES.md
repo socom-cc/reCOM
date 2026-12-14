@@ -1,0 +1,54 @@
+# SOCOM 2 prototype lane: rules for the branch `apache-proto`
+
+The branch `apache-proto` reconstructs a prototype build of SOCOM 2 from the SOCOM 1 release
+that the branch `fts` finished. The user asked on 2026-12-13 for the same workflow as the move
+from `fts-proto` to `fts`: the rules of [the release lane](../release/RULES.md) hold here, read
+with "SOCOM 2 prototype" for "release" and "SOCOM 1 release" for "prototype". This file states
+only what differs. `AGENTS.md` holds wherever neither file says otherwise.
+
+## Target and reference
+
+| | Target (SOCOM 2 prototype) | Reference (SOCOM 1 release) |
+|---|---|---|
+| Executable | `support/s2_proto.elf` | `support/SCUS_971.34` |
+| SHA-256 | `2ef31ae1184dcf9d01f1b1fe000c9bdd39111c843018dec4e19e18ac45d0e34b` | `5111e776f64611ae1dcdc725f0ce9db660e90e1763e897e8f5b90f7402ce30d1` |
+| Symbols and debug data | none (stripped) | none; named and typed by the release lane |
+| Ghidra program | `s2_proto.elf`, project path `/s2_proto.elf` | `SCUS_971.34`, project path `/socom-release` |
+
+- The executables are untracked; each checkout supplies its own copies under `support/`.
+- The disc's content is user-local. Its location is never written into a tracked file.
+- Read-only on this branch: the SOCOM 1 release and prototype executables, their Ghidra
+  programs, the tracker, the debug data, the type archive and the record under `docs/release/`.
+- Nothing from this branch is merged into `fts`. Changes travel the other way.
+
+## What differs from the release lane
+
+- **Both sides are stripped.** A name reaches the target only through a pairing with a
+  reference function, whose own name came from the SOCOM 1 prototype's debug data (a fact) or
+  from the release lane's name review (a reviewed proposal). A new function's name is a
+  proposal and goes through the same review by the user.
+- **The reference is two steps away from the debug data.** Where the SOCOM 1 release has no
+  counterpart, the SOCOM 1 prototype (`support/socom.elf`) may be consulted as further evidence.
+- **Far more code is new or changed** (see `notes/intake.md`). A weak pairing is not evidence:
+  a pair below the comparison's settled threshold carries nothing over until it has been checked.
+
+## The record
+
+- `docs/apache-proto/function-map.tsv` and `docs/apache-proto/COMPARISON.md`, generated;
+- one note per module under `docs/apache-proto/notes/`;
+- the commits.
+
+The tools are the release lane's, under `tools/release/`, given this lane's executables and
+record folder; their tests stay in `tests/release/`. Scratch output goes under
+`build/apache-proto/`.
+
+## Ghidra
+
+- Three programs are open in the project. Every call names its program.
+- Writes go to `s2_proto.elf` only. `SCUS_971.34` and `socom.elf` are never written.
+- The user saves. The no-scripts rule holds.
+
+## Stages
+
+The six stages of the release lane: intake, comparison, names and types, reconstruction, build
+and behaviour check, joint verification, each done on the same condition.
