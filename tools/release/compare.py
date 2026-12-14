@@ -233,6 +233,7 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
                               ([t for t in p_entry_tables if t.kind == "index"],
                                [t for t in r_entry_tables if t.kind == "index"]))
     matcher.proto_tables, matcher.release_tables = proto_tables, release_tables
+    matcher.callee_order = which.callee_order
     # a later lane starts without a settled-pairs file; the release lane's is required
     settled_rows = read_settled(root / settled_path) if use_settled and (default or (root / settled_path).is_file()) else []
     matcher.run([(row["release"], row["prototype"]) for row in settled_rows if row["span"] is None])
@@ -270,7 +271,8 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
                                         "target_file": which.target.as_posix(),
                                         "record": which.record.as_posix(), "scratch": which.scratch.as_posix(),
                                         "reference_record": which.reference_record.as_posix(),
-                                        "carry_line": which.carry_line, "below_line": below_line}}),
+                                        "carry_line": which.carry_line, "below_line": below_line,
+                                        "callee_order": which.callee_order}}),
         "inputs": {
             "prototype": {"sha256": proto_image.sha256, "entry": proto_image.entry, "base": proto_image.base,
                           "image_bytes": len(proto_image.data), "functions": len(protos)},
@@ -299,6 +301,10 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
             "null_below_deviating": round(sum(1 for v in null_large if v < pairing.DEVIATING_MIN) / max(1, len(null_large)), 3),
             "null_below_unsure": round(sum(1 for v in null_large if v < pairing.UNSURE_MIN) / max(1, len(null_large)), 3),
             "call_at_or_above_deviating": round(sum(1 for v in large["call"] if v >= pairing.DEVIATING_MIN) / max(1, len(large["call"])), 3),
+            **({"callee_order_min": pairing.CALLEE_ORDER_MIN, "callee_order_ratio": pairing.CALLEE_ORDER_RATIO,
+                "callee_order_margin": pairing.CALLEE_ORDER_MARGIN, "callee_order_size": pairing.CALLEE_ORDER_SIZE,
+                "callee_order_strong": pairing.CALLEE_ORDER_STRONG,
+                "callee_order_strong_size": pairing.CALLEE_ORDER_STRONG_SIZE} if which.callee_order else {}),
         },
         "matcher": dict(sorted(matcher.stats.items())),
         "vtables": {"prototype": len(proto_tables), "release": len(release_tables), "paired": len(table_pairs),

@@ -15,7 +15,8 @@ Order of work:
 4. the rest aligned by position between order anchors with a similarity score
    (monotone weighted matching), then unique shared strings anywhere, then
    mutual best matches anywhere among the remaining functions of 16+
-   instructions (moved code);
+   instructions (moved code); in a lane that asks for it, leftovers whose
+   ordered calls lead to the same functions (``callee_order_pass``);
 5. classification: exact / deviating / unsure pair / new / removed.
 
 Similarity is ``difflib.SequenceMatcher.ratio()`` over the masked instruction
@@ -68,6 +69,12 @@ SMALL_GAP = 64  # positional gaps with at most this many candidate pairs skip th
 STRING_SIMILARITY = 0.15  # a string-only pair needs this similarity ...
 STRING_OPERATIONS = 0.40  # ... or this operation similarity
 AMBIGUITY = 0.05  # an unpaired alternative this close to the chosen score makes a pair unsure
+CALLEE_ORDER_MIN = 3  # callee order (a lane's option): distinct paired callees a leftover pair shares in order ...
+CALLEE_ORDER_RATIO = 0.80  # ... with its ordered call lists equal or aligned this well ...
+CALLEE_ORDER_MARGIN = 0.10  # ... and no other function of either side, paired or not, this close to it ...
+CALLEE_ORDER_SIZE = 0.25  # ... and this size ratio
+CALLEE_ORDER_STRONG = 5  # deviating with this many distinct callees matched ...
+CALLEE_ORDER_STRONG_SIZE = 0.50  # ... or equal call lists and this size ratio; otherwise the usual classes
 
 
 def similarity(a: tuple, b: tuple) -> float:
@@ -276,6 +283,8 @@ class Matcher:
         self._token_counts = None  # (prototype, release) targets of 1-to-1 reference slots
         self.blocked_p: set[int] = set()  # settled as removed
         self.blocked_r: set[int] = set()  # settled as new
+        self.callee_order = False  # a lane that asks for it pairs leftovers by the order of their callees
+        self.callee_order_found: dict[tuple[int, int], tuple[float, int, bool]] = {}  # (p, r) -> ratio, callees, equal
 
     @staticmethod
     def _containing(functions, address):
@@ -1278,6 +1287,156 @@ class Matcher:
                 added += 1
         return added
 
+    # -- 4e. leftovers by the order of their callees (a lane's option) -----------------
+    def callee_tokens(self, fn, side: str) -> list:
+        """A function's calls and tail calls in instruction order, as release-side images.
+
+        A paired target is its release function, a call of the function itself is ``self``,
+        an unpaired target is the wildcard ``?`` (it meets only an unpaired target on the
+        other side); targets that are no function start are left out.
+        """
+
+        by, own = (self.p_by, self.pairs) if side == "p" else (self.r_by, self.r_paired)
+        out = []
+        for _, target, kind in fn.typed_references():
+            if kind != "call" or target not in by:
+                continue
+            if target == fn.address:
+                out.append("self")
+            elif target not in own:
+                out.append("?")
+            else:
+                out.append(own[target].r.address if side == "p" else target)
+        return out
+
+    @staticmethod
+    def callee_order_score(a: list, b: list, floor: float) -> tuple[float, int, bool] | None:
+        """(ratio, distinct paired callees matched, equal lists) of two token lists; None below ``floor``."""
+
+        if a == b:
+            matched = {t for t in a if isinstance(t, int)}
+            return (1.0, len(matched), True) if len(matched) >= CALLEE_ORDER_MIN else None
+        matcher = SequenceMatcher(None, a, b, autojunk=False)
+        if matcher.real_quick_ratio() < floor or matcher.quick_ratio() < floor:
+            return None
+        ratio = matcher.ratio()
+        if ratio < floor:
+            return None
+        matched = {a[block.a + k] for block in matcher.get_matching_blocks() for k in range(block.size)
+                   if isinstance(a[block.a + k], int)}
+        return (ratio, len(matched), False) if len(matched) >= CALLEE_ORDER_MIN else None
+
+    def callee_order_pass(self) -> int:
+        """Pair leftover functions whose ordered calls lead to the same functions (evidence ``callee-order``).
+
+        Unpaired functions whose callers are unpaired too are out of reach of call
+        propagation, and a library rebuilt by a newer compiler (registers renamed) falls under
+        every similarity line. For each unpaired prototype function, the release images of its
+        call targets (``callee_tokens``) are compared with the calls of every release function
+        sharing at least CALLEE_ORDER_MIN distinct paired callees: equal lists first, else a
+        sequence alignment of ratio >= CALLEE_ORDER_RATIO matching that many distinct paired
+        callees. An unpaired, unsettled release function of compatible size pairs when each is
+        the other's best and no other function of either side (unpaired, settled, or paired
+        unless its own partner fits it better) comes within CALLEE_ORDER_MARGIN of that score.
+        All pairs of one round are chosen before any is added; ``run`` repeats the pass with
+        call propagation to a fixed point.
+        """
+
+        seqs_p = {f.address: self.callee_tokens(f, "p") for f in self.P}
+        seqs_r = {f.address: self.callee_tokens(f, "r") for f in self.R}
+
+        def postings(seqs):
+            out = defaultdict(list)
+            for address, seq in seqs.items():
+                for token in {t for t in seq if isinstance(t, int)}:
+                    out[token].append(address)
+            return out
+
+        index_p, index_r = postings(seqs_p), postings(seqs_r)
+        floor = CALLEE_ORDER_RATIO - CALLEE_ORDER_MARGIN
+
+        def scored(seq, index, seqs) -> list[tuple[float, int, bool, int]]:
+            """(ratio, callees, equal, address) of every function of the other side within the floor."""
+
+            distinct = {t for t in seq if isinstance(t, int)}
+            if len(distinct) < CALLEE_ORDER_MIN:
+                return []
+            shared = Counter()
+            for token in sorted(distinct):
+                shared.update(index[token])
+            out = []
+            for address in sorted(a for a, count in shared.items() if count >= CALLEE_ORDER_MIN):
+                score = self.callee_order_score(seq, seqs[address], floor)
+                if score is not None:
+                    out.append(score + (address,))
+            return sorted(out, key=lambda x: (-x[0], -x[1], x[3]))
+
+        def open_p(address):
+            return address not in self.pairs and address not in self.blocked_p
+
+        def open_r(address):
+            return address not in self.r_paired and address not in self.blocked_r
+
+        def sized(pa, ra):
+            small, large = sorted((self.p_by[pa].size, self.r_by[ra].size))
+            return large > 0 and small / large >= CALLEE_ORDER_SIZE
+
+        def own_ratio(pa, ra):
+            return SequenceMatcher(None, seqs_p[pa], seqs_r[ra], autojunk=False).ratio()
+
+        def explained_r(x):
+            # a paired release function that its own partner's calls fit better than this function's
+            return x[3] in self.r_paired and own_ratio(self.r_paired[x[3]], x[3]) > x[0]
+
+        def explained_p(x):
+            return x[3] in self.pairs and own_ratio(x[3], self.pairs[x[3]].r.address) > x[0]
+
+        def unique_best(options, fits, explained) -> tuple | None:
+            """The best option that ``fits`` when no rival comes within the margin.
+
+            Every other option is a rival (unpaired, settled or paired: a common call list
+            names nothing) except a paired function its own partner fits better.
+            """
+
+            fitting = [x for x in options if fits(x[3])]
+            if not fitting or fitting[0][0] < CALLEE_ORDER_RATIO:
+                return None
+            best = fitting[0]
+            if any(x[3] != best[3] and x[0] >= best[0] - CALLEE_ORDER_MARGIN and not explained(x) for x in options):
+                return None
+            return best
+
+        chosen = []
+        for f in self.P:
+            if not open_p(f.address):
+                continue
+            best = unique_best(scored(seqs_p[f.address], index_r, seqs_r),
+                               lambda ra: open_r(ra) and sized(f.address, ra), explained_r)
+            if best is None:
+                continue
+            back = unique_best(scored(seqs_r[best[3]], index_p, seqs_p),
+                               lambda pa: open_p(pa) and sized(pa, best[3]), explained_p)
+            if back is None or back[3] != f.address:
+                self.stats["callee-order-not-mutual"] += 1
+                continue
+            chosen.append((f.address, best[3], best[:3]))
+        added = 0
+        for pa, ra, found in chosen:
+            if self.add(self.p_by[pa], self.r_by[ra], "callee-order"):
+                self.callee_order_found[(pa, ra)] = found
+                added += 1
+        return added
+
+    def callee_order_strong(self, pair: Pair) -> bool:
+        """The callee order alone makes the pair deviating (otherwise the usual classes decide)."""
+
+        found = self.callee_order_found.get((pair.p.address, pair.r.address))
+        if found is None or "callee-order" not in pair.evidence:
+            return False
+        _, callees, equal = found
+        small, large = sorted((pair.p.size, pair.r.size))
+        return callees >= CALLEE_ORDER_STRONG or (equal and large > 0 and small / large >= CALLEE_ORDER_STRONG_SIZE)
+
     # -- 4b. strings anywhere ---------------------------------------------------------
     def by_strings(self) -> int:
         """Pairs from strings and (file, line) tokens that exactly one function on each side uses.
@@ -1650,7 +1809,7 @@ class Matcher:
             exact = pair.p.key == pair.r.key
             if exact and (len(self.p_by_key[pair.p.key]) > 1 or len(self.r_by_key[pair.r.key]) > 1):
                 decided = (pair.p.address in self.vt_confirmed
-                           or pair.evidence & {"settled", "call", "exact-caller", "exact-callee"}
+                           or pair.evidence & {"settled", "call", "exact-caller", "exact-callee", "callee-order"}
                            or self.agreeing_callers(pair) > 0)
                 if not decided:
                     flags.add("identical-copy")  # equal bytes elsewhere: only order chose this copy
@@ -1686,6 +1845,8 @@ class Matcher:
                 pair.cls = "deviating"  # only the 1-to-1 place: weak, and said so by its evidence
             elif pair.similarity >= DEVIATING_MIN or "imm-only" in flags:
                 pair.cls = "deviating"
+            elif self.callee_order_strong(pair):
+                pair.cls = "deviating"  # many callees, or the whole call list, in the same order
             elif strong and (pair.similarity >= STRONG_SIMILARITY or pair.operation_similarity >= STRONG_OPERATIONS):
                 pair.cls = "deviating"
             elif called and (in_order and (pair.operation_similarity >= CALL_SLOT_OPERATIONS
@@ -1738,6 +1899,13 @@ class Matcher:
             if not added:
                 break
             self.propagate()
+        if self.callee_order:
+            for _ in range(8):
+                added = self.callee_order_pass()
+                self.stats["callee-order"] += added
+                if not added:
+                    break
+                self.propagate()
         for _ in range(3):
             changed = (self.vtable_pass(repair=True) if self.table_pairs else 0) + self.table_pass(repair=True)
             if not changed:

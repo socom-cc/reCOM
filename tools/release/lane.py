@@ -31,6 +31,9 @@ class Lane:
     # a deviating pair below this similarity carries nothing over until a checker settled it
     # (flag ``below-line``; the user's decision of 2026-12-13 for apache-proto, a first baseline)
     carry_line: float | None = None
+    # pair leftover functions by the ordered images of their callees (pairing.Matcher.callee_order_pass):
+    # for a lane whose callers changed too much for call propagation to reach a whole library
+    callee_order: bool = False
 
     @property
     def settled(self) -> Path:
@@ -68,7 +71,8 @@ APACHE_PROTO = Lane(
     "SOCOM 2 prototype comparison: SOCOM 1 release SCUS-971.34 against SOCOM 2 prototype SCUS-973.68",
     Path("support/SCUS_971.34"), "release", "SOCOM 1 release",
     Path("support/s2_proto.elf"), "apache-proto", "SOCOM 2 prototype",
-    Path("docs/apache-proto"), Path("build/apache-proto"), reference_record=Path("docs/release"), carry_line=0.70)
+    Path("docs/apache-proto"), Path("build/apache-proto"), reference_record=Path("docs/release"), carry_line=0.70,
+    callee_order=True)
 
 LANES = {lane.name: lane for lane in (RELEASE, APACHE_PROTO)}
 

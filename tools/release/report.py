@@ -465,6 +465,21 @@ def markdown(data: dict, rows: list[dict]) -> str:
     add("  (`callee-changed`) when it is in order, unsure when moved; one whose data operands point")
     add("  to another kind of region (`ref-kind`) is unsure.")
     add("")
+    if lane and lane.get("callee_order"):
+        add("Callee order (this lane only, evidence `callee-order`): functions left unpaired on both sides")
+        add("whose callers are unpaired too, or whose library a newer compiler rebuilt, are paired by the")
+        add("ordered list of their calls. Each call target is mapped through the pairs (an unpaired target")
+        add("is a wildcard that meets only an unpaired target); a pair needs equal lists, or an alignment of")
+        add("ratio >= %.2f, with at least %d distinct paired callees matched and a size ratio >= %.2f; each" % (
+            t["callee_order_ratio"], t["callee_order_min"], t["callee_order_size"]))
+        add("must be the other's best, and no other function of either side, paired or not, may come within")
+        add("%.2f of the score (a paired function its own partner fits better does not count). The pass" % (
+            t["callee_order_margin"]))
+        add("repeats with call propagation until it adds nothing, and never touches a settled row. Such a")
+        add("pair is deviating with >= %d distinct callees matched, or with equal lists and a size ratio" % (
+            t["callee_order_strong"]))
+        add(">= %.2f; otherwise the rules above decide (mostly unsure)." % t["callee_order_strong_size"])
+        add("")
     vt = data.get("vtables")
     if vt:
         add("## Virtual function tables")

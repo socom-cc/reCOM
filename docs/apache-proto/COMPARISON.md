@@ -12,7 +12,7 @@ function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
 **The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
-type) until a checker has settled it: flag `below-line`, 3574 rows. Check lists hold them
+type) until a checker has settled it: flag `below-line`, 3607 rows. Check lists hold them
 as uncertain rows.
 
 ## Inputs
@@ -68,23 +68,23 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2150 | 5167 | 510 | 4851 | 2033 | 233836 | 2053284 | 185916 | 1184536 | 657340 |
-| authored (by prototype classification) | 818 | 4054 | 409 | 0 | 1504 | 23664 | 1615916 | 160388 | 0 | 543352 |
-| authored, with new functions placed in authored modules | 818 | 4054 | 409 | 2260 | 1504 | 23664 | 1615916 | 160388 | 579908 | 543352 |
+| all functions | 2150 | 5200 | 521 | 4807 | 1989 | 233836 | 2071096 | 191628 | 1161012 | 635524 |
+| authored (by prototype classification) | 818 | 4071 | 416 | 0 | 1480 | 23664 | 1628708 | 164300 | 0 | 527524 |
+| authored, with new functions placed in authored modules | 818 | 4071 | 416 | 2242 | 1480 | 23664 | 1628708 | 164300 | 566460 | 527524 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 203 (13276 bytes) differ only in immediates or offsets (`imm-only`).
-1277 pairs are out of order relative to the order anchors (`moved`).
+1311 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 818 | 4054 | 409 | 0 | 1504 | 23664 | 1615916 | 160388 | 0 | 543352 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4851 | 0 | 0 | 0 | 0 | 1184536 | 0 |
-| provider: Medius | 163 | 145 | 44 | 0 | 375 | 14616 | 30512 | 12332 | 0 | 77480 |
+| authored | 818 | 4071 | 416 | 0 | 1480 | 23664 | 1628708 | 164300 | 0 | 527524 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4807 | 0 | 0 | 0 | 0 | 1161012 | 0 |
+| provider: Medius | 163 | 155 | 49 | 0 | 360 | 14616 | 33800 | 14684 | 0 | 72660 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
-| provider: speech middleware | 124 | 520 | 26 | 0 | 30 | 3032 | 275156 | 10108 | 0 | 6876 |
+| provider: speech middleware | 124 | 526 | 25 | 0 | 25 | 3032 | 276888 | 9556 | 0 | 5708 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
 | provider: MSL | 37 | 125 | 0 | 0 | 14 | 752 | 35300 | 0 | 0 | 3756 |
 | compiler-generated | 29 | 98 | 29 | 0 | 18 | 1400 | 18992 | 2912 | 0 | 7288 |
@@ -114,28 +114,28 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 112 | 947 | 76 | 520 | 232 | 2872 | 532868 | 27588 | 152392 | 85184 |
-| (new, unplaced) | 0 | 0 | 0 | 1494 | 0 | 0 | 0 | 0 | 401976 | 0 |
-| (provider: speech middleware) | 124 | 520 | 26 | 34 | 30 | 3032 | 275156 | 10108 | 10644 | 6876 |
-| (provider: Medius) | 163 | 145 | 44 | 1007 | 375 | 14616 | 30512 | 12332 | 181684 | 77480 |
-| gamez/zAnim | 89 | 357 | 16 | 123 | 142 | 2508 | 125148 | 6556 | 39968 | 126244 |
-| Apps/FTS/hud | 32 | 145 | 66 | 169 | 147 | 1336 | 56708 | 54208 | 86356 | 85308 |
+| gamez/zSeal | 112 | 952 | 74 | 518 | 229 | 2872 | 534844 | 27164 | 151056 | 84192 |
+| (new, unplaced) | 0 | 0 | 0 | 1488 | 0 | 0 | 0 | 0 | 398720 | 0 |
+| (provider: speech middleware) | 124 | 526 | 25 | 29 | 25 | 3032 | 276888 | 9556 | 9464 | 5708 |
+| gamez/zAnim | 89 | 357 | 17 | 122 | 141 | 2508 | 125148 | 6760 | 39764 | 125864 |
+| (provider: Medius) | 163 | 155 | 49 | 992 | 360 | 14616 | 33800 | 14684 | 176044 | 72660 |
+| Apps/FTS/hud | 32 | 151 | 71 | 164 | 136 | 1336 | 63616 | 56460 | 80416 | 75980 |
 | gamez/zUI | 70 | 333 | 12 | 154 | 116 | 1172 | 133892 | 3480 | 27608 | 37096 |
-| gamez/zAI | 31 | 246 | 34 | 117 | 150 | 1572 | 108648 | 7592 | 27740 | 48076 |
-| gamez/zNetwork | 15 | 88 | 57 | 254 | 147 | 596 | 21720 | 17224 | 71260 | 44088 |
-| gamez/zFTS | 46 | 274 | 19 | 110 | 55 | 1192 | 107020 | 2372 | 17296 | 4304 |
-| gamez/zVisual | 18 | 117 | 14 | 84 | 47 | 740 | 37452 | 6924 | 23364 | 9304 |
+| gamez/zAI | 31 | 247 | 35 | 115 | 148 | 1572 | 110284 | 8568 | 25128 | 45860 |
+| gamez/zNetwork | 15 | 89 | 58 | 252 | 145 | 596 | 22088 | 17344 | 70772 | 43640 |
+| gamez/zFTS | 46 | 274 | 19 | 109 | 55 | 1192 | 107020 | 2372 | 17132 | 4304 |
+| gamez/zVisual | 18 | 119 | 14 | 84 | 45 | 740 | 38268 | 6924 | 23364 | 8456 |
 | gamez/zNode | 35 | 178 | 4 | 67 | 11 | 1160 | 57772 | 576 | 8800 | 1432 |
 | gamez/zWeapon | 81 | 194 | 16 | 88 | 28 | 1260 | 44204 | 2592 | 12944 | 3180 |
 | Apps/FTS/state | 16 | 50 | 10 | 43 | 31 | 180 | 23676 | 4060 | 16088 | 9004 |
-| Apps/FTS/game | 21 | 43 | 7 | 14 | 74 | 300 | 12236 | 1900 | 300 | 37704 |
+| Apps/FTS/game | 21 | 43 | 8 | 14 | 73 | 300 | 12236 | 2156 | 300 | 37400 |
 | gamez/zCamera | 12 | 63 | 1 | 18 | 5 | 596 | 32856 | 760 | 10568 | 400 |
 | gamez/zReader | 2 | 57 | 8 | 85 | 35 | 68 | 13788 | 1356 | 21820 | 7500 |
 | (provider: MSL) | 37 | 125 | 0 | 5 | 14 | 752 | 35300 | 0 | 1508 | 3756 |
 | gamez/zParticle | 9 | 79 | 2 | 8 | 27 | 236 | 38164 | 152 | 384 | 1624 |
-| gamez/zTwoD | 26 | 89 | 5 | 47 | 20 | 1224 | 25172 | 988 | 9684 | 4212 |
+| gamez/zTwoD | 26 | 90 | 4 | 47 | 20 | 1224 | 25836 | 324 | 9684 | 4212 |
 | gamez/zSound | 17 | 98 | 6 | 35 | 25 | 596 | 27212 | 820 | 6580 | 2816 |
-| gamez/zVehicle | 3 | 23 | 12 | 41 | 21 | 48 | 8192 | 7572 | 12716 | 6868 |
+| gamez/zVehicle | 3 | 24 | 13 | 39 | 19 | 48 | 8616 | 8764 | 11100 | 5556 |
 | gamez/zGrid | 12 | 63 | 1 | 3 | 3 | 468 | 27280 | 224 | 464 | 3876 |
 | (provider: libptt) | 0 | 28 | 0 | 9 | 36 | 0 | 19604 | 0 | 2300 | 8472 |
 | gamez/zRender | 7 | 31 | 9 | 29 | 13 | 224 | 19660 | 832 | 5016 | 2948 |
@@ -150,9 +150,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUtil | 22 | 46 | 4 | 23 | 14 | 600 | 11360 | 656 | 1584 | 2020 |
 | gamez/zTexture | 8 | 47 | 1 | 8 | 10 | 560 | 12648 | 96 | 952 | 764 |
 | gamez/zIntersect | 7 | 47 | 1 | 9 | 8 | 348 | 12888 | 600 | 320 | 188 |
-| gamez/zMath | 19 | 31 | 0 | 5 | 2 | 1444 | 10164 | 0 | 1172 | 496 |
 | gamez/zValve | 3 | 29 | 1 | 11 | 1 | 68 | 9132 | 96 | 1948 | 8 |
 | gamez/zInput | 12 | 32 | 2 | 4 | 3 | 128 | 5540 | 4204 | 420 | 796 |
+| gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
 | Apps/FTS | 10 | 21 | 4 | 10 | 15 | 112 | 3784 | 476 | 1040 | 4844 |
 | (provider: MW runtime) | 15 | 23 | 0 | 0 | 0 | 660 | 9340 | 0 | 0 | 0 |
 | gamez/zGraph | 7 | 32 | 1 | 36 | 11 | 188 | 7496 | 8 | 632 | 1140 |
@@ -224,7 +224,7 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 33 | 157 | 586 | 494 | 469 | 420 | 362 | 316 | 310 | 139 |
+| call | 33 | 157 | 591 | 496 | 473 | 420 | 362 | 316 | 310 | 139 |
 | call (>= 16 instructions) | 9 | 21 | 25 | 26 | 24 | 18 | 16 | 24 | 27 | 22 |
 | global | 0 | 0 | 0 | 1 | 3 | 9 | 13 | 17 | 23 | 11 |
 | null | 442 | 478 | 240 | 122 | 93 | 99 | 34 | 40 | 30 | 103 |
@@ -267,10 +267,21 @@ Thresholds, from the >= 16-instruction rows: 87.8% of null pairs stay below 0.50
   (`callee-changed`) when it is in order, unsure when moved; one whose data operands point
   to another kind of region (`ref-kind`) is unsure.
 
+Callee order (this lane only, evidence `callee-order`): functions left unpaired on both sides
+whose callers are unpaired too, or whose library a newer compiler rebuilt, are paired by the
+ordered list of their calls. Each call target is mapped through the pairs (an unpaired target
+is a wildcard that meets only an unpaired target); a pair needs equal lists, or an alignment of
+ratio >= 0.80, with at least 3 distinct paired callees matched and a size ratio >= 0.25; each
+must be the other's best, and no other function of either side, paired or not, may come within
+0.10 of the score (a paired function its own partner fits better does not count). The pass
+repeats with call propagation until it adds nothing, and never touches a settled row. Such a
+pair is deviating with >= 5 distinct callees matched, or with equal lists and a size ratio
+>= 0.50; otherwise the rules above decide (mostly unsure).
+
 ## Virtual function tables
 
 Tables are found through their RTTI records (the release keeps them) and paired by class
-name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2186 slot places agree with the pairs; 229 release functions in a slot are new (new virtuals or new overrides), 52 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
+name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2186 slot places agree with the pairs; 228 release functions in a slot are new (new virtuals or new overrides), 52 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
 
 ### Slots added and dropped per paired table
 
@@ -781,7 +792,7 @@ deviating). 376 rows.
 
 ## Unsure pairs
 
-510 pairs: ambiguous 102, low-similarity 404, ref-kind 4.
+521 pairs: ambiguous 102, low-similarity 415, ref-kind 4.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
@@ -808,6 +819,7 @@ deviating). 376 rows.
 | 0x4ec7d0 | 0x421620 | `hudReadHelpPopup` | 0.268 | string | caller-mismatch,low-similarity,moved |
 | 0x376010 | 0x325fb0 | `zdb::CMesh::ApplyDecal` | 0.336 | position | low-similarity |
 | 0x4e5f30 | 0x3fcea0 | `sort<PP10CZSealBody,PFP10CZSealBodyP10CZSealBody_b>__3stdFPP10CZSealBodyPP10CZSealBodyPFP10CZSealBodyP10CZSealBody_b` | 0.285 | call-deviating | low-similarity,moved |
+| 0x4d33b0 | 0x3ecc60 | `insert__Q23std62__vector_imp<11nav_package,Q23std24allocator<11nav_package>,0>FP11nav_packageUiRC11nav_package` | 0.395 | call-deviating | low-similarity,moved |
 | 0x298db0 | 0x25f260 | `CSealCtrlAi::FindDeployLoc` | 0.417 | position | low-similarity |
 | 0x439a10 | 0x34b960 | `sort<PP10LadderItem,14compare_ladder>__3stdFPP10LadderItemPP10LadderItem14compare_ladder` | 0.238 | call-deviating | low-similarity,moved |
 | 0x442d50 | 0x34b4f0 | `LookupMediusCallbackStatus__F20MediusCallbackStatus` | 0.272 | call-deviating | low-similarity,moved |
@@ -819,14 +831,13 @@ deviating). 376 rows.
 | 0x4e2480 | 0x3fa6c0 | `SetViewCone__15CZPlayerMapItemFP11CZNewHudMapPC6CPnt3DPC6CPnt3DUiff` | 0.470 | call-deviating | low-similarity,moved |
 | 0x4e2950 | 0x3fabe0 | `TickSealCone__15CZPlayerMapItemFP11CZNewHudMap` | 0.418 | call-deviating | low-similarity,moved |
 | 0x1bc540 | 0x18bc50 | `insert__Q23std64__vector_imp<Q26CAiMap4line,Q23std25allocator<Q26CAiMap4line>,0>FPQ26CAiMap4lineUiRCQ26CAiMap4line` | 0.549 | position | ambiguous |
+| 0x3e4180 | 0x398670 | `__ct__7CTurretFPQ23zdb5CNodeRC10CTurretDef` | 0.273 | call-deviating | low-similarity,moved |
 | 0x4cf3e0 | 0x3e90c0 | `TickAnchors__9CZLineMapFf` | 0.414 | call-deviating | low-similarity,moved |
 | 0x462010 | 0x41e3b8 | `NetObjectFullUpdatePacketHandler` | 0.320 | call-deviating | low-similarity,moved |
 | 0x2d5a50 | 0x277610 | `SetVertical__10CZSealBodyFv` | 0.360 | call-deviating | low-similarity,moved |
 | 0x3e5a10 | 0x399b00 | `insert__Q23std60__vector_imp<10CTurretDef,Q23std23allocator<10CTurretDef>,0>FP10CTurretDefUiRC10CTurretDef` | 0.435 | position | low-similarity |
-| 0x379ff0 | 0x329c50 | `insert__Q23std80__vector_imp<Q23zdb14CMaterial_band,Q23std33allocator<Q23zdb14CMaterial_band>,0>FPQ23zdb14CMaterial_bandUiRCQ23zdb14CMaterial_band` | 0.365 | position | low-similarity |
-| 0x2d5ec0 | 0x2abe70 | `CZSealBody::ApplyFall` | 0.321 | call-deviating | low-similarity,moved |
 
-(470 more in function-map.tsv.)
+(481 more in function-map.tsv.)
 
 ## Largest new functions
 
@@ -850,13 +861,13 @@ deviating). 376 rows.
 | 0x1bf2e0 | 3388 | src/gamez/zAI/ai_mapio.cpp | gamez/zAI |
 | 0x1cf4b0 | 3360 | - | - |
 | 0x44cc50 | 3080 | - | - |
-| 0x4d1b20 | 3024 | - | - |
 | 0x468d58 | 2684 | - | - |
 | 0x4f29a0 | 2644 | - | - |
 | 0x332aa0 | 2600 | - | - |
 | 0x4d6000 | 2548 | src/Apps/FTS/hud/hud_bitmapreticule.cpp | Apps/FTS/hud |
 | 0x4f9210 | 2528 | - | - |
 | 0x393990 | 2520 | src/gamez/zNetwork/zNetMedius.cpp | gamez/zNetwork |
+| 0x551dd0 | 2480 | - | Apps/FTS/hud |
 
 ## Largest removed functions
 

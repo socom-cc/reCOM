@@ -1224,7 +1224,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1c2d30	8	unsure	0x190fe0	8	first__Q310Metrowerks7details55compressed_pair_imp<Q23std21allocator<9region_v4>,Ui,1>Fv	authored	-	src/gamez/zAI/ai_mapio.cpp	0.500	0.500	0.500	+0	position	ambiguous,caller-mismatch	-
 0x1c2d40	1256	deviating	0x192870	1496	CAiPath::AddAvoidPoints	authored	-	src/gamez/zAI/ai_path.cpp	0.451	0.593	0.814	-240	position	below-line,call-and-slot	-
 0x1c3230	244	deviating	0x192f70	228	_avoid_walk_cb	authored	-	src/gamez/zAI/ai_path.cpp	0.881	0.932	0.932	+16	position	-	-
-0x1c3330	272	deviating	0x193060	228	PointInPath__7CAiPathCFRC9CAiMapLocPUi	authored	-	src/gamez/zAI/ai_path.cpp	0.320	0.400	0.752	+44	position,slot-only	below-line	-
+0x1c3330	272	deviating	0x193060	228	PointInPath__7CAiPathCFRC9CAiMapLocPUi	authored	-	src/gamez/zAI/ai_path.cpp	0.320	0.400	0.752	+44	position	below-line,call-and-slot	-
 0x1c3440	208	deviating	0x193150	176	CAiPath::FindPoint	authored	-	src/gamez/zAI/ai_path.cpp	0.188	0.188	0.688	+32	call-deviating	below-line,call-and-slot	-
 0x1c3510	896	deviating	0x193200	384	PrintPath__7CAiPathCFv	authored	-	src/gamez/zAI/ai_path.cpp	0.206	0.231	0.463	+512	call-deviating	below-line,call-and-slot	-
 0x1c3890	44	deviating	0x1933c0	40	SetPathType__7CAiPathFQ27CAiPath9PATH_TYPE	authored	-	src/gamez/zAI/ai_path.cpp	0.857	0.952	0.952	+4	call-deviating	-	-
@@ -1233,8 +1233,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1c3dc0	300	deviating	0x193900	320	SetSnakeLength__7CAiPathFUi	authored	-	src/gamez/zAI/ai_path.cpp	0.606	0.697	0.774	-20	call-deviating	below-line	-
 0x1c3ef0	476	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
 0x1c40d0	752	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
-0x1c43c0	976	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
-0x1c4790	1636	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
+0x1c43c0	976	unsure	0x194220	1792	SmoothPathLeg__7CAiPathFi	authored	-	src/gamez/zAI/ai_path.cpp	0.225	0.283	0.514	-816	callee-order	low-similarity	-
+0x1c4790	1636	deviating	0x194920	424	_SmoothLineCallback__FRC19MAP_LINEWALK_STRUCTPv	authored	-	src/gamez/zAI/ai_path.cpp	0.109	0.132	0.338	+1212	slot-only	below-line	-
 0x1c4e00	104	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
 0x1c4e70	204	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
 0x1c4f40	96	new	-	-	-	-	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	owner-guess	gamez/zAI
@@ -1755,7 +1755,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1f0e70	368	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
 0x1f0fe0	500	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
 0x1f11e0	752	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
-0x1f14d0	204	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
+0x1f14d0	204	unsure	0x1d0ba0	380	zAnimLoadUIAppMenu__FP5_zrdr	authored	-	src/gamez/zAnim/zanim_menu.cpp	0.438	0.521	0.575	-176	callee-order	low-similarity,moved	-
 0x1f15a0	1164	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
 0x1f1a30	248	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
 0x1f1b30	400	new	-	-	-	-	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	owner-guess	gamez/zAnim
@@ -2804,7 +2804,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x233f20	2252	deviating	0x2069a0	616	zRemoteClientConnectsCallback__FiiPCc	authored	-	src/gamez/zFTS/fts_remote.cpp	0.179	0.181	0.321	+1636	slot-only	below-line	-
 0x2347f0	68	deviating	0x206c10	68	RemoveNetSeal__11CZSealStateFib	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.941	1.000	1.000	+0	call-deviating	imm-only	-
 0x234840	76	deviating	0x206c60	72	GetPackedWeaponData__11CZSealStateFP10CZSealBody	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.865	0.973	0.973	+4	call-deviating	-	-
-0x234890	164	new	-	-	-	-	-	src/gamez/zFTS/fts_net_seal.cpp	-	-	-	-	-	owner-guess	gamez/zFTS
+0x234890	164	unsure	0x3ed430	80	clear__Q23std64__vector_deleter<11nav_package,Q23std24allocator<11nav_package>>Fv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.262	0.262	0.230	+84	call-deviating	low-similarity,moved	-
 0x234940	132	deviating	0x206cb0	120	GetBodyFromObjectIndex__11CZSealStateFi	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.762	0.921	0.921	+12	call-deviating	-	-
 0x2349d0	208	deviating	0x206d30	148	UnloadRemoteGuyList__11CZSealStateFv	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.629	0.674	0.697	+60	call-deviating	below-line	-
 0x234aa0	12	exact	0x206dd0	12	CZSealState::ClearRemoteGuyList	authored	-	src/gamez/zFTS/fts_net_seal.cpp	1.000	1.000	1.000	+0	exact-position	-	-
@@ -3313,9 +3313,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x254060	84	exact	0x225160	84	MakeYRot__5CQuatFf	authored	-	src/gamez/zMath/zmath_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2540c0	84	exact	0x2251c0	84	MakeXRot__5CQuatFf	authored	-	src/gamez/zMath/zmath_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x254120	184	deviating	0x225220	256	GetIntersect__5CBBoxFP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4Db	authored	-	src/gamez/zMath/zmath_main.cpp	0.364	0.527	0.673	-72	call-deviating	below-line,call-and-slot	-
-0x2541e0	272	new	-	-	-	-	-	src/gamez/zMath/zmath_main.cpp	-	-	-	-	-	owner-guess	gamez/zMath
-0x2542f0	432	new	-	-	-	-	-	src/gamez/zMath/zmath_main.cpp	-	-	-	-	-	owner-guess	gamez/zMath
-0x2544a0	384	new	-	-	-	-	-	src/gamez/zMath/zmath_main.cpp	-	-	-	-	-	owner-guess	gamez/zMath
+0x2541e0	272	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x2542f0	432	deviating	0x323ce0	452	CalcWorldToUV__3zdbFP6CPnt3DP6CPnt3DPQ23zdb8CTexturefP7CMatrix	authored	-	src/gamez/zVisual/vis_main.cpp	0.353	0.570	0.860	-20	callee-order	below-line,moved	-
+0x2544a0	384	deviating	0x323eb0	396	CalcWorldToUV__3zdbFP6CPnt3DP6CPnt3DP6CPnt3DPQ23zdb8CTexturefP7CMatrix	authored	-	src/gamez/zVisual/vis_main.cpp	0.267	0.544	0.872	-12	callee-order	below-line,moved	-
 0x254620	1116	deviating	0x225320	1096	Resize__5CBitsFUi	authored	-	src/gamez/zMath/zmath_main.cpp	0.575	0.633	0.456	+20	call-deviating	below-line	-
 0x254a80	96	deviating	0x225770	92	Multiply__6CStackFPC7CMatrixb	authored	-	src/gamez/zMath/zmath_matrix.cpp	0.894	0.936	0.936	+4	call-deviating	-	-
 0x254ae0	304	deviating	0x2257d0	300	ToEuler__7CMatrixCFP6CPnt3D	authored	-	src/gamez/zMath/zmath_matrix.cpp	0.927	0.954	0.954	+4	call	-	-
@@ -4080,7 +4080,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x287060	108	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x2870d0	28	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x2870f0	28	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x287110	216	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x287110	216	deviating	0x299250	236	FillNetworkAmmoPickupValues__10CZSealBodyFP20CZAmmoPickupInstancePiPUsPUs	authored	-	src/gamez/zSeal/seal_env.cpp	0.389	0.690	0.832	-20	callee-order	below-line,moved	-
 0x2871f0	172	deviating	0x250520	132	CleanupAmmoPickup__7CPickupFP7CPickup	authored	-	src/gamez/zEntity/pickup_main.cpp	0.579	0.684	0.763	+40	call-deviating	below-line	-
 0x2872a0	96	unsure	0x250480	148	GetMPBomb__7CPickupFv	authored	-	src/gamez/zEntity/pickup_main.cpp	0.295	0.361	0.557	-52	call-deviating	low-similarity,moved	-
 0x287300	12	deviating	0x250650	16	GetEntityIDFromNetID__7CPickupFUs	authored	-	src/gamez/zEntity/pickup_main.cpp	0.571	0.571	0.571	-4	call-deviating	below-line	-
@@ -5053,7 +5053,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2f5ae0	144	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
 0x2f5b70	20	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
 0x2f5b90	272	deviating	0x2b6b50	164	ItemHasAmmo__5CZKitF10EQUIP_ITEM	authored	-	src/gamez/zSeal/seal_kit.cpp	0.110	0.257	0.495	+108	slot-only	below-line	-
-0x2f5ca0	476	deviating	0x2b6c00	340	isSelectableItem__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	0.480	0.725	0.755	+136	position,slot-only	below-line	-
+0x2f5ca0	476	deviating	0x2b6c00	340	isSelectableItem__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	0.480	0.725	0.755	+136	position	below-line,call-and-slot	-
 0x2f5e80	148	deviating	0x2b6d60	144	SetItemAmmo__5CZKitFUiP6CZAmmo	authored	-	src/gamez/zSeal/seal_kit.cpp	0.877	0.986	0.986	+4	call-deviating	-	-
 0x2f5f20	228	deviating	0x2b6df0	232	SetItemAmmo__5CZKitFUiP6CZAmmoii	authored	-	src/gamez/zSeal/seal_kit.cpp	0.591	0.800	0.939	-4	call-deviating	below-line	-
 0x2f6010	108	deviating	0x2b6ee0	100	SetItem__5CZKitFUi10EQUIP_ITEM	authored	-	src/gamez/zSeal/seal_kit.cpp	0.846	0.962	0.962	+8	call-deviating	-	-
@@ -5099,10 +5099,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2fac50	20	deviating	0x2bb6a0	20	GetCurFireMode__5CZKitFv	authored	-	src/gamez/zSeal/seal_kit.cpp	0.600	1.000	1.000	+0	call-deviating	below-line,imm-only	-
 0x2fac70	212	deviating	0x2bb6c0	340	SetCurFireMode__5CZKitF8FIREMODE	authored	-	src/gamez/zSeal/seal_kit.cpp	0.362	0.435	0.638	-128	call-deviating	below-line,call-and-slot	-
 0x2fad50	8	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
-0x2fad60	860	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
+0x2fad60	860	deviating	0x2bb940	376	GetAmmoCount__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	0.239	0.356	0.427	+484	call-deviating	below-line,call-and-slot	-
 0x2fb0c0	208	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
 0x2fb190	8	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
-0x2fb1a0	476	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
+0x2fb1a0	476	deviating	0x2bbce0	380	GetMaxAmmoCount__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	0.206	0.402	0.579	+96	call-deviating	below-line,call-and-slot	-
 0x2fb380	1436	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	owner-guess	gamez/zSeal
 0x2fb920	308	deviating	0x2bbe60	396	FindNextGrenadeLauncherAmmo__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	0.114	0.205	0.511	-88	call-deviating	below-line,call-and-slot	-
 0x2fba60	64	unsure	0x32eb60	40	IsGrenadeLauncherAmmo__11CZFTSWeaponFv	authored	-	src/gamez/zWeapon/zwep_ftsweapon.cpp	0.154	0.538	0.538	+24	call-deviating	low-similarity,moved	-
@@ -5666,7 +5666,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x332710	296	deviating	0x2f7d60	284	Initalize__15CSealCtrlSquirmFv	authored	-	src/gamez/zSeal/seal_squirm.cpp	0.634	0.924	0.924	+12	vtable-slot	below-line	-
 0x332840	96	deviating	0x2f7e80	96	__dt__15CSealCtrlSquirmFv	authored	-	src/gamez/zSeal/seal_squirm.cpp	0.875	0.917	0.958	+0	vtable-slot	-	-
 0x3328a0	260	deviating	0x2f7ee0	336	__ct__15CSealCtrlSquirmFv	authored	-	src/gamez/zSeal/seal_squirm.cpp	0.228	0.336	0.470	-76	call-deviating	below-line,call-and-slot	-
-0x3329b0	236	unsure	0x17d930	104	__opf__6RfloatCFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.400	0.471	0.518	+132	call-deviating	low-similarity,moved	-
+0x3329b0	236	deviating	0x17d930	104	__opf__6RfloatCFv	authored	-	src/gamez/zSeal/seal_ai.cpp	0.400	0.471	0.518	+132	call-deviating	below-line,call-and-slot,moved	-
 0x332aa0	2600	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x3334d0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
 0x3334e0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
@@ -5785,7 +5785,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x33c290	172	deviating	0x300360	416	SetTarget__9CAiTargetFP7CTargetf	authored	-	src/gamez/zSeal/ai_target.cpp	0.231	0.340	0.517	-244	call-deviating	below-line,call-and-slot	-
 0x33c340	368	deviating	0x3006c0	632	UpdateTarget__9CAiTargetFP7CTargetf	authored	-	src/gamez/zSeal/ai_target.cpp	0.320	0.432	0.472	-264	position	below-line,call-and-slot	-
 0x33c4b0	232	deviating	0x300940	232	CAiTarget::IsTargetValid	authored	-	src/gamez/zSeal/ai_target.cpp	0.603	0.638	0.862	+0	call-deviating	below-line	-
-0x33c5a0	188	unsure	0x300a30	284	__ct__9CAiTargetFv	authored	-	src/gamez/zSeal/ai_target.cpp	0.458	0.644	0.661	-96	position	low-similarity	-
+0x33c5a0	188	deviating	0x300a30	284	__ct__9CAiTargetFv	authored	-	src/gamez/zSeal/ai_target.cpp	0.458	0.644	0.661	-96	position	below-line,call-and-slot	-
 0x33c660	1152	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
 0x33cae0	340	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
 0x33cc40	396	new	-	-	-	-	-	-	-	-	-	-	-	-	gamez/zSeal
@@ -6308,14 +6308,14 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3576a0	80	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x3576f0	128	deviating	0x314210	124	__dt__13C2DBitmapPolyFv	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.889	0.921	0.952	+4	vtable-slot	-	-
 0x357770	96	deviating	0x314290	96	__dt__7C2DPolyFv	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.875	0.917	0.958	+0	vtable-slot	-	-
-0x3577d0	1648	deviating	0x3142f0	1756	SetSegments__15C2DWidePolylineFP6CPtItrf	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.226	0.369	0.566	-108	call-deviating	below-line,call-and-slot	-
+0x3577d0	1648	deviating	0x3142f0	1756	SetSegments__15C2DWidePolylineFP6CPtItrf	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.226	0.369	0.566	-108	callee-order	below-line	-
 0x357e40	200	deviating	0x314110	256	GetAssetLibs__13C2DBitmapPolyFRQ23C2D8CLibList	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.281	0.316	0.579	-56	vtable-slot	below-line,moved	-
 0x357f10	28	exact	0x3bcd20	28	push_back__Q23std62__vector_imp<P10UIVarMixin,Q23std24allocator<P10UIVarMixin>,1>FRCP10UIVarMixin	authored	-	src/gamez/zUI/zui_var.cpp	1.000	1.000	1.000	+0	exact-callee	caller-mismatch,moved	-
 0x357f30	20	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
 0x357f50	68	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x357fa0	24	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x357fc0	12	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x357fd0	664	unsure	0x3149e0	660	Rotate_Zaxis__13C2DBitmapPolyFff	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.350	0.344	0.937	+4	position	low-similarity	-
+0x357fd0	664	deviating	0x3149e0	660	Rotate_Zaxis__13C2DBitmapPolyFff	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.350	0.344	0.937	+4	position	below-line,call-and-slot	-
 0x358270	748	deviating	0x314c80	740	Rotate_Zaxis__13C2DBitmapPolyFf	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.435	0.349	0.946	+8	call-deviating	below-line,call-and-slot	-
 0x358560	132	new	-	-	-	-	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	-	-	-	-	-	owner-guess	gamez/zTwoD
 0x3585f0	196	new	-	-	-	-	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	-	-	-	-	-	owner-guess	gamez/zTwoD
@@ -7521,7 +7521,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x398650	72	deviating	0x354038	60	ContextGetParam	provider	speech middleware	-	0.364	0.364	0.545	+12	position	below-line,call-and-slot	-
 0x398698	148	deviating	0x354078	148	ContextSetParam	provider	speech middleware	-	0.324	0.432	0.757	+0	position	below-line,call-and-slot	-
 0x398730	336	deviating	0x354110	352	ContextActivateParams	provider	speech middleware	-	0.244	0.302	0.802	-16	position	below-line,call-and-slot	-
-0x398880	128	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:speech middleware
+0x398880	128	unsure	0x3564e8	104	gsapi_ErrorGetString	provider	speech middleware	-	0.483	0.586	0.621	+24	call-deviating	low-similarity,moved	-
 0x398900	32	exact	0x354270	32	ExtAudioClose	provider	speech middleware	-	1.000	1.000	1.000	+0	exact-position	-	-
 0x398920	56	deviating	0x354290	64	ExtAudioInit	provider	speech middleware	-	0.533	0.733	0.733	-8	position	below-line	-
 0x398958	16	deviating	0x3542d0	16	ExtAudioStart	provider	speech middleware	-	0.750	0.750	0.750	+0	position	-	-
@@ -7530,8 +7530,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3989a8	8	exact	0x354320	8	ExtAudioGetSamplesLeft	provider	speech middleware	-	1.000	1.000	1.000	+0	exact-position	-	-
 0x3989b0	136	deviating	0x354328	140	InitDefaultParams	provider	speech middleware	-	0.609	0.841	0.957	-4	position	below-line	-
 0x398a38	456	deviating	0x3543b8	444	ProcessAudio	provider	speech middleware	-	0.622	0.720	0.836	+12	position	below-line	-
-0x398c00	208	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:speech middleware
-0x398cd0	260	unsure	0x354578	268	gsapi_Close	provider	speech middleware	-	0.348	0.455	0.879	-8	position	low-similarity	-
+0x398c00	208	deviating	0x356d10	220	CreateWordIdList	provider	speech middleware	-	0.336	0.411	0.766	-12	callee-order	below-line,moved	-
+0x398cd0	260	deviating	0x354578	268	gsapi_Close	provider	speech middleware	-	0.348	0.455	0.879	-8	position	below-line,call-and-slot	-
 0x398dd8	324	deviating	0x354688	312	gsapi_ContextActivate	provider	speech middleware	-	0.352	0.428	0.805	+12	position,slot-only	below-line	-
 0x398f20	288	deviating	0x3547c0	272	gsapi_ContextDeActivate	provider	speech middleware	-	0.386	0.486	0.829	+16	position,slot-only	below-line	-
 0x399040	264	deviating	0x3548d0	412	gsapi_ContextDisableWords	provider	speech middleware	-	0.213	0.272	0.663	-148	call-deviating	below-line,call-and-slot	-
@@ -7546,8 +7546,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x399c28	228	deviating	0x355918	224	gsapi_GetVersion	provider	speech middleware	-	0.496	0.566	0.796	+4	position	below-line	-
 0x399d10	524	deviating	0x3559f8	464	gsapi_LanguageLoadBuffer	provider	speech middleware	-	0.559	0.680	0.818	+60	position	below-line	-
 0x399f20	220	deviating	0x355bc8	224	gsapi_LanguageUnLoad	provider	speech middleware	-	0.468	0.559	0.811	-4	position	below-line,call-and-slot	-
-0x39a000	332	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:speech middleware
-0x39a150	252	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:speech middleware
+0x39a000	332	deviating	0x355160	336	gsapi_EngineSetImmediateContext	provider	speech middleware	-	0.455	0.503	0.838	-4	callee-order	below-line,moved	-
+0x39a150	252	deviating	0x354c10	252	gsapi_ContextLoadBuffer	provider	speech middleware	-	0.413	0.429	0.683	+0	callee-order	below-line,moved	-
 0x39a250	140	unsure	0x355ca8	124	gsapi_ContextSetGcdData	provider	speech middleware	-	0.333	0.576	0.788	+16	position	low-similarity	-
 0x39a2e0	140	deviating	0x355d28	124	gsapi_ContextSetWrdData	provider	speech middleware	-	0.333	0.576	0.788	+16	position,slot-only	below-line	-
 0x39a370	40	deviating	0x355da8	44	gsapi_ContextEnableAllWords	provider	speech middleware	-	0.857	0.857	0.857	-4	position	-	-
@@ -7600,7 +7600,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x39dce0	912	deviating	0x359270	784	asrspi_DeActivateWords	provider	speech middleware	-	0.500	0.594	0.764	+128	position	below-line	-
 0x39e070	652	deviating	0x359580	632	asrspi_Start	provider	speech middleware	-	0.592	0.723	0.866	+20	position	below-line	-
 0x39e300	368	deviating	0x3597f8	372	asrspi_Stop	provider	speech middleware	-	0.595	0.681	0.768	-4	position	below-line	-
-0x39e470	260	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:speech middleware
+0x39e470	260	deviating	0x35a680	256	asrspi_GainSet	provider	speech middleware	-	0.605	0.744	0.806	+4	callee-order	below-line,moved	-
 0x39e578	500	deviating	0x359970	528	intAcquisition	provider	speech middleware	-	0.545	0.669	0.840	-28	position	below-line	-
 0x39e770	376	deviating	0x359b80	368	asrspi_Acquisition	provider	speech middleware	-	0.516	0.624	0.817	+8	position	below-line	-
 0x39e8e8	376	deviating	0x359cf0	364	asrspi_UswAcquisition	provider	speech middleware	-	0.541	0.649	0.822	+12	position	below-line	-
@@ -8183,7 +8183,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3e01c0	232	deviating	0x394848	224	rsrc_Open	provider	speech middleware	-	0.158	0.228	0.754	+8	position	below-line,call-and-slot	-
 0x3e02a8	228	deviating	0x394928	196	rsrc_Close	provider	speech middleware	-	0.509	0.623	0.830	+32	position	below-line	-
 0x3e0390	192	deviating	0x3949f0	180	InitRsrcFunction	provider	speech middleware	-	0.538	0.624	0.731	+12	position	below-line	-
-0x3e0450	420	unsure	0x394d38	208	heap_Realloc	provider	speech middleware	-	0.268	0.318	0.624	+212	call-deviating	low-similarity,moved	-
+0x3e0450	420	deviating	0x394d38	208	heap_Realloc	provider	speech middleware	-	0.268	0.318	0.624	+212	call-deviating	below-line,call-and-slot,moved	-
 0x3e05f8	252	deviating	0x394b78	212	heap_Alloc	provider	speech middleware	-	0.569	0.655	0.862	+40	call-deviating	below-line	-
 0x3e06f8	280	deviating	0x394c50	232	heap_Calloc	provider	speech middleware	-	0.406	0.500	0.844	+48	call	below-line	-
 0x3e0810	236	deviating	0x394aa8	208	heap_Free	provider	speech middleware	-	0.559	0.667	0.847	+28	call	below-line,moved	-
@@ -8228,7 +8228,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3e33a0	436	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e3560	372	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e36e0	80	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
-0x3e3730	424	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
+0x3e3730	424	deviating	0x398130	280	ScanForTurretDefinitionHookups__7CTurretFPQ23zdb5CNodeb	authored	-	src/gamez/zVehicle/veh_turret.cpp	0.318	0.420	0.682	+144	callee-order	below-line	-
 0x3e38e0	32	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e3900	988	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e3ce0	272	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
@@ -8240,7 +8240,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3e4110	64	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e4150	8	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	copy,owner-guess	gamez/zVehicle
 0x3e4160	20	exact	0x398af0	20	__ct__Q23std62__vector_deleter<10CTurretDef,Q23std23allocator<10CTurretDef>>Fv	authored	-	src/gamez/zVehicle/veh_turret.cpp	1.000	1.000	1.000	+0	exact-position	identical-copy	-
-0x3e4180	1192	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
+0x3e4180	1192	unsure	0x398670	1032	__ct__7CTurretFPQ23zdb5CNodeRC10CTurretDef	authored	-	src/gamez/zVehicle/veh_turret.cpp	0.273	0.612	0.705	+160	call-deviating	low-similarity,moved	-
 0x3e4630	156	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e46d0	184	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	owner-guess	gamez/zVehicle
 0x3e4790	24	new	-	-	-	-	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	copy,owner-guess	gamez/zVehicle
@@ -9555,8 +9555,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x43d5a0	308	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
 0x43d6e0	464	deviating	0x346e20	452	cbJoinGame__FiiiP22MediusJoinGameResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.803	0.908	0.917	+12	global	moved	-
 0x43d8b0	740	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
-0x43dba0	368	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
-0x43dd10	120	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
+0x43dba0	368	deviating	0x347260	348	cbCreateGame__FiiiP24MediusCreateGameResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.637	0.760	0.849	+20	callee-order	below-line,moved	-
+0x43dd10	120	unsure	0x3473c0	100	cbFindGameByName__FiiiP29MediusFindWorldByNameResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.400	0.655	0.727	+20	call-deviating	low-similarity,moved	-
 0x43dd90	260	deviating	0x346a70	228	JoinRoomStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.623	0.902	0.918	+32	global	below-line,moved	-
 0x43dea0	416	deviating	0x346b60	448	cbJoinRoom__FiiiP25MediusJoinChannelResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.556	0.657	0.852	-32	string	below-line,moved	-
 0x43e040	196	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
@@ -9910,16 +9910,16 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x456cf0	68	unsure	0x4165a8	92	NetInitializeClients	provider	Medius	-	0.300	0.450	0.350	-24	call-deviating	low-similarity,moved	-
 0x456d38	100	deviating	0x416608	116	NetGetClient	provider	Medius	-	0.222	0.222	0.370	-16	call-deviating	below-line,call-and-slot,moved	-
 0x456da0	124	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x456e20	172	unsure	0x416720	172	NetCreateClient	provider	Medius	-	0.349	0.372	0.628	+0	call-deviating	low-similarity,moved	-
+0x456e20	172	deviating	0x416720	172	NetCreateClient	provider	Medius	-	0.349	0.372	0.628	+0	call-deviating	below-line,call-and-slot,moved	-
 0x456ed0	104	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x456f38	100	unsure	0x416830	120	NetFreeClients	provider	Medius	-	0.436	0.582	0.691	-20	call-deviating	low-similarity,moved	-
 0x456fa0	76	deviating	0x4168a8	76	NetFreeAllClients	provider	Medius	-	0.947	0.947	0.947	+0	global	moved	-
 0x456ff0	48	exact	0x4168f8	48	NetFreeClientPointers	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
 0x457020	220	deviating	0x416928	216	ReserveNetObjectsAndDataStreamsForClient	provider	Medius	-	0.844	0.936	0.972	+4	call-deviating	moved	-
-0x457100	312	unsure	0x416a00	200	NetSendMyClientUpdate	provider	Medius	-	0.266	0.391	0.594	+112	call-deviating	low-similarity,moved	-
-0x457238	152	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x457100	312	deviating	0x416a00	200	NetSendMyClientUpdate	provider	Medius	-	0.266	0.391	0.594	+112	call-deviating	below-line,call-and-slot,moved	-
+0x457238	152	deviating	0x416ac8	132	MyClientJoins	provider	Medius	-	0.592	0.592	0.761	+20	callee-order	below-line,moved	-
 0x4572d0	256	unsure	0x416b50	152	NetClientJoins	provider	Medius	-	0.157	0.314	0.667	+104	call-deviating	low-similarity,moved	-
-0x4573d0	196	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x4573d0	196	unsure	0x416be8	160	NetSetMyClientObject	provider	Medius	-	0.404	0.539	0.652	+36	callee-order	low-similarity,moved	-
 0x457498	784	unsure	0x416c88	676	NetClientLeaves	provider	Medius	-	0.477	0.663	0.762	+108	call-deviating	low-similarity,moved	-
 0x4577a8	352	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x457908	404	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
@@ -9957,17 +9957,17 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4589d8	160	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x458a78	176	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x458b28	124	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x458ba8	92	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x458ba8	92	unsure	0x417f20	68	NetSetClientTargetActive	provider	Medius	-	0.200	0.200	0.550	+24	call-deviating	low-similarity,moved	-
 0x458c08	296	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x458d30	160	exact	0x418068	160	SendPacket	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
 0x458dd0	260	unsure	0x418130	172	NetSendMessageByUDPToIP	provider	Medius	-	0.333	0.481	0.556	+88	call-deviating	low-similarity,moved	-
 0x458ed8	380	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x459058	276	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x459170	572	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x4593b0	376	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x4593b0	376	unsure	0x4186d0	304	NetSendTargetClientBitmask	provider	Medius	-	0.412	0.471	0.718	+72	call-deviating	low-similarity,moved	-
 0x459528	180	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x4595e0	84	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x459638	84	unsure	0x4188c8	52	NetSendDmeMessage	provider	Medius	-	0.412	0.412	0.588	+32	call-deviating	low-similarity,moved	-
+0x459638	84	deviating	0x4188c8	52	NetSendDmeMessage	provider	Medius	-	0.412	0.412	0.588	+32	call-deviating	below-line,call-and-slot,moved	-
 0x459690	120	deviating	0x418900	100	RemoteObjectCreation	provider	Medius	-	0.655	0.655	0.873	+20	call-deviating	below-line,moved	-
 0x459708	156	deviating	0x418968	116	RemoteObjectUpdate	provider	Medius	-	0.588	0.588	0.794	+40	call-deviating	below-line,moved	-
 0x4597a8	120	deviating	0x4189e0	100	RemoteObjectDelete	provider	Medius	-	0.655	0.655	0.873	+20	call-deviating	below-line,moved	-
@@ -10011,16 +10011,16 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x45ca60	340	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45cbb8	488	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45cda0	448	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x45cf60	560	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x45cf60	560	unsure	0x41b1d8	456	NetRequestCreateRemoteNamedObject	provider	Medius	-	0.189	0.362	0.685	+104	callee-order	low-similarity,moved	-
 0x45d190	1012	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45d588	668	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45d828	156	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x45d8c8	296	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x45d8c8	296	unsure	0x41b8a8	236	NetRequestObjectPrivateOwnership	provider	Medius	-	0.316	0.466	0.722	+60	callee-order	low-similarity,moved	-
 0x45d9f0	232	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x45dad8	352	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x45dad8	352	unsure	0x41ba40	300	NetGetFilteredObjectTargetClients	provider	Medius	-	0.331	0.393	0.699	+52	call-deviating	low-similarity,moved	-
 0x45dc38	588	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45de88	296	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x45dfb0	972	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x45dfb0	972	deviating	0x41bd40	820	NetSendObjectFullUpdate	provider	Medius	-	0.143	0.312	0.696	+152	callee-order	below-line,moved	-
 0x45e380	280	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45e498	1452	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45ea48	316	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
@@ -10028,7 +10028,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x45ece0	280	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45edf8	152	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45ee90	820	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x45f1c8	596	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x45f1c8	596	unsure	0x41ca98	604	SendClientNetObjectUpdates	provider	Medius	-	0.220	0.280	0.547	-8	callee-order	low-similarity,moved	-
 0x45f420	492	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45f610	44	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x45f640	520	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
@@ -10441,14 +10441,14 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x472308	284	deviating	0x40db04	408	KM_GetLocalPublicKey	provider	Medius	-	0.312	0.416	0.566	-124	call	below-line	-
 0x472428	320	deviating	0x40dc9c	356	KM_SetGameSessionKey	provider	Medius	-	0.592	0.769	0.888	-36	call-deviating	below-line	-
 0x472568	228	exact	0x40de00	228	KM_GetGameSessionKey	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
-0x472650	376	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x472650	376	deviating	0x40dee4	376	KM_AddSymmetricKey	provider	Medius	-	0.660	0.766	0.947	+0	callee-order	below-line	-
 0x4727c8	256	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x4728c8	168	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x472970	140	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x472a00	632	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x472c78	236	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x472d68	244	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x472e60	108	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x472a00	632	deviating	0x40e05c	616	KM_CopyKeys	provider	Medius	-	0.462	0.583	0.647	+16	callee-order	below-line	-
+0x472c78	236	deviating	0x40e2c4	224	KM_DigiSign	provider	Medius	-	0.557	0.591	0.730	+12	callee-order	below-line	-
+0x472d68	244	deviating	0x40e3a4	244	KM_DigiVerify	provider	Medius	-	0.639	0.656	0.820	+0	callee-order	below-line	-
+0x472e60	108	deviating	0x40e498	92	KM_DeleteKeys	provider	Medius	-	0.520	0.520	0.760	+16	callee-order	below-line	-
 0x472ed0	292	deviating	0x40e4f4	304	KM_Destroy	provider	Medius	-	0.336	0.416	0.913	-12	call-deviating	below-line,call-and-slot	-
 0x472ff8	188	deviating	0x40e624	188	KM_Cleanup	provider	Medius	-	0.745	0.745	0.851	+0	call-deviating	-	-
 0x4730b8	56	deviating	0x40e6e0	60	KM_GenerateRSAKeyPair	provider	Medius	-	0.690	0.690	0.690	-4	call	below-line	-
@@ -10766,15 +10766,15 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4822a0	204	exact	0x40f448	204	rt_msg_client_get_buffer_status	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x482370	140	exact	0x40f520	140	rt_msg_client_get_local_ip	provider	Medius	-	1.000	1.000	1.000	+0	exact-caller	-	-
 0x482400	140	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x482490	160	exact	0x40f5b0	160	rt_msg_client_get_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	exact-callee	-	-
+0x482490	160	exact	0x40f5b0	160	rt_msg_client_get_host_by_name	provider	Medius	-	1.000	1.000	1.000	+0	callee-order	-	-
 0x482530	160	exact	0x40f650	160	rt_msg_client_get_connection_ip	provider	Medius	-	1.000	1.000	1.000	+0	global	ambiguous,identical-copy	-
 0x4825d0	160	exact	0x40f6f0	160	rt_msg_client_receive_broadcasts	provider	Medius	-	1.000	1.000	1.000	+0	slot-only	identical-copy	-
 0x482670	160	exact	0x40f790	160	rt_msg_client_get_metrics	provider	Medius	-	1.000	1.000	1.000	+0	call	-	-
-0x482710	160	exact	0x40f830	160	rt_msg_client_set_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	exact-callee	-	-
-0x4827b0	160	exact	0x40f8d0	160	rt_msg_client_set_server_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	exact-callee	-	-
+0x482710	160	exact	0x40f830	160	rt_msg_client_set_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	callee-order	-	-
+0x4827b0	160	exact	0x40f8d0	160	rt_msg_client_set_server_send_aggregation_time	provider	Medius	-	1.000	1.000	1.000	+0	callee-order	-	-
 0x482850	140	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
 0x4828e0	140	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
-0x482970	120	exact	0x40fa10	120	rt_msg_client_display_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	exact-callee	-	-
+0x482970	120	exact	0x40fa10	120	rt_msg_client_display_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	callee-order	-	-
 0x4829e8	160	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
 0x482a88	392	deviating	0x40faa8	364	rt_msg_client_ishutdown	provider	Medius	-	0.910	0.952	0.952	+28	call	-	-
 0x482c10	68	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
@@ -11177,7 +11177,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x49adf0	156	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x49ae90	828	unsure	0x3d4878	800	MediusGetCallbackStatusString	provider	Medius	-	0.295	0.708	0.649	+28	string	low-similarity,moved	-
 0x49b1d0	372	deviating	0x3d4b98	268	MediusGetErrorCodeString	provider	Medius	-	0.750	0.787	0.838	+104	string	moved	-
-0x49b348	452	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x49b348	452	unsure	0x3d4ca4	188	MediusSetDefaultConnectInfo	provider	Medius	-	0.250	0.350	0.463	+264	callee-order	low-similarity,moved	-
 0x49b510	156	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x49b5b0	156	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
 0x49b650	156	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
@@ -11922,7 +11922,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4c85f0	768	new	-	-	-	-	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4c88f0	304	deviating	0x3e1ff0	312	Tick__15CZObjectiveListFf	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	0.545	0.649	0.883	-8	vtable-slot	below-line,moved	-
 0x4c8a20	80	deviating	0x3e2130	80	Init__15CZObjectiveListFv	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	0.850	1.000	1.000	+0	call-deviating	imm-only,moved	-
-0x4c8a70	948	new	-	-	-	-	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4c8a70	948	deviating	0x3e2180	708	AddObjective__15CZObjectiveListFRC20CMissionObjectiveCamf	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	0.430	0.556	0.652	+240	callee-order	below-line,moved	-
 0x4c8e30	248	deviating	0x3e2450	548	__ct__15CZObjectiveListFv	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	0.261	0.312	0.513	-300	vtable-store	below-line,moved	-
 0x4c8f30	44	new	-	-	-	-	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4c8f60	64	exact	0x3e26b0	64	swap__Q23std30vector<b,Q23std12allocator<b>>FRQ23std30vector<b,Q23std12allocator<b>>	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	1.000	1.000	1.000	+0	exact	moved	-
@@ -11968,7 +11968,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4cc540	484	deviating	0x3e5c60	512	CZNewHudMap::ZoomToCurrentObjective	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	0.643	0.827	0.932	-28	global	below-line,moved	-
 0x4cc730	536	deviating	0x3e5e60	768	__dt__11CZNewHudMapFv	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	0.411	0.620	0.681	-232	vtable-slot	below-line,moved	-
 0x4cc950	456	deviating	0x3e6160	724	__ct__11CZNewHudMapFv	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	0.210	0.231	0.400	-268	vtable-store	below-line,moved	-
-0x4ccb20	604	new	-	-	-	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4ccb20	604	deviating	0x3e6440	620	SetupNorthIndicator__27@unnamed@hud_newhudmap_cpp@FP10CZSealBody	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	0.471	0.516	0.830	-16	callee-order	below-line,moved	-
 0x4ccd80	3076	unsure	0x3e66b0	3116	@unnamed@hud_newhudmap_cpp@::SetupLegend	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	0.195	0.283	0.565	-40	call-deviating	low-similarity,moved	-
 0x4cd990	28	exact	0x3e72e0	28	__arraydtor	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	1.000	1.000	1.000	+0	exact-callee	moved	-
 0x4cd9b0	28	deviating	0x3e7300	28	__arraydtor	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	0.857	1.000	1.000	+0	call-deviating	imm-only,moved	-
@@ -12013,11 +12013,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4d1820	32	new	-	-	-	-	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	-	copy,owner-guess	Apps/FTS/hud
 0x4d1840	104	deviating	0x3eb270	104	__dt__Q23std79map<i,9LINE_DATA,Q23std7less<i>,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>Fv	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	0.808	0.885	0.923	+0	global	moved	-
 0x4d18b0	556	unsure	0x3eb2e0	436	destroy__Q23std185__tree<Q23std19pair<Ci,9LINE_DATA>,Q33std79map<i,9LINE_DATA,Q23std7less<i>,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>13value_compare,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>FPQ33std185__tree<Q23std19pair<Ci,9LINE_DATA>,Q33std79map<i,9LINE_DATA,Q23std7less<i>,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>13value_compare,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>4node	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	0.484	0.395	0.653	+120	call-deviating	low-similarity,moved	-
-0x4d1ae0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x4d1af0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x4d1b00	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x4d1b10	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
-0x4d1b20	3024	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x4d1ae0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	Apps/FTS/hud
+0x4d1af0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	Apps/FTS/hud
+0x4d1b00	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	Apps/FTS/hud
+0x4d1b10	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	Apps/FTS/hud
+0x4d1b20	3024	deviating	0x3eb4c0	2704	Tick__10MapCompassFP10CZSealBody	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.342	0.443	0.684	+320	callee-order	below-line,moved	-
 0x4d26f0	8	unsure	0x353500	28	recoIsRecognizing__Fv	authored	-	src/Apps/FTS/game/reco.cpp	0.444	0.444	0.444	-20	call-deviating	low-similarity,moved	-
 0x4d2700	20	deviating	0x3ebfc0	20	SetTrans__10MapCompassFf	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.600	1.000	1.000	+0	call-deviating	below-line,imm-only,moved	-
 0x4d2720	64	deviating	0x3ebfe0	64	SetTexture__10MapCompassFPQ23zdb8CTexture	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.875	1.000	1.000	+0	call-deviating	imm-only,moved	-
@@ -12031,11 +12031,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4d2b30	64	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4d2b70	8	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	copy,owner-guess	Apps/FTS/hud
 0x4d2b80	20	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	copy,owner-guess	Apps/FTS/hud
-0x4d2ba0	180	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
-0x4d2c60	64	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4d2ba0	180	unsure	0x3ec3c0	456	__ct__10MapCompassFv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.277	0.289	0.491	-276	callee-order	low-similarity,moved	-
+0x4d2c60	64	unsure	0x3ec590	80	__ct__17CHudCompassAnchorFv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.278	0.389	0.667	-16	call-deviating	low-similarity,moved	-
 0x4d2ca0	1800	deviating	0x3ec5e0	1660	InitHUD_Compass__10MapCompassFPQ23zdb6CWorld	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.564	0.599	0.812	+140	call-deviating	below-line,moved	-
-0x4d33b0	1412	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
-0x4d3940	432	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4d33b0	1412	unsure	0x3ecc60	1444	insert__Q23std62__vector_imp<11nav_package,Q23std24allocator<11nav_package>,0>FP11nav_packageUiRC11nav_package	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.395	0.487	0.933	-32	call-deviating	low-similarity,moved	-
+0x4d3940	432	unsure	0x3ed240	488	reserve__Q23std62__vector_imp<11nav_package,Q23std24allocator<11nav_package>,0>FUi	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.496	0.557	0.878	-56	call-deviating	low-similarity,moved	-
 0x4d3af0	8	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	copy,owner-guess	Apps/FTS/hud
 0x4d3b00	104	deviating	0x3ed480	168	__dt__Q23std64__vector_deleter<11nav_package,Q23std24allocator<11nav_package>>Fv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	0.588	0.647	0.676	-64	call-deviating	below-line,moved	-
 0x4d3b70	112	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
@@ -12057,17 +12057,17 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4d9290	632	deviating	0x3dca10	480	__dt__14BitmapReticuleFv	authored	-	src/Apps/FTS/hud/hud_main.cpp	0.640	0.835	0.849	+152	vtable-slot	below-line,moved	-
 0x4d9510	68	deviating	0x3f1780	64	hudStartDefuseTimer__Ff	authored	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp	0.909	0.970	0.970	+4	call	moved	-
 0x4d9560	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	Apps/FTS/hud
-0x4d9570	796	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4d9890	592	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4d9ae0	308	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4d9c20	512	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4d9e20	788	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4da140	480	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4da320	788	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4da640	124	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4da6c0	308	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4da800	456	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
-0x4da9d0	456	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
+0x4d9570	796	deviating	0x3f17c0	864	PlaceWeaponText__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	0.390	0.492	0.795	-68	callee-order	below-line,moved	-
+0x4d9890	592	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4d9ae0	308	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4d9c20	512	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4d9e20	788	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4da140	480	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4da320	788	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4da640	124	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4da6c0	308	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4da800	456	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4da9d0	456	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4daba0	328	deviating	0x3f3300	368	AfterClose__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	0.621	0.862	0.897	-40	global	below-line,moved	-
 0x4dacf0	600	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4daf50	592	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
@@ -12079,7 +12079,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4dbc50	580	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4dbea0	1836	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
 0x4dc5d0	528	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
-0x4dc7e0	1180	new	-	-	-	-	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4dc7e0	1180	deviating	0x3f4940	1488	OnOpen__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	0.309	0.384	0.672	-308	callee-order	below-line,moved	-
 0x4dcc80	404	unsure	0x3f4f10	160	UnInit__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	0.170	0.369	0.567	+244	call-deviating	low-similarity,moved	-
 0x4dce20	2568	unsure	0x3f4fb0	2800	Init__10CWeaponSelFPQ23zdb6CWorldP7C2DFont	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	0.261	0.307	0.620	-232	call-deviating	low-similarity,moved	-
 0x4dd830	624	new	-	-	-	-	-	-	-	-	-	-	-	-	Apps/FTS/hud
@@ -12358,7 +12358,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4f69c0	552	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x4f6bf0	732	unsure	0x3f6050	184	Init__20CZDynamicRadioBitmapFP4CHUD	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.166	0.192	0.262	+548	string	low-similarity,moved	-
 0x4f6ed0	388	deviating	0x3f5e60	496	HudTick__20CZDynamicRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.398	0.507	0.733	-108	string	below-line,moved	-
-0x4f7060	356	new	-	-	-	-	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	-	-	-	-	-	owner-guess	Apps/FTS/hud
+0x4f7060	356	deviating	0x3f6110	396	HudTick__19CZStaticRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.468	0.564	0.638	-40	callee-order	below-line,moved	-
 0x4f71d0	376	deviating	0x3f62a0	256	Init__19CZStaticRadioBitmapFP4CHUD	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.405	0.443	0.342	+120	string	below-line,caller-mismatch,moved	-
 0x4f7350	128	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x4f73d0	392	new	-	-	-	-	-	-	-	-	-	-	-	-	-
@@ -12381,7 +12381,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4f8520	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
 0x4f8530	120	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x4f85b0	80	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x4f8600	256	new	-	-	-	-	-	-	-	-	-	-	-	-	-
+0x4f8600	256	unsure	0x353520	304	recoUnInit__Fv	authored	-	src/Apps/FTS/game/reco.cpp	0.400	0.529	0.643	-48	callee-order	low-similarity,moved	-
 0x4f8700	572	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x4f8940	800	new	-	-	-	-	-	-	-	-	-	-	-	-	-
 0x4f8c60	68	new	-	-	-	-	-	-	-	-	-	-	-	-	-
@@ -12907,8 +12907,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x193c30	8	begin__Q23std68__vector_imp<Q27CAiPath5point,Q23std27allocator<Q27CAiPath5point>,0>Fv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
 -	-	removed	0x193c40	836	UpdatePointFlags__7CAiPathFv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
 -	-	removed	0x193f90	644	UpdateTurnAngles__7CAiPathFv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
--	-	removed	0x194220	1792	SmoothPathLeg__7CAiPathFi	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
--	-	removed	0x194920	424	_SmoothLineCallback__FRC19MAP_LINEWALK_STRUCTPv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
 -	-	removed	0x194bb0	344	PostProcess__7CAiPathFv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
 -	-	removed	0x195b20	8	data__Q23std58__vector_deleter<9CAiMapLoc,Q23std21allocator<9CAiMapLoc>>Fv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
 -	-	removed	0x196140	232	__ct__7CAiPathFv	authored	-	src/gamez/zAI/ai_path.cpp	-	-	-	-	-	-	-
@@ -13039,7 +13037,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x1cfa50	40	__ct__Q23std38__list_imp<PCv,Q23std14allocator<PCv>>Fv	authored	-	src/gamez/zAnim/zanim_anim.cpp	-	-	-	-	-	-	-
 -	-	removed	0x1cfe80	80	HealthInit__6CZAnimFv	authored	-	src/gamez/zAnim/zanim_anim.cpp	-	-	-	-	-	-	-
 -	-	removed	0x1d03e0	124	Free__14CZAnimExVectorFv	authored	-	src/gamez/zAnim/zanim_anim.cpp	-	-	-	-	-	-	-
--	-	removed	0x1d0ba0	380	zAnimLoadUIAppMenu__FP5_zrdr	authored	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	-	-
 -	-	removed	0x1d0d20	600	zAnimLoadUIMenu__FP5_zrdr	authored	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	-	-
 -	-	removed	0x1d1480	68	UICanLadderPressDown__FP13C2DAnimCmdHdrPf	authored	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	-	-
 -	-	removed	0x1d14d0	40	UICanLadderPressUp__FP13C2DAnimCmdHdrPf	authored	-	src/gamez/zAnim/zanim_menu.cpp	-	-	-	-	-	-	-
@@ -13434,7 +13431,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x290850	8	PerformCollisionActions__9CSealCtrlFv	authored	-	src/gamez/zSeal/seal_control.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2935a0	8	GetMenuState__9CSealCtrlFv	authored	-	src/gamez/zSeal/seal_control.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2979b0	20	swap__Q310Metrowerks7details81compressed_pair_imp<Q23std47allocator<Q217CharacterDynamics13CCameraParams>,Ui,1>FRQ310Metrowerks7details81compressed_pair_imp<Q23std47allocator<Q217CharacterDynamics13CCameraParams>,Ui,1>	authored	-	src/gamez/zSeal/seal_dyn.cpp	-	-	-	-	-	-	-
--	-	removed	0x299250	236	FillNetworkAmmoPickupValues__10CZSealBodyFP20CZAmmoPickupInstancePiPUsPUs	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2994e0	936	RemotePickupItem__10CZSealBodyFP7CPickup	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	-	-	-
 -	-	removed	0x29ad80	44	SetArmor__10CZSealBodyF15DAMAGE_LOCATIONf	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	-	-	-
 -	-	removed	0x29b020	916	DamageRandomLocation__10CZSealBodyFP12CZProjectile	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	-	-	-
@@ -13490,10 +13486,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2b7030	208	GetFiremodeName__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2b9a20	684	TickFlashlight__5CZKitFf	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2bb820	288	GetCurAmmoCount__5CZKitFv	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
--	-	removed	0x2bb940	376	GetAmmoCount__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2bbac0	240	EmptyAmmoCountTotal__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2bbbb0	292	GetCurMaxAmmoCount__5CZKitFv	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
--	-	removed	0x2bbce0	380	GetMaxAmmoCount__5CZKitFi	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2bdac0	228	GetWeapon__5CZKitFiPP11CZFTSWeaponPP6CZAmmo	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2bdbb0	232	GetCurWeapon__5CZKitFPP11CZFTSWeaponPP6CZAmmo	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
 -	-	removed	0x2bdca0	228	UseItemModel__5CZKitFiPCc	authored	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	-	-	-
@@ -13698,8 +13692,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x322c90	204	VuDetailMap__Q23zdb7CVisualFP8_word128PQ23zdb17tag_DETAIL_PARAMS	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
 -	-	removed	0x322d60	200	SaveTextureSelect__Q23zdb7CVisualFP8_word128PQ23zdb8CTextureUl	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
 -	-	removed	0x322e30	1452	VuBatchProgram__Q23zdb7CVisualFP8_word128P16tag_ObjectHeaderPQ23zdb17tag_DETAIL_PARAMS	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
--	-	removed	0x323ce0	452	CalcWorldToUV__3zdbFP6CPnt3DP6CPnt3DPQ23zdb8CTexturefP7CMatrix	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
--	-	removed	0x323eb0	396	CalcWorldToUV__3zdbFP6CPnt3DP6CPnt3DP6CPnt3DPQ23zdb8CTexturefP7CMatrix	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3244e0	124	__ct__8CVisBaseFUib	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
 -	-	removed	0x324900	124	ResolveTextureName__Q23zdb7CVisualFP8_word128Ui	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
 -	-	removed	0x324bd0	64	Flush__Q23zdb7CVisualFv	authored	-	src/gamez/zVisual/vis_main.cpp	-	-	-	-	-	-	-
@@ -13838,8 +13830,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x346660	388	CreateRoomStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
 -	-	removed	0x346d20	244	JoinGameStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
 -	-	removed	0x346ff0	616	CreateNewGameStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
--	-	removed	0x347260	348	cbCreateGame__FiiiP24MediusCreateGameResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
--	-	removed	0x3473c0	100	cbFindGameByName__FiiiP29MediusFindWorldByNameResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
 -	-	removed	0x347430	160	LobbyActiveStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
 -	-	removed	0x347550	8	CreateFailureStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
 -	-	removed	0x347560	8	ConnectSuccessStateHandler__FQ213CZOnlineLobby16LOBBY_STATE_FLAG	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	-	-
@@ -13938,15 +13928,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x353110	512	recoGrabMemory__Fv	authored	-	src/Apps/FTS/game/reco.cpp	-	-	-	-	-	-	-
 -	-	removed	0x353310	428	recoInit2__Fv	authored	-	src/Apps/FTS/game/reco.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3534c0	56	recoInit__Fv	authored	-	src/Apps/FTS/game/reco.cpp	-	-	-	-	-	-	-
--	-	removed	0x353520	304	recoUnInit__Fv	authored	-	src/Apps/FTS/game/reco.cpp	-	-	-	-	-	-	-
--	-	removed	0x354c10	252	gsapi_ContextLoadBuffer	provider	speech middleware	-	-	-	-	-	-	-	-
--	-	removed	0x355160	336	gsapi_EngineSetImmediateContext	provider	speech middleware	-	-	-	-	-	-	-	-
 -	-	removed	0x3556d0	328	gsapi_GetResultString	provider	speech middleware	-	-	-	-	-	-	-	-
--	-	removed	0x3564e8	104	gsapi_ErrorGetString	provider	speech middleware	-	-	-	-	-	-	-	-
 -	-	removed	0x356cb0	96	CheckEngineHandle	provider	speech middleware	-	-	-	-	-	-	-	-
--	-	removed	0x356d10	220	CreateWordIdList	provider	speech middleware	-	-	-	-	-	-	-	-
 -	-	removed	0x356ec8	24	_engineFree	provider	speech middleware	-	-	-	-	-	-	-	-
--	-	removed	0x35a680	256	asrspi_GainSet	provider	speech middleware	-	-	-	-	-	-	-	-
 -	-	removed	0x361ca0	88	FreeTree	provider	speech middleware	-	-	-	-	-	-	-	-
 -	-	removed	0x361ed8	432	CalcNrNodes10	provider	speech middleware	-	-	-	-	-	-	-	-
 -	-	removed	0x3648d0	216	FreeSecondPassContext_ForChinese_TreeCtx	provider	speech middleware	-	-	-	-	-	-	-	-
@@ -13977,8 +13961,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x397a20	1080	Tick__7CTurretFf	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
 -	-	removed	0x397e60	496	PreTick__7CTurretFf	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
 -	-	removed	0x398050	224	_is_active__FPQ23zdb5CNode	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
--	-	removed	0x398130	280	ScanForTurretDefinitionHookups__7CTurretFPQ23zdb5CNodeb	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
--	-	removed	0x398670	1032	__ct__7CTurretFPQ23zdb5CNodeRC10CTurretDef	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
 -	-	removed	0x398a80	112	LoadTurrets__7CTurretFv	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3994a0	68	__dt__10CTurretDefFv	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3997d0	344	erase__Q23std60__vector_imp<10CTurretDef,Q23std23allocator<10CTurretDef>,0>FP10CTurretDefP10CTurretDef	authored	-	src/gamez/zVehicle/veh_turret.cpp	-	-	-	-	-	-	-
@@ -14336,7 +14318,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3d45ec	160	MediusPickLocation	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x3d4738	160	MediusLadderList	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x3d47d8	160	MediusChatToggleFilter	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x3d4ca4	188	MediusSetDefaultConnectInfo	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x3d4d60	160	MediusGetTotalGames	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x3d4e00	160	MediusGetTotalChannels	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x3d4ea0	160	sub_3d4ea0	-	-	-	-	-	-	-	-	-	-
@@ -14376,7 +14357,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3e1090	16	num_words__Q23std30vector<b,Q23std12allocator<b>>FUi	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e10a0	2548	RefreshStatics__15CZObjectiveListFv	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e1aa0	1360	RefreshList__15CZObjectiveListFv	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
--	-	removed	0x3e2180	708	AddObjective__15CZObjectiveListFRC20CMissionObjectiveCamf	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e2680	44	test_bit__Q23std30vector<b,Q23std12allocator<b>>FUi	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e2990	716	set__Q23std30vector<b,Q23std12allocator<b>>FUiUib	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e2d80	392	shift_out__Q23std30vector<b,Q23std12allocator<b>>FQ33std30vector<b,Q23std12allocator<b>>8iteratorUi	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	-	-	-
@@ -14388,7 +14368,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3e4690	208	TickCompassMap__11CZNewHudMapFP4CPad10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e4ba0	752	SwitchMapToFullScreen__11CZNewHudMapFv	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e4e90	896	GetScrollPermissions__11CZNewHudMapCFv	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	-	-	-	-	-	-	-
--	-	removed	0x3e6440	620	SetupNorthIndicator__27@unnamed@hud_newhudmap_cpp@FP10CZSealBody	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e7320	28	__arraydtor$2550	authored	-	src/Apps/FTS/hud/hud_newhudmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e7e40	1808	TickWayPoints__9CZLineMapFRC6CAiMapb	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3e89b0	204	WorldToDraw__11CZNewHudMapCFRC6CPnt3D	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	-	-	-
@@ -14403,24 +14382,17 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3eb250	32	__ct__Q23std185__tree<Q23std19pair<Ci,9LINE_DATA>,Q33std79map<i,9LINE_DATA,Q23std7less<i>,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>13value_compare,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>FRCQ33std79map<i,9LINE_DATA,Q23std7less<i>,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>13value_compareRCQ23std38allocator<Q23std19pair<Ci,9LINE_DATA>>	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3eb4a0	8	first__Q310Metrowerks7details277compressed_pair_imp<Q23std210allocator<Q33std185__tree<Q23std19pair<Ci,9LINE_DATA>,Q33std79map<i,9LINE_DATA,Q23std7less<i>,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>13value_compare,Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>>4node>,Q33std19__red_black_tree<1>6anchor,1>Fv	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3eb4b0	8	first__Q310Metrowerks7details72compressed_pair_imp<Q23std38allocator<Q23std19pair<Ci,9LINE_DATA>>,Ui,1>Fv	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	-	-	-
--	-	removed	0x3eb4c0	2704	Tick__10MapCompassFP10CZSealBody	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ebf50	100	Draw__10MapCompassFPQ23zdb7CCamera	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ec2e0	92	swap<11nav_package,Q23std24allocator<11nav_package>>__3stdFRQ23std64__vector_deleter<11nav_package,Q23std24allocator<11nav_package>>RQ23std64__vector_deleter<11nav_package,Q23std24allocator<11nav_package>>	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ec3a0	20	__ct__Q23std64__vector_deleter<11nav_package,Q23std24allocator<11nav_package>>Fv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
--	-	removed	0x3ec3c0	456	__ct__10MapCompassFv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
--	-	removed	0x3ec590	80	__ct__17CHudCompassAnchorFv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
--	-	removed	0x3ecc60	1444	insert__Q23std62__vector_imp<11nav_package,Q23std24allocator<11nav_package>,0>FP11nav_packageUiRC11nav_package	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ed210	8	first__Q310Metrowerks7details58compressed_pair_imp<Q23std24allocator<11nav_package>,Ui,1>Fv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ed220	20	swap__Q310Metrowerks7details58compressed_pair_imp<Q23std24allocator<11nav_package>,Ui,1>FRQ310Metrowerks7details58compressed_pair_imp<Q23std24allocator<11nav_package>,Ui,1>	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
--	-	removed	0x3ed240	488	reserve__Q23std62__vector_imp<11nav_package,Q23std24allocator<11nav_package>,0>FUi	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
--	-	removed	0x3ed430	80	clear__Q23std64__vector_deleter<11nav_package,Q23std24allocator<11nav_package>>Fv	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ed530	12	__ct__Q310Metrowerks7details58compressed_pair_imp<Q23std24allocator<11nav_package>,Ui,1>FUi	authored	-	src/Apps/FTS/hud/hud_mapcompass.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ed540	468	TimerProgressTick__14BitmapReticuleFfP10CZSealBody	authored	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ed720	356	UpdateGBarColor__14BitmapReticuleFf	authored	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ef280	1092	UpdateColor__14BitmapReticuleFv	authored	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3ef6d0	928	HudTick__14BitmapReticuleFf	authored	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f0130	912	DrawAutoReticle__FP6CPnt3D	authored	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp	-	-	-	-	-	-	-
--	-	removed	0x3f17c0	864	PlaceWeaponText__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f1b20	600	PlaceHotSwapLabels__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f1d80	2124	SetItemPos__10CWeaponSelFi	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f25d0	96	Increment__10CWeaponSelFfff	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
@@ -14435,9 +14407,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3f3f70	884	HandleScrollUpState__10CWeaponSelFf	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f42f0	636	PulseSelectionArrows__10CWeaponSelFf	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f4570	972	HandleOpenState__10CWeaponSelFP4CPadf	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
--	-	removed	0x3f4940	1488	OnOpen__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f5aa0	960	__ct__10CWeaponSelFv	authored	-	src/Apps/FTS/hud/hud_weaponsel.cpp	-	-	-	-	-	-	-
--	-	removed	0x3f6110	396	HudTick__19CZStaticRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f63a0	1484	HudTick__14CZActionBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f7a30	1156	Render_ver_2__18CActionTxtrMachineFR14CZActionBitmap	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	-	-	-	-	-	-	-
 -	-	removed	0x3f8540	608	TickTransparencyFade__18CActionTxtrMachineFb	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	-	-	-	-	-	-	-
@@ -14496,11 +14466,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x407c10	20	rt_time_get_local	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x40c568	204	rt_circ_buf_create	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x40d3c8	12	KM_GetVersionStringPtr	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x40dee4	376	KM_AddSymmetricKey	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x40e05c	616	KM_CopyKeys	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x40e2c4	224	KM_DigiSign	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x40e3a4	244	KM_DigiVerify	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x40e498	92	KM_DeleteKeys	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x40e71c	60	KM_GenerateRSAKeyPairFromTable	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x40e758	84	KM_CreateRandomRCKey	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x40ec48	12	rt_msg_client_get_version_string_ptr	provider	Medius	-	-	-	-	-	-	-	-
@@ -14533,8 +14498,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x416554	84	endianTest	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x416680	156	NetGetClientStatus	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x4167d0	92	NetFreeClient	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x416ac8	132	MyClientJoins	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x416be8	160	NetSetMyClientObject	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x416f30	64	NetClearAllJoinOrders	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x416f70	88	NetClearJoinOrders	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x416fc8	56	NetClearClientJoinOrder	provider	Medius	-	-	-	-	-	-	-	-
@@ -14557,14 +14520,12 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x417d60	28	NetGetConnectStatus	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x417d80	28	NetGetValidClientCount	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x417ef0	48	NetGetServerVersion	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x417f20	68	NetSetClientTargetActive	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x417f68	252	FilterTargetClientBitmask	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418108	40	FindFreeMultiPacket	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x4181e0	324	NetSendMessageToAllByUDP	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418328	296	NetSendMessageByUDP	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418450	492	NetSendMessageByTCP	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418640	140	NetSendMessage	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x4186d0	304	NetSendTargetClientBitmask	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418800	140	NetSendFilteredMessage	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418890	52	NetSendApplicationMessage	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x418b40	80	NetFreeLocalObject	provider	Medius	-	-	-	-	-	-	-	-
@@ -14598,15 +14559,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x41aef8	256	SendTimebaseCorrection	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41aff8	228	NetPing	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41b0e0	248	NetPingIP	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41b1d8	456	NetRequestCreateRemoteNamedObject	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41b3a0	668	NetCreateObject	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41b640	520	NetOpenDataStream	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41b848	92	NetEndDataStream	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41b8a8	236	NetRequestObjectPrivateOwnership	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41b998	168	NetReleaseObjectPrivateOwnership	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41ba40	300	NetGetFilteredObjectTargetClients	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41bb70	464	SendFieldUpdate	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41bd40	820	NetSendObjectFullUpdate	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41c078	292	NetAddToDataStream	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41c1a0	792	ElementErrorExceedsThreshold	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41c4b8	200	GlobalFieldErrorExceedsThreshold	provider	Medius	-	-	-	-	-	-	-	-
@@ -14616,7 +14573,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x41c7d0	56	DataStreamBytesToSend	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41c808	92	NetDataStreamBytesFree	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41c868	560	SendClientDataStreams	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41ca98	604	SendClientNetObjectUpdates	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41ccf8	40	NetTick	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41cd20	608	NetUpdate	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x41cf80	584	NetDisconnect	provider	Medius	-	-	-	-	-	-	-	-
