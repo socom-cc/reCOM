@@ -40,6 +40,12 @@ question for the review: the game calls the wrapper, so the public name belongs 
 that each wrapper takes the SOCOM 1 public name and its body an internal name chosen in the review
 (the image holds no DME function names); until then the body carries the name through its pair.
 
+**Decided by the user, 2026-12-14.** Each lock wrapper takes the SOCOM 1 public name
+(`NetGetClient` = `0x4660e8`), and its wrapped body takes that name with the suffix `_Unlocked`
+(`NetGetClient_Unlocked` = `0x456d38`). The suffix is invented: it marks the code that runs under
+the caller's lock. The pairs stay as they are (SOCOM 1 function with the body); the naming step
+applies the rule.
+
 ## Checked rows
 
 Tool's class and similarity as in the list; "missed pair" = a new or removed row whose partner was
