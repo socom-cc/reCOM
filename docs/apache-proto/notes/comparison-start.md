@@ -50,9 +50,11 @@ the only free place between two anchors (241) or position (216).
   a data pointer or a call. The SOCOM 1 release had the same gap (8,772 against 9,846); the
   functions were created in Ghidra in stage 3, by `starts.py`. The same step is due here.
 - The 10 that only Ghidra has lie in the data, between `0x506550` and `0x51a3a0`, outside the
-  two code ranges the tool reads. `0x506550` has no reference and writes the TLB (code the SDK
-  copies into the kernel, by its content; a guess). `0x51a3a0` is real: `0x1f0688` calls it
-  through a pointer. Open: whether the tool should take these ten as functions.
+  two code ranges the tool reads. Settled by the SDK check ([lib-sce.md](lib-sce.md)): none of
+  them is a function of the image. Nine are code the kernel library copies into kernel memory,
+  byte-identical to the blobs the release lane treats as data; `0x51a3a0` is a string that
+  Ghidra took for the target of a computed call. (An earlier version of this note called
+  `0x51a3a0` real; that was wrong.) The tool's list stands.
 - The code ends at `0x4ff474`. The static initialisers (220 functions, 14 exact) sit apart at
   `0x5365d0` to `0x5531f4`, mixed with read-only data. The 58,656 bytes the report lists as
   unexplained there are data (strings, tables of code addresses), not missed code: no stack

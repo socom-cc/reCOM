@@ -1,0 +1,377 @@
+release	prototype	basis	checker	date	owner	flags
+0x181130	0x141f60	new MSL ~basic_string (short-form test, then delete); stands at 210 call-site places where paired SOCOM 1 callers call __dt__basic_string 0x141f60 (old reference-counted body, inlined game delete)	apache-proto-check-clib	2026-12-13		
+0x1811c0	0x142f60	2 callers agree; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x1812d0	0x143070	27 callers agree	apache-proto-check-clib	2026-12-13		
+0x181400	0x1431a0	4 callers agree	apache-proto-check-clib	2026-12-13		
+0x1815e0	0x1432f0	29 callers agree; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x181ab0	0x143600	2 callers agree	apache-proto-check-clib	2026-12-13		
+0x181d90	0x1438d0	stored at the unexpected-handler slot (SOCOM 1 0x443708, SOCOM 2 0x505b98); calls through the terminate-handler word	apache-proto-check-clib	2026-12-13		
+0x181dc0	0x143900	stored at the terminate-handler slot (SOCOM 1 0x443700, SOCOM 2 0x505b90); calls abort	apache-proto-check-clib	2026-12-13		
+0x182060	0x143b80	12 callers agree	apache-proto-check-clib	2026-12-13		
+0x1820a0	0x143bc0	1 caller agrees; 9 calls in order	apache-proto-check-clib	2026-12-13		
+0x182250	0x143d50	1 caller agrees; 11 calls in order	apache-proto-check-clib	2026-12-13		
+0x182590	0x144080	17 callers agree; 10 calls in order	apache-proto-check-clib	2026-12-13		
+0x182980	0x144440	2 callers agree; 33 calls in order	apache-proto-check-clib	2026-12-13		
+0x1831d0	0x144cb0	2 callers agree; 33 calls in order	apache-proto-check-clib	2026-12-13		
+0x183910	0x1453b0	2 callers agree; same ThrowContext fields and lq/sq restore; only the loop unrolling differs	apache-proto-check-clib	2026-12-13		
+0x184080	0x145af0	11 callers agree (istream/ostream/filebuf constructors, imbue, RefCountedPtr); calls in order but the string destructor (new MSL)	apache-proto-check-clib	2026-12-13		
+0x185160	0x146bb0	vtable std::basic_streambuf<char> +0x18 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x185170	0x146bd0	vtable std::basic_streambuf<char> +0x14 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x1851b0	0x146c20	vtable std::basic_streambuf<wchar_t> +0x34 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x185440	0x146e80	vtable std::basic_streambuf<wchar_t> +0x24 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x185660	0x147060	vtable std::basic_streambuf<wchar_t> +0x18 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x185670	0x147080	vtable std::basic_streambuf<wchar_t> +0x14 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x1856a0	0x1470c0	1 caller agrees; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x1857f0	0x147220	1 caller agrees; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x185920	0x147370	2 callers agree; 7 calls in order	apache-proto-check-clib	2026-12-13		
+0x185ae0	0x147550	1 caller agrees; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x185c00	0x147690	2 callers agree; 7 calls in order	apache-proto-check-clib	2026-12-13		
+0x185dc0	0x147870	1 caller agrees; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x185ff0	0x147ab0	vtable std::basic_filebuf<char> +0x1c on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x1860b0	0x147b60	vtable std::basic_filebuf<char> +0x18 on both sides, neighbouring slots paired; 3 calls in order	apache-proto-check-clib	2026-12-13		
+0x186290	0x147d20	vtable std::basic_filebuf<char> +0x14 on both sides, neighbouring slots paired; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x186500	0x147f70	vtable std::basic_filebuf<char> +0x38 on both sides, neighbouring slots paired; 9 calls in order	apache-proto-check-clib	2026-12-13		
+0x186980	0x148390	vtable std::basic_filebuf<char> +0x30 on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x186e60	0x1487f0	1 caller agrees; 7 calls in order	apache-proto-check-clib	2026-12-13		
+0x1870b0	0x148a40	vtable std::basic_filebuf<wchar_t> +0x1c on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x187170	0x148af0	vtable std::basic_filebuf<wchar_t> +0x18 on both sides, neighbouring slots paired; 3 calls in order	apache-proto-check-clib	2026-12-13		
+0x187340	0x148ca0	vtable std::codecvt<wchar_t, char, int> +0x18 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x187350	0x148cb0	vtable std::basic_filebuf<wchar_t> +0x14 on both sides, neighbouring slots paired; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x1875d0	0x148f10	vtable std::basic_filebuf<wchar_t> +0x38 on both sides, neighbouring slots paired; 9 calls in order	apache-proto-check-clib	2026-12-13		
+0x187aa0	0x149390	vtable std::basic_filebuf<wchar_t> +0x30 on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x187fa0	0x149810	1 caller agrees; 7 calls in order	apache-proto-check-clib	2026-12-13		
+0x188240	0x149ac0	2 callers agree; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x1884c0	0x149d20	2 callers agree; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x188650	0x149eb0	2 callers agree; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x188830	0x14a060	1 caller agrees; 3 calls in order	apache-proto-check-clib	2026-12-13		
+0x188db0	0x14a5d0	1 caller agrees; 3 calls in order	apache-proto-check-clib	2026-12-13		
+0x188f80	0x14a790	2 callers agree; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x189160	0x14a940	2 callers agree; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x1892f0	0x14aad0	2 callers agree; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x1894c0	0x14ac80	1 caller agrees; 17 calls in order	apache-proto-check-clib	2026-12-13		
+0x1897a0	0x14afa0	1 caller agrees; 17 calls in order	apache-proto-check-clib	2026-12-13		
+0x189a90	0x14b2d0	vtable std::codecvt<char, char, int> +0x20 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x189ac0	new	std::min<int>: returns &b if b < a else &a; outlined copy called by codecvt<char,char,int>::do_length (inline in SOCOM 1)	apache-proto-check-clib	2026-12-13		
+0x189ba0	0x14b3d0	vtable std::codecvt<wchar_t, char, int> +0xc on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x189c40	0x14b460	vtable std::codecvt<wchar_t, char, int> +0x10 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x189ce0	0x14b4f0	vtable std::codecvt<wchar_t, char, int> +0x20 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x189d20	0x14b530	vtable std::codecvt<wchar_t, char, int> +0x24 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x189d30	0x14b540	stores the ctype<wchar_t> vtable; caller agrees; same insert sequence (one more range_map<w,Uc> range in the new MSL)	apache-proto-check-clib	2026-12-13		
+0x18a0d0	0x14b8c0	vtable ctype<wchar_t> +0x8 on both sides; the range_map vector_deleter destructors inlined	apache-proto-check-clib	2026-12-13		
+0x18a1e0	0x14b9a0	vtable std::ctype<wchar_t> +0xc on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x18a2a0	0x14ba50	vtable std::ctype<wchar_t> +0x14 on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x18a320	0x14bad0	vtable std::ctype<wchar_t> +0x18 on both sides, neighbouring slots paired; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x18a520	0x14bcd0	vtable std::ctype<wchar_t> +0x34 on both sides, neighbouring slots paired	apache-proto-check-clib	2026-12-13		
+0x18a5e0	0x14bd90	4 callers agree, 6 call sites at the same place; 2 calls in order	apache-proto-check-clib	2026-12-13		
+0x18a650	0x14bee0	1 caller agrees; 4 calls in order	apache-proto-check-clib	2026-12-13		
+0x18a8b0	0x14c0d0	1 caller agrees; 4 calls in order	apache-proto-check-clib	2026-12-13		
+0x18aaf0	0x14c2b0	1 caller agrees	apache-proto-check-clib	2026-12-13		
+0x18abb0	0x14c330	1 caller agrees	apache-proto-check-clib	2026-12-13		
+0x18ac80	0x14c3c0	9 callers agree; the others' call sites changed or inlined	apache-proto-check-clib	2026-12-13		
+0x18ada0	0x14c460	116 callers agree; 9 calls in order	apache-proto-check-clib	2026-12-13		
+0x18b3a0	0x14c940	1 caller agrees; 9 calls in order	apache-proto-check-clib	2026-12-13		
+0x18baa0	0x14cf20	1 caller agrees; 9 calls in order	apache-proto-check-clib	2026-12-13		
+0x18c100	0x14d590	4 callers agree; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x18c1f0	0x14d650	4 callers agree; 1 call in order	apache-proto-check-clib	2026-12-13		
+0x18c2e0	0x14d710	1 caller agrees	apache-proto-check-clib	2026-12-13		
+0x18c3a0	0x14d790	1 caller agrees	apache-proto-check-clib	2026-12-13		
+0x18c550	0x14d8e0	1 caller agrees	apache-proto-check-clib	2026-12-13		
+0x18c850	0x14e770	17 call sites in paired callers agree; constructor from const char*, rebuilt on the new MSL string	apache-proto-check-clib	2026-12-13		
+0x18c8d0	new	new MSL string: replace(0, size(), s); stands where SOCOM 1 callers called assign(const char*, size_type); name a guess	apache-proto-check-clib	2026-12-13		
+0x18c920	new	new MSL string: replace(pos, n1, const char*) = strlen + replace core 0x18ca30; callers 0x18c8d0 and 0x2286c0; not resize	apache-proto-check-clib	2026-12-13		
+0x18ca30	new	new MSL string core: (pos, n1, first, last), strings basic_string: out_of_range / length_error; name a guess	apache-proto-check-clib	2026-12-13		
+0x18cf10	0x14dcd0	only user of the string "string compare: pos > len" on each side; 5 calls in order	apache-proto-check-clib	2026-12-13		
+0x18d170	0x14e8a0	basic_string copy constructor rebuilt with the MSL version: short form copied inline, else replace core 0x18ca30; stands at the copy-constructor call sites of paired callers	apache-proto-check-clib	2026-12-13		
+0x18f048	new	libgraph, next to sceGsExecStoreImage: returns iGsGetIMR, sets iGsPutIMR(a0); called by new 0x36feb0 (guess sceGsPutIMR)	apache-proto-check-sce	2026-12-13		
+0x18f088	new	libgraph: returns iGsGetIMR; called by new 0x36feb0 (guess sceGsGetIMR)	apache-proto-check-sce	2026-12-13		
+0x196e30	0x158a40	same length rounding and call to _sendDataToIPU, now returns 1; slot between exact sceMpegDelete and sceMpegGetPicture	apache-proto-check-sce	2026-12-13		
+0x196f50	new	libmpeg: sets the decoder field +0x10a0 to 1, returns 1; no caller; no SOCOM 1 counterpart in the slot	apache-proto-check-sce	2026-12-13		
+0x197108	0x158ce8	corrected from new: same stores (+0x78 = a1, +0x70 = 1), now returns 1; first of three setters after _dispatchMpegCbNodata, same order	apache-proto-check-sce	2026-12-13		
+0x197120	0x158d00	corrected from new: same stores (+0x78 = 0, +0x70 = 0), now returns 1; second setter in the slot	apache-proto-check-sce	2026-12-13		
+0x197138	0x158d10	corrected from new: same store (+0xd8 = a1), now returns 1; third setter in the slot	apache-proto-check-sce	2026-12-13		
+0x197168	0x158d40	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e428 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x197178	0x158d50	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e428 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x197198	0x158d70	same stores (+0xf8 = 1, +0xf0 = a1), now returns 1; after exact sceSetBrokenLink	apache-proto-check-sce	2026-12-13		
+0x198210	0x159de8	address loaded by paired sceMpegCreate; calls sceIpuStopDMA(+0x4c), now returns 1	apache-proto-check-sce	2026-12-13		
+0x198238	0x159df8	address loaded by paired sceMpegCreate; calls sceIpuRestartDMA(+0x4c), now returns 1	apache-proto-check-sce	2026-12-13		
+0x198260	0x159e08	callers sceIpuStopDMA and sceIpuRestartDMA; same D3_CHCR write under DIntr, EIntr now conditional	apache-proto-check-sce	2026-12-13		
+0x1982d8	0x159e70	callers sceIpuStopDMA and sceIpuRestartDMA; same D4_CHCR write under DIntr, EIntr now conditional	apache-proto-check-sce	2026-12-13		
+0x1989d0	0x15a5d0	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x198e30	0x15aa30	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x198e40	0x15aa40	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x198e50	0x15aa50	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x198e60	0x15aa60	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x198e70	0x15aa70	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x198e90	0x15aa90	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199060	0x15ac60	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1993a0	0x15afa0	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1993d0	0x15afd0	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1994e0	0x15b0e0	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199508	0x15b108	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1995d8	0x15b1d8	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199658	0x15b258	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199718	0x15b318	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199798	0x15b398	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199960	0x15b560	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x199980	0x15b580	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1999a0	0x15b5a0	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1999c0	0x15b5c0	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x19ae48	0x15ca48	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x19b8e0	new	SIF RPC: alarm handler that resends the rdata reply and re-arms itself until isceSifSendCmd succeeds	apache-proto-check-sce	2026-12-13		
+0x19b940	0x15d4e0	address loaded by paired sceSifInitRpc; same rdata reply via isceSifSendCmd, adds _sceRpcGetFPacket2 and a retry alarm	apache-proto-check-sce	2026-12-13		
+0x19c6b0	0x15e1e0	address loaded by paired sceFsInit; same memcpy x2 and iSignalSema	apache-proto-check-sce	2026-12-13		
+0x19cbb0	0x15e6f8	the same 12 calls in order and the same 17 callers	apache-proto-check-sce	2026-12-13		
+0x1a0940	0x162438	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e508 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x1a1290	0x162d88	object unchanged: 52 equal functions in the same order at displacement 0x3e508	apache-proto-check-clib	2026-12-13		
+0x1a13c0	0x162eb8	object unchanged: 52 equal functions in the same order at displacement 0x3e508	apache-proto-check-clib	2026-12-13		
+0x1a1420	0x162f18	object unchanged: 52 equal functions in the same order at displacement 0x3e508	apache-proto-check-clib	2026-12-13		
+0x1a1450	0x162f48	object unchanged: 52 equal functions in the same order at displacement 0x3e508	apache-proto-check-clib	2026-12-13		
+0x1a1460	0x162f58	object unchanged: 52 equal functions in the same order at displacement 0x3e508	apache-proto-check-clib	2026-12-13		
+0x1a1d08	0x163808	object unchanged: equal functions in the same order at displacement 0x3e500	apache-proto-check-clib	2026-12-13		
+0x1a2128	0x163c28	object unchanged: equal functions in the same order at displacement 0x3e500	apache-proto-check-clib	2026-12-13		
+0x1a4b10	0x166c18	equal code; called by logf (paired) and by the new __ieee754_log10f 0x1a4df0	apache-proto-check-clib	2026-12-13		
+0x1a4df0	new	__ieee754_log10f: newlib constants ivln10 0x3ede5bd9, log10_2lo 0x355427db; calls __ieee754_logf	apache-proto-check-clib	2026-12-13		
+0x1a4ed8	new	__ieee754_powf: newlib tables bp {1,1.5}, dp_h 0x3f15c000, dp_l 0x35d1cfdc; calls __ieee754_sqrtf, fabsf, scalbnf	apache-proto-check-clib	2026-12-13		
+0x1a85b0	0x16a4c8	equal code, the only tan on each side; 4 calls in order; caller changed	apache-proto-check-clib	2026-12-13		
+0x1a8ea8	0x16add8	wrapper jumping to __ieee754_logf (paired); its twins jump to other cores	apache-proto-check-clib	2026-12-13		
+0x1a8ec0	new	log10f: wrapper jumping to __ieee754_log10f 0x1a4df0	apache-proto-check-clib	2026-12-13		
+0x1a8ed8	new	powf: wrapper jumping to __ieee754_powf 0x1a4ed8	apache-proto-check-clib	2026-12-13		
+0x1ab958	0x16d950	address loaded by paired sceCdInitEeCB; unique string sceCdCbfunc= %d sceCdCbfunc_num= %d	apache-proto-check-sce	2026-12-13		
+0x1abaf8	0x16dae8	address loaded by paired sceCdRead; same two copy loops, tail call _sceCd_cd_callback	apache-proto-check-sce	2026-12-13		
+0x1abbb0	0x16db88	the same five callers (and new 0x1acba0); one more CreateSema	apache-proto-check-sce	2026-12-13		
+0x1abd08	0x16dcb8	caller TRC_PreparePowerOff; calls PowerOffCB, DIntr, EIntr	apache-proto-check-sce	2026-12-13		
+0x1abd88	0x16dd30	address loaded by paired PowerOffCB; same guarded callback call, now with a $gp switch	apache-proto-check-sce	2026-12-13		
+0x1ac618	new	libcdvd: returns the address of an internal variable by id 0x8001-0x8004, 0x8011-0x8014; no caller	apache-proto-check-sce	2026-12-13		
+0x1acba0	new	libcdvd: developer copy of sceCdDiskReady (string NEW DiskReady Call; sceCdDiskReady itself now prints OLD DiskReady Call); called by strFileOpen in its place	apache-proto-check-sce	2026-12-13		
+0x1ada68	0x170aa8	libmc RPC function 0x14 on both sides; slot after exact _lmcGetClientPtr	apache-proto-check-sce	2026-12-13		
+0x1adb20	0x170b60	libmc RPC function 0x15 on both sides	apache-proto-check-sce	2026-12-13		
+0x1add48	0x170d90	libmc RPC function 0x3 on both sides; caller Close__10CMemCardIO	apache-proto-check-sce	2026-12-13		
+0x1ade00	0x170e48	libmc RPC function 0x4 on both sides; callers fseek and ftell of CMemCardIO	apache-proto-check-sce	2026-12-13		
+0x1ae1f8	0x171250	address loaded by paired mcDelayThread; iWakeupThread became iSignalSema	apache-proto-check-sce	2026-12-13		
+0x1ae200	0x171278	caller sceMcSync (exact); SetAlarm(mcHearAlarm), SleepThread became WaitSema	apache-proto-check-sce	2026-12-13		
+0x1ae870	0x171920	libmc RPC function 0x10 on both sides	apache-proto-check-sce	2026-12-13		
+0x1aea58	0x171b10	libmc RPC function 0xa on both sides; caller fflush__10CMemCardIO	apache-proto-check-sce	2026-12-13		
+0x1aee30	0x171f08	libmc RPC function 0x11 on both sides	apache-proto-check-sce	2026-12-13		
+0x224570	0x14d9b0	same destructor body; its 2 callers are partners of SOCOM 1 callers; the other call sites inline it	apache-proto-check-clib	2026-12-13		
+0x340e40	0x300c40	snd_StartMovieSound: IOP command 62; caller audioDecStart	apache-proto-check-snd	2026-12-13		
+0x340ea0	0x300c90	snd_InitMovieSound: IOP command 59; caller audioDecCreate	apache-proto-check-snd	2026-12-13		
+0x340fd0	0x300dc0	snd_StreamSafeCdSync: callers LoadBank, CFileCD::Read	apache-proto-check-snd	2026-12-13		
+0x3410c0	0x300e70	snd_StreamSafeCdRead: IOP command 56; caller CFileCD::Read	apache-proto-check-snd	2026-12-13		
+0x341210	0x300f80	snd_PlayVAGStreamByLoc_CB: IOP command 44; caller StreamSoundVolPan	apache-proto-check-snd	2026-12-13		
+0x341280	0x300ff0	snd_CloseVAGStreaming: IOP command 53; caller CSnd::Close	apache-proto-check-snd	2026-12-13		
+0x3413b0	0x301100	snd_InitVAGStreamingEx: IOP command 42; callers Open, UIOpen, NetOpen	apache-proto-check-snd	2026-12-13		
+0x341520	0x301260	snd_SendIOPCommandNoWait: strings; S1's 25 callers plus the two new wrappers	apache-proto-check-snd	2026-12-13		
+0x3418c0	0x3015f0	snd_SendIOPCommandAndWait: RPC collision string; the same 13 callers	apache-proto-check-snd	2026-12-13		
+0x342100	0x301d80	snd_BankLoadByLoc: its strings; caller LoadBank	apache-proto-check-snd	2026-12-13		
+0x3422d0	0x301ef0	snd_BankLoad: "Load already in progress" string; caller LoadBank	apache-proto-check-snd	2026-12-13		
+0x342420	0x302220	snd_StopSoundSystem: IOP command 1, same flag cleared; caller IOPRebootHandler	apache-proto-check-snd	2026-12-13		
+0x342450	0x3022f0	snd_FlushSoundCommands: the same callers; string	apache-proto-check-snd	2026-12-13		
+0x342840	0x302670	snd_StartSoundSystem: 989snd.c line tags; callers CSnd::Init, IOPRebootHandler	apache-proto-check-snd	2026-12-13		
+0x3d7778	new	speech-library helper (count of words, then memcpy), caller ControlTriggerLR; not newlib log	apache-proto-check-clib	2026-12-13		
+0x40da00	new	game code (not MSL): $gp globals, virtual call, SetFaderOpacity(0.5); paired only by position of its one call	apache-proto-check-clib	2026-12-13		
+0x41d288	0x3c9b58	caller IsT10K; sceOpen, sceRead, sceClose of rom0:ROMVER; the error prints are gone	apache-proto-check-sce	2026-12-13		
+0x41df78	0x3d5430	lgAudOpen: RPC 2; strings; caller openmic	apache-proto-check-snd	2026-12-13		
+0x41e0e8	0x3d5598	lgAudClose: RPC 3; caller closemic	apache-proto-check-snd	2026-12-13		
+0x41e1c0	0x3d5670	lgAudRead: RPC 8; strings	apache-proto-check-snd	2026-12-13		
+0x41e338	0x3d57d8	lgAudWrite: RPC 9; strings	apache-proto-check-snd	2026-12-13		
+0x41e628	0x3d5940	lgAudGetMixer: RPC 11; strings	apache-proto-check-snd	2026-12-13		
+0x41e750	0x3d5a60	lgAudSetMixer: RPC 12; string	apache-proto-check-snd	2026-12-13		
+0x41e870	0x3d5b78	lgAudGetRemainingPlaybackBytes: RPC 19; string	apache-proto-check-snd	2026-12-13		
+0x41e958	0x3d5c58	lgAudGetAvailableRecordingBytes: RPC 18; string	apache-proto-check-snd	2026-12-13		
+0x41ea40	0x3d5d38	lgAudStartRecording: RPC 4; caller startrecording	apache-proto-check-snd	2026-12-13		
+0x41eb18	0x3d5e10	lgAudStopRecording: RPC 5; caller stoprecording	apache-proto-check-snd	2026-12-13		
+0x41ebf0	0x3d5ee8	lgAudStartPlayback: RPC 6; slot	apache-proto-check-snd	2026-12-13		
+0x41ecc8	0x3d5fc0	lgAudStopPlayback: RPC 7; slot	apache-proto-check-snd	2026-12-13		
+0x41eda0	0x3d6098	lgAudResumePlayback: RPC 17; string	apache-proto-check-snd	2026-12-13		
+0x41ee78	0x3d6170	lgAudSetPlaybackVolume: RPC 13; slot	apache-proto-check-snd	2026-12-13		
+0x41ef78	0x3d6260	lgAudSetRecordingVolume: RPC 14; caller openmic	apache-proto-check-snd	2026-12-13		
+0x41f078	0x3d6350	lgAudPrepareForReboot: RPC 20; strings	apache-proto-check-snd	2026-12-13		
+0x41f1b8	0x3d6468	fnReadEndFunc: the callback lgAudARead passes	apache-proto-check-snd	2026-12-13		
+0x41f378	0x3d65f8	fnWriteEndFunc: the callback lgAudAWrite passes	apache-proto-check-snd	2026-12-13		
+0x41f3d0	0x3d6640	lgAudAWrite: RPC 9 asynchronous; strings	apache-proto-check-snd	2026-12-13		
+0x41f6a0	0x3d6788	fnCheckDeviceChangeEndFunc: the callback lgAudAEnumHint passes	apache-proto-check-snd	2026-12-13		
+0x422988	0x424130	equal code; its one call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
+0x423ba0	0x4253a0	equal code; its one call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
+0x425fd0	new	_puts_r: strlen and __sfvwrite of the string and "\n"	apache-proto-check-clib	2026-12-13		
+0x426058	new	puts: _impure_ptr then _puts_r 0x425fd0; caller zSysFifoKick	apache-proto-check-clib	2026-12-13		
+0x426a68	0x4281c0	equal code, the only srand on each side; caller changed	apache-proto-check-clib	2026-12-13		
+0x4276e8	0x428e78	equal code; its call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
+0x427710	0x428ea0	equal code; its call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
+0x427730	0x428ec0	equal code; its call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
+0x42d930	0x431b08	caller Uninit__7CNetCnf; search, stop, unload of module eznetcnf	apache-proto-check-sce	2026-12-13		
+0x42da78	0x431c48	unique string ezNetCnfGetCombinationList returned %d; caller UINetCnfOpen	apache-proto-check-sce	2026-12-13		
+0x42db48	0x431d08	equal code; printf became scePrintf; unique strings ezNetCnfGetCombination: ...	apache-proto-check-sce	2026-12-13		
+0x42dbc8	0x431d88	equal code; printf became scePrintf; unique strings ezNetCnfGetDefault: ...; caller UINetCnfCurrCombo	apache-proto-check-sce	2026-12-13		
+0x42dde8	0x432070	the same three callers and three calls; string eznetctl	apache-proto-check-sce	2026-12-13		
+0x42e260	0x4324e0	equal code; libezctl calls scePrintf where SOCOM 1 called printf; strings libezctl.c, caller ezNetCtlSetProperties	apache-proto-check-sce	2026-12-13		
+0x42e5a8	0x43d760	unique strings libusbkb.a : DeleteSema() / RemoveIntcHandler() --> error	apache-proto-check-sce	2026-12-13		
+0x42e670	0x43d808	unique string sceUsbKbGetInfo: sceSifCallRpc -> %d; callers GetKeyReadThisFrame, sceUsbKbInit	apache-proto-check-sce	2026-12-13		
+0x42eb98	0x43dcf0	callers GetKeyReadThisFrame and sceUsbKbInit; same WaitSema, sceSifCheckStatRpc, usbkb_dispatch_result	apache-proto-check-sce	2026-12-13		
+0x42ec38	0x43dd80	equal code; address loaded by the six paired RPC wrappers on both sides	apache-proto-check-sce	2026-12-13		
+0x42f5f0	0x43e738	caller usbkb_convert_codes; unique string Arrangement error!	apache-proto-check-sce	2026-12-13		
+0x452768	new	split from scePadGetModVersion: libdbc, not libpad: gets the dbcman.irx version for sceDbcInit (guess sceDbcGetModVersion)	apache-proto-check-sce	2026-12-13		
+0x4527c0	new	split from scePadInit: libdbc, not libpad: string libdbc: Module version mismatch [libdbc.a ..., dbcman.irx ...] (sceDbcInit)	apache-proto-check-sce	2026-12-13		
+0x452a00	new	libdbc: deletes the semaphore and clears the init flag; caller ClosePadIO (guess sceDbcEnd)	apache-proto-check-sce	2026-12-13		
+0x452a48	new	split from scePadInit2: libdbc, not libpad: string sceDbcSetWorkAddr: rpc error	apache-proto-check-sce	2026-12-13		
+0x452ab8	new	libdbc: string sceDbcCreateSocket: rpc error	apache-proto-check-sce	2026-12-13		
+0x452b90	new	libdbc: string sceDbcDeleteSocket: rpc error	apache-proto-check-sce	2026-12-13		
+0x452c18	new	libdbc: string sceDbcGetDepNumber: rpc error	apache-proto-check-sce	2026-12-13		
+0x452d60	new	libdbc: flushes the dbc buffers with interrupts off; no caller	apache-proto-check-sce	2026-12-13		
+0x452e58	new	libdbc: string sceDbcInitSocket: rpc error	apache-proto-check-sce	2026-12-13		
+0x452ec8	new	libdbc: string sceDbcResetSocket: rpc error	apache-proto-check-sce	2026-12-13		
+0x452f38	new	libdbc: string sceDbcGetDeviceStatus: rpc error (RPC 0x80001317)	apache-proto-check-sce	2026-12-13		
+0x452fa8	new	libdbc: another RPC (0x8000131d) that reuses the sceDbcGetDeviceStatus message; no name	apache-proto-check-sce	2026-12-13		
+0x453030	new	libdbc: string sceDbcSRData: rpc error	apache-proto-check-sce	2026-12-13		
+0x453178	new	libdbc: string sceDbcSendData: rpc error	apache-proto-check-sce	2026-12-13		
+0x4532a8	new	libdbc: string sceDbcSendData2: rpc error	apache-proto-check-sce	2026-12-13		
+0x453408	new	libdbc: strings libdbc: SendData3 ... / dbcman : SendData3 BUSY (guess sceDbcSendData3)	apache-proto-check-sce	2026-12-13		
+0x453560	new	libdbc: string sceDbcReceiveData: rpc error	apache-proto-check-sce	2026-12-13		
+0x453650	new	libdbc: empty varargs print stub that takes the rpc error messages	apache-proto-check-sce	2026-12-13		
+0x453678	new	libpad2: builds a request word and calls sceDbcReceiveData; caller CPad::Tick	apache-proto-check-sce	2026-12-13		
+0x4536f8	new	libpad2: copies two blocks and sends them with sceDbcSendData2; caller CPad::Tick (actuator data, a guess)	apache-proto-check-sce	2026-12-13		
+0x4537e8	new	libpad2: sets the init flag and clears 16 sockets of 820 bytes; caller OpenPadIO (guess scePad2Init)	apache-proto-check-sce	2026-12-13		
+0x453828	new	split from scePadEnd: libpad2, not libpad: clears the init flag and deletes every open pad2 socket via 0x453998 (guess scePad2End)	apache-proto-check-sce	2026-12-13		
+0x453890	new	libpad2: string libpad2: buffer addr is not 64 byte align; calls sceDbcCreateSocket (guess scePad2CreateSocket)	apache-proto-check-sce	2026-12-13		
+0x453998	new	libpad2: sceDbcDeleteSocket and clears the socket; callers CPad destructor, 0x453828 (guess scePad2DeleteSocket)	apache-proto-check-sce	2026-12-13		
+0x4539f0	new	split from scePadRead: libpad2, not libpad: copies a socket's received data and builds the button table (guess scePad2Read)	apache-proto-check-sce	2026-12-13		
+0x453ac8	new	split from scePadSetActDirect: libpad2, not libpad: copies a socket's button profile (guess scePad2GetButtonProfile)	apache-proto-check-sce	2026-12-13		
+0x453b98	new	libpad2: updates a socket's state (receive, reset buffers); callers CPad::Tick, 0x453ac8 (guess scePad2GetState)	apache-proto-check-sce	2026-12-13		
+0x453cd8	new	libpad2: one button's value from the last data by the profile; callers CPad::Tick, GetFireButtonPressure, CSealCtrl::PreTick, playPss	apache-proto-check-sce	2026-12-13		
+0x453db8	new	libpad2: clears a socket's two receive buffers (memset)	apache-proto-check-sce	2026-12-13		
+0x453e30	new	libpad2: stores sceDbcGetDepNumber in the socket and marks it ready; callers 0x4539f0, 0x453ac8, 0x453b98	apache-proto-check-sce	2026-12-13		
+0x453e88	new	libpad2: returns the newer of the two receive buffers of a socket (counter +0x7c) after SyncDCache	apache-proto-check-sce	2026-12-13		
+0x453ef0	new	libpad2: the same over the second pair of buffers of a socket, after SyncDCache	apache-proto-check-sce	2026-12-13		
+0x453f58	new	libpad2: tells whether the counter of the newest buffer changed (new data); caller 0x453b98	apache-proto-check-sce	2026-12-13		
+0x453fb8	new	libpad2: expands a 5-byte button bitmap into a 40-entry table	apache-proto-check-sce	2026-12-13		
+0x454068	new	split from scePadReqIntToStr: exact code but a libpad2 table: NOLINK/STABLE/EXECCMD/ERROR, not COMPLETE/FAILED/BUSY (guess scePad2StateIntToStr)	apache-proto-check-sce	2026-12-13		
+0x46a1d8	0x408700	lintSetSmallValue: same body, registers renamed; callers QUO, QRMOD, MULT, XMOD, EMOD_Montgomery	apache-proto-check-snd	2026-12-13		
+0x46a2a8	0x4087cc	IsZero: slot after IsEven; same body; callers GCD x2 and the key generators through their pairs	apache-proto-check-snd	2026-12-13		
+0x46a2e0	0x408804	IsOne: callers lintIsbSPRP x2, LucasTest x2	apache-proto-check-snd	2026-12-13		
+0x46a330	0x40884c	IsEqual: same loop; caller lintIsbSPRP x2	apache-proto-check-snd	2026-12-13		
+0x46a378	0x40888c	lintGetBit: same body; callers lintIsbSPRP, EMOD_Montgomery x5	apache-proto-check-snd	2026-12-13		
+0x46a3a0	0x4088b0	lintSetBit: same body, registers renamed; callers QUO, QRMOD, EMOD_Montgomery, lintPrime	apache-proto-check-snd	2026-12-13		
+0x46a3c8	0x4088d4	lintClearBit: slot; same nor/and body; no caller on either side	apache-proto-check-snd	2026-12-13		
+0x46a3f0	0x4088fc	lintIncrement: callers lintPrime x3, EMOD_Montgomery x2, lintPickTablePrime	apache-proto-check-snd	2026-12-13		
+0x46a440	0x408954	lintDecrement: first call of lintIsbSPRP and of LucasTest	apache-proto-check-snd	2026-12-13		
+0x46a4b8	0x4089e0	lintAdd: slot; only call lintAddIP	apache-proto-check-snd	2026-12-13		
+0x46a638	0x408b5c	lintSub: slot; only call lintSubIP; callers the key generators	apache-proto-check-snd	2026-12-13		
+0x46a7b8	0x408cd8	MOD: slot; only call MODIP; callers EMOD, lintPrime	apache-proto-check-snd	2026-12-13		
+0x46aeb0	0x4093a0	GCD: slot; MODIP, IsZero, MODIP, IsZero; callers lintPrime x2	apache-proto-check-snd	2026-12-13		
+0x46b1b8	0x4096b4	EMOD: slot; lintGetBits, MOD, lintSetSmallValue, XMOD x2 in order	apache-proto-check-snd	2026-12-13		
+0x46b780	0x409bac	lintRandomize: slot; setNewSeed, randomMT x2; caller lintPrime	apache-proto-check-snd	2026-12-13		
+0x46b880	0x409c8c	lintPrime: slot; all 17 calls in order; caller the key generator x2	apache-proto-check-snd	2026-12-13		
+0x46ba58	0x409f20	lintKeepLowBits: same loop; EMOD_Montgomery x6	apache-proto-check-snd	2026-12-13		
+0x46bac0	0x409f70	EMOD_Montgomery: S1's 53 calls in order; callers lintIsbSPRP, LucasTest, RSADecryptBlock	apache-proto-check-snd	2026-12-13		
+0x46c210	0x40a588	lintGetBits: the same 17 call sites in paired callers	apache-proto-check-snd	2026-12-13		
+0x46dc68	0x40b688	RCInitialize: same key schedule; caller KM_SetGameSessionKey x2	apache-proto-check-snd	2026-12-13		
+0x46dcf8	0x40b718	RCSaltyInitialize: callers KM_Encrypt x2, KM_Decrypt x2	apache-proto-check-snd	2026-12-13		
+0x46dde0	0x40b800	RCEncrypt: same stream cipher; caller KM_Encrypt	apache-proto-check-snd	2026-12-13		
+0x46de88	0x40b8a8	RCDecrypt: same stream cipher; caller KM_Decrypt	apache-proto-check-snd	2026-12-13		
+0x46df30	0x40b950	RSAGenerateKeyPair: S1's 29 calls in order through their pairs, two small changes; caller KM_GenerateRSAKeyPair	apache-proto-check-snd	2026-12-13		
+0x46e310	0x40bd9c	RSAGenerateKeyPairFromTable: as RSAGenerateKeyPair, lintPickTablePrime x2	apache-proto-check-snd	2026-12-13		
+0x46e6e8	0x40c1dc	RSAEncryptBlock: slot before RSADecryptBlock; tail call to it with a fixed table	apache-proto-check-snd	2026-12-13		
+0x46e710	0x40c208	RSADecryptBlock: memset x3, EMOD_Montgomery; callers RSADecrypt, RSAEncryptBlock	apache-proto-check-snd	2026-12-13		
+0x46e9a8	0x40c4a0	RSAEncrypt: tail call to RSADecrypt; caller KM_Encrypt	apache-proto-check-snd	2026-12-13		
+0x46e9d8	0x40c4d4	RSADecrypt: calls RSADecryptBlock; callers RSAEncrypt, KM_Decrypt	apache-proto-check-snd	2026-12-13		
+0x489210	0x4316b8	caller libnetb_udp_create_space; same walk over 64-byte headers, the recursion became a loop	apache-proto-check-sce	2026-12-13		
+0x489758	new	libinet: CallRpc function 20 with an array of 8-byte poll records in and out (guess sceInetPoll)	apache-proto-check-sce	2026-12-13		
+0x489800	0x42f1f0	the same three callers; CallRpc function 6 on both sides; varargs added	apache-proto-check-sce	2026-12-13		
+0x489990	0x42f340	CallRpc function 18 on both sides; slot between exact sceInetAddress2String and sceInetCreate	apache-proto-check-sce	2026-12-13		
+0x48a448	new	libnet: CallRpc function 0x35, after the 0x34 wrapper; no caller	apache-proto-check-sce	2026-12-13		
+0x48a4c0	0x42fdc0	the same four callers; sceSifMBindRpcParam; unbind replaced by a print	apache-proto-check-sce	2026-12-13		
+0x48aa18	new	libnet: CallRpc function 0x23 returning two words; no caller	apache-proto-check-sce	2026-12-13		
+0x48aac8	0x430338	identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x5a790 on both sides keeps the order	apache-proto-check-sce	2026-12-13		
+0x48f1d8	0x432fc0	analys_: its 14 callees in order; libptt's LPC-10 rebuilt in the Medius voice codec	apache-proto-check-snd	2026-12-13		
+0x48f7b0	0x433810	bsynz_: third callee of synths_; sqrtf x2	apache-proto-check-snd	2026-12-13		
+0x48fd10	0x4346e0	chanwr_0_: called by both codec frames, mode 0 and 1	apache-proto-check-snd	2026-12-13		
+0x48fee0	0x435040	dcbias_: tenth callee of analys_	apache-proto-check-snd	2026-12-13		
+0x48ff60	0x435fd0	deemp_: fourth callee of synths_	apache-proto-check-snd	2026-12-13		
+0x490070	0x4360b0	difmag_: tbdm_ calls it three times	apache-proto-check-snd	2026-12-13		
+0x490170	0x4361e0	dyptrk_: eighth callee of analys_; constants 0.75, 0.984375, 8, 128	apache-proto-check-snd	2026-12-13		
+0x4904b8	0x436c80	energy_: eleventh callee of analys_; sqrtf	apache-proto-check-snd	2026-12-13		
+0x490548	0x436f70	ham84_: decode_ calls it twice	apache-proto-check-snd	2026-12-13		
+0x4905d0	0x437030	hp100_: its four filter constants and statics; no caller left	apache-proto-check-snd	2026-12-13		
+0x490ac0	0x437120	invert_: thirteenth callee of analys_; constants +-0.9961	apache-proto-check-snd	2026-12-13		
+0x490d38	0x437550	irc2pc_: second callee of synths_; sqrtf	apache-proto-check-snd	2026-12-13		
+0x490ea0	0x4379b0	ivfilt_: fifth callee of analys_	apache-proto-check-snd	2026-12-13		
+0x4914c0	0x4351d0	decode_: ham84_ x2, median_ x3 in order; second call of the decoder frame	apache-proto-check-snd	2026-12-13		
+0x491d68	0x436640	encode_: third call of the encoder frame; constant 32768	apache-proto-check-snd	2026-12-13		
+0x4920c8	0x439310	lpfilt_: fourth callee of analys_; nine filter constants	apache-proto-check-snd	2026-12-13		
+0x492368	0x439600	median_: decode_ calls it three times	apache-proto-check-snd	2026-12-13		
+0x4923c8	0x439670	mload_: twelfth callee of analys_	apache-proto-check-snd	2026-12-13		
+0x4925a0	0x43a040	onset_: second callee of analys_; constants 1.6953, 63	apache-proto-check-snd	2026-12-13		
+0x492800	0x43a3a0	pitsyn_: first callee of synths_; logf/expf sequence in S1's order	apache-proto-check-snd	2026-12-13		
+0x492fe0	0x43b270	placea_: ninth callee of analys_	apache-proto-check-snd	2026-12-13		
+0x4932c0	0x43b740	placev_: third callee of analys_	apache-proto-check-snd	2026-12-13		
+0x4934e8	0x43ba10	preemp_: first callee of analys_; same loop	apache-proto-check-snd	2026-12-13		
+0x493540	0x43bc30	rcchk_: fourteenth callee of analys_; constant 0.9883	apache-proto-check-snd	2026-12-13		
+0x493600	0x43bd50	synths_: pitsyn_, irc2pc_, bsynz_, deemp_ in order	apache-proto-check-snd	2026-12-13		
+0x493840	0x43c140	tbdm_: sixth callee of analys_; difmag_ x3	apache-proto-check-snd	2026-12-13		
+0x493b38	0x43c4e0	voicin_: seventh callee of analys_; calls vparms_	apache-proto-check-snd	2026-12-13		
+0x494478	0x43cef0	vparms_: voicin_'s callee	apache-proto-check-snd	2026-12-13		
+removed	0x14be00	inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly	apache-proto-check-clib	2026-12-13		
+removed	0x14be70	inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly	apache-proto-check-clib	2026-12-13		
+removed	0x14d4f0	only caller is the removed vector_deleter destructor 0x14be00	apache-proto-check-clib	2026-12-13		
+removed	0x14d540	only caller is the removed vector_deleter destructor 0x14be70	apache-proto-check-clib	2026-12-13		
+removed	0x14dee0	old MSL string member; paired callers now call 0x18c8d0 / 0x18ca30	apache-proto-check-clib	2026-12-13		
+removed	0x14e2b0	assign(const char*, size_type) of the old string; the 41 paired callers' places now call 0x18c8d0	apache-proto-check-clib	2026-12-13		
+removed	0x14e310	old MSL string member; only caller unpaired	apache-proto-check-clib	2026-12-13		
+removed	0x14e450	resize(n, c): its 6 callers (soft keyboard) have no partner; no new-MSL counterpart found	apache-proto-check-clib	2026-12-13		
+removed	0x14e4d0	old MSL string code; only caller unpaired	apache-proto-check-clib	2026-12-13		
+removed	0x14e620	old MSL string code; only caller unpaired	apache-proto-check-clib	2026-12-13		
+removed	0x14e9b0	old (reference-counted) MSL string member; the caller's place now calls the new replace core 0x18ca30	apache-proto-check-clib	2026-12-13		
+removed	0x14eab0	old MSL string member; no counterpart in the new string implementation	apache-proto-check-clib	2026-12-13		
+removed	0x151308	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151318	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151328	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151380	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151398	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x1513f0	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151448	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151478	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151490	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x151538	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x1515b8	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x1515d0	libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x15a418	performance counter: only caller PTT_Heartbeat (the push-to-talk library) is gone; no copy in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x15a480	performance counter: only caller PTT_Heartbeat (the push-to-talk library) is gone; no copy in SOCOM 2	apache-proto-check-sce	2026-12-13		
+removed	0x1641e8	only caller log (0x16ad30) removed; the speech callers use float logf	apache-proto-check-clib	2026-12-13		
+removed	0x169688	the paired caller CreateFreqWindow no longer calls it	apache-proto-check-clib	2026-12-13		
+removed	0x169b50	the 3 paired speech callers now call ceilf	apache-proto-check-clib	2026-12-13		
+removed	0x16ad30	log: its 20 speech callers now call logf (float)	apache-proto-check-clib	2026-12-13		
+removed	0x16c9e0	callers only in the push-to-talk codec and client, absent from SOCOM 2	apache-proto-check-clib	2026-12-13		
+removed	0x16cad0	paired callers convert float to unsigned inline now (new compiler)	apache-proto-check-clib	2026-12-13		
+removed	0x16f4e8	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16f600	split from 0x4527c0: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x16f740	split from 0x452a48: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x16f7e0	split from 0x453828: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x16f860	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fa48	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fb00	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fb60	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fbb0	split from 0x4539f0: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x16fc30	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fca8	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fce0	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fd48	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fd98	split from 0x454068: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x16fdd0	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x16fef0	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170010	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170148	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170200	split from 0x453ac8: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x1702c0	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170398	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170450	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170500	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170560	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x1705b8	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170610	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x1706e0	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x170748	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x1707b0	split from 0x452768: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it)	apache-proto-check-sce	2026-12-13		
+removed	0x170818	libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left)	apache-proto-check-sce	2026-12-13		
+removed	0x423d28	callers zAnimLoadObjectMotionSIScript, load_si_script have no partner	apache-proto-check-clib	2026-12-13		
+removed	0x424818	callers zAnimLoadObjectMotionSIScript, load_si_script have no partner	apache-proto-check-clib	2026-12-13		
+removed	0x428a60	caller load_si_script has no partner	apache-proto-check-clib	2026-12-13		
+removed	0x431e08	ezNetCnf: string ezNetCnfSetDefault returned %d absent from SOCOM 2; its caller UINetSaveCombo is unpaired	apache-proto-check-sce	2026-12-13		

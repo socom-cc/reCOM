@@ -21,7 +21,8 @@ RANGE_GAP = 0x2000  # rows of one file further apart than this make separate add
 
 
 def slug(module: str) -> str:
-    return module.replace("/", "-")
+    # no colon: on NTFS "(provider: SCE)-a.md" would be a hidden stream of a file "(provider"
+    return module.replace("/", "-").replace(":", "")
 
 
 def is_weak(row: dict) -> bool:

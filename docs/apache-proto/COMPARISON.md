@@ -12,7 +12,7 @@ function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
 **The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
-type) until a checker has settled it: flag `below-line`, 3705 rows. Check lists hold them
+type) until a checker has settled it: flag `below-line`, 3574 rows. Check lists hold them
 as uncertain rows.
 
 ## Inputs
@@ -68,43 +68,43 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2149 | 5087 | 555 | 4887 | 2069 | 233872 | 2015588 | 200364 | 1207748 | 697584 |
-| authored (by prototype classification) | 816 | 4051 | 412 | 0 | 1506 | 23648 | 1614884 | 162232 | 0 | 543504 |
-| authored, with new functions placed in authored modules | 816 | 4051 | 412 | 2261 | 1506 | 23648 | 1614884 | 162232 | 579876 | 543504 |
+| all functions | 2150 | 5167 | 510 | 4851 | 2033 | 233836 | 2053284 | 185916 | 1184536 | 657340 |
+| authored (by prototype classification) | 818 | 4054 | 409 | 0 | 1504 | 23664 | 1615916 | 160388 | 0 | 543352 |
+| authored, with new functions placed in authored modules | 818 | 4054 | 409 | 2260 | 1504 | 23664 | 1615916 | 160388 | 579908 | 543352 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
-functions, 201 (13260 bytes) differ only in immediates or offsets (`imm-only`).
-1280 pairs are out of order relative to the order anchors (`moved`).
+functions, 203 (13276 bytes) differ only in immediates or offsets (`imm-only`).
+1277 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 816 | 4051 | 412 | 0 | 1506 | 23648 | 1614884 | 162232 | 0 | 543504 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4887 | 0 | 0 | 0 | 0 | 1207748 | 0 |
-| provider: Medius | 163 | 123 | 65 | 0 | 376 | 14616 | 21244 | 21064 | 0 | 77836 |
-| provider: SCE | 605 | 69 | 7 | 0 | 40 | 88428 | 17224 | 1480 | 0 | 4768 |
+| authored | 818 | 4054 | 409 | 0 | 1504 | 23664 | 1615916 | 160388 | 0 | 543352 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4851 | 0 | 0 | 0 | 0 | 1184536 | 0 |
+| provider: Medius | 163 | 145 | 44 | 0 | 375 | 14616 | 30512 | 12332 | 0 | 77480 |
+| provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 520 | 26 | 0 | 30 | 3032 | 275156 | 10108 | 0 | 6876 |
-| provider: newlib | 187 | 1 | 1 | 0 | 6 | 75800 | 60 | 736 | 0 | 3688 |
-| provider: MSL | 37 | 124 | 2 | 0 | 13 | 752 | 35156 | 328 | 0 | 3820 |
+| provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
+| provider: MSL | 37 | 125 | 0 | 0 | 14 | 752 | 35300 | 0 | 0 | 3756 |
 | compiler-generated | 29 | 98 | 29 | 0 | 18 | 1400 | 18992 | 2912 | 0 | 7288 |
-| provider: libptt | 0 | 0 | 0 | 0 | 64 | 0 | 0 | 0 | 0 | 43624 |
+| provider: libptt | 0 | 28 | 0 | 0 | 36 | 0 | 19604 | 0 | 0 | 8472 |
 | provider: unidentified GNU object | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
-| provider: RSA | 8 | 20 | 8 | 0 | 12 | 2504 | 7152 | 1068 | 0 | 5572 |
+| provider: RSA | 8 | 40 | 0 | 0 | 0 | 2504 | 13620 | 0 | 0 | 0 |
 | provider: 989snd | 32 | 15 | 0 | 0 | 0 | 1428 | 5572 | 0 | 0 | 0 |
 | provider: MW runtime | 15 | 23 | 0 | 0 | 0 | 660 | 9340 | 0 | 0 | 0 |
 | provider: libgcc | 26 | 0 | 0 | 0 | 2 | 10364 | 0 | 0 | 0 | 252 |
-| provider: SCE libusbkb | 16 | 10 | 1 | 0 | 0 | 2888 | 2516 | 12 | 0 | 0 |
+| provider: SCE libusbkb | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | provider: lgAud | 2 | 24 | 0 | 0 | 0 | 204 | 6764 | 0 | 0 | 0 |
 | provider: SCE libinet | 17 | 1 | 0 | 0 | 0 | 2004 | 124 | 0 | 0 | 0 |
 | provider: SCE libcdvd | 10 | 0 | 0 | 0 | 0 | 1228 | 0 | 0 | 0 | 0 |
-| provider: SCE ezNetCnf | 0 | 5 | 2 | 0 | 1 | 0 | 940 | 248 | 0 | 196 |
+| provider: SCE ezNetCnf | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
 | (unclassified) | 2 | 1 | 2 | 0 | 1 | 16 | 8 | 176 | 0 | 160 |
 | provider: SCE libnetb | 4 | 0 | 0 | 0 | 0 | 468 | 0 | 0 | 0 | 0 |
 | provider: SCE libnet | 3 | 0 | 0 | 0 | 0 | 256 | 0 | 0 | 0 | 0 |
 | provider: SCE crt0 | 0 | 1 | 0 | 0 | 0 | 0 | 448 | 0 | 0 | 0 |
 | provider: SCE libkernel | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
-| unknown | 0 | 1 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
+| unknown | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 8 |
 
 ## By module
 
@@ -115,59 +115,59 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 112 | 947 | 76 | 520 | 232 | 2872 | 532868 | 27588 | 152392 | 85184 |
-| (new, unplaced) | 0 | 0 | 0 | 1584 | 0 | 0 | 0 | 0 | 433940 | 0 |
-| (provider: speech middleware) | 124 | 520 | 26 | 31 | 30 | 3032 | 275156 | 10108 | 10292 | 6876 |
-| gamez/zAnim | 89 | 356 | 16 | 123 | 143 | 2508 | 125080 | 6556 | 39968 | 126316 |
-| (provider: Medius) | 163 | 123 | 65 | 923 | 376 | 14616 | 21244 | 21064 | 165412 | 77836 |
+| (new, unplaced) | 0 | 0 | 0 | 1494 | 0 | 0 | 0 | 0 | 401976 | 0 |
+| (provider: speech middleware) | 124 | 520 | 26 | 34 | 30 | 3032 | 275156 | 10108 | 10644 | 6876 |
+| (provider: Medius) | 163 | 145 | 44 | 1007 | 375 | 14616 | 30512 | 12332 | 181684 | 77480 |
+| gamez/zAnim | 89 | 357 | 16 | 123 | 142 | 2508 | 125148 | 6556 | 39968 | 126244 |
 | Apps/FTS/hud | 32 | 145 | 66 | 169 | 147 | 1336 | 56708 | 54208 | 86356 | 85308 |
-| gamez/zUI | 70 | 336 | 11 | 152 | 114 | 1172 | 134636 | 3840 | 27400 | 35500 |
-| gamez/zAI | 31 | 246 | 34 | 122 | 150 | 1572 | 108648 | 7592 | 28080 | 48076 |
+| gamez/zUI | 70 | 333 | 12 | 154 | 116 | 1172 | 133892 | 3480 | 27608 | 37096 |
+| gamez/zAI | 31 | 246 | 34 | 117 | 150 | 1572 | 108648 | 7592 | 27740 | 48076 |
 | gamez/zNetwork | 15 | 88 | 57 | 254 | 147 | 596 | 21720 | 17224 | 71260 | 44088 |
 | gamez/zFTS | 46 | 274 | 19 | 110 | 55 | 1192 | 107020 | 2372 | 17296 | 4304 |
 | gamez/zVisual | 18 | 117 | 14 | 84 | 47 | 740 | 37452 | 6924 | 23364 | 9304 |
 | gamez/zNode | 35 | 178 | 4 | 67 | 11 | 1160 | 57772 | 576 | 8800 | 1432 |
-| gamez/zWeapon | 81 | 192 | 17 | 88 | 29 | 1260 | 44188 | 2600 | 12944 | 3188 |
-| Apps/FTS/state | 15 | 51 | 10 | 40 | 31 | 172 | 23844 | 4060 | 16064 | 8884 |
-| Apps/FTS/game | 20 | 44 | 7 | 14 | 74 | 292 | 12244 | 1900 | 300 | 37704 |
+| gamez/zWeapon | 81 | 194 | 16 | 88 | 28 | 1260 | 44204 | 2592 | 12944 | 3180 |
+| Apps/FTS/state | 16 | 50 | 10 | 43 | 31 | 180 | 23676 | 4060 | 16088 | 9004 |
+| Apps/FTS/game | 21 | 43 | 7 | 14 | 74 | 300 | 12236 | 1900 | 300 | 37704 |
 | gamez/zCamera | 12 | 63 | 1 | 18 | 5 | 596 | 32856 | 760 | 10568 | 400 |
 | gamez/zReader | 2 | 57 | 8 | 85 | 35 | 68 | 13788 | 1356 | 21820 | 7500 |
-| (provider: libptt) | 0 | 0 | 0 | 0 | 64 | 0 | 0 | 0 | 0 | 43624 |
-| (provider: MSL) | 37 | 124 | 2 | 3 | 13 | 752 | 35156 | 328 | 1196 | 3820 |
+| (provider: MSL) | 37 | 125 | 0 | 5 | 14 | 752 | 35300 | 0 | 1508 | 3756 |
 | gamez/zParticle | 9 | 79 | 2 | 8 | 27 | 236 | 38164 | 152 | 384 | 1624 |
-| gamez/zTwoD | 26 | 87 | 6 | 42 | 21 | 1224 | 23648 | 2360 | 9004 | 5292 |
+| gamez/zTwoD | 26 | 89 | 5 | 47 | 20 | 1224 | 25172 | 988 | 9684 | 4212 |
 | gamez/zSound | 17 | 98 | 6 | 35 | 25 | 596 | 27212 | 820 | 6580 | 2816 |
 | gamez/zVehicle | 3 | 23 | 12 | 41 | 21 | 48 | 8192 | 7572 | 12716 | 6868 |
 | gamez/zGrid | 12 | 63 | 1 | 3 | 3 | 468 | 27280 | 224 | 464 | 3876 |
-| (provider: SCE) | 605 | 69 | 7 | 37 | 40 | 88428 | 17224 | 1480 | 6008 | 4768 |
+| (provider: libptt) | 0 | 28 | 0 | 9 | 36 | 0 | 19604 | 0 | 2300 | 8472 |
 | gamez/zRender | 7 | 31 | 9 | 29 | 13 | 224 | 19660 | 832 | 5016 | 2948 |
+| (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zBody | 3 | 61 | 10 | 18 | 21 | 52 | 13744 | 2328 | 2516 | 3876 |
-| gamez/zCharacter | 0 | 47 | 5 | 8 | 16 | 0 | 18536 | 1444 | 1516 | 652 |
-| (provider: RSA) | 8 | 20 | 8 | 38 | 12 | 2504 | 7152 | 1068 | 7740 | 5572 |
+| gamez/zCharacter | 0 | 47 | 5 | 7 | 16 | 0 | 18536 | 1548 | 1268 | 652 |
 | gamez/zArchive | 7 | 43 | 9 | 18 | 16 | 164 | 16644 | 1340 | 1684 | 1492 |
 | gamez/zEntity | 29 | 69 | 2 | 11 | 11 | 744 | 18604 | 184 | 1512 | 848 |
 | gamez/zGame | 6 | 22 | 7 | 17 | 20 | 240 | 5832 | 1224 | 4584 | 5912 |
 | gamez/zSystem | 8 | 43 | 3 | 36 | 11 | 336 | 10580 | 400 | 4836 | 528 |
+| (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
 | gamez/zUtil | 22 | 46 | 4 | 23 | 14 | 600 | 11360 | 656 | 1584 | 2020 |
-| gamez/zTexture | 8 | 46 | 2 | 8 | 10 | 560 | 12536 | 208 | 952 | 764 |
+| gamez/zTexture | 8 | 47 | 1 | 8 | 10 | 560 | 12648 | 96 | 952 | 764 |
 | gamez/zIntersect | 7 | 47 | 1 | 9 | 8 | 348 | 12888 | 600 | 320 | 188 |
 | gamez/zMath | 19 | 31 | 0 | 5 | 2 | 1444 | 10164 | 0 | 1172 | 496 |
 | gamez/zValve | 3 | 29 | 1 | 11 | 1 | 68 | 9132 | 96 | 1948 | 8 |
 | gamez/zInput | 12 | 32 | 2 | 4 | 3 | 128 | 5540 | 4204 | 420 | 796 |
-| Apps/FTS | 10 | 21 | 4 | 10 | 15 | 112 | 3688 | 476 | 1040 | 5472 |
-| gamez/zGraph | 7 | 31 | 1 | 41 | 12 | 188 | 7368 | 8 | 924 | 1300 |
+| Apps/FTS | 10 | 21 | 4 | 10 | 15 | 112 | 3784 | 476 | 1040 | 4844 |
 | (provider: MW runtime) | 15 | 23 | 0 | 0 | 0 | 660 | 9340 | 0 | 0 | 0 |
+| gamez/zGraph | 7 | 32 | 1 | 36 | 11 | 188 | 7496 | 8 | 632 | 1140 |
 | gamez/zMPEG | 8 | 30 | 0 | 1 | 2 | 244 | 9060 | 0 | 52 | 32 |
 | gamez/zSoftImage | 0 | 15 | 4 | 7 | 14 | 0 | 4300 | 1080 | 824 | 1440 |
 | (provider: lgAud) | 2 | 24 | 0 | 2 | 0 | 204 | 6764 | 0 | 732 | 0 |
 | gamez/zVideo | 7 | 17 | 2 | 10 | 2 | 644 | 5052 | 680 | 1392 | 168 |
-| (provider: newlib) | 187 | 1 | 1 | 6 | 6 | 75800 | 60 | 736 | 2448 | 3688 |
+| (provider: newlib) | 187 | 1 | 0 | 6 | 7 | 75800 | 736 | 0 | 2448 | 3708 |
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
 | gamez/zConsole | 14 | 22 | 1 | 3 | 1 | 520 | 4204 | 68 | 524 | 612 |
 | gamez/zSave | 4 | 6 | 1 | 1 | 5 | 140 | 880 | 68 | 156 | 2568 |
 | gamez/zBone | 0 | 1 | 3 | 16 | 6 | 0 | 504 | 164 | 1144 | 968 |
-| (provider: SCE libusbkb) | 16 | 10 | 1 | 0 | 0 | 2888 | 2516 | 12 | 0 | 0 |
-| (provider: SCE ezNetCnf) | 0 | 5 | 2 | 0 | 1 | 0 | 940 | 248 | 0 | 196 |
-| (no owner file) | 21 | 17 | 5 | 0 | 5 | 200 | 296 | 576 | 0 | 200 |
+| (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
+| (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
+| (no owner file) | 21 | 17 | 4 | 0 | 6 | 200 | 296 | 480 | 0 | 288 |
 | (provider: SCE crt0) | 0 | 1 | 0 | 0 | 0 | 0 | 448 | 0 | 0 | 0 |
 | (provider: libgcc) | 26 | 0 | 0 | 0 | 2 | 10364 | 0 | 0 | 0 | 252 |
 | (provider: SCE libinet) | 17 | 1 | 0 | 0 | 0 | 2004 | 124 | 0 | 0 | 0 |
@@ -224,14 +224,14 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 36 | 161 | 600 | 513 | 492 | 448 | 385 | 314 | 305 | 139 |
-| call (>= 16 instructions) | 11 | 22 | 26 | 29 | 26 | 24 | 26 | 24 | 27 | 22 |
-| global | 0 | 0 | 0 | 1 | 3 | 11 | 12 | 19 | 25 | 11 |
-| null | 471 | 496 | 256 | 130 | 107 | 101 | 41 | 40 | 30 | 108 |
-| null (>= 16 instructions) | 362 | 401 | 198 | 108 | 82 | 52 | 31 | 21 | 28 | 28 |
-| position | 2 | 15 | 25 | 139 | 148 | 163 | 132 | 90 | 90 | 72 |
-| position (>= 16 instructions) | 2 | 15 | 25 | 124 | 131 | 126 | 116 | 75 | 66 | 69 |
-| string | 1 | 4 | 6 | 3 | 2 | 5 | 1 | 3 | 3 | 0 |
+| call | 33 | 157 | 586 | 494 | 469 | 420 | 362 | 316 | 310 | 139 |
+| call (>= 16 instructions) | 9 | 21 | 25 | 26 | 24 | 18 | 16 | 24 | 27 | 22 |
+| global | 0 | 0 | 0 | 1 | 3 | 9 | 13 | 17 | 23 | 11 |
+| null | 442 | 478 | 240 | 122 | 93 | 99 | 34 | 40 | 30 | 103 |
+| null (>= 16 instructions) | 341 | 387 | 186 | 101 | 68 | 49 | 25 | 21 | 28 | 28 |
+| position | 2 | 14 | 26 | 138 | 144 | 154 | 123 | 90 | 89 | 71 |
+| position (>= 16 instructions) | 2 | 14 | 26 | 124 | 127 | 116 | 109 | 75 | 66 | 68 |
+| string | 1 | 4 | 6 | 2 | 2 | 4 | 1 | 3 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
 similarity, so this is the distribution of real counterparts); `position`: pairs from the
@@ -244,7 +244,7 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 unpaired alternative in the same gap scores within 0.05.
 
 Thresholds, from the >= 16-instruction rows: 87.8% of null pairs stay below 0.50 and
-73.3% below 0.30, while 51.9% of call-tree counterparts reach 0.50. So:
+74.1% below 0.30, while 50.5% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -270,7 +270,7 @@ Thresholds, from the >= 16-instruction rows: 87.8% of null pairs stay below 0.50
 ## Virtual function tables
 
 Tables are found through their RTTI records (the release keeps them) and paired by class
-name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2188 slot places agree with the pairs; 226 release functions in a slot are new (new virtuals or new overrides), 52 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
+name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2186 slot places agree with the pairs; 229 release functions in a slot are new (new virtuals or new overrides), 52 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
 
 ### Slots added and dropped per paired table
 
@@ -391,18 +391,397 @@ descendants).
 | @unnamed@hud_scorepopup_cpp@::CScorePopup | 0x48c4b0 | 0x557350 | 22 / 26 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
 | @unnamed@hud_scorepopup_cpp@::CHudPopups | 0x48c510 | 0x5573c0 | 22 / 26 | - | +0x20 +0x24 +0x28 +0x2c | +0x20 +0x24 +0x28 +0x2c |
 | @unnamed@hud_scorepopup_cpp@::CScoreBmp | 0x48c570 | 0x557430 | 22 / 49 | +0x5c | +0x20 +0x24 +0x28 +0x2c +0x6c +0x70 +0x74 +0x78 +0x7c +0x80 +0x84 +0x88 +0x8c +0x90 +0x94 +0x98 +0x9c +0xa0 +0xa4 +0xa8 +0xac +0xb0 +0xb4 +0xb8 +0xbc +0xc0 +0xc4 +0xc8 | +0x20 +0x24 +0x28 +0x2c +0x90 +0x94 +0x98 +0x9c +0xa0 +0xa4 +0xa8 +0xac +0xb0 +0xb4 +0xb8 +0xbc +0xc0 +0xc4 +0xc8 |
-| CShutdownState | 0x48c5d0 | 0x5574a0 | 8 / 21 | +0x14 +0x18 +0x1c +0x20 +0x24 | +0x14 +0x18 +0x1c +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 +0x38 +0x3c +0x40 +0x44 +0x48 +0x4c +0x50 +0x54 +0x58 | +0x28 |
+| CShutdownState | 0x48c5d0 | 0x5574a0 | 8 / 21 | +0xc +0x14 +0x18 +0x1c +0x20 +0x24 | +0xc +0x10 +0x14 +0x18 +0x1c +0x20 +0x24 +0x28 +0x2c +0x30 +0x34 +0x38 +0x3c +0x44 +0x48 +0x4c +0x50 +0x54 +0x58 | +0x28 |
 | CRebootState | 0x48c600 | 0x5574d0 | 8 / 9 | - | +0x28 | +0x28 |
 
 ## Settled by a checker
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 0 rows.
+deviating). 376 rows.
+
+| release | prototype | basis | checker | date | owner, flags |
+|---|---|---|---|---|---|
+| 0x181130 | 0x141f60 | new MSL ~basic_string (short-form test, then delete); stands at 210 call-site places where paired SOCOM 1 callers call __dt__basic_string 0x141f60 (old reference-counted body, inlined game delete) | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1811c0 | 0x142f60 | 2 callers agree; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1812d0 | 0x143070 | 27 callers agree | apache-proto-check-clib | 2026-12-13 | - |
+| 0x181400 | 0x1431a0 | 4 callers agree | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1815e0 | 0x1432f0 | 29 callers agree; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x181ab0 | 0x143600 | 2 callers agree | apache-proto-check-clib | 2026-12-13 | - |
+| 0x181d90 | 0x1438d0 | stored at the unexpected-handler slot (SOCOM 1 0x443708, SOCOM 2 0x505b98); calls through the terminate-handler word | apache-proto-check-clib | 2026-12-13 | - |
+| 0x181dc0 | 0x143900 | stored at the terminate-handler slot (SOCOM 1 0x443700, SOCOM 2 0x505b90); calls abort | apache-proto-check-clib | 2026-12-13 | - |
+| 0x182060 | 0x143b80 | 12 callers agree | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1820a0 | 0x143bc0 | 1 caller agrees; 9 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x182250 | 0x143d50 | 1 caller agrees; 11 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x182590 | 0x144080 | 17 callers agree; 10 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x182980 | 0x144440 | 2 callers agree; 33 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1831d0 | 0x144cb0 | 2 callers agree; 33 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x183910 | 0x1453b0 | 2 callers agree; same ThrowContext fields and lq/sq restore; only the loop unrolling differs | apache-proto-check-clib | 2026-12-13 | - |
+| 0x184080 | 0x145af0 | 11 callers agree (istream/ostream/filebuf constructors, imbue, RefCountedPtr); calls in order but the string destructor (new MSL) | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185160 | 0x146bb0 | vtable std::basic_streambuf<char> +0x18 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185170 | 0x146bd0 | vtable std::basic_streambuf<char> +0x14 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1851b0 | 0x146c20 | vtable std::basic_streambuf<wchar_t> +0x34 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185440 | 0x146e80 | vtable std::basic_streambuf<wchar_t> +0x24 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185660 | 0x147060 | vtable std::basic_streambuf<wchar_t> +0x18 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185670 | 0x147080 | vtable std::basic_streambuf<wchar_t> +0x14 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1856a0 | 0x1470c0 | 1 caller agrees; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1857f0 | 0x147220 | 1 caller agrees; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185920 | 0x147370 | 2 callers agree; 7 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185ae0 | 0x147550 | 1 caller agrees; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185c00 | 0x147690 | 2 callers agree; 7 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185dc0 | 0x147870 | 1 caller agrees; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x185ff0 | 0x147ab0 | vtable std::basic_filebuf<char> +0x1c on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1860b0 | 0x147b60 | vtable std::basic_filebuf<char> +0x18 on both sides, neighbouring slots paired; 3 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x186290 | 0x147d20 | vtable std::basic_filebuf<char> +0x14 on both sides, neighbouring slots paired; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x186500 | 0x147f70 | vtable std::basic_filebuf<char> +0x38 on both sides, neighbouring slots paired; 9 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x186980 | 0x148390 | vtable std::basic_filebuf<char> +0x30 on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x186e60 | 0x1487f0 | 1 caller agrees; 7 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1870b0 | 0x148a40 | vtable std::basic_filebuf<wchar_t> +0x1c on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x187170 | 0x148af0 | vtable std::basic_filebuf<wchar_t> +0x18 on both sides, neighbouring slots paired; 3 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x187340 | 0x148ca0 | vtable std::codecvt<wchar_t, char, int> +0x18 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x187350 | 0x148cb0 | vtable std::basic_filebuf<wchar_t> +0x14 on both sides, neighbouring slots paired; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1875d0 | 0x148f10 | vtable std::basic_filebuf<wchar_t> +0x38 on both sides, neighbouring slots paired; 9 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x187aa0 | 0x149390 | vtable std::basic_filebuf<wchar_t> +0x30 on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x187fa0 | 0x149810 | 1 caller agrees; 7 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x188240 | 0x149ac0 | 2 callers agree; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1884c0 | 0x149d20 | 2 callers agree; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x188650 | 0x149eb0 | 2 callers agree; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x188830 | 0x14a060 | 1 caller agrees; 3 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x188db0 | 0x14a5d0 | 1 caller agrees; 3 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x188f80 | 0x14a790 | 2 callers agree; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189160 | 0x14a940 | 2 callers agree; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1892f0 | 0x14aad0 | 2 callers agree; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1894c0 | 0x14ac80 | 1 caller agrees; 17 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1897a0 | 0x14afa0 | 1 caller agrees; 17 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189a90 | 0x14b2d0 | vtable std::codecvt<char, char, int> +0x20 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189ac0 | new | std::min<int>: returns &b if b < a else &a; outlined copy called by codecvt<char,char,int>::do_length (inline in SOCOM 1) | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189ba0 | 0x14b3d0 | vtable std::codecvt<wchar_t, char, int> +0xc on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189c40 | 0x14b460 | vtable std::codecvt<wchar_t, char, int> +0x10 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189ce0 | 0x14b4f0 | vtable std::codecvt<wchar_t, char, int> +0x20 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189d20 | 0x14b530 | vtable std::codecvt<wchar_t, char, int> +0x24 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x189d30 | 0x14b540 | stores the ctype<wchar_t> vtable; caller agrees; same insert sequence (one more range_map<w,Uc> range in the new MSL) | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a0d0 | 0x14b8c0 | vtable ctype<wchar_t> +0x8 on both sides; the range_map vector_deleter destructors inlined | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a1e0 | 0x14b9a0 | vtable std::ctype<wchar_t> +0xc on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a2a0 | 0x14ba50 | vtable std::ctype<wchar_t> +0x14 on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a320 | 0x14bad0 | vtable std::ctype<wchar_t> +0x18 on both sides, neighbouring slots paired; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a520 | 0x14bcd0 | vtable std::ctype<wchar_t> +0x34 on both sides, neighbouring slots paired | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a5e0 | 0x14bd90 | 4 callers agree, 6 call sites at the same place; 2 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a650 | 0x14bee0 | 1 caller agrees; 4 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18a8b0 | 0x14c0d0 | 1 caller agrees; 4 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18aaf0 | 0x14c2b0 | 1 caller agrees | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18abb0 | 0x14c330 | 1 caller agrees | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18ac80 | 0x14c3c0 | 9 callers agree; the others' call sites changed or inlined | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18ada0 | 0x14c460 | 116 callers agree; 9 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18b3a0 | 0x14c940 | 1 caller agrees; 9 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18baa0 | 0x14cf20 | 1 caller agrees; 9 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c100 | 0x14d590 | 4 callers agree; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c1f0 | 0x14d650 | 4 callers agree; 1 call in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c2e0 | 0x14d710 | 1 caller agrees | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c3a0 | 0x14d790 | 1 caller agrees | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c550 | 0x14d8e0 | 1 caller agrees | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c850 | 0x14e770 | 17 call sites in paired callers agree; constructor from const char*, rebuilt on the new MSL string | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c8d0 | new | new MSL string: replace(0, size(), s); stands where SOCOM 1 callers called assign(const char*, size_type); name a guess | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18c920 | new | new MSL string: replace(pos, n1, const char*) = strlen + replace core 0x18ca30; callers 0x18c8d0 and 0x2286c0; not resize | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18ca30 | new | new MSL string core: (pos, n1, first, last), strings basic_string: out_of_range / length_error; name a guess | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18cf10 | 0x14dcd0 | only user of the string "string compare: pos > len" on each side; 5 calls in order | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18d170 | 0x14e8a0 | basic_string copy constructor rebuilt with the MSL version: short form copied inline, else replace core 0x18ca30; stands at the copy-constructor call sites of paired callers | apache-proto-check-clib | 2026-12-13 | - |
+| 0x18f048 | new | libgraph, next to sceGsExecStoreImage: returns iGsGetIMR, sets iGsPutIMR(a0); called by new 0x36feb0 (guess sceGsPutIMR) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x18f088 | new | libgraph: returns iGsGetIMR; called by new 0x36feb0 (guess sceGsGetIMR) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x196e30 | 0x158a40 | same length rounding and call to _sendDataToIPU, now returns 1; slot between exact sceMpegDelete and sceMpegGetPicture | apache-proto-check-sce | 2026-12-13 | - |
+| 0x196f50 | new | libmpeg: sets the decoder field +0x10a0 to 1, returns 1; no caller; no SOCOM 1 counterpart in the slot | apache-proto-check-sce | 2026-12-13 | - |
+| 0x197108 | 0x158ce8 | corrected from new: same stores (+0x78 = a1, +0x70 = 1), now returns 1; first of three setters after _dispatchMpegCbNodata, same order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x197120 | 0x158d00 | corrected from new: same stores (+0x78 = 0, +0x70 = 0), now returns 1; second setter in the slot | apache-proto-check-sce | 2026-12-13 | - |
+| 0x197138 | 0x158d10 | corrected from new: same store (+0xd8 = a1), now returns 1; third setter in the slot | apache-proto-check-sce | 2026-12-13 | - |
+| 0x197168 | 0x158d40 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e428 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x197178 | 0x158d50 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e428 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x197198 | 0x158d70 | same stores (+0xf8 = 1, +0xf0 = a1), now returns 1; after exact sceSetBrokenLink | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198210 | 0x159de8 | address loaded by paired sceMpegCreate; calls sceIpuStopDMA(+0x4c), now returns 1 | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198238 | 0x159df8 | address loaded by paired sceMpegCreate; calls sceIpuRestartDMA(+0x4c), now returns 1 | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198260 | 0x159e08 | callers sceIpuStopDMA and sceIpuRestartDMA; same D3_CHCR write under DIntr, EIntr now conditional | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1982d8 | 0x159e70 | callers sceIpuStopDMA and sceIpuRestartDMA; same D4_CHCR write under DIntr, EIntr now conditional | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1989d0 | 0x15a5d0 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198e30 | 0x15aa30 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198e40 | 0x15aa40 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198e50 | 0x15aa50 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198e60 | 0x15aa60 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198e70 | 0x15aa70 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x198e90 | 0x15aa90 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199060 | 0x15ac60 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1993a0 | 0x15afa0 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1993d0 | 0x15afd0 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1994e0 | 0x15b0e0 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199508 | 0x15b108 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1995d8 | 0x15b1d8 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199658 | 0x15b258 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199718 | 0x15b318 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199798 | 0x15b398 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199960 | 0x15b560 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x199980 | 0x15b580 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1999a0 | 0x15b5a0 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1999c0 | 0x15b5c0 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x19ae48 | 0x15ca48 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e400 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x19b8e0 | new | SIF RPC: alarm handler that resends the rdata reply and re-arms itself until isceSifSendCmd succeeds | apache-proto-check-sce | 2026-12-13 | - |
+| 0x19b940 | 0x15d4e0 | address loaded by paired sceSifInitRpc; same rdata reply via isceSifSendCmd, adds _sceRpcGetFPacket2 and a retry alarm | apache-proto-check-sce | 2026-12-13 | - |
+| 0x19c6b0 | 0x15e1e0 | address loaded by paired sceFsInit; same memcpy x2 and iSignalSema | apache-proto-check-sce | 2026-12-13 | - |
+| 0x19cbb0 | 0x15e6f8 | the same 12 calls in order and the same 17 callers | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1a0940 | 0x162438 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x3e508 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1a1290 | 0x162d88 | object unchanged: 52 equal functions in the same order at displacement 0x3e508 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a13c0 | 0x162eb8 | object unchanged: 52 equal functions in the same order at displacement 0x3e508 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a1420 | 0x162f18 | object unchanged: 52 equal functions in the same order at displacement 0x3e508 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a1450 | 0x162f48 | object unchanged: 52 equal functions in the same order at displacement 0x3e508 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a1460 | 0x162f58 | object unchanged: 52 equal functions in the same order at displacement 0x3e508 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a1d08 | 0x163808 | object unchanged: equal functions in the same order at displacement 0x3e500 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a2128 | 0x163c28 | object unchanged: equal functions in the same order at displacement 0x3e500 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a4b10 | 0x166c18 | equal code; called by logf (paired) and by the new __ieee754_log10f 0x1a4df0 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a4df0 | new | __ieee754_log10f: newlib constants ivln10 0x3ede5bd9, log10_2lo 0x355427db; calls __ieee754_logf | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a4ed8 | new | __ieee754_powf: newlib tables bp {1,1.5}, dp_h 0x3f15c000, dp_l 0x35d1cfdc; calls __ieee754_sqrtf, fabsf, scalbnf | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a85b0 | 0x16a4c8 | equal code, the only tan on each side; 4 calls in order; caller changed | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a8ea8 | 0x16add8 | wrapper jumping to __ieee754_logf (paired); its twins jump to other cores | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a8ec0 | new | log10f: wrapper jumping to __ieee754_log10f 0x1a4df0 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1a8ed8 | new | powf: wrapper jumping to __ieee754_powf 0x1a4ed8 | apache-proto-check-clib | 2026-12-13 | - |
+| 0x1ab958 | 0x16d950 | address loaded by paired sceCdInitEeCB; unique string sceCdCbfunc= %d sceCdCbfunc_num= %d | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1abaf8 | 0x16dae8 | address loaded by paired sceCdRead; same two copy loops, tail call _sceCd_cd_callback | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1abbb0 | 0x16db88 | the same five callers (and new 0x1acba0); one more CreateSema | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1abd08 | 0x16dcb8 | caller TRC_PreparePowerOff; calls PowerOffCB, DIntr, EIntr | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1abd88 | 0x16dd30 | address loaded by paired PowerOffCB; same guarded callback call, now with a $gp switch | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1ac618 | new | libcdvd: returns the address of an internal variable by id 0x8001-0x8004, 0x8011-0x8014; no caller | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1acba0 | new | libcdvd: developer copy of sceCdDiskReady (string NEW DiskReady Call; sceCdDiskReady itself now prints OLD DiskReady Call); called by strFileOpen in its place | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1ada68 | 0x170aa8 | libmc RPC function 0x14 on both sides; slot after exact _lmcGetClientPtr | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1adb20 | 0x170b60 | libmc RPC function 0x15 on both sides | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1add48 | 0x170d90 | libmc RPC function 0x3 on both sides; caller Close__10CMemCardIO | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1ade00 | 0x170e48 | libmc RPC function 0x4 on both sides; callers fseek and ftell of CMemCardIO | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1ae1f8 | 0x171250 | address loaded by paired mcDelayThread; iWakeupThread became iSignalSema | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1ae200 | 0x171278 | caller sceMcSync (exact); SetAlarm(mcHearAlarm), SleepThread became WaitSema | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1ae870 | 0x171920 | libmc RPC function 0x10 on both sides | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1aea58 | 0x171b10 | libmc RPC function 0xa on both sides; caller fflush__10CMemCardIO | apache-proto-check-sce | 2026-12-13 | - |
+| 0x1aee30 | 0x171f08 | libmc RPC function 0x11 on both sides | apache-proto-check-sce | 2026-12-13 | - |
+| 0x224570 | 0x14d9b0 | same destructor body; its 2 callers are partners of SOCOM 1 callers; the other call sites inline it | apache-proto-check-clib | 2026-12-13 | - |
+| 0x340e40 | 0x300c40 | snd_StartMovieSound: IOP command 62; caller audioDecStart | apache-proto-check-snd | 2026-12-13 | - |
+| 0x340ea0 | 0x300c90 | snd_InitMovieSound: IOP command 59; caller audioDecCreate | apache-proto-check-snd | 2026-12-13 | - |
+| 0x340fd0 | 0x300dc0 | snd_StreamSafeCdSync: callers LoadBank, CFileCD::Read | apache-proto-check-snd | 2026-12-13 | - |
+| 0x3410c0 | 0x300e70 | snd_StreamSafeCdRead: IOP command 56; caller CFileCD::Read | apache-proto-check-snd | 2026-12-13 | - |
+| 0x341210 | 0x300f80 | snd_PlayVAGStreamByLoc_CB: IOP command 44; caller StreamSoundVolPan | apache-proto-check-snd | 2026-12-13 | - |
+| 0x341280 | 0x300ff0 | snd_CloseVAGStreaming: IOP command 53; caller CSnd::Close | apache-proto-check-snd | 2026-12-13 | - |
+| 0x3413b0 | 0x301100 | snd_InitVAGStreamingEx: IOP command 42; callers Open, UIOpen, NetOpen | apache-proto-check-snd | 2026-12-13 | - |
+| 0x341520 | 0x301260 | snd_SendIOPCommandNoWait: strings; S1's 25 callers plus the two new wrappers | apache-proto-check-snd | 2026-12-13 | - |
+| 0x3418c0 | 0x3015f0 | snd_SendIOPCommandAndWait: RPC collision string; the same 13 callers | apache-proto-check-snd | 2026-12-13 | - |
+| 0x342100 | 0x301d80 | snd_BankLoadByLoc: its strings; caller LoadBank | apache-proto-check-snd | 2026-12-13 | - |
+| 0x3422d0 | 0x301ef0 | snd_BankLoad: "Load already in progress" string; caller LoadBank | apache-proto-check-snd | 2026-12-13 | - |
+| 0x342420 | 0x302220 | snd_StopSoundSystem: IOP command 1, same flag cleared; caller IOPRebootHandler | apache-proto-check-snd | 2026-12-13 | - |
+| 0x342450 | 0x3022f0 | snd_FlushSoundCommands: the same callers; string | apache-proto-check-snd | 2026-12-13 | - |
+| 0x342840 | 0x302670 | snd_StartSoundSystem: 989snd.c line tags; callers CSnd::Init, IOPRebootHandler | apache-proto-check-snd | 2026-12-13 | - |
+| 0x3d7778 | new | speech-library helper (count of words, then memcpy), caller ControlTriggerLR; not newlib log | apache-proto-check-clib | 2026-12-13 | - |
+| 0x40da00 | new | game code (not MSL): $gp globals, virtual call, SetFaderOpacity(0.5); paired only by position of its one call | apache-proto-check-clib | 2026-12-13 | - |
+| 0x41d288 | 0x3c9b58 | caller IsT10K; sceOpen, sceRead, sceClose of rom0:ROMVER; the error prints are gone | apache-proto-check-sce | 2026-12-13 | - |
+| 0x41df78 | 0x3d5430 | lgAudOpen: RPC 2; strings; caller openmic | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e0e8 | 0x3d5598 | lgAudClose: RPC 3; caller closemic | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e1c0 | 0x3d5670 | lgAudRead: RPC 8; strings | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e338 | 0x3d57d8 | lgAudWrite: RPC 9; strings | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e628 | 0x3d5940 | lgAudGetMixer: RPC 11; strings | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e750 | 0x3d5a60 | lgAudSetMixer: RPC 12; string | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e870 | 0x3d5b78 | lgAudGetRemainingPlaybackBytes: RPC 19; string | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41e958 | 0x3d5c58 | lgAudGetAvailableRecordingBytes: RPC 18; string | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41ea40 | 0x3d5d38 | lgAudStartRecording: RPC 4; caller startrecording | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41eb18 | 0x3d5e10 | lgAudStopRecording: RPC 5; caller stoprecording | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41ebf0 | 0x3d5ee8 | lgAudStartPlayback: RPC 6; slot | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41ecc8 | 0x3d5fc0 | lgAudStopPlayback: RPC 7; slot | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41eda0 | 0x3d6098 | lgAudResumePlayback: RPC 17; string | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41ee78 | 0x3d6170 | lgAudSetPlaybackVolume: RPC 13; slot | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41ef78 | 0x3d6260 | lgAudSetRecordingVolume: RPC 14; caller openmic | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41f078 | 0x3d6350 | lgAudPrepareForReboot: RPC 20; strings | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41f1b8 | 0x3d6468 | fnReadEndFunc: the callback lgAudARead passes | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41f378 | 0x3d65f8 | fnWriteEndFunc: the callback lgAudAWrite passes | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41f3d0 | 0x3d6640 | lgAudAWrite: RPC 9 asynchronous; strings | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41f6a0 | 0x3d6788 | fnCheckDeviceChangeEndFunc: the callback lgAudAEnumHint passes | apache-proto-check-snd | 2026-12-13 | - |
+| 0x422988 | 0x424130 | equal code; its one call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
+| 0x423ba0 | 0x4253a0 | equal code; its one call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
+| 0x425fd0 | new | _puts_r: strlen and __sfvwrite of the string and "\n" | apache-proto-check-clib | 2026-12-13 | - |
+| 0x426058 | new | puts: _impure_ptr then _puts_r 0x425fd0; caller zSysFifoKick | apache-proto-check-clib | 2026-12-13 | - |
+| 0x426a68 | 0x4281c0 | equal code, the only srand on each side; caller changed | apache-proto-check-clib | 2026-12-13 | - |
+| 0x4276e8 | 0x428e78 | equal code; its call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
+| 0x427710 | 0x428ea0 | equal code; its call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
+| 0x427730 | 0x428ec0 | equal code; its call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
+| 0x42d930 | 0x431b08 | caller Uninit__7CNetCnf; search, stop, unload of module eznetcnf | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42da78 | 0x431c48 | unique string ezNetCnfGetCombinationList returned %d; caller UINetCnfOpen | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42db48 | 0x431d08 | equal code; printf became scePrintf; unique strings ezNetCnfGetCombination: ... | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42dbc8 | 0x431d88 | equal code; printf became scePrintf; unique strings ezNetCnfGetDefault: ...; caller UINetCnfCurrCombo | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42dde8 | 0x432070 | the same three callers and three calls; string eznetctl | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42e260 | 0x4324e0 | equal code; libezctl calls scePrintf where SOCOM 1 called printf; strings libezctl.c, caller ezNetCtlSetProperties | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42e5a8 | 0x43d760 | unique strings libusbkb.a : DeleteSema() / RemoveIntcHandler() --> error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42e670 | 0x43d808 | unique string sceUsbKbGetInfo: sceSifCallRpc -> %d; callers GetKeyReadThisFrame, sceUsbKbInit | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42eb98 | 0x43dcf0 | callers GetKeyReadThisFrame and sceUsbKbInit; same WaitSema, sceSifCheckStatRpc, usbkb_dispatch_result | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42ec38 | 0x43dd80 | equal code; address loaded by the six paired RPC wrappers on both sides | apache-proto-check-sce | 2026-12-13 | - |
+| 0x42f5f0 | 0x43e738 | caller usbkb_convert_codes; unique string Arrangement error! | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452768 | new | split from scePadGetModVersion: libdbc, not libpad: gets the dbcman.irx version for sceDbcInit (guess sceDbcGetModVersion) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x4527c0 | new | split from scePadInit: libdbc, not libpad: string libdbc: Module version mismatch [libdbc.a ..., dbcman.irx ...] (sceDbcInit) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452a00 | new | libdbc: deletes the semaphore and clears the init flag; caller ClosePadIO (guess sceDbcEnd) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452a48 | new | split from scePadInit2: libdbc, not libpad: string sceDbcSetWorkAddr: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452ab8 | new | libdbc: string sceDbcCreateSocket: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452b90 | new | libdbc: string sceDbcDeleteSocket: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452c18 | new | libdbc: string sceDbcGetDepNumber: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452d60 | new | libdbc: flushes the dbc buffers with interrupts off; no caller | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452e58 | new | libdbc: string sceDbcInitSocket: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452ec8 | new | libdbc: string sceDbcResetSocket: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452f38 | new | libdbc: string sceDbcGetDeviceStatus: rpc error (RPC 0x80001317) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452fa8 | new | libdbc: another RPC (0x8000131d) that reuses the sceDbcGetDeviceStatus message; no name | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453030 | new | libdbc: string sceDbcSRData: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453178 | new | libdbc: string sceDbcSendData: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x4532a8 | new | libdbc: string sceDbcSendData2: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453408 | new | libdbc: strings libdbc: SendData3 ... / dbcman : SendData3 BUSY (guess sceDbcSendData3) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453560 | new | libdbc: string sceDbcReceiveData: rpc error | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453650 | new | libdbc: empty varargs print stub that takes the rpc error messages | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453678 | new | libpad2: builds a request word and calls sceDbcReceiveData; caller CPad::Tick | apache-proto-check-sce | 2026-12-13 | - |
+| 0x4536f8 | new | libpad2: copies two blocks and sends them with sceDbcSendData2; caller CPad::Tick (actuator data, a guess) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x4537e8 | new | libpad2: sets the init flag and clears 16 sockets of 820 bytes; caller OpenPadIO (guess scePad2Init) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453828 | new | split from scePadEnd: libpad2, not libpad: clears the init flag and deletes every open pad2 socket via 0x453998 (guess scePad2End) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453890 | new | libpad2: string libpad2: buffer addr is not 64 byte align; calls sceDbcCreateSocket (guess scePad2CreateSocket) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453998 | new | libpad2: sceDbcDeleteSocket and clears the socket; callers CPad destructor, 0x453828 (guess scePad2DeleteSocket) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x4539f0 | new | split from scePadRead: libpad2, not libpad: copies a socket's received data and builds the button table (guess scePad2Read) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453ac8 | new | split from scePadSetActDirect: libpad2, not libpad: copies a socket's button profile (guess scePad2GetButtonProfile) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453b98 | new | libpad2: updates a socket's state (receive, reset buffers); callers CPad::Tick, 0x453ac8 (guess scePad2GetState) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453cd8 | new | libpad2: one button's value from the last data by the profile; callers CPad::Tick, GetFireButtonPressure, CSealCtrl::PreTick, playPss | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453db8 | new | libpad2: clears a socket's two receive buffers (memset) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453e30 | new | libpad2: stores sceDbcGetDepNumber in the socket and marks it ready; callers 0x4539f0, 0x453ac8, 0x453b98 | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453e88 | new | libpad2: returns the newer of the two receive buffers of a socket (counter +0x7c) after SyncDCache | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453ef0 | new | libpad2: the same over the second pair of buffers of a socket, after SyncDCache | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453f58 | new | libpad2: tells whether the counter of the newest buffer changed (new data); caller 0x453b98 | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453fb8 | new | libpad2: expands a 5-byte button bitmap into a 40-entry table | apache-proto-check-sce | 2026-12-13 | - |
+| 0x454068 | new | split from scePadReqIntToStr: exact code but a libpad2 table: NOLINK/STABLE/EXECCMD/ERROR, not COMPLETE/FAILED/BUSY (guess scePad2StateIntToStr) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x46a1d8 | 0x408700 | lintSetSmallValue: same body, registers renamed; callers QUO, QRMOD, MULT, XMOD, EMOD_Montgomery | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a2a8 | 0x4087cc | IsZero: slot after IsEven; same body; callers GCD x2 and the key generators through their pairs | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a2e0 | 0x408804 | IsOne: callers lintIsbSPRP x2, LucasTest x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a330 | 0x40884c | IsEqual: same loop; caller lintIsbSPRP x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a378 | 0x40888c | lintGetBit: same body; callers lintIsbSPRP, EMOD_Montgomery x5 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a3a0 | 0x4088b0 | lintSetBit: same body, registers renamed; callers QUO, QRMOD, EMOD_Montgomery, lintPrime | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a3c8 | 0x4088d4 | lintClearBit: slot; same nor/and body; no caller on either side | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a3f0 | 0x4088fc | lintIncrement: callers lintPrime x3, EMOD_Montgomery x2, lintPickTablePrime | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a440 | 0x408954 | lintDecrement: first call of lintIsbSPRP and of LucasTest | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a4b8 | 0x4089e0 | lintAdd: slot; only call lintAddIP | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a638 | 0x408b5c | lintSub: slot; only call lintSubIP; callers the key generators | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46a7b8 | 0x408cd8 | MOD: slot; only call MODIP; callers EMOD, lintPrime | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46aeb0 | 0x4093a0 | GCD: slot; MODIP, IsZero, MODIP, IsZero; callers lintPrime x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46b1b8 | 0x4096b4 | EMOD: slot; lintGetBits, MOD, lintSetSmallValue, XMOD x2 in order | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46b780 | 0x409bac | lintRandomize: slot; setNewSeed, randomMT x2; caller lintPrime | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46b880 | 0x409c8c | lintPrime: slot; all 17 calls in order; caller the key generator x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46ba58 | 0x409f20 | lintKeepLowBits: same loop; EMOD_Montgomery x6 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46bac0 | 0x409f70 | EMOD_Montgomery: S1's 53 calls in order; callers lintIsbSPRP, LucasTest, RSADecryptBlock | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46c210 | 0x40a588 | lintGetBits: the same 17 call sites in paired callers | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46dc68 | 0x40b688 | RCInitialize: same key schedule; caller KM_SetGameSessionKey x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46dcf8 | 0x40b718 | RCSaltyInitialize: callers KM_Encrypt x2, KM_Decrypt x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46dde0 | 0x40b800 | RCEncrypt: same stream cipher; caller KM_Encrypt | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46de88 | 0x40b8a8 | RCDecrypt: same stream cipher; caller KM_Decrypt | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46df30 | 0x40b950 | RSAGenerateKeyPair: S1's 29 calls in order through their pairs, two small changes; caller KM_GenerateRSAKeyPair | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46e310 | 0x40bd9c | RSAGenerateKeyPairFromTable: as RSAGenerateKeyPair, lintPickTablePrime x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46e6e8 | 0x40c1dc | RSAEncryptBlock: slot before RSADecryptBlock; tail call to it with a fixed table | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46e710 | 0x40c208 | RSADecryptBlock: memset x3, EMOD_Montgomery; callers RSADecrypt, RSAEncryptBlock | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46e9a8 | 0x40c4a0 | RSAEncrypt: tail call to RSADecrypt; caller KM_Encrypt | apache-proto-check-snd | 2026-12-13 | - |
+| 0x46e9d8 | 0x40c4d4 | RSADecrypt: calls RSADecryptBlock; callers RSAEncrypt, KM_Decrypt | apache-proto-check-snd | 2026-12-13 | - |
+| 0x489210 | 0x4316b8 | caller libnetb_udp_create_space; same walk over 64-byte headers, the recursion became a loop | apache-proto-check-sce | 2026-12-13 | - |
+| 0x489758 | new | libinet: CallRpc function 20 with an array of 8-byte poll records in and out (guess sceInetPoll) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x489800 | 0x42f1f0 | the same three callers; CallRpc function 6 on both sides; varargs added | apache-proto-check-sce | 2026-12-13 | - |
+| 0x489990 | 0x42f340 | CallRpc function 18 on both sides; slot between exact sceInetAddress2String and sceInetCreate | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48a448 | new | libnet: CallRpc function 0x35, after the 0x34 wrapper; no caller | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48a4c0 | 0x42fdc0 | the same four callers; sceSifMBindRpcParam; unbind replaced by a print | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48aa18 | new | libnet: CallRpc function 0x23 returning two words; no caller | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48aac8 | 0x430338 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x5a790 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48f1d8 | 0x432fc0 | analys_: its 14 callees in order; libptt's LPC-10 rebuilt in the Medius voice codec | apache-proto-check-snd | 2026-12-13 | - |
+| 0x48f7b0 | 0x433810 | bsynz_: third callee of synths_; sqrtf x2 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x48fd10 | 0x4346e0 | chanwr_0_: called by both codec frames, mode 0 and 1 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x48fee0 | 0x435040 | dcbias_: tenth callee of analys_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x48ff60 | 0x435fd0 | deemp_: fourth callee of synths_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x490070 | 0x4360b0 | difmag_: tbdm_ calls it three times | apache-proto-check-snd | 2026-12-13 | - |
+| 0x490170 | 0x4361e0 | dyptrk_: eighth callee of analys_; constants 0.75, 0.984375, 8, 128 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4904b8 | 0x436c80 | energy_: eleventh callee of analys_; sqrtf | apache-proto-check-snd | 2026-12-13 | - |
+| 0x490548 | 0x436f70 | ham84_: decode_ calls it twice | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4905d0 | 0x437030 | hp100_: its four filter constants and statics; no caller left | apache-proto-check-snd | 2026-12-13 | - |
+| 0x490ac0 | 0x437120 | invert_: thirteenth callee of analys_; constants +-0.9961 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x490d38 | 0x437550 | irc2pc_: second callee of synths_; sqrtf | apache-proto-check-snd | 2026-12-13 | - |
+| 0x490ea0 | 0x4379b0 | ivfilt_: fifth callee of analys_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4914c0 | 0x4351d0 | decode_: ham84_ x2, median_ x3 in order; second call of the decoder frame | apache-proto-check-snd | 2026-12-13 | - |
+| 0x491d68 | 0x436640 | encode_: third call of the encoder frame; constant 32768 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4920c8 | 0x439310 | lpfilt_: fourth callee of analys_; nine filter constants | apache-proto-check-snd | 2026-12-13 | - |
+| 0x492368 | 0x439600 | median_: decode_ calls it three times | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4923c8 | 0x439670 | mload_: twelfth callee of analys_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4925a0 | 0x43a040 | onset_: second callee of analys_; constants 1.6953, 63 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x492800 | 0x43a3a0 | pitsyn_: first callee of synths_; logf/expf sequence in S1's order | apache-proto-check-snd | 2026-12-13 | - |
+| 0x492fe0 | 0x43b270 | placea_: ninth callee of analys_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4932c0 | 0x43b740 | placev_: third callee of analys_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x4934e8 | 0x43ba10 | preemp_: first callee of analys_; same loop | apache-proto-check-snd | 2026-12-13 | - |
+| 0x493540 | 0x43bc30 | rcchk_: fourteenth callee of analys_; constant 0.9883 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x493600 | 0x43bd50 | synths_: pitsyn_, irc2pc_, bsynz_, deemp_ in order | apache-proto-check-snd | 2026-12-13 | - |
+| 0x493840 | 0x43c140 | tbdm_: sixth callee of analys_; difmag_ x3 | apache-proto-check-snd | 2026-12-13 | - |
+| 0x493b38 | 0x43c4e0 | voicin_: seventh callee of analys_; calls vparms_ | apache-proto-check-snd | 2026-12-13 | - |
+| 0x494478 | 0x43cef0 | vparms_: voicin_'s callee | apache-proto-check-snd | 2026-12-13 | - |
+| removed | 0x14be00 | inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14be70 | inlined: SOCOM 2 ~ctype<wchar_t> 0x18a0d0 calls operator delete directly | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14d4f0 | only caller is the removed vector_deleter destructor 0x14be00 | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14d540 | only caller is the removed vector_deleter destructor 0x14be70 | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14dee0 | old MSL string member; paired callers now call 0x18c8d0 / 0x18ca30 | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14e2b0 | assign(const char*, size_type) of the old string; the 41 paired callers' places now call 0x18c8d0 | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14e310 | old MSL string member; only caller unpaired | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14e450 | resize(n, c): its 6 callers (soft keyboard) have no partner; no new-MSL counterpart found | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14e4d0 | old MSL string code; only caller unpaired | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14e620 | old MSL string code; only caller unpaired | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14e9b0 | old (reference-counted) MSL string member; the caller's place now calls the new replace core 0x18ca30 | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x14eab0 | old MSL string member; no counterpart in the new string implementation | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x151308 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151318 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151328 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151380 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151398 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1513f0 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151448 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151478 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151490 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x151538 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1515b8 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1515d0 | libvifpk: the only caller C2DLine::MakePacket now builds its packet itself; no copy of the body in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x15a418 | performance counter: only caller PTT_Heartbeat (the push-to-talk library) is gone; no copy in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x15a480 | performance counter: only caller PTT_Heartbeat (the push-to-talk library) is gone; no copy in SOCOM 2 | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1641e8 | only caller log (0x16ad30) removed; the speech callers use float logf | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x169688 | the paired caller CreateFreqWindow no longer calls it | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x169b50 | the 3 paired speech callers now call ceilf | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x16ad30 | log: its 20 speech callers now call logf (float) | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x16c9e0 | callers only in the push-to-talk codec and client, absent from SOCOM 2 | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x16cad0 | paired callers convert float to unsigned inline now (new compiler) | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x16f4e8 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16f600 | split from 0x4527c0: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16f740 | split from 0x452a48: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16f7e0 | split from 0x453828: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16f860 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fa48 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fb00 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fb60 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fbb0 | split from 0x4539f0: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fc30 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fca8 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fce0 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fd48 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fd98 | split from 0x454068: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fdd0 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x16fef0 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170010 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170148 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170200 | split from 0x453ac8: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1702c0 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170398 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170450 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170500 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170560 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1705b8 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170610 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1706e0 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170748 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x1707b0 | split from 0x452768: libpad is gone from SOCOM 2 (no libpad or padman string; libpad2 and libdbc replace it) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x170818 | libpad: replaced by libpad2 and libdbc in SOCOM 2 (no libpad or padman string left) | apache-proto-check-sce | 2026-12-13 | - |
+| removed | 0x423d28 | callers zAnimLoadObjectMotionSIScript, load_si_script have no partner | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x424818 | callers zAnimLoadObjectMotionSIScript, load_si_script have no partner | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x428a60 | caller load_si_script has no partner | apache-proto-check-clib | 2026-12-13 | - |
+| removed | 0x431e08 | ezNetCnf: string ezNetCnfSetDefault returned %d absent from SOCOM 2; its caller UINetSaveCombo is unpaired | apache-proto-check-sce | 2026-12-13 | - |
 
 ## Unsure pairs
 
-555 pairs: ambiguous 107, callee-changed,moved 3, low-similarity 439, ref-kind 6.
+510 pairs: ambiguous 102, low-similarity 404, ref-kind 4.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
@@ -427,7 +806,6 @@ deviating). 0 rows.
 | 0x4e1280 | 0x3f95e0 | `Init__10CTeamNamesFv` | 0.320 | call-deviating | low-similarity,moved |
 | 0x4b4f90 | 0x33aad0 | `HandleNewZoom__10CameraZoomFv` | 0.429 | call-deviating | low-similarity,moved |
 | 0x4ec7d0 | 0x421620 | `hudReadHelpPopup` | 0.268 | string | caller-mismatch,low-similarity,moved |
-| 0x35e3a0 | 0x316420 | `insert__Q23std64__vector_imp<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>,0>FP12C2DFontEntryUiRC12C2DFontEntry` | 0.432 | position | ambiguous |
 | 0x376010 | 0x325fb0 | `zdb::CMesh::ApplyDecal` | 0.336 | position | low-similarity |
 | 0x4e5f30 | 0x3fcea0 | `sort<PP10CZSealBody,PFP10CZSealBodyP10CZSealBody_b>__3stdFPP10CZSealBodyPP10CZSealBodyPFP10CZSealBodyP10CZSealBody_b` | 0.285 | call-deviating | low-similarity,moved |
 | 0x298db0 | 0x25f260 | `CSealCtrlAi::FindDeployLoc` | 0.417 | position | low-similarity |
@@ -438,7 +816,6 @@ deviating). 0 rows.
 | 0x2aa850 | 0x2704c0 | `CSealCtrlAi::UpdateThrottle` | 0.202 | call-deviating | low-similarity |
 | 0x31ccb0 | 0x2e1600 | `PlayRemoteMsg__FP7CEntityi` | 0.352 | position | low-similarity |
 | 0x3fd890 | 0x3b0540 | `__ct__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImplFP5_zrdrRCQ23std54vector<P10ColumnData,Q23std24allocator<P10ColumnData>>P7C2DFontf` | 0.238 | position | low-similarity |
-| 0x482cf8 | 0x40fc18 | `rt_msg_client_iconnect` | 0.188 | call | low-similarity,moved |
 | 0x4e2480 | 0x3fa6c0 | `SetViewCone__15CZPlayerMapItemFP11CZNewHudMapPC6CPnt3DPC6CPnt3DUiff` | 0.470 | call-deviating | low-similarity,moved |
 | 0x4e2950 | 0x3fabe0 | `TickSealCone__15CZPlayerMapItemFP11CZNewHudMap` | 0.418 | call-deviating | low-similarity,moved |
 | 0x1bc540 | 0x18bc50 | `insert__Q23std64__vector_imp<Q26CAiMap4line,Q23std25allocator<Q26CAiMap4line>,0>FPQ26CAiMap4lineUiRCQ26CAiMap4line` | 0.549 | position | ambiguous |
@@ -446,8 +823,10 @@ deviating). 0 rows.
 | 0x462010 | 0x41e3b8 | `NetObjectFullUpdatePacketHandler` | 0.320 | call-deviating | low-similarity,moved |
 | 0x2d5a50 | 0x277610 | `SetVertical__10CZSealBodyFv` | 0.360 | call-deviating | low-similarity,moved |
 | 0x3e5a10 | 0x399b00 | `insert__Q23std60__vector_imp<10CTurretDef,Q23std23allocator<10CTurretDef>,0>FP10CTurretDefUiRC10CTurretDef` | 0.435 | position | low-similarity |
+| 0x379ff0 | 0x329c50 | `insert__Q23std80__vector_imp<Q23zdb14CMaterial_band,Q23std33allocator<Q23zdb14CMaterial_band>,0>FPQ23zdb14CMaterial_bandUiRCQ23zdb14CMaterial_band` | 0.365 | position | low-similarity |
+| 0x2d5ec0 | 0x2abe70 | `CZSealBody::ApplyFall` | 0.321 | call-deviating | low-similarity,moved |
 
-(515 more in function-map.tsv.)
+(470 more in function-map.tsv.)
 
 ## Largest new functions
 
@@ -498,16 +877,16 @@ deviating). 0 rows.
 | 0x1c1950 | 4408 | `AnimLoadAnim__10CZAnimMainFP5_zrdrPci` | src/gamez/zAnim/zanim_load.cpp |
 | 0x1790c0 | 4144 | `SetupTuples__10OrdersMenuFi` | src/Apps/FTS/game/orders.cpp |
 | 0x1c77c0 | 4080 | `load_si_script__FP16_zanim_si_scriptfbbb` | src/gamez/zAnim/zanim_set.cpp |
-| 0x43a3a0 | 3780 | `pitsyn___FPiPiPiPfPfPiPiPiPfPfPiPfP19lpc10_decoder_state` | - |
 | 0x191130 | 3740 | `insert__Q23std60__vector_imp<10action_v15,Q23std23allocator<10action_v15>,0>FP10action_v15UiRC10action_v15` | src/gamez/zAI/ai_mapio.cpp |
 | 0x1886a0 | 3720 | `Read__6CAiMapFR7CFileIO` | src/gamez/zAI/ai_mapio.cpp |
-| 0x433810 | 3692 | `bsynz___FPfPiPiPfPfPfPfP19lpc10_decoder_state` | - |
 | 0x3c45b0 | 3640 | `HandleInput__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFRC4CPadP9CGameMenu` | src/gamez/zUI/zui_skb.cpp |
-| 0x4351d0 | 3580 | `decode___FPiPiPiPiPiPfPfP19lpc10_decoder_state` | - |
 | 0x174e70 | 3472 | `HandlePad__10OrdersMenuFP4CPadf` | src/Apps/FTS/game/orders.cpp |
 | 0x17a4a0 | 3272 | `RefreshContext__10OrdersMenuFP9CMD_TABLE` | src/Apps/FTS/game/orders.cpp |
 | 0x177310 | 3064 | `__ct__10OrdersMenuFv` | src/Apps/FTS/game/orders.cpp |
 | 0x1a1230 | 2888 | `CheckBoxEdges__9CAiVisMapFRC9CAiMapLociR9CAiMapLocQ29CAiVisMap8VIS_TYPEbb` | src/gamez/zAI/ai_vismap.cpp |
+| 0x1abc30 | 2860 | `zAnimLoadDebug__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
+| 0x2e8010 | 2860 | `CreateMultiPlayerUnits__9CSealUnitFv` | src/gamez/zSeal/seal_unit.cpp |
+| 0x3c3ab0 | 2812 | `HandleUsbKbd__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFP9CGameMenu` | src/gamez/zUI/zui_skb.cpp |
 
 ## Regenerate
 

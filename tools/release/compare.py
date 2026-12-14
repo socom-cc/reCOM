@@ -347,7 +347,7 @@ def run(root: Path, write: bool = True, use_settled: bool = True, sheet: str | N
 def sheet_path(out: Path, module: str, letter: str | None = None, folder: Path = SHEETS) -> Path:
     """A flat sheet name: build/release/sheets/<module with / as ->[-<letter>].md under ``out``."""
 
-    return out / folder / ("%s%s.md" % (module.replace("/", "-"), "-" + letter if letter else ""))
+    return out / folder / ("%s%s.md" % (module.replace("/", "-").replace(":", ""),"-" + letter if letter else ""))
 
 
 def shown(path, root: Path) -> str:
