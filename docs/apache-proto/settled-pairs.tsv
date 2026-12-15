@@ -1506,6 +1506,8 @@ release	prototype	basis	checker	date	owner	flags
 0x37e2c0	0x32d470	list_imp<const void*>::insert: caller agrees	apache-proto-check-g8	2026-12-14		
 0x37e350	0x32d530	list_imp<const void*>::init: caller agrees	apache-proto-check-g8	2026-12-14		
 0x37e3c0	0x32d300	list<CTextureFX*> destructor: caller agrees	apache-proto-check-g8	2026-12-14		
+0x37e420-0x380bd0	-	new file vis_ripplefx.cpp: 0x37f310, 0x37f850 and 0x380150 pass that file name to their allocations and frees; the rest of the block is called only from inside it, from two new zAnim commands (0x1e0720, 0x1e0890), from CCoreState::Tick (0x380ab0) and from CMission::Close (0x3803b0)	coordinator	2026-12-14	src/gamez/zVisual/vis_ripplefx.cpp	
+0x3803b0	new	ripple shutdown: calls only the cleanups 0x380250 and 0x380150; callers CMission::Close and ReOpen_Unload1. The tool paired CZAnimMain::FreeNetworkPacketBuffer (0.667), which frees the buffer at +0x1b4	coordinator	2026-12-14	src/gamez/zVisual/vis_ripplefx.cpp	
 0x380c90	0x3241a0	CVisual::Read: both callers agree; 5 of 6 calls	apache-proto-check-g8	2026-12-14		
 0x380e00	0x324320	CVisual::CopyBuffer: unsure, confirmed; caller agrees	apache-proto-check-g8	2026-12-14		
 0x380ff0	0x324560	CVisual::SetBuffer: unsure, confirmed; both callers agree; 6 of 8 calls	apache-proto-check-g8	2026-12-14		
@@ -1800,13 +1802,14 @@ release	prototype	basis	checker	date	owner	flags
 0x3903b0	0x33a7c0	~CZAmmo: caller ~CZAmmoList agrees	apache-proto-check-g7	2026-12-14		
 0x390460	0x33a850	CZAmmo::CZAmmo: missed pair; called right after new in the ammo reader	apache-proto-check-g7	2026-12-14		
 0x3904d0	new	element i of the id vector; caller the new 0x288ed0	apache-proto-check-g7	2026-12-14		
+0x3904d0-0x3908a0	-	the user's decision: the remote-explosive id list (global 0x5d8c50), CProjectileNodeEx and the static setter go with CFlyoutMachine, which follows them, into zwep_projectile.cpp; no file name in the image	coordinator	2026-12-14	src/gamez/zWeapon/zwep_projectile.cpp	guess
 0x3904f0	new	size of the id vector (+4); caller 0x288ed0	apache-proto-check-g7	2026-12-14		
 0x390500	new	removes an id from the vector object 0x5d8c50; callers the CZProjectileList removals	apache-proto-check-g7	2026-12-14		
 0x3905c0	new	adds an id to 0x5d8c50; caller HandleRemotePlaceExplosive	apache-proto-check-g7	2026-12-14		
 0x390600	new	clears 0x5d8c50; caller CZWeapon::Close	apache-proto-check-g7	2026-12-14		
 0x3906a0	new	the tool paired ~CZWeaponList; destructor of the new vector<unsigned> object 0x5d8c50 (built by 0x390790), registered by the zwep_weapon initialiser	apache-proto-check-g7	2026-12-14		
 0x390790	new	initialises 0x5d8c50; called by the zwep_weapon initialiser	apache-proto-check-g7	2026-12-14		
-0x390840	new	CProjectileNodeEx destructor (slot of the vtable 0x555600, RTTI CProjectileNodeEx); calls 0x383f50	apache-proto-check-g7	2026-12-14		
+0x390840	new	CProjectileNodeEx::OnWeaponHit (slot +8 of the vtable 0x555600, RTTI CProjectileNodeEx, base zdb::CNodeEx): forwards to 0x383f50 on the CZProjectile at +4 and returns 0; not a destructor	apache-proto-check-g7	2026-12-14		
 0x390870	new	sets +4 of the CProjectileNodeEx; caller the CZProjectile constructor	apache-proto-check-g7	2026-12-14		
 0x390880	new	CProjectileNodeEx constructor (stores the vtable 0x555600); caller the CZProjectile constructor	apache-proto-check-g7	2026-12-14		
 0x3908a0	new	static setter (gp -0x5f18); caller SetModelOrientation	apache-proto-check-g7	2026-12-14		
@@ -2225,6 +2228,7 @@ release	prototype	basis	checker	date	owner	flags
 0x54edd0	0x485bb0	__sinit_vis_decal.cpp: the same four pool objects zeroed; follows __sinit_vis_main.cpp in both	apache-proto-check-g8	2026-12-14		
 0x54ee60	0x485c20	__sinit_vis_texfx.cpp: 3 of 8 calls common	apache-proto-check-g8	2026-12-14		
 0x54eee0	new	initialiser of a new zAnim-side unit (0x37f100-0x380bd0): builds the 3-list object 0x5d8bb0 with 0x380b40 and registers 0x380bd0	apache-proto-check-g7	2026-12-14		
+0x54eee0-0x54eee0	-	static initialiser of vis_ripplefx.cpp: builds the three-list object 0x5d8bb0 with 0x380b40 and registers 0x380bd0	coordinator	2026-12-14	src/gamez/zVisual/vis_ripplefx.cpp	
 0x54ef20	0x485d10	zwep_global initialiser: registers the callback list 0x5d8bf0 with ~CWepCallbackList 0x383ef0	apache-proto-check-g7	2026-12-14		
 0x54ef60	0x485d50	zwep_projectile initialiser: registers a model-pointer vector with its destructor 0x266f50 on both sides; SOCOM 1's CSTable is gone	apache-proto-check-g7	2026-12-14		
 0x54efa0	0x485dd0	zwep_weapon initialiser: registers the weapon list with ~CZWeaponList, the flyout machine and the decal-set vector; SOCOM 1's CSTable is gone	apache-proto-check-g7	2026-12-14		

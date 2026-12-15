@@ -419,7 +419,10 @@ What misled it in game code:
   - new per-frame effects called from `CCoreState::Tick`.
 
   `CPipe` is now built by its own constructor and its members are torn down out of line.
-  `CVisual::Flush`'s vector work moved into `CPipe::Flush`. The removals are container helpers
+  `CPipe::Flush` now empties the global vector at 0x5bc3f0 itself. (Corrected 2026-12-14: an
+  earlier wording said `CVisual::Flush`'s work moved here. `CVisual::Flush` survives as
+  0x381880, still called from `CPipe::Flush`, and empties another vector, 0x5d8890; see
+  `zVisual-zTexture-zEntity.md`.) The removals are container helpers
   inlined by the newer compiler, plus `FIFO_Insert`.
 
 ## Layout notes (for stage 3, shown plainly)

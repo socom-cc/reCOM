@@ -12,7 +12,7 @@ function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
 **The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
-type) until a checker has settled it: flag `below-line`, 2743 rows. Check lists hold them
+type) until a checker has settled it: flag `below-line`, 2742 rows. Check lists hold them
 as uncertain rows.
 
 ## Inputs
@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2138 | 5493 | 374 | 4673 | 1855 | 233396 | 2192540 | 125712 | 1105924 | 588268 |
-| authored (by prototype classification) | 802 | 4298 | 256 | 0 | 1429 | 23436 | 1739480 | 89332 | 0 | 497084 |
-| authored, with new functions placed in authored modules | 802 | 4298 | 256 | 2272 | 1429 | 23436 | 1739480 | 89332 | 546884 | 497084 |
+| all functions | 2138 | 5493 | 374 | 4673 | 1855 | 233396 | 2192564 | 125880 | 1105732 | 588268 |
+| authored (by prototype classification) | 802 | 4298 | 256 | 0 | 1429 | 23436 | 1739504 | 89500 | 0 | 497084 |
+| authored, with new functions placed in authored modules | 802 | 4298 | 256 | 2300 | 1429 | 23436 | 1739504 | 89500 | 557140 | 497084 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 164 (12500 bytes) differ only in immediates or offsets (`imm-only`).
-1340 pairs are out of order relative to the order anchors (`moved`).
+1339 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 802 | 4298 | 256 | 0 | 1429 | 23436 | 1739480 | 89332 | 0 | 497084 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4673 | 0 | 0 | 0 | 0 | 1105924 | 0 |
+| authored | 802 | 4298 | 256 | 0 | 1429 | 23436 | 1739504 | 89500 | 0 | 497084 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4673 | 0 | 0 | 0 | 0 | 1105732 | 0 |
 | provider: Medius | 167 | 214 | 68 | 0 | 278 | 14404 | 42532 | 24472 | 0 | 56896 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 526 | 25 | 0 | 25 | 3032 | 276888 | 9556 | 0 | 5708 |
@@ -115,18 +115,18 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 112 | 957 | 70 | 521 | 228 | 2880 | 544516 | 27440 | 141528 | 83744 |
-| (new, unplaced) | 0 | 0 | 0 | 1492 | 0 | 0 | 0 | 0 | 398388 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1464 | 0 | 0 | 0 | 0 | 387940 | 0 |
 | (provider: speech middleware) | 124 | 526 | 25 | 29 | 25 | 3032 | 276888 | 9556 | 9464 | 5708 |
-| gamez/zAnim | 89 | 356 | 19 | 129 | 140 | 2508 | 124936 | 7028 | 41152 | 125696 |
+| gamez/zAnim | 89 | 356 | 19 | 129 | 140 | 2508 | 124960 | 7196 | 41152 | 125696 |
 | (provider: Medius) | 167 | 214 | 68 | 824 | 278 | 14404 | 42532 | 24472 | 140864 | 56896 |
 | Apps/FTS/hud | 35 | 233 | 16 | 141 | 106 | 1384 | 126192 | 10668 | 64128 | 60844 |
 | gamez/zUI | 69 | 333 | 13 | 238 | 116 | 1164 | 132760 | 4624 | 53332 | 39408 |
 | gamez/zAI | 29 | 250 | 35 | 115 | 147 | 1532 | 110344 | 8568 | 25116 | 45852 |
 | gamez/zNetwork | 12 | 93 | 58 | 253 | 144 | 460 | 22332 | 16840 | 71312 | 42972 |
 | gamez/zFTS | 46 | 270 | 20 | 110 | 58 | 1192 | 106200 | 2420 | 17648 | 4836 |
+| gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 64 | 8 | 1160 | 58416 | 0 | 8856 | 580 |
 | gamez/zWeapon | 70 | 224 | 0 | 99 | 25 | 1172 | 47120 | 0 | 12980 | 3096 |
-| gamez/zVisual | 18 | 149 | 0 | 45 | 29 | 740 | 50700 | 0 | 9116 | 3140 |
 | Apps/FTS/state | 16 | 58 | 2 | 43 | 31 | 180 | 27712 | 312 | 16088 | 8924 |
 | Apps/FTS/game | 19 | 42 | 5 | 12 | 79 | 284 | 12300 | 1948 | 216 | 37568 |
 | gamez/zCamera | 12 | 63 | 1 | 18 | 5 | 596 | 32856 | 760 | 10568 | 400 |
@@ -224,13 +224,13 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 27 | 118 | 414 | 376 | 339 | 289 | 252 | 299 | 306 | 140 |
+| call | 27 | 118 | 413 | 377 | 339 | 289 | 251 | 299 | 308 | 140 |
 | call (>= 16 instructions) | 9 | 14 | 13 | 17 | 18 | 17 | 11 | 25 | 27 | 22 |
 | global | 0 | 0 | 0 | 1 | 3 | 6 | 13 | 16 | 24 | 10 |
-| null | 345 | 402 | 192 | 103 | 73 | 75 | 25 | 34 | 28 | 94 |
-| null (>= 16 instructions) | 265 | 328 | 145 | 88 | 53 | 39 | 21 | 16 | 26 | 25 |
-| position | 0 | 11 | 22 | 101 | 104 | 122 | 91 | 76 | 84 | 61 |
-| position (>= 16 instructions) | 0 | 11 | 22 | 93 | 96 | 92 | 81 | 60 | 64 | 58 |
+| null | 345 | 401 | 191 | 103 | 73 | 75 | 25 | 34 | 28 | 94 |
+| null (>= 16 instructions) | 265 | 327 | 144 | 88 | 53 | 39 | 21 | 16 | 26 | 25 |
+| position | 0 | 11 | 22 | 101 | 104 | 122 | 91 | 76 | 83 | 61 |
+| position (>= 16 instructions) | 0 | 11 | 22 | 93 | 96 | 92 | 81 | 60 | 63 | 58 |
 | string | 1 | 4 | 5 | 1 | 2 | 4 | 1 | 3 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -244,7 +244,7 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 unpaired alternative in the same gap scores within 0.05.
 
 Thresholds, from the >= 16-instruction rows: 87.4% of null pairs stay below 0.50 and
-73.4% below 0.30, while 59.0% of call-tree counterparts reach 0.50. So:
+73.3% below 0.30, while 59.0% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -409,7 +409,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 2532 rows.
+deviating). 2536 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -1920,6 +1920,8 @@ deviating). 2532 rows.
 | 0x37e2c0 | 0x32d470 | list_imp<const void*>::insert: caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x37e350 | 0x32d530 | list_imp<const void*>::init: caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x37e3c0 | 0x32d300 | list<CTextureFX*> destructor: caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
+| 0x37e420-0x380bd0 | (owner only) | new file vis_ripplefx.cpp: 0x37f310, 0x37f850 and 0x380150 pass that file name to their allocations and frees; the rest of the block is called only from inside it, from two new zAnim commands (0x1e0720, 0x1e0890), from CCoreState::Tick (0x380ab0) and from CMission::Close (0x3803b0) | coordinator | 2026-12-14 | src/gamez/zVisual/vis_ripplefx.cpp |
+| 0x3803b0 | new | ripple shutdown: calls only the cleanups 0x380250 and 0x380150; callers CMission::Close and ReOpen_Unload1. The tool paired CZAnimMain::FreeNetworkPacketBuffer (0.667), which frees the buffer at +0x1b4 | coordinator | 2026-12-14 | src/gamez/zVisual/vis_ripplefx.cpp |
 | 0x380c90 | 0x3241a0 | CVisual::Read: both callers agree; 5 of 6 calls | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x380e00 | 0x324320 | CVisual::CopyBuffer: unsure, confirmed; caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x380ff0 | 0x324560 | CVisual::SetBuffer: unsure, confirmed; both callers agree; 6 of 8 calls | apache-proto-check-g8 | 2026-12-14 | - |
@@ -2214,13 +2216,14 @@ deviating). 2532 rows.
 | 0x3903b0 | 0x33a7c0 | ~CZAmmo: caller ~CZAmmoList agrees | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x390460 | 0x33a850 | CZAmmo::CZAmmo: missed pair; called right after new in the ammo reader | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x3904d0 | new | element i of the id vector; caller the new 0x288ed0 | apache-proto-check-g7 | 2026-12-14 | - |
+| 0x3904d0-0x3908a0 | (owner only) | the user's decision: the remote-explosive id list (global 0x5d8c50), CProjectileNodeEx and the static setter go with CFlyoutMachine, which follows them, into zwep_projectile.cpp; no file name in the image | coordinator | 2026-12-14 | src/gamez/zWeapon/zwep_projectile.cpp, guess |
 | 0x3904f0 | new | size of the id vector (+4); caller 0x288ed0 | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x390500 | new | removes an id from the vector object 0x5d8c50; callers the CZProjectileList removals | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x3905c0 | new | adds an id to 0x5d8c50; caller HandleRemotePlaceExplosive | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x390600 | new | clears 0x5d8c50; caller CZWeapon::Close | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x3906a0 | new | the tool paired ~CZWeaponList; destructor of the new vector<unsigned> object 0x5d8c50 (built by 0x390790), registered by the zwep_weapon initialiser | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x390790 | new | initialises 0x5d8c50; called by the zwep_weapon initialiser | apache-proto-check-g7 | 2026-12-14 | - |
-| 0x390840 | new | CProjectileNodeEx destructor (slot of the vtable 0x555600, RTTI CProjectileNodeEx); calls 0x383f50 | apache-proto-check-g7 | 2026-12-14 | - |
+| 0x390840 | new | CProjectileNodeEx::OnWeaponHit (slot +8 of the vtable 0x555600, RTTI CProjectileNodeEx, base zdb::CNodeEx): forwards to 0x383f50 on the CZProjectile at +4 and returns 0; not a destructor | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x390870 | new | sets +4 of the CProjectileNodeEx; caller the CZProjectile constructor | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x390880 | new | CProjectileNodeEx constructor (stores the vtable 0x555600); caller the CZProjectile constructor | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x3908a0 | new | static setter (gp -0x5f18); caller SetModelOrientation | apache-proto-check-g7 | 2026-12-14 | - |
@@ -2639,6 +2642,7 @@ deviating). 2532 rows.
 | 0x54edd0 | 0x485bb0 | __sinit_vis_decal.cpp: the same four pool objects zeroed; follows __sinit_vis_main.cpp in both | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x54ee60 | 0x485c20 | __sinit_vis_texfx.cpp: 3 of 8 calls common | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x54eee0 | new | initialiser of a new zAnim-side unit (0x37f100-0x380bd0): builds the 3-list object 0x5d8bb0 with 0x380b40 and registers 0x380bd0 | apache-proto-check-g7 | 2026-12-14 | - |
+| 0x54eee0 | (owner only) | static initialiser of vis_ripplefx.cpp: builds the three-list object 0x5d8bb0 with 0x380b40 and registers 0x380bd0 | coordinator | 2026-12-14 | src/gamez/zVisual/vis_ripplefx.cpp |
 | 0x54ef20 | 0x485d10 | zwep_global initialiser: registers the callback list 0x5d8bf0 with ~CWepCallbackList 0x383ef0 | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x54ef60 | 0x485d50 | zwep_projectile initialiser: registers a model-pointer vector with its destructor 0x266f50 on both sides; SOCOM 1's CSTable is gone | apache-proto-check-g7 | 2026-12-14 | - |
 | 0x54efa0 | 0x485dd0 | zwep_weapon initialiser: registers the weapon list with ~CZWeaponList, the flyout machine and the decal-set vector; SOCOM 1's CSTable is gone | apache-proto-check-g7 | 2026-12-14 | - |
