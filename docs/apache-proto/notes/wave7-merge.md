@@ -17,6 +17,27 @@ row, the coordinator chose as below.
 In the first four cases the later verdict has a call place behind it and the earlier one was a `new`
 given for want of a partner. The fifth was decided by reading both bodies.
 
+## The four HUD initialisers (a correction to the sixth wave)
+
+Found while the placement sheet was written. 0x551c70, 0x551ce0, 0x551d30 and 0x551d80 are four
+identical initialisers (one `CSTable` each) between st_mpexit's and hud_scorepopup's. The sixth wave
+paired 0x551ce0 with hud_teammatenames and 0x551d80 with hud_ingame_weaponsel, left 0x551d30 to the
+tool's pair with zsav_manager, and gave hud_fader none. But zsav_manager.cpp's code moved to
+0x41ffa0-0x420270, far from the HUD, and no initialiser of that kind stands there. By code order
+(teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's
+table follows its code order:
+
+| SOCOM 2 | SOCOM 1 | File |
+|---|---|---|
+| 0x551c70 | 0x488030 | hud_teammatenames.cpp |
+| 0x551ce0 | 0x4880c0 | hud_ingame_weaponsel.cpp |
+| 0x551d30 | 0x488100 | hud_fader.cpp |
+| 0x551d80 | 0x488140 | hud_missioncams.cpp |
+| removed | 0x488070 | zsav_manager.cpp's initialiser |
+
+The evidence is order only: the four blocks are identical. This closes the open point about 0x551d80
+in `wave6-merge.md`.
+
 Left open:
 
 - 0x303de0 / 0x2c5650: an exact twin of a 16-byte `compressed_pair_imp` constructor (zSeal-d); which

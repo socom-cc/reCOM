@@ -12655,10 +12655,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x551a80	68	deviating	0x487df0	64	__sinit_hud_posebitmap.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_posebitmap.cpp	0.909	0.909	0.909	+4	settled	-	-
 0x551ad0	148	deviating	0x487e30	136	__sinit_hud_playermapitem.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_playermapitem.cpp	0.873	0.873	0.873	+12	table-entry	-	-
 0x551b70	244	deviating	0x487ec0	360	__sinit_st_mpexit.cpp	compiler-generated	-	src/Apps/FTS/state/st_mpexit.cpp	0.662	0.662	0.728	-116	settled	-	-
-0x551c70	104	new	-	-	-	-	-	-	-	-	-	-	-	-	-
-0x551ce0	68	deviating	0x488030	64	__sinit_hud_teammatenames.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_teammatenames.cpp	0.909	0.909	0.909	+4	settled	-	-
-0x551d30	68	deviating	0x488070	80	__sinit_zsav_manager.cpp	compiler-generated	-	src/gamez/zSave/zsav_manager.cpp	0.757	0.757	0.757	-12	table-entry	-	-
-0x551d80	68	deviating	0x4880c0	64	__sinit_hud_ingame_weaponsel.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_ingame_weaponsel.cpp	0.909	0.909	0.909	+4	settled	-	-
+0x551c70	104	deviating	0x488030	64	__sinit_hud_teammatenames.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_teammatenames.cpp	0.714	0.714	0.714	+40	settled	-	-
+0x551ce0	68	deviating	0x4880c0	64	__sinit_hud_ingame_weaponsel.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_ingame_weaponsel.cpp	0.909	0.909	0.909	+4	settled	-	-
+0x551d30	68	deviating	0x488100	64	__sinit_hud_fader.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_fader.cpp	0.909	0.909	0.909	+4	settled	-	-
+0x551d80	68	deviating	0x488140	64	__sinit_hud_missioncams.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_missioncams.cpp	0.909	0.909	0.909	+4	settled	-	-
 0x551dd0	2480	deviating	0x488180	2400	__sinit_hud_scorepopup.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_scorepopup.cpp	0.316	0.415	0.311	+80	settled	-	-
 0x552780	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x5527e0	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
@@ -14274,7 +14274,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x482f50	84	__sinit_zrndr_init.cpp	compiler-generated	-	src/gamez/zRender/zrndr_init.cpp	-	-	-	-	-	-	-
 -	-	removed	0x485cd0	64	__sinit_zwep_explosive.cpp	compiler-generated	-	src/gamez/zWeapon/zwep_explosive.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x4863a0	12	__sinit_zNetVoice.cpp	compiler-generated	-	src/gamez/zNetwork/zNetVoice.cpp	-	-	-	-	settled	-	-
--	-	removed	0x488100	64	__sinit_hud_fader.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_fader.cpp	-	-	-	-	settled	-	-
--	-	removed	0x488140	64	__sinit_hud_missioncams.cpp	compiler-generated	-	src/Apps/FTS/hud/hud_missioncams.cpp	-	-	-	-	-	-	-
+-	-	removed	0x488070	80	__sinit_zsav_manager.cpp	compiler-generated	-	src/gamez/zSave/zsav_manager.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x488ae0	84	__sinit_pttserver.cpp	-	-	-	-	-	-	-	-	-	-
 -	-	removed	0x488b40	84	__sinit_vparms.cpp	-	-	-	-	-	-	-	-	-	-

@@ -68,7 +68,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2140 | 5944 | 175 | 4419 | 1601 | 233420 | 2411444 | 45960 | 966748 | 381088 |
+| all functions | 2140 | 5945 | 175 | 4418 | 1600 | 233420 | 2411548 | 45960 | 966644 | 381040 |
 | authored (by prototype classification) | 804 | 4702 | 32 | 0 | 1247 | 23460 | 1952468 | 10708 | 0 | 297096 |
 | authored, with new functions placed in authored modules | 804 | 4702 | 32 | 2104 | 1247 | 23460 | 1952468 | 10708 | 449744 | 297096 |
 
@@ -81,13 +81,13 @@ functions, 118 (11252 bytes) differ only in immediates or offsets (`imm-only`).
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | authored | 804 | 4702 | 32 | 0 | 1247 | 23460 | 1952468 | 10708 | 0 | 297096 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4419 | 0 | 0 | 0 | 0 | 966748 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4418 | 0 | 0 | 0 | 0 | 966644 | 0 |
 | provider: Medius | 167 | 248 | 115 | 0 | 197 | 14404 | 45460 | 25596 | 0 | 52608 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 512 | 24 | 0 | 40 | 3032 | 274720 | 9128 | 0 | 8496 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
 | provider: MSL | 37 | 126 | 0 | 0 | 13 | 752 | 35340 | 0 | 0 | 3700 |
-| compiler-generated | 29 | 131 | 3 | 0 | 11 | 1400 | 26048 | 372 | 0 | 592 |
+| compiler-generated | 29 | 132 | 3 | 0 | 10 | 1400 | 26152 | 372 | 0 | 544 |
 | provider: libptt | 0 | 28 | 0 | 0 | 36 | 0 | 19604 | 0 | 0 | 8472 |
 | provider: unidentified GNU object | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
 | provider: RSA | 8 | 40 | 0 | 0 | 0 | 2504 | 13620 | 0 | 0 | 0 |
@@ -115,11 +115,11 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 109 | 1067 | 1 | 427 | 190 | 2824 | 594604 | 20 | 109428 | 43808 |
-| (new, unplaced) | 0 | 0 | 0 | 1418 | 0 | 0 | 0 | 0 | 345024 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1417 | 0 | 0 | 0 | 0 | 344920 | 0 |
 | (provider: speech middleware) | 124 | 512 | 24 | 44 | 40 | 3032 | 274720 | 9128 | 12060 | 8496 |
 | (provider: Medius) | 167 | 248 | 115 | 823 | 197 | 14404 | 45460 | 25596 | 151936 | 52608 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
-| Apps/FTS/hud | 36 | 305 | 0 | 94 | 49 | 1404 | 183956 | 0 | 23456 | 19420 |
+| Apps/FTS/hud | 36 | 307 | 0 | 94 | 47 | 1404 | 184128 | 0 | 23456 | 19292 |
 | gamez/zUI | 62 | 365 | 0 | 158 | 104 | 1060 | 145060 | 0 | 30552 | 20800 |
 | gamez/zAI | 30 | 300 | 0 | 108 | 131 | 1580 | 138696 | 0 | 11112 | 22360 |
 | gamez/zNetwork | 22 | 204 | 0 | 234 | 81 | 588 | 64896 | 0 | 67664 | 15112 |
@@ -163,7 +163,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: newlib) | 187 | 1 | 0 | 6 | 7 | 75800 | 736 | 0 | 2448 | 3708 |
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
 | gamez/zConsole | 14 | 23 | 0 | 3 | 1 | 520 | 4272 | 0 | 524 | 612 |
-| gamez/zSave | 4 | 5 | 1 | 2 | 6 | 140 | 692 | 160 | 252 | 2816 |
+| gamez/zSave | 4 | 4 | 1 | 2 | 7 | 140 | 624 | 160 | 252 | 2896 |
 | gamez/zBone | 0 | 1 | 5 | 5 | 4 | 0 | 504 | 736 | 640 | 724 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
@@ -409,7 +409,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 7391 rows.
+deviating). 7393 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -6636,8 +6636,10 @@ deviating). 7391 rows.
 | 0x551770 | 0x487ae0 | __sinit_hud_actionbitmap.cpp: the CActionTxtr array (constructor 0x4e0ee0, __arraydtor$2566 0x4e0e50) and CActionTxtrMachine as SOCOM 1 | apache-proto-check-g18 | 2026-12-14 | - |
 | 0x551a80 | 0x487df0 | __sinit_hud_posebitmap.cpp: its data block lies between teamnames' and playermapitem's, as its code lies between theirs | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x551b70 | 0x487ec0 | sampled; __sinit_st_mpexit.cpp: copies the leaderboard column member pointers into the table SetStatLbUiVar and SetFinalTeamTotalsUiVar read (SOCOM 2 three from 0x5131a0, SOCOM 1 six from 0x44c3d0) | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x551ce0 | 0x488030 | __sinit_hud_teammatenames.cpp: the same table neighbours (st_mpexit before, zsav_manager after); the only CSTable-only initialiser between them | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x551d80 | 0x4880c0 | __sinit_hud_ingame_weaponsel.cpp: its data block (0x602100) directly precedes hud_scorepopup's, whose code follows; same neighbour (zsav_manager) before it in both tables | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x551c70 | 0x488030 | __sinit_hud_teammatenames.cpp: the four CSTable-only initialisers 0x551c70..0x551d80 follow the code order of the four HUD files between st_mpexit and hud_scorepopup (teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's table follows its code order; zsav_manager's code moved to 0x41ffa0 (placement sheet B3); replaces hud-a's rows | apache-proto-coordinator | 2026-12-15 | src/Apps/FTS/hud/hud_teammatenames.cpp |
+| 0x551ce0 | 0x4880c0 | __sinit_hud_ingame_weaponsel.cpp: the four CSTable-only initialisers 0x551c70..0x551d80 follow the code order of the four HUD files between st_mpexit and hud_scorepopup (teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's table follows its code order; zsav_manager's code moved to 0x41ffa0 (placement sheet B3); replaces hud-a's rows | apache-proto-coordinator | 2026-12-15 | src/Apps/FTS/hud/hud_ingame_weaponsel.cpp |
+| 0x551d30 | 0x488100 | __sinit_hud_fader.cpp: the four CSTable-only initialisers 0x551c70..0x551d80 follow the code order of the four HUD files between st_mpexit and hud_scorepopup (teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's table follows its code order; zsav_manager's code moved to 0x41ffa0 (placement sheet B3); replaces hud-a's rows | apache-proto-coordinator | 2026-12-15 | src/Apps/FTS/hud/hud_fader.cpp |
+| 0x551d80 | 0x488140 | __sinit_hud_missioncams.cpp: the four CSTable-only initialisers 0x551c70..0x551d80 follow the code order of the four HUD files between st_mpexit and hud_scorepopup (teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's table follows its code order; zsav_manager's code moved to 0x41ffa0 (placement sheet B3); replaces hud-a's rows | apache-proto-coordinator | 2026-12-15 | src/Apps/FTS/hud/hud_missioncams.cpp |
 | 0x551dd0 | 0x488180 | __sinit_hud_scorepopup.cpp: registers ~CScoreBmp 0x4ed3f0 (13 times), ~CTeamDisplay and the five vector destructors; its data block (0x602130-0x606968) is the one the score popup code uses | apache-proto-check-g17 | 2026-12-14 | src/Apps/FTS/hud/hud_scorepopup.cpp |
 | 0x552780 | new | static initialiser (iostream init objects) of the file whose code starts at 0x4ed480 (uses its data 0x606990), after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x5527e0 | new | static initialiser (iostream init objects only) of a file after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
@@ -7803,7 +7805,7 @@ deviating). 7391 rows.
 | removed | 0x481950 | __sinit_ai_vismap.cpp: gone with the visibility maps | apache-proto-check-g11 | 2026-12-14 | - |
 | removed | 0x485cd0 | zwep_explosive initialiser: registers only a CSTable; the zWeapon CSTables are gone in SOCOM 2 | apache-proto-check-g7 | 2026-12-14 | - |
 | removed | 0x4863a0 | __sinit_zNetVoice.cpp: the PTT voice library and CZNetVoice are gone; SOCOM 2 voice uses DME messages and lgAud (0x393350..0x395530) | apache-proto-check-g10 | 2026-12-14 | - |
-| removed | 0x488100 | __sinit_hud_fader.cpp: SOCOM 2 has none (see 0x552840) | apache-proto-check-g17 | 2026-12-14 | - |
+| removed | 0x488070 | __sinit_zsav_manager.cpp: no CSTable-only initialiser stands near zsav_manager.cpp's new place (0x41ffa0-0x420270); the tool's pair with 0x551d30 was by table position | apache-proto-coordinator | 2026-12-15 | - |
 
 ## Unsure pairs
 
