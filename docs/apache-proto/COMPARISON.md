@@ -12,7 +12,7 @@ function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
 **The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
-type) until a checker has settled it: flag `below-line`, 796 rows. Check lists hold them
+type) until a checker has settled it: flag `below-line`, 529 rows. Check lists hold them
 as uncertain rows.
 
 ## Inputs
@@ -68,26 +68,26 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2140 | 5945 | 175 | 4418 | 1600 | 233420 | 2411548 | 45960 | 966644 | 381040 |
-| authored (by prototype classification) | 804 | 4702 | 32 | 0 | 1247 | 23460 | 1952468 | 10708 | 0 | 297096 |
-| authored, with new functions placed in authored modules | 804 | 4702 | 32 | 2104 | 1247 | 23460 | 1952468 | 10708 | 449744 | 297096 |
+| all functions | 2137 | 5992 | 142 | 4407 | 1589 | 233244 | 2426452 | 35660 | 962216 | 374660 |
+| authored (by prototype classification) | 801 | 4746 | 2 | 0 | 1236 | 23284 | 1967000 | 780 | 0 | 290716 |
+| authored, with new functions placed in authored modules | 801 | 4746 | 2 | 2158 | 1236 | 23284 | 1967000 | 780 | 462276 | 290716 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
-functions, 118 (11252 bytes) differ only in immediates or offsets (`imm-only`).
-1398 pairs are out of order relative to the order anchors (`moved`).
+functions, 112 (10736 bytes) differ only in immediates or offsets (`imm-only`).
+1396 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 804 | 4702 | 32 | 0 | 1247 | 23460 | 1952468 | 10708 | 0 | 297096 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4418 | 0 | 0 | 0 | 0 | 966644 | 0 |
+| authored | 801 | 4746 | 2 | 0 | 1236 | 23284 | 1967000 | 780 | 0 | 290716 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4407 | 0 | 0 | 0 | 0 | 962216 | 0 |
 | provider: Medius | 167 | 248 | 115 | 0 | 197 | 14404 | 45460 | 25596 | 0 | 52608 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 512 | 24 | 0 | 40 | 3032 | 274720 | 9128 | 0 | 8496 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
 | provider: MSL | 37 | 126 | 0 | 0 | 13 | 752 | 35340 | 0 | 0 | 3700 |
-| compiler-generated | 29 | 132 | 3 | 0 | 10 | 1400 | 26152 | 372 | 0 | 544 |
+| compiler-generated | 29 | 135 | 0 | 0 | 10 | 1400 | 26524 | 0 | 0 | 544 |
 | provider: libptt | 0 | 28 | 0 | 0 | 36 | 0 | 19604 | 0 | 0 | 8472 |
 | provider: unidentified GNU object | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
 | provider: RSA | 8 | 40 | 0 | 0 | 0 | 2504 | 13620 | 0 | 0 | 0 |
@@ -115,12 +115,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 109 | 1067 | 1 | 427 | 190 | 2824 | 594604 | 20 | 109428 | 43808 |
-| (new, unplaced) | 0 | 0 | 0 | 1417 | 0 | 0 | 0 | 0 | 344920 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1352 | 0 | 0 | 0 | 0 | 327960 | 0 |
 | (provider: speech middleware) | 124 | 512 | 24 | 44 | 40 | 3032 | 274720 | 9128 | 12060 | 8496 |
 | (provider: Medius) | 167 | 248 | 115 | 823 | 197 | 14404 | 45460 | 25596 | 151936 | 52608 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 307 | 0 | 94 | 47 | 1404 | 184128 | 0 | 23456 | 19292 |
-| gamez/zUI | 62 | 365 | 0 | 158 | 104 | 1060 | 145060 | 0 | 30552 | 20800 |
+| gamez/zUI | 62 | 364 | 0 | 247 | 105 | 1060 | 144900 | 0 | 48808 | 20948 |
 | gamez/zAI | 30 | 300 | 0 | 108 | 131 | 1580 | 138696 | 0 | 11112 | 22360 |
 | gamez/zNetwork | 22 | 204 | 0 | 234 | 81 | 588 | 64896 | 0 | 67664 | 15112 |
 | gamez/zFTS | 44 | 288 | 0 | 117 | 62 | 1164 | 109656 | 0 | 16856 | 4720 |
@@ -138,33 +138,33 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zGrid | 12 | 65 | 0 | 2 | 2 | 468 | 28656 | 0 | 400 | 1704 |
 | (provider: libptt) | 0 | 28 | 0 | 9 | 36 | 0 | 19604 | 0 | 2300 | 8472 |
 | gamez/zVehicle | 2 | 43 | 0 | 32 | 14 | 28 | 19372 | 0 | 7664 | 1576 |
-| gamez/zRender | 7 | 38 | 0 | 38 | 15 | 248 | 21168 | 0 | 5308 | 1844 |
+| gamez/zRender | 7 | 37 | 0 | 38 | 16 | 248 | 20512 | 0 | 5308 | 2348 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 53 | 0 | 10 | 15 | 0 | 20312 | 0 | 1736 | 596 |
 | Apps/FTS | 10 | 26 | 0 | 52 | 14 | 112 | 4840 | 0 | 13880 | 3328 |
 | gamez/zEntity | 29 | 69 | 0 | 18 | 13 | 744 | 18604 | 0 | 2292 | 980 |
+| gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
-| gamez/zArchive | 7 | 44 | 6 | 21 | 18 | 164 | 16732 | 1216 | 1776 | 1584 |
-| gamez/zGame | 6 | 22 | 4 | 14 | 23 | 240 | 5288 | 904 | 4072 | 6932 |
-| gamez/zSystem | 8 | 42 | 4 | 36 | 11 | 336 | 10404 | 500 | 4836 | 528 |
-| gamez/zUtil | 22 | 48 | 2 | 26 | 14 | 600 | 11844 | 360 | 1572 | 2020 |
-| gamez/zTexture | 8 | 51 | 0 | 10 | 9 | 560 | 13144 | 0 | 1184 | 224 |
-| gamez/zIntersect | 7 | 45 | 2 | 12 | 9 | 348 | 12372 | 516 | 572 | 436 |
+| gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13300 | 0 | 1184 | 224 |
+| gamez/zUtil | 22 | 59 | 0 | 16 | 5 | 600 | 12252 | 0 | 1332 | 832 |
+| gamez/zGame | 6 | 33 | 0 | 12 | 16 | 240 | 10840 | 0 | 1184 | 2028 |
+| gamez/zIntersect | 7 | 47 | 0 | 12 | 9 | 348 | 12888 | 0 | 572 | 436 |
 | (provider: RSA) | 8 | 40 | 0 | 0 | 0 | 2504 | 13620 | 0 | 0 | 0 |
-| gamez/zValve | 3 | 29 | 1 | 11 | 1 | 68 | 9132 | 96 | 1948 | 8 |
-| gamez/zInput | 12 | 33 | 1 | 4 | 3 | 128 | 5616 | 4140 | 420 | 796 |
+| gamez/zSystem | 8 | 46 | 0 | 9 | 11 | 336 | 10776 | 0 | 2036 | 560 |
+| gamez/zValve | 3 | 31 | 0 | 10 | 0 | 68 | 9236 | 0 | 1940 | 0 |
 | gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
+| gamez/zInput | 11 | 36 | 0 | 2 | 2 | 116 | 10100 | 0 | 76 | 264 |
+| gamez/zGraph | 6 | 30 | 0 | 40 | 15 | 180 | 7584 | 0 | 680 | 1140 |
 | (provider: MW runtime) | 15 | 23 | 0 | 0 | 0 | 660 | 9340 | 0 | 0 | 0 |
-| gamez/zGraph | 7 | 31 | 1 | 36 | 12 | 188 | 7368 | 8 | 632 | 1300 |
 | gamez/zMPEG | 8 | 30 | 0 | 1 | 2 | 244 | 9060 | 0 | 52 | 32 |
-| gamez/zSoftImage | 0 | 15 | 4 | 7 | 14 | 0 | 4300 | 984 | 824 | 1492 |
+| gamez/zSoftImage | 0 | 18 | 0 | 7 | 15 | 0 | 5272 | 0 | 824 | 1500 |
 | (provider: lgAud) | 2 | 24 | 0 | 2 | 0 | 204 | 6764 | 0 | 732 | 0 |
-| gamez/zVideo | 7 | 17 | 2 | 10 | 2 | 644 | 5052 | 680 | 1392 | 168 |
+| gamez/zVideo | 7 | 19 | 0 | 10 | 2 | 644 | 5732 | 0 | 1392 | 168 |
 | (provider: newlib) | 187 | 1 | 0 | 6 | 7 | 75800 | 736 | 0 | 2448 | 3708 |
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
-| gamez/zConsole | 14 | 23 | 0 | 3 | 1 | 520 | 4272 | 0 | 524 | 612 |
-| gamez/zSave | 4 | 4 | 1 | 2 | 7 | 140 | 624 | 160 | 252 | 2896 |
-| gamez/zBone | 0 | 1 | 5 | 5 | 4 | 0 | 504 | 736 | 640 | 724 |
+| gamez/zConsole | 14 | 23 | 0 | 3 | 1 | 520 | 4220 | 0 | 576 | 612 |
+| gamez/zSave | 4 | 6 | 0 | 1 | 6 | 140 | 880 | 0 | 156 | 2648 |
+| gamez/zBone | 0 | 5 | 0 | 5 | 5 | 0 | 1640 | 0 | 640 | 700 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
 | (no owner file) | 21 | 17 | 1 | 0 | 7 | 200 | 296 | 156 | 0 | 296 |
@@ -224,13 +224,13 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 16 | 49 | 144 | 138 | 105 | 98 | 81 | 324 | 336 | 157 |
-| call (>= 16 instructions) | 6 | 3 | 4 | 9 | 5 | 9 | 3 | 23 | 29 | 21 |
+| call | 7 | 34 | 84 | 85 | 75 | 59 | 46 | 308 | 325 | 147 |
+| call (>= 16 instructions) | 1 | 2 | 1 | 2 | 4 | 6 | 2 | 21 | 29 | 19 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 8 | 11 | 7 |
-| null | 212 | 193 | 101 | 69 | 48 | 55 | 39 | 18 | 14 | 50 |
-| null (>= 16 instructions) | 147 | 136 | 70 | 55 | 33 | 17 | 36 | 1 | 12 | 7 |
-| position | 0 | 4 | 11 | 33 | 46 | 85 | 57 | 41 | 38 | 16 |
-| position (>= 16 instructions) | 0 | 4 | 11 | 29 | 32 | 34 | 46 | 32 | 31 | 14 |
+| null | 196 | 169 | 85 | 59 | 44 | 52 | 38 | 18 | 14 | 50 |
+| null (>= 16 instructions) | 135 | 117 | 57 | 48 | 30 | 16 | 35 | 1 | 12 | 7 |
+| position | 0 | 4 | 10 | 26 | 38 | 78 | 52 | 37 | 36 | 15 |
+| position (>= 16 instructions) | 0 | 4 | 10 | 23 | 26 | 31 | 41 | 27 | 29 | 13 |
 | string | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -243,8 +243,8 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 1.0; for them the order between anchors decides and a pair is unsure (`ambiguous`) when an
 unpaired alternative in the same gap scores within 0.05.
 
-Thresholds, from the >= 16-instruction rows: 85.8% of null pairs stay below 0.50 and
-68.7% below 0.30, while 75.9% of call-tree counterparts reach 0.50. So:
+Thresholds, from the >= 16-instruction rows: 84.5% of null pairs stay below 0.50 and
+67.5% below 0.30, while 88.5% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -281,7 +281,7 @@ pair is deviating with >= 5 distinct callees matched, or with equal lists and a 
 ## Virtual function tables
 
 Tables are found through their RTTI records (the release keeps them) and paired by class
-name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2441 slot places agree with the pairs; 209 release functions in a slot are new (new virtuals or new overrides), 41 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
+name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2441 slot places agree with the pairs; 208 release functions in a slot are new (new virtuals or new overrides), 41 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
 
 ### Slots added and dropped per paired table
 
@@ -409,7 +409,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 7393 rows.
+deviating). 8076 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -816,8 +816,10 @@ deviating). 7393 rows.
 | 0x1c68f0 | 0x196390 | remove_copy<CAiPath::point*, CAiMapLoc>: reached from SmoothPath (through its step 0x1c60c0) as in SOCOM 1; its other SOCOM 1 caller PostProcess is gone | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c69b0 | new | vector allocation routine (operator new with the library's fprintf/abort length checks); caller 0x1c4fe0 | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c6b90 | new | vector_imp<CAiPath::point>::do_assign<const point*> (8-byte elements; the shape of do_assign<const CAiMapLoc*> 0x1bdf10, operations 0.70); caller 0x1c63b0 | apache-proto-check-g12 | 2026-12-14 | - |
+| 0x1c6ff0 | 0x1dc0b0 | vector_pod<unsigned>::operator=: sampled; 2 of 3 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1c7040 | 0x196420 | vector_imp<CAiPath::point>::erase: 2 of 3 SOCOM 1 call places agree (SmoothPath through 0x1c60c0, resize<point>); the third caller PostProcess is gone | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c71a0 | 0x196530 | reserve__Q23std68__vector_imp<Q27CAiPath5point,Q23: 2 of 2 SOCOM 1 call places agree; 6 paired calls common | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1c73f0 | 0x1dc250 | vector_pod<unsigned>::do_assign<const unsigned*>: its SOCOM 1 call place agrees; 6 of 6 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1c7690 | new | distance between the cell centres of two locations (sqrt of 0x1c75b0, which returns 1e12 when a cell is missing); caller 0x325af0 (seal AI state code); the tool's pair with the list<CAiMap*> iterator constructor is wrong | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1c76c0 | new | neighbour search from a CAiMapLoc: the 8-direction table 0x5095a0 (the same values as SOCOM 1's 0x449e00) with cell lookups (0x1b2e30, 0x1b2df0) and, new, CSealCtrl::GetAiNetState; split out of FindTraversableNeighbor; callers 0x1c7b90, 0x324a10 (seal AI) | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1c7b90 | 0x2fe0e0 | FindTraversableNeighbor(const CPnt3D*, CAiMapLoc&): missed pair across modules (SOCOM 1 seal_airesponse.cpp); at its SOCOM 1 call place in CAiSNoAmmo::Tick (one new caller, 0x340250); GetLocation first as before, then the neighbour search, now out of line in 0x1c76c0 (same direction table); SOCOM 2 places it among the CAiMaps functions | apache-proto-check-g12 | 2026-12-14 | - |
@@ -1045,6 +1047,7 @@ deviating). 7393 rows.
 | 0x1e4000 | 0x1c0c60 | zAnimMessageTick: registered as the tick callback of MESSAGE on both sides; 1 of 2 paired calls common | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x1e4070 | 0x1c0d00 | zAnimTimerTick: registered as the tick callback of TIMER on both sides | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x1e4190 | 0x1c0e20 | zAnimDestructorTick: registered as the tick callback of DESTRUCTION_SOURCE on both sides; 4 of 4 paired calls common | apache-proto-check-g15 | 2026-12-14 | - |
+| 0x1e4350 | 0x1dc150 | vector_pod<unsigned>::init<const unsigned*>: its SOCOM 1 call place agrees; 5 of 5 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1e44e0 | 0x1c0f20 | sampled; CZAnimMain::LoadZAR: 3 of 3 SOCOM 1 call places agree; 20 of 20 paired calls common | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x1e48a0 | 0x1c1290 | sampled; CZAnimMain::OpenZAR: 4 of 4 SOCOM 1 call places agree; 6 of 6 paired calls common | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x1e4bf0 | 0x1c3220 | CZAnimMain::Load(const char*, const char*): now `return 1` (8 bytes; its text loader AnimLoadZRDFile is gone); both SOCOM 1 call places agree (CMission::ZAnimLoad, CGameMenu::LoadFromDesign) | apache-proto-check-g15 | 2026-12-14 | - |
@@ -1307,6 +1310,19 @@ deviating). 7393 rows.
 | 0x1fe580 | 0x1d8ce0 | __vector_imp<CCharacterWeap>::insert: 3 of 4 SOCOM 1 call places agree; 7 of 12 paired calls common | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x1fe9f0 | 0x1d95d0 | sampled; __vector_deleter<CCharacterWeap>::clear: 3 of 3 SOCOM 1 call places agree; 0 of 1 paired calls common | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x1fea70 | 0x1d9690 | vector_deleter<CCharacterWeap> destructor (not LOD's): calls CCharacterWeap's destructor 0x285630; callers insert<CCharacterWeap> 0x1fe580 and the CCharacterType destructor on member +0x298 (S1 +0x258) | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x1feb30 | 0x1d9780 | zar::CZAR::BufferWrite: 3 of 3 SOCOM 1 call places agree; 6 of 6 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fecf0 | 0x1d9930 | zar::CZAR::NewKey: its SOCOM 1 call place agrees; 7 of 8 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fee40 | new | zArchive: the key and string-table release split out of both CZAR::Close functions (0x2008c0, 0x200820): 0x2031b0 on the root key, the CKey vector cleared by swap, then the string table's Destroy through its vtable slot +0xc; the tool's pair with CSTable::Destroy is wrong | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fef00 | new | per-type destructor of the temporary vector in the clear-by-swap of 0x1fee40 and 0x2031b0 (deletes the data word +8, then itself on flag); SOCOM 1 used the shared vector_pod<unsigned> destructor there; the tool's pair with 0x1d9ae0 is wrong: 0x1d9ae0's two SOCOM 1 call places (vector_imp<CKey> insert, reserve) now call ~CKey 0x203780 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fef70 | new | per-type swap (3 words) of the clear-by-swap in 0x1fee40 and 0x2031b0; SOCOM 1 called the shared vector_pod<unsigned>::swap 0x1db080 there | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fefb0 | new | per-type clear (size = 0) of the same vector; callers 0x1fee40, 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fefc0 | new | per-type constructor (3 words zeroed) of the temporary vector; callers 0x1fee40, 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1fefe0 | 0x1dbff0 | __vector_deleter<zar::CKey>::~__vector_deleter: 1 of 3 SOCOM 1 call places agree; 2 of 3 paired calls common; outer layer: calls the new 0x201630 (element loop and storage), then deletes itself on flag; Close() now reaches it through 0x1fee40 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ff040 | 0x1db0e0 | __vector_deleter<zar::CKey>::swap: 1 of 2 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ff080 | new | forwarder to __vector_deleter<CKey>::clear 0x2015b0; callers 0x1fee40, ~CZAR 0x200b10 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ff0b0 | 0x1d9b50 | zar::CZAR::WriteDirectory: its SOCOM 1 call place agrees; 14 of 19 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ff4f0 | 0x1d9f70 | _countKeys(zar::CKey*): its SOCOM 1 call place agrees; 3 of 4 paired calls common; its iterator helpers are now out of line (0x1ff7c0..0x1ff8a0, settled new by apache-proto-check-g20) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ff790 | new | one-instruction accessor put out of line; callers _countKeys 0x1ff4f0 and CKey::CountKeys 0x202f30 | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1ff7c0 | new | vector_pod<unsigned> iterator operator== (two loads, compare); callers zar::CKey code (_countKeys 0x1ff4f0, fixupKey 0x1ff8c0, CountKeys 0x202f30); not game code | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1ff7e0 | new | iterator pre-increment (+4, returns this); callers zar::CKey code (0x1ff4f0, 0x1ff8c0, 0x202f30, 0x2031b0) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1ff800 | new | iterator copy constructor (one word, returns this); callers zar::CKey code (0x1ff4f0, 0x1ff8c0) | apache-proto-check-g20 | 2026-12-14 | - |
@@ -1317,6 +1333,60 @@ deviating). 7393 rows.
 | 0x1ff880 | new | begin() of the vector (its data word +8); callers zar::CKey code (0x1ff4f0, 0x1ff8c0, 0x202f30, 0x2031b0) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1ff890 | new | stores the third argument's word as the result iterator; callers zar::CKey code (0x1ff4f0, 0x202f30) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1ff8a0 | new | iterator copy constructor of a second instantiation (same body as 0x1ff800); callers zar::CKey code (0x1ff4f0, 0x202f30) | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x1ff8c0 | 0x1da0a0 | zar::CKey::fixupKey: its SOCOM 1 call place agrees; passed to CSTable::Pack as the function pointer by WriteDirectory 0x1ff0b0, as in SOCOM 1; reaches FindString through the CSTable vtable (slot +0x10) instead of a direct call | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ffac0 | new | iterator copy (one word) put out of line; caller fixupKey 0x1ff8c0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ffad0 | new | returns a0 (an inline conversion put out of line); caller fixupKey 0x1ff8c0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ffae0 | new | zar_main.cpp (file-name string to _malloc): reads a length-prefixed string into a new zeroed buffer; caller CZSIObject::Read 0x206b30 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ffc10 | 0x1da250 | zar::CZAR::ReadDirectory: its SOCOM 1 call place agrees; 19 of 20 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200150 | 0x1da780 | zar::CZAR::GetSize: its SOCOM 1 call place agrees; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2001b0 | 0x1da800 | zar::CZAR::GetOpenKey: 22 of 23 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2001e0 | 0x1da830 | zar::CZAR::OpenKey(CKey*): sampled; 21 of 23 SOCOM 1 call places agree; 1 of 2 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200240 | 0x1da890 | zar::CZAR::FindKey: sampled; 3 of 4 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200290 | 0x1da900 | zar::CZAR::OpenKey(const char*): sampled; 21 of 24 SOCOM 1 call places agree; 1 of 2 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200360 | 0x1da9d0 | zar::CZAR::CloseKey: 45 of 50 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200790 | 0x1daec0 | zar::CZAR::ReOpen: sampled; 3 of 3 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200820 | 0x1daf50 | zar::CZAR::Close(bool): missed pair; LoadWorld's call 94 of 110 sits at the same place (between ReleaseDataBuffer and Close()); frees the two buffers, then the key and string-table release 0x1fee40 as Close() does; the tool's pair with vector<CKey*>'s destructor 0x1dac10 is wrong (no shared call place) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2008c0 | 0x1db160 | zar::CZAR::Close(): sampled; 19 of 19 SOCOM 1 call places agree; 5 of 14 paired calls common; its key and string-table release is split out into 0x1fee40 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200a70 | new | zar_main.cpp (file-name string twice): sets the string at +0xa4 (frees the old one, _strdup); callers LoadWorld and the archive closer 0x205790 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200b10 | 0x1db380 | zar::CZAR::~CZAR: sampled; 8 of 10 SOCOM 1 call places agree; data-word slot (1 of 1); 9 of 13 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200c90 | 0x1db500 | zar::CZAR::CZAR(const char*, CIO*): 10 of 11 SOCOM 1 call places agree; 7 of 10 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x200e50 | 0x1db770 | vector_imp<zar::CKey>::insert: 4 of 4 SOCOM 1 call places agree; 6 of 15 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2013b0 | 0x1dbd70 | vector_imp<zar::CKey>::reserve: its SOCOM 1 call place agrees; 6 of 8 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2015b0 | 0x1dbf60 | __vector_deleter<zar::CKey>::clear: sampled; 1 of 3 SOCOM 1 call places agree; Close() and ~CZAR now reach it through the forwarder 0x1ff080 and 0x1fee40 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x201630 | new | the element loop and storage release of __vector_deleter<CKey>'s destructor (calls ~CKey 0x203780 per 24-byte key, frees the data, deletes on flag), split out of SOCOM 1's 0x1dbff0; called by its outer layer 0x1fefe0 and by ~CZAR; the tool's pair with 0x1db6e0 is by that call place only | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2016f0 | 0x1dc5d0 | zar::CZAR::FetchLIP: 3 of 4 SOCOM 1 call places agree; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x201810 | 0x1dc6f0 | zar::CZAR::Fetch(CKey*, void*, int, unsigned): 4 of 10 SOCOM 1 call places agree; 2 of 2 paired calls common; the typed Fetch variants (char**, float*, unsigned*, int*, bool*) no longer call it | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2019f0 | 0x1dc8d0 | zar::CZAR::Securify: 6 of 6 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x201ac0 | 0x1dc9a0 | zar::CZAR::Unsecurify: sampled; 9 of 10 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x201b90 | 0x1dca70 | zar::CZAR::Insert(CKey*, const void*, int): its SOCOM 1 call place agrees; 7 of 9 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x201f00 | 0x1dce90 | zar::CZAR::FetchAll: 3 of 6 paired calls common; FetchLIP is inlined; SOCOM 1's only caller CScriptArchive::LoadAll is a removed row, so no call place can be compared; the SOCOM 2 caller 0x205570 has LoadAll's body (one FetchAll call with CZSIScript::CreateAndReadIt's pair 0x207560 as callback); 572 bytes (was 360) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202140 | 0x1dd120 | zar::CZAR::Fetch(const char*, void*, int): 52 of 53 SOCOM 1 call places agree; 4 of 5 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202350 | 0x1dd3e0 | zar::CZAR::Fetch(const char*, char**): 2 of 2 SOCOM 1 call places agree; 4 of 6 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2025e0 | 0x1dd4e0 | zar::CZAR::Fetch(const char*, float*): 3 of 4 SOCOM 1 call places agree; 2 of 4 paired calls common; byte-identical twins on both sides (Pf, PUi, Pi), told apart by call places only | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202750 | 0x1dd560 | zar::CZAR::Fetch(const char*, unsigned*): sampled; 2 of 2 SOCOM 1 call places agree; 2 of 4 paired calls common; byte-identical twin, told apart by call places only | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2028c0 | 0x1dd5e0 | zar::CZAR::Fetch(const char*, int*): 6 of 7 SOCOM 1 call places agree; 2 of 4 paired calls common; byte-identical twin, told apart by call places only | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202a30 | 0x1dd660 | zar::CZAR::Fetch(const char*, bool*): sampled; its SOCOM 1 call place agrees; 2 of 4 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202b90 | 0x1dd6f0 | zar::CKey::FindKey: sampled; 13 of 13 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202dc0 | 0x1dd8e0 | zar::CKey::Write: sampled; its SOCOM 1 call place agrees; 8 of 8 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x202f30 | 0x1dda50 | zar::CKey::CountKeys: its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203170 | 0x1ddb40 | zar::CKey::InsertKey: its SOCOM 1 call place agrees; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2031b0 | new | releases a key's children recursively (920 bytes; iterator helpers 0x1ff7e0..0x1ff880, the per-type vector helpers, ~CKey); callers 0x1fee40, 0x203710, 0x203750, ~CKey 0x203780 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203550 | new | deleter functor `j delete` with a0 = a1; caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203560 | new | returns a0 (inline conversion put out of line); caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203570 | new | returns a0, as 0x203560; caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203580 | new | returns a0 + 8 (address of a vector data word); caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203590 | new | per-type swap<unsigned>-shaped helper; caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2035b0 | new | per-type swap<unsigned>-shaped helper; caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2035d0 | new | per-type swap<unsigned>-shaped helper; caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x2035f0 | new | iterator constructor (stores a1); caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203600 | new | clear-and-free of a vector (swap with an empty temporary, delete the old data); caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203680 | new | for_each over a vector of words, calling the functor in a2; caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203700 | new | per-type clear (size = 0); caller 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203710 | new | deletes a key with its subtree (0x2031b0, then ~CKey with delete); caller 0x2031b0; the tool's pair with CKey::CKey() is wrong: the constructor is 0x203810 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203750 | new | forwarder to 0x2031b0; its address is loaded by 0x2031b0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203780 | 0x1d9a70 | zar::CKey::~CKey: 3 of 3 SOCOM 1 call places agree; 2 of 2 paired calls common; now releases the children (0x2031b0) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203810 | 0x1ddb90 | zar::CKey::CKey(): missed pair (unplaced new row, not in a list); same callers NewKey 0x1fecf0 and CreateKey 0x200380; zeroes the 24-byte key with the vector constructor inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x203830 | 0x1ddbd0 | zar::CKey::CKey(const char*): missed pair (unplaced new row; SOCOM 1 side is a removed row of this list); same three callers NewKey, CreateKey, CZAR::CZAR; stores the name at +0xc | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x203850 | 0x1ddc10 | CBody::PartInSpace: callers CAppCamera::GetThirdPersonCamPos, GetFirstPersonCamPos, CZSealBody::PostTick +19 agree (others moved or inlined); 6 of 6 paired calls common | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x203a00 | 0x1dde00 | CSequence::Weight: 8 of 10 SOCOM 1 call places agree | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x203b10 | 0x1ddf10 | CSequence::LinearWeight: 3 of 5 SOCOM 1 call places agree | apache-proto-check-g16 | 2026-12-14 | - |
@@ -1325,13 +1395,63 @@ deviating). 7393 rows.
 | 0x203d20 | 0x1de130 | ClipToBox: 1 of 1 SOCOM 1 call places agree | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x2040e0 | 0x1de4d0 | GetFractionalRotations: 1 of 1 SOCOM 1 call places agree; 4 of 4 paired calls common | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x2043c0 | 0x1de800 | quadW: 8 of 9 SOCOM 1 call places agree | apache-proto-check-g16 | 2026-12-14 | - |
+| 0x205520 | new | reads the motion rdr into +0xd4 on first use (zrdr_read); not CScriptArchive::Fetch | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205570 | 0x1de9d0 | CScriptArchive::LoadAll: missed pair; FetchAll on this+12 with a callback, the count stored at +0xd0; the tool's pair with zBoneLoadAll is wrong | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2055b0 | 0x1dec50 | ~CScriptArchive: registered by __sinit_bone_init.cpp; frees +0xc4 citing "bone_archive.cpp", UnloadAll, ~CZAR at +12, delete; three new vectors as well | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205720 | new | script archive field initialiser; callers the static initialiser and 0x205bb0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205770 | new | getter of archive field +0xcc (SOCOM 1's gp global -0x7218), at the place where SOCOM 1's CCinematicState read it directly | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205780 | new | getter of archive field +0xc8 (SOCOM 1's gp global -0x721c) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x205790 | new | closes the archive pair 0x563380/0x56338c (CZAR::Close) and clears bit 2 of 0x563452; a new call in UnloadTheWorld, in the zArchive range; the tool's pair with EmptyAssetRecycleBin is wrong | apache-proto-check-g6 | 2026-12-14 | - |
+| 0x205800 | new | mission script archive loader ("motion_s.zar"); caller LoadWorld | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2059b0 | 0x1dedf0 | zBoneOpen: sampled (0.289); now inlines zBoneInit (flag bit 2 of archive byte +0xd2), zBoneLoadAll and zBoneClose; opens run/motion_p.zar or run/motion.zar, then reads motion.rdr from data/common/zrdr | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205bb0 | 0x1decf0 | zBoneUnloadAll: missed pair; cites "bone_init.cpp", deletes each script through vtable +8 over the vector at +4/+8, at the same place in ~CScriptArchive; now takes the archive and clears the new vectors | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205db0 | new | destructor of the first new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205e20 | new | swap of the first new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205e60 | new | clear of the first new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205e70 | new | constructor of the first new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205e90 | new | destructor of the second new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205f00 | new | swap of the second new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205f40 | new | clear of the second new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205f50 | new | constructor of the second new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205f70 | new | destructor of the third new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205fe0 | new | swap of the third new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x206020 | new | clear of the third new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x206030 | new | constructor of the third new archive vector | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x206050 | new | returns the mission script archive (0x563380) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x206060 | new | returns the address of the global 0x563270; callers AnimSetup, AnimSet::Load, 0x318b30, 0x318c30; sits between zBone's 0x206050 and 0x206070; the tool's unsure pair with vector_pod<unsigned>::data() const is wrong | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206070 | new | sets the gp object (gp-0x68e8) that CZSIScript::Read searches through 0x205410; caller AnimSetup | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206080 | new | current script archive, else the global one (0x563270); not zBoneInit | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2060a0 | 0x1deeb0 | CZSIObject::Read(unsigned char*, unsigned, const char*): its call place in ReadLIP after Initalize agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206190 | 0x1defe0 | CZSIObject::GetRotFast: AnimPush calls PosRaw, PosFast, RotRaw, RotFast in the same order on both sides | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206290 | 0x1df170 | CZSIObject::GetRotRaw: the same AnimPush order; calls Slerp | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2064f0 | 0x1df090 | CZSIObject::GetPosFast: unsure, confirmed; the same AnimPush order (PosRaw, PosFast, RotRaw, RotFast) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2065c0 | 0x1df320 | CZSIObject::GetPosRaw: unsure, confirmed; the same AnimPush order (PosRaw, PosFast, RotRaw, RotFast) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206750 | new | CZSIObject position query on the key tables 0x563480/0x563490; caller CZBodyAnim::Setup | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206870 | new | small query on the key table 0x563490; caller the new 0x2b4c10 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2068d0 | 0x1df3f0 | CZSIObject::GetVelRaw: its call place in CZBodyAnimBlend::GetVelocity agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206ae0 | 0x1df540 | CZSIObject::~CZSIObject: sampled; its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206b30 | 0x1df590 | CZSIObject::Read(CZSIScript*, CZAR&): its call place agrees; cites "si_object.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206d10 | 0x1df7c0 | CZSIObject::Initalize: 2 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206d80 | 0x1df820 | CZSIObject::CZSIObject: Read passes it with the destructor to __construct_new_array, as in SOCOM 1 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206e20 | 0x1df890 | CZSIScript::ReadLIP: vtable slot +0x10 of CZSIScript 0x5539a0 and CZBodyAnim 0x5539c0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x206f70 | 0x1dfa90 | CZSIScript::GetObject: sampled; its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207080 | new | deleting destructor of a script-common record: frees +0 (si_script.cpp line 606), clears the vector at +0x38 (0x207240, 0x207230, 0x2071f0, 0x207180), calls 0x207b30, decrements gp-0x68dc, deletes +0x40; caller zBone's 0x205bb0 (from ~CScriptArchive); guess ~CZSIScriptCommon | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207180 | new | vector deleter destructor (frees +8); caller 0x207080 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2071f0 | new | swaps three words (vector swap); caller 0x207080 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207230 | new | sets a vector's size to 0; caller 0x207080 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207240 | new | vector constructor (three zero words); caller 0x207080 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207260 | 0x1dfba0 | CZSIScript::~CZSIScript: vtable slot +8; its call place in ~CZBodyAnim agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2072d0 | 0x1dfd70 | CZSIScript::Read(CZAR&, int): vtable slot +0xc; cites "si_script.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207560 | 0x1e0090 | CZSIScript::CreateAndReadIt: unsure, confirmed; zBoneLoadAll 0x205570 passes it to FetchAll as SOCOM 1's CScriptArchive::LoadAll (inlined into zBoneLoadAll) passed 0x1e0090; stores the CZSIScript vtable; cites "si_script.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2076e0 | 0x1e0620 | CZSIScript::CZSIScript(): its call place in BodyAddAnim agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207710 | new | computes +0x14 from +0x10, +0x18 and the flag bits of byte +0x49; caller the zBone motion reader 0x2044a0 | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x2077b0 | 0x1e2ea0 | CZBodyAnim::GetMaxVelocity: caller CZSealBody::SetMaxMotion agrees | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207800 | 0x1e3030 | CZBodyAnim::Setup: the same Sub, bit test, Scale by 1/t and horizontal speed; called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr); keys now decoded by 0x206750 | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x2079d0 | 0x1e3300 | CZBodyAnim::GetCallbackIndex: callers CZBodyAnimBlend::SetBlendAnims, CBody::PushBlend agree (others moved or inlined) | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207a30 | 0x1e3360 | CZBodyAnim::SetCallbackIndex: the same four-way switch storing a byte (+0x58..+0x5b, was +0x20..+0x23); called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr) | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207a90 | 0x1e2c20 | CZBodyAnim::TrueLoopTime: callers CZSealBody::ComputeNextPosition, CZSealBody::Tick, CZSealBody::BeginThrowItem +2 agree (others moved or inlined) | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207b30 | new | zSoftImage script code (callers the CZSIScriptCommon constructor and 0x207080); not zBody | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x207cb0 | 0x1e0690 | CZSIScriptCommon::CZSIScriptCommon: 2 of 2 callers agree (Read, CreateAndReadIt) | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x207da0 | 0x1e0910 | CZBodyAnimCallbackList::AddCallback: called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr); 5 of 7 calls in order | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207f60 | new | resets every entry of a pointer vector (+0xc = 0, +0x10 = 1); callers CMission::ReOpen_Unload1 and LoadVehicles; owner guess body.cpp unconfirmed | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207fd0 | 0x1e0af0 | CZBodyAnimCallbackList::Clear: the same loop freeing each callback's string, then a swap with an empty vector on the global list 0x5634c0 (S1 0x4b4450); called by the list destructor 0x208180 | apache-proto-check-g4 | 2026-12-14 | - |
@@ -1397,6 +1517,7 @@ deviating). 7393 rows.
 | 0x20bad0 | 0x1e4e50 | RTStack<CZBodyAnimBlend> constructor: S1 caller SetBlendPool, S2 caller the CBody constructor that absorbed it; 0.70 | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x20bc80 | new | flag test (a & b) != 0 on 16-bit masks; about 50 blend and CZSealBody callers | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x20bca0 | new | flag set or clear on a 16-bit mask; blend and CZSealBody callers | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x20bcd0 | 0x1e0770 | vector_pod<unsigned>::erase: 15 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x20bdd0 | 0x1e4f70 | RTList<11ACTIVE_ANIM>::Clear: callers CBody::PushBlend, CZSealBody::BlendedClimb, CZSealBody::CrouchMoveControl +1 agree (others moved or inlined) | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x20be20 | 0x1e4fc0 | RTList<11ACTIVE_ANIM>::Remove: callers CZBodyAnimBlend::SetBlendAnims, CZSealBody::MixAnims agree | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x20bee0 | 0x1de950 | RTList<ACTIVE_ANIM>::Add: 3 of 3 SOCOM 1 call places agree | apache-proto-check-g16 | 2026-12-14 | - |
@@ -1483,6 +1604,28 @@ deviating). 7393 rows.
 | 0x216f50 | new | FTSTick's look-at tail (Transform x2, LookAt, SetMatrix) | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x2170d0 | 0x1ed470 | ClipCameraChord: the same two callers (and new 0x212540); 35 of 38 calls | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x217b40 | 0x1ede60 | GetNearestIntersectCamPoint: caller ClipCameraChord; its 3 calls | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x217d20 | 0x1ee010 | CHandler::~CHandler: sampled; its call place agrees; 2 of 2 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x217d80 | 0x1ee070 | CHandler::CHandler: exact; its only caller is the split-out handler adder 0x217dd0, which took the call from OnConnect | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x217dd0 | new | adds or updates a console handler: FindHandler 0x217f70, then sets +8/+0xc or news a 16-byte CHandler, constructs it and inserts it into the list at +0x20; called three times by OnConnect, split out of it; guess name AddHandler; the tool's pair with FindHandler is wrong | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x217e90 | new | finds a handler by name (strcmp over the handler list); split out of RecvPacket | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x217f70 | 0x1ee0c0 | CConsole::FindHandler: missed pair; the same walk comparing +4 with the id (list now at +0x20, was +0x18); callers 0x217dd0 and RecvPacket | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218000 | 0x1ee180 | CConsole::OnConnect: CConsole vtable slot; registers "msg", "ping" and "error" with their handlers as SOCOM 1 does | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2181d0 | 0x1ee480 | CConsole::RecvPacket: its call place in Tick agrees; 18 of 20 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2184a0 | 0x1ee940 | CConsole::~CConsole: registered by __sinit_con_ps2.cpp; 5 of 5 vtable neighbours paired | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2185c0 | 0x1eea50 | CConsole::CConsole: its call place in __sinit_con_ps2.cpp agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218720 | 0x1eee50 | CPacketMsg::~CPacketMsg: sampled; vtable slot; 5 of 5 vtable neighbours paired | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2187c0 | 0x1eeef0 | CPacket::Compare: the only call of CAckList::FindPacket on both sides | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2188e0 | 0x1ef000 | CPacket::~CPacket: sampled; vtable slot; its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218960 | 0x1ef070 | CPacket::CPacket: sampled; its call place agrees; 2 of 2 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218b00 | 0x1ef210 | CPacket::OnRecvPacket: its call place in Tick agrees; 8 of 8 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218c90 | 0x1ef3d0 | CConsole::Send: sampled; 2 call places agree; 6 of 6 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218da0 | 0x1ef4d0 | CConsole::Tick: its call place in CGame::Tick agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218e80 | 0x1ef5b0 | CConsole::Disconnect: its call place in ~CConsole agrees; sceDeci2Close | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218ed0 | 0x1ef610 | CConsole::Initalize: its call place in the constructor agrees; two memsets | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x218f60 | 0x1ef6a0 | CConsole::CheckEvent: sampled; its call place agrees; 6 of 6 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x219050 | 0x1ef7a0 | CAckList::FindPacket: its call place in RecvPacket agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x219100 | new | clears a CAckList: deletes each packet through vtable +8 with flag 1, nulls it, then erases every node; caller ~CAckList; guess name Clear | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2191b0 | 0x1ef860 | CAckList::~CAckList: its call place in ~CConsole agrees | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x219240 | 0x1ef9d0 | CEntityList::GetEntityByIndex: both S2 callers are S1 callers; vector accessors inlined | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x2192b0 | 0x1efa70 | CEntityList::GetEntityById: 19 of 34 S1 callers agree | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x219360 | 0x1efb70 | CEntityList::GetEntity(const char*): 10 of 11 S1 callers agree | apache-proto-check-g8 | 2026-12-14 | - |
@@ -1563,6 +1706,7 @@ deviating). 7393 rows.
 | 0x220a30 | 0x1f6760 | CMission::OnMissionStart: 2 of 3 SOCOM 1 call places agree; 18 of 18 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x220e70 | 0x1f6a20 | ftsFixupAiMap: called in the paired blocks of its two callers; 38 of 43 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x2219b0 | 0x1f77d0 | aiMapPlaceItem: 2 of 2 SOCOM 1 call places agree; 9 of 11 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x221c50 | 0x221070 | CPnt3D::CPnt3D(float, float, float): identical bytes, the only copy on each side; SOCOM 2 emits it in fts_mission.cpp (between aiMapPlaceItem and CLadderList::GetClosestLadder), SetCDIBBox inlines it | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x221c70 | 0x1f7b30 | CLadderList::GetClosestLadder: 1 of 1 SOCOM 1 call places agree; 5 of 5 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x221e10 | 0x1f7c80 | CLadderList::GetLadderByNode: its 3 SOCOM 1 callers (CreateLadderTable twice, ImpactFront, CanTraverse) call it; CanTraverse at another place | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x221f30 | 0x1f7cf0 | CLadderList::GetLadderByIndex: missed pair; its 3 SOCOM 1 callers (LadderClimbTick, IsOnLadder, ReleaseLadder) call 0x221f30; similarity 0.821; between GetLadderByNode and CreateLadderTable as in SOCOM 1; the tool's unsure pair with AnimSet::BaseAnim 0x2d9580 is wrong | apache-proto-check-g9 | 2026-12-14 | - |
@@ -1877,7 +2021,117 @@ deviating). 7393 rows.
 | 0x23e140 | 0x20e990 | CMissionCam::Set: 2 of 2 SOCOM 1 call places agree; 9 of 12 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23e350 | 0x20eb90 | CMissionCam::~CMissionCam: all four SOCOM 1 callers agree; three frees with "fts_missioncam.cpp" as before | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x2405c0 | new | not CZPauseTest::Init: ReInit_Init calls it on the global object 0x583f50 (CHUD::Init calls 0x240600 and 0x23fe40 on it), not on the CZPauseTest member; game code beside 0x240600 (see open questions) | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x242fb0 | 0x24a490 | push_back of deque<unsigned> (0.228): 5 of 5 S1 callers paired; 4 of 5 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x240b50 | 0x210a20 | cdeque<const void*>::resize: missed pair; calls insert (0x241670) then erase (0x241240) as SOCOM 1; callers the deque push_backs 0x242fb0 and 0x4318b0, whose SOCOM 1 partners call resize | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x240da0 | 0x211e80 | cdeque<const void*>::push_back: missed pair; stores at (start+size) mod capacity or grows through new ("Memory allocation failure"); called by the deque push_back and grow code where SOCOM 1 called it | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x240f40 | 0x210840 | cdeque<const void*>::reserve: "cdeque::reserve length error" on both sides; called by the deque push_backs at SOCOM 1's places; max_size, new, delete in order | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2410a0 | new | cdeque growth size (double, capped by max_size; "cdeque max_size error"); callers the cdeque push_back 0x240da0 and 0x444a80 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2411b0 | new | returns 0x3fffffff (allocator max_size); caller 0x2410a0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2411c0 | new | larger of two unsigned by reference (std::max); caller 0x2410a0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2411e0 | new | returns its argument; shared by four deque helpers (0x2410a0, 0x278bd0, 0x36cdc0, 0x430d90) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2411f0 | 0x212110 | cdeque<const void*>::max_size: 0x3fffffff (now through a static local); called by reserve 0x240f40 as by 0x210840 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x241240 | 0x211120 | cdeque<const void*>::erase: missed pair; only caller resize 0x240b50 and no calls, as SOCOM 1 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x241670 | 0x211450 | cdeque<const void*>::insert: missed pair; only caller resize 0x240b50; max_size check ("cdeque max_size error"), new, delete; the iterator += steps are inline | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x241ed0 | new | net-thread starter citing "game_main.cpp" (memalign, CreateThread, StartThread with entry 0x241fa0); split out of CGame::Tick; first function of game_main.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x241fa0 | 0x20eca0 | NetTickThreadEntry: zSysSleep, CZNetwork::zNetTick, ExitDeleteThread in order; its address is now loaded by the new thread starter 0x241ed0 (SOCOM 1: CGame::Tick) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242030 | 0x20ed20 | CGame::Tick: CGame vtable slot; zNetUpdate, CConsole::Tick, pop_front, CGameStateChangeCmd::Release in order; the thread start moved to 0x241ed0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242350 | 0x20f120 | ~CGame: CGame vtable word; the deque destructor (0x2425f0), then delete | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2423d0 | 0x20f220 | CGame::CGame: stores the CGame vtable; the deque constructor 0x242440 and memset at SOCOM 1's places | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242440 | 0x20f520 | deque<const void*>::deque(const allocator&): missed pair; its call place in CGame's constructor; now built from 0x242480 and 0x242470 (CRdrEditor's instance is 0x278ea0, settled new) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242470 | new | returns its argument: the allocator step of the deque constructors (CGame, CRdrEditor, vis, lobby) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242480 | new | deque base constructor: cdeque constructor 0x2424b0, then +0x10 and +0x14 zeroed; caller 0x242440 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2424b0 | new | cdeque<const void*> constructor (zeroes four words), game_main.cpp's copy of 0x4310a0; caller 0x242480 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2424d0 | 0x20f2b0 | cdeque<const void*>::~cdeque: same body (delete the buffer at +0xc, then this if flagged); its callers changed: SOCOM 2 uses it for a temporary in the deque copy helper 0x278b20 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242540 | 0x20f080 | deque<const void*>::pop_front: CGame::Tick's call place; rewritten on the newer MSL (start +0x10, size +0x14, blocks of 128) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2425f0 | new | deque<const void*>::~deque, out of line: the tear_down loop (delete each block), then the map buffer and this; at the places of both tear_down 0x20f370 and ~cdeque<PPCv> 0x20f1b0 in ~CGame, ~CRdrEditor and CRdrEditor; the tool's pair with 0x20f1b0 is wrong | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242730 | 0x2101d0 | cdeque<const void*>::pop_front: missed pair; the only cdeque pop_front body on each side (size-1, start+1, wrap); its callers moved from the push_backs to the deque pop_fronts | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242760 | new | deque reset when the last element goes: frees blocks down to two, start 64 or 0; callers pop_front 0x242540 and deque<unsigned>::pop_back 0x279760 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242810 | 0x20f550 | CGame::PopTo: the call place in CMission::_RecoverFromNetError agrees; now calls Pop twice where SOCOM 1 inlined Acquire and push_back | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242930 | 0x20f710 | CGame::Pop: 6 of 6 SOCOM 1 callers paired; Acquire, then the deque push_back | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2429c0 | 0x20f860 | CGame::Push: 6 of 6 SOCOM 1 callers paired; Acquire, then the deque push_back | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242a50 | 0x20f9d0 | CGame::Switch: 11 of 11 SOCOM 1 callers paired; Acquire, then the deque push_back | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242b50 | 0x20ff80 | __vector_deleter<CGameStateChangeCmd>::~__vector_deleter: DestroyPool's call place; its base part is now out of line (0x242f40) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242bb0 | 0x20fba0 | swap<CGameStateChangeCmd>: DestroyPool's call place; swap<unsigned> inlined | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242bf0 | 0x20ff30 | __vector_deleter<CGameStateChangeCmd>::clear: missed pair; DestroyPool's clear place (constructor, clear, swap, destructor); now a jump to 0x242f30 (size = 0) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242c20 | 0x20fc20 | CGameStateChangeCmd::CreatePool: caller StartEngine; calls resize | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242d40 | 0x20fd10 | CGameStateChangeCmd::Acquire: callers Pop, Push, Switch (SOCOM 1 inlined it there and called it from PopTo); body 0.745 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242e60 | 0x20fe70 | __vector_imp<CGameStateChangeCmd>::resize: caller CreatePool; insert and erase in order | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242f30 | new | stores 0 at +4 (vector clear); reached through 0x242bf0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242f40 | new | __vector_imp<CGameStateChangeCmd> destructor part (size 0, delete the buffer, delete this if flagged); caller 0x242b50 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x242fb0 | 0x210030 | deque push_back: SOCOM 2 keeps one instance for deque<const void*> and deque<unsigned>; it stands in game_state.cpp at 0x210030 place and has the callers of both (wave8-merge.md) | coordinator | 2026-12-15 | - |
+| 0x243240 | 0x210210 | __vector_imp<CGameStateChangeCmd>::erase: only caller resize on both sides | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x243420 | 0x210320 | __vector_imp<CGameStateChangeCmd>::insert: only caller resize; the compressed_pair helpers and ~CGameStateChangeCmd are inline | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2438f0 | 0x212130 | CPool::~CPool: registered by __sinit_game_state.cpp for the pool object; the vector_deleter destructor is inline | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x243970 | 0x2121a0 | CGame::StopEngine: sampled; caller COurGame::StopEngine; 21 of 22 calls paired and in order, DestroyPool among them | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x243a50 | 0x212280 | CGame::StartEngine: sampled; caller COurGame::StartEngine; calls in order, CreatePool last | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x243b30 | 0x212370 | CGraph::FindEdge: its call place in plan_addleg agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x243be0 | 0x212460 | CGraph::GetNodeByNodeEx: 3 of 3 callers agree (plan_addleg, CAiMaps::CreateGraph, CAiMap::CreateGraph) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x243c60 | 0x212510 | CGraph::GetNodeByIndex: weak; its two call places in Read agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x243cc0 | 0x2125c0 | CGraph::CreateEdge: 4 of 4 callers agree; CGNode::FindEdge, new, the CGEdge constructor and three inserts in order | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x243dc0 | 0x2126c0 | CGraph::DeleteNode: its call place in RegisterPathPlan agrees; remove_if, CGEdge::Delete and erase in order | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x243f70 | 0x212850 | CGraph::CreateNode: 4 of 4 callers agree; new, the CGNode constructor, insert | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x243fd0 | 0x2128c0 | CGraph::~CGraph: its call place in Create(CFileIO&) agrees; CGraph::Destroy now jumps into it | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2441c0 | 0x212ad0 | CGraph::CGraph: its call place in Create(CFileIO&) agrees; two list constructors, free, strdup | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244250 | 0x212b70 | CGraph::Destroy: its four callers (CAiMaps::FreeTables, ~CAiMaps, CAiMap::DestroyGraph, CAiMap::CreateGraph) agree; now a jump into the deleting destructor with flag 1 where SOCOM 1 had the teardown inline | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244260 | 0x212da0 | CGraph::Create(const char*): 2 of 2 callers agree; new, two list constructors, free, strdup | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244300 | 0x212e50 | CGraph::Read: its call place in Create(CFileIO&) agrees; 8 of 8 calls in order | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244600 | 0x213100 | CGNode::FindEdge: its call place in CreateEdge agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2446d0 | 0x213270 | CGNode::~CGNode: CGNode vtable slot (0x553e28, SOCOM 1 0x489708); 5 of 5 vtable neighbours paired | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2447a0 | 0x213330 | CGNode::CGNode: sampled; its call place in CreateNode agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244840 | 0x2133d0 | CGRoute::Append: its call place in BuildRoute (after Clear, before BuildTree) agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244880 | 0x213420 | CGRoute::~CGRoute: 2 of 2 callers agree (plan_addleg, RegisterPathPlan) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2449c0 | 0x213540 | CGEdge::Delete: its call place in DeleteNode agrees; two remove_if calls | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244ab0 | 0x213610 | CGraph::BuildRoute: 2 of 2 callers agree; Clear, Append, BuildTree, FindNode, Destroy, PostProcess in order | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244c10 | 0x213960 | CGraph::PopulateTree: its call place in BuildTree agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x244d60 | 0x213bc0 | CGraph::BuildTree: its call place in BuildRoute agrees; the queue constructor, insert, find, fabsf, PopulateTree and erase in order | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2452e0 | new | queue insert(iterator, const CGQueueAtom&) wrapper calling insert 0x245ca0; BuildTree's sorted insert | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245310 | new | CGQueueAtom::CGQueueAtom(CGNode*, float): stores the node at +0 and the cost at +4; BuildTree builds the atom with it before the sorted insert; the tool's pair with the queue iterator constructor 0x214170 is wrong | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245320 | new | queue iterator copy (one word); caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245330 | new | appends a (node, cost) atom to the queue through insert 0x245ca0; BuildTree's empty-queue path | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245370 | 0x214180 | CGQueue::find: its call place in BuildTree (after fabsf) agrees; the same walk comparing the node at +8, second() inlined | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2453c0 | new | queue remove(const CGQueueAtom&): binds the atom and calls the remove_if core 0x245ae0; stands at SOCOM 1's remove_if call place in BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2453f0 | new | returns a CGQueueAtom's node (word +0); caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245400 | new | queue iterator !=; caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245420 | new | queue end() (list + 4); caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245430 | new | queue iterator dereference (node + 8); caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245440 | new | queue iterator post-increment; caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245460 | new | queue iterator copy (one word) in BuildTree's cheapest-atom search; the tool's pair with the CGQueueAtom copy constructor 0x214210 (two words) is wrong | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245470 | new | queue begin() (word +8); caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245480 | new | queue iterator default constructor (returns this); BuildTree calls it on fresh iterators before assigning them; the tool's unsure pair with tail() 0x214230 is wrong | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245490 | new | queue empty() (size word is 0); caller BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2454a0 | new | edge-list iterator !=; BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2454c0 | new | edge-list end(); BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2454d0 | new | edge-list iterator post-increment; BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2454f0 | new | sets edge word +0x18 (BuildTree keeps its low 28 bits) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245500 | new | reads edge word +0x18; BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245510 | new | edge-list iterator dereference (node + 8); BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245520 | new | edge-list iterator assignment; BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245530 | new | edge-list begin(); BuildTree's edge loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245540 | new | edge-list iterator default constructor (returns this), called once in BuildTree's edge loop before begin() is assigned; the tool's exact pair with compressed_pair second() 0x214240 rests on the same two instructions only | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245550 | new | node-list iterator !=; BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245570 | new | node-list end(); BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245580 | new | node-list iterator post-increment; BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2455a0 | new | resets a CGNode (+0x18 = 0, +0x1c = the float of its argument; BuildTree passes -10000000) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2455c0 | new | node-list iterator dereference (node + 8); BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2455d0 | new | node-list iterator assignment; BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2455e0 | new | node-list begin(); BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2455f0 | new | node-list iterator default constructor (returns this); BuildTree's node loop | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245600 | 0x2142c0 | CGTree::FindNode: its call place in BuildRoute agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2457b0 | new | list iterator !=; callers FindNode, CGTree::Destroy and 0x3220e0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2457d0 | new | list iterator pre-increment; callers FindNode, CGTree::Destroy and 0x3220e0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x2457f0 | new | list iterator copy; caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245800 | new | list iterator !=; caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245820 | new | list end(); caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245830 | new | list iterator post-increment; caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245850 | new | list iterator dereference (node + 8); caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245860 | new | list begin(); caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245870 | new | list iterator copy; caller FindNode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245880 | 0x2144f0 | CGTree::Destroy: its call place in BuildRoute agrees; transform and _release_tree inlined | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245aa0 | new | list iterator dereference (node + 8); caller CGTree::Destroy; owner guess graph_tree.cpp | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245ab0 | new | list iterator constructor from a node; caller CGTree::Destroy; owner guess graph_tree.cpp | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245ac0 | new | list iterator constructor from a node (a second copy); caller CGTree::Destroy; owner guess graph_tree.cpp | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245ae0 | 0x214840 | remove_if<binder2nd<equal_to<CGQueueAtom>>>: missed pair; the same walk comparing the node word at +8 with the bound atom's node and erasing the equal run, erase now inlined; reached through BuildTree's remove 0x2453c0 at SOCOM 1's call place; owner guess graph_tree.cpp | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245ca0 | 0x2149d0 | __list_deleter<CGQueueAtom>::insert: the same 16-byte node and "Memory allocation failure" path; callers BuildTree and its wrappers 0x2452e0 and 0x245330 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x245dd0 | 0x214b70 | CGTreePool::~CGTreePool: registered by __sinit_graph_tree.cpp for 0x58db80 (SOCOM 1 0x4ef4a0) | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x245e30 | 0x215230 | CGrid::NodeGetIntersect: the three call places in CGrid::GetIntersect (same arguments); calls GetBBox, CBBox::GetIntersect, LoadTipAndTail, size in order; slot before InitDescendantsVisuals; also absorbs NodeGetAltitude (GetAltitude calls it) | apache-proto-check-g1 | 2026-12-14 | - |
 | 0x246350 | 0x215ab0 | CGrid::InitDescendantsVisuals: caller CWorld::InitDescendantsVisuals agrees; 6 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
 | 0x246470 | 0x215bb0 | CGrid::InitDescendantsDI: caller CWorld::InitDescendantsDI agrees; 6 of 6 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
@@ -1931,12 +2185,97 @@ deviating). 7393 rows.
 | 0x24cde0 | 0x21ccf0 | CClutterList::Free: callers CCell::DeleteClutter x2 and ~CCell x2 on both sides | apache-proto-check-g1 | 2026-12-14 | - |
 | 0x24cee0 | 0x21cd70 | CClutterList::Render: called twice by CCell::RenderClutter (0x24af40) on both sides; GetMidPoint, TestCellMid, CClutter::Render in order | apache-proto-check-g1 | 2026-12-14 | - |
 | 0x24d1c0 | 0x21cff0 | CClutterList::Add: caller CCell::AddClutter agrees; 2 of 5 paired calls common | apache-proto-check-g1 | 2026-12-14 | - |
+| 0x24d420 | 0x21d1d0 | CInput::CreatePad: callers agree (StartEngine); IsOpen and the pad constructor at their places | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24d510 | 0x21d2c0 | CInput::Flush: the call places agree; calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24d540 | 0x21d320 | CInput::Tick: the call places agree; calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24d590 | 0x21d3a0 | CInput::Uninit: caller StopEngine; calls in order, the keyboard end 0x24f500 added | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24d680 | 0x21d450 | CInput::IOPRebootHandler: its pointer is registered by Init; ClosePadIO and OpenPadIO in order; no longer recreates the pads | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24d6d0 | 0x21d5b0 | CPad::UpdateButton: the call places agree; calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24d890 | 0x21d780 | CPad::GetDoubleClick: sampled; the same -2.0 compare; the array moved from +0x84 to +0x74 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24da60 | 0x21ee00 | CPad::CheckStickVelocity: the call place agrees; calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24dd80 | 0x21f140 | CPad::SetPreset: the call places agree; calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24deb0 | 0x21f260 | CPad::GetSensitivity: the call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24df50 | 0x21f300 | CPad::SetSensitivity: the call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24dfe0 | 0x21d820 | CPad::Tick: 31 of 31 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f010 | 0x21f380 | CPad::~CPad: the call places agree; calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f080 | 0x21f3f0 | CPad::Flush: 2 call places agree; 4 of 4 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f1a0 | 0x21f4e0 | CPad::IsOpen: missed pair; socket at +0xd8 >= 0; at IsOpen's place in CreatePad | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f1b0 | 0x21f4f0 | CPad::CPad(int, int): missed pair; caller CreatePad; scePad2CreateSocket at scePadPortOpen's place, ReadControlFile, Flush; the same float constants | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f300 | 0x21f710 | CInput::ClosePadIO: 2 call places agree (Uninit, IOPRebootHandler) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f360 | new | USB keyboard query (sceUsbKbGetInfo, then sync; true when info byte +2 is set); caller TickSkb; zin_keyboard.cpp code | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f500 | new | jump to sceUsbKbEnd; callers CInput::Uninit and IOPRebootHandler; zin_keyboard.cpp code | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f5c0 | 0x21f990 | IntersectStruct::GetIntersectedEdgePoints: the call places agree; 6 of 6 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f6a0 | 0x21fba0 | IntersectStruct::GetIntersectedEdgePointsY: the call place agrees; 6 of 6 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f760 | new | IntersectStruct accessor: bit 3 of the flag byte +0xb of the CDI at +0xc (0 when none); callers CAppCamera's first-person, tether and region code; int_main.cpp, before IsInside | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f820 | 0x21fdc0 | CDI::Read: sampled; vtable words agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f9f0 | 0x21ff90 | CDI::Release: same code, the count moved from +0x14 to +4 with CDI's layout (the constructor shows the same 0x10 shift); called at ~CNode's place through the new 0x2593b0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24fa10 | 0x21ffb0 | CDI::Allocate: sampled; vtable words agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24fae0 | 0x220080 | CDI::CDI: 4 of 4 callers agree (SetCDIBBox, the CDIBBox and CDIPoly constructors, __sinit_fts_main.cpp) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24fc40 | 0x220190 | DiIntersect::~DiIntersect: sampled; 64 call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24fcb0 | 0x220200 | DiIntersect::DiIntersect(int): sampled; 63 call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24fd60 | 0x220300 | CDIBBox::SetCDIBBox: stores the CDIBBox vtable; 36 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x250290 | 0x1f8190 | CBBox8::Build (0.510): 1 of 3 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x250360 | 0x221090 | CDIBBox::GetIntersect: the CDIBBox vtable slot | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2505f0 | 0x221340 | CDI::SetEdgeVecsAndNorm: 6 call places agree; 4 of 4 calls | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2506f0 | new | VU0 helper (three lqc2, one cop2) of CGrid's intersect code; callers NodeGetIntersect, NodeGetIntersectBatch; not vector_pod size | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x250710 | 0x221480 | CDIPoly::GetIntersect: the CDIPoly vtable slot | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2507d0 | 0x2215a0 | DiIntersect::LoadTipAndTail: the call places in CGrid::NodeGetIntersect and NodeGetIntersectBatch agree (its third SOCOM 1 caller, NodeGetAltitude, is removed) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x250870 | 0x221680 | CDI::GetEdgeIntersectsY: the call place agrees; 3 of 3 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x250a90 | 0x2218c0 | CDI::GetEdgeIntersects: the call place agrees; 1 of 1 paired call common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x250c50 | 0x221a80 | intersect2d: the call place agrees; 6 of 6 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x250ea0 | 0x221cd0 | CDIPoly::GetAltitude: the CDIPoly vtable slot | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2510f0 | 0x221ea0 | CDIBBox::CDIBBox: sampled; the call place and its one call agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2511f0 | 0x221fa0 | CMaterialExArray::SetDefaultMaterial: the call place agrees; its name code is now out of line (0x252000, 0x252070) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2513d0 | new | returns word +4 (vector size); caller SetDefaultMaterial | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2513e0 | new | returns word +0 (vector data); caller SetDefaultMaterial | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2513f0 | 0x222200 | CMaterialExArray::ReadMaterials: the call place agrees; 37 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2519e0 | 0x222820 | CMaterialExArray::GetWeaponAnimMaterialEx: 2 call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251a50 | 0x2228b0 | CMaterialExArray::CreateDefaultMaterials: the call place agrees; 12 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251cf0 | 0x222b40 | CMaterialExArray::UnInit: the call place agrees; the vector constructor, clear and swap are now local instances (0x251f00, 0x251ef0, 0x251eb0), ~vector and clear as before | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251e40 | 0x222c70 | vector<CMaterialEx*>::~vector: registered by __sinit_int_material.cpp as before; also called by UnInit now | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251eb0 | new | swaps three words (vector<CMaterialEx*> swap); caller UnInit at SOCOM 1's vector_pod swap place | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251ef0 | new | stores 0 at +4 (vector clear); caller UnInit | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251f00 | new | zeroes three words (vector constructor); caller UnInit at SOCOM 1's vector_pod constructor place | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251f20 | 0x222d00 | CMaterialExArray::ResolveDecalMaterialIndex: 2 call places agree; calls the map find 0x252330 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x251f90 | 0x222d90 | CMaterialExArray::ResolveMaterialIndex: 5 call places agree; calls the map find 0x252330 | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x252000 | new | name setter of the material code (free and strdup citing int_material.cpp, lines 64 and 65); caller CMaterialExArray::SetDefaultMaterial, where SOCOM 1 inlines the same code; not CGameState::SetName | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x252070 | new | second name setter of the material code (free and strdup citing int_material.cpp, lines 58 and 59); caller SetDefaultMaterial, where SOCOM 1 inlines the same code | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2521a0 | 0x222ee0 | map<string,int> find_or_insert: re-pair; takes (map, key) and inserts a node through insert_node_at 0x252490 when the key is missing; callers CreateDefaultMaterials and AnimSet::Load as SOCOM 1's; the tool's pair with find 0x2231f0 is swapped | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2522c0 | 0x223110 | pair<const string,int>::~pair: deleting destructor (the string buffer, then this if flagged); caller destroy; the newer string has no reference count | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252330 | 0x2231f0 | map<string,int> find: re-pair; takes (result, map, key), compares only and returns an iterator; callers ResolveMaterialIndex, ResolveDecalMaterialIndex and FindAnimType as SOCOM 1's find; the tool's pair with find_or_insert is swapped | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252430 | new | string less-than through basic_string::compare; callers the map find and find_or_insert, 0x276ee0, 0x369650, 0x3697f0 | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252490 | 0x223350 | __tree::insert_node_at: caller find_or_insert (0x2521a0); new node, key copy, balance_insert in order | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252630 | 0x2235c0 | __tree::destroy: callers clear and ~map agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2528b0 | new | jump to delete (tree node deallocate); caller destroy | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2528c0 | 0x2237e0 | compressed_pair::first (tree allocator): destroy's call place; returns this+4 now | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2528d0 | new | destroys a map pair in place (frees a long string buffer); caller destroy | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252b40 | 0x223a20 | __red_black_tree::rotate_right: caller balance_insert; the same left-child (+0) steps | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252bd0 | 0x223ab0 | __red_black_tree::rotate_left: caller balance_insert; the same right-child (+4) steps | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252c80 | 0x223b60 | map<string,int>::~map: registered by the same three static initialisers (int_material, seal_cfg, anim) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x252d00 | 0x223c30 | compressed_pair::second (tree): ~map's first call place | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253110 | new | CFRect from two points (top p1.z, bottom p2.z, left p1.x, right p2.x); caller CGrid::AddClutter; guess CFRect::CFRect(const CPnt3D&, const CPnt3D&), zmath_main.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2535c0 | 0x2245e0 | CQuat::Slerp: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253820 | 0x224930 | CQuat::Align: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253ab0 | 0x224bd0 | CQuat::Apply: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253c50 | 0x224d80 | CQuat::ToMatrix: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253d50 | 0x224e70 | CQuat::Normalize(): code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253dc0 | 0x224ee0 | CQuat::Normalize(CQuat*) const: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253e40 | 0x224f50 | CQuat::MakeYXZRot: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x253f50 | 0x225050 | CQuat::MakeYXRot: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x254120 | 0x225220 | CBBox::GetIntersect: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2541e0 | new | unplaced; builds a basis matrix (unit matrices, outer product, normalize); its only caller is the vis_main map pass 0x373120 and it sits just before CalcWorldToUV | apache-proto-check-g8 | 2026-12-14 | src/gamez/zVisual/vis_main.cpp, guess |
 | 0x2542f0 | 0x323ce0 | CalcWorldToUV (two points): caller agrees; 11 of 11 paired calls common | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x2544a0 | 0x323eb0 | CalcWorldToUV (three points): caller agrees; 8 of 8 paired calls common | apache-proto-check-g8 | 2026-12-14 | - |
+| 0x254620 | 0x225320 | CBits::Resize: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x254cd0 | 0x2259c0 | CMatrix::ToQuat: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x254e80 | 0x225b70 | CMatrix::SetRotate: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x254fb0 | new | identity-matrix test (translation 0, diagonal 1.0); callers the grid intersect code and CPipe::RenderNode / RenderNodeShadow before Multiply; guess CMatrix::IsIdentity, zmath_matrix.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x255040 | new | VU0 batch transform of n points (matrix, source, destination, count); 16 callers, ai::LineTo among them; a CMatrix::Transform overload, zmath_matrix.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2552c0 | 0x225db0 | CPnt3D::DistToVector (float out): code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2555c0 | 0x226080 | CPnt3D::DistToVector (point out): code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2559b0 | 0x226450 | CPnt3D::Reflect: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x255d40 | new | VU0 out.xyz = a*t + b (w kept); callers CZBodyAnimBlend::GetVelocity and CSealAnim::AnimBlend, at Add's place after Scale; zmath_pnt3d.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x255ee0 | 0x226940 | init_trig_table: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x256010 | 0x226a70 | CNode::TransformToWorld: 16 of 20 SOCOM 1 call places agree | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x256080 | 0x226b20 | CNode::BuildMTW: sampled; 22 of 25 SOCOM 1 call places agree; 6 of 6 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x2562c0 | 0x21ca90 | CMatrix::Multiply: the only copy of these bytes on each side; SOCOM 2 copy emitted with zNode code (caller BuildMTW), CClutter::Render inlines it | apache-proto-check-g1 | 2026-12-14 | - |
@@ -2025,6 +2364,7 @@ deviating). 7393 rows.
 | 0x25be40 | 0x22b260 | CNode::_Copy: 6 vtable slots; 1 of 2 SOCOM 1 call places agree; 20 of 36 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x25c440 | 0x22b9b0 | CNode::CNode: 21 of 24 SOCOM 1 call places agree; 3 of 6 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x25ccb0 | 0x22c210 | std::remove_copy<CVisual**,CVisual**,CVisual*>: its SOCOM 1 call place agrees | apache-proto-check-g6 | 2026-12-14 | - |
+| 0x25cd20 | 0x1dc390 | __list_imp<const void*>::init<generic_iterator>: 2 of 2 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x25cdd0 | 0x1722f0 | __vector_imp<CTickLight>::~__vector_imp: missed pair (database.cpp's removed row); at its SOCOM 1 place in UnloadTheWorld's clear-by-swap, now inside 0x4afda0 (clear 0x25ce40, inline swap, then this with flag 0); the __vector_deleter destructor 0x1731b0 is inlined into it | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x25ce40 | 0x173160 | __vector_deleter<CTickLight>::clear: missed pair; sets the size to 0 (SOCOM 1's element loop is empty); called at its SOCOM 1 place in the clear-and-free sequence (now 0x4afda0) and by ~__vector_imp 0x25cdd0 | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x25ce50 | 0x22c2d0 | CTickLightList::~CTickLightList: the node_main static initialiser registers it for the tick-light list 0x590078 (SOCOM 1: 0x4f1aa8); the __vector_deleter destructor is now inlined | apache-proto-check-g6 | 2026-12-14 | - |
@@ -3638,6 +3978,9 @@ deviating). 7393 rows.
 | 0x31b080 | new | array destructor of the new 600-entry table 0x5bfba0 (__destroy_arr with 0x31b0a0), registered by __sinit_anim.cpp | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x31b0a0 | new | element destructor of the 600-entry table 0x5bfba0 (deletes, then itself when flagged); __sinit_anim.cpp | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x31b140 | new | element constructor of the 600-entry table 0x5bfba0 (two shorts -1, bitfields, a word 0); __sinit_anim.cpp | apache-proto-check-g16 | 2026-12-14 | - |
+| 0x31b350 | 0x2e0200 | CRemoteCtrl::PostMortemPreTick: CRemoteCtrl vtable slot +0x14 (0x5545d0; SOCOM 1 0x489db0) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x31b440 | 0x2e02f0 | CRemoteCtrl::PreTick: CRemoteCtrl vtable slot +0xc | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x31b940 | 0x2e0830 | CRemoteCtrl::GetRemoteAiState (0.718): same body, now virtual at CRemoteCtrl slot +0xa4 (CSealCtrl's base 0x22c440 returns 0) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x31bf20 | 0x2e0880 | CSealUnit::GetCenter: 1 caller place agrees; 4 of 8 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x31c120 | 0x2e0a80 | CSealUnit::GetMaxDistSq: 2 caller places agree; 1 of 5 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x31c280 | 0x2e0d70 | CSealUnit::CheckPathProximity: 1 caller place agrees; 1 of 7 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
@@ -3881,6 +4224,7 @@ deviating). 7393 rows.
 | 0x332710 | 0x2f7d60 | CSealCtrlSquirm::Initalize: vtable slot +0x40 of CSealCtrlSquirm on both sides; 4 of 4 paired calls common | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x3328a0 | 0x2f7ee0 | CSealCtrlSquirm::CSealCtrlSquirm: 2 of 2 SOCOM 1 callers agree (ftsCreateSeal, CZSealBody::NetworkPlayerCreate); 3 of 4 paired calls common | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x3329b0 | new | sets two Rfloat ranges (+0/+4 and +8/+0xc), evaluates both inline (rand) and stores the sum at +0x10; callers CSealCtrlSquirm and CTurret constructors, CTurretDef constructor, 0x33da50; the tool's pair with Rfloat::operator float is wrong | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x3334f0 | 0x221050 | CPnt4D::CPnt4D(float, float, float, float): identical bytes, the only copy on each side; SOCOM 2 emits it in seal_ailines.cpp before ai::LineTo, its caller | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x333650 | 0x2f81a0 | ai::LineTo: 2 caller places agree; 1 of 5 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x3338b0 | new | sets the AI line colour statics at 0x5c1bc0..0x5c1bd4 (seal_ailines.cpp data); callers CSealCtrlAi::PostTick, CAiSFollow::Tick | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x333950 | 0x2f8470 | DoHandSignal: callers agree 4 of 5; call place agrees in 4 of 4 SOCOM 1 call places; 3 of 3 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
@@ -4178,6 +4522,110 @@ deviating). 7393 rows.
 | 0x34c770 | 0x30ac30 | Headset::ftsGetHeadset: 7 SOCOM 1 call places agree, 2 more in the same blocks (sampled) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x34c850 | 0x30ad00 | HeadsetAudioShutdown: 2 of 3 SOCOM 1 call places agree; the body is now empty (jr ra) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x34c860 | 0x30ad30 | HeadsetAudioInit: its one SOCOM 1 call place agrees (sampled) | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x34d0b0 | new | destructor of the three new 0x20-byte sound vectors 0x5c7020, 0x5c7040, 0x5c7060, registered by the new initialiser 0x54e600 (between __sinit_zsnd_jukebox.cpp and __sinit_zsys_sched.cpp); same body as 0x34d620; the tool's pair with ~CSched_Task is wrong | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d120 | new | CSndQueue helper: walks the vector at +0x14/+0x18; callers 0x34d1e0, 0x34d850; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d180 | new | CSndQueue helper: walks the vector at +0x8/+0xc; callers 0x34d1e0, 0x34d3d0, 0x34d850; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d1e0 | new | CSndQueue virtual (vtable 0x555000 slot +0xc): calls 0x34d180, 0x34d120; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d210 | new | CSndQueue helper (three vector erases); caller 0x34d460; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d390 | new | CSndQueue virtual (vtable 0x555000 slot +0x8): stops the instance at +0x1c; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d3d0 | new | CSndQueue helper; caller 0x34d9b0; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d460 | new | sound queue tick (IsPlaying, ReleaseSoundInstance, 0x34d210); caller CSnd::PostTick 0x343390; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d530 | new | virtual of CSndQueue and CSndVocalQueue (slot +0x14 of 0x555000 and 0x555030): frees the entries, clears by swap; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d620 | new | per-type vector destructor; caller 0x34d530; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d690 | new | per-type vector swap; caller 0x34d530; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d6d0 | new | per-type vector clear; caller 0x34d530; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d6e0 | new | per-type vector constructor; caller 0x34d530; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d700 | new | CSndQueue virtual (slot +0x10): creates a 20-byte CSndQueueEntry (vtable 0x555018); RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d7a0 | new | CSndQueue constructor (vtable 0x555000); caller 0x34db40; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d7d0 | new | CSndQueueEntry virtual (vtable 0x555018 slot +0x8); RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d800 | new | setter of byte +0x10; caller 0x34d890; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d810 | new | setter of +0x4/+0x8/+0xc; caller 0x34d9b0; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d820 | new | CSndQueueEntry constructor (vtable 0x555018); caller 0x34da90; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d850 | new | CSndVocalQueue virtual (vtable 0x555030 slot +0xc); RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d890 | new | sound queue call reached by the forwarder 0x3443c0 (settled new by apache-proto-check-g4) from CZSealBody::OnDeath; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d980 | new | CSndVocalQueue virtual (slot +0x8): 0x34d390, then +0x20 = -1; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d9b0 | new | sound queue call reached by 0x3443d0 from CCharacterType::PlayAt; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34da90 | new | CSndVocalQueue virtual (slot +0x10): creates a 40-byte CSndVocalQueueEntry (vtable 0x555048); RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34db40 | new | CSndVocalQueue constructor (vtable 0x555030); caller __sinit_zsnd_csnd.cpp 0x54e2b0; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34db80 | new | CSndVocalQueueEntry virtual (vtable 0x555048 slot +0x8); RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34dbf0 | 0x30adb0 | CSched_Manager::Tick: sampled; 2 of 2 SOCOM 1 call places agree; 2 of 5 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34dd50 | 0x30af50 | CSched_Manager::ClearFreeList: 8 of 8 SOCOM 1 call places agree; 9 of 19 paired calls common; ~CSched_Task inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e010 | 0x30b280 | CSched_Manager::Clear: sampled; 3 of 3 SOCOM 1 call places agree; 2 of 5 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e0f0 | 0x30b340 | CSched_Manager::RemoveTask(void*, bool): 2 of 2 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e170 | 0x30b410 | CSched_Manager::RemoveTask(const char*, bool): 19 of 19 SOCOM 1 call places agree; 1 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e240 | 0x30b4f0 | CSched_Manager::AddTask: 19 of 19 SOCOM 1 call places agree; 5 of 8 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e400 | 0x30b6d0 | CSched_Manager::CSched_Manager: its SOCOM 1 call place agrees; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e460 | 0x30b740 | remove_if<list<CSched_Task*>::iterator>: sampled; its SOCOM 1 call place agrees; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e550 | 0x30b830 | remove_copy_if<list<CSched_Task*>::iterator>: sampled; its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e610 | 0x30b8e0 | CSched_Manager::~CSched_Manager: 2 of 2 SOCOM 1 call places agree; 1 of 7 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e680 | 0x30b9e0 | _strdup: missed pair; SOCOM 1's body unchanged (strlen, DIntr, malloc, strcpy, EIntr, zVid_Assert with "zsys_memory.cpp", line 719 for 682) at its place before _calloc; called only by 0x4fe590, as _free 0x34e8e0 is called only by the free wrapper 0x4fe630 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e710 | 0x30ba70 | _calloc: 98 of 111 SOCOM 1 call places agree; 5 of 5 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e800 | 0x30bb60 | _memalign: sampled; 11 of 12 SOCOM 1 call places agree; 4 of 4 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34e980 | new | zsys_init.cpp (file-name string; line 1181): frees a block into a small first-fit heap; caller 0x393200 (network heap callback) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34eb20 | new | zsys_init.cpp (file-name string): allocates from the same first-fit heap; caller 0x393210 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34ec70 | new | zsys_init.cpp (file-name string): destroys the heap; caller 0x392450 (network shutdown) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34ecd0 | new | zsys_init.cpp (file-name string): creates the heap (_malloc); caller 0x392f10 (network.rdr set-up) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34eda0 | 0x30be90 | zSysSetTimerRate: its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34ee50 | 0x30bf10 | zSysReset: its SOCOM 1 call place agrees; 7 of 7 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34f1d0 | 0x30c2a0 | zSysLoadIRX: sampled; 30 of 32 SOCOM 1 call places agree; 2 of 2 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34f240 | 0x30c310 | zSysShutdown: sampled; 3 of 3 SOCOM 1 call places agree; 2 of 2 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34f270 | 0x30c340 | zSysPostInit: sampled; its SOCOM 1 call place agrees; the body is now empty (jr ra) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34f280 | 0x30c360 | zSysInit: its SOCOM 1 call place agrees; 2 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34f2f0 | 0x30c3c0 | CIOPManager::RebootIOP: sampled; 3 of 3 SOCOM 1 call places agree; 47 of 58 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34fb40 | 0x30c970 | remove_if<CRegistrant*, bool(*)(CRegistrant&)>: 2 of 2 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34fc30 | 0x30ca00 | vector_imp<CRegistrant>::erase: 3 of 3 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34fe20 | 0x30cae0 | remove_copy_if<CRegistrant*, bool(*)(CRegistrant&)>: sampled; its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350090 | 0x30cd10 | __vector_deleter<CRegistrant>::~__vector_deleter: sampled; 1 of 2 SOCOM 1 call places agree; 2 of 2 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350100 | 0x30cd80 | CIOPManager::~CIOPManager: its SOCOM 1 call place agrees; 1 of 2 paired calls common; the vector destructor is inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350180 | 0x30ce10 | __vector_deleter<CRegistrant>::clear: missed pair; first call of its destructor 0x350090 as in SOCOM 1 0x30cd10, and at its place in reserve 0x34fef0; the empty element loop is gone, the final size = 0 store is the same | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350190 | 0x30ce60 | CSPR::Copy: sampled; 7 of 7 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3501e0 | 0x30cec0 | CSPR::Kick: sampled; 23 of 23 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3502d0 | 0x30cfb0 | zSysFifoKick: 20 of 22 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350600 | 0x30d280 | zSysFifoEnable: 4 of 4 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3507c0 | 0x30d420 | zSysFifoInit: sampled; its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3507f0 | new | restores the GIF DMA channel registers (0x10009000..0x10009030) and D_CTRL 0x1000e000 saved by 0x350860, restarting the channel on a flag; callers CVideo::ReadGsMemory and two new video functions (0x36f8e0, 0x36feb0); in zsys_spr.cpp's range | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350860 | new | stops the GIF DMA channel and saves its registers and D_CTRL; same callers; in zsys_spr.cpp's range | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3508d0 | new | restores the VU0 registers (lqc2) from a slot of 0x5c7100 with interrupts off; caller CLoadState::Tick; in zsys_spr.cpp's range | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3509f0 | new | saves the VU0 registers (sqc2) to that slot; caller CLoadState::Tick; in zsys_spr.cpp's range | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350d10 | 0x30d650 | InterruptFromVIF0: its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x350f60 | 0x30d680 | CValve::DeleteCallbacks: its call place agrees; 2 of 5 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351000 | 0x30d750 | CValve::AddCallback: sampled; 2 call places agree; 2 of 2 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351090 | 0x30d7e0 | CValve::MakeCallbacks: 140 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351130 | 0x30d8a0 | CValve::Parse: its call place agrees; 7 of 13 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3512c0 | 0x30db30 | CValve::Close: its callers CMission::Close and ReOpen_Unload1 are SOCOM 1 Close's (Close and Reset are twins told apart by callers) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351350 | 0x30dc50 | CValve::Reset: its callers ReOpen_Load and CCoreState::UnInit are SOCOM 1 Reset's | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3513e0 | 0x30dd70 | CValve::Open: sampled; its call place agrees; 8 of 9 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351500 | 0x30de90 | CValve::Uninit: missed pair; its sole caller StopEngine at the same place on both sides (between ~CSealAnim and CSnd::Uninit); SOCOM 1's body was empty, SOCOM 2's runs remove_if, erase and FlushNames; after Open in both files | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351590 | 0x30deb0 | CValve::GetByName: 31 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351690 | 0x30dfc0 | CValve::Create(const char*, VALVE_TYPE): 126 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351770 | 0x30e140 | CValve::Create(const char*, unsigned, VALVE_TYPE): 38 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3518d0 | 0x30e3b0 | CValvePool::Acquire: sampled; 2 call places agree; 8 of 8 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351a60 | 0x30e530 | CValvePool::FlushNames: missed pair; the same count of entries with bit 0 of byte +7 and the +0x14 to +0x18 copy when its argument is set, returning count != 0; callers Close, Reset, Uninit and 0x351ac0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351ac0 | new | the pool release block split out of ~CValvePool (if +0xc: clear it, FlushNames(1), delete each valve, free +0x14, zero +0x10/+0x14/+0x18); the tool's weak pair with FlushNames is wrong | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351ba0 | 0x30e600 | remove_if<list<CValve*>::iterator, ...>: 2 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351ca0 | new | list iterator copy; helper of remove_if 0x351ba0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351cb0 | 0x30e330 | CValvePool::Release: its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351d60 | new | list iterator dereference (+8); helper of remove_if 0x351ba0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351d70 | new | list iterator !=; helper of remove_if 0x351ba0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351d90 | new | list iterator pre-increment; helper of remove_if 0x351ba0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351db0 | 0x30e720 | remove_copy_if<list<CValve*>::iterator, ...>: its call place agrees; 2 of 2 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351f10 | 0x30e840 | CValvePool::~CValvePool: registered by __sinit_valve_list.cpp for the pool 0x5c76e0, as in SOCOM 1 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x351fa0 | 0x30e930 | CValveList::~CValveList: unsure, confirmed; __sinit_valve_list.cpp registers it for the list 0x5c76b8, as SOCOM 1's registers 0x30e930 for 0x5271a8 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352000 | 0x30e9d0 | CValveSaveManager::UnSerialize: vtable slot +0x10 (SOCOM 1 vtable 0x48a510) | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3520e0 | 0x30eac0 | CValveSaveManager::Serialize: vtable slot +0xc | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352130 | new | the per-valve "NAME"/"VAL" writer loop, split out of Serialize | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352290 | 0x30ec60 | CValve::SetName: sampled; its call place agrees; cites "valve_main.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352350 | 0x30ed20 | CValve::AssignName: sampled; 2 call places agree; cites "valve_main.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3523f0 | 0x30edb0 | CValve::~CValve: 2 call places agree; cites "valve_main.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352540 | 0x30ef00 | CValve::CValve: 2 call places agree; 2 of 3 calls common; cites "valve_main.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3526d0 | new | tick of the new zAnim command VWATCH; registered by RegisterCommands 0x353b30 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352770 | new | parse of VWATCH ("INPUT_VALVE"; cites "valve_main.cpp"); registered by RegisterCommands 0x353b30 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352900 | new | tick of the new zAnim command VBIT (calls VALVE_CMD_DATA::Compare); registered by RegisterCommands 0x353b30 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352910 | new | parse of VBIT ("get", "set", "clr"; cites "valve_main.cpp"); registered by RegisterCommands 0x353b30 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x352c80 | 0x30f010 | CValve::CmdParseCmp: registered with "VALVE" on both sides; 23 of 23 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3533d0 | 0x30f7c0 | CValve::ParseOperator: 5 call places agree; 14 of 14 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x353690 | 0x30f960 | VALVE_CMD_DATA::Compare: 2 call places agree; 8 of 8 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x353b30 | 0x30fc40 | CValve::RegisterCommands: weak; registers "VALVE" with CmdParseCmp and CmdTickCmp on both sides, plus VBIT and VWATCH; its caller moved from CMission::Init to HUDRegisterCommands | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x353bd0 | 0x30fc70 | CTexList::Free: caller agrees; the vector_pod data calls inlined, Destroy kept | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x353cb0 | 0x30fd00 | CTexList::Append: sampled; caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x353d30 | 0x30fe00 | CTexList::GetHandle(const char*): 2 of 3 callers, the call agree | apache-proto-check-g8 | 2026-12-14 | - |
@@ -4417,9 +4865,93 @@ deviating). 7393 rows.
 | 0x365060 | 0x31ac00 | C2D::Init (0.078): 1 of 1 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x365170 | 0x317d20 | C2D destructor (0.537): same vtable slot; 48 of 48 S1 callers paired; 1 of 2 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x365210 | 0x1d68e0 | C2D::C2D: 6 of 7 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g16 | 2026-12-14 | - |
+| 0x365340 | 0x31ac80 | CBufferIO::fwrite(const char*): sampled; data-word slot (1 of 1); 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3653e0 | 0x31ad20 | CBufferIO::fflush: sampled; data-word slot (1 of 1); 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3655d0 | 0x31af00 | CBufferIO::fseek: sampled; data-word slot (1 of 1); 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x365740 | 0x31b050 | CBufferIO::LoadBuffer: sampled; its SOCOM 1 call place agrees; 3 of 4 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x365960 | new | returns &0x5c7860, a new 12-byte vector object; caller Unload_MissionReader (result unused); its destructor 0x366110 is registered by the new initialiser 0x54e890 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x365970 | 0x31b2d0 | CIOPManager::UnRegisterRebootCallback: 2 of 2 SOCOM 1 call places agree; 2 of 2 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x365a50 | new | upper-cases a string in place (strlen, toupper per byte), split out of PS2FileName; callers CFileIO::Open 0x366f10, PS2FileName 0x367390; between RegisterRebootCallback and zUtilUninit | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x365ae0 | 0x31b3b0 | remove_if<CRegistrant*, delid>: sampled; its SOCOM 1 call place agrees; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x365bc0 | 0x31b420 | vector_imp<CRegistrant>::insert: its SOCOM 1 call place agrees; 6 of 6 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x366080 | 0x31b8c0 | remove_copy_if<CRegistrant*, delid>: its SOCOM 1 call place agrees | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x366110 | new | destructor of the vector 0x5c7860 (size = 0, delete the data, delete on flag), registered by the new initialiser 0x54e890 (between __sinit_ztex_manager.cpp and __sinit_zvid_init.cpp); after util_output.cpp's remove_copy_if | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x366230 | 0x31b9b0 | CFileCD::Read: sampled; 3 of 3 SOCOM 1 call places agree; 21 of 33 paired calls common; XferSectorsToCaller is inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x366600 | 0x31bdc0 | CFileCD::Find: 2 of 4 SOCOM 1 call places agree; 1 of 3 paired calls common; CFileIO::Open no longer calls it | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3666c0 | 0x31be60 | CFileCD::BuildTOC: its SOCOM 1 call place agrees; 18 of 20 paired calls common; "util_sonyio.cpp" as in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x366e40 | 0x31c600 | CFileIO::Close: sampled; 3 of 5 SOCOM 1 call places agree; data-word slot (1 of 1); 2 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x366f10 | 0x31c6d0 | CFileIO::Open: 6 of 6 SOCOM 1 call places agree; data-word slot (1 of 1); 6 of 21 paired calls common; vtable slot +0x8 of CFileIO | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367390 | 0x31c930 | CFileIO::PS2FileName: sampled; 13 of 15 SOCOM 1 call places agree; 8 of 13 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x367690 | new | empty virtual (jr ra) at slot +0x14 of the CSTable vtable 0x5554c0 and of CUIVarSTable 0x556490 (CSTable has no vtable in SOCOM 1); paired with CBeachBall::Uninit by position only | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x3676a0 | new | decodes one UTF-8 character (1 to 3 bytes) at *a0; callers C2DString::UpdatePos and new text code (0x362630, 0x362870, 0x41ae40, 0x41b150); no file string, in util_stable.cpp's range | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367740 | new | length of the UTF-8 sequence at *a0 (1, 2 or 3); 17 callers (C2DString::UpdatePos, CTeleType::Tick, new UI text code); no file string, in util_stable.cpp's range | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367790 | new | CSTable virtual at vtable 0x5554c0 slot +0x18, returns 0 (CUIVarSTable overrides it with 0x409550); CSTable has no vtable in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3677a0 | 0x31ccb0 | CSTable::CreateString: 14 of 25 SOCOM 1 call places agree; 5 of 11 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367940 | 0x31ce90 | CSTable::FindString: 0 of 2 SOCOM 1 call places agree; 3 of 3 paired calls common; now virtual (slot +0x10 of 0x5554c0 and 0x556490); fixupKey and _fixup reach it through the vtable; same calls (strlen, strlen, strcmp) | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x367a20 | 0x31cf40 | CSTable::Clear: now virtual, first slot of the new CSTable vtable 0x5554c0 and of CUIVarSTable's 0x556490; memset then free as in SOCOM 1; CollectGarbage calls it through that slot at SOCOM 1's Clear call place | g14 | 2026-12-14 | - |
+| 0x367b30 | 0x31d000 | CSTable::Destroy: missed pair; vtable slot +0xc of CSTable 0x5554c0 and CUIVarSTable 0x556490, called through that slot by 0x1fee40 and ~CSTable 0x368160; SOCOM 1's body with the fields 4 bytes on (vptr at +0xc): frees the buffer when owned or each string, then clears by swap; "util_stable.cpp" twice as in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367c80 | new | per-type swap used by CSTable::Destroy 0x367b30 (SOCOM 1 used the shared vector_pod<unsigned> helpers) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367cc0 | new | per-type clear used by CSTable::Destroy 0x367b30 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367cd0 | new | per-type constructor used by CSTable::Destroy 0x367b30 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367cf0 | 0x31d150 | CSTable::Pack: 2 of 2 SOCOM 1 call places agree; 5 of 8 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x367f50 | 0x31d350 | CSTable::Relocate: sampled; its SOCOM 1 call place agrees; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368070 | 0x31d3e0 | CSTable::LoadTable: sampled; 2 of 4 SOCOM 1 call places agree; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368160 | 0x31d4c0 | CSTable::~CSTable: 80 of 84 SOCOM 1 call places agree; 1 of 10 paired calls common; sets the vptr 0x5554c0 and calls Destroy through slot +0xc | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368200 | 0x31d600 | CSTable::CSTable(unsigned, unsigned): 80 of 85 SOCOM 1 call places agree; 2 of 2 paired calls common; stores the vptr 0x5554c0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368290 | new | appends a code point as UTF-8 (1 to 3 calls of 0x1fe300); caller 0x41b620 (new UI text code); between util_stable.cpp and util_memcard.cpp | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3683d0 | new | CMemCardIO override of a new CIO virtual (slot +0x38 of 0x5554e0; CIO 0x555470 and CFileIO use 0x274490): sceMcSync | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368450 | new | CMemCardIO override of a new CIO virtual (slot +0x34; base 0x274480): sceMcWrite | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3684a0 | new | CMemCardIO override of a new CIO virtual (slot +0x30; base 0x274470): sceMcRead | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368700 | 0x31d8a0 | CMemCardIO::ftell: sampled; data-word slot (1 of 1); 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3687a0 | 0x31d940 | CMemCardIO::Close: sampled; data-word slot (1 of 1); 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x3689e0 | new | deletes a memory-card file (sceMcDelete, MEMCARD_ERROR); caller 0x240810, which deletes "FTSCORE.ENC" and "ZSEALETC.ENC"; the tool's pair with CMemCard::Exists is wrong (none of its 4 call places) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368a90 | 0x31db60 | CMemCard::chdir: missed pair; now a stub returning 1; at its place in UIMC_ChDir 0x1f6740 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368aa0 | 0x31dbf0 | CMemCard::mkdir: missed pair; stub returning 1; at its place in UIMC_MkDir 0x1f6700 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368ab0 | 0x31dc80 | CMemCard::Exists: missed pair; stub returning 0; at its place in all 4 SOCOM 1 callers (UIMC_Exists, UIGetNumSavedGames, UIDoesSlotHaveGame, OnListSavedGames) | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368ac0 | 0x31dd10 | CMemCard::CreateIconFiles: its SOCOM 1 call place agrees; stub returning 0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368ad0 | new | stub returning 0, second call of UIIsSpaceForSaveGameFile (its result is added to the free space when that is below 180); no SOCOM 1 counterpart | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368ae0 | 0x31e2a0 | CMemCard::GetFreeSpace: missed pair; stub returning 0; first call of UIIsSpaceForSaveGameFile at SOCOM 1's call place, its result compared with the save size; order: after CreateIconFiles, before Format | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368af0 | 0x31e310 | CMemCard::Format: its SOCOM 1 call place agrees; stub returning 0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b00 | 0x31e370 | CMemCard::CheckCard: sampled; its SOCOM 1 call place agrees; stub returning 0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b10 | 0x31e500 | CMemCard::IsFormatted: its SOCOM 1 call place agrees; stub returning 0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b20 | 0x31e5b0 | CMemCard::IsInserted: its SOCOM 1 call place agrees; stub returning 0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b30 | 0x31e680 | CMemCard::LoadConfig: missed pair; empty stub; at its place in UILoadConfig 0x1f6520 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b40 | 0x31e6f0 | CMemCard::SaveConfig: missed pair; empty stub; at its place in UISaveConfig 0x1f6450 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b50 | 0x31e750 | CMemCard::LoadGame: its SOCOM 1 call place agrees; empty stub | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b60 | 0x31e7a0 | CMemCard::SaveGame: missed pair; empty stub; at its place in _SaveSavedGame 0x1fa890; UISaveConfig also calls it with "This game is a dummy game." for missing slots | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b70 | 0x31e800 | CMemCard::Uninit: missed pair; empty stub; first of the two calls at its place in CGameMenu::LoadFromDesign 0x3eb490 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b80 | 0x31e880 | CMemCard::ReInit: missed pair; empty stub; at its place in IOPRebootHandler 0x4b8e90 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368b90 | 0x31e960 | CMemCard::Init: missed pair; empty stub; second of the two calls in CGameMenu::LoadFromDesign | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x368ba0 | 0x31ea20 | CMemCard::~CMemCard: sampled; its SOCOM 1 call place agrees; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x36c8d0 | new | virtual function of other classes (in two vtables, 0x50b6c0 and 0x50d560): three-way switch storing 1 at +0x2c; not SetCallbackIndex | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x36de00 | 0x31eb20 | CVideo::ApplyBrightness: its call place after zSysFifoEnd agrees; now kicks its packet through zvid_KickPacket | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36de40 | 0x31eb90 | CVideo::Brightness: its call place in CBrightnessTuner::UpdateUIVar agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36df90 | 0x31ec80 | CVideo::Clear: 5 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e0f0 | 0x31ee50 | zVid_Assert: sampled; 4 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e180 | 0x31eed0 | zVid_Swap: 8 call places agree; 11 of 18 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e700 | 0x31f480 | SetDynamicLOD: its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e810 | new | waits for vsync (sceGsSyncV, a second time when a field flag is set); callers playPss and CCinematicState::Init | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e8b0 | 0x31f570 | zVid_Sync0: sampled; 7 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e920 | 0x31f5e0 | zVid_ClearColor: its call place in RenderWorld after SetGSReg agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36e970 | 0x31f730 | zvid_MpegReset: unsure, confirmed; its call place in zVid_Swap; the same first path (packet 0x50b980, 17 quadwords, the 96/0 store, FlushCache), now through zvid_KickPacket, plus a branch for a new mode | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36ebd0 | new | writes display offsets from a rect (640/448 minus, 0x6c00/0x7200) into packet words 0x50ba60/0x50ba80; caller CCinematicState::Init | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36ec70 | new | writes a rect into packet words 0x50ba50/0x50ba70; caller CCinematicState::Init | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36ed60 | new | zvid_MpegReset's first path on its own (packet 0x50b980, 17 quadwords, zvid_KickPacket); callers RebootIOP and OnCloseAndSwitch, right after RestoreImage | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36ee20 | new | builds and kicks a packet at 0x50bb60; callers 0x27fb30 and 0x27fb70 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36eee0 | new | stores a 64-bit value to the uncached packet word 0x50bc30; callers 0x27fb30 and 0x27fb70 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36ef00 | new | stores a zero-extended 32-bit value to packet word 0x50bc50; callers 0x27fb30 and 0x27fb70 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36ef20 | new | computes a GS rect from float constants and calls the store-image code 0x36f8e0; caller 0x27b5a0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f050 | 0x31f8d0 | zVid_Scissor: 10 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f170 | 0x31f9b0 | SetGSReg: its call place agrees; 2 of 2 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f210 | new | kicks the fixed packet 0x50b880 (7 quadwords) through zvid_KickPacket; caller CCoreState::Tick, right after zVid_Swap | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f230 | 0x31fa40 | zVid_Open: its call place agrees; 3 of 6 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f300 | 0x31fb20 | zVid_Init: its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f4a0 | 0x31f840 | zvid_KickPacket: unsure, confirmed; the same body plus a fourth argument that copies the packet to the scratchpad (CSPR::Copy); its call place in zVid_Swap; 7 callers now | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f590 | 0x31fc50 | zvid_SetVideoMode: 2 call places agree; 4 of 4 paired calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f850 | 0x320360 | CVideo::Fade: 4 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36f8e0 | new | a GS-to-memory store like ReadGsMemory (DIntr, 0x350860, SetDefStoreImage, ExecStoreImage, 0x3507f0, EIntr; data 0x5c8104); caller 0x36ef20 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36fa70 | 0x31ff50 | CVideo::ReadGsMemory: its call place in CCinematicState::UnInit agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x36fb40 | 0x3200b0 | CVideo::RestoreImage: its call place in RebootIOP agrees; now cites "zvid_capture.cpp" (SOCOM 1's cites "zvid_draw.cpp") | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x370cc0 | 0x321030 | hookupVisuals(CZAR*, CModel*): caller agrees; 9 of 13 paired calls common | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x370e90 | 0x3211e0 | hookupMesh: sampled; caller agrees; 11 of 13 paired calls common | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x370fe0 | 0x321320 | hookupVisuals(CZAR*, CKey*, CNode*, CModel*): caller agrees; 29 of 41 paired calls common | apache-proto-check-g8 | 2026-12-14 | - |
@@ -4962,6 +5494,31 @@ deviating). 7393 rows.
 | 0x3954d0 | new | codec release (0x4ae928, 0x4a86f0, five frees); caller 0x394b60 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x395530 | new | codec create (0x4afc08, 0x4afc28, mallocs, 0x4ae728, 0x4ae890, 0x4a8650) with malloc/free callbacks 0x395670/0x395660; caller 0x394d90 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x395660 | new | codec free callback (jumps to free); loaded by 0x395530; the tool's pair with CZNetVoice::Permit is wrong | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x3957f0 | 0x34fff0 | CMPEG::End: 4 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x395860 | 0x350110 | CMPEG::IdleTick: 2 call places agree | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x395930 | 0x3501b0 | CMPEG::Tick: 2 call places agree; 3 of 5 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3959b0 | 0x350230 | CMPEG::Run: its call places agree; 7 of 7 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x395ac0 | 0x350320 | CMPEG::Uninit: its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x395bd0 | 0x3503f0 | CMPEG::Init: 2 call places agree; 5 of 10 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x395fe0 | 0x3508c0 | sendToIOP2area: 24 of 24 calls in order | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396350 | 0x350c20 | iopGetArea: sampled; its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396430 | 0x350d00 | audioDecSendToIOP: sampled; its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396610 | 0x350ed0 | audioDecEndPut: sampled; its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396810 | 0x3510c0 | audioDecDelete: sampled; its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396840 | 0x3510e0 | audioDecCreate: weak; now called once, from CMPEG::Init through the new 0x3975e0 (SOCOM 1: from startPss); calls snd_InitMovieSound | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3968e0 | 0x351150 | fillBuff: its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3969d0 | 0x351220 | backgroundCallback: its call place agrees | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396c70 | 0x351480 | audioCallback: its call place agrees; 5 of 5 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396d90 | 0x351560 | videoCallback: its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x396ed0 | 0x351680 | playPss: its call place agrees; 7 of 11 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3970a0 | 0x351920 | stopPss: sampled; 3 call places agree; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x397140 | 0x3519b0 | tickPss: sampled; 2 call places agree; 11 of 12 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x397400 | 0x351c30 | startPss: 2 call places agree; 13 of 16 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3975e0 | new | calls audioDecCreate on the decoder 0x5daec0 with its fields +0x18/+0x1c/+0x24 and clears a gp flag; caller CMPEG::Init; follows uninitPssAudio; guess name initPssAudio | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x397650 | 0x351e90 | setLoadImageTagsYX: the same 572 bytes; its only caller (setLoadImageTags) at its place | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x397960 | 0x3521b0 | strFileClose: sampled; its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x3979c0 | 0x352200 | strFileRewind: sampled; its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x397a30 | 0x352270 | strFileOpen: its call place agrees; 11 of 12 calls common | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x3d7778 | new | speech-library helper (count of words, then memcpy), caller ControlTriggerLR; not newlib log | apache-proto-check-clib | 2026-12-13 | - |
 | 0x3e1fa0 | 0x396dc0 | CTurret::SetTarget: called by AcquireTarget on both sides; the same calls plus one IsTargetValid | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x3e2090 | new | AI query: turret target valid and recently seen; caller 0x304b20 | apache-proto-check-g5 | 2026-12-14 | - |
@@ -5466,6 +6023,7 @@ deviating). 7393 rows.
 | 0x412ba0 | new | Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x40f540, 0x40fb00, 0x40ff80 | g14 | 2026-12-14 | - |
 | 0x412bd0 | new | Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x41b380 | g14 | 2026-12-14 | - |
 | 0x412d60 | new | one-instruction setter of the Korean input code (callers 0x412bd0, 0x412e40, 0x412f90); equal bytes to CInit<int,0>::operator=, whose SOCOM 1 caller CreateSoftKeyboard has no such call in SOCOM 2; the exact pair is dropped | g14 | 2026-12-14 | - |
+| 0x4138e0 | new | equal-byte accessor called only by the new 0x413160, in a run of new accessors (0x4138c0..0x413a70); the tool's exact pair with CPad::IsOpen is wrong | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x415e10 | new | releases an owned object: clears +0x18, deletes +0x14 through its virtual destructor; called only by CSoftKeyboard::InvalidateDisplay (list b); the tool's unsure pair with swap<C2DFontEntry> 0x39fe10 is wrong | apache-proto-check-g13 | 2026-12-14 | - |
 | 0x416760 | 0x3c1ab0 | CSoftKeyboard::TickScaling: missed pair; the same "skb_done" valve tail (CValve::GetByName, MakeCallbacks, SetFaderOpacity); called by TickSkb 0x40f790, as by Tick in SOCOM 1; now in the zui_skb_srv.cpp range | g14 | 2026-12-14 | - |
 | 0x41d288 | 0x3c9b58 | caller IsT10K; sceOpen, sceRead, sceClose of rom0:ROMVER; the error prints are gone | apache-proto-check-sce | 2026-12-13 | - |
@@ -5489,9 +6047,16 @@ deviating). 7393 rows.
 | 0x41f378 | 0x3d65f8 | fnWriteEndFunc: the callback lgAudAWrite passes | apache-proto-check-snd | 2026-12-13 | - |
 | 0x41f3d0 | 0x3d6640 | lgAudAWrite: RPC 9 asynchronous; strings | apache-proto-check-snd | 2026-12-13 | - |
 | 0x41f6a0 | 0x3d6788 | fnCheckDeviceChangeEndFunc: the callback lgAudAEnumHint passes | apache-proto-check-snd | 2026-12-13 | - |
+| 0x41ff00 | new | strcmp search of the module list at this+4, returns the module or 0; only caller 0x420130; guess CSaveManager::FindModule | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x41ffa0 | 0x3fdd70 | CSaveManager::SaveRdr: the call place in CSaveModule::SaveRdr agrees; sprintf, CreateKey, Insert, CloseKey in order | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x420130 | 0x3fe670 | CSaveManager::RegisterModule: missed pair; at its place in the CSaveModule constructor 0x41fe80, the same list insert 0x1b0e10; the name search is split out (0x41ff00) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x420190 | 0x3fe770 | CSaveManager::~CSaveManager: ~CMemCard calls it at both places; delete, erase, delete | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x420270 | 0x403e30 | CNetCnf::GetInterfaceList: same sceInet calls; 1 of 1 SOCOM 1 callers agree; 5 of 5 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4203b0 | 0x403f80 | CNetCnf::PollStatus: 1 of 1 SOCOM 1 callers agree; 1 of 1 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x420500 | 0x404050 | CNetCnf::InitFromCombo: 1 of 1 SOCOM 1 callers agree; 7 of 8 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x420d00 | 0x404780 | _UnPreparePowerOff: its SOCOM 1 call place agrees; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x420d80 | 0x404800 | TRC_PowerOffThread: its SOCOM 1 call place agrees; 1 of 6 paired calls common; only the thread shell remains; the work is split out into 0x420db0 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x420db0 | new | zsys_trc.cpp: the power-off work split out of TRC_PowerOffThread (sceDevctl on "hdd"/"pfs:", HeadsetAudioShutdown, sceCdPowerOff); caller TRC_PowerOffThread 0x420d80 | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x422988 | 0x424130 | equal code; its one call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
 | 0x423ba0 | 0x4253a0 | equal code; its one call goes to the paired reentrant function | apache-proto-check-clib | 2026-12-13 | - |
 | 0x425fd0 | new | _puts_r: strlen and __sfvwrite of the string and "\n" | apache-proto-check-clib | 2026-12-13 | - |
@@ -6550,6 +7115,7 @@ deviating). 7393 rows.
 | 0x4f8700 | 0x353310 | recoInit2: missed pair; gsapi_Init, the inlined recoSetupLanguage and recoSetContextByCol, three EngineSetParam calls, ErrorGetString, ExecServer, in SOCOM 1's order; caller moved from OrdersMenu's constructor to CHUD::Init 0x4bd3d0 | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x4f8940 | 0x353110 | recoGrabMemory: missed pair; loads the language, context and word files from run/reco/ through CFileIO, _malloc and fread as before, citing reco_ver2.cpp where SOCOM 1 cites reco.cpp; now called by main instead of zSysInit | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x4fd2e0 | new | CHealthBar::SetTrans: slot +0x34 (C2D's SetTrans slot) of the CHealthBar vtable 0x5578b0; not C2DOrderItem's, which has no RTTI or vtable in SOCOM 2 | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x4fe590 | new | mem_overload.cpp: pooled strdup (strings up to 24 bytes from the pool allocator 0x4fe940, longer ones through _strdup 0x34e680); it took _strdup's call places (80 agree), as 0x4fe630 took _free's; the tool paired the wrapper | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x4feea0 | 0x142300 | _zmalloc<four>::init_page: called by its constructor 0x4fee50 as before; calloc now cites mem_overload.cpp, not main.cpp (sampled) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x4fef50 | new | constructor of a new 8-byte zmalloc pool (guess _zmalloc<eight>; the four/twelve/sixteen/twenty constructors' body with element size 8); called by the initialiser 0x553180 | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x4fefa0 | new | init_page of the new 8-byte zmalloc pool (calloc citing mem_overload.cpp); caller 0x4fef50 | apache-proto-check-g20 | 2026-12-14 | - |
@@ -6563,7 +7129,9 @@ deviating). 7393 rows.
 | 0x54a2a0 | 0x4818a0 | __sinit_ai_maps.cpp: the same registrations (names constructor and destructor array, CAiMapLocVec constructor and destructor array, ~CAiMaps) | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x54a420 | 0x481a80 | __sinit_anim_main.cpp: clears the same CZAnimMain globals (0x5621xx = 0x4b31xx, 0x5622d4/d8 = 0x4b3354/58), and a few more | apache-proto-check-g16 | 2026-12-14 | - |
 | 0x54a4d0 | 0x481b10 | __sinit_zanim_menu.cpp: the same calls (CSTable constructor, two __register_global_object, the menu stack); the registered destructor is ~CMenuStack 0x1fa610 / 0x1d6f30 | apache-proto-check-g16 | 2026-12-14 | - |
+| 0x54a540 | 0x481bc0 | __sinit_bone_init.cpp: constructs the CZAR at +0xc and registers ~CScriptArchive; SOCOM 2 does it for two archives (0x563270 global, 0x563380 mission), each with three vectors | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x54a620 | 0x481ca0 | __sinit_body.cpp: registers the callback list global (S2 0x5634c0, S1 0x4b4450) with its destructor 0x208180 / 0x1e0c10 (S2 row unowned) | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x54a7d0 | 0x481de0 | __sinit_con_ps2.cpp: registers ~CConsole 0x2184a0 for the console 0x5636b8 built with "default console", as SOCOM 1 does | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x54a9c0 | 0x481fe0 | __sinit_fts_mission.cpp: registers the same destructors; 16 of 17 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54ab80 | 0x482190 | __sinit_fts_player.cpp: the same registrations (CSTable, ~CSpawners) | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54ac80 | new | static initialiser of the C2DMessage_Q file (an array constructed with 0x22f980) | apache-proto-check-g9 | 2026-12-14 | - |
@@ -6576,6 +7144,9 @@ deviating). 7393 rows.
 | 0x54b180 | new | static initialiser of a new file after fts_missioncam: registers 0x23fc00 for the object at 0x58da70 (users 0x1f0840, 0x226160, 0x4321c0, CLoadState::Tick) | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54b1e0 | new | static initialiser of a new file after fts_missioncam (CSTable plus two float sums); corrects the committed pair with fts_objectivecam's (0.732) | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54b250 | new | static initialiser of a new file after fts_missioncam (CSTable only, the last before game_main's); corrects the committed pair with fts_missioncam's (0.909) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54b2b0 | 0x482640 | __sinit_game_state.cpp: registers ~CPool for the pool (its constructor call is now inline) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x54b2f0 | 0x482680 | __sinit_game_engine.cpp: sampled; the same three registrations (CSTable(?, 400), __nInit, __wInit) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x54b380 | 0x482700 | __sinit_graph_tree.cpp: builds the pool's list at 0x58db80 and registers ~CGTreePool for it, as SOCOM 1 does for 0x4ef4a0 | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x54b720 | 0x482a70 | __sinit_node_main.cpp: static-initialiser table slot; registers ~CTickLightList 0x25ce50 for 0x590078 as SOCOM 1 registers 0x22c2d0 for 0x4f1aa8 | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x54b760 | 0x482ab0 | __sinit_node_shadow.cpp: static-initialiser table slot | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x54b7b0 | 0x482b20 | __sinit_node_world.cpp: sampled; static-initialiser table slot; 4 of 4 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
@@ -6602,7 +7173,10 @@ deviating). 7393 rows.
 | 0x54e190 | new | CSTable-only static initialiser of the unit after ai_target (its block 0x5c1ea0..0x5c1ed0 has no code users); the tool paired it with ai_target's initialiser by table position | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x54e2b0 | 0x4853a0 | __sinit_zsnd_csnd.cpp: the CSnd* vector 0x5c6b10 (S1 0x526d50) is registered with its destructor on both sides; the map and the void* bank vector gave way to four int vectors and the bank-record vector | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x54e4c0 | 0x485500 | __sinit_zsnd_csndinstance.cpp: the same registered objects in order; 4 of 5 calls | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x54e6b0 | 0x485630 | __sinit_zsys_sched.cpp: registers ~CSched_Manager 0x34e610 for 0x5c7080 as SOCOM 1 registers 0x30b8e0; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x54e6f0 | 0x4856d0 | __sinit_zsys_init.cpp: registers ~CIOPManager 0x350100 for 0x5c70b0 as SOCOM 1 registers 0x30cd80; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x54e830 | 0x4857b0 | __sinit_ztex_manager.cpp: unsure, confirmed; registers ~CTexManager (0x3642c0 / 0x3140a0) | apache-proto-check-g8 | 2026-12-14 | - |
+| 0x54e8d0 | 0x485870 | __sinit_zvid_init.cpp: sampled; its .bss block 0x5c7d90 lies just before zvid_init's data on both sides (SOCOM 1 0x529708); 6 of 6 calls common | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x54e930 | 0x4858d0 | __sinit_vis_main.cpp: missed pair (outside the module); static-initialiser table slot; registers ~CLightMapVector three times and ~CProjectedMapVector once, as SOCOM 1 does | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x54edd0 | 0x485bb0 | __sinit_vis_decal.cpp: the same four pool objects zeroed; follows __sinit_vis_main.cpp in both | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x54ee60 | 0x485c20 | __sinit_vis_texfx.cpp: 3 of 8 calls common | apache-proto-check-g8 | 2026-12-14 | - |
@@ -7038,7 +7612,43 @@ deviating). 7393 rows.
 | removed | 0x1d95b0 | compressed_pair<allocator<EQUIP_ITEM>, unsigned>::swap: inlined into __vector_imp<EQUIP_ITEM>::insert 0x1fe360 | apache-proto-check-g16 | 2026-12-14 | - |
 | removed | 0x1d9620 | ~__vector_deleter<EQUIP_ITEM>: inlined into OnDoAllSelCharsHaveWeapon 0x1fb970 (delete at its places) | apache-proto-check-g16 | 2026-12-14 | - |
 | removed | 0x1d9740 | __vector_deleter<EQUIP_ITEM>::destroy: inlined into insert 0x1fe360; its other caller ~__vector_deleter<EQUIP_ITEM> is removed | apache-proto-check-g16 | 2026-12-14 | - |
+| removed | 0x1d9ae0 | a SOCOM 1 copy of the CKey element destructor (destroys the key's vector); at both its call places (vector_imp<CKey> insert 0x200e50, reserve 0x2013b0) SOCOM 2 calls ~CKey 0x203780 | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dac10 | vector<zar::CKey*> destructor, a SOCOM 1 copy of the CKey element destructor; at its call places (CreateKey, __vector_deleter<CKey>::clear) SOCOM 2 calls ~CKey 0x203780 | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1daca0 | __vector_deleter<CKey>::data: inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1db080 | shared vector_pod<unsigned>::swap: split into per-type copies in SOCOM 2 (0x1fef70 here; others in other units, see the zNode note) | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1db6e0 | SOCOM 1's per-element CKey destructor inside 0x1dbff0's loop (destroys the key's vector_pod); SOCOM 2 calls ~CKey 0x203780 there, inside 0x201630 | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dbcb0 | compressed_pair_imp<allocator<CKey>>::first: inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dbcc0 | compressed_pair_imp<allocator<CKey>>::swap: inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dbce0 | __list_imp<const void*>::operator=: no SOCOM 2 caller left (the list assignment is gone) | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dbd10 | list<zar::CKey*>::operator=: no SOCOM 2 caller left | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dbd40 | __list_imp<const void*> copy constructor: no SOCOM 2 caller left | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dc4e0 | compressed_pair_imp<allocator<const void*>>::first: inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dc4f0 | alloc_ptr<__list_deleter node>::get: inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dc500 | compressed_pair_imp constructor (list node allocator): inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dc520 | compressed_pair<number, node*> constructor: inlined | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dc540 | allocator<__list_deleter node>::allocate: inlined | apache-proto-check-g27 | 2026-12-15 | - |
 | removed | 0x1dc5a0 | compressed_pair_imp first (pointer-list allocator): inlined; the list init 0x37e350 calls end() 0x1b1210 at its place | apache-proto-check-g11 | 2026-12-14 | - |
+| removed | 0x1dcdd0 | zar::CZAR::Insert(const char*, const void*, int): no SOCOM 2 caller and no body left | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dd000 | zar::CZAR::Fetch(const char*, callback, void*): no SOCOM 2 caller and no body left | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dd270 | zar::CZAR::FetchString: no SOCOM 2 caller and no body left | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x1dea00 | CScriptArchive::Fetch: its caller CZSIScript::Load is removed; no "null_anim" string is left; the tool's pair with 0x205520 is wrong | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x1dea50 | CScriptArchive::Fetch(name, script, bool): its caller CZSIScript::Load is removed | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x1ded90 | zBoneLoadAll: inlined into zBoneOpen | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x1dede0 | zBoneClose: inlined into zBoneOpen | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x1dee90 | zBoneInit: inlined into zBoneOpen; the tool's pair with 0x206080 is wrong | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x1df880 | CZSIScript::SetTimeScale: its vtable slot +0x14 is gone (SOCOM 2's +0x14 is 0) | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1df9f0 | CZSIScript::SetFrameRate: its caller CScriptArchive::Fetch is removed | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1dfa50 | CZSIScript::SetLoopTime: its callers CopyValues and Update are removed | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1dfd00 | ~__vector_imp<CZSIObject*>: ~CZSIScript now only deletes | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e0080 | vector_pod<unsigned>::data() const: CZSIScript::Read's lookup now goes through zBone's 0x205410 | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e0290 | vector_pod<unsigned>::end() const: CreateAndReadIt's lookup now goes through zBone's 0x205410 | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e02b0 | vector_pod<unsigned>::begin() const: CreateAndReadIt's lookup now goes through zBone's 0x205410 | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e02c0 | CZSIScript::ReadIt: its caller CScriptArchive::Fetch is removed | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e02f0 | CZSIScript::Load: BodyAddAnim has nothing at its place | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e0360 | CZSIScript::Load(const char*, bool): BodyAddAnim has nothing at its place | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e03d0 | CZSIScript::Share: its callers, the Fetch functions, are removed or now call zrdr_read | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e0480 | CZSIScript::CZSIScript(const char*): its caller CScriptArchive::Fetch is removed | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x1e07f0 | CZSIScriptCommon::List::~List: the global commons vector 0x4b4430 is gone | apache-proto-check-g28 | 2026-12-15 | - |
 | removed | 0x1e0900 | CZBodyAnim::NullNode: its vtable slot is gone (S2 CZBodyAnim vtable 0x5539c0 has three slots) | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x1e1910 | vector_pod<Ui>::size: inlined everywhere; no S2 copy of its bytes has its callers | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x1e2be0 | CZBodyAnim::SetTimeScale: its vtable slot is gone; the scaling now lives on ACTIVE_ANIM (0x20a040) | apache-proto-check-g4 | 2026-12-14 | - |
@@ -7059,6 +7669,7 @@ deviating). 7393 rows.
 | removed | 0x1e9be0 | zdb::CCamera::GetFogVisibility: its only caller CSealCtrl::ComputeVisibility is gone too; no S2 body like it | apache-proto-check-g2 | 2026-12-14 | - |
 | removed | 0x1ecc70 | operator[] of vector_imp<CCameraParams>: accessor inlined in FTSTick | apache-proto-check-g2 | 2026-12-14 | - |
 | removed | 0x1ecfe0 | data of vector_deleter<CCameraParams>: accessor inlined in AttachTo | apache-proto-check-g2 | 2026-12-14 | - |
+| removed | 0x1eeb60 | basic_string::assign(const basic_string&, size_type, size_type): the old library member; its places hold the new assign 0x277140 or the replace core 0x18ca30, and the CConsole constructor no longer calls it | apache-proto-check-g28 | 2026-12-15 | - |
 | removed | 0x1f0550 | CSaferStr::CSaferStr: inlined (no S2 call at its place in the CEntity constructor) | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x1f0580 | vector_deleter<CTarget> constructor: inlined | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x1f1d70 | CRobin::setup: inlined into UpdateTargetList | apache-proto-check-g8 | 2026-12-14 | - |
@@ -7135,7 +7746,50 @@ deviating). 7393 rows.
 | removed | 0x20de70 | CPad::GetButtonState: inlined into GetPitchStickPosDilated and GetFwdBackStickPos | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20de90 | CCtrlrConfigs::GetButtonSlot: inlined into GetPitchStickPosDilated and GetFwdBackStickPos | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20e580 | ~__vector_imp<int>: inlined into ~vector<int> 0x23dd90 and 0x23dcc0 | apache-proto-check-g9 | 2026-12-14 | - |
+| removed | 0x20f1b0 | ~cdeque<const void*const*>: inlined into the new deque destructor 0x2425f0 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x20f310 | cdeque<const void*>::tear_down: inlined into the cdeque and deque destructors (0x2424d0, 0x2425f0) | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x20f340 | cdeque<const void*>::operator[]: no copy in SOCOM 2; none of its 15 call places calls a function there | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x20f370 | deque<const void*>::tear_down: inlined into the new deque destructor 0x2425f0 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x20f4e0 | cdeque iterator copy constructor: callers are tear_down, grow_buf_back, make_iterator and destroy of three deques, all inlined or gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x20f500 | cdeque iterator constructor: same callers as 0x20f4e0, all inlined or gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x20fe20 | ~CGameStateChangeCmd: only caller insert 0x210320; 0x243420 calls no destructor | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x210810 | compressed_pair<allocator<CGameStateChangeCmd>,unsigned>::first: only caller insert; inline in 0x243420 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x210820 | compressed_pair<allocator<CGameStateChangeCmd>,unsigned>::swap: only caller insert; inline in 0x243420 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x210bd0 | deque<const void*>::grow_buf_back: inlined into the deque push_back 0x242fb0, which calls reserve, resize, new and the cdeque push_back itself | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x210e40 | cdeque do_assign: only caller grow_buf_back is gone; the newer deque has no do_assign | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x211050 | cdeque iterator ==: callers are the three do_assign instances, all gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x211070 | cdeque iterator ++: callers are the do_assign instances, all gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2110b0 | cdeque iterator *: callers are the do_assign instances, all gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2110c0 | cdeque iterator -: callers are the do_assign instances, all gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x211e30 | cdeque iterator +=: callers insert and two deque destroy functions; 0x241670 makes no such call | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x213200 | CGNode::SetName: CAiMap::CreateGraph has nothing at its place (between CreateNode and GetNodeByNodeEx); ~CGNode frees no name any more | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x2138d0 | list<CGTree*>::~list: BuildRoute no longer calls it, and its other caller _release_tree is inlined into CGTree::Destroy | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x213b80 | __list_imp<const void*>::remove: inlined; PopulateTree calls remove_if 0x1b0bd0 itself | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214170 | queue iterator constructor from a node: inlined; begin() 0x245470 and end() 0x245420 build their iterators themselves | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214210 | CGQueueAtom copy constructor: BuildTree no longer copies the cheapest atom; it passes a reference to remove 0x2453c0 | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214230 | __list_deleter<CGQueueAtom>::tail: inlined; end() 0x245420, find and the remove_if core compute list + 4 themselves | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214240 | compressed_pair_imp second() of the queue: inlined into find 0x245370, the remove_if core 0x245ae0 and BuildTree | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214250 | ~__list_deleter<CGQueueAtom>: inlined; BuildTree calls erase 0x245be0 at its place | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214400 | CGTree::RemoveChild: inlined; PopulateTree calls remove_if 0x1b0bd0 itself and BuildTree no longer calls it | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214450 | CGTree::~CGTree: its place in CGTree::Destroy now calls 0x1b13c0, a list<const void*> deleting destructor that 18 destructors share | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214680 | transform<list<CGTree*>::iterator, ..., CGTree* (*)(CGTree*)>: inlined; CGTree::Destroy walks the children itself | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214730 | _release_tree: inlined into CGTree::Destroy, which now calls itself (0x245938) | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214b20 | compressed_pair_imp first() of the queue node: inlined into insert 0x245ca0 | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214b30 | compressed_pair_imp second() of the queue node allocator: inlined into insert 0x245ca0 | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x214b40 | compressed_pair_imp constructor of the queue node: inlined into insert 0x245ca0 | apache-proto-check-g28 | 2026-12-15 | - |
 | removed | 0x214c10 | CGrid::NodeGetAltitude: merged into NodeGetIntersect 0x245e30 (GetAltitude calls it at the same three places) | apache-proto-check-g1 | 2026-12-14 | - |
+| removed | 0x21d7d0 | CPad::GetSingleClick: no body with its -1.0 compare is left; CSealCtrl::PreTick no longer calls it | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x221020 | PNT4D::operator=: no copy left; SetCDIBBox and its other callers copy inline | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x222810 | __tree::end: only caller ReadMaterials, which has no call there | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x222d80 | __tree::tail: none of its 6 call places calls a function there | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x222e10 | __tree iterator constructor: neither of its 2 call places calls a function there | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2230b0 | basic_string CharArray destructor: the newer string has no reference-counted CharArray | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2231d0 | basic_string::begin (old string): find and find_or_insert compare through 0x252430 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2231e0 | basic_string::size (old string): find and find_or_insert compare through 0x252430 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2234b0 | basic_string CharArray::addRef: the newer string is not reference-counted; insert_node_at copies the key through 0x180ed0 and 0x18ca30 | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2235b0 | allocator<CharArray> constructor: old string; inline | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x2240e0 | CQuat::Ln: its only caller _store_frame_data 0x1c87b0 is removed | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x224840 | CQuat::Div: its only caller _store_frame_data 0x1c87b0 is removed | apache-proto-check-g29 | 2026-12-15 | - |
 | removed | 0x227980 | find<CModel**,CModel*>, CModel::Create's copy: inlined into Create's remove loop 0x2571e0 | apache-proto-check-g6 | 2026-12-14 | - |
 | removed | 0x22b220 | compressed_pair_imp<allocator<const void*>,...>::first: inlined; SetParentHasVisuals, its only caller, has no call at that place | apache-proto-check-g6 | 2026-12-14 | - |
 | removed | 0x22d3e0 | find<CModel**,CModel*>, ~CModel's copy: inlined into ~CModel's remove loop 0x25e050 | apache-proto-check-g6 | 2026-12-14 | - |
@@ -7187,6 +7841,7 @@ deviating). 7393 rows.
 | removed | 0x249b50 | clear of vector_imp<CTexHandle>: done by 0x27ffe0's stores | apache-proto-check-g3 | 2026-12-14 | - |
 | removed | 0x249db0 | FIFO_Insert: inlined into RenderWorld (its zSysSprGetPacket/zSysFifoKick pairs) | apache-proto-check-g3 | 2026-12-14 | - |
 | removed | 0x249f10 | second() of compressed_pair<allocator<_word128>>: inlined | apache-proto-check-g3 | 2026-12-14 | - |
+| removed | 0x24a490 | deque<unsigned>::push_back: merged into 0x242fb0 (callers CPipe, CVisual::Init call it there); see wave8-merge.md | coordinator | 2026-12-15 | - |
 | removed | 0x24a7e0 | tag_DelayedNode::operator=: inlined into erase and insert (their sceVu0CopyMatrix calls) | apache-proto-check-g3 | 2026-12-14 | - |
 | removed | 0x24acf0 | first() of compressed_pair<allocator<tag_DelayedNode>>: inlined into insert | apache-proto-check-g3 | 2026-12-14 | - |
 | removed | 0x24ad00 | swap of compressed_pair<allocator<tag_DelayedNode>>: inlined | apache-proto-check-g3 | 2026-12-14 | - |
@@ -7374,6 +8029,7 @@ deviating). 7393 rows.
 | removed | 0x2dfdd0 | compressed_pair<allocator<basic_string>, unsigned>::swap: inlined into insert 0x31aa10 | apache-proto-check-g16 | 2026-12-14 | - |
 | removed | 0x2e00d0 | vector<AnimType>::vector(): __sinit_anim.cpp now builds its six arrays with 0x2dec00, the 20-byte __vector_deleter<AnimType> constructor (exact pair with SOCOM 1 0x29f830) | apache-proto-check-g16 | 2026-12-14 | - |
 | removed | 0x2e0110 | allocator<AnimType>::allocator: its only caller vector<AnimType>::vector() is removed | apache-proto-check-g16 | 2026-12-14 | - |
+| removed | 0x2e0760 | CRemoteCtrl::GetRemoteAiFollowMaster: no SOCOM 2 body like it; AllowCommandHOLDPOS and AllowCommandFOLLOW call the new 0x2b2140 and 0x2cd630 at its place | apache-proto-check-g29 | 2026-12-15 | - |
 | removed | 0x2e0c10 | CSealUnit::IsTargetSeenByOther: SensorTick calls 0x33d150 at its place, but that is other code (vector maths, no list walk); OnSetTargetVisible calls nothing there | apache-proto-check-g26 | 2026-12-15 | - |
 | removed | 0x2e0d50 | list front: inlined; GetLeader calls the new accessors 0x31dcd0/0x31deb0/0x31dec0 at its place | apache-proto-check-g26 | 2026-12-15 | - |
 | removed | 0x2e1170 | vector<CAiPath::point>::data: inlined | apache-proto-check-g26 | 2026-12-15 | - |
@@ -7443,6 +8099,17 @@ deviating). 7393 rows.
 | removed | 0x306d10 | CSndInstance::InitInstance: inlined into AcquireSoundInstance | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x3094c0 | compressed_pair constructor: inlined into the CSndSequence constructor | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x309980 | compressed_pair swap: inlined into insert | apache-proto-check-g4 | 2026-12-14 | - |
+| removed | 0x30ad40 | CSched_Task::~CSched_Task: inlined; at its two SOCOM 1 call places (ClearFreeList 0x34dd50, Clear 0x34e010) SOCOM 2 calls delete or the free wrapper 0x4fe630 directly | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30bc40 | _new_vec: operator new[] (0x1818f0) now calls the library operator new | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30bcb0 | _delete_vec: operator delete[] (0x181560) now calls the library operator delete | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30bcf0 | _new: the library operator new 0x181a00 calls malloc and __throw at its place | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30bd60 | _delete: its callers now call operator delete 0x181580 or the free wrapper 0x4fe630 | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30c260 | zSysUnloadIRX: its only caller CMemCard::Uninit is a stub in SOCOM 2 | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30c940 | vector_imp<CRegistrant>::begin: inlined in RebootIOP | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30c950 | vector_imp<CRegistrant>::end: inlined in RebootIOP | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30ccf0 | compressed_pair_imp<allocator<CRegistrant>>::swap: inlined in reserve and insert | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30cdf0 | __vector_deleter<CRegistrant> constructor: inlined in __sinit_zsys_init.cpp | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x30d450 | zSysAddDMA: C2DLine::MakePacket calls sceVu0CopyVector at its place | apache-proto-check-g27 | 2026-12-15 | - |
 | removed | 0x311580 | vector_deleter<1>::swap: inlined into 0x3556e0 and 0x356220 | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x3115e0 | vector_deleter<1> constructor: inlined | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x312320 | vector_imp<CGSTexBuffer*>::size: inlined | apache-proto-check-g8 | 2026-12-14 | - |
@@ -7470,7 +8137,14 @@ deviating). 7393 rows.
 | removed | 0x318a30 | first() of compressed_pair<allocator<C2DPoly>>: inlined into reserve | apache-proto-check-g3 | 2026-12-14 | - |
 | removed | 0x318a40 | swap of compressed_pair<allocator<C2DPoly>>: inlined into reserve | apache-proto-check-g3 | 2026-12-14 | - |
 | removed | 0x319270 | C2DString::Update: an empty body. S1 calls it on the button's string member (+32); S2's button functions make no call on that member | apache-proto-check-g3 | 2026-12-14 | - |
+| removed | 0x31b220 | CBufferIO copy constructor: its only caller (list_deleter<CBufferIO>::insert) is gone | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x31bcb0 | CFileCD::XferSectorsToCaller: inlined in CFileCD::Read | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x31cb10 | CFileIO copy constructor: its only caller (the CBufferIO copy constructor) is gone | apache-proto-check-g27 | 2026-12-15 | - |
 | removed | 0x31cc90 | CBeachBall::Uninit: its only caller ~CWorld (SOCOM 2 0x264ff0) has no call or flag clear at its place; it was beachball.cpp's only function | apache-proto-check-g20 | 2026-12-14 | - |
+| removed | 0x31d100 | CSTable::ReleaseBuffer: inlined in CRdrFile::Pack (free at its place) | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x31e140 | Ascii2Sjis: its only caller CreateIconFiles is a stub | apache-proto-check-g27 | 2026-12-15 | - |
+| removed | 0x31ed90 | zVid_ZTestOn: CCoreState::Tick no longer calls it | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x31edf0 | zVid_ZTestOff: CCoreState::Tick no longer calls it | apache-proto-check-g28 | 2026-12-15 | - |
 | removed | 0x322720 | cdeque<unsigned*>::operator[] thunk: S2's VuUpdate tail reads the back of the global stack through the new 0x373070 | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x3244e0 | CVisBase::CVisBase: inlined into CopyBuffer 0x380e00 (new, malloc, malloc) | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x324900 | CVisual::ResolveTextureName(word128*, unsigned): inlined into SetBuffer 0x380ff0 (GetTexHandle and Add twice) | apache-proto-check-g8 | 2026-12-14 | - |
@@ -7606,6 +8280,8 @@ deviating). 7393 rows.
 | removed | 0x34fa60 | CZNetVoice::UnInit: the PTT voice library and CZNetVoice are gone; SOCOM 2 voice uses DME messages and lgAud (0x393350..0x395530) | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x34fb50 | CZNetVoice::Init: the PTT voice library and CZNetVoice are gone; SOCOM 2 voice uses DME messages and lgAud (0x393350..0x395530) | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x34fe20 | CZNetVoice::CZNetVoice: the PTT voice library and CZNetVoice are gone; SOCOM 2 voice uses DME messages and lgAud (0x393350..0x395530) | apache-proto-check-g10 | 2026-12-14 | - |
+| removed | 0x34fe80 | CMPEG::SetMaxHeight: its only caller CCinematicState::Init has no call and no store at its place | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x3520d0 | setFillImageTags: startPss no longer calls it | apache-proto-check-g28 | 2026-12-15 | - |
 | removed | 0x3523f0 | recoGetWordID: both callers (orders menu) removed; reco_ver2.cpp has no word lookup | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x3527d0 | recoGetNumHeads: its caller CZActionBitmap::HudTick is removed | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x3527e0 | recoStopRecognizing: its 4 callers (orders menu) removed; SOCOM 2 calls gsapi_EngineStop only in recoUnInit | apache-proto-check-g20 | 2026-12-14 | - |
@@ -7773,6 +8449,11 @@ deviating). 7393 rows.
 | removed | 0x3fce10 | CSealStats::GetRescues: a SOCOM 1 leaderboard column (0x44c418); SOCOM 2's leaderboard has three columns with new getters | apache-proto-check-g19 | 2026-12-14 | - |
 | removed | 0x3fce20 | CSealStats::GetTimesWasHit: a SOCOM 1 leaderboard column (0x44c408); SOCOM 2's leaderboard has three columns with new getters | apache-proto-check-g19 | 2026-12-14 | - |
 | removed | 0x3fce60 | CSealStats::GetHeadShots: a SOCOM 1 leaderboard column (0x44c3e8); SOCOM 2's leaderboard has three columns with new getters | apache-proto-check-g19 | 2026-12-14 | - |
+| removed | 0x3fdf30 | CSaveManager::Load: SOCOM 2's CMemCard load and save entry points are 8-byte stubs (0x368b50 and others); no "CSaveModuleList" string is left | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x3fe250 | RemoveExtension: its only caller Load is gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x3fe2f0 | CSaveManager::Save: the same stubs; no "CSaveModuleList" string is left | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x3fe870 | list sort: its callers Save and itself are gone | apache-proto-check-g29 | 2026-12-15 | - |
+| removed | 0x3fea10 | list merge: its only caller sort is gone | apache-proto-check-g29 | 2026-12-15 | - |
 | removed | 0x3fec40 | IsSelected of CInGameWeaponSel: reached only from HudTick__16CInGameWeaponSel; SOCOM 2's CHUD::Tick calls no tick on that member (+9856): its place holds the new SlotList member (+14320, 0x4fcb90) | apache-proto-check-g17 | 2026-12-14 | - |
 | removed | 0x3fecf0 | CanSelectWeapon of CInGameWeaponSel: reached only from HudTick__16CInGameWeaponSel; SOCOM 2's CHUD::Tick calls no tick on that member (+9856): its place holds the new SlotList member (+14320, 0x4fcb90) | apache-proto-check-g17 | 2026-12-14 | - |
 | removed | 0x3ff1c0 | GetPrevItem of CInGameWeaponSel: reached only from HudTick__16CInGameWeaponSel; SOCOM 2's CHUD::Tick calls no tick on that member (+9856): its place holds the new SlotList member (+14320, 0x4fcb90) | apache-proto-check-g17 | 2026-12-14 | - |
@@ -7803,17 +8484,18 @@ deviating). 7393 rows.
 | removed | 0x431e08 | ezNetCnf: string ezNetCnfSetDefault returned %d absent from SOCOM 2; its caller UINetSaveCombo is unpaired | apache-proto-check-sce | 2026-12-13 | - |
 | removed | 0x481600 | __sinit_orders.cpp: orders.cpp is gone; the new menu's global is built by another initialiser (0x552ad0) | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x481950 | __sinit_ai_vismap.cpp: gone with the visibility maps | apache-proto-check-g11 | 2026-12-14 | - |
+| removed | 0x481c20 | __sinit_si_object.cpp: its CSTable global 0x4b4400 is gone; no SOCOM 2 initialiser takes its place | apache-proto-check-g28 | 2026-12-15 | - |
+| removed | 0x481c60 | __sinit_si_script.cpp: it built the commons vector 0x4b4430, which is gone | apache-proto-check-g28 | 2026-12-15 | - |
 | removed | 0x485cd0 | zwep_explosive initialiser: registers only a CSTable; the zWeapon CSTables are gone in SOCOM 2 | apache-proto-check-g7 | 2026-12-14 | - |
 | removed | 0x4863a0 | __sinit_zNetVoice.cpp: the PTT voice library and CZNetVoice are gone; SOCOM 2 voice uses DME messages and lgAud (0x393350..0x395530) | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x488070 | __sinit_zsav_manager.cpp: no CSTable-only initialiser stands near zsav_manager.cpp's new place (0x41ffa0-0x420270); the tool's pair with 0x551d30 was by table position | apache-proto-coordinator | 2026-12-15 | - |
 
 ## Unsure pairs
 
-175 pairs: ambiguous 57, low-similarity 118.
+142 pairs: ambiguous 51, low-similarity 91.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
-| 0x24dfe0 | 0x21d820 | `Tick__4CPadFf` | 0.281 | call-deviating | low-similarity,moved |
 | 0x3a33e0 | 0x35bcf0 | `CreateSecondPassContext` | 0.175 | call-deviating | low-similarity,moved |
 | 0x45af70 | 0x41a020 | `NetConnect_ClientServerTCP` | 0.209 | call-deviating | low-similarity,moved |
 | 0x482cf8 | 0x40fc18 | `rt_msg_client_iconnect` | 0.188 | call | low-similarity,moved |
@@ -7831,30 +8513,31 @@ deviating). 7393 rows.
 | 0x473180 | 0x40e7ac | `KM_Encrypt` | 0.181 | call-deviating | low-similarity,moved |
 | 0x45f1c8 | 0x41ca98 | `SendClientNetObjectUpdates` | 0.220 | call-deviating | low-similarity,moved |
 | 0x463290 | 0x41ebb0 | `RegisterDMEmessages` | 0.250 | call-deviating | low-similarity,moved |
-| 0x201f00 | 0x1dce90 | `FetchAll__Q23zar4CZARFPFRQ23zar4CZARPCcPviPv_iPv` | 0.455 | position | low-similarity |
 | 0x45cf60 | 0x41b1d8 | `NetRequestCreateRemoteNamedObject` | 0.189 | callee-order | low-similarity,moved |
 | 0x397c08 | 0x353650 | `asrspi_cbResult` | 0.468 | position | low-similarity |
 | 0x483680 | 0x4102e8 | `rt_msg_client_iget_buffer_status` | 0.139 | call | low-similarity,moved |
 | 0x472130 | 0x40d944 | `KM_SetLocalKeyPair` | 0.330 | call-deviating | low-similarity,moved |
-| 0x36e970 | 0x31f730 | `zvid_MpegReset__Fv` | 0.232 | call-deviating | low-similarity,moved |
 | 0x3db860 | 0x390798 | `_langGetpTransWord` | 0.361 | position | low-similarity |
 | 0x3b0f18 | 0x366b68 | `casrSetActiveWords` | 0.258 | call-deviating | low-similarity,moved |
-| 0x252490 | 0x223350 | `insert_node_at__Q23std481__tree<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>,Q33std260map<Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i,Q23std73less<Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>>,Q23std95allocator<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>>>13value_compare,Q23std95allocator<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>>>FPQ33std481__tree<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>,Q33std260map<Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i,Q23std73less<Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>>,Q23std95allocator<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>>>13value_compare,Q23std95allocator<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>>>4nodebbRCQ23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>` | 0.428 | position | caller-mismatch,low-similarity |
 | 0x486c58 | 0x412358 | `rt_msg_client_send_circ_buf` | 0.486 | call-deviating | low-similarity,moved |
-| 0x2065c0 | 0x1df320 | `GetPosRaw__10CZSIObjectFiifP6CPnt3D` | 0.200 | call-deviating | low-similarity |
 | 0x3db398 | 0x390298 | `_langGetpCodeBook` | 0.370 | position | low-similarity |
 | 0x3a7da0 | 0x361050 | `_FreeTree` | 0.323 | call-deviating | low-similarity,moved |
-| 0x207560 | 0x1e0090 | `CreateAndReadIt__10CZSIScriptFRQ23zar4CZARPCcPviPv` | 0.404 | position | low-similarity |
 | 0x4593b0 | 0x4186d0 | `NetSendTargetClientBitmask` | 0.412 | call-deviating | low-similarity,moved |
 | 0x484730 | 0x410db8 | `rt_msg_client_free_connection_index` | 0.303 | call-deviating | low-similarity,moved |
 | 0x479a08 | 0x408318 | `rt_time_platform_get_time_string` | 0.275 | call | low-similarity,moved |
-| 0x2055b0 | 0x1dec50 | `__dt__14CScriptArchiveFv` | 0.375 | call-deviating | low-similarity,moved |
-| 0x240f40 | 0x210840 | `reserve__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FUi` | 0.369 | call-deviating | low-similarity,moved |
 | 0x45dad8 | 0x41ba40 | `NetGetFilteredObjectTargetClients` | 0.331 | call-deviating | low-similarity,moved |
 | 0x45eb88 | 0x41c580 | `NetGetDataStreamPacket` | 0.335 | call-deviating | low-similarity,moved |
 | 0x462a10 | 0x41eaa8 | `DataStreamEndPacketHandler` | 0.368 | call-deviating | low-similarity,moved |
+| 0x45ca60 | 0x41aef8 | `SendTimebaseCorrection` | 0.349 | call-deviating | low-similarity,moved |
+| 0x4615b0 | 0x41d7b8 | `ClientUpdatePacketHandler` | 0.446 | call-deviating | low-similarity,moved |
+| 0x483e28 | 0x4108f0 | `rt_msg_client_update_connection` | 0.200 | call-deviating | low-similarity,moved |
+| 0x398dd8 | 0x354688 | `gsapi_ContextActivate` | 0.352 | position | ambiguous |
+| 0x39aaf8 | 0x3556d0 | `gsapi_GetResultString` | 0.373 | call-deviating | low-similarity,moved |
+| 0x457100 | 0x416a00 | `NetSendMyClientUpdate` | 0.266 | call-deviating | low-similarity,moved |
+| 0x45d8c8 | 0x41b8a8 | `NetRequestObjectPrivateOwnership` | 0.316 | callee-order | low-similarity,moved |
+| 0x3d3a38 | 0x388d50 | `ProcessGenderFilter` | 0.340 | call-deviating | low-similarity,moved |
 
-(135 more in function-map.tsv.)
+(102 more in function-map.tsv.)
 
 ## Largest new functions
 
@@ -7882,9 +8565,9 @@ deviating). 7393 rows.
 | 0x44bf20 | 2260 | src/gamez/zNetwork/zNetMedius.cpp | - |
 | 0x212ac0 | 2180 | src/gamez/zCamera/camera.cpp | gamez/zCamera |
 | 0x48c870 | 2148 | - | - |
-| 0x241670 | 2144 | - | gamez/zGame |
 | 0x44eca0 | 2056 | src/gamez/zNetwork/zNetMedius.cpp | - |
 | 0x495ba0 | 2020 | - | - |
+| 0x1a4ed8 | 2016 | - | provider:newlib |
 
 ## Largest removed functions
 
@@ -7908,13 +8591,13 @@ deviating). 7393 rows.
 | 0x1a1230 | 2888 | `CheckBoxEdges__9CAiVisMapFRC9CAiMapLociR9CAiMapLocQ29CAiVisMap8VIS_TYPEbb` | src/gamez/zAI/ai_vismap.cpp |
 | 0x1abc30 | 2860 | `zAnimLoadDebug__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
 | 0x3c3ab0 | 2812 | `HandleUsbKbd__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFP9CGameMenu` | src/gamez/zUI/zui_skb.cpp |
-| 0x211450 | 2524 | `insert__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FQ310Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>8iteratorUiRCPCv` | src/gamez/zGame/game_state.cpp |
 | 0x2a1f00 | 2328 | `DamageHead__10CZSealBodyFP12CZProjectile` | src/gamez/zSeal/seal_env.cpp |
 | 0x1b4580 | 2016 | `zAnimLoadLight__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
 | 0x3ffb30 | 1996 | `SetItemPos__16CInGameWeaponSelFi` | src/Apps/FTS/hud/hud_ingame_weaponsel.cpp |
 | 0x175d80 | 1912 | `HandleRecoCmd__10OrdersMenuFiiiiPc` | src/Apps/FTS/game/orders.cpp |
 | 0x1aca30 | 1896 | `zAnimLoadObjectMotionSIScript__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
 | 0x178510 | 1736 | `SetupCommandDisplay__10OrdersMenuFv` | src/Apps/FTS/game/orders.cpp |
+| 0x3c58f0 | 1724 | `DoIt__Q221@unnamed@zui_skb_cpp@7CSkbKeyCFPQ221@unnamed@zui_skb_cpp@13CSoftKeyboardRC4CPadP9CGameMenu` | src/gamez/zUI/zui_skb.cpp |
 
 ## Regenerate
 
