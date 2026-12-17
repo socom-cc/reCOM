@@ -211,7 +211,8 @@ proven; to be checked when the lobby record is read (the zNetwork rows).
 ("GameState" / `CZGameState`, "BombState" / `CZBombState`, "PersonaState" / `CZPersonaState` with
 `TypePersonaState` and `m_NetStructIndexPersonaObject`). The class stays in `fts_net_persona.cpp`
 (row 3's owner decision); record type `TypeBlatherState` (460 bytes: five standing-order texts and
-five taunts); statics `CZBlatherState::m_NetStructIndexBlatherObject` 0x5593f8 and
+five taunts; the `Type...State` record names are this project's own, written during the
+functional port, not debug types: the prototype has no type for these structures); statics `CZBlatherState::m_NetStructIndexBlatherObject` 0x5593f8 and
 `m_BlatherFieldID` 0x5593fc. A stripped image cannot tell these from statics of `CZPersonaState`.
 
 ```tsv
