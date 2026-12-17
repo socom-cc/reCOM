@@ -1575,7 +1575,7 @@ release	prototype	basis	checker	date	owner	flags
 0x23a110	new	CZNetGame::IsTerrTeam(unsigned int) (name proposed by the coordinator, accepted by the user 2026-12-17): true when the given mask equals the terrorist mask; caller 0x220130 (picks a string by side)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x23a140	0x1f6070	CZNetGame::NetworkTeam: its four SOCOM 1 callers (GameSignalPacketHandler, NetSendE3Index, E3IndexPacketHandler, CreateLocalPersona) call it; MakeCallbacks as before	apache-proto-check-g9	2026-12-14		
 0x23a300	0x1f5960	CZNetGame::SetE3Index: missed pair; `sw a0,-0x6600(gp)`; NetSendE3Index calls it at its place, E3IndexPacketHandler and GameSignalPacketHandler too (3 of 4 SOCOM 1 callers); the tool's pairs (0x23a300 with compressed_pair::second, SetE3Index with 0x4398d0, a lobby byte getter) are wrong	apache-proto-check-g9	2026-12-14		
-0x23a310	new	caller 0x4e53c0	apache-proto-check-g9	2026-12-14		
+0x23a310	new	CZPersonaState::GetRating(CZSealBody*) (name proposed by the coordinator, accepted by the user for now 2026-12-17; the meaning of the field is a guess): the word +0x04 (Rating) of the body's persona (client index body +0xfcc), 0 without one; caller the MP exit helper 0x4e53c0, which puts it on the player's results row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x23a360	0x20ae80	CZPersonaState::IsVotedOut: 1 of 2 SOCOM 1 call places agree; 1 of 5 paired calls common	apache-proto-check-g9	2026-12-14		
 0x23a710	0x20b2c0	CZPersonaState::SetVotedAgainst: VoterPacketHandler calls it at its place	apache-proto-check-g9	2026-12-14		
 0x23a770	new	persona table accessor; callers 0x4eda50, 0x4edc70, 0x4edcf0	apache-proto-check-g9	2026-12-14		

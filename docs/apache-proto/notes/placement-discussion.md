@@ -193,3 +193,14 @@ The class follows `OnSealTeam` and `NetworkTeam`, which stand beside them.
 0x23a0f0	new	CZNetGame::GetSealTeam() (name proposed by the coordinator, accepted by the user 2026-12-17): the SEAL mask after the swap byte 0x55933c (0x40000001, exchanged 0x80000100); GameSignalPacketHandler passes it to NetworkTeam for side 1	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x23a110	new	CZNetGame::IsTerrTeam(unsigned int) (name proposed by the coordinator, accepted by the user 2026-12-17): true when the given mask equals the terrorist mask; caller 0x220130 (picks a string by side)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 ```
+
+### Row 3: the persona's rating (names proposed by the coordinator as a guess at the meaning, accepted by the user "for now" 2026-12-17)
+
+Persona +0x04 `Rating`: word +4 of the lobby's record of the local player (0x5e8900, copied by
+0x4485b0), stored by `UpdateLocalPersona` and sent; the MP exit helper 0x4e53c0 puts it on each
+player's row of the results. The user: SOCOM 2 has a ranking/rating system. The meaning is not
+proven; to be checked when the lobby record is read (the zNetwork rows).
+
+```tsv
+0x23a310	new	CZPersonaState::GetRating(CZSealBody*) (name proposed by the coordinator, accepted by the user for now 2026-12-17; the meaning of the field is a guess): the word +0x04 (Rating) of the body's persona (client index body +0xfcc), 0 without one; caller the MP exit helper 0x4e53c0, which puts it on the player's results row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+```
