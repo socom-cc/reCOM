@@ -373,3 +373,6 @@ Names (the user's naming, the prototype's scheme for the rest; in the settled ro
 0x23e530 `ClearPendingTurrets()`; static 0x559420 `m_NetStructIndexTurretObject`. The record keeps
 the registered structure's word, `TypePlatformState` (the coordinator's choice, to keep the
 image's one fact visible; open to the user).
+
+The record type is `TypeTurretState` (the user's decision 2026-12-17; replaces `TypePlatformState`
+in the paragraph above). The registered structure string stays "PlatformState", as the image has it.
