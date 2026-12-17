@@ -68,3 +68,54 @@ on the functions take no object and hard-wire one of the two globals, as the pro
 0x205410-0x205720	-	the user's decision 2026-12-17: the CScriptArchive members (the script search, the motion-rdr helpers, LoadAll, the destructor that cites bone_archive.cpp, the field initialiser 0x205720, which works on this) are bone_archive.cpp; no file name is cited after 0x2055b0, so the end of the range is by the member / free-function split	coordinator	2026-12-17	src/gamez/zBone/bone_archive.cpp	guess
 0x205770-0x206080	-	the user's decision 2026-12-17: the free functions on the two archive globals (getters, mission close and load, zBoneOpen, zBoneUnloadAll, which cites bone_init.cpp), the vector helpers only they and the static initialiser call, and the four archive accessors up to si_object.cpp are bone_init.cpp; the start of the range is by the member / free-function split	coordinator	2026-12-17	src/gamez/zBone/bone_init.cpp	guess
 ```
+
+## Row 3: the persona unit, 0x239670-0x23b260 (2026-12-17)
+
+**Owner (the user's decisions).** The "Blather" block 0x239670-0x239980, row 3 itself
+0x239a70-0x23a110, `CZNetGame::NetworkTeam` 0x23a140, `CZNetGame::SetE3Index` 0x23a300 and
+0x23a310 are all `fts_net_persona.cpp`. Evidence:
+
+- Code: they stand between `CZPersonaState::ClearPersonaList` (0x239a00) and `IsVotedOut`
+  (0x23a360), both that file's. `NetworkTeam` and `SetE3Index` left `fts_mission.cpp`: their SOCOM 1
+  neighbours `MPMajorGameState` and `SetE3RoundCount` are at 0x220120 and 0x2201a0 with nothing
+  between them.
+- Data: the uninitialised small data lies unit by unit in code order (game state 0x559330..,
+  `fts_net_bomb.cpp` 0x559390-0x5593a4, persona 0x5593a8-0x5593f4, then `fts_controller.cpp` from
+  0x559400). The persona block holds the eleven field ids of `zNetRegisterPersona`, the team counts,
+  the E3 index word 0x5593f0 (`SetE3Index`) and the team word 0x5593f4 (SOCOM 1's
+  `CZNetGame::m_net_team`, read by the team queries, written by `NetworkTeam`).
+- The Blather block's two statics (0x5593f8, 0x5593fc) follow the persona statics although its
+  code precedes the persona code, so it is not a unit of its own between bomb and persona. The
+  user first proposed a new file `fts_net_blather.cpp` and then agreed: it is persona data (the
+  five SOP strings were `PersonaSoup1..5` in SOCOM 1) in the persona file. That a unit's statics
+  lie together is assumed, not proven.
+
+**The swap byte.** gp-0x66b4 (0x55933c, in the game-state unit's data) says the sides are
+exchanged. Default 0. Writers: 0x2370e0 (from `GameSignalPacketHandler` and from 0x2328d0, which
+flips it for the UI command `ClanGameSwapSides` "FINISH") and `RemoteGameUpdateCallback` (bit 4 of
+game-state byte +0x1b, which `UpdateLocalGame` fills from the byte). On a change `NetworkTeam`
+is applied again, then `UpdateLocalGame` and `UpdateLocalPersona`. With the byte 0 the masks are
+SOCOM 1's (SEAL 0x40000001, terrorist 0x80000100); with it set they are exchanged.
+
+**`OnSealTeam` is 0x239fc0.** The coordinator first proposed 0x239eb0 and the user agreed on that
+claim; reading the writers showed it was the wrong one of the twins. Proof: `UIIsTerrorist`
+(SOCOM 1: `(m_net_team & 1) == 0`) is `!0x239fc0()` in SOCOM 2, and `CLoadState::Tick` takes
+`GetCustomCharTypeName(0)` when 0x239fc0 answers true, as SOCOM 1 did for `OnSealTeam()`. With
+the swap byte 0, 0x239fc0 compares the team word with 0x40000001 and 0x239eb0 with 0x80000100.
+So 0x239eb0 is the terrorist twin (new). The same reading for the others: 0x239ff0 SEAL test of
+a body, 0x239ee0 terrorist test of a body, 0x23a0f0 SEAL mask, 0x23a0d0 terrorist mask, 0x23a110
+"is this the terrorist mask".
+
+**The persona record** (72 bytes, was 728; from `UpdateLocalPersona` 0x23bfc0 against the
+prototype's source, and the registration 0x23c6a0): +0x00 `TeamBlock`, +0x04 a word from the
+player-stats refresh 0x4485b0, +0x08 16 bits (carried over), +0x0a `PersonaName[32]`, +0x2a 16
+characters from the UI variable "Clan_Description", +0x3a `E3Index`, +0x3b a byte of the word
+0x5593a8, +0x3c `MajorPersonaState`, +0x3d `MinorPersonaState`, +0x3e the rank from 0x43ac80 (4
+when the name is "oop9"), +0x3f a signed byte set by 0x239b90 (sent), +0x40 a local word, +0x46 the
+local spectator-vote flag. The team queries read `TeamBlock`, not SOCOM 1's local `Team`.
+
+```tsv
+0x239fc0	0x1f5790	CZNetGame::OnSealTeam: UIIsTerrorist is !0x239fc0() where SOCOM 1 tested (m_net_team & 1) == 0, and CLoadState::Tick takes GetCustomCharTypeName(0) on true as SOCOM 1 did for OnSealTeam(); the body is reworked: the team word gp-0x65fc (SOCOM 1's m_net_team) equals 0x40000001, or 0x80000100 when the swap byte gp-0x66b4 is set	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x239eb0	new	the terrorist twin of OnSealTeam 0x239fc0: the team word gp-0x65fc equals 0x80000100, or 0x40000001 when the swap byte gp-0x66b4 is set; callers the chat handlers, MessagePacketHandler, CMPExitState::Init, CreateHostageAnchor	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x239670-0x23a310	-	the user's decision 2026-12-17: the Blather block, the persona and team queries, CZNetGame::NetworkTeam and SetE3Index stand between two fts_net_persona.cpp functions and their statics lie in that unit's small-data block (0x5593a8-0x5593fc); NetworkTeam and SetE3Index left fts_mission.cpp	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+```

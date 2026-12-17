@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2222 | 6267 | 0 | 4189 | 1371 | 234008 | 2520272 | 0 | 903292 | 314704 |
-| authored (by prototype classification) | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
-| authored, with new functions placed in authored modules | 807 | 4760 | 0 | 2274 | 1218 | 23332 | 1971852 | 0 | 482984 | 288140 |
+| all functions | 2222 | 6268 | 0 | 4188 | 1370 | 234008 | 2520312 | 0 | 903252 | 314676 |
+| authored (by prototype classification) | 807 | 4761 | 0 | 0 | 1217 | 23332 | 1971892 | 0 | 0 | 288112 |
+| authored, with new functions placed in authored modules | 807 | 4761 | 0 | 2273 | 1217 | 23332 | 1971892 | 0 | 482944 | 288112 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1584 pairs are out of order relative to the order anchors (`moved`).
+1585 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4189 | 0 | 0 | 0 | 0 | 903292 | 0 |
+| authored | 807 | 4761 | 0 | 0 | 1217 | 23332 | 1971892 | 0 | 0 | 288112 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4188 | 0 | 0 | 0 | 0 | 903252 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Medius) | 246 | 443 | 0 | 572 | 35 | 15120 | 105856 | 0 | 99512 | 4628 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| gamez/zFTS | 44 | 289 | 0 | 130 | 61 | 1164 | 109832 | 0 | 19496 | 4528 |
+| gamez/zFTS | 44 | 290 | 0 | 129 | 60 | 1164 | 109872 | 0 | 19456 | 4500 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -1967,6 +1967,7 @@ deviating). 10892 rows.
 | 0x2392e0 | 0x20aa10 | CZBombState::RemoteBombUpdateCallback: 1 of 2 SOCOM 1 call places agree; 2 of 2 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x239420 | 0x20ab20 | CZBombState::RemoteBombCreationCallback: zNetRegisterBomb registers it in the creation slot | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x239670 | new | creates the local "BlatherObject" net object and fills it from the UI variables MPLOCALSOP1-5 and MPTAUNTMSG1-5; caller CreateLocalPersona | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x239670-0x23a310 | (owner only) | the user's decision 2026-12-17: the Blather block, the persona and team queries, CZNetGame::NetworkTeam and SetE3Index stand between two fts_net_persona.cpp functions and their statics lie in that unit's small-data block (0x5593a8-0x5593fc); NetworkTeam and SetE3Index left fts_mission.cpp | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
 | 0x2398c0 | new | "BlatherState" remote-object callback (zNetGetObject), registered by 0x239980 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x2398f0 | new | "BlatherState" remote-object callback, registered by 0x239980 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x239920 | new | "BlatherState" remote-object callback, registered by 0x239980 | apache-proto-check-g9 | 2026-12-14 | - |
@@ -1981,9 +1982,9 @@ deviating). 10892 rows.
 | 0x239d80 | new | spectator vote helper; caller the Spec Vote handler 0x231870 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x239dd0 | new | valve flag test through 0x446080 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x239e00 | new | player team query; caller RefreshTeamValves | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x239eb0 | new | global team test (word gp-0x65fc against 0x40000001 or 0x80000100, chosen by the flag gp-0x66b4); called where SOCOM 1 called CZNetGame::OnSealTeam | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x239eb0 | new | the terrorist twin of OnSealTeam 0x239fc0: the team word gp-0x65fc equals 0x80000100, or 0x40000001 when the swap byte gp-0x66b4 is set; callers the chat handlers, MessagePacketHandler, CMPExitState::Init, CreateHostageAnchor | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
 | 0x239ee0 | new | player team query; caller RefreshTeamValves | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x239fc0 | new | global team test for the other team; called where SOCOM 1 called CZNetGame::OnSealTeam | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x239fc0 | 0x1f5790 | CZNetGame::OnSealTeam: UIIsTerrorist is !0x239fc0() where SOCOM 1 tested (m_net_team & 1) == 0, and CLoadState::Tick takes GetCustomCharTypeName(0) on true as SOCOM 1 did for OnSealTeam(); the body is reworked: the team word gp-0x65fc (SOCOM 1's m_net_team) equals 0x40000001, or 0x80000100 when the swap byte gp-0x66b4 is set | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
 | 0x239ff0 | new | player team query; caller RefreshTeamValves | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23a0d0 | new | team mask for GameSignalPacketHandler | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23a0f0 | new | team mask for GameSignalPacketHandler | apache-proto-check-g9 | 2026-12-14 | - |
@@ -10395,7 +10396,6 @@ deviating). 10892 rows.
 | removed | 0x1f3540 | compressed_pair<allocator<CTarget>>::swap: inlined | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x1f3920 | CEntity::PostPreTick: S2's CEntity and CTurret vtables have no slot for it (one slot added after the destructor, this one dropped) | apache-proto-check-g8 | 2026-12-14 | - |
 | removed | 0x1f3f20 | compressed_pair_imp<allocator<SObjectiveCam_Anchor>>::first: inlined; none of its 4 paired callers (Close, ReOpen_Unload1, insert, reserve) calls anything at its place | apache-proto-check-g9 | 2026-12-14 | - |
-| removed | 0x1f5790 | CZNetGame::OnSealTeam (team mask at +0xa0 & 0x40000001): at its places in ChatPacketHandler and CLoadState::Tick SOCOM 2 calls the new global team tests 0x239eb0 / 0x239fc0 (word gp-0x65fc compared with 0x40000001 or 0x80000100) | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x1f58b0 | CNetClock::Tick: its only caller CMission::Tick has no call at its place; zNetGetTime is not called there any more | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x1f7fa0 | __vector_deleter<CLadderData>::data: inlined (no call at its place in CreateLadderTable) | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x1f7fb0 | __vector_imp<CLadderData>::size: inlined (no call at its place in CreateLadderTable) | apache-proto-check-g9 | 2026-12-14 | - |
