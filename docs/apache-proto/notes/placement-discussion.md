@@ -376,3 +376,12 @@ image's one fact visible; open to the user).
 
 The record type is `TypeTurretState` (the user's decision 2026-12-17; replaces `TypePlatformState`
 in the paragraph above). The registered structure string stays "PlatformState", as the image has it.
+
+Further evidence for the turret naming (the user's point, checked 2026-12-17): `DMERegister`
+0x2305f0 opens with the object registrations in this order: `zNetRegisterSeal`,
+`zNetRegisterPersona`, `zNetRegisterBlather` 0x239980, `zNetRegisterGrenade`, `zNetRegisterGame`,
+`zNetRegisterBomb`, then 0x23ea10. The new call stands as one more game object type in the row of
+the prototype's five (Blather directly after the persona it belongs to, the turret appended at the
+end), before the application messages are registered. In play the object is driven by a seal:
+mounting is a request for the object's ownership (0x23e540 from the action-button helper
+0x28b980), and the ownership change mounts or dismounts the body.
