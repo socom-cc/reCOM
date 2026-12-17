@@ -119,3 +119,41 @@ local spectator-vote flag. The team queries read `TeamBlock`, not SOCOM 1's loca
 0x239eb0	new	the terrorist twin of OnSealTeam 0x239fc0: the team word gp-0x65fc equals 0x80000100, or 0x40000001 when the swap byte gp-0x66b4 is set; callers the chat handlers, MessagePacketHandler, CMPExitState::Init, CreateHostageAnchor	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 0x239670-0x23a310	-	the user's decision 2026-12-17: the Blather block, the persona and team queries, CZNetGame::NetworkTeam and SetE3Index stand between two fts_net_persona.cpp functions and their statics lie in that unit's small-data block (0x5593a8-0x5593fc); NetworkTeam and SetE3Index left fts_mission.cpp	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 ```
+
+### Row 3 names (the coordinator's proposals, accepted by the user 2026-12-17; guesses, the image has no names)
+
+- 0x239a70 `CZPersonaState::SetRadioChannel(int channel)`: the game's own words ("Set radio channel
+  to TEAM / OFFENSE / DEFENSE" = 0, 1, 2 from the command menu; 3 forced when bit 4 of the player's
+  body byte +0xdd is clear; 9 the menus; 10 a spectator); a terrorist's value gets bit 2 added.
+- persona +0x3f `JoinRound` (signed, sent): `m_mpe3_round_count` at the moment a late joiner's game
+  object arrives (`RemoteGameCreationCallback`, when `m_was_late_joiner`), else -1; read by the MP
+  exit helper 0x4e53c0. 0x239b90 `CZPersonaState::SetJoinRound(int)`, 0x239c00
+  `CZPersonaState::GetJoinRound(CZSealBody*)`.
+- SOCOM 2 `CZNetGame` offsets confirmed by paired functions: `m_late_joiner` +0xc4,
+  `m_was_late_joiner` +0xc5, `m_mpe3_round_count` +0x114, `m_my_major_game_state` +0x10c,
+  `m_mp_minor_game_state` +0x10d (SOCOM 1 release + 0x20).
+
+### Row 3: the spectator vote (names the user's, 2026-12-17)
+
+Spectators are voted out together, by a vote of their own beside the player vote (`"Voter"`,
+`IsVotedOut`, persona byte +0x44, more than half of the target's own team, decided by the target's
+client). The spectator vote: message `"Spec Vote"` -> handler 0x231870 (in fts_remote.cpp's range)
+sets the voter's byte, counts, prints " %s voting against/for spectators: %d votes against.", and
+on the session master, when the test passes, sends the message whose handler 0x2319f0 prints
+"Spectators EJECTED from this game.". No code was found that then makes a spectator leave (the UI
+event MP_EJECT_SPECTATOR is raised only by GameSignalPacketHandler's join refusals); the disc's UI
+scripts were not checked. `UpdateTeamNums` now fills four counts: `m_NumSeal` 0x5593e0,
+`m_NumTerr` 0x5593e4, the spectators 0x5593e8 (`TeamBlock & 0x10000`), `m_NumNone` 0x5593ec.
+
+Names decided by the user: 0x239d80 `SetSpecKickVote`, 0x239d20 `CountSpecVoteKicks`, 0x239c70
+`IsSpecsVotedOut`, persona +0x46 `HasVotedSpecKicks`, static 0x5593e8 `m_numSpec` (the user's
+spelling; the prototype's siblings are `m_NumSeal`, `m_NumTerr`, `m_NumNone`).
+
+```tsv
+0x239a70	new	CZPersonaState::SetRadioChannel(int) (name proposed by the coordinator, accepted by the user 2026-12-17; the class is a guess): chooses the local player's radio channel (0 TEAM, 1 OFFENSE, 2 DEFENSE by the command menu's strings; 3 forced when bit 4 of the player's body byte +0xdd is clear; 10 for a spectator; 9 the menus), adds bit 2 for a terrorist and hands it to the voice object (0x3949f0); callers UISetMenuState, CreateLocalPersona, CLoadState::Init, 0x31bd30, 0x4ee170	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239b90	new	CZPersonaState::SetJoinRound(int) (name proposed by the coordinator, accepted by the user 2026-12-17): stores the signed byte +0x3f (JoinRound) of the local client's persona; RemoteGameCreationCallback passes m_mpe3_round_count for a late joiner (m_was_late_joiner), else -1; UISetMenuState passes -1; the tool's unsure pair with PermitAllVoice is wrong	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239c00	new	CZPersonaState::GetJoinRound(CZSealBody*) (name proposed by the coordinator, accepted by the user 2026-12-17): the JoinRound byte +0x3f of the body's persona (client index body +0xfcc), -1 without one; caller the MP exit helper 0x4e53c0	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239c70	new	IsSpecsVotedOut (the user's name 2026-12-17): UpdateTeamNums, then the personas with the spectator-vote byte +0x46 counted; true when the count is above 0.6 times the number of spectators (static 0x5593e8); caller the "Spec Vote" handler 0x231870 on the session master	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x239d20	new	CountSpecVoteKicks (the user's name 2026-12-17): the number of personas of the 24-slot table with the spectator-vote byte +0x46 set; caller the "Spec Vote" handler 0x231870	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x239d80	new	SetSpecKickVote (the user's name 2026-12-17): stores a1 in the spectator-vote byte +0x46 (HasVotedSpecKicks) of client a0's persona; caller the "Spec Vote" handler 0x231870	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+```
