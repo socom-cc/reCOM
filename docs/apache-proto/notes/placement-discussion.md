@@ -356,3 +356,20 @@ turret's word +0x298); local: +0x14, +0x18 the `CTurret`. Callbacks by argument 
 ```tsv
 0x23e460-0x23f190	-	the user's decision 2026-12-17 (the coordinator's proposal): the turret replication unit ("TurretObject" objects of the "PlatformState" structure: pending list, send, create, the four remote callbacks, the registration, the pending vector's helpers; one static initialiser 0x54b0f0, statics 0x559408-0x559420) is one file, named after the registered structure as the prototype names fts_net_bomb.cpp after "BombState"; class CZPlatformState	coordinator	2026-12-17	src/gamez/zFTS/fts_net_platform.cpp	guess
 ```
+
+### Row 4, first part, renamed: fts_net_turret.cpp, CZTurretState (the user's decision 2026-12-17)
+
+Replaces `fts_net_platform.cpp` / `CZPlatformState` above (the owner row in that block is
+superseded; settled-pairs.tsv carries the new owner). The user's reasoning: the file's subject is
+the networked turret itself. What the image says: "PlatformState" is its only platform word (the
+other hits are the rt_crypt library's file names), the prototype has no platform concept, and
+seventeen strings say turret. The prototype's scheme cannot decide, because there the object and
+the structure share one word ("PersonaObject" / "PersonaState") and here they do not.
+
+Names (the user's naming, the prototype's scheme for the rest; in the settled rows): 0x23ea10
+`zNetRegisterTurret()`, 0x23e6e0 `CreateLocalTurret(CTurret*)`, 0x23e550
+`UpdateLocalTurret(CTurret*, bool)`, 0x23e940 / 0x23e7e0 / 0x23e7d0 / 0x23e7c0
+`RemoteTurret{Creation,Update,PostUpdate,Deletion}Callback`, 0x23e460 `ProcessPendingTurrets()`,
+0x23e530 `ClearPendingTurrets()`; static 0x559420 `m_NetStructIndexTurretObject`. The record keeps
+the registered structure's word, `TypePlatformState` (the coordinator's choice, to keep the
+image's one fact visible; open to the user).
