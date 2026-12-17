@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6267 | 0 | 4189 | 1371 | 234008 | 2520272 | 0 | 903292 | 314704 |
 | authored (by prototype classification) | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
-| authored, with new functions placed in authored modules | 807 | 4760 | 0 | 2254 | 1218 | 23332 | 1971852 | 0 | 481988 | 288140 |
+| authored, with new functions placed in authored modules | 807 | 4760 | 0 | 2274 | 1218 | 23332 | 1971852 | 0 | 482984 | 288140 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1241 | 0 | 0 | 0 | 0 | 295060 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1221 | 0 | 0 | 0 | 0 | 294064 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
@@ -165,8 +165,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zLobby | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 5812 | 0 |
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
 | gamez/zConsole | 14 | 23 | 0 | 3 | 1 | 520 | 4220 | 0 | 576 | 612 |
+| gamez/zBone | 0 | 5 | 0 | 25 | 5 | 0 | 1640 | 0 | 1636 | 700 |
 | gamez/zSave | 4 | 6 | 0 | 1 | 6 | 140 | 880 | 0 | 156 | 2648 |
-| gamez/zBone | 0 | 5 | 0 | 5 | 5 | 0 | 1640 | 0 | 640 | 700 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
 | (no owner file) | 21 | 18 | 0 | 0 | 1 | 200 | 452 | 0 | 0 | 8 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10890 rows.
+deviating). 10892 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -1421,14 +1421,16 @@ deviating). 10890 rows.
 | 0x205320 | new | CScriptArchive: calls 0x31a990 with the flag bits of +0xd2, then clears them; caller the archive closer 0x205790 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x205370 | new | CScriptArchive: calls 0x31a900 for each script of its vector (+0xdc count, +0xe0 data); callers 0x205800 and AnimSet::Load | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x205410 | new | CScriptArchive: finds a script by name in its vector (strcmp); callers CZSIScript::Read and CreateAndReadIt; not SOCOM 1's Fetch 0x1dea50 (settled removed), which also created and shared | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x205410-0x205720 | (owner only) | the user's decision 2026-12-17: the CScriptArchive members (the script search, the motion-rdr helpers, LoadAll, the destructor that cites bone_archive.cpp, the field initialiser 0x205720, which works on this) are bone_archive.cpp; no file name is cited after 0x2055b0, so the end of the range is by the member / free-function split | coordinator | 2026-12-17 | src/gamez/zBone/bone_archive.cpp, guess |
 | 0x2054c0 | new | CScriptArchive: zrdr_free of the motion rdr +0xd4 unless it equals a1, then clears it; callers 0x205800, zBoneOpen, zBoneUnloadAll | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x205500 | new | CScriptArchive: sets the motion rdr +0xd4 when it is empty; caller 0x205800 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x205520 | new | reads the motion rdr into +0xd4 on first use (zrdr_read); not CScriptArchive::Fetch | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x205570 | 0x1de9d0 | CScriptArchive::LoadAll: missed pair; FetchAll on this+12 with a callback, the count stored at +0xd0; the tool's pair with zBoneLoadAll is wrong | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2055b0 | 0x1dec50 | ~CScriptArchive: registered by __sinit_bone_init.cpp; frees +0xc4 citing "bone_archive.cpp", UnloadAll, ~CZAR at +12, delete; three new vectors as well | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x205720 | new | script archive field initialiser; callers the static initialiser and 0x205bb0 | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x205770 | new | getter of archive field +0xcc (SOCOM 1's gp global -0x7218), at the place where SOCOM 1's CCinematicState read it directly | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x205780 | new | getter of archive field +0xc8 (SOCOM 1's gp global -0x721c) | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x205770 | new | returns boneArchive.Sizeof_MotionRdr (+0xcc; the prototype's global of bone_init.cpp, now a member, name kept by the user's decision 2026-12-17); caller CCinematicState::Init, which discards the result | coordinator | 2026-12-17 | src/gamez/zBone/bone_init.cpp |
+| 0x205770-0x206080 | (owner only) | the user's decision 2026-12-17: the free functions on the two archive globals (getters, mission close and load, zBoneOpen, zBoneUnloadAll, which cites bone_init.cpp), the vector helpers only they and the static initialiser call, and the four archive accessors up to si_object.cpp are bone_init.cpp; the start of the range is by the member / free-function split | coordinator | 2026-12-17 | src/gamez/zBone/bone_init.cpp, guess |
+| 0x205780 | new | returns boneArchive.pBuffer_MotionRdr (+0xc8; the prototype's global of bone_init.cpp, now a member, name kept by the user's decision 2026-12-17); callers CCinematicState::Init and UnInit at the places where SOCOM 1 read the global for WriteGsMemory and ReadGsMemory | coordinator | 2026-12-17 | src/gamez/zBone/bone_init.cpp |
 | 0x205790 | new | closes the archive pair 0x563380/0x56338c (CZAR::Close) and clears bit 2 of 0x563452; a new call in UnloadTheWorld, in the zArchive range; the tool's pair with EmptyAssetRecycleBin is wrong | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x205800 | new | mission script archive loader ("motion_s.zar"); caller LoadWorld | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2059b0 | 0x1dedf0 | zBoneOpen: sampled (0.289); now inlines zBoneInit (flag bit 2 of archive byte +0xd2), zBoneLoadAll and zBoneClose; opens run/motion_p.zar or run/motion.zar, then reads motion.rdr from data/common/zrdr | apache-proto-check-g29 | 2026-12-15 | - |
