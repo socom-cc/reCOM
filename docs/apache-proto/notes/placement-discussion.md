@@ -499,3 +499,26 @@ entry exists; +0x04 the vector of entry pointers.
 0x27afc0-0x27b7a0	-	the user's decision 2026-12-17 (the coordinator's proposal): the occlusion-test class (global 0x5bcb40, built by the same static initialiser 0x54bc10 that constructs thePipe), the CPipe member 0x27b5a0 and the two delayed-node functions that cite "zrndr_pipe.cpp" are the start of zrndr_pipe.cpp; class COcclusionTest, entries COcclusionPoint (names invented)	coordinator	2026-12-17	src/gamez/zRender/zrndr_pipe.cpp	guess
 0x281270	new	COcclusionTest::~COcclusionTest() (class name the coordinator's, accepted by the user 2026-12-17): destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser 0x54bc10 directly after thePipe's	coordinator	2026-12-17	src/gamez/zRender/zrndr_pipe.cpp	guess
 ```
+
+### Row 7: names (proposed by the coordinator, accepted by the user 2026-12-17; all invented)
+
+`COcclusionTest` (global `theOcclusionTest`, 0x5bcb40): 0x27afc0 `Tick()`, 0x27b3e0
+`Add(const CPnt3D*, float)`, 0x27b260 `Remove(int)`, 0x27b2b0 `IsVisible(int, float* distance)`,
+0x27b310 `SetPosition(int, const CPnt3D*)`, 0x27b370 `SetPosition(int, const CPnt3D*, float)`,
+0x27b0d0 `Clear()`, 0x281270 the destructor; 0x27b180-0x27b240 are the vector's library code.
+Members: `m_active` +0x00, `m_points` +0x04.
+
+`COcclusionPoint`: bits `m_in_use` (0), `m_enabled` (1; nothing read here clears it alone, so its
+separate meaning is a guess), `m_visible` (2); `m_pos` +0x04; `m_distance` +0x10; `m_offset` +0x14.
+
+`m_distance`, not depth: it is the fourth component of the projected point, which
+`sceVu0RotTransPers` leaves undivided (the distance in front of the camera). The reader agrees:
+`CLensFlareSaturate::PreDITick` (0x4c1060) copies it to the flare's +0x90 and `Tick` (0x4c1810)
+compares it with a start distance (+0xc8) and scales by the excess (+0xcc, +0xd8, capped at 1).
+
+`CPipe`: 0x27b5a0 `IsPointVisible(const CPnt3D*, float, CPnt4D*)` (the user's reading: world point
+to screen point, then a test against the depth buffer); 0x27b7a0 `DelayNode`, 0x27b710
+`AddDelayedNode` (argument lists not read yet).
+
+Correction: the callers 0x4c12d0 and 0x4c13c0 are the lens flare's own re-init and un-init
+(hud_lensflare.cpp), not other UI code; the lens flare is the class's only user in this build.
