@@ -975,7 +975,8 @@ release	prototype	basis	checker	date	owner	flags
 0x202dc0	0x1dd8e0	zar::CKey::Write: sampled; its SOCOM 1 call place agrees; 8 of 8 paired calls common	apache-proto-check-g27	2026-12-15		
 0x202f30	0x1dda50	zar::CKey::CountKeys: its SOCOM 1 call place agrees	apache-proto-check-g27	2026-12-15		
 0x203170	0x1ddb40	zar::CKey::InsertKey: its SOCOM 1 call place agrees; 1 of 1 paired calls common	apache-proto-check-g27	2026-12-15		
-0x2031b0	new	releases a key's children recursively (920 bytes; iterator helpers 0x1ff7e0..0x1ff880, the per-type vector helpers, ~CKey); callers 0x1fee40, 0x203710, 0x203750, ~CKey 0x203780	apache-proto-check-g27	2026-12-15		
+0x2031b0	new	zar::CKey::Release(bool) (name proposed by the coordinator, accepted by the user 2026-12-17): releases a key's children recursively, deleting them when the flag is set; one level of the recursion inlined (920 bytes; iterator helpers 0x1ff7e0..0x1ff880, the per-type vector helpers); callers 0x1fee40, 0x203710, 0x203750, ~CKey 0x203780	coordinator	2026-12-17	src/gamez/zArchive/zar_search.cpp	guess
+0x2031b0-0x203780	-	the user's decision 2026-12-17: CKey::Release, its out-of-line helpers and CKey::~CKey stand between CKey::InsertKey and the CKey constructors, which are zar_search.cpp's in SOCOM 1 and adjacent there; ~CKey moved here from zar_main.cpp	coordinator	2026-12-17	src/gamez/zArchive/zar_search.cpp	
 0x203550	new	deleter functor `j delete` with a0 = a1; caller 0x2031b0	apache-proto-check-g27	2026-12-15		
 0x203560	new	returns a0 (inline conversion put out of line); caller 0x2031b0	apache-proto-check-g27	2026-12-15		
 0x203570	new	returns a0, as 0x203560; caller 0x2031b0	apache-proto-check-g27	2026-12-15		
@@ -987,8 +988,8 @@ release	prototype	basis	checker	date	owner	flags
 0x203600	new	clear-and-free of a vector (swap with an empty temporary, delete the old data); caller 0x2031b0	apache-proto-check-g27	2026-12-15		
 0x203680	new	for_each over a vector of words, calling the functor in a2; caller 0x2031b0	apache-proto-check-g27	2026-12-15		
 0x203700	new	per-type clear (size = 0); caller 0x2031b0	apache-proto-check-g27	2026-12-15		
-0x203710	new	deletes a key with its subtree (0x2031b0, then ~CKey with delete); caller 0x2031b0; the tool's pair with CKey::CKey() is wrong: the constructor is 0x203810	apache-proto-check-g27	2026-12-15		
-0x203750	new	forwarder to 0x2031b0; its address is loaded by 0x2031b0	apache-proto-check-g27	2026-12-15		
+0x203710	new	DeleteKey(zar::CKey*) (name proposed by the coordinator, accepted by the user 2026-12-17; functor or static function): if the key is not null, Release(true), then delete; caller 0x2031b0; the tool's pair with CKey::CKey() is wrong: the constructor is 0x203810	coordinator	2026-12-17	src/gamez/zArchive/zar_search.cpp	guess
+0x203750	new	ReleaseKey(zar::CKey*) (name proposed by the coordinator, accepted by the user 2026-12-17; functor or static function): if the key is not null, Release(false); its address is passed to the for_each 0x203680 inside Release	coordinator	2026-12-17	src/gamez/zArchive/zar_search.cpp	guess
 0x203780	0x1d9a70	zar::CKey::~CKey: 3 of 3 SOCOM 1 call places agree; 2 of 2 paired calls common; now releases the children (0x2031b0)	apache-proto-check-g27	2026-12-15		
 0x203810	0x1ddb90	zar::CKey::CKey(): missed pair (unplaced new row, not in a list); same callers NewKey 0x1fecf0 and CreateKey 0x200380; zeroes the 24-byte key with the vector constructor inlined	apache-proto-check-g27	2026-12-15		
 0x203830	0x1ddbd0	zar::CKey::CKey(const char*): missed pair (unplaced new row; SOCOM 1 side is a removed row of this list); same three callers NewKey, CreateKey, CZAR::CZAR; stores the name at +0xc	apache-proto-check-g27	2026-12-15		
