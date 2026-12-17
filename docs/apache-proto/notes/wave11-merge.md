@@ -43,6 +43,8 @@ Both rows are settled that way; only the basis text of 0x466430 is loose.
 
 ## Left open
 
+The first three points were closed the same day: see `stage2-cleanup.md`.
+
 - Still unsure, no settled row: 0x4577a8 and 0x457908 (list a), 0x4829e8 (list d, perhaps
   `udp_get_public_address`).
 - Eight more SOCOM 2 rows the map calls new have no settled row: 0x4398d0, 0x445de0, 0x44f4b0,

@@ -68,21 +68,21 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2222 | 6263 | 0 | 4193 | 1375 | 234008 | 2519452 | 0 | 904112 | 315384 |
+| all functions | 2222 | 6267 | 0 | 4189 | 1371 | 234008 | 2520272 | 0 | 903292 | 314704 |
 | authored (by prototype classification) | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
 | authored, with new functions placed in authored modules | 807 | 4760 | 0 | 2254 | 1218 | 23332 | 1971852 | 0 | 481988 | 288140 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1580 pairs are out of order relative to the order anchors (`moved`).
+1584 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | authored | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4193 | 0 | 0 | 0 | 0 | 904112 | 0 |
-| provider: Medius | 246 | 442 | 0 | 0 | 39 | 15120 | 113244 | 0 | 0 | 5308 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4189 | 0 | 0 | 0 | 0 | 903292 | 0 |
+| provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
@@ -120,7 +120,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
-| (provider: Medius) | 246 | 439 | 0 | 576 | 39 | 15120 | 105036 | 0 | 100332 | 5308 |
+| (provider: Medius) | 246 | 443 | 0 | 572 | 35 | 15120 | 105856 | 0 | 99512 | 4628 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 289 | 0 | 130 | 61 | 1164 | 109832 | 0 | 19496 | 4528 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10859 rows.
+deviating). 10889 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -7223,6 +7223,7 @@ deviating). 10859 rows.
 | 0x439770 | new | game-type helper reading 0x5e8e1c; caller CreateNewGameStateHandler 0x43d8b0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x439820 | new | clears the team-game globals gp-0x5ce0 and gp-0x5cdc; callers Open 0x430310, Init | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x439830 | new | game-type test reading 0x5e8e1c; callers 0x447b50, cbGetRandomGameList | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x4398d0 | new | returns the signed byte at gp-0x5cdc (lobby or game-type byte); callers UI command ClanGameSwapSides 0x1f8710, zRemoteClientConnectsCallback, CZPersonaState::AllReadyToLoad and CreateLocalPersona, and 0x447bd0, which tests it against 1, 2 and 4 for UIIsTeamGame | coordinator | 2026-12-17 | - |
 | 0x4398e0 | new | game-type helper (no calls); callers CreateNewGameStateHandler, LobbyReadyToConnectStateHandler | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x439980 | new | game-type helper (no calls); callers JoinGame, DoJoinRandomGame | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x439a00 | 0x340350 | CZOnlineLobby::IsTeamGame: identical code (team-game global != 0); SOCOM 2 UIIsTeamGame calls new 0x447bd0 instead, the 3 SOCOM 2 callers are new places; 0 of 1 SOCOM 1 callers agree | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7351,6 +7352,7 @@ deviating). 10859 rows.
 | 0x4456c0 | new | cdeque construction ("cdeque::construction length error"); caller 0x445410 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x445980 | new | deque construction ("deque::construction length error"; cdeque reserve, 0x445dd0, 0x445de0); caller 0x445300 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x445dd0 | new | tail call to cdeque::resize; caller 0x445980 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
+| 0x445de0 | new | returns its argument (8 bytes); only caller the deque construction 0x445980 of lobby_chat.cpp: an emitted copy of a library inline | coordinator | 2026-12-17 | - |
 | 0x445df0 | new | construction helper (324 bytes, no calls); caller 0x445300 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x445f40 | new | frees a deque's buffers (three deletes); caller 0x445630 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x446080 | new | returns whether the "JoinAsSpectator" valve is set (pointer cached in gp 0x559d78 by CValve::GetByName) or the byte gp 0x5593ac is set; ten callers in zFTS, zNetwork and the lobby code; a real function with its own static, not an inline copy | apache-proto-check-g34 | 2026-12-17 | - |
@@ -7445,8 +7447,10 @@ deviating). 10859 rows.
 | 0x44ea20 | new | destroys one account entry (its profile vector, delete); callers 0x44cc50, 0x44d860, 0x44e8e0 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
 | 0x44ead0 | new | copies a range of account entries ("vector length error"); callers 0x44cc50, 0x44d860 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
 | 0x44eca0 | new | profile vector assign ("vector::assign length error"); callers 0x44ca30, 0x44cc50 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
+| 0x44f4b0 | new | stores 0 at +4 of its argument (8 bytes); callers the vector code 0x44bf20, 0x44c800, 0x44ca30, 0x44e870, 0x44ea20: an emitted copy of a library inline | coordinator | 2026-12-17 | - |
 | 0x44f4c0 | new | destroys a range of server entries (delete); callers 0x44db00, 0x44f800, 0x44fb00 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
 | 0x44f5d0 | new | destroys a range of universe entries (delete); caller 0x44e2b0 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
+| 0x44f640 | new | stores 0 at +4 of its argument (8 bytes); only caller 0x44f5d0 (destroys a range of universe entries): an emitted copy of a library inline | coordinator | 2026-12-17 | - |
 | 0x44f650 | new | universe vector reserve (16 entries for 0x5e9400); caller the initialiser 0x5503f0 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
 | 0x44f800 | new | server vector reserve (16 entries for 0x5e93e0; placement new 0x1bca60, 0x44f9b0); caller the initialiser 0x5503f0 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
 | 0x44f9b0 | new | copy-constructs a server entry (basic_string reserve, 0x18ca30); caller 0x44f800 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp || |
@@ -7461,6 +7465,7 @@ deviating). 10859 rows.
 | 0x44fd00 | new | game helper: MediusDisconnect 0x498638 if connected, then clears the flag and handle; was paired with MediusDisconnect | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x44fd40 | new | game: MediusUpdate 0x4986a0 or MediusUpdateBare 0x498740 by connection state, else the NetUpdate wrapper; zNetUpdate calls it where S1 called MediusUpdate | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x44fda0 | new | game: disconnects if connected, then MediusConnect 0x498360 with the caller's callback; stands at S1's MediusConnect sites (AuxInitNetwork, LobbyServerConnectStateHandler) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44fe40 | new | stores its argument at gp-0x6eb0, then calls the function pointer at gp-0x5c60 once and clears it; only caller 0x44fda0 (disconnect, then MediusConnect): the connect callback that hands the result to the game's one-shot callback | coordinator | 2026-12-17 | - |
 | 0x44fe70 | new | game: MediusInitializeBare 0x497f98 with the chat, buddy-invitation ("has invited you to join their friends list.") and error ("MP_MEDIUS_ERROR") callbacks; S1 did this inside AuxInitNetwork | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x44fed0 | 0x3441b0 | cbErrorMessage: missed pair; "MP_MEDIUS_ERROR"; error callback MediusInitializeBare gets (0x44fe70); the tool paired the codec wrapper 0x395260 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x44ff10 | 0x3441e0 | cbBuddyGetPermission: missed pair; buddy callback MediusInitializeBare gets (0x44fe70, "has invited you to join their friends list.") | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7618,6 +7623,8 @@ deviating). 10859 rows.
 | 0x4572d0 | 0x416b50 | NetClientJoins: NetGetClient, NetCreateClient, ReserveNetObjectsAndDataStreamsForClient, NetSendMyClientUpdate as S1; caller ClientUpdatePacketHandler; slot | apache-proto-check-g37 | 2026-12-17 | - |
 | 0x4573d0 | 0x416be8 | NetSetMyClientObject: DME body; slot between NetClientJoins and NetClientLeaves; same callees in order (NetGetClient, NetGetObject, NetSendMyClientUpdate); wrapper 0x466aa0 | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x457498 | 0x416c88 | NetClientLeaves: NetGetClient, NetGetObject, RemoteObjectUpdate, NetFreeRemoteObject, NetGetDataStream, DmeFree, NetFreeClient as S1 (the join-order calls replaced by 0x4577a8); callers ClientLeavesPacketHandler, RemoteClientDisconnectEvent; slot | apache-proto-check-g37 | 2026-12-17 | - |
+| 0x4577a8 | new | DME: chooses a new session master when the old one leaves: of the clients in state 4 the one with the lowest join number (+0x24), state set to 5, stored through 0x4600e8, callback 0x50d6c0 called; only caller NetClientLeaves, where S1 called NetGetJoinOrderRange (different arguments and body, so not paired) | coordinator | 2026-12-17 | - |
+| 0x457908 | new | DME: sends message 80 (16 bytes: the local client's state bytes +0x14, +0x18, +0x1c, its index, its join number +0x24, connection +0x448) to one client or to every connected client (target -1); callers RemoteClientConnects, NetJoin, NetLeave, AcceptClientPacketHandler, 0x462b68, 0x462e78, 0x462fe8; stands where S1 called SendMyReceiveEnableFlags in RemoteClientConnects, but another message with other contents | coordinator | 2026-12-17 | - |
 | 0x457aa0 | new | DME: counts the objects of a connection owned by a client (NetGetObject over 4096 slots); caller 0x457908 | apache-proto-check-g37 | 2026-12-17 | - |
 | 0x457bc8 | 0x4173b8 | NetSetBufferSize: identical (24 bytes), same slot; wrapper 0x4669f8 at zNetInitialize's site (8192, 0x8000) | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x457be0 | 0x417458 | NetGetAverageDelayToClient: the same median of a client's delay samples (copy, bubble sort, middle element), now over 100 samples instead of 5; public through the lock wrapper 0x463fd0; slot before NetGetBufferStatus | apache-proto-check-g37 | 2026-12-17 | - |
@@ -8291,6 +8298,7 @@ deviating). 10859 rows.
 | 0x4821f0 | 0x40f440 | rt_msg_client_send_udp: S1's is an 8-byte stub returning 3, S2 implements it as a lock wrapper of 0x4835d0 (sends to an address string on the UDP channel); the only function between rt_msg_client_send_client_set and rt_msg_client_get_buffer_status on both sides; S1 reached it through NetSendMessageByUDPToIP, S2's NetPingIP 0x45cda0 and DME 0x4603f8 call it directly | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x482400 | new | rt_msg_client.c: lock wrapper of 0x4838a8 (an address string through rt_comm 0x46ff58); caller NetRequestServersOnSubnet 0x45a5b0 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x4828e0 | 0x40fa08 | rt_msg_client_udp_set_default_options: S1's is an 8-byte stub returning 3, S2 implements it as a lock wrapper of 0x483ca8 (clears a one-word options record, error 2 without one); the only function between rt_msg_client_set_default_connect_options and rt_msg_client_display_comm_state on both sides; NetPingIP 0x45cda0 calls it before enable_udp, as S1's NetEnableUDP did | apache-proto-check-g40 | 2026-12-17 | - |
+| 0x4829e8 | 0x40fa98 | rt_msg_client_udp_get_public_address: by place and name only; S1's is an 8-byte stub returning 3, S2's locks the client mutex and returns the address of a channel field (0x483cf8, rt_comm 0x4700c0) through a1; the only S2 function at the place of S1's four udp stubs (the other three are settled removed, net-d), as rt_msg_client_udp_set_default_options before it went from stub to body; no caller on either side | coordinator | 2026-12-17 | guess |
 | 0x482c10 | new | rt_msg_client.c: closes the UDP channel (flag 0x5fa668, rt_comm_destroy; error 5); callers 0x481bd8 and the shutdown | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x482c58 | new | rt_msg_client.c: body of rt_msg_client_enable_udp: opens the UDP channel (rt_comm_create, rt_msg_client_map_comm_error; flag 0x5fa668); caller 0x481c50 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x482cf8 | 0x40fc18 | rt_msg_client_iconnect: S1's 16 calls in S1's order plus an allocation, memcpy, a second rt_comm_create and strncpy; ends with the store-pkey and connect-message calls at S1's places; in the run of S1-ordered pairs | apache-proto-check-g40 | 2026-12-17 | - |
@@ -8539,8 +8547,11 @@ deviating). 10859 rows.
 | 0x498bf8 | 0x3d2820 | MediusAccountLogout: sends PacketTypeAccountLogoutRequest, the message SOCOM 1 sends, request length 38 on both sides; SOCOM 1 order | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x498c98 | 0x3d28c0 | MediusAccountGetProfile: sends PacketTypeAccountGetProfileRequest, the message SOCOM 1 sends, request length 38 on both sides; SOCOM 1 order | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x498d38 | 0x3d2960 | MediusAccountRegistration: request 108 bytes, order, label "AccountRegistration" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498df0 | 0x3d2a18 | MediusAccountUpdatePassword: missed pair, no caller on either side; four iTerminateString calls with the same offsets and lengths (0/21, 21/17, 38/32, 70/32), the same state tests and errors -15, -16, -5, message size 432; sends through the DME lock wrapper 0x464930 where S1 called NetSendMessage; the three requests stand in the same order on both sides | coordinator | 2026-12-17 | - |
 | 0x498ea8 | 0x3d2ad0 | MediusAccountUpdateStats: 294-byte request (256-byte stats at +38), S1 order, label "MediusUpdateAccountStats" | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x498f50 | 0x3d2b7c | MediusAccountUpdateProfile: missed pair, no caller on either side; fourteen iTerminateString calls with the same offsets and lengths as S1, message size 432, between MediusAccountUpdatePassword and MediusAnonymousLogin on both sides; sends through 0x464930 | coordinator | 2026-12-17 | - |
 | 0x499080 | 0x3d2cac | MediusAccountDelete: sends PacketTypeAccountDeleteRequest, the message SOCOM 1 sends, request length 70 on both sides; SOCOM 1 order | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x4990f8 | 0x3d2d20 | MediusAnonymousLogin: missed pair, no caller on either side; four iTerminateString calls with the same offsets and lengths (0/21, 21/17, 38/32, 70/256), message size 326; sends through 0x464930 | coordinator | 2026-12-17 | - |
 | 0x4991b0 | 0x3d2dd8 | MediusCreateGame: S1 slot, at the CreateNewGame handler's site (label "CreateGame"); the request grew from 176 to 208 bytes (one more 32-byte string) | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x499270 | 0x3d2e90 | MediusTextFilter: request 108 bytes, order, Censor and CreateClan on both sides | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x499318 | 0x3d2f3c | MediusCreateGameOnSelf: sends PacketTypeCreateGameOnSelfRequest, the message SOCOM 1 sends, request length 236 on both sides; SOCOM 1 order; calls MediusSetQueuedRequest, MediusSetProcessingState and NetResolveAddr as in SOCOM 1 | apache-proto-check-g41 | 2026-12-17 | - |
@@ -11221,8 +11232,26 @@ deviating). 10859 rows.
 | removed | 0x40faa0 | rt_msg_client_udp_disable_heartbeat: outside the list's rows; 8-byte stub returning 3 on S1, no caller; nothing in S2 at its slot but 0x4829e8 (see udp_resolve_public_address) | apache-proto-check-g40 | 2026-12-17 | - |
 | removed | 0x411240 | rt_msg_client_store_pending_connect_msg_in_send_buf: outside the list's rows; S1 kept the signed connect message pending and rt_msg_client_update_connection resent it first; S2's update no longer does; its signing is in 0x484c10, its store and free in 0x484ae0 (a reading) | apache-proto-check-g40 | 2026-12-17 | - |
 | removed | 0x412d20 | rt_msg_util_assert: no "RT_MSG_UTIL ASSERT FAILED" string in S2 and no code between rt_msg_get_u4byte (0x4750b8) and seedMT (0x475118); outside the list's rows, slot in its range | apache-proto-check-g39 | 2026-12-17 | - |
+| removed | 0x416f30 | NetClearAllJoinOrders: its caller NetInitializeClients (S2 0x456cf0) now only allocates and clears; the join-order table is gone (a join number per client, +0x24) | coordinator | 2026-12-17 | - |
 | removed | 0x416f70 | NetClearJoinOrders: no join-order table in S2; S1's callers (NetFreeClients, NetJoin) no longer clear one; the map's partner 0x45fe78 is the new client lookup | apache-proto-check-g37 | 2026-12-17 | - |
 | removed | 0x416fc8 | NetClearClientJoinOrder: S2 keeps no join-order table (its clients carry a join time); the map's partner 0x45fd58 is the new connection lookup | apache-proto-check-g37 | 2026-12-17 | - |
+| removed | 0x417000 | NetSetClientJoinOrder: its callers NetJoin (S2 0x45c2f8) and RequestClientJoinPacketHandler (S2 0x4634e0) write the join number into the client record (0x4636d0 gives the next one) | coordinator | 2026-12-17 | - |
+| removed | 0x417038 | NetGetClientJoinOrder: all three callers (NetGetJoinOrderRange, NetSendJoinOrdersToClient, NetBroadcastClientJoinOrder) are removed | coordinator | 2026-12-17 | - |
+| removed | 0x417080 | NetGetJoinOrderRange: NetClientLeaves calls the session-master choice 0x4577a8 at its place and RequestClientJoinPacketHandler the next-join-number function 0x4636d0; neither has its five arguments or its range search | coordinator | 2026-12-17 | - |
+| removed | 0x4171c8 | NetSendJoinOrdersToClient: its only caller RequestClientJoinPacketHandler (S2 0x4634e0) sends the client records with NetSendDmeMessage itself; no SOCOM 2 function at the call place | coordinator | 2026-12-17 | - |
+| removed | 0x417280 | NetBroadcastClientJoinOrder: its only caller RequestClientJoinPacketHandler (S2 0x4634e0) has no call at its place; the join number travels in message 80 (0x457908) | coordinator | 2026-12-17 | - |
+| removed | 0x4173d0 | NetFindClientByIpAddress: ParseMessageList (S2 0x459cc0) is now a call of the message registry 0x478cc8, TimeBasePingCallback (S2 0x45c900) uses the delay-sample records; its other callers are removed | coordinator | 2026-12-17 | - |
+| removed | 0x417738 | SendMyReceiveEnableFlags: NetSetMyClientReceiveBroadcast (S2 0x45c188) no longer calls it; RemoteClientConnects calls 0x457908 at its place, which sends another message (see that row) | coordinator | 2026-12-17 | - |
+| removed | 0x417c40 | NetGetMessage: its only caller PacketFragmentPacketHandler (S2 0x461c68) looks the entry up in the message registry (0x478ec0) | coordinator | 2026-12-17 | - |
+| removed | 0x418108 | FindFreeMultiPacket: its only caller NetSendMessageByTCP (S2 0x459058) has one memcpy and one SendPacket left; no multi-packet search | coordinator | 2026-12-17 | - |
+| removed | 0x4181e0 | NetSendMessageToAllByUDP: NetSendMessageByUDP (S2 0x458ed8) sends through rt_p2p.c (0x476a40, 0x476c60); RemoteClientDisconnectEvent and NetDisconnect have no call at its place | coordinator | 2026-12-17 | - |
+| removed | 0x418ee0 | IncomingUDPMessage: callback NetEnableUDP gave to rt_msg_client; NetEnableUDP (S2 0x45a4a8) creates the rt_p2p.c context 0x4759e0 with six other callbacks (net-b) | coordinator | 2026-12-17 | - |
+| removed | 0x418fc8 | NetSetTransportMode: MediusLocalConnectCallback (S2 0x497d80), MediusConnect (S2 0x498360) and NetInitialize (S2 0x45a030) have no call at its places | coordinator | 2026-12-17 | - |
+| removed | 0x4191b8 | UdpTimeoutCallback: second callback of NetEnableUDP, gone with IncomingUDPMessage | coordinator | 2026-12-17 | - |
+| removed | 0x419ad8 | NetConnectPeerToPeer: no caller in S1; no SOCOM 2 function calls NetSetDefaultHostPeerToPeerParams, NetHostPeerToPeer, NetSetDefaultConnectParams and NetConnect in a row | coordinator | 2026-12-17 | - |
+| removed | 0x41c6e0 | CloseDataStream: no caller in S1; the data-stream code was rebuilt on rt_circ_buf (net-a, 0x4587d0) | coordinator | 2026-12-17 | - |
+| removed | 0x41c7d0 | DataStreamBytesToSend: its callers NetDataStreamBytesFree (S2 0x45edf8) and SendClientDataStreams (S2 0x45ee90) call rt_circ_buf_is_valid and rt_circ_buf_get_used instead | coordinator | 2026-12-17 | - |
+| removed | 0x41d320 | FindNewClientIndex: its only caller RequestClientConnectPacketHandler is removed | coordinator | 2026-12-17 | - |
 | removed | 0x41d540 | ReceiveEnablePacketHandler: its message is no longer registered (SendMyReceiveEnableFlags is gone too) | apache-proto-check-g38 | 2026-12-17 | - |
 | removed | 0x41d5b8 | ClientJoinOrderPacketHandler: its message is no longer registered (the join-order functions are gone; 0x4636d0 numbers joins) | apache-proto-check-g38 | 2026-12-17 | - |
 | removed | 0x41d6f8 | ClientDisconnectsPacketHandler: its message (18th) is registered with no handler | apache-proto-check-g38 | 2026-12-17 | - |
@@ -11265,6 +11294,7 @@ deviating). 10859 rows.
 | removed | 0x4392d0 | create_lpc10_encoder_state: libptt LPC-10; the codec create 0x4910b8 allocates one zeroed block for both states (as lib-sound-rsa.md found) | apache-proto-check-g41 | 2026-12-17 | - |
 | removed | 0x43bb70 | prepro_: libptt LPC-10; replaced by the fixed-point high-pass 0x4906a8 (as lib-sound-rsa.md found) | apache-proto-check-g41 | 2026-12-17 | - |
 | removed | 0x43bbb0 | random_: libptt LPC-10; no counterpart; the decoder init 0x4907b0 no longer stores its seeds and bsynz_ 0x48f7b0 calls no function (as lib-sound-rsa.md found) | apache-proto-check-g41 | 2026-12-17 | - |
+| removed | 0x4814b0 | __sinit_iostream.cpp (sets one guard byte): 0x549cb0 is __sinit_locale.cpp's partner and 0x549ce0 fills MSL's ctype table (unowned-b); no SOCOM 2 initialiser of its shape is left | coordinator | 2026-12-17 | - |
 | removed | 0x481600 | __sinit_orders.cpp: orders.cpp is gone; the new menu's global is built by another initialiser (0x552ad0) | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x481950 | __sinit_ai_vismap.cpp: gone with the visibility maps | apache-proto-check-g11 | 2026-12-14 | - |
 | removed | 0x481c20 | __sinit_si_object.cpp: its CSTable global 0x4b4400 is gone; no SOCOM 2 initialiser takes its place | apache-proto-check-g28 | 2026-12-15 | - |

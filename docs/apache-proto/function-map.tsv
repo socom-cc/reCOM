@@ -9501,7 +9501,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x439770	176	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x439820	12	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x439830	160	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
-0x4398d0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
+0x4398d0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x4398e0	152	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x439980	120	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x439a00	12	exact	0x340350	12	IsTeamGame__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	1.000	1.000	1.000	+0	settled	moved	-
@@ -9639,7 +9639,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4456c0	692	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x445980	1092	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x445dd0	8	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	copy,owner-settled	-
-0x445de0	8	new	-	-	-	-	-	-	-	-	-	-	-	copy	-
+0x445de0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
 0x445df0	324	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x445f40	312	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x446080	96	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
@@ -9740,10 +9740,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x44ea20	172	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x44ead0	452	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x44eca0	2056	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44f4b0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	copy,owner-guess	gamez/zNetwork
+0x44f4b0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
 0x44f4c0	264	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x44f5d0	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44f640	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	copy,owner-guess	gamez/zNetwork
+0x44f640	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
 0x44f650	424	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x44f800	428	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x44f9b0	324	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
@@ -9758,7 +9758,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x44fd00	64	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44fd40	92	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44fda0	160	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
-0x44fe40	44	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	-	owner-guess	gamez/zNetwork
+0x44fe40	44	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44fe70	88	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44fed0	52	deviating	0x3441b0	48	cbErrorMessage__FiiiP18MediusErrorMessage	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.880	0.960	0.960	+4	settled	moved	-
 0x44ff10	136	deviating	0x3441e0	8	cbBuddyGetPermission__FiiiP42MediusAddToBuddyListFwdConfirmationRequest	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.056	0.056	0.056	+128	settled	moved	-
@@ -9921,8 +9921,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4572d0	256	deviating	0x416b50	152	NetClientJoins	provider	Medius	-	0.157	0.314	0.667	+104	settled	moved	-
 0x4573d0	196	deviating	0x416be8	160	NetSetMyClientObject	provider	Medius	-	0.404	0.539	0.652	+36	settled	moved	-
 0x457498	784	deviating	0x416c88	676	NetClientLeaves	provider	Medius	-	0.477	0.663	0.762	+108	settled	moved	-
-0x4577a8	352	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
-0x457908	404	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x4577a8	352	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:Medius
+0x457908	404	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:Medius
 0x457aa0	244	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:Medius
 0x457b98	32	exact	0x417388	32	DmeToRtMsgConnectionIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
 0x457bb8	16	exact	0x4173a8	16	RtMsgToDmeConnectionIndex	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
@@ -10775,7 +10775,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x482850	140	exact	0x40f978	140	rt_msg_client_set_default_connect_options	provider	Medius	-	1.000	1.000	1.000	+0	exact-caller	moved	-
 0x4828e0	140	deviating	0x40fa08	8	rt_msg_client_udp_set_default_options	provider	Medius	-	0.054	0.054	0.108	+132	settled	moved	-
 0x482970	120	exact	0x40fa10	120	rt_msg_client_display_comm_state	provider	Medius	-	1.000	1.000	1.000	+0	callee-order	moved	-
-0x4829e8	160	new	-	-	-	-	-	-	-	-	-	-	-	copy	provider:Medius
+0x4829e8	160	deviating	0x40fa98	8	rt_msg_client_udp_get_public_address	provider	Medius	-	0.048	0.048	0.095	+152	settled	guess,moved	-
 0x482a88	392	deviating	0x40faa8	364	rt_msg_client_ishutdown	provider	Medius	-	0.910	0.952	0.952	+28	call	moved	-
 0x482c10	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:Medius
 0x482c58	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:Medius
@@ -11122,11 +11122,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x498bf8	156	deviating	0x3d2820	160	MediusAccountLogout	provider	Medius	-	0.658	0.658	0.810	-4	settled	moved	-
 0x498c98	156	deviating	0x3d28c0	160	MediusAccountGetProfile	provider	Medius	-	0.658	0.658	0.810	-4	settled	moved	-
 0x498d38	180	deviating	0x3d2960	184	MediusAccountRegistration	provider	Medius	-	0.725	0.725	0.835	-4	settled	moved	-
-0x498df0	180	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x498df0	180	deviating	0x3d2a18	184	MediusAccountUpdatePassword	provider	Medius	-	0.725	0.725	0.835	-4	settled	moved	-
 0x498ea8	168	deviating	0x3d2ad0	172	MediusAccountUpdateStats	provider	Medius	-	0.706	0.706	0.824	-4	settled	moved	-
-0x498f50	300	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x498f50	300	deviating	0x3d2b7c	304	MediusAccountUpdateProfile	provider	Medius	-	0.834	0.834	0.901	-4	settled	moved	-
 0x499080	116	deviating	0x3d2cac	116	MediusAccountDelete	provider	Medius	-	0.483	0.483	0.552	+0	settled	moved	-
-0x4990f8	180	new	-	-	-	-	-	-	-	-	-	-	-	-	provider:Medius
+0x4990f8	180	deviating	0x3d2d20	184	MediusAnonymousLogin	provider	Medius	-	0.725	0.725	0.835	-4	settled	moved	-
 0x4991b0	192	deviating	0x3d2dd8	184	MediusCreateGame	provider	Medius	-	0.681	0.702	0.809	+8	settled	moved	-
 0x499270	168	deviating	0x3d2e90	172	MediusTextFilter	provider	Medius	-	0.706	0.706	0.824	-4	settled	moved	-
 0x499318	284	deviating	0x3d2f3c	288	MediusCreateGameOnSelf	provider	Medius	-	0.657	0.713	0.825	-4	settled	moved	-
@@ -13913,9 +13913,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3c9100	20	__ct__Q23std104__vector_deleter<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>FRCQ23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c9630	20	swap__Q310Metrowerks7details78compressed_pair_imp<Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>,Ui,1>FRQ310Metrowerks7details78compressed_pair_imp<Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>,Ui,1>	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c9ab0	8	first__Q310Metrowerks7details78compressed_pair_imp<Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>,Ui,1>Fv	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
--	-	removed	0x3d2a18	184	MediusAccountUpdatePassword	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x3d2b7c	304	MediusAccountUpdateProfile	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x3d2d20	184	MediusAnonymousLogin	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x3d74a0	1300	SetupFiremode__4CHUDFP10CZSealBody	authored	-	src/Apps/FTS/hud/hud_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3dc5a0	132	__dt__18CLensFlareSaturateFv	authored	-	src/Apps/FTS/hud/hud_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3dff50	40	tear_down__Q23std30vector<b,Q23std12allocator<b>>Fv	authored	-	src/Apps/FTS/hud/hud_objectives.cpp	-	-	-	-	settled	-	-
@@ -13976,30 +13973,29 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x40f970	8	rt_msg_client_udp_set_send_aggregation_time	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x40fa88	8	rt_msg_client_udp_clear_target	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x40fa90	8	rt_msg_client_udp_resolve_public_address	provider	Medius	-	-	-	-	-	settled	-	-
--	-	removed	0x40fa98	8	rt_msg_client_udp_get_public_address	provider	Medius	-	-	-	-	-	-	-	-
 -	-	removed	0x40faa0	8	rt_msg_client_udp_disable_heartbeat	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x411240	248	rt_msg_client_store_pending_connect_msg_in_send_buf	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x412d20	264	rt_msg_util_assert	provider	Medius	-	-	-	-	-	settled	-	-
--	-	removed	0x416f30	64	NetClearAllJoinOrders	provider	Medius	-	-	-	-	-	-	-	-
+-	-	removed	0x416f30	64	NetClearAllJoinOrders	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x416f70	88	NetClearJoinOrders	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x416fc8	56	NetClearClientJoinOrder	provider	Medius	-	-	-	-	-	settled	-	-
--	-	removed	0x417000	56	NetSetClientJoinOrder	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x417038	68	NetGetClientJoinOrder	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x417080	324	NetGetJoinOrderRange	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x4171c8	184	NetSendJoinOrdersToClient	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x417280	264	NetBroadcastClientJoinOrder	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x4173d0	136	NetFindClientByIpAddress	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x417738	156	SendMyReceiveEnableFlags	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x417c40	32	NetGetMessage	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x418108	40	FindFreeMultiPacket	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x4181e0	324	NetSendMessageToAllByUDP	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x418ee0	232	IncomingUDPMessage	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x418fc8	96	NetSetTransportMode	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x4191b8	108	UdpTimeoutCallback	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x419ad8	268	NetConnectPeerToPeer	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41c6e0	48	CloseDataStream	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41c7d0	56	DataStreamBytesToSend	provider	Medius	-	-	-	-	-	-	-	-
--	-	removed	0x41d320	88	FindNewClientIndex	provider	Medius	-	-	-	-	-	-	-	-
+-	-	removed	0x417000	56	NetSetClientJoinOrder	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x417038	68	NetGetClientJoinOrder	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x417080	324	NetGetJoinOrderRange	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x4171c8	184	NetSendJoinOrdersToClient	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x417280	264	NetBroadcastClientJoinOrder	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x4173d0	136	NetFindClientByIpAddress	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x417738	156	SendMyReceiveEnableFlags	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x417c40	32	NetGetMessage	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x418108	40	FindFreeMultiPacket	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x4181e0	324	NetSendMessageToAllByUDP	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x418ee0	232	IncomingUDPMessage	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x418fc8	96	NetSetTransportMode	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x4191b8	108	UdpTimeoutCallback	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x419ad8	268	NetConnectPeerToPeer	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x41c6e0	48	CloseDataStream	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x41c7d0	56	DataStreamBytesToSend	provider	Medius	-	-	-	-	-	settled	-	-
+-	-	removed	0x41d320	88	FindNewClientIndex	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x41d540	116	ReceiveEnablePacketHandler	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x41d5b8	56	ClientJoinOrderPacketHandler	provider	Medius	-	-	-	-	-	settled	-	-
 -	-	removed	0x41d6f8	112	ClientDisconnectsPacketHandler	provider	Medius	-	-	-	-	-	settled	-	-
@@ -14042,7 +14038,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x4392d0	60	create_lpc10_encoder_state__Fv	provider	libptt	-	-	-	-	-	settled	-	-
 -	-	removed	0x43bb70	52	prepro___FPfPiP19lpc10_encoder_state	provider	libptt	-	-	-	-	-	settled	-	-
 -	-	removed	0x43bbb0	128	random___FP19lpc10_decoder_state	provider	libptt	-	-	-	-	-	settled	-	-
--	-	removed	0x4814b0	24	__sinit_iostream.cpp	provider	MSL	-	-	-	-	-	-	-	-
+-	-	removed	0x4814b0	24	__sinit_iostream.cpp	provider	MSL	-	-	-	-	-	settled	-	-
 -	-	removed	0x481600	64	__sinit_orders.cpp	compiler-generated	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x481950	100	__sinit_ai_vismap.cpp	compiler-generated	-	src/gamez/zAI/ai_vismap.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x481c20	64	__sinit_si_object.cpp	compiler-generated	-	src/gamez/zSoftImage/si_object.cpp	-	-	-	-	settled	-	-
