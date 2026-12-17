@@ -295,3 +295,19 @@ bits at +0x16 or the upper half of the word is open.
 ```tsv
 0x237130	new	CZGameState::GetVersion(CZNetGame*) (the user's name 2026-12-17): the 16 bits at +0x16 of the game record (the release's VersionNo area) of the net game's object (index +0xa8), 0 without one; caller MasterStartGame, which raises MP_VERSION_NUMBER_ERROR when it differs from the client's own; owner by position, directly before CZGameState::UpdateLocalGame	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	
 ```
+
+### The game record's +0x14 and +0x16 are two 16-bit fields; 0x237130 returns the node count (2026-12-17, on the user's question)
+
+`zNetRegisterGame` 0x238060 registers the 92-byte record with two 2-byte fields at +0x14 and +0x16
+where the release had the 4-byte `VersionNo` at +0x14. +0x14 is still `VersionNo`:
+`UpdateLocalGame` stores 57 (2057 at the show; the release 106 / 2106) and
+`RemoteGameUpdateCallback` compares it with `lhu` at the release's place, raising
+MP_VERSION_NUMBER_ERROR. +0x16 is new: `UpdateLocalGame` stores `zdb::NodeUniverse`'s element
+count (the word +4 of the object at gp-0x6530, which `CNode`'s constructor passes to
+`CNodeUniverse::AddNode`), 0 without a universe. 0x237130 returns that field, and
+`MasterStartGame` compares it with the local universe's count: a check that both sides loaded the
+same world, reported through the version error.
+
+```tsv
+0x237130	new	CZGameState::GetVersion(CZNetGame*) (the user's name 2026-12-17, given before the field was identified): returns the 16-bit field +0x16 of the game record of the net game's object (index +0xa8), 0 without one; the field is zdb::NodeUniverse's element count as UpdateLocalGame stored it, not VersionNo (+0x14); caller MasterStartGame, which raises MP_VERSION_NUMBER_ERROR when it differs from the local universe's count; owner by position, directly before CZGameState::UpdateLocalGame	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	
+```
