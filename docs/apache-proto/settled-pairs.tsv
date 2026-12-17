@@ -1577,10 +1577,10 @@ release	prototype	basis	checker	date	owner	flags
 0x23a300	0x1f5960	CZNetGame::SetE3Index: missed pair; `sw a0,-0x6600(gp)`; NetSendE3Index calls it at its place, E3IndexPacketHandler and GameSignalPacketHandler too (3 of 4 SOCOM 1 callers); the tool's pairs (0x23a300 with compressed_pair::second, SetE3Index with 0x4398d0, a lobby byte getter) are wrong	apache-proto-check-g9	2026-12-14		
 0x23a310	new	CZPersonaState::GetRating(CZSealBody*) (name proposed by the coordinator, accepted by the user for now 2026-12-17; the meaning of the field is a guess): the word +0x04 (Rating) of the body's persona (client index body +0xfcc), 0 without one; caller the MP exit helper 0x4e53c0, which puts it on the player's results row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x23a360	0x20ae80	CZPersonaState::IsVotedOut: 1 of 2 SOCOM 1 call places agree; 1 of 5 paired calls common	apache-proto-check-g9	2026-12-14		
-0x23a710	0x20b2c0	CZPersonaState::SetVotedAgainst: VoterPacketHandler calls it at its place	apache-proto-check-g9	2026-12-14		
-0x23a770	new	persona table accessor; callers 0x4eda50, 0x4edc70, 0x4edcf0	apache-proto-check-g9	2026-12-14		
-0x23a7c0	new	persona table accessor; callers 0x4eda50, 0x4edc70	apache-proto-check-g9	2026-12-14		
-0x23a810	new	persona table accessor; caller VoterPacketHandler (just before SetVotedAgainst)	apache-proto-check-g9	2026-12-14		
+0x23a710	0x20b090	CZPersonaState::NumVotesAgainst: counts the personas with the byte +0x44 (VotedAgainstMe) set, as SOCOM 1's body; VoterPacketHandler calls it second, at SOCOM 1's place (set, then count); the five vote functions stand in SOCOM 1's order (IsVotedOut, NumVotesAgainst, GetVote, SetVote, SetVotedAgainst). Replaces the pair with SetVotedAgainst, which the body contradicts	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x23a770	0x20b140	CZPersonaState::GetVote: returns the byte +0x45 (MyVote) of client a0's persona, 0 without one, as SOCOM 1's body; third of the five vote functions in SOCOM 1's order; its callers are the new menu functions 0x4eda50, 0x4edc70, 0x4edcf0 (OrdersMenu is gone). Replaces the removed row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x23a7c0	0x20b200	CZPersonaState::SetVote: stores a1 in the byte +0x45 (MyVote) of client a0's persona, as SOCOM 1's body; fourth of the five in SOCOM 1's order; callers 0x4eda50, 0x4edc70 (SendVoteMessage no longer calls it). Replaces the removed row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x23a810	0x20b2c0	CZPersonaState::SetVotedAgainst: stores a1 in the byte +0x44 (VotedAgainstMe) of client a0's persona, as SOCOM 1's body; VoterPacketHandler calls it first, at SOCOM 1's place; fifth of the five in SOCOM 1's order	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 0x23a860	0x20b380	CZPersonaState::GetPersonaName: missed pair; RemoteSealCreationCallback calls it at both of SOCOM 1's places; returns the name (+10) of persona slot i in the 24-slot table	apache-proto-check-g9	2026-12-14		
 0x23a8b0	new	persona table accessor; callers SetStatLbUiVar, 0x4e56d0, 0x4e9e20	apache-proto-check-g9	2026-12-14		
 0x23a900	new	returns string i of a second set of five 46-byte strings in a body's persona entry (+230 + i*46; the taunt messages, guess); callers PlayRemoteMsg and 0x4ee270; the tool's unsure pair with NumVotesAgainst is wrong	apache-proto-check-g9	2026-12-14		
@@ -10031,9 +10031,6 @@ removed	0x208da0	vector constructor (remote guy vector): inlined into fts_net_se
 removed	0x20adc0	CZPersonaState::PermitAllVoice: zDoClientLeavesCallback no longer calls it; 0x3935a0 (zNetwork range) sits in that block	apache-proto-check-g9	2026-12-14		
 removed	0x20ae70	compressed_pair::second (persona list allocator): the list is gone; no call at any of its 15 places	apache-proto-check-g9	2026-12-14		
 removed	0x20b080	__list_deleter<int>::tail (persona list): the list is gone	apache-proto-check-g9	2026-12-14		
-removed	0x20b090	CZPersonaState::NumVotesAgainst: inlined in VoterPacketHandler and IsVotedOut (no call at its places)	apache-proto-check-g9	2026-12-14		
-removed	0x20b140	CZPersonaState::GetVote: its callers (OrdersMenu) are gone	apache-proto-check-g9	2026-12-14		
-removed	0x20b200	CZPersonaState::SetVote: SendVoteMessage no longer calls it	apache-proto-check-g9	2026-12-14		
 removed	0x20ced0	__list_deleter<int>::erase (persona list): the list is gone	apache-proto-check-g9	2026-12-14		
 removed	0x20cf80	__list_deleter<int>::erase, the other overload: the list is gone	apache-proto-check-g9	2026-12-14		
 removed	0x20d000	__list_deleter<int>::insert: the list is gone	apache-proto-check-g9	2026-12-14		

@@ -223,3 +223,16 @@ functional port, not debug types: the prototype has no type for these structures
 0x239950	new	CZBlatherState::RemoteBlatherCreationCallback(int, int) (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): first callback of zNetRegisterBlather (by argument position); looks the object up and does nothing	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x239980	new	CZBlatherState::zNetRegisterBlather() (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): registers the 460-byte "BlatherState" structure (one field) and its four remote-object callbacks; caller DMERegister	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 ```
+
+### Row 3 follow-up: the player-vote functions were paired one off (found 2026-12-17 while reading the bodies)
+
+The earlier pair 0x23a710 = `SetVotedAgainst` rested on a call place only. The bodies and the
+order say otherwise: SOCOM 2 keeps all five of the release's vote functions, in the release's
+order, and none is removed. Persona +0x44 `VotedAgainstMe`, +0x45 `MyVote` (the release's names).
+
+```tsv
+0x23a710	0x20b090	CZPersonaState::NumVotesAgainst: counts the personas with the byte +0x44 (VotedAgainstMe) set, as SOCOM 1's body; VoterPacketHandler calls it second, at SOCOM 1's place (set, then count); the five vote functions stand in SOCOM 1's order (IsVotedOut, NumVotesAgainst, GetVote, SetVote, SetVotedAgainst). Replaces the pair with SetVotedAgainst, which the body contradicts	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x23a770	0x20b140	CZPersonaState::GetVote: returns the byte +0x45 (MyVote) of client a0's persona, 0 without one, as SOCOM 1's body; third of the five vote functions in SOCOM 1's order; its callers are the new menu functions 0x4eda50, 0x4edc70, 0x4edcf0 (OrdersMenu is gone). Replaces the removed row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x23a7c0	0x20b200	CZPersonaState::SetVote: stores a1 in the byte +0x45 (MyVote) of client a0's persona, as SOCOM 1's body; fourth of the five in SOCOM 1's order; callers 0x4eda50, 0x4edc70 (SendVoteMessage no longer calls it). Replaces the removed row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+0x23a810	0x20b2c0	CZPersonaState::SetVotedAgainst: stores a1 in the byte +0x44 (VotedAgainstMe) of client a0's persona, as SOCOM 1's body; VoterPacketHandler calls it first, at SOCOM 1's place; fifth of the five in SOCOM 1's order	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
+```

@@ -68,9 +68,9 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2222 | 6268 | 0 | 4188 | 1370 | 234008 | 2520312 | 0 | 903252 | 314676 |
-| authored (by prototype classification) | 807 | 4761 | 0 | 0 | 1217 | 23332 | 1971892 | 0 | 0 | 288112 |
-| authored, with new functions placed in authored modules | 807 | 4761 | 0 | 2273 | 1217 | 23332 | 1971892 | 0 | 482944 | 288112 |
+| all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
+| authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2270 | 1214 | 23332 | 1972116 | 0 | 482720 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -80,8 +80,8 @@ functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 807 | 4761 | 0 | 0 | 1217 | 23332 | 1971892 | 0 | 0 | 288112 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4188 | 0 | 0 | 0 | 0 | 903252 | 0 |
+| authored | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4185 | 0 | 0 | 0 | 0 | 903028 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Medius) | 246 | 443 | 0 | 572 | 35 | 15120 | 105856 | 0 | 99512 | 4628 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| gamez/zFTS | 44 | 290 | 0 | 129 | 60 | 1164 | 109872 | 0 | 19456 | 4500 |
+| gamez/zFTS | 44 | 293 | 0 | 126 | 57 | 1164 | 110096 | 0 | 19232 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10892 rows.
+deviating). 10889 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -1993,10 +1993,10 @@ deviating). 10892 rows.
 | 0x23a300 | 0x1f5960 | CZNetGame::SetE3Index: missed pair; `sw a0,-0x6600(gp)`; NetSendE3Index calls it at its place, E3IndexPacketHandler and GameSignalPacketHandler too (3 of 4 SOCOM 1 callers); the tool's pairs (0x23a300 with compressed_pair::second, SetE3Index with 0x4398d0, a lobby byte getter) are wrong | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23a310 | new | CZPersonaState::GetRating(CZSealBody*) (name proposed by the coordinator, accepted by the user for now 2026-12-17; the meaning of the field is a guess): the word +0x04 (Rating) of the body's persona (client index body +0xfcc), 0 without one; caller the MP exit helper 0x4e53c0, which puts it on the player's results row | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp, guess |
 | 0x23a360 | 0x20ae80 | CZPersonaState::IsVotedOut: 1 of 2 SOCOM 1 call places agree; 1 of 5 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x23a710 | 0x20b2c0 | CZPersonaState::SetVotedAgainst: VoterPacketHandler calls it at its place | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x23a770 | new | persona table accessor; callers 0x4eda50, 0x4edc70, 0x4edcf0 | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x23a7c0 | new | persona table accessor; callers 0x4eda50, 0x4edc70 | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x23a810 | new | persona table accessor; caller VoterPacketHandler (just before SetVotedAgainst) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x23a710 | 0x20b090 | CZPersonaState::NumVotesAgainst: counts the personas with the byte +0x44 (VotedAgainstMe) set, as SOCOM 1's body; VoterPacketHandler calls it second, at SOCOM 1's place (set, then count); the five vote functions stand in SOCOM 1's order (IsVotedOut, NumVotesAgainst, GetVote, SetVote, SetVotedAgainst). Replaces the pair with SetVotedAgainst, which the body contradicts | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
+| 0x23a770 | 0x20b140 | CZPersonaState::GetVote: returns the byte +0x45 (MyVote) of client a0's persona, 0 without one, as SOCOM 1's body; third of the five vote functions in SOCOM 1's order; its callers are the new menu functions 0x4eda50, 0x4edc70, 0x4edcf0 (OrdersMenu is gone). Replaces the removed row | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
+| 0x23a7c0 | 0x20b200 | CZPersonaState::SetVote: stores a1 in the byte +0x45 (MyVote) of client a0's persona, as SOCOM 1's body; fourth of the five in SOCOM 1's order; callers 0x4eda50, 0x4edc70 (SendVoteMessage no longer calls it). Replaces the removed row | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
+| 0x23a810 | 0x20b2c0 | CZPersonaState::SetVotedAgainst: stores a1 in the byte +0x44 (VotedAgainstMe) of client a0's persona, as SOCOM 1's body; VoterPacketHandler calls it first, at SOCOM 1's place; fifth of the five in SOCOM 1's order | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_persona.cpp |
 | 0x23a860 | 0x20b380 | CZPersonaState::GetPersonaName: missed pair; RemoteSealCreationCallback calls it at both of SOCOM 1's places; returns the name (+10) of persona slot i in the 24-slot table | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23a8b0 | new | persona table accessor; callers SetStatLbUiVar, 0x4e56d0, 0x4e9e20 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23a900 | new | returns string i of a second set of five 46-byte strings in a body's persona entry (+230 + i*46; the taunt messages, guess); callers PlayRemoteMsg and 0x4ee270; the tool's unsure pair with NumVotesAgainst is wrong | apache-proto-check-g9 | 2026-12-14 | - |
@@ -10447,9 +10447,6 @@ deviating). 10892 rows.
 | removed | 0x20adc0 | CZPersonaState::PermitAllVoice: zDoClientLeavesCallback no longer calls it; 0x3935a0 (zNetwork range) sits in that block | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20ae70 | compressed_pair::second (persona list allocator): the list is gone; no call at any of its 15 places | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20b080 | __list_deleter<int>::tail (persona list): the list is gone | apache-proto-check-g9 | 2026-12-14 | - |
-| removed | 0x20b090 | CZPersonaState::NumVotesAgainst: inlined in VoterPacketHandler and IsVotedOut (no call at its places) | apache-proto-check-g9 | 2026-12-14 | - |
-| removed | 0x20b140 | CZPersonaState::GetVote: its callers (OrdersMenu) are gone | apache-proto-check-g9 | 2026-12-14 | - |
-| removed | 0x20b200 | CZPersonaState::SetVote: SendVoteMessage no longer calls it | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20ced0 | __list_deleter<int>::erase (persona list): the list is gone | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20cf80 | __list_deleter<int>::erase, the other overload: the list is gone | apache-proto-check-g9 | 2026-12-14 | - |
 | removed | 0x20d000 | __list_deleter<int>::insert: the list is gone | apache-proto-check-g9 | 2026-12-14 | - |
