@@ -417,3 +417,16 @@ the loader 0x23f5c0 (from `CMission::Init`) counts the multiplayer entries into 
 ```tsv
 0x23f210-0x23fc00	-	the user's decision 2026-12-17 (the coordinator's candidate): the mission list (random and ordered next-mission choice, type and name lookups, the loader with the "NumMultiMissions" valve, the entry's parser and destructor, the list's destructor; own static initialiser 0x54b180, global 0x58da70) is one new file between the turret unit and fts_msgEditor.cpp; classes CMissionList and CMissionEntry; all names invented	coordinator	2026-12-17	src/gamez/zFTS/fts_mpmission.cpp	guess
 ```
+
+### Row 4 names: the mission list (2026-12-17)
+
+The coordinator's proposals accepted by the user, with two names the user chose (`NextMission`,
+`RandomMission`); written into the settled rows: 0x23fa50 `CMissionEntry::CMissionEntry(_zrdr*)`,
+0x23f940 `~CMissionEntry()`, 0x23fc00 `CMissionList::~CMissionList()`, 0x23f5c0
+`CMissionList::Load(_zrdr*)`, 0x23f530 `GetType(int)`, 0x23f3b0 `GetType(const char*)` (the number
+is atoi(name + 2)), 0x23f490 `GetName(int, bool)`, 0x23f750 `NextMission(int, bool)` (the next
+entry in list order with the same multiplayer flag, wrapping), 0x23f210 `RandomMission(bool)`.
+Global 0x58da70 `theMissionList`. `CMissionList`, 36 bytes: the vector of entry pointers at +0x00
+and two vectors of indices, +0x0c the multiplayer entries, +0x18 the others (rebuilt by
+`RandomMission` when out of date). `CMissionEntry` fields: `m_name` +0x00, `m_multiplayer` +0x0c,
+`m_number` +0x10, `m_type` +0x14 (`MP_GAME_TYPE`).
