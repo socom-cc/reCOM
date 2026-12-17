@@ -2883,8 +2883,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x23a7c0	72	deviating	0x20b200	184	CZPersonaState::SetVote	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.156	0.156	0.188	-112	settled	-	-
 0x23a810	72	deviating	0x20b2c0	184	CZPersonaState::SetVotedAgainst	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.156	0.156	0.188	-112	settled	-	-
 0x23a860	80	deviating	0x20b380	176	GetPersonaName__14CZPersonaStateFi	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.094	0.125	0.250	-96	settled	-	-
-0x23a8b0	80	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-guess	gamez/zFTS
-0x23a900	200	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-guess	gamez/zFTS
+0x23a8b0	80	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zFTS
+0x23a900	200	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zFTS
 0x23a9d0	192	deviating	0x20b430	292	GetSOUPString__14CZPersonaStateFP10CZSealBodyi	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.182	0.314	0.463	-100	settled	-	-
 0x23aa90	708	deviating	0x20b560	616	CheckStateSwitch__14CZPersonaStateFv	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.453	0.719	0.888	+92	settled	-	-
 0x23ad60	84	deviating	0x20b7d0	84	ToggleReady__14CZPersonaStateFv	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.952	1.000	1.000	+0	call-deviating	imm-only	-

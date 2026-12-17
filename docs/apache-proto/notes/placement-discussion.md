@@ -236,3 +236,17 @@ order, and none is removed. Persona +0x44 `VotedAgainstMe`, +0x45 `MyVote` (the 
 0x23a7c0	0x20b200	CZPersonaState::SetVote: stores a1 in the byte +0x45 (MyVote) of client a0's persona, as SOCOM 1's body; fourth of the five in SOCOM 1's order; callers 0x4eda50, 0x4edc70 (SendVoteMessage no longer calls it). Replaces the removed row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 0x23a810	0x20b2c0	CZPersonaState::SetVotedAgainst: stores a1 in the byte +0x44 (VotedAgainstMe) of client a0's persona, as SOCOM 1's body; VoterPacketHandler calls it first, at SOCOM 1's place; fifth of the five in SOCOM 1's order	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 ```
+
+### Row 3: the taunt and clan getters, the Blather record (names proposed by the coordinator, accepted by the user 2026-12-17)
+
+Persona +0x08 `BlatherIndex` (the network object index of the player's Blather object), +0x2a
+`ClanDescription` (16 characters; "Clan_Description" is the UI variable's name, the only
+evidence). `TypeBlatherState`, 460 bytes: `BlatherSoup1..5` at +0 (46 bytes each, from
+MPLOCALSOP1..5; the release kept them in the persona as `PersonaSoup1..5`) and `BlatherTaunt1..5`
+at +230 (from MPTAUNTMSG1..5). `GetTauntString` stays in `CZPersonaState` beside its twin
+`GetSOUPString`, a prototype symbol.
+
+```tsv
+0x23a8b0	new	CZPersonaState::GetClanDescription(int) (name proposed by the coordinator, accepted by the user 2026-12-17): the 16 characters at +0x2a (ClanDescription, from the UI variable "Clan_Description") of client a0's persona, an empty string without one; callers the score popup's AddRow, SetStatLbUiVar, 0x4e56d0	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x23a900	new	CZPersonaState::GetTauntString(CZSealBody*, int) (name proposed by the coordinator, accepted by the user 2026-12-17): twin of GetSOUPString 0x23a9d0: string i (i < 5) of the second set of five 46-byte texts (+230) of the body's Blather object (object index persona +0x08, BlatherIndex; the name must begin with 'B'); callers PlayRemoteMsg, the custom-message menu 0x4ee270	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+```
