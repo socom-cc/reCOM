@@ -398,3 +398,22 @@ Not named yet: +0x00 and +0x04 (floats; sent from turret +0x3a0 / +0x3a8, receiv
 ```tsv
 0x23e540	new	CZTurretState::RequestTurret(CTurret*) (name proposed by the coordinator, accepted by the user 2026-12-17): passes the turret's network object index (+0x04) through the zNetDme forwarder 0x391d10 to the DME's NetRequestObjectPrivateOwnership (a tail call); caller the action-button helper 0x28b980 in seal.cpp, in a network game where single player mounts at once (0x28bb10)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_turret.cpp	guess
 ```
+
+## Row 4, second part: the mission list, 0x23f210-0x23fc00 (2026-12-17)
+
+Owner and class names: the user's choice of the coordinator's candidates (column A):
+`fts_mpmission.cpp`, list class `CMissionList` (the global 0x58da70, a vector of entry pointers,
+with its own static initialiser 0x54b180), entry class `CMissionEntry`. All three are invented; no
+file name is cited in the range and the prototype has no counterpart (the release's
+`UIAdvanceMPMission` called nothing).
+
+`CMissionEntry`, 24 bytes: +0x00 the name (a string, "NAME"), +0x0c the MULTIPLAYER tag as a
+byte, +0x10 "NUMBER", +0x14 "TYPE" as the prototype's `MP_GAME_TYPE`, unchanged in number: BREACH 1
+(the prototype's MP_GAME_DEFUSE), DEMOLITION 2, ESCORT 3, EXTRACTION 4 (MP_GAME_EXTRACT),
+SUPPRESSION 5 (MP_GAME_JAILBREAK). The list holds every mission, not only the multiplayer ones;
+the loader 0x23f5c0 (from `CMission::Init`) counts the multiplayer entries into the valve
+"NumMultiMissions".
+
+```tsv
+0x23f210-0x23fc00	-	the user's decision 2026-12-17 (the coordinator's candidate): the mission list (random and ordered next-mission choice, type and name lookups, the loader with the "NumMultiMissions" valve, the entry's parser and destructor, the list's destructor; own static initialiser 0x54b180, global 0x58da70) is one new file between the turret unit and fts_msgEditor.cpp; classes CMissionList and CMissionEntry; all names invented	coordinator	2026-12-17	src/gamez/zFTS/fts_mpmission.cpp	guess
+```

@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
 | authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2286 | 1214 | 23332 | 1972116 | 0 | 486148 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2295 | 1214 | 23332 | 1972116 | 0 | 488876 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,14 +116,14 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1205 | 0 | 0 | 0 | 0 | 290636 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1196 | 0 | 0 | 0 | 0 | 287908 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | (provider: Medius) | 246 | 443 | 0 | 572 | 35 | 15120 | 105856 | 0 | 99512 | 4628 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| gamez/zFTS | 44 | 293 | 0 | 142 | 57 | 1164 | 110096 | 0 | 22660 | 3952 |
+| gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10890 rows.
+deviating). 10891 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2074,6 +2074,7 @@ deviating). 10890 rows.
 | 0x23f010 | new | reserve of the pending vector; caller the initialiser 0x54b0f0 (reserves 20) | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x23f190 | new | destructor of the pending vector, registered by the initialiser 0x54b0f0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x23f210 | new | multiplayer mission list: random choice of the next mission (rand, vector at and insert); caller UIAdvanceMPMission, which called nothing in SOCOM 1 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x23f210-0x23fc00 | (owner only) | the user's decision 2026-12-17 (the coordinator's candidate): the mission list (random and ordered next-mission choice, type and name lookups, the loader with the "NumMultiMissions" valve, the entry's parser and destructor, the list's destructor; own static initialiser 0x54b180, global 0x58da70) is one new file between the turret unit and fts_msgEditor.cpp; classes CMissionList and CMissionEntry; all names invented | coordinator | 2026-12-17 | src/gamez/zFTS/fts_mpmission.cpp, guess |
 | 0x23f3b0 | new | multiplayer mission list: type of the multiplayer mission numbered atoi(name+2); callers 0x432660 and CLoadState::Tick | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x23f490 | new | multiplayer mission list: name of a mission by number and multiplayer flag, "unknown" when absent; caller 0x4321c0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x23f530 | new | multiplayer mission list: type byte of a multiplayer mission by number; callers zanim_menu 0x1f0840 and 0x1f46e0, zNetMedius, GamePassesTypeFilter | apache-proto-check-g33 | 2026-12-17 | - |
