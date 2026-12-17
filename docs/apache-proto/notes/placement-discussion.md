@@ -178,3 +178,18 @@ at +0xc0 is very likely `CSealUnit::m_radio_channel`.
 0x239dd0	new	CZPersonaState::IsSpectator() (name proposed by the coordinator, accepted by the user 2026-12-17): returns the lobby's spectator test 0x446080 (the "JoinAsSpectator" valve); 23 callers (chat handlers, CHUD, CLoadState, CZPauseTest, ftsNetworkPlayerInit)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x239e00	new	CZPersonaState::IsSpectator(CZSealBody*) (name proposed by the coordinator, accepted by the user 2026-12-17): for the local player the lobby's test 0x446080, for another body bit 0x10000 of its persona's TeamBlock (client index body +0xfcc); 28 callers (CanZoom, DropAllItems, the piggy-back camera, RefreshTeamValves)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 ```
+
+### Row 3: the SEAL and terrorist tests and masks (names proposed by the coordinator, accepted by the user 2026-12-17)
+
+The release's `OnSealTeam` compared `m_net_team` with the constant; the masks are functions now
+because of the swap byte. "Terr" is the prototype's short form (`m_NumTerr`, `FindNextTerrIndex`).
+The class follows `OnSealTeam` and `NetworkTeam`, which stand beside them.
+
+```tsv
+0x239eb0	new	CZNetGame::OnTerrTeam() (name proposed by the coordinator, accepted by the user 2026-12-17): the terrorist twin of OnSealTeam: the team word (m_net_team, 0x5593f4) equals the terrorist mask after the swap byte	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239ee0	new	CZNetGame::OnTerrTeam(CZSealBody*) (name proposed by the coordinator, accepted by the user 2026-12-17): the terrorist test of a body: the player by the team word, another body by its persona's TeamBlock, against the terrorist mask	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239ff0	new	CZNetGame::OnSealTeam(CZSealBody*) (name proposed by the coordinator, accepted by the user 2026-12-17): the SEAL test of a body: the player by the team word, another body by its persona's TeamBlock, against the SEAL mask	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x23a0d0	new	CZNetGame::GetTerrTeam() (name proposed by the coordinator, accepted by the user 2026-12-17): the terrorist mask after the swap byte 0x55933c (0x80000100, exchanged 0x40000001); GameSignalPacketHandler passes it to NetworkTeam for side 2	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x23a0f0	new	CZNetGame::GetSealTeam() (name proposed by the coordinator, accepted by the user 2026-12-17): the SEAL mask after the swap byte 0x55933c (0x40000001, exchanged 0x80000100); GameSignalPacketHandler passes it to NetworkTeam for side 1	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x23a110	new	CZNetGame::IsTerrTeam(unsigned int) (name proposed by the coordinator, accepted by the user 2026-12-17): true when the given mask equals the terrorist mask; caller 0x220130 (picks a string by side)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+```
