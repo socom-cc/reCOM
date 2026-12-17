@@ -157,3 +157,24 @@ prototype's `m_NumSeal`, `m_NumTerr`, `m_NumNone`).
 0x239d20	new	CZPersonaState::CountSpecVoteKicks (the user's name 2026-12-17): the number of personas of the 24-slot table with the spectator-vote byte +0x46 set; caller the "Spec Vote" handler 0x231870	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 0x239d80	new	CZPersonaState::SetSpecKickVote (the user's name 2026-12-17): stores a1 in the spectator-vote byte +0x46 (HasVotedSpecKicks) of client a0's persona; caller the "Spec Vote" handler 0x231870	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	
 ```
+
+### Row 3: the spectator queries (names proposed by the coordinator, accepted by the user 2026-12-17)
+
+0x239dd0 `CZPersonaState::IsSpectator()` returns the lobby's test 0x446080 (the "JoinAsSpectator"
+valve, or the byte 0x5593ac, for which no writer was found). 0x239e00
+`CZPersonaState::IsSpectator(CZSealBody*)` gives the same for the local player and bit 0x10000 of
+`TeamBlock` for anyone else. Both are new checks (`CanZoom`, `DropAllItems` and the others have
+nothing at these places in SOCOM 1). A spectator is not the release's ghost (`m_am_a_ghost`, a late
+joiner who watches until the next round).
+
+Correction to `SetRadioChannel` 0x239a70: the release has the counterpart inline in
+`CSealUnit::IssueCommand` (unit 24: `base = terrorist ? 8 : 0`, `channel = m_am_a_ghost ? 3 :
+m_radio_channel`, `value = base | channel`, then `CZNetVoice::Channel`). SOCOM 2 lifted it into
+this function; the team offset is 4, channel 3 is the ghost channel, and the word 0x31bd30 keeps
+at +0xc0 is very likely `CSealUnit::m_radio_channel`.
+
+```tsv
+0x239a70	new	CZPersonaState::SetRadioChannel(int) (name proposed by the coordinator, accepted by the user 2026-12-17; the class is a guess): the radio-channel choice the release made inline in CSealUnit::IssueCommand (base | channel, ghost channel 3, then CZNetVoice::Channel), now a function: 0 TEAM, 1 OFFENSE, 2 DEFENSE by the command menu's strings; 3 forced when bit 4 of the player's body byte +0xdd is clear; 10 for a spectator; 9 the menus; bit 2 added for a terrorist (the release added 8); handed to the voice object (0x3949f0); callers UISetMenuState, CreateLocalPersona, CLoadState::Init, 0x31bd30, 0x4ee170	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239dd0	new	CZPersonaState::IsSpectator() (name proposed by the coordinator, accepted by the user 2026-12-17): returns the lobby's spectator test 0x446080 (the "JoinAsSpectator" valve); 23 callers (chat handlers, CHUD, CLoadState, CZPauseTest, ftsNetworkPlayerInit)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239e00	new	CZPersonaState::IsSpectator(CZSealBody*) (name proposed by the coordinator, accepted by the user 2026-12-17): for the local player the lobby's test 0x446080, for another body bit 0x10000 of its persona's TeamBlock (client index body +0xfcc); 28 callers (CanZoom, DropAllItems, the piggy-back camera, RefreshTeamValves)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+```

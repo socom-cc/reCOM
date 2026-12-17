@@ -2865,8 +2865,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x239c70	176	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
 0x239d20	96	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
 0x239d80	72	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
-0x239dd0	36	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
-0x239e00	168	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
+0x239dd0	36	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	guess,owner-settled	gamez/zFTS
+0x239e00	168	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	guess,owner-settled	gamez/zFTS
 0x239eb0	40	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
 0x239ee0	216	new	-	-	-	-	-	src/gamez/zFTS/fts_net_persona.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
 0x239fc0	40	deviating	0x1f5790	28	OnSealTeam__9CZNetGameFv	authored	-	src/gamez/zFTS/fts_net_persona.cpp	0.118	0.118	0.471	+12	settled	moved,owner-settled	-
