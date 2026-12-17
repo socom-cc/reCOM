@@ -146,8 +146,8 @@ scripts were not checked. `UpdateTeamNums` now fills four counts: `m_NumSeal` 0x
 `m_NumTerr` 0x5593e4, the spectators 0x5593e8 (`TeamBlock & 0x10000`), `m_NumNone` 0x5593ec.
 
 Names decided by the user: 0x239d80 `SetSpecKickVote`, 0x239d20 `CountSpecVoteKicks`, 0x239c70
-`IsSpecsVotedOut`, persona +0x46 `HasVotedSpecKicks`, static 0x5593e8 `m_numSpec` (the user's
-spelling; the prototype's siblings are `m_NumSeal`, `m_NumTerr`, `m_NumNone`).
+`IsSpecsVotedOut`, persona +0x46 `HasVotedSpecKicks`, static 0x5593e8 `m_NumSpec` (beside the
+prototype's `m_NumSeal`, `m_NumTerr`, `m_NumNone`).
 
 ```tsv
 0x239a70	new	CZPersonaState::SetRadioChannel(int) (name proposed by the coordinator, accepted by the user 2026-12-17; the class is a guess): chooses the local player's radio channel (0 TEAM, 1 OFFENSE, 2 DEFENSE by the command menu's strings; 3 forced when bit 4 of the player's body byte +0xdd is clear; 10 for a spectator; 9 the menus), adds bit 2 for a terrorist and hands it to the voice object (0x3949f0); callers UISetMenuState, CreateLocalPersona, CLoadState::Init, 0x31bd30, 0x4ee170	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
