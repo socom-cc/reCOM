@@ -1950,8 +1950,8 @@ deviating). 10889 rows.
 | 0x236e60 | 0x208a80 | std::__vector_deleter::clear: 3 of 3 SOCOM 1 call places agree | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x236e70 | 0x208ad0 | ~__vector_deleter (remote guy vector): insert calls it in the paired block; the CRemoteGuyList destructor now inlines it | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x237060 | 0x208d30 | CZSealState::CRemoteGuyList::~CRemoteGuyList: fts_net_seal's static initialiser registers it in the same place (array of 30, SOCOM 1: 20) | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x2370e0 | new | applies a team switch (NetworkTeam, UpdateLocalGame, UpdateLocalPersona); callers GameSignalPacketHandler and the stub 0x2328d0 | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x237130 | new | caller MasterStartGame; zNetGetObject | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x2370e0 | new | CZGameState::SetSwapSides(bool) (name proposed by the coordinator, accepted by the user 2026-12-17): when the value differs from the swap byte 0x55933c (CZGameState::m_swap_sides) stores it and applies the team switch (NetworkTeam with m_net_team, UpdateLocalGame, UpdateLocalPersona); callers GameSignalPacketHandler and the ClanGameSwapSides stub 0x2328d0 | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_game.cpp, guess |
+| 0x237130 | new | caller MasterStartGame; zNetGetObject; owner by position, directly before CZGameState::UpdateLocalGame (the user's decision 2026-12-17) | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_game.cpp |
 | 0x237190 | 0x208dc0 | CZGameState::UpdateLocalGame: 19 of 21 SOCOM 1 call places agree | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x237710 | 0x209250 | CZGameState::RemoteGameCreationCallback: zNetRegisterGame registers it in the creation slot on both sides | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x237820 | 0x2092b0 | CZGameState::RemoteGamePostUpdateCallback: missed pair; zNetRegisterGame registers it in the post-update slot on both sides and it sits between the creation and update callbacks as in SOCOM 1; SOCOM 1's was empty, SOCOM 2's sets the "Respawn" valve through 0x2201f0 | apache-proto-check-g9 | 2026-12-14 | - |

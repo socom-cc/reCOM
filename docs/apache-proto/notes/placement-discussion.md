@@ -272,3 +272,14 @@ byte stands in the middle of `CZGameState`'s statics, so it is `CZGameState::m_s
 setter 0x2370e0 (stores the byte, then NetworkTeam, UpdateLocalGame, UpdateLocalPersona) and
 0x237130 stand directly before `CZGameState::UpdateLocalGame` 0x237190, the first function mapped
 to fts_net_game.cpp, and after fts_net_seal.cpp's last (0x237060); their owner is not decided yet.
+
+### 0x2370e0 and 0x237130 open fts_net_game.cpp (the user's decision 2026-12-17)
+
+Owner by position (directly before `CZGameState::UpdateLocalGame`, after fts_net_seal.cpp's last
+function) and by the swap byte's place in the game-state unit's `.sbss` block. 0x237130 keeps no
+name yet.
+
+```tsv
+0x2370e0	new	CZGameState::SetSwapSides(bool) (name proposed by the coordinator, accepted by the user 2026-12-17): when the value differs from the swap byte 0x55933c (CZGameState::m_swap_sides) stores it and applies the team switch (NetworkTeam with m_net_team, UpdateLocalGame, UpdateLocalPersona); callers GameSignalPacketHandler and the ClanGameSwapSides stub 0x2328d0	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	guess
+0x237130	new	caller MasterStartGame; zNetGetObject; owner by position, directly before CZGameState::UpdateLocalGame (the user's decision 2026-12-17)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	
+```

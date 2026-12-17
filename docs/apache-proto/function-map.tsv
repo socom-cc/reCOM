@@ -2823,8 +2823,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x236e70	104	deviating	0x208ad0	160	std::__vector_deleter::~__vector_deleter	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.606	0.667	0.697	-56	settled	-	-
 0x236ee0	384	deviating	0x208b70	424	std::__vector_imp::reserve	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.703	0.752	0.891	-40	call-deviating	-	-
 0x237060	128	deviating	0x208d30	100	__dt__Q211CZSealState14CRemoteGuyListFv	authored	-	src/gamez/zFTS/fts_net_seal.cpp	0.596	0.737	0.772	+28	settled	-	-
-0x2370e0	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	gamez/zFTS
-0x237130	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	gamez/zFTS
+0x2370e0	68	new	-	-	-	-	-	src/gamez/zFTS/fts_net_game.cpp	-	-	-	-	settled	guess,owner-settled	gamez/zFTS
+0x237130	92	new	-	-	-	-	-	src/gamez/zFTS/fts_net_game.cpp	-	-	-	-	settled	owner-settled	gamez/zFTS
 0x237190	1228	deviating	0x208dc0	984	UpdateLocalGame__11CZGameStateFP9CZNetGame	authored	-	src/gamez/zFTS/fts_net_game.cpp	0.383	0.510	0.810	+244	settled	-	-
 0x237660	156	deviating	0x2091a0	156	CreateLocalGame__11CZGameStateFP9CZNetGame	authored	-	src/gamez/zFTS/fts_net_game.cpp	0.974	1.000	1.000	+0	call-deviating	imm-only	-
 0x237700	8	exact	0x209240	8	RemoteGameDeletionCallback__11CZGameStateFii	authored	-	src/gamez/zFTS/fts_net_game.cpp	1.000	1.000	1.000	+0	exact-position	-	-
