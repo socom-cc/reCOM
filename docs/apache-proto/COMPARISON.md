@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
 | authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2295 | 1214 | 23332 | 1972116 | 0 | 488876 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2319 | 1214 | 23332 | 1972116 | 0 | 493508 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1196 | 0 | 0 | 0 | 0 | 287908 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1172 | 0 | 0 | 0 | 0 | 283276 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
@@ -130,8 +130,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/game | 20 | 50 | 0 | 51 | 74 | 292 | 16384 | 0 | 5448 | 35924 |
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
+| gamez/zReader | 2 | 67 | 0 | 95 | 34 | 68 | 16036 | 0 | 21888 | 6296 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
-| gamez/zReader | 2 | 66 | 0 | 71 | 34 | 68 | 15848 | 0 | 17256 | 6296 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zSound | 18 | 103 | 0 | 36 | 25 | 604 | 27524 | 0 | 7088 | 3156 |
 | gamez/zTwoD | 26 | 89 | 0 | 41 | 25 | 1224 | 26336 | 0 | 8104 | 2888 |
@@ -141,7 +141,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zRender | 9 | 38 | 0 | 36 | 13 | 264 | 20596 | 0 | 5292 | 2248 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
-| gamez/zCharacter | 0 | 53 | 0 | 10 | 15 | 0 | 20312 | 0 | 1736 | 596 |
+| gamez/zCharacter | 0 | 52 | 0 | 10 | 15 | 0 | 20124 | 0 | 1736 | 596 |
 | gamez/zEntity | 29 | 70 | 0 | 18 | 12 | 744 | 18700 | 0 | 2292 | 888 |
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10891 rows.
+deviating). 10892 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2719,30 +2719,31 @@ deviating). 10891 rows.
 | 0x2767d0 | 0x242290 | CRdrFile::ReadArray: only caller zrdr_read on both sides | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2769b0 | 0x242460 | CRdrFile::ReadToken: only caller ReadArray on both sides; the MakeUnion call is kept | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x276cb0 | new | small helper of zrdr_read (12 bytes) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276cb0-0x277fd0 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): the block of basic_string members, algorithms and containers over zrdr_sym records and the predicate 0x276cb0, emitted for the reader's preprocessor 0x274ce0, is the tail of zrdr_parse.cpp; includes the basic_string::assign 0x277140 that the tool had under char_type.cpp | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp |
 | 0x276cc0 | new | std::string at() range check ("basic_string::at index out of range"); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276d60 | new | std::string search by C string (strlen, 0x277bd0); callers zrdr_read, 0x274ce0, 0x2765a0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276dc0 | new | std::string search by C string (strlen, 0x277c90); callers zrdr_read, 0x274ce0, 0x2765a0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276e20 | new | std::string search by C string (strlen, 0x277d60); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276e80 | new | std::string search by C string (strlen, 0x277e30); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276ee0 | new | std::string helper (calls 0x252430); callers 0x274bf0, 0x274ce0, 0x44b480 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276f70 | new | symbol-list helper of zrdr_read (calls 0x277f00) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277060 | new | std::string search wrapper (0x277d60); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x2770a0 | new | std::string search wrapper (0x277bd0); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x2770e0 | new | std::string helper; callers 0x274ce0 and three new functions (0x419930, 0x419b50, 0x41b620) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276d60 | new | std::basic_string<char>::find_first_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277bd0); callers zrdr_read, 0x274ce0, 0x2765a0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276dc0 | new | std::basic_string<char>::find_last_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277c90); callers zrdr_read, 0x274ce0, 0x2765a0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276e20 | new | std::basic_string<char>::find_first_not_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277d60); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276e80 | new | std::basic_string<char>::find_last_not_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277e30); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276ee0 | new | std::operator==(const basic_string<char>&, const basic_string<char>&) (sizes equal, then the compare 0x252430) (identified from the body, coordinator 2026-12-17; provider MSL): std::string helper (calls 0x252430); callers 0x274bf0, 0x274ce0, 0x44b480 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276f70 | new | std::remove_if over zrdr_sym records (28-byte steps, the predicate called through a pointer; second half 0x277f00) (identified from the body, coordinator 2026-12-17; provider MSL): symbol-list helper of zrdr_read (calls 0x277f00) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277060 | new | std::basic_string<char>::find_first_not_of(const basic_string&, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search wrapper (0x277d60); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x2770a0 | new | std::basic_string<char>::find_first_of(const basic_string&, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search wrapper (0x277bd0); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x2770e0 | new | std::basic_string<char>::replace with a basic_string argument (its data and end into the replace core 0x18ca30; the exact overload not read) (identified from the body, coordinator 2026-12-17; provider MSL): std::string helper; callers 0x274ce0 and three new functions (0x419930, 0x419b50, 0x41b620) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x277140 | 0x24fef0 | basic_string::assign(const basic_string&) rebuilt on the new MSL string (short form inline, else replace core 0x18ca30); at S1's call sites in insert<LOD> and do_assign<LOD>; provider MSL, not zReader | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x277200 | new | std::string append (reserve, copy); behind the stub 0x274ab0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2772d0 | new | destroys the vector of 28-byte symbol records (/7 division by 28); caller 0x274a00 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277440 | new | symbol-record assignment (two strings); caller 0x2772d0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277440 | new | std::copy over zrdr_sym records (the flag, then the two strings assigned) (identified from the body, coordinator 2026-12-17; provider MSL): symbol-record assignment (two strings); caller 0x2772d0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2774c0 | new | insert into the vector of 28-byte symbol records ("Memory allocation failure"); caller 0x274b30 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x277940 | new | symbol-record assignment step of 0x2774c0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2779b0 | new | symbol-record assignment step of 0x2774c0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x277a30 | new | symbol-record move step of 0x2774c0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277bd0 | new | std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277c90 | new | std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277d60 | new | std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277e30 | new | std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277f00 | new | symbol-record assignment; caller 0x276f70 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x277fd0 | new | innermost layer of the symbol list's destructor (erase 0x278040, then frees the node at +8); the tool's pair with list<zrdr_sym>::~list is wrong | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277bd0 | new | std::basic_string<char>::find_first_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277c90 | new | std::basic_string<char>::find_last_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277d60 | new | std::basic_string<char>::find_first_not_of(const char*, size_t pos, size_t n) const (n == 0 returns pos) (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277e30 | new | std::basic_string<char>::find_last_not_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277f00 | new | std::remove_copy_if over zrdr_sym records (identified from the body, coordinator 2026-12-17; provider MSL): symbol-record assignment; caller 0x276f70 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x277fd0 | new | std::__list_deleter<zrdr_sym>::~__list_deleter() (identified from the body, coordinator 2026-12-17; provider MSL): innermost layer of the symbol list's destructor (erase 0x278040, then frees the node at +8); the tool's pair with list<zrdr_sym>::~list is wrong | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x278040 | 0x243720 | __list_deleter<zrdr_sym>::erase: reached through the symbol list's destructor on both sides; ~zrdr_sym inlined (it frees two strings) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x278110 | new | middle layer of the symbol list's destructor; the tool's pair with ~CFileStack is wrong | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x278170 | 0x2434e0 | list<zrdr_sym>::~list: missed pair; registered for the symbol list 0x5bc2c0 by zrdr_parse's static initialiser 0x54bb70, as SOCOM 1's is for 0x51e020; the tool's pair with deque<const void*>::back is wrong | apache-proto-check-g5 | 2026-12-14 | - |

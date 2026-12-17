@@ -2303,30 +2303,31 @@ release	prototype	basis	checker	date	owner	flags
 0x2767d0	0x242290	CRdrFile::ReadArray: only caller zrdr_read on both sides	apache-proto-check-g5	2026-12-14		
 0x2769b0	0x242460	CRdrFile::ReadToken: only caller ReadArray on both sides; the MakeUnion call is kept	apache-proto-check-g5	2026-12-14		
 0x276cb0	new	small helper of zrdr_read (12 bytes)	apache-proto-check-g5	2026-12-14		
+0x276cb0-0x277fd0	-	the user's decision 2026-12-17 (the coordinator's proposal): the block of basic_string members, algorithms and containers over zrdr_sym records and the predicate 0x276cb0, emitted for the reader's preprocessor 0x274ce0, is the tail of zrdr_parse.cpp; includes the basic_string::assign 0x277140 that the tool had under char_type.cpp	coordinator	2026-12-17	src/gamez/zReader/zrdr_parse.cpp	
 0x276cc0	new	std::string at() range check ("basic_string::at index out of range"); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
-0x276d60	new	std::string search by C string (strlen, 0x277bd0); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
-0x276dc0	new	std::string search by C string (strlen, 0x277c90); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
-0x276e20	new	std::string search by C string (strlen, 0x277d60); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
-0x276e80	new	std::string search by C string (strlen, 0x277e30); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
-0x276ee0	new	std::string helper (calls 0x252430); callers 0x274bf0, 0x274ce0, 0x44b480	apache-proto-check-g5	2026-12-14		
-0x276f70	new	symbol-list helper of zrdr_read (calls 0x277f00)	apache-proto-check-g5	2026-12-14		
-0x277060	new	std::string search wrapper (0x277d60); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
-0x2770a0	new	std::string search wrapper (0x277bd0); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
-0x2770e0	new	std::string helper; callers 0x274ce0 and three new functions (0x419930, 0x419b50, 0x41b620)	apache-proto-check-g5	2026-12-14		
+0x276d60	new	std::basic_string<char>::find_first_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277bd0); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
+0x276dc0	new	std::basic_string<char>::find_last_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277c90); callers zrdr_read, 0x274ce0, 0x2765a0	apache-proto-check-g5	2026-12-14		
+0x276e20	new	std::basic_string<char>::find_first_not_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277d60); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x276e80	new	std::basic_string<char>::find_last_not_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277e30); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x276ee0	new	std::operator==(const basic_string<char>&, const basic_string<char>&) (sizes equal, then the compare 0x252430) (identified from the body, coordinator 2026-12-17; provider MSL): std::string helper (calls 0x252430); callers 0x274bf0, 0x274ce0, 0x44b480	apache-proto-check-g5	2026-12-14		
+0x276f70	new	std::remove_if over zrdr_sym records (28-byte steps, the predicate called through a pointer; second half 0x277f00) (identified from the body, coordinator 2026-12-17; provider MSL): symbol-list helper of zrdr_read (calls 0x277f00)	apache-proto-check-g5	2026-12-14		
+0x277060	new	std::basic_string<char>::find_first_not_of(const basic_string&, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search wrapper (0x277d60); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x2770a0	new	std::basic_string<char>::find_first_of(const basic_string&, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search wrapper (0x277bd0); caller 0x274ce0	apache-proto-check-g5	2026-12-14		
+0x2770e0	new	std::basic_string<char>::replace with a basic_string argument (its data and end into the replace core 0x18ca30; the exact overload not read) (identified from the body, coordinator 2026-12-17; provider MSL): std::string helper; callers 0x274ce0 and three new functions (0x419930, 0x419b50, 0x41b620)	apache-proto-check-g5	2026-12-14		
 0x277140	0x24fef0	basic_string::assign(const basic_string&) rebuilt on the new MSL string (short form inline, else replace core 0x18ca30); at S1's call sites in insert<LOD> and do_assign<LOD>; provider MSL, not zReader	apache-proto-check-g2	2026-12-14		
 0x277200	new	std::string append (reserve, copy); behind the stub 0x274ab0	apache-proto-check-g5	2026-12-14		
 0x2772d0	new	destroys the vector of 28-byte symbol records (/7 division by 28); caller 0x274a00	apache-proto-check-g5	2026-12-14		
-0x277440	new	symbol-record assignment (two strings); caller 0x2772d0	apache-proto-check-g5	2026-12-14		
+0x277440	new	std::copy over zrdr_sym records (the flag, then the two strings assigned) (identified from the body, coordinator 2026-12-17; provider MSL): symbol-record assignment (two strings); caller 0x2772d0	apache-proto-check-g5	2026-12-14		
 0x2774c0	new	insert into the vector of 28-byte symbol records ("Memory allocation failure"); caller 0x274b30	apache-proto-check-g5	2026-12-14		
 0x277940	new	symbol-record assignment step of 0x2774c0	apache-proto-check-g5	2026-12-14		
 0x2779b0	new	symbol-record assignment step of 0x2774c0	apache-proto-check-g5	2026-12-14		
 0x277a30	new	symbol-record move step of 0x2774c0	apache-proto-check-g5	2026-12-14		
-0x277bd0	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
-0x277c90	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
-0x277d60	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
-0x277e30	new	std::string find (no calls)	apache-proto-check-g5	2026-12-14		
-0x277f00	new	symbol-record assignment; caller 0x276f70	apache-proto-check-g5	2026-12-14		
-0x277fd0	new	innermost layer of the symbol list's destructor (erase 0x278040, then frees the node at +8); the tool's pair with list<zrdr_sym>::~list is wrong	apache-proto-check-g5	2026-12-14		
+0x277bd0	new	std::basic_string<char>::find_first_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277c90	new	std::basic_string<char>::find_last_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277d60	new	std::basic_string<char>::find_first_not_of(const char*, size_t pos, size_t n) const (n == 0 returns pos) (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277e30	new	std::basic_string<char>::find_last_not_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls)	apache-proto-check-g5	2026-12-14		
+0x277f00	new	std::remove_copy_if over zrdr_sym records (identified from the body, coordinator 2026-12-17; provider MSL): symbol-record assignment; caller 0x276f70	apache-proto-check-g5	2026-12-14		
+0x277fd0	new	std::__list_deleter<zrdr_sym>::~__list_deleter() (identified from the body, coordinator 2026-12-17; provider MSL): innermost layer of the symbol list's destructor (erase 0x278040, then frees the node at +8); the tool's pair with list<zrdr_sym>::~list is wrong	apache-proto-check-g5	2026-12-14		
 0x278040	0x243720	__list_deleter<zrdr_sym>::erase: reached through the symbol list's destructor on both sides; ~zrdr_sym inlined (it frees two strings)	apache-proto-check-g5	2026-12-14		
 0x278110	new	middle layer of the symbol list's destructor; the tool's pair with ~CFileStack is wrong	apache-proto-check-g5	2026-12-14		
 0x278170	0x2434e0	list<zrdr_sym>::~list: missed pair; registered for the symbol list 0x5bc2c0 by zrdr_parse's static initialiser 0x54bb70, as SOCOM 1's is for 0x51e020; the tool's pair with deque<const void*>::back is wrong	apache-proto-check-g5	2026-12-14		

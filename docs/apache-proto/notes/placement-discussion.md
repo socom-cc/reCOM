@@ -430,3 +430,30 @@ Global 0x58da70 `theMissionList`. `CMissionList`, 36 bytes: the vector of entry 
 and two vectors of indices, +0x0c the multiplayer entries, +0x18 the others (rebuilt by
 `RandomMission` when out of date). `CMissionEntry` fields: `m_name` +0x00, `m_multiplayer` +0x0c,
 `m_number` +0x10, `m_type` +0x14 (`MP_GAME_TYPE`).
+
+## Rows 5 and 6: the tail of zrdr_parse.cpp, 0x276cb0-0x277fd0 (2026-12-17)
+
+The user's decision (the coordinator's proposal): the 24 functions on both sides of the one
+`basic_string::assign` 0x277140 are one block of `src/gamez/zReader/zrdr_parse.cpp`; the `assign`,
+which the tool had under `char_type.cpp`, goes with them. 23 of the 24 are library template code
+emitted for the reader's new preprocessor (0x274ce0), identified from their bodies and written
+into the settled rows: ten `basic_string` find members (the four cores `find_first_of`,
+`find_last_of`, `find_first_not_of`, `find_last_not_of` with (s, pos, n), their C-string forms and
+two string forms), `operator==`, a `replace`, the `at` range check, an append, and the algorithms
+and containers over the symbol record (`remove_if`, `remove_copy_if`, `copy`, the vector's destroy
+and insert with its steps, `__list_deleter<zrdr_sym>`'s destructor).
+
+The record is the prototype's `zrdr_sym` rebuilt on `std::string`, 28 bytes:
+
+| Offset | Member | Evidence |
+|---|---|---|
+| +0x00 | `deleted` (a byte; the user's name) | `#undef` sets it on the found record, or inserts a record with it set (0x274ce0 at +0xd6c..+0xdb4); `#define` clears it (+0xafc, +0xc2c); the lookup 0x274bf0 skips records that have it unless asked otherwise; `remove_if` is called with the predicate 0x276cb0, which returns it |
+| +0x04 | `name` (the prototype record's name, a `char*` there) | the lookup 0x274bf0 compares it with the wanted name through `operator==` |
+| +0x10 | `value` (the prototype record's) | `#define` assigns the rest of the line to it |
+
+The record's constructor is 0x274b60 (record, name, value, defined: `deleted = !defined`); the
+table is the object at 0x5bc2c0 (count +4, data +8, a start index +0xc used by the lookup).
+
+```tsv
+0x276cb0-0x277fd0	-	the user's decision 2026-12-17 (the coordinator's proposal): the block of basic_string members, algorithms and containers over zrdr_sym records and the predicate 0x276cb0, emitted for the reader's preprocessor 0x274ce0, is the tail of zrdr_parse.cpp; includes the basic_string::assign 0x277140 that the tool had under char_type.cpp	coordinator	2026-12-17	src/gamez/zReader/zrdr_parse.cpp	
+```
