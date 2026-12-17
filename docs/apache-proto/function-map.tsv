@@ -2338,8 +2338,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2155e0	688	new	-	-	-	-	-	src/gamez/zCamera/camera.cpp	-	-	-	-	settled	owner-guess	gamez/zCamera
 0x215890	624	deviating	0x1ec0b0	648	FirstToThirdPersonTransition__FP10CAppCamera	authored	-	src/gamez/zCamera/camera.cpp	0.384	0.516	0.686	-24	settled	-	-
 0x215b00	616	deviating	0x1ec340	640	ThirdToFirstPersonTransition__FP10CAppCamera	authored	-	src/gamez/zCamera/camera.cpp	0.389	0.516	0.682	-24	settled	-	-
-0x215d70	760	unsure	0x1ec5c0	604	GetThirdPersonCamPos__10CAppCameraFP6CPnt3DPf	authored	-	src/gamez/zCamera/camera.cpp	0.434	0.581	0.780	+156	position	ambiguous	-
-0x216070	936	new	-	-	-	-	-	src/gamez/zCamera/camera.cpp	-	-	-	-	settled	owner-guess	gamez/zCamera
+0x215d70	760	new	-	-	-	-	-	src/gamez/zCamera/camera.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zCamera
+0x216070	936	deviating	0x1ec5c0	604	GetThirdPersonCamPos__10CAppCameraFP6CPnt3DPf	authored	-	src/gamez/zCamera/camera.cpp	0.400	0.514	0.691	+332	settled	-	-
 0x216420	584	deviating	0x1ec820	328	GetFirstPersonCamPos__FP10CAppCamera	authored	-	src/gamez/zCamera/camera.cpp	0.316	0.421	0.518	+256	settled	-	-
 0x216670	532	deviating	0x1ec970	640	FTSTick__10CAppCameraFf	authored	-	src/gamez/zCamera/camera.cpp	0.218	0.314	0.498	-108	settled	-	-
 0x216890	64	deviating	0x1ecc90	40	SetZoom__10CAppCameraFf	authored	-	src/gamez/zCamera/camera.cpp	0.308	0.615	0.769	+24	settled	-	-

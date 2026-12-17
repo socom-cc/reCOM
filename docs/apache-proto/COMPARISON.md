@@ -68,9 +68,9 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2143 | 6066 | 119 | 4350 | 1532 | 233292 | 2457120 | 27228 | 939932 | 352600 |
-| authored (by prototype classification) | 807 | 4759 | 1 | 0 | 1218 | 23332 | 1970916 | 760 | 0 | 288140 |
-| authored, with new functions placed in authored modules | 807 | 4759 | 1 | 2250 | 1218 | 23332 | 1970916 | 760 | 482096 | 288140 |
+| all functions | 2143 | 6067 | 118 | 4350 | 1532 | 233292 | 2458056 | 26468 | 939756 | 352600 |
+| authored (by prototype classification) | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
+| authored, with new functions placed in authored modules | 807 | 4760 | 0 | 2250 | 1218 | 23332 | 1971852 | 0 | 481920 | 288140 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 112 (10736 bytes) differ only in immediates or offsets (`imm-only`).
@@ -80,8 +80,8 @@ functions, 112 (10736 bytes) differ only in immediates or offsets (`imm-only`).
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 807 | 4759 | 1 | 0 | 1218 | 23332 | 1970916 | 760 | 0 | 288140 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4350 | 0 | 0 | 0 | 0 | 939932 | 0 |
+| authored | 807 | 4760 | 0 | 0 | 1218 | 23332 | 1971852 | 0 | 0 | 288140 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4350 | 0 | 0 | 0 | 0 | 939756 | 0 |
 | provider: Medius | 167 | 251 | 117 | 0 | 192 | 14404 | 53668 | 26312 | 0 | 40740 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -129,7 +129,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
 | Apps/FTS/game | 20 | 50 | 0 | 51 | 74 | 292 | 16384 | 0 | 5448 | 35924 |
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
-| gamez/zCamera | 12 | 63 | 1 | 18 | 5 | 596 | 32856 | 760 | 10568 | 400 |
+| gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zReader | 2 | 66 | 0 | 71 | 34 | 68 | 15848 | 0 | 17256 | 6296 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
@@ -229,10 +229,10 @@ Every relocated instruction field of the prototype's functions against the maski
 | call | 2 | 8 | 21 | 27 | 23 | 13 | 11 | 313 | 329 | 150 |
 | call (>= 16 instructions) | 1 | 2 | 1 | 2 | 4 | 4 | 2 | 21 | 30 | 19 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 8 | 11 | 7 |
-| null | 128 | 108 | 67 | 33 | 29 | 52 | 38 | 18 | 13 | 49 |
-| null (>= 16 instructions) | 74 | 64 | 41 | 23 | 17 | 16 | 35 | 1 | 12 | 7 |
-| position | 0 | 0 | 1 | 1 | 14 | 44 | 27 | 33 | 34 | 13 |
-| position (>= 16 instructions) | 0 | 0 | 1 | 0 | 3 | 0 | 21 | 23 | 28 | 12 |
+| null | 127 | 107 | 67 | 33 | 29 | 52 | 38 | 18 | 13 | 49 |
+| null (>= 16 instructions) | 73 | 63 | 41 | 23 | 17 | 16 | 35 | 1 | 12 | 7 |
+| position | 0 | 0 | 1 | 1 | 13 | 44 | 27 | 33 | 34 | 13 |
+| position (>= 16 instructions) | 0 | 0 | 1 | 0 | 2 | 0 | 21 | 23 | 28 | 12 |
 | string | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -245,8 +245,8 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 1.0; for them the order between anchors decides and a pair is unsure (`ambiguous`) when an
 unpaired alternative in the same gap scores within 0.05.
 
-Thresholds, from the >= 16-instruction rows: 75.5% of null pairs stay below 0.50 and
-61.7% below 0.30, while 88.4% of call-tree counterparts reach 0.50. So:
+Thresholds, from the >= 16-instruction rows: 75.3% of null pairs stay below 0.50 and
+61.5% below 0.30, while 88.4% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 9466 rows.
+deviating). 9467 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -1618,7 +1618,8 @@ deviating). 9466 rows.
 | 0x2155e0 | new | a second first-to-third-person transition (0x216070, CQuat::Apply, atan2f, RotateHead); caller Tick | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x215890 | 0x1ec0b0 | FirstToThirdPersonTransition: caller Tick; 10 of 10 calls | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x215b00 | 0x1ec340 | ThirdToFirstPersonTransition: caller Tick; 10 of 10 calls | apache-proto-check-g2 | 2026-12-14 | - |
-| 0x216070 | new | a second third-person camera position (PartInSpace, CQuat::Apply); callers APTeatherCam, 0x212ac0, 0x2155e0; twin of 0x215d70 | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x215d70 | new | CAppCamera::GetFarThirdPersonCamPos (name proposed by the coordinator, accepted by the user 2026-12-17): a copy of GetThirdPersonCamPos with 49.5 behind, eased toward 50, height 10; callers FirstToThirdPersonTransition and the tether camera 0x212540; holds the place of SOCOM 1 0x1ec5c0 (camera-third-person.md) | coordinator | 2026-12-17 | guess |
+| 0x216070 | 0x1ec5c0 | CAppCamera::GetThirdPersonCamPos: keeps SOCOM 1 distances (28 behind, eased toward 14) and adds a height that depends on the root height (5.5 to 10); caller APTeatherCam as in SOCOM 1; replaces the row "new" of g2 (camera-third-person.md) | coordinator | 2026-12-17 | - |
 | 0x216420 | 0x1ec820 | GetFirstPersonCamPos: the same two callers | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x216670 | 0x1ec970 | FTSTick: caller Tick; its look-at tail moved into the new 0x216f50 | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x216890 | 0x1ecc90 | SetZoom: the same six callers | apache-proto-check-g2 | 2026-12-14 | - |
@@ -9884,7 +9885,7 @@ deviating). 9466 rows.
 
 ## Unsure pairs
 
-119 pairs: ambiguous 48, low-similarity 71.
+118 pairs: ambiguous 47, low-similarity 71.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
@@ -9898,7 +9899,6 @@ deviating). 9466 rows.
 | 0x4707a8 | 0x406ea8 | `rt_comm_platform2_create` | 0.403 | call-deviating | low-similarity,moved |
 | 0x457498 | 0x416c88 | `NetClientLeaves` | 0.477 | call-deviating | low-similarity,moved |
 | 0x462708 | 0x41e860 | `DataStreamUpdatePacketHandler` | 0.290 | call-deviating | low-similarity,moved |
-| 0x215d70 | 0x1ec5c0 | `GetThirdPersonCamPos__10CAppCameraFP6CPnt3DPf` | 0.434 | position | ambiguous |
 | 0x473680 | 0x40e9b0 | `KM_Decrypt` | 0.314 | call-deviating | low-similarity,moved |
 | 0x471ac0 | 0x40d3d4 | `KM_Initialize` | 0.399 | call-deviating | low-similarity,moved |
 | 0x473180 | 0x40e7ac | `KM_Encrypt` | 0.181 | call-deviating | low-similarity,moved |
@@ -9928,8 +9928,9 @@ deviating). 9466 rows.
 | 0x458dd0 | 0x418130 | `NetSendMessageByUDPToIP` | 0.333 | call-deviating | low-similarity,moved |
 | 0x46f930 | 0x406068 | `rt_comm_create` | 0.336 | call-deviating | low-similarity,moved |
 | 0x4572d0 | 0x416b50 | `NetClientJoins` | 0.157 | call-deviating | low-similarity,moved |
+| 0x486b68 | 0x412250 | `rt_msg_client_send_buffer` | 0.496 | call-deviating | low-similarity,moved |
 
-(79 more in function-map.tsv.)
+(78 more in function-map.tsv.)
 
 ## Largest new functions
 

@@ -1202,7 +1202,8 @@ release	prototype	basis	checker	date	owner	flags
 0x2155e0	new	a second first-to-third-person transition (0x216070, CQuat::Apply, atan2f, RotateHead); caller Tick	apache-proto-check-g2	2026-12-14		
 0x215890	0x1ec0b0	FirstToThirdPersonTransition: caller Tick; 10 of 10 calls	apache-proto-check-g2	2026-12-14		
 0x215b00	0x1ec340	ThirdToFirstPersonTransition: caller Tick; 10 of 10 calls	apache-proto-check-g2	2026-12-14		
-0x216070	new	a second third-person camera position (PartInSpace, CQuat::Apply); callers APTeatherCam, 0x212ac0, 0x2155e0; twin of 0x215d70	apache-proto-check-g2	2026-12-14		
+0x215d70	new	CAppCamera::GetFarThirdPersonCamPos (name proposed by the coordinator, accepted by the user 2026-12-17): a copy of GetThirdPersonCamPos with 49.5 behind, eased toward 50, height 10; callers FirstToThirdPersonTransition and the tether camera 0x212540; holds the place of SOCOM 1 0x1ec5c0 (camera-third-person.md)	coordinator	2026-12-17		guess
+0x216070	0x1ec5c0	CAppCamera::GetThirdPersonCamPos: keeps SOCOM 1 distances (28 behind, eased toward 14) and adds a height that depends on the root height (5.5 to 10); caller APTeatherCam as in SOCOM 1; replaces the row "new" of g2 (camera-third-person.md)	coordinator	2026-12-17		
 0x216420	0x1ec820	GetFirstPersonCamPos: the same two callers	apache-proto-check-g2	2026-12-14		
 0x216670	0x1ec970	FTSTick: caller Tick; its look-at tail moved into the new 0x216f50	apache-proto-check-g2	2026-12-14		
 0x216890	0x1ecc90	SetZoom: the same six callers	apache-proto-check-g2	2026-12-14		
