@@ -12,7 +12,7 @@ function extents, names, owners and classification are read from `docs/release/`
 (the map and the approved names), not from a symbol table.
 
 **The line.** A deviating pair with a similarity below 0.70 carries nothing over (no name, no
-type) until a checker has settled it: flag `below-line`, 529 rows. Check lists hold them
+type) until a checker has settled it: flag `below-line`, 102 rows. Check lists hold them
 as uncertain rows.
 
 ## Inputs
@@ -68,23 +68,23 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2137 | 5992 | 142 | 4407 | 1589 | 233244 | 2426452 | 35660 | 962216 | 374660 |
+| all functions | 2137 | 6049 | 118 | 4374 | 1556 | 233244 | 2444912 | 26532 | 952884 | 367128 |
 | authored (by prototype classification) | 801 | 4746 | 2 | 0 | 1236 | 23284 | 1967000 | 780 | 0 | 290716 |
 | authored, with new functions placed in authored modules | 801 | 4746 | 2 | 2158 | 1236 | 23284 | 1967000 | 780 | 462276 | 290716 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 112 (10736 bytes) differ only in immediates or offsets (`imm-only`).
-1396 pairs are out of order relative to the order anchors (`moved`).
+1403 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | authored | 801 | 4746 | 2 | 0 | 1236 | 23284 | 1967000 | 780 | 0 | 290716 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4407 | 0 | 0 | 0 | 0 | 962216 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4374 | 0 | 0 | 0 | 0 | 952884 | 0 |
 | provider: Medius | 167 | 248 | 115 | 0 | 197 | 14404 | 45460 | 25596 | 0 | 52608 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
-| provider: speech middleware | 124 | 512 | 24 | 0 | 40 | 3032 | 274720 | 9128 | 0 | 8496 |
+| provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
 | provider: MSL | 37 | 126 | 0 | 0 | 13 | 752 | 35340 | 0 | 0 | 3700 |
 | compiler-generated | 29 | 135 | 0 | 0 | 10 | 1400 | 26524 | 0 | 0 | 544 |
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 109 | 1067 | 1 | 427 | 190 | 2824 | 594604 | 20 | 109428 | 43808 |
 | (new, unplaced) | 0 | 0 | 0 | 1352 | 0 | 0 | 0 | 0 | 327960 | 0 |
-| (provider: speech middleware) | 124 | 512 | 24 | 44 | 40 | 3032 | 274720 | 9128 | 12060 | 8496 |
+| (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | (provider: Medius) | 167 | 248 | 115 | 823 | 197 | 14404 | 45460 | 25596 | 151936 | 52608 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 307 | 0 | 94 | 47 | 1404 | 184128 | 0 | 23456 | 19292 |
@@ -224,13 +224,13 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 7 | 34 | 84 | 85 | 75 | 59 | 46 | 308 | 325 | 147 |
-| call (>= 16 instructions) | 1 | 2 | 1 | 2 | 4 | 6 | 2 | 21 | 29 | 19 |
+| call | 2 | 9 | 21 | 27 | 23 | 13 | 11 | 312 | 326 | 149 |
+| call (>= 16 instructions) | 1 | 2 | 1 | 2 | 4 | 4 | 2 | 21 | 29 | 19 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 8 | 11 | 7 |
-| null | 196 | 169 | 85 | 59 | 44 | 52 | 38 | 18 | 14 | 50 |
-| null (>= 16 instructions) | 135 | 117 | 57 | 48 | 30 | 16 | 35 | 1 | 12 | 7 |
-| position | 0 | 4 | 10 | 26 | 38 | 78 | 52 | 37 | 36 | 15 |
-| position (>= 16 instructions) | 0 | 4 | 10 | 23 | 26 | 31 | 41 | 27 | 29 | 13 |
+| null | 129 | 107 | 67 | 33 | 29 | 51 | 38 | 18 | 13 | 49 |
+| null (>= 16 instructions) | 74 | 63 | 41 | 23 | 17 | 15 | 35 | 1 | 12 | 7 |
+| position | 0 | 0 | 1 | 1 | 14 | 44 | 28 | 33 | 35 | 13 |
+| position (>= 16 instructions) | 0 | 0 | 1 | 0 | 3 | 0 | 21 | 23 | 28 | 12 |
 | string | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -243,8 +243,8 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 1.0; for them the order between anchors decides and a pair is unsure (`ambiguous`) when an
 unpaired alternative in the same gap scores within 0.05.
 
-Thresholds, from the >= 16-instruction rows: 84.5% of null pairs stay below 0.50 and
-67.5% below 0.30, while 88.5% of call-tree counterparts reach 0.50. So:
+Thresholds, from the >= 16-instruction rows: 75.7% of null pairs stay below 0.50 and
+61.8% below 0.30, while 88.2% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -409,7 +409,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 8076 rows.
+deviating). 8580 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -5519,7 +5519,504 @@ deviating). 8076 rows.
 | 0x397960 | 0x3521b0 | strFileClose: sampled; its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x3979c0 | 0x352200 | strFileRewind: sampled; its call place agrees; 3 of 3 calls common | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x397a30 | 0x352270 | strFileOpen: its call place agrees; 11 of 12 calls common | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x397c08 | 0x353650 | asrspi_cbResult: slot +0x18 of the ASRSPI callback table (S2 0x50c910, S1 0x44c0c8); ContextGetParam, ContextGetAction, RestartEngine in order | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x397e18 | 0x353868 | asrspi_cbAbnorm: slot +0 of the ASRSPI callback table (S2 0x50c910, S1 0x44c0c8) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x397e80 | 0x3538c8 | asrspi_cbEnergyLevel: slot +0x10 of the ASRSPI callback table (S2 0x50c910, S1 0x44c0c8); address loaded by gsapi_EngineStart and RestartEngine on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x397ee0 | 0x353920 | asrspi_cbSNRLevel: slot +0x14 of the ASRSPI callback table (S2 0x50c910, S1 0x44c0c8); address loaded by gsapi_EngineStart and RestartEngine on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x397f40 | 0x353978 | asrspi_cbSpeechDetected: slot +4 of the ASRSPI callback table (S2 0x50c910, S1 0x44c0c8) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x397fa0 | 0x3539d0 | asrspi_cbTsDetected: slot +8 of the ASRSPI callback table (S2 0x50c910, S1 0x44c0c8) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398000 | 0x353a28 | ContextActivate: callers gsapi_ContextActivate and gsapi_EngineSetImmediateContext on both; the same 10 calls in order | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398168 | 0x353b90 | ContextGetAction: caller asrspi_cbResult on both; error 0x80cc0009 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3982f0 | 0x353d10 | ContextSetGcdData: callers gsapi_EngineSetImmediateContext and gsapi_ContextSetGcdData on both; tag 0x20444347 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398488 | 0x353e88 | ContextDeActivate: callers gsapi_ContextDeActivate, gsapi_ContextUnLoad, gsapi_EngineClose on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3984e0 | 0x353ed8 | ContextSetWrdData (the tool had RestartEngine): slot after ContextSetCtxData on both; WrdDestroyWordList, heap_Alloc(8), WrdCreateWordList with the same offsets; callers gsapi_EngineSetImmediateContext and gsapi_ContextSetWrdData | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398570 | 0x353f60 | ContextSetActiveWords: caller ContextActivate; calls asrspi_ActivateWords | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398650 | 0x354038 | ContextGetParam: callers asrspi_cbResult, gsapi_ContextGetParam, gsapi_EngineGetParam on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398698 | 0x354078 | ContextSetParam: callers gsapi_EngineSetParam and gsapi_ContextSetParam on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398730 | 0x354110 | ContextActivateParams: callers ContextActivate, gsapi_EngineSetParam, gsapi_ContextSetParam; TranslateGsapiParamId2AsrSpiParamId x3, asrspi_SetParamList | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398880 | 0x3564e8 | gsapi_ErrorGetString: the same lookup in 8-byte (code, string) entries ended by 127, facility 0xcc, error 0x80cc007f; moved after ContextActivateParams | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398920 | 0x354290 | ExtAudioInit: caller gsapi_EngineOpen; heap_Alloc | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398968 | 0x3542e0 | ExtAudioStop: callers gsapi_EngineStop and StopListening on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3989b0 | 0x354328 | InitDefaultParams: caller gsapi_LanguageLoadBuffer on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398a38 | 0x3543b8 | ProcessAudio: caller gsapi_ExecServer; the same calls (asrspi_GetState, ExtAudioGetSamples, Sid*, asrspi_Acquisition, StopListening, RestartEngine) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398c00 | 0x356d10 | CreateWordIdList: the asrspi_GetActiveWords, heap_Realloc, heap_Alloc, asrspi_GetActiveWords, heap_Free sequence; uncalled in S1, called by gsapi_ContextDisableWords and EnableWords in S2 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398cd0 | 0x354578 | gsapi_Close: caller recoUnInit; gsapi_EngineClose, gsapi_LanguageUnLoad, rsrc_Close, heap_Close | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398dd8 | 0x354688 | gsapi_ContextActivate: ContextAPIDeActivate, ContextUnLoad, memset, ContextActivate as in S1 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x398f20 | 0x3547c0 | gsapi_ContextDeActivate (the tool had gsapi_ContextUnLoad): ContextDeActivate, ContextUnLoad, then memset of the 40-byte entry, as S1 0x3547c0; slot after gsapi_ContextActivate | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399040 | 0x3548d0 | gsapi_ContextDisableWords: asrspi_DeActivateWords then the word-id list (now CreateWordIdList); error 0x80cc000e; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399148 | 0x354a70 | gsapi_ContextEnableWords: asrspi_ActivateWords then CreateWordIdList; error 0x80cc000e; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399250 | 0x354d10 | gsapi_ContextUnLoad: deactivates every engine slot using the context, ContextUnLoad, heap_Free, decrements the count at global +0x88, as S1 0x354d10 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399358 | 0x354e10 | gsapi_EngineClose: the same 10 calls; callers gsapi_Close and recoUnInit on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3994e0 | 0x354f90 | gsapi_EngineOpen: ExtAudioInit, SidInit, asrspi_OpenEngine, asrspi_ActivateLng; caller recoInit2 (S1 recoSetupLanguage) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3996a0 | 0x3552b0 | gsapi_EngineSetParam (the tool had gsapi_EngineSetImmediateContext): ContextSetParam, ContextActivateParams; errors 0x80cc000c and 0x80cc000d; caller recoInit2 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3997f8 | 0x3553e8 | gsapi_EngineStart: asrspi_Start with the callback table and the two level callbacks, StartListening | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399970 | 0x355548 | gsapi_EngineStop: SidIsRecording, ExtAudioStop, SidStop, asrspi_GetState, asrspi_Stop; callers gsapi_EngineClose and recoUnInit | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399b30 | 0x355818 | gsapi_Init: heap_Open, heap_Calloc, rsrc_Open; caller recoInit2 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399c28 | 0x355918 | gsapi_GetVersion: version string (S1 GAME ASDK 1.00.02, S2 Game Speech API V2.02.01) and the same ASRSPI format string | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399d10 | 0x3559f8 | gsapi_LanguageLoadBuffer: gsapi_LanguageUnLoad, InitDefaultParams | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x399f20 | 0x355bc8 | gsapi_LanguageUnLoad: callers gsapi_Close, gsapi_LanguageLoadBuffer, recoUnInit on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a000 | 0x355160 | gsapi_EngineSetImmediateContext (the tool had gsapi_ExecServer): ContextAPIDeActivate, ContextSetCtxData, ContextSetGcdData, ContextSetWrdData, ContextActivate in order | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a150 | 0x354c10 | gsapi_ContextLoadBuffer: heap_Alloc(40), memset, ContextSetCtxData, count at global +0x88 incremented; moved | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a250 | 0x355ca8 | gsapi_ContextSetGcdData: only call ContextSetGcdData; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a2e0 | 0x355d28 | gsapi_ContextSetWrdData: only call ContextSetWrdData; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a370 | 0x355da8 | gsapi_ContextEnableAllWords: only call gsapi_ContextEnableWords | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a398 | 0x355dd8 | gsapi_ContextDisableAllWords: only call gsapi_ContextDisableWords | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a3c0 | 0x355e08 | gsapi_EngineEnableWords: asrspi_ActivateWords; error 0x80cc000d; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a4c8 | 0x355f00 | gsapi_EngineDisableWords: asrspi_DeActivateWords; error 0x80cc000d; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a5d0 | 0x355ff8 | gsapi_EngineEnableAllWords: only call gsapi_EngineEnableWords | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a5f8 | 0x356028 | gsapi_EngineDisableAllWords: only call gsapi_EngineDisableWords | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a620 | 0x356058 | gsapi_ContextSetParam: ContextSetParam, ContextActivateParams; error 0x80cc000c without 0x80cc000d; order of the run | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a738 | 0x356150 | gsapi_ContextGetParam: ContextGetParam; id below 18, error 0x80cc000c | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a7f8 | 0x356208 | gsapi_EngineGetParam: ContextGetParam; errors 0x80cc000c and 0x80cc000d | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39a930 | 0x356330 | gsapi_EngineSetMode (the tool had gsapi_EngineSetParam): rejects mode & 3 == 3 with 0x80cc0007, stores the mode at engine +4 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39aa38 | 0x356428 | gsapi_ExecServer: RestartEngine then ProcessAudio per engine; 192 bytes on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39aaf8 | 0x3556d0 | gsapi_GetResultString: errors 0x80cc000a, 0x80cc0080, 0x80cc000b; caller cbrecoResult; moved | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39ac38 | 0x356550 | gsapi_NotifySetCallback: stores global +0x1c; caller recoInit2 (S1 recoSetupLanguage) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39ac98 | 0x3565b0 | gsapi_NotifySetEnergyInterval: stores engine +0x50 on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39ad80 | 0x356688 | gsapi_EngineSetUserData: stores engine +0x4c on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39ae68 | 0x356760 | gsapi_EngineGetUserData: reads engine +0x4c on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39af60 | 0x356850 | gsapi_GetHeapHandle: returns global +0; slot | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39afc8 | 0x3568b8 | gsapi_SetHeapUserData: stores global +4; slot | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39b028 | 0x356918 | gsapi_UseExternalAudio: stores global +0x20; slot | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39b088 | 0x356978 | gsapi_GetNumContextsLoaded (the tool gave the exact twin 0x39b098): reads global +0x88, the count gsapi_ContextLoadBuffer increments and gsapi_ContextUnLoad decrements on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39b098 | new | equal code to gsapi_GetNumContextsLoaded but reads global +0x10, the status every gsapi call stores; no S1 counterpart | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39b0a8 | 0x356988 | ActivateDefaultParams: caller ContextActivate; asrspi_SetParamList | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39b1c8 | 0x356aa0 | RestartEngine: asrspi_Start with the callback table and the two level callbacks, StartListening; callers asrspi_cbResult, ProcessAudio, gsapi_ExecServer; slot after ActivateDefaultParams on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x39b288 | 0x356b68 | TranslateGsapiParamId2AsrSpiParamId: caller ContextActivateParams at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b2a0 | 0x356b80 | StartListening: caller gsapi_EngineStart at the same place; SidIsRecording, ExtAudioStart, SidStart; RestartEngine's call moved into new 0x39b1c8 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b370 | 0x356c18 | StopListening: caller ProcessAudio at the same place; 3 of 3 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b440 | 0x356cb0 | CheckEngineHandle: corrected from new; the same engine-table test (base +0x80, 108-byte records, count +0x86); slot after StopListening on both sides; no caller | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b4c0 | new | gsapi: clears the engine table (140 bytes at 0x50c938) and a second buffer, sets the two halfwords before the table to 4 and 500; no caller | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b518 | new | gsapi: engine parameter query: the gsapi_EngineGetParam checks (0x80cc0001, 0x89, 0x83, 0x0c; 18 ids), id 9 read from the engine object, any other id through TranslateGsapiParamId2AsrSpiParamId's table and asrspi_GetParamList; no caller; not gsapi_EngineGetParam, which is 0x39a7f8 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b670 | 0x356df0 | WrdCreateWordList: same 164 bytes in outline, heap_Calloc and strlen; SOCOM 1 caller ContextSetWrdData is removed, RestartEngine calls it now | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b718 | 0x356e98 | WrdDestroyWordList: heap_Free of the word list; caller ContextUnLoad; ContextSetWrdData removed, RestartEngine calls it now | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39b748 | 0x356ee0 | ConvErr: callers ASRSPICBTRAIN, asrspi_ActivateCtx, asrspi_ActivateLng ... at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39bae0 | 0x3571f0 | asrspi_UswStartRecording: the same 16 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39bd88 | 0x3574a0 | asrspi_UswContinue: the same 12 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39bf80 | 0x357678 | asrspi_UswCheckConfusion: the same 19 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39c1a8 | 0x3578a8 | asrspi_UswStopRecording: the same 12 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39c300 | 0x357a00 | asrspi_UswAbort: the same calls in order with one more casrStop and error path; slot in the unbroken asrspi run | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39c4c8 | 0x357b88 | asrspi_UswGetNbrRecsNeeded: the same 8 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39c608 | 0x357cd0 | asrspi_OpenEngine: caller gsapi_EngineOpen at the same place; the same 7 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39c738 | 0x357e00 | asrspi_CloseEngine: caller gsapi_EngineClose at the same place; the same 16 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39c920 | 0x357fe8 | asrspi_ActivateLng: caller gsapi_EngineOpen at the same place; the same 19 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39cba8 | 0x358270 | asrspi_ActivateCtx: callers ContextActivate, ContextDeActivate at the same place; the same 20 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39ce28 | 0x3584f0 | asrspi_SetParamList: callers ActivateDefaultParams, ContextActivateParams at the same place; 12 of 14 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39d260 | 0x3588f0 | asrspi_GetParamList: the same 12 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39d540 | 0x358b80 | asrspi_GetActiveWords: caller CreateWordIdList at the same place; the same 17 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39d740 | 0x358d70 | asrspi_ActivateWords: caller ContextSetActiveWords at the same place; the same 25 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39dce0 | 0x359270 | asrspi_DeActivateWords: the same 19 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39e070 | 0x359580 | asrspi_Start: caller at the same place; the same 13 calls; RestartEngine's call moved into new 0x39b1c8 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39e300 | 0x3597f8 | asrspi_Stop: caller gsapi_EngineStop at the same place; the same 13 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39e470 | 0x35a680 | asrspi_GainSet: the same 10 calls in order (casrSetParam between critsec calls); moved: now after asrspi_Stop, no other candidate | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39e578 | 0x359970 | intAcquisition: callers asrspi_Acquisition, asrspi_UswAcquisition at the same place; 6 of 8 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39e770 | 0x359b80 | asrspi_Acquisition: caller ProcessAudio at the same place; the same 8 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39e8e8 | 0x359cf0 | asrspi_UswAcquisition: the same 8 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39ea60 | 0x359e60 | asrspi_EnableAGC: casrSetParam(handle, 11, 1) between the same critsec and error calls; the twin of DisableAGC told apart by the 1 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39eb70 | 0x359f68 | asrspi_DisableAGC: casrSetParam(handle, 11, 0); the twin of EnableAGC told apart by the 0; same slot after EnableAGC | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39ec68 | 0x35a060 | asrspi_ExportSessionData: caller ContextActivate at the same place; the same 17 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39ee28 | 0x35a218 | asrspi_ActivateSessionData: caller ContextActivate at the same place; the same 16 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f028 | 0x35a420 | asrspi_GetLngVersion: calls FillLanguageVirtualTable, error 0x80040008, as on SOCOM 1; the twin of GetCtxVersion told apart by that call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f160 | 0x35a550 | asrspi_GetCtxVersion: calls FillContextV2VirtualTable, error 0x80040009, as on SOCOM 1; the twin of GetLngVersion told apart by that call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f298 | 0x35a780 | asrspi_GetVersion: caller gsapi_GetVersion at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f2f0 | 0x35a7d8 | asrspi_GetState: callers ProcessAudio, gsapi_EngineStop at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f338 | 0x35a820 | asrspi_UswGetRecordingInfo: the same 7 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f488 | 0x356ec8 | _engineFree: corrected from new; heap_Free(+0xd0 heap, a1) if a1 is set; now next to _engineMalloc and _engineCalloc; no caller on either side | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f548 | 0x35aa18 | ASRSPICBAGC: address in the same table entry (6 of 6 neighbours paired) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f698 | 0x35ab78 | CreateSecondPassInfo: caller CreateCtxInfo at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39f998 | 0x35ad78 | CreateExEvCtxInfo: caller UpdateExevStatus at the same place; the same 4 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x39fe28 | 0x35b0b8 | CreateCtxInfo: caller casrActivateContext at the same place; the same 16 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a0c38 | 0x35bb88 | CalcAccuracyCtxInfo: caller casrActivateContext at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a0cf0 | 0x35bc38 | CreateMenuMasks: callers CreateSecondPassContext, CreateSecondPassTreeContext, FillOut_Syntax_Statedict_And_Wordprops_ForChinese ... at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a0df8 | 0x35cc48 | Build_Tree_ForChinese: caller CreateSecondPassContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a1560 | 0x35d208 | Translate_Prons_Into_Items_And_Tones: caller CreateSecondPassContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a1a58 | 0x35d680 | SplitUp_Finals: caller CreateSecondPassContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a1f08 | 0x35dae8 | Swap_Finals: caller CreateSecondPassContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a2368 | 0x35dee0 | FillOut_Syntax_Statedict_And_Wordprops_ForChinese: caller CreateSecondPassContext_ForChinese at the same place; the same 8 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a2908 | 0x35e458 | CreateSecondPassContext_ForChinese: caller casrDoNormalSecondPass at the same place; the same 38 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a3188 | 0x35ec38 | Tone_Of_Final: no caller or call on either side; slot in the ForChinese block between Calculate_NbrOfStatesInDict_ForChinese and its creator, as on SOCOM 1 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a31b0 | 0x35ec58 | Calculate_NbrOfStatesInDict_ForChinese: caller CreateSecondPassContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a32b0 | 0x35ed40 | Calculate_NbrOfItemNodes_In_FinalSwappedTranslatedTree: caller CreateSecondPassContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a33e0 | 0x35bcf0 | CreateSecondPassContext: unsure, confirmed: caller CreateSecondPassInfo at the same place; all 19 paired calls common; moved after the ForChinese block | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a4420 | 0x35ee68 | GetSecondPassInfo: callers CreateSecondPassTreeContext, casrCreateResult at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a46a8 | 0x35f0f0 | putWordInDict: caller CreateSecondPassTreeContext at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a49a0 | 0x35f2e8 | CreateSecondPassTreeContext: caller casrDoIsoWordSecondPass at the same place; the same 24 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a5b20 | 0x3602b8 | AllocateNodeAndFreePrevious: caller AddFollowers at the same place; the same 4 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a5c58 | new | ctx tree: helper split out of AddFollowers, grows two node arrays with heap_Realloc; caller AddFollowers | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a5f68 | 0x3603d8 | AddFollowers: caller intCreateCtxTree at the same place; 6 of 7 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a6858 | 0x360b18 | intCreateCtxTree: callers CreateActiveWordsCtxTree, CreateCtxTree, SetIsolatedWordDpActiveWords at the same place; the same 9 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a6db0 | 0x361ed8 | CalcNrNodes10: corrected from CalcAccuracyCtxTree; recursive, takes the float in $f12, litodp x2, dpadd, dpmul, dpcmp, then CalcNrNodes in a loop as S1's CalcNrNodes10; caller 0x3a7b20 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a6fb8 | 0x3613a8 | GetIsolatedWordDpActiveWords: caller casrGetActiveWords at the same place; 13 of 20 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a7860 | 0x361cf8 | SetIsolatedWordDpActiveWords: caller casrSetActiveWords at the same place; 8 of 16 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a7b20 | 0x3611d0 | CalcAccuracyCtxTree: corrected from new; engine vtable call +0xa8 on +0x264, tree at +0x25c, result to unsigned + 135 as S1; caller casrActivateContext on both sides; its first tree level moved into CalcNrNodes10 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a7bd0 | 0x361ca0 | FreeTree: corrected from new; caller FreeCtxInfo at the same place; _FreeTree(+0x25c) inlined one level, the same +0x74/+0x25c relink and +0x438 free, two more buffers freed (+0x45c, +0x460) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a7da0 | 0x361050 | _FreeTree: unsure, confirmed: the same recursive body (384 bytes on both sides); caller SetIsolatedWordDpActiveWords and FreeTree (0x3a7bd0) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a7f20 | 0x361e10 | CalcNrNodes: caller CalcAccuracyCtxTree at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a8038 | 0x362088 | _CountWordsInTree: caller GetIsolatedWordDpActiveWords at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a81c0 | 0x362218 | _GetWordsInTree: caller GetIsolatedWordDpActiveWords at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a82c0 | 0x3623d0 | CreateActiveWordsCtxTree: the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a8320 | 0x362430 | Build_Tree_ForChinese_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a8ba8 | 0x362a38 | Translate_Prons_Into_Items_And_Tones_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a8f18 | 0x362d70 | SplitUp_Finals_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a93c8 | 0x3631d8 | Swap_Finals_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a97c8 | 0x363578 | FillOut_Syntax_Statedict_And_Wordprops_ForChinese_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place; the same 8 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a9c68 | 0x3648d0 | FreeSecondPassContext_ForChinese_TreeCtx: corrected from new; the same seven heap_Free of +0x258, +0x254 and its fields +0x1c, +0x10, +0x18, +0x14, +0xc; S2 caller CreateSecondPassTreeContext_ForChinese | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3a9d48 | 0x3639e8 | CreateSecondPassTreeContext_ForChinese: caller casrDoIsoWordSecondPass at the same place; 37 of 51 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3aa948 | 0x3646a0 | Tone_Of_Final_TreeCtx: no caller or call on either side; slot in the TreeCtx block before Calculate_NbrOfStatesInDict_ForChinese_TreeCtx, as on SOCOM 1 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3aa970 | 0x3646c0 | Calculate_NbrOfStatesInDict_ForChinese_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3aaa70 | 0x3647a8 | Calculate_NbrOfItemNodes_In_FinalSwappedTranslatedTree_TreeCtx: caller CreateSecondPassTreeContext_ForChinese at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3aaba0 | 0x364b68 | casrCreateResult: callers cbDoSecondPassIfEnabled, casrDoSpelling, cbTOSRecognised; the same float constants; CalcWordConfidence inlined | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3aba80 | 0x3657e8 | cbIsoWordRecognised: caller cbDoSecondPassIfEnabled; the same float constants | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ac0f8 | 0x36ab98 | cbDoSecondPassIfEnabled: state-table word 0x529b94/0x529ba4 against 0x4737a4/0x4737b4, the offset of its neighbours; casrGetParam, cbIsoWordRecognised, casrCreateResult; moved | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ac2d0 | 0x365e00 | casrEnableGenders: callers casrStart, casrSetParam, casrStartUserWordTraining (and casrActivateData); the gender tables | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ac6d0 | 0x366210 | casrOpen: caller asrspi_OpenEngine; loads cbTrain and the block table | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ac8e0 | 0x366420 | casrGetSessionData: caller casrExportData on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3acd88 | 0x3668c0 | casrReadLabelInQueue: callers casrStop and casrAcquisition on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ad038 | 0x366c90 | casrGetActiveWords: callers asrspi_GetActiveWords, ActivateWords, DeActivateWords; GetIsolatedWordDpActiveWords | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ad208 | 0x366e60 | InitParamList: caller casrOpen on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ad2e8 | 0x366f38 | casrGetParam: the same 9 callers | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ad598 | 0x3671b0 | casrSetParam: the same 10 callers | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3adb58 | 0x3677e0 | casrActivateData: callers asrspi_ActivateLng and asrspi_ActivateSessionData; FillLanguageVirtualTable | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ae178 | 0x367c50 | casrActivateContext: the same 5 callers; CreateCtxTree, CreateCtxInfo, CalcAccuracyCtxInfo | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3ae980 | 0x368420 | casrDoSpelling: callers casrAcquisition and casrDoSecondPass; SendPartOfLabelsToEngine | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3af460 | 0x368c70 | casrAcquisition: callers intAcquisition and casrCheckUserWordConfusion on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3af878 | 0x369000 | casrStartUserWordTraining: caller asrspi_UswStartRecording; userwordStartUserWordTraining | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3af9e0 | 0x369160 | cbCheckConfusion: address loaded by casrCheckUserWordConfusion on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3afe10 | 0x369410 | casrCheckUserWordConfusion: caller asrspi_UswCheckConfusion; the same call sequence | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0750 | 0x369bb8 | casrInitSegmentation: callers DoDurationModeling and ScoreTranscriptions on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0850 | 0x369ca0 | casrAcknowledge: callers ASRSPICBTRAIN, asrspi_UswContinue, asrspi_UswAbort; userwordAcknowledge | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0a60 | 0x369eb0 | casrGainSet: callers asrspi_GainSet and ASRSPICBASKCURRENTGAIN on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0b00 | 0x369f58 | casrGetActivatedData: no caller on either side; slot between paired neighbours; heap_Alloc | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0c98 | 0x36a0e8 | casrGetLastError: the same 23 asrspi callers | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0cd8 | 0x36a118 | casrGetLastWarning: caller asrspi_UswContinue on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0d18 | 0x36a148 | casrGetSignalLevel: caller intAcquisition; slot before casrGetSNR | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0d78 | 0x36a1a0 | casrGetSNR: caller intAcquisition; slot; _tosControl | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0e00 | 0x36a228 | casrGetState: caller asrspi_Stop on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0e60 | 0x36a280 | casrImportContext: callers asrspi_UswCheckConfusion and asrspi_ActivateCtx on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0ec0 | 0x36a2e8 | casrImportData: callers asrspi_ActivateLng and asrspi_ActivateSessionData on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b0f18 | 0x366b68 | casrSetActiveWords: callers asrspi_ActivateWords and asrspi_DeActivateWords; SetIsolatedWordDpActiveWords, FillContextV2VirtualTable; moved | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b10d8 | 0x36a340 | casrGetCallbackErr: callers ConvErr and ASRSPICBTRAIN on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1118 | 0x36a388 | casrGetSegmStart: caller DoDurationModeling on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1138 | 0x36a3a8 | casrStoreSegmentation: caller ScoreTranscriptions on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1190 | 0x36a3f8 | casrEnableLabelInQueue: the same 4 callers; qQueueControl | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b11e0 | 0x36a438 | casrDoSecondPass: caller casrStop; casrDoSpelling, casrDoIsoWordSecondPass, casrDoNormalSecondPass | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1240 | 0x36a4a0 | cbStateHandler: slot +0 of the block table casrOpen loads (S2 0x52af88, S1 0x474b98) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b12b8 | 0x36a510 | casrSetParamNoClearErrorLog: only call casrSetParam; slot | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b12f0 | 0x36a548 | casrGetParamNoClearErrorLog: only call casrGetParam; slot | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1328 | 0x36a580 | cbInitArchitectureQueues: slot +4 of the block table casrOpen loads | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1360 | 0x36a5c0 | cbRegisterOutputQueue: slot +0xc of the block table casrOpen loads | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b13a8 | 0x36a610 | cbGainRequest: state-table word 0x529b3c against 0x47374c | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1410 | 0x36a670 | cbAskCurrentGain: state-table word 0x529b2c against 0x47373c | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1470 | 0x36a6d0 | cbTOSAbnormalCond: state-table words 0x529b1c, 0x529b4c against 0x47372c, 0x47375c | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1630 | 0x36a890 | cbTSDetected: state-table word 0x529af4 against 0x473704 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b16a8 | 0x36a900 | cbTSAfterStartDetected: state-table words 0x529b6c, 0x529c14 against 0x47377c, 0x473824 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1728 | 0x36a978 | cbStartDetected: state-table word 0x529ac4 against 0x4736d4 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b17a0 | 0x36a9e8 | cbTOSRecognised: state-table word 0x529bc4 against 0x4737d4; casrCreateResult (casrFreeResult inlined) | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b18d0 | 0x36aa70 | cbNothingRecognised: state-table words 0x529bb4, 0x529bd4 against 0x4737c4, 0x4737e4 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1960 | 0x36aaf8 | cbSpellNothingRecognised: state-table word 0x529bf4 against 0x473804 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1a08 | 0x36ace8 | cbTrain: address loaded by casrOpen on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1ad0 | 0x36adb0 | Set_EndBackTraceMask_In_StateDict: sets or clears bit 2 of halfword entries over a range, the same body unrolled on the other branch; slot | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1c28 | 0x36aff0 | CopyContextInfo: slot; heap_Alloc, memcpy; 76 bytes on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b1c78 | 0x36b040 | TrainSmoothCounts: first call of TrainModels on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b20a0 | 0x36b240 | TrainProbsFromCounts: second call of TrainModels on both; log became logf | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b2528 | 0x36b480 | TrainInit: caller DoUserWordTraining at the same place; the allocations; log became logf | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b2858 | 0x36b9e8 | TrainSelectPhenom: third call of TrainModels; entropy tables 0x52b356, 0x52b560 against 0x474f56, 0x475160 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b3508 | 0x36c160 | TrainModels: caller DoUserWordTraining; TrainSmoothCounts, TrainProbsFromCounts, TrainSelectPhenom, then TrainFree inlined | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b37e0 | 0x36c318 | TrainCountsFromAcq: the same offsets (+0x42c, +0x19c, +0x3fc, +0x400) and count increments of 50; uncalled on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b39d8 | 0x36b960 | TrainFree: the same body (list at +0x3fc, +0x424, +0x418 freed through the heap at +0x234); uncalled in S2, inlined in TrainModels | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b3a60 | 0x36c448 | CalcEntropy: sums table 0x52b560 (S1 0x475160) over strided bytes; loop unrolled by 4; uncalled on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b3b70 | 0x36c490 | CalcEntropy4bit: the same over nibbles (masks 0x3c0 and 0xf0); uncalled on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b3ce8 | 0x36c528 | CalcEntropyMerged: tables 0x52b356 and 0x52b560 (S1 0x474f56, 0x475160); uncalled on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b3f10 | 0x36c5d8 | CalcEntropyMerged4bit: the same tables over nibbles; uncalled on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b4510 | 0x36c900 | InitUserWordTraining: caller userwordStartUserWordTraining on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b4638 | 0x36ca28 | ExitUserWordTraining: callers cbCancelUserWordTraining and cbDoUserWordTraining on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b4710 | 0x36cb20 | SendLabelsToEngine: the same 4 callers | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b4810 | 0x36cc18 | CalcF2: caller FindBestTranscription; pow and exp became powf and expf | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b4a48 | 0x36ceb0 | FindBestTranscription: caller DoUserWordTraining at the same place; the same float constants | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b4de0 | 0x36d2a8 | DoDurationModeling: caller DoUserWordTraining; casrGetSegmStart, casrInitSegmentation | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b5480 | 0x36d700 | ScoreTranscriptions: first call of DoUserWordTraining; casrStoreSegmentation | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b5dd0 | 0x36df60 | CheckConsistency: caller DoUserWordTraining; SendLabelsToEngine between casrEnableLabelInQueue calls | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6000 | 0x36e170 | RejectTrainUtters: called twice by DoUserWordTraining at the same places | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6230 | 0x36e3b0 | DoUserWordTraining: caller cbDoUserWordTraining; the same 12 calls in order | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b64d0 | 0x36e5f0 | userwordStartUserWordTraining: caller casrStartUserWordTraining; InitUserWordTraining | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6528 | 0x36e648 | SendPartOfLabelsToEngine: caller casrDoSpelling on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6610 | 0x36e720 | cbUserWordResultAvailable: state-table word 0x529c04 against 0x473814 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b66e0 | 0x36e7e0 | cbScoreUserWordResultAvailable: state-table word 0x529c3c against 0x47384c | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6730 | 0x36e830 | DoLabelStop: the same 3 callers; _tosControl then casrEnableLabelInQueue | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6780 | 0x36e878 | DoLabelStart: the same 3 callers; casrEnableLabelInQueue then _tosControl | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b67d0 | 0x36e8c0 | cbCancelUserWordTraining: user-word table words 0x529914, 0x529924 against 0x47350c, 0x47351c | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6810 | 0x36e900 | cbUtteranceNotAccepted: user-word table word 0x529904 against 0x4734fc | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6898 | 0x36e980 | cbUtteranceAccepted: user-word table word 0x5298d4 against 0x4734cc | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6978 | 0x36ea48 | cbLastUtteranceAccepted: user-word table word 0x5298e4 against 0x4734dc | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6a60 | 0x36eb18 | cbDoUserWordTraining: user-word table word 0x5298f4 against 0x4734ec; DoUserWordTraining, ExitUserWordTraining | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6ab0 | 0x36eb68 | ProcessDelayBlock: first address ConstructDelayBlock loads on both | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6d58 | 0x36edf8 | InitDelayBlock: second address ConstructDelayBlock loads on both; _tosGetProfileU32 x2 | apache-proto-check-g32 | 2026-12-17 | - |
+| 0x3b6e30 | 0x36eed0 | AllocateBacktrace: caller DynProgUserWords agrees; its call from ControlDpGenUw moved into the new 0x3b7d40 split out of it; 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b7000 | 0x36f0a8 | InitViterbi: caller ControlDpGenUw agrees; the second call moved into the new 0x3b7d40 split out of it | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b7248 | 0x36f288 | InitDpGenUw: 1 of 1 SOCOM 1 call places agree (ConstructDpGenUw); 6 of 6 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b7368 | 0x36f398 | SendResultUserWords: 1 of 1 SOCOM 1 call places agree (ConstructDpGenUw); 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b75c8 | 0x36f580 | DynProgUserWords: 1 of 1 SOCOM 1 call places agree (DpGenUwProcess); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b7be8 | 0x36fc28 | DpGenUwProcess: 1 of 1 SOCOM 1 call places agree (ControlDpGenUw); 8 of 8 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b7d40 | new | split out of ControlDpGenUw (only caller): frees three buffers, AllocateBacktrace, heap_Alloc, InitViterbi (SOCOM 1 has this inline) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b7e70 | 0x36fd78 | ControlDpGenUw: caller ConstructDpGenUw; S1's calls in order, the reallocation part (3 heap_Free, AllocateBacktrace, heap_Alloc, InitViterbi) outlined into the new 0x3b7d40 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8168 | 0x370150 | AllocateBacktrace: 3 of 3 SOCOM 1 call places agree (SendResultScoreUserWords, DynProgScoreUserWords, InitScoreUserWords); 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8340 | 0x3702c0 | InitViterbi: 1 of 1 SOCOM 1 call places agree (ControlDpScoreUw) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8578 | 0x370498 | SendResultScoreUserWords: 1 of 1 SOCOM 1 call places agree (ConstructDpScoreUw); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8808 | 0x370730 | DynProgScoreUserWords: 1 of 1 SOCOM 1 call places agree (DpScoreUwProcess); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8ce8 | 0x370b88 | DpScoreUwProcess: 1 of 1 SOCOM 1 call places agree (ControlDpScoreUw); 8 of 8 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8e18 | 0x370cb0 | InitScoreUserWords: 1 of 1 SOCOM 1 call places agree (ControlDpScoreUw); 7 of 7 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b8fb8 | 0x370e40 | ControlDpScoreUw: 1 of 1 SOCOM 1 call places agree (ConstructDpScoreUw); 10 of 11 paired calls common (SOCOM 1 only: IdleDpScoreUwProcess; SOCOM 2 only: -) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b9250 | 0x3710c8 | InitDpScoreUw: 1 of 1 SOCOM 1 call places agree (ConstructDpScoreUw); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b92f8 | 0x371168 | MakeScoreUserWordsActiveDist: 1 of 1 SOCOM 1 call places agree (ConstructDpScoreUw); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b93c8 | new | no caller: walks an array of 12-byte entries (count +0x46, base +0x30) and each entry's list at +4, counting | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b9428 | 0x371230 | DynProgExtraEventsProcess: 1 of 1 SOCOM 1 call places agree (ProcessExtraEventDP) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b9968 | 0x3716a0 | ProcessExtraEventDP: 2 of 2 SOCOM 1 call places agree (ControlExtraEventDP, ConstructExtraEventDp); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b99c0 | 0x3716f8 | InitExtraEventDP: 1 of 1 SOCOM 1 call places agree (ConstructExtraEventDp); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3b9a00 | 0x371738 | fht: 1 of 1 SOCOM 1 call places agree (realfft) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3ba2c0 | 0x371fe8 | realfft: 1 of 1 SOCOM 1 call places agree (ProcessFFTMod); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3ba480 | 0x372198 | CalcAmplitudeSpec: only callee of ProcessFFTMod after realfft on both sides; same loop skeleton; the 62 double sqrt calls are gone (power instead of amplitude, float log in the caller) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3ba890 | 0x3727b8 | ProcessFFTMod: caller ConstructFFTMod; memcpy, memset, qEnQueueOne x2, realfft, CalcAmplitudeSpec, qEnQueue as S1; log became logf | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3baf18 | 0x372d40 | InitFFTMod: 1 of 1 SOCOM 1 call places agree (ConstructFFTMod); 7 of 14 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bb1c8 | 0x372fb0 | ConstructFFTMod: stored in the matching function table (SOCOM 1 0x4748c4/474974, SOCOM 2 0x52acb4/52ad64); 6 of 6 neighbouring words paired; 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bb258 | 0x373040 | ControlFFTMod: 1 of 1 SOCOM 1 call places agree (ConstructFFTMod); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bb2f0 | 0x3730d0 | InitIsoWordTokenDpContext: 1 of 1 SOCOM 1 call places agree (ControlIsoWordTokenDp); 11 of 16 paired calls common (SOCOM 1 only: IsoWordTokenDpProcess; SOCOM 2 only: CalcNrNodes) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bb580 | 0x3732d0 | FreeIsoWordTokenDp: 3 of 3 SOCOM 1 call places agree (ControlIsoWordTokenDp); 6 of 6 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bb6b0 | 0x373400 | InitNewUtterance: 2 of 2 SOCOM 1 call places agree (InitIsoWordTokenDpContext, ControlIsoWordTokenDp); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bb888 | 0x3735d0 | ExtendNodeWheel: 6 of 6 SOCOM 1 call places agree (InitIsoWordTokenDpContext, InitNewUtterance, FrameDPacoust); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bbb68 | 0x3738a8 | RePruneToPho: 2 of 2 SOCOM 1 call places agree (FrameDPacoust); 32 of 32 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bc900 | 0x374250 | FrameDPacoust: 1 of 1 SOCOM 1 call places agree (IsoWordTokenDpProcess); 7 of 7 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bd230 | 0x374a60 | ExpandGarbageArrays: 1 of 1 SOCOM 1 call places agree (IsoWordTokenDpProcess); 6 of 6 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bd338 | 0x374b68 | IsoWordTokenDpProcess: 3 of 4 SOCOM 1 call places agree (InitIsoWordTokenDpContext, ControlIsoWordTokenDp, ConstructIsoWordTokenDp); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bd640 | 0x374e78 | GetNBest: 1 of 1 SOCOM 1 call places agree (ControlIsoWordTokenDp); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bd880 | 0x374fe8 | ControlIsoWordTokenDp: 1 of 1 SOCOM 1 call places agree (ConstructIsoWordTokenDp); 14 of 14 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bdbe8 | 0x375328 | InitIsoWordTokenDpProcess: 1 of 1 SOCOM 1 call places agree (ConstructIsoWordTokenDp); 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bdcb0 | 0x3753f8 | CalcNrNodes: 1 of 1 SOCOM 1 call places agree (InitIsoWordTokenDpContext) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bddd0 | 0x375528 | ScoreCompare: comparison function GetNBest passes on both sides; 32/36 bytes, word compare as S1 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bddf0 | 0x375550 | CollectDummyMemory: 2 of 3 SOCOM 1 call places agree (InitViterbi, ControlNBestDynProgProcess); 2 of 3 paired calls common (SOCOM 1 only: -; SOCOM 2 only: CleanUpParBTProc) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bdfe0 | 0x375668 | InitViterbi: 2 of 2 SOCOM 1 call places agree (ControlNBestDynProgProcess); 4 of 6 paired calls common (SOCOM 1 only: CleanUpParBTProc; SOCOM 2 only: fastallo_AllocateMemoryFromChunk) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3be3a0 | 0x3759f0 | InitNBestDynProgProcess: 1 of 1 SOCOM 1 call places agree (ConstructNBestDynProg); 7 of 7 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3be4b8 | 0x375ad8 | InitDynprogContext: 1 of 1 SOCOM 1 call places agree (ControlNBestDynProgProcess); 9 of 9 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3be938 | new | split out of ControlNBestDynProgProcess (only caller, two calls): frees seven buffers (SOCOM 1 has them inline) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bea00 | 0x375d88 | CleanUpParBTProc: 29 of 31 SOCOM 1 call places agree (CollectDummyMemory, DynProgAccNBestNoOptSil, DynProgAccNBestOptSil ...); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3beba8 | 0x375f08 | PrunDynProg: 2 of 2 SOCOM 1 call places agree (DynProgAccNBestNoOptSil, DynProgAccNBestOptSil) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3beda0 | 0x376100 | DynProgAccNBestNoOptSil: 1 of 1 SOCOM 1 call places agree (InitDynprogContext); 24 of 24 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3bfee8 | 0x3772e0 | DynProgAccNBestOptSil: 1 of 1 SOCOM 1 call places agree (InitDynprogContext); 34 of 34 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c1998 | 0x378f18 | BacktraceWordsParBT: 2 of 2 SOCOM 1 call places agree (FindBestRecognised); 11 of 11 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c1ed0 | 0x379410 | FindBestBacktraces: 1 of 1 SOCOM 1 call places agree (FindBestRecognised); 3 of 7 paired calls common (SOCOM 1 only: CollectDummyMemory; SOCOM 2 only: CleanUpParBTProc, ScoreCompare) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c2158 | 0x379590 | FindBestRecognised: 1 of 1 SOCOM 1 call places agree (ControlNBestDynProgProcess); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c2320 | 0x379758 | ExpandGarbageArrays: 1 of 1 SOCOM 1 call places agree (NBestDynProgProcess); 9 of 9 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c2468 | 0x379890 | NBestDynProgProcess: 3 of 3 SOCOM 1 call places agree (InitDynprogContext, ControlNBestDynProgProcess, ConstructNBestDynProg); 6 of 6 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c2770 | 0x379bc8 | ControlNBestDynProgProcess: caller ConstructNBestDynProg; S1's calls in order, the two runs of 7 heap_Free outlined into the new 0x3be938 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c3408 | 0x37a798 | ExtendBacktraceStack: 1 of 1 SOCOM 1 call places agree (InitViterbi); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c3488 | 0x37a810 | ScoreCompare: comparison function FindBestBacktraces passes (S2); same halfword compare, 48 bytes; slot after ExtendBacktraceStack on both sides | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c34c0 | 0x37a848 | Actual_DP: called by FlushPitchDP and ProcessPitchDP at its places on both sides; slot after IdleProcess, before BackTracking | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c38c8 | 0x37aa78 | BackTracking: called by FlushPitchDP and ProcessPitchDP right after Actual_DP on both sides; slot before PostDP | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c3d00 | 0x37afc0 | PostDP: 1 of 1 SOCOM 1 call places agree (ProcessPitchDP); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c4250 | 0x37b2d8 | ProcessPitchDP: 1 of 1 SOCOM 1 call places agree (ConstructPitchDP); 8 of 8 paired calls common (SOCOM 1 only: Actual_DP, BackTracking; SOCOM 2 only: NEW_3c34c0, NEW_3c38c8) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c4588 | 0x37b620 | ControlPitchDP: 1 of 1 SOCOM 1 call places agree (ConstructPitchDP); 8 of 8 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c4768 | 0x37b808 | InitJumpFactors: 1 of 1 SOCOM 1 call places agree (InitPitchDP) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c4d00 | 0x37bb60 | InitPitchDP: 1 of 1 SOCOM 1 call places agree (ConstructPitchDP); 18 of 29 paired calls common (SOCOM 1 only: _tosErrorLog, dpdiv, dpmul, dptofp, dptoul; SOCOM 2 only: NEW_1a8ed8, logf) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5108 | 0x37bf88 | CreateWindow: 1 of 1 SOCOM 1 call places agree (InitPitchWindow); 19 of 24 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5338 | 0x37c1b8 | InitPitchWindow: 1 of 1 SOCOM 1 call places agree (ConstructPitchWindow); 14 of 17 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5570 | 0x37c408 | ProcessPitchWindow: 1 of 1 SOCOM 1 call places agree (ConstructPitchWindow); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c56a8 | 0x37c548 | ControlPitchWindow: 1 of 1 SOCOM 1 call places agree (ConstructPitchWindow); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5950 | 0x37c7e0 | ProcessStacker: 1 of 1 SOCOM 1 call places agree (ConstructStacker); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5a50 | 0x37c8e0 | ControlStacker: 1 of 1 SOCOM 1 call places agree (ConstructStacker); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5b78 | 0x37c9f8 | ProcessUndersampler: 1 of 1 SOCOM 1 call places agree (ConstructUndersampler); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5cd0 | 0x37caf0 | InitUndersampler: 1 of 1 SOCOM 1 call places agree (ConstructUndersampler); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c5e98 | 0x37ccb8 | NormalizeAndEnQ: 6 of 6 SOCOM 1 call places agree (ProcessAcne); 10 of 14 paired calls common (SOCOM 1 only: HLnOnePlusExpHFloat; SOCOM 2 only: -) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c6030 | 0x37cf18 | ProcessAcne: 1 of 1 SOCOM 1 call places agree (ConstructAcne); 13 of 13 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c6958 | 0x37d8b0 | InitAcne: 1 of 1 SOCOM 1 call places agree (ConstructAcne); 13 of 13 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c6be8 | 0x37db40 | InitDCTLift: 1 of 1 SOCOM 1 call places agree (ConstructDCTLift); 19 of 24 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c6f38 | 0x37de78 | ProcessDCTLift: 1 of 1 SOCOM 1 call places agree (ConstructDCTLift); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c7108 | 0x37df88 | ControlDCTLift: 1 of 1 SOCOM 1 call places agree (ConstructDCTLift); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c7158 | 0x37dfd8 | ControlGender: 1 of 1 SOCOM 1 call places agree (ConstructGender); 8 of 8 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c76e8 | 0x37e490 | GenderDataCompute: all 3 call places in ProcessGender agree; the double sqrt call is gone | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c7c30 | 0x37e758 | GenderSelection: 3 of 3 SOCOM 1 call places agree (ProcessGender); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c7f10 | 0x37e908 | InitGender: 1 of 1 SOCOM 1 call places agree (ConstructGender); 10 of 10 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c8148 | 0x37eb40 | ProcessGender: 1 of 1 SOCOM 1 call places agree (ConstructGender); 15 of 15 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c8728 | 0x37f398 | HLnOnePlusExpHFloat: caller NormalizeAndEnQ agrees (2 of S1's 6 inlined copies remain calls); also called by LogAdd now | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c8808 | 0x37f130 | LogAdd: call place in NormalizeAndEnQ agrees; its two inlined HLnOnePlusExpHFloat copies became calls | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c8918 | 0x37f470 | MelInitBands: 1 of 1 SOCOM 1 call places agree (ControlMel); 46 of 60 paired calls common (SOCOM 1 only: dpadd, dpmul, dpsub, fptodp, heap_Free; SOCOM 2 only: NEW_1a8ed8, logf) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c9160 | 0x37fd30 | ProcessMel: 1 of 1 SOCOM 1 call places agree (ConstructMel); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c9310 | 0x37fe20 | ControlMel: 1 of 1 SOCOM 1 call places agree (ConstructMel); 10 of 10 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c9480 | 0x37ff80 | InitMel: 1 of 1 SOCOM 1 call places agree (ConstructMel); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3c94e8 | 0x380088 | QrDeleteCol: caller Smoothing at the same place; 6 of 8 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9840 | 0x37ffe8 | mtxDestruct: corrected from new; equal body with imtxDestruct (twins), told apart by smtDestruct's call order (five, one imtxDestruct, one); placed after mtxConstruct now; S1 row is in list b | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c98d0 | 0x3803a0 | mtxDeleteCol: no caller; slot after mtxAssociateAll (exact) and before mtxCompress, as on SOCOM 1; its twin imtxDeleteCol is the one Smoothing calls | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9950 | 0x380420 | mtxCompress: caller Smoothing at the same place; 12 of 24 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9b08 | 0x3805c0 | mtxMac: no caller or call on either side; slot between mtxCompress and mtxInit in an unbroken run of the matrix file | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9c30 | 0x3806e0 | mtxInit: caller smtConstruct at the same place; the same 3 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9cc8 | 0x380778 | mtxInitCopy: caller smtConstruct at the same place; the same 3 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9ea8 | 0x380038 | imtxDestruct: corrected from new; the sixth call of smtDestruct on both sides; placed after imtxConstruct now; S1 row is in list b | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9ef8 | 0x380968 | imtxInit: caller smtConstruct at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3c9f80 | 0x3809f8 | imtxDeleteCol: caller Smoothing at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca000 | 0x380a90 | mtxFillX: caller Smoothing at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca088 | 0x380a78 | mtxFillCopy: callers Smoothing, mtxInitCopy at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca0b0 | 0x380b18 | QrPreMult: caller Smoothing at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca250 | 0x380c20 | smtConstruct: caller InitAcne at the same place; the same 19 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca450 | 0x380ea8 | Smoothing: callers NormalizeAndEnQ, Reset at the same place; the same 7 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca8b0 | 0x380e20 | smtDestruct: corrected from FreeResourcesAcne; calls mtxDestruct x5, imtxDestruct, mtxDestruct, heap_Free in S1's order (through 0x3c9840, 0x3c9ea8); caller ControlAcne, which now inlines FreeResourcesAcne | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ca938 | 0x381228 | SpecSubPutSession: caller ControlSpecSub at the same place; 5 of 11 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cab80 | 0x381388 | SpecSubGetSession: caller ControlSpecSub at the same place; the same 5 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cac70 | 0x381478 | SpectralSubtraction: caller ProcessSpecSub at the same place; 1 of 42 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cbe78 | 0x382440 | ControlSpecSub: caller ConstructSpecSub at the same place; 4 of 6 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cc0a0 | 0x382640 | InitSpecSub: caller ConstructSpecSub at the same place; 15 of 19 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cc4f0 | 0x382a90 | ProcessSpecSub: caller ConstructSpecSub at the same place; 6 of 8 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cc5c8 | 0x382b70 | ChangeMike: caller TestChangeMike at the same place; the same 14 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cc8a0 | 0x382e40 | TestChangeMike: caller ProcessVad at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cca08 | 0x382f70 | CheckForAbnormalConditions: caller ProcessVad at the same place; the same 7 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cd008 | 0x383588 | VadFastTrackProcess: caller ProcessVad at the same place; 24 of 32 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cd760 | 0x383cc8 | ProcessVad: caller ConstructVad at the same place; the same 5 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cd9c8 | 0x383e70 | ControlVad: caller ConstructVad at the same place; 8 of 8 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cdd28 | 0x384178 | InitVad: caller ConstructVad at the same place; the same 21 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce1a0 | 0x384608 | ConstructVad: address in the same table entry (6 of 6 neighbours paired); the same 6 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce240 | 0x3846a8 | LoadCodeBooks: caller ControlVq1500Process at the same place; the same 3 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce3a0 | 0x384808 | GetLabel: caller Vq1500Process at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce850 | 0x384a70 | InitVq1500Process: caller ConstructVq at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce8a8 | 0x384ac8 | FreeCodeBooks: caller LoadCodeBooks at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce8e8 | 0x384b08 | ControlVq1500Process: caller ConstructVq at the same place; 4 of 4 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3ce970 | 0x384b88 | Vq1500Process: qEnQueueOne and GetLabel; address loaded by ControlVq1500Process on both sides | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cea08 | 0x3849f0 | FreeVq1500: unsure, confirmed: heap_Free and tosBaseBlockDestruct; caller ControlVq1500Process; moved to the end of the Vq1500 file | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cea48 | 0x384c20 | WindowFlush: caller ProcessWindow at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cee28 | 0x385008 | ProcessWindow: caller ConstructWindow at the same place; the same 3 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cf338 | 0x385458 | InitWindow: caller ConstructWindow at the same place; 10 of 17 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cf6b0 | 0x385720 | CombinerProcess: caller ConstructCombiner at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cfaf0 | 0x385ae0 | CombinerInit: caller ConstructCombiner at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cfbf0 | 0x385c00 | CombinerControl: caller ConstructCombiner at the same place; the same 4 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3cfdd0 | new | distances: walks the language's states (count +0x30, 192-byte records) and fills a table, with a separate path when the distance function at +0x68 is DistCalc4Bit; callers LoadLanguage and ControlDistSilProcess | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d0000 | 0x385dd0 | LoadLanguage: caller ControlDistSilProcess at the same place; 21 of 21 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d0610 | 0x386430 | DistCalc: caller LoadLanguage at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d0ed0 | 0x386858 | DistCalc4Bit: callers ControlDistSilProcess, InitCalculateDistances, LoadLanguage at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d1960 | 0x386cf8 | FreeLanguage: caller ControlDistSilProcess at the same place; the same 14 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d1b88 | 0x386f40 | FreeDistCalc: caller ControlDistSilProcess at the same place; the same 18 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d1db0 | 0x3871a0 | InitDistSilProcess: caller ConstructDistCalc at the same place; 34 of 43 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d22c8 | 0x3876c8 | NormCorrection: callers DistSilProcess, InitCalculateDistances at the same place; 10 of 12 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d24f0 | 0x387848 | DistSilProcess: caller ControlDistSilProcess at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d2720 | 0x387ac8 | ControlDistSilProcess: caller ConstructDistCalc at the same place; 15 of 16 paired calls common | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d2ef0 | 0x388488 | InitCalculateDistances: caller ControlDistSilProcess at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d3600 | 0x388990 | ConstructDistCalc: address in the same table entry (6 of 6 neighbours paired); the same 6 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d36d0 | 0x388a60 | CalculateDistance: no caller or call on either side; slot between GetDistanceOffset (exact) and CalculateDistance4Bit, as on SOCOM 1 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d3800 | 0x388b90 | CalculateDistance4Bit: caller ControlDistSilProcess at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d39c0 | 0x388e60 | ConstructGenderFilter: address in the same table entry (6 of 6 neighbours paired); the same 5 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d3a38 | 0x388d50 | ProcessGenderFilter: unsure, confirmed: qEnQueueOne and memcpy; address loaded by ConstructGenderFilter on both sides; moved after it | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d3c60 | 0x388fe0 | ProcessLookAhead: caller ConstructLookAhead at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d3e98 | 0x389218 | ProcessMedian: caller ConstructMedian at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d4160 | 0x389478 | ControlMedian: caller ConstructMedian at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d41d0 | 0x3894e8 | InitMedian: caller ConstructMedian at the same place; the same 3 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d4298 | 0x3895a8 | LogPitchProcessing: caller ProcessPitchCombiner at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d4628 | 0x389930 | NormE_Processing: caller ProcessPitchCombiner at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d4740 | 0x389a48 | FlushPitchCombiner: caller ProcessPitchCombiner at the same place; the same 7 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d4aa0 | 0x389d98 | ProcessPitchCombiner: caller ConstructPitchCombiner at the same place; 10 of 12 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d4e60 | 0x38a188 | PitchCombinerReset: caller ControlPitchCombiner at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d5210 | 0x38a430 | InitPitchCombiner: caller ConstructPitchCombiner at the same place; the same 12 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d5758 | 0x38aa90 | spline2: caller Lin_2_Log at the same place; the same 6 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d5c18 | 0x38afa8 | Lin_2_Log: caller ProcessSHS_VUV at the same place; 9 of 10 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d5fb0 | 0x38b340 | SubHarmonicSummation_and_VUVDetermination: caller ProcessSHS_VUV at the same place; the same 2 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d6388 | 0x38b538 | ProcessSHS_VUV: caller ConstructSHS_VUV at the same place; the same 26 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d6ac0 | 0x38bc40 | CreateFreqWindow: caller InitSHS_VUV at the same place; 12 of 32 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d6d28 | 0x38bdb8 | InitSHS_VUV: caller ConstructSHS_VUV at the same place; 34 of 44 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d71c8 | 0x38c288 | SlidingHisto_NewItem: caller TriggerLR_FindSpeech at the same place; 0 of 3 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d72c8 | 0x38c390 | SlidingHisto_Init: caller InitTriggerLR at the same place; the same 7 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d7468 | 0x38c580 | SlidingHisto_LowerQuantile: caller TriggerLR_FindSpeech at the same place; 2 of 6 paired calls common; double-precision math became single (logf, expf, floorf ...) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d7570 | 0x38c668 | SlidingHisto_Clear: slot after SlidingHisto_LowerQuantile, as on SOCOM 1; no SOCOM 1 caller, ControlTriggerLR calls it now | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d75f0 | 0x38c528 | SlidingHisto_Free: unsure, confirmed: two heap_Free; caller ControlTriggerLR on both sides; moved after SlidingHisto_Clear | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d7650 | new | TriggerLR session: returns 8 + 4 x the count at +0x104 (size of the block below); caller ControlTriggerLR | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d7660 | new | TriggerLR session: clears the histogram block +0xf0..+0x110, copies a saved table in (memcpy) and recounts it; caller ControlTriggerLR; pairs with 0x3d7778 as put/get | apache-proto-check-g30 | 2026-12-17 | - |
 | 0x3d7778 | new | speech-library helper (count of words, then memcpy), caller ControlTriggerLR; not newlib log | apache-proto-check-clib | 2026-12-13 | - |
+| 0x3d77b8 | 0x38c6e8 | ProcessStationarity: caller ConstructStationarity at the same place; the same call | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d7c88 | 0x38cac8 | Subsampler_Process: caller Voicing_AddSignal at the same place | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d7f38 | 0x38cc70 | Subsampler_CheckImpulseResponse: caller Subsampler_Init at the same place; the same double-precision helpers, the loop no longer unrolled (9 calls against 26) | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d80b0 | 0x38cf30 | Subsampler_Init: caller InitVoicing at the same place; the same 11 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d83f8 | 0x38d320 | Subsampler_Reset: corrected from Voicing_Reset; the same clearing loops with every field offset +4; no call; callers InitVoicing (Voicing_Reset inlined there) and Voicing_Reset 0x3da948 | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d84d0 | 0x38d260 | Subsampler_Free: caller Voicing_Free at the same place; the same 5 calls in order | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3d8598 | 0x38d3f0 | TriggerLR_FindSpeech: 1 of 1 SOCOM 1 call places agree (ProcessTriggerLR); 11 of 11 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3d8bc8 | 0x38da30 | ProcessTriggerLR: 1 of 1 SOCOM 1 call places agree (ConstructTriggerLR); 6 of 7 paired calls common (SOCOM 1 only: -; SOCOM 2 only: _tosControl) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3d8d58 | 0x38dbe0 | ControlTriggerLR: caller ConstructTriggerLR; S1's TriggerLR_Reset inlined at the same place (the same 8 field clears), then a call to Voicing_Reset (0x3da948) where the reset tail-called it | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3d9180 | 0x38def8 | InitTriggerLR: 1 of 1 SOCOM 1 call places agree (ConstructTriggerLR); 24 of 32 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3d95a0 | 0x38e338 | Voicing_GetMaxVoicing: all 3 call places in TriggerLR_FindSpeech agree; double exp/log became expf/logf | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3d9fe8 | 0x38ef18 | InitVoicing: 1 of 1 SOCOM 1 call places agree (InitTriggerLR); 12 of 19 paired calls common (the rest double-precision math calls, now single-precision) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3da348 | 0x38f1f8 | Voicing_MaintainNoiseEner: call place in TriggerLR_FindSpeech agrees; log became logf | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3da660 | 0x38f518 | Voicing_AddSignal: 1 of 1 SOCOM 1 call places agree (ProcessTriggerLR); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3da948 | 0x38ee80 | Voicing_Reset: corrected from new (list b row); the same two clearing loops with offsets +4, tail call to Subsampler_Reset; caller ControlTriggerLR, which now inlines TriggerLR_Reset | apache-proto-check-g30 | 2026-12-17 | - |
+| 0x3da9f0 | 0x38f190 | Voicing_Free: 1 of 1 SOCOM 1 call places agree (ControlTriggerLR); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dac60 | 0x38f9e0 | _contextGetpBeginOfWords: entry +0x40 of the context function table on both sides (SOCOM 1 0x476adc, SOCOM 2 0x52ce9c) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dac88 | 0x38fa08 | _contextGetpWordProp: entry +0x44 of the context function table on both sides (SOCOM 1 0x476ae0, SOCOM 2 0x52cea0) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dacc0 | 0x38fa48 | _contextGetpSyntax: entry +0x48 of the context function table on both sides (SOCOM 1 0x476ae4, SOCOM 2 0x52cea4) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dad10 | 0x390978 | _langGetpDimensionsOfToneConversionMatrix: entry +0xb8 of the language-data function table on both sides (SOCOM 1 0x476bf4, SOCOM 2 0x52cfb4); now holds _langGetpPhenUserWordTraining's body inline | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db008 | 0x38fec8 | _cdbGetCodeBookSize: entry +0xd8 of the language-data function table on both sides (SOCOM 1 0x476c14, SOCOM 2 0x52cfd4); 36 of 39 SOCOM 1 call places agree (_langGetpPhenUserWordTraining, _langGetpCodeBook, _langGetpSpeechUnit ...) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db088 | 0x38ff60 | _transwGetSize: entry +0xf8 of the language-data function table on both sides (SOCOM 1 0x476c34, SOCOM 2 0x52cff4); 1 of 1 SOCOM 1 call places agree (_langGetpPhenUserWordTraining) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db2c0 | 0x3901a8 | _langGetpGastone: entry +0x88 of the language-data function table on both sides (SOCOM 1 0x476bc4, SOCOM 2 0x52cf84) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db2d8 | 0x3901c0 | _langGetpErgodicStates: entry +0x94 of the language-data function table on both sides (SOCOM 1 0x476bd0, SOCOM 2 0x52cf90); the same address arithmetic (+0x88*+0x8c, +0xcc, 224); the tool paired it one place off | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db308 | 0x3901f0 | _langGetpErgodicPhenomes: entry +0x98 of the language-data function table (SOCOM 1 0x476bd4, SOCOM 2 0x52cf94); the same arithmetic (+0x94, +0x98, 226); the tool paired it one place off | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db348 | 0x390238 | _langGetpErgodicPenalty: entry +0x9c of the language-data function table (SOCOM 1 0x476bd8, SOCOM 2 0x52cf98); same fields +0x88..+0xa0, +0xcc; slot before _langGetpCodeBook | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db398 | 0x390298 | _langGetpCodeBook: entry +0xa0 of the language-data function table on both sides (SOCOM 1 0x476bdc, SOCOM 2 0x52cf9c); 7 of 7 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db520 | 0x390430 | _langGetpSpeechUnit: entry +0xa4 of the language-data function table on both sides (SOCOM 1 0x476be0, SOCOM 2 0x52cfa0); 7 of 7 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db6b8 | 0x3905d8 | _langGetSizeSpeechUnits: entry +0xac of the language-data function table on both sides (SOCOM 1 0x476be8, SOCOM 2 0x52cfa8); 7 of 7 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3db860 | 0x390798 | _langGetpTransWord: entry +0xa8 of the language-data function table on both sides (SOCOM 1 0x476be4, SOCOM 2 0x52cfa4); 7 of 7 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dba28 | 0x38fa98 | _langGetpPhenUserWordTraining: entry +0xb4 of the language-data function table on both sides (SOCOM 1 0x476bf0, SOCOM 2 0x52cfb0); 8 of 8 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbc00 | 0x3909e0 | _langGetpOffsetForFinals: entry +0xbc of the language-data function table on both sides (SOCOM 1 0x476bf8, SOCOM 2 0x52cfb8); 0 of 2 paired calls common (SOCOM 1 only: _cdbGetCodeBookSize, _langGetpPhenUserWordTraining; SOCOM 2 only: _langGetpDimensionsOfToneConversionMatrix) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbc20 | 0x390a50 | _langGetpToneConversionMatrix: entry +0xc0 of the language-data function table on both sides (SOCOM 1 0x476bfc, SOCOM 2 0x52cfbc); 0 of 2 paired calls common (SOCOM 1 only: _cdbGetCodeBookSize, _langGetpPhenUserWordTraining; SOCOM 2 only: _langGetpDimensionsOfToneConversionMatrix) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbc40 | 0x38fc88 | _langGetpExtraEventContext: entry +0xc4 of the language-data function table on both sides (SOCOM 1 0x476c00, SOCOM 2 0x52cfc0); 0 of 6 paired calls common (SOCOM 1 only: _cdbGetCodeBookSize, _langGetpPhenUserWordTraining; SOCOM 2 only: _langGetpDimensionsOfToneConversionMatrix) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbd18 | 0x390b00 | _cdbGetpIndexInSecCdb: entry +0xe8 of the language-data function table on both sides (SOCOM 1 0x476c24, SOCOM 2 0x52cfe4) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbd38 | 0x390b20 | _cdbGetpSecondCdb: entry +0xec of the language-data function table on both sides (SOCOM 1 0x476c28, SOCOM 2 0x52cfe8) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbd68 | 0x390b50 | _cdbGetpProbMatrix: entry +0xf0 of the language-data function table on both sides (SOCOM 1 0x476c2c, SOCOM 2 0x52cfec) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbda8 | 0x390b90 | _cdbGetpSmoothMatrix: entry +0xf4 of the language-data function table on both sides (SOCOM 1 0x476c30, SOCOM 2 0x52cff0) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbec0 | 0x390cb8 | _exevGetpBeginOfWords: entry +0x12c of the language-data function table on both sides (SOCOM 1 0x476c68, SOCOM 2 0x52d028) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dbf38 | 0x390d78 | qQueueControl: 29 of 30 SOCOM 1 call places agree (casrEnableLabelInQueue, ControlIsoWordTokenDp, ControlNBestDynProgProcess ...); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dc2f8 | 0x391118 | qQueueInit: 2 of 2 SOCOM 1 call places agree (ConstructQueue, tosInit); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dc3f0 | 0x391220 | qUpdateReadPtrsAndIncNbrOfEnqueues: 2 of 2 SOCOM 1 call places agree (qEnQueue, qEnQueueOne); 0 of 3 paired calls common (SOCOM 1 only: qFreeElem; SOCOM 2 only: heap_Free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dc710 | 0x391388 | qFreeUnusedElemements: 12 of 12 SOCOM 1 call places agree (casrReadLabelInQueue, NormalizeAndEnQ, qDeQueue ...); 0 of 1 paired calls common (SOCOM 1 only: qFreeElem; SOCOM 2 only: heap_Free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dcb78 | 0x3916f0 | qQueueConstruct: 3 of 3 SOCOM 1 call places agree (InitAcne, ConstructQueue, ConstructArchitecture); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dcbf8 | 0x391770 | qQueueInitEx: 1 of 1 SOCOM 1 call places agree (InitAcne); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dcd08 | 0x391888 | qQueueReDimension: 2 of 2 SOCOM 1 call places agree (ResizeQueues); 1 of 2 paired calls common (SOCOM 1 only: qFreeElem; SOCOM 2 only: heap_Free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dcdc8 | 0x391910 | qEnQueue: 3 of 4 SOCOM 1 call places agree (casrAcquisition, SendPartOfLabelsToEngine, ProcessFFTMod); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dcf38 | 0x391a80 | qDeQueue: no caller on either side; slot between qEnQueue and qEnQueueOne; memcpy then qFreeUnusedElemements as S1 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd108 | 0x391be8 | qEnQueueOne: 42 of 42 SOCOM 1 call places agree (casrAcquisition, ProcessDelayBlock, DpGenUwProcess ...); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd200 | 0x391cf0 | qDeQueueOne: 4 of 4 SOCOM 1 call places agree (casrReadLabelInQueue, NormalizeAndEnQ, ResizeQueues ...) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd248 | 0x391d38 | qQueueReset: 6 of 6 SOCOM 1 call places agree (ControlDpGenUw, ControlDpScoreUw, Reset ...); 0 of 1 paired calls common (SOCOM 1 only: qFreeElem; SOCOM 2 only: heap_Free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd320 | 0x391dd8 | qQueueJumpBack: 1 of 1 SOCOM 1 call places agree (qQueueControl); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd428 | 0x391eb8 | qQueueJumpBackOne: 1 of 1 SOCOM 1 call places agree (qQueueControl) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd530 | 0x391f98 | qCheckDeQueueOne: 2 of 2 SOCOM 1 call places agree (tosRun); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dd6e0 | 0x392148 | SetAndControlQSizes: its place in tosInit agrees (fastallo_Init, ConstructArchitecture, it, qQueueInit, fastallo_Terminate) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3ddac8 | 0x392280 | ConstructBlock: 1 of 1 SOCOM 1 call places agree (tosCallControlFunc); 5 of 6 paired calls common (SOCOM 1 only: -; SOCOM 2 only: qQueueControl) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dddc8 | 0x392558 | ConstructQueue: 1 of 1 SOCOM 1 call places agree (tosCallControlFunc); 6 of 7 paired calls common (SOCOM 1 only: heap_Free; SOCOM 2 only: qQueueControl) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3de130 | 0x3928b8 | DestructQueue: 1 of 1 SOCOM 1 call places agree (qQueueControl); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3de350 | 0x392ae0 | ConstructArchitecture: 1 of 1 SOCOM 1 call places agree (tosInit); 9 of 10 paired calls common (SOCOM 1 only: -; SOCOM 2 only: qQueueControl) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3de8e8 | 0x393048 | DestructArchitecture: 1 of 1 SOCOM 1 call places agree (tosDestruct); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dea08 | 0x393168 | tosCallControlFunc: 2 of 2 SOCOM 1 call places agree (_tosControl); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3debf8 | 0x393350 | tosRun: 4 of 4 SOCOM 1 call places agree (casrAcquisition, SendLabelsToEngine, SendPartOfLabelsToEngine ...); 10 of 16 paired calls common (SOCOM 1 only: -; SOCOM 2 only: qFreeUnusedElemements) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3def28 | 0x3935d8 | _tosControl: 133 of 133 SOCOM 1 call places agree (SetIsolatedWordDpActiveWords, casrCreateResult, cbIsoWordRecognised ...); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df150 | 0x3939a8 | tosBaseBlockControl: 1 of 1 SOCOM 1 call places agree (tosCallControlFunc); 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df3e8 | 0x393c38 | tosInit: 1 of 1 SOCOM 1 call places agree (casrOpen); 5 of 5 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df5a8 | 0x393e00 | tosDestruct: 1 of 1 SOCOM 1 call places agree (casrClose); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df5f0 | 0x393e38 | _tosErrorLog: 112 of 115 SOCOM 1 call places agree (CreateCtxInfo, GetIsolatedWordDpActiveWords, SetIsolatedWordDpActiveWords ...) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df648 | 0x393e90 | _tosWarningLog: 4 of 4 SOCOM 1 call places agree (DoUserWordTraining, cbUtteranceAccepted, cbLastUtteranceAccepted) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df6a0 | 0x393ee8 | tosBaseBlockConstruct: 28 of 28 SOCOM 1 call places agree (ConstructDelayBlock, ConstructDpGenUw, ConstructDpScoreUw ...); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df7b8 | 0x3937e0 | tosBaseBlockDestruct: 28 of 28 SOCOM 1 call places agree (ControlDelayBlock, ControlDpGenUw, ControlDpScoreUw ...); 8 of 8 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df988 | 0x394010 | tosBaseBlockIdleProcess: identical-copy: twins of equal code (8 bytes); no caller; slot between tosBaseBlockDestruct/Construct and tosBaseBlockStopInputQueues on both sides | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3df990 | 0x394018 | tosBaseBlockStopInputQueues: no caller on either side; slot after tosBaseBlockIdleProcess; same size, qQueueControl loop | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dfa18 | 0x3940a0 | tosBaseBlockDisableInputQueues: 1 of 2 SOCOM 1 call places agree (ControlTriggerLR); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dfab0 | 0x394138 | tosBaseBlockStartInputQueues: 1 of 1 SOCOM 1 call places agree (ControlTriggerLR); 1 of 1 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dfb68 | 0x3941f0 | _tosGetProfileU32: 134 of 134 SOCOM 1 call places agree (InitDelayBlock, InitDpGenUw, InitDpScoreUw ...) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dfd68 | 0x394568 | fastallo_AllocateMemoryFromChunk: 52 of 52 SOCOM 1 call places agree (AllocateNodeAndFreePrevious, intCreateCtxTree, InitNewUtterance ...); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3dfe80 | 0x394518 | fastallo_Init: its place in tosInit agrees (first call); same size, memset | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0018 | 0x394680 | critsec_GetVersion: no caller; returns the same version word 0x80140183 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0038 | 0x3946a0 | critsec_ObjOpen: no caller; heap_Alloc and the same version words 0x80140183/0x80140186 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e00d8 | 0x394740 | safeh_HandleCheck: 2 of 2 SOCOM 1 call places agree (rsrc_Close, InitRsrcFunction); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0170 | 0x3947d8 | osspi_SpiGetVersion: no caller; returns the same version word 0x80060183 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e01b0 | 0x394818 | osspi_IsGoodStringPtr: identical-copy: twins of equal code (16 bytes); third of the three pointer checks after IsGoodReadPtr and IsGoodWritePtr (both decided by callers) on both sides | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e01c0 | 0x394848 | rsrc_Open: 1 of 1 SOCOM 1 call places agree (gsapi_Init); 2 of 3 paired calls common (SOCOM 1 only: FreeRsrc; SOCOM 2 only: heap_Free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e02a8 | 0x394928 | rsrc_Close: 1 of 1 SOCOM 1 call places agree (gsapi_Close); 2 of 3 paired calls common (SOCOM 1 only: FreeRsrc; SOCOM 2 only: heap_Free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0390 | 0x3949f0 | InitRsrcFunction: 1 of 1 SOCOM 1 call places agree (asrspi_OpenEngine); 2 of 2 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0450 | 0x394d38 | heap_Realloc: 4 of 6 SOCOM 1 call places agree (CreateWordIdList, AddFollowers, fastallo_AllocateMemoryFromChunk); 2 of 5 paired calls common (SOCOM 1 only: -; SOCOM 2 only: SearchFor, malloc, realloc) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e05f8 | 0x394b78 | heap_Alloc: 154 of 160 SOCOM 1 call places agree (asrspi_cbResult, ContextActivate, ExtAudioInit ...); 2 of 3 paired calls common (SOCOM 1 only: -; SOCOM 2 only: malloc) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e06f8 | 0x394c50 | heap_Calloc: 90 of 90 SOCOM 1 call places agree (ContextSetParam, gsapi_Init, WrdCreateWordList ...); 2 of 3 paired calls common (SOCOM 1 only: -; SOCOM 2 only: calloc) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0810 | 0x394aa8 | heap_Free: 338 of 361 SOCOM 1 call places agree (asrspi_cbResult, ContextActivate, ContextSetGcdData ...); 2 of 3 paired calls common (SOCOM 1 only: -; SOCOM 2 only: free) | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0978 | 0x394e68 | heap_GetVersion: no caller; the same version word 0x800b0183; the heap version it stores went from 0x01000000 to 0x01000001 | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e09a0 | 0x394e88 | heap_Open: 1 of 1 SOCOM 1 call places agree (gsapi_Init); 4 of 4 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0a68 | 0x394f40 | heap_Close: 1 of 1 SOCOM 1 call places agree (gsapi_Close); 3 of 3 paired calls common | apache-proto-check-g31 | 2026-12-17 | - |
+| 0x3e0ac0 | 0x394fa0 | SearchFor: callers heap_Alloc, heap_Calloc, heap_Free, heap_Realloc on both sides | apache-proto-check-g31 | 2026-12-17 | - |
 | 0x3e1fa0 | 0x396dc0 | CTurret::SetTarget: called by AcquireTarget on both sides; the same calls plus one IsTargetValid | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x3e2090 | new | AI query: turret target valid and recently seen; caller 0x304b20 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x3e2120 | new | CAiTarget::Tick plus the line-of-fire trigger part split out of Tick; reached through 0x3e29a0 from PreTick | apache-proto-check-g5 | 2026-12-14 | - |
@@ -8298,6 +8795,13 @@ deviating). 8076 rows.
 | removed | 0x353070 | recoSetupLanguage: inlined into recoInit2 0x4f8700 (LanguageLoadBuffer, EngineOpen, NotifySetCallback, EngineSetMode in the same order) | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x3534c0 | recoInit (sets a flag from ftsGetHeadset): its call place in CLoadState::Init is empty in SOCOM 2 | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x353500 | recoIsRecognizing: inlined; SOCOM 2's CCoreState::Tick tests bit 1 of the reco object's byte 0x6081d4 at its place after PreDITick | apache-proto-check-g20 | 2026-12-14 | - |
+| removed | 0x3649a8 | CalcWordConfidence: inlined into casrCreateResult (expf at its place, exp became expf) | apache-proto-check-g30 | 2026-12-17 | - |
+| removed | 0x3656f8 | casrFreeResult: inlined; its four heap_Free calls stand at its place in all four callers (cbIsoWordRecognised, casrDoSpelling, cbTOSRecognised, cbDoSecondPassIfEnabled) | apache-proto-check-g30 | 2026-12-17 | - |
+| removed | 0x37d5e0 | FreeResourcesAcne: split from 0x3ca8b0 (that is smtDestruct); inlined into ControlAcne, which calls qQueueControl, heap_Free and smtDestruct at its place | apache-proto-check-g30 | 2026-12-17 | - |
+| removed | 0x382400 | FreeResourcesSpecSub: inlined; ControlSpecSub calls heap_Free twice at its place | apache-proto-check-g30 | 2026-12-17 | - |
+| removed | 0x38dbb8 | TriggerLR_Reset: inlined into ControlTriggerLR (the same eight field clears at the call place, then a call to Voicing_Reset 0x3da948 in place of its tail call) | apache-proto-check-g31 | 2026-12-17 | - |
+| removed | 0x390d30 | qFreeElem: inlined; its four callers call heap_Free directly | apache-proto-check-g31 | 2026-12-17 | - |
+| removed | 0x394828 | FreeRsrc: inlined; rsrc_Open and rsrc_Close call heap_Free directly | apache-proto-check-g31 | 2026-12-17 | - |
 | removed | 0x395740 | ActionItem::GetEvent: inlined into CMenuState::RunEventAnim 0x4b79f0; its only caller OnPop now calls RunEventAnim | apache-proto-check-g19 | 2026-12-14 | - |
 | removed | 0x398050 | _is_active: no body like it in SOCOM 2; PreTick, its only caller, no longer calls it | apache-proto-check-g5 | 2026-12-14 | - |
 | removed | 0x398af0 | __vector_deleter<CTurretDef> constructor: inlined into the static initialiser | apache-proto-check-g5 | 2026-12-14 | - |
@@ -8492,11 +8996,10 @@ deviating). 8076 rows.
 
 ## Unsure pairs
 
-142 pairs: ambiguous 51, low-similarity 91.
+118 pairs: ambiguous 49, low-similarity 69.
 
 | release | prototype | symbol | similarity | evidence | flags |
 |---|---|---|---|---|---|
-| 0x3a33e0 | 0x35bcf0 | `CreateSecondPassContext` | 0.175 | call-deviating | low-similarity,moved |
 | 0x45af70 | 0x41a020 | `NetConnect_ClientServerTCP` | 0.209 | call-deviating | low-similarity,moved |
 | 0x482cf8 | 0x40fc18 | `rt_msg_client_iconnect` | 0.188 | call | low-similarity,moved |
 | 0x462010 | 0x41e3b8 | `NetObjectFullUpdatePacketHandler` | 0.320 | call-deviating | low-similarity,moved |
@@ -8514,14 +9017,9 @@ deviating). 8076 rows.
 | 0x45f1c8 | 0x41ca98 | `SendClientNetObjectUpdates` | 0.220 | call-deviating | low-similarity,moved |
 | 0x463290 | 0x41ebb0 | `RegisterDMEmessages` | 0.250 | call-deviating | low-similarity,moved |
 | 0x45cf60 | 0x41b1d8 | `NetRequestCreateRemoteNamedObject` | 0.189 | callee-order | low-similarity,moved |
-| 0x397c08 | 0x353650 | `asrspi_cbResult` | 0.468 | position | low-similarity |
 | 0x483680 | 0x4102e8 | `rt_msg_client_iget_buffer_status` | 0.139 | call | low-similarity,moved |
 | 0x472130 | 0x40d944 | `KM_SetLocalKeyPair` | 0.330 | call-deviating | low-similarity,moved |
-| 0x3db860 | 0x390798 | `_langGetpTransWord` | 0.361 | position | low-similarity |
-| 0x3b0f18 | 0x366b68 | `casrSetActiveWords` | 0.258 | call-deviating | low-similarity,moved |
 | 0x486c58 | 0x412358 | `rt_msg_client_send_circ_buf` | 0.486 | call-deviating | low-similarity,moved |
-| 0x3db398 | 0x390298 | `_langGetpCodeBook` | 0.370 | position | low-similarity |
-| 0x3a7da0 | 0x361050 | `_FreeTree` | 0.323 | call-deviating | low-similarity,moved |
 | 0x4593b0 | 0x4186d0 | `NetSendTargetClientBitmask` | 0.412 | call-deviating | low-similarity,moved |
 | 0x484730 | 0x410db8 | `rt_msg_client_free_connection_index` | 0.303 | call-deviating | low-similarity,moved |
 | 0x479a08 | 0x408318 | `rt_time_platform_get_time_string` | 0.275 | call | low-similarity,moved |
@@ -8531,13 +9029,19 @@ deviating). 8076 rows.
 | 0x45ca60 | 0x41aef8 | `SendTimebaseCorrection` | 0.349 | call-deviating | low-similarity,moved |
 | 0x4615b0 | 0x41d7b8 | `ClientUpdatePacketHandler` | 0.446 | call-deviating | low-similarity,moved |
 | 0x483e28 | 0x4108f0 | `rt_msg_client_update_connection` | 0.200 | call-deviating | low-similarity,moved |
-| 0x398dd8 | 0x354688 | `gsapi_ContextActivate` | 0.352 | position | ambiguous |
-| 0x39aaf8 | 0x3556d0 | `gsapi_GetResultString` | 0.373 | call-deviating | low-similarity,moved |
 | 0x457100 | 0x416a00 | `NetSendMyClientUpdate` | 0.266 | call-deviating | low-similarity,moved |
 | 0x45d8c8 | 0x41b8a8 | `NetRequestObjectPrivateOwnership` | 0.316 | callee-order | low-similarity,moved |
-| 0x3d3a38 | 0x388d50 | `ProcessGenderFilter` | 0.340 | call-deviating | low-similarity,moved |
+| 0x461e28 | 0x41e240 | `RequestOwnershipPacketHandler` | 0.314 | call-deviating | low-similarity,moved |
+| 0x45ece0 | 0x41c710 | `SendCloseDataStream` | 0.254 | call-deviating | low-similarity,moved |
+| 0x4613e0 | 0x41d5f0 | `ClientConnectsPacketHandler` | 0.296 | call-deviating | low-similarity,moved |
+| 0x461700 | 0x41d8c8 | `RequestServersPacketHandler` | 0.271 | call-deviating | low-similarity,moved |
+| 0x458dd0 | 0x418130 | `NetSendMessageByUDPToIP` | 0.333 | call-deviating | low-similarity,moved |
+| 0x46f930 | 0x406068 | `rt_comm_create` | 0.336 | call-deviating | low-similarity,moved |
+| 0x4572d0 | 0x416b50 | `NetClientJoins` | 0.157 | call-deviating | low-similarity,moved |
+| 0x486b68 | 0x412250 | `rt_msg_client_send_buffer` | 0.496 | call-deviating | low-similarity,moved |
+| 0x46f2f0 | 0x40ca88 | `rt_circ_buf_copy` | 0.428 | call-deviating | low-similarity,moved |
 
-(102 more in function-map.tsv.)
+(78 more in function-map.tsv.)
 
 ## Largest new functions
 
