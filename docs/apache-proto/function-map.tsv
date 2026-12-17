@@ -3815,10 +3815,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x274ab0	8	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
 0x274ac0	104	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
 0x274b30	36	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
-0x274b60	120	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
+0x274b60	120	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zReader
 0x274be0	8	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zReader
-0x274bf0	236	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
-0x274ce0	5552	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
+0x274bf0	236	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zReader
+0x274ce0	5552	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zReader
 0x276290	372	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
 0x276410	272	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
 0x276520	128	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-guess	gamez/zReader
@@ -3827,7 +3827,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2767d0	480	deviating	0x242290	464	ReadArray__8CRdrFileFv	authored	-	src/gamez/zReader/zrdr_parse.cpp	0.271	0.415	0.669	+16	settled	-	-
 0x2769b0	508	deviating	0x242460	776	ReadToken__8CRdrFileFPP5_zrdr	authored	-	src/gamez/zReader/zrdr_parse.cpp	0.243	0.174	0.523	-268	settled	-	-
 0x276bb0	256	deviating	0x2430e0	256	MakeUnion__8CRdrFileFPCcb	authored	-	src/gamez/zReader/zrdr_parse.cpp	0.750	0.828	0.859	+0	call-deviating	-	-
-0x276cb0	12	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-settled	-
+0x276cb0	12	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x276cc0	148	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-settled	-
 0x276d60	84	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-settled	-
 0x276dc0	84	new	-	-	-	-	-	src/gamez/zReader/zrdr_parse.cpp	-	-	-	-	settled	owner-settled	-

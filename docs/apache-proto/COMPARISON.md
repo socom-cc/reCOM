@@ -2707,10 +2707,10 @@ deviating). 10892 rows.
 | 0x274ab0 | new | string append stub (j 0x277200); callers zrdr_read, 0x274ce0, 0x2765a0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274ac0 | new | helper of 0x274ce0: destroys a symbol record (two strings, delete) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274b30 | new | helper of 0x274ce0 (calls the symbol-vector insert 0x2774c0) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x274b60 | new | helper of 0x274ce0: assigns a symbol record's two strings | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x274b60 | new | zrdr_sym::zrdr_sym(const std::string& name, const std::string& value, bool defined) (deleted = !defined) (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): helper of 0x274ce0: assigns a symbol record's two strings | apache-proto-check-g5 | 2026-12-14 | guess |
 | 0x274be0 | new | string assign stub; callers 0x274ce0 and the symbol-vector code | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x274bf0 | new | helper of 0x274ce0 (calls 0x276ee0) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x274ce0 | new | the preprocessor: one pass over the whole text, built on std::string; directives through 0x276410 (#ifdef, #else, #endif, #define, #include, #undef); includes read and marked ";; RDR_INCLUDE: "; symbols kept in the list 0x5bc2c0; called by zrdr_read; replaces _preproc_filter, _eval_defined, _get_pptoken and the file stack | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x274bf0 | new | _find_sym (table, name, include deleted, from the start index +0xc): newest first, the name compared through operator== (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): helper of 0x274ce0 (calls 0x276ee0) | apache-proto-check-g5 | 2026-12-14 | guess |
+| 0x274ce0 | new | _preprocess (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): the preprocessor: one pass over the whole text, built on std::string; directives through 0x276410 (#ifdef, #else, #endif, #define, #include, #undef); includes read and marked ";; RDR_INCLUDE: "; symbols kept in the list 0x5bc2c0; called by zrdr_read; replaces _preproc_filter, _eval_defined, _get_pptoken and the file stack | apache-proto-check-g5 | 2026-12-14 | guess |
 | 0x276290 | new | helper of 0x274ce0 (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x276410 | new | directive matcher (strncmp against #ifdef, #else, #endif, #define, #include, #undef); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x276520 | new | CRdrIO::Open(void*, unsigned): the slot of CBufferIO::Open(void*, unsigned) in CRdrIO's vtable 0x554170 (RTTI "CRdrIO") | apache-proto-check-g5 | 2026-12-14 | - |
@@ -2718,7 +2718,7 @@ deviating). 10892 rows.
 | 0x2766f0 | new | CRdrIO's last slot: frees the buffer and two strings, then deletes (the destructor, guess) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2767d0 | 0x242290 | CRdrFile::ReadArray: only caller zrdr_read on both sides | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2769b0 | 0x242460 | CRdrFile::ReadToken: only caller ReadArray on both sides; the MakeUnion call is kept | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276cb0 | new | small helper of zrdr_read (12 bytes) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x276cb0 | new | _sym_deleted(const zrdr_sym&) (returns the record's deleted byte; the predicate remove_if is called with) (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): small helper of zrdr_read (12 bytes) | apache-proto-check-g5 | 2026-12-14 | guess |
 | 0x276cb0-0x277fd0 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): the block of basic_string members, algorithms and containers over zrdr_sym records and the predicate 0x276cb0, emitted for the reader's preprocessor 0x274ce0, is the tail of zrdr_parse.cpp; includes the basic_string::assign 0x277140 that the tool had under char_type.cpp | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp |
 | 0x276cc0 | new | std::string at() range check ("basic_string::at index out of range"); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x276d60 | new | std::basic_string<char>::find_first_of(const char*, size_t pos) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string search by C string (strlen, 0x277bd0); callers zrdr_read, 0x274ce0, 0x2765a0 | apache-proto-check-g5 | 2026-12-14 | - |

@@ -457,3 +457,10 @@ table is the object at 0x5bc2c0 (count +4, data +8, a start index +0xc used by t
 ```tsv
 0x276cb0-0x277fd0	-	the user's decision 2026-12-17 (the coordinator's proposal): the block of basic_string members, algorithms and containers over zrdr_sym records and the predicate 0x276cb0, emitted for the reader's preprocessor 0x274ce0, is the tail of zrdr_parse.cpp; includes the basic_string::assign 0x277140 that the tool had under char_type.cpp	coordinator	2026-12-17	src/gamez/zReader/zrdr_parse.cpp	
 ```
+
+### zrdr_parse.cpp: four names (proposed by the coordinator, accepted by the user 2026-12-17)
+
+In the style of the prototype's `_preproc_filter`, `_eval_defined`, `_get_pptoken`: 0x276cb0
+`_sym_deleted(const zrdr_sym&)`, 0x274b60 `zrdr_sym::zrdr_sym(const std::string&, const
+std::string&, bool)`, 0x274bf0 `_find_sym`, 0x274ce0 `_preprocess` (the one-pass preprocessor that
+replaces `_preproc_filter`, `_eval_defined`, `_get_pptoken` and the file stack).
