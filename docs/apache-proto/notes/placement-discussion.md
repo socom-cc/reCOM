@@ -204,3 +204,21 @@ proven; to be checked when the lobby record is read (the zNetwork rows).
 ```tsv
 0x23a310	new	CZPersonaState::GetRating(CZSealBody*) (name proposed by the coordinator, accepted by the user for now 2026-12-17; the meaning of the field is a guess): the word +0x04 (Rating) of the body's persona (client index body +0xfcc), 0 without one; caller the MP exit helper 0x4e53c0, which puts it on the player's results row	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 ```
+
+### Row 3: the Blather block (class decided by the user 2026-12-17; names proposed by the coordinator)
+
+`CZBlatherState` did not exist before this discussion; it follows the prototype's scheme
+("GameState" / `CZGameState`, "BombState" / `CZBombState`, "PersonaState" / `CZPersonaState` with
+`TypePersonaState` and `m_NetStructIndexPersonaObject`). The class stays in `fts_net_persona.cpp`
+(row 3's owner decision); record type `TypeBlatherState` (460 bytes: five standing-order texts and
+five taunts); statics `CZBlatherState::m_NetStructIndexBlatherObject` 0x5593f8 and
+`m_BlatherFieldID` 0x5593fc. A stripped image cannot tell these from statics of `CZPersonaState`.
+
+```tsv
+0x239670	new	CZBlatherState::CreateLocalBlather() (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): creates the local "BlatherObject" network object and fills its 460 bytes with ten texts from the UI variables MPLOCALSOP1..5 and MPTAUNTMSG1..5; -1 when the object is refused; caller CreateLocalPersona	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x2398c0	new	CZBlatherState::RemoteBlatherDeletionCallback(int, int) (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): fourth callback of zNetRegisterBlather (by argument position, as zNetRegisterPersona's); looks the object up and does nothing	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x2398f0	new	CZBlatherState::RemoteBlatherPostUpdateCallback(int, int, int) (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): third callback of zNetRegisterBlather (by argument position); looks the object up and does nothing	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239920	new	CZBlatherState::RemoteBlatherUpdateCallback(int, int, int) (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): second callback of zNetRegisterBlather (by argument position); looks the object up and does nothing	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239950	new	CZBlatherState::RemoteBlatherCreationCallback(int, int) (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): first callback of zNetRegisterBlather (by argument position); looks the object up and does nothing	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+0x239980	new	CZBlatherState::zNetRegisterBlather() (class CZBlatherState: the user's decision 2026-12-17, a guess from the prototype's scheme; name proposed by the coordinator): registers the 460-byte "BlatherState" structure (one field) and its four remote-object callbacks; caller DMERegister	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
+```
