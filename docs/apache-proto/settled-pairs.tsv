@@ -2393,6 +2393,7 @@ release	prototype	basis	checker	date	owner	flags
 0x27a990	0x2405a0	zrdr_countarray: missed pair; called by Pack() and zrdr_pack at SOCOM 1's places (plus by the new 0x279c40); recursive over IsArray, count, Get	apache-proto-check-g5	2026-12-14		
 0x27abb0	new	compares two _zrdr nodes (types through 0x271dd0; float, int and string values through 0x27a4f0, 0x27a4b0, 0x27a490 and strcmp; arrays by count, 0x2714c0 and 0x27a080); caller CUIVariable::Set	apache-proto-check-g33	2026-12-17		
 0x27afc0	new	per-frame render step called from CCoreState::Tick (calls 0x22f980 and 0x27b5a0)	apache-proto-check-g3	2026-12-14		
+0x27afc0-0x27b7a0	-	the user's decision 2026-12-17 (the coordinator's proposal): the occlusion-test class (global 0x5bcb40, built by the same static initialiser 0x54bc10 that constructs thePipe), the CPipe member 0x27b5a0 and the two delayed-node functions that cite "zrndr_pipe.cpp" are the start of zrndr_pipe.cpp; class COcclusionTest, entries COcclusionPoint (names invented)	coordinator	2026-12-17	src/gamez/zRender/zrndr_pipe.cpp	guess
 0x27b0d0	new	deletes every pointer in the vector at +4 of the global 0x5bcb40 and releases it, at the end of Flush; the tool paired it with swap<CTexPalette>. Its helpers are 0x27b180, 0x27b1f0, 0x27b230, 0x27b240	apache-proto-check-g3	2026-12-14		
 0x27b180	new	destructor, swap, clear and constructor for 0x27b0d0's vector	apache-proto-check-g3	2026-12-14		
 0x27b1f0	new	destructor, swap, clear and constructor for 0x27b0d0's vector	apache-proto-check-g3	2026-12-14		
@@ -2463,7 +2464,7 @@ release	prototype	basis	checker	date	owner	flags
 0x280980	0x24a270	~vector_deleter<tag_DelayedNode> (the tool paired it with deque pop_back at 0.174): frees the block at +8; the CPipe destructor calls it on +1652 (S1 +1664) at S1's place; 0.588 against it	apache-proto-check-g3	2026-12-14		
 0x2809f0	0x24a690	erase of vector_imp<tag_DelayedNode> (0.407): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
 0x280b60	0x24a870	insert of vector_imp<tag_DelayedNode> (0.478): 1 of 1 S1 callers paired; 6 of 7 callees paired	apache-proto-check-g3	2026-12-14		
-0x281270	new	destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser	apache-proto-check-g3	2026-12-14		
+0x281270	new	COcclusionTest::~COcclusionTest() (class name the coordinator's, accepted by the user 2026-12-17): destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser 0x54bc10 directly after thePipe's	coordinator	2026-12-17	src/gamez/zRender/zrndr_pipe.cpp	guess
 0x2812f0	new	a new per-frame screen effect from CCoreState::Tick (sine, cosine, decay, packet)	apache-proto-check-g3	2026-12-14		
 0x281680	new	sets a byte at +0x30 and a global (caller new 0x1e0f10); the tool paired it with first()	apache-proto-check-g3	2026-12-14		
 0x281690	new	deleting destructor of the member at CPipe +1672 (called from the CPipe destructor); the tool paired it with a vector_deleter constructor	apache-proto-check-g3	2026-12-14		

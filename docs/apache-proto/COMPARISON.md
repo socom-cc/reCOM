@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
 | authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2319 | 1214 | 23332 | 1972116 | 0 | 493508 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2320 | 1214 | 23332 | 1972116 | 0 | 493636 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1172 | 0 | 0 | 0 | 0 | 283276 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1171 | 0 | 0 | 0 | 0 | 283148 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
@@ -138,7 +138,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
-| gamez/zRender | 9 | 38 | 0 | 36 | 13 | 264 | 20596 | 0 | 5292 | 2248 |
+| gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 52 | 0 | 10 | 15 | 0 | 20124 | 0 | 1736 | 596 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10892 rows.
+deviating). 10893 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2809,6 +2809,7 @@ deviating). 10892 rows.
 | 0x27a990 | 0x2405a0 | zrdr_countarray: missed pair; called by Pack() and zrdr_pack at SOCOM 1's places (plus by the new 0x279c40); recursive over IsArray, count, Get | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x27abb0 | new | compares two _zrdr nodes (types through 0x271dd0; float, int and string values through 0x27a4f0, 0x27a4b0, 0x27a490 and strcmp; arrays by count, 0x2714c0 and 0x27a080); caller CUIVariable::Set | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x27afc0 | new | per-frame render step called from CCoreState::Tick (calls 0x22f980 and 0x27b5a0) | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x27afc0-0x27b7a0 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): the occlusion-test class (global 0x5bcb40, built by the same static initialiser 0x54bc10 that constructs thePipe), the CPipe member 0x27b5a0 and the two delayed-node functions that cite "zrndr_pipe.cpp" are the start of zrndr_pipe.cpp; class COcclusionTest, entries COcclusionPoint (names invented) | coordinator | 2026-12-17 | src/gamez/zRender/zrndr_pipe.cpp, guess |
 | 0x27b0d0 | new | deletes every pointer in the vector at +4 of the global 0x5bcb40 and releases it, at the end of Flush; the tool paired it with swap<CTexPalette>. Its helpers are 0x27b180, 0x27b1f0, 0x27b230, 0x27b240 | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x27b180 | new | destructor, swap, clear and constructor for 0x27b0d0's vector | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x27b1f0 | new | destructor, swap, clear and constructor for 0x27b0d0's vector | apache-proto-check-g3 | 2026-12-14 | - |
@@ -2879,7 +2880,7 @@ deviating). 10892 rows.
 | 0x280980 | 0x24a270 | ~vector_deleter<tag_DelayedNode> (the tool paired it with deque pop_back at 0.174): frees the block at +8; the CPipe destructor calls it on +1652 (S1 +1664) at S1's place; 0.588 against it | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x2809f0 | 0x24a690 | erase of vector_imp<tag_DelayedNode> (0.407): 1 of 1 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x280b60 | 0x24a870 | insert of vector_imp<tag_DelayedNode> (0.478): 1 of 1 S1 callers paired; 6 of 7 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x281270 | new | destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x281270 | new | COcclusionTest::~COcclusionTest() (class name the coordinator's, accepted by the user 2026-12-17): destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser 0x54bc10 directly after thePipe's | coordinator | 2026-12-17 | src/gamez/zRender/zrndr_pipe.cpp, guess |
 | 0x2812f0 | new | a new per-frame screen effect from CCoreState::Tick (sine, cosine, decay, packet) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x281680 | new | sets a byte at +0x30 and a global (caller new 0x1e0f10); the tool paired it with first() | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x281690 | new | deleting destructor of the member at CPipe +1672 (called from the CPipe destructor); the tool paired it with a vector_deleter constructor | apache-proto-check-g3 | 2026-12-14 | - |

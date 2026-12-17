@@ -464,3 +464,38 @@ In the style of the prototype's `_preproc_filter`, `_eval_defined`, `_get_pptoke
 `_sym_deleted(const zrdr_sym&)`, 0x274b60 `zrdr_sym::zrdr_sym(const std::string&, const
 std::string&, bool)`, 0x274bf0 `_find_sym`, 0x274ce0 `_preprocess` (the one-pass preprocessor that
 replaces `_preproc_filter`, `_eval_defined`, `_get_pptoken` and the file stack).
+
+## Row 7: the start of zrndr_pipe.cpp, 0x27afc0-0x27b7a0 (2026-12-17)
+
+The user's decision (the coordinator's column A, after the file was settled by evidence): all
+fourteen functions are `src/gamez/zRender/zrndr_pipe.cpp`; the new class in them is
+`COcclusionTest`, its entries `COcclusionPoint` (both names invented).
+
+What settles the file: one static initialiser (0x54bc10) constructs `thePipe` (0x5bc410, the
+constructor 0x280770; the prototype defines `CPipe thePipe` in zrndr_pipe.cpp) and, after it, the
+class's global 0x5bcb40 (flag cleared, vector zeroed, destructor 0x281270 registered). One
+initialiser is one translation unit. The run also holds a `CPipe` member (0x27b5a0, called on
+`thePipe`) and ends in two functions that cite "zrndr_pipe.cpp".
+
+`COcclusionPoint`, 24 bytes: +0x00 bits 0 (in use), 1 (enabled), 2 (visible, the result); +0x04 the
+point (`CPnt3D`); +0x10 the fourth screen component of the last test; +0x14 the distance the test
+point is pulled toward the camera. `COcclusionTest` (global 0x5bcb40): +0x00 a byte set once an
+entry exists; +0x04 the vector of entry pointers.
+
+- 0x27afc0 (from `CCoreState::Tick`, directly after `zVid_Swap`): for every entry in use and
+  enabled, visible = `thePipe`.0x27b5a0(point, offset, &screen).
+- 0x27b5a0 (`CPipe`): pulls the point toward the camera (+0x628) by the offset, projects it
+  (0x20cee0, sceVu0RotTransPers), reads the Z buffer's value at that pixel (0x36ef20, inside the
+  visible rectangle only) and compares the point's depth with it.
+- 0x27b3e0 adds a point and returns its index (reuses a free entry); 0x27b260 frees one; 0x27b2b0
+  returns visible and optionally the depth; 0x27b310 / 0x27b370 move a point (the second also sets
+  the offset); 0x27b0d0 deletes every entry (end of `CPipe::Flush`), with the vector's helpers
+  0x27b180-0x27b240. Users: `CLensFlareSaturate::LoadRdr` / `PreDITick` and new UI code (0x4c12d0,
+  0x4c13c0).
+- 0x27b710, 0x27b7a0: the growable array of nodes with alpha below 0.99, out of line from the
+  release's `RenderDelayedNodes`.
+
+```tsv
+0x27afc0-0x27b7a0	-	the user's decision 2026-12-17 (the coordinator's proposal): the occlusion-test class (global 0x5bcb40, built by the same static initialiser 0x54bc10 that constructs thePipe), the CPipe member 0x27b5a0 and the two delayed-node functions that cite "zrndr_pipe.cpp" are the start of zrndr_pipe.cpp; class COcclusionTest, entries COcclusionPoint (names invented)	coordinator	2026-12-17	src/gamez/zRender/zrndr_pipe.cpp	guess
+0x281270	new	COcclusionTest::~COcclusionTest() (class name the coordinator's, accepted by the user 2026-12-17): destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser 0x54bc10 directly after thePipe's	coordinator	2026-12-17	src/gamez/zRender/zrndr_pipe.cpp	guess
+```
