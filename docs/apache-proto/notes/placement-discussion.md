@@ -283,3 +283,15 @@ name yet.
 0x2370e0	new	CZGameState::SetSwapSides(bool) (name proposed by the coordinator, accepted by the user 2026-12-17): when the value differs from the swap byte 0x55933c (CZGameState::m_swap_sides) stores it and applies the team switch (NetworkTeam with m_net_team, UpdateLocalGame, UpdateLocalPersona); callers GameSignalPacketHandler and the ClanGameSwapSides stub 0x2328d0	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	guess
 0x237130	new	caller MasterStartGame; zNetGetObject; owner by position, directly before CZGameState::UpdateLocalGame (the user's decision 2026-12-17)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	
 ```
+
+### 0x237130 is CZGameState::GetVersion (the user's name 2026-12-17)
+
+Returns the 16 bits at +0x16 of the game record (`TypeGameState`; the release's `VersionNo` is a
+word at +0x14) of the net game's object (index at net game +0xa8). `MasterStartGame` compares it
+with the word +4 of the object at gp-0x6530 and raises "MP_VERSION_NUMBER_ERROR" when they differ
+(a new check). SOCOM 2's registration of the game record was not read: whether the field is 16
+bits at +0x16 or the upper half of the word is open.
+
+```tsv
+0x237130	new	CZGameState::GetVersion(CZNetGame*) (the user's name 2026-12-17): the 16 bits at +0x16 of the game record (the release's VersionNo area) of the net game's object (index +0xa8), 0 without one; caller MasterStartGame, which raises MP_VERSION_NUMBER_ERROR when it differs from the client's own; owner by position, directly before CZGameState::UpdateLocalGame	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	
+```
