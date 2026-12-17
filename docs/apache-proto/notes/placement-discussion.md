@@ -262,3 +262,13 @@ static 0x5593d4), filled by `UpdateLocalPersona` from the low byte of the static
 That word has one access in the whole image, this read; nothing writes it (no gp-relative store,
 no address taken), so the field is always 0 in this build. No function that reaches the persona
 table loads offset 0x3b, and the field id is used only by its registration. Left unnamed.
+
+### The swap byte lies in the game-state unit's block (2026-12-17)
+
+`.sbss` by the functions that touch each word: 0x5592c0-0x5592f8 fts_net_seal.cpp; 0x5592fc-0x559378
+fts_net_game.cpp (sixteen field ids, the swap byte 0x55933c, fifteen more words); 0x55937c-0x55938c
+fts_net_grenade.cpp; 0x559390-0x5593a4 fts_net_bomb.cpp; from 0x5593a8 fts_net_persona.cpp. The
+byte stands in the middle of `CZGameState`'s statics, so it is `CZGameState::m_swap_sides`. Its
+setter 0x2370e0 (stores the byte, then NetworkTeam, UpdateLocalGame, UpdateLocalPersona) and
+0x237130 stand directly before `CZGameState::UpdateLocalGame` 0x237190, the first function mapped
+to fts_net_game.cpp, and after fts_net_seal.cpp's last (0x237060); their owner is not decided yet.
