@@ -315,3 +315,14 @@ same world, reported through the version error.
 Decided by the user 2026-12-17, knowing the finding above: 0x237130 stays
 `CZGameState::GetVersion(CZNetGame*)`; the game record's field +0x16 is `NumNodes`; +0x14 stays
 `VersionNo` (16 bits).
+
+### Row 2 names: zBone, built on the prototype's names (accepted by the user 2026-12-17)
+
+The user: the zBone names should use the prototype's (`boneArchive`, `pBuffer_MotionRdr`,
+`Sizeof_MotionRdr`, `zBoneOpen` / `zBoneClose` / `zBoneInit`). Global 0x563380
+`boneArchiveMission` (motion_s.zar); pointer gp-0x68e8 `pBoneArchive`; `CScriptArchive` +0xd4
+`MotionRdr`. Functions (written into their settled rows): 0x205770 `zBoneGetSizeof_MotionRdr()`,
+0x205780 `zBoneGetpBuffer_MotionRdr()`, 0x205790 `zBoneCloseMission()`, 0x205800
+`zBoneOpenMission()`, 0x205720 `CScriptArchive::Init()`, 0x206050 `zBoneGetMissionArchive()`,
+0x206060 `zBoneGetArchive()`, 0x206070 `zBoneSetArchive(CScriptArchive*)`, 0x206080
+`zBoneGetCurrentArchive()`. Not named: +0xd0 (script count), +0xd2 (flags), the three new vectors.
