@@ -311,3 +311,7 @@ same world, reported through the version error.
 ```tsv
 0x237130	new	CZGameState::GetVersion(CZNetGame*) (the user's name 2026-12-17, given before the field was identified): returns the 16-bit field +0x16 of the game record of the net game's object (index +0xa8), 0 without one; the field is zdb::NodeUniverse's element count as UpdateLocalGame stored it, not VersionNo (+0x14); caller MasterStartGame, which raises MP_VERSION_NUMBER_ERROR when it differs from the local universe's count; owner by position, directly before CZGameState::UpdateLocalGame	coordinator	2026-12-17	src/gamez/zFTS/fts_net_game.cpp	
 ```
+
+Decided by the user 2026-12-17, knowing the finding above: 0x237130 stays
+`CZGameState::GetVersion(CZNetGame*)`; the game record's field +0x16 is `NumNodes`; +0x14 stays
+`VersionNo` (16 bits).
