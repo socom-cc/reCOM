@@ -385,3 +385,16 @@ the prototype's five (Blather directly after the persona it belongs to, the turr
 end), before the application messages are registered. In play the object is driven by a seal:
 mounting is a request for the object's ownership (0x23e540 from the action-button helper
 0x28b980), and the ownership change mounts or dismounts the body.
+
+### The turret unit: RequestTurret and three record fields (names proposed by the coordinator, accepted by the user 2026-12-17)
+
+`TypeTurretState`: +0x08 `NodeIndex` (the turret node's index in `zdb::NodeUniverse`, sent), +0x14
+`User` (the body of the player using the turret, local), +0x18 `Turret` (the `CTurret`, local).
+Not named yet: +0x00 and +0x04 (floats; sent from turret +0x3a0 / +0x3a8, received into +0x3a4 /
++0x3ac), +0x0c and +0x0e (16 bits each, no writer found), +0x10 (turret word +0x298); they wait for
+`CTurret`'s members. Turret +0x04 is its network object index. 0x23e6d0 (a `CTurret` virtual, slot
++0xc, returns the matrix at +0x2b0) is left for the `CEntity` / `CTurret` discussion.
+
+```tsv
+0x23e540	new	CZTurretState::RequestTurret(CTurret*) (name proposed by the coordinator, accepted by the user 2026-12-17): passes the turret's network object index (+0x04) through the zNetDme forwarder 0x391d10 to the DME's NetRequestObjectPrivateOwnership (a tail call); caller the action-button helper 0x28b980 in seal.cpp, in a network game where single player mounts at once (0x28bb10)	coordinator	2026-12-17	src/gamez/zFTS/fts_net_turret.cpp	guess
+```
