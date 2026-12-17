@@ -326,3 +326,33 @@ The user: the zBone names should use the prototype's (`boneArchive`, `pBuffer_Mo
 `zBoneOpenMission()`, 0x205720 `CScriptArchive::Init()`, 0x206050 `zBoneGetMissionArchive()`,
 0x206060 `zBoneGetArchive()`, 0x206070 `zBoneSetArchive(CScriptArchive*)`, 0x206080
 `zBoneGetCurrentArchive()`. Not named: +0xd0 (script count), +0xd2 (flags), the three new vectors.
+
+## Row 4, first part: the turret replication unit, 0x23e460-0x23f190 (2026-12-17)
+
+Row 4 (0x23e460-0x23fc00) is two unrelated new groups, each with its own static initialiser and no
+calls between them: the network replication of turrets (object "TurretObject", structure
+"PlatformState") and the multiplayer mission list (0x23f210-0x23fc00, not decided yet).
+
+The turret group is one translation unit, `fts_net_platform.cpp`, class `CZPlatformState` (the
+coordinator's proposal, taken by the user 2026-12-17 after asking whether the turret-object code
+should be a file of its own; a guess from the prototype's habit of naming class and file after the
+registered structure). Why it cannot be split:
+
+- the creator of the "TurretObject" (0x23e6e0) stands between functions that share the pending
+  vector 0x58da50 (0x23e460, 0x23e530 before it; the callbacks 0x23e7e0, 0x23e940 after it), and
+  it shares its one static, the structure index 0x559420, with the registration 0x23ea10;
+- the object is created with the structure index that "PlatformState" is registered under, as a
+  "PersonaObject" is with "PersonaState": one thing under two names;
+- one static initialiser (0x54b0f0): one string table of the header kind (`static CSTable
+  MultiplayerMsgStrings` in the prototype) at 0x58da20, then the pending vector (reserve 20);
+- the seven statics are one block, 0x559408-0x559420 (six field ids, the structure index), after
+  fts_controller.cpp's and before fts_msgEditor.cpp's, as the code stands.
+
+The record, 28 bytes, six sent fields: +0x00 and +0x04 (4 bytes, type 6), +0x08 (4 bytes: the
+turret node's index in `zdb::NodeUniverse`), +0x0c, +0x0e, +0x10 (2 bytes each; +0x10 from the
+turret's word +0x298); local: +0x14, +0x18 the `CTurret`. Callbacks by argument position: creation
+0x23e940, update 0x23e7e0, post-update 0x23e7d0, deletion 0x23e7c0 (the last two empty).
+
+```tsv
+0x23e460-0x23f190	-	the user's decision 2026-12-17 (the coordinator's proposal): the turret replication unit ("TurretObject" objects of the "PlatformState" structure: pending list, send, create, the four remote callbacks, the registration, the pending vector's helpers; one static initialiser 0x54b0f0, statics 0x559408-0x559420) is one file, named after the registered structure as the prototype names fts_net_bomb.cpp after "BombState"; class CZPlatformState	coordinator	2026-12-17	src/gamez/zFTS/fts_net_platform.cpp	guess
+```

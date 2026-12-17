@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
 | authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2270 | 1214 | 23332 | 1972116 | 0 | 482720 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2286 | 1214 | 23332 | 1972116 | 0 | 486148 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,14 +116,14 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1221 | 0 | 0 | 0 | 0 | 294064 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1205 | 0 | 0 | 0 | 0 | 290636 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | (provider: Medius) | 246 | 443 | 0 | 572 | 35 | 15120 | 105856 | 0 | 99512 | 4628 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| gamez/zFTS | 44 | 293 | 0 | 126 | 57 | 1164 | 110096 | 0 | 19232 | 3952 |
+| gamez/zFTS | 44 | 293 | 0 | 142 | 57 | 1164 | 110096 | 0 | 22660 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10889 rows.
+deviating). 10890 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2057,6 +2057,7 @@ deviating). 10889 rows.
 | 0x23e140 | 0x20e990 | CMissionCam::Set: 2 of 2 SOCOM 1 call places agree; 9 of 12 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23e350 | 0x20eb90 | CMissionCam::~CMissionCam: all four SOCOM 1 callers agree; three frees with "fts_missioncam.cpp" as before | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x23e460 | new | turret network unit: when the byte 0x5845ac is set, passes each pending 8-byte entry to 0x23e940, then clears the vector; callers CLoadState::Tick and 0x23e7e0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x23e460-0x23f190 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): the turret replication unit ("TurretObject" objects of the "PlatformState" structure: pending list, send, create, the four remote callbacks, the registration, the pending vector's helpers; one static initialiser 0x54b0f0, statics 0x559408-0x559420) is one file, named after the registered structure as the prototype names fts_net_bomb.cpp after "BombState"; class CZPlatformState | coordinator | 2026-12-17 | src/gamez/zFTS/fts_net_platform.cpp, guess |
 | 0x23e530 | new | turret network unit: clears the pending vector (0x23ef90); caller CLoadState::Init | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x23e540 | new | turret network unit: passes the net id at +4 to the zNetDme function 0x391d10 with the network object 0x5d8cf0; caller seal.cpp 0x28b980 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x23e550 | new | turret network unit: sends the local turret state (zNetGetObject, ftsGetPlayer, ToEuler, memcpy, 0x392300, 0x391d00); callers seal.cpp 0x28b6a0, 0x28bb10 and CTurret::PostTick | apache-proto-check-g33 | 2026-12-17 | - |
