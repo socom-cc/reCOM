@@ -250,3 +250,15 @@ at +230 (from MPTAUNTMSG1..5). `GetTauntString` stays in `CZPersonaState` beside
 0x23a8b0	new	CZPersonaState::GetClanDescription(int) (name proposed by the coordinator, accepted by the user 2026-12-17): the 16 characters at +0x2a (ClanDescription, from the UI variable "Clan_Description") of client a0's persona, an empty string without one; callers the score popup's AddRow, SetStatLbUiVar, 0x4e56d0	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 0x23a900	new	CZPersonaState::GetTauntString(CZSealBody*, int) (name proposed by the coordinator, accepted by the user 2026-12-17): twin of GetSOUPString 0x23a9d0: string i (i < 5) of the second set of five 46-byte texts (+230) of the body's Blather object (object index persona +0x08, BlatherIndex; the name must begin with 'B'); callers PlayRemoteMsg, the custom-message menu 0x4ee270	coordinator	2026-12-17	src/gamez/zFTS/fts_net_persona.cpp	guess
 ```
+
+### Row 3: the swap byte, the rank, and persona +0x3b (2026-12-17)
+
+Accepted by the user (the coordinator's proposals): static 0x55933c `m_swap_sides` (after the UI
+command `ClanGameSwapSides`; the owning class, `CZGameState` or `CZNetGame`, is not settled),
+persona +0x3e `Rank`.
+
+Persona +0x3b has no reader and no meaning yet: it is a registered, sent field (one byte, field id
+static 0x5593d4), filled by `UpdateLocalPersona` from the low byte of the static word 0x5593a8.
+That word has one access in the whole image, this read; nothing writes it (no gp-relative store,
+no address taken), so the field is always 0 in this build. No function that reaches the persona
+table loads offset 0x3b, and the field id is used only by its registration. Left unnamed.
