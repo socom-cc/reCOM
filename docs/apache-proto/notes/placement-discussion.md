@@ -728,3 +728,10 @@ group +0x28 (current node +0x30); an entry holds a list of actions and a state b
 time +0x38 = 0, every action ticked, the first member whose action runs becomes the one the others
 look at; 2: time += dt, all ticked, 3 when all are done). The group tick 0x33dfa0 has steps 0..5 at
 +0x34 and returns whether the step is 5.
+
+### seal_aigroup.cpp: action +0x04 is `m_member_idx` (the user's decision 2026-12-17)
+
+Replaces `m_member` in the piece 1 section above (the user's first suggestion `m_groupIdx` reads as
+the index of a group; the value indexes a member inside one group). The first parameter of
+`AddZAnim`, `AddAnim` and `AddSound(int, ...)` is `int member_idx`. The `m_unused` request is
+withdrawn by this decision.
