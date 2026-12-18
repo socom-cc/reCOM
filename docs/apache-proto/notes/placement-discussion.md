@@ -1536,3 +1536,47 @@ names are not worked out.
 
 Not pinned down: which state `Init` and the destructor push, and the record layout of the state
 tables 0x50b6c0 and 0x50d560.
+
+## Row 17: 0x3932f0-0x395670, between zNetDme.cpp and zmpeg.cpp (first reading 2026-12-18; nothing decided)
+
+40 new functions, 8876 bytes: the voice code. Read by the coordinator: 0x3932f0 to 0x3935a0
+(nine), 0x394460, 0x394990 to 0x394b60, 0x394c10, 0x394d90, 0x394f20, 0x394ff0 and, before the
+run, 0x393170. On the checker's rows only: the radio handlers 0x393690 and 0x393900 (no function
+in Ghidra for the second), the tick 0x393990 (2520 bytes), 0x394370, the two loops 0x394560 and
+0x3946f0, and the sixteen codec wrappers 0x3950e0 to 0x395670.
+
+**The place is SOCOM 1's zNetVoice.cpp.** SOCOM 1 has `CZNetVoice` there, between
+`CZNetwork::~CZNetwork` (zNetDme.cpp's last, 0x393270 here) and `CMPEG` (zmpeg.cpp, 0x395680
+here); all sixteen SOCOM 1 functions of that file are `removed` rows of the map, and the run
+stands in their place. No file string names it and "zNetVoice.cpp" is not on the user's lists
+(their "headset.cpp" is cited by 0x34c880 and 0x34c890 in the sound code, not here).
+
+**The object** (0x10dc bytes, made and deleted by 0x393170 in zNetDme.cpp's range, pointer
+gp-0x5eec; SOCOM 1's `theVoice` was a static object of 0x3c bytes): a state byte +0x00; the
+channel +0x24, +0x28 and the channel asked for +0x2c; times +0x30 and +0x34; the headset handle
++0x38 (-1 none); playback volume +0x3c (50) and recording volume +0x40 (60, or the UI variable
+"headset_controller" times 100); bytes recording +0x48, playing +0x49, a talk byte +0x4a, +0x4b,
+started +0x4c, +0x4e, +0x4f, +0x50; the two message ids +0x60 ("Radio") and +0x64 ("Channel
+Status"); twelve 8-byte channel slots +0x70 (first word 0x100 = nobody); the valve "can_talk"
++0x1074; codec kind +0x1078 (1), codec +0x107c, six words of codec settings +0x1084; a byte per
+client +0x10a4 (24); the audio formats +0x10bc (1 and 2 channels, 16 bits, 8000 Hz, 2000).
+- 0x394ff0 constructor. 0x394d90 (time; caller `DMEJoinGameServer`): the start: slots, volumes,
+  the valve, the codec (0x395530 and its set-up wrappers), the headset 0x394c10. 0x394b60 (caller
+  `DMEDisconnectFromGameServer`): stops recording and playback, closes the headset, releases the
+  codec.
+- 0x3949f0 (channel, flags; caller `CZPersonaState::SetRadioChannel`): stores the channel asked
+  for, joins channel | flags (0x467060) unless already there, returns it: the role and the
+  arguments of SOCOM 1's `CZNetVoice::Channel(int, unsigned int)`. 0x394ab0 (channel; caller
+  `DMEJoinGameServer`) the same without the stored value and the flags.
+- 0x394990 (a connection record; callers `zNetConnect`, 0x391eb0): puts the two loops 0x3946f0
+  and 0x394560 and the audio formats into it. 0x394f20 (caller `DMERegister`): registers the
+  two application messages with their handlers.
+- 0x3935a0: empties the twelve slots and sends them as the "Channel Status" message.
+- 0x394c10 opens the headset (lgAudEnumerate, lgAudOpen) and sets both volumes; 0x394460 writes
+  playback data in pieces of 0x400.
+- Small ones: 0x3932f0 channel != 11; 0x393490 sets the talk byte, 0 on channel 11; 0x393300 and
+  0x393330 read and write a client's byte (1 for a client outside 0..23); 0x393350 (flag)
+  switches the codec's three parts off or back on by the bytes +0x4f and +0x50; 0x393450 copies
+  six words of codec settings and applies them (caller `UIChangeCharacterType`); 0x3934c0 sets
+  the valve to "state byte is 3"; 0x393540: the current channel's slot holds a client other
+  than this one.
