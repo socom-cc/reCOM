@@ -4460,6 +4460,7 @@ release	prototype	basis	checker	date	owner	flags
 0x3591f0	new	font map internals (insert and find)	apache-proto-check-g3	2026-12-14		
 0x359460	0x3158f0	C2DFont::Load (0.050): 5 of 7 S1 callers paired; 12 of 18 callees paired	apache-proto-check-g3	2026-12-14		
 0x359960	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
+0x359960-0x35cbf0	-	the user's decision 2026-12-18: the new C2DFont glyph code (Korean glyph layouts, the font map) continues ztwod_font.cpp after C2DFont::Load, which calls into it; no initialiser of its own	coordinator	2026-12-18	src/gamez/zTwoD/ztwod_font.cpp	
 0x359980	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		
 0x359990	new	font setter (new font map); the tool paired it with data() at 0.5	apache-proto-check-g3	2026-12-14		
 0x3599a0	new	font map helpers (tree nodes, iterators, constructors)	apache-proto-check-g3	2026-12-14		

@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521244 | 0 | 902320 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2431 | 1211 | 23332 | 1972824 | 0 | 510988 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2487 | 1211 | 23332 | 1972824 | 0 | 523832 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -121,8 +121,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
-| (new, unplaced) | 0 | 0 | 0 | 615 | 0 | 0 | 0 | 0 | 158308 | 0 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
+| (new, unplaced) | 0 | 0 | 0 | 559 | 0 | 0 | 0 | 0 | 145464 | 0 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
@@ -130,12 +130,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 51 | 74 | 292 | 16384 | 0 | 5448 | 35924 |
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
+| gamez/zTwoD | 26 | 89 | 0 | 97 | 25 | 1224 | 26336 | 0 | 20948 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
-| gamez/zTwoD | 26 | 89 | 0 | 41 | 25 | 1224 | 26336 | 0 | 8104 | 2888 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10912 rows.
+deviating). 10913 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4880,6 +4880,7 @@ deviating). 10912 rows.
 | 0x3591f0 | new | font map internals (insert and find) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x359460 | 0x3158f0 | C2DFont::Load (0.050): 5 of 7 S1 callers paired; 12 of 18 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x359960 | new | font map helpers (tree nodes, iterators, constructors) | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x359960-0x35cbf0 | (owner only) | the user's decision 2026-12-18: the new C2DFont glyph code (Korean glyph layouts, the font map) continues ztwod_font.cpp after C2DFont::Load, which calls into it; no initialiser of its own | coordinator | 2026-12-18 | src/gamez/zTwoD/ztwod_font.cpp |
 | 0x359980 | new | font map helpers (tree nodes, iterators, constructors) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x359990 | new | font setter (new font map); the tool paired it with data() at 0.5 | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x3599a0 | new | font map helpers (tree nodes, iterators, constructors) | apache-proto-check-g3 | 2026-12-14 | - |

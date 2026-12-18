@@ -992,3 +992,23 @@ sound whose flag bit 3 is clear; with the bit set it plays at once), `Remove(u32
 `CSndVocalQueueEntry : CSndQueueEntry` (40 bytes, vtable 0x555048): `m_owner` +0x14, `m_pos`
 +0x18, `m_has_pos` +0x24. `Play()` 0x34db80 (the sound's virtual +0x14 at `m_pos`, else +0x10).
 Library: the vector code 0x34d620, 0x34d690, 0x34d6d0, 0x34d6e0.
+
+## Row 12: the new glyph code is ztwod_font.cpp, 0x359960-0x35cbf0 (2026-12-18)
+
+56 new functions directly after `C2DFont::Load` (0x359460, ztwod_font.cpp's in SOCOM 1), which
+calls into the run: loaders for new font-file tags of Korean glyph composition ("Jamo",
+"LeadRangeLayouts", "VowelRangeLayouts", "LeadLayoutUsage", "CharLayouts", "Styles", "Elems",
+"DispPos", "HorScale", "VertScale"), the glyph lookup 0x359fd0 (called by the `C2DString` code
+where SOCOM 1 called `C2DFont::GetEntry`), the destructor work 0x359e70, and map and vector
+helpers.
+
+The user's decision (the user's assumption, the coordinator's proposal): the run is not another
+translation unit; it is `src/gamez/zTwoD/ztwod_font.cpp`. Checked against the initialiser table: no
+initialiser registers or constructs anything in 0x359960-0x35cbf0 (the neighbours are 0x54e7f0,
+whose vector's functions are 0x356040 and 0x357530, and `__sinit_ztex_manager.cpp`). That agrees
+with one unit and does not prove it: a unit without static objects has no initialiser. The bodies
+are not read yet.
+
+```tsv
+0x359960-0x35cbf0	-	the user's decision 2026-12-18: the new C2DFont glyph code (Korean glyph layouts, the font map) continues ztwod_font.cpp after C2DFont::Load, which calls into it; no initialiser of its own	coordinator	2026-12-18	src/gamez/zTwoD/ztwod_font.cpp	
+```
