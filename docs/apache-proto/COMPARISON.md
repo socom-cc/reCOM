@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2603 | 1211 | 23332 | 1972824 | 0 | 551004 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2627 | 1211 | 23332 | 1972824 | 0 | 561492 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 443 | 0 | 0 | 0 | 0 | 118328 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 419 | 0 | 0 | 0 | 0 | 107840 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -134,10 +134,10 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
+| gamez/zVehicle | 2 | 43 | 0 | 66 | 14 | 28 | 19372 | 0 | 21136 | 1576 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zUtil | 22 | 59 | 0 | 99 | 5 | 600 | 12252 | 0 | 21660 | 832 |
-| gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10919 rows.
+deviating). 10921 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -6387,29 +6387,30 @@ deviating). 10919 rows.
 | 0x3e6330 | 0x399ff0 | CTurretDef copy constructor: sampled; at insert's places | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x3e65b0 | new | destructor of the new turret list 0x5df8c0 (registered by the static initialiser); the tool's pair with ~CTurretDefVector is wrong | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x3e6630 | 0x39a2c0 | CTurretDefVector::~CTurretDefVector: missed pair; the veh_turret static initialiser registers the def vector 0x5df8a0 with it (the tool has 0x3e6630 as st_load's ~CE3MissionPlayers) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x3e66b0 | new | ~CVehicle: slot +8 of the CVehicle vtable 0x555690 (RTTI "CVehicle"); stores that vtable, calls ~CEntity, then delete; not st_load's E3 map destructor 0x39adc0 | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6710 | new | CVehicle motion code called by CVehicle's Tick slot 0x3e6f50 (calls 0x3e6c30); not st_load code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6c30 | new | helper of the CVehicle motion code 0x3e6710; not st_load code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6df0 | new | called by CVehicle's PreTick slot 0x3e6fc0; not st_load code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6f10 | new | CVehicle vtable slot +0x28, empty; not st_load's compressed_pair::first 0x39c020 | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6f20 | new | CVehicle vtable slot +0x10 (CTurret's GetPosW slot): copies +0x1a0..+0x1a8 to +0x1c; not st_load code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6f40 | new | CVehicle vtable slot +0x20, empty; not st_load's compressed_pair::first 0x39c030 | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x3e6f50 | new | CVehicle's Tick slot | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x3e6fc0 | new | CVehicle's PreTick slot | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x3e7060 | new | creates a CVehicle by name; caller 0x3e77b0 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x3e7200 | new | scans for vehicle definitions (the CVehicle counterpart of ScanForTurretDefinitionHookups) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x3e7390 | new | CVehicle's Init (guess; "healthy"), called by the CVehicle constructor 0x3e76d0 (vtable 0x555690, RTTI "CVehicle"); the tool's pair with CTurret::Init is wrong | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x3e76d0 | new | constructor of the new vehicle entity class (CEntity base constructor, vtable 0x555690, unit matrices, 0x3e7390); callers the vehicle creators 0x3e7060 and 0x3e7200; CVehicle unit (placement A10) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e77b0 | new | loads the mission's vehicles by name (strcasecmp, creator 0x3e7060); caller CMission::LoadVehicles | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e7930 | new | loads the mission's vehicles from the vehicle defs (creator 0x3e7200); caller CMission::LoadVehicles | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e79d0 | new | calls the vehicle-def reader 0x3e79f0; caller CMission::Init | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e79f0 | new | reads the "VEHICLE" entries of a reader file into the def vector 0x5df990 (zrdr_read, zrdr_findtag, zrdr_free) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e7ba0 | new | name prefix match (strlen, strncmp), a twin of CTurretDefVector::PrefixMatch; caller the creator 0x3e7200 | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e7c80 | new | parses one vehicle definition (ACTIVATE, COLLISION_BBOX, RECURSIVE, TEAM through the ParseTeamBlock twin 0x1d1d60): the CVehicle counterpart of CTurretDef::Parse, called by the "VEHICLE" reader 0x3e79f0; proposed name CVehicleDef::Parse (guess); the tool's unsure pair with zAnimLoadObjectBlendMode is wrong | apache-proto-check-g15 | 2026-12-14 | guess |
-| 0x3e7e70 | new | def-vector push (insert 0x3e85d0, element copy 0x3e7f30); caller the reader 0x3e79f0 | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e7f30 | new | vehicle-def element copy (1688 bytes, no calls); caller 0x3e7e70 | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e85d0 | new | vector insert of the vehicle defs ("vector::insert length error"); caller 0x3e7e70 | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x3e8ed0 | new | destructor of the vehicle-def vector 0x5df990, registered by the CVehicle unit's initialiser 0x54f2d0 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e66b0 | new | CVehicle::~CVehicle() (virtual +0x08) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): ~CVehicle: slot +8 of the CVehicle vtable 0x555690 (RTTI "CVehicle"); stores that vtable, calls ~CEntity, then delete; not st_load's E3 map destructor 0x39adc0 | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x3e66b0-0x3e8ed0 | (owner only) | the user's decision 2026-12-18: the CVehicle entity (RTTI "CVehicle"; the tank and the drug plane of ai_vehicles.rdr, level nodes moved by animation), CVehicleDef and CVehicleDefVector are a new unit veh_vehicle.cpp after veh_turret.cpp; its own initialiser 0x54f2d0; no file name in the image | coordinator | 2026-12-18 | src/gamez/zVehicle/veh_vehicle.cpp, guess |
+| 0x3e6710 | new | CVehicle::CollideCharacters(float) (name accepted by the user 2026-12-18; invented; the user's name, after CZSealBody::CollidePlayers): CVehicle motion code called by CVehicle's Tick slot 0x3e6f50 (calls 0x3e6c30); not st_load code | apache-proto-check-g19 | 2026-12-14 | guess |
+| 0x3e6c30 | new | _point_in_quad(const CPnt3D* quad, const CPnt3D* pnt, CPnt3D* nearest), file-local (name accepted by the user 2026-12-18; invented): helper of the CVehicle motion code 0x3e6710; not st_load code | apache-proto-check-g19 | 2026-12-14 | guess |
+| 0x3e6df0 | new | CVehicle::SampleDynamics(float) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): called by CVehicle's PreTick slot 0x3e6fc0; not st_load code | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x3e6f10 | new | CVehicle::ComputeNextPosition(float) (virtual +0x28, empty) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): CVehicle vtable slot +0x28, empty; not st_load's compressed_pair::first 0x39c020 | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x3e6f20 | new | CVehicle::UpdatePosW() (virtual +0x10) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): CVehicle vtable slot +0x10 (CTurret's GetPosW slot): copies +0x1a0..+0x1a8 to +0x1c; not st_load code | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x3e6f40 | new | CVehicle::PostTick(float) (virtual +0x20, empty) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): CVehicle vtable slot +0x20, empty; not st_load's compressed_pair::first 0x39c030 | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x3e6f50 | new | CVehicle::Tick(float) (virtual +0x18) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): CVehicle's Tick slot | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x3e6fc0 | new | CVehicle::PreTick(float) (virtual +0x14) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): CVehicle's PreTick slot | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x3e7060 | new | static CVehicle::ScanForVehicleHookups(const char* name, const CVehicleDef&, zdb::CNode*, bool) (name accepted by the user 2026-12-18; invented): creates a CVehicle by name; caller 0x3e77b0 | apache-proto-check-g5 | 2026-12-14 | guess |
+| 0x3e7200 | new | static CVehicle::ScanForVehicleDefinitionHookups(zdb::CNode*, bool) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): scans for vehicle definitions (the CVehicle counterpart of ScanForTurretDefinitionHookups) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x3e7390 | new | CVehicle::Init(zdb::CNode*, const CVehicleDef&) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): CVehicle's Init (guess; "healthy"), called by the CVehicle constructor 0x3e76d0 (vtable 0x555690, RTTI "CVehicle"); the tool's pair with CTurret::Init is wrong | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x3e76d0 | new | CVehicle::CVehicle(zdb::CNode*, const CVehicleDef&) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): constructor of the new vehicle entity class (CEntity base constructor, vtable 0x555690, unit matrices, 0x3e7390); callers the vehicle creators 0x3e7060 and 0x3e7200; CVehicle unit (placement A10) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e77b0 | new | static CVehicle::LoadVehicle(const CVehicleRdrEntry*) (the entry's m_name is the node name, its m_character the def name; returns 0, which CMission::LoadVehicles takes as the entity) (name accepted by the user 2026-12-18; invented): loads the mission's vehicles by name (strcasecmp, creator 0x3e7060); caller CMission::LoadVehicles | apache-proto-check-g34 | 2026-12-17 | guess |
+| 0x3e7930 | new | static CVehicle::LoadVehicles() (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): loads the mission's vehicles from the vehicle defs (creator 0x3e7200); caller CMission::LoadVehicles | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e79d0 | new | static CVehicle::Init(const char* name, const char* path), the 24-byte wrapper (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): calls the vehicle-def reader 0x3e79f0; caller CMission::Init | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e79f0 | new | CVehicleDefVector::Load(const char* name, const char* path) (name accepted by the user 2026-12-18; invented): reads the "VEHICLE" entries of a reader file into the def vector 0x5df990 (zrdr_read, zrdr_findtag, zrdr_free) | apache-proto-check-g34 | 2026-12-17 | guess |
+| 0x3e7ba0 | new | CVehicleDefVector::PrefixMatch(const char*) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): name prefix match (strlen, strncmp), a twin of CTurretDefVector::PrefixMatch; caller the creator 0x3e7200 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e7c80 | new | CVehicleDef::Parse(const char*, _zrdr*) (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): parses one vehicle definition (ACTIVATE, COLLISION_BBOX, RECURSIVE, TEAM through the ParseTeamBlock twin 0x1d1d60): the CVehicle counterpart of CTurretDef::Parse, called by the "VEHICLE" reader 0x3e79f0; proposed name CVehicleDef::Parse (guess); the tool's unsure pair with zAnimLoadObjectBlendMode is wrong | apache-proto-check-g15 | 2026-12-14 | guess |
+| 0x3e7e70 | new | library: std::vector<CVehicleDef>::resize(unsigned) (grows by insert 0x3e85d0 of a default CVehicleDef, shrinks by erase 0x3e7f30; read by the coordinator 2026-12-18): def-vector push (insert 0x3e85d0, element copy 0x3e7f30); caller the reader 0x3e79f0 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e7f30 | new | library: std::vector<CVehicleDef>::erase(CVehicleDef* first, CVehicleDef* last) (moves the tail down with operator= inlined and unrolled, lowers the size, returns first; read by the coordinator 2026-12-18; not an element copy): vehicle-def element copy (1688 bytes, no calls); caller 0x3e7e70 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e85d0 | new | library: std::vector<CVehicleDef>::insert(CVehicleDef*, unsigned, const CVehicleDef&): vector insert of the vehicle defs ("vector::insert length error"); caller 0x3e7e70 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x3e8ed0 | new | CVehicleDefVector::~CVehicleDefVector() (name accepted by the user 2026-12-18; twin of the CTurret unit's name or the vtable slot): destructor of the vehicle-def vector 0x5df990, registered by the CVehicle unit's initialiser 0x54f2d0 | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x3e8f60 | 0x39c350 | CDblBufTextureRelocator::PreGetSprPacket: vtable slot CDblBufTextureRelocator +0x10; 3 of 5 paired calls common | apache-proto-check-g13 | 2026-12-14 | - |
 | 0x3e9110 | new | split out of CMenuState::Init: adds three texture buffers Reloc0..Reloc2 (CTexManager::doAddBuffer); SOCOM 1 added two ("CDblBufTextureRelocator 0/1") inline | apache-proto-check-g13 | 2026-12-14 | - |
 | 0x3e91f0 | new | clears six words +0x8..+0x1c; called by CMenuState::UnInit after DestroyBuffers and by __sinit_st_menu.cpp | apache-proto-check-g13 | 2026-12-14 | - |
@@ -9921,6 +9922,7 @@ deviating). 10919 rows.
 | 0x54f0a0 | 0x485fa0 | __sinit_zNetDme.cpp: both construct two list_deleters and register ~CZNetwork (0x393270); 3 of 4 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x54f170 | 0x4864c0 | __sinit_veh_turret.cpp: registers the def vector (0x5df8a0, was 0x5731a8) as before, plus a CSTable 0x5df870 (destructor 0x368160) and the turret list 0x5df8c0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x54f2d0 | new | static initialiser of the new vehicle unit: builds the vector 0x5df990 (destructor 0x3e8ed0) that the vehicle code 0x3e7200, 0x3e77b0 and 0x3e79d0 uses; follows __sinit_veh_turret.cpp 0x54f170; not __sinit_st_load.cpp, which is 0x550930 | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x54f2d0 | (owner only) | static initialiser of veh_vehicle.cpp: builds the def vector 0x5df990 and registers its destructor 0x3e8ed0 | coordinator | 2026-12-18 | src/gamez/zVehicle/veh_vehicle.cpp, guess |
 | 0x54f4c0 | 0x486720 | __sinit_zui_skb.cpp: missed pair; static-initialiser table slot after the pairs 0x54f3d0/0x486630 and 0x54f460/0x4866c0; registers ~vector<CSoftKeyboard*> 0x411e20 as SOCOM 1 registers 0x3c9ac0; the bitmap globals moved to 0x54f590 | g14 | 2026-12-14 | - |
 | 0x54f500 | new | registers 0x415c60 for 0x5dfb80 and 0x415be0 for 0x5dfba0: the Korean input unit 0x411ea0-0x415c60 (placement B1) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54f590 | new | __sinit of zui_skb_srv.cpp: the array 0x5dfbd0 (0x41a300, 0x41a2a0; destructor 0x41a240), seven key bitmaps 0x5e18c0..0x5e1e00, a CRenderableString 0x5e1ed0 and nine CSaferStr 0x5e1fa0..0x5e20a0, all used by the code that cites "zui_skb_srv.cpp" | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
@@ -11365,7 +11367,7 @@ deviating). 10919 rows.
 | 0x2c4e40 | 2448 | src/gamez/zSeal/seal_body.cpp | gamez/zSeal |
 | 0x2eaa70 | 2404 | src/gamez/zSeal/seal_env.cpp | gamez/zSeal |
 | 0x54f590 | 2316 | src/gamez/zUI/zui_skb_srv.cpp | - |
-| 0x3e85d0 | 2300 | - | - |
+| 0x3e85d0 | 2300 | src/gamez/zVehicle/veh_vehicle.cpp | - |
 | 0x44bf20 | 2260 | src/gamez/zNetwork/zNetMedius.cpp || | gamez/zNetwork |
 | 0x212ac0 | 2180 | src/gamez/zCamera/camera.cpp | gamez/zCamera |
 | 0x48c870 | 2148 | - | provider:GSM 06.10 codec |

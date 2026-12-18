@@ -1764,3 +1764,195 @@ value)` 0x4b0ec0 (options.cpp) and the codec functions `VoiceCodecGetGainHint` 0
 `VoiceCodecSetPitch` 0x395330, `VoiceCodecSetWhisper` 0x395230, `VoiceCodecWhisperOff` 0x395200,
 `VoiceCodecSetRobo` 0x395290, `VoiceCodecRoboOff` 0x395260. All invented. The name review is
 closed; all sixteen codec functions of zNetVoice.cpp are named.
+
+## Row 18: 0x3e66b0-0x3e8ed0, between veh_turret.cpp and zui.cpp (first reading 2026-12-18; nothing decided)
+
+23 new functions, 10244 bytes: the `CVehicle` entity (vtable 0x555690, RTTI "CVehicle") and its
+definitions, built as a twin of `CTurret`, `CTurretDef` and `CTurretDefVector`. Read by the
+coordinator: 0x3e6710, 0x3e6c30, 0x3e6df0, 0x3e6f50, 0x3e6fc0, 0x3e7060, 0x3e7200, 0x3e7390 and
+0x3e7c80. The other fourteen on the checker's rows only.
+
+**A unit of its own (the checker's rows):** the def vector 0x5df990 has its destructor 0x3e8ed0
+(the run's last function) registered by an initialiser 0x54f2d0 that is not
+`__sinit_veh_turret.cpp` (0x54f170). No file string names the unit, the image has no vehicle file
+name, and the user's lists have none. SOCOM 1's vehicle_main.cpp (`CVehicleRdr`) is at 0x1d0e70
+and is not this code.
+
+- **The definition** (0x68 bytes read; the copy 0x3e7f30 may show more): name +0x00 (32 chars);
+  "ACTIVATE" node name +0x20 (32); "COLLISION_BBOX" node name +0x40 (32) and its "RECURSIVE" byte
+  +0x60; "TEAM" +0x64 (through 0x1d1d60). Parser 0x3e7c80; the "VEHICLE" reader 0x3e79f0 (caller
+  0x3e79d0, from `CMission::Init`); prefix match 0x3e7ba0; push 0x3e7e70, copy 0x3e7f30, insert
+  0x3e85d0, vector destructor 0x3e8ed0.
+- **The object** (0x240 bytes, `CEntity` base): the node +0x164 found by the ACTIVATE name
+  (default "healthy"); nodes +0x168 and +0x16c; a matrix +0x170 (position +0x1a0, returned by the
+  vtable slot 0x3e6f20); half the box diagonal +0x1f0 and its square +0x1f4; four corner points
+  of the collision box +0x1f8 to +0x224; the dot product of the old and new matrix row +0x228;
+  the movement of the last tick +0x22c; flags +0x238 (1 = the node +0x16c is active, 4 = has a
+  collision box). Constructor 0x3e76d0, Init 0x3e7390, destructor 0x3e66b0.
+- **The ticks.** PreTick slot 0x3e6fc0 sets the active flag and calls 0x3e6df0 (dt), which reads
+  the node's matrix and sets the movement and the entity's velocity +0x38 (movement / dt). Tick
+  slot 0x3e6f50 calls the slot +0x28 (empty 0x3e6f10) and, with a collision box, 0x3e6710.
+- **0x3e6710, people in the way** (guess at the two effects): when the vehicle moves (speed above
+  0.01) or turns, each character of the entity's neighbour list within the radius is tested
+  against the box's four corners widened by 8 (12 for one character kind), by 0x3e6c30 (point
+  inside a quad, with the nearest edge point). Inside the widened box the character is pushed
+  away (0x2bbc30, then 0x2df8c0 with 2.5); inside the real box 0x2e60a0(1.0) and 0x2df9c0(3, 7)
+  are called first, which look like the hit.
+- **The creators.** 0x3e7060 (name, def, node, recursive): walks the node tree for a node of that
+  name; 0x3e7200 (node, recursive): walks it for nodes whose name a def prefixes. Both make the
+  0x240 object while the count gp-0x5e5c is below the limit gp-0x6f24. Loaders 0x3e77b0 (by name)
+  and 0x3e7930 (by defs), both from `CMission::LoadVehicles`.
+
+### Row 18: does it move? (2026-12-18, asked by the user)
+
+The user: "vehicle" in Zipper's code is the player/NPC definition left from earlier titles
+(`CVehicleRdr`, vehicle_main.cpp), so a moving `CVehicle` needs evidence. Read for it: the
+constructor 0x3e76d0 and the callees' rows.
+
+- The class has no code that moves it. The constructor stores the def +0x160, the world node it
+  was made for +0x168 and that node's topmost ancestor below the world +0x16c. 0x3e6df0 calls
+  `CNode::BuildMTW` on +0x168 each PreTick and takes the difference between the node's position
+  and the entity's as the movement. It follows a node of the level; what moves that node is not
+  in this unit and is not read.
+- That it is meant to move: the movement and the turn (+0x228) are measured every tick, and
+  0x3e6710 runs only when the speed is above 0.01 or the row changed.
+- Correction of the first reading's guess: inside the real box the calls are 0x2e60a0 (integrates
+  six floats of the body, with 1.0) and `CZSealBody::UpdateHealth(3, 7)`; inside the widened box
+  the pending fling 0x2bbc30 (strength by the speed towards the character; not while
+  `IsFalling` or `IsLandingFromFall`) and 0x2df8c0 (index 5, 2.5).
+- The objects are nodes of the world and of the world's list +0x6ba4, found by name; team from
+  the def (`SetTeamMask`, `JoinTeam(0x1a)`). Not a player or NPC record.
+
+### Row 18: the tank of mission 71 (2026-12-18; the user's release archive, strings only)
+
+The user: SOCOM 2 has a tank in one campaign mission and an enemy helicopter. In the release's
+mission 71 archive (supplied by the user, not kept in the repository; only its strings were read,
+the archive was not unpacked):
+
+- The model `t72_tankyellow` has the children `healthy` (wheels, treads, `tank_hull`,
+  `t72_turret`, `cannon`) and `destroyed` (`tank_dest_hull`, `parts`). "healthy" is the default
+  node name of `CVehicle`'s Init 0x3e7390.
+- The instance `tank1` is moved by animation: a script `tank1move` with `tank_move`,
+  `tankmoving`, track and turret sounds and the path `data/m71/zanim/tank_path1.anm`. That is the
+  mover the class itself does not have.
+- The words `VEHICLE`, `COLLISION_BBOX`, `ACTIVATE` and `RECURSIVE` do not occur in the archive.
+  Either the release reads the definitions from another file or the release changed the format;
+  not known. `vehicles.rdr` is among the archive's file names.
+- `vehicles.rdr` (asked by the user; read from the archive's string table of the reader files):
+  it is the people. `player` SPECTER, `able2` JESTER, `bravo1` WARDOG, `bravo2` VANDAL, the
+  soldiers (`NW_Soldier1` "APF Soldier" and so on), `CHA_worker`, the snipers, with `character`,
+  `setup`, `team`, `ai_params`, `sensors`, `respawn`: `CVehicleRdr`'s file as in SOCOM 1. No tank
+  entry.
+- Where the `VEHICLE` defs come from (the coordinator's inference; the call's arguments are not
+  read): 0x3e79d0 takes a file name and a path as `CTurret::Init(const char*, const char*)` does
+  (SOCOM 1: "ai_turrets.rdr", "data/common"), and the image has one string `ai_vehicles.rdr`
+  beside `ai_turrets.rdr`. A file of data/common would not be in a mission archive, which
+  explains the missing words.
+
+### Row 18: confirmed by ai_vehicles.rdr (2026-12-18; the user's data sets, strings only)
+
+The user supplied the data of the prototype and of the release (not kept in the repository). The
+common reader archive READERC.ZAR of both names `ai_vehicles.rdr` and holds, as strings in order:
+
+- prototype: `VEHICLE`, `tank`, `COLLISION_BBOX`, `t72tankdi`, `HEALTH`, `TEAM`, `drugplane`,
+  `planedi_inv`;
+- release: `VEHICLE`, `tank1`, `COLLISION_BBOX`, `t72tankdi`, `HEALTH_ROOT_NAME`, `healthy`,
+  `HEALTH`, `TEAM`, `drugplane`, `planedi_invis`.
+
+So `CVehicle` is the tank of mission 71 and a drug plane: `t72tankdi` is a node of the
+`t72_tankyellow` model, the name `tank` prefixes the instance `tank1` (the creator 0x3e7200
+matches by prefix), and the inference about the file holds. Two differences from the prototype's
+parser 0x3e7c80, not explained: the data has `HEALTH`, which the parser does not read, and no
+`ACTIVATE` (the code then takes "healthy"; the release data names it `HEALTH_ROOT_NAME`). The
+records were not decoded, so which values belong to which key is not read.
+
+### Row 18: decided, veh_vehicle.cpp (the user's decision 2026-12-18)
+
+The run is one new unit, `src/gamez/zVehicle/veh_vehicle.cpp` (the file name invented by the
+coordinator after veh_turret.cpp; no string, not on the user's lists). Classes: `CVehicle` (the
+RTTI string), `CVehicleDef` and `CVehicleDefVector` (invented after `CTurretDef` and
+`CTurretDefVector`). Function and member names are not proposed yet.
+
+```tsv
+0x3e66b0-0x3e8ed0	-	the user's decision 2026-12-18: the CVehicle entity (RTTI "CVehicle"; the tank and the drug plane of ai_vehicles.rdr, level nodes moved by animation), CVehicleDef and CVehicleDefVector are a new unit veh_vehicle.cpp after veh_turret.cpp; its own initialiser 0x54f2d0; no file name in the image	coordinator	2026-12-18	src/gamez/zVehicle/veh_vehicle.cpp	guess
+0x54f2d0-0x54f2d0	-	static initialiser of veh_vehicle.cpp: builds the def vector 0x5df990 and registers its destructor 0x3e8ed0	coordinator	2026-12-18	src/gamez/zVehicle/veh_vehicle.cpp	guess
+```
+
+### Row 18: names, first part (2026-12-18)
+
+The vtable 0x555690 beside `CTurret`'s 0x555620 gives the slots: +0x08 destructor, +0x10
+`UpdatePosW`, +0x14 `PreTick`, +0x18 `Tick`, +0x20 `PostTick`, +0x28 `ComputeNextPosition`; the
+other slots are `CEntity`'s.
+
+**0x3e6710 is `CVehicle::CollideCharacters(float)`** (the user's decision; invented). The user
+first gave `OnCollision` and asked whether it tracks. In SOCOM 1's symbols `On...` is a callback
+for something detected elsewhere (`OnDeath`, `OnNotify`, `OnActionDone`, `OnSeeCorpse`); code
+that detects has a verb (`CZSealBody::CollidePlayers`, `CheckDIShoot`,
+`CZProjectile::HandleIntersections`). This function detects, each tick, and does not use the DI
+system (it tests four stored corner points), so it is named after `CollidePlayers`.
+
+By the bulk rule for names that follow the reference's scheme (twins of `CTurret`,
+`CTurretDef`, `CTurretDefVector`, or the vtable slot): `~CVehicle()` 0x3e66b0, `UpdatePosW()`
+0x3e6f20, `PreTick(float)` 0x3e6fc0, `Tick(float)` 0x3e6f50, `PostTick(float)` 0x3e6f40,
+`ComputeNextPosition(float)` 0x3e6f10, `SampleDynamics(float)` 0x3e6df0,
+`CVehicle(zdb::CNode*, const CVehicleDef&)` 0x3e76d0, `Init(zdb::CNode*, const CVehicleDef&)`
+0x3e7390, static `ScanForVehicleDefinitionHookups(zdb::CNode*, bool)` 0x3e7200, static
+`LoadVehicles()` 0x3e7930, static `Init(const char*, const char*)` 0x3e79d0 (the 24-byte wrapper,
+as 0x3e4790 is for turrets), `CVehicleDef::Parse(const char*, _zrdr*)` 0x3e7c80,
+`CVehicleDefVector::PrefixMatch(const char*)` 0x3e7ba0, `~CVehicleDefVector()` 0x3e8ed0, the
+library's `std::vector<CVehicleDef>` `resize` 0x3e7e70 and `insert` 0x3e85d0. Members by twin:
+`CVehicleDef` `m_name` +0x00, `m_activate` +0x20, `m_team` +0x64; `CVehicle` `m_activate` +0x164,
+`m_root` +0x16c, `m_mtw` +0x170, bit `m_active` (+0x238 bit 0); static `m_vehicle_def` 0x5df990.
+Not read by the coordinator: 0x3e66b0, 0x3e7ba0, 0x3e7e70, 0x3e85d0, 0x3e8ed0 (the checker's rows
+and the twin pattern). The invented names are still open.
+
+### Row 18: names, second part (the user's decisions 2026-12-18)
+
+Accepted as proposed (invented): the file-local `_point_in_quad(const CPnt3D* quad, const
+CPnt3D* pnt, CPnt3D* nearest)` 0x3e6c30, static `CVehicle::ScanForVehicleHookups(const char*
+name, const CVehicleDef&, zdb::CNode*, bool)` 0x3e7060, static `CVehicle::LoadVehicle` 0x3e77b0
+(its argument is a record of a node name +0x00 and a def name +0x20; the type is not known,
+`CMission::LoadVehicles` is not read), `CVehicleDefVector::Load(const char* name, const char*
+path)` 0x3e79f0.
+
+**0x3e7f30, read on the user's request, is `std::vector<CVehicleDef>::erase(first, last)`**, not
+an element copy: (vector, first, last); first == last returns first; else the elements from last
+to the end (data + size * 0x68) are assigned down onto first (operator= inlined: three 32-char
+arrays, the byte +0x60, the word +0x64; unrolled eight at a time, hence 1688 bytes), the size
+drops by the count and first is returned. Its caller 0x3e7e70 is `resize(n)`: growing inserts
+n - size copies of a default `CVehicleDef` at the end (0x3e85d0), shrinking erases from element n
+to the end. The inlined default constructor clears `m_name[0]`, `m_activate[0]`, `m_bbox[0]` and
+`m_team`; it does not set `m_recursive`. The same three (`resize`, `erase`, `insert`) are named by
+symbol in the turret unit.
+
+Members, the user's names and decisions:
+- `CVehicleDef`: `m_bbox` +0x40 (the user's name; the coordinator had `m_collision_bbox`),
+  `m_recursive` +0x60.
+- `CVehicle`: `m_def` +0x160; **`m_node` +0x168** (the user's name; it hides `CEntity::m_node`,
+  which the base constructor sets from the same argument: legal, to be looked at when the class is
+  written); `m_wtm` +0x1b0; `m_radius` +0x1f0; `m_radius_sq` +0x1f4; `m_bbox` +0x1f8; `m_dir_dot`
+  +0x228; `m_move` +0x22c; bits `m_enabled` and `m_has_bbox` (+0x238 bits 1 and 2).
+- Statics `m_num_vehicles` gp-0x5e5c and `m_max_vehicles` gp-0x6f24.
+
+**`m_bbox` +0x1f8 stays `CPnt3D m_bbox[4]`, not `CBBox`** (the user asked to consider `CBBox`
+unless the evidence says otherwise). `CBBox` is two points, 24 bytes; the member is 48 bytes that
+`Init` 0x3e7390 fills with four separate points and `CollideCharacters` treats as an array of
+four: each is widened on its own and both sets go through `CMatrix::Transform(in, out, 4)`, then
+`_point_in_quad` walks them as a quad. The `CBBox` is in `Init`: the six floats copied from the
+collision node's box (`zdb::CNode::GetBBox`, or the node's own at +0x40) are a local `CBBox`,
+its eight corners are built on the stack with `CPnt3D(float, float, float)`, and the four with
+the lowest y (max.x min.y max.z; max.x min.y min.z; min; min.x min.y max.z) are stored.
+
+### Row 18: `LoadVehicle` takes a `CVehicleRdrEntry` (read 2026-12-18 on the user's request)
+
+`CMission::LoadVehicles` 0x22b610 walks the mission's `CVehicleRdr` (+0xc84; elements of 0x160
+bytes) and switches on a new byte of the entry at +0x70, directly after `m_display_name`
+(+0x50, 32 chars): 1 makes a character (0x22b0c0), 2 calls 0x3e77b0 with the entry. So it is
+static `CVehicle::LoadVehicle(const CVehicleRdrEntry*)`: the entry's `m_name` (+0x00) is the node
+name the creator looks for and its `m_character` (+0x20) the name of the `CVehicleDef` (exact
+strcmp over `m_vehicle_def`). The roster of vehicles.rdr can therefore name a vehicle as well as
+a person. The function returns 0 in every path; the caller takes the result as the entity and
+stores the entry's index at +0x0c of it when it is not null, so for a vehicle that store never
+happens. The byte +0x70 is not named. Before the entries, with a flag byte 0x5d8cf1 clear,
+`LoadVehicles` calls `CVehicle::LoadVehicles()` 0x3e7930 (the hookups by def prefix), after
+`CTurret::LoadTurrets`.
