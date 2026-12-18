@@ -1108,3 +1108,42 @@ a word at +4; 0x359a50 zeroes two words; 0x359a70 zeroes one; 0x359a80 sets a sh
 other direction 0x35c090 and 0x35c8e0 are called by 0x359040, which lies before `C2DFont::Load`.
 Not looked into; it does not contradict the row's decision by itself (a font destroyed or built
 inline elsewhere gives the same picture).
+
+### Row 12: names (proposed by the coordinator, accepted by the user 2026-12-18)
+
+Facts: `GetEntry` and the member spellings `m_charlist`, `m_offset`, `m_width`, `m_top`,
+`m_bottom`, `m_baseline`, `m_lKerning`, `m_rKerning` are SOCOM 1's (the same role here); the load
+function names are the font file's tags. Invented: every type name but `C2DFontEntry`, every
+other function and member name. `C2DFontElement` is the user's spelling (the proposal was
+`C2DFontElem`); `LoadElements`, `AddElement` and `m_elements` follow it (the coordinator's choice).
+
+`C2DFont`: `m_charlist` +0x00 (now a map from 16-bit code to `C2DFontEntry`), `m_textures` +0x10
+(vector), `m_korean` +0x38 (`C2DFontKorean*`). `GetEntry(C2DFontEntryPtr&, u16 code)` 0x359bc0,
+`Unload()` 0x359e70, `LoadChar(_zrdr*)` 0x35b770.
+`C2DFontEntryPtr` (two words): `m_entry`, `m_owned`.
+`C2DFontEntry` (0x30 bytes): `m_code` +0x00, `m_elements` +0x04, `m_baseline` +0x12, `m_lKerning`
++0x14, `m_rKerning` +0x16, `m_texture` +0x18, `m_has_color` +0x1a, `m_color` +0x20.
+`GetDisplayWidth()` 0x359fd0, `LoadElements(_zrdr*, s16 texheight)` 0x35b600,
+`AddElement(_zrdr* ul, _zrdr* lr, s16 texheight)` 0x35bb40.
+`C2DFontElement` (20 bytes): `m_offset` +0x00, `m_width` +0x02, `m_top` +0x04, `m_bottom` +0x06,
+`m_disp` +0x08 (`C2DFontDisp`).
+`C2DFontDisp` (12 bytes): `m_x` +0x00, `m_y` +0x02, `m_hor_scale` +0x04, `m_vert_scale` +0x08.
+`Load(_zrdr*)` 0x35a2a0.
+`C2DFontKorean`: `m_jamo[51]` +0x00 (`C2DFontJamo`, 0x20 bytes), `m_char_layouts` +0x660 (vector
+of `C2DFontCharLayout`, 0x48 bytes: three `C2DFontCharPart` of 0x18), `m_vowel_range_layouts`
++0x66c, `m_lead_range_layouts` +0x678, `m_lead_layout_usage[19]` +0x684. `Load(_zrdr*)` 0x35b010,
+`LoadJamo(names, _zrdr*, int index)` 0x35acd0, `LoadCharLayouts` 0x35b250,
+`LoadVowelRangeLayouts` 0x35a390, `LoadLeadRangeLayouts` 0x35a790, `LoadLeadLayoutUsage` 0x35aae0.
+File helpers: `FontBox(s32 box[4], _zrdr* ul, _zrdr* lr)` 0x35a060, `FontIntAt(_zrdr*, u32 index)`
+0x3599a0.
+The other functions of the run (maps, vectors, their stubs, constructors, destructors) have no
+invented names; their rows say what each is.
+
+Not named: the entry's short +0x10 (-1 by the constructor, 8 for the space; its readers are the
+`C2DString` code, not read), the rest of `C2DFont` (+0x1c to +0x54), the four ints at
+`C2DFontKorean` +0x6ac, the members of `C2DFontJamo` and `C2DFontCharPart`; 0x3591f0 (composes a
+syllable) and 0x359040, before `C2DFont::Load`, are not read.
+
+The user's remark on member names, the same day: invented member schemes may vary from class to
+class; the classes mostly follow Hungarian notation, some camel case, some snake case. The members
+above were accepted as written.
