@@ -2296,3 +2296,29 @@ The scan of the three node words agrees: written here and cleared in `Invalidate
 (the counterpart of SOCOM 1's `InvalidateDisplay`), read by `ShowUserStrings`,
 `HideUserStrings`, `SetupUserStrings`, and the MsgPlayer node by `ToggleMsgPlayer` and
 `ToggleAction2`. Not checked: whether `CSoftKeyboard` still has string members of its own.
+
+### `CSoftKeyboard` in SOCOM 2 (read 2026-12-18 on the user's request; no names decided)
+
+Read: `CreateSoftKeyboard` 0x40ff80 and the member constructors 0x4105b0, 0x410370, 0x410440,
+0x410510, 0x410560; the rest from the map's rows. **It has no string members any more.** The
+object is 0x710 bytes (SOCOM 1's release: 2240), allocated and built in `CreateSoftKeyboard`:
+
+| offset | what the constructor builds | reading |
+| --- | --- | --- |
+| +0x000 | 0x158 bytes by 0x4105b0, mostly zeroed words | the properties block |
+| +0x024 | four 12-byte elements, constructor `__vector_deleter<vector<CSkbKey>>` | four key grids |
+| +0x0c0 to +0x0cc | words this row's unit reads | text width, line height, the two cursor heights (the data's `UserStringLineHeight`, `CursorY2nd`) |
+| +0x0e0 | three 0x24-byte elements (a string, floats 1.0, a count 128) | the string properties: 0 the user string, 2 the MsgPlayer string (this row's unit indexes them so), 1 by elimination the purpose string |
+| +0x158 | a vector (0x410590), grown per key row by the reader loop | the grid being read |
+| +0x164 | a tree (0x4108c0) | the key properties map |
+| +0x174, +0x175 | two bytes (0x410550) | +0x174 the Korean byte the USB handler passes to `KeyLetter`; +0x175 set from a reader tag |
+| +0x184 | four 12-byte pointer vectors | not read |
+| +0x1c0 to +0x5df | six objects of 0xb0 bytes (0x410440: `C2DBitmap` constructor, then the vtables up to 0x556800) | six `CBmpWithNode` (SOCOM 1 had nine) |
+| +0x5e0 to +0x70b | three 100-byte elements (0x4103b0: the font-map constructor 0x35c630; destructor 0x3ed300 with `C2DFont`'s 0x359e70) | three `C2DFont`, one per string kind (the font grew from 48 bytes with row 12's glyph code) |
+
+SOCOM 1's `m_userStr` and `m_purposeStr` (`CRenderableString`) are gone from the object: a
+`CRenderableString` is 0xc0 bytes here and nothing of that size or with its constructor 0x3fd1f0
+is built in it. The strings are statics: the two user lines and the MsgPlayer string in
+zui_skb_edit.cpp, the purpose label 0x5e1ed0 in zui_skb_srv.cpp. `CreateSoftKeyboard` ends with
+`InvalidateDisplay` 0x40ea00 as in SOCOM 1. The member names of this class are zui_skb.cpp's
+business and are not proposed here.
