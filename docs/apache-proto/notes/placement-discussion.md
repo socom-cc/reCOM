@@ -805,3 +805,37 @@ from rt_audio; no string, twins undecidable).
 0x452768-0x453650	-	libdbc (strings sceDbc...: rpc error)	coordinator	2026-12-17	provider:SCE libdbc	
 0x453678-0x454068	-	libpad2 (string libpad2: buffer addr is not 64 byte align)	coordinator	2026-12-17	provider:SCE libpad2	
 ```
+
+### seal_aigroup.cpp, piece 2: the group (accepted by the user 2026-12-17)
+
+`CAiGroup` (about 92 bytes; all member names invented): `m_flags` +0x00 (1 has a camera action,
+2 has a group sound, 4 changes how members walk in), `m_id` +0x04 (from the static counter
+gp-0x7080), `m_loc` +0x08 (centre cell), `m_pos` +0x0c (centre position), `m_radius` +0x18
+(default 10.0), `m_members` +0x1c (vector of `CSealCtrlAi*`: count +0x20, data +0x24),
+`m_entries` +0x28 (list; front node +0x30), `m_state` +0x34, `m_time` +0x38 (the entry's clock),
+`m_pause` +0x3c, `m_cur_entry` +0x40 (the entry the script fills; replaces piece 1's `m_actions`),
+`m_member_locs` +0x44 (vector of `CAiMapLoc`), `m_release_anim` +0x54. +0x50 and +0x58 are zeroed
+by the constructor and not read by anything examined.
+`CAiGroup::entry` (invented type name): `m_actions` (list of `action*`), `m_state` +0x0c with
+`ENTRY_START` 1, `ENTRY_RUN` 2, `ENTRY_DONE` 3.
+`GROUP_STATE`: `GROUP_IDLE` 0, `GROUP_GATHER` 1 (each member gets AI state 8 with its place: its
+`m_member_locs` entry, else the cell at centre + radius on a circle), `GROUP_MOVING` 2 (until no
+member's top state is 8), `GROUP_RUN` 3 (`TickEntry`; an entry done: erased, `m_pause` 0.5,
+`GROUP_PAUSE` 4; no entries: `GROUP_DONE` 5).
+`TickEntry` 0x33dd20: `ENTRY_START`: clock 0, every action ticked with its member
+(`m_member_idx` into `m_members`), the first member whose action runs is looked at by the others
+(the centre when none), then `ENTRY_RUN`: clock += dt (gp-0x61d8), all ticked, `ENTRY_DONE` when
+all are done.
+Functions: `CAiGroup()` 0x33ea00, `~CAiGroup()` 0x33e910, `Start()` 0x33e3d0, `Tick()` 0x33dfa0,
+`TickEntry()` 0x33dd20, `AddMember(CSealCtrlAi*)` 0x33e6f0 (wakes the seal, pushes state 2, stores
+`m_id` in the seal), `RemoveMember(CSealCtrlAi*)` 0x33e580, `SetMemberLoc(u32, const CAiMapLoc&)`
+0x33e480, `BeginEntry()` 0x33e510, `EndEntry()` 0x33e500, `Release()` 0x33e880 (stops every
+action, erases the entries, activates `m_release_anim`, removes every member; callers
+`CSealCtrlAi::OnWeaponHit`, `OnWeaponEvent`), `entry::Stop()` 0x33eb80,
+`CSealCtrlAi::SetGroup(CAiGroup*)` 0x33faf0; `SEAL_AI_PARAMS` +0x1dc `m_group_id` (`CSealCtrlAi`
++0x42c). Library: 0x33eaa0 (for_each), 0x33fca0 (remove_copy).
+Weak: the AI state numbers 2, 8 and 18 are named only by use (SOCOM 2 renumbered `AI_STATE`).
+
+Remaining in the file (piece 3, 21 functions): the static list of groups (0x33f830-0x33fb10
+without 0x33faf0, 0x340170), the list code (0x33f040, 0x33fd10-0x3400b0, 0x340090) and the
+iterator helpers 0x33eb30-0x33ebe0.
