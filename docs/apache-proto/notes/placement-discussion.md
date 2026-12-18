@@ -2220,3 +2220,17 @@ value is read from the order of the strings.
 Still as noted: `FlushRomaji`, `ResetKanaMode`, `s_pending` and `s_kana_mode` keep their names
 though the romaji step cannot run in this build; the jamo codes are not checked against the
 Korean unit's table.
+
+### Row 20: the jamo codes checked (2026-12-18)
+
+The Korean unit's 33 jamo names stand in the image in alphabetical order before
+"KoreanInputRules" (A_Hang, Ae, Chieuch, Cieuc, E_Hang, Eo, Eu, Hieuh, I_Hang, Ieung, Khieukh,
+Kiyeok, Mieum, Nieun, O_Hang, Phieuph, Pieup, Rieul, Sios, SsangCieuc, SsangKiyeok, SsangPieup,
+SsangSios, SsangTikeut, Thieuth, Tikeut, U_Hang, Ya, Yae, Ye, Yeo, Yo, Yu). Numbered from 0, all
+seven pairs of 0x530420 are a jamo and its shifted form: 0x19 Tikeut to 0x17 SsangTikeut, 0x01 Ae
+to 0x1c Yae, 0x04 E_Hang to 0x1d Ye, 0x10 Pieup to 0x15 SsangPieup, 0x0b Kiyeok to 0x14
+SsangKiyeok, 0x12 Sios to 0x16 SsangSios, 0x03 Cieuc to 0x13 SsangCieuc. `AddJamo`'s reading is
+no longer an inference (that the codes number the names in this order is shown by the seven
+fits, not by reading the unit's table). Strings seen beside them, for zui_skb_srv.cpp's names
+later: "IgnoreUnchangedString" (the byte gp-0x5ddc that gates `IsTextUnchanged`, by the role),
+"SkbRecipState0.tif" and "SkbRecipState1.tif", "skb_done", "Switch".
