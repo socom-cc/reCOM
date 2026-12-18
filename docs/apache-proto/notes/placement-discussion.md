@@ -1580,3 +1580,52 @@ client +0x10a4 (24); the audio formats +0x10bc (1 and 2 channels, 16 bits, 8000 
   six words of codec settings and applies them (caller `UIChangeCharacterType`); 0x3934c0 sets
   the valve to "state byte is 3"; 0x393540: the current channel's slot holds a client other
   than this one.
+
+### Row 17: decided, zNetVoice.cpp; second reading (2026-12-18)
+
+The user's decisions: all 40 are `src/gamez/zNetwork/zNetVoice.cpp`; the class is `CZNetVoice`;
+the pointer gp-0x5eec is `theVoice` (SOCOM 1's names, proposed by the coordinator). The user
+asked where the codec functions sit in the file, and for the other 19 bodies to be read before
+names; all 40 are read now (0x393900, 0x395660 and 0x395670 from listings: no function in Ghidra).
+
+```tsv
+0x3932f0-0x395670	-	the user's decision 2026-12-18: the voice code is zNetVoice.cpp, SOCOM 1's file at the same place; class CZNetVoice, pointer theVoice	coordinator	2026-12-18	src/gamez/zNetwork/zNetVoice.cpp	
+```
+
+**Where the sixteen codec functions sit.** They are the file's last functions, after the
+constructor 0x394ff0, in address order: 0x3950e0, the two set-ups 0x395120 and 0x395190, six
+switches 0x395200 to 0x395300, the settings 0x395330, decode 0x3953a0, encode 0x395450, destroy
+0x3954d0, create 0x395530, and the two callbacks 0x395660 (j free) and 0x395670 (j calloc) that
+create hands to the library. They are written like C: a 0x38-byte record from `malloc`, null
+checks on the record and its handle, `memcpy`, `free`; none takes the voice object. Earlier
+functions of the file call them, so they are declared before use and defined at the end. The
+constructor is called from zNetDme.cpp (0x393170), so it is this file's own function and not a
+header copy: the file's order is methods, constructor, codec functions. Nothing shows a file
+boundary before them; a C file of their own cannot be excluded by the image (no string).
+The codec record: encoder +0x00, decoder +0x04, input samples +0x08 (count +0x0c), encoded
+output +0x10 (size +0x14, used +0x1a, a carry byte +0x1c), decoded samples +0x20 (count +0x24),
+decoder input +0x28 (size +0x2c).
+
+**The radio protocol.** `m_state` (+0x00): 1 idle, 2 asking, 3 talking, 4 waiting after a
+release. The "Radio" message is three bytes (client, channel, kind): 1 ask, 2 release, 3
+granted, 4 cleared. A channel slot is the talking client (0x100 nobody) and an expiry time.
+- 0x393690, the "Radio" handler: kind 1 on the session master with a free slot gives it to the
+  sender (expiry now + +0x34) and sends the slots; kind 2 on the master frees the sender's slot
+  and sends the slots; kind 3 stores talker and expiry; kind 4 frees the slot. Returns 3.
+- 0x393900, the "Channel Status" handler: copies twelve 16-bit talkers into the slots, returns 24.
+- 0x393990, the tick (from the record loop): nothing before the start byte +0x4c. Polls the
+  headset (re-opens it on a change). With the talk byte +0x4a clear: releases a slot it holds
+  (kind 2, to itself when master, else to the master); in state 3 stops recording and plays
+  the end tone (the 2000-byte table 0x50c140 backwards), state 1. With it set: state 1 -> 2 and
+  kind 1 sent, again every 1000 ms; state 2 with the slot granted: the tone forwards, recording
+  started, state 3 with the limit now + +0x30; state 3 past the limit or without the slot: stop,
+  tone, kind 2, state 4; state 4 past the time: state 1. Last, on the master, expired slots are
+  freed and the slots sent.
+- 0x3946f0, the record loop (given to the network layer by 0x394990): the tick; in state 3
+  reads the headset (lgAudRead) into a 0x500-byte buffer, encodes four frames of 0x140 bytes
+  (0x395450) and every fifth time moves the recording volume by 5 between 20 and 100 on the
+  codec's hint (0x3950e0); without the codec passes the samples through.
+- 0x394560, the receive loop: a packet of the current channel from a client whose byte +0x10a4
+  is clear is decoded 8 bytes at a time (0x3953a0) and played (0x394370); sets the receiving
+  byte +0x01 and the talker +0x08. So the per-client byte mutes that client.
+- 0x394370: doubles each 16-bit sample (mono to both sides), 256 at a time, into 0x394460.

@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2563 | 1211 | 23332 | 1972824 | 0 | 542128 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2603 | 1211 | 23332 | 1972824 | 0 | 551004 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -121,9 +121,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
-| gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
+| gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 483 | 0 | 0 | 0 | 0 | 127204 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 443 | 0 | 0 | 0 | 0 | 118328 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10918 rows.
+deviating). 10919 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -5766,6 +5766,7 @@ deviating). 10918 rows.
 | 0x393220 | 0x33d150 | CZBroadcastSchedule::CZBroadcastSchedule: missed pair; only caller __sinit_fts_remote.cpp at SOCOM 1's place; stores a1, a2, the double argument (now float via dptofp) and a byte; the tool's pair with ~vector<ClanMemberItem*> is wrong | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x393270 | 0x33d170 | CZNetwork::~CZNetwork: missed pair; the destructor __sinit_zNetDme.cpp registers on both sides; the tool's pair with ~vector<ClanInvitationItem*> is wrong | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x3932f0 | new | returns field +0x24 != 11; callers 0x4ee120, 0x4f7060 (HUD) | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x3932f0-0x395670 | (owner only) | the user's decision 2026-12-18: the voice code is zNetVoice.cpp, SOCOM 1's file at the same place (after CZNetwork::~CZNetwork, before CMPEG; SOCOM 1's sixteen functions of the file are all removed rows); the class is CZNetVoice with a new layout and the pointer gp-0x5eec is theVoice (SOCOM 1's names, accepted by the user); the sixteen C-style codec functions 0x3950e0-0x395670 are the file's last, after the constructor 0x394ff0 | coordinator | 2026-12-18 | src/gamez/zNetwork/zNetVoice.cpp |
 | 0x393300 | new | returns the per-client byte +0x10a4[i] for i in 0..23, else 1; callers 0x4edd60, 0x4eddc0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x393330 | new | stores the per-client byte +0x10a4[i] for i in 0..23; callers zRemoteClientConnectsCallback (where SOCOM 1 called zNetGetClient) and 0x4edd60 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x393350 | new | voice codec control through the wrappers 0x3952d0, 0x395300, 0x395330, 0x395200, 0x395230, 0x395260, 0x395290; callers UISetMenuState, CLoadState::Init, CZPauseTest::HandleSelectionInput | apache-proto-check-g10 | 2026-12-14 | - |
@@ -11360,7 +11361,7 @@ deviating). 10918 rows.
 | 0x468d58 | 2684 | - | provider:Medius |
 | 0x4f29a0 | 2644 | - | - |
 | 0x332aa0 | 2600 | - | - |
-| 0x393990 | 2520 | - | - |
+| 0x393990 | 2520 | src/gamez/zNetwork/zNetVoice.cpp | - |
 | 0x2c4e40 | 2448 | src/gamez/zSeal/seal_body.cpp | gamez/zSeal |
 | 0x2eaa70 | 2404 | src/gamez/zSeal/seal_env.cpp | gamez/zSeal |
 | 0x54f590 | 2316 | src/gamez/zUI/zui_skb_srv.cpp | - |
