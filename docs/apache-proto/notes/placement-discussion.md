@@ -1500,3 +1500,11 @@ member-function pointer, 12 bytes); the queue of next states +0x14 (0x18 bytes);
   (0x36c8d0 sets the done byte in a three-way switch, 0x36c910 is empty); no function in Ghidra.
 - 0x36c920: the destructor: with a live thread pushes a state (unless done) and yields until the
   thread has gone; frees the stack (line 0x25) and the queue.
+
+Aside for a later row (the user's remark 2026-12-18: zvid_capture.cpp may be for capturing the
+frame buffer's contents and changing them, not screenshots or recordings): the one function
+that cites "zvid_capture.cpp" is `CVideo::RestoreImage` 0x36fb40, which SOCOM 1 has in
+zvid_draw.cpp, directly after `CVideo::WriteGsMemory` 0x36f9b0 and `ReadGsMemory` 0x36fa70 and
+before the two unowned new functions 0x36fcd0 and 0x36feb0. Reading and writing GS memory
+agrees with the user's remark; where zvid_draw.cpp ends and zvid_capture.cpp begins is not
+looked at yet.
