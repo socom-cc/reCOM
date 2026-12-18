@@ -1372,3 +1372,6 @@ makes `theOptions` (16 bytes, 0x369510), registers the one option "menu_state" (
 `CIOPManager::RebootIOP`; the unknown-argument word that walks the map is "help".
 
 Open: the owners of row 14's three groups and the method names of `COptions` and `CLocale`.
+
+5. (the same day) 0x361ec0 is `C2DString::GetLocale()` (was `GetLocTable()`; the coordinator's
+   suggestion once the class was `CLocale`, accepted by the user). `m_loc_table` keeps its name.
