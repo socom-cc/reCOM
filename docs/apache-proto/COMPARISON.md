@@ -9594,7 +9594,7 @@ deviating). 10943 rows.
 | 0x4ed5d0 | 0x43d480 | CRebootState::Init: slot +0x10 of the CRebootState vtable (0x5574d0, SOCOM 1 0x48c600); LoadExecPS2 of "cdrom0:\SCUS_973.68;1" where SOCOM 1 loads "cdrom0:\SCUS_971.34;1"; the tool had it as CShutdownState::Init | apache-proto-check-g19 | 2026-12-14 | src/Apps/FTS/state/st_reboot.cpp |
 | 0x4ed6e0 | 0x1416d0 | Reboot: 2 of 2 SOCOM 1 call places agree (zVid_Assert, CGameMenu::SwitchMenu); owner st_reboot.cpp by the user's decision 2026-12-18 (SOCOM 1 has it in main.cpp): it follows CRebootState's functions, is the same code as CRebootState::Init 0x4ed5d0 but for the argument array and the return, and shares that function's strings | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/state/st_reboot.cpp |
 | 0x4ed770 | new | command callback (only user: the table builder 0x4f29a0): plays the music mood "MUS_ALG_MOOD_6" (CSnd::GetSoundByName, CSndJukebox::Play) | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4ed770-0x4eec30 | (owner only) | the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are tcm_actions.cpp; boundary to the cache by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_actions.cpp, guess |
+| 0x4ed770-0x4eec30 | (owner only) | the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are ordersmenu_actions.cpp; boundary to the cache by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_actions.cpp, guess |
 | 0x4ed7b0 | new | command callback (only user: the table builder 0x4f29a0): a unit response through 0x31fc20 for the player's unit (GetUnitByTeam) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4ed7e0 | new | command callback (only user: the table builder 0x4f29a0): CSealUnit::PlayUnitResponse for the player's unit | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4ed820 | new | command callback (only user: the table builder 0x4f29a0): calls virtual +0xc of the object 0x34b3f0 returns | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9629,11 +9629,11 @@ deviating). 10943 rows.
 | 0x4eec20 | new | command menu: clears the current-item word 0x559fd8 that the callbacks read; callers 0x4effc0, 0x4f3400, 0x4f4100 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4eec30 | new | command menu: sets the current-item word 0x559fd8; callers 0x4effc0, 0x4f3400, 0x4f4100 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4eec40 | new | CommandCache::Find(const char* name) returning CommandRecord* (name by the coordinator; a member by the user's decision 2026-12-18; invented, member not provable): command cache: finds a command record by name (strcasecmp); caller 0x4f4ff0 | apache-proto-check-g35 | 2026-12-17 | guess |
-| 0x4eec40-0x4eedc0 | (owner only) | the user's decision 2026-12-18: CommandCache (Find, destructor, Add) is tcm_cache.cpp; an own unit by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_cache.cpp, guess |
+| 0x4eec40-0x4eedc0 | (owner only) | the user's decision 2026-12-18: CommandCache (Find, destructor, Add) is ordersmenu_cache.cpp; an own unit by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_cache.cpp, guess |
 | 0x4eed00 | new | CommandCache::~CommandCache() (name by the coordinator, accepted by the user 2026-12-18; invented): deletes the records from the back of the vector, frees the vector's storage, deletes the object when the flag is positive: command cache destructor (deletes the records and the vector); registered for the caches 0x608050 "mpCache" and 0x6080b0 "spCache" by 0x552ad0 | apache-proto-check-g35 | 2026-12-17 | guess |
 | 0x4eedc0 | new | CommandCache::Add(const char* name, execute, int executeArg, test, int testArg) returning CommandRecord* (reading and names by the coordinator, accepted by the user 2026-12-18; invented; a member by the user's decision, not provable): refuses a name of 0x60 characters or more and a name already present (returns NULL), else news a 0x70-byte CommandRecord {m_name[0x60] +0, m_execute +0x60, m_test +0x64, m_execute_arg +0x68, m_test_arg +0x6c}, default name "No Cache Name", and appends it: command cache: adds a 0x70-byte command record (name, callbacks, argument; "No Cache Name"); caller 0x4f29a0 | apache-proto-check-g35 | 2026-12-17 | guess |
 | 0x4eef50 | new | command menu drawing: lays out one column of items (SetPos, SetColor, SetFont; slots 0x606b50, words 0x606b90-0x606b98); callers 0x4ef6f0, 0x4ef7d0, 0x4efcb0 | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4eef50-0x4effa0 | (owner only) | the user's decision 2026-12-18: the menu drawing and the slot element constructor are tcm_draw.cpp, the unit of the initialiser 0x5528e0 (its floats, slots and scales) | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_draw.cpp, guess |
+| 0x4eef50-0x4effa0 | (owner only) | the user's decision 2026-12-18: the menu drawing and the slot element constructor are ordersmenu_draw.cpp, the unit of the initialiser 0x5528e0 (its floats, slots and scales) | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_draw.cpp, guess |
 | 0x4ef6f0 | new | command menu drawing: a column through 0x4eef50 (0x4f4a90 for the item at a depth); caller 0x4efcb0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4ef7d0 | new | command menu drawing: a column with the scales 0x559fec / 0x559ff0 that 0x5528e0 computes; caller 0x4efcb0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4ef970 | new | command menu drawing: the explanation box from the floats 0x606b40-0x606b4c (160, 250, 250, 100); callers 0x4efb60, 0x4efcb0 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9667,16 +9667,16 @@ deviating). 10943 rows.
 | 0x4f0c00 | new | menu item constructor (0x740 bytes: C2D group, three C2DBitmapPoly, two C2DString); callers 0x4f4d10, 0x4f5380 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f0c00 | (owner only) | the user's decision 2026-12-18: the item constructor ends ordersmenu_item.cpp (it follows the item destructor; this code writes constructors last: sound set, menu, cache) | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_item.cpp, guess |
 | 0x4f0e30 | new | menu sound set: plays the slide (0) or select (1, 2) sound; callers 0x4eeac0, 0x4f3400, 0x4f3950, 0x4f3ac0, 0x4f4100 | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f0e30-0x4f0f70 | (owner only) | the user's decision 2026-12-18: the menu sound set (".TCM_SLIDE", ".TCM_SELECT") is tcm_sound.cpp; an own unit by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_sound.cpp, guess |
+| 0x4f0e30-0x4f0f70 | (owner only) | the user's decision 2026-12-18: the menu sound set (".TCM_SLIDE", ".TCM_SELECT") is ordersmenu_sound.cpp; an own unit by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_sound.cpp, guess |
 | 0x4f0ef0 | new | menu sound set: reset; caller 0x4f50c0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f0f10 | new | menu sound set: loads ".TCM_SLIDE" and ".TCM_SELECT" (CSnd::GetSoundByName); caller 0x4f1160 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f0f70 | new | menu sound set constructor (16 bytes at menu +0xda8); caller 0x4f5380 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f0f90 | new | command menu set-up: adds the unit-command items (GetCommandName, 0x2c9940, 0x2ca2b0-0x2ca4a0, 0x4f4ff0); caller 0x4f1160 | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f0f90-0x4f29a0 | (owner only) | the user's decision 2026-12-18: the menu set-up and the command table builder (one string pool, 0x548658-0x548e80) are tcm_setup.cpp; a different unit from the menu by the duplicated strings "NODEACTION ROOT" and "TCM.tif" | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_setup.cpp, guess |
+| 0x4f0f90-0x4f29a0 | (owner only) | the user's decision 2026-12-18: the menu set-up and the command table builder (one string pool, 0x548658-0x548e80) are ordersmenu_setup.cpp; a different unit from the menu by the duplicated strings "NODEACTION ROOT" and "TCM.tif" | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_setup.cpp, guess |
 | 0x4f1160 | new | command menu set-up (caller CHUD::Init): builds the item tree from the command names ("NODEACTION ROOT", mission.rdr 'tcm::nodeaction_root', "TCM.tif", "action_talk.tif"), sounds 0x4f0f10 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f29a0 | new | builds the command tables in the caches 0x608050 / 0x6080b0 (0x4eedc0 with the callbacks 0x4ed770-0x4ee930); caller 0x4f5340 from CMission::Init; shares its string pool with 0x4f1160 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f3400 | new | command menu: acts on a recognised voice command (finds the item by name, steps in, sound); caller cbrecoResult, at the call place of SOCOM 1's removed OrdersMenu::OnRecoCmd | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f3400-0x4f4520 | (owner only) | the user's decision 2026-12-18: the menu's input half (voice command, pad shortcuts, open, close, highlight, per-frame input; small data 0x559ffc-0x55a008) is tcm_input.cpp; an own unit by the initialiser count and the small-data groups; the setter 0x4f4520 on the cut is put here | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_input.cpp, guess |
+| 0x4f3400-0x4f4520 | (owner only) | the user's decision 2026-12-18: the menu's input half (voice command, pad shortcuts, open, close, highlight, per-frame input; small data 0x559ffc-0x55a008) is ordersmenu_input.cpp; an own unit by the initialiser count and the small-data groups; the setter 0x4f4520 on the cut is put here | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_input.cpp, guess |
 | 0x4f3600 | new | command menu: pad shortcuts (GetButtonState, 0x393490); caller 0x4f4700 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f3730 | new | command menu: closes (SetMenuState, CacheReticuleSeal, state through 0x4f4520); callers CHUD::ReInit_Uninit, CZPauseTest::OpenPauseMenu and the menu code | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f3840 | new | command menu: opens (CacheReticuleSeal, SetMenuState, StopRumbler, availability 0x4effc0, 0x4f3950); caller 0x4f3d70 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9689,7 +9689,7 @@ deviating). 10943 rows.
 | 0x4f43e0 | new | command menu: per-frame input by state (jump table 0x548e90); caller CHUD::Tick | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f4520 | new | command menu: sets the state byte at menu +0x740; callers 0x4efcb0, 0x4f3730, 0x4f3840, 0x4f3d70, 0x4f43e0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f4530 | new | command menu: builds the node-action items under "NODEACTION ROOT" (0x22d2a0, 0x4f03d0); caller 0x4f1160 | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f4530-0x4f5560 | (owner only) | the user's decision 2026-12-18: the menu (node-action items, update and draw, path, cache choice, item building, constructor and destructor of the global 0x606ca0) is tcm_menu.cpp; shares its strings with the initialiser 0x552ad0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_menu.cpp, guess |
+| 0x4f4530-0x4f5560 | (owner only) | the user's decision 2026-12-18: the menu (node-action items, update and draw, path, cache choice, item building, constructor and destructor of the global 0x606ca0) is ordersmenu.cpp; shares its strings with the initialiser 0x552ad0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu.cpp, guess |
 | 0x4f4700 | new | command menu: per-frame update and draw (timers 0x4f0800, positions, the reco value 0x4f7ec0); caller CHUD::Tick | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f4a40 | new | command menu: clamps the float at +0xda4; six menu callers | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f4a90 | new | command menu: the item at a depth of the path (+0x748 count, +0x74c data); six menu callers | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9976,21 +9976,21 @@ deviating). 10943 rows.
 | 0x552780 | new | static initialiser (iostream init objects) of the file whose code starts at 0x4ed480 (uses its data 0x606990), after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x5527e0 | new | static initialiser (iostream init objects only) of a file after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x552840 | new | not __sinit_hud_fader.cpp: its data block (0x606ab0) lies among those of files whose code starts at 0x4ed480, after hud_scorepopup; hud_fader has no block between ingame_weaponsel's and scorepopup's | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x552840 | (owner only) | CSTable-only initialiser given to tcm_actions.cpp by order (first after st_reboot's 0x5527e0) | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_actions.cpp, guess |
+| 0x552840 | (owner only) | CSTable-only initialiser given to ordersmenu_actions.cpp by order (first after st_reboot's 0x5527e0) | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_actions.cpp, guess |
 | 0x552890 | new | static initialiser (CSTable only) of a file after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x552890 | (owner only) | CSTable-only initialiser given to tcm_cache.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_cache.cpp, guess |
+| 0x552890 | (owner only) | CSTable-only initialiser given to ordersmenu_cache.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_cache.cpp, guess |
 | 0x5528e0 | new | static initialiser of the file whose code is 0x4ee9b0-0x4f4700 (uses its data 0x606b10-0x606b50) | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x5528e0 | (owner only) | static initialiser of tcm_draw.cpp: CSTable 0x606b10, the box floats 0x606b40-0x606b4c, the eight slots 0x606b50 (element constructor 0x4effa0), the scales 0x559fec / 0x559ff0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_draw.cpp, guess |
+| 0x5528e0 | (owner only) | static initialiser of ordersmenu_draw.cpp: CSTable 0x606b10, the box floats 0x606b40-0x606b4c, the eight slots 0x606b50 (element constructor 0x4effa0), the scales 0x559fec / 0x559ff0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_draw.cpp, guess |
 | 0x552990 | new | CSTable-only initialiser of a file after the score popup (whose initialiser is 0x551dd0); hud_missioncams.cpp's is 0x551d80 by code order; the tool's unsure pair is wrong | apache-proto-check-g18 | 2026-12-14 | - |
-| 0x552990 | (owner only) | CSTable-only initialiser given to ordersmenu_item.cpp by order (first after tcm_draw.cpp's) | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_item.cpp, guess |
+| 0x552990 | (owner only) | CSTable-only initialiser given to ordersmenu_item.cpp by order (first after ordersmenu_draw.cpp's) | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_item.cpp, guess |
 | 0x5529e0 | new | builds a CSTable (0x606be0) only; no code reads its block; one of the table-only initialisers after ordersmenu_item's (placement B4) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x5529e0 | (owner only) | CSTable-only initialiser given to tcm_sound.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_sound.cpp, guess |
+| 0x5529e0 | (owner only) | CSTable-only initialiser given to ordersmenu_sound.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_sound.cpp, guess |
 | 0x552a30 | new | builds a CSTable (0x606c10) only; no code reads its block (placement B4) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x552a30 | (owner only) | CSTable-only initialiser given to tcm_setup.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_setup.cpp, guess |
+| 0x552a30 | (owner only) | CSTable-only initialiser given to ordersmenu_setup.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_setup.cpp, guess |
 | 0x552a80 | new | builds a CSTable (0x606c40) only; no code reads its block (placement B4) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x552a80 | (owner only) | CSTable-only initialiser given to tcm_input.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_input.cpp, guess |
+| 0x552a80 | (owner only) | CSTable-only initialiser given to ordersmenu_input.cpp by order | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_input.cpp, guess |
 | 0x552ad0 | new | builds a CSTable (0x606c70), the command-menu global 0x606ca0 (constructor 0x4f5380, destructor 0x4f5560) and the caches "mpCache" 0x608050 and "spCache" 0x6080b0 (destructor 0x4eed00) (placement A11) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x552ad0 | (owner only) | static initialiser of tcm_menu.cpp: CSTable 0x606c70, the menu global 0x606ca0 and the caches "mpCache" 0x608050 and "spCache" 0x6080b0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_menu.cpp, guess |
+| 0x552ad0 | (owner only) | static initialiser of ordersmenu.cpp: CSTable 0x606c70, the menu global 0x606ca0 and the caches "mpCache" 0x608050 and "spCache" 0x6080b0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu.cpp, guess |
 | 0x552be0 | new | builds a CSTable (0x608110) and layout floats in gp 0x55a01c..0x55a028: the ammo-display unit (placement B2, first unit) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x552c70 | new | builds a CSTable (0x608140) and layout floats in gp 0x55a038..0x55a068: the multiplayer info-box unit (placement B2, second unit) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x552d60 | 0x4863b0 | __sinit_reco.cpp (now reco_ver2.cpp): missed pair; the same CSTable(0, 1024) construction and registration, then the new reco object 0x6081a0 (constructor 0x4f8cb0, destructor 0x4f8c60) used by the reco_ver2 code; the tool's partner __sinit_vparms.cpp 0x488b40 builds the iostream nInit/wInit objects; the file was renamed, so the pair is by role | apache-proto-check-g20 | 2026-12-14 | guess |
@@ -11374,7 +11374,7 @@ deviating). 10943 rows.
 
 | release | size | probable owner | between functions of |
 |---|---|---|---|
-| 0x4f1160 | 6196 | src/Apps/FTS/hud/tcm_setup.cpp | - |
+| 0x4f1160 | 6196 | src/Apps/FTS/hud/ordersmenu_setup.cpp | - |
 | 0x274ce0 | 5552 | src/gamez/zReader/zrdr_parse.cpp | gamez/zReader |
 | 0x38a730 | 4416 | src/gamez/zWeapon/zwep_projectilelist.cpp | gamez/zWeapon |
 | 0x30f620 | 4244 | src/gamez/zSeal/seal_tasks.cpp | gamez/zSeal |
@@ -11383,7 +11383,7 @@ deviating). 10943 rows.
 | 0x43f7c0 | 3408 | src/gamez/zNetwork/zNetMedius.cpp | gamez/zNetwork |
 | 0x44cc50 | 3080 | src/gamez/zNetwork/zNetMedius.cpp || | gamez/zNetwork |
 | 0x468d58 | 2684 | - | provider:Medius |
-| 0x4f29a0 | 2644 | src/Apps/FTS/hud/tcm_setup.cpp | - |
+| 0x4f29a0 | 2644 | src/Apps/FTS/hud/ordersmenu_setup.cpp | - |
 | 0x332aa0 | 2600 | - | - |
 | 0x393990 | 2520 | src/gamez/zNetwork/zNetVoice.cpp | - |
 | 0x2c4e40 | 2448 | src/gamez/zSeal/seal_body.cpp | gamez/zSeal |

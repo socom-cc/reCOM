@@ -2836,3 +2836,14 @@ Only the 30 callbacks are read; every other name is formed from the checker's ro
 | 90 | 0x4f5340 | builds the command tables, reserves the path (caller CMission::Init) | `Init` |
 | 91 | 0x4f5380 | constructor of the global 0x606ca0 | `OrdersMenu` |
 | 92 | 0x4f5560 | destructor | `~OrdersMenu` |
+
+### The command menu's files renamed to ordersmenu_* (the user's decision 2026-12-18)
+
+After the check above the user decided: the seven invented files take the build's own stem,
+and all eight stay under `src/Apps/FTS/hud/`. `tcm_actions.cpp` is `ordersmenu_actions.cpp`,
+`tcm_cache.cpp` `ordersmenu_cache.cpp`, `tcm_draw.cpp` `ordersmenu_draw.cpp`, `tcm_sound.cpp`
+`ordersmenu_sound.cpp`, `tcm_setup.cpp` `ordersmenu_setup.cpp`, `tcm_input.cpp`
+`ordersmenu_input.cpp`, `tcm_menu.cpp` `ordersmenu.cpp`. The settled rows are changed (owner
+cells and the file names in their basis texts); the tsv block and the name table above keep the
+old names as written. The `tcm` prefix of the free functions proposed in the table has lost its
+basis and is to be proposed anew.
