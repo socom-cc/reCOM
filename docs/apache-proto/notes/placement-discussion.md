@@ -1300,3 +1300,54 @@ the five text functions is a guess, they could be free functions):
 `C2DStringPacket` (the writer; members not named): `AddSprite(C2DStringView&)` 0x361ed0.
 Not named: the writer's members, 0x363d20 (a character's scaled width), 0x363580 and 0x364070
 (text-table users inside the unit), the table's class and its destructor.
+
+## Row 14: 0x368ca0-0x36a830, between util_memcard.cpp and util_localization.cpp (read 2026-12-18; nothing decided)
+
+28 new functions, 6892 bytes, in three groups. Read by the coordinator: 0x368ca0, 0x368d40,
+0x368e40, 0x3691f0, 0x369430, 0x369510, 0x369540, 0x369630, 0x369d80, 0x369f70, 0x36a110,
+0x36a340, 0x36a380, 0x36a3c0, 0x36a500, 0x36a570; the map and tree code (0x3694b0, 0x369650 to
+0x369be0) and 0x36a830 stand on the checker's rows.
+
+**CRC-32, 0x368ca0 and 0x368d40.** 0x368ca0 (string): 0 for null; else strlen, the table built
+once by 0x368d40 (0x5c7990, polynomial 0x04c11db7 reflected, flag gp-0x6040), the usual update,
+complement. Its only user is the jump 0x36c600, called by `CSnd::LoadCSnd`,
+`CSnd::GetSoundByName`, `CSndGroup::LoadCSndGroup`, zNetDme 0x391eb0, `CZNetwork::zNetConnect`.
+
+**Command-line options, 0x368e40-0x369be0 (17).** A map from option name to a handler and
+flags (node: name +0x0c, handler +0x18, flags +0x1c; the low byte is the value type: 0 none,
+1 int, 2 float, 3 string, 4 reader node).
+- 0x369430 (map, name, handler, flags): registers; flag 0x200 is added unless 0x100 is given.
+  0x369510 constructs the map. Both called by `process_arguments` 0x4b0dc0 (options.cpp).
+- 0x368e40 (map, argc, argv, mask): per argument, leading '-' skipped. A registered option whose
+  flags meet the mask: the handler with no value, or with the next argument as int (0x420f90),
+  float (0x420f50), or string. An unknown argument equal to the string 0x527618 walks the map;
+  any other is read as a reader file (0x2744a0) and applied by 0x3691f0, its first value and
+  its "RELEASE" tag. Returns the number applied.
+- 0x3691f0 (map, list): for each string of the list that names an option, the handler with the
+  following list item as the value (none for type 0).
+- 0x369630 stores (map, argc, argv, file) in gp statics; 0x369540 (flags; caller
+  `CIOPManager::RebootIOP`) runs 0x368e40 on them, and without flag 0x100 falls back to the
+  stored file and then clears the statics.
+- 0x3698b0 destroys the map (caller 0x4b0e60, options.cpp).
+
+**Localization, 0x369d80-0x36a830 (9), ending where 0x36a850 begins, which cites
+"util_localization.cpp".** The object (the 16-byte table 0x5c7840 of c2dstring.cpp): a vector
+of table sets (count +0x04, data +0x08) and the entry found last +0x0c. A table set (0x140
+bytes): +0x00 -1, a `CSTable` +0x04, a vector +0x24, its name +0x30, a word +0x70, 17 vectors
+of 12 bytes +0x74. An entry: a 16-bit id +0x00, the MSG_ID string +0x04, the text +0x08.
+- 0x369d80 (object, msg id string, set name): null unless the string starts with '_'; the last
+  entry when its MSG_ID is the same string; else the binary search 0x36ae60 in the named set or
+  in every set. 0x36a380 returns the found entry's 16-bit id, or 0.
+- 0x369f70 (object, 16-bit id, set name): the same by number (0x36b010). 0x36a340 returns the
+  found entry's text, or "(UNLOCALIZED)".
+- 0x36a570 (object, set name, language): loads a set unless one of that name is loaded:
+  "DATA\COMMON\ZRDR\LOCRDR\<language>\<name>LOC.rdr", or from the archive "<name>LOC.zar" under
+  "RUN\LOCALE\<language>" when the byte gp-0x6ff8 is set; a new set, parsed by 0x36a850.
+  0x36a3c0 unloads the sets of a name. 0x36a110 (object, language) empties and reloads every
+  set. 0x36a500 and 0x36a830 destroy and construct one of the 17 vectors.
+
+**Row 13's three lookup names rest on a wrong reading** (the checker's rows had the two methods
+the other way round, and the coordinator did not read them then): 0x361e20 (`LocalizeID(int)`)
+takes a MSG_ID string and returns its number; 0x361e40 (`Localize(const char*)`) takes the
+number and returns the text; 0x361e60 (`LocalizeAny`) takes a string and returns its text when
+it is a known MSG_ID, else the string itself. To be put to the user.
