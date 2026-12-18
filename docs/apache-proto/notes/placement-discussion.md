@@ -2322,3 +2322,60 @@ is built in it. The strings are statics: the two user lines and the MsgPlayer st
 zui_skb_edit.cpp, the purpose label 0x5e1ed0 in zui_skb_srv.cpp. `CreateSoftKeyboard` ends with
 `InvalidateDisplay` 0x40ea00 as in SOCOM 1. The member names of this class are zui_skb.cpp's
 business and are not proposed here.
+
+## The count of remaining runs corrected (2026-12-18)
+
+The user asked whether Medius is not external to the engine. It is (`provider:Medius`), and the
+question showed a fault of the table of runs: `owners.py` did not count a provider group settled
+by range (the map's `neighbour_group` column, `provider:<library>`) as placed, so the library
+runs placed on 2026-12-17 were still listed. Corrected, the table has 490 functions without an
+owner in 129 runs, nine of them of 8 or more (229 functions): row 21's game code, the ten stubs
+0x48f188-0x48f1d0 and seven runs of the FTS application. The counts reported before that (27,
+then 24 runs of 8 or more) were too high.
+
+## Row 21: 0x44ffa0-0x452710, after zNetMedius.cpp (first reading 2026-12-18; nothing decided)
+
+44 new functions, 9840 bytes, game code that calls Medius; the 35 after them (libdbc, libpad2)
+are provider code and not part of the row. Read by the coordinator: 0x44ff10, 0x44ffa0, 0x450020,
+0x450e90, 0x451850, 0x4523b0, 0x4524d0, 0x452510, 0x452710; the rest on the checker's rows.
+
+**Part A, friends and ignore lists, 0x44ffa0-0x4517d0 (34).** A unit of its own by its
+initialiser 0x550510, the last before `__sinit_database.cpp`: it builds the buddy list 0x5e9420,
+the ignore list 0x5e9440 and the list of pending friend requests 0x5e9460 and registers their
+destructors 0x4517d0, 0x451750, 0x4516b0, the part's last functions. Requests to Medius each with
+a callback (add, remove, get the buddy list; find a player, ask and answer permission; find, add,
+remove, get the ignore list), three builders of UI variables (`FriendListVar`, `IgnoreListVar`,
+`FriendConfirmationListVar`), and the lists' own functions, which take the list as first
+argument (0x450e90 finds an entry by the name at +0x20; 0x450f40 drops one; 0x451020, 0x451160,
+0x4512a0 append).
+- The start is not sure: `cbBuddyGetPermission` 0x44ff10, zNetMedius.cpp's by its SOCOM 1 symbol
+  and directly before the part, already uses the pending list 0x5e9460 and calls 0x451020.
+  Either it moved into this unit or the lists are visible to zNetMedius.cpp.
+
+**Part B, LAN play, 0x451850-0x452710 (10).** No initialiser of its own. Functions over a
+pointer to a pointer to a `BriefingRoom`: 0x452510 makes the room (0xa0 bytes, the `BriefingRoom`
+constructor 0x434430 and vtable) and registers the callback 0x4525d0; 0x4524d0 deletes it;
+0x4523b0 refreshes the list and starts the query 0x452480; 0x451850 a room's password bit;
+create 0x452040, join 0x451ad0, valves 0x4518a0. 0x452710 is the "ComeFromLan" test (a valve
+looked up once and kept in a gp word), with 19 UI callers. Whether B is the tail of A's unit or a
+unit without static objects cannot be told from the initialisers.
+
+File names: the image has `lobby_roomlist.cpp` only; the user's lists add `lobby_file.cpp`; the
+user placed `src/gamez/zLobby/lobby_chat.cpp`. The neighbours with initialisers of their own (the
+room list 0x54ff70, the clans 0x54ffb0, the ladders 0x5500a0, the briefing room 0x550350, the
+account DB 0x5503f0) stand in the map under zNetMedius.cpp; no range decision exists for them.
+
+### Row 21: decided, lobby_buddies.cpp and lobby_lan.cpp (the user's decisions 2026-12-18)
+
+Part A is `src/gamez/zLobby/lobby_buddies.cpp` (the user's name; the coordinator had
+`lobby_buddylist.cpp` and `lobby_friends.cpp`). Part B is its own unit,
+`src/gamez/zLobby/lobby_lan.cpp` (the coordinator's name, accepted). Neither name is in the image
+or on the user's lists. The split between the two is by theme (B has no initialiser), and the
+start of A is the first function without an owner: `cbBuddyGetPermission` 0x44ff10 stays with
+zNetMedius.cpp as its SOCOM 1 symbol has it. Names are not proposed yet.
+
+```tsv
+0x44ffa0-0x4517d0	-	the user's decision 2026-12-18: the friends list, the ignore list and the pending friend requests (Medius requests and callbacks, three UI variable builders, the three lists) are a new unit lobby_buddies.cpp after zNetMedius.cpp; its own initialiser 0x550510; no file name in the image	coordinator	2026-12-18	src/gamez/zLobby/lobby_buddies.cpp	guess
+0x550510-0x550510	-	static initialiser of lobby_buddies.cpp: builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the pending friend requests 0x5e9460 and registers their destructors 0x4517d0, 0x451750, 0x4516b0	coordinator	2026-12-18	src/gamez/zLobby/lobby_buddies.cpp	guess
+0x451850-0x452710	-	the user's decision 2026-12-18: the LAN play code (a LAN BriefingRoom made, refreshed and deleted; create, join, valves; the "ComeFromLan" test) is a new unit lobby_lan.cpp; no initialiser and no file name in the image, split from lobby_buddies.cpp by theme	coordinator	2026-12-18	src/gamez/zLobby/lobby_lan.cpp	guess
+```

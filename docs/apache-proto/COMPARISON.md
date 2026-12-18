@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2675 | 1211 | 23332 | 1972824 | 0 | 573508 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2720 | 1211 | 23332 | 1972824 | 0 | 583536 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 371 | 0 | 0 | 0 | 0 | 95824 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 326 | 0 | 0 | 0 | 0 | 85796 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -148,6 +148,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
+| gamez/zLobby | 0 | 0 | 0 | 70 | 0 | 0 | 0 | 0 | 15840 | 0 |
 | gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13264 | 0 | 1184 | 224 |
 | gamez/zGame | 6 | 33 | 0 | 12 | 16 | 240 | 10840 | 0 | 1184 | 2028 |
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
@@ -164,7 +165,6 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: lgAud) | 2 | 24 | 0 | 2 | 0 | 204 | 6764 | 0 | 732 | 0 |
 | gamez/zVideo | 7 | 19 | 0 | 10 | 2 | 644 | 5732 | 0 | 1392 | 168 |
 | (provider: newlib) | 187 | 1 | 0 | 6 | 7 | 75800 | 736 | 0 | 2448 | 3708 |
-| gamez/zLobby | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 5812 | 0 |
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
 | gamez/zConsole | 14 | 23 | 0 | 3 | 1 | 520 | 4220 | 0 | 576 | 612 |
 | gamez/zBone | 0 | 5 | 0 | 25 | 5 | 0 | 1640 | 0 | 1636 | 700 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10923 rows.
+deviating). 10926 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -7499,6 +7499,7 @@ deviating). 10923 rows.
 | 0x44fed0 | 0x3441b0 | cbErrorMessage: missed pair; "MP_MEDIUS_ERROR"; error callback MediusInitializeBare gets (0x44fe70); the tool paired the codec wrapper 0x395260 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x44ff10 | 0x3441e0 | cbBuddyGetPermission: missed pair; buddy callback MediusInitializeBare gets (0x44fe70, "has invited you to join their friends list.") | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x44ffa0 | new | game: answers a friend request through MediusBuddyAddConfirmation 0x499f70 | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x44ffa0-0x4517d0 | (owner only) | the user's decision 2026-12-18: the friends list, the ignore list and the pending friend requests (Medius requests and callbacks, three UI variable builders, the three lists) are a new unit lobby_buddies.cpp after zNetMedius.cpp; its own initialiser 0x550510; no file name in the image | coordinator | 2026-12-18 | src/gamez/zLobby/lobby_buddies.cpp, guess |
 | 0x450010 | new | game: 12-byte tail call to 0x450f40 (drops an entry of the friend-confirmation list) | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x450020 | new | game: adds a friend through MediusAddToBuddyList 0x499d90 (label "AddToBuddyList") | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x450090 | new | game, friends list: callback of the buddy-permission request (label "BuddyListConfirmation"): on success adds the player through MediusAddToBuddyList 0x499d90 with the callback 0x450120; registered by 0x450850 | apache-proto-check-g37 | 2026-12-17 | - |
@@ -7533,6 +7534,7 @@ deviating). 10923 rows.
 | 0x451750 | new | game, ignore list: destroys the ignore list (clear, free the storage); registered by the static initialiser 0x550510 | apache-proto-check-g37 | 2026-12-17 | - |
 | 0x4517d0 | new | game, friends list: destroys the friend list (clear, free the storage); registered by the static initialiser 0x550510 | apache-proto-check-g37 | 2026-12-17 | - |
 | 0x451850 | new | game, LAN play: the LAN path of UIGameHasPassword after the "ComeFromLan" test (calls 0x4345b0) | apache-proto-check-medius-if | 2026-12-14 | - |
+| 0x451850-0x452710 | (owner only) | the user's decision 2026-12-18: the LAN play code (a LAN BriefingRoom made, refreshed and deleted; create, join, valves; the "ComeFromLan" test) is a new unit lobby_lan.cpp; no initialiser and no file name in the image, split from lobby_buddies.cpp by theme | coordinator | 2026-12-18 | src/gamez/zLobby/lobby_lan.cpp, guess |
 | 0x4518a0 | new | game, LAN play: valves of a LAN session ("mp_locked_game", client count) | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x451ad0 | new | game, LAN play: joins a LAN game, sets the game valves ("MaxPlayersValve", "mp_friendly_fire" ...); caller UIJoinMPGame | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x452040 | new | game, LAN play: creates a LAN game from the valves ("PasswordValve", "testgame"); caller UICreateMPGame | apache-proto-check-medius-if | 2026-12-14 | - |
@@ -9937,6 +9939,7 @@ deviating). 10923 rows.
 | 0x550350 | new | constructs the BriefingRoom global 0x5e9160 (0x434430, 0x4348f0; vector deleters at 0x5e91e0 and 0x5e91ec) and registers ~BriefingRoom 0x434900; the global is used by JoinGame 0x447330, cbGetRandomGameList 0x447e20 and DoJoinRandomGame 0x447fc0 | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x5503f0 | new | builds CZUniversInformationServer::CAcctDB 0x5e9300 (a CSaveModule named "CAcctDB", vtable 0x5568f8, vector 0x44d860, destructor 0x44fc40) and two vectors 0x5e93e0 and 0x5e9400 (0x44f800, 0x44f650; destructors 0x44fbe0, 0x44fb60) used by the universe-list code 0x449990..0x44bbc0 | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x550510 | new | builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the friend-confirmation list 0x5e9460 (destructors 0x4517d0, 0x451750, 0x4516b0), used by the buddy code 0x44ff10..0x4517d0 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x550510 | (owner only) | static initialiser of lobby_buddies.cpp: builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the pending friend requests 0x5e9460 and registers their destructors 0x4517d0, 0x451750, 0x4516b0 | coordinator | 2026-12-18 | src/gamez/zLobby/lobby_buddies.cpp, guess |
 | 0x5505d0 | 0x481510 | __sinit_database.cpp: the same calls (nInit, wInit, CSTable, the CZAR global); its data block 0x5fcc80-0x5fcd98 is used only by LoadWorld, as SOCOM 1's 0x496600-0x496718 is | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x550690 | 0x4815c0 | __sinit_options.cpp: CSTable only, right after __sinit_database.cpp in both tables (SOCOM 1 entries 3/4, SOCOM 2 135/136); its data block 0x5fcd98-0x5fcdd0 follows database's and, like SOCOM 1's (0x496718-0x496750, the same 0x38 bytes), no code uses it; options code 0x4b0dc0 follows database code | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x5506e0 | 0x481640 | __sinit_st_core.cpp: missed pair; CSTable first, then nInit and wInit, as SOCOM 1's; its data block 0x5fcdd0-0x5fce38 is used by CCinematicState::Init, Tick, UnInit and SetMovie; also registers the subtitle vector 0x5fce30 (destructor 0x4b48c0); replaces g17's new row, which named the same file | apache-proto-check-g19 | 2026-12-14 | src/Apps/FTS/state/st_core.cpp |
