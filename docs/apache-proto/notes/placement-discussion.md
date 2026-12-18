@@ -1037,3 +1037,74 @@ Read so far: 0x359fd0, 0x359990, 0x35b1f0, 0x35a2a0, 0x35b010, 0x35acd0, 0x35b60
   glyph's extent; the decompiler drops the result.
 - 0x359990 stores a word; 0x35b1f0 is a deleting destructor of a string vector (0x35d300).
 Not read: the other 49 functions.
+
+### Row 12: second reading, the other 49 functions (2026-12-18; nothing named or decided)
+
+All 56 are read now. Bodies from the Ghidra program; callers from a `jal` scan of the ELF.
+0x35cb00 has no function in Ghidra (its only use is as a constructor address handed to 0x1812d0
+by 0x35c9a0); read from its ten instructions.
+
+**The glyph map (key: 16-bit character code).** The font starts with a tree map: root +0x04,
+compare byte +0x08, leftmost +0x0c. A node has the key at +0x10 and the glyph at +0x20.
+- 0x359bc0 (font, handle, code): the glyph lookup, the place of SOCOM 1's `C2DFont::GetEntry`
+  (callers 0x362630, 0x362c90, 0x362f20, 0x363d20, the `C2DString` code; the first row-12 note
+  gave that role to 0x359fd0). The handle is two words: the glyph and a glyph it owns, freed on
+  every path. Found: the map's glyph. Code 0x0d: null. Code 0xac00-0xd7a3 (a Hangul syllable)
+  with the jamo block (font +0x38) present: a new 0x30-byte glyph, composed by 0x3591f0, owned by
+  the handle. Otherwise the glyph of `'A' + code % 26`, and failing that the map's first glyph.
+- 0x35bf40 find; 0x35bc20 find-or-insert (inserts through 0x35d4e0; returns the pair);
+  0x35c110 frees a subtree (recursive; glyph destructors 0x35c450 and 0x35bea0); 0x35c530 clear;
+  0x35c570 swap; 0x35c630 constructor; 0x35bf30, 0x35c410, 0x35c420, 0x35c520 return their
+  argument; 0x35c430 frees a node; 0x35c440 returns this + 4.
+- Glyph, 0x30 bytes: code +0x00; vector of elements +0x04 (count +0x08, data +0x0c); a short
+  +0x10, -1 by default and 8 for code 0x20; baseline +0x12; lKerning +0x14; rKerning +0x16;
+  texture index +0x18; has-colour byte +0x1a; colour as four ints +0x20 (the fourth is 0x80).
+- Element, 20 bytes: UL.x +0x00; LR.x - UL.x +0x02; texture height - UL.y - 1 +0x04; texture
+  height - LR.y +0x06; DispPos x +0x08 and negated y +0x0a; HorScale +0x0c; VertScale +0x10.
+  0x35c8e0 resizes the element vector (new elements zero with both scales 1.0).
+
+**Character loading.**
+- 0x35b770 (font, character node; caller `C2DFont::Load`): one character. "texture" (minus 1)
+  picks a texture from the font's list (count +0x14, data +0x18) for its height. With a "Code"
+  tag: the glyph of that code, elements by 0x35b600 ("Elems"). Without: the code is the node's
+  first value (the first character of a string, or an int) and one element by 0x35bb40 from the
+  node's second and third values: SOCOM 1's form. Then "baseline", "lKerning", "rKerning" and
+  "color" into the glyph. It ends with the extent sum of 0x359fd0, inline, result unused.
+- 0x35bb40 (glyph, UL node, LR node, texture height): appends an element and fills its first four
+  shorts. 0x35a060 reads the two pairs (four ints: UL.x, UL.y, LR.x, LR.y).
+- 0x3599a0: the value at an index of a reader list as an int. 0x359a60: 0x274060(node, tag, 0).
+
+**The jamo block (font +0x38).** 51 records of 0x20 bytes (16 bytes and a map from style index to
+16 bytes), then three vectors and a table; the four ints of the first note follow at +0x6ac.
+- 0x35b250 "CharLayouts" (+0x660, elements of 0x48 bytes): per layout three parts by the name
+  table 0x5270b8 ("Lead", "Vowel", "Trail"), each 0x18 bytes: the 12-byte record of 0x35a2a0 and
+  a vector of style indexes ("Styles", looked up in the style-name list).
+- 0x35a390 "VowelRangeLayouts" (+0x66c, 28 shorts each): "Default" or "NoTrail" first, then one
+  per trailing consonant (27, index table 0x526d90); the values are indexes into the CharLayouts
+  name list, the default where a jamo has no entry.
+- 0x35a790 "LeadRangeLayouts" (+0x678, 21 shorts each): one per vowel (table 0x526d70), indexes
+  into the VowelRangeLayouts name list, "Default" where absent.
+- 0x35aae0 "LeadLayoutUsage" (+0x684, 19 shorts): one per lead consonant (table 0x526d50),
+  indexes into the LeadRangeLayouts name list.
+- Every loader but the last appends its entries' "Name" to its own list (0x35ccd0).
+- 0x35c9a0, 0x35cb30, 0x35cbf0 resize the three vectors (new shorts are -1); 0x35cb00 and
+  0x35ca80 construct and destroy a CharLayouts part.
+- The record's map (key: int): 0x35bfc0 find-or-insert, 0x35c090 find, 0x35c650 frees a subtree,
+  0x35c8c0 constructor; 0x35c880, 0x35c890, 0x35c8a0, 0x35c8b0 as the glyph map's stubs.
+  0x359b70 and 0x359af0 construct and destroy a record.
+
+**Font reset.** 0x359e70: clears the glyph map (swap with an empty one), resets the member at
++0x10 (0x280120, 0x280110, 0x2800d0), destroys the jamo block (its three vectors by 0x35d290,
+0x35d220, 0x35d1b0, the 51 records, then the block), zeroes +0x1c to +0x50 and sets the floats
++0x30, +0x34, +0x54 to 1.0.
+
+**Small ones (callers `C2DFont::Load` and 0x35a2a0).** 0x359960 copies two words; 0x359980 stores
+a word at +4; 0x359a50 zeroes two words; 0x359a70 zeroes one; 0x359a80 sets a short to -1;
+0x359a90, 0x359ab0, 0x359ad0 zero three words (empty vectors).
+
+**For the placement.** Some of the run is called from outside zTwoD's font code: 0x359e70 from
+0x3ec720, 0x3ecd40, 0x3ed300, 0x3f8880, 0x3f8de0, 0x3fa5f0, 0x3fd0c0, 0x40ea00, 0x4bf810;
+0x35c110 from seven of those; 0x35c630 from 0x3ed440 and 0x4103b0; 0x35b1f0 from 0x3eaf60. In the
+other direction 0x35c090 and 0x35c8e0 are called by 0x359040, which lies before `C2DFont::Load`.
+Not looked into; it does not contradict the row's decision by itself (a font destroyed or built
+inline elsewhere gives the same picture).
