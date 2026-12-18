@@ -1756,3 +1756,11 @@ Still open: C1 `OnMenuStateOption` 0x4b0ec0 and the codec function names D3 to D
 
 The user 2026-12-18: because `m_inited` would stand beside `m_isInited` +0x4c, the byte +0x4b is
 `m_active` instead (the user's name; set by `Init`, never read). `m_isInited` +0x4c stays.
+
+The user 2026-12-18 accepted the pending names: `OnMenuStateOption(const char* name, _zrdr*
+value)` 0x4b0ec0 (options.cpp) and the codec functions `VoiceCodecGetGainHint` 0x3950e0,
+`VoiceCodecSetVad` 0x395120, `VoiceCodecConfigureVad` 0x395190, `VoiceCodecAlloc` 0x395670,
+`VoiceCodecFree` 0x395660, `VoiceCodecFontOn` 0x395300, `VoiceCodecFontOff` 0x3952d0,
+`VoiceCodecSetPitch` 0x395330, `VoiceCodecSetWhisper` 0x395230, `VoiceCodecWhisperOff` 0x395200,
+`VoiceCodecSetRobo` 0x395290, `VoiceCodecRoboOff` 0x395260. All invented. The name review is
+closed; all sixteen codec functions of zNetVoice.cpp are named.
