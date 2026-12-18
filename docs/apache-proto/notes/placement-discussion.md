@@ -2234,3 +2234,45 @@ no longer an inference (that the codes number the names in this order is shown b
 fits, not by reading the unit's table). Strings seen beside them, for zui_skb_srv.cpp's names
 later: "IgnoreUnchangedString" (the byte gp-0x5ddc that gates `IsTextUnchanged`, by the role),
 "SkbRecipState0.tif" and "SkbRecipState1.tif", "skb_done", "Switch".
+
+### Row 20: free functions, their argument types, the initialiser (the user's decisions 2026-12-18)
+
+The user: the functions are free functions, not a class's (little evidence for a class; the UI
+and keyboard files declare such functions freely); the dead romaji step keeps its names (it may
+serve when the release's localisation is filled in); the empty 0x41c3d0 stays unnamed until the
+release shows what it does.
+
+**The unit has a static initialiser, 0x54fea0** (read now): three times the `CRenderableString`
+constructor 0x3fd1f0 and a registration (0x181de0) of the destructor 0x3fd0c0
+(`~CRenderableString`) with a 12-byte record, for 0x5e20c0 (record 0x5e20b0), 0x5e2190 (0x5e2180)
+and 0x5e2260 (0x5e2250): `s_msg_player`, `s_line1`, `s_line2`, in that order. It builds nothing
+else; the other statics are plain words.
+
+Argument types, from the callers 0x40eb80 and 0x40f2b0 (zui_skb.cpp):
+- `kb` is the **`CSoftKeyboard*`**: the same pointer the callers read the keyboard's own members
+  from (+0x174 the Korean byte, +0x1c0, +0x270), and this unit its text properties (+0xc0 the
+  width, +0xc4 the line height, +0xc8 and +0xcc the two cursor heights, the string positions from
+  +0xe0 in steps of 0x24). The class is used by three units here, so it can no longer be local to
+  one file (in SOCOM 1 it was in zui_skb.cpp's unnamed namespace); where it is declared is not
+  known.
+- The key actions take a **`const KeyInput*`** (zInput's record, as in SOCOM 1: `m_key` +0x00 a
+  USB usage id, `m_shift` +0x04, `m_capsLock` +0x14, `m_numLock` +0x18). Their caller 0x40eb80 is
+  the USB keyboard handler: letters 0x04 to 0x1d to `KeyLetter`, digits 0x1e to 0x27 to
+  `KeyDigit`, 0x31 to 0x38 to `KeyPunct`, 0x2d `KeyDash`, 0x2c `KeySpace`, 0x2a `Backspace`, 0x4f
+  and 0x50 `InsertPtRight` and `InsertPtLeft`, 0x28 and 0x58 the done step, the keypad with
+  `m_numLock`. `KeySpace` takes the keyboard only.
+- `AddJamo`'s third argument is a **`const CPad*`** (inference): 0x40f2b0 passes its own third
+  argument on, SOCOM 1's `HandleInput` took (`const CPad&`, `CGameMenu*`), and 0x418770 tests a
+  byte of it for 1 or 2, `KEY_FALLING` or `KEY_DOWN`, a button held. Which button is not
+  identified (the byte is +0x0d; SOCOM 1's `m_state` began at +0x13). The jamo comes from the
+  soft key (`CSkbKey`: a kind byte and a 16-bit value at +2).
+- `WrapText(float scale, float width, std::vector<std::string>* lines, const char* text,
+  C2DFont* font, bool wordsOnly)` and `BuildLines(float scale, float width, lines, tokens, font)`:
+  `SetText` passes the string's +0x40 times the font's scale, the keyboard's width +0xc0 and the
+  string's font +0x18; `BuildLines` gives scale and font to the temporary string's load and
+  compares its width with `width`. (The first reading had the first argument as the font.)
+- `SetupUserStrings(CSoftKeyboard*, int y, const char* text)`: the second argument is used as a
+  position and with 200 added for the MsgPlayer string; its meaning is a guess.
+  `AddUserStringNodes`' two arguments are not typed.
+
+26 settled rows carry these types (`build/apache-proto/cleanup/row20_types.py`).
