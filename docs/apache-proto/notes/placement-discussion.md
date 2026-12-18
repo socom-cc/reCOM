@@ -1186,3 +1186,18 @@ jamo's own; the element's `m_disp` is the part's.
 So `C2DFontJamo` is a box of four ints (UL.x, UL.y, LR.x, LR.y) +0x00 and a map from style index
 to such a box +0x10; `C2DFontCharPart` is a `C2DFontDisp` +0x00 and a vector of style indexes
 +0x0c.
+
+### Row 12: the remaining names (proposed by the coordinator, accepted by the user 2026-12-18)
+
+All invented but the three spellings taken from the entry (`m_baseline`, `m_lKerning`,
+`m_rKerning`).
+`C2DFontKorean::Compose(C2DFontEntry*, u16 code, C2DFont*)` 0x3591f0;
+`C2DFontKorean::AddPart(C2DFontEntry*, int part, u8 jamo, C2DFontCharLayout*, s16 texheight)`
+0x359040; `LoadChar` 0x35b770 returns an int (the display width).
+`C2DFont`: `m_dropshadow` +0x3c (bool), `m_dropshadow_offset` +0x40 (two ints),
+`m_dropshadow_color` +0x48 (three floats), `m_dropshadow_opacity` +0x54, `m_name` +0x58.
+`C2DFontKorean`: `m_texture` +0x6ac, `m_baseline` +0x6b0, `m_lKerning` +0x6b4, `m_rKerning` +0x6b8.
+`C2DFontJamo`: `m_box` +0x00 (four ints), `m_styles` +0x10 (map from style index to a box).
+`C2DFontCharPart`: `m_disp` +0x00, `m_styles` +0x0c (vector of style indexes).
+With `m_displaywidth` (entry +0x10) every member the row's functions touch is named. Not read:
+0x362630 and `C2DString::UpdatePos` 0x362c90, the other two users of `GetEntry`.
