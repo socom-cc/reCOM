@@ -579,3 +579,35 @@ resets +0x100..+0x11c), `GetStatus` 0x326290; 0x326140 sets +0x100 and +0x104. N
 ```tsv
 0x324340-0x326290	-	the user's decision 2026-12-17 (the coordinator's proposal): CAiSAction's functions, the CSealCtrlAi plan pushes and CAiSPlan are one translation unit with the states that follow; their .sdata constants continue seal_aistate.cpp's descending sequence (CAiSGoto, CAiSBreach, CAiSUnknown, CAiSPlan, CAiSAction), so CAiSAction moved out of seal_ai.cpp	coordinator	2026-12-17	src/gamez/zSeal/seal_aistate.cpp	guess
 ```
+
+### Row 9: names and meanings (accepted by the user 2026-12-17)
+
+Correction to the section above: the object the pushes store at +0x108 is the AI's current top
+state (the global default state 0x5c19d0 when the stack is empty), not a "stack owner"; `CAiSPlan`
+is pushed onto that state's own sub-stack and sets the parent's step when it ends.
+
+`CSealCtrlAi`: 0x325040 `PushPlan(const CAiMapLoc* loc, u32 flags, int success_step, int
+fail_step)`; 0x325190 `PushHidePlan` (caller `CAiSHold`; planner flag 0), 0x325330
+`PushHidePlanGrenade` (caller `CAiSGrenade`), 0x3254d0 `PushHidePlanThreat` (callers `CAiSHostage`,
+`CAiSShotAt`, `CAiSReload`); the last two are byte-identical, all three names are weak (by caller)
+and their first argument is unread; 0x325670 `FindHideLoc` (unread). The object they attach is a
+`CAiHidePlanner` (RTTI name; 20 bytes, vtable 0x5546f0, derived from `CAiPlanner`).
+
+`CAiSPlan` (RTTI name; state 24): `Tick` 0x325af0, `OnSignal` 0x326150, `GetStatus` 0x326290 (by
+their vtable slots), `PlanPath(CSealCtrlAi*)` 0x325f00, `AppendLoc(const CAiMapLoc&)` 0x3260a0,
+`SetPlanner(CAiPlanner*, u8)` 0x326140. Members: `m_planner` +0x100 (handed to the path in
+`PlanPath`), `m_planner_type` +0x104 (2 for a hide planner), `m_parent` +0x108, `m_path_limit`
++0x10c (weak: copied into the path at +0x84 when positive), `m_success_step` +0x110 and
+`m_fail_step` +0x114 (the parent's step on success / failure, -1 for none), `m_speed` +0x118 (weak:
+float, default 1.0, passed to 0x2aed50 before walking), `m_arrive_dist` +0x11c (int, -1 means 15).
+Flags (+0x2c): bit 2 the state walks the path itself, bit 3 the route is a ready path (no
+planning), bits 0 and 1 passed on to the AI (0x2ab980; +0x264 bit 3), bit 31 set by every push.
+
+The step (the base state's +0x34, timer +0x38 zeroed on change) as `CAiSPlan` uses it: the user's
+enum `PLAN_MODE` with `PLAN_START` 0 (calls `PlanPath`), `PLAN_WAIT` 1 (waits while the path's
+`PATH_STATE` is INQUEUE, PLANNING or ABORT; takes it when COMPLETE), `PLAN_RUN` 2 (until
+`GetRouteComplete`, then the distance to the route's last location against `m_arrive_dist`),
+`PLAN_FAILED` 3 (the coordinator's value in place of the user's `PLAN_DONE`, accepted: set only
+when the path set-up fails; Tick then returns 4). Tick's result (+0x28): 0 running, 3 done, 4
+failed; probably a status enum shared by all states, not looked up yet. The sense of the last
+comparison (distance <= limit is success) is the coordinator's reading.
