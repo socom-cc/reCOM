@@ -2686,6 +2686,18 @@ longer main.cpp.
 0x552ad0-0x552ad0	-	static initialiser of tcm_menu.cpp: CSTable 0x606c70, the menu global 0x606ca0 and the caches "mpCache" 0x608050 and "spCache" 0x6080b0	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_menu.cpp	guess
 ```
 
+### "TCM" is the assets' word since SOCOM 1 (2026-12-18; the user's doubt, checked)
+
+The user: "what if we're not dealing with TCM yet, but `OrdersMenu` still?" Checked in both
+images. SOCOM 1's release already holds "TCM", "TCM.tif", "TCMArrow.tif" and "TCM_ECHO", and its
+code for them is the class `OrdersMenu` in `game/orders.cpp` (debug data of the prototype). So
+"TCM" names the textures, sounds and data tags, not the code, and was there before any `tcm`
+source file. SOCOM 2's image has the same kind of words (".TCM_SLIDE", ".TCM_SELECT", "TCM.tif",
+"TCMarrow.tif", "TCM_ECHO", "tcm::nodeaction_root") and one code-side name,
+"ordersmenu_item.cpp". Nothing in this build says the code was renamed to `tcm`; Fireteam
+Bravo 1's `hud/hmod_tcm_menu.cpp` is a later game. The seven `tcm_*` file names and the `hud`
+directory were decided before this check; whether they change is the user's decision.
+
 ### The command menu: the functions that need names (2026-12-18; proposed, nothing decided)
 
 92 functions (the 101 code functions less CommandCache's three and six library vector copies; the
