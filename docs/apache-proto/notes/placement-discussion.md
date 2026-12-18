@@ -1956,3 +1956,25 @@ stores the entry's index at +0x0c of it when it is not null, so for a vehicle th
 happens. The byte +0x70 is not named. Before the entries, with a flag byte 0x5d8cf1 clear,
 `LoadVehicles` calls `CVehicle::LoadVehicles()` 0x3e7930 (the hookups by def prefix), after
 `CTurret::LoadTurrets`.
+
+## Row 19: 0x3ffa90-0x3ffbc0, between zui_2d.cpp and zui_spec.cpp (2026-12-18; nothing decided)
+
+Not new code: 20 adjustor thunks of 8 bytes, the compiler's, for the second base of the zUI
+display classes (`@136@`, `@128@`, `@1040@` destructors and `UpdateUIVar`). 19 are paired with
+SOCOM 1's symbols (7 exact; in 12 only the this adjustment changed, -140 to -148 or -1040 to
+-1072); the last, 0x3ffbc0, is new: the destructor thunk of the new `CSecureText` (jumps to
+0x3ee3c0, slot of its secondary vtable 0x5557d8). They stand where SOCOM 1's stand: after
+zui_2d.cpp's last function (`~C2DCounter`) and before zui_spec.cpp's first (`~CClockSpec`). The
+run is in the table only because thunks have no owner file: the SOCOM 1 map classes them
+compiler-generated with owner "-", and all 31 thunk rows of this map are without an owner.
+
+### Row 19: decided, the thunks have no owner file (the user's decision 2026-12-18)
+
+The user asked whether ownerless thunks go into holding files. No: nobody wrote them. The
+compiler emits one for each virtual a class overrides through a second base, the SOCOM 1 source
+has no line or mark for any, and they land with the unit whose code they follow (zui_2d.cpp in
+both builds). The coordinator then leaned to recording zui_2d.cpp as the emitting unit; the user
+chose to leave them without an owner, as the SOCOM 1 record does. The new thunk 0x3ffbc0 is
+`@136@__dt__11CSecureTextFv` by the compiler's scheme. The table of runs
+(`build/apache-proto/cleanup/owners.py`) now skips thunk rows (a symbol or a settled basis that
+begins `@<n>@`). For the order stage: the thunks trail zui_2d.cpp's code.
