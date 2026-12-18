@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6273 | 0 | 4183 | 1365 | 234008 | 2521180 | 0 | 902384 | 313364 |
 | authored (by prototype classification) | 807 | 4766 | 0 | 0 | 1212 | 23332 | 1972760 | 0 | 0 | 286800 |
-| authored, with new functions placed in authored modules | 807 | 4766 | 0 | 2398 | 1212 | 23332 | 1972760 | 0 | 506264 | 286800 |
+| authored, with new functions placed in authored modules | 807 | 4766 | 0 | 2423 | 1212 | 23332 | 1972760 | 0 | 508924 | 286800 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -121,7 +121,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
-| (new, unplaced) | 0 | 0 | 0 | 649 | 0 | 0 | 0 | 0 | 163096 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 624 | 0 | 0 | 0 | 0 | 160436 | 0 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
@@ -133,8 +133,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
+| gamez/zSound | 18 | 103 | 0 | 61 | 25 | 604 | 27524 | 0 | 9748 | 3156 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
-| gamez/zSound | 18 | 103 | 0 | 36 | 25 | 604 | 27524 | 0 | 7088 | 3156 |
 | gamez/zTwoD | 26 | 89 | 0 | 41 | 25 | 1224 | 26336 | 0 | 8104 | 2888 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10910 rows.
+deviating). 10911 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4696,6 +4696,7 @@ deviating). 10910 rows.
 | 0x34d060 | new | sound queue: reserves the three vectors 0x5c7020, 0x5c7040, 0x5c7060; caller CSnd::Init | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34d0b0 | new | destructor of the three new 0x20-byte sound vectors 0x5c7020, 0x5c7040, 0x5c7060, registered by the new initialiser 0x54e600 (between __sinit_zsnd_jukebox.cpp and __sinit_zsys_sched.cpp); same body as 0x34d620; the tool's pair with ~CSched_Task is wrong | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x34d120 | new | CSndQueue helper: walks the vector at +0x14/+0x18; callers 0x34d1e0, 0x34d850; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x34d120-0x34db80 | (owner only) | the user's decision 2026-12-18: the sound queue classes CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry (RTTI names) and the library vector code beside them; file name invented (the coordinator's) | coordinator | 2026-12-18 | src/gamez/zSound/zsnd_queue.cpp, guess |
 | 0x34d180 | new | CSndQueue helper: walks the vector at +0x8/+0xc; callers 0x34d1e0, 0x34d3d0, 0x34d850; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x34d1e0 | new | CSndQueue virtual (vtable 0x555000 slot +0xc): calls 0x34d180, 0x34d120; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x34d210 | new | CSndQueue helper (three vector erases); caller 0x34d460; RTTI names CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry; no such class in SOCOM 1 | apache-proto-check-g27 | 2026-12-15 | - |

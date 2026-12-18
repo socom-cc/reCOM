@@ -856,3 +856,31 @@ Library (recorded 2026-12-17): the list iterator helpers 0x33eb30, 0x33eb40, 0x3
 `remove_if` 0x33fd10, `remove_copy_if` 0x3400b0, the `list<entry>` constructor 0x340090, insert
 0x33ff60, erases 0x33fe00 and 0x33fed0, and the destructor of `m_groups` 0x340170.
 The file is complete: 56 functions.
+
+## Row 11: the sound queue classes are zsnd_queue.cpp, 0x34d120-0x34db80 (2026-12-18)
+
+The run 0x34c8a0-0x34db80 (34 new functions between headset.cpp and zsys_sched.cpp, no file-name
+string) has two blocks. Block A, 0x34c8a0-0x34d0b0 (9 functions): a static store of playing 3D
+sounds in three vectors (0x5c7020, 0x5c7040, 0x5c7060), whose destructor 0x34d0b0 is registered by
+the one new initialiser 0x54e600 (between zsnd_jukebox.cpp's and zsys_sched.cpp's). Block B,
+0x34d120-0x34db80 (25 functions): `CSndQueue`, `CSndQueueEntry`, `CSndVocalQueue : CSndQueue`,
+`CSndVocalQueueEntry : CSndQueueEntry` (RTTI names); no initialiser of its own, its one
+`CSndVocalQueue` object is built by zsnd_csnd.cpp's initialiser.
+
+The user's decision: the queue classes go into `src/gamez/zSound/zsnd_queue.cpp` (file name the
+coordinator's, invented). Block A's file is not decided yet. Whether the two blocks are one
+translation unit is not provable from the code.
+
+Read so far (names proposed by the coordinator, not decided): `CSndQueue` (32 bytes, vtable
+0x555000) has a vector of waiting entries +0x04, a pool of entries +0x10 and the playing instance
++0x1c; virtual slots +0x08 stop 0x34d390, +0x0c called when an entry starts 0x34d1e0, +0x10 makes
+30 pool entries 0x34d700, +0x14 frees them 0x34d530; tick 0x34d460, play-next 0x34d210, pool
+allocation 0x34d3d0. An entry's float +0x04 is a time limit: a waiting entry whose limit ran out is
+dropped unplayed. `CSndVocalQueue` adds the owner of the playing line +0x20; add 0x34d9b0 (caller
+`CCharacterType::PlayAt`), remove by owner 0x34d890 (caller `CZSealBody::OnDeath`).
+`CSndVocalQueueEntry` (40 bytes): owner +0x14, position +0x18, has-position byte +0x24.
+0x34d7d0 (`CSndQueueEntry`'s slot +0x08) is not a function in Ghidra yet and was not read.
+
+```tsv
+0x34d120-0x34db80	-	the user's decision 2026-12-18: the sound queue classes CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry (RTTI names) and the library vector code beside them; file name invented (the coordinator's)	coordinator	2026-12-18	src/gamez/zSound/zsnd_queue.cpp	guess
+```
