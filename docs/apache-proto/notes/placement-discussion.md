@@ -2379,3 +2379,59 @@ zNetMedius.cpp as its SOCOM 1 symbol has it. Names are not proposed yet.
 0x550510-0x550510	-	static initialiser of lobby_buddies.cpp: builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the pending friend requests 0x5e9460 and registers their destructors 0x4517d0, 0x451750, 0x4516b0	coordinator	2026-12-18	src/gamez/zLobby/lobby_buddies.cpp	guess
 0x451850-0x452710	-	the user's decision 2026-12-18: the LAN play code (a LAN BriefingRoom made, refreshed and deleted; create, join, valves; the "ComeFromLan" test) is a new unit lobby_lan.cpp; no initialiser and no file name in the image, split from lobby_buddies.cpp by theme	coordinator	2026-12-18	src/gamez/zLobby/lobby_lan.cpp	guess
 ```
+
+### Row 21: names (2026-12-18; proposed, one decided so far)
+
+The model is SOCOM 1's zNetMedius.cpp: lobby requests are `CZOnlineLobby` members, Medius
+callbacks free functions `cb...`, a list is a class `<Thing>DB` with `m_items` (a vector of
+`<Thing>Item*`) and a global `<Thing>Vec`; file-level variables are `g_` with a Hungarian prefix
+(`g_bNeedTop10`, `g_iLastMemberRanked`; zui_skb.cpp `g_iSkbInsertPt`, `g_pActiveSkb`). The last
+point shows that row 20's `s_` statics are off the scheme (the coordinator had said SOCOM 1 gave
+no model there; it does); their renaming is proposed and not decided.
+
+Decided: the valve pointer gp-0x5c58 that `ComeFromLan` 0x452710 caches is **`g_pLanValve`** (the
+user's name; the coordinator had `g_pComeFromLanValve`).
+
+**All names accepted by the user as proposed (2026-12-18; all invented).** Read by the
+coordinator: 17 of the 44 (0x44ffa0, 0x450020, 0x450090, 0x450160, 0x4502d0, 0x450340, 0x4503b0,
+0x450920, 0x4509d0, 0x450e90, 0x450f40, 0x451020, 0x451850, 0x4523b0, 0x4524d0, 0x452510,
+0x452710); the others are named from the checker's rows, the request labels in the code and the
+pattern.
+
+The lists: `BuddyDB BuddyVec` 0x5e9420 (items `BuddyItem`), `IgnoreDB IgnoreVec` 0x5e9440
+(`IgnoreItem`), `BuddyConfirmationDB BuddyConfirmationVec` 0x5e9460 (`BuddyConfirmationItem`,
+0x3c bytes, a copy of the Medius request: the account id +0x18, the name +0x1c). Each is a
+12-byte vector of item pointers.
+
+lobby_buddies.cpp. The requests are `CZOnlineLobby` members that do not use `this` (they fill a
+request with the session key 0x5e86a0 and pass a callback): `ConfirmBuddy(int accountId)`
+0x44ffa0, `DeclineBuddy(int)` 0x450010, `AddToBuddyList(int)` 0x450020,
+`AddToIgnoreList(const char* name)` 0x450160, `GetIgnoreList()` 0x4502d0,
+`RemoveFromIgnoreList(int)` 0x4503b0, `SetFriendInfo` 0x4504d0 (arguments not read),
+`InviteBuddy(const char* name)` 0x450640, `RemoveFromBuddyList(int)` 0x450920, `GetBuddyList()`
+0x4509d0. The callbacks carry the code's request labels: `cbBuddyListConfirmation` 0x450090,
+`cbAddToBuddyList` 0x450120, `cbFindIgnoreListPlayerID` 0x4501e0, `cbAddToIgnoreList` 0x450290,
+`cbGetIgnoreList` 0x450340, `cbRemoveFromIgnoreList` 0x450490, `cbFindBuddyListPlayerID`
+0x450850, `cbRemoveFromBuddyList` 0x450990, `cbGetBuddyList` 0x450a20. The lists' functions are
+methods (the list is the first argument; SOCOM 1's free `UpdateClanMemberList` was the
+alternative for the three builders): `UpdateUIVar()` of `BuddyConfirmationDB` 0x450a90,
+`IgnoreDB` 0x450bb0, `BuddyDB` 0x450d00; `BuddyDB::Find(const char* name)` 0x450e90 (its caller
+0x43f7c0 passes `BuddyVec`); `BuddyConfirmationDB::Remove(int)` 0x450f40 and `Add` 0x451020;
+`IgnoreDB::Add` 0x451160; `BuddyDB::Add` 0x4512a0; `Clear()` 0x451410, 0x4514f0, 0x4515d0 and
+the destructors 0x4516b0, 0x451750, 0x4517d0, each in the order `BuddyConfirmationDB`,
+`IgnoreDB`, `BuddyDB`. 0x451730 is the library's vector constructor.
+
+lobby_lan.cpp, free functions: `LanGameHasPassword` 0x451850, `LanSetGameValves` 0x4518a0,
+`LanJoinGame` 0x451ad0, `LanCreateGame` 0x452040, `LanRefreshGameList` 0x4523b0,
+`LanQueryAddress` 0x452480, `LanCloseGameList` 0x4524d0, `LanOpenGameList` 0x452510,
+`cbLanGameList` 0x4525d0, `ComeFromLan()` 0x452710. Their arguments are not typed; the ones read
+take a pointer to a `BriefingRoom*`.
+
+### Row 20: the statics renamed to the `g_` scheme (the user's decision 2026-12-18)
+
+These replace the `s_` names above: `g_strSkbUserLine1` 0x5e2190, `g_strSkbUserLine2` 0x5e2260,
+`g_strSkbMsgPlayer` 0x5e20c0, `g_pSkbUserLine1Node` 0x559ca4, `g_pSkbUserLine2Node` 0x559ca8,
+`g_pSkbMsgPlayerNode` 0x559ca0, `g_bSkbMsgPlayerActive` 0x559c8c, `g_iSkbInsertLine` 0x559c98,
+`g_iSkbInsertPt` 0x559c9c (SOCOM 1's own name for the insert point), `g_iSkbKanaMode` 0x559c94,
+`g_iSkbPending` 0x559c90. The `str` prefix for a `CRenderableString` is the coordinator's choice;
+SOCOM 1's keyboard code shows `f`, `i`, `e`, `p`, `b`, `bmp` and `arr`.
