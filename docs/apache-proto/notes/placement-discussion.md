@@ -918,3 +918,22 @@ looping ambient sounds; not checked against the loader. Function names are not d
 ```tsv
 0x34c8a0-0x34d0b0	-	the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600	coordinator	2026-12-18	src/gamez/zSound/zsnd_ambient.cpp	guess
 ```
+
+### Row 11: 0x34c8c0 is `CSndInstance::DebugSoundList` (found 2026-12-18 on the user's question)
+
+A correction to the block A section above, which kept 0x34c8c0 with `CSndAmbient`. SOCOM 1's
+`CSndInstance::DebugSoundList` (0x306170 in the release; the prototype's symbol) is called from
+exactly `CSnd::PlaySound3D` and `CSnd::PlaySoundVolPanPitch`, each when 30 or more sounds play, and
+walks the instance list with the listing compiled out. 0x34c8c0 has the same body and the same two
+call places. The pair is a fact; the settled rows 'new' (0x34c8c0) and 'removed' (0x306170) are
+replaced by it.
+
+What follows from it: a `CSndInstance` function stands after headset.cpp, away from the other
+`CSndInstance` functions, so the four do-nothing functions at the head of the run (0x34c8a0 and
+0x34c8b0 empty, called first thing in `CSnd::UnloadAllSounds`; 0x34c8c0; 0x34c900, the walk over
+the ambient vectors) look like one group of debug listings with their bodies compiled out, of more
+than one class. Whether they are the head of zsnd_ambient.cpp or a file of their own before it is
+not provable (the group has no static object, so it would have no initialiser either way). The
+range row of block A still gives all nine to zsnd_ambient.cpp; the user decides.
+Not matches for the two empty functions: SOCOM 1's `CSnd::CleanupLoading` (empty there too, but
+called from `CMission::Open`, not from `UnloadAllSounds`).

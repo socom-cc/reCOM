@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2222 | 6273 | 0 | 4183 | 1365 | 234008 | 2521180 | 0 | 902384 | 313364 |
-| authored (by prototype classification) | 807 | 4766 | 0 | 0 | 1212 | 23332 | 1972760 | 0 | 0 | 286800 |
-| authored, with new functions placed in authored modules | 807 | 4766 | 0 | 2432 | 1212 | 23332 | 1972760 | 0 | 511052 | 286800 |
+| all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521244 | 0 | 902320 | 313256 |
+| authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2431 | 1211 | 23332 | 1972824 | 0 | 510988 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1587 pairs are out of order relative to the order anchors (`moved`).
+1588 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 807 | 4766 | 0 | 0 | 1212 | 23332 | 1972760 | 0 | 0 | 286800 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4183 | 0 | 0 | 0 | 0 | 902384 | 0 |
+| authored | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4182 | 0 | 0 | 0 | 0 | 902320 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -132,7 +132,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
-| gamez/zSound | 18 | 103 | 0 | 70 | 25 | 604 | 27524 | 0 | 11876 | 3156 |
+| gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zTwoD | 26 | 89 | 0 | 41 | 25 | 1224 | 26336 | 0 | 8104 | 2888 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10912 rows.
+deviating). 10911 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4689,7 +4689,7 @@ deviating). 10912 rows.
 | 0x34c8a0 | new | empty function (jr ra); caller CSnd::UnloadAllSounds | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34c8a0-0x34d0b0 | (owner only) | the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600 | coordinator | 2026-12-18 | src/gamez/zSound/zsnd_ambient.cpp, guess |
 | 0x34c8b0 | new | empty function (jr ra); caller CSnd::UnloadAllSounds | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x34c8c0 | new | walks CSndInstance's list 0x5c6ec4 to its end and does nothing else; callers CSnd::PlaySound3D and PlaySoundVolPanPitch | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x34c8c0 | 0x306170 | CSndInstance::DebugSoundList: the same empty walk over the instance list, and the same two call places (CSnd::PlaySound3D and PlaySoundVolPanPitch, each when 30 or more sounds play); replaces the earlier rows 'new' (check g33) and 'removed' (check g4), which each saw one side; in SOCOM 2 it stands after headset.cpp, not among CSndInstance's functions | coordinator | 2026-12-18 | - |
 | 0x34c900 | new | sound queue helper over the vectors 0x5c7020 / 0x5c7060; caller 0x34ca80 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34c9d0 | new | sound queue: frees the entries of the vectors 0x5c7020..0x5c7068; callers CSnd::UnloadAllSounds and CSnd::Close | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34ca80 | new | sound queue update (moves entries between the vectors 0x5c7020, 0x5c7040, 0x5c7060; CMatrix::Transform, CSndInstance::Stop, vector_pod insert and erase; CSnd's static 0x5c6d90); caller CSnd::PostTick | apache-proto-check-g33 | 2026-12-17 | - |
@@ -10857,7 +10857,6 @@ deviating). 10912 rows.
 | removed | 0x305d60 | map tree constructor: the map is gone | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x305d80 | map destructor: the map is gone (no longer registered by __sinit_zsnd_csnd) | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x305e50 | map compressed_pair second: the map is gone | apache-proto-check-g4 | 2026-12-14 | - |
-| removed | 0x306170 | CSndInstance::DebugSoundList: an empty debug walk; PlaySound3D and PlaySoundVolPanPitch no longer call it | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x306bf0 | CSndInstance::FadeTo: inlined into FadeSounds | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x306d10 | CSndInstance::InitInstance: inlined into AcquireSoundInstance | apache-proto-check-g4 | 2026-12-14 | - |
 | removed | 0x3094c0 | compressed_pair constructor: inlined into the CSndSequence constructor | apache-proto-check-g4 | 2026-12-14 | - |
