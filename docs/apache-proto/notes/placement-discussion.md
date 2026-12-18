@@ -552,3 +552,30 @@ between zrndr_pipe.cpp's code and char_type.cpp's; a template instance, its owne
 ```tsv
 0x2817b0-0x2818e0	-	the user's decision 2026-12-17 (the coordinator's proposal): six getters of the voice-font record at CCharacterType +0x338 and two CCharacterWeapList functions, directly before the prototype's RemoveWeapon and AddWeapon; class CVoiceFont (name invented)	coordinator	2026-12-17	src/gamez/zCharacter/char_type.cpp	guess
 ```
+
+## Row 9: CAiSAction and CAiSPlan are seal_aistate.cpp, 0x324340-0x326290 (2026-12-17)
+
+The user's decision (the coordinator's candidate A): row 9 (0x325040-0x326290, eleven functions)
+is `src/gamez/zSeal/seal_aistate.cpp`, and `CAiSAction`'s twelve functions before it
+(0x324340-0x324ff0, `seal_ai.cpp` in SOCOM 1) move to that file as well.
+
+Evidence: the small constants (.sdata, read through gp) lie in reverse order of the code inside
+one translation unit. 0x5587b8-0x5587d8 `CAiSGoto::Tick` (0x3288b0), 0x5587dc/e0
+`CAiSBreach::Tick` (0x3269b0), 0x5587e4/e8 `CAiSUnknown::Tick` (0x326490), 0x5587ec
+`CAiSPlan::Tick` (0x325af0), 0x5587f0 the cover search (0x325670), 0x5587f4/f8
+`CAiSAction::Tick` (0x3243c0), then 0x5587fc on `CSealCtrlAi::EventTick` / `HandleEvent` (the
+next file): one descending sequence from `CAiSGoto` to `CAiSAction`. A separate file before the
+states would have its constants before theirs. Also: SOCOM 1's seal_ai.cpp continues after
+`CAiSAction` with `CSealCtrlAi::FindCoverLoc`, which is at 0x2a00b0 here. Not exact:
+`CAiSSuspended::Tick`'s constants (0x5587b0/b4) lie before `CAiSGoto`'s though its code is earlier.
+
+The row: 0x325040 a `CSealCtrlAi` member that pushes state 24 (0x32bea0) and fills the new top
+state (route location through 0x3260a0, flags +0x2c |= 0x80000000 | flags, +0x108 the stack's
+owner, +0x110, +0x114); 0x325190, 0x325330, 0x3254d0 the same after a cover-position search
+(0x325670), attaching a new 20-byte object at +0x100 with kind 2 at +0x104; `CAiSPlan` (RTTI name,
+vtable 0x554710; state 24): `Tick` 0x325af0, path set-up 0x325f00, `OnSignal` 0x326150 (signal 4
+resets +0x100..+0x11c), `GetStatus` 0x326290; 0x326140 sets +0x100 and +0x104. Names not decided.
+
+```tsv
+0x324340-0x326290	-	the user's decision 2026-12-17 (the coordinator's proposal): CAiSAction's functions, the CSealCtrlAi plan pushes and CAiSPlan are one translation unit with the states that follow; their .sdata constants continue seal_aistate.cpp's descending sequence (CAiSGoto, CAiSBreach, CAiSUnknown, CAiSPlan, CAiSAction), so CAiSAction moved out of seal_ai.cpp	coordinator	2026-12-17	src/gamez/zSeal/seal_aistate.cpp	guess
+```

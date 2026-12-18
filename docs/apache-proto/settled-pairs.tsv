@@ -3787,6 +3787,7 @@ release	prototype	basis	checker	date	owner	flags
 0x3240e0	0x2eaea0	insert: 2 caller places agree; 4 of 4 paired calls common	apache-proto-check-g26	2026-12-15		
 0x324200	0x250060	advance_to of list_imp<const void*>: same half-size walk, __advance inlined; shared caller resize 0x37e1f0	apache-proto-check-g2	2026-12-14		
 0x324340	0x276e60	CAiSAction::~CAiSAction: last vtable slot on both sides	apache-proto-check-g23	2026-12-14		
+0x324340-0x326290	-	the user's decision 2026-12-17 (the coordinator's proposal): CAiSAction's functions, the CSealCtrlAi plan pushes and CAiSPlan are one translation unit with the states that follow; their .sdata constants continue seal_aistate.cpp's descending sequence (CAiSGoto, CAiSBreach, CAiSUnknown, CAiSPlan, CAiSAction), so CAiSAction moved out of seal_ai.cpp	coordinator	2026-12-17	src/gamez/zSeal/seal_aistate.cpp	guess
 0x3243c0	0x266be0	CAiSAction::Tick: sampled; CAiSAction vtable slot +0x10 on both sides	apache-proto-check-g23	2026-12-14		
 0x324a10	new	action lookup (GetActionById, 0x1c8200, 0x1c8110); callers PathFollowTick, OnCommand, CTState::Tick, CAiSBreach::Tick	apache-proto-check-g23	2026-12-14		
 0x324ba0	0x267330	CAiSAction::GetStatus: CAiSAction vtable slot +0x18 (was +0x14)	apache-proto-check-g23	2026-12-14		
