@@ -1629,3 +1629,30 @@ granted, 4 cleared. A channel slot is the talking client (0x100 nobody) and an e
   is clear is decoded 8 bytes at a time (0x3953a0) and played (0x394370); sets the receiving
   byte +0x01 and the talker +0x08. So the per-client byte mutes that client.
 - 0x394370: doubles each 16-bit sample (mono to both sides), 256 at a time, into 0x394460.
+
+### Row 17: names (proposed by the coordinator, accepted by the user 2026-12-18)
+
+SOCOM 1's names in the same role: `CZNetVoice()` 0x394ff0, `Init` 0x394d90, `UnInit` 0x394b60,
+`Tick` 0x393990, `Channel(int, unsigned int)` 0x3949f0, and the members `m_isReceiving`,
+`m_whosTalking`, `m_channel`, `m_isPushed`. Everything else is invented; the members follow the
+class's SOCOM 1 scheme (camel case, `m_is...`).
+
+`CZNetVoice`: `Init(int talkTime)`, `UnInit()`, `Tick()`, `Channel(int channel, unsigned int
+flags)`, `JoinChannel(int channel)` 0x394ab0, `RegisterMessages()` 0x394f20, statics
+`RadioHandler` 0x393690 and `ChannelStatusHandler` 0x393900, `ResetChannels()` 0x3935a0,
+`SetupConnection(void* params)` 0x394990, statics `RecordCallback(void*)` 0x3946f0 and
+`PlaybackCallback(void*)` 0x394560, `Play(const s16* samples, int size)` 0x394370,
+`WritePlayback(void* data, int size)` 0x394460, `OpenHeadset()` 0x394c10, `SetPushed(bool)`
+0x393490, `IsMuted(int client)` 0x393300, `SetMuted(int client, bool)` 0x393330, `Pause(bool)`
+0x393350, `SetCodecSettings(const void*)` 0x393450, `UpdateTalkingValve()` 0x3934c0,
+`IsChannelBusy()` 0x393540, `IsChannelOpen()` 0x3932f0 (`m_channel != 11`; channel 11 not known).
+Members: `m_state` +0x00, `m_isReceiving` +0x01, `m_whosTalking` +0x08, `m_channel` +0x24,
+`m_talkTime` +0x30, `m_slotTime` +0x34, `m_headset` +0x38, `m_playVolume` +0x3c, `m_recVolume`
++0x40, `m_isRecording` +0x48, `m_isPlaying` +0x49, `m_isPushed` +0x4a, `m_isInited` +0x4c,
+`m_radioMsg` +0x60, `m_statusMsg` +0x64, `m_slots[12]` +0x70, `m_codec` +0x107c,
+`m_codecSettings` +0x1084, `m_isMuted[24]` +0x10a4.
+Codec functions: `VoiceCodecCreate` 0x395530, `VoiceCodecDestroy` 0x3954d0, `VoiceCodecEncode`
+0x395450, `VoiceCodecDecode` 0x3953a0; the other twelve keep their descriptions.
+Not named: the members +0x28, +0x2c, +0x44, +0x4b, +0x4e to +0x50, +0x54, +0x68, +0x6c, +0xd0,
++0x1074, +0x1078, +0x109c, +0x10a0, the audio formats +0x10bc, the codec record's members, the
+statics 0x559b04 to 0x559b10 and gp-0x5edc. Row 17 is closed.
