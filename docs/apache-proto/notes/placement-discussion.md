@@ -2650,6 +2650,19 @@ functions and its initialiser). The map's counts per file, initialisers included
 tcm_actions 35, tcm_cache 4, tcm_draw 8, ordersmenu_item 25, tcm_sound 5, tcm_setup 4,
 tcm_input 13, tcm_menu 15; 109 rows, 87 of them newly placed.
 
+### Reboot 0x4ed6e0: where it lies (2026-12-18; owner not decided)
+
+Reboot is the last function of st_reboot's unit: 0x4ed5b0-0x4ed660 are CRebootState's four
+functions, Reboot follows at 0x4ed6e0, tcm_actions.cpp starts at 0x4ed770. main.cpp's other
+code is at 0x1801e0-0x181a00 (COurGame, main, the state destructors) and 0x4fee50-0x4ff2b0
+(_zmalloc), nowhere near. Evidence for the unit: Reboot and CRebootState::Init 0x4ed5d0 are the
+same code instruction for instruction (zSysShutdown, sceCdInit(5), sceSifExitCmd, LoadExecPS2 of
+"cdrom0:\SCUS_973.68;1" or of "host0:" plus the path at gp-0x6058) except the argument array
+(0x5132d0 for Reboot, 0x5132e0 for Init) and Init's return of 1, and both use the one copy of
+the two strings at 0x5484e0 / 0x5484f8; st_shutdown keeps its own "host0:" (0x548438). The
+argument arrays lie in the order shutdown 0x5132c0, Reboot 0x5132d0, Init 0x5132e0, the reverse
+of the code order of the last two, which two separate units could not give.
+
 ```tsv
 0x4ed770-0x4eec30	-	the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are tcm_actions.cpp; boundary to the cache by the initialiser count only	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
 0x552840-0x552840	-	CSTable-only initialiser given to tcm_actions.cpp by order (first after st_reboot's 0x5527e0)	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
