@@ -1201,3 +1201,53 @@ All invented but the three spellings taken from the entry (`m_baseline`, `m_lKer
 `C2DFontCharPart`: `m_disp` +0x00, `m_styles` +0x0c (vector of style indexes).
 With `m_displaywidth` (entry +0x10) every member the row's functions touch is named. Not read:
 0x362630 and `C2DString::UpdatePos` 0x362c90, the other two users of `GetEntry`.
+
+## Row 13: 0x361e10-0x362ab0, between ztwod_poly.cpp and c2dstring.cpp (read 2026-12-18; nothing decided)
+
+9 new functions, 3580 bytes, ending directly before `C2DString::SetFont` 0x362c40. All read;
+callers and data users from a scan of the ELF.
+
+**The text table, five functions.** The object 0x5c7840 (a localization table; its methods
+0x36a380 "by message id" and 0x36a340 "localized form or (UNLOCALIZED)" are in the run after
+util_memcard.cpp) and the counter gp-0x6088. Outside these five, the table is addressed only by
+0x363310, 0x363580 and 0x364070 and the counter is read only by 0x363310, 0x363580, 0x363ac0 and
+0x363b70: all inside c2dstring.cpp's range.
+- 0x361e10: counter + 1. Only caller 0x36b110 (the language change).
+- 0x361e20 (id): 0x36a380(table, id, 0). Callers 0x3f1b90, 0x3f3150.
+- 0x361e40 (text): 0x36a340(table, text, 0). 30 calls from 13 functions (dialogs, HUD, lobby).
+- 0x361e60 (text): 0x36a380 first; a result above 0 goes through 0x36a340, otherwise the
+  argument comes back. 5 callers.
+- 0x361ec0: returns the table's address. 13 callers (0x36b110, UI and HUD code).
+
+**The glyph walk, three functions; only caller `C2DString::MakePacket` 0x3636d0** (0x362630 also
+from the other two). A 40-byte record: the string +0x00; x +0x04; y +0x08; the text position
++0x0c; a `C2DFontEntryPtr` +0x10; the element index +0x18; the element +0x1c; a shadow-pass byte
++0x20; the colour to fill (four ints) +0x24.
+- 0x362ab0 (record, string, colour): constructor. Start position from the string's +0x7c/+0x8c
+  and +0x80/+0x90, text from +0x1c plus +0x6c; with the string's byte +0x69 (centred) or +0x6a
+  (right-aligned) `UpdatePos` and x less half or all of the length +0x3c; then 0x362630; the
+  string's colour (+0x48 to +0x54) unless the shadow pass is on.
+- 0x362630: moves to the next character that has elements. A newline resets x and adds the line
+  height (the string's virtual +0x88, vptr at +0x0c) to y, skipping one
+  following space. Otherwise decodes UTF-8 (0x3676a0), `GetEntry`, and at an entry with elements
+  takes element 0; when the font has `m_dropshadow` and the entry no colour of its own, turns
+  the shadow pass on and sets the colour to `m_dropshadow_color` with alpha the smaller of the
+  string's and `m_dropshadow_opacity` * 128.
+- 0x362870: one step. Shadow pass on: off, the string's colour (the same element is drawn
+  again). Else the next element of the entry, with the shadow as above. Past the last element:
+  x plus the character's width (0x363d20), the next character, 0x362630.
+
+**The sprite writer, 0x361ed0 (writer, walk record); only caller `MakePacket`.** Writer: the
+texture relocation manager +0x00; the string +0x04; z +0x08; a byte +0x0c (sets bit 0x40 of
+0x5589f0 in the GIF tag); the colour +0x10; packet start +0x14; GIF tag place +0x18; limit +0x1c;
+cursor +0x20; vertex count +0x24; current texture index +0x28. When the entry's `m_texture`
+differs from the current one it closes the packet (DMA and GIF tags, the manager's virtual
++0x18), selects `m_textures[m_texture]` (virtual +0x10) and opens a packet (0x350570). Then one
+sprite: the entry's `m_color` when `m_has_color`, else the writer's; two corners from the
+element's `m_offset`, `m_width`, `m_top`, `m_bottom` and `m_disp`, the entry's `m_baseline`, the
+font's `m_scale_factor` and the string's scales (+0x40, +0x78); the shadow pass adds
+`m_dropshadow_offset`. A full packet is closed the same way.
+
+For the placement: the four glyph functions serve `MakePacket` alone and end where `SetFont`
+begins; the five text functions and their data are used by C2DString code and wrap the
+localization object for everyone else.
