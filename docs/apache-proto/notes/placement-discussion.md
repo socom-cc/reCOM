@@ -660,3 +660,32 @@ the three new units (initialiser 0x54e190). 0x33dc70 is the empty-list construct
 ```tsv
 0x33da50-0x33dc70	-	the user's decision 2026-12-17 (the coordinator's proposal): SEAL_AI_PARAMS::SEAL_AI_PARAMS() (class name from CSealCtrlAi's RTTI base list: SEAL_AI_PARAMS at +0x250) and the list constructor of its member +0x328; the first of three new translation units after seal_sensors.cpp (initialiser 0x54e190); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aiparams.cpp	guess
 ```
+
+### seal_aiturret.cpp: names (accepted by the user 2026-12-17)
+
+Count correction for row 10: this file has 13 functions (not 14) and seal_aigroup.cpp 56 (not 55).
+
+`CAiSUseVehicle` (RTTI name; state 7 in SOCOM 2, vtable 0x554f50): `~CAiSUseVehicle` 0x3401d0,
+`Tick` 0x340250, `OnSignal` 0x340860, `CanPushAiState` 0x340850 (slot +0x1c, returns true),
+`Mount(CSealCtrlAi*)` 0x3406e0, `SetUseTime(float)` 0x340840 (caller `CTState::Tick`). Members:
+`m_loc` +0x58 (the walkable cell next to the turret, `FindTraversableNeighbor`), `m_vehicle_id`
++0x5c (entity id), `m_use_time` +0x60 (base, random range, current value). Step enum `USE_MODE`:
+`USE_GOTO` 0 (`PushPlan(&m_loc, 4, 1, 3)`), `USE_MOUNT` 1, `USE_ACTIVE` 2, `USE_DONE` 3.
+
+`USE_ACTIVE`: counts `m_use_time` down; with a valid target seen within 3 s looks and aims at its
+position, else clears the look and every 3 s aims in a random direction (x in -0.707..0.707);
+then, when the seal's mounted object (body +0xebc) is entity type 3, asks it for two stick values
+that reach the remembered aim (0x3e2c90 for a point, 0x3e29f0 for a direction; both in
+veh_turret.cpp) and feeds them to the controller's virtual +0x20 as inputs 2 and 3.
+
+`CSealCtrlAi`: `UseVehicle(u32 id)` 0x340940 (pushes state 7, sets `m_vehicle_id`),
+`CheckUseVehicle()` 0x3409e0 (from PreTick: byte +0x275 == 2 and not in state 7: the first free
+type-3 entity among the body's sensed entities within 500 units), `IsMounted()` 0x340ba0,
+`GetAimDot()` 0x340bb0, `SetAimDirR(const CPnt3D*)` 0x340bf0, `SetAimPointW(const CPnt3D*)`
+0x340c90, `SetAim(u8, const CPnt3D*)` 0x340d30. `SEAL_AI_PARAMS` +0x480 `m_aim_type` (1 point,
+2 direction), +0x474 `m_aim` (`CSealCtrlAi` +0x6d0, +0x6c4).
+
+Open: SOCOM 2's `AI_STATE` numbering differs from the prototype's (7 is `STATE_RESTRAINED` and 24
+`STATE_CORPSE` there; here 7 is this state and 24 `CAiSPlan`): the enum is not rebuilt. "Dismount"
+in `OnSignal` (0x28b6a0 on the body) is a reading; that function is recorded as dropping or
+stowing the held item.
