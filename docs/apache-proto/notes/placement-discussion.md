@@ -638,3 +638,25 @@ The user's decisions:
 0x33dc90-0x340170	-	the user's decision 2026-12-17: the CAiGroup code (RTTI names CAiGroup::action, act_camera, act_zanim, act_anim, act_sound), the second of three new translation units after seal_sensors.cpp (its initialiser 0x54e1e0 registers the group list's destructor 0x340170); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aigroup.cpp	guess
 0x3401d0-0x340d30	-	the user's decision 2026-12-17 (the user's file name): CAiSUseVehicle (RTTI name) and the aim helpers of a mounted seal, the third of three new translation units after seal_sensors.cpp (initialiser 0x54e260); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aiturret.cpp	guess
 ```
+
+### Row 10, part 1: SEAL_AI_PARAMS, seal_aiparams.cpp (the user's decision 2026-12-17)
+
+0x33da50 is `SEAL_AI_PARAMS::SEAL_AI_PARAMS()`. The class name is a fact: `CSealCtrlAi`'s RTTI
+record (0x51ed20, base list 0x51ed00) lists `SEAL_AI_PARAMS` at +0x250, `CEntityCtrl` at +0,
+`CSealCtrl` at +0, so `class CSealCtrlAi : public CSealCtrl, public SEAL_AI_PARAMS` (multiple
+inheritance; `CSealCtrl` first by the layout). `SEAL_AI_PARAMS`'s own record (0x51ecf8) has no
+bases, and the only pointer to it in the image is that base list. Its constructor stores no vtable
+pointer. `CSealCtrlAi::CSealCtrlAi` calls it on this + 0x250 after `CSealCtrl`'s constructor and
+before the vtable store; SOCOM 1 had the same set-up inline in the constructor, in the same order.
+
+Consequence: every `CSealCtrlAi` member from +0x250 on is `SEAL_AI_PARAMS`'s (the state stack read
+at `CSealCtrlAi` +0x40c in row 9 is `SEAL_AI_PARAMS` +0x1bc), and a `CSealCtrlAi*` converted to
+`SEAL_AI_PARAMS*` is 0x250 higher.
+
+File `src/gamez/zSeal/seal_aiparams.cpp` (name invented, the coordinator's proposal): the first of
+the three new units (initialiser 0x54e190). 0x33dc70 is the empty-list constructor of the member at
++0x328, library template code emitted with it.
+
+```tsv
+0x33da50-0x33dc70	-	the user's decision 2026-12-17 (the coordinator's proposal): SEAL_AI_PARAMS::SEAL_AI_PARAMS() (class name from CSealCtrlAi's RTTI base list: SEAL_AI_PARAMS at +0x250) and the list constructor of its member +0x328; the first of three new translation units after seal_sensors.cpp (initialiser 0x54e190); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aiparams.cpp	guess
+```

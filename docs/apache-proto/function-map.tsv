@@ -5803,8 +5803,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x33d8c0	28	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x33d8e0	328	deviating	0x2c5680	484	__dt__7CDiPoolFv	authored	-	src/gamez/zSeal/seal_sensors.cpp	0.384	0.463	0.591	-156	settled	moved	-
 0x33da30	28	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	owner-settled	-
-0x33da50	532	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x33dc70	24	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
+0x33da50	532	new	-	-	-	-	-	src/gamez/zSeal/seal_aiparams.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x33dc70	24	new	-	-	-	-	-	src/gamez/zSeal/seal_aiparams.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
 0x33dc90	120	new	-	-	-	-	-	src/gamez/zSeal/seal_aigroup.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x33dd10	12	new	-	-	-	-	-	src/gamez/zSeal/seal_aigroup.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x33dd20	612	new	-	-	-	-	-	src/gamez/zSeal/seal_aigroup.cpp	-	-	-	-	settled	guess,owner-settled	-
