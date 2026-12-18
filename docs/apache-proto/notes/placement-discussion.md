@@ -2644,6 +2644,12 @@ with 0x552ad0. By count and order only: the callbacks, cache, sound and input un
 initialisers given to them and to the item file. The state setter 0x4f4520 lies on the cut
 between input and menu; it is put with the input. Reboot's owner is not changed here.
 
+Correction: the callbacks 0x4ed770-0x4ee930 are 30 functions, not 31 as the sections above say
+(counted from the map after the decision: tcm_actions.cpp has 30 callbacks, 4 navigation
+functions and its initialiser). The map's counts per file, initialisers included:
+tcm_actions 35, tcm_cache 4, tcm_draw 8, ordersmenu_item 25, tcm_sound 5, tcm_setup 4,
+tcm_input 13, tcm_menu 15; 109 rows, 87 of them newly placed.
+
 ```tsv
 0x4ed770-0x4eec30	-	the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are tcm_actions.cpp; boundary to the cache by the initialiser count only	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
 0x552840-0x552840	-	CSTable-only initialiser given to tcm_actions.cpp by order (first after st_reboot's 0x5527e0)	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
