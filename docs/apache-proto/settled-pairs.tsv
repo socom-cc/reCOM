@@ -4415,7 +4415,7 @@ release	prototype	basis	checker	date	owner	flags
 0x355bf0	0x312340	CTexManager::WipePktBuf: sampled; caller agrees; the reset is now 0x356220	apache-proto-check-g8	2026-12-14		
 0x355c70	0x3123f0	CTexManager::doDelBuffer: 3 of 3 callers agree	apache-proto-check-g8	2026-12-14		
 0x355dc0	0x312530	CTexManager::doAddBuffer: sampled; 2 of 3 callers agree; calls the CGSTexBuffer constructor out of line	apache-proto-check-g8	2026-12-14		
-0x356040	new	called by the new static initialiser 0x54e7f0	apache-proto-check-g8	2026-12-14		
+0x356040	new	CTexManager constructor, out of line here (inline in SOCOM 1's __sinit_ztex_manager.cpp): the four CTexture statics, TexBufParams 0.2 0.6 0.4 0.8, reserve(0x80); called by __sinit_ztex_manager.cpp 0x54e7f0	coordinator	2026-12-18	src/gamez/zTexture/ztex_manager.cpp	
 0x3560e0	0x3127c0	CGSTexBuffer::Add(CAsset*): both callers agree	apache-proto-check-g8	2026-12-14		
 0x356220	new	the vector<1> reset of a packet buffer, the same body as 0x27feb0 (callers WipePktBuf, CCinematicState::UnInit); the tool paired it with ~vector_imp<1>	apache-proto-check-g3	2026-12-14		
 0x3562d0	0x312a00	CGSTexBuffer::Load: 7 of 7 callers agree	apache-proto-check-g8	2026-12-14		
@@ -4435,7 +4435,7 @@ release	prototype	basis	checker	date	owner	flags
 0x357220	0x313cf0	~CGSTexBuffer: caller agrees; 5 of 6 calls	apache-proto-check-g8	2026-12-14		
 0x3572e0	0x313dd0	CGSTexBuffer::CGSTexBuffer: S2 doAddBuffer calls it at S1's place	apache-proto-check-g8	2026-12-14		
 0x357340	0x313eb0	remove_copy<CGSTexBuffer**>: caller agrees	apache-proto-check-g8	2026-12-14		
-0x357530	new	vector-like destructor (frees +8, then itself when flagged), registered by the new initialiser 0x54e7f0 for the object 0x5c7710	apache-proto-check-g33	2026-12-17		
+0x357530	0x3140a0	~CTexManager: corrected pair (was new); registered by __sinit_ztex_manager.cpp 0x54e7f0 for m_texmanager 0x5c7710; frees the vector data, deletes on flag, as SOCOM 1	coordinator	2026-12-18	src/gamez/zTexture/ztex_manager.cpp	
 0x3575b0	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
 0x357600	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
 0x357650	new	C2DBitmapPoly overrides of the four new virtuals (unplaced)	apache-proto-check-g3	2026-12-14		
@@ -4604,7 +4604,7 @@ release	prototype	basis	checker	date	owner	flags
 0x363f60	new	static float setters (two globals)	apache-proto-check-g3	2026-12-14		
 0x363f70	0x319ed0	C2DString constructor (0.144): 23 of 23 S1 callers paired; 2 of 3 callees paired	apache-proto-check-g3	2026-12-14		
 0x364070	new	copies a text-table entry into a buffer with a length limit (callers network configuration and UI)	apache-proto-check-g3	2026-12-14		
-0x3642c0	0x3140a0	~CTexManager: sampled; registered by __sinit_ztex_manager.cpp on both sides	apache-proto-check-g8	2026-12-14		
+0x3642c0	new	destructor of the text table 0x5c7840 (frees +8, deletes on flag), not ~CTexManager (corrected; that one is 0x357530); registered by the initialiser 0x54e830; lies after the four CTextureRelocMgr stubs that follow the C2DString code on both sides	coordinator	2026-12-18		
 0x364340	0x173770	C2DBitmap::GetAssetLibs: slot +0x5c of the C2DBitmap vtable (SOCOM 1 +0x4c)	apache-proto-check-g20	2026-12-14		
 0x364420	0x31a0f0	C2DBitmap::TickFade (0.500): 1 of 1 S1 callers paired	apache-proto-check-g3	2026-12-14		
 0x364500	0x31a1d0	C2DBitmap::MakePacket (0.342): 2 of 2 S1 callers paired; 8 of 8 callees paired	apache-proto-check-g3	2026-12-14		
@@ -9478,8 +9478,8 @@ release	prototype	basis	checker	date	owner	flags
 0x54e600	new	builds the three sound vectors 0x5c7020, 0x5c7040, 0x5c7060 (destructor 0x34d0b0) of the sound-queue classes; slot between zsnd_jukebox's and zsys_sched's	apache-proto-check-g34	2026-12-17		
 0x54e6b0	0x485630	__sinit_zsys_sched.cpp: registers ~CSched_Manager 0x34e610 for 0x5c7080 as SOCOM 1 registers 0x30b8e0; initialiser table order	apache-proto-check-g27	2026-12-15		
 0x54e6f0	0x4856d0	__sinit_zsys_init.cpp: registers ~CIOPManager 0x350100 for 0x5c70b0 as SOCOM 1 registers 0x30cd80; initialiser table order	apache-proto-check-g27	2026-12-15		
-0x54e7f0	new	constructs the global vector 0x5c7710 (0x356040 with reserve; destructor 0x357530), used by CTexManager, CWorld, CCoreState and CMenuState; slot between valve_list's and ztex_manager's	apache-proto-check-g34	2026-12-17		
-0x54e830	0x4857b0	__sinit_ztex_manager.cpp: unsure, confirmed; registers ~CTexManager (0x3642c0 / 0x3140a0)	apache-proto-check-g8	2026-12-14		
+0x54e7f0	0x4857b0	__sinit_ztex_manager.cpp: corrected pair (was new). SOCOM 1's initialiser inline: the CTexManager constructor 0x356040 (the four CTexture statics, TexBufParams 0.2 0.6 0.4 0.8, reserve(0x80)) on m_texmanager 0x5c7710 and ~CTexManager 0x357530 registered; table slot after valve_list's as on SOCOM 1	coordinator	2026-12-18	src/gamez/zTexture/ztex_manager.cpp	
+0x54e830	new	new static initialiser, not __sinit_ztex_manager.cpp (corrected; that one is 0x54e7f0): zeroes the 16-byte text table 0x5c7840, reserve(12) on it (0x1bb760) and registers its destructor 0x3642c0; table slot between ztex_manager's and 0x54e890	coordinator	2026-12-18		
 0x54e890	new	registers the destructor 0x366110 of the global vector 0x5c7860 (accessor 0x365960); slot between ztex_manager's and zvid_init's	apache-proto-check-g34	2026-12-17		
 0x54e8d0	0x485870	__sinit_zvid_init.cpp: sampled; its .bss block 0x5c7d90 lies just before zvid_init's data on both sides (SOCOM 1 0x529708); 6 of 6 calls common	apache-proto-check-g28	2026-12-15		
 0x54e930	0x4858d0	__sinit_vis_main.cpp: missed pair (outside the module); static-initialiser table slot; registers ~CLightMapVector three times and ~CProjectedMapVector once, as SOCOM 1 does	apache-proto-check-g6	2026-12-14		

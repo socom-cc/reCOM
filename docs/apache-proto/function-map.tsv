@@ -6301,7 +6301,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x357330	12	exact	0x313ea0	12	TakeDrawPacket__Q23zdb15CBatchRelocatorFP1Ui	authored	-	src/gamez/zTexture/ztex_manager.cpp	1.000	1.000	1.000	+0	exact-position	-	-
 0x357340	108	deviating	0x313eb0	56	remove_copy<PPQ23zdb12CGSTexBuffer,PPQ23zdb12CGSTexBuffer,PQ23zdb12CGSTexBuffer>__3stdFPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferPPQ23zdb12CGSTexBufferRCPQ23zdb12CGSTexBuffer	authored	-	src/gamez/zTexture/ztex_manager.cpp	0.146	0.146	0.537	+52	settled	-	-
 0x3573b0	376	deviating	0x313ef0	416	sub_313ef0	authored	-	src/gamez/zTexture/ztex_manager.cpp	0.717	0.768	0.889	-40	call	-	-
-0x357530	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x357530	120	deviating	0x3140a0	100	__dt__Q23zdb11CTexManagerFv	authored	-	src/gamez/zTexture/ztex_manager.cpp	0.655	0.764	0.800	+20	settled	-	-
 0x3575b0	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x357600	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x357650	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
@@ -6503,7 +6503,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x364290	8	exact	0x31a0c0	8	EndBatchReloc__Q23zdb16CTextureRelocMgrCFv	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x3642a0	8	exact	0x31a0d0	8	StartBatchReloc__Q23zdb16CTextureRelocMgrCFv	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x3642b0	8	exact	0x31a0e0	8	ClearAll__Q23zdb16CTextureRelocMgrFv	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
-0x3642c0	120	deviating	0x3140a0	100	__dt__Q23zdb11CTexManagerFv	authored	-	src/gamez/zTexture/ztex_manager.cpp	0.655	0.764	0.800	+20	settled	moved	-
+0x3642c0	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x364340	216	deviating	0x173770	272	GetAssetLibs__9C2DBitmapFRQ23C2D8CLibList	authored	-	src/Apps/FTS/game/orders.cpp	0.262	0.311	0.705	-56	settled	moved	-
 0x364420	180	deviating	0x31a0f0	188	TickFade__9C2DBitmapFv	authored	-	src/gamez/zTwoD/ztwod_bitmap.cpp	0.500	0.652	0.891	-8	settled	-	-
 0x3644e0	24	deviating	0x31a1b0	24	Reset__9C2DBitmapFv	authored	-	src/gamez/zTwoD/ztwod_bitmap.cpp	0.833	1.000	1.000	+0	vtable-slot	-	-
@@ -12600,9 +12600,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x54e600	176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x54e6b0	60	deviating	0x485630	152	__sinit_zsys_sched.cpp	compiler-generated	-	src/gamez/zSystem/zsys_sched.cpp	0.340	0.415	0.491	-92	settled	-	-
 0x54e6f0	100	deviating	0x4856d0	76	__sinit_zsys_init.cpp	compiler-generated	-	src/gamez/zSystem/zsys_init.cpp	0.364	0.455	0.591	+24	settled	-	-
-0x54e760	144	deviating	0x485720	144	__sinit_valve_list.cpp	compiler-generated	-	src/gamez/zValve/valve_list.cpp	0.806	0.806	0.806	+0	position	-	-
-0x54e7f0	60	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x54e830	96	deviating	0x4857b0	188	__sinit_ztex_manager.cpp	compiler-generated	-	src/gamez/zTexture/ztex_manager.cpp	0.366	0.423	0.563	-92	settled	-	-
+0x54e760	144	deviating	0x485720	144	__sinit_valve_list.cpp	compiler-generated	-	src/gamez/zValve/valve_list.cpp	0.806	0.806	0.806	+0	table-entry	-	-
+0x54e7f0	60	deviating	0x4857b0	188	__sinit_ztex_manager.cpp	compiler-generated	-	src/gamez/zTexture/ztex_manager.cpp	0.290	0.355	0.452	-128	settled	-	-
+0x54e830	96	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x54e890	52	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x54e8d0	84	deviating	0x485870	84	__sinit_zvid_init.cpp	compiler-generated	-	src/gamez/zVideo/zvid_init.cpp	0.905	0.905	0.905	+0	settled	-	-
 0x54e930	1136	deviating	0x4858d0	724	__sinit_vis_main.cpp	compiler-generated	-	src/gamez/zVisual/vis_main.cpp	0.163	0.168	0.151	+412	settled	-	-

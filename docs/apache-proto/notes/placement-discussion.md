@@ -1251,3 +1251,27 @@ font's `m_scale_factor` and the string's scales (+0x40, +0x78); the shadow pass 
 For the placement: the four glyph functions serve `MakePacket` alone and end where `SetFont`
 begins; the five text functions and their data are used by C2DString code and wrap the
 localization object for everyone else.
+
+### Row 13: the initialiser check on the text table 0x5c7840 (2026-12-18, asked by the user)
+
+Every reference to 0x5c7830-0x5c7870 in the image's code was listed. The table is built by the
+static initialiser 0x54e830: it zeroes 16 bytes at 0x5c7840, calls 0x1bb760(table, 12) (the
+`__vector_pod<unsigned>` reserve) and registers the destructor 0x3642c0.
+
+**Two pairs of the record were one initialiser off** (corrected in `settled-pairs.tsv`, checker
+`coordinator`). The record held 0x54e830 as `__sinit_ztex_manager.cpp` and 0x3642c0 as
+`~CTexManager`. SOCOM 1's `__sinit_ztex_manager.cpp` 0x4857b0 copies four `CTexture` statics into
+`m_texmanager`, sets `TexBufParams` to 0.2, 0.6, 0.4, 0.8, calls reserve(0x80) and registers
+`~CTexManager`. In this build that is the initialiser before, 0x54e7f0, with the constructor out
+of line: 0x356040 has the four statics, the same four floats and reserve(0x80), on the object
+0x5c7710, and the destructor registered is 0x357530. So: 0x54e7f0 = `__sinit_ztex_manager.cpp`,
+0x357530 = `~CTexManager`, 0x5c7710 = `m_texmanager`, 0x356040 the `CTexManager` constructor
+(new as a function); 0x54e830 and 0x3642c0 are new and belong to the text table.
+
+**What it says for the row.** The destructor 0x3642c0 lies after `C2DString::C2DString`
+0x363f70, 0x364070 and the four `CTextureRelocMgr` stubs (0x364280-0x3642b0), which follow the
+C2DString code in SOCOM 1 as well, and before `C2DBitmap`'s code. The initialiser's slot is
+between ztex_manager's and the next new one (0x54e890, whose destructor 0x366110 is after
+util_output.cpp's code): the slots follow the code order. Both agree with the table being a
+static object of the unit that holds the C2DString code, the unit row 13 proposes for the five
+text functions. 0x3642c0 and 0x54e830 have no owner until the row is decided.

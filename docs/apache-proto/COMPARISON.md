@@ -68,26 +68,26 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521244 | 0 | 902320 | 313256 |
+| all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
 | authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2487 | 1211 | 23332 | 1972824 | 0 | 523832 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1588 pairs are out of order relative to the order anchors (`moved`).
+1587 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | authored | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4182 | 0 | 0 | 0 | 0 | 902320 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4182 | 0 | 0 | 0 | 0 | 902356 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
 | provider: MSL | 37 | 126 | 0 | 0 | 13 | 752 | 35340 | 0 | 0 | 3700 |
-| compiler-generated | 29 | 136 | 0 | 0 | 9 | 1400 | 26608 | 0 | 0 | 460 |
+| compiler-generated | 29 | 136 | 0 | 0 | 9 | 1400 | 26572 | 0 | 0 | 460 |
 | provider: libptt | 0 | 32 | 0 | 0 | 32 | 0 | 21268 | 0 | 0 | 6688 |
 | provider: unidentified GNU object | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
 | provider: RSA | 8 | 40 | 0 | 0 | 0 | 2504 | 13620 | 0 | 0 | 0 |
@@ -122,7 +122,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| (new, unplaced) | 0 | 0 | 0 | 559 | 0 | 0 | 0 | 0 | 145464 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 559 | 0 | 0 | 0 | 0 | 145500 | 0 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
@@ -148,7 +148,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
 | gamez/zUtil | 22 | 59 | 0 | 25 | 5 | 600 | 12252 | 0 | 3580 | 832 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
-| gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13300 | 0 | 1184 | 224 |
+| gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13264 | 0 | 1184 | 224 |
 | gamez/zGame | 6 | 33 | 0 | 12 | 16 | 240 | 10840 | 0 | 1184 | 2028 |
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
 | gamez/zSystem | 8 | 46 | 0 | 9 | 11 | 336 | 10776 | 0 | 2036 | 560 |
@@ -233,10 +233,10 @@ Every relocated instruction field of the prototype's functions against the maski
 | call | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 313 | 333 | 154 |
 | call (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 32 | 19 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 7 | 3 |
-| null | 104 | 96 | 52 | 28 | 15 | 16 | 6 | 17 | 13 | 49 |
-| null (>= 16 instructions) | 61 | 61 | 34 | 22 | 12 | 8 | 5 | 0 | 12 | 7 |
-| position | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 30 | 33 | 13 |
-| position (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 27 | 12 |
+| null | 104 | 96 | 52 | 28 | 14 | 15 | 6 | 17 | 13 | 49 |
+| null (>= 16 instructions) | 61 | 61 | 34 | 22 | 11 | 8 | 5 | 0 | 12 | 7 |
+| position | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 30 | 32 | 13 |
+| position (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 26 | 12 |
 | string | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -249,8 +249,8 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 1.0; for them the order between anchors decides and a pair is unsure (`ambiguous`) when an
 unpaired alternative in the same gap scores within 0.05.
 
-Thresholds, from the >= 16-instruction rows: 85.6% of null pairs stay below 0.50 and
-70.3% below 0.30, while 100.0% of call-tree counterparts reach 0.50. So:
+Thresholds, from the >= 16-instruction rows: 85.5% of null pairs stay below 0.50 and
+70.6% below 0.30, while 100.0% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
   from 0.30 to 0.50, unless it is referenced at its place by a paired caller and in its
@@ -4835,7 +4835,7 @@ deviating). 10913 rows.
 | 0x355bf0 | 0x312340 | CTexManager::WipePktBuf: sampled; caller agrees; the reset is now 0x356220 | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x355c70 | 0x3123f0 | CTexManager::doDelBuffer: 3 of 3 callers agree | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x355dc0 | 0x312530 | CTexManager::doAddBuffer: sampled; 2 of 3 callers agree; calls the CGSTexBuffer constructor out of line | apache-proto-check-g8 | 2026-12-14 | - |
-| 0x356040 | new | called by the new static initialiser 0x54e7f0 | apache-proto-check-g8 | 2026-12-14 | - |
+| 0x356040 | new | CTexManager constructor, out of line here (inline in SOCOM 1's __sinit_ztex_manager.cpp): the four CTexture statics, TexBufParams 0.2 0.6 0.4 0.8, reserve(0x80); called by __sinit_ztex_manager.cpp 0x54e7f0 | coordinator | 2026-12-18 | src/gamez/zTexture/ztex_manager.cpp |
 | 0x3560e0 | 0x3127c0 | CGSTexBuffer::Add(CAsset*): both callers agree | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x356220 | new | the vector<1> reset of a packet buffer, the same body as 0x27feb0 (callers WipePktBuf, CCinematicState::UnInit); the tool paired it with ~vector_imp<1> | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x3562d0 | 0x312a00 | CGSTexBuffer::Load: 7 of 7 callers agree | apache-proto-check-g8 | 2026-12-14 | - |
@@ -4855,7 +4855,7 @@ deviating). 10913 rows.
 | 0x357220 | 0x313cf0 | ~CGSTexBuffer: caller agrees; 5 of 6 calls | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x3572e0 | 0x313dd0 | CGSTexBuffer::CGSTexBuffer: S2 doAddBuffer calls it at S1's place | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x357340 | 0x313eb0 | remove_copy<CGSTexBuffer**>: caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
-| 0x357530 | new | vector-like destructor (frees +8, then itself when flagged), registered by the new initialiser 0x54e7f0 for the object 0x5c7710 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x357530 | 0x3140a0 | ~CTexManager: corrected pair (was new); registered by __sinit_ztex_manager.cpp 0x54e7f0 for m_texmanager 0x5c7710; frees the vector data, deletes on flag, as SOCOM 1 | coordinator | 2026-12-18 | src/gamez/zTexture/ztex_manager.cpp |
 | 0x3575b0 | new | C2DBitmapPoly overrides of the four new virtuals (unplaced) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x357600 | new | C2DBitmapPoly overrides of the four new virtuals (unplaced) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x357650 | new | C2DBitmapPoly overrides of the four new virtuals (unplaced) | apache-proto-check-g3 | 2026-12-14 | - |
@@ -5024,7 +5024,7 @@ deviating). 10913 rows.
 | 0x363f60 | new | static float setters (two globals) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x363f70 | 0x319ed0 | C2DString constructor (0.144): 23 of 23 S1 callers paired; 2 of 3 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x364070 | new | copies a text-table entry into a buffer with a length limit (callers network configuration and UI) | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x3642c0 | 0x3140a0 | ~CTexManager: sampled; registered by __sinit_ztex_manager.cpp on both sides | apache-proto-check-g8 | 2026-12-14 | - |
+| 0x3642c0 | new | destructor of the text table 0x5c7840 (frees +8, deletes on flag), not ~CTexManager (corrected; that one is 0x357530); registered by the initialiser 0x54e830; lies after the four CTextureRelocMgr stubs that follow the C2DString code on both sides | coordinator | 2026-12-18 | - |
 | 0x364340 | 0x173770 | C2DBitmap::GetAssetLibs: slot +0x5c of the C2DBitmap vtable (SOCOM 1 +0x4c) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x364420 | 0x31a0f0 | C2DBitmap::TickFade (0.500): 1 of 1 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x364500 | 0x31a1d0 | C2DBitmap::MakePacket (0.342): 2 of 2 S1 callers paired; 8 of 8 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
@@ -9898,8 +9898,8 @@ deviating). 10913 rows.
 | 0x54e600 | new | builds the three sound vectors 0x5c7020, 0x5c7040, 0x5c7060 (destructor 0x34d0b0) of the sound-queue classes; slot between zsnd_jukebox's and zsys_sched's | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54e6b0 | 0x485630 | __sinit_zsys_sched.cpp: registers ~CSched_Manager 0x34e610 for 0x5c7080 as SOCOM 1 registers 0x30b8e0; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x54e6f0 | 0x4856d0 | __sinit_zsys_init.cpp: registers ~CIOPManager 0x350100 for 0x5c70b0 as SOCOM 1 registers 0x30cd80; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
-| 0x54e7f0 | new | constructs the global vector 0x5c7710 (0x356040 with reserve; destructor 0x357530), used by CTexManager, CWorld, CCoreState and CMenuState; slot between valve_list's and ztex_manager's | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x54e830 | 0x4857b0 | __sinit_ztex_manager.cpp: unsure, confirmed; registers ~CTexManager (0x3642c0 / 0x3140a0) | apache-proto-check-g8 | 2026-12-14 | - |
+| 0x54e7f0 | 0x4857b0 | __sinit_ztex_manager.cpp: corrected pair (was new). SOCOM 1's initialiser inline: the CTexManager constructor 0x356040 (the four CTexture statics, TexBufParams 0.2 0.6 0.4 0.8, reserve(0x80)) on m_texmanager 0x5c7710 and ~CTexManager 0x357530 registered; table slot after valve_list's as on SOCOM 1 | coordinator | 2026-12-18 | src/gamez/zTexture/ztex_manager.cpp |
+| 0x54e830 | new | new static initialiser, not __sinit_ztex_manager.cpp (corrected; that one is 0x54e7f0): zeroes the 16-byte text table 0x5c7840, reserve(12) on it (0x1bb760) and registers its destructor 0x3642c0; table slot between ztex_manager's and 0x54e890 | coordinator | 2026-12-18 | - |
 | 0x54e890 | new | registers the destructor 0x366110 of the global vector 0x5c7860 (accessor 0x365960); slot between ztex_manager's and zvid_init's | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54e8d0 | 0x485870 | __sinit_zvid_init.cpp: sampled; its .bss block 0x5c7d90 lies just before zvid_init's data on both sides (SOCOM 1 0x529708); 6 of 6 calls common | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x54e930 | 0x4858d0 | __sinit_vis_main.cpp: missed pair (outside the module); static-initialiser table slot; registers ~CLightMapVector three times and ~CProjectedMapVector once, as SOCOM 1 does | apache-proto-check-g6 | 2026-12-14 | - |
