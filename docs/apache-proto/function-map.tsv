@@ -12272,7 +12272,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4eeac0	352	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x4eec20	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
 0x4eec30	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4eec40	184	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x4eec40	184	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
 0x4eed00	184	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
 0x4eedc0	396	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
 0x4eef50	1940	new	-	-	-	-	-	-	-	-	-	-	settled	-	-

@@ -2554,3 +2554,10 @@ Checked afterwards and accepted by the user (2026-12-18):
   indexes the buffer's end, and no cache is allocated with `new`.
 - Only the initialiser 0x552ad0, the builder 0x4f29a0 and the menu set-up 0x4f1160 (not read)
   address the caches.
+
+**Members (the user's decision 2026-12-18):** `Add` and the find function stay members,
+`CommandCache::Add` 0x4eedc0 and **`CommandCache::Find(const char* name)`** 0x4eec40 (returns
+the record or NULL; strcasecmp over `m_records`). A guess that the code cannot prove; the hints:
+the destructor lies between the two in the code order (find, destructor, `Add`); neither tests
+the cache pointer for NULL though both test the name; the cache is always the first argument;
+the class has an out-of-line destructor and an inline constructor.
