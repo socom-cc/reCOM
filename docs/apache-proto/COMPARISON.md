@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2627 | 1211 | 23332 | 1972824 | 0 | 561492 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2675 | 1211 | 23332 | 1972824 | 0 | 573508 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -118,12 +118,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | (provider: Medius) | 246 | 443 | 0 | 696 | 35 | 15120 | 105856 | 0 | 126540 | 4628 |
+| gamez/zUI | 64 | 365 | 0 | 280 | 102 | 1076 | 145060 | 0 | 65896 | 20784 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
-| gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 419 | 0 | 0 | 0 | 0 | 107840 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 371 | 0 | 0 | 0 | 0 | 95824 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10921 rows.
+deviating). 10923 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -6984,6 +6984,7 @@ deviating). 10921 rows.
 | 0x41a2a0 | new | element destructor of the array 0x5dfbd0 (__destroy_arr); callers 0x41a240, 0x54f590 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x41a300 | new | element constructor of the array 0x5dfbd0, passed to __construct_array by 0x54f590 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x41a340 | new | commits the Korean composition into the edit text (0x4122f0, 0x412320, 0x41a440, 0x41a480, 0x41b620); caller 0x41a9f0; text-entry unit 0x41a340-0x41d280 (initialiser 0x54fea0) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x41a340-0x41d280 | (owner only) | the user's decision 2026-12-18: the soft keyboard's edit text (three edit strings, cursor, insert, key actions, katakana conversion, word wrap) is a new unit zui_skb_edit.cpp after zui_skb_srv.cpp; its own initialiser 0x54fea0; no file name in the image | coordinator | 2026-12-18 | src/gamez/zUI/zui_skb_edit.cpp, guess |
 | 0x41a3b0 | new | resets the edit state on close (80 bytes); caller ShutdownBegin | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x41a400 | new | per-frame edit tick (60 bytes); caller TickSkb | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x41a440 | new | refreshes the edit text (0x41a480, 0x41b620); callers 0x41a340, 0x41b150, 0x41b380 | apache-proto-check-g34 | 2026-12-17 | - |
@@ -9927,6 +9928,7 @@ deviating). 10921 rows.
 | 0x54f500 | new | registers 0x415c60 for 0x5dfb80 and 0x415be0 for 0x5dfba0: the Korean input unit 0x411ea0-0x415c60 (placement B1) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54f590 | new | __sinit of zui_skb_srv.cpp: the array 0x5dfbd0 (0x41a300, 0x41a2a0; destructor 0x41a240), seven key bitmaps 0x5e18c0..0x5e1e00, a CRenderableString 0x5e1ed0 and nine CSaferStr 0x5e1fa0..0x5e20a0, all used by the code that cites "zui_skb_srv.cpp" | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x54fea0 | new | builds three CRenderableStrings 0x5e20c0, 0x5e2190, 0x5e2260 (the edit lines) of the text-entry unit 0x41a340-0x41d280; slot right after zui_skb_srv's | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54fea0 | (owner only) | static initialiser of zui_skb_edit.cpp: builds the three CRenderableStrings 0x5e20c0, 0x5e2190 and 0x5e2260 | coordinator | 2026-12-18 | src/gamez/zUI/zui_skb_edit.cpp, guess |
 | 0x54ff30 | 0x4860a0 | __sinit_zNetMedius.cpp: builds the LOBBY_STATE deque (0x4309e0) and registers ~CZOnlineLobby as before; SOCOM 1's other registrations moved to 0x54ff70 (room DB), 0x54ffb0 (clan DBs), 0x5500a0 (ladder DBs) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x54ff70 | new | registers ~BriefingRoomDB 0x436010 for the room DB 0x5e8df0: lobby_roomlist.cpp's initialiser (placement A14) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54ffb0 | new | registers ~InvitationsDB, ~ClanInvitationsDB, ~ClanMemberDB and 0x43a280 for 0x5e8f80..0x5e8fe0: the clan unit (placement A1) | apache-proto-check-g34 | 2026-12-17 | - |

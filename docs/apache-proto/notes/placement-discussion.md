@@ -1978,3 +1978,50 @@ chose to leave them without an owner, as the SOCOM 1 record does. The new thunk 
 `@136@__dt__11CSecureTextFv` by the compiler's scheme. The table of runs
 (`build/apache-proto/cleanup/owners.py`) now skips thunk rows (a symbol or a settled basis that
 begins `@<n>@`). For the order stage: the thunks trail zui_2d.cpp's code.
+
+## Row 20: 0x41a340-0x41d280, after zui_skb_srv.cpp (first reading 2026-12-18; nothing decided)
+
+47 new functions, 11876 bytes: the text the soft keyboard edits. Read by the coordinator:
+0x41a340, 0x41a3b0, 0x41a400, 0x41a440, 0x41a6d0 and 0x41a850; the rest on the checker's rows.
+
+**A unit of its own (the checker's rows):** the initialiser 0x54fea0, in the slot right after
+`__sinit` of zui_skb_srv.cpp (0x54f590), builds three `CRenderableString` objects 0x5e20c0,
+0x5e2190 and 0x5e2260 that only this run uses; zui_skb_srv.cpp's own statics end with the array
+destructor 0x41a240, directly before the run. No file string names it; the image's zUI names are
+zui_2d.cpp, zui_cleanup.cpp, zui_skb_srv.cpp and zui_spec.cpp, and the user's lists have no other
+keyboard file. SOCOM 1 had all of this in zui_skb.cpp (`AddCasedChar`, `SetInsertPt`,
+`HandleUsbKbd`, `OnAltKey`, all removed here).
+
+- **Statics:** the three strings (0x5e2190 and 0x5e2260 the two edit lines, 0x5e20c0 a third
+  set up with other arguments and its own node), their nodes 0x559ca0, 0x559ca4, 0x559ca8, a
+  word 0x559c8c cleared on show, gp-0x5d5c. The functions are free functions or statics: they
+  take the keyboard as an argument and keep their state in these globals.
+- **Show and hide:** 0x41a6d0 (keyboard, a second argument, text; caller `ShowSkb`) sets the
+  three strings up (0x416dd0), wraps the text (0x41bcc0), puts the cursor at its end (0x41b920),
+  resets the Korean composition (0x412e40). 0x41a3b0 (caller `ShutdownBegin`) switches the three
+  nodes off; 0x41a400 (caller `TickSkb`) switches two on: the checker's "resets the edit state"
+  and "per-frame edit tick" are these. 0x41a7e0 adds the three 2D nodes; 0x41af80 updates their
+  positions.
+- **Editing:** insert within a byte limit 0x41b620; add one character 0x41a850 (insert, then the
+  Korean reset); clear 0x41b290; steps over UTF-8 characters 0x41b150 and 0x41b380; four cursor
+  setters 0x41ab00, 0x41ace0, 0x41b920, 0x41bb20 over the prefix width 0x41c8a0; the Korean
+  composition's commit 0x41a340 and end 0x41a9f0; UI variable in and out 0x41a880, 0x41b020,
+  0x41b480.
+- **Key actions** (caller the button handler 0x40eb80 of zui_skb.cpp): space 0x41c3c0, digits
+  and punctuation with shift over USB-keyboard tables 0x41c3e0 and 0x41c410, '-' or '_' 0x41c440,
+  letters 0x41c460; full-width to half-width katakana 0x41bfc0 and 0x41b5f0.
+- **Word wrap:** 0x41c510 wraps text into a vector of `CSaferStr` (line width by 0x41ca20 with a
+  temporary `C2DString`); also called by `hudOpenHelpPopup`. The vector's insert 0x41cd40,
+  destructor 0x41d210 and element destroy 0x41d280 end the run.
+
+### Row 20: decided, zui_skb_edit.cpp (the user's decision 2026-12-18)
+
+One new unit, `src/gamez/zUI/zui_skb_edit.cpp` (the file name invented by the coordinator after
+zui_skb_srv.cpp; no string, not on the user's lists). Names are not proposed yet. Noted beside
+it, not decided: the Korean input unit 0x411ea0-0x415c60 has its own initialiser 0x54f500 too
+and stands in the map under zui_skb.cpp.
+
+```tsv
+0x41a340-0x41d280	-	the user's decision 2026-12-18: the soft keyboard's edit text (three edit strings, cursor, insert, key actions, katakana conversion, word wrap) is a new unit zui_skb_edit.cpp after zui_skb_srv.cpp; its own initialiser 0x54fea0; no file name in the image	coordinator	2026-12-18	src/gamez/zUI/zui_skb_edit.cpp	guess
+0x54fea0-0x54fea0	-	static initialiser of zui_skb_edit.cpp: builds the three CRenderableStrings 0x5e20c0, 0x5e2190 and 0x5e2260	coordinator	2026-12-18	src/gamez/zUI/zui_skb_edit.cpp	guess
+```
