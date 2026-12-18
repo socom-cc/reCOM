@@ -2149,3 +2149,74 @@ a 12-byte record without constructor or destructor, a token of the text: a kind 
 row20_names.py`); where the checker's description did not hold, the basis is replaced by the
 reading. Not known: what the second field is for, who writes `s_pending`, and the purpose of
 `AddMappedChar`'s seven pairs. Not read: `SetText` 0x41bcc0 and `ResetComposition` 0x41b370.
+
+### Row 20: the open points gone over (2026-12-18, on the user's request; renames not decided)
+
+Read: 0x41bcc0, 0x41b370, 0x4190e0, 0x418770, 0x416270, 0x416340, 0x418ef0; the accesses to the
+gp words found by a scan of the code (`build/apache-proto/cleanup/gprefs.py`; Ghidra holds no
+references for them).
+
+- **The second field is the "MsgPlayer" field of `UiGetTextFromUser`.** 0x418ef0 (zui_skb_srv.cpp)
+  takes that command's argument record: the variable name into the string 0x5e2080, a second
+  variable name (+0x78) into 0x5e1890, the title (+0x10) into 0x5e1750 and the label 0x5e1ed0,
+  and two more titles by string id, +0x50 into 0x5e1790 and +0x54 into 0x5e1810, with the errors
+  "MsgPlayer title too long!" and "Action2 title too long!". The mode byte 0x559c2c (gp-0x5dc4;
+  cleared on show by 0x416ed0) is 0 plain, 1 MsgPlayer, 2 Action2: 0x416270 switches 0 and 1 and
+  sets the label to the MsgPlayer title or back; 0x416340 switches 0 and 2 with the Action2
+  title. So `SyncSecondField` 0x41a960 switches MsgPlayer mode (and edits the field while it is
+  on), `CloseSecondField` 0x41aa70 leaves the field and switches Action2 mode, `ToggleField`
+  0x41a910 moves between the text and the field in MsgPlayer mode, and `StoreText` writes the
+  field to the second variable and runs event 15 in Action2 mode, 14 otherwise. What a menu does
+  with the two (a recipient for a message, by the name) is not read.
+- **`s_pending` is never written.** The scan finds one access in the whole image, the read in
+  `FlushRomaji`; the word is zero from the start, so `FlushRomaji` returns 0 without doing
+  anything. `s_kana_mode` has one read (there) and one write, the clear in `ResetKanaMode`. The
+  romaji step is dead code in this build.
+- **The seven pairs are shifted jamo (inference).** 0x530420 holds byte codes, not characters:
+  0x19 to 0x17, 0x01 to 0x1c, 0x04 to 0x1d, 0x10 to 0x15, 0x0b to 0x14, 0x12 to 0x16, 0x03 to
+  0x13. 0x418770 (key) is "shifted": the key's byte +0x0d is 1 or 2, inverted when the node
+  0x5e1d20 is active (a caps indicator, by the pattern). The two-set Korean keyboard has exactly
+  seven keys that shift changes (five doubled consonants, two vowels), and the result goes to the
+  composer. The codes are not checked against the Korean unit's jamo table.
+- **`SetText` 0x41bcc0 read:** it wraps the text (`WrapText` with the string's width +0x40 times
+  the font's scale, words only) for the second field when that is edited, else for line 1;
+  returns 0 when the wrap fails or gives more lines than allowed (1 for the field; for the text 2
+  when the keyboard's +0xc4 is not 0, else 1); else sets line 1 and line 2 (or the field) and
+  returns 1. **`ResetComposition` 0x41b370** is one jump to the Korean unit's reset 0x412e40.
+
+### Row 20: what the menus do with the two values (2026-12-18, the prototype's UI data, strings only)
+
+On the user's request. The menu scripts of the prototype's data (UI/READERC.ZAR; the lobby, the
+game lobby, the friend list and the clan screens) call the text input the same way: `GetTextInput`
+with `SkbName` `ChatSkb`, `UiVar` `CHATTEXT` or `CHATMESSAGE`, `Purpose`
+`_361_EnterChatMessage_MSG` (or `_330_EnterChat_MSG`, `_497_EnterMessageClan_MSG`),
+`MsgPlayerTitle` `_331_EnterName_MSG`, `Action2Title` `_332_EnterIgnore_MSG`, `MaxBytes2`,
+`MaxChars2` and `UiVar2` `MsgPlayer_Recipient`. After the keyboard:
+- the chat is sent with the recipient: `SendChatText` or `SendMediusChat` with `RECIP_UIVAR`
+  `MsgPlayer_Recipient`. **MsgPlayer is a private message: the second field is the name of the
+  player it goes to** (its title "enter name").
+- `CopyUIVar` ... to `PLAYER_IGNORE_NAME`, then `AddToIgnore`. **Action2 is "ignore": the typed
+  text is a player's name put on the ignore list** (its title "enter ignore").
+
+The keyboard definitions (READERC.ZAR, the common reader archive) give the designers' words for
+this: `TwoEditsBgPieces`, `TwoEditsShiftBgPieces`, `TwoEditsGrowUp`, `CursorY2nd`,
+`MsgPlayerStringProps`, `UserStringLineHeight`, the keys `MsgPlayer`, `Action2` and
+`SwitchTargets`, and the keyboards `ChatSkb`, `PlayerChatSkb`, `ClanSkb` with their second
+layouts. So the two fields are "edits", the second is the MsgPlayer string, and the key that
+moves between them is `SwitchTargets`. The records were not decoded: which script line sets which
+value is read from the order of the strings.
+
+### Row 20: seven renames (the user's decision 2026-12-18; these replace the names above)
+
+- 0x41a910 `ToggleField` is **`SwitchTargets(kb)`** (the data's key name).
+- 0x41a960 `SyncSecondField` is **`ToggleMsgPlayer(kb)`** (after the key `MsgPlayer`).
+- 0x41aa70 `CloseSecondField` is **`ToggleAction2(kb)`** (after the key `Action2`).
+- 0x41a880 `AddMappedChar` is **`AddJamo(kb, u8 jamo, key)`** (invented; the shifted jamo are an
+  inference).
+- The statics `s_field2` 0x5e20c0, `s_field2_node` 0x559ca0 and `s_field2_active` 0x559c8c are
+  **`s_msg_player`**, **`s_msg_player_node`** and **`s_msg_player_active`** (after
+  `MsgPlayerStringProps`).
+
+Still as noted: `FlushRomaji`, `ResetKanaMode`, `s_pending` and `s_kana_mode` keep their names
+though the romaji step cannot run in this build; the jamo codes are not checked against the
+Korean unit's table.
