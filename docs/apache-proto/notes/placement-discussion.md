@@ -2025,3 +2025,127 @@ and stands in the map under zui_skb.cpp.
 0x41a340-0x41d280	-	the user's decision 2026-12-18: the soft keyboard's edit text (three edit strings, cursor, insert, key actions, katakana conversion, word wrap) is a new unit zui_skb_edit.cpp after zui_skb_srv.cpp; its own initialiser 0x54fea0; no file name in the image	coordinator	2026-12-18	src/gamez/zUI/zui_skb_edit.cpp	guess
 0x54fea0-0x54fea0	-	static initialiser of zui_skb_edit.cpp: builds the three CRenderableStrings 0x5e20c0, 0x5e2190 and 0x5e2260	coordinator	2026-12-18	src/gamez/zUI/zui_skb_edit.cpp	guess
 ```
+
+### Row 20: second reading (2026-12-18; names proposed, nothing decided)
+
+Read by the coordinator now: 35 of the 47 (not 0x41bcc0, 0x41c510, 0x41c8a0, 0x41ca20, the two
+tiny ones 0x41b370 and 0x41c3d0, the two comparisons, and the four library helpers at the end).
+Eight of the checker's descriptions do not hold (0x41a3b0, 0x41a400, 0x41a480, 0x41a880,
+0x41ae40, 0x41b020, 0x41b150, 0x41bfc0); what the code does:
+
+- **State** (gp words, also reached by absolute address): 0x559c8c a byte, the second field is
+  the one edited; 0x559c90 a count 0x41b150 tests (its writer not found in this run); 0x559c94 a
+  mode word (1 lets 0x41b150 turn a trailing "n" into U+3093; cleared by 0x41b360); 0x559c98 the
+  insert point's line (0 or 1); 0x559c9c its column in characters; 0x559ca4, 0x559ca8, 0x559ca0
+  the nodes of the strings 0x5e2190 (line 1), 0x5e2260 (line 2), 0x5e20c0 (the second field).
+  The text is line 1 followed by line 2; the second field is one line.
+- 0x41b620 (char, keyboard) inserts one character at the insert point: '"' becomes '\'' unless
+  0x4187e0 allows it, UTF-8 by 0x368290, the limit check 0x418660, the rewrap 0x41bcc0; on
+  success the insert point moves on (0x41b920) and sound 3 plays, else sound 5 and 0x416c80.
+  0x41a850 is that plus the composition reset. 0x41a480 deletes the character before the insert
+  point (0x41be90 gives its byte size); 0x41a440 deletes it and inserts another; 0x41b380 is the
+  backspace key (a pending composition is replaced, else delete, else at the start 0x416c80);
+  0x41b290 empties the text and returns whether it had any.
+- Insert point: 0x41b920 (index, keyboard, strict) splits the index into line and column and
+  moves the cursor node; 0x41bb20 puts it at the end; 0x41ab00 one right (into line 2 at the end
+  of line 1); 0x41ace0 one left.
+- The second field: 0x41a910 switches between the text and the field when 0x418800 (mode byte
+  gp-0x5dc4 is 1); 0x41a960 takes the flag from 0x416270 and shows the field's node; 0x41aa70
+  leaves it. 0x41b480 (a `CGameMenu`) writes the text to the UI variable 0x4190e0(0) and the
+  second field to 0x4190e0(1), then `RunEventAnim` 14, or 15 in mode 2.
+- 0x41ae40 returns whether the text has a character without the ctype bit 8; 0x41b020 whether
+  the text equals the UI variable's string; 0x41af80 (caller `InvalidateSkbsDisplay`) forgets the
+  three nodes and resets the strings.
+- Composition: 0x41a9f0 (keyboard, jamo) feeds the Korean composer 0x412530 and applies its
+  result with 0x41a340; 0x41a880 first maps the character through seven pairs at 0x530420 when
+  0x418770 says so.
+- 0x41bfc0 (char, shift, full width) is the character conversion of the key actions: shift makes
+  Latin capitals and large kana from small; then full-width ASCII and katakana to half width (the
+  tables 0x530440 and 0x5305b0), or ASCII to full width ('\\' to U+FFE5). Key actions take the key
+  record (code byte +0x00, shift +0x04, caps +0x14) and the keyboard.
+
+### Row 20: names, text editing and insert point (the user's decisions 2026-12-18)
+
+All invented; free functions, PascalCase as SOCOM 1's soft keyboard code. The user's names:
+`Insert(u16 ch, kb)` 0x41b620, `Add(u16 ch, kb)` 0x41a850, `Delete(kb)` 0x41a480,
+`Replace(u16 ch, kb)` 0x41a440, `Clear(kb)` 0x41b290 (the coordinator had `InsertChar`, `AddChar`,
+`DeleteLastChar`, `ReplaceLastChar`, `ClearText`). Accepted as proposed: `Backspace(kb)`
+0x41b380, `SetText(const char*, kb)` 0x41bcc0 (not read), `CharSizeAt(int offset)` 0x41be90,
+`HasNonBlankText()` 0x41ae40, `IsTextUnchanged()` 0x41b020, `StoreText(CGameMenu*)` 0x41b480,
+`SetInsertPt(int index, kb, bool strict)` 0x41b920 (SOCOM 1 had `CSoftKeyboard::SetInsertPt`),
+`SetInsertPtToEnd(kb)` 0x41bb20, `InsertPtRight(kb)` 0x41ab00, `InsertPtLeft(kb)` 0x41ace0,
+`GetPrefixWidth(C2DString*, int chars)` 0x41c8a0, `LessEqual(int, int)` 0x41bb00,
+`Less(int, int)` 0x41bb10.
+
+Read on the user's request:
+- 0x41ae40 uses `isspace` (the user's suggestion, confirmed): the table 0x531208 is newlib's
+  `_ctype_` (tab, newline and return 0x28, space 0x88, digits 0x04, 'A' 0x41, 'a' 0x42, '!' 0x10),
+  read at +1 with the mask 8, newlib's `_S`. The function returns 1 at the first character that
+  is not white space, 0 for an empty or all-space text. It indexes the table with the 16-bit
+  character of 0x3676a0 without a range check.
+- 0x41bb00 is three instructions, `!(b < a)`; 0x41bb10 two, `a < b`; both (int, int).
+  `SetInsertPt` calls one of them through a pointer with (index, characters in line 1) to decide
+  whether the insert point is in line 2: `LessEqual` when strict is 0, `Less` otherwise.
+- 0x41c8a0 (string, n) returns a float: it copies the string's text, sets the string to the
+  first n characters (virtual +0x70, `SetString`), `UpdatePos`, takes the width at +0x3c, then
+  sets the full text back and `UpdatePos` again. The measured string is changed and restored.
+
+**0x41ae40 is `IsValidText()`** (the user's name 2026-12-18, replacing `HasNonBlankText`; the user
+found that too long and first offered `IsSpace`, which has the opposite sense). Read for it: the
+only caller 0x40e5e0 (zui_skb.cpp) is the keyboard's done step. It calls 0x41b150 and stops if
+that returns 1; else, when the text is unchanged (0x41b020, only with the byte gp-0x5ddc set) or
+0x41ae40 returns 0, it takes the reject path 0x40e5a0; else `StoreText` 0x41b480, 0x40d950 and
+sound 4. An empty or all-space text is refused, so "valid" is how the result is used.
+
+### Row 20: names, the other groups; the word wrap read (2026-12-18)
+
+Accepted by the user as proposed (all invented): `SetupUserStrings` 0x41a6d0,
+`AddUserStringNodes` 0x41a7e0, `ShowUserStrings` 0x41a400, `HideUserStrings` 0x41a3b0,
+`InvalidateUserStrings` 0x41af80, `ToggleField` 0x41a910, `SyncSecondField` 0x41a960,
+`CloseSecondField` 0x41aa70, `AddComposedChar` 0x41a9f0, `ApplyComposition` 0x41a340,
+`AddMappedChar` 0x41a880, `FlushRomaji` 0x41b150, `ResetKanaMode` 0x41b360, `ResetComposition`
+0x41b370, `ConvertChar` 0x41bfc0, `AddConvertedChar` 0x41b5f0, `KeySpace` 0x41c3c0, `KeyDigit`
+0x41c3e0, `KeyPunct` 0x41c410, `KeyDash` 0x41c440, `KeyLetter` 0x41c460, `WrapText` 0x41c510,
+`MeasureLine` 0x41ca20. The empty function 0x41c3d0 gets no name (the user's decision). The
+statics are not decided.
+
+The user asked for the five helpers at the end to be analysed. Read: all five, and their callers
+0x41c510 and 0x41ca20. **The vector is not of `CSaferStr`** (the checker's rows): its element is
+a 12-byte record without constructor or destructor, a token of the text: a kind byte +0x00
+(0 word, 1 white space, 2 newline), the first character +0x04, one past the last +0x08.
+- 0x41c510 (font, float width, lines, text, an argument passed on, flag) returns 1 for an empty
+  text; else it cuts the text into tokens in a local vector (with the flag: words only, a new
+  token where white space ends; without it: words, runs of white space by `isspace`, newlines),
+  calls 0x41ca20 and destroys the vector.
+- 0x41ca20 (font, width, lines, tokens, the passed argument) builds the lines: from each line's
+  first token it takes tokens while the text up to the token's end fits the width (a temporary
+  `C2DString`: constructor 0x363f70, load 0x3632e0, `UpdatePos`, width +0x3c), stops at a
+  newline, returns 0 when a single word does not fit, and appends the line to `lines` (resize
+  0x406000 by one, then 0x41ccf0 on the last element). `lines` has 12-byte elements assigned as
+  strings: a `std::vector<std::string>`. It does more than measure one line.
+- 0x41cd40 is `std::vector<token>::insert(token* pos, unsigned n, const token& value)` (capacity
+  +0x00, size +0x04, data +0x08; the limit 0x15555555 is 2^32 / 12; the element copied as a
+  byte and two words; "vector::insert length error"). 0x41d210 is the vector's destructor
+  (`std::__vector_deleter<token>`: clear, delete the data, delete this by the flag) and 0x41d280
+  its `clear()` (size = 0, two instructions, nothing to destroy).
+- 0x41cc80 is `std::string::basic_string(const char* s, size_type n)` (zeroes the 12 bytes,
+  `reserve(n)`, then the replace core 0x18ca30 with s and s + n) and 0x41ccf0
+  `std::string::assign(const char* s, size_type n)` (the current size from the short or long
+  form, then the same core over the whole string). Both called only by 0x41ca20.
+
+### Row 20: the last names (the user's decisions 2026-12-18); the row is closed
+
+- 0x41ca20 is `BuildLines` (the user's choice of the coordinator's second proposal; `MeasureLine`
+  is withdrawn).
+- The token record is `SkbToken` with `m_type` +0x00, `m_begin` +0x04, `m_end` +0x08 (invented,
+  accepted).
+- The statics (invented, accepted; the `s_` prefix is the coordinator's choice, SOCOM 1 gives no
+  model for file-level names here): `s_line1` 0x5e2190, `s_line2` 0x5e2260, `s_field2` 0x5e20c0,
+  `s_line1_node` 0x559ca4, `s_line2_node` 0x559ca8, `s_field2_node` 0x559ca0, `s_field2_active`
+  0x559c8c, `s_insert_line` 0x559c98, `s_insert_col` 0x559c9c, `s_kana_mode` 0x559c94,
+  `s_pending` 0x559c90.
+
+46 of the 47 settled rows carry their name or library role (`build/apache-proto/cleanup/
+row20_names.py`); where the checker's description did not hold, the basis is replaced by the
+reading. Not known: what the second field is for, who writes `s_pending`, and the purpose of
+`AddMappedChar`'s seven pairs. Not read: `SetText` 0x41bcc0 and `ResetComposition` 0x41b370.
