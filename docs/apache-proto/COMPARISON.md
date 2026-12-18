@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2529 | 1211 | 23332 | 1972824 | 0 | 537188 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2530 | 1211 | 23332 | 1972824 | 0 | 537196 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 517 | 0 | 0 | 0 | 0 | 132144 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 516 | 0 | 0 | 0 | 0 | 132136 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -138,7 +138,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
-| gamez/zUtil | 22 | 59 | 0 | 65 | 5 | 600 | 12252 | 0 | 16720 | 832 |
+| gamez/zUtil | 22 | 59 | 0 | 66 | 5 | 600 | 12252 | 0 | 16728 | 832 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
@@ -5149,7 +5149,7 @@ deviating). 10917 rows.
 | 0x36c090 | new | localization: frees a table set's entries (delete); caller 0x36a3c0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36c140 | new | localization sort helper: median of three by the 16-bit key; caller 0x36b1b0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36c420 | new | localization sort helper (472 bytes, partition step); caller 0x36b1b0 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36c600 | new | forwarder to the CRC-32 0x368ca0 (j); callers CSnd::LoadCSnd, CSnd::GetSoundByName, CSndGroup::LoadCSndGroup, zNetDme 0x391eb0, CZNetwork::zNetConnect | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x36c600 | new | CSMHash::CRC32(const char*) (the user's name and placement 2026-12-18; the class has no evidence in the image, the file is a placement by position, not confirmed): one jump to crc32 0x368ca0 (util_crc.cpp), the only way crc32 is reached; callers CSnd::LoadCSnd, CSnd::GetSoundByName, CSndGroup::LoadCSndGroup, zNetDme 0x391eb0, CZNetwork::zNetConnect; it lies after util_localization.cpp's last template and before the first function citing "util_statemachine.cpp" | coordinator | 2026-12-18 | src/gamez/zUtil/util_statemachine.cpp, guess, owner-guess |
 | 0x36c610 | new | state machine: starts its thread (_memalign stack citing "util_statemachine.cpp", CreateThread with the entry 0x36c6c0, StartThread); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
 | 0x36c6c0 | new | state machine thread entry: dispatch 0x36c780, RotateThreadReadyQueue, ExitDeleteThread; between functions that cite "util_statemachine.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
 | 0x36c730 | new | CSimpleStateMachine virtual (slot +8 of the vtable 0x555528, RTTI "CSimpleStateMachine"): queues an event with deque push_back 0x240860 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |

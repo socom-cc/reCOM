@@ -6671,7 +6671,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x36c090	168	new	-	-	-	-	-	src/gamez/zUtil/util_localization.cpp	-	-	-	-	settled	owner-settled	-
 0x36c140	728	new	-	-	-	-	-	src/gamez/zUtil/util_localization.cpp	-	-	-	-	settled	owner-settled	-
 0x36c420	472	new	-	-	-	-	-	src/gamez/zUtil/util_localization.cpp	-	-	-	-	settled	owner-settled	-
-0x36c600	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
+0x36c600	8	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	copy,guess,owner-guess,owner-settled	-
 0x36c610	168	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	owner-settled	-
 0x36c6c0	112	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	owner-settled	-
 0x36c730	76	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	owner-settled	-

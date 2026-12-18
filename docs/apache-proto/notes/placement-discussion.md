@@ -1454,3 +1454,16 @@ constructor 0x36ca30; thread start 0x36c610; its only user so far zNetMedius 0x4
 fits DNAS authentication and patch download). 0x50b6c0 and 0x50d560 are not vtables (the
 checker's row): they are tables of 16-byte records holding the two handlers 0x36c8d0 and
 0x36c910 of this file, state tables as far as read; no RTTI name.
+
+### 0x36c600 is `CSMHash::CRC32`, util_statemachine.cpp (the user's decision 2026-12-18)
+
+The one-jump wrapper of `crc32`. Name and file are the user's. The class `CSMHash` has no
+evidence in the image (the prefix follows the user's reading of `CSM` as the state machine's);
+the file is a placement by position and not confirmed: the wrapper has no string, no static
+object, no data and no caller in either neighbour, so nothing separates "first function of
+util_statemachine.cpp" from "a small file of its own". Flags `guess,owner-guess`. To look at
+again in a build with symbols or a file string for this place.
+
+```tsv
+0x36c600	new	CSMHash::CRC32(const char*): the user's name and placement 2026-12-18	coordinator	2026-12-18	src/gamez/zUtil/util_statemachine.cpp	guess,owner-guess
+```
