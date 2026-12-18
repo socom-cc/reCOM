@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
 | authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2320 | 1214 | 23332 | 1972116 | 0 | 493636 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2328 | 1214 | 23332 | 1972116 | 0 | 494284 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1171 | 0 | 0 | 0 | 0 | 283148 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1163 | 0 | 0 | 0 | 0 | 282500 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
@@ -141,7 +141,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
-| gamez/zCharacter | 0 | 52 | 0 | 10 | 15 | 0 | 20124 | 0 | 1736 | 596 |
+| gamez/zCharacter | 0 | 52 | 0 | 18 | 15 | 0 | 20124 | 0 | 2384 | 596 |
 | gamez/zEntity | 29 | 70 | 0 | 18 | 12 | 744 | 18700 | 0 | 2292 | 888 |
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10893 rows.
+deviating). 10894 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2885,14 +2885,15 @@ deviating). 10893 rows.
 | 0x281680 | new | sets a byte at +0x30 and a global (caller new 0x1e0f10); the tool paired it with first() | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x281690 | new | deleting destructor of the member at CPipe +1672 (called from the CPipe destructor); the tool paired it with a vector_deleter constructor | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x2816e0 | new | constructor of a CPipe settings member (defaults; its byte +0x30 is set by 0x281680) | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x2817b0 | new | float getter (lwc1 $f0,0x14(a0)), one of six new getters 0x2817b0..0x281800; caller UIChangeCharacterType; not allocator<Ui>'s constructor | apache-proto-check-g4 | 2026-12-14 | - |
-| 0x2817c0 | new | float getter (lwc1 $f0,0x10(a0)) of the six-float block at CCharacterType+824, one of the getters 0x2817b0..0x281800; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2817d0 | new | float getter (lwc1 $f0,0xc(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2817e0 | new | float getter (lwc1 $f0,0x8(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2817f0 | new | float getter (lwc1 $f0,0x4(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x281800 | new | float getter (lwc1 $f0,0x0(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x281810 | new | CCharacterWeapList: after each item whose slot cost (0x38f8a0) is 2 or more, inserts cost-1 filler entries (item 254) through 0x2818e0; callers ExecuteChooseDefaultEquipment and CreateCustomCharTypes | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2818e0 | new | CCharacterWeapList: inserts an entry for an item at a position (CZWeaponList::GetWeapon, GetAmmoCapacity, GetNumMags, GetDefaultAmmoId; shifts the 12-byte entries, then vector insert); caller 0x281810 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2817b0 | new | CVoiceFont::GetWhisperFactor() (+0x14, reader key "SetWhisperFactor") (name proposed by the coordinator, accepted by the user 2026-12-17; invented): float getter (lwc1 $f0,0x14(a0)), one of six new getters 0x2817b0..0x281800; caller UIChangeCharacterType; not allocator<Ui>'s constructor | apache-proto-check-g4 | 2026-12-14 | guess |
+| 0x2817b0-0x2818e0 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): six getters of the voice-font record at CCharacterType +0x338 and two CCharacterWeapList functions, directly before the prototype's RemoveWeapon and AddWeapon; class CVoiceFont (name invented) | coordinator | 2026-12-17 | src/gamez/zCharacter/char_type.cpp, guess |
+| 0x2817c0 | new | CVoiceFont::GetRoboSquash() (+0x10, reader key "SetRoboSquash") (name proposed by the coordinator, accepted by the user 2026-12-17; invented): float getter (lwc1 $f0,0x10(a0)) of the six-float block at CCharacterType+824, one of the getters 0x2817b0..0x281800; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x2817d0 | new | CVoiceFont::GetRoboOffset() (+0x0c, reader key "SetRoboOffset") (name proposed by the coordinator, accepted by the user 2026-12-17; invented): float getter (lwc1 $f0,0xc(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x2817e0 | new | CVoiceFont::GetSpectralLedge() (+0x08, reader key "SetSpectralLedge") (name proposed by the coordinator, accepted by the user 2026-12-17; invented): float getter (lwc1 $f0,0x8(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x2817f0 | new | CVoiceFont::GetSpectralFactor() (+0x04, reader key "SetSpectralFactor") (name proposed by the coordinator, accepted by the user 2026-12-17; invented): float getter (lwc1 $f0,0x4(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x281800 | new | CVoiceFont::GetPitchOffset() (+0x00, reader key "SetPitchOffset") (name proposed by the coordinator, accepted by the user 2026-12-17; invented): float getter (lwc1 $f0,0x0(a0)) of the same block; caller UIChangeCharacterType | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x281810 | new | CCharacterWeapList::FillSlots() (name proposed by the coordinator, accepted by the user 2026-12-17; invented): CCharacterWeapList: after each item whose slot cost (0x38f8a0) is 2 or more, inserts cost-1 filler entries (item 254) through 0x2818e0; callers ExecuteChooseDefaultEquipment and CreateCustomCharTypes | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x2818e0 | new | CCharacterWeapList::InsertWeapon(u32, EQUIP_ITEM) (name proposed by the coordinator, accepted by the user 2026-12-17; invented): CCharacterWeapList: inserts an entry for an item at a position (CZWeaponList::GetWeapon, GetAmmoCapacity, GetNumMags, GetDefaultAmmoId; shifts the 12-byte entries, then vector insert); caller 0x281810 | apache-proto-check-g33 | 2026-12-17 | guess |
 | 0x281a80 | 0x24b2a0 | CCharacterWeapList::RemoveWeapon: the same caller; remove_if and erase as in S1 | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x281b20 | 0x24ec50 | CCharacterWeapList::AddWeapon: the same caller (and one new); its call | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x281ba0 | 0x24b360 | GetBaseName: the same caller | apache-proto-check-g2 | 2026-12-14 | - |

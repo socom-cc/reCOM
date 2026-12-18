@@ -522,3 +522,33 @@ to screen point, then a test against the depth buffer); 0x27b7a0 `DelayNode`, 0x
 
 Correction: the callers 0x4c12d0 and 0x4c13c0 are the lens flare's own re-init and un-init
 (hud_lensflare.cpp), not other UI code; the lens flare is the class's only user in this build.
+
+## Row 8: the start of char_type.cpp, 0x2817b0-0x2818e0 (2026-12-17)
+
+The user's decision (the coordinator's column A): the eight functions are
+`src/gamez/zCharacter/char_type.cpp`; the prototype's `CCharacterWeapList::RemoveWeapon` and
+`AddWeapon` follow them directly. All names invented.
+
+`CVoiceFont`, 24 bytes, the member `m_voice_font` at `CCharacterType` +0x338: six floats that
+`CCharacterType::Parse` reads under the tag "VoiceFont" (keys "SetPitchOffset",
+"SetSpectralFactor", "SetSpectralLedge", "SetRoboOffset", "SetRoboSquash", "SetWhisperFactor"):
+`m_pitch_offset` +0x00, `m_spectral_factor` +0x04, `m_spectral_ledge` +0x08, `m_robo_offset` +0x0c,
+`m_robo_squash` +0x10, `m_whisper_factor` +0x14. Getters 0x281800 `GetPitchOffset`, 0x2817f0
+`GetSpectralFactor`, 0x2817e0 `GetSpectralLedge`, 0x2817d0 `GetRoboOffset`, 0x2817c0
+`GetRoboSquash`, 0x2817b0 `GetWhisperFactor`. Only caller: `UIChangeCharacterType` (new tail):
+copies the six, zeroes both robo values when either is negative (sets byte +0x50 of the object at
+gp-0x5eec), replaces a negative whisper factor by 0.5 (byte +0x4f), and hands them to 0x393450
+(not read; in the unplaced run after zNetDme.cpp).
+
+`CCharacterWeapList`: 0x2818e0 `InsertWeapon(u32, EQUIP_ITEM)` builds an entry (ammo capacity,
+magazines and default ammo from the weapon; `AMMO_NONE` and zero without one), swaps it down the
+list from the index and inserts the carried entry at the end. 0x281810 `FillSlots()`: after each
+item whose slot count (0x38f8a0: `CZWeapon` +0x21c, 1 without a weapon) is 2 or more, inserts
+count-1 `EQUIP_END` (254) entries; callers `ExecuteChooseDefaultEquipment`, `CreateCustomCharTypes`.
+
+Open: `_decay<f>` 0x281760 (paired with seal.cpp's in SOCOM 1) stands directly before this run,
+between zrndr_pipe.cpp's code and char_type.cpp's; a template instance, its owner needs a look.
+
+```tsv
+0x2817b0-0x2818e0	-	the user's decision 2026-12-17 (the coordinator's proposal): six getters of the voice-font record at CCharacterType +0x338 and two CCharacterWeapList functions, directly before the prototype's RemoveWeapon and AddWeapon; class CVoiceFont (name invented)	coordinator	2026-12-17	src/gamez/zCharacter/char_type.cpp	guess
+```
