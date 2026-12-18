@@ -1753,3 +1753,6 @@ meaning is inferred from a load before the call), and the renames `Pause(bool)` 
 Note: `m_inited` +0x4b (set by `Init`, never read) stands beside the earlier `m_isInited` +0x4c
 (the byte `Tick` tests); the two names are close and one may want a change.
 Still open: C1 `OnMenuStateOption` 0x4b0ec0 and the codec function names D3 to D6 above.
+
+The user 2026-12-18: because `m_inited` would stand beside `m_isInited` +0x4c, the byte +0x4b is
+`m_active` instead (the user's name; set by `Init`, never read). `m_isInited` +0x4c stays.
