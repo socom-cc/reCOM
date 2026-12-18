@@ -4267,6 +4267,7 @@ release	prototype	basis	checker	date	owner	flags
 0x34c880	new	headset free wrapper: the pooled free 0x4fe630 with "headset.cpp", line 53; caller HeadsetAudioInit	apache-proto-check-g33	2026-12-17	src/Apps/FTS/game/headset.cpp	
 0x34c890	new	headset malloc wrapper: _malloc with "headset.cpp", line 47; caller HeadsetAudioInit	apache-proto-check-g33	2026-12-17	src/Apps/FTS/game/headset.cpp	
 0x34c8a0	new	empty function (jr ra); caller CSnd::UnloadAllSounds	apache-proto-check-g33	2026-12-17		
+0x34c8a0-0x34d0b0	-	the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600	coordinator	2026-12-18	src/gamez/zSound/zsnd_ambient.cpp	guess
 0x34c8b0	new	empty function (jr ra); caller CSnd::UnloadAllSounds	apache-proto-check-g33	2026-12-17		
 0x34c8c0	new	walks CSndInstance's list 0x5c6ec4 to its end and does nothing else; callers CSnd::PlaySound3D and PlaySoundVolPanPitch	apache-proto-check-g33	2026-12-17		
 0x34c900	new	sound queue helper over the vectors 0x5c7020 / 0x5c7060; caller 0x34ca80	apache-proto-check-g33	2026-12-17		

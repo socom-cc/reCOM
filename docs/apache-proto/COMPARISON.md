@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6273 | 0 | 4183 | 1365 | 234008 | 2521180 | 0 | 902384 | 313364 |
 | authored (by prototype classification) | 807 | 4766 | 0 | 0 | 1212 | 23332 | 1972760 | 0 | 0 | 286800 |
-| authored, with new functions placed in authored modules | 807 | 4766 | 0 | 2423 | 1212 | 23332 | 1972760 | 0 | 508924 | 286800 |
+| authored, with new functions placed in authored modules | 807 | 4766 | 0 | 2432 | 1212 | 23332 | 1972760 | 0 | 511052 | 286800 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -121,7 +121,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
-| (new, unplaced) | 0 | 0 | 0 | 624 | 0 | 0 | 0 | 0 | 160436 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 615 | 0 | 0 | 0 | 0 | 158308 | 0 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
@@ -132,8 +132,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
+| gamez/zSound | 18 | 103 | 0 | 70 | 25 | 604 | 27524 | 0 | 11876 | 3156 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
-| gamez/zSound | 18 | 103 | 0 | 61 | 25 | 604 | 27524 | 0 | 9748 | 3156 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zTwoD | 26 | 89 | 0 | 41 | 25 | 1224 | 26336 | 0 | 8104 | 2888 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10911 rows.
+deviating). 10912 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4687,6 +4687,7 @@ deviating). 10911 rows.
 | 0x34c880 | new | headset free wrapper: the pooled free 0x4fe630 with "headset.cpp", line 53; caller HeadsetAudioInit | apache-proto-check-g33 | 2026-12-17 | src/Apps/FTS/game/headset.cpp |
 | 0x34c890 | new | headset malloc wrapper: _malloc with "headset.cpp", line 47; caller HeadsetAudioInit | apache-proto-check-g33 | 2026-12-17 | src/Apps/FTS/game/headset.cpp |
 | 0x34c8a0 | new | empty function (jr ra); caller CSnd::UnloadAllSounds | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x34c8a0-0x34d0b0 | (owner only) | the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600 | coordinator | 2026-12-18 | src/gamez/zSound/zsnd_ambient.cpp, guess |
 | 0x34c8b0 | new | empty function (jr ra); caller CSnd::UnloadAllSounds | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34c8c0 | new | walks CSndInstance's list 0x5c6ec4 to its end and does nothing else; callers CSnd::PlaySound3D and PlaySoundVolPanPitch | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34c900 | new | sound queue helper over the vectors 0x5c7020 / 0x5c7060; caller 0x34ca80 | apache-proto-check-g33 | 2026-12-17 | - |

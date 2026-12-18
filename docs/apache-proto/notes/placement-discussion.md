@@ -884,3 +884,37 @@ dropped unplayed. `CSndVocalQueue` adds the owner of the playing line +0x20; add
 ```tsv
 0x34d120-0x34db80	-	the user's decision 2026-12-18: the sound queue classes CSndQueue, CSndQueueEntry, CSndVocalQueue, CSndVocalQueueEntry (RTTI names) and the library vector code beside them; file name invented (the coordinator's)	coordinator	2026-12-18	src/gamez/zSound/zsnd_queue.cpp	guess
 ```
+
+### Row 11, block A: `CSndAmbient`, zsnd_ambient.cpp, 0x34c8a0-0x34d0b0 (the user's decision 2026-12-18)
+
+The user's decision: because block A has its own initialiser (0x54e600, which only zeroes the three
+vectors and registers their destructor 0x34d0b0), it is a new class of static functions,
+`CSndAmbient`, in `src/gamez/zSound/zsnd_ambient.cpp`. Class name and file name are the user's and
+invented: the image has no RTTI record, vtable or string for it, and no function takes an object.
+
+What the block does: a distance manager for 3D bank sounds. Record (12 bytes): position pointer
++0x00, `CSnd*` +0x04, `CSndInstance*` +0x08. Statics: 0x5c7060 every registered record (reserve
+50), 0x5c7020 the records playing now (reserve 15), 0x5c7040 scratch for the records stopped in a
+pass (reserve 15), 0x5598f4 a float timer, gp-0x60fc a word zeroed by the set-up.
+- 0x34ced0 (caller `CSnd::PlaySound3D`, only for a bank sound whose flag bit 1 of `CSnd` +0x24 is
+  set): registers the instance unless the same sound at the same position is registered; the new
+  record goes into the all and the playing vectors.
+- 0x34ca80 (caller `CSnd::PostTick`, argument dt): every 2 seconds stops the playing records whose
+  position is at or beyond 1.15 x `m_range.y` from the listener (`CSnd::m_listenermatrix`
+  0x5c6d90), then starts again (the sound's virtual +0x14, volume 1.0) every registered record that
+  is not playing and is inside that distance.
+- 0x34d060 (caller `CSnd::Init`): the three reserves. 0x34c9d0 (callers `CSnd::UnloadAllSounds`,
+  `CSnd::Close`): deletes the records, zeroes the three counts.
+- Do-nothing functions: 0x34c8a0 and 0x34c8b0 (empty; caller `UnloadAllSounds`), 0x34c900 (walks
+  the playing and the all vectors; called at the start of each pass), 0x34c8c0 (walks
+  `CSndInstance`'s list 0x5c6ec4; called from `PlaySound3D` and `PlaySoundVolPanPitch` when 30 or
+  more instances play). 0x34c8c0 is not SOCOM 1's `CSndInstance::CleanupInstances` (paired with
+  0x3489e0); SOCOM 1's `CSndInstance::DebugSoundList` has no pair in SOCOM 2, but a `CSndInstance`
+  function would not stand inside this unit, so 0x34c8c0 stays with `CSndAmbient`.
+- 0x34d0b0: library, the destructor of a vector of pointers (same body as 0x34d620).
+Guess: flag bit 1 is the loop flag (`m_isLooping` packed into bits), which would make these the
+looping ambient sounds; not checked against the loader. Function names are not decided yet.
+
+```tsv
+0x34c8a0-0x34d0b0	-	the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600	coordinator	2026-12-18	src/gamez/zSound/zsnd_ambient.cpp	guess
+```
