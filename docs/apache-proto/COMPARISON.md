@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10911 rows.
+deviating). 10912 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4687,10 +4687,11 @@ deviating). 10911 rows.
 | 0x34c880 | new | headset free wrapper: the pooled free 0x4fe630 with "headset.cpp", line 53; caller HeadsetAudioInit | apache-proto-check-g33 | 2026-12-17 | src/Apps/FTS/game/headset.cpp |
 | 0x34c890 | new | headset malloc wrapper: _malloc with "headset.cpp", line 47; caller HeadsetAudioInit | apache-proto-check-g33 | 2026-12-17 | src/Apps/FTS/game/headset.cpp |
 | 0x34c8a0 | new | empty function (jr ra); caller CSnd::UnloadAllSounds | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x34c8a0-0x34d0b0 | (owner only) | the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600 | coordinator | 2026-12-18 | src/gamez/zSound/zsnd_ambient.cpp, guess |
+| 0x34c8a0-0x34c900 | (owner only) | the user's decision 2026-12-18 (the user's file name, invented): four debug listings with their bodies compiled out: two empty functions called first in CSnd::UnloadAllSounds, CSndInstance::DebugSoundList 0x34c8c0 (paired with SOCOM 1's), and the walk over CSndAmbient's vectors 0x34c900; no static object, so no initialiser; the split from zsnd_ambient.cpp is not provable | coordinator | 2026-12-18 | src/gamez/zSound/zsnd_dbg.cpp, guess |
 | 0x34c8b0 | new | empty function (jr ra); caller CSnd::UnloadAllSounds | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34c8c0 | 0x306170 | CSndInstance::DebugSoundList: the same empty walk over the instance list, and the same two call places (CSnd::PlaySound3D and PlaySoundVolPanPitch, each when 30 or more sounds play); replaces the earlier rows 'new' (check g33) and 'removed' (check g4), which each saw one side; in SOCOM 2 it stands after headset.cpp, not among CSndInstance's functions | coordinator | 2026-12-18 | - |
 | 0x34c900 | new | sound queue helper over the vectors 0x5c7020 / 0x5c7060; caller 0x34ca80 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x34c9d0-0x34d0b0 | (owner only) | the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600; the run's head 0x34c8a0-0x34c900 went to zsnd_dbg.cpp | coordinator | 2026-12-18 | src/gamez/zSound/zsnd_ambient.cpp, guess |
 | 0x34c9d0 | new | sound queue: frees the entries of the vectors 0x5c7020..0x5c7068; callers CSnd::UnloadAllSounds and CSnd::Close | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34ca80 | new | sound queue update (moves entries between the vectors 0x5c7020, 0x5c7040, 0x5c7060; CMatrix::Transform, CSndInstance::Stop, vector_pod insert and erase; CSnd's static 0x5c6d90); caller CSnd::PostTick | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x34ced0 | new | sound queue: adds an entry (new, vector_pod insert into 0x5c7020 / 0x5c7060); caller CSnd::PlaySound3D | apache-proto-check-g33 | 2026-12-17 | - |

@@ -916,7 +916,7 @@ Guess: flag bit 1 is the loop flag (`m_isLooping` packed into bits), which would
 looping ambient sounds; not checked against the loader. Function names are not decided yet.
 
 ```tsv
-0x34c8a0-0x34d0b0	-	the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600	coordinator	2026-12-18	src/gamez/zSound/zsnd_ambient.cpp	guess
+0x34c9d0-0x34d0b0	-	the user's decision 2026-12-18 (the user's class and file names, invented): CSndAmbient, static functions over three static vectors of 3D sound records (stops registered sounds beyond 1.15 x their range from the listener and restarts them inside it); a new translation unit by its initialiser 0x54e600; the run's head 0x34c8a0-0x34c900 went to zsnd_dbg.cpp	coordinator	2026-12-18	src/gamez/zSound/zsnd_ambient.cpp	guess
 ```
 
 ### Row 11: 0x34c8c0 is `CSndInstance::DebugSoundList` (found 2026-12-18 on the user's question)
@@ -937,3 +937,18 @@ not provable (the group has no static object, so it would have no initialiser ei
 range row of block A still gives all nine to zsnd_ambient.cpp; the user decides.
 Not matches for the two empty functions: SOCOM 1's `CSnd::CleanupLoading` (empty there too, but
 called from `CMission::Open`, not from `UnloadAllSounds`).
+
+### Row 11: the debug listings are zsnd_dbg.cpp, 0x34c8a0-0x34c900 (the user's decision 2026-12-18)
+
+The four do-nothing functions at the head of the run go into `src/gamez/zSound/zsnd_dbg.cpp` (the
+user's file name, invented). `CSndAmbient` stays in zsnd_ambient.cpp and now starts at 0x34c9d0:
+the initialiser 0x54e600 belongs to the unit that defines its three vectors. The block A row above
+was narrowed to 0x34c9d0-0x34d0b0 (5 functions: 0x34c9d0, 0x34ca80, 0x34ced0, 0x34d060 and the
+library destructor 0x34d0b0). zsnd_dbg.cpp holds functions of more than one class:
+`CSndInstance::DebugSoundList` 0x34c8c0 and the walk over `CSndAmbient`'s vectors 0x34c900; the
+two empty functions 0x34c8a0 and 0x34c8b0 have no class evidence. The split is a decision, not
+provable: a unit without static objects has no initialiser.
+
+```tsv
+0x34c8a0-0x34c900	-	the user's decision 2026-12-18 (the user's file name, invented): four debug listings with their bodies compiled out: two empty functions called first in CSnd::UnloadAllSounds, CSndInstance::DebugSoundList 0x34c8c0 (paired with SOCOM 1's), and the walk over CSndAmbient's vectors 0x34c900; no static object, so no initialiser; the split from zsnd_ambient.cpp is not provable	coordinator	2026-12-18	src/gamez/zSound/zsnd_dbg.cpp	guess
+```

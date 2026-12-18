@@ -6100,10 +6100,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x34c860	28	deviating	0x30ad30	12	HeadsetAudioInit	authored	-	src/Apps/FTS/game/headset.cpp	0.400	0.400	0.400	+16	settled	-	-
 0x34c880	16	new	-	-	-	-	-	src/Apps/FTS/game/headset.cpp	-	-	-	-	settled	owner-settled	-
 0x34c890	16	new	-	-	-	-	-	src/Apps/FTS/game/headset.cpp	-	-	-	-	settled	owner-settled	-
-0x34c8a0	8	new	-	-	-	-	-	src/gamez/zSound/zsnd_ambient.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
-0x34c8b0	8	new	-	-	-	-	-	src/gamez/zSound/zsnd_ambient.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
-0x34c8c0	64	deviating	0x306170	108	DebugSoundList__12CSndInstanceFv	authored	-	src/gamez/zSound/zsnd_ambient.cpp	0.279	0.279	0.465	-44	settled	guess,moved,owner-settled	-
-0x34c900	208	new	-	-	-	-	-	src/gamez/zSound/zsnd_ambient.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x34c8a0	8	new	-	-	-	-	-	src/gamez/zSound/zsnd_dbg.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
+0x34c8b0	8	new	-	-	-	-	-	src/gamez/zSound/zsnd_dbg.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
+0x34c8c0	64	deviating	0x306170	108	DebugSoundList__12CSndInstanceFv	authored	-	src/gamez/zSound/zsnd_dbg.cpp	0.279	0.279	0.465	-44	settled	guess,moved,owner-settled	-
+0x34c900	208	new	-	-	-	-	-	src/gamez/zSound/zsnd_dbg.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x34c9d0	168	new	-	-	-	-	-	src/gamez/zSound/zsnd_ambient.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x34ca80	1092	new	-	-	-	-	-	src/gamez/zSound/zsnd_ambient.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x34ced0	396	new	-	-	-	-	-	src/gamez/zSound/zsnd_ambient.cpp	-	-	-	-	settled	guess,owner-settled	-
