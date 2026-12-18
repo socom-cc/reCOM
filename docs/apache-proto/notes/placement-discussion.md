@@ -1656,3 +1656,89 @@ Codec functions: `VoiceCodecCreate` 0x395530, `VoiceCodecDestroy` 0x3954d0, `Voi
 Not named: the members +0x28, +0x2c, +0x44, +0x4b, +0x4e to +0x50, +0x54, +0x68, +0x6c, +0xd0,
 +0x1074, +0x1078, +0x109c, +0x10a0, the audio formats +0x10bc, the codec record's members, the
 statics 0x559b04 to 0x559b10 and gp-0x5edc. Row 17 is closed.
+
+## Name review of the decided-but-unnamed items (2026-12-18)
+
+The coordinator proposed names in four blocks; the user's answers:
+
+**Block A, util_localization.cpp (accepted; A1, A2 and A4 are the user's names).**
+`CLocale::GetLang(const char* name)` 0x36ad50 (static; the proposal was `LanguageFromName`),
+`CLocale::Init()` 0x36b0d0 (static; was `InitLanguage`), `CLocale::SetLanguage(u8 language)`
+0x36b110 (static), `CLocale::~CLocale()` 0x3642c0 (in c2dstring.cpp). The 0x140-byte table set
+is `CLocaleList` (was `CLocaleSet`): `Parse(const char* name, _zrdr* file)` 0x36a850,
+`FindByMsgId(const char*)` 0x36ae60, `FindById(u16)` 0x36b010; members `m_count` +0x00,
+`m_strings` +0x04 (`CSTable`), `m_entries` +0x24, `m_name` +0x30, `m_last` +0x70,
+`m_buckets[17]` +0x74. `CLocaleEntry` (12 bytes): `m_id` +0x00, `m_msgid` +0x04, `m_text` +0x08.
+`CLocale`: `m_sets` +0x00 (vector of `CLocaleList*`), `m_last` +0x0c, static `m_language`
+(gp-0x602c). The seven sort and vector functions stay library code.
+
+**Block B, c2dstring.cpp (all accepted).** `C2DString::GetCharWidth(u16 code)` 0x363d20,
+`C2DString::SetStringID(int id)` 0x363580, static `C2DString::FormatText(char* out, int size,
+u16 id, const char** args, int count)` 0x364070. `C2DStringPacket`: `m_reloc` +0x00, `m_string`
++0x04, `m_z` +0x08, `m_alpha_blend` +0x0c (sets bit 0x40, ABE, of the GS primitive word),
+`m_color` +0x10, `m_packet` +0x14, `m_giftag` +0x18, `m_limit` +0x1c, `m_cursor` +0x20,
+`m_vertex_count` +0x24, `m_texture` +0x28.
+
+**Block C, options (C2 and C3 accepted; C1 open: the user asked whether 0x4b0ec0 is a helper).**
+`COptions::Option`: `m_name`, `m_handler`, `m_flags`. Statics `COptions::m_options`, `m_argc`,
+`m_argv`, `m_file` (gp-0x6030, -0x603c, -0x6038, -0x6034).
+
+**Block D, zNetVoice.cpp (D1, D2 and D7 accepted).** `CZNetVoice`: `m_joinedChannel` +0x28,
+`m_baseChannel` +0x2c, `m_headsetStatus` +0x44, `m_isCodecOn` +0x4e, `m_askTime` +0x68,
+`m_stateTime` +0x6c, `m_tone` +0xd0, `m_toneBuf` +0xd4, `m_talkValve` +0x1074, `m_codecType`
++0x1078, `m_audioFormat[8]` +0x10bc; statics `m_frameCount` 0x559b08, `m_recordFill` 0x559b0c,
+`m_playFill` 0x559b10, `m_noHeadsetTicks` gp-0x5edc. `VoiceCodec` (0x38 bytes): `m_encoder`
++0x00, `m_decoder` +0x04, `m_in` +0x08, `m_in_count` +0x0c, `m_out` +0x10, `m_out_size` +0x14,
+`m_out_used` +0x1a, `m_dec_out` +0x20, `m_dec_count` +0x24, `m_dec_in` +0x28, `m_dec_in_size`
++0x2c.
+
+### The voice font and the codec functions (found for the user's questions on D3 to D6)
+
+The library is SaseEncVad (the record's rows): an encoder with a voice-activity detector. The six
+words `SetCodecSettings` 0x393450 copies are row 8's `CVoiceFont` of the character type
+(`UIChangeCharacterType` 0x1f4ae0 reads them with the six getters): pitch offset, spectral
+factor, spectral ledge, robo offset, robo squash, whisper factor. The seven switches by the
+encoder setters they call:
+- the font as a whole: on 0x395300 (sets the encoder's enable word), off 0x3952d0 (clears it);
+  0x395330 sets pitch offset, spectral factor and spectral ledge (three setters);
+- whisper: 0x395230 sets the whisper factor (font +0x14), 0x395200 clears its flag;
+- robo: 0x395290 sets robo offset and squash (font +0x0c, +0x10), 0x395260 clears its flag.
+`Pause(bool)` 0x393350 therefore turns the voice font off (font, whisper, robo) or back on
+(font on and set; whisper and robo set unless their off bytes are set).
+0x395120 (codec, flag): flag 0 creates the detector and enables it, otherwise destroys and
+disables it. 0x395190 (codec, value): four detector settings: 30, 150, 0 and the value.
+0x3950e0: reads the detector's decision (unused) and returns its halfword +0x14, the hint the
+record loop uses to move the recording volume. 0x395670 and 0x395660 are the allocation
+callbacks (j calloc, j free). All sixteen are free functions on the codec record, not members;
+0x4b0ec0 is the handler `process_arguments` registers for "menu_state", a function of
+options.cpp used only through its address.
+
+### The six members without a meaning (the user's request: every write and read)
+
+Scanned: every load and store at these offsets in the voice file and in every function that
+loads `theVoice`; the hits in other objects (CZSealBody +0x109c, the pause test's own +0x10a0,
+CTeamMateNames +0x54) were checked by their base registers and are not the voice object.
+- +0x4b: written 0 by the constructor and 1 by `Init`. Never read.
+- +0x4f: 0 by the constructor, `Init` and `UISetMenuState`; 1 by `UIChangeCharacterType` when
+  the character's whisper factor is negative (0.5 is used instead). Read by `Pause(false)`: set
+  keeps whisper off.
+- +0x50: 0 by the same three; 1 by `UIChangeCharacterType` when the robo offset or squash is
+  negative (both become 0). Read by `Pause(false)`: set keeps robo off.
+- +0x54 (12 bytes): `Tick` hands its address with `m_channel` to the network library's
+  voice-channel call 0x4671b0 every tick. The game never reads it.
+- +0x109c: -1 by the constructor and `Init`. Never read.
+- +0x10a0: 180 by the constructor; `Init` reads it, writes it back and, it seems, passes it to
+  0x395190 as the detector's fourth setting (the decompiler drops the argument; the load is
+  directly before the call). Not written elsewhere.
+
+**Proposed, not decided yet** (to be put to the user):
+C1 `OnMenuStateOption(const char* name, _zrdr* value)` 0x4b0ec0; D3 `VoiceCodecGetGainHint`
+0x3950e0; D4 `VoiceCodecSetVad(codec, bool off)` 0x395120 and `VoiceCodecConfigureVad(codec,
+u16)` 0x395190; D5 `VoiceCodecAlloc` 0x395670, `VoiceCodecFree` 0x395660; D6 `VoiceCodecFontOn`
+0x395300, `VoiceCodecFontOff` 0x3952d0, `VoiceCodecSetPitch` 0x395330, `VoiceCodecSetWhisper`
+0x395230, `VoiceCodecWhisperOff` 0x395200, `VoiceCodecSetRobo` 0x395290, `VoiceCodecRoboOff`
+0x395260; the members `m_isStarted` +0x4b, `m_isWhisperOff` +0x4f, `m_isRoboOff` +0x50,
+`m_channelInfo` +0x54, `m_unused` +0x109c, `m_vadSetting` +0x10a0; and three renames of accepted
+names that the voice font makes clearer: `Pause(bool)` -> `DisableVoiceFont(bool)`,
+`SetCodecSettings` -> `SetVoiceFont(const CVoiceFont*)`, `m_codecSettings` -> `m_voiceFont`,
+`m_isCodecOn` -> `m_isVoiceFontOn`.
