@@ -2612,6 +2612,9 @@ own copy. In SOCOM 2 Reboot moved from the start of the code to 0x4ed6e0, direct
 CRebootState's functions, and its own copy of the strings is gone: it uses CRebootState::Init's.
 So the premise holds, and Reboot is in st_reboot's unit in this build.
 
+(The paragraph below was written before the earlier analysis in unowned-c.md and the user's fact
+of 2026-12-15 were reread; the decision after it supersedes it.)
+
 What stays open: how many units each piece is. Seven initialisers follow st_reboot's (0x552840,
 0x552890, **0x5528e0**, 0x552990, 0x5529e0, 0x552a30, 0x552a80, **0x552ad0** is the eighth), six
 of them a CSTable only, which every unit including some header gets; a unit without that header
@@ -2620,3 +2623,43 @@ from navigation, cache and drawing (0x4ee9b0 or 0x4eec40; one or two CSTable-onl
 stand before 0x5528e0); the item constructor 0x4f0c00 (after the item destructor 0x4f0a30, the
 last function citing the file); the sound set 0x4f0e30-0x4f0f70 from the set-up; the menu's
 input half 0x4f3400-0x4f4520 from 0x4f4530-0x4f5560 (their small data are two groups).
+
+### Rows 22 and 23: decided, eight files under hud (the user's decision 2026-12-18)
+
+The user recalled the fact of 2026-12-15: Fireteam Bravo 1 names a TCM file
+`hud/hmod_tcm_menu.cpp`, and "It may not be named hmod, but tcm_*.cpp may be considered". The
+coordinator had not reread it, nor the earlier analysis in unowned-c.md ("Open questions" 1 to
+8), and had proposed four `ordersmenu_*` files. With Reboot in st_reboot's unit (initialiser
+0x5527e0), the eight initialisers 0x552840 to 0x552ad0 match the eight pieces one to one, in
+order, which supports the splits the coordinator had called soft.
+
+Decision: eight files, all under `src/Apps/FTS/hud/` (callers CHUD::Init, Tick, ~CHUD,
+ReInit_Init and ReInit_Uninit; a 2D overlay; HUD neighbours; FTB1's directory), and
+`ordersmenu_item.cpp` moves there from `src/Apps/FTS/game/` (its 22 settled rows changed; that
+placement was a guess after SOCOM 1's `game/orders.cpp`). The seven `tcm_*` names are invented
+after the user's hint (`tcm_actions`, `tcm_cache`, `tcm_draw`, `tcm_setup` from unowned-c.md;
+`tcm_sound`, `tcm_input`, `tcm_menu` the coordinator's). Firm: the drawing unit with 0x5528e0,
+the item file's position, the set-up unit apart from the menu (duplicated strings), the menu
+with 0x552ad0. By count and order only: the callbacks, cache, sound and input units and the
+initialisers given to them and to the item file. The state setter 0x4f4520 lies on the cut
+between input and menu; it is put with the input. Reboot's owner is not changed here.
+
+```tsv
+0x4ed770-0x4eec30	-	the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are tcm_actions.cpp; boundary to the cache by the initialiser count only	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
+0x552840-0x552840	-	CSTable-only initialiser given to tcm_actions.cpp by order (first after st_reboot's 0x5527e0)	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
+0x4eec40-0x4eedc0	-	the user's decision 2026-12-18: CommandCache (Find, destructor, Add) is tcm_cache.cpp; an own unit by the initialiser count only	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_cache.cpp	guess
+0x552890-0x552890	-	CSTable-only initialiser given to tcm_cache.cpp by order	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_cache.cpp	guess
+0x4eef50-0x4effa0	-	the user's decision 2026-12-18: the menu drawing and the slot element constructor are tcm_draw.cpp, the unit of the initialiser 0x5528e0 (its floats, slots and scales)	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_draw.cpp	guess
+0x5528e0-0x5528e0	-	static initialiser of tcm_draw.cpp: CSTable 0x606b10, the box floats 0x606b40-0x606b4c, the eight slots 0x606b50 (element constructor 0x4effa0), the scales 0x559fec / 0x559ff0	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_draw.cpp	guess
+0x4effc0-0x4effc0	-	the user's decision 2026-12-18: the item's availability test starts ordersmenu_item.cpp (an item method directly after the function that ends the drawing unit)	coordinator	2026-12-18	src/Apps/FTS/hud/ordersmenu_item.cpp	guess
+0x4f0c00-0x4f0c00	-	the user's decision 2026-12-18: the item constructor ends ordersmenu_item.cpp (it follows the item destructor; this code writes constructors last: sound set, menu, cache)	coordinator	2026-12-18	src/Apps/FTS/hud/ordersmenu_item.cpp	guess
+0x552990-0x552990	-	CSTable-only initialiser given to ordersmenu_item.cpp by order (first after tcm_draw.cpp's)	coordinator	2026-12-18	src/Apps/FTS/hud/ordersmenu_item.cpp	guess
+0x4f0e30-0x4f0f70	-	the user's decision 2026-12-18: the menu sound set (".TCM_SLIDE", ".TCM_SELECT") is tcm_sound.cpp; an own unit by the initialiser count only	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_sound.cpp	guess
+0x5529e0-0x5529e0	-	CSTable-only initialiser given to tcm_sound.cpp by order	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_sound.cpp	guess
+0x4f0f90-0x4f29a0	-	the user's decision 2026-12-18: the menu set-up and the command table builder (one string pool, 0x548658-0x548e80) are tcm_setup.cpp; a different unit from the menu by the duplicated strings "NODEACTION ROOT" and "TCM.tif"	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_setup.cpp	guess
+0x552a30-0x552a30	-	CSTable-only initialiser given to tcm_setup.cpp by order	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_setup.cpp	guess
+0x4f3400-0x4f4520	-	the user's decision 2026-12-18: the menu's input half (voice command, pad shortcuts, open, close, highlight, per-frame input; small data 0x559ffc-0x55a008) is tcm_input.cpp; an own unit by the initialiser count and the small-data groups; the setter 0x4f4520 on the cut is put here	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_input.cpp	guess
+0x552a80-0x552a80	-	CSTable-only initialiser given to tcm_input.cpp by order	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_input.cpp	guess
+0x4f4530-0x4f5560	-	the user's decision 2026-12-18: the menu (node-action items, update and draw, path, cache choice, item building, constructor and destructor of the global 0x606ca0) is tcm_menu.cpp; shares its strings with the initialiser 0x552ad0	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_menu.cpp	guess
+0x552ad0-0x552ad0	-	static initialiser of tcm_menu.cpp: CSTable 0x606c70, the menu global 0x606ca0 and the caches "mpCache" 0x608050 and "spCache" 0x6080b0	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_menu.cpp	guess
+```
