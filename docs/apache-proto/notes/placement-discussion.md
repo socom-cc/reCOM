@@ -2605,6 +2605,13 @@ What follows firmly:
   in st_reboot's unit, against its present owner main.cpp (SOCOM 1 symbol). Not this row's
   question; noted.
 
+The pooling premise tested on SOCOM 1's release (2026-12-18): there "cdrom0:\SCUS_971.34;1" with
+"host0:./ftsd0.elf" exists three times, once for Reboot (main.cpp, at the start of the code),
+once for st_shutdown and once for st_reboot, so units do not share strings and each keeps its
+own copy. In SOCOM 2 Reboot moved from the start of the code to 0x4ed6e0, directly after
+CRebootState's functions, and its own copy of the strings is gone: it uses CRebootState::Init's.
+So the premise holds, and Reboot is in st_reboot's unit in this build.
+
 What stays open: how many units each piece is. Seven initialisers follow st_reboot's (0x552840,
 0x552890, **0x5528e0**, 0x552990, 0x5529e0, 0x552a30, 0x552a80, **0x552ad0** is the eighth), six
 of them a CSTable only, which every unit including some header gets; a unit without that header
