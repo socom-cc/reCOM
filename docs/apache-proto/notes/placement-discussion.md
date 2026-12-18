@@ -1508,3 +1508,31 @@ zvid_draw.cpp, directly after `CVideo::WriteGsMemory` 0x36f9b0 and `ReadGsMemory
 before the two unowned new functions 0x36fcd0 and 0x36feb0. Reading and writing GS memory
 agrees with the user's remark; where zvid_draw.cpp ends and zvid_capture.cpp begins is not
 looked at yet.
+
+### Row 16: decided, util_statemachine.cpp runs to 0x36dc90 (the user's decisions 2026-12-18)
+
+```tsv
+0x36ca30-0x36dc90	-	the user's decision 2026-12-18: the CSimpleStateMachine constructor and the code of its state queue continue util_statemachine.cpp up to zvid_video.cpp	coordinator	2026-12-18	src/gamez/zUtil/util_statemachine.cpp	
+```
+
+`CSimpleStateMachine` (0x38 bytes, vtable 0x555528; the class name is the RTTI string, every
+other name invented, proposed by the coordinator and accepted by the user): `m_thread` +0x04,
+`m_state` +0x08 (a member-function pointer), `m_queue` +0x14 (`std::deque` of states), `m_done`
++0x2c, `m_stack` +0x30, `m_priority` +0x34. Constructor 0x36ca30, destructor 0x36c920, virtual
+`Init()` +0x08 0x36c730, `Start(int stackSize, int priority)` 0x36c610, static
+`ThreadProc(void* self)` 0x36c6c0, `Step()` 0x36c780, `IsDone()` 0x36c870, `Tick()` 0x36c890,
+the state functions `StateDone(int msg)` 0x36c8d0 and `StateIdle(int msg)` 0x36c910.
+
+The user accepted "no invented names" for the 31 queue functions on the condition that they
+are sensibly the C++ library's `std::deque`. Checked: the queue code calls
+`Metrowerks::cdeque<const void*>::pop_front` (0x242730, paired with SOCOM 1's symbol) and the
+shared deque helpers 0x240860, 0x2411e0, 0x242470 and 0x278e30; SOCOM 1's symbols have the same
+library pair, `std::deque<T>` over `Metrowerks::cdeque<T*>`, with `make_iterator`, `tear_down`,
+`push_back`, `pop_front` and `grow_buf_back`, the roles found here (0x36d950 and 0x36dc90
+iterator arithmetic, 0x36dac0 teardown, 0x36d8a0 and 0x36dc00 pop_front); and the strings
+"deque::construction length error" and "cdeque::construction length error" are the library's.
+The element is 12 bytes, 42 to a 504-byte block. The condition holds; the individual template
+names are not worked out.
+
+Not pinned down: which state `Init` and the destructor push, and the record layout of the state
+tables 0x50b6c0 and 0x50d560.

@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2530 | 1211 | 23332 | 1972824 | 0 | 537196 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2562 | 1211 | 23332 | 1972824 | 0 | 542064 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 516 | 0 | 0 | 0 | 0 | 132136 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 484 | 0 | 0 | 0 | 0 | 127268 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -136,9 +136,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
+| gamez/zUtil | 22 | 59 | 0 | 98 | 5 | 600 | 12252 | 0 | 21596 | 832 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
-| gamez/zUtil | 22 | 59 | 0 | 66 | 5 | 600 | 12252 | 0 | 16728 | 832 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10917 rows.
+deviating). 10918 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -5150,16 +5150,17 @@ deviating). 10917 rows.
 | 0x36c140 | new | localization sort helper: median of three by the 16-bit key; caller 0x36b1b0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36c420 | new | localization sort helper (472 bytes, partition step); caller 0x36b1b0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36c600 | new | CSMHash::CRC32(const char*) (the user's name and placement 2026-12-18; the class has no evidence in the image, the file is a placement by position, not confirmed): one jump to crc32 0x368ca0 (util_crc.cpp), the only way crc32 is reached; callers CSnd::LoadCSnd, CSnd::GetSoundByName, CSndGroup::LoadCSndGroup, zNetDme 0x391eb0, CZNetwork::zNetConnect; it lies after util_localization.cpp's last template and before the first function citing "util_statemachine.cpp" | coordinator | 2026-12-18 | src/gamez/zUtil/util_statemachine.cpp, guess, owner-guess |
-| 0x36c610 | new | state machine: starts its thread (_memalign stack citing "util_statemachine.cpp", CreateThread with the entry 0x36c6c0, StartThread); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c6c0 | new | state machine thread entry: dispatch 0x36c780, RotateThreadReadyQueue, ExitDeleteThread; between functions that cite "util_statemachine.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c730 | new | CSimpleStateMachine virtual (slot +8 of the vtable 0x555528, RTTI "CSimpleStateMachine"): queues an event with deque push_back 0x240860 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c780 | new | state machine: dispatches the queued events through member-function pointers (__ptmf_scall), then pops them (0x36d8a0); callers 0x36c6c0 and 0x36c890 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c870 | new | state machine: returns the byte +0x2c, or 0 when +4 is null; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c890 | new | state machine: yields (RotateThreadReadyQueue), then dispatches (0x36c780); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c8d0 | new | virtual function of other classes (in two vtables, 0x50b6c0 and 0x50d560): three-way switch storing 1 at +0x2c; not SetCallbackIndex | apache-proto-check-g4 | 2026-12-14 | - |
-| 0x36c910 | new | empty virtual (jr ra) in the vtables at 0x50b6c0 and 0x50d560 (words 0x50b6d0, 0x50b6e0, 0x50d570), beside 0x36c8d0; between functions that cite "util_statemachine.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36c920 | new | state machine shutdown and destructor (vtable 0x555528, push_back 0x240860, RotateThreadReadyQueue, pooled free 0x4fe630 citing "util_statemachine.cpp", 0x36dac0, delete); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
-| 0x36ca30 | new | CSimpleStateMachine constructor (vtable 0x555528, 0x50b6d8; 0x36d070, 0x36cab0, 0x36dac0); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x36c610 | new | CSimpleStateMachine::Start(int stackSize, int priority) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): allocates the thread stack once (_memalign(16, size), citing "util_statemachine.cpp" line 0x97), CreateThread with the entry ThreadProc 0x36c6c0, StartThread with this; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c6c0 | new | CSimpleStateMachine::ThreadProc(void* self) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string), static: the virtual Init, then Step and RotateThreadReadyQueue(m_priority) until m_done; clears m_thread, ExitDeleteThread | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c730 | new | CSimpleStateMachine::Init() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): virtual +0x08 of the vtable 0x555528: pushes a state on m_queue (push_back 0x240860), clears m_done, returns 0 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c780 | new | CSimpleStateMachine::Step() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): with an empty m_queue calls the current state with 1; otherwise calls it with 2, takes the front of the queue as m_state, pops it (0x36d8a0) and calls it with 0 (a state function gets 0 on entry, 1 each step, 2 on leaving); callers ThreadProc and Tick | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c870 | new | CSimpleStateMachine::IsDone() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): m_done when no thread runs, else 0; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c890 | new | CSimpleStateMachine::Tick() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): Step without a thread, else RotateThreadReadyQueue(m_priority); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c8d0 | new | CSimpleStateMachine::StateDone(int msg) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): a state function (three-way switch on the message) that sets m_done; held in the state tables 0x50b6c0 and 0x50d560, which are not vtables (the earlier row); no function in Ghidra | apache-proto-check-g4 | 2026-12-14 | guess |
+| 0x36c910 | new | CSimpleStateMachine::StateIdle(int msg) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): the empty state function (jr ra), the constructor's first m_state (record 0x50b6d8); words 0x50b6d0, 0x50b6e0, 0x50d570 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
+| 0x36c920 | new | CSimpleStateMachine::~CSimpleStateMachine() (the class name is the RTTI string): with a live thread pushes a state unless done and yields until the thread has gone; frees m_stack (pooled free citing "util_statemachine.cpp" line 0x25) and m_queue (0x36dac0); deletes on flag; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
+| 0x36ca30 | new | CSimpleStateMachine::CSimpleStateMachine() (the class name is the RTTI string): vtable 0x555528, an empty m_queue copied from a temporary (0x36d070, 0x36cab0, 0x36dac0), m_state from the record 0x50b6d8 (StateIdle), m_thread and m_stack null; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x36ca30-0x36dc90 | (owner only) | the user's decision 2026-12-18: the CSimpleStateMachine constructor and the code of its state queue, std::deque of 12-byte member-function pointers over Metrowerks::cdeque (SOCOM 1 has the same library pair by symbol: pop_front 0x242730 is cdeque<const void*>::pop_front, and deque make_iterator, tear_down, push_back, grow_buf_back), every function called only from inside the file, continue util_statemachine.cpp up to zvid_video.cpp | coordinator | 2026-12-18 | src/gamez/zUtil/util_statemachine.cpp |
 | 0x36cab0 | new | state machine: builds its event deque (0x36cb30, 0x36cbe0, 0x36cc40, 0x36cca0, 0x36d060, 0x242470); caller 0x36ca30 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36cb30 | new | event deque: construction step through 0x36d370; caller 0x36cab0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36cbe0 | new | event deque: iterator from an index (0x36d950); caller 0x36cab0 | apache-proto-check-g33 | 2026-12-17 | - |
