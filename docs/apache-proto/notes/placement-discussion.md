@@ -1012,3 +1012,28 @@ are not read yet.
 ```tsv
 0x359960-0x35cbf0	-	the user's decision 2026-12-18: the new C2DFont glyph code (Korean glyph layouts, the font map) continues ztwod_font.cpp after C2DFont::Load, which calls into it; no initialiser of its own	coordinator	2026-12-18	src/gamez/zTwoD/ztwod_font.cpp	
 ```
+
+### Row 12: first reading (2026-12-18; nothing named or decided)
+
+Read so far: 0x359fd0, 0x359990, 0x35b1f0, 0x35a2a0, 0x35b010, 0x35acd0, 0x35b600.
+- 0x35b010 (font, reader node; caller `C2DFont::Load`): the "Jamo" block. For each of 51 jamo names
+  (the string table 0x526fd0, first "Kiyeok") calls 0x35acd0; then 0x35b250 ("CharLayouts"),
+  0x35a390 ("VowelRangeLayouts"), 0x35a790 ("LeadRangeLayouts"), 0x35aae0 ("LeadLayoutUsage"), each
+  taking the name list the one before built (four local vectors of strings, freed by 0x35d300);
+  then four ints into the font: +0x6ac (tag 0x5270d0, minus 1), +0x6b0 (0x527210), +0x6b4
+  (0x527220), +0x6b8 (0x527230): "texture", "baseline", "lKerning", "rKerning" by the checker's
+  list, order not matched to the tags yet.
+- 0x35acd0 (font, style-name list, jamo node, jamo index): the font holds 51 records of 0x20 bytes
+  from +0x00; a record is 16 bytes read by 0x35a060 from the tags 0x5271f0 / 0x5271f8, then at
+  +0x10 a map from style index to another 16 bytes (0x35bfc0 find-or-insert); the "Styles" entries
+  (0x527200) are named by tag 0x5271a8 and new names are appended to the list (insert<CSaferStr>
+  0x35ccd0).
+- 0x35b600 (target, node, name list): the "Elems" list (0x527250); for each element 0x35bb40 gives
+  a record from the tags 0x5271f0 / 0x5271f8, and 0x35a2a0 fills its +0x08..+0x13.
+- 0x35a2a0: reads a pair of 16-bit values (tag 0x527160, "DispPos"; the second stored negated) and
+  two floats defaulting to 1.0 (0x527168 "HorScale", 0x527178 "VertScale") into a 12-byte record.
+- 0x359fd0 is not a map lookup (the checker's row): over a vector of 20-byte elements (count +0x08,
+  data +0x0c) it returns the largest value of short +0x08 + short +0x02 * float +0x0c, a composed
+  glyph's extent; the decompiler drops the result.
+- 0x359990 stores a word; 0x35b1f0 is a deleting destructor of a string vector (0x35d300).
+Not read: the other 49 functions.
