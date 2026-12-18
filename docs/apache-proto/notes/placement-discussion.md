@@ -961,3 +961,34 @@ and in zsnd_dbg.cpp `DebugList()` 0x34c900. Statics: `m_all` 0x5c7060, `m_playin
 The two empty functions keep the coordinator's placeholders "for now" (the user): `Unload1()`
 0x34c8a0 and `Unload2()` 0x34c8b0, written as `CSndAmbient`'s; neither the names nor the class has
 evidence (`UnloadAllSounds` calls 0x34c8b0 first). Not named: the record type and gp-0x60fc.
+
+### zsnd_queue.cpp: names (proposed by the coordinator, accepted by the user 2026-12-18)
+
+Facts: the four class names (RTTI), the vtables and their slots, the sizes. Invented: every function
+and member name.
+
+`CSndQueue` (32 bytes, vtable 0x555000): `m_queue` +0x04 (vector of waiting entries), `m_pool`
++0x10 (vector of all entries), `m_instance` +0x1c (the sound playing). `CSndQueue()` 0x34d7a0;
+virtuals `Stop()` +0x08 0x34d390, `OnPlay(CSndQueueEntry*)` +0x0c 0x34d1e0 (only the two empty
+walks), `CreateEntries()` +0x10 0x34d700 (30 entries when the pool is empty), `FreeEntries()` +0x14
+0x34d530 (shared with the vocal queue; not read in detail); `Tick(float dt)` 0x34d460 (nothing
+playing: `PlayNext`; instance finished: released; every waiting entry's `m_timeout` -= dt, not
+below 0), `PlayNext()` 0x34d210 (drops front entries whose time ran out, plays the first live one,
+`OnPlay`, entry back to the pool; a failed play tries the next), `AllocEntry()` 0x34d3d0,
+`DumpQueue()` 0x34d180 and `DumpPool()` 0x34d120 (walks with nothing in them).
+`CSndQueueEntry` (20 bytes, vtable 0x555018): `m_timeout` +0x04 (float: a waiting entry is dropped
+unplayed when it runs out), `m_sound` +0x08 (`CSnd*`), `m_volume` +0x0c (an int, converted to
+float as the play volume; always 1 in this build: the constructor's value and `PlayAt`'s),
+`m_used` +0x10 (bool). `CSndQueueEntry()` 0x34d820, `Play()` +0x08 0x34d7d0 (a tail call of the
+sound's virtual +0x10 with (float)m_volume, 0, 0xff; read from the image's words, Ghidra has no
+function there), `SetUsed(bool)` 0x34d800, `Set(float timeout, CSnd*, int volume)` 0x34d810.
+`CSndVocalQueue : CSndQueue` (vtable 0x555030; the one object 0x5c6e40, built by zsnd_csnd.cpp's
+initialiser): `m_owner` +0x20 (whose line plays, -1 for none). `CSndVocalQueue()` 0x34db40,
+`Stop()` 0x34d980, `OnPlay` 0x34d850 (takes the entry's owner), `CreateEntries()` 0x34da90,
+`Add(float timeout, CSnd*, u32 owner, const CPnt3D* pos, int volume)` 0x34d9b0 (through the
+forwarder 0x3443d0 from `CCharacterType::PlayAt` 0x281e90, which passes 3.0 and 1, and only for a
+sound whose flag bit 3 is clear; with the bit set it plays at once), `Remove(u32 owner)` 0x34d890
+(through 0x3443c0 from `CZSealBody::OnDeath`).
+`CSndVocalQueueEntry : CSndQueueEntry` (40 bytes, vtable 0x555048): `m_owner` +0x14, `m_pos`
++0x18, `m_has_pos` +0x24. `Play()` 0x34db80 (the sound's virtual +0x14 at `m_pos`, else +0x10).
+Library: the vector code 0x34d620, 0x34d690, 0x34d6d0, 0x34d6e0.
