@@ -2516,3 +2516,23 @@ Corrections to the checker's rows: 0x4ee120 writes "RADIO ON" as well as "RADIO 
 and 0x4edb60 walk the seals for which 0x239e00 is true (the same test `PLAYER n` uses to skip a
 seal), so "spectator" is the record names' word, not a reading of 0x239e00. Not read: 0x239e00,
 0x239dd0, 0x2c9b80, 0x2c9940, 0x2ca640 and the unit's two virtuals.
+
+### Row 22: the record adder 0x4eedc0 (reading accepted by the user 2026-12-18)
+
+The cache names "mpCache" (0x548ef0, cache 0x608050) and "spCache" (0x548ef8, cache 0x6080b0)
+are strings the initialiser 0x552ad0 copies into the caches at +12 (checked against the image);
+"sp" and "mp" as single player and multiplayer is read from the contents. The names are lookup
+keys only: 0x4f4ff0 finds a record by name in the active cache (pointer 0x6073f0) and hands it
+to the item maker 0x4f4d10. Nothing of them goes on the wire: SendMessageMessage 0x232870 sends
+six bytes (sender id, target -1/-2/-3, message number, each 16 bits).
+
+Accepted names, all invented (nothing on the user's lists): record **`CommandRecord`** (0x70
+bytes: `m_name[0x60]` +0, `m_execute` +0x60, `m_test` +0x64, `m_execute_arg` +0x68, `m_test_arg`
++0x6c; both callbacks `int (*)(CZSealBody* seal, int arg)`, the test returning 1 to hide the
+item; its inlined constructor sets the name "No Cache Name" and zeroes the rest), cache
+**`CommandCache`** (`std::vector<CommandRecord*> m_records` +0, `m_name` +0xc), and
+**`CommandCache::Add(const char* name, execute, int executeArg, test, int testArg)`** 0x4eedc0
+returning `CommandRecord*`. It refuses a name of 0x60 characters or more; a name already present
+(strcasecmp, the find 0x4eec40 inlined) adds nothing and returns NULL; else it news the record,
+fills it and appends it (the vector's insert at end, count 1). Open: member function or free
+function with the cache first; whether "No Cache Name" is also the cache's own default.
