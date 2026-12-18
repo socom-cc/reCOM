@@ -2276,3 +2276,23 @@ Argument types, from the callers 0x40eb80 and 0x40f2b0 (zui_skb.cpp):
   `AddUserStringNodes`' two arguments are not typed.
 
 26 settled rows carry these types (`build/apache-proto/cleanup/row20_types.py`).
+
+### Row 20: `AddUserStringNodes`' body (2026-12-18, asked by the user)
+
+28 instructions: three calls of `Add2dNode(C2D*, zdb::CTextureRelocMgr*, zdb::CNode*)` (zui.cpp,
+by symbol) with `&s_line1`, `&s_line2`, `&s_msg_player` as the `C2D`, the function's second
+argument as the relocation manager and its first as the parent; the returned nodes go to
+`s_line1_node`, `s_line2_node`, `s_msg_player_node`. So it is
+`AddUserStringNodes(zdb::CNode* parent, zdb::CTextureRelocMgr* reloc)`, the first two arguments
+of its caller `PrepSkbsForDisplay(parent, reloc, font)`, and the three node statics are
+`zdb::CNode*`.
+
+What it shows beyond the types: in SOCOM 1 each `CSoftKeyboard` had its own `m_userStr` and
+`m_userNode`, made in `CSoftKeyboard::PrepForDisplay`, once per keyboard. Here the typed text is
+one set of strings and nodes for all keyboards, added to the parent once by
+`PrepSkbsForDisplay`; the keyboard only supplies positions and sizes when it is shown
+(`SetupUserStrings`). That is why this unit has statics and takes the keyboard as an argument.
+The scan of the three node words agrees: written here and cleared in `InvalidateUserStrings`
+(the counterpart of SOCOM 1's `InvalidateDisplay`), read by `ShowUserStrings`,
+`HideUserStrings`, `SetupUserStrings`, and the MsgPlayer node by `ToggleMsgPlayer` and
+`ToggleAction2`. Not checked: whether `CSoftKeyboard` still has string members of its own.
