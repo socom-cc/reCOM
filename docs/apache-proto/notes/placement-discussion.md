@@ -611,3 +611,30 @@ enum `PLAN_MODE` with `PLAN_START` 0 (calls `PlanPath`), `PLAN_WAIT` 1 (waits wh
 when the path set-up fails; Tick then returns 4). Tick's result (+0x28): 0 running, 3 done, 4
 failed; probably a status enum shared by all states, not looked up yet. The sense of the last
 comparison (distance <= limit is success) is the coordinator's reading.
+
+## Row 10: three new files after seal_sensors.cpp, 0x33da30-0x340d30 (2026-12-17)
+
+Evidence for the split: after seal_sensors.cpp's initialiser (0x54e070, registers `~CDiPool`)
+SOCOM 1 goes on to zsnd_csnd.cpp; SOCOM 2 has three more initialisers before it: 0x54e190
+(nothing of its own), 0x54e1e0 (registers 0x340170, the destructor of the static group list
+0x5c1f10), 0x54e260 (nothing of its own). One initialiser is one translation unit. The constant
+0x558970 is read only by group functions (0x33ea00, 0x33f9e0), 0x558974 only by 0x3409e0, then
+the sound library's begin. No file-name strings; the file names are invented.
+
+The user's decisions:
+- 0x33da30 (empty-list constructor called by the seal_sensors initialiser): seal_sensors.cpp.
+- 0x33dc90-0x340170 (55 functions): `src/gamez/zSeal/seal_aigroup.cpp`: `CAiGroup`,
+  `CAiGroup::action`, `act_camera`, `act_zanim`, `act_anim`, `act_sound` (RTTI names), with the
+  two `CSealCtrlAi` accessors 0x33faf0 and 0x33fb10.
+- 0x3401d0-0x340d30 (14 functions): `src/gamez/zSeal/seal_aiturret.cpp` (the user's name over the
+  coordinator's seal_aivehicle.cpp): `CAiSUseVehicle` (RTTI name; declared empty in the prototype's
+  zai.h) and the aim helpers of a mounted seal.
+- 0x33da50, 0x33dc70 (the member set-up of `CSealCtrlAi`'s constructor): the first of the three
+  units; its file is not decided. The boundary between it and the group file is placed by content
+  (everything from 0x33dc90 on is `CAiGroup`), not proven.
+
+```tsv
+0x33da30	new	empty-list constructor (head, links, count) called by the seal_sensors initialiser 0x54e070; the user's decision 2026-12-17: seal_sensors.cpp	coordinator	2026-12-17	src/gamez/zSeal/seal_sensors.cpp	
+0x33dc90-0x340170	-	the user's decision 2026-12-17: the CAiGroup code (RTTI names CAiGroup::action, act_camera, act_zanim, act_anim, act_sound), the second of three new translation units after seal_sensors.cpp (its initialiser 0x54e1e0 registers the group list's destructor 0x340170); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aigroup.cpp	guess
+0x3401d0-0x340d30	-	the user's decision 2026-12-17 (the user's file name): CAiSUseVehicle (RTTI name) and the aim helpers of a mounted seal, the third of three new translation units after seal_sensors.cpp (initialiser 0x54e260); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aiturret.cpp	guess
+```

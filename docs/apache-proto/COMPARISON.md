@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
 | authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2328 | 1214 | 23332 | 1972116 | 0 | 494284 | 287564 |
+| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2398 | 1214 | 23332 | 1972116 | 0 | 506352 | 287564 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -114,9 +114,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 110 | 1069 | 0 | 425 | 187 | 2832 | 594728 | 0 | 109316 | 43680 |
+| gamez/zSeal | 110 | 1069 | 0 | 495 | 187 | 2832 | 594728 | 0 | 121384 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1163 | 0 | 0 | 0 | 0 | 282500 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 1093 | 0 | 0 | 0 | 0 | 270432 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10895 rows.
+deviating). 10897 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4467,10 +4467,11 @@ deviating). 10895 rows.
 | 0x33d610 | 0x2c4690 | CSealCtrlAi::PrePostTick(float, void*): CCoreState::Init loads its address in the same order on both sides (after CEntity::TickAll); uses the DiIntersect pool statics | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x33d8c0 | new | sets bit 0 of the byte at +2; caller PrePostTick(float, void*) | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x33d8e0 | 0x2c5680 | CDiPool::~CDiPool: registered as the pool's destructor by 0x54e070 as SOCOM 1's seal_sensors initialiser registers 0x2c5680; the same calls (~DiIntersect, free, list erase, delete); its file-name string is now "ent_dipool.h" | apache-proto-check-g24 | 2026-12-15 | - |
-| 0x33da30 | new | empty-list constructor (head, links, count); caller the initialiser 0x54e070 | apache-proto-check-g24 | 2026-12-15 | - |
+| 0x33da30 | new | empty-list constructor (head, links, count) called by the seal_sensors initialiser 0x54e070; the user's decision 2026-12-17: seal_sensors.cpp | coordinator | 2026-12-17 | src/gamez/zSeal/seal_sensors.cpp |
 | 0x33da50 | new | member initialiser of the CSealCtrlAi constructor (memset, rand, AI_FIREPARAMS::reset, CAiPath, CAiEvent and CAiTarget constructors, Rfloat set-up in SOCOM 1's constructor order); called right after CSealCtrl's constructor | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x33dc70 | new | empty-list constructor (head and links); caller 0x33da50 | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x33dc90 | new | CAiGroup::act_camera destructor (vtable 0x554eb0 +8) | apache-proto-check-g24 | 2026-12-15 | - |
+| 0x33dc90-0x340170 | (owner only) | the user's decision 2026-12-17: the CAiGroup code (RTTI names CAiGroup::action, act_camera, act_zanim, act_anim, act_sound), the second of three new translation units after seal_sensors.cpp (its initialiser 0x54e1e0 registers the group list's destructor 0x340170); file name invented | coordinator | 2026-12-17 | src/gamez/zSeal/seal_aigroup.cpp, guess |
 | 0x33dd10 | new | CAiGroup action stop (+0x10 of the action, act_camera and act_zanim vtables): sets the state byte +0xc to 2 | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x33dd20 | new | CAiGroup member look set-up (CSealCtrl::SetLookPosW, SetLookTimer, ModifyLookFlags); caller 0x33dfa0 | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x33df90 | new | CAiGroup::action tick (+0xc of the base vtable 0x554ed0): sets the state byte +0xc to 2 and returns it | apache-proto-check-g24 | 2026-12-15 | - |
@@ -4527,6 +4528,7 @@ deviating). 10895 rows.
 | 0x3400b0 | new | remove_copy_if over list nodes with a predicate in a register (jalr); caller the remove_if 0x33fd10 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x340170 | new | destructor of the static CAiGroup list 0x5c1f10 (0x1b13c0, delete), registered by the initialiser 0x54e1e0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x3401d0 | new | ~CAiSUseVehicle: slot +0x4c of its vtable 0x554f50 (RTTI "CAiSUseVehicle"), the CAiState destructor slot (0x32c440, delete) | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x3401d0-0x340d30 | (owner only) | the user's decision 2026-12-17 (the user's file name): CAiSUseVehicle (RTTI name) and the aim helpers of a mounted seal, the third of three new translation units after seal_sensors.cpp (initialiser 0x54e260); file name invented | coordinator | 2026-12-17 | src/gamez/zSeal/seal_aiturret.cpp, guess |
 | 0x340250 | new | CAiSUseVehicle virtual (slot +0x10): seal on a turret: target choice (GetEntityById, IsTargetValid, GetTimeAcquired), look and aim (SetLookPosW, SetAimPointW, SetAimDirR) and turret aim through 0x3e2c90 / 0x3e29f0, leave step 0x3406e0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x3406e0 | new | CAiSUseVehicle: leave step (GetEntityById, 0x28b980, SetLookDirR, SetAiMode, ClearGoal, rand); caller 0x340250 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x340840 | new | stores a float at +0x60 and clears +0x64; caller CTState::Tick | apache-proto-check-g33 | 2026-12-17 | - |
