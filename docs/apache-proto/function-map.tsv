@@ -6678,7 +6678,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x36c780	240	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x36c870	32	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x36c890	60	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	guess,owner-settled	-
-0x36c8d0	64	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
+0x36c8d0	64	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x36c910	8	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
 0x36c920	272	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	owner-settled	-
 0x36ca30	120	new	-	-	-	-	-	src/gamez/zUtil/util_statemachine.cpp	-	-	-	-	settled	owner-settled	-

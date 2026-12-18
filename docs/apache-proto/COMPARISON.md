@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2562 | 1211 | 23332 | 1972824 | 0 | 542064 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2563 | 1211 | 23332 | 1972824 | 0 | 542128 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 484 | 0 | 0 | 0 | 0 | 127268 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 483 | 0 | 0 | 0 | 0 | 127204 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -136,7 +136,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
-| gamez/zUtil | 22 | 59 | 0 | 98 | 5 | 600 | 12252 | 0 | 21596 | 832 |
+| gamez/zUtil | 22 | 59 | 0 | 99 | 5 | 600 | 12252 | 0 | 21660 | 832 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
@@ -5156,7 +5156,7 @@ deviating). 10918 rows.
 | 0x36c780 | new | CSimpleStateMachine::Step() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): with an empty m_queue calls the current state with 1; otherwise calls it with 2, takes the front of the queue as m_state, pops it (0x36d8a0) and calls it with 0 (a state function gets 0 on entry, 1 each step, 2 on leaving); callers ThreadProc and Tick | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
 | 0x36c870 | new | CSimpleStateMachine::IsDone() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): m_done when no thread runs, else 0; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
 | 0x36c890 | new | CSimpleStateMachine::Tick() (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): Step without a thread, else RotateThreadReadyQueue(m_priority); caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
-| 0x36c8d0 | new | CSimpleStateMachine::StateDone(int msg) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): a state function (three-way switch on the message) that sets m_done; held in the state tables 0x50b6c0 and 0x50d560, which are not vtables (the earlier row); no function in Ghidra | apache-proto-check-g4 | 2026-12-14 | guess |
+| 0x36c8d0 | new | CSimpleStateMachine::StateDone(int msg) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): a state function (three-way switch on the message) that sets m_done; held in the state tables 0x50b6c0 and 0x50d560, which are not vtables (the earlier row); no function in Ghidra | apache-proto-check-g4 | 2026-12-14 | src/gamez/zUtil/util_statemachine.cpp, guess |
 | 0x36c910 | new | CSimpleStateMachine::StateIdle(int msg) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name is the RTTI string): the empty state function (jr ra), the constructor's first m_state (record 0x50b6d8); words 0x50b6d0, 0x50b6e0, 0x50d570 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp, guess |
 | 0x36c920 | new | CSimpleStateMachine::~CSimpleStateMachine() (the class name is the RTTI string): with a live thread pushes a state unless done and yields until the thread has gone; frees m_stack (pooled free citing "util_statemachine.cpp" line 0x25) and m_queue (0x36dac0); deletes on flag; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_statemachine.cpp |
 | 0x36ca30 | new | CSimpleStateMachine::CSimpleStateMachine() (the class name is the RTTI string): vtable 0x555528, an empty m_queue copied from a temporary (0x36d070, 0x36cab0, 0x36dac0), m_state from the record 0x50b6d8 (StateIdle), m_thread and m_stack null; caller zNetMedius 0x449680 | apache-proto-check-g33 | 2026-12-17 | - |
