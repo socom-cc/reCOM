@@ -952,3 +952,12 @@ provable: a unit without static objects has no initialiser.
 ```tsv
 0x34c8a0-0x34c900	-	the user's decision 2026-12-18 (the user's file name, invented): four debug listings with their bodies compiled out: two empty functions called first in CSnd::UnloadAllSounds, CSndInstance::DebugSoundList 0x34c8c0 (paired with SOCOM 1's), and the walk over CSndAmbient's vectors 0x34c900; no static object, so no initialiser; the split from zsnd_ambient.cpp is not provable	coordinator	2026-12-18	src/gamez/zSound/zsnd_dbg.cpp	guess
 ```
+
+### `CSndAmbient`: names (proposed by the coordinator, accepted by the user 2026-12-18; all invented)
+
+`Init()` 0x34d060, `Add(CSndInstance*)` 0x34ced0, `Tick(float dt)` 0x34ca80, `Clear()` 0x34c9d0,
+and in zsnd_dbg.cpp `DebugList()` 0x34c900. Statics: `m_all` 0x5c7060, `m_playing` 0x5c7020,
+`m_stopped` 0x5c7040, `m_timer` 0x5598f4. Library: the vectors' destructor 0x34d0b0.
+The two empty functions keep the coordinator's placeholders "for now" (the user): `Unload1()`
+0x34c8a0 and `Unload2()` 0x34c8b0, written as `CSndAmbient`'s; neither the names nor the class has
+evidence (`UnloadAllSounds` calls 0x34c8b0 first). Not named: the record type and gp-0x60fc.
