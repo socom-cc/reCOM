@@ -2685,3 +2685,142 @@ longer main.cpp.
 0x4f4530-0x4f5560	-	the user's decision 2026-12-18: the menu (node-action items, update and draw, path, cache choice, item building, constructor and destructor of the global 0x606ca0) is tcm_menu.cpp; shares its strings with the initialiser 0x552ad0	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_menu.cpp	guess
 0x552ad0-0x552ad0	-	static initialiser of tcm_menu.cpp: CSTable 0x606c70, the menu global 0x606ca0 and the caches "mpCache" 0x608050 and "spCache" 0x6080b0	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_menu.cpp	guess
 ```
+
+### The command menu: the functions that need names (2026-12-18; proposed, nothing decided)
+
+92 functions (the 101 code functions less CommandCache's three and six library vector copies; the
+coordinator had said 105). Class names proposed: `OrdersMenu` (SOCOM 1's class; the file name
+ordersmenu_item.cpp implies it lives on) and `OrdersMenuItem`; `TcmSounds` and `TcmSlot` invented.
+Only the 30 callbacks are read; every other name is formed from the checker's row.
+
+**tcm_actions.cpp, callbacks (read; free functions, `tcm` prefix after hud_scorepopup's `hud...`; `Do` = execute, `Check` = the hide test)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 1 | 0x4ed770 | CUE SCARY MUSIC: plays MUS_ALG_MOOD_6 | `tcmDoCueScaryMusic` |
+| 2 | 0x4ed7b0 | REPORT STATUS: the player's unit reports | `tcmDoReportStatus` |
+| 3 | 0x4ed7e0 | WHASSUP: unit response 0x47 | `tcmDoWhassup` |
+| 4 | 0x4ed820 | SAY AGAIN: virtual +0xc of a sound object | `tcmDoSayAgain` |
+| 5 | 0x4ed870 | NICE ONE: "COMPLIMENT" message, unit response 0x46 | `tcmDoNiceOne` |
+| 6 | 0x4ed8d0 | NODEACTION n: hide unless the seal can perform the item's action | `tcmCheckNodeAction` |
+| 7 | 0x4ed9c0 | NODEACTION n: executes the item's node action | `tcmDoNodeAction` |
+| 8 | 0x4eda50 | VOTE ALL: flips the toggle, sets every matching seal's vote | `tcmDoVoteAll` |
+| 9 | 0x4edb60 | VOTE ALL: label RETAIN / REMOVE | `tcmCheckVoteAll` |
+| 10 | 0x4edc70 | VOTE: flips the chosen player's vote, sends it | `tcmDoVote` |
+| 11 | 0x4edcf0 | VOTE: label RETAIN / REMOVE | `tcmCheckVote` |
+| 12 | 0x4edd60 | MUTE: flips the chosen player's mute | `tcmDoMute` |
+| 13 | 0x4eddc0 | MUTE: label ON / OFF | `tcmCheckMute` |
+| 14 | 0x4ede40 | PLAYER n: keeps the n-th teammate as the chosen player | `tcmDoSelectPlayer` |
+| 15 | 0x4edf70 | PLAYER n: the same search, writes the name on the item | `tcmCheckPlayer` |
+| 16 | 0x4ee0a0 | NODEACTION ROOT, TAUNTS, RADIO: shared hide test | `tcmCheckOnline` |
+| 17 | 0x4ee110 | RADIO ONOFF: empty, returns 0 | `tcmDoRadioOnOff` |
+| 18 | 0x4ee120 | RADIO ONOFF: label ON / OFF | `tcmCheckRadioOnOff` |
+| 19 | 0x4ee170 | TEAM, OFFENSE, DEFENSE: sets the channel (0, 2, 1) | `tcmDoSetChannel` |
+| 20 | 0x4ee1b0 | CHARACTER TAUNT: sends one of seven at random, starts the timer | `tcmDoCharacterTaunt` |
+| 21 | 0x4ee270 | MP orders, CUSTOM MSG, CUSTOM TAUNT: hide by game type, label custom text | `tcmCheckMessage` |
+| 22 | 0x4ee3f0 | MP orders, CUSTOM MSG, CUSTOM TAUNT: sends the message number, starts the timer | `tcmDoSendMessage` |
+| 23 | 0x4ee4f0 | INTIMIDATE: virtual +0x24 of the seal's controller | `tcmDoIntimidate` |
+| 24 | 0x4ee540 | INTIMIDATE: hide unless a seal is in range | `tcmCheckIntimidate` |
+| 25 | 0x4ee5a0 | sub-choice: gives the stored command with this argument to the unit | `tcmDoCommandArg` |
+| 26 | 0x4ee650 | sub-choice: asks the unit whether it can | `tcmCheckCommandArg` |
+| 27 | 0x4ee6f0 | command: stores it, gives it at once when it has no sub-choice | `tcmDoCommand` |
+| 28 | 0x4ee7b0 | command: asks the unit; command 1 gets the node action's text | `tcmCheckCommand` |
+| 29 | 0x4ee920 | team: stores the team byte | `tcmDoSelectTeam` |
+| 30 | 0x4ee930 | team: hide unless that team's unit exists | `tcmCheckTeam` |
+
+**tcm_actions.cpp, navigation (not read; from the checker's rows)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 31 | 0x4ee9b0 | steps back one level (children off, greys the item, pops the path) | `tcmStepBack` |
+| 32 | 0x4eeac0 | steps into an item (pushes its index, children on, sound) | `tcmStepInto` |
+| 33 | 0x4eec20 | clears the current-item word 0x559fd8 | `tcmClearCurrentItem` |
+| 34 | 0x4eec30 | sets the current-item word 0x559fd8 | `tcmSetCurrentItem` |
+
+**tcm_draw.cpp (not read)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 35 | 0x4eef50 | lays out one column of items (1940 bytes) | `tcmDrawColumn` |
+| 36 | 0x4ef6f0 | a column for the item at a depth | `tcmDrawColumnAtDepth` |
+| 37 | 0x4ef7d0 | a column with the scales 0x559fec / 0x559ff0 | `tcmDrawScaledColumn` |
+| 38 | 0x4ef970 | the explanation box from the floats 0x606b40-0x606b4c | `tcmDrawHelpBox` |
+| 39 | 0x4efb60 | fades the box, then draws it | `tcmFadeHelpBox` |
+| 40 | 0x4efcb0 | redraws by menu state (jump table) | `tcmRefreshDisplay` (SOCOM 1: OrdersMenu::RefreshDisplay) |
+| 41 | 0x4effa0 | element constructor of the eight slots {1.0f, 0} | `TcmSlot::TcmSlot()` |
+
+**ordersmenu_item.cpp, class `OrdersMenuItem` (not read; 6 library vector copies 0x4f0360, 0x4f0380, 0x4f0390, 0x4f03a0, 0x4f03b0, 0x4f03c0 need no name)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 42 | 0x4effc0 | recursive availability test (calls the record's test, result in +0x730) | `UpdateAvailable` |
+| 43 | 0x4f0130 | switches a three-level item tree off | `HideChildren` |
+| 44 | 0x4f0370 | returns the item's C2D group (+0x14) | `GetGroup` |
+| 45 | 0x4f03d0 | collects the children with a given label, optionally recursive | `FindChildren` |
+| 46 | 0x4f0510 | adds a child | `AddChild` |
+| 47 | 0x4f0560 | deletes all children | `DeleteChildren` |
+| 48 | 0x4f05c0 | removes a child | `RemoveChild` |
+| 49 | 0x4f0670 | sets the text of the string at +0x698 | `SetDescription` |
+| 50 | 0x4f0690 | sets the name at +0x694 (pooled strdup) | `SetName` |
+| 51 | 0x4f0710 | sets the label string at +0x600, cut to a length | `SetLabel` |
+| 52 | 0x4f07d0 | stores the command record at +0x10 | `SetCommand` |
+| 53 | 0x4f07e0 | raises the timer +0x734, clears +0x738 | `StartTimer` |
+| 54 | 0x4f0800 | recursive timer count-down | `TickTimers` |
+| 55 | 0x4f0a00 | "no children" test (same body as 0x4f0a20) | `IsLeaf` |
+| 56 | 0x4f0a10 | timer-running test (+0x738 == 0) | `IsTimerRunning` |
+| 57 | 0x4f0a20 | "no children" test | `HasNoChildren` |
+| 58 | 0x4f0a30 | destructor (cites the file, line 61) | `~OrdersMenuItem` |
+| 59 | 0x4f0c00 | constructor (0x740 bytes) | `OrdersMenuItem` |
+
+**tcm_sound.cpp, class `TcmSounds` (16 bytes at the menu's +0xda8; not read)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 60 | 0x4f0e30 | plays the slide (0) or select (1, 2) sound | `Play` |
+| 61 | 0x4f0ef0 | reset | `Reset` |
+| 62 | 0x4f0f10 | loads ".TCM_SLIDE" and ".TCM_SELECT" | `Load` |
+| 63 | 0x4f0f70 | constructor | `TcmSounds` |
+
+**tcm_setup.cpp (not read)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 64 | 0x4f0f90 | adds the unit-command items | `tcmAddUnitCommands` |
+| 65 | 0x4f1160 | builds the item tree from the command names (caller CHUD::Init; 6196 bytes) | `tcmSetup` |
+| 66 | 0x4f29a0 | builds the command records in the two caches | `tcmBuildCommandTables` |
+
+**tcm_input.cpp, class `OrdersMenu` (not read)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 67 | 0x4f3400 | acts on a recognised voice command (caller cbrecoResult) | `OnRecoCmd` (SOCOM 1's name, same call place) |
+| 68 | 0x4f3600 | pad shortcuts | `HandleShortcuts` |
+| 69 | 0x4f3730 | closes the menu | `Disable` (SOCOM 1's name) |
+| 70 | 0x4f3840 | opens the menu | `Enable` (SOCOM 1's name) |
+| 71 | 0x4f3950 | back to the root, sound, redraw | `GoToRoot` |
+| 72 | 0x4f3ac0 | moves the highlight | `MoveHighlight` |
+| 73 | 0x4f3b40 | previous selectable sibling | `PrevSelectable` |
+| 74 | 0x4f3c50 | next selectable sibling | `NextSelectable` |
+| 75 | 0x4f3d70 | input while closed | `HandlePadClosed` |
+| 76 | 0x4f4100 | input while open | `HandlePadOpen` |
+| 77 | 0x4f43e0 | per-frame input by state (caller CHUD::Tick) | `HandlePad` (SOCOM 1's name) |
+| 78 | 0x4f4520 | sets the state byte +0x740 | `SetState` |
+
+**tcm_menu.cpp, class `OrdersMenu` (not read)**
+
+| # | Address | What it does | Proposed |
+| --- | --- | --- | --- |
+| 79 | 0x4f4530 | builds the node-action items under "NODEACTION ROOT" | `BuildNodeActionItems` |
+| 80 | 0x4f4700 | per-frame update and draw (caller CHUD::Tick) | `Tick` (SOCOM 1's name) |
+| 81 | 0x4f4a40 | clamps the float at +0xda4 | `ClampScroll` |
+| 82 | 0x4f4a90 | the item at a depth of the path | `GetItemAtDepth` |
+| 83 | 0x4f4b10 | the item at the end of the path | `GetCurrentItem` |
+| 84 | 0x4f4c90 | sets the current cache (+0x750) and its name | `SetCache` |
+| 85 | 0x4f4d10 | adds an item under every item with a given label | `AddItem` |
+| 86 | 0x4f4ff0 | adds the item of a named command from the current cache | `AddCommandItem` |
+| 87 | 0x4f50c0 | clears itself (caller ~CHUD) | `Clear` |
+| 88 | 0x4f5190 | puts its 2D objects back (caller CHUD::ReInit_Init) | `AddToDisplay` |
+| 89 | 0x4f5300 | removes its 2D list (caller CHUD::ReInit_Uninit) | `RemoveFromDisplay` |
+| 90 | 0x4f5340 | builds the command tables, reserves the path (caller CMission::Init) | `Init` |
+| 91 | 0x4f5380 | constructor of the global 0x606ca0 | `OrdersMenu` |
+| 92 | 0x4f5560 | destructor | `~OrdersMenu` |
