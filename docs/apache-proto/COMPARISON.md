@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2510 | 1211 | 23332 | 1972824 | 0 | 532988 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2529 | 1211 | 23332 | 1972824 | 0 | 537188 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -123,7 +123,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
-| (new, unplaced) | 0 | 0 | 0 | 536 | 0 | 0 | 0 | 0 | 136344 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 517 | 0 | 0 | 0 | 0 | 132144 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -138,9 +138,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zVehicle | 2 | 43 | 0 | 42 | 14 | 28 | 19372 | 0 | 10648 | 1576 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
+| gamez/zUtil | 22 | 59 | 0 | 65 | 5 | 600 | 12252 | 0 | 16720 | 832 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
-| gamez/zUtil | 22 | 59 | 0 | 46 | 5 | 600 | 12252 | 0 | 12520 | 832 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 52 | 0 | 18 | 15 | 0 | 20124 | 0 | 2384 | 596 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10915 rows.
+deviating). 10917 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -5105,9 +5105,11 @@ deviating). 10915 rows.
 | 0x368b80 | 0x31e880 | CMemCard::ReInit: missed pair; empty stub; at its place in IOPRebootHandler 0x4b8e90 | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x368b90 | 0x31e960 | CMemCard::Init: missed pair; empty stub; second of the two calls in CGameMenu::LoadFromDesign | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x368ba0 | 0x31ea20 | CMemCard::~CMemCard: sampled; its SOCOM 1 call place agrees; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
-| 0x368ca0 | new | CRC-32 of a C string (table 0x5c7990, initial ~0, final complement); caller the forwarder 0x36c600 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x368d40 | new | builds the CRC-32 table 0x5c7990 once (polynomial 0x04c11db7, bit-reversed index; flag in gp); caller 0x368ca0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x368ca0 | new | crc32(const char*) (name proposed by the coordinator, accepted by the user 2026-12-18; invented): CRC-32 of a C string (table 0x5c7990, initial ~0, final complement), 0 for null; reached only through the jump 0x36c600 | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x368ca0-0x368d40 | (owner only) | the user's decision 2026-12-18: the CRC-32 pair is a file of its own, util_crc.cpp (the name invented by the coordinator); COptions does not use it, its users are zSound and zNetwork through the jump 0x36c600, which stays unplaced | coordinator | 2026-12-18 | src/gamez/zUtil/util_crc.cpp |
+| 0x368d40 | new | crc32_init() (name proposed by the coordinator, accepted by the user 2026-12-18; invented): builds the CRC-32 table 0x5c7990 once (polynomial 0x04c11db7 reflected; flag gp-0x6040); caller crc32 | apache-proto-check-g33 | 2026-12-17 | guess |
 | 0x368e40 | new | options: reads the "RELEASE" block of an rdr (zrdr_read, zrdr_flat_findtag_startidx) and sets each registered option by type (atol, atof); "help" lists them; caller 0x369540 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x368e40-0x369be0 | (owner only) | the user's decision 2026-12-18: the option map code (class COptions, the user's name) is a new file util_options.cpp (the name invented by the coordinator); users process_arguments and 0x4b0e60 (options.cpp) and CIOPManager::RebootIOP | coordinator | 2026-12-18 | src/gamez/zUtil/util_options.cpp |
 | 0x3691f0 | new | options: sets one option from an rdr node (map find 0x3697f0, 0x2739e0); callers 0x368e40 and 0x369540 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x369430 | new | options: registers an option, map[name] = {address, flags} (0x200 unless 0x100); caller process_arguments | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x3694b0 | new | options: map iterator increment (__red_black_tree increment); caller 0x368e40 | apache-proto-check-g33 | 2026-12-17 | - |
@@ -5124,15 +5126,15 @@ deviating). 10915 rows.
 | 0x369bb0 | new | options: identity accessor (returns a0); caller 0x3698b0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x369bc0 | new | options: tree header constructor (empty links, comparator byte); caller 0x369510 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x369be0 | new | options: tree insert (new node, string reserve and copy, balance_insert, "Memory allocation failure"); caller 0x369650 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x369d80 | new | localization: looks up a string by message id (strcmp, binary search 0x36ae60); caller 0x36a380 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x369d80 | new | CLocale::FindByMsgId(const char* msgid, const char* set) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): null unless the string starts with '_'; the last entry (+0x0c) when it has that MSG_ID; else the set search 0x36ae60 in the named set or in every set; caller GetId 0x36a380 | apache-proto-check-g33 | 2026-12-17 | guess |
 | 0x369d80-0x36c420 | (owner only) | the user's decision 2026-12-18: the CLocale code is util_localization.cpp, the file 0x36a850 cites: the lookups, Load, Unload and Reload before it, and after it the language detection, the two set searches, the start-up and language change and the sort and vector templates made for it; it ends before the CRC-32 jump 0x36c600 | coordinator | 2026-12-18 | src/gamez/zUtil/util_localization.cpp |
-| 0x369f70 | new | localization: looks up a string by its text (strcmp, binary search 0x36b010); callers C2DString::SetString, 0x363580, 0x36a340 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36a110 | new | localization: reloads the language's tables ("%sLOC.rdr", "%sLOC.zar", "RUN\LOCALE\%s", "DATA\COMMON\ZRDR\LOCRDR\%s\%sLOC.rdr"; AddArchive, CZAR::ReOpen, zrdr_read, 0x36a850, RemoveArchive); caller 0x36b110 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36a340 | new | localization: localized form of a string, or "(UNLOCALIZED)"; callers the C2DString code 0x361e40, 0x361e60, SetString, 0x363580, 0x364070 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36a380 | new | localization: localized string by message id (0x369d80); callers the C2DString code 0x361e20, 0x361e60, SetString, 0x363580 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36a3c0 | new | localization: unloads a named table set (strcmp, vector erase, __destroy_arr, CSTable destructor); callers UpdateMissionArchive, the UnInit of CExitState, CMenuState and CMPExitState, CLoadState::Init, ~CHUD | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x369f70 | new | CLocale::FindById(u16 id, const char* set) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): the last entry when it has that number; else the set search 0x36b010 in the named set or in every set; callers C2DString::SetString, 0x363580, GetText 0x36a340 | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x36a110 | new | CLocale::Reload(u8 language) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): empties every set and loads it again in the language; caller the language change 0x36b110 | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x36a340 | new | CLocale::GetText(u16 id, const char* set) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): the text of FindById's entry, or "(UNLOCALIZED)"; callers the C2DString code (GetText, Localize, SetString, 0x363580, 0x364070) | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x36a380 | new | CLocale::GetId(const char* msgid, const char* set) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): the 16-bit number of FindByMsgId's entry, or 0; callers the C2DString code (GetMsgID, Localize, SetString, 0x363580) | apache-proto-check-g33 | 2026-12-17 | guess |
+| 0x36a3c0 | new | CLocale::Unload(const char* set) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): removes and destroys the sets of that name; callers UpdateMissionArchive, the UnInit of CExitState, CMenuState and CMPExitState, CLoadState::Init, ~CHUD | apache-proto-check-g33 | 2026-12-17 | guess |
 | 0x36a500 | new | localization: table entry destructor (delete); callers 0x36a3c0 and 0x36a570 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36a570 | new | localization: loads a named table set (the LOC paths, new CSTable, __construct_array, 0x36a850, vector insert); callers CMission::Open and Init, UpdateMissionArchive, the Init of CExitState, CMenuState and CMPExitState, CLoadState::Init, the CHUD constructor | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x36a570 | new | CLocale::Load(const char* set, u8 language) (name proposed by the coordinator, accepted by the user 2026-12-18; invented; the class name CLocale is the user's): loads a named table set unless loaded ("DATA\COMMON\ZRDR\LOCRDR\<language>\<set>LOC.rdr", or "<set>LOC.zar" under "RUN\LOCALE\<language>"; a new 0x140-byte set parsed by 0x36a850); callers CMission::Open and Init, UpdateMissionArchive, the state Inits, the CHUD constructor | apache-proto-check-g33 | 2026-12-17 | guess |
 | 0x36a830 | new | localization: 12-byte entry constructor (zeroes three words) for __construct_array; caller 0x36a570 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36a850 | new | localization: parses a LOC rdr (MSG_ID, LOCALIZED, SCALE, OFFSET) into CSTable strings and sorted vectors; cites "util_localization.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_localization.cpp |
 | 0x36ad50 | new | localization: language from the "SYSTEM" setting or sceScfGetLanguage, matched against STATES, FRANCE, GERMANY, SPAIN, ITALY, JAPAN, KOREA, TEST; callers zanim_menu 0x1f4900 and 0x36b0d0 | apache-proto-check-g33 | 2026-12-17 | - |

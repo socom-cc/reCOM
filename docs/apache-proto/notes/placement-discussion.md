@@ -1407,3 +1407,23 @@ one-instruction jump 0x36c600: `CSnd::LoadCSnd` 0x344fd0, `CSnd::GetSoundByName`
 `CSndGroup::LoadCSndGroup` 0x348e40, zNetDme 0x391eb0, `CZNetwork::zNetConnect` 0x392070. No
 other call, jump or stored pointer reaches 0x368ca0 or 0x368d40. SOCOM 1's `GetSoundByName`
 looked the name up in a map of strings; no CRC there.
+
+### Row 14: two new files and the names (the user's decisions 2026-12-18)
+
+```tsv
+0x368ca0-0x368d40	-	the user's decision 2026-12-18: the CRC-32 pair is a file of its own, util_crc.cpp (the name invented by the coordinator); COptions does not use it, its users are zSound and zNetwork through the jump 0x36c600, which stays unplaced	coordinator	2026-12-18	src/gamez/zUtil/util_crc.cpp	
+0x368e40-0x369be0	-	the user's decision 2026-12-18: the option map code (class COptions, the user's name) is a new file util_options.cpp (the name invented by the coordinator); users process_arguments and 0x4b0e60 (options.cpp) and CIOPManager::RebootIOP	coordinator	2026-12-18	src/gamez/zUtil/util_options.cpp	
+```
+
+Names (proposed by the coordinator, accepted by the user; all invented):
+util_crc.cpp: `crc32(const char*)` 0x368ca0, `crc32_init()` 0x368d40.
+`CLocale` (util_localization.cpp): `FindByMsgId(const char* msgid, const char* set)` 0x369d80,
+`GetId(const char* msgid, const char* set)` 0x36a380, `FindById(u16 id, const char* set)`
+0x369f70, `GetText(u16 id, const char* set)` 0x36a340, `Load(const char* set, u8 language)`
+0x36a570, `Unload(const char* set)` 0x36a3c0, `Reload(u8 language)` 0x36a110.
+Open: the `COptions` method names (the user asked what the two "deferred" names mean).
+
+`CIOPManager::RebootIOP` calls 0x369540 twice: with 0x100 near its start and with 0x200 at its
+end. With `COptions::Register` giving every option the flag 0x200 unless 0x100 is asked for, an
+option is applied either before the IOP reboot (0x100) or after it (0x200, the default); the
+second call also falls back to the stored file ("ftsxp.rdr") and forgets the stored arguments.
