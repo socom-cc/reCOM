@@ -1742,3 +1742,14 @@ u16)` 0x395190; D5 `VoiceCodecAlloc` 0x395670, `VoiceCodecFree` 0x395660; D6 `Vo
 names that the voice font makes clearer: `Pause(bool)` -> `DisableVoiceFont(bool)`,
 `SetCodecSettings` -> `SetVoiceFont(const CVoiceFont*)`, `m_codecSettings` -> `m_voiceFont`,
 `m_isCodecOn` -> `m_isVoiceFontOn`.
+
+### CZNetVoice: the last members and three renames (the user, 2026-12-18)
+
+The user's names: `m_inited` +0x4b, `m_whisperOff` +0x4f, `m_roboOff` +0x50. Accepted as
+proposed: `m_channelInfo` +0x54, `m_unused` +0x109c, `m_vadSetting` +0x10a0 (the last one's
+meaning is inferred from a load before the call), and the renames `Pause(bool)` ->
+`DisableVoiceFont(bool)` 0x393350, `SetCodecSettings` -> `SetVoiceFont(const CVoiceFont*)`
+0x393450, `m_codecSettings` -> `m_voiceFont` +0x1084, `m_isCodecOn` -> `m_isVoiceFontOn` +0x4e.
+Note: `m_inited` +0x4b (set by `Init`, never read) stands beside the earlier `m_isInited` +0x4c
+(the byte `Tick` tests); the two names are close and one may want a change.
+Still open: C1 `OnMenuStateOption` 0x4b0ec0 and the codec function names D3 to D6 above.
