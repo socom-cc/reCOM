@@ -1147,3 +1147,42 @@ syllable) and 0x359040, before `C2DFont::Load`, are not read.
 The user's remark on member names, the same day: invented member schemes may vary from class to
 class; the classes mostly follow Hungarian notation, some camel case, some snake case. The members
 above were accepted as written.
+
+### Row 12: `C2DFont::Load`, the composition and the entry's width (read 2026-12-18)
+
+Read: `C2DFont::Load` 0x359460, 0x359040, 0x3591f0, `C2DString::AddCharacter` 0x362f20, 0x363d20.
+
+**`C2DFont` keeps SOCOM 1's member order** (no vptr at +0x00 in these functions; `GetAssetLibs`
+in this build is not looked for). By `Load`'s tags, SOCOM 1's spellings where the role is the
+same (entered under the user's bulk rule for names that follow the prototype):
+`m_charlist` +0x00; `m_textures` +0x10 ("texture" or the list "textures", SOCOM 1's one
+`m_pTexHandle`); `m_pGlowTexHandle` +0x1c ("glowtexture"); `m_displaytop` +0x20 ("topy");
+`m_displaybottom` +0x24 ("boty"); `XPadding` +0x28 ("xspacing"); `m_avgWidth` +0x2c (the sum of
+`LoadChar`'s results over the character count: `LoadChar` returns the display width, so its
+closing extent loop is used; the earlier note called it unused); `m_opacity` +0x30 ("opacity");
+`m_scale_factor` +0x34 ("scale", 1.0 without the tag); `m_korean` +0x38 (a 0x6bc-byte block,
+made when the face has "Korean").
+New and not named yet: a byte +0x3c set when the face has "dropshadow"; two ints +0x40 (its
+"offset"); three floats +0x48 (its "color", by 0x272d30); a float +0x54 (its "opacity", default
+1.0); the face name +0x58 (a string, set first).
+
+**`C2DFontEntry` +0x10 is `m_displaywidth`** (SOCOM 1's name and use): `AddCharacter` adds it to
+the line length unless it is -1, when it takes `GetDisplayWidth()` scaled; then `XPadding` (now
+the font's, SOCOM 1 added the entry's `m_xspacing`) and `m_rKerning`. 0x363d20 (new function,
+the place of the prototype's scaled-width loop body) returns
+`(GetDisplayWidth() - 1) * scales + 0.5 + XPadding`.
+
+**Composition.** 0x3591f0 (block, entry, code, font; caller `GetEntry`): constructs the entry,
+splits code - 0xac00 into lead (/ 588), vowel (% 588 / 28) and trail (% 28); lead ->
+`m_lead_layout_usage` -> a LeadRangeLayouts row, by vowel -> a VowelRangeLayouts row, by trail
+(column 0 without one) -> a CharLayouts element; any index below 0 returns 0. Then one element
+per part by 0x359040 (jamo index from the tables 0x526d50, 0x526d70, 0x526d90), the trail only
+when there is one, and the entry's baseline, lKerning and rKerning from the block's +0x6b0,
++0x6b4, +0x6b8; the texture for the height is the font's `m_textures[block +0x6ac]`. So the four
+ints are texture index, baseline, lKerning, rKerning, in the tags' order.
+0x359040 (block, entry, part 0-2, jamo index, layout, texture height): appends an element; the
+jamo's box is the one of the first of the part's styles found in the jamo's style map, else the
+jamo's own; the element's `m_disp` is the part's.
+So `C2DFontJamo` is a box of four ints (UL.x, UL.y, LR.x, LR.y) +0x00 and a map from style index
+to such a box +0x10; `C2DFontCharPart` is a `C2DFontDisp` +0x00 and a vector of style indexes
++0x0c.
