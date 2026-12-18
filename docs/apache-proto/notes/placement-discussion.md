@@ -1275,3 +1275,28 @@ between ztex_manager's and the next new one (0x54e890, whose destructor 0x366110
 util_output.cpp's code): the slots follow the code order. Both agree with the table being a
 static object of the unit that holds the C2DString code, the unit row 13 proposes for the five
 text functions. 0x3642c0 and 0x54e830 have no owner until the row is decided.
+
+### Row 13: decided, c2dstring.cpp begins at 0x361e10 (the user's decision 2026-12-18)
+
+Owner of the nine functions, the initialiser 0x54e830 and the destructor 0x3642c0:
+`src/gamez/zTwoD/c2dstring.cpp` (the coordinator's proposal, accepted after the initialiser
+check). The initialiser is `__sinit_c2dstring.cpp` by SOCOM 1's scheme.
+
+```tsv
+0x361e10-0x362ab0	-	the user's decision 2026-12-18: the five text-table functions and the glyph walk and sprite writer of C2DString::MakePacket open c2dstring.cpp, which continues with SetFont 0x362c40; the unit's static table 0x5c7840 has the initialiser 0x54e830 and the destructor 0x3642c0	coordinator	2026-12-18	src/gamez/zTwoD/c2dstring.cpp	
+```
+
+Names (proposed by the coordinator, accepted by the user 2026-12-18; all invented;
+`C2DStringView` is the user's name, the proposal was `C2DStringWalk`; `C2DString` as the class of
+the five text functions is a guess, they could be free functions):
+`C2DString` statics: `LocalizeID(int id)` 0x361e20, `Localize(const char*)` 0x361e40,
+`LocalizeAny(const char*)` 0x361e60, `GetLocTable()` 0x361ec0, `LocaleChanged()` 0x361e10;
+`m_loc_table` 0x5c7840 (16 bytes; its class is the localization code's, not named),
+`m_locale_serial` gp-0x6088.
+`C2DStringView` (40 bytes, declared in c2dstring.cpp: the coordinator's choice): `m_string` +0x00,
+`m_x` +0x04, `m_y` +0x08, `m_text` +0x0c, `m_entry` +0x10 (`C2DFontEntryPtr`), `m_element_idx`
++0x18, `m_element` +0x1c, `m_shadow_pass` +0x20, `m_color` +0x24.
+`C2DStringView(C2DString*, int* color)` 0x362ab0, `Seek()` 0x362630, `Next()` 0x362870.
+`C2DStringPacket` (the writer; members not named): `AddSprite(C2DStringView&)` 0x361ed0.
+Not named: the writer's members, 0x363d20 (a character's scaled width), 0x363580 and 0x364070
+(text-table users inside the unit), the table's class and its destructor.

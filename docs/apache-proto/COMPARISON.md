@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2487 | 1211 | 23332 | 1972824 | 0 | 523832 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2489 | 1211 | 23332 | 1972824 | 0 | 524048 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -122,7 +122,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| (new, unplaced) | 0 | 0 | 0 | 559 | 0 | 0 | 0 | 0 | 145500 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 557 | 0 | 0 | 0 | 0 | 145284 | 0 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
@@ -130,7 +130,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 51 | 74 | 292 | 16384 | 0 | 5448 | 35924 |
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
-| gamez/zTwoD | 26 | 89 | 0 | 97 | 25 | 1224 | 26336 | 0 | 20948 | 2888 |
+| gamez/zTwoD | 26 | 89 | 0 | 99 | 25 | 1224 | 26336 | 0 | 21164 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10913 rows.
+deviating). 10914 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4996,15 +4996,16 @@ deviating). 10913 rows.
 | 0x361810 | 0x318930 | C2DPoly::GetAssetLibs (0.281): same vtable slot | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x3618e0 | new | C2DPoly copy constructor (the list<C2D*> copy inlined), called by reserve 0x361aa0; the tool paired it with reserve at 0.061 | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x361aa0 | 0x318a60 | reserve of vector_imp<C2DPoly>: S1's caller (the C2DTriFan constructor), S1's new/fprintf/abort calls; 0.368 (operations 0.644). The tool gave the name to 0x3618e0 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x361e10 | new | increments a text-table counter | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x361e20 | new | text lookups in the table at 0x5c7840 (callers pop-up dialogs, HUD, lobby, sound, wrapped text) | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x361e40 | new | text lookups in the table at 0x5c7840 (callers pop-up dialogs, HUD, lobby, sound, wrapped text) | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x361e60 | new | text lookups in the table at 0x5c7840 (callers pop-up dialogs, HUD, lobby, sound, wrapped text) | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x361ec0 | new | returns the text table's address | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x361ed0 | new | the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x362630 | new | the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x362870 | new | the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x362ab0 | new | the new C2DString glyph packet builder and its helpers, reached from MakePacket 0x3636d0 | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x361e10 | new | C2DString::LocaleChanged() (name proposed by the coordinator, accepted by the user 2026-12-18; invented): m_locale_serial (gp-0x6088) + 1; only caller the language change 0x36b110 | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x361e10-0x362ab0 | (owner only) | the user's decision 2026-12-18: the five text-table functions and the glyph walk and sprite writer of C2DString::MakePacket open c2dstring.cpp, which continues with SetFont 0x362c40; the unit's static table 0x5c7840 has the initialiser 0x54e830 and the destructor 0x3642c0 | coordinator | 2026-12-18 | src/gamez/zTwoD/c2dstring.cpp |
+| 0x361e20 | new | C2DString::LocalizeID(int id) (name proposed by the coordinator, accepted by the user 2026-12-18; invented): 0x36a380(m_loc_table 0x5c7840, id, 0); callers 0x3f1b90, 0x3f3150 | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x361e40 | new | C2DString::Localize(const char*) (name proposed by the coordinator, accepted by the user 2026-12-18; invented): 0x36a340(m_loc_table, text, 0); 30 calls from 13 functions (dialogs, HUD, lobby) | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x361e60 | new | C2DString::LocalizeAny(const char*) (name proposed by the coordinator, accepted by the user 2026-12-18; invented): 0x36a380 first, a result above 0 through 0x36a340, else the argument; 5 callers | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x361ec0 | new | C2DString::GetLocTable() (name proposed by the coordinator, accepted by the user 2026-12-18; invented): returns &m_loc_table (0x5c7840); 13 callers | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x361ed0 | new | C2DStringPacket::AddSprite(C2DStringView&) (name proposed by the coordinator, accepted by the user 2026-12-18; invented): writes one sprite for the view's element into the GIF packet; a new packet when the entry's m_texture changes or the packet is full; only caller C2DString::MakePacket 0x3636d0 | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x362630 | new | C2DStringView::Seek() (name proposed by the coordinator, accepted by the user 2026-12-18; invented): moves to the next character whose entry has elements (newline handling, UTF-8, C2DFont::GetEntry), starts the drop-shadow pass; callers 0x362870, 0x362ab0 | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x362870 | new | C2DStringView::Next() (name proposed by the coordinator, accepted by the user 2026-12-18; invented): one step: end of the shadow pass, the next element, or the next character (width 0x363d20, Seek); only caller C2DString::MakePacket | apache-proto-check-g3 | 2026-12-14 | guess |
+| 0x362ab0 | new | C2DStringView::C2DStringView(C2DString*, int* color) (type name the user's, 2026-12-18; invented): start position, alignment (UpdatePos), Seek, the string's colour; only caller C2DString::MakePacket | apache-proto-check-g3 | 2026-12-14 | guess |
 | 0x362c40 | 0x318f30 | C2DString::SetFont (0.632): 18 of 21 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x362c90 | 0x318f80 | C2DString::UpdatePos (0.230): 12 of 16 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x362ee0 | new | removes the last character (guess: C2DString::DeleteCharacter) | apache-proto-check-g3 | 2026-12-14 | - |
@@ -5024,7 +5025,7 @@ deviating). 10913 rows.
 | 0x363f60 | new | static float setters (two globals) | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x363f70 | 0x319ed0 | C2DString constructor (0.144): 23 of 23 S1 callers paired; 2 of 3 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x364070 | new | copies a text-table entry into a buffer with a length limit (callers network configuration and UI) | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x3642c0 | new | destructor of the text table 0x5c7840 (frees +8, deletes on flag), not ~CTexManager (corrected; that one is 0x357530); registered by the initialiser 0x54e830; lies after the four CTextureRelocMgr stubs that follow the C2DString code on both sides | coordinator | 2026-12-18 | - |
+| 0x3642c0 | new | destructor of the text table 0x5c7840 (frees +8, deletes on flag), not ~CTexManager (corrected; that one is 0x357530); registered by the initialiser 0x54e830; lies after the four CTextureRelocMgr stubs that follow the C2DString code on both sides | coordinator | 2026-12-18 | src/gamez/zTwoD/c2dstring.cpp |
 | 0x364340 | 0x173770 | C2DBitmap::GetAssetLibs: slot +0x5c of the C2DBitmap vtable (SOCOM 1 +0x4c) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x364420 | 0x31a0f0 | C2DBitmap::TickFade (0.500): 1 of 1 S1 callers paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x364500 | 0x31a1d0 | C2DBitmap::MakePacket (0.342): 2 of 2 S1 callers paired; 8 of 8 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
@@ -9899,7 +9900,7 @@ deviating). 10913 rows.
 | 0x54e6b0 | 0x485630 | __sinit_zsys_sched.cpp: registers ~CSched_Manager 0x34e610 for 0x5c7080 as SOCOM 1 registers 0x30b8e0; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x54e6f0 | 0x4856d0 | __sinit_zsys_init.cpp: registers ~CIOPManager 0x350100 for 0x5c70b0 as SOCOM 1 registers 0x30cd80; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x54e7f0 | 0x4857b0 | __sinit_ztex_manager.cpp: corrected pair (was new). SOCOM 1's initialiser inline: the CTexManager constructor 0x356040 (the four CTexture statics, TexBufParams 0.2 0.6 0.4 0.8, reserve(0x80)) on m_texmanager 0x5c7710 and ~CTexManager 0x357530 registered; table slot after valve_list's as on SOCOM 1 | coordinator | 2026-12-18 | src/gamez/zTexture/ztex_manager.cpp |
-| 0x54e830 | new | new static initialiser, not __sinit_ztex_manager.cpp (corrected; that one is 0x54e7f0): zeroes the 16-byte text table 0x5c7840, reserve(12) on it (0x1bb760) and registers its destructor 0x3642c0; table slot between ztex_manager's and 0x54e890 | coordinator | 2026-12-18 | - |
+| 0x54e830 | new | __sinit_c2dstring.cpp (the name by SOCOM 1's scheme for the unit's initialiser; the owner the user's decision 2026-12-18): new static initialiser, not __sinit_ztex_manager.cpp (corrected; that one is 0x54e7f0): zeroes the 16-byte text table 0x5c7840, reserve(12) on it (0x1bb760) and registers its destructor 0x3642c0; table slot between ztex_manager's and 0x54e890 | coordinator | 2026-12-18 | src/gamez/zTwoD/c2dstring.cpp |
 | 0x54e890 | new | registers the destructor 0x366110 of the global vector 0x5c7860 (accessor 0x365960); slot between ztex_manager's and zvid_init's | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54e8d0 | 0x485870 | __sinit_zvid_init.cpp: sampled; its .bss block 0x5c7d90 lies just before zvid_init's data on both sides (SOCOM 1 0x529708); 6 of 6 calls common | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x54e930 | 0x4858d0 | __sinit_vis_main.cpp: missed pair (outside the module); static-initialiser table slot; registers ~CLightMapVector three times and ~CProjectedMapVector once, as SOCOM 1 does | apache-proto-check-g6 | 2026-12-14 | - |
