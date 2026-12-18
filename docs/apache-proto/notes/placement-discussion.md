@@ -2561,3 +2561,55 @@ the record or NULL; strcasecmp over `m_records`). A guess that the code cannot p
 the destructor lies between the two in the code order (find, destructor, `Add`); neither tests
 the cache pointer for NULL though both test the name; the cache is always the first argument;
 the class has an out-of-line destructor and an inline constructor.
+
+### Rows 22 and 23: the boundaries, evidence (2026-12-18; nothing decided)
+
+Scratch `build/apache-proto/cleanup/datarefs.py` lists, for the read-only data 0x548400-0x548f40,
+the small data 0x559fb0-0x55a030 and the bss 0x606980-0x606cb0, the functions that address each
+word. All three follow the code order, so they bound the units.
+
+Read-only data in order: shutdown's strings (0x4ed480, 0x4ed530); "cdrom0:\SCUS_973.68;1" and
+"host0:" used by both CRebootState::Init 0x4ed5d0 and Reboot 0x4ed6e0, then "RebootState";
+0x548510-0x5485b0 the callbacks' strings (0x4ed770-0x4ee270); 0x5485e8 "No Cache Name" (Add);
+0x548600 the jump table of the redraw 0x4efcb0; 0x548620 "ordersmenu_item.cpp" (0x4f0690,
+0x4f0a30); 0x548638 ".TCM_SLIDE", ".TCM_SELECT" (0x4f0f10); 0x548658-0x548e80 the command names
+and help texts, one pool shared by the set-up 0x4f1160 and the table builder 0x4f29a0; 0x548e90
+the jump table of 0x4f43e0; 0x548eb0 a second "NODEACTION ROOT" (0x4f4530), "No Cache Available"
+(0x4f4c90, 0x4f50c0, 0x4f5380), a second "TCM.tif" and "TCMarrow.tif" (0x4f4d10), "mpCache" and
+"spCache" (initialiser 0x552ad0); then the ammo display's "%d/%d".
+
+Small data in order: 0x559fc8/cc (initialiser 0x552780), 0x559fd0/d4 (0x5527e0); 0x559fd8-fe8
+the callbacks' five words (0x559fd8 also set by 0x4eec20 / 0x4eec30); 0x559fec/ff0 the drawing
+scales (0x4ef7d0, 0x4efcb0, set by 0x5528e0), 0x559ff4 (0x4efcb0), 0x559ff8 (0x4eef50);
+0x559ffc-0x55a008 (0x4f3600, 0x4f3d70); 0x55a00c-0x55a018 (0x4f4700); then the ammo display.
+
+Bss in order: 0x606990 (shutdown), the blocks of 0x5527e0, 0x552840, 0x552890; 0x606b10 the
+CSTable of 0x5528e0, 0x606b40-0x606b4c the box floats (0x4ef970, 0x4efb60, 0x4eeac0), 0x606b50
+the eight slots (0x4ee9b0, 0x4eeac0, 0x4eef50, 0x4efcb0 and from the menu 0x4f3730, 0x4f3840,
+0x4f4700), 0x606b90-98 (0x4eef50); the CSTables of 0x552990, 0x5529e0, 0x552a30, 0x552a80; then
+0x552ad0's CSTable and the menu global 0x606ca0.
+
+What follows firmly:
+
+- A duplicated string proves a unit boundary (one unit pools its strings: 0x4f1160 and 0x4f29a0
+  share theirs): "NODEACTION ROOT" and "TCM.tif" exist twice, so the set-up and table builder
+  0x4f1160-0x4f29a0 are a different unit from 0x4f4530-0x4f5560, which shares its strings with
+  the initialiser 0x552ad0.
+- "ordersmenu_item.cpp" lies between the drawing's jump table and the sound strings, so the item
+  unit lies between the drawing and the sound set, as the code does.
+- The initialiser 0x5528e0 belongs to the drawing code (its floats, slots and scales), and the
+  element constructor 0x4effa0 it uses ends that unit.
+- So the checker's single file 0x4ee9b0-0x4f4700 is refuted: it would cross ordersmenu_item.cpp
+  and the duplicated-string boundary.
+- The same test says Reboot 0x4ed6e0 shares CRebootState::Init's strings, so by this build it is
+  in st_reboot's unit, against its present owner main.cpp (SOCOM 1 symbol). Not this row's
+  question; noted.
+
+What stays open: how many units each piece is. Seven initialisers follow st_reboot's (0x552840,
+0x552890, **0x5528e0**, 0x552990, 0x5529e0, 0x552a30, 0x552a80, **0x552ad0** is the eighth), six
+of them a CSTable only, which every unit including some header gets; a unit without that header
+has none, so the count bounds nothing exactly. Soft splits with no proof either way: callbacks
+from navigation, cache and drawing (0x4ee9b0 or 0x4eec40; one or two CSTable-only initialisers
+stand before 0x5528e0); the item constructor 0x4f0c00 (after the item destructor 0x4f0a30, the
+last function citing the file); the sound set 0x4f0e30-0x4f0f70 from the set-up; the menu's
+input half 0x4f3400-0x4f4520 from 0x4f4530-0x4f5560 (their small data are two groups).
