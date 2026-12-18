@@ -2435,3 +2435,84 @@ These replace the `s_` names above: `g_strSkbUserLine1` 0x5e2190, `g_strSkbUserL
 `g_iSkbInsertPt` 0x559c9c (SOCOM 1's own name for the insert point), `g_iSkbKanaMode` 0x559c94,
 `g_iSkbPending` 0x559c90. The `str` prefix for a `CRenderableString` is the coordinator's choice;
 SOCOM 1's keyboard code shows `f`, `i`, `e`, `p`, `b`, `bmp` and `arr`.
+
+## Row 22: 0x4ed770-0x4effc0, between main.cpp and ordersmenu_item.cpp (2026-12-18; listed, nothing read or decided)
+
+45 new functions, 10416 bytes: the front part of SOCOM 2's command menu, the rewrite of SOCOM
+1's orders menu (`OrdersMenu`, `C2DOrderItem` and orders.cpp are gone). Everything here is from
+the checker's rows; the coordinator has read no body yet.
+
+- 0x4ed770-0x4ee930 (31): command callbacks, each used only by the table builder 0x4f29a0 (in
+  the next run): actions (music mood, unit responses, compliment, the reticule's node action,
+  confirm command, taunt and team messages), votes, mute, radio, teammate pick, and the label
+  functions beside them ("VOTE RETAIN", "MUTE ON", "RADIO OFF", the custom messages).
+- 0x4ee9b0-0x4eec30 (4): menu navigation (step back, step into an item, set and clear the
+  current-item word 0x559fd8 that the callbacks read).
+- 0x4eec40-0x4eedc0 (3): the command cache (find a record by name, destructor, add a 0x70-byte
+  record); the caches "mpCache" 0x608050 and "spCache" 0x6080b0 are built by the initialiser
+  0x552ad0.
+- 0x4eef50-0x4efcb0 (6): menu drawing (a column of items, the explanation box, the redraw by
+  menu state).
+- 0x4effa0: element constructor of the eight slots 0x606b50 that the initialiser 0x5528e0
+  builds; 0x4effc0: an item's recursive availability test.
+
+The run is one of three pieces of the same feature: ordersmenu_item.cpp 0x4f0130-0x4f0a30 (named
+by its string) follows it, and the next run 0x4f0c00-0x4f5560 has the item constructor, the
+table builder 0x4f29a0 and the menu object (constructor 0x4f5380, destructor 0x4f5560, global
+0x606ca0). The initialisers after hud_scorepopup's, in order: 0x552780, 0x5527e0, 0x552840,
+0x552890 (iostream or CSTable only), **0x5528e0** (the slots and the data 0x606b10-0x606b50),
+0x552990, 0x5529e0, 0x552a30, 0x552a80 (CSTable only), **0x552ad0** (the menu global and the two
+caches), then the ammo display and the info box. So at least nine units lie between the reboot
+code and the ammo display, most of them with nothing but a CSTable, and the boundaries inside
+the three pieces are open: the checker has 0x5528e0's file as 0x4ee9b0-0x4f4700, which would run
+across ordersmenu_item.cpp, and the cache destructor 0x4eed00 lies in that range though the
+later initialiser registers it.
+
+### Row 22: the 31 callbacks 0x4ed770-0x4ee930 read (2026-12-18; nothing decided)
+
+All 31 bodies read by the coordinator (0x4ee110 and 0x4ee920 from the disassembly rows; Ghidra
+has no function there), and the 58 calls of the record adder 0x4eedc0 in the builder 0x4f29a0
+listed with their arguments (scratch `build/apache-proto/cleanup/cmdtable.py`). A record is
+(cache, name, execute callback, its argument, second callback, its argument). Both callbacks are
+called as (CZSealBody* seal, int arg). The second one answers "is the item unavailable": it
+returns 1 to hide the item and 0 to show it, and several of them also write the item's label.
+
+The words the callbacks share (small data): the current item 0x559fd8 (label string at +0x600,
+node action at +0x73c, timer flag +0x738), the chosen team byte 0x559fdc, the chosen command
+byte 0x559fe0, the chosen player 0x559fe4, the vote-all toggle 0x559fe8.
+
+Single player, "spCache" 0x6080b0:
+
+| Record name | Execute | Second | What the bodies do |
+| --- | --- | --- | --- |
+| six names from 0x2c9940 (team bytes at gp-0x6bc8) | 0x4ee920 | 0x4ee930 | execute stores the team byte in 0x559fdc; the test wants that team's unit (GetUnitByTeam) and the seal's bit of +0xdd, and stores the team too |
+| `INTIMIDATE` | 0x4ee4f0 | 0x4ee540 | virtual +0x24 of the seal's +0xc0 object with (1.0f, 5, 1); the test wants a seal in range (0x2a8cd0, radius 0x1b0810(1)) |
+| the 23 names of CSealCtrl::GetCommandName | 0x4ee6f0 | 0x4ee7b0 | stores the command in 0x559fe0; a command without a sub-choice (0x2c9b80 false) is given to the unit at once (0x31fb20, then its virtual +8); the test asks the unit's virtual +0xc and for command 1 writes the node action's text on the item |
+| 44 names from 0x2ca640 (1 to 44) | 0x4ee5a0 | 0x4ee650 | the sub-choice: gives the stored command with this argument to the unit; the test asks the unit's virtual +0xc |
+| `NICE ONE` | 0x4ed870 | - | message "COMPLIMENT" (C2DMessage_Q::Add_Message) and unit response 0x46 |
+| `WHASSUP` | 0x4ed7e0 | - | unit response 0x47 |
+| `REPORT STATUS` | 0x4ed7b0 | - | 0x31fc20 for the player's unit |
+| `CUE SCARY MUSIC` | 0x4ed770 | - | plays "MUS_ALG_MOOD_6" |
+| `SAY AGAIN` | 0x4ed820 | - | virtual +0xc of the object 0x34b3f0 returns (repeats the last speech, by the name) |
+
+Multiplayer, "mpCache" 0x608050:
+
+| Record name | Execute | Second | What the bodies do |
+| --- | --- | --- | --- |
+| `NODEACTION ROOT`, `TAUNTS`, `RADIO` | - | 0x4ee0a0 | shown when the seal's bit of +0xdd is set, or when 0x5d8cf1 is set and 0x239dd0 is true |
+| `NODEACTION 01` to `08` | 0x4ed9c0 | 0x4ed8d0 | the item's node action (+0x73c): the test wants CanPerformAction, the team mask and 0x22ce60; execute calls CNodeAction::ExecuteAction and stores the action's +0x10 in the seal's +0x558 |
+| `TACTICAL ORDERS`, `MESSAGES` | 0x4ee920 | 0x4ee930 | as the single-player team records, with 0x1f |
+| `MP HOLD FIRE`, `MP FIRE AT WILL`, `MP CLEAR AREA`, `MP COVER ME`, `MP DEFUSE BOMB`, `MP PROTECT`, `MP POINT`, `CUSTOM MSG 1` to `5`, `CUSTOM TAUNT 01` to `05` | 0x4ee3f0 | 0x4ee270 | execute sends the message number (SendMessageMessage, 0x31d1a0) and starts the item's 5-second timer; the test hides `MP DEFUSE BOMB` and `MP PROTECT` by the game type byte (0x5845a8 +0x109) and labels the custom ones with the player's own text or "<NONE>" |
+| `CHARACTER TAUNT` | 0x4ee1b0 | - | sends one of seven taunts at random (0x3a + rand % 7) and starts the timer |
+| `RADIO ONOFF` | 0x4ee110 | 0x4ee120 | execute is empty (returns 0); the second writes "RADIO ON" / "RADIO OFF" from 0x3932f0 |
+| `TEAM`, `OFFENSE`, `DEFENSE` | 0x4ee170 | - | 0x239a70 with 0, 2, 1 when 0x5d8cf1 is set (the active voice channel, by the names) |
+| `ACTIVE CHANNEL`, `TEAMMATES`, `SPECTATORS` | - | - | headings only |
+| `PLAYER 1` to `8` | 0x4ede40 | 0x4edf70 | both find the n-th other seal of the player's team in the list 0x583764 and keep it in 0x559fe4; the second writes its name (+0x14) on the item |
+| `VOTE RETAIN:REMOVE` | 0x4edc70 | 0x4edcf0 | flips the chosen player's vote (0x23a770 / 0x23a7c0) and sends it; label "VOTE RETAIN" / "VOTE REMOVE" |
+| `MUTE ON:OFF` | 0x4edd60 | 0x4eddc0 | flips the chosen player's mute (0x393300 / 0x393330); label "MUTE ON" / "MUTE OFF" |
+| `VOTE ALL ON:OFF` | 0x4eda50 | 0x4edb60 | flips 0x559fe8 and sets every spectator's vote to it; label "VOTE ALL RETAIN" / "VOTE ALL REMOVE" |
+
+Corrections to the checker's rows: 0x4ee120 writes "RADIO ON" as well as "RADIO OFF"; 0x4eda50
+and 0x4edb60 walk the seals for which 0x239e00 is true (the same test `PLAYER n` uses to skip a
+seal), so "spectator" is the record names' word, not a reading of 0x239e00. Not read: 0x239e00,
+0x239dd0, 0x2c9b80, 0x2c9940, 0x2ca640 and the unit's two virtuals.
