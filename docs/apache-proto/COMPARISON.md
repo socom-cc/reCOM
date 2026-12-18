@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2489 | 1211 | 23332 | 1972824 | 0 | 524048 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2510 | 1211 | 23332 | 1972824 | 0 | 532988 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -122,8 +122,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
-| (new, unplaced) | 0 | 0 | 0 | 557 | 0 | 0 | 0 | 0 | 145284 | 0 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
+| (new, unplaced) | 0 | 0 | 0 | 536 | 0 | 0 | 0 | 0 | 136344 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -140,13 +140,13 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
+| gamez/zUtil | 22 | 59 | 0 | 46 | 5 | 600 | 12252 | 0 | 12520 | 832 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 52 | 0 | 18 | 15 | 0 | 20124 | 0 | 2384 | 596 |
 | gamez/zEntity | 29 | 70 | 0 | 18 | 12 | 744 | 18700 | 0 | 2292 | 888 |
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
-| gamez/zUtil | 22 | 59 | 0 | 25 | 5 | 600 | 12252 | 0 | 3580 | 832 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
 | gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13264 | 0 | 1184 | 224 |
 | gamez/zGame | 6 | 33 | 0 | 12 | 16 | 240 | 10840 | 0 | 1184 | 2028 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10914 rows.
+deviating). 10915 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -5125,6 +5125,7 @@ deviating). 10914 rows.
 | 0x369bc0 | new | options: tree header constructor (empty links, comparator byte); caller 0x369510 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x369be0 | new | options: tree insert (new node, string reserve and copy, balance_insert, "Memory allocation failure"); caller 0x369650 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x369d80 | new | localization: looks up a string by message id (strcmp, binary search 0x36ae60); caller 0x36a380 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x369d80-0x36c420 | (owner only) | the user's decision 2026-12-18: the CLocale code is util_localization.cpp, the file 0x36a850 cites: the lookups, Load, Unload and Reload before it, and after it the language detection, the two set searches, the start-up and language change and the sort and vector templates made for it; it ends before the CRC-32 jump 0x36c600 | coordinator | 2026-12-18 | src/gamez/zUtil/util_localization.cpp |
 | 0x369f70 | new | localization: looks up a string by its text (strcmp, binary search 0x36b010); callers C2DString::SetString, 0x363580, 0x36a340 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36a110 | new | localization: reloads the language's tables ("%sLOC.rdr", "%sLOC.zar", "RUN\LOCALE\%s", "DATA\COMMON\ZRDR\LOCRDR\%s\%sLOC.rdr"; AddArchive, CZAR::ReOpen, zrdr_read, 0x36a850, RemoveArchive); caller 0x36b110 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36a340 | new | localization: localized form of a string, or "(UNLOCALIZED)"; callers the C2DString code 0x361e40, 0x361e60, SetString, 0x363580, 0x364070 | apache-proto-check-g33 | 2026-12-17 | - |
@@ -5135,8 +5136,8 @@ deviating). 10914 rows.
 | 0x36a830 | new | localization: 12-byte entry constructor (zeroes three words) for __construct_array; caller 0x36a570 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36a850 | new | localization: parses a LOC rdr (MSG_ID, LOCALIZED, SCALE, OFFSET) into CSTable strings and sorted vectors; cites "util_localization.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zUtil/util_localization.cpp |
 | 0x36ad50 | new | localization: language from the "SYSTEM" setting or sceScfGetLanguage, matched against STATES, FRANCE, GERMANY, SPAIN, ITALY, JAPAN, KOREA, TEST; callers zanim_menu 0x1f4900 and 0x36b0d0 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36ae60 | new | localization: binary search by message id (strcmp, strlen); caller 0x369d80 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x36b010 | new | localization: binary search by text; caller 0x369f70 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x36ae60 | new | CLocale table set: finds an entry by MSG_ID string: the last hit +0x70, else the bucket (first character + middle character) % 17 of the 17 vectors at +0x74, strcmp on each (read 2026-12-18; a bucket walk, not a binary search); caller 0x369d80 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x36b010 | new | CLocale table set: finds an entry by its 16-bit number: none outside 1..count (+0x00); the last hit +0x70; else a walk over the 12-byte entries (count +0x28, data +0x2c) (read 2026-12-18; a walk, not a binary search, and by number, not by text); caller 0x369f70 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36b0d0 | new | localization start-up: language (0x36ad50), then 0x36b110; callers CMission::Open and Init, UpdateMissionArchive, the state Inits, the CHUD constructor, recoGrabMemory | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36b110 | new | localization: sets the language ("LanguageChoice" CValve Create and MakeCallbacks, reload 0x36a110, 0x361ec0, 0x361e10, CSnd 0x343ba0); callers zanim_menu 0x1f4900 and 0x36b0d0 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x36b1b0 | new | localization: sort of 12-byte entries by a 16-bit key (0x36c140, 0x36c420); caller 0x36a850 | apache-proto-check-g33 | 2026-12-17 | - |

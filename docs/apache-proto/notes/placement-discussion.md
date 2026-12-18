@@ -1375,3 +1375,35 @@ Open: the owners of row 14's three groups and the method names of `COptions` and
 
 5. (the same day) 0x361ec0 is `C2DString::GetLocale()` (was `GetLocTable()`; the coordinator's
    suggestion once the class was `CLocale`, accepted by the user). `m_loc_table` keeps its name.
+
+### Rows 14 and 15: util_localization.cpp is 0x369d80-0x36c420 (the user's decision 2026-12-18)
+
+22 functions: row 14's nine `CLocale` functions, 0x36a850 (which cites the file) and the first
+twelve of row 15. Before recording, the coordinator read 0x36ad50, 0x36ae60, 0x36b010, 0x36b0d0,
+0x36b110, 0x36c040 and 0x36c090 and scanned the callers of all twelve; the five large templates
+(0x36b1b0, 0x36b950, 0x36be60, 0x36c140, 0x36c420) were checked by callers only: each is called
+from this stretch alone (0x36a850, 0x36a570, each other).
+
+```tsv
+0x369d80-0x36c420	-	the user's decision 2026-12-18: the CLocale code is util_localization.cpp, the file 0x36a850 cites: the lookups, Load, Unload and Reload before it, and after it the language detection, the two set searches, the start-up and language change and the sort and vector templates made for it; it ends before the CRC-32 jump 0x36c600	coordinator	2026-12-18	src/gamez/zUtil/util_localization.cpp	
+```
+
+- 0x36ad50 (name): the language number. Without a name or for "SYSTEM" (0x527788) by
+  `sceScfGetLanguage` (0x41d338): 2 -> 2, 3 -> 4, 4 -> 3, 5 -> 5, everything else 1; otherwise the
+  index of the name in the nine-name table 0x50b690 ("STATES" first), 1 when unknown.
+- 0x36b0d0: when the current language byte (gp-0x602c) is still 'c', sets it from "SYSTEM";
+  returns it. 0x36b110 (language): on a change stores it, `CLocale` reload on
+  `C2DString::GetLocale()`, `C2DString::LocaleChanged()`, the sound side 0x343ba0; then sets the
+  valve "LanguageChoice" (0x5277b0) to it and runs its callbacks when the value changed.
+- 0x36ae60 and 0x36b010, a table set's two searches, are not binary searches (the checker's
+  rows): the first walks one of 17 buckets chosen by (first character + middle character) % 17,
+  the second walks the entries by number. Both keep the last hit at set +0x70. So the set's 17
+  vectors are hash buckets of entries by MSG_ID, the vector at +0x24 the entries, +0x00 the
+  count of numbers.
+- 0x36c040 empties and 0x36c090 destroys the entry vector.
+
+**The CRC-32 (the user's question).** `COptions` does not use it. Every use goes through the
+one-instruction jump 0x36c600: `CSnd::LoadCSnd` 0x344fd0, `CSnd::GetSoundByName` 0x346570,
+`CSndGroup::LoadCSndGroup` 0x348e40, zNetDme 0x391eb0, `CZNetwork::zNetConnect` 0x392070. No
+other call, jump or stored pointer reaches 0x368ca0 or 0x368d40. SOCOM 1's `GetSoundByName`
+looked the name up in a map of strings; no CRC there.

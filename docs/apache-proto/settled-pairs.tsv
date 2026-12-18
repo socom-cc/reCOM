@@ -4705,6 +4705,7 @@ release	prototype	basis	checker	date	owner	flags
 0x369bc0	new	options: tree header constructor (empty links, comparator byte); caller 0x369510	apache-proto-check-g33	2026-12-17		
 0x369be0	new	options: tree insert (new node, string reserve and copy, balance_insert, "Memory allocation failure"); caller 0x369650	apache-proto-check-g33	2026-12-17		
 0x369d80	new	localization: looks up a string by message id (strcmp, binary search 0x36ae60); caller 0x36a380	apache-proto-check-g33	2026-12-17		
+0x369d80-0x36c420	-	the user's decision 2026-12-18: the CLocale code is util_localization.cpp, the file 0x36a850 cites: the lookups, Load, Unload and Reload before it, and after it the language detection, the two set searches, the start-up and language change and the sort and vector templates made for it; it ends before the CRC-32 jump 0x36c600	coordinator	2026-12-18	src/gamez/zUtil/util_localization.cpp	
 0x369f70	new	localization: looks up a string by its text (strcmp, binary search 0x36b010); callers C2DString::SetString, 0x363580, 0x36a340	apache-proto-check-g33	2026-12-17		
 0x36a110	new	localization: reloads the language's tables ("%sLOC.rdr", "%sLOC.zar", "RUN\LOCALE\%s", "DATA\COMMON\ZRDR\LOCRDR\%s\%sLOC.rdr"; AddArchive, CZAR::ReOpen, zrdr_read, 0x36a850, RemoveArchive); caller 0x36b110	apache-proto-check-g33	2026-12-17		
 0x36a340	new	localization: localized form of a string, or "(UNLOCALIZED)"; callers the C2DString code 0x361e40, 0x361e60, SetString, 0x363580, 0x364070	apache-proto-check-g33	2026-12-17		
@@ -4715,8 +4716,8 @@ release	prototype	basis	checker	date	owner	flags
 0x36a830	new	localization: 12-byte entry constructor (zeroes three words) for __construct_array; caller 0x36a570	apache-proto-check-g33	2026-12-17		
 0x36a850	new	localization: parses a LOC rdr (MSG_ID, LOCALIZED, SCALE, OFFSET) into CSTable strings and sorted vectors; cites "util_localization.cpp"	apache-proto-check-g33	2026-12-17	src/gamez/zUtil/util_localization.cpp	
 0x36ad50	new	localization: language from the "SYSTEM" setting or sceScfGetLanguage, matched against STATES, FRANCE, GERMANY, SPAIN, ITALY, JAPAN, KOREA, TEST; callers zanim_menu 0x1f4900 and 0x36b0d0	apache-proto-check-g33	2026-12-17		
-0x36ae60	new	localization: binary search by message id (strcmp, strlen); caller 0x369d80	apache-proto-check-g33	2026-12-17		
-0x36b010	new	localization: binary search by text; caller 0x369f70	apache-proto-check-g33	2026-12-17		
+0x36ae60	new	CLocale table set: finds an entry by MSG_ID string: the last hit +0x70, else the bucket (first character + middle character) % 17 of the 17 vectors at +0x74, strcmp on each (read 2026-12-18; a bucket walk, not a binary search); caller 0x369d80	apache-proto-check-g33	2026-12-17		
+0x36b010	new	CLocale table set: finds an entry by its 16-bit number: none outside 1..count (+0x00); the last hit +0x70; else a walk over the 12-byte entries (count +0x28, data +0x2c) (read 2026-12-18; a walk, not a binary search, and by number, not by text); caller 0x369f70	apache-proto-check-g33	2026-12-17		
 0x36b0d0	new	localization start-up: language (0x36ad50), then 0x36b110; callers CMission::Open and Init, UpdateMissionArchive, the state Inits, the CHUD constructor, recoGrabMemory	apache-proto-check-g33	2026-12-17		
 0x36b110	new	localization: sets the language ("LanguageChoice" CValve Create and MakeCallbacks, reload 0x36a110, 0x361ec0, 0x361e10, CSnd 0x343ba0); callers zanim_menu 0x1f4900 and 0x36b0d0	apache-proto-check-g33	2026-12-17		
 0x36b1b0	new	localization: sort of 12-byte entries by a 16-bit key (0x36c140, 0x36c420); caller 0x36a850	apache-proto-check-g33	2026-12-17		
