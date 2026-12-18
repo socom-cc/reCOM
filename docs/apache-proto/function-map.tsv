@@ -12237,7 +12237,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4ed5c0	8	exact	0x43d470	8	CRebootState::Tick	authored	-	src/Apps/FTS/state/st_reboot.cpp	1.000	1.000	1.000	+0	exact-position	-	-
 0x4ed5d0	144	deviating	0x43d480	128	CRebootState::Init	authored	-	src/Apps/FTS/state/st_reboot.cpp	0.471	0.618	0.765	+16	settled	-	-
 0x4ed660	120	deviating	0x43d500	120	CRebootState::CRebootState	authored	-	src/Apps/FTS/state/st_reboot.cpp	0.933	1.000	1.000	+0	vtable-store	-	-
-0x4ed6e0	140	deviating	0x1416d0	124	Reboot	authored	-	src/Apps/FTS/main.cpp	0.455	0.606	0.758	+16	settled	moved	-
+0x4ed6e0	140	deviating	0x1416d0	124	Reboot	authored	-	src/Apps/FTS/state/st_reboot.cpp	0.455	0.606	0.758	+16	settled	moved,owner-settled	-
 0x4ed770	56	new	-	-	-	-	-	src/Apps/FTS/hud/tcm_actions.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x4ed7b0	48	new	-	-	-	-	-	src/Apps/FTS/hud/tcm_actions.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x4ed7e0	64	new	-	-	-	-	-	src/Apps/FTS/hud/tcm_actions.cpp	-	-	-	-	settled	guess,owner-settled	-

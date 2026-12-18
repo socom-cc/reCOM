@@ -129,7 +129,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | (new, unplaced) | 0 | 0 | 0 | 239 | 0 | 0 | 0 | 0 | 55460 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 29 | 74 | 292 | 16384 | 0 | 2772 | 35924 |
-| Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
+| Apps/FTS/state | 17 | 67 | 0 | 39 | 24 | 188 | 31176 | 0 | 15876 | 5992 |
 | gamez/zTwoD | 26 | 89 | 0 | 99 | 25 | 1224 | 26336 | 0 | 21164 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
@@ -154,7 +154,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
 | gamez/zSystem | 8 | 46 | 0 | 9 | 11 | 336 | 10776 | 0 | 2036 | 560 |
 | (provider: GSM 06.10 codec) | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 13264 | 0 |
-| Apps/FTS | 10 | 29 | 0 | 50 | 11 | 112 | 5056 | 0 | 4264 | 3136 |
+| Apps/FTS | 10 | 28 | 0 | 50 | 11 | 112 | 4916 | 0 | 4264 | 3136 |
 | gamez/zValve | 3 | 31 | 0 | 10 | 0 | 68 | 9236 | 0 | 1940 | 0 |
 | gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
 | gamez/zInput | 11 | 36 | 0 | 2 | 2 | 116 | 10100 | 0 | 76 | 264 |
@@ -9592,7 +9592,7 @@ deviating). 10943 rows.
 | 0x4ed480 | 0x432780 | CShutdownState::Init: slot +0x10 of the CShutdownState vtable 0x5574a0; zSysShutdown, sceCdInit, sceSifExitCmd, then LoadExecPS2 of "cdrom0:\NTGUI.ELF;1" as in SOCOM 1; now also builds a host0: path in the buffer 0x606990 | apache-proto-check-g19 | 2026-12-14 | src/Apps/FTS/state/st_shutdown.cpp |
 | 0x4ed530 | 0x432810 | sampled; CShutdownState constructor: stores the CShutdownState vtable 0x5574a0 (SOCOM 1 0x48c5d0) and "ShutdownState" | apache-proto-check-g19 | 2026-12-14 | - |
 | 0x4ed5d0 | 0x43d480 | CRebootState::Init: slot +0x10 of the CRebootState vtable (0x5574d0, SOCOM 1 0x48c600); LoadExecPS2 of "cdrom0:\SCUS_973.68;1" where SOCOM 1 loads "cdrom0:\SCUS_971.34;1"; the tool had it as CShutdownState::Init | apache-proto-check-g19 | 2026-12-14 | src/Apps/FTS/state/st_reboot.cpp |
-| 0x4ed6e0 | 0x1416d0 | Reboot: 2 of 2 SOCOM 1 call places agree (zVid_Assert, CGameMenu::SwitchMenu) | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x4ed6e0 | 0x1416d0 | Reboot: 2 of 2 SOCOM 1 call places agree (zVid_Assert, CGameMenu::SwitchMenu); owner st_reboot.cpp by the user's decision 2026-12-18 (SOCOM 1 has it in main.cpp): it follows CRebootState's functions, is the same code as CRebootState::Init 0x4ed5d0 but for the argument array and the return, and shares that function's strings | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/state/st_reboot.cpp |
 | 0x4ed770 | new | command callback (only user: the table builder 0x4f29a0): plays the music mood "MUS_ALG_MOOD_6" (CSnd::GetSoundByName, CSndJukebox::Play) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4ed770-0x4eec30 | (owner only) | the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are tcm_actions.cpp; boundary to the cache by the initialiser count only | coordinator | 2026-12-18 | src/Apps/FTS/hud/tcm_actions.cpp, guess |
 | 0x4ed7b0 | new | command callback (only user: the table builder 0x4f29a0): a unit response through 0x31fc20 for the player's unit (GetUnitByTeam) | apache-proto-check-g35 | 2026-12-17 | - |

@@ -2663,6 +2663,9 @@ the two strings at 0x5484e0 / 0x5484f8; st_shutdown keeps its own "host0:" (0x54
 argument arrays lie in the order shutdown 0x5132c0, Reboot 0x5132d0, Init 0x5132e0, the reverse
 of the code order of the last two, which two separate units could not give.
 
+**Decided (the user, 2026-12-18):** Reboot's owner is `src/Apps/FTS/state/st_reboot.cpp`, no
+longer main.cpp.
+
 ```tsv
 0x4ed770-0x4eec30	-	the user's decision 2026-12-18: the command callbacks and the menu navigation (their five small-data words 0x559fd8-0x559fe8) are tcm_actions.cpp; boundary to the cache by the initialiser count only	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
 0x552840-0x552840	-	CSTable-only initialiser given to tcm_actions.cpp by order (first after st_reboot's 0x5527e0)	coordinator	2026-12-18	src/Apps/FTS/hud/tcm_actions.cpp	guess
