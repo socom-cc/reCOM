@@ -689,3 +689,42 @@ Open: SOCOM 2's `AI_STATE` numbering differs from the prototype's (7 is `STATE_R
 `STATE_CORPSE` there; here 7 is this state and 24 `CAiSPlan`): the enum is not rebuilt. "Dismount"
 in `OnSignal` (0x28b6a0 on the body) is a reading; that function is recorded as dropping or
 stowing the held item.
+
+### seal_aigroup.cpp, piece 1: the action classes (accepted by the user 2026-12-17)
+
+Facts: the class names `CAiGroup::action`, `act_camera`, `act_zanim`, `act_anim`, `act_sound`
+(RTTI), three virtual slots (+8 destructor, +0xc, +0x10), the sizes (16, 48, 20, 28, 24 bytes).
+Invented: `Tick(float time, CSealCtrlAi* member)` for +0xc (returns the state), `Stop()` for +0x10,
+the `Add...` names, every member name, `pos_ref`, `ACTION_STATE`.
+
+`action`: `m_member` +0x04 (index into the group's members, -1 for none), `m_time` +0x08 (start
+time), `m_state` +0x0c with `ACTION_STATE` `ACT_WAIT` 0, `ACT_RUN` 1, `ACT_DONE` 2.
+`m_member` stays: the user asked to rename it `m_unused` (after the coordinator's remark that
+`act_zanim` does nothing with its member), but the action runner 0x33dd20 reads it for every
+action (lw 0x4 of the action, bounds check against the group's count +0x20, the member from the
+array +0x24) and passes that member as Tick's second argument. What is unused is that argument in
+`act_zanim::Tick` and `act_camera::Tick`. Not applied; the user can overrule.
+
+`CAiGroup::pos_ref` (16 bytes): `m_v` +0x00 (`CPnt3D`), `m_flags` +0x0c (0x100 set, 0x200 the
+vector holds angles, 0x400 relative to the member whose index is the low byte, 0x800 relative to
+the group's position +0x0c). `Resolve` 0x33f3f0.
+`act_camera`: `m_pos` +0x10, `m_look` +0x20 (both `pos_ref`); Tick 0x33f150 places the camera node
+(global gp-0x68d8, +0x54) once at the start time: position from `m_pos`, orientation from
+`m_look`'s angles (RotY, RotX, RotZ) or by `_look_at` 0x33f2b0 at its point.
+`act_zanim`: `m_anim` +0x10 (`CZAnim*`); Tick 0x33f500 activates it at the start time.
+`act_anim`: `m_ctrl` +0x10, `m_duration` +0x14, `m_anim` +0x18 (s16); Tick 0x33f5c0 `PlayAnim`
+(SEAL_STATE 11 or 7 by `m_duration` <= 0; which is which not read), ends when the animation stops
+or after `m_duration`; Stop 0x33f580 calls `CSealCtrlAi::StopAnim` 0x2aee20.
+`act_sound`: `m_sound` +0x10, `m_instance` +0x14; Tick 0x33f720 plays at the member's position or
+unpositioned, ends when the instance stops; Stop 0x33f6e0 releases the instance.
+Creators (callers: the script command ai::GROUP 0x30f040; each appends to the list at group
++0x40): `AddCamera(const pos_ref*, const pos_ref*, float time)` 0x33ed30 (group flags |= 1),
+`AddZAnim(int member, const char*, float time)` 0x33ee30, `AddAnim(int member, s16 anim, float
+duration, float time)` 0x33eee0, `AddSound(int member, const char*, float time)` 0x33ef90,
+`AddSound(const char*, float time)` 0x33ebf0 (group flags |= 2).
+
+For the next piece (read, not named): the runner 0x33dd20 works on the current entry of a list at
+group +0x28 (current node +0x30); an entry holds a list of actions and a state byte (1 first pass:
+time +0x38 = 0, every action ticked, the first member whose action runs becomes the one the others
+look at; 2: time += dt, all ticked, 3 when all are done). The group tick 0x33dfa0 has steps 0..5 at
++0x34 and returns whether the step is 5.

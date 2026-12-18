@@ -4411,7 +4411,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2aed50	104	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x2aedc0	8	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x2aedd0	68	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
-0x2aee20	148	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
+0x2aee20	148	new	-	-	-	-	-	src/gamez/zSeal/seal_ai.cpp	-	-	-	-	settled	guess,owner-guess	gamez/zSeal
 0x2aeec0	456	deviating	0x273670	380	PlayAnim__11CSealCtrlAiF8AnimType10SEAL_STATE	authored	-	src/gamez/zSeal/seal_ai.cpp	0.507	0.584	0.699	+76	settled	-	-
 0x2af090	104	deviating	0x273840	80	AnimIsPlaying__11CSealCtrlAiF8AnimType	authored	-	src/gamez/zSeal/seal_ai.cpp	0.565	0.652	0.652	+24	settled	-	-
 0x2af100	108	deviating	0x273890	92	OnStateChange__11CSealCtrlAiF10SEAL_STATE10SEAL_STATE	authored	-	src/gamez/zSeal/seal_ai.cpp	0.800	0.920	0.920	+16	vtable-slot	-	-

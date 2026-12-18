@@ -2830,7 +2830,7 @@ release	prototype	basis	checker	date	owner	flags
 0x2aed50	new	helper calling 0x2a0fe0 and _saturate<f>; 17 AI callers	apache-proto-check-g23	2026-12-14		
 0x2aedc0	new	stub `j 0x2aed50`; caller 0x2a0bf0	apache-proto-check-g23	2026-12-14		
 0x2aedd0	new	PlayAnim(AnimType, SEAL_STATE) wrapper that records the anim type at +0x684 on success; callers CAiSEvent::Tick, CAiSShotAt::OnSignal, 0x338a30	apache-proto-check-g23	2026-12-14		
-0x2aee20	new	pops the body's top anim blend when its anim type (+0x2c) equals the argument (Top, PopBlend); caller 0x33f580	apache-proto-check-g23	2026-12-14		
+0x2aee20	new	CSealCtrlAi::StopAnim(AnimType) (pops the body's top blend when it is this animation; caller CAiGroup::act_anim::Stop) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): pops the body's top anim blend when its anim type (+0x2c) equals the argument (Top, PopBlend); caller 0x33f580	apache-proto-check-g23	2026-12-14		guess
 0x2aeec0	0x273670	CSealCtrlAi::PlayAnim(AnimType, SEAL_STATE): 3 of 4 callers agree (CAiSStunResponse, CAiSHold, CAiSSurrender ticks); 4 of 6 paired calls common	apache-proto-check-g23	2026-12-14		
 0x2af090	0x273840	CSealCtrlAi::AnimIsPlaying: 2 of 2 SOCOM 1 call places agree	apache-proto-check-g23	2026-12-14		
 0x2af170	0x2738f0	CSealCtrlAi::OnDeath: vtable slot +0x18; 12 of 18 paired calls common	apache-proto-check-g23	2026-12-14		
@@ -4055,11 +4055,11 @@ release	prototype	basis	checker	date	owner	flags
 0x33da50	new	SEAL_AI_PARAMS::SEAL_AI_PARAMS() (class name a fact: CSealCtrlAi's RTTI base list has SEAL_AI_PARAMS at +0x250; accepted by the user 2026-12-17): member initialiser of the CSealCtrlAi constructor (memset, rand, AI_FIREPARAMS::reset, CAiPath, CAiEvent and CAiTarget constructors, Rfloat set-up in SOCOM 1's constructor order); called right after CSealCtrl's constructor	apache-proto-check-g24	2026-12-15		
 0x33da50-0x33dc70	-	the user's decision 2026-12-17 (the coordinator's proposal): SEAL_AI_PARAMS::SEAL_AI_PARAMS() (class name from CSealCtrlAi's RTTI base list: SEAL_AI_PARAMS at +0x250) and the list constructor of its member +0x328; the first of three new translation units after seal_sensors.cpp (initialiser 0x54e190); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aiparams.cpp	guess
 0x33dc70	new	library: empty-list constructor of SEAL_AI_PARAMS's member +0x328: empty-list constructor (head and links); caller 0x33da50	apache-proto-check-g24	2026-12-15		
-0x33dc90	new	CAiGroup::act_camera destructor (vtable 0x554eb0 +8)	apache-proto-check-g24	2026-12-15		
+0x33dc90	new	CAiGroup::act_camera::~act_camera() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_camera destructor (vtable 0x554eb0 +8)	apache-proto-check-g24	2026-12-15		guess
 0x33dc90-0x340170	-	the user's decision 2026-12-17: the CAiGroup code (RTTI names CAiGroup::action, act_camera, act_zanim, act_anim, act_sound), the second of three new translation units after seal_sensors.cpp (its initialiser 0x54e1e0 registers the group list's destructor 0x340170); file name invented	coordinator	2026-12-17	src/gamez/zSeal/seal_aigroup.cpp	guess
-0x33dd10	new	CAiGroup action stop (+0x10 of the action, act_camera and act_zanim vtables): sets the state byte +0xc to 2	apache-proto-check-g24	2026-12-15		
+0x33dd10	new	CAiGroup::action::Stop() (slot +0x10; name invented) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup action stop (+0x10 of the action, act_camera and act_zanim vtables): sets the state byte +0xc to 2	apache-proto-check-g24	2026-12-15		guess
 0x33dd20	new	CAiGroup member look set-up (CSealCtrl::SetLookPosW, SetLookTimer, ModifyLookFlags); caller 0x33dfa0	apache-proto-check-g24	2026-12-15		
-0x33df90	new	CAiGroup::action tick (+0xc of the base vtable 0x554ed0): sets the state byte +0xc to 2 and returns it	apache-proto-check-g24	2026-12-15		
+0x33df90	new	CAiGroup::action::Tick(float time, CSealCtrlAi* member) (slot +0xc; name invented) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::action tick (+0xc of the base vtable 0x554ed0): sets the state byte +0xc to 2 and returns it	apache-proto-check-g24	2026-12-15		guess
 0x33dfa0	new	CAiGroup group tick (1068 bytes: formation offsets with sinf/cosf, taskFindParam, GetAiState, 0x33dd20, 0x33fed0); caller 0x33f870	apache-proto-check-g24	2026-12-15		
 0x33e3d0	new	CAiGroup cell-centre helper (CAiMaps::GetCellCenter); caller the ai::GROUP begin 0x30f040	apache-proto-check-g24	2026-12-15		
 0x33e480	new	CAiGroup resize of a vector<CAiMapLoc>; caller 0x30f040	apache-proto-check-g24	2026-12-15		
@@ -4076,21 +4076,21 @@ release	prototype	basis	checker	date	owner	flags
 0x33eb60	new	iterator increment (next link at +4); caller 0x33eaa0	apache-proto-check-g24	2026-12-15		
 0x33eb80	new	per-member step of 0x33eaa0 (84 bytes)	apache-proto-check-g24	2026-12-15		
 0x33ebe0	new	iterator dereference (node + 8); caller 0x33eaa0	apache-proto-check-g24	2026-12-15		
-0x33ebf0	new	creates a CAiGroup sound action (vtables 0x554ed0 and act_sound 0x554f30, CSnd::GetSoundByName, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		
-0x33ecc0	new	CAiGroup::action destructor (vtable 0x554ed0 +8)	apache-proto-check-g24	2026-12-15		
-0x33ed30	new	creates a CAiGroup camera action (vtable act_camera 0x554eb0, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		
-0x33ee30	new	creates a CAiGroup zanim action (vtable act_zanim 0x554ef0, CZAnimMain::GetAnim, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		
-0x33eee0	new	creates a CAiGroup anim action (vtable act_anim 0x554f10, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		
-0x33ef90	new	creates a CAiGroup sound action (second form: act_sound 0x554f30, GetSoundByName, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		
+0x33ebf0	new	CAiGroup::AddSound(const char* name, float time) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): creates a CAiGroup sound action (vtables 0x554ed0 and act_sound 0x554f30, CSnd::GetSoundByName, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		guess
+0x33ecc0	new	CAiGroup::action::~action() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::action destructor (vtable 0x554ed0 +8)	apache-proto-check-g24	2026-12-15		guess
+0x33ed30	new	CAiGroup::AddCamera(const pos_ref* pos, const pos_ref* look, float time) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): creates a CAiGroup camera action (vtable act_camera 0x554eb0, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		guess
+0x33ee30	new	CAiGroup::AddZAnim(int member, const char* name, float time) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): creates a CAiGroup zanim action (vtable act_zanim 0x554ef0, CZAnimMain::GetAnim, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		guess
+0x33eee0	new	CAiGroup::AddAnim(int member, s16 anim, float duration, float time) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): creates a CAiGroup anim action (vtable act_anim 0x554f10, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		guess
+0x33ef90	new	CAiGroup::AddSound(int member, const char* name, float time) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): creates a CAiGroup sound action (second form: act_sound 0x554f30, GetSoundByName, list insert); caller 0x30f040	apache-proto-check-g24	2026-12-15		guess
 0x33f040	new	CAiGroup list clear (erase twice, delete); callers 0x33e510, 0x33fe00, 0x33fed0	apache-proto-check-g24	2026-12-15		
-0x33f150	new	CAiGroup::act_camera tick (+0xc): builds the camera matrix (sceVu0 rotations, 0x33f2b0, 0x33f3f0, CNode::SetMatrix)	apache-proto-check-g24	2026-12-15		
-0x33f2b0	new	camera look-at helper (Sub, Normalize twice, sceVu0OuterProduct); caller 0x33f150	apache-proto-check-g24	2026-12-15		
-0x33f3f0	new	camera position helper (CMatrix::Transform, Add); caller 0x33f150	apache-proto-check-g24	2026-12-15		
-0x33f500	new	CAiGroup::act_zanim tick (+0xc): CZAnim::Activate	apache-proto-check-g24	2026-12-15		
-0x33f580	new	CAiGroup::act_anim stop (+0x10): calls 0x2aee20	apache-proto-check-g24	2026-12-15		
-0x33f5c0	new	CAiGroup::act_anim tick (+0xc): CSealCtrlAi::PlayAnim, AnimIsPlaying	apache-proto-check-g24	2026-12-15		
-0x33f6e0	new	CAiGroup::act_sound stop (+0x10): CSndInstance::ReleaseSoundInstance	apache-proto-check-g24	2026-12-15		
-0x33f720	new	CAiGroup::act_sound tick (+0xc): CSndInstance::IsPlaying	apache-proto-check-g24	2026-12-15		
+0x33f150	new	CAiGroup::act_camera::Tick(float, CSealCtrlAi*) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_camera tick (+0xc): builds the camera matrix (sceVu0 rotations, 0x33f2b0, 0x33f3f0, CNode::SetMatrix)	apache-proto-check-g24	2026-12-15		guess
+0x33f2b0	new	_look_at(const CPnt3D* pos, const CPnt3D* target, CMatrix* out) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): camera look-at helper (Sub, Normalize twice, sceVu0OuterProduct); caller 0x33f150	apache-proto-check-g24	2026-12-15		guess
+0x33f3f0	new	CAiGroup::pos_ref::Resolve(CAiGroup*, CPnt3D*) (type name invented) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): camera position helper (CMatrix::Transform, Add); caller 0x33f150	apache-proto-check-g24	2026-12-15		guess
+0x33f500	new	CAiGroup::act_zanim::Tick(float, CSealCtrlAi*) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_zanim tick (+0xc): CZAnim::Activate	apache-proto-check-g24	2026-12-15		guess
+0x33f580	new	CAiGroup::act_anim::Stop() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_anim stop (+0x10): calls 0x2aee20	apache-proto-check-g24	2026-12-15		guess
+0x33f5c0	new	CAiGroup::act_anim::Tick(float, CSealCtrlAi*) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_anim tick (+0xc): CSealCtrlAi::PlayAnim, AnimIsPlaying	apache-proto-check-g24	2026-12-15		guess
+0x33f6e0	new	CAiGroup::act_sound::Stop() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_sound stop (+0x10): CSndInstance::ReleaseSoundInstance	apache-proto-check-g24	2026-12-15		guess
+0x33f720	new	CAiGroup::act_sound::Tick(float, CSealCtrlAi*) (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): CAiGroup::act_sound tick (+0xc): CSndInstance::IsPlaying	apache-proto-check-g24	2026-12-15		guess
 0x33f830	new	jump to the group destructor 0x33e910; caller 0x33f940	apache-proto-check-g24	2026-12-15		
 0x33f840	new	group release and destroy (0x33e880, 0x33e910); caller 0x33f870	apache-proto-check-g24	2026-12-15		
 0x33f870	new	remove_if predicate of the group update: runs the group tick 0x33dfa0 and destroys finished groups (0x33f840); 0x33f9f0 passes its address to remove_if 0x33fd10	apache-proto-check-g24	2026-12-15		
@@ -4101,9 +4101,9 @@ release	prototype	basis	checker	date	owner	flags
 0x33fa70	new	creates a CAiGroup group (new, constructor 0x33ea00, insert into the static list 0x5c1f10, vector_pod reserve); caller the ai::GROUP begin 0x30f040	apache-proto-check-g24	2026-12-15		
 0x33faf0	new	stores a1->+4 (or 0) at this+0x42c; callers InitAiBrain and the CSealCtrlAi constructor; the tool's unsure pair with the event-handle list constructor is wrong	apache-proto-check-g23	2026-12-14		
 0x33fb10	new	forwarder to 0x33f8c0; callers OnWeaponHit, OnWeaponEvent, PreTick(float, void*), 0x2afc90	apache-proto-check-g23	2026-12-14		
-0x33fb20	new	destructor slot of a new vtable (word 0x554ef8)	apache-proto-check-g23	2026-12-14		
-0x33fba0	new	destructor slot of a new vtable (word 0x554f18)	apache-proto-check-g23	2026-12-14		
-0x33fc20	new	destructor slot of a new vtable (word 0x554f38)	apache-proto-check-g23	2026-12-14		
+0x33fb20	new	CAiGroup::act_zanim::~act_zanim() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): destructor slot of a new vtable (word 0x554ef8)	apache-proto-check-g23	2026-12-14		guess
+0x33fba0	new	CAiGroup::act_anim::~act_anim() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): destructor slot of a new vtable (word 0x554f18)	apache-proto-check-g23	2026-12-14		guess
+0x33fc20	new	CAiGroup::act_sound::~act_sound() (name proposed by the coordinator, accepted by the user 2026-12-17; the class names are RTTI strings, the rest invented): destructor slot of a new vtable (word 0x554f38)	apache-proto-check-g23	2026-12-14		guess
 0x33fca0	new	helper; caller 0x33e580	apache-proto-check-g23	2026-12-14		
 0x33fd10	new	remove_if over the CAiGroup list: calls the predicate through a register (jalr) up to the first hit, then compacts with 0x3400b0; caller 0x33f9f0, which erases the tail with __list_deleter erase; the tool's unsure pair with __list_deleter::erase 0x2c53b0 (which is 0x303e10) is wrong	apache-proto-check-g24	2026-12-15		
 0x33fe00	new	CAiGroup list erase of a range (unlinks the nodes, 0x33f040, delete); callers 0x33e880 and the group destructor 0x33e910	apache-proto-check-g33	2026-12-17		
