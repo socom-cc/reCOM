@@ -116,17 +116,18 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 497 | 187 | 2832 | 594728 | 0 | 121940 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| (new, unplaced) | 0 | 0 | 0 | 1091 | 0 | 0 | 0 | 0 | 269876 | 0 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
+| (provider: Medius) | 246 | 443 | 0 | 696 | 35 | 15120 | 105856 | 0 | 126540 | 4628 |
 | Apps/FTS/hud | 36 | 309 | 0 | 94 | 45 | 1404 | 186836 | 0 | 23372 | 17872 |
 | gamez/zUI | 64 | 365 | 0 | 232 | 102 | 1076 | 145060 | 0 | 53880 | 20784 |
-| (provider: Medius) | 246 | 443 | 0 | 572 | 35 | 15120 | 105856 | 0 | 99512 | 4628 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
+| (new, unplaced) | 0 | 0 | 0 | 649 | 0 | 0 | 0 | 0 | 163096 | 0 |
 | gamez/zNetwork | 22 | 204 | 0 | 249 | 81 | 588 | 64896 | 0 | 68976 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 151 | 57 | 1164 | 110096 | 0 | 25388 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
+| (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 51 | 74 | 292 | 16384 | 0 | 5448 | 35924 |
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
@@ -151,6 +152,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zGame | 6 | 33 | 0 | 12 | 16 | 240 | 10840 | 0 | 1184 | 2028 |
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
 | gamez/zSystem | 8 | 46 | 0 | 9 | 11 | 336 | 10776 | 0 | 2036 | 560 |
+| (provider: GSM 06.10 codec) | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 13264 | 0 |
 | Apps/FTS | 10 | 29 | 0 | 50 | 11 | 112 | 5056 | 0 | 4264 | 3136 |
 | gamez/zValve | 3 | 31 | 0 | 10 | 0 | 68 | 9236 | 0 | 1940 | 0 |
 | gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
@@ -166,16 +168,18 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: 989snd) | 32 | 15 | 0 | 2 | 0 | 1428 | 5572 | 0 | 104 | 0 |
 | gamez/zConsole | 14 | 23 | 0 | 3 | 1 | 520 | 4220 | 0 | 576 | 612 |
 | gamez/zBone | 0 | 5 | 0 | 25 | 5 | 0 | 1640 | 0 | 1636 | 700 |
+| (provider: SCE libdbc) | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 3828 | 0 |
 | gamez/zSave | 4 | 6 | 0 | 1 | 6 | 140 | 880 | 0 | 156 | 2648 |
+| (provider: SCE libpad2) | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 2568 | 0 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
 | (no owner file) | 21 | 18 | 0 | 0 | 1 | 200 | 452 | 0 | 0 | 8 |
 | (provider: SCE crt0) | 0 | 1 | 0 | 0 | 0 | 0 | 448 | 0 | 0 | 0 |
+| (provider: SCE libinet) | 17 | 1 | 0 | 1 | 0 | 2004 | 124 | 0 | 168 | 0 |
 | (provider: libgcc) | 26 | 0 | 0 | 0 | 2 | 10364 | 0 | 0 | 0 | 252 |
-| (provider: SCE libinet) | 17 | 1 | 0 | 0 | 0 | 2004 | 124 | 0 | 0 | 0 |
+| (provider: SCE libnet) | 3 | 0 | 0 | 2 | 0 | 256 | 0 | 0 | 236 | 0 |
 | (provider: SCE libcdvd) | 10 | 0 | 0 | 0 | 0 | 1228 | 0 | 0 | 0 | 0 |
 | (provider: SCE libkernel) | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
-| (provider: SCE libnet) | 3 | 0 | 0 | 0 | 0 | 256 | 0 | 0 | 0 | 0 |
 | (provider: SCE libnetb) | 4 | 0 | 0 | 0 | 0 | 468 | 0 | 0 | 0 | 0 |
 | (provider: unidentified GNU object) | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
 
@@ -411,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10896 rows.
+deviating). 10910 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2711,6 +2715,8 @@ deviating). 10896 rows.
 | 0x274be0 | new | library: an out-of-line std::string member that is one jump to basic_string::assign (operator=, guess): string assign stub; callers 0x274ce0 and the symbol-vector code | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274bf0 | new | _find_sym (table, name, include deleted, from the start index +0xc): newest first, the name compared through operator== (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): helper of 0x274ce0 (calls 0x276ee0) | apache-proto-check-g5 | 2026-12-14 | guess |
 | 0x274ce0 | new | CRdrIO::Preprocess() (the user's decision 2026-12-17, replacing the free-function name _preprocess: its only argument is the CRdrIO that zrdr_read builds, vtable 0x554170, and it passes it on to CRdrIO::ValidateFormat): the preprocessor: one pass over the whole text, built on std::string; directives through 0x276410 (#ifdef, #else, #endif, #define, #include, #undef); includes read and marked ";; RDR_INCLUDE: "; symbols kept in the list 0x5bc2c0; called by zrdr_read; replaces _preproc_filter, _eval_defined, _get_pptoken and the file stack | apache-proto-check-g5 | 2026-12-14 | guess |
+| 0x276290 | 0x242f40 | CRdrIO::ValidateFormat() (the user's decision 2026-12-17): the prototype's CRdrFile::ValidateFormat on SOCOM 2's reader class: parentheses must balance outside quotes and ';' comments, the same rules line for line; reads through the inherited CBufferIO fseek / fread slots (+0x20, +0x24) and rewinds; called by CRdrIO::Preprocess on the CRdrIO that zrdr_read builds (vtable 0x554170); was recorded as a new helper and SOCOM 1's as removed | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp |
+| 0x276410 | 0x242de0 | _get_pptoken(const char*) (the user's decision 2026-12-17: the prototype's name kept): recognises the directive of a token by strncmp and returns one bit each: #define 1, #undef 2, #ifdef 4, #else 8, #endif 16, #include 32 (pptoken_define .. pptoken_include; SOCOM 1 read the characters itself and returned 0..4, without #define); caller CRdrIO::Preprocess; was recorded as new and SOCOM 1's as removed | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp, guess |
 | 0x276520 | new | CRdrIO::Open(void*, unsigned): the slot of CBufferIO::Open(void*, unsigned) in CRdrIO's vtable 0x554170 (RTTI "CRdrIO") | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2765a0 | new | CRdrIO::Open(const char*, unsigned): the slot of CBufferIO::Open(const char*, unsigned) in CRdrIO's vtable; finds and opens the file | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2766f0 | new | CRdrIO's last slot: frees the buffer and two strings, then deletes (the destructor, guess) | apache-proto-check-g5 | 2026-12-14 | - |
@@ -7525,6 +7531,7 @@ deviating). 10896 rows.
 | 0x4525d0 | new | game, LAN play: the game-list callback 0x452510 registers: fills MediusGameListResponse entries from network addresses (FindGame, vector insert) and refreshes the display (UpdateGameListDisplay) | apache-proto-check-g37 | 2026-12-17 | - |
 | 0x452710 | new | game: "ComeFromLan" valve test (LAN or online menus); 19 UI callers | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x452768 | new | split from scePadGetModVersion: libdbc, not libpad: gets the dbcman.irx version for sceDbcInit (guess sceDbcGetModVersion) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x452768-0x453650 | (owner only) | libdbc (strings sceDbc...: rpc error) | coordinator | 2026-12-17 | provider:SCE libdbc |
 | 0x4527c0 | new | split from scePadInit: libdbc, not libpad: string libdbc: Module version mismatch [libdbc.a ..., dbcman.irx ...] (sceDbcInit) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x452a00 | new | libdbc: deletes the semaphore and clears the init flag; caller ClosePadIO (guess sceDbcEnd) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x452a48 | new | split from scePadInit2: libdbc, not libpad: string sceDbcSetWorkAddr: rpc error | apache-proto-check-sce | 2026-12-13 | - |
@@ -7543,6 +7550,7 @@ deviating). 10896 rows.
 | 0x453560 | new | libdbc: string sceDbcReceiveData: rpc error | apache-proto-check-sce | 2026-12-13 | - |
 | 0x453650 | new | libdbc: empty varargs print stub that takes the rpc error messages | apache-proto-check-sce | 2026-12-13 | - |
 | 0x453678 | new | libpad2: builds a request word and calls sceDbcReceiveData; caller CPad::Tick | apache-proto-check-sce | 2026-12-13 | - |
+| 0x453678-0x454068 | (owner only) | libpad2 (string libpad2: buffer addr is not 64 byte align) | coordinator | 2026-12-17 | provider:SCE libpad2 |
 | 0x4536f8 | new | libpad2: copies two blocks and sends them with sceDbcSendData2; caller CPad::Tick (actuator data, a guess) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x4537e8 | new | libpad2: sets the init flag and clears 16 sockets of 820 bytes; caller OpenPadIO (guess scePad2Init) | apache-proto-check-sce | 2026-12-13 | - |
 | 0x453828 | new | split from scePadEnd: libpad2, not libpad: clears the init flag and deletes every open pad2 socket via 0x453998 (guess scePad2End) | apache-proto-check-sce | 2026-12-13 | - |
@@ -7890,6 +7898,7 @@ deviating). 10896 rows.
 | 0x467b08 | 0x41f958 | NetRegisterApplicationMessage: 0.800, same body (a2 = a1, a1 = 2, call NetRegisterMessage); was paired unsure with the game method 0x391cf0 | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x467b28 | 0x41f978 | NetRegisterRemoteObjectCallback: 0.541 / ops 0.811; wrapper 0x464618 at zNetRegisterRemoteObjectCallback's site | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x467b78 | new | rt_audio voice library (new): rand: state x 0x343fd + 0x269ec3, returns bits 16..30; seeded from the millisecond clock 0x46ee38 | apache-proto-check-g38 | 2026-12-17 | - |
+| 0x467b78-0x46a100 | (owner only) | rt_audio voice library (SCE-RT; grouped with Medius as the checkers grouped rt_audio's 0x4541c8-0x456c80) | coordinator | 2026-12-17 | provider:Medius |
 | 0x467bd8 | new | rt_audio voice library (new): resets a 20-byte member slot (+0 = 0xffff, the rest 0) | apache-proto-check-g38 | 2026-12-17 | - |
 | 0x467bf8 | new | rt_audio voice library (new): fills a member slot (ids, the lookup 0x455a48, a time stamp from 0x46ee38) | apache-proto-check-g38 | 2026-12-17 | - |
 | 0x467c38 | new | rt_audio voice library (new): allocates and initialises a channel object (rt_memory_allocate_init_zero x2); caller 0x455998 | apache-proto-check-g38 | 2026-12-17 | - |
@@ -7982,6 +7991,7 @@ deviating). 10896 rows.
 | 0x46e9a8 | 0x40c4a0 | RSAEncrypt: tail call to RSADecrypt; caller KM_Encrypt | apache-proto-check-snd | 2026-12-13 | - |
 | 0x46e9d8 | 0x40c4d4 | RSADecrypt: calls RSADecryptBlock; callers RSAEncrypt, KM_Decrypt | apache-proto-check-snd | 2026-12-13 | - |
 | 0x46ea70 | new | rt_audio_get_version_string_ptr: returns the pointer to "rt_audio version: 1.08.0003" (0x511ac0), the pattern of rt_comm's and rt_msg_client's getters; heads the rt_audio public forwarders 0x46ec08..0x46ee10 | apache-proto-check-g38 | 2026-12-17 | guess |
+| 0x46ea70-0x46ef48 | (owner only) | rt_audio voice library: the version getter, the public forwarders and the clock (SCE-RT; grouped with Medius) | coordinator | 2026-12-17 | provider:Medius |
 | 0x46ea80 | new | rt_audio voice library (new): parses a dotted IP string into a 32-bit value; callers 0x454688, 0x4558a0, 0x456ab0 | apache-proto-check-g38 | 2026-12-17 | - |
 | 0x46eaf8 | new | rt_audio voice library (new): formats a 32-bit IP value as a dotted string; callers 0x455728, the DME voice code 0x480808, 0x4812a8 | apache-proto-check-g38 | 2026-12-17 | - |
 | 0x46ebb8 | new | rt_audio voice library (new): public create: allocates (0x454578) and initialises (0x454688) a voice session, returns it through a0; caller the DME voice code 0x47faf8 | apache-proto-check-g38 | 2026-12-17 | - |
@@ -8358,6 +8368,7 @@ deviating). 10896 rows.
 | 0x487210 | 0x412770 | rt_msg_client_map_fdisconnect_reason: caller rt_msg_client_process_disconnect_message as S1; table 0x53a090; slot | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x487330 | 0x412868 | rt_msg_client_tcp_aggregate_msg: S1's calls, the first KM_Encrypt now through 0x487790; S1's last function of the object, slot | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x487598 | new | rt_msg_client.c: walks a buffer of messages by their headers (rt_msg_client_get_header) and returns how much fits in 584 bytes; caller 0x487688 | apache-proto-check-g40 | 2026-12-17 | - |
+| 0x487598-0x4878c0 | (owner only) | rt_msg_client.c helpers (SCE-RT) | coordinator | 2026-12-17 | provider:Medius |
 | 0x487688 | new | rt_msg_client.c: sends a buffer: rt_comm_send (at most 4096 bytes) or, on the UDP channel, rt_comm_send_to of what 0x487598 allows; callers send_buffer, send_circ_buf | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x487790 | new | rt_msg_client.c: KM_Encrypt wrapper returning the result through a pointer; caller rt_msg_client_tcp_aggregate_msg | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x4877d8 | new | rt_msg_client.c: sets a flag when encryption works; callers rt_msg_client_iconnect, 0x484c10 | apache-proto-check-g40 | 2026-12-17 | - |
@@ -8365,6 +8376,7 @@ deviating). 10896 rows.
 | 0x487878 | new | rt_msg_client.c: fills the three message bytes 1, 8, 0x81; callers 0x484c10, 0x485000 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x4878c0 | new | rt_msg_client.c: a timed nop loop; caller 0x4866b0 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x487918 | new | codec.c: creates a codec object (2592 bytes; type, encode or decode) and fills its function slots by type: 34 GSM (0x48c0e8 ..), 35 LPC-10 (0x4910b8 ..), 36 a third codec (0x4954b0 ..), 33 and 63 the null codec (0x4885f8 ..); jump tables 0x53a160, 0x53a1e0; callers 0x4888d0, 0x4889a0 | apache-proto-check-g40 | 2026-12-17 | - |
+| 0x487918-0x488e50 | (owner only) | rt_audio's codec.c (SCE-RT; grouped with Medius) | coordinator | 2026-12-17 | provider:Medius |
 | 0x487db0 | new | codec.c: frees a codec object (its destroy slot +0x24, rt_memory_free) | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x487df0 | new | codec.c: resets a codec object (its reset slot +0x20; clears +0x30, +0x34) | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x487e48 | new | codec.c: returns the codec type (+0); callers rt_audio 0x455a88, 0x4888d0, 0x4889a0; was paired by position with the Medius size stub MediusUniqueCallbackPickLocationRequestHandler 0x3d0240 | apache-proto-check-g40 | 2026-12-17 | - |
@@ -8389,17 +8401,22 @@ deviating). 10896 rows.
 | 0x488d00 | new | codec.c: allocates and sets up a packet buffer (0x47eb78, 0x47ec20); caller rt_audio 0x468798 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x488e50 | new | codec.c: unlinks and moves a list node; four rt_audio callers | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x488f28 | new | after codec.c, no string: counts the installed interrupt handlers: for causes 0..10, AddIntcHandler with the dummy 0x4890c8, then 0x4890d0 removes it and adds up the ids; caller the rt_msg_client.c integrity answer 0x4866b0 | apache-proto-check-g40 | 2026-12-17 | - |
+| 0x488f28-0x4890d0 | (owner only) | three functions after codec.c without a string (interrupt-handler count); placed with it | coordinator | 2026-12-17 | provider:Medius, guess |
 | 0x4890c8 | new | after codec.c, no string: the dummy interrupt handler (returns 0); address loaded by 0x488f28; was paired by position with the Medius size stub MediusUniqueCallbackGetLobbyPlayerNamesRequestHandler 0x3d0430 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x4890d0 | new | after codec.c, no string: RemoveIntcHandler and adds the id to the sum; caller 0x488f28 | apache-proto-check-g40 | 2026-12-17 | - |
 | 0x489210 | 0x4316b8 | caller libnetb_udp_create_space; same walk over 64-byte headers, the recursion became a loop | apache-proto-check-sce | 2026-12-13 | - |
 | 0x489758 | new | libinet: CallRpc function 20 with an array of 8-byte poll records in and out (guess sceInetPoll) | apache-proto-check-sce | 2026-12-13 | - |
+| 0x489758 | (owner only) | libinet RPC wrapper (guess sceInetPoll) | coordinator | 2026-12-17 | provider:SCE libinet |
 | 0x489800 | 0x42f1f0 | the same three callers; CallRpc function 6 on both sides; varargs added | apache-proto-check-sce | 2026-12-13 | - |
 | 0x489990 | 0x42f340 | CallRpc function 18 on both sides; slot between exact sceInetAddress2String and sceInetCreate | apache-proto-check-sce | 2026-12-13 | - |
 | 0x48a448 | new | libnet: CallRpc function 0x35, after the 0x34 wrapper; no caller | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48a448 | (owner only) | libnet RPC wrapper (function 0x35) | coordinator | 2026-12-17 | provider:SCE libnet |
 | 0x48a4c0 | 0x42fdc0 | the same four callers; sceSifMBindRpcParam; unbind replaced by a print | apache-proto-check-sce | 2026-12-13 | - |
 | 0x48aa18 | new | libnet: CallRpc function 0x23 returning two words; no caller | apache-proto-check-sce | 2026-12-13 | - |
+| 0x48aa18 | (owner only) | libnet RPC wrapper (function 0x23) | coordinator | 2026-12-17 | provider:SCE libnet |
 | 0x48aac8 | 0x430338 | identical-copy: twins of equal code; unbroken run of exact pairs at offset +0x5a790 on both sides keeps the order | apache-proto-check-sce | 2026-12-13 | - |
 | 0x48bd58 | new | GSM 06.10 codec (no string; after libnetb, before the LPC-10 codec; codec.c type 34): the frame coder: pre-processing 0x48dff0, LPC analysis 0x48dfa8, short-term analysis 0x48eca8, then per sub-frame the long-term predictor 0x48d410 and RPE encoding 0x48e7f8 (as libgsm's Gsm_Coder, a guess); caller 0x48c188 | apache-proto-check-g40 | 2026-12-17 | guess |
+| 0x48bd58-0x48efe8 | (owner only) | the GSM 06.10 codec (codec.c type 34) with its three R5900 MMI helpers; a new library | coordinator | 2026-12-17 | provider:GSM 06.10 codec |
 | 0x48bf50 | new | GSM 06.10 codec (no string; after libnetb, before the LPC-10 codec; codec.c type 34): the decoder's post-processing (as libgsm's Postprocessing, a guess); caller 0x48bfb0 | apache-proto-check-g40 | 2026-12-17 | guess |
 | 0x48bfb0 | new | GSM 06.10 codec (no string; after libnetb, before the LPC-10 codec; codec.c type 34): the frame decoder: RPE decoding 0x48e8a0, long-term synthesis 0x48d490, short-term synthesis 0x48edc0, post-processing 0x48bf50 (as libgsm's Gsm_Decoder, a guess); caller 0x48c870 | apache-proto-check-g40 | 2026-12-17 | guess |
 | 0x48c0e8 | new | GSM 06.10 codec (no string; after libnetb, before the LPC-10 codec; codec.c type 34): creates the codec state (rt_memory_allocate_init_zero, reset 0x48c150); codec.c's create for type 34 | apache-proto-check-g40 | 2026-12-17 | - |
@@ -8486,6 +8503,7 @@ deviating). 10896 rows.
 | 0x493b38 | 0x43c4e0 | voicin_: seventh callee of analys_; calls vparms_ | apache-proto-check-snd | 2026-12-13 | - |
 | 0x494478 | 0x43cef0 | vparms_: voicin_'s callee | apache-proto-check-snd | 2026-12-13 | - |
 | 0x4947b0 | new | rt_lpc codec (new; version pointer 0x512c58, codec id table 0x487918: 320 bytes to 8): normalisation shift count through the byte table 0x53cdf8 (norm_l-like) | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x4947b0-0x495ba0 | (owner only) | the rt_lpc codec (SCE-RT, new; grouped with Medius) | coordinator | 2026-12-17 | provider:Medius |
 | 0x494868 | new | rt_lpc codec (new; version pointer 0x512c58, codec id table 0x487918: 320 bytes to 8): autocorrelation; caller 0x494b68 | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x4948d0 | new | rt_lpc codec (new; version pointer 0x512c58, codec id table 0x487918: 320 bytes to 8): Levinson-type recursion (1-k*k, sqrt of the final error); caller 0x494b68 | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x494a80 | new | rt_lpc codec (new; version pointer 0x512c58, codec id table 0x487918: 320 bytes to 8): small float filter loop (orders 5 and 48); caller 0x494b68 | apache-proto-check-g41 | 2026-12-17 | - |
@@ -8616,6 +8634,7 @@ deviating). 10896 rows.
 | 0x49b510 | 0x3d4d60 | MediusGetTotalGames: sends PacketTypeGetTotalGamesRequest, the message SOCOM 1 sends, request length 44 on both sides; SOCOM 1 order | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x49b5b0 | 0x3d4e00 | MediusGetTotalChannels: sends PacketTypeGetTotalChannelsRequest, the message SOCOM 1 sends, request length 44 on both sides; SOCOM 1 order | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x49b650 | 0x3d4ea0 | sub_3d4ea0 (unnamed in SOCOM 1): sends PacketTypeGetLobbyPlayerNamesRequest, the message SOCOM 1 sends, request length 44 on both sides; SOCOM 1 order | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x49b650-0x49be10 | (owner only) | Medius requests for the new packet types | coordinator | 2026-12-17 | provider:Medius |
 | 0x49b6f0 | new | Medius request for the new packet type PacketTypeGetTotalUsersRequest (44 bytes), in the run of new requests after SOCOM 1's last (0x3d4ea0) | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x49b790 | new | Medius request for the new packet type PacketTypeSetLocalizationParamsRequest (48 bytes), in the run of new requests after SOCOM 1's last (0x3d4ea0) | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x49b830 | new | Medius request for the new packet type PacketTypeSetMessageAsReadRequest (48 bytes), in the run of new requests after SOCOM 1's last (0x3d4ea0) | apache-proto-check-g41 | 2026-12-17 | - |
@@ -8878,6 +8897,7 @@ deviating). 10896 rows.
 | 0x4a1080 | 0x3d1554 | iCreateAndAllocateMessageID: sprintf with "%s.%d" as S1 (the unused strlen call dropped); caller MediusCreateMessageID on both sides; slot after iTerminateString (exact pair 0x4a1058) as S1 | apache-proto-check-g42 | 2026-12-17 | - |
 | 0x4a10b0 | 0x3d15ac | iGetMessageIDValues: the same 172-byte body (copy up to the '.', atoi, split into 9 and 7 bits); slot after iCreateAndAllocateMessageID as S1; no direct caller on either side | apache-proto-check-g42 | 2026-12-17 | - |
 | 0x4a1160 | new | SaseEncVad voice encoder, BitPackC.c (assert "cDataWidth<=8", line 110): writes a value of up to 8 bits into a byte stream at the current bit position; caller the packer 0x4a87a8 (PackSC.c) | apache-proto-check-g42 | 2026-12-17 | - |
+| 0x4a1160-0x4afc78 | (owner only) | the Sase voice codec: SaseEncVad, the shared FFT objects, SaseDec and the hook setters; a new library | coordinator | 2026-12-17 | provider:Sase voice codec |
 | 0x4a1290 | new | SaseEncVad, between BitPackC.c and CodePv.c (no string): sums table-weighted spectrum magnitudes at fixed-point harmonic steps and returns a float score (pitch-candidate score, it seems); callers 0x4a8cb8, 0x4a96f8 | apache-proto-check-g42 | 2026-12-17 | - |
 | 0x4a13d8 | new | SaseEncVad, beside CodePv.c (no string): quantises a value to the nearest entry of the 64-entry float table 0x53ff28 (search 0x4a43e0); caller Coder.c 0x4a1560 | apache-proto-check-g42 | 2026-12-17 | - |
 | 0x4a13f8 | new | SaseEncVad, beside CodePv.c (no string): the inverse of 0x4a13d8, an index back to a value of the same 64-entry table (0x4a44a8); no caller | apache-proto-check-g42 | 2026-12-17 | - |
@@ -11309,8 +11329,6 @@ deviating). 10896 rows.
 | removed | 0x488070 | __sinit_zsav_manager.cpp: no CSTable-only initialiser stands near zsav_manager.cpp's new place (0x41ffa0-0x420270); the tool's pair with 0x551d30 was by table position | apache-proto-coordinator | 2026-12-15 | - |
 | removed | 0x488ae0 | __sinit_pttserver.cpp (iostream Init objects only): pttserver.cpp is gone (lib-sound-rsa: no pttserver string, the PTT modules are not loaded) | apache-proto-check-g36 | 2026-12-17 | || |
 | removed | 0x488b40 | __sinit_vparms.cpp (iostream Init objects only): the libptt build of vparms.cpp is gone; SOCOM 2's LPC-10 is the rebuilt rt_lpc10 of the voice library (lib-sound-rsa) and unowned-b found no SOCOM 2 initialiser to pair with it | apache-proto-check-g36 | 2026-12-17 | || |
-| 0x276290 | 0x242f40 | CRdrIO::ValidateFormat() (the user's decision 2026-12-17): the prototype's CRdrFile::ValidateFormat on SOCOM 2's reader class: parentheses must balance outside quotes and ';' comments, the same rules line for line; reads through the inherited CBufferIO fseek / fread slots (+0x20, +0x24) and rewinds; called by CRdrIO::Preprocess on the CRdrIO that zrdr_read builds (vtable 0x554170); was recorded as a new helper and SOCOM 1's as removed | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp |
-| 0x276410 | 0x242de0 | _get_pptoken(const char*) (the user's decision 2026-12-17: the prototype's name kept): recognises the directive of a token by strncmp and returns one bit each: #define 1, #undef 2, #ifdef 4, #else 8, #endif 16, #include 32 (pptoken_define .. pptoken_include; SOCOM 1 read the characters itself and returned 0..4, without #define); caller CRdrIO::Preprocess; was recorded as new and SOCOM 1's as removed | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp, guess |
 
 ## Unsure pairs
 
@@ -11331,7 +11349,7 @@ deviating). 10896 rows.
 | 0x5365d0 | 3496 | || | - |
 | 0x43f7c0 | 3408 | src/gamez/zNetwork/zNetMedius.cpp | gamez/zNetwork |
 | 0x44cc50 | 3080 | src/gamez/zNetwork/zNetMedius.cpp || | gamez/zNetwork |
-| 0x468d58 | 2684 | - | - |
+| 0x468d58 | 2684 | - | provider:Medius |
 | 0x4f29a0 | 2644 | - | - |
 | 0x332aa0 | 2600 | - | - |
 | 0x393990 | 2520 | - | - |
@@ -11341,9 +11359,9 @@ deviating). 10896 rows.
 | 0x3e85d0 | 2300 | - | - |
 | 0x44bf20 | 2260 | src/gamez/zNetwork/zNetMedius.cpp || | gamez/zNetwork |
 | 0x212ac0 | 2180 | src/gamez/zCamera/camera.cpp | gamez/zCamera |
-| 0x48c870 | 2148 | - | - |
+| 0x48c870 | 2148 | - | provider:GSM 06.10 codec |
 | 0x44eca0 | 2056 | src/gamez/zNetwork/zNetMedius.cpp || | gamez/zNetwork |
-| 0x495ba0 | 2020 | - | - |
+| 0x495ba0 | 2020 | - | provider:Medius |
 | 0x1a4ed8 | 2016 | - | provider:newlib |
 | 0x30a570 | 2016 | src/gamez/zSeal/seal_tasks.cpp | gamez/zSeal |
 | 0x417d10 | 2008 | src/gamez/zUI/zui_skb_srv.cpp | - |

@@ -9806,41 +9806,41 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x452510	180	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x4525d0	312	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x452710	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452768	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4527c0	572	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452a00	72	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452a48	108	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452ab8	216	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452b90	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452c18	328	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452d60	244	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452e58	112	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452ec8	112	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452f38	112	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x452fa8	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453030	328	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453178	300	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4532a8	348	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453408	344	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453560	236	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453650	40	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453678	128	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4536f8	236	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4537e8	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453828	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453890	264	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453998	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4539f0	212	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453ac8	208	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453b98	320	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453cd8	224	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453db8	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453e30	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453e88	100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453ef0	100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453f58	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x453fb8	176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x454068	52	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
+0x452768	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x4527c0	572	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452a00	72	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452a48	108	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452ab8	216	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452b90	136	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452c18	328	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452d60	244	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452e58	112	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452ec8	112	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452f38	112	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x452fa8	136	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x453030	328	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x453178	300	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x4532a8	348	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x453408	344	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x453560	236	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x453650	40	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libdbc
+0x453678	128	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x4536f8	236	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x4537e8	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453828	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453890	264	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453998	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x4539f0	212	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453ac8	208	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453b98	320	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453cd8	224	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453db8	120	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453e30	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453e88	100	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453ef0	100	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453f58	92	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x453fb8	176	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libpad2
+0x454068	52	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:SCE libpad2
 0x4540a0	12	exact	0x432630	12	KM_GetSoftwareID	provider	Medius	-	1.000	1.000	1.000	+0	call-deviating	moved	-
 0x4540ac	280	exact	0x43263c	280	KM_GetSoftwareKeyPair	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
 0x4541c8	36	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:Medius
@@ -10197,43 +10197,43 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x467ae0	40	deviating	0x41f890	200	NetRegisterMessage	provider	Medius	-	0.067	0.200	0.167	-160	settled	moved	-
 0x467b08	32	deviating	0x41f958	28	NetRegisterApplicationMessage	provider	Medius	-	0.800	0.800	0.800	+4	settled	moved	-
 0x467b28	80	deviating	0x41f978	68	NetRegisterRemoteObjectCallback	provider	Medius	-	0.541	0.595	0.811	+12	settled	moved	-
-0x467b78	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467bd8	28	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467bf8	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467c38	440	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467df0	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467e48	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x467e50	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x467e58	52	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467e90	28	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467eb0	8	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467eb8	48	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467ee8	8	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x467ef0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x467ef8	776	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468200	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468250	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4682a8	128	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468328	352	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468488	780	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468798	744	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468a80	728	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x468d58	2684	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4697d8	48	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469808	252	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469908	272	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469a18	72	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469a60	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469ad8	176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469b88	300	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469cb8	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469d20	300	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469e50	164	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469ef8	24	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x469f10	252	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46a010	96	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46a070	140	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46a100	212	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x467b78	92	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467bd8	28	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467bf8	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467c38	440	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467df0	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467e48	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x467e50	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x467e58	52	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467e90	28	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467eb0	8	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467eb8	48	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467ee8	8	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x467ef0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x467ef8	776	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468200	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468250	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4682a8	128	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468328	352	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468488	780	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468798	744	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468a80	728	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x468d58	2684	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4697d8	48	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469808	252	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469908	272	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469a18	72	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469a60	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469ad8	176	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469b88	300	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469cb8	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469d20	300	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469e50	164	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469ef8	24	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x469f10	252	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46a010	96	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46a070	140	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46a100	212	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
 0x46a1d8	188	deviating	0x408700	188	lintSetSmallValue	provider	RSA	-	0.255	0.255	1.000	+0	settled	moved	-
 0x46a298	16	exact	0x4087bc	16	IsEven	provider	RSA	-	1.000	1.000	1.000	+0	exact	moved	-
 0x46a2a8	56	deviating	0x4087cc	56	IsZero	provider	RSA	-	0.643	0.714	0.786	+0	settled	moved	-
@@ -10308,35 +10308,35 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x46e710	664	deviating	0x40c208	664	RSADecryptBlock	provider	RSA	-	0.512	0.500	0.910	+0	settled	moved	-
 0x46e9a8	44	deviating	0x40c4a0	52	RSAEncrypt	provider	RSA	-	0.500	0.500	0.583	-8	settled	moved	-
 0x46e9d8	148	deviating	0x40c4d4	148	RSADecrypt	provider	RSA	-	0.676	0.676	0.757	+0	settled	moved	-
-0x46ea70	12	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess	-
-0x46ea80	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46eaf8	192	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46ebb8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46ec08	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ec20	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ec38	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ec50	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ec68	28	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46ec88	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46eca0	40	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46ecc8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ece0	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ecf8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ed10	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ed28	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ed40	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ed58	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ed70	36	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46ed98	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46edb0	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46edc8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ede0	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46edf8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ee10	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ee28	16	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ee38	244	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x46ef30	24	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x46ef48	56	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x46ea70	12	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x46ea80	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46eaf8	192	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46ebb8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46ec08	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ec20	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ec38	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ec50	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ec68	28	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46ec88	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46eca0	40	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46ecc8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ece0	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ecf8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ed10	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ed28	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ed40	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ed58	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ed70	36	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46ed98	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46edb0	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46edc8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ede0	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46edf8	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ee10	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ee28	16	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ee38	244	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x46ef30	24	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x46ef48	56	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
 0x46ef80	156	deviating	0x40c568	204	rt_circ_buf_create	provider	Medius	-	0.578	0.600	0.800	-48	settled	moved	-
 0x46f020	80	exact	0x40c638	80	rt_circ_buf_destroy	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
 0x46f070	32	exact	0x40c688	32	rt_circ_buf_clear	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
@@ -10848,40 +10848,40 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x487210	140	deviating	0x412770	100	rt_msg_client_map_fdisconnect_reason	provider	Medius	-	0.300	0.333	0.433	+40	settled	moved	-
 0x4872a0	140	exact	0x4127d8	140	rt_msg_client_set_scratch_buf_min_size	provider	Medius	-	1.000	1.000	1.000	+0	exact	moved	-
 0x487330	616	deviating	0x412868	564	rt_msg_client_tcp_aggregate_msg	provider	Medius	-	0.549	0.671	0.847	+52	settled	moved	-
-0x487598	240	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487688	264	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487790	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4877d8	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487830	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487878	72	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4878c0	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487918	1176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487db0	60	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487df0	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x487e48	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x487e50	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x487e58	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x487e60	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x487e68	884	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4881e0	1048	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4885f8	24	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x488610	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x488618	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x488620	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x488628	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x488630	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x488688	556	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4888b8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4888c0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4888c8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4888d0	204	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4889a0	560	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x488bd0	304	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x488d00	332	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x488e50	216	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x488f28	412	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4890c8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4890d0	72	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x487598	240	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487688	264	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487790	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4877d8	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487830	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487878	72	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4878c0	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487918	1176	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487db0	60	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487df0	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x487e48	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x487e50	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x487e58	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x487e60	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x487e68	884	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4881e0	1048	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4885f8	24	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x488610	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x488618	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x488620	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x488628	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x488630	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x488688	556	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4888b8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x4888c0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x4888c8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Medius
+0x4888d0	204	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4889a0	560	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x488bd0	304	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x488d00	332	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x488e50	216	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x488f28	412	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:Medius
+0x4890c8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x4890d0	72	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:Medius
 0x489118	184	exact	0x4315c0	184	libnetb_is_data_waiting	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x4891d0	64	exact	0x431678	64	libnetb_udp_init_buffer	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x489210	104	deviating	0x4316b8	156	libnetb_udp_calc_avail	provider	SCE	-	0.092	0.123	0.338	-52	settled	moved	-
@@ -10892,7 +10892,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x489638	88	exact	0x42f0d0	88	CopyFromRpcBuf	provider	SCE libinet	-	1.000	1.000	1.000	+0	exact	moved	-
 0x489690	140	exact	0x42f128	140	StrCopyToRpcBuf	provider	SCE libinet	-	1.000	1.000	1.000	+0	exact	moved	-
 0x489720	56	exact	0x42f1b8	56	StrCopyFromRpcBuf	provider	SCE libinet	-	1.000	1.000	1.000	+0	exact	moved	-
-0x489758	168	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x489758	168	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libinet
 0x489800	232	deviating	0x42f1f0	168	sceInetName2Address	provider	SCE	-	0.600	0.640	0.580	+64	settled	moved	-
 0x4898e8	164	exact	0x42f298	164	sceInetAddress2String	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x489990	228	deviating	0x42f340	172	sceInetAddress2Name	provider	SCE	-	0.380	0.440	0.600	+56	settled	moved	-
@@ -10915,7 +10915,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x48a370	68	exact	0x42fce8	68	up_interface	provider	SCE libinet	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48a3b8	68	exact	0x42fd30	68	down_interface	provider	SCE libinet	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48a400	68	exact	0x42fd78	68	Unknown_InetRpc34Word	provider	SCE libinet	-	1.000	1.000	1.000	+0	exact	moved	-
-0x48a448	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x48a448	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libnet
 0x48a4c0	212	deviating	0x42fdc0	192	libnet_init	provider	SCE	-	0.693	0.733	0.871	+20	settled	moved	-
 0x48a598	124	exact	0x42fe80	124	libnet_term	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48a618	64	exact	0x42ff00	64	reg_handler	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
@@ -10929,7 +10929,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x48a898	148	exact	0x430180	148	wait_get_addr	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48a930	104	exact	0x430218	104	wait_get_addr_only	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48a998	124	exact	0x430280	124	get_interface_id	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
-0x48aa18	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x48aa18	120	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:SCE libnet
 0x48aa90	52	exact	0x430300	52	sceLibnetWaitGetAddress	provider	SCE libnet	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48aac8	12	exact	0x430338	12	sceBInetGetVersionStringPtr	provider	SCE	-	1.000	1.000	1.000	+0	settled	moved	-
 0x48aad8	340	exact	0x430348	340	sceBInetGetBuildTimestamp	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
@@ -10956,45 +10956,45 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x48bbb0	84	exact	0x431418	84	libnetb_free_bufs	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48bc08	168	exact	0x431470	168	libnetb_prepare_async_receive	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
 0x48bcb0	168	exact	0x431518	168	libnetb_prepare_async_send	provider	SCE	-	1.000	1.000	1.000	+0	exact	moved	-
-0x48bd58	504	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48bf50	96	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48bfb0	308	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48c0e8	60	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x48c128	36	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x48c150	52	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x48c188	1768	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48c870	2148	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48d0d8	404	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48d270	412	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48d410	128	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48d490	172	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48d540	1368	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48da98	572	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48dcd8	144	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48dd68	572	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48dfa8	68	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48dff0	164	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e098	264	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e1a0	780	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e4b0	120	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e528	408	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e6c0	144	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e750	164	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e7f8	168	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e8a0	104	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e908	196	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48e9d0	76	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48ea20	60	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48ea60	76	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48eab0	44	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48eae0	148	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48eb78	132	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48ec00	164	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48eca8	280	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48edc0	308	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x48eef8	16	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x48ef08	224	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x48efe8	412	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x48bd58	504	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48bf50	96	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48bfb0	308	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48c0e8	60	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
+0x48c128	36	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
+0x48c150	52	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
+0x48c188	1768	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48c870	2148	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48d0d8	404	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48d270	412	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48d410	128	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48d490	172	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48d540	1368	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48da98	572	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48dcd8	144	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48dd68	572	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48dfa8	68	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48dff0	164	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e098	264	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e1a0	780	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e4b0	120	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e528	408	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e6c0	144	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e750	164	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e7f8	168	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e8a0	104	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e908	196	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48e9d0	76	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48ea20	60	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48ea60	76	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48eab0	44	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48eae0	148	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48eb78	132	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48ec00	164	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48eca8	280	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48edc0	308	new	-	-	-	-	-	-	-	-	-	-	settled	guess,owner-settled	provider:GSM 06.10 codec
+0x48eef8	16	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
+0x48ef08	224	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
+0x48efe8	412	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
 0x48f188	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
 0x48f190	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
 0x48f198	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
@@ -11042,17 +11042,17 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x493840	760	deviating	0x43c140	924	tbdm___FPfPiPiPiPfPiPiPi	provider	libptt	-	0.043	0.076	0.233	-164	settled	moved	-
 0x493b38	2364	deviating	0x43c4e0	2572	voicin___FPiPfPfPiPiPfPfPiPfPiPiPiP19lpc10_encoder_state	provider	libptt	-	0.050	0.078	0.261	-208	settled	moved	-
 0x494478	824	deviating	0x43cef0	1380	vparms___FPiPfPfPiPiPfPiPiPiPiPfPfPfPf	provider	libptt	-	0.062	0.069	0.276	-556	settled	moved	-
-0x4947b0	180	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x494868	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4948d0	432	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x494a80	232	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x494b68	688	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x494e18	1684	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4954b0	40	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4954d8	40	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x495500	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x495588	1556	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x495ba0	2020	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x4947b0	180	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x494868	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4948d0	432	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x494a80	232	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x494b68	688	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x494e18	1684	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4954b0	40	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x4954d8	40	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x495500	136	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x495588	1556	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x495ba0	2020	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
 0x496388	168	deviating	0x3d0468	172	MediusCreateClan	provider	Medius	-	0.682	0.706	0.824	-4	settled	moved	-
 0x496430	156	deviating	0x3d0514	160	MediusDisbandClan	provider	Medius	-	0.633	0.658	0.810	-4	settled	moved	-
 0x4964d0	168	deviating	0x3d05b4	172	MediusGetClanByName	provider	Medius	-	0.682	0.706	0.824	-4	settled	moved	-
@@ -11180,20 +11180,20 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x49b348	452	deviating	0x3d4ca4	188	MediusSetDefaultConnectInfo	provider	Medius	-	0.250	0.350	0.463	+264	settled	moved	-
 0x49b510	156	deviating	0x3d4d60	160	MediusGetTotalGames	provider	Medius	-	0.658	0.658	0.810	-4	settled	moved	-
 0x49b5b0	156	deviating	0x3d4e00	160	MediusGetTotalChannels	provider	Medius	-	0.658	0.658	0.810	-4	settled	moved	-
-0x49b650	156	deviating	0x3d4ea0	160	sub_3d4ea0	-	-	-	0.658	0.658	0.810	-4	settled	moved	-
-0x49b6f0	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49b790	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49b830	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49b8d0	192	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49b990	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49ba20	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49bab0	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49bb40	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49bbd0	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49bc60	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49bcf0	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49bd80	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x49be10	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x49b650	156	deviating	0x3d4ea0	160	sub_3d4ea0	-	-	-	0.658	0.658	0.810	-4	settled	moved,owner-settled	provider:Medius
+0x49b6f0	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49b790	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49b830	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49b8d0	192	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49b990	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49ba20	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49bab0	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49bb40	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49bbd0	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49bc60	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49bcf0	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49bd80	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
+0x49be10	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Medius
 0x49bea0	8	exact	0x3cf240	8	WriteAccessGranted	provider	Medius	-	1.000	1.000	1.000	+0	settled	-	-
 0x49bea8	8	exact	0x3cf248	8	RemoteClientJoinsCallback	provider	Medius	-	1.000	1.000	1.000	+0	settled	-	-
 0x49beb0	8	exact	0x3cf250	8	RemoteClientLeavesCallback	provider	Medius	-	1.000	1.000	1.000	+0	settled	-	-
@@ -11460,247 +11460,247 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4a1058	36	exact	0x3d1530	36	iTerminateString	provider	Medius	-	1.000	1.000	1.000	+0	exact	-	-
 0x4a1080	48	deviating	0x3d1554	88	iCreateAndAllocateMessageID	provider	Medius	-	0.235	0.412	0.471	-40	settled	-	-
 0x4a10b0	172	deviating	0x3d15ac	172	iGetMessageIDValues	provider	Medius	-	0.605	0.605	0.698	+0	settled	-	-
-0x4a1160	300	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1290	324	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a13d8	32	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a13f8	36	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1420	132	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a14a8	180	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1560	372	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a16d8	184	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1790	428	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1940	188	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1a00	148	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1a98	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1af0	304	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1c20	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1c70	476	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1e50	268	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a1f60	740	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2248	124	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a22c8	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2320	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2398	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2410	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2468	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a24d0	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2518	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2558	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a25a0	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a25e0	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2628	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2668	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a26f8	284	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2818	248	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2910	16	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2920	24	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2938	16	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2948	600	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2ba0	132	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2c28	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2c68	616	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a2ed0	548	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a30f8	368	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3268	532	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3480	124	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3500	112	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3570	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a35c8	232	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a36b0	244	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a37a8	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3808	508	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3a08	356	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3b70	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3c10	216	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3ce8	720	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a3fb8	616	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4220	444	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a43e0	200	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a44a8	200	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4570	220	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4650	184	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4708	680	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a49b0	384	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4b30	220	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4c10	176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4cc0	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4d38	212	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4e10	160	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a4eb0	616	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5118	124	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5198	248	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5290	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5308	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5380	268	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5490	240	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5580	36	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a55a8	512	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a57a8	572	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a59e8	484	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5bd0	640	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5e50	412	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a5ff0	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6030	292	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6158	200	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6220	524	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6430	328	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6578	440	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6730	328	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6878	1024	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a6c78	1100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a70c8	424	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7270	472	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7448	328	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7590	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a75d8	164	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7680	164	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7728	248	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7820	220	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7900	184	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a79b8	216	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7a90	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7af8	100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7b60	140	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7bf0	224	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7cd0	248	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7dc8	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7e30	220	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a7f10	536	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8128	172	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a81d8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8228	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8278	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a82c8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8318	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8368	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a83b8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8408	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8458	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a84a8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a84f8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8548	260	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8650	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a86f0	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8780	40	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a87a8	252	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a88a8	592	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8af8	284	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8c18	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8c78	60	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8cb8	804	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a8fe0	460	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a91b0	536	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a93c8	488	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a95b0	328	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a96f8	420	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a98a0	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a9928	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a9980	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4a9998	648	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a9c20	784	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4a9f30	212	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa008	168	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa0b0	584	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa2f8	60	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa338	132	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa3c0	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa408	140	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa498	116	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa510	152	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa5a8	320	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa6e8	112	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa758	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa7b8	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa7f8	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa838	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa8c0	124	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aa940	1048	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aad58	184	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aae10	228	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aaef8	88	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aaf50	168	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aaff8	312	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab130	332	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab280	388	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab408	176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab4b8	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab540	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab590	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab5e0	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab630	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab680	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab6d0	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab720	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab770	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab7c0	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab810	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab860	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ab8b0	372	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aba28	288	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abb48	104	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abbb0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x4abbb8	120	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abc30	108	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abca0	432	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abe50	100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abeb8	140	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4abf48	292	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac070	112	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac0e0	172	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac190	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac1d0	588	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac420	296	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac548	152	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac5e0	160	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac680	216	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac758	360	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ac8c0	500	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4acab8	552	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4acce0	560	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4acf10	196	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4acfd8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad028	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad078	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad0c8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad118	180	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad1d0	540	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad3f0	852	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ad748	1088	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4adb88	348	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4adce8	1128	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae150	1496	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae728	252	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae828	24	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae840	36	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae868	40	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae890	148	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae928	144	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae9b8	20	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4ae9d0	148	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aea68	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aeab8	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aeb08	32	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aeb28	712	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aedf0	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aee50	236	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4aef40	252	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af040	156	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af0e0	692	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af398	660	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af630	100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af698	64	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af6d8	152	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af770	280	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af888	252	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4af988	228	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afa70	268	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afb80	132	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afc08	28	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afc28	28	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afc48	12	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afc58	12	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afc68	12	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x4afc78	12	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x4a1160	300	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1290	324	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a13d8	32	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a13f8	36	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1420	132	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a14a8	180	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1560	372	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a16d8	184	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1790	428	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1940	188	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1a00	148	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1a98	84	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1af0	304	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1c20	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1c70	476	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1e50	268	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a1f60	740	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2248	124	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a22c8	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2320	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2398	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2410	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2468	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a24d0	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2518	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2558	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a25a0	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a25e0	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2628	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2668	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a26f8	284	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2818	248	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2910	16	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2920	24	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2938	16	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2948	600	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2ba0	132	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2c28	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2c68	616	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a2ed0	548	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a30f8	368	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3268	532	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3480	124	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3500	112	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3570	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a35c8	232	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a36b0	244	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a37a8	92	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3808	508	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3a08	356	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3b70	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3c10	216	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3ce8	720	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a3fb8	616	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4220	444	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a43e0	200	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a44a8	200	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4570	220	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4650	184	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4708	680	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a49b0	384	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4b30	220	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4c10	176	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4cc0	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4d38	212	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4e10	160	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a4eb0	616	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5118	124	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5198	248	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5290	120	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5308	120	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5380	268	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5490	240	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5580	36	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a55a8	512	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a57a8	572	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a59e8	484	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5bd0	640	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5e50	412	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a5ff0	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6030	292	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6158	200	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6220	524	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6430	328	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6578	440	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6730	328	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6878	1024	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a6c78	1100	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a70c8	424	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7270	472	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7448	328	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7590	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a75d8	164	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7680	164	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7728	248	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7820	220	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7900	184	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a79b8	216	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7a90	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7af8	100	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7b60	140	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7bf0	224	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7cd0	248	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7dc8	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7e30	220	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a7f10	536	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8128	172	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a81d8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8228	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8278	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a82c8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8318	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8368	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a83b8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8408	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8458	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a84a8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a84f8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8548	260	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8650	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a86f0	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8780	40	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a87a8	252	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a88a8	592	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8af8	284	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8c18	92	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8c78	60	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8cb8	804	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a8fe0	460	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a91b0	536	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a93c8	488	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a95b0	328	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a96f8	420	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a98a0	136	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a9928	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a9980	20	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Sase voice codec
+0x4a9998	648	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a9c20	784	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4a9f30	212	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa008	168	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa0b0	584	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa2f8	60	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa338	132	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa3c0	68	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa408	140	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa498	116	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa510	152	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa5a8	320	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa6e8	112	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa758	92	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa7b8	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa7f8	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa838	136	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa8c0	124	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aa940	1048	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aad58	184	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aae10	228	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aaef8	88	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aaf50	168	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aaff8	312	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab130	332	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab280	388	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab408	176	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab4b8	136	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab540	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab590	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab5e0	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab630	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab680	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab6d0	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab720	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab770	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab7c0	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab810	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab860	80	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ab8b0	372	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aba28	288	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abb48	104	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abbb0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,owner-settled	provider:Sase voice codec
+0x4abbb8	120	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abc30	108	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abca0	432	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abe50	100	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abeb8	140	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4abf48	292	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac070	112	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac0e0	172	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac190	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac1d0	588	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac420	296	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac548	152	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac5e0	160	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac680	216	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac758	360	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ac8c0	500	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4acab8	552	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4acce0	560	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4acf10	196	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4acfd8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad028	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad078	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad0c8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad118	180	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad1d0	540	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad3f0	852	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ad748	1088	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4adb88	348	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4adce8	1128	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae150	1496	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae728	252	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae828	24	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae840	36	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae868	40	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae890	148	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae928	144	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae9b8	20	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4ae9d0	148	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aea68	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aeab8	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aeb08	32	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aeb28	712	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aedf0	92	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aee50	236	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4aef40	252	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af040	156	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af0e0	692	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af398	660	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af630	100	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af698	64	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af6d8	152	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af770	280	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af888	252	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4af988	228	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afa70	268	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afb80	132	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afc08	28	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afc28	28	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afc48	12	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afc58	12	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afc68	12	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
+0x4afc78	12	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:Sase voice codec
 0x4afc90	272	deviating	0x1720f0	264	UnloadTheWorld__Fv	authored	-	src/Apps/FTS/game/database.cpp	0.612	0.701	0.716	+8	settled	moved	-
 0x4afda0	148	new	-	-	-	-	-	src/Apps/FTS/game/database.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/game
 0x4afe40	3324	deviating	0x172370	2476	LoadWorld__FPCc	authored	-	src/Apps/FTS/game/database.cpp	0.404	0.446	0.621	+848	settled	moved	-

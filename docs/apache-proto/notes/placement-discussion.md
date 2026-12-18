@@ -755,3 +755,53 @@ withdrawn by this decision.
 Still without exact `std::` identities (library template code beside its users): 12 vector helpers
 in zBone (0x205db0-0x206030), 5 in fts_net_turret.cpp (0x23eb50-0x23f190), 5 in zrdr_parse.cpp
 (0x2772d0, 0x2774c0, 0x277940, 0x2779b0, 0x277a30), 4 in zrndr_pipe.cpp (0x27b180-0x27b240).
+
+## Library groups for the unplaced runs in the network and codec region (2026-12-17)
+
+The coordinator's work at the user's request. The earlier checkers had already identified these
+functions in their bases; what was missing was the library group (owner `provider:<library>`), so
+the runs counted as unplaced. An earlier count in this discussion (16 library runs, 917 functions)
+was too high: it ignored the 635 functions checkers had already given a library group. Really
+unplaced were seven runs and three single functions, 418 functions.
+
+Groups follow the checkers' precedent: the SCE-RT libraries (rt_comm, rt_msg_client, rt_audio and
+its codec.c, rt_lpc) are `provider:Medius`, as rt_audio's 0x4541c8-0x456c80 already is. New groups:
+`provider:GSM 06.10 codec`, `provider:Sase voice codec`, `provider:SCE libdbc`,
+`provider:SCE libpad2`.
+
+- 0x467b78-0x46a100 (37) and 0x46ea70-0x46ef48 (29): rt_audio ("rt_audio version: 1.08.0003").
+- 0x487598-0x4878c0 (7) rt_msg_client.c; 0x487918-0x488e50 (24) rt_audio's codec.c;
+  0x488f28-0x4890d0 (3) after codec.c without a string (counts the interrupt handlers): placed
+  with it as a guess.
+- 0x489758 libinet (guess sceInetPoll); 0x48a448, 0x48aa18 libnet RPC wrappers.
+- 0x48bd58-0x48efe8 (39): the GSM 06.10 codec (codec.c type 34), with its three MMI helpers.
+- 0x4947b0-0x495ba0 (11): the rt_lpc codec.
+- 0x49b650-0x49be10 (14): Medius requests for new packet types (0x49b650 is SOCOM 1's
+  sub_3d4ea0).
+- 0x4a1160-0x4afc78 (241): the Sase voice codec: SaseEncVad (encoder and voice activity
+  detection; asserts with "NellyNull" and file names BitPackC.c .. VoicLD.c), the shared FFT
+  objects (fftIf.c, fft4CFG.c, rFft2G.c), SaseDec (DecSC.c, SetAmps.c, SWSynth.c) and the six hook
+  setters after it. Its game callers are at 0x3950e0-0x395190 (the unplaced run after zNetDme.cpp).
+- 0x452768-0x453650 (17) libdbc and 0x453678-0x454068 (15) libpad2, the tail of the run after
+  zNetMedius.cpp. The head of that run, 0x44ffa0-0x452710 (47 functions: friends list, ignore
+  list, LAN play), is game code and stays for the user's placement.
+
+Left unplaced: the ten 8-byte stubs 0x48f188-0x48f1d0 between the GSM codec and libptt (called
+from rt_audio; no string, twins undecidable).
+
+```tsv
+0x467b78-0x46a100	-	rt_audio voice library (SCE-RT; grouped with Medius as the checkers grouped rt_audio's 0x4541c8-0x456c80)	coordinator	2026-12-17	provider:Medius	
+0x46ea70-0x46ef48	-	rt_audio voice library: the version getter, the public forwarders and the clock (SCE-RT; grouped with Medius)	coordinator	2026-12-17	provider:Medius	
+0x487598-0x4878c0	-	rt_msg_client.c helpers (SCE-RT)	coordinator	2026-12-17	provider:Medius	
+0x487918-0x488e50	-	rt_audio's codec.c (SCE-RT; grouped with Medius)	coordinator	2026-12-17	provider:Medius	
+0x488f28-0x4890d0	-	three functions after codec.c without a string (interrupt-handler count); placed with it	coordinator	2026-12-17	provider:Medius	guess
+0x489758-0x489758	-	libinet RPC wrapper (guess sceInetPoll)	coordinator	2026-12-17	provider:SCE libinet	
+0x48a448-0x48a448	-	libnet RPC wrapper (function 0x35)	coordinator	2026-12-17	provider:SCE libnet	
+0x48aa18-0x48aa18	-	libnet RPC wrapper (function 0x23)	coordinator	2026-12-17	provider:SCE libnet	
+0x48bd58-0x48efe8	-	the GSM 06.10 codec (codec.c type 34) with its three R5900 MMI helpers; a new library	coordinator	2026-12-17	provider:GSM 06.10 codec	
+0x4947b0-0x495ba0	-	the rt_lpc codec (SCE-RT, new; grouped with Medius)	coordinator	2026-12-17	provider:Medius	
+0x49b650-0x49be10	-	Medius requests for the new packet types	coordinator	2026-12-17	provider:Medius	
+0x4a1160-0x4afc78	-	the Sase voice codec: SaseEncVad, the shared FFT objects, SaseDec and the hook setters; a new library	coordinator	2026-12-17	provider:Sase voice codec	
+0x452768-0x453650	-	libdbc (strings sceDbc...: rpc error)	coordinator	2026-12-17	provider:SCE libdbc	
+0x453678-0x454068	-	libpad2 (string libpad2: buffer addr is not 64 byte align)	coordinator	2026-12-17	provider:SCE libpad2	
+```
