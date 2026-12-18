@@ -2536,3 +2536,21 @@ returning `CommandRecord*`. It refuses a name of 0x60 characters or more; a name
 (strcasecmp, the find 0x4eec40 inlined) adds nothing and returns NULL; else it news the record,
 fills it and appends it (the vector's insert at end, count 1). Open: member function or free
 function with the cache first; whether "No Cache Name" is also the cache's own default.
+
+Checked afterwards and accepted by the user (2026-12-18):
+
+- "No Cache Name" 0x5485e8 has one user in the image, the adder; it is the record's default
+  only. The caches get their names from the initialiser, so the cache's constructor is inline
+  and takes the name.
+- 0x4eed00 is **`CommandCache::~CommandCache()`**, out of line, with the compiler's delete flag
+  as second argument: it deletes the records from the back of the vector, frees the vector's
+  storage and deletes the object when the flag is positive. So the cache is a class; whether
+  `Add` is a member or a free function with the cache first still cannot be told from the code.
+- Alignment 4 for both classes by their members (words, pointers and characters only). The
+  placement proves nothing: every global and every registration node lies on a 16-byte boundary
+  (the buddy lists, 12-byte vectors, do too, each with 4 bytes of padding).
+- Size of the cache: rounded up to 16 it is 0x50, so 0x41 to 0x50 bytes, and the name buffer
+  0x35 to 0x44. `char m_name[0x40]` (size 0x4c) is a guess inside that range; nothing read
+  indexes the buffer's end, and no cache is allocated with `new`.
+- Only the initialiser 0x552ad0, the builder 0x4f29a0 and the menu set-up 0x4f1160 (not read)
+  address the caches.
