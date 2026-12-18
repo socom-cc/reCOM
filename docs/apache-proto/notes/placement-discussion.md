@@ -839,3 +839,20 @@ Weak: the AI state numbers 2, 8 and 18 are named only by use (SOCOM 2 renumbered
 Remaining in the file (piece 3, 21 functions): the static list of groups (0x33f830-0x33fb10
 without 0x33faf0, 0x340170), the list code (0x33f040, 0x33fd10-0x3400b0, 0x340090) and the
 iterator helpers 0x33eb30-0x33ebe0.
+
+### seal_aigroup.cpp, piece 3: the static list of groups (accepted by the user 2026-12-18)
+
+All names invented. Statics of `CAiGroup`: `m_groups` 0x5c1f10 (list of `CAiGroup*`), `m_next_id`
+gp-0x7080, `m_dt` gp-0x61d8. Functions: `Create(int member_count)` 0x33fa70 (new, 0x5c bytes,
+appended to `m_groups`, `m_members` reserved; caller the ai::GROUP begin), `Find(u32 id)` 0x33f8c0,
+`TickAll(float dt)` 0x33f9f0 (end of `CSealCtrlAi::PreTick`: stores `m_dt`, remove_if with
+`TickGroup`, erases the tail), `TickGroup(CAiGroup*)` 0x33f870 (`Tick`; when finished `Finish`),
+`Finish(CAiGroup*)` 0x33f840 (`Release`, delete), `Delete(CAiGroup*)` 0x33f830 (delete only),
+`DeleteAll()` 0x33f940 (caller `ReleaseDatabaseHandles`), `ResetIds()` 0x33f9e0 (`m_next_id` = 1;
+caller `AcquireDatabaseHandles`), `CSealCtrlAi::GetGroup()` 0x33fb10 (`Find(m_group_id)`),
+`CAiGroup::entry::~entry()` 0x33f040. Static member against free function is not provable for
+0x33f830-0x33f9f0.
+Library (recorded 2026-12-17): the list iterator helpers 0x33eb30, 0x33eb40, 0x33eb60, 0x33ebe0,
+`remove_if` 0x33fd10, `remove_copy_if` 0x3400b0, the `list<entry>` constructor 0x340090, insert
+0x33ff60, erases 0x33fe00 and 0x33fed0, and the destructor of `m_groups` 0x340170.
+The file is complete: 56 functions.
