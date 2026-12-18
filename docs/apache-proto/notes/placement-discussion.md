@@ -1467,3 +1467,36 @@ again in a build with symbols or a file string for this place.
 ```tsv
 0x36c600	new	CSMHash::CRC32(const char*): the user's name and placement 2026-12-18	coordinator	2026-12-18	src/gamez/zUtil/util_statemachine.cpp	guess,owner-guess
 ```
+
+## Row 16: 0x36ca30-0x36dc90, between util_statemachine.cpp and zvid_video.cpp (read 2026-12-18; nothing decided)
+
+32 new functions, 4868 bytes. Read: 0x36ca30, 0x36cab0, 0x36cca0, 0x36cd80, 0x36d8a0, 0x36dac0
+and, before the run, 0x36c610 to 0x36c920; the callers and stored pointers of every function
+from 0x36c600 to 0x36dc90 were scanned.
+
+- 0x36ca30 is the `CSimpleStateMachine` constructor (vtable 0x555528; caller zNetMedius
+  0x449680): an empty queue at +0x14 copied from a temporary, the current state +0x08 set from
+  the 12-byte record 0x50b6d8 (the empty handler 0x36c910), thread +0x04 and stack +0x30 null.
+- The other 31 are the queue's code (a deque of 12-byte member-function pointers, 42 to a
+  block, over a `cdeque` of block pointers) and its helpers. Each is called only from inside
+  0x36c780-0x36dc90; none has a stored pointer or an outside caller.
+- The string "zvid_capture.cpp" (on the user's list) is loaded by `CVideo::RestoreImage`
+  0x36fb40 only, beyond this run; "util_statemachine.cpp" by 0x36c610 and 0x36c920.
+
+The class as read (0x38 bytes): vptr +0x00; thread id +0x04; the current state +0x08 (a
+member-function pointer, 12 bytes); the queue of next states +0x14 (0x18 bytes); a done byte
++0x2c; the thread's stack +0x30; a priority +0x34.
+- 0x36c610 (stack size, priority): allocates the stack once (`_memalign(16, size)`, line 0x97),
+  `CreateThread` with the entry 0x36c6c0, `StartThread` with this.
+- 0x36c6c0, the thread: the virtual +0x08, then until the done byte is set 0x36c780 and
+  `RotateThreadReadyQueue(priority)`; clears the thread id, `ExitDeleteThread`.
+- 0x36c730 (virtual +0x08): pushes a state on the queue (0x240860), clears the done byte.
+- 0x36c780: with an empty queue calls the current state with 1; otherwise calls it with 2,
+  takes the front of the queue as the current state, pops it (0x36d8a0) and calls it with 0. So
+  a state function gets 0 on entry, 1 each step, 2 on exit.
+- 0x36c870: the done byte when no thread runs, else 0. 0x36c890: without a thread 0x36c780,
+  with one `RotateThreadReadyQueue`.
+- 0x36c8d0 and 0x36c910 are two state functions, held in the tables 0x50b6c0 and 0x50d560
+  (0x36c8d0 sets the done byte in a three-way switch, 0x36c910 is empty); no function in Ghidra.
+- 0x36c920: the destructor: with a live thread pushes a state (unless done) and yields until the
+  thread has gone; frees the stack (line 0x25) and the queue.
