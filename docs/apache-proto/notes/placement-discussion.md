@@ -1436,3 +1436,21 @@ argv, const char* file)` 0x369630 and `ProcessArgs(u32 phase)` 0x369540 (the fir
 `SetDeferred` and `RunDeferred` were replaced after the user asked what they meant). The other
 twelve functions of util_options.cpp are the map's own code and have no invented names. Row 14
 is closed. Not named: the option record's members, the four gp statics, the handler 0x4b0ec0.
+
+### The user's name lists and the `CSM` prefix (2026-12-18)
+
+The user pointed to `build/apache-proto/placements/` (`classes.txt`, `functions.txt`,
+`source_files.txt`, `header_files.txt`; their own lists of SOCOM 2 names, most of them strings of
+the image, a few from elsewhere). Checked against rows 12 to 14: `c2dstring.cpp`,
+`util_localization.cpp`, `util_statemachine.cpp` and `ztex_manager.cpp` are listed;
+`util_crc.cpp`, `util_options.cpp`, `CLocale`, `COptions` and the `C2DFont` and `C2DString`
+helper types are not, and no listed name fits them; the image has no "crc" or "hash" string.
+
+The user's reading: the listed classes `CSMDNASAuthenticate`, `CSMDownloadPatch` and
+`CSMDownloadPatchUsingHTTP` (not strings of the image) carry the prefix `CSM` of the state
+machine of util_statemachine.cpp. What the image has: the class of that file is
+`CSimpleStateMachine` by RTTI (vtable 0x555528: destructor 0x36c920, event queueing 0x36c730;
+constructor 0x36ca30; thread start 0x36c610; its only user so far zNetMedius 0x449680, which
+fits DNAS authentication and patch download). 0x50b6c0 and 0x50d560 are not vtables (the
+checker's row): they are tables of 16-byte records holding the two handlers 0x36c8d0 and
+0x36c910 of this file, state tables as far as read; no RTTI name.
