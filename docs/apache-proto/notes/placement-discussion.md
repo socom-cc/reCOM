@@ -1351,3 +1351,24 @@ the other way round, and the coordinator did not read them then): 0x361e20 (`Loc
 takes a MSG_ID string and returns its number; 0x361e40 (`Localize(const char*)`) takes the
 number and returns the text; 0x361e60 (`LocalizeAny`) takes a string and returns its text when
 it is a known MSG_ID, else the string itself. To be put to the user.
+
+### Rows 13 and 14: four decisions of the user (2026-12-18)
+
+1. Row 13's three lookup names are corrected (the coordinator's proposals): 0x361e20
+   `C2DString::GetMsgID(const char*)` (was `LocalizeID(int)`), 0x361e40
+   `C2DString::GetText(u16 id)` (was `Localize(const char*)`), 0x361e60
+   `C2DString::Localize(const char*)` (was `LocalizeAny`). The rows are changed.
+2. The option class of row 14 is `COptions` (the user's name; the coordinator's placeholder was
+   `Options`).
+3. The pointer to the option map that `process_arguments` 0x4b0dc0 makes and 0x4b0e60 deletes
+   (gp-0x5c48) is `theOptions` (the user's name).
+4. The localization class of row 14 is `CLocale` (the user's name; the placeholder was `Loc`);
+   `C2DString::m_loc_table` 0x5c7840 is a `CLocale`.
+
+`process_arguments` read on the user's question: it no longer parses. It sets three defaults,
+makes `theOptions` (16 bytes, 0x369510), registers the one option "menu_state" (handler
+0x4b0ec0, type 3 = string; the successor of SOCOM 1's `-m`) and stores (theOptions, argc, argv,
+"ftsxp.rdr") by 0x369630. The parse 0x368e40 runs later from 0x369540, called by
+`CIOPManager::RebootIOP`; the unknown-argument word that walks the map is "help".
+
+Open: the owners of row 14's three groups and the method names of `COptions` and `CLocale`.
