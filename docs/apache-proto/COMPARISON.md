@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2222 | 6271 | 0 | 4185 | 1367 | 234008 | 2520536 | 0 | 903028 | 314128 |
-| authored (by prototype classification) | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| authored, with new functions placed in authored modules | 807 | 4764 | 0 | 2400 | 1214 | 23332 | 1972116 | 0 | 506908 | 287564 |
+| all functions | 2222 | 6273 | 0 | 4183 | 1365 | 234008 | 2521180 | 0 | 902384 | 313364 |
+| authored (by prototype classification) | 807 | 4766 | 0 | 0 | 1212 | 23332 | 1972760 | 0 | 0 | 286800 |
+| authored, with new functions placed in authored modules | 807 | 4766 | 0 | 2398 | 1212 | 23332 | 1972760 | 0 | 506264 | 286800 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1585 pairs are out of order relative to the order anchors (`moved`).
+1587 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 807 | 4764 | 0 | 0 | 1214 | 23332 | 1972116 | 0 | 0 | 287564 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4185 | 0 | 0 | 0 | 0 | 903028 | 0 |
+| authored | 807 | 4766 | 0 | 0 | 1212 | 23332 | 1972760 | 0 | 0 | 286800 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4183 | 0 | 0 | 0 | 0 | 902384 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -130,7 +130,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/game | 20 | 50 | 0 | 51 | 74 | 292 | 16384 | 0 | 5448 | 35924 |
 | Apps/FTS/state | 17 | 66 | 0 | 39 | 24 | 188 | 31036 | 0 | 15876 | 5992 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
-| gamez/zReader | 2 | 67 | 0 | 95 | 34 | 68 | 16036 | 0 | 21888 | 6296 |
+| gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zSound | 18 | 103 | 0 | 36 | 25 | 604 | 27524 | 0 | 7088 | 3156 |
@@ -411,7 +411,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10898 rows.
+deviating). 10896 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2708,11 +2708,9 @@ deviating). 10898 rows.
 | 0x274ac0 | new | helper of 0x274ce0: destroys a symbol record (two strings, delete) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274b30 | new | helper of 0x274ce0 (calls the symbol-vector insert 0x2774c0) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274b60 | new | zrdr_sym::zrdr_sym(const std::string& name, const std::string& value, bool defined) (deleted = !defined) (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): helper of 0x274ce0: assigns a symbol record's two strings | apache-proto-check-g5 | 2026-12-14 | guess |
-| 0x274be0 | new | string assign stub; callers 0x274ce0 and the symbol-vector code | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x274be0 | new | library: an out-of-line std::string member that is one jump to basic_string::assign (operator=, guess): string assign stub; callers 0x274ce0 and the symbol-vector code | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274bf0 | new | _find_sym (table, name, include deleted, from the start index +0xc): newest first, the name compared through operator== (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): helper of 0x274ce0 (calls 0x276ee0) | apache-proto-check-g5 | 2026-12-14 | guess |
-| 0x274ce0 | new | _preprocess (name proposed by the coordinator in the prototype's style, accepted by the user 2026-12-17): the preprocessor: one pass over the whole text, built on std::string; directives through 0x276410 (#ifdef, #else, #endif, #define, #include, #undef); includes read and marked ";; RDR_INCLUDE: "; symbols kept in the list 0x5bc2c0; called by zrdr_read; replaces _preproc_filter, _eval_defined, _get_pptoken and the file stack | apache-proto-check-g5 | 2026-12-14 | guess |
-| 0x276290 | new | helper of 0x274ce0 (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x276410 | new | directive matcher (strncmp against #ifdef, #else, #endif, #define, #include, #undef); caller 0x274ce0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x274ce0 | new | CRdrIO::Preprocess() (the user's decision 2026-12-17, replacing the free-function name _preprocess: its only argument is the CRdrIO that zrdr_read builds, vtable 0x554170, and it passes it on to CRdrIO::ValidateFormat): the preprocessor: one pass over the whole text, built on std::string; directives through 0x276410 (#ifdef, #else, #endif, #define, #include, #undef); includes read and marked ";; RDR_INCLUDE: "; symbols kept in the list 0x5bc2c0; called by zrdr_read; replaces _preproc_filter, _eval_defined, _get_pptoken and the file stack | apache-proto-check-g5 | 2026-12-14 | guess |
 | 0x276520 | new | CRdrIO::Open(void*, unsigned): the slot of CBufferIO::Open(void*, unsigned) in CRdrIO's vtable 0x554170 (RTTI "CRdrIO") | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2765a0 | new | CRdrIO::Open(const char*, unsigned): the slot of CBufferIO::Open(const char*, unsigned) in CRdrIO's vtable; finds and opens the file | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2766f0 | new | CRdrIO's last slot: frees the buffer and two strings, then deletes (the destructor, guess) | apache-proto-check-g5 | 2026-12-14 | - |
@@ -4205,7 +4203,7 @@ deviating). 10898 rows.
 | 0x324340 | 0x276e60 | CAiSAction::~CAiSAction: last vtable slot on both sides | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x324340-0x326290 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): CAiSAction's functions, the CSealCtrlAi plan pushes and CAiSPlan are one translation unit with the states that follow; their .sdata constants continue seal_aistate.cpp's descending sequence (CAiSGoto, CAiSBreach, CAiSUnknown, CAiSPlan, CAiSAction), so CAiSAction moved out of seal_ai.cpp | coordinator | 2026-12-17 | src/gamez/zSeal/seal_aistate.cpp, guess |
 | 0x3243c0 | 0x266be0 | CAiSAction::Tick: sampled; CAiSAction vtable slot +0x10 on both sides | apache-proto-check-g23 | 2026-12-14 | - |
-| 0x324a10 | new | action lookup (GetActionById, 0x1c8200, 0x1c8110); callers PathFollowTick, OnCommand, CTState::Tick, CAiSBreach::Tick | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x324a10 | new | CAiSAction::SetAction(CSealCtrlAi*, CNodeAction*, int value) (name proposed by the coordinator, accepted by the user 2026-12-17; invented): sets m_action +0x58 and m_value +0x5c (-1: the opposite of the action's current value), m_loc +0x70 through GetActionById, m_stand_loc +0x74 (m_loc, or a walkable neighbour through 0x1c76c0); on failure step 9 (FAILED); SOCOM 1's callers did this inline after pushing the state: action lookup (GetActionById, 0x1c8200, 0x1c8110); callers PathFollowTick, OnCommand, CTState::Tick, CAiSBreach::Tick | apache-proto-check-g23 | 2026-12-14 | guess |
 | 0x324ba0 | 0x267330 | CAiSAction::GetStatus: CAiSAction vtable slot +0x18 (was +0x14) | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x324c80 | 0x2673e0 | CAiSAction::OnSignal: vtable slot +8 | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x324ec0 | 0x2675c0 | CAiSAction::OnNotify: vtable slot +0xc | apache-proto-check-g23 | 2026-12-14 | - |
@@ -10558,8 +10556,6 @@ deviating). 10898 rows.
 | removed | 0x242d40 | compressed_pair second (zrdr_sym list): inlined by the newer library | apache-proto-check-g5 | 2026-12-14 | - |
 | removed | 0x242d50 | __list_deleter<zrdr_sym>::tail: inlined by the newer library | apache-proto-check-g5 | 2026-12-14 | - |
 | removed | 0x242d60 | zrdr_sym::~zrdr_sym: inlined into erase 0x278040 | apache-proto-check-g5 | 2026-12-14 | - |
-| removed | 0x242de0 | _get_pptoken: replaced by 0x274ce0 and the directive matcher 0x276410 | apache-proto-check-g5 | 2026-12-14 | - |
-| removed | 0x242f40 | CRdrFile::ValidateFormat: zrdr_read no longer calls such a check; its work was not found | apache-proto-check-g5 | 2026-12-14 | - |
 | removed | 0x2431e0 | CFileStack::pop: the file stack is gone (0x274ce0 reads includes inline) | apache-proto-check-g5 | 2026-12-14 | - |
 | removed | 0x243260 | __list_deleter<CBufferIO>::erase: gone with the file stack | apache-proto-check-g5 | 2026-12-14 | - |
 | removed | 0x243330 | __list_deleter<CBufferIO>::insert: gone with the file stack | apache-proto-check-g5 | 2026-12-14 | - |
@@ -11313,6 +11309,8 @@ deviating). 10898 rows.
 | removed | 0x488070 | __sinit_zsav_manager.cpp: no CSTable-only initialiser stands near zsav_manager.cpp's new place (0x41ffa0-0x420270); the tool's pair with 0x551d30 was by table position | apache-proto-coordinator | 2026-12-15 | - |
 | removed | 0x488ae0 | __sinit_pttserver.cpp (iostream Init objects only): pttserver.cpp is gone (lib-sound-rsa: no pttserver string, the PTT modules are not loaded) | apache-proto-check-g36 | 2026-12-17 | || |
 | removed | 0x488b40 | __sinit_vparms.cpp (iostream Init objects only): the libptt build of vparms.cpp is gone; SOCOM 2's LPC-10 is the rebuilt rt_lpc10 of the voice library (lib-sound-rsa) and unowned-b found no SOCOM 2 initialiser to pair with it | apache-proto-check-g36 | 2026-12-17 | || |
+| 0x276290 | 0x242f40 | CRdrIO::ValidateFormat() (the user's decision 2026-12-17): the prototype's CRdrFile::ValidateFormat on SOCOM 2's reader class: parentheses must balance outside quotes and ';' comments, the same rules line for line; reads through the inherited CBufferIO fseek / fread slots (+0x20, +0x24) and rewinds; called by CRdrIO::Preprocess on the CRdrIO that zrdr_read builds (vtable 0x554170); was recorded as a new helper and SOCOM 1's as removed | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp |
+| 0x276410 | 0x242de0 | _get_pptoken(const char*) (the user's decision 2026-12-17: the prototype's name kept): recognises the directive of a token by strncmp and returns one bit each: #define 1, #undef 2, #ifdef 4, #else 8, #endif 16, #include 32 (pptoken_define .. pptoken_include; SOCOM 1 read the characters itself and returned 0..4, without #define); caller CRdrIO::Preprocess; was recorded as new and SOCOM 1's as removed | coordinator | 2026-12-17 | src/gamez/zReader/zrdr_parse.cpp, guess |
 
 ## Unsure pairs
 

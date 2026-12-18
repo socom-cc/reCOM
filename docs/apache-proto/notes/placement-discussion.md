@@ -735,3 +735,23 @@ Replaces `m_member` in the piece 1 section above (the user's first suggestion `m
 the index of a group; the value indexes a member inside one group). The first parameter of
 `AddZAnim`, `AddAnim` and `AddSound(int, ...)` is `int member_idx`. The `m_unused` request is
 withdrawn by this decision.
+
+### Four functions passed over in the decided files (the user's decisions 2026-12-17)
+
+- 0x276290 = `CRdrIO::ValidateFormat()`, paired with SOCOM 1's `CRdrFile::ValidateFormat`
+  0x242f40 (was: new helper / removed). The same balance check (parentheses outside quotes and ';'
+  comments). The class: zrdr_read builds a local object with the vtable 0x554170 (RTTI `CRdrIO` :
+  `CIO`, `CFileIO`, `CBufferIO`), opens it, passes it to 0x274ce0, which passes it on; the slots
+  used (+0x20 fseek, +0x24 fread) are `CBufferIO`'s, inherited.
+- 0x274ce0 is therefore recorded as `CRdrIO::Preprocess()` (replaces `_preprocess`): its only
+  argument is that object. Member against free function is not provable from the code.
+- 0x276410 = `_get_pptoken(const char*)`, paired with SOCOM 1's 0x242de0 (was: new / removed).
+  Results are bits: `pptoken_define` 1, `pptoken_undef` 2, `pptoken_ifdef` 4, `pptoken_else` 8,
+  `pptoken_endif` 16, `pptoken_include` 32.
+- 0x324a10 = `CAiSAction::SetAction(CSealCtrlAi*, CNodeAction*, int value)`; `CAiSAction` +0x74
+  `m_stand_loc` (invented); `m_action`, `m_value`, `m_loc` are the prototype's members.
+- 0x274be0: library (one jump to `basic_string::assign`).
+
+Still without exact `std::` identities (library template code beside its users): 12 vector helpers
+in zBone (0x205db0-0x206030), 5 in fts_net_turret.cpp (0x23eb50-0x23f190), 5 in zrdr_parse.cpp
+(0x2772d0, 0x2774c0, 0x277940, 0x2779b0, 0x277a30), 4 in zrndr_pipe.cpp (0x27b180-0x27b240).
