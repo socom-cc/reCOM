@@ -1427,3 +1427,12 @@ Open: the `COptions` method names (the user asked what the two "deferred" names 
 end. With `COptions::Register` giving every option the flag 0x200 unless 0x100 is asked for, an
 option is applied either before the IOP reboot (0x100) or after it (0x200, the default); the
 second call also falls back to the stored file ("ftsxp.rdr") and forgets the stored arguments.
+
+### Row 14: `COptions` names (proposed by the coordinator, accepted by the user 2026-12-18; all invented)
+
+`Register(const char* name, Handler, u32 flags)` 0x369430, `Parse(int argc, char** argv, u32
+phase)` 0x368e40, `ApplyList(_zrdr* list)` 0x3691f0, statics `SetArgs(COptions*, int argc, char**
+argv, const char* file)` 0x369630 and `ProcessArgs(u32 phase)` 0x369540 (the first proposals
+`SetDeferred` and `RunDeferred` were replaced after the user asked what they meant). The other
+twelve functions of util_options.cpp are the map's own code and have no invented names. Row 14
+is closed. Not named: the option record's members, the four gp statics, the handler 0x4b0ec0.
