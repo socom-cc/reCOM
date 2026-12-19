@@ -244,8 +244,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x18cf10	396	deviating	0x14dcd0	372	compare__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>CFUiUiPCcUi	provider	MSL	-	0.344	0.573	0.698	+24	settled	moved	-
 0x18d0a0	208	new	-	-	-	-	-	-	-	-	-	-	settled	-	provider:MSL
 0x18d170	144	deviating	0x14e8a0	272	__ct__Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>FRCQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>	provider	MSL	-	0.192	0.269	0.365	-128	settled	-	-
-0x18d200	356	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x18d370	76	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x18d200	356	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:MSL
+0x18d370	76	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:MSL
 0x18d3c0	400	exact	0x14ee38	400	sceGsResetGraph	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
 0x18d550	12	exact	0x14efc8	12	sceGsGetGParam	provider	SCE	-	1.000	1.000	1.000	+0	call	-	-
 0x18d560	104	exact	0x14efd8	104	sceGsResetPath	provider	SCE	-	1.000	1.000	1.000	+0	exact	-	-
@@ -2097,9 +2097,9 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2040e0	728	deviating	0x1de4d0	812	GetFractionalRotations__FPC6CPnt3DPfPf	authored	-	src/gamez/zAnim/zanim_sequence.cpp	0.603	0.649	0.779	-84	settled	-	-
 0x2043c0	96	deviating	0x1de800	92	quadW__Ff	authored	-	src/gamez/zAnim/zanim_sequence.cpp	0.468	0.511	0.894	+4	settled	-	-
 0x204420	116	deviating	0x1de860	116	QFromRot__FP5CQuatPC6CPnt3D	authored	-	src/gamez/zAnim/zanim_sequence.cpp	0.759	1.000	1.000	+0	call-deviating	imm-only	-
-0x2044a0	3704	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x205320	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x205370	152	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x2044a0	3704	new	-	-	-	-	-	src/gamez/zBone/bone_archive.cpp	-	-	-	-	settled	owner-settled	-
+0x205320	68	new	-	-	-	-	-	src/gamez/zBone/bone_archive.cpp	-	-	-	-	settled	owner-settled	-
+0x205370	152	new	-	-	-	-	-	src/gamez/zBone/bone_archive.cpp	-	-	-	-	settled	owner-settled	-
 0x205410	168	new	-	-	-	-	-	src/gamez/zBone/bone_archive.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x2054c0	60	new	-	-	-	-	-	src/gamez/zBone/bone_archive.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x205500	24	new	-	-	-	-	-	src/gamez/zBone/bone_archive.cpp	-	-	-	-	settled	guess,owner-settled	-
@@ -2983,7 +2983,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2402c0	236	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
 0x2403b0	428	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
 0x240560	84	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
-0x2405c0	56	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x2405c0	56	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
 0x240600	288	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
 0x240720	144	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
 0x2407b0	84	new	-	-	-	-	-	src/gamez/zFTS/fts_msgEditor.cpp	-	-	-	-	settled	owner-settled	-
@@ -4051,7 +4051,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2855c0	108	deviating	0x24ebe0	104	SetupCharacterWeapon__14CCharacterWeapF10EQUIP_ITEM	authored	-	src/gamez/zCharacter/char_type.cpp	0.943	0.981	0.981	+4	call-deviating	-	-
 0x285630	68	deviating	0x1d89a0	72	__dt__14CCharacterWeapFv	authored	-	src/gamez/zAnim/zanim_menu.cpp	0.743	0.857	0.857	-4	call-deviating	moved	-
 0x285680	40	new	-	-	-	-	-	src/gamez/zCharacter/char_type.cpp	-	-	-	-	settled	guess,owner-settled	-
-0x2856b0	28	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x2856b0	28	new	-	-	-	-	-	src/gamez/zCharacter/char_type.cpp	-	-	-	-	settled	owner-settled	-
 0x2856d0	184	deviating	0x24ecb0	280	FindGear__18CCharacterGearListCFPCc	authored	-	src/gamez/zCharacter/char_type.cpp	0.224	0.345	0.534	-96	settled	-	-
 0x285790	240	deviating	0x24edd0	248	CCharacterType::ResetAll	authored	-	src/gamez/zCharacter/char_type.cpp	0.115	0.115	0.328	-8	settled	-	-
 0x285880	236	deviating	0x24eed0	132	remove_if<PP14CCharacterType,PFP14CCharacterType_b>__3stdFPP14CCharacterTypePP14CCharacterTypePFP14CCharacterType_b	authored	-	src/gamez/zCharacter/char_type.cpp	0.196	0.348	0.500	+104	settled	-	-
@@ -4075,7 +4075,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x286d30	32	exact	0x250460	32	GetPosW__7CPickupCFv	authored	-	src/gamez/zEntity/pickup_main.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x286d50	416	new	-	-	-	-	-	src/gamez/zEntity/pickup_main.cpp	-	-	-	-	settled	owner-settled	-
 0x286ef0	96	new	-	-	-	-	-	src/gamez/zEntity/pickup_main.cpp	-	-	-	-	settled	owner-settled	-
-0x286f50	176	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x286f50	176	new	-	-	-	-	-	src/gamez/zEntity/pickup_main.cpp	-	-	-	-	settled	owner-settled	-
 0x287000	84	new	-	-	-	-	-	src/gamez/zEntity/pickup_main.cpp	-	-	-	-	settled	owner-settled	-
 0x287060	108	new	-	-	-	-	-	src/gamez/zEntity/pickup_main.cpp	-	-	-	-	settled	owner-settled	-
 0x2870d0	28	new	-	-	-	-	-	src/gamez/zEntity/pickup_main.cpp	-	-	-	-	settled	owner-settled	-
@@ -6334,8 +6334,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x358e30	164	exact	0x315590	164	Load__13C2DBitmapPolyFffffffffPQ23zdb8CTexture	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x358ee0	256	deviating	0x315640	496	__ct__13C2DBitmapPolyFv	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.298	0.351	0.500	-240	settled	-	-
 0x358fe0	96	deviating	0x315830	96	__dt__7C2DLineFv	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	0.875	0.917	0.958	+0	call-deviating	-	-
-0x359040	428	new	-	-	-	-	-	-	-	-	-	-	settled	guess	gamez/zTwoD
-0x3591f0	620	new	-	-	-	-	-	-	-	-	-	-	settled	guess	gamez/zTwoD
+0x359040	428	new	-	-	-	-	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	guess,owner-settled	gamez/zTwoD
+0x3591f0	620	new	-	-	-	-	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	guess,owner-settled	gamez/zTwoD
 0x359460	1268	deviating	0x3158f0	2088	Load__7C2DFontFP8CRdrFilePCc	authored	-	src/gamez/zTwoD/ztwod_font.cpp	0.050	0.129	0.331	-820	settled	-	-
 0x359960	24	new	-	-	-	-	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	owner-settled	-
 0x359980	8	new	-	-	-	-	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	owner-settled	-
@@ -6498,11 +6498,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x363f50	8	new	-	-	-	-	-	src/gamez/zTwoD/c2dstring.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zTwoD
 0x363f60	8	new	-	-	-	-	-	src/gamez/zTwoD/c2dstring.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zTwoD
 0x363f70	244	deviating	0x319ed0	476	__ct__9C2DStringFv	authored	-	src/gamez/zTwoD/c2dstring.cpp	0.144	0.178	0.344	-232	settled	-	-
-0x364070	528	new	-	-	-	-	-	-	-	-	-	-	settled	guess	-
-0x364280	8	exact	0x31a0b0	8	AddToBatch__Q23zdb16CTextureRelocMgrCFPQ23zdb10CTexHandle	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
-0x364290	8	exact	0x31a0c0	8	EndBatchReloc__Q23zdb16CTextureRelocMgrCFv	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
-0x3642a0	8	exact	0x31a0d0	8	StartBatchReloc__Q23zdb16CTextureRelocMgrCFv	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
-0x3642b0	8	exact	0x31a0e0	8	ClearAll__Q23zdb16CTextureRelocMgrFv	authored	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
+0x364070	528	new	-	-	-	-	-	src/gamez/zTwoD/c2dstring.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x364280	8	exact	0x31a0b0	8	AddToBatch__Q23zdb16CTextureRelocMgrCFPQ23zdb10CTexHandle	authored	-	src/gamez/zTwoD/c2dstring.cpp	1.000	1.000	1.000	+0	vtable-slot	owner-settled	-
+0x364290	8	exact	0x31a0c0	8	EndBatchReloc__Q23zdb16CTextureRelocMgrCFv	authored	-	src/gamez/zTwoD/c2dstring.cpp	1.000	1.000	1.000	+0	vtable-slot	owner-settled	-
+0x3642a0	8	exact	0x31a0d0	8	StartBatchReloc__Q23zdb16CTextureRelocMgrCFv	authored	-	src/gamez/zTwoD/c2dstring.cpp	1.000	1.000	1.000	+0	vtable-slot	owner-settled	-
+0x3642b0	8	exact	0x31a0e0	8	ClearAll__Q23zdb16CTextureRelocMgrFv	authored	-	src/gamez/zTwoD/c2dstring.cpp	1.000	1.000	1.000	+0	vtable-slot	owner-settled	-
 0x3642c0	120	new	-	-	-	-	-	src/gamez/zTwoD/c2dstring.cpp	-	-	-	-	settled	owner-settled	-
 0x364340	216	deviating	0x173770	272	GetAssetLibs__9C2DBitmapFRQ23C2D8CLibList	authored	-	src/Apps/FTS/game/orders.cpp	0.262	0.311	0.705	-56	settled	moved	-
 0x364420	180	deviating	0x31a0f0	188	TickFade__9C2DBitmapFv	authored	-	src/gamez/zTwoD/ztwod_bitmap.cpp	0.500	0.652	0.891	-8	settled	-	-
@@ -9639,7 +9639,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4456c0	692	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x445980	1092	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x445dd0	8	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	copy,owner-settled	-
-0x445de0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
+0x445de0	8	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	copy,owner-settled	-
 0x445df0	324	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x445f40	312	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
 0x446080	96	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
@@ -12498,7 +12498,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x549970	36	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	not-code,owner-guess	-
 0x549c00	172	deviating	0x481300	424	__sinit_main.cpp	compiler-generated	-	src/Apps/FTS/main.cpp	0.322	0.376	0.470	-252	settled	-	-
 0x549cb0	40	deviating	0x4814d0	56	__sinit_locale.cpp	provider	MSL	-	0.833	0.833	0.833	-16	position	-	-
-0x549ce0	880	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x549ce0	880	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:MSL
 0x54a050	180	exact	0x4816c0	180	__sinit_ai_events.cpp	compiler-generated	-	src/gamez/zAI/ai_events.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x54a110	188	deviating	0x481780	84	__sinit_ai_astar.cpp	compiler-generated	-	src/gamez/zAI/ai_astar.cpp	0.618	0.618	0.618	+104	settled	-	-
 0x54a1d0	64	exact	0x4817e0	64	__sinit_ai_map.cpp	compiler-generated	-	src/gamez/zAI/ai_map.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -12529,7 +12529,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x54b010	52	deviating	0x482560	80	__sinit_fts_controller.cpp	compiler-generated	-	src/gamez/zFTS/fts_controller.cpp	0.545	0.545	0.545	-28	settled	-	-
 0x54b050	68	deviating	0x4825b0	64	__sinit_fts_objectivecam.cpp	compiler-generated	-	src/gamez/zFTS/fts_objectivecam.cpp	0.909	0.909	0.909	+4	settled	-	-
 0x54b0a0	68	deviating	0x4825f0	64	__sinit_fts_missioncam.cpp	compiler-generated	-	src/gamez/zFTS/fts_missioncam.cpp	0.909	0.909	0.909	+4	settled	-	-
-0x54b0f0	136	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x54b0f0	136	new	-	-	-	-	-	src/gamez/zFTS/fts_net_turret.cpp	-	-	-	-	settled	owner-settled	-
 0x54b180	92	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x54b1e0	100	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x54b250	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-

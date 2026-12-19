@@ -3668,3 +3668,35 @@ buffer (FBP 0x8c; the capture thread reads it back), then draws a blended sprite
 default ALPHA value the result is Cd * (1 + FIX / 128): a dark picture is brightened, slowly
 up (1.5 s) and quickly down (0.2 s). `_decay`'s second float is the frame time 0x5c80dc
 (written by `zVid_Swap`). expf, cosf and sinf are exact pairs.
+
+## The short runs: 254 functions in 118 runs (from 2026-12-19)
+
+Sorted by the coordinator into five kinds: A follows from a decision already made (10 runs, 18
+functions), B static initialisers (12, 22), C tiny emitted inlines interleaved between two
+files (about 45, 80), D small functions at a file boundary (about 35, 70), E groups that look
+like a unit of their own (about 16, 64). The user accepted that order. The table of runs:
+`build/apache-proto/cleanup/shortruns.py all`.
+
+### Batch A (accepted by the user 2026-12-19)
+
+Owners as in the rows below. Names: 0x2405c0 `CMsgEditor::Clear()`, 0x2856b0
+`CCharacterWeap::CCharacterWeap()`, 0x286f50 `CPickup::Dump()` (weak: a walk over the ammo
+pickup's entries with no effect, called in each branch of `HandlePickupAck`; read as a debug
+print compiled out), 0x2044a0 `CScriptArchive::ReadMotionRdr()` (SOCOM 1's removed free
+function), 0x205320 `CScriptArchive::ClearAnimTable()`, 0x205370
+`CScriptArchive::SetAnimTable()`, 0x54b0f0 `__sinit_fts_net_turret.cpp`. Without a name:
+0x445de0 (an 8-byte library inline) and 0x549ce0 (MSL's ctype table initialiser; its file is
+not known). 0x364280-0x3642b0 keep SOCOM 1's `CTextureRelocMgr` names.
+
+```tsv
+0x2405c0-0x2405c0	-	the user's decision 2026-12-19 (batch A of the short runs): CMsgEditor::Clear, that file on both sides	coordinator	2026-12-19	src/gamez/zFTS/fts_msgEditor.cpp	
+0x2856b0-0x2856b0	-	the user's decision 2026-12-19 (batch A of the short runs): the CCharacterWeap constructor, that file on both sides	coordinator	2026-12-19	src/gamez/zCharacter/char_type.cpp	
+0x286f50-0x286f50	-	the user's decision 2026-12-19 (batch A of the short runs): CPickup::Dump, that file on both sides (an earlier checker called it a zSeal-side helper; its object is the pickup)	coordinator	2026-12-19	src/gamez/zEntity/pickup_main.cpp	
+0x364070-0x3642b0	-	the user's decision 2026-12-19 (batch A of the short runs): C2DString::FormatText and four emitted 8-byte CTextureRelocMgr inlines, that file on both sides	coordinator	2026-12-19	src/gamez/zTwoD/c2dstring.cpp	
+0x445de0-0x445de0	-	the user's decision 2026-12-19 (batch A of the short runs): an emitted library inline used by the chat unit's deque only, that file on both sides	coordinator	2026-12-19	src/gamez/zLobby/lobby_chat.cpp	
+0x2044a0-0x205370	-	the user's decision 2026-12-19 (batch A of the short runs): three CScriptArchive members directly before the range 0x205410-0x205720 of that file	coordinator	2026-12-19	src/gamez/zBone/bone_archive.cpp	
+0x359040-0x3591f0	-	the user's decision 2026-12-19 (batch A of the short runs): C2DFontKorean::AddPart and Compose, directly before that file's code	coordinator	2026-12-19	src/gamez/zTwoD/ztwod_font.cpp	
+0x54b0f0-0x54b0f0	-	the user's decision 2026-12-19 (batch A of the short runs): the turret replication unit's static initialiser (its CSTable and pending vector)	coordinator	2026-12-19	src/gamez/zFTS/fts_net_turret.cpp	
+0x18d200-0x18d370	-	the user's decision 2026-12-19 (batch A of the short runs): basic_string replace and assign between MSL code	coordinator	2026-12-19	provider:MSL	
+0x549ce0-0x549ce0	-	the user's decision 2026-12-19 (batch A of the short runs): the initialiser of MSL's ctype mask table	coordinator	2026-12-19	provider:MSL	
+```
