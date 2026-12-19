@@ -2875,3 +2875,7 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
   It calls the item's 0x4f0130 on the menu itself, and the menu's constructor runs the item constructor on
   itself: `OrdersMenu` derives from `OrdersMenuItem` (the root item, 0x740 bytes; the menu's own members from +0x740).
   A slot (8 bytes) is a direction +0 (1.0 or -1.0) and a progress +4 (0 = at rest).
+- Accepted by the user (ordersmenu_draw.cpp, `OrdersMenu` members): 0x4eef50 `LayoutColumn`, 0x4ef6f0
+  `ResetColumn(OrdersMenuItem*)`, 0x4ef7d0 `SlideColumn(float dT, OrdersMenuItem*, bool out)`, 0x4ef970
+  `LayoutHelpBox(OrdersMenuItem*)`, 0x4efb60 `FadeHelpBox(float dT, OrdersMenuItem*, bool in)`, 0x4efcb0
+  `RefreshDisplay(float dT)` (SOCOM 1's name, by role), 0x4effa0 `ColumnAnim::ColumnAnim()` (struct `ColumnAnim`).
