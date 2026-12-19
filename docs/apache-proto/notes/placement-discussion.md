@@ -3132,3 +3132,19 @@ The functions paired with SOCOM 1 symbols keep those names in the record (recoIn
 recoGrabMemory, recoUnInit, recoTick), noted as members now; renaming them is left open.
 Named: `CReco::CReco()` 0x4f8cb0, `CReco::~CReco()` 0x4f8c60, `CReco::GetLevel()` 0x4f7ec0.
 The global 0x6081a0 and the two flag setters 0x4f8530 and 0x4f85b0 are not named.
+
+### CReco: the flag bits by their users (read 2026-12-19)
+
+Every access to the flag byte 0x6081d4 (+0x34). Bit 0: set at the end of recoInit2, cleared by
+recoUnInit, tested by both. Bit 1: set after gsapi_EngineStart, cleared after gsapi_EngineStop;
+the start in recoInit2 stands under "bit 0 set" inside a body entered only with bit 0 clear, so
+nothing sets it in this build. Its readers are CCoreState::Tick (twice: with the bit set the
+scheduler tick and the flash effects are skipped, as with CHUD::PauseGame) and OrdersMenu::Tick.
+Bit 4: read only by OrdersMenu::Tick, which works the level meter when bit 1 or bit 4 is set.
+Bits 2 and 3: written only, no reader in the image. Bits 5-7: cleared by the constructor only.
+
+Writers of bits 2-4: recoInit2's tail and 0x4f85b0 (caller OrdersMenu::Disable) do
+`bit 3 = 1, bit 2 = 0, bit 4 = 0`; 0x4f8530 (callers OrdersMenu::Enable, StepIn, StepOut) does
+the same and then `bit 4 = 1, bit 2 = 1`; cbrecoResult sets all three when the menu's state
+byte is 1 or 6. So 0x4f85b0 switches listening off and 0x4f8530 restarts it; bit 4 is "the
+menu is listening" (the level meter shows), bit 2 follows it and bit 3 is set by every change.
