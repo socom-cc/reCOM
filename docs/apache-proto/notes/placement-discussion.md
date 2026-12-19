@@ -3239,3 +3239,42 @@ sums of the game and round CSealStats members +0xc, +0x12, +0x0 and +0x3c: the g
 from the closed state.
 
 The user 2026-12-19: 0x4fb260 is `CWeaponExchange::Open()`, not `LoadCharacter`.
+
+## The bodies left unread in rows 7 to 24, read (2026-12-19, the user's request)
+
+Every function the note marked "not read" outside row 22's `Setup`. The readings are on the
+settled rows; what changes something:
+
+- **0x4f6bf0 is `CWhosTalking::Init(C2DFont* font)`**, not the dynamic radio icon's Init: its
+  `this` is the box's +0x390 (CMPInfoBox::Init calls it and then adds that object to the HUD).
+  It sets up the talker's name string, calls 0x4f71d0 on the static icon (+0x20, six
+  textures), sets up the dynamic icon (+0xc0, two textures) inline, the box and the channel
+  string. The pair with SOCOM 1's `CZDynamicRadioBitmap::Init(CHUD*)` holds only for that
+  inlined part. This makes the radio icons' place in hud_mpinfobox.cpp firmer: the function is
+  a member of a class that file defines. `CWhosTalking`: static icon +0x20, dynamic icon +0xc0,
+  name string +0x1d0, channel string +0x264, box +0x300.
+- **Row 7, 0x27b710 / 0x27b7a0** (`AddDelayedNode` / `DelayNode`): 0x27b710 pushes `f * top`
+  onto a growing float stack (CPipe +0x668, +0x66c, +0x670); 0x27b7a0 returns
+  `node +0x9c < 0.99` and calls it when so. A multiplying stack keyed on a node's float is an
+  opacity stack by its look, not a list of delayed nodes: the two names are doubtful.
+- **Row 18**: `CMission::LoadVehicles` 0x22b610 walks the mission's 0x160-byte spawn records
+  (type byte +0x70: 2 a vehicle, 1 a character), so `CVehicle::LoadVehicle`'s argument is that
+  record. 0x3e7ba0 finds a 0x68-byte vehicle definition by a name prefix; 0x3e7e70, 0x3e85d0
+  and 0x3e8ed0 are std::vector library code for those records; 0x3e66b0 is a destructor.
+- **Orders menu**: `AddItem(CommandRecord*, const char* parentLabel, const char* label, const
+  char* name, const char* description, bool disabled)` and `AddCommandItem(const char*
+  command, parentLabel, label, name, description, bool disabled)` are static;
+  `AddUnitCommands(const char* parentLabel)`; `NextSelectable` returns a child index;
+  `HandlePadClosed(float dT)`, `HandlePadOpen(float dT, const CPad*)`; `BuildNodeActionItems`
+  fills the children of "NODEACTION ROOT". Item members seen: hidden +0x730, disabled +0x739,
+  node action +0x73c, description +0x694; the item's textures are "TCM.tif" and "TCMarrow.tif".
+- **Row 24**: `CAmmoDisplay::Init(C2DFont*)`, `CMPInfoBox::Init(C2DFont*)`.
+  `CWhosTalking::Tick` shows who is talking on the voice channel and the channel number.
+- **Row 20**: `SetText` wraps into one or two lines and returns whether it fits;
+  `ResetComposition` is a thunk into the Korean input unit. **Row 21**: `SetFriendInfo(int
+  accountId)`. **Row 13**: 0x363580 sets a string's text from a localization id, 0x364070
+  formats a localized text with "$1s".."$9s" arguments, 0x363d20 is a text's scaled width.
+  **Row 11**: 0x34d530 empties the queue; 0x34d7d0 is a one-call forwarder. **Row 12**:
+  0x359040 appends one glyph entry.
+
+Every other name holds as recorded.
