@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2807 | 1211 | 23332 | 1972824 | 0 | 613872 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2809 | 1211 | 23332 | 1972824 | 0 | 614252 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 497 | 187 | 2832 | 594728 | 0 | 121940 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| Apps/FTS/hud | 36 | 309 | 0 | 203 | 45 | 1404 | 186836 | 0 | 56384 | 17872 |
+| Apps/FTS/hud | 36 | 309 | 0 | 205 | 45 | 1404 | 186836 | 0 | 56764 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | (provider: Medius) | 246 | 443 | 0 | 706 | 35 | 15120 | 105856 | 0 | 126620 | 4628 |
 | gamez/zUI | 64 | 365 | 0 | 280 | 102 | 1076 | 145060 | 0 | 65896 | 20784 |
@@ -127,8 +127,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 229 | 0 | 0 | 0 | 0 | 55380 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 29 | 74 | 292 | 16384 | 0 | 2772 | 35924 |
+| (new, unplaced) | 0 | 0 | 0 | 227 | 0 | 0 | 0 | 0 | 55000 | 0 |
 | Apps/FTS/state | 17 | 67 | 0 | 39 | 24 | 188 | 31176 | 0 | 15876 | 5992 |
 | gamez/zTwoD | 26 | 89 | 0 | 99 | 25 | 1224 | 26336 | 0 | 21164 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10944 rows.
+deviating). 10948 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -9704,8 +9704,9 @@ deviating). 10944 rows.
 | 0x4f5340 | new | OrdersMenu::Init() (BuildCommandTables, reserves the path for 5 and the root's children for 32) (named 2026-12-19: the coordinator's name, accepted by the user; invented): command menu: builds the command tables (0x4f29a0) and reserves the path (5) and the root's children (32); caller CMission::Init | apache-proto-check-g35 | 2026-12-17 | guess |
 | 0x4f5380 | new | OrdersMenu::OrdersMenu() (named 2026-12-19: the coordinator's name, accepted by the user; invented): constructor of the command-menu global 0x606ca0 (root item 0x4f0c00, six C2DBitmapPoly, sound set 0x4f0f70, "No Cache Available"); caller 0x552ad0 | apache-proto-check-g35 | 2026-12-17 | guess |
 | 0x4f5560 | new | OrdersMenu::~OrdersMenu() (not read) (named 2026-12-19: the coordinator's name, accepted by the user; invented): destructor of the command-menu global 0x606ca0, registered by 0x552ad0 | apache-proto-check-g35 | 2026-12-17 | guess |
-| 0x4f5740 | 0x3d7170 | CHUD::SetupAmmoCount: moved into the new HUD block 0x4f50c0-0x4f7340; CHUD::Tick (at SOCOM 1's place) and ZoomOut call it as in SOCOM 1; texts "%d/%d" and "%d MAG%c" (SOCOM 1 "%d MAGS"), GetCurNumMags; it also loads the fire-mode graphic SOCOM 1 does in SetupFiremode | apache-proto-check-g18 | 2026-12-14 | guess |
+| 0x4f5740 | 0x3d7170 | CHUD::SetupAmmoCount: moved into the new HUD block 0x4f50c0-0x4f7340; CHUD::Tick (at SOCOM 1's place) and ZoomOut call it as in SOCOM 1; texts "%d/%d" and "%d MAG%c" (SOCOM 1 "%d MAGS"), GetCurNumMags; it also loads the fire-mode graphic SOCOM 1 does in SetupFiremode; owner hud_ammo.cpp by the user's decision 2026-12-19 (SOCOM 1 has it in hud_main.cpp): its strings "%d/%d", "%d MAG%c" and the word 0x55a028 lie in the ammo display's unit (initialiser 0x552be0) | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_ammo.cpp, guess |
 | 0x4f59f0 | new | ammo display: loads the fire-mode graphic (C2DBitmap::Load); callers SetupAmmoCount 0x4f5740, 0x4f5d00 | apache-proto-check-g35 | 2026-12-17 | - |
+| 0x4f59f0-0x4f61c0 | (owner only) | the user's decision 2026-12-19: the HUD ammo display (fire-mode graphic, fade, Off, On, reset, Init "AMMO" / "MAGS", destructor, constructor; no virtual table, no class name) is a new unit hud_ammo.cpp with CHUD::SetupAmmoCount 0x4f5740 before it; its own initialiser and its own copy of "newweapnbkrnd.tif" | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_ammo.cpp, guess |
 | 0x4f5bb0 | new | ammo display: sets the fade of its parts (SetTrans slot); caller CHUD::Tick | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f5c90 | new | ammo display: Off; callers CHUD::SwitchToFullScreenMap, ZoomIn, ZoomOut, Off | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f5d00 | new | ammo display: On (with 0x4f59f0); callers CHUD::SwitchToCompassMap, ZoomOut, On, 0x4bcfb0 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9714,6 +9715,7 @@ deviating). 10944 rows.
 | 0x4f60d0 | new | ammo display destructor; caller ~CHUD | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f61c0 | new | ammo display constructor (C2DBitmapPoly base, C2DBitmap, C2D, two C2DString, four C2DBitmap); caller CHUD's constructor | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f6230 | new | CMPInfoBox::Off (vtable 0x557500 +0x18): C2D Off, then its parts | apache-proto-check-g35 | 2026-12-17 | - |
+| 0x4f6230-0x4f69c0 | (owner only) | the user's decision 2026-12-19: CMPInfoBox (Off, On, Tick), CWhosTalking (Tick, the placing of the radio icon parts) and the three CHUD helpers are a new unit hud_mpinfobox.cpp, named after its first class; the four radio icon functions 0x4f6bf0-0x4f71d0 after it belong to the same unit | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_mpinfobox.cpp, guess |
 | 0x4f62a0 | new | CMPInfoBox::On (vtable 0x557500 +0x1c) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f6310 | new | CMPInfoBox::Tick (vtable 0x557500 +0x38): health bar 0x4fd370 and texts (GetHUDOwner, UpdatePos) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f6410 | new | CHUD::ReInit_Uninit helper: switches off and clears the info-box and talk strings (+0x2f0, +0x560, +0x5f4, +0x690) | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9721,10 +9723,10 @@ deviating). 10944 rows.
 | 0x4f6620 | new | CHUD::Init helper: loads the info box ("newweapnbkrnd.tif", health bar 0x4fd350 / 0x4fd360, Add2D) and the radio icons (0x4f6bf0) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f6810 | new | CWhosTalking::Tick (vtable 0x557570 +0x38): the talker's name (0x393540, GetPersonaName, sprintf) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f69c0 | new | places the radio icon parts (SetColor, SetPos, 0x3632c0); caller 0x4f64c0 | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f6bf0 | 0x3f6050 | CRadioIcon_Dynamic::Init = CZDynamicRadioBitmap::Init: same textures ("action_channel_busy.tif", "action_ok_talk2.tif"); SOCOM 2 calls it from the new 0x4f6620, which CHUD::Init calls, SOCOM 1 from CHUD::Init; it calls the static Init 0x4f71d0 | apache-proto-check-g18 | 2026-12-14 | - |
-| 0x4f6ed0 | 0x3f5e60 | CRadioIcon_Dynamic::Tick = CZDynamicRadioBitmap::HudTick: same texts ("none", "talk texture", "listen texture"), Load, TickFade and IsOn; the HudTick became the virtual Tick (vtable CRadioIcon_Dynamic+0x38) | apache-proto-check-g18 | 2026-12-14 | - |
-| 0x4f7060 | 0x3f6110 | CRadioIcon_Static::Tick = CZStaticRadioBitmap::HudTick: missed pair; the virtual Tick (vtable CRadioIcon_Static+0x38) beside the dynamic one; Load, TickFade and IsOn as SOCOM 1 | apache-proto-check-g18 | 2026-12-14 | - |
-| 0x4f71d0 | 0x3f62a0 | CRadioIcon_Static::Init = CZStaticRadioBitmap::Init: same textures ("action_no_talk2.tif", "action_tune_team.tif", "action_tune_offense.tif", "action_tune_defense.tif", "action_dead_zone.tif"; SOCOM 2 adds "action_tune_spectators.tif"); SOCOM 2 calls it from the dynamic Init 0x4f6bf0 | apache-proto-check-g18 | 2026-12-14 | - |
+| 0x4f6bf0 | 0x3f6050 | CRadioIcon_Dynamic::Init = CZDynamicRadioBitmap::Init: same textures ("action_channel_busy.tif", "action_ok_talk2.tif"); SOCOM 2 calls it from the new 0x4f6620, which CHUD::Init calls, SOCOM 1 from CHUD::Init; it calls the static Init 0x4f71d0; owner hud_mpinfobox.cpp by the user's decision 2026-12-19 (SOCOM 1 has it in hud_actionbitmap.cpp, which still exists at 0x4ddaa0-0x4e0ee0 with its own initialiser 0x551770): the radio icons are members of CWhosTalking, share the words 0x55a038-0x55a048 with the info box code and the initialiser 0x552c70, and their strings follow the info box's | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_mpinfobox.cpp |
+| 0x4f6ed0 | 0x3f5e60 | CRadioIcon_Dynamic::Tick = CZDynamicRadioBitmap::HudTick: same texts ("none", "talk texture", "listen texture"), Load, TickFade and IsOn; the HudTick became the virtual Tick (vtable CRadioIcon_Dynamic+0x38); owner hud_mpinfobox.cpp by the user's decision 2026-12-19 (SOCOM 1 has it in hud_actionbitmap.cpp, which still exists at 0x4ddaa0-0x4e0ee0 with its own initialiser 0x551770): the radio icons are members of CWhosTalking, share the words 0x55a038-0x55a048 with the info box code and the initialiser 0x552c70, and their strings follow the info box's | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_mpinfobox.cpp |
+| 0x4f7060 | 0x3f6110 | CRadioIcon_Static::Tick = CZStaticRadioBitmap::HudTick: missed pair; the virtual Tick (vtable CRadioIcon_Static+0x38) beside the dynamic one; Load, TickFade and IsOn as SOCOM 1; owner hud_mpinfobox.cpp by the user's decision 2026-12-19 (SOCOM 1 has it in hud_actionbitmap.cpp, which still exists at 0x4ddaa0-0x4e0ee0 with its own initialiser 0x551770): the radio icons are members of CWhosTalking, share the words 0x55a038-0x55a048 with the info box code and the initialiser 0x552c70, and their strings follow the info box's | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_mpinfobox.cpp |
+| 0x4f71d0 | 0x3f62a0 | CRadioIcon_Static::Init = CZStaticRadioBitmap::Init: same textures ("action_no_talk2.tif", "action_tune_team.tif", "action_tune_offense.tif", "action_tune_defense.tif", "action_dead_zone.tif"; SOCOM 2 adds "action_tune_spectators.tif"); SOCOM 2 calls it from the dynamic Init 0x4f6bf0; owner hud_mpinfobox.cpp by the user's decision 2026-12-19 (SOCOM 1 has it in hud_actionbitmap.cpp, which still exists at 0x4ddaa0-0x4e0ee0 with its own initialiser 0x551770): the radio icons are members of CWhosTalking, share the words 0x55a038-0x55a048 with the info box code and the initialiser 0x552c70, and their strings follow the info box's | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_mpinfobox.cpp |
 | 0x4f7350 | new | team rating: finds a player in a team list and returns its value (+0x14); caller 0x4f7880 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f73d0 | new | team rating: Elo step, expected score 1 / (1 + 10^(diff / 400)) through pow, new ratings floored at 200; caller 0x4f7920 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f7560 | new | team rating: shares a team's change among its players by weight; caller 0x4f7920 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9993,7 +9995,9 @@ deviating). 10944 rows.
 | 0x552ad0 | new | builds a CSTable (0x606c70), the command-menu global 0x606ca0 (constructor 0x4f5380, destructor 0x4f5560) and the caches "mpCache" 0x608050 and "spCache" 0x6080b0 (destructor 0x4eed00) (placement A11) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x552ad0 | (owner only) | static initialiser of ordersmenu.cpp: CSTable 0x606c70, the menu global 0x606ca0 and the caches "mpCache" 0x608050 and "spCache" 0x6080b0 | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu.cpp, guess |
 | 0x552be0 | new | builds a CSTable (0x608110) and layout floats in gp 0x55a01c..0x55a028: the ammo-display unit (placement B2, first unit) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x552be0 | (owner only) | static initialiser of hud_ammo.cpp: CSTable 0x608110 and the layout floats gp 0x55a01c-0x55a028 | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_ammo.cpp, guess |
 | 0x552c70 | new | builds a CSTable (0x608140) and layout floats in gp 0x55a038..0x55a068: the multiplayer info-box unit (placement B2, second unit) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x552c70 | (owner only) | static initialiser of hud_mpinfobox.cpp: CSTable 0x608140 and the layout floats gp 0x55a038-0x55a068 | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_mpinfobox.cpp, guess |
 | 0x552d60 | 0x4863b0 | __sinit_reco.cpp (now reco_ver2.cpp): missed pair; the same CSTable(0, 1024) construction and registration, then the new reco object 0x6081a0 (constructor 0x4f8cb0, destructor 0x4f8c60) used by the reco_ver2 code; the tool's partner __sinit_vparms.cpp 0x488b40 builds the iostream nInit/wInit objects; the file was renamed, so the pair is by role | apache-proto-check-g20 | 2026-12-14 | guess |
 | 0x552dd0 | new | builds a CSTable (0x6081f0) and the data 0x608210..0x608228 and gp 0x55a06c..0x55a0e0, used by the new weapon-select HUD code (0x4f8de0, 0x4f8f50, 0x4fa7b0, 0x4faee0) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x552f90 | new | builds a CSTable (0x608300) and the data 0x608320..0x608368, used by 0x4fd370, 0x4fd700 and 0x4fda70 (reticule and team-name marker code) | apache-proto-check-g34 | 2026-12-17 | - |

@@ -2942,3 +2942,30 @@ GSM codec and the LPC-10 code). No names: nothing names them.
 ```tsv
 0x48f188-0x48f1d0	-	rt_audio's stubbed video codec (ten 8-byte stubs between the GSM 06.10 codec and the LPC-10 code: encode, decode, plane allocation and release, output image, conversion; all fail or do nothing); grouped with Medius as rt_audio is	coordinator	2026-12-19	provider:Medius	guess
 ```
+
+## Row 24: 0x4f59f0-0x4f69c0, the ammo display and the info box (decided by the user 2026-12-19)
+
+The earlier sheet (PLACEMENTS.md B2, never decided; unowned-c.md questions 9 and 10) had two
+units here; the coordinator checked it with the data map. Unit 1, initialiser 0x552be0:
+0x4f5740-0x4f61c0, strings "%d/%d", "%d MAG%c" (CHUD::SetupAmmoCount 0x4f5740), "AMMO", "MAGS",
+small data 0x55a01c-0x55a030. Unit 2, initialiser 0x552c70: 0x4f6230-0x4f71d0, strings from
+"newweapnbkrnd.tif" (0x4f6620) through the radio icons' textures, small data 0x55a034-0x55a068
+(0x55a038-0x55a048 shared by 0x4f69c0, CZDynamicRadioBitmap::Init 0x4f6bf0 and the initialiser).
+"newweapnbkrnd.tif" is stored once per unit (0x548f00, 0x548f90).
+
+Decided: `src/Apps/FTS/hud/hud_ammo.cpp` (invented; the class has no name) and
+`src/Apps/FTS/hud/hud_mpinfobox.cpp` (after the first class of the unit; `CMPInfoBox`,
+`CWhosTalking`, `CRadioIcon_Dynamic`, `CRadioIcon_Static` are RTTI names on the user's class
+list). CHUD::SetupAmmoCount moves from hud_main.cpp to the first. The four radio icon functions
+move from hud_actionbitmap.cpp to the second: the user asked why radio icons would belong in the
+file of the node action icons; they do not, SOCOM 1 had them there, and in this build they are
+members of `CWhosTalking` in the info box's unit, while hud_actionbitmap.cpp (CZActionBitmap,
+CActionTxtrMachine) stands at 0x4ddaa0-0x4e0ee0 with its own initialiser 0x551770. Names are
+not decided; the sheet's class sketch (`CAmmoDisplay` invented) is a proposal only.
+
+```tsv
+0x4f59f0-0x4f61c0	-	the user's decision 2026-12-19: the HUD ammo display (fire-mode graphic, fade, Off, On, reset, Init "AMMO" / "MAGS", destructor, constructor; no virtual table, no class name) is a new unit hud_ammo.cpp with CHUD::SetupAmmoCount 0x4f5740 before it; its own initialiser and its own copy of "newweapnbkrnd.tif"	coordinator	2026-12-19	src/Apps/FTS/hud/hud_ammo.cpp	guess
+0x552be0-0x552be0	-	static initialiser of hud_ammo.cpp: CSTable 0x608110 and the layout floats gp 0x55a01c-0x55a028	coordinator	2026-12-19	src/Apps/FTS/hud/hud_ammo.cpp	guess
+0x4f6230-0x4f69c0	-	the user's decision 2026-12-19: CMPInfoBox (Off, On, Tick), CWhosTalking (Tick, the placing of the radio icon parts) and the three CHUD helpers are a new unit hud_mpinfobox.cpp, named after its first class; the four radio icon functions 0x4f6bf0-0x4f71d0 after it belong to the same unit	coordinator	2026-12-19	src/Apps/FTS/hud/hud_mpinfobox.cpp	guess
+0x552c70-0x552c70	-	static initialiser of hud_mpinfobox.cpp: CSTable 0x608140 and the layout floats gp 0x55a038-0x55a068	coordinator	2026-12-19	src/Apps/FTS/hud/hud_mpinfobox.cpp	guess
+```
