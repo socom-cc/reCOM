@@ -3222,3 +3222,18 @@ the first names stand.
 
 Not read: 0x4f9d30, 0x4fa7b0, 0x4faee0, 0x4fb260, 0x4fb8e0 and all of CHealthBar and
 CSpectatorInfo (named from the checkers' descriptions and the virtual tables).
+
+### Row 26: the remaining bodies read (2026-12-19)
+
+All of 0x4f9d30, 0x4fa7b0, 0x4faee0, 0x4fb260, 0x4fb8e0, CHealthBar and CSpectatorInfo are
+read now (the small ones in the listing); every name holds. Refined: `StepSlot(char
+direction)` (2 forward, -2 back), `CHealthBar::Update(CZSealBody* seal)` (a third argument
+one caller passes is unused), `CSpectatorInfo::Init(C2DFont* font)`. Corrected descriptions:
+`CHealthBar::Tick` fades a flash colour and shrinks the lost-health part after a delay (the
+CPnt3D calls work on colours; it does not place the bar in the world); the health is the float
+at seal +0x1040. `SetColor` is confirmed: a slot that cannot be exchanged gets 40, 40, 40.
+`CSpectatorInfo::Tick` prints "Kill Count :", "Deaths :", "Headshots :" and "Score :" as the
+sums of the game and round CSealStats members +0xc, +0x12, +0x0 and +0x3c: the game calls
+`m_sMvpScore` the score, which agrees with row 25's reading of the rating weight.
+`LoadCharacter` 0x4fb260 also shows the panel and sets state 2; it is what SetState(2) calls
+from the closed state.
