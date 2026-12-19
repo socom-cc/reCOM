@@ -3095,3 +3095,6 @@ The writers of stats +0x3c are CSealStats::UpdateMvpScore, Kill, DeductKill, Res
 Reset. So seal +0x5a0 is `m_mp_stats.m_sMvpScore`, and a player's weight in the rating is the
 MVP score of the game (floored at 0): a team's rating change is shared among its players in
 proportion to it.
+
+Accepted by the user 2026-12-19 ("sounds good", read by the coordinator as covering the
+rename): `CRating::AddPlayer(float rating, int team, int id, int mvpScore)`.
