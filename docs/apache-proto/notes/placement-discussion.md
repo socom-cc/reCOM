@@ -834,7 +834,7 @@ action, erases the entries, activates `m_release_anim`, removes every member; ca
 `CSealCtrlAi::OnWeaponHit`, `OnWeaponEvent`), `entry::Stop()` 0x33eb80,
 `CSealCtrlAi::SetGroup(CAiGroup*)` 0x33faf0; `SEAL_AI_PARAMS` +0x1dc `m_group_id` (`CSealCtrlAi`
 +0x42c). Library: 0x33eaa0 (for_each), 0x33fca0 (remove_copy).
-Weak: the AI state numbers 2, 8 and 18 are named only by use (SOCOM 2 renumbered `AI_STATE`).
+Weak: the AI state numbers 2, 8 and 18 are named only by use (SOCOM 2 renumbered `AI_STATE`). [2026-12-19: not renumbered; 2, 8 and 18 are SOCOM 1's HOLD, GOTO and SUSPENDED, see the end of this note.]
 
 Remaining in the file (piece 3, 21 functions): the static list of groups (0x33f830-0x33fb10
 without 0x33faf0, 0x340170), the list code (0x33f040, 0x33fd10-0x3400b0, 0x340090) and the
@@ -3493,3 +3493,64 @@ side; used by the vote and mute callbacks), `g_bVoteAll` 0x559fe8 (`ActExecVoteA
 and applies it as the vote against everyone).
 
 Still a guess: the lengths of `m_cache_name` and of `CommandCache::m_name` (0x40 in 0x35..0x44).
+
+## The unexplained findings gone over (2026-12-19, the user's request)
+
+Three of the six listed were already answered in later sections: the game record's +0x16 is
+the 16-bit `NumNodes` beside `VersionNo` +0x14 (row 3); the keyboard's second field is the
+recipient of a private message, `s_pending` is never written and `AddMappedChar` is `AddJamo`
+(row 20). `CReco::m_bRecognizing` is a finding, not a question: no code sets the bit.
+
+**`AI_STATE` is not renumbered (rows 9 and 10).** `CAiState::Create` 0x32a630 switches on the
+state number and stores a vtable whose RTTI name gives the class. Against SOCOM 1's enum:
+
+| No. | SOCOM 1 | class here | | No. | SOCOM 1 | class here |
+|---|---|---|---|---|---|---|
+| 0 | STATE_UNKNOWN | CAiState (0x58) | | 15 | STATE_FLEE | CAiSFlee |
+| 1 | STATE_SCRIPT | CAiSScript | | 16 | STATE_PATHRECO | CAiSPathRecover |
+| 2 | STATE_HOLD | CAiSHold | | 17 | STATE_RESCUED | CAiSRescued |
+| 3 | STATE_AVOID | CAiSAvoid | | 18 | STATE_SUSPENDED | CAiSSuspended |
+| 4 | STATE_DEPLOY | CAiSDeploy | | 19 | STATE_SHOTAT | CAiSShotAt |
+| 5 | STATE_LASING | none (the default) | | 20 | STATE_RELOAD | CAiSReload |
+| 6 | STATE_SURRENDER | CAiSSurrender | | 21 | STATE_NOAMMO | CAiSNoAmmo |
+| 7 | STATE_RESTRAINED | **CAiSUseVehicle** | | 22 | STATE_PICKUP | CAiSPickup |
+| 8 | STATE_GOTO | CAiSGoto | | 23 | STATE_HOSTAGE | CAiSHostage |
+| 9 | STATE_FOLLOW | CAiSFollow | | 24 | STATE_CORPSE | **CAiSPlan** |
+| 10 | STATE_BREACH | CAiSBreach | | 25 | STATE_EVENT | CAiSEvent |
+| 11 | STATE_ACTION | CAiSAction | | 26 | STATE_TARGETING | CAiSTarget |
+| 12 | STATE_PURSUE | CAiSPursue | | 27 | STATE_GRENADE | CAiSGrenade |
+| 13 | STATE_ANIMATE | CAiSAnimate | | 28 | STATE_STUNNED | CAiSStunResponse |
+| 14 | STATE_CQB | CAiSCQBAttack | | 29 | STATE_RUSH | CAiSRush |
+
+Two slots were reused, nothing moved: 7 is the vehicle state and 24 the plan state. The names
+`CAiSRestrained` is gone from this image's RTTI strings and there is no corpse state class;
+`CAiSUseVehicle` and `CAiSPlan` are new strings (SOCOM 1's header already declares both, empty,
+from the prototype's debug data). Proposed, not decided: `STATE_USEVEHICLE` for 7 and
+`STATE_PLAN` for 24. This also settles the "weak" numbers of row 10: 2 is `STATE_HOLD`, 8
+`STATE_GOTO`, 18 `STATE_SUSPENDED`. "5 has no class" holds for SOCOM 1 too (not checked there).
+
+**Voice channel 11 is the radio-off channel (row 17).** Every call that sets a channel:
+`DMEJoinGameServer` calls `JoinChannel(11)` right after `Init(10000)`; `SetRadioChannel` gets 9
+from `UISetMenuState` (the menus), 0 to 2 from `ActExecSetChannel`, 2 or
+3 from 0x31bd30 and `CLoadState::Init`, and itself forces 3 for a dead player and 10 for a
+spectator. Nothing passes 11 to `SetRadioChannel`. While the channel is 11 `IsChannelOpen` is
+false: the static icon shows "action_no_talk2.tif", the menu item's label is "RADIO ON" (else
+"RADIO OFF") and `SetPushed` stores 0. `ActExecRadioOnOff` 0x4ee110 is empty in this build
+(returns 0), so the item's label works but choosing it does nothing. The channels, corrected: 0 TEAM,
+1 DEFENSE, 2 OFFENSE, 3 the dead, 9 the menus, 10 spectators, 11 off. `BuildCommandTables` adds
+the command "TEAM" with argument 0, "OFFENSE" with 2 and "DEFENSE" with 1, and the icon agrees
+(its textures in load order: no_talk +0x80, team +0x84, offense +0x88, defense +0x8c, dead_zone
++0x90, spectators +0x94; channel 1 takes +0x8c, 2 takes +0x88). The row of `SetRadioChannel`
+said "1 OFFENSE, 2 DEFENSE" from the order of the strings; corrected there.
+
+**The vehicle's `HEALTH` key (row 18).** `CVehicleDef::Parse` 0x3e7c80 reads four tags:
+"ACTIVATE" (name, 31 characters), "COLLISION_BBOX" (name, and the flag "RECURSIVE"), "TEAM".
+`CVehicleDef` is 0x68 bytes: `m_name`, `m_activate`, the box name, the flag, `m_team`; there is
+no health member, so the key is ignored: the data is ahead of this build's code. The release
+data's `HEALTH_ROOT_NAME` is the later name of what this build reads as "ACTIVATE" (default
+"healthy"), which this build's data does not have. `CTurretDef::Parse` is the only reader of
+"HEALTH" in this image.
+
+Seal +0xdd bit 4, met three times today: `SetRadioChannel` forces the dead channel 3 when it is
+clear, `HandlePadClosed` needs it to open the menu offline, `OrdersMenu::Tick` closes on it. It
+is the alive flag (SOCOM 1's `m_isAlive` by role).
