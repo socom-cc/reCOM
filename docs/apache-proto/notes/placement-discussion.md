@@ -3380,3 +3380,45 @@ that. All invented except `is_init`.
 | +0xd8 | `m_commons` | `std::vector<CZSIScriptCommon*>`: reserved to the archive's key count, searched by name against `m_pName` (0x205410), each element deleted (0x207080) by `zBoneUnloadAll` |
 | +0xe4 | `m_anims` | `std::vector<CZSIScriptCommon*>`: 0x2044a0 pushes one element per entry of motion.rdr's "animations" (null when no script has the "anim_name"); cleared, not deleted |
 | +0xf0 | `m_transitions` | vector of pointers to 12-byte records (animation index, "transition_speed_A", "transition_speed_B" as integers), added when one of the two is non-zero; each freed at unload; its reader not found |
+
+### Row 4: `TypeTurretState` and the `CTurret` members it uses (accepted by the user 2026-12-19)
+
+The record follows SOCOM 1's records (`GrenadePosition`, `pProjectile`); all names invented.
+
+| Offset | Member | Evidence |
+|---|---|---|
+| +0x00 (f32) | `TurretYaw` | sent from the turret's `m_yaw`; the update callback writes it to `m_yaw_target` |
+| +0x04 (f32) | `TurretPitch` | the same with `m_pitch` / `m_pitch_target` |
+| +0x08 (int) | `NodeIndex` | the turret node's index in `zdb::NodeUniverse`; the creation callback finds its turret by it (0x3e3ee0) |
+| +0x0c, +0x0e (u16) | `Unused1`, `Unused2` | registered and sent, zero from creation, copied through; nothing sets or reads them |
+| +0x10 (u16) | `Ammo` | the turret's `m_rounds`; sent on a forced update, written back on receipt |
+| +0x14 (local) | `pGunner` | the owner's seal (0x234890): set on ownership and switched to the turret view (0x28bb10), put back (0x28b6a0) and cleared when it ends; `UpdateLocalTurret` sends only when it is the local player |
+| +0x18 (local) | `pTurret` | the `CTurret` |
+
+Field ids: `m_TurretYawFieldID` 0x559408, `m_TurretPitchFieldID` 0x55940c, `m_NodeIndexFieldID`
+0x559410, `m_Unused1FieldID` 0x559414, `m_Unused2FieldID` 0x559418, `m_AmmoFieldID` 0x55941c.
+
+`CTurret` (SOCOM 1's lower-case scheme; invented): `m_rounds` +0x298, `m_yaw_rate` +0x398,
+`m_pitch_rate` +0x39c, `m_yaw` +0x3a0, `m_yaw_target` +0x3a4, `m_pitch` +0x3a8,
+`m_pitch_target` +0x3ac. By position, with SOCOM 1's names: `m_ammo` +0x294, `m_weapon` +0x29c,
+`m_shots` +0x2a0 (`Fire` increments it). +0x3b0 (zeroed by the matrix builder and the refill)
+is not read.
+
+`m_rounds`, every access (the user asked for `Fire`): `CTurret::Fire` 0x3e2de0 does not touch
+it, so a turret firing by itself has no limit. The constructor and `Init` set it; the refill
+0x3e46d0 (caller `CMPExitState::Tick`) sets capacity * magazines; the seal's 0x28bb10 adds a
+kit item from the turret's weapon, ammo and this count when a seal mans the turret; the seal's
+0x28b6a0 writes the item's reload total (0x2fb0c0) back and removes the item; the network code
+sends and receives it. The count is lent to the gunner.
+
+### Row 3: persona +0x3b is `Unused3b` (accepted by the user 2026-12-19)
+
+Registered and sent, always 0 (its source word 0x5593a8 is never written), no reader. Named
+`Unused3b` beside `E3Index` +0x3a and `Rank` +0x3e; its field id 0x5593d4 is
+`m_Unused3bFieldID`. Invented.
+
+### Row 18: `CVehicleRdrEntry::m_type` +0x70 (accepted by the user 2026-12-19)
+
+The byte `CMission::LoadVehicles` switches on (1 a character, 2 a vehicle for
+`CVehicle::LoadVehicle`). Invented, after `m_name`, `m_display_name`, `m_character`. The parser
+that fills it is not read, so its key in the data is unknown.
