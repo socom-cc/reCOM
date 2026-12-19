@@ -2888,3 +2888,9 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
   pointer +0x694, +0x72c = -1, hidden +0x730 = 1, timer +0x734, ready +0x738 = 1, a flag +0x739, node action
   +0x73c. RemoveChild 0x4f05c0 has an original bug: a store of zero to address 0xc (`found->m_parent = NULL`
   before `found` is set, by the look of it); kept as it is.
+- Accepted by the user 2026-12-19: class **`OrdersMenuSounds`** (16 bytes at the menu's +0xda8; replaces `TcmSounds`)
+  with 0x4f0e30 `Play(char which)`, 0x4f0ef0 `Reset()`, 0x4f0f10 `Load()`, 0x4f0f70 the constructor; static members
+  of `OrdersMenu` 0x4f0f90 `AddUnitCommands`, 0x4f1160 `Setup`, 0x4f29a0 `BuildCommandTables()` (they address the
+  menu global by its fixed address or take no menu pointer; static member against free function is not provable);
+  0x4f4520 **`OrdersMenuState::Set(unsigned char state)`**, a member of the one-byte state object at +0x740 (it is
+  called with a pointer to that byte, not with the menu).
