@@ -3307,3 +3307,14 @@ the seal's position for a valid cell. Nothing in it says "hide"; the name rests 
 The user 2026-12-19: 0x27b710 is `CPipe::PushAlpha(float alpha)` and 0x27b7a0
 `CPipe::PushNodeAlpha(zdb::CNode* node)` (the user's names; they replace `AddDelayedNode` and
 `DelayNode`, and the coordinator's `PushOpacity` / `PushNodeOpacity`).
+
+### Name review C1 closed (the user 2026-12-19)
+
+0x4b0ec0, read in the listing: `text = value->type == 3 ? value->string : NULL;
+strncpy(0x55a3e8, text, 64)`; the first argument is unused, and a value that is not a string
+gives strncpy a null source. It has no direct caller: `process_arguments` 0x4b0dc0 creates the
+options object, registers the one option `"menu_state"` with this function as its handler and
+the flags 3, and runs the options over argc / argv and `"ftsxp.rdr"`; 0x4b0e60 deletes the
+object. So it is the option's handler, not a helper, and the name
+`OnMenuStateOption(const char* name, _zrdr* value)` stays. Of the name review only the codec
+function names D3 to D6 are open.
