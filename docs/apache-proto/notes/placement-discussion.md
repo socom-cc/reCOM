@@ -3447,3 +3447,49 @@ Scheme: SOCOM 1's `OrdersMenu` (`m_circle_down_time`, `m_fade_time`). All invent
 | +0x738 | `m_ready` | byte, false while the timer runs |
 | +0x739 | `m_disabled` | byte, set by `AddItem` |
 | +0x73c | `m_action` | the node action, set by `BuildNodeActionItems`, read by `ActExecNodeAction` / `ActTestNodeAction` |
+
+### Rows 22 / 23: `OrdersMenu`'s members (accepted by the user 2026-12-19)
+
+`OrdersMenu` derives from `OrdersMenuItem`; its own members begin at +0x740. SOCOM 1's scheme;
+invented except the four marked as SOCOM 1's.
+
+| Offset | Member | Evidence |
+|---|---|---|
+| +0x740 | `m_state` | the one-byte `OrdersMenuState` (0 opening, 1 open, 2 / 3 closing, 4 closed, 5 talking, 6 listening) |
+| +0x744 | `m_path` | vector of child indexes, one per open column (+0x748 size, +0x74c data) |
+| +0x750 | `m_cache` | `CommandCache*`, `SetCache` |
+| +0x754 | `m_cache_name` | strcpy of the cache's name or "No Cache Available" (0x548ec0); 0x5d to 0x6c bytes, `char[0x60]` a guess |
+| +0x7c0 | `m_shade` | `C2DBitmapPoly`, black, screen-sized (`LayoutHelpBox`), corners 1 and 2 at zero opacity, 0 and 3 faded with the help box (`FadeHelpBox`) |
+| +0x9b0, +0xba0 | `m_help_left`, `m_help_right` | `C2DBitmapPoly`, "TCM.tif": the two halves of the help box |
+| +0xd90, +0xd94 | `m_help_fade`, `m_help_fade_dir` | 0..1 at 2 per second (`Tick`); +1 from `Enable`, -1 from `Disable`; times 80 it is the description's opacity |
+| +0xd98 | `m_unused` | zeroed by the constructor only |
+| +0xd9c, +0xda0 | `m_pulse`, `m_pulse_dir` | bounces between 0 and 1 at 8 per second; `LayoutColumn` colours the highlighted row with it |
+| +0xda4 | `m_input_delay` | `AddInputDelay`, counted down by `HandlePad` |
+| +0xda8 | `m_sounds` | `OrdersMenuSounds` (16 bytes) |
+| +0xdb8 | `m_talk_time` | zeroed while the button is up and by `Enable`, grows every `Tick`; online, over 0.3 `HandlePadClosed` enters state 5 (push-to-talk), over 10 `HandlePad` leaves it |
+| +0xdbc | `m_circle_was_up` | byte: set when the button is seen up; a release or a hold counts only with it |
+| +0xdbd | `m_close_on_death` | byte: `Tick` calls `Disable(false)` once when it is set and the player's flag (seal +0xdd bit 4, the flag `HandlePadClosed` needs to open offline) is clear; nothing sets it (the state setter 0x4f4520 is one byte store): dead code |
+| +0xdbe | `m_shutdown` | SOCOM 1's name, by role: set by `Disable(true)`; `RefreshDisplay` flashes the column while it is set |
+| +0xdc0 | `m_fade_time` | SOCOM 1's name, by role: the time that flash has run (counts up; SOCOM 1 counted down) |
+| +0xdc4 | `m_circle_down_time` | SOCOM 1's name: grows in `HandlePadClosed` while the button is down (offline), zeroed otherwise |
+| +0xdc8 | `m_circle_down_max` | SOCOM 1's name: its limit, 0.2 from the constructor; beyond it `Enable`, the 2D off and state 6 |
+| +0xdd0 | `m_level_meter` | `C2DBitmapPoly`, "action_talk.tif": the meter's group |
+| +0xfc0, +0x11b0 | `m_level_bar`, `m_level_back` | the red bar sized by `CReco::GetLevel`, its black backing |
+
+Which timer is SOCOM 1's (the user's question): SOCOM 1 had one, `m_circle_down_time`, for the
+tap, the push-to-talk hold and its 10-second end, with the limit `m_circle_down_max` read from
+the key "PTT_circle_down_time". Here the jobs are split. +0xdc4 / +0xdc8 keep the mechanics
+(grown in the pad handler while the button is down, a member as limit, declared in SOCOM 1's
+order) and so the names; +0xdb8 took the online job with SOCOM 1's 10 seconds but grows every
+tick against constants. The key string is not in this image; only the constructor writes +0xdc8.
+
+The action callbacks' five statics (tcm_actions' block 0x559fd8-0x559fe8; `g_` scheme,
+invented): `g_pCurrentItem` 0x559fd8 (`SetCurrentItem` / `ClearCurrentItem`; eleven readers),
+`g_SelectedTeam` 0x559fdc (byte; `ActTestTeam` stores its argument when the team exists,
+`ActExecSelectTeam` writes it too, by the listing only), `g_SelectedCommand` 0x559fe0 (byte;
+`ActExecCommand` stores its argument and gives the command to the selected team),
+`g_pSelectedPlayer` 0x559fe4 (`ActExecSelectPlayer`: the n-th other human of the player's
+side; used by the vote and mute callbacks), `g_bVoteAll` 0x559fe8 (`ActExecVoteAll` flips it
+and applies it as the vote against everyone).
+
+Still a guess: the lengths of `m_cache_name` and of `CommandCache::m_name` (0x40 in 0x35..0x44).
