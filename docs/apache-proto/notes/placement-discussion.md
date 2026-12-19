@@ -3324,3 +3324,10 @@ function names D3 to D6 are open.
 The user: "You can make up the codec function names. Approve them." The names proposed on
 2026-12-18 stand, all invented, free functions on the `VoiceCodec` record in zNetVoice.cpp: 0x3950e0 `VoiceCodecGetGainHint(VoiceCodec* codec)`; 0x395120 `VoiceCodecSetVad(VoiceCodec* codec, bool off)`; 0x395190 `VoiceCodecConfigureVad(VoiceCodec* codec, u16 setting)`; 0x395670 `VoiceCodecAlloc`; 0x395660 `VoiceCodecFree`; 0x395300 `VoiceCodecFontOn(VoiceCodec* codec)`; 0x3952d0 `VoiceCodecFontOff(VoiceCodec* codec)`; 0x395330 `VoiceCodecSetPitch(VoiceCodec* codec, const CVoiceFont* font)`; 0x395230 `VoiceCodecSetWhisper(VoiceCodec* codec, const CVoiceFont* font)`; 0x395200 `VoiceCodecWhisperOff(VoiceCodec* codec)`; 0x395290 `VoiceCodecSetRobo(VoiceCodec* codec, const CVoiceFont* font)`; 0x395260 `VoiceCodecRoboOff(VoiceCodec* codec)`.
 With this the name review of 2026-12-18 has nothing open.
+
+The user 2026-12-19, asked what "the codec" is: the image has three (the Sase library with
+SaseEncVad and SaseDec, and rt_audio's GSM 06.10 and LPC codecs), and the twelve functions wrap
+the Sase one, so their prefix is `Sase`, not `VoiceCodec`: 0x3950e0 `SaseGetGainHint`; 0x395120 `SaseSetVad`; 0x395190 `SaseConfigureVad`; 0x395200 `SaseWhisperOff`; 0x395230 `SaseSetWhisper`; 0x395260 `SaseRoboOff`; 0x395290 `SaseSetRobo`; 0x3952d0 `SaseFontOff`; 0x395300 `SaseFontOn`; 0x395330 `SaseSetPitch`; 0x395660 `SaseFree`; 0x395670 `SaseAlloc`.
+The record type keeps its accepted name `VoiceCodec`. That the library is Nellymoser's is the
+coordinator's inference from the assert constant `NellyNull` and the term "voice font"; not
+confirmed.
