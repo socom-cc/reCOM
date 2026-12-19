@@ -3331,3 +3331,16 @@ the Sase one, so their prefix is `Sase`, not `VoiceCodec`: 0x3950e0 `SaseGetGain
 The record type keeps its accepted name `VoiceCodec`. That the library is Nellymoser's is the
 coordinator's inference from the assert constant `NellyNull` and the term "voice font"; not
 confirmed.
+
+### Row 9: 0x325670 is `CSealCtrlAi::GetValidLoc` (the user 2026-12-19)
+
+Reviewed on the user's request. The body: the map of the seal's area
+(`CAiMaps::GetMapByIndex`), then the prototype's inline `CAiMap::GetLocation(pos, loc)`; when
+that succeeds it returns true at once. Otherwise it walks from `pos` toward the seal's position
+in steps of 10.0 (the constant gp-0x7200) and returns true at the first point whose location
+has a cell (0x1b2e30) that passes the cell-action test (0x1b2df0). The first case does not test
+the cell; the walk does. It is not a cover or hide search (no visibility test, threat direction
+or range), and `CSealCtrlAi::FindCoverLoc` is a function of its own at 0x2a00b0. The "hide" of
+the three callers stands: they attach a `CAiHidePlanner` (RTTI), give it this location and
+keep their names. Renamed from `FindHideLoc` to `GetValidLoc(const CPnt3D* pos, CAiMapLoc&
+loc)`, after the prototype's `GetLocation` and its removed `CAiMap::IsValidLoc`; invented.
