@@ -3180,3 +3180,21 @@ Names are not decided.
 0x553060-0x553060	-	the user's decision 2026-12-19: CSpectatorInfo's initialiser	coordinator	2026-12-19	src/Apps/FTS/hud/hud_spectatorinfo.cpp	guess
 0x4fe590-0x4fe590	-	the user's decision 2026-12-19: the pooled strdup stands directly before mem_overload.cpp's first function	coordinator	2026-12-19	src/Apps/FTS/mem_overload.cpp	guess
 ```
+
+### Row 26: 0x4fe590, engine strdup or wrapper (the user's question, read 2026-12-19)
+
+A wrapper, and the game-wide stand-in for the engine's function. The engine's own `_strdup`
+is 0x34e680 (paired with SOCOM 1's `_strdup(const char*, const char*, int)`; it locks,
+mallocs, copies and asserts citing zsys_memory.cpp line 719). 0x4fe590 takes the same three
+arguments: a string of up to 23 characters gets a block of (strlen + 4) & ~3 bytes from the
+pool allocator 0x4fe940 and a strcpy, with file and line unused; a longer one goes to
+`_strdup` with file and line passed on. It has no assertion of its own. By direct calls:
+0x4fe590 has 141 callers across the game (zwep_weapon.cpp 15, main.cpp 13, char_type.cpp 13,
+...) and `_strdup` has one, 0x4fe590. The same holds for free: 0x4fe630 has 334 callers and
+the engine's `_free` 0x34e8e0 only the two inside it. 0x4fe940 has one caller, 0x4fe590.
+
+So mem_overload.cpp "overloads" the engine's `_strdup` and `_free` for the whole game (a macro
+or a replaced declaration, by the look of the call places), putting short strings into the
+fixed-size pools that SOCOM 1 kept in main.cpp for operator new and delete (`_zmalloc<four>`,
+`<twelve>`, `<sixteen>`, `<twenty>`); this build has six pools, 4 to 24 bytes. Operator new
+itself is still at 0x181a00. Names are not decided.
