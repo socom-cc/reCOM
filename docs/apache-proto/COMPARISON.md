@@ -118,7 +118,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 309 | 0 | 203 | 45 | 1404 | 186836 | 0 | 56384 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
-| (provider: Medius) | 246 | 443 | 0 | 696 | 35 | 15120 | 105856 | 0 | 126540 | 4628 |
+| (provider: Medius) | 246 | 443 | 0 | 706 | 35 | 15120 | 105856 | 0 | 126620 | 4628 |
 | gamez/zUI | 64 | 365 | 0 | 280 | 102 | 1076 | 145060 | 0 | 65896 | 20784 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
@@ -127,7 +127,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 239 | 0 | 0 | 0 | 0 | 55460 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 229 | 0 | 0 | 0 | 0 | 55380 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 29 | 74 | 292 | 16384 | 0 | 2772 | 35924 |
 | Apps/FTS/state | 17 | 67 | 0 | 39 | 24 | 188 | 31176 | 0 | 15876 | 5992 |
 | gamez/zTwoD | 26 | 89 | 0 | 99 | 25 | 1224 | 26336 | 0 | 21164 | 2888 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10943 rows.
+deviating). 10944 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -8469,16 +8469,17 @@ deviating). 10943 rows.
 | 0x48eef8 | new | GSM 06.10 codec, hand-written R5900 MMI helper (lq/sq/plzcw): leading-zero count (plzcw, & 0x1f), a gsm_norm-like normaliser; callers 0x48d0d8, 0x48d540, 0x48da98 | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x48ef08 | new | GSM 06.10 codec, hand-written R5900 MMI helper (lq/sq/plzcw): multiply-accumulate block; caller the long-term parameter search 0x48d0d8 | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x48efe8 | new | GSM 06.10 codec, hand-written R5900 MMI helper (lq/sq/plzcw): cross-correlation over the sample window; caller 0x48d0d8 | apache-proto-check-g41 | 2026-12-17 | - |
-| 0x48f188 | new | library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns -1; caller rt_audio 0x454258 | apache-proto-check-g41 | 2026-12-17 | - |
-| 0x48f190 | new | library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns -1; caller rt_audio 0x454308 | apache-proto-check-g41 | 2026-12-17 | - |
-| 0x48f198 | new | library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns 0; caller rt_audio 0x454688 | apache-proto-check-g41 | 2026-12-17 | - |
-| 0x48f1a0 | new | empty library stub (jr ra; nop), one of eight 8-byte stubs 0x48f188..0x48f1d0 before the voice codec's analys_ 0x48f1d8; caller 0x454980 (network library); not CShutdownState::UnInit, which is 0x4ed460 | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x48f1a8 | new | library stub returning -1 in the same run 0x48f188..0x48f1d0; no reference found; not st_shutdown.cpp code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x48f1b0 | new | empty library stub in the same run 0x48f188..0x48f1d0; no reference found; not st_shutdown.cpp code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x48f1b8 | new | empty library stub in the same run 0x48f188..0x48f1d0; no reference found; not st_shutdown.cpp code | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x48f1c0 | new | library stub returning 0 in the same run; caller 0x454308 (network library); not CShutdownState::Tick, which is 0x4ed470 | apache-proto-check-g19 | 2026-12-14 | - |
-| 0x48f1c8 | new | library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; empty; caller 0x46d6b0 | apache-proto-check-g41 | 2026-12-17 | - |
-| 0x48f1d0 | new | library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns -1; caller rt_audio 0x454308 | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x48f188 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): encode a frame: (width, height, Y, U, V, out), returns -1; rt_audio 0x454258 calls it after its capture callback (+0x50) filled the three planes. Earlier: library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns -1; caller rt_audio 0x454258 | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x48f188-0x48f1d0 | (owner only) | rt_audio's stubbed video codec (ten 8-byte stubs between the GSM 06.10 codec and the LPC-10 code: encode, decode, plane allocation and release, output image, conversion; all fail or do nothing); grouped with Medius as rt_audio is | coordinator | 2026-12-19 | provider:Medius, guess |
+| 0x48f190 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): decode a frame: (width, height, Y, U, V, in), returns -1; rt_audio 0x454308. Earlier: library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns -1; caller rt_audio 0x454308 | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x48f198 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): allocate a plane: (width, height), returns 0; rt_audio 0x454688 calls it for a full-size plane and two half-size ones, once for the capture side and once for the playback side. Earlier: library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns 0; caller rt_audio 0x454688 | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x48f1a0 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): free a plane: empty; rt_audio 0x454980 calls it for each of the six planes. Earlier: empty library stub (jr ra; nop), one of eight 8-byte stubs 0x48f188..0x48f1d0 before the voice codec's analys_ 0x48f1d8; caller 0x454980 (network library); not CShutdownState::UnInit, which is 0x4ed460 | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x48f1a8 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): returns -1; no caller. Earlier: library stub returning -1 in the same run 0x48f188..0x48f1d0; no reference found; not st_shutdown.cpp code | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x48f1b0 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): empty; no caller. Earlier: empty library stub in the same run 0x48f188..0x48f1d0; no reference found; not st_shutdown.cpp code | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x48f1b8 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): empty; no caller. Earlier: empty library stub in the same run 0x48f188..0x48f1d0; no reference found; not st_shutdown.cpp code | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x48f1c0 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): make the output image of a stream: (width, height), returns 0; rt_audio 0x454308, kept at the stream's +0x840. Earlier: library stub returning 0 in the same run; caller 0x454308 (network library); not CShutdownState::Tick, which is 0x4ed470 | apache-proto-check-g19 | 2026-12-14 | - |
+| 0x48f1c8 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): free that output image: empty; 0x46d6b0 (the stream's destructor). Earlier: library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; empty; caller 0x46d6b0 | apache-proto-check-g41 | 2026-12-17 | - |
+| 0x48f1d0 | new | rt_audio's stubbed video codec (read by the coordinator 2026-12-19; no name): convert the decoded planes into the output image: (Y, U, V, image), returns -1; rt_audio 0x454308, before the display callback (+0x54). Earlier: library stub in the run 0x48f188..0x48f1d0 (siblings 0x48f1a0..0x48f1c0 settled new); equal bytes elsewhere in the run, twins undecidable, no name; returns -1; caller rt_audio 0x454308 | apache-proto-check-g41 | 2026-12-17 | - |
 | 0x48f1d8 | 0x432fc0 | analys_: its 14 callees in order; libptt's LPC-10 rebuilt in the Medius voice codec | apache-proto-check-snd | 2026-12-13 | - |
 | 0x48f7b0 | 0x433810 | bsynz_: third callee of synths_; sqrtf x2 | apache-proto-check-snd | 2026-12-13 | - |
 | 0x48fd10 | 0x4346e0 | chanwr_0_: called by both codec frames, mode 0 and 1 | apache-proto-check-snd | 2026-12-13 | - |

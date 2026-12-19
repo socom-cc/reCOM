@@ -2906,3 +2906,39 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
   is an inference; 0x4f7ec0 not read). Named after their only callers, as SOCOM 1 does (`CZNewHudMap::ReInit`).
 - With this all 92 functions of the orders menu are named; 13 of them are named without the coordinator having
   read the body (marked "not read" in their settled rows).
+
+## The stub run 0x48f188-0x48f1d0: rt_audio's stubbed video codec (2026-12-19)
+
+The user: "You can work on the GSM codec and libptt", the run of ten 8-byte functions between the
+two that was left unplaced on 2026-12-17 (no string, equal bytes, "twins undecidable"). Read from
+the five callers: they are the video side of rt_audio (SCE-RT), stubbed out. rt_audio's session
+keeps a width and a height (+0x9c, +0xa0, from the configuration) and six planes, a full-size one
+and two of half the width and height for the capture side (+0xa4, +0xa8, +0xac) and the same for
+the playback side (+0xb0, +0xb4, +0xb8): YUV 4:2:0 frames. The stubs in address order:
+
+| Address | Returns | Role, from the call |
+| --- | --- | --- |
+| 0x48f188 | -1 | encode a frame: (width, height, Y, U, V, out) |
+| 0x48f190 | -1 | decode a frame: (width, height, Y, U, V, in) |
+| 0x48f198 | 0 | allocate a plane: (width, height) |
+| 0x48f1a0 | nothing | free a plane: empty |
+| 0x48f1a8 | -1 | returns -1 |
+| 0x48f1b0 | nothing | empty |
+| 0x48f1b8 | nothing | empty |
+| 0x48f1c0 | 0 | make the output image of a stream: (width, height) |
+| 0x48f1c8 | nothing | free that output image: empty |
+| 0x48f1d0 | -1 | convert the decoded planes into the output image: (Y, U, V, image) |
+
+Every one fails or does nothing, so no video is ever encoded, decoded or shown: the allocation
+returns no plane, and the capture path 0x454258 needs its callback (+0x50) to be set at all. The
+three without a caller (0x48f1a8, 0x48f1b0, 0x48f1b8) are the rest of the same interface. Which
+of two equal stubs is which was undecidable by bytes; by the calls each has one role. The callers
+were recorded as "rt_audio (audio.c)" voice code; 0x454258 and 0x454308 are its video steps.
+
+Placement: provider code like its callers, grouped with Medius as rt_audio is (the coordinator's
+grouping, flagged a guess: the run could as well be a separate codec library linked between the
+GSM codec and the LPC-10 code). No names: nothing names them.
+
+```tsv
+0x48f188-0x48f1d0	-	rt_audio's stubbed video codec (ten 8-byte stubs between the GSM 06.10 codec and the LPC-10 code: encode, decode, plane allocation and release, output image, conversion; all fail or do nothing); grouped with Medius as rt_audio is	coordinator	2026-12-19	provider:Medius	guess
+```

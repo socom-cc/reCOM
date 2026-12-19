@@ -10995,16 +10995,16 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x48eef8	16	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
 0x48ef08	224	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
 0x48efe8	412	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:GSM 06.10 codec
-0x48f188	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f190	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f198	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1a0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1a8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1b0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1b8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1c0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1c8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
-0x48f1d0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
+0x48f188	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f190	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f198	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1a0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1a8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1b0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1b8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1c0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1c8	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
+0x48f1d0	8	new	-	-	-	-	-	-	-	-	-	-	settled	copy,guess,owner-settled	provider:Medius
 0x48f1d8	1492	deviating	0x432fc0	2124	analys___FPfPiPiPfPfP19lpc10_encoder_state	provider	libptt	-	0.071	0.106	0.308	-632	settled	moved	-
 0x48f7b0	1376	deviating	0x433810	3692	bsynz___FPfPiPiPfPfPfPfP19lpc10_decoder_state	provider	libptt	-	0.039	0.041	0.098	-2316	settled	moved	-
 0x48fd10	460	deviating	0x4346e0	2388	chanwr_0___FiPiPiPiPiPiP19lpc10_encoder_state	provider	libptt	-	0.028	0.037	0.228	-1928	settled	moved	-
