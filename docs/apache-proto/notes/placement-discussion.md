@@ -2993,3 +2993,25 @@ on a member at +0x20. The user: "Your explanation fits, for now. But we'll see i
 something else in the future." So 0x4f6bf0, 0x4f6ed0, 0x4f7060 and 0x4f71d0 are owned by
 `src/Apps/FTS/hud/hud_mpinfobox.cpp`, flagged a guess and provisional; a later contradiction
 reopens it.
+
+### Row 24: function names (accepted by the user 2026-12-19)
+
+Class **`CAmmoDisplay`** (invented, from the earlier sheet; no name in the image): 0x4f5740
+`SetupAmmoCount(CZSealBody* seal)` (SOCOM 1's `CHUD::SetupAmmoCount`; here its `this` is the
+display, it works on +0x1f0, +0x288, +0x31c), 0x4f59f0 `SetupFiremode(char mode,
+zdb::CTexHandle* tex)` (SOCOM 1's `CHUD::SetupFiremode`, listed as removed, lives on in it),
+0x4f5bb0 `SetTrans(float trans)`, 0x4f5c90 `Off()`, 0x4f5d00 `On()`, 0x4f5dc0 `ReInit()` (both
+CHUD::ReInit_Init and ReInit_Uninit call it), 0x4f5e10 `Init`, 0x4f60d0 the destructor,
+0x4f61c0 the constructor. `CMPInfoBox`: 0x4f6230 `Off()`, 0x4f62a0 `On()`, 0x4f6310
+`Tick(f32 dT)` (the three in its virtual table, overriding `C2D`'s), 0x4f6410
+`ReInit_Uninit()`, 0x4f64c0 `ReInit_Init()`, 0x4f6620 `Init` (the checker's "CHUD helpers": they
+work on the box's own members). `CWhosTalking`: 0x4f6810 `Tick(f32 dT)` (virtual), 0x4f69c0
+`ReInit_Init()`. The radio icons' four functions were named by the checkers
+(`CRadioIcon_Dynamic::Init` / `Tick`, `CRadioIcon_Static::Init` / `Tick`).
+
+The user accepted them "mainly because they override whatever was defined in `C2D`". That holds
+for `CMPInfoBox` and `CWhosTalking`, which have virtual tables of their own. `CAmmoDisplay` is
+built on a `C2DBitmapPoly` base but has no virtual table of its own (the earlier sheet; the
+constructor stores none), so its `Off`, `On` and `SetTrans` hide the base's functions and are
+called directly by the HUD; they do not override them. Not read: 0x4f60d0, 0x4f64c0, 0x4f6810,
+0x4f69c0; 0x4f5e10 and 0x4f6620 by their calls only.
