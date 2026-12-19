@@ -2861,3 +2861,7 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
 
 - 0x4ee9b0 **`StepOut(OrdersMenuItem* item)`** (the user's name; the coordinator had `StepBack`)
 - 0x4eeac0 **`StepIn(CZSealBody* seal, OrdersMenuItem* item)`** (the user's name; `StepInto`)
+- The 30 callbacks: the user, "We can prefix these with Act". Taken by the coordinator as `Act` in front
+  of the proposed `Exec<Name>` / `Test<Name>` (an assumption; the other reading is `Act<Name>` alone):
+  0x4ed770 `ActExecCueScaryMusic`, 0x4ed7b0 `ActExecReportStatus`, 0x4ed7e0 `ActExecWhassup`, 0x4ed820 `ActExecSayAgain`, 0x4ed870 `ActExecNiceOne`, 0x4ed8d0 `ActTestNodeAction`, 0x4ed9c0 `ActExecNodeAction`, 0x4eda50 `ActExecVoteAll`, 0x4edb60 `ActTestVoteAll`, 0x4edc70 `ActExecVote`, 0x4edcf0 `ActTestVote`, 0x4edd60 `ActExecMute`, 0x4eddc0 `ActTestMute`, 0x4ede40 `ActExecSelectPlayer`, 0x4edf70 `ActTestPlayer`, 0x4ee0a0 `ActTestOnline`, 0x4ee110 `ActExecRadioOnOff`, 0x4ee120 `ActTestRadioOnOff`, 0x4ee170 `ActExecSetChannel`, 0x4ee1b0 `ActExecCharacterTaunt`, 0x4ee270 `ActTestMessage`, 0x4ee3f0 `ActExecSendMessage`, 0x4ee4f0 `ActExecIntimidate`, 0x4ee540 `ActTestIntimidate`, 0x4ee5a0 `ActExecCommandArg`, 0x4ee650 `ActTestCommandArg`, 0x4ee6f0 `ActExecCommand`, 0x4ee7b0 `ActTestCommand`, 0x4ee920 `ActExecSelectTeam`, 0x4ee930 `ActTestTeam`.
+  Signature of all: `(CZSealBody* seal, int arg)`. Not prefixed: StepOut, StepIn and the two setters.
