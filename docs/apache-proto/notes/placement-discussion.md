@@ -3148,3 +3148,9 @@ Writers of bits 2-4: recoInit2's tail and 0x4f85b0 (caller OrdersMenu::Disable) 
 the same and then `bit 4 = 1, bit 2 = 1`; cbrecoResult sets all three when the menu's state
 byte is 1 or 6. So 0x4f85b0 switches listening off and 0x4f8530 restarts it; bit 4 is "the
 menu is listening" (the level meter shows), bit 2 follows it and bit 3 is set by every change.
+
+Accepted by the user 2026-12-19, all invented: 0x4f8530 `CReco::StartListening()`, 0x4f85b0
+`CReco::StopListening()`; the bit fields `m_bActive` (bit 2) and `m_bChanged` (bit 3), both
+weak since nothing reads them, and `m_bListening` (bit 4); the global 0x6081a0 `g_Reco`. The
+functions paired with SOCOM 1 symbols keep those names (recoInit2, recoGrabMemory, recoUnInit,
+recoTick), noted as members of `CReco`.
