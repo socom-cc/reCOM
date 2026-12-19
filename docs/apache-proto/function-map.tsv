@@ -12379,13 +12379,13 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4f8440	112	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	owner-settled	Apps/FTS/game
 0x4f84b0	112	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	owner-settled	Apps/FTS/game
 0x4f8520	8	deviating	0x352b70	40	recoTick__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.167	0.167	0.167	-32	settled	guess,moved,owner-settled	-
-0x4f8530	120	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	owner-settled	Apps/FTS/game
-0x4f85b0	80	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	owner-settled	Apps/FTS/game
+0x4f8530	120	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	guess,owner-settled	Apps/FTS/game
+0x4f85b0	80	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	guess,owner-settled	Apps/FTS/game
 0x4f8600	256	deviating	0x353520	304	recoUnInit__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.400	0.529	0.643	-48	settled	moved,owner-settled	-
 0x4f8700	572	deviating	0x353310	428	recoInit2__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.256	0.320	0.472	+144	settled	moved,owner-settled	-
 0x4f8940	800	deviating	0x353110	512	recoGrabMemory__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.299	0.585	0.677	+288	settled	moved,owner-settled	-
-0x4f8c60	68	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	owner-settled	-
-0x4f8cb0	232	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	owner-settled	-
+0x4f8c60	68	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x4f8cb0	232	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x4f8da0	16	exact	0x3a6e20	16	SetFadeTimeMaxMin__9C2DStringFfff	authored	-	src/gamez/zUI/zui_2d.cpp	1.000	1.000	1.000	+0	exact	moved	-
 0x4f8db0	44	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x4f8de0	268	new	-	-	-	-	-	-	-	-	-	-	settled	-	-

@@ -3123,3 +3123,12 @@ The former free functions take the object as `this` now: recoGrabMemory 0x4f8940
 The two callbacks 0x4f80e0 and 0x4f81c0 use the global's fixed address; the printer 0x4f7ed0
 gets the callbacks' first argument (whether that is the object was not checked).
 The class name is not decided.
+
+Accepted by the user 2026-12-19: the class is **`CReco`** (invented). Members, after their
+SOCOM 1 variables: `m_hEngine` +0x00, `m_pLngData` +0x04, `m_pCtxData[3]` +0x08,
+`m_pGcdData[3]` +0x14, `m_pWrdData[3]` +0x20, `m_fLevel` +0x2c, `m_ActiveColumn` +0x30, and
+the bit fields `m_bInited` (bit 0) and `m_bRecognizing` (bit 1) at +0x34; bits 2-7 unnamed.
+The functions paired with SOCOM 1 symbols keep those names in the record (recoInit2,
+recoGrabMemory, recoUnInit, recoTick), noted as members now; renaming them is left open.
+Named: `CReco::CReco()` 0x4f8cb0, `CReco::~CReco()` 0x4f8c60, `CReco::GetLevel()` 0x4f7ec0.
+The global 0x6081a0 and the two flag setters 0x4f8530 and 0x4f85b0 are not named.
