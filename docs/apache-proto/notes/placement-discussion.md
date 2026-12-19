@@ -3359,3 +3359,24 @@ link to the SOCOM 1 lines that live on inside it. The neighbour 0x4f71d0 =
 `CZStaticRadioBitmap::Init` is a sound pair (same five textures and one new; still a function
 of the icon). Not checked: that +0x20 is the static and +0xc0 the dynamic icon rests on the
 texture counts and the Tick functions, not on the constructors.
+
+## The members left without names, gone over (from 2026-12-19)
+
+Of the ten entries listed as unnamed on 2026-12-19, four were already named in later sections
+(row 9 `CAiSPlan`, row 12 `C2DFont`, row 14 the option record, row 17 `CZNetVoice`). Open: row 3
+persona +0x3b, row 4 the turret record, row 18 the spawn record's byte +0x70, rows 22 / 23 the
+orders menu's layouts, row 25 `CReco` bits 5 to 7.
+
+### Row 2: `CScriptArchive`'s new members (accepted by the user 2026-12-19)
+
+The class's own SOCOM 1 members are `m_scripts`, `m_archive`, `m_buffer`; the new names follow
+that. All invented except `is_init`.
+
+| Offset | Member | Evidence |
+|---|---|---|
+| +0xd0 (u16) | `m_script_count` | `LoadAll` stores `m_archive.FetchAll`'s result and returns count > 0; `Init` zeroes it; no other reader found |
+| +0xd2 bits 0-1 | `m_archive_id` | 0 from `Init`, 2 set by `zBoneOpenMission`; 0x205370 stamps it into the seal animation table's entries (0x31a900) for each element of `m_commons`, 0x205320 clears those entries (0x31a990); 1 not seen |
+| +0xd2 bit 2 | `is_init` | the prototype's global of bone_init.cpp moved into the class, as `pBuffer_MotionRdr` and `Sizeof_MotionRdr` were; set on first open, the file is opened only when set |
+| +0xd8 | `m_commons` | `std::vector<CZSIScriptCommon*>`: reserved to the archive's key count, searched by name against `m_pName` (0x205410), each element deleted (0x207080) by `zBoneUnloadAll` |
+| +0xe4 | `m_anims` | `std::vector<CZSIScriptCommon*>`: 0x2044a0 pushes one element per entry of motion.rdr's "animations" (null when no script has the "anim_name"); cleared, not deleted |
+| +0xf0 | `m_transitions` | vector of pointers to 12-byte records (animation index, "transition_speed_A", "transition_speed_B" as integers), added when one of the two is non-zero; each freed at unload; its reader not found |
