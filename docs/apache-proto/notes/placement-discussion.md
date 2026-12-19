@@ -2894,3 +2894,15 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
   menu global by its fixed address or take no menu pointer; static member against free function is not provable);
   0x4f4520 **`OrdersMenuState::Set(unsigned char state)`**, a member of the one-byte state object at +0x740 (it is
   called with a pointer to that byte, not with the menu).
+- Accepted by the user 2026-12-19 (ordersmenu_input.cpp and ordersmenu.cpp, `OrdersMenu` members): 0x4f3400 `OnRecoCmd(const char* name)`, 0x4f3600 `TickPushToTalk(float dT)`, 0x4f3730 `Disable(bool animate)`, 0x4f3840 `Enable()`, 0x4f3950 `GoToRoot()`, 0x4f3ac0 `HighlightNext()`, 0x4f3b40 `PrevSelectable(OrdersMenuItem* item)`, 0x4f3c50 `NextSelectable(OrdersMenuItem* item)`, 0x4f3d70 `HandlePadClosed()`, 0x4f4100 `HandlePadOpen()`, 0x4f43e0 `HandlePad(float dT)`, 0x4f4530 `BuildNodeActionItems()`, 0x4f4700 `Tick(float dT)`, 0x4f4a40 `AddInputDelay(float seconds)`, 0x4f4a90 `GetItemAtDepth(unsigned int depth)`, 0x4f4b10 `GetCurrentItem()`, 0x4f4c90 `SetCache(CommandCache* cache)`, 0x4f4d10 `AddItem`, 0x4f4ff0 `AddCommandItem`, 0x4f50c0 `Clear()`, 0x4f5190 `ReInit_Init()`, 0x4f5300 `ReInit_Uninit()`, 0x4f5340 `Init()`, 0x4f5380 `OrdersMenu()`, 0x4f5560 `~OrdersMenu()`.
+  Reused from SOCOM 1: `OnRecoCmd` (same call place), `Disable`, `Enable`, `HandlePad`, `Tick` (by role only).
+  `AddCommandItem` is static. Not read: 0x4f3c50, 0x4f3d70, 0x4f4100, 0x4f4530, 0x4f4b10, 0x4f4d10, 0x4f50c0,
+  0x4f5560. Read: +0xda4 is an input delay (HandlePad counts it down; AddInputDelay sets or extends it); the
+  state byte: 0 opening, 1 open, 2 / 3 closing, 4 closed, 5 / 6 button-hold states.
+- 0x4f5190 / 0x4f5300 and the user's question whether "display list" meant `C2D::MakePacket`: no. `MakePacket` builds
+  the graphics packets at draw time; these two insert two `C2DBitmapPoly` (+0xfc0 dark red, +0x11b0 black) into the
+  child list of a third (+0xdd0; every `C2D` is a `C2Dlist`) and erase them again. Tick places the three each frame,
+  sizes the red one from the reco value 0x4f7ec0 and switches +0xdd0 on or off: a level meter (the microphone level
+  is an inference; 0x4f7ec0 not read). Named after their only callers, as SOCOM 1 does (`CZNewHudMap::ReInit`).
+- With this all 92 functions of the orders menu are named; 13 of them are named without the coordinator having
+  read the body (marked "not read" in their settled rows).
