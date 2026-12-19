@@ -2969,3 +2969,13 @@ not decided; the sheet's class sketch (`CAmmoDisplay` invented) is a proposal on
 0x4f6230-0x4f69c0	-	the user's decision 2026-12-19: CMPInfoBox (Off, On, Tick), CWhosTalking (Tick, the placing of the radio icon parts) and the three CHUD helpers are a new unit hud_mpinfobox.cpp, named after its first class; the four radio icon functions 0x4f6bf0-0x4f71d0 after it belong to the same unit	coordinator	2026-12-19	src/Apps/FTS/hud/hud_mpinfobox.cpp	guess
 0x552c70-0x552c70	-	static initialiser of hud_mpinfobox.cpp: CSTable 0x608140 and the layout floats gp 0x55a038-0x55a068	coordinator	2026-12-19	src/Apps/FTS/hud/hud_mpinfobox.cpp	guess
 ```
+
+### Row 24: the radio icons put back (the user's decision 2026-12-19)
+
+The user, on the move of the four radio icon functions: "I think I made a mistake here ... Put
+those back." 0x4f6bf0, 0x4f6ed0, 0x4f7060 and 0x4f71d0 are again owned by
+`src/Apps/FTS/hud/hud_actionbitmap.cpp`, SOCOM 1's file for them. hud_mpinfobox.cpp is
+0x4f6230-0x4f69c0 with the initialiser 0x552c70 (9 rows). The evidence of the data map is
+unchanged and stands against this owner (shared small data with 0x4f69c0 and 0x552c70, strings
+in the info box's pool, hud_actionbitmap.cpp's own code and initialiser elsewhere); it is kept
+in the four rows' basis texts. So the map now shows hud_actionbitmap.cpp in two places.
