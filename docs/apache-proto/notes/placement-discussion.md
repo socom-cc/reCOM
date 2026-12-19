@@ -3624,3 +3624,47 @@ it, the mean of the last three values (0x5bcb70), times the largest strength, ca
 Not traced: the pipe's drawing of the overlay (so whether it brightens or darkens), the
 `IRIS_EFFECT` command's writes to the members. `goal` is used unset when the average equals
 the middle level (original).
+
+### `CCamIris`'s members and `CScreenBlend` (accepted by the user 2026-12-19)
+
+Read for this: the `IRIS_EFFECT` tick 0x1e0f10 (it writes every member from a field of the
+command under its own flag bit; the command has no text parser here, so no key names), the
+pipe's 0x27fb70 and 0x27fb30, the video functions 0x36ee20 / 0x36eee0 / 0x36ef00 with their
+packet 0x50bac0, the capture thread 0x36feb0, the `CPipe` constructor 0x280770. Names in
+SOCOM 1's lower-case scheme for `CPipe`; all invented; `m_weighted` is the user's (the
+coordinator had `m_center_weighted`).
+
+`CCamIris`, 0x58 bytes, `thePipe` +0x688:
+
+| Offset | Member | Type | Default | Evidence |
+|---|---|---|---|---|
+| +0x00 | `m_passes` | int | 2 | copied to `m_blend`; 0x36ee20 kicks the packet that many times |
+| +0x04 | `m_level_mid` | f32 | 0.35 | the luminance at which the goal is 0 |
+| +0x08 | `m_level_low` | f32 | 0 | the luminance at which it is 1 |
+| +0x0c | `m_max_alpha` | f32 | 100 | scales the mean value; the result is capped at 255 |
+| +0x10 | `m_curve` | f32 | 0 | above 0 a cosine curve replaces the line |
+| +0x14 | `m_color` | u32 | 0x80808080 | |
+| +0x18 | `m_close_rate` | f32 | -5.0 | `_decay` rate when the value falls; the command stores -1 / seconds |
+| +0x1c | `m_open_rate` | f32 | -0.667 | the rate when it rises |
+| +0x20 | `m_samples` | int | 16 | capture values averaged (0x36fcd0) |
+| +0x24 | `m_two_sided` | bool | false | also react above the middle level; with `m_level_low` 0 the goal is then negative and the strength is capped only from above (original) |
+| +0x28 | `m_alpha_reg` | u64 | 0x80'00000069 | the GS ALPHA value: A = Cd, B = 0, C = FIX, D = Cd; `Tick` replaces FIX by the strength |
+| +0x30 | `m_enabled` | bool | false | `SetEnabled` |
+| +0x31 | `m_weighted` | bool | false | the capture thread's pattern: clear an even grid, set a pattern dense in the middle |
+| +0x34 | `m_value` | f32 | 0 | the eased value |
+| +0x38..+0x40 | not accessed | | | |
+| +0x44 | `m_unused` | int | 0 | the constructor only |
+| +0x48 | `m_blend` | `CScreenBlend` | | filled by `Tick`, read by `CPipe`'s 0x27fb70 each frame |
+
+`CScreenBlend` (16 bytes; type name invented): `m_alpha_reg` +0x00 (u64), `m_passes` +0x08
+(0 = off), `m_color` +0x0c. Three instances with the same three video calls: `CCamIris::m_blend`
+(`CPipe` +0x6d0; the `CPipe` constructor does not touch it, which is why it is the iris's),
+`CPipe::m_blur_blend` +0x6e0 (the `BLUR3D` tick 0x1e1340; reader 0x27fb30) and
+`CPipe::m_unused_blend` +0x6f0 (constructor only). Corrects the note above, which had the
+three words at +0x6d0 as `CPipe` members and the object as 0x48 bytes.
+
+The effect: per pass the packet first copies the picture at half size into an off-screen
+buffer (FBP 0x8c; the capture thread reads it back), then draws a blended sprite. With the
+default ALPHA value the result is Cd * (1 + FIX / 128): a dark picture is brightened, slowly
+up (1.5 s) and quickly down (0.2 s). `_decay`'s second float is the frame time 0x5c80dc
+(written by `zVid_Swap`). expf, cosf and sinf are exact pairs.
