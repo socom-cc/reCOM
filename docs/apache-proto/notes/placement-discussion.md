@@ -3525,8 +3525,8 @@ state number and stores a vtable whose RTTI name gives the class. Against SOCOM 
 Two slots were reused, nothing moved: 7 is the vehicle state and 24 the plan state. The names
 `CAiSRestrained` is gone from this image's RTTI strings and there is no corpse state class;
 `CAiSUseVehicle` and `CAiSPlan` are new strings (SOCOM 1's header already declares both, empty,
-from the prototype's debug data). Proposed, not decided: `STATE_USEVEHICLE` for 7 and
-`STATE_PLAN` for 24. This also settles the "weak" numbers of row 10: 2 is `STATE_HOLD`, 8
+from the prototype's debug data). Accepted by the user 2026-12-19 (the coordinator's names, invented): `STATE_USEVEHICLE` for 7 and
+`STATE_PLAN` for 24; they replace `STATE_RESTRAINED` and `STATE_CORPSE` in this build's enum. This also settles the "weak" numbers of row 10: 2 is `STATE_HOLD`, 8
 `STATE_GOTO`, 18 `STATE_SUSPENDED`. "5 has no class" holds for SOCOM 1 too (not checked there).
 
 **Voice channel 11 is the radio-off channel (row 17).** Every call that sets a channel:

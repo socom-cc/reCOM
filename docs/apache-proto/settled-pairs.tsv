@@ -3851,7 +3851,7 @@ release	prototype	basis	checker	date	owner	flags
 0x32a350	new	helper of CAiSHostage::Tick	apache-proto-check-g23	2026-12-14		
 0x32a3a0	new	helper of CAiSHostage::Tick	apache-proto-check-g23	2026-12-14		
 0x32a430	new	split out of CAiState::Signal (SetStance, 0x2ab980, SetAiMode, 0x2aed50); caller 0x32b010	apache-proto-check-g23	2026-12-14		
-0x32a630	0x2efef0	CAiState::Create: operator new and Reset per state with the state vtables (both list every CAiState vtable); called by the stack's push and set as Create was by PushAiState and SetAiState; the tool left it unpaired; state numbers read 2026-12-19 from its switch and the vtables' RTTI names: SOCOM 1's AI_STATE unchanged except 5 (STATE_LASING, no class: the default CAiState), 7 (CAiSUseVehicle where STATE_RESTRAINED was) and 24 (CAiSPlan where STATE_CORPSE was)	apache-proto-check-g23	2026-12-14		
+0x32a630	0x2efef0	CAiState::Create: operator new and Reset per state with the state vtables (both list every CAiState vtable); called by the stack's push and set as Create was by PushAiState and SetAiState; the tool left it unpaired; state numbers read 2026-12-19 from its switch and the vtables' RTTI names: SOCOM 1's AI_STATE unchanged except 5 (STATE_LASING, no class: the default CAiState), 7 (CAiSUseVehicle where STATE_RESTRAINED was) and 24 (CAiSPlan where STATE_CORPSE was); the user 2026-12-19: 7 is STATE_USEVEHICLE and 24 STATE_PLAN (the coordinator's names, after the classes; invented)	apache-proto-check-g23	2026-12-14		
 0x32adf0	new	helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
 0x32af80	new	helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
 0x32af90	new	helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
