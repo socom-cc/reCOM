@@ -3119,6 +3119,7 @@ class, in 0x38 bytes:
 | +0x34 | `recoInited`, `recoRecognizing`, ... | bit fields: bit 0 inited, bit 1 recognizing (EngineStart / EngineStop), bits 2-4 set and cleared by 0x4f8530, 0x4f85b0 and cbrecoResult, bits 5-7 cleared by the constructor |
 
 The former free functions take the object as `this` now: recoGrabMemory 0x4f8940, recoInit2
-0x4f8700, recoUnInit 0x4f8600, recoTick 0x4f8520, the printer 0x4f7ed0, 0x4f8530, 0x4f85b0 and
-`GetLevel` 0x4f7ec0. The two callbacks 0x4f80e0 and 0x4f81c0 use the global's fixed address.
+0x4f8700, recoUnInit 0x4f8600, recoTick 0x4f8520, 0x4f8530, 0x4f85b0 and `GetLevel` 0x4f7ec0.
+The two callbacks 0x4f80e0 and 0x4f81c0 use the global's fixed address; the printer 0x4f7ed0
+gets the callbacks' first argument (whether that is the object was not checked).
 The class name is not decided.
