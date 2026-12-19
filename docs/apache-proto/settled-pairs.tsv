@@ -219,7 +219,7 @@ release	prototype	basis	checker	date	owner	flags
 0x1b1320	0x17fa50	list_deleter<CAiEventCallback>::erase: its only caller ~CAiEventCallbackList agrees on both sides; the loop is now in 0x1b1220	apache-proto-check-g11	2026-12-14		
 0x1b13a0	new	list end() iterator (stores a1+4); caller erase 0x1b1320	apache-proto-check-g11	2026-12-14		
 0x1b13b0	new	list begin() iterator (loads +8); caller erase 0x1b1320	apache-proto-check-g11	2026-12-14		
-0x1b13c0	new	shared deleting destructor of list<const void*> (0x1b1440, 0x1b1210, erase, delete); callers ~CAiEventList, ~CPickupList, ~Particle::Instance::List, CGTree::Destroy, ~CNodeAction::Container, ~CValveList	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_events.cpp ||	
+0x1b13c0	new	shared deleting destructor of list<const void*> (0x1b1440, 0x1b1210, erase, delete); callers ~CAiEventList, ~CPickupList, ~Particle::Instance::List, CGTree::Destroy, ~CNodeAction::Container, ~CValveList	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_events.cpp	
 0x1b1440	new	list begin() iterator (loads +8); callers ~CGTree 0x1b13c0, 0x245600, 0x3220e0	apache-proto-check-g11	2026-12-14		
 0x1b1450	new	pointer-list range erase shared by the newer library (unlink, delete nodes); callers ~list<CRipple*>, ~list<const char*>, do_assign, list_imp insert	apache-proto-check-g11	2026-12-14		
 0x1b1500	0x17fb20	CAiEventCallbackList::~CAiEventCallbackList: its SOCOM 1 call place in the ai_events static initialiser agrees	apache-proto-check-g11	2026-12-14		
@@ -236,7 +236,7 @@ release	prototype	basis	checker	date	owner	flags
 0x1b1f70	0x180670	CAiStar::find_path: 2 of 2 SOCOM 1 call places agree; 10 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1b2df0	new	cell-action predicate (action kind in the low 5 bits below 11, tested against the mask 0x701); 12 callers in the map and seal-AI code	apache-proto-check-g11	2026-12-14		
 0x1b2e30	new	cell lookup by CAiMapLoc (row table at +0x154, 12-byte scanlines; returns the cell or 0); about 40 callers in the map code, where SOCOM 1 used scanline::GetCell or dummy_cell inline	apache-proto-check-g11	2026-12-14		
-0x1b2f50	new	CAiMap accessor: returns +0xe4 (the map index); callers GetCellRepelParams, ValidateCells, CountMapTravelDir, GetNeighbor, CountMapVisDir, 0x1c76c0	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_astar.cpp ||	
+0x1b2f50	new	CAiMap accessor: returns +0xe4 (the map index); callers GetCellRepelParams, ValidateCells, CountMapTravelDir, GetNeighbor, CountMapVisDir, 0x1c76c0	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_astar.cpp	
 0x1b2f60	0x1816d0	CAiPlanner::fcost: the last slot of the CAiPlanner and CRestrainedTravel vtables (CRestrainedPlanner in SOCOM 2) on both sides	apache-proto-check-g11	2026-12-14		
 0x1b31c0	new	planner virtual at slot +0x0c of all four SOCOM 2 planner vtables (a new slot before dist): compares the packed fields of two CAiMapLoc arguments; the tool's pair with find<CAiPath::point*, CAiMapLoc> (0.708) is wrong: no loop	apache-proto-check-g11	2026-12-14		
 0x1b3210	new	element address (base at +8 plus 4 * index); about 15 callers in the map code	apache-proto-check-g11	2026-12-14		
@@ -333,8 +333,8 @@ release	prototype	basis	checker	date	owner	flags
 0x1badc0	0x189530	CAiMap::read_readers: 6 of 6 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1bb0f0	0x1897d0	ReadCellTable<CAiMapLocVec, CAiMapLoc>: callers read_routes and read_lines on both sides; calls resize<CAiMapLoc> on both	apache-proto-check-g11	2026-12-14		
 0x1bb250	0x189bc0	ReadCellTable<actions, action>: the tool swapped the names and actions twins (0.837); this one calls resize<action> 0x1bbf60 and sizes 40-byte elements like SOCOM 1's actions table; with the swap fixed the version readers call names, actions, links, regions, spores in SOCOM 1's order	apache-proto-check-g11	2026-12-14		
-0x1bb310	0x1899c0	ReadCellTable<CAiMap::links, CAiMap::link>: missed pair; reads a cell table through the same vector_imp<link>::resize (paired); SOCOM 1's caller CAiMap::Read became four version readers 0x1b9ec0..0x1ba550	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_mapio.cpp ||	
-0x1bb3c0	0x189b10	ReadCellTable<CAiMap::regions, CAiMap::region>: missed pair; the same vector_imp<region>::resize (paired); callers the four readers 0x1b9ec0..0x1ba550	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_mapio.cpp ||	
+0x1bb310	0x1899c0	ReadCellTable<CAiMap::links, CAiMap::link>: missed pair; reads a cell table through the same vector_imp<link>::resize (paired); SOCOM 1's caller CAiMap::Read became four version readers 0x1b9ec0..0x1ba550	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_mapio.cpp	
+0x1bb3c0	0x189b10	ReadCellTable<CAiMap::regions, CAiMap::region>: missed pair; the same vector_imp<region>::resize (paired); callers the four readers 0x1b9ec0..0x1ba550	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_mapio.cpp	
 0x1bb540	0x189910	ReadCellTable<names, name>: swapped twin (see 0x1bb250); calls resize<name> 0x1bbec0 and sizes 24-byte elements like SOCOM 1's names table	apache-proto-check-g11	2026-12-14		
 0x1bb600	0x189ea0	ReadCellTableCvt<regions, region, regions_v4, region_v4>: called by the two older version readers (as by SOCOM 1's older Read cases); 2 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1bb760	0x17d2f0	__vector_pod<unsigned>::reserve: the same 6 calls in order; 51 of 63 SOCOM 1 call places agree (24 at the same place, 27 in the same changed block); SOCOM 2 emits it among ai_mapio.cpp's functions	apache-proto-check-g19	2026-12-14		
@@ -1356,7 +1356,7 @@ release	prototype	basis	checker	date	owner	flags
 0x2246b0	new	vector swap in CMission's code (caller CMission::Close); owner guess body.cpp is wrong	apache-proto-check-g4	2026-12-14		
 0x2246f0	new	jump to 0x229b40; caller CMission::Close; owner guess body.cpp is wrong	apache-proto-check-g4	2026-12-14		
 0x224700	new	empty vector constructor (zeroes three words, returns this); caller CMission::Close; not vector_pod clear	apache-proto-check-g4	2026-12-14		
-0x224720	new	anim-set unload split out of CMission::Close: stops and unloads the "common" and "mission" anim sets, FreeNetworkPacketBuffer, CZBodyAnimCallbackList::Clear, vectors, the zoom stop 0x4b4ac0; SOCOM 1's CMission::Close did this inline; caller CMission::Close	apache-proto-check-g36	2026-12-17	src/gamez/zFTS/fts_mission.cpp ||	
+0x224720	new	anim-set unload split out of CMission::Close: stops and unloads the "common" and "mission" anim sets, FreeNetworkPacketBuffer, CZBodyAnimCallbackList::Clear, vectors, the zoom stop 0x4b4ac0; SOCOM 1's CMission::Close did this inline; caller CMission::Close	apache-proto-check-g36	2026-12-17	src/gamez/zFTS/fts_mission.cpp	
 0x2247f0	0x1f9d70	CMission::ZAnimLoad: 1 of 1 SOCOM 1 call places agree; 23 of 23 paired calls common	apache-proto-check-g9	2026-12-14		
 0x224cf0	0x1f9fa0	CMission::ReOpen_Load: 1 of 1 SOCOM 1 call places agree; 34 of 34 paired calls common	apache-proto-check-g9	2026-12-14		
 0x2253f0	0x1fa610	CMission::Open: 1 of 1 SOCOM 1 call places agree; 63 of 76 paired calls common	apache-proto-check-g9	2026-12-14		
@@ -1424,7 +1424,7 @@ release	prototype	basis	checker	date	owner	flags
 0x22c440	new	CSealCtrl's new virtual at slot +0xa4 (CSealCtrl, Copy and Squirm vtables): returns 0	apache-proto-check-g9	2026-12-14		
 0x22c590	0x2007d0	__list_deleter<CSpawners::spawn_map>::insert: LoadVehicles calls it in the paired block; 4 of 4 paired calls common	apache-proto-check-g9	2026-12-14		
 0x22c6e0	new	spawn_map list teardown out of line (its destructor and delete); caller ~CSpawners	apache-proto-check-g9	2026-12-14		
-0x22c740	0x200ac0	~__list_deleter<CSpawners::spawn_map>: missed pair; the same node walk with two deletes (SOCOM 1's two compressed_pair::second calls inlined)	apache-proto-check-g36	2026-12-17	src/gamez/zFTS/fts_player.cpp ||	
+0x22c740	0x200ac0	~__list_deleter<CSpawners::spawn_map>: missed pair; the same node walk with two deletes (SOCOM 1's two compressed_pair::second calls inlined)	apache-proto-check-g36	2026-12-17	src/gamez/zFTS/fts_player.cpp	
 0x22c7f0	0x200990	CSpawners::~CSpawners: fts_player's static initialiser registers it in the same place after CSTable's destructor; Clear and erase as before	apache-proto-check-g9	2026-12-14		
 0x22c950	new	registers the zAnim command "EXECUTE_ACTION" (parse 0x22c9f0, tick 0x22c980); caller HUDRegisterCommands	apache-proto-check-g9	2026-12-14		
 0x22c980	new	EXECUTE_ACTION's tick (GetName, the action lookup 0x22d450, ftsGetPlayer, CNodeAction::ExecuteAction)	apache-proto-check-g9	2026-12-14		
@@ -3539,7 +3539,7 @@ release	prototype	basis	checker	date	owner	flags
 0x303d80	new	list iterator increment; caller CSealCtrlAi::PreTick	apache-proto-check-g24	2026-12-15		
 0x303da0	new	insert wrapper of 0x303f50; caller CSealCtrlAi::PreTick	apache-proto-check-g24	2026-12-15		
 0x303dd0	new	{pointer, float} element constructor; caller CSealCtrlAi::PreTick; the tool's pair with a generic_iterator constructor is wrong	apache-proto-check-g24	2026-12-15		
-0x303de0	new	iterator copy (one word) among the new sorted-insert helpers 0x303d20..0x303e00 of CSealCtrlAi::PreTick; caller PreTick	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_sensors.cpp ||	
+0x303de0	new	iterator copy (one word) among the new sorted-insert helpers 0x303d20..0x303e00 of CSealCtrlAi::PreTick; caller PreTick	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_sensors.cpp	
 0x303df0	new	list iterator dereference; caller CSealCtrlAi::PreTick	apache-proto-check-g24	2026-12-15		
 0x303e00	new	list begin(); caller CSealCtrlAi::PreTick	apache-proto-check-g24	2026-12-15		
 0x303e10	0x2c53b0	__list_deleter::erase(first, last): the same node walk with delete; called by CSealCtrlAi::PreTick at the places of SOCOM 1's two inlined ~__list_deleter calls	apache-proto-check-g24	2026-12-15		
@@ -3712,7 +3712,7 @@ release	prototype	basis	checker	date	owner	flags
 0x31dcc0	new	list iterator accessor of GetTail (newer library)	apache-proto-check-g26	2026-12-15		
 0x31dcd0	new	list iterator accessor of GetTail, GetLeader and DistributeNotify (newer library)	apache-proto-check-g26	2026-12-15		
 0x31dce0	new	list iterator accessor of GetTail (newer library)	apache-proto-check-g26	2026-12-15		
-0x31dcf0	0x2e0d60	seal_unit.cpp's copy of compressed_pair<allocator<node>,node_base>::second (returns a0): missed pair; same body, emitted in seal_unit's range in both, the shared caller GetLeader, and it sits right before GetLeader	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_unit.cpp ||	
+0x31dcf0	0x2e0d60	seal_unit.cpp's copy of compressed_pair<allocator<node>,node_base>::second (returns a0): missed pair; same body, emitted in seal_unit's range in both, the shared caller GetLeader, and it sits right before GetLeader	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_unit.cpp	
 0x31dd00	0x2e2840	CSealUnit::GetLeader: 2 caller places agree; 3 of 4 paired calls common	apache-proto-check-g26	2026-12-15		
 0x31deb0	new	list accessor of GetLeader (newer library); stands at list front's place	apache-proto-check-g26	2026-12-15		
 0x31dec0	new	list accessor of GetLeader (newer library); stands at list front's place	apache-proto-check-g26	2026-12-15		
@@ -3786,7 +3786,7 @@ release	prototype	basis	checker	date	owner	flags
 0x323be0	new	copies a 0x34-byte record (memcpy); callers 0x2caf40, CSealCtrlAi::OnCommand, AllowCommand	apache-proto-check-g26	2026-12-15		
 0x323c30	new	activates a support animation (GetAnim, ActivateArg, Activate); caller IssueCommand; the animation part of SOCOM 1's HandleSupport	apache-proto-check-g26	2026-12-15		
 0x323d00	0x2eabc0	CSealUnit::GetUnitByTeam: 17 caller places agree	apache-proto-check-g26	2026-12-15		
-0x323d50	new	true when two seal bodies are non-null and their +0xc0 objects share the same non-null +0x10c (same unit); caller CSealCtrl::AllowCommandHOLDPOS	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_unit.cpp ||	
+0x323d50	new	true when two seal bodies are non-null and their +0xc0 objects share the same non-null +0x10c (same unit); caller CSealCtrl::AllowCommandHOLDPOS	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_unit.cpp	
 0x323d90	0x2eac50	CSealUnit::Create: 2 caller places agree; 4 of 4 paired calls common	apache-proto-check-g26	2026-12-15		
 0x323e80	0x24efd0	do_assign of list_deleter<const void*>: moved; 4 of 10 calls; its caller is now the new 0x3209c0	apache-proto-check-g2	2026-12-14		
 0x324020	0x2eae20	erase: 1 caller place agrees; 1 of 1 paired calls common	apache-proto-check-g26	2026-12-15		
@@ -4974,33 +4974,33 @@ release	prototype	basis	checker	date	owner	flags
 0x37e350	0x32d530	list_imp<const void*>::init: caller agrees	apache-proto-check-g8	2026-12-14		
 0x37e3c0	0x32d300	list<CTextureFX*> destructor: caller agrees	apache-proto-check-g8	2026-12-14		
 0x37e420-0x380bd0	-	new file vis_ripplefx.cpp: 0x37f310, 0x37f850 and 0x380150 pass that file name to their allocations and frees; the rest of the block is called only from inside it, from two new zAnim commands (0x1e0720, 0x1e0890), from CCoreState::Tick (0x380ab0) and from CMission::Close (0x3803b0)	coordinator	2026-12-14	src/gamez/zVisual/vis_ripplefx.cpp	
-0x37e420	new	resets a rippled node's vertex data (CVisData::Clear, 0x378850, 0x378290); caller the clean-up 0x380250	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37e6a0	new	wave height at a point: distance to the ripple centre and a cosine (Sub, Normalize, fabsf, cosf); caller 0x380710	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37e870	new	brings a node's box into the ripple's space (TransformToWorld, CMatrix::Transform, GetBBox, 0x257540); caller 0x380850	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37ed30	new	per-ripple update arithmetic (544 bytes, no calls); caller 0x380980	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37ef50	new	collects the rendered nodes a ripple reaches (Rendered, CNodeVector::Exists, vector_pod reserve and insert); caller 0x380980	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f100	new	small helper of the RIPPLE command (104 bytes, no calls); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f170	new	RIPPLE command: clears a node's vertex data (0x257540, CVisData::Clear, 0x378850); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f310	new	RIPPLE command helper on a named group (strcmp; the mem_overload free 0x4fe630 and allocation 0x4fe590, citing "vis_ripplefx.cpp"); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f3b0	new	fills a ripple record (404 bytes, no calls); callers 0x37f550, 0x37f690	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f550	new	creates a ripple record (0x37f3b0) and inserts it into the ripple list 0x5d8bb0; callers 0x37f990, 0x37fb50	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f690	new	the twin of 0x37f550 for the other ripple kind; caller 0x37fe20	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f7d0	new	RIPPLE_NODE_GROUP: adds a node to a group if missing (CNodeVector::Exists, reserve, insert); caller 0x1e0720	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f850	new	RIPPLE_NODE_GROUP: finds or creates a named group (strcmp, new, allocation citing "vis_ripplefx.cpp", list insert); caller 0x1e0720	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37f990	new	RIPPLE command: starts a ripple at a node (TransformToWorld, Sub, Normalize, new, 0x37f550); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37fb50	new	RIPPLE command: starts ripples for a named group (strcmp, TransformToWorld, fabsf, new, 0x37f550); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x37fe20	new	RIPPLE command: starts the other ripple kind (TransformToWorld, fabsf, new, 0x37f690); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380090	new	finds a named group (strcmp); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380150	new	frees all named groups (list erase, the free citing "vis_ripplefx.cpp", delete); caller 0x3803b0 (from CMission::Close)	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380250	new	ends all ripples and resets the nodes they touched (erase, 0x37e420); caller 0x3803b0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
+0x37e420	new	resets a rippled node's vertex data (CVisData::Clear, 0x378850, 0x378290); caller the clean-up 0x380250	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37e6a0	new	wave height at a point: distance to the ripple centre and a cosine (Sub, Normalize, fabsf, cosf); caller 0x380710	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37e870	new	brings a node's box into the ripple's space (TransformToWorld, CMatrix::Transform, GetBBox, 0x257540); caller 0x380850	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37ed30	new	per-ripple update arithmetic (544 bytes, no calls); caller 0x380980	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37ef50	new	collects the rendered nodes a ripple reaches (Rendered, CNodeVector::Exists, vector_pod reserve and insert); caller 0x380980	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f100	new	small helper of the RIPPLE command (104 bytes, no calls); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f170	new	RIPPLE command: clears a node's vertex data (0x257540, CVisData::Clear, 0x378850); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f310	new	RIPPLE command helper on a named group (strcmp; the mem_overload free 0x4fe630 and allocation 0x4fe590, citing "vis_ripplefx.cpp"); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f3b0	new	fills a ripple record (404 bytes, no calls); callers 0x37f550, 0x37f690	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f550	new	creates a ripple record (0x37f3b0) and inserts it into the ripple list 0x5d8bb0; callers 0x37f990, 0x37fb50	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f690	new	the twin of 0x37f550 for the other ripple kind; caller 0x37fe20	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f7d0	new	RIPPLE_NODE_GROUP: adds a node to a group if missing (CNodeVector::Exists, reserve, insert); caller 0x1e0720	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f850	new	RIPPLE_NODE_GROUP: finds or creates a named group (strcmp, new, allocation citing "vis_ripplefx.cpp", list insert); caller 0x1e0720	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37f990	new	RIPPLE command: starts a ripple at a node (TransformToWorld, Sub, Normalize, new, 0x37f550); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37fb50	new	RIPPLE command: starts ripples for a named group (strcmp, TransformToWorld, fabsf, new, 0x37f550); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x37fe20	new	RIPPLE command: starts the other ripple kind (TransformToWorld, fabsf, new, 0x37f690); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380090	new	finds a named group (strcmp); caller 0x1e0890	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380150	new	frees all named groups (list erase, the free citing "vis_ripplefx.cpp", delete); caller 0x3803b0 (from CMission::Close)	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380250	new	ends all ripples and resets the nodes they touched (erase, 0x37e420); caller 0x3803b0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
 0x3803b0	new	ripple shutdown: calls only the cleanups 0x380250 and 0x380150; callers CMission::Close and ReOpen_Unload1. The tool paired CZAnimMain::FreeNetworkPacketBuffer (0.667), which frees the buffer at +0x1b4	coordinator	2026-12-14	src/gamez/zVisual/vis_ripplefx.cpp	
-0x3803e0	new	applies the active ripples to each touched node's vertices (0x380850, 0x380710, CVisData::Clear, 0x378850, 0x378290); caller 0x380ab0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380710	new	sums the ripples' displacement at a vertex (0x37e6a0, CPnt3D::Add); caller 0x3803e0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380850	new	builds a node's world matrix and inverse (BuildMTW, Vu0MatrixInverseWithUniformScale, 0x37e870); caller 0x3803e0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380980	new	ages the ripples and drops expired ones (0x37ef50, 0x37ed30, erase, delete); caller 0x380ab0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380ab0	new	the ripple tick (0x380980, 0x3803e0); caller CCoreState::Tick	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380b40	new	constructs the ripple lists (list_deleter constructor); caller the initialiser 0x54eee0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
-0x380bd0	new	destructor of a ripple list (0x1b13c0, delete), registered by 0x54eee0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp ||	
+0x3803e0	new	applies the active ripples to each touched node's vertices (0x380850, 0x380710, CVisData::Clear, 0x378850, 0x378290); caller 0x380ab0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380710	new	sums the ripples' displacement at a vertex (0x37e6a0, CPnt3D::Add); caller 0x3803e0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380850	new	builds a node's world matrix and inverse (BuildMTW, Vu0MatrixInverseWithUniformScale, 0x37e870); caller 0x3803e0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380980	new	ages the ripples and drops expired ones (0x37ef50, 0x37ed30, erase, delete); caller 0x380ab0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380ab0	new	the ripple tick (0x380980, 0x3803e0); caller CCoreState::Tick	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380b40	new	constructs the ripple lists (list_deleter constructor); caller the initialiser 0x54eee0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
+0x380bd0	new	destructor of a ripple list (0x1b13c0, delete), registered by 0x54eee0	apache-proto-check-g36	2026-12-17	src/gamez/zVisual/vis_ripplefx.cpp	
 0x380c90	0x3241a0	CVisual::Read: both callers agree; 5 of 6 calls	apache-proto-check-g8	2026-12-14		
 0x380e00	0x324320	CVisual::CopyBuffer: unsure, confirmed; caller agrees	apache-proto-check-g8	2026-12-14		
 0x380ff0	0x324560	CVisual::SetBuffer: unsure, confirmed; both callers agree; 6 of 8 calls	apache-proto-check-g8	2026-12-14		
@@ -6328,7 +6328,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4093f0	0x3bd630	CUIVariable::CUIVariable: 6 SOCOM 1 call places agree	g14	2026-12-14		
 0x409550	new	CUIVarSTable virtual (slot 5 of the new vtable 0x556490, overriding CSTable 0x367790): with a re-entry counter, runs CollectGarbage, then CreateString in the manager table	g14	2026-12-14		
 0x409600	0x3bd740	CUIMapCtrlSpec::~CUIMapCtrlSpec: vtable slot (same slot of the same class, RTTI by name)	g14	2026-12-14		
-0x409730	0x3bd810	~CUIVariableSpec: missed pair; the same calls (_zrdr::DeleteChildren, ~_zrdr, ~CSTable, delete; free is now mem_overload's 0x4fe630), the string "zui_cleanup.cpp", the caller CMission::PreOpen, and the same place between CUIMapCtrlSpec::GetType and the CUIVariableSpec(_zrdr*) constructor; SOCOM 2's derived spec destructors inline it	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_cleanup.cpp ||	
+0x409730	0x3bd810	~CUIVariableSpec: missed pair; the same calls (_zrdr::DeleteChildren, ~_zrdr, ~CSTable, delete; free is now mem_overload's 0x4fe630), the string "zui_cleanup.cpp", the caller CMission::PreOpen, and the same place between CUIMapCtrlSpec::GetType and the CUIVariableSpec(_zrdr*) constructor; SOCOM 2's derived spec destructors inline it	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_cleanup.cpp	
 0x4097d0	0x3bd960	CUIVariableSpec(_zrdr*): sampled; 4 SOCOM 1 call places agree; 9 of 10 paired calls common	g14	2026-12-14		
 0x409a30	0x3bdb20	CUIMapCtrlSpec::Copy: vtable slot (same slot of the same class, RTTI by name)	g14	2026-12-14		
 0x409ac0	new	vector<CDesignDlgObj> copy put out of line (calls init 0x40c2f0); caller Copy CUIMapCtrlSpec	g14	2026-12-14		
@@ -6432,8 +6432,8 @@ release	prototype	basis	checker	date	owner	flags
 0x410d30	0x3c9200	insert of vector_imp<CSkbKey>: missed pair; called by resize 0x4108e0; allocation failure message, new, clear 0x411a30, delete as SOCOM 1	g14	2026-12-14		
 0x411180	0x3c88d0	erase of vector_imp<vector<CSkbKey>>: its caller resize 0x410970 agrees; calls do_assign	g14	2026-12-14		
 0x411310	0x3c8a70	insert of vector_imp<vector<CSkbKey>>: its caller resize 0x410970 agrees; init and do_assign calls common	g14	2026-12-14		
-0x4118f0	0x3c90d0	compressed_pair<...>::first (returns a0) of the vector<vector<CSkbKey>> code: missed pair; called by the outer insert 0x411310 (paired with 0x3c8a70) as in SOCOM 1, and first of the two identity copies after it, in SOCOM 1's order	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb.cpp ||	
-0x411900	0x3c9120	compressed_pair<...>::first (returns a0) of the vector<CSkbKey> code: missed pair; called by the same insert 0x411310 as in SOCOM 1, second of the two copies, in SOCOM 1's order	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb.cpp ||	
+0x4118f0	0x3c90d0	compressed_pair<...>::first (returns a0) of the vector<vector<CSkbKey>> code: missed pair; called by the outer insert 0x411310 (paired with 0x3c8a70) as in SOCOM 1, and first of the two identity copies after it, in SOCOM 1's order	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb.cpp	
+0x411900	0x3c9120	compressed_pair<...>::first (returns a0) of the vector<CSkbKey> code: missed pair; called by the same insert 0x411310 as in SOCOM 1, second of the two copies, in SOCOM 1's order	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb.cpp	
 0x411910	new	buffer release of ~vector<CSkbKey> put out of line; caller 0x410a20	g14	2026-12-14		
 0x411a30	0x3c96c0	__vector_deleter<CSkbKey>::clear: missed pair; now one store (size 0); called by insert 0x410d30 and ~__vector_deleter 0x4119c0, as SOCOM 1 by 0x3c9200 and 0x3c9650	g14	2026-12-14		
 0x411b50	0x3c9830	do_assign<const CSkbKey*>: its callers erase 0x411180 and insert 0x411310 agree	g14	2026-12-14		
@@ -6457,75 +6457,75 @@ release	prototype	basis	checker	date	owner	flags
 0x412ba0	new	Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x40f540, 0x40fb00, 0x40ff80	g14	2026-12-14		
 0x412bd0	new	Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x41b380	g14	2026-12-14		
 0x412d60	new	one-instruction setter of the Korean input code (callers 0x412bd0, 0x412e40, 0x412f90); equal bytes to CInit<int,0>::operator=, whose SOCOM 1 caller CreateSoftKeyboard has no such call in SOCOM 2; the exact pair is dropped	g14	2026-12-14		
-0x412d70	new	Korean input unit (placement B1): zeroes a three-word vector header; callers Backspace 0x412bd0, 0x412e40, 0x412f90, 0x414160	apache-proto-check-g36	2026-12-17	||	
-0x412d90	new	Korean input unit: frees a vector's buffer (delete); callers 0x412bd0, 0x412e40, 0x412f90	apache-proto-check-g36	2026-12-17	||	
-0x412e10	new	Korean input unit: address of 12-byte element i plus 4; callers 0x412bd0, 0x412e40, 0x412f90	apache-proto-check-g36	2026-12-17	||	
-0x412e30	new	Korean input unit: returns the first word (begin); callers 0x412bd0, 0x412e40, 0x412f90	apache-proto-check-g36	2026-12-17	||	
-0x412e40	new	Korean input unit: clears the pending jamo and the composing state 0x5dfbb0 (B1's ClearPending); callers 0x40f2b0 and the text-entry unit (0x41a6d0..0x41b370, eight functions)	apache-proto-check-g36	2026-12-17	||	
-0x412f40	new	Korean input unit: maps a typed Latin letter to a jamo key through two tables in the unit's pool (a..z, else the other table); caller 0x41c460	apache-proto-check-g36	2026-12-17	||	
-0x412f90	new	Korean input unit: appends a jamo to the pending buffer 0x5dfbb4 and recomposes (insert 0x413ed0, 0x4140f0, 0x412360); caller AddJamo 0x412530	apache-proto-check-g36	2026-12-17	||	
-0x413160	new	Korean input unit: Compose, matches the CompleteCharacter patterns 0x5dfb80 against the productions 0x5dfba0, else splits the buffer (0x4134c0); callers 0x412530, 0x412bd0	apache-proto-check-g36	2026-12-17	||	
-0x4134c0	new	Korean input unit: splits the jamo buffer in two and composes each part; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413820	new	Korean input unit: returns the word before the end pointer; caller 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x413830	new	Korean input unit: iterator to the end of a word vector (data + 4 x size); caller 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x413870	new	Korean input unit: address of word i of the data at +8; caller 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x413880	new	Korean input unit: tail call to vector_pod<unsigned>::resize with the gp zero word; caller 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x413890	new	Korean input unit: zeroes a three-word vector header; caller 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x4138b0	new	Korean input unit: iterator constructor (stores a1, returns a0); caller 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x4138c0	new	Korean input unit: returns word +4 (size); caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x4138d0	new	Korean input unit: returns word +4 (size), a second copy; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
+0x412d70	new	Korean input unit (placement B1): zeroes a three-word vector header; callers Backspace 0x412bd0, 0x412e40, 0x412f90, 0x414160	apache-proto-check-g36	2026-12-17		
+0x412d90	new	Korean input unit: frees a vector's buffer (delete); callers 0x412bd0, 0x412e40, 0x412f90	apache-proto-check-g36	2026-12-17		
+0x412e10	new	Korean input unit: address of 12-byte element i plus 4; callers 0x412bd0, 0x412e40, 0x412f90	apache-proto-check-g36	2026-12-17		
+0x412e30	new	Korean input unit: returns the first word (begin); callers 0x412bd0, 0x412e40, 0x412f90	apache-proto-check-g36	2026-12-17		
+0x412e40	new	Korean input unit: clears the pending jamo and the composing state 0x5dfbb0 (B1's ClearPending); callers 0x40f2b0 and the text-entry unit (0x41a6d0..0x41b370, eight functions)	apache-proto-check-g36	2026-12-17		
+0x412f40	new	Korean input unit: maps a typed Latin letter to a jamo key through two tables in the unit's pool (a..z, else the other table); caller 0x41c460	apache-proto-check-g36	2026-12-17		
+0x412f90	new	Korean input unit: appends a jamo to the pending buffer 0x5dfbb4 and recomposes (insert 0x413ed0, 0x4140f0, 0x412360); caller AddJamo 0x412530	apache-proto-check-g36	2026-12-17		
+0x413160	new	Korean input unit: Compose, matches the CompleteCharacter patterns 0x5dfb80 against the productions 0x5dfba0, else splits the buffer (0x4134c0); callers 0x412530, 0x412bd0	apache-proto-check-g36	2026-12-17		
+0x4134c0	new	Korean input unit: splits the jamo buffer in two and composes each part; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413820	new	Korean input unit: returns the word before the end pointer; caller 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x413830	new	Korean input unit: iterator to the end of a word vector (data + 4 x size); caller 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x413870	new	Korean input unit: address of word i of the data at +8; caller 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x413880	new	Korean input unit: tail call to vector_pod<unsigned>::resize with the gp zero word; caller 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x413890	new	Korean input unit: zeroes a three-word vector header; caller 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x4138b0	new	Korean input unit: iterator constructor (stores a1, returns a0); caller 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x4138c0	new	Korean input unit: returns word +4 (size); caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x4138d0	new	Korean input unit: returns word +4 (size), a second copy; caller 0x413160	apache-proto-check-g36	2026-12-17		
 0x4138e0	new	equal-byte accessor called only by the new 0x413160, in a run of new accessors (0x4138c0..0x413a70); the tool's exact pair with CPad::IsOpen is wrong	apache-proto-check-g29	2026-12-15		
-0x4138f0	new	Korean input unit: byte +0xc of 16-byte element i; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413910	new	Korean input unit: signed byte i of the data at +8; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413920	new	Korean input unit: address of byte i of the data at +8; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413930	new	Korean input unit: returns word +4 (size), a third copy; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413940	new	Korean input unit: word i of the array at +0xc; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413960	new	Korean input unit: pattern helper of Compose (208 bytes, no calls); caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413a30	new	Korean input unit: returns word +0x10; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413a40	new	Korean input unit: address of word i of the data at +8; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413a50	new	Korean input unit: word j of the vector in 16-byte element i; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413a70	new	Korean input unit: Compose helper that resizes a vector_pod<unsigned> (392 bytes); caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413c00	new	Korean input unit: word +4 of 16-byte element i; caller 0x413160	apache-proto-check-g36	2026-12-17	||	
-0x413c20	new	Korean input unit: reads the CompleteCharacter patterns ("Seq", "Val2", zrdr_flat_findtag_startidx, strcasecmp, 0x414260); caller LoadKoreanInputRules 0x412730	apache-proto-check-g36	2026-12-17	||	
-0x413ed0	new	Korean input unit: vector<unsigned char>::insert ("vector::insert length error"); callers 0x4123a0, 0x412530, 0x412730, 0x412f90, 0x4140f0	apache-proto-check-g36	2026-12-17	||	
-0x4140f0	new	Korean input unit: insert wrapper (0x413ed0, 0x414520); caller 0x412f90	apache-proto-check-g36	2026-12-17	||	
-0x414160	new	Korean input unit: copies a vector of 16-byte entries (zeroed header, insert 0x4146d0, 0x4145a0, delete); callers 0x412220, 0x4134c0	apache-proto-check-g36	2026-12-17	||	
-0x414230	new	Korean input unit: identity helper (returns a0); callers 0x414160, 0x4150e0, 0x415750	apache-proto-check-g36	2026-12-17	||	
-0x414240	new	Korean input unit: identity helper (returns a0), a second copy; callers 0x414160, 0x4150e0, 0x415750	apache-proto-check-g36	2026-12-17	||	
-0x414250	new	Korean input unit: clears a halfword and returns it; caller 0x414160	apache-proto-check-g36	2026-12-17	||	
-0x414260	new	Korean input unit: appends a sequence to a pattern (insert 0x414c90, 0x414b20, delete); caller 0x413c20	apache-proto-check-g36	2026-12-17	||	
-0x414310	new	Korean input unit: appends to the productions (insert 0x415280, 0x4150e0, delete); caller LoadKoreanInputRules 0x412730	apache-proto-check-g36	2026-12-17	||	
-0x4143d0	new	Korean input unit: destroys a vector (0x4144b0, delete); callers Backspace 0x412bd0, 0x4146d0, 0x41a9f0	apache-proto-check-g36	2026-12-17	||	
-0x414440	new	Korean input unit: destroys a vector (0x415750, delete); caller 0x415280	apache-proto-check-g36	2026-12-17	||	
-0x4144b0	new	Korean input unit: element destroy loop (0x412260); caller 0x4143d0	apache-proto-check-g36	2026-12-17	||	
-0x414520	new	Korean input unit: copies elements (memcpy); caller 0x4140f0	apache-proto-check-g36	2026-12-17	||	
-0x4145a0	new	Korean input unit: copy-constructs a range of 16-byte entries (0x415820, 0x412260); caller 0x414160	apache-proto-check-g36	2026-12-17	||	
-0x4146d0	new	Korean input unit: insert into a vector of 16-byte entries ("vector::insert length error"); caller 0x414160	apache-proto-check-g36	2026-12-17	||	
-0x414b20	new	Korean input unit: sequence assignment (vector_pod<unsigned>::operator=, 0x22dd20, 0x22dd10, delete); caller 0x414260	apache-proto-check-g36	2026-12-17	||	
-0x414c90	new	Korean input unit: insert into a vector of 16-byte sequences ("vector::insert length error", vector_pod copy and assign); caller 0x414260	apache-proto-check-g36	2026-12-17	||	
-0x4150e0	new	Korean input unit: copies a vector of 20-byte entries (0x415820, delete); caller 0x414310	apache-proto-check-g36	2026-12-17	||	
-0x415280	new	Korean input unit: insert into a vector of 20-byte entries ("vector::insert length error"); caller 0x414310	apache-proto-check-g36	2026-12-17	||	
-0x415750	new	Korean input unit: element destroy loop (delete); caller 0x414440	apache-proto-check-g36	2026-12-17	||	
-0x415820	new	Korean input unit: element copy (0x415aa0); callers 0x4145a0, 0x4146d0, 0x4150e0, 0x415280	apache-proto-check-g36	2026-12-17	||	
-0x415870	new	Korean input unit: element copy (0x4159f0); callers 0x4146d0, 0x415280	apache-proto-check-g36	2026-12-17	||	
-0x4158c0	new	Korean input unit: element destroy (0x415930, delete); callers 0x414c90, 0x415b80	apache-proto-check-g36	2026-12-17	||	
-0x415930	new	Korean input unit: destroys a sequence entry (0x22dd20, 0x22dd10, delete); caller 0x4158c0	apache-proto-check-g36	2026-12-17	||	
-0x4159f0	new	Korean input unit: allocates and copies a buffer ("Memory allocation failure", memcpy); caller 0x415870	apache-proto-check-g36	2026-12-17	||	
-0x415aa0	new	Korean input unit: reallocates and copies a buffer (delete, new, memcpy); caller 0x415820	apache-proto-check-g36	2026-12-17	||	
-0x415b80	new	Korean input unit: destroys a production's sequences (0x4158c0, delete); caller 0x415c60	apache-proto-check-g36	2026-12-17	||	
-0x415be0	new	Korean input unit: destructor of the CompleteCharacter table 0x5dfb80, registered by the unit's initialiser 0x54f500	apache-proto-check-g36	2026-12-17	||	
-0x415c60	new	Korean input unit: destructor of the productions vector 0x5dfba0 (0x415b80), registered by 0x54f500	apache-proto-check-g36	2026-12-17	||	
-0x415cc0	new	zui_skb_srv.cpp by data (placement B7): shows or hides the node at +0x18 (its slot +0x38); caller CSoftKeyboard::ShowNonScalingElements	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x415d00	new	news a CButtonSpec from a reader node; caller 0x40fb00	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x415d80	new	adds a 2D node (Add2dNode) and positions it; caller CSoftKeyboard::PrepForDisplay	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
+0x4138f0	new	Korean input unit: byte +0xc of 16-byte element i; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413910	new	Korean input unit: signed byte i of the data at +8; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413920	new	Korean input unit: address of byte i of the data at +8; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413930	new	Korean input unit: returns word +4 (size), a third copy; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413940	new	Korean input unit: word i of the array at +0xc; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413960	new	Korean input unit: pattern helper of Compose (208 bytes, no calls); caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413a30	new	Korean input unit: returns word +0x10; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413a40	new	Korean input unit: address of word i of the data at +8; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413a50	new	Korean input unit: word j of the vector in 16-byte element i; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413a70	new	Korean input unit: Compose helper that resizes a vector_pod<unsigned> (392 bytes); caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413c00	new	Korean input unit: word +4 of 16-byte element i; caller 0x413160	apache-proto-check-g36	2026-12-17		
+0x413c20	new	Korean input unit: reads the CompleteCharacter patterns ("Seq", "Val2", zrdr_flat_findtag_startidx, strcasecmp, 0x414260); caller LoadKoreanInputRules 0x412730	apache-proto-check-g36	2026-12-17		
+0x413ed0	new	Korean input unit: vector<unsigned char>::insert ("vector::insert length error"); callers 0x4123a0, 0x412530, 0x412730, 0x412f90, 0x4140f0	apache-proto-check-g36	2026-12-17		
+0x4140f0	new	Korean input unit: insert wrapper (0x413ed0, 0x414520); caller 0x412f90	apache-proto-check-g36	2026-12-17		
+0x414160	new	Korean input unit: copies a vector of 16-byte entries (zeroed header, insert 0x4146d0, 0x4145a0, delete); callers 0x412220, 0x4134c0	apache-proto-check-g36	2026-12-17		
+0x414230	new	Korean input unit: identity helper (returns a0); callers 0x414160, 0x4150e0, 0x415750	apache-proto-check-g36	2026-12-17		
+0x414240	new	Korean input unit: identity helper (returns a0), a second copy; callers 0x414160, 0x4150e0, 0x415750	apache-proto-check-g36	2026-12-17		
+0x414250	new	Korean input unit: clears a halfword and returns it; caller 0x414160	apache-proto-check-g36	2026-12-17		
+0x414260	new	Korean input unit: appends a sequence to a pattern (insert 0x414c90, 0x414b20, delete); caller 0x413c20	apache-proto-check-g36	2026-12-17		
+0x414310	new	Korean input unit: appends to the productions (insert 0x415280, 0x4150e0, delete); caller LoadKoreanInputRules 0x412730	apache-proto-check-g36	2026-12-17		
+0x4143d0	new	Korean input unit: destroys a vector (0x4144b0, delete); callers Backspace 0x412bd0, 0x4146d0, 0x41a9f0	apache-proto-check-g36	2026-12-17		
+0x414440	new	Korean input unit: destroys a vector (0x415750, delete); caller 0x415280	apache-proto-check-g36	2026-12-17		
+0x4144b0	new	Korean input unit: element destroy loop (0x412260); caller 0x4143d0	apache-proto-check-g36	2026-12-17		
+0x414520	new	Korean input unit: copies elements (memcpy); caller 0x4140f0	apache-proto-check-g36	2026-12-17		
+0x4145a0	new	Korean input unit: copy-constructs a range of 16-byte entries (0x415820, 0x412260); caller 0x414160	apache-proto-check-g36	2026-12-17		
+0x4146d0	new	Korean input unit: insert into a vector of 16-byte entries ("vector::insert length error"); caller 0x414160	apache-proto-check-g36	2026-12-17		
+0x414b20	new	Korean input unit: sequence assignment (vector_pod<unsigned>::operator=, 0x22dd20, 0x22dd10, delete); caller 0x414260	apache-proto-check-g36	2026-12-17		
+0x414c90	new	Korean input unit: insert into a vector of 16-byte sequences ("vector::insert length error", vector_pod copy and assign); caller 0x414260	apache-proto-check-g36	2026-12-17		
+0x4150e0	new	Korean input unit: copies a vector of 20-byte entries (0x415820, delete); caller 0x414310	apache-proto-check-g36	2026-12-17		
+0x415280	new	Korean input unit: insert into a vector of 20-byte entries ("vector::insert length error"); caller 0x414310	apache-proto-check-g36	2026-12-17		
+0x415750	new	Korean input unit: element destroy loop (delete); caller 0x414440	apache-proto-check-g36	2026-12-17		
+0x415820	new	Korean input unit: element copy (0x415aa0); callers 0x4145a0, 0x4146d0, 0x4150e0, 0x415280	apache-proto-check-g36	2026-12-17		
+0x415870	new	Korean input unit: element copy (0x4159f0); callers 0x4146d0, 0x415280	apache-proto-check-g36	2026-12-17		
+0x4158c0	new	Korean input unit: element destroy (0x415930, delete); callers 0x414c90, 0x415b80	apache-proto-check-g36	2026-12-17		
+0x415930	new	Korean input unit: destroys a sequence entry (0x22dd20, 0x22dd10, delete); caller 0x4158c0	apache-proto-check-g36	2026-12-17		
+0x4159f0	new	Korean input unit: allocates and copies a buffer ("Memory allocation failure", memcpy); caller 0x415870	apache-proto-check-g36	2026-12-17		
+0x415aa0	new	Korean input unit: reallocates and copies a buffer (delete, new, memcpy); caller 0x415820	apache-proto-check-g36	2026-12-17		
+0x415b80	new	Korean input unit: destroys a production's sequences (0x4158c0, delete); caller 0x415c60	apache-proto-check-g36	2026-12-17		
+0x415be0	new	Korean input unit: destructor of the CompleteCharacter table 0x5dfb80, registered by the unit's initialiser 0x54f500	apache-proto-check-g36	2026-12-17		
+0x415c60	new	Korean input unit: destructor of the productions vector 0x5dfba0 (0x415b80), registered by 0x54f500	apache-proto-check-g36	2026-12-17		
+0x415cc0	new	zui_skb_srv.cpp by data (placement B7): shows or hides the node at +0x18 (its slot +0x38); caller CSoftKeyboard::ShowNonScalingElements	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x415d00	new	news a CButtonSpec from a reader node; caller 0x40fb00	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x415d80	new	adds a 2D node (Add2dNode) and positions it; caller CSoftKeyboard::PrepForDisplay	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x415e10	new	releases an owned object: clears +0x18, deletes +0x14 through its virtual destructor; called only by CSoftKeyboard::InvalidateDisplay (list b); the tool's unsure pair with swap<C2DFontEntry> 0x39fe10 is wrong	apache-proto-check-g13	2026-12-14		
-0x415e60	new	hides the keyboard's bitmaps (0x5e1960, 0x5e1d20, 0x5e1c60, 0x5e1a20, ...) and resets its gp state; caller CSoftKeyboard::ShutdownBegin	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x415f50	new	updates the keyboard array 0x5dfbd0 (676 bytes, no calls); callers 0x40eee0, 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x416200	new	shows or hides the bitmap 0x5e1d20 by its flag; caller 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x416270	new	positions the bitmaps 0x5e1790 and 0x5e1ed0 (SetPosition); caller 0x41a960	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x416310	new	shows or hides the bitmap 0x5e1960 by its flag (tail call through slot +0x38); callers 0x40eee0, 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x416340	new	positions the bitmaps 0x5e1810, 0x5e1750 and 0x5e1ed0 (SetPosition); caller 0x41aa70	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
-0x4163d0	new	lays out the keyboard's nodes for the current scale (SetPosition, eleven gp layout words); caller TickSkb	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp ||	
+0x415e60	new	hides the keyboard's bitmaps (0x5e1960, 0x5e1d20, 0x5e1c60, 0x5e1a20, ...) and resets its gp state; caller CSoftKeyboard::ShutdownBegin	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x415f50	new	updates the keyboard array 0x5dfbd0 (676 bytes, no calls); callers 0x40eee0, 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x416200	new	shows or hides the bitmap 0x5e1d20 by its flag; caller 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x416270	new	positions the bitmaps 0x5e1790 and 0x5e1ed0 (SetPosition); caller 0x41a960	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x416310	new	shows or hides the bitmap 0x5e1960 by its flag (tail call through slot +0x38); callers 0x40eee0, 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x416340	new	positions the bitmaps 0x5e1810, 0x5e1750 and 0x5e1ed0 (SetPosition); caller 0x41aa70	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x4163d0	new	lays out the keyboard's nodes for the current scale (SetPosition, eleven gp layout words); caller TickSkb	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x416760	0x3c1ab0	CSoftKeyboard::TickScaling: missed pair; the same "skb_done" valve tail (CValve::GetByName, MakeCallbacks, SetFaderOpacity); called by TickSkb 0x40f790, as by Tick in SOCOM 1; now in the zui_skb_srv.cpp range	g14	2026-12-14		
 0x416910	new	reads the stick for the soft keyboard (UiGetDirStickMoved); caller SkbHandleInput	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x416ab0	new	moves the cursor node 0x5e1a20 (CNode::SetPosition); callers the cursor setters 0x41ab00, 0x41ace0, 0x41b920	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
@@ -6944,8 +6944,8 @@ release	prototype	basis	checker	date	owner	flags
 0x443a00	0x3441f0	cbChatMessage: missed pair; the chat callback MediusInitializeBare gets (0x44fe70; SOCOM 1 AuxInitNetwork); FindRoom, chat vector insert, chat line	apache-proto-check-g10	2026-12-14		
 0x443dd0	0x3459e0	cbFilterClanMessage: 0 of 2 SOCOM 1 callers agree; 2 of 4 paired calls common	apache-proto-check-g10	2026-12-14		
 0x443e30	new	adds a chat line "%s: %s" to the room's chat UI variable (FindRoom, CRdrEditor); callers cbLobbyServerConnect, cbFilterChat, cbChatMessage, 0x4b8940 (SOCOM 1 did this inline); the tool's pair with cbGetAnnouncements is wrong (that is 0x446750)	apache-proto-check-g10	2026-12-14		
-0x443f70	new	pops the front entry of the chat deque (0x444db0, delete, cdeque::pop_front); callers cbFilterChat, 0x443460, 0x445250	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x444020	new	push_back of the chat deque ("deque::push_back length error"; cdeque reserve, push_back, swap; 0x444cc0, 0x444a80); gp word 0x559d64; callers SendChat, 0x443460, 0x445260	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
+0x443f70	new	pops the front entry of the chat deque (0x444db0, delete, cdeque::pop_front); callers cbFilterChat, 0x443460, 0x445250	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x444020	new	push_back of the chat deque ("deque::push_back length error"; cdeque reserve, push_back, swap; 0x444cc0, 0x444a80); gp word 0x559d64; callers SendChat, 0x443460, 0x445260	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
 0x444440	0x34d330	vector<MediusChatFwdMessage>::insert: missed pair; called by cbFilterChat and cbChatMessage; 1508 bytes (was 1500), operations 0.94	apache-proto-check-g10	2026-12-14		
 0x444a80	new	grows the chat deque's buffer for push_back (allocate, copy, delete); caller the push_back 0x444020	apache-proto-check-g34	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
 0x444cc0	new	cdeque construction and reserve ("cdeque::construction length error"); caller 0x444020	apache-proto-check-g34	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
@@ -7015,71 +7015,71 @@ release	prototype	basis	checker	date	owner	flags
 0x4492f0	new	callback (label "MediusUpdateLadderRanking") of 0x449220	apache-proto-check-g10	2026-12-14		
 0x449300	0x348f90	cbUpdateAccountStats: missed pair; label "MediusUpdateAccountStats"; the MediusAccountUpdateStats callback	apache-proto-check-g10	2026-12-14		
 0x449310	new	encodes the player's stats ("Clan_Description", "PLAYERHOMETOWN", 0x448490); callers LobbyReadyToConnectStateHandler, 0x449220	apache-proto-check-g10	2026-12-14		
-0x4495f0	new	CZUniversInformationServer::CAcctDB destructor (sets the vtables 0x5568f0/0x5568f8, destroys the account entries 0x44e8e0, ~CSaveModule, delete); reached through the thunk 0x44fce0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x449680	new	the "GetServerList" command (table entry 0x50a530): creates the CSMGetServerList state machine and its valve and waits (zSysSleep)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x4497a0	new	CSMGetServerList state handler (table 0x50d5a0): starts the connect 0x44bc50	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x4498c0	new	CSMGetServerList state handler (table 0x50d590): fills the universe list 0x44a0d0 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x449990	new	CSMGetServerList state handler (table 0x50d580): frees a buffer (0x44e950), hands 0x44b7f0 and 0x44bbc0 to 0x49b8d0, calls 0x442d30 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x449ac0	new	profile lookup by name in the account (strcmp, strcasecmp); caller the menu command 0x1f15a0 (weapon and character selections)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x449cb0	new	adds or replaces a profile of the account (memset, memcpy, vector insert 0x44bf20); callers 0x1f15a0, 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x449ff0	new	persona lookup by name (strcmp); caller the persona-list command 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44a0d0	new	builds the universe list ("SOCOM Online", "SOCOM Backup Universe", UniverseNews, the "Unable to reach the Medius Universe Information Server" text; 0x44b7f0, 0x44e2b0); caller 0x4498c0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44a210	new	account lookup (strcmp over the account vector); caller the account command 0x1f11e0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44a300	new	account removal (strcmp, vector erase 0x44ca30); caller the account command 0x1f1de0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44a420	new	account lookup (strcmp); caller the host and port command 0x1f2160	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44a510	new	reads one account's profiles from a reader node (MISSION, SEAL, SKIN, PRIMARY, SECONDARY, EQUIP1..3, TERR; 0x449cb0, vector 0x44cc50); callers Load 0x44a960, 0x44aea0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44a960	new	CAcctDB::Load: reads HOST, NAME, TOWN, PASSWORD, PORT, GENDER, PROFILES (vtable slot 0x556918, thunk 0x44fcc0)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44aae0	new	CAcctDB::Save: writes the "AcctInfo" tree with CRdrEditor and CSaveModule::SaveRdr (vtable slot 0x556914, thunk 0x44fcd0)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44ae40	new	destroys an account vector (0x44e8e0, delete); caller 0x44fc40	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44aea0	new	creates the "SecurePassword" valve and reads the account (0x44a510); caller the login command 0x1f0fe0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44af50	new	account field lookup by name (strcmp on entry +0x8c), first of four 260-byte variants; callers the account commands 0x1f11e0, 0x1f1de0, 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b060	new	account field lookup, second of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b170	new	account field lookup, third of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b280	new	account field lookup, fourth of the four variants of 0x44af50; callers 0x1f11e0, 0x1f1de0, 0x1f2360, 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b390	new	server-list lookup (strcmp over the 584-byte entries of 0x5e93e0); caller the PatchServerURL command 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b480	new	builds the patch-server string ("v0001", basic_string, 0x276ee0); caller 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b5b0	new	server-list lookup by name (strcmp over 0x5e93e8); caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b680	new	server-list lookup by name, the twin of 0x44b5b0; caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b750	new	server i's news text (entry +288 of 0x5e93e8, 584-byte entries; empty string when out of range); caller the SERVER_NEWS command 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b7a0	new	server i's name (entry +28), the twin of 0x44b750; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44b7f0	new	parses the universe status list into SERVER_LIST UI variables (strstr, strtok, CRdrEditor, CUIVarManager::Add, "UniverseStatusList"); callers 0x449990, 0x44a0d0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44ba70	new	tail call to 0x18c8d0; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44ba80	new	parse helper of 0x44b7f0 (240 bytes, no calls)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44bb70	new	zeroes a three-word vector header; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44bb90	new	universe i's name (entry +28 of 0x5e9408, 288-byte entries); caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44bbb0	new	returns the universe count 0x5e9404; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44bbc0	new	copies the universe news into UniverseNews (0x442d20, 0x44e2b0, list 0x5e9400); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44bc50	new	connects to the universe information server (zNetInitEx, MediusSetDefaultConnectInfo, KM_GetServerKey, 0x44fda0, 0x393170; callback 0x44be90); caller 0x4497a0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44be90	new	connect callback of 0x44bc50: sets the gp byte 0x559d84 by the result's sign	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44beb0	new	CSMGetServerList's only virtual (vtable 0x556920, RTTI name in the executable): adds its states (0x240860 with the tables 0x50d568, 0x50d598)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44bf20	new	profile vector insert ("vector::insert length error"); caller 0x449cb0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44c800	new	profile vector reserve ("vector::reserve length error"); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44ca30	new	account vector erase (0x44eca0); caller 0x44a300	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44cc50	new	account vector insert ("vector::insert length error"; copy 0x44ead0, assign 0x44eca0, destroy 0x44ea20); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44d860	new	account vector reserve (30 entries for the global 0x5e9300); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44db00	new	server vector insert (basic_string copy and assign, 0x44f4c0); caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44e2b0	new	universe vector insert ("vector::insert length error"); callers 0x44a0d0, 0x44bbc0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44e870	new	destroys a profile vector (delete); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44e8e0	new	destroys a range of account entries (0x44ea20 each, delete); callers 0x4495f0, 0x44ae40	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44e950	new	frees a buffer (delete); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44ea20	new	destroys one account entry (its profile vector, delete); callers 0x44cc50, 0x44d860, 0x44e8e0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44ead0	new	copies a range of account entries ("vector length error"); callers 0x44cc50, 0x44d860	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44eca0	new	profile vector assign ("vector::assign length error"); callers 0x44ca30, 0x44cc50	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
+0x4495f0	new	CZUniversInformationServer::CAcctDB destructor (sets the vtables 0x5568f0/0x5568f8, destroys the account entries 0x44e8e0, ~CSaveModule, delete); reached through the thunk 0x44fce0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x449680	new	the "GetServerList" command (table entry 0x50a530): creates the CSMGetServerList state machine and its valve and waits (zSysSleep)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x4497a0	new	CSMGetServerList state handler (table 0x50d5a0): starts the connect 0x44bc50	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x4498c0	new	CSMGetServerList state handler (table 0x50d590): fills the universe list 0x44a0d0 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x449990	new	CSMGetServerList state handler (table 0x50d580): frees a buffer (0x44e950), hands 0x44b7f0 and 0x44bbc0 to 0x49b8d0, calls 0x442d30 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x449ac0	new	profile lookup by name in the account (strcmp, strcasecmp); caller the menu command 0x1f15a0 (weapon and character selections)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x449cb0	new	adds or replaces a profile of the account (memset, memcpy, vector insert 0x44bf20); callers 0x1f15a0, 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x449ff0	new	persona lookup by name (strcmp); caller the persona-list command 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44a0d0	new	builds the universe list ("SOCOM Online", "SOCOM Backup Universe", UniverseNews, the "Unable to reach the Medius Universe Information Server" text; 0x44b7f0, 0x44e2b0); caller 0x4498c0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44a210	new	account lookup (strcmp over the account vector); caller the account command 0x1f11e0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44a300	new	account removal (strcmp, vector erase 0x44ca30); caller the account command 0x1f1de0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44a420	new	account lookup (strcmp); caller the host and port command 0x1f2160	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44a510	new	reads one account's profiles from a reader node (MISSION, SEAL, SKIN, PRIMARY, SECONDARY, EQUIP1..3, TERR; 0x449cb0, vector 0x44cc50); callers Load 0x44a960, 0x44aea0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44a960	new	CAcctDB::Load: reads HOST, NAME, TOWN, PASSWORD, PORT, GENDER, PROFILES (vtable slot 0x556918, thunk 0x44fcc0)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44aae0	new	CAcctDB::Save: writes the "AcctInfo" tree with CRdrEditor and CSaveModule::SaveRdr (vtable slot 0x556914, thunk 0x44fcd0)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44ae40	new	destroys an account vector (0x44e8e0, delete); caller 0x44fc40	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44aea0	new	creates the "SecurePassword" valve and reads the account (0x44a510); caller the login command 0x1f0fe0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44af50	new	account field lookup by name (strcmp on entry +0x8c), first of four 260-byte variants; callers the account commands 0x1f11e0, 0x1f1de0, 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b060	new	account field lookup, second of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b170	new	account field lookup, third of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b280	new	account field lookup, fourth of the four variants of 0x44af50; callers 0x1f11e0, 0x1f1de0, 0x1f2360, 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b390	new	server-list lookup (strcmp over the 584-byte entries of 0x5e93e0); caller the PatchServerURL command 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b480	new	builds the patch-server string ("v0001", basic_string, 0x276ee0); caller 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b5b0	new	server-list lookup by name (strcmp over 0x5e93e8); caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b680	new	server-list lookup by name, the twin of 0x44b5b0; caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b750	new	server i's news text (entry +288 of 0x5e93e8, 584-byte entries; empty string when out of range); caller the SERVER_NEWS command 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b7a0	new	server i's name (entry +28), the twin of 0x44b750; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44b7f0	new	parses the universe status list into SERVER_LIST UI variables (strstr, strtok, CRdrEditor, CUIVarManager::Add, "UniverseStatusList"); callers 0x449990, 0x44a0d0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44ba70	new	tail call to 0x18c8d0; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44ba80	new	parse helper of 0x44b7f0 (240 bytes, no calls)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44bb70	new	zeroes a three-word vector header; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44bb90	new	universe i's name (entry +28 of 0x5e9408, 288-byte entries); caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44bbb0	new	returns the universe count 0x5e9404; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44bbc0	new	copies the universe news into UniverseNews (0x442d20, 0x44e2b0, list 0x5e9400); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44bc50	new	connects to the universe information server (zNetInitEx, MediusSetDefaultConnectInfo, KM_GetServerKey, 0x44fda0, 0x393170; callback 0x44be90); caller 0x4497a0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44be90	new	connect callback of 0x44bc50: sets the gp byte 0x559d84 by the result's sign	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44beb0	new	CSMGetServerList's only virtual (vtable 0x556920, RTTI name in the executable): adds its states (0x240860 with the tables 0x50d568, 0x50d598)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44bf20	new	profile vector insert ("vector::insert length error"); caller 0x449cb0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44c800	new	profile vector reserve ("vector::reserve length error"); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44ca30	new	account vector erase (0x44eca0); caller 0x44a300	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44cc50	new	account vector insert ("vector::insert length error"; copy 0x44ead0, assign 0x44eca0, destroy 0x44ea20); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44d860	new	account vector reserve (30 entries for the global 0x5e9300); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44db00	new	server vector insert (basic_string copy and assign, 0x44f4c0); caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44e2b0	new	universe vector insert ("vector::insert length error"); callers 0x44a0d0, 0x44bbc0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44e870	new	destroys a profile vector (delete); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44e8e0	new	destroys a range of account entries (0x44ea20 each, delete); callers 0x4495f0, 0x44ae40	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44e950	new	frees a buffer (delete); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44ea20	new	destroys one account entry (its profile vector, delete); callers 0x44cc50, 0x44d860, 0x44e8e0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44ead0	new	copies a range of account entries ("vector length error"); callers 0x44cc50, 0x44d860	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44eca0	new	profile vector assign ("vector::assign length error"); callers 0x44ca30, 0x44cc50	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
 0x44f4b0	new	stores 0 at +4 of its argument (8 bytes); callers the vector code 0x44bf20, 0x44c800, 0x44ca30, 0x44e870, 0x44ea20: an emitted copy of a library inline	coordinator	2026-12-17		
-0x44f4c0	new	destroys a range of server entries (delete); callers 0x44db00, 0x44f800, 0x44fb00	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44f5d0	new	destroys a range of universe entries (delete); caller 0x44e2b0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
+0x44f4c0	new	destroys a range of server entries (delete); callers 0x44db00, 0x44f800, 0x44fb00	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44f5d0	new	destroys a range of universe entries (delete); caller 0x44e2b0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
 0x44f640	new	stores 0 at +4 of its argument (8 bytes); only caller 0x44f5d0 (destroys a range of universe entries): an emitted copy of a library inline	coordinator	2026-12-17		
-0x44f650	new	universe vector reserve (16 entries for 0x5e9400); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44f800	new	server vector reserve (16 entries for 0x5e93e0; placement new 0x1bca60, 0x44f9b0); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44f9b0	new	copy-constructs a server entry (basic_string reserve, 0x18ca30); caller 0x44f800	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fb00	new	destroys the server vector's entries (0x44f4c0, delete); caller 0x44fbe0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fb60	new	destructor of the universe list 0x5e9400, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fbe0	new	destructor of the server list 0x5e93e0, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fc40	new	destructor of the CAcctDB object 0x5e9300 (vtables 0x5568f0/0x5568f8, 0x44ae40, ~CSaveModule), registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fcc0	new	this-adjusting thunk (-12) to CAcctDB::Load 0x44a960, vtable word 0x556908	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fcd0	new	this-adjusting thunk (-12) to CAcctDB::Save 0x44aae0, vtable word 0x556904	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fce0	new	this-adjusting thunk (-12) to the CAcctDB destructor 0x4495f0, vtable word 0x556900	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
-0x44fcf0	new	tail call to MediusCloseBare; callers CZOnlineLobby::Bailout, RecoverFromNetError	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp ||	
+0x44f650	new	universe vector reserve (16 entries for 0x5e9400); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44f800	new	server vector reserve (16 entries for 0x5e93e0; placement new 0x1bca60, 0x44f9b0); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44f9b0	new	copy-constructs a server entry (basic_string reserve, 0x18ca30); caller 0x44f800	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fb00	new	destroys the server vector's entries (0x44f4c0, delete); caller 0x44fbe0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fb60	new	destructor of the universe list 0x5e9400, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fbe0	new	destructor of the server list 0x5e93e0, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fc40	new	destructor of the CAcctDB object 0x5e9300 (vtables 0x5568f0/0x5568f8, 0x44ae40, ~CSaveModule), registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fcc0	new	this-adjusting thunk (-12) to CAcctDB::Load 0x44a960, vtable word 0x556908	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fcd0	new	this-adjusting thunk (-12) to CAcctDB::Save 0x44aae0, vtable word 0x556904	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fce0	new	this-adjusting thunk (-12) to the CAcctDB destructor 0x4495f0, vtable word 0x556900	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44fcf0	new	tail call to MediusCloseBare; callers CZOnlineLobby::Bailout, RecoverFromNetError	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
 0x44fd00	new	game helper: MediusDisconnect 0x498638 if connected, then clears the flag and handle; was paired with MediusDisconnect	apache-proto-check-medius-if	2026-12-14		
 0x44fd40	new	game: MediusUpdate 0x4986a0 or MediusUpdateBare 0x498740 by connection state, else the NetUpdate wrapper; zNetUpdate calls it where S1 called MediusUpdate	apache-proto-check-medius-if	2026-12-14		
 0x44fda0	new	game: disconnects if connected, then MediusConnect 0x498360 with the caller's callback; stands at S1's MediusConnect sites (AuxInitNetwork, LobbyServerConnectStateHandler)	apache-proto-check-medius-if	2026-12-14		
@@ -8976,7 +8976,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4cf3e0	0x3e90c0	CZLineMap::TickAnchors: 1 of 1 SOCOM 1 call places agree (CZLineMap::Tick); 8 paired calls common	apache-proto-check-g18	2026-12-14		
 0x4cf880	0x3e9650	CZLineMap::Tick: vtable CZLineMap+0xc on both sides; 13 paired calls common	apache-proto-check-g18	2026-12-14		
 0x4cfbd0	new	TickLine's polyline part put out of line (CAiLinePtItr vtable store, FindValid, C2DWidePolyline::SetSegments, C2DBitmapPoly::SetColor); only caller TickLine 0x4cf100; the tool's pair with TickLine is wrong	apache-proto-check-g18	2026-12-14	src/Apps/FTS/hud/hud_linemap.cpp	
-0x4cfd80	0x3e8f90	CAiLinePtItr::FindValid (hud_linemap.cpp): missed pair; the same calls (CAiMap::GetCellCenter, then WorldToDraw, now through the new wrapper 0x4cfe70) and it sits just before IsValid 0x4cfe40 (paired with 0x3e9060), as in SOCOM 1	apache-proto-check-g36	2026-12-17	src/Apps/FTS/hud/hud_linemap.cpp ||	
+0x4cfd80	0x3e8f90	CAiLinePtItr::FindValid (hud_linemap.cpp): missed pair; the same calls (CAiMap::GetCellCenter, then WorldToDraw, now through the new wrapper 0x4cfe70) and it sits just before IsValid 0x4cfe40 (paired with 0x3e9060), as in SOCOM 1	apache-proto-check-g36	2026-12-17	src/Apps/FTS/hud/hud_linemap.cpp	
 0x4cfe70	new	WorldToDraw forwarder (loads +0x20, jumps to 0x4c9f80); caller FindValid 0x4cfd80	apache-proto-check-g18	2026-12-14	src/Apps/FTS/hud/hud_linemap.cpp	
 0x4cfe80	new	16-byte copy constructor used by the polyline part 0x4cfbd0 (byte-equal to SOCOM 1's tree iterator 0x3e90b0, but not used at a map lookup)	apache-proto-check-g18	2026-12-14	src/Apps/FTS/hud/hud_linemap.cpp	
 0x4cfe90	new	CPtItr constructor (stores the CPtItr vtable 0x556f20; SOCOM 1 has no CPtItr class); caller 0x4cfbd0	apache-proto-check-g18	2026-12-14	src/Apps/FTS/hud/hud_linemap.cpp	
@@ -9105,7 +9105,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4e5990	new	CMPExitState::Init helper: a CRdrEditor with eleven sprintf("%d") string nodes set into a UI variable; only caller Init	apache-proto-check-g19	2026-12-14	src/Apps/FTS/state/st_mpexit.cpp	
 0x4e5bb0	0x3fcba0	SetFinalTeamTotalsUiVar: TickMpStats calls it twice on both sides; uses the GetHitPct member pointer (0x5131d0, SOCOM 1 0x44c430)	apache-proto-check-g19	2026-12-14		
 0x4e5e30	0x3fce30	CSealStats::GetHitPct: missed pair; 100*x+0.5 on +0x44 (SOCOM 1 +0x28); its member pointer is the one SetFinalTeamTotalsUiVar uses (0x5131d0, SOCOM 1 0x44c430)	apache-proto-check-g19	2026-12-14		
-0x4e5e60	0x3fcdc0	CompareSeals (st_mpexit.cpp): missed pair; the only caller is SetStatLbUiVar on both sides, it calls strcmp on both, opcode similarity 0.83; fts-state confirms it	apache-proto-check-g36	2026-12-17	src/Apps/FTS/state/st_mpexit.cpp ||	
+0x4e5e60	0x3fcdc0	CompareSeals (st_mpexit.cpp): missed pair; the only caller is SetStatLbUiVar on both sides, it calls strcmp on both, opcode similarity 0.83; fts-state confirms it	apache-proto-check-g36	2026-12-17	src/Apps/FTS/state/st_mpexit.cpp	
 0x4e5ec0	new	CSealStats getter of the 16-bit +0x12 (deaths: CSealStats::Death adds to it); the third leaderboard column, copied by __sinit_st_mpexit.cpp from 0x5131c0	apache-proto-check-g19	2026-12-14	src/Apps/FTS/state/st_mpexit.cpp	
 0x4e5ed0	new	CSealStats getter of the 16-bit +0xc; the second leaderboard column (0x5131b0) and CompareSeals' second key	apache-proto-check-g19	2026-12-14	src/Apps/FTS/state/st_mpexit.cpp	
 0x4e5ee0	new	CSealStats getter of the signed 16-bit +0x3c, the score (Kill, DeductKill, Rescue and Bomb add to it; CompareSeals sorts by it); the first leaderboard column (0x5131a0)	apache-proto-check-g19	2026-12-14	src/Apps/FTS/state/st_mpexit.cpp	
@@ -9334,11 +9334,11 @@ release	prototype	basis	checker	date	owner	flags
 0x4f7ed0	new	reco result printer (gsapi_GetResultString; "final", "premature", "timeout", "rejected", "%d%c"); its strings sit in reco_ver2.cpp's pool, between the language table and "reco_ver2.cpp"; callers cbrecoNotify, cbrecoResult	apache-proto-check-g35	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp	
 0x4f80e0	0x352690	cbrecoNotify: missed pair; the callback that recoSetupLanguage (now inlined into recoInit2) passes to gsapi_NotifySetCallback on both sides; rewritten, prints through 0x4f7ed0; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp)	apache-proto-check-g20	2026-12-14	src/Apps/FTS/game/reco_ver2.cpp	guess
 0x4f81c0	0x352510	cbrecoResult: missed pair; the result callback that recoInit2 passes to gsapi_Init on both sides; reads and formats the result; rewritten; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp)	apache-proto-check-g20	2026-12-14	src/Apps/FTS/game/reco_ver2.cpp	guess
-0x4f8440	new	per-language .lng file-name switch (jump table 0x549360, seven cases); caller recoGrabMemory	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp ||	
-0x4f84b0	new	per-language folder-code switch, the twin of 0x4f8440; caller recoGrabMemory	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp ||	
+0x4f8440	new	per-language .lng file-name switch (jump table 0x549360, seven cases); caller recoGrabMemory	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp	
+0x4f84b0	new	per-language folder-code switch, the twin of 0x4f8440; caller recoGrabMemory	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp	
 0x4f8520	0x352b70	recoTick: missed pair; stands at its place in CCoreState::Tick under the same guard; the body is now empty and takes the reco object 0x6081a0 (gsapi_ExecServer is called once, in recoInit2); owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp)	apache-proto-check-g20	2026-12-14	src/Apps/FTS/game/reco_ver2.cpp	guess
-0x4f8530	new	CReco::StartListening() (m_bChanged = 1, then m_bListening and m_bActive set; callers OrdersMenu::Enable, StepIn, StepOut) (named 2026-12-19: the coordinator's name, accepted by the user; invented): sets and clears flag bits of byte +0x34 of the object in a0 (no calls); callers the command menu 0x4ee9b0, 0x4eeac0, 0x4f3840; a member of CReco (class named 2026-12-19, invented), working on the bit fields at +0x34; not named	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp ||	guess
-0x4f85b0	new	CReco::StopListening() (m_bChanged = 1, m_bActive and m_bListening cleared; caller OrdersMenu::Disable) (named 2026-12-19: the coordinator's name, accepted by the user; invented): flag-bit setter of byte +0x34, the shorter twin of 0x4f8530; caller the menu input 0x4f3730; a member of CReco (class named 2026-12-19, invented), working on the bit fields at +0x34; not named	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp ||	guess
+0x4f8530	new	CReco::StartListening() (m_bChanged = 1, then m_bListening and m_bActive set; callers OrdersMenu::Enable, StepIn, StepOut) (named 2026-12-19: the coordinator's name, accepted by the user; invented): sets and clears flag bits of byte +0x34 of the object in a0 (no calls); callers the command menu 0x4ee9b0, 0x4eeac0, 0x4f3840; a member of CReco (class named 2026-12-19, invented), working on the bit fields at +0x34; not named	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp	guess
+0x4f85b0	new	CReco::StopListening() (m_bChanged = 1, m_bActive and m_bListening cleared; caller OrdersMenu::Disable) (named 2026-12-19: the coordinator's name, accepted by the user; invented): flag-bit setter of byte +0x34, the shorter twin of 0x4f8530; caller the menu input 0x4f3730; a member of CReco (class named 2026-12-19, invented), working on the bit fields at +0x34; not named	apache-proto-check-g36	2026-12-17	src/Apps/FTS/game/reco_ver2.cpp	guess
 0x4f8600	0x353520	recoUnInit: the same gsapi shutdown sequence (EngineStop, ErrorGetString, context, EngineClose, LanguageUnLoad); caller moved from ~OrdersMenu to ~CHUD 0x4be9d0; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp)	apache-proto-check-g20	2026-12-14	src/Apps/FTS/game/reco_ver2.cpp	
 0x4f8700	0x353310	recoInit2: missed pair; gsapi_Init, the inlined recoSetupLanguage and recoSetContextByCol, three EngineSetParam calls, ErrorGetString, ExecServer, in SOCOM 1's order; caller moved from OrdersMenu's constructor to CHUD::Init 0x4bd3d0; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp)	apache-proto-check-g20	2026-12-14	src/Apps/FTS/game/reco_ver2.cpp	
 0x4f8940	0x353110	recoGrabMemory: missed pair; loads the language, context and word files from run/reco/ through CFileIO, _malloc and fread as before, citing reco_ver2.cpp where SOCOM 1 cites reco.cpp; now called by main instead of zSysInit; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp)	apache-proto-check-g20	2026-12-14	src/Apps/FTS/game/reco_ver2.cpp	
@@ -9412,19 +9412,19 @@ release	prototype	basis	checker	date	owner	flags
 0x4feea0	0x142300	_zmalloc<four>::init_page: called by its constructor 0x4fee50 as before; calloc now cites mem_overload.cpp, not main.cpp (sampled)	apache-proto-check-g20	2026-12-14		
 0x4fef50	new	constructor of a new 8-byte zmalloc pool (guess _zmalloc<eight>; the four/twelve/sixteen/twenty constructors' body with element size 8); called by the initialiser 0x553180	apache-proto-check-g20	2026-12-14		
 0x4fefa0	new	init_page of the new 8-byte zmalloc pool (calloc citing mem_overload.cpp); caller 0x4fef50	apache-proto-check-g20	2026-12-14		
-0x4ff050	0x1423a0	_zmalloc<twelve>::_zmalloc(unsigned): missed pair; calls its own init_page (paired) like SOCOM 1's; the caller moved from __sinit_main.cpp to the mem_overload initialiser 0x553180 (the pools' init_pages cite "mem_overload.cpp")	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp ||	
+0x4ff050	0x1423a0	_zmalloc<twelve>::_zmalloc(unsigned): missed pair; calls its own init_page (paired) like SOCOM 1's; the caller moved from __sinit_main.cpp to the mem_overload initialiser 0x553180 (the pools' init_pages cite "mem_overload.cpp")	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	
 0x4ff0a0	0x1423e0	_zmalloc<twelve>::init_page: called by its constructor 0x4ff050 as before; cites mem_overload.cpp (sampled)	apache-proto-check-g20	2026-12-14		
-0x4ff160	0x142480	_zmalloc<sixteen>::_zmalloc(unsigned): missed pair; calls its own init_page (paired); caller the mem_overload initialiser 0x553180	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp ||	
+0x4ff160	0x142480	_zmalloc<sixteen>::_zmalloc(unsigned): missed pair; calls its own init_page (paired); caller the mem_overload initialiser 0x553180	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	
 0x4ff1b0	0x1424c0	_zmalloc<sixteen>::init_page: called by its constructor 0x4ff160 as before; cites mem_overload.cpp (sampled)	apache-proto-check-g20	2026-12-14		
 0x4ff260	0x142560	_zmalloc<twenty>::_zmalloc: element size 20, calls its init_page 0x4ff2b0 as before; called by the initialiser 0x553180 (sampled)	apache-proto-check-g20	2026-12-14		
 0x4ff2b0	0x1425a0	_zmalloc<twenty>::init_page: called by its constructor 0x4ff260 as before; cites mem_overload.cpp (sampled)	apache-proto-check-g20	2026-12-14		
 0x4ff370	new	constructor of a new 24-byte zmalloc pool (name _zmalloc<twentyfour> guessed from its siblings); calls its init_page 0x4ff3c0; caller the mem_overload initialiser 0x553180	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	guess
-0x4ff3c0	new	init_page of the new 24-byte pool (_calloc citing "mem_overload.cpp"); caller 0x4ff370	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp ||	
-0x5365d0	new	MD5 transform (the 64 MD5 sine constants 0xd76aa478..); library code in the read-only range; caller 0x46d240	apache-proto-check-g36	2026-12-17	||	
-0x537380	new	MD5 encode (words to bytes), library code in the read-only range; caller 0x46d3a0	apache-proto-check-g36	2026-12-17	||	
-0x537ca0	0x4136f8	SHSTransform: missed pair; SHA-1 round constant 0x5a827999; called by SOCOM 2's SHAUpdate 0x47f068 and SHAFinal 0x47f210 as SOCOM 1's by SHAUpdate and SHAFinal; library code (8048 bytes, SOCOM 1 10428)	apache-proto-check-g36	2026-12-17	||	
-0x539c10	0x415fb4	longReverse: missed pair; the SHA byte swap, called by SHAUpdate 0x47f068 and SHAFinal 0x47f210 on the SOCOM 2 side as on SOCOM 1's; library code	apache-proto-check-g36	2026-12-17	||	
-0x539c40	0x416444	SHAtoByte: missed pair; the digest copy, called only by SHAFinal 0x47f210 as on SOCOM 1's side; library code	apache-proto-check-g36	2026-12-17	||	
+0x4ff3c0	new	init_page of the new 24-byte pool (_calloc citing "mem_overload.cpp"); caller 0x4ff370	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	
+0x5365d0	new	MD5 transform (the 64 MD5 sine constants 0xd76aa478..); library code in the read-only range; caller 0x46d240	apache-proto-check-g36	2026-12-17		
+0x537380	new	MD5 encode (words to bytes), library code in the read-only range; caller 0x46d3a0	apache-proto-check-g36	2026-12-17		
+0x537ca0	0x4136f8	SHSTransform: missed pair; SHA-1 round constant 0x5a827999; called by SOCOM 2's SHAUpdate 0x47f068 and SHAFinal 0x47f210 as SOCOM 1's by SHAUpdate and SHAFinal; library code (8048 bytes, SOCOM 1 10428)	apache-proto-check-g36	2026-12-17		
+0x539c10	0x415fb4	longReverse: missed pair; the SHA byte swap, called by SHAUpdate 0x47f068 and SHAFinal 0x47f210 on the SOCOM 2 side as on SOCOM 1's; library code	apache-proto-check-g36	2026-12-17		
+0x539c40	0x416444	SHAtoByte: missed pair; the digest copy, called only by SHAFinal 0x47f210 as on SOCOM 1's side; library code	apache-proto-check-g36	2026-12-17		
 0x539f68	new	not code: the build-date string "Jul 28 2003" used by the build-stamp formatter 0x481918	apache-proto-check-g36	2026-12-17		not-code
 0x539f78	new	not code: the build-time string "12:33:46" and the date formats of 0x481918	apache-proto-check-g36	2026-12-17		not-code
 0x53bb48	new	not code: the word table {2, 4, 8, 16} of the LPC-10 decode_	apache-proto-check-g36	2026-12-17		not-code
@@ -9706,7 +9706,7 @@ removed	0x175c10	OrdersMenu::PlayScrollSound: removed with the old orders menu (
 removed	0x175c80	OrdersMenu::DoOrdersMenuCalculations: removed with the old orders menu	apache-proto-check-g20	2026-12-14		
 removed	0x175d80	OrdersMenu::HandleRecoCmd: removed with the old orders menu; both callers removed	apache-proto-check-g20	2026-12-14		
 removed	0x176500	OrdersMenu::LoadTextures: removed with the old orders menu; CHUD::Init calls the new menu set-up 0x4f1160 at its place	apache-proto-check-g20	2026-12-14		
-removed	0x176a10	orders.cpp's copy of compressed_pair<allocator<node>,node_base>::second (returns a0): orders.cpp is gone (fts-game-root) and its other template copies moved to other units; no SOCOM 2 identity copy sits in its place and the busiest one (0x1b6ce0, settled new) shares 2 of its 135 callers	apache-proto-check-g36	2026-12-17	||	
+removed	0x176a10	orders.cpp's copy of compressed_pair<allocator<node>,node_base>::second (returns a0): orders.cpp is gone (fts-game-root) and its other template copies moved to other units; no SOCOM 2 identity copy sits in its place and the busiest one (0x1b6ce0, settled new) shares 2 of its 135 callers	apache-proto-check-g36	2026-12-17		
 removed	0x176a20	OrdersMenu::Load: removed with the old orders menu; CHUD::Init calls the new menu set-up 0x4f1160 at its place	apache-proto-check-g20	2026-12-14		
 removed	0x176a60	OrdersMenu::ClearText: removed with the old orders menu	apache-proto-check-g20	2026-12-14		
 removed	0x176bc0	CSubMenu::~CSubMenu: removed with the old orders menu (it cited orders.cpp)	apache-proto-check-g20	2026-12-14		
@@ -10007,7 +10007,7 @@ removed	0x1dbcc0	compressed_pair_imp<allocator<CKey>>::swap: inlined	apache-prot
 removed	0x1dbce0	__list_imp<const void*>::operator=: no SOCOM 2 caller left (the list assignment is gone)	apache-proto-check-g27	2026-12-15		
 removed	0x1dbd10	list<zar::CKey*>::operator=: no SOCOM 2 caller left	apache-proto-check-g27	2026-12-15		
 removed	0x1dbd40	__list_imp<const void*> copy constructor: no SOCOM 2 caller left	apache-proto-check-g27	2026-12-15		
-removed	0x1dc380	list_deleter<const void*>::end: no SOCOM 2 function has its body, and the partners of its 11 callers (CEntityItr::Advance, CCharacterType::Parse, the st_exit and st_mpexit helpers, GetTeamMembers, CAiSBreach::Tick, Particle::Render) call nothing like it; inlined	apache-proto-check-g36	2026-12-17	||	
+removed	0x1dc380	list_deleter<const void*>::end: no SOCOM 2 function has its body, and the partners of its 11 callers (CEntityItr::Advance, CCharacterType::Parse, the st_exit and st_mpexit helpers, GetTeamMembers, CAiSBreach::Tick, Particle::Render) call nothing like it; inlined	apache-proto-check-g36	2026-12-17		
 removed	0x1dc4e0	compressed_pair_imp<allocator<const void*>>::first: inlined	apache-proto-check-g27	2026-12-15		
 removed	0x1dc4f0	alloc_ptr<__list_deleter node>::get: inlined	apache-proto-check-g27	2026-12-15		
 removed	0x1dc500	compressed_pair_imp constructor (list node allocator): inlined	apache-proto-check-g27	2026-12-15		
@@ -10160,7 +10160,7 @@ removed	0x214b20	compressed_pair_imp first() of the queue node: inlined into ins
 removed	0x214b30	compressed_pair_imp second() of the queue node allocator: inlined into insert 0x245ca0	apache-proto-check-g28	2026-12-15		
 removed	0x214b40	compressed_pair_imp constructor of the queue node: inlined into insert 0x245ca0	apache-proto-check-g28	2026-12-15		
 removed	0x214c10	CGrid::NodeGetAltitude: merged into NodeGetIntersect 0x245e30 (GetAltitude calls it at the same three places)	apache-proto-check-g1	2026-12-14		
-removed	0x21c640	~CClutterAnim: already inlined in SOCOM 1's ClearAnimations; SOCOM 2's ~CClutterAnimManager 0x24c170 now calls ClearAnimations instead of destroying each anim, and no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17	||	
+removed	0x21c640	~CClutterAnim: already inlined in SOCOM 1's ClearAnimations; SOCOM 2's ~CClutterAnimManager 0x24c170 now calls ClearAnimations instead of destroying each anim, and no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17		
 removed	0x21d7d0	CPad::GetSingleClick: no body with its -1.0 compare is left; CSealCtrl::PreTick no longer calls it	apache-proto-check-g29	2026-12-15		
 removed	0x221020	PNT4D::operator=: no copy left; SetCDIBBox and its other callers copy inline	apache-proto-check-g29	2026-12-15		
 removed	0x222810	__tree::end: only caller ReadMaterials, which has no call there	apache-proto-check-g29	2026-12-15		
@@ -10173,7 +10173,7 @@ removed	0x2234b0	basic_string CharArray::addRef: the newer string is not referen
 removed	0x2235b0	allocator<CharArray> constructor: old string; inline	apache-proto-check-g29	2026-12-15		
 removed	0x2240e0	CQuat::Ln: its only caller _store_frame_data 0x1c87b0 is removed	apache-proto-check-g29	2026-12-15		
 removed	0x224840	CQuat::Div: its only caller _store_frame_data 0x1c87b0 is removed	apache-proto-check-g29	2026-12-15		
-removed	0x226a60	CMatrix::operator const float(*)[4] (returns a0): the SOCOM 2 partners of its three callers (ComputeFacadeMatrix 0x25d520, CLensFlareSaturate::Tick 0x4c1810, __sinit_seal_ailines.cpp 0x54de40) call no 8-byte function; inlined	apache-proto-check-g36	2026-12-17	||	
+removed	0x226a60	CMatrix::operator const float(*)[4] (returns a0): the SOCOM 2 partners of its three callers (ComputeFacadeMatrix 0x25d520, CLensFlareSaturate::Tick 0x4c1810, __sinit_seal_ailines.cpp 0x54de40) call no 8-byte function; inlined	apache-proto-check-g36	2026-12-17		
 removed	0x227980	find<CModel**,CModel*>, CModel::Create's copy: inlined into Create's remove loop 0x2571e0	apache-proto-check-g6	2026-12-14		
 removed	0x22b220	compressed_pair_imp<allocator<const void*>,...>::first: inlined; SetParentHasVisuals, its only caller, has no call at that place	apache-proto-check-g6	2026-12-14		
 removed	0x22d3e0	find<CModel**,CModel*>, ~CModel's copy: inlined into ~CModel's remove loop 0x25e050	apache-proto-check-g6	2026-12-14		
@@ -10182,31 +10182,31 @@ removed	0x22e580	~CProjectedMap_Object: same; 0x378ba0 is ~CPreLight_Object	apac
 removed	0x22e5f0	CProjectedMap_Object constructor: S2's CWorld has no projected-map band object (five objects, LOD, Material, SubSurf, PreLight, ScrollingTexture)	apache-proto-check-g8	2026-12-14		
 removed	0x234900	find<CModel**,CModel*>, AddModel's copy: inlined into AddModel 0x2667e0	apache-proto-check-g6	2026-12-14		
 removed	0x235620	UnpackVertex (VU0 unpack and transform): CVisual::ApplyDecal, its only caller, now calls CMatrix::Transform at its three places	apache-proto-check-g6	2026-12-14		
-removed	0x235960	vector_pod<unsigned>::cap: the SOCOM 2 partners of its five callers (Particle::ReleaseInstance, GetFreeInstance, Init, the two CDynTexList::Add) call no unpaired function; inlined	apache-proto-check-g36	2026-12-17	||	
-removed	0x238260	Particle::DrawOne: inlined into Particle::Draw 0x269fa0, which now calls the four BufferElement draw functions itself	apache-proto-check-g36	2026-12-17	||	
-removed	0x2399f0	Particle::Flush: inlined into Particle::Draw 0x269fa0, which now calls zSysSprGetPacket and zSysFifoKick itself (0x280330, which looks like it, is settled new with another caller)	apache-proto-check-g36	2026-12-17	||	
-removed	0x23a2c0	CPnt4D::Sub: the partners of its two callers (Destruction_Instance::Tick, clip3DLine) call no unpaired function and no SOCOM 2 body matches; inlined	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bc50	vector_imp<SequenceEntry<float>>::end: Branch's vector copies are the new copy constructors 0x26db90/0x26dbe0/0x26dc40 (settled), which inline these helpers	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bc70	vector_imp<SequenceEntry<float>>::begin: inlined into the new copy constructor 0x26db90	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bc80	__vector_deleter<SequenceEntry<float>> constructor: inlined into the new copy constructor 0x26db90	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bca0	__vector_deleter<SequenceEntry<float>>::alloc: inlined into the new copy constructor 0x26db90	apache-proto-check-g36	2026-12-17	||	
+removed	0x235960	vector_pod<unsigned>::cap: the SOCOM 2 partners of its five callers (Particle::ReleaseInstance, GetFreeInstance, Init, the two CDynTexList::Add) call no unpaired function; inlined	apache-proto-check-g36	2026-12-17		
+removed	0x238260	Particle::DrawOne: inlined into Particle::Draw 0x269fa0, which now calls the four BufferElement draw functions itself	apache-proto-check-g36	2026-12-17		
+removed	0x2399f0	Particle::Flush: inlined into Particle::Draw 0x269fa0, which now calls zSysSprGetPacket and zSysFifoKick itself (0x280330, which looks like it, is settled new with another caller)	apache-proto-check-g36	2026-12-17		
+removed	0x23a2c0	CPnt4D::Sub: the partners of its two callers (Destruction_Instance::Tick, clip3DLine) call no unpaired function and no SOCOM 2 body matches; inlined	apache-proto-check-g36	2026-12-17		
+removed	0x23bc50	vector_imp<SequenceEntry<float>>::end: Branch's vector copies are the new copy constructors 0x26db90/0x26dbe0/0x26dc40 (settled), which inline these helpers	apache-proto-check-g36	2026-12-17		
+removed	0x23bc70	vector_imp<SequenceEntry<float>>::begin: inlined into the new copy constructor 0x26db90	apache-proto-check-g36	2026-12-17		
+removed	0x23bc80	__vector_deleter<SequenceEntry<float>> constructor: inlined into the new copy constructor 0x26db90	apache-proto-check-g36	2026-12-17		
+removed	0x23bca0	__vector_deleter<SequenceEntry<float>>::alloc: inlined into the new copy constructor 0x26db90	apache-proto-check-g36	2026-12-17		
 removed	0x23bcb0	vector_imp<SequenceEntry<CPnt4D>>::end: its only caller Branch inlines it; the exact pair with 0x35d730 (equal bytes, other code) is dropped	apache-proto-check-g1	2026-12-14		
-removed	0x23bcd0	vector_imp<SequenceEntry<CPnt4D>>::begin: inlined into the new copy constructor 0x26dbe0	apache-proto-check-g36	2026-12-17	||	
+removed	0x23bcd0	vector_imp<SequenceEntry<CPnt4D>>::begin: inlined into the new copy constructor 0x26dbe0	apache-proto-check-g36	2026-12-17		
 removed	0x23bce0	vector_deleter<SequenceEntry<CPnt4D>> ctor: inlined into the new copy constructor 0x26dbe0 (the unsure pair with 0x26db90 is wrong: that is the float vector's copy constructor)	apache-proto-check-g1	2026-12-14		
-removed	0x23bd00	__vector_deleter<SequenceEntry<CPnt4D>>::alloc: inlined into the new copy constructor 0x26dbe0	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bd10	vector_imp<SequenceEntry<CTexHandle*>>::end: inlined into the new copy constructor 0x26dc40	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bd30	vector_imp<SequenceEntry<CTexHandle*>>::begin: inlined into the new copy constructor 0x26dc40	apache-proto-check-g36	2026-12-17	||	
+removed	0x23bd00	__vector_deleter<SequenceEntry<CPnt4D>>::alloc: inlined into the new copy constructor 0x26dbe0	apache-proto-check-g36	2026-12-17		
+removed	0x23bd10	vector_imp<SequenceEntry<CTexHandle*>>::end: inlined into the new copy constructor 0x26dc40	apache-proto-check-g36	2026-12-17		
+removed	0x23bd30	vector_imp<SequenceEntry<CTexHandle*>>::begin: inlined into the new copy constructor 0x26dc40	apache-proto-check-g36	2026-12-17		
 removed	0x23bd40	vector_deleter<SequenceEntry<CTexHandle*>> ctor: inlined into the new copy constructor 0x26dc40	apache-proto-check-g1	2026-12-14		
-removed	0x23bd60	__vector_deleter<SequenceEntry<CTexHandle*>>::alloc: inlined into the new copy constructor 0x26dc40	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bd70	~vector<SequenceEntry<CTexHandle*>>: SOCOM 2's Branch 0x26d9d0 calls ~__vector_imp (paired) directly	apache-proto-check-g36	2026-12-17	||	
-removed	0x23bdd0	~vector<SequenceEntry<CPnt4D>>: SOCOM 2's Branch calls ~__vector_imp (paired) directly	apache-proto-check-g36	2026-12-17	||	
-removed	0x23be30	~vector<SequenceEntry<float>>: SOCOM 2's Branch calls ~__vector_imp (paired) directly	apache-proto-check-g36	2026-12-17	||	
-removed	0x23c350	~__vector_deleter<SequenceEntry<CTexHandle*>>: inlined into the paired ~__vector_imp and insert; no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17	||	
-removed	0x23c3c0	~__vector_deleter<SequenceEntry<CPnt4D>>: inlined into the paired ~__vector_imp and insert; no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17	||	
-removed	0x23c430	~__vector_deleter<SequenceEntry<float>>: inlined into the paired ~__vector_imp and insert; no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17	||	
-removed	0x23eab0	compressed_pair::swap (Source vector): its only caller, the paired insert, calls nothing unpaired in SOCOM 2; inlined	apache-proto-check-g36	2026-12-17	||	
-removed	0x23efc0	compressed_pair::swap: its only caller, the paired insert, calls nothing unpaired in SOCOM 2; inlined	apache-proto-check-g36	2026-12-17	||	
-removed	0x23f400	compressed_pair::swap: its only caller, the paired insert, calls nothing unpaired in SOCOM 2; inlined	apache-proto-check-g36	2026-12-17	||	
+removed	0x23bd60	__vector_deleter<SequenceEntry<CTexHandle*>>::alloc: inlined into the new copy constructor 0x26dc40	apache-proto-check-g36	2026-12-17		
+removed	0x23bd70	~vector<SequenceEntry<CTexHandle*>>: SOCOM 2's Branch 0x26d9d0 calls ~__vector_imp (paired) directly	apache-proto-check-g36	2026-12-17		
+removed	0x23bdd0	~vector<SequenceEntry<CPnt4D>>: SOCOM 2's Branch calls ~__vector_imp (paired) directly	apache-proto-check-g36	2026-12-17		
+removed	0x23be30	~vector<SequenceEntry<float>>: SOCOM 2's Branch calls ~__vector_imp (paired) directly	apache-proto-check-g36	2026-12-17		
+removed	0x23c350	~__vector_deleter<SequenceEntry<CTexHandle*>>: inlined into the paired ~__vector_imp and insert; no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17		
+removed	0x23c3c0	~__vector_deleter<SequenceEntry<CPnt4D>>: inlined into the paired ~__vector_imp and insert; no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17		
+removed	0x23c430	~__vector_deleter<SequenceEntry<float>>: inlined into the paired ~__vector_imp and insert; no SOCOM 2 body matches	apache-proto-check-g36	2026-12-17		
+removed	0x23eab0	compressed_pair::swap (Source vector): its only caller, the paired insert, calls nothing unpaired in SOCOM 2; inlined	apache-proto-check-g36	2026-12-17		
+removed	0x23efc0	compressed_pair::swap: its only caller, the paired insert, calls nothing unpaired in SOCOM 2; inlined	apache-proto-check-g36	2026-12-17		
+removed	0x23f400	compressed_pair::swap: its only caller, the paired insert, calls nothing unpaired in SOCOM 2; inlined	apache-proto-check-g36	2026-12-17		
 removed	0x241880	zrdr_flat_nexttag: its only caller, CZAnimMain::AnimLoadAnimList, is gone	apache-proto-check-g5	2026-12-14		
 removed	0x241c40	_zrdr::_zrdr(_zrdr*, CSTable*): inlined; its callers (CUIVariable::Set and others) now call new and Clone themselves	apache-proto-check-g5	2026-12-14		
 removed	0x241e80	_zrdr::_zrdr(): arrays are now allocated with calloc through 0x278f20 / 0x27a950, with no constructor	apache-proto-check-g5	2026-12-14		
@@ -10402,7 +10402,7 @@ removed	0x2c5300	__list_deleter::~__list_deleter: inlined into CSealCtrlAi::PreT
 removed	0x2c5370	CSnoozeBubble::Init: inlined; the partner of its caller CSealCtrlAi::PreTick calls nothing at its place	apache-proto-check-g24	2026-12-15		
 removed	0x2c5630	compressed_pair_imp::first: inlined into __list_deleter::insert 0x303f50	apache-proto-check-g24	2026-12-15		
 removed	0x2c5640	compressed_pair_imp::second: inlined into __list_deleter::insert 0x303f50	apache-proto-check-g24	2026-12-15		
-removed	0x2c5650	compressed_pair_imp constructor (copies one word): SOCOM 2's insert 0x303f50 inlines it; 0x303de0 has the same 16 bytes but serves the new sorted insert in CSealCtrlAi::PreTick, which SOCOM 1's never called	apache-proto-check-g36	2026-12-17	||	
+removed	0x2c5650	compressed_pair_imp constructor (copies one word): SOCOM 2's insert 0x303f50 inlines it; 0x303de0 has the same 16 bytes but serves the new sorted insert in CSealCtrlAi::PreTick, which SOCOM 1's never called	apache-proto-check-g36	2026-12-17		
 removed	0x2c59d0	taskFindParam(unsigned, int): inlined at every call place (the GetCmd loop sits in the task bodies); the tool's partner 0x329df0 is PushAiState	apache-proto-check-g22	2026-12-14		
 removed	0x2c7a20	CTSpecial::Tick: `ai::SPECIAL` is not registered in SOCOM 2	apache-proto-check-g22	2026-12-14		
 removed	0x2c7ba0	CTSpecial::End: `ai::SPECIAL` is not registered in SOCOM 2	apache-proto-check-g22	2026-12-14		
@@ -10522,7 +10522,7 @@ removed	0x312980	vector_imp<CTexPalette*>::end: inlined	apache-proto-check-g8	20
 removed	0x313e90	compressed_pair<allocator<1>> constructor: inlined	apache-proto-check-g8	2026-12-14		
 removed	0x314090	compressed_pair<allocator<1>>::first: inlined	apache-proto-check-g8	2026-12-14		
 removed	0x3149d0	C2DWidePolyline CPnt2D constructor: inlined	apache-proto-check-g3	2026-12-14		
-removed	0x315890	list<C2D*> copy constructor: its only caller reserve<C2DPoly> (SOCOM 2 0x361aa0) now calls the new C2DPoly copy constructor 0x3618e0, which inlines the list copy (settled)	apache-proto-check-g36	2026-12-17	||	
+removed	0x315890	list<C2D*> copy constructor: its only caller reserve<C2DPoly> (SOCOM 2 0x361aa0) now calls the new C2DPoly copy constructor 0x3618e0, which inlines the list copy (settled)	apache-proto-check-g36	2026-12-17		
 removed	0x316120	data() of the font entry vector	apache-proto-check-g3	2026-12-14		
 removed	0x316130	C2DFont::GetEntry and GetIndex: the entry vector became a map	apache-proto-check-g3	2026-12-14		
 removed	0x316230	C2DFont::GetEntry and GetIndex: the entry vector became a map	apache-proto-check-g3	2026-12-14		
@@ -10774,7 +10774,7 @@ removed	0x3bab40	old MSL compressed_pair layer, inlined by the new MSL (swap)	ap
 removed	0x3bb6b0	old MSL compressed_pair layer, inlined by the new MSL (first)	apache-proto-check-g13	2026-12-14		
 removed	0x3bb6c0	old MSL compressed_pair layer, inlined by the new MSL (swap)	apache-proto-check-g13	2026-12-14		
 removed	0x3bc0a0	old MSL compressed_pair layer, inlined by the new MSL (swap)	apache-proto-check-g13	2026-12-14		
-removed	0x3bc0c0	@128@~CycleItem adjustor thunk: CycleItem was dropped with CCycleButton and CCycleButtonSpec (zUI-a: no RTTI name left; no "CycleItem" string in SOCOM 2)	apache-proto-check-g36	2026-12-17	||	
+removed	0x3bc0c0	@128@~CycleItem adjustor thunk: CycleItem was dropped with CCycleButton and CCycleButtonSpec (zUI-a: no RTTI name left; no "CycleItem" string in SOCOM 2)	apache-proto-check-g36	2026-12-17		
 removed	0x3bcd20	push_back<UIVarMixin*>: inlined; 0x4091f0 calls vector_pod insert directly	g14	2026-12-14		
 removed	0x3bcd40	CUIVariable::IsAttached: inlined; 0x4091f0 does its test with find 0x4092b0 and the iterator compare 0x409180	g14	2026-12-14		
 removed	0x3bd8b0	CUIVariableSpec copy constructor: inlined; its CSTable/strdup/_zrdr clone sequence is now inside the CDlgObjSpec copy constructor 0x40b6c0 and 0x40ad50	g14	2026-12-14		
@@ -10969,5 +10969,5 @@ removed	0x481c60	__sinit_si_script.cpp: it built the commons vector 0x4b4430, wh
 removed	0x485cd0	zwep_explosive initialiser: registers only a CSTable; the zWeapon CSTables are gone in SOCOM 2	apache-proto-check-g7	2026-12-14		
 removed	0x4863a0	__sinit_zNetVoice.cpp: the PTT voice library and CZNetVoice are gone; SOCOM 2 voice uses DME messages and lgAud (0x393350..0x395530)	apache-proto-check-g10	2026-12-14		
 removed	0x488070	__sinit_zsav_manager.cpp: no CSTable-only initialiser stands near zsav_manager.cpp's new place (0x41ffa0-0x420270); the tool's pair with 0x551d30 was by table position	apache-proto-coordinator	2026-12-15		
-removed	0x488ae0	__sinit_pttserver.cpp (iostream Init objects only): pttserver.cpp is gone (lib-sound-rsa: no pttserver string, the PTT modules are not loaded)	apache-proto-check-g36	2026-12-17	||	
-removed	0x488b40	__sinit_vparms.cpp (iostream Init objects only): the libptt build of vparms.cpp is gone; SOCOM 2's LPC-10 is the rebuilt rt_lpc10 of the voice library (lib-sound-rsa) and unowned-b found no SOCOM 2 initialiser to pair with it	apache-proto-check-g36	2026-12-17	||	
+removed	0x488ae0	__sinit_pttserver.cpp (iostream Init objects only): pttserver.cpp is gone (lib-sound-rsa: no pttserver string, the PTT modules are not loaded)	apache-proto-check-g36	2026-12-17		
+removed	0x488b40	__sinit_vparms.cpp (iostream Init objects only): the libptt build of vparms.cpp is gone; SOCOM 2's LPC-10 is the rebuilt rt_lpc10 of the voice library (lib-sound-rsa) and unowned-b found no SOCOM 2 initialiser to pair with it	apache-proto-check-g36	2026-12-17		

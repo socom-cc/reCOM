@@ -1036,7 +1036,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1b1320	128	deviating	0x17fa50	168	erase__Q23std72__list_deleter<16CAiEventCallback,Q23std29allocator<16CAiEventCallback>>FQ33std72__list_deleter<16CAiEventCallback,Q23std29allocator<16CAiEventCallback>>19generic_iterator<0>Q33std72__list_deleter<16CAiEventCallback,Q23std29allocator<16CAiEventCallback>>19generic_iterator<0>	authored	-	src/gamez/zAI/ai_events.cpp	0.216	0.324	0.432	-40	settled	moved	-
 0x1b13a0	12	new	-	-	-	-	-	src/gamez/zAI/ai_events.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zAI
 0x1b13b0	12	new	-	-	-	-	-	src/gamez/zAI/ai_events.cpp	-	-	-	-	settled	owner-guess	gamez/zAI
-0x1b13c0	128	new	-	-	-	-	-	src/gamez/zAI/ai_events.cpp ||	-	-	-	-	settled	owner-settled	gamez/zAI
+0x1b13c0	128	new	-	-	-	-	-	src/gamez/zAI/ai_events.cpp	-	-	-	-	settled	owner-guess	gamez/zAI
 0x1b1440	12	new	-	-	-	-	-	src/gamez/zAI/ai_events.cpp	-	-	-	-	settled	owner-guess	gamez/zAI
 0x1b1450	176	new	-	-	-	-	-	src/gamez/zAI/ai_events.cpp	-	-	-	-	settled	owner-guess	gamez/zAI
 0x1b1500	96	deviating	0x17fb20	160	__dt__20CAiEventCallbackListFv	authored	-	src/gamez/zAI/ai_events.cpp	0.469	0.625	0.656	-64	settled	-	-
@@ -1056,7 +1056,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1b1f70	3712	deviating	0x180670	4032	find_path__7CAiStarFP7CAiPath	authored	-	src/gamez/zAI/ai_astar.cpp	0.223	0.290	0.585	-320	settled	-	-
 0x1b2df0	60	new	-	-	-	-	-	src/gamez/zAI/ai_astar.cpp	-	-	-	-	settled	owner-guess	gamez/zAI
 0x1b2e30	288	new	-	-	-	-	-	src/gamez/zAI/ai_astar.cpp	-	-	-	-	settled	owner-guess	gamez/zAI
-0x1b2f50	8	new	-	-	-	-	-	src/gamez/zAI/ai_astar.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zAI
+0x1b2f50	8	new	-	-	-	-	-	src/gamez/zAI/ai_astar.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zAI
 0x1b2f60	608	deviating	0x1816d0	720	fcost__10CAiPlannerFR6CAiMapRC9CAiMapLocQ26CAiMap3DIRRC9CAiMapLoc	authored	-	src/gamez/zAI/ai_astar.cpp	0.289	0.337	0.657	-112	settled	-	-
 0x1b31c0	80	new	-	-	-	-	-	-	-	-	-	-	settled	-	gamez/zAI
 0x1b3210	16	new	-	-	-	-	-	-	-	-	-	-	settled	copy	gamez/zAI
@@ -1176,8 +1176,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x1bb0f0	172	deviating	0x1897d0	156	ReadCellTable<12CAiMapLocVec,9CAiMapLoc>__FR7CFileIOR12CAiMapLocVec	authored	-	src/gamez/zAI/ai_mapio.cpp	0.854	0.902	0.902	+16	settled	-	-
 0x1bb1a0	172	deviating	0x189870	156	ReadCellTable<Q26CAiMap7readers,Q26CAiMap6reader>__FR7CFileIORQ26CAiMap7readers	authored	-	src/gamez/zAI/ai_mapio.cpp	0.854	0.902	0.902	+16	call-deviating	-	-
 0x1bb250	180	deviating	0x189bc0	164	ReadCellTable<Q26CAiMap7actions,Q26CAiMap6action>__FR7CFileIORQ26CAiMap7actions	authored	-	src/gamez/zAI/ai_mapio.cpp	0.860	0.907	0.907	+16	settled	moved	-
-0x1bb310	172	deviating	0x1899c0	156	ReadCellTable<Q26CAiMap5links,Q26CAiMap4link>__FR7CFileIORQ26CAiMap5links	authored	-	src/gamez/zAI/ai_mapio.cpp ||	0.854	0.902	0.902	+16	settled	owner-settled	-
-0x1bb3c0	180	deviating	0x189b10	164	ReadCellTable<Q26CAiMap7regions,Q26CAiMap6region>__FR7CFileIORQ26CAiMap7regions	authored	-	src/gamez/zAI/ai_mapio.cpp ||	0.860	0.907	0.907	+16	settled	owner-settled	-
+0x1bb310	172	deviating	0x1899c0	156	ReadCellTable<Q26CAiMap5links,Q26CAiMap4link>__FR7CFileIORQ26CAiMap5links	authored	-	src/gamez/zAI/ai_mapio.cpp	0.854	0.902	0.902	+16	settled	-	-
+0x1bb3c0	180	deviating	0x189b10	164	ReadCellTable<Q26CAiMap7regions,Q26CAiMap6region>__FR7CFileIORQ26CAiMap7regions	authored	-	src/gamez/zAI/ai_mapio.cpp	0.860	0.907	0.907	+16	settled	-	-
 0x1bb480	180	deviating	0x189a60	164	ReadCellTable<Q26CAiMap6spores,Q26CAiMap5spore>__FR7CFileIORQ26CAiMap6spores	authored	-	src/gamez/zAI/ai_mapio.cpp	0.860	0.907	0.907	+16	call-deviating	moved	-
 0x1bb540	180	deviating	0x189910	164	ReadCellTable<Q26CAiMap5names,Q26CAiMap4name>__FR7CFileIORQ26CAiMap5names	authored	-	src/gamez/zAI/ai_mapio.cpp	0.860	0.907	0.907	+16	settled	moved	-
 0x1bb600	352	deviating	0x189ea0	360	ReadCellTableCvt<Q26CAiMap7regions,Q26CAiMap6region,10regions_v4,9region_v4>__FR7CFileIORQ26CAiMap7regions	authored	-	src/gamez/zAI/ai_mapio.cpp	0.382	0.494	0.742	-8	settled	-	-
@@ -2555,7 +2555,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2246b0	64	new	-	-	-	-	-	src/gamez/zFTS/fts_mission.cpp	-	-	-	-	settled	owner-guess	-
 0x2246f0	8	new	-	-	-	-	-	src/gamez/zFTS/fts_mission.cpp	-	-	-	-	settled	copy,owner-guess	-
 0x224700	20	new	-	-	-	-	-	src/gamez/zFTS/fts_mission.cpp	-	-	-	-	settled	copy,owner-guess	-
-0x224720	200	new	-	-	-	-	-	src/gamez/zFTS/fts_mission.cpp ||	-	-	-	-	settled	owner-settled	-
+0x224720	200	new	-	-	-	-	-	src/gamez/zFTS/fts_mission.cpp	-	-	-	-	settled	owner-guess	-
 0x2247f0	620	deviating	0x1f9d70	560	ZAnimLoad__8CMissionFv	authored	-	src/gamez/zFTS/fts_mission.cpp	0.502	0.569	0.610	+60	settled	-	-
 0x224a60	656	deviating	0x1fbcd0	376	HUDRegisterCommands	authored	-	src/gamez/zFTS/fts_mission.cpp	0.705	0.721	0.721	+280	call-deviating	moved	-
 0x224cf0	812	deviating	0x1f9fa0	760	ReOpen_Load__8CMissionFv	authored	-	src/gamez/zFTS/fts_mission.cpp	0.534	0.580	0.850	+52	settled	-	-
@@ -2669,7 +2669,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x22c6a0	24	exact	0x200950	24	__ct__Q23std40__list_deleter<Ui,Q23std13allocator<Ui>>Fv	authored	-	src/gamez/zFTS/fts_player.cpp	1.000	1.000	1.000	+0	position	-	-
 0x22c6c0	24	exact	0x200970	24	__ct__Q23std80__list_deleter<Q29CSpawners9spawn_map,Q23std33allocator<Q29CSpawners9spawn_map>>Fv	authored	-	src/gamez/zFTS/fts_player.cpp	1.000	1.000	1.000	+0	position	-	-
 0x22c6e0	96	new	-	-	-	-	-	src/gamez/zFTS/fts_player.cpp	-	-	-	-	settled	owner-guess	gamez/zFTS
-0x22c740	176	deviating	0x200ac0	192	__dt__Q23std80__list_deleter<Q29CSpawners9spawn_map,Q23std33allocator<Q29CSpawners9spawn_map>>Fv	authored	-	src/gamez/zFTS/fts_player.cpp ||	0.739	0.826	0.870	-16	settled	owner-settled	-
+0x22c740	176	deviating	0x200ac0	192	__dt__Q23std80__list_deleter<Q29CSpawners9spawn_map,Q23std33allocator<Q29CSpawners9spawn_map>>Fv	authored	-	src/gamez/zFTS/fts_player.cpp	0.739	0.826	0.870	-16	settled	-	-
 0x22c7f0	160	deviating	0x200990	256	__dt__9CSpawnersFv	authored	-	src/gamez/zFTS/fts_player.cpp	0.269	0.346	0.558	-96	settled	moved	-
 0x22c890	188	deviating	0x200b80	168	erase__Q23std40__list_deleter<Ui,Q23std13allocator<Ui>>FQ33std40__list_deleter<Ui,Q23std13allocator<Ui>>19generic_iterator<0>Q33std40__list_deleter<Ui,Q23std13allocator<Ui>>19generic_iterator<0>	authored	-	src/gamez/zFTS/fts_player.cpp	0.809	0.876	0.899	+20	call-deviating	-	-
 0x22c950	44	new	-	-	-	-	-	-	-	-	-	-	settled	copy	gamez/zFTS
@@ -5196,7 +5196,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x303d80	20	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x303da0	36	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x303dd0	16	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
-0x303de0	16	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zSeal
+0x303de0	16	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zSeal
 0x303df0	12	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zSeal
 0x303e00	12	new	-	-	-	-	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x303e10	188	deviating	0x2c53b0	168	std::__list_deleter::erase	authored	-	src/gamez/zSeal/seal_sensors.cpp	0.809	0.876	0.899	+20	settled	-	-
@@ -5419,7 +5419,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x31dcc0	12	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x31dcd0	16	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x31dce0	12	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
-0x31dcf0	8	exact	0x2e0d60	8	second__Q310Metrowerks7details158compressed_pair_imp<Q23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>9node_base,1>CFv	authored	-	src/gamez/zSeal/seal_unit.cpp ||	1.000	1.000	1.000	+0	settled	moved,owner-settled	-
+0x31dcf0	8	exact	0x2e0d60	8	second__Q310Metrowerks7details158compressed_pair_imp<Q23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>9node_base,1>CFv	authored	-	src/gamez/zSeal/seal_unit.cpp	1.000	1.000	1.000	+0	settled	moved	-
 0x31dd00	432	deviating	0x2e2840	296	GetLeader__9CSealUnitCFv	authored	-	src/gamez/zSeal/seal_unit.cpp	0.440	0.747	0.758	+136	settled	-	-
 0x31deb0	12	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
 0x31dec0	12	new	-	-	-	-	-	-	-	-	-	-	settled	copy	-
@@ -5495,7 +5495,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x323be0	68	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x323c30	200	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x323d00	80	deviating	0x2eabc0	144	GetUnitByTeam__9CSealUnitFUi	authored	-	src/gamez/zSeal/seal_unit.cpp	0.179	0.250	0.500	-64	settled	-	-
-0x323d50	64	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp ||	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x323d50	64	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x323d90	236	deviating	0x2eac50	288	Create__9CSealUnitFUi	authored	-	src/gamez/zSeal/seal_unit.cpp	0.183	0.534	0.718	-52	settled	-	-
 0x323e80	408	deviating	0x24efd0	472	do_assign<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>19generic_iterator<1>>__Q23std38__list_imp<PCv,Q23std14allocator<PCv>>FQ33std42__list_deleter<PCv,Q23std14allocator<PCv>>19generic_iterator<1>Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>19generic_iterator<1>Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>19generic_iterator<1>	authored	-	src/gamez/zCharacter/char_type.cpp	0.500	0.791	0.855	-64	settled	moved	-
 0x324020	188	deviating	0x2eae20	116	erase__Q23std60__list_deleter<10FT_COMMAND,Q23std23allocator<10FT_COMMAND>>FQ33std60__list_deleter<10FT_COMMAND,Q23std23allocator<10FT_COMMAND>>19generic_iterator<0>	authored	-	src/gamez/zSeal/seal_unit.cpp	0.316	0.421	0.763	+72	settled	-	-
@@ -6944,33 +6944,33 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x37e2c0	132	deviating	0x32d470	180	insert__Q23std38__list_imp<PCv,Q23std14allocator<PCv>>FQ33std42__list_deleter<PCv,Q23std14allocator<PCv>>19generic_iterator<0>UiRCPCv	authored	-	src/gamez/zVisual/vis_texfx.cpp	0.615	0.718	0.769	-48	settled	-	-
 0x37e350	112	deviating	0x32d530	312	init__Q23std38__list_imp<PCv,Q23std14allocator<PCv>>FUiRCPCv	authored	-	src/gamez/zVisual/vis_texfx.cpp	0.208	0.340	0.491	-200	settled	-	-
 0x37e3c0	96	deviating	0x32d300	140	__dt__Q23std64list<PQ23zdb10CTextureFX,Q23std30allocator<PQ23zdb10CTextureFX>>Fv	authored	-	src/gamez/zVisual/vis_texfx.cpp	0.508	0.678	0.712	-44	settled	moved	-
-0x37e420	628	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37e6a0	456	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37e870	1208	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37ed30	544	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37ef50	428	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f100	104	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f170	412	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f310	160	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f3b0	404	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f550	316	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f690	316	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f7d0	120	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f850	312	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37f990	444	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37fb50	720	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x37fe20	616	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380090	184	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380150	256	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380250	348	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37e420	628	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37e6a0	456	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37e870	1208	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37ed30	544	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37ef50	428	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f100	104	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f170	412	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f310	160	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f3b0	404	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f550	316	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f690	316	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f7d0	120	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f850	312	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37f990	444	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37fb50	720	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x37fe20	616	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380090	184	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380150	256	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380250	348	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
 0x3803b0	44	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x3803e0	816	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380710	308	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380850	292	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380980	292	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380ab0	132	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380b40	144	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
-0x380bd0	192	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp ||	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x3803e0	816	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380710	308	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380850	292	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380980	292	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380ab0	132	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380b40	144	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
+0x380bd0	192	new	-	-	-	-	-	src/gamez/zVisual/vis_ripplefx.cpp	-	-	-	-	settled	owner-settled	gamez/zVisual
 0x380c90	328	deviating	0x3241a0	320	Read__Q23zdb7CVisualFRQ23zar4CZAR	authored	-	src/gamez/zVisual/vis_main.cpp	0.642	0.728	0.889	+8	settled	moved	-
 0x380de0	16	exact	0x3242e0	16	UpdateCentroid__Q23zdb7CVisualFv	authored	-	src/gamez/zVisual/vis_main.cpp	1.000	1.000	1.000	+0	exact	moved	-
 0x380df0	8	exact	0x3242f0	8	ComputeBBox__Q23zdb7CVisualFP5CBBox	authored	-	src/gamez/zVisual/vis_main.cpp	1.000	1.000	1.000	+0	vtable-slot	moved	-
@@ -8704,7 +8704,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4095f0	8	exact	0x3bd730	8	@12@__dt__13CUIVarManagerFv	compiler-generated	-	-	1.000	1.000	1.000	+0	vtable-slot	-	-
 0x409600	284	deviating	0x3bd740	180	__dt__14CUIMapCtrlSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.345	0.534	0.741	+104	settled	-	-
 0x409720	12	exact	0x3bd800	12	GetType__14CUIMapCtrlSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	1.000	1.000	1.000	+0	exact-position	-	-
-0x409730	160	deviating	0x3bd810	148	__dt__15CUIVariableSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp ||	0.805	0.909	0.935	+12	settled	owner-settled	-
+0x409730	160	deviating	0x3bd810	148	__dt__15CUIVariableSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.805	0.909	0.935	+12	settled	-	-
 0x4097d0	608	deviating	0x3bd960	448	__ct__15CUIVariableSpecFP5_zrdr	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.386	0.432	0.614	+160	settled	-	-
 0x409a30	144	deviating	0x3bdb20	364	Copy__14CUIMapCtrlSpecFv	authored	-	src/gamez/zUI/zui_cleanup.cpp	0.220	0.268	0.457	-220	settled	-	-
 0x409ac0	84	new	-	-	-	-	-	src/gamez/zUI/zui_cleanup.cpp	-	-	-	-	settled	owner-guess	gamez/zUI
@@ -8854,8 +8854,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x410d30	1100	deviating	0x3c9200	1068	insert__Q23std102__vector_imp<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>,0>FPQ221@unnamed@zui_skb_cpp@7CSkbKeyUiRCQ221@unnamed@zui_skb_cpp@7CSkbKey	authored	-	src/gamez/zUI/zui_skb.cpp	0.469	0.609	0.838	+32	settled	moved	-
 0x411180	400	deviating	0x3c88d0	336	erase__Q23std241__vector_imp<Q23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>,Q23std113allocator<Q23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>>,0>FPQ23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>PQ23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>	authored	-	src/gamez/zUI/zui_skb.cpp	0.533	0.641	0.870	+64	settled	-	-
 0x411310	1496	deviating	0x3c8a70	1628	insert__Q23std241__vector_imp<Q23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>,Q23std113allocator<Q23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>>,0>FPQ23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>UiRCQ23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>	authored	-	src/gamez/zUI/zui_skb.cpp	0.428	0.533	0.768	-132	settled	-	-
-0x4118f0	8	exact	0x3c90d0	8	first__Q310Metrowerks7details148compressed_pair_imp<Q23std113allocator<Q23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>>,Ui,1>Fv	authored	-	src/gamez/zUI/zui_skb.cpp ||	1.000	1.000	1.000	+0	settled	owner-settled	-
-0x411900	8	exact	0x3c9120	8	first__Q310Metrowerks7details78compressed_pair_imp<Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>,Ui,1>CFv	authored	-	src/gamez/zUI/zui_skb.cpp ||	1.000	1.000	1.000	+0	settled	owner-settled	-
+0x4118f0	8	exact	0x3c90d0	8	first__Q310Metrowerks7details148compressed_pair_imp<Q23std113allocator<Q23std94vector<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>>,Ui,1>Fv	authored	-	src/gamez/zUI/zui_skb.cpp	1.000	1.000	1.000	+0	settled	-	-
+0x411900	8	exact	0x3c9120	8	first__Q310Metrowerks7details78compressed_pair_imp<Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>,Ui,1>CFv	authored	-	src/gamez/zUI/zui_skb.cpp	1.000	1.000	1.000	+0	settled	-	-
 0x411910	172	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	gamez/zUI
 0x4119c0	104	deviating	0x3c9650	104	__dt__Q23std104__vector_deleter<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>Fv	authored	-	src/gamez/zUI/zui_skb.cpp	0.808	0.885	0.923	+0	position	-	-
 0x411a30	8	deviating	0x3c96c0	72	clear__Q23std104__vector_deleter<Q221@unnamed@zui_skb_cpp@7CSkbKey,Q23std44allocator<Q221@unnamed@zui_skb_cpp@7CSkbKey>>Fv	authored	-	src/gamez/zUI/zui_skb.cpp	0.200	0.200	0.200	-64	settled	-	-
@@ -8882,75 +8882,75 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x412ba0	36	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
 0x412bd0	400	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
 0x412d60	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
-0x412d70	20	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x412d90	128	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x412e10	24	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x412e30	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x412e40	248	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x412f40	72	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x412f90	452	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413160	856	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4134c0	864	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413820	12	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413830	56	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413870	16	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x413880	8	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413890	20	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x4138b0	12	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x4138c0	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x4138d0	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
+0x412d70	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x412d90	128	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x412e10	24	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x412e30	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x412e40	248	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x412f40	72	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x412f90	452	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413160	856	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4134c0	864	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413820	12	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413830	56	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413870	16	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x413880	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413890	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x4138b0	12	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x4138c0	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x4138d0	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
 0x4138e0	12	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
-0x4138f0	20	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413910	16	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413920	12	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413930	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x413940	20	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413960	208	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413a30	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x413a40	16	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x413a50	32	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413a70	392	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413c00	20	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413c20	676	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x413ed0	544	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4140f0	100	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414160	204	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414230	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x414240	8	new	-	-	-	-	-	||	-	-	-	-	settled	copy,owner-settled	-
-0x414250	12	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414260	168	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414310	192	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4143d0	104	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414440	104	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4144b0	108	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414520	128	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4145a0	296	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4146d0	1104	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414b20	360	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x414c90	1104	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4150e0	416	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415280	1224	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415750	200	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415820	68	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415870	72	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4158c0	104	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415930	192	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x4159f0	168	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415aa0	216	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415b80	96	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415be0	120	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415c60	96	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x415cc0	52	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x415d00	128	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x415d80	136	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
+0x4138f0	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413910	16	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413920	12	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413930	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x413940	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413960	208	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413a30	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x413a40	16	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x413a50	32	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413a70	392	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413c00	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413c20	676	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x413ed0	544	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4140f0	100	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414160	204	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414230	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x414240	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	copy,owner-guess	-
+0x414250	12	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414260	168	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414310	192	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4143d0	104	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414440	104	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4144b0	108	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414520	128	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4145a0	296	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4146d0	1104	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414b20	360	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x414c90	1104	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4150e0	416	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415280	1224	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415750	200	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415820	68	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415870	72	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4158c0	104	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415930	192	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x4159f0	168	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415aa0	216	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415b80	96	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415be0	120	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415c60	96	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
+0x415cc0	52	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x415d00	128	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x415d80	136	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x415e10	68	new	-	-	-	-	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	owner-guess	-
-0x415e60	240	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x415f50	676	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x416200	100	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x416270	156	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x416310	40	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x416340	136	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
-0x4163d0	908	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp ||	-	-	-	-	settled	owner-settled	-
+0x415e60	240	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x415f50	676	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x416200	100	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x416270	156	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x416310	40	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x416340	136	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x4163d0	908	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x416760	420	deviating	0x3c1ab0	496	TickScaling__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFf	authored	-	src/gamez/zUI/zui_skb.cpp	0.349	0.419	0.533	-76	settled	moved	-
 0x416910	416	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x416ab0	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
@@ -9613,8 +9613,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x443a00	964	deviating	0x3441f0	708	cbChatMessage__FiiiP20MediusChatFwdMessage	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.177	0.144	0.498	+256	settled	moved	-
 0x443dd0	96	deviating	0x3459e0	104	cbFilterClanMessage__FPCcPv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.640	0.760	0.840	-8	settled	moved	-
 0x443e30	312	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
-0x443f70	168	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x444020	1056	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
+0x443f70	168	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x444020	1056	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x444440	1508	deviating	0x34d330	1500	insert__Q23std80__vector_imp<20MediusChatFwdMessage,Q23std33allocator<20MediusChatFwdMessage>,0>FP20MediusChatFwdMessageUiRC20MediusChatFwdMessage	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.625	0.678	0.936	+8	settled	moved	-
 0x444a30	80	exact	0x2110d0	80	swap__Q210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>FRQ210Metrowerks34cdeque<PCv,Q23std14allocator<PCv>>	authored	-	src/gamez/zGame/game_state.cpp	1.000	1.000	1.000	+0	exact	moved	-
 0x444a80	568	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	-
@@ -9690,71 +9690,71 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x449300	16	deviating	0x348f90	8	cbUpdateAccountStats__FiiiP20MediusStatusResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.000	0.000	0.000	+8	settled	moved	-
 0x449310	616	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x449580	100	deviating	0x34b490	96	PasswordSecurity__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.939	0.980	0.980	+4	call	moved	-
-0x4495f0	136	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x449680	284	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x4497a0	276	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x4498c0	200	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x449990	304	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x449ac0	484	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x449cb0	824	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x449ff0	212	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44a0d0	316	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44a210	240	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44a300	288	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44a420	240	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44a510	1100	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44a960	380	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44aae0	856	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44ae40	96	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44aea0	164	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44af50	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b060	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b170	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b280	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b390	228	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b480	300	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b5b0	204	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b680	204	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b750	72	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b7a0	72	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44b7f0	628	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44ba70	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x44ba80	240	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44bb70	20	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x44bb90	32	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44bbb0	12	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x44bbc0	136	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44bc50	576	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44be90	24	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44beb0	112	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44bf20	2260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44c800	552	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44ca30	532	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44cc50	3080	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44d860	660	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44db00	1968	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44e2b0	1468	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44e870	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44e8e0	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44e950	204	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44ea20	172	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44ead0	452	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44eca0	2056	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
+0x4495f0	136	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x449680	284	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x4497a0	276	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x4498c0	200	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x449990	304	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x449ac0	484	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x449cb0	824	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x449ff0	212	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44a0d0	316	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44a210	240	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44a300	288	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44a420	240	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44a510	1100	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44a960	380	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44aae0	856	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44ae40	96	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44aea0	164	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44af50	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b060	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b170	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b280	260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b390	228	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b480	300	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b5b0	204	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b680	204	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b750	72	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b7a0	72	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44b7f0	628	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44ba70	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
+0x44ba80	240	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44bb70	20	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
+0x44bb90	32	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44bbb0	12	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
+0x44bbc0	136	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44bc50	576	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44be90	24	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44beb0	112	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44bf20	2260	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44c800	552	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44ca30	532	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44cc50	3080	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44d860	660	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44db00	1968	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44e2b0	1468	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44e870	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44e8e0	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44e950	204	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44ea20	172	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44ead0	452	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44eca0	2056	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44f4b0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
-0x44f4c0	264	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44f5d0	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
+0x44f4c0	264	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44f5d0	104	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44f640	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
-0x44f650	424	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44f800	428	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44f9b0	324	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44fb00	88	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44fb60	128	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44fbe0	96	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44fc40	128	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x44fcc0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x44fcd0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x44fce0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x44fcf0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp ||	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
+0x44f650	424	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44f800	428	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44f9b0	324	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44fb00	88	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44fb60	128	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44fbe0	96	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44fc40	128	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x44fcc0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
+0x44fcd0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
+0x44fce0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
+0x44fcf0	8	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	copy,owner-guess	gamez/zNetwork
 0x44fd00	64	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44fd40	92	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x44fda0	160	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
@@ -11989,7 +11989,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4cf3e0	1172	deviating	0x3e90c0	1416	TickAnchors__9CZLineMapFf	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	0.414	0.513	0.705	-244	settled	-	-
 0x4cf880	844	deviating	0x3e9650	956	Tick__9CZLineMapFP11CZNewHudMapf	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	0.400	0.453	0.693	-112	settled	-	-
 0x4cfbd0	428	new	-	-	-	-	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/hud
-0x4cfd80	180	deviating	0x3e8f90	196	FindValid__Q225@unnamed@hud_linemap_cpp@12CAiLinePtItrFv	authored	-	src/Apps/FTS/hud/hud_linemap.cpp ||	0.787	0.872	0.872	-16	settled	moved,owner-settled	-
+0x4cfd80	180	deviating	0x3e8f90	196	FindValid__Q225@unnamed@hud_linemap_cpp@12CAiLinePtItrFv	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	0.787	0.872	0.872	-16	settled	moved	-
 0x4cfe40	40	deviating	0x3e9060	36	IsValid__Q225@unnamed@hud_linemap_cpp@12CAiLinePtItrCFv	authored	-	src/Apps/FTS/hud/hud_linemap.cpp	0.842	0.842	0.842	+4	vtable-slot	moved	-
 0x4cfe70	8	new	-	-	-	-	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/hud
 0x4cfe80	16	new	-	-	-	-	-	src/Apps/FTS/hud/hud_linemap.cpp	-	-	-	-	settled	copy,owner-guess	Apps/FTS/hud
@@ -12143,7 +12143,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4e5990	536	new	-	-	-	-	-	src/Apps/FTS/state/st_mpexit.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/state
 0x4e5bb0	632	deviating	0x3fcba0	536	SetFinalTeamTotalsUiVar__23@unnamed@st_mpexit_cpp@FbPCc	authored	-	src/Apps/FTS/state/st_mpexit.cpp	0.342	0.582	0.726	+96	settled	-	-
 0x4e5e30	48	deviating	0x3fce30	48	GetHitPct__10CSealStatsCFv	authored	-	src/Apps/FTS/state/st_mpexit.cpp	0.917	1.000	1.000	+0	settled	-	-
-0x4e5e60	84	deviating	0x3fcdc0	60	CompareSeals__23@unnamed@st_mpexit_cpp@FP10CZSealBodyP10CZSealBody	authored	-	src/Apps/FTS/state/st_mpexit.cpp ||	0.722	0.833	0.833	+24	settled	moved,owner-settled	-
+0x4e5e60	84	deviating	0x3fcdc0	60	CompareSeals__23@unnamed@st_mpexit_cpp@FP10CZSealBodyP10CZSealBody	authored	-	src/Apps/FTS/state/st_mpexit.cpp	0.722	0.833	0.833	+24	settled	moved	-
 0x4e5ec0	8	new	-	-	-	-	-	src/Apps/FTS/state/st_mpexit.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/state
 0x4e5ed0	8	new	-	-	-	-	-	src/Apps/FTS/state/st_mpexit.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/state
 0x4e5ee0	8	new	-	-	-	-	-	src/Apps/FTS/state/st_mpexit.cpp	-	-	-	-	settled	owner-guess	Apps/FTS/state
@@ -12376,11 +12376,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4f7ed0	516	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	owner-settled	-
 0x4f80e0	220	deviating	0x352690	312	cbrecoNotify__FPv18_GSAPI_NOTIFY_TYPEUiUi	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.090	0.120	0.241	-92	settled	guess,moved,owner-settled	-
 0x4f81c0	628	deviating	0x352510	372	cbrecoResult__FPvUiP13_GSAPI_RESULTUi	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.152	0.240	0.384	+256	settled	guess,moved,owner-settled	-
-0x4f8440	112	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	owner-settled	Apps/FTS/game
-0x4f84b0	112	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	owner-settled	Apps/FTS/game
+0x4f8440	112	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	owner-settled	Apps/FTS/game
+0x4f84b0	112	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	owner-settled	Apps/FTS/game
 0x4f8520	8	deviating	0x352b70	40	recoTick__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.167	0.167	0.167	-32	settled	guess,moved,owner-settled	-
-0x4f8530	120	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	guess,owner-settled	Apps/FTS/game
-0x4f85b0	80	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp ||	-	-	-	-	settled	guess,owner-settled	Apps/FTS/game
+0x4f8530	120	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	guess,owner-settled	Apps/FTS/game
+0x4f85b0	80	new	-	-	-	-	-	src/Apps/FTS/game/reco_ver2.cpp	-	-	-	-	settled	guess,owner-settled	Apps/FTS/game
 0x4f8600	256	deviating	0x353520	304	recoUnInit__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.400	0.529	0.643	-48	settled	moved,owner-settled	-
 0x4f8700	572	deviating	0x353310	428	recoInit2__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.256	0.320	0.472	+144	settled	moved,owner-settled	-
 0x4f8940	800	deviating	0x353110	512	recoGrabMemory__Fv	authored	-	src/Apps/FTS/game/reco_ver2.cpp	0.299	0.585	0.677	+288	settled	moved,owner-settled	-
@@ -12449,19 +12449,19 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4feea0	172	deviating	0x142300	152	init_page__15_zmalloc<4four>Fv	authored	-	src/Apps/FTS/main.cpp	0.790	0.840	0.938	+20	settled	moved	-
 0x4fef50	72	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	owner-guess	Apps/FTS
 0x4fefa0	172	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	owner-guess	Apps/FTS
-0x4ff050	72	deviating	0x1423a0	64	__ct__17_zmalloc<6twelve>FUi	authored	-	src/Apps/FTS/mem_overload.cpp ||	0.882	0.941	0.941	+8	settled	moved,owner-settled	-
+0x4ff050	72	deviating	0x1423a0	64	__ct__17_zmalloc<6twelve>FUi	authored	-	src/Apps/FTS/mem_overload.cpp	0.882	0.941	0.941	+8	settled	moved,owner-settled	-
 0x4ff0a0	180	deviating	0x1423e0	160	init_page__17_zmalloc<6twelve>Fv	authored	-	src/Apps/FTS/main.cpp	0.800	0.847	0.941	+20	settled	moved	-
-0x4ff160	72	deviating	0x142480	64	_zmalloc<sixteen>::_zmalloc	authored	-	src/Apps/FTS/mem_overload.cpp ||	0.882	0.941	0.941	+8	settled	moved,owner-settled	-
+0x4ff160	72	deviating	0x142480	64	_zmalloc<sixteen>::_zmalloc	authored	-	src/Apps/FTS/mem_overload.cpp	0.882	0.941	0.941	+8	settled	moved,owner-settled	-
 0x4ff1b0	172	deviating	0x1424c0	152	_zmalloc<sixteen>::init_page	authored	-	src/Apps/FTS/main.cpp	0.790	0.840	0.938	+20	settled	moved	-
 0x4ff260	72	deviating	0x142560	64	_zmalloc<twenty>::_zmalloc	authored	-	src/Apps/FTS/main.cpp	0.882	0.941	0.941	+8	settled	moved	-
 0x4ff2b0	188	deviating	0x1425a0	168	_zmalloc<twenty>::init_page	authored	-	src/Apps/FTS/main.cpp	0.809	0.854	0.944	+20	settled	moved	-
 0x4ff370	72	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	guess,owner-settled	-
-0x4ff3c0	180	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp ||	-	-	-	-	settled	owner-settled	-
-0x5365d0	3496	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x537380	92	new	-	-	-	-	-	||	-	-	-	-	settled	owner-settled	-
-0x537ca0	8048	deviating	0x4136f8	10428	SHSTransform	provider	Medius	||	0.001	0.001	0.180	-2380	settled	moved,owner-settled	-
-0x539c10	44	deviating	0x415fb4	204	longReverse	provider	Medius	||	0.065	0.065	0.097	-160	settled	moved,owner-settled	-
-0x539c40	116	deviating	0x416444	272	SHAtoByte	provider	Medius	||	0.062	0.062	0.082	-156	settled	moved,owner-settled	-
+0x4ff3c0	180	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	owner-settled	-
+0x5365d0	3496	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	owner-guess	-
+0x537380	92	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	owner-guess	-
+0x537ca0	8048	deviating	0x4136f8	10428	SHSTransform	provider	Medius	-	0.001	0.001	0.180	-2380	settled	moved	-
+0x539c10	44	deviating	0x415fb4	204	longReverse	provider	Medius	-	0.065	0.065	0.097	-160	settled	moved	-
+0x539c40	116	deviating	0x416444	272	SHAtoByte	provider	Medius	-	0.062	0.062	0.082	-156	settled	moved	-
 0x539f68	12	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	not-code,owner-guess	-
 0x539f78	96	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	not-code,owner-guess	-
 0x53bb48	16	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	not-code,owner-guess	-
@@ -12777,7 +12777,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x175c80	256	DoOrdersMenuCalculations__10OrdersMenuFv	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x175d80	1912	HandleRecoCmd__10OrdersMenuFiiiiPc	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x176500	1284	LoadTextures__10OrdersMenuFPQ23zdb6CWorldP7C2DFont	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
--	-	removed	0x176a10	8	second__Q310Metrowerks7details158compressed_pair_imp<Q23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>9node_base,1>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x176a10	8	second__Q310Metrowerks7details158compressed_pair_imp<Q23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>9node_base,1>Fv	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x176a20	52	Load__10OrdersMenuFffff	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x176a60	352	ClearText__10OrdersMenuFv	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x176bc0	132	__dt__8CSubMenuFv	authored	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
@@ -13078,7 +13078,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x1dbce0	40	__as__Q23std38__list_imp<PCv,Q23std14allocator<PCv>>FRCQ23std38__list_imp<PCv,Q23std14allocator<PCv>>	authored	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x1dbd10	40	__as__Q23std50list<PQ23zar4CKey,Q23std23allocator<PQ23zar4CKey>>FRCQ23std50list<PQ23zar4CKey,Q23std23allocator<PQ23zar4CKey>>	authored	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x1dbd40	40	__ct__Q23std38__list_imp<PCv,Q23std14allocator<PCv>>FRCQ23std38__list_imp<PCv,Q23std14allocator<PCv>>	authored	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	-	-
--	-	removed	0x1dc380	16	end__Q23std42__list_deleter<PCv,Q23std14allocator<PCv>>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x1dc380	16	end__Q23std42__list_deleter<PCv,Q23std14allocator<PCv>>CFv	authored	-	-	-	-	-	-	settled	-	-
 -	-	removed	0x1dc4e0	8	first__Q310Metrowerks7details48compressed_pair_imp<Q23std14allocator<PCv>,Ui,1>Fv	authored	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x1dc4f0	8	get__Q210Metrowerks171alloc_ptr<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node,RQ23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q210Metrowerks12number<Ui,1>>CFv	authored	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x1dc500	20	__ct__Q310Metrowerks7details218compressed_pair_imp<RQ23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,Q210Metrowerks102compressed_pair<Q210Metrowerks12number<Ui,1>,PQ33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>,0>FRQ23std66allocator<Q33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>RCQ210Metrowerks102compressed_pair<Q210Metrowerks12number<Ui,1>,PQ33std42__list_deleter<PCv,Q23std14allocator<PCv>>4node>	authored	-	src/gamez/zArchive/zar_main.cpp	-	-	-	-	settled	-	-
@@ -13231,7 +13231,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x214b30	8	second__Q310Metrowerks7details258compressed_pair_imp<RQ23std86allocator<Q33std62__list_deleter<11CGQueueAtom,Q23std24allocator<11CGQueueAtom>>4node>,Q210Metrowerks122compressed_pair<Q210Metrowerks12number<Ui,1>,PQ33std62__list_deleter<11CGQueueAtom,Q23std24allocator<11CGQueueAtom>>4node>,0>CFv	authored	-	src/gamez/zGraph/graph_tree.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x214b40	16	__ct__Q310Metrowerks7details128compressed_pair_imp<Q210Metrowerks12number<Ui,1>,PQ33std62__list_deleter<11CGQueueAtom,Q23std24allocator<11CGQueueAtom>>4node,1>FRCQ310Metrowerks7details128compressed_pair_imp<Q210Metrowerks12number<Ui,1>,PQ33std62__list_deleter<11CGQueueAtom,Q23std24allocator<11CGQueueAtom>>4node,1>	authored	-	src/gamez/zGraph/graph_tree.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x214c10	1560	NodeGetAltitude__Q23zdb5CGridFPQ23zdb5CNodePQ23zdb11DiIntersect	authored	-	src/gamez/zGrid/grid_di.cpp	-	-	-	-	settled	-	-
--	-	removed	0x21c640	144	__dt__Q23zdb12CClutterAnimFv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x21c640	144	__dt__Q23zdb12CClutterAnimFv	authored	-	src/gamez/zGrid/grid_clutter.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x21d7d0	68	GetSingleClick__4CPadF10PAD_BUTTON	authored	-	src/gamez/zInput/zin_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x221020	40	__as__5PNT4DFRC5PNT4D	authored	-	src/gamez/zIntersect/int_bbox.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x222810	12	end__Q23std481__tree<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>,Q33std260map<Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i,Q23std73less<Q23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>>,Q23std95allocator<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>>>13value_compare,Q23std95allocator<Q23std76pair<CQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>,i>>>Fv	authored	-	src/gamez/zIntersect/int_material.cpp	-	-	-	-	settled	-	-
@@ -13244,7 +13244,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2235b0	8	__ct__Q23std88allocator<Q33std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>9CharArray>FRCQ23std88allocator<Q33std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>>9CharArray>	authored	-	src/gamez/zIntersect/int_material.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2240e0	256	Ln__5CQuatFP6CPnt3D	authored	-	src/gamez/zMath/zmath_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x224840	240	Div__5CQuatCFPC5CQuatP5CQuat	authored	-	src/gamez/zMath/zmath_main.cpp	-	-	-	-	settled	-	-
--	-	removed	0x226a60	8	__opRA4_A4_Cf__7CMatrixCFv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x226a60	8	__opRA4_A4_Cf__7CMatrixCFv	authored	-	-	-	-	-	-	settled	-	-
 -	-	removed	0x227980	48	find<PPQ23zdb6CModel,PQ23zdb6CModel>__3stdFPPQ23zdb6CModelPPQ23zdb6CModelRCPQ23zdb6CModel	authored	-	src/gamez/zNode/node_io.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x22b220	8	first__Q310Metrowerks7details48compressed_pair_imp<Q23std14allocator<PCv>,Ui,1>CFv	authored	-	src/gamez/zNode/node_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x22d3e0	48	find<PPQ23zdb6CModel,PQ23zdb6CModel>__3stdFPPQ23zdb6CModelPPQ23zdb6CModelRCPQ23zdb6CModel	authored	-	src/gamez/zNode/node_model.cpp	-	-	-	-	settled	-	-
@@ -13253,31 +13253,31 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x22e5f0	60	__ct__Q23zdb20CProjectedMap_ObjectFv	authored	-	src/gamez/zNode/node_projectedmap.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x234900	48	find<PPQ23zdb6CModel,PQ23zdb6CModel>__3stdFPPQ23zdb6CModelPPQ23zdb6CModelRCPQ23zdb6CModel	authored	-	src/gamez/zNode/node_assetlib.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x235620	52	UnpackVertex	authored	-	src/gamez/zNode/node_wave.cpp	-	-	-	-	settled	-	-
--	-	removed	0x235960	8	cap__Q23std38__vector_pod<Ui,Q23std13allocator<Ui>>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x238260	196	DrawOne__8ParticleFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x2399f0	288	Particle::Flush	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23a2c0	24	Sub__6CPnt4DCFPC6CPnt4DP6CPnt4D	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bc50	20	end__Q23std94__vector_imp<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>,0>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bc70	8	begin__Q23std94__vector_imp<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>,0>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bc80	20	__ct__Q23std96__vector_deleter<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>FRCQ23std40allocator<Q28Particle16SequenceEntry<f>>	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bca0	8	alloc__Q23std96__vector_deleter<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x235960	8	cap__Q23std38__vector_pod<Ui,Q23std13allocator<Ui>>CFv	authored	-	src/gamez/zParticle/zparticle.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x238260	196	DrawOne__8ParticleFv	authored	-	src/gamez/zParticle/zparticle_buf.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x2399f0	288	Particle::Flush	authored	-	src/gamez/zParticle/zparticle_buf.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23a2c0	24	Sub__6CPnt4DCFPC6CPnt4DP6CPnt4D	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bc50	20	end__Q23std94__vector_imp<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>,0>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bc70	8	begin__Q23std94__vector_imp<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>,0>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bc80	20	__ct__Q23std96__vector_deleter<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>FRCQ23std40allocator<Q28Particle16SequenceEntry<f>>	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bca0	8	alloc__Q23std96__vector_deleter<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x23bcb0	28	end__Q23std106__vector_imp<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,0>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
--	-	removed	0x23bcd0	8	begin__Q23std106__vector_imp<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,0>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x23bcd0	8	begin__Q23std106__vector_imp<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,0>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x23bce0	20	__ct__Q23std108__vector_deleter<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>FRCQ23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
--	-	removed	0x23bd00	8	alloc__Q23std108__vector_deleter<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bd10	20	end__Q23std130__vector_imp<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,0>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bd30	8	begin__Q23std130__vector_imp<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,0>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x23bd00	8	alloc__Q23std108__vector_deleter<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bd10	20	end__Q23std130__vector_imp<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,0>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bd30	8	begin__Q23std130__vector_imp<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,0>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x23bd40	20	__ct__Q23std132__vector_deleter<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>FRCQ23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
--	-	removed	0x23bd60	8	alloc__Q23std132__vector_deleter<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>CFv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bd70	92	__dt__Q23std122vector<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23bdd0	92	__dt__Q23std98vector<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23be30	92	__dt__Q23std86vector<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23c350	104	__dt__Q23std132__vector_deleter<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23c3c0	104	__dt__Q23std108__vector_deleter<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23c430	104	__dt__Q23std96__vector_deleter<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>Fv	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23eab0	20	swap__Q310Metrowerks7details92compressed_pair_imp<Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,Ui,1>FRQ310Metrowerks7details92compressed_pair_imp<Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,Ui,1>	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23efc0	20	swap__Q310Metrowerks7details80compressed_pair_imp<Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,Ui,1>FRQ310Metrowerks7details80compressed_pair_imp<Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,Ui,1>	authored	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x23f400	20	swap__Q310Metrowerks7details74compressed_pair_imp<Q23std40allocator<Q28Particle16SequenceEntry<f>>,Ui,1>FRQ310Metrowerks7details74compressed_pair_imp<Q23std40allocator<Q28Particle16SequenceEntry<f>>,Ui,1>	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x23bd60	8	alloc__Q23std132__vector_deleter<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>CFv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bd70	92	__dt__Q23std122vector<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>Fv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23bdd0	92	__dt__Q23std98vector<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>Fv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23be30	92	__dt__Q23std86vector<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>Fv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23c350	104	__dt__Q23std132__vector_deleter<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>,Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>>Fv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23c3c0	104	__dt__Q23std108__vector_deleter<Q28Particle22SequenceEntry<6CPnt4D>,Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>>Fv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23c430	104	__dt__Q23std96__vector_deleter<Q28Particle16SequenceEntry<f>,Q23std40allocator<Q28Particle16SequenceEntry<f>>>Fv	authored	-	src/gamez/zParticle/zparticle_instance.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23eab0	20	swap__Q310Metrowerks7details92compressed_pair_imp<Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,Ui,1>FRQ310Metrowerks7details92compressed_pair_imp<Q23std58allocator<Q28Particle34SequenceEntry<PQ23zdb10CTexHandle>>,Ui,1>	authored	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23efc0	20	swap__Q310Metrowerks7details80compressed_pair_imp<Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,Ui,1>FRQ310Metrowerks7details80compressed_pair_imp<Q23std46allocator<Q28Particle22SequenceEntry<6CPnt4D>>,Ui,1>	authored	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x23f400	20	swap__Q310Metrowerks7details74compressed_pair_imp<Q23std40allocator<Q28Particle16SequenceEntry<f>>,Ui,1>FRQ310Metrowerks7details74compressed_pair_imp<Q23std40allocator<Q28Particle16SequenceEntry<f>>,Ui,1>	authored	-	src/gamez/zParticle/zparticle_source.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x241880	244	zrdr_flat_nexttag__FPC5_zrdrPCcP5_zrdr	authored	-	src/gamez/zReader/zrdr_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x241c40	68	__ct__5_zrdrFP5_zrdrP7CSTable	authored	-	src/gamez/zReader/zrdr_main.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x241e80	60	__ct__5_zrdrFv	authored	-	src/gamez/zReader/zrdr_main.cpp	-	-	-	-	settled	-	-
@@ -13473,7 +13473,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2c5370	64	CSnoozeBubble::Init	authored	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2c5630	8	Metrowerks::details::compressed_pair_imp::first	authored	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2c5640	8	Metrowerks::details::compressed_pair_imp::second	authored	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	-	-
--	-	removed	0x2c5650	16	Metrowerks::details::compressed_pair_imp::compressed_pair_imp	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x2c5650	16	Metrowerks::details::compressed_pair_imp::compressed_pair_imp	authored	-	src/gamez/zSeal/seal_sensors.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2c59d0	152	taskFindParam__FUii	authored	-	src/gamez/zSeal/seal_tasks.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2c7a20	376	Tick__9CTSpecialFP14_zanim_cmd_hdrPf	authored	-	src/gamez/zSeal/seal_tasks.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2c7ba0	204	End__9CTSpecialFP14_zanim_cmd_hdr	authored	-	src/gamez/zSeal/seal_tasks.cpp	-	-	-	-	settled	-	-
@@ -13593,7 +13593,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x313e90	12	__ct__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>FUi	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x314090	8	first__Q310Metrowerks7details46compressed_pair_imp<Q23std12allocator<1>,Ui,1>Fv	authored	-	src/gamez/zTexture/ztex_manager.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3149d0	16	__ct__Q215C2DWidePolyline29CPnt2D$1514c2dbitmap_poly_cppFff	authored	-	src/gamez/zTwoD/c2dbitmap_poly.cpp	-	-	-	-	settled	-	-
--	-	removed	0x315890	88	__ct__Q23std36list<P3C2D,Q23std16allocator<P3C2D>>FRCQ23std36list<P3C2D,Q23std16allocator<P3C2D>>	authored	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x315890	88	__ct__Q23std36list<P3C2D,Q23std16allocator<P3C2D>>FRCQ23std36list<P3C2D,Q23std16allocator<P3C2D>>	authored	-	-	-	-	-	-	settled	-	-
 -	-	removed	0x316120	8	data__Q23std66__vector_deleter<12C2DFontEntry,Q23std25allocator<12C2DFontEntry>>Fv	authored	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x316130	244	GetEntry__7C2DFontFc	authored	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x316230	88	GetIndex__7C2DFontFc	authored	-	src/gamez/zTwoD/ztwod_font.cpp	-	-	-	-	settled	-	-
@@ -13845,7 +13845,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3bb6b0	8	first__Q310Metrowerks7details60compressed_pair_imp<Q23std26allocator<13CDesignDlgObj>,Ui,1>Fv	authored	-	src/gamez/zUI/zui_spec.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3bb6c0	20	swap__Q310Metrowerks7details60compressed_pair_imp<Q23std26allocator<13CDesignDlgObj>,Ui,1>FRQ310Metrowerks7details60compressed_pair_imp<Q23std26allocator<13CDesignDlgObj>,Ui,1>	authored	-	src/gamez/zUI/zui_spec.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3bc0a0	20	swap__Q310Metrowerks7details62compressed_pair_imp<Q23std28allocator<15CDlgDesignModel>,Ui,1>FRQ310Metrowerks7details62compressed_pair_imp<Q23std28allocator<15CDlgDesignModel>,Ui,1>	authored	-	src/gamez/zUI/zui_spec.cpp	-	-	-	-	settled	-	-
--	-	removed	0x3bc0c0	8	@128@__dt__9CycleItemFv	compiler-generated	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x3bc0c0	8	@128@__dt__9CycleItemFv	compiler-generated	-	-	-	-	-	-	settled	-	-
 -	-	removed	0x3bcd20	28	push_back__Q23std62__vector_imp<P10UIVarMixin,Q23std24allocator<P10UIVarMixin>,1>FRCP10UIVarMixin	authored	-	src/gamez/zUI/zui_var.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3bcd40	76	IsAttached__11CUIVariableFP10UIVarMixin	authored	-	src/gamez/zUI/zui_var.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3bd8b0	172	__ct__15CUIVariableSpecFP15CUIVariableSpec	authored	-	src/gamez/zUI/zui_cleanup.cpp	-	-	-	-	settled	-	-
@@ -14040,5 +14040,5 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x485cd0	64	__sinit_zwep_explosive.cpp	compiler-generated	-	src/gamez/zWeapon/zwep_explosive.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x4863a0	12	__sinit_zNetVoice.cpp	compiler-generated	-	src/gamez/zNetwork/zNetVoice.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x488070	80	__sinit_zsav_manager.cpp	compiler-generated	-	src/gamez/zSave/zsav_manager.cpp	-	-	-	-	settled	-	-
--	-	removed	0x488ae0	84	__sinit_pttserver.cpp	-	-	||	-	-	-	-	settled	owner-settled	-
--	-	removed	0x488b40	84	__sinit_vparms.cpp	-	-	||	-	-	-	-	settled	owner-settled	-
+-	-	removed	0x488ae0	84	__sinit_pttserver.cpp	-	-	-	-	-	-	-	settled	-	-
+-	-	removed	0x488b40	84	__sinit_vparms.cpp	-	-	-	-	-	-	-	settled	-	-

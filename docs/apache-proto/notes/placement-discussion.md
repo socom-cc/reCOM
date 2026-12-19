@@ -3700,3 +3700,16 @@ not known). 0x364280-0x3642b0 keep SOCOM 1's `CTextureRelocMgr` names.
 0x18d200-0x18d370	-	the user's decision 2026-12-19 (batch A of the short runs): basic_string replace and assign between MSL code	coordinator	2026-12-19	provider:MSL	
 0x549ce0-0x549ce0	-	the user's decision 2026-12-19 (batch A of the short runs): the initialiser of MSL's ctype mask table	coordinator	2026-12-19	provider:MSL	
 ```
+
+### A defect in the record found and repaired (2026-12-19)
+
+215 settled rows of the tenth wave (checker g36, commit 62cc336c) had a stray "||" in the owner
+cell: 122 as a suffix of a real path ("...zNetMedius.cpp ||", 65 rows; vis_ripplefx.cpp 26;
+zui_skb_srv.cpp 10; others) and 93 as the whole cell. The map showed those strings as owners,
+so the suffixed files were split in two and the 93 looked placed. Repaired by
+`build/apache-proto/cleanup/fix_pipes.py` (suffix stripped, bare cell emptied); the map has no
+"||" left. The count of unowned functions did not change: the 93 now take the tool's guess by
+position (flag `owner-guess`: a new function between two paired functions of one file), 59 of
+them zui_skb.cpp. That guess is not a decision: the Korean input code 0x411ea0-0x415c60 has
+its own initialiser 0x54f500, so it is a unit of its own inside zui_skb.cpp's span (the
+earlier placement B1 proposed `zui_skb_korean.cpp`); open.
