@@ -2847,3 +2847,17 @@ and all eight stay under `src/Apps/FTS/hud/`. `tcm_actions.cpp` is `ordersmenu_a
 cells and the file names in their basis texts); the tsv block and the name table above keep the
 old names as written. The `tcm` prefix of the free functions proposed in the table has lost its
 basis and is to be proposed anew.
+
+### The orders menu: function names, decisions as they come (from 2026-12-18)
+
+Read before naming: StepIn 0x4eeac0 is called as (seal, item) and returns 0 or 1 like an execute
+callback (the default action of an item with children); StepOut 0x4ee9b0 takes the item and
+works on its parent; both address the menu as the global 0x606ca0 and call its members on it,
+so they are free functions. The drawing functions take the menu first and use its members:
+`OrdersMenu` members in their own file. Prefixes ruled out by the user: `tcm` (the assets'
+word), `cb` (SOCOM 1 uses it for replies of outside libraries only: 68 Medius, 29 speech, 2
+reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Name>` /
+`Test<Name>` for the 30 callbacks; the class names `OrdersMenu` and `OrdersMenuItem`.
+
+- 0x4ee9b0 **`StepOut(OrdersMenuItem* item)`** (the user's name; the coordinator had `StepBack`)
+- 0x4eeac0 **`StepIn(CZSealBody* seal, OrdersMenuItem* item)`** (the user's name; `StepInto`)

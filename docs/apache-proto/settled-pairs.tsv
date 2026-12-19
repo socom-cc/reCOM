@@ -9204,8 +9204,8 @@ release	prototype	basis	checker	date	owner	flags
 0x4ee7b0	new	command callback (only user: the table builder 0x4f29a0): labels a node action (CNodeAction::GetUIString) through 0x4f0710 / 0x4f0670	apache-proto-check-g35	2026-12-17		
 0x4ee920	new	command callback (only user: the table builder 0x4f29a0): stores its argument in the small-data word 0x559fdc, returns 1	apache-proto-check-g35	2026-12-17		
 0x4ee930	new	command callback (only user: the table builder 0x4f29a0): a unit test (GetUnitByTeam) with 0x559fdc	apache-proto-check-g35	2026-12-17		
-0x4ee9b0	new	command menu: steps back one level (children off through 0x4f0130, greys the item's polys, pops the path, resets its slot in 0x606b50); caller 0x4f4100	apache-proto-check-g35	2026-12-17		
-0x4eeac0	new	command menu: steps into an item (pushes its index on the path 0x6073e4, sets its slot in 0x606b50, children on, sound 0x4f0e30); callers 0x4f3400, 0x4f3d70, 0x4f4100	apache-proto-check-g35	2026-12-17		
+0x4ee9b0	new	StepOut(OrdersMenuItem* item) (named 2026-12-18: the user's name; invented): command menu: steps back one level (children off through 0x4f0130, greys the item's polys, pops the path, resets its slot in 0x606b50); caller 0x4f4100	apache-proto-check-g35	2026-12-17		guess
+0x4eeac0	new	StepIn(CZSealBody* seal, OrdersMenuItem* item) (named 2026-12-18: the user's name; invented): command menu: steps into an item (pushes its index on the path 0x6073e4, sets its slot in 0x606b50, children on, sound 0x4f0e30); callers 0x4f3400, 0x4f3d70, 0x4f4100	apache-proto-check-g35	2026-12-17		guess
 0x4eec20	new	command menu: clears the current-item word 0x559fd8 that the callbacks read; callers 0x4effc0, 0x4f3400, 0x4f4100	apache-proto-check-g35	2026-12-17		
 0x4eec30	new	command menu: sets the current-item word 0x559fd8; callers 0x4effc0, 0x4f3400, 0x4f4100	apache-proto-check-g35	2026-12-17		
 0x4eec40	new	CommandCache::Find(const char* name) returning CommandRecord* (name by the coordinator; a member by the user's decision 2026-12-18; invented, member not provable): command cache: finds a command record by name (strcasecmp); caller 0x4f4ff0	apache-proto-check-g35	2026-12-17		guess
