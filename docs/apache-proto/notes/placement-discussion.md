@@ -3154,3 +3154,29 @@ Accepted by the user 2026-12-19, all invented: 0x4f8530 `CReco::StartListening()
 weak since nothing reads them, and `m_bListening` (bit 4); the global 0x6081a0 `g_Reco`. The
 functions paired with SOCOM 1 symbols keep those names (recoInit2, recoGrabMemory, recoUnInit,
 recoTick), noted as members of `CReco`.
+
+## Row 26: 0x4f8db0-0x4fe590, weapon slots, health bar, spectator info (decided by the user 2026-12-19)
+
+Three units, each with an initialiser and data of its own (every static 0x6081d8-0x6083f0 and
+every constant 0x558f48-0x558ff0 is used by one group and its initialiser only): the weapon
+slots 0x4f8db0-0x4fd290 (0x552dd0; `CWeaponSlot`, `SelectedSlot`, `CategorySlot`, `SlotList`),
+`CHealthBar` 0x4fd2e0-0x4fda70 (0x552f90) and `CSpectatorInfo` 0x4fdc70-0x4fe500 (0x553060).
+All six class names are RTTI names; no file name is in the image or on the user's lists.
+Decided: `src/Apps/FTS/hud/hud_weaponslot.cpp`, `hud_healthbar.cpp`, `hud_spectatorinfo.cpp`
+(invented names, unowned-c.md questions 13-15). `CInGameWeaponSel::CanSelectWeapon` 0x4f9210
+moves into hud_weaponslot.cpp, provisional: its Enable_* strings exist once and are shared with
+six slot functions, while hud_ingame_weaponsel.cpp keeps 0x4e7360-0x4e82c0 and its initialiser
+0x551ce0 (22 of its SOCOM 1 functions are removed). 0x4fe590 goes to mem_overload.cpp.
+0x4f8da0 stays with zui_2d.cpp as paired, flagged: it may be the SelectedSlot virtual +0x78.
+Names are not decided.
+
+```tsv
+0x4f8db0-0x4f9200	-	the user's decision 2026-12-19: the weapon-slot unit (CWeaponSlot, SelectedSlot, CategorySlot, SlotList, all RTTI names; initialiser 0x552dd0; own statics 0x6081d8-0x6082a0 and strings 0x5494a0-0x5499d0) is hud_weaponslot.cpp, an invented file name after the base class	coordinator	2026-12-19	src/Apps/FTS/hud/hud_weaponslot.cpp	guess
+0x4f9bf0-0x4fd290	-	the user's decision 2026-12-19: the weapon-slot unit, as 0x4f8db0-0x4f9200	coordinator	2026-12-19	src/Apps/FTS/hud/hud_weaponslot.cpp	guess
+0x552dd0-0x552dd0	-	the user's decision 2026-12-19: the weapon-slot unit's initialiser (statics 0x6081d8-0x608228)	coordinator	2026-12-19	src/Apps/FTS/hud/hud_weaponslot.cpp	guess
+0x4fd2e0-0x4fda70	-	the user's decision 2026-12-19: CHealthBar (RTTI; vtable 0x5578b0; initialiser 0x552f90; own statics 0x6082f0-0x608360) is hud_healthbar.cpp, an invented file name	coordinator	2026-12-19	src/Apps/FTS/hud/hud_healthbar.cpp	guess
+0x552f90-0x552f90	-	the user's decision 2026-12-19: CHealthBar's initialiser	coordinator	2026-12-19	src/Apps/FTS/hud/hud_healthbar.cpp	guess
+0x4fdc70-0x4fe500	-	the user's decision 2026-12-19: CSpectatorInfo (RTTI; vtable 0x557920; initialiser 0x553060 with the CSTable 0x608380; own statics 0x6083a0-0x6083f0) is hud_spectatorinfo.cpp, an invented file name	coordinator	2026-12-19	src/Apps/FTS/hud/hud_spectatorinfo.cpp	guess
+0x553060-0x553060	-	the user's decision 2026-12-19: CSpectatorInfo's initialiser	coordinator	2026-12-19	src/Apps/FTS/hud/hud_spectatorinfo.cpp	guess
+0x4fe590-0x4fe590	-	the user's decision 2026-12-19: the pooled strdup stands directly before mem_overload.cpp's first function	coordinator	2026-12-19	src/Apps/FTS/mem_overload.cpp	guess
+```

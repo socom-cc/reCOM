@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2822 | 1211 | 23332 | 1972824 | 0 | 617140 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2880 | 1211 | 23332 | 1972824 | 0 | 637848 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -116,7 +116,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 |---|---|---|---|---|---|---|---|---|---|---|
 | gamez/zSeal | 110 | 1069 | 0 | 497 | 187 | 2832 | 594728 | 0 | 121940 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| Apps/FTS/hud | 36 | 309 | 0 | 205 | 45 | 1404 | 186836 | 0 | 56764 | 17872 |
+| Apps/FTS/hud | 36 | 309 | 0 | 262 | 45 | 1404 | 186836 | 0 | 77316 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | (provider: Medius) | 246 | 443 | 0 | 706 | 35 | 15120 | 105856 | 0 | 126620 | 4628 |
 | gamez/zUI | 64 | 365 | 0 | 280 | 102 | 1076 | 145060 | 0 | 65896 | 20784 |
@@ -129,7 +129,6 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 42 | 74 | 292 | 16384 | 0 | 5660 | 35924 |
 | Apps/FTS/state | 17 | 67 | 0 | 39 | 24 | 188 | 31176 | 0 | 15876 | 5992 |
-| (new, unplaced) | 0 | 0 | 0 | 214 | 0 | 0 | 0 | 0 | 52112 | 0 |
 | gamez/zTwoD | 26 | 89 | 0 | 99 | 25 | 1224 | 26336 | 0 | 21164 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
@@ -138,6 +137,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zUtil | 22 | 59 | 0 | 99 | 5 | 600 | 12252 | 0 | 21660 | 832 |
+| (new, unplaced) | 0 | 0 | 0 | 156 | 0 | 0 | 0 | 0 | 31404 | 0 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
@@ -154,7 +154,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
 | gamez/zSystem | 8 | 46 | 0 | 9 | 11 | 336 | 10776 | 0 | 2036 | 560 |
 | (provider: GSM 06.10 codec) | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 13264 | 0 |
-| Apps/FTS | 10 | 28 | 0 | 50 | 11 | 112 | 4916 | 0 | 4264 | 3136 |
+| Apps/FTS | 10 | 28 | 0 | 51 | 11 | 112 | 4916 | 0 | 4420 | 3136 |
 | gamez/zValve | 3 | 31 | 0 | 10 | 0 | 68 | 9236 | 0 | 1940 | 0 |
 | gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
 | gamez/zInput | 11 | 36 | 0 | 2 | 2 | 116 | 10100 | 0 | 76 | 264 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10950 rows.
+deviating). 10958 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -9756,6 +9756,7 @@ deviating). 10950 rows.
 | 0x4f8c60 | new | CReco::~CReco() (named 2026-12-19: the class CReco is the coordinator's name, accepted by the user; invented): reco object destructor, registered for 0x6081a0 by __sinit_reco.cpp 0x552d60 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp, guess |
 | 0x4f8cb0 | new | CReco::CReco() (named 2026-12-19: the class CReco is the coordinator's name, accepted by the user; invented): reco object constructor (0xdeadbeef marks); caller __sinit_reco.cpp 0x552d60 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp, guess |
 | 0x4f8db0 | new | SelectedSlot vtable 0x5576c0 +0x74: sets the text size (0x3632c0) from two scaled floats | apache-proto-check-g35 | 2026-12-17 | - |
+| 0x4f8db0-0x4f9200 | (owner only) | the user's decision 2026-12-19: the weapon-slot unit (CWeaponSlot, SelectedSlot, CategorySlot, SlotList, all RTTI names; initialiser 0x552dd0; own statics 0x6081d8-0x6082a0 and strings 0x5494a0-0x5499d0) is hud_weaponslot.cpp, an invented file name after the base class | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_weaponslot.cpp, guess |
 | 0x4f8de0 | new | SelectedSlot +0x70: the weapon's name into the buffer 0x6082a0 (0x38e9b0, strncpy, CHUD::HudText_to_upper) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f8ef0 | new | SelectedSlot +0xc: IsOn test | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f8f50 | new | CategorySlot vtable 0x557740 +0x70: icon (C2DBitmap::Load) and the category name into 0x608250 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9766,8 +9767,9 @@ deviating). 10950 rows.
 | 0x4f91e0 | new | CWeaponSlot: returns +0x18; caller 0x4fb8e0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f91f0 | new | CWeaponSlot +0x70: stores +0x18 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f9200 | new | CWeaponSlot +0xc: empty | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f9210 | 0x3fecf0 | CInGameWeaponSel::CanSelectWeapon, moved into the weapon-slot unit: the same if-chain from weapon id to CValve::GetByName("Enable_..."), 39 of SOCOM 1's 41 valve names in the same order (unowned-c.md, Conflicts; wave10-merge.md) | apache-proto-check-g35 | 2026-12-17 | - |
+| 0x4f9210 | 0x3fecf0 | CInGameWeaponSel::CanSelectWeapon, moved into the weapon-slot unit: the same if-chain from weapon id to CValve::GetByName("Enable_..."), 39 of SOCOM 1's 41 valve names in the same order (unowned-c.md, Conflicts; wave10-merge.md); owner hud_weaponslot.cpp by the user's decision 2026-12-19, provisional as the radio icons: its Enable_* strings exist once and are shared with the slot functions 0x4fae40, 0x4faee0, 0x4fb7d0, 0x4fb8e0, 0x4fbe20, 0x4fc530; hud_ingame_weaponsel.cpp's own code is at 0x4e7360-0x4e82c0 with the initialiser 0x551ce0 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/hud/hud_weaponslot.cpp, guess |
 | 0x4f9bf0 | new | weapon slots: next or previous selectable weapon (direction argument, recursive, through 0x4f9210), doing the work of SOCOM 1's GetNextItem and GetPrevItem (guess); callers 0x4fa210, 0x4fa3b0, 0x4fa7b0 | apache-proto-check-g35 | 2026-12-17 | guess |
+| 0x4f9bf0-0x4fd290 | (owner only) | the user's decision 2026-12-19: the weapon-slot unit, as 0x4f8db0-0x4f9200 | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_weaponslot.cpp, guess |
 | 0x4f9d30 | new | weapon slots: picks a weapon of a category (0x4fa080, GetWeapon, 0x4f9210); caller 0x4fa3b0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fa080 | new | weapon slots: helper of 0x4f9d30 (no calls) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fa1a0 | new | SlotList vtable 0x557840 +0xc: IsOn test | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9796,6 +9798,7 @@ deviating). 10950 rows.
 | 0x4fd230 | new | CWeaponSlot destructor (vtable 0x5577c0 +0x8) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fd290 | new | CategorySlot constructor (vtable 0x5577c0, then 0x557740); caller 0x4fd0a0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fd2e0 | new | CHealthBar::SetTrans: slot +0x34 (C2D's SetTrans slot) of the CHealthBar vtable 0x5578b0; not C2DOrderItem's, which has no RTTI or vtable in SOCOM 2 | apache-proto-check-g20 | 2026-12-14 | - |
+| 0x4fd2e0-0x4fda70 | (owner only) | the user's decision 2026-12-19: CHealthBar (RTTI; vtable 0x5578b0; initialiser 0x552f90; own statics 0x6082f0-0x608360) is hud_healthbar.cpp, an invented file name | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_healthbar.cpp, guess |
 | 0x4fd350 | new | CHealthBar: sets the floats +0x1c / +0x20 (position); callers BitmapReticule::UpdateColor, BitmapReticule::Init, CTeamNames::Init, 0x4f64c0, 0x4f6620 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fd360 | new | CHealthBar: sets the floats +0x24 / +0x28 (size); callers BitmapReticule::Init, CTeamNames::Init, 0x4f64c0, 0x4f6620 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fd370 | new | CHealthBar: update from a seal (team 0x239e00, SetPos of its parts); callers BitmapReticule::UpdateColor, CTeamNames::Tick, CMPInfoBox::Tick 0x4f6310 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9803,6 +9806,7 @@ deviating). 10950 rows.
 | 0x4fd9a0 | new | CHealthBar destructor (vtable 0x5578b0 +0x8); callers ~CHUD, ~BitmapReticule, ~CTeamNames, CTeamNames' constructor, 0x4c0010 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fda70 | new | CHealthBar constructor (C2D, three C2DBitmap); callers the constructors of CHUD, BitmapReticule and CTeamNames | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fdc70 | new | CSpectatorInfo::Tick (vtable 0x557920 +0x38): "Kill Count :" and the other lines (sprintf) | apache-proto-check-g35 | 2026-12-17 | - |
+| 0x4fdc70-0x4fe500 | (owner only) | the user's decision 2026-12-19: CSpectatorInfo (RTTI; vtable 0x557920; initialiser 0x553060 with the CSTable 0x608380; own statics 0x6083a0-0x6083f0) is hud_spectatorinfo.cpp, an invented file name | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_spectatorinfo.cpp, guess |
 | 0x4fdf40 | new | CSpectatorInfo::Off (vtable 0x557920 +0x18) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fdf50 | new | CSpectatorInfo::On (vtable 0x557920 +0x1c), only when the valve test 0x239dd0 allows | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fdfb0 | new | CSpectatorInfo: CHUD::ReInit_Uninit helper | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9811,6 +9815,7 @@ deviating). 10950 rows.
 | 0x4fe420 | new | CSpectatorInfo destructor (vtable 0x557920 +0x8); caller ~CHUD | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fe500 | new | CSpectatorInfo constructor; caller CHUD's constructor | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4fe590 | new | mem_overload.cpp: pooled strdup (strings up to 24 bytes from the pool allocator 0x4fe940, longer ones through _strdup 0x34e680); it took _strdup's call places (80 agree), as 0x4fe630 took _free's; the tool paired the wrapper | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x4fe590 | (owner only) | the user's decision 2026-12-19: the pooled strdup stands directly before mem_overload.cpp's first function | coordinator | 2026-12-19 | src/Apps/FTS/mem_overload.cpp, guess |
 | 0x4fe630 | new | mem_overload.cpp: free(pointer, file, line) for blocks of the zmalloc pools 0x608400.. or the heap; it took _free's call places (the destructors of COurGame and the states first) | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/mem_overload.cpp |
 | 0x4fe940 | new | mem_overload.cpp: pool allocator (small sizes from the zmalloc pools, else _malloc with file and line, "unknown"), citing "mem_overload.cpp"; caller 0x4fe590 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/mem_overload.cpp |
 | 0x4fee50 | 0x1422c0 | _zmalloc<four>::_zmalloc(unsigned): missed pair; element size 4 and the same stores (two more zeroed words, +0x20 and +0x24), then its init_page 0x4feea0 as before (settled pair); its caller moved from __sinit_main.cpp to mem_overload's initialiser 0x553180, as with _zmalloc<twenty>::_zmalloc 0x4ff260 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -10002,8 +10007,11 @@ deviating). 10950 rows.
 | 0x552c70 | (owner only) | static initialiser of hud_mpinfobox.cpp: CSTable 0x608140 and the layout floats gp 0x55a038-0x55a068 | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_mpinfobox.cpp, guess |
 | 0x552d60 | 0x4863b0 | __sinit_reco.cpp (now reco_ver2.cpp): missed pair; the same CSTable(0, 1024) construction and registration, then the new reco object 0x6081a0 (constructor 0x4f8cb0, destructor 0x4f8c60) used by the reco_ver2 code; the tool's partner __sinit_vparms.cpp 0x488b40 builds the iostream nInit/wInit objects; the file was renamed, so the pair is by role; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp, guess |
 | 0x552dd0 | new | builds a CSTable (0x6081f0) and the data 0x608210..0x608228 and gp 0x55a06c..0x55a0e0, used by the new weapon-select HUD code (0x4f8de0, 0x4f8f50, 0x4fa7b0, 0x4faee0) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x552dd0 | (owner only) | the user's decision 2026-12-19: the weapon-slot unit's initialiser (statics 0x6081d8-0x608228) | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_weaponslot.cpp, guess |
 | 0x552f90 | new | builds a CSTable (0x608300) and the data 0x608320..0x608368, used by 0x4fd370, 0x4fd700 and 0x4fda70 (reticule and team-name marker code) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x552f90 | (owner only) | the user's decision 2026-12-19: CHealthBar's initialiser | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_healthbar.cpp, guess |
 | 0x553060 | new | builds a CSTable (0x608380) and the data 0x6083a0..0x6083f8 and gp 0x55a0ec..0x55a0fc, used by 0x4fdc70 ("Kill Count :", "Deaths :") and 0x4fe0b0 ("SPECTATOR INFO") | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x553060 | (owner only) | the user's decision 2026-12-19: CSpectatorInfo's initialiser | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_spectatorinfo.cpp, guess |
 | 0x553180 | new | __sinit of mem_overload.cpp: constructs the six zmalloc pools 0x608400..0x6084f0 (0x4ff370, _zmalloc<twenty>, 0x4ff160, 0x4ff050, 0x4fef50, 0x4fee50), whose code cites "mem_overload.cpp" (placement A26) | apache-proto-check-g34 | 2026-12-17 | src/Apps/FTS/mem_overload.cpp |
 | removed | 0x142650 | CGameState::SetName: inlined into the new CGameState(const char*) constructor 0x180ce0 (free / strdup citing zgame.h) | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x1426c0 | CMenuState::CMenuState: inlined into the COurGame constructor 0x180650 (it stores the CMenuState vtable 0x5569e0 and "MenuState") | apache-proto-check-g20 | 2026-12-14 | - |
