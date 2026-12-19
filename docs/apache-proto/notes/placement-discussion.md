@@ -3015,3 +3015,31 @@ built on a `C2DBitmapPoly` base but has no virtual table of its own (the earlier
 constructor stores none), so its `Off`, `On` and `SetTrans` hide the base's functions and are
 called directly by the HUD; they do not override them. Not read: 0x4f60d0, 0x4f64c0, 0x4f6810,
 0x4f69c0; 0x4f5e10 and 0x4f6620 by their calls only.
+
+## Row 25: 0x4f7350-0x4f7ec0, the team rating (decided by the user 2026-12-19)
+
+Twelve functions 0x4f7350-0x4f7ea0 are an Elo-style team rating (read: 0x4f73d0 the step, the
+constructor 0x4f7ea0, 0x4f7d50 and 0x4f7c10 that make the team and player records): an object
+with two team pointers, team records of 0x24 bytes (a player list, team id +0xc, rating +0x10,
+new rating +0x20), player records of 0x18 bytes. The helper 0x4e53c0 of CMPExitState::UnInit
+(st_mpexit.cpp) is the only user: it news the object, makes the two teams, adds every seal with
+its persona rating, computes, looks the player up and deletes it. No string, no static data, no
+initialiser: the unit cannot be proven (it lies after hud_mpinfobox.cpp and before the
+recognition file and belongs to neither by content). unowned-c.md question 11 had it the same.
+
+Decided: `src/Apps/FTS/game/rating.cpp` (invented name, in the style of that folder; `game`
+the coordinator's choice over `state`), a guess for unit, name and directory. 0x4f7ec0, the
+getter of the reco object's float +0x2c, goes to the recognition file. And that file's owner
+path is renamed from `src/Apps/FTS/game/reco.cpp` to **`reco_ver2.cpp`**, the name this image
+cites and the user's source list has (fts-game-root.md already said "reco.cpp became
+reco_ver2.cpp"; the owner path had not followed): 7 mentions in the settled rows changed.
+Names are not decided.
+
+Seen on the way: the initialised-data pool 0x558e9c-0x558ecc is shared by the radio icon
+functions 0x4f6ed0, 0x4f7060, 0x4f6bf0, by 0x4f69c0 and by the initialiser 0x552c70, which
+agrees with their provisional place in hud_mpinfobox.cpp.
+
+```tsv
+0x4f7350-0x4f7ea0	-	the user's decision 2026-12-19: the team rating calculator (an Elo step with expected score 1 / (1 + 10^(diff / 400)) and a floor of 200; two 0x24-byte team records with player lists; only user the CMPExitState::UnInit helper 0x4e53c0) is a new unit rating.cpp; no string, no static data and no initialiser, so unit, name and directory are guesses	coordinator	2026-12-19	src/Apps/FTS/game/rating.cpp	guess
+0x4f7ec0-0x4f7ec0	-	the user's decision 2026-12-19: the getter of the float +0x2c of the reco object 0x6081a0 (caller OrdersMenu::Tick) is put at the head of the recognition file	coordinator	2026-12-19	src/Apps/FTS/game/reco_ver2.cpp	guess
+```

@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2222 | 6274 | 0 | 4182 | 1364 | 234008 | 2521208 | 0 | 902356 | 313256 |
 | authored (by prototype classification) | 807 | 4767 | 0 | 0 | 1211 | 23332 | 1972824 | 0 | 0 | 286692 |
-| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2809 | 1211 | 23332 | 1972824 | 0 | 614252 | 286692 |
+| authored, with new functions placed in authored modules | 807 | 4767 | 0 | 2822 | 1211 | 23332 | 1972824 | 0 | 617140 | 286692 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -127,9 +127,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
-| Apps/FTS/game | 20 | 50 | 0 | 29 | 74 | 292 | 16384 | 0 | 2772 | 35924 |
-| (new, unplaced) | 0 | 0 | 0 | 227 | 0 | 0 | 0 | 0 | 55000 | 0 |
+| Apps/FTS/game | 20 | 50 | 0 | 42 | 74 | 292 | 16384 | 0 | 5660 | 35924 |
 | Apps/FTS/state | 17 | 67 | 0 | 39 | 24 | 188 | 31176 | 0 | 15876 | 5992 |
+| (new, unplaced) | 0 | 0 | 0 | 214 | 0 | 0 | 0 | 0 | 52112 | 0 |
 | gamez/zTwoD | 26 | 89 | 0 | 99 | 25 | 1224 | 26336 | 0 | 21164 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10948 rows.
+deviating). 10950 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -9728,6 +9728,7 @@ deviating). 10948 rows.
 | 0x4f7060 | 0x3f6110 | CRadioIcon_Static::Tick = CZStaticRadioBitmap::HudTick: missed pair; the virtual Tick (vtable CRadioIcon_Static+0x38) beside the dynamic one; Load, TickFade and IsOn as SOCOM 1; owner hud_mpinfobox.cpp by the user's decision 2026-12-19, provisional ("fits, for now ... we'll see if it contradicts something else"; moved, put back to SOCOM 1's hud_actionbitmap.cpp and moved again the same day): the class is now CRadioIcon_* (RTTI), used by the new CWhosTalking / CMPInfoBox; the words 0x55a038-0x55a048 are shared with 0x4f69c0 and the initialiser 0x552c70, the strings follow the info box's, and hud_actionbitmap.cpp's code is at 0x4ddaa0-0x4e0ee0 with the initialiser 0x551770 | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_mpinfobox.cpp, guess |
 | 0x4f71d0 | 0x3f62a0 | CRadioIcon_Static::Init = CZStaticRadioBitmap::Init: same textures ("action_no_talk2.tif", "action_tune_team.tif", "action_tune_offense.tif", "action_tune_defense.tif", "action_dead_zone.tif"; SOCOM 2 adds "action_tune_spectators.tif"); SOCOM 2 calls it from the dynamic Init 0x4f6bf0; owner hud_mpinfobox.cpp by the user's decision 2026-12-19, provisional ("fits, for now ... we'll see if it contradicts something else"; moved, put back to SOCOM 1's hud_actionbitmap.cpp and moved again the same day): the class is now CRadioIcon_* (RTTI), used by the new CWhosTalking / CMPInfoBox; the words 0x55a038-0x55a048 are shared with 0x4f69c0 and the initialiser 0x552c70, the strings follow the info box's, and hud_actionbitmap.cpp's code is at 0x4ddaa0-0x4e0ee0 with the initialiser 0x551770 | apache-proto-check-g18 | 2026-12-14 | src/Apps/FTS/hud/hud_mpinfobox.cpp, guess |
 | 0x4f7350 | new | team rating: finds a player in a team list and returns its value (+0x14); caller 0x4f7880 | apache-proto-check-g35 | 2026-12-17 | - |
+| 0x4f7350-0x4f7ea0 | (owner only) | the user's decision 2026-12-19: the team rating calculator (an Elo step with expected score 1 / (1 + 10^(diff / 400)) and a floor of 200; two 0x24-byte team records with player lists; only user the CMPExitState::UnInit helper 0x4e53c0) is a new unit rating.cpp; no string, no static data and no initialiser, so unit, name and directory are guesses | coordinator | 2026-12-19 | src/Apps/FTS/game/rating.cpp, guess |
 | 0x4f73d0 | new | team rating: Elo step, expected score 1 / (1 + 10^(diff / 400)) through pow, new ratings floored at 200; caller 0x4f7920 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f7560 | new | team rating: shares a team's change among its players by weight; caller 0x4f7920 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f7650 | new | team rating: a team's average rating; caller 0x4f7920 | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9740,19 +9741,20 @@ deviating). 10948 rows.
 | 0x4f7e20 | new | team rating: destructor (frees both teams); caller 0x4e53c0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f7ea0 | new | team rating: constructor of the 0x14-byte object; caller 0x4e53c0 | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f7ec0 | new | reco object getter: the float at 0x6081a0 + 0x2c; caller 0x4f4700 | apache-proto-check-g35 | 2026-12-17 | - |
-| 0x4f7ed0 | new | reco result printer (gsapi_GetResultString; "final", "premature", "timeout", "rejected", "%d%c"); its strings sit in reco_ver2.cpp's pool, between the language table and "reco_ver2.cpp"; callers cbrecoNotify, cbrecoResult | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco.cpp |
-| 0x4f80e0 | 0x352690 | cbrecoNotify: missed pair; the callback that recoSetupLanguage (now inlined into recoInit2) passes to gsapi_NotifySetCallback on both sides; rewritten, prints through 0x4f7ed0 | apache-proto-check-g20 | 2026-12-14 | guess |
-| 0x4f81c0 | 0x352510 | cbrecoResult: missed pair; the result callback that recoInit2 passes to gsapi_Init on both sides; reads and formats the result; rewritten | apache-proto-check-g20 | 2026-12-14 | guess |
-| 0x4f8440 | new | per-language .lng file-name switch (jump table 0x549360, seven cases); caller recoGrabMemory | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco.cpp || |
-| 0x4f84b0 | new | per-language folder-code switch, the twin of 0x4f8440; caller recoGrabMemory | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco.cpp || |
-| 0x4f8520 | 0x352b70 | recoTick: missed pair; stands at its place in CCoreState::Tick under the same guard; the body is now empty and takes the reco object 0x6081a0 (gsapi_ExecServer is called once, in recoInit2) | apache-proto-check-g20 | 2026-12-14 | guess |
-| 0x4f8530 | new | sets and clears flag bits of byte +0x34 of the object in a0 (no calls); callers the command menu 0x4ee9b0, 0x4eeac0, 0x4f3840 | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco.cpp || |
-| 0x4f85b0 | new | flag-bit setter of byte +0x34, the shorter twin of 0x4f8530; caller the menu input 0x4f3730 | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco.cpp || |
-| 0x4f8600 | 0x353520 | recoUnInit: the same gsapi shutdown sequence (EngineStop, ErrorGetString, context, EngineClose, LanguageUnLoad); caller moved from ~OrdersMenu to ~CHUD 0x4be9d0 | apache-proto-check-g20 | 2026-12-14 | - |
-| 0x4f8700 | 0x353310 | recoInit2: missed pair; gsapi_Init, the inlined recoSetupLanguage and recoSetContextByCol, three EngineSetParam calls, ErrorGetString, ExecServer, in SOCOM 1's order; caller moved from OrdersMenu's constructor to CHUD::Init 0x4bd3d0 | apache-proto-check-g20 | 2026-12-14 | - |
-| 0x4f8940 | 0x353110 | recoGrabMemory: missed pair; loads the language, context and word files from run/reco/ through CFileIO, _malloc and fread as before, citing reco_ver2.cpp where SOCOM 1 cites reco.cpp; now called by main instead of zSysInit | apache-proto-check-g20 | 2026-12-14 | - |
-| 0x4f8c60 | new | reco object destructor, registered for 0x6081a0 by __sinit_reco.cpp 0x552d60 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco.cpp |
-| 0x4f8cb0 | new | reco object constructor (0xdeadbeef marks); caller __sinit_reco.cpp 0x552d60 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco.cpp |
+| 0x4f7ec0 | (owner only) | the user's decision 2026-12-19: the getter of the float +0x2c of the reco object 0x6081a0 (caller OrdersMenu::Tick) is put at the head of the recognition file | coordinator | 2026-12-19 | src/Apps/FTS/game/reco_ver2.cpp, guess |
+| 0x4f7ed0 | new | reco result printer (gsapi_GetResultString; "final", "premature", "timeout", "rejected", "%d%c"); its strings sit in reco_ver2.cpp's pool, between the language table and "reco_ver2.cpp"; callers cbrecoNotify, cbrecoResult | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp |
+| 0x4f80e0 | 0x352690 | cbrecoNotify: missed pair; the callback that recoSetupLanguage (now inlined into recoInit2) passes to gsapi_NotifySetCallback on both sides; rewritten, prints through 0x4f7ed0; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp, guess |
+| 0x4f81c0 | 0x352510 | cbrecoResult: missed pair; the result callback that recoInit2 passes to gsapi_Init on both sides; reads and formats the result; rewritten; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp, guess |
+| 0x4f8440 | new | per-language .lng file-name switch (jump table 0x549360, seven cases); caller recoGrabMemory | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp || |
+| 0x4f84b0 | new | per-language folder-code switch, the twin of 0x4f8440; caller recoGrabMemory | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp || |
+| 0x4f8520 | 0x352b70 | recoTick: missed pair; stands at its place in CCoreState::Tick under the same guard; the body is now empty and takes the reco object 0x6081a0 (gsapi_ExecServer is called once, in recoInit2); owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp, guess |
+| 0x4f8530 | new | sets and clears flag bits of byte +0x34 of the object in a0 (no calls); callers the command menu 0x4ee9b0, 0x4eeac0, 0x4f3840 | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp || |
+| 0x4f85b0 | new | flag-bit setter of byte +0x34, the shorter twin of 0x4f8530; caller the menu input 0x4f3730 | apache-proto-check-g36 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp || |
+| 0x4f8600 | 0x353520 | recoUnInit: the same gsapi shutdown sequence (EngineStop, ErrorGetString, context, EngineClose, LanguageUnLoad); caller moved from ~OrdersMenu to ~CHUD 0x4be9d0; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp |
+| 0x4f8700 | 0x353310 | recoInit2: missed pair; gsapi_Init, the inlined recoSetupLanguage and recoSetContextByCol, three EngineSetParam calls, ErrorGetString, ExecServer, in SOCOM 1's order; caller moved from OrdersMenu's constructor to CHUD::Init 0x4bd3d0; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp |
+| 0x4f8940 | 0x353110 | recoGrabMemory: missed pair; loads the language, context and word files from run/reco/ through CFileIO, _malloc and fread as before, citing reco_ver2.cpp where SOCOM 1 cites reco.cpp; now called by main instead of zSysInit; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp |
+| 0x4f8c60 | new | reco object destructor, registered for 0x6081a0 by __sinit_reco.cpp 0x552d60 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp |
+| 0x4f8cb0 | new | reco object constructor (0xdeadbeef marks); caller __sinit_reco.cpp 0x552d60 | apache-proto-check-g35 | 2026-12-17 | src/Apps/FTS/game/reco_ver2.cpp |
 | 0x4f8db0 | new | SelectedSlot vtable 0x5576c0 +0x74: sets the text size (0x3632c0) from two scaled floats | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f8de0 | new | SelectedSlot +0x70: the weapon's name into the buffer 0x6082a0 (0x38e9b0, strncpy, CHUD::HudText_to_upper) | apache-proto-check-g35 | 2026-12-17 | - |
 | 0x4f8ef0 | new | SelectedSlot +0xc: IsOn test | apache-proto-check-g35 | 2026-12-17 | - |
@@ -9998,7 +10000,7 @@ deviating). 10948 rows.
 | 0x552be0 | (owner only) | static initialiser of hud_ammo.cpp: CSTable 0x608110 and the layout floats gp 0x55a01c-0x55a028 | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_ammo.cpp, guess |
 | 0x552c70 | new | builds a CSTable (0x608140) and layout floats in gp 0x55a038..0x55a068: the multiplayer info-box unit (placement B2, second unit) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x552c70 | (owner only) | static initialiser of hud_mpinfobox.cpp: CSTable 0x608140 and the layout floats gp 0x55a038-0x55a068 | coordinator | 2026-12-19 | src/Apps/FTS/hud/hud_mpinfobox.cpp, guess |
-| 0x552d60 | 0x4863b0 | __sinit_reco.cpp (now reco_ver2.cpp): missed pair; the same CSTable(0, 1024) construction and registration, then the new reco object 0x6081a0 (constructor 0x4f8cb0, destructor 0x4f8c60) used by the reco_ver2 code; the tool's partner __sinit_vparms.cpp 0x488b40 builds the iostream nInit/wInit objects; the file was renamed, so the pair is by role | apache-proto-check-g20 | 2026-12-14 | guess |
+| 0x552d60 | 0x4863b0 | __sinit_reco.cpp (now reco_ver2.cpp): missed pair; the same CSTable(0, 1024) construction and registration, then the new reco object 0x6081a0 (constructor 0x4f8cb0, destructor 0x4f8c60) used by the reco_ver2 code; the tool's partner __sinit_vparms.cpp 0x488b40 builds the iostream nInit/wInit objects; the file was renamed, so the pair is by role; owner path reco_ver2.cpp, the name this image cites (the user's decision 2026-12-19; SOCOM 1: reco.cpp) | apache-proto-check-g20 | 2026-12-14 | src/Apps/FTS/game/reco_ver2.cpp, guess |
 | 0x552dd0 | new | builds a CSTable (0x6081f0) and the data 0x608210..0x608228 and gp 0x55a06c..0x55a0e0, used by the new weapon-select HUD code (0x4f8de0, 0x4f8f50, 0x4fa7b0, 0x4faee0) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x552f90 | new | builds a CSTable (0x608300) and the data 0x608320..0x608368, used by 0x4fd370, 0x4fd700 and 0x4fda70 (reticule and team-name marker code) | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x553060 | new | builds a CSTable (0x608380) and the data 0x6083a0..0x6083f8 and gp 0x55a0ec..0x55a0fc, used by 0x4fdc70 ("Kill Count :", "Deaths :") and 0x4fe0b0 ("SPECTATOR INFO") | apache-proto-check-g34 | 2026-12-17 | - |
