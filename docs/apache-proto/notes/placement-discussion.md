@@ -3098,3 +3098,27 @@ proportion to it.
 
 Accepted by the user 2026-12-19 ("sounds good", read by the coordinator as covering the
 rename): `CRating::AddPlayer(float rating, int team, int id, int mvpScore)`.
+
+### The reco object 0x6081a0 (read 2026-12-19)
+
+No name in the image: the class has no virtual table, so no RTTI, and no string names it; the
+user's lists have none. Its constructor 0x4f8cb0 and trivial destructor 0x4f8c60 are
+registered by the unit's initialiser 0x552d60 after the CSTable 0x608170 (SOCOM 1's
+`MultiplayerMsgStrings`). The object is SOCOM 1's file-level reco variables gathered into one
+class, in 0x38 bytes:
+
+| Offset | SOCOM 1 variable | Use here |
+| --- | --- | --- |
+| +0x00 | `g_hEngine` | the engine handle: gsapi_EngineOpen writes it, every engine call takes it |
+| +0x04 | `RecoLngData` | the language file's buffer (recoGrabMemory; gsapi_LanguageLoadBuffer) |
+| +0x08 | `RecoCtxData[3]` | "%s_RL%d.ctx" buffers |
+| +0x14 | `RecoGcdData[3]` | never loaded, as in SOCOM 1; passed as zero |
+| +0x20 | `RecoWrdData[3]` | "%s_RL%d.wr8", else "%s_RL%d.wrd" |
+| +0x2c | new | the input level 0..1 (cbrecoNotify type 5), `GetLevel` |
+| +0x30 | `recoActiveColumn` | 0xdeadbeef until recoInit2 sets 0; indexes the three arrays for gsapi_EngineSetImmediateContext |
+| +0x34 | `recoInited`, `recoRecognizing`, ... | bit fields: bit 0 inited, bit 1 recognizing (EngineStart / EngineStop), bits 2-4 set and cleared by 0x4f8530, 0x4f85b0 and cbrecoResult, bits 5-7 cleared by the constructor |
+
+The former free functions take the object as `this` now: recoGrabMemory 0x4f8940, recoInit2
+0x4f8700, recoUnInit 0x4f8600, recoTick 0x4f8520, the printer 0x4f7ed0, 0x4f8530, 0x4f85b0 and
+`GetLevel` 0x4f7ec0. The two callbacks 0x4f80e0 and 0x4f81c0 use the global's fixed address.
+The class name is not decided.
