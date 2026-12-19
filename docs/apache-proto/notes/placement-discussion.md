@@ -3422,3 +3422,28 @@ Registered and sent, always 0 (its source word 0x5593a8 is never written), no re
 The byte `CMission::LoadVehicles` switches on (1 a character, 2 a vehicle for
 `CVehicle::LoadVehicle`). Invented, after `m_name`, `m_display_name`, `m_character`. The parser
 that fills it is not read, so its key in the data is unknown.
+
+### Rows 22 / 23: `OrdersMenuItem`'s members (accepted by the user 2026-12-19)
+
+Scheme: SOCOM 1's `OrdersMenu` (`m_circle_down_time`, `m_fade_time`). All invented. `m_cmd`,
+`m_2D` and `m_action` are the user's names (the coordinator had `m_command`, `m_2d`,
+`m_node_action`).
+
+| Offset | Member | Evidence |
+|---|---|---|
+| +0x000 | `m_children` | `std::vector<OrdersMenuItem*>` |
+| +0x00c | `m_parent` | |
+| +0x010 | `m_cmd` | the `CommandRecord*`, set by `SetCommand` |
+| +0x014 | `m_2D` | the plain `C2D` `Get2D` returns; the five below are in its list |
+| +0x030 | `m_back_left` | `C2DBitmapPoly`: left part of the row's background (`LayoutColumn` lays it out and colours it) |
+| +0x220 | `m_back_right` | `C2DBitmapPoly`: right part, corners 0 and 1 faded |
+| +0x410 | `m_arrow` | `C2DBitmapPoly`: on only when the item has children and the column is not the last |
+| +0x600 | `m_label` | `C2DString` |
+| +0x694 | `m_name` | allocated copy (`SetName`) |
+| +0x698 | `m_description` | `C2DString`, on for the current item only |
+| +0x72c | `m_unused` | -1 from the constructor and the destructor; no other access in the unit |
+| +0x730 | `m_hidden` | byte, `UpdateHidden` |
+| +0x734 | `m_timer` | `StartTimer`, `TickTimers` |
+| +0x738 | `m_ready` | byte, false while the timer runs |
+| +0x739 | `m_disabled` | byte, set by `AddItem` |
+| +0x73c | `m_action` | the node action, set by `BuildNodeActionItems`, read by `ActExecNodeAction` / `ActTestNodeAction` |
