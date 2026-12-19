@@ -3344,3 +3344,18 @@ or range), and `CSealCtrlAi::FindCoverLoc` is a function of its own at 0x2a00b0.
 the three callers stands: they attach a `CAiHidePlanner` (RTTI), give it this location and
 keep their names. Renamed from `FindHideLoc` to `GetValidLoc(const CPnt3D* pos, CAiMapLoc&
 loc)`, after the prototype's `GetLocation` and its removed `CAiMap::IsValidLoc`; invented.
+
+### Row 24: 0x4f6bf0 is `CWhosTalking::Init(C2DFont* font)` (the user 2026-12-19)
+
+The user asked why this function is among the SOCOM 1 pairs. A checker paired it with
+`CZDynamicRadioBitmap::Init(CHUD*)` 0x3f6050 on the two textures both load
+("action_channel_busy.tif", "action_ok_talk2.tif") and named it `CRadioIcon_Dynamic::Init`.
+The observation holds, the conclusion does not: SOCOM 1's function is 184 bytes (off, fade
+values, colour, two textures, parent), this one 732, and its `this` is `CMPInfoBox` +0x390,
+the `CWhosTalking` object. It sets up all of that class's parts (name string, static icon
+through 0x4f71d0, dynamic icon inline, box, channel string), and its second argument is a
+font. Decided: the name is `CWhosTalking::Init(C2DFont* font)`; the row stays a pair, as the
+link to the SOCOM 1 lines that live on inside it. The neighbour 0x4f71d0 =
+`CZStaticRadioBitmap::Init` is a sound pair (same five textures and one new; still a function
+of the icon). Not checked: that +0x20 is the static and +0xc0 the dynamic icon rests on the
+texture counts and the Tick functions, not on the constructors.
