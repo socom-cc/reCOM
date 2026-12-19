@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2954 | 1212 | 23316 | 1972824 | 0 | 659256 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2963 | 1212 | 23316 | 1972824 | 0 | 660116 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -114,7 +114,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 109 | 1069 | 0 | 497 | 188 | 2756 | 594728 | 0 | 121940 | 43696 |
+| gamez/zSeal | 109 | 1069 | 0 | 500 | 188 | 2756 | 594728 | 0 | 122196 | 43696 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 309 | 0 | 263 | 45 | 1404 | 186836 | 0 | 77332 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
@@ -122,17 +122,17 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 63 | 365 | 0 | 337 | 103 | 1060 | 145060 | 0 | 77652 | 20800 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
-| gamez/zFTS | 44 | 293 | 0 | 153 | 57 | 1164 | 110096 | 0 | 25580 | 3952 |
+| gamez/zFTS | 44 | 293 | 0 | 155 | 57 | 1164 | 110096 | 0 | 25808 | 3952 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 42 | 75 | 292 | 16384 | 0 | 5660 | 35932 |
-| Apps/FTS/state | 17 | 67 | 0 | 39 | 24 | 188 | 31176 | 0 | 15876 | 5992 |
-| gamez/zTwoD | 30 | 89 | 0 | 100 | 25 | 1256 | 26336 | 0 | 21692 | 2888 |
+| Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
+| gamez/zTwoD | 30 | 89 | 0 | 101 | 25 | 1256 | 26336 | 0 | 21724 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
-| gamez/zSound | 18 | 104 | 0 | 69 | 24 | 604 | 27588 | 0 | 11812 | 3048 |
+| gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
 | gamez/zVehicle | 2 | 43 | 0 | 66 | 14 | 28 | 19372 | 0 | 21136 | 1576 |
 | (provider: MSL) | 37 | 126 | 0 | 8 | 13 | 752 | 35340 | 0 | 2820 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 25 | 216 | 38196 | 0 | 504 | 1340 |
@@ -141,7 +141,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zRender | 10 | 38 | 0 | 42 | 13 | 340 | 20596 | 0 | 6612 | 2248 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
-| (new, unplaced) | 0 | 0 | 0 | 139 | 0 | 0 | 0 | 0 | 24044 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 130 | 0 | 0 | 0 | 0 | 23184 | 0 |
 | gamez/zCharacter | 0 | 52 | 0 | 19 | 15 | 0 | 20124 | 0 | 2412 | 596 |
 | gamez/zEntity | 29 | 70 | 0 | 19 | 12 | 744 | 18700 | 0 | 2468 | 888 |
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10972 rows.
+deviating). 10982 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -9891,7 +9891,8 @@ deviating). 10972 rows.
 | 0x54a7d0 | 0x481de0 | __sinit_con_ps2.cpp: registers ~CConsole 0x2184a0 for the console 0x5636b8 built with "default console", as SOCOM 1 does | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x54a9c0 | 0x481fe0 | __sinit_fts_mission.cpp: registers the same destructors; 16 of 17 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54ab80 | 0x482190 | __sinit_fts_player.cpp: the same registrations (CSTable, ~CSpawners) | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x54ac80 | new | static initialiser of the C2DMessage_Q file (an array constructed with 0x22f980) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54ac80 | new | __sinit_ztwod_messageq.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after a SOCOM 1 file): static initialiser of the C2DMessage_Q file (an array constructed with 0x22f980) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54ac80 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, builds the message queue's array | coordinator | 2026-12-19 | src/gamez/zTwoD/ztwod_messageq.cpp |
 | 0x54ade0 | 0x4823b0 | __sinit_fts_net_seal.cpp: the same registrations (CSTable, ~CRemoteGuyList) | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54af60 | 0x4824f0 | __sinit_fts_net_persona.cpp: missed pair; CSTable then the 24-slot persona table reset where SOCOM 1 built and registered the list<int>; the table's users are persona functions (IsVotedOut, SetVotedAgainst, AllReadyToPlay) | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54b010 | 0x482560 | __sinit_fts_controller.cpp: missed pair; registers the vector destructor 0x23d9a0 for the object CCtrlrConfigs::Init fills, as SOCOM 1's registers 0x20e0d0; no CSTable on either side | apache-proto-check-g9 | 2026-12-14 | - |
@@ -9899,9 +9900,12 @@ deviating). 10972 rows.
 | 0x54b0a0 | 0x4825f0 | __sinit_fts_missioncam.cpp: CSTable only, the second after fts_controller's; corrects the committed pair with fts_controller's (0.757) | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54b0f0 | new | __sinit_fts_net_turret.cpp (name proposed by the coordinator, accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers): static initialiser of the first new file after fts_missioncam: CSTable and a vector used by the new code at 0x23e460; registers 0x23f190 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x54b0f0 | (owner only) | the user's decision 2026-12-19 (batch A of the short runs): the turret replication unit's static initialiser (its CSTable and pending vector) | coordinator | 2026-12-19 | src/gamez/zFTS/fts_net_turret.cpp |
-| 0x54b180 | new | static initialiser of a new file after fts_missioncam: registers 0x23fc00 for the object at 0x58da70 (users 0x1f0840, 0x226160, 0x4321c0, CLoadState::Tick) | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x54b1e0 | new | static initialiser of a new file after fts_missioncam (CSTable plus two float sums); corrects the committed pair with fts_objectivecam's (0.732) | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x54b250 | new | static initialiser of a new file after fts_missioncam (CSTable only, the last before game_main's); corrects the committed pair with fts_missioncam's (0.909) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54b180 | new | __sinit_fts_mpmission.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after an invented file name): static initialiser of a new file after fts_missioncam: registers 0x23fc00 for the object at 0x58da70 (users 0x1f0840, 0x226160, 0x4321c0, CLoadState::Tick) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54b180 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, registers the mission list's destructor 0x23fc00, which that file owns | coordinator | 2026-12-19 | src/gamez/zFTS/fts_mpmission.cpp |
+| 0x54b1e0 | new | __sinit_fts_msgEditor.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after a file of the user's list): static initialiser of a new file after fts_missioncam (CSTable plus two float sums); corrects the committed pair with fts_objectivecam's (0.732) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54b1e0 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, sets the two floats CMsgEditor::Init reads | coordinator | 2026-12-19 | src/gamez/zFTS/fts_msgEditor.cpp |
+| 0x54b250 | new | __sinit_fts_patch.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after a file of the user's list): static initialiser of a new file after fts_missioncam (CSTable only, the last before game_main's); corrects the committed pair with fts_missioncam's (0.909) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x54b250 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, by order only, the last unit before game_main.cpp: weak | coordinator | 2026-12-19 | src/gamez/zFTS/fts_patch.cpp |
 | 0x54b2b0 | 0x482640 | __sinit_game_state.cpp: registers ~CPool for the pool (its constructor call is now inline) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x54b2f0 | 0x482680 | __sinit_game_engine.cpp: sampled; the same three registrations (CSTable(?, 400), __nInit, __wInit) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x54b380 | 0x482700 | __sinit_graph_tree.cpp: builds the pool's list at 0x58db80 and registers ~CGTreePool for it, as SOCOM 1 does for 0x4ef4a0 | apache-proto-check-g28 | 2026-12-15 | - |
@@ -9931,12 +9935,16 @@ deviating). 10972 rows.
 | 0x54dfd0 | 0x4852e0 | __sinit_seal_aiscan.cpp: table position 92 on both sides, between seal_handsig.cpp and seal_airesponse.cpp; same calls (CSTable constructor, __register_global_object) | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x54e020 | 0x485320 | __sinit_seal_airesponse.cpp: CSTable and registration; its data block is used by CAiSPathRecover::Tick and 0x33b330; table slot after aiscan on both sides | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x54e070 | 0x485360 | __sinit for ai_target.cpp (release-lane name __sinit_seal_unknown.cpp): table slot after airesponse on both sides; its .bss block holds the CSTable and the statics CheckLineOfFire uses (0x5c1e90..98, SOCOM 1 0x5221a0..a8 in 0x485360's block); also builds the DiIntersect pool (6 x 0x48) and registers 0x33d8e0 | apache-proto-check-g21 | 2026-12-14 | - |
-| 0x54e190 | new | CSTable-only static initialiser of the unit after ai_target (its block 0x5c1ea0..0x5c1ed0 has no code users); the tool paired it with ai_target's initialiser by table position | apache-proto-check-g21 | 2026-12-14 | - |
-| 0x54e1e0 | new | builds a CSTable (0x5c1ee0) and the group list 0x5c1f10 (destructor 0x340170): the CAiGroup unit (placement C2) | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x54e260 | new | builds a CSTable (0x5c1f30) only: the unit of CAiSUseVehicle 0x3401d0-0x340d30, whose gp datum follows CAiGroup's | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54e190 | new | __sinit_seal_aiparams.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after an invented file name): CSTable-only static initialiser of the unit after ai_target (its block 0x5c1ea0..0x5c1ed0 has no code users); the tool paired it with ai_target's initialiser by table position | apache-proto-check-g21 | 2026-12-14 | - |
+| 0x54e190 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, by order only, the unit between ai_target.cpp and seal_aigroup.cpp: weak | coordinator | 2026-12-19 | src/gamez/zSeal/seal_aiparams.cpp |
+| 0x54e1e0 | new | __sinit_seal_aigroup.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after an invented file name): builds a CSTable (0x5c1ee0) and the group list 0x5c1f10 (destructor 0x340170): the CAiGroup unit (placement C2) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54e1e0 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, builds the group list | coordinator | 2026-12-19 | src/gamez/zSeal/seal_aigroup.cpp |
+| 0x54e260 | new | __sinit_seal_aiturret.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after an invented file name): builds a CSTable (0x5c1f30) only: the unit of CAiSUseVehicle 0x3401d0-0x340d30, whose gp datum follows CAiGroup's | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54e260 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, the unit of CAiSUseVehicle | coordinator | 2026-12-19 | src/gamez/zSeal/seal_aiturret.cpp |
 | 0x54e2b0 | 0x4853a0 | __sinit_zsnd_csnd.cpp: the CSnd* vector 0x5c6b10 (S1 0x526d50) is registered with its destructor on both sides; the map and the void* bank vector gave way to four int vectors and the bank-record vector | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x54e4c0 | 0x485500 | __sinit_zsnd_csndinstance.cpp: the same registered objects in order; 4 of 5 calls | apache-proto-check-g4 | 2026-12-14 | - |
-| 0x54e600 | new | builds the three sound vectors 0x5c7020, 0x5c7040, 0x5c7060 (destructor 0x34d0b0) of the sound-queue classes; slot between zsnd_jukebox's and zsys_sched's | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54e600 | new | __sinit_zsnd_ambient.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after an invented file name): builds the three sound vectors 0x5c7020, 0x5c7040, 0x5c7060 (destructor 0x34d0b0) of the sound-queue classes; slot between zsnd_jukebox's and zsys_sched's | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54e600 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, registers the destructor 0x34d0b0 of the three sound vectors, which that file owns | coordinator | 2026-12-19 | src/gamez/zSound/zsnd_ambient.cpp |
 | 0x54e6b0 | 0x485630 | __sinit_zsys_sched.cpp: registers ~CSched_Manager 0x34e610 for 0x5c7080 as SOCOM 1 registers 0x30b8e0; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x54e6f0 | 0x4856d0 | __sinit_zsys_init.cpp: registers ~CIOPManager 0x350100 for 0x5c70b0 as SOCOM 1 registers 0x30cd80; initialiser table order | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x54e7f0 | 0x4857b0 | __sinit_ztex_manager.cpp: corrected pair (was new). SOCOM 1's initialiser inline: the CTexManager constructor 0x356040 (the four CTexture statics, TexBufParams 0.2 0.6 0.4 0.8, reserve(0x80)) on m_texmanager 0x5c7710 and ~CTexManager 0x357530 registered; table slot after valve_list's as on SOCOM 1 | coordinator | 2026-12-18 | src/gamez/zTexture/ztex_manager.cpp |
@@ -9995,8 +10003,10 @@ deviating). 10972 rows.
 | 0x551d30 | 0x488100 | __sinit_hud_fader.cpp: the four CSTable-only initialisers 0x551c70..0x551d80 follow the code order of the four HUD files between st_mpexit and hud_scorepopup (teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's table follows its code order; zsav_manager's code moved to 0x41ffa0 (placement sheet B3); replaces hud-a's rows | apache-proto-coordinator | 2026-12-15 | src/Apps/FTS/hud/hud_fader.cpp |
 | 0x551d80 | 0x488140 | __sinit_hud_missioncams.cpp: the four CSTable-only initialisers 0x551c70..0x551d80 follow the code order of the four HUD files between st_mpexit and hud_scorepopup (teammatenames 0x4e6820, ingame_weaponsel 0x4e7360, fader 0x4e8460, missioncams 0x4e8cd0), as SOCOM 1's table follows its code order; zsav_manager's code moved to 0x41ffa0 (placement sheet B3); replaces hud-a's rows | apache-proto-coordinator | 2026-12-15 | src/Apps/FTS/hud/hud_missioncams.cpp |
 | 0x551dd0 | 0x488180 | __sinit_hud_scorepopup.cpp: registers ~CScoreBmp 0x4ed3f0 (13 times), ~CTeamDisplay and the five vector destructors; its data block (0x602130-0x606968) is the one the score popup code uses | apache-proto-check-g17 | 2026-12-14 | src/Apps/FTS/hud/hud_scorepopup.cpp |
-| 0x552780 | new | static initialiser (iostream init objects) of the file whose code starts at 0x4ed480 (uses its data 0x606990), after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x5527e0 | new | static initialiser (iostream init objects only) of a file after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x552780 | new | __sinit_st_shutdown.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after a SOCOM 1 file): static initialiser (iostream init objects) of the file whose code starts at 0x4ed480 (uses its data 0x606990), after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x552780 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, uses that file's data 0x606990 | coordinator | 2026-12-19 | src/Apps/FTS/state/st_shutdown.cpp |
+| 0x5527e0 | new | __sinit_st_reboot.cpp (accepted by the user 2026-12-19; SOCOM 1's scheme for static initialisers, after a SOCOM 1 file): static initialiser (iostream init objects only) of a file after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x5527e0 | (owner only) | the user's decision 2026-12-19 (batch B of the short runs): static initialiser, the next file in order | coordinator | 2026-12-19 | src/Apps/FTS/state/st_reboot.cpp |
 | 0x552840 | new | not __sinit_hud_fader.cpp: its data block (0x606ab0) lies among those of files whose code starts at 0x4ed480, after hud_scorepopup; hud_fader has no block between ingame_weaponsel's and scorepopup's | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x552840 | (owner only) | CSTable-only initialiser given to ordersmenu_actions.cpp by order (first after st_reboot's 0x5527e0) | coordinator | 2026-12-18 | src/Apps/FTS/hud/ordersmenu_actions.cpp, guess |
 | 0x552890 | new | static initialiser (CSTable only) of a file after hud_scorepopup | apache-proto-check-g17 | 2026-12-14 | - |

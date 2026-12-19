@@ -3713,3 +3713,26 @@ position (flag `owner-guess`: a new function between two paired functions of one
 them zui_skb.cpp. That guess is not a decision: the Korean input code 0x411ea0-0x415c60 has
 its own initialiser 0x54f500, so it is a unit of its own inside zui_skb.cpp's span (the
 earlier placement B1 proposed `zui_skb_korean.cpp`); open.
+
+### Batch B, first part: ten static initialisers (accepted by the user 2026-12-19)
+
+Each is placed in the unit whose statics it builds and named `__sinit_<file>.cpp`, SOCOM 1's
+scheme. The file names are SOCOM 1's (ztwod_messageq, st_shutdown, st_reboot), the user's list's
+(fts_msgEditor, fts_patch) or invented earlier in this lane (fts_mpmission, seal_aiparams,
+seal_aigroup, seal_aiturret, zsnd_ambient). 0x54b250 and 0x54e190 are placed by order only
+(weak). No SOCOM 1 initialiser was found paired for the three SOCOM 1 files. Held back, the
+unit itself undecided: 0x54f500 (Korean input), 0x54e890 (a zUtil global vector), and the five
+lobby initialisers 0x54ff70, 0x54ffb0, 0x5500a0, 0x550350, 0x5503f0.
+
+```tsv
+0x54ac80-0x54ac80	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, builds the message queue's array	coordinator	2026-12-19	src/gamez/zTwoD/ztwod_messageq.cpp	
+0x54b180-0x54b180	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, registers the mission list's destructor 0x23fc00, which that file owns	coordinator	2026-12-19	src/gamez/zFTS/fts_mpmission.cpp	
+0x54b1e0-0x54b1e0	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, sets the two floats CMsgEditor::Init reads	coordinator	2026-12-19	src/gamez/zFTS/fts_msgEditor.cpp	
+0x54b250-0x54b250	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, by order only, the last unit before game_main.cpp: weak	coordinator	2026-12-19	src/gamez/zFTS/fts_patch.cpp	
+0x54e190-0x54e190	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, by order only, the unit between ai_target.cpp and seal_aigroup.cpp: weak	coordinator	2026-12-19	src/gamez/zSeal/seal_aiparams.cpp	
+0x54e1e0-0x54e1e0	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, builds the group list	coordinator	2026-12-19	src/gamez/zSeal/seal_aigroup.cpp	
+0x54e260-0x54e260	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, the unit of CAiSUseVehicle	coordinator	2026-12-19	src/gamez/zSeal/seal_aiturret.cpp	
+0x54e600-0x54e600	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, registers the destructor 0x34d0b0 of the three sound vectors, which that file owns	coordinator	2026-12-19	src/gamez/zSound/zsnd_ambient.cpp	
+0x552780-0x552780	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, uses that file's data 0x606990	coordinator	2026-12-19	src/Apps/FTS/state/st_shutdown.cpp	
+0x5527e0-0x5527e0	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, the next file in order	coordinator	2026-12-19	src/Apps/FTS/state/st_reboot.cpp	
+```
