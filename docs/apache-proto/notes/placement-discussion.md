@@ -3198,3 +3198,27 @@ or a replaced declaration, by the look of the call places), putting short string
 fixed-size pools that SOCOM 1 kept in main.cpp for operator new and delete (`_zmalloc<four>`,
 `<twelve>`, `<sixteen>`, `<twenty>`); this build has six pools, 4 to 24 bytes. Operator new
 itself is still at 0x181a00. Names are not decided.
+
+### Row 26: function names (accepted by the user 2026-12-19)
+
+What the reading changed. The object the HUD owns is not a `SlotList`: it has no virtual table
+and starts with a state byte (0 closed, 2 exchange panel, 3 picker); at +0x220 it holds a
+second object, the picker. Neither has a name in the image: **`CWeaponExchange`** and
+**`CWeaponPicker`**, invented. `SlotList` is a small C2D list of slot pointers; the exchange
+holds two (four `CategorySlot` of 0x140 bytes, five `SelectedSlot` of 0xb4). Slot +0xc of the
+four tables is `C2D::Draw(zdb::CCamera*)`; the slot classes add three virtuals: +0x70
+`SetWeapon(CZWeapon*)`, +0x74 `SetPos(float, float)`, +0x78 `SetColor(float, float, float)`.
+0x4f8da0 is `SelectedSlot::SetColor` (table slot +0x78, called by the layout functions with
+colour triples); its exact pair with `C2DString::SetFadeTimeMaxMin` is a coincidence of
+identical bodies (the row is an automatic pair and is left as it is). `CanSelectWeapon`
+0x4f9210 is a `SlotList` member here, with two more arguments.
+
+Names: 0x4f8db0 `SelectedSlot::SetPos(float x, float y)`; 0x4f8de0 `SelectedSlot::SetWeapon(CZWeapon*)`; 0x4f8ef0 `SelectedSlot::Draw(zdb::CCamera*)`; 0x4f8f50 `CategorySlot::SetWeapon(CZWeapon*)`; 0x4f90a0 `CategorySlot::Draw(zdb::CCamera*)`; 0x4f9120 `CategorySlot::SetColor(float r, float g, float b)`; 0x4f9130 `CategorySlot::SetPos(float x, float y)`; 0x4f91d0 `CWeaponSlot::SetPos(float x, float y)`; 0x4f91e0 `CWeaponSlot::GetWeapon()`; 0x4f91f0 `CWeaponSlot::SetWeapon(CZWeapon*)`; 0x4f9200 `CWeaponSlot::Draw(zdb::CCamera*)`; 0x4f9bf0 `SlotList::GetNextWeapon(bool forward, int index, uchar category, uchar kind)`; 0x4f9d30 `SlotList::GetNextCategory(bool forward, uchar category, uchar kind)`; 0x4fa080 `SlotList::StepCategory(bool forward, uchar category)`; 0x4fa1a0 `SlotList::Draw(zdb::CCamera*)`; 0x4fa210 `CWeaponPicker::Init()`; 0x4fa3b0 `CWeaponPicker::HandlePad(const CPad*)`; 0x4fa560 `CWeaponPicker::TickPulse(float dT)`; 0x4fa6e0 `CWeaponPicker::SetWeapon(CZWeapon*)`; 0x4fa7b0 `CWeaponPicker::RefreshDisplay()`; 0x4fae40 `CWeaponExchange::IsWeaponLocked(CZWeapon*)`; 0x4faee0 `CWeaponExchange::RefreshDisplay()`; 0x4fb260 `CWeaponExchange::LoadCharacter()`; 0x4fb4b0 `CWeaponExchange::ApplyWeapons()`; 0x4fb5d0 `CWeaponExchange::Off()`; 0x4fb6d0 `CWeaponExchange::On()`; 0x4fb7d0 `CWeaponExchange::CanExchange(int slot)`; 0x4fb8e0 `CWeaponExchange::StepSlot(int step)`; 0x4fbc80 `CWeaponExchange::HandlePad(float dT, const CPad*)`; 0x4fbe20 `CWeaponExchange::ClearSlot(int slot)`; 0x4fc530 `CWeaponExchange::SetSlotWeapon(int slot, CZWeapon* weapon)`; 0x4fcb90 `CWeaponExchange::Tick(float dT, const CPad*)`; 0x4fcd00 `CWeaponExchange::SetState(char state)`; 0x4fceb0 `CWeaponExchange::ReInit_Uninit()`; 0x4fcfc0 `CWeaponExchange::Init()`; 0x4fd0a0 `CWeaponExchange::CWeaponExchange()`; 0x4fd1e0 `SelectedSlot::SelectedSlot()`; 0x4fd230 `CWeaponSlot::~CWeaponSlot()`; 0x4fd290 `CategorySlot::CategorySlot()`; 0x4fd2e0 `CHealthBar::SetTrans(f32)`; 0x4fd350 `CHealthBar::SetPos(float x, float y)`; 0x4fd360 `CHealthBar::SetSize(float w, float h)`; 0x4fd370 `CHealthBar::Update(CZSealBody*, bool)`; 0x4fd700 `CHealthBar::Tick(f32 dT)`; 0x4fd9a0 `CHealthBar::~CHealthBar()`; 0x4fda70 `CHealthBar::CHealthBar()`; 0x4fdc70 `CSpectatorInfo::Tick(f32 dT)`; 0x4fdf40 `CSpectatorInfo::Off()`; 0x4fdf50 `CSpectatorInfo::On()`; 0x4fdfb0 `CSpectatorInfo::ReInit_Uninit()`; 0x4fe020 `CSpectatorInfo::ReInit_Init()`; 0x4fe0b0 `CSpectatorInfo::Init`; 0x4fe420 `CSpectatorInfo::~CSpectatorInfo()`; 0x4fe500 `CSpectatorInfo::CSpectatorInfo()`; 0x4fe590 `_zstrdup(const char* str, const char* file, int line)`; 0x4fe630 `_zfree(void* ptr, const char* file, int line)`; 0x4fe940 `_zalloc(unsigned int size)`.
+
+mem_overload.cpp: the coordinator first offered `_zstrdup` / `_zfree` / `_zalloc`, then
+withdrew them for `mem_*` because zsys.h has `zstrdup`, `zfree` and `zmalloc` macros. The
+user: those macros are the user's own, written before this work, not names from the game. So
+the first names stand.
+
+Not read: 0x4f9d30, 0x4fa7b0, 0x4faee0, 0x4fb260, 0x4fb8e0 and all of CHealthBar and
+CSpectatorInfo (named from the checkers' descriptions and the virtual tables).

@@ -12443,8 +12443,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4fe420	224	new	-	-	-	-	-	src/Apps/FTS/hud/hud_spectatorinfo.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x4fe500	140	new	-	-	-	-	-	src/Apps/FTS/hud/hud_spectatorinfo.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x4fe590	156	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	guess,owner-settled	-
-0x4fe630	780	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	owner-settled	-
-0x4fe940	1288	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	owner-settled	-
+0x4fe630	780	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x4fe940	1288	new	-	-	-	-	-	src/Apps/FTS/mem_overload.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x4fee50	72	deviating	0x1422c0	64	__ct__15_zmalloc<4four>FUi	authored	-	src/Apps/FTS/main.cpp	0.882	0.941	0.941	+8	settled	moved	-
 0x4feea0	172	deviating	0x142300	152	init_page__15_zmalloc<4four>Fv	authored	-	src/Apps/FTS/main.cpp	0.790	0.840	0.938	+20	settled	moved	-
 0x4fef50	72	new	-	-	-	-	-	src/Apps/FTS/main.cpp	-	-	-	-	settled	owner-guess	Apps/FTS
