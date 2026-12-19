@@ -3554,3 +3554,23 @@ data's `HEALTH_ROOT_NAME` is the later name of what this build reads as "ACTIVAT
 Seal +0xdd bit 4, met three times today: `SetRadioChannel` forces the dead channel 3 when it is
 clear, `HandlePadClosed` needs it to open the menu offline, `OrdersMenu::Tick` closes on it. It
 is the alive flag (SOCOM 1's `m_isAlive` by role).
+
+## The provisional placements reviewed (2026-12-19, the user: "These verdicts are good")
+
+Kept, and no longer provisional: the swap functions 0x2370e0 / 0x237130 in fts_net_game.cpp as
+`CZGameState` members; the four radio icon functions in hud_mpinfobox.cpp (0x4f6bf0 is
+`CWhosTalking::Init`; shared constant pool). Kept as decided: the thunks of row 19 without an
+owner (the user's decision); `game/rating.cpp` (not provable, stays a guess);
+`SlotList::CanSelectWeapon` 0x4f9210 in hud_weaponslot.cpp (its two callers are `SlotList`
+functions of that file).
+
+Changed: 0x4f8da0 is `SelectedSlot::SetColor(float, float, float)` of hud_weaponslot.cpp, not
+`C2DString::SetFadeTimeMaxMin`. No code calls it; the one reference in the image is the word
+0x557738, slot +0x78 of `SelectedSlot`'s virtual table 0x5576c0, the slot `CategorySlot` fills
+with its `SetColor`. Both bodies store three floats, hence the equal bytes. SOCOM 1's
+`SetFadeTimeMaxMin` 0x3a6e20 has no function here.
+
+```tsv
+0x4f8da0	new	SelectedSlot::SetColor(float r, float g, float b) (the user's decision 2026-12-19): three float stores; the only reference in the image is slot +0x78 of SelectedSlot's virtual table 0x5576c0 (word 0x557738), no direct call; the tool's exact pair with C2DString::SetFadeTimeMaxMin 0x3a6e20 is a coincidence of bytes	coordinator	2026-12-19	src/Apps/FTS/hud/hud_weaponslot.cpp
+removed	0x3a6e20	C2DString::SetFadeTimeMaxMin: no function of this build is it; its exact partner 0x4f8da0 is SelectedSlot::SetColor (reached only through that class's virtual table); inlined or dropped, not looked for	coordinator	2026-12-19
+```
