@@ -3043,3 +3043,18 @@ agrees with their provisional place in hud_mpinfobox.cpp.
 0x4f7350-0x4f7ea0	-	the user's decision 2026-12-19: the team rating calculator (an Elo step with expected score 1 / (1 + 10^(diff / 400)) and a floor of 200; two 0x24-byte team records with player lists; only user the CMPExitState::UnInit helper 0x4e53c0) is a new unit rating.cpp; no string, no static data and no initialiser, so unit, name and directory are guesses	coordinator	2026-12-19	src/Apps/FTS/game/rating.cpp	guess
 0x4f7ec0-0x4f7ec0	-	the user's decision 2026-12-19: the getter of the float +0x2c of the reco object 0x6081a0 (caller OrdersMenu::Tick) is put at the head of the recognition file	coordinator	2026-12-19	src/Apps/FTS/game/reco_ver2.cpp	guess
 ```
+
+### Row 25: the rating's names (accepted by the user 2026-12-19)
+
+All twelve bodies read. Classes, invented: **`CRating`** (0x14 bytes: two team pointers, a
+mode flag +8, a computed flag +9, the game type +0xc, the factor +0x10), **`CRatingTeam`**
+(0x24: the player list, team +0xc, average +0x10, a score +0x14, a flag +0x18, weight sum +0x1c,
+new rating +0x20), **`CRatingPlayer`** (0x18: id +0, team +4, weight +8, rating +0xc, share
++0x10, new rating +0x14). Functions: 0x4f7350 `CRatingTeam::GetNewRating(int id, float* rating)`; 0x4f73d0 `CRatingTeam::Update(float opponent, float score, bool asTeam, int factor)`; 0x4f7560 `CRatingTeam::ShareScore(float score)`; 0x4f7650 `CRatingTeam::ComputeAverage()`; 0x4f7700 `CRatingTeam::SumWeights()`; 0x4f7770 `CRatingTeam::~CRatingTeam()`; 0x4f7880 `CRating::GetNewRating(int id, float* rating)`; 0x4f7920 `CRating::Compute()`; 0x4f7c10 `CRating::AddPlayer(float rating, int team, int id, int weight)`; 0x4f7d50 `CRating::AddTeam(float rating, int team, int score, bool flag)`; 0x4f7e20 `CRating::~CRating()`; 0x4f7ea0 `CRating::CRating()`.
+
+`Compute`: sums the weights and averages both teams (mode flag clear), takes half the two
+player counts as the pool, gives the side chosen by the other team's flag +0x18 the part
+`rate * pool * score` with the rate 0.05, 0.07, 0.1, 0.16 or 0.35 for the game type 11, 9, 7, 5
+or 3, shares both parts by weight, sets the factor to three times the player count (50 with the
+mode flag) and runs `Update` for each team against the other's average. Not traced: what the
+caller 0x4e53c0 passes as score, flag and weight, and who sets the mode flag and the game type.
