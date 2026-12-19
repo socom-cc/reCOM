@@ -3058,3 +3058,22 @@ player counts as the pool, gives the side chosen by the other team's flag +0x18 
 or 3, shares both parts by weight, sets the factor to three times the player count (50 with the
 mode flag) and runs `Update` for each team against the other's average. Not traced: what the
 caller 0x4e53c0 passes as score, flag and weight, and who sets the mode flag and the game type.
+
+### Row 25: the caller 0x4e53c0 and the getter 0x4f7ec0 read (2026-12-19)
+
+0x4e53c0 (st_mpexit.cpp) returns the local player's new rating, 0 for a spectator
+(`CZPersonaState::IsSpectator`). It news a `CRating`, copies the game object's (*0x5845a8) word
++0x114 into +0xc and clears the mode flag +8 (this caller, the only one, never sets it, so the
+team-as-one-unit branches are dead here). `AddTeam(1118.0, 0, game +0x118, game +0x120 == 0)`
+and `AddTeam(982.0, 8, game +0x11c, game +0x120 != 0)`: team ids 0 (SEAL) and 8 (terrorist);
+the two start ratings are overwritten by the average. Every seal with byte +0xfd5 clear that
+`OnSealTeam` or `OnTerrTeam` accepts is added with `GetRating`, the seal pointer as id and the
+short seal +0x5a0 (floored at 0) as weight. `Compute` runs only when both teams have players.
+The player's new rating is rounded; when `GetJoinRound` is not -1 only half the change is
+kept. Best reading, a guess: +0x114 the number of rounds (11, 9, 7, 5, 3), +0x118 / +0x11c the
+rounds each team won, +0x120 the winning team; the loser's part of the pool is then
+rate * rounds it won (at most 0.25 to 0.35). What seal +0x5a0 counts is not known.
+
+0x4f7ec0 is a member returning the float +0x2c of the reco object (0x6081cc). Its only writer
+is `cbrecoNotify` 0x4f80e0 on notify type 5: (value + 6000) / 7000 clamped to 0..1, the
+microphone input level. `OrdersMenu::Tick` sizes the level meter's bar with it. Not named yet.
