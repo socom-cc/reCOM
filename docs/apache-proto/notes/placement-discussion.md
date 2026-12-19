@@ -3318,3 +3318,9 @@ the flags 3, and runs the options over argc / argv and `"ftsxp.rdr"`; 0x4b0e60 d
 object. So it is the option's handler, not a helper, and the name
 `OnMenuStateOption(const char* name, _zrdr* value)` stays. Of the name review only the codec
 function names D3 to D6 are open.
+
+### Name review D3 to D6 closed (2026-12-19)
+
+The user: "You can make up the codec function names. Approve them." The names proposed on
+2026-12-18 stand, all invented, free functions on the `VoiceCodec` record in zNetVoice.cpp: 0x3950e0 `VoiceCodecGetGainHint(VoiceCodec* codec)`; 0x395120 `VoiceCodecSetVad(VoiceCodec* codec, bool off)`; 0x395190 `VoiceCodecConfigureVad(VoiceCodec* codec, u16 setting)`; 0x395670 `VoiceCodecAlloc`; 0x395660 `VoiceCodecFree`; 0x395300 `VoiceCodecFontOn(VoiceCodec* codec)`; 0x3952d0 `VoiceCodecFontOff(VoiceCodec* codec)`; 0x395330 `VoiceCodecSetPitch(VoiceCodec* codec, const CVoiceFont* font)`; 0x395230 `VoiceCodecSetWhisper(VoiceCodec* codec, const CVoiceFont* font)`; 0x395200 `VoiceCodecWhisperOff(VoiceCodec* codec)`; 0x395290 `VoiceCodecSetRobo(VoiceCodec* codec, const CVoiceFont* font)`; 0x395260 `VoiceCodecRoboOff(VoiceCodec* codec)`.
+With this the name review of 2026-12-18 has nothing open.
