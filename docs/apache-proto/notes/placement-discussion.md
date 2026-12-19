@@ -3278,3 +3278,28 @@ settled rows; what changes something:
   0x359040 appends one glyph entry.
 
 Every other name holds as recorded.
+
+`OrdersMenu::Setup` 0x4f1160, read in the listing (2026-12-19): `Setup(char mode)`. Mode 2
+uses the mpCache and adds only RADIO with RADIO ONOFF; mode 1 uses the mpCache and builds the
+full online menu (NODEACTION ROOT with 01 to 08, TACTICAL ORDERS, TAUNTS, RADIO with ACTIVE
+CHANNEL, TEAMMATES with PLAYER 1 to 8 each with VOTE RETAIN:REMOVE and MUTE ON:OFF, SPECTATORS,
+MESSAGES); mode 0 uses the spCache: INTIMIDATE, nineteen `AddUnitCommands` calls, twenty
+command items, and NICE ONE, WHASSUP, REPORT STATUS, CUE SCARY MUSIC, SAY AGAIN. It ends with
+`BuildNodeActionItems`, two textures and `ReInit_Init`. The descriptions of the node-action
+items say where their text comes from: "mission.rdr, 'tcm::nodeaction_root'" and "actions.rdr,
+'descriptor'". With this no function of rows 7 to 26 is marked unread.
+
+Row 7's two functions settled in the listing (2026-12-19): they are CPipe's opacity stack, not
+delayed nodes. SOCOM 1's debug data has the members `m_opacity_stack`, `m_opacity_stack_size`
+and `m_opacity_stack_index` (here +0x668, +0x66c, +0x670), and its source has this code inline
+in `RenderNode` and `RenderUiNodeRecursive`: `if (node->m_Opacity < 0.99) { index++; grow;
+stack[index] = opacity * stack[index - 1]; }`. 0x27b710 is the push (float opacity), 0x27b7a0
+the test on a node that returns whether it pushed (callers RenderUiNodeRecursive, RenderMesh,
+RenderNode; RenderDelayedNodes calls the push directly). The accepted names `AddDelayedNode` /
+`DelayNode` do not fit; proposed `CPipe::PushOpacity(float opacity)` and
+`CPipe::PushNodeOpacity(zdb::CNode* node)`, not decided. The paragraph above on "an opacity
+stack by its look" is superseded by this.
+
+Row 9's `CSealCtrlAi::FindHideLoc` 0x325670 read: (const CPnt3D* pos, packed grid location*
+out) returning bool; it maps a position to an AI-map cell and, failing that, walks the line to
+the seal's position for a valid cell. Nothing in it says "hide"; the name rests on its caller.
