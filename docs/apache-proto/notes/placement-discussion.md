@@ -3603,3 +3603,24 @@ both see; which one is a guess. Function and class names are not decided.
 0x2812f0-0x281760	-	the user's decision 2026-12-19 (the coordinator's proposal): the iris effect unit: the per-frame step, the setter, the destructor and the constructor of a CPipe member, and the template instance _decay<f> in its tail (emitted with the first unit that uses it; seal.cpp in SOCOM 1); own initialiser 0x54bd20 and statics 0x55957c, 0x559580, 0x5bcb70; file name invented after the zAnim command IRIS_EFFECT	coordinator	2026-12-19	src/gamez/zRender/zrndr_iris.cpp	guess
 0x54bd20-0x54bd20	-	the user's decision 2026-12-19: the iris unit's static initialiser	coordinator	2026-12-19	src/gamez/zRender/zrndr_iris.cpp	guess
 ```
+
+### zrndr_iris.cpp: class `CCamIris` and the bodies (2026-12-19)
+
+The user: the class is `CCamIris` (the coordinator had `CIris`; no class name in the image).
+The function names are the coordinator's, shown under `CIris` and taken as accepted with the
+rename: 0x2812f0 `CCamIris::Tick()`, 0x281680 `CCamIris::SetEnabled(bool on)`, 0x281690
+`CCamIris::~CCamIris()` (empty body), 0x2816e0 `CCamIris::CCamIris()`. 0x281760 stays
+`_decay<f>`: `value = goal + (value - goal) * expf(rate * dT)` (expf 0x1a8e90 by the formula).
+
+The object is `thePipe` +0x688. Members by the constructor's defaults and `Tick`'s use, not
+named: +0x00 a mode (2; copied to the pipe +0x6d8, 0 when off), +0x04 the middle level (0.35),
++0x08 the low level (0), +0x0c the largest strength (100), +0x10 a curve factor (0; above 0 a
+cosine curve is used), +0x14 a colour (0x80808080; pipe +0x6dc), +0x18 and +0x1c the decay
+rates down (-5.0) and up (-0.667), +0x20 the sample count (16), +0x24 a byte (0), +0x28 a word
+(0x69; pipe +0x6d0 with the strength as alpha), +0x2c (0x80), +0x30 the enabled byte, +0x31 a
+byte handed to the capture thread (gp 0x5599e0), +0x34 the current value, +0x44 (0).
+`Tick`: average of the capture samples (0x36fcd0), a goal from the two levels, `_decay` toward
+it, the mean of the last three values (0x5bcb70), times the largest strength, capped at 255.
+Not traced: the pipe's drawing of the overlay (so whether it brightens or darkens), the
+`IRIS_EFFECT` command's writes to the members. `goal` is used unset when the average equals
+the middle level (original).
