@@ -12356,10 +12356,10 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x4f6620	484	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	-	-	-	-	settled	guess,owner-settled	Apps/FTS/hud
 0x4f6810	432	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	-	-	-	-	settled	guess,owner-settled	Apps/FTS/hud
 0x4f69c0	552	new	-	-	-	-	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	-	-	-	-	settled	guess,owner-settled	Apps/FTS/hud
-0x4f6bf0	732	deviating	0x3f6050	184	Init__20CZDynamicRadioBitmapFP4CHUD	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.166	0.192	0.262	+548	settled	moved	-
-0x4f6ed0	388	deviating	0x3f5e60	496	HudTick__20CZDynamicRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.398	0.507	0.733	-108	settled	moved	-
-0x4f7060	356	deviating	0x3f6110	396	HudTick__19CZStaticRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.468	0.564	0.638	-40	settled	moved	-
-0x4f71d0	376	deviating	0x3f62a0	256	Init__19CZStaticRadioBitmapFP4CHUD	authored	-	src/Apps/FTS/hud/hud_actionbitmap.cpp	0.405	0.443	0.342	+120	settled	moved	-
+0x4f6bf0	732	deviating	0x3f6050	184	Init__20CZDynamicRadioBitmapFP4CHUD	authored	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	0.166	0.192	0.262	+548	settled	guess,moved,owner-settled	-
+0x4f6ed0	388	deviating	0x3f5e60	496	HudTick__20CZDynamicRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	0.398	0.507	0.733	-108	settled	guess,moved,owner-settled	-
+0x4f7060	356	deviating	0x3f6110	396	HudTick__19CZStaticRadioBitmapF10MENU_STATE	authored	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	0.468	0.564	0.638	-40	settled	guess,moved,owner-settled	-
+0x4f71d0	376	deviating	0x3f62a0	256	Init__19CZStaticRadioBitmapFP4CHUD	authored	-	src/Apps/FTS/hud/hud_mpinfobox.cpp	0.405	0.443	0.342	+120	settled	guess,moved,owner-settled	-
 0x4f7350	128	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x4f73d0	392	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
 0x4f7560	240	new	-	-	-	-	-	-	-	-	-	-	settled	-	-

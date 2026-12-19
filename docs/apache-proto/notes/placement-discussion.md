@@ -2979,3 +2979,17 @@ those back." 0x4f6bf0, 0x4f6ed0, 0x4f7060 and 0x4f71d0 are again owned by
 unchanged and stands against this owner (shared small data with 0x4f69c0 and 0x552c70, strings
 in the info box's pool, hud_actionbitmap.cpp's own code and initialiser elsewhere); it is kept
 in the four rows' basis texts. So the map now shows hud_actionbitmap.cpp in two places.
+
+### Row 24: the radio icons in hud_mpinfobox.cpp after all, provisionally (the user 2026-12-19)
+
+The user's reason for putting them back was single responsibility: if the translation units had
+not changed, the icons stay in SOCOM 1's file. Asked whether `CWhosTalking` is part of
+hud_actionbitmap.cpp: no. `CWhosTalking` and `CMPInfoBox` are new (their names are in this
+image's type names and not in SOCOM 1's release); SOCOM 1's file held `CZActionBitmap`,
+`CActionTxtrMachine` and the two radio bitmaps under their old names `CZDynamicRadioBitmap` and
+`CZStaticRadioBitmap`, which this build calls `CRadioIcon_Dynamic` and `CRadioIcon_Static`. The
+info box's init 0x4f6620 calls the dynamic icon's Init, and `CWhosTalking::Tick` 0x4f6810 works
+on a member at +0x20. The user: "Your explanation fits, for now. But we'll see if it contradicts
+something else in the future." So 0x4f6bf0, 0x4f6ed0, 0x4f7060 and 0x4f71d0 are owned by
+`src/Apps/FTS/hud/hud_mpinfobox.cpp`, flagged a guess and provisional; a later contradiction
+reopens it.
