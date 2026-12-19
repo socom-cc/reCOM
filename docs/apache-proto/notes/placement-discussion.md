@@ -2865,3 +2865,13 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
   of the proposed `Exec<Name>` / `Test<Name>` (an assumption; the other reading is `Act<Name>` alone):
   0x4ed770 `ActExecCueScaryMusic`, 0x4ed7b0 `ActExecReportStatus`, 0x4ed7e0 `ActExecWhassup`, 0x4ed820 `ActExecSayAgain`, 0x4ed870 `ActExecNiceOne`, 0x4ed8d0 `ActTestNodeAction`, 0x4ed9c0 `ActExecNodeAction`, 0x4eda50 `ActExecVoteAll`, 0x4edb60 `ActTestVoteAll`, 0x4edc70 `ActExecVote`, 0x4edcf0 `ActTestVote`, 0x4edd60 `ActExecMute`, 0x4eddc0 `ActTestMute`, 0x4ede40 `ActExecSelectPlayer`, 0x4edf70 `ActTestPlayer`, 0x4ee0a0 `ActTestOnline`, 0x4ee110 `ActExecRadioOnOff`, 0x4ee120 `ActTestRadioOnOff`, 0x4ee170 `ActExecSetChannel`, 0x4ee1b0 `ActExecCharacterTaunt`, 0x4ee270 `ActTestMessage`, 0x4ee3f0 `ActExecSendMessage`, 0x4ee4f0 `ActExecIntimidate`, 0x4ee540 `ActTestIntimidate`, 0x4ee5a0 `ActExecCommandArg`, 0x4ee650 `ActTestCommandArg`, 0x4ee6f0 `ActExecCommand`, 0x4ee7b0 `ActTestCommand`, 0x4ee920 `ActExecSelectTeam`, 0x4ee930 `ActTestTeam`.
   Signature of all: `(CZSealBody* seal, int arg)`. Not prefixed: StepOut, StepIn and the two setters.
+- Accepted by the user: the class names **`OrdersMenu`** (SOCOM 1's class; the menu, global 0x606ca0) and
+  **`OrdersMenuItem`** (from the file name; 0x740 bytes, no virtual table of its own, the 2D group a member at
+  +0x14), and 0x4eec20 **`ClearCurrentItem()`**, 0x4eec30 **`SetCurrentItem(OrdersMenuItem* item)`** (free functions).
+- Drawing read (0x4ef6f0, 0x4ef7d0, 0x4ef970, 0x4efb60, 0x4efcb0; 0x4eef50 by its calls only): all take the menu first.
+  0x4efcb0(float dT) switches on the state byte +0x740: 0 opening (box fades in, column slides in, then state 1),
+  1 / 5 / 6 open (box and column laid out), 2 / 3 closing (waits for the eight slots, then box out and column out;
+  2 goes to 3, otherwise to 4 with the path count +0x748 reset and the root's children hidden), 4 closed (0x4ef6f0).
+  It calls the item's 0x4f0130 on the menu itself, and the menu's constructor runs the item constructor on
+  itself: `OrdersMenu` derives from `OrdersMenuItem` (the root item, 0x740 bytes; the menu's own members from +0x740).
+  A slot (8 bytes) is a direction +0 (1.0 or -1.0) and a progress +4 (0 = at rest).
