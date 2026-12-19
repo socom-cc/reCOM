@@ -3574,3 +3574,32 @@ with its `SetColor`. Both bodies store three floats, hence the equal bytes. SOCO
 0x4f8da0	new	SelectedSlot::SetColor(float r, float g, float b) (the user's decision 2026-12-19): three float stores; the only reference in the image is slot +0x78 of SelectedSlot's virtual table 0x5576c0 (word 0x557738), no direct call; the tool's exact pair with C2DString::SetFadeTimeMaxMin 0x3a6e20 is a coincidence of bytes	coordinator	2026-12-19	src/Apps/FTS/hud/hud_weaponslot.cpp
 removed	0x3a6e20	C2DString::SetFadeTimeMaxMin: no function of this build is it; its exact partner 0x4f8da0 is SelectedSlot::SetColor (reached only through that class's virtual table); inlined or dropped, not looked for	coordinator	2026-12-19
 ```
+
+## zrndr_iris.cpp, 0x2812f0-0x281760, and where `_decay<T>` goes (the user's decision 2026-12-19)
+
+`_decay<f>` 0x281760 is a template instance (the prototype's symbol is weak; no debug record
+names a header; `src/` does not define it): `_decay<float>(float& value, const float& goal,
+float rate, float dT)`. The compiler emits it with the first unit in link order that uses it:
+seal.cpp's tail in SOCOM 1, here the tail of the four functions before it, whose 0x2812f0
+calls it (the seal callers, `CZSealBody::Tick` and `CSealCtrlAi::Tick`, come later).
+
+Those functions are a unit of their own: the initialiser 0x54bd20 (only `<iostream>` Init
+objects) stands between zrndr_pipe.cpp's and char_type.cpp's, and the statics 0x55957c,
+0x559580 and 0x5bcb70 are used by 0x2812f0 only. It is the iris effect: an object that is a
+member of `CPipe` (+1672; constructor 0x2816e0 called by the `CPipe` constructor, destructor
+0x281690 by `~CPipe`), an on/off setter 0x281680 called by the tick of the zAnim command
+`IRIS_EFFECT` (0x1e0f10), and the per-frame step 0x2812f0 called by `CCoreState::Tick`: it
+takes the average of the capture thread's samples (0x36fcd0), turns it into a target between
+two limits, eases a value toward it with `_decay`, averages the last three and writes an
+overlay strength into the pipe. "Brightness" for the samples is the coordinator's reading;
+the capture thread and the destructor were not read. No class name in the image.
+
+Decided: `src/gamez/zRender/zrndr_iris.cpp` (invented, after the command and zrndr_pipe.cpp)
+owns 0x2812f0-0x281760 and 0x54bd20; `_decay<f>` leaves seal.cpp. The template's source home
+is noted as `zmath.h`: zRender does not include zSeal's headers, so the header must be one
+both see; which one is a guess. Function and class names are not decided.
+
+```tsv
+0x2812f0-0x281760	-	the user's decision 2026-12-19 (the coordinator's proposal): the iris effect unit: the per-frame step, the setter, the destructor and the constructor of a CPipe member, and the template instance _decay<f> in its tail (emitted with the first unit that uses it; seal.cpp in SOCOM 1); own initialiser 0x54bd20 and statics 0x55957c, 0x559580, 0x5bcb70; file name invented after the zAnim command IRIS_EFFECT	coordinator	2026-12-19	src/gamez/zRender/zrndr_iris.cpp	guess
+0x54bd20-0x54bd20	-	the user's decision 2026-12-19: the iris unit's static initialiser	coordinator	2026-12-19	src/gamez/zRender/zrndr_iris.cpp	guess
+```

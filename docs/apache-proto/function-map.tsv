@@ -3997,11 +3997,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2809f0	356	deviating	0x24a690	332	erase__Q23std70__vector_imp<15tag_DelayedNode,Q23std28allocator<15tag_DelayedNode>,0>FP15tag_DelayedNodeP15tag_DelayedNode	authored	-	src/gamez/zRender/zrndr_pipe.cpp	0.407	0.488	0.733	+24	settled	-	-
 0x280b60	1808	deviating	0x24a870	1152	insert__Q23std70__vector_imp<15tag_DelayedNode,Q23std28allocator<15tag_DelayedNode>,0>FP15tag_DelayedNodeUiRC15tag_DelayedNode	authored	-	src/gamez/zRender/zrndr_pipe.cpp	0.478	0.557	0.686	+656	settled	-	-
 0x281270	128	new	-	-	-	-	-	src/gamez/zRender/zrndr_pipe.cpp	-	-	-	-	settled	guess,owner-settled	-
-0x2812f0	904	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x281680	12	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x281690	68	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x2816e0	124	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
-0x281760	76	exact	0x25ed80	76	_decay<f>__FRfRCfff	authored	-	src/gamez/zSeal/seal.cpp	1.000	1.000	1.000	+0	exact	moved	-
+0x2812f0	904	new	-	-	-	-	-	src/gamez/zRender/zrndr_iris.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x281680	12	new	-	-	-	-	-	src/gamez/zRender/zrndr_iris.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x281690	68	new	-	-	-	-	-	src/gamez/zRender/zrndr_iris.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x2816e0	124	new	-	-	-	-	-	src/gamez/zRender/zrndr_iris.cpp	-	-	-	-	settled	guess,owner-settled	-
+0x281760	76	exact	0x25ed80	76	_decay<f>__FRfRCfff	authored	-	src/gamez/zRender/zrndr_iris.cpp	1.000	1.000	1.000	+0	exact	guess,moved,owner-settled	-
 0x2817b0	8	new	-	-	-	-	-	src/gamez/zCharacter/char_type.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
 0x2817c0	8	new	-	-	-	-	-	src/gamez/zCharacter/char_type.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
 0x2817d0	8	new	-	-	-	-	-	src/gamez/zCharacter/char_type.cpp	-	-	-	-	settled	copy,guess,owner-settled	-
@@ -12559,7 +12559,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x54bb70	60	deviating	0x482ee0	100	__sinit_zrdr_parse.cpp	compiler-generated	-	src/gamez/zReader/zrdr_parse.cpp	0.200	0.200	0.400	-40	settled	-	-
 0x54bbb0	84	deviating	0x482f50	84	__sinit_zrndr_init.cpp	compiler-generated	-	src/gamez/zRender/zrndr_init.cpp	0.905	0.905	0.905	+0	settled	-	-
 0x54bc10	260	deviating	0x482fb0	416	__sinit_zrndr_pipe.cpp	compiler-generated	-	src/gamez/zRender/zrndr_pipe.cpp	0.450	0.473	0.556	-156	settled	-	-
-0x54bd20	84	new	-	-	-	-	-	-	-	-	-	-	settled	-	-
+0x54bd20	84	new	-	-	-	-	-	src/gamez/zRender/zrndr_iris.cpp	-	-	-	-	settled	guess,owner-settled	-
 0x54bd80	268	deviating	0x483150	324	__sinit_char_type.cpp	compiler-generated	-	src/gamez/zCharacter/char_type.cpp	0.405	0.459	0.459	-56	settled	-	-
 0x54be90	100	exact	0x4832a0	100	__sinit_pickup_main.cpp	compiler-generated	-	src/gamez/zEntity/pickup_main.cpp	1.000	1.000	1.000	+0	exact-position	-	-
 0x54bf00	2372	deviating	0x483310	2176	__sinit_seal.cpp	compiler-generated	-	src/gamez/zSeal/seal.cpp	0.841	0.841	0.848	+196	table-entry	-	-

@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2881 | 1212 | 23316 | 1972824 | 0 | 637864 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2886 | 1212 | 23316 | 1972824 | 0 | 639056 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -114,7 +114,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 110 | 1069 | 0 | 497 | 187 | 2832 | 594728 | 0 | 121940 | 43680 |
+| gamez/zSeal | 109 | 1069 | 0 | 497 | 187 | 2756 | 594728 | 0 | 121940 | 43680 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 309 | 0 | 263 | 45 | 1404 | 186836 | 0 | 77332 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
@@ -137,10 +137,10 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: MSL) | 37 | 126 | 0 | 5 | 13 | 752 | 35340 | 0 | 1508 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 3 | 216 | 38196 | 0 | 504 | 68 |
 | gamez/zUtil | 22 | 59 | 0 | 99 | 5 | 600 | 12252 | 0 | 21660 | 832 |
-| (new, unplaced) | 0 | 0 | 0 | 156 | 0 | 0 | 0 | 0 | 31404 | 0 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 1 | 468 | 28656 | 0 | 400 | 1560 |
+| (new, unplaced) | 0 | 0 | 0 | 151 | 0 | 0 | 0 | 0 | 30212 | 0 |
+| gamez/zRender | 10 | 38 | 0 | 42 | 13 | 340 | 20596 | 0 | 6612 | 2248 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
-| gamez/zRender | 9 | 38 | 0 | 37 | 13 | 264 | 20596 | 0 | 5420 | 2248 |
 | (src root) | 0 | 3 | 0 | 59 | 31 | 0 | 8208 | 0 | 15344 | 1728 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 52 | 0 | 18 | 15 | 0 | 20124 | 0 | 2384 | 596 |
@@ -415,7 +415,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10960 rows.
+deviating). 10962 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2886,6 +2886,7 @@ deviating). 10960 rows.
 | 0x280b60 | 0x24a870 | insert of vector_imp<tag_DelayedNode> (0.478): 1 of 1 S1 callers paired; 6 of 7 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x281270 | new | COcclusionTest::~COcclusionTest() (class name the coordinator's, accepted by the user 2026-12-17): destructor of the global 0x5bcb40, registered by the zrndr_pipe initialiser 0x54bc10 directly after thePipe's | coordinator | 2026-12-17 | src/gamez/zRender/zrndr_pipe.cpp, guess |
 | 0x2812f0 | new | a new per-frame screen effect from CCoreState::Tick (sine, cosine, decay, packet) | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x2812f0-0x281760 | (owner only) | the user's decision 2026-12-19 (the coordinator's proposal): the iris effect unit: the per-frame step, the setter, the destructor and the constructor of a CPipe member, and the template instance _decay<f> in its tail (emitted with the first unit that uses it; seal.cpp in SOCOM 1); own initialiser 0x54bd20 and statics 0x55957c, 0x559580, 0x5bcb70; file name invented after the zAnim command IRIS_EFFECT | coordinator | 2026-12-19 | src/gamez/zRender/zrndr_iris.cpp, guess |
 | 0x281680 | new | sets a byte at +0x30 and a global (caller new 0x1e0f10); the tool paired it with first() | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x281690 | new | deleting destructor of the member at CPipe +1672 (called from the CPipe destructor); the tool paired it with a vector_deleter constructor | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x2816e0 | new | constructor of a CPipe settings member (defaults; its byte +0x30 is set by 0x281680) | apache-proto-check-g3 | 2026-12-14 | - |
@@ -9905,6 +9906,7 @@ deviating). 10960 rows.
 | 0x54bbb0 | 0x482f50 | __sinit_zrndr_init.cpp: missed pair; iostream objects only, the same table slot between zrdr_parse and zrndr_pipe and the same .bss place after zrdr_parse's | apache-proto-check-g36 | 2026-12-17 | src/gamez/zRender/zrndr_init.cpp |
 | 0x54bc10 | 0x482fb0 | __sinit_zrndr_pipe.cpp: registers nInit, wInit and the CPipe destructor as S1 does; CPipe is now built by the new constructor 0x280770 | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x54bd20 | new | builds only the <iostream> Init objects (gp 0x559574 and 0x559578, chain nodes 0x5bcb50 and 0x5bcb60) of the new unit at 0x2812f0, whose statics 0x55957c and 0x5bcb70 follow; table slot between zrndr_pipe's and char_type's | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54bd20 | (owner only) | the user's decision 2026-12-19: the iris unit's static initialiser | coordinator | 2026-12-19 | src/gamez/zRender/zrndr_iris.cpp, guess |
 | 0x54bd80 | 0x483150 | __sinit_char_type.cpp: the same objects and destructors registered in order | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x54c850 | 0x483b90 | __sinit_seal_ai.cpp: table position 67 on both sides, between seal.cpp and seal_anim.cpp; its data block is used by the paired LookAroundTick, ComputeThrowFireParams, PreTick, Initalize, AcquireDatabaseHandles and ScanTick | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x54ce90 | 0x4840b0 | __sinit_seal_dyn.cpp: CSTable(0,1024) and its registration, the parameter stores, the CCameraParams vector built and reserved (5), ~CharacterDynamics registered, as in SOCOM 1 | apache-proto-check-g21 | 2026-12-14 | - |
