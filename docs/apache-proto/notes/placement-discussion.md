@@ -2879,3 +2879,12 @@ reco), `Cmd` (zAnim's `CmdParse...` / `CmdTick...`). Proposed and open: `Exec<Na
   `ResetColumn(OrdersMenuItem*)`, 0x4ef7d0 `SlideColumn(float dT, OrdersMenuItem*, bool out)`, 0x4ef970
   `LayoutHelpBox(OrdersMenuItem*)`, 0x4efb60 `FadeHelpBox(float dT, OrdersMenuItem*, bool in)`, 0x4efcb0
   `RefreshDisplay(float dT)` (SOCOM 1's name, by role), 0x4effa0 `ColumnAnim::ColumnAnim()` (struct `ColumnAnim`).
+- Accepted by the user 2026-12-19 (ordersmenu_item.cpp, `OrdersMenuItem` members; 0x4f0130, 0x4f0560 and 0x4f0a30
+  not read): 0x4effc0 `UpdateHidden(bool recurse)`, 0x4f0130 `HideChildren()`, 0x4f0370 `Get2D()`, 0x4f03d0 `FindChildren(const char* label, std::vector<OrdersMenuItem*>* out, bool recurse)`, 0x4f0510 `AddChild(OrdersMenuItem* child)`, 0x4f0560 `DeleteChildren()`, 0x4f05c0 `RemoveChild(OrdersMenuItem* child)`, 0x4f0670 `SetDescription(const char* text)`, 0x4f0690 `SetName(const char* name)`, 0x4f0710 `SetLabel(const char* text, int maxChars)`, 0x4f07d0 `SetCommand(CommandRecord* record)`, 0x4f07e0 `StartTimer(float seconds)`, 0x4f0800 `TickTimers(float dT)`, 0x4f0a10 `IsTimerRunning()`, 0x4f0a30 `~OrdersMenuItem()`, 0x4f0c00 `OrdersMenuItem()`.
+  0x4f0a00 and 0x4f0a20 are library `vector::empty` copies like the six `size` / `operator[]` copies; no name.
+  The object at +0x14 is a plain `C2D` (the constructor calls `C2D::C2D()` and inserts the three C2DBitmapPoly
+  +0x30, +0x220, +0x410 and the two C2DString +0x600 label, +0x698 description into its list); `Get2D` replaced
+  the coordinator's `GetGroup`. Layout from the constructor: children vector +0, parent +0xc, record +0x10, name
+  pointer +0x694, +0x72c = -1, hidden +0x730 = 1, timer +0x734, ready +0x738 = 1, a flag +0x739, node action
+  +0x73c. RemoveChild 0x4f05c0 has an original bug: a store of zero to address 0xc (`found->m_parent = NULL`
+  before `found` is set, by the look of it); kept as it is.
