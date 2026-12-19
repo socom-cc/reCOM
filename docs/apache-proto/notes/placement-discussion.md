@@ -3077,3 +3077,7 @@ rate * rounds it won (at most 0.25 to 0.35). What seal +0x5a0 counts is not know
 0x4f7ec0 is a member returning the float +0x2c of the reco object (0x6081cc). Its only writer
 is `cbrecoNotify` 0x4f80e0 on notify type 5: (value + 6000) / 7000 clamped to 0..1, the
 microphone input level. `OrdersMenu::Tick` sizes the level meter's bar with it. Not named yet.
+
+Accepted by the user 2026-12-19: `CRating::AddTeam(float rating, int team, int roundsWon,
+bool won)` (the two argument names a guess) and `GetLevel()` for 0x4f7ec0; the reco object's
+class stays unnamed.
