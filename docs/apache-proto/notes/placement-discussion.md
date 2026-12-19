@@ -3237,3 +3237,5 @@ sums of the game and round CSealStats members +0xc, +0x12, +0x0 and +0x3c: the g
 `m_sMvpScore` the score, which agrees with row 25's reading of the rating weight.
 `LoadCharacter` 0x4fb260 also shows the panel and sets state 2; it is what SetState(2) calls
 from the closed state.
+
+The user 2026-12-19: 0x4fb260 is `CWeaponExchange::Open()`, not `LoadCharacter`.
