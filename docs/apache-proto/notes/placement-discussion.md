@@ -3303,3 +3303,7 @@ stack by its look" is superseded by this.
 Row 9's `CSealCtrlAi::FindHideLoc` 0x325670 read: (const CPnt3D* pos, packed grid location*
 out) returning bool; it maps a position to an AI-map cell and, failing that, walks the line to
 the seal's position for a valid cell. Nothing in it says "hide"; the name rests on its caller.
+
+The user 2026-12-19: 0x27b710 is `CPipe::PushAlpha(float alpha)` and 0x27b7a0
+`CPipe::PushNodeAlpha(zdb::CNode* node)` (the user's names; they replace `AddDelayedNode` and
+`DelayNode`, and the coordinator's `PushOpacity` / `PushNodeOpacity`).
