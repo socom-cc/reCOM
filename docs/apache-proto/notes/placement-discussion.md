@@ -3081,3 +3081,17 @@ microphone input level. `OrdersMenu::Tick` sizes the level meter's bar with it. 
 Accepted by the user 2026-12-19: `CRating::AddTeam(float rating, int team, int roundsWon,
 bool won)` (the two argument names a guess) and `GetLevel()` for 0x4f7ec0; the reco object's
 class stays unnamed.
+
+### Row 25: seal +0x5a0 is the MVP score (2026-12-19)
+
+Every 16-bit access at +0x5a0 in the image: CZSealState::UpdateLocalSeal (read),
+IncrementalUpdateRemoteSeal (write), CZSealBody::RemoteRespawn (saved and restored),
+CMPExitState::Init (`+0x5a0 += +0x5e8`), 0x4e53c0, and the score popup's AddRow and
+GetTeamMembers. CMPExitState::Init adds the round's stats record into the game's member by
+member, as SOCOM 1's source does (`game.m_sMvpScore += round.m_sMvpScore`): in this build the
+game record `m_mp_stats` is at seal +0x564 and the round record `m_stats` at +0x5ac, their
+counters are 16-bit now, and +0x3c is the only signed one, as `s16 m_sMvpScore` is in SOCOM 1.
+The writers of stats +0x3c are CSealStats::UpdateMvpScore, Kill, DeductKill, Rescue, Bomb and
+Reset. So seal +0x5a0 is `m_mp_stats.m_sMvpScore`, and a player's weight in the rating is the
+MVP score of the game (floored at 0): a team's rating change is shared among its players in
+proportion to it.
