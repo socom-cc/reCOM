@@ -3848,3 +3848,27 @@ C, D, E, F, H and J are not decided.
 0x4495f0-0x44fce0	-	the user's decision 2026-12-19 (file name from the user's list, a guess): CZUniversInformationServer::CAcctDB, CSMGetServerList, the server and universe lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_file.cpp	guess
 0x5503f0-0x5503f0	-	the user's decision 2026-12-19: __sinit_lobby_file.cpp (SOCOM 1's scheme): builds CAcctDB 0x5e9300 and the server and universe lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_file.cpp	guess
 ```
+
+### The lobby span: H is three units (2026-12-19; nothing decided)
+
+Asked by the user for more evidence on H. Found: H holds **two pooled empty strings**. 0x5350d8
+is used by JoinGame 0x447330 and DoJoinRandomGame 0x447fc0; 0x535288 by the stats decoder
+0x448630, Register 0x448ae0, Login 0x448d50, cbGetPlayerStats 0x449090, the stats encoder
+0x449310 and PasswordSecurity 0x449580. One unit pools the empty string (zNetMedius.cpp: one
+copy for 0x42fa50 and Init), so the game code and the stats and account code are two units.
+With the three double UI variable names found before, H is three:
+
+| part | range | holds | fixed by |
+| --- | --- | --- | --- |
+| Ha | 0x446080 to cut 1 | JoinAsSpectator, the joined count, the game player list | three statics shared by 0x446220, 0x446360, 0x446660 |
+| Hb | cut 1 to cut 2 | the game valves, mission sequence, JoinGame, the random game, CreateGame; the initialiser 0x550350 (its BriefingRoom object is used by 0x447330, 0x447e20, 0x447fc0) | six literals shared by 0x446bf0 and JoinGame, one by CreateGame |
+| Hc | cut 2 to 0x4495f0 | stats, Register, Login, player description, PasswordSecurity | the empty string 0x535288 from 0x448630 to 0x449580; the buffers 0x5e9200-0x5e92a8 (used by 0x448630-0x448d50) lie after Hb's object and before lobby_file.cpp's |
+
+Cut 1 is 0x4466c0, 0x4469a0 or 0x446bf0 (GetAnnouncements and its callback, GetUsagePolicy and
+its callback are tied to neither side). Cut 2 is between CreateGame 0x448170 and 0x448630:
+BanSelfFromGame 0x448350 and its callback, the end-of-game stats update 0x4483f0, the stats
+record fill 0x448490 and the stats refresh 0x4485b0 are tied to neither side by literals; by
+content 0x4483f0-0x4485b0 are stats code (they use the records 0x5e8900.. that 0x449090 and
+0x449310 use), which puts cut 2 at 0x4483f0. Tried without result: padding and non-text items
+in the read-only data (`rogaps.py`: literals are aligned by their size, no unit marker), the
+small statics (they are globals used across units).
