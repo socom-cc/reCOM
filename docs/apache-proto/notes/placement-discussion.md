@@ -4192,3 +4192,10 @@ open guesses.
 0x4e1f40-0x4e20f0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between PoseBitmap::Tick and Init	coordinator	2026-12-20	src/Apps/FTS/hud/hud_posebitmap.cpp	
 0x4e7060-0x4e7060	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between CTeamMateNames::UnInit and Init	coordinator	2026-12-20	src/Apps/FTS/hud/hud_teammatenames.cpp	
 ```
+
+The 35 template and library functions whose owner changed are named in their rows (accepted by
+the user 2026-12-20): the iterator pieces of `std::vector<zar::CKey*>`; the font's container
+code (in each pair the smaller function is `erase`, the larger, citing "vector::insert length
+error", is `insert`; two tree `insert_one`); `_zmalloc<eight>`; `MD5Transform` and `Encode`.
+Without a name: 0x415e10 (class not identified), the 20-byte record inside `C2DFontEntry` and
+the value type of the jamo style map.
