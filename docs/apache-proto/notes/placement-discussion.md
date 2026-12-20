@@ -3782,3 +3782,46 @@ G's front (0x442880-0x4432b0, errors and status) and its chat part are one unit 
 no tail separates them. The user's lobby_chat.cpp range starts at 0x444a80, inside G's tail.
 `CLobbyFileIO` and `lobby_file.cpp` have no trace in the image (the only class names here:
 RoomGame, BriefingRoom, CZUniversInformationServer::CAcctDB, CSMGetServerList).
+
+### The lobby span: the weak spots tested with the string pools (2026-12-19; nothing decided)
+
+New evidence, `lobby_strs.py`, `lobby_links.py`, `fnrefs.py` (scratch): the read-only data each
+function uses. Each unit has its own block of string literals, in the order of the text
+(0x533028-0x535a28 for this span, the units' blocks disjoint and in link order). Inside a unit
+an ordinary function's literal is pooled (one copy, shared by its users: `%d` by five functions
+of D, `MP_PLAYER_NOT_FOUND` by four); units D, C, F and K (79, 62, 46 and 34 functions) have no
+literal twice. So a literal shared by two ordinary functions puts them in one unit, and a
+literal that exists twice separates its users. Template instances carry their own copies
+(`Memory allocation failure` six times), so they prove nothing. No tie is not a boundary.
+
+Corrections to the table above:
+- **A and B are one unit.** `CZOnlineLobby::Init` 0x430720 uses the empty string 0x5330a8,
+  which lies inside the literal run of the UI variable registration 0x42fa50 (between
+  "MEDIUS_MOTD" and "MEDIUS_CLAN_MESSAGES"). So the six vector frees 0x42fdb0-0x430030 stand
+  in the middle of a unit: template instances are not always at a unit's end, and a "tail"
+  alone is weak evidence. (The earlier line naming `cbConnect` 0x430710 as the user was a
+  fault of `absuse.py`, which is one row early there.)
+- **H is at least two units.** "BSEALLISTVAR", "BTERRLISTVAR", "BSPECLISTVAR" exist twice:
+  0x534ec8.. used by cbGameWorldPlayerListCallback 0x446360 and 0x535108.. used by JoinGame
+  0x447330. The game valve function 0x446bf0 shares six literals with JoinGame, and 0x446660
+  shares three statics with 0x446220 and 0x446360. So the cut lies at 0x4466c0, 0x4469a0 or
+  0x446bf0 (before GetAnnouncements, before GetUsagePolicy, or before the valves); nothing
+  narrows it further. The first part (the joined count and the game player list) has no
+  initialiser; it is a unit of its own or the end of G.
+- 0x5336a0 (16 zero bytes at the end of C's block, used by C, by lobby_lan.cpp and by H's
+  initialiser) is a global object, not a literal.
+
+Boundaries and what holds them:
+
+| boundary | evidence | strength |
+| --- | --- | --- |
+| B/C near 0x431f80 | two initialisers; C's block holds the string `lobby_roomlist.cpp`; the four RoomGame functions 0x431f80-0x4320b0 are C's by theme only | sure within four functions |
+| C/D 0x436090, D/E 0x43a480, E/F 0x43cfa0 | the destructors each initialiser registers are the unit's last functions; literals twice across each pair | sure |
+| F/G 0x442880 | "MP_MEDIUS_ERROR" twice (ConnectErrorStateHandler 0x43e110, RecoverFromNetError 0x442a30); the first literal of G's block is used by 0x442890; 0x442880 and 0x442a20 are not emitted inlines (their first callers are earlier units) | sure within 0x442880-0x442a30 |
+| inside G at 0x4432b0 | none: no tie and no double literal between the error code and the chat | open |
+| G/H 0x446080 | two initialisers; but H's first part may be G's end | open |
+| inside H | the three double literals | sure a cut exists; three candidate places |
+| inside H at 0x4483f0 (stats, Register, Login) | none; PasswordSecurity 0x449580 shares the empty string 0x535288 with 0x449310, so 0x448630-0x449580 hang together | open |
+| H/I 0x4495f0 | two initialisers; "$~" twice | sure |
+| I/J 0x44fcf0 | I's registered destructors and thunks end there; "MP_MEDIUS_ERROR" a third time in cbErrorMessage | sure |
+| J/K 0x44ffa0 | none: J's two literals stand directly before K's block; cbBuddyGetPermission uses K's pending list | open |
