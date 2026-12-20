@@ -4119,3 +4119,10 @@ first half were changed in settled-pairs.tsv; the block above still shows the ol
 seal_ik.cpp keeps `CZSealBody::TurnSetup` and its initialiser. Still without a name: 0x2d8190,
 0x2d81d0, 0x31b990 (used only for a remote-controlled seal, on what the controller's virtual
 +0x1c returns; it may belong to remote_control.cpp), 0x365960, 0x367690, 0x4c6be0.
+
+0x2d8190 is `THROW_PARAMS::THROW_PARAMS()` (2026-12-20): the record is `CharacterDynamics`'
+`m_throw_params`, by the loader's tags. The user renamed the type from the source's
+`throw_params` to `THROW_PARAMS`; the source under `src/` is not changed here. Proposed and
+not yet decided: `cam_wiggle::cam_wiggle()` for 0x2d81d0 (the `CAMERA_WIGGLE` record:
+Amplitude, Duration, Rate), `CRemoteCtrl::IsInVehicle() const` for 0x31b990 with a move to
+remote_control.cpp, `CPauseSelection` for the class of 0x4c6be0; no name for 0x365960, 0x367690.
