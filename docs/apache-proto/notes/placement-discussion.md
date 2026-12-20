@@ -4099,3 +4099,12 @@ inside the library's code: library code, classified by the coordinator and repor
 ```tsv
 0x18c470-0x18c4a0	-	four adjustor thunks of the C++ library's stream destructors (exact pairs, by their symbols), inside the library's code; classified by the coordinator 2026-12-20	coordinator	2026-12-20	provider:MSL	
 ```
+
+### The unnamed functions of the boundary runs, first pass (the user 2026-12-20)
+
+Eight named, in their rows: the three new `CIO` virtuals (`fread_async`, `fwrite_async`: the
+user's spelling; `Sync`), `CWaitHold::Set`, `CSTable::AddString`, `CZFTSWeapon::InvFTSDamage`
+(the user's), `PlacedExplosive::IsRemote` and `SetRemote`. The user named three; the answer is
+read as accepting the other five (said so to the user). 0x1ff790 is the key list's `begin()`,
+library code. Still without a name: 0x2d8190, 0x2d81d0, 0x2f0a20, 0x31b990, 0x33d4d0, 0x34b3f0,
+0x365960, 0x367690, 0x3828c0, 0x4c6be0 (what is known of each is in its row).
