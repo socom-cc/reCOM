@@ -4145,3 +4145,24 @@ Accepted by the user 2026-12-20: `CSTable::OnStringAdded(char*)` (0x367690);
 `CSTable::OnOverflow` and `CUIVarSTable::OnOverflow` (0x367790, 0x409550) in place of
 `AddString`; `GetMissionFolders()` (0x365960, a guess). With these every game function of the
 boundary runs has a name.
+
+### Position guesses: the screens and the islands (2026-12-20)
+
+1,590 functions carry the tool's position guess; settled rows cover 101, leaving 1,489 in 643
+runs (scratch: `cleanup/guessruns.py`, `cleanup/guessscreen.py`). Two screens: A, the run cites
+a source-file string other than its owner's (4 runs; three are header names, one is
+mem_overload.cpp); B, the guessed owner is not the majority among the 8 owned, non-guessed
+functions on both sides (110 runs, 310 functions: 90 at a file's edge, 205 functions; 20
+islands, 105 functions). 533 runs (1,179 functions) pass both.
+
+The islands were read and shown to the user. Decided so far: the run 0x539f68-0x549970 is not
+code (34 entries of read-only data the disassembly took for functions: 15 type records and
+base lists of classes, 12 string literals, 4 jump tables, 3 tables of the voice codec); the
+user puts them under the owner label `not-code`. Each row's description names the function or
+class the data belongs to. Proposed and not yet decided: five owner changes (0x1ff7c0-0x1ff8a0
+to zar_main.cpp, 0x35d370-0x35fb80 to ztwod_font.cpp, 0x415e10 to zui_skb_srv.cpp, 0x4fef50 and
+0x4fefa0 to mem_overload.cpp, 0x5365d0 and 0x537380 to the RSA library) and twelve names.
+
+```tsv
+0x539f68-0x549970	-	the user's decision 2026-12-20: not code: 34 entries of read-only data (type records of classes, string literals, jump tables, codec tables) taken for functions; the tool had guessed main.cpp by position	coordinator	2026-12-20	not-code	
+```

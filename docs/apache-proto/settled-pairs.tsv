@@ -9546,6 +9546,7 @@ release	prototype	basis	checker	date	owner	flags
 0x539c10	0x415fb4	longReverse: missed pair; the SHA byte swap, called by SHAUpdate 0x47f068 and SHAFinal 0x47f210 on the SOCOM 2 side as on SOCOM 1's; library code	apache-proto-check-g36	2026-12-17		
 0x539c40	0x416444	SHAtoByte: missed pair; the digest copy, called only by SHAFinal 0x47f210 as on SOCOM 1's side; library code	apache-proto-check-g36	2026-12-17		
 0x539f68	new	not code: the build-date string "Jul 28 2003" used by the build-stamp formatter 0x481918	apache-proto-check-g36	2026-12-17		not-code
+0x539f68-0x549970	-	the user's decision 2026-12-20: not code: 34 entries of read-only data (type records of classes, string literals, jump tables, codec tables) taken for functions; the tool had guessed main.cpp by position	coordinator	2026-12-20	not-code	
 0x539f78	new	not code: the build-time string "12:33:46" and the date formats of 0x481918	apache-proto-check-g36	2026-12-17		not-code
 0x53bb48	new	not code: the word table {2, 4, 8, 16} of the LPC-10 decode_	apache-proto-check-g36	2026-12-17		not-code
 0x541930	new	not code: a codebook descriptor (20 bytes: two counts and three table pointers) of the voice codec's libquan.c, used by 0x4a3ce8 and 0x4a3fb8	apache-proto-check-g36	2026-12-17		not-code

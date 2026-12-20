@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3093 | 1212 | 23316 | 1972824 | 0 | 683300 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3059 | 1212 | 23316 | 1972824 | 0 | 682612 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -146,8 +146,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zBody | 4 | 76 | 0 | 25 | 15 | 72 | 17796 | 0 | 3336 | 1580 |
 | gamez/zEntity | 29 | 70 | 0 | 19 | 12 | 744 | 18700 | 0 | 2468 | 888 |
 | gamez/zArchive | 7 | 49 | 0 | 26 | 19 | 164 | 17652 | 0 | 2336 | 1576 |
-| Apps/FTS | 10 | 28 | 0 | 53 | 11 | 112 | 4916 | 0 | 8008 | 3136 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
+| Apps/FTS | 10 | 28 | 0 | 19 | 11 | 112 | 4916 | 0 | 7320 | 3136 |
 | gamez/zGame | 5 | 33 | 0 | 13 | 16 | 160 | 10840 | 0 | 1936 | 2028 |
 | gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13264 | 0 | 1184 | 224 |
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
@@ -171,6 +171,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: SCE libpad2) | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 2568 | 0 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
+| (src root) | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 0 | 688 | 0 |
 | (no owner file) | 6 | 1 | 0 | 0 | 7 | 80 | 156 | 0 | 0 | 296 |
 | (provider: SCE crt0) | 0 | 1 | 0 | 0 | 0 | 0 | 448 | 0 | 0 | 0 |
 | (provider: SCE libinet) | 17 | 1 | 0 | 1 | 0 | 2004 | 124 | 0 | 168 | 0 |
@@ -413,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11109 rows.
+deviating). 11110 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -9964,6 +9965,7 @@ deviating). 11109 rows.
 | 0x539c10 | 0x415fb4 | longReverse: missed pair; the SHA byte swap, called by SHAUpdate 0x47f068 and SHAFinal 0x47f210 on the SOCOM 2 side as on SOCOM 1's; library code | apache-proto-check-g36 | 2026-12-17 | - |
 | 0x539c40 | 0x416444 | SHAtoByte: missed pair; the digest copy, called only by SHAFinal 0x47f210 as on SOCOM 1's side; library code | apache-proto-check-g36 | 2026-12-17 | - |
 | 0x539f68 | new | not code: the build-date string "Jul 28 2003" used by the build-stamp formatter 0x481918 | apache-proto-check-g36 | 2026-12-17 | not-code |
+| 0x539f68-0x549970 | (owner only) | the user's decision 2026-12-20: not code: 34 entries of read-only data (type records of classes, string literals, jump tables, codec tables) taken for functions; the tool had guessed main.cpp by position | coordinator | 2026-12-20 | not-code |
 | 0x539f78 | new | not code: the build-time string "12:33:46" and the date formats of 0x481918 | apache-proto-check-g36 | 2026-12-17 | not-code |
 | 0x53bb48 | new | not code: the word table {2, 4, 8, 16} of the LPC-10 decode_ | apache-proto-check-g36 | 2026-12-17 | not-code |
 | 0x541930 | new | not code: a codebook descriptor (20 bytes: two counts and three table pointers) of the voice codec's libquan.c, used by 0x4a3ce8 and 0x4a3fb8 | apache-proto-check-g36 | 2026-12-17 | not-code |
