@@ -61,11 +61,38 @@ PROTOTYPE_PATH = "/socom.elf"
 RELEASE_PROGRAM = "SCUS_971.34"
 RELEASE_PATH = "/socom-release"
 PROGRAMS = {PROTOTYPE_PROGRAM: PROTOTYPE_PATH, RELEASE_PROGRAM: RELEASE_PATH}
-# docs/apache-proto/RULES.md: the SOCOM 2 prototype's program can be read; the release lane's
-# steps (their preflight, their writes) keep to PROGRAMS until that lane has steps of its own
+# docs/apache-proto/RULES.md: the SOCOM 2 prototype's program can be read by every lane; it is
+# written only after ``use_programs`` made it the target (a step run with ``--lane apache-proto``)
 APACHE_PROTO_PROGRAM = "s2_proto.elf"
 APACHE_PROTO_PATH = "/s2_proto.elf"
 READ_PROGRAMS = {**PROGRAMS, APACHE_PROTO_PROGRAM: APACHE_PROTO_PATH}
+# the programs a step's preflight expects open, no more and no fewer
+OPEN_PROGRAMS = dict(PROGRAMS)
+_RELEASE_LANE = (PROTOTYPE_PROGRAM, PROTOTYPE_PATH, RELEASE_PROGRAM, RELEASE_PATH)
+
+
+def use_programs(reference: str, reference_path: str, target: str, target_path: str,
+                 open_programs: dict[str, str] | None = None) -> None:
+    """Make ``target`` the program the steps write and ``reference`` the one they read names from.
+
+    The steps were written for the release lane and say ``RELEASE_PROGRAM`` for the target and
+    ``PROTOTYPE_PROGRAM`` for the reference (tools/release/lane.py); a later lane keeps those
+    names and changes what they hold. Both programs must be ones this client may read.
+    """
+
+    global PROTOTYPE_PROGRAM, PROTOTYPE_PATH, RELEASE_PROGRAM, RELEASE_PATH, PROGRAMS, OPEN_PROGRAMS
+    if READ_PROGRAMS.get(reference) != reference_path or READ_PROGRAMS.get(target) != target_path or reference == target:
+        raise BridgeError(f"{reference!r} at {reference_path!r} and {target!r} at {target_path!r} are not two known programs")
+    programs = {reference: reference_path, target: target_path}
+    expected = dict(open_programs) if open_programs is not None else dict(programs)
+    if not set(programs.items()) <= set(expected.items()):
+        raise BridgeError("the lane's two programs must be among the programs it expects open")
+    PROTOTYPE_PROGRAM, PROTOTYPE_PATH, RELEASE_PROGRAM, RELEASE_PATH = reference, reference_path, target, target_path
+    PROGRAMS, OPEN_PROGRAMS = programs, expected
+
+
+def use_release_programs() -> None:
+    use_programs(*_RELEASE_LANE)
 
 # Read-only GET endpoints (each checked in the plugin: no transaction, no save).
 READS = frozenset({

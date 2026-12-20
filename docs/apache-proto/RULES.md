@@ -49,6 +49,13 @@ The tools keep the release lane's words. In the map's columns, the generated rep
 check sheets, `release` is this lane's target (the SOCOM 2 prototype) and `prototype` is its
 reference (the SOCOM 1 release).
 
+Stage 3's first step takes the lane the same way: `names.py --lane apache-proto` reads this
+folder's map, notes and `approved-names.tsv`, reads names from `SCUS_971.34`, writes to
+`s2_proto.elf` only and keeps its record in `ghidra-applied.tsv` here. A plan made for one lane
+is refused under the other. The comment it writes at a function starts `SOCOM 2 prototype map:`
+and calls the other side `SOCOM 1 release`. The later steps of stage 3 (signatures, function
+starts, globals, references, RTTI names, types) have no lane option yet.
+
 ## Ghidra
 
 - Three programs are open in the project. Every call names its program.

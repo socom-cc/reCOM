@@ -12,6 +12,7 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 
+import ghidra_bridge as gb
 import protofacts
 
 
@@ -34,6 +35,16 @@ class Lane:
     # pair leftover functions by the ordered images of their callees (pairing.Matcher.callee_order_pass):
     # for a lane whose callers changed too much for call propagation to reach a whole library
     callee_order: bool = False
+    # Ghidra (stage 3): the program the steps write, the one they read names from, and every
+    # program the lane's rules expect open in the project (None: just those two)
+    target_program: str = "SCUS_971.34"
+    target_path: str = "/socom-release"
+    reference_program: str = "socom.elf"
+    reference_path: str = "/socom.elf"
+    open_programs: tuple[tuple[str, str], ...] | None = None
+    # the words of the plate comment the names step writes at a function
+    plate_prefix: str = "Release map: "
+    plate_reference: str = "prototype"
 
     @property
     def settled(self) -> Path:
@@ -72,7 +83,11 @@ APACHE_PROTO = Lane(
     Path("support/SCUS_971.34"), "release", "SOCOM 1 release",
     Path("support/s2_proto.elf"), "apache-proto", "SOCOM 2 prototype",
     Path("docs/apache-proto"), Path("build/apache-proto"), reference_record=Path("docs/release"), carry_line=0.70,
-    callee_order=True)
+    callee_order=True,
+    target_program=gb.APACHE_PROTO_PROGRAM, target_path=gb.APACHE_PROTO_PATH,
+    reference_program="SCUS_971.34", reference_path="/socom-release",
+    open_programs=tuple(sorted(gb.READ_PROGRAMS.items())),  # RULES.md: three programs are open
+    plate_prefix="SOCOM 2 prototype map: ", plate_reference="SOCOM 1 release")
 
 LANES = {lane.name: lane for lane in (RELEASE, APACHE_PROTO)}
 
@@ -84,6 +99,21 @@ def get(name: str | None) -> Lane:
         return LANES[name]
     except KeyError:
         raise ValueError("unknown lane %r (known: %s)" % (name, ", ".join(sorted(LANES)))) from None
+
+
+def use_programs(lane: Lane) -> None:
+    """Point the Ghidra client at the lane's two programs (ghidra_bridge.use_programs)."""
+
+    gb.use_programs(lane.reference_program, lane.reference_path, lane.target_program, lane.target_path,
+                    None if lane.open_programs is None else dict(lane.open_programs))
+
+
+def sha256_of(role: str) -> str:
+    """The pinned SHA-256 of the executable with this elfimage role."""
+
+    import elfimage
+
+    return {known: digest for digest, known in elfimage.KNOWN_INPUTS.items()}[role]
 
 
 def mark_below_line(rows: list[dict], lane: Lane) -> int:

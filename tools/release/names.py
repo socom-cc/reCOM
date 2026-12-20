@@ -19,6 +19,11 @@ and check and sends no write. Changes that read back go into ``docs/release/ghid
 as unsaved rows of the apply report; ``--confirm-saved`` re-reads them after the coordinator
 saved and marks them saved, ``--discard-unsaved`` drops them after a close without saving. An
 apply is refused while unsaved rows exist.
+
+``--lane apache-proto`` runs the step for the SOCOM 2 prototype (``use_lane``): the map, notes,
+record and approvals of ``docs/apache-proto``, plans under ``build/apache-proto/names``, names
+read from ``SCUS_971.34`` and writes to ``s2_proto.elf`` only, with all three programs open.
+The paths and program names above are the release lane's, the default.
 """
 from __future__ import annotations
 
@@ -40,6 +45,7 @@ if str(HERE) not in sys.path:
 import createflow  # noqa: E402
 import elfimage  # noqa: E402
 import ghidra_bridge as gb  # noqa: E402
+import lane as lanes  # noqa: E402
 import mips  # noqa: E402
 import report  # noqa: E402
 from elfimage import PROTOTYPE_SHA256, RELEASE_SHA256  # noqa: E402
@@ -62,6 +68,9 @@ PLAN_KIND = "socom-release-names-plan"
 PLAN_SCHEMA = 5  # 3: label clashes, holes, jump holders, predicted thunks, creates made first; 4: stale lane names;
 #                  5: names of new functions from the approvals file
 PLATE_PREFIX = "Release map: "
+PLATE_REFERENCE = "prototype"  # how the plate names the known side
+RELEASE_ROLE = "release"  # elfimage role of the target executable
+LANE = lanes.RELEASE
 SHA_OPTION = "Executable SHA256"
 NEAR_BYTES = 0x4000  # bodies within this distance of a create are re-read after it
 SETTLE_SECONDS = 300  # longest wait for analysis to go idle
@@ -104,16 +113,42 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def use_lane(name: str | None) -> lanes.Lane:
+    """Run this step for another lane (lane.py): its record, scratch folder, executables and programs.
+
+    The module keeps the release lane's names for its constants (``RELEASE_*`` is the lane's
+    target, ``PROTOTYPE_*`` its reference); this sets what they hold, here and in the Ghidra
+    client, so a plan made for one lane is refused under another (``load_plan``: the program).
+    """
+
+    global MAP_JSON, MAP_TSV, RELEASE_ELF, RELEASE_ROLE, NOTES, OUT, RECORD, APPROVALS
+    global RELEASE_SHA256, PROTOTYPE_SHA256, PLATE_PREFIX, PLATE_REFERENCE, LANE
+    which = lanes.get(name)
+    lanes.use_programs(which)
+    MAP_JSON, MAP_TSV = which.map_json, which.map_tsv
+    RELEASE_ELF, RELEASE_ROLE = which.target, which.target_role
+    NOTES, OUT = which.record / "notes", which.scratch / "names"
+    RECORD, APPROVALS = which.record / "ghidra-applied.tsv", which.record / "approved-names.tsv"
+    RELEASE_SHA256, PROTOTYPE_SHA256 = lanes.sha256_of(which.target_role), lanes.sha256_of(which.reference_role)
+    PLATE_PREFIX, PLATE_REFERENCE = which.plate_prefix, which.plate_reference
+    LANE = which
+    return which
+
+
+def compare_command() -> str:
+    return "python tools/release/compare.py" + ("" if LANE is lanes.RELEASE else f" --lane {LANE.name}")
+
+
 # --- inputs ----------------------------------------------------------------------------------
 
 def load_map(root: Path) -> tuple[list[dict], list[dict], str]:
     path, tsv = root / MAP_JSON, root / MAP_TSV
     if not path.is_file():
-        raise Refused(f"{MAP_JSON.as_posix()} is missing: run python tools/release/compare.py (about 90 s)")
+        raise Refused(f"{MAP_JSON.as_posix()} is missing: run {compare_command()} (about 90 s)")
     data = json.loads(path.read_text(encoding="utf-8"))
     text = tsv.read_text(encoding="utf-8")
     if report.write_tsv(data["rows"]) != text.replace("\r\n", "\n"):
-        raise Refused(f"{MAP_JSON.as_posix()} does not reproduce {MAP_TSV.as_posix()}: rerun compare.py")
+        raise Refused(f"{MAP_JSON.as_posix()} does not reproduce {MAP_TSV.as_posix()}: rerun {compare_command()}")
     if data["inputs"]["release"]["sha256"] != RELEASE_SHA256 or data["inputs"]["prototype"]["sha256"] != PROTOTYPE_SHA256:
         raise Refused("the function map describes other executables")
     return data["rows"], data["settled"], sha256_text(text.replace("\r\n", "\n"))
@@ -327,15 +362,15 @@ def note_for(settled_row: dict | None, address: int, index: dict, root: Path) ->
 # --- live reads ------------------------------------------------------------------------------
 
 def preflight(bridge) -> dict:
-    """Bridge reachable, exactly the two programs open, recorded hashes, analysis idle."""
+    """Bridge reachable, exactly the lane's programs open, recorded hashes, analysis idle."""
 
     errors: list[str] = []
     try:
         programs = bridge.get("list_open_programs")
         rows = programs.get("programs", []) if isinstance(programs, dict) else []
         found = {row.get("name"): row.get("path") for row in rows if isinstance(row, dict)}
-        if found != gb.PROGRAMS:
-            errors.append(f"open programs are {sorted(found.items())}, expected exactly {sorted(gb.PROGRAMS.items())}")
+        if found != gb.OPEN_PROGRAMS:
+            errors.append(f"open programs are {sorted(found.items())}, expected exactly {sorted(gb.OPEN_PROGRAMS.items())}")
         hashes = {}
         for program, expected in ((gb.RELEASE_PROGRAM, RELEASE_SHA256), (gb.PROTOTYPE_PROGRAM, PROTOTYPE_SHA256)):
             if program not in found:
@@ -632,15 +667,15 @@ def plate_text(row: dict, entry: dict, note: str | None, decision_clause: str | 
     evidence = ",".join(row["evidence"]) or "-"
     flags = ",".join(row["flags"]) or "-"
     if row["class"] == "new":
-        first = f"{PLATE_PREFIX}new, no prototype counterpart (evidence {evidence}; flags {flags})."
+        first = f"{PLATE_PREFIX}new, no {PLATE_REFERENCE} counterpart (evidence {evidence}; flags {flags})."
     else:
-        first = (f"{PLATE_PREFIX}{row['class']} pair with prototype {hx(row['prototype_address'])} "
+        first = (f"{PLATE_PREFIX}{row['class']} pair with {PLATE_REFERENCE} {hx(row['prototype_address'])} "
                  f"{row['prototype_symbol']} (evidence {evidence}; flags {flags}).")
     parts = [f"Owner {row['owner_file'] or '-'}"]
     if note:
         parts.append(f"settled: {note}")
     if entry.get("name") is None and row["class"] != "new" and entry.get("prototype"):
-        parts.append(f"prototype name {entry['prototype']['name']} not applied: {entry['name_reason']}")
+        parts.append(f"{PLATE_REFERENCE} name {entry['prototype']['name']} not applied: {entry['name_reason']}")
     if entry.get("name") and C_PLACE in (entry.get("name_reason") or ""):
         parts.append("named although the pair is not exact: " + entry["name_reason"].split(C_PLACE, 1)[1].split(": ", 1)[1])
     if entry.get("decision") and entry.get("name") and not is_default_name(entry["name"]):
@@ -1017,7 +1052,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
     planned, collisions = global_names(rows, proto_list, live_list, keep, decided)
     targets = thunk_targets(live_list)
     starts = {r["release_address"] for r in rows if r["release_address"] is not None}
-    image = image or elfimage.load(root / RELEASE_ELF, "release")
+    image = image or elfimage.load(root / RELEASE_ELF, RELEASE_ROLE)
     for address, target in list(targets.items()):
         if target is None:  # a thunk that has its own name: read the jump itself
             targets[address] = image_thunk_target(image, address)
@@ -1958,6 +1993,8 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, today: str | No
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=HERE.parents[1])
+    parser.add_argument("--lane", choices=sorted(lanes.LANES), default="release",
+                        help="the lane whose map, record and Ghidra program the step works on (default: release)")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", nargs="?", const="", metavar="MODULE",
                       help="plan one module of the map (e.g. gamez/zArchive), or every function with --all")
@@ -1978,6 +2015,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url", help="bridge URL (default SOCOM_GHIDRA_URL or http://127.0.0.1:8089)")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    use_lane(args.lane)
     try:
         if args.plan is not None:
             if bool(args.plan) == args.all:
@@ -2002,7 +2040,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(done))
             return 0
         if not args.dry_run and not args.yes:
-            print("refused: --apply writes to the release program; pass --yes (or --dry-run)", file=sys.stderr)
+            print(f"refused: --apply writes to {gb.RELEASE_PROGRAM}; pass --yes (or --dry-run)", file=sys.stderr)
             return 2
         if args.dry_run and args.yes:
             parser.error("--dry-run and --yes exclude each other")
