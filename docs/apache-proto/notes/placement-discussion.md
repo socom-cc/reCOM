@@ -3990,3 +3990,9 @@ Read from callers and earlier rows only, not their bodies: 0x1c76c0, 0x1d7f10, 0
 0x22de10-0x22de70	-	the user's decision 2026-12-19 (boundary runs, group 1): four emitted C2D in-class virtuals among those emitted in that unit	coordinator	2026-12-19	src/gamez/zTwoD/ztwod_messageq.cpp	
 0x22f990-0x22f990	-	the user's decision 2026-12-19 (boundary runs, group 1): deletes the network objects, before ftsNetworkGameUninit	coordinator	2026-12-19	src/gamez/zFTS/fts_network.cpp	
 ```
+
+Group 1, the bodies read afterwards (2026-12-19, on the user's instruction to read whatever a
+name rests on): 0x1c76c0, 0x1d7f10, 0x211390 and 0x2115d0; the readings are in their rows.
+The names hold; `CAiVisibility::Compute` takes no arguments; 0x211390's object is a tether
+record, not shown to be `CAppCamera`; 0x2115d0 picks the seal nearest to the camera's view
+line (name proposed to the user, not yet accepted).
