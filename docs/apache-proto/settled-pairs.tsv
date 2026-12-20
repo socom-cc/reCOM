@@ -214,6 +214,7 @@ release	prototype	basis	checker	date	owner	flags
 0x1b0fd0	0x17f780	list_deleter<CAiEventHandle>::insert: its only caller CAiEventQ::Create agrees; 4 of 4 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1b10d0	0x17f900	remove_copy_if<list<CAiEvent*>>: its only caller remove_if agrees; CAiEvent::Tick(float) kept; the inline push_back is now 0x1b11c0	apache-proto-check-g11	2026-12-14		
 0x1b11c0	new	push_back at end() for remove_copy_if's output (end 0x1b1210, list insert); caller remove_copy_if 0x1b10d0	apache-proto-check-g11	2026-12-14		
+0x1b11c0-0x1b1220	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_events.cpp	
 0x1b1210	new	list end() iterator (stores a1+4); callers 0x1b11c0, ~CGTree 0x1b13c0, list_imp init 0x37e350; the tool's pair with compressed_pair_imp first 0x1dc5a0 (returns a0) is wrong	apache-proto-check-g11	2026-12-14		
 0x1b1220	new	inner erase loop of the CAiEventCallback list (unlinks the range and deletes each node); caller erase 0x1b1320	apache-proto-check-g11	2026-12-14		
 0x1b1320	0x17fa50	list_deleter<CAiEventCallback>::erase: its only caller ~CAiEventCallbackList agrees on both sides; the loop is now in 0x1b1220	apache-proto-check-g11	2026-12-14		
@@ -238,22 +239,27 @@ release	prototype	basis	checker	date	owner	flags
 0x1b2e30	new	cell lookup by CAiMapLoc (row table at +0x154, 12-byte scanlines; returns the cell or 0); about 40 callers in the map code, where SOCOM 1 used scanline::GetCell or dummy_cell inline	apache-proto-check-g11	2026-12-14		
 0x1b2f50	new	CAiMap accessor: returns +0xe4 (the map index); callers GetCellRepelParams, ValidateCells, CountMapTravelDir, GetNeighbor, CountMapVisDir, 0x1c76c0	apache-proto-check-g36	2026-12-17	src/gamez/zAI/ai_astar.cpp	
 0x1b2f60	0x1816d0	CAiPlanner::fcost: the last slot of the CAiPlanner and CRestrainedTravel vtables (CRestrainedPlanner in SOCOM 2) on both sides	apache-proto-check-g11	2026-12-14		
-0x1b31c0	new	planner virtual at slot +0x0c of all four SOCOM 2 planner vtables (a new slot before dist): compares the packed fields of two CAiMapLoc arguments; the tool's pair with find<CAiPath::point*, CAiMapLoc> (0.708) is wrong: no loop	apache-proto-check-g11	2026-12-14		
+0x1b31c0	new	CAiPlanner::is_goal(CAiMap&, const CAiMapLoc&, const CAiMapLoc&) (name proposed by the coordinator, accepted by the user 2026-12-19; invented, lowercase as dist, fcost, is_traversable; true when both locations have the same x and y): planner virtual at slot +0x0c of all four SOCOM 2 planner vtables (a new slot before dist): compares the packed fields of two CAiMapLoc arguments; the tool's pair with find<CAiPath::point*, CAiMapLoc> (0.708) is wrong: no loop	apache-proto-check-g11	2026-12-14		
+0x1b31c0-0x1b3210	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
 0x1b3210	new	element address (base at +8 plus 4 * index); about 15 callers in the map code	apache-proto-check-g11	2026-12-14		
 0x1b3220	0x196fd0	CAiMap::scanline::GetCell: missed pair; the same range test on the two halfwords at +0 and +2 and base at +4 (operations 0.71); now returns an index and -1 instead of a pointer and dummy_cell; the tool's pair 0x1c8200 is another function	apache-proto-check-g11	2026-12-14		
 0x1b3260	0x197020	vector_imp<CAiMap::scanline>::operator[]: indexes the scanline vector at map +332 (12-byte elements); CSealCtrlAi::CheckStuck 0x2994d0 and 0x1d4510 call it so; corrects the first pass (removed) and the tool's exact pair with 0x19e7e0; taken by the coordinator from the second pass	apache-proto-check-g12	2026-12-14		
-0x1b3280	new	map index check (0 <= index < the count at +0xd8); called with 0x1b3220 by the map code	apache-proto-check-g11	2026-12-14		
-0x1b32a0	new	cell-exists test for a CAiMapLoc (row and column ranges, row table at +0x154); called with 0x1b3220 by the map code	apache-proto-check-g11	2026-12-14		
+0x1b3280	new	CAiMaps::IsValidMapId(int) const (name proposed by the coordinator, accepted by the user 2026-12-19; invented; the class from the earlier row, not confirmed): map index check (0 <= index < the count at +0xd8); called with 0x1b3220 by the map code	apache-proto-check-g11	2026-12-14		
+0x1b3280-0x1b32a0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
+0x1b32a0	new	CAiMap::IsValid(const CAiMapLoc&) const (name proposed by the coordinator, accepted by the user 2026-12-19; invented): cell-exists test for a CAiMapLoc (row and column ranges, row table at +0x154); called with 0x1b3220 by the map code	apache-proto-check-g11	2026-12-14		
 0x1b3390	0x182080	CAiPlanner::reset: the first slot (+8) of all four planner vtables on both sides; the body is now empty (it cleared the byte at +4); guess by slot	apache-proto-check-g11	2026-12-14		
 0x1b33a0	0x1819f0	CAiMap::GetNeighbor: missed pair; at its find_path call place; the same direction tables (dx, dy at table + dir * 8) and range checks against +0x18 and +0x1c, operations 0.48; now takes a leading object whose +4 holds the map	apache-proto-check-g11	2026-12-14		
 0x1b3580	0x1819a0	CAiPlanner::is_traversable: the same vtable slot (CAiPlanner, CStealth, CBasic) on both sides	apache-proto-check-g11	2026-12-14		
 0x1b35c0	new	cell walk helper of find_path (uses 0x1b32a0, 0x1b3280, 0x1b3220, 0x1b3210); caller find_path only	apache-proto-check-g11	2026-12-14		
 0x1b3780	0x181cc0	CAiStar::~CAiStar: 6 of 7 SOCOM 1 call places agree	apache-proto-check-g11	2026-12-14		
 0x1b3a40	new	destructor wrapper of vector_deleter<CAiMapLoc> (destroy, then delete by flag); caller FreeTables after the swap; the tool's pair with swap<CAiMapLoc> is wrong (no swap in the body)	apache-proto-check-g11	2026-12-14		
+0x1b3a40-0x1b3a40	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
 0x1b3aa0	0x19d7a0	swap<CAiMapLoc>: the three-word swap at its SOCOM 1 place in FreeTables (CAiMapLoc table step); swap<unsigned> inlined	apache-proto-check-g11	2026-12-14		
 0x1b3ae0	new	forwarder to vector_deleter<CAiMapLoc>::clear 0x1b6260 (the outer vector clear); caller CAiMaps::FreeTables, at the clear step	apache-proto-check-g11	2026-12-14		
+0x1b3ae0-0x1b3ae0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
 0x1b3af0	0x18a440	vector_deleter<CAiMapLoc> constructor: same bytes, at its SOCOM 1 call place in CAiMaps::FreeTables (CAiMapLoc table step); the tool's pair with the node-vector constructor 0x180650 is wrong (CreatePlanner no longer builds node vectors)	apache-proto-check-g11	2026-12-14		
-0x1b3b10	new	reserves the global node vector at 0x561d90 (1024) and the CAiMapLoc vector at 0x561db0 (24576); caller 0x243a50	apache-proto-check-g11	2026-12-14		
+0x1b3b10	new	ai::ReservePathPlanner() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): reserves the global node vector at 0x561d90 (1024) and the CAiMapLoc vector at 0x561db0 (24576); caller 0x243a50	apache-proto-check-g11	2026-12-14		
+0x1b3b10-0x1b3b10	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
 0x1b3b50	0x181f70	CRestrainedTravel::is_traversable: the same vtable slot (CRestrainedTravel, CRestrainedPlanner in SOCOM 2)	apache-proto-check-g11	2026-12-14		
 0x1b3c60	0x182090	CStealthTravel::fcost: missed pair; the last slot of the CStealthTravel vtable, whose class is CStealthPlanner in SOCOM 2 (RTTI names); operations 0.44	apache-proto-check-g11	2026-12-14		
 0x1b3fe0	new	float cost term of the stealth and basic fcost (scaled by +0xe8 and +4 of the planner); callers 0x1b3c60, 0x1b4060	apache-proto-check-g11	2026-12-14		
@@ -456,8 +462,9 @@ release	prototype	basis	checker	date	owner	flags
 0x1cb360	new	identity accessor; callers CAiMap::CreateGraph, ftsGetAltitudeApprox, CSealUnit::IssueCommand, 0x32a630	apache-proto-check-g12	2026-12-14		
 0x1cb370	0x19b2a0	GetInterpolatedShadow__7CAiMapsFRC9CAiMapLocPC6CPn: 1 of 1 SOCOM 1 call places agree	apache-proto-check-g11	2026-12-14		
 0x1cb760	0x185550	CAiMapLoc::CAiMapLoc(unsigned, unsigned, unsigned): same bytes; the SOCOM 2 copy is emitted next to CAiMaps::GetInterpolatedShadow (its only caller), SOCOM 1's in the cell code (ResetCells, ValidateCells, which now inline it)	apache-proto-check-g11	2026-12-14		
-0x1cb7d0	new	cell field accessor (bits 6-7 of byte 2); caller GetInterpolatedShadow, on the cell returned by 0x1b2e30; the tool's pair with data<scanline> (a0+8 of the map's scanline vector) is wrong	apache-proto-check-g12	2026-12-14		
-0x1cb7e0	new	cell flag test (bit 0 of byte 3); callers GetInterpolatedShadow, _check_goto_cell, where SOCOM 1 tested the cell inline after dummy_cell	apache-proto-check-g12	2026-12-14		
+0x1cb7d0	new	CAiCell::GetShadow() const (name proposed by the coordinator, accepted by the user 2026-12-19; invented; the two bits are SOCOM 1's m_shadow): cell field accessor (bits 6-7 of byte 2); caller GetInterpolatedShadow, on the cell returned by 0x1b2e30; the tool's pair with data<scanline> (a0+8 of the map's scanline vector) is wrong	apache-proto-check-g12	2026-12-14		
+0x1cb7d0-0x1cb7e0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
+0x1cb7e0	new	CAiCell::IsInside() const (name proposed by the coordinator, accepted by the user 2026-12-19; invented; the bit is SOCOM 1's m_inside): cell flag test (bit 0 of byte 3); callers GetInterpolatedShadow, _check_goto_cell, where SOCOM 1 tested the cell inline after dummy_cell	apache-proto-check-g12	2026-12-14		
 0x1cb9e0	0x19bc70	GetCellCenter__7CAiMapsFRC9CAiMapLocP6CPnt3D: 11 of 18 SOCOM 1 call places agree; 3 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1cbc00	0x19bfc0	CAiMaps::GetCell: 3 of 11 SOCOM 1 call places agree and one more in its block; the new pairs SetOccupied 0x1c7bf0 and GetBoundary 0x1cbd30 call it where SOCOM 1 inlined the lookup; dummy_cell replaced by the cell helpers	apache-proto-check-g12	2026-12-14		
 0x1cbd30	0x19c120	CAiMaps::GetBoundary: missed pair; at both SOCOM 1 call places in UpdateAiMapLoc; returns the same 2-bit field (bits 3-4 of byte 2) of the cell, now from CAiMaps::GetCell 0x1cbc00; SOCOM 1's TransformTo path for other maps is gone	apache-proto-check-g12	2026-12-14		
@@ -473,11 +480,14 @@ release	prototype	basis	checker	date	owner	flags
 0x1ccc70	0x19d6a0	CAiMaps::FreeTables: the same per-table steps in the same order (spore, name, CAiMapLoc: construct, clear, swap, destroy) and CGraph::Destroy last; now reached through 0x1cce40 from Close	apache-proto-check-g11	2026-12-14		
 0x1ccd60	0x19d800	swap<CAiMap::name>: the three-word swap at its SOCOM 1 place in FreeTables (name step); swap<unsigned> inlined	apache-proto-check-g11	2026-12-14		
 0x1ccda0	new	forwarder to vector_deleter<CAiMap::name>::clear 0x1b9cf0; caller FreeTables, at the clear step	apache-proto-check-g11	2026-12-14		
+0x1ccda0-0x1ccda0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
 0x1ccdb0	0x186440	vector_deleter<CAiMap::name> constructor: same bytes, at its SOCOM 1 call place in FreeTables (name step)	apache-proto-check-g11	2026-12-14		
 0x1ccdd0	0x19d860	swap<CAiMap::spore>: the three-word swap at its SOCOM 1 place in FreeTables (spore step); swap<unsigned> inlined	apache-proto-check-g11	2026-12-14		
 0x1cce10	new	forwarder to vector_deleter<CAiMap::spore>::clear 0x1b9d30; caller FreeTables, at the clear step	apache-proto-check-g11	2026-12-14		
+0x1cce10-0x1cce10	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
 0x1cce20	0x186350	vector_deleter<CAiMap::spore> constructor: same bytes, at its SOCOM 1 call place in FreeTables (spore step); inlined in the CAiMap constructor	apache-proto-check-g11	2026-12-14		
-0x1cce40	new	CAiMaps::Close's body out of line: erases the map list, ~CAiMap, FreeTables; caller Close only	apache-proto-check-g11	2026-12-14		
+0x1cce40	new	CAiMaps::DeleteMaps() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): CAiMaps::Close's body out of line: erases the map list, ~CAiMap, FreeTables; caller Close only	apache-proto-check-g11	2026-12-14		
+0x1cce40-0x1cce40	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
 0x1ccec0	0x19d8c0	CAiMaps::~CAiMaps: registered by the ai_maps static initialiser on both sides; the same calls (CGraph::Destroy, two __destroy_arr, ~vector_deleter<spore>, list erase, delete); the tool's pair with ~CAiVisMapList is wrong	apache-proto-check-g11	2026-12-14		
 0x1ccfb0	0x19d9c0	__ct__12CAiMapLocVecFv: 1 of 1 SOCOM 1 call places agree	apache-proto-check-g11	2026-12-14		
 0x1ccfd0	0x19da10	CAiMap::names::names: the constructor of the array built by the ai_maps static initialiser on both sides (paired with ~names 0x1b84e0)	apache-proto-check-g11	2026-12-14		
@@ -568,7 +578,8 @@ release	prototype	basis	checker	date	owner	flags
 0x1d5010	0x1a7510	WalkLine__6CAiMapFRC9CAiMapLocPC6CPnt3DPFRC19MAP_L: 3 of 4 SOCOM 1 call places agree	apache-proto-check-g11	2026-12-14		
 0x1d5a60	0x1a8090	WalkLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocPFRC19MA: 5 of 7 SOCOM 1 call places agree; 7 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1d6590	0x199c00	CAiMaps::ComputeLineVisibility: missed pair; at its SOCOM 1 call place in CSealCtrlAi::HandleEvent; now the cell centre by GetCellCenter 0x1cb9e0 and one walk over all maps (CAiMaps::WalkLine with the visibility callbacks, _saturate, 1 - x) instead of two per-map calls; the second argument is now a point	apache-proto-check-g12	2026-12-14		
-0x1d6690	new	line visibility between two points over all maps (CAiMaps::WalkLine with 0x1d6950 or 0x1d68f0, _saturate, 1 - x); callers CAiSHold::Tick, 0x33c660 (new uses); the core of SOCOM 1's CAiMap::ComputeLineVisibility(loc, point) moved to the multi-map walker; the tool's pair with that function is wrong (no common caller, other receiver and arguments)	apache-proto-check-g12	2026-12-14		
+0x1d6690	new	CAiMaps::ComputeLineVisibility(const CPnt3D*, const CPnt3D*, bool) (name proposed by the coordinator, accepted by the user 2026-12-19; after SOCOM 1's CAiMap::ComputeLineVisibility, whose core moved here): line visibility between two points over all maps (CAiMaps::WalkLine with 0x1d6950 or 0x1d68f0, _saturate, 1 - x); callers CAiSHold::Tick, 0x33c660 (new uses); the core of SOCOM 1's CAiMap::ComputeLineVisibility(loc, point) moved to the multi-map walker; the tool's pair with that function is wrong (no common caller, other receiver and arguments)	apache-proto-check-g12	2026-12-14		
+0x1d6690-0x1d6690	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_mapwalk.cpp	
 0x1d6720	0x1a8f20	ComputeLineVisibility__6CAiMapFRC9CAiMapLocRC9CAiM: 3 paired calls common	apache-proto-check-g11	2026-12-14		
 0x1d6890	0x1a8fb0	CanSeeLine__6CAiMapFRC9CAiMapLocPC6CPnt3DP9CAiMapL: 1 of 1 SOCOM 1 call places agree	apache-proto-check-g11	2026-12-14		
 0x1d68b0	0x1a8fc0	CAiMap::CanSeeLine(loc, loc, loc*): its only caller CAiMaps::CanSeeLine agrees; tail call to WalkLine<loc, loc> with _SeeLineCallback (0x1d6ac0 / 0x1a9130) on both	apache-proto-check-g12	2026-12-14		
@@ -694,6 +705,7 @@ release	prototype	basis	checker	date	owner	flags
 0x1e8ba0	0x1c71a0	CZAnimSet::Stop: 7 of 8 SOCOM 1 call places agree; 6 of 6 paired calls common	apache-proto-check-g15	2026-12-14		
 0x1e8c90	0x1c7290	CZAnimSet::SaveNodeStates: missed pair; same 144 bytes in the same shape (new 48, member constructors for +0/+12/+24/+36, CZAnimSetSave::Add); called by CZAnim::SaveNodeStates 0x1ebb60; at SOCOM 1's place between Stop and Reset	apache-proto-check-g15	2026-12-14	src/gamez/zAnim/zanim_set.cpp	
 0x1e8d40	new	constructor of CZAnimSetSave's +24 vector (0x1e8c90 passes +24); the tool's exact pair with the CPnt3D vector constructor 0x1c7320 is one member off (four identical 20-byte bodies)	apache-proto-check-g15	2026-12-14		
+0x1e8d40-0x1e8d40	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAnim/zanim_set.cpp	
 0x1e8d60	0x1c7320	__vector_deleter<CPnt3D> constructor: missed pair; 0x1e8c90 calls it for +12, as SOCOM 1's SaveNodeStates calls 0x1c7320 for +12; Add, Reset and 0x1e8310 use +12 as the CPnt3D vector	apache-proto-check-g15	2026-12-14		
 0x1e8d80	new	constructor of CZAnimSetSave's +0 vector (identical 20-byte body); only caller 0x1e8c90	apache-proto-check-g15	2026-12-14		
 0x1e8da0	0x1c7340	CZAnimSet::Reset: 4 of 4 SOCOM 1 call places agree; 3 of 3 paired calls common	apache-proto-check-g15	2026-12-14		
@@ -1131,8 +1143,9 @@ release	prototype	basis	checker	date	owner	flags
 0x20b940	new	destructor of a 12-byte member (+96) of the blend element: zeroes three words; only caller 0x20c590 (not ~CZBodyPart, which S2 inlines)	apache-proto-check-g4	2026-12-14		
 0x20b9f0	new	CZBodyPart reset (guess Clear/Reset): returns nothing, takes no node; NewBodyPart calls it before storing the node, ~CZSealBody before freeing parts; S1's constructor is inlined	apache-proto-check-g4	2026-12-14		
 0x20bad0	0x1e4e50	RTStack<CZBodyAnimBlend> constructor: S1 caller SetBlendPool, S2 caller the CBody constructor that absorbed it; 0.70	apache-proto-check-g4	2026-12-14		
-0x20bc80	new	flag test (a & b) != 0 on 16-bit masks; about 50 blend and CZSealBody callers	apache-proto-check-g4	2026-12-14		
-0x20bca0	new	flag set or clear on a 16-bit mask; blend and CZSealBody callers	apache-proto-check-g4	2026-12-14		
+0x20bc80	new	TestFlag(u16 flags, u16 mask) (name proposed by the coordinator, accepted by the user 2026-12-19; invented): flag test (a & b) != 0 on 16-bit masks; about 50 blend and CZSealBody callers	apache-proto-check-g4	2026-12-14		
+0x20bc80-0x20bca0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zBody/body.cpp	
+0x20bca0	new	SetFlag(u16 flags, u16 mask, bool on) (name proposed by the coordinator, accepted by the user 2026-12-19; invented): flag set or clear on a 16-bit mask; blend and CZSealBody callers	apache-proto-check-g4	2026-12-14		
 0x20bcd0	0x1e0770	vector_pod<unsigned>::erase: 15 call places agree	apache-proto-check-g28	2026-12-15		
 0x20bdd0	0x1e4f70	RTList<11ACTIVE_ANIM>::Clear: callers CBody::PushBlend, CZSealBody::BlendedClimb, CZSealBody::CrouchMoveControl +1 agree (others moved or inlined)	apache-proto-check-g4	2026-12-14		
 0x20be20	0x1e4fc0	RTList<11ACTIVE_ANIM>::Remove: callers CZBodyAnimBlend::SetBlendAnims, CZSealBody::MixAnims agree	apache-proto-check-g4	2026-12-14		
@@ -1147,10 +1160,11 @@ release	prototype	basis	checker	date	owner	flags
 0x20c500	0x1e55c0	RTArray<CZBodyAnimBlend>::GetNext: the same take-last-free and insert into the used list (operations 0.86; count +0x18, was +0x14); caller the acquire wrapper 0x208820, itself called by PushBlend	apache-proto-check-g4	2026-12-14		
 0x20c590	0x1e5660	~RTArray<CZBodyAnimBlend>: tears down each blend element, then the array and the used list; CBody's destructor calls it (S1 Destroy did)	apache-proto-check-g4	2026-12-14		
 0x20c720	0x288cf0	~CActiveAnimList: registered as a destructor by __sinit_seal_body.cpp on both sides; SOCOM 2 also calls it from ~RTArray<CZBodyAnimBlend>; 1 of 2 paired calls common	apache-proto-check-g25	2026-12-15		
-0x20c780	new	destructor of a member (+68) of the blend element; caller 0x20c590	apache-proto-check-g4	2026-12-14		
-0x20c810	new	destructor of a member (+108) of the blend element; caller 0x20c590	apache-proto-check-g4	2026-12-14		
-0x20c8b0	new	blend element destructor for the pool array (calls 0x209980, 0x20c9a0, ~RTList 0x20cc70)	apache-proto-check-g4	2026-12-14		
-0x20c9a0	new	resets an embedded record of the blend element (same opening as the part reset 0x20b9f0); callers 0x20c8b0, 0x20cbb0	apache-proto-check-g4	2026-12-14		
+0x20c780	new	REFPT_INFO::~REFPT_INFO() (name proposed by the coordinator, accepted by the user 2026-12-19; the blend element's member +0x44 is point, flag byte, point: SOCOM 1's REFPT_INFO, embedded here (a pointer in SOCOM 1)): destructor of a member (+68) of the blend element; caller 0x20c590	apache-proto-check-g4	2026-12-14		
+0x20c780-0x20c9a0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zBody/body.cpp	
+0x20c810	new	CHoming::~CHoming() (name proposed by the coordinator, accepted by the user 2026-12-19; the member +0x6c has five points and two words in the order of SOCOM 1's CHoming): destructor of a member (+108) of the blend element; caller 0x20c590	apache-proto-check-g4	2026-12-14		
+0x20c8b0	new	CZBodyAnimBlend::~CZBodyAnimBlend() (name proposed by the coordinator, accepted by the user 2026-12-19; the element destructor ~RTArray<CZBodyAnimBlend> uses): blend element destructor for the pool array (calls 0x209980, 0x20c9a0, ~RTList 0x20cc70)	apache-proto-check-g4	2026-12-14		
+0x20c9a0	new	CHoming::Clear() (name proposed by the coordinator, accepted by the user 2026-12-19; the class by layout, the method name invented: zeroes every member, the body of SOCOM 1's inline constructor): resets an embedded record of the blend element (same opening as the part reset 0x20b9f0); callers 0x20c8b0, 0x20cbb0	apache-proto-check-g4	2026-12-14		
 0x20ca60	0x1e57a0	RTArray<CZBodyAnimBlend> constructor: __construct_new_array with the blend element ctor/dtor 0x20cbb0 / 0x20c8b0; the CBody constructor calls it (S1 SetBlendPool did)	apache-proto-check-g4	2026-12-14		
 0x20cbb0	new	blend element constructor for the pool array (RTList constructor, 0x20c9a0, 0x209980)	apache-proto-check-g4	2026-12-14		
 0x20cc70	0x1e5070	~RTList<ACTIVE_ANIM>: __destroy_new_array then delete; callers the blend element destructor 0x20c8b0 and ~CActiveAnimList (S1: the blend array destructor)	apache-proto-check-g4	2026-12-14		
@@ -1312,7 +1326,8 @@ release	prototype	basis	checker	date	owner	flags
 0x21f750	0x1f5970	CMission::GetGameTime: sampled; same body (the game clock times 0.001, fptoui now inline); both SOCOM 1 callers (zRemoteClientConnectsCallback, CHUD::UpdateClockText) call it	apache-proto-check-g9	2026-12-14		
 0x21f810	0x1f5a00	CZNetGame::TenSecondLaunch: 3 of 3 SOCOM 1 call places agree	apache-proto-check-g9	2026-12-14		
 0x21f8d0	0x1f5ab0	CZNetGame::MasterStartGame: OnMissionStart calls it in the paired block; 25 of 27 paired calls common	apache-proto-check-g9	2026-12-14		
-0x21ff30	new	tests the netgame's game-type byte +0x109 for 1 or 2 (a bomb-game test, guess); callers the bomb state code, zDoClientLeavesCallback, RemoteSealDeletionCallback, CZWeapon::PreTick, CZMPBombMapItem::Tick	apache-proto-check-g9	2026-12-14		
+0x21ff30	new	CZNetGame::IsBombGame() const (name proposed by the coordinator, accepted by the user 2026-12-19; invented; types 1 and 2 are MP_GAME_DEFUSE and MP_GAME_DEMOLITION in SOCOM 1's MP_GAME_TYPE, assumed unchanged): tests the netgame's game-type byte +0x109 for 1 or 2 (a bomb-game test, guess); callers the bomb state code, zDoClientLeavesCallback, RemoteSealDeletionCallback, CZWeapon::PreTick, CZMPBombMapItem::Tick	apache-proto-check-g9	2026-12-14		
+0x21ff30-0x21ff30	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zFTS/fts_mission.cpp	
 0x21ff60	0x1f5f10	CZNetGame::ResetScores: the only caller CLoadState::Tick calls it at its place; the same score stores (three zeros, 64, a byte) plus a valve reset	apache-proto-check-g9	2026-12-14		
 0x21ffd0	0x1f5f30	CZNetGame::LateJoiner: its three SOCOM 1 callers (GameSignalPacketHandler, zRemoteDelayedAction, CLoadState::Tick) call it; two MakeCallbacks as before	apache-proto-check-g9	2026-12-14		
 0x220120	0x1f6060	CZNetGame::MPMajorGameState: 7 of 9 SOCOM 1 call places agree	apache-proto-check-g9	2026-12-14		
@@ -1792,6 +1807,7 @@ release	prototype	basis	checker	date	owner	flags
 0x245870	new	list iterator copy; caller FindNode	apache-proto-check-g28	2026-12-15		
 0x245880	0x2144f0	CGTree::Destroy: its call place in BuildRoute agrees; transform and _release_tree inlined	apache-proto-check-g28	2026-12-15		
 0x245aa0	new	list iterator dereference (node + 8); caller CGTree::Destroy; owner guess graph_tree.cpp	apache-proto-check-g28	2026-12-15		
+0x245aa0-0x245ac0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zGraph/graph_tree.cpp	
 0x245ab0	new	list iterator constructor from a node; caller CGTree::Destroy; owner guess graph_tree.cpp	apache-proto-check-g28	2026-12-15		
 0x245ac0	new	list iterator constructor from a node (a second copy); caller CGTree::Destroy; owner guess graph_tree.cpp	apache-proto-check-g28	2026-12-15		
 0x245ae0	0x214840	remove_if<binder2nd<equal_to<CGQueueAtom>>>: missed pair; the same walk comparing the node word at +8 with the bound atom's node and erasing the equal run, erase now inlined; reached through BuildTree's remove 0x2453c0 at SOCOM 1's call place; owner guess graph_tree.cpp	apache-proto-check-g28	2026-12-15		
@@ -2907,10 +2923,12 @@ release	prototype	basis	checker	date	owner	flags
 0x2b5450	0x279e80	Action: caller agrees; GetAnimationNode, GetObjAnim and PushBlend in the same order (3 of 4 paired calls common)	apache-proto-check-g25	2026-12-15		
 0x2b55d0	0x279ff0	RestrainBuddy: callers agree (1 of 1); call place agrees in 1 of 1 SOCOM 1 call places; 13 of 19 paired calls common	apache-proto-check-g25	2026-12-15		
 0x2b59f0	new	anim-set vector iterator !=, used with 0x2b5a10..0x2b5ab0 over the AnimSet* vector 0x5c17d0 by RestrainBuddy, BindAnimSet(const char*), 0x2c8f10, 0x318950 and CAiSSurrender::Tick at SOCOM 1's vector_pod data() places	apache-proto-check-g25	2026-12-15		
+0x2b59f0-0x2b5a30	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_body.cpp	
 0x2b5a10	new	anim-set vector end (data + 4*size); see 0x2b59f0	apache-proto-check-g25	2026-12-15		
 0x2b5a30	new	anim-set vector iterator post-increment; see 0x2b59f0	apache-proto-check-g25	2026-12-15		
 0x2b5a50	0x3a40a0	basic_string::c_str: unsure, confirmed; rebuilt on the new MSL string (short-form flag test, 28 bytes against 12); SOCOM 1's only caller CPopUpDialog::TickZAnimCmd calls it on both sides; SOCOM 2 keeps one copy, emitted in the zSeal range by its first user	apache-proto-check-g13	2026-12-14		
-0x2b5a70	new	returns this+56 (the AnimSet name string); see 0x2b59f0	apache-proto-check-g25	2026-12-15		
+0x2b5a70	new	AnimSet::GetName() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): returns this+56 (the AnimSet name string); see 0x2b59f0	apache-proto-check-g25	2026-12-15		
+0x2b5a70-0x2b5ab0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_body.cpp	
 0x2b5a80	new	anim-set vector iterator dereference; see 0x2b59f0	apache-proto-check-g25	2026-12-15		
 0x2b5a90	new	anim-set vector iterator copy; see 0x2b59f0	apache-proto-check-g25	2026-12-15		
 0x2b5aa0	new	anim-set vector begin (+8 data); see 0x2b59f0	apache-proto-check-g25	2026-12-15		
@@ -3125,9 +3143,11 @@ release	prototype	basis	checker	date	owner	flags
 0x2d2090	0x292b20	OKToPeek: in the changed block of its caller; 7 of 9 paired calls common	apache-proto-check-g26	2026-12-15		
 0x2d2240	0x292dc0	CSealCtrl::Tick: vtable +0x10 on both sides	apache-proto-check-g26	2026-12-15		
 0x2d23c0	0x292f30	CSealCtrl::PostTick: vtable +0x3c on both sides	apache-proto-check-g26	2026-12-15		
-0x2d27c0	new	inline helper: copies a point and a direction and scales the direction (ballistic set-up); callers CSealCtrl::PostTick, 0x2f1070, TickExplosives	apache-proto-check-g26	2026-12-15		
+0x2d27c0	new	CDynGrenade::CDynGrenade(const CPnt3D& pos, const CPnt3D& dir, f32 speed) (name proposed by the coordinator, accepted by the user 2026-12-19; SOCOM 1's CDynGrenade (m_pos, m_vel): the release point and the direction times the speed): inline helper: copies a point and a direction and scales the direction (ballistic set-up); callers CSealCtrl::PostTick, 0x2f1070, TickExplosives	apache-proto-check-g26	2026-12-15		
+0x2d27c0-0x2d27c0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_control.cpp	
 0x2d2800	0x1be050	CMatrix::Rotate: same size (124), operations 0.935; 2 of 2 remaining SOCOM 1 call places agree (CSealCtrl::PostTick, TickExplosives), the other callers inline it; now emitted among seal_control.cpp's functions	apache-proto-check-g15	2026-12-14		
-0x2d2880	new	inline helper: x*x + z*z of a CPnt3D; same callers as 0x2d27c0	apache-proto-check-g26	2026-12-15		
+0x2d2880	new	CPnt3D::LengthSqXZ() const (name proposed by the coordinator, accepted by the user 2026-12-19; invented after SubXZ and ToRightXZ: the x*x + z*z SOCOM 1's throw code has inline): inline helper: x*x + z*z of a CPnt3D; same callers as 0x2d27c0	apache-proto-check-g26	2026-12-15		
+0x2d2880-0x2d2880	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_control.cpp	
 0x2d28a0	0x293430	CDynGrenade::ComputeTimeToImpact: caller CSealCtrl::PostTick agrees (new callers 0x2f1070, TickExplosives)	apache-proto-check-g26	2026-12-15		
 0x2d2900	new	float blend (b*t + a*(1-t)), 28 bytes; callers CSealCtrl::PostTick, TickExplosives, 0x2f1070; the tool's unsure pair with _max<f> is wrong (_max<f> is 0x2b2d50)	apache-proto-check-g23	2026-12-14		
 0x2d2920	new	sinf and cosf of one angle into two outputs; callers CSealCtrl::PostTick, TickExplosives, 0x2f1070	apache-proto-check-g23	2026-12-14		
@@ -3715,20 +3735,24 @@ release	prototype	basis	checker	date	owner	flags
 0x31dcf0	0x2e0d60	seal_unit.cpp's copy of compressed_pair<allocator<node>,node_base>::second (returns a0): missed pair; same body, emitted in seal_unit's range in both, the shared caller GetLeader, and it sits right before GetLeader	apache-proto-check-g36	2026-12-17	src/gamez/zSeal/seal_unit.cpp	
 0x31dd00	0x2e2840	CSealUnit::GetLeader: 2 caller places agree; 3 of 4 paired calls common	apache-proto-check-g26	2026-12-15		
 0x31deb0	new	list accessor of GetLeader (newer library); stands at list front's place	apache-proto-check-g26	2026-12-15		
+0x31deb0-0x31ded0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
 0x31dec0	new	list accessor of GetLeader (newer library); stands at list front's place	apache-proto-check-g26	2026-12-15		
 0x31ded0	new	list accessor of GetLeader (newer library)	apache-proto-check-g26	2026-12-15		
 0x31def0	new	list accessor of GetLeader (newer library)	apache-proto-check-g26	2026-12-15		
+0x31def0-0x31df00	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
 0x31df00	new	list accessor of GetLeader (newer library)	apache-proto-check-g26	2026-12-15		
 0x31df10	0x2e2970	CSealUnit::CommandNotifyFromChild: 1 caller place agrees	apache-proto-check-g26	2026-12-15		
 0x31e080	0x2e2b30	CSealUnit::IssueCommand: CSealUnit vtable +0x8 on both sides	apache-proto-check-g26	2026-12-15		
 0x31f630	0x2e4390	~CAiSBreach: CAiSBreach vtable +0x4c (SOCOM 1 +0x38; CAiState gained four slots before it)	apache-proto-check-g26	2026-12-15		
 0x31f6b0	new	random timer set-up (rand); callers IssueCommand, CAiState::Create	apache-proto-check-g26	2026-12-15		
 0x31f730	0x2e43f0	CAiState::Reset: 28 caller places agree	apache-proto-check-g26	2026-12-15		
-0x31f8e0	new	returns the AI state (CSealCtrlAi::GetAiState) when its byte +0x30 is 17, else null; only caller CSealUnit::IssueCommand, so CSealUnit code, not zNetVoice; the tool's pair with CZNetVoice::Channel is wrong	apache-proto-check-g10	2026-12-14		
-0x31f920	new	calls virtual +0x38 through +0xc0; callers IssueCommand, GetFollowMaster	apache-proto-check-g26	2026-12-15		
+0x31f8e0	new	CSealCtrlAi::GetRescuedState() (name proposed by the coordinator, accepted by the user 2026-12-19; invented; state type 17 is CAiSRescued in this build's table): returns the AI state (CSealCtrlAi::GetAiState) when its byte +0x30 is 17, else null; only caller CSealUnit::IssueCommand, so CSealUnit code, not zNetVoice; the tool's pair with CZNetVoice::Channel is wrong	apache-proto-check-g10	2026-12-14		
+0x31f8e0-0x31f920	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
+0x31f920	new	CZSealBody::GetSealCtrlAi() (name proposed by the coordinator, accepted by the user 2026-12-19; forwards to the controller's virtual +0x38, GetSealCtrlAi in all five controller vtables; no null check): calls virtual +0x38 through +0xc0; callers IssueCommand, GetFollowMaster	apache-proto-check-g26	2026-12-15		
 0x31f940	0x181640	CAiMapLoc::CAiMapLoc(const CAiMapLoc&): same bytes; the only SOCOM 2 copy, emitted next to CSealUnit::IssueCommand (its only caller), so its owner is that unit, not ai_astar	apache-proto-check-g11	2026-12-14		
-0x31f9d0	new	returns this+0xe4; only caller IssueCommand; the tool's pair with compressed_pair::second (returns this) is wrong	apache-proto-check-g26	2026-12-15		
-0x31f9e0	new	calls virtual +0x30 through +0xc0; caller IssueCommand (at HandleSupport's place)	apache-proto-check-g26	2026-12-15		
+0x31f9d0	new	CZSealBody::GetMapLoc() (name proposed by the coordinator, accepted by the user 2026-12-19; invented; IssueCommand copies the result as a CAiMapLoc for GetRegionTypeContainer): returns this+0xe4; only caller IssueCommand; the tool's pair with compressed_pair::second (returns this) is wrong	apache-proto-check-g26	2026-12-15		
+0x31f9d0-0x31f9e0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
+0x31f9e0	new	CZSealBody::IsAi() const (name proposed by the coordinator, accepted by the user 2026-12-19; false without a controller, else the controller's virtual +0x30, IsAi in all five controller vtables): calls virtual +0x30 through +0xc0; caller IssueCommand (at HandleSupport's place)	apache-proto-check-g26	2026-12-15		
 0x31fa20	0x2e4480	CSealUnit::GetUnitLeaderHandle: same shape (virtual +0x38 through +0xc0, then the byte +0x274, was +0x284); its caller is ConfirmCommand 0x31fb20	apache-proto-check-g26	2026-12-15		
 0x31fb20	0x2e45b0	CSealUnit::ConfirmCommand, reworked: follows GetUnitLeaderHandle on both sides; tests the confirm-voice flag (gp -0x726c, read by UIInitializeOptions where SOCOM 1 called GetConfirmVoiceCommands), calls GetUnitLeaderHandle and plays an "SND_%02x_%s" sound named through GetCommandName; SOCOM 1 built "SND_%s_%d_WILL_..." names through four helpers. Callers: the new HUD order code 0x4ee5a0/0x4ee6f0 (SOCOM 1: OrdersMenu)	apache-proto-check-g26	2026-12-15		
 0x31fc20	new	plays a unit response for a seal picked by 0x31ca20 (PlayUnitResponse twice); caller the HUD code 0x4ed7b0	apache-proto-check-g26	2026-12-15		
@@ -3858,11 +3882,13 @@ release	prototype	basis	checker	date	owner	flags
 0x32a3a0	new	helper of CAiSHostage::Tick	apache-proto-check-g23	2026-12-14		
 0x32a430	new	split out of CAiState::Signal (SetStance, 0x2ab980, SetAiMode, 0x2aed50); caller 0x32b010	apache-proto-check-g23	2026-12-14		
 0x32a630	0x2efef0	CAiState::Create: operator new and Reset per state with the state vtables (both list every CAiState vtable); called by the stack's push and set as Create was by PushAiState and SetAiState; the tool left it unpaired; state numbers read 2026-12-19 from its switch and the vtables' RTTI names: SOCOM 1's AI_STATE unchanged except 5 (STATE_LASING, no class: the default CAiState), 7 (CAiSUseVehicle where STATE_RESTRAINED was) and 24 (CAiSPlan where STATE_CORPSE was); the user 2026-12-19: 7 is STATE_USEVEHICLE and 24 STATE_PLAN (the coordinator's names, after the classes; invented)	apache-proto-check-g23	2026-12-14		
-0x32adf0	new	helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
+0x32adf0	new	CAiState::Reset(AI_STATE type) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; read: stores the type at +0x30 and sets every base field to its default): helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
+0x32adf0-0x32af90	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_aistate.cpp	
 0x32af80	new	helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
 0x32af90	new	helper of CAiState::Create 0x32a630	apache-proto-check-g23	2026-12-14		
 0x32afa0	0x26bc60	Rfloat::operator=(float): equal bytes (16); callers in SOCOM 2 are the new Create 0x32a630 and constructors	apache-proto-check-g23	2026-12-14		
 0x32afb0	new	wrapper of the list constructor 0x32cbd0; caller CAiState::Create	apache-proto-check-g23	2026-12-14		
+0x32afb0-0x32afe0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_aistate.cpp	
 0x32afe0	new	wrapper of the list constructor 0x32cbb0; caller CAiState::Create	apache-proto-check-g23	2026-12-14		
 0x32b010	0x2efab0	CAiState::Signal: the same calls (GetSealByIndex, SetAiMode twice, SetTrigger twice, SetStanceTimer, ClearGoal four times), 1136 bytes against 1088; called by the stack's push, set and pop; the tool left it unpaired	apache-proto-check-g23	2026-12-14		
 0x32b480	new	calls CAiState::Signal 0x32b010; callers SetSleeping, OnCommand	apache-proto-check-g23	2026-12-14		
@@ -4011,7 +4037,8 @@ release	prototype	basis	checker	date	owner	flags
 0x33aa50	0x2febd0	CAiSShotAt::Tick: 15 of 26 paired calls common; slot +10 of the CAiSShotAt vtable on both sides	apache-proto-check-g21	2026-12-14		
 0x33b190	new	CAiSShotAt override of the new slot +14	apache-proto-check-g21	2026-12-14		
 0x33b1f0	0x2ff560	CAiSShotAt::OnSignal: 4 of 5 paired calls common; slot +8 of the CAiSShotAt vtable on both sides	apache-proto-check-g21	2026-12-14		
-0x33b330	new	random stance/animation choice (rand); callers CAiSEvent::Tick, 0x338a30, CAiSShotAt::OnSignal	apache-proto-check-g21	2026-12-14		
+0x33b330	new	PickRandomResponse(u8 kind) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; read: fills the table 0x5c1cb0 on first use, then returns a random entry of the kind): random stance/animation choice (rand); callers CAiSEvent::Tick, 0x338a30, CAiSShotAt::OnSignal	apache-proto-check-g21	2026-12-14		
+0x33b330-0x33b330	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_airesponse.cpp	
 0x33b4d0	0x2f98b0	CAiSAvoid::~CAiSAvoid: last vtable slot	apache-proto-check-g23	2026-12-14		
 0x33b550	0x2ff730	CAiSRush::~CAiSRush: 1 of 2 paired calls common; slot +4c of the CAiSRush vtable (SOCOM 1 +38; the CAiState slots moved)	apache-proto-check-g21	2026-12-14		
 0x33b650	0x2ff810	CAiSPathRecover::CanAttack: slot +24 of the CAiSPathRecover vtable (SOCOM 1 +20; the CAiState slots moved)	apache-proto-check-g21	2026-12-14		
@@ -4049,7 +4076,8 @@ release	prototype	basis	checker	date	owner	flags
 0x33cdd0	0x2c0e40	SampleCellCover: missed pair (the SOCOM 1 row is in another list); GetMapByIndex and scanline GetCell; called by 0x33c660 right before GetLightLevel twice and _saturate, as GetConcealment calls it	apache-proto-check-g21	2026-12-14		
 0x33d150	new	visibility score from a sighting record (gp floats, team mask test); new first call in CSealCtrl::SensorTick	apache-proto-check-g21	2026-12-14		
 0x33d240	0x2c4340	CSealCtrlAi::PostTick(float, void*): CCoreState::Init loads its address in the same order on both sides (after TickPathPlanner); uses the DiIntersect pool statics	apache-proto-check-g24	2026-12-15		
-0x33d4d0	new	tests the word at +0x1c >= 0; caller PostTick(float, void*)	apache-proto-check-g24	2026-12-15		
+0x33d4d0	new	tests the word at +0x1c >= 0; caller PostTick(float, void*); 2026-12-19: its object is a CDiPool::dir entry (no declaration in SOCOM 1's source), the word is set to -1 after a true result; left without a name	apache-proto-check-g24	2026-12-15		
+0x33d4d0-0x33d4e0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_sensors.cpp	
 0x33d4e0	new	list erase wrapper (__list_deleter erase); caller PostTick(float, void*)	apache-proto-check-g24	2026-12-15		
 0x33d550	new	iterator copy; caller PostTick(float, void*)	apache-proto-check-g24	2026-12-15		
 0x33d560	new	list constructor wrapper; callers PostTick(float, void*) and the initialiser 0x54e070	apache-proto-check-g24	2026-12-15		
@@ -4620,7 +4648,8 @@ release	prototype	basis	checker	date	owner	flags
 0x364800	0x31a5e0	C2DBitmap::Load (0.597): 38 of 49 S1 callers paired	apache-proto-check-g3	2026-12-14		
 0x364990	0x31a780	C2DBitmap::SetTrans (0.267): same vtable slot; 2 of 5 S1 callers paired	apache-proto-check-g3	2026-12-14		
 0x364a20	0x237860	CMatrix::GetTranslate: the only copy of these bytes on each side; SOCOM 2 copy emitted elsewhere (caller new 0x4fd700)	apache-proto-check-g1	2026-12-14		
-0x364a30	new	C2DBitmap colour setter from a three-float vector (guess: SetColor(const CPnt3D&)); the same stores as SetColor(float, float, float)	apache-proto-check-g3	2026-12-14		
+0x364a30	new	C2DBitmap::SetColor(const CPnt3D&) (name proposed by the coordinator, accepted by the user 2026-12-19; the stores of SetColor(float, float, float)): C2DBitmap colour setter from a three-float vector (guess: SetColor(const CPnt3D&)); the same stores as SetColor(float, float, float)	apache-proto-check-g3	2026-12-14		
+0x364a30-0x364a30	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zTwoD/ztwod_bitmap.cpp	
 0x364c30	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
 0x364c80	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
 0x364cd0	new	C2DBitmap overrides of the four new virtuals (they also set GS bits in +0x2c)	apache-proto-check-g3	2026-12-14		
@@ -6020,7 +6049,8 @@ release	prototype	basis	checker	date	owner	flags
 0x3eb320	new	vector constructor (zeroes three words) for the CSaferStr vector of the inlined CGameDlgDesign constructor; caller 0x3eaf60	apache-proto-check-g13	2026-12-14		
 0x3eb340	0x39e230	CGameMenu::RunEventAnim: 8 of 14 SOCOM 1 call places agree; 5 of 5 paired calls common	apache-proto-check-g13	2026-12-14		
 0x3eb490	0x39e380	CGameMenu::LoadFromDesign: 47 of 71 paired calls common; called from the new dialog loader 0x3eaf60, which took the SOCOM 1 call places in SwitchMenu and Init; its 2D node block is split out (0x3ecb50)	apache-proto-check-g13	2026-12-14		
-0x3ebfa0	new	new CGameMenu virtual +0x14: returns 1; CExitMenu, CLoadMenu and CMPExitMenu override it to return 0	apache-proto-check-g13	2026-12-14		
+0x3ebfa0	new	CGameMenu::AllowSkbInput() (name proposed by the coordinator, accepted by the user 2026-12-19; invented; CGameMenu::HandlePad passes the pad to SkbHandleInput only when it returns true): new CGameMenu virtual +0x14: returns 1; CExitMenu, CLoadMenu and CMPExitMenu override it to return 0	apache-proto-check-g13	2026-12-14		
+0x3ebfa0-0x3ebfa0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui.cpp	
 0x3ebfb0	0x33c1f0	CGameMenu::PrepControls: missed pair; empty body on both sides, the one CGameMenu slot no menu overrides (SOCOM 1 +0x14, SOCOM 2 +0x18); the new slot +0x14 before it is 0x3ebfa0; SOCOM 1 emitted it in st_exit.cpp	apache-proto-check-g13	2026-12-14		guess
 0x3ebff0	0x39f070	CGameMenu::Init: 1 of 4 SOCOM 1 call places agree; 1 of 5 paired calls common	apache-proto-check-g13	2026-12-14		
 0x3ec0a0	0x39f1e0	CGameMenu::GetReaderFileName: vtable slot CGameMenu +0x10	apache-proto-check-g13	2026-12-14		
@@ -6341,8 +6371,10 @@ release	prototype	basis	checker	date	owner	flags
 0x40a440	0x3be750	CSliderBarSpec::Copy: vtable slot (same slot of the same class, RTTI by name)	g14	2026-12-14		
 0x40a4c0	0x3be7f0	CUIListBoxSpec::Copy: vtable slot (same slot of the same class, RTTI by name); sampled	g14	2026-12-14		
 0x40a730	new	vector_pod copy-constructor wrapper; caller Copy CUIListBoxSpec	g14	2026-12-14		
+0x40a730-0x40a730	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui_cleanup.cpp	
 0x40a760	0x1ede40	CPnt3D copy constructor: the only identical copy; it sits among S2's UI code; the camera callers inline it	apache-proto-check-g2	2026-12-14		
 0x40a780	new	vector_pod copy-constructor wrapper; caller Copy CUIListBoxSpec	g14	2026-12-14		
+0x40a780-0x40a780	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui_cleanup.cpp	
 0x40a8b0	0x3becc0	CHandlerButtonSpec::~CHandlerButtonSpec: vtable slot (same slot of the same class, RTTI by name)	g14	2026-12-14		
 0x40a9a0	0x3bee30	CHandlerButtonSpec::HasChildren: vtable slot (same slot of the same class, RTTI by name); sampled	g14	2026-12-14		
 0x40aab0	0x3bef30	CScrollSpec copy constructor (SOCOM 1 sub_3bef30): its one call place, in Copy CScrollSpec, agrees	g14	2026-12-14		

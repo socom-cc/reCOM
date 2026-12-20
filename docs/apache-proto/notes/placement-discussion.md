@@ -3916,3 +3916,49 @@ the file name is invented and the unit itself is still a guess (no evidence eith
 ```tsv
 0x44fcf0-0x44ff10	-	the user's decision 2026-12-19 (the user's file name, invented): the Medius wrappers (close, disconnect, update, connect, InitializeBare) with cbErrorMessage and cbBuddyGetPermission as a unit of their own; nothing ties them to lobby_buddies.cpp (none of its functions calls them or uses their statics or literals), nothing proves the unit either	coordinator	2026-12-19	src/gamez/zLobby/lobby_medius.cpp	guess
 ```
+
+### Batch C of the short runs: 32 runs inside one file (accepted by the user 2026-12-19)
+
+`runctx.py` (scratch): a run whose eight owned functions before and after are led by one file
+is inside that file; its nearest neighbour was a stray template instance that keeps another
+file's name from its SOCOM 1 pair. 58 functions: 31 emitted library helpers without a name, 26
+named (in their rows; the vtable reading for `CZSealBody::IsAi` and `GetSealCtrlAi`: slots +0x2c
+IsPlayer, +0x30 IsAi, +0x34 IsRemote, +0x38 GetSealCtrlAi in the vtables of CSealCtrl,
+CSealCtrlAi, CSealCtrlCopy, CRemoteCtrl and CSealCtrlSquirm), one game function without a
+name (0x33d4d0). Held out: 0x207b30 (sets the defaults of the animation record 0x207710
+computes on; the two go together with the boundary runs).
+
+```tsv
+0x1b11c0-0x1b1220	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_events.cpp	
+0x1b31c0-0x1b3210	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
+0x1b3280-0x1b32a0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
+0x1b3a40-0x1b3a40	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
+0x1b3ae0-0x1b3ae0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
+0x1b3b10-0x1b3b10	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_astar.cpp	
+0x1cb7d0-0x1cb7e0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
+0x1ccda0-0x1ccda0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
+0x1cce10-0x1cce10	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
+0x1cce40-0x1cce40	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
+0x1d6690-0x1d6690	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAI/ai_mapwalk.cpp	
+0x1e8d40-0x1e8d40	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zAnim/zanim_set.cpp	
+0x20bc80-0x20bca0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zBody/body.cpp	
+0x20c780-0x20c9a0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zBody/body.cpp	
+0x21ff30-0x21ff30	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zFTS/fts_mission.cpp	
+0x245aa0-0x245ac0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zGraph/graph_tree.cpp	
+0x2b59f0-0x2b5a30	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_body.cpp	
+0x2b5a70-0x2b5ab0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_body.cpp	
+0x2d27c0-0x2d27c0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_control.cpp	
+0x2d2880-0x2d2880	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_control.cpp	
+0x31deb0-0x31ded0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
+0x31def0-0x31df00	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
+0x31f8e0-0x31f920	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
+0x31f9d0-0x31f9e0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_unit.cpp	
+0x32adf0-0x32af90	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_aistate.cpp	
+0x32afb0-0x32afe0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_aistate.cpp	
+0x33b330-0x33b330	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_airesponse.cpp	
+0x33d4d0-0x33d4e0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zSeal/seal_sensors.cpp	
+0x364a30-0x364a30	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zTwoD/ztwod_bitmap.cpp	
+0x3ebfa0-0x3ebfa0	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui.cpp	
+0x40a730-0x40a730	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui_cleanup.cpp	
+0x40a780-0x40a780	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui_cleanup.cpp	
+```
