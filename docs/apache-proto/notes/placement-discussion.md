@@ -3749,3 +3749,36 @@ earlier placement B1's proposal, accepted).
 0x411ea0-0x415c60	-	the user's decision 2026-12-19: the Korean input unit (own initialiser 0x54f500 and data block 0x5dfb70-0x5dfbb4 between zui_skb.cpp's and zui_skb_srv.cpp's); file name invented	coordinator	2026-12-19	src/gamez/zUI/zui_skb_korean.cpp	
 0x54f500-0x54f500	-	the user's decision 2026-12-19: __sinit_zui_skb_korean.cpp (SOCOM 1's scheme, after an invented file name)	coordinator	2026-12-19	src/gamez/zUI/zui_skb_korean.cpp	
 ```
+
+## The lobby span 0x42f910-0x44ffa0: ten units, not one (worked out 2026-12-19; nothing decided)
+
+The map has 443 functions here, nearly all as zNetMedius.cpp (by their SOCOM 1 symbols or by
+position). The span holds seven static initialisers, so SOCOM 1's file was split. Evidence
+used: (1) the initialisers and what each builds; `FUN_00181de0(object, destructor, record)`
+is the registration, and the "CSTable" blocks the earlier rows name before each object are
+its 16-byte records, not tables; (2) each unit's code ends with its template instances,
+in-class functions and registered destructors (the weak tail), and ordinary code after a tail
+starts the next unit; (3) the small-data statics 0x559cbc-0x559d98 follow the text order
+(`gpuse.py`); (4) the callers of the functions at each boundary (`refs.py`): a function whose
+first caller by link order is an earlier unit is not an emitted inline. SOCOM 1's function
+order is not kept inside the pieces (`s1order.py`), so it marks nothing.
+
+| unit | range | functions | initialiser | content | tail |
+| --- | --- | --- | --- | --- | --- |
+| A | 0x42f910-0x4300b0 | 11 | none | SyncGameClock, MediusConnectionIndex, UnInit, the UI variable registration 0x42fa50, ReleaseUIResources | six vector frees 0x42fdb0-0x430030 |
+| B | 0x4300b0-0x431f80 | 41 | 0x54ff30, the lobby object 0x5e8c40 (paired with SOCOM 1's __sinit_zNetMedius.cpp) | CZNetwork::zNetClose, the handler dispatch 0x4300f0, Tick, Open, cbConnect, Init, GetKeyPair | ~CZOnlineLobby, the deque<LOBBY_STATE> code |
+| C | 0x431f80-0x436090 | 62 | 0x54ff70, the room DB 0x5e8df0 | RoomGame makers, GAME_INFO_DETAILS, game list and filters, rooms and room list, BriefingRoom, the two sorts | vector deleters, ~BriefingRoomDB; `lobby_roomlist.cpp` (the string, used by ~BriefingRoom) |
+| D | 0x436090-0x43a480 | 79 | 0x54ffb0, four clan lists | clan messages, roster, invitations, clan stats, the team-game globals | sort instance, four DB destructors |
+| E | 0x43a480-0x43cfa0 | 36 | 0x5500a0, four ladder lists | clan ladder and player ladder requests and displays | sort instances, two DB destructors |
+| F | 0x43cfa0-0x442880 | 46 | none | the handler table fill 0x43cfa0, the LOBBY_STATE handlers and their callbacks, the player info screen, the room player list | sort and insert of MediusLobbyWorldPlayerListResponse |
+| G | 0x442880-0x446080 | 48 | 0x5501e0, the two chat deques | two empty functions, number-list formatting, RecoverFromNetError, Bailout, LookupMediusCallbackStatus, SendChat and the chat | the chat deque code, its destructor |
+| H | 0x446080-0x4495f0 | 48 | 0x550350, the BriefingRoom object 0x5e9160 | JoinAsSpectator, the joined count, game player list, announcements, policy, game valves, mission sequence, JoinGame, random game, CreateGame, stats, Register, Login, PasswordSecurity | none (its templates were emitted by C) |
+| I | 0x4495f0-0x44fcf0 | 64 | 0x5503f0, CAcctDB 0x5e9300, server and universe lists | CZUniversInformationServer::CAcctDB (RTTI name), CSMGetServerList, the universe list, account lookups | vector code, three destructors, three thunks |
+| J | 0x44fcf0-0x44ffa0 | 8 | none | the Medius wrappers (close, disconnect, update, connect, InitializeBare), cbErrorMessage, cbBuddyGetPermission | none |
+
+Not sure: a unit without templates has no tail, so H may be more than one unit, and J may be
+the head of lobby_buddies.cpp (cbBuddyGetPermission uses its pending list) rather than a unit.
+G's front (0x442880-0x4432b0, errors and status) and its chat part are one unit only because
+no tail separates them. The user's lobby_chat.cpp range starts at 0x444a80, inside G's tail.
+`CLobbyFileIO` and `lobby_file.cpp` have no trace in the image (the only class names here:
+RoomGame, BriefingRoom, CZUniversInformationServer::CAcctDB, CSMGetServerList).
