@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3008 | 1212 | 23316 | 1972824 | 0 | 663092 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3027 | 1212 | 23316 | 1972824 | 0 | 668212 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -120,8 +120,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
 | (provider: Medius) | 246 | 446 | 0 | 706 | 35 | 15120 | 114064 | 0 | 126620 | 4628 |
 | gamez/zUI | 63 | 365 | 0 | 341 | 103 | 1060 | 145060 | 0 | 77872 | 20800 |
-| gamez/zAI | 30 | 302 | 0 | 114 | 129 | 1580 | 139048 | 0 | 11676 | 22040 |
-| gamez/zFTS | 44 | 293 | 0 | 155 | 57 | 1164 | 110096 | 0 | 25808 | 3952 |
+| gamez/zAI | 30 | 302 | 0 | 124 | 129 | 1580 | 139048 | 0 | 15880 | 22040 |
+| gamez/zFTS | 44 | 293 | 0 | 156 | 57 | 1164 | 110096 | 0 | 25960 | 3952 |
 | gamez/zLobby | 17 | 160 | 0 | 265 | 0 | 412 | 54508 | 0 | 77128 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
@@ -129,12 +129,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 42 | 75 | 292 | 16384 | 0 | 5660 | 35932 |
 | Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
-| gamez/zTwoD | 30 | 89 | 0 | 102 | 25 | 1256 | 26336 | 0 | 21764 | 2888 |
+| gamez/zTwoD | 30 | 89 | 0 | 106 | 25 | 1256 | 26336 | 0 | 21892 | 2888 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | gamez/zNetwork | 6 | 44 | 0 | 101 | 81 | 256 | 10388 | 0 | 17688 | 15112 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
-| gamez/zVehicle | 2 | 43 | 0 | 66 | 14 | 28 | 19372 | 0 | 21136 | 1576 |
+| gamez/zVehicle | 2 | 43 | 0 | 67 | 14 | 28 | 19372 | 0 | 21240 | 1576 |
 | (provider: MSL) | 37 | 126 | 0 | 8 | 13 | 752 | 35340 | 0 | 2820 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 25 | 216 | 38196 | 0 | 504 | 1340 |
 | gamez/zUtil | 22 | 59 | 0 | 99 | 5 | 600 | 12252 | 0 | 21660 | 832 |
@@ -143,12 +143,12 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 52 | 0 | 19 | 15 | 0 | 20124 | 0 | 2412 | 596 |
-| gamez/zBody | 4 | 76 | 0 | 23 | 15 | 72 | 17796 | 0 | 2812 | 1580 |
+| gamez/zBody | 4 | 76 | 0 | 25 | 15 | 72 | 17796 | 0 | 3336 | 1580 |
 | gamez/zEntity | 29 | 70 | 0 | 19 | 12 | 744 | 18700 | 0 | 2468 | 888 |
-| gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
-| (new, unplaced) | 0 | 0 | 0 | 85 | 0 | 0 | 0 | 0 | 20208 | 0 |
+| gamez/zArchive | 7 | 49 | 0 | 26 | 19 | 164 | 17652 | 0 | 2336 | 1576 |
 | Apps/FTS | 10 | 28 | 0 | 53 | 11 | 112 | 4916 | 0 | 8008 | 3136 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
+| (new, unplaced) | 0 | 0 | 0 | 66 | 0 | 0 | 0 | 0 | 15088 | 0 |
 | gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13264 | 0 | 1184 | 224 |
 | gamez/zGame | 5 | 33 | 0 | 12 | 16 | 160 | 10840 | 0 | 1184 | 2028 |
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
@@ -414,10 +414,11 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11033 rows.
+deviating). 11049 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
+| 0x1801c8-0x1801d0 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): _exit and _root, paired symbols after the entry point | coordinator | 2026-12-19 | provider:SCE crt0 |
 | 0x1801e0 | 0x1401e0 | COurGame::~COurGame: slot +8 of the COurGame vtable on both sides; registered by __sinit_main.cpp on both sides | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x180650 | new | COurGame::COurGame (guess): CGame constructor, CMenuState and CCinematicState built inline (their vtables, "MenuState", "Cinematic", dlgIntroScreen.rdr), the CLoadState, CCoreState, CExitState, CMPExitState, CShutdownState and CRebootState constructors called; SOCOM 1 does all of this in __sinit_main.cpp; caller 0x549c00 | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1807d0 | 0x140760 | CRebootState::~CRebootState: slot +8 of the CRebootState vtable on both sides | apache-proto-check-g20 | 2026-12-14 | - |
@@ -699,7 +700,8 @@ deviating). 11033 rows.
 | 0x1b6430 | 0x184360 | ai::CAiPathQueue::~CAiPathQueue: registered by the ai_astar static initialiser on both sides | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1b6490 | new | vector destructor (same bytes as 0x1b6510) registered by the ai_astar static initialiser for the global CAiMapLoc vector at 0x561db0 | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1b6510 | 0x184120 | vector_deleter<node>::~vector_deleter: registered by the ai_astar static initialiser for the global node vector at 0x561d90 (SOCOM 1: called from ~CAiStar); operations 0.79; guess between same-byte copies | apache-proto-check-g11 | 2026-12-14 | - |
-| 0x1b6590 | new | cell initialiser (404 bytes); callers CAiCell::CAiCell and 0x1b6e40 | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1b6590 | new | CAiCell::Reset() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): cell initialiser (404 bytes); callers CAiCell::CAiCell and 0x1b6e40 | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1b6590 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): the cell reset the CAiCell constructor after it calls | coordinator | 2026-12-19 | src/gamez/zAI/ai_cell.cpp |
 | 0x1b6730 | 0x184400 | CAiCell::CAiCell: its only SOCOM 1 call place agrees | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1b6760 | 0x1845a0 | CAiMap::GetCellRepelParams: its SOCOM 1 call place agrees; 6 paired calls common | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1b6cc0 | new | forwarder to CPnt3D::Add with the first argument as output (in-place add); callers in the map code | apache-proto-check-g11 | 2026-12-14 | - |
@@ -834,14 +836,16 @@ deviating). 11033 rows.
 | 0x1c67f0 | 0x196280 | resize__Q23std68__vector_imp<Q27CAiPath5point,Q23s: 3 of 3 SOCOM 1 call places agree | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c68f0 | 0x196390 | remove_copy<CAiPath::point*, CAiMapLoc>: reached from SmoothPath (through its step 0x1c60c0) as in SOCOM 1; its other SOCOM 1 caller PostProcess is gone | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c69b0 | new | vector allocation routine (operator new with the library's fprintf/abort length checks); caller 0x1c4fe0 | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1c69b0-0x1c6b90 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): two vector<CAiPath::point> instances among that file's | coordinator | 2026-12-19 | src/gamez/zAI/ai_path.cpp |
 | 0x1c6b90 | new | vector_imp<CAiPath::point>::do_assign<const point*> (8-byte elements; the shape of do_assign<const CAiMapLoc*> 0x1bdf10, operations 0.70); caller 0x1c63b0 | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1c6ff0 | 0x1dc0b0 | vector_pod<unsigned>::operator=: sampled; 2 of 3 SOCOM 1 call places agree; 1 of 1 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1c7040 | 0x196420 | vector_imp<CAiPath::point>::erase: 2 of 3 SOCOM 1 call places agree (SmoothPath through 0x1c60c0, resize<point>); the third caller PostProcess is gone | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c71a0 | 0x196530 | reserve__Q23std68__vector_imp<Q27CAiPath5point,Q23: 2 of 2 SOCOM 1 call places agree; 6 paired calls common | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1c73f0 | 0x1dc250 | vector_pod<unsigned>::do_assign<const unsigned*>: its SOCOM 1 call place agrees; 6 of 6 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
-| 0x1c75b0 | new | CAiMaps: squared distance between the cell centres of two CAiMapLocs (GetCellCenter twice, Sub); 0 for one cell, 1e12 when a centre is missing; only caller 0x1c7690 (its square root) | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x1c7690 | new | distance between the cell centres of two locations (sqrt of 0x1c75b0, which returns 1e12 when a cell is missing); caller 0x325af0 (seal AI state code); the tool's pair with the list<CAiMap*> iterator constructor is wrong | apache-proto-check-g12 | 2026-12-14 | - |
-| 0x1c76c0 | new | neighbour search from a CAiMapLoc: the 8-direction table 0x5095a0 (the same values as SOCOM 1's 0x449e00) with cell lookups (0x1b2e30, 0x1b2df0) and, new, CSealCtrl::GetAiNetState; split out of FindTraversableNeighbor; callers 0x1c7b90, 0x324a10 (seal AI) | apache-proto-check-g12 | 2026-12-14 | - |
+| 0x1c75b0 | new | CAiMaps::DistSq(const CAiMapLoc&, const CAiMapLoc&) (name proposed by the coordinator, accepted by the user 2026-12-19; invented): CAiMaps: squared distance between the cell centres of two CAiMapLocs (GetCellCenter twice, Sub); 0 for one cell, 1e12 when a centre is missing; only caller 0x1c7690 (its square root) | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1c75b0-0x1c76c0 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): three CAiMaps functions before FindTraversableNeighbor and SetOccupied | coordinator | 2026-12-19 | src/gamez/zAI/ai_maps.cpp |
+| 0x1c7690 | new | CAiMaps::Dist(const CAiMapLoc&, const CAiMapLoc&) (name proposed by the coordinator, accepted by the user 2026-12-19; invented): distance between the cell centres of two locations (sqrt of 0x1c75b0, which returns 1e12 when a cell is missing); caller 0x325af0 (seal AI state code); the tool's pair with the list<CAiMap*> iterator constructor is wrong | apache-proto-check-g12 | 2026-12-14 | - |
+| 0x1c76c0 | new | CAiMaps::FindTraversableNeighbor(const CAiMapLoc&, ...) (name proposed by the coordinator, accepted by the user 2026-12-19; after the free FindTraversableNeighbor 0x1c7b90 that calls it; arguments not read): neighbour search from a CAiMapLoc: the 8-direction table 0x5095a0 (the same values as SOCOM 1's 0x449e00) with cell lookups (0x1b2e30, 0x1b2df0) and, new, CSealCtrl::GetAiNetState; split out of FindTraversableNeighbor; callers 0x1c7b90, 0x324a10 (seal AI) | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1c7b90 | 0x2fe0e0 | FindTraversableNeighbor(const CPnt3D*, CAiMapLoc&): missed pair across modules (SOCOM 1 seal_airesponse.cpp); at its SOCOM 1 call place in CAiSNoAmmo::Tick (one new caller, 0x340250); GetLocation first as before, then the neighbour search, now out of line in 0x1c76c0 (same direction table); SOCOM 2 places it among the CAiMaps functions | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1c7bf0 | 0x1967d0 | CAiMaps::SetOccupied: missed pair; at both SOCOM 1 call places (CZSealBody::OnDeath, UpdateAiMapLoc); clears bit 5 of the first location's cell and sets it in the second's, as before; the cells now come from CAiMaps::GetCell 0x1cbc00 | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1c7c80 | 0x196b30 | SetRegionType__7CAiMapsFPCQ26CAiMap6regionQ36CAiMa: 2 of 2 SOCOM 1 call places agree | apache-proto-check-g11 | 2026-12-14 | - |
@@ -984,6 +988,7 @@ deviating). 11033 rows.
 | 0x1d2e60 | new | CVehicleRdrEntry copy constructor, out of line (member-wise, no return value); insert's six construction places after placement new; the tool's pair with operator= is wrong | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x1d3160 | 0x1a52e0 | clear of vector_deleter<CVehicleRdrEntry> (zVehicle, outside these lists; S2 0x1d1b70 is a thunk to it), not first() of the C2DPoly vector | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x1d3170 | new | inner destructor of __vector_deleter<CVehicleRdrEntry> (frees +8, then itself when flagged); only caller ~__vector_deleter<CVehicleRdrEntry> 0x1d1ad0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1d3170 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): part of that file's vector_deleter<CVehicleRdrEntry> destructor | coordinator | 2026-12-19 | src/gamez/zVehicle/vehicle_main.cpp |
 | 0x1d31e0 | 0x1a53f0 | CAiMaps::WalkLine: 1 of 1 SOCOM 1 call places agree; 12 paired calls common | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1d3650 | 0x1a57d0 | CAiMap::FindOpenCells: 2 of 2 SOCOM 1 call places agree | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1d3960 | 0x1a5ce0 | CountMapTravelDir__6CAiMapFRC9CAiMapLocPiP9CAiMapL: 1 of 1 SOCOM 1 call places agree | apache-proto-check-g11 | 2026-12-14 | - |
@@ -1020,11 +1025,13 @@ deviating). 11033 rows.
 | 0x1d7da0 | new | sets a layer's buffer +0x28 from 0x1b6e40(a1); callers the CAiMap loaders 0x1b9ec0, 0x1ba0f0, 0x1ba320 and read_cells; between functions that cite "ai_maplayer.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zAI/ai_maplayer.cpp |
 | 0x1d7dd0 | new | frees a layer's buffer +0x28; caller ~CAiMap; cites "ai_maplayer.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zAI/ai_maplayer.cpp |
 | 0x1d7e10 | new | layer deleting destructor (frees the buffer, then itself); caller ~CAiMap; cites "ai_maplayer.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zAI/ai_maplayer.cpp |
-| 0x1d7e80 | new | layer constructor (memset, strncpy of a 16-byte name, sets bit 0 of +0x10); callers the CAiMap constructor and the loaders 0x1b9ec0, 0x1ba0f0, 0x1ba320 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x1d7f10 | new | visibility weighting: weighted sum over six factors with the tables 0x5095f0, 0x509710, 0x509728, 0x509790; caller CSealCtrl::ComputeVisibility 0x33c660, whose SOCOM 1 version computed this inline | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x1d8150 | new | visibility weighting: sets the distance class 0-3 by the thresholds 0x509780..0x509788 and a mask bit; caller ComputeVisibility 0x33c660 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x1d8210 | new | visibility weighting constructor (stores a1/a2, class byte +8 = 2, clears the mask +0x24, then 0x1d8250); caller ComputeVisibility 0x33c660 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x1d8250 | new | normalises the 4 x 7 weight table 0x509710 so that each row sums to 1; caller 0x1d8210 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1d7e80 | new | CAiMapLayer::CAiMapLayer(const char* name) (name proposed by the coordinator, accepted by the user 2026-12-19; class name invented): layer constructor (memset, strncpy of a 16-byte name, sets bit 0 of +0x10); callers the CAiMap constructor and the loaders 0x1b9ec0, 0x1ba0f0, 0x1ba320 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1d7e80 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): the layer constructor after four functions that cite ai_maplayer.cpp | coordinator | 2026-12-19 | src/gamez/zAI/ai_maplayer.cpp |
+| 0x1d7f10 | new | CAiVisibility::Compute() (name proposed by the coordinator, accepted by the user 2026-12-19; class and name invented; arguments not read): visibility weighting: weighted sum over six factors with the tables 0x5095f0, 0x509710, 0x509728, 0x509790; caller CSealCtrl::ComputeVisibility 0x33c660, whose SOCOM 1 version computed this inline | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1d7f10-0x1d8250 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): the visibility weighting CSealCtrl::ComputeVisibility uses, a new file (the user's name, invented; no ai_vis name in the image, the lists or SOCOM 1; SOCOM 1's ai_vismap.cpp is removed in this build, all 18 functions) | coordinator | 2026-12-19 | src/gamez/zAI/ai_vis.cpp |
+| 0x1d8150 | new | CAiVisibility::SetDistance(f32) (name proposed by the coordinator, accepted by the user 2026-12-19; invented): visibility weighting: sets the distance class 0-3 by the thresholds 0x509780..0x509788 and a mask bit; caller ComputeVisibility 0x33c660 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1d8210 | new | CAiVisibility::CAiVisibility(a, b) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; the two arguments not identified): visibility weighting constructor (stores a1/a2, class byte +8 = 2, clears the mask +0x24, then 0x1d8250); caller ComputeVisibility 0x33c660 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x1d8250 | new | CAiVisibility::NormalizeWeights() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): normalises the 4 x 7 weight table 0x509710 so that each row sums to 1; caller 0x1d8210 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x1d8cd0 | 0x1b4d60 | CZAnimBlendMode::GetBlendSequenceValue: 2 of 2 SOCOM 1 call places agree | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x1d8dc0 | new | helper of the new TRUE_COLOR_SCALE tick 0x1e0bf0 (its only caller; no calls) | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x1d8f60 | new | helper of the new BLUR3D tick 0x1e1340 (its only caller; no calls) | apache-proto-check-g15 | 2026-12-14 | - |
@@ -1360,6 +1367,7 @@ deviating). 11033 rows.
 | 0x1ff0b0 | 0x1d9b50 | zar::CZAR::WriteDirectory: its SOCOM 1 call place agrees; 14 of 19 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1ff4f0 | 0x1d9f70 | _countKeys(zar::CKey*): its SOCOM 1 call place agrees; 3 of 4 paired calls common; its iterator helpers are now out of line (0x1ff7c0..0x1ff8a0, settled new by apache-proto-check-g20) | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x1ff790 | new | one-instruction accessor put out of line; callers _countKeys 0x1ff4f0 and CKey::CountKeys 0x202f30 | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x1ff790 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): a one-word getter used by _countKeys before it and CKey::CountKeys | coordinator | 2026-12-19 | src/gamez/zArchive/zar_main.cpp |
 | 0x1ff7c0 | new | vector_pod<unsigned> iterator operator== (two loads, compare); callers zar::CKey code (_countKeys 0x1ff4f0, fixupKey 0x1ff8c0, CountKeys 0x202f30); not game code | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1ff7e0 | new | iterator pre-increment (+4, returns this); callers zar::CKey code (0x1ff4f0, 0x1ff8c0, 0x202f30, 0x2031b0) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x1ff800 | new | iterator copy constructor (one word, returns this); callers zar::CKey code (0x1ff4f0, 0x1ff8c0) | apache-proto-check-g20 | 2026-12-14 | - |
@@ -1391,6 +1399,7 @@ deviating). 11033 rows.
 | 0x2013b0 | 0x1dbd70 | vector_imp<zar::CKey>::reserve: its SOCOM 1 call place agrees; 6 of 8 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x2015b0 | 0x1dbf60 | __vector_deleter<zar::CKey>::clear: sampled; 1 of 3 SOCOM 1 call places agree; Close() and ~CZAR now reach it through the forwarder 0x1ff080 and 0x1fee40 | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x201630 | new | the element loop and storage release of __vector_deleter<CKey>'s destructor (calls ~CKey 0x203780 per 24-byte key, frees the data, deletes on flag), split out of SOCOM 1's 0x1dbff0; called by its outer layer 0x1fefe0 and by ~CZAR; the tool's pair with 0x1db6e0 is by that call place only | apache-proto-check-g27 | 2026-12-15 | - |
+| 0x201630 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): part of the vector_deleter<CKey> destructor | coordinator | 2026-12-19 | src/gamez/zArchive/zar_main.cpp |
 | 0x2016f0 | 0x1dc5d0 | zar::CZAR::FetchLIP: 3 of 4 SOCOM 1 call places agree; 3 of 3 paired calls common | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x201810 | 0x1dc6f0 | zar::CZAR::Fetch(CKey*, void*, int, unsigned): 4 of 10 SOCOM 1 call places agree; 2 of 2 paired calls common; the typed Fetch variants (char**, float*, unsigned*, int*, bool*) no longer call it | apache-proto-check-g27 | 2026-12-15 | - |
 | 0x2019f0 | 0x1dc8d0 | zar::CZAR::Securify: 6 of 6 SOCOM 1 call places agree | apache-proto-check-g27 | 2026-12-15 | - |
@@ -1491,13 +1500,15 @@ deviating). 11033 rows.
 | 0x2072d0 | 0x1dfd70 | CZSIScript::Read(CZAR&, int): vtable slot +0xc; cites "si_script.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x207560 | 0x1e0090 | CZSIScript::CreateAndReadIt: unsure, confirmed; zBoneLoadAll 0x205570 passes it to FetchAll as SOCOM 1's CScriptArchive::LoadAll (inlined into zBoneLoadAll) passed 0x1e0090; stores the CZSIScript vtable; cites "si_script.cpp" | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x2076e0 | 0x1e0620 | CZSIScript::CZSIScript(): its call place in BodyAddAnim agrees | apache-proto-check-g28 | 2026-12-15 | - |
-| 0x207710 | new | computes +0x14 from +0x10, +0x18 and the flag bits of byte +0x49; caller the zBone motion reader 0x2044a0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207710 | new | CZBodyAnim::SetMultiplier() (name proposed by the coordinator, accepted by the user 2026-12-19; SOCOM 1's SetMultiplier(bool) 0x1e2cd0 with the argument dropped: the same 0.2 threshold and x100 rule): computes +0x14 from +0x10, +0x18 and the flag bits of byte +0x49; caller the zBone motion reader 0x2044a0 | apache-proto-check-g28 | 2026-12-15 | - |
+| 0x207710 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): CZBodyAnim::SetMultiplier before GetMaxVelocity and Setup | coordinator | 2026-12-19 | src/gamez/zBody/body.cpp |
 | 0x2077b0 | 0x1e2ea0 | CZBodyAnim::GetMaxVelocity: caller CZSealBody::SetMaxMotion agrees | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207800 | 0x1e3030 | CZBodyAnim::Setup: the same Sub, bit test, Scale by 1/t and horizontal speed; called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr); keys now decoded by 0x206750 | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x2079d0 | 0x1e3300 | CZBodyAnim::GetCallbackIndex: callers CZBodyAnimBlend::SetBlendAnims, CBody::PushBlend agree (others moved or inlined) | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207a30 | 0x1e3360 | CZBodyAnim::SetCallbackIndex: the same four-way switch storing a byte (+0x58..+0x5b, was +0x20..+0x23); called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr) | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207a90 | 0x1e2c20 | CZBodyAnim::TrueLoopTime: callers CZSealBody::ComputeNextPosition, CZSealBody::Tick, CZSealBody::BeginThrowItem +2 agree (others moved or inlined) | apache-proto-check-g4 | 2026-12-14 | - |
-| 0x207b30 | new | zSoftImage script code (callers the CZSIScriptCommon constructor and 0x207080); not zBody | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x207b30 | new | CZBodyAnim::Init() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): zSoftImage script code (callers the CZSIScriptCommon constructor and 0x207080); not zBody | apache-proto-check-g4 | 2026-12-14 | - |
+| 0x207b30 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): sets CZBodyAnim's fields and callback indexes to defaults, between CZBodyAnim functions (an earlier checker read it as zSoftImage code by its caller, the CZSIScriptCommon constructor) | coordinator | 2026-12-19 | src/gamez/zBody/body.cpp |
 | 0x207cb0 | 0x1e0690 | CZSIScriptCommon::CZSIScriptCommon: 2 of 2 callers agree (Read, CreateAndReadIt) | apache-proto-check-g28 | 2026-12-15 | - |
 | 0x207da0 | 0x1e0910 | CZBodyAnimCallbackList::AddCallback: called by the motion reader (S2 0x2044a0, S1 ReadMotionRdr); 5 of 7 calls in order | apache-proto-check-g4 | 2026-12-14 | - |
 | 0x207f60 | new | resets every entry of a pointer vector (+0xc = 0, +0x10 = 1); callers CMission::ReOpen_Unload1 and LoadVehicles; owner guess body.cpp unconfirmed | apache-proto-check-g4 | 2026-12-14 | - |
@@ -1617,9 +1628,10 @@ deviating). 11033 rows.
 | 0x2108c0 | 0x1e92a0 | UpdateDirectionalFog: caller Update | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x210990 | 0x1e9370 | InitAltFog: caller the constructor (and now Update) | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x210a70 | 0x1e9450 | zdb::CCamera::Update: the same four callers; all 23 calls | apache-proto-check-g2 | 2026-12-14 | - |
-| 0x211390 | new | tether-camera rotation from the player (SetRotate, ToEuler x2); caller GetTetherCamPoints | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x211390 | new | CAppCamera::GetTetherCamRotation(...) (name proposed by the coordinator, accepted by the user 2026-12-19; invented): tether-camera rotation from the player (SetRotate, ToEuler x2); caller GetTetherCamPoints | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x211390-0x2118f0 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): three CAppCamera helpers (callers GetTetherCamPoints and FTSTick) before StopHeartbeat | coordinator | 2026-12-19 | src/gamez/zCamera/camera.cpp |
 | 0x2115d0 | new | distance test of camera points (Transform, DistToVector); caller 0x2118f0 | apache-proto-check-g2 | 2026-12-14 | - |
-| 0x2118f0 | new | a new FTSTick step on the player and camera-effects part; caller FTSTick | apache-proto-check-g2 | 2026-12-14 | - |
+| 0x2118f0 | new | CAppCamera::SpectatorTick(...) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; read: network games only, pad buttons switch the followed player forward and back): a new FTSTick step on the player and camera-effects part; caller FTSTick | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x211d40 | new | finds the "camera_effects" part of the attached body, factored out of the constructor, AttachTo and UpdateDeathCamState; name a guess: CAppCamera::FindCameraEffectsPart | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x212150 | new | jump to 0x211d40 | apache-proto-check-g2 | 2026-12-14 | - |
 | 0x212160 | 0x1e9ef0 | APFirstPersonCam: caller Tick; all 10 calls in order | apache-proto-check-g2 | 2026-12-14 | - |
@@ -1840,6 +1852,7 @@ deviating). 11033 rows.
 | 0x22a400 | 0x1fe950 | __vector_imp<CUIVariable>::insert: sampled; resize<CUIVariable> calls it in the paired block; 13 of 14 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22a910 | 0x1fee50 | __vector_deleter<CUIVariable>::clear: 2 of 2 SOCOM 1 call places agree; 0 of 3 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22a9a0 | new | thunk (this-8) to 0x22a240 in CUIVariable's vtable 0x553b98 | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x22a9a0-0x22a9b0 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): two thunks of CUIVariable's vtable after that file's CUIVariable vector code | coordinator | 2026-12-19 | src/gamez/zFTS/fts_mission.cpp |
 | 0x22a9b0 | new | thunk (this-8) to ~CUIVariable 0x229d60 in CUIVariable's vtable 0x553b98 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22aa00 | 0x1fef40 | CSpawners::Tick: 1 of 1 SOCOM 1 call places agree; 5 of 5 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22ab90 | 0x1ff1a0 | CMission::RefreshTeamValves: 8 of 15 SOCOM 1 call places agree; 4 of 4 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
@@ -1860,9 +1873,10 @@ deviating). 11033 rows.
 | 0x22c6e0 | new | spawn_map list teardown out of line (its destructor and delete); caller ~CSpawners | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22c740 | 0x200ac0 | ~__list_deleter<CSpawners::spawn_map>: missed pair; the same node walk with two deletes (SOCOM 1's two compressed_pair::second calls inlined) | apache-proto-check-g36 | 2026-12-17 | src/gamez/zFTS/fts_player.cpp |
 | 0x22c7f0 | 0x200990 | CSpawners::~CSpawners: fts_player's static initialiser registers it in the same place after CSTable's destructor; Clear and erase as before | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x22c950 | new | registers the zAnim command "EXECUTE_ACTION" (parse 0x22c9f0, tick 0x22c980); caller HUDRegisterCommands | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x22c980 | new | EXECUTE_ACTION's tick (GetName, the action lookup 0x22d450, ftsGetPlayer, CNodeAction::ExecuteAction) | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x22c9f0 | new | EXECUTE_ACTION's parser ("NAME"; calloc with "fts_action.cpp") | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x22c950 | new | ActionRegisterCommands() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): registers the zAnim command "EXECUTE_ACTION" (parse 0x22c9f0, tick 0x22c980); caller HUDRegisterCommands | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x22c950-0x22c9f0 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): the EXECUTE_ACTION command; its parser cites fts_action.cpp | coordinator | 2026-12-19 | src/gamez/zFTS/fts_action.cpp |
+| 0x22c980 | new | ExecuteActionTick (name proposed by the coordinator, accepted by the user 2026-12-19; SOCOM 1's <Command>Tick scheme): EXECUTE_ACTION's tick (GetName, the action lookup 0x22d450, ftsGetPlayer, CNodeAction::ExecuteAction) | apache-proto-check-g9 | 2026-12-14 | - |
+| 0x22c9f0 | new | ExecuteActionParse (name proposed by the coordinator, accepted by the user 2026-12-19; SOCOM 1's <Command>Parse scheme): EXECUTE_ACTION's parser ("NAME"; calloc with "fts_action.cpp") | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22cb40 | 0x200c30 | CNodeAction::PauseActions: 1 of 2 SOCOM 1 call places agree; 3 of 5 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22cc00 | 0x200d20 | CNodeAction::SyncActionsMP: 1 of 1 SOCOM 1 call places agree; 0 of 2 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22cca0 | 0x200de0 | CNodeAction::ExecuteAction: 5 of 6 SOCOM 1 call places agree; 2 of 2 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
@@ -1883,10 +1897,11 @@ deviating). 11033 rows.
 | 0x22dd10 | new | `return a0` helper; callers Close, 0x414b20, 0x415930 | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22dd20 | new | `return a0` helper (equal bytes to 0x22dd10); same callers | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22dda0 | 0x201ec0 | CNodeAction::Container::~Container: fts_action's static initialiser registers it in the same place after CSTable's destructor | apache-proto-check-g9 | 2026-12-14 | - |
-| 0x22de10 | new | C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x22de30 | new | C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x22de50 | new | C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
-| 0x22de70 | new | C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x22de10 | new | C2D::SetHasTexture(bool) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; flag bit 3 is SOCOM 1's m_hasTexture, the bit order assumed unchanged): C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x22de10-0x22de70 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): four emitted C2D in-class virtuals among those emitted in that unit | coordinator | 2026-12-19 | src/gamez/zTwoD/ztwod_messageq.cpp |
+| 0x22de30 | new | C2D::SetAA(bool) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; bit 1, m_isAA): C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x22de50 | new | C2D::SetIsTrans(bool) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; bit 2, m_isTrans): C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
+| 0x22de70 | new | C2D::SetOn(bool) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; bit 5, m_on): C2D base versions of the four virtuals added after On: each sets one bit (3, 1, 2, 5) of the flag byte +0x14 | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x22dee0 | 0x173970 | C2D::CanHandleInput: slot +0x48 of the C2D, C2DBitmap and CHealthBar vtables (SOCOM 1 +0x38) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x22df40 | 0x173880 | C2D::GetAssetLibs: slot +0x5c of the C2D vtable (SOCOM 1 +0x4c) | apache-proto-check-g20 | 2026-12-14 | - |
 | 0x22dfc0 | 0x202030 | C2DMessage_Q::Draw (0.455): same vtable slot; 6 of 7 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
@@ -1903,7 +1918,8 @@ deviating). 11033 rows.
 | 0x22f730 | 0x2035a0 | C2DMessageString::SetString (0.655): same vtable slot; 1 of 2 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x22f7b0 | 0x203620 | C2DMessageString::Tick (0.231): same vtable slot; 5 of 5 callees paired | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x22f980 | 0x23a2e0 | CPnt4D::CPnt4D(): missed pair; the same 8-byte body (jr ra; move v0,a0); __sinit_vis_main.cpp passes it to __construct_array for the same array of 20 x 16 bytes on both sides (SOCOM 2 0x54e930, SOCOM 1 0x4858d0); other SOCOM 2 callers Particle::Props::Create (the CPnt4D at +48), 0x27afc0, 0x54ac80 (6 x 16 bytes), __sinit_hud_linemap.cpp | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x22f990 | new | deletes the network objects of types 'S', 'T', 'P', 'K', 'G' and 'B' over the 4096 DME slots (zNetGetObject on the network object 0x5d8cf0, then 0x466b38); caller CMPExitState::Init, before zVid_Sync0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x22f990 | new | ftsNetworkDeleteObjects() (name proposed by the coordinator, accepted by the user 2026-12-19; invented after ftsNetworkGameInit; caller CMPExitState::Init): deletes the network objects of types 'S', 'T', 'P', 'K', 'G' and 'B' over the 4096 DME slots (zNetGetObject on the network object 0x5d8cf0, then 0x466b38); caller CMPExitState::Init, before zVid_Sync0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x22f990 | (owner only) | the user's decision 2026-12-19 (boundary runs, group 1): deletes the network objects, before ftsNetworkGameUninit | coordinator | 2026-12-19 | src/gamez/zFTS/fts_network.cpp |
 | 0x22fad0 | 0x203830 | ftsNetworkSealInit: 2 of 2 SOCOM 1 call places agree; 4 of 4 paired calls common | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22fcd0 | new | caller MasterStartGame; calls 0x23e6e0 ("TurretObject") | apache-proto-check-g9 | 2026-12-14 | - |
 | 0x22fd30 | new | creates and updates the local seal net object for a body (CreateLocalSeal, UpdateLocalSeal); caller MasterStartGame at the place SendGameSignalMessage had; the tool's unsure pair with SendGameSignalMessage is wrong | apache-proto-check-g9 | 2026-12-14 | - |

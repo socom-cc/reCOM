@@ -3962,3 +3962,31 @@ computes on; the two go together with the boundary runs).
 0x40a730-0x40a730	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui_cleanup.cpp	
 0x40a780-0x40a780	-	the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side	coordinator	2026-12-19	src/gamez/zUI/zui_cleanup.cpp	
 ```
+
+### Boundary runs, group 1: below 0x230000 (the user 2026-12-19)
+
+31 functions in 16 runs, shown to the user with address, name and file. The user chose
+`ai_vis.cpp` for the visibility weighting (after asking whether that file exists: it does not,
+in the image, the lists or SOCOM 1); the answer is read as accepting the rest of the group
+(said so to the user). 21 names, in their rows; without a name: the library pieces, the two
+CUIVariable thunks, 0x1ff790 (a single load) and 0x2115d0 (helper of 0x2118f0, not read).
+Read from callers and earlier rows only, not their bodies: 0x1c76c0, 0x1d7f10, 0x211390.
+
+```tsv
+0x1801c8-0x1801d0	-	the user's decision 2026-12-19 (boundary runs, group 1): _exit and _root, paired symbols after the entry point	coordinator	2026-12-19	provider:SCE crt0	
+0x1b6590-0x1b6590	-	the user's decision 2026-12-19 (boundary runs, group 1): the cell reset the CAiCell constructor after it calls	coordinator	2026-12-19	src/gamez/zAI/ai_cell.cpp	
+0x1c69b0-0x1c6b90	-	the user's decision 2026-12-19 (boundary runs, group 1): two vector<CAiPath::point> instances among that file's	coordinator	2026-12-19	src/gamez/zAI/ai_path.cpp	
+0x1c75b0-0x1c76c0	-	the user's decision 2026-12-19 (boundary runs, group 1): three CAiMaps functions before FindTraversableNeighbor and SetOccupied	coordinator	2026-12-19	src/gamez/zAI/ai_maps.cpp	
+0x1d3170-0x1d3170	-	the user's decision 2026-12-19 (boundary runs, group 1): part of that file's vector_deleter<CVehicleRdrEntry> destructor	coordinator	2026-12-19	src/gamez/zVehicle/vehicle_main.cpp	
+0x1d7e80-0x1d7e80	-	the user's decision 2026-12-19 (boundary runs, group 1): the layer constructor after four functions that cite ai_maplayer.cpp	coordinator	2026-12-19	src/gamez/zAI/ai_maplayer.cpp	
+0x1d7f10-0x1d8250	-	the user's decision 2026-12-19 (boundary runs, group 1): the visibility weighting CSealCtrl::ComputeVisibility uses, a new file (the user's name, invented; no ai_vis name in the image, the lists or SOCOM 1; SOCOM 1's ai_vismap.cpp is removed in this build, all 18 functions)	coordinator	2026-12-19	src/gamez/zAI/ai_vis.cpp	
+0x1ff790-0x1ff790	-	the user's decision 2026-12-19 (boundary runs, group 1): a one-word getter used by _countKeys before it and CKey::CountKeys	coordinator	2026-12-19	src/gamez/zArchive/zar_main.cpp	
+0x201630-0x201630	-	the user's decision 2026-12-19 (boundary runs, group 1): part of the vector_deleter<CKey> destructor	coordinator	2026-12-19	src/gamez/zArchive/zar_main.cpp	
+0x207710-0x207710	-	the user's decision 2026-12-19 (boundary runs, group 1): CZBodyAnim::SetMultiplier before GetMaxVelocity and Setup	coordinator	2026-12-19	src/gamez/zBody/body.cpp	
+0x207b30-0x207b30	-	the user's decision 2026-12-19 (boundary runs, group 1): sets CZBodyAnim's fields and callback indexes to defaults, between CZBodyAnim functions (an earlier checker read it as zSoftImage code by its caller, the CZSIScriptCommon constructor)	coordinator	2026-12-19	src/gamez/zBody/body.cpp	
+0x211390-0x2118f0	-	the user's decision 2026-12-19 (boundary runs, group 1): three CAppCamera helpers (callers GetTetherCamPoints and FTSTick) before StopHeartbeat	coordinator	2026-12-19	src/gamez/zCamera/camera.cpp	
+0x22a9a0-0x22a9b0	-	the user's decision 2026-12-19 (boundary runs, group 1): two thunks of CUIVariable's vtable after that file's CUIVariable vector code	coordinator	2026-12-19	src/gamez/zFTS/fts_mission.cpp	
+0x22c950-0x22c9f0	-	the user's decision 2026-12-19 (boundary runs, group 1): the EXECUTE_ACTION command; its parser cites fts_action.cpp	coordinator	2026-12-19	src/gamez/zFTS/fts_action.cpp	
+0x22de10-0x22de70	-	the user's decision 2026-12-19 (boundary runs, group 1): four emitted C2D in-class virtuals among those emitted in that unit	coordinator	2026-12-19	src/gamez/zTwoD/ztwod_messageq.cpp	
+0x22f990-0x22f990	-	the user's decision 2026-12-19 (boundary runs, group 1): deletes the network objects, before ftsNetworkGameUninit	coordinator	2026-12-19	src/gamez/zFTS/fts_network.cpp	
+```
