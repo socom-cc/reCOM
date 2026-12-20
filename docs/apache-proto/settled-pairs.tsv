@@ -6439,6 +6439,7 @@ release	prototype	basis	checker	date	owner	flags
 0x411b50	0x3c9830	do_assign<const CSkbKey*>: its callers erase 0x411180 and insert 0x411310 agree	g14	2026-12-14		
 0x411e20	0x3c9ac0	~vector<CSoftKeyboard*>: registered by the static initialiser 0x54f4c0, as SOCOM 1 by __sinit_zui_skb.cpp	g14	2026-12-14		
 0x411ea0	new	Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160, 0x4134c0	g14	2026-12-14		
+0x411ea0-0x415c60	-	the user's decision 2026-12-19: the Korean input unit (own initialiser 0x54f500 and data block 0x5dfb70-0x5dfbb4 between zui_skb.cpp's and zui_skb_srv.cpp's); file name invented	coordinator	2026-12-19	src/gamez/zUI/zui_skb_korean.cpp	
 0x412190	new	Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160	g14	2026-12-14		
 0x412220	new	Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160	g14	2026-12-14		
 0x412230	new	Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160, 0x4134c0	g14	2026-12-14		
@@ -9548,6 +9549,7 @@ release	prototype	basis	checker	date	owner	flags
 0x54f2d0-0x54f2d0	-	static initialiser of veh_vehicle.cpp: builds the def vector 0x5df990 and registers its destructor 0x3e8ed0	coordinator	2026-12-18	src/gamez/zVehicle/veh_vehicle.cpp	guess
 0x54f4c0	0x486720	__sinit_zui_skb.cpp: missed pair; static-initialiser table slot after the pairs 0x54f3d0/0x486630 and 0x54f460/0x4866c0; registers ~vector<CSoftKeyboard*> 0x411e20 as SOCOM 1 registers 0x3c9ac0; the bitmap globals moved to 0x54f590	g14	2026-12-14		
 0x54f500	new	registers 0x415c60 for 0x5dfb80 and 0x415be0 for 0x5dfba0: the Korean input unit 0x411ea0-0x415c60 (placement B1)	apache-proto-check-g34	2026-12-17		
+0x54f500-0x54f500	-	the user's decision 2026-12-19: __sinit_zui_skb_korean.cpp (SOCOM 1's scheme, after an invented file name)	coordinator	2026-12-19	src/gamez/zUI/zui_skb_korean.cpp	
 0x54f590	new	__sinit of zui_skb_srv.cpp: the array 0x5dfbd0 (0x41a300, 0x41a2a0; destructor 0x41a240), seven key bitmaps 0x5e18c0..0x5e1e00, a CRenderableString 0x5e1ed0 and nine CSaferStr 0x5e1fa0..0x5e20a0, all used by the code that cites "zui_skb_srv.cpp"	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x54fea0	new	builds three CRenderableStrings 0x5e20c0, 0x5e2190, 0x5e2260 (the edit lines) of the text-entry unit 0x41a340-0x41d280; slot right after zui_skb_srv's	apache-proto-check-g34	2026-12-17		
 0x54fea0-0x54fea0	-	static initialiser of zui_skb_edit.cpp: builds the three CRenderableStrings 0x5e20c0, 0x5e2190 and 0x5e2260	coordinator	2026-12-18	src/gamez/zUI/zui_skb_edit.cpp	guess

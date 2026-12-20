@@ -3736,3 +3736,16 @@ lobby initialisers 0x54ff70, 0x54ffb0, 0x5500a0, 0x550350, 0x5503f0.
 0x552780-0x552780	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, uses that file's data 0x606990	coordinator	2026-12-19	src/Apps/FTS/state/st_shutdown.cpp	
 0x5527e0-0x5527e0	-	the user's decision 2026-12-19 (batch B of the short runs): static initialiser, the next file in order	coordinator	2026-12-19	src/Apps/FTS/state/st_reboot.cpp	
 ```
+
+### The Korean input unit: zui_skb_korean.cpp (the user's decision 2026-12-19)
+
+0x411ea0-0x415c60 (77 functions, all new) is a unit of its own between zui_skb.cpp and
+zui_skb_srv.cpp: its initialiser 0x54f500 stands between theirs, and its data block
+0x5dfb70-0x5dfbb4 (the CompleteCharacter table, the productions vector) lies between theirs
+and has no other users. No file name in the image; `zui_skb_korean.cpp` is invented (the
+earlier placement B1's proposal, accepted).
+
+```tsv
+0x411ea0-0x415c60	-	the user's decision 2026-12-19: the Korean input unit (own initialiser 0x54f500 and data block 0x5dfb70-0x5dfbb4 between zui_skb.cpp's and zui_skb_srv.cpp's); file name invented	coordinator	2026-12-19	src/gamez/zUI/zui_skb_korean.cpp	
+0x54f500-0x54f500	-	the user's decision 2026-12-19: __sinit_zui_skb_korean.cpp (SOCOM 1's scheme, after an invented file name)	coordinator	2026-12-19	src/gamez/zUI/zui_skb_korean.cpp	
+```

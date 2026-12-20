@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2963 | 1212 | 23316 | 1972824 | 0 | 660116 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2964 | 1212 | 23316 | 1972824 | 0 | 660248 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -119,7 +119,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/hud | 36 | 309 | 0 | 263 | 45 | 1404 | 186836 | 0 | 77332 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 135 | 142 | 2508 | 140296 | 0 | 39088 | 76724 |
 | (provider: Medius) | 246 | 446 | 0 | 706 | 35 | 15120 | 114064 | 0 | 126620 | 4628 |
-| gamez/zUI | 63 | 365 | 0 | 337 | 103 | 1060 | 145060 | 0 | 77652 | 20800 |
+| gamez/zUI | 63 | 365 | 0 | 338 | 103 | 1060 | 145060 | 0 | 77784 | 20800 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zNetwork | 22 | 204 | 0 | 289 | 81 | 588 | 64896 | 0 | 77852 | 15112 |
 | gamez/zFTS | 44 | 293 | 0 | 155 | 57 | 1164 | 110096 | 0 | 25808 | 3952 |
@@ -141,8 +141,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zRender | 10 | 38 | 0 | 42 | 13 | 340 | 20596 | 0 | 6612 | 2248 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
-| (new, unplaced) | 0 | 0 | 0 | 130 | 0 | 0 | 0 | 0 | 23184 | 0 |
 | gamez/zCharacter | 0 | 52 | 0 | 19 | 15 | 0 | 20124 | 0 | 2412 | 596 |
+| (new, unplaced) | 0 | 0 | 0 | 129 | 0 | 0 | 0 | 0 | 23052 | 0 |
 | gamez/zEntity | 29 | 70 | 0 | 19 | 12 | 744 | 18700 | 0 | 2468 | 888 |
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10982 rows.
+deviating). 10984 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -6858,6 +6858,7 @@ deviating). 10982 rows.
 | 0x411b50 | 0x3c9830 | do_assign<const CSkbKey*>: its callers erase 0x411180 and insert 0x411310 agree | g14 | 2026-12-14 | - |
 | 0x411e20 | 0x3c9ac0 | ~vector<CSoftKeyboard*>: registered by the static initialiser 0x54f4c0, as SOCOM 1 by __sinit_zui_skb.cpp | g14 | 2026-12-14 | - |
 | 0x411ea0 | new | Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160, 0x4134c0 | g14 | 2026-12-14 | - |
+| 0x411ea0-0x415c60 | (owner only) | the user's decision 2026-12-19: the Korean input unit (own initialiser 0x54f500 and data block 0x5dfb70-0x5dfbb4 between zui_skb.cpp's and zui_skb_srv.cpp's); file name invented | coordinator | 2026-12-19 | src/gamez/zUI/zui_skb_korean.cpp |
 | 0x412190 | new | Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160 | g14 | 2026-12-14 | - |
 | 0x412220 | new | Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160 | g14 | 2026-12-14 | - |
 | 0x412230 | new | Korean input code (new unit after zui_skb.cpp) (helper or template); caller 0x413160, 0x4134c0 | g14 | 2026-12-14 | - |
@@ -9967,6 +9968,7 @@ deviating). 10982 rows.
 | 0x54f2d0 | (owner only) | static initialiser of veh_vehicle.cpp: builds the def vector 0x5df990 and registers its destructor 0x3e8ed0 | coordinator | 2026-12-18 | src/gamez/zVehicle/veh_vehicle.cpp, guess |
 | 0x54f4c0 | 0x486720 | __sinit_zui_skb.cpp: missed pair; static-initialiser table slot after the pairs 0x54f3d0/0x486630 and 0x54f460/0x4866c0; registers ~vector<CSoftKeyboard*> 0x411e20 as SOCOM 1 registers 0x3c9ac0; the bitmap globals moved to 0x54f590 | g14 | 2026-12-14 | - |
 | 0x54f500 | new | registers 0x415c60 for 0x5dfb80 and 0x415be0 for 0x5dfba0: the Korean input unit 0x411ea0-0x415c60 (placement B1) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54f500 | (owner only) | the user's decision 2026-12-19: __sinit_zui_skb_korean.cpp (SOCOM 1's scheme, after an invented file name) | coordinator | 2026-12-19 | src/gamez/zUI/zui_skb_korean.cpp |
 | 0x54f590 | new | __sinit of zui_skb_srv.cpp: the array 0x5dfbd0 (0x41a300, 0x41a2a0; destructor 0x41a240), seven key bitmaps 0x5e18c0..0x5e1e00, a CRenderableString 0x5e1ed0 and nine CSaferStr 0x5e1fa0..0x5e20a0, all used by the code that cites "zui_skb_srv.cpp" | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x54fea0 | new | builds three CRenderableStrings 0x5e20c0, 0x5e2190, 0x5e2260 (the edit lines) of the text-entry unit 0x41a340-0x41d280; slot right after zui_skb_srv's | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x54fea0 | (owner only) | static initialiser of zui_skb_edit.cpp: builds the three CRenderableStrings 0x5e20c0, 0x5e2190 and 0x5e2260 | coordinator | 2026-12-18 | src/gamez/zUI/zui_skb_edit.cpp, guess |
