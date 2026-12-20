@@ -3825,3 +3825,26 @@ Boundaries and what holds them:
 | H/I 0x4495f0 | two initialisers; "$~" twice | sure |
 | I/J 0x44fcf0 | I's registered destructors and thunks end there; "MP_MEDIUS_ERROR" a third time in cbErrorMessage | sure |
 | J/K 0x44ffa0 | none: J's two literals stand directly before K's block; cbBuddyGetPermission uses K's pending list | open |
+
+### The lobby span: first decisions (the user 2026-12-19)
+
+- AB, 0x42f910-0x431f80, stays `src/gamez/zNetwork/zNetMedius.cpp` (the lobby object, Tick, Open,
+  Init; its initialiser 0x54ff30 is SOCOM 1's pair). The seven functions without an owner in it
+  (the six vector frees and the handler dispatch 0x4300f0) and `CZNetwork::zNetClose` 0x4300b0
+  (zNetDme.cpp by its SOCOM 1 symbol, here inside this unit) go with it.
+- G is cut by theme at 0x4432b0, though nothing in the image separates the parts: the front,
+  0x442880-0x4432b0 (two empty functions, the number-list formatting, RecoverFromNetError,
+  Bailout, the two result checks, LookupMediusCallbackStatus), is `lobby_status.cpp` (the user's
+  name, invented); the chat, 0x4432b0-0x446080 with the initialiser 0x5501e0, is lobby_chat.cpp,
+  which so starts at 0x4432b0 and not at 0x444a80.
+- I, 0x4495f0-0x44fcf0 with the initialiser 0x5503f0, is `lobby_file.cpp` (the user's list;
+  a guess: the only lobby unit that loads and saves a file).
+C, D, E, F, H and J are not decided.
+
+```tsv
+0x42f910-0x431f70	-	the user's decision 2026-12-19: the first lobby unit (SyncGameClock to the deque<LOBBY_STATE> code) is one unit by the shared empty string 0x5330a8 (0x42fa50 and Init) and stays zNetMedius.cpp; CZNetwork::zNetClose 0x4300b0 stands inside it	coordinator	2026-12-19	src/gamez/zNetwork/zNetMedius.cpp	
+0x442880-0x4432a0	-	the user's decision 2026-12-19 (the user's file name, invented): error recovery and status lookup, cut from the chat by theme (no evidence separates them)	coordinator	2026-12-19	src/gamez/zLobby/lobby_status.cpp	guess
+0x4432b0-0x446070	-	the user's decision 2026-12-19: the chat (SendChat to the chat deque code), the unit of the initialiser 0x5501e0	coordinator	2026-12-19	src/gamez/zLobby/lobby_chat.cpp	
+0x4495f0-0x44fce0	-	the user's decision 2026-12-19 (file name from the user's list, a guess): CZUniversInformationServer::CAcctDB, CSMGetServerList, the server and universe lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_file.cpp	guess
+0x5503f0-0x5503f0	-	the user's decision 2026-12-19: __sinit_lobby_file.cpp (SOCOM 1's scheme): builds CAcctDB 0x5e9300 and the server and universe lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_file.cpp	guess
+```

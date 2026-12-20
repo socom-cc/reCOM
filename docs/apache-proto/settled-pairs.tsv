@@ -6673,6 +6673,7 @@ release	prototype	basis	checker	date	owner	flags
 0x42ec38	0x43dd80	equal code; address loaded by the six paired RPC wrappers on both sides	apache-proto-check-sce	2026-12-13		
 0x42f5f0	0x43e738	caller usbkb_convert_codes; unique string Arrangement error!	apache-proto-check-sce	2026-12-13		
 0x42f910	0x33d300	CZOnlineLobby::SyncGameClock: 1 of 1 SOCOM 1 callers agree; 3 of 3 paired calls common	apache-proto-check-g10	2026-12-14		
+0x42f910-0x431f70	-	the user's decision 2026-12-19: the first lobby unit (SyncGameClock to the deque<LOBBY_STATE> code) is one unit by the shared empty string 0x5330a8 (0x42fa50 and Init) and stays zNetMedius.cpp; CZNetwork::zNetClose 0x4300b0 stands inside it	coordinator	2026-12-19	src/gamez/zNetwork/zNetMedius.cpp	
 0x42fa00	0x342280	CZOnlineLobby::UnInit: 1 of 1 SOCOM 1 callers agree	apache-proto-check-g10	2026-12-14		
 0x42fa50	new	registers the lobby UI variables (GAMELISTVAR .. LADDER_RANKING plus MEDIUS_CLAN_MESSAGES, LADDER_LEADERS, CLAN_LADDER_LEADERS, CLAN_LADDER_RANKING) and gets the room list: the inline block of SOCOM 1's Open and LobbyReadyToConnectStateHandler	apache-proto-check-g10	2026-12-14		
 0x42fc80	0x342500	CZOnlineLobby::ReleaseUIResources: missed pair; callers UnInit, ~CZOnlineLobby, LobbyReadyToConnectStateHandler agree; clears the same lists in the same order (rooms, ladder x2, invitations, sent invitations, members, games), now through out-of-line clears	apache-proto-check-g10	2026-12-14		
@@ -6929,6 +6930,7 @@ release	prototype	basis	checker	date	owner	flags
 0x441d80	0x34dba0	__sort132<MediusLobbyWorldPlayerListResponse>: missed pair; second callee of 0x440980	apache-proto-check-g10	2026-12-14		
 0x442530	0x34e110	__selection_sort<MediusLobbyWorldPlayerListResponse>: missed pair; first callee of 0x440980	apache-proto-check-g10	2026-12-14		
 0x442880	new	empty function; callers 0x43f7c0, 0x4483f0, 0x4485b0, cbGetPlayerStats	apache-proto-check-g10	2026-12-14		
+0x442880-0x4432a0	-	the user's decision 2026-12-19 (the user's file name, invented): error recovery and status lookup, cut from the chat by theme (no evidence separates them)	coordinator	2026-12-19	src/gamez/zLobby/lobby_status.cpp	guess
 0x442890	new	formats two number lists ("%d, ") into strings; callers 0x4429d0, 0x451ad0, 0x452040	apache-proto-check-g10	2026-12-14		
 0x442990	new	index (0 or 1) of the first of two 24-byte records with a zero word +4; callers LobbyServerConnectStateHandler, 0x44fda0, 0x451ad0, 0x452040	apache-proto-check-g10	2026-12-14		
 0x4429d0	new	calls 0x442890 on +140 for game types 32, 33 and 129; callers cbGameList, cbRefreshDMEJoinedCount, cbGameWorldPlayerListCallback, 0x44b7f0, 0x4525d0	apache-proto-check-g10	2026-12-14		
@@ -6939,14 +6941,15 @@ release	prototype	basis	checker	date	owner	flags
 0x442d30	new	game helper "return a0 == 0": the result check after Medius requests (60+ callers); was paired unsure with MediusCloseBare	apache-proto-check-medius-if	2026-12-14		
 0x442d50	0x34b4f0	LookupMediusCallbackStatus: same status-name strings; callers cbDisbandClan and cbSendClanMessage; 2 of 2 SOCOM 1 callers agree	apache-proto-check-g10	2026-12-14		
 0x4432b0	0x33fac0	CZOnlineLobby::SendChat: missed pair; reached from UISendMediusChat (through 0x1f8420); MediusTextFilter with callbacks 0x4435e0 and cbCensor, as before; now also looks the player up first (MediusFindPlayer)	apache-proto-check-g10	2026-12-14		
+0x4432b0-0x446070	-	the user's decision 2026-12-19: the chat (SendChat to the chat deque code), the unit of the initialiser 0x5501e0	coordinator	2026-12-19	src/gamez/zLobby/lobby_chat.cpp	
 0x443460	new	callback (label "FindChatPlayerID") of the chat's MediusFindPlayer: sends the filtered text (MediusTextFilter, callbacks cbFilterChat 0x4435e0 and cbCensor) or reports "MP_PLAYER_NOT_FOUND"	apache-proto-check-g10	2026-12-14		
 0x4435e0	0x33fb80	cbFilterChat: missed pair; the text-filter callback of SendChat; MediusSendChatMessage, FindRoom, chat vector insert 0x444440, chat line 0x443e30	apache-proto-check-g10	2026-12-14		
 0x443890	new	sends a chat message (MediusSendChatMessage); caller cbInvitePlayerToClanGetID	apache-proto-check-g10	2026-12-14		
 0x443a00	0x3441f0	cbChatMessage: missed pair; the chat callback MediusInitializeBare gets (0x44fe70; SOCOM 1 AuxInitNetwork); FindRoom, chat vector insert, chat line	apache-proto-check-g10	2026-12-14		
 0x443dd0	0x3459e0	cbFilterClanMessage: 0 of 2 SOCOM 1 callers agree; 2 of 4 paired calls common	apache-proto-check-g10	2026-12-14		
 0x443e30	new	adds a chat line "%s: %s" to the room's chat UI variable (FindRoom, CRdrEditor); callers cbLobbyServerConnect, cbFilterChat, cbChatMessage, 0x4b8940 (SOCOM 1 did this inline); the tool's pair with cbGetAnnouncements is wrong (that is 0x446750)	apache-proto-check-g10	2026-12-14		
-0x443f70	new	pops the front entry of the chat deque (0x444db0, delete, cdeque::pop_front); callers cbFilterChat, 0x443460, 0x445250	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x444020	new	push_back of the chat deque ("deque::push_back length error"; cdeque reserve, push_back, swap; 0x444cc0, 0x444a80); gp word 0x559d64; callers SendChat, 0x443460, 0x445260	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x443f70	new	pops the front entry of the chat deque (0x444db0, delete, cdeque::pop_front); callers cbFilterChat, 0x443460, 0x445250	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
+0x444020	new	push_back of the chat deque ("deque::push_back length error"; cdeque reserve, push_back, swap; 0x444cc0, 0x444a80); gp word 0x559d64; callers SendChat, 0x443460, 0x445260	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
 0x444440	0x34d330	vector<MediusChatFwdMessage>::insert: missed pair; called by cbFilterChat and cbChatMessage; 1508 bytes (was 1500), operations 0.94	apache-proto-check-g10	2026-12-14		
 0x444a80	new	grows the chat deque's buffer for push_back (allocate, copy, delete); caller the push_back 0x444020	apache-proto-check-g34	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
 0x444cc0	new	cdeque construction and reserve ("cdeque::construction length error"); caller 0x444020	apache-proto-check-g34	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
@@ -7016,70 +7019,71 @@ release	prototype	basis	checker	date	owner	flags
 0x4492f0	new	callback (label "MediusUpdateLadderRanking") of 0x449220	apache-proto-check-g10	2026-12-14		
 0x449300	0x348f90	cbUpdateAccountStats: missed pair; label "MediusUpdateAccountStats"; the MediusAccountUpdateStats callback	apache-proto-check-g10	2026-12-14		
 0x449310	new	encodes the player's stats ("Clan_Description", "PLAYERHOMETOWN", 0x448490); callers LobbyReadyToConnectStateHandler, 0x449220	apache-proto-check-g10	2026-12-14		
-0x4495f0	new	CZUniversInformationServer::CAcctDB destructor (sets the vtables 0x5568f0/0x5568f8, destroys the account entries 0x44e8e0, ~CSaveModule, delete); reached through the thunk 0x44fce0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x449680	new	the "GetServerList" command (table entry 0x50a530): creates the CSMGetServerList state machine and its valve and waits (zSysSleep)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x4497a0	new	CSMGetServerList state handler (table 0x50d5a0): starts the connect 0x44bc50	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x4498c0	new	CSMGetServerList state handler (table 0x50d590): fills the universe list 0x44a0d0 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x449990	new	CSMGetServerList state handler (table 0x50d580): frees a buffer (0x44e950), hands 0x44b7f0 and 0x44bbc0 to 0x49b8d0, calls 0x442d30 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x449ac0	new	profile lookup by name in the account (strcmp, strcasecmp); caller the menu command 0x1f15a0 (weapon and character selections)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x449cb0	new	adds or replaces a profile of the account (memset, memcpy, vector insert 0x44bf20); callers 0x1f15a0, 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x449ff0	new	persona lookup by name (strcmp); caller the persona-list command 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44a0d0	new	builds the universe list ("SOCOM Online", "SOCOM Backup Universe", UniverseNews, the "Unable to reach the Medius Universe Information Server" text; 0x44b7f0, 0x44e2b0); caller 0x4498c0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44a210	new	account lookup (strcmp over the account vector); caller the account command 0x1f11e0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44a300	new	account removal (strcmp, vector erase 0x44ca30); caller the account command 0x1f1de0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44a420	new	account lookup (strcmp); caller the host and port command 0x1f2160	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44a510	new	reads one account's profiles from a reader node (MISSION, SEAL, SKIN, PRIMARY, SECONDARY, EQUIP1..3, TERR; 0x449cb0, vector 0x44cc50); callers Load 0x44a960, 0x44aea0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44a960	new	CAcctDB::Load: reads HOST, NAME, TOWN, PASSWORD, PORT, GENDER, PROFILES (vtable slot 0x556918, thunk 0x44fcc0)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44aae0	new	CAcctDB::Save: writes the "AcctInfo" tree with CRdrEditor and CSaveModule::SaveRdr (vtable slot 0x556914, thunk 0x44fcd0)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44ae40	new	destroys an account vector (0x44e8e0, delete); caller 0x44fc40	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44aea0	new	creates the "SecurePassword" valve and reads the account (0x44a510); caller the login command 0x1f0fe0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44af50	new	account field lookup by name (strcmp on entry +0x8c), first of four 260-byte variants; callers the account commands 0x1f11e0, 0x1f1de0, 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b060	new	account field lookup, second of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b170	new	account field lookup, third of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b280	new	account field lookup, fourth of the four variants of 0x44af50; callers 0x1f11e0, 0x1f1de0, 0x1f2360, 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b390	new	server-list lookup (strcmp over the 584-byte entries of 0x5e93e0); caller the PatchServerURL command 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b480	new	builds the patch-server string ("v0001", basic_string, 0x276ee0); caller 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b5b0	new	server-list lookup by name (strcmp over 0x5e93e8); caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b680	new	server-list lookup by name, the twin of 0x44b5b0; caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b750	new	server i's news text (entry +288 of 0x5e93e8, 584-byte entries; empty string when out of range); caller the SERVER_NEWS command 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b7a0	new	server i's name (entry +28), the twin of 0x44b750; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44b7f0	new	parses the universe status list into SERVER_LIST UI variables (strstr, strtok, CRdrEditor, CUIVarManager::Add, "UniverseStatusList"); callers 0x449990, 0x44a0d0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44ba70	new	tail call to 0x18c8d0; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44ba80	new	parse helper of 0x44b7f0 (240 bytes, no calls)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44bb70	new	zeroes a three-word vector header; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44bb90	new	universe i's name (entry +28 of 0x5e9408, 288-byte entries); caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44bbb0	new	returns the universe count 0x5e9404; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44bbc0	new	copies the universe news into UniverseNews (0x442d20, 0x44e2b0, list 0x5e9400); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44bc50	new	connects to the universe information server (zNetInitEx, MediusSetDefaultConnectInfo, KM_GetServerKey, 0x44fda0, 0x393170; callback 0x44be90); caller 0x4497a0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44be90	new	connect callback of 0x44bc50: sets the gp byte 0x559d84 by the result's sign	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44beb0	new	CSMGetServerList's only virtual (vtable 0x556920, RTTI name in the executable): adds its states (0x240860 with the tables 0x50d568, 0x50d598)	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44bf20	new	profile vector insert ("vector::insert length error"); caller 0x449cb0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44c800	new	profile vector reserve ("vector::reserve length error"); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44ca30	new	account vector erase (0x44eca0); caller 0x44a300	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44cc50	new	account vector insert ("vector::insert length error"; copy 0x44ead0, assign 0x44eca0, destroy 0x44ea20); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44d860	new	account vector reserve (30 entries for the global 0x5e9300); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44db00	new	server vector insert (basic_string copy and assign, 0x44f4c0); caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44e2b0	new	universe vector insert ("vector::insert length error"); callers 0x44a0d0, 0x44bbc0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44e870	new	destroys a profile vector (delete); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44e8e0	new	destroys a range of account entries (0x44ea20 each, delete); callers 0x4495f0, 0x44ae40	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44e950	new	frees a buffer (delete); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44ea20	new	destroys one account entry (its profile vector, delete); callers 0x44cc50, 0x44d860, 0x44e8e0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44ead0	new	copies a range of account entries ("vector length error"); callers 0x44cc50, 0x44d860	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44eca0	new	profile vector assign ("vector::assign length error"); callers 0x44ca30, 0x44cc50	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x4495f0	new	CZUniversInformationServer::CAcctDB destructor (sets the vtables 0x5568f0/0x5568f8, destroys the account entries 0x44e8e0, ~CSaveModule, delete); reached through the thunk 0x44fce0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x4495f0-0x44fce0	-	the user's decision 2026-12-19 (file name from the user's list, a guess): CZUniversInformationServer::CAcctDB, CSMGetServerList, the server and universe lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_file.cpp	guess
+0x449680	new	the "GetServerList" command (table entry 0x50a530): creates the CSMGetServerList state machine and its valve and waits (zSysSleep)	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x4497a0	new	CSMGetServerList state handler (table 0x50d5a0): starts the connect 0x44bc50	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x4498c0	new	CSMGetServerList state handler (table 0x50d590): fills the universe list 0x44a0d0 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x449990	new	CSMGetServerList state handler (table 0x50d580): frees a buffer (0x44e950), hands 0x44b7f0 and 0x44bbc0 to 0x49b8d0, calls 0x442d30 and signals the valve	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x449ac0	new	profile lookup by name in the account (strcmp, strcasecmp); caller the menu command 0x1f15a0 (weapon and character selections)	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x449cb0	new	adds or replaces a profile of the account (memset, memcpy, vector insert 0x44bf20); callers 0x1f15a0, 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x449ff0	new	persona lookup by name (strcmp); caller the persona-list command 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44a0d0	new	builds the universe list ("SOCOM Online", "SOCOM Backup Universe", UniverseNews, the "Unable to reach the Medius Universe Information Server" text; 0x44b7f0, 0x44e2b0); caller 0x4498c0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44a210	new	account lookup (strcmp over the account vector); caller the account command 0x1f11e0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44a300	new	account removal (strcmp, vector erase 0x44ca30); caller the account command 0x1f1de0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44a420	new	account lookup (strcmp); caller the host and port command 0x1f2160	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44a510	new	reads one account's profiles from a reader node (MISSION, SEAL, SKIN, PRIMARY, SECONDARY, EQUIP1..3, TERR; 0x449cb0, vector 0x44cc50); callers Load 0x44a960, 0x44aea0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44a960	new	CAcctDB::Load: reads HOST, NAME, TOWN, PASSWORD, PORT, GENDER, PROFILES (vtable slot 0x556918, thunk 0x44fcc0)	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44aae0	new	CAcctDB::Save: writes the "AcctInfo" tree with CRdrEditor and CSaveModule::SaveRdr (vtable slot 0x556914, thunk 0x44fcd0)	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44ae40	new	destroys an account vector (0x44e8e0, delete); caller 0x44fc40	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44aea0	new	creates the "SecurePassword" valve and reads the account (0x44a510); caller the login command 0x1f0fe0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44af50	new	account field lookup by name (strcmp on entry +0x8c), first of four 260-byte variants; callers the account commands 0x1f11e0, 0x1f1de0, 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b060	new	account field lookup, second of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b170	new	account field lookup, third of the four variants of 0x44af50; same callers	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b280	new	account field lookup, fourth of the four variants of 0x44af50; callers 0x1f11e0, 0x1f1de0, 0x1f2360, 0x1f2660	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b390	new	server-list lookup (strcmp over the 584-byte entries of 0x5e93e0); caller the PatchServerURL command 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b480	new	builds the patch-server string ("v0001", basic_string, 0x276ee0); caller 0x1f2290	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b5b0	new	server-list lookup by name (strcmp over 0x5e93e8); caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b680	new	server-list lookup by name, the twin of 0x44b5b0; caller 0x1f2360	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b750	new	server i's news text (entry +288 of 0x5e93e8, 584-byte entries; empty string when out of range); caller the SERVER_NEWS command 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b7a0	new	server i's name (entry +28), the twin of 0x44b750; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44b7f0	new	parses the universe status list into SERVER_LIST UI variables (strstr, strtok, CRdrEditor, CUIVarManager::Add, "UniverseStatusList"); callers 0x449990, 0x44a0d0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44ba70	new	tail call to 0x18c8d0; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44ba80	new	parse helper of 0x44b7f0 (240 bytes, no calls)	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44bb70	new	zeroes a three-word vector header; caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44bb90	new	universe i's name (entry +28 of 0x5e9408, 288-byte entries); caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44bbb0	new	returns the universe count 0x5e9404; caller 0x1f0ab0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44bbc0	new	copies the universe news into UniverseNews (0x442d20, 0x44e2b0, list 0x5e9400); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44bc50	new	connects to the universe information server (zNetInitEx, MediusSetDefaultConnectInfo, KM_GetServerKey, 0x44fda0, 0x393170; callback 0x44be90); caller 0x4497a0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44be90	new	connect callback of 0x44bc50: sets the gp byte 0x559d84 by the result's sign	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44beb0	new	CSMGetServerList's only virtual (vtable 0x556920, RTTI name in the executable): adds its states (0x240860 with the tables 0x50d568, 0x50d598)	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44bf20	new	profile vector insert ("vector::insert length error"); caller 0x449cb0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44c800	new	profile vector reserve ("vector::reserve length error"); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44ca30	new	account vector erase (0x44eca0); caller 0x44a300	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44cc50	new	account vector insert ("vector::insert length error"; copy 0x44ead0, assign 0x44eca0, destroy 0x44ea20); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44d860	new	account vector reserve (30 entries for the global 0x5e9300); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44db00	new	server vector insert (basic_string copy and assign, 0x44f4c0); caller 0x44b7f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44e2b0	new	universe vector insert ("vector::insert length error"); callers 0x44a0d0, 0x44bbc0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44e870	new	destroys a profile vector (delete); caller 0x44a510	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44e8e0	new	destroys a range of account entries (0x44ea20 each, delete); callers 0x4495f0, 0x44ae40	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44e950	new	frees a buffer (delete); caller 0x449990	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44ea20	new	destroys one account entry (its profile vector, delete); callers 0x44cc50, 0x44d860, 0x44e8e0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44ead0	new	copies a range of account entries ("vector length error"); callers 0x44cc50, 0x44d860	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44eca0	new	profile vector assign ("vector::assign length error"); callers 0x44ca30, 0x44cc50	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
 0x44f4b0	new	stores 0 at +4 of its argument (8 bytes); callers the vector code 0x44bf20, 0x44c800, 0x44ca30, 0x44e870, 0x44ea20: an emitted copy of a library inline	coordinator	2026-12-17		
-0x44f4c0	new	destroys a range of server entries (delete); callers 0x44db00, 0x44f800, 0x44fb00	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44f5d0	new	destroys a range of universe entries (delete); caller 0x44e2b0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44f4c0	new	destroys a range of server entries (delete); callers 0x44db00, 0x44f800, 0x44fb00	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44f5d0	new	destroys a range of universe entries (delete); caller 0x44e2b0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
 0x44f640	new	stores 0 at +4 of its argument (8 bytes); only caller 0x44f5d0 (destroys a range of universe entries): an emitted copy of a library inline	coordinator	2026-12-17		
-0x44f650	new	universe vector reserve (16 entries for 0x5e9400); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44f800	new	server vector reserve (16 entries for 0x5e93e0; placement new 0x1bca60, 0x44f9b0); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44f9b0	new	copy-constructs a server entry (basic_string reserve, 0x18ca30); caller 0x44f800	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fb00	new	destroys the server vector's entries (0x44f4c0, delete); caller 0x44fbe0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fb60	new	destructor of the universe list 0x5e9400, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fbe0	new	destructor of the server list 0x5e93e0, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fc40	new	destructor of the CAcctDB object 0x5e9300 (vtables 0x5568f0/0x5568f8, 0x44ae40, ~CSaveModule), registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fcc0	new	this-adjusting thunk (-12) to CAcctDB::Load 0x44a960, vtable word 0x556908	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fcd0	new	this-adjusting thunk (-12) to CAcctDB::Save 0x44aae0, vtable word 0x556904	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
-0x44fce0	new	this-adjusting thunk (-12) to the CAcctDB destructor 0x4495f0, vtable word 0x556900	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
+0x44f650	new	universe vector reserve (16 entries for 0x5e9400); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44f800	new	server vector reserve (16 entries for 0x5e93e0; placement new 0x1bca60, 0x44f9b0); caller the initialiser 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44f9b0	new	copy-constructs a server entry (basic_string reserve, 0x18ca30); caller 0x44f800	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fb00	new	destroys the server vector's entries (0x44f4c0, delete); caller 0x44fbe0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fb60	new	destructor of the universe list 0x5e9400, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fbe0	new	destructor of the server list 0x5e93e0, registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fc40	new	destructor of the CAcctDB object 0x5e9300 (vtables 0x5568f0/0x5568f8, 0x44ae40, ~CSaveModule), registered by 0x5503f0	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fcc0	new	this-adjusting thunk (-12) to CAcctDB::Load 0x44a960, vtable word 0x556908	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fcd0	new	this-adjusting thunk (-12) to CAcctDB::Save 0x44aae0, vtable word 0x556904	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
+0x44fce0	new	this-adjusting thunk (-12) to the CAcctDB destructor 0x4495f0, vtable word 0x556900	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_file.cpp	
 0x44fcf0	new	tail call to MediusCloseBare; callers CZOnlineLobby::Bailout, RecoverFromNetError	apache-proto-check-g36	2026-12-17	src/gamez/zNetwork/zNetMedius.cpp	
 0x44fd00	new	game helper: MediusDisconnect 0x498638 if connected, then clears the flag and handle; was paired with MediusDisconnect	apache-proto-check-medius-if	2026-12-14		
 0x44fd40	new	game: MediusUpdate 0x4986a0 or MediusUpdateBare 0x498740 by connection state, else the NetUpdate wrapper; zNetUpdate calls it where S1 called MediusUpdate	apache-proto-check-medius-if	2026-12-14		
@@ -9560,6 +9564,7 @@ release	prototype	basis	checker	date	owner	flags
 0x5501e0	new	__sinit of lobby_chat.cpp (the user's finding): constructs the two chat deques 0x5e9100 and 0x5e9130 (0x4455b0, 0x4452d0, 0x445270, 0x445260, 0x445240, 0x445250) and registers their destructor 0x4451d0	apache-proto-check-g34	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
 0x550350	new	constructs the BriefingRoom global 0x5e9160 (0x434430, 0x4348f0; vector deleters at 0x5e91e0 and 0x5e91ec) and registers ~BriefingRoom 0x434900; the global is used by JoinGame 0x447330, cbGetRandomGameList 0x447e20 and DoJoinRandomGame 0x447fc0	apache-proto-check-g34	2026-12-17		
 0x5503f0	new	builds CZUniversInformationServer::CAcctDB 0x5e9300 (a CSaveModule named "CAcctDB", vtable 0x5568f8, vector 0x44d860, destructor 0x44fc40) and two vectors 0x5e93e0 and 0x5e9400 (0x44f800, 0x44f650; destructors 0x44fbe0, 0x44fb60) used by the universe-list code 0x449990..0x44bbc0	apache-proto-check-g34	2026-12-17		
+0x5503f0-0x5503f0	-	the user's decision 2026-12-19: __sinit_lobby_file.cpp (SOCOM 1's scheme): builds CAcctDB 0x5e9300 and the server and universe lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_file.cpp	guess
 0x550510	new	builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the friend-confirmation list 0x5e9460 (destructors 0x4517d0, 0x451750, 0x4516b0), used by the buddy code 0x44ff10..0x4517d0	apache-proto-check-g34	2026-12-17		
 0x550510-0x550510	-	static initialiser of lobby_buddies.cpp: builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the pending friend requests 0x5e9460 and registers their destructors 0x4517d0, 0x451750, 0x4516b0	coordinator	2026-12-18	src/gamez/zLobby/lobby_buddies.cpp	guess
 0x5505d0	0x481510	__sinit_database.cpp: the same calls (nInit, wInit, CSTable, the CZAR global); its data block 0x5fcc80-0x5fcd98 is used only by LoadWorld, as SOCOM 1's 0x496600-0x496718 is	apache-proto-check-g20	2026-12-14		
