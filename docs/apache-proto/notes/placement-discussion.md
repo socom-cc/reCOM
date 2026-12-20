@@ -3872,3 +3872,30 @@ content 0x4483f0-0x4485b0 are stats code (they use the records 0x5e8900.. that 0
 0x449310 use), which puts cut 2 at 0x4483f0. Tried without result: padding and non-text items
 in the read-only data (`rogaps.py`: literals are aligned by their size, no unit marker), the
 small statics (they are globals used across units).
+
+### The lobby span: the rest decided (the user 2026-12-19)
+
+The user accepted H's three parts with the cuts 0x4466c0 and 0x4483f0 and the coordinator's
+names; the answer is read as covering the coordinator's picks for C, D, E, F and J as well
+(said so to the user). Only `lobby_roomlist.cpp` is in the image; the other names are invented.
+The span is now: zNetMedius.cpp 0x42f910, lobby_roomlist.cpp 0x431f80, lobby_clan.cpp 0x436090,
+lobby_ladder.cpp 0x43a480, lobby_state.cpp 0x43cfa0, lobby_status.cpp 0x442880, lobby_chat.cpp
+0x4432b0, lobby_playerlist.cpp 0x446080, lobby_game.cpp 0x4466c0, lobby_account.cpp 0x4483f0,
+lobby_file.cpp 0x4495f0, lobby_buddies.cpp 0x44fcf0, lobby_lan.cpp 0x451850. Left as guesses:
+cut 1 of H (0x4466c0, 0x4469a0 or 0x446bf0), the status and chat cut, and whether the Medius
+wrappers are a unit of their own.
+
+```tsv
+0x431f80-0x436010	-	the user's decision 2026-12-19: RoomGame makers, the game list and its filters, the room list, BriefingRoom and BriefingRoomDB; the unit of the initialiser 0x54ff70; the file name is in the image (the string 0x5335e0 in this unit's block, used by ~BriefingRoom)	coordinator	2026-12-19	src/gamez/zLobby/lobby_roomlist.cpp	
+0x436090-0x43a400	-	the user's decision 2026-12-19: clan messages, roster, invitations, clan stats and the team-game globals; the unit of the initialiser 0x54ffb0, ending with its four registered destructors; file name invented	coordinator	2026-12-19	src/gamez/zLobby/lobby_clan.cpp	guess
+0x43a480-0x43cf20	-	the user's decision 2026-12-19: the player and clan ladders; the unit of the initialiser 0x5500a0, ending with its two registered destructors; file name invented	coordinator	2026-12-19	src/gamez/zLobby/lobby_ladder.cpp	guess
+0x43cfa0-0x442530	-	the user's decision 2026-12-19: the LOBBY_STATE handler table fill, the handlers and their callbacks, the player info screen, the room player list; no initialiser; file name invented	coordinator	2026-12-19	src/gamez/zLobby/lobby_state.cpp	guess
+0x446080-0x446660	-	the user's decision 2026-12-19: the JoinAsSpectator test, the joined count and the game player list (part Ha of H, cut from the game code by the three double UI variable names); no initialiser; file name invented	coordinator	2026-12-19	src/gamez/zLobby/lobby_playerlist.cpp	guess
+0x4466c0-0x4483e0	-	the user's decision 2026-12-19: announcements and usage policy (placed here by choice, tied to neither side), the game valves, mission sequence, JoinGame, the random game, CreateGame, BanSelfFromGame (part Hb of H); the unit of the initialiser 0x550350; file name invented	coordinator	2026-12-19	src/gamez/zLobby/lobby_game.cpp	guess
+0x4483f0-0x449580	-	the user's decision 2026-12-19: stats, Register, Login, player description, PasswordSecurity (part Hc of H, cut from the game code by the two pooled empty strings; the cut at 0x4483f0 by content); no initialiser; file name invented	coordinator	2026-12-19	src/gamez/zLobby/lobby_account.cpp	guess
+0x44fcf0-0x44ff10	-	the user's decision 2026-12-19: the Medius wrappers (close, disconnect, update, connect, InitializeBare), cbErrorMessage and cbBuddyGetPermission joined to lobby_buddies.cpp, which so starts at 0x44fcf0 (no evidence separates them; cbBuddyGetPermission uses its pending list); replaces the 2026-12-18 reading that kept cbBuddyGetPermission with zNetMedius.cpp	coordinator	2026-12-19	src/gamez/zLobby/lobby_buddies.cpp	guess
+0x54ff70-0x54ff70	-	the user's decision 2026-12-19: __sinit_lobby_roomlist.cpp (SOCOM 1's scheme): registers ~BriefingRoomDB for the room DB 0x5e8df0	coordinator	2026-12-19	src/gamez/zLobby/lobby_roomlist.cpp	
+0x54ffb0-0x54ffb0	-	the user's decision 2026-12-19: __sinit_lobby_clan.cpp (SOCOM 1's scheme, after an invented file name): the four clan lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_clan.cpp	guess
+0x5500a0-0x5500a0	-	the user's decision 2026-12-19: __sinit_lobby_ladder.cpp (SOCOM 1's scheme, after an invented file name): the four ladder lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_ladder.cpp	guess
+0x550350-0x550350	-	the user's decision 2026-12-19: __sinit_lobby_game.cpp (SOCOM 1's scheme, after an invented file name): the BriefingRoom object 0x5e9160	coordinator	2026-12-19	src/gamez/zLobby/lobby_game.cpp	guess
+```

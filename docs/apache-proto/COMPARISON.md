@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2965 | 1212 | 23316 | 1972824 | 0 | 660532 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 2970 | 1212 | 23316 | 1972824 | 0 | 661364 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -122,7 +122,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 63 | 365 | 0 | 338 | 103 | 1060 | 145060 | 0 | 77784 | 20800 |
 | gamez/zAI | 30 | 302 | 0 | 111 | 129 | 1580 | 139048 | 0 | 11400 | 22040 |
 | gamez/zFTS | 44 | 293 | 0 | 155 | 57 | 1164 | 110096 | 0 | 25808 | 3952 |
-| gamez/zNetwork | 21 | 195 | 0 | 213 | 81 | 536 | 58936 | 0 | 49424 | 15112 |
+| gamez/zLobby | 17 | 160 | 0 | 265 | 0 | 412 | 54508 | 0 | 77128 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -130,9 +130,9 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/game | 20 | 50 | 0 | 42 | 75 | 292 | 16384 | 0 | 5660 | 35932 |
 | Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
 | gamez/zTwoD | 30 | 89 | 0 | 101 | 25 | 1256 | 26336 | 0 | 21724 | 2888 |
-| gamez/zLobby | 2 | 9 | 0 | 148 | 0 | 132 | 5960 | 0 | 44560 | 0 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
+| gamez/zNetwork | 6 | 44 | 0 | 101 | 81 | 256 | 10388 | 0 | 17688 | 15112 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
 | gamez/zVehicle | 2 | 43 | 0 | 66 | 14 | 28 | 19372 | 0 | 21136 | 1576 |
 | (provider: MSL) | 37 | 126 | 0 | 8 | 13 | 752 | 35340 | 0 | 2820 | 3700 |
@@ -143,8 +143,8 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
 | (provider: SCE) | 604 | 73 | 0 | 6 | 44 | 88376 | 17476 | 0 | 892 | 5792 |
 | gamez/zCharacter | 0 | 52 | 0 | 19 | 15 | 0 | 20124 | 0 | 2412 | 596 |
-| (new, unplaced) | 0 | 0 | 0 | 128 | 0 | 0 | 0 | 0 | 22768 | 0 |
 | gamez/zEntity | 29 | 70 | 0 | 19 | 12 | 744 | 18700 | 0 | 2468 | 888 |
+| (new, unplaced) | 0 | 0 | 0 | 123 | 0 | 0 | 0 | 0 | 21936 | 0 |
 | gamez/zArchive | 7 | 49 | 0 | 25 | 19 | 164 | 17652 | 0 | 2328 | 1576 |
 | gamez/zBody | 4 | 76 | 0 | 17 | 15 | 72 | 17796 | 0 | 2020 | 1580 |
 | Apps/FTS | 10 | 28 | 0 | 53 | 11 | 112 | 4916 | 0 | 8008 | 3136 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 10989 rows.
+deviating). 11001 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -7142,6 +7142,7 @@ deviating). 10989 rows.
 | 0x431dc0 | new | pop_front helper that frees a block (delete, 0x242730); caller pop_front 0x431800 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x431e50 | new | deque<LOBBY_STATE> template code (new shape) (no calls); caller 0x431340 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x431f80 | new | makes a RoomGame from a LAN game entry (0x431ff0) and copies its name; caller 0x4525d0 | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x431f80-0x436010 | (owner only) | the user's decision 2026-12-19: RoomGame makers, the game list and its filters, the room list, BriefingRoom and BriefingRoomDB; the unit of the initialiser 0x54ff70; the file name is in the image (the string 0x5335e0 in this unit's block, used by ~BriefingRoom) | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_roomlist.cpp |
 | 0x431ff0 | new | RoomGame from a MediusGameListResponse (memset, operator= 0x4320b0, record copy 0x446d30, setter 0x4320a0); callers 0x431f80, cbGameList 0x432c70, cbGetRandomGameList 0x447e20 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4320a0 | new | stores a1 at +0x28 (RoomGame setter); callers 0x431ff0, cbGameList, 0x4525d0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4320b0 | 0x3422c0 | MediusGameListResponse::operator=: assignment operator (no calls); callers cbGameList 0x432c70 and the RoomGame constructor 0x431ff0; | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7204,6 +7205,7 @@ deviating). 10989 rows.
 | 0x436000 | 0x34daa0 | __vector_deleter<MediusChatFwdMessage>::clear: missed pair; called by its destructor 0x435790; now just zeroes the size | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x436010 | 0x34ef70 | BriefingRoomDB::~BriefingRoomDB: missed pair; destructor registered by the static initialiser 0x54ff70 for the room DB; deletes the rooms (0x434170) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x436090 | new | returns clan members + invitations < 16 (0x5e8fc4, 0x5e8fa4); caller 0x1f5ce0 | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x436090-0x43a400 | (owner only) | the user's decision 2026-12-19: clan messages, roster, invitations, clan stats and the team-game globals; the unit of the initialiser 0x54ffb0, ending with its four registered destructors; file name invented | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_clan.cpp, guess |
 | 0x4360b0 | new | clan member lookup 0x439390 on the roster 0x5e8fc0; caller 0x1f4f20 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4360c0 | new | deletes a clan message (MediusDeleteClanMessage, callback 0x436130); caller 0x1f56c0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x436130 | new | callback of MediusDeleteClanMessage (label "DeleteClanMessage"); refreshes the messages 0x4363c0 | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7273,6 +7275,7 @@ deviating). 10989 rows.
 | 0x43a380 | 0x34ed00 | ClanInvitationsDB::~ClanInvitationsDB: missed pair; registered by 0x54ffb0; clears the sent invitations (0x439090, GetInvitedPlayers' list) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43a400 | 0x34edd0 | InvitationsDB::~InvitationsDB: missed pair; registered by 0x54ffb0; clears the received invitations (0x4392b0, CheckClanInvitations' list) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43a480 | new | clan ladder list request ("ClanLadderList"; request 0x497420, callback 0x43a5f0); callers UIGetLadderInfo, 0x43aaf0 | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x43a480-0x43cf20 | (owner only) | the user's decision 2026-12-19: the player and clan ladders; the unit of the initialiser 0x5500a0, ending with its two registered destructors; file name invented | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_ladder.cpp, guess |
 | 0x43a570 | new | clan ladder leaders request ("ClanLadderLeaders"; request 0x497420, callback 0x43a5f0); caller UIGetLadderInfo | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43a5f0 | new | callback (label "GetClanLadderList") of the clan ladder requests: stores the records (0x43b8f0), fills the leaders (0x43a6b0) or the list (0x43a7e0) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43a6b0 | new | fills the clan ladder leaders UI variable; caller 0x43a5f0 | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7309,6 +7312,7 @@ deviating). 10989 rows.
 | 0x43cea0 | new | destructor of the clan ladder DBs (0x43bbd0, delete x2); registered twice by 0x5500a0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43cf20 | 0x34eea0 | LadderRankingDB::~LadderRankingDB: missed pair; registered by 0x5500a0 for both ladder lists; clears the LadderItem records (0x43bcb0) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43cfa0 | new | fills the LOBBY_STATE handler table through 0x4300f0 (32 entries), inline in SOCOM 1's Open; caller Open 0x430310 | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x43cfa0-0x442530 | (owner only) | the user's decision 2026-12-19: the LOBBY_STATE handler table fill, the handlers and their callbacks, the player info screen, the room player list; no initialiser; file name invented | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_state.cpp, guess |
 | 0x43d280 | 0x346660 | CreateRoomStateHandler: missed pair; handler table slot; MediusCreateChannel with callback cbCreateRoom | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43d390 | 0x3467f0 | cbCreateRoom: loaded by CreateRoomStateHandler 0x43d280; 4 of 5 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x43d500 | 0x3469e0 | cbFindRoomByName: 1 of 1 SOCOM 1 callers agree | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7397,11 +7401,13 @@ deviating). 10989 rows.
 | 0x445df0 | new | construction helper (324 bytes, no calls); caller 0x445300 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x445f40 | new | frees a deque's buffers (three deletes); caller 0x445630 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x446080 | new | returns whether the "JoinAsSpectator" valve is set (pointer cached in gp 0x559d78 by CValve::GetByName) or the byte gp 0x5593ac is set; ten callers in zFTS, zNetwork and the lobby code; a real function with its own static, not an inline copy | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x446080-0x446660 | (owner only) | the user's decision 2026-12-19: the JoinAsSpectator test, the joined count and the game player list (part Ha of H, cut from the game code by the three double UI variable names); no initialiser; file name invented | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_playerlist.cpp, guess |
 | 0x446190 | 0x348820 | cbRefreshDMEJoinedCount: missed pair; label "MediusGetGamePlayers"; callback of RefreshDMEJoinedCount | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x446220 | 0x3419c0 | CZOnlineLobby::RefreshGamePlayerList: 1 of 1 SOCOM 1 callers agree; 9 of 12 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x446360 | 0x341aa0 | cbGameWorldPlayerListCallback: missed pair; callback of RefreshGamePlayerList; "BSEALLISTVAR", "BTERRLISTVAR" (and "BSPECLISTVAR") | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x446660 | new | destroys three CRdrEditor objects; caller LobbyReadyToConnectStateHandler | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4466c0 | 0x33f770 | CZOnlineLobby::GetAnnouncements: callback 0x446750 is cbGetAnnouncements; 1 of 1 SOCOM 1 callers agree; 4 of 4 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x4466c0-0x4483e0 | (owner only) | the user's decision 2026-12-19: announcements and usage policy (placed here by choice, tied to neither side), the game valves, mission sequence, JoinGame, the random game, CreateGame, BanSelfFromGame (part Hb of H); the unit of the initialiser 0x550350; file name invented | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_game.cpp, guess |
 | 0x446750 | 0x33f800 | cbGetAnnouncements: missed pair; callback of GetAnnouncements 0x4466c0; label "MediusGetAnnouncements"; the same CRdrEditor list (strlen x2, 3 string nodes); the tool paired 0x443e30 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4469a0 | 0x349040 | CZOnlineLobby::GetUsagePolicy: sampled; 1 of 1 SOCOM 1 callers agree; 7 of 7 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x446a70 | 0x349100 | cbGetPolicyRequest: 1 of 1 SOCOM 1 callers agree; 10 of 10 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7423,6 +7429,7 @@ deviating). 10989 rows.
 | 0x448170 | 0x341720 | CZOnlineLobby::CreateGame: caller UICreateMPGame; "MP_GAME_NAME_EXISTS"; 1 of 1 SOCOM 1 callers agree; 8 of 12 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4483e0 | 0x349310 | cbBanSelfFromGame: loaded as the callback at its SOCOM 1 place; 1 of 1 SOCOM 1 callers agree | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4483f0 | new | end-of-game stats update: 0x442880, 0x448490, then the account and ladder update 0x449220; callers CMPExitState::UnInit, 0x4e5120 | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x4483f0-0x449580 | (owner only) | the user's decision 2026-12-19: stats, Register, Login, player description, PasswordSecurity (part Hc of H, cut from the game code by the two pooled empty strings; the cut at 0x4483f0 by content); no initialiser; file name invented | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_account.cpp, guess |
 | 0x448490 | new | fills the player stats record (0x5e8900, 0x5e89d0, 0x5e89e0) (no calls); callers 0x4483f0, 0x4485b0, 0x449310 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4485b0 | new | player stats refresh (0x448490, 0x442880); callers UpdateLocalPersona, CMPExitState::UnInit, 0x4e5120, 0x4e53c0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x448630 | new | decodes a player's account stats ("PLAYERGENDER", "No Description Set", valves); callers 0x43ba50, 0x43f7c0, cbRefreshDMEJoinedCount, cbGameWorldPlayerListCallback, cbGetPlayerStats | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7503,7 +7510,8 @@ deviating). 10989 rows.
 | 0x44fcc0 | new | this-adjusting thunk (-12) to CAcctDB::Load 0x44a960, vtable word 0x556908 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zLobby/lobby_file.cpp |
 | 0x44fcd0 | new | this-adjusting thunk (-12) to CAcctDB::Save 0x44aae0, vtable word 0x556904 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zLobby/lobby_file.cpp |
 | 0x44fce0 | new | this-adjusting thunk (-12) to the CAcctDB destructor 0x4495f0, vtable word 0x556900 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zLobby/lobby_file.cpp |
-| 0x44fcf0 | new | tail call to MediusCloseBare; callers CZOnlineLobby::Bailout, RecoverFromNetError | apache-proto-check-g36 | 2026-12-17 | src/gamez/zNetwork/zNetMedius.cpp |
+| 0x44fcf0 | new | tail call to MediusCloseBare; callers CZOnlineLobby::Bailout, RecoverFromNetError | apache-proto-check-g36 | 2026-12-17 | src/gamez/zLobby/lobby_buddies.cpp |
+| 0x44fcf0-0x44ff10 | (owner only) | the user's decision 2026-12-19: the Medius wrappers (close, disconnect, update, connect, InitializeBare), cbErrorMessage and cbBuddyGetPermission joined to lobby_buddies.cpp, which so starts at 0x44fcf0 (no evidence separates them; cbBuddyGetPermission uses its pending list); replaces the 2026-12-18 reading that kept cbBuddyGetPermission with zNetMedius.cpp | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_buddies.cpp, guess |
 | 0x44fd00 | new | game helper: MediusDisconnect 0x498638 if connected, then clears the flag and handle; was paired with MediusDisconnect | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x44fd40 | new | game: MediusUpdate 0x4986a0 or MediusUpdateBare 0x498740 by connection state, else the NetUpdate wrapper; zNetUpdate calls it where S1 called MediusUpdate | apache-proto-check-medius-if | 2026-12-14 | - |
 | 0x44fda0 | new | game: disconnects if connected, then MediusConnect 0x498360 with the caller's callback; stands at S1's MediusConnect sites (AuxInitNetwork, LobbyServerConnectStateHandler) | apache-proto-check-medius-if | 2026-12-14 | - |
@@ -9978,10 +9986,14 @@ deviating). 10989 rows.
 | 0x54fea0 | (owner only) | static initialiser of zui_skb_edit.cpp: builds the three CRenderableStrings 0x5e20c0, 0x5e2190 and 0x5e2260 | coordinator | 2026-12-18 | src/gamez/zUI/zui_skb_edit.cpp, guess |
 | 0x54ff30 | 0x4860a0 | __sinit_zNetMedius.cpp: builds the LOBBY_STATE deque (0x4309e0) and registers ~CZOnlineLobby as before; SOCOM 1's other registrations moved to 0x54ff70 (room DB), 0x54ffb0 (clan DBs), 0x5500a0 (ladder DBs) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x54ff70 | new | registers ~BriefingRoomDB 0x436010 for the room DB 0x5e8df0: lobby_roomlist.cpp's initialiser (placement A14) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54ff70 | (owner only) | the user's decision 2026-12-19: __sinit_lobby_roomlist.cpp (SOCOM 1's scheme): registers ~BriefingRoomDB for the room DB 0x5e8df0 | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_roomlist.cpp |
 | 0x54ffb0 | new | registers ~InvitationsDB, ~ClanInvitationsDB, ~ClanMemberDB and 0x43a280 for 0x5e8f80..0x5e8fe0: the clan unit (placement A1) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x54ffb0 | (owner only) | the user's decision 2026-12-19: __sinit_lobby_clan.cpp (SOCOM 1's scheme, after an invented file name): the four clan lists | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_clan.cpp, guess |
 | 0x5500a0 | new | registers ~LadderRankingDB twice and 0x43cea0 twice for 0x5e9000..0x5e9090: the ladder unit (placement A2) | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x5500a0 | (owner only) | the user's decision 2026-12-19: __sinit_lobby_ladder.cpp (SOCOM 1's scheme, after an invented file name): the four ladder lists | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_ladder.cpp, guess |
 | 0x5501e0 | new | __sinit of lobby_chat.cpp (the user's finding): constructs the two chat deques 0x5e9100 and 0x5e9130 (0x4455b0, 0x4452d0, 0x445270, 0x445260, 0x445240, 0x445250) and registers their destructor 0x4451d0 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x550350 | new | constructs the BriefingRoom global 0x5e9160 (0x434430, 0x4348f0; vector deleters at 0x5e91e0 and 0x5e91ec) and registers ~BriefingRoom 0x434900; the global is used by JoinGame 0x447330, cbGetRandomGameList 0x447e20 and DoJoinRandomGame 0x447fc0 | apache-proto-check-g34 | 2026-12-17 | - |
+| 0x550350 | (owner only) | the user's decision 2026-12-19: __sinit_lobby_game.cpp (SOCOM 1's scheme, after an invented file name): the BriefingRoom object 0x5e9160 | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_game.cpp, guess |
 | 0x5503f0 | new | builds CZUniversInformationServer::CAcctDB 0x5e9300 (a CSaveModule named "CAcctDB", vtable 0x5568f8, vector 0x44d860, destructor 0x44fc40) and two vectors 0x5e93e0 and 0x5e9400 (0x44f800, 0x44f650; destructors 0x44fbe0, 0x44fb60) used by the universe-list code 0x449990..0x44bbc0 | apache-proto-check-g34 | 2026-12-17 | - |
 | 0x5503f0 | (owner only) | the user's decision 2026-12-19: __sinit_lobby_file.cpp (SOCOM 1's scheme): builds CAcctDB 0x5e9300 and the server and universe lists | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_file.cpp, guess |
 | 0x550510 | new | builds the buddy list 0x5e9420, the ignore list 0x5e9440 and the friend-confirmation list 0x5e9460 (destructors 0x4517d0, 0x451750, 0x4516b0), used by the buddy code 0x44ff10..0x4517d0 | apache-proto-check-g34 | 2026-12-17 | - |
@@ -11425,7 +11437,7 @@ deviating). 10989 rows.
 | 0x30f620 | 4244 | src/gamez/zSeal/seal_tasks.cpp | gamez/zSeal |
 | 0x2044a0 | 3704 | src/gamez/zBone/bone_archive.cpp | - |
 | 0x5365d0 | 3496 | src/Apps/FTS/main.cpp | - |
-| 0x43f7c0 | 3408 | src/gamez/zNetwork/zNetMedius.cpp | gamez/zNetwork |
+| 0x43f7c0 | 3408 | src/gamez/zLobby/lobby_state.cpp | gamez/zNetwork |
 | 0x44cc50 | 3080 | src/gamez/zLobby/lobby_file.cpp | gamez/zNetwork |
 | 0x468d58 | 2684 | - | provider:Medius |
 | 0x4f29a0 | 2644 | src/Apps/FTS/hud/ordersmenu_setup.cpp | - |
