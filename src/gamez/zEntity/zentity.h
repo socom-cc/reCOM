@@ -25,8 +25,8 @@
 #include "gamez/zSystem/zsys.h"
 #include "gamez/zRender/zrender.h"
 
-struct cam_wiggle;
-struct throw_params;
+struct CAM_WIGGLE;
+struct THROW_PARAMS;
 
 class CEntity;
 class CEntityCtrl;

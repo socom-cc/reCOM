@@ -2427,7 +2427,7 @@ bool CZKit::TickExplosives(float dT)
 
 		if (can_fire)
 		{
-			const throw_params &params = m_body->GetDynamics()->m_throw_params;
+			const THROW_PARAMS &params = m_body->GetDynamics()->m_throw_params;
 			f32 reach = m_body->m_state == 0 ? params.max_distance_stand : params.max_distance_crouch;
 			CEntityCtrl *thrower = m_body->m_control;
 

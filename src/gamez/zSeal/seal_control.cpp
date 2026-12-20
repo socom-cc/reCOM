@@ -635,7 +635,7 @@ void CSealCtrl::PostTick(float dT)
 		return;
 
 	f32 power = m_trigger_power;
-	const throw_params &params = seal->GetDynamics()->m_throw_params;
+	const THROW_PARAMS &params = seal->GetDynamics()->m_throw_params;
 	f32 reach = seal->m_state == 0 ? params.max_distance_stand : params.max_distance_crouch;
 	AnimType anim;
 	f32 a0;

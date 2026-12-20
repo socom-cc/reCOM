@@ -44,14 +44,14 @@ namespace zdb
 	class CModel;
 }
 
-struct cam_wiggle
+struct CAM_WIGGLE
 {
 	f32 amplitude;
 	f32 duration;
 	f32 rate;
 };
 
-struct throw_params
+struct THROW_PARAMS
 {
 	/* defaults: theCharacterDynamics' inlined ctor in __sinit_seal_dyn.cpp (0x46ce3c..0x46ce68);
 	 * m8's dynamics.rdr has no THROW_PARAMS, so these are the values the game throws with */
@@ -331,8 +331,8 @@ public:
 	f32 m_highHeight;
 	f32 m_minStandHeight;
 	f32 m_minJumpHeight;
-	cam_wiggle m_cam_wiggle;
-	throw_params m_throw_params;
+	CAM_WIGGLE m_cam_wiggle;
+	THROW_PARAMS m_throw_params;
 	bool m_loaded = false;
 	std::vector<CCameraParams> m_cam_params;
 	/* @socom-skeleton decl 17CharacterDynamics */

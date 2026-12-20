@@ -4044,9 +4044,9 @@ getter), the three CIO virtual defaults. Findings: seal_ik.cpp still exists; `CS
 0x2d5880-0x2d5880	-	the user's decision 2026-12-20 (boundary runs, first half): CZSealBody altitude helper before SetVertical	coordinator	2026-12-20	src/gamez/zSeal/seal_anim.cpp	
 0x2d62f0-0x2d62f0	-	the user's decision 2026-12-20 (boundary runs, first half): CZSealBody function after ApplyFall	coordinator	2026-12-20	src/gamez/zSeal/seal_env.cpp	
 0x2d8190-0x2d81d0	-	the user's decision 2026-12-20 (boundary runs, first half): constructors of two CharacterDynamics parameter records	coordinator	2026-12-20	src/gamez/zSeal/seal_dyn.cpp	
-0x2f09c0-0x2f0a20	-	the user's decision 2026-12-20 (boundary runs, first half): seal_ik.cpp still exists (its initialiser 0x54d5d0 follows seal_ex.cpp's 0x54d580); the first stands where SOCOM 1 called TurnSetup, a seal_ik.cpp function	coordinator	2026-12-20	src/gamez/zSeal/seal_ik.cpp	
-0x2f0a30-0x2f0d80	-	the user's decision 2026-12-20 (boundary runs, first half): three CZKit functions before GetCurItemType	coordinator	2026-12-20	src/gamez/zSeal/seal_kit.cpp	
-0x31b990-0x31bd30	-	the user's decision 2026-12-20 (boundary runs, first half): six CSealUnit functions before GetCenter	coordinator	2026-12-20	src/gamez/zSeal/seal_unit.cpp	
+0x2f09c0-0x2f09c0	-	the user's decision 2026-12-20 (boundary runs, first half): seal_ik.cpp still exists (its initialiser 0x54d5d0 follows seal_ex.cpp's 0x54d580); the first stands where SOCOM 1 called TurnSetup, a seal_ik.cpp function	coordinator	2026-12-20	src/gamez/zSeal/seal_ik.cpp	
+0x2f0a20-0x2f0d80	-	the user's decision 2026-12-20 (boundary runs, first half): three CZKit functions before GetCurItemType	coordinator	2026-12-20	src/gamez/zSeal/seal_kit.cpp	
+0x31b9a0-0x31bd30	-	the user's decision 2026-12-20 (boundary runs, first half): six CSealUnit functions before GetCenter	coordinator	2026-12-20	src/gamez/zSeal/seal_unit.cpp	
 ```
 
 ### Boundary runs, second half: 0x32ccf0 to 0x54e890, and the unowned thunks (the user 2026-12-20)
@@ -4126,3 +4126,17 @@ seal_ik.cpp keeps `CZSealBody::TurnSetup` and its initialiser. Still without a n
 not yet decided: `cam_wiggle::cam_wiggle()` for 0x2d81d0 (the `CAMERA_WIGGLE` record:
 Amplitude, Duration, Rate), `CRemoteCtrl::IsInVehicle() const` for 0x31b990 with a move to
 remote_control.cpp, `CPauseSelection` for the class of 0x4c6be0; no name for 0x365960, 0x367690.
+
+### The last unnamed boundary functions (the user 2026-12-20)
+
+Decided by the user: 0x2d81d0 `CAM_WIGGLE::CAM_WIGGLE()` (both parameter types upper-case;
+`throw_params` and `cam_wiggle` renamed in `src/` too: zchar.h, zentity.h and four users);
+0x31b990 `CRemoteCtrl::IsInVehicle() const`, moved to remote_control.cpp (the user answered the
+move; the name is recorded with it, said so to the user); 0x4c6be0 `CPauseSelection`.
+Evidence found for the two the user asked about: 0x367690 is a hook `CreateString` calls with
+each string it adds; 0x365960 stands where SOCOM 1 chose the "mp/" or "sp/" folder. Also found:
+slot +0x18 (0x367790, 0x409550, recorded as `AddString`) is called only on overflow.
+
+```tsv
+0x31b990-0x31b990	-	the user's decision 2026-12-20: a CRemoteCtrl function directly after GetRemoteAiState, the last function of remote_control.cpp	coordinator	2026-12-20	src/gamez/zInput/remote_control.cpp	
+```

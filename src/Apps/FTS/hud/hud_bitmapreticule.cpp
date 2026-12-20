@@ -1281,7 +1281,7 @@ void BitmapReticule::UpdateGBarColor(float val)
 	CZSealBody *seal = CHUD::GetHUDOwner();
 	f32 aim = seal->m_aim_goal.y;
 	f32 power = ((CSealCtrl *)seal->m_control)->m_trigger_power;
-	const throw_params &params = seal->GetDynamics()->m_throw_params;
+	const THROW_PARAMS &params = seal->GetDynamics()->m_throw_params;
 	bool toss = power < params.toss_power_threshold && aim < params.toss_aim_threshold;
 	f32 r, g, b;
 

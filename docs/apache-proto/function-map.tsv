@@ -5391,7 +5391,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x31b890	92	deviating	0x2e06b0	84	AllowCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPv	authored	-	src/gamez/zInput/remote_control.cpp	0.727	0.909	0.909	+8	vtable-slot	-	-
 0x31b8f0	76	deviating	0x2e0710	72	OnCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPvb	authored	-	src/gamez/zInput/remote_control.cpp	0.703	0.703	0.865	+4	vtable-slot	-	-
 0x31b940	76	deviating	0x2e0830	80	GetRemoteAiState__11CRemoteCtrlFv	authored	-	src/gamez/zInput/remote_control.cpp	0.718	0.974	0.974	-4	settled	-	-
-0x31b990	16	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-
+0x31b990	16	new	-	-	-	-	-	src/gamez/zInput/remote_control.cpp	-	-	-	-	settled	owner-settled	-
 0x31b9a0	468	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-
 0x31bb80	208	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-
 0x31bc50	100	new	-	-	-	-	-	src/gamez/zSeal/seal_unit.cpp	-	-	-	-	settled	owner-settled	-

@@ -3042,7 +3042,7 @@ bool CZSealBody::GetThrowAnim(float power, AnimType &anim, float &frac, float &o
 	static float moving_threshold_sq = 225.0f;
 	/* (the ELF fills the statics on first use: 0x274b64..0x274d34) */
 	f32 aim = m_aim_goal.y;
-	const throw_params &params = GetDynamics()->m_throw_params;
+	const THROW_PARAMS &params = GetDynamics()->m_throw_params;
 	bool toss = power < params.toss_power_threshold && aim < params.toss_aim_threshold;
 	frac = 0.0f;
 	offset = 0.0f;
