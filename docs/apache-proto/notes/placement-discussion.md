@@ -4166,3 +4166,29 @@ to zar_main.cpp, 0x35d370-0x35fb80 to ztwod_font.cpp, 0x415e10 to zui_skb_srv.cp
 ```tsv
 0x539f68-0x549970	-	the user's decision 2026-12-20: not code: 34 entries of read-only data (type records of classes, string literals, jump tables, codec tables) taken for functions; the tool had guessed main.cpp by position	coordinator	2026-12-20	not-code	
 ```
+
+The islands, the rest (the user 2026-12-20): the user changed one name (`zrdr_findclone`); the
+answer is read as accepting the five owner changes and the other eleven names (said so to the
+user). The thirteen islands whose guess holds get a row too, so that they no longer count as
+open guesses.
+
+```tsv
+0x1ff7c0-0x1ff8a0	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: iterator helpers of a small vector whose callers are all archive key code (_countKeys, fixupKey, CKey::CountKeys); library inlines; the tool had guessed orders.cpp	coordinator	2026-12-20	src/gamez/zArchive/zar_main.cpp	
+0x35d370-0x35fb80	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: vector and copy code of the font's 20-byte and 72-byte records, every caller in ztwod_font.cpp; the tool had guessed zui.cpp from two stray template pairs (CSaferStr) around it	coordinator	2026-12-20	src/gamez/zTwoD/ztwod_font.cpp	
+0x415e10-0x415e10	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: between functions settled in zui_skb_srv.cpp, clearing the members its neighbour 0x415cc0 uses; the tool had guessed zui_skb.cpp	coordinator	2026-12-20	src/gamez/zUI/zui_skb_srv.cpp	
+0x4fef50-0x4fefa0	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: the 8-byte pool; its page function cites mem_overload.cpp; the tool had guessed main.cpp	coordinator	2026-12-20	src/Apps/FTS/mem_overload.cpp	
+0x5365d0-0x537380	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: MD5 transform and encode, called by the library's MD5Update 0x46d240 and MD5Final 0x46d3a0; the tool had guessed main.cpp	coordinator	2026-12-20	provider:RSA	
+0x1d8dc0-0x1d8f60	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): two helpers between paired parse functions	coordinator	2026-12-20	src/gamez/zAnim/zanim_cmd_parse.cpp	
+0x207080-0x207240	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): a destructor citing si_script.cpp and its vector helpers	coordinator	2026-12-20	src/gamez/zSoftImage/si_script.cpp	
+0x22fcd0-0x22fd30	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between ftsNetworkSealInit and ftsNetworkPlayerInit	coordinator	2026-12-20	src/gamez/zFTS/fts_network.cpp	
+0x230530-0x230530	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between DMEJoinGameServer and DMEConnectToGameServer	coordinator	2026-12-20	src/gamez/zFTS/fts_network_dme.cpp	
+0x2410a0-0x2411e0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): deque growth helpers among that file's deque code	coordinator	2026-12-20	src/gamez/zGame/game_state.cpp	
+0x24f500-0x24f500	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between keyboard functions	coordinator	2026-12-20	src/gamez/zInput/zin_keyboard.cpp	
+0x271270-0x271270	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): archive lookup, caller AddArchive	coordinator	2026-12-20	src/gamez/zReader/zrdr_archive.cpp	
+0x279c10-0x27a550	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): the new pre-pass of zrdr_pack before it	coordinator	2026-12-20	src/gamez/zReader/zrdr_local.cpp	
+0x32e5c0-0x32e5c0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between HandleEvent and EventTick	coordinator	2026-12-20	src/gamez/zSeal/seal_aievent.cpp	
+0x420db0-0x420db0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): after that file's power-off functions	coordinator	2026-12-20	src/gamez/zSystem/zsys_trc.cpp	
+0x4afda0-0x4afda0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): after UnloadTheWorld	coordinator	2026-12-20	src/Apps/FTS/game/database.cpp	
+0x4e1f40-0x4e20f0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between PoseBitmap::Tick and Init	coordinator	2026-12-20	src/Apps/FTS/hud/hud_posebitmap.cpp	
+0x4e7060-0x4e7060	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between CTeamMateNames::UnInit and Init	coordinator	2026-12-20	src/Apps/FTS/hud/hud_teammatenames.cpp	
+```

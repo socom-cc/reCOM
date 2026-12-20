@@ -616,6 +616,7 @@ release	prototype	basis	checker	date	owner	flags
 0x1d8250	new	CAiVisibility::NormalizeWeights() (name proposed by the coordinator, accepted by the user 2026-12-19; invented): normalises the 4 x 7 weight table 0x509710 so that each row sums to 1; caller 0x1d8210	apache-proto-check-g33	2026-12-17		
 0x1d8cd0	0x1b4d60	CZAnimBlendMode::GetBlendSequenceValue: 2 of 2 SOCOM 1 call places agree	apache-proto-check-g15	2026-12-14		
 0x1d8dc0	new	helper of the new TRUE_COLOR_SCALE tick 0x1e0bf0 (its only caller; no calls)	apache-proto-check-g15	2026-12-14		
+0x1d8dc0-0x1d8f60	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): two helpers between paired parse functions	coordinator	2026-12-20	src/gamez/zAnim/zanim_cmd_parse.cpp	
 0x1d8f60	new	helper of the new BLUR3D tick 0x1e1340 (its only caller; no calls)	apache-proto-check-g15	2026-12-14		
 0x1d9390	0x1b8b80	sampled; zAnimFireWeaponTick: registered as the tick callback of FIRE_WEAPON on both sides; 17 of 24 paired calls common	apache-proto-check-g15	2026-12-14		
 0x1d9840	0x17c660	zdb::CNode::SetActive: slot +0x38 of all six CNode family vtables (CNode, CCamera, CCell, CLensFlare, CModel, CWorld); SOCOM 1 +0x34, shifted by the new slot +0x2c 0x25b240; SOCOM 2 emits it before zanim_cmd_tick.cpp's functions	apache-proto-check-g19	2026-12-14		
@@ -951,6 +952,7 @@ release	prototype	basis	checker	date	owner	flags
 0x1ff790	new	one-instruction accessor put out of line; callers _countKeys 0x1ff4f0 and CKey::CountKeys 0x202f30; read 2026-12-20: the key list's begin() (SOCOM 1's _countKeys calls key->begin() at these places): a library inline, no game name	apache-proto-check-g27	2026-12-15		
 0x1ff790-0x1ff790	-	the user's decision 2026-12-19 (boundary runs, group 1): a one-word getter used by _countKeys before it and CKey::CountKeys	coordinator	2026-12-19	src/gamez/zArchive/zar_main.cpp	
 0x1ff7c0	new	vector_pod<unsigned> iterator operator== (two loads, compare); callers zar::CKey code (_countKeys 0x1ff4f0, fixupKey 0x1ff8c0, CountKeys 0x202f30); not game code	apache-proto-check-g20	2026-12-14		
+0x1ff7c0-0x1ff8a0	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: iterator helpers of a small vector whose callers are all archive key code (_countKeys, fixupKey, CKey::CountKeys); library inlines; the tool had guessed orders.cpp	coordinator	2026-12-20	src/gamez/zArchive/zar_main.cpp	
 0x1ff7e0	new	iterator pre-increment (+4, returns this); callers zar::CKey code (0x1ff4f0, 0x1ff8c0, 0x202f30, 0x2031b0)	apache-proto-check-g20	2026-12-14		
 0x1ff800	new	iterator copy constructor (one word, returns this); callers zar::CKey code (0x1ff4f0, 0x1ff8c0)	apache-proto-check-g20	2026-12-14		
 0x1ff810	new	iterator operator!=; callers zar::CKey code (0x1ff4f0, 0x1ff8c0, 0x202f30, 0x2031b0)	apache-proto-check-g20	2026-12-14		
@@ -1074,6 +1076,7 @@ release	prototype	basis	checker	date	owner	flags
 0x206e20	0x1df890	CZSIScript::ReadLIP: vtable slot +0x10 of CZSIScript 0x5539a0 and CZBodyAnim 0x5539c0	apache-proto-check-g28	2026-12-15		
 0x206f70	0x1dfa90	CZSIScript::GetObject: sampled; its call place agrees; 3 of 3 calls common	apache-proto-check-g28	2026-12-15		
 0x207080	new	deleting destructor of a script-common record: frees +0 (si_script.cpp line 606), clears the vector at +0x38 (0x207240, 0x207230, 0x2071f0, 0x207180), calls 0x207b30, decrements gp-0x68dc, deletes +0x40; caller zBone's 0x205bb0 (from ~CScriptArchive); guess ~CZSIScriptCommon	apache-proto-check-g28	2026-12-15		
+0x207080-0x207240	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): a destructor citing si_script.cpp and its vector helpers	coordinator	2026-12-20	src/gamez/zSoftImage/si_script.cpp	
 0x207180	new	vector deleter destructor (frees +8); caller 0x207080	apache-proto-check-g28	2026-12-15		
 0x2071f0	new	swaps three words (vector swap); caller 0x207080	apache-proto-check-g28	2026-12-15		
 0x207230	new	sets a vector's size to 0; caller 0x207080	apache-proto-check-g28	2026-12-15		
@@ -1503,13 +1506,15 @@ release	prototype	basis	checker	date	owner	flags
 0x22f990	new	ftsNetworkDeleteObjects() (name proposed by the coordinator, accepted by the user 2026-12-19; invented after ftsNetworkGameInit; caller CMPExitState::Init): deletes the network objects of types 'S', 'T', 'P', 'K', 'G' and 'B' over the 4096 DME slots (zNetGetObject on the network object 0x5d8cf0, then 0x466b38); caller CMPExitState::Init, before zVid_Sync0	apache-proto-check-g33	2026-12-17		
 0x22f990-0x22f990	-	the user's decision 2026-12-19 (boundary runs, group 1): deletes the network objects, before ftsNetworkGameUninit	coordinator	2026-12-19	src/gamez/zFTS/fts_network.cpp	
 0x22fad0	0x203830	ftsNetworkSealInit: 2 of 2 SOCOM 1 call places agree; 4 of 4 paired calls common	apache-proto-check-g9	2026-12-14		
-0x22fcd0	new	caller MasterStartGame; calls 0x23e6e0 ("TurretObject")	apache-proto-check-g9	2026-12-14		
-0x22fd30	new	creates and updates the local seal net object for a body (CreateLocalSeal, UpdateLocalSeal); caller MasterStartGame at the place SendGameSignalMessage had; the tool's unsure pair with SendGameSignalMessage is wrong	apache-proto-check-g9	2026-12-14		
+0x22fcd0	new	ftsNetworkTurretInit(...) (name proposed by the coordinator, accepted by the user 2026-12-20; after its neighbours' scheme; body read): caller MasterStartGame; calls 0x23e6e0 ("TurretObject")	apache-proto-check-g9	2026-12-14		
+0x22fcd0-0x22fd30	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between ftsNetworkSealInit and ftsNetworkPlayerInit	coordinator	2026-12-20	src/gamez/zFTS/fts_network.cpp	
+0x22fd30	new	ftsNetworkLocalSealInit(...) (name proposed by the coordinator, accepted by the user 2026-12-20; after its neighbours' scheme; body read): creates and updates the local seal net object for a body (CreateLocalSeal, UpdateLocalSeal); caller MasterStartGame at the place SendGameSignalMessage had; the tool's unsure pair with SendGameSignalMessage is wrong	apache-proto-check-g9	2026-12-14		
 0x22fda0	0x2039d0	ftsNetworkPlayerInit: 1 of 1 SOCOM 1 call places agree; 7 of 11 paired calls common	apache-proto-check-g9	2026-12-14		
 0x22ff20	new	caller findAlign; GetSporeLocation and CPnt3D::Sub	apache-proto-check-g9	2026-12-14		
 0x230140	0x203bf0	findAlign: 1 of 2 SOCOM 1 call places agree; 4 of 4 paired calls common	apache-proto-check-g9	2026-12-14		
 0x230400	0x203d40	DMEJoinGameServer: passes the same two callbacks (zRemoteClientJoinsCallback, zRemoteClientLeavesCallback); zNetJoin and the client index calls as before	apache-proto-check-g9	2026-12-14		
 0x230530	new	caller 0x1f94a0; calls 0x391eb0 (zNetwork range)	apache-proto-check-g9	2026-12-14		
+0x230530-0x230530	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between DMEJoinGameServer and DMEConnectToGameServer	coordinator	2026-12-20	src/gamez/zFTS/fts_network_dme.cpp	
 0x230570	0x203df0	DMEConnectToGameServer: 1 of 3 SOCOM 1 call places agree; 1 of 1 paired calls common	apache-proto-check-g9	2026-12-14		
 0x2305f0	0x203e30	DMERegister: registers the same handlers in the same order, with new message types between them	apache-proto-check-g9	2026-12-14		
 0x231010	0x2045a0	GameSignalPacketHandler: registered last by DMERegister on both sides with the same fields (1,1,1,1,4,1); 22 of 25 paired calls common	apache-proto-check-g9	2026-12-14		
@@ -1723,6 +1728,7 @@ release	prototype	basis	checker	date	owner	flags
 0x240da0	0x211e80	cdeque<const void*>::push_back: missed pair; stores at (start+size) mod capacity or grows through new ("Memory allocation failure"); called by the deque push_back and grow code where SOCOM 1 called it	apache-proto-check-g29	2026-12-15		
 0x240f40	0x210840	cdeque<const void*>::reserve: "cdeque::reserve length error" on both sides; called by the deque push_backs at SOCOM 1's places; max_size, new, delete in order	apache-proto-check-g29	2026-12-15		
 0x2410a0	new	cdeque growth size (double, capped by max_size; "cdeque max_size error"); callers the cdeque push_back 0x240da0 and 0x444a80	apache-proto-check-g29	2026-12-15		
+0x2410a0-0x2411e0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): deque growth helpers among that file's deque code	coordinator	2026-12-20	src/gamez/zGame/game_state.cpp	
 0x2411b0	new	returns 0x3fffffff (allocator max_size); caller 0x2410a0	apache-proto-check-g29	2026-12-15		
 0x2411c0	new	larger of two unsigned by reference (std::max); caller 0x2410a0	apache-proto-check-g29	2026-12-15		
 0x2411e0	new	returns its argument; shared by four deque helpers (0x2410a0, 0x278bd0, 0x36cdc0, 0x430d90)	apache-proto-check-g29	2026-12-15		
@@ -1905,7 +1911,8 @@ release	prototype	basis	checker	date	owner	flags
 0x24f300	0x21f710	CInput::ClosePadIO: 2 call places agree (Uninit, IOPRebootHandler)	apache-proto-check-g29	2026-12-15		
 0x24f360	new	IsKeyboardConnected() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): USB keyboard query (sceUsbKbGetInfo, then sync; true when info byte +2 is set); caller TickSkb; zin_keyboard.cpp code	apache-proto-check-g29	2026-12-15		
 0x24f360-0x24f360	-	the user's decision 2026-12-20 (boundary runs, first half): USB keyboard query before GetKeyReadThisFrame	coordinator	2026-12-20	src/gamez/zInput/zin_keyboard.cpp	
-0x24f500	new	jump to sceUsbKbEnd; callers CInput::Uninit and IOPRebootHandler; zin_keyboard.cpp code	apache-proto-check-g29	2026-12-15		
+0x24f500	new	UninitKeyreadStuff() (name proposed by the coordinator, accepted by the user 2026-12-20; counterpart of InitKeyreadStuff after it): jump to sceUsbKbEnd; callers CInput::Uninit and IOPRebootHandler; zin_keyboard.cpp code	apache-proto-check-g29	2026-12-15		
+0x24f500-0x24f500	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between keyboard functions	coordinator	2026-12-20	src/gamez/zInput/zin_keyboard.cpp	
 0x24f5c0	0x21f990	IntersectStruct::GetIntersectedEdgePoints: the call places agree; 6 of 6 paired calls common	apache-proto-check-g29	2026-12-15		
 0x24f6a0	0x21fba0	IntersectStruct::GetIntersectedEdgePointsY: the call place agrees; 6 of 6 paired calls common	apache-proto-check-g29	2026-12-15		
 0x24f760	new	IntersectStruct accessor: bit 3 of the flag byte +0xb of the CDI at +0xc (0 when none); callers CAppCamera's first-person, tether and region code; int_main.cpp, before IsInside	apache-proto-check-g29	2026-12-15		
@@ -2271,7 +2278,8 @@ release	prototype	basis	checker	date	owner	flags
 0x270e80	0x23f560	CRdrArchive::FindRdr: 2 of 2 callers agree; 8 of 11 paired calls common	apache-proto-check-g5	2026-12-14		
 0x271020	0x23f6f0	CRdrArchive::AddArchive: 6 of 6 callers agree; now checks the name through 0x271270	apache-proto-check-g5	2026-12-14		
 0x2710f0	0x23f840	CRdrArchive::RemoveArchive: 9 of 9 callers agree	apache-proto-check-g5	2026-12-14		
-0x271270	new	looks an archive up by name (strcasecmp over the list at 0x5bc1a4); caller AddArchive	apache-proto-check-g5	2026-12-14		
+0x271270	new	CRdrArchive::FindArchive(const char*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read): looks an archive up by name (strcasecmp over the list at 0x5bc1a4); caller AddArchive	apache-proto-check-g5	2026-12-14		
+0x271270-0x271270	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): archive lookup, caller AddArchive	coordinator	2026-12-20	src/gamez/zReader/zrdr_archive.cpp	
 0x271330	0x23f9e0	CRdrArchive::CloseAll: 3 of 3 callers agree	apache-proto-check-g5	2026-12-14		
 0x2713b0	0x23fa70	CRdrArchive::OpenAll: 5 of 5 callers agree	apache-proto-check-g5	2026-12-14		
 0x271430	0x23fb10	CRdrArchiveList::~CRdrArchiveList: registered for 0x5bc1a0 by the archive static initialiser 0x54bb30, as in SOCOM 1	apache-proto-check-g5	2026-12-14		
@@ -2427,18 +2435,19 @@ release	prototype	basis	checker	date	owner	flags
 0x279ac0	0x243e80	zrdr_IsComplex: its only caller, CButtonSpec::CButtonSpec, agrees	apache-proto-check-g5	2026-12-14		
 0x279b50	0x245050	zrdr_pack: caller agrees; zrdr_countarray (0x27a990), then zrdr_relocate	apache-proto-check-g5	2026-12-14		
 0x279c10	new	list push helper of 0x279c40 and 0x279da0	apache-proto-check-g5	2026-12-14		
-0x279c40	new	Pack()'s new pre-pass: walks the tree with a list work queue and frees subtrees equal to an earlier one (guess; compare 0x27a550, freearray)	apache-proto-check-g5	2026-12-14		
+0x279c10-0x27a550	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): the new pre-pass of zrdr_pack before it	coordinator	2026-12-20	src/gamez/zReader/zrdr_local.cpp	
+0x279c40	new	zrdr_dedupe(_zrdr*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read: replaces a subtree equal to an earlier one with a reference to it): Pack()'s new pre-pass: walks the tree with a list work queue and frees subtrees equal to an earlier one (guess; compare 0x27a550, freearray)	apache-proto-check-g5	2026-12-14		
 0x279da0	new	the pre-pass's inner walk	apache-proto-check-g5	2026-12-14		
 0x27a030	new	small node accessor of 0x279da0 (20 bytes)	apache-proto-check-g5	2026-12-14		
 0x27a050	new	small node accessor of 0x279da0 (12 bytes)	apache-proto-check-g5	2026-12-14		
 0x27a060	new	small node accessor of 0x279da0 (20 bytes)	apache-proto-check-g5	2026-12-14		
 0x27a080	new	deep comparison of two nodes (type bytes, counts, strcmp of strings); callers 0x279da0, 0x27a550, 0x27abb0	apache-proto-check-g5	2026-12-14		
-0x27a490	new	node value accessor used by the comparisons (also 0x4086a0)	apache-proto-check-g5	2026-12-14		
-0x27a4b0	new	node value accessor used by the comparisons	apache-proto-check-g5	2026-12-14		
-0x27a4f0	new	node value accessor used by the comparisons	apache-proto-check-g5	2026-12-14		
+0x27a490	new	_zrdr::GetString() const (name proposed by the coordinator, accepted by the user 2026-12-20; invented): node value accessor used by the comparisons (also 0x4086a0)	apache-proto-check-g5	2026-12-14		
+0x27a4b0	new	_zrdr::GetInt() const (name proposed by the coordinator, accepted by the user 2026-12-20; SOCOM 1's inline of that name, out of line): node value accessor used by the comparisons	apache-proto-check-g5	2026-12-14		
+0x27a4f0	new	_zrdr::GetFloat() const (name proposed by the coordinator, accepted by the user 2026-12-20; invented): node value accessor used by the comparisons	apache-proto-check-g5	2026-12-14		
 0x27a530	new	small node accessor of 0x279da0 (12 bytes)	apache-proto-check-g5	2026-12-14		
 0x27a540	new	small node accessor of 0x279da0 (12 bytes)	apache-proto-check-g5	2026-12-14		
-0x27a550	new	compares two arrays element by element (0x27a080); callers 0x279c40, 0x279da0	apache-proto-check-g5	2026-12-14		
+0x27a550	new	zrdr_findclone(list, const _zrdr*) (the user's name 2026-12-20; the coordinator proposed zrdr_findequal; body read): compares two arrays element by element (0x27a080); callers 0x279c40, 0x279da0	apache-proto-check-g5	2026-12-14		
 0x27a750	0x2451f0	zrdr_relocate: only caller zrdr_pack on both sides	apache-proto-check-g5	2026-12-14		
 0x27a830	0x241ec0	zrdr_freearray: 3 of 3 callers agree; SOCOM 2 names its file zrdr_util.cpp	apache-proto-check-g5	2026-12-14		
 0x27a950	new	zReader node-array allocator: calloc of a1 8-byte nodes, type byte set; callers ReadArray, MakeUnion and the editor (addstringnode, addintnode, pop, 0x278430, 0x278f20); cites "zrdr_util.cpp"	apache-proto-check-g33	2026-12-17	src/gamez/zReader/zrdr_util.cpp	
@@ -3978,6 +3987,7 @@ release	prototype	basis	checker	date	owner	flags
 0x32ccf0-0x32ccf0	-	the user's decision 2026-12-20 (boundary runs, second half): helper of HandleEvent before it	coordinator	2026-12-20	src/gamez/zSeal/seal_aievent.cpp	
 0x32d070	0x2f0bd0	HandleEvent: callers agree (1 of 1); call place agrees in 2 of 2 SOCOM 1 call places; 62 of 103 paired calls common	apache-proto-check-g25	2026-12-15		
 0x32e5c0	new	hearing attenuation between two map locations (distance, indoor test 0x299320, CanSeeLine, factors 0.75 and 0.5); callers HandleEvent and 0x32ccf0; takes the role of SOCOM 1's CanHearAttenuatedExplosionEvent (reworked, not paired)	apache-proto-check-g25	2026-12-15		
+0x32e5c0-0x32e5c0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between HandleEvent and EventTick	coordinator	2026-12-20	src/gamez/zSeal/seal_aievent.cpp	
 0x32e790	0x2f30e0	EventTick: callers agree (2 of 2); 9 of 12 paired calls common	apache-proto-check-g25	2026-12-15		
 0x32e9b0	0x2f33c0	SetAiEvent: callers agree (3 of 3); call place agrees in 3 of 3 SOCOM 1 call places	apache-proto-check-g25	2026-12-15		
 0x32ea00	0x2f3410	CAiDodge::Destroy: 1 of 2 SOCOM 1 call places agree; 2 of 2 paired calls common	apache-proto-check-g21	2026-12-14		
@@ -4617,6 +4627,7 @@ release	prototype	basis	checker	date	owner	flags
 0x35d290	new	new C2DFont code (Korean glyph layouts, font map) (helper or template); caller 0x359e70	g14	2026-12-14		
 0x35d300	0x3a11a0	~__vector_deleter<CSaferStr>: missed pair; it calls clear<CSaferStr> and frees the buffer as 0x3a11a0; replaces g14's new row	apache-proto-check-g13	2026-12-14		
 0x35d370	new	new C2DFont code (Korean glyph layouts, font map) (helper or template); caller 0x35bc20, 0x35d6c0	g14	2026-12-14		
+0x35d370-0x35fb80	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: vector and copy code of the font's 20-byte and 72-byte records, every caller in ztwod_font.cpp; the tool had guessed zui.cpp from two stray template pairs (CSaferStr) around it	coordinator	2026-12-20	src/gamez/zTwoD/ztwod_font.cpp	
 0x35d4e0	new	new C2DFont code (Korean glyph layouts, font map) (helper or template); caller 0x35bc20	g14	2026-12-14		
 0x35d610	new	new C2DFont code (Korean glyph layouts, font map) (helper or template); caller 0x35d4e0	g14	2026-12-14		
 0x35d6c0	new	new C2DFont code (Korean glyph layouts, font map) (helper or template); caller 0x35d610	g14	2026-12-14		
@@ -6623,6 +6634,7 @@ release	prototype	basis	checker	date	owner	flags
 0x415d00	new	news a CButtonSpec from a reader node; caller 0x40fb00	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x415d80	new	adds a 2D node (Add2dNode) and positions it; caller CSoftKeyboard::PrepForDisplay	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x415e10	new	releases an owned object: clears +0x18, deletes +0x14 through its virtual destructor; called only by CSoftKeyboard::InvalidateDisplay (list b); the tool's unsure pair with swap<C2DFontEntry> 0x39fe10 is wrong	apache-proto-check-g13	2026-12-14		
+0x415e10-0x415e10	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: between functions settled in zui_skb_srv.cpp, clearing the members its neighbour 0x415cc0 uses; the tool had guessed zui_skb.cpp	coordinator	2026-12-20	src/gamez/zUI/zui_skb_srv.cpp	
 0x415e60	new	hides the keyboard's bitmaps (0x5e1960, 0x5e1d20, 0x5e1c60, 0x5e1a20, ...) and resets its gp state; caller CSoftKeyboard::ShutdownBegin	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x415f50	new	updates the keyboard array 0x5dfbd0 (676 bytes, no calls); callers 0x40eee0, 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x416200	new	shows or hides the bitmap 0x5e1d20 by its flag; caller 0x40f2b0	apache-proto-check-g36	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
@@ -6757,6 +6769,7 @@ release	prototype	basis	checker	date	owner	flags
 0x420d00	0x404780	_UnPreparePowerOff: its SOCOM 1 call place agrees; 3 of 3 paired calls common	apache-proto-check-g27	2026-12-15		
 0x420d80	0x404800	TRC_PowerOffThread: its SOCOM 1 call place agrees; 1 of 6 paired calls common; only the thread shell remains; the work is split out into 0x420db0	apache-proto-check-g27	2026-12-15		
 0x420db0	new	zsys_trc.cpp: the power-off work split out of TRC_PowerOffThread (sceDevctl on "hdd"/"pfs:", HeadsetAudioShutdown, sceCdPowerOff); caller TRC_PowerOffThread 0x420d80	apache-proto-check-g27	2026-12-15		
+0x420db0-0x420db0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): after that file's power-off functions	coordinator	2026-12-20	src/gamez/zSystem/zsys_trc.cpp	
 0x422988	0x424130	equal code; its one call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
 0x423ba0	0x4253a0	equal code; its one call goes to the paired reentrant function	apache-proto-check-clib	2026-12-13		
 0x425fd0	new	_puts_r: strlen and __sfvwrite of the string and "\n"	apache-proto-check-clib	2026-12-13		
@@ -8861,6 +8874,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4afc78	new	codec hook setters, after SaseDec (no string; their small data 0x558ba8..0x558bc0 follows rFft2G.c's 0x558ba4): sets the sin hook (default sin 0x1a8478); no caller	apache-proto-check-g43	2026-12-17		
 0x4afc90	0x1720f0	UnloadTheWorld: 2 of 2 SOCOM 1 call places agree; the same call sequence (landmarks, lights, recycle bin, asset list, CTickLight vector, CPipe::Flush)	apache-proto-check-g20	2026-12-14		
 0x4afda0	new	clears and frees the CTickLight vector: calls clear 0x25ce40, swaps with an empty temporary inline, destroys it (~__vector_imp 0x25cdd0); one argument, at the place where UnloadTheWorld called swap; not swap	apache-proto-check-g20	2026-12-14		
+0x4afda0-0x4afda0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): after UnloadTheWorld	coordinator	2026-12-20	src/Apps/FTS/game/database.cpp	
 0x4afe40	0x172370	LoadWorld: 2 of 2 SOCOM 1 call places agree	apache-proto-check-g20	2026-12-14		
 0x4b0b70	0x172e60	testLoad: 2 of 2 SOCOM 1 call places agree (sampled)	apache-proto-check-g20	2026-12-14		
 0x4b0c20	0x172f60	__vector_imp<CTickLight>::reserve: at its SOCOM 1 call place in LoadWorld	apache-proto-check-g20	2026-12-14		
@@ -9195,8 +9209,9 @@ release	prototype	basis	checker	date	owner	flags
 0x4e1cd0	0x3f9f00	CTeamNames constructor: stores the CTeamNames vtable on both sides; 1 in the same changed stretch (CHUD constructor); 12 paired calls common	apache-proto-check-g18	2026-12-14		
 0x4e1db0	0x3fa090	CHudBrightText constructor: stores the CHudBrightText vtable on both sides; 1 paired calls common	apache-proto-check-g18	2026-12-14		
 0x4e1e00	0x3fa0e0	PoseBitmap::Tick: PoseBitmap vtable slot; the stance texts moved to 0x4e1f40	apache-proto-check-g17	2026-12-14		
-0x4e1f40	new	PoseBitmap stance text helper (STAND, CROUCH, PRONE); called by Tick, Init and 0x4e20f0	apache-proto-check-g17	2026-12-14		
-0x4e20f0	new	PoseBitmap re-init: ReInit_Init calls it on the PoseBitmap member where SOCOM 1 calls Init again	apache-proto-check-g17	2026-12-14		
+0x4e1f40	new	PoseBitmap::SetStanceText(char) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read): PoseBitmap stance text helper (STAND, CROUCH, PRONE); called by Tick, Init and 0x4e20f0	apache-proto-check-g17	2026-12-14		
+0x4e1f40-0x4e20f0	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between PoseBitmap::Tick and Init	coordinator	2026-12-20	src/Apps/FTS/hud/hud_posebitmap.cpp	
+0x4e20f0	new	PoseBitmap::ReInit() (name proposed by the coordinator, accepted by the user 2026-12-20; called where SOCOM 1 called Init again): PoseBitmap re-init: ReInit_Init calls it on the PoseBitmap member where SOCOM 1 calls Init again	apache-proto-check-g17	2026-12-14		
 0x4e21b0	0x3fa360	sampled; PoseBitmap::Init: CHUD::Init calls it on the PoseBitmap member; the same stance_*.tif names	apache-proto-check-g17	2026-12-14		
 0x4e22d0	0x3fa4e0	PoseBitmap ctor: the CHUD ctor builds the member (+69872) at the same place	apache-proto-check-g17	2026-12-14		
 0x4e2480	0x3fa6c0	CZPlayerMapItem::SetViewCone: 5 of 5 SOCOM 1 call places agree (CZPlayerMapItem::TickSealCone); 12 paired calls common	apache-proto-check-g18	2026-12-14		
@@ -9237,7 +9252,8 @@ release	prototype	basis	checker	date	owner	flags
 0x4e6890	0x3fd410	CTeamMateNames::Tick: missed pair; slot +0x38 of CMPTeammateNames (vtable 0x557190; SOCOM 1 CTeamMateNames +0x28), the renamed class; the same calls (GetNode, Rendered, GetTimeDead, GetHeadParams, sceVu0CopyMatrix, UpdatePos, WordIntersectionTest)	apache-proto-check-g17	2026-12-14	src/Apps/FTS/hud/hud_teammatenames.cpp	
 0x4e6f50	0x3fda60	WordIntersectionTest: callers TickWayPoints and the teammate-names Tick 0x4e6890, as in SOCOM 1	apache-proto-check-g17	2026-12-14		
 0x4e6ff0	0x3fdae0	CTeamMateNames::UnInit: ReInit_Uninit calls it on the teammate-names member (+92480, SOCOM 1 +79824) at the same place	apache-proto-check-g17	2026-12-14		
-0x4e7060	new	teammate-names re-init: ReInit_Init calls it on the member where SOCOM 1 calls Init again (SetColor, SetPos)	apache-proto-check-g17	2026-12-14		
+0x4e7060	new	CTeamMateNames::ReInit() (name proposed by the coordinator, accepted by the user 2026-12-20; called where SOCOM 1 called Init again): teammate-names re-init: ReInit_Init calls it on the member where SOCOM 1 calls Init again (SetColor, SetPos)	apache-proto-check-g17	2026-12-14		
+0x4e7060-0x4e7060	-	position guess confirmed by the coordinator 2026-12-20 (islands, shown to the user): between CTeamMateNames::UnInit and Init	coordinator	2026-12-20	src/Apps/FTS/hud/hud_teammatenames.cpp	
 0x4e7150	0x3fdb60	CTeamMateNames::Init: missed pair; CHUD::Init calls it on the same member (+92480); SetFont then list insert as in SOCOM 1, plus the DISPLAY_MP_TEAM_NAMES texts	apache-proto-check-g17	2026-12-14		
 0x4e7360	0x3feb50	sampled; CInGameWeaponSel::UpdateCharacter: only caller UnInit; the same 5 calls	apache-proto-check-g17	2026-12-14		
 0x4e7450	0x3ffa40	CInGameWeaponSel::SwitchOffText: only caller UnInit (SOCOM 1: and the removed tick code)	apache-proto-check-g17	2026-12-14		
@@ -9531,6 +9547,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4fee50	0x1422c0	_zmalloc<four>::_zmalloc(unsigned): missed pair; element size 4 and the same stores (two more zeroed words, +0x20 and +0x24), then its init_page 0x4feea0 as before (settled pair); its caller moved from __sinit_main.cpp to mem_overload's initialiser 0x553180, as with _zmalloc<twenty>::_zmalloc 0x4ff260	apache-proto-check-g35	2026-12-17		
 0x4feea0	0x142300	_zmalloc<four>::init_page: called by its constructor 0x4fee50 as before; calloc now cites mem_overload.cpp, not main.cpp (sampled)	apache-proto-check-g20	2026-12-14		
 0x4fef50	new	constructor of a new 8-byte zmalloc pool (guess _zmalloc<eight>; the four/twelve/sixteen/twenty constructors' body with element size 8); called by the initialiser 0x553180	apache-proto-check-g20	2026-12-14		
+0x4fef50-0x4fefa0	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: the 8-byte pool; its page function cites mem_overload.cpp; the tool had guessed main.cpp	coordinator	2026-12-20	src/Apps/FTS/mem_overload.cpp	
 0x4fefa0	new	init_page of the new 8-byte zmalloc pool (calloc citing mem_overload.cpp); caller 0x4fef50	apache-proto-check-g20	2026-12-14		
 0x4ff050	0x1423a0	_zmalloc<twelve>::_zmalloc(unsigned): missed pair; calls its own init_page (paired) like SOCOM 1's; the caller moved from __sinit_main.cpp to the mem_overload initialiser 0x553180 (the pools' init_pages cite "mem_overload.cpp")	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	
 0x4ff0a0	0x1423e0	_zmalloc<twelve>::init_page: called by its constructor 0x4ff050 as before; cites mem_overload.cpp (sampled)	apache-proto-check-g20	2026-12-14		
@@ -9541,6 +9558,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4ff370	new	constructor of a new 24-byte zmalloc pool (name _zmalloc<twentyfour> guessed from its siblings); calls its init_page 0x4ff3c0; caller the mem_overload initialiser 0x553180	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	guess
 0x4ff3c0	new	init_page of the new 24-byte pool (_calloc citing "mem_overload.cpp"); caller 0x4ff370	apache-proto-check-g36	2026-12-17	src/Apps/FTS/mem_overload.cpp	
 0x5365d0	new	MD5 transform (the 64 MD5 sine constants 0xd76aa478..); library code in the read-only range; caller 0x46d240	apache-proto-check-g36	2026-12-17		
+0x5365d0-0x537380	-	the user's decision 2026-12-20 (position guesses, islands): owner changed: MD5 transform and encode, called by the library's MD5Update 0x46d240 and MD5Final 0x46d3a0; the tool had guessed main.cpp	coordinator	2026-12-20	provider:RSA	
 0x537380	new	MD5 encode (words to bytes), library code in the read-only range; caller 0x46d3a0	apache-proto-check-g36	2026-12-17		
 0x537ca0	0x4136f8	SHSTransform: missed pair; SHA-1 round constant 0x5a827999; called by SOCOM 2's SHAUpdate 0x47f068 and SHAFinal 0x47f210 as SOCOM 1's by SHAUpdate and SHAFinal; library code (8048 bytes, SOCOM 1 10428)	apache-proto-check-g36	2026-12-17		
 0x539c10	0x415fb4	longReverse: missed pair; the SHA byte swap, called by SHAUpdate 0x47f068 and SHAFinal 0x47f210 on the SOCOM 2 side as on SOCOM 1's; library code	apache-proto-check-g36	2026-12-17		
