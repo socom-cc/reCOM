@@ -4140,3 +4140,8 @@ slot +0x18 (0x367790, 0x409550, recorded as `AddString`) is called only on overf
 ```tsv
 0x31b990-0x31b990	-	the user's decision 2026-12-20: a CRemoteCtrl function directly after GetRemoteAiState, the last function of remote_control.cpp	coordinator	2026-12-20	src/gamez/zInput/remote_control.cpp	
 ```
+
+Accepted by the user 2026-12-20: `CSTable::OnStringAdded(char*)` (0x367690);
+`CSTable::OnOverflow` and `CUIVarSTable::OnOverflow` (0x367790, 0x409550) in place of
+`AddString`; `GetMissionFolders()` (0x365960, a guess). With these every game function of the
+boundary runs has a name.
