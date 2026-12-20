@@ -4002,3 +4002,8 @@ the user keeps it a `CAppCamera` member only if it works on a `CAppCamera` insta
 not: `GetTetherCamPoints` passes `this + 0x94`, a 0x18-byte sub-object of the camera that
 SOCOM 1's class does not have. The name `CAppCamera::GetTetherCamRotation` is withdrawn; a
 name for the sub-object's class and the method is open.
+
+0x211390 is `CTetherOrbit::Update(f32 dT, const CMatrix*, CMatrix*)` (accepted by the user
+2026-12-19; class and method invented). `CTetherOrbit` is the 0x18-byte member of `CAppCamera`
+at +0x94: a word +0x00 (not touched here), three angles +0x04..+0x0c, the accumulated yaw input
++0x10 and pitch input +0x14. Its members are not named yet.
