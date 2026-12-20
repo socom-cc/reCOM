@@ -3996,3 +3996,9 @@ name rests on): 0x1c76c0, 0x1d7f10, 0x211390 and 0x2115d0; the readings are in t
 The names hold; `CAiVisibility::Compute` takes no arguments; 0x211390's object is a tether
 record, not shown to be `CAppCamera`; 0x2115d0 picks the seal nearest to the camera's view
 line (name proposed to the user, not yet accepted).
+
+0x2115d0 is `CAppCamera::SpectateNearestInView()` (accepted by the user 2026-12-19). 0x211390:
+the user keeps it a `CAppCamera` member only if it works on a `CAppCamera` instance. It does
+not: `GetTetherCamPoints` passes `this + 0x94`, a 0x18-byte sub-object of the camera that
+SOCOM 1's class does not have. The name `CAppCamera::GetTetherCamRotation` is withdrawn; a
+name for the sub-object's class and the method is open.
