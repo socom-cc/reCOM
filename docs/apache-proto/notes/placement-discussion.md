@@ -4108,3 +4108,14 @@ user's spelling; `Sync`), `CWaitHold::Set`, `CSTable::AddString`, `CZFTSWeapon::
 read as accepting the other five (said so to the user). 0x1ff790 is the key list's `begin()`,
 library code. Still without a name: 0x2d8190, 0x2d81d0, 0x2f0a20, 0x31b990, 0x33d4d0, 0x34b3f0,
 0x365960, 0x367690, 0x3828c0, 0x4c6be0 (what is known of each is in its row).
+
+### The unnamed functions, second pass (the user 2026-12-20)
+
+Four more named, accepted by the user: `CZKit::GetC4Damage` (0x2f0a20; the user asked whether it
+is for C4: yes, item 151), `PlacedExplosive::SetHoldDetonation` (0x3828c0),
+`CDiPool::dir::HasIndex` (0x33d4d0), `Headset::GetLastSound` (0x34b3f0). Correction: 0x2f0a20
+is a `CZKit` function and moves from seal_ik.cpp to seal_kit.cpp (the two range rows of the
+first half were changed in settled-pairs.tsv; the block above still shows the old ranges).
+seal_ik.cpp keeps `CZSealBody::TurnSetup` and its initialiser. Still without a name: 0x2d8190,
+0x2d81d0, 0x31b990 (used only for a remote-controlled seal, on what the controller's virtual
++0x1c returns; it may belong to remote_control.cpp), 0x365960, 0x367690, 0x4c6be0.

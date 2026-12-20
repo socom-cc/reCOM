@@ -4993,7 +4993,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2f08e0	200	deviating	0x2b36c0	232	ftmask_create__FP5_zrdr	authored	-	src/gamez/zSeal/seal_env.cpp	0.556	0.630	0.833	-32	settled	-	-
 0x2f09b0	16	exact	0x2b37b0	16	OnWeaponHit__7CSealExFPQ23zdb5CNodePQ23zdb15IntersectStructP12CZProjectile	authored	-	src/gamez/zSeal/seal_ex.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x2f09c0	96	new	-	-	-	-	-	src/gamez/zSeal/seal_ik.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
-0x2f0a20	8	new	-	-	-	-	-	src/gamez/zSeal/seal_ik.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
+0x2f0a20	8	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
 0x2f0a30	696	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
 0x2f0cf0	140	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
 0x2f0d80	292	new	-	-	-	-	-	src/gamez/zSeal/seal_kit.cpp	-	-	-	-	settled	owner-settled	gamez/zSeal
