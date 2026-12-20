@@ -4048,3 +4048,54 @@ getter), the three CIO virtual defaults. Findings: seal_ik.cpp still exists; `CS
 0x2f0a30-0x2f0d80	-	the user's decision 2026-12-20 (boundary runs, first half): three CZKit functions before GetCurItemType	coordinator	2026-12-20	src/gamez/zSeal/seal_kit.cpp	
 0x31b990-0x31bd30	-	the user's decision 2026-12-20 (boundary runs, first half): six CSealUnit functions before GetCenter	coordinator	2026-12-20	src/gamez/zSeal/seal_unit.cpp	
 ```
+
+### Boundary runs, second half: 0x32ccf0 to 0x54e890, and the unowned thunks (the user 2026-12-20)
+
+62 functions and 24 thunks, shown to the user with address, name and file after the game
+bodies were read. The user gave seven names (`CSndInstance::IsOtherPlaying`, `utf8_decode`,
+`utf8_len`, `utf8_append`, `zVid_GetAvgLuminance`, `zVid_InitLuminanceThread`, `GetImageSize`);
+the answer is read as accepting the rest, with the luminance code in zvid_draw.cpp (said so to
+the user). 38 names, in their rows. Found: 0x333510 is SOCOM 1's `ai::DrawLine` (0x2f8030,
+listed as removed; the pair is not re-made here); 0x54e890 is util_output.cpp's initialiser.
+With this every function of the image has an owner.
+
+```tsv
+0x32ccf0-0x32ccf0	-	the user's decision 2026-12-20 (boundary runs, second half): helper of HandleEvent before it	coordinator	2026-12-20	src/gamez/zSeal/seal_aievent.cpp	
+0x3329b0-0x3329b0	-	the user's decision 2026-12-20 (boundary runs, second half): called by the CSealCtrlSquirm constructor before it (weak: also used by the turret code)	coordinator	2026-12-20	src/gamez/zSeal/seal_squirm.cpp	
+0x332aa0-0x3334e0	-	the user's decision 2026-12-20 (boundary runs, second half): AI debug line code using that file's statics	coordinator	2026-12-20	src/gamez/zSeal/seal_ailines.cpp	
+0x333510-0x333620	-	the user's decision 2026-12-20 (boundary runs, second half): ai::DrawLine and the mask test before LineTo	coordinator	2026-12-20	src/gamez/zSeal/seal_ailines.cpp	
+0x3338b0-0x3338b0	-	the user's decision 2026-12-20 (boundary runs, second half): sets that file's line colour statics, after PushLineColor	coordinator	2026-12-20	src/gamez/zSeal/seal_ailines.cpp	
+0x346ca0-0x347480	-	the user's decision 2026-12-20 (boundary runs, second half): vector code of the bank records and the destructor __sinit_zsnd_csnd registers (library)	coordinator	2026-12-20	src/gamez/zSound/zsnd_csnd.cpp	
+0x347550-0x347550	-	the user's decision 2026-12-20 (boundary runs, second half): walks the instance list; caller ReleaseSoundInstance	coordinator	2026-12-20	src/gamez/zSound/zsnd_csndinstance.cpp	
+0x34b3f0-0x34b3f0	-	the user's decision 2026-12-20 (boundary runs, second half): accessor of the headset object before Headset::Flush	coordinator	2026-12-20	src/Apps/FTS/game/headset.cpp	
+0x34e980-0x34ecd0	-	the user's decision 2026-12-20 (boundary runs, second half): four heap functions citing zsys_init.cpp	coordinator	2026-12-20	src/gamez/zSystem/zsys_init.cpp	
+0x350d40-0x350f40	-	the user's decision 2026-12-20 (boundary runs, second half): IOP service check after that file's last function (weak: by position; its caller RebootIOP is in zsys_init.cpp)	coordinator	2026-12-20	src/gamez/zSystem/zsys_spr.cpp	
+0x3575b0-0x3576a0	-	the user's decision 2026-12-20 (boundary runs, second half): four C2DBitmapPoly overrides before its destructor	coordinator	2026-12-20	src/gamez/zTwoD/c2dbitmap_poly.cpp	
+0x35d130-0x35d290	-	the user's decision 2026-12-20 (boundary runs, second half): vector clear and destructors whose callers are that file's (library; weak)	coordinator	2026-12-20	src/gamez/zTwoD/ztwod_font.cpp	
+0x364e90-0x364e90	-	the user's decision 2026-12-20 (boundary runs, second half): a C2D function before C2D::Enable	coordinator	2026-12-20	src/gamez/zTwoD/ztwod_main.cpp	
+0x365960-0x365960	-	the user's decision 2026-12-20 (boundary runs, second half): accessor of the global vector 0x5c7860 before that file's code	coordinator	2026-12-20	src/gamez/zUtil/util_output.cpp	
+0x366110-0x366110	-	the user's decision 2026-12-20 (boundary runs, second half): destructor of the vector 0x5c7860 after that file's last template code	coordinator	2026-12-20	src/gamez/zUtil/util_output.cpp	
+0x367690-0x367790	-	the user's decision 2026-12-20 (boundary runs, second half): two CSTable virtual defaults and two UTF-8 helpers before CreateString (the helpers weak: by position)	coordinator	2026-12-20	src/gamez/zUtil/util_stable.cpp	
+0x368290-0x368290	-	the user's decision 2026-12-20 (boundary runs, second half): UTF-8 append after the CSTable constructor (weak: by position)	coordinator	2026-12-20	src/gamez/zUtil/util_stable.cpp	
+0x36fcd0-0x3709b0	-	the user's decision 2026-12-20 (boundary runs, second half): the luminance capture code at the end of zVideo, no file name of its own (the alternative, a new file, was offered to the user and not taken)	coordinator	2026-12-20	src/gamez/zVideo/zvid_draw.cpp	
+0x3828c0-0x3828e0	-	the user's decision 2026-12-20 (boundary runs, second half): three byte accessors before SetAttachNode	coordinator	2026-12-20	src/gamez/zWeapon/zwep_explosive.cpp	
+0x382f10-0x382f10	-	the user's decision 2026-12-20 (boundary runs, second half): weak: by position	coordinator	2026-12-20	src/gamez/zWeapon/zwep_ftsweapon.cpp	
+0x383f50-0x383f50	-	the user's decision 2026-12-20 (boundary runs, second half): called by the CProjectileNodeEx destructor of that file	coordinator	2026-12-20	src/gamez/zWeapon/zwep_projectile.cpp	
+0x3975e0-0x3975e0	-	the user's decision 2026-12-20 (boundary runs, second half): initPssAudio after uninitPssAudio	coordinator	2026-12-20	src/gamez/zMPEG/playpss.cpp	
+0x3ffa90-0x3ffbc0	-	the user's decision 2026-12-20 (boundary runs, second half): twenty adjustor thunks of that file's classes after ~C2DCounter	coordinator	2026-12-20	src/gamez/zUI/zui_2d.cpp	
+0x409550-0x4095f0	-	the user's decision 2026-12-20 (boundary runs, second half): a CUIVarSTable virtual and three CUIVarManager thunks after the CUIVariable constructor	coordinator	2026-12-20	src/gamez/zUI/zui_var.cpp	
+0x411e90-0x411e90	-	the user's decision 2026-12-20 (boundary runs, second half): destructor thunk of that file's unnamed-namespace class	coordinator	2026-12-20	src/gamez/zUI/zui_skb.cpp	
+0x41ff00-0x41ff00	-	the user's decision 2026-12-20 (boundary runs, second half): module search; only caller RegisterModule	coordinator	2026-12-20	src/gamez/zSave/zsav_manager.cpp	
+0x4b9e30-0x4b9e80	-	the user's decision 2026-12-20 (boundary runs, second half): three text helpers before that file's similar 0x4b9ea0 (weak: their caller is BitmapReticule::ChangeReticule)	coordinator	2026-12-20	src/Apps/FTS/hud/hud_main.cpp	
+0x4c2b80-0x4c2fb0	-	the user's decision 2026-12-20 (boundary runs, second half): helpers of that file's Tick, LoadRdr and 0x4c1590	coordinator	2026-12-20	src/Apps/FTS/hud/hud_lensflare.cpp	
+0x4c6be0-0x4c6be0	-	the user's decision 2026-12-20 (boundary runs, second half): helper of the CZPauseTest constructor before it	coordinator	2026-12-20	src/Apps/FTS/hud/hud_pausemenu.cpp	
+0x54e890-0x54e890	-	the user's decision 2026-12-20 (boundary runs, second half): __sinit_util_output.cpp: registers 0x366110; its slot fits zUtil's place in the initialiser order	coordinator	2026-12-20	src/gamez/zUtil/util_output.cpp	
+```
+
+The last four functions without an owner are adjustor thunks of the C++ library's stream
+destructors (`basic_ostream` and `basic_istream`, char and wchar_t), exact pairs with SOCOM 1
+inside the library's code: library code, classified by the coordinator and reported to the user.
+
+```tsv
+0x18c470-0x18c4a0	-	four adjustor thunks of the C++ library's stream destructors (exact pairs, by their symbols), inside the library's code; classified by the coordinator 2026-12-20	coordinator	2026-12-20	provider:MSL	
+```
