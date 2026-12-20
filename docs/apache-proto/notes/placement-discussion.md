@@ -3899,3 +3899,20 @@ wrappers are a unit of their own.
 0x5500a0-0x5500a0	-	the user's decision 2026-12-19: __sinit_lobby_ladder.cpp (SOCOM 1's scheme, after an invented file name): the four ladder lists	coordinator	2026-12-19	src/gamez/zLobby/lobby_ladder.cpp	guess
 0x550350-0x550350	-	the user's decision 2026-12-19: __sinit_lobby_game.cpp (SOCOM 1's scheme, after an invented file name): the BriefingRoom object 0x5e9160	coordinator	2026-12-19	src/gamez/zLobby/lobby_game.cpp	guess
 ```
+
+### The Medius wrappers: lobby_medius.cpp (the user's name 2026-12-19)
+
+The user asked whether 0x44fcf0-0x44ff10 can be a file of its own, `lobby_medius.cpp`. Checked:
+nothing ties the eight functions to the buddy code and nothing contradicts a unit. No function
+of lobby_buddies.cpp calls a wrapper (callers: zNetMedius.cpp, lobby_state.cpp,
+lobby_status.cpp, lobby_file.cpp, zNetDme.cpp's zNetUpdate, zanim_menu.cpp); the buddy code
+uses neither their two statics (gp 0x559d8c, 0x559d90) nor their two literals. The one link
+the other way is cbBuddyGetPermission 0x44ff10, which uses the pending list 0x5e9460 and its
+Add 0x451020, as lobby_state.cpp's 0x43f7c0 uses the buddy list from outside. It stays with the
+wrappers: it is the last of the eight, after cbErrorMessage, and InitializeBare's wrapper
+0x44fe70 takes the address of both. lobby_buddies.cpp starts at 0x44ffa0 again. No initialiser;
+the file name is invented and the unit itself is still a guess (no evidence either way).
+
+```tsv
+0x44fcf0-0x44ff10	-	the user's decision 2026-12-19 (the user's file name, invented): the Medius wrappers (close, disconnect, update, connect, InitializeBare) with cbErrorMessage and cbBuddyGetPermission as a unit of their own; nothing ties them to lobby_buddies.cpp (none of its functions calls them or uses their statics or literals), nothing proves the unit either	coordinator	2026-12-19	src/gamez/zLobby/lobby_medius.cpp	guess
+```
