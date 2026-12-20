@@ -70,7 +70,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
 | authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3027 | 1212 | 23316 | 1972824 | 0 | 668212 | 286708 |
+| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3067 | 1212 | 23316 | 1972824 | 0 | 674936 | 286708 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -114,7 +114,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 109 | 1069 | 0 | 521 | 188 | 2756 | 594728 | 0 | 122672 | 43696 |
+| gamez/zSeal | 109 | 1072 | 0 | 537 | 188 | 2756 | 594752 | 0 | 126404 | 43696 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 309 | 0 | 263 | 45 | 1404 | 186836 | 0 | 77332 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
@@ -124,20 +124,20 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zFTS | 44 | 293 | 0 | 156 | 57 | 1164 | 110096 | 0 | 25960 | 3952 |
 | gamez/zLobby | 17 | 160 | 0 | 265 | 0 | 412 | 54508 | 0 | 77128 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
-| gamez/zNode | 35 | 185 | 0 | 69 | 8 | 1160 | 58416 | 0 | 9292 | 580 |
+| gamez/zNode | 35 | 187 | 0 | 76 | 8 | 1160 | 58592 | 0 | 9848 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 42 | 75 | 292 | 16384 | 0 | 5660 | 35932 |
 | Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
 | gamez/zTwoD | 30 | 89 | 0 | 106 | 25 | 1256 | 26336 | 0 | 21892 | 2888 |
+| gamez/zReader | 2 | 69 | 0 | 104 | 32 | 68 | 16680 | 0 | 22708 | 5532 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
-| gamez/zReader | 2 | 69 | 0 | 93 | 32 | 68 | 16680 | 0 | 21244 | 5532 |
 | gamez/zNetwork | 6 | 44 | 0 | 101 | 81 | 256 | 10388 | 0 | 17688 | 15112 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
 | gamez/zVehicle | 2 | 43 | 0 | 67 | 14 | 28 | 19372 | 0 | 21240 | 1576 |
 | (provider: MSL) | 37 | 126 | 0 | 8 | 13 | 752 | 35340 | 0 | 2820 | 3700 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 25 | 216 | 38196 | 0 | 504 | 1340 |
-| gamez/zUtil | 22 | 59 | 0 | 99 | 5 | 600 | 12252 | 0 | 21660 | 832 |
+| gamez/zUtil | 22 | 59 | 0 | 102 | 5 | 600 | 12252 | 0 | 21684 | 832 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 2 | 468 | 28656 | 0 | 400 | 1704 |
 | gamez/zRender | 10 | 38 | 0 | 42 | 13 | 340 | 20596 | 0 | 6612 | 2248 |
 | (provider: libptt) | 0 | 32 | 0 | 5 | 32 | 0 | 21268 | 0 | 636 | 6688 |
@@ -148,18 +148,18 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zArchive | 7 | 49 | 0 | 26 | 19 | 164 | 17652 | 0 | 2336 | 1576 |
 | Apps/FTS | 10 | 28 | 0 | 53 | 11 | 112 | 4916 | 0 | 8008 | 3136 |
 | (provider: RSA) | 8 | 40 | 0 | 26 | 0 | 2504 | 13620 | 0 | 2340 | 0 |
-| (new, unplaced) | 0 | 0 | 0 | 66 | 0 | 0 | 0 | 0 | 15088 | 0 |
+| gamez/zGame | 5 | 33 | 0 | 13 | 16 | 160 | 10840 | 0 | 1936 | 2028 |
 | gamez/zTexture | 7 | 52 | 0 | 10 | 9 | 404 | 13264 | 0 | 1184 | 224 |
-| gamez/zGame | 5 | 33 | 0 | 12 | 16 | 160 | 10840 | 0 | 1184 | 2028 |
 | gamez/zIntersect | 7 | 47 | 0 | 13 | 9 | 348 | 12888 | 0 | 612 | 436 |
 | gamez/zSystem | 8 | 46 | 0 | 9 | 11 | 336 | 10776 | 0 | 2036 | 560 |
 | (provider: GSM 06.10 codec) | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 13264 | 0 |
 | gamez/zValve | 3 | 31 | 0 | 10 | 0 | 68 | 9236 | 0 | 1940 | 0 |
-| gamez/zMath | 19 | 31 | 0 | 2 | 2 | 1444 | 10164 | 0 | 84 | 496 |
+| gamez/zMath | 19 | 31 | 0 | 4 | 2 | 1444 | 10164 | 0 | 280 | 496 |
 | gamez/zInput | 11 | 36 | 0 | 2 | 2 | 116 | 10100 | 0 | 76 | 264 |
 | gamez/zGraph | 6 | 30 | 0 | 43 | 15 | 180 | 7584 | 0 | 716 | 1140 |
 | (provider: MW runtime) | 15 | 23 | 0 | 0 | 0 | 660 | 9340 | 0 | 0 | 0 |
 | gamez/zMPEG | 8 | 30 | 0 | 1 | 2 | 244 | 9060 | 0 | 52 | 32 |
+| (new, unplaced) | 0 | 0 | 0 | 26 | 0 | 0 | 0 | 0 | 8364 | 0 |
 | gamez/zBone | 0 | 5 | 0 | 28 | 5 | 0 | 1640 | 0 | 5560 | 700 |
 | gamez/zSoftImage | 0 | 18 | 0 | 7 | 15 | 0 | 5272 | 0 | 824 | 1500 |
 | (provider: lgAud) | 2 | 24 | 0 | 2 | 0 | 204 | 6764 | 0 | 732 | 0 |
@@ -172,7 +172,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: SCE libpad2) | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 2568 | 0 |
 | (provider: SCE libusbkb) | 16 | 11 | 0 | 0 | 0 | 2888 | 2528 | 0 | 0 | 0 |
 | (provider: SCE ezNetCnf) | 0 | 7 | 0 | 0 | 1 | 0 | 1188 | 0 | 0 | 196 |
-| (no owner file) | 17 | 18 | 0 | 0 | 7 | 168 | 452 | 0 | 0 | 296 |
+| (no owner file) | 17 | 13 | 0 | 0 | 7 | 168 | 252 | 0 | 0 | 296 |
 | (provider: SCE crt0) | 0 | 1 | 0 | 0 | 0 | 0 | 448 | 0 | 0 | 0 |
 | (provider: SCE libinet) | 17 | 1 | 0 | 1 | 0 | 2004 | 124 | 0 | 168 | 0 |
 | (provider: libgcc) | 26 | 0 | 0 | 0 | 2 | 10364 | 0 | 0 | 0 | 252 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11049 rows.
+deviating). 11077 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -2136,6 +2136,7 @@ deviating). 11049 rows.
 | 0x240810 | new | UI command DeletePatch (command entry 0x50a7f0, id 0xc4, name "DeletePatch"): deletes "FTSCORE.ENC" and "ZSEALETC.ENC" through 0x3689e0; the file name fts_patch.cpp comes from Fireteam Bravo 1, the unit's initialiser is 0x54b250 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zFTS/fts_patch.cpp, guess |
 | 0x240850 | new | UI command DownloadPatch (command entry 0x50a7e0, id 0xc3, name "DownloadPatch"): an 8-byte stub; the file name fts_patch.cpp comes from Fireteam Bravo 1 | apache-proto-check-g33 | 2026-12-17 | src/gamez/zFTS/fts_patch.cpp, guess |
 | 0x240860 | new | deque<T*>::push_back of the newer MSL over cdeque<const void*> ("deque::push_back length error"; cdeque reserve, resize and push_back, new); callers util_statemachine 0x36c730 and 0x36c920, zNetMedius 0x4497a0, 0x4498c0, 0x449990, 0x44beb0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x240860 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): deque push_back before the cdeque code it calls (library; weak, its callers are elsewhere) | coordinator | 2026-12-20 | src/gamez/zGame/game_state.cpp |
 | 0x240b50 | 0x210a20 | cdeque<const void*>::resize: missed pair; calls insert (0x241670) then erase (0x241240) as SOCOM 1; callers the deque push_backs 0x242fb0 and 0x4318b0, whose SOCOM 1 partners call resize | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x240da0 | 0x211e80 | cdeque<const void*>::push_back: missed pair; stores at (start+size) mod capacity or grows through new ("Memory allocation failure"); called by the deque push_back and grow code where SOCOM 1 called it | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x240f40 | 0x210840 | cdeque<const void*>::reserve: "cdeque::reserve length error" on both sides; called by the deque push_backs at SOCOM 1's places; max_size, new, delete in order | apache-proto-check-g29 | 2026-12-15 | - |
@@ -2146,7 +2147,8 @@ deviating). 11049 rows.
 | 0x2411f0 | 0x212110 | cdeque<const void*>::max_size: 0x3fffffff (now through a static local); called by reserve 0x240f40 as by 0x210840 | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x241240 | 0x211120 | cdeque<const void*>::erase: missed pair; only caller resize 0x240b50 and no calls, as SOCOM 1 | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x241670 | 0x211450 | cdeque<const void*>::insert: missed pair; only caller resize 0x240b50; max_size check ("cdeque max_size error"), new, delete; the iterator += steps are inline | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x241ed0 | new | net-thread starter citing "game_main.cpp" (memalign, CreateThread, StartThread with entry 0x241fa0); split out of CGame::Tick; first function of game_main.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x241ed0 | new | StartNetTickThread() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): net-thread starter citing "game_main.cpp" (memalign, CreateThread, StartThread with entry 0x241fa0); split out of CGame::Tick; first function of game_main.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x241ed0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): the net-thread starter, cites game_main.cpp | coordinator | 2026-12-20 | src/gamez/zGame/game_main.cpp |
 | 0x241fa0 | 0x20eca0 | NetTickThreadEntry: zSysSleep, CZNetwork::zNetTick, ExitDeleteThread in order; its address is now loaded by the new thread starter 0x241ed0 (SOCOM 1: CGame::Tick) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x242030 | 0x20ed20 | CGame::Tick: CGame vtable slot; zNetUpdate, CConsole::Tick, pop_front, CGameStateChangeCmd::Release in order; the thread start moved to 0x241ed0 | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x242350 | 0x20f120 | ~CGame: CGame vtable word; the deque destructor (0x2425f0), then delete | apache-proto-check-g29 | 2026-12-15 | - |
@@ -2158,6 +2160,7 @@ deviating). 11049 rows.
 | 0x2424d0 | 0x20f2b0 | cdeque<const void*>::~cdeque: same body (delete the buffer at +0xc, then this if flagged); its callers changed: SOCOM 2 uses it for a temporary in the deque copy helper 0x278b20 | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x242540 | 0x20f080 | deque<const void*>::pop_front: CGame::Tick's call place; rewritten on the newer MSL (start +0x10, size +0x14, blocks of 128) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2425f0 | new | deque<const void*>::~deque, out of line: the tear_down loop (delete each block), then the map buffer and this; at the places of both tear_down 0x20f370 and ~cdeque<PPCv> 0x20f1b0 in ~CGame, ~CRdrEditor and CRdrEditor; the tool's pair with 0x20f1b0 is wrong | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x2425f0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): deque destructor called by ~CGame, after that file's deque code (library) | coordinator | 2026-12-20 | src/gamez/zGame/game_main.cpp |
 | 0x242730 | 0x2101d0 | cdeque<const void*>::pop_front: missed pair; the only cdeque pop_front body on each side (size-1, start+1, wrap); its callers moved from the push_backs to the deque pop_fronts | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x242760 | new | deque reset when the last element goes: frees blocks down to two, start 64 or 0; callers pop_front 0x242540 and deque<unsigned>::pop_back 0x279760 | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x242810 | 0x20f550 | CGame::PopTo: the call place in CMission::_RecoverFromNetError agrees; now calls Pop twice where SOCOM 1 inlined Acquire and push_back | apache-proto-check-g29 | 2026-12-15 | - |
@@ -2318,7 +2321,8 @@ deviating). 11049 rows.
 | 0x24f1a0 | 0x21f4e0 | CPad::IsOpen: missed pair; socket at +0xd8 >= 0; at IsOpen's place in CreatePad | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x24f1b0 | 0x21f4f0 | CPad::CPad(int, int): missed pair; caller CreatePad; scePad2CreateSocket at scePadPortOpen's place, ReadControlFile, Flush; the same float constants | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x24f300 | 0x21f710 | CInput::ClosePadIO: 2 call places agree (Uninit, IOPRebootHandler) | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x24f360 | new | USB keyboard query (sceUsbKbGetInfo, then sync; true when info byte +2 is set); caller TickSkb; zin_keyboard.cpp code | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f360 | new | IsKeyboardConnected() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): USB keyboard query (sceUsbKbGetInfo, then sync; true when info byte +2 is set); caller TickSkb; zin_keyboard.cpp code | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x24f360 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): USB keyboard query before GetKeyReadThisFrame | coordinator | 2026-12-20 | src/gamez/zInput/zin_keyboard.cpp |
 | 0x24f500 | new | jump to sceUsbKbEnd; callers CInput::Uninit and IOPRebootHandler; zin_keyboard.cpp code | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x24f5c0 | 0x21f990 | IntersectStruct::GetIntersectedEdgePoints: the call places agree; 6 of 6 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x24f6a0 | 0x21fba0 | IntersectStruct::GetIntersectedEdgePointsY: the call place agrees; 6 of 6 paired calls common | apache-proto-check-g29 | 2026-12-15 | - |
@@ -2385,17 +2389,20 @@ deviating). 11049 rows.
 | 0x254620 | 0x225320 | CBits::Resize: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x254cd0 | 0x2259c0 | CMatrix::ToQuat: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x254e80 | 0x225b70 | CMatrix::SetRotate: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x254fb0 | new | identity-matrix test (translation 0, diagonal 1.0); callers the grid intersect code and CPipe::RenderNode / RenderNodeShadow before Multiply; guess CMatrix::IsIdentity, zmath_matrix.cpp | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x255040 | new | VU0 batch transform of n points (matrix, source, destination, count); 16 callers, ai::LineTo among them; a CMatrix::Transform overload, zmath_matrix.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x254fb0 | new | CMatrix::IsIdentity() const (name proposed by the coordinator, accepted by the user 2026-12-20; invented): identity-matrix test (translation 0, diagonal 1.0); callers the grid intersect code and CPipe::RenderNode / RenderNodeShadow before Multiply; guess CMatrix::IsIdentity, zmath_matrix.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x254fb0-0x255040 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): two CMatrix functions after SetRotate | coordinator | 2026-12-20 | src/gamez/zMath/zmath_matrix.cpp |
+| 0x255040 | new | CMatrix::Transform(const CPnt3D* src, CPnt3D* dst, int n) const (name proposed by the coordinator, accepted by the user 2026-12-20; an overload beside the two paired ones; body read: VU0 loop over n points): VU0 batch transform of n points (matrix, source, destination, count); 16 callers, ai::LineTo among them; a CMatrix::Transform overload, zmath_matrix.cpp | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2552c0 | 0x225db0 | CPnt3D::DistToVector (float out): code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2555c0 | 0x226080 | CPnt3D::DistToVector (point out): code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x2559b0 | 0x226450 | CPnt3D::Reflect: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x255d40 | new | VU0 out.xyz = a*t + b (w kept); callers CZBodyAnimBlend::GetVelocity and CSealAnim::AnimBlend, at Add's place after Scale; zmath_pnt3d.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x255d40 | new | CPnt3D::ScaleAdd(const CPnt3D* a, const CPnt3D* b, f32 t) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): VU0 out.xyz = a*t + b (w kept); callers CZBodyAnimBlend::GetVelocity and CSealAnim::AnimBlend, at Add's place after Scale; zmath_pnt3d.cpp | apache-proto-check-g29 | 2026-12-15 | - |
+| 0x255d40 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): a CPnt3D function after Add | coordinator | 2026-12-20 | src/gamez/zMath/zmath_pnt3d.cpp |
 | 0x255ee0 | 0x226940 | init_trig_table: code order and call places agree | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x256010 | 0x226a70 | CNode::TransformToWorld: 16 of 20 SOCOM 1 call places agree | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x256080 | 0x226b20 | CNode::BuildMTW: sampled; 22 of 25 SOCOM 1 call places agree; 6 of 6 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x2562c0 | 0x21ca90 | CMatrix::Multiply: the only copy of these bytes on each side; SOCOM 2 copy emitted with zNode code (caller BuildMTW), CClutter::Render inlines it | apache-proto-check-g1 | 2026-12-14 | - |
 | 0x2562d0 | new | stub `j sceVu0UnitMatrix` (an inline matrix helper now out of line); caller BuildMTW | apache-proto-check-g6 | 2026-12-14 | - |
+| 0x2562d0-0x256300 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): four stubs called by BuildMTW before them | coordinator | 2026-12-20 | src/gamez/zNode/node_io.cpp |
 | 0x2562e0 | new | returns a0 (an inline conversion now out of line); caller BuildMTW | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x2562f0 | new | returns a0, as 0x2562e0; caller BuildMTW | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x256300 | new | returns a0, as 0x2562e0; caller BuildMTW | apache-proto-check-g6 | 2026-12-14 | - |
@@ -2426,7 +2433,9 @@ deviating). 11049 rows.
 | 0x257a00 | 0x227de0 | CNodeUniverse::AddNode: its SOCOM 1 call place agrees; 3 of 3 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x257a90 | 0x227e90 | CLightMapVector::Exists: 1 of 2 SOCOM 1 call places agree | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x257b20 | 0x227ed0 | remove_copy<CNode**, CNode**, const CNode*>: confirmed below the line (0.146); the only caller CNodeVector::Remove is paired, at the same place on both sides between node_vector.cpp and node_main.cpp; the iterator now comes back through a hidden pointer, hence the different code | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x257b90 | new | CNode box test: false when bit 6 of +0x5f is clear, else overlap of the box +0x40..+0x54 with the a1/a2 extents per axis; callers CGrid::NodeGetIntersect and NodeGetIntersectBatch, which in SOCOM 1 used vector_pod size/operator[] at this place | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x257b20 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): remove_copy over CNode** after that file's vector code (library) | coordinator | 2026-12-20 | src/gamez/zNode/node_vector.cpp |
+| 0x257b90 | new | zdb::CNode::BoxRejects(const CPnt3D* a, const CPnt3D* b) const (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read, correcting the description: it tests only when bit 6 of +0x5f is clear (false when set) and returns true when both points lie outside the box on one axis): CNode box test: false when bit 6 of +0x5f is clear, else overlap of the box +0x40..+0x54 with the a1/a2 extents per axis; callers CGrid::NodeGetIntersect and NodeGetIntersectBatch, which in SOCOM 1 used vector_pod size/operator[] at this place | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x257b90 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): a CNode box test before InheritRegionMasks | coordinator | 2026-12-20 | src/gamez/zNode/node_main.cpp |
 | 0x257d40 | 0x227f10 | CNode::InheritRegionMasks: its SOCOM 1 call place agrees; 1 of 2 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x257f00 | 0x2280a0 | CNode::SetBlendMode: its SOCOM 1 call place agrees | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x258110 | 0x228290 | CLight::SetActive: 3 vtable slots | apache-proto-check-g6 | 2026-12-14 | - |
@@ -2576,7 +2585,8 @@ deviating). 11049 rows.
 | 0x2659a0 | 0x233b20 | std::remove_copy<CLightMap**,CLightMap**,CLightMap*>: its SOCOM 1 call place agrees | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x265a10 | 0x233b60 | remove_if<CRenderMap**,delshadow>: the only caller CWorld::DeleteChild agrees (the one call in that block) | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x265b20 | 0x233c20 | std::remove_copy_if<CRenderMap**,CRenderMap**,delshadow>: its SOCOM 1 call place agrees | apache-proto-check-g6 | 2026-12-14 | - |
-| 0x265c10 | new | adds dynamic textures found in the asset list 0x590120 (through 0x2664a0) to a CDynTexList; callers AddTextureAssetCharacter, LightList_Search | apache-proto-check-g6 | 2026-12-14 | - |
+| 0x265c10 | new | zdb::CDynTexList::AddAssetTextures(int) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): adds dynamic textures found in the asset list 0x590120 (through 0x2664a0) to a CDynTexList; callers AddTextureAssetCharacter, LightList_Search | apache-proto-check-g6 | 2026-12-14 | - |
+| 0x265c10 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): uses the asset list and that file's search 0x2664a0 | coordinator | 2026-12-20 | src/gamez/zNode/node_assetlib.cpp |
 | 0x265cd0 | 0x233cd0 | CAssetMgr::ReleaseLibRef: 3 of 3 SOCOM 1 callers agree (CMenuState::UnInit, CLoadState::UnInit, CGameMenu::Clear twice) | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x265d70 | new | CGameMenu::LoadFromDesign's library loading (FindLib(const char*), list insert, remove_if on the lists 0x590100 / 0x590120) | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x265f80 | 0x233d70 | CAssetMgr::GetLoadedLibRef: 5 of 7 SOCOM 1 call places agree; 8 of 21 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
@@ -2602,6 +2612,7 @@ deviating). 11049 rows.
 | 0x266fd0 | 0x2350f0 | CAssetList::~CAssetList: the node_assetlib static initialiser registers it twice, as in SOCOM 1 | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x267040 | 0x235270 | CLensFlare::CLensFlare: its SOCOM 1 call place agrees; 1 of 1 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
 | 0x267090 | 0x2352d0 | CLensFlare::~CLensFlare: sampled; vtable slot; 2 of 3 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
+| 0x267130-0x2671d0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): ~CVisData and two deque helpers before the ripple code, which uses CVisData (weak: by position) | coordinator | 2026-12-20 | src/gamez/zNode/node_wave.cpp |
 | 0x267180 | new | deque<T*>::back(): address of the last element ((start + size - 1) split by 128-element blocks); callers CPipe::CAlpha::Add, CVisual::VuUpdate, CVisual::GetChainData; no index argument, so not the removed cdeque operator[] 0x20f340 / 0x322720 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2671d0 | new | deque<T*>::empty() (size +0x14 == 0); callers CPipe::CAlpha::Add, CVisual::VuUpdate, CVisual::GetChainData | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2671e0 | 0x2353a0 | CRipple::Tick: its SOCOM 1 call place agrees; 2 of 13 paired calls common | apache-proto-check-g6 | 2026-12-14 | - |
@@ -2682,9 +2693,10 @@ deviating). 11049 rows.
 | 0x271330 | 0x23f9e0 | CRdrArchive::CloseAll: 3 of 3 callers agree | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2713b0 | 0x23fa70 | CRdrArchive::OpenAll: 5 of 5 callers agree | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x271430 | 0x23fb10 | CRdrArchiveList::~CRdrArchiveList: registered for 0x5bc1a0 by the archive static initialiser 0x54bb30, as in SOCOM 1 | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x271490 | new | _zrdr count accessor of the new node layout (the 16-bit +2 for an array node, type 4, else 0); callers _resolveA, _fixup, zrdr_local, zrdr_countarray, 0x27abb0, _Refresh, CCinematicState::SetMovie | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2714b0 | new | _zrdr::IsString of the new node layout (type byte == 3); caller _Refresh | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2714c0 | new | _zrdr element accessor of the new node layout (element i of an array node at +4, 8 bytes each, or null); same callers as 0x271490; SOCOM 1's Get(unsigned) copy 0x3c6990 is settled removed (its call places inline it) | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x271490 | new | _zrdr::GetArraySize() const (name proposed by the coordinator, accepted by the user 2026-12-20; invented): _zrdr count accessor of the new node layout (the 16-bit +2 for an array node, type 4, else 0); callers _resolveA, _fixup, zrdr_local, zrdr_countarray, 0x27abb0, _Refresh, CCinematicState::SetMovie | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x271490-0x2714c0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): three _zrdr inlines out of line before IsArray and ReadPacked (weak: emitted copies) | coordinator | 2026-12-20 | src/gamez/zReader/zrdr_file.cpp |
+| 0x2714b0 | new | _zrdr::IsString() const (name proposed by the coordinator, accepted by the user 2026-12-20; after _zrdr::IsArray): _zrdr::IsString of the new node layout (type byte == 3); caller _Refresh | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2714c0 | new | _zrdr::Get(u32) (name proposed by the coordinator, accepted by the user 2026-12-20; SOCOM 1's inline Get, out of line): _zrdr element accessor of the new node layout (element i of an array node at +4, 8 bytes each, or null); same callers as 0x271490; SOCOM 1's Get(unsigned) copy 0x3c6990 is settled removed (its call places inline it) | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x271500 | 0x1ac760 | _zrdr::IsArray: equal bytes, the only such body in SOCOM 2 (type 4 is the array type of the new node layout); its SOCOM 1 callers in zAnim are gone, SOCOM 2's zReader calls it out of line; now emitted with the zReader accessors 0x271490..0x2714c0 | apache-proto-check-g15 | 2026-12-14 | - |
 | 0x271510 | 0x23fbb0 | CRdrFile::ReadPacked: caller agrees; 2 of 3 calls | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2715b0 | new | builds a CRdrFile around a fetched buffer (new, CSTable constructor, Resolve(false); frees and deletes on failure); split out of Load | apache-proto-check-g5 | 2026-12-14 | - |
@@ -2716,8 +2728,9 @@ deviating). 11049 rows.
 | 0x272f50 | 0x240f00 | zrdr_toREAL: caller agrees | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x273020 | 0x240fc0 | zrdr_toINT: 1 of 2 callers agree (zrdr_finduint now inlines it) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x273100 | 0x241090 | zrdr_tobool: 3 of 3 callers agree; 4 of 4 calls | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x2732b0 | new | the Rfloat conversion split out of zrdr_findRfloat (zrdr_toRfloat, guess); callers zrdr_findRfloat and CTHold::Parse | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x273460 | new | the conversion behind 0x272af0 (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x2732b0 | new | zrdr_toRfloat(const _zrdr*, Rfloat*) (name proposed by the coordinator, accepted by the user 2026-12-20; after zrdr_toREAL and zrdr_findRfloat; body read: one value, or a start and a range): the Rfloat conversion split out of zrdr_findRfloat (zrdr_toRfloat, guess); callers zrdr_findRfloat and CTHold::Parse | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x2732b0-0x273460 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): two converters after zrdr_toREAL, zrdr_toINT and zrdr_tobool | coordinator | 2026-12-20 | src/gamez/zReader/zrdr_file.cpp |
+| 0x273460 | new | zrdr_toIRECT(const _zrdr*, int*) (name proposed by the coordinator, accepted by the user 2026-12-20; type name invented; body read: four integers): the conversion behind 0x272af0 (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x273680 | 0x2411c0 | zrdr_finduint: 6 of 7 callers agree | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x273790 | 0x241210 | zrdr_findRfloat: 6 of 6 callers agree; the conversion moved to 0x2732b0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2737d0 | 0x2413e0 | zrdr_findint: 27 of 29 callers agree | apache-proto-check-g5 | 2026-12-14 | - |
@@ -2732,6 +2745,7 @@ deviating). 11049 rows.
 | 0x2741b0 | 0x241a90 | _zrdr::DeleteChildren: 17 of 20 callers agree | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2741f0 | 0x241c90 | _zrdr::Clone: the paired caller agrees, the others are the callers of the inlined _zrdr(_zrdr*, CSTable*); arrays are now made by 0x278f20 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x274470 | new | default of a new CIO virtual (returns 0): slot after fwrite(const void*, int) in the CRdrIO, CBufferIO, CFileIO and CIO vtables (words 0x5541a0, 0x555400, 0x555450, 0x5554a0) | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x274470-0x274490 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): defaults of three new CIO virtuals after the emitted CFileIO GetMode and GetSize | coordinator | 2026-12-20 | src/gamez/zUtil/util_bufio.cpp |
 | 0x274480 | new | default of a new CIO virtual (returns 0): the next slot in the same four vtables (words 0x5541a4, 0x555404, 0x555454, 0x5554a4) | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x274490 | new | default of a new CIO virtual (returns 1): the next slot in the same four vtables (words 0x5541a8, 0x555408, 0x555458, 0x5554a8) | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2744a0 | 0x242040 | zrdr_read: 21 of 24 callers agree | apache-proto-check-g5 | 2026-12-14 | - |
@@ -2819,12 +2833,14 @@ deviating). 11049 rows.
 | 0x2791f0 | new | deque construction ("deque::construction length error", "Memory allocation failure"); reached through 0x278940 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2795c0 | 0x245010 | cdeque<const void*> const_iterator constructor: confirmed below the line (0.636); the deque copy reaches it in both (SOCOM 1 copy constructor, make_iterator, 0x245010; SOCOM 2 copy constructor 0x2788c0, 0x278940, 0x2791f0, 0x2795c0); the iterator grew from 3 to 6 words in the newer library, hence the longer body | apache-proto-check-g36 | 2026-12-17 | src/gamez/zReader/zrdr_edit.cpp, below-line |
 | 0x279600 | new | deque helper of 0x2791f0 | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x279600-0x279750 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): helpers of that file's deque construction 0x2791f0 (library) | coordinator | 2026-12-20 | src/gamez/zReader/zrdr_edit.cpp |
 | 0x279620 | new | deque helper of 0x2791f0 and 0x3759a0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x279680 | new | deque helper of 0x2791f0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x2796e0 | new | deque helper of 0x2791f0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x279750 | new | small deque accessor of 0x2791f0 and 0x3759a0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x279760 | 0x24a320 | deque<unsigned>::pop_back: S1's callers (RenderUiNodeRecursive, CAlpha::Render, RenderNode, RenderWorld, CVisual::Init), at S1's call place after the recursion | apache-proto-check-g3 | 2026-12-14 | - |
 | 0x279840 | new | deque helper of 0x278a60 and 0x278ac0 (also 0x375880, 0x3758e0) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x279840-0x279980 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): helpers of that file's deque code (library) | coordinator | 2026-12-20 | src/gamez/zReader/zrdr_edit.cpp |
 | 0x279980 | new | deque helper of 0x2791f0 and 0x3759a0 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x279ac0 | 0x243e80 | zrdr_IsComplex: its only caller, CButtonSpec::CButtonSpec, agrees | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x279b50 | 0x245050 | zrdr_pack: caller agrees; zrdr_countarray (0x27a990), then zrdr_relocate | apache-proto-check-g5 | 2026-12-14 | - |
@@ -2845,7 +2861,8 @@ deviating). 11049 rows.
 | 0x27a830 | 0x241ec0 | zrdr_freearray: 3 of 3 callers agree; SOCOM 2 names its file zrdr_util.cpp | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x27a950 | new | zReader node-array allocator: calloc of a1 8-byte nodes, type byte set; callers ReadArray, MakeUnion and the editor (addstringnode, addintnode, pop, 0x278430, 0x278f20); cites "zrdr_util.cpp" | apache-proto-check-g33 | 2026-12-17 | src/gamez/zReader/zrdr_util.cpp |
 | 0x27a990 | 0x2405a0 | zrdr_countarray: missed pair; called by Pack() and zrdr_pack at SOCOM 1's places (plus by the new 0x279c40); recursive over IsArray, count, Get | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x27abb0 | new | compares two _zrdr nodes (types through 0x271dd0; float, int and string values through 0x27a4f0, 0x27a4b0, 0x27a490 and strcmp; arrays by count, 0x2714c0 and 0x27a080); caller CUIVariable::Set | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x27abb0 | new | zrdr_compare(const _zrdr*, const _zrdr*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): compares two _zrdr nodes (types through 0x271dd0; float, int and string values through 0x27a4f0, 0x27a4b0, 0x27a490 and strcmp; arrays by count, 0x2714c0 and 0x27a080); caller CUIVariable::Set | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x27abb0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): node comparison calling that file's deep compare 0x27a080 (weak: by its callee) | coordinator | 2026-12-20 | src/gamez/zReader/zrdr_local.cpp |
 | 0x27afc0 | new | COcclusionTest::Tick() (name proposed by the coordinator, accepted by the user 2026-12-17; invented): per-frame render step called from CCoreState::Tick (calls 0x22f980 and 0x27b5a0) | apache-proto-check-g3 | 2026-12-14 | guess |
 | 0x27afc0-0x27b7a0 | (owner only) | the user's decision 2026-12-17 (the coordinator's proposal): the occlusion-test class (global 0x5bcb40, built by the same static initialiser 0x54bc10 that constructs thePipe), the CPipe member 0x27b5a0 and the two delayed-node functions that cite "zrndr_pipe.cpp" are the start of zrndr_pipe.cpp; class COcclusionTest, entries COcclusionPoint (names invented) | coordinator | 2026-12-17 | src/gamez/zRender/zrndr_pipe.cpp, guess |
 | 0x27b0d0 | new | COcclusionTest::Clear() (name proposed by the coordinator, accepted by the user 2026-12-17; invented): deletes every pointer in the vector at +4 of the global 0x5bcb40 and releases it, at the end of Flush; the tool paired it with swap<CTexPalette>. Its helpers are 0x27b180, 0x27b1f0, 0x27b230, 0x27b240 | apache-proto-check-g3 | 2026-12-14 | guess |
@@ -3015,10 +3032,11 @@ deviating). 11049 rows.
 | 0x288130 | 0x2514d0 | CPickup::DebugPickups: caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x288190 | 0x251550 | CPickup::Close: 3 of 3 callers agree | apache-proto-check-g8 | 2026-12-14 | - |
 | 0x288300 | 0x2516d0 | CPickupList::~CPickupList: sampled; caller agrees | apache-proto-check-g8 | 2026-12-14 | - |
-| 0x288360 | new | CZSealBody: "HOSTILE ACQUIRED" compass anchor for a valid target (IsTargetValid, GetTimeAcquired, CCompass::CreateAnchor / DeleteAnchor); caller CZSealBody::Tick | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x288510 | new | CZSealBody: zoom check with the mounted turret (0x3e3df0, 0x3e3ce0) and CZKit::HasItem; caller CameraZoom::HandleNewZoom | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x288620 | new | CZSealBody: true when the kit has item 195 or the mounted object (+0xebc, type 3) has its +0x288 flag; caller CameraZoom::HandleNewZoom | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x288700 | new | CZSealBody: kit item check (CZKit::HasItem) for the zoom; caller CameraZoom::HandleNewZoom | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x288360 | new | CZSealBody::TickHostileAnchor() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): CZSealBody: "HOSTILE ACQUIRED" compass anchor for a valid target (IsTargetValid, GetTimeAcquired, CCompass::CreateAnchor / DeleteAnchor); caller CZSealBody::Tick | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x288360-0x288700 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): four CZSealBody functions before DeleteHostageAnchor | coordinator | 2026-12-20 | src/gamez/zSeal/seal.cpp |
+| 0x288510 | new | CZSealBody::UpdateTurretScope() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): CZSealBody: zoom check with the mounted turret (0x3e3df0, 0x3e3ce0) and CZKit::HasItem; caller CameraZoom::HandleNewZoom | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x288620 | new | CZSealBody::HasMountedThermalScope() (name proposed by the coordinator, accepted by the user 2026-12-20; invented; item 195 is the thermal scope (0x2f0a30)): CZSealBody: true when the kit has item 195 or the mounted object (+0xebc, type 3) has its +0x288 flag; caller CameraZoom::HandleNewZoom | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x288700 | new | CZSealBody::HasThermalScope(turret) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): CZSealBody: kit item check (CZKit::HasItem) for the zoom; caller CameraZoom::HandleNewZoom | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2887c0 | 0x251770 | CZSealBody::DeleteHostageAnchor: 3 caller places agree; 1 of 1 paired calls common; sampled | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x2887f0 | 0x2517a0 | CreateHostageAnchor: 2 caller places agree; 4 of 5 paired calls common; the four AddColor calls became one call to the new 0x2889b0; both use the "seal.cpp" string | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x2889b0 | new | sets the four compass-anchor colours (CCompassAnchor::AddColor inlined four times, same colour constants); split out of CreateHostageAnchor | apache-proto-check-g26 | 2026-12-15 | - |
@@ -3126,6 +3144,7 @@ deviating). 11049 rows.
 | 0x2987d0 | 0x25ee90 | ~CCompass: __sinit_seal.cpp registers it for the same object (third registration) on both sides | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x298850 | 0x25ef00 | ~vector<ANIM_ADD*>: __sinit_seal.cpp registers it for the same object (second registration) on both sides | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x2988c0 | 0x25ef90 | CZSealBody::@272@BodySetState thunk: confirmed below the line (0.500); jumps to the paired BodySetState (SOCOM 2 0x2c72c0, SOCOM 1 0x288ad0); same slot of the secondary vtable (words 0x554240 / 0x489a60); the base offset grew from 272 to 352 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2988c0-0x2988e0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): three CZSealBody thunks after that file's destructors | coordinator | 2026-12-20 | src/gamez/zSeal/seal.cpp |
 | 0x2988d0 | 0x25efa0 | CZSealBody::@272@GetRootPart thunk: confirmed below the line (0.500); jumps to the paired GetRootPart (0x2973f0 / 0x25d520); same slot (words 0x55423c / 0x489a5c); the offset grew from 272 to 352 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2988e0 | 0x25efb0 | CZSealBody::@272@~CZSealBody thunk: confirmed below the line (0.500); jumps to the paired destructor (0x296aa0 / 0x25cd50); same slot (words 0x554234 / 0x489a54); the offset grew from 272 to 352 | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2988f0 | 0x25efc0 | CAiSRescued::~CAiSRescued: the matching slot of the CAiSRescued vtable (SOCOM 2 +0x4c, SOCOM 1 +0x38: slots were added or dropped before it); 1 of 1 calls agree through the map | apache-proto-check-g22 | 2026-12-14 | - |
@@ -3514,12 +3533,13 @@ deviating). 11049 rows.
 | 0x2c9430 | 0x28c720 | BodyId: callers agree 3 of 8; call place agrees in 2 of 9 SOCOM 1 call places; 6 of 11 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2c9520 | new | body-part name id map: find_or_insert in the map 0x5be5a0, seeded with skel_root, rifle, pistol, grenade, weapon, rifle_out; callers BodyId, SetupEyes, AddItem (two), 0x2c9370, CMission::Init | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2c96f0 | 0x28c8e0 | GetDynamics: callers agree 6 of 7; call place agrees in 5 of 6 SOCOM 1 call places | apache-proto-check-g25 | 2026-12-15 | - |
-| 0x2c9780 | new | orders menu: prompt for a fireteam id ("Issue an order to the entire team . . .", "... team Able", "... team Bravo", "... an Escortee", "Call in for air support"), else its name; caller the HUD orders code 0x4f1160 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2c9940 | new | orders menu: name of a fireteam or unit id (FIRETEAM, ABLE, BRAVO, ESCORTEE, FRIENDLY, NEUTRAL, TURRETS, SUPPORT, HOSTAGE, ENEMIES, ALLIES, FT_UNKNOWN); callers 0x4f0f90, 0x4f1160, 0x4f29a0 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2c9a80 | new | orders menu: maps an id (2, 9..13, 16) to a command index (19, 23, 35 ...); callers 0x4f0f90, 0x4f1160 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2c9b00 | new | orders menu: maps the same ids to a second index (3, 20, 24 ...); callers 0x4f0f90, 0x4f1160 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2c9b80 | new | orders menu: true when 0x2c9b00's mapping is not 0; callers 0x4ee6f0, 0x4ee7b0 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x2c9c00 | new | id of a multiplayer message by name: strcasecmp against the 71 names of 0x2ca8d0 ("CMD_MP_..."), the twin of GetCommandId 0x2c9c80; caller CCharacterType::InitMultiplayerMessages, which in SOCOM 1 called only GetCommandId | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2c9780 | new | GetFireteamPrompt(id) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): orders menu: prompt for a fireteam id ("Issue an order to the entire team . . .", "... team Able", "... team Bravo", "... an Escortee", "Call in for air support"), else its name; caller the HUD orders code 0x4f1160 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2c9780-0x2c9c00 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): fireteam and command lookups before GetCommandId | coordinator | 2026-12-20 | src/gamez/zSeal/seal_command.cpp |
+| 0x2c9940 | new | GetFireteamName(id) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): orders menu: name of a fireteam or unit id (FIRETEAM, ABLE, BRAVO, ESCORTEE, FRIENDLY, NEUTRAL, TURRETS, SUPPORT, HOSTAGE, ENEMIES, ALLIES, FT_UNKNOWN); callers 0x4f0f90, 0x4f1160, 0x4f29a0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2c9a80 | new | GetLastCommand(id) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read: 19, 23 or 35, the ends of the ranges 3-19, 20-23, 24-35): orders menu: maps an id (2, 9..13, 16) to a command index (19, 23, 35 ...); callers 0x4f0f90, 0x4f1160 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2c9b00 | new | GetFirstCommand(id) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read: 3, 20 or 24, the starts of those ranges): orders menu: maps the same ids to a second index (3, 20, 24 ...); callers 0x4f0f90, 0x4f1160 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2c9b80 | new | HasCommands(id) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): orders menu: true when 0x2c9b00's mapping is not 0; callers 0x4ee6f0, 0x4ee7b0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x2c9c00 | new | CSealCtrl::GetMPMessageId(const char*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented after its twin GetCommandId): id of a multiplayer message by name: strcasecmp against the 71 names of 0x2ca8d0 ("CMD_MP_..."), the twin of GetCommandId 0x2c9c80; caller CCharacterType::InitMultiplayerMessages, which in SOCOM 1 called only GetCommandId | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x2c9c80 | 0x28e700 | CSealCtrl::GetCommandId: GetCommandName and strcasecmp; callers CMission::Read, InitMultiplayerMessages and CTComm::Parse on both sides | apache-proto-check-g22 | 2026-12-14 | - |
 | 0x2c9d00 | new | item display names ("Frag grenade", "Flashbang", "Claymore", ...) through 0x2ca000; callers 0x4f0f90, 0x4f1160 | apache-proto-check-g22 | 2026-12-14 | - |
 | 0x2c9fa0 | new | "CROSS HAIRS" through 0x2ca000; callers 0x4f0f90, 0x4f1160 | apache-proto-check-g22 | 2026-12-14 | - |
@@ -3544,8 +3564,10 @@ deviating). 11049 rows.
 | 0x2ccd70 | new | AllowCommand helper calling AllowCommandHOLDPOS and 0x2a3090 | apache-proto-check-g22 | 2026-12-14 | - |
 | 0x2ccfd0 | 0x28eac0 | CSealCtrl::AllowCommandHOLDPOS: CRemoteCtrl::AllowCommand calls FOLLOW then HOLDPOS on both sides, and CSealCtrlAi::AllowCommand calls it after FOLLOW on both | apache-proto-check-g22 | 2026-12-14 | - |
 | 0x2cd2d0 | 0x28ed80 | CSealCtrl::AllowCommandFOLLOW: CRemoteCtrl::AllowCommand calls FOLLOW then HOLDPOS on both sides, and CSealCtrlAi::AllowCommand calls it before HOLDPOS on both | apache-proto-check-g22 | 2026-12-14 | - |
-| 0x2cd630 | new | helper of AllowCommand, AllowCommandHOLDPOS, AllowCommandFOLLOW and 0x2ccb90 (GetAiState, GetReticuleSeal) | apache-proto-check-g22 | 2026-12-14 | - |
-| 0x2cd830 | new | swaps controller mappings 3 and 12 (0x23d5d0/0x23d5f0); callers UIStoreOptions and CZPauseTest::HandleSelectionInput | apache-proto-check-g22 | 2026-12-14 | - |
+| 0x2cd630 | new | AllowCommandInRange(seal, target) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read: the target's reticule seal is this one and the two map locations are under 20 cells apart): helper of AllowCommand, AllowCommandHOLDPOS, AllowCommandFOLLOW and 0x2ccb90 (GetAiState, GetReticuleSeal) | apache-proto-check-g22 | 2026-12-14 | - |
+| 0x2cd630 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): helper of the AllowCommand family before it | coordinator | 2026-12-20 | src/gamez/zSeal/seal_command.cpp |
+| 0x2cd830 | new | SwapControllerMappings() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): swaps controller mappings 3 and 12 (0x23d5d0/0x23d5f0); callers UIStoreOptions and CZPauseTest::HandleSelectionInput | apache-proto-check-g22 | 2026-12-14 | - |
+| 0x2cd830 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): swaps two controller mappings (weak: by position) | coordinator | 2026-12-20 | src/gamez/zSeal/seal_ctrl.cpp |
 | 0x2cd8a0 | 0x28f160 | CSealCtrl::TickMPBomb: 1 caller place agrees; 5 of 5 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x2cda30 | 0x28f2e0 | CSealCtrl::PerturbAimVector: vtable +0x74 on both sides | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x2cdbd0 | 0x293390 | CPnt3D::operator+: equal bytes; a weak copy emitted at its first user, now PerturbAimVector (SOCOM 1: CSealCtrl::PostTick), so it sits in seal_ctrl.cpp's run | apache-proto-check-g26 | 2026-12-15 | - |
@@ -3614,10 +3636,12 @@ deviating). 11049 rows.
 | 0x2d56a0 | new | tick of the new zanim command RESET_BODY_PARTS (CZAnim::GetNode, dynamic_cast, 0x20ac70) | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x2d5730 | new | parse of the new zanim command RESET_BODY_PARTS (calloc with the "seal_create.cpp" file name) | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x2d57d0 | new | registers the zanim command "RESET_BODY_PARTS" through CZAnimMain::AddCmd; caller HUDRegisterCommands | apache-proto-check-g24 | 2026-12-15 | - |
-| 0x2d5880 | new | body-anim helper (464 bytes, calls the BaseAnim wrapper 0x2b4ea0); caller ProcessQueuedAltitude; owner open (see the note) | apache-proto-check-g24 | 2026-12-15 | - |
+| 0x2d5880 | new | CZSealBody::CheckQueuedAltitude(const CPnt3D*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): body-anim helper (464 bytes, calls the BaseAnim wrapper 0x2b4ea0); caller ProcessQueuedAltitude; owner open (see the note) | apache-proto-check-g24 | 2026-12-15 | - |
+| 0x2d5880 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): CZSealBody altitude helper before SetVertical | coordinator | 2026-12-20 | src/gamez/zSeal/seal_anim.cpp |
 | 0x2d5a50 | 0x277610 | CZSealBody::SetVertical: its call place in PostComputeNextPosition agrees (after the CPnt3D Add, before CQuat::ToMatrix); 6 of 12 paired calls common | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x2d5ec0 | 0x2abe70 | ApplyFall: PostCheckDIDown is its only caller on both sides; the same calls in order (Top, IsFalling, GetMaterial, GetSeal) and the constant 0x3a83126f | apache-proto-check-g25 | 2026-12-15 | - |
-| 0x2d62f0 | new | velocity and anim helper (IsBaseAnim three times, UseVelY, Top); caller Tick_0 | apache-proto-check-g25 | 2026-12-15 | - |
+| 0x2d62f0 | new | CZSealBody::ApplyVerticalAnim(const CPnt3D*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): velocity and anim helper (IsBaseAnim three times, UseVelY, Top); caller Tick_0 | apache-proto-check-g25 | 2026-12-15 | - |
+| 0x2d62f0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): CZSealBody function after ApplyFall | coordinator | 2026-12-20 | src/gamez/zSeal/seal_env.cpp |
 | 0x2d64f0 | 0x296140 | CharacterDynamics::Load: 1 of 1 SOCOM 1 call places agree; 123 of 127 paired calls common | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x2d7930 | 0x297480 | std::__vector_imp::insert: 5 of 5 SOCOM 1 call places agree; 6 of 6 paired calls common | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x2d7eb0 | 0x2979d0 | vector_imp<CCameraParams>::reserve: the call place in Load; the static initialiser reaches it through the new wrapper 0x2d8160; 6 of 6 paired calls common | apache-proto-check-g21 | 2026-12-14 | - |
@@ -3626,6 +3650,7 @@ deviating). 11049 rows.
 | 0x2d8160 | new | `j reserve` wrapper (an inline now out of line); called by __sinit_seal_dyn.cpp with a1 = 5 at reserve's place | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x2d8170 | 0x297ca0 | __vector_deleter<CharacterDynamics::CCameraParams> constructor: identical bytes; caller agrees (1 of 1) | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2d8190 | new | constructor of the parameter object at +0x198 (0.15, 600, 300, 0.6, 0.3); inline in SOCOM 1's static initialiser | apache-proto-check-g21 | 2026-12-14 | - |
+| 0x2d8190-0x2d81d0 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): constructors of two CharacterDynamics parameter records | coordinator | 2026-12-20 | src/gamez/zSeal/seal_dyn.cpp |
 | 0x2d81d0 | new | constructor of the parameter object at +0x18c (22.0, 0.6, 0.1); inline in SOCOM 1's static initialiser | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x2d8290 | 0x297d50 | CZSealBody::ReleaseLadder: callers agree 4 of 5; call place agrees in 2 of 7 SOCOM 1 call places; 1 of 1 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2d84a0 | 0x297f00 | CanClimbWall: callers agree (1 of 1); call place agrees in 1 of 2 SOCOM 1 call places; 4 of 4 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
@@ -3808,11 +3833,13 @@ deviating). 11049 rows.
 | 0x2f0370 | 0x2b3080 | __vector_deleter<CZDecalDef>::~__vector_deleter: the same body with SOCOM 1's empty element loop dropped (size cleared, data deleted, this deleted when the flag is set); its caller 0x2de130 is ~vector<CZDecalDef> (registered by the seal_env initialiser at the place of SOCOM 1's 0x29e720); the tool's pair with the AnimType deleter is wrong | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x2f03e0 | 0x2b31f0 | CZSealBody::UpdateAiMapLoc: CZSealBody vtable slot between ResetToInitialState and OnMissionStart on both sides; 14 of 18 paired calls common | apache-proto-check-g24 | 2026-12-15 | - |
 | 0x2f08e0 | 0x2b36c0 | ftmask_create: its call place in CTTeam::Parse agrees | apache-proto-check-g24 | 2026-12-15 | - |
-| 0x2f09c0 | new | clears two flag bits at +0x105c when +0x320 and +0x324 are set; called at TurnSetup's places in InStateCrouch and StandTurning | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x2f09c0 | new | CZSealBody::TurnSetup() (name proposed by the coordinator, accepted by the user 2026-12-20; SOCOM 1's TurnSetup(int) 0x2b37c0 is removed and this stands at its call places; body read: clears two flag bits of +0x105c): clears two flag bits at +0x105c when +0x320 and +0x324 are set; called at TurnSetup's places in InStateCrouch and StandTurning | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x2f09c0-0x2f0a20 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): seal_ik.cpp still exists (its initialiser 0x54d5d0 follows seal_ex.cpp's 0x54d580); the first stands where SOCOM 1 called TurnSetup, a seal_ik.cpp function | coordinator | 2026-12-20 | src/gamez/zSeal/seal_ik.cpp |
 | 0x2f0a20 | new | CZSealBody float getter (+0x89c); callers OnActionButton, PerformProximityActions, BitmapReticule::UpdateColor | apache-proto-check-g23 | 2026-12-14 | - |
-| 0x2f0a30 | new | kit set-up helper (IsPrimary, GetIDType); caller CZKit::FirstTickSetup | apache-proto-check-g23 | 2026-12-14 | - |
-| 0x2f0cf0 | new | helper of the new 0x2e1a50 | apache-proto-check-g23 | 2026-12-14 | - |
-| 0x2f0d80 | new | weapon-model helper (GetIDType, 0x38df10, 0x38df00, 0x38def0); callers CZSealBody::Tick, PickupItem | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x2f0a30 | new | CZKit::UpdateScopeModel() (name proposed by the coordinator, accepted by the user 2026-12-20; invented; body read: shows the scope or thermal_scope part of the primary weapon by item 195): kit set-up helper (IsPrimary, GetIDType); caller CZKit::FirstTickSetup | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x2f0a30-0x2f0d80 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): three CZKit functions before GetCurItemType | coordinator | 2026-12-20 | src/gamez/zSeal/seal_kit.cpp |
+| 0x2f0cf0 | new | CZKit::ShowProjectile() (name proposed by the coordinator, accepted by the user 2026-12-20; invented): helper of the new 0x2e1a50 | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x2f0d80 | new | CZKit::FindItemOfClass(char) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): weapon-model helper (GetIDType, 0x38df10, 0x38df00, 0x38def0); callers CZSealBody::Tick, PickupItem | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x2f0eb0 | 0x2be890 | CZKit::GetCurItemType: missed pair (the SOCOM 2 row lies outside the list); the current item's SEAL_ITEM type, now computed from the ID type (1 to 4); at all 7 SOCOM 1 call places (CheckDIShoot, UpdateAimDir, UpdateAimParams, GetNodePos, GetFirepointNode, GetFirepointPos, CHUD::Tick) | apache-proto-check-g21 | 2026-12-14 | - |
 | 0x2f0f70 | new | weapon-model helper of the same family; callers PostCreateSeal, CreateNetWeaponPickup, PickupItem, DropItem | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x2f1010 | new | clears two projectile lists (CZProjectileList::Clear twice); caller CZSealBody::OnDeath | apache-proto-check-g23 | 2026-12-14 | - |
@@ -4145,11 +4172,12 @@ deviating). 11049 rows.
 | 0x31b440 | 0x2e02f0 | CRemoteCtrl::PreTick: CRemoteCtrl vtable slot +0xc | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x31b940 | 0x2e0830 | CRemoteCtrl::GetRemoteAiState (0.718): same body, now virtual at CRemoteCtrl slot +0xa4 (CSealCtrl's base 0x22c440 returns 0) | apache-proto-check-g29 | 2026-12-15 | - |
 | 0x31b990 | new | true when (this->+4)->+0xc is set; caller CZSealBody::InvalidateFollowParams | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x31b9a0 | new | pushes an AI state on a unit member (GetAiState, PushAiState); caller CSealUnit::PrivateNotify | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x31bb80 | new | clears an AI state on a unit member (ClearAiState); caller CSealUnit::PrivateNotify | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x31bc50 | new | command parameter getter: copies the 4-byte value at +0x38 when the type +0x34 is 4; callers CSealCtrlAi::OnCommand, seal_command 0x2cc9a0, the HUD orders code 0x4ee7b0 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x31bcc0 | new | command parameter setter: stores a 4-byte value at +0x38 with type 4, or clears the 32 bytes and the type; caller seal_command 0x2cc810 | apache-proto-check-g33 | 2026-12-17 | - |
-| 0x31bd30 | new | second wrapper of PlayRemoteMsg 0x31ccb0 at its place in CSealUnit::IssueCommand (0x2b2140, SendMessageMessage, 0x239a70) | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x31b990-0x31bd30 | (owner only) | the user's decision 2026-12-20 (boundary runs, first half): six CSealUnit functions before GetCenter | coordinator | 2026-12-20 | src/gamez/zSeal/seal_unit.cpp |
+| 0x31b9a0 | new | CSealUnit::PushAiState(AI_STATE, CAiState*) (name proposed by the coordinator, accepted by the user 2026-12-20; after CSealCtrlAi::PushAiState, which it calls on every member): pushes an AI state on a unit member (GetAiState, PushAiState); caller CSealUnit::PrivateNotify | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x31bb80 | new | CSealUnit::ClearAiState(bool) (name proposed by the coordinator, accepted by the user 2026-12-20; after CSealCtrlAi::ClearAiState, which it calls on every member): clears an AI state on a unit member (ClearAiState); caller CSealUnit::PrivateNotify | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x31bc50 | new | CSealUnit::GetCommandData() (name proposed by the coordinator, accepted by the user 2026-12-20; invented; the class from ActTestCommand 0x4ee7b0, which passes GetUnitByTeam's result; the other callers pass CSealCtrlAi +0x10c, so that is the unit pointer; the block (type +0x34, 32 bytes +0x38) is new; the one stored value is the CNodeAction at the reticule, but OnCommand passes it as AddBreachMember's first argument (CAiSBreach* by its SOCOM 1 symbol), not resolved): command parameter getter: copies the 4-byte value at +0x38 when the type +0x34 is 4; callers CSealCtrlAi::OnCommand, seal_command 0x2cc9a0, the HUD orders code 0x4ee7b0 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x31bcc0 | new | CSealUnit::SetCommandData(void*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented; see 0x31bc50): command parameter setter: stores a 4-byte value at +0x38 with type 4, or clears the 32 bytes and the type; caller seal_command 0x2cc810 | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x31bd30 | new | CSealUnit::PlayCommandMsg(CZSealBody*, char) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): second wrapper of PlayRemoteMsg 0x31ccb0 at its place in CSealUnit::IssueCommand (0x2b2140, SendMessageMessage, 0x239a70) | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x31bf20 | 0x2e0880 | CSealUnit::GetCenter: 1 caller place agrees; 4 of 8 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x31c120 | 0x2e0a80 | CSealUnit::GetMaxDistSq: 2 caller places agree; 1 of 5 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x31c280 | 0x2e0d70 | CSealUnit::CheckPathProximity: 1 caller place agrees; 1 of 7 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |

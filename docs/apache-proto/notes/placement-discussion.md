@@ -4007,3 +4007,44 @@ name for the sub-object's class and the method is open.
 2026-12-19; class and method invented). `CTetherOrbit` is the 0x18-byte member of `CAppCamera`
 at +0x94: a word +0x00 (not touched here), three angles +0x04..+0x0c, the accumulated yaw input
 +0x10 and pitch input +0x14. Its members are not named yet.
+
+### Boundary runs, first half of the rest: 0x240860 to 0x31bd30 (the user 2026-12-20)
+
+61 functions in 28 ranges (25 runs), shown to the user with address, name and file after the
+game bodies were read (not opened: the library template pieces, the three thunks and the
+eight-byte stubs). Accepted as shown, the five orders lookups with bare names. 36 names, in
+their rows. Without a name: the library pieces, 0x2d8190 and 0x2d81d0 (constructors of two
+CharacterDynamics parameter records), 0x2f0a20 (float getter +0x89c), 0x31b990 (one-flag
+getter), the three CIO virtual defaults. Findings: seal_ik.cpp still exists; `CSealCtrlAi`
++0x10c is its `CSealUnit`; `CSealUnit` has a new typed data block (+0x34 type, +0x38 32 bytes).
+
+```tsv
+0x240860-0x240860	-	the user's decision 2026-12-20 (boundary runs, first half): deque push_back before the cdeque code it calls (library; weak, its callers are elsewhere)	coordinator	2026-12-20	src/gamez/zGame/game_state.cpp	
+0x241ed0-0x241ed0	-	the user's decision 2026-12-20 (boundary runs, first half): the net-thread starter, cites game_main.cpp	coordinator	2026-12-20	src/gamez/zGame/game_main.cpp	
+0x2425f0-0x2425f0	-	the user's decision 2026-12-20 (boundary runs, first half): deque destructor called by ~CGame, after that file's deque code (library)	coordinator	2026-12-20	src/gamez/zGame/game_main.cpp	
+0x24f360-0x24f360	-	the user's decision 2026-12-20 (boundary runs, first half): USB keyboard query before GetKeyReadThisFrame	coordinator	2026-12-20	src/gamez/zInput/zin_keyboard.cpp	
+0x254fb0-0x255040	-	the user's decision 2026-12-20 (boundary runs, first half): two CMatrix functions after SetRotate	coordinator	2026-12-20	src/gamez/zMath/zmath_matrix.cpp	
+0x255d40-0x255d40	-	the user's decision 2026-12-20 (boundary runs, first half): a CPnt3D function after Add	coordinator	2026-12-20	src/gamez/zMath/zmath_pnt3d.cpp	
+0x2562d0-0x256300	-	the user's decision 2026-12-20 (boundary runs, first half): four stubs called by BuildMTW before them	coordinator	2026-12-20	src/gamez/zNode/node_io.cpp	
+0x257b20-0x257b20	-	the user's decision 2026-12-20 (boundary runs, first half): remove_copy over CNode** after that file's vector code (library)	coordinator	2026-12-20	src/gamez/zNode/node_vector.cpp	
+0x257b90-0x257b90	-	the user's decision 2026-12-20 (boundary runs, first half): a CNode box test before InheritRegionMasks	coordinator	2026-12-20	src/gamez/zNode/node_main.cpp	
+0x265c10-0x265c10	-	the user's decision 2026-12-20 (boundary runs, first half): uses the asset list and that file's search 0x2664a0	coordinator	2026-12-20	src/gamez/zNode/node_assetlib.cpp	
+0x267130-0x2671d0	-	the user's decision 2026-12-20 (boundary runs, first half): ~CVisData and two deque helpers before the ripple code, which uses CVisData (weak: by position)	coordinator	2026-12-20	src/gamez/zNode/node_wave.cpp	
+0x271490-0x2714c0	-	the user's decision 2026-12-20 (boundary runs, first half): three _zrdr inlines out of line before IsArray and ReadPacked (weak: emitted copies)	coordinator	2026-12-20	src/gamez/zReader/zrdr_file.cpp	
+0x2732b0-0x273460	-	the user's decision 2026-12-20 (boundary runs, first half): two converters after zrdr_toREAL, zrdr_toINT and zrdr_tobool	coordinator	2026-12-20	src/gamez/zReader/zrdr_file.cpp	
+0x274470-0x274490	-	the user's decision 2026-12-20 (boundary runs, first half): defaults of three new CIO virtuals after the emitted CFileIO GetMode and GetSize	coordinator	2026-12-20	src/gamez/zUtil/util_bufio.cpp	
+0x279600-0x279750	-	the user's decision 2026-12-20 (boundary runs, first half): helpers of that file's deque construction 0x2791f0 (library)	coordinator	2026-12-20	src/gamez/zReader/zrdr_edit.cpp	
+0x279840-0x279980	-	the user's decision 2026-12-20 (boundary runs, first half): helpers of that file's deque code (library)	coordinator	2026-12-20	src/gamez/zReader/zrdr_edit.cpp	
+0x27abb0-0x27abb0	-	the user's decision 2026-12-20 (boundary runs, first half): node comparison calling that file's deep compare 0x27a080 (weak: by its callee)	coordinator	2026-12-20	src/gamez/zReader/zrdr_local.cpp	
+0x288360-0x288700	-	the user's decision 2026-12-20 (boundary runs, first half): four CZSealBody functions before DeleteHostageAnchor	coordinator	2026-12-20	src/gamez/zSeal/seal.cpp	
+0x2988c0-0x2988e0	-	the user's decision 2026-12-20 (boundary runs, first half): three CZSealBody thunks after that file's destructors	coordinator	2026-12-20	src/gamez/zSeal/seal.cpp	
+0x2c9780-0x2c9c00	-	the user's decision 2026-12-20 (boundary runs, first half): fireteam and command lookups before GetCommandId	coordinator	2026-12-20	src/gamez/zSeal/seal_command.cpp	
+0x2cd630-0x2cd630	-	the user's decision 2026-12-20 (boundary runs, first half): helper of the AllowCommand family before it	coordinator	2026-12-20	src/gamez/zSeal/seal_command.cpp	
+0x2cd830-0x2cd830	-	the user's decision 2026-12-20 (boundary runs, first half): swaps two controller mappings (weak: by position)	coordinator	2026-12-20	src/gamez/zSeal/seal_ctrl.cpp	
+0x2d5880-0x2d5880	-	the user's decision 2026-12-20 (boundary runs, first half): CZSealBody altitude helper before SetVertical	coordinator	2026-12-20	src/gamez/zSeal/seal_anim.cpp	
+0x2d62f0-0x2d62f0	-	the user's decision 2026-12-20 (boundary runs, first half): CZSealBody function after ApplyFall	coordinator	2026-12-20	src/gamez/zSeal/seal_env.cpp	
+0x2d8190-0x2d81d0	-	the user's decision 2026-12-20 (boundary runs, first half): constructors of two CharacterDynamics parameter records	coordinator	2026-12-20	src/gamez/zSeal/seal_dyn.cpp	
+0x2f09c0-0x2f0a20	-	the user's decision 2026-12-20 (boundary runs, first half): seal_ik.cpp still exists (its initialiser 0x54d5d0 follows seal_ex.cpp's 0x54d580); the first stands where SOCOM 1 called TurnSetup, a seal_ik.cpp function	coordinator	2026-12-20	src/gamez/zSeal/seal_ik.cpp	
+0x2f0a30-0x2f0d80	-	the user's decision 2026-12-20 (boundary runs, first half): three CZKit functions before GetCurItemType	coordinator	2026-12-20	src/gamez/zSeal/seal_kit.cpp	
+0x31b990-0x31bd30	-	the user's decision 2026-12-20 (boundary runs, first half): six CSealUnit functions before GetCenter	coordinator	2026-12-20	src/gamez/zSeal/seal_unit.cpp	
+```
