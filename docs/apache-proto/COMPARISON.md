@@ -68,9 +68,9 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6274 | 0 | 4183 | 1365 | 233992 | 2521208 | 0 | 902372 | 313272 |
-| authored (by prototype classification) | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| authored, with new functions placed in authored modules | 806 | 4767 | 0 | 3057 | 1212 | 23316 | 1972824 | 0 | 679024 | 286708 |
+| all functions | 2221 | 6275 | 0 | 4182 | 1364 | 233992 | 2521472 | 0 | 902108 | 312904 |
+| authored (by prototype classification) | 806 | 4768 | 0 | 0 | 1211 | 23316 | 1973088 | 0 | 0 | 286340 |
+| authored, with new functions placed in authored modules | 806 | 4768 | 0 | 3056 | 1211 | 23316 | 1973088 | 0 | 678760 | 286340 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
@@ -80,8 +80,8 @@ functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4767 | 0 | 0 | 1212 | 23316 | 1972824 | 0 | 0 | 286708 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4183 | 0 | 0 | 0 | 0 | 902372 | 0 |
+| authored | 806 | 4768 | 0 | 0 | 1211 | 23316 | 1973088 | 0 | 0 | 286340 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4182 | 0 | 0 | 0 | 0 | 902108 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -114,7 +114,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 109 | 1072 | 0 | 542 | 188 | 2756 | 594752 | 0 | 129540 | 43696 |
+| gamez/zSeal | 109 | 1073 | 0 | 541 | 187 | 2756 | 595016 | 0 | 129276 | 43328 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 309 | 0 | 266 | 45 | 1404 | 186836 | 0 | 77436 | 17872 |
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11751 rows.
+deviating). 11750 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -4874,7 +4874,7 @@ deviating). 11751 rows.
 | 0x3334d0 | new | returns the global matrix stack pointer 0x557e98; callers 0x332aa0, 0x333510, ai::LineTo | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x3334e0 | new | identity accessor (returns a0); callers 0x332aa0, 0x333510, ai::LineTo | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x3334f0 | 0x221050 | CPnt4D::CPnt4D(float, float, float, float): identical bytes, the only copy on each side; SOCOM 2 emits it in seal_ailines.cpp before ai::LineTo, its caller | apache-proto-check-g29 | 2026-12-15 | - |
-| 0x333510 | new | ai::DrawLine(LINE_TYPE, const CPnt3D*, const CPnt3D*) (name proposed by the coordinator, accepted by the user 2026-12-20; SOCOM 1's ai::DrawLine 0x2f8030, listed as removed: a missed pair): AI debug lines: draws one line with RenderLineWorld (same helpers and statics as 0x332aa0); callers CSealCtrlAi::PostTick and CAiSFollow::Tick | apache-proto-check-g33 | 2026-12-17 | - |
+| 0x333510 | 0x2f8030 | ai::DrawLine(LINE_TYPE, const CPnt3D*, const CPnt3D*): missed pair, bodies compared 2026-12-20 (name accepted by the user 2026-12-20). Both test the line type against the mask static (S1 gp-0x63d0, S2 gp-0x6200) the same way, build two points with w = 1 from the two arguments, copy the colour static twice (S1 0x522050, S2 0x5c1bc0) with the opacity float as w, transform both points by the current matrix and call RenderLineWorld (S1 0x249590, S2 0x27fbb0, paired) with the four stack vectors in the same order. S2 builds the vectors with the CPnt4D constructor and transforms with the batch transform 0x255040 (count 1) where S1 inlined the copies and looped once over _TransformPoint, the change LineTo shows. Stands directly before LineTo on both sides. The callers changed: S1 CTurret::Tick, S2 0x2ad740 and 0x32ed50 (CSealCtrlAi::PostTick, CAiSFollow::Tick) | coordinator | 2026-12-20 | - |
 | 0x333510-0x333620 | (owner only) | the user's decision 2026-12-20 (boundary runs, second half): ai::DrawLine and the mask test before LineTo | coordinator | 2026-12-20 | src/gamez/zSeal/seal_ailines.cpp |
 | 0x333620 | new | ai::IsLineTypeOn(LINE_TYPE) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): AI debug lines: true when the type bit a0 is set in the mask gp 0x5597f0 (or a0 is 0); callers CSealCtrlAi::PostTick and CAiSFollow::Tick | apache-proto-check-g33 | 2026-12-17 | - |
 | 0x333650 | 0x2f81a0 | ai::LineTo: 2 caller places agree; 1 of 5 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
@@ -11662,7 +11662,6 @@ deviating). 11751 rows.
 | removed | 0x2f5840 | CSealCtrlAi::HandleFollowTickMasterPath: inlined into CAiSFollow::Tick (CAiPath::GetLength called there) | apache-proto-check-g21 | 2026-12-14 | - |
 | removed | 0x2f6260 | CZSealBody::HasFollower: CAiSGoto::Tick calls the stance-timer setter 0x2aed50 at its place; the follower count moved to +0x540 (see 0x3308f0) | apache-proto-check-g21 | 2026-12-14 | - |
 | removed | 0x2f7610 | CSealCtrlSquirm::GetJumpFlag: its slot (the last, after SetTarget) is gone from every SOCOM 2 CSealCtrl-family vtable | apache-proto-check-g24 | 2026-12-15 | - |
-| removed | 0x2f8030 | ai::DrawLine: its only caller CTurret::Tick no longer calls it | apache-proto-check-g26 | 2026-12-15 | - |
 | removed | 0x2f9ba0 | CAiSAvoid::InitAvoid: SensorPreTick, its only caller, calls nothing at its place | apache-proto-check-g23 | 2026-12-14 | - |
 | removed | 0x2fce70 | CAiSRestrained::Tick: SOCOM 2 has no CAiSRestrained vtable | apache-proto-check-g21 | 2026-12-14 | - |
 | removed | 0x2fd030 | CAiSRestrained::CanPushAiState: SOCOM 2 has no CAiSRestrained vtable | apache-proto-check-g21 | 2026-12-14 | - |

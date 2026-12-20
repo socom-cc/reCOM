@@ -5671,8 +5671,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x3334d0	8	new	-	-	-	-	-	src/gamez/zSeal/seal_ailines.cpp	-	-	-	-	settled	copy,owner-settled	-
 0x3334e0	8	new	-	-	-	-	-	src/gamez/zSeal/seal_ailines.cpp	-	-	-	-	settled	copy,owner-settled	-
 0x3334f0	24	exact	0x221050	24	__ct__6CPnt4DFffff	authored	-	src/gamez/zIntersect/int_bbox.cpp	1.000	1.000	1.000	+0	settled	moved	-
-0x333510	264	new	-	-	-	-	-	src/gamez/zSeal/seal_ailines.cpp	-	-	-	-	settled	owner-settled	-
-0x333620	36	new	-	-	-	-	-	src/gamez/zSeal/seal_ailines.cpp	-	-	-	-	settled	owner-settled	-
+0x333510	264	deviating	0x2f8030	368	DrawLine__2aiFQ22ai9LINE_TYPEPC6CPnt3DPC6CPnt3D	authored	-	src/gamez/zSeal/seal_ailines.cpp	0.152	0.266	0.557	-104	settled	-	-
+0x333620	36	new	-	-	-	-	-	src/gamez/zSeal/seal_ailines.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x333650	280	deviating	0x2f81a0	392	LineTo__2aiFRC6CPnt3D	authored	-	src/gamez/zSeal/seal_ailines.cpp	0.190	0.286	0.560	-112	settled	-	-
 0x333770	40	exact	0x2f8330	40	MoveTo__2aiFRC6CPnt3D	authored	-	src/gamez/zSeal/seal_ailines.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x3337a0	48	exact	0x2f8360	48	SetLineFuncOpacity__2aiFf	authored	-	src/gamez/zSeal/seal_ailines.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -13535,7 +13535,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2f5840	252	HandleFollowTickMasterPath__11CSealCtrlAiFv	authored	-	src/gamez/zSeal/seal_aifollow.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2f6260	8	HasFollower__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_aifollow.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2f7610	8	GetJumpFlag__15CSealCtrlSquirmCFv	authored	-	src/gamez/zSeal/seal_squirm.cpp	-	-	-	-	settled	-	-
--	-	removed	0x2f8030	368	DrawLine__2aiFQ22ai9LINE_TYPEPC6CPnt3DPC6CPnt3D	authored	-	src/gamez/zSeal/seal_ailines.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2f9ba0	260	CAiSAvoid::InitAvoid	authored	-	src/gamez/zSeal/seal_aistate.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2fce70	436	Tick__14CAiSRestrainedFfP11CSealCtrlAi	authored	-	src/gamez/zSeal/seal_airesponse.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2fd030	24	CAiSRestrained::CanPushAiState	authored	-	src/gamez/zSeal/seal_airesponse.cpp	-	-	-	-	settled	-	-

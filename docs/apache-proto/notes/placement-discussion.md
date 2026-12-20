@@ -4841,3 +4841,16 @@ a pair's, a settled row's or library.
 0x4eceb0-0x4ecee0	-	position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides	coordinator	2026-12-20	src/Apps/FTS/hud/hud_scorepopup.cpp	
 0x4ed3d0-0x4ed3d0	-	position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides	coordinator	2026-12-20	src/Apps/FTS/hud/hud_scorepopup.cpp	
 ```
+
+## `ai::DrawLine`: the missed pair settled (2026-12-20)
+
+SOCOM 2 0x333510 and SOCOM 1 0x2f8030 were read side by side. Both test the line type against
+the mask static, build two points with w = 1, copy the colour static twice with the opacity as
+w, transform the two points by the current matrix and call `RenderLineWorld` (0x27fbb0 and
+0x249590, a pair) with the four vectors in the same order. SOCOM 2 uses the `CPnt4D`
+constructor and the batch transform 0x255040 where SOCOM 1 inlined the copies and called
+`_TransformPoint`, the same change `LineTo` shows. Both stand directly before `LineTo`. Only
+the callers changed (SOCOM 1 `CTurret::Tick`; SOCOM 2 0x2ad740 and 0x32ed50), which is why
+`zSeal-f.md` took it for removed. The `new` row and the `removed` row became one pair row in
+`settled-pairs.tsv`; the similarity is 0.152, so the pair rests on this reading. The
+coordinator both found and read it: no second agent checked it.
