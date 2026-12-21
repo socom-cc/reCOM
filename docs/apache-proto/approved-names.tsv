@@ -813,3 +813,1058 @@ row	release	class	name	decision	date	note
 10048	0x35cb30	std::vector<VowelRangeLayouts>	resize	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
 10049	0x35cbf0	std::vector<LeadRangeLayouts>	resize	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
 10059	0x35e970	C2DFontCharLayout	C2DFontCharLayout	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+50001	0x181910	std	__throw_bad_alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50002	0x181990	std::bad_alloc	~bad_alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50003	0x1819f0	std::bad_alloc	what	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50004	0x1b0b50	std::__list_deleter<void_const*,std::allocator<void_const*>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50005	0x1b0b90	std::list<CAiEvent*,std::allocator<CAiEvent*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50006	0x1b0bb0	std::list<CAiEvent*,std::allocator<CAiEvent*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50007	0x1b11c0	std::back_insert_iterator<std::list<CAiEvent*,std::allocator<CAiEvent*>>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50008	0x1b1210	std::__list_deleter<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50009	0x1b1220	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50010	0x1b13a0	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50011	0x1b13b0	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50012	0x1b13c0	std::list<void_const*,std::allocator<void_const*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50013	0x1b1440	std::__list_deleter<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50014	0x1b1450	std::__list_imp<void_const*,std::allocator<void_const*>>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50015	0x1b3210	std::vector<CAiMap*,std::allocator<CAiMap*>>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50016	0x1b3a40	std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>	~__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50017	0x1b6490	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50018	0x1b8550	std::vector<CAiMap::name,std::allocator<CAiMap::name>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50019	0x1bc520	std::__vector_imp<CAiMap::line,std::allocator<CAiMap::line>,0>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50020	0x1bc530	std::__vector_imp<CAiMap::line,std::allocator<CAiMap::line>,0>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50021	0x1c4f40	std::vector<CAiPath::point,std::allocator<CAiPath::point>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50022	0x1c4fe0	std::vector<CAiPath::point,std::allocator<CAiPath::point>>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50023	0x1c69b0	std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>	allocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50024	0x1c6b90	std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50025	0x1c7db0	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50026	0x1c7df0	std	remove<CAiMapLoc*,CAiMapLoc>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50027	0x1c7f10	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50028	0x1c7f20	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50029	0x1c7f30	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50030	0x1c7f50	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50031	0x1cd790	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50032	0x1cd7b0	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50033	0x1cd840	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50034	0x1cd870	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50035	0x1cd880	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50036	0x1cd890	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50037	0x1cec50	std::vector<CAiMap::link,std::allocator<CAiMap::link>>	back	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50038	0x1cec70	std::vector<CAiMap::link,std::allocator<CAiMap::link>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50039	0x1ced50	std::vector<CAiMap::link,std::allocator<CAiMap::link>>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50040	0x1ced90	std::vector<CAiMap::link,std::allocator<CAiMap::link>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50041	0x1cedb0	std::vector<CAiMap::link,std::allocator<CAiMap::link>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50042	0x1d3170	std::__vector_deleter<CVehicleRdrEntry,std::allocator<CVehicleRdrEntry>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50043	0x1dabb0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50044	0x1e8a60	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50045	0x1e8ad0	std::vector<CPnt3D>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50046	0x1e8b30	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50047	0x1e8d40	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50048	0x1e8d80	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50049	0x1fe300	std::basic_string<char>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50050	0x1fef00	std::vector<zar::CKey*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50051	0x1fef70	std::vector<zar::CKey*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50052	0x1fefb0	std::vector<zar::CKey*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50053	0x1fefc0	std::vector<zar::CKey*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50054	0x1ff790	std::vector<zar::CKey*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50055	0x1ffac0	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50056	0x1ffad0	std::vector<zar::CKey*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50057	0x201630	std::__vector_deleter<zar::CKey,std::allocator<zar::CKey>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50058	0x203560	std::vector<zar::CKey*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50059	0x203570	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50060	0x203580	std::vector<zar::CKey*>	data	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50061	0x203590	std	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50062	0x2035b0	std	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50063	0x2035d0	std	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50064	0x2035f0	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50065	0x203680	std	for_each	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50066	0x203700	std::vector<zar::CKey*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50067	0x205db0	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50068	0x205e20	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50069	0x205e60	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50070	0x205e70	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50071	0x205e90	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50072	0x205f00	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50073	0x205f40	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50074	0x205f50	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50075	0x205f70	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50076	0x205fe0	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50077	0x206020	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50078	0x206030	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50079	0x207180	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50080	0x2071f0	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50081	0x207230	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50082	0x207240	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50083	0x208110	std::vector<CZBodyAnimCallback*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50084	0x208160	std::vector<CZBodyAnimCallback*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50085	0x2244a0	std::__vector_imp<SObjectiveCam_Anchor,std::allocator<SObjectiveCam_Anchor>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50086	0x2245e0	std::vector<CCompassAnchor*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50087	0x224620	std::vector<CCompassAnchor*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50088	0x224630	std::vector<CCompassAnchor*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50089	0x224650	std::vector<CObjAnchor*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50090	0x2246b0	std::vector<CObjAnchor*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50091	0x2246f0	std::vector<CObjAnchor*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50092	0x224700	std::vector<CObjAnchor*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50093	0x228610	std::__vector_imp<CSpectatorCam,std::allocator<CSpectatorCam>,0>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50094	0x229310	std::__vector_imp<CSpectatorCam,std::allocator<CSpectatorCam>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50095	0x229b40	std::__vector_pod<CObjAnchor*,std::allocator<CObjAnchor*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50096	0x229b50	std::__vector_pod<CObjAnchor*,std::allocator<CObjAnchor*>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50097	0x229e30	std::__vector_imp<CUIVariable,std::allocator<CUIVariable>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50098	0x229fd0	std::__vector_deleter<CUIVariable,std::allocator<CUIVariable>>	__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50099	0x22c6e0	std::list<CSpawners::spawn_map,std::allocator<CSpawners::spawn_map>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50100	0x22dd10	std::list<CNodeAction*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50101	0x22dd20	std::list<CNodeAction*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50102	0x23de00	std::vector<int,std::allocator<int>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50103	0x23de40	std::vector<int,std::allocator<int>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50104	0x23de50	std::vector<int,std::allocator<int>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50105	0x23eb50	std::__vector_imp<TypePendingTurret,std::allocator<TypePendingTurret>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50106	0x23ef90	std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50107	0x23efa0	std::allocator<TypePendingTurret>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50108	0x23f010	std::__vector_imp<TypePendingTurret,std::allocator<TypePendingTurret>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50109	0x23f190	std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>	~__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50110	0x240860	std::deque<CSimpleStateMachine*,std::allocator<CSimpleStateMachine*>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50111	0x2410a0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	__recommend	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50112	0x2411b0	std::allocator<void_const*>	max_size	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50113	0x2411c0	std	max<unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50114	0x2411e0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50115	0x242470	std::allocator<void_const*>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50116	0x242480	std::__deque_base<void_const*,std::allocator<void_const*>>	__deque_base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50117	0x2424b0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50118	0x2425f0	std::deque<void_const*,std::allocator<void_const*>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50119	0x242760	std::__deque_base<void_const*,std::allocator<void_const*>>	reset	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50120	0x242f30	std::__vector_imp<CGameStateChangeCmd,std::allocator<CGameStateChangeCmd>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50121	0x242f40	std::__vector_imp<CGameStateChangeCmd,std::allocator<CGameStateChangeCmd>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50122	0x2452e0	std::list<CGQueueAtom>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50123	0x245320	std::list<CGQueueAtom>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50124	0x245330	std::list<CGQueueAtom>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50125	0x2453c0	std::list<CGQueueAtom>	remove	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50126	0x245400	std::list<CGQueueAtom>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50127	0x245420	std::list<CGQueueAtom>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50128	0x245430	std::list<CGQueueAtom>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50129	0x245440	std::list<CGQueueAtom>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50130	0x245460	std::list<CGQueueAtom>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50131	0x245470	std::list<CGQueueAtom>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50132	0x245480	std::list<CGQueueAtom>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50133	0x245490	std::list<CGQueueAtom>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50134	0x2454a0	std::list<CGEdge*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50135	0x2454c0	std::list<CGEdge*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50136	0x2454d0	std::list<CGEdge*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50137	0x245510	std::list<CGEdge*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50138	0x245520	std::list<CGEdge*>::iterator	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50139	0x245530	std::list<CGEdge*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50140	0x245540	std::list<CGEdge*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50141	0x245550	std::list<CGNode*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50142	0x245570	std::list<CGNode*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50143	0x245580	std::list<CGNode*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50144	0x2455c0	std::list<CGNode*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50145	0x2455d0	std::list<CGNode*>::iterator	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50146	0x2455e0	std::list<CGNode*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50147	0x2455f0	std::list<CGNode*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50148	0x2457b0	std::list<CGTree*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50149	0x2457d0	std::list<CGTree*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50150	0x2457f0	std::list<CGTree*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50151	0x245800	std::list<CGTree*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50152	0x245820	std::list<CGTree*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50153	0x245830	std::list<CGTree*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50154	0x245850	std::list<CGTree*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50155	0x245860	std::list<CGTree*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50156	0x245870	std::list<CGTree*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50157	0x245aa0	std::list<CGTree*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50158	0x245ab0	std::list<CGTree*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50159	0x245ac0	std::list<CGTree*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50160	0x2513d0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50161	0x2513e0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50162	0x251eb0	std::vector<CMaterialEx*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50163	0x251ef0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50164	0x251f00	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50165	0x252430	std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>	operator()	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50166	0x2528b0	std::__tree<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>,std::map<std::basic_string<char,std::char_traits<char>,std::allocator<char>>,int,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>>::value_compare,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>>	deallocate_node	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50167	0x2528d0	std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50168	0x2571a0	std::vector<zdb::CModel*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50169	0x2572c0	std::vector<zdb::CModel*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50170	0x2572d0	std::vector<zdb::CModel*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50171	0x257540	std::vector<zdb::CNode*>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50172	0x258b10	std::vector<zdb::CNode*>::iterator	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50173	0x258b30	std::vector<zdb::CNode*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50174	0x258b50	std::vector<zdb::CNode*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50175	0x258b60	std::vector<zdb::CNode*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50176	0x258b80	std::vector<zdb::CNode*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50177	0x258ba0	std::vector<zdb::CNode*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50178	0x258bc0	std::vector<zdb::CNode*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50179	0x258be0	std::vector<zdb::CNode*>::iterator	base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50180	0x258c10	std::vector<zdb::CNode*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50181	0x258c20	std::vector<zdb::CNode*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50182	0x259c50	std::vector<zdb::CNode*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50183	0x259c60	std::vector<zdb::CNode*>	data	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50184	0x25f430	std::vector<zdb::CNode*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50185	0x261d80	std::vector<zdb::CRenderMap*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50186	0x261df0	std::vector<zdb::CRenderMap*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50187	0x261e30	std::vector<zdb::CRenderMap*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50188	0x261e40	std::vector<zdb::CRenderMap*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50189	0x261f90	std::vector<zdb::CLightMap*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50190	0x262000	std::vector<zdb::CLightMap*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50191	0x262040	std::vector<zdb::CLightMap*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50192	0x262050	std::vector<zdb::CLightMap*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50193	0x2621a0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50194	0x2621e0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50195	0x264c80	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50196	0x2666e0	std::list<zdb::CAssetLib*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50197	0x267180	std::deque<zdb::CVisual*>	back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50198	0x2671d0	std::deque<zdb::CVisual*>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50199	0x26db90	std::__vector_imp<Particle::SequenceEntry<float>,std::allocator<Particle::SequenceEntry<float>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50200	0x26dbe0	std::__vector_imp<Particle::SequenceEntry<CPnt4D>,std::allocator<Particle::SequenceEntry<CPnt4D>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50201	0x26dc40	std::__vector_imp<Particle::SequenceEntry<zdb::CTexHandle*>,std::allocator<Particle::SequenceEntry<zdb::CTexHandle*>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50202	0x26dd40	std::numeric_limits<float>	max	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50203	0x272630	std::set<_zrdr*>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50204	0x2726f0	std::set<_zrdr*>	~set	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50205	0x272920	std::set<_zrdr*>	node_alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50206	0x272930	std::set<_zrdr*>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50207	0x272940	std::allocator<std::set<_zrdr*>::node>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50208	0x272950	std::allocator<_zrdr*>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50209	0x272960	std::set<_zrdr*>	set	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50210	0x272980	std::set<_zrdr*>	insert_one	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50211	0x2749f0	std::basic_string<char>	~basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50212	0x274a00	std::vector<zrdr_sym>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50213	0x274a40	std::list<CBufferIO>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50214	0x274a60	std::list<CBufferIO>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50215	0x274a80	std::list<CBufferIO>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50216	0x274a90	std::list<CBufferIO>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50217	0x274ab0	std::basic_string<char>	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50218	0x274b30	std::vector<zrdr_sym>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50219	0x276cc0	std::basic_string<char>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50220	0x276d60	std::basic_string<char>	find_first_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50221	0x276dc0	std::basic_string<char>	find_last_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50222	0x276e20	std::basic_string<char>	find_first_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50223	0x276e80	std::basic_string<char>	find_last_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50224	0x276ee0	std	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50225	0x276f70	std	remove_if	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50226	0x277060	std::basic_string<char>	find_first_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50227	0x2770a0	std::basic_string<char>	find_first_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50228	0x2770e0	std::basic_string<char>	replace	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50229	0x277200	std::basic_string<char>	append	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50230	0x2772d0	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50231	0x277440	std	copy	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50232	0x2774c0	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50233	0x277a30	std	copy_backward	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50234	0x277bd0	std::basic_string<char>	find_first_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50235	0x277c90	std::basic_string<char>	find_last_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50236	0x277d60	std::basic_string<char>	find_first_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50237	0x277e30	std::basic_string<char>	find_last_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50238	0x277f00	std	remove_copy_if	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50239	0x277fd0	std::__list_deleter<zrdr_sym,std::allocator<zrdr_sym>>	~__list_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50240	0x278110	std::__list_imp<zrdr_sym,std::allocator<zrdr_sym>>	~__list_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50241	0x278940	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50242	0x278a60	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50243	0x278ac0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50244	0x278b20	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50245	0x278b90	std::deque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50246	0x278bd0	std::deque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50247	0x278c50	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50248	0x278d20	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50249	0x278dc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator-	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50250	0x278e30	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50251	0x278e50	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	get_allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50252	0x278e60	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50253	0x278e80	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50254	0x278e90	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50255	0x278ea0	std::deque<void_const*,std::allocator<void_const*>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50256	0x278ed0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50257	0x278f00	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50258	0x278f70	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50259	0x2791f0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50260	0x279600	std::allocator<void_const*>	allocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50261	0x279620	std::allocator<void_const*>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50262	0x279680	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50263	0x2796e0	std	uninitialized_fill_n	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50264	0x279750	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	capacity	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50265	0x279840	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50266	0x279980	std	uninitialized_copy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50267	0x279c10	std::list<_zrdr*>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50268	0x27b180	std::vector<COcclusionTest*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50269	0x27b1f0	std::vector<COcclusionTest*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50270	0x27b230	std::vector<COcclusionTest*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50271	0x27b240	std::vector<COcclusionTest*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50272	0x27fdd0	std::vector<zdb::CLightMap*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50273	0x27fe40	std::vector<zdb::CLightMap*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50274	0x27fe80	std::vector<zdb::CLightMap*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50275	0x27fe90	std::vector<zdb::CLightMap*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50276	0x280140	std::list<void*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50277	0x280180	std::vector<tag_DelayedNode>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50278	0x280220	std::vector<tag_DelayedNode>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50279	0x282170	std::vector<MultiplayerMsg*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50280	0x2821b0	std::vector<MultiplayerMsg*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50281	0x2821c0	std::vector<MultiplayerMsg*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50282	0x286a00	std::vector<CCharacterType*>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50283	0x286ba0	std::vector<zdb::CModel*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50284	0x287cd0	std::vector<CZAmmo*,std::allocator<CZAmmo*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50285	0x287d40	std::vector<CZWeapon*,std::allocator<CZWeapon*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50286	0x298650	std::vector<CSequence*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50287	0x2b59f0	std::vector<AnimSet*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50288	0x2b5a10	std::vector<AnimSet*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50289	0x2b5a30	std::vector<AnimSet*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50290	0x2b5a80	std::vector<AnimSet*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50291	0x2b5a90	std::vector<AnimSet*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50292	0x2b5aa0	std::vector<AnimSet*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50293	0x2b5ab0	std::vector<AnimSet*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50294	0x2c7630	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50295	0x2c7670	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50296	0x2c7680	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50297	0x300720	std::list<CDiPool::dir*>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50298	0x3026e0	std::list<CDiPool::dir*>	push_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50299	0x302c30	std::list<CDiPool::dir*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50300	0x302ce0	std::list<CDiPool::dir*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50301	0x302d00	std::list<CDiPool::dir*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50302	0x302d10	std::list<CDiPool::dir*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50303	0x302d30	std::list<CDiPool::dir*>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50304	0x302d80	std::list<CDiPool::dir*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50305	0x302da0	std::list<CDiPool::dir*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50306	0x302db0	std::list<CDiPool::dir*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50307	0x303d20	std::list<std::pair<CZSealBody*,float>>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50308	0x303d50	std::list<std::pair<CZSealBody*,float>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50309	0x303d70	std::list<std::pair<CZSealBody*,float>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50310	0x303d80	std::list<std::pair<CZSealBody*,float>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50311	0x303da0	std::list<std::pair<CZSealBody*,float>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50312	0x303dd0	std::pair<CZSealBody*,float>	pair	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50313	0x303de0	std::list<std::pair<CZSealBody*,float>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50314	0x303df0	std::list<std::pair<CZSealBody*,float>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50315	0x303e00	std::list<std::pair<CZSealBody*,float>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50316	0x31dcb0	std::__list_deleter<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50317	0x31dcc0	std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>	operator--	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50318	0x31dcd0	std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50319	0x31dce0	std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50320	0x31deb0	std::__list_deleter<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50321	0x31dec0	std::__list_deleter<void_const*,std::allocator<void_const*>>	front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50322	0x31ded0	std::__list_deleter<void_const*,std::allocator<void_const*>>	head	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50323	0x31def0	std::__list_deleter<void_const*,std::allocator<void_const*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50324	0x31df00	std::__list_deleter<void_const*,std::allocator<void_const*>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50325	0x3222e0	std::list<CSealUnit*,std::allocator<CSealUnit*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50326	0x322300	std::list<CSealUnit*,std::allocator<CSealUnit*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50327	0x322310	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50328	0x322330	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50329	0x322340	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50330	0x322350	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50331	0x322430	std::list<CZSealBody*,std::allocator<CZSealBody*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50332	0x322450	std::list<CZSealBody*,std::allocator<CZSealBody*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50333	0x322470	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50334	0x322480	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50335	0x3224a0	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50336	0x3224d0	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50337	0x3224f0	std::list<CZSealBody*,std::allocator<CZSealBody*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50338	0x322500	std::list<CZSealBody*,std::allocator<CZSealBody*>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50339	0x322530	std::list<CZSealBody*,std::allocator<CZSealBody*>>	front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50340	0x322540	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50341	0x322560	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator--	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50342	0x32afb0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50343	0x32afe0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50344	0x32c340	std::list<CAiState*,std::allocator<CAiState*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50345	0x32c440	std::list<CAiState*,std::allocator<CAiState*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50346	0x32c4d0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50347	0x33d4e0	std::list<CDiPool::dir*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50348	0x33d550	std::list<CDiPool::dir*>::iterator	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50349	0x33d560	std::list<CDiPool::dir*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50350	0x33d590	std::list<CDiPool::dir*>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50351	0x33da30	std::list<CDiPool::dir*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50352	0x33dc70	std::list<CZSealBody*,std::allocator<CZSealBody*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50353	0x33eaa0	std	for_each	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50354	0x33eb30	std::list<CAiGroup::entry>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50355	0x33eb40	std::list<CAiGroup::entry>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50356	0x33eb60	std::list<CAiGroup::entry>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50357	0x33ebe0	std::list<CAiGroup::entry>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50358	0x33fca0	std	remove_copy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50359	0x33fd10	std	remove_if	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50360	0x33fe00	std::list<CAiGroup::entry>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50361	0x33fed0	std::list<CAiGroup::entry>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50362	0x33ff60	std::list<CAiGroup::entry>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50363	0x340090	std::list<CAiGroup::entry>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50364	0x3400b0	std	remove_copy_if	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50365	0x340170	std::list<CAiGroup*>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50366	0x343930	std::vector<CSnd*,std::allocator<CSnd*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50367	0x343970	std::vector<CSnd*,std::allocator<CSnd*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50368	0x343980	std::vector<CSnd*,std::allocator<CSnd*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50369	0x3439a0	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	~__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50370	0x343a00	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50371	0x343a40	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50372	0x343a50	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50373	0x346230	std	__lower_bound<CSnd**,unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50374	0x3464d0	std	distance<CSnd**>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50375	0x3464e0	std	advance<CSnd**,int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50376	0x346500	std	__distance<CSnd**>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50377	0x346510	std	__advance<CSnd**,int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50378	0x346520	std	lower_bound<CSnd**,unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50379	0x346ca0	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50380	0x347250	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50381	0x347400	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50382	0x347410	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50383	0x347920	std::list<CSndInstance*,std::allocator<CSndInstance*>>	remove	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50384	0x34a690	std::vector<float,std::allocator<float>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50385	0x34a6d0	std::vector<float,std::allocator<float>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50386	0x34a770	std::vector<CSndSequence*,std::allocator<CSndSequence*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50387	0x34a7b0	std::vector<CSndSequence*,std::allocator<CSndSequence*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50388	0x34d0b0	std::vector<CSndAmbient*,std::allocator<CSndAmbient*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50389	0x34d620	std::vector<CSndQueueEntry*,std::allocator<CSndQueueEntry*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50390	0x34d690	std::vector<CSndQueueEntry*,std::allocator<CSndQueueEntry*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50391	0x34d6d0	std::vector<CSndQueueEntry*,std::allocator<CSndQueueEntry*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50392	0x34d6e0	std::vector<CSndQueueEntry*,std::allocator<CSndQueueEntry*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50393	0x351ca0	std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50394	0x351d60	std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50395	0x351d70	std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50396	0x351d90	std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50397	0x357f10	std::vector<zdb::CAssetLib*>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50398	0x357f30	std::vector<zdb::CAssetLib*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50399	0x357f50	std::vector<zdb::CAssetLib*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50400	0x357fa0	std::vector<zdb::CAssetLib*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50401	0x357fc0	std::vector<zdb::CAssetLib*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50402	0x35c410	std::allocator<std::pair<u16_const,C2DFontEntry>>	address	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50403	0x35c420	std::allocator<std::map<u16,C2DFontEntry>::node>	address	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50404	0x35d130	std::vector<C2DFontCharLayout>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50405	0x35d140	std::map<u16,C2DFontEntry>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50406	0x35d1b0	std::vector<LeadRangeLayouts>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50407	0x35d220	std::vector<VowelRangeLayouts>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50408	0x35d290	std::vector<C2DFontCharLayout>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50409	0x366110	std::__vector_imp<CIOPManager::CRegistrant,std::allocator<CIOPManager::CRegistrant>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50410	0x367c80	std::vector<char*,std::allocator<char*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50411	0x367cc0	std::vector<char*,std::allocator<char*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50412	0x367cd0	std::vector<char*,std::allocator<char*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50413	0x3694b0	std::__tree<std::string,COption>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50414	0x369510	std::map<std::string,COption>	map	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50415	0x369650	std::map<std::string,COption>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50416	0x369770	std::__tree<std::string,COption>	node_dealloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50417	0x3697f0	std::map<std::string,COption>	find	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50418	0x3698b0	std::map<std::string,COption>	~map	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50419	0x369b40	std::__tree<std::string,COption>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50420	0x369b50	std::__tree<std::string,COption>	header	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50421	0x369b60	std::__tree<std::string,COption>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50422	0x369bb0	std::__tree<std::string,COption>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50423	0x369bc0	std::__tree<std::string,COption>	__tree	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50424	0x369be0	std::__tree<std::string,COption>	insert_one	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50425	0x36b1b0	std	sort<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50426	0x36b950	std::__vector_imp<CLocaleEntry,std::allocator<CLocaleEntry>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50427	0x36be60	std::__vector_imp<CLocaleEntry,std::allocator<CLocaleEntry>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50428	0x36c040	std::__vector_imp<CLocaleEntry,std::allocator<CLocaleEntry>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50429	0x36c140	std	__median<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50430	0x36c420	std	__sort132<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50431	0x36cab0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50432	0x36cb30	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50433	0x36cbe0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50434	0x36cc40	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50435	0x36cca0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50436	0x36cd10	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50437	0x36cd80	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	copy_blocks	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50438	0x36cdc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50439	0x36ce40	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50440	0x36cf10	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50441	0x36cfb0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50442	0x36d020	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50443	0x36d030	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50444	0x36d050	std::__deque_base<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50445	0x36d060	std::allocator<CSimpleStateMachine::StateFn>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50446	0x36d070	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50447	0x36d0a0	std::__deque_base<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	__deque_base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50448	0x36d0d0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50449	0x36d0f0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50450	0x36d370	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50451	0x36d760	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50452	0x36d7a0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50453	0x36d7c0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50454	0x36d820	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::const_iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50455	0x36d880	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50456	0x36d890	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::const_iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50457	0x36d8a0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	pop_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50458	0x36d950	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	get_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50459	0x36dac0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50460	0x36dc00	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	free_front_block	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50461	0x36dc90	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50462	0x373070	std::stack<unsigned_int,std::deque<unsigned_int,std::allocator<unsigned_int>>>	top	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50463	0x375630	std::deque<unsigned_int,std::allocator<unsigned_int>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50464	0x3757d0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50465	0x375880	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50466	0x3758e0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50467	0x375940	std::deque<unsigned_int,std::allocator<unsigned_int>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50468	0x3759a0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50469	0x375d40	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50470	0x375d60	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50471	0x375dc0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	~cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50472	0x376cb0	std::vector<zdb::CMesh::CMeshLOD,std::allocator<zdb::CMesh::CMeshLOD>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50473	0x380b40	std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50474	0x380bd0	std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50475	0x383e50	std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>	~__list_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50476	0x383ed0	std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50477	0x383ee0	std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50478	0x38a0f0	std::vector<CZProjectile*,std::allocator<CZProjectile*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50479	0x38a130	std::vector<CZProjectile*,std::allocator<CZProjectile*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50480	0x38a140	std::vector<CZProjectile*,std::allocator<CZProjectile*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50481	0x38cc80	std::vector<CZDecalSet*,std::allocator<CZDecalSet*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50482	0x38ccc0	std::vector<CZDecalSet*,std::allocator<CZDecalSet*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50483	0x38ccd0	std::vector<CZDecalSet*,std::allocator<CZDecalSet*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50484	0x3e40a0	std::vector<CTurret*,std::allocator<CTurret*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50485	0x3e4110	std::vector<CTurret*,std::allocator<CTurret*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50486	0x3e4150	std::vector<CTurret*,std::allocator<CTurret*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50487	0x3e4160	std::vector<CTurret*,std::allocator<CTurret*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50488	0x3e5630	std	find<CTurret**,CTurret*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50489	0x3e5770	std	copy<CTurretDef*,CTurretDef*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50490	0x3e5e80	std	fill_n<CTurretDef*,unsigned_int,CTurretDef>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50491	0x3e60d0	std	copy_backward<CTurretDef*,CTurretDef*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50492	0x3e7e70	std::vector<CVehicleDef>	resize	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50493	0x3e7f30	std::vector<CVehicleDef>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50494	0x3e85d0	std::vector<CVehicleDef>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50495	0x3eb1a0	std::vector<ActionItem>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50496	0x3eb200	std::vector<CDesignDlgObj>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50497	0x3eb260	std::vector<CDlgDesignModel>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50498	0x3eb2c0	std::vector<CDlgDesignModel>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50499	0x3eb2e0	std::vector<CDesignDlgObj>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50500	0x3eb300	std::vector<ActionItem>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50501	0x3eb320	std::vector<CSaferStr>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50502	0x3f1980	std::basic_string<char>	~basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50503	0x3fffe0	std::basic_string<char>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50504	0x400c50	std::vector<ActionItem>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50505	0x400ca0	std::basic_string<char>	basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50506	0x401530	std::vector<unsigned>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50507	0x401550	std::list<void_const*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50508	0x406500	std	copy<CSaferStr*,CSaferStr*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50509	0x406db0	std	copy<CDesignDlgObj*,CDesignDlgObj*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50510	0x4072a0	std	copy<CDesignDlgObj*,CDesignDlgObj*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50511	0x407300	std	copy_backward<CDesignDlgObj*,CDesignDlgObj*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50512	0x407550	std	copy<CDlgDesignModel*,CDlgDesignModel*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50513	0x407c10	std	copy_backward<CDlgDesignModel*,CDlgDesignModel*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50514	0x409110	std::vector<UIVarMixin*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50515	0x409120	std::vector<UIVarMixin*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50516	0x409130	std::vector<UIVarMixin*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50517	0x409140	std::vector<UIVarMixin*>::iterator	base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50518	0x409160	std::vector<UIVarMixin*>::iterator	operator-	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50519	0x409170	std::vector<UIVarMixin*>::iterator	operator+	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50520	0x409180	std::vector<UIVarMixin*>::iterator	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50521	0x4091a0	std::vector<UIVarMixin*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50522	0x4091c0	std::vector<UIVarMixin*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50523	0x4091d0	std::vector<UIVarMixin*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50524	0x409ac0	std::vector<CDesignDlgObj>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50525	0x409dd0	std::vector<CDesignDlgObj*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50526	0x40a730	std::vector<ColumnData*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50527	0x40a780	std::vector<ListItem*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50528	0x40f1e0	std::vector<@unnamed@zui_skb_cpp@::CSkbKey>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50529	0x40f250	std::basic_string<char>	~basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50530	0x410560	std::map<@unnamed@zui_skb_cpp@::CSkbKey,@unnamed@zui_skb_cpp@::CSkbKeyProps*>	map	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50531	0x411910	std::vector<@unnamed@zui_skb_cpp@::CSkbKey>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50532	0x411ea0	std::vector<unsigned>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50533	0x412190	std::vector<unsigned>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50534	0x412220	std::vector<KorPattern>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50535	0x412230	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50536	0x412240	std::vector<KorPattern>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50537	0x4123a0	std::vector<u8>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50538	0x412d70	std::vector<u8>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50539	0x412d90	std::vector<u8>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50540	0x412e30	std::vector<u8>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50541	0x413820	std::vector<unsigned>	back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50542	0x413830	std::vector<unsigned>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50543	0x413870	std::vector<unsigned>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50544	0x413880	std::vector<unsigned>	resize	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50545	0x413890	std::vector<unsigned>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50546	0x4138b0	std::vector<unsigned>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50547	0x4138c0	std::vector<unsigned>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50548	0x4138d0	std::vector<u8>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50549	0x413910	std::vector<u8>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50550	0x413920	std::vector<u8>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50551	0x413930	std::vector<KorSequence>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50552	0x413a40	std::vector<unsigned>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50553	0x413ed0	std::vector<u8>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50554	0x4140f0	std::vector<u8>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50555	0x414160	std::vector<KorPattern>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50556	0x414230	std::allocator<KorPattern>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50557	0x414240	std::allocator<KorProduction>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50558	0x414260	std::vector<KorSequence>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50559	0x414310	std::vector<KorProduction>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50560	0x4143d0	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50561	0x414440	std::vector<KorProduction>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50562	0x4144b0	std::vector<KorPattern>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50563	0x414520	std	copy<u8*,u8*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50564	0x4145a0	std	uninitialized_copy<KorPattern*,KorPattern*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50565	0x4146d0	std::vector<KorPattern>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50566	0x414c90	std::vector<KorSequence>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50567	0x415280	std::vector<KorProduction>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50568	0x415750	std::vector<KorProduction>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50569	0x415820	std::vector<u8>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50570	0x415870	std::vector<u8>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50571	0x4158c0	std::vector<KorSequence>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50572	0x4159f0	std::vector<u8>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50573	0x415aa0	std::vector<u8>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50574	0x415c60	std::vector<KorProduction>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50575	0x419840	std::vector<CSaferStr>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50576	0x419930	std::vector<CSaferStr>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50577	0x419b50	std::vector<CSaferStr>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50578	0x41cc80	std::basic_string<char>	basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50579	0x41ccf0	std::basic_string<char>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50580	0x41cd40	std::vector<SkbToken>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50581	0x41d210	std::vector<SkbToken>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50582	0x41d280	std::vector<SkbToken>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50583	0x430b00	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50584	0x430bb0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50585	0x430c10	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50586	0x430c70	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50587	0x430ce0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50588	0x430d50	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50589	0x430d90	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	insert_n	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50590	0x430e10	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50591	0x430ee0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50592	0x430f80	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator-	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50593	0x430ff0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	get_allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50594	0x431000	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50595	0x431020	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50596	0x431030	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	node_alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50597	0x431040	std::queue<CZOnlineLobby::LOBBY_STATE,std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>>	queue	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50598	0x431070	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50599	0x4310c0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50600	0x431340	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	construct	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50601	0x4316c0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50602	0x431700	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50603	0x431720	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50604	0x431780	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator--	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50605	0x4317e0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50606	0x4317f0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator->	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50607	0x431b40	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	make_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50608	0x431dc0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	shrink_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50609	0x431e50	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	max_size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50610	0x434100	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50611	0x434140	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50612	0x434150	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50613	0x434430	std::__vector_imp<RoomGame*,std::allocator<RoomGame*>,1>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50614	0x4348f0	std::allocator<RoomGame*>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50615	0x434ae0	std	sort<RoomGame**,compare_game>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50616	0x435190	std	sort<BriefingRoom**,compare_room>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50617	0x435800	std	__sort132<RoomGame**,compare_game>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50618	0x435a20	std	__sort132<BriefingRoom**,compare_room>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50619	0x435c90	std	__selection_sort<BriefingRoom**,compare_room>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50620	0x435e30	std	__selection_sort<RoomGame**,compare_game>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50621	0x439a10	std	sort<ClanMemberItem**,compare_clan_member>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50622	0x439f80	std	__sort132<ClanMemberItem**,compare_clan_member>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50623	0x43a100	std	__selection_sort<ClanMemberItem**,compare_clan_member>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50624	0x43c330	std	sort<ClanLadderItem**,compare_clan_ladder>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50625	0x43ca20	std	__sort132<ClanLadderItem**,compare_clan_ladder>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50626	0x43cba0	std	__selection_sort<ClanLadderItem**,compare_clan_ladder>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50627	0x443f70	std::deque<ChatEntry,std::allocator<ChatEntry>>	pop_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50628	0x444020	std::deque<ChatEntry,std::allocator<ChatEntry>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50629	0x444a80	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	grow	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50630	0x444cc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50631	0x445300	std::deque<ChatEntry,std::allocator<ChatEntry>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50632	0x445370	std::deque<ChatEntry,std::allocator<ChatEntry>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50633	0x4453e0	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50634	0x445410	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50635	0x4455e0	std::deque<ChatEntry,std::allocator<ChatEntry>>	reset	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50636	0x445610	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	reset	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50637	0x445630	std::deque<ChatEntry,std::allocator<ChatEntry>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50638	0x4456c0	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50639	0x445980	std::deque<ChatEntry,std::allocator<ChatEntry>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50640	0x445de0	Metrowerks::compressed_pair<ChatEntry**,std::allocator<ChatEntry*>>	first	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50641	0x445df0	std::deque<ChatEntry,std::allocator<ChatEntry>>	construct_blocks	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50642	0x445f40	std::deque<ChatEntry,std::allocator<ChatEntry>>	free_blocks	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50643	0x44ae40	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50644	0x44bb70	std::vector<CServerInfo,std::allocator<CServerInfo>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50645	0x44bf20	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50646	0x44c800	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50647	0x44ca30	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50648	0x44cc50	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50649	0x44d860	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50650	0x44db00	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50651	0x44e2b0	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50652	0x44e870	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50653	0x44e8e0	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50654	0x44ead0	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50655	0x44eca0	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50656	0x44f4b0	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50657	0x44f4c0	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50658	0x44f5d0	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50659	0x44f640	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50660	0x44f650	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50661	0x44f800	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50662	0x44fb00	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50663	0x44fb60	std::vector<CUniverseInfo,std::allocator<CUniverseInfo>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50664	0x44fbe0	std::vector<CServerInfo,std::allocator<CServerInfo>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50665	0x4b24d0	std::vector<CSubtitleCue>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50666	0x4b3550	std::vector<CSubtitleCue>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50667	0x4b3570	std::vector<CSubtitleCue>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50668	0x4b3580	std::vector<CSubtitleCue>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50669	0x4b35b0	std::vector<CSubtitleCue>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50670	0x4b3690	std	sort<CSubtitleCue*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50671	0x4b3e00	std::__vector_imp<CSubtitleCue,std::allocator<CSubtitleCue>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50672	0x4b4250	std::__vector_imp<CSubtitleCue,std::allocator<CSubtitleCue>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50673	0x4b43d0	std::__vector_deleter<CSubtitleCue,std::allocator<CSubtitleCue>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50674	0x4b43e0	std::__vector_deleter<CSubtitleCue,std::allocator<CSubtitleCue>>	~__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50675	0x4b4450	std	__sort132<CSubtitleCue*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50676	0x4b4700	std	__selection_sort<CSubtitleCue*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50677	0x4b48c0	std::vector<CSubtitleCue>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50678	0x4bff20	std::vector<CFlashFX*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50679	0x4c83d0	std::vector<C2DBitmap*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50680	0x4c84a0	std::vector<C2DBitmap*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50681	0x4c84e0	std::vector<C2DBitmap*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50682	0x4c84f0	std::vector<C2DBitmap*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50683	0x4c8580	std::vector<C2DString*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50684	0x4c85c0	std::vector<C2DString*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50685	0x4c85d0	std::vector<C2DString*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50686	0x4cbfe0	std::list<CZMapItem*>	remove	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50687	0x4d1ae0	std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50688	0x4d1af0	Metrowerks::details::compressed_pair_imp<std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>,std::__red_black_tree<1>::anchor,1>	second	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50689	0x4d1b00	std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50690	0x4d1b10	Metrowerks::details::compressed_pair_imp<std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>,std::__red_black_tree<1>::anchor,1>	first	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50691	0x4e8580	std::vector<CFlashFX*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50692	0x4e85c0	std::vector<CFlashFX*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50693	0x4e85d0	std::vector<CFlashFX*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50694	0x4ecdb0	std::vector<CSaferStr>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50695	0x4ecde0	std::vector<CSaferStr>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50696	0x4ece10	std::vector<CSaferStr>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50697	0x4ece30	std::vector<CSaferStr>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50698	0x4ece40	std::vector<CSaferStr>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50699	0x4eceb0	std::vector<CSaferStr>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50700	0x4f0360	std::vector<OrdersMenuItem*>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50701	0x4f0380	std::vector<OrdersMenuItem*>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50702	0x4f0390	std::vector<OrdersMenuItem*>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50703	0x4f03a0	std::vector<OrdersMenuItem*>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50704	0x4f03b0	std::vector<OrdersMenuItem*>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50705	0x4f03c0	std::vector<OrdersMenuItem*>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50706	0x4f0a00	std::vector<OrdersMenuItem*>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50707	0x4f0a20	std::vector<OrdersMenuItem*>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+51002	0x1fee40	zar::CZAR	ReleaseDirectory	accepted	2026-12-21	returned/gamez-zArchive.xlsx Names
+51004	0x1ffae0	zar::CZAR	ReadString	user's name	2026-12-21	returned/gamez-zArchive.xlsx Names; sheet proposal _readString
+51005	0x200a70	zar::CZAR	SetFilename	accepted	2026-12-21	returned/gamez-zArchive.xlsx Names
+51006	0x203550	std::allocator<zar::CKey*>	deallocate	user's name	2026-12-21	returned/gamez-zArchive.xlsx Names; sheet proposal DeleteKeyFunctor::operator()
+51007	0x203600	zar::CKey	FreeChildren	accepted	2026-12-21	returned/gamez-zArchive.xlsx Names
+52002	0x205410	CScriptArchive	Find	accepted	2026-12-21	returned/gamez-zBone.xlsx Names
+52003	0x2054c0	CScriptArchive	FreeMotionRdr	accepted	2026-12-21	returned/gamez-zBone.xlsx Names
+52004	0x205500	CScriptArchive	SetMotionRdr	accepted	2026-12-21	returned/gamez-zBone.xlsx Names
+52005	0x205520	CScriptArchive	GetMotionRdr	accepted	2026-12-21	returned/gamez-zBone.xlsx Names
+53002	0x20ce00	zdb::CCamera	WorldToScreenPoint	user's name	2026-12-21	returned/gamez-zCamera.xlsx Names; sheet proposal zdb::CCamera::WorldToScreen
+53003	0x20cee0	zdb::CCamera	Project	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53004	0x20dc20	zdb::CCamera	SetVerticalFOVDegrees	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53005	0x20de60	zdb::CCamera	SetHorizontalFOVDegrees	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53006	0x20dfc0	zdb::CCamera	SetHalfFOVRadians	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53007	0x211d40	CAppCamera	FindCameraEffectsPart	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53008	0x212150	CAppCamera	GetCameraEffectsPart	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53010	0x212540	CAppCamera	APTeatherAimCam	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53011	0x212ac0	CAppCamera	APOrbitCam	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53012	0x215480	CAppCamera	ResetDynamicsControl	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53013	0x2155e0	CAppCamera	FirstToThirdPersonTransition	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53014	0x2168d0	CAppCamera	SetViewMode	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53015	0x216f50	CAppCamera	UpdateLookAt	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+54002	0x282010	CCharacterType	ClearMultiplayerMessages	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
+54003	0x2825d0	CCharacterType	ParseSounds	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
+54004	0x2827e0	CCharacterType	ParseGear	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
+54005	0x285430	CCharacterType	PackWeapons	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
+54006	0x285680	CCharacterWeap	operator=	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
+55002	0x217dd0	CConsole	AddHandler	accepted	2026-12-21	returned/gamez-zConsole.xlsx Names
+55003	0x217e90	CConsole	FindHandler	accepted	2026-12-21	returned/gamez-zConsole.xlsx Names
+55004	0x219100	CAckList	Clear	accepted	2026-12-21	returned/gamez-zConsole.xlsx Names
+56002	0x219440	CEntity	IsTurret	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56003	0x219450	CEntity	GetFirePos	user's name	2026-12-21	returned/gamez-zEntity.xlsx Names; sheet proposal CEntity::GetFirePoints
+56004	0x219460	CEntity	GetFirepointNode	user's name	2026-12-21	returned/gamez-zEntity.xlsx Names; sheet proposal CEntity::GetOperator
+56005	0x219470	CEntity	GetAimDir	user's name	2026-12-21	returned/gamez-zEntity.xlsx Names; sheet proposal CEntity::GetFireDirs
+56006	0x219ec0	CEntity	InitAll	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56007	0x21ad50	CEntity	AddTarget	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56008	0x21ae60	CEntity	RemoveTarget	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56009	0x21c4b0	CTarget	GetEntity	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56010	0x286d10	CPickup	GetWeapon	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56011	0x286d50	CPickup	SendPickupMessage	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56012	0x286ef0	CPickup	SetupNetPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56013	0x287000	CPickup	IsInRegion	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56014	0x287060	CPickup	IsPickedUp	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56015	0x2870d0	CPickup	AsAmmoPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56016	0x2870f0	CPickup	AsWeaponPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56017	0x287db0	CPickup	CreateNetPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+57002	0x21d660	-	ftsWriteSPCareerStats	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57003	0x21d870	-	ftsResetSPCareerStats	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57004	0x21d8b0	CMsgQueue	Pop	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57005	0x21d9d0	CMsgQueue	Push	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57006	0x21dac0	CMsgQueue	HasMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57007	0x21dae0	CMsgQueueEntry	CMsgQueueEntry	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57008	0x21daf0	CMission	GetMsgQueue	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57009	0x220130	CZNetGame	GetTeamName	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57010	0x2201f0	CZNetGame	SetRespawnValve	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57011	0x222380	CMatrix	Transform	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57012	0x2223b0	CBBox8	Build	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57013	0x223eb0	CMission	GetSpectatorCams	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57015	0x224720	CMission	UnloadAnimSets	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57016	0x226b80	-	NVGNoiseTick	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57017	0x226cc0	-	NVGNoiseParse	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57018	0x229ff0	UIVarMixin	UIVarMixin	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57019	0x22a010	CUIVariable	InitFlags	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57020	0x22a240	CUIVariable	OnChange	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57021	0x22a9a0	CUIVariable	OnChange	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57022	0x22a9b0	CUIVariable	~CUIVariable	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57023	0x22b4f0	CVehicleRdr	FindEntry	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57024	0x22c3e0	CSealCtrl	SetFudgeVelM	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57025	0x22c400	CSealCtrl	SetFudgeVelR	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57026	0x22c420	CSealCtrl	SetFudgeVelW	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57027	0x22c440	CSealCtrl	IsVehicle	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57028	0x22ce60	CNodeAction	IsAvailable	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57029	0x22cf70	CNodeAction	StartAction	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57030	0x22cfa0	CNodeAction	OnSignal	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57031	0x22d2a0	CNodeAction	CollectActions	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57032	0x22d450	CNodeAction	GetActionByName	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57033	0x22ff20	-	findSpore	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57034	0x230530	-	DMEHostGameServer	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57035	0x231750	-	SendNamesMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57036	0x231830	-	NamesPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57037	0x231870	-	SpecVotePacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57038	0x2319a0	-	SendSpecVoteMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57039	0x2319f0	-	RejectPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57040	0x231a30	-	ClimbOKPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57041	0x231a60	-	SendClimbOKMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57042	0x231b20	-	ClimbAskPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57043	0x231b70	-	SendClimbAskMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57044	0x2328d0	-	NetSendSwapSides	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57045	0x2328e0	-	AllSwitchPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57046	0x232ac0	-	ApplyPendingActionAnims	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57047	0x232bd0	-	zRemoteInit	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57048	0x233170	-	ActionPointsPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57049	0x234890	CZSealState	FindSealObject	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57050	0x239670	CZBlatherState	CreateLocalBlather	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57051	0x2398c0	CZBlatherState	RemoteBlatherDeletionCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57052	0x2398f0	CZBlatherState	RemoteBlatherPostUpdateCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57053	0x239920	CZBlatherState	RemoteBlatherUpdateCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57054	0x239950	CZBlatherState	RemoteBlatherCreationCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57055	0x239980	CZBlatherState	zNetRegisterBlather	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57056	0x23b870	CZPersonaState	BuildNamesMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57057	0x23bb10	CZPersonaState	ReadNamesMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57058	0x23d1a0	CCtrlrConfigs	ClearConfigs	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57059	0x23d1e0	CCtrlrConfigs	ClearString	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57060	0x23d1f0	CCtrlrConfigs	ClearString	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57061	0x23d320	CCtrlrConfigs	ApplyDeadZone	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57062	0x23d5d0	CCtrlrConfigs	GetSelectedConfig	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57063	0x23d5f0	CCtrlrConfigs	SwapConfig	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57064	0x23d620	CCtrlrConfigs	GetDoubleClick	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57065	0x23d6b0	CCtrlrConfigs	GetStickPos	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57066	0x23d740	-	ftsOnScreenKeyboard	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57067	0x23dcc0	CMissionObjectiveCam	Free	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57068	0x23e460	CZTurretState	ProcessPendingTurrets	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57069	0x23e530	CZTurretState	ClearPendingTurrets	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57070	0x23e550	CZTurretState	UpdateLocalTurret	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57072	0x23e6e0	CZTurretState	CreateLocalTurret	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57073	0x23e7c0	CZTurretState	RemoteTurretDeletionCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57074	0x23e7d0	CZTurretState	RemoteTurretPostUpdateCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57075	0x23e7e0	CZTurretState	RemoteTurretUpdateCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57076	0x23e940	CZTurretState	RemoteTurretCreationCallback	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57077	0x23ea10	CZTurretState	zNetRegisterTurret	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57078	0x23f210	CMissionList	RandomMission	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57079	0x23f750	CMissionList	NextMission	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57080	0x23fcf0	CMsgEditor	SendToPlayer	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57081	0x23fe40	CMsgEditor	SetMaxLength	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57082	0x23fe70	CMsgEditor	SendMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57083	0x2400b0	CMsgEditor	OnEnter	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57084	0x2401f0	CMsgEditor	ClearText	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57085	0x240230	CMsgEditor	DeleteCharacter	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57086	0x2402c0	CMsgEditor	AddCharacter	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57087	0x2403b0	CMsgEditor	Tick	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57088	0x240560	CMsgEditor	UnInit	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57089	0x240600	CMsgEditor	Init	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57090	0x240720	CMsgEditor	~CMsgEditor	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57091	0x2407b0	CMsgEditor	CMsgEditor	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57092	0x240810	-	UIDeletePatch	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57093	0x240850	-	UIDownloadPatch	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+58002	0x245310	CGQueueAtom	CGQueueAtom	accepted	2026-12-21	returned/gamez-zGraph.xlsx Names
+58003	0x2453f0	CGQueueAtom	GetNode	accepted	2026-12-21	returned/gamez-zGraph.xlsx Names
+58004	0x2454f0	CGEdge	SetFlags	accepted	2026-12-21	returned/gamez-zGraph.xlsx Names
+58005	0x245500	CGEdge	GetFlags	accepted	2026-12-21	returned/gamez-zGraph.xlsx Names
+58006	0x2455a0	CGNode	Reset	accepted	2026-12-21	returned/gamez-zGraph.xlsx Names
+59002	0x249f40	zdb::CGrid	SetTraversalRect	accepted	2026-12-21	returned/gamez-zGrid.xlsx Names
+59003	0x24af80	zdb::CCell	SetClutterActive	accepted	2026-12-21	returned/gamez-zGrid.xlsx Names
+60002	0x24f760	zdb::IntersectStruct	IsCameraCollide	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
+60003	0x2506f0	-	VU0RayBoxTest	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
+60004	0x252000	CMaterialEx	SetName	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
+60005	0x252070	CMaterialEx	SetDecalName	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
+60006	0x54b450	-	__sinit_int_bbox.cpp	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
+61002	0x431f80	-	CreateLanRoomGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61003	0x431ff0	TransientGame	TransientGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61004	0x4320a0	RoomGame	SetMaxPlayers	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61005	0x4321c0	-	UpdateGameInfoDetails	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61006	0x432650	RoomGame	GetName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61007	0x432660	-	UpdateLocalGameInfoDetails	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61008	0x4334e0	RoomGame	IsClosed	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61009	0x4334f0	RoomGame	IsRankAllowed	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61010	0x433530	RoomGame	IsInProgress	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61011	0x433540	CZOnlineLobby	CanJoinRoom	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61012	0x433670	-	FindRoomPlayer	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61013	0x433fd0	-	_game_ping_sort_aux	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61014	0x434030	RoomGame	GetPing	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61015	0x434040	BriefingRoomDB	Release	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61016	0x434170	BriefingRoomDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61017	0x434250	BriefingRoomDB	DeleteRoom	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61018	0x434340	BriefingRoom	Reset	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61019	0x434450	BriefingRoom	GetGameCount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61020	0x434570	-	SortGameList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61021	0x434670	BriefingRoom	DeleteStaleGames	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61022	0x434740	BriefingRoom	DeleteTransientGames	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61023	0x434810	BriefingRoom	DeleteGames	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61025	0x4360b0	-	FindClanMember	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61026	0x4360c0	CZOnlineLobby	DeleteClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61027	0x436130	-	cbDeleteClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61028	0x436170	CZOnlineLobby	ModifyClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61029	0x436380	-	cbModifyClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61030	0x4363c0	CZOnlineLobby	GetLeaderMessages	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61031	0x436440	-	cbGetLeaderMessages	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61032	0x4364b0	-	UpdateClanLeaderMessages	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61033	0x436660	ClanMessageDB	Add	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61034	0x4367a0	ClanMessageDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61035	0x437fa0	-	UpdateClanRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61036	0x4380e0	-	cbUpdateClanRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61037	0x4381c0	-	ClearClanSelection	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61038	0x439090	ClanInvitationsDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61039	0x4392b0	InvitationsDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61040	0x439390	ClanMemberDB	Find	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61041	0x4394c0	ClanMemberDB	Add	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61042	0x439670	ClanMemberDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61043	0x439750	-	IsClanGame	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal IsClanTeamGame
+61045	0x439820	-	ResetTeamGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61046	0x439830	-	IsClanGameType	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61047	0x4398d0	-	GetTeamGameType	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61048	0x4398e0	-	SetupTeamGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61049	0x439980	-	PrepareTeamGameJoin	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61050	0x43a280	ClanMessageDB	~ClanMessageDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61051	0x43a480	CZOnlineLobby	GetClanLadderList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61052	0x43a570	CZOnlineLobby	GetClanLadderLeaders	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61053	0x43a5f0	-	cbGetClanLadderList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61054	0x43a6b0	-	UpdateClanLadderLeaders	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61055	0x43a7e0	-	UpdateClanLadderList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61056	0x43aa30	CZOnlineLobby	GetClanRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61057	0x43aaf0	-	cbGetClanLadderRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61058	0x43abe0	ClanLadderDB	GetCount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61059	0x43ac80	-	GetLadderRank	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61060	0x43aec0	-	cbGetTotalRankings	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61061	0x43b340	CZOnlineLobby	LadderTop10	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CZOnlineLobby::GetLadderTop10
+61062	0x43b430	CZOnlineLobby	GetCurrentClanLadderPosition	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61063	0x43b450	CZOnlineLobby	GetLowestClanLadderPosition	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61064	0x43b8f0	ClanLadderDB	Add	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61065	0x43ba50	LadderRankingDB	Add	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61066	0x43bbd0	ClanLadderDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61067	0x43bcb0	LadderRankingDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61068	0x43cea0	ClanLadderDB	~ClanLadderDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61069	0x43cfa0	CZOnlineLobby	RegisterStateHandlers	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61070	0x43f190	-	SetLanGameValves	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61071	0x43f5c0	CZOnlineLobby	PushState	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61072	0x43f5f0	CZOnlineLobby	GetPlayerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61073	0x43f7c0	-	cbGetPlayerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61074	0x440560	-	GetRoomPlayerList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61075	0x442880	-	UpdateStatsDisplay	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61076	0x442890	-	FormatNumberLists	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61077	0x442990	-	FindFreeSlot	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61078	0x4429d0	-	FormatGameTypeLists	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61079	0x442a20	-	BeginLobbyRequest	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61080	0x442d20	-	CheckMediusCallbackStatus	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61081	0x442d30	-	CheckMediusRequestResult	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61082	0x443460	-	cbFindChatPlayerID	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61083	0x443890	-	SendInviteChatMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61084	0x443e30	-	AddRoomChatLine	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61085	0x444db0	ChatEntry	~ChatEntry	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61086	0x444e90	ChatEntry	DestroyText	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61087	0x445090	ChatEntry	DestroySender	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61088	0x4451d0	ChatQueue	~ChatQueue	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61089	0x445240	ChatQueue	IsEmpty	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61090	0x445250	ChatQueue	Pop	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61091	0x445260	ChatQueue	Push	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61092	0x445270	ChatQueue	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61093	0x4452d0	ChatQueue	ChatQueue	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61094	0x4455b0	ChatQueue	Reset	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61096	0x446080	-	IsJoiningAsSpectator	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61097	0x446660	-	DestroyListEditors	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61098	0x446bf0	-	CreateGameValves	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61099	0x446d30	MediusGameInfoResponse	operator=	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61100	0x447ab0	CZOnlineLobby	GameRejectsRank	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61101	0x447b50	CZOnlineLobby	ClanGameClosed	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61102	0x447bd0	CZOnlineLobby	IsTeamGameType	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61103	0x447c40	CZOnlineLobby	HasSpectatorPassword	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CZOnlineLobby::GameHasSpectatorPassword
+61104	0x4483f0	CZOnlineLobby	ReportEndGameStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61105	0x448490	-	FillPlayerStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61106	0x4485b0	-	RefreshPlayerStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61107	0x448630	-	DecodeAccountStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61108	0x448f80	-	GetAccountName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61109	0x449010	CZOnlineLobby	RequestPlayerStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61110	0x449220	CZOnlineLobby	UpdateAccountStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61111	0x4492f0	-	cbUpdateLadderRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61112	0x449310	-	EncodeAccountStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61113	0x4495f0	CZUniversInformationServer::CAcctDB	~CAcctDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61114	0x449680	-	UIGetServerList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61115	0x4497a0	CSMServerFetch	StateConnect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateConnect
+61116	0x4498c0	CSMServerFetch	StateGetUniverses	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateGetUniverses
+61117	0x449990	CSMServerFetch	StateFinish	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateFinish
+61118	0x449ac0	CAcctInfo	FindProfile	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61119	0x449cb0	CAcctInfo	SetProfile	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61120	0x449ff0	CZUniversInformationServer::CAcctDB	FindPersona	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61121	0x44a0d0	CSMServerFetch	BuildUniverseList	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::BuildUniverseList
+61122	0x44a210	CZUniversInformationServer::CAcctDB	Find	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61123	0x44a300	CZUniversInformationServer::CAcctDB	Remove	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61124	0x44a420	CZUniversInformationServer::CAcctDB	FindHost	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61125	0x44a510	CZUniversInformationServer::CAcctDB	ReadAccount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61126	0x44a960	CZUniversInformationServer::CAcctDB	Load	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61127	0x44aae0	CZUniversInformationServer::CAcctDB	Save	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61128	0x44aea0	CZUniversInformationServer::CAcctDB	LoadAccount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61129	0x44af50	CZUniversInformationServer::CAcctDB	GetGender	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); GENDER byte +0x10f, valve PLAYERGENDER in UILobbyConnect
+61130	0x44b060	CZUniversInformationServer::CAcctDB	GetTown	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); TOWN field, PLAYERHOMETOWN in UILobbyConnect
+61131	0x44b170	CZUniversInformationServer::CAcctDB	GetPassword	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); PASSWORD field, PLAYERPASSWORD in UILobbyConnect
+61132	0x44b280	CZUniversInformationServer::CAcctDB	GetName	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); returns the NAME string +0x90, PLAYERNAMEVAR in UILobbyConnect
+61133	0x44b390	-	FindPatchServer	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61134	0x44b480	-	BuildPatchServerURL	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61137	0x44b750	-	GetServerNews	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61138	0x44b7a0	-	GetServerName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61139	0x44b7f0	-	ParseUniverseStatusList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61140	0x44ba70	-	ReleaseStatusString	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61141	0x44ba80	-	ParseServerStatusField	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61142	0x44bb90	-	GetUniverseName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61143	0x44bbb0	-	GetUniverseCount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61144	0x44bbc0	-	CopyUniverseNews	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61145	0x44bc50	CSMServerFetch	Connect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Connect
+61146	0x44be90	-	cbUniverseConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61147	0x44beb0	CSMServerFetch	Init	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Init
+61148	0x44e950	CSMServerFetch	FreeBuffer	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::FreeBuffer
+61149	0x44ea20	CAcctInfo	~CAcctInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61150	0x44f9b0	CServerInfo	CServerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61151	0x44fc40	CZUniversInformationServer::CAcctDB	~CAcctDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61152	0x44fcc0	CZUniversInformationServer::CAcctDB	Load	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61153	0x44fcd0	CZUniversInformationServer::CAcctDB	Save	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61154	0x44fce0	CZUniversInformationServer::CAcctDB	~CAcctDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61156	0x44fd00	-	LobbyDisconnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61157	0x44fd40	-	LobbyUpdate	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61158	0x44fda0	-	LobbyConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61159	0x44fe40	-	cbLobbyConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61160	0x44fe70	-	LobbyInitialize	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61161	0x451730	BuddyDB	BuddyDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61162	0x54ff70	-	__sinit_lobby_roomlist.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61163	0x54ffb0	-	__sinit_lobby_clan.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61164	0x5500a0	-	__sinit_lobby_ladder.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61165	0x5501e0	-	__sinit_lobby_chat.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61166	0x550350	-	__sinit_lobby_game.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61167	0x5503f0	-	__sinit_lobby_file.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61168	0x550510	-	__sinit_lobby_buddies.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61024	0x436090	-	CanInviteMorePlayersToClan	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); sheet row 24 'Review'; free: no this, members + invitations < 16
+61044	0x439770	-	SetClanGame	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); sheet row 44 'Review'; sets the clan-game globals gp-0x5ce0/-0x5cdc that IsClanGame tests
+61135	0x44b5b0	CZUniversInformationServer	GetServerPort	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); sheet row 135 'needs resolving'; guess: class; port of the named server, LOBBY_PORT
+61136	0x44b680	CZUniversInformationServer	GetServerHost	coordinator fix	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); sheet row 136 'needs resolving'; guess: class; host of the named server, LOBBY_HOST
+62002	0x253110	CFRect	CFRect	accepted	2026-12-21	gamez-zMath.xlsx Names; chat review
+63002	0x3915d0	CZNetwork	zNetStopThread	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63003	0x391630	CZNetwork	zNetIsThreadRunning	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63004	0x391640	CZNetwork	zNetStartThread	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63005	0x3916f0	-	NetThreadEntry	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63006	0x391750	-	zNetLanQueryCallback	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63007	0x391780	-	zNetLanGameInfoCallback	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63008	0x391820	CZNetwork	zNetSendLanQuery	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63009	0x391890	CZNetwork	zNetRegisterLanMessages	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63010	0x391a80	CZNetwork	zNetGetClientIndex	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63011	0x391ac0	CZNetwork	zNetCheckJoin	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63012	0x391ad0	CZNetwork	zNetInitPlayer	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63013	0x391cf0	CZNetwork	zNetRegisterApplicationMessage	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63014	0x391d00	CZNetwork	zNetReleaseObjectPrivateOwnership	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63015	0x391d10	CZNetwork	zNetRequestObjectPrivateOwnership	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63016	0x391e10	CZNetwork	zNetGetConnectInfo	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63017	0x391eb0	CZNetwork	zNetHost	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63018	0x392300	CZNetwork	zNetSendObjectFullUpdate	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63019	0x392450	CZNetwork	zNetShutdown	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63020	0x3924a0	CZNetwork	zNetRunDelayedActions	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63021	0x3925d0	CZNetwork	zNetSendQueuedMessages	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63022	0x392970	CZNetwork	zNetSetServerMessage	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63023	0x392f10	CZNetwork	zNetReadConfig	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63024	0x393170	CZNetwork	zNetEnableVoice	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63025	0x393200	-	zNetDmeMalloc	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63026	0x393210	-	zNetDmeFree	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63027	0x42fa50	CZOnlineLobby	RegisterUIVariables	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63028	0x42fdb0	-	LobbyFreeList<RoomGame>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63029	0x42fe30	-	LobbyFreeList<ClanMemberItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63030	0x42feb0	-	LobbyFreeList<ClanInvitationItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63031	0x42ff30	-	LobbyFreeList<InvitationItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63032	0x42ffb0	-	LobbyFreeList<ClanLadderItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63033	0x430030	-	LobbyFreeList<LadderItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63034	0x4300f0	CZOnlineLobby	CallStateHandler	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63035	0x4309e0	-	InitLobbyStateFIFO	user's name	2026-12-21	returned/gamez-zNetwork.xlsx Names; sheet proposal InitLobbyStateFifo
