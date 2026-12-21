@@ -4482,18 +4482,22 @@ release_address	applied	value	source_pair	date	state
 0x1f0c10	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40004, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f0c60	name	UICompareValues	approved-names row 40005	2026-12-21	saved 2026-12-21
 0x1f0c60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40005, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x1f0e70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f0e70	name	zAnimLoadUICompareValues	approved-names row 41002	2026-12-21	saved 2026-12-21
+0x1f0e70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41002, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f0fe0	name	UIUpdateAcctInfo	approved-names row 40006	2026-12-21	saved 2026-12-21
 0x1f0fe0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40006, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f11e0	name	UIGetMUISPersonaInfo	approved-names row 40007	2026-12-21	saved 2026-12-21
 0x1f11e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40007, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x1f14d0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f14d0	name	zAnimLoadUIGetMUISPersonaInfo	approved-names row 41003	2026-12-21	saved 2026-12-21
+0x1f14d0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41003, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f15a0	name	UICharacterProfile	approved-names row 40008	2026-12-21	saved 2026-12-21
 0x1f15a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40008, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x1f1a30	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f1a30	name	zAnimLoadUICharacterProfile	approved-names row 41004	2026-12-21	saved 2026-12-21
+0x1f1a30	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41004, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f1b30	name	UIGetMissionInformation	approved-names row 40009	2026-12-21	saved 2026-12-21
 0x1f1b30	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40009, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x1f1cc0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f1cc0	name	zAnimLoadUIGetMissionInformation	approved-names row 41005	2026-12-21	saved 2026-12-21
+0x1f1cc0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41005, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f1de0	name	UIDeleteMUISPersona	approved-names row 40010	2026-12-21	saved 2026-12-21
 0x1f1de0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40010, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f2160	name	UIMUISPersonaExists	approved-names row 40011	2026-12-21	saved 2026-12-21
@@ -4615,7 +4619,8 @@ release_address	applied	value	source_pair	date	state
 0x1f3d70	name	UIGetLadderInfo	0x1d25a0 UIGetLadderInfo__FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
 0x1f3d70	label	UIGetLadderInfo__FP13C2DAnimCmdHdrPf	0x1d25a0 UIGetLadderInfo__FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
 0x1f3d70	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x1d25a0 UIGetLadderInfo__FP13C2DAnimCmdHdrPf (evidence settled; flags -). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	0x1d25a0 UIGetLadderInfo__FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
-0x1f3fe0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f3fe0	name	zAnimLoadUIGetLadderInfo	approved-names row 41006	2026-12-21	saved 2026-12-21
+0x1f3fe0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41006, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f4220	name	UIQuitClan	0x1d25d0 UIQuitClan__FP13C2DAnimCmdHdrPf (exact)	2026-12-20	saved 2026-12-20
 0x1f4220	label	UIQuitClan__FP13C2DAnimCmdHdrPf	0x1d25d0 UIQuitClan__FP13C2DAnimCmdHdrPf (exact)	2026-12-20	saved 2026-12-20
 0x1f4220	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x1d25d0 UIQuitClan__FP13C2DAnimCmdHdrPf (evidence table-entry; flags -). // Owner src/gamez/zAnim/zanim_menu.cpp.	0x1d25d0 UIQuitClan__FP13C2DAnimCmdHdrPf (exact)	2026-12-20	saved 2026-12-20
@@ -4671,7 +4676,8 @@ release_address	applied	value	source_pair	date	state
 0x1f4fb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40023, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f5050	name	UIGetPlayerInfo	approved-names row 40024	2026-12-21	saved 2026-12-21
 0x1f5050	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40024, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x1f50f0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f50f0	name	zAnimLoadUIGetPlayerInfo	approved-names row 41007	2026-12-21	saved 2026-12-21
+0x1f50f0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41007, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f5250	name	UIGetGameInfo	approved-names row 40025	2026-12-21	saved 2026-12-21
 0x1f5250	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 40025, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f5310	name	UIRejectFriend	approved-names row 40026	2026-12-21	saved 2026-12-21
@@ -4762,7 +4768,8 @@ release_address	applied	value	source_pair	date	state
 0x1f5fa0	name	UIPlayMPEG	0x1d3360 UIPlayMPEG__FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
 0x1f5fa0	label	UIPlayMPEG__FP13C2DAnimCmdHdrPf	0x1d3360 UIPlayMPEG__FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
 0x1f5fa0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x1d3360 UIPlayMPEG__FP13C2DAnimCmdHdrPf (evidence settled; flags -). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	0x1d3360 UIPlayMPEG__FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
-0x1f61a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md.	new	2026-12-20	saved 2026-12-20
+0x1f61a0	name	zAnimLoadUIPlayMPEG	approved-names row 41008	2026-12-21	saved 2026-12-21
+0x1f61a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-a.md; named by the user's decision (name sheet row 41008, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1f6440	create	0x1f6440-0x1f644b	0x1d33f0 UIMediusEnabled__FP13C2DAnimCmdHdrPf (exact)	2026-12-20	saved 2026-12-20
 0x1f6440	name	UIMediusEnabled	0x1d33f0 UIMediusEnabled__FP13C2DAnimCmdHdrPf (exact)	2026-12-21	saved 2026-12-21
 0x1f6440	label	UIMediusEnabled__FP13C2DAnimCmdHdrPf	0x1d33f0 UIMediusEnabled__FP13C2DAnimCmdHdrPf (exact)	2026-12-21	saved 2026-12-21
@@ -5076,7 +5083,8 @@ release_address	applied	value	source_pair	date	state
 0x1faba0	label	UISetControllerConfig__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf	0x1d7400 UISetControllerConfig__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
 0x1faba0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x1d7400 UISetControllerConfig__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf (evidence table-entry; flags -). // Owner src/gamez/zAnim/zanim_menu.cpp.	0x1d7400 UISetControllerConfig__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20
 0x1fac20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-b.md.	new	2026-12-20	saved 2026-12-20
-0x1fadd0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-b.md.	new	2026-12-20	saved 2026-12-20
+0x1fadd0	name	zAnimLoadUICopyUIVar	approved-names row 41009	2026-12-21	saved 2026-12-21
+0x1fadd0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zAnim/zanim_menu.cpp; settled: docs/apache-proto/notes/zAnim-b.md; named by the user's decision (name sheet row 41009, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
 0x1faf70	name	@unnamed@zanim_menu_cpp@::OnUpdateMpFinalStatsUiVars	0x1d7490 @unnamed@zanim_menu_cpp@::OnUpdateMpFinalStatsUiVars (exact)	2026-12-20	saved 2026-12-20
 0x1faf70	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x1d7490 @unnamed@zanim_menu_cpp@::OnUpdateMpFinalStatsUiVars (evidence exact-position; flags -). // Owner src/gamez/zAnim/zanim_menu.cpp.	0x1d7490 @unnamed@zanim_menu_cpp@::OnUpdateMpFinalStatsUiVars (exact)	2026-12-20	saved 2026-12-20
 0x1faf90	name	@unnamed@zanim_menu_cpp@::OnSetTtySpeedFactor	0x1d74b0 OnSetTtySpeedFactor__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf (deviating)	2026-12-20	saved 2026-12-20

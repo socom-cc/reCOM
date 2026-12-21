@@ -791,3 +791,11 @@ row	release	class	name	decision	date	note
 40054	0x1fcde0	-	UIChooseEquip1	accepted	2026-12-21	ui-command-names.xlsx; bulk rule: SOCOM 1's UI<Command> scheme, name from the command table
 40055	0x1fcec0	-	UIChooseSecondary	accepted	2026-12-21	ui-command-names.xlsx; bulk rule: SOCOM 1's UI<Command> scheme, name from the command table
 40056	0x1fcfe0	-	UIChoosePrimary	accepted	2026-12-21	ui-command-names.xlsx; bulk rule: SOCOM 1's UI<Command> scheme, name from the command table
+41002	0x1f0e70	-	zAnimLoadUICompareValues	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41003	0x1f14d0	-	zAnimLoadUIGetMUISPersonaInfo	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41004	0x1f1a30	-	zAnimLoadUICharacterProfile	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41005	0x1f1cc0	-	zAnimLoadUIGetMissionInformation	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41006	0x1f3fe0	-	zAnimLoadUIGetLadderInfo	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41007	0x1f50f0	-	zAnimLoadUIGetPlayerInfo	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41008	0x1f61a0	-	zAnimLoadUIPlayMPEG	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+41009	0x1fadd0	-	zAnimLoadUICopyUIVar	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
