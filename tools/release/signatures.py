@@ -91,6 +91,22 @@ def taken(entry: dict, classes) -> bool:
 def selection_label(entry: dict) -> str:
     return f"mangled-{entry.get('pair_group')}" if entry["group"] == "mangled" else entry["group"]
 PROTOTYPE_ELF = Path("support/socom.elf")
+# Group mangled derives a prototype from the counterpart's mangled symbol and DWARF return type:
+# a lane whose reference is stripped has neither, so its defaults stay "nothing to carry".
+DERIVE_MANGLED = True
+
+
+def use_lane(name: str | None):
+    """Run this step for another lane (names.use_lane): its scratch folder, executables and programs."""
+
+    global OUT, PROTOTYPE_ELF, RELEASE_SHA256, PROTOTYPE_SHA256, DERIVE_MANGLED
+    which = names.use_lane(name)
+    OUT, PROTOTYPE_ELF = which.scratch / "signatures", which.reference
+    RELEASE_SHA256, PROTOTYPE_SHA256 = names.RELEASE_SHA256, names.PROTOTYPE_SHA256
+    DERIVE_MANGLED = which.reference_record is None
+    return which
+
+
 CHECK_EVERY = 10  # written functions between two full snapshots
 PLACEHOLDER = "socom_prototype"  # the parse-only name sent for a function that has a name of its own
 CONVENTIONS = ("__stdcall", "__thiscall", "__cdecl", "__fastcall", "__vectorcall")  # the plugin's pattern
@@ -452,7 +468,7 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
     release_types = type_table(bridge, gb.RELEASE_PROGRAM)
     chosen = names.select(rows, module)
     placed = names.library_place(rows)
-    image = image or elfimage.load(root / names.RELEASE_ELF, "release")
+    image = image or elfimage.load(root / names.RELEASE_ELF, names.RELEASE_ROLE)
     targets = names.thunk_targets(live_list)
     for address, target in list(targets.items()):
         if target is None:
@@ -597,7 +613,7 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
         later.append((entry, here, live))
 
     # Group mangled: the defaults, derived from the counterpart's mangled symbol (mangledsig.py).
-    if defaults:
+    if defaults and DERIVE_MANGLED:
         if progress:
             progress(f"mangled symbols of {len(defaults)} prototype functions with Ghidra's default signature")
         prototype_image = prototype_image or elfimage.load(root / PROTOTYPE_ELF, "prototype")
@@ -1335,6 +1351,8 @@ def discard_unsaved(root: Path, report_path: Path, bridge) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=HERE.parents[1])
+    parser.add_argument("--lane", choices=sorted(names.lanes.LANES), default="release",
+                        help="the lane whose map, record and Ghidra program the step works on (default: release)")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", nargs="?", const="", metavar="MODULE",
                       help="plan one module of the map (e.g. gamez/zArchive), or every pair with --all")
@@ -1351,6 +1369,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url", help="bridge URL (default SOCOM_GHIDRA_URL or http://127.0.0.1:8089)")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    use_lane(args.lane)
     try:
         if args.plan is not None:
             if bool(args.plan) == args.all:

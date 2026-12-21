@@ -173,6 +173,21 @@ def test_the_function_starts_step_follows_the_lane():
     assert (starts.RELEASE_SHA256, starts.PROTOTYPE_SHA256) == (RELEASE_SHA256, PROTOTYPE_SHA256)
 
 
+def test_the_signatures_step_follows_the_lane():
+    import signatures
+
+    assert signatures.use_lane("apache-proto") is lane.APACHE_PROTO
+    assert signatures.OUT.as_posix() == "build/apache-proto/signatures"
+    assert signatures.PROTOTYPE_ELF.as_posix() == "support/SCUS_971.34"
+    assert (signatures.RELEASE_SHA256, signatures.PROTOTYPE_SHA256) == (APACHE_PROTO_SHA256, RELEASE_SHA256)
+    assert signatures.DERIVE_MANGLED is False  # a stripped reference has no mangled symbols to derive from
+    assert gb.RELEASE_PROGRAM == "s2_proto.elf" and names.RECORD.as_posix() == "docs/apache-proto/ghidra-applied.tsv"
+    assert signatures.use_lane("release") is lane.RELEASE
+    assert signatures.OUT.as_posix() == "build/release/signatures"
+    assert signatures.PROTOTYPE_ELF.as_posix() == "support/socom.elf" and signatures.DERIVE_MANGLED is True
+    assert (signatures.RELEASE_SHA256, signatures.PROTOTYPE_SHA256) == (RELEASE_SHA256, PROTOTYPE_SHA256)
+
+
 def test_unknown_programs_are_refused():
     with pytest.raises(gb.BridgeError, match="not two known programs"):
         gb.use_programs("SCUS_971.34", "/socom-release", "other.elf", "/other.elf")
