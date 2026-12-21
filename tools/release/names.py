@@ -1896,7 +1896,10 @@ def confirm_saved(root: Path, report_path: Path, bridge, today: str | None = Non
             and reads_back(bridge, item)]
     if not mine and not late:
         raise Refused(f"the record holds no unsaved rows of {report_path.name}")
-    failed = [f"{item['address']} {item['applied']}" for item in result["written"] if not reads_back(bridge, item)]
+    # The record keeps one row per address and kind: a later write of the run replaces an earlier one
+    # (two creates that each cut the same body), and only the last can read back.
+    last = {(item["address"], item["applied"]): item for item in result["written"]}
+    failed = [f"{item['address']} {item['applied']}" for item in last.values() if not reads_back(bridge, item)]
     if failed:
         raise Refused(f"{len(failed)} changes do not read back ({', '.join(failed[:10])}); nothing marked saved")
     day = today or _dt.date.today().isoformat()

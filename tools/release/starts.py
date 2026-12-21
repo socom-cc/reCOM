@@ -75,6 +75,7 @@ AROUND = 0x40  # words on each side of a disassembled range whose code-unit stat
 # "create": code without a function that the names step would create (a start disassembled by an
 # earlier starts run whose create is still to come)
 CASES = ("no-instruction", "inside", "boundary", "create-withheld", "create")
+NOT_CODE = "not-code"  # the owner label of map entries that are data
 TERMINATORS = frozenset({createflow.ERET})
 hx = nm.hx
 Refused = nm.Refused
@@ -1142,6 +1143,12 @@ def build_plan(root: Path, bridge, names_path: Path | None = None, progress=None
                 "module": e["module"], "source_pair": e["source_pair"], "steps": [], "after": [],
                 "decision": None, "reason": ""}
         out[e["address"]] = item
+        if e.get("owner_file") == NOT_CODE:
+            # read-only data the comparison took for a function (docs/apache-proto, the user's decision of
+            # 2026-12-20): disassembling it would put instructions into a table or a string
+            item.update(decision="withheld", reason="the record's owner is not-code: data taken for a function",
+                        now={"what": "not code (data)", "references": [], "constant_references": []})
+            continue
         if e["function"] == "no-instruction":
             item["now"] = describe_now(model, a, n, extent_references(bridge, a, n))
             needs, why, refs = static_needs(model, a, n, starts, in_text)

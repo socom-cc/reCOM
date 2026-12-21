@@ -732,3 +732,7 @@ row	release	class	name	decision	date	note
 20035	0x35c8c0	std::map<int,C2DFontJamoStyle>	map	accepted	2026-12-20	helper-names.xlsx Helpers
 20036	0x35d790	std::map<int,C2DFontJamoStyle>	insert_one	accepted	2026-12-20	helper-names.xlsx Helpers
 10060	0x4b0e60	COptions	~COptions	user's name	2026-12-20	accepted-names.xlsx Check
+30001	0x359a50	IPNT2D	IPNT2D	accepted	2026-12-20	in conversation: constructor
+30002	0x359960	IPNT2D	IPNT2D	accepted	2026-12-20	in conversation: copy constructor
+30003	0x359990	IPNT2D	SetX	accepted	2026-12-20	in conversation: invented setter name
+30004	0x359980	IPNT2D	SetY	accepted	2026-12-20	in conversation: invented setter name
