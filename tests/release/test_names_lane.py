@@ -159,6 +159,20 @@ def test_a_map_of_the_other_lane_is_refused(tmp_path):
         names.load_map(root)
 
 
+def test_the_function_starts_step_follows_the_lane():
+    import starts
+
+    assert starts.use_lane("apache-proto") is lane.APACHE_PROTO
+    assert starts.OUT.as_posix() == "build/apache-proto/starts"
+    assert starts.NAMES_PLAN.as_posix() == "build/apache-proto/names/plan-all.json"
+    assert (starts.RELEASE_SHA256, starts.PROTOTYPE_SHA256) == (APACHE_PROTO_SHA256, RELEASE_SHA256)
+    assert gb.RELEASE_PROGRAM == "s2_proto.elf" and names.RECORD.as_posix() == "docs/apache-proto/ghidra-applied.tsv"
+    assert starts.use_lane("release") is lane.RELEASE
+    assert starts.OUT.as_posix() == "build/release/starts"
+    assert starts.NAMES_PLAN.as_posix() == "build/release/names/plan-all.json"
+    assert (starts.RELEASE_SHA256, starts.PROTOTYPE_SHA256) == (RELEASE_SHA256, PROTOTYPE_SHA256)
+
+
 def test_unknown_programs_are_refused():
     with pytest.raises(gb.BridgeError, match="not two known programs"):
         gb.use_programs("SCUS_971.34", "/socom-release", "other.elf", "/other.elf")

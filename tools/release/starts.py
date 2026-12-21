@@ -80,6 +80,16 @@ hx = nm.hx
 Refused = nm.Refused
 
 
+def use_lane(name: str | None):
+    """Run this step for another lane (names.use_lane): its scratch folder, names plan and executables."""
+
+    global OUT, NAMES_PLAN, RELEASE_SHA256, PROTOTYPE_SHA256
+    which = nm.use_lane(name)
+    OUT, NAMES_PLAN = which.scratch / "starts", which.scratch / "names" / "plan-all.json"
+    RELEASE_SHA256, PROTOTYPE_SHA256 = nm.RELEASE_SHA256, nm.PROTOTYPE_SHA256
+    return which
+
+
 class Stop(nm.Stop):
     kind = "stop"
 
@@ -1052,15 +1062,15 @@ def classify_boundary(entry: dict, model: Model, names_plan: dict) -> dict:
     return {"decision": "cannot", "reason": "no create makes Ghidra's body equal the map's extent"}
 
 
-def build_plan(root: Path, bridge, names_path: Path = NAMES_PLAN, progress=None, image=None,
+def build_plan(root: Path, bridge, names_path: Path | None = None, progress=None, image=None,
                patterns_path: Path | None = None, patterns: dict | None = None) -> dict:
     check = nm.preflight(bridge)
     if not check["ok"]:
         raise Refused("preflight failed: " + "; ".join(check["errors"]))
     say = progress or (lambda m: None)
     rows, _, map_sha = nm.load_map(root)
-    names_plan = load_names_plan(root, names_path)
-    image = image or elfimage.load(root / nm.RELEASE_ELF, "release")
+    names_plan = load_names_plan(root, names_path or NAMES_PLAN)
+    image = image or elfimage.load(root / nm.RELEASE_ELF, nm.RELEASE_ROLE)
     functions = read_functions(bridge)
     planned_entries = {int(e["address"], 16) for e in names_plan["entries"] if e["function"] in ("exists", "boundary")}
     planned_entries |= {int(g["address"], 16) for g in names_plan["ghidra_only"]}
@@ -1921,7 +1931,7 @@ def apply(root: Path, plan_path: Path, bridge, *, dry_run: bool, today: str | No
     check = nm.preflight(bridge)
     if not check["ok"]:
         raise Refused("preflight failed: " + "; ".join(check["errors"]))
-    image = image or elfimage.load(root / nm.RELEASE_ELF, "release")
+    image = image or elfimage.load(root / nm.RELEASE_ELF, nm.RELEASE_ROLE)
     out = (root / OUT / f"{plan_path.stem}.dry-run.json") if dry_run else next_report(root)
     applier = Applier(bridge, plan, image, dry_run, batch, only)
     stopped, kind, side_effects = None, None, []
@@ -1980,8 +1990,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--apply", type=Path, metavar="PLAN")
     mode.add_argument("--confirm-saved", type=Path, metavar="REPORT")
     mode.add_argument("--discard-unsaved", type=Path, metavar="REPORT")
-    parser.add_argument("--names-plan", type=Path, default=NAMES_PLAN,
-                        help="the names plan of the whole map (default build/release/names/plan-all.json)")
+    parser.add_argument("--lane", choices=sorted(nm.lanes.LANES), default="release",
+                        help="the lane whose map, record and Ghidra program the step works on (default: release)")
+    parser.add_argument("--names-plan", type=Path,
+                        help="the names plan of the whole map (default: the lane's names/plan-all.json)")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--batch", type=int, metavar="N", help="with --apply: stop after N planned entries")
@@ -1993,6 +2005,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    use_lane(args.lane)
     try:
         if args.plan:
             plan = build_plan(root, gb.Bridge(args.url, read_only=True), args.names_plan,

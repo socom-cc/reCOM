@@ -881,9 +881,12 @@ def thunk_shows_target(address: int, name: str | None, live_list: dict, targets:
 
 
 def global_names(rows, proto_list, live_list, keep: dict | None = None,
-                 decided: frozenset = frozenset()) -> tuple[dict, dict]:
+                 decided: frozenset = frozenset(), targets: dict | None = None) -> tuple[dict, dict]:
     """Every planned name (whole map) and its collisions with each other and with live names.
 
+    ``targets``: release thunk -> its target where the caller read the jump from the image; the
+    name alone does not give the target of a thunk whose shown name two functions hold (an
+    overload), and such a thunk would be counted as one holder more.
     ``keep``: functions that keep their live name (address -> why), e.g. a label clash.
     ``decided``: new functions the user's decisions name; their names are no holders here (an
     overload is legal C++; the plan lists names shared with them as notes instead).
@@ -907,7 +910,7 @@ def global_names(rows, proto_list, live_list, keep: dict | None = None,
     for address, (name, _, _) in planned.items():
         if name:
             holders[name].add(address)
-    targets = thunk_targets(live_list)
+    targets = thunk_targets(live_list) if targets is None else targets
     for address, fn in live_list.items():
         name = fn["name"]
         if address in (keep or {}) or address in decided:
@@ -1049,13 +1052,13 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
     keep = {a: LABEL_CLASH.format(name=wanted[a], live=live_list[a]["name"])
             for a in sorted(wanted) if wanted[a] in at_entry.get(a, [])}
     decision_clash = {a for a, full in decision_wanted.items() if full in at_entry.get(a, [])}
-    planned, collisions = global_names(rows, proto_list, live_list, keep, decided)
     targets = thunk_targets(live_list)
     starts = {r["release_address"] for r in rows if r["release_address"] is not None}
     image = image or elfimage.load(root / RELEASE_ELF, RELEASE_ROLE)
     for address, target in list(targets.items()):
-        if target is None:  # a thunk that has its own name: read the jump itself
+        if target is None:  # a thunk that has its own name, or whose shown name two functions hold: read the jump
             targets[address] = image_thunk_target(image, address)
+    planned, collisions = global_names(rows, proto_list, live_list, keep, decided, targets)
     creates, create_facts = plan_creates(rows, bridge, live_list, frozenset(assumed), image, exclude)
     selected = {r["release_address"] for r in chosen}
 

@@ -624,3 +624,19 @@ def test_a_named_thunk_gets_its_target_from_the_jump():
     img = image_for([row(0x200000, 0x08, "exact", 0x300000, "X")], {0x200000: j(0x200100), 0x200004: NOP})
     assert names.image_thunk_target(img, 0x200000) == 0x200100
     assert names.image_thunk_target(img, 0x200004) is None
+
+
+def test_a_default_thunk_of_an_overload_is_no_third_holder_of_the_name(tmp_path):
+    # two functions hold the name in both programs; the thunk of one shows it and holds nothing
+    rows = [row(0x200000, 0x08, "new"), row(0x200100, 0x10, "exact", 0x300100, "D__1AFv"),
+            row(0x200200, 0x10, "deviating", 0x300200, "D__1AFi")]
+    PROTO[0x300100] = PROTO[0x300200] = "A::D"
+    g = small_ghidra(rows, {0x200000: j(0x200200), 0x200004: NOP})
+    g.release.add(0x200100, 0x20010F, "A::D")
+    g.release.add(0x200200, 0x20020F, "A::D")
+    g.release.add(0x200000, 0x200007, thunk_of=0x200200)
+    root, plan, path = plan_for(tmp_path, g, module=None, rows=rows)
+    by = {e["address"]: e for e in plan["entries"]}
+    assert plan["collisions"] == [] and plan["summary"]["collisions"] == 0
+    assert by["0x200100"]["name"] == by["0x200200"]["name"] == "A::D" and by["0x200000"]["name"] is None
+    assert by["0x200000"]["live"]["thunk_target"] == "0x200200"
