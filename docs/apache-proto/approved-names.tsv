@@ -799,3 +799,17 @@ row	release	class	name	decision	date	note
 41007	0x1f50f0	-	zAnimLoadUIGetPlayerInfo	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
 41008	0x1f61a0	-	zAnimLoadUIPlayMPEG	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
 41009	0x1fadd0	-	zAnimLoadUICopyUIVar	accepted	2026-12-21	ui-command-names.xlsx; the scheme zAnimLoadUI<Command> accepted in conversation
+10021	0x35b770	C2DFont	LoadChar	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10022	0x35bc20	std::map<u16,C2DFontEntry>	operator[]	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10023	0x35bea0	C2DFontEntry	~C2DFontEntry	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10025	0x35bf40	std::map<u16,C2DFontEntry>	find	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10035	0x35c530	std::map<u16,C2DFontEntry>	clear	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10036	0x35c570	std::map<u16,C2DFontEntry>	swap	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10037	0x35c630	std::map<u16,C2DFontEntry>	map	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10044	0x35c8e0	std::vector<C2DFontElement>	resize	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10045	0x35c9a0	std::vector<C2DFontCharLayout>	resize	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10046	0x35ca80	C2DFontCharPart	~C2DFontCharPart	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10047	0x35cb00	C2DFontCharPart	C2DFontCharPart	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10048	0x35cb30	std::vector<VowelRangeLayouts>	resize	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10049	0x35cbf0	std::vector<LeadRangeLayouts>	resize	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
+10059	0x35e970	C2DFontCharLayout	C2DFontCharLayout	accepted	2026-12-21	accepted-names.xlsx Check; in conversation: all proposals accepted
