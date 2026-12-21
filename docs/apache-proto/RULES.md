@@ -53,8 +53,10 @@ Stage 3's first step takes the lane the same way: `names.py --lane apache-proto`
 folder's map, notes and `approved-names.tsv`, reads names from `SCUS_971.34`, writes to
 `s2_proto.elf` only and keeps its record in `ghidra-applied.tsv` here. A plan made for one lane
 is refused under the other. The comment it writes at a function starts `SOCOM 2 prototype map:`
-and calls the other side `SOCOM 1 release`. The later steps of stage 3 (signatures, function
-starts, globals, references, RTTI names, types) have no lane option yet.
+and calls the other side `SOCOM 1 release`. `starts.py` and `signatures.py` take the same option.
+Signatures are read from `SCUS_971.34`; every type one names must be in `s2_proto.elf` first, and
+no signature is derived from a mangled symbol, because the reference has none. The remaining
+steps of stage 3 (globals, references, RTTI names, types) have no lane option yet.
 
 ## Ghidra
 
