@@ -3,6 +3,8 @@ release_address	applied	value	source_pair	date	state
 0x180008	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x140008 ENTRYPOINT (evidence entry; flags imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x140008 ENTRYPOINT (deviating)	2026-12-20	saved 2026-12-20
 0x1801c8	name	_exit	0x1401c8 _exit (exact)	2026-12-20	saved 2026-12-20
 0x1801c8	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x1401c8 _exit (evidence exact; flags owner-settled). // Owner -.	0x1401c8 _exit (exact)	2026-12-20	saved 2026-12-20
+0x1801e0	create	0x1801e0-0x1804ff	0x1401e0 __dt__8COurGameFv (deviating)	2026-12-20	saved 2026-12-20
+0x1801e0	extent-accepted	0x1801e0-0x1804ff: unreachable [['0x180250', '0x18026b'], ['0x1802c0', '0x1802db'], ['0x180358', '0x180373'], ['0x1803e0', '0x1803fb'], ['0x180498', '0x1804b3']]	0x1401e0 __dt__8COurGameFv (deviating)	2026-12-20	saved 2026-12-20
 0x180500	create	0x180500-0x180507	0x1405c0 StopPlay__8COurGameFv (exact)	2026-12-20	saved 2026-12-20
 0x180500	name	COurGame::StopPlay	0x1405c0 StopPlay__8COurGameFv (exact)	2026-12-20	saved 2026-12-20
 0x180500	label	StopPlay__8COurGameFv	0x1405c0 StopPlay__8COurGameFv (exact)	2026-12-20	saved 2026-12-20
@@ -103,11 +105,17 @@ release_address	applied	value	source_pair	date	state
 0x181870	name	std::bad_cast::~bad_cast	0x143530 __dt__Q23std8bad_castFv (deviating)	2026-12-20	saved 2026-12-20
 0x181870	label	__dt__Q23std8bad_castFv	0x143530 __dt__Q23std8bad_castFv (deviating)	2026-12-20	saved 2026-12-20
 0x181870	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x143530 __dt__Q23std8bad_castFv (evidence call-deviating; flags moved). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x143530 __dt__Q23std8bad_castFv (deviating)	2026-12-20	saved 2026-12-20
+0x1818d0	create	0x1818d0-0x1818db	0x1435e0 what__Q23std8bad_castCFv (exact)	2026-12-20	saved 2026-12-20
+0x1818d0	disassemble	0x1818d0-0x1818db	0x1435e0 what__Q23std8bad_castCFv (exact)	2026-12-20	saved 2026-12-20
+0x1818e0	create	0x1818e0-0x1818eb	0x1435f0 what__Q23std9exceptionCFv (exact)	2026-12-20	saved 2026-12-20
+0x1818e0	disassemble	0x1818e0-0x1818eb	0x1435f0 what__Q23std9exceptionCFv (exact)	2026-12-20	saved 2026-12-20
 0x1818f0	name	operator_new[]	0x141920 __nwa__FUi (deviating)	2026-12-20	saved 2026-12-20
 0x1818f0	label	__nwa__FUi	0x141920 __nwa__FUi (deviating)	2026-12-20	saved 2026-12-20
 0x1818f0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x141920 __nwa__FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/apache-proto/notes/fts-game-root.md.	0x141920 __nwa__FUi (deviating)	2026-12-20	saved 2026-12-20
 0x181910	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/main.cpp; settled: docs/apache-proto/notes/fts-game-root.md.	new	2026-12-20	saved 2026-12-20
 0x181990	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/Apps/FTS/main.cpp; settled: docs/apache-proto/notes/fts-game-root.md.	new	2026-12-20	saved 2026-12-20
+0x1819f0	create	0x1819f0-0x1819fb	new	2026-12-20	saved 2026-12-20
+0x1819f0	disassemble	0x1819f0-0x1819fb	new	2026-12-20	saved 2026-12-20
 0x181a00	name	operator_new	0x141930 __nw__FUi (deviating)	2026-12-20	saved 2026-12-20
 0x181a00	label	__nw__FUi	0x141930 __nw__FUi (deviating)	2026-12-20	saved 2026-12-20
 0x181a00	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x141930 __nw__FUi (evidence settled; flags moved). // Owner src/Apps/FTS/main.cpp; settled: docs/apache-proto/notes/fts-game-root.md.	0x141930 __nw__FUi (deviating)	2026-12-20	saved 2026-12-20
@@ -164,6 +172,8 @@ release_address	applied	value	source_pair	date	state
 0x183520	name	FindExceptionRecord	0x144fd0 FindExceptionRecord__FPcP13ExceptionInfo (deviating)	2026-12-20	saved 2026-12-20
 0x183520	label	FindExceptionRecord__FPcP13ExceptionInfo	0x144fd0 FindExceptionRecord__FPcP13ExceptionInfo (deviating)	2026-12-20	saved 2026-12-20
 0x183520	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x144fd0 FindExceptionRecord__FPcP13ExceptionInfo (evidence call-deviating; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x144fd0 FindExceptionRecord__FPcP13ExceptionInfo (deviating)	2026-12-20	saved 2026-12-20
+0x1836e0	create	0x1836e0-0x1836eb	0x145190 what__Q23std13bad_exceptionCFv (exact)	2026-12-20	saved 2026-12-20
+0x1836e0	disassemble	0x1836e0-0x1836eb	0x145190 what__Q23std13bad_exceptionCFv (exact)	2026-12-20	saved 2026-12-20
 0x1836f0	name	__TransferControl	0x1451a0 __TransferControl__FP12ThrowContextP13ExceptionInfoPc (exact)	2026-12-20	saved 2026-12-20
 0x1836f0	label	__TransferControl__FP12ThrowContextP13ExceptionInfoPc	0x1451a0 __TransferControl__FP12ThrowContextP13ExceptionInfoPc (exact)	2026-12-20	saved 2026-12-20
 0x1836f0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x1451a0 __TransferControl__FP12ThrowContextP13ExceptionInfoPc (evidence exact; flags -). // Owner -.	0x1451a0 __TransferControl__FP12ThrowContextP13ExceptionInfoPc (exact)	2026-12-20	saved 2026-12-20
@@ -202,6 +212,8 @@ release_address	applied	value	source_pair	date	state
 0x183de0	name	std::ios_base::init	0x145840 init__Q23std8ios_baseFPv (exact)	2026-12-20	saved 2026-12-20
 0x183de0	label	init__Q23std8ios_baseFPv	0x145840 init__Q23std8ios_baseFPv (exact)	2026-12-20	saved 2026-12-20
 0x183de0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x145840 init__Q23std8ios_baseFPv (evidence exact; flags -). // Owner -.	0x145840 init__Q23std8ios_baseFPv (exact)	2026-12-20	saved 2026-12-20
+0x183eb0	create	0x183eb0-0x183eb7	0x145910 what__Q33std8ios_base7failureCFv (exact)	2026-12-20	saved 2026-12-20
+0x183eb0	disassemble	0x183eb0-0x183eb7	0x145910 what__Q33std8ios_base7failureCFv (exact)	2026-12-20	saved 2026-12-20
 0x183ec0	name	std::_RefCountedPtr<std::__locale_imp<1>,std::_Single<std::__locale_imp<1>>>::_RefCountedPtr	0x145920 __ct__Q23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>>FRCQ23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>> (deviating)	2026-12-20	saved 2026-12-20
 0x183ec0	label	__ct__Q23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>>FRCQ23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>>	0x145920 __ct__Q23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>>FRCQ23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>> (deviating)	2026-12-20	saved 2026-12-20
 0x183ec0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x145920 __ct__Q23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>>FRCQ23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>> (evidence call; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x145920 __ct__Q23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>>FRCQ23std80_RefCountedPtr<Q23std15__locale_imp<1>,Q23std32_Single<Q23std15__locale_imp<1>>> (deviating)	2026-12-20	saved 2026-12-20
@@ -540,6 +552,10 @@ release_address	applied	value	source_pair	date	state
 0x189b40	name	std::codecvt<wchar_t,char,int>::~codecvt	0x14b370 __dt__Q23std14codecvt<w,c,i>Fv (deviating)	2026-12-20	saved 2026-12-20
 0x189b40	label	__dt__Q23std14codecvt<w,c,i>Fv	0x14b370 __dt__Q23std14codecvt<w,c,i>Fv (deviating)	2026-12-20	saved 2026-12-20
 0x189b40	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x14b370 __dt__Q23std14codecvt<w,c,i>Fv (evidence vtable-slot; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x14b370 __dt__Q23std14codecvt<w,c,i>Fv (deviating)	2026-12-20	saved 2026-12-20
+0x189ba0	create	0x189ba0-0x189c3f	0x14b3d0 do_out__Q23std14codecvt<w,c,i>CFRiPCwPCwRPCwPcPcRPc (deviating)	2026-12-20	saved 2026-12-20
+0x189ba0	extent-accepted	0x189ba0-0x189c3f: unreachable [['0x189c2c', '0x189c2f']]	0x14b3d0 do_out__Q23std14codecvt<w,c,i>CFRiPCwPCwRPCwPcPcRPc (deviating)	2026-12-20	saved 2026-12-20
+0x189c40	create	0x189c40-0x189cdf	0x14b460 do_in__Q23std14codecvt<w,c,i>CFRiPCcPCcRPCcPwPwRPw (deviating)	2026-12-20	saved 2026-12-20
+0x189c40	extent-accepted	0x189c40-0x189cdf: unreachable [['0x189ccc', '0x189ccf']]	0x14b460 do_in__Q23std14codecvt<w,c,i>CFRiPCcPCcRPCcPwPwRPw (deviating)	2026-12-20	saved 2026-12-20
 0x189ce0	create	0x189ce0-0x189d1b	0x14b4f0 do_length__Q23std14codecvt<w,c,i>CFRiPCcPCcUi (deviating)	2026-12-20	saved 2026-12-20
 0x189ce0	name	std::codecvt<wchar_t,char,int>::do_length	0x14b4f0 do_length__Q23std14codecvt<w,c,i>CFRiPCcPCcUi (deviating)	2026-12-20	saved 2026-12-20
 0x189ce0	label	do_length__Q23std14codecvt<w,c,i>CFRiPCcPCcUi	0x14b4f0 do_length__Q23std14codecvt<w,c,i>CFRiPCcPCcUi (deviating)	2026-12-20	saved 2026-12-20
@@ -629,12 +645,16 @@ release_address	applied	value	source_pair	date	state
 0x18c1f0	name	Metrowerks::range_map<wchar_t,wchar_t>::operator[]	0x14d650 __vc__Q210Metrowerks14range_map<w,w>CFRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c1f0	label	__vc__Q210Metrowerks14range_map<w,w>CFRCw	0x14d650 __vc__Q210Metrowerks14range_map<w,w>CFRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c1f0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x14d650 __vc__Q210Metrowerks14range_map<w,w>CFRCw (evidence settled; flags -). // Owner -; settled: docs/apache-proto/notes/lib-c.md; named although the pair is not exact: it stands in the same place as in the prototype.	0x14d650 __vc__Q210Metrowerks14range_map<w,w>CFRCw (deviating)	2026-12-20	saved 2026-12-20
+0x18c2d0	create	0x18c2d0-0x18c2d7	0x14d700 what__Q23std11logic_errorCFv (exact)	2026-12-20	saved 2026-12-20
+0x18c2d0	disassemble	0x18c2d0-0x18c2d7	0x14d700 what__Q23std11logic_errorCFv (exact)	2026-12-20	saved 2026-12-20
 0x18c2e0	name	std::lower_bound<Metrowerks::range_map<wchar_t,wchar_t>::entry_const*,wchar_t>	0x14d710 lower_bound<PCQ310Metrowerks14range_map<w,w>5entry,w>__3stdFPCQ310Metrowerks14range_map<w,w>5entryPCQ310Metrowerks14range_map<w,w>5entryRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c2e0	label	lower_bound<PCQ310Metrowerks14range_map<w,w>5entry,w>__3stdFPCQ310Metrowerks14range_map<w,w>5entryPCQ310Metrowerks14range_map<w,w>5entryRCw	0x14d710 lower_bound<PCQ310Metrowerks14range_map<w,w>5entry,w>__3stdFPCQ310Metrowerks14range_map<w,w>5entryPCQ310Metrowerks14range_map<w,w>5entryRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c2e0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x14d710 lower_bound<PCQ310Metrowerks14range_map<w,w>5entry,w>__3stdFPCQ310Metrowerks14range_map<w,w>5entryPCQ310Metrowerks14range_map<w,w>5entryRCw (evidence settled; flags -). // Owner -; settled: docs/apache-proto/notes/lib-c.md; named although the pair is not exact: it stands in the same place as in the prototype.	0x14d710 lower_bound<PCQ310Metrowerks14range_map<w,w>5entry,w>__3stdFPCQ310Metrowerks14range_map<w,w>5entryPCQ310Metrowerks14range_map<w,w>5entryRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c3a0	name	std::lower_bound<Metrowerks::range_map<wchar_t,unsigned_char>::entry_const*,wchar_t>	0x14d790 lower_bound<PCQ310Metrowerks15range_map<w,Uc>5entry,w>__3stdFPCQ310Metrowerks15range_map<w,Uc>5entryPCQ310Metrowerks15range_map<w,Uc>5entryRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c3a0	label	lower_bound<PCQ310Metrowerks15range_map<w,Uc>5entry,w>__3stdFPCQ310Metrowerks15range_map<w,Uc>5entryPCQ310Metrowerks15range_map<w,Uc>5entryRCw	0x14d790 lower_bound<PCQ310Metrowerks15range_map<w,Uc>5entry,w>__3stdFPCQ310Metrowerks15range_map<w,Uc>5entryPCQ310Metrowerks15range_map<w,Uc>5entryRCw (deviating)	2026-12-20	saved 2026-12-20
 0x18c3a0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x14d790 lower_bound<PCQ310Metrowerks15range_map<w,Uc>5entry,w>__3stdFPCQ310Metrowerks15range_map<w,Uc>5entryPCQ310Metrowerks15range_map<w,Uc>5entryRCw (evidence settled; flags -). // Owner -; settled: docs/apache-proto/notes/lib-c.md; named although the pair is not exact: it stands in the same place as in the prototype.	0x14d790 lower_bound<PCQ310Metrowerks15range_map<w,Uc>5entry,w>__3stdFPCQ310Metrowerks15range_map<w,Uc>5entryPCQ310Metrowerks15range_map<w,Uc>5entryRCw (deviating)	2026-12-20	saved 2026-12-20
+0x18c470	create	0x18c470-0x18c47f	0x14d820 @8@72@__dt__Q23std39basic_ostream<c,Q23std14char_traits<c>>Fv (exact)	2026-12-20	saved 2026-12-20
+0x18c470	disassemble	0x18c470-0x18c47f	0x14d820 @8@72@__dt__Q23std39basic_ostream<c,Q23std14char_traits<c>>Fv (exact)	2026-12-20	saved 2026-12-20
 0x18c4b0	name	std::locale::global	0x14d860 global__Q23std6localeFv (deviating)	2026-12-20	saved 2026-12-20
 0x18c4b0	label	global__Q23std6localeFv	0x14d860 global__Q23std6localeFv (deviating)	2026-12-20	saved 2026-12-20
 0x18c4b0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x14d860 global__Q23std6localeFv (evidence call; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x14d860 global__Q23std6localeFv (deviating)	2026-12-20	saved 2026-12-20

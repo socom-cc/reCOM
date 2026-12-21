@@ -694,3 +694,41 @@ row	release	class	name	decision	date	note
 694	0x54e890	-	__sinit_util_output.cpp	accepted	2026-12-20	-
 695	0x552780	-	__sinit_st_shutdown.cpp	accepted	2026-12-19	-
 696	0x5527e0	-	__sinit_st_reboot.cpp	accepted	2026-12-19	-
+10002	0x1ff7c0	std::vector<zar::CKey*>::iterator	operator==	accepted	2026-12-20	accepted-names.xlsx Check
+10003	0x1ff7e0	std::vector<zar::CKey*>::iterator	operator++	accepted	2026-12-20	accepted-names.xlsx Check
+10004	0x1ff800	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-20	accepted-names.xlsx Check
+10005	0x1ff810	std::vector<zar::CKey*>::iterator	operator!=	accepted	2026-12-20	accepted-names.xlsx Check
+10006	0x1ff870	std::vector<zar::CKey*>::iterator	operator*	accepted	2026-12-20	accepted-names.xlsx Check
+10007	0x1ff890	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-20	accepted-names.xlsx Check
+10008	0x1ff8a0	std::vector<zar::CKey*>::const_iterator	const_iterator	accepted	2026-12-20	accepted-names.xlsx Check
+10018	0x359af0	C2DFontJamo	~C2DFontJamo	accepted	2026-12-20	accepted-names.xlsx Check
+10019	0x359b70	C2DFontJamo	C2DFontJamo	accepted	2026-12-20	accepted-names.xlsx Check
+20006	0x359a60	-	zrdr_flat_findtag	accepted	2026-12-20	helper-names.xlsx Helpers
+20008	0x359a90	std::vector<LeadRangeLayouts>	vector	accepted	2026-12-20	helper-names.xlsx Helpers
+20009	0x359ab0	std::vector<VowelRangeLayouts>	vector	accepted	2026-12-20	helper-names.xlsx Helpers
+20010	0x359ad0	std::vector<C2DFontCharLayout>	vector	accepted	2026-12-20	helper-names.xlsx Helpers
+20011	0x35b1f0	std::vector<CSaferStr>	~vector	accepted	2026-12-20	helper-names.xlsx Helpers
+20012	0x35bf30	std::vector<C2DFontElement>	alloc	accepted	2026-12-20	helper-names.xlsx Helpers
+20013	0x35c110	std::map<u16,C2DFontEntry>	destroy	accepted	2026-12-20	helper-names.xlsx Helpers
+20016	0x35c430	std::allocator<std::map<u16,C2DFontEntry>::node>	deallocate	accepted	2026-12-20	helper-names.xlsx Helpers
+20017	0x35c440	std::map<u16,C2DFontEntry>	node_alloc	accepted	2026-12-20	helper-names.xlsx Helpers
+20018	0x35c450	std::allocator<std::pair<u16_const,C2DFontEntry>>	destroy	accepted	2026-12-20	helper-names.xlsx Helpers
+20019	0x35c520	std::map<u16,C2DFontEntry>	alloc	accepted	2026-12-20	helper-names.xlsx Helpers
+20020	0x35d370	std::vector<C2DFontElement>	init	accepted	2026-12-20	helper-names.xlsx Helpers
+20021	0x35d4e0	std::map<u16,C2DFontEntry>	insert_one	accepted	2026-12-20	helper-names.xlsx Helpers
+20022	0x35d610	std::pair<u16_const,C2DFontEntry>	pair	accepted	2026-12-20	helper-names.xlsx Helpers
+20023	0x35d6c0	std::vector<C2DFontElement>	vector	accepted	2026-12-20	helper-names.xlsx Helpers
+20024	0x35d730	std::vector<C2DFontElement>	end	accepted	2026-12-20	helper-names.xlsx Helpers
+20025	0x35d750	std::vector<C2DFontElement>	begin	accepted	2026-12-20	helper-names.xlsx Helpers
+20026	0x35d760	std::vector<C2DFontElement>	vector	accepted	2026-12-20	helper-names.xlsx Helpers
+20027	0x35d780	std::vector<C2DFontElement>	alloc	accepted	2026-12-20	helper-names.xlsx Helpers
+20028	0x35bfc0	std::map<int,C2DFontJamoStyle>	operator[]	accepted	2026-12-20	helper-names.xlsx Helpers
+20029	0x35c090	std::map<int,C2DFontJamoStyle>	find	accepted	2026-12-20	helper-names.xlsx Helpers
+20030	0x35c650	std::map<int,C2DFontJamoStyle>	destroy	accepted	2026-12-20	helper-names.xlsx Helpers
+20031	0x35c880	std::allocator<std::map<int,C2DFontJamoStyle>::node>	deallocate	accepted	2026-12-20	helper-names.xlsx Helpers
+20032	0x35c890	std::map<int,C2DFontJamoStyle>	node_alloc	accepted	2026-12-20	helper-names.xlsx Helpers
+20033	0x35c8a0	std::allocator<std::pair<int_const,C2DFontJamoStyle>>	destroy	accepted	2026-12-20	helper-names.xlsx Helpers
+20034	0x35c8b0	std::map<int,C2DFontJamoStyle>	alloc	accepted	2026-12-20	helper-names.xlsx Helpers
+20035	0x35c8c0	std::map<int,C2DFontJamoStyle>	map	accepted	2026-12-20	helper-names.xlsx Helpers
+20036	0x35d790	std::map<int,C2DFontJamoStyle>	insert_one	accepted	2026-12-20	helper-names.xlsx Helpers
+10060	0x4b0e60	COptions	~COptions	user's name	2026-12-20	accepted-names.xlsx Check
