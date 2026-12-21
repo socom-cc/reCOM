@@ -1868,3 +1868,84 @@ row	release	class	name	decision	date	note
 63033	0x430030	-	LobbyFreeList<LadderItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63034	0x4300f0	CZOnlineLobby	CallStateHandler	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63035	0x4309e0	-	InitLobbyStateFIFO	user's name	2026-12-21	returned/gamez-zNetwork.xlsx Names; sheet proposal InitLobbyStateFifo
+64002	0x207f60	-	ResetBodyList	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64003	0x2087e0	CBody	ReleaseBlend	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64004	0x208820	CBody	AcquireBlend	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64005	0x20a040	ACTIVE_ANIM	SetTimeScale	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64006	0x20aa90	CBody	SetPartFlag	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64007	0x20ac70	CZBodyPart	ApplyPose	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64008	0x20af40	CBody	InitPartPositions	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64009	0x20b240	CBody	SetPart	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64010	0x20b4c0	CBody	AttachAuxPart	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64011	0x20b620	CQuat	CQuat	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64012	0x20b940	RTList<CBlendOverlay>	~RTList	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64013	0x20b9f0	CZBodyPart	Clear	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64014	0x20c210	ACTIVE_ANIM	~ACTIVE_ANIM	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64015	0x20c410	ACTIVE_ANIM	ACTIVE_ANIM	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64016	0x20cbb0	CZBodyAnimBlend	CZBodyAnimBlend	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+66002	0x269960	zdb::CTexPalList	FreeStorage	accepted	2026-12-21	gamez-zParticle.xlsx Names; chat review; sheet proposal zdb::CDynTexList::FreePalettes
+66003	0x2699e0	zdb::CTexList	FreeStorage	accepted	2026-12-21	gamez-zParticle.xlsx Names; chat review; sheet proposal zdb::CDynTexList::FreeTextures
+65003	0x2562e0	CMatrix	ToVu0	user's name	2026-12-21	returned/gamez-zNode.xlsx Names; sheet proposal CMatrix::AsVu0Matrix
+65004	0x2562f0	CMatrix	ToVu0	user's name	2026-12-21	returned/gamez-zNode.xlsx Names; sheet proposal CMatrix::AsVu0Matrix
+65005	0x256300	CMatrix	ToVu0	user's name	2026-12-21	returned/gamez-zNode.xlsx Names; sheet proposal CMatrix::AsVu0Matrix
+65006	0x2568c0	zdb::CNode	ReadChildren	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65007	0x257170	zdb::CModel	SetAssetLib	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65008	0x257180	zdb::CRefList	Clear	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65009	0x257190	zdb::CAssetMgr	GetAssetList	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65010	0x2571e0	zdb::CModelVector	RemoveModel	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65011	0x258140	zdb::CNode	CopyNodeParams	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65012	0x258900	zdb::CNode	SetDescendantRenderGroup	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65013	0x258bd0	zdb::CNode	GetChildren	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65014	0x258bf0	zdb::CNode	SetRenderGroup	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65015	0x258ee0	zdb::CNode	GetWorldMatrix	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65016	0x2593b0	zdb::CNode	DeleteDIs	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65019	0x25b240	zdb::CNode	FindChild	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65020	0x25d760	zdb::CNode	GetParent	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65021	0x25dc20	zdb::CNode	TransformBBox	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65022	0x25e050	zdb::CModel	RemoveFromAssetList	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65023	0x25e1a0	zdb::CAssetLib	GetModel	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65024	0x25eae0	zdb::CSaveLoad	LoadModels_PS2	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65025	0x25f420	zdb::CNode	GetName	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65026	0x260270	zdb::CWorld	CmdTickRemoveDecals	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65027	0x260320	zdb::CWorld	CmdParseRemoveDecals	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65028	0x2603a0	zdb::CWorld	RegisterAnimCommands	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65029	0x2603d0	zdb::CSaveLoad	DupName	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65030	0x260440	zdb::CWorld	GetWorld	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65031	0x2628d0	zdb::CTexList	GetHandle	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65032	0x2632f0	zdb::CWorld	GetIntersects	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65033	0x2636f0	zdb::CWorld	AddAssetLibCharacters	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65034	0x263790	zdb::CWorld	AddAssetLibCharacter	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65035	0x264630	-	SetupWorldCamera	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65036	0x2646f0	zdb::CWorld	AddChildBBox	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65037	0x264760	-	BuildWorldCameraMatrix	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65038	0x264970	zdb::CWorld	BuildChildBBox	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65039	0x265d70	CGameMenu	LoadDesignLibs	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65040	0x2660b0	zdb::CAssetList	AddLib	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65041	0x2661d0	zdb::CTexList	GetHandle	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65042	0x266260	zdb::CAssetLib	FindModel	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65043	0x2664a0	zdb::CAssetList	FindTexHandle	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65044	0x267360	zdb::CRipple	TickVertices	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+67002	0x2715b0	CRdrFile	LoadFromBuffer	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67003	0x271dd0	_zrdr	GetType	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67004	0x272af0	-	zrdr_findIRECT	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67005	0x2739e0	_zrdr	IsType	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::IsElementType
+67006	0x273a80	-	zrdr_find_string_idx	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal zrdr_findstringindex
+67007	0x274980	CRdrIO	CRdrIO	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67008	0x274ac0	zrdr_sym	~zrdr_sym	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67010	0x274ce0	CRdrIO	Preprocess	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67011	0x276520	CRdrIO	Open	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67012	0x2765a0	CRdrIO	Open	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67013	0x2766f0	CRdrIO	~CRdrIO	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67014	0x277940	zrdr_sym	operator=	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67015	0x2779b0	zrdr_sym	zrdr_sym	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67016	0x278430	CRdrEditor	addfloatnode	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67017	0x278f20	_zrdr	MakeArray	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67019	0x27a030	std::list<_zrdr*>::iterator	operator!=	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::GetArray
+67020	0x27a050	std::list<_zrdr*>	end	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::IsInt
+67021	0x27a060	std::list<_zrdr*>::iterator	operator++	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::GetElement
+67023	0x27a530	std::list<_zrdr*>::iterator	operator*	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::IsFloat
+67024	0x27a540	std::list<_zrdr*>	begin	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::IsTag
+67025	0x27a950	-	zrdr_newarray	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67018	0x279da0	-	zrdr_replaceclone	user's name	2026-12-21	gamez-zReader.xlsx Names; chat review; sheet proposal zrdr_dedupe_walk
+67022	0x27a080	-	zrdr_equals	user's name	2026-12-21	gamez-zReader.xlsx Names; chat review; sheet proposal zrdr_deepcompare
+65017	0x259c70	zdb::CNode	SetDynamicMotion	accepted	2026-12-21	gamez-zNode.xlsx Names; chat review; SOCOM 1's SetDynamicMotion__Q23zdb5CNodeFbb; sheet proposal zdb::CNode::SetDescendantActive
