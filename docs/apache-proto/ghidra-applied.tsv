@@ -21399,7 +21399,8 @@ release_address	applied	value	source_pair	date	state
 0x36e700	label	SetDynamicLOD__Fi	0x31f480 SetDynamicLOD__Fi (deviating)	2026-12-20	saved 2026-12-20
 0x36e700	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31f480 SetDynamicLOD__Fi (evidence settled; flags -). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; signature carried from the prototype as a starting point (the pair is not exact).	0x31f480 SetDynamicLOD__Fi (deviating)	2026-12-21	saved 2026-12-21
 0x36e700	prototype	void __stdcall SetDynamicLOD(int param_1) [storage param_1=a0_lo:4]	0x31f480 SetDynamicLOD__Fi (deviating)	2026-12-21	saved 2026-12-21
-0x36e810	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
+0x36e810	name	zVid_SyncV	approved-names row 78002	2026-12-22	saved 2026-12-22
+0x36e810	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78002, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x36e8b0	name	zVid_Sync0	0x31f570 zVid_Sync0__Fv (deviating)	2026-12-20	saved 2026-12-20
 0x36e8b0	label	zVid_Sync0__Fv	0x31f570 zVid_Sync0__Fv (deviating)	2026-12-20	saved 2026-12-20
 0x36e8b0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31f570 zVid_Sync0__Fv (evidence settled; flags -). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; signature carried from the prototype as a starting point (the pair is not exact).	0x31f570 zVid_Sync0__Fv (deviating)	2026-12-21	saved 2026-12-21
@@ -21414,15 +21415,22 @@ release_address	applied	value	source_pair	date	state
 0x36e970	prototype	void __stdcall zvid_MpegReset(void)	0x31f730 zvid_MpegReset__Fv (deviating)	2026-12-21	saved 2026-12-21
 0x36eb40	name	zVid_SetOffset	0x31f630 zVid_SetOffset (exact)	2026-12-20	saved 2026-12-20
 0x36eb40	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x31f630 zVid_SetOffset (evidence exact; flags -). // Owner src/gamez/zVideo/zvid_init.cpp.	0x31f630 zVid_SetOffset (exact)	2026-12-20	saved 2026-12-20
-0x36ebd0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
-0x36ec70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
+0x36ebd0	name	zVid_SetOffset	approved-names row 78003	2026-12-22	saved 2026-12-22
+0x36ebd0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78003, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
+0x36ec70	name	zVid_SetScissorRect	approved-names row 78004	2026-12-22	saved 2026-12-22
+0x36ec70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78004, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x36ecf0	name	zVid_SetScissorRect	0x31f6c0 zVid_SetScissorRect (exact)	2026-12-20	saved 2026-12-20
 0x36ecf0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x31f6c0 zVid_SetScissorRect (evidence exact; flags -). // Owner src/gamez/zVideo/zvid_init.cpp.	0x31f6c0 zVid_SetScissorRect (exact)	2026-12-20	saved 2026-12-20
-0x36ed60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
-0x36ee20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
-0x36eee0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
-0x36ef00	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
-0x36ef20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
+0x36ed60	name	zVid_KickFinalPacket	approved-names row 78005	2026-12-22	saved 2026-12-22
+0x36ed60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78005, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
+0x36ee20	name	zVid_KickBlurPacket	approved-names row 78006	2026-12-22	saved 2026-12-22
+0x36ee20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78006, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
+0x36eee0	name	zVid_SetBlurAlpha	approved-names row 78007	2026-12-22	saved 2026-12-22
+0x36eee0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78007, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
+0x36ef00	name	zVid_SetBlurColor	approved-names row 78008	2026-12-22	saved 2026-12-22
+0x36ef00	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78008, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
+0x36ef20	name	zVid_ReadZBuffer	approved-names row 78009	2026-12-22	saved 2026-12-22
+0x36ef20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78009, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x36f050	name	zVid_Scissor	0x31f8d0 zVid_Scissor__Fiiii (deviating)	2026-12-20	saved 2026-12-20
 0x36f050	label	zVid_Scissor__Fiiii	0x31f8d0 zVid_Scissor__Fiiii (deviating)	2026-12-20	saved 2026-12-20
 0x36f050	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31f8d0 zVid_Scissor__Fiiii (evidence settled; flags -). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; signature carried from the prototype as a starting point (the pair is not exact).	0x31f8d0 zVid_Scissor__Fiiii (deviating)	2026-12-21	saved 2026-12-21
@@ -21431,7 +21439,8 @@ release_address	applied	value	source_pair	date	state
 0x36f170	label	SetGSReg__FsUl	0x31f9b0 SetGSReg__FsUl (deviating)	2026-12-20	saved 2026-12-20
 0x36f170	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31f9b0 SetGSReg__FsUl (evidence settled; flags -). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; signature carried from the prototype as a starting point (the pair is not exact).	0x31f9b0 SetGSReg__FsUl (deviating)	2026-12-21	saved 2026-12-21
 0x36f170	prototype	void __stdcall SetGSReg(short param_1, ulonglong param_2) [storage param_1=a0_lo:2, param_2=a1:8]	0x31f9b0 SetGSReg__FsUl (deviating)	2026-12-21	saved 2026-12-21
-0x36f210	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
+0x36f210	name	zVid_KickFramePacket	approved-names row 78010	2026-12-22	saved 2026-12-22
+0x36f210	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78010, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x36f230	name	zVid_Open	0x31fa40 zVid_Open__Fv (deviating)	2026-12-20	saved 2026-12-20
 0x36f230	label	zVid_Open__Fv	0x31fa40 zVid_Open__Fv (deviating)	2026-12-20	saved 2026-12-20
 0x36f230	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31fa40 zVid_Open__Fv (evidence settled; flags -). // Owner src/gamez/zVideo/zvid_init.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; signature carried from the prototype as a starting point (the pair is not exact).	0x31fa40 zVid_Open__Fv (deviating)	2026-12-21	saved 2026-12-21
@@ -21459,7 +21468,8 @@ release_address	applied	value	source_pair	date	state
 0x36f8c0	label	MaxFrameRate__6CVideoFi	0x3203b0 MaxFrameRate__6CVideoFi (exact)	2026-12-20	saved 2026-12-20
 0x36f8c0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3203b0 MaxFrameRate__6CVideoFi (evidence exact; flags moved). // Owner src/gamez/zVideo/zvid_draw.cpp.	0x3203b0 MaxFrameRate__6CVideoFi (exact)	2026-12-20	saved 2026-12-20
 0x36f8c0	prototype	int __stdcall CVideo::MaxFrameRate(int rate) [storage rate=a0_lo:4]	0x3203b0 MaxFrameRate__6CVideoFi (exact)	2026-12-21	saved 2026-12-21
-0x36f8e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md.	new	2026-12-20	saved 2026-12-20
+0x36f8e0	name	CVideo::ReadGsRect	approved-names row 78011	2026-12-22	saved 2026-12-22
+0x36f8e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/zGraph-small-a.md; named by the user's decision (name sheet row 78011, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x36f9b0	name	CVideo::WriteGsMemory	0x31fe90 WriteGsMemory__6CVideoFUiP1Ui (exact)	2026-12-20	saved 2026-12-20
 0x36f9b0	label	WriteGsMemory__6CVideoFUiP1Ui	0x31fe90 WriteGsMemory__6CVideoFUiP1Ui (exact)	2026-12-20	saved 2026-12-20
 0x36f9b0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x31fe90 WriteGsMemory__6CVideoFUiP1Ui (evidence exact; flags -). // Owner src/gamez/zVideo/zvid_draw.cpp.	0x31fe90 WriteGsMemory__6CVideoFUiP1Ui (exact)	2026-12-20	saved 2026-12-20
@@ -21476,7 +21486,8 @@ release_address	applied	value	source_pair	date	state
 0x36feb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 365, accepted, 2026-12-20).	new	2026-12-20	saved 2026-12-20
 0x3704e0	name	zVid_InitLuminanceThread	approved-names row 366	2026-12-20	saved 2026-12-20
 0x3704e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 366, user's name, 2026-12-20).	new	2026-12-20	saved 2026-12-20
-0x370540	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/unowned-a.md.	new	2026-12-20	saved 2026-12-20
+0x370540	name	zVid_ExecStoreImage	approved-names row 78012	2026-12-22	saved 2026-12-22
+0x370540	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 78012, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x3709b0	name	GetImageSize	approved-names row 367	2026-12-20	saved 2026-12-20
 0x3709b0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zVideo/zvid_draw.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 367, user's name, 2026-12-20).	new	2026-12-20	saved 2026-12-20
 0x370cc0	name	hookupVisuals	0x321030 hookupVisuals__FPQ23zar4CZARPQ23zdb6CModel (deviating)	2026-12-20	saved 2026-12-20
