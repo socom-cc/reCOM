@@ -865,8 +865,8 @@ zdb::DiIntersect * zdb::CWorld::GetIntersects(const CPnt3D *tail, const CPnt3D *
 }
 
 /* SOCOM 2: CGrid::GetAltitude asks m_IntersectCharacters now, not m_AltitudeCharacters; until these
-   callers are worked they keep their answer about characters this way (what SOCOM 2 does here:
-   docs/apache-proto/notes/stage4-zGrid.md) */
+   callers are worked they keep their answer about characters this way. Only that: the walk itself is SOCOM 2's
+   and leaves out more than SOCOM 1's did (docs/apache-proto/notes/stage4-zGrid.md, "Altitude probes") */
 static void AltitudeWalk(zdb::CGrid* grid, zdb::DiIntersect* di)
 {
 	bool characters = di->m_IntersectCharacters;

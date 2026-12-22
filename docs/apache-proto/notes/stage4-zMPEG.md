@@ -3,7 +3,10 @@
 Files: `src/gamez/zMPEG/` (`zmpeg.cpp`, `playpss.cpp`, `audiodec.cpp`, `strfile.cpp`, `zmpeg.h`).
 Map rows: 30 deviating, 1 new, 2 removed, 8 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new authored function
+in the instructions and found no difference in what they do. Corrected after that reading: the kept reverb depth
+is cleared in `CSnd::Close` and `IOPRebootHandler` too; a quirk, the interim reverb and what `CCinematicState::Init` does
+with the height added here.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -46,6 +49,8 @@ the disc does not have the movie. One height setter is left. `setFillImageTags` 
 - `WaitIpuDma` asks whether `CHCR & 0x100` is 1, so it never waits.
 - `tickPss` tests the rest unsigned: a picture up to 63 lines higher than the display goes one page row down instead of
   to the top.
+- A movie that is not on the disc: `strFileOpen` stops the stream and frees the IOP buffer (0x397abc), and `strFileClose`, by way
+  of `CCinematicState::Tick` and `CMPEG::End`, does both again (0x397978). The menu calls `End` only while a movie runs.
 - The old ones stay: the header taken off a PCM packet before the room test, a blocking read at the end of the file,
   `strFileRewind`'s close.
 
@@ -62,8 +67,8 @@ the disc does not have the movie. One height setter is left. `setFillImageTags` 
 
 ## Touched outside the module
 
-- `zSound`: `CSnd::SetAutoReverb` (0x3432e0) and `CSnd::GetReverbDepth` (0x343300), new. `CSnd::Init` and `PostTick` keep the
-  depth for them; nothing else changed there.
+- `zSound`: `CSnd::SetAutoReverb` (0x3432e0) and `CSnd::GetReverbDepth` (0x343300), new. `CSnd::Init`, `PostTick`, `Close` and
+  `IOPRebootHandler` keep the depth for them; nothing else changed there.
 - `Apps/FTS/state/st_core.cpp`: `CCinematicState::Init` calls the one setter and sets the display height itself; `UnInit`
   sets it back to 448, as `Run` did.
 - `port/compat`: the two calls of the movie sound send SOCOM 2's six and five words. `sceMpegAddStrCallback` keeps a callback per
@@ -74,8 +79,12 @@ the disc does not have the movie. One height setter is left. `setFillImageTags` 
 
 - zUI and Apps/FTS/state: the fourth argument of `Run` (0 in the menu, 0x3ea600 and 0x3ebea8; `CCinematicState`'s word at
   +0x2c, 0x4b30cc). The three-argument `Run` then goes, and the hook `mpegbg` wraps the new one.
-- Apps: `CCinematicState::Init` sets the height from `zVid.renderHeight`, halved for two flags (+0x29, +0x2a), and does not
-  touch the display height (0x4b2e7c on).
+- Apps: `CCinematicState::Init` sets the height from `zVid.renderHeight`, halved for the flag +0x29 and, for the
+  setter only, once more for +0x2a. After `CMPEG::Init` the height with +0x29's half goes back into `zVid.renderHeight`
+  (0x4b2ed8), which `Run`, `playPss` and `tickPss` read. It does not touch the display height (0x4b2e7c on).
+- zSound: the release's `Init` and `PostTick` still set the reverb of both cores with the time `g_iReverbTime`; `SetAutoReverb`
+  sets the second core with 240. Until zSound is worked a movie leaves the first core's reverb on. `CSnd::Close` turns
+  the reverb off in SOCOM 2 (0x346644).
 
 ## Checks
 

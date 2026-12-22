@@ -3,7 +3,8 @@
 Files: `src/gamez/zSoftImage/` (`si_object.cpp`, `si_script.cpp`); the classes are in `src/gamez/zAnim/zanim.h`.
 Map rows: 18 deviating, 7 new, 15 removed, 0 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+in the instructions and found no difference in what they do. More in `stage4-zBone.md`.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only; then the
 instructions run (see Checks). Addresses here are SOCOM 2's unless tagged. Worked together with zBone
@@ -61,7 +62,7 @@ its own copy for now. No mark unless said.
 - `zBody/zbody.h`, `body.cpp`: `CZBodyAnim` keeps the members and functions it had from `CZSIScript` (`Load`, `SetLoopTime`,
   `Share`). `Share` takes the loop time from the script's data, because motion.rdr has already changed the common's.
   `BodyAddAnim` empties the object list, which now has its size from the start, and reads part id 63 as none.
-  `GetVelocity` multiplies by the time scale, which `GetVelRaw` did before.
+  `GetVelocity` multiplies by the time scale, which `GetVelRaw` did before, and by the common's loop time over the body's.
 - `zBody/body.cpp`, what zBone needs in SOCOM 2's form: `Init` (0x207b30) and `SetMultiplier` (0x207710) with `new` marks;
   `Setup` (0x207800), `TrueLoopTime` (0x207a90) and `SetCallbackIndex` (0x207a30) without marks, beside the old ones.
 - `zSeal/seal_anim.cpp`: `bodyPartMax` (0x557d34), 32, `new` mark.
@@ -73,7 +74,8 @@ its own copy for now. No mark unless said.
   the release lane's `--all`: exit 0.
 - The sizes and member offsets of the six structures of both modules, by compile-time asserts: as read in the target.
 - An emulated R5900 (untracked), the target's instructions against our compiled source, 300 random runs over both modules:
-  see `stage4-zBone.md`. No difference.
+  see `stage4-zBone.md`. No difference. Never run, only compiled and read: zBody's interim code (`Share`, both `Load`,
+  `SetLoopTime`, `BodyAddAnim`, the old `Setup`, `GetVelocity`).
 - Every unit of `src/gamez` and `src/Apps` compiles (248).
 
 ## Open points
@@ -81,4 +83,4 @@ its own copy for now. No mark unless said.
 - Not run in PCSX2. The keys are SOCOM 2's: a motion archive of SOCOM 1 is read wrongly now.
 - The owner of `bodyPartMax`: the map says `seal_anim.cpp`, its place among the data suggests `si_script.cpp` or `body.cpp`.
 - That `CZBodyAnim`'s functions are static members that take the common is a guess; zBody's worker settles it.
-- zBody and zSeal: drop the copy per body, the loop time from the script's data and the time scale in `GetVelocity`.
+- zBody and zSeal: drop the copy per body, the loop time from the script's data and both factors in `GetVelocity`.

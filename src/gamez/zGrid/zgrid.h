@@ -232,7 +232,7 @@ public:
 	void ClearEffectors();
 	void TestCellMid(CPnt3D *, CPnt3D *);
 	CNode * ClutterTick(zdb::CClutter *); /* 0x217ba0 returns the node to draw */
-	void l_Tick(float, void *);
+	bool l_Tick(float, void *); /* false, as Tick; nothing reads it */
 	static bool Tick(float, void *);
 	void RegisterEffector(const void *, const CPnt3D *, float, const CPnt3D *);
 	void UnRegisterEffector(const void *);

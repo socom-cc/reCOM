@@ -3,7 +3,9 @@
 Files: `src/gamez/zTexture/` (`ztex_main.cpp`, `ztex_read.cpp`, `ztex_handle.cpp`, `ztex_palette.cpp`, `ztex_manager.cpp`,
 `ztex_dyn.cpp`, `ztex.h`). Map rows: 52 deviating, 10 new, 9 removed, 7 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new authored function
+in the instructions and found no difference in what they do. Completed after that reading: the callers that use the new
+phases, under "Owed by other modules".
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -76,7 +78,9 @@ answer reach the others through the module's own functions only.
   can no longer fail.
 - zParticle: `Particle::CreateVisuals` (0x268060) calls `IsTransparent`.
 - Apps: `BitmapReticule::Init` (0x4d7a80) calls `SetGifReg`; `CCinematicState` calls `Setup` in blocks (0x4b2f1c) and `WipeChain`
-  (0x4b2250).
+  (0x4b2250), both on phase 18 (0x5c7818). `LoadWorld` (`database.cpp`) puts a library each into the three buffers of phase 17
+  (`Add` 0x4b0680, 0x4b06c8, 0x4b0710), turns off their overflow test and hooks them up (0x4b0754, 0x4b0778, 0x4b079c). Until
+  then the four new buffers stay empty.
 
 ## Checks
 

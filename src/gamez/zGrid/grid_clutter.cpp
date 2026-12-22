@@ -326,8 +326,9 @@ void zdb::CClutter::Render(CPnt3D *eye)
 	   nothing is drawn); the node's m_Opacity holds it while drawn. The matrix (GetMatrix,
 	   inline in the ELF) goes on the stack, the added colour and global light scale are set,
 	   a mesh node goes through RenderMesh, others through RenderNode; the light scale goes
-	   back to 1. Once a frame only (a clutter can be in several cells). ELF quirk kept: a new
-	   clutter counts as drawn in every frame whose number has 14 zero low bits. */
+	   back to 1. Once a frame only (a clutter can be in several cells). ELF quirk kept: only
+	   the low 14 bits are compared, so a clutter is left out 16384 frames after its last drawing, and a
+	   new one in the frames that match its first value (0; from an archive, what its "params" hold). */
 	u32 frame = (u32)zVid.frameNumber & 0x3fff;
 
 	if (frame == m_frame)
@@ -712,7 +713,7 @@ zdb::CNode * zdb::CClutterAnimManager::ClutterTick(zdb::CClutter *clutter)
 
 /* @socom-skeleton stub l_Tick__Q23zdb19CClutterAnimManagerFfPv */
 /* s2_proto 0x24b770: deviating; compiler only; ~CClutterAnim inline; the list erase call */
-void zdb::CClutterAnimManager::l_Tick(float dt, void *)
+bool zdb::CClutterAnimManager::l_Tick(float dt, void *)
 {
 	/* 0x217840: every anim counts its time down and flips its wobble each 0.5 s; one whose
 	   force is spent (< 0.0001) damps its wobble (x 0.05) and, out of time with its bend back
@@ -769,6 +770,8 @@ void zdb::CClutterAnimManager::l_Tick(float dt, void *)
 		effector->m_velocity.Scale(1.0f / dt, &effector->m_velocity);
 		effector->m_lastPos = *effector->m_pos;
 	}
+
+	return false;
 }
 
 /* @socom-skeleton stub Tick__Q23zdb19CClutterAnimManagerFfPv */

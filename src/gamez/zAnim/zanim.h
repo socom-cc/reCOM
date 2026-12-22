@@ -1777,7 +1777,7 @@ public:
 	ANIM_TABLE_MODE *m_modes; /* +0x8 */
 };
 
-int SetAnimTable(int archive, int anim); /* anim is in that archive now; returns how many entries say so */
+int SetAnimTable(int archive, int anim); /* anim is in that archive now; returns how many entries say so, those without modes always counted */
 void ClearAnimTable(int archive); /* that archive's animations are gone */
 
 /* SOCOM 2: 8 bytes (new(8) in CreateAndReadIt 0x2075a4 (s2)), only the reader of a script; what it knew of

@@ -117,13 +117,19 @@ zdb::CGrid::~CGrid()
 	/* 0x216ed0: Destroy, then the clutter manager. port: the manager goes first - its anims'
 	   destructors reset their clutter's bend, and in the ELF order Destroy has already deleted
 	   the cells and their clutter (a write into freed memory) */
+#ifndef SOCOM_PORT
+	Destroy();
+#endif
+
 	if (m_ClutterAnimManager != NULL)
 	{
 		delete m_ClutterAnimManager;
 		m_ClutterAnimManager = NULL;
 	}
 
+#ifdef SOCOM_PORT
 	Destroy();
+#endif
 }
 
 /* @socom-skeleton body gridGetAtomBasePtr__Q23zdb5CGridFii */
@@ -251,7 +257,7 @@ void CGrid::gridAddNodeToGrids(CNode* node)
 namespace zdb {
 void CGrid::gridRemoveNodeFromGrids(CNode* node)
     {
-        for (u32 i = 0; i < node->m_AtomCnt; i++)
+        for (s32 i = 0; i < node->m_AtomCnt; i++)
         {
             CGridAtom* atom = node->GetAtom(i);
 
@@ -933,7 +939,7 @@ void CGrid::Update(CNode* node)
         if (node == NULL || node->IsCell())
             return;
 
-        for (u32 i = 0; i < node->m_AtomCnt; i++)
+        for (s32 i = 0; i < node->m_AtomCnt; i++)
         {
             CGridAtom* atom = node->GetAtom(i);
 

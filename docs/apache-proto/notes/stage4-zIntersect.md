@@ -3,7 +3,9 @@
 Files: `src/gamez/zIntersect/` (`int_main.cpp`, `int_bbox.cpp`, `int_material.cpp`, `zintersect.h`).
 Map rows: 47 deviating, 13 new, 9 removed, 7 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new authored function
+in the instructions and found no difference (the bodies of the constructors, destructors and `Release` only skimmed, the
+two `Resolve` functions read in the target alone).
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.

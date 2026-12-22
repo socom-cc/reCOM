@@ -377,7 +377,7 @@ bool zar::CZAR::Fetch(const char *name, void *buf, int size)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPFRQ23zar4CZARiPv_iPv */
-/* s2_proto: removed; its caller CScriptArchive::Fetch is gone (zBone; until that module is worked, a helper of the same behaviour stands there) */
+/* s2_proto: removed; its caller CScriptArchive::Fetch is gone (zBone) */
 
 /* @socom-skeleton body FetchAll__Q23zar4CZARFPFRQ23zar4CZARPCcPviPv_iPv */
 /* release 0x1dce90: deviating; returns the count of keys whose callback result was in range (was count != 0); the children walked as a vector inline */

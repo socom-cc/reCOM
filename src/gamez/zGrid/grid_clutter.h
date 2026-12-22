@@ -33,7 +33,7 @@ namespace zdb
 		u32 m_nearFadeNegStart : 1; /* SOCOM 2: new; bit 12: m_nearFadeStart is stored negative and the near fade grows from it (Render 0x24c884 (s2)) */
 		u32 m_flag13 : 1;     /* bit 13: cleared by the ctor, not read */
 		u32 m_shares : 4;     /* SOCOM 2: new; bits 14-17: the cell lists that hold it, at most 15 (CClutterList::Add 0x24d250 / Free 0x24ce48 (s2)); not from the archive */
-		u32 m_frame : 14;     /* SOCOM 2: new; bits 18-31: the low bits of the frame number it was drawn in last (Render 0x24c70c / 0x24ca80 (s2)): a clutter in several cells is drawn once a frame */
+		u32 m_frame : 14;     /* SOCOM 2: new; bits 18-31: the low bits of the frame number it was drawn in last; an archive's "params" set it first (Render 0x24c70c / 0x24ca80 (s2)): a clutter in several cells is drawn once a frame */
 		f32 m_nearFadeStart;  /* +0x50 not drawn up to here */
 		f32 m_nearFadeEnd;    /* +0x54 fading in up to here */
 		f32 m_nearFadeScale;  /* +0x58 */

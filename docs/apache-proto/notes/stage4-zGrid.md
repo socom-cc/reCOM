@@ -3,7 +3,9 @@
 Files: `src/gamez/zGrid/` (`grid_main.cpp`, `grid_di.cpp`, `grid_clutter.cpp`, `grid_cell.cpp`, `zgrid.h`, `grid_clutter.h`).
 Map rows: 65 deviating, 2 new, 2 removed, 12 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new authored function
+in the instructions. Corrected after that reading: two loops over the atoms are signed, `~CGrid` has the target's
+order outside the port, `l_Tick` gives false; and here the altitude probes and the frame number are described in full.
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -29,7 +31,13 @@ looked up once, at the first bend; the constructor of the manager forgets it.
 
 **Altitude probes walk like chords.** `NodeGetAltitude` is gone; `GetAltitude` (0x247da0) uses `NodeGetIntersect`. So a probe
 tests the DIs with bit 1 of the type (was bit 0), and `m_IntersectCharacters` decides about characters (was
-`m_AltitudeCharacters`).
+`m_AltitudeCharacters`). It also differs from SOCOM 1's in what `NodeGetIntersect` (0x245e30) does for every ray:
+- The camera filter holds: without the camera collide flag, DIs with bit 0 of the camera type are left out; with it, those
+  with bit 1 and those of a volumetric material (0x24607c).
+- A node's first hit ends its DIs only if the node's DI vector says so (0x246010; always before).
+- Back faces go by the node's flag (0x246024; always left out before).
+- A node without DIs is tested against its box too, and a miss leaves out its children. The root of a character must be
+  hit in its box.
 
 **The walks.** `CMatrix::IsIdentity` instead of the unit's own `MatrixIsIdentity`, its answer in a local. The ray is loaded
 once per node (`LoadTipAndTail`) and a hit goes to world space in slot 16 of the microcode. The test of a segment
@@ -57,12 +65,16 @@ path with `strcat`. `CGrid::Read` zeroes the parameters first. A cell is 288 byt
 - `AddClutter` does not turn the model's box with the clutter's matrix.
 - The sorting pass of `CClutterList::Add` is meant for a clutter at the end of the list, but runs over the whole list
   also when the new one went into the middle.
-- A new clutter's frame number is 0, so it is not drawn in a frame whose number is a multiple of 16384.
+- `CClutter::Render` compares only 14 bits of the frame number, so a clutter is left out 16384 frames after its last drawing.
+  A new one is left out in the frames that match its first value: 0, or, from an archive, what its "params" hold
+  (`CClutter::Read` clears bits 14 to 17 only, 0x24cc40). No archive was looked at.
 - `SetTraversalRect` sets a two-point boundary, for which cells are not tested against the edges: the rectangle's cells
   all take part.
 
 ## Where the source stands apart from the map
 
+- `~CGrid` (0x24ad80) calls `Destroy` first and then deletes the clutter manager, whose anims write into the deleted
+  clutter. The port does it the other way round (`SOCOM_PORT`).
 - `NodeCheck` is "removed" in the data map, but the object is at 0x55946c, which has no row. The definition stands above
   its fence, which has the `removed` mark.
 - `CClutterList::Render` asks the camera's node for its position. The target reads the copy that `CCamera::Update`
@@ -75,7 +87,7 @@ path with `strcat`. `CGrid::Read` zeroes the parameters first. A cell is 288 byt
 - `zNode/znode.h`, `node_main.cpp`: `CNode::BoxRejects`, with its `new` mark.
 - `zNode/node_world.h`, `node_world.cpp`: the member `m_foliage_sound`, NULL from the constructor. The three altitude functions
   of `CWorld` go through a helper, `AltitudeWalk`, which hands `m_AltitudeCharacters` to the walk as `m_IntersectCharacters`,
-  so that their answer about characters stays as it was. No marks.
+  so that their answer about characters stays as it was; the rest of their answer is the new walk's. No marks.
 
 ## Owed by other modules
 
@@ -112,6 +124,6 @@ path with `strcat`. `CGrid::Read` zeroes the parameters first. A cell is 288 byt
 
 ## Open points
 
-- An altitude probe tests other DIs than before (bit 1 of the type, not bit 0). With SOCOM 1's data, ground whose DIs have
-  only bit 0 would no longer be found.
+- An altitude probe tests other DIs than before ("Altitude probes" above). With SOCOM 1's data, ground could be lost by the
+  bit of the type, by the camera type, or by a bad box on a parent without DIs. A boot or a count over the DIs would show it.
 - Not run in PCSX2.

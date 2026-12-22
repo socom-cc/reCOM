@@ -147,7 +147,7 @@ bool g_bDialogEnabled = true;
 }
 
 /* SOCOM 2's word at 0x5598a0 (s2) (no row of the data map): the depth of the reverb that is on, 0 when off. guess: the
- * name. zSound is still the release's: PostTick and Init keep it here as SOCOM 2's do */
+ * name. zSound is still the release's: Init, PostTick, Close and IOPRebootHandler keep it here as SOCOM 2's do */
 namespace {
 int g_iCurReverbDepth;
 }
@@ -373,6 +373,7 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 	if (phase == CIOPManager::PreReboot)
 	{
 		snd_SetReverbEx(3, 0, 0, 0, 0);
+		g_iCurReverbDepth = 0;
 		snd_StopSoundSystem();
 	}
 	else
@@ -509,6 +510,7 @@ void CSnd::Close()
 	snd_StopAllStreams();
 	snd_CloseVAGStreaming();
 	CFileCD::m_streamingSndActive = false;
+	g_iCurReverbDepth = 0; /* as SOCOM 2's, which also turns the reverb off here (0x346644 (s2)) */
 }
 
 /* @socom-skeleton stub CleanupLoading__4CSndFv */
