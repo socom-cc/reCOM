@@ -192,6 +192,12 @@ python tools/release/names.py --confirm-saved build/release/names/plan-gamez-zAr
   function later, the stale rule above applies ("(from approved-names row N, corrected in the
   map)"). While a row is withheld, the lane's earlier name stays and keeps its decision clause on
   the plate; the plate's other parts follow the map.
+- **Classes the program names otherwise.** `class-names.tsv` in the record folder (optional; columns
+  `reference`, `target`, `evidence`, `date`, `note`) lists the classes whose name in the program's
+  own RTTI strings differs from the counterpart's. A pair's name takes the listed class, a
+  constructor's and destructor's own name with it; a name the lane gave from the same pair before is
+  replaced ("the program's own RTTI names the class otherwise"). The mangled label stays the
+  counterpart's symbol, and the approvals file is not changed by the list.
 
 ## Stage 3: signatures
 

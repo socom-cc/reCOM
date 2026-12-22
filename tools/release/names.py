@@ -60,6 +60,9 @@ RECORD_COLUMNS = ("release_address", "applied", "value", "source_pair", "date", 
 # The user's names for new functions, written by the coordinator from the name sheets (the tool
 # never reads the sheets). ``class`` "-" marks a free function: the name stands alone.
 APPROVALS = Path("docs/release/approved-names.tsv")
+# Classes the target's own RTTI names differently (optional): a pair's name takes the target's class.
+CLASS_NAMES = Path("docs/release/class-names.tsv")
+CLASS_COLUMNS = ("reference", "target", "evidence", "date", "note")
 APPROVAL_COLUMNS = ("row", "release", "class", "name", "decision", "date", "note")
 APPROVAL_SOURCE = "approved-names row "  # the source cell of the record's name rows they give
 DECISIONS = ("accepted", "user's name", "user, in conversation")
@@ -121,7 +124,7 @@ def use_lane(name: str | None) -> lanes.Lane:
     client, so a plan made for one lane is refused under another (``load_plan``: the program).
     """
 
-    global MAP_JSON, MAP_TSV, RELEASE_ELF, RELEASE_ROLE, NOTES, OUT, RECORD, APPROVALS
+    global MAP_JSON, MAP_TSV, RELEASE_ELF, RELEASE_ROLE, NOTES, OUT, RECORD, APPROVALS, CLASS_NAMES
     global RELEASE_SHA256, PROTOTYPE_SHA256, PLATE_PREFIX, PLATE_REFERENCE, LANE
     which = lanes.get(name)
     lanes.use_programs(which)
@@ -129,6 +132,7 @@ def use_lane(name: str | None) -> lanes.Lane:
     RELEASE_ELF, RELEASE_ROLE = which.target, which.target_role
     NOTES, OUT = which.record / "notes", which.scratch / "names"
     RECORD, APPROVALS = which.record / "ghidra-applied.tsv", which.record / "approved-names.tsv"
+    CLASS_NAMES = which.record / "class-names.tsv"
     RELEASE_SHA256, PROTOTYPE_SHA256 = lanes.sha256_of(which.target_role), lanes.sha256_of(which.reference_role)
     PLATE_PREFIX, PLATE_REFERENCE = which.plate_prefix, which.plate_reference
     LANE = which
@@ -272,6 +276,43 @@ def approvals_text(root: Path) -> str | None:
 def approvals_sha(root: Path) -> str | None:
     text = approvals_text(root)
     return None if text is None else sha256_text(text)
+
+
+def class_names_sha(root: Path) -> str | None:
+    path = root / CLASS_NAMES
+    return sha256_text(path.read_text(encoding="utf-8").replace("\r\n", "\n")) if path.is_file() else None
+
+
+def load_class_names(root: Path) -> dict[str, str]:
+    """Reference class -> the class the target's own RTTI string spells (``class-names.tsv``, optional)."""
+
+    path = root / CLASS_NAMES
+    if not path.is_file():
+        return {}
+    lines = [line for line in path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n") if line.strip()]
+    if not lines or lines[0].split("\t") != list(CLASS_COLUMNS):
+        raise Refused(f"{CLASS_NAMES.as_posix()} has other columns than {CLASS_COLUMNS}")
+    out: dict[str, str] = {}
+    for number, line in enumerate(lines[1:], 2):
+        cells = [c.strip() for c in line.split("\t")]
+        if len(cells) != len(CLASS_COLUMNS) or cells[0] in out or cells[0] == cells[1] \
+                or any(approval_problem(c, "Name") for c in cells[:2]) or FREE in cells[:2]:
+            raise Refused(f"{CLASS_NAMES.as_posix()} line {number} is malformed or repeats a class")
+        out[cells[0]] = cells[1]
+    return out
+
+
+def renamed_class(name: str, classes: dict[str, str]) -> str:
+    """``name`` with its class as the target spells it; a constructor's or destructor's own name follows."""
+
+    parts = _top_level_split(name)
+    old = "::".join(parts[:-1])
+    new = classes.get(old)
+    if new is None:
+        return name
+    before, after = _top_level_split(old)[-1], _top_level_split(new)[-1]
+    last = {before: after, "~" + before: "~" + after}.get(parts[-1], parts[-1])
+    return f"{new}::{last}"
 
 
 def load_approvals(root: Path) -> tuple[dict[int, list[dict]], list[dict]]:
@@ -632,11 +673,13 @@ def library_place(rows: list[dict]) -> frozenset[int]:
     return frozenset(placed)
 
 
-def decide_name(row: dict, proto: dict | None, placed: frozenset | None = None) -> tuple[str | None, str | None, str]:
+def decide_name(row: dict, proto: dict | None, placed: frozenset | None = None,
+                classes: dict | None = None) -> tuple[str | None, str | None, str]:
     """(name, label, reason): the prototype program's name and mangled label, or none and why.
 
     ``placed``: the result of ``library_place`` for the whole map; without it no library pair
     that is not exact is named.
+    ``classes``: ``load_class_names``; the mangled label stays the counterpart's symbol.
     """
 
     if row["class"] == "new":
@@ -668,7 +711,10 @@ def decide_name(row: dict, proto: dict | None, placed: frozenset | None = None) 
         how += "; identical-copy: equal bytes elsewhere, the copy was chosen by position"
     if by_place:
         how += f"; {C_PLACE} ({row['class']}): {by_place}"
-    return name, label, how
+    own = renamed_class(name, classes or {})
+    if own != name:
+        how += f"; the class as the program's own RTTI spells it ({CLASS_NAMES.name})"
+    return own, label, how
 
 
 def plate_text(row: dict, entry: dict, note: str | None, decision_clause: str | None = None) -> str:
@@ -726,11 +772,12 @@ def stale_clause(prefix: str, old: str, pair_address: str | None, source: str | 
     if source and source.startswith(APPROVAL_SOURCE):
         return f"{prefix}{old} (from {source}, {why or 'corrected in the map'})"
     pair = f"the pair with {pair_address}" if pair_address else "no pair"
-    return f"{prefix}{old} (from {pair}, corrected in the map)"
+    return f"{prefix}{old} (from {pair}, {why or 'corrected in the map'})"
 
 
 DECISION_CHANGED = "changed by a later decision"
 DECISION_WITHDRAWN = "no longer in the approvals file"
+CLASS_RENAMED = "the program's own RTTI names the class otherwise"
 
 
 def recorded_pair(source_pair: str) -> tuple[int | None, str]:
@@ -891,7 +938,8 @@ def thunk_shows_target(address: int, name: str | None, live_list: dict, targets:
 
 
 def global_names(rows, proto_list, live_list, keep: dict | None = None,
-                 decided: frozenset = frozenset(), targets: dict | None = None) -> tuple[dict, dict]:
+                 decided: frozenset = frozenset(), targets: dict | None = None,
+                 classes: dict | None = None) -> tuple[dict, dict]:
     """Every planned name (whole map) and its collisions with each other and with live names.
 
     ``targets``: release thunk -> its target where the caller read the jump from the image; the
@@ -908,12 +956,12 @@ def global_names(rows, proto_list, live_list, keep: dict | None = None,
         if row["release_address"] is None:
             continue
         proto = proto_list.get(row["prototype_address"]) if row["prototype_address"] is not None else None
-        planned[row["release_address"]] = decide_name(row, proto, placed)
+        planned[row["release_address"]] = decide_name(row, proto, placed, classes)
     for address, why in (keep or {}).items():
         planned[address] = (None, None, why)
     # Default thunks show their target's name without holding it, in both programs.
     proto_targets = thunk_targets(proto_list)
-    proto_count = Counter(f["name"] for a, f in proto_list.items()
+    proto_count = Counter(renamed_class(f["name"], classes or {}) for a, f in proto_list.items()
                           if not (f["thunk"] and (is_default_name(f["name"])
                                                   or thunk_shows_target(a, f["name"], proto_list, proto_targets))))
     holders: dict[str, set] = defaultdict(set)
@@ -1009,12 +1057,12 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
     chosen = select(rows, module)
     # A planned name that is already a label at the entry cannot be given (checkDuplicateSymbolName).
     items, wanted = [], {}
-    placed = library_place(rows)
+    placed, classes = library_place(rows), load_class_names(root)
     for row in chosen:
         address = row["release_address"]
         if address not in live_list or row["prototype_address"] is None:
             continue
-        name = decide_name(row, proto_list.get(row["prototype_address"]), placed)[0]
+        name = decide_name(row, proto_list.get(row["prototype_address"]), placed, classes)[0]
         if name and live_list[address]["name"] != name:
             items.append((address, live_list[address]["name"]))
             wanted[address] = name
@@ -1068,7 +1116,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
     for address, target in list(targets.items()):
         if target is None:  # a thunk that has its own name, or whose shown name two functions hold: read the jump
             targets[address] = image_thunk_target(image, address)
-    planned, collisions = global_names(rows, proto_list, live_list, keep, decided, targets)
+    planned, collisions = global_names(rows, proto_list, live_list, keep, decided, targets, classes)
     creates, create_facts = plan_creates(rows, bridge, live_list, frozenset(assumed), image, exclude)
     selected = {r["release_address"] for r in chosen}
 
@@ -1156,6 +1204,15 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         if live_name and not mine and not is_default_name(live_name) and live_name != name \
                 and not entry["live"].get("default_thunk"):
             stale = stale_row(recorded, address, "name", row, live_name)
+        # The lane's own name from this very pair, before the list of the program's own class names.
+        class_why, given = None, entry["prototype"]
+        rec = recorded.get((hx(address), "name"))
+        if classes and name and live_name and not stale and not mine and rec and given and row["class"] != "new" \
+                and rec["state"].startswith("saved ") and not rec["source_pair"].startswith(APPROVAL_SOURCE) \
+                and rec["value"] == record_value(live_name) and live_name == given["name"] \
+                and name == renamed_class(live_name, classes) != live_name:
+            stale = {"value": rec["value"], "source_pair": rec["source_pair"], "pair_address": hx(row["prototype_address"])}
+            class_why = CLASS_RENAMED
         # A new function, or a pair whose counterpart has no name: the user's decision names it
         # (approvals file), or the lane's earlier name from a decision goes when the decision
         # changed or was withdrawn.
@@ -1206,8 +1263,8 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         old_label = stale_row(recorded, address, "label", row) if entry["function"] not in UNNAMED_ACTIONS else None
         if stale or old_label:
             moved = stale_entry(bridge, address, entry, stale, old_label)
-            if decision_why:
-                moved["why"] = decision_why
+            if decision_why or class_why:
+                moved["why"] = decision_why or class_why
             if stale or not moved["label_action"].startswith("gone"):  # a stale label removed by hand: done
                 entry["stale"] = moved
         if entry["function"] in UNNAMED_ACTIONS:
@@ -1257,7 +1314,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
                          if module is None or int(j["function"], 16) in selected or int(j["target"], 16) in selected],
         "collisions": sorted((c for c in collisions.values() if set(c["addresses"]) & chosen_addresses),
                              key=lambda c: c["name"]),
-        "approvals_sha256": approvals_sha(root), "decisions": decisions,
+        "approvals_sha256": approvals_sha(root), "class_names_sha256": class_names_sha(root), "decisions": decisions,
     }
     plan["summary"] = summarize(plan)
     plan["plan_sha256"] = sha256_text(canonical(plan))
@@ -1433,6 +1490,8 @@ def load_plan(path: Path, root: Path) -> dict:
         raise Refused(f"{path.name} does not match its plan_sha256: regenerate it instead of editing it")
     if plan.get("function_map_sha256") != current_map_sha(root):
         raise Refused(f"{path.name} was made from another {MAP_TSV.as_posix()}: replan")
+    if plan.get("class_names_sha256") != class_names_sha(root):
+        raise Refused(f"{path.name} was made from another {CLASS_NAMES.as_posix()}: replan")
     if plan.get("approvals_sha256") != approvals_sha(root):
         raise Refused(f"{path.name} was made from another {APPROVALS.as_posix()}: replan")
     return plan

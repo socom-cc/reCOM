@@ -506,3 +506,50 @@ def test_a_pair_whose_counterpart_has_no_name_takes_the_decision(tmp_path, cls, 
     plan, _ = plan_for(root, g)
     e = by_address(plan)["0x200000"]
     assert e["name"] == "FUN_00200000" and e["stale"]["why"] == names.DECISION_WITHDRAWN
+
+
+def write_classes(root, *rows):
+    lines = ["\t".join(names.CLASS_COLUMNS)] + ["\t".join(r) for r in rows]
+    (root / names.CLASS_NAMES).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def test_the_class_part_of_a_name():
+    classes = {"CFo": "CBar", "@unnamed@a_cpp@::CBmp": "CBmp", "zdb::COld": "zdb::CNew"}
+    for old, new in (("CFo::Tick", "CBar::Tick"), ("CFo::~CFo", "CBar::~CBar"), ("CFo::CFo", "CBar::CBar"),
+                     ("@unnamed@a_cpp@::CBmp::@128@__dt", "CBmp::@128@__dt"), ("@unnamed@a_cpp@::CBmp::~CBmp", "CBmp::~CBmp"),
+                     ("zdb::COld::COld", "zdb::CNew::CNew"), ("CFoo::Tick", "CFoo::Tick"), ("CFo", "CFo"),
+                     ("a::CFo::Tick", "a::CFo::Tick")):
+        assert names.renamed_class(old, classes) == new
+
+
+def test_a_class_the_target_names_otherwise_renames_the_pairs_function(tmp_path):
+    root, g = setup(tmp_path)
+    applied(root, g)
+    assert g.release.shown(0x200050) == "CFo::Pair"
+    _, stale_plan = plan_for(root, g)
+    write_classes(root, ("CFo", "CBar", "RTTI 0x400000", DAY, "-"))
+    with pytest.raises(names.Refused, match="another docs/release/class-names.tsv"):
+        names.apply(root, stale_plan, g, dry_run=True)
+    plan, path = plan_for(root, g)
+    e = by_address(plan)["0x200050"]
+    assert e["name"] == "CBar::Pair" and e["label"] == "Pair__3CFoFv"  # the counterpart's symbol stays
+    assert e["stale"]["name_action"] == "rename" and e["stale"]["why"] == names.CLASS_RENAMED
+    assert ("replaces the lane's earlier name CFo::Pair (from the pair with 0x300050, the program's own RTTI "
+            "names the class otherwise)") in e["plate"]
+    sent, _ = dry_names(root, g)
+    assert sent == {("0x200050", "CBar::Pair")}
+    apply_and_save(root, g, path)
+    assert g.release.shown(0x200050) == "CBar::Pair" and "Pair__3CFoFv" in g.release.labels[0x200050]
+    assert names.read_record(root)[("0x200050", "name")]["value"] == "CBar::Pair"
+    _, path = plan_for(root, g)
+    assert names.apply(root, path, g, dry_run=True)["would_write"] == []
+
+
+def test_a_new_function_takes_the_class_at_once_and_a_hand_name_stays(tmp_path):
+    root, g = setup(tmp_path)
+    write_classes(root, ("CFo", "CBar", "RTTI 0x400000", DAY, "-"))
+    plan, _ = plan_for(root, g)
+    assert by_address(plan)["0x200050"]["name"] == "CBar::Pair" and "stale" not in by_address(plan)["0x200050"]
+    write_classes(root, ("CFo", "CFo", "RTTI 0x400000", DAY, "-"))
+    with pytest.raises(names.Refused, match="malformed or repeats"):
+        plan_for(root, g)
