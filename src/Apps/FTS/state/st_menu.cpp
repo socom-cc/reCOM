@@ -407,7 +407,7 @@ bool CMenuState::Tick(f32 dT)
 	if (zdb::CWorld::m_world)
 	{
 
-		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[0][0]]), assetWait);
+		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[0][0]]), NULL); /* SOCOM 2: assetWait is gone; nothing reads the pointer */
 
 		if (zdb::CWorld::m_world->m_camera)
 			zdb::CWorld::m_world->m_camera->Update(zdb::tag_ZCAM_TYPE::ZCAM_NORMAL);

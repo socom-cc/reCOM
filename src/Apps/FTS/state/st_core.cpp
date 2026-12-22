@@ -570,11 +570,11 @@ bool CCoreState::Tick(f32 dT)
 		hud->Tick(dT);
 
 		thePipe.m_assetHUDX = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::HUDSETSMALL][0]]);
-		thePipe.FIFO_Signal(thePipe.m_assetHUDX, &assetWait[zdb::HUDSETSMALL]);
+		thePipe.FIFO_Signal(thePipe.m_assetHUDX, NULL /* SOCOM 2: assetWait is gone; nothing reads the pointer */);
 		thePipe.FIFO_Signal(thePipe.m_assetHUD1);
 		theHUD->DrawPhase(zdb::HUDSET1, camera);
 
-		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), &assetWait[zdb::WORLD]);
+		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), NULL);
 		thePipe.FIFO_Signal(thePipe.m_assetHUDX);
 		theHUD->DrawPhase(zdb::HUDSETSMALL, camera);
 
@@ -590,7 +590,7 @@ bool CCoreState::Tick(f32 dT)
 	}
 	else
 	{
-		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), &assetWait[zdb::WORLD]);
+		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), NULL);
 	}
 
 #ifdef SOCOM_PORT

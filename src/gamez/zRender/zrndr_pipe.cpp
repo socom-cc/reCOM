@@ -107,14 +107,25 @@
 extern unsigned socom_port_pipe_stats[8]; /* port: boot trace counters (defined before RenderWorld) */
 #endif
 
-/* @socom-skeleton stub FirstVisDrawn */
+static void InsertMarker(int marker); /* below */
+
+/* s2_proto 0x557f10: new; FirstVisDrawn at its new place, a pairing the map does not have */
 bool FirstVisDrawn = 1;
 
+/* @socom-skeleton stub FirstVisDrawn */
+/* s2_proto: removed; (0x48c990) the same object at its new place, defined above */
+
 /* @socom-skeleton stub m_first_alpha_add__Q25CPipe6CAlpha */
-unsigned char CPipe::CAlpha::m_first_alpha_add = 1;
+unsigned char CPipe::CAlpha::m_first_alpha_add = 1; /* 0x557f04 (s2) */
+
+/* s2_proto 0x557f08: new; m_SpecularFade of a light map within 225 units (CPipe::CollectLightMaps); written by nothing; guess: the name */
+static f32 SpecularFadeNear = 1.0f;
+
+/* s2_proto 0x557f0c: new; AppliedToNodeNum at its new place, a pairing the map does not have */
+static int AppliedToNodeNum = 1;
 
 /* @socom-skeleton stub AppliedToNodeNum */
-static int AppliedToNodeNum = 1;
+/* s2_proto: removed; (0x48c998) the same object at its new place, defined above */
 
 /* @socom-skeleton stub __doParticles */
 /* release: removed; __doParticles (0x474ef0): CPipe::CAlpha::Render, its only reader, draws the particles unconditionally */
@@ -130,28 +141,50 @@ std::__wInit std::__msl_ios_base_winit;
 /* @socom-skeleton stub VifHandlerID */
 static int VifHandlerID;
 
-/* @socom-skeleton stub m_last_alpha_insert__Q25CPipe6CAlpha */
+/* s2_proto 0x559564: new; how many cells the last RenderWorld drew (CellsRendered's reserve); guess: the name */
+static int CellsRenderedNum;
+
+/* s2_proto 0x559a1c: new; whether the node at hand takes projected maps, as CVisual::m_applyShadow (RenderWorld); read by nothing; guess: the name */
+static bool ApplyProjectedMap;
+
+/* s2_proto 0x559568: new; m_last_alpha_insert at its new place, a pairing the map does not have */
 std::list<void*>::iterator CPipe::CAlpha::m_last_alpha_insert;
 
+/* @socom-skeleton stub m_last_alpha_insert__Q25CPipe6CAlpha */
+/* s2_proto: removed; (0x48d8e0) the same object at its new place, defined above */
+
 /* @socom-skeleton stub stack */
+/* s2_proto 0x559570: deviating; the same one byte (the map leaves its size open) */
 static CStack stack; /* 1-byte LOCAL object: the "pushed" flag, 0 here (nothing to pop) */
 
 /* @socom-skeleton stub _AlphaBufUsed */
 /* release: removed; _AlphaBufUsed (0x475c88): RenderWorld, its only writer, no longer stores the alpha buffer half (nothing read it) */
 
 /* @socom-skeleton stub numCharactersRendered */
+/* s2_proto: removed; (0x48d8ec) RenderWorld no longer counts */
 /* the counter moved to 0x48d8ec (release), an exact pair: RenderWorld still increments it per character atom (0x2490c8 (release)) but no longer resets it (its mark), and nothing reads it there (CHUD::StatusLine is gone) */
-unsigned int numCharactersRendered;
+
+/* the cells RenderWorld drew this frame, for the second half of their clutter. The approved names of its library
+   functions call it vector<CLightMap *> (the compiler folds the vectors of pointers); it holds CCell * */
+/* s2_proto 0x5bc3f0: new; guess: the name */
+/* s2_proto 0x5bc3f4: new; its size */
+/* s2_proto 0x5bc3f8: new; its data */
+static std::vector<zdb::CCell*> CellsRendered;
 
 /* @socom-skeleton stub thePipe */
 /* release 0x51e150: deviating; CPipe is 1680 bytes (was 1684): three debug flags gone, the members from the opacity stack on 4 bytes nearer (zrender.h) */
+/* s2_proto 0x5bc410: deviating; CPipe is 1808 bytes: the iris and two screen blends are new, the flags moved behind them (zrender.h) */
 CPipe thePipe;
 
+/* 0x5bcb40 (s2): the static initialiser that builds thePipe builds it next; the map gives its row to hud_lensflare.cpp, a user */
+/* s2_proto 0x5bcb44: new; its m_points */
+COcclusionTest theOcclusionTest;
+
 /* @socom-skeleton stub _vdataTex */
-static zdb::CVisData _vdataTex; /* port: unproven type - 96-byte LOCAL object the body uses as a CVisData */
+/* s2_proto: removed; (0x51e7f0) RenderVisual and CAlpha::Render no longer switch a visual's textures between bilinear and not */
 
 /* @socom-skeleton stub assetWait */
-unsigned int assetWait[17];
+/* s2_proto: removed; (0x51e850) FIFO_Signal's callers pass a pointer nothing reads, and the array is gone */
 
 /* release 0x24b260: new; __vector_deleter (name: the user's decision, name sheet row 222), an out-of-line default constructor of a 12-byte MSL vector base (allocator<unsigned>() 0x24b250 (release), then the three words zeroed); only caller __sinit_zrndr_pipe.cpp (0x48303c (release)) for thePipe.m_alpha +24, m_dyntexlist's texture-handle vector, where the prototype's CPipe::CPipe called vector_imp<CTexHandle*>() 0x245f00 (still in the release, 0x249b60, an exact pair); compiler-made, the port's std::vector needs no source */
 /* release 0x24b210: new; __vector_deleter (name: the user's decision, name sheet row 221), the byte twin of 0x24b260 (release) for thePipe.m_alpha +36, m_dyntexlist's palette vector (0x483048 (release); the prototype called vector_imp<CTexPalette*>() 0x245e70, in the release 0x249ad0, exact); compiler-made, no source */
@@ -159,29 +192,67 @@ unsigned int assetWait[17];
 /* @socom-skeleton body __ct__5CPipeFv */
 /* release: removed; inlined into __sinit_zrndr_pipe.cpp (0x482fb0 (release)), with the compressed_pair_imp<allocator<tag_DelayedNode>> constructor (0x246580) it called: the body is now the inline constructor in zrender.h */
 
+/* s2_proto 0x280770: new; out of line again; the zeroed bytes are m_wireframe and the two blends' passes; the alpha pass has its own constructor, the iris too (inline calls of the member constructors); line tag 112 (was 128) */
+CPipe::CPipe()
+{
+	/* m_LODFilter, m_reticuleDraw and most other flags are not stored: thePipe is in .bss */
+	m_wireframe = false;
+	m_terrain = true;
+
+	m_opacity_stack = static_cast<f32*>(_calloc(4, 32, "zrndr_pipe.cpp", 112));
+	m_opacity_stack[0] = 1.0f;
+	m_opacity_stack_size = 32;
+	m_opacity_stack_index = 0;
+
+	m_DelayedNodes.resize(48); /* 48 records up front */
+
+	m_texIntIdx = 0;
+	m_texLoadIdx = 0;
+
+	/* ALPHA: A = Cs, B = 0, C = FIX (128), D = 0 */
+	m_unused_blend.m_alpha_reg = 0x80000000a8ull;
+	m_unused_blend.m_passes = 0;
+	m_unused_blend.m_color = 0x80808080;
+
+	m_blur_blend.m_alpha_reg = 0x80000000a8ull;
+	m_blur_blend.m_passes = 0;
+	m_blur_blend.m_color = 0x80808080;
+}
+
+/* s2_proto 0x27c500: new; the release had it inline in CPipe's constructor; line tag 2595 (was 2262) */
+CPipe::CAlpha::CAlpha()
+{
+	m_visualList = static_cast<tag_DelayedNode*>(_malloc(0x36b00, "zrndr_pipe.cpp", 2595)); /* 2000 records */
+	m_next = m_visualList;
+}
+
+/* s2_proto 0x27c400: new; the release had it inline in CPipe's destructor; _zfree, line tag 2601 (was _free, 2268) */
+CPipe::CAlpha::~CAlpha()
+{
+	m_next = m_visualList;
+	m_drawList.clear();
+	m_dyntexlist.m_tex_list.clear();
+	m_dyntexlist.m_pal_list.clear();
+	_zfree(m_visualList, "zrndr_pipe.cpp", 2601);
+}
+
 /* @socom-skeleton stub __dt__5CPipeFv */
 /* release 0x249f20: deviating; the line tags (146 and 2268, were 128 and 2276), the members 4 bytes nearer */
+/* s2_proto 0x2806c0: deviating; the alpha pass has its own destructor; _zfree, line tag 138 (was _free, 146) */
 CPipe::~CPipe()
 {
-	/* 0x2462e0 (thePipe's static destructor; never runs on the PS2): the opacity stack and,
-	   for the alpha pass (CAlpha's destructor, inlined), the cursor back to the first record,
-	   the draw list and texture lists emptied and the 2000 records freed; the vectors and
-	   lists themselves are destroyed by the compiler */
+	/* 0x2462e0 (thePipe's static destructor; never runs on the PS2) */
 	if (m_opacity_stack != NULL)
-		_free(m_opacity_stack, "zrndr_pipe.cpp", 146); /* prototype line 128 */
+		_zfree(m_opacity_stack, "zrndr_pipe.cpp", 138);
 
 	m_DelayedNodes.clear();
-	m_alpha.m_next = m_alpha.m_visualList;
-	m_alpha.m_drawList.clear();
-	m_alpha.m_dyntexlist.m_tex_list.clear();
-	m_alpha.m_dyntexlist.m_pal_list.clear();
-	_free(m_alpha.m_visualList, "zrndr_pipe.cpp", 2268); /* prototype line 2276 */
 }
 
 /* release 0x249f10: new; an out-of-line Metrowerks::details::compressed_pair_imp<allocator<T>,unsigned,1>::second() (name: the user's decision, row 330) (jr ra; move v0,a0): it returns the ADDRESS of the vector's capacity word (the pair's unsigned, the empty allocator compressed away), and its callers InterruptFromVIF1 and zdb::CTexManager::DestroyBuffers load the word from it, on CGSTexBuffer::m_pktbuf (+0x1c); compiler-made, the port's std::vector needs no source for it */
 
 /* @socom-skeleton stub InterruptFromVIF1__Fi */
 /* release 0x249e20: deviating; no upload timing (pWaitTime unused); the chain starts when the packet buffer's capacity (not its size) is non-zero */
+/* s2_proto 0x2805b0: deviating; a record with the new wake-up flag wakes the brightness thread and leaves VIF1 stopped */
 int InterruptFromVIF1(int cause)
 {
 	/* 0x2461d0 (INTC handler, CPipe::Init): VIF1 stopped at a FIFO_Insert marker. The next
@@ -192,6 +263,14 @@ int InterruptFromVIF1(int cause)
 	if (cause == 5)
 	{
 		zdb::tag_TexLoadCmds* cmd = &thePipe.m_texLoadChain[thePipe.m_texIntIdx++];
+
+		/* SOCOM 2: LuminanceThread (zVideo) reads pixels back and lets VIF1 go on itself */
+		if (cmd->m_wakeup)
+		{
+			iWakeupThread(luminanceThreadId);
+			__asm__ volatile("sync.l\n\tei");
+			return 0;
+		}
 
 		if (cmd->pTexAsset != NULL)
 		{
@@ -230,32 +309,66 @@ int InterruptFromVIF1(int cause)
 	return 0;
 }
 
-/* @socom-skeleton stub FIFO_Insert__Fi */
-/* release 0x249db0: deviating; VIF FLUSHA (0x13000000) where the prototype sent FLUSH (0x11000000) */
-void FIFO_Insert(int marker)
+/* port: a file-local helper, not an ELF function: the marker packet each FIFO_Signal and RenderWorld
+   write inline */
+static void InsertMarker(int marker)
 {
-	/* 0x246160: a 2-qword MFIFO packet: DMA CNT 1 (the marker in the address word) with VIF
-	   FLUSHA (the release; the prototype FLUSH), then a VIF NOP with the interrupt bit: VIF1
-	   stops there and InterruptFromVIF1 runs the next texture-load record */
+	/* 0x246160: a 3-quadword MFIFO packet (0x280410 (s2)): DMA CNT 2 (the marker in the address
+	   word) with VIF FLUSH and DIRECT 1; a GIF tag, EOP and no data; VIF FLUSHA and, last, a VIF
+	   NOP with the interrupt bit: VIF1 stops there and InterruptFromVIF1 runs the next
+	   texture-load record */
 	u32* p = reinterpret_cast<u32*>(zSysSprGetPacket(NULL));
 
-	p[0] = 0x10000001;
+	p[0] = 0x10000002;
 	p[1] = marker;
-	p[2] = 0x13000000; /* FLUSHA (0x249dcc (release)); prototype 0x11000000 FLUSH */
-	p[3] = 0;
-	p[4] = 0x80000000;
-	p[5] = 0;
+	p[2] = 0x11000000; /* FLUSH */
+	p[3] = 0x50000001; /* DIRECT, 1 quadword */
+	p[4] = 0x8000;     /* the GIF tag 0x00004000'00008000: NLOOP 0, EOP, PRE 1 */
+	p[5] = 0x4000;
 	p[6] = 0;
 	p[7] = 0;
-	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 2);
+	p[8] = 0x13000000; /* FLUSHA */
+	p[9] = 0;
+	p[10] = 0;
+	p[11] = 0x80000000;
+	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 3);
+}
+
+/* @socom-skeleton stub FIFO_Insert__Fi */
+/* release 0x249db0: deviating; VIF FLUSHA (0x13000000) where the prototype sent FLUSH (0x11000000) */
+/* s2_proto: removed; inlined into its callers (FIFO_Signal, RenderWorld), with a third quadword in the packet: InsertMarker above */
+
+/* s2_proto 0x280330: new */
+void CPipe::FIFO_WakeupThread()
+{
+	/* queue a wake-up of the brightness thread at this place of the frame (CCamIris::Tick). The
+	   packet is 16 quadwords, 14 of them NOPs behind the interrupt */
+	zdb::tag_TexLoadCmds* cmd = &m_texLoadChain[m_texLoadIdx++];
+	cmd->m_wakeup = 1;
+	cmd->pTexAsset = NULL;
+	cmd->pTexAssetUsed = NULL;
+
+	u32* p = reinterpret_cast<u32*>(zSysSprGetPacket(NULL));
+
+	p[0] = 0x1000000f; /* DMA CNT 15 */
+	p[1] = 0x66666666;
+	p[2] = 0x13000000; /* FLUSHA */
+	p[3] = 0;
+	p[4] = 0x80000000; /* NOP with the interrupt bit */
+
+	for (u32 i = 5; i < 64; i++)
+		p[i] = 0;
+
+	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 16);
 }
 
 /* @socom-skeleton stub FIFO_Signal__5CPipeFPQ23zdb12CGSTexBufferPUi */
 /* release 0x249d00: deviating; the wait-time pointer is no longer stored (the interrupt no longer times the upload); the inlined FIFO_Insert sends FLUSHA */
+/* s2_proto 0x2804d0: deviating; the record's flag word is zeroed; the marker packet has 3 quadwords (InsertMarker) */
 void CPipe::FIFO_Signal(zdb::CGSTexBuffer *buffer, unsigned int *waitTime)
 {
 	/* 0x2460a0: build the buffer's upload chain (Load without sending) and queue it for the
-	   VIF1 interrupt. waitTime is not read in the release. */
+	   VIF1 interrupt. waitTime is not read in the release and in SOCOM 2. */
 	(void)waitTime;
 
 	if (buffer == NULL)
@@ -264,13 +377,15 @@ void CPipe::FIFO_Signal(zdb::CGSTexBuffer *buffer, unsigned int *waitTime)
 	buffer->Load(false);
 
 	u32 idx = m_texLoadIdx++;
+	m_texLoadChain[idx].m_wakeup = 0; /* the target stores the whole word */
 	m_texLoadChain[idx].pTexAsset = buffer;
 	m_texLoadChain[idx].pTexAssetUsed = NULL;
-	FIFO_Insert(0x44444444);
+	InsertMarker(0x44444444);
 }
 
 /* @socom-skeleton stub FIFO_Signal__5CPipeFPQ23zdb12CGSTexBuffer */
 /* release 0x249c70: deviating; source unchanged; the inlined FIFO_Insert sends VIF FLUSHA (0x13000000), was FLUSH */
+/* s2_proto 0x280410: deviating; as the other FIFO_Signal */
 void CPipe::FIFO_Signal(zdb::CGSTexBuffer *buffer)
 {
 	/* 0x246010: queue a buffer whose texture selects the interrupt re-points */
@@ -278,15 +393,39 @@ void CPipe::FIFO_Signal(zdb::CGSTexBuffer *buffer)
 		return;
 
 	u32 idx = m_texLoadIdx++;
+	m_texLoadChain[idx].m_wakeup = 0;
 	m_texLoadChain[idx].pTexAsset = NULL;
 	m_texLoadChain[idx].pTexAssetUsed = buffer;
-	FIFO_Insert(0x55555555);
+	InsertMarker(0x55555555);
+}
+
+/* s2_proto 0x2802d0: new */
+bool CPipe::InstallVif1Handler(CIOPManager::RebootPhase phase, CIOPManager::RebootMode mode, void* data)
+{
+	/* around a reboot of the IOP: the VIF1 interrupt handler off, and on again after it */
+	(void)mode;
+	(void)data;
+
+	if (phase == CIOPManager::PreReboot)
+	{
+		DisableIntc(5);
+		RemoveIntcHandler(5, VifHandlerID);
+	}
+	else
+	{
+		VifHandlerID = AddIntcHandler(5, InterruptFromVIF1, 0);
+		EnableIntc(5);
+	}
+
+	return true;
 }
 
 /* @socom-skeleton stub Init__5CPipeFv */
+/* s2_proto 0x280280: deviating; InstallVif1Handler is registered for reboots of the IOP first */
 void CPipe::Init()
 {
 	/* 0x245fd0: the VIF1 interrupt handler for the texture-load markers */
+	theIOPManager.RegisterRebootCallback(InstallVif1Handler, NULL);
 	VifHandlerID = AddIntcHandler(5, InterruptFromVIF1, 0);
 	EnableIntc(5);
 }
@@ -301,6 +440,7 @@ void CPipe::Uninit()
 
 /* @socom-skeleton body Flush__5CPipeFv */
 /* release 0x249670: deviating; source unchanged; CPipe's members from the alpha pass on 4 bytes nearer */
+/* s2_proto 0x27fc90: deviating; the texture lists and buffers empty themselves (CDynTexList::Clear, CGSTexBuffer::Clear, ClearChain); the cells drawn and the occlusion test's points are forgotten too */
 void CPipe::Flush()
 {
 	/* 0x245a10: forget (and free the storage of) the delayed nodes, the alpha list and
@@ -313,59 +453,271 @@ void CPipe::Flush()
 		std::swap(m_DelayedNodes, empty);
 	}
 
-	m_alpha.m_drawList.erase(m_alpha.m_drawList.begin(), m_alpha.m_drawList.end());
-
-	{
-		std::vector<zdb::CTexHandle*> empty;
-		m_alpha.m_dyntexlist.m_tex_list.clear();
-		m_alpha.m_dyntexlist.m_tex_list.swap(empty);
-	}
-
-	{
-		std::vector<zdb::CTexPalette*> empty;
-		m_alpha.m_dyntexlist.m_pal_list.clear();
-		m_alpha.m_dyntexlist.m_pal_list.swap(empty);
-	}
+	m_alpha.m_drawList.clear();
+	m_alpha.m_dyntexlist.Clear();
 
 	for (s32 slot = 0; slot < 2; slot++)
 	{
 		m_assetAlpha = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[11][slot]]); /* port: see doAddBuffer */
 		zdb::CGSTexBuffer* buffer = m_assetAlpha;
 
-		if (buffer == NULL)
-			continue;
-
-		buffer->m_dyntex_list.m_tex_list.clear();
-		buffer->m_dyntex_list.m_pal_list.clear();
-		buffer->m_chainp = NULL;
-
+		if (buffer != NULL)
 		{
-			std::vector<zdb::CTexHandle*> empty;
-			buffer->m_dyntex_list.m_tex_list.clear();
-			buffer->m_dyntex_list.m_tex_list.swap(empty);
+			buffer->Clear();
+			buffer->m_dyntex_list.Clear();
+			buffer->ClearChain();
 		}
-
-		{
-			std::vector<zdb::CTexPalette*> empty;
-			buffer->m_dyntex_list.m_pal_list.clear();
-			buffer->m_dyntex_list.m_pal_list.swap(empty);
-		}
-
-		buffer->m_pktbuf.clear();
-		{
-			decltype(buffer->m_pktbuf) empty;
-			buffer->m_pktbuf.clear();
-			buffer->m_pktbuf.swap(empty);
-		}
-		buffer->m_chainp = NULL;
 	}
 
 	zdb::CVisual::Flush();
 	m_texIntIdx = 0;
 	m_texLoadIdx = 0;
+
+	{
+		std::vector<zdb::CCell*> empty;
+		CellsRendered.clear();
+		CellsRendered.swap(empty);
+	}
+
+	theOcclusionTest.Clear();
+}
+
+/* s2_proto 0x27feb0: new; the release had it inline in CPipe::Flush */
+void zdb::CGSTexBuffer::ClearChain()
+{
+	decltype(m_pktbuf) empty; /* port: the vector's element type is unproven */
+	m_pktbuf.clear();
+	m_pktbuf.swap(empty);
+	m_chainp = NULL;
+}
+
+/* s2_proto 0x27ffe0: new; the release had it inline */
+void zdb::CGSTexBuffer::Clear()
+{
+	/* the lists keep their storage */
+	m_dyntex_list.m_tex_list.clear();
+	m_dyntex_list.m_pal_list.clear();
+	m_chainp = NULL;
+}
+
+/* s2_proto 0x27fff0: new; the release had it inline */
+void zdb::CDynTexList::Clear()
+{
+	{
+		std::vector<CTexHandle*> empty;
+		m_tex_list.clear();
+		m_tex_list.swap(empty);
+	}
+
+	{
+		std::vector<CTexPalette*> empty;
+		m_pal_list.clear();
+		m_pal_list.swap(empty);
+	}
+}
+
+/* ---- COcclusionTest: new in SOCOM 2 ---- */
+
+/* s2_proto 0x27afc0: new */
+void COcclusionTest::Tick()
+{
+	/* CCoreState::Tick calls it after zVid_Swap (0x4b167c (s2)): the depth buffer then holds the
+	   picture that was drawn last */
+	if (!m_active)
+		return;
+
+	for (std::vector<COcclusionPoint*>::iterator i = m_points.begin(); i != m_points.end(); ++i)
+	{
+		COcclusionPoint* point = *i;
+		point->m_visible = 0;
+
+		if (point->m_in_use && point->m_enabled)
+		{
+			CPnt4D screen;
+			point->m_visible = thePipe.IsPointVisible(&point->m_pos, point->m_offset, &screen);
+			point->m_distance = screen.w;
+		}
+	}
+}
+
+/* s2_proto 0x27b0d0: new */
+void COcclusionTest::Clear()
+{
+	/* m_active stays as it is */
+	for (std::vector<COcclusionPoint*>::iterator i = m_points.begin(); i != m_points.end(); ++i)
+		delete *i;
+
+	std::vector<COcclusionPoint*> empty;
+	m_points.clear();
+	m_points.swap(empty);
+}
+
+/* s2_proto 0x27b260: new */
+void COcclusionTest::Remove(int index)
+{
+	/* the point stays allocated for the next Add */
+	if (index >= 0 && index < (int)m_points.size())
+		m_points[index]->m_in_use = 0;
+}
+
+/* s2_proto 0x27b2b0: new */
+bool COcclusionTest::IsVisible(int index, float* distance)
+{
+	bool visible = false;
+
+	if (index >= 0 && index < (int)m_points.size())
+	{
+		COcclusionPoint* point = m_points[index];
+		visible = point->m_visible;
+
+		if (distance != NULL)
+			*distance = point->m_distance;
+	}
+
+	return visible;
+}
+
+/* s2_proto 0x27b310: new */
+void COcclusionTest::SetPosition(int index, const CPnt3D* pos)
+{
+	if (index >= 0 && index < (int)m_points.size())
+		m_points[index]->m_pos = *pos;
+}
+
+/* s2_proto 0x27b370: new */
+void COcclusionTest::SetPosition(int index, const CPnt3D* pos, float offset)
+{
+	if (index >= 0 && index < (int)m_points.size())
+	{
+		m_points[index]->m_pos = *pos;
+		m_points[index]->m_offset = offset;
+	}
+}
+
+/* s2_proto 0x27b3e0: new */
+int COcclusionTest::Add(const CPnt3D* pos, float offset)
+{
+	/* a free entry, else a new one; returns its index */
+	int index = -1;
+
+	for (int i = 0; index < 0 && i < (int)m_points.size(); i++)
+	{
+		COcclusionPoint* point = m_points[i];
+
+		if (!point->m_in_use)
+		{
+			point->m_pos = *pos;
+			point->m_offset = offset;
+			point->m_in_use = 1; /* m_enabled and m_visible as the last user left them */
+			index = i;
+		}
+	}
+
+	if (index < 0)
+	{
+		COcclusionPoint* point = new COcclusionPoint;
+		point->m_in_use = 1;
+		point->m_enabled = 1;
+		point->m_visible = 1;
+		point->m_pos = *pos;
+		point->m_offset = offset;
+
+		if (m_points.size() == m_points.capacity())
+			m_points.reserve(m_points.size() + 10);
+
+		m_points.push_back(point);
+		index = (int)m_points.size() - 1;
+	}
+
+	m_active = true;
+	return index;
+}
+
+/* s2_proto 0x281270: new; COcclusionTest's destructor (zrender.h, inline): the vector's; registered with theOcclusionTest */
+
+/* s2_proto 0x27b5a0: new */
+bool CPipe::IsPointVisible(const CPnt3D* point, float offset, CPnt4D* screen)
+{
+	/* whether nothing in the depth buffer stands before a world point; the test point is pulled
+	   toward the camera by offset units first. screen (may be NULL) gets the projected point */
+	bool visible = false;
+	CPnt4D local;
+	CPnt3D pulled;
+
+	if (screen == NULL)
+		screen = &local;
+
+	if (offset != 0.0f)
+	{
+		CPnt3D dir;
+		reinterpret_cast<const CPnt3D*>(m_camera->m_matrix.m_matrix[3])->Sub(point, &dir);
+		dir.Normalize();
+		static_cast<const CPnt3D&>(dir).Scale(offset, &dir);
+		point->Add(&dir, &pulled);
+		point = &pulled;
+	}
+
+	if (m_camera->Project(point, screen))
+	{
+		u32 depth;
+
+		if (zVid_ReadZBuffer(screen, &depth))
+			visible = !(screen->z < (f32)depth); /* the greater depth value is nearer */
+	}
+
+	return visible;
+}
+
+/* s2_proto 0x27b710: new; the release had it inline at each place that pushes an opacity; line tag 3151 */
+void CPipe::PushAlpha(float alpha)
+{
+	m_opacity_stack_index++;
+
+	if (m_opacity_stack_index == m_opacity_stack_size)
+	{
+		m_opacity_stack = static_cast<f32*>(_realloc(m_opacity_stack, (m_opacity_stack_size + 1) * 4, "zrndr_pipe.cpp", 3151));
+		m_opacity_stack_size++;
+	}
+
+	m_opacity_stack[m_opacity_stack_index] = alpha * m_opacity_stack[m_opacity_stack_index - 1];
+}
+
+/* s2_proto 0x27b7a0: new; likewise */
+bool CPipe::PushNodeAlpha(zdb::CNode* node)
+{
+	if (node->m_Opacity < 0.99000001f /* 0x3f7d70a4 */)
+	{
+		PushAlpha(node->m_Opacity);
+		return true;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x27fb30: new */
+void CPipe::RenderBlur()
+{
+	if (m_blur_blend.m_passes != 0)
+	{
+		zVid_SetBlurColor(m_blur_blend.m_color);
+		zVid_SetBlurAlpha(m_blur_blend.m_alpha_reg);
+		zVid_KickBlurPacket(m_blur_blend.m_passes);
+	}
+}
+
+/* s2_proto 0x27fb70: new */
+void CPipe::RenderIris()
+{
+	if (m_iris.m_blend.m_passes != 0)
+	{
+		zVid_SetBlurColor(m_iris.m_blend.m_color);
+		zVid_SetBlurAlpha(m_iris.m_blend.m_alpha_reg);
+		zVid_KickBlurPacket(m_iris.m_blend.m_passes);
+	}
 }
 
 /* @socom-skeleton stub RenderLineWorld__F6CPnt4D6CPnt4D6CPnt4D6CPnt4D */
+/* s2_proto 0x27fbb0: deviating; compiler only; the world's m_camera at +0x128 (was +0xc0) and the camera's clip planes at +0x400 (was +0x3d0) */
 /* zTwoD/c2dline.cpp (no header declares them) */
 bool clip3DLine(CPnt4D *planes, CPnt4D *p1, CPnt4D *p2);
 void Draw3DLine(CPnt4D *p0, CPnt4D *p1, CPnt4D *c0, CPnt4D *c1);
@@ -380,11 +732,12 @@ void RenderLineWorld(CPnt4D p0, CPnt4D p1, CPnt4D c0, CPnt4D c1)
 
 /* @socom-skeleton body RenderAtom__5CPipeFPQ23zdb5CNode */
 /* release 0x249470: deviating; source unchanged; the camera's m_fovMask 64 bytes further (+0x554, was +0x514: CCamera grew, zCamera) */
+/* s2_proto 0x27f8d0: deviating; a node that is all but transparent is left out; the preparations are SetupAtom, which knows landmarks */
 void CPipe::RenderAtom(zdb::CNode* atomNode)
 {
 	/* 0x245810: a grid atom's node, when it has visuals and its region is visible (clipped
-	   nodes only): the camera's FOV mask (the near-plane bit only for clipped nodes), the
-	   light maps, the fog test, then the node or mesh path */
+	   nodes only): the camera's FOV mask (the near-plane bit only for clipped nodes),
+	   SetupAtom, then the node or mesh path */
 	m_node = atomNode;
 
 	if (!atomNode->m_hasVisuals)
@@ -395,6 +748,9 @@ void CPipe::RenderAtom(zdb::CNode* atomNode)
 		return;
 	}
 
+	if (atomNode->m_Opacity < 0.0078125f)
+		return;
+
 	if (atomNode->m_apply_clip && !m_camera->CanSeeRegion(1 << atomNode->m_region_shift))
 	{
 #ifdef SOCOM_PORT
@@ -404,14 +760,7 @@ void CPipe::RenderAtom(zdb::CNode* atomNode)
 	}
 
 	m_camera->m_fovMask = atomNode->m_apply_clip ? 0x3f3f : 0x3f2f;
-	BuildLightMapList(atomNode);
-
-	bool fog = false;
-
-	if (atomNode->m_fog)
-		fog = m_camera->TestFOG(reinterpret_cast<CPnt3D*>(atomNode->m_matrix.m_matrix[3]), atomNode->GetRadius());
-
-	m_doFog = fog;
+	SetupAtom(atomNode);
 
 	if (!atomNode->m_hasMesh)
 		RenderNode(atomNode, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
@@ -419,8 +768,53 @@ void CPipe::RenderAtom(zdb::CNode* atomNode)
 		RenderMesh(atomNode, NULL, NULL, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
 }
 
+/* s2_proto 0x27f9f0: new; the release had the second half of it inline in RenderAtom */
+void CPipe::SetupAtom(zdb::CNode* node)
+{
+	/* the light, shadow and projected maps and the fog of an atom; nothing for a character in a
+	   pass that only looks which are in view. A landmark in the grid takes no maps, has a fog of
+	   its own and is drawn as the landmarks of RenderWorld are.
+	   SOCOM 2 reads a flag of the parameters for "character" (bit 3 of +0x5d (s2)), here and in
+	   RenderNode, RenderMesh; CNode has no other than m_character until zNode is SOCOM 2's */
+	m_doFog = false;
+
+	if (node->m_character && !m_drawCharacters)
+		return;
+
+	if (node->m_landmark)
+	{
+		zdb::CVisual::m_lightMapList.clear();
+		zdb::CVisual::m_projectedMapList.clear();
+		zdb::CVisual::m_shadowMapList.clear();
+		zdb::CVisual::m_specMapList.clear();
+		m_camera->m_fovMask = 0x3f2f;
+
+		bool fog = false;
+
+		if (node->m_fog)
+			fog = m_camera->TestLandmarkFOG(reinterpret_cast<CPnt3D*>(node->m_matrix.m_matrix[3]), node->GetRadius());
+
+		m_doFog = fog;
+		zdb::CVisual::LandmarkEnable(true); /* SOCOM 2: not for a node with bit 2 of +0x5a (s2), a flag CNode does not have yet (zNode) */
+	}
+	else
+	{
+		zdb::CVisual::LandmarkEnable(false);
+		BuildLightMapList(node);
+		BuildProjectedMapList(node);
+
+		bool fog = false;
+
+		if (node->m_fog)
+			fog = m_camera->TestFOG(reinterpret_cast<CPnt3D*>(node->m_matrix.m_matrix[3]), node->GetRadius());
+
+		m_doFog = fog;
+	}
+}
+
 /* @socom-skeleton body RenderWorld__5CPipeFPQ23zdb6CWorld */
 /* release 0x248710: deviating; no bench stamps, character count reset or _AlphaBufUsed; empty character sets deleted first; three rings before the far pass, whose mid-plane test also needs far != mid; the bilinear range a literal (bilinearDistance$1749 0x475c90 and init$1750 0x475c94 removed); the particle textures go to the alpha buffer; each next character buffer loaded once */
+/* s2_proto 0x27e660: deviating; the fog colour goes through the lens tint, whose fades step here; the cells are RenderCellClutter, once in the walk and again after it for the second half of their clutter; the shadow maps are drawn with alpha on; the bilinear range is gone; landmark atoms and projected maps; the FOV mask after the landmarks is 0x3f3f; the marker packets have 3 quadwords */
 /* port: file-local helpers, not ELF functions - 0x244780 writes these inline: the two
    texture-chain records it fills before each FIFO_Insert. (The release has neither the
    bench stamps nor the wait-time pointer.) */
@@ -428,17 +822,19 @@ static inline void RenderWorldTexLoad(CPipe* pipe, zdb::CGSTexBuffer* buffer)
 {
 	buffer->Load(false);
 	u32 idx = pipe->m_texLoadIdx++;
+	pipe->m_texLoadChain[idx].m_wakeup = 0;
 	pipe->m_texLoadChain[idx].pTexAsset = buffer;
 	pipe->m_texLoadChain[idx].pTexAssetUsed = NULL;
-	FIFO_Insert(0x44444444);
+	InsertMarker(0x44444444);
 }
 
 static inline void RenderWorldTexUsed(CPipe* pipe, zdb::CGSTexBuffer* buffer)
 {
 	u32 idx = pipe->m_texLoadIdx++;
+	pipe->m_texLoadChain[idx].m_wakeup = 0;
 	pipe->m_texLoadChain[idx].pTexAsset = NULL;
 	pipe->m_texLoadChain[idx].pTexAssetUsed = buffer;
-	FIFO_Insert(0x55555555);
+	InsertMarker(0x55555555);
 }
 
 static inline zdb::CGSTexBuffer* RenderWorldTexBuffer(s32 index)
@@ -462,7 +858,7 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	/* 0x244780: clear and fog colour, shadow maps, the grid in two passes (rings 0-1,
 	   then the rest, with the texture-buffer chain for the character sets between),
 	   landmarks, particles, the character sets, the alpha pass; returns the alpha
-	   buffer half in use. The release (0x248710) no longer resets numCharactersRendered. */
+	   buffer half in use. */
 	u32 alphaBuf = 0;
 
 	m_delayedNodeNum = 0;
@@ -470,12 +866,16 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	m_texIntIdx = 0;
 
 	zdb::CCamera* camera = m_camera;
+	CPnt4D fogColor = camera->m_fog_color;
+	fogColor.x *= 255.0f;
+	fogColor.y *= 255.0f;
+	fogColor.z *= 255.0f;
+	zdb::CVisual::ApplyLensTint(fogColor, &fogColor);
+
 	u32 color[3];
-	/* compiler: the release converts inline (cvt.w.s, 0x248774 (release)), the prototype
-	   called fptosi */
-	color[0] = (s32)(255.0f * camera->m_fog_color.x);
-	color[1] = (s32)(255.0f * camera->m_fog_color.y);
-	color[2] = (s32)(255.0f * camera->m_fog_color.z);
+	color[0] = (s32)fogColor.x;
+	color[1] = (s32)fogColor.y;
+	color[2] = (s32)fogColor.z;
 	SetGSReg(0x3d, ((u64)color[2] << 16) | (u64)color[0] | ((u64)color[1] << 8)); /* FOGCOL */
 	zVid_ClearColor(color);
 
@@ -502,6 +902,7 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	world->Update();
 	zSysFifoKick(m_camera->GetVuMtxSet(), 0x19);
 	zdb::CVisual::AlphaEnable(false);
+	zdb::CVisual::TickLensTint(zVid.frameTime);
 	m_drawCharacters = true;
 
 	zdb::CGSTexBuffer* world0 = RenderWorldTexBuffer(zdb::CTexManager::TexPhase[0][0]);
@@ -514,6 +915,7 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		zdb::CVisual::m_renderMap = true;
 		zdb::CVisual::m_lightingEnable = false;
 		zdb::CVisual::m_fogEnable = false;
+		zdb::CVisual::AlphaEnable(true); /* new in SOCOM 2; on until CAlpha::Render turns it off again */
 
 		for (auto i = world->m_shadows.begin(); i != world->m_shadows.end(); ++i)
 		{
@@ -539,10 +941,7 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	m_alpha.m_camera = m_camera;
 	m_drawCharacters = false;
 
-	/* the release stores the literal (0x248980 (release)); the prototype's guarded static
-	   bilinearDistance$1749 / init$1750 is gone */
-	zdb::CVisual::m_adjustBilinearRange = 10000.0f;
-
+	/* the bilinear distance the release set here is gone: CVisual::m_adjustBilinearRange stays 0 */
 	camera = m_camera;
 	grid->SetTraversalBoundaryOrdered((CPnt3D*)camera->m_matrix.m_matrix[3], camera->m_fullfrustum, camera->m_fullfrustum_points, false);
 	zdb::CGridAtom* atom = grid->StartTraversalOrdered();
@@ -562,6 +961,11 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	}
 #endif
 
+	if (CellsRendered.capacity() < (u32)CellsRenderedNum)
+		CellsRendered.reserve(CellsRenderedNum + 5);
+
+	CellsRenderedNum = 0;
+
 	/* rings 0 to 2 (the release, slti 3 at 0x248b04 (release)); the prototype stopped after ring 1 */
 	while (atom != NULL && grid->m_ring < 3)
 	{
@@ -570,30 +974,19 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		if (cell != NULL)
 		{
 			m_cell = cell;
-			cell = m_cell;
-
-			CBBox* bbox = cell->GetBBox();
-			CPnt3D centre;
-			bbox->m_min.Interp(&bbox->m_max, 0.5f, &centre);
-			m_doFog = m_camera->TestFOG(&centre, zdb::CWorld::m_world->m_grid->m_ClutterTol + zdb::CWorld::m_world->m_grid->m_GridCellTol);
-
-			zdb::CVisual* first = cell->GetFirstVisual();
 #ifdef SOCOM_PORT
 			socom_port_pipe_stats[1]++;
-			socom_port_pipe_stats[2] += first != NULL;
+			socom_port_pipe_stats[2] += cell->GetFirstVisual() != NULL;
 #endif
-
-			if (first != NULL)
-			{
-				first->m_render_mode = -3; /* +0x1c */
-				first->Render(CStack::m_top);
-			}
-
-			cell->RenderClutter(cell);
+			cell->SetClutterActive(true);
+			RenderCellClutter(m_cell);
+			CellsRendered.insert(CellsRendered.end(), 1, cell);
+			CellsRenderedNum++;
 		}
 		else
 		{
 			m_node = atom->Ent;
+			ApplyProjectedMap = m_node->m_projectedmap == 1;
 			bool shadowed = false;
 
 			if (m_node->m_dynamic_motion && m_node->m_dynamic_light && m_node->m_shadow == 1)
@@ -658,24 +1051,14 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 
 			if (!farClip || m_camera->InsideMidPlane(cell))
 			{
-				CBBox* bbox = cell->GetBBox();
-				CPnt3D centre;
-				bbox->m_min.Interp(&bbox->m_max, 0.5f, &centre);
-				m_doFog = m_camera->TestFOG(&centre, zdb::CWorld::m_world->m_grid->m_ClutterTol + zdb::CWorld::m_world->m_grid->m_GridCellTol);
-
-				zdb::CVisual* first = cell->GetFirstVisual();
 #ifdef SOCOM_PORT
 				socom_port_pipe_stats[1]++;
-				socom_port_pipe_stats[2] += first != NULL;
+				socom_port_pipe_stats[2] += cell->GetFirstVisual() != NULL;
 #endif
-
-				if (first != NULL)
-				{
-					first->m_render_mode = -3;
-					first->Render(CStack::m_top);
-				}
-
-				cell->RenderClutter(cell);
+				m_cell->SetClutterActive(true);
+				RenderCellClutter(m_cell);
+				CellsRendered.insert(CellsRendered.end(), 1, m_cell);
+				CellsRenderedNum++;
 			}
 		}
 		else
@@ -692,15 +1075,23 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		atom = grid->GetNextAtomOrdered();
 	}
 
+	/* SOCOM 2: the second half of every cell's clutter, the reflective models, over the finished
+	   ground */
+	for (std::vector<zdb::CCell*>::iterator i = CellsRendered.begin(), end = CellsRendered.end(); i != end; ++i)
+	{
+		m_cell = *i;
+		RenderCellClutter(m_cell);
+		m_cell->SetClutterActive(false);
+	}
+
+	CellsRendered.clear();
 
 	if (world->m_landmarks.size() != 0)
 	{
 		zdb::CVisual::m_lightMapList.clear();
+		zdb::CVisual::m_projectedMapList.clear();
 		zdb::CVisual::m_shadowMapList.clear();
 		zdb::CVisual::m_specMapList.clear();
-		zdb::CVisual::LandmarkEnable(true);
-
-		u32 fovMask = m_camera->m_fovMask;
 		m_camera->m_fovMask = 0x3f2f;
 
 		for (auto i = world->m_landmarks.begin(); i != world->m_landmarks.end(); ++i)
@@ -713,10 +1104,11 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 				fog = m_camera->TestLandmarkFOG((CPnt3D*)landmark->m_matrix.m_matrix[3], landmark->GetRadius());
 
 			m_doFog = fog;
+			zdb::CVisual::LandmarkEnable(true); /* SOCOM 2: not for a node with bit 2 of +0x5a (s2), see SetupAtom */
 			RenderNode(m_node, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
 		}
 
-		m_camera->m_fovMask = fovMask;
+		m_camera->m_fovMask = 0x3f3f; /* the release put the old mask back */
 		zdb::CVisual::LandmarkEnable(false);
 	}
 
@@ -788,19 +1180,15 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 			if (m_assetCharacter[0] != NULL)
 				RenderWorldTexUsed(this, m_assetCharacter[0]);
 
-			m_assetCharacter[0] = m_assetCharacter[1]; /* before the nodes in the release (0x249080 (release)) */
-
 			for (auto i = nodes->begin(); i != nodes->end(); ++i)
 			{
 				zdb::CNode* node = *i;
 
 				if (node->m_character_infov && node->m_active)
-				{
 					RenderAtom(node);
-					numCharactersRendered++;
-				}
 			}
 
+			m_assetCharacter[0] = m_assetCharacter[1]; /* after the nodes again, as in the prototype */
 			alphaBuf ^= 1;
 		}
 
@@ -809,6 +1197,9 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 
 	m_assetAlpha = RenderWorldTexBuffer(zdb::CTexManager::TexPhase[zdb::ALPHA][alphaBuf]);
 	m_assetAlpha->SetDynTexList(&m_alpha.m_dyntexlist);
+	/* SOCOM 2 adds one more texture here, if there is one: the handle at 0x559a5c (s2), which
+	   CWorld's loading sets from the mission (LoadWorld, Apps/FTS) for the light maps, and
+	   m_chainp = NULL with it. Nothing in this source holds it yet */
 	m_assetAlpha->Add(&m_world->m_TextureDecals, true);
 	m_assetAlpha->Add(&Particle::GetDynTexList()->m_tex_list, true); /* the particle textures (0x2491e0 (release)) */
 
@@ -835,8 +1226,6 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 		zdb::CVisual::m_GlobalLightScale = 1.0f;
 	}
 
-	zdb::CVisual::m_adjustBilinearRange = 0.0f;
-
 	m_assetHUD1 = RenderWorldTexBuffer(zdb::CTexManager::TexPhase[zdb::HUDSET1][alphaBuf ^ 1]);
 
 	if (m_assetHUD1 != NULL)
@@ -859,39 +1248,37 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	return alphaBuf;
 }
 
-/* @socom-skeleton stub BuildLightMapList__5CPipeFPQ23zdb5CNode */
-/* release 0x248280: deviating; compiler only; sqrtf inlined as sqrt.s (twice); the world's light maps 16 bytes further (CWorld, zNode) */
-/* the light-map / shadow-map sphere test of BuildLightMapList (inlined twice in the ELF): the
-   node's box centre in world space against the map's position, within the box half-diagonal
-   plus the map's range */
-static bool LightMapTouches(zdb::CNode* node, zdb::CLightMap* map)
+/* s2_proto 0x27e580: new; the release had it inline in RenderWorld, twice */
+void CPipe::RenderCellClutter(zdb::CCell* cell)
 {
-	const CBBox* bbox = node->GetBBox();
-	CPnt3D size;
-	static_cast<const CPnt3D&>(node->GetBBox()->m_max).Sub(&bbox->m_min, &size);
-
-	CPnt3D half;
-	static_cast<const CPnt3D&>(size).Scale(0.5f, &half);
-	CPnt3D halfSize = half;
-
+	/* a grid cell's fog, its own visual and its clutter. SOCOM 2 draws the visual only when the
+	   cell is reflective, and only with the first half of the clutter */
+	CBBox* bbox = cell->GetBBox();
 	CPnt3D centre;
-	static_cast<const CPnt3D&>(node->GetBBox()->m_min).Add(&halfSize, &centre);
-	CPnt3D world = centre;
-	node->m_matrix.Transform(&world, 1);
+	bbox->m_min.Interp(&bbox->m_max, 0.5f, &centre);
+	m_doFog = m_camera->TestFOG(&centre, zdb::CWorld::m_world->m_grid->m_ClutterTol + zdb::CWorld::m_world->m_grid->m_GridCellTol);
 
-	CPnt3D offset;
-	static_cast<const CPnt3D&>(world).Sub(reinterpret_cast<const CPnt3D*>(map->m_matrix.GetTranslate()), &offset);
+	zdb::CVisual* first = cell->GetFirstVisual();
 
-	f32 range = map->m_maxRange + sqrtf(halfSize.x * halfSize.x + halfSize.y * halfSize.y + halfSize.z * halfSize.z);
-	return offset.x * offset.x + offset.y * offset.y + offset.z * offset.z < range * range;
+	if (first != NULL && !cell->m_clutterList.m_ReflectivePass && cell->m_reflective)
+	{
+		first->m_render_mode = -3; /* +0x1c */
+		first->Render(CStack::m_top);
+	}
+
+	cell->RenderClutter(cell);
 }
 
+/* @socom-skeleton stub BuildLightMapList__5CPipeFPQ23zdb5CNode */
+/* release 0x248280: deviating; compiler only; sqrtf inlined as sqrt.s (twice); the world's light maps 16 bytes further (CWorld, zNode) */
+/* s2_proto 0x27dfb0: deviating; the node's sphere is worked out once, before the loop; an inactive map is skipped; the list ends at six maps */
 void CPipe::BuildLightMapList(zdb::CNode *node)
 {
 	/* 0x2442f0: the world's light maps that reach the node go to CVisual::m_lightMapList, its
 	   shadow maps (m_isShadow; only while m_applyShadow, never the instance's own shadow) to
-	   m_shadowMapList; both lists restart empty (their sizes are zeroed in place). The ELF
-	   also takes fabsf of the node's six box coordinates first and drops the results. */
+	   m_shadowMapList; both lists restart empty (their sizes are zeroed in place). The test is
+	   the node's box centre in world space against the map's position, within the box's half
+	   diagonal plus the map's range. */
 	zdb::CVisual::m_lightMapList.clear();
 	zdb::CVisual::m_shadowMapList.clear();
 
@@ -900,9 +1287,25 @@ void CPipe::BuildLightMapList(zdb::CNode *node)
 	if (maps.size() == 0)
 		return;
 
-	for (zdb::CLightMapVector::iterator i = maps.begin(); i != maps.end(); ++i)
+	CPnt3D size;
+	static_cast<const CPnt3D&>(node->GetBBox()->m_max).Sub(&node->GetBBox()->m_min, &size);
+
+	CPnt3D halfSize;
+	static_cast<const CPnt3D&>(size).Scale(0.5f, &halfSize);
+	f32 radius = sqrtf(halfSize.x * halfSize.x + halfSize.y * halfSize.y + halfSize.z * halfSize.z);
+
+	CPnt3D centre;
+	static_cast<const CPnt3D&>(node->GetBBox()->m_min).Add(&halfSize, &centre);
+	node->m_matrix.Transform(&centre, 1);
+
+	u32 hits = 0; /* six light and shadow maps in all, counted before the double ones are dropped */
+
+	for (zdb::CLightMapVector::iterator i = maps.begin(); i != maps.end() && hits < 6; ++i)
 	{
 		zdb::CLightMap* map = *i;
+
+		if (!map->m_active)
+			continue;
 
 		if (map->m_isShadow)
 		{
@@ -913,37 +1316,108 @@ void CPipe::BuildLightMapList(zdb::CNode *node)
 
 			if (instance != NULL && map->m_instance == instance)
 				continue;
-
-			if (LightMapTouches(node, map) && !zdb::CVisual::m_shadowMapList.Exists(map))
-				zdb::CVisual::m_shadowMapList.insert(zdb::CVisual::m_shadowMapList.end(), 1, map);
 		}
-		else if (LightMapTouches(node, map) && !zdb::CVisual::m_lightMapList.Exists(map))
-			zdb::CVisual::m_lightMapList.insert(zdb::CVisual::m_lightMapList.end(), 1, map);
+
+		CPnt3D offset;
+		static_cast<const CPnt3D&>(centre).Sub(reinterpret_cast<const CPnt3D*>(map->m_matrix.GetTranslate()), &offset);
+		f32 range = radius + map->m_maxRange;
+
+		if (!(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z < range * range))
+			continue;
+
+		zdb::CLightMapVector& list = map->m_isShadow ? zdb::CVisual::m_shadowMapList : zdb::CVisual::m_lightMapList;
+
+		if (!list.Exists(map))
+			list.insert(list.end(), 1, map);
+
+		hits++;
+	}
+}
+
+/* s2_proto 0x27ddc0: new */
+void CPipe::BuildProjectedMapList(zdb::CNode* node)
+{
+	/* the world's projected maps whose box the node's sphere touches, for an atom that takes
+	   them. ELF quirks kept: the flag is the atom's (m_node), the sphere the argument's, and the
+	   list is not emptied while the world has no projected maps (nothing can be in it then) */
+	zdb::CProjectedMapVector& maps = m_world->m_projectedMaps;
+
+	if (maps.size() == 0)
+		return;
+
+	zdb::CVisual::m_projectedMapList.clear();
+
+	if (m_node->m_projectedmap != 1)
+		return;
+
+	for (zdb::CProjectedMapVector::iterator i = maps.begin(); i != maps.end(); ++i)
+	{
+		zdb::CProjectedMap* map = *i;
+		f32 r = node->GetRadius();
+		const f32* p = node->m_matrix.GetTranslate();
+		const CBBox& box = map->m_bbox;
+
+		if (p[0] + r < box.m_min.x || !(p[0] - r <= box.m_max.x))
+			continue;
+		if (p[1] + r < box.m_min.y || !(p[1] - r <= box.m_max.y))
+			continue;
+		if (p[2] + r < box.m_min.z || !(p[2] - r <= box.m_max.z))
+			continue;
+
+		zdb::CVisual::m_projectedMapList.insert(zdb::CVisual::m_projectedMapList.end(), 1, map);
+	}
+}
+
+/* s2_proto 0x27e360: new */
+void CPipe::CollectLightMaps(zdb::CNode* node)
+{
+	/* for a node that asks for it, the light maps (no shadow maps) within 250 units of the
+	   current stack matrix, for the specular pass: at full strength up to 225 units, then
+	   falling off to nothing */
+	zdb::CVisual::m_specMapList.clear();
+
+	if (node->m_collect_lightmaps != 1)
+		return;
+
+	const f32* top = CStack::m_top->GetTranslate();
+	CPnt3D pos;
+	pos.x = top[0];
+	pos.y = top[1];
+	pos.z = top[2];
+
+	zdb::CLightMapVector& maps = m_world->m_lightMaps;
+
+	for (zdb::CLightMapVector::iterator i = maps.begin(); i != maps.end(); ++i)
+	{
+		zdb::CLightMap* map = *i;
+
+		if (map->m_isShadow)
+			continue;
+
+		CPnt3D offset;
+		static_cast<const CPnt3D&>(pos).Sub(reinterpret_cast<const CPnt3D*>(map->m_matrix.GetTranslate()), &offset);
+		f32 distSq = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+
+		if (distSq <= 50625.0f)
+			map->m_SpecularFade = SpecularFadeNear;
+		else if (distSq < 62500.0f)
+			map->m_SpecularFade = 0.000084210529f /* 0x38b09a2f, 1 / 11875 */ * (62500.0f - distSq);
+		else
+			continue;
+
+		if (!zdb::CVisual::m_specMapList.Exists(map))
+			zdb::CVisual::m_specMapList.insert(zdb::CVisual::m_specMapList.end(), 1, map);
 	}
 }
 
 /* @socom-skeleton body BuildNodeLocalLightList__FPQ23zdb5CNodePQ23zdb5CNode */
 /* release 0x247b40: deviating; one argument, the node (the unread atom gone); a model matrix with a unit diagonal transforms the box's two corners and orders them instead of the eight */
+/* s2_proto 0x27d900: deviating; the same result through other functions: the two corners are ordered by CBBox::Normalize, the eight moved by CMatrix::Transform and boxed by CBBox::Build */
 /* the matrix test of the release's BuildNodeLocalLightList, RenderNode and RenderNodeShadow
    (inline there): a unit diagonal, read in the ELF's order */
 static inline bool UnitDiagonal(const CMatrix* m)
 {
 	return m->m_matrix[0][0] == 1.0f && m->m_matrix[1][1] == 1.0f && m->m_matrix[2][2] == 1.0f;
-}
-
-/* the box's two corners through the matrix (CMatrix::Transform of m_min and m_max), each
-   axis ordered: the release's box for a unit-diagonal matrix (0x247c28 (release) in
-   BuildNodeLocalLightList, 0x2475d4 (release) in RenderNode) */
-static inline void TransformBoxEnds(const CMatrix* m, const CBBox* box, CPnt3D* lo, CPnt3D* hi)
-{
-	CPnt3D ends[2];
-	m->Transform(&box->m_min, ends, 2); /* m_min and m_max are adjacent in CBBox */
-	*lo = ends[0];
-	*hi = ends[1];
-
-	if (!(lo->x <= hi->x)) { f32 t = lo->x; lo->x = hi->x; hi->x = t; }
-	if (!(lo->y <= hi->y)) { f32 t = lo->y; lo->y = hi->y; hi->y = t; }
-	if (!(lo->z <= hi->z)) { f32 t = lo->z; lo->z = hi->z; hi->z = t; }
 }
 
 void BuildNodeLocalLightList(zdb::CNode* node)
@@ -959,42 +1433,23 @@ void BuildNodeLocalLightList(zdb::CNode* node)
 	zdb::CVisual::m_local_light_cnt = 0;
 	AppliedToNodeNum++;
 
-	CPnt3D lo;
-	CPnt3D hi;
+	CBBox box;
 
 	if (UnitDiagonal(zdb::CVisual::m_ModelToWorld))
-		TransformBoxEnds(zdb::CVisual::m_ModelToWorld, node->GetBBox(), &lo, &hi);
+	{
+		zdb::CVisual::m_ModelToWorld->Transform(&node->GetBBox()->m_min, &box.m_min, 2); /* m_min and m_max are adjacent in CBBox */
+		box.Normalize();
+	}
 	else
 	{
 		CBBox8 corners;
 		corners.Build(*node->GetBBox());
-
-		CPnt3D world[8];
-
-		for (s32 i = 0; i < 8; i++)
-		{
-			f32 in[4] = { corners.m_pnt[i].x, corners.m_pnt[i].y, corners.m_pnt[i].z, 1.0f };
-			f32 out[4];
-
-			sceVu0ApplyMatrix(out, zdb::CVisual::m_ModelToWorld->m_matrix, in); /* vmulax..vmaddw with w = 1 */
-			world[i].x = out[0];
-			world[i].y = out[1];
-			world[i].z = out[2];
-		}
-
-		lo = world[0];
-		hi = world[0];
-
-		for (s32 i = 1; i < 8; i++)
-		{
-			if (world[i].x <= lo.x) lo.x = world[i].x;
-			if (world[i].y <= lo.y) lo.y = world[i].y;
-			if (world[i].z <= lo.z) lo.z = world[i].z;
-			if (!(world[i].x < hi.x)) hi.x = world[i].x;
-			if (!(world[i].y < hi.y)) hi.y = world[i].y;
-			if (!(world[i].z < hi.z)) hi.z = world[i].z;
-		}
+		zdb::CVisual::m_ModelToWorld->Transform(corners.m_pnt, 8);
+		box.Build(corners.m_pnt);
 	}
+
+	const CPnt3D& lo = box.m_min;
+	const CPnt3D& hi = box.m_max;
 
 	zdb::CGrid* grid = zdb::CWorld::m_world->m_grid; /* port: the ELF's CWorld holds the CGrid by value (+0x670) */
 
@@ -1033,21 +1488,15 @@ void BuildNodeLocalLightList(zdb::CNode* node)
 			if (p->z + r < lo.z || !(p->z - r <= hi.z))
 				continue;
 
-			f32 in[4] = { p->x, p->y, p->z, 1.0f };
-			f32 out[4];
-
-			sceVu0ApplyMatrix(out, zdb::CVisual::m_WorldToModel.m_matrix, in);
-
 			CPnt3D local;
-			local.x = out[0];
-			local.y = out[1];
-			local.z = out[2];
+			zdb::CVisual::m_WorldToModel.Transform(p, &local, 1);
 			zdb::CVisual::AddLocalLight(light, &local);
 		}
 	}
 }
 
 /* (no skeleton entry) */
+/* s2_proto 0x250290: deviating; compiler only; the same loads and stores in another order */
 void CBBox8::Build(const CBBox& box)
 {
 	/* 0x244220 */
@@ -1066,33 +1515,37 @@ void CBBox8::Build(const CBBox& box)
 
 /* @socom-skeleton body RenderNode__5CPipeFPQ23zdb5CNodeQ23zdb12tag_ZVIS_FOV */
 /* release 0x247310: deviating; an identity node matrix (m_mtx_is_identity, set here) pushes nothing and pops nothing; a unit-diagonal stack matrix FOV-tests the box from its two transformed corners; line tag 2836 (was 2840) */
-/* the node matrix test of the release's RenderNode and RenderNodeShadow (0x2473a0 (release),
-   0x246670 (release)): no translation and a unit diagonal, in the ELF's order */
-static inline bool NodeMatrixIdentity(const CMatrix& m)
+/* s2_proto 0x27d360: deviating; a node that is all but transparent is left out; the identity test is CMatrix::IsIdentity and its result is not kept in the node; the light maps for the specular pass are collected before its visuals; PushNodeAlpha */
+/* port: file-local helpers, not ELF functions: the node's matrix on the stack, unless it is the
+   identity: then the current top serves and nothing is pushed (RenderNode, RenderNodeShadow) */
+static inline CMatrix* PushNodeMatrix(zdb::CNode* node, bool identity)
 {
-	return m.m_matrix[3][0] == 0.0f && m.m_matrix[3][1] == 0.0f && m.m_matrix[3][2] == 0.0f
-		&& m.m_matrix[0][0] == 1.0f && m.m_matrix[1][1] == 1.0f && m.m_matrix[2][2] == 1.0f;
+	return identity ? CStack::m_top : stack.Multiply(&node->m_matrix, true);
 }
 
-/* the node's matrix on the stack, unless it is the identity: then the current top serves
-   and nothing is pushed (the release's RenderNode and RenderNodeShadow) */
-static inline CMatrix* PushNodeMatrix(zdb::CNode* node)
+static inline void PopNodeMatrix(bool identity)
 {
-	node->m_mtx_is_identity = NodeMatrixIdentity(node->m_matrix);
-
-	if (node->m_mtx_is_identity)
-		return CStack::m_top;
-
-	return stack.Multiply(&node->m_matrix, true);
-}
-
-static inline void PopNodeMatrix(zdb::CNode* node)
-{
-	if (!node->m_mtx_is_identity)
+	if (!identity)
 	{
 		CStack::m_pointer--;
 		CStack::m_top--;
 	}
+}
+
+/* a box's eight corners with w = 1, in the order of the asm (RenderNode, RenderMesh) */
+static inline void BoxCorners(const CBBox& box, CPnt4D* corner)
+{
+	const CPnt3D& lo = box.m_min;
+	const CPnt3D& hi = box.m_max;
+
+	corner[0].x = lo.x; corner[0].y = lo.y; corner[0].z = hi.z; corner[0].w = 1.0f;
+	corner[1].x = lo.x; corner[1].y = lo.y; corner[1].z = lo.z; corner[1].w = 1.0f;
+	corner[2].x = hi.x; corner[2].y = lo.y; corner[2].z = lo.z; corner[2].w = 1.0f;
+	corner[3].x = hi.x; corner[3].y = lo.y; corner[3].z = hi.z; corner[3].w = 1.0f;
+	corner[4].x = lo.x; corner[4].y = hi.y; corner[4].z = hi.z; corner[4].w = 1.0f;
+	corner[5].x = lo.x; corner[5].y = hi.y; corner[5].z = lo.z; corner[5].w = 1.0f;
+	corner[6].x = hi.x; corner[6].y = hi.y; corner[6].z = lo.z; corner[6].w = 1.0f;
+	corner[7].x = hi.x; corner[7].y = hi.y; corner[7].z = hi.z; corner[7].w = 1.0f;
 }
 
 void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
@@ -1107,65 +1560,38 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 	if (node->m_apply_clip && !m_camera->CanSeeRegion(1 << node->m_region_shift))
 		return;
 
-	CMatrix* matrix = PushNodeMatrix(node);
+	if (node->m_Opacity < 0.0078125f)
+		return;
+
+	bool identity = node->m_matrix.IsIdentity();
+	CMatrix* matrix = PushNodeMatrix(node, identity);
 
 	if (fov != zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_IN)
 	{
-		PNT3D lo;
-		PNT3D hi;
-		bool unit = UnitDiagonal(matrix);
+		CPnt4D corner[8] __attribute__((aligned(16)));
 
-		if (unit)
+		if (UnitDiagonal(matrix))
 		{
-			/* the release: the box's two corners through the matrix, ordered; the eight
-			   corners from them as they are (0x2475d4 (release)) */
-			CPnt3D wlo;
-			CPnt3D whi;
-			TransformBoxEnds(matrix, node->GetBBox(), &wlo, &whi);
-			lo = wlo;
-			hi = whi;
+			/* the box's two corners through the matrix, ordered; the eight corners from them */
+			CBBox box;
+			matrix->Transform(&node->GetBBox()->m_min, &box.m_min, 2); /* m_min and m_max are adjacent in CBBox */
+			box.Normalize();
+			BoxCorners(box, corner);
 		}
 		else
 		{
-			CBBox* bbox = node->m_use_parent_bbox ? node->m_parent->GetBBox() : &node->m_bbox;
-			lo = bbox->m_min;
-			hi = bbox->m_max;
+			BoxCorners(*node->GetBBox(), corner);
+			matrix->Transform(corner, corner, 8);
 		}
 
-		PNT4D corner[8];
-
-		/* corner order of the asm */
-		const f32 cx[8] = { lo.x, lo.x, hi.x, hi.x, lo.x, lo.x, hi.x, hi.x };
-		const f32 cy[8] = { lo.y, lo.y, lo.y, lo.y, hi.y, hi.y, hi.y, hi.y };
-		const f32 cz[8] = { hi.z, lo.z, lo.z, hi.z, hi.z, lo.z, lo.z, hi.z };
-
-		if (unit)
-		{
-			for (u32 i = 0; i < 8; i++)
-			{
-				corner[i].x = cx[i];
-				corner[i].y = cy[i];
-				corner[i].z = cz[i];
-				corner[i].w = 1.0f;
-			}
-		}
-		else
-		{
-			for (u32 i = 0; i < 8; i++)
-			{
-				f32 v[4] = { cx[i], cy[i], cz[i], 1.0f };
-				sceVu0ApplyMatrix(reinterpret_cast<f32*>(&corner[i]), matrix->m_matrix, v);
-			}
-		}
-
-		fov = m_camera->TestFOV(corner, &zdb::CVisual::m_fovClipWord, true);
+		fov = m_camera->TestFOV(reinterpret_cast<PNT4D*>(corner), &zdb::CVisual::m_fovClipWord, true);
 
 		if (fov == zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_OUT)
 		{
 #ifdef SOCOM_PORT
 			socom_port_pipe_stats[5]++;
 #endif
-			PopNodeMatrix(node);
+			PopNodeMatrix(identity);
 			return;
 		}
 	}
@@ -1173,39 +1599,26 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 	if (node->m_character && !m_drawCharacters)
 	{
 		node->m_character_infov = 1;
-		PopNodeMatrix(node);
+		PopNodeMatrix(identity);
 		return;
 	}
 
 	zdb::CVisual::m_stack_vid.push_back(node->m_vid);
 
-	f32 nodeOpacity = node->m_Opacity;
-	bool doAlpha = false;
-
-	if (nodeOpacity < 0.99000001f /* 0x3f7d70a4 */)
-	{
-		m_opacity_stack_index++;
-
-		if (m_opacity_stack_index == m_opacity_stack_size)
-		{
-			m_opacity_stack = static_cast<f32*>(_realloc(m_opacity_stack, (m_opacity_stack_size + 1) * 4, "zrndr_pipe.cpp", 2836)); /* prototype line 2840 */
-			m_opacity_stack_size++;
-		}
-
-		doAlpha = true;
-		m_opacity_stack[m_opacity_stack_index] = nodeOpacity * m_opacity_stack[m_opacity_stack_index - 1];
-	}
+	bool doAlpha = PushNodeAlpha(node);
 
 	if (node->m_facade)
 		node->ComputeFacadeMatrix(&m_camera->m_matrix, matrix);
 
 	if (node->m_visual.size() != 0)
 	{
+		CollectLightMaps(node);
+
 		if (!m_LODFilter)
 			RenderVisual(node, fov);
 		else if (!RenderVisual(node, fov))
 		{
-			PopNodeMatrix(node);
+			PopNodeMatrix(identity);
 
 			if (doAlpha)
 				m_opacity_stack_index--;
@@ -1225,7 +1638,7 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 			RenderMesh(child, NULL, NULL, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
 	}
 
-	PopNodeMatrix(node);
+	PopNodeMatrix(identity);
 
 	if (doAlpha)
 		m_opacity_stack_index--;
@@ -1235,6 +1648,7 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 
 /* @socom-skeleton body RenderMesh__5CPipeFPQ23zdb5CNodePQ23zdb5CMeshP7CMatrixQ23zdb12tag_ZVIS_FOV */
 /* release 0x246d90: deviating; no node counter (CBench); line tag 2836 (was 2840); the members 4 bytes nearer */
+/* s2_proto 0x27ce80: deviating; a mesh that is all but transparent is left out; PushNodeAlpha; the mesh notes the frame it is drawn in (CMesh::MarkRendered) */
 void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::tag_ZVIS_FOV fov)
 {
 	/* 0x2431a0: a skinned mesh node: FOV test and LOD as RenderNode, then its sub-mesh nodes
@@ -1248,6 +1662,9 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 
 	if (own != NULL)
 	{
+		if (node->m_Opacity < 0.0078125f)
+			return;
+
 		if (!m_camera->CanSeeRegion(1 << node->m_region_shift))
 			return;
 
@@ -1260,21 +1677,11 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 	{
 		if (fov != zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_IN)
 		{
-			CBBox* bbox = node->m_use_parent_bbox ? node->m_parent->GetBBox() : &node->m_bbox;
-			PNT3D lo = bbox->m_min;
-			PNT3D hi = bbox->m_max;
-			PNT4D corner[8];
-			const f32 cx[8] = { lo.x, lo.x, hi.x, hi.x, lo.x, lo.x, hi.x, hi.x };
-			const f32 cy[8] = { lo.y, lo.y, lo.y, lo.y, hi.y, hi.y, hi.y, hi.y };
-			const f32 cz[8] = { hi.z, lo.z, lo.z, hi.z, hi.z, lo.z, lo.z, hi.z };
+			CPnt4D corner[8] __attribute__((aligned(16)));
+			BoxCorners(*node->GetBBox(), corner);
+			matrix->Transform(corner, corner, 8);
 
-			for (u32 i = 0; i < 8; i++)
-			{
-				f32 v[4] = { cx[i], cy[i], cz[i], 1.0f };
-				sceVu0ApplyMatrix(reinterpret_cast<f32*>(&corner[i]), matrix->m_matrix, v);
-			}
-
-			fov = m_camera->TestFOV(corner, &zdb::CVisual::m_fovClipWord, true);
+			fov = m_camera->TestFOV(reinterpret_cast<PNT4D*>(corner), &zdb::CVisual::m_fovClipWord, true);
 
 			if (fov == zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_OUT)
 			{
@@ -1304,22 +1711,7 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 		mvp = matrix;
 	}
 
-	f32 nodeOpacity = node->m_Opacity;
-	bool doAlpha = false;
-
-	if (nodeOpacity < 0.99000001f /* 0x3f7d70a4 */)
-	{
-		m_opacity_stack_index++;
-
-		if (m_opacity_stack_index == m_opacity_stack_size)
-		{
-			m_opacity_stack = static_cast<f32*>(_realloc(m_opacity_stack, (m_opacity_stack_size + 1) * 4, "zrndr_pipe.cpp", 2836)); /* prototype line 2840 */
-			m_opacity_stack_size++;
-		}
-
-		doAlpha = true;
-		m_opacity_stack[m_opacity_stack_index] = nodeOpacity * m_opacity_stack[m_opacity_stack_index - 1];
-	}
+	bool doAlpha = PushNodeAlpha(node);
 
 	node->GetFirstVisual(); /* result unused in the ELF */
 	zdb::CSubMesh* sub = node->GetSubMesh();
@@ -1344,6 +1736,7 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 	{
 		CStack::m_pointer--;
 		CStack::m_top--;
+		own->MarkRendered();
 		own->SetLOD(0, m_camera->GetScaledRangeSquared(reinterpret_cast<CPnt3D*>(matrix->m_matrix[3])));
 		RenderVisual(node, fov);
 	}
@@ -1357,12 +1750,16 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 
 /* @socom-skeleton stub SaveDelayedNode__5CPipeFP7CMatrixPQ23zdb5CNodeQ23zdb12tag_ZVIS_FOV */
 /* release 0x246b40: deviating; source unchanged; the delayed-node vector, its count and the opacity stack 4 bytes nearer (the dropped flags) */
+/* s2_proto 0x27cbf0: deviating; an inactive node or one without visuals is not recorded; the textures are added for a transparent node too (AddNodeTextures) */
 void CPipe::SaveDelayedNode(CMatrix *mvp, zdb::CNode *node, zdb::tag_ZVIS_FOV fov)
 {
 	/* 0x242f50: record a node to draw after the grid pass (RenderDelayedNodes): its matrix
 	   mvp * CStack::m_top, the current atom, FOV, opacity, add colour, global light scale and
-	   fog. A translucent one (opacity < 0.99) adds the textures of its visuals and of its
-	   active children's visuals to the alpha pass list. */
+	   fog. A translucent one (opacity < 0.99, or marked transparent) adds the textures of its
+	   visuals and of its active children's visuals to the alpha pass list. */
+	if (!node->m_active || !node->m_hasVisuals)
+		return;
+
 	if (!(m_delayedNodeNum < m_DelayedNodes.size()))
 		m_DelayedNodes.resize(m_DelayedNodes.size() + 8);
 
@@ -1379,26 +1776,30 @@ void CPipe::SaveDelayedNode(CMatrix *mvp, zdb::CNode *node, zdb::tag_ZVIS_FOV fo
 	entry->m_globalLightScale = zdb::CVisual::m_GlobalLightScale;
 	entry->m_fog = m_doFog;
 
-	if (!(entry->m_opacity < 0.99000001f /* 0x3f7d70a4 */))
+	if (!(entry->m_opacity < 0.99000001f /* 0x3f7d70a4 */) && !node->m_transparent)
 		return;
 
-	for (u32 i = 0; i < node->m_visual.size(); i++)
-		m_alpha.m_dyntexlist.Add(&node->m_visual[i]->m_dyn_tex_list);
+	AddNodeTextures(node);
 
 	for (u32 c = 0; c < node->m_child.size(); c++)
 	{
 		zdb::CNode* child = node->m_child[c];
 
-		if (!child->m_active || !child->m_hasVisuals)
-			continue;
-
-		for (u32 i = 0; i < child->m_visual.size(); i++)
-			m_alpha.m_dyntexlist.Add(&child->m_visual[i]->m_dyn_tex_list);
+		if (child->m_active && child->m_hasVisuals)
+			AddNodeTextures(child);
 	}
+}
+
+/* s2_proto 0x27cdf0: new; the release had it inline in SaveDelayedNode, twice */
+void CPipe::AddNodeTextures(zdb::CNode* node)
+{
+	for (u32 i = 0; i < node->m_visual.size(); i++)
+		m_alpha.m_dyntexlist.Add(&node->m_visual[i]->m_dyn_tex_list);
 }
 
 /* @socom-skeleton stub RenderDelayedNodes__5CPipeFv */
 /* release 0x246940: deviating; line tag 2836 (was 2840); the members 4 bytes nearer; the character flag read as a halfword (zNode) */
+/* s2_proto 0x27ca30: deviating; an atom's projected maps are looked up with its light maps; PushAlpha */
 void CPipe::RenderDelayedNodes()
 {
 	/* 0x242d40: draw the saved nodes with their saved state; the light maps are rebuilt when
@@ -1414,22 +1815,14 @@ void CPipe::RenderDelayedNodes()
 		{
 			m_node = entry->m_atom;
 			BuildLightMapList(m_node);
+			BuildProjectedMapList(m_node);
 		}
 
 		CStack::m_top++;
 		CStack::m_pointer++;
 		sceVu0CopyMatrix(CStack::m_top->m_matrix, entry->m_matrix.m_matrix);
 
-		f32 opacity = entry->m_opacity;
-		m_opacity_stack_index++;
-
-		if (m_opacity_stack_index == m_opacity_stack_size)
-		{
-			m_opacity_stack = static_cast<f32*>(_realloc(m_opacity_stack, (m_opacity_stack_size + 1) * 4, "zrndr_pipe.cpp", 2836)); /* prototype line 2840 */
-			m_opacity_stack_size++;
-		}
-
-		m_opacity_stack[m_opacity_stack_index] = opacity * m_opacity_stack[m_opacity_stack_index - 1];
+		PushAlpha(entry->m_opacity);
 
 		zdb::CVisual::m_addColor[0] = entry->m_addColor[0];
 		zdb::CVisual::m_addColor[1] = entry->m_addColor[1];
@@ -1456,6 +1849,7 @@ void CPipe::RenderDelayedNodes()
 
 /* @socom-skeleton stub RenderNodeShadow__5CPipeFPQ23zdb5CNode */
 /* release 0x246620: deviating; an identity node matrix (m_mtx_is_identity, set here) pushes and pops nothing */
+/* s2_proto 0x27c7e0: deviating; the identity test is CMatrix::IsIdentity and its result is not kept in the node; the node's packet is VuUpdateNode's (not here yet, zVisual) */
 void CPipe::RenderNodeShadow(zdb::CNode *node)
 {
 	/* 0x242b70 (RenderWorld, a render map's caster without a mesh): an active node with
@@ -1466,11 +1860,12 @@ void CPipe::RenderNodeShadow(zdb::CNode *node)
 	if (!node->m_active || !node->m_hasVisuals)
 		return;
 
-	CMatrix* matrix = PushNodeMatrix(node); /* the release: an identity node matrix is not pushed */
+	bool identity = node->m_matrix.IsIdentity();
+	CMatrix* matrix = PushNodeMatrix(node, identity); /* the release: an identity node matrix is not pushed */
 
 	if (node->GetFirstVisual() != NULL)
 	{
-		zdb::CVisual::NodeSetup(m_node, node, matrix, 1);
+		zdb::CVisual::NodeSetup(m_node, node, matrix, 1); /* SOCOM 2: the FOV status goes to CVisual::VuUpdateNode (0x3746a0 (s2)) with the opacity 1 instead; zVisual's, not written yet */
 
 		for (u32 i = 0; i < node->m_visual.size(); i++)
 		{
@@ -1501,11 +1896,12 @@ void CPipe::RenderNodeShadow(zdb::CNode *node)
 	for (u32 i = 0; i < node->m_child.size(); i++)
 		RenderNodeShadow(node->m_child[i]);
 
-	PopNodeMatrix(node); /* the ELF tests node != NULL here, then the flag (0x2468e8 (release)) */
+	PopNodeMatrix(identity); /* the ELF tests node != NULL here, then the flag (0x2468e8 (release)) */
 }
 
 /* @socom-skeleton stub RenderMeshShadow__5CPipeFPQ23zdb5CNodePQ23zdb5CMeshP7CMatrix */
 /* release 0x2463e0: deviating; the shadow mesh LOD is the literal 1 (the guarded static shadowLOD$2090 gone) */
+/* s2_proto 0x27c570: deviating; the node's packet is VuUpdateNode's (not here yet, zVisual), else unchanged */
 void CPipe::RenderMeshShadow(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp)
 {
 	/* @socom-skeleton stub shadowLOD$2090 */
@@ -1553,7 +1949,7 @@ void CPipe::RenderMeshShadow(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp)
 
 	if (own != NULL)
 	{
-		zdb::CVisual::NodeSetup(m_node, node, matrix, 1);
+		zdb::CVisual::NodeSetup(m_node, node, matrix, 1); /* SOCOM 2: the FOV status goes to CVisual::VuUpdateNode (0x3746a0 (s2)) with the opacity 1 instead; zVisual's, not written yet */
 		own->SetLOD(0, 1u);
 		own->Render(matrix);
 		CStack::m_pointer--;
@@ -1566,6 +1962,7 @@ void CPipe::RenderMeshShadow(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp)
 
 /* @socom-skeleton body RenderVisual__5CPipeFPQ23zdb5CNodeQ23zdb12tag_ZVIS_FOV */
 /* release 0x245fd0: deviating; no render-node or visual counters (CBench); BuildNodeLocalLightList takes the node only; m_LODFilter at +0x641 */
+/* s2_proto 0x27c060: deviating; the bilinear switch is gone; a visual waits for the alpha pass when it is transparent and not bump-mapped (was m_alpha_blend); the node's packet is VuUpdateNode's (not here yet, zVisual) */
 bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 {
 #ifdef SOCOM_PORT
@@ -1573,7 +1970,7 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 #endif
 	/* 0x2424f0: draw (or queue for the alpha pass) each visual of the node with the matrix on
 	   top of CStack. A LOD-banded visual outside its band is skipped (false with m_LODFilter).
-	   Fog, detail range and the bilinear distance are set per visual first. */
+	   Fog and the detail range are set per visual first. */
 	CMatrix* modelToWorld = CStack::m_top;
 	bool result = true;
 	u32 drawn = 0;
@@ -1621,22 +2018,9 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 			}
 		}
 
-		bool nearBilinear = false;
-
-		if (!(zdb::CVisual::m_adjustBilinearRange <= 0.0f) && visual->m_adjust_bilinear) /* 0x2426ac: the ELF's form */
-		{
-			CPnt3D centre;
-			modelToWorld->Transform(&visual->m_centroid, &centre, 1);
-
-			if (m_camera->GetScaledRangeSquared(&centre) < zdb::CVisual::m_adjustBilinearRange)
-				nearBilinear = true;
-			else
-				_vdataTex.SetBilinear(reinterpret_cast<unsigned __int128*>(visual->m_buffers[zdb::CVisual::m_stack_vid.back()]), 0);
-		}
-
 		drawn++;
 
-		if (m_doUI || (!visual->m_alpha_blend && !(opacity < 1.0f) && !nearBilinear) || m_simpletrans)
+		if (m_doUI || (!(visual->m_transparent && !visual->m_bumpmap) && !(opacity < 1.0f)) || m_simpletrans)
 		{
 			if (FirstVisDrawn)
 			{
@@ -1645,6 +2029,9 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 
 				if (zdb::CVisual::m_applyLocalLights)
 					BuildNodeLocalLightList(node);
+
+				/* SOCOM 2: CVisual::VuUpdateNode(node, fov, 1) (0x3746a0 (s2)) sends the node's
+				   packet here, and NodeSetup has no FOV argument; zVisual's, not written yet */
 			}
 
 			visual->Render(modelToWorld);
@@ -1653,6 +2040,10 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 		{
 			m_alpha.Add(m_node, node, visual, fov, opacity);
 			m_alpha.m_dyntexlist.Add(&visual->m_dyn_tex_list);
+
+			/* SOCOM 2: a visual with a material (the parameters' last byte, 1-based) adds the
+			   material's own texture too: CMaterial_band's CTexHandle at +0x38 (s2), a record of 60
+			   bytes there that zVisual's vis_bands.cpp has to read first; not here yet */
 		}
 	}
 
@@ -1666,6 +2057,7 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 
 /* @socom-skeleton stub Add__Q25CPipe6CAlphaFPQ23zdb5CNodePQ23zdb5CNodePQ23zdb7CVisualQ23zdb12tag_ZVIS_FOVf */
 /* release 0x245ae0: deviating; no alpha-node counter (CBench); the sort depth is the scaled range squared (GetScaledRangeSquared), was the scaled z squared */
+/* s2_proto 0x27bc70: deviating; compiler only; the list's iterator helpers are inlined, the deque's back() is a function with an empty test, the add colour is read as one double word and a word */
 void CPipe::CAlpha::Add(zdb::CNode *atom, zdb::CNode *node, zdb::CVisual *visual, zdb::tag_ZVIS_FOV fov, float opacity)
 {
 	/* 0x241ff0: record a transparent visual with its matrix and render state, sorted into
@@ -1734,13 +2126,16 @@ void CPipe::CAlpha::Add(zdb::CNode *atom, zdb::CNode *node, zdb::CVisual *visual
 
 /* @socom-skeleton stub Render__Q25CPipe6CAlphaFv */
 /* release 0x245840: deviating; the particles are always drawn (__doParticles gone); BuildNodeLocalLightList takes the node only; no alpha-visual counter (CBench) */
+/* s2_proto 0x27ba10: deviating; the multipass effects stay on; no landmark mode and no projected maps; the bilinear switch is gone; the node's packet is VuUpdateNode's (not here yet, zVisual) */
 void CPipe::CAlpha::Render()
 {
 	/* 0x241d30: draw the recorded transparent visuals farthest first, each with its saved
 	   state, interleaved with the particle ranges between them; then restore the defaults */
 	zdb::CVisual::AlphaEnable(true);
+	zdb::CVisual::m_applyMultipass = true; /* the release's false */
 	zdb::CVisual::m_applyShadow = false;
-	zdb::CVisual::m_applyMultipass = false;
+	zdb::CVisual::LandmarkEnable(false);
+	zdb::CVisual::m_projectedMapList.clear();
 
 	if (m_drawList.size() == 0)
 		Particle::Draw();
@@ -1757,9 +2152,6 @@ void CPipe::CAlpha::Render()
 
 			zdb::CVisual* visual = entry->m_visual;
 
-			if (visual->m_adjust_bilinear)
-				_vdataTex.SetBilinear(reinterpret_cast<unsigned __int128*>(visual->m_buffers[entry->m_vid]), 1);
-
 			zdb::CVisual::m_lightingEnable = entry->m_lighting;
 			zdb::CVisual::m_fogEnable = entry->m_fog;
 			zdb::CVisual::m_addColor[0] = entry->m_addColor[0];
@@ -1772,6 +2164,8 @@ void CPipe::CAlpha::Render()
 			if (zdb::CVisual::m_applyLocalLights)
 				BuildNodeLocalLightList(entry->m_node);
 
+			/* SOCOM 2: CVisual::VuUpdateNode(entry->m_node, entry->m_fov, entry->m_opacity) here, see
+			   RenderVisual */
 			zdb::CVisual::m_GlobalLightScale = entry->m_globalLightScale;
 			visual->VuUpdate(entry->m_opacity);
 			zdb::CVisual::m_stack_vid.pop_back();
@@ -1803,10 +2197,9 @@ void CPipe::RenderUiNode(zdb::CNode* node)
 
 /* @socom-skeleton body RenderUiNodeRecursive__5CPipeFPQ23zdb5CNode */
 /* release 0x2455d0: deviating; no node counter (CBench); the members 4 bytes nearer; line tag 2836 (the prototype 2840) */
+/* s2_proto 0x27b7f0: deviating; PushNodeAlpha; the light maps for the specular pass are collected before the visuals */
 void CPipe::RenderUiNodeRecursive(zdb::CNode* node)
 {
-	bool doAlpha = false;
-
 	if (!node->m_active) /* 0x241adc: inactive nodes are skipped (the test was inverted) */
 		return;
 
@@ -1814,22 +2207,13 @@ void CPipe::RenderUiNodeRecursive(zdb::CNode* node)
 	zdb::CVisual::m_stack_vid.push_back(node->m_vid);
 	stack.Multiply(&node->m_matrix, true);
 
-	if (node->m_Opacity < 0.99000001f /* 0x3f7d70a4 */)
-	{
-		m_opacity_stack_index++;
-		if (m_opacity_stack_index == m_opacity_stack_size)
-		{
-			m_opacity_stack = static_cast<f32*>(_realloc(m_opacity_stack, (m_opacity_stack_size + 1) * 4, "zrndr_pipe.cpp", 2836)); /* prototype line 2840 (the source had __LINE__) */
-			m_opacity_stack_size++;
-		}
-
-		doAlpha = true;
-
-		m_opacity_stack[m_opacity_stack_index] = node->m_Opacity * m_opacity_stack[m_opacity_stack_index - 1];
-	}
+	bool doAlpha = PushNodeAlpha(node);
 
 	if (node->m_visual.size())
+	{
+		CollectLightMaps(node);
 		RenderVisual(node, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
+	}
 
 	for (auto i = node->m_child.begin(); i != node->m_child.end(); ++i)
 	{
@@ -1853,3 +2237,34 @@ void CPipe::RenderUiNodeRecursive(zdb::CNode* node)
 
 	zdb::CVisual::m_stack_vid.pop_back();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x27b180: new; library instance; std::vector<COcclusionTest*>::~vector */
+/* s2_proto 0x27b1f0: new; library instance; std::vector<COcclusionTest*>::swap */
+/* s2_proto 0x27b230: new; library instance; std::vector<COcclusionTest*>::clear */
+/* s2_proto 0x27b240: new; library instance; std::vector<COcclusionTest*>::vector */
+/* s2_proto 0x27fdd0: new; library instance; std::vector<zdb::CLightMap*>::~vector */
+/* s2_proto 0x27fe40: new; library instance; std::vector<zdb::CLightMap*>::swap */
+/* s2_proto 0x27fe80: new; library instance; std::vector<zdb::CLightMap*>::clear */
+/* s2_proto 0x27fe90: new; library instance; std::vector<zdb::CLightMap*>::vector */
+/* s2_proto 0x280140: new; library instance; std::list<void*>::clear */
+/* s2_proto 0x280180: new; library instance; std::vector<tag_DelayedNode>::~vector */
+/* s2_proto 0x280220: new; library instance; std::vector<tag_DelayedNode>::clear */
+/* s2_proto 0x51db30: new; the string "vector::insert length error\n" */
+/* s2_proto 0x558a18: new; luminanceThreadId; it stands in zVideo/zvid_draw.cpp, whose LuminanceThread is its other user */
+/* s2_proto 0x559a28: new; CVisual::m_rangeSqdToCamera, a pairing the map does not have; it is defined in zVisual/vis_main.cpp */
+/* s2_proto 0x5bc3d0: new; the record of a static destructor's registration (the wide stream object's) */
+/* s2_proto 0x5bc3e0: new; the record of a static destructor's registration (CellsRendered's) */
+/* s2_proto 0x5bc400: new; the record of a static destructor's registration (thePipe's) */
+/* s2_proto 0x5bcb20: new; the record of a static destructor's registration (stack's) */
+/* s2_proto 0x5bcb30: new; the record of a static destructor's registration (theOcclusionTest's) */
+/* s2_proto 0x5c7748: new; inside CTexManager::TexPhase (zTexture): row 0, column 2, where RenderWorld's character sets start */
+/* s2_proto 0x5c77c4: new; inside CTexManager::TexPhase (zTexture): row 11, ALPHA */
+/* s2_proto: removed; (0x467fb0) "vector::insert length error", now at 0x51db30 (s2) */
+/* s2_proto: removed; (0x467ff0) "deque::push_back length error": push_back is a function of another unit now */
+/* s2_proto: removed; (0x468010) "cdeque::assign length error", likewise */
+/* s2_proto: removed; (0x48d8f0) _fovStack$2254, the static FOV status RenderUiNodeRecursive passed on; it passes a literal 0 now (0x27b878 (s2)) */
+/* s2_proto: removed; (0x48d8f4) init$2255, its guard */
+/* s2_proto: removed; (0x51e130, and 0x51e140 after it) the records of two static destructors' registrations; SOCOM 2's are listed above */
+/* s2_proto: removed; (0x51e7e0) likewise */
+/* s2_proto: removed; (0x51e898) likewise */

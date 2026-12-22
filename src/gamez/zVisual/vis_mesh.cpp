@@ -57,6 +57,7 @@ namespace zdb
 /* @socom-skeleton decl include */
 #include "gamez/zArchive/zar.h"
 #include "gamez/zMath/zmath.h"
+#include "gamez/zVideo/zvid.h" /* zVid.frameNumber (CMesh::MarkRendered) */
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
 union _word128;
@@ -97,7 +98,14 @@ CMesh::CMesh()
 
         m_mtx_count = 0;
         m_mesh_decals = NULL;
+        m_frame_rendered = 0; /* SOCOM 2's (0x37717c (s2)) */
     }
+}
+
+/* s2_proto 0x376ae0: new; written with zRender, whose CPipe::RenderMesh calls it */
+void zdb::CMesh::MarkRendered()
+{
+	m_frame_rendered = (u32)zVid.frameNumber;
 }
 
 /* @socom-skeleton stub InitMatrices__Q23zdb5CMeshFv */

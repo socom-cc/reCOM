@@ -319,3 +319,11 @@ void sceVu0FTOI0Vector(sceVu0IVECTOR v0, sceVu0FVECTOR v1)
     for (i = 0; i < 4; i++)
         v0[i] = (int)v1[i];
 }
+
+/* vitof4.xyzw (0x18fbf8 in the SOCOM 2 prototype) */
+void sceVu0ITOF4Vector(sceVu0FVECTOR v0, sceVu0IVECTOR v1)
+{
+    int i;
+    for (i = 0; i < 4; i++)
+        v0[i] = (float)v1[i] / 16.0f;
+}

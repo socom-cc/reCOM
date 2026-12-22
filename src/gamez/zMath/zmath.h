@@ -88,6 +88,16 @@ float decay(T base, T power, T& result, const T& original)
 	return result = original + (result - original) * exp;
 }
 
+/* _decay<f> 0x258f30, 0x25ed80 (release), 0x281760 (s2): eases value toward goal. guess: that it
+ * stands in this header (its users in SOCOM 2 are zRender and zSeal); decay above is an older reading
+ * of it with the arguments in another order, which zSeal still uses */
+template<typename T>
+T& _decay(T& value, const T& goal, float rate, float dT)
+{
+	float k = expf(rate * dT);
+	return value = goal + (value - goal) * k;
+}
+
 /* _close_enough<f> 0x19d950, _close_enough<i> 0x26c8d0: |value - target| <= eps (was a
  * provisional close_enough with the wrong test and no callers) */
 template<typename T>
@@ -445,6 +455,15 @@ public:
 			m_max.y = p.y < m_max.y ? m_max.y : p.y;
 			m_max.z = p.z < m_max.z ? m_max.z : p.z;
 		}
+	}
+
+	/* 0x22d110 (release), 0x2221e0 (s2): each axis whose min is above its max is swapped; an
+	   inline that node_model.cpp emits. Written with zRender */
+	void Normalize()
+	{
+		if (!(m_min.x <= m_max.x)) { f32 t = m_min.x; m_min.x = m_max.x; m_max.x = t; }
+		if (!(m_min.y <= m_max.y)) { f32 t = m_min.y; m_min.y = m_max.y; m_max.y = t; }
+		if (!(m_min.z <= m_max.z)) { f32 t = m_min.z; m_min.z = m_max.z; m_max.z = t; }
 	}
 	/* @socom-skeleton decl 5CBBox */
 public:

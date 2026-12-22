@@ -222,6 +222,8 @@ CNode::CNode()
 		m_flatten = true;
 		m_customGlobalLight = -1;
 		m_parent = NULL; /* port: was `= false` (pointer member) */
+		m_projectedmap = false; /* SOCOM 2's two new flags (znode.h) */
+		m_collect_lightmaps = false;
 		m_unused = 0;
 		m_frameRendered = false;
 		m_region_mask = 0;

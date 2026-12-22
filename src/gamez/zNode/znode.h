@@ -273,7 +273,12 @@ public:
 		u16 m_modified : 1;
 		u16 m_character : 1;
 		u16 m_character_infov : 1;
-		u16 m_unused : 12;
+		/* SOCOM 2: two new flags, bits 6 and 7 of the halfword there. zRender reads them; their
+		   writers are not written yet (SealProcessAltitude 0x2ee820 (s2), LightList_Search
+		   0x263ad0 (s2)), so both stay 0. guess: the names */
+		u16 m_projectedmap : 1;    /* CPipe::BuildProjectedMapList: the projected maps may fall on it */
+		u16 m_collect_lightmaps : 1; /* CPipe::CollectLightMaps: takes the light maps near it for its specular pass */
+		u16 m_unused : 10;
 		f32 m_Opacity;
 		CGridAtom** m_Atom;
 		s32 m_TickNum;

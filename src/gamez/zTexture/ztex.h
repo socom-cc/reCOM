@@ -188,6 +188,7 @@ public:
 	class CDynTexList
 	{
 	public:
+		void Clear(); /* 0x27fff0 (s2), new in SOCOM 2: written with zRender, whose file it stands in */
 		void Add(CTexPalette* palette, bool check);
 		void Add(CTexHandle* handle, bool check);
 		void Add(CDynTexList* list);
@@ -244,13 +245,17 @@ public:
 		void RelocateAll();            /* 0x3567e0 (s2) */
 		void WipeChain();              /* 0x356220 (s2) */
 		void ResetChain() { m_chainp = NULL; } /* 0x355110 (s2); the name is invented */
+		void Clear();                  /* 0x27ffe0 (s2): in zrndr_pipe.cpp, as ClearChain and CDynTexList::Clear */
+		void ClearChain();             /* 0x27feb0 (s2) */
 	};
 
+	/* one thing the VIF1 interrupt does (InterruptFromVIF1, zRender). SOCOM 2: 12 bytes as before, the
+	   flag word in front is new and the upload time's pointer (pWaitTime) is gone; guess: the flag's name */
 	struct tag_TexLoadCmds
 	{
+		u32 m_wakeup : 1; /* wake the brightness thread instead */
 		CGSTexBuffer* pTexAsset;
 		CGSTexBuffer* pTexAssetUsed;
-		u32* pWaitTime;
 	};
 
 	class CTexManager : public std::vector<CDynTexList*>

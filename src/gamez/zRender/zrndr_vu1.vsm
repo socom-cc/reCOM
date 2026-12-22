@@ -5,16 +5,43 @@
 ; @socom-artifact/@socom-anchor lines: the placement checker cannot verify symbol-only microcode yet
 ; (socom:workspace-issue:b0377204ac179e9fac53).
 ;
-; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/SCUS_971.34 0x43fa30-0x4436af
-; (release: 1902 pairs). The prototype (support/socom.elf 0x4272e0-0x42af5f, 1903 pairs) differs only
-; in the shadow-map pass (its "release" mark at vuFirstShadowMap) and in the branch offsets after it;
-; the DMA tag (955 qwords) and the data segment are the same (the release pads the last MPG chunk).
-; Every label is the prototype ELF's own local symbol _$NAME (EE address of the pair); dvp-as
-; also recreates the ELF's .dma.N/.vif.N/.vu.N local symbols one for one. The one MPG below is split
+; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/s2_proto.elf
+; 0x5001b0-0x503f9f (1947 pairs, a DMA tag of 977 qwords, then the data segment at 0x503ed0).
+; The marks below name what SOCOM 2 changed against the SOCOM 1 release (support/SCUS_971.34
+; 0x43fa30-0x4436af, 1902 pairs); pairs that only moved have no mark. Apart from those named below,
+; two things run through the whole program: the variant 0 entry of a stage now stands in front of
+; the stage and falls into it (it was behind it and branched back), and a pass finds its data
+; behind its command entry, not in a list of its own.
+; The SOCOM 1 prototype (support/socom.elf 0x4272e0-0x42af5f, 1903 pairs) and the release differ
+; only in the shadow-map pass.
+; Every label that SOCOM 1 had is its prototype ELF's own local symbol _$NAME (EE address of the
+; pair); dvp-as also recreates the ELF's .dma.N/.vif.N/.vu.N local symbols one for one. The one MPG below is split
 ; by the assembler every 256 instructions (8 VIF MPG chunks, as in the ELF). zRndrInit (0x241850)
 ; DMAs vu1_DataSegment1 and then vu1_CodeSegment1 to VIF1 once at start-up.
 ;
-; ---- EE -> VU1 contract (CVisual::VuUpdate 0x30a900 and its Vu* helpers) ----
+; ---- EE -> VU1 contract of SOCOM 2 ----
+; Two kinds of packet, each a DMA CNT, VIF STCYCL 1,1 + UNPACK V4-32 with FLG (addresses relative to
+; TOPS, i.e. into the current input buffer) of a header, then VIF MSCALF 0 (0x15000000) = VU1_STATE_0.
+; Header, in qwords from XTOP (vi01): hdr[0]
+;   x light qwords at hdr[14..] (0: keep VU1_LIGHT_DIRS/COLORS), y local-light qwords, z command
+;   entries, w flags: bit 0 node packet, bit 1 a GS packet (hdr[1..8]) to XGKICK, bit 3 object packet.
+; Node packet, one per node (CVisual::VuUpdateNode 0x3746a0 (s2), VuNodeSetup 0x374410 (s2)):
+;   hdr[1..4]  model -> world matrix (CVisual::m_ModelToWorld)
+;   hdr[5..11] -> VU1_CAM_VECS   7 camera vectors in model space
+;   hdr[12] -> VU1_ADD_COLOR (w opacity), hdr[13] -> VU1_SCALE_COLOR
+;   hdr[14..21] optional global light directions and colours (hdr[0].x qwords)
+;   then the local lights -> VU1_LOCAL_LIGHTS.
+; Object packet, one per visual (CVisual::VuObjectSetup 0x374940 (s2)):
+;   hdr[1]  -> VU1_OBJ_PARAMS     x clip word (CVisual::m_fovClipWord >> 8, or 63), y global light
+;                                 scale, z ambient light scale
+;   hdr[2]  -> VU1_OBJ_HDR3       xyz factor of the vertex colours, w what is added to them
+;   hdr[3..4] -> VU1_FOG          fog vectors in model space
+;   then the command entries -> VU1_PROGRAM.
+; Command entry: x command code (below), y list index the clip loops resume at, z per-command count
+; (lights, passes), w unused here. The data of a multipass command follow its entry in the list.
+;
+; ---- EE -> VU1 contract of SOCOM 1 (CVisual::VuUpdate 0x30a900 and its Vu* helpers); src/gamez/zVisual
+; still sends these packets, so nothing with a mesh is drawn right until it is SOCOM 2's as well ----
 ; Object packet (one per visual): DMA CNT, VIF STCYCL 1,1 + UNPACK V4-32 with FLG (addresses relative
 ; to TOPS, i.e. into the current input buffer) of the object header, then VIF MSCALF 0 (0x15000000)
 ; = VU1_STATE_0 (CVisual::VuExecuteState0 0x30b740; saved texture selects m_savedTS 0x511340 are
@@ -51,7 +78,7 @@
 ;  68 vuProcessCommands  70/72 vuColorToFloat0/1 74 vuProcessNextCommand 76 vuNextClipTri
 ;  78 vuNextClipLine     80 vuFixInBuf           82 vuCMesh             84-90 vuInitLight0-3
 ;  92-98 vuScaleColor0-3 100 vuBaseTextureKick   102 vuBuildNormals     104-112 vuDecompress0-4
-; 114 vuMultipassing    116 vuNotMultipassing
+; 114 vuMultipassing    116 vuNotMultipassing 118/120 vuMPProjectedMap0/1 (SOCOM 2)
 ; Per-vertex stages come in variants that pick source, destination and count:
 ;   0 batch vertices (XTOP+4, count [2].z) -> VU1_VTX_A
 ;   1 clipped polygon (vi08, count vi10)   -> VU1_VTX_B
@@ -69,26 +96,24 @@
 	.equ	VU1_LIGHT_DIRS, 16		; 16-19 global light directions (x model -> vf05-vf08)
 	.equ	VU1_LIGHT_COLORS, 20		; 20-23 global light colours (-> vf09-vf12)
 	.equ	VU1_SHADOW_GIFTAG, 26		; GIF tag for vuGatherFixKickShadow
-	.equ	VU1_OBJ_PARAMS, 27		; hdr[2]
-	.equ	VU1_FOG, 28			; 28-29 hdr[4..5]
-	.equ	VU1_CAM_VECS, 30		; 30-36 hdr[10..16]
+	.equ	VU1_OBJ_PARAMS, 27		; clip word, global and ambient light scale
+	.equ	VU1_FOG, 28			; 28-29 fog vectors in model space
+	.equ	VU1_CAM_VECS, 30		; 30-36 camera vectors in model space
 	.equ	VU1_CMESH_SAVE, 37		; vuCMesh/vuBuildNormals save slot (x)
-	.equ	VU1_OBJ_HDR3, 38		; hdr[3]
-	.equ	VU1_MP_STATE, 39		; x next VU1_MP_LIST entry, w kick mask (0 while multipassing,
-						; 2 otherwise)
+	.equ	VU1_OBJ_HDR3, 38		; xyz factor of the vertex colours, w what is added to them
+	.equ	VU1_MP_STATE, 39		; w kick mask (0 while multipassing, 2 otherwise)
 	.equ	VU1_VTX_A, 0x28			; 40.. vertex work buffer: STQ, RGBA, XYZ per vertex
 	.equ	VU1_CLIP_PKT, 0x70		; 112 GIF tag + vertices of a clipped polygon
 	.equ	VU1_VTX_B, 0x96			; 150.. work buffer for clipped polygons and lines
 	.equ	VU1_KICK_A, 0x122		; 290-299 per-triangle GS packet A (tag + 3 vertices)
 	.equ	VU1_KICK_B, 0x12c		; 300-309 per-triangle GS packet B (double buffered with A)
-	.equ	VU1_ADD_COLOR, 0x147		; 327 hdr[17]
-	.equ	VU1_SCALE_COLOR, 0x148		; 328 hdr[18]
+	.equ	VU1_ADD_COLOR, 0x147		; 327 added colour, w opacity
+	.equ	VU1_SCALE_COLOR, 0x148		; 328 colour scale
 	.equ	VU1_KICK_STATE, 0x149		; 329 x/y current and next per-triangle packet, z saved vi15
 	.equ	VU1_TEX_KICK, 0x14a		; 330-337 GS packet from hdr[1..8] (texture select, alpha)
 	.equ	VU1_COLOR128, 0x152		; 338 (128, 128, 128, 128), used by vuCMesh
 	.equ	VU1_PASS_SAVE, 0x153		; 339 x/y/z source, destination, count of a light/pass loop
-	.equ	VU1_PROGRAM, 0x154		; 340-359 command entries
-	.equ	VU1_MP_LIST, 0x168		; 360-399 multipass entries
+	.equ	VU1_PROGRAM, 0x154		; 340-399 command entries, each pass's data behind its entry
 	.equ	VU1_LOCAL_LIGHTS, 0x190		; 400-422 local lights
 	.equ	VU1_GIF_EOP, 0x1a7		; 423 GIF tag NLOOP 0, EOP, kicked before some packets
 						; (port: guess - closes a PATH1 transfer)
@@ -104,18 +129,21 @@ vu1_CodeSegment1:
 
 ; State 0, entered by VIF MSCALF 0: read the object header at XTOP (vi01).
 ; flags (hdr[0].w) bit 1: hdr[1..8] is a GS packet; copy it to VU1_TEX_KICK, XGKICK, sleep.
+; s2_proto 0x5001c0: deviating; the flag bit 1 packet is preceded by a kick of VU1_GIF_EOP; the multipass
+; count (hdr[0].z) is no longer read
 VU1_STATE_0:
 	nop                                	xtop vi01
 	nop                                	ilw.w vi05,0(vi01)w
 	nop                                	ilw.x vi03,0(vi01)x
-	nop                                	ilw.y vi04,0(vi01)y
-	nop                                	ilw.z vi06,0(vi01)z
 	nop                                	iaddiu vi08,vi00,2
 	nop                                	iand vi09,vi05,vi08
 	nop                                	nop
 	nop                                	ibeq vi09,vi00,NextState0Proc0
 	nop                                	nop
 	nop                                	iaddiu vi02,vi00,VU1_TEX_KICK
+	nop                                	iaddiu vi06,vi00,VU1_GIF_EOP
+	nop                                	xgkick vi06
+	nop                                	nop
 	nop                                	lq.xyzw vf17xyzw,1(vi01)
 	nop                                	lq.xyzw vf18xyzw,2(vi01)
 	nop                                	lq.xyzw vf20xyzw,3(vi01)
@@ -144,28 +172,30 @@ VU1_STATE_0:
 NextState0Proc0:
 	nop                                	iaddiu vi08,vi00,1
 	nop                                	iand vi09,vi05,vi08
-	nop                                	iaddiu vi07,vi01,2
+	nop                                	iaddiu vi07,vi01,1
 	nop                                	ibeq vi09,vi00,NextState0Proc1
 	nop                                	nop
 
-; hdr[17]/hdr[18] -> VU1_ADD_COLOR/VU1_SCALE_COLOR; VU1_WORLD_CLIP x hdr[6..9] -> VU1_MVP;
+; hdr[12]/hdr[13] -> VU1_ADD_COLOR/VU1_SCALE_COLOR; VU1_WORLD_CLIP x hdr[1..4] -> VU1_MVP;
 ; VU1_WORLD_MTX_B x model -> vf13-vf16; light directions x model -> vf05-vf08, colours -> vf09-vf12;
-; hdr[2..5] and hdr[10..16] -> VU1_OBJ_PARAMS, VU1_OBJ_HDR3, VU1_FOG, VU1_CAM_VECS.
+; hdr[5..11] -> VU1_CAM_VECS.
+; s2_proto 0x500300: deviating; the header is five qwords shorter: VU1_OBJ_PARAMS, VU1_OBJ_HDR3 and
+; VU1_FOG come with each visual (NextState0Proc1); hdr[0].y counts the local lights
 MatrixSetup:
-	nop                                	lq.xyzw vf05xyzw,17(vi01)
-	nop                                	lq.xyzw vf06xyzw,18(vi01)
-	nop                                	lq.xyzw vf17xyzw,6(vi01)
+	nop                                	lq.xyzw vf05xyzw,12(vi01)
+	nop                                	lq.xyzw vf06xyzw,13(vi01)
+	nop                                	lq.xyzw vf17xyzw,1(vi01)
 	nop                                	lq.xyzw vf09xyzw,VU1_WORLD_CLIP(vi00)
 	nop                                	lq.xyzw vf10xyzw,VU1_WORLD_CLIP+1(vi00)
 	nop                                	lq.xyzw vf11xyzw,VU1_WORLD_CLIP+2(vi00)
 	nop                                	lq.xyzw vf12xyzw,VU1_WORLD_CLIP+3(vi00)
 	nop                                	sq.xyzw vf05xyzw,VU1_ADD_COLOR(vi00)
 	nop                                	sq.xyzw vf06xyzw,VU1_SCALE_COLOR(vi00)
-	mulax.xyzw accxyzw,vf09xyzw,vf17x  	lq.xyzw vf18xyzw,7(vi01)
-	madday.xyzw accxyzw,vf10xyzw,vf17y 	lq.xyzw vf19xyzw,8(vi01)
-	maddaz.xyzw accxyzw,vf11xyzw,vf17z 	lq.xyzw vf20xyzw,9(vi01)
+	mulax.xyzw accxyzw,vf09xyzw,vf17x  	lq.xyzw vf18xyzw,2(vi01)
+	madday.xyzw accxyzw,vf10xyzw,vf17y 	lq.xyzw vf19xyzw,3(vi01)
+	maddaz.xyzw accxyzw,vf11xyzw,vf17z 	lq.xyzw vf20xyzw,4(vi01)
 	nop                                	ibne vi03,vi00,NEW_GLOBAL_LIGHT_NORMALS
-	nop                                	iaddiu vi07,vi01,0x13
+	nop                                	iaddiu vi07,vi01,14
 	maddw.xyzw vf01xyzw,vf12xyzw,vf17w 	lq.xyzw vf21xyzw,VU1_LIGHT_DIRS(vi00)
 	mulax.xyzw accxyzw,vf09xyzw,vf18x  	lq.xyzw vf22xyzw,VU1_LIGHT_DIRS+1(vi00)
 	madday.xyzw accxyzw,vf10xyzw,vf18y 	lq.xyzw vf23xyzw,VU1_LIGHT_DIRS+2(vi00)
@@ -173,22 +203,22 @@ MatrixSetup:
 	nop                                	b DONE_GLOBAL_LIGHT_NORMAL_LOAD
 	nop                                	nop
 
-; hdr[0].x != 0: light directions from hdr[19..22].
+; hdr[0].x != 0: light directions from hdr[14..17].
 NEW_GLOBAL_LIGHT_NORMALS:
-	maddw.xyzw vf01xyzw,vf12xyzw,vf17w 	lq.xyzw vf21xyzw,19(vi01)
-	mulax.xyzw accxyzw,vf09xyzw,vf18x  	lq.xyzw vf22xyzw,20(vi01)
-	madday.xyzw accxyzw,vf10xyzw,vf18y 	lq.xyzw vf23xyzw,21(vi01)
-	maddaz.xyzw accxyzw,vf11xyzw,vf18z 	lq.xyzw vf24xyzw,22(vi01)
+	maddw.xyzw vf01xyzw,vf12xyzw,vf17w 	lq.xyzw vf21xyzw,14(vi01)
+	mulax.xyzw accxyzw,vf09xyzw,vf18x  	lq.xyzw vf22xyzw,15(vi01)
+	madday.xyzw accxyzw,vf10xyzw,vf18y 	lq.xyzw vf23xyzw,16(vi01)
+	maddaz.xyzw accxyzw,vf11xyzw,vf18z 	lq.xyzw vf24xyzw,17(vi01)
 DONE_GLOBAL_LIGHT_NORMAL_LOAD:
 	maddw.xyzw vf02xyzw,vf12xyzw,vf18w 	lq.xyzw vf25xyzw,VU1_WORLD_MTX_B(vi00)
 	mulax.xyzw accxyzw,vf09xyzw,vf19x  	lq.xyzw vf26xyzw,VU1_WORLD_MTX_B+1(vi00)
 	madday.xyzw accxyzw,vf10xyzw,vf19y 	lq.xyzw vf27xyzw,VU1_WORLD_MTX_B+2(vi00)
 	maddaz.xyzw accxyzw,vf11xyzw,vf19z 	lq.xyzw vf28xyzw,VU1_WORLD_MTX_B+3(vi00)
-	maddw.xyzw vf03xyzw,vf12xyzw,vf19w 	lq.xyzw vf05xyzw,2(vi01)
+	maddw.xyzw vf03xyzw,vf12xyzw,vf19w 	nop
 	mulax.xyzw accxyzw,vf09xyzw,vf20x  	nop
-	madday.xyzw accxyzw,vf10xyzw,vf20y 	lq.xyzw vf07xyzw,3(vi01)
-	maddaz.xyzw accxyzw,vf11xyzw,vf20z 	lq.xyzw vf08xyzw,4(vi01)
-	maddw.xyzw vf04xyzw,vf12xyzw,vf20w 	sq.xyzw vf05xyzw,VU1_OBJ_PARAMS(vi00)
+	madday.xyzw accxyzw,vf10xyzw,vf20y 	nop
+	maddaz.xyzw accxyzw,vf11xyzw,vf20z 	nop
+	maddw.xyzw vf04xyzw,vf12xyzw,vf20w 	nop
 	mulax.xyzw accxyzw,vf25xyzw,vf17x  	sq.xyzw vf01xyzw,VU1_MVP(vi00)
 	madday.xyzw accxyzw,vf26xyzw,vf17y 	sq.xyzw vf02xyzw,VU1_MVP+1(vi00)
 	maddaz.xyzw accxyzw,vf27xyzw,vf17z 	sq.xyzw vf03xyzw,VU1_MVP+2(vi00)
@@ -202,25 +232,25 @@ DONE_GLOBAL_LIGHT_NORMAL_LOAD:
 	nop                                	b DONE_GLOBAL_LIGHT_COLOR_LOAD
 	nop                                	nop
 
-; hdr[0].x != 0: light colours from hdr[23..26].
+; hdr[0].x != 0: light colours from hdr[18..21].
 NEW_GLOBAL_LIGHT_COLORS:
-	mulax.xyzw accxyzw,vf25xyzw,vf18x  	lq.xyzw vf09xyzw,23(vi01)
-	madday.xyzw accxyzw,vf26xyzw,vf18y 	lq.xyzw vf10xyzw,24(vi01)
-	maddaz.xyzw accxyzw,vf27xyzw,vf18z 	lq.xyzw vf11xyzw,25(vi01)
-	maddw.xyzw vf14xyzw,vf28xyzw,vf18w 	lq.xyzw vf12xyzw,26(vi01)
+	mulax.xyzw accxyzw,vf25xyzw,vf18x  	lq.xyzw vf09xyzw,18(vi01)
+	madday.xyzw accxyzw,vf26xyzw,vf18y 	lq.xyzw vf10xyzw,19(vi01)
+	maddaz.xyzw accxyzw,vf27xyzw,vf18z 	lq.xyzw vf11xyzw,20(vi01)
+	maddw.xyzw vf14xyzw,vf28xyzw,vf18w 	lq.xyzw vf12xyzw,21(vi01)
 DONE_GLOBAL_LIGHT_COLOR_LOAD:
 	mulax.xyzw accxyzw,vf25xyzw,vf19x  	iadd vi07,vi07,vi03
-	madday.xyzw accxyzw,vf26xyzw,vf19y 	sq.xyzw vf07xyzw,VU1_OBJ_HDR3(vi00)
-	maddaz.xyzw accxyzw,vf27xyzw,vf19z 	sq.xyzw vf08xyzw,VU1_FOG(vi00)
-	maddw.xyzw vf15xyzw,vf28xyzw,vf19w 	lq.xyzw vf05xyzw,5(vi01)
-	mulax.xyzw accxyzw,vf25xyzw,vf20x  	lq.xyzw vf06xyzw,10(vi01)
-	madday.xyzw accxyzw,vf26xyzw,vf20y 	lq.xyzw vf07xyzw,11(vi01)
-	maddaz.xyzw accxyzw,vf27xyzw,vf20z 	lq.xyzw vf08xyzw,12(vi01)
-	maddw.xyzw vf16xyzw,vf28xyzw,vf20w 	sq.xyzw vf05xyzw,VU1_FOG+1(vi00)
-	mulax.xyzw accxyzw,vf21xyzw,vf17x  	lq.xyzw vf28xyzw,13(vi01)
-	madday.xyzw accxyzw,vf22xyzw,vf17y 	lq.xyzw vf27xyzw,14(vi01)
-	maddaz.xyzw accxyzw,vf23xyzw,vf17z 	lq.xyzw vf26xyzw,15(vi01)
-	maddw.xyzw vf05xyzw,vf24xyzw,vf17w 	lq.xyzw vf25xyzw,16(vi01)
+	madday.xyzw accxyzw,vf26xyzw,vf19y 	nop
+	maddaz.xyzw accxyzw,vf27xyzw,vf19z 	nop
+	maddw.xyzw vf15xyzw,vf28xyzw,vf19w 	nop
+	mulax.xyzw accxyzw,vf25xyzw,vf20x  	lq.xyzw vf06xyzw,5(vi01)
+	madday.xyzw accxyzw,vf26xyzw,vf20y 	lq.xyzw vf07xyzw,6(vi01)
+	maddaz.xyzw accxyzw,vf27xyzw,vf20z 	lq.xyzw vf08xyzw,7(vi01)
+	maddw.xyzw vf16xyzw,vf28xyzw,vf20w 	ilw.y vi11,0(vi01)y
+	mulax.xyzw accxyzw,vf21xyzw,vf17x  	lq.xyzw vf28xyzw,8(vi01)
+	madday.xyzw accxyzw,vf22xyzw,vf17y 	lq.xyzw vf27xyzw,9(vi01)
+	maddaz.xyzw accxyzw,vf23xyzw,vf17z 	lq.xyzw vf26xyzw,10(vi01)
+	maddw.xyzw vf05xyzw,vf24xyzw,vf17w 	lq.xyzw vf25xyzw,11(vi01)
 	mulax.xyzw accxyzw,vf21xyzw,vf18x  	sq.xyzw vf28xyzw,VU1_CAM_VECS+3(vi00)
 	madday.xyzw accxyzw,vf22xyzw,vf18y 	sq.xyzw vf06xyzw,VU1_CAM_VECS(vi00)
 	maddaz.xyzw accxyzw,vf23xyzw,vf18z 	sq.xyzw vf07xyzw,VU1_CAM_VECS+1(vi00)
@@ -231,51 +261,57 @@ DONE_GLOBAL_LIGHT_COLOR_LOAD:
 	maddw.xyzw vf07xyzw,vf24xyzw,vf19w 	nop
 	nop                                	move.xyzw vf08xyzw,vf24xyzw
 
-; Copy hdr[0].y command entries to VU1_PROGRAM (two qwords per pass).
-NextState0Proc1:
-	nop                                	ilw.x vi11,1(vi01)x
-	nop                                	ibeq vi04,vi00,NextState0Proc2
-	nop                                	iadd vi08,vi00,vi07
-	nop                                	iadd vi07,vi07,vi04
-	nop                                	iaddiu vi05,vi00,VU1_PROGRAM
-NEXT_PROGRAM_ENTRY:
-	nop                                	lqi.xyzw vf17xyzw,(vi08++)
-	nop                                	lqi.xyzw vf18xyzw,(vi08++)
-	nop                                	iaddi vi04,vi04,-2
-	nop                                	ibltz vi04,NextState0Proc2
-	nop                                	sqi.xyzw vf17xyzw,(vi05++)
-	nop                                	ibgtz vi04,NEXT_PROGRAM_ENTRY
-	nop                                	sqi.xyzw vf18xyzw,(vi05++)
-
-; Copy hdr[1].x local-light qwords to VU1_LOCAL_LIGHTS.
-NextState0Proc2:
-	nop                                	nop
-	nop                                	ibeq vi11,vi00,NextState0Proc3
+; Copy hdr[0].y local-light qwords to VU1_LOCAL_LIGHTS.
+; s2_proto 0x500530: deviating; this copy comes before the one of the command entries. Quirk: without
+; local lights, or with an odd number of qwords, it goes to the end; after an even number it falls
+; into the object packet's part with the end of the lights in vi05, not the flags. Harmless: a node
+; packet has no command entries.
+	nop                                	ibeq vi11,vi00,NextState0ProcEnd
 	nop                                	iadd vi08,vi00,vi07
 	nop                                	iadd vi07,vi07,vi11
 	nop                                	iaddiu vi05,vi00,VU1_LOCAL_LIGHTS
 NEXT_LL_ENTRY:
 	nop                                	lqi.xyzw vf17xyzw,(vi08++)
-	nop                                	lqi.xyzw vf18xyzw,(vi08++)
 	nop                                	iaddi vi11,vi11,-2
-	nop                                	ibltz vi11,NextState0Proc3
+	nop                                	lqi.xyzw vf18xyzw,(vi08++)
+	nop                                	ibltz vi11,NextState0ProcEnd
 	nop                                	sqi.xyzw vf17xyzw,(vi05++)
 	nop                                	ibgtz vi11,NEXT_LL_ENTRY
 	nop                                	sqi.xyzw vf18xyzw,(vi05++)
 
-; Copy hdr[0].z multipass entries to VU1_MP_LIST.
-NextState0Proc3:
+; flags bit 3: hdr[1..4] -> VU1_OBJ_PARAMS, VU1_OBJ_HDR3, VU1_FOG.
+; s2_proto 0x500588: new; they were read with the matrices, which now come once per node
+NextState0Proc1:
+	nop                                	iaddiu vi08,vi00,8
+	nop                                	iand vi09,vi05,vi08
+	nop                                	ilw.z vi04,0(vi01)z
+	nop                                	ibeq vi09,vi00,NextState0Proc2
 	nop                                	nop
-	nop                                	ibeq vi06,vi00,NextState0ProcEnd
-	nop                                	iaddiu vi05,vi00,VU1_MP_LIST
-NEXT_MP_ENTRY:
-	nop                                	lqi.xyzw vf17xyzw,(vi07++)
-	nop                                	lqi.xyzw vf18xyzw,(vi07++)
-	nop                                	iaddi vi06,vi06,-2
-	nop                                	ibltz vi06,NextState0ProcEnd
+	nop                                	lq.xyzw vf20xyzw,1(vi01)
+	nop                                	lq.xyzw vf21xyzw,2(vi01)
+	nop                                	lq.xyzw vf22xyzw,3(vi01)
+	nop                                	lq.xyzw vf23xyzw,4(vi01)
+	nop                                	iaddiu vi07,vi01,5
+	nop                                	sq.xyzw vf20xyzw,VU1_OBJ_PARAMS(vi00)
+	nop                                	sq.xyzw vf21xyzw,VU1_OBJ_HDR3(vi00)
+	nop                                	sq.xyzw vf22xyzw,VU1_FOG(vi00)
+	nop                                	sq.xyzw vf23xyzw,VU1_FOG+1(vi00)
+
+; Copy hdr[0].z command entries to VU1_PROGRAM (two qwords per pass).
+NextState0Proc2:
+	nop                                	ibeq vi04,vi00,NextState0ProcEnd
+	nop                                	iadd vi08,vi00,vi07
+	nop                                	iadd vi07,vi07,vi04
+	nop                                	iaddiu vi05,vi00,VU1_PROGRAM
+NEXT_PROGRAM_ENTRY:
+	nop                                	lqi.xyzw vf17xyzw,(vi08++)
+	nop                                	iaddi vi04,vi04,-2
+	nop                                	lqi.xyzw vf18xyzw,(vi08++)
+	nop                                	ibltz vi04,NextState0ProcEnd
 	nop                                	sqi.xyzw vf17xyzw,(vi05++)
-	nop                                	ibgtz vi06,NEXT_MP_ENTRY
+	nop                                	ibgtz vi04,NEXT_PROGRAM_ENTRY
 	nop                                	sqi.xyzw vf18xyzw,(vi05++)
+; s2_proto: removed; NextState0Proc3, the copy of the multipass entries to a list of their own
 NextState0ProcEnd:
 	nop                                	nop
 	nop                                	b vuSleep
@@ -289,34 +325,30 @@ vuBaseTextureKick:
 	nop                                	nop
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-
-; Commands 92-98: vertex colours x VU1_SCALE_COLOR. port: guess from the name and hdr[18].
-vuScaleColor:
-	nop                                	lq.xyzw vf20xyzw,1(vi04)
-	nop                                	lq.xyzw vf21xyzw,2(vi03)
-	nop                                	lq.xyzw vf29xyzw,VU1_SCALE_COLOR(vi00)
-	nop                                	iaddiu vi13,vi00,6
-	nop                                	nop
-VU1_SCALECOLOR_LOOP:
-	add.xyz vf30xyz,vf21xyz,vf00xyz    	ibeq vi09,vi00,SCALECOLOR_DONE
-	mulax.xyz accxyz,vf29xyz,vf20x     	iaddi vi04,vi04,3
-	madday.xyz accxyz,vf29xyz,vf20y    	isubiu vi09,vi09,1
-	maddaz.xyz accxyz,vf29xyz,vf20z    	lq.xyzw vf20xyzw,1(vi04)
-	maddw.xyz vf24xyz,vf29xyz,vf29w    	fmand vi07,vi13
-	nop                                	iaddi vi03,vi03,3
-	nop                                	ibne vi07,vi00,VU1_SCALECOLOR_LOOP
-	nop                                	lq.xyzw vf21xyzw,2(vi03)
-	nop                                	sq.xyz vf24xyz,-2(vi04)
-	nop                                	b VU1_SCALECOLOR_LOOP
-	nop                                	nop
-SCALECOLOR_DONE:
-	nop                                	b vuProcessNextCommand
-	nop                                	nop
+; Commands 92-98: vertex colours x VU1_SCALE_COLOR. port: guess from the name and hdr[13].
+; s2_proto 0x500698: deviating; one loop on the vertex count, a vertex per pass (it stopped on the sign of a
+; count kept in the vertices)
 vuScaleColor0:
 	nop                                	iaddiu vi03,vi01,4
 	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	b vuScaleColor
 	nop                                	ilw.z vi09,2(vi01)z
+vuScaleColor:
+	nop                                	lq.xyzw vf20xyzw,1(vi04)
+	nop                                	lq.xyzw vf29xyzw,VU1_SCALE_COLOR(vi00)
+	nop                                	nop
+	nop                                	nop
+	nop                                	nop
+VU1_SCALECOLOR_LOOP:
+	mulax.xyz accxyz,vf29xyz,vf20x     	iaddi vi04,vi04,3
+	madday.xyz accxyz,vf29xyz,vf20y    	nop
+	maddaz.xyz accxyz,vf29xyz,vf20z    	lq.xyzw vf20xyzw,1(vi04)
+	maddw.xyz vf24xyz,vf29xyz,vf29w    	nop
+	nop                                	isubiu vi09,vi09,1
+	nop                                	nop
+	nop                                	ibne vi09,vi00,VU1_SCALECOLOR_LOOP
+	nop                                	sq.xyz vf24xyz,-2(vi04)
+	nop                                	b vuProcessNextCommand
+	nop                                	nop
 vuScaleColor1:
 	nop                                	iaddi vi03,vi08,0
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
@@ -334,8 +366,10 @@ vuScaleColor3:
 	nop                                	iaddiu vi11,vi00,0x7fff
 	nop                                	b vuScaleColor
 	nop                                	iand vi09,vi10,vi11
-
 ; Commands 84-90: start the per-vertex light colour. port: guess from the name.
+vuInitLight0:
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	ilw.z vi09,2(vi01)z
 vuInitLight:
 	nop                                	lq.xyzw vf28xyzw,VU1_ADD_COLOR(vi00)
 	nop                                	nop
@@ -349,10 +383,6 @@ VU1_INITLIGHT_LOOP:
 	nop                                	iaddi vi04,vi04,9
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-vuInitLight0:
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	b vuInitLight
-	nop                                	ilw.z vi09,2(vi01)z
 vuInitLight1:
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
 	nop                                	b vuInitLight
@@ -520,8 +550,8 @@ VTX_NEXT_NORMAL_X:
 	nop                                	nop
 	nop                                	nop
 	ftoi15.xyz vf29xyz,vf29xyz         	iaddiu vi03,vi03,9
-	nop                                	iaddiu vi02,vi02,2
 	nop                                	iaddi vi09,vi09,-3
+	nop                                	iaddiu vi02,vi02,2
 	nop                                	ibgtz vi09,VTX_NEXT_NORMAL_X
 	nop                                	sq.xyzw vf29xyzw,-1(vi02)
 	nop                                	b vuProcessNextCommand
@@ -529,6 +559,10 @@ VTX_NEXT_NORMAL_X:
 
 ; Commands 104-110: unpack two vertices per pass in place: position itof4 + batch[3].xyz,
 ; ST itof12, normal itof15, colour itof0.
+; Variants 0-3 (see the header); 4 uses vuDecompressN.
+vuDecompress0:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	ilw.z vi09,2(vi01)z
 vuDecompress:
 	nop                                	lq.xyzw vf27xyzw,3(vi01)
 	nop                                	lq.xyzw vf20xyzw,0(vi03)
@@ -569,12 +603,6 @@ NextDecompressVtx:
 	nop                                	lq.xyzw vf18xyzw,4(vi03)
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-
-; Variants 0-3 (see the header); 4 uses vuDecompressN.
-vuDecompress0:
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	b vuDecompress
-	nop                                	ilw.z vi09,2(vi01)z
 vuDecompress1:
 	nop                                	iaddi vi03,vi08,0
 	nop                                	b vuDecompress
@@ -589,8 +617,10 @@ vuDecompress3:
 	nop                                	iaddiu vi11,vi00,0x7fff
 	nop                                	b vuDecompress
 	nop                                	iand vi09,vi10,vi11
-
 ; Command 112: as vuDecompress, but position itof15 x batch[3].w.
+vuDecompress4:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	ilw.z vi09,2(vi01)z
 vuDecompressN:
 	nop                                	lq.xyzw vf27xyzw,3(vi01)
 	nop                                	lq.xyzw vf20xyzw,0(vi03)
@@ -631,18 +661,16 @@ NextDecompressVtxN:
 	nop                                	lq.xyzw vf18xyzw,4(vi03)
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-vuDecompress4:
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	b vuDecompressN
-	nop                                	ilw.z vi09,2(vi01)z
-
 ; Commands 8-14: position x VU1_MVP, divide by w (Q); write STQ, RGBA, XYZ per vertex to the
-; destination; sets VU1_MP_STATE.x to the first multipass entry.
+; destination.
+; s2_proto 0x500fc0: deviating; no multipass list to rewind
+vuXForm0:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	ilw.z vi09,2(vi01)z
 vuXForm:
 	nop                                	lq.xyzw vf20xyzw,0(vi03)
 	nop                                	lq.xy vf30xy,1(vi03)
-	nop                                	iaddiu vi05,vi00,VU1_MP_LIST
-	nop                                	isw.x vi05,VU1_MP_STATE(vi00)x
 	mulax.xyzw accxyzw,vf01xyzw,vf20x  	nop
 	madday.xyzw accxyzw,vf02xyzw,vf20y 	iaddi vi03,vi03,3
 	maddaz.xyzw accxyzw,vf03xyzw,vf20z 	nop
@@ -673,11 +701,6 @@ X_PROC_NEXT:
 	addx.xyzw vf28xyzw,vf27xyzw,vf00x  	sq.xyzw vf31xyzw,-3(vi04)
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-vuXForm0:
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	b vuXForm
-	nop                                	ilw.z vi09,2(vi01)z
 
 ; Variant 1 first closes the previous PATH1 packet with VU1_GIF_EOP.
 vuXForm1:
@@ -700,8 +723,11 @@ vuXForm3:
 	nop                                	iaddiu vi11,vi00,0x7fff
 	nop                                	b vuXForm
 	nop                                	iand vi09,vi10,vi11
-
 ; Commands 16-22: fog from VU1_FOG.
+vuFog0:
+	nop                                	ilw.z vi09,2(vi01)z
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
 vuFog:
 	nop                                	lq.xyzw vf17xyzw,VU1_FOG(vi00)
 	nop                                	lq.xyzw vf18xyzw,VU1_FOG+1(vi00)
@@ -749,34 +775,28 @@ VTX_PROC_F:
 FogDone:
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-vuFog0:
-	nop                                	ilw.z vi09,2(vi01)z
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	b vuFog
-	nop                                	nop
 vuFog1:
 	nop                                	iaddi vi03,vi08,0
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
-	nop                                	iaddiu vi09,vi10,0
 	nop                                	b vuFog
-	nop                                	nop
+	nop                                	iaddiu vi09,vi10,0
 vuFog2:
 	nop                                	iaddi vi09,vi00,2
 	nop                                	iaddiu vi03,vi00,VU1_VTX_A
-	nop                                	iaddiu vi04,vi00,VU1_VTX_B
 	nop                                	b vuFog
-	nop                                	nop
+	nop                                	iaddiu vi04,vi00,VU1_VTX_B
 vuFog3:
 	nop                                	ilw.x vi10,1(vi01)x
 	nop                                	iaddiu vi03,vi01,2
 	nop                                	iaddiu vi04,vi00,VU1_VTX_A+1
 	nop                                	iaddiu vi11,vi00,0x7fff
-	nop                                	iand vi09,vi10,vi11
 	nop                                	b vuFog
-	nop                                	nop
-
+	nop                                	iand vi09,vi10,vi11
 ; Commands 32-38: add each local light (VU1_LOCAL_LIGHTS, count in the entry .z).
+vuLocalLight0:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	ilw.z vi09,2(vi01)z
 vuFirstLocalLight:
 	nop                                	iaddiu vi05,vi00,VU1_LOCAL_LIGHTS
 	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
@@ -853,11 +873,6 @@ vuNextLocalLightVertex:
 LocalLightsDone:
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-vuLocalLight0:
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	b vuFirstLocalLight
-	nop                                	ilw.z vi09,2(vi01)z
 vuLocalLight1:
 	nop                                	iaddi vi03,vi08,0
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
@@ -875,8 +890,12 @@ vuLocalLight3:
 	nop                                	iaddiu vi11,vi00,0x7fff
 	nop                                	b vuFirstLocalLight
 	nop                                	iand vi09,vi10,vi11
-
 ; Commands 24-30: directional lights (vf05-vf12) scaled by VU1_OBJ_PARAMS.yz.
+vuGlobalLight0:
+	nop                                	lq.xyzw vf31xyzw,VU1_OBJ_PARAMS(vi00)
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	ilw.z vi09,2(vi01)z
 vuGlobalLight:
 	muly.xyzw vf13xyzw,vf09xyzw,vf31y  	lq.xyzw vf20xyzw,0(vi03)
 	muly.xyzw vf14xyzw,vf10xyzw,vf31y  	lq.xyzw vf21xyzw,1(vi03)
@@ -922,12 +941,6 @@ NEXT_GL:
 VU1_GL_D:
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
-vuGlobalLight0:
-	nop                                	lq.xyzw vf31xyzw,VU1_OBJ_PARAMS(vi00)
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	b vuGlobalLight
-	nop                                	ilw.z vi09,2(vi01)z
 vuGlobalLight1:
 	nop                                	lq.xyzw vf31xyzw,VU1_OBJ_PARAMS(vi00)
 	nop                                	iaddi vi03,vi08,0
@@ -997,16 +1010,17 @@ VU1_REVERSE_NORM:
 	nop                                	nop
 
 ; Command 40: for each triangle of the batch list (batch[2].x/.w), gather its three vertices
-; from VU1_VTX_A, add VU1_ADD_COLOR, ftoi4 XYZ / ftoi0 RGBA into VU1_KICK_A or _B behind the GIF
-; tag (batch[1]) and XGKICK; triangles whose flags and VU1_MP_STATE.w are both 0 are skipped.
+; from VU1_VTX_A, colour x VU1_OBJ_HDR3.xyz + VU1_OBJ_HDR3.w, alpha x opacity, ftoi4 XYZ / ftoi0
+; RGBA into VU1_KICK_A or _B behind the GIF tag (batch[1]) and XGKICK.
+; s2_proto 0x501950: deviating; the colours take the factor and the sum from VU1_OBJ_HDR3 (they were 1 and
+; 0.5); a triangle is skipped if bit 0 of its flags is clear, or if bit 1 and VU1_MP_STATE.w are both
+; 0 (it was: no flag at all and VU1_MP_STATE.w 0)
 vuGatherFixKick:
-	addw[i].xyz vf20xyz,vf00xyz,vf00w  	loi 0x3f000000
-	addai[i].xyz accxyz,vf00xyz,i      	loi 0xbf800000
-	addai.w accw,vf00w,i               	nop
+	nop                                	lq.xyzw vf20xyzw,VU1_OBJ_HDR3(vi00)
 	nop                                	lq.xyzw vf19xyzw,1(vi01)
 vuGatherFixKickBegin:
-	nop                                	ilw.x vi04,2(vi01)x
-	nop                                	iaddiu vi11,vi00,0x7fff
+	addaw.xyz accxyz,vf00xyz,vf20w     	ilw.x vi04,2(vi01)x
+	subaw.w accw,vf00w,vf00w           	iaddiu vi11,vi00,32767
 	nop                                	iaddiu vi11,vi11,4
 	nop                                	iadd vi04,vi04,vi01
 	nop                                	sq.xyzw vf19xyzw,VU1_KICK_A(vi00)
@@ -1023,11 +1037,14 @@ VTX_KICK_X:
 	nop                                	ilw.x vi05,0(vi04)x
 	nop                                	ilw.y vi06,0(vi04)y
 	nop                                	iand vi03,vi12,vi11
-	nop                                	ilw.w vi11,VU1_MP_STATE(vi00)w
-	nop                                	ilw.z vi07,0(vi04)z
+	nop                                	ilw.w vi09,VU1_MP_STATE(vi00)w
 	nop                                	ibeq vi03,vi00,KICK_3
+	nop                                	ilw.z vi07,0(vi04)z
+	nop                                	iaddiu vi11,vi00,2
+	nop                                	iand vi03,vi12,vi11
 	nop                                	nop
-	nop                                	ior vi03,vi12,vi11
+	nop                                	ior vi03,vi03,vi09
+	nop                                	nop
 	nop                                	ibeq vi03,vi00,KICK_3
 KICK_2:
 	nop                                	lq.xyzw vf18xyzw,41(vi05)
@@ -1073,12 +1090,11 @@ vuGatherFixKickShadow:
 
 ; Commands 42-46: convert a whole vertex run to GS format and XGKICK it as one packet
 ; (1: clipped polygon in VU1_CLIP_PKT, 2: line pair, 3: strip behind its GIF tag at VU1_VTX_A).
+; s2_proto 0x501b58: deviating; the colours as in vuGatherFixKick
 vuFixKick:
-	addw[i].xyz vf28xyz,vf00xyz,vf00w  	loi 0x3f000000
-	addai[i].xyz accxyz,vf00xyz,i      	loi 0xbf800000
-	addai.w accw,vf00w,i               	nop
-	nop                                	lq.w vf28w,VU1_ADD_COLOR(vi00)
-	nop                                	lq.xyzw vf18xyzw,1(vi03)
+	nop                                	lq.xyzw vf28xyzw,VU1_OBJ_HDR3(vi00)
+	addaw.xyz accxyz,vf00xyz,vf28w     	lq.xyzw vf18xyzw,1(vi03)
+	subaw.w accw,vf00w,vf00w           	lq.w vf28w,VU1_ADD_COLOR(vi00)
 	nop                                	iaddi vi05,vi04,-1
 	nop                                	lq.xyzw vf19xyzw,2(vi03)
 	nop                                	lq.xyzw vf17xyzw,0(vi03)
@@ -1134,9 +1150,8 @@ vuFixKick3:
 	nop                                	iaddiu vi04,vi00,VU1_VTX_A+1
 	nop                                	sq.xyzw vf19xyzw,0(vi05)
 	nop                                	iaddiu vi11,vi00,0x7fff
-	nop                                	iand vi09,vi10,vi11
 	nop                                	b vuFixKick
-	nop                                	nop
+	nop                                	iand vi09,vi10,vi11
 
 ; Command 66: end the batch (E bit). The next VIF MSCNT resumes at vuProcessCommands.
 vuSleep:
@@ -1279,6 +1294,10 @@ MY_ENTRY:
 	nop                                	nop
 	nop                                	b vuNotMultipassing
 	nop                                	nop
+	nop                                	b vuMPProjectedMap0
+	nop                                	nop
+	nop                                	b vuMPProjectedMap1
+	nop                                	nop
 
 ; Command 2: triangles that cross the frustum: clip each one (VU1_TRI_CLIPPER) and run the
 ; command list again from the entry's .y on the clipped polygon; vuNextClipTri (76) loops.
@@ -1402,16 +1421,25 @@ vuNotMultipassing:
 	nop                                	isw.w vi03,VU1_MP_STATE(vi00)w
 	nop                                	b vuProcessNextCommand
 	nop                                	nop
+; Multipass texture layers, their data behind the command entry in VU1_PROGRAM (detail 48/50,
+; specular/env 52/54, light map 56/58, shadow 60/62, projected map 118/120); variant 0 returns
+; through vi06 to vuGatherFixKick, 1 to vuFixKick1. Data of a layer: a GS packet of six qwords, then
+; what the layer reads.
+; s2_proto 0x502480: deviating; the data are at VU1_PROGRAM + vi14, which moves over them
+vuMPDetailMap0:
+	nop                                	iaddiu vi03,vi00,VU1_VTX_A
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	iaddiu vi06,vi00,vuGatherFixKick
+	nop                                	ilw.z vi09,2(vi01)z
 
-; Multipass texture layers from VU1_MP_LIST (detail 48/50, specular/env 52/54, light map
-; 56/58, shadow 60/62); variant 0 returns through vi06 to vuGatherFixKick, 1 to vuFixKick1.
 vuFirstDetailMap:
-	nop                                	ilw.x vi05,VU1_MP_STATE(vi00)x
 	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	isw.y vi04,VU1_PASS_SAVE(vi00)y
 	nop                                	isw.z vi09,VU1_PASS_SAVE(vi00)z
 	nop                                	ilw.z vi07,VU1_PROGRAM-1(vi14)z
 vuNextDetailMap:
+	nop                                	iaddiu vi05,vi14,VU1_PROGRAM
+	nop                                	iaddiu vi14,vi14,8
 	nop                                	ilw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	ilw.y vi04,VU1_PASS_SAVE(vi00)y
 	nop                                	ilw.z vi09,VU1_PASS_SAVE(vi00)z
@@ -1420,9 +1448,6 @@ vuNextDetailMap:
 	nop                                	nop
 	nop                                	lq.xyzw vf25xyzw,0(vi03)
 	nop                                	lq.x vf30x,7(vi05)
-	nop                                	iaddiu vi05,vi05,8
-	nop                                	nop
-	nop                                	isw.x vi05,VU1_MP_STATE(vi00)x
 NextDetailMapVertex:
 	mulx.xy vf25xy,vf25xy,vf30x        	nop
 	nop                                	iaddi vi09,vi09,-1
@@ -1440,40 +1465,49 @@ NextDetailMapVertex:
 	nop                                	nop
 	nop                                	jr vi06
 	nop                                	nop
-vuMPDetailMap0:
-	nop                                	iaddiu vi03,vi00,VU1_VTX_A
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	iaddiu vi06,vi00,vuGatherFixKick
-	nop                                	b vuFirstDetailMap
-	nop                                	ilw.z vi09,2(vi01)z
 vuMPDetailMap1:
 	nop                                	iaddiu vi03,vi00,VU1_VTX_B
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
 	nop                                	iaddiu vi06,vi00,vuFixKick1
 	nop                                	b vuFirstDetailMap
 	nop                                	iaddiu vi09,vi10,0
+; s2_proto 0x5025b8: deviating; one light per command, and its GS packet only if the count is not 0 (more
+; lights with the same texture are further commands); the alpha is also scaled by clamp(dot(light -
+; v, normal), 0, 1), so a surface turned away stays dark
+vuMPLightMap1:
+	nop                                	iaddiu vi03,vi08,0
+	nop                                	iaddiu vi04,vi00,VU1_VTX_B
+	nop                                	iaddiu vi06,vi00,vuFixKick1
+	nop                                	b vuFirstLightMap
+	nop                                	iaddiu vi09,vi10,0
+vuMPLightMap0:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	iaddiu vi06,vi00,vuGatherFixKick
+	nop                                	ilw.z vi09,2(vi01)z
 vuFirstLightMap:
-	nop                                	ilw.x vi05,VU1_MP_STATE(vi00)x
+	nop                                	iaddiu vi05,vi14,VU1_PROGRAM
+	nop                                	ilw.z vi07,339(vi14)z
 	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	isw.y vi04,VU1_PASS_SAVE(vi00)y
 	nop                                	isw.z vi09,VU1_PASS_SAVE(vi00)z
-	nop                                	ilw.z vi07,VU1_PROGRAM-1(vi14)z
+	nop                                	ibeq vi07,vi00,vuNextLightMap
+	nop                                	nop
 	nop                                	xgkick vi05
 	nop                                	nop
 	nop                                	iaddiu vi05,vi05,6
+	nop                                	iaddiu vi14,vi14,6
 vuNextLightMap:
 	nop                                	ilw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	ilw.y vi04,VU1_PASS_SAVE(vi00)y
 	nop                                	ilw.z vi09,VU1_PASS_SAVE(vi00)z
-	nop                                	iaddi vi07,vi07,-1
 	nop                                	lq.xyzw vf24xyzw,0(vi03)
 	nop                                	lq.xyzw vf25xyzw,1(vi03)
 	nop                                	lq.xyzw vf17xyzw,2(vi05)
 	nop                                	lq.xyzw vf21xyzw,0(vi05)
 	nop                                	lq.xyzw vf27xyzw,1(vi05)
 	addx.xyzw vf20xyzw,vf17xyzw,vf00x  	iaddiu vi05,vi05,3
-	nop                                	nop
-	nop                                	isw.x vi05,VU1_MP_STATE(vi00)x
+	nop                                	iaddiu vi14,vi14,3
 NextLightMapVertex:
 	sub.xyz vf30xyz,vf21xyz,vf24xyz    	mr32.yz vf26yz,vf25yz
 	nop                                	nop
@@ -1513,7 +1547,8 @@ NextLightMapVertex:
 	mulax.w accw,vf00w,vf31x           	nop
 	madday.w accw,vf00w,vf31y          	nop
 	maddz.w vf23w,vf00w,vf31z          	nop
-	abs.w vf23w,vf23w                  	nop
+	maxx.w vf23w,vf23w,vf00x           	nop
+	miniw.w vf22w,vf23w,vf00w          	nop
 	mulq.xy vf22xy,vf22xy,q            	nop
 	subw.z vf23z,vf27z,vf23w           	nop
 	mulz[i].w vf23w,vf27w,vf23z        	loi 0x3f000000
@@ -1521,31 +1556,26 @@ NextLightMapVertex:
 	maxx.w vf23w,vf23w,vf00x           	nop
 	muli.w vf23w,vf23w,i               	nop
 	mulw.xyzw vf20xyzw,vf17xyzw,vf23w  	nop
+	mulw.w vf20w,vf20w,vf22w           	nop
 	nop                                	lq.xyzw vf24xyzw,0(vi03)
 	nop                                	lq.xyzw vf25xyzw,1(vi03)
 	nop                                	sq.xy vf22xy,0(vi04)
-	nop                                	sq.xyzw vf20xyzw,1(vi04)
 	nop                                	iaddi vi09,vi09,-1
+	nop                                	sq.xyzw vf20xyzw,1(vi04)
 	nop                                	ibne vi09,vi00,NextLightMapVertex
 	nop                                	iaddiu vi04,vi04,3
-	nop                                	ibne vi07,vi00,vuNextLightMap
-	nop                                	nop
 	nop                                	jr vi06
 	nop                                	nop
-vuMPLightMap0:
+; s2_proto 0x502870: deviating; the environment map is laid out as a disc: the reflected view vector is
+; brought into the map's space, a vector that points away is pushed to the rim, and the alpha is
+; scaled by the vertex alpha / 128 (guess at the meaning; the instructions are the target's)
+vuMPSpecMap0:
 	nop                                	iaddiu vi03,vi01,4
 	nop                                	iaddiu vi04,vi00,VU1_VTX_A
 	nop                                	iaddiu vi06,vi00,vuGatherFixKick
-	nop                                	b vuFirstLightMap
 	nop                                	ilw.z vi09,2(vi01)z
-vuMPLightMap1:
-	nop                                	iaddiu vi03,vi08,0
-	nop                                	iaddiu vi04,vi00,VU1_VTX_B
-	nop                                	iaddiu vi06,vi00,vuFixKick1
-	nop                                	b vuFirstLightMap
-	nop                                	iaddiu vi09,vi10,0
 vuFirstEnvMap:
-	nop                                	ilw.x vi05,VU1_MP_STATE(vi00)x
+	nop                                	iaddiu vi05,vi14,VU1_PROGRAM
 	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	isw.y vi04,VU1_PASS_SAVE(vi00)y
 	nop                                	isw.z vi09,VU1_PASS_SAVE(vi00)z
@@ -1561,70 +1591,71 @@ vuNextEnvMap:
 	nop                                	lq.xyzw vf18xyzw,7(vi05)
 	nop                                	lq.xyzw vf19xyzw,8(vi05)
 	nop                                	lq.xyzw vf27xyzw,9(vi05)
+	nop                                	lq.xyw vf23xyw,10(vi05)
 	addw.x vf20x,vf00x,vf17w           	lq.xyzw vf24xyzw,0(vi03)
 	addw.y vf20y,vf00y,vf18w           	lq.xyzw vf25xyzw,1(vi03)
-	addw.z vf20z,vf00z,vf19w           	iaddiu vi05,vi05,11
-	addw.x vf30x,vf00x,vf27w           	nop
-	nop                                	isw.x vi05,VU1_MP_STATE(vi00)x
+	addw.z vf20z,vf00z,vf19w           	iaddiu vi14,vi14,11
+	addw.x vf30x,vf00x,vf27w           	lq.w vf20w,2(vi03)
 	nop                                	nop
 NextEnvMapVertex:
-	sub.xyz vf28xyz,vf20xyz,vf24xyz    	mr32.yz vf29yz,vf25yz
-	nop[i]                             	loi 0x42700000
-	nop                                	nop
-	addi.w vf27w,vf00w,i               	nop
-	addw.x vf29x,vf00x,vf24w           	nop
-	nop                                	nop
-	nop                                	nop
-	nop                                	nop
+	sub.xyz vf28xyz,vf24xyz,vf20xyz    	mr32.yz vf29yz,vf25yz
+	addx.w vf27w,vf00w,vf30x           	mr32.w vf27w,vf30w
+	addw.x vf29x,vf00x,vf24w           	erleng p,vf28
+	mulax.xyzw accxyzw,vf01xyzw,vf24x  	nop
+	madday.xyzw accxyzw,vf02xyzw,vf24y 	nop
+	maddaz.xyzw accxyzw,vf03xyzw,vf24z 	nop
+	maddw.xyzw vf24xyzw,vf04xyzw,vf00w 	nop
 	mul.xyz vf21xyz,vf28xyz,vf29xyz    	nop
 	mulax.w accw,vf00w,vf21x           	nop
-	madday.w accw,vf00w,vf21y          	nop
-	maddz.w vf21w,vf00w,vf21z          	nop
-	nop[i]                             	loi 0x49742400
+	madday[i].w accw,vf00w,vf21y       	loi 0x3c000000
+	maddz.w vf21w,vf00w,vf21z          	div q,vf00w,vf24w
+	muli.w vf20w,vf20w,i               	nop
+	nop[i]                             	loi 0xc0000000
 	nop                                	nop
-	nop                                	nop
-	mulw.xyz vf22xyz,vf29xyz,vf21w     	iaddi vi09,vi09,-1
 	muli.w vf21w,vf21w,i               	nop
-	maxy[i].w vf21w,vf21w,vf00y        	loi 0x40000000
+	nop[i]                             	loi 0x3f000000
+	nop                                	nop
+	addi.y vf31y,vf00y,i               	nop
+	mulw.xyz vf22xyz,vf29xyz,vf21w     	iaddi vi09,vi09,-1
 	nop                                	iaddiu vi03,vi03,3
 	nop                                	iaddiu vi04,vi04,3
 	nop                                	lq.xyzw vf24xyzw,0(vi03)
-	muli.xyz vf22xyz,vf22xyz,i         	nop
-	miniw.w vf21w,vf21w,vf00w          	nop
-	nop                                	nop
-	nop                                	nop
-	sub.xyz vf26xyz,vf22xyz,vf28xyz    	nop
-	nop                                	nop
-	nop                                	nop
+	add.xyz vf26xyz,vf22xyz,vf28xyz    	nop
+	nop[i]                             	loi 0x3f800000
+	addi.z vf23z,vf00z,i               	nop
 	nop                                	nop
 	mulax.xyz accxyz,vf17xyz,vf26x     	nop
 	madday.xyz accxyz,vf18xyz,vf26y    	nop
-	maddz.xyz vf26xyz,vf19xyz,vf26z    	nop
+	maddz.xyz vf26xyz,vf19xyz,vf26z    	mfp.w vf31w,p
 	nop                                	nop
-	nop[i]                             	loi 0x49742400
+	nop                                	iaddiu vi05,vi00,32
+	nop[i]                             	loi 0x3f000000
+	nop                                	fmand vi13,vi05
+	nop                                	ibeq vi13,vi00,EnvMapFacing
 	nop                                	nop
-	muli.y vf21y,vf26y,i               	erleng p,vf26
-	nop                                	nop
+	addy.z vf23z,vf26z,vf23y           	nop
+	maxy[i].z vf26z,vf26z,vf00y        	loi 0x40000000
+	nop                                	erleng p,vf26
 	nop                                	waitp
-	nop                                	mfp.z vf23z,p
-	maxy.y vf21y,vf21y,vf00y           	nop
+	mulw.z vf23z,vf23z,vf23w           	mfp.w vf31w,p
 	nop                                	nop
 	nop                                	nop
-	mulz.xyz vf26xyz,vf26xyz,vf23z     	nop
-	miniw.y vf21y,vf21y,vf00w          	nop
+	nop                                	nop
+
+EnvMapFacing:
+	mulw.xy vf26xy,vf26xy,vf31w        	nop
+	maxy.z vf23z,vf23z,vf00y           	nop
+	mulw.w vf27w,vf27w,vf20w           	nop
+	nop                                	nop
+	mulx.xy vf26xy,vf26xy,vf23x        	lq.xyzw vf25xyzw,1(vi03)
+	nop                                	nop
+	mulz.w vf27w,vf27w,vf23z           	nop
+	nop                                	nop
+	addy.xy vf26xy,vf26xy,vf31y        	nop
+	nop                                	lq.w vf20w,2(vi03)
 	nop                                	nop
 	nop                                	nop
-	addw.xz vf26xz,vf26xz,vf00w        	lq.xyzw vf25xyzw,1(vi03)
-	muly.w vf21w,vf21w,vf21y           	nop
-	nop                                	nop
-	nop                                	nop
-	mulx.xz vf26xz,vf26xz,vf30x        	nop
-	mulw.w vf27w,vf27w,vf21w           	nop
-	nop                                	nop
-	nop                                	nop
-	nop                                	mr32.y vf26y,vf26y
-	nop                                	nop
-	nop                                	nop
+	mulq.xy vf26xy,vf26xy,q            	nop
 	nop                                	nop
 	nop                                	sq.xyzw vf27xyzw,-2(vi04)
 	nop                                	ibne vi09,vi00,NextEnvMapVertex
@@ -1633,19 +1664,96 @@ NextEnvMapVertex:
 	nop                                	nop
 	nop                                	jr vi06
 	nop                                	nop
-vuMPSpecMap0:
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	iaddiu vi06,vi00,vuGatherFixKick
-	nop                                	b vuFirstEnvMap
-	nop                                	ilw.z vi09,2(vi01)z
 vuMPSpecMap1:
 	nop                                	iadd vi03,vi00,vi08
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
 	nop                                	iaddiu vi06,vi00,vuFixKick1
 	nop                                	b vuFirstEnvMap
 	nop                                	iaddiu vi09,vi10,0
-; Commands 60/62 (vuMPShadowMap0/1 below): the shadow-map pass.
+
+; Commands 118/120: a map projected on the mesh through the matrix pass[6..9] (seen from pass[10]);
+; the vertex alpha of pass[11] is scaled by clamp(1e9 * dot(pass[10] - v, normal), 0, 1), so the side
+; turned away gets nothing.
+; s2_proto 0x502b68: new; guess: the name and vuMPProjectedMap1, vuFirstProjectedMap, NextProjectedMapVertex
+; (the map list CVisual::m_projectedMapList)
+vuMPProjectedMap0:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	iaddiu vi06,vi00,vuGatherFixKick
+	nop                                	ilw.z vi09,2(vi01)z
+
+vuFirstProjectedMap:
+	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
+	nop                                	isw.y vi04,VU1_PASS_SAVE(vi00)y
+	nop                                	isw.z vi09,VU1_PASS_SAVE(vi00)z
+	nop                                	ilw.z vi07,VU1_PROGRAM-1(vi14)z
+	nop                                	iaddiu vi05,vi14,VU1_PROGRAM
+	nop                                	iaddiu vi14,vi14,12
+	nop                                	ilw.x vi03,VU1_PASS_SAVE(vi00)x
+	nop                                	ilw.y vi04,VU1_PASS_SAVE(vi00)y
+	nop                                	ilw.z vi09,VU1_PASS_SAVE(vi00)z
+	nop                                	iaddi vi07,vi07,-1
+	nop                                	xgkick vi05
+	nop                                	nop
+	nop                                	lq.xyzw vf24xyzw,0(vi03)
+	nop                                	lq.xyzw vf25xyzw,1(vi03)
+	nop                                	lq.xyzw vf21xyzw,10(vi05)
+	nop                                	lq.xyzw vf17xyzw,6(vi05)
+	nop                                	lq.xyzw vf18xyzw,7(vi05)
+	nop                                	lq.xyzw vf19xyzw,8(vi05)
+	nop                                	lq.xyzw vf28xyzw,11(vi05)
+	nop                                	lq.xyzw vf20xyzw,9(vi05)
+
+NextProjectedMapVertex:
+	sub.xyz vf30xyz,vf21xyz,vf24xyz    	mr32.z vf26z,vf24z
+	mulax.xyz accxyz,vf17xyz,vf24x     	nop
+	madday.xyz accxyz,vf18xyz,vf24y    	nop
+	maddaz.xyz accxyz,vf19xyz,vf24z    	nop
+	maddw.xyz vf22xyz,vf20xyz,vf00w    	mr32.y vf26y,vf26y
+	mulax.xyzw accxyzw,vf01xyzw,vf24x  	move.zw vf26zw,vf25zw
+	madday.xyzw accxyzw,vf02xyzw,vf24y 	nop
+	maddaz.xyzw accxyzw,vf03xyzw,vf24z 	nop
+	maddw.xyzw vf29xyzw,vf04xyzw,vf00w 	nop
+	nop                                	mr32.xyz vf26xyz,vf26xyz
+	nop[i]                             	loi 0x4e6e6b28
+	nop                                	nop
+	addi.w vf26w,vf00w,i               	div q,vf00w,vf29w
+	mul.xyz vf30xyz,vf30xyz,vf26xyz    	nop
+	nop                                	nop
+	nop                                	nop
+	nop                                	nop
+	mulax.w accw,vf26w,vf30x           	nop
+	madday.w accw,vf26w,vf30y          	nop
+	maddz.w vf30w,vf26w,vf30z          	nop
+	mulq.xy vf22xy,vf22xy,q            	nop
+	nop                                	nop
+	mulax.w accw,vf00w,vf29x           	move.xyzw vf26xyzw,vf28xyzw
+	madday.w accw,vf00w,vf29y          	iaddiu vi03,vi03,3
+	maddz.w vf29w,vf00w,vf29z          	sq.xy vf22xy,0(vi04)
+	maxy.w vf30w,vf30w,vf00y           	nop
+	miniw.w vf30w,vf30w,vf00w          	lq.xyzw vf24xyzw,0(vi03)
+	nop                                	lq.xyzw vf25xyzw,1(vi03)
+	mulw.w vf26w,vf26w,vf30w           	nop
+	nop                                	iaddi vi09,vi09,-1
+	nop                                	iaddiu vi04,vi04,3
+	nop                                	ibne vi09,vi00,NextProjectedMapVertex
+	nop                                	sq.xyzw vf26xyzw,-2(vi04)
+	nop                                	jr vi06
+	nop                                	nop
+
+vuMPProjectedMap1:
+	nop                                	iadd vi03,vi00,vi08
+	nop                                	iaddiu vi04,vi00,VU1_VTX_B
+	nop                                	iaddiu vi06,vi00,vuFixKick1
+	nop                                	b vuFirstProjectedMap
+	nop                                	iaddiu vi09,vi10,0
+; Commands 60/62: the shadow-map pass.
+; s2_proto 0x502d68: deviating; only where its data are (see vuMPDetailMap0)
+vuMPShadowMap0:
+	nop                                	iaddiu vi03,vi01,4
+	nop                                	iaddiu vi04,vi00,VU1_VTX_A
+	nop                                	iaddiu vi06,vi00,vuGatherFixKick
+	nop                                	ilw.z vi09,2(vi01)z
 ; release 0x442470: deviating; NextShadowVertex: the vertex alpha (vf26.w) is also scaled by
 ; clamp((vf27.z - d) * vf27.w, 0, 1) (vf31.w), d the dot product in vf30.w; the prototype clamped
 ; d by vf27.z first and computed that factor in vf31.z without using it. The store of vf26 moved
@@ -1653,11 +1761,12 @@ vuMPSpecMap1:
 ; vuNextShadowMap for a further shadow map (ibne vi07) is gone: one shadow map per command, so
 ; the label is no branch target in the release.
 vuFirstShadowMap:
-	nop                                	ilw.x vi05,VU1_MP_STATE(vi00)x
 	nop                                	isw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	isw.y vi04,VU1_PASS_SAVE(vi00)y
 	nop                                	isw.z vi09,VU1_PASS_SAVE(vi00)z
-	nop                                	ilw.z vi07,VU1_PROGRAM-1(vi14)z
+	nop                                	ilw.z vi07,339(vi14)z
+	nop                                	iaddiu vi05,vi14,VU1_PROGRAM
+	nop                                	iaddiu vi14,vi14,14
 vuNextShadowMap:
 	nop                                	ilw.x vi03,VU1_PASS_SAVE(vi00)x
 	nop                                	ilw.y vi04,VU1_PASS_SAVE(vi00)y
@@ -1676,9 +1785,6 @@ vuNextShadowMap:
 	nop                                	lq.xyzw vf27xyzw,12(vi05)
 	nop                                	lq.xyzw vf28xyzw,13(vi05)
 	nop                                	lq.xyzw vf20xyzw,9(vi05)
-	nop                                	iaddiu vi05,vi05,14
-	nop                                	nop
-	nop                                	isw.x vi05,VU1_MP_STATE(vi00)x
 NextShadowVertex:
 	sub.xyz vf30xyz,vf21xyz,vf24xyz    	mr32.z vf26z,vf24z
 	mulax.xyz accxyz,vf17xyz,vf24x     	nop
@@ -1733,12 +1839,6 @@ NextShadowVertex:
 	nop                                	sq.xyzw vf26xyzw,-2(vi04)
 	nop                                	jr vi06
 	nop                                	nop
-vuMPShadowMap0:
-	nop                                	iaddiu vi03,vi01,4
-	nop                                	iaddiu vi04,vi00,VU1_VTX_A
-	nop                                	iaddiu vi06,vi00,vuGatherFixKick
-	nop                                	b vuFirstShadowMap
-	nop                                	ilw.z vi09,2(vi01)z
 vuMPShadowMap1:
 	nop                                	iadd vi03,vi00,vi08
 	nop                                	iaddiu vi04,vi00,VU1_VTX_B
@@ -1873,31 +1973,33 @@ CMESH_ONE_WT_OR_FIRST:
 	nop                                	lq.xyzw vf20xyzw,1(vi02)
 	nop                                	nop
 	nop                                	nop
-CMESH_ONE_WT_OR_FIRST_LOOP:
 	itof15[i].xyz vf19xyz,vf19xyz      	loi 0x41200000
 	itof15.xyzw vf20xyzw,vf20xyzw      	nop
 	nop                                	nop
 	nop                                	nop
 	muli.xyz vf19xyz,vf19xyz,i         	nop
+; s2_proto 0x5033c8: deviating; the loop reads and converts the next vertex at its end (same arithmetic)
+CMESH_ONE_WT_OR_FIRST_LOOP:
 	nop                                	nop
 	nop                                	nop
-	mulw.xyz vf19xyz,vf19xyz,vf20w     	nop
-	mulw.xyz vf20xyz,vf20xyz,vf20w     	nop
 	nop                                	nop
+	mulw.xyz vf19xyz,vf19xyz,vf20w     	iaddiu vi02,vi02,2
+	mulw.xyz vf20xyz,vf20xyz,vf20w     	isubiu vi10,vi10,1
+	nop                                	ilwr.w vi04,(vi02)w
 	nop                                	nop
 	mulax.xyz accxyz,vf23xyz,vf19x     	nop
-	madday.xyz accxyz,vf24xyz,vf19y    	iaddiu vi02,vi02,2
+	madday.xyz accxyz,vf24xyz,vf19y    	nop
 	maddaz.xyz accxyz,vf25xyz,vf19z    	nop
-	maddw.xyz vf27xyz,vf26xyz,vf20w    	ilwr.w vi04,(vi02)w
-	mulax.xyz accxyz,vf23xyz,vf20x     	isubiu vi10,vi10,1
+	maddw.xyz vf27xyz,vf26xyz,vf20w    	lq.xyzw vf19xyzw,0(vi02)
+	mulax.xyz accxyz,vf23xyz,vf20x     	nop
 	madday.xyz accxyz,vf24xyz,vf20y    	nop
 	maddz.xyz vf28xyz,vf25xyz,vf20z    	nop
+	itof15.xyz vf19xyz,vf19xyz         	lq.xyzw vf20xyzw,1(vi02)
+	nop                                	nop
 	nop                                	sq.xyz vf27xyz,0(vi06)
-	nop                                	lq.xyzw vf19xyzw,0(vi02)
-	nop                                	lq.xyzw vf20xyzw,1(vi02)
 	nop                                	sq.xyz vf28xyz,1(vi06)
-	nop                                	ibne vi10,vi00,CMESH_ONE_WT_OR_FIRST_LOOP
-	nop                                	iadd vi06,vi03,vi04
+	muli.xyz vf19xyz,vf19xyz,i         	ibne vi10,vi00,CMESH_ONE_WT_OR_FIRST_LOOP
+	itof15.xyzw vf20xyzw,vf20xyzw      	iadd vi06,vi03,vi04
 	nop                                	b ALL_DONE_CHECK
 	nop                                	nop
 CMESH_DO_ALL:
@@ -1939,7 +2041,7 @@ CMESH_DO_ALL_LOOP:
 	nop                                	lq.xyzw vf30xyzw,1(vi12)
 	nop                                	sq.xyz vf28xyz,1(vi06)
 	nop                                	ibne vi10,vi00,CMESH_DO_ALL_LOOP
-	nop                                	iadd vi06,vi03,vi04
+	nop                                	iadd vi06,vi00,vi12
 ALL_DONE_CHECK:
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
@@ -2271,10 +2373,16 @@ CLIP_PLANE_END:
 
 ; ---- vu1_DataSegment1: initial VU1 data memory and the double-buffer setup ----
 	.global	vu1_DataSegment1
+; s2_proto 0x503ed0: new; the place of vu1_DataSegment1 in SOCOM 2: a first block for VU1_OBJ_HDR3 (factor
+; 1, sum 0.5), and VU1_MP_STATE without the start of the multipass list
 vu1_DataSegment1:
 	DMAend *
 	BASE VU1_BUF0
 	OFFSET VU1_BUF_SIZE
+	STCYCL 1, 1
+	UNPACK V4_32, VU1_OBJ_HDR3, *
+	.float	1.0, 1.0, 1.0, 0.5
+	.EndUnpack
 	STCYCL 1, 1
 	UNPACK V4_32, VU1_ADD_COLOR, *
 	.float	0.0, 0.0, 0.0, 1.0		; add colour 0, opacity 1
@@ -2293,7 +2401,7 @@ vu1_DataSegment1:
 	.EndUnpack
 	STCYCL 1, 1
 	UNPACK V4_32, VU1_MP_STATE, *
-	.int	VU1_MP_LIST, 0, 0, 1
+	.int	0, 0, 0, 1
 	.EndUnpack
 	STCYCL 1, 1
 	UNPACK V4_32, VU1_COLOR128, *

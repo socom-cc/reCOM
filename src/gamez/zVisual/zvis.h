@@ -27,6 +27,7 @@ class C2DVisual; /* port: Get2DVisual return type */
 namespace zdb {
 class AddonPoint;
 class CLightMapVector;
+class CProjectedMapVector; /* SOCOM 2 */
 }
 /* @socom-skeleton end forward */
 
@@ -340,7 +341,7 @@ public:
 
 		static CLightMapVector m_lightMapList; /* type: skeleton definitions (12 bytes) */
 		static CLightMapVector m_shadowMapList;
-		static std::vector<CPnt3D*> m_projectedMapList;
+		static CProjectedMapVector m_projectedMapList; /* SOCOM 2: of CProjectedMap (was CPnt3D *, a guess) */
 
 		static _word128* m_dmaChain; // Pointer to packet list containing texture/vertex data
 		static u32 m_dmaQwc; // Amount of quadwords/packets in the chain
@@ -473,9 +474,11 @@ public:
 		CMesh();
 
 		void SetMeshTextureSelects(_word128* wtexture, _word128* wname);
+		void MarkRendered(); /* new in SOCOM 2 (0x376ae0 (s2)) */
 
 		CMesh* m_clone_src;            /* +104: the mesh this one was cloned from */
 		CMeshDecal* m_mesh_decals;     /* +108: decal list (next at +4) */
+		u32 m_frame_rendered;          /* SOCOM 2: new; +0x74 (s2): the frame it was drawn in last (MarkRendered); guess: the name */
 		std::vector<CMeshLOD> m_lods;  /* +112 */
 		u32 m_mtx_count;               /* +124 */
 		std::vector<CMatrix*> m_matrices; /* +128: InitMatrices allocates m_mtx_count matrices */

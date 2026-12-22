@@ -1148,6 +1148,20 @@ unsigned char zdb::CCamera::TestFOG(const CPnt3D *worldPos, float radius)
 	return (below | (fogged & fogCheck)) != 0;
 }
 
+/* s2_proto 0x20cee0: new; written with zRender, whose CPipe::IsPointVisible calls it */
+bool zdb::CCamera::Project(const CPnt3D* point, CPnt4D* screen)
+{
+	/* the point in GS coordinates, w its distance in front of the camera (kept by the 12.4
+	   fixed-point step in between); false for a point at or behind the camera */
+	sceVu0FVECTOR world = { point->x, point->y, point->z, 1.0f };
+	sceVu0IVECTOR fixed;
+
+	sceVu0RotTransPers(fixed, m_mtxSet.m_vu->mtxWorldToScreen, world, 0);
+	sceVu0ITOF4Vector(reinterpret_cast<f32*>(screen), fixed);
+
+	return !(screen->w <= 0.00001f);
+}
+
 /* @socom-skeleton body TestLandmarkFOG__Q23zdb7CCameraFPC6CPnt3Df */
 /* release 0x1e59a0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e5a64 (release)) and CMatrix::operator() inline (removed as a function) */
 unsigned char zdb::CCamera::TestLandmarkFOG(const CPnt3D *pos, float radius)

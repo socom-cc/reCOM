@@ -91,6 +91,7 @@ namespace zdb
 
 		CRenderMapVector m_shadows;
 		CLightMapVector m_lightMaps; /* DWARF +0x55c: AddLightMap 0x22fb20 appends, CPipe::BuildLightMapList reads */
+		CProjectedMapVector m_projectedMaps; /* SOCOM 2: new; +0x580 (s2), after the light maps; empty until zNode's AddProjectedMap is written; guess: the name */
 
 		CLOD_Object m_LOD_Object;
 		CMaterial_Object m_Material_Object;

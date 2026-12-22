@@ -20,7 +20,9 @@
 
 /* The VU1 microcode and its data segment (zrndr_vu1.vsm): DMA chains for VIF1, each led by a
  * DMA END tag. */
+/* s2_proto 0x5001b0: deviating; vu1_CodeSegment1: SOCOM 2's microcode, 977 quadwords (the marks of its parts are in zrndr_vu1.vsm) */
 extern u_long128 vu1_CodeSegment1[];
+/* s2_proto 0x503ed0: new; vu1_DataSegment1 moved behind the code, a pairing the map does not have (0x4435f0 (release)) */
 extern u_long128 vu1_DataSegment1[];
 
 /* ZDB has no DWARF record; layout from the stores in zRndrInit, its only accessor. port: guess -
@@ -56,6 +58,7 @@ std::__wInit std::__msl_ios_base_winit;
 tag_ZDB ZDB; /* 208 bytes */
 
 /* @socom-skeleton stub zRndrInit__Fv */
+/* s2_proto 0x27ad60: deviating; compiler only; the segments' address mask as two shifts, the fill loop's pointer steps by 32, ZDB's fields through absolute addresses */
 void zRndrInit()
 {
 	/* 0x241850: clear the ZDB flags; fill VU1 data memory (0x1100c000, 1024 qwords) with

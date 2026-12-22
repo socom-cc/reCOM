@@ -290,6 +290,7 @@ public:
 		   (release), zcam_update.cpp; the constructor calls it, Update has it inline).
 		   name: the user's decision, row 40 */
 		void InitAltFog();
+		bool Project(const CPnt3D* point, CPnt4D* screen); /* new in SOCOM 2 (0x20cee0 (s2)) */
 		/* @socom-skeleton end Q23zdb7CCamera */
 	};
 }

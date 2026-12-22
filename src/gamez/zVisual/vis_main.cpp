@@ -489,7 +489,7 @@ zdb::CLightMapVector CVisual::m_shadowMapList;
 
 /* @socom-skeleton stub m_projectedMapList__Q23zdb7CVisual */
 namespace zdb {
-std::vector<CPnt3D *, std::allocator<CPnt3D *> > CVisual::m_projectedMapList;
+CProjectedMapVector CVisual::m_projectedMapList;
 }
 
 /* @socom-skeleton stub m_WorldToModel__Q23zdb7CVisual */

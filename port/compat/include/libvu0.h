@@ -59,6 +59,7 @@ void sceVu0RotMatrixZ(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rz);
 void sceVu0RotTransPers(sceVu0IVECTOR v0, sceVu0FMATRIX m0, sceVu0FVECTOR v1, int mode);
 /* v0 = v1 truncated to integers (vftoi0, 0x152510) */
 void sceVu0FTOI0Vector(sceVu0IVECTOR v0, sceVu0FVECTOR v1);
+void sceVu0ITOF4Vector(sceVu0FVECTOR v0, sceVu0IVECTOR v1);
 
 #ifdef __cplusplus
 }

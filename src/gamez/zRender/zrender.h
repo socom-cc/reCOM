@@ -23,7 +23,8 @@
 #include "gamez/zMath/zmath.h"
 #include "gamez/zTexture/ztex.h"
 #include "gamez/zVisual/zvis.h"
-#include "gamez/zSystem/zsys.h" /* _malloc, _calloc (the inline CPipe constructor) */
+#include "gamez/zSystem/zsys.h" /* _malloc, _calloc */
+#include "gamez/zUtil/zutil.h" /* CIOPManager::RebootPhase / RebootMode (CPipe::InstallVif1Handler) */
 
 class CPipe;
 
@@ -70,15 +71,18 @@ namespace zdb
 		HUDSETSMALL = 14,
 		SHADOW = 15,
 		CHARSETCUSTOM = 16,
-		NUM_RENDER_PHASES = 17
+		/* SOCOM 2: two more columns of CTexManager::TexPhase; guess: the names, after the
+		   buffers TexCustomNS and Subtitles that stand there (ztex_main.cpp) */
+		CHARSETCUSTOMNS = 17,
+		SUBTITLES = 18,
+		NUM_RENDER_PHASES = 19
 	};
 }
 
 void zRndrInit();
 
 extern CPipe thePipe;
-extern unsigned int assetWait[17]; /* zrndr_pipe.cpp (0x506320); CMenuState::Tick passes it to FIFO_Signal */
-extern u32 numCharactersRendered; /* 0x48d8ec (release): counted, never reset or read there */
+/* SOCOM 2: assetWait (the upload times' array) and numCharactersRendered are gone */
 extern bool FirstVisDrawn;
 
 struct LOD
@@ -155,6 +159,81 @@ public:
 /* `stack` is a file-local CStack (1-byte LOCAL symbol) in zrndr_pipe.cpp, grid_clutter.cpp and grid_di.cpp;
    seal_env.cpp has `_stack`, and ai::ai_line_stack (seal_ailines.cpp) is the one built with a matrix */
 
+/* SOCOM 2: a blended sprite over the finished picture: what the three video functions
+   zVid_SetBlurColor, zVid_SetBlurAlpha and zVid_KickBlurPacket take. 16 bytes; the names of the
+   class and its members are the user's decision (placement-discussion.md) */
+class CScreenBlend
+{
+public:
+	u64 m_alpha_reg; /* +0x00: the GS ALPHA value */
+	u32 m_passes;    /* +0x08: how often it is drawn; 0 is off */
+	u32 m_color;     /* +0x0c: its RGBA */
+};
+
+/* SOCOM 2: the camera's iris (zrndr_iris.cpp): how bright the picture was decides how strongly it
+   is lit up or not; slow to open, quick to close. A member of CPipe; the zAnim command IRIS_EFFECT
+   (0x1e0f10 (s2)) sets every member. 0x58 bytes; the names are the user's decision */
+class CCamIris
+{
+public:
+	CCamIris();
+	~CCamIris() {} /* 0x281690 (s2): the marks are in zrndr_iris.cpp */
+
+	void Tick();
+	void SetEnabled(bool on);
+
+	s32 m_passes;       /* +0x00: m_blend's while it is on */
+	f32 m_level_mid;    /* +0x04: the brightness at which the goal is 0 */
+	f32 m_level_low;    /* +0x08: the brightness at which it is 1 */
+	f32 m_max_alpha;    /* +0x0c: scales the mean value */
+	f32 m_curve;        /* +0x10: above 0 a cosine curve replaces the line */
+	u32 m_color;        /* +0x14: m_blend's */
+	f32 m_close_rate;   /* +0x18: _decay's rate when the value falls */
+	f32 m_open_rate;    /* +0x1c: when it rises */
+	s32 m_samples;      /* +0x20: how many brightness samples are averaged */
+	bool m_two_sided;   /* +0x24: reacts to a picture above the middle level too */
+	u64 m_alpha_reg;    /* +0x28: the GS ALPHA value; Tick puts the strength in its FIX field */
+	bool m_enabled;     /* +0x30 */
+	bool m_weighted;    /* +0x31: the brightness thread's pattern is dense in the middle */
+	f32 m_value;        /* +0x34: the eased value */
+	s32 m_unk38[3];     /* +0x38: not accessed */
+	s32 m_unused;       /* +0x44: set to 0 by the constructor */
+	CScreenBlend m_blend; /* +0x48: filled by Tick, drawn by CPipe::RenderIris */
+};
+
+/* SOCOM 2: world points whose visibility is tested against the depth buffer once a frame (lens
+   flares, markers of the display). The names are the user's decision */
+class COcclusionPoint /* 24 bytes */
+{
+public:
+	u32 m_in_use : 1;
+	u32 m_enabled : 1; /* set with m_in_use; nothing in this unit clears it */
+	u32 m_visible : 1; /* the last test's result */
+	CPnt3D m_pos;      /* +0x04 */
+	f32 m_distance;    /* +0x10: the projected point's w, its distance in front of the camera */
+	f32 m_offset;      /* +0x14: how far the tested point is pulled toward the camera */
+};
+
+class COcclusionTest
+{
+public:
+	COcclusionTest() : m_active(false) {} /* inline in 0x54bc10 (s2) */
+	~COcclusionTest() {} /* 0x281270 (s2) */
+
+	void Tick();
+	void Clear();
+	void Remove(int index);
+	bool IsVisible(int index, float* distance);
+	void SetPosition(int index, const CPnt3D* pos);
+	void SetPosition(int index, const CPnt3D* pos, float offset);
+	int Add(const CPnt3D* pos, float offset);
+
+	bool m_active;                          /* +0x00: set by the first Add */
+	std::vector<COcclusionPoint*> m_points; /* +0x04 */
+};
+
+extern COcclusionTest theOcclusionTest;
+
 class LODVec : public std::vector<LOD> {}; /* DWARF: __vector_deleter<LOD> of 12-byte elements (CCharacterType::CreateLODs 0x2486f0) */
 
 /// <summary>
@@ -192,40 +271,23 @@ public:
 	{
 		friend class CPipe;
 	public:
+		CAlpha();  /* 0x27c500 (s2): out of line in SOCOM 2 */
+		~CAlpha(); /* 0x27c400 (s2): likewise */
 		void Add(zdb::CNode *, zdb::CNode *, zdb::CVisual *, zdb::tag_ZVIS_FOV, float);
 		void Render();
 		static unsigned char m_first_alpha_add;
 		static std::list<void*>::iterator m_last_alpha_insert; /* 4 bytes: the insertion hint (Add) */
 	private:
 		zdb::CCamera* m_camera;          /* DWARF CPipe::CAlpha (48 bytes) */
-		tag_DelayedNode* m_visualList;   /* 2000 records (CPipe ctor) */
+		tag_DelayedNode* m_visualList;   /* 2000 records (the constructor) */
 		tag_DelayedNode* m_next;
 		std::list<void*> m_drawList;     /* records, farthest first */
 		zdb::CDynTexList m_dyntexlist;
 	};
 
-	/* In the release the constructor is inline: __sinit_zrndr_pipe.cpp (0x482fb0 (release))
-	   runs this body for thePipe after the members' constructors (the prototype called
-	   CPipe::CPipe, 0x246440). The three debug flags it zeroed are gone, and m_LODFilter /
-	   m_reticuleDraw are no longer stored (thePipe is in .bss). Line tags: _malloc 2262
-	   (prototype 2270), _calloc 128 (prototype 110). */
-	CPipe()
-	{
-		m_wireframe = false;
-		m_terrain = true; /* sb 1,+0x639 (never read) */
-		m_alpha.m_visualList = static_cast<tag_DelayedNode*>(_malloc(0x36b00, "zrndr_pipe.cpp", 2262)); /* 2000 records; prototype line 2270 */
-		m_alpha.m_next = m_alpha.m_visualList;
-
-		m_opacity_stack = static_cast<f32*>(_calloc(4, 32, "zrndr_pipe.cpp", 128)); /* prototype line 110 */
-		*m_opacity_stack = 1.0f;
-		m_opacity_stack_size = 32;
-		m_opacity_stack_index = 0;
-
-		m_DelayedNodes.resize(48); /* vector_imp::resize(48), 48 records up front */
-
-		m_texIntIdx = 0;
-		m_texLoadIdx = 0;
-	}
+	/* The release had the constructor inline in __sinit_zrndr_pipe.cpp (0x482fb0 (release));
+	   SOCOM 2 has it out of line again (0x280770 (s2), zrndr_pipe.cpp) */
+	CPipe();
 
 	static void Init();
 
@@ -238,8 +300,10 @@ public:
 	u32 RenderWorld(zdb::CWorld* world);
 	void Flush();
 
-	/* the member order of the ELF (DWARF CPipe, 1684 bytes in the prototype; 1680 in the
-	   release, the opacity stack and what follows 4 bytes nearer: three debug flags gone) */
+	/* the member order of SOCOM 2, 0x710 bytes (thePipe is 0x5bc410 (s2)): the alpha pass, the
+	   opacity stack and the delayed nodes stand before the flags now, and the iris and two
+	   screen blends are new. The order was, up to the release: m_lightmap, the flags,
+	   m_opacity_stack, m_alpha, m_DelayedNodes, m_delayedNodeNum */
 	u32 m_texIntIdx;
 	u32 m_texLoadIdx;
 
@@ -258,7 +322,21 @@ public:
 	zdb::CNode* m_node;
 	zdb::CTexture* m_lightmap;
 
-	bool m_wireframe;
+	CAlpha m_alpha;                  /* +0x638 (s2) */
+
+	f32* m_opacity_stack;            /* +0x668 (s2) */
+	s32 m_opacity_stack_size;
+	s32 m_opacity_stack_index;
+
+	std::vector<tag_DelayedNode> m_DelayedNodes; /* +0x674 (s2); SaveDelayedNode grows it by 8 (resize of
+	                                                __vector_imp<15tag_DelayedNode>, 112-byte records) */
+	u32 m_delayedNodeNum;            /* +0x680 (s2) */
+
+	CCamIris m_iris;                 /* +0x688 (s2): new */
+	CScreenBlend m_blur_blend;       /* +0x6e0 (s2): new; the zAnim command BLUR3D (0x1e1340 (s2)) fills it */
+	CScreenBlend m_unused_blend;     /* +0x6f0 (s2): new; the constructor only */
+
+	bool m_wireframe;                /* +0x700 (s2) */
 	bool m_terrain;
 	bool m_polys;
 	bool m_drawShadows;
@@ -266,21 +344,11 @@ public:
 	bool m_simpletrans;
 	bool m_drawCharacters;
 	bool m_doFog;
-	bool m_doUI;                     /* +0x640 */
-	/* m_drawDI, m_drawNormal, m_drawBBox (prototype +0x641..+0x643; only the prototype
-	   constructor wrote them) are gone in the release: see m_LODFilter */
-	bool m_LODFilter;                /* release: moved member; +0x641 (prototype +0x644), read by RenderVisual 0x2460bc (release) and RenderNode 0x247998 (release); the three flags before it removed */
-	bool m_reticuleDraw;             /* release: moved member; +0x642 (prototype +0x645); guess: kept, nothing in either executable reads it */
-
-	f32* m_opacity_stack;            /* release: moved member; +0x644 (prototype +0x648); CPipe ctor body in __sinit 0x48300c.. (release) */
-	s32 m_opacity_stack_size;
-	s32 m_opacity_stack_index;
-
-	CAlpha m_alpha;
-
-	std::vector<tag_DelayedNode> m_DelayedNodes; /* DWARF +0x684; SaveDelayedNode grows it by 8 (resize of
-	                                                __vector_imp<15tag_DelayedNode>, 112-byte records) */
-	u32 m_delayedNodeNum;
+	bool m_doUI;
+	/* m_drawDI, m_drawNormal, m_drawBBox (prototype; only its constructor wrote them) are gone
+	   since the release */
+	bool m_LODFilter;                /* +0x709 (s2); read by RenderVisual and RenderNode */
+	bool m_reticuleDraw;             /* guess: kept; nothing in the release reads it, and no reader in this module in SOCOM 2 */
 	/* @socom-skeleton decl 5CPipe */
 public:
 	~CPipe();
@@ -293,6 +361,20 @@ public:
 	void RenderNodeShadow(zdb::CNode *);
 	void RenderMeshShadow(zdb::CNode *, zdb::CMesh *, CMatrix *);
 	/* @socom-skeleton end 5CPipe */
+
+	/* new in SOCOM 2 (the names are accepted, approved-names.tsv) */
+	bool IsPointVisible(const CPnt3D* point, float offset, CPnt4D* screen);
+	void PushAlpha(float alpha);
+	bool PushNodeAlpha(zdb::CNode* node); /* whether it pushed */
+	void AddNodeTextures(zdb::CNode* node);
+	void BuildProjectedMapList(zdb::CNode* node);
+	void CollectLightMaps(zdb::CNode* node);
+	void RenderCellClutter(zdb::CCell* cell);
+	void SetupAtom(zdb::CNode* node);
+	void RenderBlur();
+	void RenderIris();
+	static bool InstallVif1Handler(CIOPManager::RebootPhase phase, CIOPManager::RebootMode mode, void* data);
+	void FIFO_WakeupThread();
 };
 
 /* the 8 corners of a box (Build__6CBBox8FRC5CBBox 0x244220, zrndr_pipe.cpp; no DWARF): the

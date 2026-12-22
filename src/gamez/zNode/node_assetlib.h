@@ -151,6 +151,27 @@ public:
 };
 }
 /* @socom-skeleton end Q23zdb15CLightMapVector */
+
+/* SOCOM 2: a texture projected onto the nodes in a box. Only the data, for CPipe::BuildProjectedMapList
+   (zRender); the constructor 0x264970, BuildMatrix 0x264760, CWorld::AddProjectedMap 0x2646f0 and
+   UpdateProjectedMaps 0x264630 (s2) are zNode's and not written yet. 0x70 bytes; guess: the names of the members */
+namespace zdb {
+class CProjectedMap
+{
+public:
+	CMatrix m_worldToUV;
+	CPnt3D m_size;      /* +0x40 */
+	CNode* m_node;      /* +0x4c */
+	_word128* m_packet; /* +0x50: the texture's */
+	CBBox m_bbox;       /* +0x54: in world space */
+	u32 m_unk6c;
+};
+
+/* the name is the symbol's (__dt__Q23zdb19CProjectedMapVectorFv) */
+class CProjectedMapVector : public std::vector<CProjectedMap*>
+{
+};
+}
 /* @socom-skeleton decl Q23zdb20CProjectedMap_Object */
 namespace zdb {
 /* DWARF zdb::CProjectedMap_Object: 16 bytes, base std::vector (MSL __vector_pod<unsigned int>) */
