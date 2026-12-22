@@ -174,15 +174,15 @@ bool CCtrlrConfigs::IsJumpAndActionShared()
 /* release 0x20dfa0: deviating; source unchanged; CPad::m_InData 64 bytes further (zInput's layout) */
 float CCtrlrConfigs::GetFireButtonPressure(const CPad &pad)
 {
-	/* 0x20a5d0: the pressure byte of R1 (read data +17) or X (+14) when Fire maps to it,
+	/* 0x20a5d0: the pressure byte of R1 or X (through libpad2 in SOCOM 2, 0x23d4f0 (s2)) when Fire maps to it,
 	 * else 0 (unscaled, 0..255) */
 	u8 fire = g_pCurrentConfig->m_buttons[PadBtnFunc::Fire];
 
 	if (fire == (u8)PAD_BUTTON::PAD_TRIGGER_R1)
-		return (f32)pad.m_InData[17];
+		return (f32)scePad2GetButtonInfo(pad.m_socket, &pad.m_ButtonState, SCE_PAD2_P_R1);
 
 	if (fire == (u8)PAD_BUTTON::PAD_CROSS)
-		return (f32)pad.m_InData[14];
+		return (f32)scePad2GetButtonInfo(pad.m_socket, &pad.m_ButtonState, SCE_PAD2_P_CROSS);
 
 	return 0.0f;
 }

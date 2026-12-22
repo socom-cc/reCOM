@@ -668,7 +668,7 @@ void CAppCamera::FTSTick(f32 dT)
 	if (isPlayer)
 		m_padid = control->m_padid;
 
-	CPad* pad = m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
+	CPad* pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 	if (pad == NULL)
 		pad = CInput::m_pads[0];
@@ -1363,7 +1363,7 @@ void CAppCamera::UpdateDeathCamState(float dT)
 
 		if (control != NULL && control->m_input_enabled)
 		{
-			CPad *pad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+			CPad *pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 			if (pad != NULL && CCtrlrConfigs::GetButtonState(PadBtnFunc::Action, *pad) == KEY_FALLING)
 				theMission.FadeToEndMission(0.200000003f /* 0x3e4ccccd */, 0);

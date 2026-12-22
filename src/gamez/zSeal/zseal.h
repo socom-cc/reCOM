@@ -1153,6 +1153,7 @@ public:
 	/* in the release m_vote_tally (+0xebc), m_voted_against (+0xec1) and m_local_voted_against
 	 * (+0xec2) removed: the votes are kept in the clients' personas (zFTS, fts_remote.cpp) and
 	 * the ctor no longer clears them (0x258dd4 .. 0x258de8 (prototype) are gone) */
+	CEntity *m_mounted; /* SOCOM 2: new; +0xebc (s2): the turret or vehicle the seal is mounted on, NULL for none; nothing sets it here before zSeal is worked. guess: the name */
 	bool m_new_stats; /* release: +0xec0 -> +0xeec */
 	bool m_advance_camera; /* release: +0xec3 -> +0xeed, and the next five bytes 42 further (m_needs_respawn +0xeef, m_stunned +0xef0); m_full_update_time and every later member up to m_lastregion 44 bytes further */
 	bool m_retreat_camera;

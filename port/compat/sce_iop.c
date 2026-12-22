@@ -148,6 +148,8 @@ static const char *const offline_modules[] = {
     "PPPOE.IRX", "NETCNF.IRX", "NETCNFIF.IRX", "IFNETCNF.IRX", "EZNETCNF.IRX", "EZNETCTL.IRX",
     "IFCONFIG.IRX", "LIBNETB.IRX", "MSIFRPC.IRX", "PTTCLNT.IRX", "PTTSRVR.IRX", "SETINIT.IRX",
     "IOPPROF.IRX",
+    /* SOCOM 2's pad driver: the port has no client for it and loads PADMAN (libpad2.c) */
+    "DBCMAN.IRX", "SIO2D.IRX", "DS2U_S1.IRX",
 };
 
 int sceSifLoadModule(const char *filename, int args, const char *argp)

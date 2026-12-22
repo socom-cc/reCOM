@@ -1,8 +1,10 @@
 /* Port compatibility header: the Sony EE libpad.h. It declares the Sony scePadXxx calls
  * the game makes, which port/compat/libpad.c implements over ps2sdk's libpad (padXxx).
  * ps2sdk's own libpad.h of the same name is not chained: its PAD_START... button macros
- * collide with the game's PAD_BUTTON enumerators. Declarations are backed by the call
- * sites in zin_main.cpp (CPad 0x219aa0, 0x21b240, 0x21b3a0; CInput 0x21b5a0, 0x21b5f0). */
+ * collide with the game's PAD_BUTTON enumerators. Declarations are backed by the first game's
+ * call sites (CPad 0x219aa0, 0x21b240, 0x21b3a0; CInput 0x21b5a0, 0x21b5f0). SOCOM 2 uses
+ * libpad2 (libpad2.h); port/compat/libpad2.c is the main caller now, besides the scePadEnd of the
+ * reboot and shutdown states. */
 #ifndef SOCOM_COMPAT_LIBPAD_H
 #define SOCOM_COMPAT_LIBPAD_H
 

@@ -150,7 +150,7 @@ bool CSealCtrlSquirm::PreTick(float dT)
 	   m_unk_260 s; an empty kit that cannot reload stops moving and selects its next item
 	   with 0.1 s waits and 0.2 s bursts. Always 1. ELF quirk kept: the first of the two
 	   wait draws after the item change compares zero with zero (always the minimum). */
-	CPad *pad = (u32)m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
+	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
 
 	if (pad != NULL)

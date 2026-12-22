@@ -590,6 +590,18 @@ void CEntity::OnDeath()
 	m_control->OnDeath();
 }
 
+/* s2_proto 0x219450: new; CEntity::GetFirePos, false: a plain entity has none (a mounted turret answers with where its shots leave) */
+bool CEntity::GetFirePos(CPnt3D *)
+{
+	return false;
+}
+
+/* s2_proto 0x219470: new; CEntity::GetAimDir, false, as GetFirePos (the direction of its shots) */
+bool CEntity::GetAimDir(CPnt3D *)
+{
+	return false;
+}
+
 #include <strings.h> /* strcasecmp (CEntityList::GetEntity) */
 /* @socom-skeleton stub GetEntity__11CEntityListCFPCc */
 /* release 0x1efb70: deviating; source unchanged; the entity's node at +0x28 (was +0x1c) */

@@ -28,9 +28,9 @@ void CSealCtrl::StopRumbler()
 {
     CPad* pad;
     
-    if (m_padid < 2)
+    if (m_padid == 0)
     {
-        pad = CInput::m_pads[m_padid];
+        pad = CInput::m_pads[0];
     }
     else
     {
@@ -57,7 +57,7 @@ void CSealCtrl::TickRumbler(float dT)
 {
 	/* 0x284180: the controller pad's actuators: the small motor at the rumble strength while
 	 * the rumble time runs (0 after), the big one on while the high rumble time runs */
-	CPad *pad = (u32)m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
+	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 	if (pad == NULL)
 		return;
@@ -153,7 +153,7 @@ void CSealCtrl::PostMortemPreTick(float dT)
 	 * dead network player's talk (theVoice) and, in single player, let SELECT+X ask for a
 	 * respawn; the release has neither (0x28f6a0 (release)). ELF: the pad is not NULL-tested. */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	CPad *pad = m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
+	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
 	ThrottlesPreTick(pad, dT);
 	MENU_STATE menu = m_menustate;
 	seal->m_advance_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_RIGHT)] == KEY_RISING && menu != stateWeaponSel;

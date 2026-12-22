@@ -1,6 +1,7 @@
-/* Port compatibility: the Sony EE libpad calls the game makes (scePadXxx, declared in
- * compat/include/libpad.h) as thin wrappers over ps2sdk's libpad (padXxx). Both talk to
- * the pad driver the boot glue loads from the disc (SIO2MAN.IRX, PADMAN.IRX); ps2sdk's
+/* Port compatibility: the Sony EE libpad calls the game made before SOCOM 2 (scePadXxx, declared
+ * in compat/include/libpad.h) as thin wrappers over ps2sdk's libpad (padXxx). SOCOM 2 has libpad2
+ * instead, whose calls libpad2.c maps onto these. Both talk to the pad driver, SIO2MAN.IRX
+ * (CIOPManager::RebootIOP) and PADMAN.IRX (sceDbcInit in libpad2.c); ps2sdk's
  * libpad binds the same RPC servers (0x80000100/0x80000101) the game's libpad does
  * (scePadInit 0x16fdf0). The read data layout (rdata[0] status, [1] mode, [2..3] buttons
  * active low, [4..7] sticks) is the driver's and passes through unchanged.

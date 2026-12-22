@@ -762,7 +762,7 @@ void CHUD::Tick(float dT)
 	}
 
 	u32 padid = static_cast<CSealCtrl*>(player->m_control)->m_padid;
-	CPad* pad = padid < 2 ? CInput::m_pads[padid] : NULL;
+	CPad* pad = padid == 0 ? CInput::m_pads[0] : NULL;
 
 	/* in the release: the player's own seal only, with a pad, no menu but the weapon menu */
 	if (pad != NULL && menustate < stateOrders && seal == player)

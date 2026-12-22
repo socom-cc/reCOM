@@ -51,28 +51,46 @@
 /* @socom-skeleton decl include */
 #include "gamez/zUtil/zutil.h"
 /* @socom-skeleton end include */
-#include <libpad.h> /* scePadXxx (Sony EE libpad; port: compat/include/libpad.h) */
+#include <libdbc.h> /* sceDbcInit, sceDbcEnd (Sony EE libdbc; port: compat/include/libdbc.h) */
+#include <libpad2.h> /* scePad2Xxx, SCE_PAD2_* (Sony EE libpad2; port: compat/include/libpad2.h) */
+#include <libvib.h> /* sceVibXxx (Sony EE libvib; port: compat/include/libvib.h) */
+#include <libgraph.h> /* sceGsSyncV (Flush) */
 #include <math.h>
 #include <new> /* placement new (CreatePad) */
 #include <string.h>
 
 /* @socom-skeleton stub m_pads__6CInput */
-CPad *CInput::m_pads[2] = {0};
+/* s2_proto 0x5594a0: deviating; one pad (was 2) */
+CPad *CInput::m_pads[1] = {0};
 
 /* @socom-skeleton stub min_sensitivity */
 /* release 0x48c8e8: deviating; source unchanged; the same 0.5 that Get/SetSensitivity read; the data map's size range also takes in the new 1.0 after it */
+/* s2_proto: removed; (0x48c8e8) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x557e50: new; min_sensitivity, 0.5 as before */
 static float min_sensitivity = 0.5f;
 
 /* new in the release at 0x48c8ec (release), inside min_sensitivity's data-map row: the 1.0
  * Get/SetSensitivity read where the prototype had the literal (0x21f278 (release)); guess:
  * the name */
+/* s2_proto 0x557e54: new; max_sensitivity, the same 1.0 */
 static float max_sensitivity = 1.0f;
 
 /* @socom-skeleton stub deadZoneScaleFactor */
+/* s2_proto 0x557e58: deviating; source unchanged; 2.0; the size range takes in the -1 after it (0x557e5c (s2)), the first of the four bounds that were 0x48c8f4, 0x48c8f8, 0x48c8fc and 0x48c900 (release) */
 static float deadZoneScaleFactor = 2.0f; /* 0x48c8f0 (release); the -1 / 1 bounds of Tick's
                                             normalising saturates follow (@640 - @643,
                                             compiler-made from the literals, 0x48c8f4 -
                                             0x48c900 (release)) */
+
+/* s2_proto 0x557e60: new; the 1 of Tick's first normalising saturate (its -1 is 0x557e5c (s2)); compiler-made from the literals, as the two after it */
+/* s2_proto 0x557e64: new; the -1 of the second */
+/* s2_proto 0x557e68: new; its 1 */
+
+/* s2_proto 0x557e7c: deviating; source unchanged; the last of Dilate's four bounds (-1, 1, -1, 1 from 0x557e70 (s2)); the size range takes in what follows */
+
+/* new in SOCOM 2 at 0x557e80 (s2), inside that row: UpdateButton's scale for a pressure, 1/255 (a function-local static with a guard before, 0x48d804 / 0x48d808 (release)); guess: the name */
+static float pressureScale = 0.00392156886f; /* 0x3b808081 */
 
 /* @socom-skeleton stub m_init__6CInput */
 bool CInput::m_init;
@@ -84,55 +102,50 @@ CKeyboard *CInput::m_keyboard;
 static float pad_dt;
 
 /* @socom-skeleton stub m_DmaBufArray */
-unsigned char m_DmaBufArray[512] __attribute__((aligned(64))); /* 0x4d74c0: 256 bytes per port for scePadPortOpen */
+/* s2_proto 0x58e240: deviating; 256 bytes, for the one pad (was 512); kbdata follows it at 0x58e340 (s2) */
+unsigned char m_DmaBufArray[256] __attribute__((aligned(64))); /* 0x4d74c0: 256 bytes per port, now for scePad2CreateSocket */
 
 /* @socom-skeleton body OpenPadIO__6CInputFv */
+/* s2_proto 0x24f330: deviating; libdbc and libpad2 started (was libpad), and pad 0 opened here */
 int CInput::OpenPadIO()
 {
 	/* 0x21b5f0 */
-	scePadInit(0);
+	sceDbcInit();
+	scePad2Init(0);
+	CreatePad(0);
 	return 0;
 }
 
 /* @socom-skeleton body ClosePadIO__6CInputFv */
+/* s2_proto 0x24f300: deviating; the one pad, then libpad2 and libdbc ended (was libpad) */
 void CInput::ClosePadIO()
 {
 	/* 0x21b5a0 */
-	for (int i = 0; i < 2; i++)
-	{
-		DeletePad(i);
-	}
-
-	scePadEnd();
+	DeletePad(0);
+	scePad2End();
+	sceDbcEnd();
 }
 
 /* @socom-skeleton body __ct__4CPadFii */
 /* release 0x21f4f0: deviating; the inertia values cleared with the stick history; the inline Flush also clears the pressures */
+/* s2_proto 0x24f1b0: deviating; a libpad2 socket for the port (was scePadPortOpen); a socket that fails to open no longer ends the constructor; Flush called, with its three ticks */
 CPad::CPad(int port, int slot)
 {
-	/* 0x21b3a0: open the port on its half of m_DmaBufArray, reset the stick history,
-	 * read both stick types' defaults, then flush (the ELF inlines Flush). Ports other
-	 * than 0 and 1 are left unopened. */
-	m_port = port;
-	m_slot = slot;
+	/* 0x24f1b0 (s2): a socket for the port on m_DmaBufArray, reset the stick history, read both
+	 * stick types' defaults, then flush. Ports other than 0 and 1 are left unopened. */
+	m_socket = -1;
 	m_swapSticks = false;
 
 	if (port != 0 && port != 1)
 		return;
 
-	m_DmaBuf = reinterpret_cast<long128*>(&m_DmaBufArray[port << 8]);
-	m_open = scePadPortOpen(m_port, m_slot, m_DmaBuf);
-
-	if (m_open == 0)
-		return;
-
-	m_port = port;
-	m_slot = slot;
-	m_Phase = 0;
+	m_SocketParam.option = 2; /* the library adds 1; what 2 asks for is not known */
+	m_SocketParam.port = port;
+	m_SocketParam.slot = slot;
+	m_SocketParam.number = 0;
+	m_SocketParam.name[0] = 0;
+	m_socket = scePad2CreateSocket(&m_SocketParam, &m_DmaBufArray[port << 8]);
 	m_IsAnalog = false;
-	m_NumActuators = -1;
-	m_actuator = 0;
-	m_Phase = 0;
 
 	for (int i = 0; i < 4; i++)
 	{
@@ -149,27 +162,26 @@ CPad::CPad(int port, int slot)
 		m_stickType[i].ReadControlFile(i);
 	}
 
-	Flush();
+	Flush(true);
 }
 
 /* @socom-skeleton body IsOpen__4CPadCFv */
+/* s2_proto 0x24f1a0: deviating; a socket number from 0 on */
 bool CPad::IsOpen() const
 {
-    return m_open != 0;
+    return m_socket >= 0;
 }
 
 /* @socom-skeleton body Flush__4CPadFv */
 /* release 0x21f3f0: deviating; the button pressures cleared too */
-void CPad::Flush()
+/* s2_proto 0x24f080: deviating; an argument: three more ticks first, each followed by a wait for the vertical blank (the constructor, so that the pad gets through its two phases); the state, the phase and the read data cleared (was m_Data, m_InData, m_DataIsGood) */
+void CPad::Flush(bool settle)
 {
 	/* 0x21b2b0: clear the actuators, sticks, data and button states, run one tick at
 	 * 1/30 s, then mark every click consumed. The dilated sticks all take the old
 	 * m_RightStickDilated[1] (the ELF reads +0xf4 and stores it to the other three). */
-	m_DataIsGood = false;
-	m_ActData[5] = 0;
-	m_ActData[4] = 0;
-	m_ActData[3] = 0;
-	m_ActData[2] = 0;
+	m_Phase = 0;
+	m_State = scePad2StateNoLink;
 	m_ActData[1] = 0;
 	m_ActData[0] = 0;
 	m_RightStick[1] = 0.0f;
@@ -177,10 +189,19 @@ void CPad::Flush()
 	m_LeftStick[1] = 0.0f;
 	m_LeftStick[0] = 0.0f;
 	m_LeftStickDilated[0] = m_LeftStickDilated[1] = m_RightStickDilated[0] = m_RightStickDilated[1];
-	m_Data = 0;
-	memset(m_InData, 0, sizeof(m_InData));
+	memset(&m_ButtonState, 0, sizeof(m_ButtonState));
 	memset(m_state, 0, sizeof(m_state));
 	memset(m_pressure, 0, sizeof(m_pressure));
+
+	if (settle)
+	{
+		for (u32 i = 0; i < 3; i++)
+		{
+			Tick(0.0333333351f);
+			sceGsSyncV(0);
+		}
+	}
+
 	Tick(0.0333333351f /* 0x3d088889: the ELF's folded 1.0f / 30.0f (GCC r5900 folds toward zero: 0x3d088888) */);
 
 	for (int i = 0; i < 16; i++)
@@ -191,19 +212,21 @@ void CPad::Flush()
 
 /* @socom-skeleton stub __dt__4CPadFv */
 /* release 0x21f380: deviating; the port is marked closed after closing it (m_open 0) */
+/* s2_proto 0x24f010: deviating; the socket deleted (was scePadPortClose) and -1 for closed */
 CPad::~CPad()
 {
 	/* 0x21b240; the release's CInput calls it in place and keeps the object (CreatePad,
 	 * DeletePad) */
-	if (m_open != 0)
+	if (m_socket >= 0)
 	{
-		scePadPortClose(m_port, m_slot);
-		m_open = 0;
+		scePad2DeleteSocket(m_socket);
+		m_socket = -1;
 	}
 }
 
 /* @socom-skeleton stub SetSensitivity__4CPadFif */
 /* release 0x21f300: deviating; the setting maps in two pieces (below 0.5 times 0.6, above 0.3 + 1.4 (s - 0.5)) before it scales between min_sensitivity and the new max_sensitivity (was 1.0) */
+/* s2_proto 0x24df50: deviating; source unchanged; m_stickType at +0x284 (CPad's layout) */
 void CPad::SetSensitivity(int stick, float sensitivity)
 {
 	/* 0x21b210 */
@@ -217,6 +240,7 @@ void CPad::SetSensitivity(int stick, float sensitivity)
 
 /* @socom-skeleton stub GetSensitivity__4CPadFi */
 /* release 0x21f260: deviating; SetSensitivity's inverse: below 0.5 divided by 0.6, above 0.5 + (v - 0.3) / 1.4; max_sensitivity for 1.0 */
+/* s2_proto 0x24deb0: deviating; source unchanged; as SetSensitivity */
 float CPad::GetSensitivity(int stick)
 {
 	/* 0x21b1d0 */
@@ -236,6 +260,7 @@ float CPad::GetSensitivity(int stick)
 
 /* @socom-skeleton stub SetDeadZone__4CPadFif */
 /* release 0x21f230: deviating; source unchanged; m_stickType 80 bytes further and 40 apart, the scale at 0x48c8f0 (release) */
+/* s2_proto 0x24de80: deviating; source unchanged; as SetSensitivity */
 void CPad::SetDeadZone(int stick, float deadZone)
 {
 	/* 0x21b000 */
@@ -244,6 +269,7 @@ void CPad::SetDeadZone(int stick, float deadZone)
 
 /* @socom-skeleton stub GetDeadZone__4CPadFi */
 /* release 0x21f210: deviating; source unchanged; as SetDeadZone */
+/* s2_proto 0x24de60: deviating; source unchanged; as SetSensitivity */
 float CPad::GetDeadZone(int stick)
 {
 	/* 0x21afe0 */
@@ -252,6 +278,7 @@ float CPad::GetDeadZone(int stick)
 
 /* @socom-skeleton stub SetPreset__4CPadFii */
 /* release 0x21f140: deviating; new values (power 3, dead zone 0.3 / 0.16 / 0.16, constant 0.65 / 0.82 / 1.0) and the preset's inertia 0.75 / 0.5 / 0.25 */
+/* s2_proto 0x24dd80: deviating; source unchanged; as SetSensitivity, the same values */
 void CPad::SetPreset(int stick, int preset)
 {
 	/* 0x21af40 (was: constant 0.6 / 1.0 / 1.0, power 1 / 1 / 2, dead zone 0.33) */
@@ -280,6 +307,7 @@ void CPad::SetPreset(int stick, int preset)
 
 /* @socom-skeleton stub ReadControlFile__10CStickTypeFi */
 /* release 0x21f060: deviating; power 1 for stick 0 and 3 for stick 1 (was 2 for both); the new inertia 1.0, on with both response curves for stick 1 only */
+/* s2_proto 0x24dca0: deviating; compiler only; the values stored once for each stick, all the same */
 void CStickType::ReadControlFile(int stick)
 {
 	/* 0x21ae80: built-in defaults (no file is read); only stick 1 differs */
@@ -313,6 +341,7 @@ void CStickType::ReadControlFile(int stick)
 
 /* @socom-skeleton stub CheckStickVelocity__4CPadFRfRfi */
 /* release 0x21ee00: deviating; source unchanged; the CPad and CStickType members further on (the layouts) */
+/* s2_proto 0x24da60: deviating; source unchanged; CPad's layout */
 void CPad::CheckStickVelocity(float &x, float &y, int stick)
 {
 	/* 0x21ac30: an axis resting inside the velocity dead zone that has stopped moving for
@@ -375,10 +404,14 @@ void CPad::CheckStickVelocity(float &x, float &y, int stick)
 
 /* @socom-skeleton stub Dilate__4CPadFRfRfi */
 /* release 0x21ec70: deviating; the axes compared as truncated ints of their absolute values (fabsf, cvt.w.s; was in double), so the ratio stays 1 unless one axis reaches 1; fabsf and the square root in float */
+/* s2_proto 0x24d8d0: deviating; source unchanged; CPad's layout; which_dilation is plain data (0x557e6c (s2)), its guard init$650 is gone */
 void CPad::Dilate(float &x, float &y, int stick)
 {
 	/* 0x21aa50: stretch the stick's square of travel toward the diagonals, then clamp */
 	/* @socom-skeleton stub which_dilation$649 */
+	/* s2_proto: removed; (0x48d7f4) set at the first call, behind the guard init$650 (0x48d7f8) */
+
+	/* s2_proto 0x557e6c: new; which_dilation, 1, plain data now */
 	static int which_dilation = 1;
 	f32 scale = 1.0f;
 
@@ -412,183 +445,64 @@ void CPad::Dilate(float &x, float &y, int stick)
 
 /* @socom-skeleton body Tick__4CPadFf */
 /* release 0x21d820: deviating; the response curve only on the axes that have it (CStickType::m_responseCurve); a new inertia step after it on those axes (the stick type's m_doInertia); UpdateButton gets each button's pressure byte (none for START, SELECT and the stick buttons); the layouts' new offsets */
+/* s2_proto 0x24dfe0: deviating; libpad2: a stable pad has its button and motor profiles read, then its data every tick, and the motors set (was the set-up machine over libpad and a read every second tick); a tick without data leaves everything as it was; the sticks, the buttons and the pressures through scePad2GetButtonInfo; the raw sticks kept left first; the inertia saturate's bounds stand first in the file's data (0x557e48 (s2), were 0x48c914 and 0x48c918 (release)); the statics badData (0x48d7fc) and init (0x48d800) are gone */
 void CPad::Tick(f32 delta)
 {
-	/* 0x219aa0: the Sony pad state machine (detect the pad, switch it to analog and
-	 * locked, read its actuators and pressure mode), then on alternate frames read the
-	 * pad and set the actuators; then the sticks and the button states */
-	static bool init;    /* init$756 */
-	static bool badData; /* badData$755 */
-	s32 oldState = m_State;
+	/* 0x24dfe0 (s2): once the pad is stable its profiles are read (phase 0), from then on its
+	 * data (phase 1), the motors with it; then the sticks and the button states. A pad that is not
+	 * stable starts again at phase 0. The prototype's statics init$756 and badData$755
+	 * (0x48d800, 0x48d7fc (release)) are gone */
+	int bytes = 0;
 
 	pad_dt = delta;
-	m_State = scePadGetState(m_port, m_slot);
+	m_State = scePad2GetState(m_socket);
 
-	if (oldState == scePadStateDisconn && m_State != scePadStateDisconn)
+	if (m_State == scePad2StateStable)
+	{
+		switch (m_Phase)
+		{
+		case 0:
+		{
+			int buttons = scePad2GetButtonProfile(m_socket, m_ButtonProfile);
+			int motors = sceVibGetProfile(m_socket, m_VibProfile);
+
+			if (buttons >= 0 && motors >= 0)
+				m_Phase++;
+			break;
+		}
+
+		case 1:
+			bytes = scePad2Read(m_socket, &m_ButtonState);
+
+			if (m_VibProfile[0] != 0)
+			{
+				/* bit 0 the small motor, bits 1..8 the big one */
+				u16 act = (m_ActData[1] << 1) | m_ActData[0];
+				sceVibSetActParam(m_socket, 1, m_VibProfile, 2, (u8*)&act);
+			}
+			break;
+		}
+	}
+	else
 	{
 		m_Phase = 0;
-		m_actuator = 0;
 	}
 
-	switch (m_Phase)
-	{
-	case 0:
-		if (m_State != scePadStateStable && m_State != scePadStateFindCTP1)
-			break;
-
-		m_Id = scePadInfoMode(m_port, m_slot, InfoModeCurID, 0);
-
-		if (m_Id == 0)
-			break;
-
-		m_ExId = scePadInfoMode(m_port, m_slot, InfoModeCurExID, 0);
-
-		if (m_ExId > 0)
-			m_Id = m_ExId;
-
-		if (m_Id == 7)
-			m_Phase = 70;
-		else if (m_Id == 4)
-			m_Phase = 40;
-		else
-			m_Phase = 99;
-
-		if (m_NumActuators != -1)
-			break;
-
-		m_NumActuators = scePadInfoAct(m_port, m_slot, -1, 0);
-
-		for (int i = 0; i < 6; i++)
-			m_ActAlign[i] = 0xff;
-
-		for (int i = 0; i < m_NumActuators; i++)
-			m_ActAlign[i] = i;
-
-		break;
-
-	case 40:
-		if (scePadInfoMode(m_port, m_slot, InfoModeIdTable, -1) == 0)
-		{
-			m_Phase = 99;
-			break;
-		}
-
-		m_Phase++;
-		/* fall through */
-	case 41:
-		if (scePadSetMainMode(m_port, m_slot, 1, 3) == 1)
-			m_Phase++;
-		break;
-
-	case 42:
-		if (scePadGetReqState(m_port, m_slot) == scePadReqStateFaild)
-			m_Phase--;
-
-		if (scePadGetReqState(m_port, m_slot) == scePadReqStateComplete)
-			m_Phase = 0;
-		break;
-
-	case 70:
-		m_Phase = scePadInfoPressMode(m_port, m_slot) == 1 ? 71 : 99;
-		break;
-
-	case 71:
-		if (m_State != scePadStateStable && m_State != scePadStateFindCTP1)
-			break;
-
-		m_RotationVibration = scePadInfoAct(m_port, m_slot, m_actuator, InfoActFunc);
-		m_Phase = m_RotationVibration > 0 ? 72 : 99;
-		break;
-
-	case 72:
-		if (m_State != scePadStateStable && m_State != scePadStateFindCTP1)
-			break;
-
-		m_RotationSpeed = scePadInfoAct(m_port, m_slot, m_actuator, InfoActSub);
-		m_Phase = m_RotationSpeed > 0 ? 73 : 99;
-		break;
-
-	case 73:
-		if (m_State != scePadStateStable && m_State != scePadStateFindCTP1)
-			break;
-
-		m_ControlNum = scePadInfoAct(m_port, m_slot, m_actuator, InfoActSize);
-
-		if (m_ControlNum < 0)
-		{
-			m_Phase = 99;
-			break;
-		}
-
-		m_actuator++;
-		m_Phase = m_actuator < m_NumActuators ? 71 : 74;
-		break;
-
-	case 74:
-		m_Phase = scePadSetActAlign(m_port, m_slot, m_ActAlign) == 1 ? 76 : 99;
-		break;
-
-	case 76:
-		if (scePadEnterPressMode(m_port, m_slot) == 1)
-			m_Phase++;
-		break;
-
-	case 77:
-		if (scePadGetReqState(m_port, m_slot) == scePadReqStateFaild)
-			m_Phase--;
-
-		if (scePadGetReqState(m_port, m_slot) == scePadReqStateComplete)
-			m_Phase = 99;
-		break;
-
-	case 80:
-		if (m_State == scePadStateStable || m_State == scePadStateFindCTP1)
-			scePadSetActDirect(m_port, m_slot, m_ActData);
-
-		m_Phase = 99;
-		break;
-
-	default:
-		if (m_State != scePadStateStable && m_State != scePadStateFindCTP1)
-			break;
-
-		if (scePadRead(m_port, m_slot, m_InData) > 0)
-		{
-			m_Data = 0xffff ^ ((m_InData[2] << 8) | m_InData[3]);
-			m_DataIsGood = true;
-		}
-		else
-		{
-			m_Data = 0;
-		}
-
-		m_Phase = 80;
-		break;
-	}
-
-	if (!init)
-	{
-		badData = false;
-		init = true;
-	}
-
-	if (!m_DataIsGood)
-		badData = true;
-
-	if (!m_DataIsGood)
+	/* ELF quirk kept: a failed read (negative) counts as data (0x24e0f8 (s2)) */
+	if (bytes == 0)
 		return;
 
-	m_lastStickRaw[0] = m_InData[4];
-	m_lastStickRaw[1] = m_InData[5];
-	m_lastStickRaw[2] = m_InData[6];
-	m_lastStickRaw[3] = m_InData[7];
+	m_lastStickRaw[0] = scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_LX);
+	m_lastStickRaw[1] = scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_LY);
+	m_lastStickRaw[2] = scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_RX);
+	m_lastStickRaw[3] = scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_RY);
 
 	/* raw 0..255 (128 centred) -> +1..-1: right and down are negative; the ELF subtracts
 	 * from 127.5f (0x42ff0000, 0x219ff4) */
-	m_LeftStick[0] = (127.5f - (f32)m_InData[6]) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
-	m_LeftStick[1] = (127.5f - (f32)m_InData[7]) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
-	m_RightStick[0] = (127.5f - (f32)m_InData[4]) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
-	m_RightStick[1] = (127.5f - (f32)m_InData[5]) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
+	m_LeftStick[0] = (127.5f - (f32)(u8)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_LX)) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
+	m_LeftStick[1] = (127.5f - (f32)(u8)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_LY)) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
+	m_RightStick[0] = (127.5f - (f32)(u8)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_RX)) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
+	m_RightStick[1] = (127.5f - (f32)(u8)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_STICK_RY)) * 0.00784313772f /* 0x3c008081 = 1.0f / 127.5f */;
 
 	CheckStickVelocity(m_LeftStick[0], m_LeftStick[1], 0);
 	CheckStickVelocity(m_RightStick[0], m_RightStick[1], 1);
@@ -689,6 +603,8 @@ void CPad::Tick(f32 delta)
 		if (!(fabsf(value) <= step + fabsf(last)))
 			*axis = sign * step + last;
 
+		/* s2_proto 0x557e48: new; the -1 of this saturate's bounds */
+		/* s2_proto 0x557e4c: new; its 1 */
 		/* release 0x48c918: new; the 1 of this saturate's bounds; its -1 is 0x48c914 (release), which the data map still counts in @665's size range */
 		saturate<f32>(*axis, -1.0f, 1.0f);
 		last = *axis;
@@ -709,46 +625,37 @@ void CPad::Tick(f32 delta)
 	m_LeftStickDilated[0] = m_LeftStick[0];
 	m_LeftStickDilated[1] = m_LeftStick[1];
 
-	m_IsAnalog = m_InData[4] != 0 || m_InData[5] != 0 || m_InData[6] != 0 || m_InData[7] != 0;
+	/* ELF quirk kept: the same four bytes as before SOCOM 2, where the sticks were. libpad2's
+	 * data starts two bytes later, so they are the left stick and the pressures of right and
+	 * left (0x24ec28 .. 0x24ec50 (s2)) */
+	m_IsAnalog = m_ButtonState.data[4] != 0 || m_ButtonState.data[5] != 0 || m_ButtonState.data[6] != 0 || m_ButtonState.data[7] != 0;
 
-	/* m_Data is active high: Sony SCE_PADxxx bits; the pressure bytes of the pad's report
-	 * follow the sticks (m_InData[8] right ... [19] R2; 0x21e864 (release)) */
-	UpdateButton(PAD_BUTTON::PAD_START, m_Data & 0x800, 0.0f);
-	UpdateButton(PAD_BUTTON::PAD_SELECT, m_Data & 0x100, 0.0f);
-	UpdateButton(PAD_BUTTON::PAD_RIGHT, m_Data & 0x2000, (f32)m_InData[8]);
-	UpdateButton(PAD_BUTTON::PAD_LEFT, m_Data & 0x8000, (f32)m_InData[9]);
-	UpdateButton(PAD_BUTTON::PAD_UP, m_Data & 0x1000, (f32)m_InData[10]);
-	UpdateButton(PAD_BUTTON::PAD_DOWN, m_Data & 0x4000, (f32)m_InData[11]);
-	UpdateButton(PAD_BUTTON::PAD_TRIANGLE, m_Data & 0x10, (f32)m_InData[12]);
-	UpdateButton(PAD_BUTTON::PAD_CIRCLE, m_Data & 0x20, (f32)m_InData[13]);
-	UpdateButton(PAD_BUTTON::PAD_SQUARE, m_Data & 0x80, (f32)m_InData[15]);
-	UpdateButton(PAD_BUTTON::PAD_CROSS, m_Data & 0x40, (f32)m_InData[14]);
-	UpdateButton(PAD_BUTTON::PAD_TRIGGER_R1, m_Data & 0x8, (f32)m_InData[17]);
-	UpdateButton(PAD_BUTTON::PAD_TRIGGER_R2, m_Data & 0x2, (f32)m_InData[19]);
-	UpdateButton(PAD_BUTTON::PAD_TRIGGER_L1, m_Data & 0x4, (f32)m_InData[16]);
-	UpdateButton(PAD_BUTTON::PAD_TRIGGER_L2, m_Data & 0x1, (f32)m_InData[18]);
-	/* the ELF passes these two through a float conversion; R3 (0x200) drives button 15
-	 * and L3 (0x400) button 14 */
-	UpdateButton(PAD_BUTTON::PAD_LEFT_STICK, (u32)(f32)(m_Data & 0x200), 0.0f);
-	UpdateButton(PAD_BUTTON::PAD_RIGHT_STICK, (u32)(f32)(m_Data & 0x400), 0.0f);
+	/* each button and its pressure (none for START, SELECT, L3 and R3) */
+	UpdateButton(PAD_BUTTON::PAD_START, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_START), 0.0f);
+	UpdateButton(PAD_BUTTON::PAD_SELECT, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_SELECT), 0.0f);
+	UpdateButton(PAD_BUTTON::PAD_RIGHT, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_RIGHT), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_RIGHT));
+	UpdateButton(PAD_BUTTON::PAD_LEFT, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_LEFT), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_LEFT));
+	UpdateButton(PAD_BUTTON::PAD_UP, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_UP), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_UP));
+	UpdateButton(PAD_BUTTON::PAD_DOWN, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_DOWN), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_DOWN));
+	UpdateButton(PAD_BUTTON::PAD_TRIANGLE, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_TRIANGLE), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_TRIANGLE));
+	UpdateButton(PAD_BUTTON::PAD_CIRCLE, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_CIRCLE), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_CIRCLE));
+	UpdateButton(PAD_BUTTON::PAD_SQUARE, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_SQUARE), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_SQUARE));
+	UpdateButton(PAD_BUTTON::PAD_CROSS, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_CROSS), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_CROSS));
+	UpdateButton(PAD_BUTTON::PAD_TRIGGER_R1, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_R1), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_R1));
+	UpdateButton(PAD_BUTTON::PAD_TRIGGER_R2, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_R2), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_R2));
+	UpdateButton(PAD_BUTTON::PAD_TRIGGER_L1, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_L1), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_L1));
+	UpdateButton(PAD_BUTTON::PAD_TRIGGER_L2, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_L2), (f32)scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_P_L2));
+	UpdateButton(PAD_BUTTON::PAD_LEFT_STICK, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_L3), 0.0f);
+	UpdateButton(PAD_BUTTON::PAD_RIGHT_STICK, scePad2GetButtonInfo(m_socket, &m_ButtonState, SCE_PAD2_R3), 0.0f);
 }
 
 /* @socom-skeleton stub GetSingleClick__4CPadF10PAD_BUTTON */
 /* release 0x21d7d0: deviating; source unchanged; m_click 64 bytes further */
-bool CPad::GetSingleClick(PAD_BUTTON button)
-{
-	/* 0x219a50: a pending single click is reported once */
-	if (m_click[(u8)button] == -1.0f)
-	{
-		m_click[(u8)button] = -3.0f;
-		return true;
-	}
-
-	return false;
-}
+/* s2_proto: removed; no body like it is left; its one caller here, CSealCtrl::PreTick, reads m_click itself (behaviour kept there until zSeal is worked) */
 
 /* @socom-skeleton stub GetDoubleClick__4CPadF10PAD_BUTTON */
 /* release 0x21d780: deviating; source unchanged; m_click 64 bytes further */
+/* s2_proto 0x24d890: deviating; source unchanged; CPad's layout */
 bool CPad::GetDoubleClick(PAD_BUTTON button)
 {
 	/* 0x219a00 */
@@ -762,6 +669,7 @@ bool CPad::GetDoubleClick(PAD_BUTTON button)
 }
 
 /* @socom-skeleton body GetTwoButtons__4CPadF10PAD_BUTTON10PAD_BUTTON */
+/* s2_proto 0x24d850: deviating; source unchanged; CPad's layout */
 bool CPad::GetTwoButtons(PAD_BUTTON button1, PAD_BUTTON button2)
 {
     bool falling = false;
@@ -778,6 +686,7 @@ bool CPad::GetTwoButtons(PAD_BUTTON button1, PAD_BUTTON button2)
 
 /* @socom-skeleton body SetButtonState__4CPadF10PAD_BUTTON9KEY_STATE */
 /* release 0x21d720: deviating; source unchanged; m_click 64 bytes further */
+/* s2_proto 0x24d830: deviating; source unchanged; CPad's layout */
 void CPad::SetButtonState(PAD_BUTTON button, KEY_STATE state)
 {
     m_state[(u8)button] = state;
@@ -786,6 +695,7 @@ void CPad::SetButtonState(PAD_BUTTON button, KEY_STATE state)
 
 /* @socom-skeleton stub UpdateButton__4CPadF10PAD_BUTTONUi */
 /* release 0x21d5b0: deviating; a third argument, the pressure byte, kept scaled by 1/255 in m_pressure */
+/* s2_proto 0x24d6d0: deviating; the scale 1/255 is a file-level constant (0x557e80 (s2)); the static 0x48d804 and its guard 0x48d808 (release) are gone; the rest unchanged but for CPad's layout */
 void CPad::UpdateButton(PAD_BUTTON button, unsigned int down, float pressure)
 {
 	/* 0x219850: UP -> FALLING -> DOWN while held, -> RISING -> UP when released; a press
@@ -833,16 +743,7 @@ void CPad::UpdateButton(PAD_BUTTON button, unsigned int down, float pressure)
 
 	/* release 0x48d804: new; a function-local 1/255 (0x3b808081), set on the first call (0x21d678 (release)) */
 	/* release 0x48d808: new; its first-call guard */
-	static bool scaleInit = false;
-	static float scale;
-
-	if (!scaleInit)
-	{
-		scaleInit = true;
-		scale = 0.00392156886f /* 0x3b808081 */;
-	}
-
-	m_pressure[b] = pressure * scale;
+	m_pressure[b] = pressure * pressureScale;
 
 	if (state == KEY_FALLING)
 	{
@@ -862,23 +763,27 @@ void CPad::UpdateButton(PAD_BUTTON button, unsigned int down, float pressure)
 
 /* @socom-skeleton stub IOPRebootHandler__6CInputFQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv */
 /* release 0x21d450: deviating; source unchanged; CreatePad's release body inline twice */
+/* s2_proto 0x24d680: deviating; the keyboard library ended before and started after the restart; pad 0 is opened by OpenPadIO */
 bool CInput::IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::RebootMode, void *)
 {
-	/* 0x219770: close the pads before an IOP reboot, reopen both after (CreatePad inline) */
+	/* 0x219770: close the pad and the keyboard before an IOP reboot, reopen both after */
 	if (phase == CIOPManager::PreReboot)
 	{
+		UninitKeyreadStuff();
 		ClosePadIO();
-		return true;
+	}
+	else
+	{
+		OpenPadIO();
+		InitKeyreadStuff();
 	}
 
-	OpenPadIO();
-	CreatePad(0);
-	CreatePad(1);
 	return true;
 }
 
 /* @socom-skeleton body Init__6CInputFv */
-void CInput::Init()
+/* s2_proto 0x24d600: deviating; returns 0 (was nothing) */
+int CInput::Init()
 {
 	/* 0x219700 */
 	m_init = OpenPadIO() == 0;
@@ -886,9 +791,11 @@ void CInput::Init()
 	InitKeyreadStuff();
 	m_keyboard = new CKeyboard();
 	m_init = true;
+	return 0;
 }
 
 /* @socom-skeleton body Uninit__6CInputFv */
+/* s2_proto 0x24d590: deviating; the keyboard library ended; the pad deleted (it stayed allocated) */
 void CInput::Uninit()
 {
 	/* 0x2196c0 */
@@ -898,18 +805,26 @@ void CInput::Uninit()
 		m_keyboard = NULL;
 	}
 
+	UninitKeyreadStuff();
 	ClosePadIO();
 	m_init = false;
+
+	for (s32 pad = 0; pad < 1; pad++)
+	{
+		delete m_pads[pad];
+		m_pads[pad] = NULL;
+	}
 }
 
 /* @socom-skeleton body Tick__6CInputFf */
+/* s2_proto 0x24d540: deviating; one pad */
 void CInput::Tick(f32 dT)
 {
 	/* 0x219640 */
 	if (m_keyboard != NULL)
 		m_keyboard->Tick(dT);
 
-	for (s32 pad = 0; pad < 2; pad++)
+	for (s32 pad = 0; pad < 1; pad++)
 	{
 		if (m_pads[pad] != NULL)
 		{
@@ -919,24 +834,26 @@ void CInput::Tick(f32 dT)
 }
 
 /* @socom-skeleton body Flush__6CInputFv */
+/* s2_proto 0x24d510: deviating; one pad, flushed without the three ticks */
 void CInput::Flush()
 {
-	for (s32 pad = 0; pad < 2; pad++)
+	for (s32 pad = 0; pad < 1; pad++)
 	{
 		if (m_pads[pad] != NULL)
 		{
-			m_pads[pad]->Flush();
+			m_pads[pad]->Flush(false);
 		}
 	}
 }
 
 /* @socom-skeleton body CreatePad__6CInputFUi */
 /* release 0x21d1d0: deviating; an open pad is returned as it is; a closed one is constructed again in place (an existing object is kept, new only for none, 500 bytes); a pad that fails to open has pad 0's destructor run in place, which stays allocated */
+/* s2_proto 0x24d420: deviating; for pad 0 only (NULL for any other); 724 bytes */
 CPad* CInput::CreatePad(u32 slot)
 {
 	/* 0x219530: a pad that fails to open closes pad 0 (the ELF indexes m_pads[0] there,
 	 * whichever slot was asked for) and the result is m_pads[0] */
-	if (slot >= 2)
+	if (slot >= 1)
 		return NULL;
 
 	CPad* pad = m_pads[slot];
@@ -962,9 +879,10 @@ CPad* CInput::CreatePad(u32 slot)
 
 /* @socom-skeleton body DeletePad__6CInputFUi */
 /* release 0x21d190: deviating; the destructor in place: the pad stays allocated and in m_pads (closed) */
+/* s2_proto 0x24d3e0: deviating; for pad 0 only */
 void CInput::DeletePad(u32 slot)
 {
 	/* 0x2194e0 */
-	if (slot < 2 && m_pads[slot] != NULL)
+	if (slot < 1 && m_pads[slot] != NULL)
 		m_pads[slot]->~CPad();
 }

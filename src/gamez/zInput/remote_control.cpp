@@ -39,17 +39,22 @@
 void NetSendAiOrders(unsigned int, unsigned int, unsigned int, void *); /* fts_remote.cpp (0x203780) */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+/* s2_proto 0x5c1810: deviating; a CSTable for 0x400 strings, built by __sinit_remote_control.cpp (0x54db80 (s2)), which registers its destructor too (was 28 raw bytes here) */
+static CSTable MultiplayerMsgStrings(0, 0x400);
+
 
 /* release 0x489db0: deviating; __vt__11CRemoteCtrl (0x472460): slots +0x5c and +0x60 are the new empty OnMissionStart and OnMissionEnd (zinput.h; were CSealCtrl's) */
+/* s2_proto 0x5545d0: deviating; __vt__11CRemoteCtrl: 43 slots (was 39): GetRemoteAiState is virtual, slot +0xa4; the other new slots are CSealCtrl's */
 
 /* 0x2ce160 (no skeleton fence; the owner annotation above lists it): only CSealCtrl's part.
  * port: written for the vtable (CreateRemoteSeal constructs CRemoteCtrl) */
+/* s2_proto 0x31b270: deviating; source unchanged; the base destructors inline are CSealCtrl's of SOCOM 2 */
 CRemoteCtrl::~CRemoteCtrl()
 {
 }
 
 /* @socom-skeleton stub GetRemoteAiState__11CRemoteCtrlFv */
+/* s2_proto 0x31b940: deviating; virtual (slot +0xa4); the same body */
 u8 CRemoteCtrl::GetRemoteAiState()
 {
 	/* 0x2ce860: the low byte of the AI net state (vtable GetAiNetState) of a seal in a vehicle
@@ -61,31 +66,26 @@ u8 CRemoteCtrl::GetRemoteAiState()
 }
 
 /* @socom-skeleton stub GetRemoteAiFollowMaster__11CRemoteCtrlFv */
-CZSealBody *CRemoteCtrl::GetRemoteAiFollowMaster()
+/* s2_proto: removed; nothing asks a remote seal for its follow master any more; its two callers in zSeal/seal_command.cpp keep the look-up there until zSeal is worked */
+
+/* s2_proto 0x31b990: new; IsInVehicle: whether the seal sits in a vehicle slot (caller CZSealBody::InvalidateFollowParams) */
+bool CRemoteCtrl::IsInVehicle() const
 {
-	/* 0x2ce790: in AI state 9 (following) the seal whose id is bits 8..23 of the net state */
-	u8 ai = 0;
-	if (m_entity->m_vehicle_index != 0)
-		ai = (u8)(GetAiNetState() & 0xff);
-	if (ai != 9)
-		return NULL;
-	u32 state = GetAiNetState();
-	CEntity *master = CEntity::m_list.GetEntityById((state >> 8) & 0xffff);
-	if (master != NULL && master->m_type == 2)
-		return (CZSealBody *)master;
-	return NULL;
+	return m_entity->m_vehicle_index != 0;
 }
 
 /* @socom-skeleton stub OnCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPvb */
-void CRemoteCtrl::OnCommand(CZSealBody *commander, FT_COMMAND command, void *point, bool)
+/* s2_proto 0x31b8f0: deviating; the order goes out without the point (NULL) */
+void CRemoteCtrl::OnCommand(CZSealBody *commander, FT_COMMAND command, void *, bool)
 {
 	/* 0x2ce740: HOLDPOS (5) and FOLLOW (4) go to the remote seal's owner over the network */
 	u8 cmd = (u8)command;
 	if (cmd == 5 || cmd == 4)
-		NetSendAiOrders(commander->m_id, m_entity->m_id, cmd, point);
+		NetSendAiOrders(commander->m_id, m_entity->m_id, cmd, NULL);
 }
 
 /* @socom-skeleton stub AllowCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPv */
+/* s2_proto 0x31b890: deviating; source unchanged; the two tests are written out at other places of CSealCtrl */
 bool CRemoteCtrl::AllowCommand(CZSealBody *commander, FT_COMMAND command, void *)
 {
 	/* 0x2ce6e0: only HOLDPOS (5) and FOLLOW (4), as CSealCtrl decides them */
@@ -107,12 +107,13 @@ bool CRemoteCtrl::Tick(float)
 
 /* @socom-skeleton stub PreTick__11CRemoteCtrlFf */
 /* release 0x2e02f0: deviating; far from the received position the seal goes there through TeleportTo (position and orientation; was SetPosition, the quaternion copy and ResetAltitude); near it, a height difference over 5 asks for a new altitude, the received height is no longer forced, and the cached position is refreshed after the move */
+/* s2_proto 0x31b440: deviating; the seal collides with players and is held to the AI map's walkable cells (the two flags set each frame, the second to 0); a seal on a mounted object fires from that object's fire position along its aim; last_time without its guard init$2349 (0x48e080 (release)) */
 bool CRemoteCtrl::PreTick(float dT)
 {
 	/* @socom-skeleton stub sm$2347 */
 	static float sm;
 	/* @socom-skeleton stub last_time$2348 */
-	static int last_time;
+	static int last_time = 0;
 	/* 0x2ce310 (another machine's seal, each frame): once per network clock tick the smoothing
 	 * factor sm = exp(-dT x the net game's m_pos_smooth). The node takes the received state's
 	 * opacity and is on unless fully transparent. More than sqrt(1000) from the received
@@ -123,18 +124,14 @@ bool CRemoteCtrl::PreTick(float dT)
 	 * received one by min(2 sm, 1) (SlerpFaster). The aim: the received fire elevation e, the
 	 * fire direction the node's forward axis scaled by sqrt(1 - e^2) with e as its height, the
 	 * body-space aim (0, e, -sqrt(1 - e^2)). While rounds are left to replay one is fired from
-	 * the fire point along that direction with the seal's velocity. v0 = 1. (init$2349 is the
-	 * function-local static guard of last_time's first set.) */
+	 * the fire point along that direction with the seal's velocity. v0 = 1. SOCOM 2: a seal on a mounted
+	 * object fires from its fire position along its aim instead (0x31b7b8 .. 0x31b800 (s2));
+	 * the guard of last_time's first set, init$2349, is gone. */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
+	seal->m_check_player_collision = 1;
+	seal->m_check_walkable = 0;
 	f32 goal_y = m_remote_goal_pos.y;
 	f32 rate = theMission.m_pNetGame->m_pos_smooth;
-	static bool init = false; /* init$2349 */
-
-	if (!init)
-	{
-		last_time = 0;
-		init = true;
-	}
 
 	if (last_time != theNetwork.zNetGetTime())
 	{
@@ -201,8 +198,16 @@ bool CRemoteCtrl::PreTick(float dT)
 		seal->m_RemoteRoundCount--;
 		CPnt3D fp;
 
-		if (seal->GetFP(fp))
+		if (seal->m_mounted != NULL)
+		{
+			seal->m_mounted->GetFirePos(&fp);
+			seal->m_mounted->GetAimDir(&fire);
 			seal->m_kit.FireCur(&fp, &fire, &static_cast<CZSealBody *>(m_entity)->m_velW);
+		}
+		else if (seal->GetFP(fp))
+		{
+			seal->m_kit.FireCur(&fp, &fire, &static_cast<CZSealBody *>(m_entity)->m_velW);
+		}
 	}
 
 	return true;
@@ -210,6 +215,7 @@ bool CRemoteCtrl::PreTick(float dT)
 
 /* @socom-skeleton stub PostMortemPreTick__11CRemoteCtrlFf */
 /* release 0x2e0200: deviating; source unchanged; CZSealBody's m_time_of_death 48 bytes further (zSeal's layout, by name) */
+/* s2_proto 0x31b350: deviating; source unchanged; the fade time goes through the shared saturate, its lower bound 0x558780 (s2) (was @2374, 0x48ce88 (release)); m_fade_min at +0x250 */
 void CRemoteCtrl::PostMortemPreTick(float)
 {
 	/* 0x2ce220 (returns 1 in the ELF): a dead remote seal (its id gone) fades out over 2 s from
@@ -223,6 +229,7 @@ void CRemoteCtrl::PostMortemPreTick(float)
 	m_fade_time = 2.0f;
 	m_fade_min = 0.00100000005f /* 0x3a83126f */;
 	f32 t = theMission.m_timer - seal->m_time_of_death;
+	/* s2_proto 0x558780: new; the 0 of this saturate */
 	if (!(t <= m_fade_time)) /* _saturate<f>(&t, 0, m_fade_time) 0x1a8dd0: the max test first, NaN form */
 		t = m_fade_time;
 	else if (t < 0.0f)

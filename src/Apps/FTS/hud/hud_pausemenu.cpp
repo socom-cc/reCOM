@@ -107,7 +107,7 @@ void CZPauseTest::ClosePauseMenu()
 	CSndInstance::ResumeAllSounds();
 	CZSealBody* seal = CHUD::GetHUDOwner();
 	CSealCtrl* control = static_cast<CSealCtrl*>(seal->m_control);
-	CPad* pad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+	CPad* pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 	pad->SetButtonState(PAD_BUTTON::PAD_CROSS, KEY_UP);
 	pad->SetButtonState(PAD_BUTTON::PAD_SQUARE, KEY_UP);
@@ -150,7 +150,7 @@ void CZPauseTest::OpenPauseMenu()
 
 	control->StopRumbler();
 
-	CPad* pad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+	CPad* pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 	pad->SetButtonState(PAD_BUTTON::PAD_START, KEY_DOWN);
 	CSndInstance::PauseAllSounds();

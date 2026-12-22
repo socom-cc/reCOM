@@ -236,7 +236,7 @@ extern "C" void __wrap__ZN4CHUD4TickEf(CHUD *hud, float dT)
     CInGameWeaponSel &menu = hud->m_ingameweaponsel;
     CZSealBody *player = ftsGetPlayer();
     u32 padid = player != NULL ? static_cast<CSealCtrl*>(player->m_control)->m_padid : 2;
-    CPad *pad = padid < 2 ? CInput::m_pads[padid] : NULL;
+    CPad *pad = padid == 0 ? CInput::m_pads[0] : NULL;
 
     if (pad == NULL)
         return;

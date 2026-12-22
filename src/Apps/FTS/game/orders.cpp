@@ -2245,7 +2245,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 		if (m_fade_time < 0.0f)
 		{
 			orders_close(this, true);
-			pad->Flush();
+			pad->Flush(false);
 			m_shutdown = false;
 			return -1;
 		}
@@ -2285,7 +2285,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 					m_circle_down_time = 0.0f;
 					DoOrdersMenuCalculations();
 					CSealCtrl *control = static_cast<CSealCtrl *>(ftsGetPlayer()->m_control);
-					CPad *ctrlpad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+					CPad *ctrlpad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 					control->SetMenuState(stateOrders);
 					control->StopRumbler();
 					CCtrlrConfigs::SetButtonState(ctrlpad, PadBtnFunc::TeamCommand, KEY_FALLING);

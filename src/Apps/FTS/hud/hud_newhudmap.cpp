@@ -761,7 +761,7 @@ void CZNewHudMap::SwitchMapToFullScreen()
 	m_isFullScreen = true;
 	CZSealBody* owner = CHUD::GetHUDOwner();
 	CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control);
-	CPad* pad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+	CPad* pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 	control->StopRumbler();
 	pad->SetButtonState(PAD_BUTTON::PAD_SELECT, KEY_FALLING);
 	m_oldmenustate = control->GetMenuState();
@@ -818,7 +818,7 @@ void CZNewHudMap::SwitchToCompassMap()
 	m_isFullScreen = false;
 	CZSealBody* owner = CHUD::GetHUDOwner();
 	CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control);
-	CPad* pad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+	CPad* pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 	control->SetMenuState(m_oldmenustate);
 	m_oldmenustate = stateNone;
 

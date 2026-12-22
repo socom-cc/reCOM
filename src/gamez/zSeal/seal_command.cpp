@@ -38,6 +38,22 @@
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* the body of CRemoteCtrl::GetRemoteAiFollowMaster (0x2ce790), which SOCOM 2 does not have
+ * (zInput): in AI state 9 (following) the seal whose id is bits 8..23 of the net state */
+static CZSealBody *RemoteFollowMaster(CRemoteCtrl *remote)
+{
+	if (remote->GetRemoteAiState() != STATE_FOLLOW)
+		return NULL;
+
+	u32 state = remote->GetAiNetState();
+	CEntity *master = CEntity::m_list.GetEntityById((state >> 8) & 0xffff);
+
+	if (master != NULL && master->m_type == CEntity::ENT_TYPE_SEAL)
+		return (CZSealBody *)master;
+
+	return NULL;
+}
+
 /* @socom-skeleton stub AllowCommandFOLLOW__9CSealCtrlFP10CZSealBody */
 /* release 0x28ed80: deviating; an escortee outside the escortee unit may switch masters only in a network game; GetPosW inline */
 unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
@@ -52,7 +68,7 @@ unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
 	 * follow when it is not following already. An escortee: in the escortee unit (or, single
 	 * player, Bravo) when within 50 cells; else when it follows someone else and the source is
 	 * nearer than 0.9 x that master and 500 units. A remote seal (0x283474) reads its state and
-	 * master from the received net state (GetRemoteAiState / GetRemoteAiFollowMaster). */
+	 * master from the received net state (GetRemoteAiState / RemoteFollowMaster). */
 	if (source == NULL || IsPlayer())
 		return false;
 
@@ -78,7 +94,7 @@ unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
 	{
 		CRemoteCtrl *remote = GetRemoteControl();
 		state = (AI_STATE)remote->GetRemoteAiState();
-		master = remote->GetRemoteAiFollowMaster();
+		master = RemoteFollowMaster(remote);
 	}
 
 	if (ok)
@@ -150,7 +166,6 @@ unsigned char CSealCtrl::AllowCommandHOLDPOS(CZSealBody *source)
 		/* 0x2831b8: a remote seal: only an escortee with an AI state in its net state */
 		CRemoteCtrl *remote = GetRemoteControl();
 		u8 state = remote->GetRemoteAiState();
-		remote->GetRemoteAiFollowMaster();
 		ok = state != 0 && escortee;
 	}
 

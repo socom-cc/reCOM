@@ -38,6 +38,8 @@ int sceUsbKbGetInfo(USBKBINFO_t *info);
 int sceUsbKbRead(unsigned int no, USBKBDATA_t *data);
 int sceUsbKbSync(int mode, int *result);
 int sceUsbKbSetCodeType(unsigned int no, int type);
+int sceUsbKbSetRepeat(unsigned int no, int sta_time, int interval); /* SOCOM 2 */
+int sceUsbKbEnd(void); /* SOCOM 2 */
 
 #ifdef __cplusplus
 }

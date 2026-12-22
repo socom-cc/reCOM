@@ -172,6 +172,7 @@ public:
 	u32 m_lean_into_turns : 1;
 	u32 m_do_weapon_recoil : 1;
 	u32 m_check_player_collision : 1;
+	u32 m_check_walkable : 1; /* SOCOM 2: new; +0xdc bit 7 (the bits after it one further): a step of the body that hits something must also end on a walkable cell of the AI map (CZSealBody::ResolveCollision 0x2931ec, 0x293300 (s2)). guess: the name */
 	u32 m_get_new_altitude : 1;
 	u32 m_noshoot : 1;
 	u32 m_update_targetlist : 1;
@@ -205,6 +206,9 @@ public:
 	virtual void OnMissionEnd();
 	virtual void OnRecycleEntity(CEntity *);
 	virtual void OnDeath();
+	/* SOCOM 2's slots +0x60 and +0x68 (+0x5c IsUsable and +0x64 GetFirepointNode are owed to zEntity) */
+	virtual bool GetFirePos(CPnt3D *);
+	virtual bool GetAimDir(CPnt3D *);
 	CPnt3D * GetPosW() const; /* not virtual in the release: defined below */
 	static void ClearInvalid(); /* 0x1f1100 (release), new */
 	static bool DeleteInvalid(CEntity *); /* 0x1f1210 (release), new: ClearInvalid's predicate */

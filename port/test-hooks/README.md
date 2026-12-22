@@ -75,7 +75,8 @@ Comma-separated terms `<when>:<what>` (newlines count as commas), read by the fa
   time) after the k-th time (default the first) the game reached the anchor. Times do not depend on
   the boot length or the frame rate (the missions run at the ELF's 30 fps cap, the menus at 30 fps
   before the first mission and 60 after it). The old form `<read>` (a pad-read count from boot)
-  still works, but its meaning moves with both; no script here uses it except `state/pad_idle.txt`.
+  still works, but its meaning moves with both, and since SOCOM 2 the game reads the pad every tick
+  (every second tick before); no script here uses it except `state/pad_idle.txt`.
 - Anchors (`port/test/fake_pad_anchors.cpp`, polled at every pad read; each is traced as
   `PAD: anchor <name>.<k> at field <n>`): `boot`; `menu` (dlgMenu opened); `brief` (the m8 briefing
   dlgAlaska_mission3); any dialog by its file name without `.rdr` (`dlgAlaskaCinematic`,

@@ -799,7 +799,7 @@ static TRIGGER ReleasedTrigger(TRIGGER trigger)
  * its time runs, the high one on while its time runs */
 static void TickPadRumble(CSealCtrl *ctrl, f32 dT)
 {
-	CPad *pad = ctrl->m_padid < 2 ? CInput::m_pads[ctrl->m_padid] : NULL;
+	CPad *pad = ctrl->m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 	if (pad == NULL)
 		return;
@@ -989,7 +989,7 @@ bool CSealCtrl::ThrottlesPreTick(CPad *pad, float dT)
 
 				if ((fwd != 0.0f || strafe != 0.0f || turn != 0.0f) && traced++ % 60 == 0)
 					SOCOM_PORT_TRACE("CTRL: throttles fwd %.3f strafe %.3f turn %.3f (pad stick raw %02x %02x %02x %02x)",
-						fwd, strafe, turn, pad->m_InData[4], pad->m_InData[5], pad->m_InData[6], pad->m_InData[7]);
+						fwd, strafe, turn, pad->m_lastStickRaw[2], pad->m_lastStickRaw[3], pad->m_lastStickRaw[0], pad->m_lastStickRaw[1]);
 			}
 #endif
 		}
@@ -1047,7 +1047,7 @@ bool CSealCtrl::PreTick(float dT)
 	if ((s32)m_targetSum > 0 || (kit->IsZoomed() && !kit->IsUsingBinocs()))
 		wep = 1;
 
-	CPad *pad = m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
+	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
 	CCtrlrConfigs::ApplyConfig(pad);
 
 	if (SlideTick(dT))
@@ -1225,7 +1225,11 @@ bool CSealCtrl::PreTick(float dT)
 		/* release (0x2918a8 .. 0x291b54 (release)): the stance cycles from the wanted state
 		 * (the base state when it is none of stand / crouch / prone); without CanCrouch every
 		 * click stands, without CanProneAimNow a crouch never goes prone */
-		bool single = pad->GetSingleClick(PAD_BUTTON::PAD_TRIANGLE);
+		f32 &click = pad->m_click[(u8)PAD_BUTTON::PAD_TRIANGLE];
+		bool single = click == -1.0f; /* CPad::GetSingleClick's body; the function is gone in SOCOM 2 */
+
+		if (single)
+			click = -3.0f;
 
 		if (single || pad->GetDoubleClick(PAD_BUTTON::PAD_TRIANGLE))
 		{
@@ -1261,20 +1265,20 @@ bool CSealCtrl::PreTick(float dT)
 
 	body->m_desiredPeek = SEAL_PEEK::PEEK_NONE;
 
-	if (body->m_state != 8 && (pad->m_Data & 0x10) == 0 && !action_down)
+	if (body->m_state != 8 && scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_TRIANGLE) <= 0 && !action_down)
 	{
 		/* the release: the peek distances 7.8375 (left) and 9.5 (right), were 12 (0x291bfc,
 		 * 0x291cb0 (release)) */
-		if ((pad->m_Data & 0x8000) != 0)
+		if (scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_LEFT) > 0)
 		{
-			if ((f32)pad->m_InData[9] / 255.0f > 0.03f && OKToPeek(this, 7.83750010f /* 0x40facccd */, SEAL_PEEK::PEEK_LEFT))
+			if ((f32)scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_P_LEFT) / 255.0f > 0.03f && OKToPeek(this, 7.83750010f /* 0x40facccd */, SEAL_PEEK::PEEK_LEFT))
 				body->m_desiredPeek = SEAL_PEEK::PEEK_LEFT;
 			else
 				body->AbortPeek();
 		}
-		else if ((pad->m_Data & 0x2000) != 0)
+		else if (scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_RIGHT) > 0)
 		{
-			if ((f32)pad->m_InData[8] / 255.0f > 0.03f && OKToPeek(this, 9.5f, SEAL_PEEK::PEEK_RIGHT))
+			if ((f32)scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_P_RIGHT) / 255.0f > 0.03f && OKToPeek(this, 9.5f, SEAL_PEEK::PEEK_RIGHT))
 				body->m_desiredPeek = SEAL_PEEK::PEEK_RIGHT;
 			else
 				body->AbortPeek();
@@ -2178,12 +2182,12 @@ void CSealCtrl::ClearPadButtons()
 	/* 0x28faa0 (release) (CCinematicState::UnInit, CZHudMissionCams::CleanupCamera): the
 	 * controller's pad (none for an index >= 2) is flushed and its CROSS, SQUARE, TRIANGLE and
 	 * CIRCLE buttons set up */
-	CPad *pad = m_padid < 2 ? CInput::m_pads[m_padid] : NULL;
+	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
 
 	if (pad == NULL)
 		return;
 
-	pad->Flush();
+	pad->Flush(false);
 	pad->SetButtonState(PAD_BUTTON::PAD_CROSS, KEY_UP);
 	pad->SetButtonState(PAD_BUTTON::PAD_SQUARE, KEY_UP);
 	pad->SetButtonState(PAD_BUTTON::PAD_TRIANGLE, KEY_UP);

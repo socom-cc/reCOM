@@ -89,6 +89,7 @@ CKeyboard::CKeyboard()
 }
 
 /* @socom-skeleton stub __dt__9CKeyboardFv */
+/* s2_proto 0x24f560: deviating; source unchanged; the operator delete it calls is another */
 CKeyboard::~CKeyboard()
 {
 	/* 0x21bec0: nothing of its own */
@@ -102,17 +103,36 @@ void CKeyboard::Tick(float)
 
 /* @socom-skeleton stub InitKeyreadStuff__Fv */
 /* release 0x21f8e0: deviating; libusbkb's sceUsbKbInit (for one keyboard) and code type 0 for keyboard 0 (sceUsbKbSetCodeType; name sheet 2 row 606), where the prototype bound its own RPC client */
-int InitKeyreadStuff()
+/* s2_proto 0x24f510: deviating; the key repeat of keyboard 0 is set (first after 20, then every 6 frames as the library counts them; sceUsbKbSetRepeat); no result */
+void InitKeyreadStuff()
 {
 	/* 0x21be90 */
 	int max = 1;
 	sceUsbKbInit(&max);
 	sceUsbKbSetCodeType(0, 0);
-	return 0;
+	sceUsbKbSetRepeat(0, 20, 6);
+}
+
+/* s2_proto 0x24f500: new; UninitKeyreadStuff: the keyboard library ended (a tail jump to sceUsbKbEnd), by CInput::Uninit and before an IOP restart */
+void UninitKeyreadStuff()
+{
+	sceUsbKbEnd();
+}
+
+/* s2_proto 0x24f360: new; IsKeyboardConnected: whether keyboard 0 is there; called by the soft keyboard's tick (0x40f790 (s2)) */
+bool IsKeyboardConnected()
+{
+	USBKBINFO_t info;
+	memset(&info, 0, sizeof(info));
+	sceUsbKbGetInfo(&info);
+	int result = 0;
+	sceUsbKbSync(USBKB_WAIT, &result);
+	return info.status[0] != 0;
 }
 
 /* @socom-skeleton stub GetKeyReadThisFrame__FP8KeyInput */
 /* release 0x21f780: deviating; the key codes of the last report one per call (a new report through sceUsbKbGetInfo / sceUsbKbRead / sceUsbKbSync once all are handed out, while keyboard 0 is connected); shift, ctrl, alt and caps lock from that report; no repeat timing, no Apple / Start and num lock; the prototype's statics and their guards init$596 (0x475b9c) and init$599 (0x475ba4) are gone */
+/* s2_proto 0x24f3b0: deviating; source as before; its static `next` is plain data (0x5594b0 (s2)), the first-call guard 0x48d810 (release) is gone; kbdata follows the pad's buffer at 0x58e340 (s2) (its fields were counted from 0x4efd84, 0x4efd88 and 0x4efd8c (release)) */
 u8 GetKeyReadThisFrame(KeyInput *in)
 {
 	/* @socom-skeleton stub oldKeyPress$595 */
@@ -123,18 +143,11 @@ u8 GetKeyReadThisFrame(KeyInput *in)
 	/* release: removed; repeatTimeout$601 (0x475ba8) */
 	/* release 0x48d80c: new; the next key code of kbdata to hand out; name: the user's decision, row M126 */
 	/* release 0x48d810: new; its first-call guard */
-	static bool init = false;
-	static int next;
+	static int next = 0;
 
 	/* 0x21bc20, 0x21f780 (release) (the soft keyboard and CGameMenu::HandlePad): the
 	 * result, cleared; the key is the report's next key code, 0 when there is none or no
 	 * keyboard */
-	if (!init)
-	{
-		next = 0;
-		init = true;
-	}
-
 	memset(in, 0, sizeof(KeyInput));
 
 	if (!(next < kbdata.len))

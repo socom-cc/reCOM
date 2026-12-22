@@ -855,7 +855,7 @@ void CWeaponSel::AfterClose()
 
 	CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control);
 	control->SetMenuState(stateNone);
-	CPad* pad = control->m_padid < 2 ? CInput::m_pads[control->m_padid] : NULL;
+	CPad* pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
 	pad->SetButtonState(PAD_BUTTON::PAD_CROSS, KEY_UP);
 	pad->SetButtonState(PAD_BUTTON::PAD_CIRCLE, KEY_UP);
 	pad->SetButtonState(PAD_BUTTON::PAD_TRIANGLE, KEY_UP);

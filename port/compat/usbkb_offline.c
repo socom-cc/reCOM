@@ -15,7 +15,11 @@
  *   - sceUsbKbRead (0x43d8a8 (release)): RPC 2; offline no data, 0 (not reached: no keyboard is
  *     connected);
  *   - sceUsbKbSync (0x43dcf0 (release)): waits for or polls the last request and writes its
- *     result; offline the request is done at once with result 0. */
+ *     result; offline the request is done at once with result 0.
+ * SOCOM 2 also calls
+ *   - sceUsbKbSetRepeat (InitKeyreadStuff 0x24f510 (s2)): the key repeat of keyboard `no`; offline
+ *     there is no record: 0;
+ *   - sceUsbKbEnd (0x42e5a8 (s2), UninitKeyreadStuff): ends the client; offline nothing runs: 0. */
 #include <libusbkb.h>
 
 int sceUsbKbInit(int *max_connect)
@@ -28,6 +32,19 @@ int sceUsbKbSetCodeType(unsigned int no, int type)
 {
     (void)no;
     (void)type;
+    return 0;
+}
+
+int sceUsbKbSetRepeat(unsigned int no, int sta_time, int interval)
+{
+    (void)no;
+    (void)sta_time;
+    (void)interval;
+    return 0;
+}
+
+int sceUsbKbEnd(void)
+{
     return 0;
 }
 

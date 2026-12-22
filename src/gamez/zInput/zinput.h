@@ -8,6 +8,7 @@ class CZSealBody;
 #include "gamez/zSystem/zsys.h"
 #include "gamez/zUtil/zutil.h" /* CIOPManager::RebootPhase/RebootMode */
 
+#include <libpad2.h> /* scePad2ButtonState (Sony EE libpad2; port: compat/include/libpad2.h) */
 #include <map>
 /* @socom-skeleton decl forward */
 /* STUN_TYPE: declared by gamez/zSeal/zseal.h, included below before CRemoteCtrl (its only use here) */
@@ -50,7 +51,9 @@ enum class PAD_BUTTON : unsigned char /* DWARF byte_size 1 */
 	PAD_MAX_BUTTONS
 };
 
-s32 InitKeyreadStuff();
+void InitKeyreadStuff();
+void UninitKeyreadStuff();
+bool IsKeyboardConnected();
 
 class CStickType
 {
@@ -87,7 +90,7 @@ public:
 	// Disallow construction of a purely static class
 	CInput() = delete;
 
-	static void Init();
+	static int Init(); /* 0x24d664 (s2): returns 0; nobody reads it */
 	static void Uninit();
 	static void Tick(f32 dT);
 	static CPad* CreatePad(u32 slot);
@@ -97,7 +100,7 @@ public:
 	static void ClosePadIO();
 	static bool m_init;
 
-	static CPad* m_pads[2];
+	static CPad* m_pads[1]; /* SOCOM 2: one pad (was 2) */
 	static CKeyboard* m_keyboard;
 	/* @socom-skeleton decl 6CInput */
 public:
@@ -117,65 +120,53 @@ public:
 	 * name: the user's decision, row 53): the button's state */
 	KEY_STATE GetButtonState(PAD_BUTTON button) const { return m_state[(u8)button]; }
 
-	void Flush();
+	/* SOCOM 2: with `settle` (the constructor's) three more ticks first, a frame apart. guess: the name */
+	void Flush(bool settle);
 	
 	void Tick(f32 delta);
 
 	bool GetTwoButtons(PAD_BUTTON button1, PAD_BUTTON button2);
 	/* IsOpen: the binary has only IsOpen__4CPadCFv (const), declared below */
 
-	/* DWARF CPad (404 bytes) */
-	s32 m_port;              /* +0x0 */
-	s32 m_slot;              /* +0x4 */
-	s32 m_open;              /* +0x8 scePadPortOpen result */
+	/* SOCOM 2: 724 bytes (was 500), in this order (offsets: SOCOM 2's). The pad goes through
+	 * libpad2 now: the port / slot pair is the socket's parameters, m_open the socket's number, the
+	 * read data the library's own record. Gone with libpad: m_port, m_slot, m_DmaBuf, m_InData,
+	 * m_Data, m_AnalogLeft, m_AnalogRight, m_Id, m_ExId, m_actuator, m_NumActuators, m_DataIsGood,
+	 * m_ActAlign, m_RotationVibration, m_RotationSpeed, m_ControlNum, m_Consuption. */
+	bool m_IsAnalog;         /* +0x0 */
 
-	u8 m_ActData[6];         /* +0xc scePadSetActDirect data */
-	bool m_IsAnalog;         /* +0x12 */
+	KEY_STATE m_state[16];   /* +0x1 */
+	f32 m_pressure[16];      /* release: new member; +0x24, each button's pressure 0..1 (the pad's pressure byte / 255, UpdateButton 0x21d690 (release)), cleared by Flush (0x21f468 (release)); name: the user's decision, row M130. +0x14 (s2) */
+	u8 m_singleClick[16];    /* +0x54; not accessed */
+	u8 m_doubleClick[16];    /* +0x64; not accessed */
+	f32 m_click[16];         /* +0x74 click timers: -1 single, -2 double, -3 consumed */
 
-	KEY_STATE m_state[16];   /* +0x13 */
-	f32 m_pressure[16];      /* release: new member; +0x24, each button's pressure 0..1 (the pad's pressure byte / 255, UpdateButton 0x21d690 (release)), cleared by Flush (0x21f468 (release)); name: the user's decision, row M130 */
-	u8 m_singleClick[16];    /* +0x23; release: moved to +0x64 (not accessed in either) */
-	u8 m_doubleClick[16];    /* +0x33; release: moved to +0x74 (not accessed in either) */
-	f32 m_click[16];         /* +0x44 click timers: -1 single, -2 double, -3 consumed; release: moved to +0x84 (SetButtonState 0x21d73c (release)) */
+	u8 m_ActData[2];         /* +0xb4 the small motor (0 / 1), +0xb5 the big one (0..255); was 6 bytes */
 
-	long128* m_DmaBuf;       /* +0x84 256 bytes of m_DmaBufArray per port; release: moved to +0xc4, and every member up to m_RightStickDilated 64 bytes further (the constructor 0x21f540 (release)) */
+	/* guess: the names of the six members that follow (s2) */
+	scePad2SocketParam m_SocketParam;  /* +0xb8 */
+	s32 m_socket;            /* +0xd8 scePad2CreateSocket's result; -1: closed */
+	s32 m_State;             /* +0xdc scePad2GetState */
+	s32 m_Phase;             /* +0xe0 0: read the profiles, 1: read the pad */
+	scePad2ButtonState m_ButtonState;  /* +0xe4 */
+	u8 m_VibProfile[20];     /* +0x1e4 sceVibGetProfile; the first byte is 0 without motors */
+	u8 m_ButtonProfile[20];  /* +0x1f8 scePad2GetButtonProfile; not read */
 
-	u8 m_InData[32];
-	u32 m_Data;
-	u32 m_AnalogLeft[2];
-	u32 m_AnalogRight[2];
+	bool m_swapSticks;       /* +0x20c */
 
-	s32 m_Phase;
-	s32 m_State;
-	s32 m_Id;
-	s32 m_ExId;
-	s32 m_actuator;
-	s32 m_NumActuators;
+	f32 m_LeftStick[2];      /* +0x210 */
+	f32 m_RightStick[2];     /* +0x218 */
+	f32 m_LeftStickDilated[2];  /* +0x220 */
+	f32 m_RightStickDilated[2]; /* +0x228 */
+	f32 m_inertiaStick[4];   /* release: new member; +0x138, each axis's value after the last inertia step (left x, y, right x, y), zeroed by the constructor (0x21f5b8 (release)), kept by Tick (0x21e70c (release)); name: the user's decision, row M131. +0x230 (s2) */
 
-	f32 m_LeftStick[2];      /* +0xd4 */
-	f32 m_RightStick[2];     /* +0xdc */
-	bool m_swapSticks;       /* +0xe4 */
+	u8 m_lastStickRaw[4];    /* +0x240 left x, y, right x, y (was right first) */
+	f32 m_lastStickVal[4];   /* +0x244 */
+	f32 m_maxStick[4];       /* +0x254 */
+	f32 m_minStick[4];       /* +0x264 (DWARF m_minStick) */
+	f32 m_deadTime[4];       /* +0x274 */
 
-	f32 m_LeftStickDilated[2];  /* +0xe8 */
-	f32 m_RightStickDilated[2]; /* +0xf0 */
-	f32 m_inertiaStick[4];   /* release: new member; +0x138, each axis's value after the last inertia step (left x, y, right x, y), zeroed by the constructor (0x21f5b8 (release)), kept by Tick (0x21e70c (release)); name: the user's decision, row M131 */
-
-	bool m_DataIsGood;       /* +0xf8; release: moved to +0x148, and every member from here on 80 bytes further (m_stickType +0x1a4; the release CPad is 500 bytes, new 500 in CreatePad 0x21d22c (release)) */
-
-	u8 m_ActAlign[6];        /* +0xf9 */
-
-	s32 m_RotationVibration;
-	s32 m_RotationSpeed;
-	s32 m_ControlNum;
-	s32 m_Consuption;
-
-	u8 m_lastStickRaw[4];
-	f32 m_lastStickVal[4];
-	f32 m_maxStick[4];
-	f32 m_minStick[4];       /* +0x134 (DWARF m_minStick) */
-	f32 m_deadTime[4];       /* +0x144 */
-
-	CStickType m_stickType[2]; /* +0x154 */
+	CStickType m_stickType[2]; /* +0x284 */
 	/* @socom-skeleton decl 4CPad */
 public:
 	CPad(int, int);
@@ -188,7 +179,6 @@ public:
 	void SetPreset(int, int);
 	void CheckStickVelocity(float &, float &, int);
 	void Dilate(float &, float &, int);
-	bool GetSingleClick(PAD_BUTTON); /* port: bool (0x219a50 returns 0/1) */
 	bool GetDoubleClick(PAD_BUTTON); /* port: bool (0x219a00 returns 0/1) */
 	void UpdateButton(PAD_BUTTON, unsigned int, float); /* release: the button's pressure (0..255) as a third argument (f12, Tick 0x21e864 (release)) */
 	/* @socom-skeleton end 4CPad */
@@ -247,11 +237,11 @@ public:
 	virtual void OnMissionEnd() {}
 	virtual void SetAiNetState(unsigned int);
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, void *, bool);
-	u8 GetRemoteAiState();
-	CZSealBody *GetRemoteAiFollowMaster();
-	/* after CSealCtrl's 0x240 bytes (PostMortemPreTick 0x2ce220); names invented */
-	f32 m_fade_min;  /* +0x240: 0.001 */
-	f32 m_fade_time; /* +0x244: 2 s */
+	virtual u8 GetRemoteAiState(); /* SOCOM 2: virtual, slot +0xa4 */
+	bool IsInVehicle() const;
+	/* after CSealCtrl's bytes (PostMortemPreTick 0x2ce220); names invented */
+	f32 m_fade_min;  /* +0x240, +0x250 (s2): 0.001 */
+	f32 m_fade_time; /* +0x244, +0x254 (s2): 2 s */
 };
 /* @socom-skeleton end 11CRemoteCtrl */
 #endif

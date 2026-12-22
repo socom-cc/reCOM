@@ -624,6 +624,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_advance_camera = false;
 	m_retreat_camera = false;
 	m_needs_respawn = false;
+	m_mounted = NULL; /* SOCOM 2 (zInput: CRemoteCtrl::PreTick reads it) */
 	m_do_drop_weapons = true;
 	m_inAirHorizVel = CPnt3D::zero;
 	m_aim_dir = CPnt3D::unit_nz;
@@ -651,6 +652,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_lean_into_turns = 0;
 	m_do_weapon_recoil = 0;
 	m_check_player_collision = 0;
+	m_check_walkable = 0;
 #endif
 	CBody::BodySetState(0); /* 0x257bc8 calls CBody's, not CZSealBody's */
 	m_kit.Init();
