@@ -259,6 +259,7 @@ CWorld::CWorld(const char* name)
 
 		m_default_soiltype = 0;
 		m_default_soiltype_name = NULL;
+		m_foliage_sound = NULL; /* SOCOM 2 */
 
 		/* the release's new "WorldTextSpecs" defaults (0x233a44.. (release)) */
 		m_world_text_specs[0] = 86.0f;
@@ -863,6 +864,17 @@ zdb::DiIntersect * zdb::CWorld::GetIntersects(const CPnt3D *tail, const CPnt3D *
 	return m_diInt;
 }
 
+/* SOCOM 2: CGrid::GetAltitude asks m_IntersectCharacters now, not m_AltitudeCharacters; until these
+   callers are worked they keep their answer about characters this way (what SOCOM 2 does here:
+   docs/apache-proto/notes/stage4-zGrid.md) */
+static void AltitudeWalk(zdb::CGrid* grid, zdb::DiIntersect* di)
+{
+	bool characters = di->m_IntersectCharacters;
+	di->m_IntersectCharacters = di->m_AltitudeCharacters;
+	grid->GetAltitude(di);
+	di->m_IntersectCharacters = characters;
+}
+
 /* release 0x231f00: new; GetAltitude; name: the user's decision, row 73; guess: the argument's name */
 zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height, bool characters)
 {
@@ -874,7 +886,7 @@ zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height,
 	m_diInt->m_Tail.x = pos->x;
 	m_diInt->m_Tail.y = 0.0f;
 	m_diInt->m_Tail.z = pos->z;
-	m_grid->GetAltitude(m_diInt);
+	AltitudeWalk(m_grid, m_diInt);
 	IntersectStruct *hit = NULL;
 
 	if (m_diInt->m_Cnt != 0)
@@ -893,7 +905,7 @@ zdb::IntersectStruct * zdb::CWorld::GetAltitude(const CPnt3D *pos, float height)
 	m_diInt->m_Tail.x = pos->x;
 	m_diInt->m_Tail.y = 0.0f;
 	m_diInt->m_Tail.z = pos->z;
-	m_grid->GetAltitude(m_diInt);
+	AltitudeWalk(m_grid, m_diInt);
 
 	if (m_diInt->m_Cnt == 0)
 		return NULL;
@@ -911,7 +923,7 @@ zdb::DiIntersect * zdb::CWorld::GetAltitudes(const CPnt3D *pos, float)
 	m_diInt->m_Tail.x = pos->x;
 	m_diInt->m_Tail.y = 0.0f;
 	m_diInt->m_Tail.z = z;
-	m_grid->GetAltitude(m_diInt);
+	AltitudeWalk(m_grid, m_diInt);
 	return m_diInt;
 }
 

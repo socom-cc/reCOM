@@ -47,7 +47,8 @@
 #include "gamez/zCamera/zcam.h" /* CCamera::CanSeeRegion, m_RangeScale */
 #include "gamez/zVisual/zvis.h" /* CVisual statics, ColConvTo3D */
 #include "gamez/zSystem/zsys.h" /* zTaskScheduler */
-#include "gamez/zVideo/zvid.h" /* zVid.frameTime */
+#include "gamez/zVideo/zvid.h" /* zVid.frameTime, frameNumber */
+#include "gamez/zSound/zsnd.h" /* CSnd (ClutterTick) */
 #include <libvu0.h> /* sceVu0UnitMatrix, sceVu0MulMatrix */
 #include <math.h> /* fabsf, sqrtf */
 
@@ -60,16 +61,28 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub stack */
+/* s2_proto 0x559494: deviating; moved */
 static CStack stack; /* 1-byte LOCAL object: the "pushed" flag, 0 here (nothing to pop) */
 
+/* SOCOM 2: the world's foliage sound, looked up at the first clutter an effector bends
+   (ClutterTick); the manager's constructor forgets it. Invented names */
+/* s2_proto 0x559498: new; whether the foliage sound was looked up */
+static bool g_bFoliageSoundFound;
+
+/* s2_proto 0x55949c: new; the foliage sound, NULL for none */
+static CSnd* g_pFoliageSound;
+
 /* @socom-skeleton stub Add__Q23zdb12CClutterListFPQ23zdb8CClutter */
-void zdb::CClutterList::Add(zdb::CClutter *clutter)
+/* s2_proto 0x24d1c0: deviating; a clutter in 15 lists already is refused (false), else its share count goes up; it goes behind the non-reflective ones or, when its model is reflective, to the end; the sorting pass runs from the back over the whole list */
+bool zdb::CClutterList::Add(zdb::CClutter *clutter)
 {
 	/* 0x219340: the list summary is reset when the list is empty; an animated clutter marks
-	   the list as holding repel clutter, a fading one raises m_max_farFadeSq. Appended (the ELF
-	   reserves 10 more when full); a non-fading one appended behind fading ones is swapped with
-	   the first fading one, so every non-fading clutter comes first (Render stops at the first
-	   fading one out of range). */
+	   the list as holding repel clutter, a fading one raises m_max_farFadeSq. The clutter goes
+	   in at the end of its half (m_NonReflectiveCnt), then from the back every fading one swaps
+	   places with its follower until one is found that does not fade out before the new one.
+	   ELF quirk kept: the pass is meant for one appended at the end (Render stops at the first
+	   fading one out of range); it looks at the new clutter whatever pair it swaps, so with one
+	   put in the middle it moves others about, across the two halves too. */
 	if (size() == 0)
 	{
 		m_ContainsRepelClutter = false;
@@ -82,51 +95,71 @@ void zdb::CClutterList::Add(zdb::CClutter *clutter)
 	if (clutter->m_farFade && !(clutter->m_farFadeEnd <= m_max_farFadeSq))
 		m_max_farFadeSq = clutter->m_farFadeEnd;
 
-	push_back(clutter);
+	if (size() == capacity())
+		reserve(size() + 10);
 
-	if (!clutter->m_farFade && size() >= 2 && (*this)[size() - 2]->m_farFade)
+	if (clutter->m_shares >= 15)
+		return false;
+
+	clutter->m_shares++;
+
+	if (clutter->m_node->m_reflective)
+		insert(end(), clutter);
+	else
+		insert(begin() + m_NonReflectiveCnt++, clutter);
+
+	if (size() >= 2)
 	{
-		u32 last = size() - 1;
-
-		for (u32 i = 0; i < last; i++)
+		for (s32 i = size() - 2; i >= 0; i--)
 		{
-			if ((*this)[i]->m_farFade)
-			{
-				CClutter* first = (*this)[i];
-				(*this)[i] = (*this)[last];
-				(*this)[last] = first;
-				break;
-			}
+			CClutter* at = (*this)[i];
+
+			if (!at->m_farFade)
+				continue;
+
+			if (clutter->m_farFade && clutter->m_farFadeEnd <= at->m_farFadeEnd)
+				return true;
+
+			(*this)[i] = (*this)[i + 1];
+			(*this)[i + 1] = at;
 		}
 	}
+
+	return true;
 }
 
 /* @socom-skeleton stub Render__Q23zdb12CClutterListFPQ23zdb5CCell */
 /* release 0x21cd70: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
+/* s2_proto 0x24cee0: deviating; the eye is the camera's stored position; one half of the list at a time while m_Active is set; every fading clutter beyond its own range ends the drawing, not only the first beyond the list's; a cell's half width is 0.707 of its size (was 0.5); a cell out of range restores the local lights too */
 void zdb::CClutterList::Render(zdb::CCell *cell)
 {
-	/* 0x2190c0 (CCell::RenderClutter): every clutter of the cell, local lights off, from the
+	/* 0x2190c0 (CCell::RenderClutter): the clutter of the cell, local lights off, from the
 	   camera's world position. With repel clutter the cell middle is tested against the
-	   effectors first (TestCellMid sets m_CellAnimate). At the first fading clutter the
-	   cell's x/z distance outside its middle half-cell (squared, camera range scale) must be
-	   within m_max_farFadeSq, else nothing more is drawn. Then the added colour is cleared and
-	   the local-lights flag restored. ELF quirk kept: the out-of-range return skips the
-	   restore (the flag stays off; CPipe::RenderWorld sets it again each frame). */
+	   effectors first (TestCellMid sets m_CellAnimate). At the first fading clutter the cell's
+	   distance (x and z less 0.707 of the cell size, squared, camera range scale) must be within
+	   m_max_farFadeSq, and at every fading one within its own m_farFadeEnd, else nothing more is
+	   drawn. Then the added colour is cleared and the local-lights flag restored.
+	   While m_Active is set (CPipe::RenderWorld) one call draws the non-reflective half and the
+	   next the rest. */
 	if (size() == 0)
 		return;
 
+	bool localLights = CVisual::m_applyLocalLights;
+	CVisual::m_applyLocalLights = false;
+	CCamera* camera = thePipe.m_camera;
+
+	/* 0x24cf3c (s2) reads the position that CCamera::Update keeps at +0x2ac (0x210ac8 (s2)), a
+	   new member (zCamera); the same point */
 	CPnt3D eye;
 	eye.x = 0.0f;
 	eye.y = 0.0f;
 	eye.z = 0.0f;
-	bool localLights = CVisual::m_applyLocalLights;
-	CVisual::m_applyLocalLights = false;
-	CCamera* camera = thePipe.m_camera;
 	camera->TransformToWorld(eye);
 
 	bool haveMid = false;
 	bool firstFade = true;
 	CPnt3D mid;
+	f32 dist = 0.0f;
 
 	if (m_ContainsRepelClutter)
 	{
@@ -135,35 +168,46 @@ void zdb::CClutterList::Render(zdb::CCell *cell)
 		haveMid = true;
 	}
 
-	for (u32 i = 0; i < size(); i++)
+	s32 i = m_Active && m_ReflectivePass ? m_NonReflectiveCnt : 0;
+	s32 last = m_Active && !m_ReflectivePass ? m_NonReflectiveCnt : (s32)size();
+	m_ReflectivePass = !m_ReflectivePass;
+
+	for (; i < last; i++)
 	{
 		CClutter* clutter = (*this)[i];
 
-		if (clutter->m_farFade && firstFade)
+		if (clutter->m_farFade)
 		{
-			if (!haveMid)
-				cell->GetMidPoint(&mid);
+			if (firstFade)
+			{
+				if (!haveMid)
+					cell->GetMidPoint(&mid);
 
-			mid.y = eye.y;
-			mid.Sub(&eye, &mid);
-			f32 half = 0.5f * CWorld::m_world->m_grid->m_CellDim;
-			mid.x = fabsf(mid.x);
-			mid.z = fabsf(mid.z);
+				mid.y = eye.y;
+				mid.Sub(&eye, &mid);
+				f32 half = 0.707f * CWorld::m_world->m_grid->m_CellDim;
+				mid.x = fabsf(mid.x);
+				mid.z = fabsf(mid.z);
 
-			if (mid.x <= half)
-				mid.x = 0.0f;
-			else
-				mid.x = mid.x - half;
+				if (mid.x <= half)
+					mid.x = 0.0f;
+				else
+					mid.x = mid.x - half;
 
-			if (mid.z <= half)
-				mid.z = 0.0f;
-			else
-				mid.z = mid.z - half;
+				if (mid.z <= half)
+					mid.z = 0.0f;
+				else
+					mid.z = mid.z - half;
 
-			if (!((mid.x * mid.x + mid.y * mid.y + mid.z * mid.z) * camera->m_RangeScale <= m_max_farFadeSq))
-				return;
+				dist = (mid.x * mid.x + mid.y * mid.y + mid.z * mid.z) * camera->m_RangeScale;
+				firstFade = false;
 
-			firstFade = false;
+				if (!(dist <= m_max_farFadeSq))
+					break;
+			}
+
+			if (!(dist <= clutter->m_farFadeEnd))
+				break;
 		}
 
 		clutter->Render(&eye);
@@ -176,27 +220,38 @@ void zdb::CClutterList::Render(zdb::CCell *cell)
 }
 
 /* @socom-skeleton stub Free__Q23zdb12CClutterListFv */
+/* s2_proto 0x24cde0: deviating; a clutter is deleted by the last list that lets go of it; the first half's count is cleared */
 void zdb::CClutterList::Free()
 {
-	/* 0x219040: delete every clutter object, empty the list (storage kept in the ELF's
-	   vector) */
+	/* 0x219040: every clutter loses one share and is deleted with the last; empty the list
+	   (storage kept in the ELF's vector) */
 	for (iterator it = begin(); it != end(); ++it)
-		delete *it;
+	{
+		(*it)->m_shares--;
+
+		if ((*it)->m_shares == 0)
+			delete *it;
+	}
 
 	clear();
+	m_NonReflectiveCnt = 0;
 }
 
 /* @socom-skeleton stub __ct__Q23zdb8CClutterFPQ23zdb5CNode */
+/* s2_proto 0x24cc90: deviating; the share count and the frame number cleared */
 zdb::CClutter::CClutter(zdb::CNode *node)
 {
-	/* 0x218f50: identity matrix (the CMatrix member), the flag bits but 6-11 cleared, no anim,
+	/* 0x218f50: identity matrix (the CMatrix member), the flag word but bits 6-11 cleared, no anim,
 	   colour word 0xffffffff; Read fills the rest */
 	m_nearFade = 0;
 	m_farFade = 0;
 	m_animated = 0;
 	m_flag3 = 0;
 	m_flag4 = 0;
-	m_flag12 = 0;
+	m_nearFadeNegStart = 0;
+	m_flag13 = 0;
+	m_shares = 0;
+	m_frame = 0;
 	m_node = NULL;
 	m_anim = NULL;
 	m_color = 0xffffffff;
@@ -204,6 +259,7 @@ zdb::CClutter::CClutter(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub Read__Q23zdb8CClutterFPQ23zar4CZAR */
+/* s2_proto 0x24cbe0: deviating; the share count cleared again after "params", which covers its word */
 bool zdb::CClutter::Read(zar::CZAR *archive)
 {
 	/* 0x218ec0: the model is made dynamic (and its children), without multipass effects or
@@ -216,6 +272,7 @@ bool zdb::CClutter::Read(zar::CZAR *archive)
 	}
 
 	archive->Fetch("params", this, 96);
+	m_shares = 0;
 	return archive->Fetch("scale_inverse", &m_lightScale, 4);
 }
 
@@ -231,6 +288,7 @@ CPnt3D * zdb::CClutter::GetTranslate()
 
 /* @socom-skeleton stub GetMatrix__Q23zdb8CClutterFv */
 /* release 0x21caa0: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
+/* s2_proto 0x24cb00: deviating; compiler only; the order of the position's copies */
 CMatrix * zdb::CClutter::GetMatrix()
 {
 	/* 0x218df0: a static clutter's own matrix; an animated one's is built in the clutter
@@ -259,6 +317,7 @@ CMatrix * zdb::CClutter::GetMatrix()
 
 /* @socom-skeleton stub Render__Q23zdb8CClutterFP6CPnt3D */
 /* release 0x21c6d0: deviating; no CBench::countClutterNodes count (deleted with zSystem); CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
+/* s2_proto 0x24c6e0: deviating; nothing for a clutter drawn in this frame already; a drawn one keeps the frame number; the second form of the near fade (m_nearFadeNegStart) */
 void zdb::CClutter::Render(CPnt3D *eye)
 {
 	/* 0x218a10: the model node (or the anim's, ClutterTick for an animated clutter), when its
@@ -267,7 +326,13 @@ void zdb::CClutter::Render(CPnt3D *eye)
 	   nothing is drawn); the node's m_Opacity holds it while drawn. The matrix (GetMatrix,
 	   inline in the ELF) goes on the stack, the added colour and global light scale are set,
 	   a mesh node goes through RenderMesh, others through RenderNode; the light scale goes
-	   back to 1. */
+	   back to 1. Once a frame only (a clutter can be in several cells). ELF quirk kept: a new
+	   clutter counts as drawn in every frame whose number has 14 zero low bits. */
+	u32 frame = (u32)zVid.frameNumber & 0x3fff;
+
+	if (frame == m_frame)
+		return;
+
 	CNode* node = m_node;
 
 	if (node == NULL)
@@ -305,12 +370,15 @@ void zdb::CClutter::Render(CPnt3D *eye)
 
 		if (m_nearFade)
 		{
-			if (dist <= m_nearFadeStart)
+			if (dist <= (m_nearFadeNegStart ? -m_nearFadeStart : m_nearFadeStart))
 				return;
 
 			if (dist < m_nearFadeEnd)
 			{
-				opacity = opacity * (1.0f - m_nearFadeScale * (m_nearFadeEnd - dist));
+				if (m_nearFadeNegStart)
+					opacity = opacity * (m_nearFadeScale * (m_nearFadeStart + dist));
+				else
+					opacity = opacity * (1.0f - m_nearFadeScale * (m_nearFadeEnd - dist));
 
 				if (opacity < 0.00800000038f /* 0x3c03126f */)
 					return;
@@ -342,6 +410,7 @@ void zdb::CClutter::Render(CPnt3D *eye)
 		thePipe.RenderNode(node, (zdb::tag_ZVIS_FOV)0);
 	}
 
+	m_frame = frame;
 	CVisual::m_GlobalLightScale = 1.0f;
 	CStack::m_pointer--;
 	CStack::m_top--;
@@ -351,20 +420,11 @@ void zdb::CClutter::Render(CPnt3D *eye)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb12CClutterAnimFv */
-zdb::CClutterAnim::~CClutterAnim()
-{
-	/* 0x218980: the clutter's bend back to identity; the own node (never set) deleted */
-	if (m_clutter != NULL)
-		m_clutter->AnimRotation()->MakeYXZRot(0.0f, 0.0f, 0.0f);
-
-	if (m_node != NULL)
-		delete m_node;
-
-	m_node = NULL;
-}
+/* s2_proto: removed; inlined in l_Tick (0x24b8d4 (s2)) and ClearAnimations (0x24c050 (s2)); its body is in the class (zgrid.h) */
 
 /* @socom-skeleton stub TickForce__Q23zdb12CClutterAnimFP6CPnt3DP6CPnt3Dff */
 /* release 0x21c2d0: deviating; compiler only; the square roots inline (sqrt.s, were sqrtf) */
+/* s2_proto 0x24c360: deviating; compiler only; register order */
 zdb::CNode * zdb::CClutterAnim::TickForce(CPnt3D *vel, CPnt3D *delta, float dist, float radius)
 {
 	/* 0x218600 (ClutterTick, an effector over the clutter): vel is the effector's velocity,
@@ -448,24 +508,25 @@ zdb::CNode * zdb::CClutterAnim::TickForce(CPnt3D *vel, CPnt3D *delta, float dist
 }
 
 /* @socom-skeleton stub __ct__Q23zdb19CClutterAnimManagerFv */
+/* s2_proto 0x24c2c0: deviating; the foliage sound is forgotten */
 zdb::CClutterAnimManager::CClutterAnimManager()
 {
 	/* 0x218560: identity m_matrix, empty lists, the "CClutterAnimManager" task (0.95) */
 	sceVu0UnitMatrix(m_matrix.m_matrix);
+	g_bFoliageSoundFound = false;
+	g_pFoliageSound = NULL;
 	zTaskScheduler.AddTask("CClutterAnimManager", Tick, 0.95f, NULL);
 	m_ClutterAnims.clear();
 }
 
 /* @socom-skeleton stub __dt__Q23zdb19CClutterAnimManagerFv */
+/* s2_proto 0x24c170: deviating; compiler only; the anims through ClearAnimations */
 zdb::CClutterAnimManager::~CClutterAnimManager()
 {
 	/* 0x218300: the task removed, every anim and effector deleted */
 	zTaskScheduler.RemoveTask("CClutterAnimManager", false);
 
-	for (std::list<CClutterAnim*>::iterator it = m_ClutterAnims.begin(); it != m_ClutterAnims.end(); ++it)
-		delete *it;
-
-	m_ClutterAnims.clear();
+	ClearAnimations(false);
 
 	for (std::list<tag_CLUTTER_EFFECTOR*>::iterator it = m_ClutterEffectors.begin(); it != m_ClutterEffectors.end(); ++it)
 		delete *it;
@@ -474,6 +535,7 @@ zdb::CClutterAnimManager::~CClutterAnimManager()
 }
 
 /* @socom-skeleton stub ClearAnimations__Q23zdb19CClutterAnimManagerFb */
+/* s2_proto 0x24c050: deviating; compiler only; ~CClutterAnim inline; the list erase call */
 void zdb::CClutterAnimManager::ClearAnimations(bool detach)
 {
 	/* 0x2181c0 (ReOpen_Unload1 with true): every anim deleted (inline dtor: the clutter's
@@ -491,6 +553,7 @@ void zdb::CClutterAnimManager::ClearAnimations(bool detach)
 }
 
 /* @socom-skeleton stub ClearEffectors__Q23zdb19CClutterAnimManagerFv */
+/* s2_proto 0x24bfc0: deviating; compiler only; the list erase call */
 void zdb::CClutterAnimManager::ClearEffectors()
 {
 	/* 0x218110 */
@@ -502,6 +565,7 @@ void zdb::CClutterAnimManager::ClearEffectors()
 
 /* @socom-skeleton stub TestCellMid__Q23zdb19CClutterAnimManagerFP6CPnt3DP6CPnt3D */
 /* release 0x21bc20: deviating; source unchanged; CWorld's grid 16 bytes further (zNode's CWorld layout, read by name) */
+/* s2_proto 0x24be70: deviating; compiler only; x and z subtracted one by one */
 void zdb::CClutterAnimManager::TestCellMid(CPnt3D *mid, CPnt3D *eye)
 {
 	/* 0x217f50 (CClutterList::Render of a cell with repel clutter): m_CellAnimate is set when
@@ -535,6 +599,7 @@ void zdb::CClutterAnimManager::TestCellMid(CPnt3D *mid, CPnt3D *eye)
 
 /* @socom-skeleton stub ClutterTick__Q23zdb19CClutterAnimManagerFPQ23zdb8CClutter */
 /* release 0x21b860: deviating; compiler only; the square root inline (sqrt.s, was sqrtf) */
+/* s2_proto 0x24ba60: deviating; the world's foliage sound at the clutter's position when a bend starts */
 zdb::CNode * zdb::CClutterAnimManager::ClutterTick(zdb::CClutter *clutter)
 {
 	/* 0x217ba0 (CClutter::Render of an animated clutter): in an animated cell, the first
@@ -572,6 +637,19 @@ zdb::CNode * zdb::CClutterAnimManager::ClutterTick(zdb::CClutter *clutter)
 
 		if (anim == NULL)
 		{
+			if (!g_bFoliageSoundFound)
+			{
+				const char* name = CWorld::m_world->m_foliage_sound;
+				g_bFoliageSoundFound = true;
+#ifdef SOCOM_PORT /* no world sets the name yet (CWorld::SetFoliageSound 0x2603d0 (s2), zNode); std::string(NULL) aborts */
+				if (name != NULL)
+#endif
+					g_pFoliageSound = CSnd::GetSoundByName(name);
+			}
+
+			if (g_pFoliageSound != NULL)
+				g_pFoliageSound->PlaySound3D(clutter->GetTranslate(), 1.0f, 0, NULL, 255);
+
 			anim = new CClutterAnim;
 
 			if (anim != NULL)
@@ -633,6 +711,7 @@ zdb::CNode * zdb::CClutterAnimManager::ClutterTick(zdb::CClutter *clutter)
 }
 
 /* @socom-skeleton stub l_Tick__Q23zdb19CClutterAnimManagerFfPv */
+/* s2_proto 0x24b770: deviating; compiler only; ~CClutterAnim inline; the list erase call */
 void zdb::CClutterAnimManager::l_Tick(float dt, void *)
 {
 	/* 0x217840: every anim counts its time down and flips its wobble each 0.5 s; one whose
@@ -702,6 +781,7 @@ bool zdb::CClutterAnimManager::Tick(float dt, void *data)
 }
 
 /* @socom-skeleton stub RegisterEffector__Q23zdb19CClutterAnimManagerFPCvPC6CPnt3DfPC6CPnt3D */
+/* s2_proto 0x24b660: deviating; compiler only; the list insert call */
 void zdb::CClutterAnimManager::RegisterEffector(const void *owner, const CPnt3D *pos, float radius, const CPnt3D *vel)
 {
 	/* 0x217730 (PostCreateSeal): appended */
@@ -721,6 +801,7 @@ void zdb::CClutterAnimManager::RegisterEffector(const void *owner, const CPnt3D 
 }
 
 /* @socom-skeleton stub UnRegisterEffector__Q23zdb19CClutterAnimManagerFPCv */
+/* s2_proto 0x24b5d0: deviating; compiler only; the list erase call */
 void zdb::CClutterAnimManager::UnRegisterEffector(const void *owner)
 {
 	/* 0x217680 (~CZSealBody): the owner's first effector deleted and removed */
@@ -734,3 +815,6 @@ void zdb::CClutterAnimManager::UnRegisterEffector(const void *owner)
 		}
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x58e200: deviating; compiler only; the destructor record of that object; moved */

@@ -45,9 +45,9 @@
 #include "gamez/zNode/node_saveload.h"
 #include "gamez/zArchive/zar.h" /* CZAR (ReadClutter) */
 #include "gamez/zRender/zrender.h" /* CBBox8 (gridAddNodeToGrids) */
-#include <math.h> /* sqrtf (AddClutter) */
-#include <stdio.h> /* sprintf (ReadClutter) */
-#include <string.h> /* strcmp, strncmp (ReadClutter) */
+#include <math.h> /* sqrtf */
+#include <stdio.h> /* sprintf (Create) */
+#include <string.h> /* strcat, strcmp, strncmp (ReadClutter) */
 
 namespace zdb
 {
@@ -88,6 +88,7 @@ int xCurCell;
 int zCurCell;
 
 /* @socom-skeleton body __ct__Q23zdb5CGridFv */
+/* s2_proto 0x24adf0: deviating; compiler only; the store order */
 namespace zdb {
 CGrid::CGrid()
     {
@@ -110,6 +111,7 @@ CGrid::CGrid()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb5CGridFv */
+/* s2_proto 0x24ad80: deviating; compiler only; saved registers */
 zdb::CGrid::~CGrid()
 {
 	/* 0x216ed0: Destroy, then the clutter manager. port: the manager goes first - its anims'
@@ -155,6 +157,7 @@ CGridAtom** CGrid::gridGetAtomBasePtr(s32 x, s32 y)
 
 /* @socom-skeleton body gridAddNodeToGrids__Q23zdb5CGridFPQ23zdb5CNode */
 /* release 0x21a6b0: deviating; a cell node is not added; the world box is the min/max of the bbox's 8 transformed corners (was 2 corners swapped per axis); a cell slot always has its cell first, so the empty-slot case is gone */
+/* s2_proto 0x24a9f0: deviating; compiler only; CNode::GetBBox called for the parent, not inlined; IsCell one vtable slot further */
 /* @socom-skeleton body gridAddNodeToGrids__Q23zdb5CGridFPQ23zdb5CNode */
 namespace zdb {
 void CGrid::gridAddNodeToGrids(CNode* node)
@@ -244,6 +247,7 @@ void CGrid::gridAddNodeToGrids(CNode* node)
 }
 
 /* @socom-skeleton body gridRemoveNodeFromGrids__Q23zdb5CGridFPQ23zdb5CNode */
+/* s2_proto 0x24a900: deviating; compiler only; register order */
 namespace zdb {
 void CGrid::gridRemoveNodeFromGrids(CNode* node)
     {
@@ -275,9 +279,10 @@ void CGrid::gridRemoveNodeFromGrids(CNode* node)
 }
 
 /* @socom-skeleton stub SetCellBoundary__Q23zdb5CGridF6CPnt3D6CPnt3D */
+/* s2_proto 0x24a7d0: deviating; compiler only; the cell test reads one byte of m_type */
 /* the cell node at (x, z) of the clamped grid, as SetCellBoundary and GetNextCell inline it:
    the first atom of the cell's slot (gridGetAtomBasePtr) when its node is a cell (the asm
-   compares the low half of m_type with 10) */
+   compares the low half of m_type with 10; SOCOM 2 its low byte) */
 static zdb::CCell* GridCellAt(zdb::CGrid* grid, s32 x, s32 z)
 {
 	zdb::CGridAtom** base = grid->gridGetAtomBasePtr(x, z);
@@ -287,7 +292,7 @@ static zdb::CCell* GridCellAt(zdb::CGrid* grid, s32 x, s32 z)
 
 	zdb::CNode* node = (*base)->Ent;
 
-	if (static_cast<u16>(node->m_type) != 10)
+	if (static_cast<u8>(node->m_type) != 10)
 		return NULL;
 
 	return static_cast<zdb::CCell*>(node);
@@ -305,6 +310,7 @@ zdb::CCell * zdb::CGrid::SetCellBoundary(CPnt3D lo, CPnt3D hi)
 }
 
 /* @socom-skeleton stub GetNextCell__Q23zdb5CGridFv */
+/* s2_proto 0x24a650: deviating; compiler only; the cell test reads one byte of m_type */
 zdb::CCell * zdb::CGrid::GetNextCell()
 {
 	/* 0x216700: the next cell of the SetCellBoundary range, row by row (x fastest); NULL past
@@ -325,6 +331,7 @@ zdb::CCell * zdb::CGrid::GetNextCell()
 }
 
 /* @socom-skeleton body addOrderedCellAtom__Q23zdb5CGridFiib */
+/* s2_proto 0x24a4c0: deviating; compiler only; register order */
 namespace zdb {
 void CGrid::addOrderedCellAtom(s32 ix, s32 iy, bool force)
     {
@@ -376,6 +383,7 @@ void CGrid::addOrderedCellAtom(s32 ix, s32 iy, bool force)
 
 /* @socom-skeleton body buildOrderedCellAtomList__Q23zdb5CGridFPC6CPnt3D */
 /* release 0x219fb0: deviating; compiler only; float-to-int inline (cvt.w.s, was fptosi) */
+/* s2_proto 0x24a2d0: deviating; compiler only; register order */
 namespace zdb {
 void CGrid::buildOrderedCellAtomList(const CPnt3D* point)
     {
@@ -443,6 +451,7 @@ void CGrid::buildOrderedCellAtomList(const CPnt3D* point)
 
 /* @socom-skeleton body SetTraversalExtents__Q23zdb5CGridFPC6CPnt3Dib */
 /* release 0x219da0: deviating; compiler only; float-to-int inline (cvt.w.s, was fptosi), the 0.0001 loaded once for the loop */
+/* s2_proto 0x24a0d0: deviating; compiler only; register order */
 namespace zdb {
 void CGrid::SetTraversalExtents(const CPnt3D* point, s32 count, bool lineWalk)
     {
@@ -526,6 +535,7 @@ void CGrid::SetTraversalExtents(const CPnt3D* point, s32 count, bool lineWalk)
 
 /* @socom-skeleton body SetTraversalBoundaryOrdered__Q23zdb5CGridFPC6CPnt3DPC6CPnt3Dib */
 /* release 0x219c20: deviating; compiler only; the square root inline (sqrt.s, was sqrtf) */
+/* s2_proto 0x249db0: deviating; compiler only; register order */
 namespace zdb {
 void CGrid::SetTraversalBoundaryOrdered(const CPnt3D* point, const CPnt3D* boundary, s32 count, bool lineWalk)
     {
@@ -572,6 +582,7 @@ void CGrid::SetTraversalBoundaryOrdered(const CPnt3D* point, const CPnt3D* bound
 
 /* @socom-skeleton body SetTraversalBoundary__Q23zdb5CGridFPC6CPnt3Dib */
 /* release 0x219b10: deviating; compiler only; the square root inline (sqrt.s, was sqrtf) */
+/* s2_proto 0x249c90: deviating; compiler only; register order */
 namespace zdb {
 void CGrid::SetTraversalBoundary(const CPnt3D* point, s32 tick, bool lineWalk)
     {
@@ -605,7 +616,23 @@ void CGrid::SetTraversalBoundary(const CPnt3D* point, s32 tick, bool lineWalk)
     }
 }
 
+/* s2_proto 0x249f40: new; the traversal over a rectangle: two corner points and their edge normals */
+void zdb::CGrid::SetTraversalRect(const CFRect& rect)
+{
+	/* SetTraversalBoundary with (left, top) and (right, bottom) as an open two-point boundary:
+	   every cell of the rectangle, as gridCellOut does not cull those */
+	CPnt3D point[2];
+	point[0].x = rect.left;
+	point[0].y = 0.0f;
+	point[0].z = rect.top;
+	point[1].x = rect.right;
+	point[1].y = 0.0f;
+	point[1].z = rect.bottom;
+	SetTraversalBoundary(point, 2, false); /* inline in the ELF */
+}
+
 /* @socom-skeleton body gridCellOut__Q23zdb5CGridFii */
+/* s2_proto 0x249b40: deviating; compiler only; register order */
 namespace zdb {
 bool CGrid::gridCellOut(s32 ix, s32 iy)
     {
@@ -674,6 +701,7 @@ CGridAtom* CGrid::StartTraversalOrdered()
 }
 
 /* @socom-skeleton body gridGetNextIndex__Q23zdb5CGridFv */
+/* s2_proto 0x2498c0: deviating; compiler only; register order */
 namespace zdb {
 bool CGrid::gridGetNextIndex()
     {
@@ -757,6 +785,7 @@ bool CGrid::gridGetNextIndex()
 }
 
 /* @socom-skeleton stub gridGetGridXandZIndex__Q23zdb5CGridFPiPiff */
+/* s2_proto 0x249810: deviating; compiler only; the VU0 block and the float-to-int order */
 void zdb::CGrid::gridGetGridXandZIndex(int *x, int *z, float px, float pz)
 {
 	/* 0x215a30: VU0 vftoi0 (truncating) of the scaled offsets, clamped to the grid */
@@ -775,6 +804,7 @@ void zdb::CGrid::gridGetGridXandZIndex(int *x, int *z, float px, float pz)
 }
 
 /* @socom-skeleton body GetNextAtom__Q23zdb5CGridFv */
+/* s2_proto 0x2496f0: deviating; compiler only; register order */
 namespace zdb {
 CGridAtom* CGrid::GetNextAtom()
     {
@@ -813,6 +843,7 @@ CGridAtom* CGrid::GetNextAtom()
 }
 
 /* @socom-skeleton body GetNextAtomOrdered__Q23zdb5CGridFv */
+/* s2_proto 0x249640: deviating; compiler only; register order */
 namespace zdb {
 CGridAtom* CGrid::GetNextAtomOrdered()
     {
@@ -861,6 +892,7 @@ void zdb::CGrid::Insert(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub Remove__Q23zdb5CGridFPQ23zdb5CNode */
+/* s2_proto 0x249530: deviating; compiler only; register order */
 void zdb::CGrid::Remove(zdb::CNode *node)
 {
 	/* 0x215760: unlink every atom of the node from its cell list, return it to the free
@@ -894,6 +926,7 @@ void zdb::CGrid::Remove(zdb::CNode *node)
 
 /* @socom-skeleton body Update__Q23zdb5CGridFPQ23zdb5CNode */
 /* release 0x2192f0: deviating; nothing for a NULL node or a cell (IsCell, vtable +0x2c) */
+/* s2_proto 0x249420: deviating; compiler only; IsCell one vtable slot further */
 namespace zdb {
 void CGrid::Update(CNode* node)
     {
@@ -930,6 +963,7 @@ void CGrid::Update(CNode* node)
 
 /* @socom-skeleton body Create__Q23zdb5CGridFPQ23zdb6CWorldPCQ23zdb15tag_GRID_PARAMS */
 /* release 0x218f30: deviating; the atom tables zeroed (_calloc, line tags 1057 / 1060 / 1069, were _malloc 1010 / 1014 / 1024) and the slot table of pointers (4 bytes a cell, was 12); the cells at x/z times the cell size from 0 (no grid origin); each cell named by its slot index and put in its slot as its first atom */
+/* s2_proto 0x249050: deviating; compiler only; the line tags 1055 / 1058 / 1067, a longer name buffer, the world's box through CNode::GetBBox; a cell of 288 bytes */
 namespace zdb {
 bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
     {
@@ -937,22 +971,7 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
         
         m_world = world;
         m_posts = params->m_posts;
-
-        if (m_world->m_use_parent_bbox)
-        {
-            CNode* parent = m_world->m_parent;
-            bbox = parent->m_bbox;
-
-            if (m_world->m_use_parent_bbox)
-            {
-                bbox = *parent->GetBBox();
-            }
-        }
-        else
-        {
-            bbox = m_world->m_bbox;
-        }
-
+        bbox = *m_world->GetBBox();
         m_origin = bbox.m_min;
 
         m_CellCount.cx = params->m_CellCount.cx;
@@ -972,8 +991,8 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
         
         m_AtomCnt = 16384;
         m_AtomFreeCnt = m_AtomCnt;
-        m_AtomBuf = static_cast<CGridAtom*>(_calloc(sizeof(CGridAtom), m_AtomCnt, "grid_main.cpp", 1057)); /* was _malloc(n * 12), line 1010 */
-        m_FreeAtoms = static_cast<CGridAtom**>(_calloc(sizeof(CGridAtom*), m_AtomCnt, "grid_main.cpp", 1060)); /* was _malloc(n * 4), line 1014 */
+        m_AtomBuf = static_cast<CGridAtom*>(_calloc(sizeof(CGridAtom), m_AtomCnt, "grid_main.cpp", 1055)); /* was _malloc(n * 12), line 1010 */
+        m_FreeAtoms = static_cast<CGridAtom**>(_calloc(sizeof(CGridAtom*), m_AtomCnt, "grid_main.cpp", 1058)); /* was _malloc(n * 4), line 1014 */
 
         /* 0x21545c: the free list holds every atom of the buffer. Was `m_FreeAtoms + ex`
            with ex stepping by 4 - pointer arithmetic on CGridAtom** - which filled every
@@ -983,7 +1002,7 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
 
         m_AtomFreePtr = m_AtomCnt - 1;
 
-        m_Atoms = static_cast<CGridAtom**>(_calloc(sizeof(CGridAtom*), m_CellCount.cx * m_CellCount.cy, "grid_main.cpp", 1069)); /* was _malloc(cells * 12), line 1024 */
+        m_Atoms = static_cast<CGridAtom**>(_calloc(sizeof(CGridAtom*), m_CellCount.cx * m_CellCount.cy, "grid_main.cpp", 1067)); /* was _malloc(cells * 12), line 1024 */
 
         world->ReserveChildren(m_CellCount.cy * m_CellCount.cx);
 
@@ -995,7 +1014,7 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
                 s32 cx = 0;
                 s32 cy = 0;
                 CPnt3D cellpos;
-                char buf[24];
+                char buf[64];
 
                 /* 0x219140 (release): from 0, not from the grid origin (was origin +) */
                 cellpos.x = x * m_CellDim;
@@ -1023,7 +1042,7 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
 
                 s32 slot = cx + cy * m_CellCount.cx;
                 CCell* cell = new CCell(&cellpos, m_CellDim);
-                snprintf(buf, 24, "cell%06d", slot); /* the slot index (was a running count) */
+                sprintf(buf, "cell%06d", slot); /* the slot index (was a running count) */
                 cell->SetName(buf);
                 world->AddChild(cell);
 
@@ -1047,6 +1066,7 @@ bool CGrid::Create(CWorld* world, const tag_GRID_PARAMS* params)
 }
 
 /* release 0x218e00: new; GetCell; name: the user's decision, row 65 */
+/* s2_proto 0x248f20: deviating; compiler only; the cell test reads one byte of m_type */
 zdb::CCell * zdb::CGrid::GetCell(float x, float z)
 {
 	/* the cell under (x, z): the cell index as SetTraversalExtents takes it (+0.0001, clamped
@@ -1073,6 +1093,7 @@ zdb::CCell * zdb::CGrid::GetCell(float x, float z)
 
 /* @socom-skeleton stub Destroy__Q23zdb5CGridFv */
 /* release 0x218c50: deviating; line tags 1174 / 1175 / 1176 (were 1160 / 1161 / 1162) */
+/* s2_proto 0x248c20: deviating; compiler only; the line tags 1172 / 1173 / 1174; gridRemoveNodeFromGrids inline */
 void zdb::CGrid::Destroy()
 {
 	/* 0x215120: the world's non-cell children leave the grid, the cells are deleted
@@ -1103,62 +1124,34 @@ void zdb::CGrid::Destroy()
 	}
 
 	if (m_Atoms != NULL)
-		_free(m_Atoms, "grid_main.cpp", 1174); /* was 0x488 (1160) */
+		_zfree(m_Atoms, "grid_main.cpp", 1172); /* was 0x488 (1160) */
 
 	m_Atoms = NULL;
 
 	if (m_AtomBuf != NULL)
-		_free(m_AtomBuf, "grid_main.cpp", 1175); /* was 0x489 (1161) */
+		_zfree(m_AtomBuf, "grid_main.cpp", 1173); /* was 0x489 (1161) */
 
 	m_AtomBuf = NULL;
 
 	if (m_FreeAtoms != NULL)
-		_free(m_FreeAtoms, "grid_main.cpp", 1176); /* was 0x48a (1162) */
+		_zfree(m_FreeAtoms, "grid_main.cpp", 1174); /* was 0x48a (1162) */
 
 	m_FreeAtoms = NULL;
 }
 
 /* @socom-skeleton stub AddClutter__Q23zdb5CGridFPQ23zdb8CClutter */
 /* release 0x218a10: deviating; compiler only; float-to-int and the square root inline (cvt.w.s, sqrt.s; were fptosi, sqrtf) */
+/* s2_proto 0x248930: deviating; into every cell under the model's box (was: the cell under its position only); no m_ClutterTol */
 bool zdb::CGrid::AddClutter(zdb::CClutter *clutter)
 {
-	/* 0x214ed0 (ReadClutter): into the cell under the clutter's position (x/z cell index
-	   clamped to the grid, the ELF clamps twice); m_ClutterTol grows to the length of the
-	   model's box diagonal. 0 without a cell there or without a model. */
+	/* 0x214ed0 (ReadClutter): the model's box, by the clutter's size (m_lightScale is its
+	   inverse) and moved to its place, gives the cells; the clutter goes into each of them. 0
+	   without a cell under its position, without a model, or when a cell refuses it (it is in 15
+	   already; the ones before keep it). ELF quirk kept: the box is not turned with the
+	   clutter's matrix. */
 	CPnt3D* pos = clutter->GetTranslate();
-	f32 z = pos->z;
-	s32 ix = (s32)(m_InvCellDim * ((pos->x - m_origin.x) + 0.0001f));
 
-	if (ix < 0)
-		ix = 0;
-
-	s32 maxX = m_CellCount.cx - 1;
-
-	if (maxX < ix)
-		ix = maxX;
-
-	s32 iz = (s32)(m_InvCellDim * ((z - m_origin.z) + 0.0001f));
-
-	if (iz < 0)
-		iz = 0;
-
-	s32 maxZ = m_CellCount.cy - 1;
-
-	if (maxZ < iz)
-		iz = maxZ;
-
-	CNode* cell = NULL;
-	CGridAtom** base = &m_Atoms[ix + iz * m_CellCount.cx];
-
-	if (base != NULL && *base != NULL)
-	{
-		cell = (*base)->Ent;
-
-		if (cell->m_type != (u32)CNode::TYPE::CELL)
-			cell = NULL;
-	}
-
-	if (cell == NULL)
+	if (GetCell(pos->x, pos->z) == NULL)
 		return false;
 
 	CNode* node = clutter->m_node;
@@ -1167,18 +1160,35 @@ bool zdb::CGrid::AddClutter(zdb::CClutter *clutter)
 		return false;
 
 	CBBox* box = node->GetBBox();
-	CPnt3D size;
-	box->m_max.Sub(&box->m_min, &size);
-	f32 len = sqrtf(size.x * size.x + size.y * size.y + size.z * size.z);
+	CPnt3D lo;
+	box->m_min.Scale(1.0f / clutter->m_lightScale, &lo);
+	CPnt3D hi;
+	box->m_max.Scale(1.0f / clutter->m_lightScale, &hi);
+	const CPnt3D* place = reinterpret_cast<const CPnt3D*>(clutter->GetMatrix()->m_matrix[3]);
+	lo.Add(place, &lo);
+	hi.Add(place, &hi);
 
-	if (!(len <= m_ClutterTol))
-		m_ClutterTol = len;
+	bool added = true;
+	SetTraversalRect(CFRect(lo, hi));
 
-	static_cast<CCell*>(cell)->AddClutter(clutter);
-	return true;
+	for (CGridAtom* atom = StartTraversal(); atom != NULL; atom = GetNextAtom())
+	{
+		CNode* cell = atom->GetCell();
+
+		if (cell == NULL)
+			continue;
+
+		added = static_cast<CCell*>(cell)->AddClutter(clutter);
+
+		if (!added)
+			break;
+	}
+
+	return added;
 }
 
 /* @socom-skeleton stub DeleteClutter__Q23zdb5CGridFv */
+/* s2_proto 0x248890: deviating; compiler only; the cell test reads one byte of m_type */
 void zdb::CGrid::DeleteClutter()
 {
 	/* 0x214e30 (ReadClutter when clutter was read before): every cell's clutter deleted.
@@ -1194,11 +1204,12 @@ void zdb::CGrid::DeleteClutter()
 }
 
 /* @socom-skeleton body GetCell__Q23zdb9CGridAtomFv */
+/* s2_proto 0x248860: deviating; compiler only; the cell test reads one byte of m_type */
 namespace zdb {
 CNode* CGridAtom::GetCell()
     {
         /* 0x214e00: the node type (lhu +0x58) 10 is a cell */
-        if (Ent->m_type != (u32)CNode::TYPE::CELL)
+        if (static_cast<u8>(Ent->m_type) != (u32)CNode::TYPE::CELL)
             return NULL;
 
         return Ent;
@@ -1206,6 +1217,7 @@ CNode* CGridAtom::GetCell()
 }
 
 /* @socom-skeleton body Read__Q23zdb5CGridFRQ23zdb9CSaveLoad */
+/* s2_proto 0x248790: deviating; the parameters are zeroed first */
 namespace zdb {
 bool CGrid::Read(CSaveLoad& sload)
     {
@@ -1214,6 +1226,7 @@ bool CGrid::Read(CSaveLoad& sload)
            (the Fetch result is folded to 1 either way). Was: no grid without the key, and
            the key fetched over this CGrid. */
         tag_GRID_PARAMS params;
+        memset(&params, 0, sizeof(params));
         params.m_AtomCnt = N_ATOMS;
         params.m_posts = 16;
         params.m_CellDim = 640.0f;
@@ -1227,6 +1240,7 @@ bool CGrid::Read(CSaveLoad& sload)
 
 /* @socom-skeleton stub ReadClutter__Q23zdb5CGridFPCcPCc */
 /* release 0x218500: deviating; source unchanged; the archive keys' children are a vector (zArchive's CKeyRing), the CZAR 16 bytes larger and Open passes the new argument 0 */
+/* s2_proto 0x2483d0: deviating; the same path put together with strcat (was one sprintf format per case); a clutter can end up in several cells */
 void zdb::CGrid::ReadClutter(const char *name, const char *root)
 {
 	/* 0x214940 (CSaveLoad::Load, root NULL): clutter read before is deleted and the clutter
@@ -1243,29 +1257,23 @@ void zdb::CGrid::ReadClutter(const char *name, const char *root)
 	if (m_ClutterAnimManager == NULL)
 		m_ClutterAnimManager = new CClutterAnimManager();
 
-	char path[64];
+	char path[76];
+	path[0] = '\0';
+
+	if (root != NULL)
+		strcat(path, root);
+
+	strcat(path, "/");
+	strcat(path, "run/");
 
 	if (strncmp(name, "mp", 2) == 0)
-	{
-		if (root != NULL)
-			sprintf(path, "%s/run/mp/%s/clutter.zar", root, name);
-		else
-			sprintf(path, "/run/mp/%s/clutter.zar", name);
-	}
+		strcat(path, "mp/");
 	else if (strncmp(name, "m", 1) == 0)
-	{
-		if (root != NULL)
-			sprintf(path, "%s/run/sp/%s/clutter.zar", root, name);
-		else
-			sprintf(path, "/run/sp/%s/clutter.zar", name);
-	}
-	else
-	{
-		if (root != NULL)
-			sprintf(path, "%s/run/%s/clutter.zar", root, name);
-		else
-			sprintf(path, "/run/%s/clutter.zar", name);
-	}
+		strcat(path, "sp/");
+
+	strcat(path, name);
+	strcat(path, "/");
+	strcat(path, "clutter.zar");
 
 	zar::CZAR archive(NULL, NULL);
 
@@ -1301,7 +1309,13 @@ void zdb::CGrid::ReadClutter(const char *name, const char *root)
 
 						if (clutter->Read(&archive))
 						{
+							/* ELF quirk: one refused by a later cell is deleted though the cells
+							   before still hold it */
+#ifdef SOCOM_PORT /* those cells delete it */
+							if (!AddClutter(clutter) && clutter->m_shares == 0)
+#else
 							if (!AddClutter(clutter))
+#endif
 								delete clutter;
 						}
 						else
@@ -1326,3 +1340,21 @@ void zdb::CGrid::ReadClutter(const char *name, const char *root)
 	if (m_ClutterCreated && m_ClutterAnimManager == NULL)
 		m_ClutterAnimManager = new CClutterAnimManager();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51cd28: new; the string "run/" */
+/* s2_proto 0x51cd30: new; the string "mp" */
+/* s2_proto 0x51cd38: new; the string "mp/" */
+/* s2_proto 0x51cd48: new; the string "sp/" */
+/* s2_proto 0x51cd50: new; the string "clutter.zar" */
+/* s2_proto 0x51cd20: new; the string "/" */
+/* s2_proto 0x51cd40: new; the string "m" */
+/* s2_proto: removed; (0x466e70) "mp", now at 0x51cd30 (s2) */
+/* s2_proto: removed; (0x466e80) "%s/run/mp/%s/clutter.zar", ReadClutter puts the path together from parts */
+/* s2_proto: removed; (0x466ea0) "/run/mp/%s/clutter.zar", ReadClutter puts the path together from parts */
+/* s2_proto: removed; (0x466eb8) "m", now at 0x51cd40 (s2) */
+/* s2_proto: removed; (0x466ec0) "%s/run/sp/%s/clutter.zar", ReadClutter puts the path together from parts */
+/* s2_proto: removed; (0x466ee0) "/run/sp/%s/clutter.zar", ReadClutter puts the path together from parts */
+/* s2_proto: removed; (0x466f00) "%s/run/%s/clutter.zar", ReadClutter puts the path together from parts */
+/* s2_proto: removed; (0x466f20) "/run/%s/clutter.zar", ReadClutter puts the path together from parts */
+/* s2_proto: removed; (0x4efb00) an object of the compiler's, 20 bytes; nothing of this unit has it any more */

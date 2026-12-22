@@ -30,7 +30,10 @@ namespace zdb
 		u32 m_flag4 : 2;      /* bits 4-5: cleared by the ctor, not read */
 		u32 m_useRegion : 1;  /* bit 6: drawn only when the camera can see m_region */
 		u32 m_region : 5;     /* bits 7-11: region shift (CCamera::CanSeeRegion(1 << m_region)) */
-		u32 m_flag12 : 20;    /* bits 12-31: cleared by the ctor, not read */
+		u32 m_nearFadeNegStart : 1; /* SOCOM 2: new; bit 12: m_nearFadeStart is stored negative and the near fade grows from it (Render 0x24c884 (s2)) */
+		u32 m_flag13 : 1;     /* bit 13: cleared by the ctor, not read */
+		u32 m_shares : 4;     /* SOCOM 2: new; bits 14-17: the cell lists that hold it, at most 15 (CClutterList::Add 0x24d250 / Free 0x24ce48 (s2)); not from the archive */
+		u32 m_frame : 14;     /* SOCOM 2: new; bits 18-31: the low bits of the frame number it was drawn in last (Render 0x24c70c / 0x24ca80 (s2)): a clutter in several cells is drawn once a frame */
 		f32 m_nearFadeStart;  /* +0x50 not drawn up to here */
 		f32 m_nearFadeEnd;    /* +0x54 fading in up to here */
 		f32 m_nearFadeScale;  /* +0x58 */
@@ -55,16 +58,24 @@ public:
 		/* @socom-skeleton end Q23zdb8CClutter */
 	};
 
-	/* DWARF zdb::CClutterList (20 bytes): a vector of clutter, non-fading ones first */
+	/* DWARF zdb::CClutterList (20 bytes; 28 in SOCOM 2): a vector of clutter, non-fading ones first */
 	class CClutterList : public std::vector<CClutter*>
 	{
 	public:
 		bool m_ContainsRepelClutter; /* +0xc an animated clutter is in the list */
 		f32 m_max_farFadeSq;         /* +0x10 the largest m_farFadeEnd of the fading ones */
+		/* SOCOM 2: three new members (invented names). While m_Active is set (CPipe::RenderWorld,
+		   CCell::SetClutterActive), Render draws the list in two halves: the clutter whose model
+		   is not reflective, and at the next call the rest; else all of it at once */
+		s32 m_NonReflectiveCnt;      /* +0x14 how many the first half has: Add puts them in front */
+		bool m_ReflectivePass;       /* +0x18 the next Render draws the second half; turned over by every Render */
+		bool m_Active;               /* +0x19 */
+
+		CClutterList() : m_NonReflectiveCnt(0), m_ReflectivePass(false), m_Active(false) {} /* inline in CCell's (0x24b338 (s2)) */
 
 	/* @socom-skeleton decl Q23zdb12CClutterList */
 public:
-	void Add(zdb::CClutter *);
+	bool Add(zdb::CClutter *); /* SOCOM 2: false when the clutter is in 15 lists already (was void) */
 	void Render(zdb::CCell *);
 	void Free();
 	/* @socom-skeleton end Q23zdb12CClutterList */

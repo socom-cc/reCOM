@@ -253,6 +253,7 @@ public:
 		f32 GetRadiusSq() const;
 
 		CBBox* GetBBox() const;
+		bool BoxRejects(const CPnt3D* first, const CPnt3D* second) const; /* new in SOCOM 2 (0x257b90 (s2)) */
 		
 		CMesh* GetMesh() const;
 

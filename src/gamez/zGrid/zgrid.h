@@ -39,9 +39,9 @@ namespace zdb
 
 	public: /* port: BuildNodeLocalLightList (zrndr_pipe.cpp) walks m_lightList */
 		CLightList m_lightList;
-		CClutterList m_clutterList; /* +204; release: the clutter whose model has no DI (CCell::AddClutter 0x21acd0 (release)) */
-		CClutterList m_clutterListDI; /* release: new member; +224, the clutter whose model has DI, the only list the DI walks take (GetAltitude, GetIntersect, GetIntersectBatch, InitDescendantsDI / Visuals); constructed at 0x21b084, destroyed at 0x21ae3c (release); name: the user's decision, row M124 */
-		CDynTexList m_dyntexlist; /* release: moved; +244, was +224 (~CCell 0x21addc (release)) */
+		CClutterList m_clutterList; /* +204; release: the clutter whose model has no DI (CCell::AddClutter 0x21acd0 (release)); 28 bytes in SOCOM 2 */
+		CClutterList m_clutterListDI; /* release: new member; +224, the clutter whose model has DI, the only list the DI walks take (GetAltitude, GetIntersect, GetIntersectBatch, InitDescendantsDI / Visuals); constructed at 0x21b084, destroyed at 0x21ae3c (release); name: the user's decision, row M124; SOCOM 2: +232 */
+		CDynTexList m_dyntexlist; /* release: moved; +244, was +224 (~CCell 0x21addc (release)); SOCOM 2: +260, the cell 288 bytes */
 		/* @socom-skeleton decl Q23zdb5CCell */
 public:
 		virtual ~CCell();
@@ -50,7 +50,8 @@ public:
 		virtual zdb::CNode* Copy(zdb::CNode *) const { return NULL; } /* Copy__Q23zdb5CCellCFPQ23zdb5CNode (inline, 0x216ff0): v0 = 0 */
 		CCell(const CPnt3D *, float);
 		void DeleteClutter();
-		void AddClutter(zdb::CClutter *);
+		bool AddClutter(zdb::CClutter *); /* SOCOM 2: the list's answer (was void) */
+		void SetClutterActive(bool active); /* new in SOCOM 2 (0x24af80 (s2)) */
 		void RenderClutter(zdb::CCell *);
 		void GetMidPoint(CPnt3D *);
 		/* @socom-skeleton end Q23zdb5CCell */
@@ -84,6 +85,7 @@ public:
 		void SetTraversalBoundary(const CPnt3D* point, s32 tick, bool lineWalk);
 		void SetTraversalBoundaryOrdered(const CPnt3D* point, const CPnt3D* boundary, s32 tick, bool lineWalk);
 		void SetTraversalExtents(const CPnt3D* point, s32 tick, bool lineWalk);
+		void SetTraversalRect(const CFRect& rect); /* new in SOCOM 2 (0x249f40 (s2)) */
 		CGridAtom* StartTraversal();
 		CGridAtom* StartTraversalOrdered();
 		CGridAtom* GetNextAtom();
@@ -151,13 +153,13 @@ public:
 		void InitDescendantsDI();
 		void InitDescendantsVisuals();
 		void NodeGetIntersect(zdb::CNode *, zdb::DiIntersect *);
-		void NodeGetAltitude(zdb::CNode *, zdb::DiIntersect *);
+		/* NodeGetAltitude is gone in SOCOM 2 (GetAltitude walks through NodeGetIntersect) */
 		zdb::CCell * SetCellBoundary(CPnt3D, CPnt3D); /* 0x216880 returns the first cell (v0) */
 		zdb::CCell * GetNextCell();
 		void gridGetGridXandZIndex(int *, int *, float, float);
 		void Remove(zdb::CNode *);
 		void Destroy();
-		bool AddClutter(zdb::CClutter *); /* 0x214ed0 returns 0 (no cell or node) or 1 */
+		bool AddClutter(zdb::CClutter *); /* 0x214ed0 returns 0 (no cell or node; SOCOM 2: or a cell refused it) or 1 */
 		void DeleteClutter();
 		void ReadClutter(const char *, const char *); /* 0x214940 returns 1 (unused) */
 		/* the statics m_BBoxHitNodes, m_BBoxIntersectNodeCnt, m_doAltitude,
@@ -182,7 +184,18 @@ public:
 	f32 m_wobbleTime;    /* +0x1c 0 - 0.5 s */
 	f32 m_wobble;        /* +0x20 negated every 0.5 s; stored 0 at every push */
 
-	~CClutterAnim();
+	/* the clutter's bend back to identity; the own node (never set) deleted */
+	~CClutterAnim()
+	{
+		if (m_clutter != NULL)
+			m_clutter->AnimRotation()->MakeYXZRot(0.0f, 0.0f, 0.0f);
+
+		if (m_node != NULL)
+			delete m_node;
+
+		m_node = NULL;
+	}
+
 	CNode * TickForce(CPnt3D *, CPnt3D *, float, float); /* 0x218600 returns m_node */
 };
 }

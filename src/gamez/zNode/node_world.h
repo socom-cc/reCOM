@@ -75,6 +75,8 @@ namespace zdb
 		   found in this module) */
 		f32 m_world_text_specs[4]; /* release: new member; +0xcc, 16 bytes; set at 0x233a44 (release) */
 
+		char* m_foliage_sound; /* SOCOM 2: new member; +0x134, the sound of clutter that gets pushed (zGrid's ClutterTick plays it); set by CWorld::SetFoliageSound (0x2603d0 (s2), approved name), which is not written yet; the name of the member is invented */
+
 		DiIntersect* m_diInt;
 		DiIntersect* m_diIntDelay[256]; /* DWARF +0xd0 array [0..255] (was one pointer); diTick batches them */
 		s32 m_diIntDelayCnt;

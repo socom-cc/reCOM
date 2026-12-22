@@ -1691,6 +1691,25 @@ void CNode::SetModelname(const char* name)
 	}
 }
 
+/* s2_proto 0x257b90: new; whether a segment in node space cannot cross the node's box */
+bool zdb::CNode::BoxRejects(const CPnt3D* first, const CPnt3D* second) const
+{
+	/* both ends beyond the same face of m_bbox; never with m_use_parent_bbox (the box is not the
+	   node's own then). The grid's DI walks (zGrid) had this inline before. */
+	if (m_use_parent_bbox)
+		return false;
+
+	const CPnt3D& lo = m_bbox.m_min;
+	const CPnt3D& hi = m_bbox.m_max;
+
+	return (first->x < lo.x && second->x < lo.x)
+		|| (!(first->x <= hi.x) && !(second->x <= hi.x))
+		|| (first->y < lo.y && second->y < lo.y)
+		|| (!(first->y <= hi.y) && !(second->y <= hi.y))
+		|| (first->z < lo.z && second->z < lo.z)
+		|| (!(first->z <= hi.z) && !(second->z <= hi.z));
+}
+
 /* @socom-skeleton body InheritRegionMasks__Q23zdb5CNodeFUiUi */
 namespace zdb {
 bool CNode::InheritRegionMasks(u32 pmask, u32 cmask)

@@ -22,6 +22,7 @@
 
 /* @socom-skeleton body __ct__Q23zdb5CCellFPC6CPnt3Df */
 /* release 0x21b030: deviating; source unchanged; the new second clutter list is constructed (0x21b084, 0x21b16c (release)) and the dynamic-texture list follows at +244 */
+/* s2_proto 0x24b300: deviating; compiler only; the two clutter lists' new members (CClutterList's constructor) */
 zdb::CCell::CCell(const CPnt3D *origin, float offset)
     {
         /* 0x217380: the bbox runs from the origin to origin + (size - 0.001, 0, size -
@@ -42,6 +43,7 @@ zdb::CCell::CCell(const CPnt3D *origin, float offset)
     }
 
 /* @socom-skeleton stub UpdateBBox__Q23zdb5CCellFb */
+/* s2_proto 0x24b2d0: deviating; compiler only; CNode::GetBBox called for the parent, not inlined */
 CBBox * zdb::CCell::UpdateBBox(bool)
 {
 	/* 0x217300: nothing is recomputed: the cell's box (GetBBox, inline two parent levels) */
@@ -50,6 +52,7 @@ CBBox * zdb::CCell::UpdateBBox(bool)
 
 /* @socom-skeleton stub __dt__Q23zdb5CCellFv */
 /* release 0x21ad80: deviating; both clutter lists freed and destroyed */
+/* s2_proto 0x24b050: deviating; compiler only; the erase calls; the second list and the texture list further on */
 zdb::CCell::~CCell()
 {
 	/* 0x217100: the light list only refers to lights; the clutter is owned. The members
@@ -61,6 +64,7 @@ zdb::CCell::~CCell()
 
 /* @socom-skeleton stub DeleteClutter__Q23zdb5CCellFv */
 /* release 0x21ad50: deviating; frees both clutter lists */
+/* s2_proto 0x24b020: deviating; compiler only; the second list at +232 */
 void zdb::CCell::DeleteClutter()
 {
 	/* 0x2170f0: tail call */
@@ -70,7 +74,8 @@ void zdb::CCell::DeleteClutter()
 
 /* @socom-skeleton stub AddClutter__Q23zdb5CCellFPQ23zdb8CClutter */
 /* release 0x21acd0: deviating; the model's DI flag first set over its tree when clear (SetDescendantDI), then the clutter goes to the DI list when the model has DI, else to the other */
-void zdb::CCell::AddClutter(zdb::CClutter *clutter)
+/* s2_proto 0x24af90: deviating; returns the list's answer */
+bool zdb::CCell::AddClutter(zdb::CClutter *clutter)
 {
 	/* 0x2170e0: tail call. 0x21acd0 (release): two lists, by m_hasDI of the clutter's
 	   model (byte +0x5d bit 4) */
@@ -78,13 +83,23 @@ void zdb::CCell::AddClutter(zdb::CClutter *clutter)
 		clutter->m_node->SetDescendantDI(true);
 
 	if (clutter->m_node->m_hasDI)
-		m_clutterListDI.Add(clutter);
-	else
-		m_clutterList.Add(clutter);
+		return m_clutterListDI.Add(clutter);
+
+	return m_clutterList.Add(clutter);
+}
+
+/* s2_proto 0x24af80: new; both clutter lists' two-half drawing on or off */
+void zdb::CCell::SetClutterActive(bool active)
+{
+	/* CPipe::RenderWorld sets it for the cells of the frame and takes it back at the end (see
+	   CClutterList::Render) */
+	m_clutterList.m_Active = active;
+	m_clutterListDI.m_Active = active;
 }
 
 /* @socom-skeleton stub RenderClutter__Q23zdb5CCellFPQ23zdb5CCell */
 /* release 0x21ac90: deviating; renders both clutter lists */
+/* s2_proto 0x24af40: deviating; compiler only; the second list at +232 */
 void zdb::CCell::RenderClutter(zdb::CCell *cell)
 {
 	/* 0x2170d0: tail call (CPipe::RenderWorld passes the cell itself) */
@@ -93,6 +108,7 @@ void zdb::CCell::RenderClutter(zdb::CCell *cell)
 }
 
 /* @socom-skeleton stub GetMidPoint__Q23zdb5CCellFP6CPnt3D */
+/* s2_proto 0x24ae80: deviating; compiler only; the register order of the copies */
 void zdb::CCell::GetMidPoint(CPnt3D *mid)
 {
 	/* 0x217010: the middle of the cell's box */
@@ -104,3 +120,6 @@ void zdb::CCell::GetMidPoint(CPnt3D *mid)
 	m_bbox.m_min.Add(&half, &out);
 	*mid = out;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x553e40: deviating; the virtual function table of CCell: one more entry, the virtual FindChild (0x25b240) of CNode, which zNode still owes */
