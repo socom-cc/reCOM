@@ -237,6 +237,131 @@
 #include "zanim.h"
 /* @socom-skeleton end include */
 
+/* s2_proto 0x31b140: new; an empty entry */
+CAnimTableEntry::CAnimTableEntry()
+{
+	m_anim = -1;
+	m_type = -1;
+	m_looped = false;
+	m_unknown1 = false;
+	m_count = 0;
+	m_archive = 0;
+	m_modes = NULL;
+}
+
+/* s2_proto 0x31b0a0: new; the same again: the modes are not freed */
+CAnimTableEntry::~CAnimTableEntry()
+{
+	m_anim = -1;
+	m_type = -1;
+	m_looped = false;
+	m_unknown1 = false;
+	m_count = 0;
+	m_archive = 0;
+	m_modes = NULL;
+}
+
+/* s2_proto 0x5bfba0: new; the entries of all sets. guess: the name */
+CAnimTableEntry animTable[600];
+/* s2_proto 0x55978c: new; how many are used. guess: the name */
+u32 animTableCount;
+
+/* s2_proto 0x31a990: new */
+void ClearAnimTable(int archive)
+{
+	for (u32 i = 0; i < animTableCount; i++)
+		animTable[i].ClearArchive(archive);
+}
+
+/* s2_proto 0x31a900: new */
+int SetAnimTable(int archive, int anim)
+{
+	int count = 0;
+
+	for (u32 i = 0; i < animTableCount; i++)
+		count += animTable[i].SetArchive(archive, anim);
+
+	return count;
+}
+
+/* s2_proto 0x31a3f0: new; the animations of that archive get none; returns how many did */
+int CAnimTableEntry::ClearArchive(int archive)
+{
+	if (m_modes == NULL)
+	{
+		if (m_archive != archive)
+			return 0;
+
+		m_archive = 0;
+		return 1;
+	}
+
+	int count = 0;
+	ANIM_TABLE_MODE *mode = m_modes;
+
+	for (u32 i = 0; i < m_count; i++)
+	{
+		if (mode->m_archive == archive)
+		{
+			count++;
+			mode->m_archive = 0;
+		}
+
+		if (mode->m_variants < 2)
+			mode++;
+		else
+			mode = reinterpret_cast<ANIM_TABLE_MODE *>(reinterpret_cast<ANIM_TABLE_VARIANT *>(mode + 1) + mode->m_variants);
+	}
+
+	return count;
+}
+
+/* s2_proto 0x31a2f0: new; the entry or its first mode with that animation gets the archive; 1 when there is one. Quirk of
+ * the target: an entry without modes always returns 1 */
+int CAnimTableEntry::SetArchive(int archive, int anim)
+{
+	if (m_modes == NULL)
+	{
+		if (m_anim == anim)
+			m_archive = archive;
+
+		return 1;
+	}
+
+	ANIM_TABLE_MODE *mode = m_modes;
+
+	for (u32 i = 0; i < m_count; i++)
+	{
+		if (mode->m_variants < 2)
+		{
+			if (mode->m_anim == anim)
+			{
+				mode->m_archive = archive;
+				return 1;
+			}
+
+			mode++;
+		}
+		else
+		{
+			ANIM_TABLE_VARIANT *variant = reinterpret_cast<ANIM_TABLE_VARIANT *>(mode + 1);
+
+			for (u32 j = 0; j < mode->m_variants; j++, variant++)
+			{
+				if (variant->m_anim == anim)
+				{
+					mode->m_archive = archive;
+					return 1;
+				}
+			}
+
+			mode = reinterpret_cast<ANIM_TABLE_MODE *>(variant);
+		}
+	}
+
+	return 0;
+}
+
 /* @socom-skeleton stub FireStand__9AnimTypes */
 /* In the release the same static at 0x48cbb8 (InitializeAnimNames stores the type of "Fire stand" there, 0x2d9644 (release)); the data map has 0x4750a8 as unsure and 0x48cbb8 as new */
 short AnimTypes::FireStand = -1;

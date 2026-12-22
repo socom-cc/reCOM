@@ -1007,10 +1007,7 @@ bool CMission::Init()
 	zar::CZAR::DoMemAlign(memalign);
 	_free(block, "fts_mission.cpp", 1272); /* prototype 1162 */
 
-	zBoneInit();
-	zBoneOpen();
-	zBoneLoadAll();
-	zBoneClose();
+	zBoneOpen(); /* SOCOM 2: also does zBoneInit, zBoneLoadAll and zBoneClose */
 
 	CZSealBody::InitMotionRdrFile();
 	CSnd::Init(); /* release: no CSnd::UIOpen after it (0x1fb6c4 (release)) */

@@ -9,9 +9,44 @@
 #include "gamez/zAnim/zanim.h"
 #include "zbone.h"
 /* @socom-skeleton end include */
+#include <cstring>
+#include "gamez/zBody/zbody.h"
+#include "gamez/zReader/zrdr.h"
+#include "gamez/zSystem/zsys.h"
+
+int BodyId(const char *); /* seal_cfg.cpp (0x280eb0) */
+
+/* s2_proto 0x205720: new; the constructor's part, also run when an archive was unloaded */
+void CScriptArchive::Init()
+{
+	m_buffer = NULL;
+	pBuffer_MotionRdr = NULL;
+	Sizeof_MotionRdr = 0;
+	is_init = false;
+	m_script_count = 0;
+	MotionRdr = NULL;
+	m_archive_id = 0;
+}
+
+/* The target has no such function: the destructor contains a _zfree (line 111), a test of a constant and behind
+ * it a _zstrdup (line 112) that is never reached, which only an inlined setter given NULL leaves behind.
+ * guess: the name */
+inline void CScriptArchive::SetBuffer(const char *str)
+{
+	if (m_buffer != NULL)
+		_zfree(m_buffer, "bone_archive.cpp", 111);
+
+	m_buffer = NULL;
+
+	if (str != NULL)
+		m_buffer = _zstrdup(str, "bone_archive.cpp", 112);
+	else
+		m_buffer = NULL;
+}
 
 /* @socom-skeleton stub __dt__14CScriptArchiveFv */
 /* release 0x1dec50: deviating; the script array is a vector (cleared inline by its size, was a list erase), the freed word moved +0xb0 -> +0xc0 */
+/* s2_proto 0x2055b0: deviating; the string freed by an inlined setter, line tags 111 / 112; zBoneUnloadAll takes the archive; three more vectors */
 CScriptArchive::~CScriptArchive()
 {
 	/* 0x1dd420 (static destructor of boneArchive): frees the word after the archive (+0xb0,
@@ -21,119 +56,291 @@ CScriptArchive::~CScriptArchive()
 	   the call, 0x1dec90 (release)). Then the members go in reverse order: ~CZAR on the
 	   archive (0x1dd48c; 0x1dec98 (release)), then the list's / vector's destructor
 	   (0x1decb0 (release)). */
-	if (m_buffer != NULL)
-		_free(m_buffer, "bone_archive.cpp", 73);
-
-	m_buffer = NULL;
+	SetBuffer(NULL);
 	m_scripts.clear();
-	zBoneUnloadAll();
-}
-
-extern char *hackStr; /* si_script.cpp */
-
-/* zar::CZAR::Fetch with a callback, of SOCOM 1, which SOCOM 2's archive class does not have; here until
- * this module is worked: puts the stream at the key's data and lets CZSIScript::ReadIt read it. As
- * there, the offset is not counted from the archive's data area */
-static bool fetch_script(zar::CZAR &archive, const char *name, CZSIScript *script)
-{
-	zar::CKey *key = archive.FindKey(name);
-	bool success = false;
-
-	if (archive.m_pFile != NULL && archive.m_pFile->IsOpen() && archive.OpenKey(key) != NULL)
-	{
-		success = archive.m_pFile->fseek(key->GetOffset(), SEEK_SET) != (size_t)-1;
-
-		if (success)
-		{
-			hackStr = key->GetName();
-			int result = CZSIScript::ReadIt(archive, key->GetSize(), script);
-			success = result > 0 && result <= key->GetSize();
-		}
-
-		archive.CloseKey(key);
-	}
-
-	return success;
+	zBoneUnloadAll(this);
 }
 
 /* @socom-skeleton stub Fetch__14CScriptArchiveFPCcP10CZSIScriptb */
 /* release 0x1dea50: deviating; the scripts are walked by index in a vector (was a list), and the shared script's common takes the index found (-1 for none) */
-bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
+/* s2_proto: removed; scripts are only read all at once (LoadAll); Find gives the record of one. Fetch(CZSIScript*, int), 0x1dea00 (release), is gone too */
+/* release 0x1dea00: new; Fetch(CZSIScript*, int); name: the user's decision, row 38 */
+
+/* @socom-skeleton stub LoadAll__14CScriptArchiveFv */
+/* release 0x1de9d0: deviating; FetchAll's count tested > 0 (was its bool) */
+/* s2_proto 0x205570: deviating; the count is kept in m_script_count; the context is this (was the CZAR), unused either way */
+bool CScriptArchive::LoadAll()
 {
-	/* 0x1dd220: share a script fetched before (unless unique), else read it from the
-	 * archive, set 30 fps and keep it. "null_anim" fetches nothing. */
-	if (name == NULL || strcmp(name, "null_anim") == 0)
+	/* 0x1dd1f0 */
+	m_script_count = m_archive.FetchAll(CZSIScript::CreateAndReadIt, this);
+	return m_script_count > 0;
+}
+
+/* s2_proto 0x205520: new; motion.rdr, read when it is not there yet */
+CRdrFile *CScriptArchive::GetMotionRdr(const char *file, const char *path)
+{
+	if (MotionRdr == NULL)
+		MotionRdr = zrdr_read(file, path, 0);
+
+	return MotionRdr;
+}
+
+/* s2_proto 0x205500: new; the same with a file the caller has */
+CRdrFile *CScriptArchive::SetMotionRdr(CRdrFile *rdr)
+{
+	if (MotionRdr == NULL)
+		MotionRdr = rdr;
+
+	return MotionRdr;
+}
+
+/* s2_proto 0x2054c0: new; lets motion.rdr go, and frees it unless it is keep */
+void CScriptArchive::FreeMotionRdr(CRdrFile *keep)
+{
+	if (MotionRdr != keep)
+		zrdr_free(MotionRdr);
+
+	MotionRdr = NULL;
+}
+
+/* s2_proto 0x205410: new; the record of the script of that name, NULL for none */
+CZSIScriptCommon *CScriptArchive::Find(const char *name)
+{
+	for (std::vector<CZSIScriptCommon*>::iterator it = m_commons.begin(); it != m_commons.end(); ++it)
+	{
+		if (strcmp(name, (*it)->m_pName) == 0)
+			return *it;
+	}
+
+	return NULL;
+}
+
+/* s2_proto 0x205370: new; the entries of the anim tables that name one of this archive's animations get its id */
+void CScriptArchive::SetAnimTable()
+{
+	s32 id = m_archive_id;
+
+	for (std::vector<CZSIScriptCommon*>::iterator it = m_commons.begin(); it != m_commons.end(); ++it)
+		::SetAnimTable(id, (*it)->m_id);
+}
+
+/* s2_proto 0x205320: new; the anim tables forget this archive */
+void CScriptArchive::ClearAnimTable()
+{
+	::ClearAnimTable(m_archive_id);
+	m_archive_id = 0;
+}
+
+/* The value of an optional motion.rdr tag: missing -> absent, present without a value -> empty, else its
+ * first value. Our helper, as MotionTagReal of zSeal/seal_cfg.cpp: the target has it written out per tag */
+static inline f32 MotionTagValue(const _zrdr *tag, f32 absent, f32 empty)
+{
+	if (tag == NULL)
+		return absent;
+
+	if (tag->GetArraySize() == 0)
+		return empty;
+
+	return tag->Get(0)->GetFloat();
+}
+
+/* s2_proto 0x2044a0: new; every entry of motion.rdr's "animations" sets up the record of its script. Until SOCOM 2
+ * CZSealBody::ReadMotionRdr did it for the first body */
+bool CScriptArchive::ReadMotionRdr()
+{
+	if (MotionRdr == NULL)
 		return false;
 
-	CZSIScript *found = NULL;
-	s32 index = -1;
+	_zrdr *anims = zrdr_findtag(MotionRdr, "animations");
 
-	if (!unique)
+	if (anims == NULL)
+		return false;
+
+	s32 count = anims->GetArraySize();
+	m_anims.reserve(count);
+
+	for (s32 i = 0; i < count; i++)
 	{
-		s32 i = 0;
+		const _zrdr *entry = anims->Get(i);
+		char name[64];
 
-		for (std::vector<CZSIScript*>::iterator it = m_scripts.begin(); found == NULL && it != m_scripts.end(); ++it, ++i)
+		/* quirks of the target: four bytes are cleared, and an entry without "anim_name" is not caught */
+		memset(name, 0, 4);
+		strcpy(name, zrdr_findstring(entry, "anim_name"));
+
+		CZSIScriptCommon *common = Find(name); /* inline in the target */
+
+		if (common == NULL)
 		{
-			CZSIScript *s = *it;
+			m_anims.push_back(NULL);
+			continue;
+		}
 
-			if (s != NULL && s->m_pCommon->m_pName != NULL && strcmp(s->m_pCommon->m_pName, name) == 0)
+		m_anims.push_back(common);
+
+		f32 max_velocity = 0.0f;
+		zrdr_findreal(entry, "max_velocity", &max_velocity, 1);
+		bool looped = false;
+		zrdr_findbool(entry, "looped", &looped);
+		f32 playback = 0.0f;
+		zrdr_findreal(entry, "playback", &playback, 1);
+		f32 transition_a = 0.0f;
+		zrdr_findreal(entry, "transition_speed_A", &transition_a, 1);
+		f32 transition_b = 0.0f;
+		zrdr_findreal(entry, "transition_speed_B", &transition_b, 1);
+
+		common->m_looped = looped;
+		common->m_id = i;
+
+		if (max_velocity < 0.0f)
+		{
+			common->m_time_given = true;
+			max_velocity = 0.0f;
+		}
+		else
+		{
+			common->m_time_given = false;
+		}
+
+		f32 scale = 1.0f;
+
+		if (looped)
+		{
+			scale = 10.0f * max_velocity / 100.0f;
+
+			if (scale == 0.0f)
+				scale = 1.0f;
+		}
+
+		common->m_thr_scale = scale;
+
+		/* quirk of the target: a script with two entries is divided twice */
+		if (looped && !common->m_time_given)
+			common->m_tf = common->m_tf / playback;
+		else
+			common->m_tf = playback;
+
+		s32 slot = 0;
+
+		for (_zrdr *callback = zrdr_findtag(entry, "zanim_callback"); callback != NULL; callback = zrdr_nexttag(entry, "zanim_callback", callback))
+		{
+			const char *cbname = zrdr_findstring(callback, "name");
+			f32 time; /* quirk of the target: not set when there is no "time" */
+			zrdr_findreal(callback, "time", &time, 1);
+
+			if (!(time <= 1.0f))
+				time = time / (common->m_tf * CZBodyAnim::TrueLoopTime(common));
+
+			s32 index = BodyAnimCallbackList.AddCallback(cbname, time);
+
+			if (index >= 0)
 			{
-				found = s;
-				index = i;
+				CZBodyAnim::SetCallbackIndex(common, slot, index);
+				slot++;
+			}
+		}
+
+		common->m_pitchtwist = zrdr_findtag(entry, "NoPitchtwist") == NULL;
+		common->m_headlooks = zrdr_findtag(entry, "NoHeadlooks") == NULL;
+		common->m_turn = zrdr_findtag(entry, "NoTurn") == NULL;
+		common->m_override_control = zrdr_findtag(entry, "OverridePlayerControl") != NULL;
+		common->m_vertical = zrdr_findtag(entry, "VerticalMotion") != NULL;
+		common->m_lateral = zrdr_findtag(entry, "Lateral") != NULL;
+		common->m_blend_overlay = zrdr_findtag(entry, "BlendOverlay") != NULL;
+		common->m_use_vel_y = zrdr_findtag(entry, "UseVelY") != NULL;
+		common->m_fire_val = MotionTagValue(zrdr_findtag(entry, "NoFire"), 0.0f, 1.0f);
+		common->m_interrupt_val = MotionTagValue(zrdr_findtag(entry, "NoInterrupt"), 0.0f, 1.0f);
+		common->m_blendtime = MotionTagValue(zrdr_findtag(entry, "BlendTime"), 0.400000006f, 0.400000006f); /* 0x3ecccccd */
+		common->m_drop_val = MotionTagValue(zrdr_findtag(entry, "DropWeapon"), 1.0f, 1.0f);
+
+		_zrdr *normalize = zrdr_findtag(entry, "Normalize");
+
+		if (normalize == NULL)
+		{
+			common->m_terrnorm0 = 1.0f;
+			common->m_terrnorm1 = 1.0f;
+		}
+		else if (normalize->GetArraySize() == 0)
+		{
+			common->m_terrnorm0 = 0.0f;
+			common->m_terrnorm1 = 0.0f;
+		}
+		else
+		{
+			f32 norm0 = normalize->Get(0)->GetFloat();
+			f32 norm1 = normalize->GetArraySize() < 2 ? 1.0f : normalize->Get(1)->GetFloat();
+			common->m_terrnorm0 = norm0;
+			common->m_terrnorm1 = norm1;
+		}
+
+		if (transition_a != 0.0f || transition_b != 0.0f)
+		{
+			ANIM_TRANSITION *transition = new ANIM_TRANSITION;
+
+			if (transition != NULL)
+			{
+				transition->m_anim = i;
+				transition->m_speed_a = transition_a;
+				transition->m_speed_b = transition_b;
+			}
+
+			m_transitions.push_back(transition);
+		}
+
+		common->m_refpt = CPnt3D::zero;
+		common->m_has_refpt = false;
+
+		CPnt3D refpt = CPnt3D::zero;
+
+		if (zrdr_findPNT3D(entry, "refPt", &refpt) && (refpt.x != 0.0f || refpt.y != 0.0f || refpt.z != 0.0f))
+		{
+			common->m_refpt = refpt;
+			common->m_has_refpt = true;
+		}
+
+		common->m_root_object = NULL;
+		common->m_root_part_id = -1; /* 63 */
+		CZSIObject *object = common->m_pObjects;
+
+		for (u32 j = 0; j < common->m_nObjects; j++, object++)
+		{
+			if (strcmp(object->m_pName, "skel_root") == 0)
+			{
+				common->m_root_object = object;
+				common->m_root_part_id = BodyId("skel_root");
+				break;
+			}
+		}
+
+		CZBodyAnim::Setup(common);
+		CZBodyAnim::SetMultiplier(common);
+
+		s16 index = 0;
+
+		for (std::vector<CZSIScript*>::iterator it = m_scripts.begin(); it != m_scripts.end(); ++it, index++)
+		{
+			CZSIScript *script = *it;
+
+			if (script != NULL && script->m_pCommon->m_pName != NULL && strcmp(script->m_pCommon->m_pName, common->m_pName) == 0)
+			{
+				common->m_archive_index = index;
+				break;
 			}
 		}
 	}
 
-	if (found == NULL)
-	{
-		found = new CZSIScript(name);
-
-		if (!fetch_script(m_archive, name, found) || !found->m_isLoaded)
-		{
-			/* both executables call strcmp(name, "null_anim") here and drop the result
-			 * (0x1dd3b0; 0x1debd8 (release)): no effect, not written */
-			if (found != NULL)
-				delete found;
-
-			found = NULL;
-		}
-		else
-		{
-			found->SetFrameRate(30.0f);
-			m_scripts.push_back(found);
-		}
-	}
-
-	if (found != NULL)
-	{
-		script->Share(found);
-		/* 0x1dec18 (release): a script read just now, or fetched unique, leaves -1; CZSealBody::
-		 * AnimSetup passes the index on to CBody::BodyAddAnim, which shares by index
-		 * (CZSIScript::Load(int)) */
-		script->m_pCommon->m_archive_index = index;
-	}
-
-	return found != NULL;
+	return true;
 }
 
-/* release 0x1dea00: new; Fetch(CZSIScript*, int); name: the user's decision, row 38 */
-bool CScriptArchive::Fetch(CZSIScript *script, int index)
-{
-	/* 0x1dea00 (release): the script kept at that index (the array's data, +0x8) shared into
-	 * the given one, no bounds test; returns whether there was one. Its only caller is
-	 * CZSIScript::Load(int) 0x1e02f0 (release). */
-	CZSIScript *found = m_scripts[index];
-
-	if (found != NULL)
-		script->Share(found);
-
-	return found != NULL;
-}
-
-/* @socom-skeleton stub LoadAll__14CScriptArchiveFv */
-/* release 0x1de9d0: deviating; FetchAll's count tested > 0 (was its bool) */
-bool CScriptArchive::LoadAll()
-{
-	/* 0x1dd1f0 */
-	return m_archive.FetchAll(CZSIScript::CreateAndReadIt, &m_archive) > 0;
-}
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; (0x464430) the string "null_anim", of Fetch */
+/* s2_proto 0x5197a0: new; the string "animations" */
+/* s2_proto 0x5197b0: new; the string "anim_name" */
+/* s2_proto 0x5197d0: new; the string "looped" */
+/* s2_proto 0x519838: new; the string "name" */
+/* s2_proto 0x519888: new; the string "VerticalMotion" */
+/* s2_proto 0x519898: new; the string "Lateral" */
+/* s2_proto 0x5198a0: new; the string "BlendOverlay" */
+/* s2_proto 0x5198b0: new; the string "UseVelY" */
+/* s2_proto 0x5198e0: new; the string "DropWeapon" */
+/* s2_proto 0x519908: new; the string "skel_root" */

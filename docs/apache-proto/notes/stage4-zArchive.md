@@ -67,7 +67,7 @@ All but `LoadWorld` keep their behaviour, and none carries a mark:
 
 - `zWeapon/zwep_projectilelist.cpp`: a helper `fetch_string` in place of `CZAR::FetchString`. SOCOM 2's
   `ZWepReader::Read` (0x38a4f0) reads another format.
-- `zBone/bone_archive.cpp`: a helper `fetch_script` in place of `Fetch` with a callback.
+- `zBone/bone_archive.cpp`: a helper `fetch_script` in place of `Fetch` with a callback (gone again with zBone).
 - `zSoftImage/si_script.cpp`: defines `hackStr`. In SOCOM 2 nothing sets it.
 - `Apps/FTS/game/database.cpp`: `LoadWorld` ends with `SetFilename(NULL)` as SOCOM 2's does (0x4b099c). Before,
   it could give the literal "ROOT" to `_free` when no library had been opened: a change of behaviour.
@@ -90,7 +90,5 @@ All but `LoadWorld` keep their behaviour, and none carries a mark:
 ## Open points
 
 - What `m_file_size` is for, and whether a tool rather than the game set it.
-- `zBoneCloseMission` calls `SetFilename(NULL)` too (0x2057c4); that comes with zBone.
 - Two pairs of the map look missed, compiler-made library code of the key vector: the release's 0x1dac10 with
   0x1fef00 and 0x1db080 with 0x1fef70 (now removed and new). No effect on the source.
-- zBone and zSoftImage take over `hackStr` and `ReadString` when they are worked.

@@ -57,7 +57,7 @@
 #include <stdlib.h> /* exit */
 #include <string.h> /* memset */
 #include "gamez/zMPEG/zmpeg.h" /* CMPEG (CCinematicState) */
-#include "gamez/zBone/zbone.h" /* pBuffer_MotionRdr (CCinematicState) */
+#include "gamez/zBone/zbone.h" /* zBoneGetpBuffer_MotionRdr (CCinematicState) */
 #include <989snd.h> /* snd_StreamSafeCheckCDIdle (CCinematicState::Init, release) */
 
 bool testLoad(); /* database.cpp (0x173610) */
@@ -194,7 +194,7 @@ bool CCinematicState::Init()
 	zVid.mpegMode = ZVID_MPEG_224;
 	*GIF_MODE &= ~4;
 	__asm__ volatile("sync.l");
-	void* work = pBuffer_MotionRdr;
+	void* work = zBoneGetpBuffer_MotionRdr();
 	CVideo::WriteGsMemory(gsTexAddr, (unsigned __int128*)work, mpegWorkspaceSize);
 	CMPEG::SetDisplayHeight(224); /* SOCOM 2's one setter: the size of the work areas */
 	_Display_Height = 224; /* as the release's SetDisplayHeight did; until this class is SOCOM 2's */
@@ -205,7 +205,7 @@ bool CCinematicState::Init()
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MPEG: cinematic '%s' running %d (work %p, %u bytes; motion buffer %u bytes)",
-		m_moviename ? m_moviename : "", m_movierunning, work, mpegWorkspaceSize, (unsigned int)Sizeof_MotionRdr);
+		m_moviename ? m_moviename : "", m_movierunning, work, mpegWorkspaceSize, zBoneGetSizeof_MotionRdr());
 #endif
 	m_fadeTime = -1.0f;
 	return true;
@@ -277,7 +277,7 @@ void CCinematicState::UnInit()
 	_Display_Height = 448; /* CMPEG::Run set it back for the next movie until SOCOM 2 */
 	zSysFifoEnd();
 	zSysFifoDisable();
-	CVideo::ReadGsMemory(gsTexAddr, (unsigned __int128*)pBuffer_MotionRdr, mpegWorkspaceSize);
+	CVideo::ReadGsMemory(gsTexAddr, (unsigned __int128*)zBoneGetpBuffer_MotionRdr(), mpegWorkspaceSize);
 	CVideo::MaxFrameRate(m_savedFrameRate);
 
 	if (zVid.vidMode == ZVID_MODE_DTV480P)

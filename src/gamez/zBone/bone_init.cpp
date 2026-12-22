@@ -16,108 +16,253 @@
  * socom-owner-annotations end socom:work:source-segment-021 */
 
 #include "zbone.h"
+#include <cstring>
+#include "gamez/zAnim/zanim.h"
+#include "gamez/zReader/zrdr.h"
+#include "gamez/zSystem/zsys.h"
 
 /* @socom-skeleton stub pBuffer_MotionRdr */
-void *pBuffer_MotionRdr;
+/* s2_proto: removed; (0x48d454) a member of CScriptArchive */
 
 /* @socom-skeleton stub Sizeof_MotionRdr */
-unsigned int Sizeof_MotionRdr;
+/* s2_proto: removed; (0x48d458) a member of CScriptArchive */
 
 /* @socom-skeleton stub bone_archive_version */
+/* s2_proto: removed; (0x48d45c) not paired in the data map, but the same object: next line */
+/* s2_proto 0x559104: new; still 0 and never set */
 static unsigned int bone_archive_version;
 
 /* @socom-skeleton stub is_init__23@unnamed@bone_init_cpp@ */
-namespace {
-bool is_init;
-}
+/* s2_proto: removed; (0x48d460) a member of CScriptArchive */
+
+/* s2_proto 0x557d2c: new; the game's motions came from motion_p.zar, so a mission may have its own. guess: the name */
+static bool split_archives = true;
+
+/* s2_proto 0x559108: new; the archive being read (zBoneSetArchive); NULL once one was unloaded */
+CScriptArchive *pBoneArchive;
 
 /* @socom-skeleton stub boneArchive */
 /* release 0x4b4320: deviating; 196 bytes (was 180 at 0x49c080): the CZAR grew (zar.h), the script list is a vector; zbone.h. Its destructor-chain record (compiler-made, 12 bytes) is 0x4b4308 (release), the data map's new row, the prototype's @675 0x49c070 (its removed row) moved with it */
+/* s2_proto: removed; (0x4b4320) not paired in the data map, but the same object: next line; its destructor-chain record 0x4b4308 likewise */
+/* s2_proto 0x563270: new; 252 bytes (zbone.h) */
+/* s2_proto 0x56327c: new; its m_archive */
+/* s2_proto 0x563338: new; its pBuffer_MotionRdr */
+/* s2_proto 0x56333c: new; its Sizeof_MotionRdr */
+/* s2_proto 0x563342: new; its m_archive_id and is_init */
+/* s2_proto 0x563258: new; its destructor-chain record */
 CScriptArchive boneArchive; /* port: typed as zbone.h declares it (the skeleton placeholder was int[45], the 180-byte ELF object) */
 
-/* @socom-skeleton body zBoneInit__Fv */
-bool zBoneInit()
-{
-    if (!is_init)
-    {
-        is_init = true;
-    }
+/* s2_proto 0x563380: new; the mission's archive */
+/* s2_proto 0x56338c: new; its m_archive */
+/* s2_proto 0x563452: new; its m_archive_id and is_init */
+/* s2_proto 0x563370: new; its destructor-chain record */
+CScriptArchive boneArchiveMission;
 
-    return true;
+/* the inlined CZAR::IsOpen */
+static inline bool is_open(CScriptArchive &bone)
+{
+	return bone.m_archive.m_pFile != NULL && bone.m_archive.m_pFile->IsOpen();
 }
 
-/* @socom-skeleton body zBoneOpen__Fv */
-/* release 0x1dedf0: deviating; CZAR::Open's fifth argument 0 */
-bool zBoneOpen()
+/* The two steps zBoneOpen and zBoneOpenMission share; our helpers, the target has them written out in both.
+ * Whether the archive is open now (false, too, when it already was) */
+static inline bool open_archive(CScriptArchive &bone, const char *name)
 {
-    bool isopen = false;
-    bool opened = false;
+	if (bone.is_init && !is_open(bone))
+	{
+		bone.m_archive.Open(name, bone_archive_version, 1, 16, false);
+		return is_open(bone);
+	}
 
-    if (is_init)
-    {
-        isopen = false;
-
-        if (boneArchive.m_archive.m_pFile)
-        {
-            isopen = boneArchive.m_archive.m_pFile->IsOpen();
-        }
-
-        if (!isopen)
-        {
-            boneArchive.m_archive.Open("run/motion.zar", bone_archive_version, 1, 16, false);
-            opened = false;
-
-            if (boneArchive.m_archive.m_pFile)
-            {
-                opened = boneArchive.m_archive.m_pFile->IsOpen();
-            }
-        }
-    }
-
-    return opened;
+	return false;
 }
 
-/* @socom-skeleton body zBoneClose__Fv */
-bool zBoneClose()
+/* every script, read in place, then the archive is closed; its data buffer is kept for them */
+static inline bool load_archive(CScriptArchive &bone)
 {
-    /* 0x1dd670 (CMission::Init, after zBoneLoadAll): tail call boneArchive's CZAR::Close
-     * (was a stub: motion.zar, its keys and string table stayed open across missions).
-     * The ELF returns what Close leaves in v0; no caller reads it. */
-    boneArchive.m_archive.Close();
-    return true;
-}
+	bool loaded = false;
+	s32 keys = bone.m_archive.GetOpenKey()->CountKeys(true);
 
-/* @socom-skeleton body zBoneLoadAll__Fv */
-bool zBoneLoadAll()
-{
-	/* 0x1dd620 (CMission::Init): every motion script, read in place; the archive's data
-	 * buffer is kept for them (pBuffer_MotionRdr) */
-	bool loaded = boneArchive.LoadAll();
-	Sizeof_MotionRdr = boneArchive.m_archive.m_databuffer_size;
-	pBuffer_MotionRdr = boneArchive.m_archive.ReleaseDataBuffer();
+	if (keys >= 2)
+	{
+		bone.m_commons.reserve(keys);
+		loaded = bone.LoadAll();
+		bone.Sizeof_MotionRdr = bone.m_archive.m_databuffer_size;
+		bone.pBuffer_MotionRdr = bone.m_archive.ReleaseDataBuffer();
+	}
+
+	bone.m_archive.Close();
 	return loaded;
 }
 
+/* @socom-skeleton body zBoneInit__Fv */
+/* s2_proto: removed; inline in zBoneOpen, the only caller */
+
+/* @socom-skeleton body zBoneOpen__Fv */
+/* release 0x1dedf0: deviating; CZAR::Open's fifth argument 0 */
+/* s2_proto 0x2059b0: deviating; does what CMission::Init called zBoneInit, zBoneLoadAll and zBoneClose for, and applies motion.rdr to the records; motion_p.zar is tried first; returns nothing */
+void zBoneOpen()
+{
+	pBoneArchive = &boneArchive;
+
+	if (!boneArchive.is_init)
+		boneArchive.is_init = true; /* zBoneInit, inline */
+
+	bool opened = open_archive(boneArchive, "run/motion_p.zar");
+
+	if (!opened)
+	{
+		/* the old single archive has the missions' motions too */
+		split_archives = false;
+		open_archive(boneArchive, "run/motion.zar");
+	}
+
+	pBoneArchive = &boneArchive;
+	load_archive(boneArchive);
+	boneArchive.m_archive_id = 1;
+	boneArchive.GetMotionRdr("motion.rdr", "data/common/zrdr");
+	boneArchive.ReadMotionRdr();
+	boneArchive.FreeMotionRdr(NULL);
+}
+
+/* s2_proto 0x205800: new; the mission's own motions, when the game's came from motion_p.zar */
+void zBoneOpenMission(const char *path, CRdrFile *rdr)
+{
+	if (!split_archives)
+		return;
+
+	pBoneArchive = &boneArchiveMission;
+
+	if (!boneArchiveMission.is_init)
+		boneArchiveMission.is_init = true;
+
+	char name[128];
+	strcpy(name, path);
+	strcat(name, "motion_s.zar");
+	open_archive(boneArchiveMission, name);
+	pBoneArchive = &boneArchiveMission;
+
+	if (load_archive(boneArchiveMission))
+	{
+		boneArchiveMission.m_archive_id = 2;
+		boneArchiveMission.SetMotionRdr(rdr);
+		boneArchiveMission.ReadMotionRdr();
+		boneArchiveMission.FreeMotionRdr(rdr);
+		boneArchiveMission.SetAnimTable();
+	}
+}
+
+/* s2_proto 0x205790: new; the mission's motions go, UnloadTheWorld */
+void zBoneCloseMission()
+{
+	boneArchiveMission.ClearAnimTable();
+	boneArchiveMission.m_archive.Close();
+	zBoneUnloadAll(&boneArchiveMission);
+	boneArchiveMission.m_archive.SetFilename(NULL);
+	boneArchiveMission.is_init = false;
+}
+
+/* s2_proto 0x205780: new; the data of the game's motions, for CCinematicState, which plays the movie in it */
+void *zBoneGetpBuffer_MotionRdr()
+{
+	return boneArchive.pBuffer_MotionRdr;
+}
+
+/* s2_proto 0x205770: new; its size */
+unsigned int zBoneGetSizeof_MotionRdr()
+{
+	return boneArchive.Sizeof_MotionRdr;
+}
+
+/* s2_proto 0x206050: new; the mission's archive */
+CScriptArchive *zBoneGetMissionArchive()
+{
+	return &boneArchiveMission;
+}
+
+/* s2_proto 0x206060: new; the game's archive */
+CScriptArchive *zBoneGetArchive()
+{
+	return &boneArchive;
+}
+
+/* s2_proto 0x206070: new; the archive to read into */
+void zBoneSetArchive(CScriptArchive *archive)
+{
+	pBoneArchive = archive;
+}
+
+/* s2_proto 0x206080: new; the archive being read, else the game's */
+CScriptArchive *zBoneGetCurrentArchive()
+{
+	return pBoneArchive != NULL ? pBoneArchive : &boneArchive;
+}
+
+/* @socom-skeleton body zBoneClose__Fv */
+/* s2_proto: removed; zBoneOpen closes the archive itself */
+
+/* @socom-skeleton body zBoneLoadAll__Fv */
+/* s2_proto: removed; in zBoneOpen */
+
 /* @socom-skeleton stub zBoneUnloadAll__Fv */
 /* release 0x1decf0: deviating; the scripts are walked in a vector and its size zeroed (was a list walk and erase) */
-void zBoneUnloadAll()
+/* s2_proto 0x205bb0: deviating; takes the archive (was the only one); the scripts go from the last to the first; also frees the records, motion.rdr and the transitions, and resets the archive; line tag 135 */
+void zBoneUnloadAll(CScriptArchive *archive)
 {
 	/* 0x1dd520 (~CScriptArchive): the motion data buffer, then every script kept by the
 	   archive (virtual deleting destructor) and the list (the array in the release) */
-	if (pBuffer_MotionRdr != NULL)
+	if (archive->pBuffer_MotionRdr != NULL)
 	{
-		_free(pBuffer_MotionRdr, "bone_init.cpp", 88);
-		pBuffer_MotionRdr = NULL;
+		_zfree(archive->pBuffer_MotionRdr, "bone_init.cpp", 135);
+		archive->pBuffer_MotionRdr = NULL;
 	}
 
-	if (!boneArchive.m_scripts.empty())
+	while (!archive->m_scripts.empty())
 	{
-		for (std::vector<CZSIScript*>::iterator it = boneArchive.m_scripts.begin(); it != boneArchive.m_scripts.end(); ++it)
-		{
-			if (*it != NULL)
-				delete *it;
-		}
+		CZSIScript *script = archive->m_scripts.back();
+		archive->m_scripts.pop_back();
 
-		boneArchive.m_scripts.clear();
+		if (script != NULL)
+			delete script;
 	}
+
+	/* every vector gives its storage back */
+	archive->m_scripts.clear();
+	std::vector<CZSIScript*>().swap(archive->m_scripts);
+
+	pBoneArchive = NULL;
+	archive->FreeMotionRdr(NULL);
+
+	for (std::vector<CZSIScriptCommon*>::iterator it = archive->m_commons.begin(); it != archive->m_commons.end(); ++it)
+		delete *it;
+
+	archive->m_commons.clear();
+	std::vector<CZSIScriptCommon*>().swap(archive->m_commons);
+	archive->m_anims.clear();
+	std::vector<CZSIScriptCommon*>().swap(archive->m_anims);
+
+	for (std::vector<ANIM_TRANSITION*>::iterator it = archive->m_transitions.begin(); it != archive->m_transitions.end(); ++it)
+		delete *it;
+
+	archive->m_transitions.clear();
+	std::vector<ANIM_TRANSITION*>().swap(archive->m_transitions);
+	archive->Init();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x205db0: new; library instance; std::vector<ANIM_TRANSITION*>::~vector (approved name: std::vector<CScriptArchive*>::~vector) */
+/* s2_proto 0x205e20: new; library instance; std::vector<ANIM_TRANSITION*>::swap (approved name: std::vector<CScriptArchive*>::swap) */
+/* s2_proto 0x205e60: new; library instance; std::vector<ANIM_TRANSITION*>::clear (approved name: std::vector<CScriptArchive*>::clear) */
+/* s2_proto 0x205e70: new; library instance; std::vector<ANIM_TRANSITION*>::vector (approved name: std::vector<CScriptArchive*>::vector) */
+/* s2_proto 0x205e90: new; library instance; std::vector<CZSIScriptCommon*>::~vector (approved name: std::vector<CZSIScript*>::~vector) */
+/* s2_proto 0x205f00: new; library instance; std::vector<CZSIScriptCommon*>::swap (approved name: std::vector<CZSIScript*>::swap) */
+/* s2_proto 0x205f40: new; library instance; std::vector<CZSIScriptCommon*>::clear (approved name: std::vector<CZSIScript*>::clear) */
+/* s2_proto 0x205f50: new; library instance; std::vector<CZSIScriptCommon*>::vector (approved name: std::vector<CZSIScript*>::vector) */
+/* s2_proto 0x205f70: new; library instance; std::vector<CZSIScript*>::~vector (approved name: std::vector<CZSIScriptCommon*>::~vector) */
+/* s2_proto 0x205fe0: new; library instance; std::vector<CZSIScript*>::swap (approved name: std::vector<CZSIScriptCommon*>::swap) */
+/* s2_proto 0x206020: new; library instance; std::vector<CZSIScript*>::clear (approved name: std::vector<CZSIScriptCommon*>::clear) */
+/* s2_proto 0x206030: new; library instance; std::vector<CZSIScript*>::vector (approved name: std::vector<CZSIScriptCommon*>::vector) */
+/* s2_proto 0x519938: new; the string "motion_s.zar" */
+/* s2_proto 0x519950: new; the string "run/motion_p.zar" */
+/* s2_proto 0x519978: new; the string "motion.rdr" */
+/* s2_proto 0x519990: new; the string "data/common/zrdr" */
