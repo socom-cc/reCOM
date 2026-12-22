@@ -191,7 +191,7 @@ enum AI_AWARE
 struct SEAL_REFPOINT
 {
 	CPnt3D m_refpt;
-	CZBodyAnim* m_anim;
+	CZSIScriptCommon* m_anim;
 };
 
 class CZSealBody;
@@ -1130,6 +1130,11 @@ public:
 
 	CZProjectile* m_detonation_countdown;
 
+	/* interim, until zSeal is worked: CBody's until SOCOM 2 (zbody.h) */
+	bool m_take_snapshot;
+	std::vector<CZSIScriptCommon*> m_body_anims; /* the archives' records, by their index in motion.rdr */
+	std::vector<AnimType> m_anim_types; /* the type the bound anim set gives each of them */
+
 	std::vector<SEAL_REFPOINT*> m_refpoints; /* DWARF +0xe60: an anim's refPt (ReadMotionRdr 0x27eda0) */
 
 	f32 m_mass;
@@ -1387,12 +1392,12 @@ public:
 	void InvalidateFollowParams();
 	static SEAL_STANCE GetStanceFromState(SEAL_STATE, SEAL_STANCE);
 	void Animate();
-	void ConfigureWeaponAnim(CZBodyAnim *);
+	void ConfigureWeaponAnim(CZSIScriptCommon *);
 	float SetVertical();
 	void GetRootPos(float, CPnt3D &);
 	void Post();
 	void SetPartAsGear(CZBodyPart *, CCharacterGear *);
-	void ConfigureAuxPartAnim(CZBodyAnim *);
+	void ConfigureAuxPartAnim(CZSIScriptCommon *);
 	s8 GetSpeedState(); /* 0x27d3e0: 0..3 (callers compare the byte) */
 	SEAL_STATE GetStance(bool) const;
 	void BodySetState(int);
@@ -1476,18 +1481,27 @@ public:
 	CAiDecay * Adrenaline();
 	bool FindValidReticleGotoLoc(int *); /* 0x26e700: v0 = 1 */
 	CharacterDynamics * GetDynamics();
-	CZBodyAnim * GpAnim(CZBodyAnim *, SEAL_ITEM);
-	CZBodyAnim * FirePosAnim(CZBodyAnim *, SEAL_ITEM);
+	CZSIScriptCommon * GpAnim(CZSIScriptCommon *, SEAL_ITEM);
+	CZSIScriptCommon * FirePosAnim(CZSIScriptCommon *, SEAL_ITEM);
 	SEAL_ITEM BaseFirePose();
-	CZBodyAnim * BaseAnim(AnimType);
-	CZBodyAnim * BaseAnim_0(AnimType, SEAL_ITEM);
-	CZBodyAnim * BaseAnim_0(CZBodyAnim *, SEAL_ITEM);
+	CZSIScriptCommon * BaseAnim(AnimType);
+	CZSIScriptCommon * BaseAnim_0(AnimType, SEAL_ITEM);
+	CZSIScriptCommon * BaseAnim_0(CZSIScriptCommon *, SEAL_ITEM);
+	/* port: no symbols - interim, until zSeal is worked (seal_cfg.cpp) */
+	static f32 LoopTime(CZSIScriptCommon *);
+	CZSIScriptCommon * BodyAnim(int);
+	AnimType TypeOfAnim(const CZSIScriptCommon *);
+	ACTIVE_ANIM * NewActiveAnim(CZSIScriptCommon *);
+	CZBodyPart * BodyPartOfId(int);
+	void AddArchiveAnims(class CScriptArchive *);
+	void SetWeaponSlots(CZSIScriptCommon *);
+	void AddBodyAnims();
 	bool ReadMotionRdr(); /* bool: 0x27eda0 returns 1 (AnimSetup returns it) */
 	bool AnimSetup(); /* bool: the ctor (0x258478) tests it */
-	CZBodyAnim * GetAnimByType(AnimType);
+	CZSIScriptCommon * GetAnimByType(AnimType);
 	void BindAnimSet(const char *);
 	void BindAnimSet(AnimSet *);
-	bool RefPoint(CZBodyAnim *, CPnt3D *); /* 0x27e710 returns 0/1 (found; was void) */
+	bool RefPoint(CZSIScriptCommon *, CPnt3D *); /* 0x27e710 returns 0/1 (found; was void) */
 	float RefPointY(AnimType);
 	int MixAnims(CActiveAnimList *, CBlendable *, float, float, bool); /* 0x27e1b0 returns the anims picked */
 	void SetMaxMotion();
@@ -1617,7 +1631,7 @@ public:
 	bool CanClimbLadder(); /* 0x28c170: CanTraverse(2) */
 	bool CanClimbWall(); /* 0x28c100: CanTraverse 3, 4, 1 or 5 */
 	int DoHandSignal(SEAL_HANDSIGNAL); /* 0x2e3760: the anim type, -1 none */
-	void FootInSpace(CZBodyAnim *, CPnt3D *, CPnt3D *, float, float, bool);
+	void FootInSpace(CZSIScriptCommon *, CPnt3D *, CPnt3D *, float, float, bool);
 	void TurnSetup(int);
 	bool CheckPathProximity(const CAiPath &, int, float) const; /* returns 0/1 */
 	WEAPON_STATE GetWeaponState() const; /* 0x2c0670: andi 0xff */

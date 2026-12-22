@@ -1561,7 +1561,7 @@ unsigned char CAppCamera::GetTetherCamPoints(CPnt3D *eye, CPnt3D *aim, CPnt3D *t
 
 	if (m_cam_death_state == CAM_DEATH_STATE::none)
 	{
-		if (m_entity->m_blends->Top()->m_state == static_cast<s8>(SEAL_STATE::stateDead) || m_entity->m_state == static_cast<s8>(SEAL_STATE::stateDead))
+		if (m_entity->m_blends.Top()->m_state == static_cast<s8>(SEAL_STATE::stateDead) || m_entity->m_state == static_cast<s8>(SEAL_STATE::stateDead))
 			m_cam_death_state = CAM_DEATH_STATE::init_dying;
 	}
 

@@ -2626,7 +2626,7 @@ bool CTPlay::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 					seal->PushBlend((AnimType)type, stance, false);
 				}
-				else if ((s16)seal->m_blends->Top()->m_animType != type)
+				else if ((s16)seal->m_blends.Top()->m_animType != type)
 				{
 					/* the release (0x2c9490 (release)): any other type is pushed as a blend in
 					 * the stance unless already on top (was: 64/65/67/68 as a blend in stance

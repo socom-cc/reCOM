@@ -70,7 +70,7 @@ int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 	/* 0x2e3760: the signal's anim for the body state (crouched 1, prone 2, else standing)
 	 * goes on the blend stack unless it already plays; -1 (none) in body states 8, 9, 4, 5 (or
 	 * a top blend in 8, 4, 5) or carrying a body. Returns the anim type */
-	CZBodyAnimBlend *top = m_blends->Top();
+	CZBodyAnimBlend *top = m_blends.Top();
 	s8 state = (s8)m_state;
 
 	/* the release signals only while the top blend cycles (flag 0x40, 0x2f8494 (release)) */
@@ -109,7 +109,7 @@ int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 	if (type == -1)
 		return -1;
 
-	if ((int)m_blends->Top()->m_animType != type)
+	if ((int)m_blends.Top()->m_animType != type)
 		PushBlend((AnimType)type, (u8)state, false);
 
 	return type;

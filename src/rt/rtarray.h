@@ -41,13 +41,17 @@ public:
 
 		if (preallocate)
 		{
+			m_objects = new Object[m_size]; /* SOCOM 2: one array (0x20c2c0, 0x20ca60, 0x37cce0 (s2)); was one block each */
+
 			for (unsigned int i = 0; i < m_size; i++)
-				m_pool[i] = new Object;
+				m_pool[i] = &m_objects[i];
 
 			m_available = m_size;
 		}
 		else
 		{
+			m_objects = NULL;
+
 			for (unsigned int i = 0; i < m_size; i++)
 				m_pool[i] = NULL;
 
@@ -58,16 +62,30 @@ public:
 	}
 
 	/* RTArray<zdb::CDecal> 0x31f980, RTArray<zdb::CMeshDecal> 0x3139a0: the objects still in
-	 * the pool, then the pool array (objects that are out are not freed here) */
+	 * the pool, then the pool array (objects that are out are not freed here).
+	 * SOCOM 2 (0x20c070, 0x20c590 (s2)): objects made up front go all at once, those that are out too */
 	~RTArray()
 	{
-		for (unsigned int i = 0; i < m_size; i++)
+		if (m_objects != NULL)
 		{
-			if (m_pool[i] != NULL)
-				delete m_pool[i];
+			delete[] m_objects;
+		}
+		else
+		{
+			for (unsigned int i = 0; i < m_size; i++)
+			{
+				if (m_pool[i] != NULL)
+					delete m_pool[i];
+			}
 		}
 
+		m_objects = NULL;
+
+		for (unsigned int i = 0; i < m_size; i++)
+			m_pool[i] = NULL;
+
 		delete[] m_pool;
+		m_pool = NULL;
 	}
 
 	/* RTArray<CZBodyAnimBlend>::GetNext 0x1e40f0, RTArray<ACTIVE_ANIM>::GetNext 0x1e3dc0: the
@@ -115,7 +133,8 @@ public:
 
 	Object** m_pool;                /* DWARF +0x0 */
 	std::list<const void*> m_inuse; /* +0x4 (MW __list_deleter<const void*>) */
-	unsigned int m_size;            /* +0x10 */
-	unsigned int m_available;       /* +0x14 */
-	bool m_supportRecycle;          /* +0x18 */
+	Object* m_objects;              /* +0x10, new in SOCOM 2 (32 bytes, was 28): the objects made up front, NULL without. guess: the name */
+	unsigned int m_size;            /* +0x14 */
+	unsigned int m_available;       /* +0x18 */
+	bool m_supportRecycle;          /* +0x1c */
 };

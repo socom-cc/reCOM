@@ -18,7 +18,7 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub FootInSpace__10CZSealBodyFP10CZBodyAnimP6CPnt3DP6CPnt3Dffb */
-void CZSealBody::FootInSpace(CZBodyAnim *, CPnt3D *footL, CPnt3D *footR, float rotA, float rotB, bool notMirrored)
+void CZSealBody::FootInSpace(CZSIScriptCommon *, CPnt3D *footL, CPnt3D *footR, float rotA, float rotB, bool notMirrored)
 {
 	/* 0x2a4dd0: each foot part is pitched by -rot (rotA on the left foot of an unmirrored
 	   anim, else on the right; rotB on the other), then the toe (seal_foot_bone along x) of
@@ -73,9 +73,8 @@ void CZSealBody::FootInSpace(CZBodyAnim *, CPnt3D *footL, CPnt3D *footR, float r
 void CZSealBody::TurnSetup(int)
 {
 	/* 0x2a4d30: the turn starts from the feet's current positions (mirrored anim: left) */
-	CZBodyAnim *rep = m_blends->Top()->Representative();
-	u16 flags = rep->m_flags;
+	ACTIVE_ANIM *rep = m_blends.Top()->Representative();
 	m_local_drot = 0.0f;
 	m_twist_back = 0.0f;
-	FootInSpace(rep, &m_footL, &m_footR, 0.0f, 0.0f, (flags & 0x40) == 0);
+	FootInSpace(rep->m_anim, &m_footL, &m_footR, 0.0f, 0.0f, true); /* SOCOM 2 has no mirrored anims (flag 0x40) */
 }

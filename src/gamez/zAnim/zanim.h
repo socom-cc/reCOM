@@ -318,6 +318,9 @@ int ClipToBox(const CPnt3D &, const CPnt3D &, CPnt3D &, float, float, float, flo
 
 struct REFPT_INFO
 {
+	/* SOCOM 2: by value in CZBodyAnimBlend, so it has both; the destructor is 0x20c780 (s2) (body.cpp) */
+	REFPT_INFO() { m_goal_pos = CPnt3D::zero; m_valid = false; m_goal_norm = CPnt3D::zero; }
+	~REFPT_INFO() { m_goal_pos = CPnt3D::zero; m_valid = false; m_goal_norm = CPnt3D::zero; }
 	CPnt3D m_goal_pos;
 	bool m_valid;
 	CPnt3D m_goal_norm;
@@ -326,6 +329,7 @@ struct REFPT_INFO
 struct ANIM_CALLBACK
 {
 	ANIM_CALLBACK() { m_tfrac = 0.0f; m_func = NULL; m_userdata = NULL; } /* inline (RTArray<CZBodyAnimBlend> 0x1e42d0) */
+	~ANIM_CALLBACK() { m_func = NULL; m_tfrac = 0.0f; m_userdata = NULL; } /* 0x20b940 (s2), new in SOCOM 2 (body.cpp) */
 	f32 m_tfrac;
 	void(*m_func)();
 	void* m_userdata; /* DWARF: void* */
@@ -337,16 +341,9 @@ class CZBodyAnimBlend;
 class CHoming
 {
 public:
-	CHoming() /* inline (RTArray<CZBodyAnimBlend> 0x1e42d0) */
-	{
-		m_blend = NULL;
-		m_refpt_m = CPnt3D::zero;
-		m_norm_w = CPnt3D::zero;
-		m_int_w = CPnt3D::zero;
-		m_tick_count = 0;
-		m_refvec_m = CPnt3D::zero;
-		m_target_refpt_m = CPnt3D::zero;
-	}
+	CHoming() { Clear(); } /* inline (RTArray<CZBodyAnimBlend> 0x1e42d0; CZBodyAnimBlend's constructor 0x20cbb0 (s2)) */
+	~CHoming() { Clear(); } /* 0x20c810 (s2), new in SOCOM 2 (body.cpp) */
+	void Clear(); /* 0x20c9a0 (s2), new in SOCOM 2 as a function (body.cpp); was inline in all its places */
 
 	/* 64 bytes in the prototype, 68 in the release (CZBodyAnimBlend 132 -> 136 bytes:
 	 * operator new(136) in RTArray<CZBodyAnimBlend> 0x1e580c (release)) */
@@ -1613,7 +1610,7 @@ public:
 	static bool ProcExpr(f32* dT);
 };
 
-/* DWARF: CActiveAnimPool : RTArray<ACTIVE_ANIM> (28 bytes) */
+/* DWARF: CActiveAnimPool : RTArray<ACTIVE_ANIM> (28 bytes); 32 in SOCOM 2 */
 class CActiveAnimPool : public RTArray<ACTIVE_ANIM>
 {
 public:
@@ -1621,43 +1618,19 @@ public:
 
 	/* @socom-skeleton decl 15CActiveAnimPool */
 public:
-	ACTIVE_ANIM * GetActiveAnim(CZBodyAnim *);
+	ACTIVE_ANIM * GetActiveAnim(CZSIScriptCommon *, int); /* SOCOM 2: the shared record and the AnimType it plays as (was the body's CZBodyAnim) */
 	void PutBack(ACTIVE_ANIM *);
 	/* @socom-skeleton end 15CActiveAnimPool */
 };
 
-/* DWARF CZBodyAnimBlend (132 bytes); 136 in the release (its CHoming grew by a word) */
+/* DWARF CZBodyAnimBlend (132 bytes); 136 in the release (its CHoming grew by a word). SOCOM 2: 176, the anim list and the
+ * REFPT_INFO are by value (were blocks of their own) */
 class CZBodyAnimBlend
 {
 public:
-	/* inline (RTArray<CZBodyAnimBlend> 0x1e42d0): an anim list of 8, a REFPT_INFO, the
-	 * callback cleared again at the end */
-	CZBodyAnimBlend()
-	{
-		m_flags = 0;
-		m_animType = AnimType::animTypeUndefined;
-		m_action_node = NULL;
-		m_result_parent = NULL;
-		m_anims = new CActiveAnimList(8);
-		REFPT_INFO* info = new REFPT_INFO;
-		if (info != NULL)
-			info->m_valid = false;
-		m_refpt_info = info;
-		m_callback.m_func = NULL;
-		m_callback.m_tfrac = 0.0f;
-		m_callback.m_userdata = NULL;
-	}
-	/* inline (RTArray<CZBodyAnimBlend> dtor 0x1e41c8): the REFPT_INFO and the anim list go
-	 * too (was missing: every blend of every body leaked both when its pool was deleted, ~370
-	 * small blocks per mission left between the freed mission memory, which fragmented the
-	 * heap until a menu's 2.6 MB archive buffer no longer fitted) */
-	~CZBodyAnimBlend()
-	{
-		delete m_refpt_info;
-		m_refpt_info = NULL;
-		delete m_anims;
-		m_anims = NULL;
-	}
+	/* SOCOM 2: 0x20cbb0 and 0x20c8b0 (s2), in body.cpp (were inline in the pool's) */
+	CZBodyAnimBlend();
+	~CZBodyAnimBlend();
 
 	void SetFractionalTime(f32 time);
 
@@ -1665,16 +1638,17 @@ public:
 	float m_quitT;              /* +0xc */
 	CPnt3D m_drot;              /* +0x10 */
 	float m_tfrac;              /* +0x1c */
-	REFPT_INFO* m_refpt_info;   /* +0x20 */
-	class CZBodyPart* m_action_node;   /* +0x24 */
-	class CZBodyPart* m_result_parent; /* +0x28 */
-	u16 m_flags;                /* +0x2c */
-	s8 m_ctrl;                  /* +0x2e */
-	s8 m_state;                 /* +0x2f */
-	AnimType m_animType;        /* +0x30 */
-	CActiveAnimList* m_anims;   /* +0x34 */
-	ANIM_CALLBACK m_callback;   /* +0x38 */
-	CHoming m_homing;           /* +0x44 */
+	class CZBodyPart* m_action_node;   /* +0x20 */
+	class CZBodyPart* m_result_parent; /* +0x24 */
+	u16 m_flags;                /* +0x28 */
+	s8 m_ctrl;                  /* +0x2a */
+	s8 m_state;                 /* +0x2b */
+	AnimType m_animType;        /* +0x2c */
+	s16 m_unknown_2e;           /* +0x2e, new in SOCOM 2: only Clear stores it (0) */
+	CActiveAnimList m_anims;    /* +0x30 */
+	REFPT_INFO m_refpt_info;    /* +0x44 */
+	ANIM_CALLBACK m_callback;   /* +0x60 */
+	CHoming m_homing;           /* +0x6c */
 	/* @socom-skeleton decl 15CZBodyAnimBlend */
 public:
 	void Reset();
@@ -1682,26 +1656,28 @@ public:
 	bool IsTriggerTime(float, float, float); /* 0x1e0730: 0/1 */
 	bool IsDone(float); /* 0x1e0620: 0/1 */
 	float Propagate(float, bool);
-	void Synch(CBody *);
+	void Synch();
 	void GetVelocity(CPnt3D *);
 	int ThisFoot();
 	void SetRepresentativeWt(float);
-	CZBodyAnim * Representative();
+	ACTIVE_ANIM * Representative(); /* SOCOM 2: the active anim (was its anim) */
 	void ReverseDir();
 	void SetBlendAnims(CBody *, CActiveAnimList *);
 	void Normalize();
 	void AddOverlay(ACTIVE_ANIM *, ACTIVE_ANIM *, float);
-	ACTIVE_ANIM * FindAnim(CZBodyAnim *);
+	ACTIVE_ANIM * FindAnim(int); /* SOCOM 2: by its AnimType (was by the anim) */
 	int CountAnims();
 	void Clear();
 	/* @socom-skeleton end 15CZBodyAnimBlend */
 };
 
-/* DWARF: CBlendPool : RTArray<CZBodyAnimBlend> (28 bytes) */
+/* DWARF: CBlendPool : RTArray<CZBodyAnimBlend> (28 bytes); 32 in SOCOM 2, which gave it two functions of its own */
 class CBlendPool : public RTArray<CZBodyAnimBlend>
 {
 public:
 	CBlendPool(unsigned int size, bool preallocate, bool supportRecycle) : RTArray<CZBodyAnimBlend>(size, preallocate, supportRecycle) {}
+	void PutBack(CZBodyAnimBlend *); /* 0x2087e0 (s2) */
+	CZBodyAnimBlend * GetBlend(); /* 0x208820 (s2) */
 };
 
 /* DWARF: CBodyAnimBlendStack : RTStack<CZBodyAnimBlend> (12 bytes) */
@@ -1879,7 +1855,7 @@ struct SEALANIM_FRAME
 {
 	f32 m_wt;                    /* +0x0: the active anim's weight */
 	SEALANIM_PART m_parts[32];   /* +0x10 */
-	CZBodyAnim* m_anim;          /* +0x410 */
+	CZSIScriptCommon* m_anim;    /* +0x410; SOCOM 2: the shared record (was the body's CZBodyAnim) */
 };
 
 struct SEALANIM_STACK

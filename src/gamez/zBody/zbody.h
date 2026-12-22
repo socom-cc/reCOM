@@ -16,6 +16,49 @@ class CZBodyAnim;
 class CSealCtrl; /* OKToPeek (friend) */
 enum class SEAL_PEEK; /* zseal.h */
 
+/* @socom-skeleton decl 5CBody */
+/* CBody comes after CBlendOverlay, which it holds by value since SOCOM 2 */
+/* @socom-skeleton end 5CBody */
+
+class CBlendOverlay
+{
+public:
+	/* SOCOM 2: by value in CBody, so it has both (inlined in CBody's) */
+	CBlendOverlay() { Clear(); }
+	~CBlendOverlay() { Clear(); }
+
+	/* port: no symbol - the overlay set back, inline in ClearBlendOverlay, Tick, Destroy and the two above */
+	void Clear()
+	{
+		m_anim = NULL;
+		m_triggerT = 0.0f;
+		m_ovlyT = 0.0f;
+		m_state = 0;
+		m_event = 0;
+		m_callback.m_func = NULL;
+		m_callback.m_tfrac = 0.0f;
+		m_callback.m_userdata = NULL;
+	}
+
+	ACTIVE_ANIM* m_anim; /* DWARF layout (28 bytes) */
+	f32 m_triggerT;
+	f32 m_ovlyT;
+	s16 m_state;
+	s16 m_event;
+	ANIM_CALLBACK m_callback;
+
+	/* @socom-skeleton decl 13CBlendOverlay */
+public:
+	bool IsTriggerTime(float, float, bool); /* 0x1e1850: 0/1 */
+	bool Trigger(bool); /* 0x1e1700: 0/1; SOCOM 2: without the body */
+	bool Tick(CBody *, float); /* 0x1e1210: 1 when the overlay ends */
+	bool IsTriggerTime(float, float); /* 0x1e1030: 0/1 */
+	void CallbackTick(void *, float);
+	/* @socom-skeleton end 13CBlendOverlay */
+};
+
+/* SOCOM 2: 144 bytes; the pools, the blend stack and the overlay are by value (were blocks of their own), the anims are
+ * the archives' records (m_body_anims is gone), and m_take_snapshot and m_maxid are gone */
 class CBody
 {
 	friend class CZBodyAnimBlend; /* port: SetBlendAnims 0x1dfd00 returns anims to m_active_anim_pool */
@@ -36,30 +79,9 @@ class CBody
 	friend void ParentPistolToRHandCallback(void *, void *); /* port: seal_env.cpp 0x2987b0 sets the pistol's body part */
 	friend void ParentPistolToRThighAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2986e0 */
 public:
-	void SmoothAnims(f32 scale);
 	/* port: provisional non-const FindPart removed; the ELF one is FindPart(const char *) const */
 	CZBodyPart* NewBodyPart(zdb::CNode* node, CZBodyPart* part); /* port: returns CZBodyPart* (Ghidra 0x1e34b0, skeleton stub) */
-protected:
-	bool m_take_snapshot;
-
-	CBlendOverlay* m_overlay;
-
-	s8 m_maxid;
-	s8 m_state;
-
-	f32 m_interp1;
-	f32 m_interp2;
-
-	CActiveAnimPool* m_active_anim_pool;
-	class CBlendPool* m_blend_pool; /* DWARF +0x1c */
-	class CBodyAnimBlendStack* m_blends; /* DWARF +0x20 */
-
-	std::vector<CZBodyAnim*> m_body_anims;
-	std::vector<CZBodyPart*> m_body_parts;
-	std::vector<CZBodyPart*> m_body_parts_aux;
-	/* @socom-skeleton decl 5CBody */
-public:
-	/* the virtuals in the order of both executables' tables (0x471a80; 0x4893a0 (release)):
+	/* the virtuals in the order of all three executables' tables (0x471a80; 0x4893a0 (release); 0x5539e0 (s2)):
 	 * ~CBody +0x8, NullNode +0xc, GetRootPart +0x10, release: BodySetState +0x14 */
 	virtual ~CBody();
 	virtual s32 NullNode() const { return -1; } /* ELF 0x1e34a0 (CBody vtable +0xc): li v0,-1 - the body part id of a NULL node */
@@ -69,125 +91,78 @@ public:
 	CZBodyPart * BodySetup(zdb::CNode *, CZBodyPart *);
 	CZBodyPart * AddBodyPart(zdb::CNode *, CZBodyPart *);
 	CZBodyPart * AttachAuxNode(zdb::CNode *, CZBodyPart *, const CPnt3D *, const CPnt3D *);
+	CZBodyPart * AttachAuxPart(zdb::CNode *, CZBodyPart *, const CPnt3D *, const CQuat *); /* 0x20b4c0 (s2), new: AttachAuxNode's body, with the rotation as a CQuat */
 	CZBodyPart * AttachAuxPart(CZBodyPart *, CZBodyPart *);
 	zdb::CNode * FindAuxNode(const char *, bool);
-	CZBodyPart * FindBodyPart(int);
 	CZBodyPart * FindPart(const char *) const;
-	CZBodyAnim * BodyAddAnim(const char *, bool, int, int); /* release: a fifth argument, the script's archive index (t0; 0x1e4104 (release)): below 0 the script loads by name, else it is shared by index */
-	void AddAnim(CZBodyAnim *, int, int);
-	void SetBlendPool(int);
+	void SetPart(int, CZBodyPart *); /* 0x20b240 (s2), new */
+	CZBodyAnim * BodyAddAnim(CScriptArchive *, int); /* SOCOM 2: a record of the archive by its index in motion.rdr (was a script by name or index, with a CZBodyAnim of the body's own) */
+	void InitPartPositions(); /* 0x20af40 (s2), new */
 	void Snap();
-	CZBodyAnim * GetAnimById(int);
-	CZBodyAnimBlend * PushBlend(int, int, int, bool);
+	void SavePose(CZBodyPart *); /* 0x1e3e80 (release), new; name: the user's decision, row 37; SOCOM 2: the part (was its id) */
+	void ApplyPose(); /* 0x1e3dd0 (release), new; name: the user's decision, row 36 */
+	void ApplyAuxPose(); /* 0x20ac70 (s2), new */
+	void SmoothAnims(f32 scale);
+	void BlendPose(CZBodyPart *, float); /* 0x1e3c20 (release), new; name: the user's decision, row 35; SOCOM 2: the part (was its id); guess: the argument order (the part and the float go in a1 and f12, assigned independently, so the binary does not order them) */
+	void SetPartFlag(bool, CZBodyPart *); /* 0x20aa90 (s2), new */
+	CZBodyAnimBlend * PushBlend(CZSIScriptCommon *, int, int); /* SOCOM 2: the record (was the index of the body's anim), without the last flag */
 	CZBodyAnimBlend * PopBlend();
 	void ClearBlendOverlay();
 	void Destroy();
 	void PartInSpace(CZBodyPart *, const CPnt3D *, CPnt3D *, CQuat *) const;
-	/* @socom-skeleton end 5CBody */
-	CZBodyAnimBlend * PopBlendTo(unsigned int); /* 0x1e3b70 (release), new; name: the user's decision, row 34 */
-	void BlendPose(int, float); /* 0x1e3c20 (release), new; name: the user's decision, row 35; guess: the argument order (the int and the float go in a1 and f12, assigned independently, so the binary does not order them) */
-	void ApplyPose(); /* 0x1e3dd0 (release), new; name: the user's decision, row 36 */
-	void SavePose(int); /* 0x1e3e80 (release), new; name: the user's decision, row 37 */
+protected:
+	s16 m_state;                          /* +0x4 (was a byte); the constructor does not set it */
+	f32 m_interp1;                        /* +0x8 */
+	f32 m_interp2;                        /* +0xc */
+	CActiveAnimPool m_active_anim_pool;   /* +0x10 */
+	CBlendPool m_blend_pool;              /* +0x30 */
+	CBodyAnimBlendStack m_blends;         /* +0x50 */
+	std::vector<CZBodyPart*> m_body_parts;     /* +0x5c: by body part id */
+	std::vector<CZBodyPart*> m_body_parts_aux; /* +0x68 */
+	CBlendOverlay m_overlay;              /* +0x74 */
 };
 
-class CBlendOverlay
+/* SOCOM 2: 8 bytes, a CZSIScript with its own table (0x5539c0 (s2)) and no data. Every body plays the archives' records
+ * (CZSIScriptCommon) themselves; the only objects of this class are the ones CBody::BodyAddAnim makes on its stack. What
+ * its functions worked on is in the record now, and they take it as their argument. Guess: static members of this
+ * class; the instructions cannot tell them from members of the record's class (docs/apache-proto/notes/stage4-zBody.md) */
+class CZBodyAnim : public CZSIScript
 {
 public:
-	ACTIVE_ANIM* m_anim; /* DWARF layout (28 bytes) */
-	f32 m_triggerT;
-	f32 m_ovlyT;
-	s16 m_state;
-	s16 m_event;
-	ANIM_CALLBACK m_callback;
+	/* inline in CBody::BodyAddAnim (0x20b040 (s2)) */
+	CZBodyAnim(CZSIScriptCommon *common) { m_pCommon = common; }
 
-	/* @socom-skeleton decl 13CBlendOverlay */
-public:
-	bool IsTriggerTime(float, float, bool); /* 0x1e1850: 0/1 */
-	bool Trigger(CBody *, bool); /* 0x1e1700: 0/1 */
-	bool Tick(CBody *, float); /* 0x1e1210: 1 when the overlay ends */
-	bool IsTriggerTime(float, float); /* 0x1e1030: 0/1 */
-	void CallbackTick(void *, float);
-	/* @socom-skeleton end 13CBlendOverlay */
-};
-
-/* Interim, until zBody and zSeal are worked: SOCOM 2 plays the shared records (CZSIScriptCommon) themselves,
- * without a CZBodyAnim per body: its class is only the 8 bytes of CZSIScript (table 0x5539c0 (s2)), made on the
- * stack in CBody::BodyAddAnim, and its functions take a record. Here every body still has its own, which
- * for that keeps what CZSIScript had until SOCOM 2 (m_isLoaded .. m_multiplier) next to its record. */
-class CZBodyAnim : public CZSIScript /* port: public (protected in the skeleton; the ELF reads the script fields from CBody and CZSealBody) */
-{
-public:
-	s32 m_isLoaded : 1;
-	s32 m_looped : 1;
-	f32 m_tf;
-	f32 m_tScale;
-	f32 m_multiplier;
-
-	/* inline (CBody::BodyAddAnim 0x1e2cd0): the script loads by name; m_id and m_animType
-	 * are set by the caller. release: an archive index of 0 or more shares the script by
-	 * index instead (CZSIScript::Load(int), 0x1e414c (release)) */
-	CZBodyAnim(const char *name, int index) : CZSIScript()
-	{
-		m_looped = true;
-		m_isLoaded = false;
-		m_tScale = 1.0f;
-		m_multiplier = 1.0f;
-		m_tf = 0.0f;
-
-		if (index < 0)
-			Load(name, false);
-		else
-			Load(index);
-		m_flags = 0;
-		m_basepart = -1;
-		m_callback0_index = 0;
-		m_callback1_index = 0;
-		m_callback2_index = 0;
-		m_callback3_index = 0;
-	}
-
-	s16 m_id;
-	s16 m_animType;
-	s16 m_basepart;
-	u16 m_flags;
-
-	u32 m_callback0_index : 8;
-	u32 m_callback1_index : 8;
-	u32 m_callback2_index : 8;
-	u32 m_callback3_index : 8;
-
-	/* SOCOM 1's CZSIScript::Load and SetLoopTime (body.cpp); interim, as above */
-	void Load(const char *name, bool unique);
-	void Load(int index);
-	void SetLoopTime(float time);
-	void Share(CZSIScriptCommon *common);
 	/* @socom-skeleton decl 10CZBodyAnim */
 public:
 	virtual ~CZBodyAnim();
-	virtual void SetTimeScale(float);
-	virtual s32 NullNode() const { return -1; } /* ELF 0x1df110: li v0,-1; return width unproven */
-	void SetCallbackIndex(int, int);
-	int GetCallbackIndex(int); /* int: 0x1e2210 returns the index byte */
-	bool Setup(int, float, float); /* bool: 0x1e1f50 returns 1 */
-	void Update(float, float);
-	float GetMaxVelocity();
-	void CopyValues(CZBodyAnim *);
-	void SetMultiplier(bool);
-	void Reset();
-	float TrueLoopTime();
-	void SetTS(float);
+	static void SetCallbackIndex(CZSIScriptCommon *common, int slot, int index);
+	static int GetCallbackIndex(CZSIScriptCommon *common, int slot); /* int: 0x1e2210 returns the index byte */
+	static void Setup(CZSIScriptCommon *common);
+	static float GetMaxVelocity(CZSIScriptCommon *common);
+	static float TrueLoopTime(CZSIScriptCommon *common); /* only the share of the loop time that is played, no longer times it */
 	/* @socom-skeleton end 10CZBodyAnim */
-	/* SOCOM 2: of a record. Guess: static members; the names are CZBodyAnim's, but the class has nothing
-	 * of what they use. They replace the ones above once zBody is worked */
 	static void Init(CZSIScriptCommon *common);
 	static void SetMultiplier(CZSIScriptCommon *common);
-	static void Setup(CZSIScriptCommon *common);
-	static float TrueLoopTime(CZSIScriptCommon *common);
-	static void SetCallbackIndex(CZSIScriptCommon *common, int slot, int index);
 };
 
 /* SOCOM 2: the most body parts there are, the size of CZSIScriptCommon::m_objects_for_body (seal_anim.cpp; 0x557d34 (s2)) */
 extern u32 bodyPartMax;
+
+/* A flag of a blend. guess: written out inline (their copies are at the end of body.cpp's code, with the templates') */
+/* s2_proto 0x20bc80: new */
+inline bool TestFlag(u16 flags, u16 mask)
+{
+	return (flags & mask) != 0;
+}
+
+/* s2_proto 0x20bca0: new; the flags with that one set or cleared */
+inline u16 SetFlag(u16 flags, u16 mask, bool on)
+{
+	if (on)
+		return flags | mask;
+
+	return flags & ~mask;
+}
 
 class CZBodyPart
 {
@@ -202,51 +177,71 @@ class CZBodyPart
 	friend void ParentPistolToRHandCallback(void *, void *); /* port: seal_env.cpp 0x2987b0 moves the pistol part */
 	friend void ParentPistolToRThighAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2986e0 */
 public:
-	CZBodyPart(zdb::CNode* node);
-	~CZBodyPart();
-public:
+	/* SOCOM 2: both only inlined, around Clear (NewBodyPart, AttachAuxPart; CBody::Destroy) */
+	CZBodyPart(zdb::CNode* node)
+	{
+		Clear();
+		m_node = node;
+	}
+
+	~CZBodyPart() { Clear(); }
+	void Clear(); /* 0x20b9f0 (s2), new */
 	void Orient();
+
+	/* port: no symbol - w of the way to the saved pose, inline in CBody::SmoothAnims and BlendPose. ELF: the position by
+	 * sceVu0InterVectorXYZ (0x190458 (s2)), which overwrites the word behind it, so that m_node is kept around the call;
+	 * written per component here */
+	void Blend(f32 w)
+	{
+		f32 rest = 1.0f - w;
+		m_pos.x = m_saved_pos.x * w + m_pos.x * rest;
+		m_pos.y = m_saved_pos.y * w + m_pos.y * rest;
+		m_pos.z = m_saved_pos.z * w + m_pos.z * rest;
+		m_rot.Slerp(&m_saved_rot, w, &m_rot);
+	}
 private:
-	CPnt3D m_pos;
-	zdb::CNode* m_node;
-	CQuat m_rot;
-	CZBodyPart* m_parent;
-	s16 m_id;
-	s16 m_blendme;
-	CPnt3D m_saved_pos;
-	CQuat m_saved_rot;
+	/* 80 bytes in SOCOM 2 (were 68): each position and the word behind it are one quadword now, as
+	 * sceVu0InterVectorXYZ and the quadword copies want them */
+	CPnt3D m_pos;          /* +0x0 */
+	zdb::CNode* m_node;    /* +0xc */
+	CPnt3D m_saved_pos;    /* +0x10 */
+	CZBodyPart* m_parent;  /* +0x1c */
+	CQuat m_rot;           /* +0x20 */
+	CQuat m_saved_rot;     /* +0x30 */
+	s16 m_id;              /* +0x40 */
+	u8 m_blendme : 1;      /* +0x42 (was 16 bits) */
+	u8 m_unknown_42 : 1;   /* new: Clear sets it, nothing found reads it */
 };
 /* @socom-skeleton decl 11ACTIVE_ANIM */
 class ACTIVE_ANIM
 {
 public:
-	/* inline (RTArray<ACTIVE_ANIM> 0x1e3f50): all zero */
-	ACTIVE_ANIM()
-	{
-		m_anim = NULL;
-		m_wt = 0.0f;
-		m_overlay = NULL;
-		m_tfrac = 0.0f;
-		m_dfrac = 0.0f;
-		m_playback = 0.0f;
-		m_script_wt = 0.0f;
-		m_a = 0;
-		m_b = 0;
-	}
+	/* SOCOM 2: 0x20c410, 0x20c210 (s2) (body.cpp), Clear inlined; were inline in the pool's */
+	ACTIVE_ANIM() { Clear(); }
+	~ACTIVE_ANIM() { Clear(); }
 
 	void Clear();
 	void ClearOverlays(CBody *);
 	void SetTime(float); /* 0x1e29d0 (release), new; name: the user's decision, row 33 */
 
-	CZBodyAnim* m_anim;    /* DWARF +0x0 */
-	f32 m_wt;              /* +0x4 */
-	f32 m_dfrac;           /* +0x8 */
-	ACTIVE_ANIM* m_overlay; /* +0xc */
-	f32 m_tfrac;           /* +0x10 */
-	f32 m_playback;        /* +0x14 */
-	f32 m_script_wt;       /* +0x18 */
-	s16 m_a;               /* +0x1c */
-	s16 m_b;               /* +0x1e */
+	void SetTimeScale(float); /* 0x20a040 (s2), new: CZBodyAnim's until SOCOM 2 */
+
+	/* SOCOM 2: 44 bytes (were 32), with what a body's CZBodyAnim had of its own; m_b is gone, it was always m_a + 1 */
+	s32 m_unknown_0;         /* +0x0, new: only cleared */
+	CZSIScriptCommon* m_anim; /* +0x4: the shared record */
+	f32 m_wt;                /* +0x8 */
+	f32 m_dfrac;             /* +0xc */
+	ACTIVE_ANIM* m_overlay;  /* +0x10 */
+	f32 m_tfrac;             /* +0x14 */
+	f32 m_playback;          /* +0x18; 1 from Clear (was 0) */
+	f32 m_script_wt;         /* +0x1c */
+	s16 m_a;                 /* +0x20: the key frame; the next is m_a + 1 */
+	AnimType m_animType;     /* +0x22: what it plays as (was CZBodyAnim's) */
+	f32 m_tScale;            /* +0x24 (was CZBodyAnim's) */
+	/* +0x28: bits 0x2 and 0x4 of what was CZBodyAnim::m_flags; GetActiveAnim sets both. guess: the names, after
+	 * motion.rdr's "NoFire" and "NoInterrupt" */
+	u8 m_can_fire : 1;
+	u8 m_can_interrupt : 1;
 };
 /* @socom-skeleton end 11ACTIVE_ANIM */
 
@@ -255,9 +250,10 @@ inline CActiveAnimPool::CActiveAnimPool(unsigned int size, bool preallocate, boo
 {
 }
 /* @socom-skeleton decl 22CZBodyAnimCallbackList */
-/* one CZBodyAnimCallbackList entry (16 bytes: name, +0x4 zero, +0x8 set, +0xc time).
- * port: no DWARF; type and member names guessed from AddCallback 0x1df120 */
-struct BODYANIM_CALLBACK
+/* one CZBodyAnimCallbackList entry (16 bytes: name, +0x4 zero, +0x8 set, +0xc time; 24 in SOCOM 2, whose
+ * std::string has 12). port: no DWARF; the member names guessed from AddCallback 0x1df120, the type's is the one
+ * given to SOCOM 2's vector of them */
+struct CZBodyAnimCallback
 {
 	std::string m_name;
 	void* m_func;
@@ -269,8 +265,9 @@ class CZBodyAnimCallbackList
 public:
 	~CZBodyAnimCallbackList();
 	void Clear();
+	void Reset(); /* 0x207f60 (s2), new */
 	int AddCallback(const char *, float); /* int: 0x1df120 returns the entry index */
-	std::vector<BODYANIM_CALLBACK*> m_callbacks; /* the 12-byte object: a pointer vector */
+	std::vector<CZBodyAnimCallback*> m_callbacks; /* the 12-byte object: a pointer vector */
 };
 /* @socom-skeleton end 22CZBodyAnimCallbackList */
 extern CZBodyAnimCallbackList BodyAnimCallbackList; /* body.cpp; cleared by CMission::Init 0x1f8ff0 */

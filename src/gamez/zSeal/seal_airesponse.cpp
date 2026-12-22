@@ -726,7 +726,7 @@ bool CAiSSurrender::Tick(float dT, CSealCtrlAi *ctrl)
 		if (!(ctrl->m_stateTimer < m_time))
 		{
 			/* the release: and the body's top blend without flag 2 (0x2fda80 .. 0x2fdaac (release)) */
-			CZBodyAnimBlend *top = body->m_blends->Top();
+			CZBodyAnimBlend *top = body->m_blends.Top();
 
 			if (!(top != NULL && (top->m_flags & 2)))
 				phase = 2;
@@ -740,7 +740,7 @@ bool CAiSSurrender::Tick(float dT, CSealCtrlAi *ctrl)
 
 		if (m_drop)
 		{
-			CZBodyAnimBlend *top = body->m_blends->Top();
+			CZBodyAnimBlend *top = body->m_blends.Top();
 
 			if (top != NULL)
 			{

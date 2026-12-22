@@ -323,6 +323,8 @@ public:
 		float GetScale();
 		CPnt3D * GetScale(CPnt3D *);
 		CPnt3D * GetRotation(CPnt3D *) const;
+		/* s2_proto 0x25ad80: new; a jump to CMatrix::ToQuat. guess: the name, after the one above */
+		CQuat * GetRotation(CQuat *rotation) const { return m_matrix.ToQuat(rotation); }
 		float GetRadiusSq();
 		float GetRadius();
 		zdb::CGridAtom * GetAtom(int);

@@ -24,6 +24,8 @@ public:
 			m_stack[i] = NULL;
 	}
 
+	~RTStack() { delete[] m_stack; } /* SOCOM 2: inlined in ~CBody (0x208690 (s2)); CBody::Destroy freed it until then */
+
 	/* a full stack drops the push */
 	void Push(Object* object)
 	{

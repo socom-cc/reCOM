@@ -1455,7 +1455,7 @@ void CMission::ReOpen_Unload1()
 	CAiDodge::Destroy();
 	CSealCtrlAi::ReleaseDatabaseHandles();
 	spawners.Clear();
-	BodyAnimCallbackList.Clear();
+	BodyAnimCallbackList.Reset(); /* SOCOM 2 (0x2252bc (s2)): the entries stay, the records of the animations hold their numbers (was Clear) */
 	CPickup::Close(true);
 	CSealUnit::UnInit();
 	/* 0x1fa518 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
@@ -1693,7 +1693,7 @@ void CMission::Close()
 
 	ZAnim.FreeNetworkPacketBuffer(); /* 0x1f997c (release) */
 	BodyAnimCallbackList.Clear();
-	std::vector<BODYANIM_CALLBACK*>().swap(BodyAnimCallbackList.m_callbacks); /* ELF: clear + swap again after Clear */
+	std::vector<CZBodyAnimCallback*>().swap(BodyAnimCallbackList.m_callbacks); /* ELF: clear + swap again after Clear */
 
 	if (theHUD != NULL)
 		theHUD->m_newmap.m_objectivelist.m_cur_selected_objective = NULL;

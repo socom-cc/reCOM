@@ -2097,7 +2097,7 @@ void CSealCtrlAi::OnStateChange(SEAL_STATE from, SEAL_STATE to)
 bool CSealCtrlAi::AnimIsPlaying(AnimType type)
 {
 	/* 0x269800: the body's top blend plays that anim type */
-	CBodyAnimBlendStack *blends = static_cast<CZSealBody *>(m_entity)->m_blends;
+	CBodyAnimBlendStack *blends = &static_cast<CZSealBody *>(m_entity)->m_blends;
 	CZBodyAnimBlend *top = blends->Top();
 
 	if (top == NULL)
@@ -2136,7 +2136,7 @@ bool CSealCtrlAi::PlayAnim(AnimType type, SEAL_STATE state)
 	if (t == -1)
 		return false;
 
-	CZBodyAnimBlend *top = body->m_blends->Top();
+	CZBodyAnimBlend *top = body->m_blends.Top();
 
 	if (top != NULL && t == (s16)top->m_animType)
 		return false;
@@ -8022,7 +8022,7 @@ bool CAiSAnimate::Tick(float dT, CSealCtrlAi *ctrl)
 	if ((s16)m_anim == -1)
 		phase = 2;
 
-	CZBodyAnimBlend* top = body->m_blends->Top();
+	CZBodyAnimBlend* top = body->m_blends.Top();
 
 	switch (phase)
 	{

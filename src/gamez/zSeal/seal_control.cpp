@@ -1964,7 +1964,7 @@ void CSealCtrl::SampleActionAvailable()
 
 	if (seal->m_state == 9)
 	{
-		s16 playing = (s16)seal->m_blends->Top()->m_animType;
+		s16 playing = (s16)seal->m_blends.Top()->m_animType;
 
 		if (playing != AnimTypes::BuddyCarriedPickup && playing != AnimTypes::BuddyCarryPickup)
 		{

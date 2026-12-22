@@ -9,6 +9,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub PartInSpace__5CBodyCFP10CZBodyPartPC6CPnt3DP6CPnt3DP5CQuat */
+/* s2_proto 0x203850: deviating; source unchanged; the parent is at +0x1c and the rotation at +0x20 in the part */
 void CBody::PartInSpace(CZBodyPart *part, const CPnt3D *local, CPnt3D *pos, CQuat *rot) const
 {
 	/* 0x1dc520: the point local (the origin without one) of part, and the part's rotation,

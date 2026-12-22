@@ -70,7 +70,7 @@ void CZSealBody::Animate()
 	if (!m_animate_me)
 		return;
 
-	CZBodyAnimBlend *top = m_blends->Top();
+	CZBodyAnimBlend *top = m_blends.Top();
 	m_take_snapshot = false;
 	s32 count = 0;
 	bool swapping = false;
@@ -82,12 +82,12 @@ void CZSealBody::Animate()
 		swapping = true;
 	}
 
-	ACTIVE_ANIM *overlay = m_overlay->m_anim;
+	ACTIVE_ANIM *overlay = m_overlay.m_anim;
 
-	if (overlay != NULL && overlay->m_anim != NULL && overlay->m_anim->m_animType == AnimTypes::MovingRifle2Pistol)
+	if (overlay != NULL && overlay->m_anim != NULL && (s16)overlay->m_animType == AnimTypes::MovingRifle2Pistol)
 		swapping = true;
 
-	for (ACTIVE_ANIM *active = top->m_anims->Begin(); active != NULL; active = top->m_anims->Next())
+	for (ACTIVE_ANIM *active = top->m_anims.Begin(); active != NULL; active = top->m_anims.Next())
 	{
 		if (!swapping)
 			ConfigureWeaponAnim(active->m_anim);
@@ -107,9 +107,9 @@ void CZSealBody::Animate()
 
 	m_sealanim->AnimBlend(count);
 
-	if (m_overlay->m_anim != NULL && m_overlay->m_state != 0)
+	if (m_overlay.m_anim != NULL && m_overlay.m_state != 0)
 	{
-		m_sealanim->AnimPush(this, m_overlay->m_anim);
+		m_sealanim->AnimPush(this, m_overlay.m_anim);
 		m_sealanim->AnimOverlay(1.0f);
 	}
 
@@ -125,14 +125,13 @@ int CSealAnim::AnimPush(CZSealBody *body, ACTIVE_ANIM *active)
 	 * (interpolated) when the entity interpolates animations, else the nearer key. Returns the
 	 * new depth. ELF quirks: no depth check; the script's object list is indexed by part id
 	 * without a bound (port: the index is checked against its size). */
-	CZBodyAnim *anim = active->m_anim;
+	CZSIScriptCommon *common = active->m_anim;
 	f32 t = active->m_script_wt;
 	s32 a = active->m_a;
-	s32 b = active->m_b;
-	CZSIScriptCommon *common = anim->m_pCommon;
+	s32 b = active->m_a + 1;
 	m_stack->m_body = body;
 	SEALANIM_FRAME *frame = &m_stack->m_frames[m_stack->m_depth];
-	frame->m_anim = anim;
+	frame->m_anim = common;
 	frame->m_wt = active->m_wt;
 
 	for (s32 i = 0; i < 32; i++)
@@ -279,7 +278,7 @@ int CSealAnim::AnimBlend(int count)
 				if (dropped[f] < 0)
 					continue;
 
-				bool flagged = (m_stack->m_frames[f].m_anim->m_flags & 0x100) != 0;
+				bool flagged = m_stack->m_frames[f].m_anim->m_lateral != 0;
 
 				if (pass == 2 || (pass == 0 ? flagged : !flagged))
 					pair[found++] = f;
@@ -516,14 +515,14 @@ void CZSealBody::BlendPartPoses()
 		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
 
 	for (int i = 0; i < 17; i++)
-		BlendPose(parts[i]->m_id, m_pose_blend_wt);
+		BlendPose(parts[i], m_pose_blend_wt);
 
 	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
 
 	for (int i = 0; i < 4; i++)
 	{
 		if (m_body_parts[weapons[i]->m_id] != NULL)
-			BlendPose(weapons[i]->m_id, m_pose_blend_wt);
+			BlendPose(weapons[i], m_pose_blend_wt);
 	}
 }
 
@@ -535,26 +534,26 @@ void CZSealBody::SavePartPoses()
 		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
 
 	for (int i = 0; i < 17; i++)
-		SavePose(parts[i]->m_id);
+		SavePose(parts[i]);
 
 	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
 
 	for (int i = 0; i < 4; i++)
 	{
 		if (m_body_parts[weapons[i]->m_id] != NULL)
-			SavePose(weapons[i]->m_id);
+			SavePose(weapons[i]);
 	}
 }
 
 /* @socom-skeleton stub ConfigureWeaponAnim__10CZSealBodyFP10CZBodyAnim */
 /* release 0x2779d0: deviating; source unchanged; m_item at +0xe88 (was +0xe58) */
-void CZSealBody::ConfigureWeaponAnim(CZBodyAnim *anim)
+void CZSealBody::ConfigureWeaponAnim(CZSIScriptCommon *anim)
 {
 	/* 0x26cf40: the held weapon (rifle or pistol) is animated either by its own part (the
 	 * anim has a script object for it: the weapon part slot is cleared) or through the
 	 * generic weapon part (the anim animates that one: the weapon's part slot holds the
 	 * weapon instead) */
-	std::vector<CZSIObject *> &objects = anim->m_pCommon->m_objects_for_body;
+	std::vector<CZSIObject *> &objects = anim->m_objects_for_body;
 	CZBodyPart *held;
 
 	if (m_item == SEAL_ITEM::itemRifle)
@@ -628,8 +627,8 @@ float CZSealBody::SetVertical()
 		return y;
 	}
 
-	if ((IsCurrentBlend(AnimType::animTypeHangJumpDown) && m_blends->Top()->m_tfrac > 0.200000003f /* 0x3e4ccccd */)
-		|| (IsCurrentBlend(AnimType::animTypeStand2Ladder) && (m_blends->Top()->m_flags & 0x20) != 0))
+	if ((IsCurrentBlend(AnimType::animTypeHangJumpDown) && m_blends.Top()->m_tfrac > 0.200000003f /* 0x3e4ccccd */)
+		|| (IsCurrentBlend(AnimType::animTypeStand2Ladder) && (m_blends.Top()->m_flags & 0x20) != 0))
 	{
 		m_used_vel_y = 0;
 		return m_alt;
@@ -647,7 +646,7 @@ float CZSealBody::SetVertical()
 
 	if (m_used_vel_y)
 		y = dy + GetPosW()->y;
-	else if (!IsCurrentBlend(AnimType::animTypeClimbOffLadder) || (m_blends->Top()->m_flags & 0x20) == 0)
+	else if (!IsCurrentBlend(AnimType::animTypeClimbOffLadder) || (m_blends.Top()->m_flags & 0x20) == 0)
 		y = (root->m_pos.y + (dy + GetPosW()->y)) - 11.487f; /* 0x26cd18: root y + (dy + pos y) */
 	else
 		y = dy + GetPosW()->y;
@@ -665,11 +664,11 @@ float CZSealBody::SetVertical()
 void CZSealBody::GetRootPos(float t, CPnt3D &pos)
 {
 	/* 0x26cae0: the top blend's representative anim's base part position at time t */
-	CZBodyAnim *anim = m_blends->Top()->Representative();
-	f32 f = t * (f32)anim->m_pCommon->m_nFrames;
+	CZSIScriptCommon *anim = m_blends.Top()->Representative()->m_anim;
+	f32 f = t * (f32)anim->m_nFrames;
 	f32 key = floorf(f);
 	s32 a = (s32)key;
-	anim->m_pCommon->m_objects_for_body[anim->m_basepart]->GetPosRaw(a, a + 1, f - key, &pos);
+	anim->m_root_object->GetPosRaw(a, a + 1, f - key, &pos);
 }
 
 /* @socom-skeleton stub Post__10CZSealBodyFv */
