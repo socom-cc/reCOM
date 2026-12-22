@@ -91,7 +91,11 @@ bool CSaveManager::Save(const char *name, int version, int flags, char *descript
 		hdr.m_version = version;
 		sprintf(hdr.m_description, "%s", description != NULL ? description : "");
 		hdr.m_flags = flags;
-		header = zar.Insert("zSaveHeader", &hdr, sizeof(CSaveHeader));
+		header = zar.CreateKey("zSaveHeader");
+		if (header != NULL) {
+			zar.Insert(header, &hdr, sizeof(CSaveHeader));
+			zar.CloseKey(header);
+		}
 		list = zar.CreateKey("CSaveModuleList");
 		if (list != NULL) {
 			sort();
@@ -117,16 +121,7 @@ bool CSaveManager::Save(const char *name, int version, int flags, char *descript
 			delete (char *)buffer;
 		zar.Close();
 	}
-	if (header != NULL)
-		delete header;
-	if (list != NULL)
-		delete list;
-	while (g_KeyToilet.size() != 0) {
-		zar::CKey *key = g_KeyToilet.back();
-		g_KeyToilet.pop_back();
-		if (key != NULL)
-			delete key;
-	}
+	/* the archive deletes its keys itself now (zar::CZAR::ReleaseDirectory) */
 	std::vector<zar::CKey *>().swap(g_KeyToilet);
 	m_pZar = NULL; /* port: the ELF leaves m_pZar pointing at the dead stack archive */
 	return saved;

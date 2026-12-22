@@ -168,6 +168,18 @@ ZWepReader::~ZWepReader()
 	/* 0x31c940: nothing to destroy */
 }
 
+/* zar::CZAR::FetchString of SOCOM 1, which SOCOM 2's archive class does not have; here until this module
+ * is worked. Returns the string's size, or 0 if it is missing or longer than size */
+static s32 fetch_string(zar::CZAR &archive, const char *name, char *buf, s32 size)
+{
+	s32 length = archive.GetSize(name);
+
+	if (length == -1 || size < length)
+		return 0;
+
+	return archive.Fetch(name, buf, length) ? length : 0;
+}
+
 /* @socom-skeleton body Read__10ZWepReaderFRQ23zar4CZARP12CZWeaponListP10CZAmmoList */
 /* release 0x335d80: deviating; two new stance keys after "FRKRD(%d)": "KC(%d)" (an int, CTargetMods::SetKickCount) and "KES(%d)" (a float, SetKickEndScale); CZFTSWeapon is 484 bytes (new) and its m_type at +0x1d4 (the layout) */
 bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *ammo)
@@ -201,16 +213,16 @@ bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *amm
 			zar::CKey *entry = archive.OpenKey(key);
 			CZAmmo *zammo = new CZAmmo();
 
-			if (archive.FetchString("Name", str, 255) > 0)
+			if (fetch_string(archive, "Name", str, 255) > 0)
 				zammo->SetName(str);
 
 			if (archive.Fetch("ID", &ival))
 				zammo->m_ID = (EQUIP_AMMO)ival;
 
-			if (archive.FetchString("DESCRIPTION", str, 255) > 0)
+			if (fetch_string(archive, "DESCRIPTION", str, 255) > 0)
 				zammo->SetDescription(str);
 
-			if (archive.FetchString("HitAnimName", str, 255) > 0)
+			if (fetch_string(archive, "HitAnimName", str, 255) > 0)
 				zammo->SetHitAnim(str);
 
 			if (archive.Fetch("ImpactDamage", &fval))
@@ -253,12 +265,12 @@ bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *amm
 			zar::CKey *entry = archive.OpenKey(key);
 			CZFTSWeapon *weapon = new CZFTSWeapon();
 
-			if (archive.FetchString("Name", str, 255) > 0)
+			if (fetch_string(archive, "Name", str, 255) > 0)
 				weapon->SetName(str);
 			else
 				weapon->SetName(NULL);
 
-			if (archive.FetchString("Description", str, 255) > 0)
+			if (fetch_string(archive, "Description", str, 255) > 0)
 				weapon->SetDescription(str);
 
 			if (archive.Fetch("BurstMode", &ival))
@@ -303,26 +315,26 @@ bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *amm
 			if (archive.Fetch("MuzzleVelocity", &fval))
 				weapon->SetMuzzleVelocity(fval * zdb::CWorld::m_scale);
 
-			weapon->SetFireAnimName(archive.FetchString("FireAnimName", str, 255) > 0 ? str : NULL);
-			weapon->SetHitAnimName(archive.FetchString("HitAnimName", str, 255) > 0 ? str : NULL);
-			weapon->SetDefaultSpecialAnimName(archive.FetchString("DefaultSpecialAnimName", str, 255) > 0 ? str : NULL);
-			weapon->SetSpecialMaterialAnimName(archive.FetchString("SpecialMaterialAnimName", str, 255) > 0 ? str : NULL);
+			weapon->SetFireAnimName(fetch_string(archive, "FireAnimName", str, 255) > 0 ? str : NULL);
+			weapon->SetHitAnimName(fetch_string(archive, "HitAnimName", str, 255) > 0 ? str : NULL);
+			weapon->SetDefaultSpecialAnimName(fetch_string(archive, "DefaultSpecialAnimName", str, 255) > 0 ? str : NULL);
+			weapon->SetSpecialMaterialAnimName(fetch_string(archive, "SpecialMaterialAnimName", str, 255) > 0 ? str : NULL);
 
-			if (archive.FetchString("DecalSetName", str, 255) <= 0)
+			if (fetch_string(archive, "DecalSetName", str, 255) <= 0)
 				sprintf(str, "NODECAL");
 
 			weapon->SetDecalSetName(str);
 
-			if (archive.FetchString("IconTextureName", str, 255) > 0)
+			if (fetch_string(archive, "IconTextureName", str, 255) > 0)
 				weapon->SetIconTextureName(str);
 
-			if (archive.FetchString("AssociatedGearName", str, 255) > 0)
+			if (fetch_string(archive, "AssociatedGearName", str, 255) > 0)
 				weapon->SetAssociatedGearName(str);
 
-			if (archive.FetchString("ModelName", str, 255) > 0)
+			if (fetch_string(archive, "ModelName", str, 255) > 0)
 				weapon->SetModelName(str);
 
-			weapon->SetReloadSoundName(archive.FetchString("ReloadSound", str, 255) > 0 ? str : NULL);
+			weapon->SetReloadSoundName(fetch_string(archive, "ReloadSound", str, 255) > 0 ? str : NULL);
 
 			if (archive.Fetch("ReloadTime", &fval))
 				weapon->m_reloadtime = fval;
@@ -340,7 +352,7 @@ bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *amm
 			{
 				sprintf(key, "LegAmmo%d", j);
 
-				if (archive.FetchString(key, str, 255) > 0)
+				if (fetch_string(archive, key, str, 255) > 0)
 				{
 					CZAmmo *found = ammo->GetAmmo(str);
 

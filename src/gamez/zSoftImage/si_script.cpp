@@ -40,6 +40,10 @@
 
 extern CSTable siStringTable; /* si_object.cpp */
 
+/* SOCOM 2 has this word here (0x559100 (s2), was zArchive's): the key a script is read from. There only
+ * CZSIScript::Read reads it, and nothing sets it; here CScriptArchive::Fetch does until zBone is worked */
+char *hackStr;
+
 /* @socom-skeleton stub m_version__10CZSIScript */
 int CZSIScript::m_version = 5;
 

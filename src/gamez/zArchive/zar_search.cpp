@@ -33,6 +33,7 @@
 
 #include "gamez/zUtil/util_stable.h"
 #include "gamez/zUtil/util_systemio.h"
+#include <algorithm> /* std::for_each */
 
 namespace zar
 {
@@ -44,10 +45,11 @@ class CIO;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub hackStr */
-char *hackStr;
+/* s2_proto: removed; (0x48d450) the word is si_script.cpp's now (0x559100 (s2)) */
 
 /* @socom-skeleton body __ct__Q23zar4CKeyFPCc */
 /* release 0x1ddbd0: deviating; source unchanged; the bytes are equal, the base constructor called is __vector_pod<unsigned>'s (the vector behind CKeyRing) */
+/* s2_proto 0x203830: deviating; compiler only; the vector's constructor is inline */
 zar::CKey::CKey(const char *name)
 {
 	/* 0x1dc4e0 */
@@ -58,6 +60,7 @@ zar::CKey::CKey(const char *name)
 
 /* @socom-skeleton body __ct__Q23zar4CKeyFv */
 /* release 0x1ddb90: deviating; source unchanged; the bytes are equal, the base constructor called is __vector_pod<unsigned>'s */
+/* s2_proto 0x203810: deviating; compiler only; the vector's constructor is inline */
 namespace zar {
 CKey::CKey()
 	{
@@ -67,8 +70,56 @@ CKey::CKey()
 	}
 }
 
+/* s2_proto 0x203710: new */
+static void DeleteKey(zar::CKey* key)
+{
+	if (key != NULL)
+	{
+		key->Release(true);
+		delete key;
+	}
+}
+
+/* s2_proto 0x203750: new */
+static void ReleaseKey(zar::CKey* key)
+{
+	if (key != NULL)
+		key->Release(false);
+}
+
+/* s2_proto 0x203600: new */
+namespace zar {
+inline void CKey::FreeChildren()
+{
+	CKeyRing empty;
+	clear();
+	swap(empty);
+}
+}
+
+/* s2_proto 0x2031b0: new */
+namespace zar {
+void CKey::Release(bool with_children)
+{
+	if (with_children)
+		std::for_each(begin(), end(), DeleteKey);
+	else
+		std::for_each(begin(), end(), ReleaseKey);
+
+	clear();
+	FreeChildren();
+}
+}
+
+/* s2_proto 0x203780: deviating; the child arrays of every key below are freed too (Release); the keys themselves are not deleted */
+zar::CKey::~CKey()
+{
+	Release(false);
+}
+
 /* @socom-skeleton body InsertKey__Q23zar4CKeyFPQ23zar4CKey */
 /* release 0x1ddb40: deviating; source unchanged; push_back on the child vector (__vector_pod<unsigned>::insert(end, 1, &key)), was the list's */
+/* s2_proto 0x203170: deviating; compiler only; registers and the frame */
 namespace zar {
 CKey* CKey::InsertKey(CKey* key)
 {
@@ -79,8 +130,8 @@ CKey* CKey::InsertKey(CKey* key)
 }
 
 /* release 0x1dda50: new; name: the user's decision, row 32 */
-namespace zar {
-s32 CKey::CountKeys(bool deep)
+/* s2_proto 0x202f30: deviating; compiler only; the recursion inline to another depth, with the iterators as calls */
+s32 zar::CKey::CountKeys(bool deep)
 {
 	/* 0x1dda50 (release): this key, and with deep every key below it. WriteDirectory sizes the
 	 * key records with (root, true). The release inlines the recursion one level (the inner
@@ -91,7 +142,6 @@ s32 CKey::CountKeys(bool deep)
 		count += (*it)->CountKeys(deep);
 
 	return count;
-}
 }
 
 /* release 0x1dda40: new */
@@ -105,6 +155,7 @@ s32 CKey::GetKeySize() /* name: the user's decision, row 31 */
 
 /* @socom-skeleton body Write__Q23zar4CKeyFPQ23zar4CZAR */
 /* release 0x1dd8e0: deviating; each field secured in place, written, then unsecured again (name, offset, size), the child count from a local; the children walked as a vector */
+/* s2_proto 0x202dc0: deviating; compiler only; the order of instructions */
 namespace zar {
 bool CKey::Write(CZAR* archive)
 	{
@@ -142,6 +193,7 @@ bool CKey::Write(CZAR* archive)
 
 /* @socom-skeleton body Read__Q23zar4CKeyFPQ23zar4CZARP3CIOi */
 /* release 0x1dd7c0: deviating; the child count is signed and a negative count reads as 0; the children's vector is reserved for it first, then each child is read and appended */
+/* s2_proto 0x202ca0: deviating; compiler only; registers and the order of instructions */
 bool zar::CKey::Read(zar::CZAR *archive, CIO *io, int strbase)
 {
 	/* 0x1dc1d0; 0x1dd7c0 (release): a 16-byte record (name offset, data offset, size, child
@@ -183,6 +235,7 @@ bool zar::CKey::Read(zar::CZAR *archive, CIO *io, int strbase)
 
 /* @socom-skeleton body FindKey__Q23zar4CKeyFPCc */
 /* release 0x1dd6f0: deviating; source unchanged; the loop runs over the child vector inline (was list iterator calls); the same size -1 test and strcasecmp */
+/* s2_proto 0x202b90: deviating; compiler only; a search with a predicate (find_if) inline; the same answers */
 namespace zar {
 CKey* CKey::FindKey(const char* name)
 {
@@ -200,6 +253,7 @@ CKey* CKey::FindKey(const char* name)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPb */
+/* s2_proto 0x202a30: deviating; compiler only; Fetch(CKey*, ...) is inline */
 namespace zar {
 bool CZAR::Fetch(const char* name, bool* buf)
 {
@@ -216,6 +270,7 @@ bool CZAR::Fetch(const char* name, bool* buf)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPi */
+/* s2_proto 0x2028c0: deviating; compiler only; Fetch(CKey*, ...) is inline */
 namespace zar {
 bool CZAR::Fetch(const char* name, s32* buf)
 {
@@ -230,6 +285,7 @@ bool CZAR::Fetch(const char* name, s32* buf)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPUi */
+/* s2_proto 0x202750: deviating; compiler only; Fetch(CKey*, ...) is inline */
 namespace zar {
 bool CZAR::Fetch(const char* name, u32* buf)
 {
@@ -244,6 +300,7 @@ bool CZAR::Fetch(const char* name, u32* buf)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPf */
+/* s2_proto 0x2025e0: deviating; compiler only; Fetch(CKey*, ...) is inline */
 namespace zar {
 bool CZAR::Fetch(const char* name, f32* buf)
 {
@@ -258,6 +315,7 @@ bool CZAR::Fetch(const char* name, f32* buf)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPPc */
+/* s2_proto 0x202350: deviating; compiler only; Fetch(CKey*, ...) is inline */
 namespace zar {
 bool CZAR::Fetch(const char* name, char** buf)
 {
@@ -283,48 +341,11 @@ bool CZAR::Fetch(const char* name, char** buf)
 
 /* @socom-skeleton body FetchString__Q23zar4CZARFPCcPci */
 /* release 0x1dd270: deviating; seeks to m_data_start plus the key's offset (was the offset alone) */
-int zar::CZAR::FetchString(const char *name, char *buf, int size)
-{
-	/* 0x1dbc70: returns the string's size, or 0 if it is missing or longer than size. */
-	CKey* key = GetOpenKey();
-
-	if (key == NULL)
-		return 0;
-
-	key = key->FindKey(name);
-
-	if (key == NULL)
-		return 0;
-
-	int length = key->m_size;
-
-	if (size < length)
-		return 0;
-
-	bool success = false;
-
-	if (m_pFile != NULL && m_pFile->IsOpen() && OpenKey(key) != NULL)
-	{
-		if (key->m_size != 0)
-		{
-			/* the release counts the key's offset from the data area (0x1dd32c (release)) */
-			success = m_pFile->fseek(m_data_start + key->m_offset, SEEK_SET) == (size_t)(m_data_start + key->m_offset);
-
-			if (success && key->m_size >= length)
-			{
-				success = m_pFile->fread(buf, length) == (unsigned int)length;
-				Unsecurify(buf, length);
-			}
-		}
-
-		CloseKey(key);
-	}
-
-	return success ? key->m_size : 0;
-}
+/* s2_proto: removed; its caller, the weapon reader, reads another format (zWeapon; until that module is worked, a helper of the same behaviour stands there) */
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPvi */
 /* release 0x1dd120: deviating; seeks to m_data_start plus the key's offset (was the offset alone) */
+/* s2_proto 0x202140: deviating; compiler only; Unsecurify is inline */
 bool zar::CZAR::Fetch(const char *name, void *buf, int size)
 {
 	/* 0x1dbb30 */
@@ -356,36 +377,11 @@ bool zar::CZAR::Fetch(const char *name, void *buf, int size)
 }
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPCcPFRQ23zar4CZARiPv_iPv */
-bool zar::CZAR::Fetch(const char *name, int (*callback)(zar::CZAR &, int, void *), void *buf)
-{
-	/* 0x1dba10: positions the stream at the key's data and lets callback read it. */
-	CKey* key = GetOpenKey();
-
-	if (key == NULL)
-		return false;
-
-	key = key->FindKey(name);
-	bool success = false;
-
-	if (m_pFile != NULL && m_pFile->IsOpen() && OpenKey(key) != NULL)
-	{
-		success = m_pFile->fseek(key->m_offset, SEEK_SET) != (size_t)-1;
-
-		if (success)
-		{
-			hackStr = key->m_name;
-			int result = callback(*this, key->m_size, buf);
-			success = result > 0 && result <= key->m_size;
-		}
-
-		CloseKey(key);
-	}
-
-	return success;
-}
+/* s2_proto: removed; its caller CScriptArchive::Fetch is gone (zBone; until that module is worked, a helper of the same behaviour stands there) */
 
 /* @socom-skeleton body FetchAll__Q23zar4CZARFPFRQ23zar4CZARPCcPviPv_iPv */
 /* release 0x1dce90: deviating; returns the count of keys whose callback result was in range (was count != 0); the children walked as a vector inline */
+/* s2_proto 0x201f00: deviating; compiler only; FetchLIP is inline */
 s32 zar::CZAR::FetchAll(int (*callback)(zar::CZAR &, const char *, void *, int, void *), void *context)
 {
 	/* 0x1db880; 0x1dce90 (release): every key of the open key, each positioned and handed over
@@ -429,28 +425,11 @@ s32 zar::CZAR::FetchAll(int (*callback)(zar::CZAR &, const char *, void *, int, 
 
 /* @socom-skeleton body Insert__Q23zar4CZARFPCcPCvi */
 /* release 0x1dcdd0: deviating; source unchanged; the bytes are equal, a failed key is destroyed by 0x1d9a70 (release) (was list_imp<PCv>'s destructor) */
-zar::CKey * zar::CZAR::Insert(const char *name, const void *buf, int size)
-	{
-		CKey* newKey = NewKey(name);
-		CKey* openKey = GetOpenKey();
-
-		bool insertionSuccess = Insert(newKey, buf, size);
-
-		if (!insertionSuccess && newKey)
-		{
-			delete newKey;
-			newKey = NULL;
-		}
-		else
-		{
-			openKey->InsertKey(newKey);
-		}
-
-		return newKey;
-	}
+/* s2_proto: removed; its caller CSaveManager::Save is gone (zSave) */
 
 /* @socom-skeleton body Insert__Q23zar4CZARFPQ23zar4CKeyPCvi */
 /* release 0x1dca70: deviating; the data no longer goes to the archive's stream: to the temp file when one is open, else to the write buffer (0x1d9780 (release)); the key's offset is the position in that store; the padding is one buffer of 'P' / 0xaf; line tags 393 / 408 / 442 / 451 (were 371 / 375) */
+/* s2_proto 0x201b90: deviating; _zfree for the two buffers */
 bool zar::CZAR::Insert(zar::CKey *key, const void *buf, int size)
 	{
 		/* 0x1db410; 0x1dca70 (release): the data (a secured archive writes an inverted copy) is
@@ -514,7 +493,7 @@ bool zar::CZAR::Insert(zar::CKey *key, const void *buf, int size)
 				ok = BufferWrite(copy, size) == size;
 			}
 
-			_free(copy, "zar_search.cpp", 408); /* prototype: line 375 */
+			_zfree(copy, "zar_search.cpp", 408); /* prototype: line 375 */
 		}
 		else
 		{
@@ -550,7 +529,7 @@ bool zar::CZAR::Insert(zar::CKey *key, const void *buf, int size)
 				BufferWrite(padding, padCount);
 
 			if (padding != NULL)
-				_free(padding, "zar_search.cpp", 451);
+				_zfree(padding, "zar_search.cpp", 451);
 		}
 
 		return ok;
@@ -558,6 +537,7 @@ bool zar::CZAR::Insert(zar::CKey *key, const void *buf, int size)
 
 /* @socom-skeleton body Unsecurify__Q23zar4CZARFPvi */
 /* release 0x1dc9a0: deviating; source unchanged; m_bSecure at +0xb1 (was +0xa1: the CZAR layout) */
+/* s2_proto 0x201ac0: deviating; compiler only; m_bSecure at +0xb5; the order of instructions */
 void zar::CZAR::Unsecurify(void *buf, int size)
 {
 	/* 0x1db340 */
@@ -570,6 +550,7 @@ void zar::CZAR::Unsecurify(void *buf, int size)
 
 /* @socom-skeleton body Securify__Q23zar4CZARFPvi */
 /* release 0x1dc8d0: deviating; source unchanged; m_bSecure at +0xb1 (was +0xa1: the CZAR layout) */
+/* s2_proto 0x2019f0: deviating; compiler only; m_bSecure at +0xb5; the order of instructions */
 void zar::CZAR::Securify(void *buf, int size)
 {
 	/* 0x1db270 */
@@ -582,6 +563,7 @@ void zar::CZAR::Securify(void *buf, int size)
 
 /* @socom-skeleton body Fetch__Q23zar4CZARFPQ23zar4CKeyPviUi */
 /* release 0x1dc6f0: deviating; seeks to m_data_start plus the key's offset (was the offset alone); m_bSecure at +0xb1 in the inline Unsecurify */
+/* s2_proto 0x201810: deviating; compiler only; the member offsets (+4) and registers */
 bool zar::CZAR::Fetch(zar::CKey *key, void *buf, int size, unsigned int)
 {
 	/* 0x1db0a0 */
@@ -607,6 +589,7 @@ bool zar::CZAR::Fetch(zar::CKey *key, void *buf, int size, unsigned int)
 }
 
 /* @socom-skeleton body FetchLIP__Q23zar4CZARFPQ23zar4CKeyPPv */
+/* s2_proto 0x2016f0: deviating; compiler only; the member offsets (+4) and registers; the type record of CIO (0x5196c8) is one for all units */
 namespace zar {
 bool CZAR::FetchLIP(CKey* key, void** buf)
 {
@@ -630,3 +613,15 @@ bool CZAR::FetchLIP(CKey* key, void** buf)
 	return success;
 }
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x203550: new; library instance; std::allocator<zar::CKey*>::deallocate */
+/* s2_proto 0x203560: new; library instance; std::vector<zar::CKey*>::cap */
+/* s2_proto 0x203570: new; library instance; std::vector<zar::CKey*>::alloc */
+/* s2_proto 0x203580: new; library instance; std::vector<zar::CKey*>::data */
+/* s2_proto 0x203590: new; library instance; std::swap */
+/* s2_proto 0x2035b0: new; library instance; std::swap */
+/* s2_proto 0x2035d0: new; library instance; std::swap */
+/* s2_proto 0x2035f0: new; library instance; Metrowerks::details::compressed_pair_imp<std::allocator<zar::CKey*>,unsigned_int,1>::compressed_pair_imp */
+/* s2_proto 0x203680: new; library instance; std::for_each */
+/* s2_proto 0x203700: new; library instance; std::vector<zar::CKey*>::clear */

@@ -29,6 +29,33 @@ CScriptArchive::~CScriptArchive()
 	zBoneUnloadAll();
 }
 
+extern char *hackStr; /* si_script.cpp */
+
+/* zar::CZAR::Fetch with a callback, of SOCOM 1, which SOCOM 2's archive class does not have; here until
+ * this module is worked: puts the stream at the key's data and lets CZSIScript::ReadIt read it. As
+ * there, the offset is not counted from the archive's data area */
+static bool fetch_script(zar::CZAR &archive, const char *name, CZSIScript *script)
+{
+	zar::CKey *key = archive.FindKey(name);
+	bool success = false;
+
+	if (archive.m_pFile != NULL && archive.m_pFile->IsOpen() && archive.OpenKey(key) != NULL)
+	{
+		success = archive.m_pFile->fseek(key->GetOffset(), SEEK_SET) != (size_t)-1;
+
+		if (success)
+		{
+			hackStr = key->GetName();
+			int result = CZSIScript::ReadIt(archive, key->GetSize(), script);
+			success = result > 0 && result <= key->GetSize();
+		}
+
+		archive.CloseKey(key);
+	}
+
+	return success;
+}
+
 /* @socom-skeleton stub Fetch__14CScriptArchiveFPCcP10CZSIScriptb */
 /* release 0x1dea50: deviating; the scripts are walked by index in a vector (was a list), and the shared script's common takes the index found (-1 for none) */
 bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
@@ -61,7 +88,7 @@ bool CScriptArchive::Fetch(const char *name, CZSIScript *script, bool unique)
 	{
 		found = new CZSIScript(name);
 
-		if (!m_archive.Fetch(name, CZSIScript::ReadIt, found) || !found->m_isLoaded)
+		if (!fetch_script(m_archive, name, found) || !found->m_isLoaded)
 		{
 			/* both executables call strcmp(name, "null_anim") here and drop the result
 			 * (0x1dd3b0; 0x1debd8 (release)): no effect, not written */

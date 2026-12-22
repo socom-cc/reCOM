@@ -45,7 +45,6 @@
 			}\
 		}\
 
-extern char* hackStr; /* GLOBAL symbol hackStr, defined in zar_search.cpp */
 static bool m_memalign = false;
 
 static char g_gamePath[1024] = "D:/";
@@ -91,9 +90,9 @@ namespace zar
 		BUFFER() : m_data(NULL), m_capacity(0), m_size(0), m_grow_count(0) {}
 		~BUFFER()
 		{
-			/* inline in Close (0x1db31c (release)); the line tag is the release's */
+			/* inline in Close (0x1db31c (release), 0x2009f0 (s2)) */
 			if (m_data != NULL)
-				_free(m_data, "zar_main.cpp", 1067);
+				_zfree(m_data, "zar_main.cpp", 1064); /* SOCOM 1: _free, line 1067 */
 
 			m_data = NULL;
 			m_capacity = 0;
@@ -116,6 +115,11 @@ namespace zar
 	public:
 		CKey();
 		~CKey();
+
+		/* SOCOM 2: a key takes its children along. with_children: the keys below are deleted;
+		 * else only their child arrays are freed (keys that live in CZAR::m_key_buffer) */
+		void Release(bool with_children);
+		void FreeChildren(); /* SOCOM 2: the array of children, not the children */
 
 		CKey* InsertKey(CKey* key);
 		CKey* FindKey(const char* name);
@@ -157,7 +161,9 @@ public:
 	/* DWARF zar::CZAR (164 bytes), with a virtual destructor (__vt__Q23zar4CZAR). The
 	 * release's is 180 bytes (operator new(0xb4) at its construction sites, was 0xa4): a temp
 	 * file at +0x18, a data position at +0x2c and a write buffer at +0x30 are new, the
-	 * directory record is the 100-byte HEAD, every member from +0x18 on moved. */
+	 * directory record is the 100-byte HEAD, every member from +0x18 on moved.
+	 * SOCOM 2's is 184 bytes (0x200c90 (s2)): m_file_size at +0x2c is new, every member after it is 4
+	 * bytes further on than the release's offset given below. */
 	class CZAR
 	{
 		friend class CKey;
@@ -197,6 +203,11 @@ public:
 
 		void* ReleaseDataBuffer();
 
+		/* SOCOM 2 */
+		void ReleaseDirectory();
+		void SetFilename(const char* name);
+		s32 ReadString(char** str); /* a string stored with its length before it; returns the bytes read */
+
 		/* 0x1d9780 (release), new: append size bytes to the write buffer; returns size. name: the
 		 * user's decision (name sheet row 220) */
 		s32 BufferWrite(const void* buf, s32 size);
@@ -209,7 +220,8 @@ public:
 		size_t m_databuffer_size; /* +0x20; release: moved from +0x1c */
 		bool m_modified; /* +0x24; release: moved from +0x20 */
 		u32 m_data_padded; /* +0x28; release: moved from +0x24 */
-		s32 m_data_start; /* release: new member +0x2c; the file position of the data area (the directory and its padding come first): Fetch and FetchString seek to it plus the key's offset; 0 once the data is in the memory stream; set at 0x1da624 / 0x1da67c / 0x1da70c (release) in ReadDirectory; name: the user's decision, row M82 */
+		s32 m_file_size; /* SOCOM 2: new member +0x2c; when not 0, WriteDirectory fills the archive up to this many bytes; set to 0 by the constructor, and nothing found sets it otherwise; guess: the name */
+		s32 m_data_start; /* release: new member +0x2c; the file position of the data area (the directory and its padding come first): Fetch seeks to it plus the key's offset; 0 once the data is in the memory stream; set at 0x1da624 / 0x1da67c / 0x1da70c (release) in ReadDirectory; name: the user's decision, row M82 */
 		BUFFER* m_write_buffer; /* release: new member +0x30; the memory store Insert appends the data to when no temp file is open, written after the directory by WriteDirectory; set at 0x1d97d0 (release) in BufferWrite, freed by Close; name: the user's decision, row M83 */
 		HEAD m_head; /* +0x34; release: was TAIL m_tail at +0x28 (96 bytes), now the 100-byte HEAD; name: the user's decision, row M84 (it follows the type) */
 		CKey* m_root; /* +0x98; release: moved from +0x88 */
@@ -224,12 +236,9 @@ public:
 		static void DoMemAlign(bool);
 		unsigned char ReOpen(int, unsigned int);
 		zar::CKey * GetOpenKey();
-		int FetchString(const char *, char *, int);
 		bool Fetch(const char *, void *, int); /* bool: v0 = sltu zero,v0 at the epilogue (0x1dbb30) */
-		bool Fetch(const char *, int (*)(zar::CZAR &, int, void *), void *); /* bool: v0 = andi s4,0xff (0x1dba10) */
 		s32 FetchAll(int (*)(zar::CZAR &, const char *, void *, int, void *), void *); /* release: returns the count of accepted keys (0x1dcfc8 (release)), was bool (count != 0) */
-		zar::CKey * Insert(const char *, const void *, int);
-		bool Insert(zar::CKey *, const void *, int); /* bool: returns v0, tested by Insert(const char*, const void*, int) */
+		bool Insert(zar::CKey *, const void *, int); /* bool: returns v0, tested by SOCOM 1's Insert(const char*, const void*, int) */
 		void Unsecurify(void *, int);
 		void Securify(void *, int);
 		bool Fetch(zar::CKey *, void *, int, unsigned int); /* port: bool from the body; returns v0 = s4 (0x1db0a0) */
@@ -239,15 +248,7 @@ public:
 }
 /* @socom-skeleton body __dt__Q23zar4CKeyFv */
 /* release 0x1d9ae0: deviating; source unchanged; the base destructor called is __vector_pod<unsigned>'s (the vector behind CKeyRing), was __list_deleter's; with it this unit emits the vector templates' literals, among them a second "Memory allocation failure" (0x4643a0 (release)) */
+/* s2_proto: removed; (0x1d9ae0) one copy is left, in zar_search.cpp */
 /* held from src/gamez/zArchive/zar_main.cpp:21 */
-namespace zar {
-inline CKey::~CKey()
-	{
-		/* 0x1d8130: only the key ring's own (list) dtor, no clear() of its own; 0x1d9ae0
-		 * (release): the vector's. A key deleted elsewhere (NewKey, Insert, ~CZAR,
-		 * CSaveManager::Save) runs 0x1d9a70 (release), a copy with the vector's destructor
-		 * inline (see zar_main.cpp) */
-	}
-}
 
 #endif
