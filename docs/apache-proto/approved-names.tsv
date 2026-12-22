@@ -2574,3 +2574,14 @@ row	release	class	name	decision	date	note
 77005	0x352770	CValve	CmdParseWatch	accepted	2026-12-22	chat review of gamez-zValve.xlsx
 77006	0x352900	CValve	CmdTickBit	accepted	2026-12-22	chat review of gamez-zValve.xlsx
 77007	0x352910	CValve	CmdParseBit	accepted	2026-12-22	chat review of gamez-zValve.xlsx
+78002	0x36e810	-	zVid_SyncV	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78003	0x36ebd0	-	zVid_SetOffset	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78004	0x36ec70	-	zVid_SetScissorRect	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78005	0x36ed60	-	zVid_KickFinalPacket	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78006	0x36ee20	-	zVid_KickBlurPacket	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78007	0x36eee0	-	zVid_SetBlurAlpha	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78008	0x36ef00	-	zVid_SetBlurColor	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78009	0x36ef20	-	zVid_ReadZBuffer	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78010	0x36f210	-	zVid_KickFramePacket	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78011	0x36f8e0	CVideo	ReadGsRect	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+78012	0x370540	-	zVid_ExecStoreImage	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
