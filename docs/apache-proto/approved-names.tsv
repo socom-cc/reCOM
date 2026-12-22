@@ -2557,3 +2557,20 @@ row	release	class	name	decision	date	note
 75189	0x54f500	-	__sinit_zui_skb_korean.cpp	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75190	0x54f590	-	__sinit_zui_skb_srv.cpp	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75191	0x54fea0	-	__sinit_zui_skb_edit.cpp	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
+76002	0x365a50	-	strupr	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76003	0x3683d0	CMemCardIO	Sync	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76004	0x368450	CMemCardIO	fwrite_async	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76005	0x3684a0	CMemCardIO	fread_async	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76006	0x3689e0	CMemCard	Delete	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76007	0x368ad0	CMemCard	GetSaveFileSize	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76008	0x36a500	std::vector<unsigned_int,std::allocator<unsigned_int>>	~vector	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76009	0x36a830	std::vector<unsigned_int,std::allocator<unsigned_int>>	vector	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76010	0x36c090	std::vector<CLocaleEntry,std::allocator<CLocaleEntry>>	~vector	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76011	0x36c920	CSimpleStateMachine	~CSimpleStateMachine	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+76012	0x36ca30	CSimpleStateMachine	CSimpleStateMachine	accepted	2026-12-22	chat review of gamez-zUtil.xlsx
+77002	0x351ac0	CValvePool	Clear	accepted	2026-12-22	chat review of gamez-zValve.xlsx
+77003	0x352130	CValveSaveManager	WriteValves	accepted	2026-12-22	chat review of gamez-zValve.xlsx
+77004	0x3526d0	CValve	CmdTickWatch	accepted	2026-12-22	chat review of gamez-zValve.xlsx
+77005	0x352770	CValve	CmdParseWatch	accepted	2026-12-22	chat review of gamez-zValve.xlsx
+77006	0x352900	CValve	CmdTickBit	accepted	2026-12-22	chat review of gamez-zValve.xlsx
+77007	0x352910	CValve	CmdParseBit	accepted	2026-12-22	chat review of gamez-zValve.xlsx
