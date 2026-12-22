@@ -1,4 +1,14 @@
 release_address	applied	value	source_pair	date	state
+0x000001	type-layout	CGame, 120 bytes: +4 uchar m_Active; +8 CGameState * m_InitialState; +12 uint m_CurrentState; +16 CGameState * m_TestVariable; +20 CGameState *[16] m_Stack; +84 int m_MinIdlePeriod; +88 CStateCmdQueue m_StateChangeQueue; +112 uint m_pad; +116 float m_maxtick	constructor 0x2423d0 writes +0x70 and +0x74 (SOCOM 1: +0x74 and +0x78)	2026-12-22	saved 2026-12-22
+0x000002	type-layout	CRdrEditor, 76 bytes: +0 CRdrFile super_CRdrFile; +52 stack@d4bacb1e4c m_stack	new of 0x4c bytes before the constructor calls at 0x446284; stack at +0x34 (constructor 0x278870)	2026-12-22	saved 2026-12-22
+0x000003	type-layout	CRdrFile, 52 bytes: +0 _zrdr super_zrdr; +8 CSTable m_strings; +40 uchar * m_buffer; +44 uint m_size; +48 uint m_flags	CRdrFile::LoadFromBuffer 0x2715b0: new of 0x34 bytes, m_buffer +0x28, m_size +0x2c, a new word at +0x30 (its third argument; bit 2: the buffer is not freed)	2026-12-22	saved 2026-12-22
+0x000004	type-layout	CSTable, 32 bytes: +0 vector@2db35e5b0b super_vector_2db35e5b0b; +12 void * __vt; +16 uchar m_owner; +20 char * m_buffer; +24 uint m_bytes; +28 uint m_reserve	constructor 0x368200: vtable at +12, m_owner +16, m_buffer +20, m_bytes +24, m_reserve +28	2026-12-22	saved 2026-12-22
+0x000005	type-layout	CStateCmdQueue, 24 bytes: +0 deque@4f79ec5591 super_deque_4f79ec5591	derives from the deque alone	2026-12-22	saved 2026-12-22
+0x000006	type-layout	CUIVarManager, 32876 bytes: +0 vector@a2e1d0e185 super_vector_a2e1d0e185; +12 CSaveModule super_CSaveModule; +40 int m_currtab; +44 CUIVarSTable[2] m_stab; +108 uchar[2][16384] m_packbuf	m_stab at +0x2c, two elements of 0x20 (0x40851c); m_packbuf at +0x6c (0x408334)	2026-12-22	saved 2026-12-22
+0x000007	type-layout	CUIVarSTable, 32 bytes: +0 CSTable super_CSTable	array destructor call at 0x408528 in CUIVarManager::~CUIVarManager: element size 0x20	2026-12-22	saved 2026-12-22
+0x000008	type-layout	deque@0aa8bf129b, 24 bytes: +0 cdeque@19c2b8b72b buf_; +16 uint start_; +20 uint size_	SOCOM 2's std::deque has no allocator member: push_back 0x242fb0 and back 0x278360 read the start at +16 and the size at +20	2026-12-22	saved 2026-12-22
+0x000009	type-layout	deque@4f79ec5591, 24 bytes: +0 deque@0aa8bf129b super_deque_0aa8bf129b	derives from deque@0aa8bf129b alone	2026-12-22	saved 2026-12-22
+0x00000a	type-layout	stack@d4bacb1e4c, 24 bytes: +0 deque@4f79ec5591 c	holds the deque alone	2026-12-22	saved 2026-12-22
 0x180008	label	ENTRYPOINT	0x140008 ENTRYPOINT (deviating)	2026-12-20	saved 2026-12-20
 0x180008	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x140008 ENTRYPOINT (evidence entry; flags imm-only). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype.	0x140008 ENTRYPOINT (deviating)	2026-12-20	saved 2026-12-20
 0x180124	reference	to 0x559000 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in entry)	2026-12-22	saved 2026-12-22
@@ -50213,7 +50223,7 @@ release_address	applied	value	source_pair	date	state
 0x4c1060	name	CLensFlareManager::PreDITick	approved-names row 50805	2026-12-21	saved 2026-12-21
 0x4c1060	label	PreDITick__18CLensFlareSaturateFf	0x3ddc40 PreDITick__18CLensFlareSaturateFf (deviating)	2026-12-20	saved 2026-12-20
 0x4c1060	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 50805, accepted, 2026-12-21); replaces the lane's earlier name CLensFlareSaturate::PreDITick (from the pair with 0x3ddc40, corrected in the map).	new	2026-12-21	saved 2026-12-21
-0x4c1060	prototype	void __stdcall CLensFlareSaturate::PreDITick(CLensFlareSaturate * this, float param_2) [storage this=a0_lo:4, param_2=f12:4]	0x3ddc40 PreDITick__18CLensFlareSaturateFf (deviating)	2026-12-21	saved 2026-12-21
+0x4c1060	prototype	void __stdcall CLensFlareManager::PreDITick(void * this, float param_2) [storage this=a0_lo:4, param_2=f12:4]	new (CLensFlareManager has no type yet)	2026-12-22	saved 2026-12-22
 0x4c10dc	reference	to 0x5bcb40 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in CLensFlareManager::PreDITick)	2026-12-22	saved 2026-12-22
 0x4c117c	reference	to 0x5bcb40 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in CLensFlareManager::PreDITick)	2026-12-22	saved 2026-12-22
 0x4c11c0	name	CLensFlareManager::Release	approved-names row 83048	2026-12-22	saved 2026-12-22
@@ -50221,7 +50231,7 @@ release_address	applied	value	source_pair	date	state
 0x4c1290	name	CLensFlareManager::Init	approved-names row 50806	2026-12-21	saved 2026-12-21
 0x4c1290	label	Init__18CLensFlareSaturateFv	0x3ddc90 Init__18CLensFlareSaturateFv (deviating)	2026-12-20	saved 2026-12-20
 0x4c1290	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 50806, accepted, 2026-12-21); replaces the lane's earlier name CLensFlareSaturate::Init (from the pair with 0x3ddc90, corrected in the map).	new	2026-12-21	saved 2026-12-21
-0x4c1290	prototype	void __stdcall CLensFlareSaturate::Init(CLensFlareSaturate * this) [storage this=a0_lo:4]	0x3ddc90 Init__18CLensFlareSaturateFv (deviating)	2026-12-21	saved 2026-12-21
+0x4c1290	prototype	void __stdcall CLensFlareManager::Init(void * this) [storage this=a0_lo:4]	new (CLensFlareManager has no type yet)	2026-12-22	saved 2026-12-22
 0x4c12d0	name	CLensFlareManager::ReInit_Init	approved-names row 83049	2026-12-22	saved 2026-12-22
 0x4c12d0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 83049, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x4c135c	reference	to 0x5bcb40 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in CLensFlareManager::ReInit_Init)	2026-12-22	saved 2026-12-22
@@ -50238,12 +50248,12 @@ release_address	applied	value	source_pair	date	state
 0x4c1810	name	CLensFlareEntry::Tick	approved-names row 50807	2026-12-21	saved 2026-12-21
 0x4c1810	label	Tick__18CLensFlareSaturateFf	0x3dd730 Tick__18CLensFlareSaturateFf (deviating)	2026-12-20	saved 2026-12-20
 0x4c1810	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 50807, accepted, 2026-12-21); replaces the lane's earlier name CLensFlareSaturate::Tick (from the pair with 0x3dd730, corrected in the map).	new	2026-12-21	saved 2026-12-21
-0x4c1810	prototype	void __stdcall CLensFlareSaturate::Tick(CLensFlareSaturate * this, float dT) [storage this=a0_lo:4, dT=f12:4]	0x3dd730 Tick__18CLensFlareSaturateFf (deviating)	2026-12-21	saved 2026-12-21
+0x4c1810	prototype	void __stdcall CLensFlareEntry::Tick(void * this, float dT) [storage this=a0_lo:4, dT=f12:4]	new (CLensFlareEntry has no type yet)	2026-12-22	saved 2026-12-22
 0x4c18a8	reference	to 0x559118 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CLensFlareEntry::Tick)	2026-12-22	saved 2026-12-22
 0x4c1eb0	name	CLensFlareEntry::LoadRdr	approved-names row 50808	2026-12-21	saved 2026-12-21
 0x4c1eb0	label	LoadRdr__18CLensFlareSaturateFPCc	0x3dddb0 LoadRdr__18CLensFlareSaturateFPCc (deviating)	2026-12-20	saved 2026-12-20
 0x4c1eb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 50808, accepted, 2026-12-21); replaces the lane's earlier name CLensFlareSaturate::LoadRdr (from the pair with 0x3dddb0, corrected in the map).	new	2026-12-21	saved 2026-12-21
-0x4c1eb0	prototype	void __stdcall CLensFlareSaturate::LoadRdr(CLensFlareSaturate * this, char * name) [storage this=a0_lo:4, name=a1_lo:4]	0x3dddb0 LoadRdr__18CLensFlareSaturateFPCc (deviating)	2026-12-21	saved 2026-12-21
+0x4c1eb0	prototype	void __stdcall CLensFlareEntry::LoadRdr(void * this, char * name) [storage this=a0_lo:4, name=a1_lo:4]	new (CLensFlareEntry has no type yet)	2026-12-22	saved 2026-12-22
 0x4c2218	reference	to 0x5bcb40 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in CLensFlareEntry::LoadRdr)	2026-12-22	saved 2026-12-22
 0x4c252c	reference	to 0x590120 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in CLensFlareEntry::LoadRdr)	2026-12-22	saved 2026-12-22
 0x4c2584	reference	to 0x559e2c READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CLensFlareEntry::LoadRdr)	2026-12-22	saved 2026-12-22
@@ -50254,7 +50264,7 @@ release_address	applied	value	source_pair	date	state
 0x4c2a30	name	CLensFlareEntry::CLensFlareEntry	approved-names row 50809	2026-12-21	saved 2026-12-21
 0x4c2a30	label	__ct__18CLensFlareSaturateFv	0x3de590 __ct__18CLensFlareSaturateFv (deviating)	2026-12-20	saved 2026-12-20
 0x4c2a30	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 50809, accepted, 2026-12-21); replaces the lane's earlier name CLensFlareSaturate::CLensFlareSaturate (from the pair with 0x3de590, corrected in the map).	new	2026-12-21	saved 2026-12-21
-0x4c2a30	prototype	void * __stdcall CLensFlareSaturate::CLensFlareSaturate(CLensFlareSaturate * this) [storage this=a0_lo:4]	0x3de590 __ct__18CLensFlareSaturateFv (deviating)	2026-12-21	saved 2026-12-21
+0x4c2a30	prototype	void * __stdcall CLensFlareEntry::CLensFlareEntry(void * this) [storage this=a0_lo:4]	new (CLensFlareEntry has no type yet)	2026-12-22	saved 2026-12-22
 0x4c2b80	name	CLensFlareEntry::Update	approved-names row 521	2026-12-20	saved 2026-12-20
 0x4c2b80	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/Apps/FTS/hud/hud_lensflare.cpp; settled: docs/apache-proto/notes/hud-a.md; named by the user's decision (name sheet row 521, accepted, 2026-12-20).	new	2026-12-20	saved 2026-12-20
 0x4c2b9c	reference	to 0x559118 READ operand 1 ANALYSIS (gp-load)	derived from the code (gp-load in CLensFlareEntry::Update)	2026-12-22	saved 2026-12-22
@@ -60826,6 +60836,8 @@ release_address	applied	value	source_pair	date	state
 0x55a034	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x48eb04 off_time$2914 (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x48eb04 off_time$2914 (deviating)	2026-12-22	saved 2026-12-22
 0x55a180	data-label	_args	p 0x48ec80 _args (deviating)	2026-12-22	saved 2026-12-22
 0x55a180	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x48ec80 _args (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x48ec80 _args (deviating)	2026-12-22	saved 2026-12-22
+0x55a310	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x55a310	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_main.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x55a340	data-label	theGame	p 0x48eeb0 theGame (deviating)	2026-12-22	saved 2026-12-22
 0x55a340	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x48eeb0 theGame (evidence settled:1,operand-aligned:10; flags offset-changed, offset-outside, settled, size-changed)	p 0x48eeb0 theGame (deviating)	2026-12-22	saved 2026-12-22
 0x55a5f0	data-label	__global_destructor_chain	p 0x48f0f0 __global_destructor_chain (exact)	2026-12-22	saved 2026-12-22
@@ -61009,6 +61021,8 @@ release_address	applied	value	source_pair	date	state
 0x5622f0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4b3370 _digit_ptr (evidence settled:1; flags contradicted, settled)	p 0x4b3370 _digit_ptr (exact)	2026-12-22	saved 2026-12-22
 0x562310	data-label	_digit_val	p 0x4b3390 _digit_val (exact)	2026-12-22	saved 2026-12-22
 0x562310	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4b3390 _digit_val (evidence settled:1; flags contradicted, settled)	p 0x4b3390 _digit_val (exact)	2026-12-22	saved 2026-12-22
+0x562360	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x562360	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_zanim_menu.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x562380	data-label	database	p 0x449e40 database (deviating)	2026-12-22	saved 2026-12-22
 0x562380	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x449e40 database (evidence operand-aligned:2; flags section-changed)	p 0x449e40 database (deviating)	2026-12-22	saved 2026-12-22
 0x5623c0	data-label	filename$2674	p 0x4b3400 filename$2674 (exact)	2026-12-22	saved 2026-12-22
@@ -61017,12 +61031,18 @@ release_address	applied	value	source_pair	date	state
 0x562410	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4b3450 g_MenuStack (evidence operand-exact:1,operand-aligned:6; flags size-unconfirmed)	p 0x4b3450 g_MenuStack (deviating)	2026-12-22	saved 2026-12-22
 0x5634e0	data-label	MultiplayerMsgStrings	p 0x4b4470 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5634e0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4b4470 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4b4470 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5634e0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x563510	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x563510	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_camera.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x563570	data-label	dilr0	p 0x4b44a0 dilr0 (exact)	2026-12-22	saved 2026-12-22
 0x563570	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4b44a0 dilr0 (evidence operand-aligned:1; flags single-aligned)	p 0x4b44a0 dilr0 (exact)	2026-12-22	saved 2026-12-22
+0x563570	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x5635d0	data-label	dilr1	p 0x4b4500 dilr1 (exact)	2026-12-22	saved 2026-12-22
 0x5635d0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4b4500 dilr1 (evidence operand-aligned:1; flags single-aligned)	p 0x4b4500 dilr1 (exact)	2026-12-22	saved 2026-12-22
+0x5635d0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x563630	data-label	dilr2	p 0x4b4560 dilr2 (deviating)	2026-12-22	saved 2026-12-22
 0x563630	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4b4560 dilr2 (evidence settled:1; flags offset-changed, settled)	p 0x4b4560 dilr2 (deviating)	2026-12-22	saved 2026-12-22
+0x563630	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x563678	data-label	tetherPos	p 0x4b4608 tetherPos (deviating)	2026-12-22	saved 2026-12-22
 0x563678	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4b4608 tetherPos (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4b4608 tetherPos (deviating)	2026-12-22	saved 2026-12-22
 0x5636d0	data-label	m_console__8CConsole	p 0x4b4630 m_console__8CConsole (deviating)	2026-12-22	saved 2026-12-22
@@ -61049,7 +61069,7 @@ release_address	applied	value	source_pair	date	state
 0x5837e0	data-type	CEntityList (/project/CEntityList, 12 bytes)	p 0x4d4720 m_target_rem__7CEntity (exact)	2026-12-22	saved 2026-12-22
 0x5837e0	data-label	m_target_rem__7CEntity	p 0x4d4720 m_target_rem__7CEntity (exact)	2026-12-22	saved 2026-12-22
 0x5837e0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4d4720 m_target_rem__7CEntity (evidence operand-exact:1; flags none)	p 0x4d4720 m_target_rem__7CEntity (exact)	2026-12-22	saved 2026-12-22
-0x583800	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4d4740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x583800	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4d4740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x583800	data-label	MultiplayerMsgStrings	p 0x4d4740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x583800	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4d4740 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4d4740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x583830	data-label	di	p 0x4d4770 di (deviating)	2026-12-22	saved 2026-12-22
@@ -61057,12 +61077,15 @@ release_address	applied	value	source_pair	date	state
 0x583850	data-type	IntersectStruct (/project/zdb/IntersectStruct, 32 bytes)	p 0x4d47a0 hit (exact)	2026-12-22	saved 2026-12-22
 0x583850	data-label	hit	p 0x4d47a0 hit (exact)	2026-12-22	saved 2026-12-22
 0x583850	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4d47a0 hit (evidence operand-aligned:2; flags none)	p 0x4d47a0 hit (exact)	2026-12-22	saved 2026-12-22
+0x583880	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x583880	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_fts_mission.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5838f0	data-label	theMemCard	p 0x4d4840 theMemCard (exact)	2026-12-22	saved 2026-12-22
 0x5838f0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4d4840 theMemCard (evidence operand-exact:5,operand-aligned:12; flags none)	p 0x4d4840 theMemCard (exact)	2026-12-22	saved 2026-12-22
 0x583930	data-label	theMission	p 0x4d4880 theMission (deviating)	2026-12-22	saved 2026-12-22
 0x583930	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4d4880 theMission (evidence operand-exact:5,operand-aligned:23; flags offset-changed, offset-outside, size-changed)	p 0x4d4880 theMission (deviating)	2026-12-22	saved 2026-12-22
 0x584740	data-label	theUIVarManager	p 0x4d4f10 theUIVarManager (deviating)	2026-12-22	saved 2026-12-22
 0x584740	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4d4f10 theUIVarManager (evidence operand-aligned:37; flags size-unconfirmed)	p 0x4d4f10 theUIVarManager (deviating)	2026-12-22	saved 2026-12-22
+0x584740	data-type	CUIVarManager (/project/CUIVarManager, 32876 bytes)	registered with CUIVarManager::~CUIVarManager (0x4084e0)	2026-12-22	saved 2026-12-22
 0x58c7c0	data-label	theValveSaveManager	p 0x4dcf90 theValveSaveManager (exact)	2026-12-22	saved 2026-12-22
 0x58c7c0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4dcf90 theValveSaveManager (evidence operand-aligned:1; flags single-aligned)	p 0x4dcf90 theValveSaveManager (exact)	2026-12-22	saved 2026-12-22
 0x58c7e0	data-label	g_arrDefCharTypeNames__25@unnamed@fts_mission_cpp@	p 0x4dcfb0 g_arrDefCharTypeNames__25@unnamed@fts_mission_cpp@ (exact)	2026-12-22	saved 2026-12-22
@@ -61074,14 +61097,16 @@ release_address	applied	value	source_pair	date	state
 0x58d440	data-type	SemaParam (/project/SemaParam, 24 bytes)	p 0x4ddc10 Sparam$3119 (exact)	2026-12-22	saved 2026-12-22
 0x58d440	data-label	Sparam$3119	p 0x4ddc10 Sparam$3119 (exact)	2026-12-22	saved 2026-12-22
 0x58d440	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddc10 Sparam$3119 (evidence operand-aligned:1; flags single-aligned)	p 0x4ddc10 Sparam$3119 (exact)	2026-12-22	saved 2026-12-22
+0x58d470	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58d470	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_fts_player.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x58d4a0	data-label	spawners	p 0x4ddc70 spawners (exact)	2026-12-22	saved 2026-12-22
 0x58d4a0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddc70 spawners (evidence operand-aligned:2; flags none)	p 0x4ddc70 spawners (exact)	2026-12-22	saved 2026-12-22
-0x58d4d0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4ddca0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d4d0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4ddca0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d4d0	data-label	MultiplayerMsgStrings	p 0x4ddca0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d4d0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddca0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4ddca0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d500	data-label	m_actions__11CNodeAction	p 0x4ddcd0 m_actions__11CNodeAction (deviating)	2026-12-22	saved 2026-12-22
 0x58d500	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4ddcd0 m_actions__11CNodeAction (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4ddcd0 m_actions__11CNodeAction (deviating)	2026-12-22	saved 2026-12-22
-0x58d580	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4ddcf0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d580	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4ddcf0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d580	data-label	MultiplayerMsgStrings	p 0x4ddcf0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d580	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddcf0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4ddcf0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d5a0	data-label	m_PositionBroadcastSchedule__11CZNetObject	p 0x4ddd10 m_PositionBroadcastSchedule__11CZNetObject (deviating)	2026-12-22	saved 2026-12-22
@@ -61090,37 +61115,47 @@ release_address	applied	value	source_pair	date	state
 0x58d5c0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4ddd50 m_FlagsBroadcastSchedule__11CZNetObject (evidence operand-aligned:2; flags size-changed)	p 0x4ddd50 m_FlagsBroadcastSchedule__11CZNetObject (deviating)	2026-12-22	saved 2026-12-22
 0x58d5d0	data-label	m_FlashBroadcastSchedule__11CZNetObject	p 0x4ddd70 m_FlashBroadcastSchedule__11CZNetObject (deviating)	2026-12-22	saved 2026-12-22
 0x58d5d0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4ddd70 m_FlashBroadcastSchedule__11CZNetObject (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4ddd70 m_FlashBroadcastSchedule__11CZNetObject (deviating)	2026-12-22	saved 2026-12-22
-0x58d750	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4dde90 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d750	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4dde90 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d750	data-label	MultiplayerMsgStrings	p 0x4dde90 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d750	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4dde90 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4dde90 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x58d7a0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4ddf80 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d7a0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4ddf80 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d7a0	data-label	MultiplayerMsgStrings	p 0x4ddf80 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d7a0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddf80 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4ddf80 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x58d7d0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4ddfb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d7d0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4ddfb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d7d0	data-label	MultiplayerMsgStrings	p 0x4ddfb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d7d0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddfb0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4ddfb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x58d800	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4ddfe0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d800	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4ddfe0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d800	data-label	MultiplayerMsgStrings	p 0x4ddfe0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d800	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ddfe0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4ddfe0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d820	data-type	TypeBombStatus (/project/TypeBombStatus, 32 bytes)	p 0x4de000 m_BombStatus__11CZBombState (exact)	2026-12-22	saved 2026-12-22
 0x58d820	data-label	CZBombState::m_BombStatus	p 0x4de000 m_BombStatus__11CZBombState (exact)	2026-12-22	saved 2026-12-22
 0x58d820	data-label-mangled	m_BombStatus__11CZBombState	p 0x4de000 m_BombStatus__11CZBombState (exact)	2026-12-22	saved 2026-12-22
 0x58d820	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4de000 m_BombStatus__11CZBombState (evidence operand-exact:2,operand-aligned:9; flags none)	p 0x4de000 m_BombStatus__11CZBombState (exact)	2026-12-22	saved 2026-12-22
+0x58d850	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58d850	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_fts_net_persona.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x58d870	data-label	m_savail_index__14CZPersonaState	p 0x4de070 m_savail_index__14CZPersonaState (deviating)	2026-12-22	saved 2026-12-22
 0x58d870	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4de070 m_savail_index__14CZPersonaState (evidence settled:1; flags offset-changed, settled)	p 0x4de070 m_savail_index__14CZPersonaState (deviating)	2026-12-22	saved 2026-12-22
 0x58d890	data-label	m_tavail_index__14CZPersonaState	p 0x4de090 m_tavail_index__14CZPersonaState (deviating)	2026-12-22	saved 2026-12-22
 0x58d890	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4de090 m_tavail_index__14CZPersonaState (evidence settled:1; flags offset-changed, settled, size-unconfirmed)	p 0x4de090 m_tavail_index__14CZPersonaState (deviating)	2026-12-22	saved 2026-12-22
 0x58d998	data-label	g_vecConfigs__28@unnamed@fts_controller_cpp@	p 0x4de398 g_vecConfigs__28@unnamed@fts_controller_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x58d998	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4de398 g_vecConfigs__28@unnamed@fts_controller_cpp@ (evidence settled:1; flags offset-changed, settled)	p 0x4de398 g_vecConfigs__28@unnamed@fts_controller_cpp@ (deviating)	2026-12-22	saved 2026-12-22
-0x58d9c0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x4de3c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x58d9c0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x4de3c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d9c0	data-label	MultiplayerMsgStrings	p 0x4de3c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d9c0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4de3c0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x4de3c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x58d9f0	data-label	MultiplayerMsgStrings	p 0x4de3f0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x58d9f0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4de3f0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4de3f0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x58d9f0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58da20	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58da20	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_fts_net_turret.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58dab0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58dab0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_fts_msgEditor.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58dae0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x58dae0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_fts_patch.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x58db10	data-label	m_pool	p 0x4ef420 m_pool (exact)	2026-12-22	saved 2026-12-22
 0x58db10	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ef420 m_pool (evidence operand-aligned:3; flags none)	p 0x4ef420 m_pool (exact)	2026-12-22	saved 2026-12-22
 0x58db30	data-label	MultiplayerMsgStrings	p 0x4ef440 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x58db30	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4ef440 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4ef440 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x58db30	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x58dba0	data-label	CellCheck	p 0x4ef4c0 CellCheck (exact)	2026-12-22	saved 2026-12-22
 0x58dba0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4ef4c0 CellCheck (evidence operand-aligned:1; flags single-aligned)	p 0x4ef4c0 CellCheck (exact)	2026-12-22	saved 2026-12-22
 0x58e240	data-label	m_DmaBufArray	p 0x4efb80 m_DmaBufArray (deviating)	2026-12-22	saved 2026-12-22
@@ -61134,6 +61169,8 @@ release_address	applied	value	source_pair	date	state
 0x590078	data-label	zdb::CLight::m_tick_list	p 0x4f1aa8 m_tick_list__Q23zdb6CLight (exact)	2026-12-22	saved 2026-12-22
 0x590078	data-label-mangled	m_tick_list__Q23zdb6CLight	p 0x4f1aa8 m_tick_list__Q23zdb6CLight (exact)	2026-12-22	saved 2026-12-22
 0x590078	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x4f1aa8 m_tick_list__Q23zdb6CLight (evidence operand-aligned:1; flags single-aligned)	p 0x4f1aa8 m_tick_list__Q23zdb6CLight (exact)	2026-12-22	saved 2026-12-22
+0x590100	data-type	CAssetList (/project/zdb/CAssetList, 16 bytes)	registered with zdb::CAssetList::~CAssetList (0x266fd0)	2026-12-22	saved 2026-12-22
+0x590100	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_node_assetlib.cpp registers this object with zdb::CAssetList::~CAssetList (0x266fd0)	registered with zdb::CAssetList::~CAssetList (0x266fd0)	2026-12-22	saved 2026-12-22
 0x590120	data-type	CAssetList (/project/zdb/CAssetList, 16 bytes)	p 0x4f1b50 m_assets__Q23zdb9CAssetMgr (exact)	2026-12-22	saved 2026-12-22
 0x590120	data-label	zdb::CAssetMgr::m_assets	p 0x4f1b50 m_assets__Q23zdb9CAssetMgr (exact)	2026-12-22	saved 2026-12-22
 0x590120	data-label-mangled	m_assets__Q23zdb9CAssetMgr	p 0x4f1b50 m_assets__Q23zdb9CAssetMgr (exact)	2026-12-22	saved 2026-12-22
@@ -61165,7 +61202,7 @@ release_address	applied	value	source_pair	date	state
 0x5bc2f0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51e050 ZDB (evidence operand-aligned:1; flags single-aligned)	p 0x51e050 ZDB (exact)	2026-12-22	saved 2026-12-22
 0x5bc410	data-label	thePipe	p 0x51e150 thePipe (deviating)	2026-12-22	saved 2026-12-22
 0x5bc410	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x51e150 thePipe (evidence operand-aligned:6; flags offset-changed, offset-outside, size-changed)	p 0x51e150 thePipe (deviating)	2026-12-22	saved 2026-12-22
-0x5bcb90	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x51e8c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5bcb90	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x51e8c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bcb90	data-label	MultiplayerMsgStrings	p 0x51e8c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bcb90	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51e8c0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x51e8c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bcbc0	data-label	m_char_list__14CCharacterType	p 0x51e8f0 m_char_list__14CCharacterType (exact)	2026-12-22	saved 2026-12-22
@@ -61179,7 +61216,7 @@ release_address	applied	value	source_pair	date	state
 0x5bcc40	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51e970 m_list__7CPickup (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x51e970 m_list__7CPickup (exact)	2026-12-22	saved 2026-12-22
 0x5bcc60	data-label	m_pool__7CPickup	p 0x51e990 m_pool__7CPickup (exact)	2026-12-22	saved 2026-12-22
 0x5bcc60	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51e990 m_pool__7CPickup (evidence operand-exact:1; flags none)	p 0x51e990 m_pool__7CPickup (exact)	2026-12-22	saved 2026-12-22
-0x5bcc80	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x51e9b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5bcc80	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x51e9b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bcc80	data-label	MultiplayerMsgStrings	p 0x51e9b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bcc80	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51e9b0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x51e9b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bccc0	data-type	float[3] (/float[3], 12 bytes)	p 0x51e9f0 m_delayed_footbomb_creation_pos__10CZSealBody (exact)	2026-12-22	saved 2026-12-22
@@ -61188,18 +61225,120 @@ release_address	applied	value	source_pair	date	state
 0x5bcce0	data-label	CZSealBody::m_compass	p 0x51ea10 m_compass__10CZSealBody (deviating)	2026-12-22	saved 2026-12-22
 0x5bcce0	data-label-mangled	m_compass__10CZSealBody	p 0x51ea10 m_compass__10CZSealBody (deviating)	2026-12-22	saved 2026-12-22
 0x5bcce0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x51ea10 m_compass__10CZSealBody (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x51ea10 m_compass__10CZSealBody (deviating)	2026-12-22	saved 2026-12-22
+0x5bcce0	data-type	CCompass (/project/CCompass, 12 bytes)	registered with CCompass::~CCompass (0x2987d0)	2026-12-22	saved 2026-12-22
 0x5bccf0	data-label	m_heartbeat_sound__10CZSealBody	p 0x44b0a0 m_heartbeat_sound__10CZSealBody (deviating)	2026-12-22	saved 2026-12-22
 0x5bccf0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x44b0a0 m_heartbeat_sound__10CZSealBody (evidence operand-aligned:3; flags section-changed, size-unconfirmed)	p 0x44b0a0 m_heartbeat_sound__10CZSealBody (deviating)	2026-12-22	saved 2026-12-22
+0x5bcd10	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcd10	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcd70	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcd70	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcdd0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcdd0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bce30	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bce30	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bce90	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bce90	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcef0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcef0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcf50	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcf50	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcfb0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bcfb0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd010	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd010	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd070	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd070	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd0d0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd0d0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd130	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd130	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd190	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd190	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd1f0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd1f0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd250	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd250	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd2b0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd2b0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd310	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd310	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd370	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd370	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd3d0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd3d0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd430	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd430	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd490	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd490	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd4f0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd4f0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd550	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd550	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd5b0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd5b0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd610	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd610	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd670	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd670	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd6d0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd6d0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd730	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd730	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd790	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd790	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd7f0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd7f0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd850	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd850	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd8b0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd8b0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd910	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd910	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd970	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd970	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd9d0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bd9d0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bda30	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bda30	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bda90	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bda90	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdaf0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdaf0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdb50	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdb50	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdbb0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdbb0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdc10	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdc10	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdc70	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdc70	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdcd0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdcd0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdd30	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdd30	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdd90	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdd90	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bddf0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bddf0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bde50	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bde50	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdeb0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdeb0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdf10	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdf10	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdf70	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
+0x5bdf70	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal.cpp registers this object with zdb::DiIntersect::~DiIntersect (0x24fc40)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x5bdfc0	data-label	l_int	p 0x51fce0 l_int (exact)	2026-12-22	saved 2026-12-22
 0x5bdfc0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51fce0 l_int (evidence operand-aligned:2; flags none)	p 0x51fce0 l_int (exact)	2026-12-22	saved 2026-12-22
 0x5be1e0	data-label	MultiplayerMsgStrings	p 0x51ff00 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5be1e0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x51ff00 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x51ff00 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5be1e0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5be410	data-label	string$2639	p 0x51ffa0 string$2639 (exact)	2026-12-22	saved 2026-12-22
 0x5be410	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x51ffa0 string$2639 (evidence operand-aligned:1; flags single-aligned)	p 0x51ffa0 string$2639 (exact)	2026-12-22	saved 2026-12-22
-0x5be470	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x520050 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5be470	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x520050 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be470	data-label	MultiplayerMsgStrings	p 0x520050 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be470	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520050 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x520050 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x5be4a0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x520080 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5be4a0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x520080 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be4a0	data-label	MultiplayerMsgStrings	p 0x520080 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be4a0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520080 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x520080 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be4d0	data-type	CActiveAnimList (/project/CActiveAnimList, 20 bytes)	p 0x5200b0 newanims (exact)	2026-12-22	saved 2026-12-22
@@ -61210,20 +61349,24 @@ release_address	applied	value	source_pair	date	state
 0x5be4f8	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5200d8 stand_toss_offset$3261 (evidence operand-aligned:1; flags single-aligned)	p 0x5200d8 stand_toss_offset$3261 (exact)	2026-12-22	saved 2026-12-22
 0x5be570	data-label	MultiplayerMsgStrings	p 0x520150 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5be570	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x520150 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x520150 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5be570	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5be5a0	data-label	bodyPartNames_map__22@unnamed@seal_cfg_cpp@	p 0x520980 bodyPartNames_map__22@unnamed@seal_cfg_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x5be5a0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520980 bodyPartNames_map__22@unnamed@seal_cfg_cpp@ (evidence operand-aligned:1; flags single-aligned)	p 0x520980 bodyPartNames_map__22@unnamed@seal_cfg_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x5be5c0	data-label	MultiplayerMsgStrings	p 0x5209a0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5be5c0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5209a0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x5209a0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
-0x5be600	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x5209d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5be5c0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5be600	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x5209d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be600	data-label	MultiplayerMsgStrings	p 0x5209d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be600	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5209d0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x5209d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x5be630	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x520a00 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5be630	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x520a00 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be630	data-label	MultiplayerMsgStrings	p 0x520a00 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be630	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520a00 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x520a00 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5be660	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5be660	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_dyn.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5be690	data-type	CharacterDynamics (/project/CharacterDynamics, 444 bytes)	p 0x520a60 theCharacterDynamics (exact)	2026-12-22	saved 2026-12-22
 0x5be690	data-label	theCharacterDynamics	p 0x520a60 theCharacterDynamics (exact)	2026-12-22	saved 2026-12-22
 0x5be690	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520a60 theCharacterDynamics (evidence operand-exact:2,operand-aligned:4; flags none)	p 0x520a60 theCharacterDynamics (exact)	2026-12-22	saved 2026-12-22
-0x5be860	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x520c30 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5be860	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x520c30 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be860	data-label	MultiplayerMsgStrings	p 0x520c30 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be860	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520c30 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x520c30 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5be8a0	data-type	CZAnim *[3] (/project/CZAnim *[3], 12 bytes)	p 0x520c70 m_bigrippleanim__10CZSealBody (exact)	2026-12-22	saved 2026-12-22
@@ -61237,18 +61380,20 @@ release_address	applied	value	source_pair	date	state
 0x5bebf0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x520fc0 Rlookhead (evidence operand-aligned:2; flags none)	p 0x520fc0 Rlookhead (exact)	2026-12-22	saved 2026-12-22
 0x5bee40	data-label	di0	p 0x521210 di0 (exact)	2026-12-22	saved 2026-12-22
 0x5bee40	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521210 di0 (evidence operand-aligned:2; flags none)	p 0x521210 di0 (exact)	2026-12-22	saved 2026-12-22
+0x5bee40	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x5beea0	data-label	di1	p 0x521270 di1 (exact)	2026-12-22	saved 2026-12-22
 0x5beea0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521270 di1 (evidence operand-aligned:2; flags none)	p 0x521270 di1 (exact)	2026-12-22	saved 2026-12-22
+0x5beea0	data-type	DiIntersect (/project/zdb/DiIntersect, 72 bytes)	registered with zdb::DiIntersect::~DiIntersect (0x24fc40)	2026-12-22	saved 2026-12-22
 0x5beee8	data-type	CPnt3D (/project/CPnt3D, 12 bytes)	p 0x5212b8 projDirDown (exact)	2026-12-22	saved 2026-12-22
 0x5beee8	data-label	projDirDown	p 0x5212b8 projDirDown (exact)	2026-12-22	saved 2026-12-22
 0x5beee8	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5212b8 projDirDown (evidence operand-aligned:2; flags none)	p 0x5212b8 projDirDown (exact)	2026-12-22	saved 2026-12-22
-0x5bef10	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x5212e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5bef10	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x5212e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bef10	data-label	MultiplayerMsgStrings	p 0x5212e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bef10	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5212e0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x5212e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x5bef40	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x521310 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5bef40	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x521310 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bef40	data-label	MultiplayerMsgStrings	p 0x521310 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bef40	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521310 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x521310 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x5bef70	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x521340 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5bef70	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x521340 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bef70	data-label	MultiplayerMsgStrings	p 0x521340 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bef70	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521340 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x521340 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5befb0	data-label	g_arrSavedFireModeInfo__22@unnamed@seal_kit_cpp@	p 0x521380 g_arrSavedFireModeInfo__22@unnamed@seal_kit_cpp@ (deviating)	2026-12-22	saved 2026-12-22
@@ -61258,19 +61403,23 @@ release_address	applied	value	source_pair	date	state
 0x5bf0d0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521470 r_offset$3288 (evidence operand-aligned:1; flags single-aligned)	p 0x521470 r_offset$3288 (exact)	2026-12-22	saved 2026-12-22
 0x5bf0e0	data-label	l_offset$3291	p 0x521480 l_offset$3291 (deviating)	2026-12-22	saved 2026-12-22
 0x5bf0e0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521480 l_offset$3291 (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521480 l_offset$3291 (deviating)	2026-12-22	saved 2026-12-22
+0x5bf120	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5bf120	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_sensors.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5bf180	data-label	_colorPlayerNoSee	p 0x521610 _colorPlayerNoSee (deviating)	2026-12-22	saved 2026-12-22
 0x5bf180	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521610 _colorPlayerNoSee (evidence settled:1; flags offset-changed, settled, size-unconfirmed)	p 0x521610 _colorPlayerNoSee (deviating)	2026-12-22	saved 2026-12-22
 0x5bf1d0	data-label	MultiplayerMsgStrings	p 0x5216a0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5bf1d0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5216a0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x5216a0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5bf1d0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5bf1f0	data-label	ai_cmdid	p 0x44b3c0 ai_cmdid (deviating)	2026-12-22	saved 2026-12-22
 0x5bf1f0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x44b3c0 ai_cmdid (evidence operand-aligned:1; flags section-changed, single-aligned, size-unconfirmed)	p 0x44b3c0 ai_cmdid (deviating)	2026-12-22	saved 2026-12-22
-0x5bf210	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x5216d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5bf210	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x5216d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bf210	data-label	MultiplayerMsgStrings	p 0x5216d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bf210	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5216d0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x5216d0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5bf230	data-label	nullAimPoint	p 0x5216f0 nullAimPoint (exact)	2026-12-22	saved 2026-12-22
 0x5bf230	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5216f0 nullAimPoint (evidence operand-aligned:1; flags single-aligned)	p 0x5216f0 nullAimPoint (exact)	2026-12-22	saved 2026-12-22
 0x5bf250	data-label	MultiplayerMsgStrings	p 0x521710 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5bf250	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521710 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521710 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5bf250	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5bf2a0	data-label	animNamesMap	p 0x521d20 animNamesMap (deviating)	2026-12-22	saved 2026-12-22
 0x5bf2a0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521d20 animNamesMap (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521d20 animNamesMap (deviating)	2026-12-22	saved 2026-12-22
 0x5bf2e0	data-label	deathanim__7AnimSet	p 0x521740 deathanim__7AnimSet (exact)	2026-12-22	saved 2026-12-22
@@ -61291,9 +61440,12 @@ release_address	applied	value	source_pair	date	state
 0x5c17f0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521d60 list__12CAnimAuxData (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x521d60 list__12CAnimAuxData (exact)	2026-12-22	saved 2026-12-22
 0x5c1810	data-label	MultiplayerMsgStrings	p 0x521d80 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5c1810	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521d80 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521d80 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5c1810	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1840	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1840	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_unit.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5c18f0	data-label	breachState$3368	p 0x521e00 breachState$3368 (deviating)	2026-12-22	saved 2026-12-22
 0x5c18f0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521e00 breachState$3368 (evidence settled:1; flags offset-changed, settled, size-unconfirmed)	p 0x521e00 breachState$3368 (deviating)	2026-12-22	saved 2026-12-22
-0x5c19a0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x521e70 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5c19a0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x521e70 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c19a0	data-label	MultiplayerMsgStrings	p 0x521e70 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c19a0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521e70 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x521e70 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c19d0	data-label	_unknown	p 0x521ea0 _unknown (deviating)	2026-12-22	saved 2026-12-22
@@ -61302,13 +61454,18 @@ release_address	applied	value	source_pair	date	state
 0x5c1a30	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521ed0 status_buffer$2808 (evidence operand-aligned:1; flags single-aligned)	p 0x521ed0 status_buffer$2808 (exact)	2026-12-22	saved 2026-12-22
 0x5c1a80	data-label	MultiplayerMsgStrings	p 0x521f20 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5c1a80	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521f20 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521f20 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5c1a80	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5c1ab0	data-label	MultiplayerMsgStrings	p 0x521f50 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5c1ab0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521f50 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521f50 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5c1ab0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5c1b00	data-label	MultiplayerMsgStrings	p 0x521fa0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5c1b00	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x521fa0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x521fa0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
-0x5c1b40	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x521fd0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5c1b00	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1b40	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x521fd0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c1b40	data-label	MultiplayerMsgStrings	p 0x521fd0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c1b40	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x521fd0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x521fd0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5c1b70	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1b70	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_ailines.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5c1bb0	data-type	float[3] (/float[3], 12 bytes)	p 0x522040 ai_line_pos__2ai (exact)	2026-12-22	saved 2026-12-22
 0x5c1bb0	data-label	ai_line_pos__2ai	p 0x522040 ai_line_pos__2ai (exact)	2026-12-22	saved 2026-12-22
 0x5c1bb0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x522040 ai_line_pos__2ai (evidence operand-exact:1; flags none)	p 0x522040 ai_line_pos__2ai (exact)	2026-12-22	saved 2026-12-22
@@ -61316,13 +61473,23 @@ release_address	applied	value	source_pair	date	state
 0x5c1bc0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x522050 ai_line_color__2ai (evidence operand-exact:2; flags none)	p 0x522050 ai_line_color__2ai (exact)	2026-12-22	saved 2026-12-22
 0x5c1c00	data-label	MultiplayerMsgStrings	p 0x522090 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5c1c00	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x522090 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x522090 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
-0x5c1c60	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x522120 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5c1c00	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1c60	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x522120 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c1c60	data-label	MultiplayerMsgStrings	p 0x522120 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c1c60	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x522120 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x522120 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5c1c90	data-label	MultiplayerMsgStrings	p 0x522150 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5c1c90	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x522150 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x522150 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5c1c90	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1d20	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1d20	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_unknown.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5c1e90	data-label	offset$1498	p 0x5221a0 offset$1498 (deviating)	2026-12-22	saved 2026-12-22
 0x5c1e90	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5221a0 offset$1498 (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x5221a0 offset$1498 (deviating)	2026-12-22	saved 2026-12-22
+0x5c1eb0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1eb0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_aiparams.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1ee0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1ee0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_aigroup.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1f30	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5c1f30	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_seal_aiturret.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5c1f50	data-label	gSLClientData	p 0x5221b0 gSLClientData (deviating)	2026-12-22	saved 2026-12-22
 0x5c1f50	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5221b0 gSLClientData (evidence operand-aligned:3; flags size-unconfirmed)	p 0x5221b0 gSLClientData (deviating)	2026-12-22	saved 2026-12-22
 0x5c1f80	data-label	gSyncBuffer	p 0x522200 gSyncBuffer (exact)	2026-12-22	saved 2026-12-22
@@ -61404,6 +61571,8 @@ release_address	applied	value	source_pair	date	state
 0x5d8870	data-label	zdb::CVisual::m_addColor	p 0x52a038 m_addColor__Q23zdb7CVisual (exact)	2026-12-22	saved 2026-12-22
 0x5d8870	data-label-mangled	m_addColor__Q23zdb7CVisual	p 0x52a038 m_addColor__Q23zdb7CVisual (exact)	2026-12-22	saved 2026-12-22
 0x5d8870	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x52a038 m_addColor__Q23zdb7CVisual (evidence operand-aligned:5; flags none)	p 0x52a038 m_addColor__Q23zdb7CVisual (exact)	2026-12-22	saved 2026-12-22
+0x5d8890	data-type	CLightMapVector (/project/zdb/CLightMapVector, 12 bytes)	registered with zdb::CLightMapVector::~CLightMapVector (0x2658f0)	2026-12-22	saved 2026-12-22
+0x5d8890	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_vis_main.cpp registers this object with zdb::CLightMapVector::~CLightMapVector (0x2658f0)	registered with zdb::CLightMapVector::~CLightMapVector (0x2658f0)	2026-12-22	saved 2026-12-22
 0x5d88b0	data-type	CLightMapVector (/project/zdb/CLightMapVector, 12 bytes)	p 0x52a078 m_lightMapList__Q23zdb7CVisual (exact)	2026-12-22	saved 2026-12-22
 0x5d88b0	data-label	zdb::CVisual::m_lightMapList	p 0x52a078 m_lightMapList__Q23zdb7CVisual (exact)	2026-12-22	saved 2026-12-22
 0x5d88b0	data-label-mangled	m_lightMapList__Q23zdb7CVisual	p 0x52a078 m_lightMapList__Q23zdb7CVisual (exact)	2026-12-22	saved 2026-12-22
@@ -61432,12 +61601,14 @@ release_address	applied	value	source_pair	date	state
 0x5d8c30	data-label	CZWeapon::m_listWeapons	p 0x52a490 m_listWeapons__8CZWeapon (deviating)	2026-12-22	saved 2026-12-22
 0x5d8c30	data-label-mangled	m_listWeapons__8CZWeapon	p 0x52a490 m_listWeapons__8CZWeapon (deviating)	2026-12-22	saved 2026-12-22
 0x5d8c30	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x52a490 m_listWeapons__8CZWeapon (evidence operand-exact:2,operand-aligned:5; flags size-unconfirmed)	p 0x52a490 m_listWeapons__8CZWeapon (deviating)	2026-12-22	saved 2026-12-22
+0x5d8c30	data-type	CZWeaponList (/project/CZWeaponList, 12 bytes)	registered with CZWeaponList::~CZWeaponList (0x382460)	2026-12-22	saved 2026-12-22
 0x5d8c70	data-label	m_flyout_machine__8CZWeapon	p 0x52a4b0 m_flyout_machine__8CZWeapon (exact)	2026-12-22	saved 2026-12-22
 0x5d8c70	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x52a4b0 m_flyout_machine__8CZWeapon (evidence operand-exact:1,operand-aligned:1; flags none)	p 0x52a4b0 m_flyout_machine__8CZWeapon (exact)	2026-12-22	saved 2026-12-22
 0x5d8ca0	data-label	m_decalsets__10CZDecalSet	p 0x52a4e0 m_decalsets__10CZDecalSet (deviating)	2026-12-22	saved 2026-12-22
 0x5d8ca0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x52a4e0 m_decalsets__10CZDecalSet (evidence operand-aligned:3; flags offset-changed, size-unconfirmed)	p 0x52a4e0 m_decalsets__10CZDecalSet (deviating)	2026-12-22	saved 2026-12-22
 0x5d8cd0	data-label	m_ammolist__6CZAmmo	p 0x52a500 m_ammolist__6CZAmmo (deviating)	2026-12-22	saved 2026-12-22
 0x5d8cd0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x52a500 m_ammolist__6CZAmmo (evidence operand-exact:2,operand-aligned:2; flags size-unconfirmed)	p 0x52a500 m_ammolist__6CZAmmo (deviating)	2026-12-22	saved 2026-12-22
+0x5d8cd0	data-type	CZAmmoList (/project/CZAmmoList, 12 bytes)	registered with CZAmmoList::~CZAmmoList (0x382790)	2026-12-22	saved 2026-12-22
 0x5d8cf0	data-label	theNetwork	p 0x52a5a0 theNetwork (deviating)	2026-12-22	saved 2026-12-22
 0x5d8cf0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x52a5a0 theNetwork (evidence operand-exact:1,operand-aligned:28; flags offset-changed, size-unconfirmed)	p 0x52a5a0 theNetwork (deviating)	2026-12-22	saved 2026-12-22
 0x5dae90	data-label	rsrcs__19@unnamed@zmpeg_cpp@	p 0x564690 rsrcs__19@unnamed@zmpeg_cpp@ (exact)	2026-12-22	saved 2026-12-22
@@ -61454,8 +61625,12 @@ release_address	applied	value	source_pair	date	state
 0x5df040	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x572980 _packet_buffer (evidence operand-exact:1; flags none)	p 0x572980 _packet_buffer (exact)	2026-12-22	saved 2026-12-22
 0x5df840	data-label	_data_table	p 0x573180 _data_table (deviating)	2026-12-22	saved 2026-12-22
 0x5df840	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x573180 _data_table (evidence operand-exact:3,operand-aligned:1; flags size-unconfirmed)	p 0x573180 _data_table (deviating)	2026-12-22	saved 2026-12-22
+0x5df870	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5df870	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_veh_turret.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5df8a0	data-label	m_turret_def__7CTurret	p 0x5731a8 m_turret_def__7CTurret (deviating)	2026-12-22	saved 2026-12-22
 0x5df8a0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5731a8 m_turret_def__7CTurret (evidence settled:1; flags settled, size-unconfirmed)	p 0x5731a8 m_turret_def__7CTurret (deviating)	2026-12-22	saved 2026-12-22
+0x5df960	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5df960	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_veh_vehicle.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5df9d0	data-label	zUIScheduler__17@unnamed@zui_cpp@	p 0x573240 zUIScheduler__17@unnamed@zui_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x5df9d0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x573240 zUIScheduler__17@unnamed@zui_cpp@ (evidence operand-exact:1,operand-aligned:1; flags size-unconfirmed)	p 0x573240 zUIScheduler__17@unnamed@zui_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x5dfb60	data-label	g_arrSkbs__21@unnamed@zui_skb_cpp@	p 0x575fc0 g_arrSkbs__21@unnamed@zui_skb_cpp@ (deviating)	2026-12-22	saved 2026-12-22
@@ -61530,40 +61705,52 @@ release_address	applied	value	source_pair	date	state
 0x5fca98	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x576148 gstClientAddressList (evidence operand-exact:2; flags size-changed)	p 0x576148 gstClientAddressList (deviating)	2026-12-22	saved 2026-12-22
 0x5fccb0	data-label	MultiplayerMsgStrings	p 0x496630 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fccb0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x496630 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x496630 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fccb0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fcce0	data-label	archive	p 0x496660 archive (deviating)	2026-12-22	saved 2026-12-22
 0x5fcce0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x496660 archive (evidence operand-aligned:2; flags size-unconfirmed)	p 0x496660 archive (deviating)	2026-12-22	saved 2026-12-22
 0x5fcdb0	data-label	MultiplayerMsgStrings	p 0x496730 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fcdb0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x496730 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x496730 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fcdb0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fcde0	data-label	MultiplayerMsgStrings	p 0x4a1f20 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fcde0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x4a1f20 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x4a1f20 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fcde0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fce70	data-label	MultiplayerMsgStrings	p 0x52a520 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fce70	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x52a520 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x52a520 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fce70	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fcef0	data-label	MultiplayerMsgStrings	p 0x52a570 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fcef0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x52a570 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x52a570 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fcef0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5fcf40	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5fcf40	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_st_menu.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fcf60	data-label	@unnamed@st_menu_cpp@::g_relocDblBuf	p 0x572960 g_relocDblBuf__21@unnamed@st_menu_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x5fcf60	data-label-mangled	g_relocDblBuf__21@unnamed@st_menu_cpp@	p 0x572960 g_relocDblBuf__21@unnamed@st_menu_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x5fcf60	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x572960 g_relocDblBuf__21@unnamed@st_menu_cpp@ (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x572960 g_relocDblBuf__21@unnamed@st_menu_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x5fcfc0	data-label	MultiplayerMsgStrings	p 0x5731f0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fcfc0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5731f0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x5731f0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fcfc0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fcff0	data-label	MultiplayerMsgStrings	p 0x577f50 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fcff0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x577f50 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x577f50 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fcff0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fd030	data-label	X_WeaponBackground	p 0x577fb0 X_WeaponBackground (deviating)	2026-12-22	saved 2026-12-22
 0x5fd030	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x577fb0 X_WeaponBackground (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x577fb0 X_WeaponBackground (deviating)	2026-12-22	saved 2026-12-22
 0x5fd0c0	data-label	tempstr$3031	p 0x578080 tempstr$3031 (exact)	2026-12-22	saved 2026-12-22
 0x5fd0c0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x578080 tempstr$3031 (evidence operand-aligned:1; flags single-aligned)	p 0x578080 tempstr$3031 (exact)	2026-12-22	saved 2026-12-22
-0x5fd1e0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x5781a0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5fd1e0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x5781a0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fd1e0	data-label	MultiplayerMsgStrings	p 0x5781a0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fd1e0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5781a0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x5781a0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fd210	data-label	MultiplayerMsgStrings	p 0x5781d0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fd210	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x5781d0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x5781d0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fd210	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fd2a0	data-label	MultiplayerMsgStrings	p 0x578200 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fd2a0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x578200 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x578200 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x5fd2a0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x5fd310	data-label	MultiplayerMsgStrings	p 0x578230 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x5fd310	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x578230 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x578230 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
-0x5fe110	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x5786e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5fd310	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x5fe110	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x5786e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fe110	data-label	MultiplayerMsgStrings	p 0x5786e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fe110	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x5786e0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x5786e0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x5fe140	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x578710 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x5fe140	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x578710 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fe140	data-label	MultiplayerMsgStrings	p 0x578710 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fe140	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x578710 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x578710 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x5fe170	data-label	@unnamed@hud_newhudmap_cpp@::g_arrHorGridLines	p 0x578740 g_arrHorGridLines__27@unnamed@hud_newhudmap_cpp@ (exact)	2026-12-22	saved 2026-12-22
@@ -61578,9 +61765,11 @@ release_address	applied	value	source_pair	date	state
 0x5ff890	data-label	@unnamed@hud_newhudmap_cpp@::g_bmpScrollLeft	p 0x57c3a0 g_bmpScrollLeft__27@unnamed@hud_newhudmap_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x5ff890	data-label-mangled	g_bmpScrollLeft__27@unnamed@hud_newhudmap_cpp@	p 0x57c3a0 g_bmpScrollLeft__27@unnamed@hud_newhudmap_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x5ff890	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57c3a0 g_bmpScrollLeft__27@unnamed@hud_newhudmap_cpp@ (evidence operand-aligned:1; flags single-aligned)	p 0x57c3a0 g_bmpScrollLeft__27@unnamed@hud_newhudmap_cpp@ (exact)	2026-12-22	saved 2026-12-22
-0x6000a0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57cbb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x6000a0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57cbb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6000a0	data-label	MultiplayerMsgStrings	p 0x57cbb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6000a0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57cbb0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57cbb0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x6000d0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x6000d0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_hud_linemap.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x600100	data-type	map@f8f3a1610e (/project/unresolved/map@f8f3a1610e, 16 bytes)	p 0x57cc10 g_mapLineProps__25@unnamed@hud_linemap_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x600100	data-label	@unnamed@hud_linemap_cpp@::g_mapLineProps	p 0x57cc10 g_mapLineProps__25@unnamed@hud_linemap_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x600100	data-label-mangled	g_mapLineProps__25@unnamed@hud_linemap_cpp@	p 0x57cc10 g_mapLineProps__25@unnamed@hud_linemap_cpp@ (exact)	2026-12-22	saved 2026-12-22
@@ -61613,16 +61802,19 @@ release_address	applied	value	source_pair	date	state
 0x6001d0	data-label	CZLineMap::m_uvo	p 0x57cce0 m_uvo__9CZLineMap (exact)	2026-12-22	saved 2026-12-22
 0x6001d0	data-label-mangled	m_uvo__9CZLineMap	p 0x57cce0 m_uvo__9CZLineMap (exact)	2026-12-22	saved 2026-12-22
 0x6001d0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57cce0 m_uvo__9CZLineMap (evidence operand-aligned:1; flags single-aligned)	p 0x57cce0 m_uvo__9CZLineMap (exact)	2026-12-22	saved 2026-12-22
-0x600200	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57cd10 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x600200	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57cd10 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x600200	data-label	MultiplayerMsgStrings	p 0x57cd10 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x600200	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57cd10 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57cd10 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x600250	data-label	MultiplayerMsgStrings	p 0x57cd60 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x600250	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57cd60 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x57cd60 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
-0x6002b0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57cda0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x600250	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x6002b0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57cda0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6002b0	data-label	MultiplayerMsgStrings	p 0x57cda0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6002b0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57cda0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57cda0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6002d0	data-label	tempstr$2861	p 0x57cdc0 tempstr$2861 (deviating)	2026-12-22	saved 2026-12-22
 0x6002d0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57cdc0 tempstr$2861 (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x57cdc0 tempstr$2861 (deviating)	2026-12-22	saved 2026-12-22
+0x600330	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x600330	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_hud_actionbitmap.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x6003c0	data-label	ActionTxtrPool	p 0x57ce50 ActionTxtrPool (deviating)	2026-12-22	saved 2026-12-22
 0x6003c0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57ce50 ActionTxtrPool (evidence operand-aligned:2; flags size-unconfirmed)	p 0x57ce50 ActionTxtrPool (deviating)	2026-12-22	saved 2026-12-22
 0x601710	data-label	ActionTxtrMachine_HUD	p 0x57de20 ActionTxtrMachine_HUD (deviating)	2026-12-22	saved 2026-12-22
@@ -61630,7 +61822,7 @@ release_address	applied	value	source_pair	date	state
 0x601ba0	data-type	CPnt3D (/project/CPnt3D, 12 bytes)	p 0x57e2a0 color_canvas (exact)	2026-12-22	saved 2026-12-22
 0x601ba0	data-label	color_canvas	p 0x57e2a0 color_canvas (exact)	2026-12-22	saved 2026-12-22
 0x601ba0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57e2a0 color_canvas (evidence operand-aligned:1; flags single-aligned)	p 0x57e2a0 color_canvas (exact)	2026-12-22	saved 2026-12-22
-0x601bc0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57e2c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x601bc0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57e2c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601bc0	data-label	MultiplayerMsgStrings	p 0x57e2c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601bc0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57e2c0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57e2c0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601bf0	data-label	@unnamed@hud_teamnames_cpp@::g_strAlphaBracket	p 0x57e2f0 g_strAlphaBracket__27@unnamed@hud_teamnames_cpp@ (deviating)	2026-12-22	saved 2026-12-22
@@ -61639,10 +61831,10 @@ release_address	applied	value	source_pair	date	state
 0x601ca0	data-label	@unnamed@hud_teamnames_cpp@::g_strBravoBracket	p 0x57e390 g_strBravoBracket__27@unnamed@hud_teamnames_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x601ca0	data-label-mangled	g_strBravoBracket__27@unnamed@hud_teamnames_cpp@	p 0x57e390 g_strBravoBracket__27@unnamed@hud_teamnames_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x601ca0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57e390 g_strBravoBracket__27@unnamed@hud_teamnames_cpp@ (evidence settled:1; flags offset-changed, settled, size-unconfirmed)	p 0x57e390 g_strBravoBracket__27@unnamed@hud_teamnames_cpp@ (deviating)	2026-12-22	saved 2026-12-22
-0x601e70	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57e580 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x601e70	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57e580 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601e70	data-label	MultiplayerMsgStrings	p 0x57e580 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601e70	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57e580 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57e580 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
-0x601ea0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57e5b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x601ea0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57e5b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601ea0	data-label	MultiplayerMsgStrings	p 0x57e5b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601ea0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57e5b0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57e5b0 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x601ed0	data-label	CZPlayerMapItem::m_ablestring	p 0x57e5e0 m_ablestring__15CZPlayerMapItem (deviating)	2026-12-22	saved 2026-12-22
@@ -61651,18 +61843,23 @@ release_address	applied	value	source_pair	date	state
 0x601f80	data-label	CZPlayerMapItem::m_bravostring	p 0x57e680 m_bravostring__15CZPlayerMapItem (deviating)	2026-12-22	saved 2026-12-22
 0x601f80	data-label-mangled	m_bravostring__15CZPlayerMapItem	p 0x57e680 m_bravostring__15CZPlayerMapItem (deviating)	2026-12-22	saved 2026-12-22
 0x601f80	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57e680 m_bravostring__15CZPlayerMapItem (evidence operand-exact:3,operand-aligned:1; flags offset-changed, size-unconfirmed)	p 0x57e680 m_bravostring__15CZPlayerMapItem (deviating)	2026-12-22	saved 2026-12-22
-0x602050	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x57e740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x602050	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x57e740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x602050	data-label	MultiplayerMsgStrings	p 0x57e740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x602050	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x57e740 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x57e740 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x602080	data-label	MultiplayerMsgStrings	p 0x57e770 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x602080	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57e770 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x57e770 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x602080	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x6020b0	data-label	MultiplayerMsgStrings	p 0x57e7c0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x6020b0	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x57e7c0 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x57e7c0 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
-0x6020e0	data-type	CSTable (/project/CSTable, 28 bytes)	p 0x582950 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
+0x6020b0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x6020e0	data-type	CSTable (/project/CSTable, 32 bytes)	p 0x582950 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6020e0	data-label	MultiplayerMsgStrings	p 0x582950 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x6020e0	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x582950 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned)	p 0x582950 MultiplayerMsgStrings (exact)	2026-12-22	saved 2026-12-22
 0x602110	data-label	MultiplayerMsgStrings	p 0x582980 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x602110	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x582980 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x582980 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
+0x602110	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x602140	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x602140	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_hud_scorepopup.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x602170	data-label	@unnamed@hud_scorepopup_cpp@::g_bmpUlCorner	p 0x58b120 g_bmpUlCorner__28@unnamed@hud_scorepopup_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x602170	data-label-mangled	g_bmpUlCorner__28@unnamed@hud_scorepopup_cpp@	p 0x58b120 g_bmpUlCorner__28@unnamed@hud_scorepopup_cpp@ (exact)	2026-12-22	saved 2026-12-22
 0x602170	data-comment	SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x58b120 g_bmpUlCorner__28@unnamed@hud_scorepopup_cpp@ (evidence operand-aligned:1; flags single-aligned)	p 0x58b120 g_bmpUlCorner__28@unnamed@hud_scorepopup_cpp@ (exact)	2026-12-22	saved 2026-12-22
@@ -61698,6 +61895,24 @@ release_address	applied	value	source_pair	date	state
 0x604d70	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x58c750 g_oTerrs2Ds__28@unnamed@hud_scorepopup_cpp@ (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x58c750 g_oTerrs2Ds__28@unnamed@hud_scorepopup_cpp@ (deviating)	2026-12-22	saved 2026-12-22
 0x606910	data-label	popup$2637	p 0x58d800 popup$2637 (deviating)	2026-12-22	saved 2026-12-22
 0x606910	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x58d800 popup$2637 (evidence operand-exact:1; flags size-changed)	p 0x58d800 popup$2637 (deviating)	2026-12-22	saved 2026-12-22
+0x606ac0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606ac0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_actions.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606af0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606af0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_cache.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606b20	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606b20	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_draw.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606bb0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606bb0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_item.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606be0	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606be0	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_sound.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606c10	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606c10	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_setup.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606c40	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606c40	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu_input.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606c70	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x606c70	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_ordersmenu.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x608110	data-type	CSTable (/project/CSTable, 32 bytes)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
+0x608110	data-comment-type	Type from the SOCOM 2 prototype's own start-up code: __sinit_hud_ammo.cpp registers this object with CSTable::~CSTable (0x368160)	registered with CSTable::~CSTable (0x368160)	2026-12-22	saved 2026-12-22
 0x608170	data-label	MultiplayerMsgStrings	p 0x568c70 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x608170	data-comment	SOCOM 2 prototype data map: deviating pair with SOCOM 1 release 0x568c70 MultiplayerMsgStrings (evidence operand-aligned:1; flags single-aligned, size-unconfirmed)	p 0x568c70 MultiplayerMsgStrings (deviating)	2026-12-22	saved 2026-12-22
 0x608528	data-label	CurrentNetTime	p 0x5a1d18 CurrentNetTime (exact)	2026-12-22	saved 2026-12-22

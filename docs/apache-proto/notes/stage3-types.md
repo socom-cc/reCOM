@@ -41,10 +41,10 @@ The new word of `CRdrFile` is `LoadFromBuffer`'s third argument; bit 2 set means
 does not free the buffer. The name `m_flags` is a guess. `COurGame` holds `CGame` and has further
 changes of its own (its states grew): left for its file's reconstruction.
 
-## Proposed, not applied
+## Applied on 2026-12-22, with the user's approval
 
 `docs/apache-proto/type-edits.json` holds items 1, 2 and 4; `tools/release/typeedits.py --lane
-apache-proto` plans and applies them (dry run clean on 2026-12-22, nothing written). The order of the
+apache-proto` planned and applied them: 253 changes, read back, saved and confirmed. The order of the
 structure edits was run on Ghidra 12.1.4's own type classes in a throwaway archive first.
 
 1. Correct the types `CSTable`, `CUIVarSTable`, `CUIVarManager`, `CRdrFile`, `CRdrEditor`, `CGame` and
