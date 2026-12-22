@@ -3,7 +3,9 @@
 Files: `src/gamez/zBody/` (`body.cpp`, `zbody_main.cpp`, `zbody.h`), and of its classes in `src/gamez/zAnim/zanim.h`.
 Map rows: 76 deviating, 25 new, 15 removed, 4 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every authored function with the target, also what
+the emulator had not reached, and read the edits in zSeal and the other modules. No fault in the module. One in zSeal, corrected:
+the running jump's launch stored a playback rate of 0, which counts in SOCOM 2, so the animation stood still.
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then compared by an emulated R5900
 (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -48,8 +50,8 @@ their numbers. `ReOpen_Unload1` and `LoadVehicles` call it in place of `Clear`.
 
 - `BodyAddAnim` returns the address of an object on its own stack; its caller drops it. GCC returns NULL.
 - `CZBodyAnimBlend::CallbackTick` never ends when a cycling blend has a second anim with a callback: `IsTriggerTime` takes the
-  list back to its first anim. Seen in the target's own instructions too. In the game's data only standing, crouching and ladder
-  climbing are looped with a callback; whether one of them is ever second in a mix was not looked at.
+  list back to its first anim. Seen in the target's own instructions too. The game's data does not reach it: only standing,
+  crouching, ladder climbing and a guard's smoking are looped with a callback, and none of them is in a mix.
 - `Propagate`: each playback rate also counts for the anims after it. `Propagate` and `Normalize` test the list's size, not whether
   it is empty.
 - `Destroy` reads the top blend and drops it. `CBody()` leaves `m_state` unset. `GetVelocity` does not catch a record without a root
@@ -76,6 +78,8 @@ None of this has a mark, except `CNode::GetRotation`. zSeal behaves as before, b
 - `zSeal/zseal.h`, interim until zSeal is worked: `m_body_anims`, `m_anim_types` (the type the bound set gives each record),
   `m_take_snapshot`, and the helpers beside `ReadMotionRdr`. `SetWeaponSlots` puts the objects where our `ConfigureAuxPartAnim`
   looks for them (29 to 31).
+- `zSeal/seal_body.cpp`, `PushBlend`: the jump launch stores its playback rate only when it is above 0, as only such a rate counted
+  before. SOCOM 2's `PushBlend` (0x2c5860) and `Jump` (0x2bb150) store none.
 - zSeal, gone with the flag 0x40: turning the side round for a mirrored animation, `last` being 0x20, and the climb that set it.
 
 ## Checks
@@ -108,5 +112,8 @@ None of this has a mark, except `CNode::GetRotation`. zSeal behaves as before, b
 - zSeal: `BodyId` numbers names in the order of first use. SOCOM 2 sets the ids in `InitBodyIds` (0x2c9520): "skel_root" 0, the
   weapons from `bodyPartMax - 4`, "rifle_out" `bodyPartMax`; a new name gets the next one below them, else -1.
 - `bodyPartMax` (0x557d34) lies between `CZSIScript::m_version` (0x557d30, `si_script.cpp`) and `body.cpp`'s constants (0x557d38):
-  it belongs to the end of `si_script.cpp` or the start of `body.cpp`, not to `seal_anim.cpp`, where it is now.
+  it belongs to the end of `si_script.cpp` or the start of `body.cpp`, not to `seal_anim.cpp`, where it is now. Its first reader is
+  `CZSIScriptCommon`'s constructor (0x207cb0). The map has the two files' functions interleaved there, so one owner is wrong.
+- zSeal: the tick calls `Propagate(m_dT, false)` first, and that call uses up the step that flag 0x8 skips. To be compared with the
+  target's order. `m_lateral`, `m_blend_overlay` and `m_use_vel_y` are written into the shared records and stay for the session.
 - `zBoneOpenMission` still has no caller (`stage4-zBone.md`).

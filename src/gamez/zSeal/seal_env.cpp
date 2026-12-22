@@ -7037,8 +7037,8 @@ void CZSealBody::WeaponHitAnim(AnimType anim, SEAL_STATE state, bool mirror)
 	 * death anim. A death clears to the base (a stance change: the stack under it; a ladder:
 	 * FallBackward01) with no peek and no control on the top blend; a peeking hit clears to
 	 * the base; a stance change clears under it; otherwise the hit plays over an
-	 * interruptible top blend (flag 0x40) or replaces an idle stretch/slouch. The pushed
-	 * blend's anim is mirrored (flag 0x40) when asked. */
+	 * interruptible top blend (flag 0x40) or replaces an idle stretch/slouch. (SOCOM 1
+	 * mirrored the pushed blend's anim when asked.) */
 	/* the release: for a remote seal nothing plays here until m_death_ticks reaches 30: PreTick
 	 * counts the ticks a seal is dead without a dead state or blend and asks for a death anim
 	 * each of them (0x25be80, 0x29cd74 (release)), so a remote seal's death waits 30 ticks for

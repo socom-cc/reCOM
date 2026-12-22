@@ -738,7 +738,13 @@ CZBodyAnimBlend * CZSealBody::PushBlend(AnimType type, int state, bool reverse)
 			CZSIScriptCommon *representative = blend->Representative()->m_anim;
 			ACTIVE_ANIM *active = blend->m_anims.Begin();
 			f32 speed = sqrtf(m_velM.x * m_velM.x + m_velM.z * m_velM.z);
-			active->m_playback = (representative->m_distance / speed) / representative->m_tf;
+			f32 rate = (representative->m_distance / speed) / representative->m_tf;
+
+			/* SOCOM 2's PushBlend (0x2c5860 (s2)) sets no rate (zSeal). Its records have no distance here, and its
+			   Propagate takes a rate of 0 as it is, where the release passed over it */
+			if (!(rate <= 0.0f))
+				active->m_playback = rate;
+
 			m_jumpTimer = 0.100000002f /* 0x3dcccccd */;
 			m_nextJumpTimer = 0.400000006f /* 0x3ecccccd */;
 			m_jumpImpulse = theCharacterDynamics.m_jumpFactor * (-0.400000006f /* 0x3ecccccd */ * theCharacterDynamics.m_gravity);
@@ -2611,8 +2617,8 @@ CZBodyAnimBlend * CZSealBody::Crouch_0(int from, float t)
 	 * 10 the crouch walk (both at the same time, the controller's throttle 0 set to 1 for
 	 * the walk), else stand-to-crouch; prone: under the crouch blend crouch-to-prone
 	 * reversed; hanging: drop (Crouch_0 from standing, then Stand_0 from the hang). ELF
-	 * quirk kept: hanging and the other states leave no blend and the representative of NULL
-	 * is written (every path joins at 0x2764f0: Representative 0x2764f4, sh 0x276504). */
+	 * quirk: hanging and the other states leave no blend (SOCOM 1 then wrote through the
+	 * representative of NULL, 0x276504; the flag it cleared is gone in SOCOM 2). */
 	CZBodyAnimBlend *top = m_blends.Top();
 
 	if (t < 0.0f)
@@ -2700,15 +2706,14 @@ CZBodyAnimBlend * CZSealBody::Prone_0(int from)
 {
 	/* 0x275e80: the prone transition from a state, all pushed in the prone state over the
 	 * prone blend: standing stand-to-prone, crouched crouch-to-prone; hanging the stand-to-
-	 * prone pair, then Stand_0 drops from the hang. The last foot is 2 and the transition's
-	 * representative loses flag 0x40. ELF quirk kept: from a hang or another state the
-	 * representative of NULL is written (0x275f68). */
+	 * prone pair, then Stand_0 drops from the hang. The last foot is 2. (SOCOM 1 also cleared
+	 * the representative's flag 0x40, of NULL from a hang; the flag is gone in SOCOM 2.) */
 	CZBodyAnimBlend *blend = NULL;
 
 	if (from == 4)
 	{
 		PushBlend(AnimType::animTypeProne, 2, false);
-		CZBodyAnimBlend *drop = PushBlend(AnimType::animTypeStand2Prone, 2, false);
+		PushBlend(AnimType::animTypeStand2Prone, 2, false);
 		m_last_foot = 2;
 		Stand_0(4, -1);
 	}
@@ -2733,8 +2738,7 @@ CZBodyAnimBlend * CZSealBody::SetStanceIdle(AnimType type)
 {
 	/* 0x275da0 (ai::ANIMATE, CTPlay::Tick): a scripted one-shot anim as the idle state (7):
 	 * the blend stack is popped to its base, the type is remembered (idlehack: PreTick leaves
-	 * the idle state once another blend is on top) and pushed in state 7 with its
-	 * representative's flag 0x40 cleared. Not while already idle (the top blend is returned). */
+	 * the idle state once another blend is on top) and pushed in state 7. Not while already idle (the top blend is returned). */
 	CZBodyAnimBlend *top = m_blends.Top();
 
 	if (m_state == 7 || top->m_state == 7)
@@ -2750,10 +2754,9 @@ CZBodyAnimBlend * CZSealBody::SetStanceIdle(AnimType type)
 CZBodyAnimBlend * CZSealBody::Hang_0(int from, int dir)
 {
 	/* 0x275c40 (SetStance's hang transitions): from standing, the grab (36) then the hang
-	 * climbing up (35, dir > 0) or the hang (39); its representative loses flag 0x40. From
-	 * crouched or prone: first to the hang from standing, then Stand_0 from the old state.
-	 * ELF quirk kept: those two answer no blend (the representative is then taken of NULL
-	 * and written through, 0x275d60) */
+	 * climbing up (35, dir > 0) or the hang (39). From crouched or prone: first to the hang
+	 * from standing, then Stand_0 from the old state; those two answer no blend (SOCOM 1 then
+	 * wrote through the representative of NULL, 0x275d60; its flag 0x40 is gone in SOCOM 2) */
 	m_blends.Top(); /* ELF: called, the answer unused */
 	CZBodyAnimBlend *blend = NULL;
 
@@ -3157,7 +3160,7 @@ CZBodyAnimBlend * CZSealBody::ClimbLadder()
 {
 	/* 0x274720 (ImpactFront, app flags 2 from below): unless on a ladder already (body or top
 	 * blend state 5), back to the base blend, then the ladder climb entered by stand-to-ladder
-	 * (state 5; its representative loses flag 0x40); the top otherwise */
+	 * (state 5); the top otherwise */
 	CZBodyAnimBlend *top = m_blends.Top();
 
 	if (m_state == 5 || top->m_state == 5)
