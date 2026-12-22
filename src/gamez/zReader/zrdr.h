@@ -28,8 +28,11 @@
 #define pptoken_include 3
 #define pptoken_undef   4
 
-#define ZRDR_FLAG_RAW   0x1
-#define ZRDR_FLAG_ALLOC 0x4
+/* zrdr_read's flags. SOCOM 2 also keeps them in CRdrFile and adds the last two; their names are
+ * ours (docs/apache-proto/notes/stage3-types.md). */
+#define ZRDR_FLAG_RAW        0x1 /* skip the archives, read the text file */
+#define ZRDR_FLAG_PREPROCESS 0x2 /* SOCOM 2: also write the preprocessed text to <name>pp */
+#define ZRDR_FLAG_IN_PLACE   0x4 /* SOCOM 2: use the archive's own memory, no copy; never freed */
 
 struct _zrdr;
 class CRdrFile;
@@ -65,9 +68,9 @@ bool _eval_defined(char* token);
 /// Opens a zReader file.
 /// @param reader Reader file name.
 /// @param path Path to the reader file.
-/// @param dummy Unused.
+/// @param flags ZRDR_FLAG_* bits.
 /// @return A zReader instance.
-CRdrFile* zrdr_read(const char* reader, const char* path = NULL, s32 dummy = 0);
+CRdrFile* zrdr_read(const char* reader, const char* path = NULL, s32 flags = 0);
 
 /// Concatenates a path to a zReader file.
 /// @param file The name of the file.

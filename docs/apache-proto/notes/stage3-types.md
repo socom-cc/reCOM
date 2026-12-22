@@ -55,9 +55,10 @@ in place is not relocated twice. In-place reading needs a `CBufferIO` archive an
 a copy: `Load` returns null and `zrdr_read` goes on to the text file. Files read as text or by
 `ReadPacked` keep 0.
 
-Our SOCOM 1 source has `m_flags` in `CRdrFile` too, which is wrong there (`new` of 0x2c, 44 bytes), and
-its macro `ZRDR_FLAG_ALLOC` (4) says the opposite of what 4 does. Both are to be corrected when
-`zrdr_file.cpp` is reconstructed.
+`src/gamez/zReader/zrdr.h` names the bits `ZRDR_FLAG_RAW` (1), `ZRDR_FLAG_PREPROCESS` (2) and
+`ZRDR_FLAG_IN_PLACE` (4, before `ZRDR_FLAG_ALLOC`, which said the opposite and was used nowhere). SOCOM 1's
+`zrdr_read` (0x242040) tests only 1. Our SOCOM 1 source has `m_flags` in `CRdrFile` too, which is wrong
+there (`new` of 0x2c, 44 bytes): to be settled when `zrdr_file.cpp` is reconstructed.
 
 `COurGame` holds `CGame` and has further
 changes of its own (its states grew): left for its file's reconstruction.
