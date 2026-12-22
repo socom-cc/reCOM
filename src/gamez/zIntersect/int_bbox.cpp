@@ -24,22 +24,34 @@
 /* @socom-skeleton decl include */
 #include "gamez/zMath/zmath.h"
 #include "gamez/zNode/node_saveload.h"
+#include "gamez/zRender/zrender.h" /* CBBox8 */
 #include "zintersect.h"
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub initCDIBBoxOnce */
 unsigned char initCDIBBoxOnce;
 
+/* SetCDIBBox's six unit-cube faces (nothing reads them); at 0x58e3e0 (s2), an address the data map has no row for */
+zdb::CDIPoly* bbox_poly[6];
+
 /* @socom-skeleton stub bbox_poly */
-zdb::CDIPoly* bbox_poly[6]; /* SetCDIBBox's six unit-cube faces (nothing reads them) */
+/* s2_proto: removed; (0x4efe10) in the map only: the object above is the same one */
+
+/* SOCOM 2: new, 0x58e3d0 (s2) (no row in the data map either): the normal CDI::SetEdgeVecsAndNorm made last. A DI has
+   no normal of its own any more; only CDIPoly::GetAltitude reads this one. Name: a guess */
+static CPnt4D polyNormal(0.0f, 1.0f, 0.0f, 0.0f);
+
+/* s2_proto 0x54b450: new; the unit's initialiser: polyNormal starts as 0, 1, 0, 0 */
 
 /* @socom-skeleton stub __ct__Q23zdb7CDIPolyFv */
+/* s2_proto 0x2511b0: deviating; compiler only; the vtable 16 bytes nearer */
 zdb::CDIPoly::CDIPoly()
 {
 	/* 0x21e490: the CDI base and the vtable only */
 }
 
 /* @socom-skeleton stub __dt__Q23zdb7CDIPolyFv */
+/* s2_proto 0x251130: deviating; compiler only; the vtable 16 bytes nearer */
 zdb::CDIPoly::~CDIPoly()
 {
 	/* 0x21e410: Free through the vtable (CDI's), then ~CDI frees again */
@@ -47,6 +59,7 @@ zdb::CDIPoly::~CDIPoly()
 }
 
 /* @socom-skeleton stub __ct__Q23zdb7CDIBBoxFv */
+/* s2_proto 0x2510f0: deviating; compiler only; the vtable and the box 16 bytes nearer */
 zdb::CDIBBox::CDIBBox()
 {
 	/* 0x21e3d0 */
@@ -54,6 +67,7 @@ zdb::CDIBBox::CDIBBox()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb7CDIBBoxFv */
+/* s2_proto 0x251070: deviating; compiler only; the vtable 16 bytes nearer */
 zdb::CDIBBox::~CDIBBox()
 {
 	/* 0x21e350: Free through the vtable (CDI's), then ~CDI frees again */
@@ -61,14 +75,20 @@ zdb::CDIBBox::~CDIBBox()
 }
 
 /* @socom-skeleton stub GetAltitude__Q23zdb7CDIPolyFPQ23zdb11DiIntersect */
+/* s2_proto 0x250ea0: deviating; the normal is the one of the last CDI::SetEdgeVecsAndNorm; the DI is not put into the record */
 bool zdb::CDIPoly::GetAltitude(zdb::DiIntersect *di)
 {
 	/* 0x21e200: a vertical probe at the ray tail's x/z (node space) hits the polygon when
 	   it lies inside every edge (cross >= -1e-5, either winding sign as the ELF tests)
 	   and the plane is not vertical; the hit goes into the DI's next record: the point
-	   on the plane under the probe, the plane normal and this DI (the caller takes it) */
+	   on the plane under the probe and the plane normal; the caller takes it.
+	   Target quirk kept: the microcode makes this polygon's own normal, but the code
+	   reads polyNormal, that of whichever DI SetEdgeVecsAndNorm was called for last.
+	   Nothing calls this function (the altitude walk uses GetIntersect) */
+	LoadPolyVU0();
+
 	u32 count = m_ptcount;
-	f32 ny = m_nrm.y;
+	f32 ny = polyNormal.y;
 	f32 px = di->m_MTail.x;
 	f32 pz = di->m_MTail.z;
 
@@ -87,17 +107,17 @@ bool zdb::CDIPoly::GetAltitude(zdb::DiIntersect *di)
 
 	f32 inv = 1.0f / ny;
 	IntersectStruct* hit = &di->m_Intersects[di->m_Cnt];
-	hit->m_norm.x = m_nrm.x;
-	hit->m_norm.y = ny;
-	hit->m_norm.z = m_nrm.z;
+	hit->m_norm.x = polyNormal.x;
+	hit->m_norm.y = polyNormal.y;
+	hit->m_norm.z = polyNormal.z;
 	hit->m_pos.x = px;
-	hit->m_pos.y = m_pts[0].y + (inv * -m_nrm.x) * (px - m_pts[0].x) + (inv * -m_nrm.z) * (pz - m_pts[0].z);
+	hit->m_pos.y = m_pts[0].y + (inv * -polyNormal.x) * (px - m_pts[0].x) + (inv * -polyNormal.z) * (pz - m_pts[0].z);
 	hit->m_pos.z = pz;
-	hit->m_poly = this;
 	return true;
 }
 
 /* @socom-skeleton stub intersect2d__FPC6CPnt3DPC6CPnt3DPC6CPnt3DP6CPnt3D */
+/* s2_proto 0x250c50: deviating; compiler only; the CPnt3D functions are called where they were inline */
 bool intersect2d(const CPnt3D *p, const CPnt3D *a, const CPnt3D *b, CPnt3D *out)
 {
 	/* 0x21dfb0: p projected (in xz) onto the segment a -> b; true strictly inside it
@@ -139,6 +159,7 @@ bool intersect2d(const CPnt3D *p, const CPnt3D *a, const CPnt3D *b, CPnt3D *out)
 }
 
 /* @socom-skeleton stub GetEdgeIntersects__Q23zdb3CDIFP6CPnt3DP6CPnt3DP6CPnt3D */
+/* s2_proto 0x250a90: deviating; compiler only; the members 16 bytes nearer, other registers */
 int zdb::CDI::GetEdgeIntersects(CPnt3D *point, CPnt3D *top, CPnt3D *bottom)
 {
 	/* 0x21ddf0: the points of the edges straight above or below point (xz projection,
@@ -177,6 +198,7 @@ int zdb::CDI::GetEdgeIntersects(CPnt3D *point, CPnt3D *top, CPnt3D *bottom)
 }
 
 /* @socom-skeleton stub GetEdgeIntersectsY__Q23zdb3CDIFP6CPnt3DP6CPnt3D */
+/* s2_proto 0x250870: deviating; compiler only; the CPnt3D functions are called where they were inline */
 int zdb::CDI::GetEdgeIntersectsY(CPnt3D *point, CPnt3D *out)
 {
 	/* 0x21dbb0: the points where the edges cross point's height (half-open in y); their
@@ -217,121 +239,104 @@ int zdb::CDI::GetEdgeIntersectsY(CPnt3D *point, CPnt3D *out)
 
 /* @socom-skeleton stub LoadTipAndTail__Q23zdb11DiIntersectFv */
 /* release 0x2215a0: deviating; the two qmtc2.i interlocks dropped, only the sync.l is left */
+/* s2_proto 0x2507d0: deviating; the ray stays in vf1 and vf2 (was VU0 data memory, qwords 0 and 1) */
 void zdb::DiIntersect::LoadTipAndTail()
 {
-	/* 0x21dac0: the node-space ray for the VU0 intersect microcode - VU0 data memory
-	   qword 0 = tip (w 1), qword 1 = tail (w = CDI::m_backface_mask) - between two
-	   qmtc2.i interlocks (wait for VU0); the release has neither (0x221674 (release): sync.l
-	   only) */
-	volatile f32* vu = reinterpret_cast<volatile f32*>(0x11004000);
+	/* 0x21dac0: the node-space ray for the VU0 intersect microcode: vf1 = the tip (w 1), vf2 =
+	   the tail (w = CDI::m_backface_mask). Both must live until CDI::GetIntersect: a caller
+	   may not use VU0 for anything else in between. port: GCC inline-asm spelling */
+	f32 tip[4] __attribute__((aligned(16)));
+	f32 tail[4] __attribute__((aligned(16)));
 
-	vu[0] = m_MTip.x;
-	vu[1] = m_MTip.y;
-	vu[2] = m_MTip.z;
-	vu[3] = 1.0f;
-	vu[4] = m_MTail.x;
-	vu[5] = m_MTail.y;
-	vu[6] = m_MTail.z;
-	reinterpret_cast<volatile u32*>(vu)[7] = CDI::m_backface_mask;
-	__asm__ volatile("sync.l"); /* port: GCC inline-asm spelling */
+	tip[0] = m_MTip.x;
+	tip[1] = m_MTip.y;
+	tip[2] = m_MTip.z;
+	tip[3] = 1.0f;
+	tail[0] = m_MTail.x;
+	tail[1] = m_MTail.y;
+	tail[2] = m_MTail.z;
+	memcpy(&tail[3], &CDI::m_backface_mask, sizeof(u32));
+
+	__asm__ volatile(
+		"lqc2 $vf1, 0(%0)\n\t"
+		"lqc2 $vf2, 0(%1)\n\t"
+		:
+		: "r"(tip), "r"(tail)
+		: "memory");
 }
 
 /* @socom-skeleton stub GetIntersect__Q23zdb7CDIPolyFPQ23zdb11DiIntersect */
 /* release 0x221480: deviating; both VU0 blocks lose the leading and trailing qmtc2.i and the two vnops; the qmtc2.i after vcallms stays */
+/* s2_proto 0x250710: deviating; the ray and the normal are in VU0 already (LoadTipAndTail, CDI::LoadPolyVU0); the points and the record are used in place; any w but 0 is a hit; the DI is not put into the record */
 bool zdb::CDIPoly::GetIntersect(zdb::DiIntersect *di)
 {
-	/* 0x21d980: the node-space segment (LoadTipAndTail) against this polygon in the VU0
-	   microcode (zrndr_vu0.vsm). The DI's next record is the work area: its normal qword
-	   = the plane normal with w = the point count; slot 2 (vu0IntersectPlaneTest, vf4 =
-	   the last point, vf5 = the first) gives the plane crossing in vf29 (w 1.0, or 0 for
-	   no crossing or a culled back face); then slot 4 (vu0IntersectWithEdges) per edge,
-	   vf4 = the previous point, vf5 = the next, until an edge rejects the point (w 0).
-	   Each pass stores vf29 to the record's position qword and vf3 (the normal, negated
-	   for a back-face hit) to its normal qword. A hit keeps this DI in the record.
-	   ELF quirks kept: the last pass loads the point after the array (the edge it sets up
-	   is never tested); the record's node word is the point count until the caller sets
-	   it. port: GCC inline-asm spelling; the record, normal and points go through 16-byte
-	   aligned locals (the ELF loads and stores them in place: its heap is 16-aligned). */
-	s32 index = di->m_Cnt;
-	u32 count = m_ptcount;
-	IntersectStruct* hit = &di->m_Intersects[index];
-	f32 nrm[4] __attribute__((aligned(16)));
-	f32 pts[2][4] __attribute__((aligned(16)));
-	f32 out[4] __attribute__((aligned(16)));
+	/* 0x21d980: the node-space segment (vf1, vf2: LoadTipAndTail) against this polygon (vf3, its
+	   normal: LoadPolyVU0) in the VU0 microcode (zrndr_vu0.vsm). Slot 2 (vu0IntersectPlaneTest,
+	   vf4 = the last point, vf5 = the first) gives the plane crossing in vf29 (w 0 for no
+	   crossing or a culled back face); then slot 4 (vu0IntersectWithEdges) per edge, vf4 = the
+	   previous point, vf5 = the next, until an edge rejects the point (w 0). Each pass stores
+	   vf29 to the record's position qword and vf3 (the normal, negated for a back-face hit) to
+	   its normal qword; the DI and node words of the record are the caller's to set.
+	   ELF quirk kept: the last pass loads the point after the array (the edge it sets up is
+	   never tested). port: GCC inline-asm spelling. */
+	IntersectStruct* hit = &di->m_Intersects[di->m_Cnt];
+	int count = m_ptcount;
 	const CPnt4D* pt = m_pts;
+	const f32* w = reinterpret_cast<const f32*>(&hit->m_poly);
 
-	hit->m_norm.x = m_nrm.x;
-	hit->m_norm.y = m_nrm.y;
-	hit->m_norm.z = m_nrm.z;
-	nrm[0] = m_nrm.x;
-	nrm[1] = m_nrm.y;
-	nrm[2] = m_nrm.z;
-	reinterpret_cast<u32*>(nrm)[3] = count;
-	hit->m_node = reinterpret_cast<CNode*>(count);
-	memcpy(pts[0], &pt[count - 1], sizeof(pts[0]));
-	memcpy(pts[1], &pt[0], sizeof(pts[1]));
-
-	/* SOCOM 2's microcode takes the tip and the tail from vf1 and vf2; until this unit has SOCOM 2's
-	   own form they are loaded back from VU0 qwords 0 and 1 (LoadTipAndTail) */
 	__asm__ volatile(
-		"lqc2 $vf1, 0(%3)\n\t"
-		"lqc2 $vf2, 16(%3)\n\t"
-		"lqc2 $vf3, 0(%0)\n\t"
-		"lqc2 $vf4, 0(%1)\n\t"
-		"lqc2 $vf5, 16(%1)\n\t"
+		"lqc2 $vf4, 0(%0)\n\t"
+		"lqc2 $vf5, 0(%1)\n\t"
 		"vcallms 0x10\n\t"
 		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf29, 0(%2)\n\t"
 		:
-		: "r"(nrm), "r"(pts), "r"(out), "r"(0x11004000)
+		: "r"(&pt[count - 1]), "r"(pt), "r"(&hit->m_pos)
 		: "memory");
 
-	hit->m_pos.x = out[0];
-	hit->m_pos.y = out[1];
-	hit->m_pos.z = out[2];
-	memcpy(&hit->m_poly, &out[3], sizeof(f32));
-
-	if (out[3] == 0.0f)
+	if (*w == 0.0f)
 		return false;
 
 	do
 	{
 		pt++;
-		memcpy(pts[1], pt, sizeof(pts[1]));
 
 		__asm__ volatile(
 			"vadd.xyz $vf4, $vf5, $vf0\n\t"
-			"lqc2 $vf5, 16(%0)\n\t"
+			"lqc2 $vf5, 0(%0)\n\t"
 			"vcallms 0x20\n\t"
 			"qmtc2.i $a0, $vf0\n\t"
 			"sqc2 $vf29, 0(%1)\n\t"
 			"sqc2 $vf3, 0(%2)\n\t"
 			:
-			: "r"(pts), "r"(out), "r"(nrm)
+			: "r"(pt), "r"(&hit->m_pos), "r"(&hit->m_norm)
 			: "memory");
 
-		hit->m_pos.x = out[0];
-		hit->m_pos.y = out[1];
-		hit->m_pos.z = out[2];
-		memcpy(&hit->m_poly, &out[3], sizeof(f32));
-		hit->m_norm.x = nrm[0];
-		hit->m_norm.y = nrm[1];
-		hit->m_norm.z = nrm[2];
-		memcpy(&hit->m_node, &nrm[3], sizeof(f32));
-
-		if (--count == 0)
-			break;
+		if (*w == 0.0f)
+			return false;
 	}
-	while (out[3] != 0.0f);
+	while (--count != 0);
 
-	if (out[3] == 0.0f)
-		return false;
-
-	di->m_Intersects[index].m_poly = this;
 	return true;
 }
 
+/* s2_proto 0x2506f0: new; the first three points to VU0, whose microcode (slot 14) leaves the plane's normal in vf3 */
+void zdb::CDI::LoadPolyVU0()
+{
+	/* before GetIntersect, after DiIntersect::LoadTipAndTail; the next vcallms waits for this one.
+	   port: GCC inline-asm spelling */
+	__asm__ volatile(
+		"lqc2 $vf4, 0(%0)\n\t"
+		"lqc2 $vf5, 16(%0)\n\t"
+		"lqc2 $vf6, 32(%0)\n\t"
+		"vcallms 0x70\n\t"
+		:
+		: "r"(m_pts)
+		: "memory");
+}
+
 /* @socom-skeleton stub SetEdgeVecsAndNorm__Q23zdb3CDIFv */
+/* s2_proto 0x2505f0: deviating; the normal goes into polyNormal, one for all DIs */
 void zdb::CDI::SetEdgeVecsAndNorm()
 {
 	/* 0x21d840 (Particle::Source::GetBBox): the plane normal of the first three points,
@@ -347,10 +352,10 @@ void zdb::CDI::SetEdgeVecsAndNorm()
 	b[0] = e2.x; b[1] = e2.y; b[2] = e2.z; b[3] = 1.0f;
 	sceVu0OuterProduct(n, a, b);
 	sceVu0Normalize(n, n);
-	m_nrm.x = n[0];
-	m_nrm.y = n[1];
-	m_nrm.z = n[2];
-	m_nrm.w = 0.0f;
+	polyNormal.x = n[0];
+	polyNormal.y = n[1];
+	polyNormal.z = n[2];
+	polyNormal.w = 0.0f;
 }
 
 /* @socom-skeleton stub GetAltitude__Q23zdb7CDIBBoxFPQ23zdb11DiIntersect */
@@ -362,15 +367,15 @@ bool zdb::CDIBBox::GetAltitude(zdb::DiIntersect *)
 
 /* @socom-skeleton stub GetIntersect__Q23zdb7CDIBBoxFPQ23zdb11DiIntersect */
 /* release 0x221090: deviating; the VU0 block loses the leading and trailing qmtc2.i and the two vnops; the qmtc2.i after vcallms stays */
+/* s2_proto 0x250360: deviating; the ray is in vf1 and vf2 already; the record is written in place; any w but 0 is a hit (was 1.0); the DI is not put into the record */
 bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 {
 	/* 0x21d580: a node-space segment wholly outside the box on one axis misses; else the
-	   box faces in the VU0 microcode (slot 6, vu0IntersectBBox: the tip and tail are VU0
-	   qwords 0 and 1 from LoadTipAndTail): vf3 = m_min, vf4 = m_max with w the face mask
-	   (0 with back faces, CDI::m_backface_mask 0x30; else 224). vf10 (the hit point, w
-	   + 1 on a hit) goes to the DI's next record's position qword (its DI word cleared
-	   first), vf30 (the face normal) to its normal qword; a hit when that w is 1.0.
-	   port: GCC inline-asm spelling; aligned locals as in CBBox::GetIntersect. */
+	   box faces in the VU0 microcode (slot 6, vu0IntersectBBox: the tip and tail are in vf1
+	   and vf2 from LoadTipAndTail): vf3 = m_min, vf4 = m_max with w the face mask (0 with
+	   back faces, CDI::m_backface_mask 0x30; else 224). vf10 (the hit point) goes to the DI's
+	   next record's position qword, vf30 (the face normal) to its normal qword; a hit unless
+	   the point's w is 0. port: GCC inline-asm spelling. */
 	const CBBox* box = m_box;
 	const CPnt3D& tail = di->m_MTail;
 	const CPnt3D& tip = di->m_MTip;
@@ -384,7 +389,6 @@ bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 		return false;
 
 	f32 corners[2][4] __attribute__((aligned(16)));
-	f32 out[2][4] __attribute__((aligned(16)));
 	corners[0][0] = m_box->m_min.x;
 	corners[0][1] = m_box->m_min.y;
 	corners[0][2] = m_box->m_min.z;
@@ -393,55 +397,39 @@ bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 	corners[1][2] = m_box->m_max.z;
 	reinterpret_cast<u32*>(corners[1])[3] = m_backface_mask == 48 ? 0 : 224;
 
-	s32 index = di->m_Cnt;
-	IntersectStruct* hit = &di->m_Intersects[index];
-	hit->m_poly = NULL;
+	IntersectStruct* hit = &di->m_Intersects[di->m_Cnt];
 
-	/* the tip and the tail: as in CDIPoly::GetIntersect */
 	__asm__ volatile(
-		"lqc2 $vf1, 0(%2)\n\t"
-		"lqc2 $vf2, 16(%2)\n\t"
 		"lqc2 $vf3, 0(%0)\n\t"
 		"lqc2 $vf4, 16(%0)\n\t"
 		"vcallms 0x30\n\t"
 		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf10, 0(%1)\n\t"
-		"sqc2 $vf30, 16(%1)\n\t"
+		"sqc2 $vf30, 0(%2)\n\t"
 		:
-		: "r"(corners), "r"(out), "r"(0x11004000)
+		: "r"(corners), "r"(&hit->m_pos), "r"(&hit->m_norm)
 		: "memory");
 
-	hit->m_pos.x = out[0][0];
-	hit->m_pos.y = out[0][1];
-	hit->m_pos.z = out[0][2];
-	memcpy(&hit->m_poly, &out[0][3], sizeof(f32));
-	hit->m_norm.x = out[1][0];
-	hit->m_norm.y = out[1][1];
-	hit->m_norm.z = out[1][2];
-	memcpy(&hit->m_node, &out[1][3], sizeof(f32));
-
-	if (out[0][3] != 1.0f)
-		return false;
-
-	di->m_Intersects[index].m_poly = this;
-	return true;
+	return *reinterpret_cast<const f32*>(&hit->m_poly) != 0.0f;
 }
 
 /* @socom-skeleton stub SetCDIBBox__Q23zdb7CDIBBoxFv */
+/* s2_proto 0x24fd60: deviating; the corners come from CBBox8::Build of the unit cube; CDI::SetEdgeVecsAndNorm on each face instead of a normal in it */
 void zdb::CDIBBox::SetCDIBBox()
 {
 	/* 0x21c7f0 (CMission::Init, CZSealBody ctor), once: six CDIPolys, the faces of the unit
-	   cube about the origin (4 points each, ditype 2), with their plane normals
-	   (CPnt3D::Cross of p1 - p0 and p2 - p0, normalised; w 0). The ELF unrolls every face. */
+	   cube about the origin (4 points each, ditype 2). The ELF unrolls every face. */
 	if (initCDIBBoxOnce)
 		return;
 
 	initCDIBBoxOnce = 1;
 
-	static const f32 corner[8][3] = {
-		{ -0.5f, -0.5f, 0.5f }, { -0.5f, -0.5f, -0.5f }, { 0.5f, -0.5f, -0.5f }, { 0.5f, -0.5f, 0.5f },
-		{ -0.5f, 0.5f, 0.5f }, { -0.5f, 0.5f, -0.5f }, { 0.5f, 0.5f, -0.5f }, { 0.5f, 0.5f, 0.5f },
-	};
+	CBBox cube;
+	cube.m_min.x = cube.m_min.y = cube.m_min.z = -0.5f;
+	cube.m_max.x = cube.m_max.y = cube.m_max.z = 0.5f;
+	CBBox8 corners;
+	corners.Build(cube);
+
 	static const u8 face[6][4] = {
 		{ 7, 6, 5, 4 }, { 0, 3, 7, 4 }, { 2, 6, 7, 3 }, { 5, 6, 2, 1 }, { 4, 5, 1, 0 }, { 0, 1, 2, 3 },
 	};
@@ -454,12 +442,8 @@ void zdb::CDIBBox::SetCDIBBox()
 		poly->m_ditype = 2;
 
 		for (int p = 0; p < 4; p++)
-			memcpy(&poly->m_pts[p], corner[face[f][p]], 12);
+			memcpy(&poly->m_pts[p], &corners.m_pnt[face[f][p]], 12);
 
-		CPnt3D e1, e2, n;
-		reinterpret_cast<const CPnt3D*>(&poly->m_pts[1])->Sub(reinterpret_cast<const CPnt3D*>(&poly->m_pts[0]), &e1);
-		reinterpret_cast<const CPnt3D*>(&poly->m_pts[2])->Sub(reinterpret_cast<const CPnt3D*>(&poly->m_pts[0]), &e2);
-		e1.Cross(&e2, &n, true);
-		poly->m_nrm = CPnt4D(n.x, n.y, n.z, 0.0f);
+		poly->SetEdgeVecsAndNorm();
 	}
 }

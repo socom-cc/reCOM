@@ -25,7 +25,8 @@ namespace zdb
 
     struct DI_PARAMS
     {
-        CPnt4D m_nrm;
+        /* SOCOM 2: the plane normal m_nrm (a CPnt4D, first) is gone: the VU0 microcode takes it from the corners
+           (CDI::LoadPolyVU0). The structure is 12 bytes, was 28; so is the "params" key (CDI::Read) */
         u32 m_region;
         u32 m_refcount;
         u32 m_ditype : 2;
@@ -36,7 +37,10 @@ namespace zdb
         u32 m_inside : 1;
         u32 m_shadow : 2;
         u32 m_setinside : 1; /* release: new member; bit 2 of byte +0x1b (bit 26), was the lowest bit of m_reserved; name: the user's decision, row M132 - a ground DI with it set gives its m_inside to the seal standing on it (0x2ac0f0 (release), seal_env.cpp, called from CZSealBody::PostCheckDIDown); set (1) at 0x220154 (release) */
-        u32 m_reserved : 5; /* release: 5 bits, was 6 (m_setinside took the lowest) */
+        /* SOCOM 2: the five bits left are used (were m_reserved); names: guesses, from their readers */
+        u32 m_reverbindex : 1; /* bit 27: what IntersectStruct::GetReverbIndex (0x24f760 (s2)) gives the cameras of CAppCamera */
+        u32 m_slidetype : 3; /* bits 28-30: CZSealBody::HandleSliding (0x291e90 (s2)): 0 a seal always slides, 1 never, else by the slope; the constructor sets 4 */
+        u32 m_projectedmap : 1; /* bit 31: SealProcessAltitude (0x2ee820 (s2)) hands it to the node of the seal standing on it, for CPipe::BuildProjectedMapList (0x27ddc0 (s2)) */
     };
 
     struct IntersectStruct
@@ -50,6 +54,7 @@ public:
         unsigned int GetMaterial();
         unsigned int GetRegion();
         unsigned char IsInside();
+        bool GetReverbIndex(); /* SOCOM 2: new, 0x24f760 (s2) */
         bool GetIntersectedEdgePointsY(CPnt3D *); /* 0x21c130 returns 0/1 */
         bool GetIntersectedEdgePoints(CPnt3D *, CPnt3D *); /* 0x21bf20 returns 0/1 */
         /* @socom-skeleton end Q23zdb15IntersectStruct */
@@ -125,6 +130,8 @@ public:
         virtual bool GetIntersect(DiIntersect* di) = 0;
         virtual bool GetAltitude(DiIntersect* di) = 0;
 
+        void LoadPolyVU0(); /* SOCOM 2: new, 0x2506f0 (s2); a DI without points must not come here (CDIBBox) */
+
         static u32 m_backface_mask; /* 0x474e68 (.sdata, 32); CGrid::GetAltitude sets 32 */
         friend class ::Particle; /* port: access - Create3Sided 0x232a50 reads the points (MW has no access checks in the ELF) */
         friend class CNode; /* port: access - CNode::UpdateBBoxFromDI 0x229870 reads the points */
@@ -177,6 +184,11 @@ class CMaterialEx
 {
 public:
 	CMaterialEx();
+	/* SOCOM 2: calls (0x2513e0, 0x2513d0, 0x252070, 0x252000 (s2)), were inline */
+	const char* GetName() const;
+	const char* GetDecalName() const;
+	void SetName(const char* name);
+	void SetDecalName(const char* name);
 
 	char* m_name; /* +0x00 NAME (zstrdup) */
 	char* m_decal; /* +0x04 DECAL (zstrdup) */
@@ -221,7 +233,7 @@ namespace zdb {
 class CDIBBox : public zdb::CDI
 {
 public:
-	CBBox* m_box; /* +0x24 (CDIBBox is 40 bytes, SetDIBBox 0x22c420): the owner node's bbox (no DWARF record; port: name guessed) */
+	CBBox* m_box; /* +0x24 (CDIBBox is 40 bytes, SetDIBBox 0x22c420); +0x14 of 24 bytes in SOCOM 2: the owner node's bbox (no DWARF record; port: name guessed) */
 	virtual ~CDIBBox();
 	virtual bool GetIntersect(zdb::DiIntersect *);
 	virtual bool GetAltitude(zdb::DiIntersect *);

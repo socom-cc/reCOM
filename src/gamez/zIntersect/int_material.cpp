@@ -44,9 +44,40 @@
 /* @socom-skeleton end include */
 #include "gamez/zSound/zsnd.h" /* CSnd::GetSoundByName */
 
-/* port: no symbol - helpers inlined into ReadMaterials, CreateDefaultMaterials,
- * SetDefaultMaterial and UnInit (their zfree/zstrdup calls name int_material.cpp lines
- * 51-52, 58-59 and 64-65) */
+/* s2_proto 0x252070: new; the setter was inline (its zfree and zstrdup lines, 58 and 59, are the release's) */
+void CMaterialEx::SetName(const char* name)
+{
+	if (m_name != NULL)
+		_zfree(m_name, "int_material.cpp", 58);
+
+	m_name = NULL;
+	m_name = name != NULL ? _zstrdup(name, "int_material.cpp", 59) : NULL;
+}
+
+/* s2_proto 0x252000: new; as SetName, for the decal (lines 64 and 65) */
+void CMaterialEx::SetDecalName(const char* name)
+{
+	if (m_decal != NULL)
+		_zfree(m_decal, "int_material.cpp", 64);
+
+	m_decal = NULL;
+	m_decal = name != NULL ? _zstrdup(name, "int_material.cpp", 65) : NULL;
+}
+
+/* s2_proto 0x2513e0: new; was inline */
+const char* CMaterialEx::GetName() const
+{
+	return m_name;
+}
+
+/* s2_proto 0x2513d0: new; was inline */
+const char* CMaterialEx::GetDecalName() const
+{
+	return m_decal;
+}
+
+/* port: no symbol - helpers inlined into ReadMaterials, CreateDefaultMaterials and UnInit (the zfree
+ * calls of the first name int_material.cpp lines 51-52) */
 namespace {
 void MaterialRelease(CMaterialEx* mat)
 {
@@ -56,32 +87,14 @@ void MaterialRelease(CMaterialEx* mat)
 	mat->m_land_sound = NULL;
 
 	if (mat->m_name != NULL)
-		_free(mat->m_name, "int_material.cpp", 51);
+		_zfree(mat->m_name, "int_material.cpp", 51);
 
 	mat->m_name = NULL;
 
 	if (mat->m_decal != NULL)
-		_free(mat->m_decal, "int_material.cpp", 52);
+		_zfree(mat->m_decal, "int_material.cpp", 52);
 
 	mat->m_decal = NULL;
-}
-
-void MaterialSetName(CMaterialEx* mat, const char* name)
-{
-	if (mat->m_name != NULL)
-		_free(mat->m_name, "int_material.cpp", 58);
-
-	mat->m_name = NULL;
-	mat->m_name = name != NULL ? _strdup(name, "int_material.cpp", 59) : NULL;
-}
-
-void MaterialSetDecal(CMaterialEx* mat, const char* decal)
-{
-	if (mat->m_decal != NULL)
-		_free(mat->m_decal, "int_material.cpp", 64);
-
-	mat->m_decal = NULL;
-	mat->m_decal = decal != NULL ? _strdup(decal, "int_material.cpp", 65) : NULL;
 }
 
 /* the index of a new material is the list size before it is appended */
@@ -128,6 +141,7 @@ CMaterialEx::CMaterialEx()
 }
 
 /* @socom-skeleton stub ResolveMaterialIndex__16CMaterialExArrayFPCc */
+/* s2_proto 0x251f90: deviating; compiler only; the string is built and dropped by other library code */
 int CMaterialExArray::ResolveMaterialIndex(const char *name)
 {
 	/* 0x21f2c0: the material's list index, 0 (UNKNOWN) when it has no entry */
@@ -143,6 +157,7 @@ int CMaterialExArray::ResolveMaterialIndex(const char *name)
 }
 
 /* @socom-skeleton stub ResolveDecalMaterialIndex__16CMaterialExArrayFPCci */
+/* s2_proto 0x251f20: deviating; compiler only; the string is built and dropped by other library code */
 int CMaterialExArray::ResolveDecalMaterialIndex(const char *name, int)
 {
 	/* 0x21f230: the same lookup as ResolveMaterialIndex; the second argument is unused */
@@ -158,6 +173,7 @@ int CMaterialExArray::ResolveDecalMaterialIndex(const char *name, int)
 }
 
 /* @socom-skeleton stub UnInit__16CMaterialExArrayFv */
+/* s2_proto 0x251cf0: deviating; the names go by _zfree; the vector functions are calls, were inline */
 bool CMaterialExArray::UnInit()
 {
 	/* 0x21f070: free every material from the back, release the list storage, clear the
@@ -186,11 +202,12 @@ bool CMaterialExArray::UnInit()
 }
 
 /* @socom-skeleton stub CreateDefaultMaterials__16CMaterialExArrayFv */
+/* s2_proto 0x251a50: deviating; the names go by _zstrdup and _zfree; else the same source */
 void CMaterialExArray::CreateDefaultMaterials()
 {
 	/* 0x21ede0: materials 0 (UNKNOWN) and 1 (PARTICLE_SYSTEM) */
 	CMaterialEx* mat = new CMaterialEx();
-	MaterialSetName(mat, "UNKNOWN");
+	mat->SetName("UNKNOWN");
 	mat->m_opacity = 1.0f;
 	mat->m_penetration = 0.0f;
 	mat->m_ricochet = 0.0f;
@@ -201,7 +218,7 @@ void CMaterialExArray::CreateDefaultMaterials()
 	MaterialAdd(mat);
 
 	mat = new CMaterialEx();
-	MaterialSetName(mat, "PARTICLE_SYSTEM");
+	mat->SetName("PARTICLE_SYSTEM");
 	mat->m_opacity = 0.0f;
 	mat->m_penetration = 1.0f;
 	mat->m_ricochet = 0.0f;
@@ -219,6 +236,7 @@ void CMaterialExArray::CreateDefaultMaterials()
 }
 
 /* @socom-skeleton stub GetWeaponAnimMaterialEx__16CMaterialExArrayFUi */
+/* s2_proto 0x2519e0: deviating; compiler only; other registers */
 CMaterialEx* CMaterialExArray::GetWeaponAnimMaterialEx(unsigned int index)
 {
 	/* 0x21ed50: the material a weapon animation uses for material index (out of range -> 0):
@@ -245,6 +263,7 @@ CMaterialEx* CMaterialExArray::GetWeaponAnimMaterialEx(unsigned int index)
 }
 
 /* @socom-skeleton stub ReadMaterials__16CMaterialExArrayFP8CRdrFile */
+/* s2_proto 0x2513f0: deviating; the names go by _zstrdup and _zfree; else the same source */
 bool CMaterialExArray::ReadMaterials(CRdrFile *rdr)
 {
 	/* 0x21e730: the two defaults, then one material per SOILS element; an element without
@@ -279,7 +298,7 @@ bool CMaterialExArray::ReadMaterials(CRdrFile *rdr)
 			continue;
 		}
 
-		MaterialSetName(mat, name);
+		mat->SetName(name);
 
 		if (zrdr_findreal(soil, "OPACITY", &value, 1))
 			mat->m_opacity = value;
@@ -342,7 +361,7 @@ bool CMaterialExArray::ReadMaterials(CRdrFile *rdr)
 		const char* decal = NULL;
 
 		if (zrdr_findSTRING(soil, "DECAL", &decal))
-			MaterialSetDecal(mat, decal);
+			mat->SetDecalName(decal);
 
 		MaterialAdd(mat);
 	}
@@ -352,6 +371,7 @@ bool CMaterialExArray::ReadMaterials(CRdrFile *rdr)
 
 /* @socom-skeleton stub SetDefaultMaterial__16CMaterialExArrayFi */
 /* release 0x221fa0: deviating; the index (as given, before the range check) is kept in m_default_material first */
+/* s2_proto 0x2511f0: deviating; compiler only; CMaterialEx::GetName, SetName, GetDecalName and SetDecalName are calls, were inline */
 void CMaterialExArray::SetDefaultMaterial(int index)
 {
 	/* 0x21e4d0: copy material index (out of range -> 0) over material 0, the material
@@ -370,8 +390,8 @@ void CMaterialExArray::SetDefaultMaterial(int index)
 	if (src == dst)
 		return;
 
-	MaterialSetName(dst, src->m_name);
-	MaterialSetDecal(dst, src->m_decal);
+	dst->SetName(src->GetName());
+	dst->SetDecalName(src->GetDecalName());
 	dst->m_weapon_anim = src->m_weapon_anim;
 	dst->m_opacity = src->m_opacity;
 	dst->m_penetration = src->m_penetration;
@@ -390,3 +410,15 @@ void CMaterialExArray::SetDefaultMaterial(int index)
 	dst->m_crawl_sound = src->m_crawl_sound;
 	dst->m_land_sound = src->m_land_sound;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x251eb0: new; library instance; std::vector<CMaterialEx*>::swap */
+/* s2_proto 0x251ef0: new; library instance; std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>::clear */
+/* s2_proto 0x251f00: new; library instance; std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>::vector */
+/* s2_proto 0x252430: new; library instance; std::basic_string<char,std::char_traits<char>,std::allocator<char>>::compare */
+/* s2_proto 0x2528b0: new; library instance; std::__tree<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>,std::map<std::basic_string<char,std::char_traits<char>,std::allocator<char>>,int,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>>::value_compare,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>>::deallocate_node */
+/* s2_proto 0x2528d0: new; library instance; std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>::destroy */
+/* s2_proto 0x51cea8: new; the string "NAME" */
+/* s2_proto 0x51cec8: new; the string "OPACITY" */
+/* s2_proto: removed; (0x4671f0) "NAME", now 0x51cea8 (s2) */
+/* s2_proto: removed; (0x4671f8) "OPACITY", now 0x51cec8 (s2) */

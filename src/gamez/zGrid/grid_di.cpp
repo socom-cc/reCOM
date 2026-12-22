@@ -741,11 +741,17 @@ void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis,
 						continue;
 
 					s32 index = di->m_Cnt;
+					di->LoadTipAndTail(); /* s2: the ray and the normal wait in VU0 registers */
+
+					if (poly->m_ptcount != 0)
+						poly->LoadPolyVU0();
+
 					stop = poly->GetIntersect(di);
 
 					if (stop)
 					{
 						IntersectStruct* rec = &di->m_Intersects[index];
+						rec->m_poly = poly;
 						rec->m_node = node;
 						CStack::m_top->Transform(&rec->m_pos, 1);
 						CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
@@ -758,11 +764,17 @@ void zdb::CGrid::NodeGetIntersectBatch(zdb::CNode *node, zdb::DiIntersect **dis,
 						continue;
 
 					s32 index = di->m_Cnt;
+					di->LoadTipAndTail(); /* s2: the ray and the normal wait in VU0 registers */
+
+					if (poly->m_ptcount != 0)
+						poly->LoadPolyVU0();
+
 					stop = poly->GetIntersect(di);
 
 					if (stop)
 					{
 						IntersectStruct* rec = &di->m_Intersects[index];
+						rec->m_poly = poly;
 						rec->m_node = node;
 						CStack::m_top->Transform(&rec->m_pos, 1);
 						CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
@@ -965,12 +977,18 @@ void zdb::CGrid::NodeGetIntersect(zdb::CNode *node, zdb::DiIntersect *di)
 				if (!(index < di->m_BufCnt))
 					continue;
 
+				di->LoadTipAndTail(); /* s2: the ray and the normal wait in VU0 registers */
+
+				if (poly->m_ptcount != 0)
+					poly->LoadPolyVU0();
+
 				stop = poly->GetIntersect(di);
 
 				if (stop)
 				{
 					stop = stop_first;
 					IntersectStruct* rec = &di->m_Intersects[index];
+					rec->m_poly = poly;
 					rec->m_node = node;
 					CStack::m_top->Transform(&rec->m_pos, 1);
 					CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);
@@ -1049,11 +1067,17 @@ void zdb::CGrid::NodeGetAltitude(zdb::CNode *node, zdb::DiIntersect *di)
 				if (!(index < di->m_BufCnt))
 					continue;
 
+				di->LoadTipAndTail(); /* s2: the ray and the normal wait in VU0 registers */
+
+				if (poly->m_ptcount != 0)
+					poly->LoadPolyVU0();
+
 				hit = poly->GetIntersect(di); /* 0x211450: vtable +0x14, GetIntersect (the segment test), not GetAltitude (+0x18); was GetAltitude */
 
 				if (hit)
 				{
 					IntersectStruct* rec = &di->m_Intersects[index];
+					rec->m_poly = poly;
 					rec->m_node = node;
 					CStack::m_top->Transform(&rec->m_pos, 1);
 					CStack::m_top->Rotate(&rec->m_norm, &rec->m_norm, 1);

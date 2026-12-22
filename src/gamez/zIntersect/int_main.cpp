@@ -39,6 +39,7 @@ namespace zdb
 
 /* @socom-skeleton body __ct__Q23zdb11DiIntersectFi */
 /* release 0x220200: deviating; the new flag m_NodeExOnly cleared after the other three; the two empty constructor loops of the CPnt3D members before the body */
+/* s2_proto 0x24fcb0: deviating; the empty constructor loops of the CPnt3D members are gone */
 namespace zdb {
 DiIntersect::DiIntersect(s32 count)
     {
@@ -59,20 +60,21 @@ DiIntersect::DiIntersect(s32 count)
 
 /* @socom-skeleton stub __dt__Q23zdb11DiIntersectFv */
 /* release 0x220190: deviating; the _free line tag 53 is 54 (int_main.cpp is a line longer above it; guess: the m_NodeExOnly line of the constructor) */
+/* s2_proto 0x24fc40: deviating; the buffer goes back by _zfree */
 zdb::DiIntersect::~DiIntersect()
 {
 	/* 0x21c6e0: the hit buffer */
 	if (m_Intersects != NULL)
-		_free(m_Intersects, "int_main.cpp", 0x36); /* 0x35 in the prototype */
+		_zfree(m_Intersects, "int_main.cpp", 0x36); /* 0x35 in the prototype */
 }
 
 /* @socom-skeleton body __ct__Q23zdb3CDIFv */
 /* release 0x220080: deviating; the new flag m_setinside set (1) between m_inside and m_shadow */
+/* s2_proto 0x24fae0: deviating; three new members set: m_reverbindex and m_projectedmap 0, m_slidetype 4; no normal */
 namespace zdb {
 CDI::CDI()
     {
-        /* 0x21c600: m_nrm and m_reserved are not set (Read, SetCDIBBox or
-           SetEdgeVecsAndNorm fill the normal) */
+        /* 0x21c600 */
         m_region = 0;
         m_refcount = 0;
         m_ditype = 0;
@@ -81,8 +83,11 @@ CDI::CDI()
         m_cameratype = 0;
         m_appflags = 0;
         m_inside = false;
+        m_reverbindex = 0;
         m_setinside = true; /* 0x220148..0x220154 (release), before m_shadow */
+        m_projectedmap = 0;
         m_shadow = 0;
+        m_slidetype = 4;
 
         m_pts = NULL;
         m_refcount = 0;
@@ -90,6 +95,7 @@ CDI::CDI()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb3CDIFv */
+/* s2_proto 0x24fa70: deviating; compiler only; the vtable 16 bytes nearer (no normal) */
 zdb::CDI::~CDI()
 {
 	/* 0x21c590 */
@@ -98,14 +104,16 @@ zdb::CDI::~CDI()
 
 /* @socom-skeleton body Allocate__Q23zdb3CDIFi */
 /* release 0x21ffb0: deviating; the _malloc line tag 100 is 101 */
+/* s2_proto 0x24fa10: deviating; the _malloc line tag 101 is 94 */
 void zdb::CDI::Allocate(int size)
     {
         /* 0x21c530: the size argument (not the 8-bit count) sizes the points */
         m_ptcount = size;
-        m_pts = static_cast<CPnt4D*>(_malloc(size << 4, "int_main.cpp", 101)); /* 100 in the prototype */
+        m_pts = static_cast<CPnt4D*>(_malloc(size << 4, "int_main.cpp", 94));
     }
 
 /* @socom-skeleton stub Release__Q23zdb3CDIFv */
+/* s2_proto 0x24f9f0: deviating; compiler only; the reference count 16 bytes nearer */
 unsigned int zdb::CDI::Release()
 {
 	/* 0x21c510: the remaining reference count */
@@ -115,13 +123,14 @@ unsigned int zdb::CDI::Release()
 
 /* @socom-skeleton body Free__Q23zdb3CDIFv */
 /* release 0x21ff30: deviating; the _free line tag 113 is 114 */
+/* s2_proto 0x24f990: deviating; _zfree, and the line tag 114 is 106 */
 namespace zdb {
 void CDI::Free()
     {
         /* 0x21c4b0: the points and their count only; the other parameters are kept */
         if (m_pts)
         {
-            _free(m_pts, "int_main.cpp", 114); /* 113 in the prototype */
+            _zfree(m_pts, "int_main.cpp", 106);
         }
 
         m_pts = NULL;
@@ -130,6 +139,7 @@ void CDI::Free()
 }
 
 /* @socom-skeleton body Create__Q23zdb3CDIFRQ23zdb9CSaveLoad */
+/* s2_proto 0x24f8f0: deviating; compiler only; the source is the same; a DI is 20 bytes (was 36) */
 namespace zdb {
 CDI* CDI::Create(CSaveLoad& sload)
     {
@@ -153,6 +163,7 @@ CDI* CDI::Create(CSaveLoad& sload)
 }
 
 /* @socom-skeleton body Read__Q23zdb3CDIFRQ23zdb9CSaveLoad */
+/* s2_proto 0x24f820: deviating; the "params" key is 12 bytes (was 28): no normal in it */
 namespace zdb {
 bool CDI::Read(CSaveLoad& sload)
     {
@@ -177,6 +188,7 @@ bool CDI::Read(CSaveLoad& sload)
 
 /* @socom-skeleton stub GetMaterial__Q23zdb15IntersectStructFv */
 /* release 0x21fd80: deviating; a DI of material 0 gives CMaterialExArray::m_default_material (0x48d818 (release)) */
+/* s2_proto 0x24f7e0: deviating; compiler only; the flag word 16 bytes nearer */
 unsigned int zdb::IntersectStruct::GetMaterial()
 {
 	/* 0x21c310: the hit DI's material (0 without one); 0x21fda0..0x21fda8 (release): material
@@ -193,6 +205,7 @@ unsigned int zdb::IntersectStruct::GetMaterial()
 }
 
 /* @socom-skeleton stub GetRegion__Q23zdb15IntersectStructFv */
+/* s2_proto 0x24f7c0: deviating; compiler only; the region 16 bytes nearer */
 unsigned int zdb::IntersectStruct::GetRegion()
 {
 	/* 0x21c2f0: the hit DI's region mask (0 without one) */
@@ -200,13 +213,21 @@ unsigned int zdb::IntersectStruct::GetRegion()
 }
 
 /* @socom-skeleton stub IsInside__Q23zdb15IntersectStructFv */
+/* s2_proto 0x24f790: deviating; compiler only; the flag word 16 bytes nearer */
 unsigned char zdb::IntersectStruct::IsInside()
 {
 	/* 0x21c2c0 */
 	return m_poly != NULL && m_poly->m_inside;
 }
 
+/* s2_proto 0x24f760: new; the hit DI's m_reverbindex, false without a DI */
+bool zdb::IntersectStruct::GetReverbIndex()
+{
+	return m_poly != NULL && m_poly->m_reverbindex;
+}
+
 /* @socom-skeleton stub GetIntersectedEdgePointsY__Q23zdb15IntersectStructFP6CPnt3D */
+/* s2_proto 0x24f6a0: deviating; compiler only; CMatrix::Transform is called where it was inline; all crossings go back in one call */
 bool zdb::IntersectStruct::GetIntersectedEdgePointsY(CPnt3D *points)
 {
 	/* 0x21c130: where the hit polygon's edges cross the level of the hit (node space,
@@ -224,20 +245,19 @@ bool zdb::IntersectStruct::GetIntersectedEdgePointsY(CPnt3D *points)
 	CMatrix wtm;
 	sceVu0UnitMatrix(wtm.m_matrix);
 	Vu0MatrixInverseWithUniformScale(&wtm, &mtw);
-	CPnt3D local = m_pos;
-	wtm.Transform(&local, 1);
+	CPnt3D local;
+	wtm.Transform(&m_pos, &local, 1);
 	int count = m_poly->GetEdgeIntersectsY(&local, points);
 
 	if (count < 2)
 		return false;
 
-	for (int i = 0; i < count; i++)
-		mtw.Transform(&points[i], 1);
-
+	mtw.Transform(points, count);
 	return true;
 }
 
 /* @socom-skeleton stub GetIntersectedEdgePoints__Q23zdb15IntersectStructFP6CPnt3DP6CPnt3D */
+/* s2_proto 0x24f5c0: deviating; compiler only; CMatrix::Transform is called where it was inline */
 bool zdb::IntersectStruct::GetIntersectedEdgePoints(CPnt3D *top, CPnt3D *bottom)
 {
 	/* 0x21bf20: the highest and lowest points of the hit polygon's edges straight above
@@ -254,8 +274,8 @@ bool zdb::IntersectStruct::GetIntersectedEdgePoints(CPnt3D *top, CPnt3D *bottom)
 	CMatrix wtm;
 	sceVu0UnitMatrix(wtm.m_matrix);
 	Vu0MatrixInverseWithUniformScale(&wtm, &mtw);
-	CPnt3D local = m_pos;
-	wtm.Transform(&local, 1);
+	CPnt3D local;
+	wtm.Transform(&m_pos, &local, 1);
 
 	if (m_poly->GetEdgeIntersects(&local, top, bottom) == 0)
 		return false;
