@@ -10222,8 +10222,8 @@ release	prototype	basis	checker	date	owner	flags
 0x549950	new	not code: the valve name "Enable_F2000FRAG" used by 0x4f9210, 0x4fbe20, 0x4fc530	apache-proto-check-g36	2026-12-17		not-code
 0x549970	new	not code: the valve names "Enable_F2000SMK", "Enable_F2000HE" and "ALL " used by 0x4f9210, 0x4fbe20, 0x4fc530	apache-proto-check-g36	2026-12-17		not-code
 0x549c00	0x481300	__sinit_main.cpp: entry 0 of both static-initialiser tables; constructs COurGame (0x180650, which builds the game states) and registers ~COurGame 0x1801e0 as SOCOM 1 registers 0x1401e0; not __sinit_database.cpp (sampled, wrong pair)	apache-proto-check-g20	2026-12-14		
-0x549ce0	new	fills MSL's 16-bit ctype mask table 0x505bb2.. (read by ctype<char>'s constructor 0x18c630) under a guard byte, then sets a second guard; library code; not SOCOM 1's __sinit_iostream.cpp 0x4814b0, which only sets a guard and comes before locale's slot, while this one follows it	apache-proto-check-g34	2026-12-17		
-0x549ce0-0x549ce0	-	the user's decision 2026-12-19 (batch A of the short runs): the initialiser of MSL's ctype mask table	coordinator	2026-12-19	provider:MSL	
+0x549cb0	0x4814b0	__sinit_iostream.cpp: the initialiser tables of both games have the order main, iostream, locale (0x553200.., 0x488ba0..); the user's decision 2026-12-22	coordinator	2026-12-22		
+0x549ce0	0x4814d0	__sinit_locale.cpp: the initialiser tables of both games have the order main, iostream, locale (0x553200.., 0x488ba0..); the user's decision 2026-12-22; it also fills MSL's ctype mask table 0x505bb2..	coordinator	2026-12-22		
 0x54a110	0x481780	__sinit_ai_astar.cpp: registers ~CAiPathQueue on both sides; SOCOM 2 adds the two global vectors (0x1b6510, 0x1b6490)	apache-proto-check-g11	2026-12-14		
 0x54a210	0x481820	__sinit_ai_path.cpp: the same static CAiMapLoc initialisation (masks 0xfff8003f, 0x7ffff, one value stored to the same static repeatedly)	apache-proto-check-g11	2026-12-14		
 0x54a2a0	0x4818a0	__sinit_ai_maps.cpp: the same registrations (names constructor and destructor array, CAiMapLocVec constructor and destructor array, ~CAiMaps)	apache-proto-check-g11	2026-12-14		
@@ -11738,7 +11738,6 @@ removed	0x438ef0	create_lpc10_decoder_state: libptt LPC-10; the codec create 0x4
 removed	0x4392d0	create_lpc10_encoder_state: libptt LPC-10; the codec create 0x4910b8 allocates one zeroed block for both states (as lib-sound-rsa.md found)	apache-proto-check-g41	2026-12-17		
 removed	0x43bb70	prepro_: libptt LPC-10; replaced by the fixed-point high-pass 0x4906a8 (as lib-sound-rsa.md found)	apache-proto-check-g41	2026-12-17		
 removed	0x43bbb0	random_: libptt LPC-10; no counterpart; the decoder init 0x4907b0 no longer stores its seeds and bsynz_ 0x48f7b0 calls no function (as lib-sound-rsa.md found)	apache-proto-check-g41	2026-12-17		
-removed	0x4814b0	__sinit_iostream.cpp (sets one guard byte): 0x549cb0 is __sinit_locale.cpp's partner and 0x549ce0 fills MSL's ctype table (unowned-b); no SOCOM 2 initialiser of its shape is left	coordinator	2026-12-17		
 removed	0x481600	__sinit_orders.cpp: orders.cpp is gone; the new menu's global is built by another initialiser (0x552ad0)	apache-proto-check-g20	2026-12-14		
 removed	0x481950	__sinit_ai_vismap.cpp: gone with the visibility maps	apache-proto-check-g11	2026-12-14		
 removed	0x481c20	__sinit_si_object.cpp: its CSTable global 0x4b4400 is gone; no SOCOM 2 initialiser takes its place	apache-proto-check-g28	2026-12-15		

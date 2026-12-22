@@ -12497,8 +12497,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x549950	16	new	-	-	-	-	-	not-code	-	-	-	-	settled	not-code,owner-settled	-
 0x549970	36	new	-	-	-	-	-	not-code	-	-	-	-	settled	not-code,owner-settled	-
 0x549c00	172	deviating	0x481300	424	__sinit_main.cpp	compiler-generated	-	src/Apps/FTS/main.cpp	0.322	0.376	0.470	-252	settled	-	-
-0x549cb0	40	deviating	0x4814d0	56	__sinit_locale.cpp	provider	MSL	-	0.833	0.833	0.833	-16	position	-	-
-0x549ce0	880	new	-	-	-	-	-	-	-	-	-	-	settled	owner-settled	provider:MSL
+0x549cb0	40	deviating	0x4814b0	24	__sinit_iostream.cpp	provider	MSL	-	0.750	0.750	0.750	+16	settled	-	-
+0x549ce0	880	deviating	0x4814d0	56	__sinit_locale.cpp	provider	MSL	-	0.077	0.085	0.085	+824	settled	-	-
 0x54a050	180	exact	0x4816c0	180	__sinit_ai_events.cpp	compiler-generated	-	src/gamez/zAI/ai_events.cpp	1.000	1.000	1.000	+0	exact	-	-
 0x54a110	188	deviating	0x481780	84	__sinit_ai_astar.cpp	compiler-generated	-	src/gamez/zAI/ai_astar.cpp	0.618	0.618	0.618	+104	settled	-	-
 0x54a1d0	64	exact	0x4817e0	64	__sinit_ai_map.cpp	compiler-generated	-	src/gamez/zAI/ai_map.cpp	1.000	1.000	1.000	+0	exact	-	-
@@ -14039,7 +14039,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x4392d0	60	create_lpc10_encoder_state__Fv	provider	libptt	-	-	-	-	-	settled	-	-
 -	-	removed	0x43bb70	52	prepro___FPfPiP19lpc10_encoder_state	provider	libptt	-	-	-	-	-	settled	-	-
 -	-	removed	0x43bbb0	128	random___FP19lpc10_decoder_state	provider	libptt	-	-	-	-	-	settled	-	-
--	-	removed	0x4814b0	24	__sinit_iostream.cpp	provider	MSL	-	-	-	-	-	settled	-	-
 -	-	removed	0x481600	64	__sinit_orders.cpp	compiler-generated	-	src/Apps/FTS/game/orders.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x481950	100	__sinit_ai_vismap.cpp	compiler-generated	-	src/gamez/zAI/ai_vismap.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x481c20	64	__sinit_si_object.cpp	compiler-generated	-	src/gamez/zSoftImage/si_object.cpp	-	-	-	-	settled	-	-

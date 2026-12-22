@@ -68,7 +68,7 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6267 | 0 | 4190 | 1372 | 233992 | 2516408 | 0 | 907172 | 315696 |
+| all functions | 2221 | 6268 | 0 | 4189 | 1371 | 233992 | 2517288 | 0 | 906292 | 315672 |
 | authored (by prototype classification) | 806 | 4760 | 0 | 0 | 1219 | 23316 | 1968024 | 0 | 0 | 289132 |
 | authored, with new functions placed in authored modules | 806 | 4760 | 0 | 3064 | 1219 | 23316 | 1968024 | 0 | 683824 | 289132 |
 
@@ -81,12 +81,12 @@ functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | authored | 806 | 4760 | 0 | 0 | 1219 | 23316 | 1968024 | 0 | 0 | 289132 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4190 | 0 | 0 | 0 | 0 | 907172 | 0 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4189 | 0 | 0 | 0 | 0 | 906292 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
 | provider: newlib | 187 | 1 | 0 | 0 | 7 | 75800 | 736 | 0 | 0 | 3708 |
-| provider: MSL | 37 | 126 | 0 | 0 | 13 | 752 | 35340 | 0 | 0 | 3700 |
+| provider: MSL | 37 | 127 | 0 | 0 | 12 | 752 | 36220 | 0 | 0 | 3676 |
 | compiler-generated | 29 | 136 | 0 | 0 | 9 | 1400 | 26572 | 0 | 0 | 460 |
 | provider: libptt | 0 | 32 | 0 | 0 | 32 | 0 | 21268 | 0 | 0 | 6688 |
 | provider: unidentified GNU object | 52 | 0 | 0 | 0 | 0 | 4172 | 0 | 0 | 0 | 0 |
@@ -135,7 +135,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zNetwork | 6 | 44 | 0 | 101 | 81 | 256 | 10388 | 0 | 17688 | 15112 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
 | gamez/zVehicle | 2 | 43 | 0 | 67 | 14 | 28 | 19372 | 0 | 21240 | 1576 |
-| (provider: MSL) | 37 | 126 | 0 | 8 | 13 | 752 | 35340 | 0 | 2820 | 3700 |
+| (provider: MSL) | 37 | 127 | 0 | 7 | 12 | 752 | 36220 | 0 | 1940 | 3676 |
 | gamez/zParticle | 9 | 83 | 0 | 6 | 25 | 216 | 38196 | 0 | 504 | 1340 |
 | gamez/zUtil | 22 | 59 | 0 | 103 | 5 | 600 | 12252 | 0 | 21736 | 832 |
 | gamez/zGrid | 12 | 65 | 0 | 2 | 2 | 468 | 28656 | 0 | 400 | 1704 |
@@ -232,9 +232,9 @@ Every relocated instruction field of the prototype's functions against the maski
 | call | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 314 | 334 | 154 |
 | call (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 32 | 19 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 7 | 3 |
-| null | 104 | 94 | 52 | 28 | 14 | 15 | 5 | 17 | 13 | 49 |
+| null | 102 | 94 | 52 | 28 | 14 | 15 | 5 | 17 | 13 | 49 |
 | null (>= 16 instructions) | 61 | 59 | 34 | 22 | 11 | 8 | 4 | 0 | 12 | 7 |
-| position | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | 31 | 13 |
+| position | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | 30 | 13 |
 | position (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 25 | 12 |
 | string | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 |
 
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11758 rows.
+deviating). 11757 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -10641,8 +10641,8 @@ deviating). 11758 rows.
 | 0x549950 | new | not code: the valve name "Enable_F2000FRAG" used by 0x4f9210, 0x4fbe20, 0x4fc530 | apache-proto-check-g36 | 2026-12-17 | not-code |
 | 0x549970 | new | not code: the valve names "Enable_F2000SMK", "Enable_F2000HE" and "ALL " used by 0x4f9210, 0x4fbe20, 0x4fc530 | apache-proto-check-g36 | 2026-12-17 | not-code |
 | 0x549c00 | 0x481300 | __sinit_main.cpp: entry 0 of both static-initialiser tables; constructs COurGame (0x180650, which builds the game states) and registers ~COurGame 0x1801e0 as SOCOM 1 registers 0x1401e0; not __sinit_database.cpp (sampled, wrong pair) | apache-proto-check-g20 | 2026-12-14 | - |
-| 0x549ce0 | new | fills MSL's 16-bit ctype mask table 0x505bb2.. (read by ctype<char>'s constructor 0x18c630) under a guard byte, then sets a second guard; library code; not SOCOM 1's __sinit_iostream.cpp 0x4814b0, which only sets a guard and comes before locale's slot, while this one follows it | apache-proto-check-g34 | 2026-12-17 | - |
-| 0x549ce0 | (owner only) | the user's decision 2026-12-19 (batch A of the short runs): the initialiser of MSL's ctype mask table | coordinator | 2026-12-19 | provider:MSL |
+| 0x549cb0 | 0x4814b0 | __sinit_iostream.cpp: the initialiser tables of both games have the order main, iostream, locale (0x553200.., 0x488ba0..); the user's decision 2026-12-22 | coordinator | 2026-12-22 | - |
+| 0x549ce0 | 0x4814d0 | __sinit_locale.cpp: the initialiser tables of both games have the order main, iostream, locale (0x553200.., 0x488ba0..); the user's decision 2026-12-22; it also fills MSL's ctype mask table 0x505bb2.. | coordinator | 2026-12-22 | - |
 | 0x54a110 | 0x481780 | __sinit_ai_astar.cpp: registers ~CAiPathQueue on both sides; SOCOM 2 adds the two global vectors (0x1b6510, 0x1b6490) | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x54a210 | 0x481820 | __sinit_ai_path.cpp: the same static CAiMapLoc initialisation (masks 0xfff8003f, 0x7ffff, one value stored to the same static repeatedly) | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x54a2a0 | 0x4818a0 | __sinit_ai_maps.cpp: the same registrations (names constructor and destructor array, CAiMapLocVec constructor and destructor array, ~CAiMaps) | apache-proto-check-g11 | 2026-12-14 | - |
@@ -12157,7 +12157,6 @@ deviating). 11758 rows.
 | removed | 0x4392d0 | create_lpc10_encoder_state: libptt LPC-10; the codec create 0x4910b8 allocates one zeroed block for both states (as lib-sound-rsa.md found) | apache-proto-check-g41 | 2026-12-17 | - |
 | removed | 0x43bb70 | prepro_: libptt LPC-10; replaced by the fixed-point high-pass 0x4906a8 (as lib-sound-rsa.md found) | apache-proto-check-g41 | 2026-12-17 | - |
 | removed | 0x43bbb0 | random_: libptt LPC-10; no counterpart; the decoder init 0x4907b0 no longer stores its seeds and bsynz_ 0x48f7b0 calls no function (as lib-sound-rsa.md found) | apache-proto-check-g41 | 2026-12-17 | - |
-| removed | 0x4814b0 | __sinit_iostream.cpp (sets one guard byte): 0x549cb0 is __sinit_locale.cpp's partner and 0x549ce0 fills MSL's ctype table (unowned-b); no SOCOM 2 initialiser of its shape is left | coordinator | 2026-12-17 | - |
 | removed | 0x481600 | __sinit_orders.cpp: orders.cpp is gone; the new menu's global is built by another initialiser (0x552ad0) | apache-proto-check-g20 | 2026-12-14 | - |
 | removed | 0x481950 | __sinit_ai_vismap.cpp: gone with the visibility maps | apache-proto-check-g11 | 2026-12-14 | - |
 | removed | 0x481c20 | __sinit_si_object.cpp: its CSTable global 0x4b4400 is gone; no SOCOM 2 initialiser takes its place | apache-proto-check-g28 | 2026-12-15 | - |
