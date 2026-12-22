@@ -1266,7 +1266,7 @@ void CZMarkList::ReadWeaponDecals(_zrdr *rdr)
 	const char* texname = NULL;
 	const char* matname = NULL;
 
-	for (s32 i = 1; i < list->array->integer; i++)
+	for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
 	{
 		_zrdr* entry = &list->array[i];
 
@@ -1314,7 +1314,7 @@ void CZMarkList::ReadBloodDecals(_zrdr *rdr)
 	def.m_decalmaxsize = 0.0f;
 	def.m_texture = NULL;
 
-	for (s32 i = 1; i < list->array->integer; i++)
+	for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
 	{
 		_zrdr* entry = &list->array[i];
 
@@ -1586,7 +1586,7 @@ void CZDecalSet::ReadDecalSet(_zrdr *rdr)
 		set->m_permenant = false;
 	}
 
-	for (s32 i = 1; i < rdr->array->integer; i++)
+	for (s32 i = 0; i < (s32)rdr->GetArraySize(); i++)
 		set->ReadDecalEntry(&rdr->array[i]);
 
 	m_decalsets.push_back(set);
@@ -1702,7 +1702,7 @@ void CZWeapon::OpenDecals()
 	if (sets == NULL)
 		return;
 
-	s32 count = sets->IsArray() ? sets->array->integer - 1 : 0;
+	s32 count = sets->GetArraySize();
 
 	for (s32 i = 0; i < count; i++)
 		CZDecalSet::ReadDecalSet(sets->Get(i));

@@ -157,14 +157,14 @@ _zanim_cmd_hdr * zAnimLoadDestructor(_zrdr *reader)
 	if (!tag)
 		return NULL; /* ELF quirk kept: the record is not freed */
 
-	strcpy(name, tag->array[1].string); /* ELF: copied and not used */
+	strcpy(name, tag->array[0].string); /* ELF: copied and not used */
 	cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
 
 	tag = zrdr_findtag(reader, "TEXTURE");
 
 	if (tag)
 	{
-		strcpy(name, tag->array[1].string); /* ELF: the first element, unchecked */
+		strcpy(name, tag->array[0].string); /* ELF: the first element, unchecked */
 		cmd->texture = anim->AddName(name);
 	}
 
@@ -325,7 +325,7 @@ static _zanim_cmd_particle *ParticleRotateRate(_zanim_cmd_particle *cmd, _zrdr *
  * tag's list (at most 255), appended to the record; returns the count */
 static u32 ParticleTableCount(_zrdr *tag)
 {
-	u32 count = tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0;
+	u32 count = tag->GetArraySize();
 	return (s32)count < 256 ? count : 255;
 }
 
@@ -359,7 +359,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 
 	if (tag != NULL)
 	{
-		strcpy(name, tag->array[1].string);
+		strcpy(name, tag->array[0].string);
 		cmd->particle = anim->AddName(name);
 	}
 	else
@@ -375,7 +375,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 	{
 		cmd->flags |= 0x1;
 
-		if (strcmp(tag->array[1].string, "ACTIVE") == 0)
+		if (strcmp(tag->array[0].string, "ACTIVE") == 0)
 			cmd->flags |= 0x2;
 	}
 
@@ -464,12 +464,12 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 	{
 		cmd->flags2 |= 0x10;
 
-		if (tag->type == ZRDR_ARRAY && tag->array->integer == 2 && tag->array[1].type == ZRDR_STRING)
+		if (tag->type == ZRDR_ARRAY && tag->GetArraySize() == 1 && tag->array[0].type == ZRDR_STRING)
 		{
-			if (strcmp(tag->array[1].string, "TRUE") == 0)
+			if (strcmp(tag->array[0].string, "TRUE") == 0)
 				cmd->flags2 |= 0x20;
 			else
-				(void)strcmp(tag->array[1].string, "FALSE"); /* ELF: compared, no effect */
+				(void)strcmp(tag->array[0].string, "FALSE"); /* ELF: compared, no effect */
 		}
 	}
 
@@ -523,9 +523,9 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		cmd->flags2 |= 0x1;
 		cmd->periods = -1;
 
-		if (tag->type == ZRDR_ARRAY && tag->array->integer == 2)
+		if (tag->type == ZRDR_ARRAY && tag->GetArraySize() == 1)
 		{
-			_zrdr *value = &tag->array[1];
+			_zrdr *value = &tag->array[0];
 
 			if (value->type == ZRDR_INTEGER) /* INFINITY (a string) is tested first in the ELF */
 				cmd->periods = (s16)value->integer;
@@ -608,7 +608,7 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		cmd->density = 0.5f;
 
 		if (tag->type == ZRDR_REAL)
-			cmd->density = tag->GetReal();
+			cmd->density = tag->GetFloat();
 
 		/* cloud type: GAS 0, else 1 */
 		if (zrdr_findtag(tag, "GAS"))
@@ -648,12 +648,12 @@ _zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
 		for (u32 i = 0; i < count; i++)
 		{
 			_zrdr *item = tag->Get(i);
-			u32 length = item->type == ZRDR_ARRAY ? item->array->integer - 1 : 0;
+			u32 length = item->GetArraySize();
 
 			if (length < 2)
 				continue;
 
-			*reinterpret_cast<f32 *>(table + i * 8 + 4) = item->Get(0)->GetReal();
+			*reinterpret_cast<f32 *>(table + i * 8 + 4) = item->Get(0)->GetFloat();
 			_zrdr *texture = item->Get(1);
 			*reinterpret_cast<s16 *>(table + i * 8) = anim->AddName(texture->type == ZRDR_STRING ? texture->string : NULL);
 		}
@@ -757,14 +757,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x1;
-			cmd->hfov.from = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i++)->GetReal());
+			cmd->hfov.from = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i++)->GetFloat());
 		}
 
 		cmd->flags |= 0x2;
-		cmd->hfov.to = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i)->GetReal());
+		cmd->hfov.to = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i)->GetFloat());
 
 		if (cmd->flags & 0x1)
 			cmd->hfov.rate = inv * (cmd->hfov.to - cmd->hfov.from);
@@ -776,14 +776,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x4;
-			cmd->vfov.from = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i++)->GetReal());
+			cmd->vfov.from = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i++)->GetFloat());
 		}
 
 		cmd->flags |= 0x8;
-		cmd->vfov.to = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i)->GetReal());
+		cmd->vfov.to = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i)->GetFloat());
 
 		if (cmd->flags & 0x4)
 			cmd->vfov.rate = inv * (cmd->vfov.to - cmd->vfov.from);
@@ -795,14 +795,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x10;
-			cmd->near_clip.from = tag->Get(i++)->GetReal();
+			cmd->near_clip.from = tag->Get(i++)->GetFloat();
 		}
 
 		cmd->flags |= 0x20;
-		cmd->near_clip.to = tag->Get(i)->GetReal();
+		cmd->near_clip.to = tag->Get(i)->GetFloat();
 
 		if (cmd->flags & 0x10)
 			cmd->near_clip.rate = inv * (cmd->near_clip.to - cmd->near_clip.from);
@@ -814,14 +814,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x40;
-			cmd->mid_clip.from = tag->Get(i++)->GetReal();
+			cmd->mid_clip.from = tag->Get(i++)->GetFloat();
 		}
 
 		cmd->flags |= 0x80;
-		cmd->mid_clip.to = tag->Get(i)->GetReal();
+		cmd->mid_clip.to = tag->Get(i)->GetFloat();
 
 		if (cmd->flags & 0x40)
 			cmd->mid_clip.rate = inv * (cmd->mid_clip.to - cmd->mid_clip.from);
@@ -833,14 +833,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x100;
-			cmd->far_clip.from = tag->Get(i++)->GetReal();
+			cmd->far_clip.from = tag->Get(i++)->GetFloat();
 		}
 
 		cmd->flags |= 0x200;
-		cmd->far_clip.to = tag->Get(i)->GetReal();
+		cmd->far_clip.to = tag->Get(i)->GetFloat();
 
 		if (cmd->flags & 0x100)
 			cmd->far_clip.rate = inv * (cmd->far_clip.to - cmd->far_clip.from);
@@ -852,14 +852,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x400;
-			cmd->fog_near.from = tag->Get(i++)->GetReal();
+			cmd->fog_near.from = tag->Get(i++)->GetFloat();
 		}
 
 		cmd->flags |= 0x800;
-		cmd->fog_near.to = tag->Get(i)->GetReal();
+		cmd->fog_near.to = tag->Get(i)->GetFloat();
 
 		if (cmd->flags & 0x400)
 			cmd->fog_near.rate = inv * (cmd->fog_near.to - cmd->fog_near.from);
@@ -871,14 +871,14 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 2)
+		if (tag->GetArraySize() >= 2)
 		{
 			cmd->flags |= 0x1000;
-			cmd->fog_far.from = tag->Get(i++)->GetReal();
+			cmd->fog_far.from = tag->Get(i++)->GetFloat();
 		}
 
 		cmd->flags |= 0x2000;
-		cmd->fog_far.to = tag->Get(i)->GetReal();
+		cmd->fog_far.to = tag->Get(i)->GetFloat();
 
 		if (cmd->flags & 0x1000)
 			cmd->fog_far.rate = inv * (cmd->fog_far.to - cmd->fog_far.from);
@@ -890,19 +890,19 @@ _zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
 	{
 		i = 0;
 
-		if ((u32)(tag->array->integer - 1) >= 4)
+		if (tag->GetArraySize() >= 4)
 		{
 			cmd->flags |= 0x4000;
 			i = 3;
-			cmd->fog_color[0].from = tag->Get(0)->GetReal();
-			cmd->fog_color[1].from = tag->Get(1)->GetReal();
-			cmd->fog_color[2].from = tag->Get(2)->GetReal();
+			cmd->fog_color[0].from = tag->Get(0)->GetFloat();
+			cmd->fog_color[1].from = tag->Get(1)->GetFloat();
+			cmd->fog_color[2].from = tag->Get(2)->GetFloat();
 		}
 
 		cmd->flags |= 0x8000;
-		cmd->fog_color[0].to = tag->Get(i)->GetReal();
-		cmd->fog_color[1].to = tag->Get(i + 1)->GetReal();
-		cmd->fog_color[2].to = tag->Get(i + 2)->GetReal();
+		cmd->fog_color[0].to = tag->Get(i)->GetFloat();
+		cmd->fog_color[1].to = tag->Get(i + 1)->GetFloat();
+		cmd->fog_color[2].to = tag->Get(i + 2)->GetFloat();
 
 		if (cmd->flags & 0x4000)
 		{
@@ -947,7 +947,7 @@ _zanim_cmd_hdr * zAnimLoadSound(_zrdr *reader)
 	}
 
 	char name[44];
-	strcpy(name, tag->array[1].string); /* ELF: the first element, unchecked */
+	strcpy(name, tag->array[0].string); /* ELF: the first element, unchecked */
 	cmd->sound_ref = anim->AddName(name);
 	cmd->flags = 0;
 	cmd->node_ref = 0;
@@ -1079,7 +1079,7 @@ bool CZAnimBlendMode::GetBlendModes(const _zrdr *reader, int *a, int *b, int *c,
 		return false;
 
 	_zrdr *rdr = const_cast<_zrdr *>(reader);
-	u32 len = reader->array->integer - 1;
+	u32 len = reader->GetArraySize();
 
 	if (len != 0 && rdr->Get(0)->type == ZRDR_STRING)
 		*a = GetBlendMode(rdr->Get(0));
@@ -1094,7 +1094,7 @@ bool CZAnimBlendMode::GetBlendModes(const _zrdr *reader, int *a, int *b, int *c,
 		*d = GetBlendMode(rdr->Get(3));
 
 	if (len > 4 && (rdr->Get(4)->type == ZRDR_REAL || rdr->Get(4)->type == ZRDR_INTEGER))
-		*fix = rdr->Get(4)->GetReal();
+		*fix = rdr->Get(4)->GetFloat();
 
 	return true;
 }
@@ -1114,26 +1114,26 @@ _zanim_cmd_hdr * CZAnimBlendMode::GetBlendValueSequence(_zanim_cmd_hdr *cmd, _zr
 		return cmd;
 	}
 
-	_zanim_blend_fix *seq = (_zanim_blend_fix *)_calloc(sizeof(_zanim_blend_fix), reader->array->integer - 1, "zanim_cmd_parse.cpp", 1434); /* prototype 1401 */
+	_zanim_blend_fix *seq = (_zanim_blend_fix *)_calloc(sizeof(_zanim_blend_fix), reader->GetArraySize(), "zanim_cmd_parse.cpp", 1434); /* prototype 1401 */
 
-	for (u32 i = 0; i < (u32)(reader->array->integer - 1); i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
 		_zrdr *entry = reader->Get(i);
-		u32 len = entry->type == ZRDR_ARRAY ? entry->array->integer - 1 : 0;
+		u32 len = entry->GetArraySize();
 
 		if (len < 2)
 			continue;
 
-		f32 time = entry->Get(0)->GetReal();
+		f32 time = entry->Get(0)->GetFloat();
 		seq[i].time = time;
 
 		if (!(time <= *end_time))
 			*end_time = time;
 
-		seq[i].value = entry->Get(1)->GetReal();
+		seq[i].value = entry->Get(1)->GetFloat();
 	}
 
-	*count = reader->array->integer - 1;
+	*count = reader->GetArraySize();
 	cmd = zAnimCmdAddData(cmd, seq, *count * sizeof(_zanim_blend_fix));
 	_free(seq, "zanim_cmd_parse.cpp", 1454); /* prototype 1421 */
 	return cmd;
@@ -1215,7 +1215,7 @@ _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 	if (tag)
 	{
 		cmd->flags |= 1;
-		cmd->texture = anim->AddName(tag->array[1].string); /* ELF: the first element, unchecked */
+		cmd->texture = anim->AddName(tag->array[0].string); /* ELF: the first element, unchecked */
 	}
 
 	tag = zrdr_findtag(reader, "AT_NODE");
@@ -1280,27 +1280,27 @@ _zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
 	{
 		cmd->flags |= 0x20;
 
-		_zanim_light_range *seq = (_zanim_light_range *)_calloc(sizeof(_zanim_light_range), tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0, "zanim_cmd_parse.cpp", 1621); /* prototype 1588 */
+		_zanim_light_range *seq = (_zanim_light_range *)_calloc(sizeof(_zanim_light_range), tag->GetArraySize(), "zanim_cmd_parse.cpp", 1621); /* prototype 1588 */
 
-		for (u32 i = 0; i < (u32)(tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0); i++)
+		for (u32 i = 0; i < tag->GetArraySize(); i++)
 		{
 			_zrdr *entry = tag->Get(i);
-			u32 len = entry->type == ZRDR_ARRAY ? entry->array->integer - 1 : 0;
+			u32 len = entry->GetArraySize();
 
 			if (len < 3)
 				continue;
 
-			f32 time = entry->Get(0)->GetReal();
+			f32 time = entry->Get(0)->GetFloat();
 			seq[i].time = time;
 
 			if (!(time <= cmd->duration))
 				cmd->duration = time;
 
-			seq[i].min_range = entry->Get(1)->GetReal();
-			seq[i].max_range = entry->Get(2)->GetReal();
+			seq[i].min_range = entry->Get(1)->GetFloat();
+			seq[i].max_range = entry->Get(2)->GetFloat();
 		}
 
-		s32 count = tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0;
+		s32 count = tag->GetArraySize();
 		cmd->range_count = count;
 		cmd->range_offset = cmd->header.data_size;
 		cmd = (_zanim_cmd_light *)zAnimCmdAddData(&cmd->header, seq, count * sizeof(_zanim_light_range)); /* inlined in the ELF */
@@ -1422,13 +1422,13 @@ _zanim_cmd_hdr * zAnimLoadObjectActiveState(_zrdr *reader)
 
 		if (tag)
 		{
-			if (strcmp(tag->array[1].string, "ACTIVE") == 0)
+			if (strcmp(tag->array[0].string, "ACTIVE") == 0)
 			{
 				cmd->arg = 1;
 				return &cmd->header;
 			}
 
-			if (strcmp(tag->array[1].string, "INACTIVE") == 0)
+			if (strcmp(tag->array[0].string, "INACTIVE") == 0)
 			{
 				cmd->arg = 0;
 				return &cmd->header;
@@ -1628,24 +1628,24 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 
 	tag = zrdr_findtag(reader, "ACCELERATE");
 
-	if (tag && tag->type == ZRDR_ARRAY && (u32)(tag->array->integer - 1) >= 3)
+	if (tag && tag->type == ZRDR_ARRAY && tag->GetArraySize() >= 3)
 	{
 		cmd->flags |= 0x2000;
 
 		item = tag->Get(0);
 
 		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			acc.m_start_speed = item->GetReal();
+			acc.m_start_speed = item->GetFloat();
 
 		item = tag->Get(1);
 
 		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			acc.m_max_speed = item->GetReal();
+			acc.m_max_speed = item->GetFloat();
 
 		item = tag->Get(2);
 
 		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			acc.m_accel = item->GetReal();
+			acc.m_accel = item->GetFloat();
 	}
 
 	tag = zrdr_findtag(reader, "DECELERATE");
@@ -1653,7 +1653,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 	if (tag && tag->type == ZRDR_ARRAY)
 	{
 		cmd->flags |= 0x4000;
-		len = tag->array->integer - 1;
+		len = tag->GetArraySize();
 		u32 n = 0;
 
 		if (len >= 3)
@@ -1661,7 +1661,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 			item = tag->Get(0);
 
 			if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				acc.m_max_speed = item->GetReal();
+				acc.m_max_speed = item->GetFloat();
 
 			n++;
 		}
@@ -1671,7 +1671,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 			item = tag->Get(n);
 
 			if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				acc.m_end_speed = item->GetReal();
+				acc.m_end_speed = item->GetFloat();
 		}
 
 		n++;
@@ -1681,7 +1681,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 			item = tag->Get(n);
 
 			if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				acc.m_decel = item->GetReal();
+				acc.m_decel = item->GetFloat();
 		}
 	}
 
@@ -1745,7 +1745,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 		{
 			_zrdr *valves = zrdr_findtag(tag, "VALVES");
 
-			if (valves && (valves->type == ZRDR_ARRAY ? valves->array->integer - 1 : 0) == 3)
+			if (valves && valves->GetArraySize() == 3)
 			{
 				item = valves->Get(0);
 				cmd->to_valve[0] = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
@@ -1830,19 +1830,19 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 			}
 			else
 			{
-				len = tag->array->integer - 1;
+				len = tag->GetArraySize();
 
 				if (len >= 3)
 				{
-					cmd->scale_from[0] = tag->Get(0)->GetReal();
-					cmd->scale_from[1] = tag->Get(1)->GetReal();
-					cmd->scale_from[2] = tag->Get(2)->GetReal();
+					cmd->scale_from[0] = tag->Get(0)->GetFloat();
+					cmd->scale_from[1] = tag->Get(1)->GetFloat();
+					cmd->scale_from[2] = tag->Get(2)->GetFloat();
 				}
 				else if (len != 0)
 				{
-					cmd->scale_from[0] = tag->Get(0)->GetReal();
-					cmd->scale_from[1] = tag->Get(0)->GetReal();
-					cmd->scale_from[2] = tag->Get(0)->GetReal();
+					cmd->scale_from[0] = tag->Get(0)->GetFloat();
+					cmd->scale_from[1] = tag->Get(0)->GetFloat();
+					cmd->scale_from[2] = tag->Get(0)->GetFloat();
 				}
 			}
 		}
@@ -1862,19 +1862,19 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
 		}
 		else
 		{
-			len = tag->array->integer - 1;
+			len = tag->GetArraySize();
 
 			if (len >= 3)
 			{
-				cmd->scale_to[0] = tag->Get(0)->GetReal();
-				cmd->scale_to[1] = tag->Get(1)->GetReal();
-				cmd->scale_to[2] = tag->Get(2)->GetReal();
+				cmd->scale_to[0] = tag->Get(0)->GetFloat();
+				cmd->scale_to[1] = tag->Get(1)->GetFloat();
+				cmd->scale_to[2] = tag->Get(2)->GetFloat();
 			}
 			else if (len != 0)
 			{
-				cmd->scale_to[0] = tag->Get(0)->GetReal();
-				cmd->scale_to[1] = tag->Get(0)->GetReal();
-				cmd->scale_to[2] = tag->Get(0)->GetReal();
+				cmd->scale_to[0] = tag->Get(0)->GetFloat();
+				cmd->scale_to[1] = tag->Get(0)->GetFloat();
+				cmd->scale_to[2] = tag->Get(0)->GetFloat();
 			}
 		}
 	}
@@ -1949,9 +1949,9 @@ _zanim_cmd_hdr * zAnimLoadLoop(_zrdr *reader)
 			cmd->flags |= 0x1;
 			cmd->count = -1;
 
-			if (tag->array[0].integer == 2 && tag->array[0].type == ZRDR_INTEGER)
+			if (tag->GetArraySize() == 1 && tag->array[0].type == ZRDR_INTEGER)
 			{
-				cmd->count = tag->array[1].integer;
+				cmd->count = tag->array[0].integer;
 				return &cmd->header;
 			}
 		}
@@ -1991,7 +1991,7 @@ _zanim_cmd_hdr * zAnimLoadWait(_zrdr *reader)
 	_zanim_cmd_wait *cmd = static_cast<_zanim_cmd_wait *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2455)); /* prototype 2416 */
 	cmd->header.data_size = 12;
 
-	for (u32 i = 0; i < (reader->type == ZRDR_ARRAY ? (u32)(reader->array->integer - 1) : 0u); i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
 		_zrdr *element = reader->Get(i);
 
@@ -2105,7 +2105,7 @@ _zanim_cmd_hdr* CZAnimMain::AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* r
 
 	u32 i = 0;
 
-	while (i < (u32)(reader->IsArray() ? reader->array->integer - 1 : 0))
+	while (i < reader->GetArraySize())
 	{
 		_zrdr* item = reader->Get(i);
 
@@ -2159,7 +2159,7 @@ _zanim_cmd_hdr* zAnimLoadWhile(_zrdr* tag)
 	_zanim_cmd_hdr* result = &cmd->header;
 	bool always = false;
 
-	if (tag->IsArray() && tag->array->integer - 1 == 1)
+	if (tag->IsArray() && tag->GetArraySize() == 1)
 	{
 		_zrdr* item = tag->Get(0);
 		always = item->type == ZRDR_STRING ? strcmp("TRUE", item->string) == 0 : false;
@@ -2336,13 +2336,13 @@ _zanim_cmd_hdr * zAnimLoadNodeActive(_zrdr *reader)
 			return &cmd->header;
 		}
 
-		if (strcmp(tag->array[1].string, "ACTIVE") == 0)
+		if (strcmp(tag->array[0].string, "ACTIVE") == 0)
 		{
 			cmd->arg = 1;
 			return &cmd->header;
 		}
 
-		if (strcmp(tag->array[1].string, "INACTIVE") == 0)
+		if (strcmp(tag->array[0].string, "INACTIVE") == 0)
 		{
 			cmd->arg = 2;
 			return &cmd->header;
@@ -2432,7 +2432,7 @@ _zanim_cmd_hdr * zAnimLoadRangeTest(_zrdr *reader)
 	{
 		ok = false;
 
-		if (test->type == ZRDR_ARRAY && test->array->integer - 1 == 1 && test->Get(0)->type == ZRDR_STRING)
+		if (test->type == ZRDR_ARRAY && test->GetArraySize() == 1 && test->Get(0)->type == ZRDR_STRING)
 		{
 			_zrdr *value = test->Get(0);
 			const char *op = value->type == ZRDR_STRING ? value->string : NULL;
@@ -2477,13 +2477,13 @@ _zanim_cmd_hdr * zAnimLoadRandomWeight(_zrdr *reader)
 	cmd->header.data_size = 8;
 	cmd->header.timeless = 1;
 
-	if (reader->type == ZRDR_ARRAY && (reader->IsArray() ? reader->array->integer - 1 : 0) != 0)
+	if (reader->type == ZRDR_ARRAY && reader->GetArraySize() != 0)
 	{
 		_zrdr *item = reader->Get(0);
 
 		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
 		{
-			cmd->weight = reader->Get(0)->GetReal();
+			cmd->weight = reader->Get(0)->GetFloat();
 			return &cmd->header;
 		}
 	}
@@ -2516,14 +2516,14 @@ _zanim_cmd_hdr * zAnimLoadAnimHealthTest(_zrdr *reader)
 	_zanim_cmd_health_test *cmd = static_cast<_zanim_cmd_health_test *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 3187)); /* prototype 3148 */
 	cmd->header.data_size = 12;
 
-	if (reader->type == ZRDR_ARRAY && (reader->IsArray() ? reader->array->integer - 1 : 0) != 0)
+	if (reader->type == ZRDR_ARRAY && reader->GetArraySize() != 0)
 	{
 		_zrdr *item = reader->Get(0);
 
 		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			cmd->min = reader->Get(0)->GetReal();
+			cmd->min = reader->Get(0)->GetFloat();
 
-		if ((u32)(reader->IsArray() ? reader->array->integer - 1 : 0) < 2)
+		if (reader->GetArraySize() < 2)
 			return &cmd->header;
 
 		item = reader->Get(1);
@@ -2532,7 +2532,7 @@ _zanim_cmd_hdr * zAnimLoadAnimHealthTest(_zrdr *reader)
 			return &cmd->header;
 
 		cmd->flags |= 0x1;
-		f32 max = reader->Get(1)->GetReal();
+		f32 max = reader->Get(1)->GetFloat();
 		return zAnimCmdAddData(&cmd->header, &max, sizeof(max)); /* inlined in the ELF */
 	}
 
@@ -2557,7 +2557,7 @@ _zanim_cmd_hdr * zAnimLoadAnimLODTest(_zrdr *reader)
 	cmd->header.data_size = 8;
 	cmd->flags = 0x10;
 
-	for (u32 i = 0; i < (u32)(reader->IsArray() ? reader->array->integer - 1 : 0); i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
 		_zrdr *item;
 
@@ -2880,17 +2880,17 @@ bool CZAnimObjectMotion::GetTranslation(_zrdr *reader, float *azimuth, float *ze
 {
 	/* 0x1aea20: [azimuth zenith speed acceleration]: each missing number is 0; always true.
 	 * this (the OBJECT_MOTION record, as zAnimLoadObjectMotion passes it) is not used. */
-	u32 len = reader->type == ZRDR_ARRAY ? reader->array->integer - 1 : 0;
-	*azimuth = len != 0 ? reader->Get(0)->GetReal() : 0.0f;
+	u32 len = reader->GetArraySize();
+	*azimuth = len != 0 ? reader->Get(0)->GetFloat() : 0.0f;
 
-	len = reader->type == ZRDR_ARRAY ? reader->array->integer - 1 : 0;
-	*zenith = len >= 2 ? reader->Get(1)->GetReal() : 0.0f;
+	len = reader->GetArraySize();
+	*zenith = len >= 2 ? reader->Get(1)->GetFloat() : 0.0f;
 
-	len = reader->type == ZRDR_ARRAY ? reader->array->integer - 1 : 0;
-	*speed = len >= 3 ? reader->Get(2)->GetReal() : 0.0f;
+	len = reader->GetArraySize();
+	*speed = len >= 3 ? reader->Get(2)->GetFloat() : 0.0f;
 
-	len = reader->type == ZRDR_ARRAY ? reader->array->integer - 1 : 0;
-	*accel = len >= 4 ? reader->Get(3)->GetReal() : 0.0f;
+	len = reader->GetArraySize();
+	*accel = len >= 4 ? reader->Get(3)->GetFloat() : 0.0f;
 
 	return true;
 }
@@ -2958,18 +2958,18 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 		if ((sub = zrdr_findtag(tag, "INPUT_NORMAL")) != NULL)
 		{
 			cmd->flags |= 0x1000;
-			len = sub->type == ZRDR_ARRAY ? sub->array->integer - 1 : 0;
-			base[2] = len != 0 ? sub->Get(0)->GetReal() : 0.0f;
-			len = sub->type == ZRDR_ARRAY ? sub->array->integer - 1 : 0;
-			base[3] = len >= 2 ? sub->Get(1)->GetReal() : 0.0f;
+			len = sub->GetArraySize();
+			base[2] = len != 0 ? sub->Get(0)->GetFloat() : 0.0f;
+			len = sub->GetArraySize();
+			base[3] = len >= 2 ? sub->Get(1)->GetFloat() : 0.0f;
 		}
 		else if ((sub = zrdr_findtag(tag, "INPUT_VELOCITY")) != NULL)
 		{
 			cmd->flags |= 0x2000;
-			len = sub->type == ZRDR_ARRAY ? sub->array->integer - 1 : 0;
-			base[2] = len != 0 ? sub->Get(0)->GetReal() : 0.0f;
-			len = sub->type == ZRDR_ARRAY ? sub->array->integer - 1 : 0;
-			base[3] = len >= 2 ? sub->Get(1)->GetReal() : 0.0f;
+			len = sub->GetArraySize();
+			base[2] = len != 0 ? sub->Get(0)->GetFloat() : 0.0f;
+			len = sub->GetArraySize();
+			base[3] = len >= 2 ? sub->Get(1)->GetFloat() : 0.0f;
 
 			if (zrdr_findtag(sub, "NORMALIZE"))
 				cmd->flags |= 0x8000;
@@ -2983,10 +2983,10 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 		else if ((sub = zrdr_findtag(tag, "REFLECTED_INPUT_VELOCITY")) != NULL)
 		{
 			cmd->flags |= 0x4000;
-			len = sub->type == ZRDR_ARRAY ? sub->array->integer - 1 : 0;
-			base[2] = len != 0 ? sub->Get(0)->GetReal() : 0.0f;
-			len = sub->type == ZRDR_ARRAY ? sub->array->integer - 1 : 0;
-			base[3] = len >= 2 ? sub->Get(1)->GetReal() : 0.0f;
+			len = sub->GetArraySize();
+			base[2] = len != 0 ? sub->Get(0)->GetFloat() : 0.0f;
+			len = sub->GetArraySize();
+			base[3] = len >= 2 ? sub->Get(1)->GetFloat() : 0.0f;
 
 			if (zrdr_findtag(sub, "NORMALIZE"))
 				cmd->flags |= 0x8000;
@@ -3105,7 +3105,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 	{
 		cmd->flags |= 0x2;
 		cmd->gravity_scale = 1.0f;
-		len = tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0;
+		len = tag->GetArraySize();
 
 		if (len != 0)
 		{
@@ -3143,7 +3143,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 
 		if (sub)
 		{
-			if (sub->type == ZRDR_ARRAY && sub->array->integer - 1 != 0)
+			if (sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0)
 			{
 				item = sub->Get(0);
 				cmd->impact_sound = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
@@ -3161,7 +3161,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 		sub = zrdr_flat_findtag_startidx(tag, "FULL_VOLUME_VELOCITY", 0);
 
 		if (sub)
-			cmd->sound_speed = sub->Get(0)->GetReal();
+			cmd->sound_speed = sub->Get(0)->GetFloat();
 		else
 			cmd->sound_speed = -1.0f;
 	}
@@ -3185,13 +3185,13 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 
 		sub = zrdr_findtag(tag, "NAME");
 
-		if (sub && sub->type == ZRDR_ARRAY && sub->array->integer - 1 != 0 && sub->Get(0)->type == ZRDR_STRING)
+		if (sub && sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0 && sub->Get(0)->type == ZRDR_STRING)
 			entry.material = CMaterialExArray::ResolveMaterialIndex(sub->Get(0)->string);
 
 		entry.sound = 0;
 		sub = zrdr_findtag(tag, "SOUND");
 
-		if (sub && sub->type == ZRDR_ARRAY && sub->array->integer - 1 != 0 && sub->Get(0)->type == ZRDR_STRING)
+		if (sub && sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0 && sub->Get(0)->type == ZRDR_STRING)
 		{
 			cmd->flags |= 0x20;
 			entry.sound = anim->AddName(sub->Get(0)->string);
@@ -3206,7 +3206,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 		entry.sequence = 0;
 		sub = zrdr_findtag(tag, "SEQUENCE");
 
-		if (sub && sub->type == ZRDR_ARRAY && sub->array->integer - 1 != 0 && sub->Get(0)->type == ZRDR_STRING)
+		if (sub && sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0 && sub->Get(0)->type == ZRDR_STRING)
 			entry.sequence = anim->AddName(sub->Get(0)->string);
 
 		if (cmd->material_count == 0)
@@ -3218,24 +3218,24 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 
 	tag = zrdr_findtag(reader, "XYZ_ROTATION");
 
-	if (tag && (tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0) >= 3)
+	if (tag && tag->GetArraySize() >= 3)
 	{
 		/* initial (x y z), change (x y z), current - the begin sets the last three */
 		f32 spin[9] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; /* port: zeroed (the ELF copies [6..8] from the stack) */
 		cmd->flags |= 0x100;
-		len = tag->array->integer - 1;
-		spin[0] = tag->Get(0)->GetReal();
-		spin[1] = tag->Get(1)->GetReal();
-		spin[2] = tag->Get(2)->GetReal();
+		len = tag->GetArraySize();
+		spin[0] = tag->Get(0)->GetFloat();
+		spin[1] = tag->Get(1)->GetFloat();
+		spin[2] = tag->Get(2)->GetFloat();
 		spin[0] = 0.0174532924f /* 0x3c8efa35 */ * spin[0];
 		spin[1] = 0.0174532924f /* 0x3c8efa35 */ * spin[1];
 		spin[2] = 0.0174532924f /* 0x3c8efa35 */ * spin[2];
 
 		if (len >= 6)
 		{
-			spin[3] = tag->Get(3)->GetReal();
-			spin[4] = tag->Get(4)->GetReal();
-			spin[5] = tag->Get(5)->GetReal();
+			spin[3] = tag->Get(3)->GetFloat();
+			spin[4] = tag->Get(4)->GetFloat();
+			spin[5] = tag->Get(5)->GetFloat();
 			spin[3] = 0.0174532924f /* 0x3c8efa35 */ * spin[3];
 			spin[4] = 0.0174532924f /* 0x3c8efa35 */ * spin[4];
 			spin[5] = 0.0174532924f /* 0x3c8efa35 */ * spin[5];
@@ -3253,7 +3253,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 
 	tag = zrdr_findtag(reader, "FORWARD_ROTATION");
 
-	if (tag && (tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0) != 0 && tag->Get(0)->type == ZRDR_STRING)
+	if (tag && tag->GetArraySize() != 0 && tag->Get(0)->type == ZRDR_STRING)
 	{
 		if (strcmp(tag->Get(0)->string, "DISTANCE") == 0)
 		{
@@ -3271,18 +3271,18 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 
 		/* initial roll, rate, current - the begin sets the last */
 		f32 roll[3] = { 0.0f, 0.0f, 0.0f }; /* port: zeroed (the ELF copies [2] from the stack) */
-		len = tag->array->integer - 1;
+		len = tag->GetArraySize();
 		item = len >= 2 ? tag->Get(1) : NULL;
 
 		if (item && (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER))
-			roll[0] = 0.0174532924f /* 0x3c8efa35 */ * item->GetReal();
+			roll[0] = 0.0174532924f /* 0x3c8efa35 */ * item->GetFloat();
 		else
 			roll[0] = 0.0f;
 
 		item = len >= 3 ? tag->Get(2) : NULL;
 
 		if (item && (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER))
-			roll[1] = 0.0174532924f /* 0x3c8efa35 */ * item->GetReal();
+			roll[1] = 0.0174532924f /* 0x3c8efa35 */ * item->GetFloat();
 		else
 			roll[1] = 0.0f;
 
@@ -3297,40 +3297,40 @@ _zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
 		/* initial (x y z), change (x y z), current: [s], [s ds], [x y z] or [x y z dx dy dz] */
 		f32 scale[9] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 		cmd->flags |= 0x10000;
-		len = tag->type == ZRDR_ARRAY ? tag->array->integer - 1 : 0;
+		len = tag->GetArraySize();
 
 		if (len == 1)
 		{
-			f32 s = tag->Get(0)->GetReal();
+			f32 s = tag->Get(0)->GetFloat();
 			scale[2] = s;
 			scale[1] = s;
 			scale[0] = s;
 		}
 		else if (len == 2)
 		{
-			f32 s = tag->Get(0)->GetReal();
+			f32 s = tag->Get(0)->GetFloat();
 			scale[2] = s;
 			scale[1] = s;
 			scale[0] = s;
-			s = tag->Get(1)->GetReal();
+			s = tag->Get(1)->GetFloat();
 			scale[5] = s;
 			scale[4] = s;
 			scale[3] = s;
 		}
 		else if (len == 3)
 		{
-			scale[0] = tag->Get(0)->GetReal();
-			scale[1] = tag->Get(1)->GetReal();
-			scale[2] = tag->Get(2)->GetReal();
+			scale[0] = tag->Get(0)->GetFloat();
+			scale[1] = tag->Get(1)->GetFloat();
+			scale[2] = tag->Get(2)->GetFloat();
 		}
 		else if (len >= 6)
 		{
-			scale[0] = tag->Get(0)->GetReal();
-			scale[1] = tag->Get(1)->GetReal();
-			scale[2] = tag->Get(2)->GetReal();
-			scale[3] = tag->Get(3)->GetReal();
-			scale[4] = tag->Get(4)->GetReal();
-			scale[5] = tag->Get(5)->GetReal();
+			scale[0] = tag->Get(0)->GetFloat();
+			scale[1] = tag->Get(1)->GetFloat();
+			scale[2] = tag->Get(2)->GetFloat();
+			scale[3] = tag->Get(3)->GetFloat();
+			scale[4] = tag->Get(4)->GetFloat();
+			scale[5] = tag->Get(5)->GetFloat();
 		}
 
 		cmd->scale_offset = cmd->header.data_size;
@@ -3424,7 +3424,7 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 
 	if (tag != NULL)
 	{
-		char* name = _strdup(tag->array[1].string, "zanim_cmd_parse.cpp", 4183); /* prototype 4141 */
+		char* name = _strdup(tag->array[0].string, "zanim_cmd_parse.cpp", 4183); /* prototype 4141 */
 		ZAnimWildcardApply(name);
 
 		if (object == NULL)
@@ -3433,7 +3433,7 @@ _zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *read
 
 			if (objtag != NULL)
 			{
-				object = objtag->array[1].string;
+				object = objtag->array[0].string;
 				ZAnimWildcardApply(object);
 			}
 			else
@@ -3512,7 +3512,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 		if (tag != NULL)
 		{
 			char token[256];
-			char* name = _strdup(tag->array[1].string, "zanim_cmd_parse.cpp", 4309); /* prototype 4267 */
+			char* name = _strdup(tag->array[0].string, "zanim_cmd_parse.cpp", 4309); /* prototype 4267 */
 			ZAnimWildcardApply(name);
 			__sFILE* file = ZAnim.OpenFile(name, "r");
 
@@ -3588,7 +3588,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 	if (list != NULL)
 	{
 		/* each element: a node (NAME) and its script object */
-		for (s32 i = 1; i < list->array->integer; i++)
+		for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
 		{
 			_zrdr* item = &list->array[i];
 			s32 node = -1;
@@ -3605,7 +3605,7 @@ _zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
 
 			if (tag != NULL)
 			{
-				object = tag->array[1].string;
+				object = tag->array[0].string;
 				ZAnimWildcardApply(object);
 			}
 			else
@@ -3900,7 +3900,7 @@ _zanim_cmd_hdr * zAnimLoadTimer(_zrdr *reader)
 					cmd->mode = 5;
 			}
 
-			cmd->value = test->Get(1)->GetReal();
+			cmd->value = test->Get(1)->GetFloat();
 		}
 	}
 

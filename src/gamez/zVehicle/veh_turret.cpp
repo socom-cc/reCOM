@@ -205,7 +205,7 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 
 	if (_zrdr *parts = zrdr_findtag(reader, "PARTS"))
 	{
-		u32 count = parts->IsArray() ? (u32)parts->array->integer - 1 : 0;
+		u32 count = parts->GetArraySize();
 
 		for (u32 i = 0; i < count && i < 3; i++)
 		{
@@ -247,7 +247,7 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 			turret_copy(m_effect, s);
 
 		if (_zrdr *value = effect->Get(1))
-			m_effect_value = value->GetReal();
+			m_effect_value = value->GetFloat();
 	}
 
 	_zrdr *team = zrdr_findtag(reader, "TEAM");
@@ -334,7 +334,7 @@ void CTurret::Init(const char *name, const char *path)
 		return;
 
 	_zrdr *list = zrdr_findtag(file, "TURRET");
-	u32 count = list != NULL && list->IsArray() ? (u32)list->array->integer - 1 : 0;
+	u32 count = list != NULL ? list->GetArraySize() : 0;
 	m_turret_def.resize(count / 2);
 	u32 i = 0;
 

@@ -1095,7 +1095,7 @@ bool AnimSet::Load(_zrdr *rdr)
 
 	AnimSet *set = new AnimSet;
 	set->m_ready = false;
-	set->m_name = name->array[1].string;
+	set->m_name = name->array[0].string;
 
 	if (strcmp(set->m_name.c_str(), "defusebomb anim set") == 0)
 		m_defuse = set;
@@ -1120,24 +1120,24 @@ bool AnimSet::Load(_zrdr *rdr)
 
 	if (anims != NULL)
 	{
-		for (s32 i = 1; i < anims->array->integer; i++)
+		for (s32 i = 0; i < (s32)anims->GetArraySize(); i++)
 		{
 			_zrdr *entry = &anims->array[i];
 			s32 type = 0;
 			_zrdr *type_name = zrdr_findtag(entry, "type_name");
 
 			if (type_name != NULL)
-				type = (s16)FindAnimType(type_name->array[1].string);
+				type = (s16)FindAnimType(type_name->array[0].string);
 
 			if (type < 0)
 			{
 				type = numAnimTypes++;
-				newNamesMap[std::string(type_name->array[1].string)] = type;
+				newNamesMap[std::string(type_name->array[0].string)] = type;
 				CAnimAuxData::list.push_back(new CAnimAuxData);
 			}
 
 			_zrdr *anim_name = zrdr_findtag(entry, "anim_name");
-			s32 index = animNamesMap[std::string(anim_name->array[1].string)];
+			s32 index = animNamesMap[std::string(anim_name->array[0].string)];
 			s32 id = index > 0 ? index : -1;
 
 			while (set->m_animIDs.size() <= (u32)type)
@@ -1273,10 +1273,10 @@ bool AnimSet::Load()
 	CRdrFile *motion = zrdr_read("motion.rdr", "data/common", 0);
 	_zrdr *anims = zrdr_findtag(motion, "animations");
 
-	for (s32 i = 1; anims != NULL && i < anims->array->integer; i++)
+	for (s32 i = 0; anims != NULL && i < (s32)anims->GetArraySize(); i++)
 	{
 		_zrdr *anim_name = zrdr_findtag(&anims->array[i], "anim_name");
-		animNamesMap[std::string(anim_name->array[1].string)] = i - 1;
+		animNamesMap[std::string(anim_name->array[0].string)] = i;
 	}
 
 	zrdr_free(motion);
@@ -1290,7 +1290,7 @@ bool AnimSet::Load()
 
 	if (sets != NULL)
 	{
-		for (_zrdr *set = &sets->array[1]; set < &sets->array[sets->array->integer]; set++)
+		for (_zrdr *set = &sets->array[0]; set < &sets->array[sets->GetArraySize()]; set++)
 			Load(set);
 
 		zrdr_free(sets);

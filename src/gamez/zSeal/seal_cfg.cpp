@@ -293,12 +293,12 @@ static f32 MotionTagReal(const _zrdr *tag, f32 absent, f32 empty)
 	if (tag == NULL)
 		return absent;
 
-	s32 count = tag->IsArray() ? tag->array->integer - 1 : 0;
+	s32 count = tag->GetArraySize();
 
 	if (count < 1)
 		return empty;
 
-	return const_cast<_zrdr *>(tag)->Get(0)->GetReal();
+	return const_cast<_zrdr *>(tag)->Get(0)->GetFloat();
 }
 
 bool CZSealBody::ReadMotionRdr()
@@ -326,12 +326,12 @@ bool CZSealBody::ReadMotionRdr()
 		m_motionRdrFile = zrdr_read("motion.rdr", "data/common", 0);
 
 	_zrdr *anims = zrdr_findtag(m_motionRdrFile, "animations");
-	s32 count = anims->array->integer - 1;
+	s32 count = anims->GetArraySize();
 	m_body_anims.reserve(count);
 
 	for (s32 i = 0; i < count; i++)
 	{
-		_zrdr *entry = &anims->array[i + 1];
+		_zrdr *entry = &anims->array[i];
 		char name[64];
 		bool looped = false;
 		f32 max_velocity = 0.0f;
@@ -409,7 +409,7 @@ bool CZSealBody::ReadMotionRdr()
 			}
 			else
 			{
-				s32 values = normalize->IsArray() ? normalize->array->integer - 1 : 0;
+				s32 values = normalize->GetArraySize();
 
 				if (values < 1)
 				{
@@ -418,8 +418,8 @@ bool CZSealBody::ReadMotionRdr()
 				}
 				else
 				{
-					f32 norm0 = normalize->Get(0)->GetReal();
-					f32 norm1 = values < 2 ? 1.0f : normalize->Get(1)->GetReal();
+					f32 norm0 = normalize->Get(0)->GetFloat();
+					f32 norm1 = values < 2 ? 1.0f : normalize->Get(1)->GetFloat();
 					anim->m_pCommon->m_terrnorm0 = norm0;
 					anim->m_pCommon->m_terrnorm1 = norm1;
 				}

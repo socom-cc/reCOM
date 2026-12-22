@@ -377,9 +377,9 @@ bool CValve::Parse(CRdrFile *reader, VALVE_TYPE type)
 	if (valves == NULL)
 		return false;
 
-	s32 count = valves->array->integer;
+	s32 count = valves->GetArraySize();
 
-	for (s32 idx = 1; idx < count; idx++)
+	for (s32 idx = 0; idx < count; idx++)
 	{
 		_zrdr* node = &valves->array[idx];
 		s32 value = 0;

@@ -185,9 +185,9 @@ void selftest()
         ZAnim.m_CurSeq = &fake; /* CmdTickParams reads the current sequence's cmd_timer (0 here) */
 
     cam_state("before");
-    u32 n = list->array->integer;
+    u32 n = list->GetArraySize();
 
-    for (u32 i = 1; i + 1 < n; i++)
+    for (u32 i = 0; i + 1 < n; i++)
     {
         _zrdr *key = &list->array[i];
 

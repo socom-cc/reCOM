@@ -273,10 +273,10 @@ _zrdr* GetSoundRdrFile()
 	return _sound_rdr;
 }
 
-/* port: the inline element count of a reader array (lbu type; array[0].integer - 1) */
+/* port: the inline element count of a reader array (GetArraySize) */
 static u32 snd_count(const _zrdr* reader)
 {
-	return reader->IsArray() ? reader->array->integer - 1 : 0;
+	return reader->GetArraySize();
 }
 
 /* port: copy of a name upper-cased into buf (at most 127 characters), as the loops in
@@ -618,7 +618,7 @@ int CSnd::LoadSounds(const char *mission, const char *bank)
 	for (u32 i = 0; (s32)i < (s32)snd_count(set); i++)
 	{
 		CSnd* sound = new CSnd();
-		sound->LoadCSnd(i < snd_count(set) ? &set->array[i + 1] : NULL);
+		sound->LoadCSnd(i < snd_count(set) ? &set->array[i] : NULL);
 
 		if (!m_isDisabled)
 		{
@@ -757,7 +757,7 @@ void CSnd::LoadCSnd(_zrdr* reader)
 	m_isPriority = false;
 
 	/* not NULL-tested, as the ELF: a reader without elements reads the type at address 0 */
-	_zrdr* first = snd_count(reader) > 0 ? &reader->array[1] : NULL;
+	_zrdr* first = snd_count(reader) > 0 ? &reader->array[0] : NULL;
 	char* name = first->type == ZRDR_STRING ? first->string : NULL;
 
 	if (name != NULL)
@@ -817,7 +817,7 @@ void CSnd::LoadCSnd(_zrdr* reader)
 			if (n == 2)
 				m_isHeadsetStream = true;
 
-			_zrdr* value = snd_count(tag) > 0 ? &tag->array[1] : NULL;
+			_zrdr* value = snd_count(tag) > 0 ? &tag->array[0] : NULL;
 			char* text = value != NULL && value->type == ZRDR_STRING ? value->string : NULL;
 
 			if (text == NULL)

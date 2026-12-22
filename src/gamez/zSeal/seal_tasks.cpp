@@ -602,7 +602,7 @@ _zanim_cmd_hdr* CTDebug::Parse(_zrdr* reader)
 	 * text to print (m_enable -1); anything else: no record. ELF quirks kept: a list without
 	 * values is read through NULL (its type at address 0); the record's command type is not
 	 * set (the loader's) */
-	_zrdr *value = reader->IsArray() && reader->array->integer - 1 != 0 ? &reader->array[1] : NULL;
+	_zrdr *value = reader->IsArray() && reader->GetArraySize() != 0 ? &reader->array[0] : NULL;
 	s32 enable = -1;
 	const char *text = NULL;
 
@@ -981,7 +981,7 @@ _zanim_cmd_hdr* CTGoto::Parse(_zrdr* reader)
 	std::vector<CAiMapLoc> locs;
 	bool random = false;
 	_zrdr *nodes = zrdr_findtag(reader, "node");
-	s32 n = nodes != NULL && nodes->IsArray() ? nodes->array->integer - 1 : 0;
+	s32 n = nodes != NULL ? nodes->GetArraySize() : 0;
 
 	if (n > 0)
 	{
@@ -999,7 +999,7 @@ _zanim_cmd_hdr* CTGoto::Parse(_zrdr* reader)
 	else
 	{
 		_zrdr *regions = zrdr_findtag(reader, "region");
-		s32 r = regions != NULL && regions->IsArray() ? regions->array->integer - 1 : 0;
+		s32 r = regions != NULL ? regions->GetArraySize() : 0;
 
 		if (r > 0)
 			locs.reserve(r);
@@ -1526,7 +1526,7 @@ _zanim_cmd_hdr* CTLookAt::Parse(_zrdr* reader)
 		}
 		else if ((tag = zrdr_findtag(reader, "net")) != NULL || (tag = zrdr_findtag(reader, "node")) != NULL)
 		{
-			_zrdr *v = tag->IsArray() && tag->array->integer - 1 != 0 ? &tag->array[1] : NULL;
+			_zrdr *v = tag->IsArray() && tag->GetArraySize() != 0 ? &tag->array[0] : NULL;
 			CAiMapLoc loc;
 
 			if (AiMaps.GetLocation(v != NULL && v->type == ZRDR_STRING ? v->string : NULL, loc)
@@ -2174,19 +2174,19 @@ _zanim_cmd_hdr* CTParam::Parse(_zrdr* reader)
 	/* 0x2b93d0 (written, untested): the command's values: the parameter (get_param), an
 	 * operator (CValve::ParseOperator), a number, and with four values the entity (with more,
 	 * "entity"); under three values: no record. "ai" the select index */
-	s32 count = reader->IsArray() ? reader->array->integer - 1 : 0;
+	s32 count = reader->GetArraySize();
 
 	if (count < 3)
 		return NULL;
 
 	_zrdr *v = reader->array;
-	const char *name = v[1].type == ZRDR_STRING ? v[1].string : NULL;
-	OP_TYPE op = CValve::ParseOperator(v[2].type == ZRDR_STRING ? v[2].string : NULL);
-	f32 value = v[3].type == ZRDR_REAL ? v[3].real : v[3].type == ZRDR_INTEGER ? (f32)v[3].integer : 0.0f;
+	const char *name = v[0].type == ZRDR_STRING ? v[0].string : NULL;
+	OP_TYPE op = CValve::ParseOperator(v[1].type == ZRDR_STRING ? v[1].string : NULL);
+	f32 value = v[2].type == ZRDR_REAL ? v[2].real : v[2].type == ZRDR_INTEGER ? (f32)v[2].integer : 0.0f;
 	char *entity = NULL;
 
 	if (count == 4)
-		entity = v[4].type == ZRDR_STRING ? v[4].string : NULL;
+		entity = v[3].type == ZRDR_STRING ? v[3].string : NULL;
 	else if (count >= 5)
 		entity = zrdr_findstring(reader, "entity");
 
@@ -2468,7 +2468,7 @@ _zanim_cmd_hdr* CTPlay::Parse(_zrdr* reader)
 	if (anims == NULL)
 		return NULL;
 
-	s32 count = anims->IsArray() ? anims->array->integer - 1 : 0;
+	s32 count = anims->GetArraySize();
 	TASK_PLAY *task = (TASK_PLAY *)CTPlay::Create(count, NULL, 0.0f, 0.0f);
 
 	for (s32 i = 0; i < count; i++)
@@ -2674,7 +2674,7 @@ _zanim_cmd_hdr* CTSelect::Parse(_zrdr* reader)
 	TASK_SELECT *task = (TASK_SELECT *)task_alloc(16, *(u16 *)&ai_cmdid[8]);
 	task->m_seal = NULL;
 	task->m_ai = NULL;
-	CEntity *e = CEntity::m_list.GetEntity(reader->array[1].string);
+	CEntity *e = CEntity::m_list.GetEntity(reader->array[0].string);
 	CZSealBody *seal = e != NULL && e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
 	task->m_seal = seal;
 	task->m_ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
@@ -2698,8 +2698,8 @@ _zanim_cmd_hdr* CTSetMode::Parse(_zrdr* reader)
 	/* the release (0x2c8dc0 (release)): no record without a first value that is a string; the
 	 * further string values "always" and "respawn_only" (0x46b8a0 (release), new) set the two
 	 * flags */
-	s32 count = reader != NULL && reader->IsArray() ? reader->array->integer - 1 : 0;
-	_zrdr *value = count != 0 ? &reader->array[1] : NULL;
+	s32 count = reader != NULL ? reader->GetArraySize() : 0;
+	_zrdr *value = count != 0 ? &reader->array[0] : NULL;
 	const char *name = value != NULL && value->type == ZRDR_STRING ? value->string : NULL;
 
 	if (name == NULL)
@@ -2711,7 +2711,7 @@ _zanim_cmd_hdr* CTSetMode::Parse(_zrdr* reader)
 
 	for (s32 i = 1; i < count; i++)
 	{
-		_zrdr *v = &reader->array[i + 1];
+		_zrdr *v = &reader->array[i];
 
 		if (v->type != ZRDR_STRING || v->string == NULL)
 			break;
@@ -2849,10 +2849,10 @@ _zanim_cmd_hdr* CTSignal::Parse(_zrdr* reader)
 	 * ELF quirk kept: the record's command type is not set (the loader's) */
 	char *signal = zrdr_findstring(reader, "signal");
 	char *entity = zrdr_findstring(reader, "entity");
-	s32 count = reader->IsArray() ? reader->array->integer - 1 : 0;
+	s32 count = reader->GetArraySize();
 
-	if (signal == NULL && entity == NULL && count == 1 && reader->array[1].type == ZRDR_STRING)
-		signal = reader->array[1].string;
+	if (signal == NULL && entity == NULL && count == 1 && reader->array[0].type == ZRDR_STRING)
+		signal = reader->array[0].string;
 
 	if (signal == NULL && count == 0)
 		signal = const_cast<char *>("AISIG_ANIMCOMPLETE");
@@ -2939,7 +2939,7 @@ _zanim_cmd_hdr* CTSound::Parse(_zrdr* reader)
 	if (tag == NULL || !tag->IsArray())
 		return NULL;
 
-	s32 count = tag->array->integer - 1;
+	s32 count = tag->GetArraySize();
 	s32 names = 0;
 	u32 bytes = 0;
 
@@ -3796,13 +3796,13 @@ _zanim_cmd_hdr* CTValve::Parse(_zrdr* reader)
 	 * none: no record), then an operator (alone: that compare with 0; none: "!=" 0), then
 	 * the operand: a number, or a valve name (ParseValveName: an input valve's index, else
 	 * the anim's valve of that name; flags 0x8 | 0x10, 0x4 for an input valve) */
-	s32 count = reader != NULL && reader->IsArray() ? reader->array->integer - 1 : 0;
+	s32 count = reader != NULL ? reader->GetArraySize() : 0;
 
 	if (count == 0)
 		return NULL;
 
 	_zrdr *v = reader->array;
-	const char *name = v[1].type == ZRDR_STRING ? v[1].string : NULL;
+	const char *name = v[0].type == ZRDR_STRING ? v[0].string : NULL;
 
 	if ((u8)CSealCtrlAi::get_valve(name) == 5)
 		return NULL;
@@ -3820,12 +3820,12 @@ _zanim_cmd_hdr* CTValve::Parse(_zrdr* reader)
 		return (_zanim_cmd_hdr *)task;
 	}
 
-	cmd.m_op = (u8)CValve::ParseOperator(v[2].type == ZRDR_STRING ? v[2].string : NULL);
+	cmd.m_op = (u8)CValve::ParseOperator(v[1].type == ZRDR_STRING ? v[1].string : NULL);
 
 	if (count == 2)
 		return (_zanim_cmd_hdr *)task;
 
-	_zrdr *operand = &v[3];
+	_zrdr *operand = &v[2];
 
 	if (operand->type == ZRDR_STRING)
 	{

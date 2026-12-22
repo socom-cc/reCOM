@@ -77,6 +77,12 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   stage 4 base commit (``BASE_REF``, which must be an ancestor of HEAD; ``--base`` another ref,
   ``--base-dir`` a snapshot tree). An empty or unreadable base is a finding.
 
+``--lane apache-proto`` checks the SOCOM 2 prototype's marks instead: the word is ``s2_proto``
+(``/* s2_proto 0x<address>: deviating; ... */``), the maps, the module list and the base are that
+lane's, and in the rules above "release" is the SOCOM 2 prototype, "prototype" the SOCOM 1 release.
+The marks of the other lane stay where they are: a mark "directly under a fence" or "directly above
+a definition" may have the other lane's marks between.
+
 Standard library only (and the lane's ``elfimage.py`` for the two executables); writes nothing.
 """
 from __future__ import annotations
@@ -96,7 +102,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = Path(__file__).resolve().parents[2]
 # fts-work before stage 4: the prototype's fences and annotation lines as stage 3 left them
-BASE_REF = "9ac50df2f59ece15f6979f73d01f19597a4dcf4e"
+RELEASE_BASE = "9ac50df2f59ece15f6979f73d01f19597a4dcf4e"
+BASE_REF = RELEASE_BASE
 MAP = Path("docs/release/function-map.tsv")
 DATA_MAP = Path("docs/release/data-map.tsv")
 MODULES = Path("docs/release/stage4-modules.tsv")
@@ -105,9 +112,24 @@ SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".h", ".hpp", ".inl"}
 USE_TREES = ("src", "port")
 INCLUDE_DIRS = ("src", "port/include", "port/compat/include")
 
+# the word of the lane's marks, and the mark of any other lane
+MARK_WORDS = {"release": "release", "apache-proto": "s2_proto"}
+WORD = "release"
+ELF_ROLES = ("prototype", "release")
+# a later lane's reference is the release: its data addresses back to the prototype's, which the
+# @socom-artifact lines and the source graph name (that lane's data map)
+ORIGIN_MAP: Path | None = None
+# apache-proto-work before stage 4: the SOCOM 1 release's source as the release lane left it
+APACHE_PROTO_BASE = "ebdcc6db5ce02a390d3ddbec0fc124e36d56ff6f"
+
 FENCE = re.compile(r"^\s*/\*\s*@socom-skeleton\s+(\w+)\s+(\S+)\s*\*/")
 DEFINITION_KINDS = {"body", "stub"}
-MARK = re.compile(r"^\s*/\*\s*release(?: (0x[0-9a-fA-F]+))?:\s*(\w+)(.*)")
+def mark_pattern(word: str) -> re.Pattern[str]:
+    return re.compile(r"^\s*/\*\s*" + word + r"(?: (0x[0-9a-fA-F]+))?:\s*(\w+)(.*)")
+
+
+MARK = mark_pattern(WORD)
+OTHER_MARK = mark_pattern("s2_proto")
 DETAILS = ("source unchanged", "compiler only")
 KEPT = ("@socom-artifact", "@socom-skeleton", "socom-owner-annotations")
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
@@ -120,6 +142,47 @@ DATA_DEFINES = re.compile(r"@socom-artifact defines \S+ socom:data:0x([0-9a-fA-F
 
 class UsageError(Exception):
     pass
+
+
+def use_lane(name: str) -> None:
+    """Point the checker at a lane: its mark word, maps, module list, base and executables."""
+    global WORD, MARK, OTHER_MARK, MAP, DATA_MAP, MODULES, BASE_REF, PROTOTYPE_ELF, RELEASE_ELF, ELF_ROLES, ORIGIN_MAP
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    import lane as lanes  # only here: a copy of this file alone still checks the release lane
+
+    lane = lanes.get(name)
+    WORD = MARK_WORDS[lane.name]
+    MARK = mark_pattern(WORD)
+    OTHER_MARK = mark_pattern("(?:" + "|".join(w for w in MARK_WORDS.values() if w != WORD) + ")")
+    MAP, DATA_MAP = lane.map_tsv, lane.record / "data-map.tsv"
+    MODULES = lane.record / "stage4-modules.tsv"
+    PROTOTYPE_ELF, RELEASE_ELF = lane.reference, lane.target
+    ELF_ROLES = (lane.reference_role, lane.target_role)
+    ORIGIN_MAP = lane.reference_record / "data-map.tsv" if lane.reference_record else None
+    BASE_REF = APACHE_PROTO_BASE if lane.name == "apache-proto" else RELEASE_BASE
+
+
+def skip_other_marks(lines: list[str], number: int) -> int:
+    """The first line from ``number`` on that is not part of another lane's mark."""
+    while number < len(lines) and OTHER_MARK.match(lines[number]):
+        while number < len(lines) - 1 and "*/" not in lines[number]:
+            number += 1
+        number += 1
+    return number
+
+
+def line_above_marks(lines: list[str], number: int) -> int:
+    """The line above ``number``, over the other lane's marks that stand there (-1: none)."""
+    number -= 1
+    while number >= 0 and lines[number].rstrip().endswith("*/"):
+        start = number
+        while start > 0 and "/*" not in lines[start]:
+            start -= 1
+        if not OTHER_MARK.match(lines[start]):
+            break
+        number = start - 1
+    return number
 
 
 def read_tsv(path: Path) -> list[dict[str, str]]:
@@ -639,7 +702,7 @@ def load_images(root: Path):
     import elfimage  # the lane's reader (standard library only)
 
     try:
-        return (elfimage.load(root / PROTOTYPE_ELF, "prototype"), elfimage.load(root / RELEASE_ELF, "release")), None
+        return (elfimage.load(root / PROTOTYPE_ELF, ELF_ROLES[0]), elfimage.load(root / RELEASE_ELF, ELF_ROLES[1])), None
     except (OSError, ValueError) as error:
         return None, str(error)
 
@@ -692,6 +755,10 @@ class DataFacts:
             p, rel = _int(r["prototype_address"]), _int(r["release_address"])
             if p is not None and rel is not None:
                 spans.append((p, max(_int(r.get("prototype_size", "")) or 1, 1), rel))
+        self.origin = None
+        if ORIGIN_MAP is not None and (root / ORIGIN_MAP).exists():
+            self.origin = {_int(r["release_address"]): _int(r["prototype_address"])
+                           for r in read_tsv(root / ORIGIN_MAP)}
         spans.sort()
         self.spans, self.span_starts = spans, [s[0] for s in spans]
         self.annotated = set()
@@ -754,6 +821,8 @@ class DataFacts:
     def provider(self, row) -> str | None:
         """The classification that makes the row provider data, or None."""
         pa = _int(row["prototype_address"])
+        if self.origin is not None:
+            pa = self.origin.get(pa)
         if pa is None or pa in self.annotated or not self.providers:
             return None
         classification, library = self.providers.get(pa, ("", ""))
@@ -792,8 +861,9 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         """The line of the mark directly under the fence (under any copy of a doubled fence), or None."""
         lines = tree.lines(rel)
         for copy in tree.copies.get((rel, number), [number]):
-            if copy + 1 < len(lines) and MARK.match(lines[copy + 1]):
-                return copy + 1
+            under = skip_other_marks(lines, copy + 1)
+            if under < len(lines) and MARK.match(lines[under]):
+                return under
         return None
 
     def mark_at(rel: str, number: int):
@@ -837,7 +907,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         mark = mark_at(*fence) if fence else None
         if fence is None and cls in ("deviating", "removed") and not_at_base(symbol):
             where = defined_now(tree, row, own_files) if cls == "deviating" else None
-            label = f"{symbol} ({cls}{', release ' + norm(release) if cls == 'deviating' else ''})"
+            label = f"{symbol} ({cls}{f', {WORD} ' + norm(release) if cls == 'deviating' else ''})"
             if cls == "removed":
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if where:
@@ -862,10 +932,10 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             continue
         if cls == "deviating":
             if fence is None:
-                findings.append(f"{symbol} (deviating, release {release}): no definition fence in src/"
+                findings.append(f"{symbol} (deviating, {WORD} {release}): no definition fence in src/"
                                 + (" (the base has one)" if base_fences is not None else ""))
             elif mark != ("deviating", norm(release)):
-                findings.append(f"{symbol}: no 'release {norm(release)}: deviating' mark under its fence ({fence[0]}:{fence[1] + 1})")
+                findings.append(f"{symbol}: no '{WORD} {norm(release)}: deviating' mark under its fence ({fence[0]}:{fence[1] + 1})")
             else:
                 counts["deviating"] += 1
         elif cls == "removed":
@@ -880,7 +950,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                                 + (" (the base has one)" if base_fences is not None else ""))
                 continue
             if mark != ("removed", None):
-                findings.append(f"{symbol}: no 'release: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")
+                findings.append(f"{symbol}: no '{WORD}: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")
                 continue
             counts["removed"] += 1
             if inlined:
@@ -928,7 +998,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             kind, address, rest = match.group(2), match.group(1) and norm(match.group(1)), match.group(3)
             clauses = [c.strip() for c in rest.split("*/")[0].split(";")[1:]]
             where = f"{rel}:{number + 1}"
-            above = FENCE.match(lines[number - 1]) if number else None
+            over = line_above_marks(lines, number)
+            above = FENCE.match(lines[over]) if over >= 0 else None
             above_rows = by_symbol.get(above.group(2), []) if above else []
             row = by_release.get(address) or data_by_release.get(address) if address else None
             if (kind not in ("deviating", "removed", "new") or (kind == "removed") != (address is None)
@@ -943,9 +1014,9 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                     else:
                         findings.append(f"{where}: a removed mark not under the fence of a removed row")
             elif row is None:
-                findings.append(f"{where}: release {address} is no release address of the function or data map")
+                findings.append(f"{where}: {WORD} {address} is no {WORD} address of the function or data map")
             elif row["class"] != kind:
-                findings.append(f"{where}: the map calls release {address} {row['class']}, the mark {kind}")
+                findings.append(f"{where}: the map calls {WORD} {address} {row['class']}, the mark {kind}")
             elif kind == "deviating":
                 if marks_above.get((rel, number)) is row:
                     if clauses[0] in DETAILS:
@@ -970,7 +1041,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             if norm(row["release_address"]) in marked_new:
                 counts["new"] += 1
             else:
-                findings.append(f"new {norm(row['release_address'])}: no 'release {norm(row['release_address'])}: new' mark in {module_dir}")
+                findings.append(f"new {norm(row['release_address'])}: no '{WORD} {norm(row['release_address'])}: new' mark in {module_dir}")
 
     for row in data_mine:
         if row["class"] not in ("new", "removed", "deviating"):
@@ -1077,11 +1148,14 @@ def main(argv: list[str] | None = None) -> int:
     target.add_argument("--all", action="store_true", help="every module of stage4-modules.tsv")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
-    parser.add_argument("--base", default=BASE_REF, help="git ref of the stage 4 base (default: BASE_REF)")
+    parser.add_argument("--lane", choices=sorted(MARK_WORDS), default="release",
+                        help="whose marks to check (default: release)")
+    parser.add_argument("--base", help="git ref of the stage 4 base (default: the lane's)")
     parser.add_argument("--base-dir", type=Path, help="a snapshot tree to compare with instead of a git ref")
     args = parser.parse_args(argv)
+    use_lane(args.lane)
     try:
-        report = run(args.root, args.check, args.all, Base(args.root, args.base, args.base_dir))
+        report = run(args.root, args.check, args.all, Base(args.root, args.base or BASE_REF, args.base_dir))
     except UsageError as error:
         print(f"srcmarks: {error}", file=sys.stderr)
         return 2

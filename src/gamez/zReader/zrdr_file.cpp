@@ -27,7 +27,24 @@
 /* port: removed #include "Apps/FTS/gamever.h" (header deleted with the PC-only code in 5b05af1; nothing here uses it) */
 
 #include "gamez/zSystem/zsys.h"
-#include "gamez/zUtil/util_stack.h"
+#include "posix/strcasecmp.h"
+
+/* The image of a compiled reader (12 bytes; SOCOM 1's had 8: no version and flags). The strings
+ * follow it, the nodes stand at `nodes`, the root first and its elements right after it. In the file
+ * a string is an offset into the strings and an array one from the root node; Resolve makes both
+ * addresses. guess: the names. */
+struct zrdr_header
+{
+	u16 version; /* zrdr_file_version, else the image is refused */
+	u16 flags;
+	u32 bytes; /* of the strings */
+	u32 nodes; /* offset of the root node */
+};
+
+#define ZRDR_HEADER_RESOLVED 0x1 /* the image holds addresses */
+
+/* s2_proto 0x557efc: new; guess: the name */
+static u16 zrdr_file_version = 1;
 
 /* @socom-skeleton decl include */
 #include "gamez/zArchive/zar.h"
@@ -37,13 +54,12 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body zrdr_tobool__FPC5_zrdrPb */
+/* s2_proto 0x273100: deviating; the string first; a real is accepted too (non-zero once made an integer); its "off" is another copy (0x51d918, was 0x467e88) */
 bool zrdr_tobool(const _zrdr *reader, bool *output)
 {
-	/* 0x23d570: an integer (non-zero) or the strings true/on, false/off; an array of at least
-	 * one value reads its first value (array[1]; array[0] holds the count). True when a value
-	 * was read. Without an output the value goes to a local. (Was: an array read its count,
-	 * so every array value - looped (0), disabled (false) - read true; an integer returned
-	 * false; no output returned false.) */
+	/* 0x273100 (s2): a number (not 0) or the strings true/on, false/off; an array with elements
+	 * reads its first one. True when a value was read. Without an output the value goes to a
+	 * local. */
 	bool dummy;
 
 	if (!output)
@@ -52,17 +68,12 @@ bool zrdr_tobool(const _zrdr *reader, bool *output)
 	if (!reader)
 		return false;
 
-	if (reader->type == ZRDR_ARRAY && reader->array->integer >= 2)
-		reader = &reader->array[1];
+	if (reader->GetArraySize() != 0)
+		reader = reader->Get(0);
 
-	if (reader->type == ZRDR_INTEGER)
+	switch (reader->type)
 	{
-		*output = reader->integer != 0;
-		return true;
-	}
-
-	if (reader->type == ZRDR_STRING)
-	{
+	case ZRDR_STRING:
 		if (strcasecmp(reader->string, "true") == 0 || strcasecmp(reader->string, "on") == 0)
 		{
 			*output = true;
@@ -73,86 +84,97 @@ bool zrdr_tobool(const _zrdr *reader, bool *output)
 			*output = false;
 			return true;
 		}
+		break;
+
+	case ZRDR_INTEGER:
+	case ZRDR_REAL:
+		*output = reader->GetInt() != 0;
+		return true;
 	}
 
 	return false;
 }
 
+/* s2_proto 0x2732b0: new; zrdr_findRfloat's body of SOCOM 1 */
+bool zrdr_toRfloat(const _zrdr *reader, Rfloat *output)
+{
+	/* 0x2732b0 (s2): one value -> {value, 0}; two or more -> {first, second - first} */
+	if (reader == NULL || reader->GetArraySize() == 0)
+		return false;
+
+	if (reader->GetArraySize() == 1)
+	{
+		output->m_min = reader->Get(0)->GetFloat();
+		output->m_range = 0.0f;
+	}
+	else
+	{
+		f32 max = reader->Get(1)->GetFloat();
+		f32 min = reader->Get(0)->GetFloat();
+		output->m_min = min;
+		output->m_range = max - min;
+	}
+
+	return true;
+}
+
+/* s2_proto 0x273460: new */
+bool zrdr_toIRECT(const _zrdr *reader, IRECT *output)
+{
+	if (reader == NULL || reader->GetArraySize() < 4)
+		return false;
+
+	output->x = reader->Get(0)->GetInt();
+	output->y = reader->Get(1)->GetInt();
+	output->width = reader->Get(2)->GetInt();
+	output->height = reader->Get(3)->GetInt();
+	return true;
+}
+
 /* @socom-skeleton body zrdr_toINT__FPC5_zrdrPii */
 /* release 0x240fc0: deviating; compiler only; a real is converted inline (cvt.w.s, 0x24102c (release)) where the prototype calls fptosi (0x23d4fc), so the release needs no frame */
+/* s2_proto 0x273020: deviating; another type writes 0 (was: left the output) */
 bool zrdr_toINT(const _zrdr *reader, int *output, int size)
 {
-	if (!reader)
+	if (reader == NULL || !reader->IsArray() || (u32)size > reader->GetArraySize())
 		return false;
 
-	if (reader->type != ZRDR_ARRAY)
-		return false;
-
-	if (reader->array->integer < size + 1)
-		return false;
-
-	/* 0x23d4e4: value i to output[i] (a real truncated); another type leaves it. Was: every
-	 * value written to output[0], another type as 0 */
 	for (s32 i = 0; i < size; i++)
-	{
-		_zrdr* node = &reader->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			output[i] = static_cast<s32>(node->real);
-		else if (node->type == ZRDR_INTEGER)
-			output[i] = node->integer;
-	}
+		output[i] = reader->Get(i)->GetInt();
 
 	return true;
 }
 
 /* @socom-skeleton body zrdr_toREAL__FPC5_zrdrPfi */
+/* s2_proto 0x272f50: deviating; another type writes 0 (was: left the output) */
 bool zrdr_toREAL(const _zrdr *reader, float *output, int size)
 {
-	if (!reader)
+	if (reader == NULL || !reader->IsArray() || (u32)size > reader->GetArraySize())
 		return false;
 
-	if (reader->type != ZRDR_ARRAY)
-		return false;
-
-	if (reader->array->integer < size + 1)
-		return false;
-
-	/* 0x23d404: value i to output[i] (an integer converted); another type leaves it. Was: the
-	 * loop started at 1 and stopped one short, and every value went to output[0] through an
-	 * s32 (reals truncated): gear offsets / rotations (CCharacterType::Open) and the zAnim
-	 * tables read wrong or uninitialised values */
 	for (s32 i = 0; i < size; i++)
-	{
-		_zrdr* node = &reader->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			output[i] = node->real;
-		else if (node->type == ZRDR_INTEGER)
-			output[i] = static_cast<f32>(node->integer);
-	}
+		output[i] = reader->Get(i)->GetFloat();
 
 	return true;
 }
 
 /* @socom-skeleton body zrdr_findSTRING__FPC5_zrdrPCcPPCc */
+/* s2_proto 0x272e30: deviating; the node layout (no count element) */
 bool zrdr_findSTRING(const _zrdr *reader, const char *name, const char **list)
 {
-	auto tag = zrdr_findtag_startidx(reader, name, 1);
+	/* 0x23d300: a value in parentheses is its first element; the integer 0 is a NULL string */
+	const _zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (!tag)
+	if (tag == NULL || list == NULL)
 		return false;
 
-	if (!list)
-		return false;
+	if (tag->GetArraySize() != 0)
+		tag = tag->Get(0);
 
-	/* 0x23d328: a value in parentheses is its first element - the array's element count is
-	 * its first node's integer (lw 4(array)); was the header's 16-bit length field, which a
-	 * parsed array leaves 0, so NAME ("x") never matched (materials.rdr's soils) */
-	if (tag->type == ZRDR_ARRAY)
+	if (tag->type == ZRDR_INTEGER && tag->integer == 0)
 	{
-		if (tag->array->integer > 1)
-			tag = &tag->array[1];
+		*list = NULL;
+		return true;
 	}
 
 	if (tag->type == ZRDR_STRING)
@@ -161,104 +183,70 @@ bool zrdr_findSTRING(const _zrdr *reader, const char *name, const char **list)
 		return true;
 	}
 
-	if (tag->type == ZRDR_INTEGER && tag->integer == 0)
-	{
-		*list = NULL;
-		return true;
-	}
-
 	return false;
 }
 
 /* @socom-skeleton body zrdr_findPNT3D__FPC5_zrdrPCcP5PNT3D */
+/* s2_proto 0x272d30: deviating; another type writes 0 (was: left its axis) */
 bool zrdr_findPNT3D(const _zrdr *reader, const char *name, PNT3D *output)
 {
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1);
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (!tag)
-		return false;
-
-	if (tag->type != ZRDR_ARRAY)
-		return false;
-
-	/* 0x23d268: three values (four nodes with the count); another type leaves its axis.
-	 * Was: two values were enough (the third read past the array) and another type wrote the
-	 * previous axis */
-	if (tag->array->integer < 4)
+	if (tag == NULL || tag->GetArraySize() < 3)
 		return false;
 
 	for (s32 i = 0; i < 3; i++)
-	{
-		_zrdr* node = &tag->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			(&output->x)[i] = node->real;
-		else if (node->type == ZRDR_INTEGER)
-			(&output->x)[i] = static_cast<f32>(node->integer);
-	}
+		(&output->x)[i] = tag->Get(i)->GetFloat();
 
 	return true;
 }
 
 /* @socom-skeleton body zrdr_findPNT2D__FPC5_zrdrPCcP5PNT2D */
+/* s2_proto 0x272c30: deviating; another type writes 0 (was: left its axis) */
 bool zrdr_findPNT2D(const _zrdr *reader, const char *name, PNT2D *output)
 {
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1);
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (!tag)
+	if (tag == NULL || tag->GetArraySize() < 2)
 		return false;
 
-	if (tag->type != ZRDR_ARRAY)
-		return false;
-
-	if (tag->array->integer < 3)
-		return false;
-
-	/* 0x23d1bc: another type leaves its axis (was: the previous axis, or 0, written) */
 	for (s32 i = 0; i < 2; i++)
-	{
-		_zrdr* node = &tag->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			(&output->x)[i] = node->real;
-		else if (node->type == ZRDR_INTEGER)
-			(&output->x)[i] = static_cast<f32>(node->integer);
-	}
+		(&output->x)[i] = tag->Get(i)->GetFloat();
 
 	return true;
 }
 
 /* @socom-skeleton stub zrdr_findIPNT2D__FPC5_zrdrPCcP6IPNT2D */
 /* release 0x240be0: deviating; compiler only; a real is converted inline (cvt.w.s, 0x240c54 (release)) where the prototype calls fptosi (0x23d0f4); fewer saved registers */
+/* s2_proto 0x272b30: deviating; another type writes 0 (was: left its axis) */
 bool zrdr_findIPNT2D(const _zrdr *reader, const char *name, IPNT2D *output)
 {
-	/* 0x23d070: the tag's first two values (reals truncated); other types leave them */
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1);
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (tag == NULL || tag->type != ZRDR_ARRAY || tag->array->integer < 3)
+	if (tag == NULL || tag->GetArraySize() < 2)
 		return false;
 
 	for (s32 i = 0; i < 2; i++)
-	{
-		_zrdr* node = &tag->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			(&output->x)[i] = (s32)node->real;
-		else if (node->type == ZRDR_INTEGER)
-			(&output->x)[i] = node->integer;
-	}
+		(&output->x)[i] = tag->Get(i)->GetInt();
 
 	return true;
 }
 
 /* @socom-skeleton body zrdr_findbool__FPC5_zrdrPCcPb */
+/* s2_proto 0x272ab0: deviating; the search starts at element 0 (the node layout) */
 bool zrdr_findbool(const _zrdr *reader, const char *tag, bool *output)
 {
-	_zrdr* rdr = zrdr_findtag_startidx(reader, tag, 1);
-	return zrdr_tobool(rdr, output);
+	return zrdr_tobool(zrdr_findtag_startidx(reader, tag, 0), output);
+}
+
+/* s2_proto 0x272af0: new */
+bool zrdr_findIRECT(const _zrdr *reader, const char *name, IRECT *output)
+{
+	return zrdr_toIRECT(zrdr_findtag_startidx(reader, name, 0), output);
 }
 
 /* @socom-skeleton body zrdr_free__FP8CRdrFile */
+/* s2_proto 0x272590: deviating; ~CRdrFile inline (its change) */
 bool zrdr_free(CRdrFile* file)
 {
 	if (!file)
@@ -273,288 +261,303 @@ bool zrdr_free(CRdrFile* file)
 }
 
 /* @socom-skeleton body __ct__8CRdrFileFv */
-CRdrFile::CRdrFile() : _zrdr()
+/* s2_proto 0x2724a0: deviating; the first word cleared whole; m_strings is CSTable(0, 1024) here; m_flags */
+CRdrFile::CRdrFile() : _zrdr(), m_strings(0, 1024)
 {
 	m_buffer = NULL;
 	m_size = 0;
+	m_flags = 0;
 }
 
 /* @socom-skeleton stub __dt__8CRdrFileFv */
+/* s2_proto 0x2723f0: deviating; a buffer used in place (ZRDR_FLAG_NONALLOC) is only forgotten; m_flags cleared */
 CRdrFile::~CRdrFile()
 {
-	/* 0x23ce90: a parsed file frees its arrays, a packed one its buffer ("zrdr_file.cpp" 48);
-	 * the string table and the _zrdr part follow (member / base destructors) */
+	/* 0x23ce90: a parsed file frees its arrays, a packed one its buffer; the string table and the
+	 * _zrdr part follow (member / base destructors) */
 	if (m_buffer == NULL)
 	{
 		zrdr_freearray(this);
 	}
 	else
 	{
-		_free(m_buffer, "zrdr_file.cpp", 48);
+		if ((m_flags & ZRDR_FLAG_NONALLOC) == 0)
+			_zfree(m_buffer, "zrdr_file.cpp", 76);
+
 		m_buffer = NULL;
 		m_size = 0;
 	}
+
+	m_flags = 0;
 }
 
 /* port: zrdr_countarray__FP5_zrdr 0x23ca30 has no skeleton fence */
+/* s2_proto 0x27a990: deviating; no count element in the sum; a shared array counts 0. It stands with zrdr_util.cpp's functions there (guess: the file) */
 u32 zrdr_countarray(_zrdr *node)
 {
-	/* 0x23ca30: an array's node count (its count slot included) plus its sub-arrays' (one
-	 * recursion level unrolled in the ELF); 0 for anything else */
-	u32 count = 0;
-	if (node->type != ZRDR_ARRAY)
+	/* 0x23ca30: an array's elements plus its sub-arrays' (two recursion levels unrolled in the
+	 * ELF); 0 for anything else */
+	if (!node->IsArray() || node->shared)
 		return 0;
-	count += node->array->integer;
-	for (s32 i = 1; i < node->array->integer; i++)
-		count += zrdr_countarray(&node->array[i]);
+
+	u32 size = node->GetArraySize();
+	u32 count = size;
+
+	for (u32 i = 0; i < size; i++)
+		count += zrdr_countarray(node->Get(i));
+
 	return count;
 }
 
 /* @socom-skeleton stub Pack__8CRdrFileFP5_zrdrP5_zrdri */
-_zrdr * CRdrFile::Pack(_zrdr *node, _zrdr *dst, int delta)
+/* s2_proto 0x272270: deviating; a shared array takes the new place of the one it shares (map: old place -> new place, filled here); the number of nodes left is counted down */
+_zrdr * CRdrFile::Pack(_zrdr *node, _zrdr *dst, int *remaining, int delta, std::map<_zrdr *, _zrdr *> &moved)
 {
 	/* 0x23cce0: the array's nodes copied to dst (the node then points at the copy), strings moved
 	 * by delta (the string table's new place), sub-arrays packed after it in order; returns the
-	 * first free node (the ELF unrolls one level of the recursion) */
-	u32 n = node->array->integer;
+	 * first free node. The array a shared node stands for is always packed before it: zrdr_dedupe
+	 * walks in the same order. */
+	if (node->shared)
+	{
+		node->array = moved[node->array];
+		return dst;
+	}
+
+	s32 n = node->GetArraySize();
 	memcpy(dst, node->array, n * 8);
+	moved[node->array] = dst;
 	node->array = dst;
 	dst += n;
-	for (u32 i = 1; i < n; i++) {
-		_zrdr *e = &node->array[i];
+	*remaining -= n;
+
+	for (s32 i = 0; i < n; i++)
+	{
+		_zrdr *e = node->Get(i);
+
 		if (e->type == ZRDR_STRING)
 			e->string += delta;
 		else if (e->type == ZRDR_ARRAY)
-			dst = Pack(e, dst, delta);
+			dst = Pack(e, dst, remaining, delta, moved);
 	}
+
 	return dst;
 }
 
 /* @socom-skeleton stub _fixup__FP7CSTablePv */
+/* s2_proto 0x272060: deviating; the node layout; CSTable::FindString is virtual (zUtil's) */
 void _fixup(CSTable *table, void *data)
 {
 	/* 0x23cb50 (CSTable::Pack's callback): every string node's text pointed at the packed table's
-	 * copy (FindString), through two array levels per call */
+	 * copy (FindString); two array levels unrolled in the ELF */
 	_zrdr *node = (_zrdr *)data;
-	if (node->type == ZRDR_ARRAY) {
-		u32 n = node->array->integer - 1;
-		for (u32 i = 0; i < n; i++) {
-			_zrdr *e = node->Get(i);
-			if (e->type == ZRDR_ARRAY) {
-				u32 m = e->array->integer - 1;
-				for (u32 j = 0; j < m; j++)
-					_fixup(table, e->Get(j));
-			} else if (e->type == ZRDR_STRING) {
-				e->string = table->FindString(e->string);
-			}
-		}
-	} else if (node->type == ZRDR_STRING) {
+
+	if (node->type == ZRDR_ARRAY)
+	{
+		s32 n = node->GetArraySize();
+
+		for (s32 i = 0; i < n; i++)
+			_fixup(table, node->Get(i));
+	}
+	else if (node->type == ZRDR_STRING)
+	{
 		node->string = table->FindString(node->string);
 	}
 }
 
 /* @socom-skeleton stub Pack__8CRdrFileFv */
+/* s2_proto 0x271de0: deviating; equal arrays stored once first (zrdr_dedupe); the 12-byte header; the root node stored too, before its elements; _calloc (was _malloc), line tags 174 and 200 (were 125 and 144) */
 unsigned int CRdrFile::Pack()
 {
-	/* 0x23c7a0: the reader as one buffer: {string bytes, node offset}, the string table, then
-	 * (16-aligned) every node; the parsed arrays are freed. Returns the buffer size (at once
-	 * when already packed). */
+	/* 0x23c7a0: the reader as one buffer: the header, the string table, then (16-aligned) every
+	 * node; the parsed arrays are freed. Returns the buffer size (at once when already packed). */
 	if (m_buffer != NULL)
 		return m_size;
+
+	std::map<_zrdr *, _zrdr *> moved;
+	zrdr_dedupe(this);
 	m_strings.Pack(_fixup, this);
-	u32 count = 0;
-	if (type == ZRDR_ARRAY) {
-		count += array->integer;
-		for (s32 i = 1; i < array->integer; i++)
-			count += zrdr_countarray(&array[i]);
-	}
-	u32 nodes = m_strings.m_bytes + 8;
+
+	int count = zrdr_countarray(this) + 1;
+	u32 nodes = m_strings.m_bytes + sizeof(zrdr_header);
+
 	if (nodes & 0xf)
 		nodes += 16 - (nodes & 0xf);
+
 	u32 total = nodes + count * 8;
-	u32 *buffer = (u32 *)_malloc(total, "zrdr_file.cpp", 125);
-	buffer[0] = m_strings.m_bytes;
-	buffer[1] = nodes;
-	int delta = m_strings.Relocate((void *)(buffer + 2));
+	char *buffer = (char *)_calloc(total, 1, "zrdr_file.cpp", 174);
+	zrdr_header *header = (zrdr_header *)buffer;
+	header->version = zrdr_file_version;
+	header->flags = 0;
+	header->bytes = m_strings.m_bytes;
+	header->nodes = nodes;
+
+	int delta = m_strings.Relocate(header + 1, 0, false); /* the table reads this buffer from here on */
 	_zrdr *parsed = type == ZRDR_ARRAY ? array : NULL;
-	_zrdr *dst = (_zrdr *)((char *)buffer + nodes);
-	u32 n = array->integer;
-	memcpy(dst, array, n * 8);
-	array = dst;
-	dst += n;
-	for (u32 i = 1; i < n; i++) {
-		_zrdr *e = &array[i];
-		if (e->type == ZRDR_STRING)
-			e->string += delta;
-		else if (e->type == ZRDR_ARRAY)
-			dst = Pack(e, dst, delta);
-	}
-	m_strings.ReleaseBuffer(true);
-	if (m_buffer != NULL)
-		_free(m_buffer, "zrdr_file.cpp", 144);
+
+	_zrdr *root = (_zrdr *)(buffer + nodes);
+	*(u32 *)root = *(u32 *)this;
+	root->array = array;
+	int remaining = count - 1;
+	Pack(root, root + 1, &remaining, delta, moved);
+	array = root->array;
+
+	if (m_buffer != NULL) /* never: tested at the start */
+		_zfree(m_buffer, "zrdr_file.cpp", 200);
+
 	m_buffer = NULL;
-	m_buffer = (char *)buffer;
+	m_buffer = buffer;
 	m_size = total;
+
 	_zrdr old;
-	old.type = ZRDR_ARRAY;
-	old.isclone = 0;
-	old.packed = 0;
 	old.array = parsed;
+	old.type = ZRDR_ARRAY;
+	old.length = length;
 	zrdr_freearray(&old);
 	return m_size;
 }
 
 /* @socom-skeleton body _resolveA__FP5_zrdrPC5_zrdrPCc */
+/* s2_proto 0x271b50: deviating; the node layout; a shared array's elements are left alone */
 void _resolveA(_zrdr *self, const _zrdr *root, const char *name)
 {
 	/* 0x23c660: the inverse of _resolveB - a packed reader's pointers made relative for the
-	 * archive's copy: strings to the string table `name`, arrays to the node block `root` (an
-	 * array after its children, which are read through it). Was a loop without an end test
-	 * that also took string offsets off the arrays (CRdrFile::Insert, the card saves) */
+	 * archive's copy: strings to the string table `name`, arrays to the root node `root` (an
+	 * array after its children, which are read through it; two levels unrolled in the ELF) */
 	if (self->type == ZRDR_STRING)
 	{
 		self->string -= (s32)name;
-		return;
 	}
-
-	if (self->type != ZRDR_ARRAY)
-		return;
-
-	for (s32 i = 1; i < self->array->integer; i++)
+	else if (self->type == ZRDR_ARRAY)
 	{
-		_zrdr* node = &self->array[i];
-
-		if (node->type == ZRDR_STRING)
+		if (!self->shared)
 		{
-			node->string -= (s32)name;
-		}
-		else if (node->type == ZRDR_ARRAY)
-		{
-			for (s32 j = 1; j < node->array->integer; j++)
-				_resolveA(&node->array[j], root, name);
+			u32 n = self->GetArraySize();
 
-			node->string -= (s32)root;
+			for (u32 i = 0; i < n; i++)
+				_resolveA(self->Get(i), root, name);
 		}
+
+		self->string -= (s32)root;
 	}
-
-	self->string -= (s32)root;
 }
 
 /* @socom-skeleton body _resolveB__FP5_zrdrPC5_zrdrPCc */
+/* s2_proto 0x271a30: deviating; the node layout; a string with a negative offset becomes the integer 0; a shared array's elements are left alone (resolved through the array itself) */
 void _resolveB(_zrdr *self, const _zrdr *root, const char *name)
 {
+	/* 0x23c510: a packed reader's offsets made addresses, an array before its children */
 	if (self->type == ZRDR_STRING)
 	{
-		// Assign string pointer to point at the entry in the string table
-		self->string += (s32)name;
-	}
-
-	if (self->type != ZRDR_ARRAY)
-		return;
-
-	self->string += (s32)root;
-
-	for (u32 i = 1; i < self->array->integer; i++)
-	{
-		_zrdr* child = &self->array[i];
-
-		if (child->type == ZRDR_STRING)
-			child->string += (s32)name;
-
-		if (child->type == ZRDR_ARRAY)
+		if (self->integer < 0)
 		{
-			child->string += (s32)root;
+			self->array = NULL;
+			self->type = ZRDR_INTEGER;
+		}
+		else
+		{
+			self->string += (s32)name;
+		}
+	}
+	else if (self->type == ZRDR_ARRAY)
+	{
+		self->string += (s32)root;
 
-			for (u32 j = 1; j < child->array->integer; j++)
-				_resolveB(&child->array[j], root, name);
+		if (!self->shared)
+		{
+			u32 n = self->GetArraySize();
+
+			for (u32 i = 0; i < n; i++)
+				_resolveB(self->Get(i), root, name);
 		}
 	}
 }
 
 /* @socom-skeleton body Resolve__8CRdrFileFb */
+/* s2_proto 0x271900: deviating; works on the image's own root node (the header's offset) and copies its value and length here; the header remembers a resolved image, so one used in place is not relocated twice */
 bool CRdrFile::Resolve(bool resolveA)
 {
-	/* 0x23c360: the buffer is {string table bytes, node offset}, the strings from +8, the nodes
-	 * at the offset. resolveA makes the root's pointers relative (its children through
-	 * _resolveA, a string to the table, an array to the nodes); otherwise they are made
-	 * absolute (_resolveB's order: the array first, then its children) and the string table
-	 * reads the buffer. Was: resolveA took a byte of the buffer as the node address, did not
-	 * offset an array root and took a string root off the nodes; a string root was set to the
-	 * table's start and a non-array root gave the table the buffer's address as its size. */
-	char* start = m_buffer;
-
-	if (!start)
+	/* 0x271900 (s2): resolveA makes the image's addresses offsets (for the archive's copy);
+	 * otherwise the offsets become addresses and the string table reads the image */
+	if (m_buffer == NULL)
 		return false;
 
-	const char* str;
-	const _zrdr* resolved;
+	zrdr_header *header = (zrdr_header *)m_buffer;
+	_zrdr *root = (_zrdr *)(m_buffer + header->nodes);
+	char *strings = (char *)(header + 1);
 
 	if (resolveA)
 	{
-		str = start != NULL ? start + 8 : NULL;
-		resolved = start != NULL ? reinterpret_cast<_zrdr*>(start + reinterpret_cast<s32*>(start)[1]) : NULL;
-
-		if (type == ZRDR_STRING)
-		{
-			string -= reinterpret_cast<s32>(str);
-		}
-		else if (type == ZRDR_ARRAY)
-		{
-			for (s32 i = 1; i < array->integer; i++)
-				_resolveA(&array[i], resolved, str);
-
-			string -= reinterpret_cast<s32>(resolved);
-		}
-
+		_resolveA(root, root, strings);
+		header->flags &= ~ZRDR_HEADER_RESOLVED;
 		return true;
 	}
 
-	str = start != NULL ? start + 8 : NULL;
-	resolved = start != NULL ? reinterpret_cast<_zrdr*>(start + reinterpret_cast<s32*>(start)[1]) : NULL;
-
-	if (type == ZRDR_STRING)
+	if ((header->flags & ZRDR_HEADER_RESOLVED) == 0)
 	{
-		string += reinterpret_cast<s32>(str);
+		_resolveB(root, root, strings);
+		header->flags |= ZRDR_HEADER_RESOLVED;
 	}
-	else if (type == ZRDR_ARRAY)
+	/* ELF quirk kept: an image met resolved (used in place a second time) gets its root's value
+	 * set again, a string to the first string, an array to the root node itself, though its
+	 * elements stand after it (root + 1): the reader is then its own first element */
+	else if (root->type == ZRDR_STRING)
 	{
-		string += reinterpret_cast<s32>(resolved);
-
-		for (s32 i = 1; i < array->integer; i++)
-			_resolveB(&array[i], resolved, str);
+		root->string = strings;
+	}
+	else if (root->type == ZRDR_ARRAY)
+	{
+		root->array = root;
 	}
 
-	start = m_buffer;
-	m_strings.LoadTable(start != NULL ? start + 8 : NULL, *reinterpret_cast<u32*>(start), false);
+	array = root->array;
+	length = root->length;
+	m_strings.LoadTable(m_buffer + sizeof(zrdr_header), header->bytes, false);
 	return true;
 }
 
 /* @socom-skeleton body Load__8CRdrFileFPQ23zar4CZARPQ23zar4CKey */
-CRdrFile* CRdrFile::Load(zar::CZAR* archive, zar::CKey* key)
+/* s2_proto 0x271820: deviating; a third argument, the ZRDR_FLAG_* bits: ZRDR_FLAG_NONALLOC takes the image where it lies in the archive's memory (CZAR::FetchLIP) instead of a copy; the reader itself is made by LoadFromBuffer; _calloc (was _malloc), line tag 350 (was 232) */
+CRdrFile* CRdrFile::Load(zar::CZAR* archive, zar::CKey* key, u32 flags)
 {
-	if (!key)
+	/* ELF quirk kept: the copy is not freed when Fetch fails or the image is refused */
+	if (key == NULL || key->GetSize() == -1)
 		return NULL;
 
-	if (key->GetSize() == -1)
-		return NULL;
+	s32 size = key->GetSize();
+	void* buffer = NULL;
+	bool fetched;
 
-	size_t keySize = key->GetSize();
+	if (flags & ZRDR_FLAG_NONALLOC)
+	{
+		fetched = archive->FetchLIP(key, &buffer);
+	}
+	else
+	{
+		buffer = _calloc(size, 1, "zrdr_file.cpp", 350);
+		fetched = archive->Fetch(key, buffer, size, 0); /* port: 4th argument 0 (0x23c274) */
+	}
 
-	void* zrdr_buf = _malloc(keySize, "zrdr_file.cpp", 232);
+	return fetched ? LoadFromBuffer(buffer, size, flags) : NULL;
+}
 
-	if (!archive->Fetch(key, zrdr_buf, keySize, 0)) /* port: 4th argument 0 (0x23c274) */
+/* s2_proto 0x2715b0: new; the second half of SOCOM 1's Load */
+CRdrFile* CRdrFile::LoadFromBuffer(void* buffer, u32 size, u32 flags)
+{
+	/* 0x2715b0 (s2): a reader on an image in memory, which it owns unless ZRDR_FLAG_NONALLOC is
+	 * set; NULL for another version. One that does not resolve is deleted, its buffer with it */
+	if (static_cast<zrdr_header*>(buffer)->version != zrdr_file_version)
 		return NULL;
 
 	CRdrFile* rdrFile = new CRdrFile();
-	CSTable stable = CSTable(0, 1024);
+	rdrFile->m_flags = flags;
+	rdrFile->m_buffer = static_cast<char*>(buffer);
+	rdrFile->m_size = size;
 
-	rdrFile->m_strings = stable;
-	rdrFile->m_buffer = static_cast<char*>(zrdr_buf);
-	rdrFile->m_size = keySize;
+	zrdr_header* header = reinterpret_cast<zrdr_header*>(rdrFile->m_buffer);
 	rdrFile->type = ZRDR_ARRAY;
 	rdrFile->array = NULL;
+	rdrFile->length = reinterpret_cast<_zrdr*>(rdrFile->m_buffer + header->nodes)->length;
 
-	/* 0x23c318: a reader that does not resolve is deleted and NULL returned */
 	if (!rdrFile->Resolve(false))
 	{
 		delete rdrFile;
@@ -565,47 +568,35 @@ CRdrFile* CRdrFile::Load(zar::CZAR* archive, zar::CKey* key)
 }
 
 /* @socom-skeleton stub Insert__8CRdrFileFPQ23zar4CZARPQ23zar4CKey */
+/* s2_proto 0x2717b0: deviating; Resolve both ways instead of its written-out body */
 zar::CKey * CRdrFile::Insert(zar::CZAR *archive, zar::CKey *key)
 {
 	/* 0x23c130: packed, its pointers made relative for the archive's copy, stored under the key,
-	 * made absolute again; the string table then reads the packed copy */
+	 * made absolute again */
 	Pack();
-	char *start = m_buffer;
-	if (start != NULL)
-		_resolveA(this, reinterpret_cast<_zrdr *>(start + reinterpret_cast<u32 *>(start)[1]), start + 8);
+	Resolve(true);
 	archive->Insert(key, m_buffer, m_size);
-	start = m_buffer;
-	if (start != NULL) {
-		_resolveB(this, reinterpret_cast<_zrdr *>(start + reinterpret_cast<u32 *>(start)[1]), start + 8);
-		m_strings.LoadTable(start + 8, *reinterpret_cast<u32 *>(start), false);
-	}
+	Resolve(false);
 	return key;
 }
 
 /* @socom-skeleton body ReadPacked__8CRdrFileFR7CFileIOUi */
+/* s2_proto 0x271510: deviating; Resolve(false) instead of its written-out body; line tag 423 (was 293); the header's version is not tested here */
 unsigned char CRdrFile::ReadPacked(CFileIO &io, unsigned int bytes)
 {
 	/* 0x23c040: a packed reader image of `bytes` bytes read into one tracked buffer and resolved
-	 * in place as Resolve(false) does ({string table bytes, root offset}, strings from +8);
-	 * no bytes reads nothing */
+	 * in place; no bytes reads nothing */
 	bool ok = false;
 
 	if (bytes == 0)
 		return ok;
 
-	m_buffer = static_cast<char*>(_malloc(bytes, "zrdr_file.cpp", 293));
+	m_buffer = static_cast<char*>(_malloc(bytes, "zrdr_file.cpp", 423));
 	io.fread(m_buffer, bytes);
 	m_size = bytes;
 	type = ZRDR_ARRAY;
 	array = NULL;
-
-	if (m_buffer != NULL)
-	{
-		char* start = m_buffer;
-		_resolveB(this, reinterpret_cast<_zrdr*>(start + reinterpret_cast<u32*>(start)[1]), start + 8);
-		m_strings.LoadTable(start != NULL ? start + 8 : NULL, *reinterpret_cast<u32*>(start), false);
-		ok = true;
-	}
+	ok = Resolve(false);
 
 	if (!ok)
 	{
@@ -615,3 +606,16 @@ unsigned char CRdrFile::ReadPacked(CFileIO &io, unsigned int bytes)
 
 	return ok;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x272630: new; library instance; the tree of std::map<_zrdr*, _zrdr*>::find_or_insert<_zrdr*,_zrdr*> */
+/* s2_proto 0x2726f0: new; library instance; the tree of std::map<_zrdr*, _zrdr*>::destroy */
+/* s2_proto 0x272920: new; library instance; the tree of std::map<_zrdr*, _zrdr*>::deallocate_node */
+/* s2_proto 0x272930: new; library instance; std::set<_zrdr*>::alloc */
+/* s2_proto 0x272940: new; library instance; std::allocator<std::pair<_zrdr*_const,_zrdr*>>::destroy */
+/* s2_proto 0x272950: new; library instance; the tree of std::map<_zrdr*, _zrdr*>::alloc */
+/* s2_proto 0x272960: new; library instance; the tree of std::map<_zrdr*, _zrdr*>::__tree */
+/* s2_proto 0x272980: new; library instance; the tree of std::map<_zrdr*, _zrdr*>::insert_node_at */
+/* s2_proto 0x51d8c0: new; the string "tree::insert length error\n" */
+/* s2_proto 0x51d8e0: new; the string "Memory allocation failure" */
+/* s2_proto 0x51d918: new; the string "off" */

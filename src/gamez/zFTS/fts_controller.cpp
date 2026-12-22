@@ -287,14 +287,14 @@ void CCtrlrConfigs::Init()
 	CRdrFile *file = zrdr_read("controller.rdr", "data/common", 0);
 	_zrdr *configs = zrdr_findtag(file, "ControllerConfigs");
 
-	for (s32 i = 0; configs != NULL && i < (configs->IsArray() ? configs->array->integer - 1 : 0); i++) /* 0x20a084 slt */
+	for (s32 i = 0; configs != NULL && i < (s32)configs->GetArraySize(); i++) /* 0x20a084 slt */
 	{
 		_zrdr *entry = configs->Get(i);
 		CtrlrConfig *config = NewConfig(zrdr_findstring(entry, "Name"));
 		g_vecConfigs.push_back(config);
 
 		_zrdr *mappings = zrdr_findtag(entry, "Mappings");
-		s32 count = mappings != NULL && mappings->IsArray() ? mappings->array->integer - 1 : 0;
+		s32 count = mappings != NULL ? mappings->GetArraySize() : 0;
 
 		for (s32 j = 0; j < count; j++)
 		{

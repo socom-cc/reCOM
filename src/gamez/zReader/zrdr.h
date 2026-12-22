@@ -14,19 +14,23 @@
 
 #ifndef ZREADER_H
 #define ZREADER_H
+#include <map>
+#include <string>
+#include <vector>
+
 #include "gamez/zArchive/zar.h"
 #include "gamez/zMath/zmath.h"
 #include "gamez/zSystem/zsys.h"
 #include "gamez/zUtil/util_stable.h"
+#include "gamez/zUtil/util_systemio.h"
 
-#define MAX_ZRDR_PATH_LEN 767
-
-/* _get_pptoken's results (0x23f2e0) */
-#define pptoken_ifdef   0
-#define pptoken_else    1
-#define pptoken_endif   2
-#define pptoken_include 3
-#define pptoken_undef   4
+/* _get_pptoken's results (0x276410 (s2)): one bit each, 0 for anything else */
+#define pptoken_define  0x01
+#define pptoken_undef   0x02
+#define pptoken_ifdef   0x04
+#define pptoken_else    0x08
+#define pptoken_endif   0x10
+#define pptoken_include 0x20
 
 /* zrdr_read's flags. SOCOM 2 also keeps them in CRdrFile and adds the last two; the names are
  * ours (docs/apache-proto/notes/stage3-types.md). */
@@ -46,24 +50,34 @@ enum ZRDR_TYPE
 	ZRDR_ARRAY
 };
 
-/* cur_zrdr_flags, cur_zrdr_path (768 bytes) are file-local in zrdr_parse.cpp (LOCAL symbols) */
-/* A preprocessor symbol (no DWARF; layout from ~zrdr_sym 0x23f260, which frees +0 and +4, and
- * _eval_defined 0x23f0d0, which compares +0 by name). zrdr_symbols (0x505ae0) is a list of them
- * by value; nothing in the ELF adds one. Port: the member names are invented. */
+/* A preprocessor symbol (28 bytes (s2); no debug data, guess: the member names). */
 struct zrdr_sym
 {
-	char* name; /* +0 */
-	char* value; /* +4 */
-	~zrdr_sym();
-};
+	bool deleted; /* +0: made by #undef, or #undef after its #define */
+	std::string name; /* +4 */
+	std::string value; /* +16 */
 
-extern std::list<zrdr_sym> zrdr_symbols;
+	/* s2_proto 0x274b60: new */
+	zrdr_sym(const std::string& name, const std::string& value, bool defined)
+	{
+		this->name = name;
+		this->value = value;
+		deleted = !defined;
+	}
+	/* s2_proto 0x277a30: new; the vector's insert calls it. guess: written out, since it assigns the
+	 * strings one after the other and `deleted` last, as the constructor above does */
+	zrdr_sym(const zrdr_sym& other)
+	{
+		name = other.name;
+		value = other.value;
+		deleted = other.deleted;
+	}
+	/* s2_proto 0x274ac0: new; the implicit destructor (compiler-made: both strings) */
+};
 
 void _resolveA(_zrdr* self, const _zrdr* root, const char* tag); /* _resolveA__FP5_zrdrPC5_zrdrPCc */
 void _resolveB(_zrdr* self, const _zrdr* root, const char* tag); /* _resolveB__FP5_zrdrPC5_zrdrPCc */
-int _get_pptoken(char* token);
-bool _preproc_filter(char* token, bool param_2);
-bool _eval_defined(char* token);
+int _get_pptoken(const char* line);
 
 /// Opens a zReader file.
 /// @param reader Reader file name.
@@ -87,8 +101,18 @@ bool zrdr_free(CRdrFile* reader);
 /// @param array The array to free.
 void zrdr_freearray(_zrdr* array);
 
-/* The nodes of an array's sub-arrays, counted recursively (zrdr_file.cpp 0x23ca30) */
+/// Allocates zeroed nodes (zrdr_util.cpp).
+/// @param type The type of the first node.
+/// @param count The number of nodes.
+/// @return The first node. NULL when count is not positive.
+_zrdr* zrdr_newarray(ZRDR_TYPE type, s32 count);
+
+/* The nodes of an array and its sub-arrays, counted recursively; shared arrays count 0 */
 u32 zrdr_countarray(_zrdr* array);
+/* Equal arrays of a reader stored once (zrdr_local.cpp) */
+void zrdr_dedupe(_zrdr* node);
+/* True when both nodes hold the same value (zrdr_local.cpp) */
+bool zrdr_compare(const _zrdr* a, const _zrdr* b);
 /* A node and its arrays copied into one buffer (zrdr_local.cpp 0x241530 / 0x2416d0) */
 u32 zrdr_pack(_zrdr* src, void* buffer, unsigned int size);
 _zrdr* zrdr_relocate(_zrdr* node, _zrdr* dst);
@@ -99,13 +123,16 @@ _zrdr* zrdr_relocate(_zrdr* node, _zrdr* dst);
 /// @return The string from the found node. If NULL, this means that the tag doesn't exist.
 char* zrdr_findstring(const _zrdr* reader, const char* tag);
 
+/* The string of a tag of this array only (no search in sub-arrays), from element startidx on */
+char* zrdr_find_string_idx(const _zrdr* reader, const char* tag, u32 startidx);
+
 bool zrdr_findSTRING(const _zrdr* reader, const char* tag, const char** list);
 
 /// Finds an integer.
 /// @param reader A zReader array node.
 /// @param tag The name of the tag to find.
 /// @param output The output of the search, stored as a pointer.
-/// @param startidx The start index of the array. Usually 1.
+/// @param startidx The number of values to read. A value of another type reads 0.
 /// @return Successful if true, failure otherwise.
 bool zrdr_findint(const _zrdr* reader, const char* tag, s32* output, s32 startidx = 1);
 
@@ -113,7 +140,7 @@ bool zrdr_findint(const _zrdr* reader, const char* tag, s32* output, s32 startid
 /// @param reader A zReader array node.
 /// @param tag The name of the tag to find.
 /// @param output The output of the search, stored as a pointer.
-/// @param startidx The start index of the array. Usually 1.
+/// @param startidx The number of values to read. A value of another type reads 0.
 /// @return Successful if true, failure otherwise.
 bool zrdr_finduint(const _zrdr* reader, const char* tag, u32* output, s32 startidx = 1);
 
@@ -121,7 +148,7 @@ bool zrdr_finduint(const _zrdr* reader, const char* tag, u32* output, s32 starti
 /// @param reader A zReader array node.
 /// @param tag The name of the tag to find.
 /// @param output The output of the search, stored as a pointer.
-/// @param startidx The start index of the array. Usually 1.
+/// @param startidx The number of values to read. A value of another type reads 0.
 /// @return Successful if true, failure otherwise.
 bool zrdr_findreal(const _zrdr* reader, const char* tag, f32* output, s32 startidx = 1);
 
@@ -129,7 +156,6 @@ bool zrdr_findreal(const _zrdr* reader, const char* tag, f32* output, s32 starti
 /// @param reader A zReader array node.
 /// @param tag The name of the tag to find.
 /// @param output The output of the search, stored as a pointer.
-/// @param startidx The start index of the array. Usually 1.
 /// @return Successful if true, failure otherwise.
 bool zrdr_findbool(const _zrdr* reader, const char* tag, bool* output);
 
@@ -139,6 +165,11 @@ bool zrdr_findbool(const _zrdr* reader, const char* tag, bool* output);
 /// @param output The output of the search, stored as a pointer.
 /// @return Successful if true, failure otherwise.
 bool zrdr_findPNT2D(const _zrdr* reader, const char* tag, PNT2D* output);
+
+struct IRECT;
+/* Four integers of a tag / of an array node (zrdr_file.cpp) */
+bool zrdr_findIRECT(const _zrdr* reader, const char* tag, IRECT* output);
+bool zrdr_toIRECT(const _zrdr* reader, IRECT* output);
 
 /// Finds an integer vector (X, Y) - zrdr_file.cpp (0x23d070).
 bool zrdr_findIPNT2D(const _zrdr* reader, const char* tag, IPNT2D* output);
@@ -164,14 +195,14 @@ _zrdr* zrdr_findtag(const _zrdr* reader, const char* tag); /* zrdr_findtag__FPC5
 /// A tag is the name associated with an array, or array-less object.
 /// @param reader A zReader array node.
 /// @param tag The name of the tag to find.
-/// @param startidx The index to start the search. Usually 1 because of a length reservation.
+/// @param startidx The index to start the search. Usually 0.
 /// @return The tag node of the array. NULL if not found.
 _zrdr* zrdr_findtag_startidx(const _zrdr* reader, const char* tag, int startidx); /* zrdr_findtag_startidx__FPC5_zrdrPCci */
 
 /// Converts an output value into an integer.
 /// @param reader A zReader array node.
 /// @param output The output of the search, stored as a pointer.
-/// @param startidx The size of the element in bytes.
+/// @param startidx The number of values to read. A value of another type reads 0.
 /// @return Whether or not the cast/search was successful.
 bool zrdr_toINT(const _zrdr* reader, s32* output, s32 startidx);
 bool zrdr_toREAL(const _zrdr* reader, f32* output, s32 size); /* zrdr_toREAL__FPC5_zrdrPfi */
@@ -186,6 +217,7 @@ struct Rfloat;
 /* 0x23d6f0: a {min, range} pair from a tag's one value (range 0) or two values (min, max);
  * false when the tag is missing or empty */
 bool zrdr_findRfloat(const _zrdr* reader, const char* name, Rfloat* output);
+bool zrdr_toRfloat(const _zrdr* reader, Rfloat* output); /* the same of an array node (zrdr_file.cpp) */
 
 /// Goes to the next tag in a node list and returns it.
 /// @param reader A zReader array node.
@@ -196,27 +228,23 @@ bool zrdr_findRfloat(const _zrdr* reader, const char* name, Rfloat* output);
 _zrdr* _zrdr_nexttag(const _zrdr* reader, const char* tag, s32 size, _zrdr* other); /* _zrdr_nexttag__FPC5_zrdrPCciP5_zrdr */
 _zrdr* zrdr_nexttag(const _zrdr* reader, const char* tag, _zrdr* other); /* zrdr_nexttag__FPC5_zrdrPCcP5_zrdr */
 _zrdr* zrdr_flat_findtag_startidx(const _zrdr* reader, const char* tag, int startidx); /* zrdr_flat_findtag_startidx__FPC5_zrdrPCci */
-_zrdr* zrdr_flat_nexttag(const _zrdr* reader, const char* tag, _zrdr* other); /* zrdr_flat_nexttag__FPC5_zrdrPCcP5_zrdr (zrdr_main.cpp 0x23dd80; CZAnimMain::AnimLoadAnimList) */
 
+/* A node: 8 bytes. SOCOM 2 keeps an array's element count in `length` (SOCOM 1 kept it, plus one,
+ * in an extra first element, and left `length` at 0): array[0] is the first element. */
 struct _zrdr
 {
 	_zrdr();
-	_zrdr(_zrdr* reader, CSTable* stable);
-	
-	/* Get__5_zrdrFUi (inline, 0x3a75a0): element offset + 1 of an array, NULL past the end */
-	_zrdr* Get(u32 offset = 0)
+	_zrdr(_zrdr* other, CSTable* stable) : _zrdr() { Clone(other, stable); } /* a deep copy, strings in stable; its fence: zrdr_main.cpp */
+
+	/* s2_proto 0x271490: new */
+	u32 GetArraySize() const { return type == ZRDR_ARRAY ? length : 0; }
+	/* s2_proto 0x2714c0: new; the out-of-line copy (inline already in SOCOM 1); element offset of
+	 * an array, NULL past the end */
+	_zrdr* Get(u32 offset = 0) const
 	{
-		u32 len = 0;
-
-		if (IsArray())
-			len = array->integer - 1;
-
-		if (offset < len)
-			return &array[offset + 1];
-
-		return NULL;
+		return offset < GetArraySize() ? &array[offset] : NULL;
 	}
-	/* GetInt__5_zrdrCFv (inline, 0x3a7550) */
+	/* s2_proto 0x27a4b0: new; the out-of-line copy */
 	s32 GetInt() const
 	{
 		if (type == ZRDR_INTEGER)
@@ -226,9 +254,8 @@ struct _zrdr
 
 		return 0;
 	}
-	/* port: no symbol - the inline real getter ReadMotionRdr (0x27f2e8) expands: a real, an
-	 * integer converted, else 0 */
-	f32 GetReal() const
+	/* s2_proto 0x27a4f0: new; a real, an integer converted, else 0 */
+	f32 GetFloat() const
 	{
 		if (type == ZRDR_REAL)
 			return real;
@@ -237,19 +264,25 @@ struct _zrdr
 
 		return 0.0f;
 	}
-	ZRDR_TYPE GetType() const { return static_cast<ZRDR_TYPE>(type); } /* port: unproven - not in the ELF */
+	/* s2_proto 0x27a490: new */
+	char* GetString() const { return type == ZRDR_STRING ? string : NULL; }
+	/* s2_proto 0x271dd0: new */
+	ZRDR_TYPE GetType() const { return static_cast<ZRDR_TYPE>(type); }
 	/* IsArray__5_zrdrCFv (inline, 0x1aba20) */
 	bool IsArray() const { return type == ZRDR_ARRAY; }
-	bool IsString() const { return type == ZRDR_STRING; } /* port: unproven - not in the ELF */
-	
-	bool Write(FILE* file);
+	/* s2_proto 0x2714b0: new */
+	bool IsString() const { return type == ZRDR_STRING; }
+	static bool IsType(const _zrdr* node, u32 index, ZRDR_TYPE type);
+	void MakeArray(s32 count);
 
 	u32 type : 8;
 	u32 isclone : 1;
 	u32 packed : 1;
-	u32 unused : 6;
-	u32 length : 16;
-	
+	u32 shared : 1; /* s2: the array belongs to an equal node (zrdr_dedupe): not freed, counted or
+	                 * relocated through this one. guess: the name */
+	u32 unused : 5;
+	u32 length : 16; /* an array's element count */
+
 	union
 	{
 		f32 real;
@@ -267,29 +300,32 @@ public:
 
 extern ZRDR_TYPE zrdr_file_type;
 
+class CRdrIO;
+
 class CRdrFile : public _zrdr
 {
 public:
 	CRdrFile();
 
-	static CRdrFile* Load(zar::CZAR* archive, zar::CKey* key);
+	static CRdrFile* Load(zar::CZAR* archive, zar::CKey* key, u32 flags);
+	static CRdrFile* LoadFromBuffer(void* buffer, u32 size, u32 flags);
 
 	zar::CKey* Insert(zar::CZAR* archive, zar::CKey* key);
 	_zrdr* MakeUnion(const char* name, bool isstr);
-	char ReadToken(_zrdr** array);
-	_zrdr* ReadArray();
+	char ReadToken(CRdrIO& io, _zrdr** array);
+	_zrdr* ReadArray(CRdrIO& io, int depth);
 	bool Resolve(bool resolveA);
 
-	bool ValidateFormat();
+	static bool ValidateFormat(CRdrIO& io); /* s2: the stream is its only argument */
 
 	CSTable m_strings;
 	char* m_buffer;
 	u32 m_size;
-	u32 m_flags;
+	u32 m_flags; /* +0x30: the ZRDR_FLAG_* bits it was read with */
 	/* @socom-skeleton decl 8CRdrFile */
 public:
 	~CRdrFile();
-	_zrdr * Pack(_zrdr *, _zrdr *, int);
+	_zrdr * Pack(_zrdr *, _zrdr *, int *, int, std::map<_zrdr *, _zrdr *> &);
 	unsigned int Pack();
 	unsigned char ReadPacked(CFileIO &, unsigned int);
 	/* @socom-skeleton end 8CRdrFile */
@@ -305,7 +341,8 @@ public:
 	static CZAR* AddArchive(const char* name, const char* path);
 	static bool RemoveArchive(const char* name, const char* path);
 
-	static CRdrFile* FindRdr(const char* reader);
+	static CZAR* FindArchive(const char* name);
+	static CRdrFile* FindRdr(const char* reader, u32 flags);
 
 	static void OpenAll();
 	static void CloseAll();
@@ -319,25 +356,40 @@ public:
 	/* @socom-skeleton end 11CRdrArchive */
 };
 
+/* The text reader's stream: a file read whole and run through the preprocessor. 68 bytes (s2), its
+ * table __vt__6CRdrIO 0x554170 (s2); guess: the member names. */
 class CRdrIO : public CBufferIO
 {
 public:
-	CRdrIO();
+	CRdrIO() : m_outsize(0), m_outbuffer(NULL), m_outused(0) {} /* inline in zrdr_read and Preprocess */
+	virtual unsigned char Open(const char* name, unsigned int mode = 1);
+	virtual unsigned char Open(void* buf, unsigned int size);
+	virtual ~CRdrIO(); /* the table's last slot (+0x4c); CBufferIO's has none */
 
-	size_t fread(void* buf, size_t size);
+	bool Preprocess();
+	const void* GetBuffer() const { return m_buffer; } /* no symbol: zrdr_read takes the word (+0x10) */
+
+private:
+	void Append(const char* str);
+	void Append(CRdrIO& io);
+
+	s32 m_outsize; /* +0x20: allocated size of the output */
+	char* m_outbuffer; /* +0x24: the preprocessed text, handed to the stream at the end */
+	s32 m_outused; /* +0x28 */
+	std::string m_path; /* +0x2c: the file's folder, what #include names are relative to */
+	std::string m_name; /* +0x38 */
 };
 /* @socom-skeleton body __ct__5_zrdrFv */
+/* s2_proto: removed; inlined everywhere but in std::vector<CUIVariable>::resize, whose copy is 0x22a010 (s2) (zUI's) */
 /* held from src/gamez/zReader/zrdr_main.cpp:17 */
 inline _zrdr::_zrdr()
 {
-	/* 0x23e380: the ELF clears only isclone and packed. Port deviation, kept: type, unused,
-	 * length and array are zeroed too, so a CRdrFile freed after a failed read (ai_mapio.cpp's
-	 * ReadPacked failure -> zrdr_free; the port's file layer can fail where the disc does not)
-	 * runs zrdr_freearray on a NULL reader instead of heap garbage (CRdrFile's ctor 0x23cf30
-	 * leaves them unset as well) */
+	/* 0x23e380 cleared only isclone and packed; SOCOM 2 clears the whole first word (0x22a010
+	 * (s2)). Port deviation, kept: the value is zeroed too */
 	type = ZRDR_NULL;
 	isclone = false;
 	packed = false;
+	shared = false;
 	unused = 0;
 	length = 0;
 

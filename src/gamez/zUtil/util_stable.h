@@ -25,15 +25,13 @@ public:
 
 	/* Pack: the binary has only Pack__7CSTableFPFP7CSTablePv_vPv, declared below */
 
-	int Relocate(char* buffer);
-
 	bool m_owner;
 	char* m_buffer;
 	u32 m_bytes;
 	u32 m_reserve;
 	/* @socom-skeleton decl 7CSTable */
 public:
-	int Relocate(void *);
+	int Relocate(void *buffer, u32 reserve, bool owner);
 	unsigned int Pack(void (*)(CSTable *, void *), void *);
 	void Clear();
 	char * FindString(const char *) const;

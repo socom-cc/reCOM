@@ -2738,7 +2738,7 @@ unsigned char UITestUIVar(C2DAnimCmdHdr *cmd, float *)
 	case ZRDR_STRING:
 		return var->string != NULL && *var->string != '\0';
 	case ZRDR_ARRAY:
-		return var->array->integer - 1 != 0;
+		return var->GetArraySize() != 0;
 	default:
 		return false;
 	}

@@ -35,6 +35,7 @@ const unsigned int CRdrArchive::version = 1;
 std::list<zar::CZAR *, std::allocator<zar::CZAR *> > CRdrArchive::m_list;
 
 /* @socom-skeleton body OpenAll__11CRdrArchiveFv */
+/* s2_proto 0x2713b0: deviating; compiler only; the iterator lives on the stack, the end test at the loop's foot */
 void CRdrArchive::OpenAll()
 {
 	for (auto it = m_list.begin(); it != m_list.end(); it++)
@@ -45,6 +46,7 @@ void CRdrArchive::OpenAll()
 }
 
 /* @socom-skeleton body CloseAll__11CRdrArchiveFv */
+/* s2_proto 0x271330: deviating; compiler only; the iterator lives on the stack, the end test at the loop's foot */
 void CRdrArchive::CloseAll()
 {
 	for (auto it = m_list.begin(); it != m_list.end(); it++)
@@ -56,6 +58,7 @@ void CRdrArchive::CloseAll()
 
 /* @socom-skeleton body RemoveArchive__11CRdrArchiveFPCcPCc */
 /* release 0x23f840: deviating; source unchanged; zar::CZAR::m_filename read at +0xa0 (was +0x90: the CZAR layout of zArchive) */
+/* s2_proto 0x2710f0: deviating; source unchanged; zar::CZAR::m_filename at +0xa4 (the CZAR layout of zArchive) */
 bool CRdrArchive::RemoveArchive(const char* name, const char* path)
 {
 	/* 0x23bcd0: closes and deletes every archive whose file name contains path/name. */
@@ -86,25 +89,18 @@ bool CRdrArchive::RemoveArchive(const char* name, const char* path)
 
 /* @socom-skeleton body AddArchive__11CRdrArchiveFPCcPCc */
 /* release 0x23f6f0: deviating; source unchanged; zar::CZAR::m_filename at +0xa0 (was +0x90) and operator new of 0xb4 bytes (was 0xa4): the CZAR layout of zArchive */
+/* s2_proto 0x271020: deviating; the search is FindArchive; operator new of 0xb8 bytes (zArchive) */
 zar::CZAR* CRdrArchive::AddArchive(const char* name, const char* path)
 {
 	/* 0x23bb80: one archive per file name (case-insensitive); not opened here. */
 	char archiveName[1024];
-	zar::CZAR* output = NULL;
 
 	if (path != NULL)
 		sprintf(archiveName, "%s/%s", path, name);
 	else
 		strcpy(archiveName, name);
 
-	for (std::list<zar::CZAR*>::iterator it = m_list.begin(); it != m_list.end(); ++it)
-	{
-		if (strcasecmp((*it)->m_filename, archiveName) == 0)
-		{
-			output = *it;
-			break;
-		}
-	}
+	zar::CZAR* output = FindArchive(archiveName);
 
 	if (output == NULL)
 	{
@@ -115,71 +111,66 @@ zar::CZAR* CRdrArchive::AddArchive(const char* name, const char* path)
 	return output;
 }
 
+/* s2_proto 0x271270: new */
+zar::CZAR* CRdrArchive::FindArchive(const char* name)
+{
+	/* 0x271270 (s2): the open archive of that file name (case-insensitive), else NULL */
+	if (name == NULL)
+		return NULL;
+
+	for (std::list<zar::CZAR*>::iterator it = m_list.begin(); it != m_list.end(); ++it)
+	{
+		if (strcasecmp((*it)->m_filename, name) == 0)
+			return *it;
+	}
+
+	return NULL;
+}
+
 /* port: no skeleton fence for __dt__11CRdrArchiveFv (no owner in the render) */
+/* s2_proto 0x271210: deviating; compiler only; the order of three instructions */
 CRdrArchive::~CRdrArchive()
 {
 	/* 0x23be10: only the CZAR destructor runs. */
 }
+/* m_list's destructor is compiler-made (0x271430 (s2), __dt__15CRdrArchiveListFv) */
 
 /* @socom-skeleton body FindRdr__11CRdrArchiveFPCc */
-CRdrFile* CRdrArchive::FindRdr(const char* reader)
+/* s2_proto 0x270e80: deviating; a second argument, zrdr_read's flags, handed to CRdrFile::Load; a name without '/' is also cut after its last '\\' */
+CRdrFile* CRdrArchive::FindRdr(const char* reader, u32 flags)
 {
+	/* 0x23b9f0: the first archive of the list that holds the key (the name without its path);
+	 * an archive that is closed is opened for the search and closed again */
 	CRdrFile* rdr = NULL;
 	char keyName[1024];
 	const char* subpath = strrchr(reader, '/');
 
 	if (subpath == NULL)
-	{
-		if (keyName != NULL)
-		{
-			strcpy(keyName, reader);
-		}
-	}
-	else if (subpath[1] != '\0')
-	{
-		if (keyName != NULL)
-		{
-			strcpy(keyName, subpath + 1);
-		}
-	}
+		subpath = strrchr(reader, '\\');
 
-	for (auto it = m_list.begin(); it != m_list.end(); ++it)
+	if (subpath == NULL)
+		strcpy(keyName, reader);
+	else if (subpath[1] != '\0') /* ELF quirk: a name that ends in its separator leaves keyName unset */
+		strcpy(keyName, subpath + 1);
+
+	for (auto it = m_list.begin(); rdr == NULL && it != m_list.end(); ++it)
 	{
-		if (rdr)
-		{
-			return rdr;
-		}
-
-		bool open = false;
-
 		zar::CZAR* archive = *it;
-
-		if (!archive->m_pFileAlloc)
-		{
-			open = false;
-		}
-		else
-		{
-			open = archive->m_pFileAlloc->IsOpen();
-		}
+		bool open = archive->m_pFile != NULL && archive->m_pFile->IsOpen(); /* 0x270f30 (s2), 0x23ba94: +0x14, the stream it reads */
 
 		if (!open)
-		{
 			archive->ReOpen(1, OpenFlags::READ);
-		}
 
-		rdr = NULL;
 		zar::CKey* key = archive->OpenKey(keyName);
-		if (key)
+
+		if (key != NULL)
 		{
-			rdr = CRdrFile::Load(archive, key);
+			rdr = CRdrFile::Load(archive, key, flags);
 			archive->CloseKey(key);
 		}
 
 		if (!open)
-		{
 			archive->Close();
-		}
 	}
 
 	return rdr;

@@ -87,16 +87,24 @@ void CSTable::LoadTable(void* buffer, size_t bytes, bool owner)
 }
 
 /* @socom-skeleton body Relocate__7CSTableFPv */
-int CSTable::Relocate(void *buffer)
+/* s2_proto 0x367f50: deviating; the table takes the new buffer over (two more arguments: its reserve and whether the table owns it) and frees the old one when that was its own */
+int CSTable::Relocate(void *buffer, u32 reserve, bool owner)
 {
 	/* 0x306500: the strings' bytes copied to buffer; the distance moved is returned (the caller
 	 * moves its string pointers by it). ELF quirk kept: the table's own entries are walked but
-	 * not changed (an empty loop), so they keep the old place until LoadTable */
+	 * not changed (an empty loop), so they keep the old, now freed, place */
 	if (size() == 0 || m_buffer == NULL)
 		return 0;
 
 	int offset = (char*)buffer - m_buffer; /* port: void* arithmetic is a GCC error */
 	memcpy(buffer, m_buffer, m_bytes);
+
+	if (m_owner && m_buffer != NULL)
+		_zfree(m_buffer, "util_stable.cpp", 197);
+
+	m_buffer = (char*)buffer;
+	m_owner = owner;
+	m_reserve = reserve;
 	return offset;
 }
 
@@ -210,21 +218,18 @@ void CSTable::Clear()
 }
 
 /* @socom-skeleton body FindString__7CSTableCFPCc */
+/* s2_proto 0x367940: deviating; the lengths are compared first, so an empty string is found too (CRdrFile::Pack needs it: a reader's "" would lose its text); virtual there (zUtil's part) */
 char * CSTable::FindString(const char *str) const
 {
-	/* 0x306040: the table's copy of str (empty strings and empty slots never match), else NULL.
-	 * Was: no NULL slot test and no answer when nothing matched (CRdrFile::Pack's _fixup) */
+	/* 0x306040: the table's copy of str (empty slots never match), else NULL */
 	if (str != NULL)
 	{
 		for (auto it = begin(); it != end(); it++)
 		{
 			char* string = *it;
 
-			// String matches?
-			if (string != NULL && strlen(str) != 0 && strlen(string) != 0 && strcmp(string, str) == 0)
-			{
+			if (string != NULL && strlen(str) == strlen(string) && strcmp(string, str) == 0)
 				return string;
-			}
 		}
 	}
 
@@ -234,30 +239,13 @@ char * CSTable::FindString(const char *str) const
 /* @socom-skeleton body CreateString__7CSTableFPCc */
 char* CSTable::CreateString(const char* str)
 {
-	char* out = NULL;
-	char* string = NULL;
-
+	/* SOCOM 2 (0x3677a0 (s2)) looks with FindString; its hooks (a string added, a full table) are
+	 * zUtil's part, not done yet */
 	if (str == NULL)
-	{
 		return NULL;
-	}
 
-	// Check if the string already exists in the table
-	for (auto it = begin(); it != end(); it++)
-	{
-		string = *it;
-
-		// String matches? (0x305e60: empty slots skipped)
-		if (string != NULL && strlen(str) != 0 && strlen(string) != 0 && strcmp(string, str) == 0)
-		{
-			// Assign to our output
-			break;
-		}
-
-		string = NULL;
-	}
-
-	out = string;
+	char* string = FindString(str);
+	char* out = string;
 
 	// String doesn't exist in the table
 	if (string == NULL)

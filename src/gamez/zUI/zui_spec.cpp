@@ -104,7 +104,7 @@ void LoadDlgObjects(std::vector<CDesignDlgObj, std::allocator<CDesignDlgObj> > *
 	/* 0x39a9f0: each entry of the group array is { NAME TYPE XPOS YPOS SPEC CHILDOF };
 	 * the getter builds the spec for TYPE from the SPEC tag. */
 	_zrdr* list = zrdr_findtag(reader, group);
-	u32 count = (list != NULL && list->IsArray()) ? list->array->integer - 1 : 0;
+	u32 count = (list != NULL && list->IsArray()) ? list->GetArraySize() : 0;
 
 	for (u32 i = 0; i < count; i++)
 	{
@@ -387,7 +387,7 @@ void CGameDlgDesign::LoadFromRdr(_zrdr* reader)
 	}
 
 	_zrdr* libs = zrdr_findtag(reader, "LIBRARIES");
-	u32 count = (libs != NULL && libs->IsArray()) ? libs->array->integer - 1 : 0;
+	u32 count = (libs != NULL && libs->IsArray()) ? libs->GetArraySize() : 0;
 
 	for (u32 i = 0; i < count; i++)
 	{
@@ -419,7 +419,7 @@ void CGameDlgDesign::LoadFromRdr(_zrdr* reader)
 	}
 
 	_zrdr* anims = zrdr_findtag(reader, "ANIMATIONS");
-	count = (anims != NULL && anims->IsArray()) ? anims->array->integer - 1 : 0;
+	count = (anims != NULL && anims->IsArray()) ? anims->GetArraySize() : 0;
 
 	for (u32 i = 0; i < count; i++)
 	{
@@ -441,7 +441,7 @@ void CGameDlgDesign::LoadModels(_zrdr *reader)
 	 * ROTZ are all stored to the first rotation, so it ends up ROTZ (0 when absent). */
 	_zrdr* models = zrdr_findtag(reader, "MODELS");
 
-	for (u32 i = 0; (s32)i < (s32)(models != NULL && models->IsArray() ? models->array->integer - 1 : 0); i++)
+	for (u32 i = 0; (s32)i < (s32)(models != NULL ? models->GetArraySize() : 0); i++)
 	{
 		m_models.resize(m_models.size() + 1);
 		CDlgDesignModel& model = m_models[m_models.size() - 1];
@@ -599,7 +599,7 @@ CButtonSpec::CButtonSpec(_zrdr *reader) : CDlgObjSpec(reader) /* port: base cons
 
 	_zrdr* anims = zrdr_findtag(reader, "ANIMATIONS");
 
-	for (u32 i = 0; anims != NULL && anims->IsArray() && i < (u32)(anims->array->integer - 1); i++)
+	for (u32 i = 0; anims != NULL && anims->IsArray() && i < anims->GetArraySize(); i++)
 	{
 		m_animations.resize(m_animations.size() + 1);
 		ParseButtonAnim(anims->Get(i), &m_animations.back());
@@ -795,7 +795,7 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 		s32 size = 0;
 		s32 offset = 0;
 
-		for (u32 i = 0; columns->IsArray() && i < (u32)(columns->array->integer - 1); i++)
+		for (u32 i = 0; columns->IsArray() && i < columns->GetArraySize(); i++)
 		{
 			_zrdr* entry = columns->Get(i);
 			ColumnData* column = new ColumnData();
@@ -849,7 +849,7 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 
 	_zrdr* options = zrdr_findtag(reader, "OPTIONS");
 
-	for (u32 i = 0; options != NULL && options->IsArray() && i < (u32)(options->array->integer - 1); i++)
+	for (u32 i = 0; options != NULL && options->IsArray() && i < options->GetArraySize(); i++)
 	{
 		_zrdr* entry = options->Get(i);
 		ListItem* item = new ListItem(zrdr_findtag(entry, "CAPTION"), m_columns);
@@ -878,7 +878,7 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 
 	_zrdr* anims = zrdr_findtag(reader, "ANIMATIONS");
 
-	for (u32 i = 0; anims != NULL && anims->IsArray() && i < (u32)(anims->array->integer - 1); i++)
+	for (u32 i = 0; anims != NULL && anims->IsArray() && i < anims->GetArraySize(); i++)
 	{
 		m_animations.resize(m_animations.size() + 1);
 		ParseButtonAnim(anims->Get(i), &m_animations.back());
@@ -1025,7 +1025,7 @@ CRadioStripSpec::CRadioStripSpec(_zrdr *reader) : CButtonSpec(reader)
 	if (list == NULL)
 		return;
 
-	for (u32 i = 0; i < (u32)(list->IsArray() ? list->array->integer - 1 : 0); i++)
+	for (u32 i = 0; i < list->GetArraySize(); i++)
 	{
 		_zrdr* entry = list->Get(i);
 		char* name = zrdr_findstring(entry, "NAME");
@@ -1072,7 +1072,7 @@ CCycleButtonSpec::CCycleButtonSpec(_zrdr *reader) : CButtonSpec(reader)
 	zrdr_findint(reader, "YMARGIN", &m_margin.y, 1);
 	zrdr_findIPNT2D(reader, "MARGIN", &m_margin);
 
-	for (u32 i = 0; options != NULL && options->IsArray() && i < (u32)(options->array->integer - 1); i++)
+	for (u32 i = 0; options != NULL && options->IsArray() && i < options->GetArraySize(); i++)
 	{
 		_zrdr* entry = options->Get(i);
 		CycleItem* option = new CycleItem();
@@ -1119,7 +1119,7 @@ CUIMapCtrlSpec::CUIMapCtrlSpec(_zrdr *reader) : CDlgObjSpec(reader)
 	zrdr_findIPNT2D(reader, "LOWERRIGHT", &m_lowerRight);
 	_zrdr* elements = zrdr_findtag(reader, "ELEMENTS");
 
-	for (s32 i = 0; elements != NULL && i < (s32)(elements->IsArray() ? elements->array->integer - 1 : 0); i++)
+	for (s32 i = 0; elements != NULL && i < (s32)elements->GetArraySize(); i++)
 	{
 		_zrdr* entry = elements->Get(i);
 		s32 x = 0;
@@ -1150,7 +1150,7 @@ CUIMapCtrlSpec::CUIMapCtrlSpec(_zrdr *reader) : CDlgObjSpec(reader)
 
 	_zrdr* anims = zrdr_findtag(reader, "ANIMATIONS");
 
-	for (s32 i = 0; anims != NULL && i < (s32)(anims->IsArray() ? anims->array->integer - 1 : 0); i++)
+	for (s32 i = 0; anims != NULL && i < (s32)anims->GetArraySize(); i++)
 	{
 		m_animations.resize(m_animations.size() + 1);
 		ParseButtonAnim(anims->Get(i), &m_animations.back());

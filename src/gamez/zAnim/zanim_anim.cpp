@@ -2428,7 +2428,7 @@ int CZAnim::LoadNodeNames(_zrdr *reader, const char *name, int parent, int node_
 	if (list->type != ZRDR_ARRAY)
 		return 0;
 
-	for (s32 i = 1; i < list->array->integer; i++)
+	for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
 	{
 		_zrdr* item = &list->array[i];
 
@@ -2484,7 +2484,7 @@ void CZAnim::LoadSaveNodeStates(_zrdr *reader)
 	bool rotation = false;
 	bool translation = false;
 
-	for (u32 i = 0; i < (u32)(reader->IsArray() ? reader->array->integer - 1 : 0); i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
 		_zrdr* item = reader->Get(i);
 

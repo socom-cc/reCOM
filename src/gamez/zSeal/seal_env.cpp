@@ -500,7 +500,7 @@ u32 ftmask_create(_zrdr *reader)
 	if (reader == NULL || !reader->IsArray())
 		return 0;
 
-	s32 count = reader->array->integer - 1;
+	s32 count = reader->GetArraySize();
 	for (s32 i = 0; i < count; i++)
 	{
 		_zrdr *entry = reader->Get(i);
@@ -6550,7 +6550,7 @@ void CZSealBody::InitDecalHandles()
 
 	if (decals != NULL)
 	{
-		s32 count = decals->IsArray() ? decals->array->integer - 1 : 0;
+		s32 count = decals->GetArraySize();
 
 		for (s32 i = 0; i < count; i++)
 		{
@@ -6567,7 +6567,7 @@ void CZSealBody::InitDecalHandles()
 	if (drips == NULL)
 		return;
 
-	s32 count = drips->IsArray() ? drips->array->integer - 1 : 0;
+	s32 count = drips->GetArraySize();
 	m_blooddriptexhandles.reserve(count);
 
 	for (s32 i = 0; i < count; i++)
@@ -6704,7 +6704,7 @@ static void ReadAnimLists(_zrdr *rdr, const char *name, DAMAGE_LOCATION loc,
 	for (s32 stance = 0; stance < 3; stance++)
 	{
 		_zrdr *anims = zrdr_findtag(tag, stances[stance]);
-		s32 count = anims->IsArray() ? anims->array->integer - 1 : 0;
+		s32 count = anims->GetArraySize();
 
 		for (u32 i = 0; (s32)i < count; i++)
 		{

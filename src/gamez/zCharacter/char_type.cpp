@@ -290,7 +290,7 @@ bool CCharacterType::Open(const char* path)
 
 		if (items != NULL && items->IsArray())
 		{
-			for (u32 i = 0; i < (u32)items->array->integer - 1; i++)
+			for (u32 i = 0; i < items->GetArraySize(); i++)
 			{
 				_zrdr* item = items->Get(i);
 
@@ -321,7 +321,7 @@ bool CCharacterType::Open(const char* path)
 		{
 			/* a malformed entry (no model, no 3-element ofs, a non-string part, a bad
 			 * offset or rotation) ends the gear list (ELF quirk kept) */
-			for (u32 i = 0; i < (u32)gear->array->integer - 1; i++)
+			for (u32 i = 0; i < gear->GetArraySize(); i++)
 			{
 				_zrdr* entry = gear->Get(i);
 				char* name = zrdr_findstring(entry, "name");
@@ -331,7 +331,7 @@ bool CCharacterType::Open(const char* path)
 				if (model == NULL || ofs == NULL)
 					break;
 
-				u32 count = ofs->IsArray() ? (u32)ofs->array->integer - 1 : 0;
+				u32 count = ofs->GetArraySize();
 
 				if (count != 3)
 					break;
@@ -717,7 +717,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 	{
 		m_anim_sets.clear();
 
-		for (u32 i = 0; i < (u32)sets->array->integer - 1; i++)
+		for (u32 i = 0; i < sets->GetArraySize(); i++)
 		{
 			_zrdr* item = sets->Get(i);
 			char* setname = item->type == ZRDR_STRING ? item->string : NULL;
@@ -752,7 +752,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 	{
 		m_gear.erase(m_gear.begin(), m_gear.end());
 
-		for (u32 i = 0; i < (u32)gear->array->integer - 1; i++)
+		for (u32 i = 0; i < gear->GetArraySize(); i++)
 		{
 			_zrdr* item = gear->Get(i);
 			char* gearname = item->type == ZRDR_STRING ? item->string : NULL;
@@ -781,7 +781,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 	{
 		m_weapons.clear();
 
-		for (u32 i = 0; i < (u32)weapons->array->integer - 1; i++)
+		for (u32 i = 0; i < weapons->GetArraySize(); i++)
 		{
 			_zrdr* item = weapons->Get(i);
 			EQUIP_ITEM id = CZWeapon::GetWeaponId(zrdr_findstring(item, "wep_name"));
@@ -810,7 +810,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 		/* each LOD: { file distance }; m_name (+0x4) the file as given, m_file (+0x0) the
 		 * file without ".xsi" and what follows (0x249108) */
 		m_LODs.clear();
-		s32 count = lods->IsArray() ? lods->array->integer - 1 : 0;
+		s32 count = lods->GetArraySize();
 		LOD lod;
 		lod.m_dist = 0.0f;
 		std::string file;
@@ -860,7 +860,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 
 	/* sounds: pairs of a CHRSND_ name and a { file } */
 	_zrdr* sounds = zrdr_findtag(rdr, "sounds");
-	s32 count = sounds != NULL && sounds->IsArray() ? sounds->array->integer - 1 : 0;
+	s32 count = sounds != NULL ? sounds->GetArraySize() : 0;
 
 	for (s32 i = 0; i < count; i += 2)
 	{
@@ -1152,7 +1152,7 @@ void CCharacterType::InitMultiplayerMessages(_zrdr *sounds)
 	if (list == NULL)
 		return;
 
-	u32 count = list->IsArray() ? list->array->integer - 1 : 0;
+	u32 count = list->GetArraySize();
 	MultiplayerMessages.reserve(count);
 
 	for (u32 i = 0; i < count; i++)
@@ -1164,17 +1164,17 @@ void CCharacterType::InitMultiplayerMessages(_zrdr *sounds)
 		msg->m_words[2] = 0;
 		msg->m_words[3] = 0;
 		msg->m_words[4] = 0;
-		u32 n = entry->IsArray() ? entry->array->integer - 1 : 0;
+		u32 n = entry->GetArraySize();
 		_zrdr *v = entry->array;
-		_zrdr *third = n >= 3 ? &v[3] : NULL;
+		_zrdr *third = n >= 3 ? &v[2] : NULL;
 		char first[128];
 		char last[128];
 		/* ELF: the values are read without NULL tests; port: missing values give NULL / "" */
 		sprintf(first, "%s", third != NULL && third->type == ZRDR_STRING ? third->string : "");
-		const char *second = n >= 2 && v[2].type == ZRDR_STRING ? v[2].string : NULL;
-		_zrdr *fourth = n >= 4 ? &v[4] : third;
+		const char *second = n >= 2 && v[1].type == ZRDR_STRING ? v[1].string : NULL;
+		_zrdr *fourth = n >= 4 ? &v[3] : third;
 		sprintf(last, "%s", fourth != NULL && fourth->type == ZRDR_STRING ? fourth->string : "");
-		const char *cmd = n >= 1 && v[1].type == ZRDR_STRING ? v[1].string : NULL;
+		const char *cmd = n >= 1 && v[0].type == ZRDR_STRING ? v[0].string : NULL;
 		msg->m_words[0] = (u8)CSealCtrl::GetCommandId(cmd);
 		msg->m_words[1] = (u32)(uintptr_t)MultiplayerMsgStrings.CreateString(first);
 		msg->m_words[2] = (u32)(uintptr_t)MultiplayerMsgStrings.CreateString(second);
@@ -1245,7 +1245,7 @@ char * CCharacterType::match_name_to_chartype(CRdrFile *rdr, const char *group, 
 	if (list == NULL || !list->IsArray())
 		return NULL;
 
-	u32 count = list->array->integer - 1;
+	u32 count = list->GetArraySize();
 
 	for (u32 i = 0; i < count; i++)
 	{
@@ -1264,7 +1264,7 @@ CCharacterType * CCharacterType::RdrFetch_CharacterType(const char *name)
 {
 	/* 0x247880 (CreateCustomCharTypes): the character type chartype.rdr names for name in its
 	   navyseals, terrorists or escortees list (GetByNameMod); NULL without the file */
-	CRdrFile *rdr = CRdrArchive::FindRdr("chartype.rdr");
+	CRdrFile *rdr = CRdrArchive::FindRdr("chartype.rdr", 0);
 
 	if (rdr == NULL)
 		return NULL;

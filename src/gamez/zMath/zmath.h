@@ -150,6 +150,15 @@ struct IPNT2D
 	s32 y;
 };
 
+/* Four integers of a reader (SOCOM 2: zrdr_toIRECT 0x273460 (s2)). guess: the member names */
+struct IRECT
+{
+	s32 x;
+	s32 y;
+	s32 width;
+	s32 height;
+};
+
 struct IPNT3D
 {
 	s32 x;

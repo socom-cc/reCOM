@@ -108,6 +108,7 @@ void CUIVariable::Set(_zrdr* reader)
 	type = copy->type;
 	isclone = copy->isclone;
 	packed = copy->packed;
+	shared = copy->shared;
 	unused = copy->unused;
 	length = copy->length;
 	integer = copy->integer;
@@ -175,7 +176,7 @@ char * CUIVariable::Format(_zrdr *value, char *buffer, int size)
 	case ZRDR_ARRAY:
 		if (size >= 6)
 		{
-			for (u32 i = 0; i < (u32)(value->array->integer - 1); i++)
+			for (u32 i = 0; i < value->GetArraySize(); i++)
 			{
 				s32 used = strlen(buffer);
 				Format(value->Get(i), buffer + used, size - used);
@@ -203,7 +204,7 @@ void _Refresh(_zrdr *value, CSTable *table)
 	if (value->type != ZRDR_ARRAY)
 		return;
 
-	for (u32 i = 0; i < (u32)(value->array->integer - 1); i++)
+	for (u32 i = 0; i < value->GetArraySize(); i++)
 	{
 		_zrdr* element = value->Get(i);
 
@@ -213,7 +214,7 @@ void _Refresh(_zrdr *value, CSTable *table)
 		}
 		else if (element->type == ZRDR_ARRAY)
 		{
-			for (u32 j = 0; j < (u32)(element->array->integer - 1); j++)
+			for (u32 j = 0; j < element->GetArraySize(); j++)
 				_Refresh(element->Get(j), table);
 		}
 	}
@@ -437,8 +438,8 @@ void CUIVarManager::UnSerialize(const char *name, CRdrFile *reader, int)
 	 * the port skips the second copy then */
 	_zrdr* value = NULL;
 
-	if (reader->IsArray() && reader->array->integer - 1 != 0)
-		value = &reader->array[1];
+	if (reader->IsArray() && reader->GetArraySize() != 0)
+		value = &reader->array[0];
 
 	CUIVariable* var = Find(name);
 
@@ -459,6 +460,7 @@ void CUIVarManager::UnSerialize(const char *name, CRdrFile *reader, int)
 		var->type = copy->type;
 		var->isclone = copy->isclone;
 		var->packed = copy->packed;
+		var->shared = copy->shared;
 		var->unused = copy->unused;
 		var->length = copy->length;
 		var->integer = copy->integer;

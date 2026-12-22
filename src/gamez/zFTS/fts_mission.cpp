@@ -291,7 +291,7 @@ void CreateCustomCharTypes(CVehicleRdr *vehicles, _zrdr *mission)
 	 * character type, UiCharTypeN, which the vehicle then uses (the UI's equipment goes
 	 * on the copy); the original type name is kept in g_arrDefCharTypeNames */
 	_zrdr* ui = zrdr_findtag(mission, "UiVehicles");
-	g_iNumUiVehicles = ui != NULL && ui->IsArray() ? ui->array->integer - 1 : 0;
+	g_iNumUiVehicles = ui != NULL ? ui->GetArraySize() : 0;
 
 	for (s32 i = 0; i < g_iNumUiVehicles; i++)
 	{
@@ -325,7 +325,7 @@ void CreateCustomCharTypes(_zrdr *mission)
 	 * (network only). */
 	static char *const c_arrCustomCharTypeNames[32] = {"UiCharType1", "UiCharType2", "UiCharType3", "UiCharType4", "UiCharType5", "UiCharType6", "UiCharType7", "UiCharType8", "UiCharType9", "UiCharType10", "UiCharType11", "UiCharType12", "UiCharType13", "UiCharType14", "UiCharType15", "UiCharType16", "UiCharType17", "UiCharType18", "UiCharType19", "UiCharType20", "UiCharType21", "UiCharType22", "UiCharType23", "UiCharType24", "UiCharType25", "UiCharType26", "UiCharType27", "UiCharType28", "UiCharType29", "UiCharType30", "UiCharType31", "UiCharType32"}; /* port: the ELF shares the other form's table (c_arrCustomCharTypeNames$2822) */
 	_zrdr* ui = zrdr_findtag(mission, "UiVehicles");
-	g_iNumUiVehicles = ui != NULL && ui->IsArray() ? ui->array->integer - 1 : 0;
+	g_iNumUiVehicles = ui != NULL ? ui->GetArraySize() : 0;
 
 	for (s32 i = 0; i < g_iNumUiVehicles; i++)
 	{
@@ -432,7 +432,7 @@ void LoadMissionMapVisibilities(CRdrFile *mission)
 		g_arrMapVisCounts[i] = 0;
 
 	_zrdr* lists = zrdr_findtag(mission, "ai_map_visibility");
-	s32 maps = lists != NULL && lists->IsArray() ? lists->array->integer - 1 : 0;
+	s32 maps = lists != NULL ? lists->GetArraySize() : 0;
 
 	if (maps > 32) /* 0x1fce8c (release) */
 		maps = 32;
@@ -440,7 +440,7 @@ void LoadMissionMapVisibilities(CRdrFile *mission)
 	for (u32 i = 0; i < 32 && (s32)i < maps; i++)
 	{
 		_zrdr* list = lists->Get(i);
-		s32 count = list != NULL && list->IsArray() ? list->array->integer - 1 : 0;
+		s32 count = list != NULL ? list->GetArraySize() : 0;
 
 		g_arrMapVisCounts[i] = count < 32 ? count : 31;
 
@@ -560,7 +560,7 @@ _zanim_cmd_hdr * StartImageRecorderParse(_zrdr *reader)
 	if (_zrdr* file = zrdr_findtag(reader, "FILENAME"))
 	{
 		char name[40];
-		strcpy(name, file->array[1].string); /* ELF: the tag's first value, unchecked */
+		strcpy(name, file->array[0].string); /* ELF: the tag's first value, unchecked */
 		bits |= (u8)anim->AddName(name);
 	}
 
@@ -796,14 +796,14 @@ _zanim_cmd_hdr * HUDStartDefuseTimerParse(_zrdr *reader)
 	f32 time = 0.0f;
 	bool count_up = false;
 
-	if (reader->IsArray() && reader->array->integer - 1 != 0)
+	if (reader->IsArray() && reader->GetArraySize() != 0)
 	{
 		_zrdr* value = reader->Get(0);
 
 		if (!(value->type == ZRDR_REAL || value->type == ZRDR_INTEGER))
 			return NULL;
 
-		time = value->GetReal();
+		time = value->GetFloat();
 
 		/* the string "COUNT_UP" (0x4660d0 (release), no data map row) */
 		if (zrdr_findtag(reader, "COUNT_UP") != NULL)
@@ -871,7 +871,7 @@ _zanim_cmd_hdr * HUDTriggerPopupParse(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	if (reader->IsArray() && reader->array->integer - 1 != 0)
+	if (reader->IsArray() && reader->GetArraySize() != 0)
 	{
 		_zrdr* first = reader->Get(0);
 
@@ -1112,7 +1112,7 @@ void CMission::PreOpen(const char* db)
 
 	_zrdr* uivars = zrdr_findtag(mission, "UiVars");
 
-	for (s32 i = 0; i < (s32)(uivars != NULL && uivars->IsArray() ? uivars->array->integer - 1 : 0); i++)
+	for (s32 i = 0; i < (s32)(uivars != NULL ? uivars->GetArraySize() : 0); i++)
 	{
 		CUIVariableSpec spec(uivars->Get(i));
 		theUIVarManager.Add(spec.m_name, spec.m_array, (UIVAR_LONGEVITY)spec.m_type);
@@ -1120,7 +1120,7 @@ void CMission::PreOpen(const char* db)
 
 	_zrdr* valves = zrdr_findtag(mission, "Valves");
 
-	for (s32 i = 0; i < (s32)(valves != NULL && valves->IsArray() ? valves->array->integer - 1 : 0); i++)
+	for (s32 i = 0; i < (s32)(valves != NULL ? valves->GetArraySize() : 0); i++)
 	{
 		_zrdr* node = valves->Get(i);
 		char* name = zrdr_findstring(node, "NAME");
@@ -1160,7 +1160,7 @@ void CMission::PreOpen(const char* db)
 
 	/* TacMapZoom (init, near, far); a missing value takes its default */
 	_zrdr* zoom = zrdr_findtag(mission, "TacMapZoom");
-	s32 count = zoom != NULL && zoom->IsArray() ? zoom->array->integer - 1 : 0;
+	s32 count = zoom != NULL ? zoom->GetArraySize() : 0;
 	g_fTacMapZoomInit = count >= 1 ? MissionRealAt(zoom, 0) : 1.0f;
 	g_fTacMapZoomNear = count >= 2 ? MissionRealAt(zoom, 1) : 2.20000005f /* 0x400ccccd */;
 	g_fTacMapZoomFar = count >= 3 ? MissionRealAt(zoom, 2) : 0.550000012f /* 0x3f0ccccd */;
@@ -2726,7 +2726,7 @@ void ftsFixupAiMap(CAiMap *map)
 			if (ammo_tag == NULL)
 				continue;
 
-			s32 count = ammo_tag->IsArray() ? ammo_tag->array->integer - 1 : 0;
+			s32 count = ammo_tag->GetArraySize();
 
 			if (count <= 0)
 				continue;
@@ -3499,7 +3499,7 @@ void CMission::LoadMissionCams(CRdrFile *reader)
 	if (cams == NULL)
 		return;
 
-	for (u32 i = 0; i < (cams->IsArray() ? (u32)(cams->array->integer - 1) : 0u); i++)
+	for (u32 i = 0; i < cams->GetArraySize(); i++)
 	{
 		_zrdr* cam = cams->Get(i);
 		char* identifier = zrdr_findstring(cam, "IDENTIFIER");
@@ -3542,7 +3542,7 @@ void CMission::LoadObjectiveCams(CRdrFile *rdr)
 	if (list == NULL)
 		return;
 
-	for (u32 i = 0; i < (list->IsArray() ? static_cast<u32>(list->array->integer - 1) : 0); i++)
+	for (u32 i = 0; i < list->GetArraySize(); i++)
 	{
 		_zrdr* entry = list->Get(i);
 		char* identifier = zrdr_findstring(entry, "IDENTIFIER");
@@ -3575,7 +3575,7 @@ void CMission::LoadObjectiveCams(CRdrFile *rdr)
 		cam->m_isBonus = zrdr_findtag(entry, "ISBONUS") != NULL;
 
 		_zrdr* lines = zrdr_findtag(entry, "LINE_IDS");
-		s32 count = lines != NULL && lines->IsArray() ? lines->array->integer - 1 : 0;
+		s32 count = lines != NULL ? lines->GetArraySize() : 0;
 
 		for (s32 j = 0; j < count; j++)
 			cam->m_vecLines.push_back(static_cast<u32>(lines->Get(j)->GetInt()));
@@ -3584,7 +3584,7 @@ void CMission::LoadObjectiveCams(CRdrFile *rdr)
 		 * letter in the objective's nav point mask (AddFlag; not a string: NULL, ignored) */
 		_zrdr* navpoints = zrdr_findtag(entry, "NAV_POINTS");
 
-		for (s32 j = 0; j < (navpoints != NULL && navpoints->IsArray() ? navpoints->array->integer - 1 : 0); j++)
+		for (s32 j = 0; j < (navpoints != NULL ? navpoints->GetArraySize() : 0); j++)
 		{
 			_zrdr* point = navpoints->Get(j);
 			cam->AddFlag(point->type == ZRDR_STRING ? point->string : NULL);

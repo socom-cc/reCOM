@@ -37,6 +37,7 @@ class __sFILE;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub __ct__10CRdrEditorFv */
+/* s2_proto 0x278870: deviating; compiler only (std::stack built from an empty std::deque) */
 CRdrEditor::CRdrEditor()
 {
 	/* 0x241100: an empty reader and an empty stack of open arrays */
@@ -44,157 +45,148 @@ CRdrEditor::CRdrEditor()
 
 /* @socom-skeleton stub __dt__10CRdrEditorFv */
 /* release 0x244b70: deviating; the arrays still open are closed (pop until the stack is empty) before the stack and ~CRdrFile */
+/* s2_proto 0x2787b0: deviating; compiler only; the stack is a std::stack with a deque of another layout (its library's change) */
 CRdrEditor::~CRdrEditor()
 {
-	/* 0x241070: the stack, then ~CRdrFile (the built arrays). port: the ELF keeps the open
-	 * arrays as new'd node vectors; the port's stack holds them by value. The release first
-	 * calls pop while the stack's count (+0x44) is not 0 (0x244b94..0x244bac (release)) */
+	/* 0x241070: the stack, then ~CRdrFile (the built arrays). The release first calls pop while
+	 * the stack's count (+0x44) is not 0 (0x244b94..0x244bac (release)) */
 	while (!m_stack.empty())
 		pop();
 }
 
-namespace {
-/* port: no symbol - the inline node allocation of zrdr_local.h (_calloc 8, 1 at line 84) */
-_zrdr* NewNode(ZRDR_TYPE type)
-{
-	_zrdr* node = (_zrdr*)_calloc(8, 1, "zrdr_local.h", 84);
-	node->type = type;
-	return node;
-}
-}
-
 /* @socom-skeleton body push__10CRdrEditorFPCc */
+/* s2_proto 0x278740: deviating; the tag by addstringnode */
 bool CRdrEditor::push(const char* tag)
 {
 	/* 0x240f90: a tag (a string node in the open array), then a new open array */
 	if (tag != NULL && *tag != '\0')
-	{
-		_zrdr* node = NewNode(ZRDR_STRING);
-		node->string = m_strings.CreateString(tag);
-		m_stack.top().push_back(node);
-	}
+		addstringnode(tag);
 
-	m_stack.push(std::vector<_zrdr*>());
+	m_stack.push(new CRDRNodeVec);
 	return false;
 }
 
 /* @socom-skeleton body pop__10CRdrEditorFv */
 /* release 0x244720: deviating; the two _free line tags 68 and 82 are 73 and 87 (zrdr_edit.cpp is 5 lines longer above them; guess: the destructor's pop loop) */
+/* s2_proto 0x278510: deviating; zrdr_newarray and MakeArray (no count element); _zfree, the second line tag 88 */
 bool CRdrEditor::pop()
 {
-	/* 0x240c20: the open array closes into an array node (element 0 the count + 1, then
-	 * copies of its nodes, which are freed); it goes into the array below, or, when it was
-	 * the last, becomes this reader's own value */
-	std::vector<_zrdr*>& nodes = m_stack.top();
-	_zrdr* array = NewNode(ZRDR_ARRAY);
-	array->array = (_zrdr*)_calloc(8, nodes.size() + 1, "zrdr_local.h", 84);
-	array->array[0].type = ZRDR_INTEGER;
-	array->array[0].integer = nodes.size() + 1;
+	/* 0x240c20: the open array closes into an array node (copies of its nodes, which are freed);
+	 * it goes into the array below, or, when it was the last, becomes this reader's own value */
+	CRDRNodeVec* nodes = m_stack.top();
+	_zrdr* array = zrdr_newarray(ZRDR_ARRAY, 1);
+	array->MakeArray(nodes->size());
+	u32 i = 0;
 
-	for (u32 i = 0; i < nodes.size(); i++)
+	for (CRDRNodeVec::iterator it = nodes->begin(); it != nodes->end(); ++it, i++)
 	{
-		array->array[i + 1] = *nodes[i];
-		_free(nodes[i], "zrdr_edit.cpp", 73); /* 68 in the prototype */
+		*array->Get(i) = **it;
+		_zfree(*it, "zrdr_edit.cpp", 73); /* 68 in the prototype */
 	}
 
+	delete nodes;
 	m_stack.pop();
 
 	if (!m_stack.empty())
 	{
-		m_stack.top().push_back(array);
+		m_stack.top()->push_back(array);
 		return true;
 	}
 
-	/* 0x240e20: the type byte and the 16-bit length only; this reader's flag byte is kept
-	 * (was: isclone / packed / unused copied from the new node too) */
+	/* 0x240e20: the type byte and the 16-bit length only; this reader's flag byte is kept */
 	type = array->type;
 	length = array->length;
 	this->array = array->array;
-	_free(array, "zrdr_edit.cpp", 87); /* 82 in the prototype */
+	_zfree(array, "zrdr_edit.cpp", 88); /* 82 in the prototype */
 	return true;
 }
 
 /* @socom-skeleton body addintnode__10CRdrEditorFi */
+/* s2_proto 0x2784a0: deviating; the node by zrdr_newarray (its file name "zrdr_local.h", 0x467f60, and the stack's literal 0x467f80 are gone) */
 bool CRdrEditor::addintnode(s32 value)
 {
 	/* 0x240b50 */
-	_zrdr* node = NewNode(ZRDR_INTEGER);
+	_zrdr* node = zrdr_newarray(ZRDR_INTEGER, 1);
 	node->integer = value;
-	m_stack.top().push_back(node);
+	m_stack.top()->push_back(node);
+	return true;
+}
+
+/* s2_proto 0x278430: new */
+bool CRdrEditor::addfloatnode(f32 value)
+{
+	_zrdr* node = zrdr_newarray(ZRDR_REAL, 1);
+	node->real = value;
+	m_stack.top()->push_back(node);
 	return true;
 }
 
 /* @socom-skeleton body addstringnode__10CRdrEditorFPCc */
+/* s2_proto 0x2783b0: deviating; the node by zrdr_newarray */
 bool CRdrEditor::addstringnode(const char* value)
 {
 	/* 0x240a70 */
-	_zrdr* node = NewNode(ZRDR_STRING);
+	_zrdr* node = zrdr_newarray(ZRDR_STRING, 1);
 	node->string = m_strings.CreateString(value);
-	m_stack.top().push_back(node);
+	m_stack.top()->push_back(node);
 	return true;
 }
 
 /* @socom-skeleton body addrdrnode__10CRdrEditorFP5_zrdr */
 /* release 0x244480: deviating; the _calloc line tag 134 is 139 (zrdr_edit.cpp is 5 lines longer above it) */
+/* s2_proto 0x2782d0: deviating; compiler only (the stack's back() called) */
 bool CRdrEditor::addrdrnode(_zrdr* value)
 {
 	/* 0x240980: a clone (its strings in this reader's table) */
 	_zrdr* node = (_zrdr*)_calloc(8, 1, "zrdr_edit.cpp", 139); /* 134 in the prototype */
 	node->Clone(value, &m_strings);
-	m_stack.top().push_back(node);
+	m_stack.top()->push_back(node);
 	return true;
 }
 
 /* @socom-skeleton body addint__10CRdrEditorFPCci */
+/* s2_proto 0x278280: deviating; addintnode (its body was written out) */
 bool CRdrEditor::addint(const char* tag, s32 value)
 {
 	/* 0x240860: tag (value) */
 	push(tag);
-	_zrdr* node = NewNode(ZRDR_INTEGER);
-	node->integer = value;
-	m_stack.top().push_back(node);
+	addintnode(value);
 	pop();
 	return true;
 }
 
 /* @socom-skeleton body addPNT3D__10CRdrEditorFPCcRC5PNT3D */
+/* s2_proto 0x278220: deviating; addfloatnode for each axis */
 bool CRdrEditor::addPNT3D(const char* tag, const PNT3D& value)
 {
 	/* 0x240690: tag (x y z) */
 	push(tag);
-	const f32 xyz[3] = { value.x, value.y, value.z };
-
-	for (u32 i = 0; i < 3; i++)
-	{
-		_zrdr* node = NewNode(ZRDR_REAL);
-		node->real = xyz[i];
-		m_stack.top().push_back(node);
-	}
-
+	addfloatnode(value.x);
+	addfloatnode(value.y);
+	addfloatnode(value.z);
 	pop();
 	return true;
 }
 
 /* @socom-skeleton body addSTRING__10CRdrEditorFPCcPCc */
+/* s2_proto 0x2781d0: deviating; addstringnode (its body was written out) */
 bool CRdrEditor::addSTRING(const char* tag, const char* value)
 {
 	/* 0x240560: tag ("value") */
 	push(tag);
-	_zrdr* node = NewNode(ZRDR_STRING);
-	node->string = m_strings.CreateString(value);
-	m_stack.top().push_back(node);
+	addstringnode(value);
 	pop();
 	return true;
 }
+
 /* @socom-skeleton stub zrdr_IsComplex__FP5_zrdr */
+/* s2_proto 0x279ac0: deviating; the node layout */
 bool zrdr_IsComplex(_zrdr *reader)
 {
 	/* 0x240380: any element of the array is itself an array */
-	u32 count = reader->type == ZRDR_ARRAY ? reader->array->integer - 1 : 0;
-
-	for (u32 i = 0; i < count; i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
-		if (reader->array[i + 1].type == ZRDR_ARRAY)
+		if (reader->Get(i)->type == ZRDR_ARRAY)
 			return true;
 	}
 
@@ -202,164 +194,40 @@ bool zrdr_IsComplex(_zrdr *reader)
 }
 
 /* @socom-skeleton body _NeedQuotes__FP5_zrdr */
-bool _NeedQuotes(_zrdr* reader)
-{
-    char* c = 0;
-    
-    strtol(reader->string, &c, 10);
-
-    size_t length = strlen(reader->string);
-
-    bool matches = reader->string + length == c;
-	
-    if (!matches)
-    {
-        for (u32 i = 0; i < length; i++)
-        {
-            std::locale loc;
-            if (std::isspace(reader->string[i], loc))
-            {
-                return true;
-            }
-
-            if (reader->string[i] == ';')
-            {
-                return true;
-            }
-        }
-    }
-
-    return matches;
-}
+/* s2_proto: removed; only _OutputASCII called it */
 
 /* @socom-skeleton body _OutputASCII__FP7__sFILEP5_zrdri */
-bool _OutputASCII(FILE* out, _zrdr* reader, s32 offset)
-{
-    /* 0x23fd10: one value; an array is "( ... )", opened on its own line with the next
-     * level's indentation (two spaces a level) when it holds a string followed by an array.
-     * The ELF reads the child count again for every test and runs the string-then-array
-     * search three times; the first search's result is unused (ELF quirk, kept). */
-    switch (reader->type)
-    {
-    case ZRDR_ARRAY:
-        break;
-    case ZRDR_STRING:
-        if (_NeedQuotes(reader))
-            fprintf(out, "\"%s\" ", reader->string);
-        else
-            fprintf(out, "%s ", reader->string);
-        return true;
-    case ZRDR_REAL:
-        fprintf(out, "%f ", (double)reader->real);
-        return true;
-    case ZRDR_INTEGER:
-        fprintf(out, "%d ", reader->integer);
-        return true;
-    default:
-        return true;
-    }
-
-#define ZRDR_CHILDREN(r) ((r)->type == ZRDR_ARRAY ? (u32)((r)->array->integer - 1) : 0u)
-#define ZRDR_CHILD(r, n) ((n) < ZRDR_CHILDREN(r) ? &(r)->array[(n) + 1] : NULL)
-
-    u32 i;
-    _zrdr* node;
-
-    for (i = 0; i + 1 < ZRDR_CHILDREN(reader); i++)
-    {
-        node = ZRDR_CHILD(reader, i);
-
-        if (node != NULL && node->type == ZRDR_STRING)
-        {
-            node = ZRDR_CHILD(reader, i + 1);
-
-            if (node != NULL && node->type == ZRDR_ARRAY)
-                break;
-        }
-    }
-
-    bool grouparray = false;
-
-    for (i = 0; i + 1 < ZRDR_CHILDREN(reader); i++)
-    {
-        node = ZRDR_CHILD(reader, i);
-
-        if (node != NULL && node->type == ZRDR_STRING)
-        {
-            node = ZRDR_CHILD(reader, i + 1);
-
-            if (node != NULL && node->type == ZRDR_ARRAY)
-            {
-                grouparray = true;
-                break;
-            }
-        }
-    }
-
-    if (grouparray)
-    {
-        fprintf(out, "(\n");
-
-        for (s32 n = 0; n < offset + 1; n++)
-            fprintf(out, "  ");
-    }
-    else
-    {
-        fprintf(out, "( ");
-    }
-
-    u32 child;
-
-    for (child = 0; child < ZRDR_CHILDREN(reader); child++)
-        _OutputASCII(out, ZRDR_CHILD(reader, child), offset + 1);
-
-    bool ungrouparray = false;
-
-    for (i = 0; i + 1 < ZRDR_CHILDREN(reader); i++)
-    {
-        node = ZRDR_CHILD(reader, i);
-
-        if (node != NULL && node->type == ZRDR_STRING)
-        {
-            node = ZRDR_CHILD(reader, i + 1);
-
-            if (node != NULL && node->type == ZRDR_ARRAY)
-            {
-                ungrouparray = true;
-                break;
-            }
-        }
-    }
-
-    if (ungrouparray)
-    {
-        fprintf(out, ")\n");
-
-        for (s32 n = 0; n < offset - 1; n++)
-            fprintf(out, "  ");
-    }
-    else
-    {
-        fprintf(out, ")");
-    }
-
-    /* always true: the loop above ran child up to the count */
-    if (child == ZRDR_CHILDREN(reader))
-    {
-        fprintf(out, "\n");
-
-        for (s32 n = 0; n < offset - 1; n++)
-            fprintf(out, "  ");
-    }
-
-#undef ZRDR_CHILD
-#undef ZRDR_CHILDREN
-
-    return true;
-}
+/* s2_proto: removed; only _zrdr::Write called it, which is gone too; its strings went with it: 0x467f18, 0x467f20, 0x467f28, 0x467f30, 0x467f38, 0x467f40, 0x467f48, 0x467f50, 0x467f58 */
 
 /* @socom-skeleton body Write__5_zrdrFP7__sFILE */
-bool _zrdr::Write(FILE* file)
-{
-	return _OutputASCII(file, this, 0);
-}
+/* s2_proto: removed; no caller in either executable */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x278940: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::init */
+/* s2_proto 0x278a60: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::end */
+/* s2_proto 0x278ac0: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::begin */
+/* s2_proto 0x278b20: new; library instance; std::__deque_base<void_const*,std::allocator<void_const*>>::__deque_base */
+/* s2_proto 0x278b90: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque */
+/* s2_proto 0x278bd0: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque */
+/* s2_proto 0x278c50: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::init */
+/* s2_proto 0x278d20: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::end */
+/* s2_proto 0x278dc0: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::begin */
+/* s2_proto 0x278e30: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque */
+/* s2_proto 0x278e50: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::get_allocator */
+/* s2_proto 0x278e60: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque */
+/* s2_proto 0x278e80: new; library instance; std::allocator<void_const*>::allocator */
+/* s2_proto 0x278e90: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::alloc */
+/* s2_proto 0x278ea0: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::deque */
+/* s2_proto 0x278ed0: new; library instance; std::__deque_base<void_const*,std::allocator<void_const*>>::__deque_base */
+/* s2_proto 0x278f00: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque */
+/* s2_proto 0x278f70: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::init */
+/* s2_proto 0x2791f0: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::init */
+/* s2_proto 0x279600: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::const_iterator::operator!= */
+/* s2_proto 0x279620: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::iterator::operator++ */
+/* s2_proto 0x279680: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::const_iterator::operator++ */
+/* s2_proto 0x2796e0: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::const_iterator::operator* */
+/* s2_proto 0x279750: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::iterator::operator* */
+/* s2_proto 0x279840: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::const_iterator::const_iterator */
+/* s2_proto 0x279980: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::iterator::iterator */
+/* s2_proto 0x51dab0: new; the string "cdeque::construction length error" */
+/* s2_proto 0x51dae0: new; the string "deque::construction length error" */

@@ -617,14 +617,14 @@ struct LobbyAccountInfo
 
 bool DMERegister(); /* fts_network_dme.cpp (AuxInitNetwork) */
 
-/* a reader array's elements (the ELF's inline accessor: element 0 holds the count) */
+/* a reader array's elements (the ELF's inline accessors) */
 static unsigned int RdrCount(const _zrdr *a)
 {
-	return (a != NULL && a->type == ZRDR_ARRAY) ? (unsigned int)(a->array[0].integer - 1) : 0;
+	return a != NULL ? a->GetArraySize() : 0;
 }
 static _zrdr *RdrElement(_zrdr *a, unsigned int i)
 {
-	return (i < RdrCount(a)) ? &a->array[i + 1] : NULL;
+	return a != NULL ? a->Get(i) : NULL;
 }
 
 /* ---- the room and list types (no fences: the owner plan gives these functions to this unit) ---- */
@@ -4021,7 +4021,7 @@ void CZOnlineLobby::Tick()
 	CUIVariable *clock = uiv_GameClock;
 	if (clock == NULL)
 		return;
-	float t = clock->GetReal();
+	float t = clock->GetFloat();
 	if (t < 0.0f)
 		return;
 	t -= zVid.frameTime;

@@ -387,7 +387,7 @@ u32 orders_loc_delta(const CAiMapLoc &a, const CAiMapLoc &b)
 
 u32 orders_rdr_count(const _zrdr *array)
 {
-	return array != NULL && array->type == ZRDR_ARRAY ? (u32)(array->array->integer - 1) : 0;
+	return array != NULL ? array->GetArraySize() : 0;
 }
 
 const char *orders_rdr_string(const _zrdr *entry)

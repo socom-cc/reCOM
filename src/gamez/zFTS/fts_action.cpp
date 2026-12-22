@@ -181,7 +181,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 
 	if (actions != NULL && actions->IsArray())
 	{
-		s32 count = actions->IsArray() ? actions->array->integer - 1 : 0;
+		s32 count = actions->GetArraySize();
 
 		for (s32 i = 0; i < count; i++)
 		{
@@ -243,7 +243,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 			if (anims == NULL)
 				continue;
 
-			u32 n = anims->IsArray() ? anims->array->integer - 1 : 0;
+			u32 n = anims->GetArraySize();
 
 			for (u32 k = 1; k < n; k++)
 			{

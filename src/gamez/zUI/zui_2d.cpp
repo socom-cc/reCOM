@@ -1082,7 +1082,7 @@ CListItemArrayTypeImpl::CListItemArrayTypeImpl(_zrdr *row, const std::vector<Col
 	 * count; other entries are skipped. ELF quirk kept: each text is set twice. port
 	 * deviation: the cell's string row has m_colorSet cleared (its ctor); the ELF's inline one
 	 * (new at 0x392b70) leaves that byte as the heap had it */
-	u32 count = row->IsArray() ? (u32)(row->array->integer - 1) : 0;
+	u32 count = row->GetArraySize();
 	s32 n = count < columns.size() ? (s32)count : (s32)columns.size();
 	m_enabled = true;
 
@@ -1117,7 +1117,7 @@ CListItemArrayTypeImpl::CListItemArrayTypeImpl(_zrdr *row, const std::vector<Col
 	 * an entry that is an array sets VALUE (the text), COLOR and DISABLED (the row is then
 	 * disabled), any other entry is formatted (CUIVariable::Format) as the text. A text is
 	 * set with the string's Format (its "$" escapes; the raw text kept for GetString). */
-	u32 count = row->IsArray() ? (u32)(row->array->integer - 1) : 0;
+	u32 count = row->GetArraySize();
 	s32 n = count < columns.size() ? (s32)count : (s32)columns.size();
 	m_enabled = true;
 
@@ -2616,7 +2616,7 @@ void CUIListBox::UpdateUIVar(CUIVariable *var)
 		delete item;
 	}
 
-	for (u32 i = 0; i < (u32)(var->array->integer - 1); i++)
+	for (u32 i = 0; i < var->GetArraySize(); i++)
 	{
 		_zrdr* row = var->Get(i);
 		ListItem* item = new ListItem();
@@ -2629,7 +2629,7 @@ void CUIListBox::UpdateUIVar(CUIVariable *var)
 			text->m_string.Format(row->string);
 			item->m_impl = text;
 		}
-		else if (row->IsArray() && row->array->integer - 1 != 0)
+		else if (row->IsArray() && row->GetArraySize() != 0)
 		{
 			item->m_impl = new CListItemArrayTypeImpl(row, m_columns, font, scale);
 
@@ -3569,7 +3569,7 @@ void CHProgressBar::UpdateUIVar(CUIVariable *var)
 {
 	/* 0x38ba00: a number is the time to fill, in seconds; the fill starts again */
 	if (var->type == ZRDR_REAL)
-		m_duration = var->GetReal();
+		m_duration = var->GetFloat();
 	else if (var->type == ZRDR_INTEGER)
 		m_duration = (f32)var->GetInt();
 
@@ -5293,7 +5293,7 @@ ListItem::ListItem(_zrdr *caption, const std::vector<ColumnData *, std::allocato
 	: m_userData(NULL), m_width(0), m_height(0), m_enabled(true), m_impl(NULL)
 {
 	/* 0x385720 (an OPTIONS entry): a CAPTION array becomes a row of string cells */
-	if (caption != NULL && caption->IsArray() && caption->array->integer - 1 != 0)
+	if (caption != NULL && caption->IsArray() && caption->GetArraySize() != 0)
 		m_impl = new CListItemArrayTypeImpl(caption, columns);
 }
 

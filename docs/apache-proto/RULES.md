@@ -84,3 +84,23 @@ objects typed from the start-up code, and of wrong `this` types. The release lan
 
 The six stages of the release lane: intake, comparison, names and types, reconstruction, build
 and behaviour check, joint verification, each done on the same condition.
+
+### Stage 4 marks (provisional until the user confirms)
+
+The release lane's marks and rules hold, with the word `s2_proto`:
+
+- `/* s2_proto 0x<address>: deviating; <what changed> */` under a fence, `/* s2_proto: removed; <why> */`,
+  `/* s2_proto 0x<address>: new; <what> */` above a new function. The SOCOM 1 `release` marks stay; this
+  lane's mark goes beneath them.
+- In comments an address without a tag is still the SOCOM 1 prototype's, `(release)` the SOCOM 1
+  release's; a SOCOM 2 address carries `(s2)`.
+- A function that moved to another file stays under its SOCOM 1 fence; its mark names the new file.
+- Library code the compiler made for a unit (template instances), new string literals and tables get
+  one mark line each in a block at the end of the unit.
+- A change a module forces on another one (a layout read in many places) is made there with the same
+  behaviour and no mark, and is listed in the note under "Touched outside the module".
+
+`docs/apache-proto/stage4-modules.tsv` lists the modules worked.
+`python tools/release/srcmarks.py --lane apache-proto --check <module>` checks the marks against this
+folder's maps, and the fences against the commit stage 4 started from. It passes before a module goes
+to its second agent.

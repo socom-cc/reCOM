@@ -7,58 +7,174 @@
 /* @socom-skeleton decl include */
 #include "zrdr.h"
 /* @socom-skeleton end include */
-#include <string.h> /* memcpy */
+#include <string.h> /* memcpy, strcmp */
+#include <list>
 
 /* @socom-skeleton stub zrdr_relocate__FP5_zrdrP5_zrdr */
+/* s2_proto 0x27a750: deviating; the node layout; an empty array takes no room. ELF quirk kept: a shared array is copied as well (nothing deduplicated is packed this way) */
 _zrdr * zrdr_relocate(_zrdr *node, _zrdr *dst)
 {
 	/* 0x2416d0: the array's nodes copied to dst and pointed at, each sub-array marked packed and
-	 * relocated after them (one recursion level unrolled in the ELF); the first free node */
-	u32 n = node->array->integer;
+	 * relocated after them; the first free node */
+	s32 n = node->GetArraySize();
+
+	if (n == 0)
+		return dst;
+
 	memcpy(dst, node->array, n * 8);
 	node->array = dst;
 	_zrdr *next = dst + n;
-	for (u32 i = 1; i < n; i++) {
+
+	for (s32 i = 0; i < n; i++)
+	{
 		_zrdr *e = &dst[i];
-		if (e->type == ZRDR_ARRAY) {
+
+		if (e->type == ZRDR_ARRAY)
+		{
 			e->packed = 1;
 			next = zrdr_relocate(e, next);
 		}
 	}
+
 	return next;
 }
 
 /* @socom-skeleton stub zrdr_pack__FP5_zrdrPvUi */
+/* s2_proto 0x279b50: deviating; zrdr_countarray and zrdr_relocate called (were written out) */
 u32 zrdr_pack(_zrdr *src, void *buffer, unsigned int size)
 {
 	/* 0x241530 (CUIVarManager::CollectGarbage): a copy of the node and all its arrays in one
 	 * buffer (strings stay where they are); its byte size, or 0 when it does not fit */
-	u32 count = 0;
-	if (src->type == ZRDR_ARRAY) {
-		count += src->array->integer;
-		for (s32 i = 1; i < src->array->integer; i++)
-			count += zrdr_countarray(&src->array[i]);
-	}
-	u32 need = (count + 1) * 8;
+	u32 need = (zrdr_countarray(src) + 1) * 8;
+
 	if (size < need)
 		return 0;
+
 	_zrdr *dst = (_zrdr *)buffer;
 	*(u32 *)dst = *(u32 *)src;
 	dst->real = src->real;
 	dst->packed = 1;
-	if (dst->type == ZRDR_ARRAY) {
-		_zrdr *base = dst + 1;
-		u32 n = dst->array->integer;
-		memcpy(base, dst->array, n * 8);
-		dst->array = base;
-		_zrdr *next = base + n;
-		for (u32 i = 1; i < n; i++) {
-			_zrdr *e = &base[i];
-			if (e->type == ZRDR_ARRAY) {
-				e->packed = 1;
-				next = zrdr_relocate(e, next);
-			}
-		}
-	}
+
+	if (dst->type == ZRDR_ARRAY)
+		zrdr_relocate(dst, dst + 1);
+
 	return need;
 }
+
+/* 0x55954c (s2; not in the data map); guess: the name. The nodes of every reader deduplicated, before; written only */
+static int zrdr_dedupe_nodes;
+/* s2_proto 0x559550: new; guess: the name. The nodes saved; written only */
+static int zrdr_dedupe_saved;
+
+/* s2_proto 0x27a080: new */
+bool zrdr_equals(const _zrdr *a, const _zrdr *b)
+{
+	/* 0x27a080 (s2): the same type and value, arrays element by element (one recursion level
+	 * unrolled in the ELF). ELF quirk kept: two empty arrays are not equal, nor two nodes of type
+	 * ZRDR_NULL */
+	if (a->type != b->type)
+		return false;
+
+	switch (a->type)
+	{
+	case ZRDR_ARRAY:
+	{
+		u32 n = a->GetArraySize();
+
+		if (n == 0 || n != b->GetArraySize())
+			return false;
+
+		bool equal = true;
+
+		for (u32 i = 0; equal && i < n; i++)
+			equal = zrdr_equals(a->Get(i), b->Get(i));
+
+		return equal;
+	}
+
+	case ZRDR_STRING:
+		return strcmp(a->GetString(), b->GetString()) == 0;
+
+	case ZRDR_INTEGER:
+		return a->GetInt() == b->GetInt();
+
+	case ZRDR_REAL:
+		return a->GetFloat() == b->GetFloat();
+	}
+
+	return false;
+}
+
+/* s2_proto 0x27a550: new */
+_zrdr* zrdr_findclone(std::list<_zrdr*>& arrays, const _zrdr* node)
+{
+	/* 0x27a550 (s2): the first array of the list equal to this one; NULL for another type */
+	if (!node->IsArray())
+		return NULL;
+
+	for (std::list<_zrdr*>::iterator it = arrays.begin(); it != arrays.end(); ++it)
+	{
+		if (zrdr_equals(*it, node))
+			return *it;
+	}
+
+	return NULL;
+}
+
+/* s2_proto 0x279da0: new */
+void zrdr_replaceclone(std::list<_zrdr*>& arrays, _zrdr* node)
+{
+	/* 0x279da0 (s2): an array not met before goes on the list; then each of its elements: an array
+	 * equal to a listed one is freed and shares that one's nodes, any other is walked the same way
+	 * (one recursion level unrolled in the ELF) */
+	if (!node->IsArray())
+		return;
+
+	arrays.push_back(node);
+	s32 n = node->GetArraySize();
+
+	for (s32 i = 0; i < n; i++)
+	{
+		_zrdr* e = node->Get(i);
+		_zrdr* clone = zrdr_findclone(arrays, e);
+
+		if (clone != NULL)
+		{
+			zrdr_freearray(e);
+			e->array = clone->array;
+			e->type = ZRDR_ARRAY;
+			e->shared = 1;
+		}
+		else
+		{
+			zrdr_replaceclone(arrays, e);
+		}
+	}
+}
+
+/* s2_proto 0x279c40: new */
+void zrdr_dedupe(_zrdr* node)
+{
+	/* 0x279c40 (s2; CRdrFile::Pack): equal arrays of a reader stored once */
+	std::list<_zrdr*> arrays;
+	int before = zrdr_countarray(node);
+	zrdr_replaceclone(arrays, node); /* inline in the ELF, one level */
+	int after = zrdr_countarray(node);
+	zrdr_dedupe_nodes += before;
+	zrdr_dedupe_saved += before - after;
+}
+
+/* s2_proto 0x27abb0: new */
+bool zrdr_compare(const _zrdr* a, const _zrdr* b)
+{
+	/* 0x27abb0 (s2; CUIVariable::Set): zrdr_equals, its first level inline */
+	return zrdr_equals(a, b);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x279c10: new; library instance; std::list<_zrdr*>::push_back */
+/* s2_proto 0x27a030: new; library instance; std::list<_zrdr*>::iterator::operator!= */
+/* s2_proto 0x27a050: new; library instance; std::list<_zrdr*>::end */
+/* s2_proto 0x27a060: new; library instance; std::list<_zrdr*>::iterator::operator++ */
+/* s2_proto 0x27a530: new; library instance; std::list<_zrdr*>::iterator::operator* */
+/* s2_proto 0x27a540: new; library instance; std::list<_zrdr*>::begin */

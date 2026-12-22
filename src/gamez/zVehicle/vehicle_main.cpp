@@ -193,7 +193,7 @@ bool CVehicleRdr::Load(_zrdr* file)
 	if (list == NULL)
 		return false;
 
-	s32 count = list->IsArray() ? list->array->integer - 1 : 0;
+	s32 count = list->GetArraySize();
 	resize(count);
 
 	for (u32 i = 0; (s32)i < count; i++)
@@ -218,7 +218,7 @@ bool CVehicleRdr::Load(_zrdr* file)
 			u32 bits = 0;
 			mask = bits;
 
-			for (u32 j = 0; j < (u32)team->array->integer - 1; j++)
+			for (u32 j = 0; j < team->GetArraySize(); j++)
 			{
 				_zrdr* item = team->Get(j);
 				s32 value;
@@ -292,7 +292,7 @@ bool CVehicleRdr::Load(_zrdr* file)
 		if (start != NULL)
 		{
 			/* start <name>, with dir on the entry: one start */
-			u32 len = start->IsArray() ? (u32)start->array->integer - 1 : 0;
+			u32 len = start->GetArraySize();
 
 			if (len > 1)
 			{
@@ -315,7 +315,7 @@ bool CVehicleRdr::Load(_zrdr* file)
 		{
 			/* setup { { name dir } ... }: the count is saturated to 4, the loop is not
 			 * (ELF quirk kept) */
-			s32 len = setup->IsArray() ? setup->array->integer - 1 : 0;
+			s32 len = setup->GetArraySize();
 			starts->m_count = (u32)len;
 			saturate<u32>(starts->m_count, 0, 4);
 

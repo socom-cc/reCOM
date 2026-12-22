@@ -182,7 +182,7 @@ bool CSaveManager::Load(const char *name, int version)
 					for (zar::CKey::iterator k = moduleKey->begin(); k != moduleKey->end(); ++k) {
 						const char *keyName = (*k)->GetName();
 						if (strstr(keyName, ".rdr") != NULL) {
-							CRdrFile *rdr = CRdrFile::Load(&zar, *k);
+							CRdrFile *rdr = CRdrFile::Load(&zar, *k, 0);
 							if (rdr != NULL) {
 								std::string base = RemoveExtension(keyName);
 								module->UnSerialize(base.c_str(), rdr, hdr.m_flags);

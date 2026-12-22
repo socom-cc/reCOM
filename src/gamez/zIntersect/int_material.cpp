@@ -257,7 +257,7 @@ bool CMaterialExArray::ReadMaterials(CRdrFile *rdr)
 	if (soils == NULL)
 		return false;
 
-	u32 count = soils->IsArray() ? (u32)soils->array->integer - 1 : 0;
+	u32 count = soils->GetArraySize();
 	m_materialex_list.reserve(count + 2);
 	CreateDefaultMaterials();
 

@@ -68,7 +68,7 @@ void CSndSequence::CreateSequence(_zrdr *reader)
 	f32 pause = 0.0f;
 	zrdr_findreal(reader, "PAUSETIME", &pause, 1); /* read and unused */
 
-	for (s32 i = 2; i < (s32)(reader->IsArray() ? reader->array->integer - 1 : 0); i++)
+	for (s32 i = 2; i < (s32)reader->GetArraySize(); i++)
 	{
 		_zrdr* entry = reader->Get(i);
 		f32 time = 0.0f;

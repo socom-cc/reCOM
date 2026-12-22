@@ -156,7 +156,7 @@ public:
 	virtual unsigned char Open(void* buf, unsigned int size); /* Open__9CBufferIOFPvUi */
 	virtual char freadchar(char* buf);
 	void Release();
-private:
+protected: /* SOCOM 2: CRdrIO::Preprocess (0x274ce0 (s2)) exchanges the buffer */
 	void* m_buffer; /* +0x10 */
 	size_t m_bufsize; /* +0x14: allocated size (LoadBuffer 0x3040e8) */
 	size_t m_size; /* +0x18: data size (fseek 0x303fb8) port: name unproven */

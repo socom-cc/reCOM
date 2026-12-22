@@ -38,9 +38,10 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body zrdr_findfile__FPCcPCc */
+/* s2_proto 0x274400: deviating; compiler only; registers and the branch over the last move */
 const char* zrdr_findfile(const char* name, const char* dir)
 {
-	static char _buffer[256]; /* local static _buffer$711 (256 bytes; 0x5056b0) */
+	static char _buffer[256]; /* local static _buffer$711 (256 bytes; 0x5056b0; 0x5bc1b0 (s2)) */
 	if (dir)
 	{
 		sprintf(_buffer, "%s/%s", dir, name); /* asm 0x23e500: sprintf(buf, fmt, a1, a0), unbounded */
@@ -51,42 +52,40 @@ const char* zrdr_findfile(const char* name, const char* dir)
 }
 
 /* @socom-skeleton body zrdr_freearray__FP5_zrdr */
+/* s2_proto 0x27a830: deviating; (its file name "zrdr_main.cpp", 0x467e90, is gone) no count element; a shared array is left to its owner; _zfree with "zrdr_util.cpp", line tag 100 (its file in SOCOM 2; it stays under its fence here) */
 void zrdr_freearray(_zrdr* reader)
 {
-	/* 0x23e3c0: a parsed (not packed) node's arrays freed, its count element included in the
-	 * walk; a string is only forgotten (the file's string table owns it). The ELF unrolls one
-	 * recursion level; written recursive (same result). Was: the walk read one element past the
-	 * end of each array (i <= count), which freed whatever lay there (crash on e3config.rdr). */
+	/* 0x23e3c0: a parsed (not packed) node's arrays freed; a string is only forgotten (the file's
+	 * string table owns it). The node keeps its type and length. ELF quirk kept: a shared array's
+	 * node keeps its pointer too. */
 	if (reader->type == ZRDR_STRING)
 	{
 		reader->string = NULL;
 		return;
 	}
 
-	if (reader->type != ZRDR_ARRAY || reader->array == NULL)
+	if (reader->type != ZRDR_ARRAY || reader->array == NULL || reader->shared)
 		return;
 
-	for (s32 i = 0; i < reader->array->integer; i++)
-		zrdr_freearray(&reader->array[i]);
+	u32 n = reader->GetArraySize();
 
-	_free(reader->array, "zrdr_main.cpp", 151);
+	for (u32 i = 0; i < n; i++)
+		zrdr_freearray(reader->Get(i));
+
+	_zfree(reader->array, "zrdr_util.cpp", 100);
 	reader->array = NULL;
 }
 
 /* @socom-skeleton body Clone__5_zrdrFP5_zrdrP7CSTable */
+/* s2_proto 0x2741f0: deviating; an array made by MakeArray (was new[], its count element included); warnonce starts as initialised data, without its flag init$735 (0x48d8bc) */
 void _zrdr::Clone(_zrdr *other, CSTable *table)
 {
 	/* 0x23e190: a deep copy. Strings go into the table when one is given (else they are
-	 * shared, and the ELF clears warnonce where a debug build warned once); an array is a
-	 * new[] block, its count element included, each element cloned and unpacked. The copy
-	 * is marked as a clone, so DeleteChildren frees what was allocated here. */
-	static bool warnonce; /* local static warnonce$734 */
-	static bool init; /* local static init$735 */
-	if (!init)
-	{
-		warnonce = true;
-		init = true;
-	}
+	 * shared, and the ELF clears warnonce where a debug build warned once); each element of an
+	 * array is cloned and unpacked. The copy is marked as a clone, so DeleteChildren frees what
+	 * was allocated here. */
+	/* s2_proto 0x557f00: deviating; warnonce$734: initialised data (true); its flag init$735 (0x48d8bc) is gone */
+	static bool warnonce = true;
 
 	if (other == NULL)
 	{
@@ -115,13 +114,13 @@ void _zrdr::Clone(_zrdr *other, CSTable *table)
 
 	case ZRDR_ARRAY:
 	{
-		s32 count = (other->IsArray() ? other->array->integer - 1 : 0) + 1;
-		array = new _zrdr[count];
+		s32 count = other->GetArraySize();
+		MakeArray(count);
 
 		for (s32 i = 0; i < count; i++)
 		{
-			array[i].Clone(&other->array[i], table);
-			array[i].packed = false;
+			Get(i)->Clone(other->Get(i), table);
+			Get(i)->packed = false;
 		}
 
 		packed = false;
@@ -135,119 +134,109 @@ void _zrdr::Clone(_zrdr *other, CSTable *table)
 	isclone = true;
 }
 
-/* @socom-skeleton body __ct__5_zrdrFP5_zrdrP7CSTable */
-_zrdr::_zrdr(_zrdr* other, CSTable* stable)
+/* s2_proto 0x278f20: new; it stands with zrdr_edit.cpp's functions there (CRdrEditor::pop has it inline) */
+void _zrdr::MakeArray(s32 count)
 {
-	/* 0x23e140: only isclone is cleared before the clone (Clone sets type and length, and
-	 * packed for an array) */
-	isclone = false;
-
-	Clone(other, stable);
+	/* 0x278f20 (s2): an array of count zeroed nodes; what the node held is not freed */
+	array = zrdr_newarray(ZRDR_INTEGER, count);
+	length = count;
+	type = ZRDR_ARRAY;
 }
 
+/* s2_proto 0x2739e0: new */
+bool _zrdr::IsType(const _zrdr* node, u32 index, ZRDR_TYPE type)
+{
+	/* 0x2739e0 (s2): the node is an array with an element `index` of that type. False for a NULL
+	 * node, which COptions::ApplyList (0x369388 (s2)) passes. port: static with the node as its
+	 * argument, since GCC drops a test of `this` (the call is the same either way) */
+	return node != NULL && index < node->GetArraySize() && node->Get(index)->type == type;
+}
+
+/* @socom-skeleton body __ct__5_zrdrFP5_zrdrP7CSTable */
+/* s2_proto: removed; inlined (its body is in zrdr.h): every place that made a clone clears the node and calls Clone (0x408d84 (s2), CUIVariable::Set) */
+
 /* @socom-skeleton stub DeleteChildren__5_zrdrFv */
+/* s2_proto 0x2741b0: deviating; a cloned array is freed by zrdr_freearray; the node stays an array (NULL, its length kept; was: the integer 0) */
 void _zrdr::DeleteChildren()
 {
-	/* 0x23df90: a cloned array frees its elements' cloned arrays (the ELF unrolls one level
-	 * of this recursion), then its own block, and becomes the integer 0 */
-	if (!isclone || type != ZRDR_ARRAY)
-		return;
-
-	s32 count = array->integer - 1;
-
-	for (s32 i = 0; i < count; i++)
-		Get(i)->DeleteChildren();
-
-	delete[] array;
-	array = NULL;
-	type = ZRDR_INTEGER;
+	if (isclone && type == ZRDR_ARRAY)
+		zrdr_freearray(this);
 }
 
 /* @socom-skeleton stub __dt__5_zrdrFv */
+/* s2_proto 0x274160: deviating; compiler only; the order of instructions */
 _zrdr::~_zrdr()
 {
 	/* 0x23df40: nothing of its own (the children are freed by zrdr_freearray / DeleteChildren) */
 }
 
 /* @socom-skeleton stub zrdr_flat_findtag_startidx__FPC5_zrdrPCci */
+/* s2_proto 0x274060: deviating; the node layout */
 _zrdr * zrdr_flat_findtag_startidx(const _zrdr *reader, const char *name, int startidx)
 {
 	/* 0x23de80: like zrdr_findtag_startidx, without descending into sub-arrays */
 	if (reader == NULL || !reader->IsArray())
 		return NULL;
 
-	for (s32 i = startidx; i < reader->array->integer; i++)
+	for (u32 i = startidx; i < reader->GetArraySize(); i++)
 	{
-		_zrdr *node = &reader->array[i];
+		_zrdr *node = reader->Get(i);
 
-		if (node->type == ZRDR_STRING && strcmp(node->string, name) == 0)
-			return &node[1];
+		if (node->type == ZRDR_STRING && strcmp(name, node->string) == 0)
+			return &reader->array[i + 1];
 	}
 
 	return NULL;
 }
 
 /* @socom-skeleton stub zrdr_flat_nexttag__FPC5_zrdrPCcP5_zrdr */
-_zrdr * zrdr_flat_nexttag(const _zrdr *reader, const char *name, _zrdr *after)
-{
-	/* 0x23dd80 (text anim lists): the first string element starting with `name` after the
-	 * element `after` (from the start when NULL) */
-	if (reader == NULL || reader->type != ZRDR_ARRAY)
-		return NULL;
-	size_t len = strlen(name);
-	for (s32 i = 1; i < reader->array->integer; i++) {
-		_zrdr *e = &reader->array[i];
-		if (e == after) {
-			after = NULL;
-			continue;
-		}
-		if (e->type == ZRDR_STRING && after == NULL && strncmp(e->string, name, len) == 0)
-			return e;
-	}
-	return NULL;
-}
+/* s2_proto: removed; so is its one caller, CZAnimMain::AnimLoadAnimList (zAnim's) */
 
 /* @socom-skeleton body zrdr_findtag_startidx__FPC5_zrdrPCci */
+/* s2_proto 0x273f40: deviating; the node layout: sub-arrays are searched from element 0 */
 _zrdr * zrdr_findtag_startidx(const _zrdr *reader, const char *name, int startidx)
 {
-	if (!reader)
+	/* 0x23dca0: the element after the first string `name`, depth first. ELF quirk kept: a tag that
+	 * is the last element gives the place behind the array */
+	if (reader == NULL || !reader->IsArray())
 		return NULL;
 
-	if (!reader->IsArray())
-		return NULL;
-	
-	for (s32 length = reader->array->integer; startidx < length; startidx++)
+	for (u32 i = startidx; i < reader->GetArraySize(); i++)
 	{
-		_zrdr* node = &reader->array[startidx];
+		_zrdr* node = reader->Get(i);
 
-		if (node->IsArray())
+		if (node->type == ZRDR_ARRAY)
 		{
-			node = zrdr_findtag_startidx(node, name, 1);
+			_zrdr* found = zrdr_findtag_startidx(node, name, 0);
 
-			if (node)
-				return node;
+			if (found != NULL)
+				return found;
 		}
-		else if (node->IsString() && strcmp(node->string, name) == 0)
-			return &node[1];
+		else if (node->type == ZRDR_STRING && strcmp(name, node->string) == 0)
+		{
+			return &reader->array[i + 1];
+		}
 	}
 
 	return NULL;
 }
 
 /* @socom-skeleton body zrdr_findtag__FPC5_zrdrPCc */
+/* s2_proto 0x273f30: deviating; from element 0 */
 _zrdr * zrdr_findtag(const _zrdr *reader, const char *name)
 {
-	return zrdr_findtag_startidx(reader, name, 1);
+	return zrdr_findtag_startidx(reader, name, 0);
 }
 
 /* @socom-skeleton body _zrdr_nexttag__FPC5_zrdrPCciP5_zrdr */
+/* s2_proto 0x273df0: deviating; the node layout */
 _zrdr * _zrdr_nexttag(const _zrdr *reader, const char *name, int size, _zrdr *other)
 {
 	/* 0x23db90: the next tag after `other` (the value a find returned), depth first;
 	 * `other` is passed down unchanged, so a match nested deeper does not clear it here */
-	for (s32 i = 1; i < reader->array->integer; i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
-		_zrdr *node = &reader->array[i];
+		_zrdr *node = reader->Get(i);
 
 		if (node == other)
 		{
@@ -262,9 +251,9 @@ _zrdr * _zrdr_nexttag(const _zrdr *reader, const char *name, int size, _zrdr *ot
 			if (found != NULL)
 				return found;
 		}
-		else if (node->type == ZRDR_STRING && other == NULL && strncmp(node->string, name, size) == 0)
+		else if (other == NULL && node->type == ZRDR_STRING && strncmp(node->string, name, size) == 0)
 		{
-			return &node[1];
+			return &reader->array[i + 1];
 		}
 	}
 
@@ -272,6 +261,7 @@ _zrdr * _zrdr_nexttag(const _zrdr *reader, const char *name, int size, _zrdr *ot
 }
 
 /* @socom-skeleton stub zrdr_nexttag__FPC5_zrdrPCcP5_zrdr */
+/* s2_proto 0x273d80: deviating; compiler only; the order of instructions and registers */
 _zrdr * zrdr_nexttag(const _zrdr *reader, const char *name, _zrdr *other)
 {
 	/* 0x23db20 */
@@ -282,102 +272,93 @@ _zrdr * zrdr_nexttag(const _zrdr *reader, const char *name, _zrdr *other)
 }
 
 /* @socom-skeleton body zrdr_findstring__FPC5_zrdrPCc */
+/* s2_proto 0x273c70: deviating; the node layout; an empty array gives NULL */
 char * zrdr_findstring(const _zrdr *reader, const char *name)
 {
-	auto tag = zrdr_findtag_startidx(reader, name, 1);
+	/* 0x23dab0: the tag's value, or its first element */
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (!tag)
+	if (tag == NULL)
 		return NULL;
 
 	if (tag->type == ZRDR_STRING)
 		return tag->string;
 
-	if (tag->type == ZRDR_ARRAY && tag->array[1].type == ZRDR_STRING)
-		return tag->array[1].string;
+	if (tag->type == ZRDR_ARRAY && tag->Get(0) != NULL)
+		return tag->Get(0)->GetString();
+
+	return NULL;
+}
+
+/* s2_proto 0x273a80: new */
+char * zrdr_find_string_idx(const _zrdr *reader, const char *name, u32 startidx)
+{
+	/* 0x273a80 (s2): zrdr_findstring on zrdr_flat_findtag_startidx (inline there) */
+	_zrdr* tag = zrdr_flat_findtag_startidx(reader, name, startidx);
+
+	if (tag == NULL)
+		return NULL;
+
+	if (tag->type == ZRDR_STRING)
+		return tag->string;
+
+	if (tag->type == ZRDR_ARRAY && tag->Get(0) != NULL)
+		return tag->Get(0)->GetString();
 
 	return NULL;
 }
 
 /* @socom-skeleton body zrdr_findreal__FPC5_zrdrPCcPfi */
+/* s2_proto 0x2738e0: deviating; another type writes 0 (was: left the output) */
 bool zrdr_findreal(const _zrdr *reader, const char *name, float *output, int count)
 {
-	/* port: body from 0x23d9d0 - element i + 1 of the tag array goes to output[i]; other types leave it */
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1);
+	/* element i of the tag's array goes to output[i] */
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (!tag || tag->type != ZRDR_ARRAY)
-		return false;
-
-	if (tag->array->integer < count + 1)
+	if (tag == NULL || !tag->IsArray() || (u32)count > tag->GetArraySize())
 		return false;
 
 	for (s32 i = 0; i < count; i++)
-	{
-		_zrdr* node = &tag->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			output[i] = node->real;
-		else if (node->type == ZRDR_INTEGER)
-			output[i] = static_cast<f32>(node->integer);
-	}
+		output[i] = tag->Get(i)->GetFloat();
 
 	return true;
 }
 
 /* @socom-skeleton body zrdr_findint__FPC5_zrdrPCcPii */
 /* release 0x2413e0: deviating; compiler only; a real is converted inline (cvt.w.s, 0x241468 (release)) where the prototype calls fptosi (0x23d958); fewer saved registers */
+/* s2_proto 0x2737d0: deviating; another type writes 0 (was: left the output) */
 bool zrdr_findint(const _zrdr *reader, const char *name, int *output, int count)
 {
-	/* port: body from 0x23d8c0 - element i + 1 of the tag array goes to output[i]; other types leave it */
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1);
+	/* element i of the tag's array goes to output[i] */
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
 
-	if (!tag || tag->type != ZRDR_ARRAY)
-		return false;
-
-	if (tag->array->integer < count + 1)
+	if (tag == NULL || !tag->IsArray() || (u32)count > tag->GetArraySize())
 		return false;
 
 	for (s32 i = 0; i < count; i++)
-	{
-		_zrdr* node = &tag->array[i + 1];
-
-		if (node->type == ZRDR_REAL)
-			output[i] = static_cast<s32>(node->real);
-		else if (node->type == ZRDR_INTEGER)
-			output[i] = node->integer;
-	}
+		output[i] = tag->Get(i)->GetInt();
 
 	return true;
 }
 
 /* @socom-skeleton stub zrdr_findRfloat__FPC5_zrdrPCcP6Rfloat */
+/* s2_proto 0x273790: deviating; its body is zrdr_toRfloat */
 bool zrdr_findRfloat(const _zrdr *reader, const char *name, Rfloat *output)
 {
-	/* 0x23d6f0: one value -> {value, 0}; two or more -> {first, second - first}; the values
-	 * are reals or integers (anything else reads 0) */
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1);
-
-	if (tag == NULL || !tag->IsArray() || tag->array->integer - 1 == 0)
-		return false;
-
-	if (tag->array->integer - 1 == 1)
-	{
-		output->m_min = tag->Get(0)->GetReal();
-		output->m_range = 0.0f;
-	}
-	else
-	{
-		f32 max = tag->Get(1)->GetReal();
-		f32 min = tag->Get(0)->GetReal();
-		output->m_min = min;
-		output->m_range = max - min;
-	}
-
-	return true;
+	return zrdr_toRfloat(zrdr_findtag_startidx(reader, name, 0), output);
 }
 
 /* @socom-skeleton body zrdr_finduint__FPC5_zrdrPCcPUii */
-bool zrdr_finduint(const _zrdr *reader, const char *name, unsigned int *output, int startidx)
+/* s2_proto 0x273680: deviating; its own body, zrdr_findint's (was: zrdr_toINT) */
+bool zrdr_finduint(const _zrdr *reader, const char *name, unsigned int *output, int count)
 {
-	_zrdr* tag = zrdr_findtag_startidx(reader, name, 1); /* port: 0x23d6b8 passes 1 */
-	return zrdr_toINT(tag, reinterpret_cast<s32*>(output), startidx);
+	_zrdr* tag = zrdr_findtag_startidx(reader, name, 0);
+
+	if (tag == NULL || !tag->IsArray() || (u32)count > tag->GetArraySize())
+		return false;
+
+	for (s32 i = 0; i < count; i++)
+		output[i] = tag->Get(i)->GetInt();
+
+	return true;
 }

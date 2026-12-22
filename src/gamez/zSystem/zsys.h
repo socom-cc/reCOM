@@ -66,6 +66,10 @@ void* _realloc(void* ptr, size_t new_size, const char* file, int line);
 void* _memalign(size_t alignment, size_t size, const char* file, int line);
 char* _strdup(const char* str, const char* file, int line);
 void _free(void* block, const char* file, int line);
+/* SOCOM 2's _zfree (0x4fe630 (s2), src/Apps/FTS/mem_overload.cpp): a block of one of the six small
+ * pools goes back to its pool, any other to _free. Interim, until that file is reconstructed: our
+ * _calloc does not use the pools, so every block goes to _free. Not the zfree macro above. */
+inline void _zfree(void* block, const char* file, int line) { _free(block, file, line); }
 void* _new(size_t size, const char* file, int line); /* _new__FUiPCci (0x2f4830) */
 void* _new_vec(size_t size, const char* file, int line); /* _new_vec__FUiPCci (0x2f4780) */
 void _delete(void* block, const char* file, int line); /* _delete__FPvPCci (0x2f48a0; no owning unit yet) */

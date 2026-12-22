@@ -765,3 +765,66 @@ def test_h_data_names():
     assert srcmarks.object_definition("\tstatic const CPnt3D tint(128.0f, 128.0f, 128.0f);\n", "tint") == 0
     assert srcmarks.object_definition("extern bool aiLogEnabled;\n\taiLogEnabled = true;\n", "aiLogEnabled") is None
     assert srcmarks.object_definition("\treturn aiLogEnabled;\n\tx = aiLogEnabled;\n", "aiLogEnabled") is None
+
+
+# ---- --lane apache-proto: another mark word, the other lane's marks passed over ----
+
+LANE_MAP_ROWS = [
+    ("0x352000", "deviating", "0x30d7e0", "MakeCallbacks__6CValveF11VALVE_STATE", "src/gamez/zValve/a.cpp"),
+    ("-", "removed", "0x30d680", "DeleteCallbacks__6CValveFv", "src/gamez/zValve/a.cpp"),
+    ("0x352100", "new", "-", "-", "src/gamez/zValve/a.cpp"),
+]
+LANE_SOURCE = """/* @socom-skeleton body MakeCallbacks__6CValveF11VALVE_STATE */
+/* release 0x30d7e0: deviating; the debugValve call dropped
+ * (its table went with it) */
+/* s2_proto 0x352000: deviating; the state is a byte */
+void CValve::MakeCallbacks(VALVE_STATE state)
+{
+}
+
+/* s2_proto 0x352100: new */
+void CValve::Sort()
+{
+}
+
+/* @socom-skeleton body DeleteCallbacks__6CValveFv */
+/* s2_proto: removed; no caller */
+"""
+
+
+@pytest.fixture
+def lane_restored():
+    yield
+    srcmarks.use_lane("release")
+
+
+def lane_tree(tmp_path: Path, source: str) -> list[str]:
+    root, base = tmp_path / "tree", tmp_path / "base"
+    for top, text in ((root, source), (base, LANE_SOURCE)):
+        (top / "src/gamez/zValve").mkdir(parents=True)
+        (top / "src/gamez/zValve/a.cpp").write_text(text, encoding="utf-8")
+    record = root / "docs/apache-proto"
+    record.mkdir(parents=True)
+    (record / "function-map.tsv").write_text(
+        MAP_HEADER + "".join("\t".join((a, "8", c, p, "8", s, o)) + "\n" for a, c, p, s, o in LANE_MAP_ROWS),
+        encoding="utf-8")
+    (record / "data-map.tsv").write_text(DATA_HEADER, encoding="utf-8")
+    (record / "stage4-modules.tsv").write_text("module\tstate\tnote\tdate\ngamez/zValve\twritten\t-\t-\n",
+                                               encoding="utf-8")
+    return ["--lane", "apache-proto", "--check", "gamez/zValve", "--root", str(root), "--base-dir", str(base)]
+
+
+def test_lane_marks_stand_under_the_other_lanes(tmp_path, capsys, lane_restored):
+    assert srcmarks.main(lane_tree(tmp_path, LANE_SOURCE)) == 0, capsys.readouterr().out
+
+
+def test_lane_needs_its_own_marks(tmp_path, capsys, lane_restored):
+    source = LANE_SOURCE.replace("/* s2_proto 0x352000: deviating; the state is a byte */\n", "")
+    assert srcmarks.main(lane_tree(tmp_path, source)) == 1
+    assert "no 's2_proto 0x352000: deviating' mark" in capsys.readouterr().out
+
+
+def test_lane_mark_with_a_release_address_is_a_finding(tmp_path, capsys, lane_restored):
+    source = LANE_SOURCE.replace("s2_proto 0x352000", "s2_proto 0x30d7e0")
+    assert srcmarks.main(lane_tree(tmp_path, source)) == 1
+    assert "0x30d7e0 is no s2_proto address" in capsys.readouterr().out

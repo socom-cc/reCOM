@@ -496,7 +496,7 @@ void CE3Config::Parse(_zrdr *reader)
 	/* 0x37e080: each entry of e3config.rdr is a mission name (its first element, a string)
 	 * and its players; a named one is parsed into a new record (game type deathmatch until
 	 * the reader says otherwise) and inserted by name (an existing name is kept) */
-	for (u32 i = 0; i < (reader->IsArray() ? (u32)reader->array->integer - 1 : 0); i++)
+	for (u32 i = 0; i < reader->GetArraySize(); i++)
 	{
 		_zrdr *entry = reader->Get(i);
 		_zrdr *first = entry->Get(0);
@@ -555,7 +555,7 @@ void CE3MissionPlayers::Parse(_zrdr *reader)
 		if (players == NULL)
 			continue;
 
-		for (u32 i = 0; i < (players->IsArray() ? (u32)players->array->integer - 1 : 0); i++)
+		for (u32 i = 0; i < players->GetArraySize(); i++)
 		{
 			_zrdr *player = players->Get(i);
 			u32 slot = team * 8 + i;

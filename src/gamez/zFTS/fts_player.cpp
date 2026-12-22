@@ -312,7 +312,7 @@ u32 ParseTeamBlock(_zrdr *block)
 	if (block == NULL || block->type != ZRDR_ARRAY)
 		return 0;
 
-	for (u32 i = 0; i < (u32)(block->array->integer - 1); i++)
+	for (u32 i = 0; i < block->GetArraySize(); i++)
 	{
 		_zrdr *entry = block->Get(i);
 		s32 team = entry->GetInt();

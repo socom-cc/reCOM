@@ -5,20 +5,9 @@
 
 #ifndef ZUTIL_STACK_H
 #define ZUTIL_STACK_H
-#include "util_systemio.h"
 
-class CFileStack;
+/* s2_proto: removed; CFileStack and its object fstack, the text reader's open files: an included
+ * file is read by a CRdrIO of its own now (CRdrIO::Preprocess, zrdr_parse.cpp). The annotation block
+ * above keeps the prototype's owner record: ~CFileStack 0x23fa70 (0x242fd0 (release)). */
 
-extern CFileStack fstack;
-
-/* The text reader's open files (zrdr_parse.cpp), front = the file being read. The ELF's list holds
- * the CBufferIO objects themselves (40-byte nodes: links, then the 32-byte CBufferIO; insert
- * 0x23f830 copy-constructs, erase 0x23f760 runs ~CBufferIO and ~CFileIO, both closing).
- * ~CFileStack (0x23fa70, registered by __sinit_zrdr_parse.cpp) is erase(begin(), end()): the
- * implicit destructor of this class. */
-class CFileStack : public std::list<CBufferIO>
-{
-public:
-    void pop(bool close);
-};
 #endif

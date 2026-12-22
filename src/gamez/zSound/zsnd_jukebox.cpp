@@ -129,7 +129,7 @@ void CSndJukebox::LoadMusicLists(_zrdr *list, int mode)
 	if (list == NULL || mode >= 2)
 		return;
 
-	for (s32 i = 0; i < (s32)(list->IsArray() ? list->array->integer - 1 : 0); i++)
+	for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
 	{
 		CSndSequence* sequence = new CSndSequence();
 		sequence->CreateSequence(list->Get(i));

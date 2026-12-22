@@ -739,7 +739,7 @@ void CreateSoftKeyboard(_zrdr *rdr)
 	 * the button spec) */
 	_zrdr* keyProps = zrdr_findtag(rdr, "KeyProps");
 
-	for (s32 i = 0; keyProps != NULL && i < (s32)(keyProps->IsArray() ? keyProps->array->integer - 1 : 0); i++)
+	for (s32 i = 0; keyProps != NULL && i < (s32)keyProps->GetArraySize(); i++)
 	{
 		_zrdr* entry = keyProps->Get((u32)i);
 		CSkbKey key = StrToSkbKey(zrdr_findstring(entry, "Key"));
@@ -770,11 +770,11 @@ void CreateSoftKeyboard(_zrdr *rdr)
 	/* Grid: rows of key names */
 	_zrdr* grid = zrdr_findtag(rdr, "Grid");
 
-	for (s32 y = 0; grid != NULL && y < (s32)(grid->IsArray() ? grid->array->integer - 1 : 0); y++)
+	for (s32 y = 0; grid != NULL && y < (s32)grid->GetArraySize(); y++)
 	{
 		_zrdr* row = grid->Get((u32)y); /* ELF: not NULL-tested */
 
-		for (u32 x = 0; x < (u32)(row->IsArray() ? row->array->integer - 1 : 0); x++)
+		for (u32 x = 0; x < row->GetArraySize(); x++)
 		{
 			_zrdr* name = row->Get(x);
 			CSkbKey key = StrToSkbKey(name->type == ZRDR_STRING ? name->string : NULL);
@@ -1026,7 +1026,7 @@ s32 ZuiInit()
 	CRdrFile* params = zrdr_read("UiParams.rdr", "data/common");
 	_zrdr* skbs = zrdr_findtag(params, "SoftKeyboards");
 
-	for (s32 i = 0; skbs != NULL && i < (s32)(skbs->IsArray() ? skbs->array->integer - 1 : 0); i++)
+	for (s32 i = 0; skbs != NULL && i < (s32)skbs->GetArraySize(); i++)
 		CreateSoftKeyboard(skbs->Get((u32)i));
 
 	_zrdr* common = zrdr_findtag(params, "CommonSoftKeyboardProps");

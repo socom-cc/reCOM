@@ -448,7 +448,7 @@ bool CCamera::CmdTickGetRegions(_zanim_cmd_hdr* header, f32* dT)
 /* element count of a reader array (the inline _zrdr::Get's bound) */
 static u32 ParamsLength(_zrdr* tag)
 {
-	return tag->IsArray() ? static_cast<u32>(tag->array->integer - 1) : 0;
+	return tag->GetArraySize();
 }
 
 /* the record's six {offset, count} track pairs (+0xc + 4 * track: FOV, CLIP, CLIP_ALL,
@@ -499,7 +499,7 @@ static _camera_params_cmd* ParamsParseTrack(_camera_params_cmd* cmd, _zrdr* tag)
 		/* ELF: an element missing from a short last group is Get's NULL, read as a node
 		   (low memory; the disc's CAMERA_PARAMS records are compiled, never parsed) */
 		for (int k = 0; k < width; k++)
-			field[k] = tag->Get(i + k)->GetReal();
+			field[k] = tag->Get(i + k)->GetFloat();
 
 		if (!(key.time <= cmd->run_time))
 			cmd->run_time = key.time;

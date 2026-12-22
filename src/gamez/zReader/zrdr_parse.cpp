@@ -40,86 +40,441 @@
  * socom-owner-annotations end socom:work:source-segment-029 */
 
 #include <ctype.h>
+#include <algorithm>
 
 #include "zrdr.h"
 #include "zrdr_local.h"
 
 #include "gamez/zSystem/zsys.h"
-#include "gamez/zUtil/util_stack.h"
 
 /* @socom-skeleton stub cur_zrdr_flags */
-static int cur_zrdr_flags;
+/* s2_proto: removed; (0x48d8c0) the flags travel as arguments and end in CRdrFile::m_flags */
 
 /* @socom-skeleton stub cur_zrdr_path */
-static char cur_zrdr_path[768]; /* path string buffer (MAX_ZRDR_PATH_LEN + 1) */
+/* s2_proto: removed; (0x51dcf0) each stream keeps its own folder (CRdrIO::m_path) */
 
 /* @socom-skeleton stub fstack */
-CFileStack fstack; /* 0x505ac0, 12 bytes: the open text files, front = the one being read (util_stack.h) */
+/* s2_proto: removed; (0x51e000, its destructor's record 0x51dff0) an included file is read by a CRdrIO of its own inside CRdrIO::Preprocess */
+
+/* The preprocessor's symbols: 16 bytes (s2). guess: the type's and the member's names */
+struct zrdr_symtab : public std::vector<zrdr_sym>
+{
+	zrdr_symtab() : m_first(0) {}
+
+	s32 m_first; /* +12: the first symbol of the read that runs (those before it belong to the reads around it) */
+};
 
 /* @socom-skeleton stub zrdr_symbols */
-std::list<zrdr_sym, std::allocator<zrdr_sym> > zrdr_symbols; /* 0x505ae0: never filled in the ELF */
+/* s2_proto: removed; (0x51e020, its destructor's record 0x51e010) the list, which nothing filled */
+
+/* s2_proto 0x5bc2c0: new; a vector of zrdr_sym with an index behind it; the name is the old list's (guess) */
+/* s2_proto 0x5bc2c4: new; its size */
+/* s2_proto 0x5bc2c8: new; its data */
+/* s2_proto 0x5bc2cc: new; its m_first */
+static zrdr_symtab zrdr_symbols;
 
 /* port: no skeleton fence for __dt__8zrdr_symFv (0x23f260) */
-zrdr_sym::~zrdr_sym()
-{
-	/* 0x23f260: both strings freed. Reached only from the list's erase, and nothing in the ELF
-	 * adds a symbol, so it never runs. */
-	if (name != NULL)
-		_free(name, "zrdr_parse.cpp", 240);
+/* __dt__8zrdr_symFv is gone in SOCOM 2: a zrdr_sym of strings is a new type (its destructor 0x274ac0 (s2)) */
 
-	if (value != NULL)
-		_free(value, "zrdr_parse.cpp", 242);
-}
-
-/* port: inline in the ELF (no symbol; the same block in ReadToken, _preproc_filter,
- * _eval_defined, _get_pptoken and ValidateFormat): one character from the front file. At the
- * end of a file that another one included, that file is closed and popped and the read goes on
- * in the including file; false at the end of the last one. */
-static inline bool _zrdr_readc(char* c)
+/* s2_proto 0x274bf0: new */
+static zrdr_sym* _find_sym(zrdr_symtab& symbols, const std::string& name, bool any, bool current)
 {
-	while (!fstack.front().fread(c, 1))
+	/* 0x274bf0 (s2): the newest symbol of that name, NULL when there is none or, unless `any`,
+	 * when it is a deleted one. `current` looks only at the symbols of the read that runs */
+	s32 first = current ? symbols.m_first : 0;
+
+	for (s32 i = (s32)symbols.size() - 1; i >= first; i--)
 	{
-		if (fstack.size() < 2)
-			return false;
+		zrdr_sym* symbol = &symbols[i];
 
-		fstack.pop(true);
+		if (symbol->name == name)
+			return any || !symbol->deleted ? symbol : NULL;
 	}
 
+	return NULL;
+}
+
+/* s2_proto 0x276cb0: new */
+static bool _sym_deleted(const zrdr_sym& symbol)
+{
+	return symbol.deleted;
+}
+
+/* s2_proto 0x274980: new; walks the symbols and does nothing (guess: what a debug build's listing leaves behind); zrdr_read calls it at the end. guess: the name */
+static void _dump_syms(zrdr_symtab& symbols)
+{
+	for (zrdr_symtab::iterator it = symbols.begin(); it != symbols.end(); ++it)
+		;
+}
+
+/* inline in Preprocess (no symbol): the characters of `blanks` cut from both ends */
+static inline void _trim(std::string& str, const char* blanks)
+{
+	size_t pos = str.find_first_not_of(blanks);
+
+	if (pos != 0)
+		str.erase(0, pos);
+
+	pos = str.find_last_not_of(blanks);
+
+	if (pos + 1 != str.size())
+		str.erase(pos + 1);
+}
+
+/* s2_proto 0x2766f0: new */
+CRdrIO::~CRdrIO()
+{
+	if (m_outbuffer != NULL)
+		_zfree(m_outbuffer, "zrdr_parse.cpp", 342);
+
+	m_outbuffer = NULL;
+	m_outsize = 0;
+	m_outused = 0;
+}
+
+/* s2_proto 0x2765a0: new */
+unsigned char CRdrIO::Open(const char* name, unsigned int mode)
+{
+	/* 0x2765a0 (s2): the name split at its last separator; the folder's '\\' become '/' */
+	m_name = name;
+	m_path.erase();
+	size_t pos = m_name.find_last_of("\\/");
+
+	if (pos != std::string::npos)
+	{
+		m_path = m_name.substr(0, pos);
+		m_name.erase(0, pos + 1);
+
+		while ((pos = m_path.find_first_of("\\")) != std::string::npos)
+			m_path[pos] = '/';
+	}
+
+	return CBufferIO::Open(name, mode);
+}
+
+/* s2_proto 0x276520: new */
+unsigned char CRdrIO::Open(void* buf, unsigned int size)
+{
+	m_name.erase();
+	m_path.erase();
+	return CBufferIO::Open(buf, size);
+}
+
+/* inline in Preprocess (no symbol): text put behind the output */
+void CRdrIO::Append(const char* str)
+{
+	s32 length = str != NULL ? strlen(str) : 0;
+
+	if (length > 0)
+	{
+		if (m_outused + length >= m_outsize)
+		{
+			m_outbuffer = (char*)_realloc(m_outbuffer, m_outsize + length, "zrdr_parse.cpp", 407);
+			m_outsize += length;
+		}
+
+		memcpy(m_outbuffer + m_outused, str, length);
+		m_outused += length;
+	}
+}
+
+/* inline in Preprocess (no symbol): another stream's whole text and an empty line */
+void CRdrIO::Append(CRdrIO& io)
+{
+	s32 length = io.GetSize();
+
+	if (length > 0)
+	{
+		m_outbuffer = (char*)_realloc(m_outbuffer, m_outsize + length, "zrdr_parse.cpp", 420);
+		m_outsize += length;
+		memcpy(m_outbuffer + m_outused, io.m_buffer, length);
+		m_outused += length;
+		Append("\n\n");
+	}
+}
+
+/* s2_proto 0x274ce0: new; takes the place of _preproc_filter and _eval_defined */
+bool CRdrIO::Preprocess()
+{
+	/* 0x274ce0 (s2): the stream's text replaced by its preprocessed form, read line by line; false
+	 * (and nothing done) when its parentheses do not balance.
+	 *  - a line whose first character after the blanks is '#' is a directive and is dropped:
+	 *    #define <symbol> [value], #undef <symbol>, #ifdef <symbol> / #else / #endif (nested) and
+	 *    #include <file> (quotes allowed), read relative to this file's folder and preprocessed on
+	 *    its own, its text put behind a comment line that names it;
+	 *  - any other line loses its leading blanks and its comment, and each word outside quotes that
+	 *    is a defined symbol with a value is replaced by the value.
+	 * Symbols hold until the outermost read ends (zrdr_read), so an included file's stay defined.
+	 * ELF quirks kept: a directive's text is cut at a ';' even inside quotes; an #ifdef, #define,
+	 * #undef or #include without a blank after it ends in std::string's range error; #else twice
+	 * turns the block over again; the nesting is not checked against the 8 levels there is room
+	 * for; an #else or #endif without its #ifdef, and a directive inside an open quoted text, end
+	 * the whole text at that line. */
+	const std::string blanks(" \t");
+	const std::string newline("\n"); /* ELF: made and not used */
+	const std::string comment(";");
+	const std::string quotes("\""); /* ELF: made and not used */
+	const std::string separators(" \t()"); /* ELF: made and not used */
+	const std::string leading(" \t");
+
+	if (!CRdrFile::ValidateFormat(*this))
+		return false;
+
+	fseek(0, SEEK_SET);
+
+	bool skips[8]; /* per open #ifdef: its lines are left out; [0] is the text outside */
+	memset(skips, 0, sizeof(skips));
+	bool skip = false;
+	s32 depth = 0;
+	s32 stop = 0;
+	bool quote = false; /* carried over the line ends */
+	bool end = false;
+
+	m_outsize = m_filesize;
+	m_outbuffer = (char*)_malloc(m_outsize, "zrdr_parse.cpp", 378);
+	m_outused = 0;
+
+	std::string line;
+
+	while (stop == 0 && !end)
+	{
+		char c;
+		line.erase();
+		end = false;
+
+		do
+		{
+			if (fread(&c, 1) == 0)
+			{
+				line.push_back('\n');
+				end = true;
+				break;
+			}
+
+			line.push_back(c);
+		} while (c != '\n');
+
+		size_t pos = line.find_first_not_of(" \t");
+		bool directive = pos != std::string::npos && line.at(pos) == '#';
+
+		if (directive)
+		{
+			if (pos != 0)
+				line.erase(0, pos);
+
+			u16 token = _get_pptoken(line.c_str());
+
+			if (quote)
+				break;
+
+			pos = line.find_first_of(comment);
+
+			if (pos != std::string::npos)
+				line.erase(pos);
+
+			switch (token)
+			{
+			case pptoken_endif:
+				if (depth == 0)
+					stop = pptoken_endif;
+
+				depth--;
+				skip = depth >= 0 ? skips[depth] : false; /* port: the ELF reads the byte before the array (the loop ends) */
+				break;
+
+			case pptoken_else:
+				if (depth == 0)
+				{
+					stop = pptoken_else;
+				}
+				else if (!skips[depth - 1])
+				{
+					skips[depth] = !skips[depth];
+					skip = skips[depth];
+				}
+				break;
+
+			case pptoken_ifdef:
+			{
+				std::string name = line.substr(line.find_first_of(blanks));
+				depth++;
+
+				if (!skip)
+				{
+					_trim(name, " \t\n\r\f");
+					skips[depth] = _find_sym(zrdr_symbols, name, false, false) == NULL;
+					skip = skips[depth];
+				}
+				else
+				{
+					skips[depth] = true;
+				}
+				break;
+			}
+
+			case pptoken_undef:
+				if (!skip)
+				{
+					std::string name = line.substr(line.find_first_of(blanks));
+					_trim(name, " \t\n\r\f");
+					zrdr_sym* symbol = _find_sym(zrdr_symbols, name, true, true);
+
+					if (symbol != NULL)
+						symbol->deleted = true;
+					else
+						zrdr_symbols.push_back(zrdr_sym(name, "", false)); /* hides one of an outer read */
+				}
+				break;
+
+			case pptoken_define:
+				if (!skip)
+				{
+					size_t start = line.find_first_of(blanks);
+					pos = line.find_first_of(blanks, start + 1);
+					std::string name = line.substr(start, pos - start);
+					std::string value;
+
+					if (pos != std::string::npos)
+						value = line.substr(pos);
+
+					_trim(name, " \t\n\r\f");
+
+					if (pos != std::string::npos)
+						_trim(value, " \t\n\r\f");
+
+					zrdr_sym* symbol = _find_sym(zrdr_symbols, name, true, true);
+
+					if (symbol != NULL)
+					{
+						symbol->value = value;
+						symbol->deleted = false;
+					}
+					else
+					{
+						zrdr_symbols.push_back(zrdr_sym(name, value, true));
+					}
+				}
+				break;
+
+			case pptoken_include:
+				if (!skip)
+				{
+					std::string name = line.substr(line.find_first_of(blanks));
+					_trim(name, " \t\n\r\f\"");
+					CRdrIO io;
+
+					/* ELF quirk: no folder is an empty one here, so the name becomes "/<name>" */
+					if (io.Open(zrdr_findfile(name.c_str(), m_path.c_str()), OpenFlags::READ))
+					{
+						if (io.Preprocess())
+						{
+							Append(";; RDR_INCLUDE: ");
+							Append(name.c_str());
+							Append("\n");
+							Append(io);
+						}
+
+						io.Close();
+					}
+				}
+				break;
+			}
+		}
+		else if (!skip)
+		{
+			if (!quote)
+			{
+				pos = line.find_first_not_of(leading);
+
+				if (pos != 0)
+					line.erase(0, pos);
+			}
+
+			size_t last = std::string::npos;
+			size_t start = last; /* the word's first character; `last` when none is open */
+
+			for (size_t i = 0; i < line.size(); i++)
+			{
+				c = line[i];
+
+				if (quote)
+				{
+					if (c == '"')
+						quote = false;
+				}
+				else if (c == ';')
+				{
+					if (i == 0)
+						line.erase();
+					else
+						line.erase(i, line.size() - i - 1); /* the new line stays */
+				}
+				else if (c == '"')
+				{
+					quote = true;
+				}
+				else if (isspace(c) || c == '(' || c == ')')
+				{
+					if (start != last)
+					{
+						std::string word = line.substr(start, i - start);
+						_trim(word, " \t\n\r\f");
+						zrdr_sym* symbol = _find_sym(zrdr_symbols, word, false, false);
+
+						if (symbol != NULL && !symbol->value.empty())
+						{
+							line.erase(start, word.size());
+							line.replace(start, 0, symbol->value);
+							i = start + symbol->value.size();
+						}
+					}
+
+					last = i;
+					start = i;
+				}
+				else if (start == last)
+				{
+					start = i;
+				}
+			}
+
+			if (!line.empty())
+				Append(line.c_str());
+		}
+	}
+
+	void* buffer = m_buffer;
+	m_buffer = m_outbuffer;
+	m_bufsize = m_outsize;
+	m_size = m_outused;
+	m_filesize = m_outused;
+	m_pos = (char*)m_buffer + m_size;
+	_zfree(buffer, "zrdr_parse.cpp", 392);
+	fseek(0, SEEK_SET);
+	m_outbuffer = NULL;
+	m_outsize = 0;
+	m_outused = 0;
 	return true;
 }
 
 /* @socom-skeleton body pop__10CFileStackFb */
-void CFileStack::pop(bool close)
-{
-	/* 0x23f6e0: the front file is closed (or only released: its buffer and handle forgotten)
-	 * and its element erased (~CBufferIO, ~CFileIO); the files below it stay open. */
-	if (size() != 0)
-	{
-		if (close)
-			front().Close();
-		else
-			front().Release();
-
-		erase(begin());
-	}
-}
+/* s2_proto: removed; with the file stack (its list's literal 0x467ef0 too) */
 
 /* @socom-skeleton body MakeUnion__8CRdrFileFPCcb */
+/* s2_proto 0x276bb0: deviating; the node by zrdr_newarray (its file name "zrdr_local.h", 0x467eb8, is gone) */
 _zrdr* CRdrFile::MakeUnion(const char* name, bool isstr)
 {
 	/* 0x23f5e0: a word that reads whole as a decimal integer, else whole as a real (strtod,
 	 * stored as a float), else a string in the file's table; a quoted word is always a string. */
 	char* end;
-	_zrdr* zunion = zrdr_alloc(sizeof(_zrdr), 1);
-	zunion->type = ZRDR_NULL;
-
-	size_t size = strlen(name);
+	_zrdr* zunion = zrdr_newarray(ZRDR_NULL, 1);
+	s32 size = strlen(name);
 
 	if (!isstr && size > 0)
 	{
 		s32 inum = strtol(name, &end, 10);
 
-		if (size == (size_t)(end - name))
+		if (size == end - name)
 		{
 			zunion->type = ZRDR_INTEGER;
 			zunion->integer = inum;
@@ -128,7 +483,7 @@ _zrdr* CRdrFile::MakeUnion(const char* name, bool isstr)
 
 		f32 dnum = (f32)strtod(name, &end);
 
-		if (size == (size_t)(end - name))
+		if (size == end - name)
 		{
 			zunion->type = ZRDR_REAL;
 			zunion->real = dnum;
@@ -142,18 +497,19 @@ _zrdr* CRdrFile::MakeUnion(const char* name, bool isstr)
 }
 
 /* @socom-skeleton body ValidateFormat__8CRdrFileFv */
-bool CRdrFile::ValidateFormat()
+/* s2_proto 0x276290: deviating; reads the stream it is given (no `this`), wound back before and after; the ELF's string for the class is SOCOM 1's */
+bool CRdrFile::ValidateFormat(CRdrIO& io)
 {
 	/* 0x23f440: the parentheses must balance, outside quotes and ';' comments (a comment ends
-	 * at a new line; a quote inside a comment does not count). The whole file is read, then the
-	 * file that was the front at the start is wound back to its beginning. */
-	CBufferIO& file = fstack.front();
+	 * at a new line; a quote inside a comment does not count) */
 	bool quote = false;
 	bool comment = false;
 	s32 depth = 0;
 	char c;
 
-	while (_zrdr_readc(&c))
+	io.fseek(0, SEEK_SET);
+
+	while (io.fread(&c, 1) == 1)
 	{
 		switch (c)
 		{
@@ -181,219 +537,65 @@ bool CRdrFile::ValidateFormat()
 		}
 	}
 
-	file.fseek(0, SEEK_SET);
+	io.fseek(0, SEEK_SET);
 	return depth == 0;
 }
 
 /* @socom-skeleton body _get_pptoken__FPc */
-int _get_pptoken(char* token)
+/* s2_proto 0x276410: deviating; compares the start of a line that is read already (was: read the word from the files itself); #define and #undef are new; the results are bits, 0 for anything else; the words without '#' (0x467ec8, 0x467ed0, 0x467ed8, 0x467ee0) are gone */
+int _get_pptoken(const char* line)
 {
-	/* 0x23f2e0: the directive after a '#': characters up to the first white space (left in
-	 * *token), then ifdef / else / endif / include; anything else (#define, #if, #ifndef ...), a
-	 * word of 768 characters or the end of the files is pptoken_undef. ELF quirk kept: the word
-	 * buffer is not cleared, so white space right after the '#' compares what the stack holds.
-	 * Port: one byte more than the ELF's 768 (its terminator after the 768th character is
-	 * written past the buffer, into the caller's frame). */
-	char word[768 + 1];
-	s32 len = 0;
+	/* only the start is compared: "#elsewhere" is an #else too */
+	if (strncmp(line, "#ifdef", 6) == 0)
+		return pptoken_ifdef;
 
-	while (_zrdr_readc(token))
-	{
-		if (isspace(*token))
-		{
-			if (strcmp(word, "ifdef") == 0)
-				return pptoken_ifdef;
+	if (strncmp(line, "#else", 5) == 0)
+		return pptoken_else;
 
-			if (strcmp(word, "else") == 0)
-				return pptoken_else;
+	if (strncmp(line, "#endif", 6) == 0)
+		return pptoken_endif;
 
-			if (strcmp(word, "endif") == 0)
-				return pptoken_endif;
+	if (strncmp(line, "#define", 7) == 0)
+		return pptoken_define;
 
-			return strcmp(word, "include") == 0 ? pptoken_include : pptoken_undef;
-		}
+	if (strncmp(line, "#include", 8) == 0)
+		return pptoken_include;
 
-		if (len >= 768)
-			break;
+	if (strncmp(line, "#undef", 6) == 0)
+		return pptoken_undef;
 
-		word[len] = *token;
-		len++;
-		word[len] = '\0';
-	}
-
-	return pptoken_undef;
+	return 0;
 }
 
 /* @socom-skeleton body _eval_defined__FPc */
-bool _eval_defined(char* token)
-{
-	/* 0x23f0d0: the #ifdef symbol (characters up to the first white space) looked up by name
-	 * in zrdr_symbols: true when found. Nothing in the ELF adds a symbol, so it is always false.
-	 * Port: one byte more than the ELF's 768-byte buffer (as _get_pptoken). */
-	char name[768 + 1];
-	s32 len = 0;
-	bool defined = false;
-
-	while (_zrdr_readc(token))
-	{
-		if (isspace(*token))
-		{
-			std::list<zrdr_sym>::iterator it;
-
-			for (it = zrdr_symbols.begin(); it != zrdr_symbols.end(); ++it)
-			{
-				if (strcmp(name, it->name) == 0)
-					break;
-			}
-
-			if (it != zrdr_symbols.end())
-				defined = true;
-
-			return defined;
-		}
-
-		if (len >= 768)
-			return defined;
-
-		name[len] = *token;
-		len++;
-		name[len] = '\0';
-	}
-
-	return defined;
-}
+/* s2_proto: removed; _find_sym looks a symbol up; its statics defcount$840 (0x48d8c4) and init$841 (0x48d8c8) went with it */
 
 /* @socom-skeleton body _preproc_filter__FPcb */
-bool _preproc_filter(char* token, bool skipping)
-{
-	/* 0x23ec80: a '#' directive, read with the files' own stack. defcount counts the open
-	 * #ifdef blocks; level is its value on entry.
-	 *  - #include <path>: the characters up to the next white space (quotes are kept as part of
-	 *    the name) joined to the current reader path; a file that opens is pushed on the front and
-	 *    read next, one that does not is ignored. Returns true.
-	 *  - #ifdef <symbol>: a defined symbol (never, see _eval_defined) reads on. Otherwise the
-	 *    text is skipped from '#' to '#', each directive handled with skipping set, until the
-	 *    block's #endif (false) or an #else (true: the caller reads the #else part).
-	 *  - #else met while reading (skipping false): the text up to the block's #endif is skipped.
-	 *    With skipping set it only returns true.
-	 *  - #endif: the block is closed.
-	 * ELF quirks kept: an #else of an inner block met while skipping an outer one ends the outer
-	 * skip too; a missing #endif skips (or loops) at the end of the files for ever. */
-	static s32 defcount; /* local static defcount$840 (0x475c60) */
-	static bool init; /* local static init$841 (0x475c64) */
-
-	if (!init)
-	{
-		defcount = 0;
-		init = true;
-	}
-
-	s32 level = defcount;
-	u8 pptoken = _get_pptoken(token) & 255;
-
-	switch (pptoken)
-	{
-	case pptoken_undef:
-		return false;
-
-	case pptoken_include:
-	{
-		char path[768 + 1]; /* port: one byte more than the ELF's 768 (as _get_pptoken) */
-		s32 len = 0;
-
-		while (_zrdr_readc(token))
-		{
-			if (isspace(*token))
-			{
-				const char* name = zrdr_findfile(path, cur_zrdr_path);
-				CBufferIO file;
-
-				if (file.Open(name))
-				{
-					fstack.insert(fstack.begin(), file);
-					file.Release();
-				}
-
-				return true;
-			}
-
-			if (len >= 768)
-				return true;
-
-			path[len] = *token;
-			len++;
-			path[len] = '\0';
-		}
-
-		return true;
-	}
-
-	case pptoken_endif:
-		defcount--;
-		return false;
-
-	case pptoken_else:
-		if (skipping)
-			return true;
-
-		while (level <= defcount)
-		{
-			while (*token != '#' && _zrdr_readc(token))
-				;
-
-			_preproc_filter(token, false);
-		}
-
-		return false;
-
-	case pptoken_ifdef:
-		defcount++;
-
-		if (_eval_defined(token))
-			return false;
-
-		while (level < defcount)
-		{
-			while (*token != '#' && _zrdr_readc(token))
-				;
-
-			if (_preproc_filter(token, true))
-				return true;
-		}
-
-		return false;
-
-	default:
-		return false;
-	}
-}
+/* s2_proto: removed; CRdrIO::Preprocess, which runs before the parser, takes its place; 0x48d8cc (@1657) went with it */
 
 /* @socom-skeleton body ReadToken__8CRdrFileFPP5_zrdr */
-char CRdrFile::ReadToken(_zrdr** node)
+/* s2_proto 0x2769b0: deviating; reads the stream it is given (its first argument); no file stack and no '#' (the text is preprocessed) */
+char CRdrFile::ReadToken(CRdrIO& io, _zrdr** node)
 {
-	/* 0x23e960: the next word: ';' comments skipped to the end of the line, a '#' at the start
-	 * of a word goes to the preprocessor (the character it leaves is taken next), a quoted part
-	 * is copied as it is and makes the word a string. A word ends at '(' / ')' / white space,
-	 * which is returned with the word's node (NULL for no word); 0 at the end of the files or
-	 * at a word of 768 characters (node NULL). ELF quirks kept: the quoted part is not bounded
-	 * and an unclosed quote at the end of the files never ends. */
+	/* 0x23e960: the next word: ';' comments skipped to the end of the line, a quoted part is copied
+	 * as it is and makes the word a string. A word ends at '(' / ')' / white space, which is
+	 * returned with the word's node (NULL for no word); 0 at the end of the text or at a word of
+	 * 768 characters (node NULL). ELF quirks kept: the quoted part is not bounded and an unclosed
+	 * quote at the end of the text never ends. */
 	char c;
 	char buf[783];
 	bool isstr = false;
 	s32 len = 0;
 
-	while (_zrdr_readc(&c))
+	while (io.fread(&c, 1) != 0)
 	{
 		if (c == ';')
 		{
-			while (c != '\n' && _zrdr_readc(&c))
+			while (c != '\n' && io.fread(&c, 1) != 0)
 				;
 
 			continue;
 		}
-
-		if (len == 0 && c == '#')
-			_preproc_filter(&c, false);
 
 		if (c == '(' || c == ')' || isspace(c))
 		{
@@ -410,13 +612,13 @@ char CRdrFile::ReadToken(_zrdr** node)
 		if (c == '"')
 		{
 			isstr = true;
-			_zrdr_readc(&c);
+			io.fread(&c, 1);
 
 			while (c != '"')
 			{
 				buf[len] = c;
 				len++;
-				_zrdr_readc(&c);
+				io.fread(&c, 1);
 			}
 
 			buf[len] = '\0';
@@ -434,11 +636,12 @@ char CRdrFile::ReadToken(_zrdr** node)
 }
 
 /* @socom-skeleton body ReadArray__8CRdrFileFv */
-_zrdr* CRdrFile::ReadArray()
+/* s2_proto 0x2767d0: deviating; reads the stream it is given; the outermost array goes into this reader itself, only a nested one (depth, a new argument, not 0) into a new node; no count element, the count in `length`; line tag 322 (was 472) */
+_zrdr* CRdrFile::ReadArray(CRdrIO& io, int depth)
 {
-	/* 0x23e790: the words up to the closing ')' (or the end of the files) as an array; a '('
-	 * reads a sub-array. Element 0 is the count (elements + 1), the words' nodes are copied in
-	 * and freed. */
+	/* 0x23e790: the words up to the closing ')' (or the end of the text) as an array; a '('
+	 * reads a sub-array. The words' nodes are copied in and freed. ELF quirk: the count is kept in
+	 * 16 bits, so a longer array loses the rest */
 	std::list<_zrdr*> nodes;
 	_zrdr* node = NULL;
 	char c = 1;
@@ -446,7 +649,7 @@ _zrdr* CRdrFile::ReadArray()
 
 	while (!end && c != 0)
 	{
-		c = ReadToken(&node);
+		c = ReadToken(io, &node);
 
 		if (c == 0)
 			continue;
@@ -456,7 +659,7 @@ _zrdr* CRdrFile::ReadArray()
 
 		if (c == '(')
 		{
-			node = ReadArray();
+			node = ReadArray(io, depth + 1);
 			nodes.insert(nodes.end(), node);
 		}
 		else if (c == ')')
@@ -465,79 +668,143 @@ _zrdr* CRdrFile::ReadArray()
 		}
 	}
 
-	_zrdr* parent = zrdr_alloc(sizeof(_zrdr), 1);
+	_zrdr* parent = depth != 0 ? zrdr_newarray(ZRDR_ARRAY, 1) : this;
+	s32 count = nodes.size();
+	parent->length = count;
 	parent->type = ZRDR_ARRAY;
-	parent->array = zrdr_alloc(sizeof(_zrdr), nodes.size() + 1);
-	parent->array->type = ZRDR_INTEGER;
-	parent->array->integer = nodes.size() + 1;
+	parent->array = zrdr_newarray(ZRDR_INTEGER, count);
 
-	for (u32 i = 1; nodes.size() != 0; i++)
+	for (u32 i = 0; nodes.size() != 0; i++)
 	{
 		node = nodes.front();
 		nodes.erase(nodes.begin());
 		parent->array[i] = *node;
-		_free(node, "zrdr_parse.cpp", 472);
+		_zfree(node, "zrdr_parse.cpp", 322);
 	}
 
 	return parent;
 }
 
 /* @socom-skeleton body zrdr_read__FPCcPCci */
+/* s2_proto 0x2744a0: deviating; the flags go to FindRdr; the text file is a CRdrIO of its own, preprocessed whole before it is parsed (ZRDR_FLAG_PREPROCESS writes that text to <name>pp); an empty text gives NULL; the symbols it defined are dropped at the end */
 CRdrFile* zrdr_read(const char* name, const char* path, s32 flags)
 {
-	/* 0x23e540: a path shorter than 767 characters becomes the reader path (for #include).
-	 * Without ZRDR_FLAG_RAW a compiled reader of that name in the open archives is returned;
-	 * when there is none (or with the flag) the text file path/name is read: pushed on the file
-	 * stack, checked, parsed. A file that does not balance gives NULL. Only the front file is
-	 * closed and erased at the end. */
-	if (path != NULL && strlen(path) < MAX_ZRDR_PATH_LEN)
-		strcpy(cur_zrdr_path, path);
-
-	cur_zrdr_flags = flags;
+	/* 0x23e540: without ZRDR_FLAG_RAW a compiled reader of that name in the open archives is
+	 * returned; when there is none (or with the flag) the text file path/name is read. One that
+	 * does not balance gives NULL. */
+	CRdrFile* rdrfile = NULL;
 
 	if ((flags & ZRDR_FLAG_RAW) == 0)
 	{
-		CRdrFile* found = CRdrArchive::FindRdr(name);
+		rdrfile = CRdrArchive::FindRdr(name, flags);
 
-		if (found != NULL)
-			return found;
+		if (rdrfile != NULL)
+			return rdrfile;
 	}
 
-	CBufferIO file;
+	CRdrIO io;
 
-	if (!file.Open(zrdr_findfile(name, path)))
-		return NULL;
-
-	fstack.insert(fstack.begin(), file);
-	file.Release();
-
-	CRdrFile* rdrfile = new CRdrFile();
-	bool parsed;
-
-	if (rdrfile->ValidateFormat())
+	if (io.Open(zrdr_findfile(name, path), OpenFlags::READ))
 	{
-		_zrdr* array = rdrfile->ReadArray();
-		rdrfile->type = array->type;
-		rdrfile->array = array->array;
-		_free(array, "zrdr_parse.cpp", 488);
-		parsed = true;
-	}
-	else
-	{
-		parsed = false;
-	}
+		zrdr_symbols.m_first = zrdr_symbols.size();
 
-	if (!parsed)
-	{
-		delete rdrfile;
-		rdrfile = NULL;
-	}
+		if (io.Preprocess())
+		{
+			if (flags & ZRDR_FLAG_PREPROCESS)
+			{
+				std::string ppname(name);
+				ppname.append("pp");
+				CFileIO out;
 
-	if (fstack.size() != 0)
-	{
-		fstack.front().Close();
-		fstack.erase(fstack.begin());
+				if (out.Open(ppname.c_str(), 0x1a)) /* ELF: the mode's bits are no OpenFlags of ours: 2 is WRITE, 0x18 unknown */
+				{
+					out.fwrite(io.GetBuffer(), io.GetSize());
+					out.Close();
+				}
+			}
+
+			rdrfile = new CRdrFile();
+			rdrfile->ReadArray(io, 0);
+
+			if (rdrfile->array == NULL)
+			{
+				delete rdrfile;
+				rdrfile = NULL;
+			}
+		}
+
+		if (zrdr_symbols.size() > (u32)zrdr_symbols.m_first)
+			zrdr_symbols.erase(zrdr_symbols.begin() + zrdr_symbols.m_first, zrdr_symbols.end());
+
+		zrdr_symbols.erase(std::remove_if(zrdr_symbols.begin(), zrdr_symbols.end(), _sym_deleted), zrdr_symbols.end());
+		zrdr_symbols.m_first = 0;
+		_dump_syms(zrdr_symbols);
+		io.Close();
 	}
 
 	return rdrfile;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x2749f0: new; library instance; std::vector<zrdr_sym>::iterator::iterator */
+/* s2_proto 0x274a00: new; library instance; std::vector<zrdr_sym>::erase */
+/* s2_proto 0x274a40: new; library instance; std::vector<zrdr_sym>::end */
+/* s2_proto 0x274a60: new; library instance; std::vector<zrdr_sym>::iterator::operator++ */
+/* s2_proto 0x274a80: new; library instance; std::vector<zrdr_sym>::begin */
+/* s2_proto 0x274a90: new; library instance; std::vector<zrdr_sym>::size */
+/* s2_proto 0x274ab0: new; library instance; std::basic_string<char>::substr */
+/* s2_proto 0x274b30: new; library instance; std::vector<zrdr_sym>::push_back */
+/* s2_proto 0x274be0: new; library instance; a jump to std::basic_string<char>'s assignment (0x277140) */
+/* s2_proto 0x276cc0: new; library instance; std::basic_string<char>::at */
+/* s2_proto 0x276d60: new; library instance; std::basic_string<char>::find_first_of */
+/* s2_proto 0x276dc0: new; library instance; std::basic_string<char>::find_last_of */
+/* s2_proto 0x276e20: new; library instance; std::basic_string<char>::find_first_not_of */
+/* s2_proto 0x276e80: new; library instance; std::basic_string<char>::find_last_not_of */
+/* s2_proto 0x276ee0: new; library instance; std::operator== */
+/* s2_proto 0x276f70: new; library instance; std::remove_if */
+/* s2_proto 0x277060: new; library instance; std::basic_string<char>::find_first_not_of */
+/* s2_proto 0x2770a0: new; library instance; std::basic_string<char>::find_first_of */
+/* s2_proto 0x2770e0: new; library instance; std::basic_string<char>::replace */
+/* s2_proto 0x277200: new; library instance; std::basic_string<char>::basic_string */
+/* s2_proto 0x2772d0: new; library instance; std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>::erase */
+/* s2_proto 0x277440: new; library instance; std::copy */
+/* s2_proto 0x2774c0: new; library instance; std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>::insert */
+/* s2_proto 0x277940: new; library instance; std::fill_n<zrdr_sym*,unsigned_int,zrdr_sym> */
+/* s2_proto 0x2779b0: new; library instance; std::copy_backward<zrdr_sym*,zrdr_sym*> */
+/* s2_proto 0x277bd0: new; library instance; std::basic_string<char>::find_first_of */
+/* s2_proto 0x277c90: new; library instance; std::basic_string<char>::find_last_of */
+/* s2_proto 0x277d60: new; library instance; std::basic_string<char>::find_first_not_of */
+/* s2_proto 0x277e30: new; library instance; std::basic_string<char>::find_last_not_of */
+/* s2_proto 0x277f00: new; library instance; std::remove_copy_if */
+/* s2_proto 0x277fd0: new; library instance; std::__vector_deleter<zrdr_sym,std::allocator<zrdr_sym>>::~__vector_deleter */
+/* s2_proto 0x278040: new; library instance; std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>::clear */
+/* s2_proto 0x278110: new; library instance; std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>::~__vector_imp */
+/* s2_proto 0x278170: new; library instance; std::vector<zrdr_sym>::~vector */
+/* s2_proto 0x51d968: new; the string "\\/" */
+/* s2_proto 0x51d970: new; the string "\\" */
+/* s2_proto 0x51d978: new; the string "pp" */
+/* s2_proto 0x51d980: new; the string "" */
+/* s2_proto 0x51d988: new; the string " \t" */
+/* s2_proto 0x51d990: new; the string "\n" */
+/* s2_proto 0x51d998: new; the string ";" */
+/* s2_proto 0x51d9a0: new; the string "\"" */
+/* s2_proto 0x51d9a8: new; the string " \t()" */
+/* s2_proto 0x51d9b0: new; the string " \t\n\r\f\"" */
+/* s2_proto 0x51d9c0: new; the string ";; RDR_INCLUDE: " */
+/* s2_proto 0x51d9d8: new; the string "\n\n" */
+/* s2_proto 0x51d9e0: new; the string " \t\n\r\f" */
+/* s2_proto 0x51d9e8: new; the string "#ifdef" */
+/* s2_proto 0x51d9f0: new; the string "#else" */
+/* s2_proto 0x51d9f8: new; the string "#endif" */
+/* s2_proto 0x51da00: new; the string "#define" */
+/* s2_proto 0x51da08: new; the string "#include" */
+/* s2_proto 0x51da18: new; the string "#undef" */
+/* s2_proto 0x51da20: new; the string "basic_string::at index out of range" */
+/* s2_proto 0x51da50: new; the string "vector::insert length error\n" */
+/* s2_proto 0x51da70: new; the string "Memory allocation failure" */
+/* s2_proto 0x51da90: new; the string "" */
+/* s2_proto 0x554170: new; __vt__6CRdrIO, the stream's virtual table */
+/* CBufferIO's and CFileIO's virtual tables, emitted here too, have three more slots, CIO::fread_async,
+   CIO::fwrite_async and CIO::Sync (zUtil's part): */
+/* s2_proto 0x5553d0: deviating; __vt__9CBufferIO; three more slots (zUtil's) */
+/* s2_proto 0x555420: deviating; __vt__7CFileIO; three more slots (zUtil's) */

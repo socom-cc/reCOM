@@ -129,7 +129,7 @@ s32 hudInit()
 
 	if (polygons != NULL)
 	{
-		for (u32 i = 0; i < (polygons->IsArray() ? static_cast<u32>(polygons->array->integer - 1) : 0u); i++)
+		for (u32 i = 0; i < polygons->GetArraySize(); i++)
 			hudAddPolyType(polygons->Get(i));
 	}
 
@@ -137,7 +137,7 @@ s32 hudInit()
 
 	if (lines != NULL)
 	{
-		for (u32 i = 0; i < (lines->IsArray() ? static_cast<u32>(lines->array->integer - 1) : 0u); i++)
+		for (u32 i = 0; i < lines->GetArraySize(); i++)
 			hudAddLineType(lines->Get(i));
 	}
 
@@ -147,7 +147,7 @@ s32 hudInit()
 
 	if (popups != NULL)
 	{
-		for (u32 i = 0; i < (popups->IsArray() ? static_cast<u32>(popups->array->integer - 1) : 0u); i++)
+		for (u32 i = 0; i < popups->GetArraySize(); i++)
 			hudReadHelpPopup(popups->Get(i));
 	}
 

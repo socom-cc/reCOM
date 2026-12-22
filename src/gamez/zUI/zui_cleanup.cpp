@@ -486,7 +486,7 @@ CUIVariableSpec::CUIVariableSpec(_zrdr* reader) : m_array(NULL), m_stable(0, 102
 	m_name = _strdup(zrdr_findstring(reader, "NAME"), "zui_cleanup.cpp", 254);
 	_zrdr* value = zrdr_findtag(reader, "VALUE");
 
-	if (value != NULL && value->IsArray() && value->array->integer - 1 == 1)
+	if (value != NULL && value->IsArray() && value->GetArraySize() == 1)
 		value = value->Get(0);
 
 	if (value != NULL)

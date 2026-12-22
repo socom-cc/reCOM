@@ -1539,13 +1539,13 @@ struct _zanim_cmd_wind
    inline: the array's element `index` as a real (an integer converted, else 0) */
 static f32 WindArg(_zrdr *tag, u32 index)
 {
-	return tag->Get(index)->GetReal();
+	return tag->Get(index)->GetFloat();
 }
 
 /* port: file-local helper - the element count of an array tag, as CmdParseWind computes it */
 static u32 WindArgCount(_zrdr *tag)
 {
-	return tag->IsArray() ? tag->array->integer - 1 : 0;
+	return tag->GetArraySize();
 }
 
 /* @socom-skeleton stub CmdParseWind__5CWindFP5_zrdr */

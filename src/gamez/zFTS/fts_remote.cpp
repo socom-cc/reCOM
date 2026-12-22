@@ -868,8 +868,8 @@ int ChatPacketHandler(int, int, int, void *data)
 
 	if (netGame->m_uiv_ChatList->type == ZRDR_ARRAY)
 	{
-		int count = netGame->m_uiv_ChatList->type == ZRDR_ARRAY ? netGame->m_uiv_ChatList->array->integer - 1 : 0;
-		int i = (netGame->m_uiv_ChatList->type == ZRDR_ARRAY ? netGame->m_uiv_ChatList->array->integer - 1 : 0) - 20;
+		int count = netGame->m_uiv_ChatList->GetArraySize();
+		int i = netGame->m_uiv_ChatList->GetArraySize() - 20;
 
 		for (; i < count; i++)
 		{
@@ -889,7 +889,7 @@ int ChatPacketHandler(int, int, int, void *data)
 
 	editor.addstringnode(text);
 	editor.pop();
-	editor.Write(stdout);
+	/* SOCOM 2 has no _zrdr::Write: the prototype and the release printed the list here */
 	netGame->m_uiv_ChatList->Set(&editor);
 	return 34;
 }

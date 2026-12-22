@@ -127,7 +127,7 @@ void C2DFont::Load(CRdrFile* font, const char* name)
         m_pGlowTexHandle = zdb::CAssetMgr::m_assets.GetTexHandle(glowtexture);
 
     _zrdr* offsets = zrdr_findtag(face, "charoffsets");
-    s32 count = (offsets != NULL && offsets->IsArray()) ? offsets->array->integer - 1 : 0;
+    s32 count = (offsets != NULL && offsets->IsArray()) ? offsets->GetArraySize() : 0;
     u32 widths = 0;
 
     m_charlist.reserve(count); /* 0x315aa0 (release) */

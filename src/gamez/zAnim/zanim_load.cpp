@@ -149,9 +149,9 @@ void CZAnimMain::AnimLoadZRDFile(const char *path, const char *file)
 	if (defs == NULL)
 		return; /* ELF quirk kept: the reader is not freed */
 
-	s32 count = defs->array->integer - 1;
+	s32 count = defs->GetArraySize();
 
-	for (s32 i = 1; i < count; i += 2)
+	for (s32 i = 0; i < count - 1; i += 2)
 	{
 		_zrdr* key = &defs->array[i];
 
@@ -165,15 +165,15 @@ void CZAnimMain::AnimLoadZRDFile(const char *path, const char *file)
 		else if (strcmp(key->string, "GRAVITY") == 0)
 		{
 			_zrdr* value = &defs->array[i + 1];
-			u32 n = value->IsArray() ? value->array->integer - 1 : 0;
+			u32 n = value->GetArraySize();
 
 			if (n != 0)
-				ZAnim.m_gravity = value->Get(0)->GetReal(); /* ELF: the global, not this */
+				ZAnim.m_gravity = value->Get(0)->GetFloat(); /* ELF: the global, not this */
 		}
 		else if (strcmp(key->string, "USER_ACTION_ANIMATION") == 0)
 		{
 			_zrdr* value = &defs->array[i + 1];
-			u32 n = value->IsArray() ? value->array->integer - 1 : 0;
+			u32 n = value->GetArraySize();
 
 			if (n != 0)
 			{
@@ -193,9 +193,9 @@ void CZAnimMain::AnimLoadAnimList(const char *path, _zrdr *list)
 	/* 0x1c1dd0: an ANIMATION_LIST: definitions (under their NAME list) and definition files
 	 * (relative to path). The ELF returns 0, or -1 at a non-string key (port: void as
 	 * declared, no caller reads it). */
-	s32 count = list->array->integer - 1; /* ELF: the list's type is not checked */
+	s32 count = list->GetArraySize();
 
-	for (s32 i = 1; i < count; i += 2)
+	for (s32 i = 0; i < count - 1; i += 2)
 	{
 		_zrdr* key = &list->array[i];
 
@@ -205,16 +205,13 @@ void CZAnimMain::AnimLoadAnimList(const char *path, _zrdr *list)
 		if (strcmp(key->string, "ANIMATION_DEFINITION") == 0)
 		{
 			_zrdr* def = &list->array[i + 1];
-			_zrdr* names = zrdr_flat_nexttag(def, "NAME", NULL);
-
-			if (names != NULL)
-				names++;
+			_zrdr* names = zrdr_flat_findtag_startidx(def, "NAME", 0); /* SOCOM 2 has no zrdr_flat_nexttag */
 
 			AnimLoadNameZRDR(def, names);
 		}
 		else if (strcmp(key->string, "ANIMATION_DEFINITION_FILE") == 0)
 		{
-			AnimLoadZRDFile(path, key[1].array[1].string);
+			AnimLoadZRDFile(path, key[1].array[0].string);
 		}
 		else if (strcmp(key->string, "ANIMATION_PATH") == 0)
 		{
@@ -239,7 +236,7 @@ void CZAnimMain::AnimLoadNameZRDR(_zrdr *def, _zrdr *names)
 	{
 		_zrdr* first = names->Get(0);
 		GetNodeSearchScope(first->type == ZRDR_STRING ? first->string : NULL, &scope);
-		u32 count = names->IsArray() ? names->array->integer - 1 : 0;
+		u32 count = names->GetArraySize();
 		_zrdr* last = names->Get(count - 1);
 		wildcard = _strdup(last->type == ZRDR_STRING ? last->string : NULL, "zanim_load.cpp", 498);
 	}
@@ -274,12 +271,12 @@ void CZAnimMain::AnimLoadNameZRDR(_zrdr *def, _zrdr *names)
 	}
 	else if (names != NULL && names->type == ZRDR_ARRAY)
 	{
-		s32 i = 1;
+		s32 i = 0;
 
-		if (ZAnim.GetNodeSearchScope(names->array[1].string, &scope)) /* ELF: on ZAnim; read as a string unchecked */
-			i = 2;
+		if (ZAnim.GetNodeSearchScope(names->array[0].string, &scope)) /* ELF: on ZAnim; read as a string unchecked */
+			i = 1;
 
-		for (; i < names->array->integer; i++)
+		for (; i < (s32)names->GetArraySize(); i++)
 		{
 			_zrdr* item = &names->array[i];
 			int animscope = scope;
@@ -342,9 +339,9 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 		m_CurAnim->Name(name);
 	}
 
-	s32 count = def->array->integer - 1; /* ELF: the list's type is not checked */
+	s32 count = def->GetArraySize();
 
-	for (s32 i = 1; i < count; i += 2)
+	for (s32 i = 0; i < count - 1; i += 2)
 	{
 		_zrdr* key = &def->array[i];
 
@@ -359,8 +356,8 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 		case 'A':
 			if (strcmp(keyname, "ANIMATION_NAME") == 0)
 			{
-				if (value->array[1].type == ZRDR_STRING)
-					m_CurAnim->Name(ZAnimWildcardApply(value->array[1].string));
+				if (value->array[0].type == ZRDR_STRING)
+					m_CurAnim->Name(ZAnimWildcardApply(value->array[0].string));
 			}
 			else if (strcmp(keyname, "ANIMATION_ROOT_NAME") == 0)
 			{
@@ -369,14 +366,14 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 			}
 			else if (strcmp(keyname, "ACTIVATION") == 0)
 			{
-				if (value->array[1].type != ZRDR_STRING)
+				if (value->array[0].type != ZRDR_STRING)
 					break;
 
-				if (strcmp(value->array[1].string, "ON_CALL") == 0)
+				if (strcmp(value->array[0].string, "ON_CALL") == 0)
 					m_CurAnim->m_activation = 2;
-				else if (strcmp(value->array[1].string, "ON_STARTUP") == 0)
+				else if (strcmp(value->array[0].string, "ON_STARTUP") == 0)
 					m_CurAnim->m_activation = 1;
-				else if (strcmp(value->array[1].string, "WEAPON_HIT") == 0)
+				else if (strcmp(value->array[0].string, "WEAPON_HIT") == 0)
 					m_CurAnim->m_activation = 3;
 			}
 			else if (strcmp(keyname, "ACTIVATION_TEST") == 0)
@@ -389,7 +386,7 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
 
 				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-					m_CurAnim->m_health->max_armor = value->Get(0)->GetReal();
+					m_CurAnim->m_health->max_armor = value->Get(0)->GetFloat();
 				else
 					m_CurAnim->m_health->max_armor = 0.0f;
 
@@ -397,7 +394,7 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 			}
 			else if (strcmp(keyname, "AUTO_ADD_TO_WORLD") == 0)
 			{
-				u32 n = value->IsArray() ? value->array->integer - 1 : 0;
+				u32 n = value->GetArraySize();
 
 				if (n == 0)
 				{
@@ -467,7 +464,7 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 
 				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
 				{
-					m_CurAnim->m_priority = value->Get(0)->GetReal();
+					m_CurAnim->m_priority = value->Get(0)->GetFloat();
 				}
 				else if (value->Get(0)->type == ZRDR_STRING)
 				{
@@ -490,7 +487,7 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
 
 				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-					m_CurAnim->m_health->max_health = value->Get(0)->GetReal();
+					m_CurAnim->m_health->max_health = value->Get(0)->GetFloat();
 				else
 					m_CurAnim->m_health->max_health = 0.0f;
 
@@ -509,7 +506,7 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 			{
 				m_CurAnim->node_search_scope = 1;
 
-				if (value->type != ZRDR_ARRAY || value->array->integer - 1 == 0 || value->array[1].type != ZRDR_STRING)
+				if (value->type != ZRDR_ARRAY || value->GetArraySize() == 0 || value->array[0].type != ZRDR_STRING)
 					break;
 
 				_zrdr* item = value->Get(0);
@@ -553,7 +550,7 @@ void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
 				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
 
 				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-					m_CurAnim->m_health->shield = value->Get(0)->GetReal();
+					m_CurAnim->m_health->shield = value->Get(0)->GetFloat();
 				else
 					m_CurAnim->m_health->shield = 0.0f;
 			}
@@ -656,9 +653,9 @@ int CZAnimMain::AnimLoadSeq(_zrdr *reader)
 	if (m_CurSeq == NULL)
 		return -1;
 
-	s32 count = reader->array->integer - 1; /* ELF: the list's type is not checked */
+	s32 count = reader->GetArraySize();
 
-	for (s32 i = 1; i < count; i += 2)
+	for (s32 i = 0; i < count - 1; i += 2)
 	{
 		_zrdr* key = &reader->array[i];
 
@@ -674,7 +671,7 @@ int CZAnimMain::AnimLoadSeq(_zrdr *reader)
 			if (strcmp(keyname, "NAME") == 0)
 			{
 				handled = true;
-				SeqSetName(value->array[1].string);
+				SeqSetName(value->array[0].string);
 			}
 		}
 		else if (keyname[0] == 'A')
@@ -683,7 +680,7 @@ int CZAnimMain::AnimLoadSeq(_zrdr *reader)
 			{
 				handled = true;
 
-				if (strcmp(value->array[1].string, "ON_CALL") == 0)
+				if (strcmp(value->array[0].string, "ON_CALL") == 0)
 					m_CurSeq->activation = 2;
 			}
 		}

@@ -382,7 +382,7 @@ void hudReadHelpPopup(_zrdr *entry)
 
 		if (icons != NULL)
 		{
-			for (u32 i = 0; i < (icons->IsArray() ? static_cast<u32>(icons->array->integer - 1) : 0u); i++)
+			for (u32 i = 0; i < icons->GetArraySize(); i++)
 			{
 				_zrdr *icon = icons->Get(i);
 				const char *name = icon != NULL && icon->type == ZRDR_STRING ? icon->string : NULL;
@@ -441,7 +441,7 @@ void hudReadHelpPopup(_zrdr *entry)
 	if (lines == NULL)
 		return;
 
-	for (u32 i = 0; i < (lines->IsArray() ? static_cast<u32>(lines->array->integer - 1) : 0u); i++)
+	for (u32 i = 0; i < lines->GetArraySize(); i++)
 	{
 		_zrdr *line = lines->Get(i);
 		const char *text = line != NULL && line->type == ZRDR_STRING ? line->string : NULL;

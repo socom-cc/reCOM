@@ -131,7 +131,7 @@ void CSndGroup::LoadSoundGroups()
 	if (groups == NULL)
 		return;
 
-	for (u32 i = 0; i < (u32)(groups->IsArray() ? groups->array->integer - 1 : 0); i++)
+	for (u32 i = 0; i < groups->GetArraySize(); i++)
 	{
 		CSndGroup* group = new CSndGroup();
 		group->LoadCSndGroup(groups->Get(i));
@@ -139,7 +139,7 @@ void CSndGroup::LoadSoundGroups()
 	}
 
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("SND: %d sound groups loaded", groups->IsArray() ? groups->array->integer - 1 : 0);
+	SOCOM_PORT_TRACE("SND: %d sound groups loaded", groups->GetArraySize());
 #endif
 }
 
@@ -164,7 +164,7 @@ void CSndGroup::LoadCSndGroup(_zrdr *reader)
 
 	_zrdr* entries = zrdr_findtag(reader, "ENTRIES");
 
-	for (s32 i = 0; i < (s32)(entries->IsArray() ? entries->array->integer - 1 : 0); i++)
+	for (s32 i = 0; i < (s32)entries->GetArraySize(); i++)
 	{
 		_zrdr* entry = entries->Get(i);
 

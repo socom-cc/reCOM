@@ -190,7 +190,7 @@ _zanim_cmd_hdr * CValve::CmdParseCmp(_zrdr *reader)
 	if (reader == NULL)
 		return header;
 
-	u32 count = reader->IsArray() ? reader->array->integer - 1 : 0;
+	u32 count = reader->GetArraySize();
 	_zrdr *v = reader->array;
 
 	if (count == 0)
@@ -217,8 +217,8 @@ _zanim_cmd_hdr * CValve::CmdParseCmp(_zrdr *reader)
 		return index != -1 ? (u32)index : (u32)ZAnim.m_CurAnim->AddValve(valve->m_name);
 	};
 
-	CValve *valve = parse(v[1].type == ZRDR_STRING ? v[1].string : NULL);
-	cmd->m_op = count == 1 ? 1 : (u8)CValve::ParseOperator(v[2].type == ZRDR_STRING ? v[2].string : NULL);
+	CValve *valve = parse(v[0].type == ZRDR_STRING ? v[0].string : NULL);
+	cmd->m_op = count == 1 ? 1 : (u8)CValve::ParseOperator(v[1].type == ZRDR_STRING ? v[1].string : NULL);
 	cmd->m_flags = (u8)((cmd->m_flags & ~0x3) | (index != -1 ? 0x1 : 0) | 0x2);
 	cmd->m_valve = valveRef(valve);
 
@@ -229,7 +229,7 @@ _zanim_cmd_hdr * CValve::CmdParseCmp(_zrdr *reader)
 		return header;
 	}
 
-	_zrdr *operand = &v[3];
+	_zrdr *operand = &v[2];
 
 	if (operand->type == ZRDR_STRING)
 	{
@@ -341,7 +341,7 @@ void CValveSaveManager::UnSerialize(const char *, CRdrFile *rdr, int)
 {
 	/* 0x2f72b0: every { NAME, VAL } entry becomes a persistent valve with that value. ELF:
 	   a missing VAL leaves the stack word; port: 0 */
-	u32 count = rdr->IsArray() ? rdr->array->integer - 1 : 0;
+	u32 count = rdr->GetArraySize();
 
 	for (u32 i = 0; i < count; i++)
 	{
