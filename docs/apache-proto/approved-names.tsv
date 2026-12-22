@@ -2764,10 +2764,10 @@ row	release	class	name	decision	date	note
 81086	0x3908a0	CFlyoutMachine	RegisterFlyoutModel	accepted	2026-12-22	returned/gamez-zWeapon.xlsx Names
 82002	0x1d8dc0	-	zAnimGetTrueColorScale	user, in conversation	2026-12-22	chat; gamez-zAnim.xlsx proposal zAnimTrueColorScaleCompute
 82003	0x1d8f60	-	zAnimGetBlur3D	user, in conversation	2026-12-22	chat; gamez-zAnim.xlsx proposal zAnimBlur3DCompute
-82004	0x1da8e0	-	zAnimEndForEachTick	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimEndForChildrenTick
-82005	0x1da970	-	zAnimForEachTick	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimForChildrenTick
-82006	0x1da9e0	-	zAnimForEachBegin	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimForChildrenBegin
-82007	0x1daa00	-	zAnimForEachNext	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimForChildrenNext
+82004	0x1da8e0	-	zAnimEndForChildrenTick	user, in conversation	2026-12-22	chat; the command string is FOR_CHILDREN; was zAnimEndForEachTick on the returned sheet
+82005	0x1da970	-	zAnimForChildrenTick	user, in conversation	2026-12-22	chat; the command string is FOR_CHILDREN; was zAnimForEachTick on the returned sheet
+82006	0x1da9e0	-	zAnimForChildrenBegin	user, in conversation	2026-12-22	chat; the command string is FOR_CHILDREN; was zAnimForEachBegin on the returned sheet
+82007	0x1daa00	-	zAnimForChildrenNext	user, in conversation	2026-12-22	chat; the command string is FOR_CHILDREN; was zAnimForEachNext on the returned sheet
 82008	0x1dd4f0	-	zAnimScrollMotionTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
 82009	0x1dd960	-	zAnimScrollMotionBegin	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
 82010	0x1dda30	-	zAnimWheelMotionTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
