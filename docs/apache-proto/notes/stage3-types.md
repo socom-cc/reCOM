@@ -49,7 +49,8 @@ is ours; SOCOM 1's debug symbols call the same value `cur_zrdr_flags`.
 
 Only 4 is read back from the member. It is passed for `missionlist.rdr` (`CMission::Init`) and the
 `<language>LOC.rdr` texts (`CLocale::Load`, `CLocale::Reload`); 1 by `COptions` and, in one case, by
-`AnimSet::Load`; nothing passes 2. `Resolve` marks the image (bit 0 of its halfword +2) so that one used
+`AnimSet::Load`. `CGameMenu::LoadDialog` passes a variable (0x559ba8, SOCOM 1's `LoadDialogsFromReader`)
+that starts at 0 and that no direct access writes. So nothing found passes 2. `Resolve` marks the image (bit 0 of its halfword +2) so that one used
 in place is not relocated twice. In-place reading needs a `CBufferIO` archive and has no fallback to
 a copy: `Load` returns null and `zrdr_read` goes on to the text file. Files read as text or by
 `ReadPacked` keep 0.
