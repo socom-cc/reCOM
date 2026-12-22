@@ -2762,3 +2762,5 @@ row	release	class	name	decision	date	note
 81084	0x390870	CProjectileNodeEx	SetProjectile	accepted	2026-12-22	returned/gamez-zWeapon.xlsx Names
 81085	0x390880	CProjectileNodeEx	CProjectileNodeEx	accepted	2026-12-22	returned/gamez-zWeapon.xlsx Names
 81086	0x3908a0	CFlyoutMachine	RegisterFlyoutModel	accepted	2026-12-22	returned/gamez-zWeapon.xlsx Names
+82002	0x1d8dc0	-	zAnimGetTrueColorScale	user, in conversation	2026-12-22	chat; gamez-zAnim.xlsx proposal zAnimTrueColorScaleCompute
+82003	0x1d8f60	-	zAnimGetBlur3D	user, in conversation	2026-12-22	chat; gamez-zAnim.xlsx proposal zAnimBlur3DCompute
