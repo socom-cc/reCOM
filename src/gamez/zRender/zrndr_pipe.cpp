@@ -768,17 +768,22 @@ void CPipe::RenderAtom(zdb::CNode* atomNode)
 		RenderMesh(atomNode, NULL, NULL, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
 }
 
+/* SOCOM 2's "character" of the node parameters: bit 3 of +0x5d (s2), the bit SOCOM 1 calls m_bumpmap. The target
+   tests it alone, and sets it wherever it sets m_character; ours does not yet (zNode, zSeal), so both are asked */
+static inline bool IsCharacterNode(const zdb::CNode *node)
+{
+	return node->m_bumpmap || node->m_character;
+}
+
 /* s2_proto 0x27f9f0: new; the release had the second half of it inline in RenderAtom */
 void CPipe::SetupAtom(zdb::CNode* node)
 {
 	/* the light, shadow and projected maps and the fog of an atom; nothing for a character in a
 	   pass that only looks which are in view. A landmark in the grid takes no maps, has a fog of
-	   its own and is drawn as the landmarks of RenderWorld are.
-	   SOCOM 2 reads a flag of the parameters for "character" (bit 3 of +0x5d (s2)), here and in
-	   RenderNode, RenderMesh; CNode has no other than m_character until zNode is SOCOM 2's */
+	   its own and is drawn as the landmarks of RenderWorld are. */
 	m_doFog = false;
 
-	if (node->m_character && !m_drawCharacters)
+	if (IsCharacterNode(node) && !m_drawCharacters)
 		return;
 
 	if (node->m_landmark)
@@ -1197,9 +1202,13 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 
 	m_assetAlpha = RenderWorldTexBuffer(zdb::CTexManager::TexPhase[zdb::ALPHA][alphaBuf]);
 	m_assetAlpha->SetDynTexList(&m_alpha.m_dyntexlist);
-	/* SOCOM 2 adds one more texture here, if there is one: the handle at 0x559a5c (s2), which
-	   CWorld's loading sets from the mission (LoadWorld, Apps/FTS) for the light maps, and
-	   m_chainp = NULL with it. Nothing in this source holds it yet */
+
+	if (zdb::CVisual::m_lightMapTexture != NULL) /* SOCOM 2 (0x27f448 (s2)): the light maps' texture */
+	{
+		m_assetAlpha->m_dyntex_list.Add(zdb::CVisual::m_lightMapTexture, true);
+		m_assetAlpha->m_chainp = NULL;
+	}
+
 	m_assetAlpha->Add(&m_world->m_TextureDecals, true);
 	m_assetAlpha->Add(&Particle::GetDynTexList()->m_tex_list, true); /* the particle textures (0x2491e0 (release)) */
 
@@ -1401,7 +1410,7 @@ void CPipe::CollectLightMaps(zdb::CNode* node)
 		if (distSq <= 50625.0f)
 			map->m_SpecularFade = SpecularFadeNear;
 		else if (distSq < 62500.0f)
-			map->m_SpecularFade = 0.000084210529f /* 0x38b09a2f, 1 / 11875 */ * (62500.0f - distSq);
+			map->m_SpecularFade = 0.0000842105292f /* 0x38b09a2f, 1 / 11875 */ * (62500.0f - distSq);
 		else
 			continue;
 
@@ -1596,7 +1605,7 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 		}
 	}
 
-	if (node->m_character && !m_drawCharacters)
+	if (IsCharacterNode(node) && !m_drawCharacters)
 	{
 		node->m_character_infov = 1;
 		PopNodeMatrix(identity);
@@ -1685,7 +1694,7 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 
 			if (fov == zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_OUT)
 			{
-				if (node->m_character)
+				if (IsCharacterNode(node))
 					node->m_character_infov = 0;
 
 				CStack::m_pointer--;
@@ -1694,7 +1703,7 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 			}
 		}
 
-		if (node->m_character && !m_drawCharacters)
+		if (IsCharacterNode(node) && !m_drawCharacters)
 		{
 			node->m_character_infov = 1;
 			CStack::m_pointer--;

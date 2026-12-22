@@ -599,7 +599,7 @@ zdb::CNode * Particle::GetFreeInstance()
 	if (particle_node_free_list.empty())
 	{
 		char name[28];
-		sprintf(name, "PNODE%d", 0); /* port: the ELF passes no number (whatever a2 holds) */
+		sprintf(name, "PNODE%d", 0); /* port: the ELF passes no number; a2 still holds the vector's size, 0 here */
 		particle_node_free_list.push_back(zdb::CNode::Create(name));
 	}
 

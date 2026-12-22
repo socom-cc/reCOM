@@ -2647,7 +2647,7 @@ CPnt4D zdb::CVisual::GetLensTint(s32 index)
 /* s2_proto 0x375070: new; one tint, at once or over a time */
 void zdb::CVisual::SetLensTint(CPnt4D color, s32 index, f32 time)
 {
-	CPnt4D tint(0.330000014f * color.x, 0.330000014f * color.y, 0.330000014f * color.z, 3.03030300f /* 0x4041f07c */ * color.w);
+	CPnt4D tint(0.330000014f * color.x, 0.330000014f * color.y, 0.330000014f * color.z, 3.03030301f /* 0x4041f07c */ * color.w);
 	m_applyLensTint = true;
 	m_lensTintTime = time;
 	m_lensTintTarget[index] = tint;

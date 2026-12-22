@@ -186,7 +186,7 @@ void SetRoundStatUiVars(int primaryDone, int primaryTotal, int secondaryDone, in
 		else if (!(own <= mean))
 			ratio = mean / own;
 
-		f32 dev = 25.0f - 33.3333321f /* 0x4205554d */ * ratio;
+		f32 dev = 25.0f - 33.3333016f /* 0x4205554d */ * ratio;
 
 		if (dev <= 0.0f)
 			dev = 0.0f;

@@ -3,7 +3,10 @@
 Files: `src/gamez/zRender/` (`zrndr_pipe.cpp`, `zrndr_init.cpp`, `zrndr_iris.cpp` (new), `zrndr_vu1.vsm`, `zrender.h`);
 `zrndr_vu0.vsm` was finished with zMath. Map rows: 38 deviating, 42 new, 13 removed, 10 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new authored function
+with the target, assembled the microcode again and read the edits outside the module. Corrected: `RenderWorld` left the light
+maps' texture out of the alpha buffer; "character" was asked of `m_character` alone; one float constant was a bit low;
+several wordings here.
 
 **The microcode is SOCOM 2's, but `src/gamez/zVisual/` still sends it SOCOM 1's packets. Until zVisual is done, nothing with
 a mesh is drawn right.** The six lens tint functions of zVisual were written with zParticle.
@@ -35,8 +38,8 @@ packets have a third quadword.
 - After the landmarks the FOV mask is 0x3f3f (was: the old one back).
 
 **Nodes.** An atom may be a landmark: no maps, a fog of its own (`SetupAtom`, 0x27f9f0). Nodes and meshes under 1/128 opacity
-are left out. A node may take projected maps (`BuildProjectedMapList`, 0x27e360) and collect the light maps near it for its
-specular pass (`CollectLightMaps`, 0x27ddc0). `BuildLightMapList` (0x27dfb0) stops at six maps. A visual waits for the alpha
+are left out. A node may take projected maps (`BuildProjectedMapList`, 0x27ddc0) and collect the light maps near it for its
+specular pass (`CollectLightMaps`, 0x27e360). `BuildLightMapList` (0x27dfb0) stops at six maps. A visual waits for the alpha
 pass when it is transparent and not bump-mapped (was: `m_alpha_blend`). `SaveDelayedNode` (0x27cbf0) adds the textures of a
 transparent node too.
 
@@ -47,7 +50,7 @@ with both packet layouts at its head.
 
 **`CPipe`** is 1808 bytes: the iris and two screen blends are new and the flags stand behind them (`zrender.h`).
 
-**Compiler only.** `CAlpha::Render` (0x27bc70), `CBBox8::Build` (0x250290), `RenderLineWorld` (0x27fbb0),
+**Compiler only.** `CAlpha::Add` (0x27bc70), `CBBox8::Build` (0x250290), `RenderLineWorld` (0x27fbb0),
 `zRndrInit` (0x27ad60).
 
 ## Guesses
@@ -103,22 +106,24 @@ No mark, behaviour as before:
 
 - **zVisual:** the packets for the new microcode: `VuUpdateNode` (0x3746a0), `VuNodeSetup` (0x374410), `VuObjectSetup`
   (0x374940), `VuUpdate`. zRender has a comment at each place that must call `VuUpdateNode`. `NodeSetup` without its status
-  argument. `CMaterial_band` with a texture handle at +0x38, which `RenderVisual` adds to the dynamic list.
+  argument, `VuUpdate` (0x3724c0) without its opacity (that goes to `VuUpdateNode`); ours passes both until then.
+  `CMaterial_band` with a texture handle at +0x38, which `RenderVisual` adds to the dynamic list.
   `m_adjustBilinearRange` has no writer any more. `CMesh::Clone`.
-- **zNode:** the parameter flags SOCOM 2 tests: "character" is bit 3 of +0x5d (here `m_character`); `m_shadow` moved to bit 5 of
+- **zNode:** the parameter flags SOCOM 2 tests: "character" is bit 3 of +0x5d (our `m_bumpmap`), set
+  wherever `m_character` is set (zNode, zSeal, zFTS) and by a node's own data; `IsCharacterNode` asks both until then;
+  `m_shadow` moved to bit 5 of
   the halfword +0x9a; bit 2 of +0x5a, no landmark mode. The projected maps: 0x264970, 0x264760, 0x2646f0, 0x264630.
   `LightList_Search` (0x263ad0) sets `m_collect_lightmaps`.
 - **zSeal:** `SealProcessAltitude` (0x2ee820) sets `m_projectedmap`.
 - **zAnim:** the commands IRIS_EFFECT (0x1e0f10) and BLUR3D (0x1e1340).
 - **Apps/FTS:** `CCoreState::Tick` calls `COcclusionTest::Tick` (0x4b167c), `CCamIris::Tick` (0x4b1768), `RenderIris` and
-  `RenderBlur`. `LoadWorld` sets the texture handle at 0x559a5c for the light maps, which `RenderWorld` adds to the alpha buffer
-  (a comment stands there). The lens flare uses `theOcclusionTest`.
+  `RenderBlur`. The lens flare uses `theOcclusionTest`.
 
 So the iris, the blur, the occlusion test and the projected maps are written, and nothing turns them on yet.
 
 ## Checks
 
-- `zrndr_vu1.vsm` assembled: 15,856 bytes, no word differs from 0x5001b0 to 0x503fa0.
+- `zrndr_vu1.vsm` assembled (`as.sh`, `vsmcheck.py`, untracked): 15,856 bytes, no word differs from 0x5001b0 to 0x503fa0.
 - `python tools/release/srcmarks.py --lane apache-proto --check gamez/zRender`: ok; the modules worked before and the release
   lane's marks still ok.
 - An emulated R5900 with VU0 (untracked), the target's instructions against our compiled source, on random scenes. Compared:
@@ -135,6 +140,11 @@ So the iris, the blur, the occlusion test and the projected maps are written, an
     is compared to 3 decimals: its last bit differs in some runs (madd there, mul and add here).
 - Replaced by stand-ins in these runs: everything outside the module, among it the heap, the texture buffers, the visuals'
   drawing, the depth buffer and the lens tint.
+- After the second agent's corrections, with the texture at 0x559a5c set in some scenes and nodes that have bit 3 of +0x5d
+  without `m_character`: `RenderWorld` 30 runs, `RenderNode`, `RenderMesh`, `RenderAtom`, `SetupAtom`, `RenderVisual` 40, the rest
+  20. No difference; the source as it was before differs in both.
+- Never reached in these runs, read by the second agent: bit 2 of +0x5a, the material's own texture in `RenderVisual`, `CCamera::Project`, `CMesh::MarkRendered`. The iris goal
+  the target leaves unset was 0 in the runs; in the target that stack word last held a cell pointer, as a float nearly 0.
 - By reading only: `RenderLineWorld`, `zRndrInit`.
 - Every unit of `src` compiles.
 
@@ -142,4 +152,6 @@ So the iris, the blur, the occlusion test and the projected maps are written, an
 
 - `port/test-hooks/spawn/hook_spawn.cpp` does not compile, and did not before this work: it reads the private lists of
   `CDynTexList`. New: it also uses `numCharactersRendered`, which is gone, so once it compiles it will not link.
+- `data-map.tsv` has 0x559a5c as new and 0x48e4fc (prototype), `CVisual::m_lightMapTexture`, without a target: they are one
+  object (`LoadWorld` stores it at 0x4b0814 after `strstr(name, "light_map")`).
 - The microcode was compared as words, not run. Not run in PCSX2.
