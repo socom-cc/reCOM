@@ -1265,18 +1265,18 @@ bool CSealCtrl::PreTick(float dT)
 
 	body->m_desiredPeek = SEAL_PEEK::PEEK_NONE;
 
-	if (body->m_state != 8 && scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_TRIANGLE) <= 0 && !action_down)
+	if (body->m_state != 8 && scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_TRIANGLE) == 0 && !action_down)
 	{
 		/* the release: the peek distances 7.8375 (left) and 9.5 (right), were 12 (0x291bfc,
 		 * 0x291cb0 (release)) */
-		if (scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_LEFT) > 0)
+		if (scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_LEFT) != 0)
 		{
 			if ((f32)scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_P_LEFT) / 255.0f > 0.03f && OKToPeek(this, 7.83750010f /* 0x40facccd */, SEAL_PEEK::PEEK_LEFT))
 				body->m_desiredPeek = SEAL_PEEK::PEEK_LEFT;
 			else
 				body->AbortPeek();
 		}
-		else if (scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_RIGHT) > 0)
+		else if (scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_RIGHT) != 0)
 		{
 			if ((f32)scePad2GetButtonInfo(pad->m_socket, &pad->m_ButtonState, SCE_PAD2_P_RIGHT) / 255.0f > 0.03f && OKToPeek(this, 9.5f, SEAL_PEEK::PEEK_RIGHT))
 				body->m_desiredPeek = SEAL_PEEK::PEEK_RIGHT;

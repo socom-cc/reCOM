@@ -166,7 +166,7 @@ bool CCinematicState::Init()
 	zSysFifoDisable();
 	m_movierunning = false;
 	cinematic_first_frame = true;
-	CVideo::Clear(false, 0, 0, 0, 0);
+	CVideo::Clear(true, 0, 0, 0, 0);
 	m_savedFrameRate = (s32)CVideo::MaxFrameRate(-1);
 
 	if (zVid.vidMode == ZVID_MODE_DTV480P)

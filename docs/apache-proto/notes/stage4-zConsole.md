@@ -3,7 +3,8 @@
 Files: `src/gamez/zConsole/` (`con_main.cpp`, `con_packet.cpp`, `con_ps2.cpp`, `zconsole.h`); the class `CConsole` is
 declared in `src/gamez/zSystem/zsys.h`. Map rows: 23 deviating, 3 new, 14 exact, 1 removed. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function in
+the instructions and found no difference in what they do.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`; then the instructions run (see
 Checks). Addresses here are SOCOM 2's unless tagged.

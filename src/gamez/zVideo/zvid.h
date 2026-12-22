@@ -140,7 +140,7 @@ public:
 	IPNT2D displayOffset; /* SOCOM 2 +0x88: moves the shown picture: x in pixels (times pcrtcOffset.x, the clocks of one), y in lines (18 in DTV480P) */
 
 	bool blankDisplay; /* release: new member at +0x64: when set, a frame that is not swapped turns both read circuits off (PMODE 0x60, zVid_Swap 0x31f2dc (release)); zVid_Init clears it, CCinematicState::UnInit sets it, CCoreState::Tick clears it after a skipped swap. name: the user's decision, row M242 */
-	bool clearOnSwap;   /* SOCOM 2 +0x91: zVid_Swap sends framecode's second packet (the clear) too; CCoreState turns it off and sends it itself */
+	bool clearOnSwap;   /* SOCOM 2 +0x91: zVid_Swap sends framecode's second packet (the clear) too; CCoreState turns it off while it runs, the two exit states turn it on */
 	bool finalBilinear; /* SOCOM 2 +0x92: finalcode's copy smooths (TEX1_1 0x60); pcrtcDo no longer does */
 
 	u16* ztest_on; /* DWARF uint16 * (VIF packets ztest_on_vif / ztest_off_vif); release: moved from +0x64 to +0x68 */

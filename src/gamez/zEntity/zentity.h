@@ -172,7 +172,7 @@ public:
 	u32 m_lean_into_turns : 1;
 	u32 m_do_weapon_recoil : 1;
 	u32 m_check_player_collision : 1;
-	u32 m_check_walkable : 1; /* SOCOM 2: new; +0xdc bit 7 (the bits after it one further): a step of the body that hits something must also end on a walkable cell of the AI map (CZSealBody::ResolveCollision 0x2931ec, 0x293300 (s2)). guess: the name */
+	u32 m_can_be_pushed : 1; /* SOCOM 2: new; +0xdc bit 7 (the bits after it one further): a collision with another seal may move the body, if the step ends on a walkable cell of the AI map; clear, its velocity becomes zero (CZSealBody::ResolveCollision 0x2931ec, 0x293300 (s2)). guess: the name */
 	u32 m_get_new_altitude : 1;
 	u32 m_noshoot : 1;
 	u32 m_update_targetlist : 1;

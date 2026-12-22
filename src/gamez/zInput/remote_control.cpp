@@ -107,7 +107,7 @@ bool CRemoteCtrl::Tick(float)
 
 /* @socom-skeleton stub PreTick__11CRemoteCtrlFf */
 /* release 0x2e02f0: deviating; far from the received position the seal goes there through TeleportTo (position and orientation; was SetPosition, the quaternion copy and ResetAltitude); near it, a height difference over 5 asks for a new altitude, the received height is no longer forced, and the cached position is refreshed after the move */
-/* s2_proto 0x31b440: deviating; the seal collides with players and is held to the AI map's walkable cells (the two flags set each frame, the second to 0); a seal on a mounted object fires from that object's fire position along its aim; last_time without its guard init$2349 (0x48e080 (release)) */
+/* s2_proto 0x31b440: deviating; the seal collides with players and a collision never moves it (the two flags set each frame, the second to 0); a seal on a mounted object fires from that object's fire position along its aim; last_time without its guard init$2349 (0x48e080 (release)) */
 bool CRemoteCtrl::PreTick(float dT)
 {
 	/* @socom-skeleton stub sm$2347 */
@@ -129,7 +129,7 @@ bool CRemoteCtrl::PreTick(float dT)
 	 * the guard of last_time's first set, init$2349, is gone. */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
 	seal->m_check_player_collision = 1;
-	seal->m_check_walkable = 0;
+	seal->m_can_be_pushed = 0;
 	f32 goal_y = m_remote_goal_pos.y;
 	f32 rate = theMission.m_pNetGame->m_pos_smooth;
 

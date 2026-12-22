@@ -266,7 +266,7 @@ static void LuminanceThread(void*)
 		*VIF1_FBRST = 8; /* STC: the stall flags off */
 		__asm__ volatile("sync.l");
 
-		while (*VIF1_STAT & 0xc00) /* the interrupt and DMA tag stalls */
+		while (*VIF1_STAT & 0xc00) /* VIS and INT: stopped by an interrupt bit */
 			;
 
 		u64 imr = sceGsPutIMR(sceGsGetIMR() | 0x200); /* no interrupt from FINISH */
@@ -302,7 +302,7 @@ static void LuminanceThread(void*)
 		{
 			/* dense in the middle: equal steps of an angle from -85.5 to 85.5 degrees, the cosine
 			 * measured from the nearer edge. Each line is as wide as its own cosine */
-			const f32 limit = 1.4922566f; /* 0x3fbf0243 */
+			const f32 limit = 1.492256523f; /* 0x3fbf0243, rounded or cut off */
 			f32 halfWidth = (f32)(zVid.renderWidth >> 1);
 			f32 halfHeight = (f32)(zVid.renderHeight >> 1);
 			f32 stepX = 59.690262f /* 0x426ec2d4, 40 limits */ / halfWidth;

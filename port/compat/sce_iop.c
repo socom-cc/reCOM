@@ -133,6 +133,9 @@ static void module_base(const char *path, char *out, int outsize)
 /* Sony modules the BIOS also carries: the game's EE clients talk to the same RPC. */
 static const char *const bios_modules[][2] = {
     {"SIO2MAN.IRX", "rom0:SIO2MAN"},
+    /* SOCOM 2's disc has no PADMAN. Its SIO2MAN is version 2.x; the BIOS's old PADMAN is taken to
+     * import 1.x, which that one does not export, and XPADMAN 2.x (guess: only a boot shows it) */
+    {"PADMAN.IRX", "rom0:XPADMAN"},
     {"PADMAN.IRX", "rom0:PADMAN"},
     {"MCMAN.IRX", "rom0:MCMAN"},
     {"MCSERV.IRX", "rom0:MCSERV"},
@@ -180,7 +183,6 @@ int sceSifLoadModule(const char *filename, int args, const char *argp)
             socom_port_trace("M4: load module %s failed (%d); BIOS %s -> %d", filename, id, bios_modules[i][1], bios);
             if (bios >= 0)
                 return bios;
-            break;
         }
     }
 

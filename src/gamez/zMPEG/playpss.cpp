@@ -365,9 +365,8 @@ void playPss(sceMpeg *mp, int (*read)(void *, int), playPssRsrcs *rsrcs)
 		sceGsPutDispEnv(&disp);
 		CInput::Tick(0.0333333351f /* 0x3d088889, 1/30 */);
 
-		/* the cross button. SOCOM 2 tests != 0 (0x39703c (s2)): the -1 of a pad whose profile is
-		 * not read yet stops the movie there too */
-		if (scePad2GetButtonInfo(CInput::m_pads[0]->m_socket, &CInput::m_pads[0]->m_ButtonState, SCE_PAD2_CROSS) > 0)
+		/* the cross button; the -1 of a pad whose profile is not read yet stops the movie too */
+		if (scePad2GetButtonInfo(CInput::m_pads[0]->m_socket, &CInput::m_pads[0]->m_ButtonState, SCE_PAD2_CROSS) != 0)
 			stopRequested = 1;
 	}
 }

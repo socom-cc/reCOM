@@ -3,7 +3,9 @@
 Files: `src/gamez/zVideo/` (`zvid_init.cpp`, `zvid_draw.cpp`, `zvid_main.cpp`, `zvid_video.cpp`, `zvid.h`).
 Map rows: 19 deviating, 15 new, 2 removed, 7 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+in the instructions and found no difference in what they do. Corrected here after that reading: who
+writes `mpegMode`, `displayOffset`, `clearOnSwap` and `finalBilinear`, and one more place owed by zAnim.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -38,7 +40,7 @@ black (was half green). `initcode`'s TEXA is TA0 0, TA1 0x80 (was the other way 
 `zon_writeoff` and `zon_writeon` lost their TEST_1. `zVid_ZTestOff` and `zVid_ZTestOn` are gone; the packets and
 their two pointers stay.
 
-**Structures (`zvid.h`).** `_zvid_public` is 0xb0 bytes (was 0x80): `zBuf`, `dispPsm` and `drawPsm` (from `_zvid_private`),
+**Structures (`zvid.h`).** `_zvid_public` is 0xb0 bytes with its padding (was 0x80): `zBuf`, `dispPsm` and `drawPsm` (from `_zvid_private`),
 the picture's edges, `minZInt`, `maxZInt`, `mpegMode`, `displayOffset`, `clearOnSwap`, `finalBilinear`.
 `_zvid_private` has a 64-bit `bgcolor` and a store-image packet at the end.
 
@@ -77,6 +79,7 @@ the picture's edges, `minZInt`, `maxZInt`, `mpegMode`, `displayOffset`, `clearOn
 
 - `Apps/FTS/state/st_core.cpp`: `mpegMode` for `doMpeg224`; `CCinematicState::Tick` ends the FIFO after the swap, as the
   swap did. `CCoreState::Tick` sends the two depth-test packets by `zvid_KickPacket`, with FLUSHA for FLUSH.
+- `CCinematicState::Init` clears every buffer, `CVideo::Clear(true, ...)`, as in SOCOM 2 (0x4b2cb0).
 - `CVideo::Clear(false, ...)`: `st_core.cpp`, `st_exit.cpp`, `zFTS/fts_mission.cpp`.
 - `zSystem/zsys_init.cpp`: `RebootIOP` reads `zVid.dispPsm` and `drawPsm`.
 - `port/compat`: `sceGsStoreImage` has the library's layout (112 bytes); `sceGsExecStoreImage` takes images that are not
@@ -86,8 +89,12 @@ the picture's edges, `minZInt`, `maxZInt`, `mpegMode`, `displayOffset`, `clearOn
 
 - zRender: wakes the brightness thread (`luminanceThreadId`), sets `luminanceWeighted`, calls the blur packets and
   `zVid_ReadZBuffer`.
-- zMPEG: sets `mpegMode`, uses `zVid_SyncV` and `displayOffset`.
-- Apps: `CCoreState` turns `clearOnSwap` off and calls `zVid_KickFramePacket`; `CCinematicState::Tick` ends the FIFO
+- zMPEG: uses `zVid_SyncV`. No access of its own to `mpegMode` or `displayOffset` was found.
+- zAnim: `OnCloseAndSwitch` calls `CVideo::RestoreImage` and `zVid_KickFinalPacket(true)` (0x1fc484, 0x1fc48c).
+- Apps: `CCinematicState` sets `mpegMode` (2 or 1 in `Init`, 0x4b2dcc; 0 in `UnInit`, 0x4b2384) and
+  `finalBilinear` (0x4b2df0, 0x4b237c); `clearOnSwap` is turned off by `CCoreState::Init` and on by its `UnInit`
+  (0x4b1dec, 0x4b14a4), and the other way round by `CExitState` (0x4b5cac, 0x4b59a8) and `CMPExitState`
+  (0x4e41bc, 0x4e344c); `CCoreState` calls `zVid_KickFramePacket`; `CCinematicState::Tick` ends the FIFO
   before the swap (0x4b24e0); `CVisual::AlphaEnable` where the two depth-test packets are sent.
 
 ## Checks

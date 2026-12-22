@@ -7,7 +7,7 @@
  * for the pads instead (DBCMAN, SIO2D, DS2U_S1) are not loaded in the port (sce_iop.c's offline
  * list): nothing would talk to them, and the pads would have two drivers.
  *
- *   sceDbcInit            loads PADMAN.IRX (from the disc, else the BIOS copy: sceSifLoadModule)
+ *   sceDbcInit            loads PADMAN.IRX (from the disc, else a BIOS copy: sceSifLoadModule)
  *                         and starts libpad. Without the driver libpad is not started (its padInit
  *                         waits for the driver for ever) and no socket opens.
  *   sceDbcEnd             nothing (scePad2End has ended libpad)
@@ -19,9 +19,11 @@
  *                         assigned, pressure mode. It is the state machine CPad::Tick had before
  *                         SOCOM 2 (0x219aa0). While it runs the answer is "executing".
  *   scePad2Read           scePadRead without the two status bytes in front
- *   scePad2GetButtonInfo  -1 until the pad has been read (Sony's: until the profile has). Without
- *                         that the game's cleared record would count as every button held, for the
- *                         one tick between the profile and the first read
+ *   scePad2GetButtonInfo  until the pad has been read, a button is up (0) and a stick or pressure
+ *                         -1. Sony's gives -1 for all until the profile is read, then takes the
+ *                         game's cleared record for every button held. PADMAN needs many ticks to
+ *                         set a pad up: with Sony's answers a movie would stop at once
+ *                         (playPss tests != 0)
  *   the profiles          made up from the pad's mode and its number of motors
  *   sceVibSetActParam     scePadSetActDirect, when a value has changed
  *
@@ -96,10 +98,23 @@ int sceDbcInit(void)
     if (id < 0)
     {
         socom_port_trace("PAD: no pad driver (%d): the game runs without a pad", id);
+#ifdef SOCOM_PORT_FAKE_PAD
+        scePadInit(-1); /* the scripted pad needs none */
+        driver_ready = 1;
+        return 1;
+#else
+        return 0;
+#endif
+    }
+
+    id = scePadInit(0);
+
+    if (id < 0)
+    {
+        socom_port_trace("PAD: libpad did not start (%d): the game runs without a pad", id);
         return 0;
     }
 
-    scePadInit(0);
     driver_ready = 1;
     return 1;
 }
@@ -296,10 +311,13 @@ int scePad2GetState(int number)
 
     if (sockets[number].phase != PHASE_READY)
     {
+        int before_phase = sockets[number].phase;
+
         set_up(number);
 
         if (sockets[number].phase == PHASE_READY)
-            socom_port_trace("PAD: socket %d set up: mode %d, %d motors", number, sockets[number].id, sockets[number].motors);
+            socom_port_trace("PAD: socket %d set up: mode %d, %d motors, pressure %s", number, sockets[number].id, sockets[number].motors,
+                before_phase == PHASE_WAIT_PRESS ? "on" : "off");
 
         return scePad2StateExecCmd;
     }
@@ -339,8 +357,11 @@ int scePad2GetButtonProfile(int number, unsigned char *profile)
 
 int scePad2GetButtonInfo(int number, const scePad2ButtonState *data, int button)
 {
-    if (!is_socket(number) || !sockets[number].has_data || button < 0 || button > SCE_PAD2_P_R2)
+    if (button < 0 || button > SCE_PAD2_P_R2)
         return -1;
+
+    if (!is_socket(number) || !sockets[number].has_data)
+        return button < SCE_PAD2_STICK_RX ? 0 : -1;
 
     if (button < SCE_PAD2_STICK_RX)
         return (data->data[button >> 3] >> (button & 7) & 1) == 0;

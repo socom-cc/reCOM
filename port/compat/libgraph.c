@@ -418,7 +418,8 @@ int sceGsExecStoreImage(sceGsStoreImage *sp, unsigned __int128 *dstaddr)
     unsigned char *dst = (unsigned char *)dstaddr;
 
     if (bytes & 15) {
-        /* the GS sends whole quadwords only: more lines, whose data is dropped, as the ELF's library */
+        /* the GS sends whole quadwords only: more lines, whose data is dropped (the
+         * ELF's library rounds to 4, 8 or 16 lines by format; 16 serves all) */
         sp->trxreg = (sp->trxreg & 0xfff) | ((((sp->trxreg >> 32 & 0xfff) + 15) & ~15ull) << 32);
         total = store_image_bytes(sp) >> 4;
     }

@@ -3,7 +3,10 @@
 Files: `src/gamez/zInput/` (`zin_main.cpp`, `zin_keyboard.cpp`, `remote_control.cpp`, `zin_cheats.cpp`, `zinput.h`).
 Map rows: 36 deviating, 3 new, 2 removed, 11 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function in
+the instructions and found no difference in what the module does. Taken in after that reading: `playPss` and
+`CSealCtrl::PreTick` test the buttons exactly as SOCOM 2 does (the difference is in `libpad2.c` now), the meaning and
+name of `m_can_be_pushed`, and the port's choice of pad driver.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, and the library code behind the
 pad calls (0x4527c0 .. 0x454068); then the pad and keyboard functions run (see Checks). Addresses here are SOCOM 2's
@@ -29,8 +32,8 @@ unless tagged.
 restart; `IOPRebootHandler` starts it again after. `IsKeyboardConnected` (new) is for the soft keyboard's tick.
 `InitKeyreadStuff` has no result.
 
-**Remote seals (`CRemoteCtrl`).** `PreTick` sets two flags of the seal each frame: it collides with players, and its
-steps are not held to the AI map's walkable cells. A seal on a mounted object fires from that object's fire position
+**Remote seals (`CRemoteCtrl`).** `PreTick` sets two flags of the seal each frame: it collides with players, and
+a collision never moves it. A seal on a mounted object fires from that object's fire position
 along its aim. `OnCommand` sends the order without its point. `GetRemoteAiState` is virtual (slot +0xa4).
 `IsInVehicle` is new. `GetRemoteAiFollowMaster` and `CPad::GetSingleClick` are gone.
 
@@ -41,7 +44,7 @@ along its aim. `OnCommand` sends the order without its point. `GetRemoteAiState`
 - `CPad`: the names `m_SocketParam`, `m_socket`, `m_ButtonState`, `m_VibProfile`, `m_ButtonProfile`, and `Flush`'s
   `settle`. `m_State` and `m_Phase` keep the old names for the same roles. What the socket's option 2 asks for is not
   known (the library adds 1 to it).
-- `CEntity::m_check_walkable` (+0xdc bit 7) from its two readers in `ResolveCollision`; `CZSealBody::m_mounted` (+0xebc).
+- `CEntity::m_can_be_pushed` (+0xdc bit 7) from its two readers in `ResolveCollision`; `CZSealBody::m_mounted` (+0xebc).
 - The parameters and the `bool` of `CEntity::GetFirePos` and `GetAimDir`: the bodies return 0, the one caller read
   passes a `CPnt3D` and drops the result.
 - `pressureScale`. The names of the pad libraries' functions, types and constants (`libpad2.h`, `libdbc.h`, `libvib.h`).
@@ -66,16 +69,20 @@ along its aim. `OnCommand` sends the order without its point. `GetRemoteAiState`
 
 - **Mapped:** init and end, sockets, state, read, button info, the motors. The set-up steps that `CPad::Tick` had run inside
   `scePad2GetState`. Both profiles are made up from the pad's mode and its number of motors.
-- **Driver:** `sceDbcInit` loads `PADMAN.IRX` from the disc, else the BIOS copy; `DBCMAN`, `SIO2D` and `DS2U_S1` are on
+- **Driver:** `sceDbcInit` loads `PADMAN.IRX` from the disc, else the BIOS's `XPADMAN`, else its `PADMAN`; `DBCMAN`, `SIO2D` and `DS2U_S1` are on
   `sce_iop.c`'s list of modules the port does not load, because no client for them exists there. Without a driver the
-  game runs without a pad.
-- **Different from Sony's:** `scePad2GetButtonInfo` answers -1 until the pad has been read once; Sony's does so only until
-  the profile has been read, and then reads a cleared record as every button held.
+  game runs without a pad. SOCOM 2's disc has no `PADMAN.IRX`, and its `SIO2MAN` exports version 2.04 only; the
+  BIOS's old `PADMAN` probably asks for 1.x and cannot be linked to it. That `XPADMAN` can is a guess. If a boot shows
+  neither works, ps2sdk's `rpadman.irx` (it asks for 2.03) is the next thing to try. A scripted pad
+  (`SOCOM_PORT_FAKE_PAD`) works without any driver.
+- **Different from Sony's:** until the pad has been read once, `scePad2GetButtonInfo` answers 0 for a button and -1 for a
+  stick or a pressure. Sony's answers -1 until the profile has been read, and then reads a cleared record as every
+  button held. `scePad2Read` answers 0 when there is no data, Sony's -1 (0x453aa8), which `CPad::Tick` takes for data.
 - **Stubs:** `sceDbcEnd` and `scePad2Init` do nothing; the socket's option, number and name are ignored.
   `sceUsbKbSetRepeat` and `sceUsbKbEnd` do nothing, like the rest of the port's offline keyboard library.
 
 It has not been booted. A boot must test: that `PADMAN` loads and answers beside this disc's `SIO2MAN`; that the pad
-comes up (trace `PAD: socket 0 set up`) in pressure mode; sticks, buttons, lean by pressure and rumble; pulling the pad
+comes up (trace `PAD: socket 0 set up`, which says whether pressure mode is on; without it the motors are not set up either); sticks, buttons, lean by pressure and rumble; pulling the pad
 out and in; and the pad after an IOP restart (into and out of a mission).
 
 Reads now happen every tick. The scripts and hooks of `port/test-hooks` time by fields, not reads; only the old script
@@ -91,9 +98,9 @@ Behaviour kept unless said.
 - `Flush(false)`: `orders.cpp`, `seal_control.cpp`.
 - The raw data through `scePad2GetButtonInfo`, with the button numbers SOCOM 2 has at the same places:
   `CCtrlrConfigs::GetFireButtonPressure` (0x23d4f0), `playPss` (0x397028), `CSealCtrl::PreTick` (0x2d0fe0 .. 0x2d10c4). The last
-  two count -1 as not pressed; SOCOM 2 counts it as pressed, so there a movie stops at once without a pad.
+  two count the library's -1 (no profile read yet) as pressed, as SOCOM 2 does.
 - `zSeal/seal_control.cpp` has `GetSingleClick`'s body, `zSeal/seal_command.cpp` `GetRemoteAiFollowMaster`'s.
-- `zEntity`: `GetFirePos` and `GetAimDir` (marked `new`), the flag `m_check_walkable`.
+- `zEntity`: `GetFirePos` and `GetAimDir` (marked `new`), the flag `m_can_be_pushed`.
 - `zSeal`: `CZSealBody::m_mounted`, NULL from the constructor.
 
 The headset has no path in this module's rows.
@@ -112,11 +119,12 @@ The headset has no path in this module's rows.
 
 ## Open points
 
-- `zSeal`: nothing sets `m_mounted` yet (the mounting functions); `m_check_walkable` is written here but read only by
+- `zSeal`: nothing sets `m_mounted` yet (the mounting functions); `m_can_be_pushed` is written here but read only by
   `ResolveCollision`, which is not written; `CSealCtrl::GetRemoteAiState` (0x22c440, returns 0), the base of the virtual;
-  the -1 test in `CSealCtrl::PreTick`; the two bodies kept there.
+  the two bodies kept there.
 - `zEntity`: the slots `IsUsable` (0x219440) and `GetFirepointNode` (0x219460). `zVehicle`: the turret's own `GetFirePos`
   and `GetAimDir`.
+- `zCamera`: `APSpectatorCam` (0x212ac0) reads two pressures that our source does not read yet.
 - `zGame`: `StartEngine` and `StopEngine` still call `CreatePad(1)` and `DeletePad(1)`, which do nothing now.
 - `Apps/FTS`: `scePadEnd` in `main.cpp`, `st_reboot.cpp` and `st_shutdown.cpp`; SOCOM 2 ends the pad only in `ClosePadIO`.
 - `zUI`: the soft keyboard's tick does not call `IsKeyboardConnected` yet.

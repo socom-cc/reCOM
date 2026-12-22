@@ -3,7 +3,7 @@
  * instead, whose calls libpad2.c maps onto these. Both talk to the pad driver, SIO2MAN.IRX
  * (CIOPManager::RebootIOP) and PADMAN.IRX (sceDbcInit in libpad2.c); ps2sdk's
  * libpad binds the same RPC servers (0x80000100/0x80000101) the game's libpad does
- * (scePadInit 0x16fdf0). The read data layout (rdata[0] status, [1] mode, [2..3] buttons
+ * (scePadInit 0x16fdf0), else the old driver's pair (0x8000010f/0x8000011f). The read data layout (rdata[0] status, [1] mode, [2..3] buttons
  * active low, [4..7] sticks) is the driver's and passes through unchanged.
  *
  * Test hook (off by default, never in the default build): configure a scratch build with
@@ -406,6 +406,10 @@ static unsigned short socom_fake_pressed(unsigned int read)
 #define SOCOM_FAKE_PORT(port) 0
 #endif
 
+#ifdef SOCOM_PORT_FAKE_PAD
+static int socom_fake_no_driver;
+#endif
+
 int scePadInit(int mode)
 {
 #ifdef SOCOM_PORT_FAKE_PAD
@@ -414,18 +418,37 @@ int scePadInit(int mode)
     AddIntcHandler(INTC_VBLANK_S, socom_fake_vblank, 0);
     EnableIntc(INTC_VBLANK_S);
     socom_fake_anchor("boot");
+
+    if (mode < 0)
+    {
+        /* no pad driver (libpad2.c): padInit would wait for it for ever */
+        socom_fake_no_driver = 1;
+        return 1;
+    }
+
+    socom_fake_no_driver = 0;
 #endif
     return padInit(mode);
 }
 
 int scePadEnd(void)
 {
+#ifdef SOCOM_PORT_FAKE_PAD
+    if (socom_fake_no_driver)
+        return 1;
+#endif
     return padEnd();
 }
 
 int scePadPortOpen(int port, int slot, void *addr)
 {
-    int result = padPortOpen(port, slot, addr);
+    int result;
+
+#ifdef SOCOM_PORT_FAKE_PAD
+    if (socom_fake_no_driver)
+        return SOCOM_FAKE_PORT(port) ? 1 : 0;
+#endif
+    result = padPortOpen(port, slot, addr);
 
     socom_port_trace("PAD: scePadPortOpen(%d, %d) -> %d", port, slot, result);
 
@@ -437,6 +460,10 @@ int scePadPortOpen(int port, int slot, void *addr)
 
 int scePadPortClose(int port, int slot)
 {
+#ifdef SOCOM_PORT_FAKE_PAD
+    if (socom_fake_no_driver)
+        return 1;
+#endif
     return padPortClose(port, slot);
 }
 
@@ -507,7 +534,13 @@ int scePadRead(int port, int slot, unsigned char *rdata)
 int scePadGetState(int port, int slot)
 {
     static int traced[2] = { -1, -1 };
-    int state = padGetState(port, slot);
+    int state;
+
+#ifdef SOCOM_PORT_FAKE_PAD
+    if (socom_fake_no_driver)
+        return SOCOM_FAKE_PORT(port) ? scePadStateStable : scePadStateDisconn;
+#endif
+    state = padGetState(port, slot);
 
     if (port >= 0 && port < 2 && state != traced[port])
     {

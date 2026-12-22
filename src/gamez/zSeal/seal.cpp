@@ -652,7 +652,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_lean_into_turns = 0;
 	m_do_weapon_recoil = 0;
 	m_check_player_collision = 0;
-	m_check_walkable = 0;
+	m_can_be_pushed = 0;
 #endif
 	CBody::BodySetState(0); /* 0x257bc8 calls CBody's, not CZSealBody's */
 	m_kit.Init();

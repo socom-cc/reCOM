@@ -3,7 +3,9 @@
 Files: `src/gamez/zGraph/` (`graph_graph`, `graph_node`, `graph_edge`, `graph_route`, `graph_tree`, `.cpp` and `.h`).
 Map rows: 30 deviating, 43 new, 15 removed, 6 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+in the instructions and found no difference in what they do. The point about version 20 maps comes
+from that reading.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -75,6 +77,8 @@ atoms. They are listed at the end of `graph_tree.cpp`.
 ## Open points
 
 - Not run in PCSX2.
+- Owed by zAI: `CAiMap::read_v20`, `read_v21` and `read_v22` read a graph per map too, `CGraph::Create(io, ...)` (0x1ba430,
+  0x1ba200, 0x1b9fd0), when bit 0 of the flags at +0x58 is set. Our `ai_mapio.cpp` has no version from 20 on.
 - A map set whose graph has no nodes or no edges gives NULL now, so `CAiMaps::ReadMapSet` goes on to build one
   (`CAiMaps::CreateGraph(false)`; its source is marked untested). The users in `zAI` test for NULL. Whether any map on the
   disc has such a graph was not looked at.
