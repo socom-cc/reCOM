@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6275 | 0 | 4182 | 1364 | 233992 | 2521472 | 0 | 902108 | 312904 |
-| authored (by prototype classification) | 806 | 4768 | 0 | 0 | 1211 | 23316 | 1973088 | 0 | 0 | 286340 |
-| authored, with new functions placed in authored modules | 806 | 4768 | 0 | 3056 | 1211 | 23316 | 1973088 | 0 | 678760 | 286340 |
+| all functions | 2221 | 6267 | 0 | 4190 | 1372 | 233992 | 2516408 | 0 | 907172 | 315696 |
+| authored (by prototype classification) | 806 | 4760 | 0 | 0 | 1219 | 23316 | 1968024 | 0 | 0 | 289132 |
+| authored, with new functions placed in authored modules | 806 | 4760 | 0 | 3064 | 1219 | 23316 | 1968024 | 0 | 683824 | 289132 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1586 pairs are out of order relative to the order anchors (`moved`).
+1582 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4768 | 0 | 0 | 1211 | 23316 | 1973088 | 0 | 0 | 286340 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4182 | 0 | 0 | 0 | 0 | 902108 | 0 |
+| authored | 806 | 4760 | 0 | 0 | 1219 | 23316 | 1968024 | 0 | 0 | 289132 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4190 | 0 | 0 | 0 | 0 | 907172 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -114,13 +114,13 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 109 | 1073 | 0 | 541 | 187 | 2756 | 595016 | 0 | 129276 | 43328 |
+| gamez/zSeal | 109 | 1073 | 0 | 541 | 187 | 2756 | 595016 | 0 | 129276 | 41808 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
-| Apps/FTS/hud | 36 | 309 | 0 | 266 | 45 | 1404 | 186836 | 0 | 77436 | 17872 |
+| Apps/FTS/hud | 36 | 304 | 0 | 271 | 50 | 1404 | 182068 | 0 | 82204 | 21768 |
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
 | (provider: Medius) | 246 | 446 | 0 | 706 | 35 | 15120 | 114064 | 0 | 126620 | 4628 |
-| gamez/zUI | 74 | 377 | 0 | 317 | 103 | 1148 | 145156 | 0 | 67440 | 20800 |
-| gamez/zAI | 30 | 302 | 0 | 124 | 129 | 1580 | 139048 | 0 | 15880 | 22040 |
+| gamez/zUI | 74 | 376 | 0 | 318 | 104 | 1148 | 145052 | 0 | 67544 | 20892 |
+| gamez/zAI | 30 | 302 | 0 | 124 | 129 | 1580 | 139148 | 0 | 15780 | 22040 |
 | gamez/zFTS | 44 | 293 | 0 | 156 | 57 | 1164 | 110096 | 0 | 25960 | 3952 |
 | gamez/zLobby | 17 | 160 | 0 | 265 | 0 | 412 | 54508 | 0 | 77128 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
@@ -130,7 +130,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | (provider: Sase voice codec) | 0 | 0 | 0 | 241 | 0 | 0 | 0 | 0 | 59688 | 0 |
 | Apps/FTS/game | 20 | 50 | 0 | 33 | 75 | 292 | 16384 | 0 | 5512 | 35932 |
 | Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
-| gamez/zReader | 2 | 69 | 0 | 104 | 32 | 68 | 16680 | 0 | 22708 | 5532 |
+| gamez/zReader | 2 | 67 | 0 | 106 | 34 | 68 | 16388 | 0 | 23000 | 5856 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
 | gamez/zNetwork | 6 | 44 | 0 | 101 | 81 | 256 | 10388 | 0 | 17688 | 15112 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
@@ -229,13 +229,13 @@ Every relocated instruction field of the prototype's functions against the maski
 
 | similarity | 0.0-0.1 | 0.1-0.2 | 0.2-0.3 | 0.3-0.4 | 0.4-0.5 | 0.5-0.6 | 0.6-0.7 | 0.7-0.8 | 0.8-0.9 | 0.9-1.0 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| call | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 313 | 333 | 154 |
+| call | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 314 | 334 | 154 |
 | call (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 32 | 19 |
 | global | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 7 | 3 |
-| null | 104 | 96 | 52 | 28 | 14 | 15 | 6 | 17 | 13 | 49 |
-| null (>= 16 instructions) | 61 | 61 | 34 | 22 | 11 | 8 | 5 | 0 | 12 | 7 |
-| position | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 30 | 32 | 13 |
-| position (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 26 | 12 |
+| null | 104 | 94 | 52 | 28 | 14 | 15 | 5 | 17 | 13 | 49 |
+| null (>= 16 instructions) | 61 | 59 | 34 | 22 | 11 | 8 | 4 | 0 | 12 | 7 |
+| position | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 29 | 31 | 13 |
+| position (>= 16 instructions) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 25 | 12 |
 | string | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 |
 
 `call`: non-exact pairs made by call-tree propagation (the pairing does not look at
@@ -248,7 +248,7 @@ Small functions look alike (accessors, stubs), so the null of all sizes has a ta
 1.0; for them the order between anchors decides and a pair is unsure (`ambiguous`) when an
 unpaired alternative in the same gap scores within 0.05.
 
-Thresholds, from the >= 16-instruction rows: 85.5% of null pairs stay below 0.50 and
+Thresholds, from the >= 16-instruction rows: 85.8% of null pairs stay below 0.50 and
 70.6% below 0.30, while 100.0% of call-tree counterparts reach 0.50. So:
 
 - a positional, `global` or `call-deviating` pair is deviating at similarity >= 0.50, unsure
@@ -286,7 +286,7 @@ pair is deviating with >= 5 distinct callees matched, or with equal lists and a 
 ## Virtual function tables
 
 Tables are found through their RTTI records (the release keeps them) and paired by class
-name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2441 slot places agree with the pairs; 209 release functions in a slot are new (new virtuals or new overrides), 41 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
+name and this-offset: 250 prototype tables, 282 release tables, 231 paired. 2441 slot places agree with the pairs; 210 release functions in a slot are new (new virtuals or new overrides), 42 prototype functions in a slot are removed. Evidence `vtable-slot`: the function fills the same slot of paired tables (anchored on pairs made by other evidence, ancestors' and descendants' tables included); it pairs functions without callers and outranks order among byte-identical copies. Flag `identical-copy`: equal bytes exist elsewhere and no slot, caller or settled row decided which copy this is.
 
 ### Slots added and dropped per paired table
 
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11750 rows.
+deviating). 11758 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -648,8 +648,8 @@ deviating). 11750 rows.
 | 0x1b11c0 | new | push_back at end() for remove_copy_if's output (end 0x1b1210, list insert); caller remove_copy_if 0x1b10d0 | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1b11c0-0x1b1220 | (owner only) | the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side | coordinator | 2026-12-19 | src/gamez/zAI/ai_events.cpp |
 | 0x1b1210 | new | list end() iterator (stores a1+4); callers 0x1b11c0, ~CGTree 0x1b13c0, list_imp init 0x37e350; the tool's pair with compressed_pair_imp first 0x1dc5a0 (returns a0) is wrong | apache-proto-check-g11 | 2026-12-14 | - |
-| 0x1b1220 | new | inner erase loop of the CAiEventCallback list (unlinks the range and deletes each node); caller erase 0x1b1320 | apache-proto-check-g11 | 2026-12-14 | - |
-| 0x1b1320 | 0x17fa50 | list_deleter<CAiEventCallback>::erase: its only caller ~CAiEventCallbackList agrees on both sides; the loop is now in 0x1b1220 | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1b1220 | 0x17fa50 | __list_deleter<CAiEventCallback>::erase: the same body (unlinks the range, deletes each node, returns the last iterator); was paired with its caller 0x1b1320 | apache-proto-names-recheck | 2026-12-21 | - |
+| 0x1b1320 | new | __list_deleter<CAiEventCallback>::~__list_deleter: takes a delete flag, erases begin..end through 0x1b1220; was paired with erase 0x17fa50 | apache-proto-names-recheck | 2026-12-21 | src/gamez/zAI/ai_events.cpp |
 | 0x1b13a0 | new | list end() iterator (stores a1+4); caller erase 0x1b1320 | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1b13a0-0x1b13b0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on one side; the other side bounded by template instances of the same file; descriptions and callers read, the owner fits | coordinator | 2026-12-20 | src/gamez/zAI/ai_events.cpp |
 | 0x1b13b0 | new | list begin() iterator (loads +8); caller erase 0x1b1320 | apache-proto-check-g11 | 2026-12-14 | - |
@@ -1002,11 +1002,11 @@ deviating). 11750 rows.
 | 0x1cf2f0 | 0x19f5d0 | CAiMap::FreeEx: 1 of 2 SOCOM 1 call places agree; 1 of 1 paired call common | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1cf320 | 0x19f630 | CAiMap::AllocEx: called by the four version readers split out of Read, as SOCOM 1's Read called it; __dla__, new[] and memset on both | apache-proto-check-g12 | 2026-12-14 | - |
 | 0x1cf390 | 0x19f740 | CompareT<CAiMap::name>: loaded by SortByNames 0x1cf0c0 (lui at +4, addiu at +0x38) and passed to sort<name>, as SOCOM 1's SortByNames does; strncasecmp on both | apache-proto-check-g12 | 2026-12-14 | - |
-| 0x1cf3c0 | 0x1a04c0 | remove_copy_if<CAiMap::route*>: missed pair; reached from ValidateRoutes as in SOCOM 1 (through the inlined remove_if); operations 0.43 | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1cf3c0 | new | remove_if<CAiMap::route*>: finds the first match, then calls remove_copy_if 0x1d0a40; inlined in SOCOM 1; was paired with remove_copy_if 0x1a04c0 | apache-proto-names-recheck | 2026-12-21 | src/gamez/zAI/ai_mapdata.cpp |
 | 0x1cf4b0 | 0x19f810 | sort<CAiMap::name*>: missed pair; its only caller SortByNames agrees on both sides; calls the two sort helpers on both | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1d01d0 | 0x1a0010 | vector_imp<CAiMap::link>::erase: missed pair; reached from SetCellLink through 0x1ced50 (SOCOM 1: called by SetCellLink); operations 0.54 | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1d0310 | 0x1a0090 | __sort132<CAiMap::name*>: missed pair; called by sort<name> only; guess by size order between the two sort helpers (1836 against 1060, the selection sort being the smaller on both sides) | apache-proto-check-g11 | 2026-12-14 | - |
-| 0x1d0a40 | new | CAiMap::route assignment (two do_assign<const CAiMapLoc*> calls); caller remove_copy_if<route> 0x1cf3c0 | apache-proto-check-g11 | 2026-12-14 | - |
+| 0x1d0a40 | 0x1a04c0 | remove_copy_if<CAiMap::route*>: the same loop (predicate, 0x24-byte route copied with two vector assignments, output iterator returned); was paired with its caller 0x1cf3c0 | apache-proto-names-recheck | 2026-12-21 | - |
 | 0x1d0a40 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on one side; the other side bounded by template instances of the same file; descriptions and callers read, the owner fits | coordinator | 2026-12-20 | src/gamez/zAI/ai_mapdata.cpp |
 | 0x1d0b50 | 0x1a0560 | __selection_sort<CAiMap::name*>: missed pair; called by sort<name> only; the smaller of the two sort helpers on both sides | apache-proto-check-g11 | 2026-12-14 | - |
 | 0x1d0e70 | 0x1a2be0 | CVehicleRdrEntry::GetStartMatrix: caller 0x2d3c60 agrees; 5 of 5 paired calls common | apache-proto-check-g5 | 2026-12-14 | - |
@@ -3026,10 +3026,10 @@ deviating). 11750 rows.
 | 0x277e30 | new | std::basic_string<char>::find_last_not_of(const char*, size_t pos, size_t n) const (identified from the body, coordinator 2026-12-17; provider MSL): std::string find (no calls) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x277f00 | new | std::remove_copy_if over zrdr_sym records (identified from the body, coordinator 2026-12-17; provider MSL): symbol-record assignment; caller 0x276f70 | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x277fd0 | new | std::__list_deleter<zrdr_sym>::~__list_deleter() (identified from the body, coordinator 2026-12-17; provider MSL): innermost layer of the symbol list's destructor (erase 0x278040, then frees the node at +8); the tool's pair with list<zrdr_sym>::~list is wrong | apache-proto-check-g5 | 2026-12-14 | - |
-| 0x278040 | 0x243720 | __list_deleter<zrdr_sym>::erase: reached through the symbol list's destructor on both sides; ~zrdr_sym inlined (it frees two strings) | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x278040 | new | clears the zrdr_sym vector (0x1c-byte elements of an array at +8); the symbol table was a list in SOCOM 1; was paired with the list's erase 0x243720 | apache-proto-names-recheck | 2026-12-21 | src/gamez/zReader/zrdr_parse.cpp |
 | 0x278110 | new | middle layer of the symbol list's destructor; the tool's pair with ~CFileStack is wrong | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x278110 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on one side; the other side bounded by template instances of the same file; descriptions and callers read, the owner fits | coordinator | 2026-12-20 | src/gamez/zReader/zrdr_parse.cpp |
-| 0x278170 | 0x2434e0 | list<zrdr_sym>::~list: missed pair; registered for the symbol list 0x5bc2c0 by zrdr_parse's static initialiser 0x54bb70, as SOCOM 1's is for 0x51e020; the tool's pair with deque<const void*>::back is wrong | apache-proto-check-g5 | 2026-12-14 | - |
+| 0x278170 | new | destructor of the zrdr_sym vector 0x5bc2c0, registered by 0x54bb70; takes the place of list<zrdr_sym>::~list 0x2434e0 of SOCOM 1 | apache-proto-names-recheck | 2026-12-21 | src/gamez/zReader/zrdr_parse.cpp |
 | 0x2781d0 | 0x244060 | CRdrEditor::addSTRING: 2 of 3 callers agree; now push, addstringnode, pop | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x278220 | 0x244190 | CRdrEditor::addPNT3D: missed pair; push, three float nodes from the PNT3D (+0, +4, +8), pop; its callers are new stat-leaderboard UI code (SOCOM 1's only caller, UpdateLadderRanking, is gone) | apache-proto-check-g5 | 2026-12-14 | - |
 | 0x278280 | 0x244360 | CRdrEditor::addint: caller CMission::Serialize agrees; push, int node 0x2784a0, pop | apache-proto-check-g5 | 2026-12-14 | - |
@@ -3853,7 +3853,7 @@ deviating). 11750 rows.
 | 0x2c8ee0 | new | sets the anim variant (+0x12c6) through 0x2ba6e0 when the argument is not negative; caller 0x2a0bf0; the tool's pair with GetAnimByType is wrong | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2c8ee0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/gamez/zSeal/seal_cfg.cpp |
 | 0x2c8f10 | 0x28a330 | AnimSetup: missed pair; called by the CZSealBody constructor between WepWaitOn and AddDIPolys; BodyAddAnim, the anim set name loop (strcmp) and BindAnimSet, then Top, Begin and Snap as SOCOM 1 | apache-proto-check-g25 | 2026-12-15 | - |
-| 0x2c9130 | 0x28c530 | FirePosAnim: callers agree 1 of 1; call place agrees in 1 of 1 SOCOM 1 call places; 0 of 4 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
+| 0x2c9130 | 0x28bd70 | BaseAnim_0(CZBodyAnim*, SEAL_ITEM): the same steps (item other than rifle or pistol taken from the bottom blend, PistolAnim for the pistol, the set's base anim for the rifle, the anim itself without a variant); also called by RePose 0x2ba5b0; was paired with FirePosAnim 0x28c530 by one call place | apache-proto-names-recheck | 2026-12-21 | - |
 | 0x2c9270 | new | FirePosAnim wrapper with the current item (+0xf7d); caller PushBlend | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2c9270-0x2c9280 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/gamez/zSeal/seal_cfg.cpp |
 | 0x2c9280 | new | first-person anim for the weapon class (RifleFPAnim or PistolFPAnim); caller Tick_0 | apache-proto-check-g25 | 2026-12-15 | - |
@@ -7565,7 +7565,7 @@ deviating). 11750 rows.
 | 0x4108c0 | 0x3c85d0 | key-map tree constructor: equal bytes; reached from CreateSoftKeyboard through 0x410560 | g14 | 2026-12-14 | - |
 | 0x4108e0 | 0x3c8720 | resize of vector_imp<CSkbKey>: missed pair; calls insert then erase (0x410d30, 0x410bd0) as SOCOM 1; caller CreateSoftKeyboard 0x40ff80 | g14 | 2026-12-14 | - |
 | 0x410970 | 0x3c85f0 | resize of vector_imp<vector<CSkbKey>>: same callees (insert 0x411310, erase 0x411180, ~vector_deleter 0x4119c0); caller CreateSoftKeyboard | g14 | 2026-12-14 | - |
-| 0x410a20 | 0x3c86b0 | ~vector<CSkbKey>: sampled; frees the buffer and deletes as SOCOM 1; callers 0x40f1e0 and 0x419b50 | g14 | 2026-12-14 | - |
+| 0x410a20 | new | __vector_deleter<SkbBgPiece>::~__vector_deleter: releases the buffer through 0x411910; called only by ~vector 0x40f1e0 and insert 0x419b50 of the SkbBgPiece vector; was paired with ~vector<CSkbKey> 0x3c86b0 | apache-proto-names-recheck | 2026-12-21 | src/gamez/zUI/zui_skb.cpp |
 | 0x410bd0 | 0x3c9130 | erase of vector_imp<CSkbKey>: missed pair; called by resize 0x4108e0 after insert, as in SOCOM 1 | g14 | 2026-12-14 | - |
 | 0x410d30 | 0x3c9200 | insert of vector_imp<CSkbKey>: missed pair; called by resize 0x4108e0; allocation failure message, new, clear 0x411a30, delete as SOCOM 1 | g14 | 2026-12-14 | - |
 | 0x411180 | 0x3c88d0 | erase of vector_imp<vector<CSkbKey>>: its caller resize 0x410970 agrees; calls do_assign | g14 | 2026-12-14 | - |
@@ -10028,21 +10028,21 @@ deviating). 11750 rows.
 | 0x4c0c20 | 0x3dd2e0 | CLetterBox::Tick: slot +0x38 of the CLetterBox vtable 0x556bf0 (SOCOM 1 +0x28; SOCOM 2's C2D base has 4 more slots) | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c0e70 | 0x3dd500 | CLetterBox ctor: stores the CLetterBox vtable 0x556bf0; the CHUD ctor builds the member (+103520, SOCOM 1 +83888) at the same place | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c0fc0 | new | ~CLensFlareManager (RTTI CLensFlareManager, vtable 0x556c60 slot +8); first function of the lens flare code, not letterbox (see open questions) | apache-proto-check-g17 | 2026-12-14 | src/Apps/FTS/hud/hud_lensflare.cpp |
-| 0x4c1060 | 0x3ddc40 | CLensFlareSaturate::PreDITick: CHUD::PreDITick calls it at the same place on the lens flare member (+104924, SOCOM 1 +84368); body reworked (no RegIntersectDelayed) | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x4c1060 | new | CLensFlareManager::PreDITick: walks the flare list; CHUD::PreDITick calls it at the place of CLensFlareSaturate::PreDITick 0x3ddc40 of SOCOM 1 (the class is gone: no RTTI name) | apache-proto-names-recheck | 2026-12-21 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c11c0 | new | lens flare manager release: called by CHUD::ReleaseHUD, erases the entry list | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c11c0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/Apps/FTS/hud/hud_lensflare.cpp |
-| 0x4c1290 | 0x3ddc90 | CLensFlareSaturate::Init: missed pair; CHUD::Init calls it on the lens flare member (+104924, SOCOM 1 +84368); both load "lensflare.rdr" | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x4c1290 | new | CLensFlareManager::Init: reads "lensflare.rdr" into the flare list; CHUD::Init calls it at the place of CLensFlareSaturate::Init 0x3ddc90 of SOCOM 1 (the class is gone: no RTTI name) | apache-proto-names-recheck | 2026-12-21 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c12d0 | new | lens flare re-init: called by CHUD::ReInit_Init on the lens flare member | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c12d0-0x4c1590 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c13c0 | new | lens flare un-init: called by CHUD::ReInit_Uninit on the lens flare member | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c1450 | new | reads lensflare.rdr (zrdr_read, "LightSourceDefinition", zrdr_free); called only by Init 0x4c1290; one 0x4c1590 per definition | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c1590 | new | builds one CLensFlareEntry per light source definition (strdup "hud_lensflare.cpp", new, ctor 0x4c2a30, list insert) | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x4c1810 | 0x3dd730 | CLensFlareSaturate::Tick: missed pair; slot +0x38 of CLensFlareEntry (vtable 0x556c70), the per-flare C2DBitmap class that replaces CLensFlareSaturate (slot +0x28); Normalize, fabsf | apache-proto-check-g17 | 2026-12-14 | guess |
-| 0x4c1eb0 | 0x3dddb0 | CLensFlareSaturate::LoadRdr: reads the same tags in the same order (active, max_angle, node, opacity, light_glare, color, max_brightness, lens_flare); the file read moved to 0x4c1450; called by the entry ctor | apache-proto-check-g17 | 2026-12-14 | - |
+| 0x4c1810 | new | CLensFlareEntry::Tick: slot +0x38 of CLensFlareEntry (vtable 0x556c70); per-flare successor of CLensFlareSaturate::Tick 0x3dd730 of SOCOM 1 (the class is gone: no RTTI name) | apache-proto-names-recheck | 2026-12-21 | src/Apps/FTS/hud/hud_lensflare.cpp |
+| 0x4c1eb0 | new | CLensFlareEntry::LoadRdr: one flare definition, called by the entry constructor; reads the tags of CLensFlareSaturate::LoadRdr in the same order 0x3dddb0 of SOCOM 1 (the class is gone: no RTTI name) | apache-proto-names-recheck | 2026-12-21 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c27d0 | new | helper of the CLensFlareEntry ctor 0x4c2a30 (its only caller; SetColor) | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c27d0-0x4c28e0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c28e0 | new | ~CLensFlareEntry (vtable 0x556c70 slot +8) | apache-proto-check-g17 | 2026-12-14 | - |
-| 0x4c2a30 | 0x3de590 | CLensFlareSaturate ctor: missed pair; stores the CLensFlareEntry vtable 0x556c70 as SOCOM 1 stores CLensFlareSaturate's 0x48bf00; C2DBitmap ctor and Load in both; now called per definition by 0x4c1590 | apache-proto-check-g17 | 2026-12-14 | guess |
+| 0x4c2a30 | new | CLensFlareEntry constructor: stores vtable 0x556c70; per-flare successor of the CLensFlareSaturate constructor 0x3de590 of SOCOM 1 (the class is gone: no RTTI name) | apache-proto-names-recheck | 2026-12-21 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c2b80 | new | CLensFlareEntry::Update(f32, bool, const CPnt3D*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): helper of the entry Tick 0x4c1810 (its only caller; SetPos) | apache-proto-check-g17 | 2026-12-14 | - |
 | 0x4c2b80-0x4c2fb0 | (owner only) | the user's decision 2026-12-20 (boundary runs, second half): helpers of that file's Tick, LoadRdr and 0x4c1590 | coordinator | 2026-12-20 | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x4c2cd0 | new | CLensFlareEntry::LoadRdr(_zrdr*) (name proposed by the coordinator, accepted by the user 2026-12-20; invented): lens element reader called by LoadRdr 0x4c1eb0 (texture, color, position_scale, size, opacity, scale) | apache-proto-check-g17 | 2026-12-14 | - |
@@ -11524,7 +11524,6 @@ deviating). 11750 rows.
 | removed | 0x287500 | DMENetInit: 8-byte stub; its caller DMENetInitPacketHandler is gone | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x28a2f0 | GetAnimByType: its callers (Tick, BlendedClimb, AddBlendOverlay, CheckDILadder) call the AnimSet lookup 0x318db0 directly | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x28a610 | ReadMotionRdr: gone; its reading work went to zBone (0x2044a0) | apache-proto-check-g25 | 2026-12-15 | - |
-| removed | 0x28bd70 | BaseAnim_0(CZBodyAnim*, SEAL_ITEM): the item pose table moved into FirePosAnim and the AnimSet lookups (RePose 0x2ba5b0 calls those) | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x28c420 | BaseAnim_0(AnimType, SEAL_ITEM): see BaseAnim_0(CZBodyAnim*, SEAL_ITEM) | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x28c490 | BaseAnim(AnimType): returned a CZBodyAnim* through AnimId, GetAnimById and BaseAnim_0; the work went to FirePosAnim and the AnimSet lookup 0x318db0 | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x28c500 | BaseFirePose: its only caller RePose (SOCOM 2 0x2ba5b0) tests IsBaseAnim instead | apache-proto-check-g25 | 2026-12-15 | - |
@@ -12168,6 +12167,15 @@ deviating). 11750 rows.
 | removed | 0x488070 | __sinit_zsav_manager.cpp: no CSTable-only initialiser stands near zsav_manager.cpp's new place (0x41ffa0-0x420270); the tool's pair with 0x551d30 was by table position | apache-proto-coordinator | 2026-12-15 | - |
 | removed | 0x488ae0 | __sinit_pttserver.cpp (iostream Init objects only): pttserver.cpp is gone (lib-sound-rsa: no pttserver string, the PTT modules are not loaded) | apache-proto-check-g36 | 2026-12-17 | - |
 | removed | 0x488b40 | __sinit_vparms.cpp (iostream Init objects only): the libptt build of vparms.cpp is gone; SOCOM 2's LPC-10 is the rebuilt rt_lpc10 of the voice library (lib-sound-rsa) and unowned-b found no SOCOM 2 initialiser to pair with it | apache-proto-check-g36 | 2026-12-17 | - |
+| removed | 0x28c530 | FirePosAnim(CZBodyAnim*, SEAL_ITEM): no SOCOM 2 function calls PistolFPAnim or RifleFPAnim for it; 0x2c9130, once its pair, is BaseAnim_0 | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x243720 | __list_deleter<zrdr_sym>::erase: the symbol table is a vector in SOCOM 2 (0x278040) | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x2434e0 | list<zrdr_sym>::~list: the symbol table is a vector in SOCOM 2 (0x278170) | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x3ddc40 | CLensFlareSaturate::PreDITick: SOCOM 2 has no CLensFlareSaturate class; its successor is 0x4c1060 | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x3ddc90 | CLensFlareSaturate::Init: SOCOM 2 has no CLensFlareSaturate class; its successor is 0x4c1290 | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x3dd730 | CLensFlareSaturate::Tick: SOCOM 2 has no CLensFlareSaturate class; its successor is 0x4c1810 | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x3dddb0 | CLensFlareSaturate::LoadRdr: SOCOM 2 has no CLensFlareSaturate class; its successor is 0x4c1eb0 | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x3de590 | CLensFlareSaturate constructor: SOCOM 2 has no CLensFlareSaturate class; its successor is 0x4c2a30 | apache-proto-names-recheck | 2026-12-21 | - |
+| removed | 0x3c86b0 | ~vector<CSkbKey>: no SOCOM 2 function of its own found; 0x410a20, once its pair, belongs to the SkbBgPiece vector | apache-proto-names-recheck | 2026-12-21 | - |
 
 ## Unsure pairs
 
@@ -12194,6 +12202,7 @@ deviating). 11750 rows.
 | 0x393990 | 2520 | src/gamez/zNetwork/zNetVoice.cpp | - |
 | 0x2c4e40 | 2448 | src/gamez/zSeal/seal_body.cpp | gamez/zSeal |
 | 0x2eaa70 | 2404 | src/gamez/zSeal/seal_env.cpp | gamez/zSeal |
+| 0x4c1eb0 | 2336 | src/Apps/FTS/hud/hud_lensflare.cpp | Apps/FTS/hud |
 | 0x54f590 | 2316 | src/gamez/zUI/zui_skb_srv.cpp | - |
 | 0x3e85d0 | 2300 | src/gamez/zVehicle/veh_vehicle.cpp | - |
 | 0x44bf20 | 2260 | src/gamez/zLobby/lobby_file.cpp | gamez/zNetwork |
@@ -12204,7 +12213,6 @@ deviating). 11750 rows.
 | 0x1a4ed8 | 2016 | - | provider:newlib |
 | 0x30a570 | 2016 | src/gamez/zSeal/seal_tasks.cpp | gamez/zSeal |
 | 0x417d10 | 2008 | src/gamez/zUI/zui_skb_srv.cpp | - |
-| 0x44db00 | 1968 | src/gamez/zLobby/lobby_file.cpp | gamez/zNetwork |
 
 ## Largest removed functions
 
@@ -12228,12 +12236,12 @@ deviating). 11750 rows.
 | 0x3c3ab0 | 2812 | `HandleUsbKbd__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFP9CGameMenu` | src/gamez/zUI/zui_skb.cpp |
 | 0x2a1f00 | 2328 | `DamageHead__10CZSealBodyFP12CZProjectile` | src/gamez/zSeal/seal_env.cpp |
 | 0x1b4580 | 2016 | `zAnimLoadLight__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
+| 0x3dddb0 | 2008 | `LoadRdr__18CLensFlareSaturateFPCc` | src/Apps/FTS/hud/hud_lensflare.cpp |
 | 0x3ffb30 | 1996 | `SetItemPos__16CInGameWeaponSelFi` | src/Apps/FTS/hud/hud_ingame_weaponsel.cpp |
 | 0x175d80 | 1912 | `HandleRecoCmd__10OrdersMenuFiiiiPc` | src/Apps/FTS/game/orders.cpp |
 | 0x1aca30 | 1896 | `zAnimLoadObjectMotionSIScript__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
 | 0x178510 | 1736 | `SetupCommandDisplay__10OrdersMenuFv` | src/Apps/FTS/game/orders.cpp |
 | 0x3c58f0 | 1724 | `DoIt__Q221@unnamed@zui_skb_cpp@7CSkbKeyCFPQ221@unnamed@zui_skb_cpp@13CSoftKeyboardRC4CPadP9CGameMenu` | src/gamez/zUI/zui_skb.cpp |
-| 0x28bd70 | 1712 | `BaseAnim_0__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM` | src/gamez/zSeal/seal_cfg.cpp |
 | 0x1b1fa0 | 1696 | `zAnimLoadWait__FP5_zrdr` | src/gamez/zAnim/zanim_cmd_parse.cpp |
 
 ## Regenerate

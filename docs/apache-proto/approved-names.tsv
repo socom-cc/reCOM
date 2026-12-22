@@ -821,7 +821,6 @@ row	release	class	name	decision	date	note
 50006	0x1b0bb0	std::list<CAiEvent*,std::allocator<CAiEvent*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50007	0x1b11c0	std::back_insert_iterator<std::list<CAiEvent*,std::allocator<CAiEvent*>>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50008	0x1b1210	std::__list_deleter<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50009	0x1b1220	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	erase	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>::destroy
 50010	0x1b13a0	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50011	0x1b13b0	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50012	0x1b13c0	std::list<void_const*,std::allocator<void_const*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -936,7 +935,7 @@ row	release	class	name	decision	date	note
 50121	0x242f40	std::__vector_imp<CGameStateChangeCmd,std::allocator<CGameStateChangeCmd>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50122	0x2452e0	std::list<CGQueueAtom>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50123	0x245320	std::list<CGQueueAtom>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50124	0x245330	std::list<CGQueueAtom>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50124	0x245330	CGQueue	push	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CGQueueAtom>::push_back
 50125	0x2453c0	std::list<CGQueueAtom>	remove	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50126	0x245400	std::list<CGQueueAtom>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50127	0x245420	std::list<CGQueueAtom>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -972,8 +971,8 @@ row	release	class	name	decision	date	note
 50157	0x245aa0	std::list<CGTree*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50158	0x245ab0	std::list<CGTree*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50159	0x245ac0	std::list<CGTree*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50160	0x2513d0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50161	0x2513e0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50160	0x2513d0	CMaterialEx	GetDecalName	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>::size
+50161	0x2513e0	CMaterialEx	GetName	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>::begin
 50162	0x251eb0	std::vector<CMaterialEx*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50163	0x251ef0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50164	0x251f00	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -983,7 +982,7 @@ row	release	class	name	decision	date	note
 50168	0x2571a0	std::vector<zdb::CModel*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50169	0x2572c0	std::vector<zdb::CModel*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50170	0x2572d0	std::vector<zdb::CModel*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50171	0x257540	std::vector<zdb::CNode*>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50171	0x257540	zdb::CNodeVector	GetNode	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<zdb::CNode*>::at
 50172	0x258b10	std::vector<zdb::CNode*>::iterator	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50173	0x258b30	std::vector<zdb::CNode*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50174	0x258b50	std::vector<zdb::CNode*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1008,7 +1007,7 @@ row	release	class	name	decision	date	note
 50193	0x2621a0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50194	0x2621e0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50195	0x264c80	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50196	0x2666e0	std::list<zdb::CAssetLib*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50196	0x2666e0	zdb::CAssetList	CAssetList	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<zdb::CAssetLib*>::list
 50197	0x267180	std::deque<unsigned_int,std::allocator<unsigned_int>>	back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<zdb::CVisual*>::back
 50198	0x2671d0	std::deque<unsigned_int,std::allocator<unsigned_int>>	empty	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<zdb::CVisual*>::empty
 50199	0x26db90	std::__vector_imp<Particle::SequenceEntry<float>,std::allocator<Particle::SequenceEntry<float>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1045,7 +1044,7 @@ row	release	class	name	decision	date	note
 50230	0x2772d0	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50231	0x277440	std	copy	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50232	0x2774c0	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50233	0x277a30	std	copy_backward	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50233	0x277a30	zrdr_sym	zrdr_sym	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::copy_backward
 50234	0x277bd0	std::basic_string<char>	find_first_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50235	0x277c90	std::basic_string<char>	find_last_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50236	0x277d60	std::basic_string<char>	find_first_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1111,11 +1110,11 @@ row	release	class	name	decision	date	note
 50296	0x2c7680	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50297	0x300720	std::list<CDiPool::dir*>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50298	0x3026e0	std::list<CDiPool::dir*>	push_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50299	0x302c30	std::list<CDiPool::dir*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50299	0x302c30	CDiPool::free_list	clear	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CDiPool::dir*>::clear
 50300	0x302ce0	std::list<CDiPool::dir*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50301	0x302d00	std::list<CDiPool::dir*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50302	0x302d10	std::list<CDiPool::dir*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50303	0x302d30	std::list<CDiPool::dir*>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50303	0x302d30	CDiPool::free_list	push_back	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CDiPool::dir*>::insert
 50304	0x302d80	std::list<CDiPool::dir*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50305	0x302da0	std::list<CDiPool::dir*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50306	0x302db0	std::list<CDiPool::dir*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1156,16 +1155,16 @@ row	release	class	name	decision	date	note
 50341	0x322560	std::list<CZSealBody*,std::allocator<CZSealBody*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>::operator--
 50342	0x32afb0	std::list<CAiSAnimate::SPAN_CALLBACK,std::allocator<CAiSAnimate::SPAN_CALLBACK>>	list	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CAiState*,std::allocator<CAiState*>>::list
 50343	0x32afe0	std::list<CAiSAnimate::AT_CALLBACK,std::allocator<CAiSAnimate::AT_CALLBACK>>	list	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CAiState*,std::allocator<CAiState*>>::list
-50344	0x32c340	std::list<CAiState*,std::allocator<CAiState*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50345	0x32c440	std::list<CAiState*,std::allocator<CAiState*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50346	0x32c4d0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50344	0x32c340	CAiStateStack	clear	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CAiState*,std::allocator<CAiState*>>::clear
+50345	0x32c440	CAiStateStack	~CAiStateStack	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CAiState*,std::allocator<CAiState*>>::~list
+50346	0x32c4d0	CAiStateStack	CAiStateStack	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CAiState*,std::allocator<CAiState*>>::list
 50347	0x33d4e0	std::list<CDiPool::dir*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50348	0x33d550	std::list<CDiPool::dir*>::iterator	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50349	0x33d560	std::list<CDiPool::dir*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50350	0x33d590	std::list<CDiPool::dir*>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50351	0x33da30	std::list<CDiPool::dir*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50351	0x33da30	CDiPool::free_list	free_list	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CDiPool::dir*>::list
 50352	0x33dc70	std::list<CZSealBody*,std::allocator<CZSealBody*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50353	0x33eaa0	std	for_each	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50353	0x33eaa0	CAiGroup	StopEntries	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::for_each
 50354	0x33eb30	std::list<CAiGroup::entry>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50355	0x33eb40	std::list<CAiGroup::entry>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50356	0x33eb60	std::list<CAiGroup::entry>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1185,17 +1184,17 @@ row	release	class	name	decision	date	note
 50370	0x343a00	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50371	0x343a40	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50372	0x343a50	std::__vector_deleter<CSndBankRec,std::allocator<CSndBankRec>>	__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50373	0x346230	std	__lower_bound<CSnd**,unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50374	0x3464d0	std	distance<CSnd**>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50375	0x3464e0	std	advance<CSnd**,int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50376	0x346500	std	__distance<CSnd**>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50373	0x346230	CSnd	FindSoundByHash	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::__lower_bound<CSnd**,unsigned_int>
+50374	0x3464d0	CSMHash	operator<	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::distance<CSnd**>
+50375	0x3464e0	CSMHash	operator==	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::advance<CSnd**,int>
+50376	0x346500	CSnd	GetHash	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::__distance<CSnd**>
 50377	0x346510	std::vector<CSnd*,std::allocator<CSnd*>>	operator[]	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__advance<CSnd**,int>
-50378	0x346520	std	lower_bound<CSnd**,unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50378	0x346520	CSnd	FindSoundByHash	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::lower_bound<CSnd**,unsigned_int>
 50379	0x346ca0	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50380	0x347250	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50381	0x347400	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50382	0x347410	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50383	0x347920	std::list<CSndInstance*,std::allocator<CSndInstance*>>	remove	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50383	0x347920	CSndInstance	EraseFromInstanceList	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CSndInstance*,std::allocator<CSndInstance*>>::remove
 50384	0x34a690	std::vector<float,std::allocator<float>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50385	0x34a6d0	std::vector<float,std::allocator<float>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50386	0x34a770	std::vector<CSndSequence*,std::allocator<CSndSequence*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1225,7 +1224,7 @@ row	release	class	name	decision	date	note
 50410	0x367c80	std::vector<char*,std::allocator<char*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50411	0x367cc0	std::vector<char*,std::allocator<char*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50412	0x367cd0	std::vector<char*,std::allocator<char*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50413	0x3694b0	std::__tree<std::string,COption>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50413	0x3694b0	COptions	ShowHelp	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::__tree<std::string,COption>::iterator::operator++
 50414	0x369510	std::map<std::string,COption>	map	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50415	0x369650	std::map<std::string,COption>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50416	0x369770	std::pair<std::string_const,COption>	~pair	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__tree<std::string,COption>::node_dealloc
@@ -1274,7 +1273,7 @@ row	release	class	name	decision	date	note
 50459	0x36dac0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50460	0x36dc00	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::free_front_block
 50461	0x36dc90	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	get_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator::operator+=
-50462	0x373070	std::stack<unsigned_int,std::deque<unsigned_int,std::allocator<unsigned_int>>>	top	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50462	0x373070	zdb::CVisual	GetTopVid	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::stack<unsigned_int,std::deque<unsigned_int,std::allocator<unsigned_int>>>::top
 50463	0x375630	std::deque<unsigned_int,std::allocator<unsigned_int>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50464	0x3757d0	std::deque<unsigned_int,std::allocator<unsigned_int>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::cdeque
 50465	0x375880	std::deque<unsigned_int,std::allocator<unsigned_int>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::begin
@@ -1285,8 +1284,8 @@ row	release	class	name	decision	date	note
 50470	0x375d60	std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::empty
 50471	0x375dc0	std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::~cdeque
 50472	0x376cb0	std::vector<zdb::CMesh::CMeshLOD,std::allocator<zdb::CMesh::CMeshLOD>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50473	0x380b40	std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50474	0x380bd0	std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50473	0x380b40	zdb::CRippleFXMgr	CRippleFXMgr	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>::list
+50474	0x380bd0	zdb::CRippleFXMgr	~CRippleFXMgr	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>::~list
 50475	0x383e50	std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>	~__list_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50476	0x383ed0	std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50477	0x383ee0	std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1340,30 +1339,30 @@ row	release	class	name	decision	date	note
 50525	0x409dd0	std::vector<CDesignDlgObj*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50526	0x40a730	std::vector<ColumnData*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50527	0x40a780	std::vector<ListItem*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50528	0x40f1e0	std::vector<@unnamed@zui_skb_cpp@::CSkbKey>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50529	0x40f250	std::basic_string<char>	~basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50528	0x40f1e0	std::vector<SkbBgPiece>	~vector	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<@unnamed@zui_skb_cpp@::CSkbKey>::~vector
+50529	0x40f250	SkbStringProps	~SkbStringProps	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::basic_string<char>::~basic_string
 50530	0x410560	std::map<@unnamed@zui_skb_cpp@::CSkbKey,@unnamed@zui_skb_cpp@::CSkbKeyProps*>	map	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50531	0x411910	std::vector<@unnamed@zui_skb_cpp@::CSkbKey>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50531	0x411910	std::vector<SkbBgPiece>	clear	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<@unnamed@zui_skb_cpp@::CSkbKey>::deallocate
 50532	0x411ea0	KorPartition	Next	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<unsigned>::assign
 50533	0x412190	KorPartition	~KorPartition	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<unsigned>::~vector
-50534	0x412220	std::vector<KorPattern>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50535	0x412230	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50534	0x412220	KorPatternStack	Push	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<KorPattern>::assign
+50535	0x412230	KorPatternStack	Pop	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<KorPattern>::~vector
 50536	0x412240	std::vector<KorPattern>	pop_back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorPattern>::destroy
-50537	0x4123a0	std::vector<u8>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50537	0x4123a0	KorPatternStack	Append	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<u8>::push_back
 50538	0x412d70	std::vector<u8>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50539	0x412d90	std::vector<u8>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50540	0x412e30	std::vector<u8>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50540	0x412e30	SkbFixedVector<std::vector<u8>,1>	size	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<u8>::begin
 50541	0x413820	std::reverse_iterator<unsigned*>	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<unsigned>::back
 50542	0x413830	std::vector<unsigned>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50543	0x413870	std::vector<unsigned>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50544	0x413880	std::vector<unsigned>	resize	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50545	0x413890	std::vector<unsigned>	vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<unsigned>::init
-50546	0x4138b0	std::vector<unsigned>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50546	0x4138b0	CInit<int,0>	CInit	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<unsigned>::iterator::iterator
 50547	0x4138c0	std::vector<u8>	size	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<unsigned>::size
 50548	0x4138d0	std::vector<KorSequence>	size	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<u8>::size
-50549	0x413910	std::vector<u8>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50549	0x413910	KorProduction	GetChar	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<u8>::operator[]
 50550	0x413920	std::vector<u8>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50551	0x413930	std::vector<KorSequence>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50551	0x413930	KorProduction	GetLength	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<KorSequence>::size
 50552	0x413a40	std::vector<unsigned>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50553	0x413ed0	std::vector<u8>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50554	0x4140f0	std::vector<u8>	resize	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<u8>::insert
@@ -1387,9 +1386,9 @@ row	release	class	name	decision	date	note
 50572	0x4159f0	std::vector<u8>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50573	0x415aa0	std::vector<u8>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50574	0x415c60	std::vector<KorSequence>	~vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorProduction>::~vector
-50575	0x419840	std::vector<CSaferStr>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50576	0x419930	std::vector<CSaferStr>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50577	0x419b50	std::vector<CSaferStr>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50575	0x419840	std::vector<SkbBgPiece>	resize	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<CSaferStr>::assign
+50576	0x419930	std::vector<SkbBgPiece>	erase	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<CSaferStr>::destroy
+50577	0x419b50	std::vector<SkbBgPiece>	insert	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<CSaferStr>::insert
 50578	0x41cc80	std::basic_string<char>	basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50579	0x41ccf0	std::basic_string<char>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50580	0x41cd40	std::vector<SkbToken>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1498,7 +1497,7 @@ row	release	class	name	decision	date	note
 50683	0x4c8580	std::vector<C2DString*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50684	0x4c85c0	std::vector<C2DString*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50685	0x4c85d0	std::vector<C2DString*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50686	0x4cbfe0	std::list<CZMapItem*>	remove	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50686	0x4cbfe0	CZNewHudMap	RemoveItem	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::list<CZMapItem*>::remove
 50687	0x4d1ae0	std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50688	0x4d1af0	Metrowerks::details::compressed_pair_imp<std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>,std::__red_black_tree<1>::anchor,1>	second	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50689	0x4d1b00	std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1534,8 +1533,8 @@ row	release	class	name	decision	date	note
 53004	0x20dc20	zdb::CCamera	SetVerticalFOVDegrees	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53005	0x20de60	zdb::CCamera	SetHorizontalFOVDegrees	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53006	0x20dfc0	zdb::CCamera	RestoreParams	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CCamera::SetHalfFOVRadians
-53007	0x211d40	CAppCamera	AttachToEntity	in conversation	2026-12-21	chat; was CAppCamera::FindCameraEffectsPart
-53008	0x212150	CAppCamera	ReattachToEntity	in conversation	2026-12-21	chat; was CAppCamera::GetCameraEffectsPart
+53007	0x211d40	CAppCamera	AttachToEntity	user, in conversation	2026-12-21	chat; was CAppCamera::FindCameraEffectsPart
+53008	0x212150	CAppCamera	ReattachToEntity	user, in conversation	2026-12-21	chat; was CAppCamera::GetCameraEffectsPart
 53010	0x212540	CAppCamera	APTeatherAimCam	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53011	0x212ac0	CAppCamera	APSpectatorCam	accepted	2026-12-21	returned/corrections.xlsx; was CAppCamera::APOrbitCam
 53012	0x215480	CAppCamera	Tick	accepted	2026-12-21	returned/corrections.xlsx; was CAppCamera::ResetDynamicsControl
@@ -1962,3 +1961,13 @@ row	release	class	name	decision	date	note
 69002	0x206750	CZSIObject	GetPos	accepted	2026-12-21	gamez-zSoftImage.xlsx Names; chat review
 69003	0x206870	CZSIObject	GetRot	accepted	2026-12-21	gamez-zSoftImage.xlsx Names; chat review; sheet proposal CZSIObject::GetNumKeys
 69004	0x207080	CZSIScriptCommon	~CZSIScriptCommon	accepted	2026-12-21	gamez-zSoftImage.xlsx Names; chat review
+50801	0x1b1320	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	~__list_deleter	accepted	2026-12-21	corrections-library.xlsx; the pair with SOCOM 1 was corrected in the map
+50802	0x278040	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	clear	accepted	2026-12-21	corrections-library.xlsx; the pair with SOCOM 1 was corrected in the map
+50803	0x278170	std::vector<zrdr_sym>	~vector	accepted	2026-12-21	corrections-library.xlsx; the pair with SOCOM 1 was corrected in the map
+50804	0x1cf3c0	std	remove_if<CAiMap::route*,bool_(*)(CAiMap::route&)>	accepted	2026-12-21	returned/corrections.xlsx; the pair with SOCOM 1 was corrected in the map
+50805	0x4c1060	CLensFlareManager	PreDITick	accepted	2026-12-21	returned/corrections.xlsx; the pair with SOCOM 1 was corrected in the map
+50806	0x4c1290	CLensFlareManager	Init	accepted	2026-12-21	returned/corrections.xlsx; the pair with SOCOM 1 was corrected in the map
+50807	0x4c1810	CLensFlareEntry	Tick	accepted	2026-12-21	returned/corrections.xlsx; the pair with SOCOM 1 was corrected in the map
+50808	0x4c1eb0	CLensFlareEntry	LoadRdr	accepted	2026-12-21	returned/corrections.xlsx; the pair with SOCOM 1 was corrected in the map
+50809	0x4c2a30	CLensFlareEntry	CLensFlareEntry	accepted	2026-12-21	returned/corrections.xlsx; the pair with SOCOM 1 was corrected in the map
+50810	0x410a20	std::__vector_deleter<SkbBgPiece,std::allocator<SkbBgPiece>>	~__vector_deleter	accepted	2026-12-21	returned/corrections-library.xlsx Game code; was std::vector<@unnamed@zui_skb_cpp@::CSkbKey,std::allocator<@unnamed@zui_skb_cpp@::CSkbKey>>::~vector; the pair with SOCOM 1 was corrected in the map
