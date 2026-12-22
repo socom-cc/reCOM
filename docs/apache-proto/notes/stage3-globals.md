@@ -35,4 +35,7 @@ a container directly, so an aligned use names a member at another offset; a run 
 gained one. `std::list` and `std::vector` keep SOCOM 1's layout.
 
 The initialiser table (main, iostream, locale) shows that 0x549cb0 is `__sinit_iostream.cpp` and
-0x549ce0 `__sinit_locale.cpp`; the function map still says otherwise (a rename for the user).
+0x549ce0 `__sinit_locale.cpp`; corrected in the function map, renames approved by the user on 2026-12-22.
+
+Applied on 2026-12-22: 1,483 plates, 1,626 labels (143 of them second, mangled ones) and 281 types;
+all read back, 506 labels and 2,328 types were already there; saved and confirmed.
