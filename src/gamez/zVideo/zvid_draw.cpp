@@ -21,7 +21,8 @@
 #include <eekernel.h> /* FlushCache */
 #include <libgraph.h>
 #include <libdma.h>
-#include <eeregs.h> /* D1_*, D_CTRL (ReadGsMemory) */
+#include <eeregs.h> /* D1_*, VIF1_*, GS_CSR ... (zVid_ExecStoreImage) */
+#include <math.h> /* cosf */
 
 /* @socom-skeleton stub __ct__4CTTYFv */
 /* release: removed; the terminal's constructor (0x309200): zVid_Init, its only caller, no longer makes the terminal */
@@ -45,6 +46,7 @@ s32 CVideo::MaxFrameRate(s32 fr)
 }
 
 /* @socom-skeleton stub Fade__6CVideoFfUcUcUc */
+/* s2_proto 0x36f850: deviating; compiler only; the float to unsigned conversion is inline */
 void CVideo::Fade(float level, unsigned char r, unsigned char g, unsigned char b)
 {
 	/* 0x308ed0: the display's background colour and its blend level (zVid_Swap: alpha
@@ -58,56 +60,56 @@ void CVideo::Fade(float level, unsigned char r, unsigned char g, unsigned char b
 
 /* @socom-skeleton body RestoreImage__6CVideoFPc */
 /* release 0x3200b0: deviating; the _memalign / _free line tags 450 / 478 (were 454 / 482) */
+/* s2_proto 0x36fb40: deviating; the picture read and sent in pieces of 64 rows from one small buffer, as many as the file holds (was the whole file, 640 x 448); the file name in the line tags is zvid_capture.cpp */
 void CVideo::RestoreImage(char *img)
 {
-	/* 0x308c20: load a raw 640x448 frame into the render buffer in four GS image
-	 * transfers (128, 128, 128 and 64 rows). */
+	/* 0x308c20: load a raw 32-bit frame, 640 wide, into the render buffer by GS image transfers.
+	 * SOCOM 2: 64 rows at a time; the last piece has the rows that are left */
 	CFileIO file;
 
 	if (file.Open(img))
 	{
-		void* buf = _memalign(0x80, file.m_filesize, "zvid_draw.cpp", 450); /* the release's line; the prototype's 454 */
-		file.fread(buf, file.m_filesize);
-		file.Close();
+		int left = file.m_filesize;
+		int size = zVid.renderWidth * 64 * 4;
+		void* buf = _memalign(0x80, size, "zvid_capture.cpp", 57);
+		int dbp = zVid.renderBuf << 5;
 
-		short dbp = (short)zVid.renderBuf * 0x20;
-		short dbw = (short)(zVid.renderWidth >> 6);
-		sceGsLoadImage load[4];
-		static const int rows[4] = {0x80, 0x80, 0x80, 0x40};
-
-		for (int i = 0; i < 4; i++)
+		for (; left > 0; left -= size)
 		{
-			sceGsSetDefLoadImage(&load[i], dbp + i * 0x500, dbw, zvid.draw_psm, 0, 0, (short)zVid.renderWidth, rows[i]);
+			sceGsLoadImage load;
+			u32 bytes = file.fread(buf, size);
+
+			sceGsSetDefLoadImage(&load, (short)dbp, (short)(zVid.renderWidth >> 6), zVid.drawPsm, 0, 0, (short)zVid.renderWidth, (short)(bytes / (640 * 4)));
 			FlushCache(0);
 			sceDmaSync(zSys.DmaToGif, 0, 0);
-			sceGsExecLoadImage(&load[i], (unsigned __int128*)((u8*)buf + i * 0x50000));
-			sceGsSyncPath(0, 0);
+			sceGsExecLoadImage(&load, (unsigned __int128*)buf);
+			sceDmaSync(zSys.DmaToGif, 0, 0);
+			dbp += (u32)size / 256;
 		}
 
-		_free(buf, "zvid_draw.cpp", 478); /* the release's line; the prototype's 482 */
+		file.Close();
+		_zfree(buf, "zvid_capture.cpp", 72);
 	}
 }
 
+static u32 captureWidth = 256; /* 0x558a14 (s2) */
+/* s2_proto 0x5599d8: new; the format, PSMCT32; nothing writes this or captureWidth. guess: the names */
+static int capturePsm = 0;
+
 /* @socom-skeleton stub ReadGsMemory__6CVideoFUiP1Ui */
+/* s2_proto 0x36fa70: deviating; zSysVif1DmaSave and Restore for the lines written out here; the width and the format come from two variables with the release's values */
 void CVideo::ReadGsMemory(unsigned int gsaddr, unsigned __int128 *buf, unsigned int size)
 {
 	/* 0x308ac0: GS memory back into main memory in 256 KB blocks (256 x 256 PSMCT32 from
 	 * block address gsaddr), through VIF1 - its DMA (the MFIFO) held and restored */
 	DIntr();
-	*D1_CHCR &= 0xfeff;
-	__asm__ volatile("sync.l");
-	u32 chcr = *D1_CHCR;
-	u32 tadr = *D1_TADR;
-	u32 qwc = *D1_QWC;
-	u32 madr = *D1_MADR;
-	u32 ctrl = *D_CTRL;
-	*D_CTRL = 1;
+	zSysVif1DmaSave();
 	sceGsSyncPath(0, 0);
 
 	do
 	{
 		sceGsStoreImage store;
-		sceGsSetDefStoreImage(&store, (short)gsaddr, 4, 0, 0, 0, 256, 256);
+		sceGsSetDefStoreImage(&store, (short)gsaddr, (short)(captureWidth >> 6), (short)capturePsm, 0, 0, 256, 256);
 		FlushCache(0);
 		sceGsExecStoreImage(&store, buf);
 		size -= 0x40000;
@@ -116,12 +118,24 @@ void CVideo::ReadGsMemory(unsigned int gsaddr, unsigned __int128 *buf, unsigned 
 		sceGsSyncPath(0, 0);
 	} while (size != 0);
 
-	*D_CTRL = ctrl;
-	*D1_MADR = madr;
-	*D1_QWC = qwc;
-	*D1_TADR = tadr;
-	*D1_CHCR = chcr | 0x100;
-	__asm__ volatile("sync.l");
+	zSysVif1DmaRestore(true);
+	EIntr();
+}
+
+/* s2_proto 0x36f8e0: new */
+void CVideo::ReadGsRect(unsigned int gsaddr, const IPNT2D* pos, const IPNT2D* size, int psm, unsigned __int128* buf)
+{
+	/* a rectangle of a buffer as wide as the picture back into main memory (zVid_ReadZBuffer: one pixel of the
+	 * depth buffer) */
+	sceGsStoreImage store;
+
+	DIntr();
+	zSysVif1DmaSave();
+	sceGsSyncPath(0, 0);
+	sceGsSetDefStoreImage(&store, (short)gsaddr, (short)(zVid.renderWidth >> 6), (short)psm, (short)pos->x, (short)pos->y, (short)size->x, (short)size->y);
+	FlushCache(0);
+	sceGsExecStoreImage(&store, buf);
+	zSysVif1DmaRestore(true);
 	EIntr();
 }
 
@@ -147,3 +161,422 @@ void CVideo::WriteGsMemory(unsigned int gsaddr, unsigned __int128 *buf, unsigned
 
 	EIntr();
 }
+
+/* ---- SOCOM 2: how bright the picture is (CCamIris). A thread reads single pixels of the render buffer back
+ * and keeps the mean of each pass; guess: the names of the variables. ---- */
+
+/* s2_proto 0x5c8170: new; the mean brightness of the last 16 passes, 0 to 1 */
+static f32 luminance[16];
+/* s2_proto 0x5599e4: new; where the next pass goes */
+static u32 luminanceIndex;
+/* s2_proto 0x558a1c: new; the last pass's value, read by nothing */
+static f32 lastLuminance = -1.0f;
+int luminanceThreadId = -1; /* 0x558a18 (s2) */
+u32 luminanceWeighted;      /* 0x5599e0 (s2) */
+/* s2_proto 0x5599f8: new; the even grid's offset, moved on each pass */
+static int luminanceGridX;
+/* s2_proto 0x5599fc: new; its y */
+static int luminanceGridY;
+/* s2_proto 0x5c81b0: new; the thread's stack */
+static u8 luminanceStack[0x10000] __attribute__((aligned(16)));
+
+/* what zVid_ExecStoreImage transfers, counted by GetImageSize */
+/* s2_proto 0x5599e8: new; whole blocks of 8 quadwords, by DMA */
+static int storeDmaQwc;
+/* s2_proto 0x5599ec: new; quadwords at the end that only pad the transfer */
+static int storePadQwc;
+/* s2_proto 0x5599f0: new; quadwords read from the FIFO */
+static int storeFifoQwc;
+/* s2_proto 0x5599f4: new; bytes in the last quadword */
+static int storeBytes;
+
+/* s2_proto 0x50c0f0: new; the VIF code MSKPATH3 0 with three NOPs: PATH3 on again */
+static u32 vif1Path3On[4] __attribute__((aligned(16))) = {0x06000000, 0, 0, 0};
+
+static void GetImageSize(sceGsStoreImage* image);
+
+/* A quadword from or to VIF1's FIFO, which takes whole ones only (lq, sq in the target). port: file-local
+ * helper; GCC would split a volatile one into two doublewords */
+static inline void move_quad(volatile void* dst, const volatile void* src)
+{
+#ifdef SOCOM_PORT
+	__asm__ volatile("lq $8, 0(%1)\n\tsq $8, 0(%0)" : : "r"(dst), "r"(src) : "$8", "memory");
+#else
+	*(volatile unsigned __int128*)dst = *(const volatile unsigned __int128*)src;
+#endif
+}
+
+/* s2_proto 0x36fcd0: new */
+f32 zVid_GetAvgLuminance(u32 count)
+{
+	/* the mean of the last passes. As in the target, a count other than 16 starts at the place the next
+	 * pass will take, one past the newest, and walks down without going round, so it can read what stands before the
+	 * ring. Its caller CCamIris::Tick asks for 16 unless a script says otherwise */
+	f32 sum = 0.0f;
+
+	if (count == 16)
+	{
+		for (u32 i = 0; i < 16; i++)
+			sum += luminance[i];
+
+		return sum / 16.0f;
+	}
+
+	int slot = luminanceIndex;
+
+	for (u32 i = 0; i < count; i++, slot--)
+	{
+#ifdef SOCOM_PORT
+		if (slot < 0) /* port: stay inside the ring */
+			slot = 15;
+#endif
+		sum += luminance[slot];
+	}
+
+	return sum / (f32)count;
+}
+
+/* s2_proto 0x5c8050: new; the word of zvid.store_image that add_pixel writes (its TRXPOS); the map lists it by itself */
+/* One pixel of the render buffer added to the sums. port: file-local helper, not an ELF function (twice in
+ * LuminanceThread) */
+static inline void add_pixel(int x, int y, u32* sum)
+{
+	u8 pixel[16] __attribute__((aligned(16)));
+
+	*(volatile u64*)((u32)&zvid.store_image.trxpos | 0x20000000) = (s64)x | (s64)y << 16;
+	zVid_ExecStoreImage(&zvid.store_image, (unsigned __int128*)pixel);
+	sum[0] += pixel[0];
+	sum[1] += pixel[1];
+	sum[2] += pixel[2];
+}
+
+/* s2_proto 0x36feb0: new */
+static void LuminanceThread(void*)
+{
+	/* sleeps until the render pipe wakes it, then reads its pixels with VIF1's DMA put aside */
+	while (true)
+	{
+		SleepThread();
+
+		u32 sum[3] = {0, 0, 0};
+		f32 scale = 0.0f;
+
+		DIntr();
+		zSysVif1DmaSave();
+		*VIF1_FBRST = 8; /* STC: the stall flags off */
+		__asm__ volatile("sync.l");
+
+		while (*VIF1_STAT & 0xc00) /* the interrupt and DMA tag stalls */
+			;
+
+		u64 imr = sceGsPutIMR(sceGsGetIMR() | 0x200); /* no interrupt from FINISH */
+		*GS_CSR = 2;
+		GetImageSize(&zvid.store_image);
+
+		if (!luminanceWeighted)
+		{
+			/* a grid of 40, moved 10 to the right each pass and 7 down each fourth. As in the target it
+			 * runs over the picture's edges in GS coordinates (from 1728, 1824), where a transfer
+			 * counts pixels from 0: what it reads is not where the grid means to be */
+			for (int y = zVid.screenTop + luminanceGridY; y < zVid.screenBottom; y += 40)
+			{
+				for (int x = zVid.screenLeft + luminanceGridX; x < zVid.screenRight; x += 40)
+				{
+					add_pixel(x, y, sum);
+					scale += 256.0f;
+				}
+			}
+
+			luminanceGridX += 10;
+
+			if (luminanceGridX == 40)
+			{
+				luminanceGridY += 7;
+				luminanceGridX = 0;
+
+				if (luminanceGridY == 28)
+					luminanceGridY = 0;
+			}
+		}
+		else
+		{
+			/* dense in the middle: equal steps of an angle from -85.5 to 85.5 degrees, the cosine
+			 * measured from the nearer edge. Each line is as wide as its own cosine */
+			const f32 limit = 1.4922566f; /* 0x3fbf0243 */
+			f32 halfWidth = (f32)(zVid.renderWidth >> 1);
+			f32 halfHeight = (f32)(zVid.renderHeight >> 1);
+			f32 stepX = 59.690262f /* 0x426ec2d4, 40 limits */ / halfWidth;
+			f32 stepY = 41.7831841f /* 0x422721fb, 28 limits */ / halfHeight;
+
+			for (f32 v = -limit; v < limit; v += stepY)
+			{
+				int y;
+
+				if (v < 0.0f)
+					y = (int)(halfHeight * cosf(v));
+				else
+					y = (int)((f32)zVid.renderHeight - halfHeight * cosf(v));
+
+				f32 end = limit * cosf(v);
+
+				for (f32 u = -end; u < end; u += stepX)
+				{
+					int x;
+
+					if (u < 0.0f)
+						x = (int)(halfWidth * cosf(u));
+					else
+						x = (int)((f32)zVid.renderWidth - halfWidth * cosf(u));
+
+					add_pixel(x, y, sum);
+					scale += 256.0f;
+				}
+			}
+		}
+
+		lastLuminance = (0.4901f * (f32)sum[0] + 0.46570001f * (f32)sum[1] + 0.044100002f * (f32)sum[2]) / scale;
+		luminance[luminanceIndex] = lastLuminance;
+		luminanceIndex++;
+
+		if (luminanceIndex >= 16)
+			luminanceIndex = 0;
+
+		move_quad(VIF1_FIFO, vif1Path3On);
+		sceGsPutIMR(imr);
+		*GS_CSR = 2;
+		zSysVif1DmaRestore(true);
+		EIntr();
+	}
+}
+
+/* s2_proto 0x3704e0: new */
+void zVid_InitLuminanceThread()
+{
+	ThreadParam param;
+	param.entry = (void*)LuminanceThread;
+	param.stack = luminanceStack;
+	param.stackSize = sizeof(luminanceStack);
+	param.initPriority = 4;
+	param.gpReg = &_gp;
+	luminanceThreadId = CreateThread(&param);
+	StartThread(luminanceThreadId, NULL);
+}
+
+/* A transfer given up: the GS reset, the bus towards it again, the GIF and VIF1 reset. port: file-local
+ * helper, not an ELF function (written out four times in zVid_ExecStoreImage) */
+static inline int store_image_failed(const char* message)
+{
+	scePrintf(message);
+	*GS_CSR = 0x100;
+	*GS_BUSDIR = 0;
+	*GIF_CTRL = 1;
+	*VIF1_FBRST = 1;
+	return -1;
+}
+
+/* s2_proto 0x370540: new */
+int zVid_ExecStoreImage(sceGsStoreImage* image, unsigned __int128* dst)
+{
+	/* the library's sceGsExecStoreImage with the counts already made by GetImageSize; the messages
+	 * keep its name. -1 after a wait of 0x1000000 rounds in all */
+	const u32 limit = 0x1000000;
+	u32 rounds = 0;
+
+	while (*D1_CHCR & 0x100)
+	{
+		if (rounds++ > limit)
+		{
+			scePrintf("sceGsExecStoreImage: DMA Ch.1 does not terminate\r\n");
+			return -1;
+		}
+	}
+
+	*D1_QWC = 7;
+	*D1_MADR = (u32)image;
+	*D1_CHCR = 0x101;
+
+	while (*D1_CHCR & 0x100)
+	{
+		if (rounds++ > limit)
+		{
+			scePrintf("sceGsExecStoreImage: DMA Ch.1 does not terminate\r\n");
+			return -1;
+		}
+	}
+
+	while ((*GS_CSR & 2) == 0) /* FINISH */
+	{
+		if (rounds++ > limit)
+		{
+			scePrintf("sceGsExecStoreImage: GS does not terminate\r\n");
+			move_quad(VIF1_FIFO, vif1Path3On);
+			return -1;
+		}
+	}
+
+	*VIF1_STAT = 0x800000; /* FDR: the FIFO towards memory */
+	*GS_BUSDIR = 1;
+
+	if (storeDmaQwc != 0)
+	{
+		*D1_QWC = storeDmaQwc;
+		*D1_MADR = (u32)dst;
+		*D1_CHCR = 0x100;
+
+		while (*D1_CHCR & 0x100)
+		{
+			if (rounds++ > limit)
+				return store_image_failed("sceGsExecStoreImage: DMA Ch.1 (GS->MEM) does not terminate\r\n");
+		}
+	}
+
+	int next = storeDmaQwc;
+	int fifoQwc = storeFifoQwc;
+
+	for (int i = 0; i < fifoQwc; i++)
+	{
+		while ((*VIF1_STAT & 0x1f000000) == 0)
+		{
+			if (rounds++ > limit)
+				return store_image_failed("sceGsExecStoreImage: Enough data does not reach VIF1\n");
+		}
+
+		move_quad(&dst[next++], VIF1_FIFO);
+	}
+
+	if (storeBytes != 0)
+	{
+		unsigned __int128 rest;
+
+		while ((*VIF1_STAT & 0x1f000000) == 0)
+		{
+			if (rounds++ > limit)
+				return store_image_failed("sceGsExecStoreImage: Enough data does not reach VIF1\n");
+		}
+
+		move_quad(&rest, VIF1_FIFO);
+
+		for (int i = 0; i < storeBytes; i++)
+			((u8*)(dst + (storeDmaQwc + storeFifoQwc)))[i] = ((u8*)&rest)[i];
+
+		int padQwc = storePadQwc;
+
+		for (int i = 0; i < padQwc; i++)
+		{
+			while ((*VIF1_STAT & 0x1f000000) == 0)
+			{
+				if (rounds++ > limit)
+					return store_image_failed("sceGsExecStoreImage: Enough data does not reach VIF1\n");
+			}
+
+			move_quad(&rest, VIF1_FIFO);
+		}
+	}
+
+	*VIF1_STAT = 0;
+	*GS_BUSDIR = 0;
+	return 0;
+}
+
+/* `size` quadwords' worth of image divided up. port: file-local helper, not an ELF function (written out
+ * for each pixel size in GetImageSize) */
+static inline void split_image_size(int bytes)
+{
+	storeBytes = bytes & 0xf;
+	storeDmaQwc = (bytes >> 4) & ~7;
+	storeFifoQwc = (bytes >> 4) & 7;
+	storePadQwc = 0;
+}
+
+/* s2_proto 0x3709b0: new */
+static void GetImageSize(sceGsStoreImage* image)
+{
+	/* how the image's bytes split into DMA blocks, FIFO quadwords and a rest. With a rest the height is
+	 * rounded up, so that the GS fills the last quadword, and the transfer packet changed to that */
+	int psm = (int)(image->bitbltbuf >> 24) & 0x3f;
+	int width = (int)image->trxreg & 0xfff;
+	int height = (int)(image->trxreg >> 32) & 0xfff;
+	int rounded = 0;
+
+	switch (psm)
+	{
+	case 0x2c: /* PSMT4HH */
+	case 0x24: /* PSMT4HL */
+	case 0x14: /* PSMT4 */
+		split_image_size(width * height >> 1);
+		rounded = height;
+
+		if (storeBytes != 0)
+		{
+			rounded = (height + 7) & ~7;
+			storePadQwc = (width * rounded >> 5) - storeDmaQwc - storeFifoQwc - 1;
+		}
+
+		break;
+
+	case 0x1b: /* PSMT8H */
+	case 0x13: /* PSMT8 */
+		split_image_size(width * height);
+		rounded = height;
+
+		if (storeBytes != 0)
+		{
+			rounded = (height + 7) & ~7;
+			storePadQwc = (width * rounded >> 4) - storeDmaQwc - storeFifoQwc - 1;
+		}
+
+		break;
+
+	case 0x3a: /* PSMZ16S */
+	case 0x32: /* PSMZ16 */
+	case 0x0a: /* PSMCT16S */
+	case 0x02: /* PSMCT16 */
+		split_image_size(width * height * 2);
+		rounded = height;
+
+		if (storeBytes != 0)
+		{
+			rounded = (height + 7) & ~7;
+			storePadQwc = (width * rounded >> 3) - storeDmaQwc - storeFifoQwc - 1;
+		}
+
+		break;
+
+	case 0x31: /* PSMZ24 */
+	case 0x01: /* PSMCT24 */
+		split_image_size(width * height * 3);
+		rounded = height;
+
+		if (storeBytes != 0)
+		{
+			rounded = (height + 15) & ~15;
+			storePadQwc = (width * rounded * 3 >> 4) - storeDmaQwc - storeFifoQwc - 1;
+		}
+
+		break;
+
+	case 0x30: /* PSMZ32 */
+	case 0x00: /* PSMCT32 */
+		split_image_size(width * height * 4);
+		rounded = height;
+
+		if (storeBytes != 0)
+		{
+			rounded = (height + 3) & ~3;
+			storePadQwc = (width * rounded >> 2) - storeDmaQwc - storeFifoQwc - 1;
+		}
+
+		break;
+	}
+
+	if (storeBytes != 0)
+		*(volatile u64*)((u32)&image->trxreg | 0x20000000) = (image->trxreg & 0xfff) | (u64)rounded << 32;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5278d0: new; the string "zvid_capture.cpp" */
+/* s2_proto 0x5278f0: new; the string "sceGsExecStoreImage: DMA Ch.1 does not terminate\n" */
+/* s2_proto 0x527930: new; the string "sceGsExecStoreImage: GS does not terminate\n" */
+/* s2_proto 0x527960: new; the string "sceGsExecStoreImage: DMA Ch.1 (GS->MEM) does not terminate\n" */
+/* s2_proto 0x5279a0: new; the string "sceGsExecStoreImage: Enough data does not reach VIF1\n" */
+/* s2_proto: removed; the string "zvid_draw.cpp", 0x470588 */

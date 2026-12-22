@@ -46,7 +46,7 @@
 #include "gamez/zUtil/zutil.h"
 #include "zsys.h"
 /* @socom-skeleton end include */
-#include "gamez/zVideo/zvid.h" /* zVid, zvid */
+#include "gamez/zVideo/zvid.h" /* zVid */
 #include "gamez/zUtil/util_options.h" /* COptions::ProcessArgs */
 #include "gamez/zFTS/zfts.h" /* HeadsetAudioShutdown, HeadsetAudioInit (Apps/FTS headset.cpp, release) */
 /* @socom-skeleton decl forward */
@@ -267,7 +267,7 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 			CVideo::Fade(step / 10.0f, 0, 0, 0);
 			zVid_Swap(true, false);
 
-			if (zvid.disp_psm != zvid.draw_psm) /* 0x5c80fc, 0x5c8100 (s2) */
+			if (zVid.dispPsm != zVid.drawPsm)
 				zVid_KickFinalPacket(false);
 		}
 	}

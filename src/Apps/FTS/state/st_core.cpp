@@ -131,7 +131,7 @@ void CCinematicState::SetMovie(const char *moviename, bool fadeOnSkip)
 bool CCinematicState::Init()
 {
 	/* 0x17db20 (pushed by UIPlayMPEG): streaming idle, FIFO off, black; no frame limit;
-	 * two 640 x 224 frame buffers at pages 0 and 70 in 224-line mode (doMpeg224), GIF
+	 * two 640 x 224 frame buffers at pages 0 and 70 in 224-line mode (mpegMode), GIF
 	 * intermittent mode off. The motion data buffer (pBuffer_MotionRdr) is parked in GS
 	 * memory from gsTexAddr and lent to the movie player as its work area.
 	 * 0x17cfc0 (release): first every sound instance paused and the headset's stream
@@ -166,7 +166,7 @@ bool CCinematicState::Init()
 	zSysFifoDisable();
 	m_movierunning = false;
 	cinematic_first_frame = true;
-	CVideo::Clear(0, 0, 0, 0);
+	CVideo::Clear(false, 0, 0, 0, 0);
 	m_savedFrameRate = (s32)CVideo::MaxFrameRate(-1);
 
 	if (zVid.vidMode == ZVID_MODE_DTV480P)
@@ -191,7 +191,7 @@ bool CCinematicState::Init()
 		}
 	}
 
-	zVid.doMpeg224 = true;
+	zVid.mpegMode = ZVID_MPEG_224;
 	*GIF_MODE &= ~4;
 	__asm__ volatile("sync.l");
 	void* work = pBuffer_MotionRdr;
@@ -257,6 +257,8 @@ bool CCinematicState::Tick(float dT)
 
 	CMPEG::Tick(zVid.renderBuf);
 	zVid_Swap(!cinematic_first_frame, true); /* 0x17cf98 (release) */
+	zSysFifoEnd(); /* the end of zVid_Swap's movie path until SOCOM 2; its CCinematicState::Tick (0x4b24e0 (s2)) ends the FIFO before the swap */
+	sceGsSyncPath(0, 0);
 	cinematic_first_frame = false;
 	return false;
 }
@@ -289,7 +291,7 @@ void CCinematicState::UnInit()
 		zVid.blankDisplay = true;
 	}
 
-	zVid.doMpeg224 = false;
+	zVid.mpegMode = ZVID_MPEG_NONE;
 	*GIF_MODE |= 4;
 	__asm__ volatile("sync.l");
 
@@ -563,7 +565,7 @@ bool CCoreState::Tick(f32 dT)
 		CHUD* hud = m_hud;
 
 		ftsGetPlayer(); /* the ELF discards the result */
-		zVid_ZTestOff();
+		zvid_KickPacket((unsigned long long*)zVid.ztest_off, 3, true, false); /* zVid_ZTestOff, gone with SOCOM 2: CVisual::AlphaEnable(true) stands here (0x4b14f0 (s2)) */
 		hud->Tick(dT);
 
 		thePipe.m_assetHUDX = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::HUDSETSMALL][0]]);
@@ -583,7 +585,7 @@ bool CCoreState::Tick(f32 dT)
 		hud->m_FlashFXVector.Draw(camera);
 		hud->m_pausetest.Draw(camera); /* virtual in the ELF (vptr +12 of m_pausetest, slot 1) */
 		hudGetHudPopups()->Draw(camera); /* 0x17c5e0 (release): the help pop-ups (Apps/FTS/hud's 0x421550 (release); name: the user's decision (sheet 2 row 252)) */
-		zVid_ZTestOn();
+		zvid_KickPacket((unsigned long long*)zVid.ztest_on, 3, true, false); /* zVid_ZTestOn, gone too: CVisual::AlphaEnable(false) */
 	}
 	else
 	{

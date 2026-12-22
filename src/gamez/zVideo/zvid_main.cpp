@@ -8,39 +8,16 @@
 #include "zvid.h"
 #include "gamez/zSystem/zsys.h"
 
-extern unsigned char zon_writeon[48]; /* zvid_init.cpp: GIF A+D TEST_1 = 0x5000d, ZBUF_1 = 0x3a000118 (release: 3 qwords, was 5) */
-extern unsigned char zon_writeoff[48]; /* zvid_init.cpp (release only): TEST_1 = 0x5000d, ZBUF_1 with writes masked */
-
-/* port: file-local helper, not an ELF function - each z-test switch kicks one scratchpad
-   qword into the MFIFO: a DMA REF of 3 qwc to the GIF A+D packet, VIF FLUSH, VIF DIRECT 3
-   (the release's packets have 3 qwords; the prototype's 5) */
-static void zvid_kick_ref3(const void* packet)
-{
-	_word128* p = reinterpret_cast<_word128*>(zSysSprGetPacket(NULL));
-	p->u32[0] = 0x30000003;                                   /* DMAtag REF 3 qwc */
-	p->u32[1] = (u32)reinterpret_cast<uintptr_t>(packet);
-	p->u32[2] = 0x11000000;                                   /* VIF FLUSH */
-	p->u32[3] = 0x50000003;                                   /* VIF DIRECT 3 */
-	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 1);
-}
+extern unsigned char zon_writeon[32]; /* zvid_init.cpp: GIF A+D ZBUF_1 = 0x3a000118 (SOCOM 2: 2 qwords, without TEST_1) */
+extern unsigned char zon_writeoff[32]; /* zvid_init.cpp: ZBUF_1 with writes masked */
 
 /* @socom-skeleton stub zVid_ZTestOff__Fv */
 /* release 0x31edf0: deviating; REF / DIRECT 3 qwords (was 5): ztest_off_vif is shorter, zVid.ztest_off at +0x6c */
-void zVid_ZTestOff()
-{
-	/* 0x3079e0: REF zVid.ztest_off (ztest_off_vif: the release's TEST_1 = 0x30000, depth
-	 * test ALWAYS, and ZBUF_1 with ZMSK - no depth write) */
-	zvid_kick_ref3(zVid.ztest_off);
-}
+/* s2_proto: removed; its only caller CCoreState::Tick uses CVisual::AlphaEnable instead; zVid.ztest_off still points at the packet */
 
 /* @socom-skeleton stub zVid_ZTestOn__Fv */
 /* release 0x31ed90: deviating; REF / DIRECT 3 qwords (was 5): ztest_on_vif is shorter, zVid.ztest_on at +0x68 */
-void zVid_ZTestOn()
-{
-	/* 0x307980: REF zVid.ztest_on (ztest_on_vif: TEST_1 = 0x5000d - alpha test, depth
-	 * GEQUAL; ZBUF_1 writing) */
-	zvid_kick_ref3(zVid.ztest_on);
-}
+/* s2_proto: removed; as zVid_ZTestOff */
 
 /* @socom-skeleton stub zVid_ZTestOnWriteSet__Fb */
 void zVid_ZTestOnWriteSet(bool write)
@@ -51,8 +28,14 @@ void zVid_ZTestOnWriteSet(bool write)
 	 * exact with addresses masked, but its branches load two tags (0x31ed58 (release)): write
 	 * -> 0x44be40 (release), REF 3 -> zon_writeon (ZBUF_1 writing); !write -> 0x44be00
 	 * (release), REF 3 -> zon_writeoff (ZBUF_1 masked).
-	 * port: the tags have no definition in the port, so the same qwords are built here
-	 * (zvid_kick_ref3). */
-	/* release 0x44be00: new; the !write tag {REF 3 -> zon_writeoff 0x44bd80 (release), FLUSH, DIRECT 3}, and 0x44be40 the write tag {REF 3 -> zon_writeon 0x44bdc0 (release)}; built by zvid_kick_ref3 in the port */
-	zvid_kick_ref3(write ? zon_writeon : zon_writeoff);
+	 * SOCOM 2's (0x36e090 (s2)) is the same with REF 2 / DIRECT 2 in the tags (0x50bf00, 0x50bec0 (s2)).
+	 * port: the tags have no definition in the port, so the same qwords are built here: a DMA REF
+	 * to the GIF A+D packet, VIF FLUSH, VIF DIRECT, in one scratchpad qword kicked into the MFIFO. */
+	/* release 0x44be00: new; the !write tag {REF 3 -> zon_writeoff 0x44bd80 (release), FLUSH, DIRECT 3}, and 0x44be40 the write tag {REF 3 -> zon_writeon 0x44bdc0 (release)}; built here in the port */
+	_word128* p = reinterpret_cast<_word128*>(zSysSprGetPacket(NULL));
+	p->u32[0] = 0x30000002;                                   /* DMAtag REF 2 qwc */
+	p->u32[1] = (u32)(write ? zon_writeon : zon_writeoff);
+	p->u32[2] = 0x11000000;                                   /* VIF FLUSH */
+	p->u32[3] = 0x50000002;                                   /* VIF DIRECT 2 */
+	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 1);
 }

@@ -42,4 +42,10 @@ struct ThreadParam
 static inline s32 CreateThread(struct ThreadParam *param) { return CreateThread((ee_thread_t *)param); }
 #endif
 
+/* libkernl's printf (zVid_ExecStoreImage); into the port's log (compat/libgraph.c) */
+#ifdef __cplusplus
+extern "C"
+#endif
+int scePrintf(const char *fmt, ...);
+
 #endif /* SOCOM_COMPAT_EEKERNEL_H */

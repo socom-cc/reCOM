@@ -333,7 +333,7 @@ bool CExitState::Init()
 
 	animfile = ZAnim.OpenZAR("run/extzanim.zar");
 	m_menu->Init(NULL, animfile);
-	CVideo::Clear(0, 0, 0, 0);
+	CVideo::Clear(false, 0, 0, 0, 0);
 	zVid_Sync0();
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("EXIT: debrief open (objectives %d/%d of %d/%d, menu %p, anims %p)", (int)primary, (int)secondary, (int)primaryTotal,

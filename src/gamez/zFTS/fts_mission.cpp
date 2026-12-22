@@ -2335,7 +2335,7 @@ void CMission::OnMissionComplete(MISSION_STATE state)
 			return;
 
 		_OnMissionComplete();
-		CVideo::Clear(0, 0, 0, 0);
+		CVideo::Clear(false, 0, 0, 0, 0);
 		theHUD->m_FlashFXVector.Reset();
 		theMission.m_DelayEndMission = false;
 		m_FadingToEndMission = false;
@@ -2366,7 +2366,7 @@ void CMission::EndMission()
 		return;
 
 	_OnMissionComplete();
-	CVideo::Clear(0, 0, 0, 0);
+	CVideo::Clear(false, 0, 0, 0, 0);
 	theHUD->m_FlashFXVector.Reset();
 	theMission.m_DelayEndMission = false;
 	m_FadingToEndMission = false;
@@ -2413,7 +2413,7 @@ bool CMission::FadeToEndMissionTick(float dT)
 				SOCOM_PORT_TRACE("MISSION: faded to the end, exit state");
 #endif
 				_OnMissionComplete();
-				CVideo::Clear(0, 0, 0, 0);
+				CVideo::Clear(false, 0, 0, 0, 0);
 				theHUD->m_FlashFXVector.Reset();
 				theMission.m_DelayEndMission = false;
 				m_FadingToEndMission = false;

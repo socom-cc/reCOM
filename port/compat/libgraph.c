@@ -4,6 +4,8 @@
  * matching lane. */
 #include <libgraph.h>
 #include <kernel.h>
+#include <stdarg.h>
+#include <stdio.h>
 
 void socom_port_trace(const char *fmt, ...);
 
@@ -373,13 +375,10 @@ int sceGsSetDefAlphaEnv(sceGsAlphaEnv *ap, short pabe)
 
 int sceGsSetDefStoreImage(sceGsStoreImage *sp, short sbp, short sbw, short spsm, short x, short y, short w, short h)
 {
-    unsigned int bytes;
-
-    switch (spsm) {
-    case 0: case 0x30: bytes = (unsigned int)(w * h) * 4; break;
-    case 1: case 0x31: bytes = (unsigned int)(w * h) * 3; break;
-    default: bytes = (unsigned int)(w * h) * 2; break;
-    }
+    sp->vifcode[0] = 0;
+    sp->vifcode[1] = 0x06008000; /* MSKPATH3: PATH3 off */
+    sp->vifcode[2] = 0x13000000; /* FLUSHA */
+    sp->vifcode[3] = 0x50000006; /* DIRECT 6 */
     sp->giftag0.tag[0] = 0x1000000000008005ull; /* NLOOP 5, EOP, NREG 1 */
     sp->giftag0.tag[1] = 0xe;                   /* A+D */
     sp->bitbltbuf = (unsigned long long)(unsigned short)sbp | ((unsigned long long)sbw << 16) |
@@ -393,21 +392,43 @@ int sceGsSetDefStoreImage(sceGsStoreImage *sp, short sbp, short sbw, short spsm,
     sp->finishaddr = 0x61;
     sp->trxdir = 1; /* local -> host */
     sp->trxdiraddr = 0x53;
-    sp->qwc = bytes >> 4;
-    return 5;
+    return 7;
+}
+
+/* The bytes of the image a store packet describes. */
+static unsigned int store_image_bytes(const sceGsStoreImage *sp)
+{
+    unsigned int pixels = ((unsigned int)sp->trxreg & 0xfff) * ((unsigned int)(sp->trxreg >> 32) & 0xfff);
+
+    switch ((unsigned int)(sp->bitbltbuf >> 24) & 0x3f) {
+    case 0x00: case 0x30: return pixels * 4;
+    case 0x01: case 0x31: return pixels * 3;
+    case 0x13: case 0x1b: return pixels;
+    case 0x14: case 0x24: case 0x2c: return pixels / 2;
+    default: return pixels * 2;
+    }
 }
 
 int sceGsExecStoreImage(sceGsStoreImage *sp, unsigned __int128 *dstaddr)
 {
     unsigned int n = 0;
-    unsigned int qwc = sp->qwc;
+    unsigned int bytes = store_image_bytes(sp);
+    unsigned int qwc = bytes >> 4 & ~7u; /* whole blocks of 8 quadwords by DMA, the rest from the FIFO */
+    unsigned int total = bytes >> 4;
+    unsigned char *dst = (unsigned char *)dstaddr;
+
+    if (bytes & 15) {
+        /* the GS sends whole quadwords only: more lines, whose data is dropped, as the ELF's library */
+        sp->trxreg = (sp->trxreg & 0xfff) | ((((sp->trxreg >> 32 & 0xfff) + 15) & ~15ull) << 32);
+        total = store_image_bytes(sp) >> 4;
+    }
 
     while ((D2_CHCR & 0x100) || (D1_CHCR & 0x100))
         if (++n > 0x1000000)
             goto stuck;
     FlushCache(0);
     D2_QWC = 6;
-    D2_MADR = dma_address(sp);
+    D2_MADR = dma_address(&sp->giftag0);
     D2_CHCR = 0x101;
     while (D2_CHCR & 0x100)
         if (++n > 0x1000000)
@@ -418,22 +439,65 @@ int sceGsExecStoreImage(sceGsStoreImage *sp, unsigned __int128 *dstaddr)
 
     VIF1_STAT = 0x00800000; /* FDR: VIF1 FIFO towards the EE */
     GS_BUSDIR = 1;
-    D1_QWC = qwc;
-    D1_MADR = dma_address(dstaddr);
-    D1_CHCR = 0x100; /* from VIF1, normal mode */
-    __asm__ volatile("sync.l");
-    while (D1_CHCR & 0x100)
-        if (++n > 0x2000000)
+    if (qwc != 0) {
+        D1_QWC = qwc;
+        D1_MADR = dma_address(dstaddr);
+        D1_CHCR = 0x100; /* from VIF1, normal mode */
+        __asm__ volatile("sync.l");
+        while (D1_CHCR & 0x100)
+            if (++n > 0x2000000)
+                break;
+        InvalidDCache(dstaddr, (unsigned char *)dstaddr + qwc * 16 - 1);
+    }
+    for (; qwc < total && n <= 0x2000000; qwc++) {
+        unsigned char data[16] __attribute__((aligned(16)));
+
+        while ((VIF1_STAT & 0x1f000000) == 0)
+            if (++n > 0x2000000)
+                break;
+        if (n > 0x2000000)
             break;
+        /* the FIFO takes quadword accesses only; GCC would read a volatile one as two doublewords */
+        __asm__ volatile("lq $8, 0(%1)\n\tsq $8, 0(%0)" : : "r"(data), "r"(VIF1_FIFO) : "$8", "memory");
+        for (unsigned int i = 0; i < 16 && qwc * 16 + i < bytes; i++)
+            dst[qwc * 16 + i] = data[i];
+    }
     VIF1_STAT = 0;
     GS_BUSDIR = 0;
-    InvalidDCache(dstaddr, (unsigned char *)dstaddr + qwc * 16 - 1);
     if (n > 0x2000000)
         goto stuck;
     return 0;
 stuck:
     socom_port_trace("sceGsExecStoreImage: DMA stuck (D1 0x%x D2 0x%x GIF 0x%x)", D1_CHCR, D2_CHCR, GIF_STAT);
     return -1;
+}
+
+/* libgraph: the GS interrupt mask (0x18f048 and 0x18f088 in the SOCOM 2 prototype) */
+unsigned long long sceGsPutIMR(unsigned long long imr)
+{
+    unsigned long long old = iGsGetIMR();
+
+    iGsPutIMR(imr);
+    return old;
+}
+
+unsigned long long sceGsGetIMR(void)
+{
+    return iGsGetIMR();
+}
+
+/* libkernl's printf (its declaration is in eekernel.h) */
+int scePrintf(const char *fmt, ...)
+{
+    char line[256];
+    va_list ap;
+    int n;
+
+    va_start(ap, fmt);
+    n = vsnprintf(line, sizeof(line), fmt, ap);
+    va_end(ap);
+    socom_port_trace("%s", line);
+    return n;
 }
 
 /* 0x14e588: the display environment into the GS (CRTC on circuit 2). */

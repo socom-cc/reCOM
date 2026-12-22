@@ -92,17 +92,17 @@ typedef struct {
 	unsigned long long fba1, fba1addr;
 } sceGsAlphaEnv;
 
-/* GS -> main memory transfer (CVideo::ReadGsMemory 0x308ac0): GIF A+D tag, BITBLTBUF, TRXPOS,
- * TRXREG, FINISH, TRXDIR (port layout, 96 bytes; compat/libgraph.c) */
+/* GS -> main memory transfer (CVideo::ReadGsMemory 0x308ac0): four VIF codes, a GIF A+D tag, BITBLTBUF,
+ * TRXPOS, TRXREG, FINISH, TRXDIR; the library's layout (sceGsSetDefStoreImage 0x18e6f8 in the SOCOM 2
+ * prototype, 112 bytes), because zvid_draw.cpp changes the packet and sends it itself */
 typedef struct {
+	unsigned int vifcode[4];
 	sceGifTag giftag0;
 	unsigned long long bitbltbuf, bitbltbufaddr;
 	unsigned long long trxpos, trxposaddr;
 	unsigned long long trxreg, trxregaddr;
 	unsigned long long finish, finishaddr;
 	unsigned long long trxdir, trxdiraddr;
-	unsigned int qwc;
-	unsigned int pad[3];
 } sceGsStoreImage;
 
 #define SCE_GS_NOINTERLACE 0
@@ -135,6 +135,8 @@ int sceGsSetDefAlphaEnv(sceGsAlphaEnv *ap, short pabe);
 int sceGsSetDefStoreImage(sceGsStoreImage *sp, short sbp, short sbw, short spsm, short x, short y, short w, short h);
 int sceGsExecStoreImage(sceGsStoreImage *sp, unsigned __int128 *dstaddr);
 void sceGsPutDispEnv(sceGsDispEnv *disp);
+unsigned long long sceGsPutIMR(unsigned long long imr); /* the mask before */
+unsigned long long sceGsGetIMR(void);
 
 #ifdef __cplusplus
 }

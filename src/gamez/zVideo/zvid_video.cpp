@@ -13,7 +13,6 @@
 /* @socom-skeleton decl include */
 #include "zvid.h"
 /* @socom-skeleton end include */
-#include <eekernel.h> /* FlushCache */
 #include <libdma.h> /* sceDmaSendN, sceDmaSync */
 
 extern s64 vramcode[20]; /* zvid_init.cpp: the clear packet zVid_Open sends too */
@@ -28,15 +27,26 @@ s32 CVideo::m_maxFrameRate = 30; /* .sdata 0x4753dc */
 u32 CVideo::m_brightness = 128; /* .sdata 0x4753e0 */
 
 /* @socom-skeleton body Clear__6CVideoFUcUcUcUc */
-void CVideo::Clear(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
+/* s2_proto 0x36df90: deviating; a new first argument chooses all of GS memory instead of the render buffer; the packet written uncached, no FlushCache */
+void CVideo::Clear(bool all, unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
 	/* 0x307870 (mission end, exit, cinematics): the vramcode sprite clears the render buffer
 	 * (FRAME_1: FBP renderBuf, FBW 10) to the colour (RGBAQ, Q 1.0) over 640 x 448 (XYZ2
-	 * 0x2800 / 0x1c00), sent and waited for */
-	vramcode[4] = (u64)zVid.renderBuf | 0xa0000;
-	vramcode[14] = (s64)((u64)r | (u64)g << 8 | (u64)b << 16 | (u64)a << 24 | (u64)0x3f800000 << 32);
-	vramcode[18] = 0x1c002800;
-	FlushCache(0);
+	 * 0x2800 / 0x1c00), sent and waited for. SOCOM 2: with `all` the whole of GS memory, 1024 x
+	 * 1024 from page 0 (as zVid_Open; the movie player asks for it); the packet is written through
+	 * the uncached mirror, without the cache flush */
+	if (all)
+	{
+		*(volatile u64*)((u32)&vramcode[4] | 0x20000000) = 0x100000;
+		*(volatile u64*)((u32)&vramcode[18] | 0x20000000) = 0x40004000;
+	}
+	else
+	{
+		*(volatile u64*)((u32)&vramcode[4] | 0x20000000) = (u64)zVid.renderBuf | 0xa0000;
+		*(volatile u64*)((u32)&vramcode[18] | 0x20000000) = 0x1c002800;
+	}
+
+	*(volatile u64*)((u32)&vramcode[14] | 0x20000000) = (u64)r | (u64)g << 8 | (u64)b << 16 | (u64)a << 24 | (u64)0x3f800000 << 32;
 	sceDmaSendN(zSys.DmaToGif, vramcode, 10);
 	sceDmaSync(zSys.DmaToGif, 0, 0);
 }
@@ -45,6 +55,7 @@ extern unsigned char brightnesscode[128]; /* zvid_init.cpp */
 
 /* @socom-skeleton stub Brightness__6CVideoFf */
 /* release 0x31eb90: deviating; the sprite alpha is 204.8 (was 127) x the distance from 0.5, ALPHA_1 and RGBAQ at brightnesscode +0x30 / +0x50 (were +0x20 / +0x40) */
+/* s2_proto 0x36de40: deviating; compiler only; the float to unsigned conversions are inline */
 void CVideo::Brightness(float value)
 {
 	/* 0x307790: the brightness packet's ALPHA_1 value (0x46 darker, 0x49 brighter) and
@@ -80,6 +91,7 @@ void CVideo::Brightness(float value)
 }
 
 /* release 0x31eb20: new */
+/* s2_proto 0x36de00: deviating; compiler only; the kick is zvid_KickPacket's */
 void CVideo::ApplyBrightness()
 {
 	/* 0x31eb20 (release), called first by zSysFifoEnd: unless the brightness is neutral
@@ -89,10 +101,5 @@ void CVideo::ApplyBrightness()
 	if (m_brightness == 0x80)
 		return;
 
-	u32* tag = (u32*)zSysSprGetPacket(NULL);
-	tag[0] = 0x30000008; /* DMA REF, 8 qw */
-	tag[1] = (u32)brightnesscode;
-	tag[2] = 0x13000000; /* VIF FLUSHA */
-	tag[3] = 0x50000008; /* VIF DIRECT 8 */
-	zSysFifoKick((unsigned __int128*)tag, 1);
+	zvid_KickPacket((unsigned long long*)brightnesscode, 8, true, false); /* REF 8, FLUSHA, DIRECT 8 as before */
 }

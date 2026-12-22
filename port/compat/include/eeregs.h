@@ -124,4 +124,21 @@
 #define D1_QWC ((volatile unsigned int *)0x10009020)
 #endif
 
+/* reading the picture back pixel by pixel (zvid_draw.cpp, SOCOM 2) */
+#ifndef VIF1_STAT
+#define VIF1_STAT ((volatile unsigned int *)0x10003c00)
+#endif
+#ifndef VIF1_FIFO
+#define VIF1_FIFO ((volatile unsigned int *)0x10005000)
+#endif
+#ifndef GIF_CTRL
+#define GIF_CTRL ((volatile unsigned int *)0x10003000)
+#endif
+#ifndef GS_CSR
+#define GS_CSR ((volatile unsigned long long *)0x12001000)
+#endif
+#ifndef GS_BUSDIR
+#define GS_BUSDIR ((volatile unsigned long long *)0x12001040)
+#endif
+
 #endif /* SOCOM_COMPAT_EEREGS_H */
