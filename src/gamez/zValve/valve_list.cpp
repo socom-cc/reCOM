@@ -39,14 +39,15 @@
 std::list<CValve *, std::allocator<CValve *> > CValve::m_list;
 
 /* @socom-skeleton stub valvePool */
+/* s2_proto 0x5c76e0: deviating; source unchanged; the vector's own functions read it inline now */
 static CValvePool valvePool; /* port: typed; the skeleton placeholder was the 28-byte ELF object */
 
 /* @socom-skeleton stub FlushNames__10CValvePoolFb */
-void CValvePool::FlushNames(bool force)
+/* s2_proto 0x351a60: deviating; compiler only; the walk without the iterator objects */
+bool CValvePool::FlushNames(bool force)
 {
 	/* 0x2f6e10 (~CValvePool): the valves whose name lies in the name buffer are counted; with
-	 * none, or when forced, the buffer is emptied. (was: empty) port: void as zvalve.h declares
-	 * it; the ELF also returns count != 0 */
+	 * none, or when forced, the buffer is emptied. Returns whether there were any */
 	u32 count = 0;
 
 	for (std::list<CValve*>::iterator it = CValve::m_list.begin(); it != CValve::m_list.end(); ++it)
@@ -57,15 +58,13 @@ void CValvePool::FlushNames(bool force)
 
 	if (count == 0 || force)
 		m_pool_name = m_pool_base;
+
+	return count != 0;
 }
 
-/* __dt__10CValvePoolFv 0x2f7120 (valvePool's, registered by __sinit_valve_list.cpp: at exit
- * only). Once Open has made the pool: the names flushed (forced), the pooled valves deleted, the
- * name buffer deleted and its words cleared; then the vector. audit-unmarked-a2: was implicit
- * (only the vector's buffer freed), so FlushNames had no caller. ELF quirk kept: the pooled valves
- * go only when the name buffer exists. Port deviation: delete[] for the buffer Open makes with
- * new[] (the ELF pairs __nwa with __dl, the same free for a char buffer) */
-CValvePool::~CValvePool()
+/* s2_proto 0x351ac0: new; the body of ~CValvePool, its one caller. The names flushed (forced), the
+ * pooled valves deleted, the name buffer deleted and its words cleared */
+void CValvePool::Clear()
 {
 	if (m_has_name)
 	{
@@ -83,7 +82,20 @@ CValvePool::~CValvePool()
 	}
 }
 
+/* __dt__10CValvePoolFv 0x2f7120 (valvePool's, registered by __sinit_valve_list.cpp: at exit
+ * only). Once Open has made the pool: the names flushed (forced), the pooled valves deleted, the
+ * name buffer deleted and its words cleared; then the vector. audit-unmarked-a2: was implicit
+ * (only the vector's buffer freed), so FlushNames had no caller. ELF quirk kept: the pooled valves
+ * go only when the name buffer exists. Port deviation: delete[] for the buffer Open makes with
+ * new[] (the ELF pairs __nwa with __dl, the same free for a char buffer) */
+/* s2_proto 0x351f10: deviating; its body is the new Clear */
+CValvePool::~CValvePool()
+{
+	Clear();
+}
+
 /* @socom-skeleton body Acquire__10CValvePoolFPCc10VALVE_TYPE */
+/* s2_proto 0x3518d0: deviating; compiler only; the order of loads, alignment */
 CValve* CValvePool::Acquire(const char* name, VALVE_TYPE type)
 {
 	/* 0x2f6c90: a temporary valve's name goes into the name buffer while it has room; the
@@ -139,6 +151,7 @@ CValve* CValvePool::Acquire(const char* name, VALVE_TYPE type)
 }
 
 /* @socom-skeleton stub Release__10CValvePoolFP6CValve */
+/* s2_proto 0x351cb0: deviating; here it is the call operator of CValveOpDelete (its this is the type's byte), with this body in it */
 void CValvePool::Release(CValve *valve)
 {
 	/* 0x2f6c10: FreeName (0x2f6c1c), then a pooled valve goes back to the pool's end and any
@@ -154,45 +167,53 @@ void CValvePool::Release(CValve *valve)
 		delete valve;
 }
 
+/* The predicate of the std::remove_if in Uninit, Reset and Close (its name stands in 0x351ba0's (s2)): a
+ * valve of its type goes back to the pool; type 0 takes them all. The member's name is a guess */
+class CValveOpDelete
+{
+public:
+	CValveOpDelete(VALVE_TYPE type) : m_type((u8)type) {}
+
+	bool operator()(CValve *valve) const
+	{
+		if (valve->m_type != m_type && m_type != 0)
+			return false;
+
+		valvePool.Release(valve);
+		return true;
+	}
+
+	u8 m_type;
+};
+
+/* port: file-local helper, not an ELF function: the lines Uninit, Reset and Close share. The others keep
+ * their order; when no remaining valve has a pooled name, the name buffer starts over. */
+static void ReleaseValves(VALVE_TYPE type)
+{
+	std::list<CValve*>::iterator kept = std::remove_if(CValve::m_list.begin(), CValve::m_list.end(), CValveOpDelete(type));
+	CValve::m_list.erase(kept, CValve::m_list.end());
+	valvePool.FlushNames(false);
+}
+
 /* @socom-skeleton body Create__6CValveFPCcUi10VALVE_TYPE */
+/* s2_proto 0x351770: deviating; it calls GetByName (the search was inline) */
 CValve * CValve::Create(const char *name, unsigned int count, VALVE_TYPE type)
 {
 	/* 0x2f6a20: as Create(name, type), and the valve takes the value (its callbacks run
 	 * when the value changes: 1 set, 2 cleared). A new valve goes at the list's end. ELF
 	 * quirk: a NULL name skips the search and acquires a nameless valve. (Was a NULL stub:
 	 * mission.rdr's Valves, e.g. the armory's Enable_* weapons, were never made.) */
-	CValve* valve = NULL;
-
-	if (name != NULL)
-	{
-		for (std::list<CValve*>::iterator it = m_list.begin(); it != m_list.end(); ++it)
-		{
-			if ((*it)->m_name != NULL && strcmp((*it)->m_name, name) == 0)
-			{
-				valve = *it;
-				break;
-			}
-		}
-	}
+	CValve* valve = name != NULL ? GetByName(name) : NULL;
 
 	if (valve == NULL)
 	{
 		valve = valvePool.Acquire(name, type);
-		u32 change = valve->m_value != count ? (count != 0 ? 1 : 2) : 0;
-		valve->m_value = count;
-
-		if (change)
-			valve->MakeCallbacks((VALVE_STATE)change);
-
+		valve->Set(count);
 		m_list.insert(m_list.end(), valve);
 		return valve;
 	}
 
-	u32 change = valve->m_value != count ? (count != 0 ? 1 : 2) : 0;
-	valve->m_value = count;
-
-	if (change)
-		valve->MakeCallbacks((VALVE_STATE)change);
+	valve->Set(count);
 
 	if (type == VALVE_TYPE::VTYPE_PERM && valve->m_type != (u32)VALVE_TYPE::VTYPE_PERSIST)
 		valve->m_type = (u32)VALVE_TYPE::VTYPE_PERM;
@@ -204,25 +225,14 @@ CValve * CValve::Create(const char *name, unsigned int count, VALVE_TYPE type)
 }
 
 /* @socom-skeleton body Create__6CValveFPCc10VALVE_TYPE */
+/* s2_proto 0x351690: deviating; it calls GetByName (the search was inline) */
 CValve* CValve::Create(const char* name, VALVE_TYPE type)
 {
-	CValve* valve = NULL;
-
 	/* 0x2f68a0: the first valve of that name; a new one goes at the list's end. A NULL name
 	 * skips the search and acquires a nameless valve (PickupObject's rethrow valve; the port
 	 * returned NULL) */
-	for (auto it = m_list.begin(); name != NULL && it != m_list.end(); ++it)
-	{
-		CValve* curValve = *it;
-		const char* valveName = curValve->m_name;
+	CValve* valve = name != NULL ? GetByName(name) : NULL;
 
-		if (valveName != NULL && strcmp(valveName, name) == 0)
-		{
-			valve = curValve;
-			break;
-		}
-	}
-	
 	if (valve == NULL)
 	{
 		valve = valvePool.Acquire(name, type);
@@ -260,6 +270,7 @@ void CValve::Destroy(CValve *valve)
 }
 
 /* @socom-skeleton body GetByName__6CValveFPCc */
+/* s2_proto 0x351590: deviating; compiler only; the iterator objects */
 CValve* CValve::GetByName(const char* name)
 {
 	if (name)
@@ -285,11 +296,15 @@ CValve* CValve::GetByName(const char* name)
 void CValve::Init() { }
 
 /* @socom-skeleton stub Uninit__6CValveFv */
+/* s2_proto 0x351500: deviating; the valves of every type go (it was empty) */
 void CValve::Uninit()
 {
+	/* CGame::StopEngine */
+	ReleaseValves(VALVE_TYPE::VTYPE_NONE);
 }
 
 /* @socom-skeleton body Open__6CValveFPCc10VALVE_TYPE */
+/* s2_proto 0x3513e0: deviating; compiler only; the order of loads */
 bool CValve::Open(const char* name, VALVE_TYPE type)
 {
 	if (name)
@@ -321,50 +336,25 @@ bool CValve::Open(const char* name, VALVE_TYPE type)
 	return true;
 }
 
-/* port: file-local helper, not an ELF function - the CValveOpDelete pass both Reset and Close
- * inline (std::remove_if 0x2f6ee0 with the temporary type 2, then erase to the end): a
- * temporary valve goes back to the pool (its name freed), the others keep their order. When
- * no remaining valve holds a pooled name the name buffer starts over. */
-static void ReleaseTempValves()
-{
-	std::list<CValve*>::iterator kept = std::remove_if(CValve::m_list.begin(), CValve::m_list.end(), [](CValve* valve)
-	{
-		if (valve->m_type != (u32)VALVE_TYPE::VTYPE_TEMP)
-			return false;
-
-		valvePool.Release(valve);
-		return true;
-	});
-
-	CValve::m_list.erase(kept, CValve::m_list.end());
-	s32 named = 0;
-
-	for (std::list<CValve*>::iterator it = CValve::m_list.begin(); it != CValve::m_list.end(); ++it)
-	{
-		if ((*it)->m_name_pooled)
-			named++;
-	}
-
-	if (named == 0)
-		valvePool.m_pool_name = valvePool.m_pool_base;
-}
-
 /* @socom-skeleton stub Reset__6CValveFv */
+/* s2_proto 0x351350: deviating; it calls FlushNames(false) (was inline) */
 void CValve::Reset()
 {
 	/* 0x2f6530 (CCoreState::UnInit): the temporary valves go back to the pool. ELF: the same
 	 * body as Close; permanent and persistent valves (and their values) stay. */
-	ReleaseTempValves();
+	ReleaseValves(VALVE_TYPE::VTYPE_TEMP);
 }
 
 /* @socom-skeleton stub Close__6CValveFv */
+/* s2_proto 0x3512c0: deviating; it calls FlushNames(false) (was inline) */
 void CValve::Close()
 {
 	/* 0x2f6410 (CMission::Close, ReOpen_Unload1): as Reset */
-	ReleaseTempValves();
+	ReleaseValves(VALVE_TYPE::VTYPE_TEMP);
 }
 
 /* @socom-skeleton body Parse__6CValveFP8CRdrFile10VALVE_TYPE */
+/* s2_proto 0x351130: deviating; each entry goes through Create(name, value, type), which was inline */
 bool CValve::Parse(CRdrFile *reader, VALVE_TYPE type)
 {
 	/* 0x2f6180: each entry of "valves" ({ name, value, type }): the type word (strcasecmp PERM 1,
@@ -398,32 +388,7 @@ bool CValve::Parse(CRdrFile *reader, VALVE_TYPE type)
 				vtype = VALVE_TYPE::VTYPE_PERSIST;
 		}
 
-		CValve* valve = name != NULL ? GetByName(name) : NULL;
-
-		if (valve == NULL)
-		{
-			valve = valvePool.Acquire(name, vtype);
-			u32 change = valve->m_value != value ? (value != 0 ? 1 : 2) : 0;
-			valve->m_value = value;
-
-			if (change)
-				valve->MakeCallbacks((VALVE_STATE)change);
-
-			m_list.insert(m_list.end(), valve);
-			continue;
-		}
-
-		u32 change = valve->m_value != value ? (value != 0 ? 1 : 2) : 0;
-		valve->m_value = value;
-
-		if (change)
-			valve->MakeCallbacks((VALVE_STATE)change);
-
-		if (vtype == VALVE_TYPE::VTYPE_PERM && valve->m_type != (u32)VALVE_TYPE::VTYPE_PERSIST)
-			valve->m_type = (u32)VALVE_TYPE::VTYPE_PERM;
-
-		if (vtype == VALVE_TYPE::VTYPE_PERSIST)
-			valve->m_type = (u32)VALVE_TYPE::VTYPE_PERSIST;
+		Create(name, (u32)value, vtype);
 	}
 
 	return true;
@@ -431,6 +396,7 @@ bool CValve::Parse(CRdrFile *reader, VALVE_TYPE type)
 
 /* @socom-skeleton body MakeCallbacks__6CValveF11VALVE_STATE */
 /* release 0x30d7e0: deviating; source unchanged; the debugValve(this, 1) call at the start dropped */
+/* s2_proto 0x351090: deviating; compiler only; the iterator objects */
 void CValve::MakeCallbacks(VALVE_STATE state)
 {
 	/* 0x2f60b0: every callback whose mask has the change's bit runs with its data. The
@@ -445,6 +411,7 @@ void CValve::MakeCallbacks(VALVE_STATE state)
 }
 
 /* @socom-skeleton body AddCallback__6CValveFUiPFP6CValvePv_vPv */
+/* s2_proto 0x351000: deviating; compiler only; the order of moves */
 void* CValve::AddCallback(size_t size, void(*callback)(CValve*, void*), void* buffer)
 {
 	/* 0x2f6020: a 12-byte entry (mask = the first argument, the function, its data) at the
@@ -463,6 +430,7 @@ void* CValve::AddCallback(size_t size, void(*callback)(CValve*, void*), void* bu
 }
 
 /* @socom-skeleton body DeleteCallbacks__6CValveFv */
+/* s2_proto 0x350f60: deviating; compiler only; the iterator objects; the list's clear is a call of erase */
 void CValve::DeleteCallbacks()
 {
 	/* 0x2f5f50: every entry deleted, then the list emptied */
@@ -474,3 +442,9 @@ void CValve::DeleteCallbacks()
 
 	m_callbacks.m_list.clear();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x351ca0: new; library instance; std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>::generic_iterator */
+/* s2_proto 0x351d60: new; library instance; std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>::operator* */
+/* s2_proto 0x351d70: new; library instance; std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>::operator!= */
+/* s2_proto 0x351d90: new; library instance; std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>::operator++ */

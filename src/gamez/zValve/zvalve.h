@@ -8,6 +8,7 @@
 
 /* port: forward declarations for names this header uses */
 struct _zanim_cmd_hdr;
+class CRdrEditor;
 #include <list>
 
 #include <vector>
@@ -19,18 +20,30 @@ struct _zanim_cmd_hdr;
 class CValve;
 class CValvePool;
 
+/* The numbers CValve::ParseOperator gives and VALVE_CMD_DATA::Compare reads (0x3533d0, 0x353690 (s2)).
+ * SOCOM 2: the bit operators are new (7-10, 15-18), so "=", "+=", "-=", "*=" moved from 7-10 to 11-14.
+ * (EQUAL and NOTEQUAL stood the wrong way round here; nothing used the names.) The new names are guesses */
 enum OP_TYPE
 {
 	OP_NONE,
-	OP_CMP_EQUAL,
-	OP_CMP_NOTEQUAL,
-	OP_CMP_GTHAN,
-	OP_CMP_LTHAN,
-	OP_CMP_GTHANEQ,
-	OP_CMP_LTHANEQ,
-	OP_EQUAL,
-	OP_INCREMENT,
-	OP_DECREMENT
+	OP_CMP_NOTEQUAL,  /* != */
+	OP_CMP_EQUAL,     /* == */
+	OP_CMP_GTHAN,     /* > */
+	OP_CMP_LTHAN,     /* < */
+	OP_CMP_GTHANEQ,   /* >= */
+	OP_CMP_LTHANEQ,   /* <= */
+	OP_TEST_OR,       /* |  : the result is not 0 */
+	OP_TEST_AND,      /* & */
+	OP_TEST_ORNOT,    /* |~ */
+	OP_TEST_ANDNOT,   /* &~ */
+	OP_EQUAL,         /* = */
+	OP_INCREMENT,     /* += */
+	OP_DECREMENT,     /* -= */
+	OP_MULTIPLY,      /* *= */
+	OP_OR,            /* |= */
+	OP_AND,           /* &= */
+	OP_ORNOT,         /* |=~ */
+	OP_ANDNOT         /* &=~ */
 };
 
 /// <summary>
@@ -116,7 +129,8 @@ public:
 	u32 m_type : 8;
 	u32 m_name_pooled : 1;
 	u32 m_pooled : 1;
-	u32 m_unused : 6;
+	u32 m_watched : 1; /* SOCOM 2: new; set by VWATCH (0x352748 (s2)), read by nothing (name a guess) */
+	u32 m_unused : 5;  /* SOCOM 2: was 6 bits */
 	CValveCBList m_callbacks;
 	/* @socom-skeleton decl 6CValve */
 public:
@@ -125,6 +139,11 @@ public:
 	static bool Parse(CRdrFile *, VALVE_TYPE); /* port: static; CValve::Open passes (file, type) in a0/a1 (0x2f667c) */
 	static bool CmdTickCmp(_zanim_cmd_hdr *, float *);
 	static _zanim_cmd_hdr * CmdParseCmp(_zrdr *);
+	/* SOCOM 2's new commands VBIT and VWATCH */
+	static bool CmdTickBit(_zanim_cmd_hdr *, float *);
+	static _zanim_cmd_hdr * CmdParseBit(_zrdr *);
+	static bool CmdTickWatch(_zanim_cmd_hdr *, float *);
+	static _zanim_cmd_hdr * CmdParseWatch(_zrdr *);
 	~CValve();
 	void AssignName(char *);
 	void SetName(const char *);
@@ -145,8 +164,9 @@ public:
 	/* @socom-skeleton decl 10CValvePool */
 public:
 	~CValvePool(); /* 0x2f7120 (valvePool, at exit) */
-	void FlushNames(bool);
+	bool FlushNames(bool); /* whether a valve has its name in the buffer */
 	void Release(CValve *);
+	void Clear(); /* SOCOM 2: new, 0x351ac0 (s2) */
 	/* @socom-skeleton end 10CValvePool */
 };
 /* @socom-skeleton decl 17CValveSaveManager */
@@ -159,6 +179,7 @@ public:
 	virtual ~CValveSaveManager();
 	virtual void Serialize(int);
 	virtual void UnSerialize(const char *, CRdrFile *, int);
+	static void WriteValves(CRdrEditor *); /* SOCOM 2: new, 0x352130 (s2); no this */
 };
 /* @socom-skeleton end 17CValveSaveManager */
 /* @socom-skeleton decl 14VALVE_CMD_DATA */
@@ -168,7 +189,7 @@ public:
 	/* no DWARF; layout from CValve::CmdTickCmp (0x2f8160) and GetValue (0x2f8600) */
 	u32 m_valve;  /* +0x0 the valve: a CValve *, an anim name index (flag 0x2) or an argument index (flag 0x1) */
 	u32 m_value;  /* +0x4 the operand: a constant, or a valve as above (flag 0x10; 0x8 name index, 0x4 argument) */
-	u8 m_op;      /* +0x8 OP_TYPE-like: 0 none, 1 !=, 2 ==, 3 >, 4 <, 5 >=, 6 <=, 7 =, 8 +=, 9 -=, 10 *= */
+	u8 m_op;      /* +0x8 OP_TYPE */
 	u8 m_flags;   /* +0x9 */
 	bool Compare();
 	static CValve *ParseValveName(const char *, int &); /* 0x2f8070 answers the valve (NULL for INPUT_VALVE<n>) */

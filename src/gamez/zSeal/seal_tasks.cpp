@@ -240,7 +240,7 @@ struct TASK_PARAM : public TASK_HDR /* ai::PARAM (Parse 0x2b93d0) */
 	u16 m_param;     /* +0x08 get_param 0x2b96a0: 1 courage, 2 health, 3 speed, 4 accuracy,
 	                  * 5 sleep, 6 stance, 7 aware, 8 aware_decay, 9 inside, 10 outside,
 	                  * 11 weapon_up, 12 spray, 13 docorpse; the release: 14 deepsleeper */
-	u16 m_op;        /* +0x0a CValve::ParseOperator: 7 assigns, 0..6 compare (Tick) */
+	u16 m_op;        /* +0x0a CValve::ParseOperator: "=" (OP_EQUAL, SOCOM 2: 11, was 7) assigns, 0..6 compare (Tick) */
 	f32 m_value;     /* +0x0c */
 	char m_entity[4]; /* +0x10 the seal entity to use instead of the select's ("" none) */
 };
@@ -2240,7 +2240,7 @@ static bool taskParamCompare(u32 op, f32 cur, f32 value)
 
 bool CTParam::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2b8230: on the select's seal (or the named seal entity): op 7 sets a parameter
+	/* 0x2b8230: on the select's seal (or the named seal entity): "=" sets a parameter
 	 * (courage goal, health, speed, accuracy, sleeping, awareness, weapon ready, spray time,
 	 * corpse), the other ops compare one and the task is done when the compare holds. The
 	 * frame's time is used up (not when there is no seal). 9 / 10 test whether the seal's AI
@@ -2269,7 +2269,7 @@ bool CTParam::Tick(_zanim_cmd_hdr* header, f32* dT)
 	f32 v = task->m_value;
 	bool done = true;
 
-	if (op == 7)
+	if (op == OP_EQUAL) /* 11 in SOCOM 2 (0x30a5ac (s2)) */
 	{
 		if (ai != NULL)
 		{

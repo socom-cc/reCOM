@@ -37,10 +37,13 @@ struct _zanim_cmd_hdr;
 /* release: removed; the valve-watch debug hook (0x2f8730, its table valveWatch$1141 0x43a7e0 went with it): MakeCallbacks, CmdParseCmp and Compare dropped their calls */
 
 /* @socom-skeleton body RegisterCommands__6CValveFv */
+/* s2_proto 0x353b30: deviating; VBIT and VWATCH registered too; the literal "VALVE" moved (0x46fad0) */
 void CValve::RegisterCommands()
 {
 	/* 0x2f8700 */
 	ZAnim.AddCmd("VALVE", CmdParseCmp, NULL, CmdTickCmp, NULL);
+	ZAnim.AddCmd("VBIT", CmdParseBit, NULL, CmdTickBit, NULL);
+	ZAnim.AddCmd("VWATCH", CmdParseWatch, NULL, CmdTickWatch, NULL);
 }
 
 /* @socom-skeleton stub GetValue__14VALVE_CMD_DATAFv */
@@ -48,9 +51,10 @@ void CValve::RegisterCommands()
 
 /* @socom-skeleton stub Compare__14VALVE_CMD_DATAFv */
 /* release 0x30f960: deviating; GetValue inlined, the debugValve call and the valve-watch walk dropped */
+/* s2_proto 0x353690: deviating; eight bit operators; the assignments moved (OP_TYPE); an unknown operator is still false; the jump table 0x46faa0 made anew */
 bool VALVE_CMD_DATA::Compare()
 {
-	/* 0x2f8310: compare the valve with the operand, or assign/add/subtract/multiply it
+	/* 0x2f8310: compare the valve with the operand, test its bits, or assign to it
 	 * (making the valve's callbacks when the value changes). */
 	CValve* valve;
 
@@ -89,17 +93,27 @@ bool VALVE_CMD_DATA::Compare()
 
 	switch (m_op)
 	{
-	case 0: return true;
-	case 1: return current != operand;
-	case 2: return current == operand;
-	case 3: return operand < current;
-	case 4: return current < operand;
-	case 5: return operand <= current;
-	case 6: return current <= operand;
-	case 7: result = operand; break;
-	case 8: result = current + operand; break;
-	case 9: result = current < operand ? 0 : current - operand; break;
-	case 10: result = current * operand; break;
+	case OP_NONE: return true;
+	case OP_CMP_NOTEQUAL: return current != operand;
+	case OP_CMP_EQUAL: return current == operand;
+	case OP_CMP_GTHAN: return operand < current;
+	case OP_CMP_LTHAN: return current < operand;
+	case OP_CMP_GTHANEQ: return operand <= current;
+	case OP_CMP_LTHANEQ: return current <= operand;
+	case OP_TEST_OR: return (current | operand) != 0;
+	case OP_TEST_AND: return (current & operand) != 0;
+	/* ELF quirk, kept: ~ works on 32 bits of a 16-bit operand, so this is always true ... */
+	case OP_TEST_ORNOT: return (current | ~operand) != 0;
+	case OP_TEST_ANDNOT: return (current & ~operand) != 0;
+	case OP_EQUAL: result = operand; break;
+	case OP_INCREMENT: result = current + operand; break;
+	case OP_DECREMENT: result = current < operand ? 0 : current - operand; break;
+	case OP_MULTIPLY: result = current * operand; break;
+	case OP_OR: result = current | operand; break;
+	case OP_AND: result = current & operand; break;
+	/* ... and this always counts as a change to a value that is not 0 (0x353a70 (s2)) */
+	case OP_ORNOT: result = current | ~operand; break;
+	case OP_ANDNOT: result = current & ~operand; break;
 	default: return false;
 	}
 
@@ -121,19 +135,20 @@ bool VALVE_CMD_DATA::Compare()
 }
 
 /* @socom-skeleton body ParseOperator__6CValveFPCc */
+/* s2_proto 0x3533d0: deviating; eight bit operators, tested between "<" and "=" and at the end; its literals moved (0x46fa30, 0x46fa38, 0x46fa40, 0x46fa48, 0x46fa50, 0x46fa58, 0x46fa60, 0x46fa68, 0x46fa70) */
 OP_TYPE CValve::ParseOperator(const char* op)
 {
-	/* 0x2f8170 (static: no this): "==" 2, "!=" 1, ">=" 5, "<=" 6, ">" 3, "<" 4, "=" 7,
-	   "+=" 8, "-=" 9, "*=" 10; "MOD", "NCH", "SET", "CLR" and anything else 0. The
-	   numbers are the ELF's (the OP_TYPE names follow the port's enum, which puts
-	   OP_CMP_EQUAL at 1) */
-	static const char *const ops[10] = { "==", "!=", ">=", "<=", ">", "<", "=", "+=", "-=", "*=" };
-	static const u32 values[10] = { 2, 1, 5, 6, 3, 4, 7, 8, 9, 10 };
+	/* 0x2f8170 (static: no this): in the ELF's order of tests; "MOD", "NCH", "SET", "CLR" and
+	   anything else 0. */
+	static const char *const ops[18] = { "==", "!=", ">=", "<=", ">", "<", "|", "&", "|~", "&~", "=", "+=", "-=", "*=", "|=~", "|=", "&=~", "&=" };
+	static const u8 values[18] = { OP_CMP_EQUAL, OP_CMP_NOTEQUAL, OP_CMP_GTHANEQ, OP_CMP_LTHANEQ, OP_CMP_GTHAN, OP_CMP_LTHAN,
+		OP_TEST_OR, OP_TEST_AND, OP_TEST_ORNOT, OP_TEST_ANDNOT, OP_EQUAL, OP_INCREMENT, OP_DECREMENT, OP_MULTIPLY,
+		OP_ORNOT, OP_OR, OP_ANDNOT, OP_AND };
 
 	if (op == NULL)
 		return OP_NONE;
 
-	for (u32 i = 0; i < 10; i++)
+	for (u32 i = 0; i < 18; i++)
 	{
 		if (strcmp(op, ops[i]) == 0)
 			return (OP_TYPE)values[i];
@@ -152,6 +167,7 @@ bool CValve::CmdTickCmp(_zanim_cmd_hdr *header, float *)
 
 /* @socom-skeleton stub ParseValveName__14VALVE_CMD_DATAFPCcRi */
 /* release 0x30f720: deviating; source unchanged; the valve-watch walk after Create dropped */
+/* s2_proto 0x353330: deviating; compiler only; delay slots */
 CValve *VALVE_CMD_DATA::ParseValveName(const char *name, int &index)
 {
 	/* 0x2f8070: "INPUT_VALVE<n>" is the anim's input valve n (index; 0 without a number), no
@@ -173,6 +189,7 @@ CValve *VALVE_CMD_DATA::ParseValveName(const char *name, int &index)
 
 /* @socom-skeleton stub CmdParseCmp__6CValveFP5_zrdr */
 /* release 0x30f010: deviating; the four debugValve calls dropped */
+/* s2_proto 0x352c80: deviating; line tag 363; the registers; a count of one or two takes its own path with the same result */
 _zanim_cmd_hdr * CValve::CmdParseCmp(_zrdr *reader)
 {
 	/* 0x2f7930 (written, untested: the m8 scripts are compiled): the VALVE command's values:
@@ -182,7 +199,7 @@ _zanim_cmd_hdr * CValve::CmdParseCmp(_zrdr *reader)
 	   0x10 the same for the operand. ELF quirks kept: the record's command type is left to
 	   the loader; the operand's name parse keeps the valve's input index when the operand is
 	   not an input itself (ParseValveName inlined without resetting it) */
-	_zanim_cmd_hdr *header = (_zanim_cmd_hdr *)_calloc(1, 16, "valve_main.cpp", 328); /* the ELF's arguments (0x2f7964) */
+	_zanim_cmd_hdr *header = (_zanim_cmd_hdr *)_calloc(1, 16, "valve_main.cpp", 363);
 	header->data_size = 16;
 	VALVE_CMD_DATA *cmd = reinterpret_cast<VALVE_CMD_DATA *>(header + 1);
 	int index = -1;
@@ -248,8 +265,98 @@ _zanim_cmd_hdr * CValve::CmdParseCmp(_zrdr *reader)
 	return header;
 }
 
+/* s2_proto 0x352900: new; VBIT's tick: the same tail call as CmdTickCmp */
+bool CValve::CmdTickBit(_zanim_cmd_hdr *header, float *)
+{
+	return reinterpret_cast<VALVE_CMD_DATA*>(header + 1)->Compare();
+}
+
+/* s2_proto 0x352910: new; VBIT's values: a valve (as VALVE's), "get", "set" or "clr", then the numbers of the
+ * bits. The record is VALVE's: the mask as the operand, with "&", "|=" or "&=~". An "INPUT_VALVE<n>" gives
+ * no record (ELF: only a valve that was made goes on), another word the operator 0 */
+_zanim_cmd_hdr * CValve::CmdParseBit(_zrdr *reader)
+{
+	s32 count = reader->GetArraySize();
+
+	if (count < 3 || !_zrdr::IsType(reader, 0, ZRDR_STRING) || !_zrdr::IsType(reader, 1, ZRDR_STRING))
+		return NULL;
+
+	_zrdr *v = reader->array;
+	int index = -1;
+	CValve *valve = VALVE_CMD_DATA::ParseValveName(v[0].string, index); /* inline in the ELF */
+	const char *op = v[1].string;
+
+	if (valve == NULL)
+		return NULL;
+
+	_zanim_cmd_hdr *header = (_zanim_cmd_hdr *)_calloc(1, 16, "valve_main.cpp", 449);
+	header->data_size = 16;
+	VALVE_CMD_DATA *cmd = reinterpret_cast<VALVE_CMD_DATA *>(header + 1);
+	cmd->m_flags = (u8)((cmd->m_flags & ~0x3) | (index != -1 ? 0x1 : 0) | 0x2);
+	cmd->m_valve = index != -1 ? (u32)index : (u32)ZAnim.m_CurAnim->AddValve(valve->m_name);
+	u32 mask = 0;
+
+	for (s32 i = 2; i < count; i++)
+	{
+		s32 bit = v[i].type == ZRDR_INTEGER ? v[i].integer : v[i].type == ZRDR_REAL ? (s32)v[i].real : 0;
+		mask |= 1u << (bit & 31); /* sllv */
+	}
+
+	if (strcmp(op, "get") == 0)
+		cmd->m_op = OP_TEST_AND;
+	else if (strcmp(op, "set") == 0)
+		cmd->m_op = OP_OR;
+	else if (strcmp(op, "clr") == 0)
+		cmd->m_op = OP_ANDNOT;
+
+	cmd->m_value = mask;
+	cmd->m_flags &= (u8)~0x1c;
+	return header;
+}
+
+/* s2_proto 0x3526d0: new; VWATCH's tick: the valve is marked. Nothing reads the mark in this build */
+bool CValve::CmdTickWatch(_zanim_cmd_hdr *header, float *)
+{
+	VALVE_CMD_DATA *cmd = reinterpret_cast<VALVE_CMD_DATA *>(header + 1);
+	CValve *valve;
+
+	if (cmd->m_flags & 0x1)
+		valve = ZAnim.m_CurAnim->m_arg_list ? ZAnim.m_CurAnim->m_arg_list->GetValve(cmd->m_valve) : NULL;
+	else if (cmd->m_flags & 0x2)
+		valve = ZAnim.m_CurAnim->GetValve(cmd->m_valve);
+	else
+		valve = reinterpret_cast<CValve*>(cmd->m_valve);
+
+	if (valve != NULL)
+		valve->m_watched = true;
+
+	return true;
+}
+
+/* s2_proto 0x352770: new; VWATCH's value: a valve; the record is VALVE's without operator and operand. An
+ * "INPUT_VALVE<n>" gives no record, as in CmdParseBit */
+_zanim_cmd_hdr * CValve::CmdParseWatch(_zrdr *reader)
+{
+	if (!_zrdr::IsType(reader, 0, ZRDR_STRING))
+		return NULL;
+
+	int index = -1;
+	CValve *valve = VALVE_CMD_DATA::ParseValveName(reader->array[0].string, index); /* inline in the ELF */
+
+	if (valve == NULL)
+		return NULL;
+
+	_zanim_cmd_hdr *header = (_zanim_cmd_hdr *)_calloc(1, 16, "valve_main.cpp", 500);
+	header->data_size = 16;
+	VALVE_CMD_DATA *cmd = reinterpret_cast<VALVE_CMD_DATA *>(header + 1);
+	cmd->m_flags = (u8)((cmd->m_flags & ~0x3) | (index != -1 ? 0x1 : 0) | 0x2);
+	cmd->m_valve = index != -1 ? (u32)index : (u32)ZAnim.m_CurAnim->AddValve(valve->m_name);
+	return header;
+}
+
 /* @socom-skeleton body __ct__6CValveFPCcUi10VALVE_TYPE */
 /* release 0x30ef00: deviating; source unchanged; the valve-watch walk at the end dropped */
+/* s2_proto 0x352540: deviating; the new bit m_watched cleared; _zstrdup, line tag 560 */
 CValve::CValve(const char* name, u32 value, VALVE_TYPE type)
 {
 	/* 0x2f77e0: a heap copy of the name (not pooled), the value and the type (was
@@ -260,21 +367,20 @@ CValve::CValve(const char* name, u32 value, VALVE_TYPE type)
 	m_type = (u32)type;
 	m_name_pooled = false;
 	m_pooled = false;
+	m_watched = false;
+	m_unused = 0;
 	FreeName();
-	m_name = name != NULL ? _strdup(name, "valve_main.cpp", 438) : NULL; /* the ELF's tag (0x2f789c) */
+	m_name = name != NULL ? _zstrdup(name, "valve_main.cpp", 560) : NULL;
 	m_name_pooled = false;
 }
 
 /* @socom-skeleton stub __dt__6CValveFv */
+/* s2_proto 0x3523f0: deviating; the name through _zfree, line tag 570 (FreeName inline) */
 CValve::~CValve()
 {
 	/* 0x2f7690: a heap name is freed (a pooled one only dropped), the callback entries
 	   deleted; the list follows with the members */
-	if (!m_name_pooled && m_name != NULL)
-		_free(m_name, "valve_main.cpp", 448);
-
-	m_name = NULL;
-	m_name_pooled = 0;
+	FreeName(); /* inlined in the ELF */
 
 	for (std::list<CValveCB *>::iterator it = m_callbacks.m_list.begin(); it != m_callbacks.m_list.end(); ++it)
 		delete *it;
@@ -283,6 +389,7 @@ CValve::~CValve()
 }
 
 /* @socom-skeleton body AssignName__6CValveFPc */
+/* s2_proto 0x352350: deviating; the name through _zfree, line tag 570 (FreeName inline) */
 void CValve::AssignName(char *name)
 {
 	/* 0x2f7600: the name becomes a pointer into the pool's name buffer (not freed) */
@@ -292,32 +399,42 @@ void CValve::AssignName(char *name)
 }
 
 /* @socom-skeleton stub SetName__6CValveFPCc */
+/* s2_proto 0x352290: deviating; _zstrdup, line tag 560; _zfree, line tag 570 */
 void CValve::SetName(const char *name)
 {
 	/* 0x2f7540: the name becomes a heap copy */
 	FreeName(); /* inlined in the ELF */
-	m_name = name != NULL ? _strdup(name, "valve_main.cpp", 438) : NULL; /* the ELF's tag (0x2f75b0) */
+	m_name = name != NULL ? _zstrdup(name, "valve_main.cpp", 560) : NULL;
 	m_name_pooled = false;
 }
 
 /* @socom-skeleton body FreeName__6CValveFv */
+/* s2_proto 0x352220: deviating; _zfree, line tag 570 */
 void CValve::FreeName()
 {
 	/* 0x2f74d0: a heap name is freed, a pooled one only dropped (was the other way round) */
 	if (!m_name_pooled && m_name != NULL)
-		_free(m_name, "valve_main.cpp", 448); /* the ELF's tag (0x2f7504) */
+		_zfree(m_name, "valve_main.cpp", 570);
 
 	m_name = NULL;
 	m_name_pooled = false;
 }
 
 /* @socom-skeleton stub Serialize__17CValveSaveManagerFi */
+/* s2_proto 0x3520e0: deviating; the list is written by the new WriteValves */
 void CValveSaveManager::Serialize(int)
 {
 	/* 0x2f73a0: the persistent valves (type 3) as a list of { NAME, VAL } saved as
 	   "PersistentValves" */
 	CRdrEditor editor;
-	editor.push(NULL);
+	WriteValves(&editor);
+	SaveRdr("PersistentValves", &editor);
+}
+
+/* s2_proto 0x352130: new; the loop of Serialize, its one caller */
+void CValveSaveManager::WriteValves(CRdrEditor *editor)
+{
+	editor->push(NULL);
 
 	for (std::list<CValve*>::iterator it = CValve::m_list.begin(); it != CValve::m_list.end(); ++it)
 	{
@@ -326,24 +443,22 @@ void CValveSaveManager::Serialize(int)
 		if (valve->m_type != (u32)VALVE_TYPE::VTYPE_PERSIST)
 			continue;
 
-		editor.push(NULL);
-		editor.addSTRING("NAME", valve->m_name);
-		editor.addint("VAL", (s32)valve->m_value);
-		editor.pop();
+		editor->push(NULL);
+		editor->addSTRING("NAME", valve->m_name);
+		editor->addint("VAL", (s32)valve->m_value);
+		editor->pop();
 	}
 
-	editor.pop();
-	SaveRdr("PersistentValves", &editor);
+	editor->pop();
 }
 
 /* @socom-skeleton stub UnSerialize__17CValveSaveManagerFPCcP8CRdrFilei */
+/* s2_proto 0x352000: deviating; the count is read again for each entry */
 void CValveSaveManager::UnSerialize(const char *, CRdrFile *rdr, int)
 {
 	/* 0x2f72b0: every { NAME, VAL } entry becomes a persistent valve with that value. ELF:
 	   a missing VAL leaves the stack word; port: 0 */
-	u32 count = rdr->GetArraySize();
-
-	for (u32 i = 0; i < count; i++)
+	for (u32 i = 0; i < rdr->GetArraySize(); i++)
 	{
 		_zrdr *entry = rdr->Get(i);
 		char *name = zrdr_findstring(entry, "NAME");
@@ -352,3 +467,30 @@ void CValveSaveManager::UnSerialize(const char *, CRdrFile *rdr, int)
 		CValve::Create(name, (unsigned int)value, VALVE_TYPE::VTYPE_PERSIST);
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x526948: new; the string "get" */
+/* s2_proto 0x526950: new; the string "set" */
+/* s2_proto 0x526958: new; the string "clr" */
+/* s2_proto 0x526960: deviating; the string "==" */
+/* s2_proto 0x526968: new; the string "!=" */
+/* s2_proto 0x526970: new; the string ">=" */
+/* s2_proto 0x526978: new; the string "<=" */
+/* s2_proto 0x526980: new; the string ">" */
+/* s2_proto 0x526988: new; the string "<" */
+/* s2_proto 0x526990: new; the string "|" */
+/* s2_proto 0x526998: new; the string "&" */
+/* s2_proto 0x5269a0: new; the string "|~" */
+/* s2_proto 0x5269a8: new; the string "&~" */
+/* s2_proto 0x5269b0: new; the string "=" */
+/* s2_proto 0x5269b8: new; the string "+=" */
+/* s2_proto 0x5269c0: new; the string "-=" */
+/* s2_proto 0x5269c8: new; the string "*=" */
+/* s2_proto 0x5269d0: new; the string "|=~" */
+/* s2_proto 0x5269d8: new; the string "|=" */
+/* s2_proto 0x5269e0: new; the string "&=~" */
+/* s2_proto 0x5269e8: new; the string "&=" */
+/* s2_proto 0x526a10: new; the jump table of Compare (19 cases) */
+/* s2_proto 0x526a60: new; the string "VALVE" */
+/* s2_proto 0x526a68: new; the string "VBIT" */
+/* s2_proto 0x526a70: new; the string "VWATCH" */
