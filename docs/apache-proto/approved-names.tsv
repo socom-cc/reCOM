@@ -3034,5 +3034,5 @@ row	release	class	name	decision	date	note
 85001	0x2197f0	CEntity	UpdatePosW	accepted	2026-12-22	SOCOM 1 source (zentity.h, 0x1effc0): refreshes m_posW and returns nothing, in GetPosW's old vtable slot; was CEntity::GetPosW, proposed wrongly by the coordinator; corrected under the user's rule to fix problems in accepted rows
 85002	0x420bb0	CNetCnf	Init	user, in conversation	2026-12-22	chat; a pair whose SOCOM 1 counterpart has no name in SCUS_971.34
 85003	0x420d80	-	TRC_PowerOffThread	user, in conversation	2026-12-22	chat; a pair whose SOCOM 1 counterpart has no name in SCUS_971.34
-85004	0x40aab0	CScrollSpec	CScrollSpec	user, in conversation	2026-12-22	chat; a pair whose SOCOM 1 counterpart has no name in SCUS_971.34
+85004	0x40aab0	CWrapSpec	CWrapSpec	accepted	2026-12-22	copy constructor: stores the vtable 0x556630, RTTI name CWrapSpec; CScrollSpec::Copy sets its own table after the call; was CScrollSpec::CScrollSpec, proposed wrongly by the coordinator; corrected under the user's rule to fix problems in accepted rows
 85005	0x3573b0	std::__vector_imp<1,std::allocator<1>,0>	reserve	user, in conversation	2026-12-22	chat; a pair whose SOCOM 1 counterpart has no name in SCUS_971.34
