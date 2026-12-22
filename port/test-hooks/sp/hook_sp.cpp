@@ -248,7 +248,7 @@ void census()
         if (l != NULL)
             AiMaps.GetCellCenter(*l, &p);
 
-        SOCOM_PORT_TRACE("HOOK SP:   node %s (%d:%d,%d) at %.0f %.0f %.0f, %d edges", (*n)->m_name != NULL ? (*n)->m_name : "-",
+        SOCOM_PORT_TRACE("HOOK SP:   node (%d:%d,%d) at %.0f %.0f %.0f, %d edges",
                          l != NULL ? (int)l->m_mapid : -1, l != NULL ? (int)l->x : -1, l != NULL ? (int)l->y : -1, p.x, p.y, p.z,
                          (int)(*n)->m_edges.size());
     }

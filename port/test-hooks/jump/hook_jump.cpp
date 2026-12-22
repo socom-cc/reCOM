@@ -97,7 +97,7 @@ void walk(zdb::CNode *node, int depth)
         g_count[f]++;
         CPnt4D *p = DIPeek::pts(di);
 
-        if (f == 0 || p == NULL || di->m_ptcount == 0)
+        if (f == 0 || p == NULL || di->m_ptcount < 3)
             continue;
 
         g_polys++;
@@ -122,7 +122,9 @@ void walk(zdb::CNode *node, int depth)
 
         s.c.x /= (float)s.pts; s.c.y /= (float)s.pts; s.c.z /= (float)s.pts;
         CPnt3D o(0.0f, 0.0f, 0.0f);
-        CPnt3D t(di->m_nrm.x, di->m_nrm.y, di->m_nrm.z);
+        CPnt3D t((p[1].y - p[0].y) * (p[2].z - p[0].z) - (p[1].z - p[0].z) * (p[2].y - p[0].y),
+                 (p[1].z - p[0].z) * (p[2].x - p[0].x) - (p[1].x - p[0].x) * (p[2].z - p[0].z),
+                 (p[1].x - p[0].x) * (p[2].y - p[0].y) - (p[1].y - p[0].y) * (p[2].x - p[0].x)); /* the corners' normal: a DI stores none (SOCOM 2) */
         node->TransformToWorld(o);
         node->TransformToWorld(t);
         s.n = CPnt3D(t.x - o.x, t.y - o.y, t.z - o.z);
