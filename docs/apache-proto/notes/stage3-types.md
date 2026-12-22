@@ -56,7 +56,7 @@ a copy: `Load` returns null and `zrdr_read` goes on to the text file. Files read
 `ReadPacked` keep 0.
 
 `src/gamez/zReader/zrdr.h` names the bits `ZRDR_FLAG_RAW` (1), `ZRDR_FLAG_PREPROCESS` (2) and
-`ZRDR_FLAG_IN_PLACE` (4, before `ZRDR_FLAG_ALLOC`, which said the opposite and was used nowhere). SOCOM 1's
+`ZRDR_FLAG_NONALLOC` (4, before `ZRDR_FLAG_ALLOC`, which said the opposite and was used nowhere). SOCOM 1's
 `zrdr_read` (0x242040) tests only 1. Our SOCOM 1 source has `m_flags` in `CRdrFile` too, which is wrong
 there (`new` of 0x2c, 44 bytes): to be settled when `zrdr_file.cpp` is reconstructed.
 

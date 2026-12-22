@@ -28,11 +28,11 @@
 #define pptoken_include 3
 #define pptoken_undef   4
 
-/* zrdr_read's flags. SOCOM 2 also keeps them in CRdrFile and adds the last two; their names are
+/* zrdr_read's flags. SOCOM 2 also keeps them in CRdrFile and adds the last two; the names are
  * ours (docs/apache-proto/notes/stage3-types.md). */
 #define ZRDR_FLAG_RAW        0x1 /* skip the archives, read the text file */
 #define ZRDR_FLAG_PREPROCESS 0x2 /* SOCOM 2: also write the preprocessed text to <name>pp */
-#define ZRDR_FLAG_IN_PLACE   0x4 /* SOCOM 2: use the archive's own memory, no copy; never freed */
+#define ZRDR_FLAG_NONALLOC   0x4 /* SOCOM 2: use the archive's own memory, no copy; never freed */
 
 struct _zrdr;
 class CRdrFile;
