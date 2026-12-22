@@ -1,0 +1,8 @@
+reference	target	evidence	date	note
+CRestrainedTravel	CRestrainedPlanner	RTTI record 0x516560; its vtable holds this class's functions	2026-12-22	user, in conversation
+CStealthTravel	CStealthPlanner	RTTI record 0x516590; its vtable holds this class's functions	2026-12-22	user, in conversation
+CBasicTravel	CBasicPlanner	RTTI record 0x5165b8; its vtable holds this class's functions	2026-12-22	user, in conversation
+@unnamed@zui_skb_cpp@::CBmpWithNode	CBmpWithNode	RTTI record 0x52faf0; its vtable holds this class's functions	2026-12-22	user, in conversation
+CTeamMateNames	CMPTeammateNames	RTTI record 0x547df0; its vtable holds this class's functions	2026-12-22	user, in conversation
+CZDynamicRadioBitmap	CRadioIcon_Dynamic	RTTI record 0x549170; its vtable holds this class's functions	2026-12-22	user, in conversation
+CZStaticRadioBitmap	CRadioIcon_Static	RTTI record 0x5491d0; its vtable holds this class's functions	2026-12-22	user, in conversation

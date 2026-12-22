@@ -525,7 +525,7 @@ row	release	class	name	decision	date	note
 525	0x4c6be0	CPauseSelection	CPauseSelection	accepted	2026-12-20	-
 526	0x4e1f40	PoseBitmap	SetStanceText	accepted	2026-12-20	-
 527	0x4e20f0	PoseBitmap	ReInit	accepted	2026-12-20	-
-528	0x4e7060	CTeamMateNames	ReInit	accepted	2026-12-20	-
+528	0x4e7060	CMPTeammateNames	ReInit	accepted	2026-12-20	class from the program's own RTTI (was CTeamMateNames; user, in conversation 2026-12-22)
 529	0x4ee9b0	-	StepOut	user's name	2026-12-18	-
 530	0x4eeac0	-	StepIn	user's name	2026-12-18	-
 531	0x4eec20	-	ClearCurrentItem	accepted	2026-12-18	-
@@ -1772,13 +1772,13 @@ row	release	class	name	decision	date	note
 61112	0x449310	-	EncodeAccountStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61113	0x4495f0	CZUniversInformationServer::CAcctDB	~CAcctDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61114	0x449680	-	UIGetServerList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61115	0x4497a0	CSMServerFetch	StateConnect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateConnect
-61116	0x4498c0	CSMServerFetch	StateGetUniverses	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateGetUniverses
-61117	0x449990	CSMServerFetch	StateFinish	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateFinish
+61115	0x4497a0	CSMGetServerList	StateConnect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateConnect; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
+61116	0x4498c0	CSMGetServerList	StateGetUniverses	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateGetUniverses; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
+61117	0x449990	CSMGetServerList	StateFinish	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateFinish; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
 61118	0x449ac0	CZUniversInformationServer::CAcctDB	FindProfile	accepted	2026-12-21	returned/corrections.xlsx; was CAcctInfo::FindProfile
 61119	0x449cb0	CZUniversInformationServer::CAcctDB	SetProfile	accepted	2026-12-21	returned/corrections.xlsx; was CAcctInfo::SetProfile
 61120	0x449ff0	CZUniversInformationServer::CAcctDB	GetPersonaCount	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::FindPersona
-61121	0x44a0d0	CSMServerFetch	BuildUniverseList	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::BuildUniverseList
+61121	0x44a0d0	CSMGetServerList	BuildUniverseList	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::BuildUniverseList; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
 61122	0x44a210	CZUniversInformationServer::CAcctDB	GetPersonaIndex	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::Find
 61123	0x44a300	CZUniversInformationServer::CAcctDB	Remove	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61124	0x44a420	CZUniversInformationServer::CAcctDB	FindAccount	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::FindHost
@@ -1800,10 +1800,10 @@ row	release	class	name	decision	date	note
 61142	0x44bb90	CZUniversInformationServer	GetUniverseNews	accepted	2026-12-21	returned/corrections.xlsx; was GetUniverseName
 61143	0x44bbb0	CZUniversInformationServer	GetUniverseNewsCount	accepted	2026-12-21	returned/corrections.xlsx; was GetUniverseCount
 61144	0x44bbc0	-	cbUniverseNews	accepted	2026-12-21	returned/corrections.xlsx; was CopyUniverseNews
-61145	0x44bc50	CSMServerFetch	Connect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Connect
+61145	0x44bc50	CSMGetServerList	Connect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Connect; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
 61146	0x44be90	-	cbUniverseConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61147	0x44beb0	CSMServerFetch	Init	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Init
-61148	0x44e950	CSMServerFetch	FreeBuffer	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::FreeBuffer
+61147	0x44beb0	CSMGetServerList	Init	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Init; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
+61148	0x44e950	CSMGetServerList	FreeBuffer	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::FreeBuffer; class from the program's own RTTI (was CSMServerFetch; user, in conversation 2026-12-22)
 61149	0x44ea20	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	clear	accepted	2026-12-21	returned/corrections.xlsx; was CAcctInfo::~CAcctInfo
 61150	0x44f9b0	CServerInfo	CServerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61151	0x44fc40	CZUniversInformationServer	~CZUniversInformationServer	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::~CAcctDB
@@ -2458,7 +2458,7 @@ row	release	class	name	decision	date	note
 75089	0x40fe20	@unnamed@zui_skb_cpp@	HandleSkbNav	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75090	0x410370	@unnamed@zui_skb_cpp@::CSkbFonts	CSkbFonts	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75091	0x4103b0	C2DFont	C2DFont	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
-75092	0x410440	@unnamed@zui_skb_cpp@::CBmpWithNode	CBmpWithNode	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
+75092	0x410440	CBmpWithNode	CBmpWithNode	accepted	2026-12-22	returned/gamez-zUI.xlsx Names; class from the program's own RTTI (was @unnamed@zui_skb_cpp@::CBmpWithNode; user, in conversation 2026-12-22)
 75093	0x410510	@unnamed@zui_skb_cpp@::CSkbPieceTextures	CSkbPieceTextures	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75094	0x410550	CInit<bool,0>	CInit	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75095	0x410590	@unnamed@zui_skb_cpp@::CSkbGrid	CSkbGrid	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
@@ -2910,7 +2910,7 @@ row	release	class	name	decision	date	note
 83083	0x4e5ed0	CSealStats	GetKills	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
 83084	0x4e5ee0	CSealStats	GetMvpScore	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
 83085	0x4e5f20	CMPExitMenu	AllowSkbInput	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
-83086	0x4e6820	CTeamMateNames	On	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
+83086	0x4e6820	CMPTeammateNames	On	accepted	2026-12-22	returned/Apps-FTS.xlsx Names; class from the program's own RTTI (was CTeamMateNames; user, in conversation 2026-12-22)
 83087	0x4ea6b0	@unnamed@hud_scorepopup_cpp@	SetupSpectators	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
 83088	0x4ead00	@unnamed@hud_scorepopup_cpp@	ReadPopupTag	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
 83089	0x4ebf40	@unnamed@hud_scorepopup_cpp@	SetupScorePopup	accepted	2026-12-22	returned/Apps-FTS.xlsx Names
