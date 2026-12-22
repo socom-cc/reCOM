@@ -147,7 +147,7 @@ void trace(CZSealBody *body, int frame, int state)
     CZSealBody *v = g_victim;
     CPnt3D vp = v != NULL ? *v->GetPosW() : CPnt3D(0.0f, 0.0f, 0.0f);
     SOCOM_PORT_TRACE("HOOK: f%d s%d me %.1f %.1f %.1f st %d anim %d blends %d carry %s | victim %s alive %d st %d anim %d at %.1f %.1f %.1f carry %s | victimbody %s corpse %s avail 0x%x sel 0x%x disp %d",
-        frame, state, me.x, me.y, me.z, (int)body->m_state, (int)(s16)body->m_CurrentBlendAnimType, (int)body->m_blends->m_top + 1,
+        frame, state, me.x, me.y, me.z, (int)body->m_state, (int)(s16)body->m_CurrentBlendAnimType, (int)body->m_blends.m_top + 1,
         nm(body->m_carry), nm(v), v != NULL ? (int)v->m_isAlive : -1, v != NULL ? (int)v->m_state : -1,
         v != NULL ? (int)(s16)v->m_CurrentBlendAnimType : -1, vp.x, vp.y, vp.z, v != NULL ? nm(v->m_carry) : "-",
         ctrl != NULL ? nm(ctrl->m_victimbody) : "-", ctrl != NULL ? nm(ctrl->m_corpsebody) : "-",

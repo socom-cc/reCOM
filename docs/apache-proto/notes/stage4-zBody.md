@@ -104,9 +104,7 @@ None of this has a mark, except `CNode::GetRotation`. zSeal behaves as before, b
 ## Open points
 
 - Not run in PCSX2. What was changed in zSeal is only compiled and read.
-- Test hooks, not changed here: `m_blends->` is `m_blends.` now. `actions/hook_actions.cpp` no longer compiles. With the trace on,
-  as test builds have it, those for combat, leftovers, shapes, both of stance and states do not either; nor do jump and pickstance with their
-  options for climbing and taking.
+- The nine test hooks that read `m_blends` were adapted when the module was merged (`m_blends.`).
 - zSeal: `BodyId` numbers names in the order of first use. SOCOM 2 sets the ids in `InitBodyIds` (0x2c9520): "skel_root" 0, the
   weapons from `bodyPartMax - 4`, "rifle_out" `bodyPartMax`; a new name gets the next one below them, else -1.
 - `bodyPartMax` (0x557d34) lies between `CZSIScript::m_version` (0x557d30, `si_script.cpp`) and `body.cpp`'s constants (0x557d38):

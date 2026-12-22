@@ -295,7 +295,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
                     frame, me.x, me.y, me.z, (int)body->m_check_player_collision, (int)body->m_targets.size(), bestname, sqrtf(best),
                     mp.x, mp.z, dm, g_mate != NULL ? (int)g_mate->m_state : -1, g_mate != NULL ? (int)g_mate->m_check_player_collision : -1,
                     g_enemy != NULL ? (int)g_enemy->m_isAlive : -1, g_enemy != NULL ? g_enemy->m_health : -1.0f,
-                    g_enemy != NULL ? (int)g_enemy->m_state : -1, g_enemy != NULL && g_enemy->m_blends->Top() != NULL ? (int)g_enemy->m_blends->Top()->m_animType : -2);
+                    g_enemy != NULL ? (int)g_enemy->m_state : -1, g_enemy != NULL && g_enemy->m_blends.Top() != NULL ? (int)g_enemy->m_blends.Top()->m_animType : -2);
             }
         }
     }

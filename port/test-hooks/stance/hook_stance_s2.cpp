@@ -101,8 +101,8 @@ void trace(CZSealBody *body, int frame, int phase)
     CAiDecay *adr = body->m_adrenaline;
     SOCOM_PORT_TRACE("HOOK: f%d p%d me %.1f %.1f %.1f moved %.1f st %d want %d anim %d blends %d top %d/%d vel %.1f cam y %.1f (+%.1f) zoom %d adr %.3f hb %d",
         frame, phase, me.x, me.y, me.z, sqrtf(dx * dx + dz * dz), (int)body->m_state, (int)body->m_desiredState,
-        (int)(s16)body->m_CurrentBlendAnimType, (int)body->m_blends->m_top + 1, (int)(s16)body->m_blends->Top()->m_animType,
-        (int)body->m_blends->Top()->m_state,
+        (int)(s16)body->m_CurrentBlendAnimType, (int)body->m_blends.m_top + 1, (int)(s16)body->m_blends.Top()->m_animType,
+        (int)body->m_blends.Top()->m_state,
         sqrtf(body->m_velM.x * body->m_velM.x + body->m_velM.y * body->m_velM.y + body->m_velM.z * body->m_velM.z),
         cm[3][1], cm[3][1] - me.y, (int)body->m_zoomstate, adr != NULL ? adr->m_value : -1.0f,
         (int)CZSealBody::m_heartbeat_curindex);

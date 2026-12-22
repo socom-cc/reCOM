@@ -250,7 +250,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
 {
     if (body == ftsGetPlayer())
     {
-        CZBodyAnimBlend *top = body->m_blends->Top();
+        CZBodyAnimBlend *top = body->m_blends.Top();
         int type = top != NULL ? (int)(s16)top->m_animType : -1;
         static int last = -2;
         static int frames = 0;

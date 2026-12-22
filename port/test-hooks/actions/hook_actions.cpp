@@ -573,7 +573,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         if (pad != NULL && pad->m_state[(u8)PAD_BUTTON::PAD_TRIANGLE] == KEY_FALLING && g_phase >= 0)
             go_phase(body, g_phase + 1);
 
-        CZBodyAnimBlend *top = body->m_blends->Top();
+        CZBodyAnimBlend *top = body->m_blends.Top();
         int type = top != NULL ? (int)(s16)top->m_animType : -1;
         static int last = -2;
         static int frames = 0;

@@ -152,7 +152,7 @@ void trace_ai(int frame, CZSealBody *s, const char *tag)
     SOCOM_PORT_TRACE("HOOK: f%d %s %s at %.0f %.0f %.0f (%d,%d) alive %d state %d phase %d depth %d aware %d mode %d path %d/%d stance %d anim %d under %.2f threat %.2f courage %.2f target %s vis %d team 0x%x restr %d",
         frame, tag, nm(s), s->GetPosW()->x, s->GetPosW()->y, s->GetPosW()->z, s->m_mapLocValid.x, s->m_mapLocValid.y,
         (int)s->m_isAlive, (int)st->m_state, (int)st->m_substate, (int)ai->m_stateStack.size(), (int)ai->GetAiAware(), (int)ai->m_mode, (int)ai->m_path.m_state,
-        (int)ai->m_path.m_points.size(), (int)ai->m_stance, s->m_blends->Top() != NULL ? (int)s->m_blends->Top()->m_animType : -1,
+        (int)ai->m_path.m_points.size(), (int)ai->m_stance, s->m_blends.Top() != NULL ? (int)s->m_blends.Top()->m_animType : -1,
         (double)ai->m_underfire.m_value, (double)ai->m_targetThreat.m_value, (double)ai->m_courage.m_value,
         te != NULL && te->m_node != NULL ? te->m_node->m_name : "-", (int)ai->m_target.m_target.m_visible, s->m_team, (int)s->m_restrainable);
 }

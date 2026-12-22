@@ -470,7 +470,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
 
                 if (frame % 5 == 0)
                     SOCOM_PORT_TRACE("HOOK: f%d s%d take anim %d blends %d top %d/%d", frame, state, (int)(s16)body->m_CurrentBlendAnimType,
-                        (int)body->m_blends->m_top + 1, (int)(s16)body->m_blends->Top()->m_animType, (int)body->m_blends->Top()->m_state);
+                        (int)body->m_blends.m_top + 1, (int)(s16)body->m_blends.Top()->m_animType, (int)body->m_blends.Top()->m_state);
             }
             else if (state == 2 && frame == at + 81)
             {

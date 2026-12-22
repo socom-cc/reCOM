@@ -145,7 +145,7 @@ void trace_ai(int frame, CZSealBody *s, const char *tag)
     SOCOM_PORT_TRACE("HOOK: f%d %s %s at %.0f %.0f %.0f (%d:%d,%d) alive %d state %d phase %d depth %d aware %d mode %d path %d pts %d stance %d anim %d door %d",
         frame, tag, s->m_node->m_name, s->GetPosW()->x, s->GetPosW()->y, s->GetPosW()->z, s->m_mapLocValid.m_mapid, s->m_mapLocValid.x, s->m_mapLocValid.y,
         (int)s->m_isAlive, (int)st->m_state, (int)st->m_substate, (int)ai->m_stateStack.size(), (int)ai->GetAiAware(), (int)ai->m_mode, (int)ai->m_path.m_state,
-        (int)ai->m_path.m_points.size(), (int)ai->m_stance, s->m_blends->Top() != NULL ? (int)s->m_blends->Top()->m_animType : -1,
+        (int)ai->m_path.m_points.size(), (int)ai->m_stance, s->m_blends.Top() != NULL ? (int)s->m_blends.Top()->m_animType : -1,
         g_door != NULL && g_door->m_valve != NULL ? (int)g_door->m_valve->m_value : -1);
 }
 
