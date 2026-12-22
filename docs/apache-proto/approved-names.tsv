@@ -878,18 +878,18 @@ row	release	class	name	decision	date	note
 50064	0x2035f0	Metrowerks::details::compressed_pair_imp<std::allocator<zar::CKey*>,unsigned_int,1>	compressed_pair_imp	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zar::CKey*>::iterator::iterator
 50065	0x203680	std	for_each	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50066	0x203700	std::vector<zar::CKey*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50067	0x205db0	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50068	0x205e20	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50069	0x205e60	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50070	0x205e70	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50071	0x205e90	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50072	0x205f00	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50073	0x205f40	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50074	0x205f50	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50075	0x205f70	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50076	0x205fe0	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50077	0x206020	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50078	0x206030	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50067	0x205db0	std::vector<ANIM_TRANSITION*,std::allocator<ANIM_TRANSITION*>>	~vector	user, in conversation	2026-12-22	zBoneUnloadAll frees the elements of CScriptArchive+0xf0 as plain records; the name ANIM_TRANSITION is our own; was a vector of CScriptArchive*, a flagged guess
+50068	0x205e20	std::vector<ANIM_TRANSITION*,std::allocator<ANIM_TRANSITION*>>	swap	user, in conversation	2026-12-22	zBoneUnloadAll frees the elements of CScriptArchive+0xf0 as plain records; the name ANIM_TRANSITION is our own; was a vector of CScriptArchive*, a flagged guess
+50069	0x205e60	std::vector<ANIM_TRANSITION*,std::allocator<ANIM_TRANSITION*>>	clear	user, in conversation	2026-12-22	zBoneUnloadAll frees the elements of CScriptArchive+0xf0 as plain records; the name ANIM_TRANSITION is our own; was a vector of CScriptArchive*, a flagged guess
+50070	0x205e70	std::vector<ANIM_TRANSITION*,std::allocator<ANIM_TRANSITION*>>	vector	user, in conversation	2026-12-22	zBoneUnloadAll frees the elements of CScriptArchive+0xf0 as plain records; the name ANIM_TRANSITION is our own; was a vector of CScriptArchive*, a flagged guess
+50071	0x205e90	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	~vector	user, in conversation	2026-12-22	zBoneUnloadAll gives the elements of CScriptArchive+0xd8 to ~CZSIScriptCommon; was a vector of CZSIScript*, a flagged guess
+50072	0x205f00	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	swap	user, in conversation	2026-12-22	zBoneUnloadAll gives the elements of CScriptArchive+0xd8 to ~CZSIScriptCommon; was a vector of CZSIScript*, a flagged guess
+50073	0x205f40	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	clear	user, in conversation	2026-12-22	zBoneUnloadAll gives the elements of CScriptArchive+0xd8 to ~CZSIScriptCommon; was a vector of CZSIScript*, a flagged guess
+50074	0x205f50	std::vector<CZSIScriptCommon*,std::allocator<CZSIScriptCommon*>>	vector	user, in conversation	2026-12-22	zBoneUnloadAll gives the elements of CScriptArchive+0xd8 to ~CZSIScriptCommon; was a vector of CZSIScript*, a flagged guess
+50075	0x205f70	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	~vector	user, in conversation	2026-12-22	the vector at CScriptArchive+0x0, whose elements have a virtual destructor; was a vector of CZSIScriptCommon*, a flagged guess
+50076	0x205fe0	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	swap	user, in conversation	2026-12-22	the vector at CScriptArchive+0x0, whose elements have a virtual destructor; was a vector of CZSIScriptCommon*, a flagged guess
+50077	0x206020	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	clear	user, in conversation	2026-12-22	the vector at CScriptArchive+0x0, whose elements have a virtual destructor; was a vector of CZSIScriptCommon*, a flagged guess
+50078	0x206030	std::vector<CZSIScript*,std::allocator<CZSIScript*>>	vector	user, in conversation	2026-12-22	the vector at CScriptArchive+0x0, whose elements have a virtual destructor; was a vector of CZSIScriptCommon*, a flagged guess
 50079	0x207180	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50080	0x2071f0	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50081	0x207230	std::vector<CZSIObject*,std::allocator<CZSIObject*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)

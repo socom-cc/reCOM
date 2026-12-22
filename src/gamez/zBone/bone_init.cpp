@@ -250,18 +250,18 @@ void zBoneUnloadAll(CScriptArchive *archive)
 }
 
 /* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
-/* s2_proto 0x205db0: new; library instance; std::vector<ANIM_TRANSITION*>::~vector (approved name: std::vector<CScriptArchive*>::~vector) */
-/* s2_proto 0x205e20: new; library instance; std::vector<ANIM_TRANSITION*>::swap (approved name: std::vector<CScriptArchive*>::swap) */
-/* s2_proto 0x205e60: new; library instance; std::vector<ANIM_TRANSITION*>::clear (approved name: std::vector<CScriptArchive*>::clear) */
-/* s2_proto 0x205e70: new; library instance; std::vector<ANIM_TRANSITION*>::vector (approved name: std::vector<CScriptArchive*>::vector) */
-/* s2_proto 0x205e90: new; library instance; std::vector<CZSIScriptCommon*>::~vector (approved name: std::vector<CZSIScript*>::~vector) */
-/* s2_proto 0x205f00: new; library instance; std::vector<CZSIScriptCommon*>::swap (approved name: std::vector<CZSIScript*>::swap) */
-/* s2_proto 0x205f40: new; library instance; std::vector<CZSIScriptCommon*>::clear (approved name: std::vector<CZSIScript*>::clear) */
-/* s2_proto 0x205f50: new; library instance; std::vector<CZSIScriptCommon*>::vector (approved name: std::vector<CZSIScript*>::vector) */
-/* s2_proto 0x205f70: new; library instance; std::vector<CZSIScript*>::~vector (approved name: std::vector<CZSIScriptCommon*>::~vector) */
-/* s2_proto 0x205fe0: new; library instance; std::vector<CZSIScript*>::swap (approved name: std::vector<CZSIScriptCommon*>::swap) */
-/* s2_proto 0x206020: new; library instance; std::vector<CZSIScript*>::clear (approved name: std::vector<CZSIScriptCommon*>::clear) */
-/* s2_proto 0x206030: new; library instance; std::vector<CZSIScript*>::vector (approved name: std::vector<CZSIScriptCommon*>::vector) */
+/* s2_proto 0x205db0: new; library instance; std::vector<ANIM_TRANSITION*>::~vector */
+/* s2_proto 0x205e20: new; library instance; std::vector<ANIM_TRANSITION*>::swap */
+/* s2_proto 0x205e60: new; library instance; std::vector<ANIM_TRANSITION*>::clear */
+/* s2_proto 0x205e70: new; library instance; std::vector<ANIM_TRANSITION*>::vector */
+/* s2_proto 0x205e90: new; library instance; std::vector<CZSIScriptCommon*>::~vector */
+/* s2_proto 0x205f00: new; library instance; std::vector<CZSIScriptCommon*>::swap */
+/* s2_proto 0x205f40: new; library instance; std::vector<CZSIScriptCommon*>::clear */
+/* s2_proto 0x205f50: new; library instance; std::vector<CZSIScriptCommon*>::vector */
+/* s2_proto 0x205f70: new; library instance; std::vector<CZSIScript*>::~vector */
+/* s2_proto 0x205fe0: new; library instance; std::vector<CZSIScript*>::swap */
+/* s2_proto 0x206020: new; library instance; std::vector<CZSIScript*>::clear */
+/* s2_proto 0x206030: new; library instance; std::vector<CZSIScript*>::vector */
 /* s2_proto 0x519938: new; the string "motion_s.zar" */
 /* s2_proto 0x519950: new; the string "run/motion_p.zar" */
 /* s2_proto 0x519978: new; the string "motion.rdr" */

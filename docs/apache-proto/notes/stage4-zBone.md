@@ -47,9 +47,6 @@ and the transitions, and resets the archive. Both `Fetch` are gone.
 ## Where the source stands apart from the map
 
 - `boneArchive` and `bone_archive_version` are "removed" and "new" rows, but the same objects.
-- The approved names of three groups of library code do not fit their use. The marks give the type by use and the approved name:
-  0x205f70 to 0x206030 work on the scripts (approved: of `CZSIScriptCommon*`), 0x205e90 to 0x205f50 on the commons (approved: of
-  `CZSIScript*`), 0x205db0 to 0x205e70 on the transitions (approved: of `CScriptArchive*`).
 
 ## Touched outside the module
 
@@ -80,4 +77,5 @@ and the transitions, and resets the archive. Both `Fetch` are gone.
   motion.rdr (0x5845d8), `UnloadTheWorld` the second after `ReleaseLightList` (0x4afcd0); both are in `Apps/FTS/game/database.cpp`.
 - If `data/common/zrdr/motion.rdr` is not there, the commons stay as `CZBodyAnim::Init` left them.
 - zAnim: `AnimSet::Load` fills the anim table; `AddBlendable` takes the transitions (0x318140).
-- The three groups of approved names above: a decision for the user.
+- Settled 2026-12-22 by the user: the approved names of the three groups of vector code (0x205db0 to 0x206030) follow their use now.
+  Ghidra still has the old names.
