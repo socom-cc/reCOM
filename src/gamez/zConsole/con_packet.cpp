@@ -29,6 +29,7 @@ class CPacket;
 static int _counter; /* the last packet id: sent ids count up from it, a received one resets it */
 
 /* @socom-skeleton stub OnRecvPacket__7CPacketFPCv */
+/* s2_proto 0x218b00: deviating; compiler only; other registers and order for the same steps */
 CPacket *CPacket::OnRecvPacket(const void *buf)
 {
 	/* 0x1ed930: a received DECI2 packet (buf = the read buffer) copied into a new CPacket, or a
@@ -81,6 +82,7 @@ CPacket::CPacket(CPacket *other, unsigned int set, unsigned int clear)
 }
 
 /* @socom-skeleton stub __ct__7CPacketFUiPCvUiUi */
+/* s2_proto 0x218960: deviating; compiler only; order of a few instructions */
 CPacket::CPacket(unsigned int type, const void *payload, unsigned int size, unsigned int flags)
 {
 	/* 0x1ed790: a new EE -> host packet with the next id */
@@ -101,6 +103,7 @@ CPacket::CPacket(unsigned int type, const void *payload, unsigned int size, unsi
 }
 
 /* @socom-skeleton stub __dt__7CPacketFv */
+/* s2_proto 0x2188e0: deviating; compiler only; order of a few instructions */
 CPacket::~CPacket()
 {
 	/* 0x1ed720 */
@@ -111,6 +114,7 @@ CPacket::~CPacket()
 }
 
 /* @socom-skeleton stub CopyTo__7CPacketFPvi */
+/* s2_proto 0x218890: deviating; compiler only; order of a few instructions */
 int CPacket::CopyTo(void *dst, int max)
 {
 	/* 0x1ed6d0: -1 when the packet does not fit (unsigned compare) */
@@ -142,6 +146,7 @@ unsigned int CPacket::GetPacketID() const
 }
 
 /* @socom-skeleton stub Compare__7CPacketFP7CPacketP7CPacket */
+/* s2_proto 0x2187c0: deviating; compiler only; the three tests in the same order, other instructions */
 bool CPacket::Compare(CPacket *a, CPacket *b)
 {
 	/* 0x1ed610: the same id, type and size (the headers are read without a NULL test) */
@@ -151,6 +156,7 @@ bool CPacket::Compare(CPacket *a, CPacket *b)
 }
 
 /* @socom-skeleton stub __dt__10CPacketMsgFv */
+/* s2_proto 0x218720: deviating; compiler only; order of a few instructions */
 CPacketMsg::~CPacketMsg()
 {
 	/* 0x1ed570: the argument table, then ~CPacket */

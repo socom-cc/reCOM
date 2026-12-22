@@ -33,6 +33,7 @@ class CAckList : public std::list<CPacket *>
 {
 public:
 	~CAckList();
+	void Clear();
 	CPacket *FindPacket(CPacket *);
 };
 /* @socom-skeleton end 8CAckList */

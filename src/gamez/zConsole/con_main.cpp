@@ -55,22 +55,24 @@ void _on_error(CPacket *, CConsole *, void *)
 }
 
 /* @socom-skeleton stub __ct__8CConsoleFQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>> */
-CConsole::CConsole(std::basic_string<char, std::char_traits<char>, std::allocator<char> > name)
+/* s2_proto 0x2185c0: deviating; takes the name as characters and builds the member from them first (was a string by value, assigned last through a basic_string::assign that is gone, with its messages 0x464860 and 0x464880 (release)); the new byte at +0x2c false; the handler list emptied before the other */
+CConsole::CConsole(const char *name)
+	: m_name(name)
 {
-	/* 0x1ed170: both lists emptied, the 10.0 at +0x14, Initalize, then the name */
-	m_acks.clear();
-	m_handlers.clear();
+	/* 0x1ed170: both lists emptied, the 10.0, Initalize */
 	m_timeout = 10.0f;
+	m_unknown2c = false;
+	m_handlers.clear();
+	m_acks.clear();
 	Initalize();
-	m_name = name;
 }
 
 /* @socom-skeleton stub __dt__8CConsoleFv */
+/* s2_proto 0x2184a0: deviating; the name is no longer cleared first */
 CConsole::~CConsole()
 {
-	/* 0x1ed060: the name cleared, the link closed, OnDestroy (vtable +0x14), the handlers deleted
+	/* 0x1ed060: the link closed, OnDestroy (vtable +0x14), the handlers deleted
 	 * front first; then the lists' and the name's own dtors */
-	m_name.erase();
 	Disconnect();
 	OnDestroy();
 	while (m_handlers.size() != 0) {
@@ -87,24 +89,11 @@ CPacketMsg *CPacket::GetPacketMsg()
 	return NULL;
 }
 
-/* port: file-local helper, not an ELF function - the handler walks RecvPacket 0x1ecba0 and
- * FindHandler 0x1ec7e0 repeat inline (first match in list order) */
-static CHandler *HandlerOfType(std::list<CHandler *> &handlers, unsigned int type)
-{
-	if (handlers.size() == 0)
-		return NULL;
-	for (std::list<CHandler *>::iterator it = handlers.begin(); it != handlers.end(); ++it)
-		if ((*it)->m_type == type)
-			return *it;
-	return NULL;
-}
-
 /* @socom-skeleton stub RecvPacket__8CConsoleFP7CPacket */
+/* s2_proto 0x2181d0: deviating; the handlers are looked up by both FindHandler functions (their walks stood here); the unused static level$436 (0x48d4e4) and its guard init$437 (0x48d4e8 (release)) are gone */
 bool CConsole::RecvPacket(CPacket *packet)
 {
 	/* @socom-skeleton stub level$436 */
-	static int level = 4; /* 0x1ecbb4: set once, never read */
-	(void)level;
 	/* 0x1ecba0: answer a FLAG_WANTACK packet with an ACK copy; an ACK retires the packet it
 	 * answers. Then the handler of the packet's type, else (a message) the handler named by its
 	 * first string, then the type-4 handler, each dispatched; when one has no callback and the
@@ -124,27 +113,16 @@ bool CConsole::RecvPacket(CPacket *packet)
 		}
 	}
 
-	unsigned int type = packet->GetPacketType();
-	CHandler *handler = HandlerOfType(m_handlers, type);
+	CHandler *handler = FindHandler(packet->GetPacketType());
 	if (handler == NULL) {
 		CPacketMsg *msg = packet->GetPacketMsg();
-		if (msg != NULL && msg->GetArgCount() != 0) {
-			const char *name = msg->GetArg(0);
-			if (m_handlers.size() != 0) {
-				for (std::list<CHandler *>::iterator it = m_handlers.begin(); it != m_handlers.end(); ++it) {
-					CHandler *h = *it;
-					if (name != NULL && h->m_name != NULL && strcmp(name, h->m_name) == 0) {
-						handler = h;
-						break;
-					}
-				}
-			}
-		}
+		if (msg != NULL && msg->GetArgCount() != 0)
+			handler = FindHandler(msg->GetArg(0));
 	}
 	if (handler != NULL)
 		handled = handler->Dispatch(packet, this);
 
-	CHandler *any = HandlerOfType(m_handlers, 4);
+	CHandler *any = FindHandler(4);
 	if (any != NULL)
 		handled = any->Dispatch(packet, this);
 
@@ -164,6 +142,7 @@ bool CConsole::RecvPacket(CPacket *packet)
 }
 
 /* @socom-skeleton stub Debug__8CConsoleFiPCce */
+/* s2_proto 0x218150: deviating; compiler only; the count of variable arguments in registers is worked out at run time */
 void CConsole::Debug(int level, const char *fmt, ...)
 {
 	/* 0x1ecb20: printed when level <= m_debug; the formatted text is printf's format (ELF) */
@@ -178,6 +157,7 @@ void CConsole::Debug(int level, const char *fmt, ...)
 }
 
 /* @socom-skeleton stub Debug__8CConsoleFiP7CPacketPCc */
+/* s2_proto 0x218080: deviating; compiler only; other instructions for the same tests */
 void CConsole::Debug(int level, CPacket *packet, const char *what)
 {
 	/* 0x1eca50 */
@@ -193,34 +173,54 @@ void CConsole::Debug(int level, CPacket *packet, const char *what)
 	Debug(level, "\n");
 }
 
-/* port: file-local helper, not an ELF function - OnConnect 0x1ec8a0 repeats this per handler */
-static void SetHandler(CConsole *console, std::list<CHandler *> &handlers, const char *name, unsigned int type,
-	void (*func)(CPacket *, CConsole *, void *))
+/* s2_proto 0x217dd0: new; AddHandler, out of OnConnect: the handler of the type takes the callback and its argument, else a new one joins the end of the list; returns the type */
+unsigned int CConsole::AddHandler(unsigned int type, const char *name, void (*func)(CPacket *, CConsole *, void *), void *data)
 {
-	CHandler *h = console->FindHandler(type);
+	CHandler *h = FindHandler(type);
 	if (h != NULL) {
 		h->m_func = func;
-		h->m_data = NULL;
-		return;
+		h->m_data = data;
+		return type;
 	}
-	h = new CHandler(name, type, func, NULL);
-	handlers.push_back(h);
+	h = new CHandler(name, type, func, data);
+	m_handlers.push_back(h);
+	return type;
 }
 
 /* @socom-skeleton stub OnConnect__8CConsoleFv */
+/* s2_proto 0x218000: deviating; three calls of AddHandler */
 void CConsole::OnConnect()
 {
 	/* 0x1ec8a0 (vtable +0xc; nothing in the ELF calls it): the three built-in handlers */
-	SetHandler(this, m_handlers, "msg", 2, _on_status);
-	SetHandler(this, m_handlers, "ping", 1, _on_ping);
-	SetHandler(this, m_handlers, "error", 3, _on_error);
+	AddHandler(2, "msg", _on_status, NULL);
+	AddHandler(1, "ping", _on_ping, NULL);
+	AddHandler(3, "error", _on_error, NULL);
 }
 
 /* @socom-skeleton stub FindHandler__8CConsoleFUi */
+/* s2_proto 0x217f70: deviating; source as before; the handler list at +0x20, SOCOM 2's own list class */
 CHandler *CConsole::FindHandler(unsigned int type)
 {
-	/* 0x1ec7e0 */
-	return HandlerOfType(m_handlers, type);
+	/* 0x1ec7e0: the first handler of the type, in list order */
+	if (m_handlers.size() == 0)
+		return NULL;
+	for (std::list<CHandler *>::iterator it = m_handlers.begin(); it != m_handlers.end(); ++it)
+		if ((*it)->m_type == type)
+			return *it;
+	return NULL;
+}
+
+/* s2_proto 0x217e90: new; FindHandler by name, out of RecvPacket: the first handler of the name, NULL for none or without a name */
+CHandler *CConsole::FindHandler(const char *name)
+{
+	if (m_handlers.size() == 0)
+		return NULL;
+	for (std::list<CHandler *>::iterator it = m_handlers.begin(); it != m_handlers.end(); ++it) {
+		CHandler *h = *it;
+		if (name != NULL && h->m_name != NULL && strcmp(name, h->m_name) == 0)
+			return h;
+	}
+	return NULL;
 }
 
 /* @socom-skeleton stub __ct__8CHandlerFPCcUiPFP7CPacketP8CConsolePv_vPv */
@@ -235,6 +235,7 @@ CHandler::CHandler(const char *name, unsigned int type, void (*func)(CPacket *, 
 }
 
 /* @socom-skeleton stub __dt__8CHandlerFv */
+/* s2_proto 0x217d20: deviating; compiler only; the calls of free and operator delete at their new places */
 CHandler::~CHandler()
 {
 	/* 0x1ec730 */
@@ -244,6 +245,7 @@ CHandler::~CHandler()
 }
 
 /* @socom-skeleton stub Dispatch__8CHandlerFP7CPacketP8CConsole */
+/* s2_proto 0x217cd0: deviating; compiler only; other instructions for the same */
 bool CHandler::Dispatch(CPacket *packet, CConsole *console)
 {
 	/* 0x1ec6f0: false when the handler has no callback */

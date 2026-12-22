@@ -351,7 +351,9 @@ class CTTY
 
 #include "gamez/zConsole/zconsole.h" /* CAckList (a CConsole member), CHandler */
 /* The DECI2 host console (zConsole). No DWARF; 80 bytes in the ELF (m_console), layout from
- * the ctor 0x1ed170, Initalize 0x1edd30, Send 0x1edaf0 and Tick 0x1edbf0. Names invented. */
+ * the ctor 0x1ed170, Initalize 0x1edd30, Send 0x1edaf0 and Tick 0x1edbf0. Names invented.
+ * SOCOM 2: 92 bytes, the offsets below: its library's string and list have 12 bytes each, and
+ * the byte at +0x2c is new. */
 class CConsole
 {
 public:
@@ -361,11 +363,13 @@ public:
 	virtual void OnConnect();
 	virtual void OnDisconnect();
 	virtual void OnDestroy();
-	CConsole(std::basic_string<char, std::char_traits<char>, std::allocator<char> >);
+	CConsole(const char *); /* SOCOM 2 (0x2185dc (s2)); was a string by value */
 	bool RecvPacket(CPacket *);
 	void Debug(int, const char *, ...);
 	void Debug(int, CPacket *, const char *);
 	CHandler *FindHandler(unsigned int);
+	CHandler *FindHandler(const char *);
+	unsigned int AddHandler(unsigned int, const char *, void (*)(CPacket *, CConsole *, void *), void *);
 	void CheckEvent();
 	void Initalize();
 	int Disconnect();
@@ -376,20 +380,21 @@ public:
 	/* @socom-skeleton end 8CConsole */
 private:
 	std::string m_name;                /* +0x4 */
-	CAckList m_acks;                   /* +0x8 */
-	f32 m_timeout;                     /* +0x14: 10.0 (ctor); never read. port: name unproven */
-	std::list<CHandler *> m_handlers;  /* +0x18 */
-	int m_socket;                      /* +0x24: DECI2 socket, -1 = none */
-	int m_event;                       /* +0x28: the last DECI2 event (1 READ .. 6 ERROR) */
-	int m_last_event;                  /* +0x2c: the event CheckEvent printed */
-	int m_write_len;                   /* +0x30 */
-	int m_read_status;                 /* +0x34: cleared with each read. port: name unproven */
-	unsigned char *m_write_buf;        /* +0x38: _wbuf (uncached) */
-	unsigned char *m_read_buf;         /* +0x3c: _rbuf (uncached) */
-	int m_read_len;                    /* +0x40: bytes the host wrote */
-	int m_write_status;                /* +0x44: cleared with each send. port: name unproven */
-	int m_unknown48;                   /* +0x48: cleared by Initalize only */
-	int m_writing;                     /* +0x4c: 1 while a send is in progress */
+	CAckList m_acks;                   /* +0x10 */
+	f32 m_timeout;                     /* +0x1c: 10.0 (ctor); never read. port: name unproven */
+	std::list<CHandler *> m_handlers;  /* +0x20 */
+	bool m_unknown2c;                  /* +0x2c: SOCOM 2: new; false (ctor); no reader found */
+	int m_socket;                      /* +0x30: DECI2 socket, -1 = none */
+	int m_event;                       /* +0x34: the last DECI2 event (1 READ .. 6 ERROR) */
+	int m_last_event;                  /* +0x38: the event CheckEvent printed */
+	int m_write_len;                   /* +0x3c */
+	int m_read_status;                 /* +0x40: cleared with each read. port: name unproven */
+	unsigned char *m_write_buf;        /* +0x44: _wbuf (uncached) */
+	unsigned char *m_read_buf;         /* +0x48: _rbuf (uncached) */
+	int m_read_len;                    /* +0x4c: bytes the host wrote */
+	int m_write_status;                /* +0x50: cleared with each send. port: name unproven */
+	int m_unknown48;                   /* +0x54: cleared by Initalize only */
+	int m_writing;                     /* +0x58: 1 while a send is in progress */
 };
 /* @socom-skeleton decl 3CVU */
 class CVU

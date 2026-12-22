@@ -35,7 +35,11 @@ class CPacket;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub m_console__8CConsole */
-CConsole CConsole::m_console(std::string("default console")); /* __sinit_con_ps2.cpp 0x46a8b0 */
+/* SOCOM 2: source unchanged but for the constructor's argument; 92 bytes, new members and offsets in
+ * zsys.h. Its mark is with 0x5636b8 below, because the data map lists theVoice (gone in SOCOM 2) at the same address */
+CConsole CConsole::m_console("default console"); /* __sinit_con_ps2.cpp 0x46a8b0 */
+
+/* s2_proto 0x5636b8: new; the record of m_console's (0x5636d0) destructor registration, made by __sinit_con_ps2.cpp (0x54a7d0 (s2), deviating: the constructor takes the literal, no string is built and destroyed around it); was @509 (0x4b4618 (release)) */
 
 /* @socom-skeleton stub _wbuf */
 static unsigned char _wbuf[65536];
@@ -51,9 +55,15 @@ static unsigned char *Uncached(unsigned char *buf)
 }
 
 /* @socom-skeleton stub __dt__8CAckListFv */
+/* s2_proto 0x2191b0: deviating; the body is Clear */
 CAckList::~CAckList()
 {
-	/* 0x1edf80: every waiting packet deleted (its slot cleared), then the nodes erased */
+	Clear();
+}
+
+/* s2_proto 0x219100: new; CAckList::Clear, out of the destructor: every waiting packet deleted (its slot cleared), then the nodes erased */
+void CAckList::Clear()
+{
 	for (iterator it = begin(); it != end(); ++it) {
 		if (*it != NULL)
 			delete *it;
@@ -63,6 +73,7 @@ CAckList::~CAckList()
 }
 
 /* @socom-skeleton stub FindPacket__8CAckListFP7CPacket */
+/* s2_proto 0x219050: deviating; compiler only; the walk over SOCOM 2's list class */
 CPacket *CAckList::FindPacket(CPacket *packet)
 {
 	/* 0x1edec0: the first waiting packet CPacket::Compare finds equal */
@@ -73,9 +84,11 @@ CPacket *CAckList::FindPacket(CPacket *packet)
 }
 
 /* @socom-skeleton stub CheckEvent__8CConsoleFv */
+/* s2_proto 0x218f60: deviating; source as before; the static l is plain data (0x557d78 (s2)), its guard init$547 (0x48d4f4 (release)) is gone; the offsets */
 void CConsole::CheckEvent()
 {
 	/* @socom-skeleton stub l$546 */
+	/* s2_proto 0x557d78: deviating; source unchanged; initialised data (was set at the first call) */
 	static int l = 4;
 	/* 0x1eddc0: a new DECI2 event (set by the protocol handler) is printed once */
 	if (m_last_event == m_event)
@@ -93,6 +106,7 @@ void CConsole::CheckEvent()
 }
 
 /* @socom-skeleton stub Initalize__8CConsoleFv */
+/* s2_proto 0x218ed0: deviating; source unchanged; CConsole's offsets */
 void CConsole::Initalize()
 {
 	/* 0x1edd30: no socket; both buffers cleared and addressed through the uncached mirror */
@@ -112,6 +126,7 @@ void CConsole::Initalize()
 }
 
 /* @socom-skeleton stub Disconnect__8CConsoleFv */
+/* s2_proto 0x218e80: deviating; source unchanged; CConsole's offsets */
 int CConsole::Disconnect()
 {
 	/* 0x1edcd0 */
@@ -135,6 +150,7 @@ void CConsole::OnDestroy()
 }
 
 /* @socom-skeleton stub Tick__8CConsoleFv */
+/* s2_proto 0x218da0: deviating; source unchanged; CConsole's offsets */
 int CConsole::Tick()
 {
 	/* 0x1edbf0 (CGame::Tick, every frame): a packet the host wrote into the read buffer is parsed
@@ -154,6 +170,7 @@ int CConsole::Tick()
 }
 
 /* @socom-skeleton stub Send__8CConsoleFP7CPacket */
+/* s2_proto 0x218c90: deviating; source unchanged; CConsole's offsets */
 int CConsole::Send(CPacket *packet)
 {
 	/* 0x1edaf0: the packet copied into the write buffer and sent to the host ('H'); waits while
