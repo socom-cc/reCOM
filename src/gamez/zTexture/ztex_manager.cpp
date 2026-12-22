@@ -77,22 +77,30 @@ namespace zdb
 union _word128;
 /* @socom-skeleton end forward */
 
-/* @socom-skeleton stub m_renderMapNum__Q23zdb8CTexture */
 namespace zdb {
-int CTexture::m_renderMapNum = 2;
+int CTexture::m_renderMapNum = 2; /* 0x5589d8 (s2) */
 }
 
+/* @socom-skeleton stub m_renderMapNum__Q23zdb8CTexture */
+/* s2_proto: removed; (0x48cf40) the same object at its new place, 0x5589d8 (s2), without a row in the map: defined above */
+
 /* @socom-skeleton stub m_renderMapNumBytes__Q23zdb8CTexture */
+/* s2_proto: removed; (0x48cf44) the same object at its new place */
+/* s2_proto 0x5589dc: new; the same object, 65536 */
 namespace zdb {
 int CTexture::m_renderMapNumBytes = 65536;
 }
 
 /* @socom-skeleton stub m_shadowMapSize__Q23zdb8CTexture */
+/* s2_proto: removed; (0x48cf48) the same object at its new place */
+/* s2_proto 0x5589e0: new; the same object, 256 */
 namespace zdb {
 int CTexture::m_shadowMapSize = 256;
 }
 
 /* @socom-skeleton stub m_reflectionMapSize__Q23zdb8CTexture */
+/* s2_proto: removed; (0x48cf4c) the same object at its new place */
+/* s2_proto 0x5589e4: new; the same object, 256 */
 namespace zdb {
 int CTexture::m_reflectionMapSize = 256;
 }
@@ -105,11 +113,20 @@ zdb::CTexManager CTexManager::m_texmanager;
 /* @socom-skeleton stub TexBufParams__Q23zdb11CTexManager */
 namespace zdb {
 float CTexManager::TexBufParams[4];
+int CTexManager::TexPhase[19][3]; /* 0x5c7740 (s2); 17 phases in the release */
 }
 
 /* @socom-skeleton stub TexPhase__Q23zdb11CTexManager */
-namespace zdb {
-int CTexManager::TexPhase[17][3];
+/* s2_proto: removed; (0x527230) the same table at its new place, 0x5c7740 (s2), without a row in the map: defined above */
+
+/* s2_proto 0x3556e0: new; a vector's storage given back; the name is invented */
+template <class T>
+static inline void WipeVector(std::vector<T>& v)
+{
+	std::vector<T> empty;
+
+	v.clear();
+	v.swap(empty);
 }
 
 /* @socom-skeleton body TakeDrawPacket__Q23zdb15CBatchRelocatorFP1Ui */
@@ -120,6 +137,7 @@ void zdb::CBatchRelocator::TakeDrawPacket(unsigned __int128 *spr, unsigned int q
 	}
 
 /* @socom-skeleton body __ct__Q23zdb12CGSTexBufferFv */
+/* s2_proto 0x3572e0: deviating; compiler only; the lists' constructors are inline */
 namespace zdb {
 CGSTexBuffer::CGSTexBuffer()
 	{
@@ -134,11 +152,12 @@ CGSTexBuffer::CGSTexBuffer()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb12CGSTexBufferFv */
+/* s2_proto 0x357220: deviating; _zfree, line tag 83 */
 zdb::CGSTexBuffer::~CGSTexBuffer()
 {
-	/* 0x2fc990: the name (ztex_manager.cpp line 80), both lists and the chain buffer */
+	/* 0x2fc990: the name (ztex_manager.cpp line 80, 83 (s2)), both lists and the chain buffer */
 	if (m_name != NULL)
-		_free(m_name, "ztex_manager.cpp", 80);
+		_zfree(m_name, "ztex_manager.cpp", 83);
 
 	m_name = NULL;
 	m_dyntex_list.m_tex_list.clear();
@@ -147,9 +166,10 @@ zdb::CGSTexBuffer::~CGSTexBuffer()
 }
 
 /* @socom-skeleton body Add__Q23zdb11CDynTexListFPQ23zdb11CDynTexList */
+/* s2_proto 0x357120: deviating; the two other Adds do the work */
 namespace zdb {
-/* port: file-local helper, not an ELF function - the texture-list adds below repeat it
-   inline: a full vector grows by exactly one slot (reserve(size + 1)) before the append */
+/* port: file-local helper, not an ELF function - the texture-list adds and doAddBuffer
+   repeat it inline: a full vector grows by exactly one slot (reserve(size + 1)) before the append */
 template <class T>
 static inline void PushTight(std::vector<T>& v, const T& value)
 {
@@ -167,29 +187,15 @@ void CDynTexList::Add(CDynTexList* list)
 			return;
 
 		for (CTexList::iterator i = list->m_tex_list.begin(); i != list->m_tex_list.end(); ++i)
-		{
-			CTexHandle* handle = *i;
-
-			if (m_tex_list.GetHandle(handle->m_texture) != NULL)
-				continue;
-
-			PushTight<CTexHandle*>(m_tex_list, handle);
-
-			CTexPalette* palette = handle->m_texture->m_palette;
-
-			if (palette != NULL && std::find(m_pal_list.begin(), m_pal_list.end(), palette) == m_pal_list.end())
-				PushTight<CTexPalette*>(m_pal_list, palette);
-		}
+			Add(*i, true);
 
 		for (CTexPalList::iterator i = list->m_pal_list.begin(); i != list->m_pal_list.end(); ++i)
-		{
-			if (std::find(m_pal_list.begin(), m_pal_list.end(), *i) == m_pal_list.end())
-				PushTight<CTexPalette*>(m_pal_list, *i);
-		}
+			Add(*i, true);
 	}
 }
 
 /* @socom-skeleton body Add__Q23zdb11CDynTexListFPQ23zdb10CTexHandleb */
+/* s2_proto 0x357070: deviating; the list grows by one place; the palette goes through the other Add */
 namespace zdb {
 void CDynTexList::Add(CTexHandle* handle, bool check)
 	{
@@ -198,45 +204,30 @@ void CDynTexList::Add(CTexHandle* handle, bool check)
 		if (check && m_tex_list.GetHandle(handle->m_texture) != NULL)
 			return;
 
-		m_tex_list.push_back(handle);
+		PushTight<CTexHandle*>(m_tex_list, handle);
 
 		CTexPalette* palette = handle->m_texture->m_palette;
 
-		if (palette == NULL)
-			return;
-
-		if (check)
-		{
-			for (CTexPalList::iterator i = m_pal_list.begin(); i != m_pal_list.end(); ++i)
-			{
-				if (*i == palette)
-					return;
-			}
-		}
-
-		m_pal_list.push_back(palette);
+		if (palette != NULL)
+			Add(palette, check);
 	}
 }
 
 /* @socom-skeleton body Add__Q23zdb11CDynTexListFPQ23zdb11CTexPaletteb */
+/* s2_proto 0x356f80: deviating; the list grows by one place */
 namespace zdb {
 void CDynTexList::Add(CTexPalette* palette, bool check)
 	{
 		/* 0x2fc550 */
-		if (check)
-		{
-			for (CTexPalList::iterator i = m_pal_list.begin(); i != m_pal_list.end(); ++i)
-			{
-				if (*i == palette)
-					return;
-			}
-		}
+		if (check && std::find(m_pal_list.begin(), m_pal_list.end(), palette) != m_pal_list.end())
+			return;
 
-		m_pal_list.push_back(palette);
+		PushTight<CTexPalette*>(m_pal_list, palette);
 	}
 }
 
 /* @socom-skeleton stub SetDynTexList__Q23zdb12CGSTexBufferFPQ23zdb11CDynTexList */
+/* s2_proto 0x356f40: deviating; CDynTexList::Add of the list */
 void zdb::CGSTexBuffer::SetDynTexList(zdb::CDynTexList *list)
 {
 	/* 0x2fc3b0: the buffer holds exactly the list's textures (checked adds) and the list's
@@ -244,24 +235,12 @@ void zdb::CGSTexBuffer::SetDynTexList(zdb::CDynTexList *list)
 	m_dyntex_list.m_tex_list.clear();
 	m_dyntex_list.m_pal_list.clear();
 
-	if (list != NULL)
-	{
-		for (CTexList::iterator i = list->m_tex_list.begin(); i != list->m_tex_list.end(); ++i)
-			m_dyntex_list.Add(*i, true);
-
-		CTexPalList& pals = m_dyntex_list.m_pal_list;
-
-		for (CTexPalList::iterator i = list->m_pal_list.begin(); i != list->m_pal_list.end(); ++i)
-		{
-			if (std::find(pals.begin(), pals.end(), *i) == pals.end())
-				zdb::PushTight<CTexPalette*>(pals, *i);
-		}
-	}
-
+	m_dyntex_list.Add(list);
 	m_chainp = NULL;
 }
 
 /* @socom-skeleton stub Add__Q23zdb12CGSTexBufferFPQ23zdb8CTexListb */
+/* s2_proto 0x356e70: deviating; the palettes go through CDynTexList::Add */
 void zdb::CGSTexBuffer::Add(zdb::CTexList *list, bool check)
 {
 	/* 0x2fc260: add each handle of the list (checked as asked) and its texture's palette
@@ -273,23 +252,20 @@ void zdb::CGSTexBuffer::Add(zdb::CTexList *list, bool check)
 		CTexHandle* handle = (*list)[i];
 
 		m_dyntex_list.Add(handle, check);
-		m_chainp = NULL;
+		ResetChain();
 
 		CTexPalette* palette = handle->m_texture->m_palette;
 
-		if (palette == NULL)
-			continue;
-
-		CTexPalList& pals = m_dyntex_list.m_pal_list;
-
-		if (!check || std::find(pals.begin(), pals.end(), palette) == pals.end())
-			zdb::PushTight<CTexPalette*>(pals, palette);
-
-		m_chainp = NULL;
+		if (palette != NULL)
+		{
+			m_dyntex_list.Add(palette, check);
+			ResetChain();
+		}
 	}
 }
 
 /* @socom-skeleton stub Setup__Q23zdb12CGSTexBufferFff */
+/* s2_proto 0x356ce0: deviating; compiler only; the float to unsigned conversions are inline */
 unsigned int zdb::CGSTexBuffer::Setup(float start, float end)
 {
 	/* 0x2fc100: cover [start, end) of the texture area (fractions; unsigned conversions);
@@ -310,15 +286,46 @@ unsigned int zdb::CGSTexBuffer::Setup(float start, float end)
 	return m_endAddress;
 }
 
-/* @socom-skeleton body Hookup__Q23zdb12CGSTexBufferFPQ23zdb9CAssetLib */
-namespace zdb {
-/* port: helper for the palette test Hookup repeats inline */
-static bool PaletteMatches(const CTexPalette* pal, const CTexture* tex)
+/* s2_proto 0x356cc0: new; covers the blocks from start to end; always a new chain */
+u32 zdb::CGSTexBuffer::Setup(u32 start, u32 end)
 {
-	/* the test Hookup (0x2fbc50) repeats inline: same id, same library name */
-	return tex->m_palID == pal->m_id && strcmp(pal->m_AssetLib->m_name, tex->m_AssetLib->m_name) == 0;
+	m_nextAddress = start;
+	m_startAddress = start;
+	m_endAddress = end;
+	m_chainp = NULL;
+	return m_endAddress;
 }
 
+/* s2_proto 0x356be0: new; the first palette of the list with this texture's id and library name; false without one */
+bool zdb::CTexture::FindPalette(zdb::CTexPalList& palettes)
+{
+	/* the release has this inline three times in Hookup */
+	for (CTexPalList::iterator p = palettes.begin(); p != palettes.end(); ++p)
+	{
+		if (m_palID == (*p)->m_id && strcmp((*p)->m_AssetLib->m_name, m_AssetLib->m_name) == 0)
+		{
+			m_palette = *p;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/* s2_proto 0x356b90: new; for CAssetList's search of a handle (0x2664a0 (s2)) */
+bool zdb::CTexture::IsInReverseMipList(zdb::CTexture* texture)
+{
+	bool found = false;
+
+	for (u32 i = 0; i < m_reverse_miplist.size() && !found; i++)
+		found = m_reverse_miplist[i] == texture;
+
+	return found;
+}
+
+/* @socom-skeleton body Hookup__Q23zdb12CGSTexBufferFPQ23zdb9CAssetLib */
+/* s2_proto 0x3568f0: deviating; the palette searches are CTexture::FindPalette; a palette of another library goes through CDynTexList::Add */
+namespace zdb {
 void CGSTexBuffer::Hookup(CAssetLib* lib)
 	{
 		/* 0x2fbc50: give every listed handle its texture's GS address and resolve the
@@ -332,53 +339,15 @@ void CGSTexBuffer::Hookup(CAssetLib* lib)
 			CTexture* tex = (*h)->m_texture;
 			(*h)->m_gsAddr = tex->m_gsaddr;
 
-			if (tex->m_palettized)
+			if (tex->m_palettized && !tex->FindPalette(m_dyntex_list.m_pal_list) && !(lib != NULL && tex->FindPalette(lib->m_palettes)))
 			{
-				bool found = false;
-				CTexPalList& pals = m_dyntex_list.m_pal_list;
-
-				for (CTexPalList::iterator p = pals.begin(); p != pals.end() && !found; ++p)
+				for (CAssetList::iterator l = CAssetMgr::m_assets.begin(); l != CAssetMgr::m_assets.end(); ++l)
 				{
-					if (PaletteMatches(*p, tex))
+					if (tex->FindPalette((*l)->m_palettes))
 					{
-						tex->m_palette = *p;
-						found = true;
-					}
-				}
-
-				if (!found && lib != NULL)
-				{
-					for (CTexPalList::iterator p = lib->m_palettes.begin(); p != lib->m_palettes.end() && !found; ++p)
-					{
-						if (PaletteMatches(*p, tex))
-						{
-							tex->m_palette = *p;
-							found = true;
-						}
-					}
-				}
-
-				for (CAssetList::iterator l = CAssetMgr::m_assets.begin(); !found && l != CAssetMgr::m_assets.end(); ++l)
-				{
-					CTexPalList& libpals = (*l)->m_palettes;
-
-					for (CTexPalList::iterator p = libpals.begin(); p != libpals.end() && !found; ++p)
-					{
-						if (PaletteMatches(*p, tex))
-						{
-							tex->m_palette = *p;
-							found = true;
-						}
-					}
-
-					if (found)
-					{
-						CTexPalette* pal = tex->m_palette;
-
-						if (std::find(pals.begin(), pals.end(), pal) == pals.end())
-							pals.push_back(pal);
-
-						m_chainp = NULL;
+						m_dyntex_list.Add(tex->m_palette, true);
+						ResetChain();
+						break;
 					}
 				}
 			}
@@ -419,17 +388,42 @@ void CGSTexBuffer::Hookup(CAssetLib* lib)
 /* @socom-skeleton stub RelocateAll__Q23zdb12CGSTexBufferFv */
 /* release: removed; EndBatchReloc, its only caller, now calls Load, whose standing-chain branch re-lays the addresses the same way; UpdateTextureSelects' palette loop took over its store-only-if-changed test */
 
+/* s2_proto 0x3567e0: new; a function of its own again, as in the prototype; for Load's standing chain */
+void zdb::CGSTexBuffer::RelocateAll()
+{
+	/* the GS addresses laid out again, in MakeChain's order; no overflow test */
+	m_nextAddress = m_startAddress;
+
+	for (CTexPalList::iterator i = m_dyntex_list.m_pal_list.begin(); i != m_dyntex_list.m_pal_list.end(); ++i)
+	{
+		if ((*i)->m_gsaddr != m_nextAddress)
+			(*i)->m_gsaddr = m_nextAddress;
+
+		m_nextAddress += (*i)->m_size / 256;
+	}
+
+	for (CTexList::iterator i = m_dyntex_list.m_tex_list.begin(); i != m_dyntex_list.m_tex_list.end(); ++i)
+	{
+		CTexture* tex = (*i)->m_texture;
+
+		if (tex->m_gsaddr != m_nextAddress)
+			tex->m_gsaddr = m_nextAddress;
+
+		m_nextAddress += tex->m_gsWords;
+	}
+}
+
 /* @socom-skeleton stub MakeChain__Q23zdb12CGSTexBufferFP1i */
+/* s2_proto 0x3565b0: deviating; no second argument; gives the chain back */
 _word128 * refLoadImage(_word128 *, unsigned int, unsigned int, void *, unsigned int, unsigned int, unsigned int); /* defined below (0x2fb840) */
 
-void zdb::CGSTexBuffer::MakeChain(unsigned __int128 *chain, int)
+_word128* zdb::CGSTexBuffer::MakeChain(_word128 *chain)
 {
-	/* 0x2fb9a0 (port: the skeleton declares void; the ELF returns the chain start, which
-	 * Load keeps from its own argument). Lays the palettes, then the textures, out from
+	/* 0x2fb9a0: gives the chain's start back, which Load keeps. Lays the palettes, then the textures, out from
 	 * m_startAddress in 64-word blocks (skipping any that would overflow when
 	 * m_checkForOverflow), appends an image upload for each one with a buffer, and ends
 	 * with a DMA END tag carrying GIFtag A+D TEXFLUSH. */
-	_word128* p = reinterpret_cast<_word128*>(chain);
+	_word128* p = chain;
 	m_nextAddress = m_startAddress;
 
 	for (CTexPalList::iterator i = m_dyntex_list.m_pal_list.begin(); i != m_dyntex_list.m_pal_list.end(); ++i)
@@ -475,9 +469,11 @@ void zdb::CGSTexBuffer::MakeChain(unsigned __int128 *chain, int)
 	p[2].u64[0] = 0;
 	p[2].u64[1] = 0x3f;                  /* TEXFLUSH */
 	FlushCache(0);
+	return chain;
 }
 
 /* @socom-skeleton stub refLoadImage__FP8_word128UiUiPvUiUiUi */
+/* s2_proto 0x356440: deviating; compiler only; the order of the constants */
 _word128 * refLoadImage(_word128 *p, unsigned int gsaddr, unsigned int psm, void *buffer, unsigned int size, unsigned int width, unsigned int height)
 {
 	/* 0x2fb840: a host-to-local image transfer as a DMA chain for the GIF (path 3):
@@ -533,6 +529,7 @@ _word128 * refLoadImage(_word128 *p, unsigned int gsaddr, unsigned int psm, void
 
 /* @socom-skeleton stub Load__Q23zdb12CGSTexBufferFb */
 /* release 0x312a00: deviating; the chain packet is reserved, not resized (it stays empty, MakeChain writes into its room): gone with resize are its fill qword 0x43a850 and insert's "vector::insert length error" 0x458f60, new is reserve's "vector::reserve length error" 0x46fd00 (release); a test of the library's name against "TexAlpha:" (0x46fcc8 (release)) whose result is unused */
+/* s2_proto 0x3562d0: deviating; the standing chain is laid out again by RelocateAll */
 unsigned __int128 * zdb::CGSTexBuffer::Load(bool upload)
 {
 	/* 0x2fb610: nothing to upload while the buffer holds no textures or palettes. */
@@ -561,31 +558,12 @@ unsigned __int128 * zdb::CGSTexBuffer::Load(bool upload)
 		if (m_pktbuf.capacity() < qwc)
 			m_pktbuf.reserve(qwc);
 
-		MakeChain(reinterpret_cast<unsigned __int128*>(m_pktbuf.data()), qwc);
-		m_chainp = reinterpret_cast<s64*>(m_pktbuf.data());
+		m_chainp = reinterpret_cast<s64*>(MakeChain(m_pktbuf.data()));
 	}
 	else
 	{
 		/* The chain stands: only re-lay the GS addresses in the same order. */
-		m_nextAddress = m_startAddress;
-
-		for (CTexPalList::iterator i = m_dyntex_list.m_pal_list.begin(); i != m_dyntex_list.m_pal_list.end(); ++i)
-		{
-			if ((*i)->m_gsaddr != m_nextAddress)
-				(*i)->m_gsaddr = m_nextAddress;
-
-			m_nextAddress += (*i)->m_size / 256;
-		}
-
-		for (CTexList::iterator i = m_dyntex_list.m_tex_list.begin(); i != m_dyntex_list.m_tex_list.end(); ++i)
-		{
-			CTexture* tex = (*i)->m_texture;
-
-			if (tex->m_gsaddr != m_nextAddress)
-				tex->m_gsaddr = m_nextAddress;
-
-			m_nextAddress += tex->m_gsWords;
-		}
+		RelocateAll();
 	}
 
 	if (upload)
@@ -613,6 +591,7 @@ void zdb::CGSTexBuffer::ReserveChain(unsigned int qwc)
 }
 
 /* @socom-skeleton stub Add__Q23zdb12CGSTexBufferFPQ23zdb9CAssetLibb */
+/* s2_proto 0x3560e0: deviating; the palettes go through CDynTexList::Add */
 void zdb::CGSTexBuffer::Add(zdb::CAssetLib *lib, bool check)
 {
 	/* 0x2fb420: the buffer takes the library (Load's Hookup uses it), every texture handle
@@ -623,22 +602,46 @@ void zdb::CGSTexBuffer::Add(zdb::CAssetLib *lib, bool check)
 	for (CTexList::iterator i = lib->m_textures.begin(); i != lib->m_textures.end(); ++i)
 	{
 		m_dyntex_list.Add(*i, check);
-		m_chainp = NULL;
+		ResetChain();
 	}
 
 	CTexPalList palettes = lib->m_palettes;
-	CTexPalList& pals = m_dyntex_list.m_pal_list;
 
 	for (CTexPalList::iterator i = palettes.begin(); i != palettes.end(); ++i)
 	{
-		if (!check || std::find(pals.begin(), pals.end(), *i) == pals.end())
-			zdb::PushTight<CTexPalette*>(pals, *i);
-
-		m_chainp = NULL;
+		m_dyntex_list.Add(*i, check);
+		ResetChain();
 	}
 }
 
+/* s2_proto 0x356220: new; the chain packet's storage given back */
+void zdb::CGSTexBuffer::WipeChain()
+{
+	m_pktbuf.clear();
+	WipeVector(m_pktbuf);
+	m_chainp = NULL;
+}
+
+/* s2_proto 0x356040: new; the constructor, inline in the release's static initialiser (which our source lacked) */
+zdb::CTexManager::CTexManager()
+{
+	m_renderMapNum = CTexture::m_renderMapNum;
+	m_renderMapNumBytes = CTexture::m_renderMapNumBytes;
+	m_shadowMapSize = CTexture::m_shadowMapSize;
+	m_reflectionMapSize = CTexture::m_reflectionMapSize;
+
+	/* 0.2, 0.6, 0.4, 0.8 until doSetupBuffers reads dyntex.rdr (port: written out because the port's
+	 * compiler rounds constants towards zero) */
+	TexBufParams[0] = 0.200000003f;
+	TexBufParams[1] = 0.600000024f;
+	TexBufParams[2] = 0.400000006f;
+	TexBufParams[3] = 0.800000012f;
+
+	reserve(128);
+}
+
 /* @socom-skeleton body doAddBuffer__Q23zdb11CTexManagerFPCcff */
+/* s2_proto 0x355dc0: deviating; the list grows by one place; _zfree and _zstrdup, line tags 96 and 97 */
 namespace zdb {
 u32 CTexManager::doAddBuffer(const char* name, f32 start, f32 end)
 	{
@@ -646,9 +649,9 @@ u32 CTexManager::doAddBuffer(const char* name, f32 start, f32 end)
 		CGSTexBuffer* buffer = new CGSTexBuffer();
 
 		if (buffer->m_name != NULL)
-			_free(buffer->m_name, "ztex_manager.cpp", 0x5d);
+			_zfree(buffer->m_name, "ztex_manager.cpp", 0x60);
 		buffer->m_name = NULL;
-		buffer->m_name = name ? _strdup(name, "ztex_manager.cpp", 0x5e) : NULL;
+		buffer->m_name = name ? _zstrdup(name, "ztex_manager.cpp", 0x61) : NULL;
 
 		u32 base = CTexture::m_baseAddress;
 		u32 range = CTexture::m_endAddress - base;
@@ -665,13 +668,14 @@ u32 CTexManager::doAddBuffer(const char* name, f32 start, f32 end)
 
 		/* port: the ELF vector is vector_pod<Ui> holding CGSTexBuffer *; the base stays
 		 * vector<CDynTexList *> until the held AddToBatch (ztexture_holding.cpp) is amended. */
-		push_back(reinterpret_cast<CDynTexList*>(buffer));
+		PushTight<CDynTexList*>(*this, reinterpret_cast<CDynTexList*>(buffer));
 
 		return size() - 1;
 	}
 }
 
 /* @socom-skeleton stub doDelBuffer__Q23zdb11CTexManagerFPQ23zdb12CGSTexBuffer */
+/* s2_proto 0x355c70: deviating; compiler only; the destructor is called; std::remove is the new library's */
 void zdb::CTexManager::doDelBuffer(zdb::CGSTexBuffer *buffer)
 {
 	/* 0x2fb050: take the buffer out of the list and delete it (the destructor is inlined
@@ -684,6 +688,7 @@ void zdb::CTexManager::doDelBuffer(zdb::CGSTexBuffer *buffer)
 }
 
 /* @socom-skeleton stub WipePktBuf__Q23zdb11CTexManagerFv */
+/* s2_proto 0x355bf0: deviating; CGSTexBuffer::WipeChain for each buffer */
 void zdb::CTexManager::WipePktBuf()
 {
 	/* 0x2fafa0 (CGameMenu::SwitchMenu): every buffer's upload packet released and its
@@ -695,34 +700,12 @@ void zdb::CTexManager::WipePktBuf()
 		CGSTexBuffer* buffer = reinterpret_cast<CGSTexBuffer*>(manager[i]); /* port: see doAddBuffer */
 
 		if (buffer != NULL)
-		{
-			buffer->m_pktbuf.clear();
-			std::vector<_word128>().swap(buffer->m_pktbuf);
-			buffer->m_chainp = NULL;
-		}
+			buffer->WipeChain();
 	}
 }
 
 /* @socom-skeleton stub doSetupBuffers__Q23zdb11CTexManagerFPCc */
-namespace {
-/* port: no symbol - doSetupBuffers repeats this inline for each buffer: a named
- * CGSTexBuffer over [start, end) of the texture area, appended; returns its index */
-s32 SetupBuffer(zdb::CTexManager& manager, const char* name, f32 start, f32 end)
-{
-	zdb::CGSTexBuffer* buffer = new zdb::CGSTexBuffer();
-
-	if (buffer->m_name != NULL)
-		_free(buffer->m_name, "ztex_manager.cpp", 93);
-
-	buffer->m_name = NULL;
-	buffer->m_name = name ? _strdup(name, "ztex_manager.cpp", 94) : NULL;
-	buffer->Setup(start, end);
-	/* port: the ELF vector is vector_pod<Ui> holding CGSTexBuffer * (see doAddBuffer) */
-	manager.push_back(reinterpret_cast<zdb::CDynTexList*>(buffer));
-	return manager.size() - 1;
-}
-}
-
+/* s2_proto 0x355830: deviating; four buffers more (TexCustomNS:0 to 2, Subtitles); all are made by doAddBuffer */
 void zdb::CTexManager::doSetupBuffers(const char *)
 {
 	/* 0x2fa3c0: the game's GS texture buffers. dyntex.rdr "boundaries" x splits the
@@ -745,30 +728,35 @@ void zdb::CTexManager::doSetupBuffers(const char *)
 		zrdr_free(dyntex);
 	}
 
-	TexPhase[15][0] = SetupBuffer(m_texmanager, "TexShadow:A", 0.0f, TexBufParams[0]);
+	TexPhase[15][0] = m_texmanager.doAddBuffer("TexShadow:A", 0.0f, TexBufParams[0]);
 
 	for (s32 hud = 12; hud < 14; hud++)
 	{
 		char name[64];
 		sprintf(name, "TexHUD%d:B1", hud - 12);
-		TexPhase[hud][0] = SetupBuffer(m_texmanager, name, TexBufParams[0], TexBufParams[1]);
+		TexPhase[hud][0] = m_texmanager.doAddBuffer(name, TexBufParams[0], TexBufParams[1]);
 		sprintf(name, "TexHUD%d:B2", hud - 12);
-		TexPhase[hud][1] = SetupBuffer(m_texmanager, name, TexBufParams[1], 1.0f);
+		TexPhase[hud][1] = m_texmanager.doAddBuffer(name, TexBufParams[1], 1.0f);
 	}
 
-	TexPhase[14][0] = SetupBuffer(m_texmanager, "TexHUDSmall:A", 0.0f, TexBufParams[0]);
-	TexPhase[2][0] = SetupBuffer(m_texmanager, "TexCommonCS:B1", TexBufParams[0], TexBufParams[1]);
-	TexPhase[2][1] = SetupBuffer(m_texmanager, "TexCommonCS:B2", TexBufParams[1], 1.0f);
-	TexPhase[11][0] = SetupBuffer(m_texmanager, "TexAlpha:B1", TexBufParams[0], TexBufParams[1]);
-	TexPhase[11][1] = SetupBuffer(m_texmanager, "TexAlpha:B2", TexBufParams[1], 1.0f);
-	TexPhase[0][0] = SetupBuffer(m_texmanager, "TexWorld:B", TexBufParams[0], 1.0f);
-	TexPhase[16][0] = SetupBuffer(m_texmanager, "TexCustomCS:0", 0.0f, 0.00100000005f /* 0x3a83126f */);
-	TexPhase[16][1] = SetupBuffer(m_texmanager, "TexCustomCS:1", 0.0f, 0.00100000005f /* 0x3a83126f */);
-	TexPhase[16][2] = SetupBuffer(m_texmanager, "TexCustomCS:2", 0.0f, 0.00100000005f /* 0x3a83126f */);
+	TexPhase[14][0] = m_texmanager.doAddBuffer("TexHUDSmall:A", 0.0f, TexBufParams[0]);
+	TexPhase[2][0] = m_texmanager.doAddBuffer("TexCommonCS:B1", TexBufParams[0], TexBufParams[1]);
+	TexPhase[2][1] = m_texmanager.doAddBuffer("TexCommonCS:B2", TexBufParams[1], 1.0f);
+	TexPhase[11][0] = m_texmanager.doAddBuffer("TexAlpha:B1", TexBufParams[0], TexBufParams[1]);
+	TexPhase[11][1] = m_texmanager.doAddBuffer("TexAlpha:B2", TexBufParams[1], 1.0f);
+	TexPhase[0][0] = m_texmanager.doAddBuffer("TexWorld:B", TexBufParams[0], 1.0f);
+	TexPhase[16][0] = m_texmanager.doAddBuffer("TexCustomCS:0", 0.0f, 0.00100000005f /* 0x3a83126f */);
+	TexPhase[16][1] = m_texmanager.doAddBuffer("TexCustomCS:1", 0.0f, 0.00100000005f /* 0x3a83126f */);
+	TexPhase[16][2] = m_texmanager.doAddBuffer("TexCustomCS:2", 0.0f, 0.00100000005f /* 0x3a83126f */);
+	TexPhase[17][0] = m_texmanager.doAddBuffer("TexCustomNS:0", 0.0f, 0.00100000005f);
+	TexPhase[17][1] = m_texmanager.doAddBuffer("TexCustomNS:1", 0.0f, 0.00100000005f);
+	TexPhase[17][2] = m_texmanager.doAddBuffer("TexCustomNS:2", 0.0f, 0.00100000005f);
+	TexPhase[18][0] = m_texmanager.doAddBuffer("Subtitles", 0.0f, 1.0f);
 }
 
 /* @socom-skeleton stub DestroyBuffers__Q23zdb11CTexManagerFRQ23zdb11CTexManagerb */
 /* release 0x311600: deviating; source unchanged; before the null test each buffer's chain vector goes through the compiler-made accessor 0x249f10 (release) (it returns its argument) and the answer is dropped (0x311638 (release)) */
+/* s2_proto 0x355780: deviating; 19 phases */
 void zdb::CTexManager::DestroyBuffers(zdb::CTexManager &manager, bool all)
 {
 	/* 0x2fa270: delete the buffers from the last one down (all of them, or all but the
@@ -786,7 +774,7 @@ void zdb::CTexManager::DestroyBuffers(zdb::CTexManager &manager, bool all)
 		manager.pop_back();
 	}
 
-	for (s32 phase = 0; phase < 17; phase++)
+	for (s32 phase = 0; phase < 19; phase++)
 	{
 		TexPhase[phase][0] = 0;
 		TexPhase[phase][1] = 0;
@@ -795,6 +783,7 @@ void zdb::CTexManager::DestroyBuffers(zdb::CTexManager &manager, bool all)
 }
 
 /* @socom-skeleton stub ClearPktBufs__Q23zdb11CTexManagerFRQ23zdb11CTexManagerb */
+/* s2_proto 0x355620: deviating; CGSTexBuffer::WipeChain, inline */
 void zdb::CTexManager::ClearPktBufs(zdb::CTexManager &manager, bool all)
 {
 	/* 0x2fa130 (ReOpen_Unload1): the upload packets of every buffer (all, or all but the
@@ -805,14 +794,13 @@ void zdb::CTexManager::ClearPktBufs(zdb::CTexManager &manager, bool all)
 			continue;
 
 		CGSTexBuffer* buffer = reinterpret_cast<CGSTexBuffer*>(manager[i]); /* port: see doAddBuffer */
-		buffer->m_pktbuf.clear();
-		std::vector<_word128>().swap(buffer->m_pktbuf);
-		buffer->m_chainp = NULL;
+		buffer->WipeChain();
 	}
 }
 
 /* @socom-skeleton stub UpdateTextureSelects__Q23zdb12CGSTexBufferFv */
 /* release 0x3113e0: deviating; a palette's block is stored only when it changed; each texture's select packet is patched by the new CTexture::UpdateTextureSelects (0x3112a0 (release)), which returns the next block; a sync at the end */
+/* s2_proto 0x3554e0: deviating; compiler only; the iterators are in memory */
 void zdb::CGSTexBuffer::UpdateTextureSelects()
 {
 	/* 0x2f9f20: re-lay palettes then textures from m_startAddress and patch each texture's
@@ -841,6 +829,7 @@ void zdb::CGSTexBuffer::UpdateTextureSelects()
 }
 
 /* release 0x3112a0: new; name: the user's decision (name sheet row 395) */
+/* s2_proto 0x355370: deviating; compiler only; the word is in memory */
 unsigned int zdb::CTexture::UpdateTextureSelects(unsigned int oldAddr, unsigned int addr)
 {
 	/* the per-texture block of the prototype's CGSTexBuffer::UpdateTextureSelects, now
@@ -877,6 +866,7 @@ unsigned int zdb::CTexture::UpdateTextureSelects(unsigned int oldAddr, unsigned 
 
 /* @socom-skeleton stub MIPUpdateTextureSelects__Q23zdb8CTextureFUiUi */
 /* release 0x3110b0: deviating; each MIPTBP word is patched in a copy and written back (cached and uncached) once, only when a field changed */
+/* s2_proto 0x355170: deviating; compiler only; the words are in memory */
 /* port: file-local helper, not an ELF function - 0x2f9d00 writes this inline for MIPTBP1 and
    MIPTBP2: each of TBP1 (bits 0-13), TBP2 (bits 20-33) and TBP3 (bits 40-53) naming the old
    block moves to the new one; the word goes to the cached pointer and its uncached alias
@@ -924,6 +914,7 @@ void zdb::CTexture::MIPUpdateTextureSelects(unsigned int oldAddr, unsigned int n
 }
 
 /* @socom-skeleton body ClearAll__Q23zdb15CBatchRelocatorFv */
+/* s2_proto 0x355070: deviating; _zfree, line tag 91 */
 /* held from src/gamez/zTexture/ztex_manager.cpp:18 */
 namespace zdb {
 void CBatchRelocator::ClearAll()
@@ -935,13 +926,14 @@ void CBatchRelocator::ClearAll()
 		buffer->m_pktbuf.clear();
 
 		if (buffer->m_name != NULL)
-			_free(buffer->m_name, "ztex_manager.cpp", 88);
+			_zfree(buffer->m_name, "ztex_manager.cpp", 91);
 
 		buffer->m_name = NULL;
 	}
 }
 
 /* @socom-skeleton body AddToBatch__Q23zdb15CBatchRelocatorCFPQ23zdb10CTexHandle */
+/* s2_proto 0x3550d0: deviating; compiler only; the chain is dropped by a call */
 /* held from src/gamez/zTexture/ztex_manager.cpp:12 */
 namespace zdb {
 void CBatchRelocator::AddToBatch(zdb::CTexHandle* handle) const
@@ -949,12 +941,13 @@ void CBatchRelocator::AddToBatch(zdb::CTexHandle* handle) const
 		/* 0x2f9b20: buffer 0 lists the handle (once) and its chain is rebuilt at the end */
 		CGSTexBuffer* buffer = reinterpret_cast<CGSTexBuffer*>(CTexManager::m_texmanager[0]); /* port: the ELF vector holds CGSTexBuffer * (see doAddBuffer) */
 		buffer->m_dyntex_list.Add(handle, true);
-		buffer->m_chainp = NULL;
+		buffer->ResetChain();
 	}
 }
 
 /* @socom-skeleton body EndBatchReloc__Q23zdb15CBatchRelocatorCFv */
 /* release 0x311010: deviating; buffer 0's Load(true) instead of the inline copy of Load with RelocateAll */
+/* s2_proto 0x355120: deviating; compiler only; a tail call */
 /* held from src/gamez/zTexture/ztex_manager.cpp:23 */
 namespace zdb {
 void CBatchRelocator::EndBatchReloc() const /* port: the ELF has only EndBatchReloc__Q23zdb15CBatchRelocatorCFv */
@@ -967,6 +960,7 @@ void CBatchRelocator::EndBatchReloc() const /* port: the ELF has only EndBatchRe
 }
 
 /* @socom-skeleton body StartBatchReloc__Q23zdb15CBatchRelocatorCFv */
+/* s2_proto 0x355140: deviating; compiler only; the lists are emptied inline */
 /* held from src/gamez/zTexture/ztex_manager.cpp:28 */
 namespace zdb {
 void CBatchRelocator::StartBatchReloc() const /* port: the ELF has only StartBatchReloc__Q23zdb15CBatchRelocatorCFv */
@@ -978,3 +972,19 @@ void CBatchRelocator::StartBatchReloc() const /* port: the ELF has only StartBat
 		buffer->m_chainp = NULL;
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* deviating functions without source here:
+ *   0x355110 (s2)  CGSTexBuffer::ResetChain (ztex.h). The map pairs it with a begin() of the same size, but it clears the
+ *                  chain pointer
+ *   0x357340 (s2)  the new library's remove_copy, for doDelBuffer
+ *   0x3573b0 (s2)  the new library's vector<_word128>::reserve
+ *   0x357530 (s2)  ~CTexManager, made by the compiler
+ *   0x54e7f0 (s2)  the static initialiser; it calls the constructor 0x356040 (s2) */
+/* s2_proto 0x526c68: new; the string "TexCustomNS:0" */
+/* s2_proto 0x526c78: new; the string "TexCustomNS:1" */
+/* s2_proto 0x526c88: new; the string "TexCustomNS:2" */
+/* s2_proto 0x526c98: new; the string "Subtitles" */
+/* s2_proto 0x526ca8: new; the string "TexAlpha:", the release's 0x46fcc8 at its new place */
+/* s2_proto 0x526cc0: new; the string "vector::reserve length error\n", the release's 0x46fd00 at its new place */
+/* s2_proto 0x526ce0: new; the string "Memory allocation failure", the release's 0x46fce0 at its new place */

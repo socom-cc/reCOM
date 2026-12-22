@@ -10,6 +10,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body Create__Q23zdb10CTexHandleFPQ23zdb8CTexture */
+/* s2_proto 0x354d80: deviating; _zfree and _zstrdup, line tags 107 and 108 */
 namespace zdb {
 CTexHandle* CTexHandle::Create(CTexture* texture)
 	{
@@ -32,10 +33,10 @@ CTexHandle* CTexHandle::Create(CTexture* texture)
 			char* name = texture->m_name;
 
 			/* 0x2f97e0: the inlined SetTexture tags the name's records with its own lines
-			 * (91 / 92, 0x2f9848 / 0x2f9864) */
+			 * (91 / 92, 0x2f9848 / 0x2f9864; 107 / 108 at 0x354de8 / 0x354e10 (s2)) */
 			if (handle->m_name != NULL)
 			{
-				_free(handle->m_name, "ztex_handle.cpp", 0x5b);
+				_zfree(handle->m_name, "ztex_handle.cpp", 0x6b);
 			}
 
 			handle->m_name = NULL;
@@ -46,7 +47,7 @@ CTexHandle* CTexHandle::Create(CTexture* texture)
 			}
 			else
 			{
-				handle->m_name = _strdup(name, "ztex_handle.cpp", 0x5c);
+				handle->m_name = _zstrdup(name, "ztex_handle.cpp", 0x6c);
 			}
 
 			texture->m_htex_count++;
@@ -58,6 +59,7 @@ CTexHandle* CTexHandle::Create(CTexture* texture)
 }
 
 /* @socom-skeleton stub Destroy__Q23zdb10CTexHandleFPQ23zdb10CTexHandle */
+/* s2_proto 0x354ce0: deviating; _zfree */
 void zdb::CTexHandle::Destroy(zdb::CTexHandle *handle)
 {
 	/* 0x2f9750: drop one reference; the last one releases the texture (deleted when no
@@ -77,13 +79,14 @@ void zdb::CTexHandle::Destroy(zdb::CTexHandle *handle)
 	}
 
 	if (handle->m_name != NULL)
-		_free(handle->m_name, "ztex_handle.cpp", 0x21);
+		_zfree(handle->m_name, "ztex_handle.cpp", 0x21);
 
 	handle->m_name = NULL;
 	delete handle;
 }
 
 /* @socom-skeleton stub SetTexture__Q23zdb10CTexHandleFPQ23zdb8CTexture */
+/* s2_proto 0x354c30: deviating; _zfree and _zstrdup, line tags 107 and 108 */
 void zdb::CTexHandle::SetTexture(zdb::CTexture *texture)
 {
 	/* 0x2f96b0: release the old texture, take the new one's name and a reference to it */
@@ -98,9 +101,9 @@ void zdb::CTexHandle::SetTexture(zdb::CTexture *texture)
 	char* name = texture->m_name;
 
 	if (m_name != NULL)
-		_free(m_name, "ztex_handle.cpp", 0x5b);
+		_zfree(m_name, "ztex_handle.cpp", 0x6b);
 
 	m_name = NULL;
-	m_name = name != NULL ? _strdup(name, "ztex_handle.cpp", 0x5c) : NULL;
+	m_name = name != NULL ? _zstrdup(name, "ztex_handle.cpp", 0x6c) : NULL;
 	texture->m_htex_count++;
 }

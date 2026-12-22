@@ -12,12 +12,15 @@
 #include "ztex.h"
 /* @socom-skeleton end include */
 
-/* @socom-skeleton stub m_freeAfterLoad__Q23zdb8CTexture */
 namespace zdb {
-int CTexture::m_freeAfterLoad;
+int CTexture::m_freeAfterLoad; /* 0x559958 (s2) */
 }
 
+/* @socom-skeleton stub m_freeAfterLoad__Q23zdb8CTexture */
+/* s2_proto: removed; (0x48e43c) the same flag at its new place, 0x559958 (s2), without a row in the map: defined above */
+
 /* @socom-skeleton stub po2__FUi */
+/* s2_proto 0x354b50: deviating; compiler only; the order of the tests */
 unsigned int po2(unsigned int n)
 {
 	/* 0x2f9600: the TEX0 TW / TH exponent of a size: the smallest e (1..9) with n <= 2^e,
@@ -44,6 +47,7 @@ unsigned int po2(unsigned int n)
 }
 
 /* @socom-skeleton stub LoadGS__Q23zdb8CTextureFUiPcPvUiUiUi */
+/* s2_proto 0x354a60: deviating; _zfree, line tag 142 */
 unsigned int zdb::CTexture::LoadGS(unsigned int gsaddr, char *name, void *buffer, unsigned int width, unsigned int height, unsigned int format)
 {
 	/* 0x2f9510 (CWorld ctor: the render-map textures "ShadowX_%d" / "ReflectionX_%d"): a
@@ -66,7 +70,7 @@ unsigned int zdb::CTexture::LoadGS(unsigned int gsaddr, char *name, void *buffer
 		sceDmaSync(zSys.DmaToGif, 0, 0);
 
 		if (m_buffer != NULL)
-			_free(m_buffer, "ztex_read.cpp", 140);
+			_zfree(m_buffer, "ztex_read.cpp", 142);
 
 		m_buffer = NULL;
 	}
@@ -75,6 +79,7 @@ unsigned int zdb::CTexture::LoadGS(unsigned int gsaddr, char *name, void *buffer
 }
 
 /* @socom-skeleton stub SetupSpecialTextures__Q23zdb8CTextureFv */
+/* s2_proto 0x354800: deviating; _zfree, line tag 165 */
 void zdb::CTexture::SetupSpecialTextures()
 {
 	/* 0x2f92a0 (LoadGS): a "ShadowX_" or "ReflectionX_" render-map texture gets its own
@@ -101,7 +106,7 @@ void zdb::CTexture::SetupSpecialTextures()
 	m_selectQwc = 6;
 
 	if (m_vuSelect != NULL)
-		_free(m_vuSelect, "ztex_read.cpp", 163);
+		_zfree(m_vuSelect, "ztex_read.cpp", 165);
 
 	m_vuSelect = NULL;
 	m_vuSelect = CVisual::GetTextureSelectBlock(m_selectQwc, &m_gifSelect, &m_dmaRef, &m_dmaRefVu);
@@ -138,6 +143,7 @@ void zdb::CTexture::SetupSpecialTextures()
 }
 
 /* @socom-skeleton body Read__Q23zdb8CTextureFRQ23zdb9CSaveLoad */
+/* s2_proto 0x354630: deviating; always true; line tag 484 */
 namespace zdb {
 bool CTexture::Read(zdb::CSaveLoad& sload)
 	{
@@ -146,14 +152,12 @@ bool CTexture::Read(zdb::CSaveLoad& sload)
 		 * skip1). The select block gets its DMA REF headers, this back-pointer in the
 		 * GIFtag's top word, and the TEX0/MIPTBP pointers. */
 		_word128* texdat = NULL;
-		bool success = false;
 		zar::CKey* key = sload.m_zfile.FindKey("texdat");
 
 		if (key != NULL && sload.m_zfile.FetchLIP(key, reinterpret_cast<void**>(&texdat)))
 		{
-			success = true;
 			memcpy(this, texdat, 16);
-			m_loadimage = static_cast<CLoadImage*>(_malloc(0x60, "ztex_read.cpp", 0x1d5));
+			m_loadimage = static_cast<CLoadImage*>(_malloc(0x60, "ztex_read.cpp", 0x1e4));
 
 			u8* p = (u8*)texdat + 0x18;
 			p += texdat[1].u32[0];
@@ -188,6 +192,7 @@ bool CTexture::Read(zdb::CSaveLoad& sload)
 
 		/* CBP (bits 37-50) of TEX0 names the palette; the ELF reads it unguarded. */
 		m_palID = (u16)((*m_TEX0 >> 37) & 0x3fff);
-		return success;
+		/* SOCOM 2: true without "texdat" too (0x3547cc (s2)) */
+		return true;
 	}
 }

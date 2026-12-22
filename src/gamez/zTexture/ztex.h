@@ -97,6 +97,8 @@ public:
 		/* @socom-skeleton end Q23zdb11CTexPalette */
 	};
 
+	class CTexPalList; /* CTexture::FindPalette */
+
 	class CTexture : public TEXTURE_PARAMS
  	{
 		friend class CTexHandle;
@@ -149,6 +151,13 @@ public:
 		static int m_renderMapNum;
 		static int m_shadowMapSize;
 		/* @socom-skeleton end Q23zdb8CTexture */
+
+		/* SOCOM 2 */
+		static _word128* SetGifTagReg(_word128* tag, u32 reg, u64 value, u32 newReg, _word128* start); /* 0x3540c0 (s2) */
+		_word128* SetGifReg(u32 reg, u64 value, u32 newReg);                                           /* 0x354150 (s2) */
+		bool IsTransparent();                                                                          /* 0x354270 (s2) */
+		bool IsInReverseMipList(CTexture* texture);                                                    /* 0x356b90 (s2) */
+		bool FindPalette(CTexPalList& palettes);                                                       /* 0x356be0 (s2) */
 	};
 
 	class CTexHandle;
@@ -220,12 +229,18 @@ public:
 		void SetDynTexList(zdb::CDynTexList *);
 		void Add(zdb::CTexList *, bool);
 		unsigned int Setup(float, float);
-		void MakeChain(unsigned __int128 *, int);
+		_word128* MakeChain(_word128*); /* returns its argument; the release's unread second one is gone (0x3565b0 (s2)) */
 		unsigned __int128 * Load(bool);
 		void Add(zdb::CAssetLib *, bool);
 		void UpdateTextureSelects();
 		void ReserveChain(unsigned int); /* 0x3129b0 (release), new; name: the user's decision (name sheet row 396): empties the chain packet and reserves room for n qwords */
 		/* @socom-skeleton end Q23zdb12CGSTexBuffer */
+
+		/* SOCOM 2 */
+		u32 Setup(u32 start, u32 end); /* 0x356cc0 (s2) */
+		void RelocateAll();            /* 0x3567e0 (s2) */
+		void WipeChain();              /* 0x356220 (s2) */
+		void ResetChain() { m_chainp = NULL; } /* 0x355110 (s2); the name is invented */
 	};
 
 	struct tag_TexLoadCmds
@@ -238,6 +253,8 @@ public:
 	class CTexManager : public std::vector<CDynTexList*>
 	{
 	public:
+		CTexManager(); /* 0x356040 (s2) */
+
 		static CTexManager m_texmanager; /* object: m_texmanager__Q23zdb11CTexManager is a 28-byte object */
 
 		u32 doAddBuffer(const char* name, f32 start, f32 end); /* returns the new buffer's index (0x2fb414) */
@@ -254,7 +271,7 @@ public:
 		static void DestroyBuffers(zdb::CTexManager &, bool); /* static: CMenuState::UnInit passes the manager in a0, the flag in a1 (0x378d04) */
 		static void ClearPktBufs(zdb::CTexManager &, bool);
 		static float TexBufParams[4];
-		static int TexPhase[17][3];
+		static int TexPhase[19][3]; /* 17 in the release; SOCOM 2 adds 17 (TexCustomNS) and 18 (Subtitles) */
 		/* @socom-skeleton end Q23zdb11CTexManager */
 	};
 

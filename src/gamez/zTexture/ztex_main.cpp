@@ -69,11 +69,15 @@ void CTexture::Init()
 }
 
 /* @socom-skeleton body __ct__Q23zdb8CTextureFPCc */
+/* s2_proto 0x354450: deviating; three more members cleared; _zfree and _zstrdup, line tags 306 and 307 */
 namespace zdb {
 CTexture::CTexture(const char* name)
 	{
 		/* 0x2f8e90 */
 		m_name = (char*)UNNAMED_TEX;
+		m_buffer = NULL;   /* SOCOM 2 clears these three too */
+		m_format = 0;
+		m_gsWords = 0;
 		m_palette = NULL;
 		m_texelBitSize = 16;
 		m_height = 0;
@@ -96,9 +100,9 @@ CTexture::CTexture(const char* name)
 		m_htex_count = 0;
 
 		if (m_name != NULL && m_name != UNNAMED_TEX)
-			_free(m_name, "ztex_main.cpp", 0x131);
+			_zfree(m_name, "ztex_main.cpp", 0x132);
 
-		m_name = name ? _strdup(name, "ztex_main.cpp", 0x132) : (char*)UNNAMED_TEX;
+		m_name = name ? _zstrdup(name, "ztex_main.cpp", 0x133) : (char*)UNNAMED_TEX;
 		m_loadimage = NULL;
 		m_TEX0 = NULL;
 		m_MIP1 = NULL;
@@ -117,6 +121,7 @@ u16 CTexture::Release_HTEX()
 }
 
 /* @socom-skeleton body __dt__Q23zdb8CTextureFv */
+/* s2_proto 0x354340: deviating; _zfree, line tags 306 and 244; the reverse mip list freed inline */
 namespace zdb {
 CTexture::~CTexture()
 	{
@@ -124,29 +129,31 @@ CTexture::~CTexture()
 		 * live in the library's texture buffer (CAssetLib::~CAssetLib frees it). The ELF
 		 * stores UNNAMED_TEX into m_name twice (inlined name reset). */
 		if (m_name != NULL && m_name != UNNAMED_TEX)
-			_free(m_name, "ztex_main.cpp", 0x131);
+			_zfree(m_name, "ztex_main.cpp", 0x132);
 
 		m_name = (char*)UNNAMED_TEX;
 		m_name = (char*)UNNAMED_TEX;
 
 		if (m_loadimage != NULL)
-			_free(m_loadimage, "ztex_main.cpp", 0xf3);
+			_zfree(m_loadimage, "ztex_main.cpp", 0xf4);
 
 		m_loadimage = NULL;
 	}
 }
 
 /* @socom-skeleton stub SetName__Q23zdb8CTextureFPCc */
+/* s2_proto 0x3542c0: deviating; _zfree and _zstrdup, line tags 306 and 307 */
 void zdb::CTexture::SetName(const char *name)
 {
 	/* 0x2f8d30 */
 	if (m_name != NULL && m_name != UNNAMED_TEX)
-		_free(m_name, "ztex_main.cpp", 305);
+		_zfree(m_name, "ztex_main.cpp", 306);
 
-	m_name = name ? _strdup(name, "ztex_main.cpp", 306) : (char*)UNNAMED_TEX;
+	m_name = name ? _zstrdup(name, "ztex_main.cpp", 307) : (char*)UNNAMED_TEX;
 }
 
 /* @socom-skeleton stub Compute64WordMemoryUsage__Q23zdb8CTextureFv */
+/* s2_proto 0x354160: deviating; a 4-bit image counts eight texels a word, not sixteen */
 unsigned int zdb::CTexture::Compute64WordMemoryUsage()
 {
 	/* 0x2f8c30: GS memory in 64-word (256-byte) blocks. Narrow 8- and 4-bit images
@@ -177,13 +184,61 @@ unsigned int zdb::CTexture::Compute64WordMemoryUsage()
 	}
 	else if (bits == 4)
 	{
-		size >>= 4;
+		size >>= 3; /* 0x3541e4 (s2); the release shifts by 4, half the memory it takes */
 	}
 
 	if (size & 0x3f)
 		size += 0x40 - (size & 0x3f);
 
 	return size >> 6;
+}
+
+/* s2_proto 0x354270: new; blended: transparent, not a bump map and not 1-bit transparent */
+bool zdb::CTexture::IsTransparent()
+{
+	return m_transparent && !m_bumpmap && !m_transp_1bit;
+}
+
+/* s2_proto 0x354150: new; SetGifTagReg on this texture's select packet, from its first register */
+_word128* zdb::CTexture::SetGifReg(u32 reg, u64 value, u32 newReg)
+{
+	return SetGifTagReg(m_gifSelect, reg, value, newReg, m_gifSelect + 1);
+}
+
+/* s2_proto 0x3540c0: new; a new value for a register in an A+D packet */
+_word128* zdb::CTexture::SetGifTagReg(_word128* tag, u32 reg, u64 value, u32 newReg, _word128* start)
+{
+	/* the first entry for `reg` from `start` on (NULL: from the tag's first) gets `value`, and `newReg`
+	 * as its register unless that is 0x7f (guess: "keep"; GS register 0x7f is NOP). Gives the entry, or
+	 * NULL. The tag's length is read once. */
+	u32 nloop = tag->u16[0] & 0x7fff;
+	_word128* entry = tag + 1;
+	_word128* found = NULL;
+	u32 i = 0;
+
+	if (start != NULL)
+	{
+		i = start - entry;
+		entry = start;
+	}
+
+	while (i < nloop && found == NULL)
+	{
+		if (entry->u32[2] == reg)
+		{
+			entry->u64[0] = value;
+
+			if (newReg != 0x7f)
+				entry->u32[2] = newReg;
+
+			found = entry;
+		}
+
+		i++;
+		entry++;
+	}
+
+	return found;
 }
 
 /* @socom-skeleton stub CopyTextureSelect__Q23zdb8CTextureFP8_word128 */
@@ -196,6 +251,7 @@ _word128 * zdb::CTexture::CopyTextureSelect(_word128 *dst)
 }
 
 /* @socom-skeleton stub SetGifPtrs__Q23zdb8CTextureFv */
+/* s2_proto 0x353f20: deviating; compiler only; the register search is an inline helper, three times */
 void zdb::CTexture::SetGifPtrs()
 {
 	/* 0x2f8aa0: find the A+D data words for TEX0, MIPTBP1 and MIPTBP2 of this texture's
@@ -241,6 +297,7 @@ void zdb::CTexture::SetGifPtrs()
 }
 
 /* @socom-skeleton stub GetHandle__Q23zdb8CTexListFPQ23zdb8CTexture */
+/* s2_proto 0x353e50: deviating; compiler only; find_if, inline */
 zdb::CTexHandle * zdb::CTexList::GetHandle(zdb::CTexture *texture)
 {
 	/* 0x2f8a30 */
@@ -254,6 +311,7 @@ zdb::CTexHandle * zdb::CTexList::GetHandle(zdb::CTexture *texture)
 }
 
 /* @socom-skeleton body GetHandle__Q23zdb8CTexListFPCc */
+/* s2_proto 0x353d30: deviating; compiler only; find_if, inline */
 namespace zdb {
 CTexHandle* CTexList::GetHandle(const char* name)
 	{
@@ -276,6 +334,7 @@ CTexHandle* CTexList::GetHandle(const char* name)
 }
 
 /* @socom-skeleton body Append__Q23zdb8CTexListFPQ23zdb8CTextureb */
+/* s2_proto 0x353cb0: deviating; the search is GetHandle */
 namespace zdb {
 CTexHandle* CTexList::Append(CTexture* texture, bool search)
 	{
@@ -283,16 +342,7 @@ CTexHandle* CTexList::Append(CTexture* texture, bool search)
 
 		if (search)
 		{
-			for (auto i = begin(); i != end(); i++)
-			{
-				CTexHandle* h = *i;
-
-				if (h->m_texture == texture)
-				{
-					handle = h;
-					break;
-				}
-			}
+			handle = GetHandle(texture);
 		}
 
 		if (handle == NULL)
@@ -306,6 +356,7 @@ CTexHandle* CTexList::Append(CTexture* texture, bool search)
 }
 
 /* @socom-skeleton stub Free__Q23zdb8CTexListFv */
+/* s2_proto 0x353bd0: deviating; compiler only; for_each, inline */
 void zdb::CTexList::Free()
 {
 	/* 0x2f87d0: destroy every handle (the last reference deletes its texture) and empty

@@ -18,16 +18,19 @@ namespace zdb
 }
 
 /* @socom-skeleton stub m_palId__Q23zdb11CTexPalette */
+/* s2_proto: removed; (0x48e440) the same counter at its new place */
+/* s2_proto 0x55995c: new; the same counter */
 namespace zdb {
 unsigned int CTexPalette::m_palId;
 }
 
 /* @socom-skeleton body __ct__Q23zdb11CTexPaletteFPCc */
+/* s2_proto 0x354fd0: deviating; _zstrdup */
 namespace zdb {
 CTexPalette::CTexPalette(const char* name)
     {
         /* 0x2f9a10 */
-        m_name = _strdup(name, "ztex_palette.cpp", 0x2c);
+        m_name = _zstrdup(name, "ztex_palette.cpp", 0x2c);
         m_loadimage = NULL;
         m_gsaddr = m_palId;
         m_slots = 0;
@@ -41,21 +44,22 @@ CTexPalette::CTexPalette(const char* name)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb11CTexPaletteFv */
+/* s2_proto 0x354f20: deviating; _zfree */
 zdb::CTexPalette::~CTexPalette()
 {
 	/* 0x2f9970: the name, the load-image record and the 128-byte-aligned CLUT copy */
 	if (m_name != NULL)
-		_free(m_name, "ztex_palette.cpp", 0x40);
+		_zfree(m_name, "ztex_palette.cpp", 0x40);
 
 	m_name = NULL;
 
 	if (m_loadimage != NULL)
-		_free(m_loadimage, "ztex_palette.cpp", 0x42);
+		_zfree(m_loadimage, "ztex_palette.cpp", 0x42);
 
 	m_loadimage = NULL;
 
 	if (m_buffer != NULL)
-		_free(m_buffer, "ztex_palette.cpp", 0x43);
+		_zfree(m_buffer, "ztex_palette.cpp", 0x43);
 
 	m_buffer = NULL;
 }
