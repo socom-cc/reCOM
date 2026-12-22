@@ -7716,8 +7716,8 @@ release_address	applied	value	source_pair	date	state
 0x2196c0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x1efea0 TeleportTo__7CEntityFPC7CMatrix (evidence call-deviating; flags -). // Owner src/gamez/zEntity/ent_main.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x1efea0 TeleportTo__7CEntityFPC7CMatrix (deviating)	2026-12-21	saved 2026-12-21
 0x2196c0	prototype	void __stdcall CEntity::TeleportTo(CEntity * this, CMatrix * param_2) [storage this=a0_lo:4, param_2=a1_lo:4]	0x1efea0 TeleportTo__7CEntityFPC7CMatrix (deviating)	2026-12-21	saved 2026-12-21
 0x2197f0	create	0x2197f0-0x21980f	0x1effc0 GetPosW__7CEntityCFv (exact)	2026-12-20	saved 2026-12-20
-0x2197f0	name	CEntity::GetPosW	approved-names row 85001	2026-12-22	saved 2026-12-22
-0x2197f0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x1effc0 GetPosW__7CEntityCFv (evidence exact; flags -). // Owner src/gamez/zEntity/ent_main.cpp; named by the user's decision (name sheet row 85001, user, in conversation, 2026-12-22).	0x1effc0 GetPosW__7CEntityCFv (exact)	2026-12-22	saved 2026-12-22
+0x2197f0	name	CEntity::UpdatePosW	approved-names row 85001	2026-12-22	saved 2026-12-22
+0x2197f0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x1effc0 GetPosW__7CEntityCFv (evidence exact; flags -). // Owner src/gamez/zEntity/ent_main.cpp; named by the user's decision (name sheet row 85001, accepted, 2026-12-22); replaces the lane's earlier name CEntity::GetPosW (from approved-names row 85001, changed by a later decision).	0x1effc0 GetPosW__7CEntityCFv (exact)	2026-12-22	saved 2026-12-22
 0x219810	create	0x219810-0x219817	0x1effe0 OnMissionEnd__7CEntityFv (exact)	2026-12-20	saved 2026-12-20
 0x219810	name	CEntity::OnMissionEnd	0x1effe0 OnMissionEnd__7CEntityFv (exact)	2026-12-20	saved 2026-12-20
 0x219810	label	OnMissionEnd__7CEntityFv	0x1effe0 OnMissionEnd__7CEntityFv (exact)	2026-12-20	saved 2026-12-20
@@ -27444,8 +27444,8 @@ release_address	applied	value	source_pair	date	state
 0x40aa50	label	Copy__11CScrollSpecFv	0x3beed0 Copy__11CScrollSpecFv (deviating)	2026-12-20	saved 2026-12-20
 0x40aa50	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x3beed0 Copy__11CScrollSpecFv (evidence vtable-slot; flags -). // Owner src/gamez/zUI/zui_cleanup.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x3beed0 Copy__11CScrollSpecFv (deviating)	2026-12-21	saved 2026-12-21
 0x40aa50	prototype	undefined __stdcall CScrollSpec::Copy(CScrollSpec * this) [storage this=a0_lo:4]	0x3beed0 Copy__11CScrollSpecFv (deviating)	2026-12-21	saved 2026-12-21
-0x40aab0	name	CScrollSpec::CScrollSpec	approved-names row 85004	2026-12-22	saved 2026-12-22
-0x40aab0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x3bef30 sub_3bef30 (evidence settled; flags -). // Owner src/gamez/zUI/zui_cleanup.cpp; settled: docs/apache-proto/notes/zUI-b.md; named by the user's decision (name sheet row 85004, user, in conversation, 2026-12-22).	0x3bef30 sub_3bef30 (deviating)	2026-12-22	saved 2026-12-22
+0x40aab0	name	CWrapSpec::CWrapSpec	approved-names row 85004	2026-12-22	saved 2026-12-22
+0x40aab0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x3bef30 sub_3bef30 (evidence settled; flags -). // Owner src/gamez/zUI/zui_cleanup.cpp; settled: docs/apache-proto/notes/zUI-b.md; named by the user's decision (name sheet row 85004, accepted, 2026-12-22); replaces the lane's earlier name CScrollSpec::CScrollSpec (from approved-names row 85004, changed by a later decision).	0x3bef30 sub_3bef30 (deviating)	2026-12-22	saved 2026-12-22
 0x40aab0	prototype	void * __stdcall FUN_0040aab0(CTextSpec * this, CTextSpec * param_2) [storage this=a0_lo:4, param_2=a1_lo:4]	0x3bef30 sub_3bef30 (deviating)	2026-12-21	saved 2026-12-21
 0x40abc0	name	CWrapSpec::CreateDisplayObj	0x3bf0c0 CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr (deviating)	2026-12-20	saved 2026-12-20
 0x40abc0	label	CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr	0x3bf0c0 CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr (deviating)	2026-12-20	saved 2026-12-20
