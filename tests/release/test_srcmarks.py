@@ -298,6 +298,27 @@ def test_without_the_live_row_the_same_member_is_a_finding(tmp_path):
     assert findings
 
 
+AGAIN = "\n/* s2_proto 0x4500a0: new */\nint VALVE_CMD_DATA::Peek()\n{\n\treturn 1;\n}\n\nvoid Caller(VALVE_CMD_DATA& cmd)\n{\n\tcmd.Peek();\n}\n"
+PEEK_REMOVED = "/* release: removed; no caller */\n"
+
+
+def test_a_function_a_later_lane_has_again_is_accepted(tmp_path, capsys):
+    source = CLEAN.replace(PEEK_REMOVED, PEEK_REMOVED + AGAIN)
+    status, report = check(tmp_path, capsys, source=source)
+    assert status == 0, report
+    assert any("has it again" in note for note in report["notes"])
+
+
+def test_every_definition_of_it_needs_the_later_mark(tmp_path, capsys):
+    source = CLEAN.replace(PEEK_REMOVED, PEEK_REMOVED + AGAIN.replace("/* s2_proto 0x4500a0: new */\n", ""))
+    assert findings_of(tmp_path, capsys, source=source)
+
+
+def test_a_later_deviating_mark_does_not_bring_it_back(tmp_path, capsys):
+    source = CLEAN.replace(PEEK_REMOVED, PEEK_REMOVED + AGAIN.replace(": new", ": deviating; more"))
+    assert findings_of(tmp_path, capsys, source=source)
+
+
 def test_symbol_names_and_stripping():
     assert srcmarks.split_symbol("__ct__6CValveFPCcUi10VALVE_TYPE") == ("CValve", "CValve")
     assert srcmarks.split_symbol("__dt__10CValvePoolFv") == ("~CValvePool", "CValvePool")

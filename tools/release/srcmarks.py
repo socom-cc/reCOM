@@ -74,6 +74,9 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   (the row's class; a deviating or new one naming the release address, a removed one the prototype
   address) is accepted anywhere in the module's files, with a note "data without a fence". A data
   row that has a fence keeps the rule; without a readable base no row is fenceless;
+- in the release lane, a removed row whose function a later build has again (every definition of it in
+  ``src/`` and ``port/`` stands directly under a later lane's ``new`` mark, ``s2_proto 0x...: new``)
+  keeps its removed mark; the definition and the uses are accepted (a note);
 - the fence and annotation lines of the module's files are, per file and in order, those of the
   stage 4 base commit (``BASE_REF``, which must be an ancestor of HEAD; ``--base`` another ref,
   ``--base-dir`` a snapshot tree). An empty or unreadable base is a finding.
@@ -663,6 +666,23 @@ def definitions(tree: Tree, name: str, cls: str | None) -> list[tuple[str, int, 
     return found
 
 
+def back_again(tree: Tree, row) -> str | None:
+    """Where a later lane's build has a function again that the release removed (file:line), or None.
+
+    Only in the release lane, whose marks are the oldest: every definition of the function must
+    stand directly under a later lane's ``new`` mark.
+    """
+    if WORD != "release":
+        return None
+    name, cls = split_symbol(row["prototype_symbol"])
+    found = definitions(tree, name, cls) if name else []
+    for rel, line, _ in found:
+        mark = mark_above(tree, rel, line, OTHER_MARK)
+        if not mark or mark[1] != "new" or not mark[2]:
+            return None
+    return f"{found[0][0]}:{found[0][1]}" if found else None
+
+
 def check_inlined(tree: Tree, row, live_names, own_files, findings, notes, fence_file=None) -> bool:
     """A removed function whose mark says it was inlined: accepted inline in a header of the module.
 
@@ -691,12 +711,12 @@ def check_inlined(tree: Tree, row, live_names, own_files, findings, notes, fence
     return True
 
 
-def mark_above(tree: Tree, rel: str, line: int):
+def mark_above(tree: Tree, rel: str, line: int, pattern: re.Pattern[str] | None = None):
     """(0-based line, kind, release address) of the mark on the line(s) directly above a definition, or None.
 
     The definition's line is 1-based (as ``defined_now`` gives it); up to two declarator lines
     above it (a return type, ``template <...>``) are skipped, then the comment that ends on the
-    line above must begin with the mark.
+    line above must begin with the mark. ``pattern``: another lane's mark instead of this lane's.
     """
     lines, code = tree.lines(rel), tree.stripped(rel).splitlines()
     n = line - 2
@@ -709,7 +729,7 @@ def mark_above(tree: Tree, rel: str, line: int):
     start = n
     while start >= 0 and "/*" not in lines[start]:
         start -= 1
-    match = MARK.match(lines[start]) if start >= 0 else None
+    match = (pattern or MARK).match(lines[start]) if start >= 0 else None
     return (start, match.group(2), match.group(1) and norm(match.group(1))) if match else None
 
 
@@ -961,7 +981,11 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             inlined = bool(re.search(r"\binlined\b", mark_line.split("*/")[0])
                            and check_inlined(tree, row, live_names, own_files, findings, notes,
                                              fence[0] if fence else None))
-            if not inlined:
+            again = None if inlined else back_again(tree, row)
+            if again:
+                notes.append(f"{symbol}: removed; a later lane's build has it again ({again}, under its new mark): "
+                             "its uses are not checked")
+            elif not inlined:
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if fence is None:
                 findings.append(f"{symbol} (removed): no definition fence in src/"
@@ -971,7 +995,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 findings.append(f"{symbol}: no '{WORD}: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")
                 continue
             counts["removed"] += 1
-            if inlined:
+            if inlined or again:
                 continue
             lines = tree.lines(fence[0])
             last_copy = tree.copies.get(fence, [fence[1]])[-1]
