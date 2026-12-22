@@ -253,6 +253,54 @@ def split_symbol(symbol: str) -> tuple[str | None, str | None]:
     return head or None, cls
 
 
+BUILTIN = set("void bool char short int long float double unsigned signed size_t u8 u16 u32 u64 s8 s16 s32 s64 f32 f64 "
+              "uchar ushort uint ulong".split())
+
+
+def mangled_parameters(symbol: str) -> list[str | None] | None:
+    """The last name of each parameter's type, None for a built-in one; None when the tool cannot read them."""
+    head, _, rest = symbol[2:].partition("__") if symbol.startswith("__") else symbol.partition("__")
+    nested = re.match(r"Q(\d)", rest)
+    parsed = _names(rest[2:], int(nested.group(1))) if nested else _names(rest, 1) if rest[:1].isdigit() else ([], rest)
+    match = re.match(r"C?F(.*)$", parsed[1] or "") if parsed else None
+    if not match or not match.group(1):
+        return None
+    text, found = match.group(1), []
+    while text:
+        text = re.sub(r"^(?:[PRCVUS]|A\d+_)+", "", text)
+        nested = re.match(r"Q(\d)", text)
+        if nested or text[:1].isdigit():
+            parsed = _names(text[2:], int(nested.group(1))) if nested else _names(text, 1)
+            if not parsed:
+                return None
+            found.append(parsed[0][-1])
+            text = parsed[1] or ""
+        elif re.match(r"[vbcsilxfdew]", text):
+            found.append(None)
+            text = text[1:]
+        else:
+            return None
+    return [] if match.group(1) == "v" else found
+
+
+def other_parameters(symbol: str, code: str, line: int, name: str) -> bool:
+    """Whether the definition at the line surely takes other parameters than the removed function did."""
+    old = mangled_parameters(symbol)
+    text = "\n".join(code.splitlines()[line - 1:line + 12])
+    match = re.search(re.escape(name) + r"\s*\(([^()]*)\)", text)
+    if old is None or not match or "<" in match.group(1):
+        return False
+    now = [p.split("=", 1)[0].strip() for p in match.group(1).split(",")]
+    now = [] if now in ([""], ["void"]) else now
+    if len(now) != len(old):
+        return True
+    for was, parameter in zip(old, now):
+        words = [w for w in re.findall(r"\w+", parameter) if w not in ("const", "volatile", "struct", "class", "enum")]
+        if (was is None and words[0] not in BUILTIN) or (was is not None and was not in words):
+            return True
+    return False
+
+
 def strip_code(text: str) -> str:
     """The text with comments, string and character literals blanked (newlines kept)."""
     out, i, n = [], 0, len(text)
@@ -523,11 +571,16 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     if same:
         notes.append(f"{symbol}: overloaded ({same[0]} is live); its uses are not checked")
         return
-    if symbol.startswith("__ct__"):
+    if cls:
+        # every definition left is another function of the same name (for a member: with other parameters, so a
+        # call of the removed form does not compile)
         found = definitions(tree, name, cls)
         marks = [mark_above(tree, rel, line) for rel, line, _ in found]
-        if found and all(m and m[1] == "new" and m[2] for m in marks):
-            notes.append(f"{symbol}: removed; the class has a new constructor ({found[0][0]}:{found[0][1]}, under "
+        if (found and all(m and m[1] == "new" and m[2] for m in marks)
+                and (symbol.startswith("__ct__")
+                     or all(other_parameters(symbol, tree.stripped(rel), line, name) for rel, line, _ in found))):
+            kind = "constructor" if symbol.startswith("__ct__") else name
+            notes.append(f"{symbol}: removed; the class has a new {kind} ({found[0][0]}:{found[0][1]}, under "
                          "its new mark); its uses are not checked")
             return
     if cls:

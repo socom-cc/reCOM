@@ -332,6 +332,32 @@ def test_a_constructor_without_a_new_mark_stays_a_finding(tmp_path):
     assert len(findings) == 2
 
 
+BODY = "%svoid CBody::SetSpeed(CRecord *record)\n{\n\trecord->m_speed = 1.0f;\n}\nvoid F(CRecord *r) { CBody::SetSpeed(r); }\n%s"
+NEW_FORM = "/* release 0x207710: new; for a record */\n"
+
+
+def test_a_removed_member_beside_a_new_one_of_its_name(tmp_path):
+    findings, notes = uses_of(tmp_path, "SetSpeed__5CBodyFb", [], BODY % (NEW_FORM, ""))
+    assert findings == [] and "new SetSpeed" in notes[0]
+
+
+def test_a_member_whose_old_definition_is_still_there_stays_a_finding(tmp_path):
+    old = "void CBody::SetSpeed(bool fast)\n{\n}\n"
+    assert uses_of(tmp_path, "SetSpeed__5CBodyFb", [], BODY % (NEW_FORM, old))[0]
+    assert uses_of(tmp_path / "unmarked", "SetSpeed__5CBodyFb", [], BODY % ("", ""))[0]
+
+
+def test_a_new_member_with_the_same_parameters_stays_a_finding(tmp_path):
+    assert uses_of(tmp_path, "SetSpeed__5CBodyFP7CRecord", [], BODY % (NEW_FORM, ""))[0]
+
+
+def test_mangled_parameters():
+    assert srcmarks.mangled_parameters("Peek__14VALVE_CMD_DATAFv") == []
+    assert srcmarks.mangled_parameters("SetMultiplier__10CZBodyAnimFb") == [None]
+    assert srcmarks.mangled_parameters("Fetch__Q23zar4CZARFPQ23zar4CKeyPviUi") == ["CKey", None, None, None]
+    assert srcmarks.mangled_parameters("CopyValues__10CZBodyAnimFP10CZBodyAnim") == ["CZBodyAnim"]
+
+
 def test_symbol_names_and_stripping():
     assert srcmarks.split_symbol("__ct__6CValveFPCcUi10VALVE_TYPE") == ("CValve", "CValve")
     assert srcmarks.split_symbol("__dt__10CValvePoolFv") == ("~CValvePool", "CValvePool")
