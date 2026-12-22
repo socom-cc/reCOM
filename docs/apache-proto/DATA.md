@@ -34,30 +34,31 @@ code accesses, and the distance to the next paired release object (`?` when none
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all objects | 4836 | 731 | 606 | 6529 | 4740 | 439813 | 153579 | 81114 | 0 | 766574 |
+| all objects | 4847 | 726 | 608 | 6502 | 4732 | 441034 | 152448 | 81146 | 0 | 766452 |
 
 Bytes are prototype sizes (new rows have none). Flags:
 
 | flag | objects |
 |---|---|
-| `witness-conflict` | 210 |
-| `release-shared` | 194 |
-| `contradicted` | 26 |
-| `offset-outside` | 15 |
-| `offset-changed` | 39 |
-| `size-changed` | 29 |
-| `size-unconfirmed` | 629 |
-| `content-changed` | 205 |
-| `section-changed` | 41 |
+| `settled` | 29 |
+| `witness-conflict` | 209 |
+| `release-shared` | 196 |
+| `contradicted` | 34 |
+| `offset-outside` | 17 |
+| `offset-changed` | 50 |
+| `size-changed` | 31 |
+| `size-unconfirmed` | 617 |
+| `content-changed` | 206 |
+| `section-changed` | 42 |
 | `size-from-release` | 30 |
 | `unrelocated-word` | 1 |
-| `single-aligned` | 1023 |
+| `single-aligned` | 1007 |
 | `identical-copy` | 1090 |
-| `order-only` | 656 |
-| `refs-removed` | 774 |
-| `refs-unaligned` | 3451 |
-| `unreached` | 515 |
-| `ref-by-new` | 2565 |
+| `order-only` | 659 |
+| `refs-removed` | 773 |
+| `refs-unaligned` | 3445 |
+| `unreached` | 514 |
+| `ref-by-new` | 2564 |
 
 ## By prototype section
 
@@ -70,21 +71,22 @@ address whose paired neighbours below and above lie in different sections reads 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | .rodata | 3570 | 166 | 319 | 3009 | 2322 | 51035 | 4913 | 5078 | 0 | 27434 |
-| .bss | 342 | 163 | 172 | 1288 | 510 | 365270 | 68218 | 17444 | 0 | 363647 |
-| between .sdata and .bss from _fbss | 291 | 135 | 67 | 525 | 1072 | 755 | 429 | 148 | 0 | 1871 |
-| between .rodata and .sdata from __data_end | 143 | 70 | 16 | 520 | 403 | 438 | 233 | 48 | 0 | 944 |
+| .bss | 346 | 161 | 175 | 1243 | 505 | 366474 | 67094 | 17480 | 0 | 363531 |
+| between .sdata and .bss from _fbss | 293 | 136 | 66 | 524 | 1070 | 760 | 430 | 144 | 0 | 1869 |
+| between .rodata and .sdata from __data_end | 147 | 66 | 16 | 520 | 403 | 446 | 225 | 48 | 0 | 944 |
 | .data | 162 | 46 | 10 | 283 | 144 | 16850 | 8397 | 240 | 0 | 4558 |
 | between .rodata and .sdata from __static_init_end | 99 | 120 | 2 | 45 | 20 | 2288 | 8888 | 44 | 0 | 928 |
 | between .bss and .vubss | 11 | 8 | 5 | 3 | 218 | 535 | 61887 | 57992 | 0 | 102438 |
 | (between .sdata and .bss from _fbss)..(between .rodata and .sdata from __data_end) | 0 | 0 | 0 | 207 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss) | 0 | 0 | 0 | 169 | 0 | 0 | 0 | 0 | 0 | 0 |
-| between .rodata and .sdata from __static_init | 123 | 14 | 0 | 0 | 7 | 492 | 56 | 0 | 0 | 28 |
+| between .rodata and .sdata from __static_init | 124 | 14 | 0 | 0 | 6 | 496 | 56 | 0 | 0 | 24 |
 | between .vudata and .rodata | 81 | 5 | 15 | 11 | 30 | 1886 | 46 | 120 | 0 | 2578 |
 | (between .rodata and .sdata from __static_init_end)..(between .rodata and .sdata from __data_end) | 0 | 0 | 0 | 131 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.bss)..(between .bss and .vubss) | 0 | 0 | 0 | 112 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.data)..(.bss) | 0 | 0 | 0 | 111 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.data)..(.rodata) | 0 | 0 | 0 | 57 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (.rodata)..(between .vudata and .rodata) | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 0 | 0 | 0 |
+| (.bss)..(between .sdata and .bss from _fbss) | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
 | between .rodata and .sdata | 10 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | (between .bss and .vubss)..(.data) | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
 | between .sdata and .bss | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 4 |
@@ -101,6 +103,7 @@ address whose paired neighbours below and above lie in different sections reads 
 | (.rodata)..(.data) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (between .bss and .vubss)..(.bss) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | (between .rodata and .sdata from __data_end)..(.data) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| (between .sdata and .bss from _fbss)..(.bss) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | between .vubss and end | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 
 ## By module
@@ -110,15 +113,15 @@ of the prototype functions that reference it have (the function map's owner colu
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| (no owner) | 1855 | 180 | 186 | 1173 | 1264 | 60726 | 71724 | 62780 | 0 | 116795 |
-| gamez/zSeal | 615 | 144 | 95 | 1114 | 1021 | 8204 | 4084 | 1684 | 0 | 11577 |
-| Apps/FTS/hud | 303 | 71 | 80 | 1089 | 387 | 8340 | 16505 | 11830 | 0 | 3361 |
-| gamez/zAnim | 410 | 26 | 21 | 396 | 518 | 7516 | 6432 | 69 | 0 | 4406 |
+| (no owner) | 1857 | 181 | 186 | 1172 | 1261 | 60731 | 71725 | 62780 | 0 | 116789 |
+| gamez/zSeal | 615 | 144 | 95 | 1112 | 1021 | 8204 | 4084 | 1684 | 0 | 11577 |
+| Apps/FTS/hud | 304 | 70 | 81 | 1087 | 386 | 8368 | 16477 | 11842 | 0 | 3349 |
+| gamez/zAnim | 416 | 20 | 21 | 394 | 518 | 7564 | 6384 | 69 | 0 | 4406 |
 | gamez/zUI | 291 | 45 | 17 | 386 | 263 | 3181 | 2681 | 138 | 0 | 4664 |
-| gamez/zFTS | 271 | 37 | 56 | 402 | 199 | 5599 | 35357 | 339 | 0 | 2158 |
-| gamez/zLobby | 9 | 0 | 1 | 537 | 23 | 0 | 0 | 0 | 0 | 0 |
+| gamez/zFTS | 270 | 38 | 57 | 401 | 198 | 5567 | 35389 | 351 | 0 | 2146 |
+| gamez/zLobby | 10 | 0 | 1 | 533 | 22 | 0 | 0 | 0 | 0 | 0 |
 | Apps/FTS/state | 82 | 18 | 6 | 186 | 129 | 1158 | 348 | 112 | 0 | 70892 |
-| gamez/zNetwork | 88 | 37 | 8 | 73 | 193 | 1396 | 6579 | 63 | 0 | 104882 |
+| gamez/zNetwork | 88 | 38 | 7 | 74 | 193 | 1396 | 6583 | 59 | 0 | 104882 |
 | gamez/zWeapon | 69 | 12 | 26 | 98 | 61 | 760 | 99 | 165 | 0 | 673 |
 | gamez/zAI | 55 | 16 | 12 | 92 | 88 | 499 | 537 | 83 | 0 | 774 |
 | Apps/FTS/game | 23 | 10 | 0 | 102 | 127 | 231 | 285 | 0 | 0 | 90387 |
@@ -128,24 +131,24 @@ of the prototype functions that reference it have (the function map's owner colu
 | gamez/zTwoD | 30 | 11 | 2 | 83 | 21 | 301 | 721 | 24 | 0 | 168 |
 | Apps/FTS | 13 | 5 | 1 | 81 | 46 | 228 | 605 | 32 | 0 | 409 |
 | gamez/zNode | 78 | 8 | 21 | 19 | 13 | 732 | 488 | 146 | 0 | 61 |
-| gamez/zVehicle | 35 | 4 | 1 | 64 | 29 | 349 | 108 | 0 | 0 | 175 |
-| gamez/zCamera | 34 | 9 | 1 | 33 | 30 | 403 | 268 | 12 | 0 | 164 |
+| gamez/zVehicle | 36 | 3 | 1 | 62 | 29 | 361 | 96 | 0 | 0 | 175 |
+| gamez/zCamera | 35 | 8 | 2 | 33 | 29 | 475 | 196 | 24 | 0 | 152 |
 | gamez/zUtil | 13 | 3 | 4 | 50 | 29 | 365 | 113 | 11 | 0 | 9660 |
 | gamez/zReader | 13 | 5 | 0 | 36 | 29 | 358 | 389 | 0 | 0 | 978 |
 | gamez/zParticle | 48 | 4 | 17 | 1 | 6 | 180375 | 140 | 103 | 0 | 31 |
 | gamez/zSystem | 21 | 3 | 4 | 30 | 17 | 200 | 63 | 21 | 0 | 270458 |
-| gamez/zVideo | 20 | 6 | 3 | 34 | 6 | 571 | 792 | 0 | 0 | 270 |
+| gamez/zVideo | 20 | 6 | 3 | 32 | 6 | 571 | 792 | 0 | 0 | 270 |
 | gamez/zRender | 9 | 6 | 0 | 33 | 16 | 280 | 1631 | 0 | 0 | 307 |
 | gamez/zValve | 19 | 2 | 0 | 24 | 11 | 146 | 31 | 0 | 0 | 74 |
-| gamez/zGrid | 26 | 5 | 2 | 10 | 10 | 189 | 1685 | 16 | 0 | 164 |
+| gamez/zGrid | 27 | 4 | 2 | 10 | 10 | 1789 | 85 | 16 | 0 | 164 |
 | gamez/zTexture | 27 | 3 | 1 | 11 | 10 | 330 | 24 | 12 | 0 | 254 |
-| gamez/zIntersect | 29 | 0 | 6 | 13 | 3 | 389 | 0 | 81 | 0 | 37 |
-| gamez/zInput | 12 | 5 | 1 | 10 | 16 | 541 | 208 | 12 | 0 | 32 |
 | gamez/zMPEG | 15 | 6 | 2 | 9 | 12 | 16575 | 76 | 5 | 0 | 9 |
 | gamez/zGame | 2 | 4 | 1 | 20 | 16 | 44 | 34 | 12 | 0 | 69885 |
+| gamez/zInput | 11 | 6 | 1 | 9 | 16 | 29 | 720 | 12 | 0 | 32 |
+| gamez/zIntersect | 29 | 0 | 6 | 2 | 3 | 389 | 0 | 81 | 0 | 37 |
 | gamez/zEntity | 22 | 4 | 0 | 5 | 7 | 273 | 92 | 0 | 0 | 44 |
 | gamez/zBone | 3 | 0 | 0 | 27 | 7 | 46 | 0 | 0 | 0 | 203 |
-| gamez/zConsole | 24 | 3 | 0 | 1 | 7 | 131377 | 10 | 0 | 0 | 162 |
+| gamez/zConsole | 24 | 4 | 0 | 1 | 6 | 131377 | 90 | 0 | 0 | 82 |
 | gamez/zArchive | 8 | 1 | 4 | 5 | 8 | 103 | 1 | 32 | 0 | 85 |
 | gamez/zMath | 21 | 1 | 3 | 0 | 0 | 4356 | 12 | 3084 | 0 | 0 |
 | gamez/zGraph | 4 | 0 | 0 | 7 | 10 | 66 | 0 | 0 | 0 | 76 |
@@ -158,32 +161,35 @@ of the prototype functions that reference it have (the function map's owner colu
 | measure | value |
 |---|---|
 | named prototype objects | 9031 |
-| named objects paired (no conflict) | 5253 |
-| ... strongest evidence `content` | 2830 |
-| ... strongest evidence `operand-aligned` | 1025 |
-| ... strongest evidence `order` | 512 |
-| ... strongest evidence `operand-exact` | 480 |
+| named objects paired (no conflict) | 5261 |
+| ... strongest evidence `content` | 2829 |
+| ... strongest evidence `operand-aligned` | 1005 |
+| ... strongest evidence `order` | 515 |
+| ... strongest evidence `operand-exact` | 477 |
 | ... strongest evidence `pointer` | 207 |
 | ... strongest evidence `vtable` | 197 |
+| ... strongest evidence `settled` | 29 |
 | ... strongest evidence `named-table` | 2 |
-| named pairs `content` supports | 3021 |
-| named pairs `operand-aligned` supports | 1654 |
+| named pairs `content` supports | 3020 |
+| named pairs `operand-aligned` supports | 1634 |
 | named pairs `pointer` supports | 754 |
-| named pairs `order` supports | 512 |
-| named pairs `operand-exact` supports | 480 |
+| named pairs `order` supports | 515 |
+| named pairs `operand-exact` supports | 477 |
 | named pairs `vtable` supports | 209 |
+| named pairs `settled` supports | 29 |
 | named pairs `named-table` supports | 2 |
-| pairs resting on one witness | 4268 |
-| ... of them `content` | 1928 |
-| ... of them `operand-aligned` | 1023 |
-| ... of them `order` | 656 |
+| pairs resting on one witness | 4280 |
+| ... of them `content` | 1927 |
+| ... of them `operand-aligned` | 1007 |
+| ... of them `order` | 659 |
 | ... of them `operand-exact` | 399 |
 | ... of them `pointer` | 204 |
 | ... of them `vtable` | 57 |
+| ... of them `settled` | 26 |
 | ... of them `named-table` | 1 |
 | release data addresses code references | 12667 |
-| ... inside a paired object | 6138 |
-| release-only rows (`new`) | 6529 |
+| ... inside a paired object | 6165 |
+| release-only rows (`new`) | 6502 |
 
 Code witnesses: 8960 aligned uses. Uses the alignment rejected:
 
@@ -201,19 +207,25 @@ code without a key. Every rejected use is in `build/apache-proto/data-map.json` 
 
 ## Settled rows and the apply step
 
-`docs/apache-proto/settled-data.tsv` (a checker's input, read on every run): 0 rows decide a pair or
+`docs/apache-proto/settled-data.tsv` (a checker's input, read on every run): 29 rows decide a pair or
 that there is none (evidence `settled`; evidence that still disagrees is listed as a contradiction),
-3 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
-not carry a pair; 266 committed pairs carry one:
+10 objects carry a withhold reason from it. The map's `withhold` column says why the apply step must
+not carry a pair; 273 committed pairs carry one:
 
 | reason | committed pairs |
 |---|---|
 | order only; the paired functions use it in the prototype, not at an aligned place | 181 |
 | order only; its bytes occur more than once, so the order chose among copies | 45 |
 | single aligned witness, bytes differ | 37 |
+| content only, no code uses it in the reference | 2 |
 | 0x521e48 holds text, no class record | 1 |
 | 0x52d0b0 holds zeros before a text, no class record | 1 |
+| 0x558994 belongs to snd_StartSoundSystem; reverb is done differently | 1 |
+| every function of CZNetVoice is gone; 0x5636d0 is CConsole::m_console | 1 |
+| one equal float in an unused run of numbers, no code | 1 |
 | order only; a neighbour it stands between is itself weak (single aligned or order) | 1 |
+| the function that owned the table is gone; 0x51c738 belongs to ftsTickKeyboard | 1 |
+| the function that owned the table is gone; 0x51c930 belongs to ftsTickKeyboard | 1 |
 | the paired record 0x51ecf8 names SEAL_AI_PARAMS in its own string | 1 |
 
 `single-aligned` marks every committed pair that rests on one `operand-aligned` witness and nothing
@@ -456,7 +468,6 @@ shorter content, 4 order.
 | 0x48deb0 | `diNonVolCount` | 4 | 3 | 0x559764: fn:0x2c2150 fn:0x2c2300; 0x559808: fn:0x2bfe90 |
 | 0x48dfb4 | `HighHeight$2905` | 4 | 3 | 0x5583a4: fn:0x2c1610 (release-shared) |
 | 0x48e4fc | `m_lightMapTexture__Q23zdb7CVisual` | 4 | 3 | 0x559a50: fn:0x172370; 0x559a5c: fn:0x2330c0 |
-| 0x48e66c | `p_rdr_ed_terrlist` | 4 | 3 | 0x559d6c: fn:0x341aa0; 0x559d70: fn:0x3419c0 fn:0x341aa0 |
 | 0x48e7ec | `g_fStickY__17@unnamed@zui_cpp@` | 4 | 3 | 0x559bac: fn:0x3a0660 fn:0x3a0d20 fn:0x3a0ee0; 0x559bb0: fn:0x3a0950 |
 | 0x4de030 | `MultiplayerMsgStrings` | 28 | 3 | 0x58d850: fn:0x4824f0 (release-shared) |
 | 0x4de060 | `m_PersonaList__14CZPersonaState` | 12 | 3 | 0x58d850: fn:0x4824f0 (release-shared) |
@@ -494,14 +505,22 @@ start or past the next paired release object). The weaker witness does not vote;
 | 0x4773c8 | `@3756` | 6 | 0x52d1a0 | content (0) | 0x52d1e8: fn:0x398d80 |
 | 0x4773d0 | `@3757` | 7 | 0x52d1a8 | content (0) | 0x52d268: fn:0x398d80 |
 | 0x47d210 | `@3425` | 17 | 0x547530 | content (0) | 0x5475a0: fn:0x3f69f0 |
+| 0x488ba8 | `.p__sinit_locale.cpp` | 4 | 0x553208 | settled (-1) | 0x553204: content content |
 | 0x48c2c0 | `__vt__12CMPExitState` | 40 | 0x557140 | content, vtable (1) | 0x556990: fn:0x1401e0 |
 | 0x48cb7c | `@3077` | 4 | 0x5583b4 | operand-exact (1) | 0x5583c8: fn:0x2bfb10 |
+| 0x48cc5c | `PistolReload__9AnimTypes` | 2 | 0x558490 | settled (-1) | 0x558740: fn:0x2a51d0 |
+| 0x48ccac | `RifleM203Reload__9AnimTypes` | 2 | 0x5584e0 | settled (-1) | 0x558738: fn:0x2a51d0 |
 | 0x48cffc | `_Display_Height` | 4 | 0x558a90 | operand-exact (1) | 0x558a94: content content |
+| 0x48d278 | `__init__id__Q23std14codecvt<c,c,i>` | 1 | 0x559064 | settled (-1) | 0x559030: fn:0x4814d0 |
+| 0x48d27c | `__init__id__Q23std14codecvt<w,c,i>` | 1 | 0x559030 | settled (-1) | 0x559034: fn:0x4814d0 |
 | 0x48e3d8 | `theHeadset__7Headset` | 4 | 0x5598f0 | operand-aligned (3) | 0x5589c8: fn:0x30a050 |
+| 0x48e658 | `uiv_ClanDescription__24@unnamed@zNetMedius_cpp@` | 4 | 0x5e8d34 | settled (-1) | 0x559ce8: fn:0x343c50 fn:0x343de0 |
+| 0x48e668 | `p_rdr_ed_seallist` | 4 | 0x559d68 | settled (-1) | 0x559d6c: fn:0x3419c0 fn:0x341aa0 |
 | 0x48eb54 | `tid` | 4 | 0x559cb8 | operand-aligned (3) | 0x559f84: fn:0x4201f0 fn:0x420ce0 |
-| 0x48eeb0 | `theGame` | 528 | 0x55a33c | operand-aligned, operand-exact (1) | 0x55a340: fn:0x141630 fn:0x17ce40 fn:0x1d26c0 fn:0x1d32d0 fn:0x1d3360 fn:0x1d8180 +4 |
+| 0x4b3370 | `_digit_ptr` | 20 | 0x5622f0 | settled (-1) | 0x562310: fn:0x1c3720 |
+| 0x4b3390 | `_digit_val` | 20 | 0x562310 | settled (-1) | 0x5622f4: fn:0x1c3720; 0x562300: fn:0x1c3720 |
 | 0x529740 | `zvid` | 624 | 0x5c7dc0 | operand-aligned (3) | 0x5c8100: fn:0x31fb20 |
-| 0x5299c0 | `zVid` | 128 | 0x5c80e4 | operand-aligned, operand-exact (1) | 0x5c80d0: fn:0x31eed0 fn:0x31f570 fn:0x3a24c0; 0x5c80d8: fn:0x31eed0 fn:0x31f570; 0x5c80dc: fn:0x21b860 fn:0x21c2d0 fn:0x232880 fn:0x31eed0 fn:0x31f570 fn:0x3efa70 +1; 0x5c80e0: fn:0x31eed0 fn:0x3488f0 fn:0x3f5e60 |
+| 0x573198 | `@1824` | 12 | 0x5df890 | settled (-1) | 0x5df858: fn:0x4864c0 |
 | 0x58b770 | `g_oSeals2Ds__28@unnamed@hud_scorepopup_cpp@` | 3936 | 0x6032d0 | operand-aligned (3) | 0x602990: fn:0x420030 |
 
 ## Accesses outside the prototype size
@@ -521,9 +540,11 @@ for the module's note in stage 4). Offsets are prototype -> release.
 | 0x48cffc | `_Display_Height` | 4 | 0x558a90 | +0x0->+0x4 |
 | 0x48d044 | `g_fElemsFadeInTime__22@unnamed@hud_main_cpp@` | 4 | 0x558be4 | +0x4->+0x30 |
 | 0x48d58c | `PacketTypePUAck` | 4 | 0x5591ac | +0x4->+0x10 |
-| 0x48eeb0 | `theGame` | 528 | 0x55a33c | +0x98->+0xa8 +0x9c->+0xac +0xe0->+0xf0 +0x1b4->+0x1c8 +0x1bc->+0x1d0 +0x1e8->+0x20c +0x200->+0x238 |
+| 0x48e66c | `p_rdr_ed_terrlist` | 4 | 0x559d6c | +0x0->+0x4 |
+| 0x48eeb0 | `theGame` | 528 | 0x55a340 | +0x7c->+0x78 +0x84->+0x80 +0x98->+0xa4 +0x9c->+0xa8 +0xe0->+0xec +0x1b4->+0x1c4 +0x1bc->+0x1cc +0x1e8->+0x208 ... |
 | 0x4d4880 | `theMission` | 1653 | 0x583930 | +0x60->+0xe0 +0x68->+0xe8 +0x70->+0xf4 +0x7c->+0x100 +0xec->+0x174 +0xfc->+0x190 +0xfc->+0x194 +0x110->+0x1a0 ... |
 | 0x51e150 | `thePipe` | 1616 | 0x5bc410 | +0x63d->+0x705 +0x640->+0x708 +0x644->+0x668 +0x64c->+0x670 |
 | 0x527170 | `zSys` | 40 | 0x5c70c0 | +0x20->+0x24 +0x24->+0x28 |
+| 0x5299c0 | `zVid` | 128 | 0x5c80c0 | +0x34->+0x38 +0x38->+0x44 +0x3c->+0x48 +0x44->+0x68 +0x48->+0x6c +0x4c->+0x70 +0x50->+0x74 +0x51->+0x75 ... |
 | 0x52b960 | `theLobby` | 152 | 0x5e8c40 | +0x98->+0xa8 |
 
