@@ -553,3 +553,34 @@ def test_a_new_function_takes_the_class_at_once_and_a_hand_name_stays(tmp_path):
     write_classes(root, ("CFo", "CFo", "RTTI 0x400000", DAY, "-"))
     with pytest.raises(names.Refused, match="malformed or repeats"):
         plan_for(root, g)
+
+
+def test_a_decision_replaces_the_lanes_own_mangled_name(tmp_path):
+    symbol = "On__9C2DStringFv"
+    rows = [row(0x200000, 0x10, "exact", 0x300000, symbol), row(0x200010, 0x10, "deviating", 0x300010, "Off__9C2DStringFv")]
+    g = FakeGhidra()
+    g.prototype.add(0x300000, 0x30000F, symbol)
+    g.prototype.add(0x300010, 0x30001F, "Off__9C2DStringFv")
+    g.release.image = image_for(rows)
+    g.release.add(0x200000, 0x20000F)
+    g.release.add(0x200010, 0x20001F, "SomeoneName")  # not the lane's: left alone
+    root = make_root(tmp_path, rows)
+    write_approvals(root, [])
+    _, path = plan_for(root, g)
+    apply_and_save(root, g, path)
+    assert g.release.shown(0x200000) == symbol
+    write_approvals(root, [(1, 0x200000, "C2DString", "On", "accepted"), (2, 0x200010, "C2DString", "Off", "accepted")])
+    plan, path = plan_for(root, g)
+    entries = by_address(plan)
+    assert entries["0x200000"]["stale"]["why"] == names.MANGLED_REPLACED
+    assert "decision_withheld" in entries["0x200010"]
+    apply_and_save(root, g, path)
+    assert g.release.shown(0x200000) == "C2DString::On" and g.release.shown(0x200010) == "SomeoneName"
+    assert symbol in g.release.plates[0x200000]
+    assert not dry_names(root, g)[0]  # nothing left to do
+
+
+def test_a_plain_c_name_is_no_mangled_symbol():
+    assert not names.mangled_only({"prototype_symbol": "memcpy"}, "memcpy")
+    assert not names.mangled_only({"prototype_symbol": "__sinit_x.cpp"}, "__sinit_x.cpp")
+    assert names.mangled_only({"prototype_symbol": "Read__Q23zdb5CMeshFRQ23zar4CZAR"}, "Read__Q23zdb5CMeshFRQ23zar4CZAR")

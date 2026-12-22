@@ -33,7 +33,7 @@ comparison sees only offsets used through `this`, not a class that holds `CSTabl
 | `CUIVarSTable` | 28 | 32 | `~CUIVarManager` destroys an array of two with element size 0x20 |
 | `CUIVarManager` | 32868 | 32876 | `m_stab` +0x2c, `m_packbuf` +0x6c (0x40851c, 0x408334) |
 | `CRdrFile` | 44 | 52 | `LoadFromBuffer` (0x2715b0) allocates 0x34; `m_buffer` +0x28, `m_size` +0x2c, a new word +0x30 |
-| `std::deque` | 28 | 24 | no allocator member; start +16, size +20 (0x242fb0, 0x278360) |
+| `std::deque` | 28 | 24 | no allocator member; start +16, size +20 (`back`, 0x278360) |
 | `CRdrEditor` | 72 | 76 | allocations of 0x4c (0x446284); its stack at +0x34 |
 | `CGame` | 124 | 120 | its constructor (0x2423d0) writes +0x70 and +0x74 |
 

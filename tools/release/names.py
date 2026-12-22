@@ -378,14 +378,22 @@ def approval_reason(item: dict) -> str:
     return f"{DECISION_CLAUSE}name sheet row {item['row']}, {item['decision']}, {item['date']})"
 
 
+def mangled_only(row: dict, name: str | None) -> bool:
+    """The counterpart shows its bare mangled symbol: no readable name the pair could give."""
+
+    return bool(name) and name == row["prototype_symbol"] and bool(re.search(r".__(?:\d|Q\d|C?F)", name))
+
+
 def takes_decision(row: dict | None, proto_list: dict) -> bool:
     """The user's decision may name the function: it is new, or it is a settled pair whose
-    counterpart has no name of its own in the prototype program (nothing the pair could give)."""
+    counterpart has no name of its own in the prototype program (nothing the pair could give), or
+    only its mangled symbol."""
 
     if row is None or row["class"] == "new":
         return row is not None
     proto = proto_list.get(row["prototype_address"])
-    return row["class"] in ("exact", "deviating") and proto is not None and is_default_name(proto["name"])
+    return row["class"] in ("exact", "deviating") and proto is not None and \
+        (is_default_name(proto["name"]) or mangled_only(row, proto["name"]))
 
 
 def withheld_decision_group(reason: str) -> str:
@@ -778,6 +786,7 @@ def stale_clause(prefix: str, old: str, pair_address: str | None, source: str | 
 DECISION_CHANGED = "changed by a later decision"
 DECISION_WITHDRAWN = "no longer in the approvals file"
 CLASS_RENAMED = "the program's own RTTI names the class otherwise"
+MANGLED_REPLACED = "the pair gave its mangled symbol only"
 
 
 def recorded_pair(source_pair: str) -> tuple[int | None, str]:
@@ -1218,6 +1227,11 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         # changed or was withdrawn.
         decision_why = None
         found = approvals.get(address, [])
+        # the lane's own mangled name, from this very pair: the decision replaces it
+        own_mangled = bool(open_to_decision and live_name and not mine and not stale and rec and given
+                           and rec["state"].startswith("saved ") and not rec["source_pair"].startswith(APPROVAL_SOURCE)
+                           and rec["value"] == record_value(live_name) and live_name == given["name"]
+                           and mangled_only(row, live_name))
         if open_to_decision and (found or mine):
             problem = found[0]["problem"] if found else None
             if found and not problem:
@@ -1230,7 +1244,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
                 elif entry["live"].get("thunk") and entry["live"].get("thunk_target") is None:
                     problem = "a Ghidra thunk whose target cannot be told from its name"
                 elif live_name and live_name != full and not is_default_name(live_name) \
-                        and not entry["live"].get("default_thunk") and not mine and not stale:
+                        and not entry["live"].get("default_thunk") and not mine and not stale and not own_mangled:
                     problem = (f"the release function already carries the name {live_name}, which this lane did not "
                                "apply: not overwritten")
                 else:
@@ -1241,6 +1255,10 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
                     if mine and mine["value"] != record_value(full):
                         stale = {"value": mine["value"], "source_pair": mine["source_pair"], "pair_address": None}
                         decision_why = DECISION_CHANGED
+                    elif own_mangled and live_name != full:
+                        stale = {"value": rec["value"], "source_pair": rec["source_pair"],
+                                 "pair_address": hx(row["prototype_address"])}
+                        decision_why = MANGLED_REPLACED
             if found and problem:
                 entry["decision_withheld"] = {"row": found[0]["row"], "reason": problem}
                 reason = f"decision withheld: {problem}" + (
