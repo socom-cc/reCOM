@@ -15,10 +15,11 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__11CSaveModuleFPCcP12CSaveManager */
+/* s2_proto 0x41fe80: deviating; the name copied with _zstrdup */
 CSaveModule::CSaveModule(const char* name, CSaveManager* manager)
 {
 	/* 0x3f70b0: the name tagged "zsav_module.cpp" 27 (0x3f70d8) */
-	m_ModuleName = _strdup(name, "zsav_module.cpp", 27);
+	m_ModuleName = _zstrdup(name, "zsav_module.cpp", 27);
 	m_Priority = 0;
 	m_Flags = 0;
 	m_Manager = manager;
@@ -28,11 +29,12 @@ CSaveModule::CSaveModule(const char* name, CSaveManager* manager)
 }
 
 /* @socom-skeleton stub __dt__11CSaveModuleFv */
+/* s2_proto 0x41fe00: deviating; the name freed with _zfree */
 CSaveModule::~CSaveModule()
 {
 	/* 0x3f7030: the name (not unregistered from its manager) */
 	if (m_ModuleName != NULL)
-		_free(m_ModuleName, "zsav_module.cpp", 41);
+		_zfree(m_ModuleName, "zsav_module.cpp", 41);
 	m_ModuleName = NULL;
 }
 

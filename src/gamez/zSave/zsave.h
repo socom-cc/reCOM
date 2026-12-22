@@ -15,7 +15,7 @@ class CSaveModule;
 class CSaveManager : public std::list<CSaveModule*>
 {
 public:
-	/* "zSaveHeader" (268 bytes: Save 0x3f7710 fills it, GetHeader 0x3f71f0 fetches it) */
+	/* "zSaveHeader" (268 bytes): GetHeader 0x3f71f0 fetches it, SOCOM 1's Save filled it */
 	class CSaveHeader
 	{
 	public:
@@ -29,17 +29,16 @@ public:
 
 	bool GetHeader(const char*, s32, CSaveHeader*);
 
-	bool Load(const char*, s32);
-	bool Save(const char*, s32, s32, char*);
 	bool SaveRdr(zar::CKey*, const char*, CRdrFile*);
 	
+	CSaveModule* FindModule(const char*); /* SOCOM 2 */
 	void RegisterModule(CSaveModule*);
 
 	zar::CZAR* m_pZar;
 	CIO* m_pFile;
 	s32 m_TempBufferSize;
 	char* m_TempBuffer;
-	bool m_AbortLoad;
+	bool m_AbortLoad; /* this, m_AbortSave and m_Filename: SOCOM 1's Load and Save used them; the object is still 36 bytes (0x368c10 (s2)) */
 	bool m_AbortSave;
 	char* m_Filename;
 	/* @socom-skeleton decl 12CSaveManager */

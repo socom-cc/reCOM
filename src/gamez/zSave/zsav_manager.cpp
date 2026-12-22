@@ -25,15 +25,13 @@
 /* @socom-skeleton end include */
 #include <stdio.h>
 #include <string.h>
-#include <string>
-#include <vector>
-#include "gamez/zSystem/zsys.h" /* _free */
+#include "gamez/zSystem/zsys.h" /* _zfree */
 /* @socom-skeleton decl forward */
 class CIO;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub g_KeyToilet */
-static std::vector<zar::CKey *> g_KeyToilet; /* MSL vector<CKey *> (12 bytes) */
+/* s2_proto: removed; (0x57e7a0) an archive deletes its keys itself; the empty vector @708 (0x57e790) with it */
 
 /* @socom-skeleton body __ct__12CSaveManagerFP3CIO */
 CSaveManager::CSaveManager(CIO* io)
@@ -44,6 +42,7 @@ CSaveManager::CSaveManager(CIO* io)
 }
 
 /* @socom-skeleton stub __dt__12CSaveManagerFv */
+/* s2_proto 0x420190: deviating; compiler only; the list is emptied by one call of erase */
 CSaveManager::~CSaveManager()
 {
 	/* 0x3f7c20: the temporary buffer, then the module list (not the modules) */
@@ -55,165 +54,49 @@ CSaveManager::~CSaveManager()
 	clear();
 }
 
+/* s2_proto 0x41ff00: new */
+CSaveModule* CSaveManager::FindModule(const char* name)
+{
+	/* the listed module of that name, or NULL */
+	for (iterator it = begin(); it != end(); ++it)
+		if (strcmp((*it)->m_ModuleName, name) == 0)
+			return *it;
+	return NULL;
+}
+
 /* @socom-skeleton body RegisterModule__12CSaveManagerFP11CSaveModule */
+/* s2_proto 0x420130: deviating; the search is FindModule */
 void CSaveManager::RegisterModule(CSaveModule* module)
 {
 	/* 0x3f7b20: appended (and given this manager) unless a module of that name is listed */
-	for (iterator it = begin(); it != end(); ++it)
-		if (strcmp((*it)->m_ModuleName, module->m_ModuleName) == 0)
-			return;
-	push_back(module);
-	module->m_Manager = this;
+	if (FindModule(module->m_ModuleName) == NULL)
+	{
+		push_back(module);
+		module->m_Manager = this;
+	}
 }
 
 /* @socom-skeleton stub Save__12CSaveManagerFPCciiPc */
 /* release 0x3fe2f0: deviating; CZAR::Open's new fifth argument (false); the keys deleted here destroy their child vectors (0x1d9a70 (release)) */
-bool CSaveManager::Save(const char *name, int version, int flags, char *description)
-{
-	/* 0x3f7710: a new archive `name` on the manager's file (secured): the header, then a
-	 * "CSaveModuleList" key with one key per module whose TestFlags(flags) holds (the list
-	 * sorted first), each filled by the module's Serialize. The keys made here are deleted
-	 * after the archive is closed (g_KeyToilet holds the modules' and their readers'). True when
-	 * the archive could be opened. */
-	bool saved = false;
-	zar::CZAR zar("root", m_pFile);
-	zar.m_bSecure = true;
-	m_pZar = &zar;
-	g_KeyToilet.clear();
-	zar::CKey *header = NULL;
-	zar::CKey *list = NULL;
-	/* the release passes a fifth argument, false (t1 = 0, 0x3fe364 (release)): CZAR::Open's
-	 * temp-file flag, so the data is collected in the archive's write buffer */
-	if (zar.Open(name, version, 0x1a, 16, false)) {
-		m_AbortSave = false;
-		CSaveHeader hdr;
-		hdr.m_size = sizeof(CSaveHeader);
-		hdr.m_version = version;
-		sprintf(hdr.m_description, "%s", description != NULL ? description : "");
-		hdr.m_flags = flags;
-		header = zar.CreateKey("zSaveHeader");
-		if (header != NULL) {
-			zar.Insert(header, &hdr, sizeof(CSaveHeader));
-			zar.CloseKey(header);
-		}
-		list = zar.CreateKey("CSaveModuleList");
-		if (list != NULL) {
-			sort();
-			for (iterator it = begin(); it != end(); ++it) {
-				CSaveModule *module = *it;
-				if (module->TestFlags(flags)) {
-					module->m_pKey = zar.CreateKey(module->m_ModuleName);
-					if (module->m_pKey != NULL) {
-						g_KeyToilet.push_back(module->m_pKey);
-						module->Serialize(flags);
-						zar.CloseKey(module->m_pKey);
-						module->m_pKey = NULL;
-					}
-				}
-				if (m_AbortSave)
-					break;
-			}
-			zar.CloseKey(list);
-		}
-		saved = true;
-		void *buffer = zar.ReleaseDataBuffer();
-		if (buffer != NULL)
-			delete (char *)buffer;
-		zar.Close();
-	}
-	/* the archive deletes its keys itself now (zar::CZAR::ReleaseDirectory) */
-	std::vector<zar::CKey *>().swap(g_KeyToilet);
-	m_pZar = NULL; /* port: the ELF leaves m_pZar pointing at the dead stack archive */
-	return saved;
-}
+/* s2_proto: removed; nothing writes a saved game: the functions of CMemCard that did are empty (zUtil) */
 
 /* @socom-skeleton stub RemoveExtension__FPCc */
-std::string RemoveExtension(const char *name)
-{
-	/* 0x3f7670: the name without its last four characters (".rdr") */
-	char buffer[512];
-	size_t len = strlen(name);
-	strncpy(buffer, name, len - 4);
-	buffer[strlen(name) - 4] = 0;
-	std::string base;
-	base.assign(buffer, strlen(buffer));
-	return base;
-}
+/* s2_proto: removed; only Load called it */
 
 /* @socom-skeleton stub Load__12CSaveManagerFPCci */
 /* release 0x3fdf30: deviating; CZAR::Open's new fifth argument (false) and the walk of a CKey's children as an array (zar::CKey::iterator over the vector) */
-bool CSaveManager::Load(const char *name, int version)
-{
-	/* 0x3f72f0: the archive's header must have the asked version (-1: any); every key under
-	 * "CSaveModuleList" names a module, whose keys go to its UnSerialize: ".rdr" keys as
-	 * readers (the name without ".rdr"), others with the archive. True when the archive could
-	 * be opened. */
-	bool loaded = false;
-	zar::CZAR zar("root", m_pFile);
-	zar.m_bSecure = true;
-	CSaveHeader hdr;
-	m_Filename = (char *)name;
-	if (GetHeader(name, version, &hdr) && version != -1 && hdr.m_version != version) {
-		return false; /* ELF quirk kept: m_Filename stays set (0x3f7370; nothing reads it) */
-	}
-	/* the release passes a fifth argument, false (t1 = 0, 0x3fdfe0 (release)), as in Save */
-	if (zar.Open(name, version, 1, 16, false)) {
-		m_AbortLoad = false;
-		/* the two walks go over a key's children as an array (count +4, data +8, a step of 4
-		 * in the release): zar::CKeyRing is a vector there */
-		zar::CKey *list = zar.OpenKey("CSaveModuleList");
-		if (list != NULL) {
-			for (zar::CKey::iterator it = list->begin(); it != list->end(); ++it) {
-				zar::CKey *moduleKey = *it;
-				const char *moduleName = moduleKey->GetName();
-				CSaveModule *module = NULL;
-				for (iterator m = begin(); m != end(); ++m) {
-					if (strcmp((*m)->m_ModuleName, moduleName) == 0) {
-						module = *m;
-						break;
-					}
-				}
-				if (module != NULL) {
-					for (zar::CKey::iterator k = moduleKey->begin(); k != moduleKey->end(); ++k) {
-						const char *keyName = (*k)->GetName();
-						if (strstr(keyName, ".rdr") != NULL) {
-							CRdrFile *rdr = CRdrFile::Load(&zar, *k, 0);
-							if (rdr != NULL) {
-								std::string base = RemoveExtension(keyName);
-								module->UnSerialize(base.c_str(), rdr, hdr.m_flags);
-								zrdr_free(rdr);
-							}
-						} else {
-							module->UnSerialize(keyName, &zar, hdr.m_flags);
-						}
-						if (m_AbortLoad)
-							break;
-					}
-					if (m_AbortLoad)
-						break;
-				}
-			}
-			zar.CloseKey(list);
-		}
-		loaded = true;
-		void *buffer = zar.ReleaseDataBuffer();
-		if (buffer != NULL)
-			_free(buffer, "zsav_manager.cpp", 212);
-		zar.Close();
-	}
-	m_Filename = NULL;
-	return loaded;
-}
+/* s2_proto: removed; as Save */
 
 /* @socom-skeleton stub GetHeader__12CSaveManagerFPCciPQ212CSaveManager11CSaveHeader */
 /* release 0x3fde30: deviating; CZAR::Open's new fifth argument (false) */
+/* s2_proto 0x420030: deviating; _zfree, line tag 236 (was 239) */
 bool CSaveManager::GetHeader(const char *name, int version, CSaveManager::CSaveHeader *hdr)
 {
 	/* 0x3f71f0: the archive's "zSaveHeader" */
 	bool ok = false;
 	zar::CZAR zar("root", m_pFile);
 	zar.m_bSecure = true;
-	/* the release passes a fifth argument, false (t1 = 0, 0x3fde88 (release)), as in Save */
+	/* the release passes a fifth argument, false (t1 = 0, 0x3fde88 (release)): no temp file */
 	if (zar.Open(name, version, 1, 16, false)) {
 		zar::CKey *key = zar.OpenKey("zSaveHeader");
 		if (key != NULL) {
@@ -222,26 +105,28 @@ bool CSaveManager::GetHeader(const char *name, int version, CSaveManager::CSaveH
 		}
 		void *buffer = zar.ReleaseDataBuffer();
 		if (buffer != NULL)
-			_free(buffer, "zsav_manager.cpp", 239);
+			_zfree(buffer, "zsav_manager.cpp", 236); /* SOCOM 1: _free, line 239 */
 		zar.Close();
 	}
 	return ok;
 }
 
 /* @socom-skeleton stub SaveRdr__12CSaveManagerFPQ23zar4CKeyPCcP8CRdrFile */
+/* s2_proto 0x41ffa0: deviating; the key is not put aside for deletion any more */
 bool CSaveManager::SaveRdr(zar::CKey *parent, const char *name, CRdrFile *rdr)
 {
-	/* 0x3f7130: the reader packed into a "<name>.rdr" key of the open archive (Save's), the key
-	 * kept for deletion after the save. ELF quirk kept: false whatever happens. */
-	char keyName[64];
+	/* 0x3f7130: the reader packed into a "<name>.rdr" key of the open archive. ELF quirk kept: false
+	 * whatever happens. */
+	char keyName[80]; /* by the frames: 0x3f7130 has room for 77 to 92 bytes, 0x41ffa0 (s2) for 65 to 80 */
 	sprintf(keyName, "%s.rdr", name);
 	if (parent != NULL) {
 		zar::CKey *key = m_pZar->CreateKey(keyName);
 		if (key != NULL) {
 			rdr->Insert(m_pZar, key);
 			m_pZar->CloseKey(key);
-			g_KeyToilet.push_back(key);
 		}
 	}
 	return false;
 }
+
+/* s2_proto: removed; (0x47dbd0) "CSaveModuleList", and Save's and Load's other strings: ".rdr" (0x47dbe0), "%s" (0x47dbe8), "" (0x47dbf0) */
