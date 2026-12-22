@@ -2311,3 +2311,16 @@ row	release	class	name	decision	date	note
 70347	0x33cae0	CTurret	ComputeVisibility	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70348	0x33d150	CSealCtrl	GetSightingScore	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70349	0x33d8c0	zdb::DiIntersect	SetIntersectCharacters	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
+71002	0x342e80	CSnd	LoadOutdoorReverb	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71003	0x343020	CSnd	LoadIndoorReverb	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71004	0x3431c0	CSnd	LoadReverbLists	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71005	0x3432e0	CSnd	SetAutoReverb	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71006	0x343300	CSnd	GetReverbDepth	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71007	0x343340	CSnd	UpdateWorldBBox	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71008	0x343ba0	CSnd	OpenVoiceArchives	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71009	0x3443c0	CSnd	RemoveVocal	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71010	0x3443d0	CSnd	QueueVocal	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71011	0x345b70	CSnd	LoadMissionSounds	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71012	0x345f70	CSnd	LoadMissionSoundGroups	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71013	0x346560	CSnd	FindSound	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+71014	0x347480	CSndVocalQueue	~CSndVocalQueue	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
