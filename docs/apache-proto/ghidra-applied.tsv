@@ -8739,8 +8739,10 @@ release_address	applied	value	source_pair	date	state
 0x22f280	label	Init__12C2DMessage_QFP7C2DFontP8CRdrFile	0x203090 Init__12C2DMessage_QFP7C2DFontP8CRdrFile (deviating)	2026-12-20	saved 2026-12-20
 0x22f280	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x203090 Init__12C2DMessage_QFP7C2DFontP8CRdrFile (evidence call-deviating; flags -). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x203090 Init__12C2DMessage_QFP7C2DFontP8CRdrFile (deviating)	2026-12-21	saved 2026-12-21
 0x22f280	prototype	void __stdcall C2DMessage_Q::Init(C2DMessage_Q * this, C2DFont * param_2, CRdrFile * param_3) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4]	0x203090 Init__12C2DMessage_QFP7C2DFontP8CRdrFile (deviating)	2026-12-21	saved 2026-12-21
-0x22f580	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
-0x22f590	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x22f580	name	C2DMessage_Q::GetColorTable	approved-names row 74002	2026-12-21	saved 2026-12-22
+0x22f580	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74002, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x22f590	name	C2DMessage_Q::InitColorTable	approved-names row 74003	2026-12-21	saved 2026-12-22
+0x22f590	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74003, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x22f670	name	C2DMessage_Q::C2DMessage_Q	0x2033e0 __ct__12C2DMessage_QFv (deviating)	2026-12-20	saved 2026-12-20
 0x22f670	label	__ct__12C2DMessage_QFv	0x2033e0 __ct__12C2DMessage_QFv (deviating)	2026-12-20	saved 2026-12-20
 0x22f670	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x2033e0 __ct__12C2DMessage_QFv (evidence settled; flags -). // Owner src/gamez/zTwoD/ztwod_messageq.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x2033e0 __ct__12C2DMessage_QFv (deviating)	2026-12-21	saved 2026-12-21
@@ -16526,7 +16528,7 @@ release_address	applied	value	source_pair	date	state
 0x2fe7c0	prototype	void __stdcall CZKit::Setup2XAmmo(CZKit * this) [storage this=a0_lo:4]	0x2be1a0 Setup2XAmmo__5CZKitFv (deviating)	2026-12-21	saved 2026-12-21
 0x2fe960	name	CZKit::SetupExplosionDamage	approved-names row 70240	2026-12-21	saved 2026-12-21
 0x2fe960	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zSeal/seal_kit.cpp; settled: docs/apache-proto/notes/zSeal-d.md; named by the user's decision (name sheet row 70240, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x2fe9e0	name	CZKit::SetupExplosionDamage	approved-names row 70241	2026-12-21	saved 2026-12-21
+0x2fe9e0	name	CZKit::SetupExplosionDamage	approved-names row 70241	2026-12-21	saved 2026-12-22
 0x2fe9e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zSeal/seal_kit.cpp; settled: docs/apache-proto/notes/zSeal-d.md; named by the user's decision (name sheet row 70241, accepted, 2026-12-21); Ghidra thunk of 0x2fe960.	new	2026-12-21	saved 2026-12-21
 0x2fe9f0	name	CZKit::PostSetupItems	0x2be330 PostSetupItems__5CZKitFv (deviating)	2026-12-20	saved 2026-12-20
 0x2fe9f0	label	PostSetupItems__5CZKitFv	0x2be330 PostSetupItems__5CZKitFv (deviating)	2026-12-20	saved 2026-12-20
@@ -20215,7 +20217,8 @@ release_address	applied	value	source_pair	date	state
 0x358800	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x315210 GetTrans__13C2DBitmapPolyFv (evidence exact; flags -). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp.	0x315210 GetTrans__13C2DBitmapPolyFv (exact)	2026-12-20	saved 2026-12-20
 0x358800	prototype	float __stdcall C2DBitmapPoly::GetTrans(C2DBitmapPoly * this) [storage this=a0_lo:4]	0x315210 GetTrans__13C2DBitmapPolyFv (exact)	2026-12-21	saved 2026-12-21
 0x358800	cut-by-analysis	0x358800-0x358807 (was 0x358800-0x361397; after the create at 0x361390)	0x318580 GetTrans__7C2DPolyFv (exact)	2026-12-20	saved 2026-12-20
-0x358810	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp; settled: docs/apache-proto/notes/unowned-c.md.	new	2026-12-20	saved 2026-12-20
+0x358810	name	C2DBitmapPoly::SetTrans	approved-names row 74004	2026-12-21	saved 2026-12-22
+0x358810	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp; settled: docs/apache-proto/notes/unowned-c.md; named by the user's decision (name sheet row 74004, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x358910	name	C2DBitmapPoly::SetTrans	0x315220 SetTrans__13C2DBitmapPolyFf (deviating)	2026-12-20	saved 2026-12-20
 0x358910	label	SetTrans__13C2DBitmapPolyFf	0x315220 SetTrans__13C2DBitmapPolyFf (deviating)	2026-12-20	saved 2026-12-20
 0x358910	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x315220 SetTrans__13C2DBitmapPolyFf (evidence call-deviating; flags -). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x315220 SetTrans__13C2DBitmapPolyFf (deviating)	2026-12-21	saved 2026-12-21
@@ -20236,7 +20239,8 @@ release_address	applied	value	source_pair	date	state
 0x358b00	label	SetCenterPos__13C2DBitmapPolyF5PNT2Dff	0x3153f0 SetCenterPos__13C2DBitmapPolyF5PNT2Dff (deviating)	2026-12-20	saved 2026-12-20
 0x358b00	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x3153f0 SetCenterPos__13C2DBitmapPolyF5PNT2Dff (evidence settled; flags -). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x3153f0 SetCenterPos__13C2DBitmapPolyF5PNT2Dff (deviating)	2026-12-21	saved 2026-12-21
 0x358b00	prototype	void __stdcall C2DBitmapPoly::SetCenterPos(C2DBitmapPoly * this, PNT2D param_2, float param_3, float param_4) [storage this=a0_lo:4, param_2=a1:8, param_3=f12:4, param_4=f13:4]	0x3153f0 SetCenterPos__13C2DBitmapPolyF5PNT2Dff (deviating)	2026-12-21	saved 2026-12-21
-0x358bb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp; settled: docs/apache-proto/notes/unowned-c.md.	new	2026-12-20	saved 2026-12-20
+0x358bb0	name	C2DBitmapPoly::SetPos	approved-names row 74005	2026-12-21	saved 2026-12-22
+0x358bb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp; settled: docs/apache-proto/notes/unowned-c.md; named by the user's decision (name sheet row 74005, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x358d30	name	C2DBitmapPoly::SetPos	0x3154a0 SetPos__13C2DBitmapPolyFffffffff (exact)	2026-12-20	saved 2026-12-20
 0x358d30	label	SetPos__13C2DBitmapPolyFffffffff	0x3154a0 SetPos__13C2DBitmapPolyFffffffff (exact)	2026-12-20	saved 2026-12-20
 0x358d30	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3154a0 SetPos__13C2DBitmapPolyFffffffff (evidence exact-position; flags -). // Owner src/gamez/zTwoD/c2dbitmap_poly.cpp.	0x3154a0 SetPos__13C2DBitmapPolyFffffffff (exact)	2026-12-20	saved 2026-12-20
@@ -20277,8 +20281,10 @@ release_address	applied	value	source_pair	date	state
 0x359a50	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 30001, accepted, 2026-12-20).	new	2026-12-21	saved 2026-12-21
 0x359a60	name	zrdr_flat_findtag	approved-names row 20006	2026-12-21	saved 2026-12-21
 0x359a60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 20006, accepted, 2026-12-20).	new	2026-12-21	saved 2026-12-21
-0x359a70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zUI-a.md.	new	2026-12-20	saved 2026-12-20
-0x359a80	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x359a70	name	CInit<int,0>::CInit	approved-names row 74006	2026-12-21	saved 2026-12-22
+0x359a70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zUI-a.md; named by the user's decision (name sheet row 74006, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x359a80	name	CInit<u16,65535>::CInit	approved-names row 74007	2026-12-21	saved 2026-12-22
+0x359a80	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74007, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x359a90	name	std::vector<LeadRangeLayouts>::vector	approved-names row 20008	2026-12-21	saved 2026-12-21
 0x359a90	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-settled). // Owner src/gamez/zTwoD/ztwod_font.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 20008, accepted, 2026-12-20).	new	2026-12-21	saved 2026-12-21
 0x359ab0	name	std::vector<VowelRangeLayouts>::vector	approved-names row 20009	2026-12-21	saved 2026-12-21
@@ -20493,13 +20499,17 @@ release_address	applied	value	source_pair	date	state
 0x360aa0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x317970 SetColor__7C2DLineFfff (evidence exact; flags -). // Owner src/gamez/zTwoD/c2dline.cpp.	0x317970 SetColor__7C2DLineFfff (exact)	2026-12-20	saved 2026-12-20
 0x360aa0	prototype	void __stdcall C2DLine::SetColor(C2DLine * this, float r, float g, float b) [storage this=a0_lo:4, r=f12:4, g=f13:4, b=f14:4]	0x317970 SetColor__7C2DLineFfff (exact)	2026-12-21	saved 2026-12-21
 0x360ac0	create	0x360ac0-0x360b0f	new	2026-12-20	saved 2026-12-20
-0x360ac0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-21	saved 2026-12-21
+0x360ac0	name	C2DLine::SetOn	approved-names row 74008	2026-12-21	saved 2026-12-22
+0x360ac0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74008, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x360b10	create	0x360b10-0x360b5f	new	2026-12-20	saved 2026-12-20
-0x360b10	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-21	saved 2026-12-21
+0x360b10	name	C2DLine::SetIsTrans	approved-names row 74009	2026-12-21	saved 2026-12-22
+0x360b10	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74009, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x360b60	create	0x360b60-0x360baf	new	2026-12-20	saved 2026-12-20
-0x360b60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-21	saved 2026-12-21
+0x360b60	name	C2DLine::SetAA	approved-names row 74010	2026-12-21	saved 2026-12-22
+0x360b60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74010, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x360bb0	create	0x360bb0-0x360c0f	new	2026-12-20	saved 2026-12-20
-0x360bb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-21	saved 2026-12-21
+0x360bb0	name	C2DLine::SetHasTexture	approved-names row 74011	2026-12-21	saved 2026-12-22
+0x360bb0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dline.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74011, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x360bb0	extent-accepted	0x360bb0-0x360c0f: unreachable [['0x360bec', '0x360bef']]	new	2026-12-20	saved 2026-12-20
 0x360c10	name	C2DLine::C2DLine	0x317990 __ct__7C2DLineFv (deviating)	2026-12-20	saved 2026-12-20
 0x360c10	label	__ct__7C2DLineFv	0x317990 __ct__7C2DLineFv (deviating)	2026-12-20	saved 2026-12-20
@@ -20545,7 +20555,8 @@ release_address	applied	value	source_pair	date	state
 0x361390	label	GetTrans__7C2DPolyFv	0x318580 GetTrans__7C2DPolyFv (exact)	2026-12-21	saved 2026-12-21
 0x361390	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x318580 GetTrans__7C2DPolyFv (evidence call; flags -). // Owner src/gamez/zTwoD/ztwod_poly.cpp.	0x318580 GetTrans__7C2DPolyFv (exact)	2026-12-21	saved 2026-12-21
 0x361390	prototype	float __stdcall C2DPoly::GetTrans(C2DPoly * this) [storage this=a0_lo:4]	0x318580 GetTrans__7C2DPolyFv (exact)	2026-12-21	saved 2026-12-21
-0x3613a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x3613a0	name	C2DPoly::SetTrans	approved-names row 74012	2026-12-21	saved 2026-12-22
+0x3613a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74012, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x361430	name	C2DPoly::SetTrans	0x318590 SetTrans__7C2DPolyFf (deviating)	2026-12-20	saved 2026-12-20
 0x361430	label	SetTrans__7C2DPolyFf	0x318590 SetTrans__7C2DPolyFf (deviating)	2026-12-20	saved 2026-12-20
 0x361430	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x318590 SetTrans__7C2DPolyFf (evidence settled; flags -). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x318590 SetTrans__7C2DPolyFf (deviating)	2026-12-21	saved 2026-12-21
@@ -20558,13 +20569,17 @@ release_address	applied	value	source_pair	date	state
 0x361510	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x318600 SetColor__7C2DPolyFfff (evidence exact; flags -). // Owner src/gamez/zTwoD/ztwod_poly.cpp.	0x318600 SetColor__7C2DPolyFfff (exact)	2026-12-20	saved 2026-12-20
 0x361510	prototype	void __stdcall C2DPoly::SetColor(C2DPoly * this, float r, float g, float b) [storage this=a0_lo:4, r=f12:4, g=f13:4, b=f14:4]	0x318600 SetColor__7C2DPolyFfff (exact)	2026-12-21	saved 2026-12-21
 0x361540	create	0x361540-0x36158f	new	2026-12-20	saved 2026-12-20
-0x361540	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x361540	name	C2DPoly::SetOn	approved-names row 74013	2026-12-21	saved 2026-12-22
+0x361540	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74013, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x361590	create	0x361590-0x3615df	new	2026-12-20	saved 2026-12-20
-0x361590	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x361590	name	C2DPoly::SetIsTrans	approved-names row 74014	2026-12-21	saved 2026-12-22
+0x361590	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74014, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x3615e0	create	0x3615e0-0x36162f	new	2026-12-20	saved 2026-12-20
-0x3615e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x3615e0	name	C2DPoly::SetAA	approved-names row 74015	2026-12-21	saved 2026-12-22
+0x3615e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74015, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x361630	create	0x361630-0x36168f	new	2026-12-20	saved 2026-12-20
-0x361630	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-21	saved 2026-12-21
+0x361630	name	C2DPoly::SetHasTexture	approved-names row 74016	2026-12-21	saved 2026-12-22
+0x361630	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74016, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x361630	extent-accepted	0x361630-0x36168f: unreachable [['0x36166c', '0x36166f']]	new	2026-12-20	saved 2026-12-20
 0x361690	name	C2DPoly::C2DPoly	0x318630 __ct__7C2DPolyFv (deviating)	2026-12-20	saved 2026-12-20
 0x361690	label	__ct__7C2DPolyFv	0x318630 __ct__7C2DPolyFv (deviating)	2026-12-20	saved 2026-12-20
@@ -20574,7 +20589,8 @@ release_address	applied	value	source_pair	date	state
 0x361810	label	GetAssetLibs__7C2DPolyFRQ23C2D8CLibList	0x318930 GetAssetLibs__7C2DPolyFRQ23C2D8CLibList (deviating)	2026-12-20	saved 2026-12-20
 0x361810	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x318930 GetAssetLibs__7C2DPolyFRQ23C2D8CLibList (evidence settled; flags -). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x318930 GetAssetLibs__7C2DPolyFRQ23C2D8CLibList (deviating)	2026-12-21	saved 2026-12-21
 0x361810	prototype	void __stdcall C2DPoly::GetAssetLibs(C2DPoly * this, CLibList * param_2) [storage this=a0_lo:4, param_2=a1_lo:4]	0x318930 GetAssetLibs__7C2DPolyFRQ23C2D8CLibList (deviating)	2026-12-21	saved 2026-12-21
-0x3618e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/leftovers.md.	new	2026-12-20	saved 2026-12-20
+0x3618e0	name	C2DPoly::C2DPoly	approved-names row 74017	2026-12-21	saved 2026-12-22
+0x3618e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/leftovers.md; named by the user's decision (name sheet row 74017, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x361aa0	name	std::__vector_imp<C2DPoly,std::allocator<C2DPoly>,0>::reserve	0x318a60 reserve__Q23std52__vector_imp<7C2DPoly,Q23std19allocator<7C2DPoly>,0>FUi (deviating)	2026-12-20	saved 2026-12-20
 0x361aa0	label	reserve__Q23std52__vector_imp<7C2DPoly,Q23std19allocator<7C2DPoly>,0>FUi	0x318a60 reserve__Q23std52__vector_imp<7C2DPoly,Q23std19allocator<7C2DPoly>,0>FUi (deviating)	2026-12-20	saved 2026-12-20
 0x361aa0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x318a60 reserve__Q23std52__vector_imp<7C2DPoly,Q23std19allocator<7C2DPoly>,0>FUi (evidence settled; flags -). // Owner src/gamez/zTwoD/ztwod_poly.cpp; settled: docs/apache-proto/notes/leftovers.md.	0x318a60 reserve__Q23std52__vector_imp<7C2DPoly,Q23std19allocator<7C2DPoly>,0>FUi (deviating)	2026-12-20	saved 2026-12-20
@@ -20586,17 +20602,22 @@ release_address	applied	value	source_pair	date	state
 0x361d40	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x318e60 __dt__Q23std54__vector_deleter<7C2DPoly,Q23std19allocator<7C2DPoly>>Fv (evidence call-deviating; flags -). // Owner src/gamez/zTwoD/ztwod_poly.cpp.	0x318e60 __dt__Q23std54__vector_deleter<7C2DPoly,Q23std19allocator<7C2DPoly>>Fv (deviating)	2026-12-20	saved 2026-12-20
 0x361e10	name	C2DString::LocaleChanged	approved-names row 319	2026-12-20	saved 2026-12-20
 0x361e10	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/lib-speech-a.md; named by the user's decision (name sheet row 319, accepted, 2026-12-18).	new	2026-12-20	saved 2026-12-20
-0x361e20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md.	new	2026-12-20	saved 2026-12-20
-0x361e40	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md.	new	2026-12-20	saved 2026-12-20
-0x361e60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md.	new	2026-12-20	saved 2026-12-20
-0x361ec0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md.	new	2026-12-20	saved 2026-12-20
+0x361e20	name	C2DString::GetMsgID	approved-names row 74018	2026-12-21	saved 2026-12-22
+0x361e20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 74018, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x361e40	name	C2DString::GetText	approved-names row 74019	2026-12-21	saved 2026-12-22
+0x361e40	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 74019, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x361e60	name	C2DString::Localize	approved-names row 74020	2026-12-21	saved 2026-12-22
+0x361e60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 74020, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x361ec0	name	C2DString::GetLocale	approved-names row 74021	2026-12-21	saved 2026-12-22
+0x361ec0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-a.md; named by the user's decision (name sheet row 74021, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x361ed0	name	C2DStringPacket::AddSprite	approved-names row 320	2026-12-20	saved 2026-12-20
 0x361ed0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 320, accepted, 2026-12-18).	new	2026-12-20	saved 2026-12-20
 0x362630	name	C2DStringView::Seek	approved-names row 321	2026-12-20	saved 2026-12-20
 0x362630	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 321, accepted, 2026-12-18).	new	2026-12-20	saved 2026-12-20
 0x362870	name	C2DStringView::Next	approved-names row 322	2026-12-20	saved 2026-12-20
 0x362870	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 322, accepted, 2026-12-18).	new	2026-12-20	saved 2026-12-20
-0x362ab0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x362ab0	name	C2DStringView::C2DStringView	approved-names row 74022	2026-12-21	saved 2026-12-22
+0x362ab0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74022, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x362c40	name	C2DString::SetFont	0x318f30 SetFont__9C2DStringFP7C2DFont (deviating)	2026-12-20	saved 2026-12-20
 0x362c40	label	SetFont__9C2DStringFP7C2DFont	0x318f30 SetFont__9C2DStringFP7C2DFont (deviating)	2026-12-20	saved 2026-12-20
 0x362c40	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x318f30 SetFont__9C2DStringFP7C2DFont (evidence settled; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x318f30 SetFont__9C2DStringFP7C2DFont (deviating)	2026-12-21	saved 2026-12-21
@@ -20605,7 +20626,8 @@ release_address	applied	value	source_pair	date	state
 0x362c90	label	UpdatePos__9C2DStringFv	0x318f80 UpdatePos__9C2DStringFv (deviating)	2026-12-20	saved 2026-12-20
 0x362c90	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x318f80 UpdatePos__9C2DStringFv (evidence settled; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x318f80 UpdatePos__9C2DStringFv (deviating)	2026-12-21	saved 2026-12-21
 0x362c90	prototype	undefined __stdcall C2DString::UpdatePos(C2DString * this) [storage this=a0_lo:4]	0x318f80 UpdatePos__9C2DStringFv (deviating)	2026-12-21	saved 2026-12-21
-0x362ee0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x362ee0	name	C2DString::DeleteCharacter	approved-names row 74023	2026-12-21	saved 2026-12-22
+0x362ee0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74023, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x362f10	name	C2DString::NewLine	0x319100 NewLine__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
 0x362f10	label	NewLine__9C2DStringFv	0x319100 NewLine__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
 0x362f10	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x319100 NewLine__9C2DStringFv (evidence exact; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp.	0x319100 NewLine__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
@@ -20624,7 +20646,8 @@ release_address	applied	value	source_pair	date	state
 0x363200	label	Load__9C2DStringFPCcP7C2DFontii	0x319340 Load__9C2DStringFPCcP7C2DFontii (deviating)	2026-12-20	saved 2026-12-20
 0x363200	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x319340 Load__9C2DStringFPCcP7C2DFontii (evidence settled; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x319340 Load__9C2DStringFPCcP7C2DFontii (deviating)	2026-12-21	saved 2026-12-21
 0x363200	prototype	undefined __stdcall C2DString::Load(C2DString * this, char * string, C2DFont * font, int x, int y) [storage this=a0_lo:4, string=a1_lo:4, font=a2_lo:4, x=a3_lo:4, y=t0_lo:4]	0x319340 Load__9C2DStringFPCcP7C2DFontii (deviating)	2026-12-21	saved 2026-12-21
-0x3632c0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-b.md.	new	2026-12-20	saved 2026-12-20
+0x3632c0	name	C2DString::SetPos	approved-names row 74024	2026-12-21	saved 2026-12-22
+0x3632c0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/unowned-b.md; named by the user's decision (name sheet row 74024, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x3632e0	name	C2DString::Load	0x319420 Load__9C2DStringFfPCcP7C2DFontii (deviating)	2026-12-20	saved 2026-12-20
 0x3632e0	label	Load__9C2DStringFfPCcP7C2DFontii	0x319420 Load__9C2DStringFfPCcP7C2DFontii (deviating)	2026-12-20	saved 2026-12-20
 0x3632e0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x319420 Load__9C2DStringFfPCcP7C2DFontii (evidence settled; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x319420 Load__9C2DStringFfPCcP7C2DFontii (deviating)	2026-12-21	saved 2026-12-21
@@ -20670,8 +20693,10 @@ release_address	applied	value	source_pair	date	state
 0x363eb0	label	__dt__9C2DStringFv	0x319e30 __dt__9C2DStringFv (deviating)	2026-12-20	saved 2026-12-20
 0x363eb0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x319e30 __dt__9C2DStringFv (evidence call-deviating; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x319e30 __dt__9C2DStringFv (deviating)	2026-12-21	saved 2026-12-21
 0x363eb0	prototype	void * __stdcall C2DString::~C2DString(C2DString * this, short __dtor_flags) [storage this=a0_lo:4, __dtor_flags=a1_lo:2]	0x319e30 __dt__9C2DStringFv (deviating)	2026-12-21	saved 2026-12-21
-0x363f50	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
-0x363f60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x363f50	name	C2DString::SetGlyphOffsetY2	approved-names row 74025	2026-12-21	saved 2026-12-22
+0x363f50	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74025, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x363f60	name	C2DString::SetGlyphOffsetY1	approved-names row 74026	2026-12-21	saved 2026-12-22
+0x363f60	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74026, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x363f70	name	C2DString::C2DString	0x319ed0 __ct__9C2DStringFv (deviating)	2026-12-20	saved 2026-12-20
 0x363f70	label	__ct__9C2DStringFv	0x319ed0 __ct__9C2DStringFv (deviating)	2026-12-20	saved 2026-12-20
 0x363f70	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x319ed0 __ct__9C2DStringFv (evidence settled; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x319ed0 __ct__9C2DStringFv (deviating)	2026-12-21	saved 2026-12-21
@@ -20764,11 +20789,15 @@ release_address	applied	value	source_pair	date	state
 0x364b60	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31a8a0 Draw__9C2DBitmapFPQ23zdb7CCamera (evidence call-deviating; flags -). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x31a8a0 Draw__9C2DBitmapFPQ23zdb7CCamera (deviating)	2026-12-21	saved 2026-12-21
 0x364b60	prototype	void __stdcall C2DBitmap::Draw(C2DBitmap * this, CCamera * camera) [storage this=a0_lo:4, camera=a1_lo:4]	0x31a8a0 Draw__9C2DBitmapFPQ23zdb7CCamera (deviating)	2026-12-21	saved 2026-12-21
 0x364c30	create	0x364c30-0x364c7f	new	2026-12-20	saved 2026-12-20
-0x364c30	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
-0x364c80	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x364c30	name	C2DBitmap::SetOn	approved-names row 74027	2026-12-21	saved 2026-12-22
+0x364c30	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74027, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x364c80	name	C2DBitmap::SetIsTrans	approved-names row 74028	2026-12-21	saved 2026-12-22
+0x364c80	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74028, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x364cd0	create	0x364cd0-0x364d1f	new	2026-12-20	saved 2026-12-20
-0x364cd0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
-0x364d20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md.	new	2026-12-20	saved 2026-12-20
+0x364cd0	name	C2DBitmap::SetAA	approved-names row 74029	2026-12-21	saved 2026-12-22
+0x364cd0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74029, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
+0x364d20	name	C2DBitmap::SetHasTexture	approved-names row 74030	2026-12-21	saved 2026-12-22
+0x364d20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 74030, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x364d80	name	C2DBitmap::C2DBitmap	0x31a960 __ct__9C2DBitmapFv (deviating)	2026-12-20	saved 2026-12-20
 0x364d80	label	__ct__9C2DBitmapFv	0x31a960 __ct__9C2DBitmapFv (deviating)	2026-12-20	saved 2026-12-20
 0x364d80	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x31a960 __ct__9C2DBitmapFv (evidence settled; flags -). // Owner src/gamez/zTwoD/ztwod_bitmap.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; signature carried from the prototype as a starting point (the pair is not exact).	0x31a960 __ct__9C2DBitmapFv (deviating)	2026-12-21	saved 2026-12-21
@@ -29533,7 +29562,7 @@ release_address	applied	value	source_pair	date	state
 0x44b7a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zLobby/lobby_file.cpp; settled: docs/apache-proto/notes/leftovers.md; named by the user's decision (name sheet row 61138, accepted, 2026-12-21); replaces the lane's earlier name GetServerName (from approved-names row 61138, changed by a later decision).	new	2026-12-21	saved 2026-12-21
 0x44b7f0	name	cbUniverseStatusList	approved-names row 61139	2026-12-21	saved 2026-12-21
 0x44b7f0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zLobby/lobby_file.cpp; settled: docs/apache-proto/notes/leftovers.md; named by the user's decision (name sheet row 61139, accepted, 2026-12-21); replaces the lane's earlier name ParseUniverseStatusList (from approved-names row 61139, changed by a later decision).	new	2026-12-21	saved 2026-12-21
-0x44ba70	name	std::basic_string<char,std::char_traits<char>,std::allocator<char>>::operator=	approved-names row 61140	2026-12-21	saved 2026-12-21
+0x44ba70	name	std::basic_string<char,std::char_traits<char>,std::allocator<char>>::operator=	approved-names row 61140	2026-12-21	saved 2026-12-22
 0x44ba70	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,guess,owner-settled). // Owner src/gamez/zLobby/lobby_file.cpp; settled: docs/apache-proto/notes/leftovers.md; named by the user's decision (name sheet row 61140, accepted, 2026-12-21); Ghidra thunk of 0x407600.	new	2026-12-21	saved 2026-12-21
 0x44ba80	name	MediusUniverseStatusListResponse::operator=	approved-names row 61141	2026-12-21	saved 2026-12-21
 0x44ba80	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zLobby/lobby_file.cpp; settled: docs/apache-proto/notes/leftovers.md; named by the user's decision (name sheet row 61141, accepted, 2026-12-21); replaces the lane's earlier name ParseServerStatusField (from approved-names row 61141, changed by a later decision).	new	2026-12-21	saved 2026-12-21
@@ -35358,7 +35387,8 @@ release_address	applied	value	source_pair	date	state
 0x54e7f0	name	__sinit_ztex_manager.cpp	0x4857b0 __sinit_ztex_manager.cpp (deviating)	2026-12-20	saved 2026-12-20
 0x54e7f0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x4857b0 __sinit_ztex_manager.cpp (evidence settled; flags -). // Owner src/gamez/zTexture/ztex_manager.cpp; settled: docs/apache-proto/notes/placement-discussion.md; signature carried from the prototype as a starting point (the pair is not exact).	0x4857b0 __sinit_ztex_manager.cpp (deviating)	2026-12-21	saved 2026-12-21
 0x54e7f0	prototype	void __stdcall __sinit_ztex_manager.cpp(void)	0x4857b0 __sinit_ztex_manager.cpp (deviating)	2026-12-21	saved 2026-12-21
-0x54e830	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/placement-discussion.md.	new	2026-12-20	saved 2026-12-20
+0x54e830	name	__sinit_c2dstring.cpp	approved-names row 74031	2026-12-21	saved 2026-12-22
+0x54e830	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/placement-discussion.md; named by the user's decision (name sheet row 74031, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-22
 0x54e890	create	0x54e890-0x54e8c3	new	2026-12-20	saved 2026-12-20
 0x54e890	name	__sinit_util_output.cpp	approved-names row 694	2026-12-20	saved 2026-12-20
 0x54e890	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zUtil/util_output.cpp; settled: docs/apache-proto/notes/unowned-b.md; named by the user's decision (name sheet row 694, accepted, 2026-12-20).	new	2026-12-20	saved 2026-12-20
