@@ -337,6 +337,16 @@ def approval_reason(item: dict) -> str:
     return f"{DECISION_CLAUSE}name sheet row {item['row']}, {item['decision']}, {item['date']})"
 
 
+def takes_decision(row: dict | None, proto_list: dict) -> bool:
+    """The user's decision may name the function: it is new, or it is a settled pair whose
+    counterpart has no name of its own in the prototype program (nothing the pair could give)."""
+
+    if row is None or row["class"] == "new":
+        return row is not None
+    proto = proto_list.get(row["prototype_address"])
+    return row["class"] in ("exact", "deviating") and proto is not None and is_default_name(proto["name"])
+
+
 def withheld_decision_group(reason: str) -> str:
     """A short group of a withheld decision's reason, for the summary's counts."""
 
@@ -1033,7 +1043,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         if rec and rec["source_pair"].startswith(APPROVAL_SOURCE) and rec["value"] == record_value(live["name"]):
             return True
         found = approvals.get(address, [])
-        return (len(found) == 1 and not found[0]["problem"] and row_at.get(address, {}).get("class") == "new"
+        return (len(found) == 1 and not found[0]["problem"] and takes_decision(row_at.get(address), proto_list)
                 and approval_name(found[0]["class"], found[0]["name"]) == live["name"])
 
     decided = frozenset(a for a in live_list if holds_decision(a))
@@ -1041,7 +1051,7 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
     for row in chosen:
         address = row["release_address"]
         found = approvals.get(address, [])
-        if row["class"] == "new" and len(found) == 1 and not found[0]["problem"] and address in live_list:
+        if takes_decision(row, proto_list) and len(found) == 1 and not found[0]["problem"] and address in live_list:
             full = approval_name(found[0]["class"], found[0]["name"])
             if live_list[address]["name"] != full:
                 items.append((address, live_list[address]["name"]))
@@ -1140,15 +1150,18 @@ def build_plan(root: Path, bridge, module: str | None, exclude: set[int] = froze
         if entry["live"].get("thunk") and entry["live"].get("thunk_target") is None:
             name, label, reason = None, None, "Ghidra thunk whose target cannot be told from its name"
         # The lane's own name from a pair the map has corrected since: replaced whatever the class.
+        open_to_decision = takes_decision(row, proto_list)
+        mine = lane_decision(address) if open_to_decision else None
         stale = None
-        if live_name and not is_default_name(live_name) and live_name != name \
+        if live_name and not mine and not is_default_name(live_name) and live_name != name \
                 and not entry["live"].get("default_thunk"):
             stale = stale_row(recorded, address, "name", row, live_name)
-        # A new function: the user's decision names it (approvals file), or the lane's earlier name
-        # from a decision goes when the decision changed or was withdrawn.
-        decision_why, mine = None, lane_decision(address) if row["class"] == "new" else None
+        # A new function, or a pair whose counterpart has no name: the user's decision names it
+        # (approvals file), or the lane's earlier name from a decision goes when the decision
+        # changed or was withdrawn.
+        decision_why = None
         found = approvals.get(address, [])
-        if row["class"] == "new" and (found or mine):
+        if open_to_decision and (found or mine):
             problem = found[0]["problem"] if found else None
             if found and not problem:
                 item = found[0]

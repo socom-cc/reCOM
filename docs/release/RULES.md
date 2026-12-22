@@ -173,8 +173,10 @@ python tools/release/names.py --confirm-saved build/release/names/plan-gamez-zAr
   `<class>::<name>`, flat as above; a `class` cell `-` marks a free function, named `<name>` alone.
   The plan's reason and the plate (its first line and owner clause as before) say "named by the
   user's decision (name sheet row N, <decision>, <date>)"; the record's `name` row has the source
-  `approved-names row N`. A row is withheld, with its reason in the plan, when its address is no
-  `new` row of the map (the plan says what it is), the release has no function there, the
+  `approved-names row N`. An exact or deviating pair whose counterpart has no name of its own in the
+  prototype program (a Ghidra default name) is named by its approval row the same way, since the
+  pair has no name to give; the plate keeps the pair in its first line. A row is withheld, with its reason in the plan, when its address is no
+  `new` row of the map and no such pair (the plan says what it is), the release has no function there, the
   function already has a name this lane did not give, the name is a label at the entry, the
   address has two approval rows, one sheet row stands at two addresses, or the class or name is
   malformed (empty, whitespace or any character outside printable ASCII, an elision, a remark in

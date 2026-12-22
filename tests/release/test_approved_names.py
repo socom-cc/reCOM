@@ -467,3 +467,42 @@ def test_a_template_function_may_hold_qualified_names_in_its_arguments():
     assert names.approval_problem("std::vector<CFoo::point>", "__init<CFoo::point_const*>") is None
     assert names.approval_problem("CFoo", "CBar::Get") is not None
     assert names.approval_problem("CFoo", "Get<CBar>::Set") is not None
+
+
+@pytest.mark.parametrize("cls, counterpart, named", [
+    ("exact", "FUN_00300000", True), ("deviating", "FUN_00300000", True), ("unsure", "FUN_00300000", False),
+    ("exact", "CFo::Proto", False), ("deviating", "CFo::Proto", False)])
+def test_a_pair_whose_counterpart_has_no_name_takes_the_decision(tmp_path, cls, counterpart, named):
+    root, g = setup(tmp_path)
+    g.prototype.add(0x300000, 0x30000F, counterpart)
+    rewrite_map(root, [row(0x200000, 0x10, cls, 0x300000, "Proto__3CFoFv")] + ROWS[1:])
+    plan, path = plan_for(root, g)
+    e = by_address(plan)["0x200000"]
+    if not named:
+        assert e["name"] != "zdb::CCamera::InitAltFog" and "decision" not in e
+        assert e["decision_withheld"]["reason"].startswith(f"not a new row of the current map: it is a {cls} pair")
+        return
+    assert e["name"] == "zdb::CCamera::InitAltFog" and e["label"] is None and "stale" not in e
+    first, clauses = names.plate_clauses(e["plate"])
+    assert first.startswith(f"Release map: {cls} pair with prototype 0x300000") and "not applied" not in e["plate"]
+    assert "named by the user's decision (name sheet row 10, user's name, 2026-12-03)" in clauses
+    apply_and_save(root, g, path)
+    assert g.release.shown(0x200000) == "zdb::CCamera::InitAltFog"
+    assert names.read_record(root)[("0x200000", "name")]["source_pair"] == "approved-names row 10"
+    plan, path = plan_for(root, g)  # a replan leaves it alone: the pair does not make the name stale
+    assert "stale" not in by_address(plan)["0x200000"]
+    assert names.apply(root, path, g, dry_run=True)["would_write"] == []
+    # the signatures step says whose name it is, not that the names plan has to run first
+    s = sg.build_plan(root, reader_for(g), None, image=g.release.image, dwarf={},
+                      prototype_image=proto_image_for([row(0x200000, 0x10, cls, 0x300000, "Proto__3CFoFv")] + ROWS[1:]))
+    assert {x["address"]: x for x in s["entries"]}["0x200000"]["reason_group"] == "name"
+    # a changed decision renames it, a withdrawn one gives the default name back
+    write_approvals(root, [x if x[0] != 10 else (10, 0x200000, "zdb::CCamera", "InitFog", "accepted") for x in APPROVALS])
+    plan, path = plan_for(root, g)
+    assert by_address(plan)["0x200000"]["stale"]["why"] == names.DECISION_CHANGED
+    apply_and_save(root, g, path)
+    assert g.release.shown(0x200000) == "zdb::CCamera::InitFog"
+    write_approvals(root, [x for x in APPROVALS if x[0] != 10])
+    plan, _ = plan_for(root, g)
+    e = by_address(plan)["0x200000"]
+    assert e["name"] == "FUN_00200000" and e["stale"]["why"] == names.DECISION_WITHDRAWN

@@ -524,7 +524,8 @@ def build_plan(root: Path, bridge, module: str | None, progress=None, image=None
             continue
         if not names.is_default_name(live["name"]) and live["name"] != proto["name"]:
             old = names.stale_row(recorded, address, "name", row, live["name"])
-            if old:
+            if old and not (old["source_pair"].startswith(names.APPROVAL_SOURCE)
+                            and names.is_default_name(proto["name"])):  # the user named the nameless pair
                 withhold("stale-name", f"the release function still holds the lane's name {live['name']} from the "
                                        f"pair {old['source_pair']}, corrected in the map: apply the names plan first, "
                                        "then replan")
