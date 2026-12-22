@@ -4327,6 +4327,8 @@ release_address	applied	value	source_pair	date	state
 0x1d68d0	label	CanTravelLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc	0x1a8fd0 CanTravelLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc (deviating)	2026-12-20	saved 2026-12-20
 0x1d68d0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x1a8fd0 CanTravelLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc (evidence settled; flags -). // Owner src/gamez/zAI/ai_mapwalk.cpp; settled: docs/apache-proto/notes/zAI.md; signature carried from the prototype as a starting point (the pair is not exact).	0x1a8fd0 CanTravelLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc (deviating)	2026-12-21	saved 2026-12-21
 0x1d68d0	prototype	uchar __stdcall CAiMap::CanTravelLine(CAiMap * this, CAiMapLoc * from, CAiMapLoc * to, CAiMapLoc * out) [storage this=a0_lo:4, from=a1_lo:4, to=a2_lo:4, out=a3_lo:4]	0x1a8fd0 CanTravelLine__6CAiMapFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc (deviating)	2026-12-21	saved 2026-12-21
+0x1d68f0	create	0x1d68f0-0x1d6947	new	2026-12-22	saved 2026-12-22
+0x1d68f0	disassemble	0x1d68f0-0x1d6947	new	2026-12-22	saved 2026-12-22
 0x1d6950	create	0x1d6950-0x1d6ab3	0x1a8fe0 _VisLineCallback__FRC19MAP_LINEWALK_STRUCTPv (deviating)	2026-12-20	saved 2026-12-20
 0x1d6950	name	_VisLineCallback	0x1a8fe0 _VisLineCallback__FRC19MAP_LINEWALK_STRUCTPv (deviating)	2026-12-21	saved 2026-12-21
 0x1d6950	label	_VisLineCallback__FRC19MAP_LINEWALK_STRUCTPv	0x1a8fe0 _VisLineCallback__FRC19MAP_LINEWALK_STRUCTPv (deviating)	2026-12-21	saved 2026-12-21
