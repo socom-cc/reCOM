@@ -183,6 +183,10 @@ CLEAR_WRITES = frozenset({"apply_data_type", "set_comment", "add_memory_referenc
 # in one transaction; the client sends it only with a data type (READ, WRITE, DATA: a flow type could
 # change fall-through), an explicit source (ANALYSIS or USER_DEFINED) and an operand of 0 or more.
 REFERENCE_WRITES = frozenset({"add_memory_reference"})
+# The only writes the type edits step sends (tools/release/typeedits.py, which describes the three
+# structure edits); none of them saves. An add needs its offset, a resize never forces.
+TYPE_EDIT_WRITES = frozenset({"add_struct_field", "remove_struct_field", "resize_struct", "apply_data_type",
+                              "set_comment", "set_function_prototype"})
 REFERENCE_TYPES = frozenset({"READ", "WRITE", "DATA"})
 REFERENCE_SOURCES = frozenset({"ANALYSIS", "USER_DEFINED"})
 
@@ -298,6 +302,10 @@ class Bridge:
                 and isinstance(body.get("operand_index"), int) and body["operand_index"] >= 0):
             raise WriteRefused("add_memory_reference is sent only with ref_type READ, WRITE or DATA, source_type "
                                "ANALYSIS or USER_DEFINED and an operand index of 0 or more")
+        if endpoint == "add_struct_field" and not (isinstance(body.get("offset"), int) and body["offset"] >= 0):
+            raise WriteRefused("add_struct_field is sent only with an offset of 0 or more (it would append)")
+        if endpoint == "resize_struct" and (body.get("force") is not False or body.get("preserve_fields") is not True):
+            raise WriteRefused("resize_struct is sent only with force false and preserve_fields true")
         path = PROGRAMS[program]
         payload = json.dumps({"program": path, **body}, sort_keys=True).encode("utf-8")
         record = {"endpoint": endpoint, "program": path, "body": body, "response": None}

@@ -67,8 +67,10 @@ reference is stripped, so its objects are the committed rows of `docs/release/da
 size, section, owner); a word of one is a pointer where the original object in `socom.elf` has a
 relocation. `settled-data.tsv` here holds this lane's checked rows. `globals.py --lane apache-proto`
 then carries names and types, and `references.py --lane apache-proto` adds the references from code
-to data that Ghidra's analysis could not make. The last step of stage 3 (types from the debug data)
-has no lane option yet.
+to data that Ghidra's analysis could not make. `typeedits.py --lane apache-proto` is this lane's last
+step of stage 3: a short, hand-checked list (`type-edits.json`) of structures SOCOM 2 changed, of
+objects typed from the start-up code, and of wrong `this` types. The release lane's step
+(`globaltypes.py`, types from the debug data) has no lane option.
 
 ## Ghidra
 

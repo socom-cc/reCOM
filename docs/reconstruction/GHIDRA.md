@@ -153,10 +153,10 @@ both described below.
 The GhidraMCP bridge has behaviors that silently corrupt work:
 
 - **Naming enforcement.** With the tool option *GhidraMCP → Strict Naming
-  Enforcement* enabled, `create_struct` and `modify_struct_field` rewrite field
-  names into Hungarian form (`m_b` becomes `pM_b`) and no request parameter
-  overrides it. Disable the option and use the plugin's *Restart Server* action
-  before any type work.
+  Enforcement* enabled, `create_struct`, `modify_struct_field` and
+  `add_struct_field` rewrite field names into Hungarian form (`m_b` becomes
+  `pM_b`) and no request parameter overrides it. Disable the option and use the
+  plugin's *Restart Server* action before any type work.
 - **GET values are decoded twice.** The bridge URL-decodes a GET query and
   then splits it again, so a literal `=`, `&`, `%` or `+` in a value is cut
   short or rewritten: `get_function_labels` for

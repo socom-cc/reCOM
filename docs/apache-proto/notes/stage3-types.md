@@ -21,19 +21,42 @@ the members after it. Correct layout, 32 bytes, as the constructor writes it:
 | 24 | `m_bytes` |
 | 28 | `m_reserve` |
 
-All 33 objects have 32 bytes of room. The other class types of that step were compared the same way
-(offsets used through `this` in the methods of both games): no other difference in layout.
+All 33 objects have 32 bytes of room.
+
+The first version of this note said that no other class of that step differs. That was wrong: the
+comparison sees only offsets used through `this`, not a class that holds `CSTable` by value.
+
+## What depends on CSTable, and the deque
+
+| type | SOCOM 1 | SOCOM 2 | evidence |
+|---|---|---|---|
+| `CUIVarSTable` | 28 | 32 | `~CUIVarManager` destroys an array of two with element size 0x20 |
+| `CUIVarManager` | 32868 | 32876 | `m_stab` +0x2c, `m_packbuf` +0x6c (0x40851c, 0x408334) |
+| `CRdrFile` | 44 | 52 | `LoadFromBuffer` (0x2715b0) allocates 0x34; `m_buffer` +0x28, `m_size` +0x2c, a new word +0x30 |
+| `std::deque` | 28 | 24 | no allocator member; start +16, size +20 (0x242fb0, 0x278360) |
+| `CRdrEditor` | 72 | 76 | allocations of 0x4c (0x446284); its stack at +0x34 |
+| `CGame` | 124 | 120 | its constructor (0x2423d0) writes +0x70 and +0x74 |
+
+The new word of `CRdrFile` is `LoadFromBuffer`'s third argument; bit 2 set means that the destructor
+does not free the buffer. The name `m_flags` is a guess. `COurGame` holds `CGame` and has further
+changes of its own (its states grew): left for its file's reconstruction.
 
 ## Proposed, not applied
 
-1. Correct the type `CSTable` in `s2_proto.elf`.
+`docs/apache-proto/type-edits.json` holds items 1, 2 and 4; `tools/release/typeedits.py --lane
+apache-proto` plans and applies them (dry run clean on 2026-12-22, nothing written). The order of the
+structure edits was run on Ghidra 12.1.4's own type classes in a throwaway archive first.
+
+1. Correct the types `CSTable`, `CUIVarSTable`, `CUIVarManager`, `CRdrFile`, `CRdrEditor`, `CGame` and
+   the deque (with its three wrappers). The 33 objects follow.
 2. Type 121 more objects that the start-up code registers with their class's destructor: 59
-   `CSTable` (after step 1), 56 `DiIntersect`, and one each of `CUIVarManager` (0x584740),
-   `CAssetList` (0x590100), `CCompass` (0x5bcce0), `CLightMapVector` (0x5d8890), `CZWeaponList`
-   (0x5d8c30), `CZAmmoList` (0x5d8cd0).
+   `CSTable`, 56 `DiIntersect`, and one each of `CUIVarManager` (0x584740), `CAssetList` (0x590100),
+   `CCompass` (0x5bcce0), `CLightMapVector` (0x5d8890), `CZWeaponList` (0x5d8c30), `CZAmmoList`
+   (0x5d8cd0).
 3. Readable names: 0x363d00 `C2DString::On`, 0x363d10 `C2DString::Off`, 0x3768b0 `zdb::CMesh::Read`,
    0x3ee430 `CRenderableString::Tick`, 0x3fec20 `CPlainBmp::Draw` (a second one: 0x3fbc60 has the
-   name already). All five are single jumps to the base class's function.
+   name already). All five are single jumps to the base class's function. They go through
+   `approved-names.tsv` and `names.py` once the user has approved them.
 4. `this` of 0x4c1060, 0x4c1290 (`CLensFlareManager`) and 0x4c1810, 0x4c1eb0, 0x4c2a30
    (`CLensFlareEntry`) is `CLensFlareSaturate *`, which is wrong. Neither class has a type yet:
    `void *` until their files are reconstructed.
@@ -44,5 +67,7 @@ All 33 objects have 32 bytes of room. The other class types of that step were co
   `CScoreBmp`): members of the base moved in SOCOM 2, and `C2DString` grew.
 - Classes with an empty type or none, template containers, and objects whose room or used offsets
   do not fit the type.
-- To check with `DiIntersect`: its `GetIntersect` (0x250360, 0x250710) reads its entries at other
-  offsets than SOCOM 1 does (36 became 20), so `IntersectStruct` or its use may have changed.
+
+`DiIntersect` is settled: its constructor (0x24fcb0) and `CDIPoly::GetIntersect` (0x250710) use the
+SOCOM 1 offsets and entries of 32 bytes. The offset that moved (36 to 20) is in `CDIBBox`, the
+receiver of 0x250360.
