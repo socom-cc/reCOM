@@ -23,7 +23,8 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   ``src/`` or ``port/`` (comments and strings stripped): the qualified ``Class::name`` anywhere,
   the bare name (free functions anywhere; members in the module's files and in the files that
   include its headers, where it may be another function of that name). A name another live map
-  function shares is checked in the qualified form only; an overload or an operator is not
+  function shares is checked in the qualified form only, and so is a member of the C++ library
+  (``std``, ``Metrowerks``); an overload or an operator is not
   checked, which the report says (``notes``);
 - a removed row whose mark says ``inlined`` and whose function the module's headers define inline
   (in its class, or marked ``inline``) is "removed as a function, inlined" (a note): its calls
@@ -218,6 +219,17 @@ def _names(text: str, count: int) -> tuple[list[str], str] | None:
         parts.append(text[match.end():match.end() + length])
         text = text[match.end() + length:]
     return parts, text
+
+
+READABLE_MEMBER = re.compile(r"[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*::~?[A-Za-z_]\w*")
+
+
+def live_name(symbol: str) -> tuple[str | None, str | None]:
+    """split_symbol, also for a row the map names readably (``zar::CKey::~CKey``)."""
+    if READABLE_MEMBER.fullmatch(symbol):
+        cls, name = symbol.rsplit("::", 1)
+        return name, cls
+    return split_symbol(symbol)
 
 
 def split_symbol(symbol: str) -> tuple[str | None, str | None]:
@@ -493,6 +505,9 @@ def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
+LIBRARY_NAMESPACES = ("std", "Metrowerks")
+
+
 def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     """A removed function's name still declared, defined or called (A of the stage 4 check)."""
     symbol = row["prototype_symbol"]
@@ -520,6 +535,9 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     if elsewhere:
         notes.append(f"{symbol}: removed; the release's new {elsewhere[0]}::{name} has the same name, "
                      "so unqualified uses are not checked")
+        return
+    if cls and cls.split("::", 1)[0] in LIBRARY_NAMESPACES:
+        notes.append(f"{symbol}: a member of the C++ library; its unqualified uses are not checked")
         return
     bare = re.compile(r"(?<![\w~:])" + re.escape(name) + r"\s*\(" if not name.startswith("~")
                       else r"(?<![\w:])" + re.escape(name) + r"\s*\(")
@@ -1132,7 +1150,7 @@ def run(root: Path, module: str | None, every: bool, base: Base, images=None, pr
     live_names: dict[str, list[tuple[str, str | None]]] = {}
     for r in rows:
         if r["class"] != "removed" and r["prototype_symbol"] != "-":
-            name, cls = split_symbol(r["prototype_symbol"])
+            name, cls = live_name(r["prototype_symbol"])
             if name:
                 live_names.setdefault(name, []).append((r["prototype_symbol"], cls))
     tree = Tree(root)

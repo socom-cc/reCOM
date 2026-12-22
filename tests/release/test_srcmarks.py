@@ -269,6 +269,35 @@ def test_module_not_listed_is_refused(tmp_path, capsys):
     assert code == 2 and "is not in docs/release/stage4-modules.tsv" in capsys.readouterr().err
 
 
+def uses_of(tmp_path, symbol, live, source):
+    path = tmp_path / "src/gamez/zValve/a.cpp"
+    path.parent.mkdir(parents=True)
+    path.write_text(source, encoding="utf-8")
+    live_names, findings, notes = {}, [], []
+    for other in live:
+        name, cls = srcmarks.live_name(other)
+        live_names.setdefault(name, []).append((other, cls))
+    scope = {"src/gamez/zValve/a.cpp"}
+    srcmarks.check_uses(srcmarks.Tree(tmp_path), {"prototype_symbol": symbol}, live_names, scope, findings, notes)
+    return findings, notes
+
+
+def test_a_removed_library_member_is_checked_qualified_only(tmp_path):
+    findings, notes = uses_of(tmp_path, "data__Q23std9_Array<c>Fv", [], "void F() { v.data(); }\n")
+    assert findings == [] and "C++ library" in notes[0]
+
+
+def test_a_readable_live_name_is_an_overload_of_the_same_member(tmp_path):
+    source = "zar::CKey::~CKey()\n{\n}\n"
+    findings, notes = uses_of(tmp_path, "__dt__Q23zar4CKeyFv", ["zar::CKey::~CKey"], source)
+    assert findings == [] and "overloaded" in notes[0]
+
+
+def test_without_the_live_row_the_same_member_is_a_finding(tmp_path):
+    findings, _ = uses_of(tmp_path, "__dt__Q23zar4CKeyFv", ["zar::CZAR::~CZAR"], "zar::CKey::~CKey()\n{\n}\n")
+    assert findings
+
+
 def test_symbol_names_and_stripping():
     assert srcmarks.split_symbol("__ct__6CValveFPCcUi10VALVE_TYPE") == ("CValve", "CValve")
     assert srcmarks.split_symbol("__dt__10CValvePoolFv") == ("~CValvePool", "CValvePool")
