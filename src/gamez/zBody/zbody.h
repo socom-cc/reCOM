@@ -110,14 +110,30 @@ public:
 	/* @socom-skeleton end 13CBlendOverlay */
 };
 
+/* Interim, until zBody and zSeal are worked: SOCOM 2 plays the shared records (CZSIScriptCommon) themselves,
+ * without a CZBodyAnim per body: its class is only the 8 bytes of CZSIScript (table 0x5539c0 (s2)), made on the
+ * stack in CBody::BodyAddAnim, and its functions take a record. Here every body still has its own, which
+ * for that keeps what CZSIScript had until SOCOM 2 (m_isLoaded .. m_multiplier) next to its record. */
 class CZBodyAnim : public CZSIScript /* port: public (protected in the skeleton; the ELF reads the script fields from CBody and CZSealBody) */
 {
 public:
+	s32 m_isLoaded : 1;
+	s32 m_looped : 1;
+	f32 m_tf;
+	f32 m_tScale;
+	f32 m_multiplier;
+
 	/* inline (CBody::BodyAddAnim 0x1e2cd0): the script loads by name; m_id and m_animType
 	 * are set by the caller. release: an archive index of 0 or more shares the script by
 	 * index instead (CZSIScript::Load(int), 0x1e414c (release)) */
 	CZBodyAnim(const char *name, int index) : CZSIScript()
 	{
+		m_looped = true;
+		m_isLoaded = false;
+		m_tScale = 1.0f;
+		m_multiplier = 1.0f;
+		m_tf = 0.0f;
+
 		if (index < 0)
 			Load(name, false);
 		else
@@ -139,6 +155,12 @@ public:
 	u32 m_callback1_index : 8;
 	u32 m_callback2_index : 8;
 	u32 m_callback3_index : 8;
+
+	/* SOCOM 1's CZSIScript::Load and SetLoopTime (body.cpp); interim, as above */
+	void Load(const char *name, bool unique);
+	void Load(int index);
+	void SetLoopTime(float time);
+	void Share(CZSIScriptCommon *common);
 	/* @socom-skeleton decl 10CZBodyAnim */
 public:
 	virtual ~CZBodyAnim();
@@ -155,7 +177,17 @@ public:
 	float TrueLoopTime();
 	void SetTS(float);
 	/* @socom-skeleton end 10CZBodyAnim */
+	/* SOCOM 2: of a record. Guess: static members; the names are CZBodyAnim's, but the class has nothing
+	 * of what they use. They replace the ones above once zBody is worked */
+	static void Init(CZSIScriptCommon *common);
+	static void SetMultiplier(CZSIScriptCommon *common);
+	static void Setup(CZSIScriptCommon *common);
+	static float TrueLoopTime(CZSIScriptCommon *common);
+	static void SetCallbackIndex(CZSIScriptCommon *common, int slot, int index);
 };
+
+/* SOCOM 2: the most body parts there are, the size of CZSIScriptCommon::m_objects_for_body (seal_anim.cpp; 0x557d34 (s2)) */
+extern u32 bodyPartMax;
 
 class CZBodyPart
 {

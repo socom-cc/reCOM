@@ -22,29 +22,32 @@
 #include "gamez/zArchive/zar.h"
 #include "gamez/zMath/zmath.h"
 #include "gamez/zSystem/zsys.h"
-#include "gamez/zUtil/util_stable.h"
 /* @socom-skeleton end include */
-#include <cstring>
 
 /* @socom-skeleton stub numSiObject */
 int numSiObject;
 
 /* @socom-skeleton stub siStringTable */
-CSTable siStringTable; /* the names of every SI script and object */
+/* s2_proto: removed; (0x4b4400) the names are kept where they are read; its destructor-chain record @666 is 0x4b43e8 */
+/* s2_proto: removed; (0x4b43e8) @666, see above */
 
 /* @socom-skeleton stub __ct__10CZSIObjectFv */
+/* s2_proto 0x206d80: deviating; the body part id and the in-use flag are cleared too */
 CZSIObject::CZSIObject()
 {
 	/* 0x1de0b0 */
 	m_positionData = NULL;
 	m_rotations = NULL;
+	m_inUse = false;
 	m_constPos = false;
 	m_constRot = false;
+	m_body_part_id = 0;
 	m_pName = NULL;
 	numSiObject++;
 }
 
 /* @socom-skeleton stub Initalize__10CZSIObjectFP16CZSIScriptCommon */
+/* s2_proto 0x206d10: deviating; clears m_inUse and m_body_part_id too */
 bool CZSIObject::Initalize(CZSIScriptCommon *common)
 {
 	/* 0x1de050 */
@@ -54,6 +57,8 @@ bool CZSIObject::Initalize(CZSIScriptCommon *common)
 		m_constRot = false;
 		m_positionData = NULL;
 		m_rotations = NULL;
+		m_inUse = false;
+		m_body_part_id = 0;
 	}
 
 	return common != NULL;
@@ -61,22 +66,15 @@ bool CZSIObject::Initalize(CZSIScriptCommon *common)
 
 /* @socom-skeleton stub Read__10CZSIObjectFP10CZSIScriptRQ23zar4CZAR */
 /* release 0x1df590: deviating; source unchanged; the script's m_nFrames is read as a byte at +0x5 (was s16 at +0x4) */
+/* s2_proto 0x206b30: deviating; the name comes from CZAR::ReadString in a block of its own (was through a 72-byte buffer into siStringTable); packed keys, 6 bytes a position and 8 a rotation; blocks freed with _zfree; line tags 186, 187, 190, 196 */
 bool CZSIObject::Read(CZSIScript *script, zar::CZAR &archive)
 {
 	/* 0x1dde20: name, flags (0x20 constant position, 0x10 constant rotation, 0x8 position
 	 * data follows, 0x4 rotation data follows), then one key per frame plus one, or a single
-	 * key when constant. ELF quirk: the name goes into a 72-byte buffer without a bound. */
-	char name[72];
-	s32 length = 0;
+	 * key when constant. Nothing frees the name (s2). */
 	u32 flags;
 
-	if (archive.m_pFile->fread(&length, 4) == 4 && length > 0)
-	{
-		archive.m_pFile->fread(name, length);
-		name[length] = '\0';
-		m_pName = siStringTable.CreateString(name);
-	}
-
+	archive.ReadString(&m_pName);
 	archive.m_pFile->fread(&flags, 4);
 	m_constPos = (flags & 0x20) != 0;
 	m_constRot = (flags & 0x10) != 0;
@@ -86,48 +84,91 @@ bool CZSIObject::Read(CZSIScript *script, zar::CZAR &archive)
 
 	if (m_rotations != NULL)
 	{
-		_free(m_rotations, "si_object.cpp", 166);
+		_zfree(m_rotations, "si_object.cpp", 186);
 		m_rotations = NULL;
 	}
 
 	if (m_positionData != NULL)
 	{
-		_free(m_positionData, "si_object.cpp", 167);
+		_zfree(m_positionData, "si_object.cpp", 187);
 		m_positionData = NULL;
 	}
 
-	m_positionData = (f32 *)_malloc(positions * 12, "si_object.cpp", 168);
-	m_rotations = (CQuat *)_malloc(rotations * 16, "si_object.cpp", 171);
+	m_positionData = (s16 *)_malloc(positions * 6, "si_object.cpp", 190);
+	m_rotations = (s16 *)_malloc(rotations * 8, "si_object.cpp", 196);
 
 	if ((flags & 0x8) != 0)
-		archive.m_pFile->fread(m_positionData, positions * 12);
+		archive.m_pFile->fread(m_positionData, positions * 6);
 
 	if ((flags & 0x4) != 0)
-		archive.m_pFile->fread(m_rotations, rotations * 16);
+		archive.m_pFile->fread(m_rotations, rotations * 8);
 
 	return true;
 }
 
 /* @socom-skeleton stub __dt__10CZSIObjectFv */
+/* s2_proto 0x206ae0: deviating; compiler only; the offset of numSiObject; the operand of the delete is not set again */
 CZSIObject::~CZSIObject()
 {
 	/* 0x1dddd0 */
 	numSiObject--;
 }
 
+/* SOCOM 2 packs the keys: a position is three 16-bit numbers in 1/256, a rotation four in 1/32768 (1.0 is
+ * 32767). The getters widen a key to words in one of these (0x563480, 0x563490, 0x5634a0 (s2), shared by
+ * all of them) and convert it in VU0. si_get_pos and si_get_rot are our helpers: the target has their
+ * code written out at every place. Guess: the names. */
+/* s2_proto 0x563480: new; the converted position */
+static f32 siKeyPos[4] __attribute__((aligned(16)));
+/* s2_proto 0x563490: new; the key as words */
+static s32 siKeyA[4] __attribute__((aligned(16)));
+/* s2_proto 0x5634a0: new; the second key of GetPosRaw */
+static s32 siKeyB[4] __attribute__((aligned(16)));
+
+static inline void si_get_pos(const s16 *key, CPnt3D *out)
+{
+	siKeyA[0] = key[0];
+	siKeyA[1] = key[1];
+	siKeyA[2] = key[2];
+	__asm__ volatile(
+		"lqc2 $vf4, 0(%0)\n\t"
+		"qmtc2 %2, $vf3\n\t"
+		"vitof0.xyz $vf5, $vf4\n\t"
+		"vmulx.xyz $vf5, $vf5, $vf3x\n\t"
+		"sqc2 $vf5, 0(%1)\n\t"
+		: : "r"(siKeyA), "r"(siKeyPos), "r"(1.0f / 256.0f) : "memory");
+	out->x = siKeyPos[0];
+	out->y = siKeyPos[1];
+	out->z = siKeyPos[2];
+}
+
+static inline void si_get_rot(const s16 *key, CQuat *out)
+{
+	siKeyA[0] = key[0];
+	siKeyA[1] = key[1];
+	siKeyA[2] = key[2];
+	siKeyA[3] = key[3];
+	__asm__ volatile(
+		"lqc2 $vf4, 0(%0)\n\t"
+		"vitof15.xyzw $vf5, $vf4\n\t"
+		"sqc2 $vf5, 0(%1)\n\t"
+		: : "r"(siKeyA), "r"(out) : "memory");
+}
+
 /* @socom-skeleton stub GetVelRaw__10CZSIObjectFP10CZSIScriptiiP6CPnt3D */
 /* release 0x1df3f0: deviating; source unchanged; the script's m_nFrames is read as a byte at +0x5 (was s16 at +0x4) */
-CPnt3D * CZSIObject::GetVelRaw(CZSIScript *script, int a, int b, CPnt3D *out)
+/* s2_proto 0x2068d0: deviating; takes the common (was the script) and no longer multiplies by a time scale; packed keys */
+CPnt3D * CZSIObject::GetVelRaw(CZSIScriptCommon *common, int a, int b, CPnt3D *out)
 {
 	/* 0x1ddc80: the key step b - a (at the last key, the step before it) per second of the
-	 * script (x frames x time scale / loop time); 0 for a constant position */
+	 * script (x frames / loop time); 0 for a constant position */
 	if (m_constPos)
 	{
 		*out = CPnt3D::zero;
 		return out;
 	}
 
-	if (b == script->m_pCommon->m_nFrames)
+	if (b == common->m_nFrames)
 	{
 		if (a > 0)
 			a--;
@@ -135,45 +176,70 @@ CPnt3D * CZSIObject::GetVelRaw(CZSIScript *script, int a, int b, CPnt3D *out)
 		b--;
 	}
 
-	out->x = m_positionData[b * 3 + 0];
-	out->y = m_positionData[b * 3 + 1];
-	out->z = m_positionData[b * 3 + 2];
-	out->x -= m_positionData[a * 3 + 0];
-	out->y -= m_positionData[a * 3 + 1];
-	out->z -= m_positionData[a * 3 + 2];
-	out->Scale(script->m_tScale * (f32)script->m_pCommon->m_nFrames / script->m_tf, out);
+	CPnt3D from;
+	si_get_pos(&m_positionData[b * 3], out);
+	si_get_pos(&m_positionData[a * 3], &from);
+	out->Sub(&from, out);
+	out->Scale((f32)common->m_nFrames / common->m_tf, out);
 	return out;
 }
 
+/* s2_proto 0x206870: new; one rotation key */
+void CZSIObject::GetRot(int key, CQuat *out)
+{
+	si_get_rot(&m_rotations[(m_constRot ? 0 : key) * 4], out);
+}
+
+/* s2_proto 0x206750: new; one position key */
+void CZSIObject::GetPos(int key, CPnt3D *out)
+{
+	if (m_constPos)
+		si_get_pos(m_positionData, out);
+	else
+		si_get_pos(&m_positionData[key * 3], out);
+}
+
 /* @socom-skeleton stub GetPosRaw__10CZSIObjectFiifP6CPnt3D */
+/* s2_proto 0x2065c0: deviating; packed keys, converted and interpolated in VU0 */
 CPnt3D * CZSIObject::GetPosRaw(int a, int b, float t, CPnt3D *out)
 {
 	/* 0x1ddbb0: key a lerped toward key b by t (key 0 when the position is constant) */
 	if (m_constPos)
 	{
-		out->x = m_positionData[0];
-		out->y = m_positionData[1];
-		out->z = m_positionData[2];
+		si_get_pos(m_positionData, out);
 		return out;
 	}
 
-	f32 *pa = &m_positionData[a * 3];
-	f32 *pb = &m_positionData[b * 3];
-	out->x = pa[0] + t * (pb[0] - pa[0]);
-	out->y = pa[1] + t * (pb[1] - pa[1]);
-	out->z = pa[2] + t * (pb[2] - pa[2]);
+	const s16 *pa = &m_positionData[a * 3];
+	const s16 *pb = &m_positionData[b * 3];
+	siKeyA[0] = pa[0];
+	siKeyA[1] = pa[1];
+	siKeyA[2] = pa[2];
+	siKeyB[0] = pb[0];
+	siKeyB[1] = pb[1];
+	siKeyB[2] = pb[2];
+	__asm__ volatile(
+		"lqc2 $vf4, 0(%0)\n\t"
+		"lqc2 $vf5, 0(%1)\n\t"
+		"qmtc2 %3, $vf3\n\t"
+		"qmtc2 %4, $vf6\n\t"
+		"vitof0.xyz $vf4, $vf4\n\t"
+		"vitof0.xyz $vf5, $vf5\n\t"
+		"vmulx.xyz $vf4, $vf4, $vf3x\n\t"
+		"vmulx.xyz $vf5, $vf5, $vf3x\n\t"
+		"vsub.xyz $vf8, $vf5, $vf4\n\t"
+		"vmulx.xyz $vf8, $vf8, $vf6x\n\t"
+		"vadd.xyz $vf8, $vf8, $vf4\n\t"
+		"sqc2 $vf8, 0(%2)\n\t"
+		: : "r"(siKeyA), "r"(siKeyB), "r"(siKeyPos), "r"(1.0f / 256.0f), "r"(t) : "memory");
+	out->x = siKeyPos[0];
+	out->y = siKeyPos[1];
+	out->z = siKeyPos[2];
 	return out;
 }
 
-/* port: one rotation key copied out byte-wise. Read leaves m_rotations inside the script data
- * at 4 + 12 * positions (4-aligned only) and the ELF copies the keys with single-float loads;
- * CQuat is a 16-aligned type, so a plain copy may use 64-bit loads, which fault there */
-static inline void si_rot_key(const CQuat *rotations, s32 key, CQuat *out)
-{
-	memcpy(out, reinterpret_cast<const u8 *>(rotations) + key * sizeof(CQuat), sizeof(CQuat));
-}
-
 /* @socom-skeleton stub GetRotRaw__10CZSIObjectFiifP5CQuat */
+/* s2_proto 0x206290: deviating; packed keys */
 CQuat * CZSIObject::GetRotRaw(int a, int b, float t, CQuat *out)
 {
 	/* 0x1dda00: the nearer key within 0.01 of either end, else key a slerped toward key b
@@ -186,30 +252,30 @@ CQuat * CZSIObject::GetRotRaw(int a, int b, float t, CQuat *out)
 
 	if (t < 0.01f || !(t <= 0.99000001f /* 0x3f7d70a4 */))
 	{
-		si_rot_key(m_rotations, t < 0.5f ? a : b, out);
+		si_get_rot(&m_rotations[(t < 0.5f ? a : b) * 4], out);
 		return out;
 	}
 
 	CQuat qa;
 	CQuat qb;
-	si_rot_key(m_rotations, a, &qa);
-	si_rot_key(m_rotations, b, &qb);
+	si_get_rot(&m_rotations[a * 4], &qa);
+	si_get_rot(&m_rotations[b * 4], &qb);
 	qa.Slerp(&qb, t, out);
 	return out;
 }
 
 /* @socom-skeleton stub GetPosFast__10CZSIObjectFiifP6CPnt3D */
+/* s2_proto 0x2064f0: deviating; packed keys */
 CPnt3D * CZSIObject::GetPosFast(int a, int b, float t, CPnt3D *out)
 {
 	/* 0x1dd920: the nearer of keys a and b (key 0 when the position is constant) */
 	s32 key = m_constPos ? 0 : (t < 0.5f ? a : b);
-	out->x = m_positionData[key * 3 + 0];
-	out->y = m_positionData[key * 3 + 1];
-	out->z = m_positionData[key * 3 + 2];
+	si_get_pos(&m_positionData[key * 3], out);
 	return out;
 }
 
 /* @socom-skeleton stub GetRotFast__10CZSIObjectFiifP5CQuat */
+/* s2_proto 0x206190: deviating; packed keys */
 CQuat * CZSIObject::GetRotFast(int a, int b, float t, CQuat *out)
 {
 	/* 0x1dd870: the nearer of keys a and b (key 0 when the rotation is constant) */
@@ -218,16 +284,17 @@ CQuat * CZSIObject::GetRotFast(int a, int b, float t, CQuat *out)
 	if (m_constRot)
 		key = 0;
 
-	si_rot_key(m_rotations, key, out);
+	si_get_rot(&m_rotations[key * 4], out);
 	return out;
 }
 
 /* @socom-skeleton stub Read__10CZSIObjectFPUcUiPCc */
+/* s2_proto 0x2060a0: deviating; the name stays in the data (was put into siStringTable); packed keys, the rotations at the next multiple of 4 after the positions */
 int CZSIObject::Read(unsigned char *data, unsigned int frames, const char *name)
 {
 	/* 0x1dd740 (ReadLIP): flags word, then the position keys and rotation keys in place
 	 * (one each when constant); returns the bytes used */
-	m_pName = siStringTable.CreateString(name);
+	m_pName = const_cast<char *>(name);
 	u32 flags = *reinterpret_cast<u32 *>(data);
 	m_constPos = (flags & 0x20) != 0;
 	m_constRot = (flags & 0x10) != 0;
@@ -237,8 +304,17 @@ int CZSIObject::Read(unsigned char *data, unsigned int frames, const char *name)
 	s32 positions = m_constPos ? 1 : frames + 1;
 	s32 rotations = m_constRot ? 1 : frames + 1;
 
-	m_positionData = reinterpret_cast<f32 *>(data + 4);
-	/* port: the ELF reads these with single-float loads; they need not be 16-byte aligned */
-	m_rotations = reinterpret_cast<CQuat *>(data + 4 + positions * 12);
-	return positions * 12 + 4 + rotations * 16;
+	m_positionData = reinterpret_cast<s16 *>(data + 4);
+	u8 *keys = data + 4 + positions * 6;
+	s32 used = positions * 6 + 4;
+	u32 rem = reinterpret_cast<u32>(keys) & 3;
+
+	if (rem != 0)
+	{
+		keys += 4 - rem;
+		used += 4 - rem;
+	}
+
+	m_rotations = reinterpret_cast<s16 *>(keys);
+	return used + rotations * 8;
 }

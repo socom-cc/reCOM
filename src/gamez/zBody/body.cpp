@@ -103,6 +103,7 @@
 #include "gamez/zMath/zmath.h"
 #include "gamez/zNode/znode.h"
 #include "zbody.h"
+#include "gamez/zBone/zbone.h"
 #include <cstring>
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
@@ -353,6 +354,10 @@ CZBodyAnim * CBody::BodyAddAnim(const char *name, bool looped, int id, int index
 	s16 basepart = -1;
 	anim->m_looped = looped;
 
+	/* SOCOM 2 makes the list with bodyPartMax places; the first body still fills it from the start */
+	if (anim->m_pCommon->m_objects_ready == 0)
+		anim->m_pCommon->m_objects_for_body.clear();
+
 	if (anim->m_pCommon->m_objects_ready != 0)
 	{
 		CZSIScriptCommon *common = anim->m_pCommon;
@@ -373,7 +378,7 @@ CZBodyAnim * CBody::BodyAddAnim(const char *name, bool looped, int id, int index
 				anim->m_pCommon->m_objects_for_body.push_back(object);
 		}
 
-		basepart = common->m_root_part_id;
+		basepart = common->m_root_part_id == 0x3f ? -1 : common->m_root_part_id; /* SOCOM 2: 6 bits, 63 for none */
 	}
 	else
 	{
@@ -405,7 +410,7 @@ CZBodyAnim * CBody::BodyAddAnim(const char *name, bool looped, int id, int index
 				if (strcmp(partname, "skel_root") == 0)
 				{
 					basepart = partid;
-					anim->m_pCommon->m_root_part_id = (s8)partid;
+					anim->m_pCommon->m_root_part_id = partid;
 				}
 			}
 		}
@@ -763,6 +768,144 @@ void CBody::ClearBlendOverlay()
 	m_overlay->m_callback.m_userdata = NULL;
 }
 
+/* SOCOM 1's CZSIScript::Share, Load and SetLoopTime, which SOCOM 2 does not have, on the record (zbody.h). The loop time is the script's own: ReadMotionRdr
+ * (0x2044a0 (s2)) has set the record's by motion.rdr already, which Update still does here for every body */
+void CZBodyAnim::Share(CZSIScriptCommon *common)
+{
+	m_isLoaded = common != NULL;
+
+	if (common == NULL)
+		return;
+
+	m_pCommon = common;
+	m_pCommon->m_refCount++;
+	SetLoopTime(*reinterpret_cast<f32 *>(reinterpret_cast<u8 *>(common->m_pObjects) - 0x1c)); /* the script's data, CZSIScript::ReadLIP */
+}
+
+void CZBodyAnim::Load(const char *name, bool)
+{
+	if (name != NULL && strcmp(name, "null_anim") != 0)
+		Share(zBoneGetArchive()->Find(name));
+}
+
+void CZBodyAnim::Load(int index)
+{
+	CZSIScript *script = zBoneGetArchive()->m_scripts[index];
+
+	Share(script != NULL ? script->m_pCommon : NULL);
+}
+
+void CZBodyAnim::SetLoopTime(float time)
+{
+	if (m_isLoaded && !(time <= 0.0f))
+		m_tf = time;
+}
+
+/* s2_proto 0x207b30: new; the values of a record without its motion.rdr entry */
+void CZBodyAnim::Init(CZSIScriptCommon *common)
+{
+	common->m_multiplier = 1.0f;
+	common->m_distance = -1.0f;
+	common->m_thr_scale = 1.0f;
+	common->m_blendtime = -1.0f;
+	common->m_terrnorm0 = -1.0f;
+	common->m_terrnorm1 = -1.0f;
+	common->m_fire_val = -1.0f;
+	common->m_interrupt_val = -1.0f;
+	common->m_drop_val = -1.0f;
+	common->m_looped = false;
+	common->m_time_given = false;
+	common->m_lateral = false;
+	common->m_vertical = false;
+	common->m_blend_overlay = false;
+	common->m_pitchtwist = false;
+	common->m_use_vel_y = false;
+	common->m_headlooks = false;
+	common->m_override_control = false;
+	common->m_turn = false;
+	common->m_has_refpt = false;
+	common->m_refpt = CPnt3D::zero;
+	common->m_callback0_index = 0;
+	common->m_callback1_index = 0;
+	common->m_callback2_index = 0;
+	common->m_callback3_index = 0;
+}
+
+/* s2_proto 0x207710: new; a looped script plays at its loop time (x100 unless m_time_given) per unit of distance
+ * when it travels more than 0.2, else at 1 */
+void CZBodyAnim::SetMultiplier(CZSIScriptCommon *common)
+{
+	f32 multiplier = 1.0f;
+
+	if (common->m_looped)
+	{
+		f32 distance = common->m_distance;
+
+		if (!(distance <= 0.200000003f /* 0x3e4ccccd */))
+			multiplier = (common->m_time_given ? common->m_tf : 100.0f * common->m_tf) / distance;
+	}
+
+	common->m_multiplier = multiplier;
+}
+
+/* The three below are the SOCOM 2 form of the function of the same name further down (rows 0x207800,
+ * 0x207a90, 0x207a30 (s2)); CScriptArchive::ReadMotionRdr needs them */
+void CZBodyAnim::Setup(CZSIScriptCommon *common)
+{
+	/* 0x207800 (s2): the distance the root object travels, horizontal or, for a vertical one, the height */
+	CZSIObject *object = common->m_root_object;
+
+	if (object == NULL)
+	{
+		common->m_distance = (f32)(CPnt3D::zero.x != 0.0f || CPnt3D::zero.y != 0.0f || CPnt3D::zero.z != 0.0f);
+		return;
+	}
+
+	CPnt3D first, last, delta;
+	object->GetPos(0, &first);
+	object->GetPos(common->m_nFrames - 1, &last);
+	last.Sub(&first, &delta);
+
+	if (common->m_looped && common->m_nFrames > 1)
+	{
+		f32 frames = (f32)common->m_nFrames;
+		delta.Scale(frames / (frames - 1.0f), &delta);
+	}
+
+	f32 distance = sqrtf(delta.x * delta.x + delta.z * delta.z);
+	common->m_distance = common->m_vertical ? delta.y : distance;
+}
+
+float CZBodyAnim::TrueLoopTime(CZSIScriptCommon *common)
+{
+	/* 0x207a90 (s2): only the fraction, no longer times the loop time */
+	f32 fraction = 1.0f;
+
+	if (!common->m_looped && common->m_nFrames > 1)
+	{
+		f32 frames = (f32)common->m_nFrames;
+		fraction = (frames - 1.0f) / frames;
+	}
+
+	return fraction;
+}
+
+void CZBodyAnim::SetCallbackIndex(CZSIScriptCommon *common, int slot, int index)
+{
+	/* 0x207a30 (s2): a negative index is dropped too */
+	if ((u32)index >= 0x100)
+		return;
+
+	if (slot == 3)
+		common->m_callback3_index = index;
+	else if (slot == 2)
+		common->m_callback2_index = index;
+	else if (slot == 1)
+		common->m_callback1_index = index;
+	else if (slot == 0)
+		common->m_callback0_index = index;
+}
+
 /* @socom-skeleton stub SetCallbackIndex__10CZBodyAnimFii */
 void CZBodyAnim::SetCallbackIndex(int slot, int index)
 {
@@ -817,14 +960,8 @@ bool CZBodyAnim::Setup(int basepart, float speed, float time)
 	{
 		CZSIObject *object = (u32)basepart < m_pCommon->m_objects_for_body.size() ? m_pCommon->m_objects_for_body[basepart] : NULL;
 		CPnt3D first, last, delta;
-		s32 lastframe = object->m_constPos ? 0 : m_pCommon->m_nFrames - 1;
-
-		first.x = object->m_positionData[0];
-		first.y = object->m_positionData[1];
-		first.z = object->m_positionData[2];
-		last.x = object->m_positionData[lastframe * 3 + 0];
-		last.y = object->m_positionData[lastframe * 3 + 1];
-		last.z = object->m_positionData[lastframe * 3 + 2];
+		object->GetPos(0, &first);
+		object->GetPos(m_pCommon->m_nFrames - 1, &last);
 		last.Sub(&first, &delta);
 
 		if (m_looped && frames > 1.0f)
@@ -1509,7 +1646,10 @@ void CZBodyAnimBlend::GetVelocity(CPnt3D *vel)
 		std::vector<CZSIObject *> &objects = anim->m_pCommon->m_objects_for_body;
 		CZSIObject *object = part < (u16)objects.size() ? objects[part] : NULL;
 		CPnt3D v;
-		object->GetVelRaw(anim, active->m_a, active->m_b, &v);
+		object->GetVelRaw(anim->m_pCommon, active->m_a, active->m_b, &v);
+
+		if (!object->m_constPos)
+			v.Scale(anim->m_tScale * (anim->m_pCommon->m_tf / anim->m_tf), &v); /* interim: per second of this body's loop, not the record's */
 
 		if ((m_flags & 0x40) == 0 && !(active->m_playback <= 0.0f) && active->m_playback != 1.0f) /* 0x1e0078: c.le / bc1t */
 			v.Scale(1.0f / active->m_playback, &v);

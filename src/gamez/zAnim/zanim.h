@@ -22,6 +22,7 @@
 enum class DAMAGE_LOCATION; /* defined in gamez/zEntity/zentity.h, which includes this header */
 class CBody;
 class CZBodyAnim;
+class CScriptArchive;
 class CZSIScript;
 class CZSIScriptCommon;
 class CZSealBody;
@@ -1713,96 +1714,154 @@ public:
 class CZSIObject
 {
 public: /* port: public (CBody::BodyAddAnim and CZBodyAnim::Setup read these in the ELF) */
-	f32* m_positionData;
-	CQuat* m_rotations;
+	/* SOCOM 2: the keys are packed, three 16-bit numbers a position (in 1/256) and four a
+	 * rotation (in 1/32768), at any 4-byte aligned place (were three floats and a CQuat) */
+	s16* m_positionData;
+	s16* m_rotations;
 	u32 m_inUse : 1;
 	u32 m_constPos : 1;
 	u32 m_constRot : 1;
 	u32 m_padding : 21;
 	u32 m_body_part_id : 8;
-	char* m_pName;
+	char* m_pName; /* SOCOM 2: in the script's own data, or a block of CZAR::ReadString's (was in siStringTable) */
 	/* @socom-skeleton decl 10CZSIObject */
 public:
 	CZSIObject();
 	bool Initalize(CZSIScriptCommon *); /* bool: 0x1de050 */
 	bool Read(CZSIScript *, zar::CZAR &); /* bool: 0x1dde20 returns 1 */
 	~CZSIObject();
-	CPnt3D * GetVelRaw(CZSIScript *, int, int, CPnt3D *);
+	CPnt3D * GetVelRaw(CZSIScriptCommon *, int, int, CPnt3D *); /* SOCOM 2: of the common (was the script) */
 	CPnt3D * GetPosRaw(int, int, float, CPnt3D *);
 	CQuat * GetRotRaw(int, int, float, CQuat *);
 	CPnt3D * GetPosFast(int, int, float, CPnt3D *);
 	CQuat * GetRotFast(int, int, float, CQuat *);
 	int Read(unsigned char *, unsigned int, const char *); /* int: 0x1dd740 returns the bytes used */
 	/* @socom-skeleton end 10CZSIObject */
+	/* SOCOM 2: one key */
+	void GetPos(int, CPnt3D *);
+	void GetRot(int, CQuat *);
 };
 
+/* SOCOM 2: one place of an anim set, 12 bytes: the animation for one AnimType, or several modes of it, each with one or
+ * more variants. A mode is an ANIM_TABLE_MODE and, with two variants or more, that many ANIM_TABLE_VARIANTs behind it.
+ * All sets share one table (anim.cpp). Only what zBone needs is here until zAnim is worked: nothing fills
+ * the table yet. guess: the names of the members and of the two records */
+struct ANIM_TABLE_MODE
+{
+	u8 m_mode;
+	u8 m_variants;
+	u16 m_archive : 2; /* CScriptArchive::m_archive_id, 0 while its scripts are not there */
+	u16 m_anim : 14; /* the index in motion.rdr, with one variant */
+};
+
+struct ANIM_TABLE_VARIANT
+{
+	s32 m_anim;
+	f32 m_chance;
+};
+
+class CAnimTableEntry
+{
+public:
+	CAnimTableEntry();
+	~CAnimTableEntry();
+	int SetArchive(int archive, int anim);
+	int ClearArchive(int archive);
+
+	s16 m_anim; /* the index in motion.rdr, -1 for none; without modes */
+	s16 m_type; /* +0x2: the AnimType */
+	u8 m_count; /* +0x4: the modes */
+	u8 m_looped : 1; /* +0x5: "looped", AnimSet::Load (0x318f00 (s2)) */
+	u8 m_unknown1 : 1; /* only cleared here */
+	u8 m_archive : 2; /* as in ANIM_TABLE_MODE; without modes */
+	ANIM_TABLE_MODE *m_modes; /* +0x8 */
+};
+
+int SetAnimTable(int archive, int anim); /* anim is in that archive now; returns how many entries say so */
+void ClearAnimTable(int archive); /* that archive's animations are gone */
+
+/* SOCOM 2: 8 bytes (new(8) in CreateAndReadIt 0x2075a4 (s2)), only the reader of a script; what it knew of
+ * the script (loaded, looped, the loop time, the multiplier) is in the common now, m_tScale is gone.
+ * Its table (0x5539a0 (s2)) has no SetTimeScale any more. */
 class CZSIScript
 {
 	friend class CZSIScriptCommon;
 public: /* port: public (CBody, CZSealBody and CScriptArchive read these in the ELF) */
-	s32 m_isLoaded : 1;
-	s32 m_looped : 1;
-	f32 m_tf;
-	f32 m_tScale;
-	f32 m_multiplier;
 	CZSIScriptCommon* m_pCommon;
 	/* @socom-skeleton decl 10CZSIScript */
 public:
 	virtual ~CZSIScript();
 	virtual bool Read(zar::CZAR &, int); /* bool: 0x1de600 returns 1, 0 on a version mismatch */
 	virtual short ReadLIP(zar::CZAR &, const char *, void *, int, void *);
-	virtual void SetTimeScale(float scale) { m_tScale = scale; } /* SetTimeScale__10CZSIScriptFf (inline, 0x1de110): DWARF m_tScale +0xc */
 	CZSIScript();
-	CZSIScript(const char *);
-	bool Share(CZSIScript *); /* bool: 0x1debf0 */
-	bool Load(const char *, bool); /* bool: 0x1deb80 */
-	static int ReadIt(zar::CZAR &, int, void *);
+	CZSIScript(CScriptArchive *, const char *); /* SOCOM 2: inlined in CreateAndReadIt, the archive its commons are in is given (was of the name only) */
 	static int CreateAndReadIt(zar::CZAR &, const char *, void *, int, void *);
 	CZSIObject * GetObject(const char *, bool);
-	void SetLoopTime(float);
-	void SetFrameRate(float);
 	static int m_version;
 	/* @socom-skeleton end 10CZSIScript */
-	bool Load(int); /* 0x1e02f0 (release), new; name: the user's decision, row 172 */
 };
 
 /* DWARF CZSIScriptCommon (56 bytes). The release's is 56 bytes too (operator new(56) in
  * CreateAndReadIt 0x1e0198 (release)), but its first 16 bytes are rearranged: the two counts
  * and the ready flag are bytes (lb/sb), and two members are new (constructor 0x1e0690
  * (release)). Declared here in the release's offset order; from +0x10 on nothing moved. */
+/* SOCOM 2: 92 bytes (new(0x5c) in CreateAndReadIt 0x2075e0 (s2)). One record holds all there is to a script and
+ * the animation made of it, for every body: what CZSIScript and CZBodyAnim had of their own moved here,
+ * and CScriptArchive owns the records. The offsets below are SOCOM 2's; the comments on the release's
+ * members give the release's. Names: a member that moved here kept its own; the new ones are invented
+ * after the words of motion.rdr (CScriptArchive::ReadMotionRdr 0x2044a0 (s2) sets them). */
 class CZSIScriptCommon
 {
 	friend class CZSIObject;
 public: /* port: public (read by CZSIScript, CBody, CZSealBody in the ELF) */
-	char* m_pName; /* DWARF m_pName */
-	s8 m_objects_ready; /* release: moved from +0xe to +0x4 and retyped s16 -> s8 (lb 4 in Share 0x1e0454 (release), Read, CBody::BodyAddAnim) */
-	s8 m_nFrames; /* release: moved from +0x4 to +0x5 and retyped s16 -> s8 (lb 5 in SetFrameRate 0x1df9f8 (release), ReadLIP, GetVelRaw, CZSIObject::Read) */
-	s8 m_nObjects; /* release: retyped s16 -> s8 at +0x6 (lb 6 in GetObject 0x1dfac4 (release), ReadLIP, Read) */
-	s8 m_root_part_id; /* release: new member at +0x7, -1 from the constructor: CBody::BodyAddAnim stores the body part id of the object named "skel_root" there (0x1e43bc (release)) and reads it back (0x1e42f4 (release)). name: the user's decision, row M56 */
-	CZSIObject* m_pObjects;
-	s16 m_refCount;
-	s16 m_archive_index; /* release: new member at +0xe (where m_objects_ready was), -1 from the constructor: CScriptArchive::Fetch stores the index of the archive's script it shared (0x1dec18 (release)), CZSealBody::AnimSetup passes it on to BodyAddAnim (0x28a478 (release)). name: the user's decision, row M57 */
-	f32 m_distance;
+	char* m_pName; /* DWARF m_pName; SOCOM 2: a copy of its own (_zstrdup), freed by the destructor */
+	/* +0x4: 10 bits (the release: the byte m_nFrames at +0x5) and 6 bits (the byte at +0x7) */
+	u16 m_nFrames : 10;
+	u16 m_root_part_id : 6; /* the body part id of the object named "skel_root", 63 for none; ReadMotionRdr stores it. A member since the release (CBody::BodyAddAnim 0x1e43bc (release)). name: the user's decision, row M56 */
+	u8 m_nObjects; /* +0x6 */
+	u8 m_aux_slot; /* +0x7, new: bodyPartMax from the constructor; CBody::BodyAddAnim (0x20aff0 (s2)) counts it down from bodyPartMax - 4 for every object it puts behind the body's parts in m_objects_for_body. guess: the name */
+	CZSIObject* m_pObjects; /* +0x8 */
+	s16 m_refCount; /* +0xc; SOCOM 2 only counts it up: nothing found reads it */
+	s16 m_archive_index; /* +0xe: the index of its script in CScriptArchive::m_scripts, -1 from the constructor; ReadMotionRdr stores it. A member since the release (0x1dec18 (release)). name: the user's decision, row M57 */
+	f32 m_tf; /* +0x10: the loop time (was CZSIScript's) */
+	f32 m_multiplier; /* +0x14 (was CZSIScript's) */
+	f32 m_distance; /* +0x18 (was +0x10, as the next six) */
 	f32 m_thr_scale;
 	f32 m_blendtime;
 	f32 m_terrnorm0;
 	f32 m_terrnorm1;
 	f32 m_fire_val;
 	f32 m_interrupt_val;
-	std::vector<CZSIObject*> m_objects_for_body;
+	f32 m_drop_val; /* +0x34, new: motion.rdr's "DropWeapon", read as "NoFire" is */
+	std::vector<CZSIObject*> m_objects_for_body; /* +0x38; SOCOM 2: bodyPartMax places from the start, the body part id is the index */
+	CZSIObject* m_root_object; /* +0x44, new: the object "skel_root" */
+	/* +0x48, new: CZBodyAnim's m_id, CZSIScript's two bits, m_objects_ready (was a byte here) and, one bit each,
+	 * what CZBodyAnim::m_flags held (its mask in brackets) and motion.rdr's new tags */
+	u32 m_id : 10; /* the index of the entry in motion.rdr */
+	u32 m_isLoaded : 1; /* only CZSIScript::Read sets it */
+	u32 m_objects_ready : 1; /* m_objects_for_body is filled in */
+	u32 m_looped : 1;
+	u32 m_time_given : 1; /* max_velocity is negative: "playback" is the loop time itself (0x200) */
+	u32 m_lateral : 1; /* "Lateral" (0x100) */
+	u32 m_vertical : 1; /* "VerticalMotion": m_distance is the height (0x10) */
+	u32 m_blend_overlay : 1; /* "BlendOverlay" */
+	u32 m_pitchtwist : 1; /* no "NoPitchtwist" (0x1) */
+	u32 m_use_vel_y : 1; /* "UseVelY" */
+	u32 m_headlooks : 1; /* no "NoHeadlooks" (0x400) */
+	u32 m_override_control : 1; /* "OverridePlayerControl" (0x800) */
+	u32 m_turn : 1; /* no "NoTurn" (0x1000) */
+	u32 m_has_refpt : 1; /* m_refpt is not zero */
+	CPnt3D m_refpt; /* +0x4c, new: "refPt" (was SEAL_REFPOINT's) */
+	u32 m_callback0_index : 8; /* +0x58 (were CZBodyAnim's) */
+	u32 m_callback1_index : 8;
+	u32 m_callback2_index : 8;
+	u32 m_callback3_index : 8;
 	/* @socom-skeleton decl 16CZSIScriptCommon */
 public:
 	CZSIScriptCommon();
-	/* CZSIScriptCommon::List (an MSL vector_pod of the pointers): its dtor 0x1df000 (si_script.cpp;
-	 * registered by __sinit_si_script.cpp, so at exit only) deletes every common still listed.
-	 * audit-unmarked-a2: was a plain std::vector (only its buffer freed) */
-	class List : public std::vector<CZSIScriptCommon*>
-	{
-	public:
-		~List();
-	};
-	static List list; /* every script common, by name */
+	/* SOCOM 2: the list of all commons (List list) is gone, each CScriptArchive has its own (m_commons) */
 	/* @socom-skeleton end 16CZSIScriptCommon */
+	~CZSIScriptCommon(); /* SOCOM 2: written out */
 };
 
 /* CSealAnim's pose stack (no DWARF; layout from the ctor 0x26e5e0 and AnimPush 0x26deb0,

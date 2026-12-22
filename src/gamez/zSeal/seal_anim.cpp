@@ -32,6 +32,9 @@ class ACTIVE_ANIM;
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* s2_proto 0x557d34: new; the number of body parts, written as 32 until SOCOM 2 (zbody.h). guess: the name */
+u32 bodyPartMax = 32;
+
 /* @socom-skeleton stub __ct__9CSealAnimFv */
 CSealAnim::CSealAnim()
 {
