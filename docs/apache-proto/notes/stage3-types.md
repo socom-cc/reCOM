@@ -55,8 +55,8 @@ structure edits was run on Ghidra 12.1.4's own type classes in a throwaway archi
    (0x5d8cd0).
 3. Readable names: 0x363d00 `C2DString::On`, 0x363d10 `C2DString::Off`, 0x3768b0 `zdb::CMesh::Read`,
    0x3ee430 `CRenderableString::Tick`, 0x3fec20 `CPlainBmp::Draw` (a second one: 0x3fbc60 has the
-   name already). All five are single jumps to the base class's function. They go through
-   `approved-names.tsv` and `names.py` once the user has approved them.
+   name already). All five are single jumps to the base class's function. Approved by
+   the user (rows 85006 to 85010 of `approved-names.tsv`), written by `names.py`, saved.
 4. `this` of 0x4c1060, 0x4c1290 (`CLensFlareManager`) and 0x4c1810, 0x4c1eb0, 0x4c2a30
    (`CLensFlareEntry`) is `CLensFlareSaturate *`, which is wrong. Neither class has a type yet:
    `void *` until their files are reconstructed.

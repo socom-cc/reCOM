@@ -3036,3 +3036,8 @@ row	release	class	name	decision	date	note
 85003	0x420d80	-	TRC_PowerOffThread	user, in conversation	2026-12-22	chat; a pair whose SOCOM 1 counterpart has no name in SCUS_971.34
 85004	0x40aab0	CWrapSpec	CWrapSpec	accepted	2026-12-22	copy constructor: stores the vtable 0x556630, RTTI name CWrapSpec; CScrollSpec::Copy sets its own table after the call; was CScrollSpec::CScrollSpec, proposed wrongly by the coordinator; corrected under the user's rule to fix problems in accepted rows
 85005	0x3573b0	std::__vector_imp<1,std::allocator<1>,0>	reserve	user, in conversation	2026-12-22	chat; a pair whose SOCOM 1 counterpart has no name in SCUS_971.34
+85006	0x363d00	C2DString	On	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
+85007	0x363d10	C2DString	Off	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
+85008	0x3768b0	zdb::CMesh	Read	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
+85009	0x3ee430	CRenderableString	Tick	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
+85010	0x3fec20	CPlainBmp	Draw	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34

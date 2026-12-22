@@ -31085,10 +31085,10 @@ release_address	applied	value	source_pair	date	state
 0x363c30	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x319cf0 Tick__9C2DStringFf (evidence call-deviating; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; signature carried from the prototype as a starting point (the pair is not exact).	0x319cf0 Tick__9C2DStringFf (deviating)	2026-12-21	saved 2026-12-21
 0x363c30	prototype	void __stdcall C2DString::Tick(C2DString * this, float param_2) [storage this=a0_lo:4, param_2=f12:4]	0x319cf0 Tick__9C2DStringFf (deviating)	2026-12-21	saved 2026-12-21
 0x363d00	create	0x363d00-0x363d07	0x319db0 On__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
-0x363d00	name	On__9C2DStringFv	0x319db0 On__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
-0x363d00	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x319db0 On__9C2DStringFv (evidence exact-position; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp.	0x319db0 On__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
-0x363d10	name	Off__9C2DStringFv	0x319dc0 Off__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
-0x363d10	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x319dc0 Off__9C2DStringFv (evidence call; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; Ghidra thunk of 0x364f80.	0x319dc0 Off__9C2DStringFv (exact)	2026-12-20	saved 2026-12-20
+0x363d00	name	C2DString::On	approved-names row 85006	2026-12-22	saved 2026-12-22
+0x363d00	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x319db0 On__9C2DStringFv (evidence exact-position; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; named by the user's decision (name sheet row 85006, user, in conversation, 2026-12-22); replaces the lane's earlier name On__9C2DStringFv (from the pair with 0x319db0, the pair gave its mangled symbol only); Ghidra thunk of 0x364f60.	0x319db0 On__9C2DStringFv (exact)	2026-12-22	saved 2026-12-22
+0x363d10	name	C2DString::Off	approved-names row 85007	2026-12-22	saved 2026-12-22
+0x363d10	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x319dc0 Off__9C2DStringFv (evidence call; flags -). // Owner src/gamez/zTwoD/c2dstring.cpp; named by the user's decision (name sheet row 85007, user, in conversation, 2026-12-22); replaces the lane's earlier name Off__9C2DStringFv (from the pair with 0x319dc0, the pair gave its mangled symbol only); Ghidra thunk of 0x364f80.	0x319dc0 Off__9C2DStringFv (exact)	2026-12-22	saved 2026-12-22
 0x363d20	name	C2DString::GetCharWidth	approved-names row 324	2026-12-20	saved 2026-12-20
 0x363d20	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-guess). // Owner src/gamez/zTwoD/c2dstring.cpp; settled: docs/apache-proto/notes/zTwoD-zRender.md; named by the user's decision (name sheet row 324, accepted, 2026-12-18).	new	2026-12-20	saved 2026-12-20
 0x363e50	name	C2DString::ClearAndWipe	0x319dd0 ClearAndWipe__9C2DStringFv (deviating)	2026-12-20	saved 2026-12-20
@@ -32980,8 +32980,8 @@ release_address	applied	value	source_pair	date	state
 0x376760	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x326840 SetMeshBuffer__Q23zdb5CMeshFP8_word128P8_word128P8_word128 (evidence settled; flags -). // Owner src/gamez/zVisual/vis_mesh.cpp; settled: docs/apache-proto/notes/zVisual-zTexture-zEntity.md; signature carried from the prototype as a starting point (the pair is not exact).	0x326840 SetMeshBuffer__Q23zdb5CMeshFP8_word128P8_word128P8_word128 (deviating)	2026-12-21	saved 2026-12-21
 0x376760	prototype	void __stdcall zdb::CMesh::SetMeshBuffer(CMesh * this, _word128 * param_2, _word128 * param_3, _word128 * param_4) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4, param_4=a3_lo:4]	0x326840 SetMeshBuffer__Q23zdb5CMeshFP8_word128P8_word128P8_word128 (deviating)	2026-12-21	saved 2026-12-21
 0x3768b0	create	0x3768b0-0x3768b7	0x3268e0 Read__Q23zdb5CMeshFRQ23zar4CZAR (exact)	2026-12-20	saved 2026-12-20
-0x3768b0	name	Read__Q23zdb5CMeshFRQ23zar4CZAR	0x3268e0 Read__Q23zdb5CMeshFRQ23zar4CZAR (exact)	2026-12-20	saved 2026-12-20
-0x3768b0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3268e0 Read__Q23zdb5CMeshFRQ23zar4CZAR (evidence exact-position; flags -). // Owner src/gamez/zVisual/vis_mesh.cpp.	0x3268e0 Read__Q23zdb5CMeshFRQ23zar4CZAR (exact)	2026-12-20	saved 2026-12-20
+0x3768b0	name	zdb::CMesh::Read	approved-names row 85008	2026-12-22	saved 2026-12-22
+0x3768b0	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3268e0 Read__Q23zdb5CMeshFRQ23zar4CZAR (evidence exact-position; flags -). // Owner src/gamez/zVisual/vis_mesh.cpp; named by the user's decision (name sheet row 85008, user, in conversation, 2026-12-22); replaces the lane's earlier name Read__Q23zdb5CMeshFRQ23zar4CZAR (from the pair with 0x3268e0, the pair gave its mangled symbol only); Ghidra thunk of 0x380c90.	0x3268e0 Read__Q23zdb5CMeshFRQ23zar4CZAR (exact)	2026-12-22	saved 2026-12-22
 0x3768c0	create	0x3768c0-0x376ab7	0x3268f0 __dt__Q23zdb5CMeshFv (deviating)	2026-12-20	saved 2026-12-20
 0x3768c0	name	zdb::CMesh::~CMesh	0x3268f0 __dt__Q23zdb5CMeshFv (deviating)	2026-12-21	saved 2026-12-21
 0x3768c0	label	__dt__Q23zdb5CMeshFv	0x3268f0 __dt__Q23zdb5CMeshFv (deviating)	2026-12-21	saved 2026-12-21
@@ -38292,8 +38292,8 @@ release_address	applied	value	source_pair	date	state
 0x3ee3c0	name	CSecureText::~CSecureText	approved-names row 75008	2026-12-22	saved 2026-12-22
 0x3ee3c0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags guess,owner-settled). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/apache-proto/notes/zUI-a.md; named by the user's decision (name sheet row 75008, accepted, 2026-12-22).	new	2026-12-22	saved 2026-12-22
 0x3ee430	create	0x3ee430-0x3ee437	0x3a1660 Tick__17CRenderableStringFf (exact)	2026-12-20	saved 2026-12-20
-0x3ee430	name	Tick__17CRenderableStringFf	0x3a1660 Tick__17CRenderableStringFf (exact)	2026-12-20	saved 2026-12-20
-0x3ee430	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3a1660 Tick__17CRenderableStringFf (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_2d.cpp.	0x3a1660 Tick__17CRenderableStringFf (exact)	2026-12-20	saved 2026-12-20
+0x3ee430	name	CRenderableString::Tick	approved-names row 85009	2026-12-22	saved 2026-12-22
+0x3ee430	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3a1660 Tick__17CRenderableStringFf (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_2d.cpp; named by the user's decision (name sheet row 85009, user, in conversation, 2026-12-22); replaces the lane's earlier name Tick__17CRenderableStringFf (from the pair with 0x3a1660, the pair gave its mangled symbol only); Ghidra thunk of 0x363c30.	0x3a1660 Tick__17CRenderableStringFf (exact)	2026-12-22	saved 2026-12-22
 0x3ee440	create	0x3ee440-0x3ee447	0x3a1670 CRenderableString::GetSpacing (deviating)	2026-12-20	saved 2026-12-20
 0x3ee440	name	CRenderableString::GetSpacing	0x3a1670 CRenderableString::GetSpacing (deviating)	2026-12-20	saved 2026-12-20
 0x3ee440	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x3a1670 CRenderableString::GetSpacing (evidence settled; flags -). // Owner src/gamez/zUI/zui_2d.cpp; settled: docs/apache-proto/notes/zUI-a.md.	0x3a1670 CRenderableString::GetSpacing (deviating)	2026-12-20	saved 2026-12-20
@@ -39114,8 +39114,8 @@ release_address	applied	value	source_pair	date	state
 0x3fec00	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3b1940 SetMapOffset__9CPlainBmpFii (evidence exact; flags -). // Owner src/gamez/zUI/zui_2d.cpp.	0x3b1940 SetMapOffset__9CPlainBmpFii (exact)	2026-12-20	saved 2026-12-20
 0x3fec00	prototype	void __stdcall CPlainBmp::SetMapOffset(CPlainBmp * this, int param_2, int param_3) [storage this=a0_lo:4, param_2=a1_lo:4, param_3=a2_lo:4]	0x3b1940 SetMapOffset__9CPlainBmpFii (exact)	2026-12-21	saved 2026-12-21
 0x3fec20	create	0x3fec20-0x3fec27	0x3b1960 Draw__9CPlainBmpFPQ23zdb7CCamera (exact)	2026-12-20	saved 2026-12-20
-0x3fec20	name	Draw__9CPlainBmpFPQ23zdb7CCamera	0x3b1960 Draw__9CPlainBmpFPQ23zdb7CCamera (exact)	2026-12-20	saved 2026-12-20
-0x3fec20	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3b1960 Draw__9CPlainBmpFPQ23zdb7CCamera (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_2d.cpp.	0x3b1960 Draw__9CPlainBmpFPQ23zdb7CCamera (exact)	2026-12-20	saved 2026-12-20
+0x3fec20	name	CPlainBmp::Draw	approved-names row 85010	2026-12-22	saved 2026-12-22
+0x3fec20	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x3b1960 Draw__9CPlainBmpFPQ23zdb7CCamera (evidence exact-position; flags -). // Owner src/gamez/zUI/zui_2d.cpp; named by the user's decision (name sheet row 85010, user, in conversation, 2026-12-22); replaces the lane's earlier name Draw__9CPlainBmpFPQ23zdb7CCamera (from the pair with 0x3b1960, the pair gave its mangled symbol only); Ghidra thunk of 0x364b60.	0x3b1960 Draw__9CPlainBmpFPQ23zdb7CCamera (exact)	2026-12-22	saved 2026-12-22
 0x3fec30	create	0x3fec30-0x3fec37	0x3b1970 UpdateUIVar__9CPlainBmpFP11CUIVariable (exact)	2026-12-20	saved 2026-12-20
 0x3fec30	name	CPlainBmp::UpdateUIVar	0x3b1970 UpdateUIVar__9CPlainBmpFP11CUIVariable (exact)	2026-12-21	saved 2026-12-21
 0x3fec30	label	UpdateUIVar__9CPlainBmpFP11CUIVariable	0x3b1970 UpdateUIVar__9CPlainBmpFP11CUIVariable (exact)	2026-12-21	saved 2026-12-21
