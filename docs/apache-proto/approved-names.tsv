@@ -2324,3 +2324,17 @@ row	release	class	name	decision	date	note
 71012	0x345f70	CSnd	LoadMissionSoundGroups	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
 71013	0x346560	CSnd	FindSound	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
 71014	0x347480	CSndVocalQueue	~CSndVocalQueue	accepted	2026-12-21	returned/gamez-zSound.xlsx Names
+72002	0x3507f0	-	zSysVif1DmaRestore	accepted	2026-12-21	returned/gamez-zSystem.xlsx Names
+72003	0x350860	-	zSysVif1DmaSave	accepted	2026-12-21	returned/gamez-zSystem.xlsx Names
+72004	0x3508d0	-	zSysVu0Restore	accepted	2026-12-21	returned/gamez-zSystem.xlsx Names
+72005	0x3509f0	-	zSysVu0Save	accepted	2026-12-21	returned/gamez-zSystem.xlsx Names
+72006	0x420db0	-	TRC_PowerOffEverything	user's name	2026-12-21	returned/gamez-zSystem.xlsx Names; sheet proposal TRC_PowerOffDevices
+73002	0x3540c0	zdb::CTexture	SetGifTagReg	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73003	0x354150	zdb::CTexture	SetGifReg	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73004	0x354270	zdb::CTexture	IsTransparent	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73006	0x356040	zdb::CTexManager	CTexManager	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73007	0x356220	zdb::CGSTexBuffer	WipeChain	user's name	2026-12-21	returned/gamez-zTexture.xlsx Names; sheet proposal zdb::CGSTexBuffer::ClearChain
+73008	0x3567e0	zdb::CGSTexBuffer	RelocateAll	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73009	0x356b90	zdb::CTexture	IsInReverseMipList	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73010	0x356be0	zdb::CTexture	FindPalette	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
+73011	0x356cc0	zdb::CGSTexBuffer	Setup	accepted	2026-12-21	returned/gamez-zTexture.xlsx Names
