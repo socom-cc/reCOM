@@ -300,6 +300,15 @@ def derive(image, words, gp: int, entry: int, body: dict, insns: dict[int, str])
 
 # --- inputs --------------------------------------------------------------------------------------
 
+def largest_size(size: str) -> int:
+    """The most a data-map size cell allows: ``N``, ``low..high``, or the low end of ``low..?`` (no upper bound)."""
+
+    if size in ("-", ""):
+        return 1
+    low, _, high = size.partition("..")
+    return int(high) if high.isdigit() else int(low)
+
+
 class MapIndex:
     """The data map's release rows by start: the object holding an address and the offset in it."""
 
@@ -313,7 +322,7 @@ class MapIndex:
         while k >= 0:
             start, row = self.rows[k]
             size = row["release_size"]
-            top = int(size.split("..")[-1]) if size not in ("-", "") else 1
+            top = largest_size(size)
             if address < start + max(top, 1):
                 return {"release": hx(start), "symbol": row["prototype_symbol"], "class": row["class"],
                         "offset": address - start, "size": size}

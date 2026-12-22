@@ -381,7 +381,7 @@ def row_size(cell: str, known: int) -> int:
 
     if ".." in cell:
         low, _, high = cell.partition("..")
-        return known if known >= int(low) and (not high or known <= int(high)) else int(low)
+        return known if known >= int(low) and (not high.isdigit() or known <= int(high)) else int(low)
     return int(cell) if cell.isdigit() else 0
 
 

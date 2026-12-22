@@ -462,6 +462,7 @@ def test_the_size_of_a_reference_object():
     assert datapair.row_size("12", 8) == 12 and datapair.row_size("-", 8) == 0
     assert datapair.row_size("4..16", 8) == 8 and datapair.row_size("4..6", 8) == 4
     assert datapair.row_size("12..16", 8) == 12 and datapair.row_size("4..", 8) == 8
+    assert datapair.row_size("4..?", 8) == 8 and datapair.row_size("12..?", 8) == 12
 
 
 def test_a_stripped_reference_takes_its_objects_from_its_own_lanes_record(tmp_path):

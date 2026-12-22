@@ -530,3 +530,11 @@ def test_the_lane_sets_the_program_and_the_folders():
     finally:
         rf.use_lane(None)
     assert rf.OUT.as_posix() == "build/release/references" and gb.RELEASE_PROGRAM == "SCUS_971.34"
+
+
+def test_a_size_without_an_upper_bound_reaches_its_low_end():
+    assert [rf.largest_size(c) for c in ("-", "", "8", "4..16", "4..?")] == [1, 1, 8, 16, 4]
+    row = {"release_address": "0x208010", "release_size": "4..?", "prototype_address": "0x300010",
+           "prototype_symbol": "g_last", "class": "exact"}
+    index = rf.MapIndex([row])
+    assert index.containing(0x208013)["symbol"] == "g_last" and index.containing(0x208014) is None
