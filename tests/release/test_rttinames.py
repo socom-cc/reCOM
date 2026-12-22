@@ -119,7 +119,8 @@ def test_the_reader_finds_the_prototypes_records_exactly():
     root = Path(__file__).resolve().parents[2]
     if not (root / "support" / "SCUS_971.34").is_file():
         pytest.skip("the release ELF is not in support/")
-    release, prototype, _ = rn.read_sides(root)
+    release, prototype, _, proof = rn.read_sides(root)
+    assert proof is prototype  # the release lane: its reference has the symbols
     check = rn.cross_check(prototype, prototype.image)
     assert check["ok"] and check["records"] == check["rtti_symbols"] == 469
     assert check["groups_wrong"] == [] and check["tables_outside_a_symbol"] == []
@@ -283,3 +284,64 @@ def test_the_client_sends_labels_and_plates_only():
     with pytest.raises(gb.WriteRefused):
         g.write("create_label", gb.PROTOTYPE_PROGRAM, address="0x400000", name="x")
     assert g.sent == []
+
+
+def test_another_lane_names_classes_before_it_has_a_data_map(tmp_path):
+    """The proof stays the prototype's symbols; the lane's reference says which classes are new."""
+
+    rn.use_lane("apache-proto")
+    try:
+        assert rn.FUNCTION_MAP.as_posix() == "docs/apache-proto/function-map.tsv"
+        assert rn.PROOF_MAP.as_posix() == "docs/release/function-map.tsv"
+        assert rn.OUT.as_posix() == "build/apache-proto/rttinames"
+        assert gl.DATA_MAP.as_posix() == "docs/apache-proto/data-map.tsv" and rn.RELEASE_GP is None
+        (tmp_path / "docs/apache-proto").mkdir(parents=True)
+        (tmp_path / rn.FUNCTION_MAP).write_text("release_address\trelease_size\n", encoding="utf-8", newline="\n")
+        g = make_ghidra()
+        g.release.name, g.release.path, g.release.sha256 = gb.RELEASE_PROGRAM, gb.RELEASE_PATH, names.RELEASE_SHA256
+        g.prototype.name, g.prototype.path, g.prototype.sha256 = (gb.PROTOTYPE_PROGRAM, gb.PROTOTYPE_PATH,
+                                                                  names.PROTOTYPE_SHA256)
+        g.extra_programs = [{"name": "socom.elf", "path": "/socom.elf"}]
+        reader = reader_for(g)
+        reader.extra_programs = g.extra_programs
+        target, proof = sides()
+        reference = rn.Side(build_image(with_new=False), rn.Spans(SPANS), None)  # no symbols: it proves nothing
+        with pytest.raises(names.Refused, match="does not find"):
+            rn.build_plan(tmp_path, reader, sides=(target, reference, []))
+        plan = rn.build_plan(tmp_path, reader, sides=(target, reference, [], proof))
+        assert plan["program"] == "s2_proto.elf" and plan["data_map_sha256"] == ""
+        new, known = entry(plan, R_NEW), entry(plan, R_COPY)
+        assert new["comment"]["text"] == ('Name from the SOCOM 2 prototype\'s own RTTI string "CNew" '
+                                          "(no SOCOM 1 release counterpart)")
+        assert known["comment"]["text"].endswith("(the SOCOM 1 release has the class; no data map yet)")
+        assert new["source_pair"] == "SOCOM 2 prototype RTTI string CNew"
+        path = rn.write_plan(tmp_path, plan)
+        assert rn.load_plan(path, tmp_path)["plan_sha256"] == plan["plan_sha256"]
+        dry = rn.apply(tmp_path, path, reader, dry_run=True)
+        assert dry["stopped"] is None and dry["counts"][rn.LABEL] == 4
+        rn.use_lane("release")
+        with pytest.raises(names.Refused, match="writes go to SCUS_971.34 only"):
+            rn.load_plan(path, tmp_path)
+    finally:
+        rn.use_lane("release")
+    assert rn.OWN == "release" and rn.RELEASE_GP == 0x494670 and rn.COMMENT_PREFIX.startswith("Name from the release's")
+
+
+def test_the_gp_of_the_known_images():
+    root = Path(__file__).resolve().parents[2]
+    for path, role, gp in (("support/SCUS_971.34", "release", 0x494670), ("support/s2_proto.elf", "apache-proto", 0x55f9f0)):
+        if not (root / path).is_file():
+            pytest.skip(f"{path} is not here")
+        assert rn.entry_gp(elfimage.load(root / path, role), [], "release") == gp
+
+
+def test_map_entries_that_are_data_hide_no_record():
+    """Read-only data the comparison took for a function holds records: 34 such entries in s2_proto.elf."""
+
+    rows = [{"release_address": hex(a), "release_size": str(n), "prototype_address": hex(a), "prototype_size": str(n),
+             "owner_file": "src/a.cpp"} for a, n in SPANS]
+    data = {"release_address": hex(R_BASE), "release_size": "8", "prototype_address": "-", "prototype_size": "-",
+            "owner_file": "src/a.cpp"}
+    assert R_BASE not in rn.Side(build_image(), rn.spans_of(rows + [data], "release"), None).records
+    marked = rn.spans_of(rows + [dict(data, owner_file=rn.NOT_CODE)], "release")
+    assert marked.spans == rn.Spans(SPANS).spans and R_BASE in rn.Side(build_image(), marked, None).records

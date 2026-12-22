@@ -55,8 +55,13 @@ folder's map, notes and `approved-names.tsv`, reads names from `SCUS_971.34`, wr
 is refused under the other. The comment it writes at a function starts `SOCOM 2 prototype map:`
 and calls the other side `SOCOM 1 release`. `starts.py` and `signatures.py` take the same option.
 Signatures are read from `SCUS_971.34`; every type one names must be in `s2_proto.elf` first, and
-no signature is derived from a mangled symbol, because the reference has none. The remaining
-steps of stage 3 (globals, references, RTTI names, types) have no lane option yet.
+no signature is derived from a mangled symbol, because the reference has none.
+
+`rttinames.py --lane apache-proto` labels the class records and vtables from this executable's own
+RTTI strings. Its reader is still proved on `socom.elf`, the only executable with symbols;
+`SCUS_971.34` says which classes are new. It runs before the lane has a data map. A class name in
+an RTTI string outranks the class name a pair carries over from SOCOM 1. The remaining steps of
+stage 3 (globals, references, types) have no lane option yet.
 
 ## Ghidra
 

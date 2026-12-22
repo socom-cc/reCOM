@@ -39,6 +39,10 @@ prototype's own records show (nested names, templates of builtins, named types a
 unnamed namespace first); anything else is withheld. The readable label (``X::__RTTI``,
 ``X::__vt``) comes from a debug variable record in the prototype program; it is planned only where
 the prototype program holds it for that class, as the globals step carried it.
+
+Another lane (``--lane apache-proto``): the reader is proved on the same symbols (``support/socom.elf``,
+the only executable that has them); the lane's reference (``SCUS_971.34``, read with the same reader)
+says which classes are new; and the step may run before the lane has a data map.
 """
 from __future__ import annotations
 
@@ -57,9 +61,11 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import dataflow  # noqa: E402
+import datapair  # noqa: E402
 import elfimage  # noqa: E402
 import ghidra_bridge as gb  # noqa: E402
 import globals as gl  # noqa: E402
+import lane as lanes  # noqa: E402
 import mips  # noqa: E402
 import mwmangle as mw  # noqa: E402
 import names  # noqa: E402
@@ -76,11 +82,27 @@ LABEL, SECOND, COMMENT = "data-label-rtti", "data-label-rtti-second", "data-comm
 KINDS = (LABEL, SECOND, COMMENT)
 COMMENT_PREFIX = "Name from the release's own RTTI string "
 CHECK_EVERY = gl.CHECK_EVERY
-RELEASE_GP = 0x494670  # what the release entry function moves into gp (stage3-globals.md)
+# The reader's proof, whatever the lane: the executable with symbols and the map with its extents.
+PROOF_MAP = FUNCTION_MAP
+OWN, REFERENCE = "release", "prototype"  # how plates, reasons and the record name the two sides
+RELEASE_GP: int | None = 0x494670  # what the release entry function moves into gp (stage3-globals.md)
 NAME = re.compile(rb"[A-Za-z_@][A-Za-z0-9_:<>, @*&]*\0")
 MAX_NAME = 256
 MAX_BASES = 64
 MIN_OFFSET = -0x10000  # a secondary table's this-offset lies in (MIN_OFFSET, 0)
+
+
+def use_lane(name: str | None):
+    """Run this step for another lane (globals.use_lane): its map, scratch folder, programs and words."""
+
+    global FUNCTION_MAP, OUT, OWN, REFERENCE, COMMENT_PREFIX, RELEASE_GP
+    which = gl.use_lane(name)
+    FUNCTION_MAP, OUT = which.map_tsv, which.scratch / "rttinames"
+    release = which is lanes.RELEASE
+    OWN, REFERENCE = ("release", "prototype") if release else (which.target_words, which.reference_words)
+    COMMENT_PREFIX = f"Name from the {OWN}'s own RTTI string "
+    RELEASE_GP = 0x494670 if release else None  # None: read from the entry function (entry_gp)
+    return which
 
 
 # --- reading an image ---------------------------------------------------------------------------
@@ -514,15 +536,22 @@ def readable_to_rtti(text: str) -> str:
 
 # --- both images ---------------------------------------------------------------------------------
 
-def read_function_map(root: Path) -> list[dict]:
-    lines = (root / FUNCTION_MAP).read_text(encoding="utf-8").splitlines()
+def read_function_map(root: Path, path: Path | None = None) -> list[dict]:
+    lines = (root / (path or FUNCTION_MAP)).read_text(encoding="utf-8").splitlines()
     header = lines[0].split("\t")
     return [dict(zip(header, line.split("\t"))) for line in lines[1:]]
 
 
+NOT_CODE = "not-code"  # the owner label of map entries that are data taken for a function (starts.NOT_CODE)
+
+
 def spans_of(fmap_rows: list[dict], side: str) -> Spans:
+    """The extents of one side's functions; on the target's side without the map entries that are data."""
+
     out = set()
     for row in fmap_rows:
+        if side == "release" and row.get("owner_file") == NOT_CODE:
+            continue
         a, n = row[f"{side}_address"], row[f"{side}_size"]
         if a not in ("-", "") and n not in ("-", "", "0"):
             out.add((int(a, 16), int(n)))
@@ -600,14 +629,36 @@ def prototype_features(side: Side) -> set[str]:
     return out
 
 
-def read_sides(root: Path, release_image=None, prototype_image=None) -> tuple[Side, Side, list[dict]]:
-    fmap = read_function_map(root)
-    release_image = release_image or elfimage.load(root / names.RELEASE_ELF, "release")
+def entry_gp(image, fmap: list[dict], side: str) -> int:
+    """The value the image's entry function moves into $gp."""
+
+    size = next((int(r[f"{side}_size"]) for r in fmap if r[f"{side}_address"] == hx(image.entry)), 448)
+    gp = datapair.gp_of(image, mips.words_of(image.data), size)
+    if gp is None:
+        raise Refused(f"no value of $gp found in the entry function at {hx(image.entry)}")
+    return gp
+
+
+def read_proof(root: Path, prototype_image=None) -> Side:
+    """The prototype's side, whose symbols prove the reader (``cross_check``)."""
+
     prototype_image = prototype_image or elfimage.load(root / PROTOTYPE_ELF, "prototype")
     gp_p = next((s.address for s in prototype_image.symbols if s.name == "_gp" and s.address), None)
-    release = Side(release_image, spans_of(fmap, "release"), RELEASE_GP)
-    prototype = Side(prototype_image, spans_of(fmap, "prototype"), gp_p)
-    return release, prototype, fmap
+    return Side(prototype_image, spans_of(read_function_map(root, PROOF_MAP), "prototype"), gp_p)
+
+
+def read_sides(root: Path, release_image=None, prototype_image=None) -> tuple[Side, Side, list[dict], Side]:
+    """(the lane's target, its reference, the function map, the side that proves the reader)."""
+
+    fmap, which = read_function_map(root), names.LANE
+    release_image = release_image or elfimage.load(root / names.RELEASE_ELF, names.RELEASE_ROLE)
+    gp = RELEASE_GP if RELEASE_GP is not None else entry_gp(release_image, fmap, "release")
+    release, proof = Side(release_image, spans_of(fmap, "release"), gp), read_proof(root, prototype_image)
+    if which is lanes.RELEASE:
+        return release, proof, fmap, proof
+    image = elfimage.load(root / which.reference, which.reference_role)
+    known = Side(image, spans_of(fmap, "prototype"), entry_gp(image, fmap, "prototype"))
+    return release, known, fmap, proof
 
 
 # --- the plan ------------------------------------------------------------------------------------
@@ -641,8 +692,10 @@ def pair_class(row: dict) -> str | None:
     return found[1] if found else None
 
 
-def why_left(name: str, kind: str, rows_here: list[dict], settled_here: list[dict], prototype_names: set) -> dict:
-    """Why the globals step left a record or table unlabelled, and the plate's parenthesis."""
+def why_left(name: str, kind: str, rows_here: list[dict], settled_here: list[dict], prototype_names: set,
+             mapped: bool = True) -> dict:
+    """Why the globals step left a record or table unlabelled, and the plate's parenthesis.
+    ``mapped``: the lane has a data map."""
 
     what = "record" if kind == "rtti" else "vtable"
     other = [(r, pair_class(r)) for r in rows_here if pair_class(r) not in (None, name)]
@@ -668,12 +721,13 @@ def why_left(name: str, kind: str, rows_here: list[dict], settled_here: list[dic
         category = "map row " + row["class"]
         note = None
     else:
-        reason = f"no data-map row (the pairing found no prototype {what} for it)"
+        reason = f"no data-map row (the pairing found no {REFERENCE} {what} for it)" if mapped else \
+            "the lane has no data map yet"
         category = "missed"
         note = None
     if note is None:
-        note = "no prototype counterpart" if new else \
-            f"the prototype has the class; the data map paired no {what} here"
+        note = f"no {REFERENCE} counterpart" if new else \
+            f"the {REFERENCE} has the class; " + (f"the data map paired no {what} here" if mapped else "no data map yet")
     if new:
         category = "new class" if category in ("missed",) or category.startswith("map row") else category
     if settled_here:
@@ -688,12 +742,15 @@ def plate_text(entry: dict) -> str:
 
 def build_plan(root: Path, bridge, release_image=None, prototype_image=None, sides=None, progress=None) -> dict:
     say = progress or (lambda message: None)
-    rows, map_sha = gl.load_data_map(root)
-    release, prototype, fmap = sides or read_sides(root, release_image, prototype_image)
-    check = cross_check(prototype, prototype.image)
+    mapped = names.LANE is lanes.RELEASE or (root / gl.DATA_MAP).is_file()  # a later lane may name classes first
+    rows, map_sha = gl.load_data_map(root) if mapped else ([], "")
+    sides = sides or read_sides(root, release_image, prototype_image)
+    release, prototype = sides[:2]
+    proof = sides[3] if len(sides) > 3 else prototype
+    check = cross_check(proof, proof.image)
     if not check["ok"]:
         raise Refused(f"the reader does not find the prototype's records and tables exactly: {canonical(check)[:600]}")
-    proven = prototype_features(prototype)
+    proven = prototype_features(proof)
     prototype_names = {r.name for r in prototype.records.values()}
     say("reading the release program")
     segments = gl.read_segments(bridge, gb.RELEASE_PROGRAM)
@@ -734,7 +791,7 @@ def build_plan(root: Path, bridge, release_image=None, prototype_image=None, sid
         inventory.append(row)
         if row["state"] in ("unlabelled", "another label"):
             entries.append(new_entry(kind, address, x, by_release.get(address, []), settled.get(address, []),
-                                     prototype_names))
+                                     prototype_names, mapped))
     say(f"{len(entries)} records and tables to decide")
     for entry in entries:
         decide(entry, bridge, release, proven, segments, rel_data, rel_labels, holders, pro_label_names,
@@ -756,11 +813,11 @@ def text_sha(path: Path) -> str:
     return sha256_text(path.read_text(encoding="utf-8").replace("\r\n", "\n")) if path.is_file() else ""
 
 
-def new_entry(kind: str, address: int, x, rows_here, settled_here, prototype_names) -> dict:
+def new_entry(kind: str, address: int, x, rows_here, settled_here, prototype_names, mapped: bool = True) -> dict:
     entry = {"address": hx(address), "kind": kind, "class": x.name, "mangled": None, "labels": [],
              "label_reason": None, "comment": None, "comment_reason": None, "type": None,
-             "why": why_left(x.name, kind, rows_here, settled_here, prototype_names),
-             "source_pair": f"release RTTI string {x.name}", "live": {}}
+             "why": why_left(x.name, kind, rows_here, settled_here, prototype_names, mapped),
+             "source_pair": f"{OWN} RTTI string {x.name}", "live": {}}
     if kind == "vtable":
         entry.update(record=hx(x.record), offset=x.offset, slots=[hx(s) for s in x.slots],
                      primary=hx(x.primary) if x.primary else None)
@@ -872,13 +929,13 @@ def summarize(plan: dict) -> dict:
 def plan_markdown(plan: dict) -> str:
     s = plan["summary"]
     c = plan["prototype_check"]
-    lines = ["# Class names from the release's RTTI strings: plan", "",
-             f"Plan sha256 `{plan['plan_sha256']}`; data map `{plan['data_map_sha256'][:16]}`.", "",
+    lines = [f"# Class names from the {OWN}'s RTTI strings: plan", "",
+             f"Plan sha256 `{plan['plan_sha256']}`; data map `{plan['data_map_sha256'][:16] or 'none yet'}`.", "",
              f"- prototype check: {c['records']} records for {c['rtti_symbols']} `__RTTI__` symbols (missed "
              f"{len(c['missed'])}, extra {len(c['extra'])}); {c['groups_exact']} vtable groups exact, "
              f"{len(c['groups_short_by_trailing_zeros'])} short by trailing 0 words, {len(c['groups_wrong'])} wrong, "
              f"{len(c['vt_without_rtti'])} `__vt__` symbols without an RTTI word",
-             f"- release: {s['records']} records, {s['tables']} vtables ({s['secondary_tables']} secondary)",
+             f"- {OWN}: {s['records']} records, {s['tables']} vtables ({s['secondary_tables']} secondary)",
              f"- states: {s['states']}",
              f"- left by the globals step: {s['why_left']}",
              f"- new classes: {', '.join(s['new_classes']) or 'none'}",
@@ -1025,6 +1082,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--discard-unsaved", type=Path, metavar="REPORT")
     parser.add_argument("--all", action="store_true", help="with --plan: every record and vtable (the only selection)")
     parser.add_argument("--check", action="store_true", help="with --plan: the reader's proof on the prototype only")
+    parser.add_argument("--lane", choices=sorted(lanes.LANES), default=lanes.RELEASE.name)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--batch", type=int, metavar="N", help="with --apply: stop after N changed entries")
@@ -1034,10 +1092,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    use_lane(args.lane)
     try:
         if args.plan:
             if args.check:
-                release, prototype, _ = read_sides(root)
+                prototype = read_proof(root)
                 print(json.dumps(cross_check(prototype, prototype.image), indent=1))
                 return 0
             if not args.all:

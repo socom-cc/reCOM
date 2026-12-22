@@ -172,6 +172,15 @@ WHAT_TO_DO = {"StopBefore": AFTER_NOTHING, "StopAfter": AFTER_A_WRITE, "Analysis
               "Stop": AFTER_A_WRITE, "BridgeError": AFTER_A_WRITE}
 
 
+def use_lane(name: str | None):
+    """Point the readers and record paths this module shares at another lane (names.use_lane)."""
+
+    global DATA_MAP, SETTLED, OUT
+    which = names.use_lane(name)
+    DATA_MAP, SETTLED, OUT = which.record / "data-map.tsv", which.record / "settled-data.tsv", which.scratch / "globals"
+    return which
+
+
 # --- inputs ------------------------------------------------------------------------------------
 
 def load_data_map(root: Path) -> tuple[list[dict], str]:
