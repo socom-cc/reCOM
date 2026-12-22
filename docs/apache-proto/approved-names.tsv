@@ -2764,3 +2764,67 @@ row	release	class	name	decision	date	note
 81086	0x3908a0	CFlyoutMachine	RegisterFlyoutModel	accepted	2026-12-22	returned/gamez-zWeapon.xlsx Names
 82002	0x1d8dc0	-	zAnimGetTrueColorScale	user, in conversation	2026-12-22	chat; gamez-zAnim.xlsx proposal zAnimTrueColorScaleCompute
 82003	0x1d8f60	-	zAnimGetBlur3D	user, in conversation	2026-12-22	chat; gamez-zAnim.xlsx proposal zAnimBlur3DCompute
+82004	0x1da8e0	-	zAnimEndForEachTick	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimEndForChildrenTick
+82005	0x1da970	-	zAnimForEachTick	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimForChildrenTick
+82006	0x1da9e0	-	zAnimForEachBegin	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimForChildrenBegin
+82007	0x1daa00	-	zAnimForEachNext	user's name	2026-12-22	returned/gamez-zAnim.xlsx Names; sheet proposal zAnimForChildrenNext
+82008	0x1dd4f0	-	zAnimScrollMotionTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82009	0x1dd960	-	zAnimScrollMotionBegin	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82010	0x1dda30	-	zAnimWheelMotionTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82011	0x1ddcb0	-	zAnimWheelMotionBegin	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82012	0x1dfca0	-	zAnimObjectAimTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82013	0x1dfda0	-	zAnimObjectAimBegin	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82014	0x1e0430	-	zAnimObjectMakeWorldChildTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82015	0x1e0720	-	zAnimRippleNodeGroupTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82016	0x1e0890	-	zAnimRippleTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82017	0x1e0bf0	-	zAnimTrueColorScaleTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82018	0x1e0e80	-	zAnimScaleColorTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82019	0x1e0f10	-	zAnimIrisEffectTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82020	0x1e1340	-	zAnimBlur3DTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82021	0x1e1fe0	-	zAnimUpdateShadowMapLightingTick	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82022	0x1e4e80	-	ZAnimFreeWildcardBuffer	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82023	0x1e8310	CZAnimSetSave	Clear	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82024	0x1eacd0	CZAnim	LoadNodeNames	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82025	0x1eb740	CZAnim	AddWildcardName	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82026	0x1ec4c0	CZAnim	StopCallAnims	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82027	0x1ecf40	CZAnim	SetRootNode	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82028	0x1ee680	CZAnimArgList	GetNode	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82029	0x1ef350	CZAnim	ActivateExV	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82030	0x1ef8d0	CZAnimHealth	Reset	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82031	0x1f2660	@unnamed@zanim_menu_cpp@	UpdatePersonaListUiVar	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82032	0x1f7de0	@unnamed@zanim_menu_cpp@	OnSendChatText	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82033	0x1f8420	@unnamed@zanim_menu_cpp@	OnSendMediusChat	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82034	0x1fa7d0	CMenuStack	CMenuStack	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82035	0x1fac20	-	zAnimLoadUISendChatText	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82036	0x1fbef0	@unnamed@zanim_menu_cpp@	DoAllSelCharsHaveEquip	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82037	0x1fc630	@unnamed@zanim_menu_cpp@	SendChat	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82038	0x1fc9b0	@unnamed@zanim_menu_cpp@	UpdateSelItemValves	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82039	0x1fd3d0	@unnamed@zanim_menu_cpp@	ChooseEquipment	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82040	0x1fd640	@unnamed@zanim_menu_cpp@	SetSlotWeapon	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82041	0x1fd870	@unnamed@zanim_menu_cpp@	RestoreLinkedEquipment	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82042	0x1fdd10	@unnamed@zanim_menu_cpp@	ChoosePrimaryWeapon	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82043	0x316f00	AnimSet	DefinePistolFPAnim	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82044	0x317000	AnimSet	DefineRifleFPAnim	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82045	0x317100	AnimSet	DefinePistolAnim	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82046	0x318950	AnimSet	InheritIncluded	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82047	0x318ad0	AnimSet	HasPistolAnim	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82048	0x318b30	AnimSet	FindVariant	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82049	0x318c30	AnimSet	PickVariant	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82050	0x318db0	AnimSet	PickVariant	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82051	0x318dc0	AnimSet	GetVariantIndex	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82052	0x318e30	AnimSet	PickRandomAnimId	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82053	0x319d10	-	FindAnimMode	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82054	0x319d80	-	FindAnimTypeId	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82055	0x319ed0	AnimSet	~AnimSet	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82056	0x31a140	AnimSet	AnimSet	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82057	0x31a2f0	CAnimTableEntry	SetArchive	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82058	0x31a3f0	CAnimTableEntry	ClearArchive	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82059	0x31a4c0	CAnimTableEntry	FindModeByAnimId	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82060	0x31a580	CAnimTableEntry	GetVariantIndex	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82061	0x31a670	CAnimTableEntry	GetVariantAnimId	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82062	0x31a760	CAnimTableEntry	PickRandom	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82063	0x31a900	-	SetAnimTable	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82064	0x31a990	-	ClearAnimTable	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82065	0x31b080	-	__arraydtor	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82066	0x31b0a0	CAnimTableEntry	~CAnimTableEntry	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
+82067	0x31b140	CAnimTableEntry	CAnimTableEntry	accepted	2026-12-22	returned/gamez-zAnim.xlsx Names
