@@ -1344,8 +1344,8 @@ row	release	class	name	decision	date	note
 50529	0x40f250	std::basic_string<char>	~basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50530	0x410560	std::map<@unnamed@zui_skb_cpp@::CSkbKey,@unnamed@zui_skb_cpp@::CSkbKeyProps*>	map	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50531	0x411910	std::vector<@unnamed@zui_skb_cpp@::CSkbKey>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50532	0x411ea0	std::vector<unsigned>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50533	0x412190	std::vector<unsigned>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50532	0x411ea0	KorPartition	Next	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<unsigned>::assign
+50533	0x412190	KorPartition	~KorPartition	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<unsigned>::~vector
 50534	0x412220	std::vector<KorPattern>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50535	0x412230	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50536	0x412240	std::vector<KorPattern>	pop_back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorPattern>::destroy
@@ -1367,16 +1367,16 @@ row	release	class	name	decision	date	note
 50552	0x413a40	std::vector<unsigned>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50553	0x413ed0	std::vector<u8>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50554	0x4140f0	std::vector<u8>	resize	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<u8>::insert
-50555	0x414160	std::vector<KorPattern>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50555	0x414160	std::vector<KorPattern>	resize	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<KorPattern>::vector
 50556	0x414230	std::allocator<KorPattern>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50557	0x414240	std::allocator<KorProduction>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50558	0x414260	std::vector<KorSequence>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50559	0x414310	std::vector<KorProduction>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50558	0x414260	std::vector<KorSequence>	resize	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<KorSequence>::push_back
+50559	0x414310	std::vector<KorProduction>	resize	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<KorProduction>::push_back
 50560	0x4143d0	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50561	0x414440	std::vector<KorProduction>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50562	0x4144b0	std::vector<KorPattern>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorPattern>::destroy
 50563	0x414520	std::vector<u8>	erase	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::copy<u8*,u8*>
-50564	0x4145a0	std	uninitialized_copy<KorPattern*,KorPattern*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50564	0x4145a0	std::vector<KorPattern>	erase	accepted	2026-12-21	returned/corrections.xlsx; was std::uninitialized_copy<KorPattern*,KorPattern*>
 50565	0x4146d0	std::vector<KorPattern>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50566	0x414c90	std::vector<KorSequence>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50567	0x415280	std::vector<KorProduction>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1449,7 +1449,7 @@ row	release	class	name	decision	date	note
 50634	0x445410	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>::reserve
 50635	0x4455e0	std::__deque_base<ChatEntry,std::allocator<ChatEntry>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<ChatEntry,std::allocator<ChatEntry>>::reset
 50636	0x445610	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>::reset
-50637	0x445630	std::deque<ChatEntry,std::allocator<ChatEntry>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50637	0x445630	std::__deque_imp<ChatEntry,std::allocator<ChatEntry>>	~__deque_imp	accepted	2026-12-21	returned/corrections.xlsx; was std::deque<ChatEntry,std::allocator<ChatEntry>>::destroy
 50638	0x4456c0	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>::cdeque
 50639	0x445980	std::deque<ChatEntry,std::allocator<ChatEntry>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50640	0x445de0	Metrowerks::compressed_pair<ChatEntry**,std::allocator<ChatEntry*>>	first	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1506,12 +1506,12 @@ row	release	class	name	decision	date	note
 50691	0x4e8580	std::vector<CFlashFX*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50692	0x4e85c0	std::vector<CFlashFX*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50693	0x4e85d0	std::vector<CFlashFX*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50694	0x4ecdb0	std::vector<CSaferStr>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50695	0x4ecde0	std::vector<CSaferStr>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50696	0x4ece10	std::vector<CSaferStr>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50694	0x4ecdb0	HelpPopupHudObjective	HelpPopupHudObjective	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<CSaferStr>::vector
+50695	0x4ecde0	HelpPopupObjUnderRet	HelpPopupObjUnderRet	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<CSaferStr>::size
+50696	0x4ece10	HelpPopupAnimCmd	HelpPopupAnimCmd	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<CSaferStr>::operator[]
 50697	0x4ece30	std::reverse_iterator<CSaferStr*>	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CSaferStr>::begin
 50698	0x4ece40	std::vector<CSaferStr>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CSaferStr>::push_back
-50699	0x4eceb0	std::vector<CSaferStr>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50699	0x4eceb0	HelpPopupDef	HelpPopupDef	accepted	2026-12-21	returned/corrections.xlsx; was std::vector<CSaferStr>::end
 50700	0x4f0360	std::vector<OrdersMenuItem*>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50701	0x4f0380	std::vector<OrdersMenuItem*>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50702	0x4f0390	std::vector<OrdersMenuItem*>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1533,38 +1533,38 @@ row	release	class	name	decision	date	note
 53003	0x20cee0	zdb::CCamera	Project	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53004	0x20dc20	zdb::CCamera	SetVerticalFOVDegrees	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53005	0x20de60	zdb::CCamera	SetHorizontalFOVDegrees	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
-53006	0x20dfc0	zdb::CCamera	SetHalfFOVRadians	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53006	0x20dfc0	zdb::CCamera	RestoreParams	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CCamera::SetHalfFOVRadians
 53007	0x211d40	CAppCamera	FindCameraEffectsPart	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53008	0x212150	CAppCamera	GetCameraEffectsPart	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53010	0x212540	CAppCamera	APTeatherAimCam	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
-53011	0x212ac0	CAppCamera	APOrbitCam	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
-53012	0x215480	CAppCamera	ResetDynamicsControl	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
+53011	0x212ac0	CAppCamera	APSpectatorCam	accepted	2026-12-21	returned/corrections.xlsx; was CAppCamera::APOrbitCam
+53012	0x215480	CAppCamera	Tick	accepted	2026-12-21	returned/corrections.xlsx; was CAppCamera::ResetDynamicsControl
 53013	0x2155e0	CAppCamera	FirstToThirdPersonTransition	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53014	0x2168d0	CAppCamera	SetViewMode	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 53015	0x216f50	CAppCamera	UpdateLookAt	accepted	2026-12-21	returned/gamez-zCamera.xlsx Names
 54002	0x282010	CCharacterType	ClearMultiplayerMessages	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
 54003	0x2825d0	CCharacterType	ParseSounds	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
-54004	0x2827e0	CCharacterType	ParseGear	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
+54004	0x2827e0	CCharacterType	AddGearName	accepted	2026-12-21	returned/corrections.xlsx; was CCharacterType::ParseGear
 54005	0x285430	CCharacterType	PackWeapons	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
 54006	0x285680	CCharacterWeap	operator=	accepted	2026-12-21	returned/gamez-zCharacter.xlsx Names
 55002	0x217dd0	CConsole	AddHandler	accepted	2026-12-21	returned/gamez-zConsole.xlsx Names
 55003	0x217e90	CConsole	FindHandler	accepted	2026-12-21	returned/gamez-zConsole.xlsx Names
 55004	0x219100	CAckList	Clear	accepted	2026-12-21	returned/gamez-zConsole.xlsx Names
-56002	0x219440	CEntity	IsTurret	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56002	0x219440	CEntity	IsUsable	user's name	2026-12-21	returned/corrections.xlsx; was CEntity::IsTurret
 56003	0x219450	CEntity	GetFirePos	user's name	2026-12-21	returned/gamez-zEntity.xlsx Names; sheet proposal CEntity::GetFirePoints
 56004	0x219460	CEntity	GetFirepointNode	user's name	2026-12-21	returned/gamez-zEntity.xlsx Names; sheet proposal CEntity::GetOperator
 56005	0x219470	CEntity	GetAimDir	user's name	2026-12-21	returned/gamez-zEntity.xlsx Names; sheet proposal CEntity::GetFireDirs
-56006	0x219ec0	CEntity	InitAll	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56007	0x21ad50	CEntity	AddTarget	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56008	0x21ae60	CEntity	RemoveTarget	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56009	0x21c4b0	CTarget	GetEntity	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56010	0x286d10	CPickup	GetWeapon	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56006	0x219ec0	CEntity	PrePostTickAll	accepted	2026-12-21	returned/corrections.xlsx; was CEntity::InitAll
+56007	0x21ad50	CTargetList	AddTarget	accepted	2026-12-21	returned/corrections.xlsx; was CEntity::AddTarget
+56008	0x21ae60	CTargetList	RemoveTarget	accepted	2026-12-21	returned/corrections.xlsx; was CEntity::RemoveTarget
+56009	0x21c4b0	std::vector<CTarget>::iterator	operator*	accepted	2026-12-21	returned/corrections.xlsx; was CTarget::GetEntity
+56010	0x286d10	CPickup	GetId	accepted	2026-12-21	returned/corrections.xlsx; was CPickup::GetWeapon
 56011	0x286d50	CPickup	SendPickupMessage	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
 56012	0x286ef0	CPickup	SetupNetPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56013	0x287000	CPickup	IsInRegion	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56013	0x287000	CPickup	AsProjectile	accepted	2026-12-21	returned/corrections.xlsx; was CPickup::IsInRegion
 56014	0x287060	CPickup	IsPickedUp	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56015	0x2870d0	CPickup	AsAmmoPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
-56016	0x2870f0	CPickup	AsWeaponPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
+56015	0x2870d0	CPickup	AsWeaponPickup	accepted	2026-12-21	returned/corrections.xlsx; was CPickup::AsAmmoPickup
+56016	0x2870f0	CPickup	AsAmmoPickup	accepted	2026-12-21	returned/corrections.xlsx; was CPickup::AsWeaponPickup
 56017	0x287db0	CPickup	CreateNetPickup	accepted	2026-12-21	returned/gamez-zEntity.xlsx Names
 57002	0x21d660	-	ftsWriteSPCareerStats	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57003	0x21d870	-	ftsResetSPCareerStats	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
@@ -1572,28 +1572,28 @@ row	release	class	name	decision	date	note
 57005	0x21d9d0	CMsgQueue	Push	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57006	0x21dac0	CMsgQueue	HasMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57007	0x21dae0	CMsgQueueEntry	CMsgQueueEntry	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57008	0x21daf0	CMission	GetMsgQueue	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57009	0x220130	CZNetGame	GetTeamName	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57008	0x21daf0	CMission	GetDescription	accepted	2026-12-21	returned/corrections.xlsx; was CMission::GetMsgQueue
+57009	0x220130	CZNetGame	SetCustomCharTypeName	accepted	2026-12-21	returned/corrections.xlsx; was CZNetGame::GetTeamName
 57010	0x2201f0	CZNetGame	SetRespawnValve	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57011	0x222380	CMatrix	Transform	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57012	0x2223b0	CBBox8	Build	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57013	0x223eb0	CMission	GetSpectatorCams	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57013	0x223eb0	CSpectatorCamList	GetCam	accepted	2026-12-21	returned/corrections.xlsx; was CMission::GetSpectatorCams
 57015	0x224720	CMission	UnloadAnimSets	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57016	0x226b80	-	NVGNoiseTick	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57017	0x226cc0	-	NVGNoiseParse	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57018	0x229ff0	UIVarMixin	UIVarMixin	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57019	0x22a010	CUIVariable	InitFlags	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57019	0x22a010	_zrdr	_zrdr	accepted	2026-12-21	returned/corrections.xlsx; was CUIVariable::InitFlags
 57020	0x22a240	CUIVariable	OnChange	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57021	0x22a9a0	CUIVariable	OnChange	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57022	0x22a9b0	CUIVariable	~CUIVariable	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57023	0x22b4f0	CVehicleRdr	FindEntry	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57023	0x22b4f0	CMission	CanLoadVehicle	accepted	2026-12-21	returned/corrections.xlsx; was CVehicleRdr::FindEntry
 57024	0x22c3e0	CSealCtrl	SetFudgeVelM	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57025	0x22c400	CSealCtrl	SetFudgeVelR	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57026	0x22c420	CSealCtrl	SetFudgeVelW	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57027	0x22c440	CSealCtrl	IsVehicle	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57027	0x22c440	CSealCtrl	GetRemoteAiState	accepted	2026-12-21	returned/corrections.xlsx; was CSealCtrl::IsVehicle
 57028	0x22ce60	CNodeAction	IsAvailable	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57029	0x22cf70	CNodeAction	StartAction	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57030	0x22cfa0	CNodeAction	OnSignal	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57029	0x22cf70	CNodeAction	Reserve	accepted	2026-12-21	returned/corrections.xlsx; was CNodeAction::StartAction
+57030	0x22cfa0	CNodeAction	Unreserve	accepted	2026-12-21	returned/corrections.xlsx; was CNodeAction::OnSignal
 57031	0x22d2a0	CNodeAction	CollectActions	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57032	0x22d450	CNodeAction	GetActionByName	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57033	0x22ff20	-	findSpore	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
@@ -1610,7 +1610,7 @@ row	release	class	name	decision	date	note
 57044	0x2328d0	-	NetSendSwapSides	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57045	0x2328e0	-	AllSwitchPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57046	0x232ac0	-	ApplyPendingActionAnims	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57047	0x232bd0	-	zRemoteInit	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57047	0x232bd0	-	ClearPendingActionAnims	accepted	2026-12-21	returned/corrections.xlsx; was zRemoteInit
 57048	0x233170	-	ActionPointsPacketHandler	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57049	0x234890	CZSealState	FindSealObject	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57050	0x239670	CZBlatherState	CreateLocalBlather	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
@@ -1621,15 +1621,15 @@ row	release	class	name	decision	date	note
 57055	0x239980	CZBlatherState	zNetRegisterBlather	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57056	0x23b870	CZPersonaState	BuildNamesMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57057	0x23bb10	CZPersonaState	ReadNamesMessage	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57058	0x23d1a0	CCtrlrConfigs	ClearConfigs	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57059	0x23d1e0	CCtrlrConfigs	ClearString	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57060	0x23d1f0	CCtrlrConfigs	ClearString	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57061	0x23d320	CCtrlrConfigs	ApplyDeadZone	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57062	0x23d5d0	CCtrlrConfigs	GetSelectedConfig	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57063	0x23d5f0	CCtrlrConfigs	SwapConfig	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57058	0x23d1a0	CCtrlrConfigs	ClearButtonSlots	accepted	2026-12-21	returned/corrections.xlsx; was CCtrlrConfigs::ClearConfigs
+57059	0x23d1e0	CCtrlrConfigs	ClearStickSlot	accepted	2026-12-21	returned/corrections.xlsx; was CCtrlrConfigs::ClearString
+57060	0x23d1f0	CCtrlrConfigs	ClearStickSlot	accepted	2026-12-21	returned/corrections.xlsx; was CCtrlrConfigs::ClearString
+57061	0x23d320	CCtrlrConfigs	IsButtonDown	accepted	2026-12-21	returned/corrections.xlsx; was CCtrlrConfigs::ApplyDeadZone
+57062	0x23d5d0	CCtrlrConfigs	GetMappedButton	accepted	2026-12-21	returned/corrections.xlsx; was CCtrlrConfigs::GetSelectedConfig
+57063	0x23d5f0	CCtrlrConfigs	SetMappedButton	accepted	2026-12-21	returned/corrections.xlsx; was CCtrlrConfigs::SwapConfig
 57064	0x23d620	CCtrlrConfigs	GetDoubleClick	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57065	0x23d6b0	CCtrlrConfigs	GetStickPos	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
-57066	0x23d740	-	ftsOnScreenKeyboard	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
+57066	0x23d740	-	ftsTickKeyboard	accepted	2026-12-21	returned/corrections.xlsx; was ftsOnScreenKeyboard
 57067	0x23dcc0	CMissionObjectiveCam	Free	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57068	0x23e460	CZTurretState	ProcessPendingTurrets	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
 57069	0x23e530	CZTurretState	ClearPendingTurrets	accepted	2026-12-21	returned/gamez-zFTS.xlsx Names
@@ -1663,34 +1663,34 @@ row	release	class	name	decision	date	note
 58006	0x2455a0	CGNode	Reset	accepted	2026-12-21	returned/gamez-zGraph.xlsx Names
 59002	0x249f40	zdb::CGrid	SetTraversalRect	accepted	2026-12-21	returned/gamez-zGrid.xlsx Names
 59003	0x24af80	zdb::CCell	SetClutterActive	accepted	2026-12-21	returned/gamez-zGrid.xlsx Names
-60002	0x24f760	zdb::IntersectStruct	IsCameraCollide	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
-60003	0x2506f0	-	VU0RayBoxTest	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
-60004	0x252000	CMaterialEx	SetName	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
-60005	0x252070	CMaterialEx	SetDecalName	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
+60002	0x24f760	zdb::IntersectStruct	GetReverbIndex	accepted	2026-12-21	returned/corrections.xlsx; was zdb::IntersectStruct::IsCameraCollide
+60003	0x2506f0	zdb::CDI	LoadPolyVU0	accepted	2026-12-21	returned/corrections.xlsx; was VU0RayBoxTest
+60004	0x252000	CMaterialEx	SetDecalName	accepted	2026-12-21	returned/corrections.xlsx; was CMaterialEx::SetName
+60005	0x252070	CMaterialEx	SetName	accepted	2026-12-21	returned/corrections.xlsx; was CMaterialEx::SetDecalName
 60006	0x54b450	-	__sinit_int_bbox.cpp	accepted	2026-12-21	returned/gamez-zIntersect.xlsx Names
-61002	0x431f80	-	CreateLanRoomGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61003	0x431ff0	TransientGame	TransientGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61004	0x4320a0	RoomGame	SetMaxPlayers	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61002	0x431f80	LANGame	LANGame	accepted	2026-12-21	returned/corrections.xlsx; was CreateLanRoomGame
+61003	0x431ff0	RoomGame	RoomGame	accepted	2026-12-21	returned/corrections.xlsx; was TransientGame::TransientGame
+61004	0x4320a0	RoomGame	SetMission	accepted	2026-12-21	returned/corrections.xlsx; was RoomGame::SetMaxPlayers
 61005	0x4321c0	-	UpdateGameInfoDetails	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61006	0x432650	RoomGame	GetName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61006	0x432650	RoomGame	GetMissionSequence	accepted	2026-12-21	returned/corrections.xlsx; was RoomGame::GetName
 61007	0x432660	-	UpdateLocalGameInfoDetails	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61008	0x4334e0	RoomGame	IsClosed	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61008	0x4334e0	RoomGame	IsRespawnAllowed	accepted	2026-12-21	returned/corrections.xlsx; was RoomGame::IsClosed
 61009	0x4334f0	RoomGame	IsRankAllowed	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61010	0x433530	RoomGame	IsInProgress	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61010	0x433530	RoomGame	IsFriendlyFire	accepted	2026-12-21	returned/corrections.xlsx; was RoomGame::IsInProgress
 61011	0x433540	CZOnlineLobby	CanJoinRoom	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61012	0x433670	-	FindRoomPlayer	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61013	0x433fd0	-	_game_ping_sort_aux	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61014	0x434030	RoomGame	GetPing	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61012	0x433670	BriefingRoom	FindPlayer	accepted	2026-12-21	returned/corrections.xlsx; was FindRoomPlayer
+61013	0x433fd0	-	_room_ping_sort_aux	accepted	2026-12-21	returned/corrections.xlsx; was _game_ping_sort_aux
+61014	0x434030	BriefingRoom	GetPing	accepted	2026-12-21	returned/corrections.xlsx; was RoomGame::GetPing
 61015	0x434040	BriefingRoomDB	Release	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61016	0x434170	BriefingRoomDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61017	0x434250	BriefingRoomDB	DeleteRoom	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61018	0x434340	BriefingRoom	Reset	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61019	0x434450	BriefingRoom	GetGameCount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61018	0x434340	BriefingRoom	UpdateInfo	accepted	2026-12-21	returned/corrections.xlsx; was BriefingRoom::Reset
+61019	0x434450	BriefingRoomDB	FindRoom	accepted	2026-12-21	returned/corrections.xlsx; was BriefingRoom::GetGameCount
 61020	0x434570	-	SortGameList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61021	0x434670	BriefingRoom	DeleteStaleGames	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61022	0x434740	BriefingRoom	DeleteTransientGames	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61023	0x434810	BriefingRoom	DeleteGames	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61025	0x4360b0	-	FindClanMember	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61025	0x4360b0	CZOnlineLobby	FindClanMember	accepted	2026-12-21	returned/corrections.xlsx; was FindClanMember
 61026	0x4360c0	CZOnlineLobby	DeleteClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61027	0x436130	-	cbDeleteClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61028	0x436170	CZOnlineLobby	ModifyClanMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
@@ -1710,10 +1710,10 @@ row	release	class	name	decision	date	note
 61042	0x439670	ClanMemberDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61043	0x439750	-	IsClanGame	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal IsClanTeamGame
 61045	0x439820	-	ResetTeamGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61046	0x439830	-	IsClanGameType	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61046	0x439830	-	IsClanGameOpen	accepted	2026-12-21	returned/corrections.xlsx; was IsClanGameType
 61047	0x4398d0	-	GetTeamGameType	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61048	0x4398e0	-	SetupTeamGame	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61049	0x439980	-	PrepareTeamGameJoin	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61048	0x4398e0	-	EncodeTeamGame	accepted	2026-12-21	returned/corrections.xlsx; was SetupTeamGame
+61049	0x439980	-	DecodeTeamGame	accepted	2026-12-21	returned/corrections.xlsx; was PrepareTeamGameJoin
 61050	0x43a280	ClanMessageDB	~ClanMessageDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61051	0x43a480	CZOnlineLobby	GetClanLadderList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61052	0x43a570	CZOnlineLobby	GetClanLadderLeaders	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
@@ -1722,54 +1722,54 @@ row	release	class	name	decision	date	note
 61055	0x43a7e0	-	UpdateClanLadderList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61056	0x43aa30	CZOnlineLobby	GetClanRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61057	0x43aaf0	-	cbGetClanLadderRanking	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61058	0x43abe0	ClanLadderDB	GetCount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61059	0x43ac80	-	GetLadderRank	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61058	0x43abe0	CZOnlineLobby	GetClanLadderRank	accepted	2026-12-21	returned/corrections.xlsx; was ClanLadderDB::GetCount
+61059	0x43ac80	CZOnlineLobby	GetLadderRank	accepted	2026-12-21	returned/corrections.xlsx; was GetLadderRank
 61060	0x43aec0	-	cbGetTotalRankings	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61061	0x43b340	CZOnlineLobby	LadderTop10	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CZOnlineLobby::GetLadderTop10
-61062	0x43b430	CZOnlineLobby	GetCurrentClanLadderPosition	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61063	0x43b450	CZOnlineLobby	GetLowestClanLadderPosition	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61062	0x43b430	CZOnlineLobby	GetLowestClanLadderPosition	accepted	2026-12-21	returned/corrections.xlsx; was CZOnlineLobby::GetCurrentClanLadderPosition
+61063	0x43b450	CZOnlineLobby	GetCurrentClanLadderPosition	accepted	2026-12-21	returned/corrections.xlsx; was CZOnlineLobby::GetLowestClanLadderPosition
 61064	0x43b8f0	ClanLadderDB	Add	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61065	0x43ba50	LadderRankingDB	Add	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61066	0x43bbd0	ClanLadderDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61067	0x43bcb0	LadderRankingDB	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61068	0x43cea0	ClanLadderDB	~ClanLadderDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61069	0x43cfa0	CZOnlineLobby	RegisterStateHandlers	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61070	0x43f190	-	SetLanGameValves	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61070	0x43f190	-	GetGameRulesSet	accepted	2026-12-21	returned/corrections.xlsx; was SetLanGameValves
 61071	0x43f5c0	CZOnlineLobby	PushState	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61072	0x43f5f0	CZOnlineLobby	GetPlayerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61073	0x43f7c0	-	cbGetPlayerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61074	0x440560	-	GetRoomPlayerList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61075	0x442880	-	UpdateStatsDisplay	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61076	0x442890	-	FormatNumberLists	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61077	0x442990	-	FindFreeSlot	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61078	0x4429d0	-	FormatGameTypeLists	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61079	0x442a20	-	BeginLobbyRequest	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61076	0x442890	-	LogGameStats	accepted	2026-12-21	returned/corrections.xlsx; was FormatNumberLists
+61077	0x442990	-	LogNetAddressList	accepted	2026-12-21	returned/corrections.xlsx; was FindFreeSlot
+61078	0x4429d0	-	LogMediusResponse	accepted	2026-12-21	returned/corrections.xlsx; was FormatGameTypeLists
+61079	0x442a20	-	LogMediusRequest	accepted	2026-12-21	returned/corrections.xlsx; was BeginLobbyRequest
 61080	0x442d20	-	CheckMediusCallbackStatus	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61081	0x442d30	-	CheckMediusRequestResult	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61082	0x443460	-	cbFindChatPlayerID	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61083	0x443890	-	SendInviteChatMessage	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61084	0x443e30	-	AddRoomChatLine	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61085	0x444db0	ChatEntry	~ChatEntry	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61086	0x444e90	ChatEntry	DestroyText	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61087	0x445090	ChatEntry	DestroySender	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61088	0x4451d0	ChatQueue	~ChatQueue	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61089	0x445240	ChatQueue	IsEmpty	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61090	0x445250	ChatQueue	Pop	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61091	0x445260	ChatQueue	Push	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61092	0x445270	ChatQueue	Clear	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61093	0x4452d0	ChatQueue	ChatQueue	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61094	0x4455b0	ChatQueue	Reset	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61096	0x446080	-	IsJoiningAsSpectator	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61084	0x443e30	-	UpdateRoomChatDisplay	accepted	2026-12-21	returned/corrections.xlsx; was AddRoomChatLine
+61085	0x444db0	std::deque<ChatEntry,std::allocator<ChatEntry>>	clear	accepted	2026-12-21	returned/corrections.xlsx; was ChatEntry::~ChatEntry
+61086	0x444e90	std::deque<ChatEntry,std::allocator<ChatEntry>>	destroy	accepted	2026-12-21	returned/corrections.xlsx; was ChatEntry::DestroyText
+61087	0x445090	std::deque<ChatEntry,std::allocator<ChatEntry>>	make_iterator	accepted	2026-12-21	returned/corrections.xlsx; was ChatEntry::DestroySender
+61088	0x4451d0	std::queue<ChatEntry,std::deque<ChatEntry,std::allocator<ChatEntry>>>	~queue	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::~ChatQueue
+61089	0x445240	std::queue<ChatEntry,std::deque<ChatEntry,std::allocator<ChatEntry>>>	empty	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::IsEmpty
+61090	0x445250	std::queue<ChatEntry,std::deque<ChatEntry,std::allocator<ChatEntry>>>	pop	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::Pop
+61091	0x445260	std::queue<ChatEntry,std::deque<ChatEntry,std::allocator<ChatEntry>>>	push	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::Push
+61092	0x445270	std::deque<ChatEntry,std::allocator<ChatEntry>>	~deque	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::Clear
+61093	0x4452d0	std::queue<ChatEntry,std::deque<ChatEntry,std::allocator<ChatEntry>>>	queue	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::ChatQueue
+61094	0x4455b0	std::deque<ChatEntry,std::allocator<ChatEntry>>	deque	accepted	2026-12-21	returned/corrections.xlsx; was ChatQueue::Reset
+61096	0x446080	CZOnlineLobby	IsJoiningAsSpectator	accepted	2026-12-21	returned/corrections.xlsx; was IsJoiningAsSpectator
 61097	0x446660	-	DestroyListEditors	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61098	0x446bf0	-	CreateGameValves	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61099	0x446d30	MediusGameInfoResponse	operator=	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61098	0x446bf0	-	EncodeGameStats	accepted	2026-12-21	returned/corrections.xlsx; was CreateGameValves
+61099	0x446d30	-	DecodeGameStats	accepted	2026-12-21	returned/corrections.xlsx; was MediusGameInfoResponse::operator=
 61100	0x447ab0	CZOnlineLobby	GameRejectsRank	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61101	0x447b50	CZOnlineLobby	ClanGameClosed	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61102	0x447bd0	CZOnlineLobby	IsTeamGameType	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61103	0x447c40	CZOnlineLobby	HasSpectatorPassword	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CZOnlineLobby::GameHasSpectatorPassword
-61104	0x4483f0	CZOnlineLobby	ReportEndGameStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61105	0x448490	-	FillPlayerStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61106	0x4485b0	-	RefreshPlayerStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61104	0x4483f0	-	SetPlayerStats	accepted	2026-12-21	returned/corrections.xlsx; was CZOnlineLobby::ReportEndGameStats
+61105	0x448490	-	CopyPlayerStats	accepted	2026-12-21	returned/corrections.xlsx; was FillPlayerStats
+61106	0x4485b0	-	GetPlayerStats	accepted	2026-12-21	returned/corrections.xlsx; was RefreshPlayerStats
 61107	0x448630	-	DecodeAccountStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61108	0x448f80	-	GetAccountName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61109	0x449010	CZOnlineLobby	RequestPlayerStats	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
@@ -1781,38 +1781,38 @@ row	release	class	name	decision	date	note
 61115	0x4497a0	CSMServerFetch	StateConnect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateConnect
 61116	0x4498c0	CSMServerFetch	StateGetUniverses	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateGetUniverses
 61117	0x449990	CSMServerFetch	StateFinish	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::StateFinish
-61118	0x449ac0	CAcctInfo	FindProfile	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61119	0x449cb0	CAcctInfo	SetProfile	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61120	0x449ff0	CZUniversInformationServer::CAcctDB	FindPersona	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61118	0x449ac0	CZUniversInformationServer::CAcctDB	FindProfile	accepted	2026-12-21	returned/corrections.xlsx; was CAcctInfo::FindProfile
+61119	0x449cb0	CZUniversInformationServer::CAcctDB	SetProfile	accepted	2026-12-21	returned/corrections.xlsx; was CAcctInfo::SetProfile
+61120	0x449ff0	CZUniversInformationServer::CAcctDB	GetPersonaCount	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::FindPersona
 61121	0x44a0d0	CSMServerFetch	BuildUniverseList	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::BuildUniverseList
-61122	0x44a210	CZUniversInformationServer::CAcctDB	Find	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61122	0x44a210	CZUniversInformationServer::CAcctDB	GetPersonaIndex	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::Find
 61123	0x44a300	CZUniversInformationServer::CAcctDB	Remove	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61124	0x44a420	CZUniversInformationServer::CAcctDB	FindHost	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61125	0x44a510	CZUniversInformationServer::CAcctDB	ReadAccount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61124	0x44a420	CZUniversInformationServer::CAcctDB	FindAccount	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::FindHost
+61125	0x44a510	CZUniversInformationServer::CAcctDB	SetAccount	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::ReadAccount
 61126	0x44a960	CZUniversInformationServer::CAcctDB	Load	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61127	0x44aae0	CZUniversInformationServer::CAcctDB	Save	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61128	0x44aea0	CZUniversInformationServer::CAcctDB	LoadAccount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61128	0x44aea0	CZUniversInformationServer::CAcctDB	UpdateAccount	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::LoadAccount
 61129	0x44af50	CZUniversInformationServer::CAcctDB	GetGender	accepted	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); GENDER byte +0x10f, valve PLAYERGENDER in UILobbyConnect
 61130	0x44b060	CZUniversInformationServer::CAcctDB	GetTown	accepted	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); TOWN field, PLAYERHOMETOWN in UILobbyConnect
 61131	0x44b170	CZUniversInformationServer::CAcctDB	GetPassword	accepted	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); PASSWORD field, PLAYERPASSWORD in UILobbyConnect
 61132	0x44b280	CZUniversInformationServer::CAcctDB	GetName	accepted	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); was FindEntry (four alike); returns the NAME string +0x90, PLAYERNAMEVAR in UILobbyConnect
-61133	0x44b390	-	FindPatchServer	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61134	0x44b480	-	BuildPatchServerURL	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61137	0x44b750	-	GetServerNews	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61138	0x44b7a0	-	GetServerName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61139	0x44b7f0	-	ParseUniverseStatusList	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61140	0x44ba70	-	ReleaseStatusString	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61141	0x44ba80	-	ParseServerStatusField	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61142	0x44bb90	-	GetUniverseName	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61143	0x44bbb0	-	GetUniverseCount	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61144	0x44bbc0	-	CopyUniverseNews	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61133	0x44b390	CZUniversInformationServer	GetPatchServerURL	accepted	2026-12-21	returned/corrections.xlsx; was FindPatchServer
+61134	0x44b480	CZUniversInformationServer	VerifyPatchLevel	accepted	2026-12-21	returned/corrections.xlsx; was BuildPatchServerURL
+61137	0x44b750	CZUniversInformationServer	GetServerDescription	accepted	2026-12-21	returned/corrections.xlsx; was GetServerNews
+61138	0x44b7a0	CZUniversInformationServer	GetServerName	accepted	2026-12-21	returned/corrections.xlsx; was GetServerName
+61139	0x44b7f0	-	cbUniverseStatusList	accepted	2026-12-21	returned/corrections.xlsx; was ParseUniverseStatusList
+61140	0x44ba70	std::basic_string<char,std::char_traits<char>,std::allocator<char>>	operator=	accepted	2026-12-21	returned/corrections.xlsx; was ReleaseStatusString
+61141	0x44ba80	MediusUniverseStatusListResponse	operator=	accepted	2026-12-21	returned/corrections.xlsx; was ParseServerStatusField
+61142	0x44bb90	CZUniversInformationServer	GetUniverseNews	accepted	2026-12-21	returned/corrections.xlsx; was GetUniverseName
+61143	0x44bbb0	CZUniversInformationServer	GetUniverseNewsCount	accepted	2026-12-21	returned/corrections.xlsx; was GetUniverseCount
+61144	0x44bbc0	-	cbUniverseNews	accepted	2026-12-21	returned/corrections.xlsx; was CopyUniverseNews
 61145	0x44bc50	CSMServerFetch	Connect	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Connect
 61146	0x44be90	-	cbUniverseConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61147	0x44beb0	CSMServerFetch	Init	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::Init
 61148	0x44e950	CSMServerFetch	FreeBuffer	user's name	2026-12-21	returned/gamez-zLobby.xlsx Names; sheet proposal CSMGetServerList::FreeBuffer
-61149	0x44ea20	CAcctInfo	~CAcctInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61149	0x44ea20	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	clear	accepted	2026-12-21	returned/corrections.xlsx; was CAcctInfo::~CAcctInfo
 61150	0x44f9b0	CServerInfo	CServerInfo	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61151	0x44fc40	CZUniversInformationServer::CAcctDB	~CAcctDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61151	0x44fc40	CZUniversInformationServer	~CZUniversInformationServer	accepted	2026-12-21	returned/corrections.xlsx; was CZUniversInformationServer::CAcctDB::~CAcctDB
 61152	0x44fcc0	CZUniversInformationServer::CAcctDB	Load	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61153	0x44fcd0	CZUniversInformationServer::CAcctDB	Save	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61154	0x44fce0	CZUniversInformationServer::CAcctDB	~CAcctDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
@@ -1821,7 +1821,7 @@ row	release	class	name	decision	date	note
 61158	0x44fda0	-	LobbyConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61159	0x44fe40	-	cbLobbyConnect	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61160	0x44fe70	-	LobbyInitialize	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
-61161	0x451730	BuddyDB	BuddyDB	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
+61161	0x451730	BuddyConfirmationDB	BuddyConfirmationDB	accepted	2026-12-21	returned/corrections.xlsx; was BuddyDB::BuddyDB
 61162	0x54ff70	-	__sinit_lobby_roomlist.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61163	0x54ffb0	-	__sinit_lobby_clan.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
 61164	0x5500a0	-	__sinit_lobby_ladder.cpp	accepted	2026-12-21	returned/gamez-zLobby.xlsx Names
@@ -1835,30 +1835,30 @@ row	release	class	name	decision	date	note
 61136	0x44b680	CZUniversInformationServer	GetServerHost	accepted	2026-12-21	coordinator fix under the user's rule (zLobby, 2026-12-21); sheet row 136 'needs resolving'; guess: class; host of the named server, LOBBY_HOST
 62002	0x253110	CFRect	CFRect	accepted	2026-12-21	gamez-zMath.xlsx Names; chat review
 63002	0x3915d0	CZNetwork	zNetStopThread	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63003	0x391630	CZNetwork	zNetIsThreadRunning	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63003	0x391630	CZNetwork	zNetIsThreadDone	accepted	2026-12-21	returned/corrections.xlsx; was CZNetwork::zNetIsThreadRunning
 63004	0x391640	CZNetwork	zNetStartThread	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63005	0x3916f0	-	NetThreadEntry	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63006	0x391750	-	zNetLanQueryCallback	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63007	0x391780	-	zNetLanGameInfoCallback	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63006	0x391750	-	zNetLanGameInfoCallback	accepted	2026-12-21	returned/corrections.xlsx; was zNetLanQueryCallback
+63007	0x391780	-	zNetLanQueryCallback	accepted	2026-12-21	returned/corrections.xlsx; was zNetLanGameInfoCallback
 63008	0x391820	CZNetwork	zNetSendLanQuery	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63009	0x391890	CZNetwork	zNetRegisterLanMessages	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63010	0x391a80	CZNetwork	zNetGetClientIndex	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63010	0x391a80	CZNetwork	zNetGetClientObjectIndex	accepted	2026-12-21	returned/corrections.xlsx; was CZNetwork::zNetGetClientIndex
 63011	0x391ac0	CZNetwork	zNetCheckJoin	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63012	0x391ad0	CZNetwork	zNetInitPlayer	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63012	0x391ad0	CZNetwork	zNetSetMyClientObject	accepted	2026-12-21	returned/corrections.xlsx; was CZNetwork::zNetInitPlayer
 63013	0x391cf0	CZNetwork	zNetRegisterApplicationMessage	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63014	0x391d00	CZNetwork	zNetReleaseObjectPrivateOwnership	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63015	0x391d10	CZNetwork	zNetRequestObjectPrivateOwnership	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63016	0x391e10	CZNetwork	zNetGetConnectInfo	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63016	0x391e10	CZNetwork	zNetJoinCallback	accepted	2026-12-21	returned/corrections.xlsx; was CZNetwork::zNetGetConnectInfo
 63017	0x391eb0	CZNetwork	zNetHost	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63018	0x392300	CZNetwork	zNetSendObjectFullUpdate	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63019	0x392450	CZNetwork	zNetShutdown	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63020	0x3924a0	CZNetwork	zNetRunDelayedActions	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63021	0x3925d0	CZNetwork	zNetSendQueuedMessages	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63022	0x392970	CZNetwork	zNetSetServerMessage	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63022	0x392970	CZNetwork	zNetServerMessageCallback	accepted	2026-12-21	returned/corrections.xlsx; was CZNetwork::zNetSetServerMessage
 63023	0x392f10	CZNetwork	zNetReadConfig	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63024	0x393170	CZNetwork	zNetEnableVoice	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63025	0x393200	-	zNetDmeMalloc	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
-63026	0x393210	-	zNetDmeFree	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
+63025	0x393200	-	zNetDmeFree	accepted	2026-12-21	returned/corrections.xlsx; was zNetDmeMalloc
+63026	0x393210	-	zNetDmeMalloc	accepted	2026-12-21	returned/corrections.xlsx; was zNetDmeFree
 63027	0x42fa50	CZOnlineLobby	RegisterUIVariables	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63028	0x42fdb0	-	LobbyFreeList<RoomGame>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63029	0x42fe30	-	LobbyFreeList<ClanMemberItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
@@ -1868,17 +1868,17 @@ row	release	class	name	decision	date	note
 63033	0x430030	-	LobbyFreeList<LadderItem>	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63034	0x4300f0	CZOnlineLobby	CallStateHandler	accepted	2026-12-21	returned/gamez-zNetwork.xlsx Names
 63035	0x4309e0	-	InitLobbyStateFIFO	user's name	2026-12-21	returned/gamez-zNetwork.xlsx Names; sheet proposal InitLobbyStateFifo
-64002	0x207f60	-	ResetBodyList	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
-64003	0x2087e0	CBody	ReleaseBlend	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
-64004	0x208820	CBody	AcquireBlend	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64002	0x207f60	CZBodyAnimCallbackList	Reset	accepted	2026-12-21	returned/corrections.xlsx; was ResetBodyList
+64003	0x2087e0	CBlendPool	PutBack	accepted	2026-12-21	returned/corrections.xlsx; was CBody::ReleaseBlend
+64004	0x208820	CBlendPool	GetBlend	accepted	2026-12-21	returned/corrections.xlsx; was CBody::AcquireBlend
 64005	0x20a040	ACTIVE_ANIM	SetTimeScale	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
 64006	0x20aa90	CBody	SetPartFlag	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
-64007	0x20ac70	CZBodyPart	ApplyPose	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64007	0x20ac70	CBody	ApplyAuxPose	accepted	2026-12-21	returned/corrections.xlsx; was CZBodyPart::ApplyPose
 64008	0x20af40	CBody	InitPartPositions	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
 64009	0x20b240	CBody	SetPart	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
 64010	0x20b4c0	CBody	AttachAuxPart	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
 64011	0x20b620	CQuat	CQuat	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
-64012	0x20b940	RTList<CBlendOverlay>	~RTList	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
+64012	0x20b940	ANIM_CALLBACK	~ANIM_CALLBACK	accepted	2026-12-21	returned/corrections.xlsx; was RTList<CBlendOverlay>::~RTList
 64013	0x20b9f0	CZBodyPart	Clear	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
 64014	0x20c210	ACTIVE_ANIM	~ACTIVE_ANIM	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
 64015	0x20c410	ACTIVE_ANIM	ACTIVE_ANIM	accepted	2026-12-21	returned/gamez-zBody.xlsx Names
@@ -1890,41 +1890,41 @@ row	release	class	name	decision	date	note
 65005	0x256300	CMatrix	ToVu0	user's name	2026-12-21	returned/gamez-zNode.xlsx Names; sheet proposal CMatrix::AsVu0Matrix
 65006	0x2568c0	zdb::CNode	ReadChildren	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65007	0x257170	zdb::CModel	SetAssetLib	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65008	0x257180	zdb::CRefList	Clear	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65008	0x257180	zdb::CAssetList	ClearCacheModel	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CRefList::Clear
 65009	0x257190	zdb::CAssetMgr	GetAssetList	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65010	0x2571e0	zdb::CModelVector	RemoveModel	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65010	0x2571e0	std	remove<zdb::CModel**,zdb::CModel*>	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CModelVector::RemoveModel
 65011	0x258140	zdb::CNode	CopyNodeParams	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65012	0x258900	zdb::CNode	SetDescendantRenderGroup	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65013	0x258bd0	zdb::CNode	GetChildren	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65014	0x258bf0	zdb::CNode	SetRenderGroup	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65015	0x258ee0	zdb::CNode	GetWorldMatrix	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65015	0x258ee0	zdb::CNode	UpdateMeshMatrices	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CNode::GetWorldMatrix
 65016	0x2593b0	zdb::CNode	DeleteDIs	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65019	0x25b240	zdb::CNode	FindChild	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65020	0x25d760	zdb::CNode	GetParent	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65021	0x25dc20	zdb::CNode	TransformBBox	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65022	0x25e050	zdb::CModel	RemoveFromAssetList	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65021	0x25dc20	CMatrix	TransformBBox	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CNode::TransformBBox
+65022	0x25e050	zdb::CAssetLib	RemoveModel	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CModel::RemoveFromAssetList
 65023	0x25e1a0	zdb::CAssetLib	GetModel	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65024	0x25eae0	zdb::CSaveLoad	LoadModels_PS2	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65025	0x25f420	zdb::CNode	GetName	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65026	0x260270	zdb::CWorld	CmdTickRemoveDecals	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65027	0x260320	zdb::CWorld	CmdParseRemoveDecals	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65028	0x2603a0	zdb::CWorld	RegisterAnimCommands	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65029	0x2603d0	zdb::CSaveLoad	DupName	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65029	0x2603d0	zdb::CWorld	SetFoliageSound	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CSaveLoad::DupName
 65030	0x260440	zdb::CWorld	GetWorld	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65031	0x2628d0	zdb::CTexList	GetHandle	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65031	0x2628d0	zdb::CTexList	Contains	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CTexList::GetHandle
 65032	0x2632f0	zdb::CWorld	GetIntersects	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65033	0x2636f0	zdb::CWorld	AddAssetLibCharacters	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65034	0x263790	zdb::CWorld	AddAssetLibCharacter	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65035	0x264630	-	SetupWorldCamera	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65036	0x2646f0	zdb::CWorld	AddChildBBox	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65037	0x264760	-	BuildWorldCameraMatrix	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65038	0x264970	zdb::CWorld	BuildChildBBox	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65035	0x264630	zdb::CWorld	UpdateProjectedMaps	accepted	2026-12-21	returned/corrections.xlsx; was SetupWorldCamera
+65036	0x2646f0	zdb::CWorld	AddProjectedMap	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CWorld::AddChildBBox
+65037	0x264760	zdb::CProjectedMap	BuildMatrix	accepted	2026-12-21	returned/corrections.xlsx; was BuildWorldCameraMatrix
+65038	0x264970	zdb::CProjectedMap	CProjectedMap	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CWorld::BuildChildBBox
 65039	0x265d70	CGameMenu	LoadDesignLibs	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
 65040	0x2660b0	zdb::CAssetList	AddLib	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65041	0x2661d0	zdb::CTexList	GetHandle	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65042	0x266260	zdb::CAssetLib	FindModel	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65041	0x2661d0	zdb::CAssetList	FindLibByTexture	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CTexList::GetHandle
+65042	0x266260	zdb::CAssetList	FindLibByModel	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CAssetLib::FindModel
 65043	0x2664a0	zdb::CAssetList	FindTexHandle	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
-65044	0x267360	zdb::CRipple	TickVertices	accepted	2026-12-21	returned/gamez-zNode.xlsx Names
+65044	0x267360	zdb::CRipple	ResetVertices	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CRipple::TickVertices
 67002	0x2715b0	CRdrFile	LoadFromBuffer	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
 67003	0x271dd0	_zrdr	GetType	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
 67004	0x272af0	-	zrdr_findIRECT	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
@@ -1936,8 +1936,8 @@ row	release	class	name	decision	date	note
 67011	0x276520	CRdrIO	Open	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
 67012	0x2765a0	CRdrIO	Open	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
 67013	0x2766f0	CRdrIO	~CRdrIO	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
-67014	0x277940	zrdr_sym	operator=	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
-67015	0x2779b0	zrdr_sym	zrdr_sym	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
+67014	0x277940	std	fill_n<zrdr_sym*,unsigned_int,zrdr_sym>	accepted	2026-12-21	returned/corrections.xlsx; was zrdr_sym::operator=
+67015	0x2779b0	std	copy_backward<zrdr_sym*,zrdr_sym*>	accepted	2026-12-21	returned/corrections.xlsx; was zrdr_sym::zrdr_sym
 67016	0x278430	CRdrEditor	addfloatnode	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
 67017	0x278f20	_zrdr	MakeArray	accepted	2026-12-21	returned/gamez-zReader.xlsx Names
 67019	0x27a030	std::list<_zrdr*>::iterator	operator!=	user's name	2026-12-21	returned/gamez-zReader.xlsx Names; sheet proposal _zrdr::GetArray
@@ -1951,8 +1951,8 @@ row	release	class	name	decision	date	note
 65017	0x259c70	zdb::CNode	SetDynamicMotion	accepted	2026-12-21	gamez-zNode.xlsx Names; chat review; SOCOM 1's SetDynamicMotion__Q23zdb5CNodeFbb; sheet proposal zdb::CNode::SetDescendantActive
 68002	0x27c400	CPipe::CAlpha	~CAlpha	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68003	0x27c500	CPipe::CAlpha	CAlpha	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
-68004	0x27cdf0	zdb::CDynTexList	AddNodeTextures	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
-68005	0x27ddc0	CPipe	InsertLightMap	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68004	0x27cdf0	CPipe	AddNodeTextures	accepted	2026-12-21	returned/corrections.xlsx; was zdb::CDynTexList::AddNodeTextures
+68005	0x27ddc0	CPipe	BuildProjectedMapList	accepted	2026-12-21	returned/corrections.xlsx; was CPipe::InsertLightMap
 68006	0x27e360	CPipe	CollectLightMaps	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68007	0x27e580	CPipe	RenderCellClutter	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68009	0x27fb30	CPipe	RenderBlur	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
@@ -1961,7 +1961,7 @@ row	release	class	name	decision	date	note
 68012	0x27ffe0	zdb::CGSTexBuffer	Clear	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68013	0x27fff0	zdb::CDynTexList	Clear	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68014	0x2802d0	CPipe	InstallVif1Handler	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
-68015	0x280330	-	FIFO_Insert	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68015	0x280330	CPipe	FIFO_WakeupThread	accepted	2026-12-21	returned/corrections.xlsx; was FIFO_Insert
 68016	0x280770	CPipe	CPipe	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68017	0x54bd20	-	__sinit_zrndr_iris.cpp	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
 68008	0x27f9f0	CPipe	SetupAtom	accepted	2026-12-21	gamez-zRender.xlsx Names; chat review; sheet proposal CPipe::PrepAtom
