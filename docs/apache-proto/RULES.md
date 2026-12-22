@@ -60,8 +60,14 @@ no signature is derived from a mangled symbol, because the reference has none.
 `rttinames.py --lane apache-proto` labels the class records and vtables from this executable's own
 RTTI strings. Its reader is still proved on `socom.elf`, the only executable with symbols;
 `SCUS_971.34` says which classes are new. It runs before the lane has a data map. A class name in
-an RTTI string outranks the class name a pair carries over from SOCOM 1. The remaining steps of
-stage 3 (globals, references, types) have no lane option yet.
+an RTTI string outranks the class name a pair carries over from SOCOM 1.
+
+`datapair.py --lane apache-proto` pairs the data and writes `data-map.tsv` and `DATA.md` here. The
+reference is stripped, so its objects are the committed rows of `docs/release/data-map.tsv` (name,
+size, section, owner); a word of one is a pointer where the original object in `socom.elf` has a
+relocation. `settled-data.tsv` here holds this lane's checked rows. `globals.py --lane apache-proto`
+then carries names and types. The remaining steps of stage 3 (references, types from the debug
+data) have no lane option yet.
 
 ## Ghidra
 

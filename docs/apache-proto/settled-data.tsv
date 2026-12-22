@@ -1,0 +1,4 @@
+release	prototype	symbol	basis	checker	date	withhold
+-	0x469000	__RTTI__11CEntityCtrl	the paired record 0x51ecf8 names SEAL_AI_PARAMS in its own string	coordinator (rttinames.py's reader)	2026-12-22	the paired record 0x51ecf8 names SEAL_AI_PARAMS in its own string
+-	0x46b628	__RTTI__11CParticleEx	0x521e48 holds text, no class record	coordinator (rttinames.py's reader)	2026-12-22	0x521e48 holds text, no class record
+-	0x4772f8	__RTTI__14CMenuStateMenu	0x52d0b0 holds zeros before a text, no class record	coordinator (rttinames.py's reader)	2026-12-22	0x52d0b0 holds zeros before a text, no class record
