@@ -2585,3 +2585,37 @@ row	release	class	name	decision	date	note
 78010	0x36f210	-	zVid_KickFramePacket	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
 78011	0x36f8e0	CVideo	ReadGsRect	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
 78012	0x370540	-	zVid_ExecStoreImage	accepted	2026-12-22	chat review of gamez-zVideo.xlsx
+79002	0x1d10a0	CVehicleRdrEntry	GetRespawnDir	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79003	0x1d10e0	CVehicleRdrEntry	GetRespawnName	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79004	0x1d1330	CVehicleRdrEntry	CVehicleRdrEntry	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79006	0x1d1bc0	CVehicleRdr	ReadStartList	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79007	0x1d1d60	-	ParseTeamBlock	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79008	0x1d1e40	-	GetTurretAimCos	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79009	0x1d2e60	CVehicleRdrEntry	CVehicleRdrEntry	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79010	0x3e13b0	CTurret	GetFirePos	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79011	0x3e13d0	CTurret	GetFirepointNode	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79012	0x3e13e0	CTurret	GetAimDir	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79013	0x3e1400	CTurretList	Remove	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79014	0x3e1540	CTurret	SetRecoil	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79015	0x3e1560	CTurret	BuildMatrices	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79016	0x3e16a0	CTurret	RotatePitch	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79017	0x3e18e0	CTurret	RotateYaw	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79018	0x3e1ae0	CTurret	UpdateTurnRates	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79019	0x3e1c40	CTurret	UpdateSightChecks	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79020	0x3e2090	CTurret	HasValidTarget	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79021	0x3e2120	CTurret	UpdateTarget	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79022	0x3e29a0	CTurret	TrackTarget	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79023	0x3e29f0	CTurret	GetAimRates	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79024	0x3e2c90	CTurret	AimAt	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79025	0x3e3180	CTurret	IsUsable	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79026	0x3e36e0	CTurret	UpdateAiMapLoc	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79027	0x3e38e0	CTurret	OnMissionStart	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79028	0x3e3ce0	CTurret	ShowScopeNode	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79029	0x3e3df0	CTurret	SetNodeOpacity	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79030	0x3e3e60	CTurret	ShowNodes	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79031	0x3e3ee0	CTurret	CreateFromNodeIndex	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79032	0x3e46d0	CTurret	RefillAmmo	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79033	0x3e4790	CTurret	Init	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79034	0x3e59d0	CAiTrigger	operator=	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79035	0x3e65b0	CTurretList	~CTurretList	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
+79036	0x54f2d0	-	__sinit_veh_vehicle.cpp	accepted	2026-12-22	returned/gamez-zVehicle.xlsx Names
