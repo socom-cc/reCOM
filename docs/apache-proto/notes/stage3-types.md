@@ -37,8 +37,28 @@ comparison sees only offsets used through `this`, not a class that holds `CSTabl
 | `CRdrEditor` | 72 | 76 | allocations of 0x4c (0x446284); its stack at +0x34 |
 | `CGame` | 124 | 120 | its constructor (0x2423d0) writes +0x70 and +0x74 |
 
-The new word of `CRdrFile` is `LoadFromBuffer`'s third argument; bit 2 set means that the destructor
-does not free the buffer. The name `m_flags` is a guess. `COurGame` holds `CGame` and has further
+The new word of `CRdrFile`, `m_flags`, keeps the flags the file was read with: `zrdr_read`'s third
+argument, handed down through `CRdrArchive::FindRdr` and `CRdrFile::Load` to `LoadFromBuffer`. The name
+is ours; SOCOM 1's debug symbols call the same value `cur_zrdr_flags`.
+
+| value | effect | tested at |
+|---|---|---|
+| 1 | skip the archives, read the text file | `zrdr_read` 0x2744a4 |
+| 2 | also write the text, preprocessed, to a file named with `pp` appended | `zrdr_read` 0x274694 |
+| 4 | use the reader in the archive's own memory (`CZAR::FetchLIP`) instead of a copy; never free it | `Load` 0x27185c, `~CRdrFile` 0x27242c, `zrdr_free` 0x2725cc, `LoadFromBuffer` 0x27173c |
+
+Only 4 is read back from the member. It is passed for `missionlist.rdr` (`CMission::Init`) and the
+`<language>LOC.rdr` texts (`CLocale::Load`, `CLocale::Reload`); 1 by `COptions` and, in one case, by
+`AnimSet::Load`; nothing passes 2. `Resolve` marks the image (bit 0 of its halfword +2) so that one used
+in place is not relocated twice. In-place reading needs a `CBufferIO` archive and has no fallback to
+a copy: `Load` returns null and `zrdr_read` goes on to the text file. Files read as text or by
+`ReadPacked` keep 0.
+
+Our SOCOM 1 source has `m_flags` in `CRdrFile` too, which is wrong there (`new` of 0x2c, 44 bytes), and
+its macro `ZRDR_FLAG_ALLOC` (4) says the opposite of what 4 does. Both are to be corrected when
+`zrdr_file.cpp` is reconstructed.
+
+`COurGame` holds `CGame` and has further
 changes of its own (its states grew): left for its file's reconstruction.
 
 ## Applied on 2026-12-22, with the user's approval
