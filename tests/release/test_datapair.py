@@ -444,3 +444,60 @@ def test_a_settled_owner_outranks_the_others():
     pairing = run(p, r, fmap, settled=[owner_only])
     obj = result(pairing, DATA).obj
     assert (obj.owner, obj.owner_source) == ("src/a/d.cpp", "settled") and result(pairing, DATA).base == DATA + 0x40
+
+
+# --- another lane: a stripped reference ---------------------------------------------------------
+
+def reference_map(tmp_path, *rows):
+    (tmp_path / "docs/release").mkdir(parents=True)
+    lines = ["\t".join(datapair.COLUMNS)]
+    for r in rows:
+        cells = dict.fromkeys(datapair.COLUMNS, "-")
+        cells.update(r)
+        lines.append("\t".join(cells[c] for c in datapair.COLUMNS))
+    (tmp_path / "docs/release/data-map.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_the_size_of_a_reference_object():
+    assert datapair.row_size("12", 8) == 12 and datapair.row_size("-", 8) == 0
+    assert datapair.row_size("4..16", 8) == 8 and datapair.row_size("4..6", 8) == 4
+    assert datapair.row_size("12..16", 8) == 12 and datapair.row_size("4..", 8) == 8
+
+
+def test_a_stripped_reference_takes_its_objects_from_its_own_lanes_record(tmp_path):
+    named = {"class": "exact", "release_size": "8", "prototype_size": "8", "release_section": ".data",
+             "owner_file": "src/a.cpp"}
+    reference_map(
+        tmp_path,
+        dict(named, release_address=hex(DATA), prototype_address=hex(DATA + 0x40), prototype_symbol="theTable"),
+        dict(named, release_address=hex(DATA + 0x10), prototype_address=hex(DATA + 0x50), prototype_symbol="kept",
+             withhold="carry the name, not the entries", release_section=".rodata"),
+        dict(named, release_address=hex(DATA + 0x20), prototype_address=hex(DATA + 0x60), prototype_symbol="held",
+             withhold="order only"),
+        dict(named, release_address=hex(DATA + 0x30), prototype_address=hex(DATA + 0x70), prototype_symbol="maybe",
+             **{"class": "unsure"}),
+        {"prototype_address": hex(DATA + 0x90), "prototype_symbol": "gone", "class": "removed", "prototype_size": "4"})
+    reference = image({BASE: [JR_RA, NOP]}, {DATA: struct.pack("<2I", DATA + 0x10, 7)})
+    origin = image({BASE: [JR_RA, NOP]}, {}, relocations=[DATA + 0x40, DATA + 0x44])  # both words relocated there
+    owners, section_of = datapair.reference_objects(tmp_path, datapair.lanes.APACHE_PROTO, reference, origin)
+    assert [(s.address, s.size, s.name) for s in reference.symbols] == [(DATA, 8, "theTable"), (DATA + 0x10, 8, "kept")]
+    assert reference.relocations == {DATA: 2}  # the second word is no address of the reference: no pointer
+    assert owners == {DATA: "src/a.cpp", DATA + 0x10: "src/a.cpp"}
+    assert section_of(DATA + 4) == ".data" and section_of(DATA + 0x18) == ".rodata"
+    assert section_of(DATA - 4) == "between start and end"
+    objects = datapair.build_objects(reference, datapair.Spans([(BASE, BASE + 8)]), owners)
+    assert [(o.name, o.pointers, o.owner) for o in objects] == [("theTable", [0], "src/a.cpp"), ("kept", [], "src/a.cpp")]
+
+
+def test_the_lane_sets_the_files_and_the_words_of_the_report():
+    try:
+        which = datapair.use_lane("apache-proto")
+        assert datapair.OUT_TSV.as_posix() == "docs/apache-proto/data-map.tsv"
+        assert datapair.OUT_JSON.as_posix() == "build/apache-proto/data-map.json"
+        assert (datapair.PROTOTYPE.name, datapair.RELEASE.name) == ("SCUS_971.34", "s2_proto.elf")
+        words = datapair.report_words(which)
+        assert "SOCOM 2 prototype" in words["title"] and words["rules"] == "../release/RULES.md"
+    finally:
+        datapair.use_lane(None)
+    assert datapair.OUT_TSV.as_posix() == "docs/release/data-map.tsv"
+    assert datapair.report_words(datapair.LANE)["command"] == "python tools/release/datapair.py"

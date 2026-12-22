@@ -430,3 +430,18 @@ def test_a_typed_address_has_a_dynamic_name_of_its_type():
     assert not gl.is_dynamic("CPnt3D_0047d0c8", 0x47d0cc)  # another address: a stored name
     assert not gl.is_dynamic("mainicon_normal$2751", 0x47d0c8) and not gl.is_dynamic("_0047d0c8", 0x47d0c8)
     assert not gl.is_dynamic("", 0x47d0c8) and not gl.is_dynamic("two words_0047d0c8", 0x47d0c8)
+
+
+def test_the_lane_sets_the_record_the_programs_and_the_plate():
+    row = {"class": "exact", "prototype_address": "0x48d200", "prototype_symbol": "theGame", "evidence": "content:1",
+           "flag_set": []}
+    try:
+        gl.use_lane("apache-proto")
+        assert gl.DATA_MAP.as_posix() == "docs/apache-proto/data-map.tsv"
+        assert gl.OUT.as_posix() == "build/apache-proto/globals" and gb.RELEASE_PROGRAM == "s2_proto.elf"
+        assert gl.comment_text(row) == ("SOCOM 2 prototype data map: exact pair with SOCOM 1 release 0x48d200 theGame "
+                                        "(evidence content:1; flags none)")
+    finally:
+        gl.use_lane(None)
+    assert gb.RELEASE_PROGRAM == "SCUS_971.34"
+    assert gl.comment_text(row).startswith("Release data map: exact pair with prototype 0x48d200 theGame")

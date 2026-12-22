@@ -35,6 +35,11 @@ the smallest offset; when they disagree that is a ``witness-conflict``. Other wi
 whose vote differs, or whose register-added field offset differs, are field accesses at
 another offset (``offset-changed``; ``offset-outside`` when they fall outside the
 prototype size).
+
+``--lane apache-proto``: the reference is stripped, so its objects come from the record of the lane that
+studied it (``reference_objects``): every committed row of that lane's ``data-map.tsv`` is a symbol of
+that name and size, with the row's section and owner, and a word of it is a pointer where the
+original object's word is relocated. The words of the outputs stay: ``prototype`` is the reference.
 """
 from __future__ import annotations
 
@@ -55,6 +60,7 @@ if str(HERE) not in sys.path:
 import dataflow  # noqa: E402
 import elfimage  # noqa: E402
 import functions  # noqa: E402
+import lane as lanes  # noqa: E402
 import mips  # noqa: E402
 import pairing  # noqa: E402
 import protofacts  # noqa: E402
@@ -67,6 +73,8 @@ FUNCTION_MAP = Path("docs/release/function-map.tsv")
 OUT_TSV = Path("docs/release/data-map.tsv")
 OUT_MD = Path("docs/release/DATA.md")
 OUT_JSON = Path("build/release/data-map.json")
+LANE = lanes.RELEASE
+NOT_CODE = "not-code"  # the owner label of map entries that are data taken for a function
 
 ALIGN_BLOCK = 4  # equal masked words a block needs to align a deviating pair
 MIN_CONTENT = 4  # bytes: smaller objects are not paired by content
@@ -91,6 +99,17 @@ TABLE_KINDS = frozenset({"vtable", "named-table"})
 # byte-identical but returns the previous string at every case after an inserted enum entry.
 TIER = {"settled": -1, "operand-exact": 1, "vtable": 1, "named-table": 1, "content": 2, "pointer": 2,
         "operand-aligned": 3, "order": 4}
+
+
+def use_lane(name: str | None) -> lanes.Lane:
+    """Pair for another lane (lane.py): its two executables, its map and its record."""
+
+    global PROTOTYPE, RELEASE, FUNCTION_MAP, OUT_TSV, OUT_MD, OUT_JSON, SETTLED, LANE
+    LANE = which = lanes.get(name)
+    PROTOTYPE, RELEASE, FUNCTION_MAP = which.reference, which.target, which.map_tsv
+    OUT_TSV, OUT_MD, OUT_JSON = which.record / "data-map.tsv", which.record / "DATA.md", which.scratch / "data-map.json"
+    SETTLED = which.record / "settled-data.tsv"
+    return which
 
 
 class SettledError(ValueError):
@@ -357,6 +376,57 @@ def build_objects(image, code: Spans, owners: dict[int, str]) -> list[Obj]:
     return out
 
 
+def row_size(cell: str, known: int) -> int:
+    """An object's size from a data-map cell: ``N``; ``low..high`` takes the known size when it fits, else low."""
+
+    if ".." in cell:
+        low, _, high = cell.partition("..")
+        return known if known >= int(low) and (not high or known <= int(high)) else int(low)
+    return int(cell) if cell.isdigit() else 0
+
+
+def reference_objects(root: Path, which: lanes.Lane, image, origin) -> tuple[dict[int, str], object]:
+    """(owner per address, section label of an address) of a stripped reference.
+
+    ``image`` (the reference) gets the symbols and the pointer relocations its own lane established;
+    ``origin`` is that lane's reference, whose relocations say which words of an object are pointers.
+    A row that lane withheld or left unsure gives no symbol: its address stays anonymous.
+    """
+
+    lines = (root / which.reference_record / "data-map.tsv").read_text(encoding="utf-8").splitlines()
+    header = lines[0].split("\t")
+    rows = [dict(zip(header, line.split("\t"))) for line in lines[1:]]
+    owners: dict[int, str] = {}
+    sections: dict[int, str] = {}
+    pointers = sorted(a for a, t in origin.relocations.items() if t == R_MIPS_32)
+    for row in rows:
+        if row["release_address"] in ("-", ""):
+            continue
+        address = int(row["release_address"], 16)
+        if row["release_section"] not in ("-", "") and ".." not in row["release_section"]:
+            sections[address] = row["release_section"]
+        if row["class"] not in ("exact", "deviating") or row["prototype_symbol"] in ("-", ""):
+            continue
+        if row["withhold"] not in ("-", "") and not row["withhold"].startswith("carry the name, not"):
+            continue
+        source, known = int(row["prototype_address"], 16), int(row["prototype_size"])
+        size = row_size(row["release_size"], known)
+        image.symbols.append(elfimage.Symbol(address, size, row["prototype_symbol"], 1, 1))
+        if row["owner_file"] not in ("-", ""):
+            owners[address] = row["owner_file"]
+        for k in range(bisect.bisect_left(pointers, source), bisect.bisect_left(pointers, source + min(size, known))):
+            at = address + pointers[k] - source
+            if at % 4 == 0 and at + 4 <= image.end and image.base <= image.word(at) < image.base + image.memsz + 16:
+                image.relocations[at] = R_MIPS_32
+    starts = sorted(sections)
+
+    def section_of(address: int) -> str:
+        k = bisect.bisect_right(starts, address) - 1
+        return sections[starts[k]] if k >= 0 else "between start and end"
+
+    return owners, section_of
+
+
 class Index:
     """Containing-object lookup over prototype objects (anonymous ones added on the way)."""
 
@@ -446,6 +516,7 @@ class Side:
         self.spans = spans
         self.gp = gp
         self.limit = image.base + image.memsz + 16
+        self.code_relocations = any(t in (5, 6, 7) for t in image.relocations.values())
         self._refs: dict[int, list] = {}
 
     def refs(self, start: int, size: int) -> list:
@@ -526,8 +597,11 @@ def code_witnesses(pairs, proto: Side, release: Side, stats: Counter):
 
 
 def relocated(side: Side, start: int, ref) -> bool:
-    """The prototype carries a HI16, LO16 or GPREL16 relocation on the use or an instruction behind it."""
+    """The prototype carries a HI16, LO16 or GPREL16 relocation on the use or an instruction behind it.
+    A stripped reference has none of these anywhere and cannot tell: no use is doubted there."""
 
+    if not side.code_relocations:
+        return True
     return any(side.image.relocations.get(start + 4 * k) in (5, 6, 7) for k in (*ref.defs, ref.index))
 
 
@@ -1366,9 +1440,9 @@ def write_tsv(rows: list[dict]) -> str:
 def run(root: Path, write: bool = True, out: Path | None = None, use_settled: bool = True,
         key_check: bool = True, demote_bytes: bool = False) -> dict:
     out = out or root
-    proto_image = elfimage.load(root / PROTOTYPE, "prototype")
-    release_image = elfimage.load(root / RELEASE, "release")
-    fmap = read_function_map(root / FUNCTION_MAP)
+    proto_image = elfimage.load(root / PROTOTYPE, LANE.reference_role)
+    release_image = elfimage.load(root / RELEASE, LANE.target_role)
+    fmap = [r for r in read_function_map(root / FUNCTION_MAP) if r["owner"] != NOT_CODE]
     p_spans = Spans((r["p"], r["p"] + r["p_size"]) for r in fmap if r["p"] is not None)
     r_spans = Spans((r["r"], r["r"] + r["r_size"]) for r in fmap if r["r"] is not None)
     p_words = mips.words_of(proto_image.data)
@@ -1378,21 +1452,31 @@ def run(root: Path, write: bool = True, out: Path | None = None, use_settled: bo
     proto = Side(proto_image, p_spans, gp_of(proto_image, p_words, entry_p))
     release = Side(release_image, r_spans, gp_of(release_image, r_words, entry_r))
 
-    owners = protofacts.data_annotations(root)
+    section_of = None
+    if LANE.reference_record is None:
+        owners = protofacts.data_annotations(root)
+    else:
+        first = next(x for x in lanes.LANES.values() if x.record == LANE.reference_record)
+        owners, section_of = reference_objects(root, LANE, proto_image,
+                                               elfimage.load(root / first.reference, first.reference_role))
     objects = build_objects(proto_image, p_spans, owners)
+    if section_of:
+        for obj in objects:
+            obj.section, obj.owner_source = section_of(obj.address), "reference record" if obj.owner else ""
     settled_rows = read_settled(root / SETTLED) if use_settled else []
     for row in settled_rows:
         if row["owner"] and not (root / row["owner"]).is_file():
             raise SettledError("settled-data: the owner %s is no file of this tree" % row["owner"])
     data_pairing = DataPairing(proto, release, objects, fmap, key_check=key_check, demote_bytes=demote_bytes)
     envelopes, boundaries = proto_regions(proto_image)
+    section_of = section_of or (lambda a: section_label(envelopes, boundaries, a))
 
     # every prototype data address code reaches gets an object (anonymous when no symbol holds it)
     referenced = []
     for row in fmap:
         if row["p"] is not None:
             referenced.extend(ref.address for ref in proto.refs(row["p"], row["p_size"]) if proto.is_data(ref.address))
-    anonymous = data_pairing.index.add_anonymous(referenced, lambda a: section_label(envelopes, boundaries, a))
+    anonymous = data_pairing.index.add_anonymous(referenced, section_of)
     for row in settled_rows:
         data_pairing.add_settled(row)
 
@@ -1441,6 +1525,7 @@ def run(root: Path, write: bool = True, out: Path | None = None, use_settled: bo
     data["inputs"] = {"prototype": proto_image.sha256, "release": release_image.sha256,
                       "prototype_gp": proto.gp, "release_gp": release.gp,
                       "function_map_rows": len(fmap), "objects": len(data_pairing.index.objects)}
+    data["lane"] = report_words(LANE)
     if write:
         for relative, text in ((OUT_TSV, write_tsv(rows)), (OUT_MD, datareport.markdown(data)),
                                (OUT_JSON, json.dumps(datareport.json_copy(data_pairing, data), indent=1,
@@ -1453,9 +1538,22 @@ def run(root: Path, write: bool = True, out: Path | None = None, use_settled: bo
     return data
 
 
+def report_words(which: lanes.Lane) -> dict:
+    """What the generated report says about the lane."""
+
+    words = {"json": OUT_JSON.as_posix(), "settled": SETTLED.as_posix()}
+    if which is lanes.RELEASE:
+        return dict(words, title="# Release data pairing: prototype SCUS-972.05 against release SCUS-971.34",
+                    command="python tools/release/datapair.py", rules="RULES.md")
+    return dict(words, title=f"# {which.target_words} data pairing: the {which.reference_words} (called prototype here) "
+                f"against the {which.target_words} (called release)",
+                command=f"python tools/release/datapair.py --lane {which.name}", rules="../release/RULES.md")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=HERE.parent.parent)
+    parser.add_argument("--lane", choices=sorted(lanes.LANES), default=lanes.RELEASE.name)
     parser.add_argument("--no-write", action="store_true", help="compute without writing the map")
     parser.add_argument("--out", type=Path, metavar="DIR",
                         help="write every output under DIR (same relative paths) instead of the repository")
@@ -1465,6 +1563,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demote-bytes", action="store_true",
                         help="class a single aligned pair whose bytes differ unsure (measurement only)")
     arguments = parser.parse_args(argv)
+    use_lane(arguments.lane)
     root = arguments.root.resolve()
     out = (root / arguments.out).resolve() if arguments.out else root
     try:

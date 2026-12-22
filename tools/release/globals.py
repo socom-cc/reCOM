@@ -116,6 +116,7 @@ if str(HERE) not in sys.path:
 
 import elfimage  # noqa: E402
 import ghidra_bridge as gb  # noqa: E402
+import lane as lanes  # noqa: E402
 import names  # noqa: E402
 import protofacts  # noqa: E402
 import signatures as sg  # noqa: E402
@@ -127,6 +128,7 @@ OUT = Path("build/release/globals")
 PLAN_KIND = "socom-release-globals-plan"
 PLAN_SCHEMA = 2  # 2: the plan lists the lane's stale labels (``stale_labels``)
 COMMENT_PREFIX = "Release data map: "
+REFERENCE = "prototype"  # how the plate names the known side
 CHECK_EVERY = 25  # entries between two light snapshots
 COMMITTED = ("exact", "deviating")
 LABEL, MANGLED, TYPE, COMMENT = "data-label", "data-label-mangled", "data-type", "data-comment"
@@ -175,8 +177,10 @@ WHAT_TO_DO = {"StopBefore": AFTER_NOTHING, "StopAfter": AFTER_A_WRITE, "Analysis
 def use_lane(name: str | None):
     """Point the readers and record paths this module shares at another lane (names.use_lane)."""
 
-    global DATA_MAP, SETTLED, OUT
+    global DATA_MAP, SETTLED, OUT, COMMENT_PREFIX, REFERENCE
     which = names.use_lane(name)
+    COMMENT_PREFIX = "Release data map: " if which is lanes.RELEASE else f"{which.target_words} data map: "
+    REFERENCE = which.plate_reference
     DATA_MAP, SETTLED, OUT = which.record / "data-map.tsv", which.record / "settled-data.tsv", which.scratch / "globals"
     return which
 
@@ -186,7 +190,8 @@ def use_lane(name: str | None):
 def load_data_map(root: Path) -> tuple[list[dict], str]:
     path = root / DATA_MAP
     if not path.is_file():
-        raise Refused(f"{DATA_MAP.as_posix()} is missing: run python tools/release/datapair.py")
+        raise Refused(f"{DATA_MAP.as_posix()} is missing: run python tools/release/datapair.py"
+                      + ("" if names.LANE is lanes.RELEASE else f" --lane {names.LANE.name}"))
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     lines = text.splitlines()
     header = lines[0].split("\t")
@@ -465,7 +470,7 @@ def data_kind(type_name: str) -> str:
 
 def comment_text(row: dict) -> str:
     flags = ", ".join(row["flag_set"]) or "none"
-    return (f"{COMMENT_PREFIX}{row['class']} pair with prototype {row['prototype_address']} "
+    return (f"{COMMENT_PREFIX}{row['class']} pair with {REFERENCE} {row['prototype_address']} "
             f"{row['prototype_symbol']} (evidence {row['evidence']}; flags {flags})")
 
 
@@ -674,7 +679,7 @@ def build_plan(root: Path, bridge, module: str | None, image=None, progress=None
     say = progress or (lambda message: None)
     rows, map_sha = load_data_map(root)
     chosen = select(rows, module)
-    image = image or elfimage.load(root / names.RELEASE_ELF, "release")
+    image = image or elfimage.load(root / names.RELEASE_ELF, names.RELEASE_ROLE)
     say("reading both programs")
     segments = read_segments(bridge, gb.RELEASE_PROGRAM)
     rel_data = DataIndex(read_data(bridge, gb.RELEASE_PROGRAM))
@@ -1570,6 +1575,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--confirm-saved", type=Path, metavar="REPORT")
     mode.add_argument("--discard-unsaved", type=Path, metavar="REPORT")
     parser.add_argument("--all", action="store_true", help="with --plan: every committed pair")
+    parser.add_argument("--lane", choices=sorted(lanes.LANES), default=lanes.RELEASE.name)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--batch", type=int, metavar="N", help="with --apply: stop after N changed entries")
@@ -1580,6 +1586,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    use_lane(args.lane)
     try:
         if args.plan is not None:
             if bool(args.plan) == args.all:
