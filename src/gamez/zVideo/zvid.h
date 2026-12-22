@@ -24,6 +24,7 @@ void zVid_Open();
  * next frame's set-up packet (or the movie packets); RebootIOP's loading-screen swap passes
  * false, every other caller true. guess: the parameter's name */
 void zVid_Swap(bool doSwap, bool kickFrame);
+void zVid_KickFinalPacket(bool fifo); /* SOCOM 2 */
 void zVid_FrameRestore();
 void zVid_SetOffset(int x0, int y0, int x1, int y1); /* release 0x31f630; name: the user's decision (new-function-names-2.md row 401) */
 void zVid_SetScissorRect(int u0, int v0, int u1, int v1); /* release 0x31f6c0; name: the user's decision (row 402) */

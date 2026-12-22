@@ -46,22 +46,23 @@
 #include "gamez/zUtil/zutil.h"
 #include "zsys.h"
 /* @socom-skeleton end include */
-#include "gamez/zVideo/zvid.h" /* zVid (zSysReset) */
+#include "gamez/zVideo/zvid.h" /* zVid, zvid */
+#include "gamez/zUtil/util_options.h" /* COptions::ProcessArgs */
 #include "gamez/zFTS/zfts.h" /* HeadsetAudioShutdown, HeadsetAudioInit (Apps/FTS headset.cpp, release) */
 /* @socom-skeleton decl forward */
 class CIOPManager;
 /* @socom-skeleton end forward */
-#include <stdio.h>
+#include <stdlib.h> /* srand, rand */
 #include <algorithm>
 #include <eekernel.h> /* SetAlarm, SleepThread, iWakeupThread */
 #include <sifrpc.h> /* sceSifInitRpc (ps2sdk declares the Sony name) */
 #include <sifdev.h> /* sceSifRebootIop, sceSifLoadModule ... */
-#include <libcdvd.h> /* sceCdInit, sceCdGetDiskType, sceCdMmode */
+#include <libcdvd.h> /* sceCdInit, sceCdGetDiskType, sceCdMmode, sceCdReadClock */
 #include <libdma.h> /* sceDmaReset, sceDmaGetChan */
 #include <libgraph.h> /* sceGsResetPath */
 #include <eeregs.h> /* VIF0_FBRST, VIF1_ERR, T0_MODE, D_CTRL */
 
-void recoGrabMemory(); /* recoGrabMemory__Fv (Apps/FTS/game/reco.cpp) */
+int zSysLoadIRX(char *name, int argLength, char *args, bool retry);
 extern "C" int TRC_PreparePowerOff(unsigned char hddStatus); /* zsys_trc.cpp; 0x2f5204 passes 2 */
 
 /* @socom-skeleton stub usbdargs */
@@ -70,9 +71,12 @@ static unsigned char usbdargs[43] = {104, 117, 98, 61, 49, 0, 100, 101, 118, 61,
 /* @socom-skeleton stub sndargs */
 static unsigned char sndargs[20] = {115, 116, 114, 101, 97, 109, 95, 112, 114, 105, 111, 114, 105, 116, 121, 61, 49, 56, 0, 0};
 
+/* s2_proto 0x50b408: new; headsetargs (was a static inside RebootIOP, 0x44b600 (release)); guess: the name */
+static char headsetargs[16] = "priority=22"; /* 13 bytes are passed */
+
 /* port: no skeleton fence for IrxFiles (no owner in the render) */
 /* port: no DWARF type; 16-byte records {module id, path, arg length, args} read by RebootIOP
- * (0x2f50c0); paths and arguments from the initialised data at 0x43a750 */
+ * (0x2f50c0) */
 struct IrxFile
 {
 	int id;
@@ -81,23 +85,45 @@ struct IrxFile
 	const char* args;
 };
 
-/* In the release 8 entries at 0x44b580 (release), was 9 at 0x43a750: SDRDRV.IRX (string 0x458910) is
- * gone and LIBSD comes before PADMAN (strings 0x46f740..0x46f820 (release)); RebootIOP loads the
- * first entry, starts the video on the first boot, then the other seven. The mark that names
- * the table is RebootIOP's (the table has no fence). */
-static IrxFile IrxFiles[8] = {
+/* SOCOM 2 has three tables and one single record; the names are guesses. They replace the
+ * release's table 0x44b580, 0x44b590 (release): PADMAN.IRX is gone (the pads are DBCMAN, SIO2D and
+ * DS2U_S1 now), CDVDSTM and SOUND are new. */
+/* 0x50b3a0 (s2): loaded before the video starts */
+static IrxFile IrxFiles[2] = {
 	{-1, "RUN\\IRX\\SIO2MAN.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\CDVDSTM.IRX", 0, NULL},
+};
+
+/* s2_proto 0x50b420: new; the modules loaded after the loading screen */
+/* s2_proto 0x50b480: new; the id of DEV9.IRX, its seventh record */
+#define IRX_DEV9 6
+static IrxFile IrxGameFiles[10] = {
 	{-1, "RUN\\IRX\\LIBSD.IRX", 0, NULL},
-	{-1, "RUN\\IRX\\PADMAN.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\DBCMAN.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\SIO2D.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\DS2U_S1.IRX", 0, NULL},
 	{-1, "RUN\\IRX\\USB\\USBD.IRX", 43, (const char*)usbdargs},
 	{-1, "RUN\\IRX\\USB\\USBKB.IRX", 0, NULL},
 	{-1, "RUN\\IRX\\DEV9.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\SOUND\\SOUND.IRX", 0, NULL},
 	{-1, "RUN\\IRX\\SOUND\\989SND.IRX", 19, (const char*)sndargs},
 	{-1, "RUN\\IRX\\SOUND\\989DSTRM.IRX", 0, NULL},
 };
 
+/* s2_proto 0x50b4c0: new; the memory card's modules, for the first boot */
+static IrxFile IrxCardFiles[2] = {
+	{-1, "RUN\\IRX\\MCMAN.IRX", 0, NULL},
+	{-1, "RUN\\IRX\\MCSERV.IRX", 0, NULL},
+};
+
+/* s2_proto 0x50b4e0: new; the sound library's error messages, with zSys.sndErrors */
+static IrxFile IrxSndErrors = {-1, "RUN\\IRX\\SOUND\\989ERR.IRX", 0, NULL};
+
+/* s2_proto 0x5589d0: new; the headset module's id (was a static inside RebootIOP, its guard byte 0x48e3fc is gone) */
+static int headsetModuleId = -1;
+
 /* @socom-skeleton stub postinited */
-static bool postinited; /* 1-byte flag (set true by zSysPostInit) */
+static bool postinited; /* 1-byte flag; SOCOM 2: only ever cleared (RebootIOP) */
 
 /* @socom-skeleton stub m_last_id__Q211CIOPManager11CRegistrant */
 int CIOPManager::CRegistrant::m_last_id;
@@ -106,31 +132,33 @@ int CIOPManager::CRegistrant::m_last_id;
 CIOPManager theIOPManager;
 
 /* @socom-skeleton stub zSys */
+/* s2_proto 0x5c70c0: deviating; pfsError and pfsMounted at its end, sndErrors in it (zsys.h) */
 _zsys_public zSys;
+
+/* Load every module of a table and keep the ids (the loop is written out three times in RebootIOP) */
+static inline void load_irx_files(IrxFile* irx, int count)
+{
+	for (int i = 0; i < count; i++, irx++)
+		irx->id = zSysLoadIRX((char*)irx->name, irx->argc, (char*)irx->args, true);
+}
 
 /* @socom-skeleton body InterruptDmacBusError__Fi */
 /* release: removed; the DMAC bus-error handler (0x2f5280) and its two messages 0x458a60, 0x458a90: zSysInit, which installed it (AddDmacHandler, EnableIntc), no longer does */
 
 /* @socom-skeleton stub RebootIOP__11CIOPManagerFQ211CIOPManager10RebootMode */
 /* release 0x30c3c0: deviating; mode 5 stops after the PreReboot callbacks, the headset audio shut down before the reboot (HeadsetAudioShutdown) and LGAUD (and headseto) loaded and the headset audio started after (HeadsetAudioInit), the first boot's video start and loading screen moved in from StartEngine (zVid_Swap(true, false): no frame kick), the 8-entry module table IrxFiles 0x44b580 (release, was 0x43a750) loaded as its first entry then the other seven, no CD printf (@1236 0x4589d0), no memory report */
+/* s2_proto 0x34f2f0: deviating; the modes count from 1 and the last one is kept (m_mode: the same again returns at once); the hard disk's partition is unmounted; the program options are applied before and after the restart; image IOPRP271 as one literal (0x46f840, 0x46f848, 0x46f858 and 0x46f868 are gone); four module tables (0x50b3a0); the first boot sets the random seed and fades the loading screen in (0x46f880 gone); IopCheckBind; MCMAN (0x46f890) by table; the headset modules for every mode but Multiplayer, which gets LGAUD only (0x46f8d0, 0x46f8f0 gone); the power-off thread only when DEV9's id is not 1 */
 void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 {
-	/* 0x2f4e90: run the PreReboot callbacks (last to first), reboot the IOP with the
-	 * disc's IOPRP250 image, reload the game modules (and MCMAN/MCSERV on the first
-	 * boot), then run the PostReboot callbacks; failed callbacks are dropped.
-	 * The release (0x30c3c0 (release)) also: returns after the PreReboot callbacks for mode 5
-	 * (zSysShutdown 0x30c310 (release)); shuts the headset audio down before the reboot; on
-	 * the first boot, after the first module, builds the CD TOC, starts the video and shows
-	 * the loading screen (from CGame::StartEngine 0x20e6b0 and COurGame::StartEngine
-	 * 0x140550); loads LGAUD.IRX for modes 1 and 2 and the headset module for mode 1; no
-	 * longer prints the CD message or calls zsys_MemoryReport (0x2f4490, removed). */
-	char image[256];
+	/* 0x34f2f0 (s2): run the PreReboot callbacks (last to first), reboot the IOP with the disc's
+	 * IOPRP271 image, reload the game modules (and MCMAN/MCSERV on the first boot), then run
+	 * the PostReboot callbacks; failed callbacks are dropped. The first boot also builds the
+	 * CD's table of contents, starts the video and shows the loading screen. A module that does
+	 * not load is tried for ever (zSysLoadIRX, written out each time in the ELF). */
 	char imagePath[256];
-	char modulePath[256];
-	char mcmanPath[256];
-	char mcservPath[256];
-	char lgaudPath[256];
-	char headsetPath[256];
+
+	if (mode != Shutdown && mode == m_mode)
+		return;
 
 	if (mode != FirstBoot)
 	{
@@ -146,14 +174,19 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 			std::remove_if(m_reboot_callback_vec.begin(), m_reboot_callback_vec.end(), delflag),
 			m_reboot_callback_vec.end());
 
-		/* 0x30c480 (release): mode 5 (Shutdown; guess: the name, zutil.h) */
-		if (mode == CIOPManager::Shutdown)
+		if (zSys.pfsMounted)
+		{
+			sceUmount("hdd0:PP.SCUS-97275.TEST.0");
+			zSys.pfsMounted = false;
+		}
+
+		if (mode == Shutdown)
 			return;
 	}
 
-	sprintf(image, "%s%s", "RUN\\IRX\\", "IOPRP250.IMG");
+	COptions::ProcessArgs(OPTION_PREBOOT);
 	sceSifInitRpc(0);
-	HeadsetAudioShutdown(); /* 0x30c4b4 (release), Apps/FTS/game/headset.cpp */
+	HeadsetAudioShutdown(); /* Apps/FTS/game/headset.cpp */
 	sceCdInit(SCECdINIT);
 
 	bool notCd;
@@ -166,7 +199,6 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 	}
 	else if (diskType == SCECdPS2CD)
 	{
-		/* the prototype printed "=== MEDIA IS A CD ===" here and below (0x2f4fa8, 0x2f5090) */
 		sceCdMmode(SCECdCD);
 		notCd = false;
 	}
@@ -180,7 +212,7 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 	if (zSys.isCdBoot)
 		CFileIO::SetRootPath("cdrom0:\\");
 
-	CFileIO::PS2FileName(image, imagePath, false);
+	CFileIO::PS2FileName("RUN\\IRX\\IOPRP271.IMG", imagePath, false);
 
 	while (!sceSifRebootIop(imagePath))
 		;
@@ -195,82 +227,64 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 	diskType = sceCdGetDiskType();
 
 	if (diskType == SCECdPS2DVD)
-	{
 		sceCdMmode(SCECdDVD);
-	}
 	else if (diskType == SCECdPS2CD)
-	{
 		sceCdMmode(SCECdCD);
-	}
 
 	sceFsReset();
-
-	/* the release loads the first module (SIO2MAN), starts the video on the first boot, then
-	 * the rest of the table (0x30c5f8, 0x30c6b4 (release)) */
-	for (u32 i = 0; i < 1; i++)
-	{
-		IrxFile& irx = IrxFiles[i];
-		const char* args = irx.args;
-		int argc = irx.argc;
-		CFileIO::PS2FileName(irx.name, modulePath, false);
-		int id;
-
-		do
-		{
-			id = sceSifLoadModule(modulePath, argc, args);
-		} while (id < 0);
-
-		irx.id = id;
-	}
+	load_irx_files(IrxFiles, 2);
 
 	if (mode == FirstBoot)
 	{
 		if (zSys.isCdBoot || zSys.cdSounds)
 			CFileCD::BuildTOC();
 
-		/* 0x30c67c..0x30c68c (release); the prototype called these from CGame::StartEngine
-		 * (0x20e6dc, 0x20e6fc, 0x20e704) */
+		sceCdCLOCK clock;
+
+		if (sceCdReadClock(&clock))
+		{
+			srand(clock.second + clock.minute * 10000 + clock.day + clock.month + clock.year + clock.hour * 100);
+			srand(rand());
+		}
+	}
+
+	COptions::ProcessArgs(OPTION_POSTBOOT);
+
+	if (mode == FirstBoot)
+	{
 		zVid_Init(ZVID_MODE_NTSC);
 		zSysReset();
 		zVid_Open();
 
-		/* the loading screen, which the prototype showed from COurGame::StartEngine
-		 * (0x140550): shown by the swap, but no FIFO start and no frame packet (the second
-		 * argument false, 0x30c6a4 (release)) */
-		/* release 0x46f880: new; the string "RUN\\LOADING.RAW", this file's literal now, read only here (0x30c69c (release)); main.cpp's copy @2749 0x4444d0 is gone with StartEngine's call */
+		/* the loading screen, faded in from black over ten frames; the swaps start no FIFO and
+		 * send no frame packet (zVid_Swap's second argument) */
+		CVideo::Fade(0.0f, 0, 0, 0);
 		CVideo::RestoreImage("RUN\\LOADING.RAW");
-		zVid_Swap(true, false);
-	}
+		zVid_KickFinalPacket(false);
 
-	/* the other 7 entries of the table (0x30c6b4..0x30c704 (release)) */
-	for (u32 i = 1; i < sizeof(IrxFiles) / sizeof(IrxFiles[0]); i++)
-	{
-		IrxFile& irx = IrxFiles[i];
-		const char* args = irx.args;
-		int argc = irx.argc;
-		CFileIO::PS2FileName(irx.name, modulePath, false);
-		int id;
-
-		do
+		for (f32 step = 1.0f; step <= 10.0f; step += 1.0f)
 		{
-			id = sceSifLoadModule(modulePath, argc, args);
-		} while (id < 0);
+			CVideo::Fade(step / 10.0f, 0, 0, 0);
+			zVid_Swap(true, false);
 
-		irx.id = id;
+			if (zvid.disp_psm != zvid.draw_psm) /* 0x5c80fc, 0x5c8100 (s2) */
+				zVid_KickFinalPacket(false);
+		}
 	}
+
+	load_irx_files(IrxGameFiles, 10);
+
+	if (zSys.sndErrors)
+	{
+		IrxFile irx = IrxSndErrors; /* a copy: its id is not kept */
+		zSysLoadIRX((char*)irx.name, irx.argc, (char*)irx.args, true);
+	}
+
+	IopCheckBind();
 
 	if (mode == FirstBoot)
 	{
-		CFileIO::PS2FileName("RUN\\IRX\\MCMAN.IRX", mcmanPath, false);
-
-		while (sceSifLoadModule(mcmanPath, 0, NULL) < 0)
-			;
-
-		CFileIO::PS2FileName("RUN\\IRX\\MCSERV.IRX", mcservPath, false);
-
-		while (sceSifLoadModule(mcservPath, 0, NULL) < 0)
-			;
-
+		load_irx_files(IrxCardFiles, 2);
 		zSys.memIrxLoaded = true;
 	}
 	else
@@ -278,42 +292,26 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 		zSys.memIrxLoaded = false;
 	}
 
-	/* 0x30c78c (release): the headset audio modules. Modes 3 and 4 (and 0) load nothing more */
-	if (mode == Singleplayer || mode == Multiplayer)
+	switch (mode)
 	{
-		/* release 0x46f8d0: new; the string "RUN\\IRX\\LGAUD.IRX", and 0x46f8f0 "run/irx/headseto.irx" below */
-		CFileIO::PS2FileName("RUN\\IRX\\LGAUD.IRX", lgaudPath, false);
+	case FirstBoot:
+		zSysSleep(31500); /* two seconds of H-blanks */
+		/* fall through */
+	case Singleplayer:
+	case NetConfig:
+	case MainMenu:
+		zSysLoadIRX((char*)"RUN\\IRX\\LGAUD.IRX", 0, NULL, true);
+		HeadsetAudioInit(); /* Apps/FTS/game/headset.cpp */
+		headsetModuleId = zSysLoadIRX((char*)"RUN\\IRX\\HEADSETO.IRX", 13, headsetargs, true);
+		m_mode = Singleplayer;
+		break;
 
-		while (sceSifLoadModule(lgaudPath, 0, NULL) < 0)
-			;
-
-		HeadsetAudioInit(); /* 0x30c7f0, 0x30c87c (release), Apps/FTS/game/headset.cpp */
-
-		if (mode == Singleplayer)
-		{
-			/* release 0x48e3fc: new; the guard byte of the function-local static below */
-			/* 0x48e3f8 (release): the headset module's id, set to -1 the first time through
-			 * under the guard byte (0x30c7f8..0x30c810 (release)). guess: a function-local
-			 * static here; the release's spelling of its initialiser is not known */
-			static int headsetModuleId = -1;
-			/* 13 argument bytes "priority=22" (0x44b600 (release), right after the module
-			 * table). guess: local here; the release may define it beside usbdargs and sndargs */
-			static char headsetargs[16] = "priority=22";
-
-			CFileIO::PS2FileName("run/irx/headseto.irx", headsetPath, false);
-
-			int id;
-
-			do
-			{
-				id = sceSifLoadModule(headsetPath, 13, headsetargs);
-			} while (id < 0);
-
-			headsetModuleId = id; /* only after the load succeeds (0x30c848 (release)) */
-		}
+	case Multiplayer:
+		zSysLoadIRX((char*)"RUN\\IRX\\LGAUD.IRX", 0, NULL, true);
+		HeadsetAudioInit();
+		m_mode = Multiplayer;
+		break;
 	}
-
-	/* the prototype called zsys_MemoryReport here (0x2f519c); the release has no such call */
 
 	for (CRegistrant* it = m_reboot_callback_vec.data(); it != m_reboot_callback_vec.data() + m_reboot_callback_vec.size(); it++)
 		it->m_flag_for_deletion = !it->m_pcb(PostReboot, mode, it->m_userdata);
@@ -322,7 +320,10 @@ void CIOPManager::RebootIOP(CIOPManager::RebootMode mode)
 		std::remove_if(m_reboot_callback_vec.begin(), m_reboot_callback_vec.end(), delflag),
 		m_reboot_callback_vec.end());
 
-	TRC_PreparePowerOff(2);
+	/* guess: 1 means that the module did not stay, for want of a network adaptor */
+	if (IrxGameFiles[IRX_DEV9].id != 1)
+		TRC_PreparePowerOff(2);
+
 	postinited = false;
 }
 
@@ -335,6 +336,7 @@ bool CIOPManager::delflag(CIOPManager::CRegistrant& reg)
 
 /* @socom-skeleton body zSysInit__Fv */
 /* release 0x30c360: deviating; after RebootIOP(FirstBoot) only recoGrabMemory: the CD TOC build moved into RebootIOP's first boot, the DMAC bus-error handler (AddDmacHandler, EnableIntc) is gone */
+/* s2_proto 0x34f280: deviating; the hard disk set as not ready, not mounted; recoGrabMemory is main's now */
 void zSysInit()
 {
 	/* 0x2f4df0. The prototype then built the CD TOC (CD boot or CD sounds) and installed
@@ -343,33 +345,33 @@ void zSysInit()
 	size_t allocsize = zsys_FullAllocAndFree();
 	zSys.isT10K = 0x1ffffff < allocsize;
 	zSys.isCdBoot = false;
+	zSys.pfsMounted = false;
+	zSys.pfsError = -1;
 
 	theIOPManager.RebootIOP(CIOPManager::FirstBoot);
-	recoGrabMemory();
 }
 
 /* @socom-skeleton body zSysPostInit__Fv */
+/* s2_proto 0x34f270: deviating; a bare return (jr ra) */
 void zSysPostInit()
 {
-	if (!postinited)
-	{
-		postinited = true;
-	}
 }
 
 /* release 0x30c310: new */
+/* s2_proto 0x34f240: deviating; source unchanged; Shutdown is 6 (was 5) */
 void zSysShutdown()
 {
-	/* 0x30c310 (release): the IOP side shut down - RebootIOP's mode 5 runs the PreReboot
+	/* 0x30c310 (release): the IOP side shut down - RebootIOP's mode Shutdown runs the PreReboot
 	 * callbacks and returns - then the headset audio. Callers: Reboot (0x1416d0 (release)) and
 	 * the Init of CShutdownState and CRebootState (slot 2 of their tables). name: the user's decision
-	 * (new-function-names-2.md row 393); mode 5 is zutil.h's Shutdown (guess: that name).
+	 * (new-function-names-2.md row 393).
 	 * Placed by the release's address order (this file runs from high addresses to low). */
 	theIOPManager.RebootIOP(CIOPManager::Shutdown);
 	HeadsetAudioShutdown();
 }
 
 /* @socom-skeleton stub zSysLoadIRX__FPciPcb */
+/* s2_proto 0x34f1d0: deviating; compiler only; two instructions in another order */
 int zSysLoadIRX(char *name, int argLength, char *args, bool retry)
 {
 	/* 0x2f4d60: the module's PS2 path, loaded (again while it fails, when `retry`); the module id */
@@ -383,16 +385,11 @@ int zSysLoadIRX(char *name, int argLength, char *args, bool retry)
 }
 
 /* @socom-skeleton stub zSysUnloadIRX__Fi */
-void zSysUnloadIRX(int id)
-{
-	/* 0x2f4d20 */
-	int result;
-	sceSifStopModule(id, 0, NULL, &result);
-	sceSifUnloadModule(id);
-}
+/* s2_proto: removed; nothing unloads a module any more */
 
 /* @socom-skeleton body zSysReset__Fv */
 /* release 0x30bf10: deviating; no sceSifInitRpc(0) after sceDmaReset (0x2f49e8) */
+/* s2_proto 0x34ee50: deviating; compiler only; the float conversion is inline, the channel loop unrolled */
 void zSysReset()
 {
 	/* 0x2f49d0: reset the GS paths and the DMAC, start timer 0 on H-blank, set up the
@@ -437,6 +434,7 @@ void zSysReset()
 }
 
 /* release 0x30be90: new */
+/* s2_proto 0x34eda0: deviating; compiler only; the float conversion is inline */
 void zSysSetTimerRate()
 {
 	/* 0x30be90 (release): timer 0's rate from the video mode's H-blank rate and its reciprocal,
@@ -462,3 +460,175 @@ void zSysSleep(int ticks)
 	SetAlarm((u16)ticks, SleepAlarmCB, (void *)GetThreadId());
 	SleepThread();
 }
+
+/* s2_proto 0x34ecd0: new */
+CFirstFitHeap::CFirstFitHeap(size_t size)
+{
+	/* one free piece, the whole block */
+	m_start = (u8*)_malloc(size, "zsys_init.cpp", 1006);
+	m_free = (Piece*)m_start;
+	m_end = m_start + size - 1;
+	m_size = size;
+	m_count = 0;
+	m_outside_count = 0;
+	m_free->m_size = size;
+	m_free->m_next = NULL;
+}
+
+/* s2_proto 0x34ec70: new */
+CFirstFitHeap::~CFirstFitHeap()
+{
+	_zfree(m_start, "zsys_init.cpp", 1023);
+}
+
+/* s2_proto 0x34eb20: new */
+void* CFirstFitHeap::Alloc(size_t size)
+{
+	/* The first free piece that fits with less than 8 bytes over is taken whole (those bytes are
+	 * lost: its size becomes the wanted one); else the piece with the smallest rest is split.
+	 * Nothing fits: _malloc. */
+	size_t need = ((size + 3) & ~3) + 4;
+	size_t best_rest = 999999999;
+	Piece* best = NULL;
+	Piece* best_prev = NULL;
+	Piece* prev = NULL;
+	Piece* found = NULL;
+
+	for (Piece* piece = m_free; piece != NULL; prev = piece, piece = piece->m_next)
+	{
+		if (need <= piece->m_size && piece->m_size - need < 8)
+		{
+			piece->m_size = need;
+
+			if (prev != NULL)
+				prev->m_next = piece->m_next;
+			else
+				m_free = piece->m_next;
+
+			found = piece;
+			break;
+		}
+
+		if (need < piece->m_size && piece->m_size - need < best_rest)
+		{
+			best_rest = piece->m_size - need;
+			best_prev = prev;
+			best = piece;
+		}
+	}
+
+	if (found == NULL && best != NULL)
+	{
+		Piece* rest = (Piece*)((u8*)best + need);
+		rest->m_size = best->m_size - need;
+		rest->m_next = best->m_next;
+
+		if (best_prev != NULL)
+			best_prev->m_next = rest;
+		else
+			m_free = rest;
+
+		best->m_size = need;
+		found = best;
+	}
+
+	m_count++;
+
+	if (found != NULL)
+		return (u8*)found + 4;
+
+	m_outside_count++;
+	return _malloc(size, "zsys_init.cpp", 1162);
+}
+
+/* s2_proto 0x34e980: new */
+size_t CFirstFitHeap::Free(void* block)
+{
+	/* Back into the list by address, joined with the pieces it touches */
+	if ((u8*)block < m_start || m_end < (u8*)block)
+	{
+		/* ELF quirk kept: m_count, which Alloc raised for this block too, stays */
+		m_outside_count--;
+		_zfree(block, "zsys_init.cpp", 1181);
+		return 0;
+	}
+
+	Piece* piece = (Piece*)((u8*)block - 4);
+	size_t size = piece->m_size;
+	Piece* prev = NULL;
+	Piece* next = m_free;
+
+	while (next != NULL && next <= piece)
+	{
+		prev = next;
+		next = next->m_next;
+	}
+
+#ifdef SOCOM_PORT
+	/* port: the ELF reads address 0 when no piece is free (the block was used up) */
+	if (prev == NULL && next == NULL)
+	{
+		piece->m_next = NULL;
+		m_free = piece;
+		m_count--;
+		return size;
+	}
+#endif
+
+	if (next != NULL && prev == NULL)
+	{
+		if ((u8*)piece + size == (u8*)next)
+		{
+			piece->m_size += next->m_size;
+			piece->m_next = next->m_next;
+		}
+		else
+		{
+			piece->m_next = next;
+		}
+
+		m_free = piece;
+	}
+	else if ((u8*)prev + prev->m_size == (u8*)piece)
+	{
+		prev->m_size += size;
+
+		if (next != NULL && (u8*)prev + prev->m_size == (u8*)next)
+		{
+			prev->m_size += next->m_size;
+			prev->m_next = next->m_next;
+		}
+	}
+	else if (next != NULL && (u8*)piece + size == (u8*)next)
+	{
+		prev->m_next = piece;
+		piece->m_size += next->m_size;
+		piece->m_next = next->m_next;
+	}
+	else
+	{
+		piece->m_next = prev->m_next;
+		prev->m_next = piece;
+	}
+
+	m_count--;
+	return size;
+}
+
+/* The SOCOM 1 release's own objects in RebootIOP, gone or replaced in SOCOM 2 */
+/* release 0x46f880: new; the string "RUN\\LOADING.RAW" (main.cpp's copy @2749 0x4444d0 went with StartEngine's call) */
+/* release 0x46f8d0: new; the string "RUN\\IRX\\LGAUD.IRX" */
+/* release 0x46f8f0: new; the string "run/irx/headseto.irx" */
+/* release 0x48e3fc: new; the guard byte of the function-local headsetModuleId */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x526790: new; the string "zsys_init.cpp" */
+/* s2_proto 0x5267a0: new; the string "hdd0:PP.SCUS-97275.TEST.0" */
+/* s2_proto 0x5267c0: new; the string "cdrom0:\\" */
+/* s2_proto 0x5267d0: new; the string "RUN\\IRX\\IOPRP271.IMG" */
+/* s2_proto 0x5267f0: new; the string "RUN\\LOADING.RAW" */
+/* s2_proto 0x526800: new; the string "RUN\\IRX\\LGAUD.IRX" */
+/* s2_proto 0x526820: deviating; the string "RUN\\IRX\\HEADSETO.IRX" */
+/* s2_proto 0x526840: new; the string "vector::reserve length error\n" */
+/* s2_proto: removed; the release's copies of the vector's messages, 0x46f910 and 0x46f930; its module table, 0x44b580 and 0x44b590 */
+/* s2_proto 0x5c70f0: new; zSys.pfsMounted */

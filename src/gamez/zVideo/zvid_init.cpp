@@ -315,6 +315,19 @@ void zvid_KickPacket(unsigned long long *packet, int qwc, bool fifo)
 	}
 }
 
+/* s2_proto 0x36ed60: new */
+void zVid_KickFinalPacket(bool fifo)
+{
+	/* finalcode, the copy of the render buffer (TEX0_1) into the display buffer (FRAME_1), prepared
+	 * and sent; RebootIOP shows the loading screen with it. port: SOCOM 2 smooths (TEX1_1 96) by a
+	 * flag of its own (0x5c8152 (s2)), which comes with zVideo; until then the release's pcrtcDo */
+	finalcode[2] = (u64)zVid.displayBuf | 0xa0000;
+	finalcode[10] = (u64)(u32)(zVid.renderBuf << 5) | 0x6a8028000;
+	finalcode[12] = zVid.pcrtcDo ? 96 : 0;
+	FlushCache(0);
+	zvid_KickPacket((unsigned long long*)finalcode, 17, fifo);
+}
+
 /* @socom-skeleton stub zvid_MpegReset__Fv */
 /* release 0x31f730: deviating; takes a bool (through the MFIFO, else GIF DMA and a path wait), sends only finalcode (FRAME_1 FBP the display buffer, TEX0_1 TBP0 the render buffer, TEX1_1 96 with pcrtcDo); the movie packet moved into zVid_Swap */
 void zvid_MpegReset(bool fifo)

@@ -141,10 +141,6 @@ extern "C" void *__wrap_realloc(void *p, size_t size)
 
 extern "C" void *__real__Z7_mallocjPKci(unsigned int, const char *, int);
 extern "C" void *__wrap__Z7_mallocjPKci(unsigned int s, const char *f, int l) { OUTER(f, l, __real__Z7_mallocjPKci(s, f, l)); }
-extern "C" void *__real__Z4_newjPKci(unsigned int, const char *, int);
-extern "C" void *__wrap__Z4_newjPKci(unsigned int s, const char *f, int l) { OUTER(f, l, __real__Z4_newjPKci(s, f, l)); }
-extern "C" void *__real__Z8_new_vecjPKci(unsigned int, const char *, int);
-extern "C" void *__wrap__Z8_new_vecjPKci(unsigned int s, const char *f, int l) { OUTER(f, l, __real__Z8_new_vecjPKci(s, f, l)); }
 extern "C" void *__real__Z9_memalignjjPKci(unsigned int, unsigned int, const char *, int);
 extern "C" void *__wrap__Z9_memalignjjPKci(unsigned int a, unsigned int s, const char *f, int l) { OUTER(f, l, __real__Z9_memalignjjPKci(a, s, f, l)); }
 extern "C" void *__real__Z7_callocjjPKci(unsigned int, unsigned int, const char *, int);

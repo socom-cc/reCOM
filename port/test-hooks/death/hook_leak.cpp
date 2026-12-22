@@ -19,8 +19,6 @@ extern "C" void *__real__Z7_mallocjPKci(size_t n, const char *f, int l);
 extern "C" void *__real__Z7_callocjjPKci(size_t a, size_t b, const char *f, int l);
 extern "C" void *__real__Z9_memalignjjPKci(size_t a, size_t n, const char *f, int l);
 extern "C" char *__real__Z7_strdupPKcS0_i(const char *s, const char *f, int l);
-extern "C" void *__real__Z4_newjPKci(size_t n, const char *f, int l);
-extern "C" void *__real__Z8_new_vecjPKci(size_t n, const char *f, int l);
 
 extern "C" int socom_hleak_armed;
 int socom_hleak_armed;
@@ -128,8 +126,6 @@ TAGGED(void *, _Z7_mallocjPKci, (size_t n, const char *f, int l), __real__Z7_mal
 TAGGED(void *, _Z7_callocjjPKci, (size_t a, size_t b, const char *f, int l), __real__Z7_callocjjPKci(a, b, f, l))
 TAGGED(void *, _Z9_memalignjjPKci, (size_t a, size_t n, const char *f, int l), __real__Z9_memalignjjPKci(a, n, f, l))
 TAGGED(char *, _Z7_strdupPKcS0_i, (const char *s, const char *f, int l), __real__Z7_strdupPKcS0_i(s, f, l))
-TAGGED(void *, _Z4_newjPKci, (size_t n, const char *f, int l), __real__Z4_newjPKci(n, f, l))
-TAGGED(void *, _Z8_new_vecjPKci, (size_t n, const char *f, int l), __real__Z8_new_vecjPKci(n, f, l))
 
 struct Group { uintptr_t tag; uint32_t line; uint32_t bytes; uint32_t count; uintptr_t ex[3]; };
 

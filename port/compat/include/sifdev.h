@@ -47,6 +47,8 @@ int sceSifFreeIopHeap(void *addr);
  * zsys_trc.cpp): implemented in port/compat/sce_iop.c. */
 int sceSifStopModule(int modid, int args, const char *argp, int *result);
 int sceSifUnloadModule(int modid);
+int sceSifSearchModuleByName(const char *name); /* the module's id, below 0 when it is not loaded */
+int sceUmount(const char *name);
 int sceDevctl(const char *name, int cmd, const void *arg, unsigned int arglen, void *bufp, unsigned int buflen);
 
 /* Port only: 1 when the module (base name, "USBKB.IRX") is offline in the port (never loaded),

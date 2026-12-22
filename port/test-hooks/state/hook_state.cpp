@@ -449,8 +449,6 @@ extern "C" void *__real__Z7_mallocjPKci(size_t n, const char *f, int l);
 extern "C" void *__real__Z7_callocjjPKci(size_t a, size_t b, const char *f, int l);
 extern "C" void *__real__Z9_memalignjjPKci(size_t a, size_t n, const char *f, int l);
 extern "C" char *__real__Z7_strdupPKcS0_i(const char *s, const char *f, int l);
-extern "C" void *__real__Z4_newjPKci(size_t n, const char *f, int l);
-extern "C" void *__real__Z8_new_vecjPKci(size_t n, const char *f, int l);
 
 #define TAGGED(ret, name, args, call) \
     extern "C" ret __wrap_##name args { const char *sf = g_file; int sl = g_line; g_file = f ? f : "?"; g_line = l; ret r = call; g_file = sf; g_line = sl; return r; }
@@ -459,8 +457,6 @@ TAGGED(void *, _Z7_mallocjPKci, (size_t n, const char *f, int l), __real__Z7_mal
 TAGGED(void *, _Z7_callocjjPKci, (size_t a, size_t b, const char *f, int l), __real__Z7_callocjjPKci(a, b, f, l))
 TAGGED(void *, _Z9_memalignjjPKci, (size_t a, size_t n, const char *f, int l), __real__Z9_memalignjjPKci(a, n, f, l))
 TAGGED(char *, _Z7_strdupPKcS0_i, (const char *s, const char *f, int l), __real__Z7_strdupPKcS0_i(s, f, l))
-TAGGED(void *, _Z4_newjPKci, (size_t n, const char *f, int l), __real__Z4_newjPKci(n, f, l))
-TAGGED(void *, _Z8_new_vecjPKci, (size_t n, const char *f, int l), __real__Z8_new_vecjPKci(n, f, l))
 
 /* the largest block malloc can hand out now (binary search, each probe freed at once) */
 static unsigned largest_free()

@@ -61,6 +61,7 @@
 #include "gamez/zUtil/zutil.h" /* zUtilInit */
 #include "gamez/zValve/zvalve.h" /* CValve::Create (StartEngine, release) */
 #include "gamez/zRender/zrender.h" /* thePipe (Reboot, release) */
+void recoGrabMemory(); /* Apps/FTS/game/reco.cpp */
 #include <eekernel.h> /* DIntr, EIntr, ChangeThreadPriority, GetThreadId, LoadExecPS2 */
 #include <mwUtils.h> /* mwInit */
 #include <libcdvd.h> /* sceCdReadClock, sceCdInit */
@@ -152,7 +153,7 @@ void* operator new(size_t size)
 
 	if (p == NULL)
 	{
-		p = _new(size, "unknown", 0);
+		p = _malloc(size, "unknown", 0); /* SOCOM 2 has no _new */
 	}
 
 	return p;
@@ -162,7 +163,7 @@ void* operator new(size_t size)
 void * operator new[](unsigned int size)
 {
 	/* 0x140ee0 */
-	return _new_vec(size, "unknown", 0);
+	return _malloc(size, "unknown", 0); /* SOCOM 2 has no _new_vec */
 }
 
 /* @socom-skeleton stub __dl__FPv */
@@ -211,11 +212,11 @@ void operator delete(void * p)
 			return;
 		}
 
-		_delete(p, "unknown", 0);
+		_free(p, "unknown", 0);
 	}
 	else
 	{
-		_delete(p, "unknown", 0);
+		_free(p, "unknown", 0);
 	}
 }
 
@@ -225,7 +226,7 @@ void operator delete[](void * p)
 	/* 0x140de0 */
 	if (p != NULL)
 	{
-		_delete_vec(p, "unknown", 0);
+		_free(p, "unknown", 0);
 	}
 }
 
@@ -267,6 +268,7 @@ int main(int argc, char** argv)
 	process_arguments(argc, argv);
 	ChangeThreadPriority(GetThreadId(), 5);
 	zSysInit();
+	recoGrabMemory(); /* SOCOM 2: here (0x180dc0 (s2)), was in zSysInit */
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M2: zSysInit done (heap probe %u bytes, isT10K %d)", (unsigned int)__HeapSize, zSys.isT10K);

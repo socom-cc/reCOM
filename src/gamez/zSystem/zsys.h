@@ -72,12 +72,6 @@ void _free(void* block, const char* file, int line);
 inline void _zfree(void* block, const char* file, int line) { _free(block, file, line); }
 /* SOCOM 2's _zstrdup (0x4fe590 (s2), the same file): a copy in a block of those pools. Interim, as _zfree */
 inline char* _zstrdup(const char* str, const char* file, int line) { return _strdup(str, file, line); }
-void* _new(size_t size, const char* file, int line); /* _new__FUiPCci (0x2f4830) */
-void* _new_vec(size_t size, const char* file, int line); /* _new_vec__FUiPCci (0x2f4780) */
-void _delete(void* block, const char* file, int line); /* _delete__FPvPCci (0x2f48a0; no owning unit yet) */
-void _delete_vec(void* block, const char* file, int line); /* _delete_vec__FPvPCci (0x2f47f0) */
-/* port: transitional - Apps/FTS/main.cpp operator new still calls __malloc; remove once it calls _malloc */
-inline void* __malloc(size_t size, const char* file, int line) { return _malloc(size, file, line); }
 
 extern CSched_Manager zTaskScheduler;
 extern size_t __HeapSize; /* C name __HeapSize */
@@ -114,6 +108,12 @@ void zSysFifoEnd();
 void zSysFifoInit();
 void zSysFifoEnable(u32 mode);
 void zSysFifoDisable();
+/* SOCOM 2 (zsys_spr.cpp) */
+void zSysVif1DmaSave();
+void zSysVif1DmaRestore(bool start);
+void zSysVu0Save(int slot);
+void zSysVu0Restore(int slot);
+void IopCheckBind();
 unsigned __int128* zSysSprGetPacket(unsigned __int128** end); /* zSysSprGetPacket__FPP1 */
 
 size_t zsys_FullAllocAndFree();
@@ -220,7 +220,6 @@ public:
 	sceDmaChan* DmaToGif;
 	sceDmaChan* DmaFromSPR;
 
-	long128* sprPacketBegin;
 	long128* sprPacketEnd[2];
 
 	s32 sprPx;
@@ -228,6 +227,7 @@ public:
 	bool isT10K;
 	bool isCdBoot;
 	bool cdSounds;
+	bool sndErrors; /* SOCOM 2, +0x1f: RebootIOP also loads 989ERR.IRX, which the disc lacks; only ever cleared (process_arguments). guess: the name */
 	bool memIrxLoaded;
 
 	u32 timerTicksPerSecond;
@@ -257,14 +257,21 @@ public: /* port: CHUD::StatusLine's task report (0x3da8d0) reads the stamps */
 	u32 m_stopTime;  /* +0x18: RCNT0 after it */
 	/* @socom-skeleton decl 11CSched_Task */
 public:
-	~CSched_Task();
+	~CSched_Task()
+	{
+		/* 0x2f37d0; inline in SOCOM 2 (_task_cleanup 0x34dfa0 (s2)) */
+		if (m_name != NULL)
+			_zfree(m_name, "zsys_sched.cpp", 389);
+
+		m_name = NULL;
+	}
 	/* @socom-skeleton end 11CSched_Task */
 };
 
 class CSched_Manager : public std::list<CSched_Task*>
 {
 public:
-	void AddTask(const char* name, bool(*task)(f32, void*), f32 priority, void* registrar);
+	bool AddTask(const char* name, bool(*task)(f32, void*), f32 priority, void* registrar);
 	/* In the release GetTask(u32) is removed (0x2f4070; its only caller CHUD::StatusLine is gone) */
 	bool RemoveTask(CSched_Task* buf, bool child);
 	bool RemoveTask(const char* taskName, bool child);
@@ -282,6 +289,31 @@ public:
 	CSched_Manager();
 	bool RemoveTask(void *, bool);
 	/* @socom-skeleton end 14CSched_Manager */
+};
+
+/* SOCOM 2 (zsys_init.cpp): one block of memory given out in pieces; zNetwork's DME library lives in
+ * one. No type record: 24 bytes, from the constructor 0x34ecd0 (s2). guess: every member's name */
+class CFirstFitHeap
+{
+public:
+	CFirstFitHeap(size_t size);
+	~CFirstFitHeap();
+	void* Alloc(size_t size);
+	size_t Free(void* block); /* the piece's bytes, its size word included; 0 for one from outside */
+private:
+	/* A piece starts with its size in bytes, this word included; m_next only while it is free */
+	struct Piece
+	{
+		size_t m_size;
+		Piece* m_next;
+	};
+
+	u8* m_start;           /* +0x0 */
+	u8* m_end;             /* +0x4: the last byte */
+	size_t m_size;         /* +0x8 */
+	Piece* m_free;         /* +0xc: the free pieces by address */
+	int m_count;           /* +0x10: allocations out, those from outside included */
+	int m_outside_count;   /* +0x14: how many of them did not fit and came from _malloc */
 };
 
 /* A std::string (CMenuState::Init 0x3795e8 calls basic_string<c>::assign/replace on it)

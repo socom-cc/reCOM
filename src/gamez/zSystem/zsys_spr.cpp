@@ -37,7 +37,9 @@
 /* @socom-skeleton end include */
 #include <eeregs.h> /* D_CTRL, D_RBOR, D8_*, D1/D2 channel registers */
 #include <libgraph.h> /* sceGsSyncPath */
-#include <eekernel.h> /* AddIntcHandler, EnableIntc */
+#include <eekernel.h> /* AddIntcHandler, EnableIntc, DIntr, FlushCache */
+#include <sifrpc.h> /* sceSifBindRpc (IopCheckBind) */
+#include <stdio.h> /* puts */
 #include <libdma.h> /* sceDmaSend, sceDmaSync */
 #include "gamez/zVideo/zvid.h" /* CVideo::ApplyBrightness (zSysFifoEnd, release) */
 
@@ -45,14 +47,16 @@ static void VU0ProgramDone();
 
 /* @socom-skeleton stub mfifoBase */
 /* release 0x100000: deviating; source unchanged; the ring is at 0x100000 in both executables (D_RBOR, 0x30d424 (release)), only the size bound the map can prove differs (the gap before .text) */
-/* The 256 KB MFIFO ring (D_RBOR/D_RBSR); the DMAC needs it aligned to its size. The
+/* s2_proto: removed; (0x100000) the ring is twice as large */
+/* s2_proto 0x100000: new; mfifoBase, 512 KB */
+/* The 512 KB MFIFO ring (D_RBOR/D_RBSR); the DMAC needs it aligned to its size. The
  * original linker placed it at 0x100000, ahead of .text. port: the same, through its own
  * section, which the port's linker script (port/socom_port.ld) puts at 0x100000 before the
  * code; in .bss its alignment cost 262,116 bytes of padding (docs/port/notes/menu-heap.md). */
 #ifdef SOCOM_PORT
-static unsigned char mfifoBase[262144] __attribute__((aligned(0x40000), section(".mfifo"))) = {0};
+static unsigned char mfifoBase[524288] __attribute__((aligned(0x80000), section(".mfifo"))) = {0};
 #else
-static unsigned char mfifoBase[262144] __attribute__((aligned(0x40000))) = {0};
+static unsigned char mfifoBase[524288] __attribute__((aligned(0x80000))) = {0};
 #endif
 
 /* @socom-skeleton stub mfifoDrainTADR */
@@ -69,7 +73,124 @@ static _word128 *sprBeingKicked;
 /* @socom-skeleton stub sprBeingWritten */
 static _word128 *sprBeingWritten;
 
+/* A question to a module on the IOP (RPC server 0xf111) at every IOP start, new in SOCOM 2; whose
+ * server it is, and what its two words mean, is not known: a kind (always 0x107 in the table) and a
+ * number that is looked up in eight ranges. The answer is not used. */
+struct IopCheckRange
+{
+	u32 kind;
+	u32 low;
+	u32 high;
+};
+
+/* s2_proto 0x50b4f0: new; eight ranges; guess: the name and the type */
+static const IopCheckRange iopCheckRanges[8] = {
+	{0x107, 0x4c65d5, 0x4c6606},
+	{0x107, 0x4c621f, 0x4c6606},
+	{0x107, 0x4c6efc, 0x4c71e9},
+	{0x107, 0x4ccfdf, 0x4cd0a6},
+	{0x107, 0x4cd0a7, 0x4cd0d8},
+	{0x107, 0x4cd0d9, 0x4cd10a},
+	{0x107, 0x4cd10b, 0x4cd16e},
+	{0x107, 0x4ce4e7, 0x4ce8ce},
+};
+
+/* s2_proto 0x5c7580: new; the reply's buffer (8 bytes of it used); guess: the name */
+static u8 iopCheckReply[256] __attribute__((aligned(64)));
+
+/* s2_proto 0x5c7680: new; the RPC client; guess: the name */
+/* s2_proto 0x5c76a4: new; its server pointer, 0 until bound */
+static sceSifClientData iopCheckClient;
+#ifdef SOCOM_PORT
+#define IOP_CHECK_SERVER iopCheckClient.server /* port: ps2sdk's name of the member */
+#else
+#define IOP_CHECK_SERVER iopCheckClient.serve
+#endif
+
+/* the answer, in the scratchpad */
+#define IOP_CHECK_KIND (*(volatile u32*)0x70000000)
+#define IOP_CHECK_NUMBER (*(volatile u32*)0x70000004)
+
+/* s2_proto 0x350f40: new */
+static void IopCheckEnd(void* reply)
+{
+	/* the RPC's end call (interrupt context) */
+	IOP_CHECK_NUMBER = ((u32*)reply)[0];
+	IOP_CHECK_KIND = ((u32*)reply)[1];
+	__asm__ volatile("sync.l\n\tei");
+}
+
+/* s2_proto 0x350e70: new */
+static void IopCheckCall()
+{
+	int tries = 10;
+
+	while (tries-- != 0)
+	{
+		if (sceSifCheckStatRpc((sceSifRpcData*)&iopCheckClient) == 0)
+			break;
+	}
+
+	iopCheckReply[0] = 0;
+	FlushCache(0);
+	sceSifCallRpc(&iopCheckClient, 0, 0, NULL, 0, iopCheckReply, 8, IopCheckEnd, iopCheckReply);
+	tries = 10;
+
+	while (tries-- != 0)
+	{
+		if (sceSifCheckStatRpc((sceSifRpcData*)&iopCheckClient) == 0)
+			break;
+	}
+}
+
+/* s2_proto 0x350db0: new */
+static void IopCheckVerify()
+{
+	IOP_CHECK_NUMBER = 0;
+
+	int tries = 10;
+
+	u32 number;
+
+	while ((number = IOP_CHECK_NUMBER) == 0 && tries-- != 0)
+		IopCheckCall();
+
+	bool known = false; /* ELF: not used after the loop */
+
+	for (u32 i = 0; i < 8 && !known; i++)
+	{
+		const IopCheckRange& range = iopCheckRanges[i];
+
+		if (range.low <= number && number <= range.high && IOP_CHECK_KIND == range.kind)
+			known = true;
+	}
+}
+
+/* s2_proto 0x350d40: new */
+void IopCheckBind()
+{
+	/* RebootIOP calls it when the modules are loaded */
+	int tries = 10;
+
+	while (tries-- != 0)
+	{
+		sceSifBindRpc(&iopCheckClient, 0xf111, 0);
+
+		if (IOP_CHECK_SERVER != NULL)
+			break;
+	}
+
+#ifdef SOCOM_PORT
+	/* port: ps2sdk sends the call without a server too, and the IOP would follow the NULL */
+	if (IOP_CHECK_SERVER == NULL)
+		return;
+#endif
+
+	IopCheckVerify();
+}
+
 /* @socom-skeleton stub InterruptFromVIF0__Fi */
+/* s2_proto 0x350d10: deviating; compiler only; two registers */
 int InterruptFromVIF0(int cause)
 {
 	/* 0x2f5f20 (INTC handler, CVU): a VIF0 interrupt ends the running VU0 program; restart
@@ -86,6 +207,7 @@ int InterruptFromVIF0(int cause)
 }
 
 /* @socom-skeleton stub __ct__3CVUFUi */
+/* s2_proto 0x350c00: deviating; compiler only; the loop that fills the data memory */
 CVU::CVU(unsigned int unit)
 {
 	/* 0x2f5e20: the first VU0 user installs the VIF0 handler and fills VU0 data memory with
@@ -117,6 +239,7 @@ CVU::CVU(unsigned int unit)
 }
 
 /* @socom-skeleton stub __dt__3CVUFv */
+/* s2_proto 0x350b70: deviating; compiler only; one delay slot */
 CVU::~CVU()
 {
 	/* 0x2f5d90: the last VU0 user removes the VIF0 handler */
@@ -140,23 +263,190 @@ void CVU::Code(unsigned __int128 *code, unsigned int)
 }
 
 /* @socom-skeleton stub zSysAddDMA__FP1P1 */
-unsigned __int128 * zSysAddDMA(unsigned __int128 *to, unsigned __int128 *from)
+/* s2_proto: removed; nothing called it */
+
+/* s2_proto 0x5c7100: new; the VU0 registers put aside, two places of 35 qwords; guess: the name, and the
+ * number of places from the next object */
+static unsigned __int128 vu0Saved[2][35];
+
+/* s2_proto 0x3509f0: new */
+void zSysVu0Save(int slot)
 {
-	/* 0x2f5d20: copy one qword, return the next */
-	*to = *from;
-	return to + 1;
+	/* vf1 to vf31, then vi1 to vi15 four to a qword through vf1 */
+	unsigned __int128* save = vu0Saved[slot];
+	DIntr();
+	__asm__ volatile(
+		"sqc2 $vf1, 0x0(%0)\n\t"
+		"sqc2 $vf2, 0x10(%0)\n\t"
+		"sqc2 $vf3, 0x20(%0)\n\t"
+		"sqc2 $vf4, 0x30(%0)\n\t"
+		"sqc2 $vf5, 0x40(%0)\n\t"
+		"sqc2 $vf6, 0x50(%0)\n\t"
+		"sqc2 $vf7, 0x60(%0)\n\t"
+		"sqc2 $vf8, 0x70(%0)\n\t"
+		"sqc2 $vf9, 0x80(%0)\n\t"
+		"sqc2 $vf10, 0x90(%0)\n\t"
+		"sqc2 $vf11, 0xa0(%0)\n\t"
+		"sqc2 $vf12, 0xb0(%0)\n\t"
+		"sqc2 $vf13, 0xc0(%0)\n\t"
+		"sqc2 $vf14, 0xd0(%0)\n\t"
+		"sqc2 $vf15, 0xe0(%0)\n\t"
+		"sqc2 $vf16, 0xf0(%0)\n\t"
+		"sqc2 $vf17, 0x100(%0)\n\t"
+		"sqc2 $vf18, 0x110(%0)\n\t"
+		"sqc2 $vf19, 0x120(%0)\n\t"
+		"sqc2 $vf20, 0x130(%0)\n\t"
+		"sqc2 $vf21, 0x140(%0)\n\t"
+		"sqc2 $vf22, 0x150(%0)\n\t"
+		"sqc2 $vf23, 0x160(%0)\n\t"
+		"sqc2 $vf24, 0x170(%0)\n\t"
+		"sqc2 $vf25, 0x180(%0)\n\t"
+		"sqc2 $vf26, 0x190(%0)\n\t"
+		"sqc2 $vf27, 0x1a0(%0)\n\t"
+		"sqc2 $vf28, 0x1b0(%0)\n\t"
+		"sqc2 $vf29, 0x1c0(%0)\n\t"
+		"sqc2 $vf30, 0x1d0(%0)\n\t"
+		"sqc2 $vf31, 0x1e0(%0)\n\t"
+		"vmfir.x $vf1, $vi1\n\t"
+		"vmfir.y $vf1, $vi2\n\t"
+		"vmfir.z $vf1, $vi3\n\t"
+		"vmfir.w $vf1, $vi4\n\t"
+		"sqc2 $vf1, 0x1f0(%0)\n\t"
+		"vmfir.x $vf1, $vi5\n\t"
+		"vmfir.y $vf1, $vi6\n\t"
+		"vmfir.z $vf1, $vi7\n\t"
+		"vmfir.w $vf1, $vi8\n\t"
+		"sqc2 $vf1, 0x200(%0)\n\t"
+		"vmfir.x $vf1, $vi9\n\t"
+		"vmfir.y $vf1, $vi10\n\t"
+		"vmfir.z $vf1, $vi11\n\t"
+		"vmfir.w $vf1, $vi12\n\t"
+		"sqc2 $vf1, 0x210(%0)\n\t"
+		"vmfir.x $vf1, $vi13\n\t"
+		"vmfir.y $vf1, $vi14\n\t"
+		"vmfir.z $vf1, $vi15\n\t"
+		"sqc2 $vf1, 0x220(%0)\n\t"
+		: : "r"(save) : "memory");
+	EIntr();
+}
+
+/* s2_proto 0x3508d0: new */
+void zSysVu0Restore(int slot)
+{
+	unsigned __int128* save = vu0Saved[slot];
+	DIntr();
+	__asm__ volatile(
+		"lqc2 $vf1, 0x1f0(%0)\n\t"
+		"vmtir $vi1, $vf1x\n\t"
+		"vmtir $vi2, $vf1y\n\t"
+		"vmtir $vi3, $vf1z\n\t"
+		"vmtir $vi4, $vf1w\n\t"
+		"lqc2 $vf1, 0x200(%0)\n\t"
+		"vmtir $vi5, $vf1x\n\t"
+		"vmtir $vi6, $vf1y\n\t"
+		"vmtir $vi7, $vf1z\n\t"
+		"vmtir $vi8, $vf1w\n\t"
+		"lqc2 $vf1, 0x210(%0)\n\t"
+		"vmtir $vi9, $vf1x\n\t"
+		"vmtir $vi10, $vf1y\n\t"
+		"vmtir $vi11, $vf1z\n\t"
+		"vmtir $vi12, $vf1w\n\t"
+		"lqc2 $vf1, 0x220(%0)\n\t"
+		"vmtir $vi13, $vf1x\n\t"
+		"vmtir $vi14, $vf1y\n\t"
+		"vmtir $vi15, $vf1z\n\t"
+		"lqc2 $vf1, 0x0(%0)\n\t"
+		"lqc2 $vf2, 0x10(%0)\n\t"
+		"lqc2 $vf3, 0x20(%0)\n\t"
+		"lqc2 $vf4, 0x30(%0)\n\t"
+		"lqc2 $vf5, 0x40(%0)\n\t"
+		"lqc2 $vf6, 0x50(%0)\n\t"
+		"lqc2 $vf7, 0x60(%0)\n\t"
+		"lqc2 $vf8, 0x70(%0)\n\t"
+		"lqc2 $vf9, 0x80(%0)\n\t"
+		"lqc2 $vf10, 0x90(%0)\n\t"
+		"lqc2 $vf11, 0xa0(%0)\n\t"
+		"lqc2 $vf12, 0xb0(%0)\n\t"
+		"lqc2 $vf13, 0xc0(%0)\n\t"
+		"lqc2 $vf14, 0xd0(%0)\n\t"
+		"lqc2 $vf15, 0xe0(%0)\n\t"
+		"lqc2 $vf16, 0xf0(%0)\n\t"
+		"lqc2 $vf17, 0x100(%0)\n\t"
+		"lqc2 $vf18, 0x110(%0)\n\t"
+		"lqc2 $vf19, 0x120(%0)\n\t"
+		"lqc2 $vf20, 0x130(%0)\n\t"
+		"lqc2 $vf21, 0x140(%0)\n\t"
+		"lqc2 $vf22, 0x150(%0)\n\t"
+		"lqc2 $vf23, 0x160(%0)\n\t"
+		"lqc2 $vf24, 0x170(%0)\n\t"
+		"lqc2 $vf25, 0x180(%0)\n\t"
+		"lqc2 $vf26, 0x190(%0)\n\t"
+		"lqc2 $vf27, 0x1a0(%0)\n\t"
+		"lqc2 $vf28, 0x1b0(%0)\n\t"
+		"lqc2 $vf29, 0x1c0(%0)\n\t"
+		"lqc2 $vf30, 0x1d0(%0)\n\t"
+		"lqc2 $vf31, 0x1e0(%0)\n\t"
+		: : "r"(save) : "memory");
+	EIntr();
+}
+
+/* VIF1's DMA put aside while the picture is read back (CVideo::ReadGsRect, ReadGsMemory,
+ * LuminanceThread); guess: the names */
+static u32 vif1SavedChcr; /* 0x559928 (s2) */
+/* s2_proto 0x55992c: new; D1_TADR */
+static u32 vif1SavedTadr;
+/* s2_proto 0x559930: new; D1_QWC */
+static u32 vif1SavedQwc;
+/* s2_proto 0x559934: new; D1_MADR */
+static u32 vif1SavedMadr;
+/* s2_proto 0x559938: new; D_CTRL */
+static u32 vif1SavedDctrl;
+/* s2_proto 0x55993c: new; set between the save and the restore, read by nothing */
+static bool vif1Saved;
+
+/* s2_proto 0x350860: new */
+void zSysVif1DmaSave()
+{
+	/* stop the channel, keep its registers, the MFIFO off (D_CTRL 1) */
+	vif1Saved = true;
+	*D1_CHCR = *D1_CHCR & 0xfeff; /* STR off; the ELF's mask clears the upper half (TAG) as well */
+	__asm__ volatile("sync.l");
+	vif1SavedChcr = *D1_CHCR;
+	vif1SavedTadr = *D1_TADR;
+	vif1SavedQwc = *D1_QWC;
+	vif1SavedMadr = *D1_MADR;
+	vif1SavedDctrl = *D_CTRL;
+	*D_CTRL = 1;
+}
+
+/* s2_proto 0x3507f0: new */
+void zSysVif1DmaRestore(bool start)
+{
+	vif1Saved = false;
+	*D_CTRL = vif1SavedDctrl;
+	*D1_MADR = vif1SavedMadr;
+	*D1_QWC = vif1SavedQwc;
+	*D1_TADR = vif1SavedTadr;
+	*D1_CHCR = vif1SavedChcr;
+
+	if (start)
+		*D1_CHCR = *D1_CHCR | 0x100;
+
+	__asm__ volatile("sync.l");
 }
 
 /* @socom-skeleton stub zSysFifoInit__Fv */
+/* s2_proto 0x3507c0: deviating; the ring's size mask 0x7fff0 (was 0x3fff0) */
 void zSysFifoInit()
 {
 	/* 0x2f5cf0 */
 	*D_RBOR = (u32)mfifoBase;
-	*D_RBSR = 0x3fff0;
+	*D_RBSR = 0x7fff0;
 	__asm__ volatile("sync.l"); /* port: unproven Metrowerks spelling */
 }
 
 /* @socom-skeleton stub zSysFifoDisable__Fv */
+/* s2_proto 0x350770: deviating; compiler only; two instructions in another order */
 void zSysFifoDisable()
 {
 	/* 0x2f5ca0: MFD cleared through D_CTRL's low byte (lbu / sb 0x2f5cc0, 0x2f5cd4) */
@@ -167,6 +457,7 @@ void zSysFifoDisable()
 }
 
 /* @socom-skeleton stub zSysFifoEnable__FUi */
+/* s2_proto 0x350600: deviating; the ring's size mask 0x7fff0 (was 0x3fff0) */
 void zSysFifoEnable(unsigned int mode)
 {
 	/* 0x2f5b50: fromSPR fills the ring; the GIF (mode 2) or VIF1 (mode 1) channel drains
@@ -175,7 +466,7 @@ void zSysFifoEnable(unsigned int mode)
 	 * 0x2f5c88). */
 	volatile u8* ctrl = reinterpret_cast<volatile u8*>(D_CTRL);
 	*D_RBOR = (u32)mfifoBase;
-	*D_RBSR = 0x3fff0;
+	*D_RBSR = 0x7fff0;
 
 	if (mode == 2)
 	{
@@ -210,6 +501,7 @@ void zSysFifoEnable(unsigned int mode)
 }
 
 /* @socom-skeleton stub zSysSprGetPacket__FPP1 */
+/* s2_proto 0x350570: deviating; compiler only; the order of the loads */
 unsigned __int128 * zSysSprGetPacket(unsigned __int128 **end)
 {
 	/* 0x2f5ab0: the scratchpad half (0x1f30 bytes each) not being kicked; flips sprPx. */
@@ -230,6 +522,7 @@ unsigned __int128 * zSysSprGetPacket(unsigned __int128 **end)
 
 /* @socom-skeleton body zSysFifoEnd__Fv */
 /* release 0x30d130: deviating; the brightness packet is kicked first (CVideo::ApplyBrightness 0x31eb20 (release)), then the END tag as before (a call, no longer a tail jump) */
+/* s2_proto 0x3504c0: deviating; compiler only; the order of the loads */
 void zSysFifoEnd()
 {
 	/* 0x2f5a20: kick a DMAtag END + VIF FLUSH through the MFIFO. The release (0x30d138
@@ -263,6 +556,7 @@ void zSysFifoSetMenuMode(bool on)
 
 /* @socom-skeleton body zSysFifoKick__FP1Ui */
 /* release 0x30cfb0: deviating; in menu mode (fifoMenuMode 0x48e404 (release)) the kick waits, while VIF1's DMA runs, for the drain to catch up with the ring's write address instead of for room */
+/* s2_proto 0x3502d0: deviating; the wait for room (or for the empty ring, in menu mode) comes before the wait for channels 9 and 8, which now prints a line at each turn; the ring is 0x80000 bytes */
 void zSysFifoKick(unsigned __int128 *packet, unsigned int qwc)
 {
 	/* 0x2f5900: copy a scratchpad packet into the MFIFO ring with fromSPR once the ring
@@ -287,15 +581,6 @@ void zSysFifoKick(unsigned __int128 *packet, unsigned int qwc)
 		}
 	}
 
-	while (*D9_CHCR & 0x100)
-		;
-
-	while (*D8_CHCR & 0x100)
-		;
-
-	*D8_SADR = (u32)packet;
-	*D8_QWC = qwc;
-
 	if (!fifoMenuMode)
 	{
 		u32 remain;
@@ -312,9 +597,9 @@ void zSysFifoKick(unsigned __int128 *packet, unsigned int qwc)
 			u32 madr = *D8_MADR;
 
 			if (tadr == madr)
-				remain = 0x40000;
+				remain = 0x80000;
 			else
-				remain = (tadr + 0x40000 - madr) & 0x3fff0;
+				remain = (tadr + 0x80000 - madr) & 0x7fff0;
 		} while (remain <= qwc << 4);
 	}
 	else if (*D1_CHCR & 0x100)
@@ -333,6 +618,14 @@ void zSysFifoKick(unsigned __int128 *packet, unsigned int qwc)
 		} while (tadr != madr);
 	}
 
+	while (*D9_CHCR & 0x100)
+		puts("D9 Busy"); /* 0x426058 (s2); guess: puts */
+
+	while (*D8_CHCR & 0x100)
+		puts("D8 Busy");
+
+	*D8_SADR = (u32)packet;
+	*D8_QWC = qwc;
 	*(volatile u8*)((u32)D8_CHCR + 1) = (*(volatile u8*)((u32)D8_CHCR + 1) & 0xfe) | 1; /* STR */
 }
 
@@ -359,6 +652,7 @@ static void VU0ProgramDone()
 }
 
 /* @socom-skeleton body Kick__4CSPRFP8_word128b */
+/* s2_proto 0x3501e0: deviating; compiler only; the order of the loads */
 _word128* CSPR::Kick(_word128* end, bool getNext)
 {
 	/* 0x2f5810: kick m_sprPacket up to `end` into the MFIFO; with getNext, start the next
@@ -389,6 +683,7 @@ _word128* CSPR::Kick(_word128* end, bool getNext)
 }
 
 /* @socom-skeleton stub Copy__4CSPRFP8_word128P8_word128i */
+/* s2_proto 0x350190: deviating; compiler only; three instructions fewer */
 _word128 * CSPR::Copy(_word128 *toSPR, _word128 *fromMem, int qwc)
 {
 	/* 0x2f57b0: toSPR DMA (channel 9) of qwc qwords into the packet; returns the qword after
@@ -402,3 +697,7 @@ _word128 * CSPR::Copy(_word128 *toSPR, _word128 *fromMem, int qwc)
 	*D9_CHCR = 0x101;
 	return toSPR + qwc;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x526880: new; the string "D9 Busy" */
+/* s2_proto 0x526888: new; the string "D8 Busy" */

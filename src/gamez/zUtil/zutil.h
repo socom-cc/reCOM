@@ -60,12 +60,13 @@ public:
 	std::vector<CRegistrant> m_reboot_callback_vec;
 	enum RebootMode
 	{
-		FirstBoot = 0,
-		Singleplayer = 1,
-		Multiplayer = 2,
-		NetConfig = 3,
-		MainMenu = 4, /* release: new value; UIRebootIOP 0x1d1740 (release) passes 4 for its argument "MainMenu" (0x463978 (release)), as it passes 1 to 3 for "Singleplayer", "Multiplayer", "NetConfig" */
-		Shutdown = 5 /* release: new value; passed by zSysShutdown 0x30c310 (release) only, RebootIOP returns after the PreReboot callbacks (0x30c480 (release)); name: the user's decision (sheet 2 row 393) */
+		/* SOCOM 2 numbers them from 1 (was 0): m_mode 0 is "not yet" */
+		FirstBoot = 1,
+		Singleplayer = 2,
+		Multiplayer = 3,
+		NetConfig = 4,
+		MainMenu = 5, /* release: new value; UIRebootIOP 0x1d1740 (release) passes it for its argument "MainMenu" (0x463978 (release)), as it passes the three before for "Singleplayer", "Multiplayer", "NetConfig" */
+		Shutdown = 6 /* release: new value; passed by zSysShutdown 0x30c310 (release) only, RebootIOP returns after the PreReboot callbacks (0x30c480 (release)); name: the user's decision (sheet 2 row 393) */
 	};
 	enum RebootPhase
 	{
@@ -86,6 +87,11 @@ public:
 	void UnRegisterRebootCallback(int);
 	void RebootIOP(CIOPManager::RebootMode);
 	static bool delflag(CIOPManager::CRegistrant &); /* delflag__11CIOPManagerFRQ211CIOPManager11CRegistrant (0x2f5240) */
+	/* SOCOM 2, +0xc (one byte): the modules now loaded, Singleplayer (which NetConfig, MainMenu and
+	 * the first boot also leave) or Multiplayer; asking for the one it holds does nothing, so
+	 * NetConfig and MainMenu always restart.
+	 * guess: the name */
+	RebootMode m_mode;
 };
 /* @socom-skeleton end 11CIOPManager */
 extern CIOPManager theIOPManager; /* zsys_init.cpp (0x50ea60) */

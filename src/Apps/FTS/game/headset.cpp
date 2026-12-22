@@ -29,8 +29,6 @@
 #include <989snd.h> /* the 989snd EE client (port/compat/snd989.c) */
 #include <stdio.h>
 
-void zSysUnloadIRX(int); /* zsys_init.cpp (no header declares it) */
-
 /* port: the headset IRX's extern-call id (989snd snd_DoExternCall a0) */
 #define HEADSET_EXTERN_ID 0x12c4e67a
 

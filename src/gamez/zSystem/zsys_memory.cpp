@@ -71,89 +71,61 @@ void _free(void *block, const char *, int)
 }
 
 /* @socom-skeleton stub _delete__FPvPCci */
-void _delete(void *block, const char *, int)
-{
-	/* 0x2f48a0: the general heap's free (operator delete's last resort). port: this was an
-	 * empty stub, so every delete leaked */
-	DIntr();
-	free(block);
-	EIntr();
-}
+/* s2_proto: removed; operator delete calls free (0x181580) */
 
 /* @socom-skeleton stub _new__FUiPCci */
 /* release 0x30bcf0: deviating; the zVid_Assert line tag 0x210 (was 0x20c) */
-void * _new(unsigned int size, const char *, int)
-{
-	/* 0x2f4830 */
-	DIntr();
-	void* p = malloc(size);
-	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x210); /* the release's line; the prototype's 0x20c */
-	return p;
-}
+/* s2_proto: removed; operator new is the library's, on malloc (0x181a00) */
 
 /* @socom-skeleton stub _delete_vec__FPvPCci */
-void _delete_vec(void *block, const char *, int)
-{
-	/* 0x2f47f0 */
-	if (block != NULL)
-	{
-		DIntr();
-		free(block);
-		EIntr();
-	}
-}
+/* s2_proto: removed; as _delete */
 
 /* @socom-skeleton stub _new_vec__FUiPCci */
 /* release 0x30bc40: deviating; the zVid_Assert line tag 0x238 (was 0x231) */
-void * _new_vec(unsigned int size, const char *, int)
-{
-	/* 0x2f4780 */
-	DIntr();
-	void* p = malloc(size);
-	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x238); /* the release's line; the prototype's 0x231 */
-	return p;
-}
+/* s2_proto: removed; as _new */
 
 /* @socom-skeleton stub _malloc__FUiPCci */
 /* release 0x30bbd0: deviating; the zVid_Assert line tag 0x24d (was 0x243) */
+/* s2_proto 0x34e870: deviating; the zVid_Assert line tag 0x266 (was 0x24d) */
 void * _malloc(unsigned int size, const char *, int)
 {
 	/* 0x2f4710 */
 	DIntr();
 	void* p = malloc(size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x24d); /* the release's line; the prototype's 0x243 */
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x266);
 	return p;
 }
 
 /* @socom-skeleton stub _memalign__FUiUiPCci */
 /* release 0x30bb60: deviating; the zVid_Assert line tag 0x262 (was 0x255) */
+/* s2_proto 0x34e800: deviating; the zVid_Assert line tag 0x27e (was 0x262) */
 void * _memalign(unsigned int alignment, unsigned int size, const char *, int)
 {
 	/* 0x2f46a0 */
 	DIntr();
 	void* p = memalign(alignment, size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x262); /* the release's line; the prototype's 0x255 */
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x27e);
 	return p;
 }
 
 /* @socom-skeleton stub _realloc__FPvUiPCci */
 /* release 0x30baf0: deviating; the zVid_Assert line tag 0x27b (was 0x26b) */
+/* s2_proto 0x34e790: deviating; the zVid_Assert line tag 0x29a (was 0x27b) */
 void * _realloc(void *block, unsigned int size, const char *, int)
 {
 	/* 0x2f4630 */
 	DIntr();
 	void* p = realloc(block, size);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x27b); /* the release's line; the prototype's 0x26b */
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x29a);
 	return p;
 }
 
 /* @socom-skeleton stub _calloc__FUiUiPCci */
 /* release 0x30ba70: deviating; the zVid_Assert line tag 0x294 (was 0x281) */
+/* s2_proto 0x34e710: deviating; the zVid_Assert line tag 0x2b6 (was 0x294) */
 void * _calloc(unsigned int count, unsigned int size, const char *, int)
 {
 	/* 0x2f45b0: malloc of count * size, cleared outside DIntr */
@@ -162,12 +134,13 @@ void * _calloc(unsigned int count, unsigned int size, const char *, int)
 	void* p = malloc(total);
 	EIntr();
 	memset(p, 0, total);
-	zVid_Assert(total == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x294); /* the release's line; the prototype's 0x281 */
+	zVid_Assert(total == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x2b6);
 	return p;
 }
 
 /* @socom-skeleton stub _strdup__FPCcPCci */
 /* release 0x30b9e0: deviating; the zVid_Assert line tag 0x2aa (was 0x294) */
+/* s2_proto 0x34e680: deviating; the zVid_Assert line tag 0x2cf (was 0x2aa) */
 char * _strdup(const char *str, const char *, int)
 {
 	/* 0x2f4520 */
@@ -176,7 +149,7 @@ char * _strdup(const char *str, const char *, int)
 	char* p = (char*)malloc(size);
 	strcpy(p, str);
 	EIntr();
-	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x2aa); /* the release's line; the prototype's 0x294 */
+	zVid_Assert(size == 0 || p != NULL, 0x800000ff, (char*)"zsys_memory.cpp", 0x2cf);
 	return p;
 }
 

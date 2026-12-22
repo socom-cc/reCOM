@@ -3203,27 +3203,28 @@ unsigned char UIFadeAllSounds(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIRebootIOP__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1740: deviating; the mode from the argument: "Singleplayer" 0x463948 1, "Multiplayer" 0x463958 2, "NetConfig" 0x463968 3, "MainMenu" 0x463978 4 (case-insensitive), else 1 (was always 2) */
+/* s2_proto 0x1f30a0: deviating; the modes are 2 to 5 (were 1 to 4) */
 unsigned char UIRebootIOP(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0df0: reboot the IOP (mode 2) - the missions' briefing anims and the online screens
 	 * ask for it; the m8 path traced here does not reach it. release (0x1d1740 (release)): the
 	 * argument (INPUT_STRING: the anim's first) picks the mode */
 	const char* name = UiArgument(cmd);
-	s32 mode = 1;
+	CIOPManager::RebootMode mode = CIOPManager::Singleplayer;
 
 	if (name != NULL) /* port: the ELF compares a missing argument (NULL) as it is */
 	{
 		if (strcasecmp(name, "Singleplayer") == 0)
-			mode = 1;
+			mode = CIOPManager::Singleplayer;
 		else if (strcasecmp(name, "Multiplayer") == 0)
-			mode = 2;
+			mode = CIOPManager::Multiplayer;
 		else if (strcasecmp(name, "NetConfig") == 0)
-			mode = 3;
+			mode = CIOPManager::NetConfig;
 		else if (strcasecmp(name, "MainMenu") == 0)
-			mode = 4;
+			mode = CIOPManager::MainMenu;
 	}
 
-	theIOPManager.RebootIOP((CIOPManager::RebootMode)mode);
+	theIOPManager.RebootIOP(mode);
 	return true;
 }
 

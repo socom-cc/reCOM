@@ -368,6 +368,18 @@ int sceSifUnloadModule(int modid)
     return SifUnloadModule(modid);
 }
 
+int sceSifSearchModuleByName(const char *name)
+{
+    return SifSearchModuleByName(name);
+}
+
+/* RebootIOP's unmount of the hard disk's partition: nothing ever mounts one */
+int sceUmount(const char *name)
+{
+    socom_port_trace("M4: sceUmount(%s): no such device in the port", name);
+    return -1;
+}
+
 /* TRC power-off (zsys_trc.cpp): the HDD / network adaptor shutdown requests after a power-off
  * callback. The port has no pfs/hdd/dev9 modules and the power-off callback is never raised
  * (see sceCdPOffCallback below), so nothing reaches this; it answers success so the game's

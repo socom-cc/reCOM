@@ -21,14 +21,15 @@
 #include <sifdev.h> /* sceDevctl */
 
 /* @socom-skeleton stub m_hddStatus */
-static unsigned char m_hddStatus;
+static unsigned char m_hddStatus; /* SOCOM 2: only written (TRC_PreparePowerOff) */
 
 /* @socom-skeleton stub tid */
 static int tid;
 
 /* @socom-skeleton stub g_stack */
+/* s2_proto: removed; (0x580940) now 0x5e4600 */
 /* the power-off thread's 8 KB stack */
-/* the release's stack is 0x580940 (release), the same 8192 bytes, moved */
+/* s2_proto 0x5e4600: new; g_stack, the same 8192 bytes, moved */
 #ifdef SOCOM_PORT
 /* port: a thread stack must be quadword aligned (the kernel saves the context with sq); the
  * ELF's linker happened to place it so, GCC's only by chance: unaligned, the power-off thread
@@ -48,32 +49,52 @@ void TRC_PowerOffHandler(void *sema)
 /* @socom-skeleton stub TRC_PowerOffThread_Aux__Fv */
 /* release: removed; inlined into its only caller TRC_PowerOffThread (0x404800 (release)), without its four messages 0x468550, 0x468580, 0x4685b0, 0x4685f0 */
 
+/* s2_proto 0x420db0: new; from TRC_PowerOffThread, asking the modules now instead of m_hddStatus */
+void TRC_PowerOffEverything()
+{
+	/* 0x420db0 (s2): the file systems and the disk (or only the network adaptor) shut down, then
+	 * the headset audio, then the console powers off. 0x4807 is the hdd driver's status request;
+	 * 3 is no disk connected (guess: from the branch it takes) */
+	u32 result = 0;
+
+	if (sceSifSearchModuleByName("hdd") < 0)
+	{
+		while (sceDevctl("dev9x:", 0x4402, NULL, 0, NULL, 0) < 0)
+			;
+	}
+	else if (sceDevctl("hdd:", 0x4807, NULL, 0, NULL, 0) == 3)
+	{
+		while (sceDevctl("dev9x:", 0x4402, NULL, 0, NULL, 0) < 0)
+			;
+	}
+	else
+	{
+		sceDevctl("pfs:", 0x5003, NULL, 0, NULL, 0);
+
+		while (sceDevctl("hdd:", 0x4806, NULL, 0, NULL, 0) < 0)
+			;
+	}
+
+	HeadsetAudioShutdown();
+
+	while (!sceCdPowerOff(&result) || result != 0)
+		;
+}
+
 /* @socom-skeleton stub TRC_PowerOffThread__FPv */
 /* release 0x404800: deviating; TRC_PowerOffThread_Aux's body inline (0x402e50), the headset audio shut down before the power-off, no messages (0x468530 and Aux's) */
+/* s2_proto 0x420d80: deviating; the body is a function again (TRC_PowerOffEverything), m_hddStatus is not asked */
 void TRC_PowerOffThread(void *sema)
 {
-	/* 0x402e10: on each power-off request the file systems and the HDD (or the network
-	 * adaptor) shut down, then the console powers off. The release (0x404800 (release)) has
-	 * the prototype's TRC_PowerOffThread_Aux (0x402e50) inline, prints nothing and shuts the
-	 * headset audio down (0x4048a0 (release)) before sceCdPowerOff. */
+	/* 0x402e10: each power-off request (the callback's signal) powers the console off */
 	for (;;) {
 		WaitSema((int)sema);
-		u32 result = 0;
-		if (m_hddStatus & 1) {
-			sceDevctl("pfs:", 0x5003, NULL, 0, NULL, 0);
-			while (sceDevctl("hdd:", 0x4806, NULL, 0, NULL, 0) < 0)
-				;
-		} else {
-			while (sceDevctl("dev9x:", 0x4402, NULL, 0, NULL, 0) < 0)
-				;
-		}
-		HeadsetAudioShutdown();
-		while (!sceCdPowerOff(&result) || result != 0)
-			;
+		TRC_PowerOffEverything();
 	}
 }
 
 /* @socom-skeleton stub _UnPreparePowerOff__FQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv */
+/* s2_proto 0x420d00: deviating; compiler only; one branch more */
 bool _UnPreparePowerOff(CIOPManager::RebootPhase phase, CIOPManager::RebootMode, void *sema)
 {
 	/* 0x402d90 (IOP reboot callback): before the reboot the thread and its semaphore go (kept
@@ -89,6 +110,7 @@ bool _UnPreparePowerOff(CIOPManager::RebootPhase phase, CIOPManager::RebootMode,
 
 /* @socom-skeleton stub TRC_PreparePowerOff */
 /* release 0x4046b0: deviating; no messages (the semaphore id 0x4684e0, the handler address 0x468510), the thread's stack at its new place 0x580940 (release) */
+/* s2_proto 0x420c20: deviating; source unchanged; the thread's stack is at its new place 0x5e4600 */
 extern "C" int TRC_PreparePowerOff(unsigned char hddStatus) /* port: 0x402ca0 takes the HDD status byte (RebootIOP passes 2) */
 {
 	/* 0x402ca0: once (until an IOP reboot) a power-off thread waiting on a semaphore the CD
@@ -118,3 +140,6 @@ extern "C" int TRC_PreparePowerOff(unsigned char hddStatus) /* port: 0x402ca0 ta
 	theIOPManager.RegisterRebootCallback(_UnPreparePowerOff, (void *)sema);
 	return sema;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5311b8: new; the string "hdd" */

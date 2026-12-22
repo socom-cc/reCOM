@@ -8,5 +8,6 @@
 
 /* Sony's client block (40 bytes, the server pointer at +0x24): ps2sdk's has the same layout */
 typedef SifRpcClientData_t sceSifClientData;
+typedef SifRpcClientData_t sceSifRpcData; /* what sceSifCheckStatRpc is given: ps2sdk's takes the client itself */
 
 #endif /* SOCOM_COMPAT_SIFRPC_H */

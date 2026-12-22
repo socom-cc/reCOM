@@ -137,7 +137,7 @@ target_compile_options(socom_game PRIVATE
 file(GLOB_RECURSE SOCOM_COMPAT_SOURCES CONFIGURE_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/compat/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/compat/*.c")
 
-# The image layout: the reference ELF has the 256 KB MFIFO ring (mfifoBase, zsys_spr.cpp, aligned to
+# The image layout: the reference ELF has the 256 KB MFIFO ring (512 KB in SOCOM 2; mfifoBase, zsys_spr.cpp, aligned to
 # its size for the DMAC) at 0x100000, ahead of its code (.text from 0x140000). The pinned ps2sdk
 # linker script starts .text at 0x100000 and leaves no room before it, and in .bss the ring cost
 # 262,116 bytes of alignment padding (docs/port/notes/menu-heap.md). So the port links with that

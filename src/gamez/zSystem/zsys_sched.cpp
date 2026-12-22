@@ -27,6 +27,7 @@
 CSched_Manager zTaskScheduler;
 
 /* @socom-skeleton stub __ct__14CSched_ManagerFv */
+/* s2_proto 0x34e400: deviating; compiler only; the empty lists are set up inline */
 CSched_Manager::CSched_Manager()
 {
 	/* 0x2f4180: the task list, not ticking, priority 0, an empty free list */
@@ -40,7 +41,8 @@ CSched_Manager::CSched_Manager()
 
 /* @socom-skeleton body AddTask__14CSched_ManagerFPCcPFfPv_bfPv */
 /* release 0x30b4f0: deviating; the _free / _strdup line tags 398 / 399 (were 375 / 376) */
-void CSched_Manager::AddTask(const char* name, bool(*func)(f32, void*), f32 priority, void* registrar)
+/* s2_proto 0x34e240: deviating; returns true (it returned nothing); the name is freed and copied with _zfree and _zstrdup (line tags 403, 404) */
+bool CSched_Manager::AddTask(const char* name, bool(*func)(f32, void*), f32 priority, void* registrar)
 {
 	/* 0x2f3e90: reuse the newest task on the free list (else a new one), then insert it
 	 * before the first task of higher priority value, so the list runs in ascending order. */
@@ -57,17 +59,17 @@ void CSched_Manager::AddTask(const char* name, bool(*func)(f32, void*), f32 prio
 	}
 	else
 	{
-		task = m_FreeList.back();
-		m_FreeList.pop_back();
+		task = m_FreeList.front();
+		m_FreeList.pop_front();
 	}
 
 	if (task->m_name)
-		_free(task->m_name, "zsys_sched.cpp", 398); /* the release's line; the prototype's 375 */
+		_zfree(task->m_name, "zsys_sched.cpp", 403);
 
 	task->m_name = NULL;
 
 	if (name)
-		task->m_name = _strdup(name, "zsys_sched.cpp", 399); /* the release's line; the prototype's 376 */
+		task->m_name = _zstrdup(name, "zsys_sched.cpp", 404);
 
 	task->m_removed = false;
 	task->m_priority = priority;
@@ -79,14 +81,16 @@ void CSched_Manager::AddTask(const char* name, bool(*func)(f32, void*), f32 prio
 		if (priority < (*it)->m_priority)
 		{
 			insert(it, task);
-			return;
+			return true;
 		}
 	}
 
 	push_back(task);
+	return true; /* always; no caller looks at it. guess: bool */
 }
 
 /* @socom-skeleton body RemoveTask__14CSched_ManagerFPCcb */
+/* s2_proto 0x34e170: deviating; compiler only; the walk over the list */
 bool CSched_Manager::RemoveTask(const char* name, bool child)
 {
 	/* 0x2f3db0: mark the task(s) of that name removed; the next Tick frees them. The ELF
@@ -110,6 +114,7 @@ bool CSched_Manager::RemoveTask(const char* name, bool child)
 }
 
 /* @socom-skeleton body RemoveTask__14CSched_ManagerFPvb */
+/* s2_proto 0x34e0f0: deviating; compiler only; the walk over the list */
 bool CSched_Manager::RemoveTask(void *registrar, bool all)
 {
 	/* 0x2f3ce0: mark the task(s) registered by `registrar` removed; the next Tick frees them */
@@ -133,6 +138,7 @@ bool CSched_Manager::RemoveTask(void *registrar, bool all)
 
 /* @socom-skeleton stub Clear__14CSched_ManagerFv */
 /* release 0x30b280: deviating; the free list is emptied by ClearFreeList(false) (0x30b320 (release)) instead of inline */
+/* s2_proto 0x34e010: deviating; source unchanged; ~CSched_Task is inline (_zfree, line tag 389) */
 void CSched_Manager::Clear()
 {
 	/* 0x2f3b80: delete every task, running or freed, and empty both lists. The release
@@ -151,6 +157,7 @@ void CSched_Manager::Clear()
 
 /* @socom-skeleton stub _task_cleanup__FP11CSched_Task */
 /* release 0x30b210: deviating; source unchanged; the inlined ~CSched_Task's _free line tag 0x180 (was 0x169) */
+/* s2_proto 0x34dfa0: deviating; source unchanged; ~CSched_Task is inline (_zfree, line tag 389) */
 bool _task_cleanup(CSched_Task *task)
 {
 	/* 0x2f3b10: a task marked removed is deleted (true: drop it from the list) */
@@ -165,6 +172,7 @@ bool _task_cleanup(CSched_Task *task)
 
 /* @socom-skeleton stub ClearFreeList__14CSched_ManagerFb */
 /* release 0x30af50: deviating; with emptyList the task list is then rebuilt: copied to a local list, emptied and refilled from the copy (0x30afd4..0x30b15c (release)) */
+/* s2_proto 0x34dd50: deviating; source unchanged; ~CSched_Task is inline (_zfree, line tag 389) */
 void CSched_Manager::ClearFreeList(bool emptyList)
 {
 	/* 0x2f39e0: optionally drop (and delete) the tasks marked removed, then delete the
@@ -198,6 +206,7 @@ void CSched_Manager::ClearFreeList(bool emptyList)
 }
 
 /* @socom-skeleton body Tick__14CSched_ManagerFf */
+/* s2_proto 0x34dbf0: deviating; compiler only; the list's node work */
 bool CSched_Manager::Tick(f32 dT)
 {
 	/* 0x2f3840: run each task in order; a removed task, or one whose function returns
@@ -231,7 +240,7 @@ bool CSched_Manager::Tick(f32 dT)
 			if (done)
 			{
 				it = erase(it);
-				m_FreeList.push_back(task);
+				m_FreeList.push_front(task);
 			}
 			else
 			{
@@ -248,11 +257,8 @@ bool CSched_Manager::Tick(f32 dT)
 
 /* @socom-skeleton stub __dt__11CSched_TaskFv */
 /* release 0x30ad40: deviating; the _free line tag 0x180 (was 0x169) */
-CSched_Task::~CSched_Task()
-{
-	/* 0x2f37d0 */
-	if (m_name != NULL)
-		_free(m_name, "zsys_sched.cpp", 0x180); /* the release's line; the prototype's 0x169 */
+/* s2_proto: removed; inlined into its three users; its body is in the class (zsys.h) */
 
-	m_name = NULL;
-}
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5c7070: new; the exit record of zTaskScheduler */
+/* s2_proto: removed; its place in the release, 0x527120 */
