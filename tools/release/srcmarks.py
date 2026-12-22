@@ -24,8 +24,8 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   the bare name (free functions anywhere; members in the module's files and in the files that
   include its headers, where it may be another function of that name). A name another live map
   function shares is checked in the qualified form only, and so is a member of the C++ library
-  (``std``, ``Metrowerks``); an overload or an operator is not
-  checked, which the report says (``notes``);
+  (``std``, ``Metrowerks``); an overload, an operator, or a constructor whose class now has only
+  constructors under a new mark is not checked, which the report says (``notes``);
 - a removed row whose mark says ``inlined`` and whose function the module's headers define inline
   (in its class, or marked ``inline``) is "removed as a function, inlined" (a note): its calls
   and uses are accepted, and any other definition (out of line, in a ``.cpp``, outside the
@@ -523,6 +523,13 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     if same:
         notes.append(f"{symbol}: overloaded ({same[0]} is live); its uses are not checked")
         return
+    if symbol.startswith("__ct__"):
+        found = definitions(tree, name, cls)
+        marks = [mark_above(tree, rel, line) for rel, line, _ in found]
+        if found and all(m and m[1] == "new" and m[2] for m in marks):
+            notes.append(f"{symbol}: removed; the class has a new constructor ({found[0][0]}:{found[0][1]}, under "
+                         "its new mark); its uses are not checked")
+            return
     if cls:
         qualified = re.compile(r"(?<![\w:])" + r"\s*::\s*".join(map(re.escape, cls.split("::")))
                                + r"\s*::\s*" + re.escape(name) + r"(?![\w])")

@@ -319,6 +319,19 @@ def test_a_later_deviating_mark_does_not_bring_it_back(tmp_path, capsys):
     assert findings_of(tmp_path, capsys, source=source)
 
 
+ATOM = "class CAtom\n{\npublic:\n%s\tCAtom(int n, float c) : m_n(n) {}\n\tint m_n;\n};\nvoid F() { Use(CAtom(1, 2.0f)); }\n"
+
+
+def test_a_removed_copy_constructor_beside_a_new_constructor(tmp_path):
+    findings, notes = uses_of(tmp_path, "__ct__5CAtomFRC5CAtom", [], ATOM % "\t/* release 0x245310: new; built in place */\n")
+    assert findings == [] and "new constructor" in notes[0]
+
+
+def test_a_constructor_without_a_new_mark_stays_a_finding(tmp_path):
+    findings, _ = uses_of(tmp_path, "__ct__5CAtomFRC5CAtom", [], ATOM % "")
+    assert len(findings) == 2
+
+
 def test_symbol_names_and_stripping():
     assert srcmarks.split_symbol("__ct__6CValveFPCcUi10VALVE_TYPE") == ("CValve", "CValve")
     assert srcmarks.split_symbol("__dt__10CValvePoolFv") == ("~CValvePool", "CValvePool")
