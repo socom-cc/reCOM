@@ -37293,11 +37293,12 @@ release_address	applied	value	source_pair	date	state
 0x549c00	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x481300 __sinit_main.cpp (evidence settled; flags -). // Owner src/Apps/FTS/main.cpp; settled: docs/apache-proto/notes/fts-game-root.md; signature carried from the prototype as a starting point (the pair is not exact).	0x481300 __sinit_main.cpp (deviating)	2026-12-21	saved 2026-12-21
 0x549c00	prototype	void __stdcall __sinit_main.cpp(void)	0x481300 __sinit_main.cpp (deviating)	2026-12-21	saved 2026-12-21
 0x549cb0	create	0x549cb0-0x549cd7	0x4814d0 __sinit_locale.cpp (deviating)	2026-12-20	saved 2026-12-20
-0x549cb0	name	__sinit_locale.cpp	0x4814d0 __sinit_locale.cpp (deviating)	2026-12-20	saved 2026-12-20
-0x549cb0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x4814d0 __sinit_locale.cpp (evidence position; flags -). // Owner -; named although the pair is not exact: it stands in the same place as in the prototype; signature carried from the prototype as a starting point (the pair is not exact).	0x4814d0 __sinit_locale.cpp (deviating)	2026-12-21	saved 2026-12-21
+0x549cb0	name	__sinit_iostream.cpp	0x4814b0 __sinit_iostream.cpp (deviating)	2026-12-22	saved 2026-12-22
+0x549cb0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x4814b0 __sinit_iostream.cpp (evidence settled; flags -). // Owner -; settled: docs/apache-proto/notes/lib-c.md; named although the pair is not exact: it stands in the same place as in the prototype; replaces the lane's earlier name __sinit_locale.cpp (from the pair with 0x4814d0, corrected in the map).	0x4814b0 __sinit_iostream.cpp (deviating)	2026-12-22	saved 2026-12-22
 0x549cb0	prototype	void __stdcall __sinit_locale.cpp(void)	0x4814d0 __sinit_locale.cpp (deviating)	2026-12-21	saved 2026-12-21
 0x549ce0	create	0x549ce0-0x54a04f	new	2026-12-20	saved 2026-12-20
-0x549ce0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner -; settled: docs/apache-proto/notes/unowned-b.md.	new	2026-12-20	saved 2026-12-20
+0x549ce0	name	__sinit_locale.cpp	0x4814d0 __sinit_locale.cpp (deviating)	2026-12-22	saved 2026-12-22
+0x549ce0	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x4814d0 __sinit_locale.cpp (evidence settled; flags -). // Owner -; settled: docs/apache-proto/notes/lib-c.md; named although the pair is not exact: it stands in the same place as in the prototype.	0x4814d0 __sinit_locale.cpp (deviating)	2026-12-22	saved 2026-12-22
 0x54a050	name	__sinit_ai_events.cpp	0x4816c0 __sinit_ai_events.cpp (exact)	2026-12-20	saved 2026-12-20
 0x54a050	plate	SOCOM 2 prototype map: exact pair with SOCOM 1 release 0x4816c0 __sinit_ai_events.cpp (evidence exact; flags -). // Owner src/gamez/zAI/ai_events.cpp.	0x4816c0 __sinit_ai_events.cpp (exact)	2026-12-20	saved 2026-12-20
 0x54a050	prototype	void __stdcall __sinit_ai_events.cpp(void)	0x4816c0 __sinit_ai_events.cpp (exact)	2026-12-21	saved 2026-12-21
