@@ -1014,7 +1014,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             if where:
                 rel, _, line = where.rpartition(":")
                 above = mark_above(tree, rel, int(line)) if rel in own_files else None
-                if above and above[2] != norm(release):
+                if not above or above[2] != norm(release):
                     # another class of the same last name (A::List and B::List): the definition that has the mark
                     name, scope = split_symbol(symbol)
                     for other, at, _ in definitions(tree, name, scope):
