@@ -36,14 +36,7 @@ CBufferIO::CBufferIO()
 }
 
 /* @socom-skeleton body __ct__9CBufferIOFRC9CBufferIO */
-CBufferIO::CBufferIO(const CBufferIO& other) : CFileIO(other)
-{
-	/* 0x304270 */
-	m_size = other.m_size;
-	m_bufsize = other.m_bufsize;
-	m_buffer = other.m_buffer;
-	m_pos = other.m_pos;
-}
+/* s2_proto: removed; no caller */
 
 /* @socom-skeleton body Open__9CBufferIOFPvUi */
 unsigned char CBufferIO::Open(void* buf, unsigned int size)
@@ -68,6 +61,7 @@ void CBufferIO::Release()
 }
 
 /* @socom-skeleton body Open__9CBufferIOFPCcUi */
+/* s2_proto 0x365840: deviating; compiler only; the results are masked to a byte */
 unsigned char CBufferIO::Open(const char *name, unsigned int mode)
 {
 	/* 0x3041a0: open the file; for a read (mode & 1) that is not streamed (mode & 0x20)
@@ -84,6 +78,7 @@ unsigned char CBufferIO::Open(const char *name, unsigned int mode)
 }
 
 /* @socom-skeleton body LoadBuffer__9CBufferIOFv */
+/* s2_proto 0x365740: deviating; frees with _zfree */
 bool CBufferIO::LoadBuffer()
 {
 	/* 0x3040a0 */
@@ -118,7 +113,7 @@ bool CBufferIO::LoadBuffer()
 	}
 	else
 	{
-		_free(m_buffer, "util_bufio.cpp", 102);
+		_zfree(m_buffer, "util_bufio.cpp", 102);
 		success = false;
 		m_buffer = NULL;
 		m_bufsize = 0;
@@ -129,11 +124,12 @@ bool CBufferIO::LoadBuffer()
 }
 
 /* @socom-skeleton body Close__9CBufferIOFv */
+/* s2_proto 0x3656f0: deviating; frees with _zfree */
 void CBufferIO::Close()
 {
 	/* 0x304050: the buffer belongs to the stream (Open(void *, ...) hands it over). */
 	if (m_buffer != NULL)
-		_free(m_buffer, "util_bufio.cpp", 119);
+		_zfree(m_buffer, "util_bufio.cpp", 119);
 
 	m_buffer = NULL;
 	m_bufsize = 0;
@@ -153,6 +149,7 @@ int CBufferIO::ftell() const
 }
 
 /* @socom-skeleton body fseek__9CBufferIOFii */
+/* s2_proto 0x3655d0: deviating; compiler only; the order of the tests */
 size_t CBufferIO::fseek(int offset, int origin)
 {
 	/* 0x303f50 */
@@ -178,6 +175,7 @@ size_t CBufferIO::fseek(int offset, int origin)
 }
 
 /* @socom-skeleton body fread__9CBufferIOFPvi */
+/* s2_proto 0x365520: deviating; compiler only; registers and branches */
 unsigned int CBufferIO::fread(void *buf, int size)
 {
 	/* 0x303ea0 */
@@ -198,6 +196,7 @@ unsigned int CBufferIO::fread(void *buf, int size)
 }
 
 /* @socom-skeleton body fread__9CBufferIOFiPPv */
+/* s2_proto 0x365490: deviating; compiler only; registers and branches */
 size_t CBufferIO::fread(int size, void** buf)
 {
 	/* 0x303e10: hand out a pointer into the buffer instead of copying. */
@@ -215,6 +214,7 @@ size_t CBufferIO::fread(int size, void** buf)
 }
 
 /* @socom-skeleton body freadchar__9CBufferIOFPc */
+/* s2_proto 0x365410: deviating; compiler only; registers and branches */
 char CBufferIO::freadchar(char *buf)
 {
 	/* 0x303da0 */
@@ -232,6 +232,7 @@ char CBufferIO::freadchar(char *buf)
 }
 
 /* @socom-skeleton stub fflush__9CBufferIOFv */
+/* s2_proto 0x3653e0: deviating; compiler only; a call and a return where the release jumps */
 void CBufferIO::fflush()
 {
 	/* 0x303d70 */
@@ -240,6 +241,7 @@ void CBufferIO::fflush()
 }
 
 /* @socom-skeleton body fwrite__9CBufferIOFPCc */
+/* s2_proto 0x365340: deviating; compiler only; registers and branches */
 size_t CBufferIO::fwrite(const char *buf)
 {
 	/* 0x303cd0: a length word, then the characters; buffers are read-only. */

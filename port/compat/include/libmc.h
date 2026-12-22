@@ -8,6 +8,12 @@
 
 #include_next <libmc.h>
 
+/* sceMcSync's command numbers (SOCOM 2: CMemCardIO::fread_async 0x3684a0 returns 5, fwrite_async 0x368450 6) */
+#ifndef sceMcFuncNoRead
+#define sceMcFuncNoRead 5
+#define sceMcFuncNoWrite 6
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

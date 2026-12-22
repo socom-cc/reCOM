@@ -30,6 +30,17 @@ void zUtilInit(const char* log); /* empty in the release (0x31b3a0 (release)) */
 
 s32 _countKeys(zar::CKey* key);
 
+/* SOCOM 2 */
+u32 crc32(const char* str); /* util_crc.cpp */
+
+class CMissionFolder /* guess: the name and the member (util_output.cpp) */
+{
+public:
+	const char* m_name;
+};
+
+std::vector<CMissionFolder>& GetMissionFolders();
+
 /* The release makes no COutput: its constructor, destructor and DumpLog and the `debug`
  * pointer are gone (util_output.cpp); zUtilInit is empty. The members are the prototype's (no
  * release code reads them). */
@@ -101,6 +112,10 @@ public:
 	virtual unsigned int fread(void *, int);
 	virtual size_t fread(int, void **);
 	virtual unsigned int fwrite(const void *, int);
+	/* SOCOM 2 */
+	virtual int fread_async(void*, int);
+	virtual int fwrite_async(const void*, int);
+	virtual bool Sync(int, int*);
 	virtual void fflush();
 };
 /* @socom-skeleton end 10CMemCardIO */
@@ -115,10 +130,14 @@ public:
 	~CMemCard();
 	void Init();
 	static void Uninit();
-	bool SaveGame(const char *, char *);
-	bool LoadGame(const char *);
-	bool SaveConfig(const char *);
-	bool LoadConfig(const char *);
+	/* SOCOM 2: this class does nothing with the card any more but Delete a file (0x368a90 .. 0x368b90
+	 * (s2) are bare returns); the four below return no value */
+	void SaveGame(const char *, char *);
+	void LoadGame(const char *);
+	void SaveConfig(const char *);
+	void LoadConfig(const char *);
+	bool Delete(const char* name);
+	int GetSaveFileSize();
 	bool IsInserted();
 	bool IsFormatted();
 	bool Format();
@@ -129,9 +148,6 @@ public:
 	bool chdir(const char *);
 	bool CheckCard(bool poll); /* release 0x31e370, new; name: the user's decision, row 204 */
 	static void ReInit(); /* release 0x31e880, new; static (its caller passes no object); name: the user's decision, row 205 */
-	static int m_initcount;
-	static int m_mod_mcman;
-	static int m_mod_mcserv;
 
 	CSaveManager *m_game;   /* +0x18: saved games (version 2) */
 	CSaveManager *m_config; /* +0x1c: the options (version 1; theUIVarManager's) */

@@ -26,6 +26,8 @@
  *  - -DSOCOM_HOOK_MC_FIOTEST: at pad read 30, the disc read CreateIconFiles makes (sceOpen /
  *    sceRead of RUN\ICONS\LIST.ICO) against ps2sdk's fio, and fio opens of other disc files.
  *  - -DSOCOM_HOOK_MC_LAYER=0 / 1: socom_port_memcard before the game's first card call (default 1).
+ * On the SOCOM 2 lane (apache-proto) CMemCard answers without a card (util_memcard.cpp): this hook
+ * builds there, and its traces show the bare answers; the card behaviour is the branch fts's.
  * Traced (HOOK: MC ...): every CMemCard call the menus make with its answer, the persistent UI
  * variables (names, values) at each SaveConfig / LoadConfig, MUSIC_VOLUME, the card's directory
  * listing (sceMcGetDir, names and sizes) after each save and load, the layer's poll timings. */
@@ -443,9 +445,8 @@ extern "C" int __wrap_scePadRead(int port, int slot, unsigned char *rdata)
 extern "C" void __real__ZN8CMemCard4InitEv(CMemCard *self);
 extern "C" void __wrap__ZN8CMemCard4InitEv(CMemCard *self)
 {
-	int before = CMemCard::m_initcount;
 	__real__ZN8CMemCard4InitEv(self);
-	SOCOM_PORT_TRACE("HOOK: MC read %u Init (count %d -> %d)", reads, before, CMemCard::m_initcount);
+	SOCOM_PORT_TRACE("HOOK: MC read %u Init", reads);
 }
 
 extern "C" bool __real__ZN8CMemCard10IsInsertedEv(CMemCard *self);
@@ -514,13 +515,13 @@ extern "C" bool __wrap__ZN8CMemCard15CreateIconFilesEv(CMemCard *self)
 	return r;
 }
 
-extern "C" bool __real__ZN8CMemCard10SaveConfigEPKc(CMemCard *self, const char *name);
-extern "C" bool __wrap__ZN8CMemCard10SaveConfigEPKc(CMemCard *self, const char *name)
+extern "C" void __real__ZN8CMemCard10SaveConfigEPKc(CMemCard *self, const char *name);
+extern "C" void __wrap__ZN8CMemCard10SaveConfigEPKc(CMemCard *self, const char *name)
 {
 	trace_persistent("before SaveConfig");
 	trace_var("before SaveConfig", "MUSIC_VOLUME");
-	bool r = __real__ZN8CMemCard10SaveConfigEPKc(self, name);
-	SOCOM_PORT_TRACE("HOOK: MC read %u SaveConfig(%s) -> %d", reads, name, r);
+	__real__ZN8CMemCard10SaveConfigEPKc(self, name);
+	SOCOM_PORT_TRACE("HOOK: MC read %u SaveConfig(%s)", reads, name);
 	list_dir("after SaveConfig", "*");
 	list_dir("after SaveConfig (card root)", "/*");
 #ifdef SOCOM_HOOK_MC_ICONS
@@ -544,18 +545,16 @@ extern "C" bool __wrap__ZN8CMemCard10SaveConfigEPKc(CMemCard *self, const char *
 		self->CreateIconFiles();
 	}
 #endif
-	return r;
 }
 
-extern "C" bool __real__ZN8CMemCard10LoadConfigEPKc(CMemCard *self, const char *name);
-extern "C" bool __wrap__ZN8CMemCard10LoadConfigEPKc(CMemCard *self, const char *name)
+extern "C" void __real__ZN8CMemCard10LoadConfigEPKc(CMemCard *self, const char *name);
+extern "C" void __wrap__ZN8CMemCard10LoadConfigEPKc(CMemCard *self, const char *name)
 {
 	trace_var("before LoadConfig", "MUSIC_VOLUME");
 	list_dir("before LoadConfig", "*");
-	bool r = __real__ZN8CMemCard10LoadConfigEPKc(self, name);
-	SOCOM_PORT_TRACE("HOOK: MC read %u LoadConfig(%s) -> %d", reads, name, r);
+	__real__ZN8CMemCard10LoadConfigEPKc(self, name);
+	SOCOM_PORT_TRACE("HOOK: MC read %u LoadConfig(%s)", reads, name);
 	trace_persistent("after LoadConfig");
 	trace_var("after LoadConfig", "MUSIC_VOLUME");
 	poll_stats("after LoadConfig");
-	return r;
 }

@@ -16,7 +16,28 @@
 
 #include "gamez/zArchive/zar.h"
 
+/* s2_proto 0x368290: new */
+void utf8_append(std::string& str, u16 character)
+{
+	if (character < 0x80)
+	{
+		str.push_back(character);
+	}
+	else if (character < 0x800)
+	{
+		str.push_back(0xc0 + (character >> 6));
+		str.push_back(0x80 + (character & 0x3f));
+	}
+	else
+	{
+		str.push_back(0xe0 + (character >> 12));
+		str.push_back(0x80 + ((character >> 6) & 0x3f));
+		str.push_back(0x80 + (character & 0x3f));
+	}
+}
+
 /* @socom-skeleton body __ct__7CSTableFUiUi */
+/* s2_proto 0x368200: deviating; the class has a virtual table (0x5554c0) */
 CSTable::CSTable(size_t size, size_t count)
 {
 	m_owner = true;
@@ -27,12 +48,13 @@ CSTable::CSTable(size_t size, size_t count)
 	if (size != 0)
 	{
 		m_reserve = size;
-		m_buffer = (char*)_malloc(size, "util_stable.cpp", 25); /* 0x306824 */
+		m_buffer = (char*)_malloc(size, "util_stable.cpp", 54); /* 0x306824 */
 		reserve(count);
 	}
 }
 
 /* @socom-skeleton body __dt__7CSTableFv */
+/* s2_proto 0x368160: deviating; calls Destroy (through the table) where the release has its body */
 CSTable::~CSTable()
 {
 	/* 0x306670: the same release as Destroy (inlined). */
@@ -40,6 +62,7 @@ CSTable::~CSTable()
 }
 
 /* @socom-skeleton body LoadTable__7CSTableFPvUib */
+/* s2_proto 0x368070: deviating; compiler only; the vector's resize is a call, its fill value another word (0x5589f4, was 0x48cf5c) */
 void CSTable::LoadTable(void* buffer, size_t bytes, bool owner)
 {
 	int idx;
@@ -99,9 +122,7 @@ int CSTable::Relocate(void *buffer, u32 reserve, bool owner)
 	int offset = (char*)buffer - m_buffer; /* port: void* arithmetic is a GCC error */
 	memcpy(buffer, m_buffer, m_bytes);
 
-	if (m_owner && m_buffer != NULL)
-		_zfree(m_buffer, "util_stable.cpp", 197);
-
+	ReleaseBuffer(m_owner);
 	m_buffer = (char*)buffer;
 	m_owner = owner;
 	m_reserve = reserve;
@@ -109,6 +130,7 @@ int CSTable::Relocate(void *buffer, u32 reserve, bool owner)
 }
 
 /* @socom-skeleton body Pack__7CSTableFPFP7CSTablePv_vPv */
+/* s2_proto 0x367cf0: deviating; a NULL fixup is passed over; frees with _zfree */
 unsigned int CSTable::Pack(void (*fixup)(CSTable *, void *), void *buffer)
 {
 	/* 0x306300: separately allocated strings moved into one buffer (the table then points
@@ -127,8 +149,8 @@ unsigned int CSTable::Pack(void (*fixup)(CSTable *, void *), void *buffer)
 	for (iterator it = begin(); it != end(); ++it)
 		total += strlen(*it) + 1;
 
-	char* strbuf = (char*)_malloc(total, "util_stable.cpp", 136);
-	char** old = (char**)_malloc(size() * sizeof(char*), "util_stable.cpp", 138);
+	char* strbuf = (char*)_malloc(total, "util_stable.cpp", 150);
+	char** old = (char**)_malloc(size() * sizeof(char*), "util_stable.cpp", 152);
 	char* dst = strbuf;
 	u32 count = 0;
 
@@ -142,15 +164,16 @@ unsigned int CSTable::Pack(void (*fixup)(CSTable *, void *), void *buffer)
 		dst += length + 1;
 	}
 
-	fixup(this, buffer);
+	if (fixup != NULL)
+		fixup(this, buffer);
 
 	while (count != 0)
-		_free(old[--count], "util_stable.cpp", 164);
+		_zfree(old[--count], "util_stable.cpp", 179);
 
-	_free(old, "util_stable.cpp", 165);
+	_zfree(old, "util_stable.cpp", 180);
 
 	if (m_buffer != NULL)
-		_free(m_buffer, "util_stable.cpp", 169);
+		_zfree(m_buffer, "util_stable.cpp", 184);
 
 	m_buffer = strbuf;
 	m_reserve = total;
@@ -159,16 +182,10 @@ unsigned int CSTable::Pack(void (*fixup)(CSTable *, void *), void *buffer)
 }
 
 /* @socom-skeleton body ReleaseBuffer__7CSTableFb */
-void CSTable::ReleaseBuffer(bool owner)
-{
-	/* 0x3062b0: the buffer is dropped (freed when owner). Was: never dropped (== for =) */
-	if (owner && m_buffer != NULL)
-		_free(m_buffer, "util_stable.cpp", 182);
-
-	m_buffer = NULL;
-}
+/* s2_proto: removed; inlined (its body is in util_stable.h) */
 
 /* @socom-skeleton body Destroy__7CSTableFv */
+/* s2_proto 0x367b30: deviating; virtual; frees with _zfree */
 void CSTable::Destroy()
 {
 	/* 0x3061b0: without a shared buffer every string was allocated on its own; with one,
@@ -177,14 +194,14 @@ void CSTable::Destroy()
 	{
 		for (iterator it = begin(); it != end(); ++it)
 		{
-			_free(*it, "util_stable.cpp", 0x25);
+			_zfree(*it, "util_stable.cpp", 66);
 			*it = NULL;
 		}
 	}
 	else
 	{
 		if (m_owner)
-			_free(m_buffer, "util_stable.cpp", 0xc0);
+			_zfree(m_buffer, "util_stable.cpp", 227);
 
 		m_buffer = NULL;
 		m_bytes = 0;
@@ -199,6 +216,7 @@ void CSTable::Destroy()
 }
 
 /* @socom-skeleton stub Clear__7CSTableFv */
+/* s2_proto 0x367a20: deviating; virtual; frees with _zfree */
 void CSTable::Clear()
 {
 	/* 0x3060f0 (CUIVarManager::CollectGarbage): a table on one buffer is zeroed and emptied;
@@ -210,7 +228,7 @@ void CSTable::Clear()
 		char **p = data();
 		char **end = data() + size();
 		for (char **s = data(); s != end; s++, p++) {
-			_free(*s, "util_stable.cpp", 37);
+			_zfree(*s, "util_stable.cpp", 66);
 			*p = NULL;
 		}
 	}
@@ -218,7 +236,7 @@ void CSTable::Clear()
 }
 
 /* @socom-skeleton body FindString__7CSTableCFPCc */
-/* s2_proto 0x367940: deviating; the lengths are compared first, so an empty string is found too (CRdrFile::Pack needs it: a reader's "" would lose its text); virtual there (zUtil's part) */
+/* s2_proto 0x367940: deviating; the lengths are compared first, so an empty string is found too (CRdrFile::Pack needs it: a reader's "" would lose its text); virtual */
 char * CSTable::FindString(const char *str) const
 {
 	/* 0x306040: the table's copy of str (empty slots never match), else NULL */
@@ -237,10 +255,11 @@ char * CSTable::FindString(const char *str) const
 }
 
 /* @socom-skeleton body CreateString__7CSTableFPCc */
+/* s2_proto 0x3677a0: deviating; looks with FindString; tells OnStringAdded; a full buffer or a full table asks OnOverflow */
 char* CSTable::CreateString(const char* str)
 {
-	/* SOCOM 2 (0x3677a0 (s2)) looks with FindString; its hooks (a string added, a full table) are
-	 * zUtil's part, not done yet */
+	/* ELF quirk kept: the table's own capacity counts too (0x367858 (s2)): a string that finds no
+	 * free slot has already taken its bytes, and is put in only when OnOverflow answers something */
 	if (str == NULL)
 		return NULL;
 
@@ -254,8 +273,9 @@ char* CSTable::CreateString(const char* str)
 		if (m_buffer == NULL)
 		{
 			// Duplicate the string and insert it
-			char* dupstr = _strdup(str, "util_stable.cpp", 280);
+			char* dupstr = _zstrdup(str, "util_stable.cpp", 326);
 			push_back(dupstr); /* 0x305fd0: added at the end (was: at the front) */
+			OnStringAdded(dupstr);
 			out = dupstr;
 		}
 		// Are we the owner of all strings?
@@ -264,14 +284,22 @@ char* CSTable::CreateString(const char* str)
 			size_t length = strlen(str) + 1;
 
 			// Do we have enough space in the vector?
-			if (m_bytes + length <= m_reserve)
+			if (m_reserve < m_bytes + length)
+			{
+				out = OnOverflow(str);
+			}
+			else
 			{
 				// We do, so copy the characters over
 				out = m_buffer + m_bytes;
 				memcpy(out, str, length);
 				m_bytes += length;
 
+				if (size() == capacity() && OnOverflow(str) == NULL)
+					return NULL;
+
 				push_back(out); /* 0x305fc0: at the end */
+				OnStringAdded(out);
 			}
 		}
 	}
@@ -288,3 +316,55 @@ CSTable::CSTable() /* port: unproven - not in the ELF (only __ct__7CSTableFUiUi)
 	m_bytes = 0;
 	m_reserve = 0;
 }
+
+/* s2_proto 0x367790: new */
+char* CSTable::OnOverflow(const char*)
+{
+	return NULL;
+}
+
+/* s2_proto 0x367690: new */
+void CSTable::OnStringAdded(const char*)
+{
+}
+
+/* s2_proto 0x367740: new */
+u32 utf8_len(const char* const& str)
+{
+	/* a three-byte character cut off after its first byte counts as one */
+	const u8* at = reinterpret_cast<const u8*>(str);
+
+	if (at[0] < 0xc0)
+		return 1;
+
+	if (at[0] < 0xe0)
+		return 2;
+
+	return at[1] != 0 ? 3 : 1;
+}
+
+/* s2_proto 0x3676a0: new */
+u16 utf8_decode(const char* const& str)
+{
+	const u8* at = reinterpret_cast<const u8*>(str);
+	u16 character = at[0];
+	u8 second = at[1];
+
+	if (character < 0xc0)
+		return character;
+
+	if (character < 0xe0)
+		return ((character - 0xc0) << 6) + second - 0x80;
+
+	if (second != 0)
+		return ((character - 0xe0) << 12) + ((second - 0x80) << 6) + (at[2] - 0x80);
+
+	return character;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x367c80: new; library instance; std::vector<char*>::swap */
+/* s2_proto 0x367cc0: new; library instance; std::vector<char*>::clear */
+/* s2_proto 0x367cd0: new; library instance; std::vector<char*>::vector */
+/* s2_proto 0x5554c0: new; __vt__7CSTable */
+/* s2_proto 0x5589f4: new; 0, the fill value of the vector's resize */

@@ -70,7 +70,6 @@ public:
 	/* @socom-skeleton decl 7CFileCD */
 public:
 	static char * CreatePath(char *, char *);
-	int XferSectorsToCaller(char *, int);
 	int Read(char *, int);
 	static int m_TOCNum;
 	static unsigned char m_streamingActive;
@@ -81,7 +80,7 @@ class CIO
 {
 public:
 	/* port: virtual set and order from __vt__3CIO (0x472e10): 12 slots, all empty (pure)
-	   except fwrite(const char *); no virtual destructor */
+	   except fwrite(const char *); no virtual destructor. SOCOM 2 (0x555470 (s2)): three more */
 	virtual unsigned char Open(const char* name, unsigned int mode = 1) = 0; /* port: default = the mode every one-argument caller passes (zrdr_read 0x23e5cc, _preproc_filter 0x23ef18, CVideo::RestoreImage 0x308c48) */
 	virtual void Close() = 0;
 	virtual bool IsOpen() const = 0;
@@ -92,6 +91,14 @@ public:
 	virtual unsigned int fread(void* buf, int size) = 0;
 	virtual size_t fread(int offset, void** buf) = 0;
 	virtual unsigned int fwrite(const void* buf, int size) = 0;
+	/* SOCOM 2: a read or write that is started and asked after with Sync; CMemCardIO's only. The
+	 * answer is the number of the memory card library's function, 0 when none was started */
+	/* s2_proto 0x274470: new */
+	virtual int fread_async(void*, int) { return 0; }
+	/* s2_proto 0x274480: new */
+	virtual int fwrite_async(const void*, int) { return 0; }
+	/* s2_proto 0x274490: new */
+	virtual bool Sync(int, int*) { return true; }
 	virtual size_t fwrite(const char* buf);
 	virtual void fflush() = 0;
 public:
@@ -104,7 +111,6 @@ class CFileIO : public CIO
 {
 public:
 	CFileIO();
-	CFileIO(const CFileIO& other);
 	~CFileIO() { Close(); } /* inline in the binary: a stack CBufferIO's end calls Close through the CBufferIO, then the CFileIO vtable (ReadDirectory 0x1d8b64-0x1d8b9c) */
 
 	static void SetRootPath(const char* rootPath);
@@ -133,6 +139,7 @@ public:
 	virtual unsigned int fwrite(const void *, int);
 	static void PS2FileName(const char *, char *, bool);
 	static unsigned char m_file_version[32];
+	static char m_cd_folder[256]; /* SOCOM 2: the root path behind its first '\', put before a name that is looked up in the TOC; guess: the name */
 	/* @socom-skeleton end 7CFileIO */
 };
 
@@ -140,7 +147,6 @@ class CBufferIO : public CFileIO
 {
 public:
 	CBufferIO();
-	CBufferIO(const CBufferIO& other);
 	~CBufferIO() { Close(); } /* inline in the binary (see ~CFileIO) */
 
 	void CopyFileIO(const CFileIO* io);
@@ -171,6 +177,7 @@ public:
 	/* @socom-skeleton end 9CBufferIO */
 };
 /* @socom-skeleton body fwrite__7CFileIOFPCc */
+/* s2_proto 0x366190: deviating; compiler only; the table slot (0x2c, was 0x20) and registers */
 /* held from src/gamez/zUtil/util_systemio.cpp:122 */
 inline size_t CFileIO::fwrite(const char* buf)
 {
@@ -190,6 +197,7 @@ inline size_t CFileIO::fwrite(const char* buf)
 }
 
 /* @socom-skeleton body fwrite__3CIOFPCc */
+/* s2_proto 0x3675e0: deviating; compiler only; the table slot (0x2c, was 0x20) and registers */
 /* held from src/gamez/zUtil/util_systemio.cpp:5 */
 inline size_t CIO::fwrite(const char* buf)
 {

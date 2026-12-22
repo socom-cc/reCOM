@@ -58,10 +58,10 @@
 char CFileIO::m_root_path[256] = {104, 111, 115, 116, 48, 58, 46, 92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub m_file_version__7CFileIO */
-unsigned char CFileIO::m_file_version[32] = {0};
+/* s2_proto: removed; (0x44b750) now 0x5c7970, not initialised data */
 
 /* @socom-skeleton stub m_CDmode */
-static unsigned char m_CDmode[4] = {0};
+/* s2_proto: removed; (0x48cf58) now the three bytes 0x55999c .. 0x55999e, not initialised data */
 
 /* @socom-skeleton stub m_TOC__7CFileCD */
 _FILECD *CFileCD::m_TOC;
@@ -76,12 +76,18 @@ unsigned char CFileCD::m_streamingActive;
 bool CFileCD::m_streamingSndActive;
 
 /* @socom-skeleton stub alignedBuffer */
-/* 64-byte aligned: 0x50ec40 in the prototype, 0x527340 (release). It must be: with VAG streaming
-   open the read goes through 989snd's IOP side (snd_StreamSafeCdRead's command 0x38), which
-   delivers the sectors by SIF DMA to a quadword address; unaligned, the data arrived 8 bytes early
-   (the menus' archives read wrong after a won mission, whose debrief music still streams: a
-   garbage key count, a failed allocation, the release's reboot). guess: the attribute's spelling */
-static unsigned char alignedBuffer[8192] __attribute__((aligned(64)));
+/* s2_proto: removed; (0x527340) whole sectors are read straight into the caller's buffer */
+
+/* s2_proto 0x5c7870: new; guess: the name */
+char CFileIO::m_cd_folder[256];
+
+/* 0x5c7970 (s2) */
+unsigned char CFileIO::m_file_version[32];
+
+/* s2_proto 0x55999c: new; m_CDmode, a sceCdRMode: its trycount */
+/* s2_proto 0x55999d: new; its spindlctrl */
+/* s2_proto 0x55999e: new; its datapattern */
+static unsigned char m_CDmode[4];
 
 /* @socom-skeleton body fread__7CFileIOFiPPv */
 size_t CFileIO::fread(int offset, void** buf)
@@ -92,6 +98,7 @@ size_t CFileIO::fread(int offset, void** buf)
 }
 
 /* @socom-skeleton stub SetRootPath__7CFileIOFPCc */
+/* s2_proto 0x367540: deviating; keeps what follows the path's first '\' in m_cd_folder */
 void CFileIO::SetRootPath(const char *path)
 {
 	/* 0x305d30: a CD root also selects the ";1" ISO 9660 version suffix. */
@@ -101,6 +108,11 @@ void CFileIO::SetRootPath(const char *path)
 		strcpy((char*)m_file_version, ";1");
 
 	strcpy(m_root_path, path);
+
+	char* folder = strstr(m_root_path, "\\");
+
+	if (folder != NULL)
+		strcpy(m_cd_folder, folder + 1);
 }
 
 /* @socom-skeleton body __ct__7CFileIOFv */
@@ -114,15 +126,7 @@ CFileIO::CFileIO()
 }
 
 /* @socom-skeleton body __ct__7CFileIOFRC7CFileIO */
-CFileIO::CFileIO(const CFileIO& other)
-{
-	/* 0x305cc0 */
-	m_file = -1;
-	m_filesize = other.m_filesize;
-	m_file = other.m_file;
-	m_cd = other.m_cd; /* port: m_file and m_cd share one word in the binary (union at +4) */
-	m_mode = other.m_mode;
-}
+/* s2_proto: removed; no caller */
 
 /* @socom-skeleton body IsOpen__7CFileIOCFv */
 bool CFileIO::IsOpen() const
@@ -146,16 +150,14 @@ void CFileIO::Release()
 	m_cd = NULL;
 }
 
-/* @socom-skeleton stub PS2FileName__7CFileIOFPCcPcb */
-void CFileIO::PS2FileName(const char *name, char *out, bool useTOC)
+/* the name's parts, however separated, joined by '\\' in upper case (written out in PS2FileName
+ * and Open) */
+static inline void build_disc_path(const char* name, char* path)
 {
-	/* 0x305ae0: normalise separators to '\', prefix the root path (unless the CD TOC is
-	 * used), upper-case everything after the root and add the ";1" version on a CD root. */
-	char path[512];
 	char work[512];
 
+	path[0] = '\0';
 	strcpy(work, name);
-	strcpy(path, "");
 
 	char* token = strtok(work, "/\\");
 
@@ -168,60 +170,99 @@ void CFileIO::PS2FileName(const char *name, char *out, bool useTOC)
 			strcat(path, "\\");
 	}
 
-	u32 i;
+	strupr(path);
+}
+
+/* the length of an open file, -1 for one not open for reading (written out twice in Open) */
+static inline int file_length(int file, unsigned int mode)
+{
+	int length = -1;
+
+	if (file != -1 && (mode & 1) != 0)
+	{
+		length = sceLseek(file, 0, SCE_SEEK_END);
+		sceLseek(file, 0, SCE_SEEK_SET);
+	}
+
+	return length;
+}
+
+/* @socom-skeleton stub PS2FileName__7CFileIOFPCcPcb */
+/* s2_proto 0x367390: deviating; the version ";1" ends a name for the TOC (always) and no longer one with the root path (0x470420, its ";1", is gone); the root path is left as it is */
+void CFileIO::PS2FileName(const char *name, char *out, bool useTOC)
+{
+	/* the name for CFileCD::Find when the disc has a TOC and useTOC, else the root path before it */
+	char path[512];
+
+	build_disc_path(name, path);
 
 	if (useTOC && CFileCD::m_TOC != NULL)
 	{
 		strcpy(out, path);
-		i = 0;
+		strcat(out, ";1");
 	}
 	else
 	{
-		sprintf(out, "%s%s", m_root_path, path);
-		i = strlen(m_root_path);
+		strcpy(out, m_root_path);
+		strcat(out, path);
 	}
-
-	u32 len = strlen(out);
-
-	for (; i < len; i++)
-		out[i] = toupper(out[i]);
-
-	if (strstr(m_root_path, "cdrom") != NULL)
-		strcat(out, ";1");
 }
 
 /* @socom-skeleton body Open__7CFileIOFPCcUi */
+/* s2_proto 0x366f10: deviating; looks for the file on the hard disk's partition (pfs0:/) first; the name is made here, not by PS2FileName; the version ";1" only for the disc */
 unsigned char CFileIO::Open(const char *file, unsigned int mode)
 {
 	/* 0x305880 */
-	char name[1024];
+	char name[512];
+	char path[512];
+	int flags = (mode & 1) != 0 ? SCE_RDONLY : 0;
 
-	PS2FileName(file, name, true);
+	if (mode & 2)
+		flags |= SCE_WRONLY;
+
+	if (mode & 0x10)
+		flags |= SCE_TRUNC;
+
+	if (mode & 8)
+		flags |= SCE_CREAT;
+
 	m_mode = mode;
+	m_file = -1;
+	m_cd = NULL; /* port: the binary's m_file/m_cd union */
+	build_disc_path(file, name);
+
+	if (zSys.pfsError == 0 && zSys.pfsMounted)
+	{
+		strcpy(path, "pfs0:/");
+		char* to = path + 6;
+
+		for (char* from = name; *from != '\0'; from++)
+			*to++ = *from == '\\' ? '/' : *from;
+
+		*to = '\0';
+		m_file = sceOpen(path, flags);
+
+		if (m_file < 0)
+			m_file = -1;
+		else
+			m_filesize = file_length((int)m_file, mode);
+	}
+
+	if (m_file != -1)
+		return IsOpen();
 
 	if (!zSys.isCdBoot)
 	{
-		int flags = (mode & 1) != 0 ? SCE_RDONLY : 0;
+		strcpy(path, m_root_path);
+		strcat(path, name);
+		m_file = sceOpen(path, flags);
 
-		if (mode & 2)
-			flags |= SCE_WRONLY;
-
-		if (mode & 0x10)
-			flags |= SCE_TRUNC;
-
-		if (mode & 8)
-			flags |= SCE_CREAT;
-
-		m_file = sceOpen(name, flags);
-
-		if (-1 < m_file && (mode & 1) != 0)
-		{
-			m_filesize = sceLseek((int)m_file, 0, SCE_SEEK_END);
-			sceLseek((int)m_file, 0, SCE_SEEK_SET);
-		}
+		if (IsOpen())
+			m_filesize = file_length((int)m_file, mode);
 	}
 	else
 	{
+		strcat(name, ";1");
 		CFileCD* cd = new CFileCD;
 
 		if (cd != NULL)
@@ -230,7 +271,7 @@ unsigned char CFileIO::Open(const char *file, unsigned int mode)
 			cd->m_toc = NULL;
 			cd->m_pos = 0;
 			cd->m_buf = NULL;
-			cd->m_sector = (char*)_memalign(0x40, 0x800, "util_sonyio.cpp", 705);
+			cd->m_sector = (char*)_memalign(0x40, 0x800, "util_sonyio.cpp", 890);
 		}
 
 		m_cd = cd;
@@ -257,7 +298,7 @@ unsigned char CFileIO::Open(const char *file, unsigned int mode)
 			if (m_cd != NULL)
 			{
 				if (m_cd->m_sector != NULL)
-					_free(m_cd->m_sector, "util_sonyio.cpp", 710);
+					_zfree(m_cd->m_sector, "util_sonyio.cpp", 895);
 
 				m_cd->m_sector = NULL;
 				delete m_cd;
@@ -272,13 +313,11 @@ unsigned char CFileIO::Open(const char *file, unsigned int mode)
 		}
 	}
 
-	if (!zSys.isCdBoot)
-		return -1 < m_file;
-
-	return m_file != -1 && m_file != 0;
+	return IsOpen();
 }
 
 /* @socom-skeleton body Close__7CFileIOFv */
+/* s2_proto 0x366e40: deviating; frees with _zfree */
 void CFileIO::Close()
 {
 	/* 0x3057b0 */
@@ -298,7 +337,7 @@ void CFileIO::Close()
 		else
 		{
 			if (m_cd->m_sector != NULL)
-				_free(m_cd->m_sector, "util_sonyio.cpp", 710);
+				_zfree(m_cd->m_sector, "util_sonyio.cpp", 895);
 
 			m_cd->m_sector = NULL;
 			delete m_cd;
@@ -310,6 +349,7 @@ void CFileIO::Close()
 }
 
 /* @socom-skeleton body fseek__7CFileIOFii */
+/* s2_proto 0x366d50: deviating; compiler only; registers and branches */
 size_t CFileIO::fseek(int offset, int origin)
 {
 	/* 0x3056d0 */
@@ -349,6 +389,7 @@ size_t CFileIO::fseek(int offset, int origin)
 }
 
 /* @socom-skeleton body fread__7CFileIOFPvi */
+/* s2_proto 0x366d00: deviating; compiler only; a call and a return where the release jumps */
 unsigned int CFileIO::fread(void *buf, int size)
 {
 	/* 0x305680 */
@@ -385,6 +426,7 @@ void CFileIO::fflush()
 }
 
 /* @socom-skeleton stub CreatePath__7CFileCDFPcPc */
+/* s2_proto 0x366ba0: deviating; compiler only; registers and branches */
 char * CFileCD::CreatePath(char *name, char *path)
 {
 	/* 0x305520: "." keeps the path, ".." drops its last component, anything else is appended. */
@@ -416,6 +458,7 @@ char * CFileCD::CreatePath(char *name, char *path)
 }
 
 /* @socom-skeleton stub BuildTOC__7CFileCDFv */
+/* s2_proto 0x3666c0: deviating; 450 directories (was 256) and 1500 files (was 1024); a directory's size is rounded up to whole sectors; frees with _zfree */
 void CFileCD::BuildTOC()
 {
 	/* 0x305010: walk the ISO 9660 tree breadth-first from the primary volume descriptor
@@ -429,7 +472,7 @@ void CFileCD::BuildTOC()
 		int sectors;
 	};
 
-	DirEntry dirs[256];
+	DirEntry dirs[450];
 	char path[512];
 	CFileCD cd;
 
@@ -438,10 +481,10 @@ void CFileCD::BuildTOC()
 	path[0] = '\0';
 	int done = 0;
 	m_CDmode[2] = 0;
-	m_TOC = (_FILECD*)zmalloc(0x4000);
+	m_TOC = (_FILECD*)_malloc(24000, "util_sonyio.cpp", 730);
 	m_TOCNum = 0;
 
-	char* buf = (char*)zmemalign(0x40, 0x810);
+	char* buf = (char*)_memalign(0x40, 0x810, "util_sonyio.cpp", 734);
 	/* port deviation: the ELF leaves these 16 bytes uninitialised; a sector whose last record
 	 * ends at 0x800 makes the walk below read buf[0x800], which in the ELF is whatever the
 	 * heap held. Zeroed so that read ends the sector instead of parsing heap bytes. */
@@ -451,7 +494,7 @@ void CFileCD::BuildTOC()
 	cd.m_toc = NULL;
 	cd.m_pos = 0;
 	cd.m_buf = NULL;
-	cd.m_sector = (char*)zmemalign(0x40, 0x800);
+	cd.m_sector = (char*)_memalign(0x40, 0x800, "util_sonyio.cpp", 890);
 
 	if (cd.m_headSector != 0x10)
 	{
@@ -465,12 +508,9 @@ void CFileCD::BuildTOC()
 	int rootSize = pvd[0xa6] + (pvd[0xa7] << 8) + (pvd[0xa8] << 16) + (pvd[0xa9] << 24);
 	int rootSector = pvd[0x9e] + (pvd[0x9f] << 8) + (pvd[0xa0] << 16) + (pvd[0xa1] << 24);
 
-	if (rootSize > 0 && rootSize < 0x800)
-		rootSize = 0x800;
-
 	dirs[0].sector = rootSector;
-	dirs[0].sectors = rootSize / 0x800;
-	dirs[0].name = (char*)zmalloc(1);
+	dirs[0].sectors = (rootSize + 0x7ff) / 0x800;
+	dirs[0].name = (char*)_malloc(1, "util_sonyio.cpp", 747);
 	strcpy(dirs[0].name, "");
 
 	int count = 1;
@@ -513,7 +553,7 @@ void CFileCD::BuildTOC()
 						toc->startSector = extent;
 						toc->sectorSize = size;
 						size_t nameLen = strlen(recName);
-						toc->name = (char*)zmalloc(strlen(path) + 3 + nameLen);
+						toc->name = (char*)_malloc(strlen(path) + 3 + nameLen, "util_sonyio.cpp", 801);
 						toc->name[0] = '\0';
 
 						if (strlen(path) != 0)
@@ -526,13 +566,10 @@ void CFileCD::BuildTOC()
 					}
 					else
 					{
-						if (size != 0 && size < 0x800)
-							size = 0x800;
-
 						DirEntry& sub = dirs[count];
 						sub.sector = extent;
-						sub.sectors = size >> 11;
-						sub.name = zstrdup(CreatePath(recName, path));
+						sub.sectors = ((s64)(s32)size + 0x7ff) >> 11;
+						sub.name = _zstrdup(CreatePath(recName, path), "util_sonyio.cpp", 818);
 						CreatePath((char*)"..", path);
 						count++;
 					}
@@ -544,15 +581,16 @@ void CFileCD::BuildTOC()
 	} while (done != count);
 
 	for (int i = 0; i < done; i++)
-		zfree(dirs[i].name);
+		_zfree(dirs[i].name, "util_sonyio.cpp", 851);
 
 	if (cd.m_sector != NULL)
-		zfree(cd.m_sector);
+		_zfree(cd.m_sector, "util_sonyio.cpp", 895);
 
 	cd.m_sector = NULL;
 }
 
 /* @socom-skeleton stub Find__7CFileCDFPCc */
+/* s2_proto 0x366600: deviating; puts CFileIO::m_cd_folder before the name */
 _FILECD * CFileCD::Find(const char *name)
 {
 	/* 0x304f70: linear search of the TOC by exact (upper-case, ";1") path. */
@@ -561,9 +599,13 @@ _FILECD * CFileCD::Find(const char *name)
 	if (m_TOC == NULL)
 		return NULL;
 
+	char path[256];
+	strcpy(path, CFileIO::m_cd_folder);
+	strcat(path, name);
+
 	for (int i = 0; i < m_TOCNum && found == NULL; i++)
 	{
-		if (strcmp(name, m_TOC[i].name) == 0)
+		if (strcmp(path, m_TOC[i].name) == 0)
 			found = &m_TOC[i];
 	}
 
@@ -571,38 +613,21 @@ _FILECD * CFileCD::Find(const char *name)
 }
 
 /* @socom-skeleton stub XferSectorsToCaller__7CFileCDFPci */
-int CFileCD::XferSectorsToCaller(char *buf, int count)
+/* s2_proto: removed; written out in Read, without the unaligned half */
+
+/* Read `count` whole sectors from the head straight to buf; the bytes (written out three times in
+ * Read; SOCOM 1's XferSectorsToCaller) */
+static inline int cd_read_whole_sectors(CFileCD* cd, char* buf, int count)
 {
-	/* 0x304e60: whole sectors straight into a 16-byte aligned buffer, else one by one
-	 * through alignedBuffer. */
 	snd_StreamSafeCdSync(0);
-
-	if (((u32)buf & 0xf) == 0)
-	{
-		snd_StreamSafeCdRead(m_headSector, count, buf, (sceCdRMode*)m_CDmode);
-		snd_StreamSafeCdGetError();
-		m_headSector += count;
-	}
-	else
-	{
-		for (int i = 0; i < count; i++)
-		{
-			int sector = m_headSector;
-			m_headSector = sector + 1;
-			snd_StreamSafeCdRead(sector, 1, alignedBuffer, (sceCdRMode*)m_CDmode);
-			snd_StreamSafeCdGetError();
-			snd_StreamSafeCdSync(0);
-			memcpy(buf, alignedBuffer, 0x800);
-			buf += 0x800;
-		}
-	}
-
-	m_pos += count * 0x800;
+	snd_StreamSafeCdRead(cd->m_headSector, count, buf, (sceCdRMode*)m_CDmode);
+	snd_StreamSafeCdGetError();
+	cd->m_headSector += count;
+	cd->m_pos += count * 0x800;
 	snd_StreamSafeCdSync(0);
 	return count * 0x800;
 }
 
-/* @socom-skeleton stub Read__7CFileCDFPci */
 /* Read the head sector into m_sector and point m_buf at the current position in it
  * (the binary repeats this sequence inline in Read). */
 static void cd_read_sector(CFileCD* cd)
@@ -616,15 +641,17 @@ static void cd_read_sector(CFileCD* cd)
 	snd_StreamSafeCdSync(0);
 }
 
+/* @socom-skeleton stub Read__7CFileCDFPci */
+/* s2_proto 0x366230: deviating; whole sectors go to any address, not only an aligned one */
 int CFileCD::Read(char *buf, int count)
 {
-	/* 0x304b60: sector-buffered reads; whole sectors go through XferSectorsToCaller. */
+	/* 0x304b60: sector-buffered reads; whole sectors go straight to buf. */
 	int sectors = count >> 11;
 
 	if ((m_pos & 0x7ff) == 0)
 	{
 		if ((count & 0x7ff) == 0)
-			return XferSectorsToCaller(buf, sectors);
+			return cd_read_whole_sectors(this, buf, sectors);
 
 		if (count < 0x800)
 		{
@@ -635,7 +662,7 @@ int CFileCD::Read(char *buf, int count)
 			return count;
 		}
 
-		int done = XferSectorsToCaller(buf, sectors);
+		int done = cd_read_whole_sectors(this, buf, sectors);
 		cd_read_sector(this);
 		u32 rest = count - sectors * 0x800;
 		memcpy(buf + done, m_buf, rest);
@@ -666,7 +693,7 @@ int CFileCD::Read(char *buf, int count)
 
 	if ((int)rest > 0x7ff)
 	{
-		int done = XferSectorsToCaller(dst, (int)rest >> 11);
+		int done = cd_read_whole_sectors(this, dst, (int)rest >> 11);
 		dst += done;
 		rest -= done;
 		total = avail + done;
@@ -684,3 +711,6 @@ int CFileCD::Read(char *buf, int count)
 	m_pos += rest;
 	return total + rest;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x555470: deviating; __vt__3CIO; three more slots (fread_async, fwrite_async, Sync) */

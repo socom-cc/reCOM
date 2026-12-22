@@ -91,6 +91,7 @@ class C2D;
 class C2DFont;
 class C2DTTFFont;
 class CUIVariable;
+class CLocale;
 
 namespace zdb
 {
@@ -367,6 +368,10 @@ class C2DString : public C2D
 {
 public:
 	C2DString();
+
+	/* SOCOM 2 */
+	static CLocale* GetLocale();
+	static void LocaleChanged();
 
 	void AddCharacter(char character);
 

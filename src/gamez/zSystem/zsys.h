@@ -70,6 +70,8 @@ void _free(void* block, const char* file, int line);
  * pools goes back to its pool, any other to _free. Interim, until that file is reconstructed: our
  * _calloc does not use the pools, so every block goes to _free. Not the zfree macro above. */
 inline void _zfree(void* block, const char* file, int line) { _free(block, file, line); }
+/* SOCOM 2's _zstrdup (0x4fe590 (s2), the same file): a copy in a block of those pools. Interim, as _zfree */
+inline char* _zstrdup(const char* str, const char* file, int line) { return _strdup(str, file, line); }
 void* _new(size_t size, const char* file, int line); /* _new__FUiPCci (0x2f4830) */
 void* _new_vec(size_t size, const char* file, int line); /* _new_vec__FUiPCci (0x2f4780) */
 void _delete(void* block, const char* file, int line); /* _delete__FPvPCci (0x2f48a0; no owning unit yet) */
@@ -231,6 +233,9 @@ public:
 	u32 timerTicksPerSecond;
 	f32 timerScale;
 
+	/* SOCOM 2: the hard disk's partition (pfs0:); guess: both names */
+	s32 pfsError;    /* +0x2c: 0 when it is ready; zSysInit sets -1 and nothing else writes it */
+	bool pfsMounted; /* +0x30: only ever cleared (zSysInit, RebootIOP) */
 };
 
 class CSched_Task;

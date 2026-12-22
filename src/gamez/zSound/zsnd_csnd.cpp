@@ -1634,3 +1634,68 @@ void CSnd::ReleaseStreamGroupVolTemp()
 			m_fadetime = 0.01f;
 	}
 }
+
+/* s2_proto 0x5c6c00: new */
+zar::CZAR CSnd::m_voiceArchive;
+/* s2_proto 0x5589b0: new */
+s32 CSnd::m_voiceoffset = -1;
+
+/* s2_proto 0x343ba0: new */
+bool CSnd::OpenVoiceArchives(LOCALE_LANGUAGE language)
+{
+	/* the voices of a language and VAGSTORE.ZAR, the directories only. ELF: each file's lower-case
+	 * name is made too (run/sounds/vags_eng.zar) and not used; no name for LANGUAGE_TEST */
+	char name[128];
+	char disc_name[128];
+
+	if (m_isDisabled)
+		return false;
+
+	if (vagArchiveIsOpen && !m_isDisabled)
+	{
+		m_vagArchive.Close();
+		m_voiceArchive.Close();
+		vagArchiveIsOpen = false;
+	}
+
+	if (language == LANGUAGE_KOREA)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_KOR.ZAR");
+	else if (language == LANGUAGE_FRANCE)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_FRN.ZAR");
+	else if (language == LANGUAGE_GERMANY)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_GER.ZAR");
+	else if (language == LANGUAGE_SPAIN)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_SPN.ZAR");
+	else if (language == LANGUAGE_ITALY)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_ITL.ZAR");
+	else if (language == LANGUAGE_JAPAN)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_JPN.ZAR");
+	else if (language == LANGUAGE_STATES || language == LANGUAGE_UK)
+		sprintf(name, "RUN\\SOUNDS\\VAGS_ENG.ZAR");
+
+	vagArchiveIsOpen = true;
+	sprintf(disc_name, "%s;1", name);
+	_FILECD* file = CFileCD::Find(disc_name);
+
+	if (file != NULL)
+		m_voiceoffset = file->startSector;
+
+	bool opened = m_voiceArchive.Open(name, 0, 0x21, 16);
+
+	if (opened)
+		m_voiceArchive.CloseKeepDir();
+
+	sprintf(name, "RUN\\SOUNDS\\VAGSTORE.ZAR");
+	sprintf(disc_name, "%s;1", name);
+	file = CFileCD::Find(disc_name);
+
+	if (file != NULL)
+		m_vagoffset = file->startSector;
+
+	opened = m_vagArchive.Open(name, 0, 0x21, 16);
+
+	if (opened)
+		m_vagArchive.CloseKeepDir();
+
+	return opened;
+}

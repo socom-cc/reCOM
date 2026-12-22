@@ -6,7 +6,7 @@
 #ifndef ZUTIL_STACK_H
 #define ZUTIL_STACK_H
 
-/* s2_proto: removed; CFileStack and its object fstack, the text reader's open files: an included
+/* SOCOM 2 has no CFileStack and its object fstack, the text reader's open files: an included
  * file is read by a CRdrIO of its own now (CRdrIO::Preprocess, zrdr_parse.cpp). The annotation block
  * above keeps the prototype's owner record: ~CFileStack 0x23fa70 (0x242fd0 (release)). */
 

@@ -29,6 +29,7 @@
 #include "gamez/zCamera/zcam.h"
 #include "gamez/zMath/zmath.h"
 #include "ztwod.h"
+#include "gamez/zUtil/util_localization.h"
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
 namespace zdb {
@@ -572,4 +573,21 @@ void C2DString::SetFont(C2DFont *font)
 
 	if (m_color.w == 128.0f)
 		SetTrans(m_font->m_opacity * 128.0f);
+}
+
+/* s2_proto 0x5c7840: new; the game's texts; guess: the name */
+static CLocale locale;
+/* s2_proto 0x559968: new; how often the language changed (a string made under another number is laid out again); guess: the name */
+static s32 locale_changes;
+
+/* s2_proto 0x361e10: new */
+void C2DString::LocaleChanged()
+{
+	locale_changes++;
+}
+
+/* s2_proto 0x361ec0: new */
+CLocale* C2DString::GetLocale()
+{
+	return &locale;
 }

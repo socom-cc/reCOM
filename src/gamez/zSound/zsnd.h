@@ -12,6 +12,7 @@
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zSystem/zsys.h"
 #include "gamez/zValve/zvalve.h"
+#include "gamez/zUtil/util_language.h"
 
 class CSnd;
 class CSndInstance;
@@ -78,6 +79,7 @@ public:
 	static void Close();
 	static void UIOpen();
 	static void NetOpen();
+	static bool OpenVoiceArchives(LOCALE_LANGUAGE language); /* SOCOM 2; Init calls it with 0 there (zSound's part) */
 	static void AddNewCSnd(CSnd* sound);
 	static CSnd* GetSoundByName(const char* name);
 	static bool GetSubtitles();
@@ -100,9 +102,11 @@ public:
 	static bool m_vagEnabled;
 	static bool m_listenerIsValid;
 	static zar::CZAR m_vagArchive;
+	static zar::CZAR m_voiceArchive; /* SOCOM 2: VAGS_<language>.ZAR; guess: the name */
 	static zar::CZAR m_bnkArchive;
 	static s32 m_bnkoffset;
 	static s32 m_vagoffset;
+	static s32 m_voiceoffset; /* SOCOM 2: its first sector; guess: the name */
 
 	static std::vector<u32> m_bankloaded; /* vector_pod<Ui>: 1 = the bank at that index loaded */
 	static std::vector<u32> m_soundbank; /* vector_pod<Ui>: 989snd bank handles, by bank index */

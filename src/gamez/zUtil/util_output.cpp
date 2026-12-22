@@ -15,6 +15,8 @@
 
 #include "zutil.h"
 #include <algorithm> /* std::remove_if (UnRegisterRebootCallback) */
+#include <ctype.h>
+#include <string.h>
 
 /* @socom-skeleton stub debug */
 /* release: removed; the log object pointer 0x47659c: zUtilInit no longer makes the log object, zUtilUninit no longer deletes it */
@@ -27,6 +29,11 @@ void zUtilInit(const char* log)
 	 * (main still passes gopt.doLog ? "ftslog.txt" : NULL, 0x14168c (release)) with an empty body. */
 	(void)log;
 }
+
+/* s2_proto 0x5c7860: new; never filled; guess: the name and the element, a class without a destructor of its own */
+/* s2_proto 0x5c7864: new; its size */
+/* s2_proto 0x5c7868: new; its data */
+static std::vector<CMissionFolder> mission_folders;
 
 /* @socom-skeleton stub zUtilUninit__Fv */
 /* release 0x31b390: deviating; a bare return (jr ra; nop): no log object to delete */
@@ -52,6 +59,7 @@ int CIOPManager::RegisterRebootCallback(bool (*callback)(CIOPManager::RebootPhas
 }
 
 /* @socom-skeleton stub UnRegisterRebootCallback__11CIOPManagerFi */
+/* s2_proto 0x365970: deviating; compiler only; the vector's ends are kept on the stack; the literal of its insert is another copy (0x527500, was 0x470360) */
 void CIOPManager::UnRegisterRebootCallback(int id)
 {
 	/* 0x304420: drop the registrant with that id (remove_if with the delid functor) */
@@ -73,3 +81,28 @@ void CIOPManager::UnRegisterRebootCallback(int id)
 
 /* @socom-skeleton stub __dt__7COutputFv */
 /* release: removed; its only caller zUtilUninit is empty now */
+
+/* s2_proto 0x365a50: new */
+char* strupr(char* str)
+{
+	/* port: the C library's declaration (<string.h>); the ELF's returns nothing of use */
+	u32 length = strlen(str);
+
+	for (u32 i = 0; i < length; i++)
+		str[i] = toupper(str[i]);
+
+	return str;
+}
+
+/* s2_proto 0x365960: new */
+std::vector<CMissionFolder>& GetMissionFolders()
+{
+	/* Unload_MissionReader (0x1f9e10 (s2)) calls it and does not use the answer */
+	return mission_folders;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x366110: new; library instance; std::__vector_imp<CIOPManager::CRegistrant,0>::~__vector_imp */
+/* s2_proto 0x54e890: new; __sinit_util_output.cpp; the compiler's start-up code of mission_folders */
+/* s2_proto 0x527500: new; the string "vector::insert length error\n" */
+/* s2_proto 0x5c7850: new; the exit record of mission_folders */
