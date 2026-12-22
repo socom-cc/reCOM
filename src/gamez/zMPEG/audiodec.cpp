@@ -16,6 +16,7 @@
  * 989snd's movie sound plays (snd_InitMovieSound / snd_StartMovieSound). */
 
 #include "gamez/zMPEG/zmpeg.h"
+#include "gamez/zSound/zsnd.h" /* CSnd::SetAutoReverb, CSnd::GetReverbDepth */
 #include <989snd.h> /* snd_*MovieSound, snd_GetTransStatus */
 #include <sifdev.h> /* sceSifSetDma, sceSifDmaStat */
 #include <eekernel.h> /* FlushCache */
@@ -24,6 +25,9 @@
 /* @socom-skeleton end forward */
 
 static void iopGetArea(int *dst0, int *dsz0, int *dst1, int *dsz1, AudioDec *ad, int pos); /* 0x350c20 (release), below */
+
+/* s2_proto 0x559b3c: new; the reverb depth from before the movie. guess: the name */
+static int savedReverbDepth;
 
 /* one EE -> IOP SIF DMA, waited for (each transfer in sendToIOP2area) */
 static void SendDma(unsigned char *src, int dst, int size)
@@ -41,6 +45,7 @@ static void SendDma(unsigned char *src, int dst, int size)
 }
 
 /* @socom-skeleton stub audioDecCreate__FP8AudioDecPUcii */
+/* s2_proto 0x396840: deviating; the reverb depth put aside and the reverb switched off; snd_InitMovieSound takes six arguments */
 unsigned char audioDecCreate(AudioDec *ad, unsigned char *buff, int buffSize, int iopBuffSize)
 {
 	/* 0x334bd0 */
@@ -55,7 +60,9 @@ unsigned char audioDecCreate(AudioDec *ad, unsigned char *buff, int buffSize, in
 	ad->iopBuffSize = iopBuffSize;
 	ad->iopLastPos = 0;
 	ad->iopPausePos = 0;
-	ad->iopBuff = snd_InitMovieSound(iopBuffSize, 819, 0, 2);
+	savedReverbDepth = CSnd::GetReverbDepth();
+	CSnd::SetAutoReverb(0);
+	ad->iopBuff = snd_InitMovieSound(iopBuffSize, 0, 819, 0, 2, 2);
 	return ad->iopBuff >= 0;
 }
 
@@ -75,14 +82,18 @@ void audioDecReset(AudioDec *ad)
 }
 
 /* @socom-skeleton stub audioDecDelete__FP8AudioDec */
+/* s2_proto 0x396810: deviating; the reverb depth put back */
 unsigned char audioDecDelete(AudioDec *)
 {
 	/* 0x334b60 */
+	CSnd::SetAutoReverb(savedReverbDepth);
+	savedReverbDepth = 0;
 	snd_CloseMovieSound();
 	return 1;
 }
 
 /* @socom-skeleton stub audioDecBeginPut__FP8AudioDecPPUcPiPPUcPi */
+/* s2_proto 0x3966a0: deviating; compiler only; the order of three instructions */
 void audioDecBeginPut(AudioDec *ad, unsigned char **ptr0, int *len0, unsigned char **ptr1, int *len1)
 {
 	/* 0x334aa0: where the next bytes go - the header until it is complete, then the free
@@ -116,6 +127,7 @@ void audioDecBeginPut(AudioDec *ad, unsigned char **ptr0, int *len0, unsigned ch
 }
 
 /* @socom-skeleton stub audioDecEndPut__FP8AudioDeci */
+/* s2_proto 0x396610: deviating; compiler only; one nop */
 void audioDecEndPut(AudioDec *ad, int len)
 {
 	/* 0x334a10 */
@@ -147,15 +159,17 @@ unsigned char audioDecIsPreset(AudioDec *ad)
 }
 
 /* @socom-skeleton stub audioDecStart__FP8AudioDec */
+/* s2_proto 0x3967b0: deviating; snd_StartMovieSound takes two more arguments, 0 and 0 */
 void audioDecStart(AudioDec *ad)
 {
 	/* 0x3349a0 */
-	snd_StartMovieSound(ad->iopBuff, ad->iopBuffSize / 1024 * 1024, ad->iopBuff + ad->iopPausePos);
+	snd_StartMovieSound(ad->iopBuff, ad->iopBuffSize / 1024 * 1024, ad->iopBuff + ad->iopPausePos, 0, 0);
 	ad->state = 2;
 }
 
 /* @socom-skeleton stub audioDecSendToIOP__FP8AudioDec */
 /* release 0x350d00: deviating; the playing state's IOP areas come from the new iopGetArea (which sends nothing while the IOP position is within 1 KB past the last write) */
+/* s2_proto 0x396430: deviating; compiler only; two instructions swapped, one nop */
 int audioDecSendToIOP(AudioDec *ad)
 {
 	/* 0x3347c0: move whole KB of the ring to the IOP buffer - before playback as much as
@@ -208,6 +222,7 @@ int audioDecSendToIOP(AudioDec *ad)
 }
 
 /* release 0x350c20: new; iopGetArea (name: the user's decision, name sheet row 316; the SDK audio-decoder sample's static of that name) */
+/* s2_proto 0x396350: deviating; compiler only; one nop moved */
 static void iopGetArea(int *dst0, int *dsz0, int *dst1, int *dsz1, AudioDec *ad, int pos)
 {
 	/* the IOP areas for the next transfer while playing: from the last write up to 1 KB
@@ -248,6 +263,7 @@ static void iopGetArea(int *dst0, int *dsz0, int *dst1, int *dsz1, AudioDec *ad,
 }
 
 /* @socom-skeleton stub sendToIOP2area__FiiiiPUciPUci */
+/* s2_proto 0x395fe0: deviating; compiler only; the order of the tests and the registers */
 int sendToIOP2area(int dst0, int dsz0, int dst1, int dsz1, unsigned char *src0, int ssz0, unsigned char *src1, int ssz1)
 {
 	/* 0x334460: two source pieces into two destination areas, clipped to the room */

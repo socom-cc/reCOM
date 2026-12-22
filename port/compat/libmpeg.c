@@ -15,7 +15,8 @@
  *     allocated).
  *   - demultiplexing: a program-stream parser here (pack/system headers, PES packets):
  *     video PES (0xE0 + channel) payloads go to the M2V stream callback, private stream 1
- *     (0xBD, SPU2 PCM) payloads to the PCM callback. A callback answering 0 (no room)
+ *     (0xBD) payloads that start ff a0 (SPU2 PCM) to the callback of the channel in the next
+ *     two bytes, as Sony's library does; those of a channel without one are passed over. A callback answering 0 (no room)
  *     stops the parse; the packet stays unconsumed. Packets cut by the end of a read are
  *     kept here and completed by the next call. After the program end code (0x000001B9)
  *     nothing more is taken.
@@ -50,14 +51,20 @@ void socom_port_trace(const char *fmt, ...);
 #define SPR_SAVE_SIZE 0x3c00
 #define CARRY_SIZE (65536 + 16)
 
+#define PCM_CHANNELS 4 /* the game registers at most two */
+
 typedef struct {
     sceMpegCallback cb[7];
     void *cbdata[7];
     sceMpegCallback video;
     void *video_data;
     int video_ch;
-    sceMpegCallback pcm;
-    void *pcm_data;
+    struct {
+        sceMpegCallback cb;
+        void *data;
+        int ch;
+    } pcm[PCM_CHANNELS];
+    int pcm_count;
     unsigned char *frame; /* decoder output (row-major macroblocks) */
     int frame_size;
     int frame_owned;      /* allocated here (else the caller's work area) */
@@ -279,9 +286,19 @@ sceMpegCallback sceMpegAddStrCallback(sceMpeg *mp, sceMpegStrType strType, int c
         sys->video_data = anyData;
         sys->video_ch = ch;
     } else if (strType == sceMpegStrPCM) {
-        old = sys->pcm;
-        sys->pcm = callback;
-        sys->pcm_data = anyData;
+        int i = 0;
+
+        while (i < sys->pcm_count && sys->pcm[i].ch != ch)
+            i++;
+        if (i == PCM_CHANNELS)
+            return NULL;
+        if (i == sys->pcm_count)
+            sys->pcm_count++;
+        else
+            old = sys->pcm[i].cb;
+        sys->pcm[i].cb = callback;
+        sys->pcm[i].data = anyData;
+        sys->pcm[i].ch = ch;
     }
     return old;
 }
@@ -412,10 +429,20 @@ static int dispatch(sceMpeg *mp, mpeg_sys *sys, const unsigned char *p, int len)
         cb = sys->video;
         data = sys->video_data;
         rec.type = (sceMpegCbType)sceMpegCbStr;
-    } else if (id == 0xbd && sys->pcm != NULL) {
-        cb = sys->pcm;
-        data = sys->pcm_data;
-        rec.type = (sceMpegCbType)sceMpegCbStr;
+    } else if (id == 0xbd) {
+        const unsigned char *head;
+        int i, ch;
+
+        if (pes_payload(p, len, &head, &rec.pts) >= 4 && head[0] == 0xff && head[1] == 0xa0) {
+            ch = head[2] << 8 | head[3];
+            for (i = 0; i < sys->pcm_count; i++)
+                if (sys->pcm[i].ch == ch) {
+                    cb = sys->pcm[i].cb;
+                    data = sys->pcm[i].data;
+                    rec.type = (sceMpegCbType)sceMpegCbStr;
+                    break;
+                }
+        }
     }
     if (cb == NULL)
         return 1;

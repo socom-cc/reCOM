@@ -196,8 +196,8 @@ bool CCinematicState::Init()
 	__asm__ volatile("sync.l");
 	void* work = pBuffer_MotionRdr;
 	CVideo::WriteGsMemory(gsTexAddr, (unsigned __int128*)work, mpegWorkspaceSize);
-	CMPEG::SetMaxHeight(224);
-	CMPEG::SetDisplayHeight(224);
+	CMPEG::SetDisplayHeight(224); /* SOCOM 2's one setter: the size of the work areas */
+	_Display_Height = 224; /* as the release's SetDisplayHeight did; until this class is SOCOM 2's */
 	CMPEG::Init(work, mpegWorkspaceSize);
 
 	if (m_moviename)
@@ -274,6 +274,7 @@ void CCinematicState::UnInit()
 	 * zVid.blankDisplay is set as well. At the end the player's controller has its pad
 	 * buttons cleared and every sound instance resumes. */
 	CMPEG::Uninit();
+	_Display_Height = 448; /* CMPEG::Run set it back for the next movie until SOCOM 2 */
 	zSysFifoEnd();
 	zSysFifoDisable();
 	CVideo::ReadGsMemory(gsTexAddr, (unsigned __int128*)pBuffer_MotionRdr, mpegWorkspaceSize);

@@ -35,13 +35,16 @@ struct _strfile
 };
 
 /* @socom-skeleton stub nonBlockReadReq */
+/* s2_proto 0x559b80: deviating; size-only (four bytes and the gap after them) */
 static int nonBlockReadReq;
 
 /* @socom-skeleton stub infile */
+/* s2_proto 0x5df010: deviating; size-only (20 bytes and the gap after them) */
 static _strfile infile;
 
 /* @socom-skeleton stub strFileOpen__FPCc */
 /* release 0x352270: deviating; the disc stream through libcdvd (sceCdDiskReady, sceCdStInit, sceCdStStart; were snd_StreamSafeCdSync and 989dstrm's extern calls 0 / 1); no streaming flag here (CMPEG::Run sets it) */
+/* s2_proto 0x397a30: deviating; a movie the disc does not have closes the stream again (strFileClose inline) */
 unsigned char strFileOpen(const char *name)
 {
 	/* 0x335b10: from the disc the movie streams (an 80-sector IOP buffer in 5 banks);
@@ -58,7 +61,10 @@ unsigned char strFileOpen(const char *name)
 		infile.toc = CFileCD::Find(path);
 
 		if (infile.toc == NULL)
+		{
+			strFileClose();
 			return 0;
+		}
 
 		infile.size = infile.toc->sectorSize;
 		sceCdRMode mode;
@@ -100,6 +106,7 @@ unsigned char strFileOpen(const char *name)
 
 /* @socom-skeleton stub strFileRewind__Fv */
 /* release 0x352200: deviating; the disc stream seeks through sceCdStSeek (was 989dstrm's extern call 2) */
+/* s2_proto 0x3979c0: deviating; compiler only; one nop */
 unsigned char strFileRewind()
 {
 	/* 0x335a80: back to the first sector / byte. ELF quirk kept: a failed seek closes
@@ -122,6 +129,7 @@ unsigned char strFileRewind()
 
 /* @socom-skeleton stub strFileClose__Fv */
 /* release 0x3521b0: deviating; the disc stream stops through sceCdStStop (was 989dstrm's extern call 4); no streaming flag here (CMPEG::End clears it) */
+/* s2_proto 0x397960: deviating; compiler only; the disc stream tested the other way round */
 unsigned char strFileClose()
 {
 	/* 0x335a10 */
@@ -140,6 +148,7 @@ unsigned char strFileClose()
 
 /* @socom-skeleton stub strFileRead__FPvi */
 /* release 0x352110: deviating; the disc stream reads through sceCdStRead, mode 0 (was 989dstrm's extern call 5); the sector count a signed shift */
+/* s2_proto 0x3978b0: deviating; compiler only; the order of the two branches */
 int strFileRead(void *buf, int size)
 {
 	/* 0x335960: whole sectors from the stream (what it has buffered; 0 while it waits),
@@ -173,15 +182,12 @@ void setLoadImageTags(unsigned int *tags, void *image, int width, int height, un
 	setLoadImageTagsYX(tags, image, 1024, width, height, dbp);
 }
 
-/* release 0x3520d0: new; name: the user's decision, row 317 (was fn_003520d0) */
-void setFillImageTags(unsigned int *tags, void *image, int width, int height, unsigned int dbp)
-{
-	/* one macroblock repeated over the area (step 0): startPss's black frame buffer */
-	setLoadImageTagsYX(tags, image, 0, width, height, dbp);
-}
+/* release 0x3520d0: new; setFillImageTags; name: the user's decision, row 317 (was fn_003520d0) */
+/* gone in SOCOM 2: startPss no longer clears the frame buffer */
 
 /* @socom-skeleton stub setLoadImageTagsYX__FPUiPviiiUi */
 /* release 0x351e90: deviating; no _Display_Height clip: every macroblock row is loaded, EOP on the last row of the last column */
+/* s2_proto 0x397650: deviating; compiler only; the 64-bit words put together in other registers */
 void setLoadImageTagsYX(unsigned int *tags, void *image, int step, int width, int height, unsigned int dbp)
 {
 	/* 0x3356e0: a GIF DMA chain (written uncached) that loads the picture's 16x16

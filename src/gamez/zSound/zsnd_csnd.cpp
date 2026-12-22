@@ -146,6 +146,12 @@ namespace {
 bool g_bDialogEnabled = true;
 }
 
+/* SOCOM 2's word at 0x5598a0 (s2) (no row of the data map): the depth of the reverb that is on, 0 when off. guess: the
+ * name. zSound is still the release's: PostTick and Init keep it here as SOCOM 2's do */
+namespace {
+int g_iCurReverbDepth;
+}
+
 /* @socom-skeleton stub m_vagoffset__4CSnd */
 int CSnd::m_vagoffset = -1;
 
@@ -428,6 +434,7 @@ void CSnd::Init()
 		m_hasreverb = false;
 	}
 
+	g_iCurReverbDepth = 0;
 	theIOPManager.RegisterRebootCallback(IOPRebootHandler, NULL);
 	snd_system_initialized = true;
 #ifdef SOCOM_PORT
@@ -1411,12 +1418,14 @@ bool CSnd::PostTick(f32 dT, void* buf)
 			if (!m_hasreverb)
 			{
 				snd_AutoReverb(3, g_iReverbDepth, g_iReverbTime, 3);
+				g_iCurReverbDepth = g_iReverbDepth;
 				m_hasreverb = true;
 			}
 		}
 		else if (m_hasreverb)
 		{
 			snd_AutoReverb(3, 0, g_iReverbTime, 3);
+			g_iCurReverbDepth = 0;
 			m_hasreverb = false;
 		}
 
@@ -1486,6 +1495,18 @@ void CSnd::WaitForCDRead()
 
 	while (snd_StreamSafeCheckCDIdle(1) == 0)
 		;
+}
+
+/* s2_proto 0x343300: new; the depth of the reverb that is on (audioDecCreate puts it aside) */
+int CSnd::GetReverbDepth()
+{
+	return g_iCurReverbDepth;
+}
+
+/* s2_proto 0x3432e0: new; the reverb of the second core to a depth, without touching the depth GetReverbDepth gives */
+void CSnd::SetAutoReverb(int depth)
+{
+	snd_AutoReverb(2, depth, 240, 3);
 }
 
 /* @socom-skeleton stub SetReverbDepth__4CSndFPCf */

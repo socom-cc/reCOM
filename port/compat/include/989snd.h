@@ -83,10 +83,10 @@ void snd_PlayVAGStreamByLoc_CB(int loc1, int loc2, int offset1, int offset2, int
 int snd_StreamSafeCheckCDIdle(int wait);
 
 /* MPEG audio (0x2ea540 .. 0x2ea4e0) and calls into other IOP modules (0x2ea4a0 ..). */
-int snd_InitMovieSound(int a0, int a1, int a2, int a3);
+int snd_InitMovieSound(int a0, int a1, int a2, int a3, int a4, int a5); /* SOCOM 2: six arguments (were four) */
 int snd_CloseMovieSound(void);
 int snd_ResetMovieSound(void);
-int snd_StartMovieSound(int a0, int a1, int a2);
+int snd_StartMovieSound(int a0, int a1, int a2, int a3, int a4); /* SOCOM 2: five (were three) */
 int snd_GetTransStatus(void);
 int snd_DoExternCall(int a0, int a1, int a2, int a3, int a4, int a5, int a6);
 void snd_DoExternCall_A(int a0, int a1, int a2, int a3, int a4, int a5, int a6);

@@ -23,7 +23,7 @@
 
 #include "zmpeg.h"
 #include "gamez/zSystem/zsys.h" /* _malloc, _memalign, _free */
-#include "gamez/zVideo/zvid.h" /* zVid.renderBuf, zVid.displayBuf, zVid.vidMode, CVideo::MaxFrameRate */
+#include "gamez/zVideo/zvid.h" /* zVid.renderBuf, zVid.displayBuf, zVid.renderHeight, zVid.vidMode, CVideo::MaxFrameRate */
 #include "gamez/zUtil/util_systemio.h" /* CFileCD::m_streamingActive */
 #include <eeregs.h> /* T0_COUNT */
 
@@ -32,7 +32,7 @@
 
 /* the CMPEG work areas, carved 64-aligned from the caller's buffer while it has room
  * (else allocated): decoder, picture, PATH3 tags, video ring, PCM ring */
-#define MPEG_BUFF_SIZE (_Max_Height * 5760 / 2 + 5992)
+#define MPEG_BUFF_SIZE (_Max_Height * 5760 / 2 + 5996) /* SOCOM 2: 4 bytes more */
 #define RGB32_SIZE (_Max_Height / 16 * 5 << 13)
 #define PATH3TAG_SIZE (((_Max_Height / 16 * 240 + 10) * 4 + 63) / 64 << 9)
 #define DEMUX_BUFF_SIZE 0x30000
@@ -47,31 +47,48 @@ unsigned char internal_init;
 }
 
 /* @socom-skeleton stub p_mp__19@unnamed@zmpeg_cpp@ */
+/* s2_proto 0x559b20: deviating; the same pointer; the four bytes after it are audioChannel below */
 namespace {
 sceMpeg *p_mp;
 }
 
+/* SOCOM 2, 0x559b24 (s2), inside p_mp's data-map row: the PCM channel Run was given, for Loop's startPss.
+ * guess: the name */
+namespace {
+int audioChannel;
+}
+
 /* @socom-skeleton stub mpegBuffAlloc__19@unnamed@zmpeg_cpp@ */
+/* s2_proto: removed; (0x48e6ec) the map did not pair the five flags; SOCOM 2's is the same object at 0x559b28 (s2) */
+/* s2_proto 0x559b28: new; mpegBuffAlloc, the same flag at its new place */
 namespace {
 bool mpegBuffAlloc;
 }
 
 /* @socom-skeleton stub rgb32Alloc__19@unnamed@zmpeg_cpp@ */
+/* s2_proto: removed; (0x48e6f0) the map did not pair the five flags; SOCOM 2's is the same object at 0x559b2c (s2) */
+/* s2_proto 0x559b2c: new; rgb32Alloc, the same flag at its new place */
 namespace {
 bool rgb32Alloc;
 }
 
 /* @socom-skeleton stub path3tagAlloc__19@unnamed@zmpeg_cpp@ */
+/* s2_proto: removed; (0x48e6f4) the map did not pair the five flags; SOCOM 2's is the same object at 0x559b30 (s2) */
+/* s2_proto 0x559b30: new; path3tagAlloc, the same flag at its new place */
 namespace {
 bool path3tagAlloc;
 }
 
 /* @socom-skeleton stub demuxBuffAlloc__19@unnamed@zmpeg_cpp@ */
+/* s2_proto: removed; (0x48e6f8) the map did not pair the five flags; SOCOM 2's is the same object at 0x559b34 (s2) */
+/* s2_proto 0x559b34: new; demuxBuffAlloc, the same flag at its new place */
 namespace {
 bool demuxBuffAlloc;
 }
 
 /* @socom-skeleton stub audioBuffAlloc__19@unnamed@zmpeg_cpp@ */
+/* s2_proto: removed; (0x48e6fc) the map did not pair the five flags; SOCOM 2's is the same object at 0x559b38 (s2) */
+/* s2_proto 0x559b38: new; audioBuffAlloc, the same flag at its new place */
 namespace {
 bool audioBuffAlloc;
 }
@@ -81,21 +98,20 @@ namespace {
 playPssRsrcs rsrcs;
 }
 
-/* IdleTick's T0 period and read-ahead limit (H-blanks) per video mode (0x350138..0x350154
- * (release)); the prototype had the constants 525 / 480. names: the user's decision, row M139; guess: that they
- * are file statics */
+/* IdleTick's T0 period and read-ahead limit (H-blanks) per video mode were four variables in the
+ * release (0x48cfe8..0x48cff4 (release)); SOCOM 2 has constants in the code */
 /* release 0x48cfe8: new */
-static unsigned int idleTickPeriodDTV = 1050;
+/* gone in SOCOM 2: idleTickPeriodDTV: a constant in IdleTick */
 /* release 0x48cfec: new */
-static unsigned int idleTickLimitDTV = 910;
+/* gone in SOCOM 2: idleTickLimitDTV: a constant in IdleTick */
 /* release 0x48cff0: new */
-static unsigned int idleTickPeriodNTSC = 525;
+/* gone in SOCOM 2: idleTickPeriodNTSC: a constant in IdleTick */
 /* release 0x48cff4: new */
-static unsigned int idleTickLimitNTSC = 500;
+/* gone in SOCOM 2: idleTickLimitNTSC: a constant in IdleTick */
 
-/* one work area: from the buffer (64-aligned, 64 bytes of slack) or allocated. ELF quirk
- * kept: _memalign's line argument is 64, the alignment (0x334070 moves a0 to a3); the
- * release passes 63 (0x3504d0 (release)). */
+/* one work area: from the buffer (64-aligned, 64 bytes of slack) or allocated. _memalign's
+ * line argument is 65 (0x395ca8 (s2)); 64, the alignment, in the prototype, 63 in the release.
+ * SOCOM 2 no longer clears the area. */
 static void* Carve(unsigned char*& buf, int& left, int size)
 {
 	void* area;
@@ -108,19 +124,19 @@ static void* Carve(unsigned char*& buf, int& left, int size)
 	}
 	else
 	{
-		area = _memalign(64, size, "zmpeg.cpp", 63); /* was 64 */
+		area = _memalign(64, size, "zmpeg.cpp", 65); /* was 63 */
 	}
 
-	memset(area, 0, size);
 	return area;
 }
 
 /* @socom-skeleton stub Init__5CMPEGFPvi */
 /* release 0x3503f0: deviating; no initPssAudio call (startPss does its work); _memalign line tag 63 (was 64) */
+/* s2_proto 0x395bd0: deviating; the decoder area 4 bytes larger; the areas are not cleared; the PCM decoder is created here again (initPssAudio); _memalign line tag 65 (was 63) */
 bool CMPEG::Init(void *buffer, int size)
 {
 	/* 0x333f90: the work areas for _Max_Height lines (an area is "Alloc" when it did not
-	 * fit the buffer), then the PCM decoder (the release leaves that to startPss) */
+	 * fit the buffer), then the PCM decoder (the release left that to startPss) */
 	unsigned char* buf = (unsigned char*)buffer;
 	int left = size;
 	int before = left;
@@ -143,44 +159,60 @@ bool CMPEG::Init(void *buffer, int size)
 	audioBuffAlloc = before == left;
 	rsrcs.audioBuffSize = AUDIO_BUFF_SIZE;
 	rsrcs.iopBuffSize = 24576;
+	initPssAudio(&rsrcs);
 	return true;
 }
 
 /* @socom-skeleton body Uninit__5CMPEGFv */
 /* release 0x350320: deviating; line tags 165 - 173 (were 166 - 174) */
+/* s2_proto 0x395ac0: deviating; every pointer and flag cleared after its area; the PCM decoder last; _zfree, line tags 160 - 176 */
 void CMPEG::Uninit()
 {
-	/* 0x333ec0: the PCM decoder and whatever Init allocated */
-	uninitPssAudio();
-
+	/* 0x333ec0: whatever Init allocated, and the PCM decoder */
 	if (mpegBuffAlloc)
-		_free(rsrcs.mpegBuff, "zmpeg.cpp", 165); /* was 166 */
-
-	if (rgb32Alloc)
-		_free(rsrcs.rgb32, "zmpeg.cpp", 167); /* was 168 */
-
-	if (path3tagAlloc)
-		_free(rsrcs.path3tag, "zmpeg.cpp", 169); /* was 170 */
-
-	if (demuxBuffAlloc)
-		_free(rsrcs.demuxBuff, "zmpeg.cpp", 171); /* was 172 */
-
-	if (audioBuffAlloc)
-		_free(rsrcs.audioBuff, "zmpeg.cpp", 173); /* was 174 */
+		_zfree(rsrcs.mpegBuff, "zmpeg.cpp", 160);
 
 	rsrcs.mpegBuff = 0;
+	mpegBuffAlloc = false;
+
+	if (rgb32Alloc)
+		_zfree(rsrcs.rgb32, "zmpeg.cpp", 164);
+
+	rsrcs.rgb32 = 0;
+	rgb32Alloc = false;
+
+	if (path3tagAlloc)
+		_zfree(rsrcs.path3tag, "zmpeg.cpp", 168);
+
+	rsrcs.path3tag = 0;
+	path3tagAlloc = false;
+
+	if (demuxBuffAlloc)
+		_zfree(rsrcs.demuxBuff, "zmpeg.cpp", 172);
+
+	rsrcs.demuxBuff = 0;
+	demuxBuffAlloc = false;
+
+	if (audioBuffAlloc)
+		_zfree(rsrcs.audioBuff, "zmpeg.cpp", 176);
+
+	audioBuffAlloc = false;
+	rsrcs.audioBuff = 0;
+	uninitPssAudio();
 }
 
 /* @socom-skeleton stub Run__5CMPEGFPCcbb */
 /* release 0x350230: deviating; the streaming flag set (cleared when the open fails); "socom.pss" always blocking; no playPss here: always the decoder (72 bytes, line tag 209, was 210, not cleared) and startPss; then the frame rate capped at 30 */
-bool CMPEG::Run(const char *name, bool, bool blocking)
+/* s2_proto 0x3959b0: deviating; a fourth argument, the PCM channel, kept for Loop; without a prior Init the areas are made for zVid.renderHeight lines and the display height is left alone; the buffers as pages (were blocks); _malloc line tag 223 */
+bool CMPEG::Run(const char *name, bool, bool blocking, int channel)
 {
 	/* 0x333de0: open the movie; without a prior Init the work areas are allocated here
-	 * for 480 lines (shown 448); the caller ticks it (a blocking one plays whole in the
+	 * for the height of the render buffer; the caller ticks it (a blocking one plays whole in the
 	 * first Tick, 0x3501b0 (release)). The streaming flag is CFileCD's (0x48e47c (release)) */
 	CFileCD::m_streamingActive = 1;
 
 	/* release 0x472820: new; the literal "socom.pss" (0x350244 (release)) */
+	/* s2_proto 0x528c50: new; the literal "socom.pss", the release's 0x472820 at its new place */
 	if (strstr(name, "socom.pss") != NULL)
 		blocking = true;
 
@@ -194,8 +226,7 @@ bool CMPEG::Run(const char *name, bool, bool blocking)
 
 	if (rsrcs.mpegBuff == 0)
 	{
-		_Max_Height = 480;
-		_Display_Height = 448;
+		_Max_Height = zVid.renderHeight;
 		Init(0, 0);
 		internal_init = 1;
 	}
@@ -204,57 +235,66 @@ bool CMPEG::Run(const char *name, bool, bool blocking)
 		internal_init = 0;
 	}
 
-	p_mp = (sceMpeg*)_malloc(72, "zmpeg.cpp", 209); /* was 210 */
-	startPss(p_mp, strFileRead, &rsrcs, zVid.renderBuf << 5, zVid.displayBuf << 5);
+	p_mp = (sceMpeg*)_malloc(72, "zmpeg.cpp", 223); /* was 209 */
+	audioChannel = channel;
+	startPss(p_mp, strFileRead, &rsrcs, zVid.renderBuf, zVid.displayBuf, channel);
 	CVideo::MaxFrameRate(30);
 	return true;
 }
 
+/* Interim, not in the ELF: the callers in zUI and Apps/FTS/state are still the release's and pass no
+ * channel. SOCOM 2's menu passes 0 (0x3ea600 (s2), 0x3ebea8 (s2)), CCinematicState::Init its word at +0x2c
+ * (0x4b30cc (s2)). It goes when both modules are done. */
+bool CMPEG::Run(const char *name, bool loop, bool blocking)
+{
+	return Run(name, loop, blocking, 0);
+}
+
 /* @socom-skeleton stub Tick__5CMPEGFi */
 /* release 0x3501b0: deviating; a blocking movie plays whole here (playPss, then stopPss and the decoder freed, line tag 230) */
+/* s2_proto 0x395930: deviating; the page goes to tickPss as it is (was times 32); playPss takes no read function; _zfree, line tag 247 */
 void CMPEG::Tick(int fbp)
 {
 	/* 0x333db0: one picture into frame buffer page fbp */
 	if (!BlockingPSSPlayback)
 	{
-		tickPss(p_mp, &rsrcs, fbp << 5);
+		tickPss(p_mp, &rsrcs, fbp);
 		return;
 	}
 
-	playPss(p_mp, strFileRead, &rsrcs);
+	playPss(p_mp, &rsrcs);
 	stopPss(p_mp);
 
 	if (p_mp != NULL)
-	{
-		_free(p_mp, "zmpeg.cpp", 230);
-		p_mp = NULL;
-	}
+		_zfree(p_mp, "zmpeg.cpp", 247); /* was 230 */
+
+	p_mp = NULL;
 }
 
 /* @socom-skeleton stub IdleTick__5CMPEGFv */
 /* release 0x350110: deviating; the T0 period and limit by video mode: NTSC 525 / 500, DTV480P 1050 / 910 (were 525 / 480) */
+/* s2_proto 0x395860: deviating; the periods and limits are constants (the release's variables 0x48cfe8, 0x48cfec, 0x48cff0, 0x48cff4 are gone; NTSC 525 / 500, DTV480P 1050 / 910, as before); PAL has its own pair, 625 / 600 */
 void CMPEG::IdleTick()
 {
 	/* 0x333d50 (zVid_Swap): while a movie runs, read ahead until H-blank `limit` of the
 	 * frame (T0 counts H-blanks from the last swap: this also paces the movie to `period`
-	 * lines); the release tests NTSC first, then DTV480P */
+	 * lines) */
 	if (p_mp == NULL)
 		return;
 
-	/* port: in other modes (PAL) the release loads neither pair and the loop runs on whatever
-	 * s0 / s1 held (0x35012c (release)); the port takes the NTSC pair there */
-	unsigned int period = idleTickPeriodNTSC;
-	unsigned int limit = idleTickLimitNTSC;
+	/* the ELF tests the three modes one after the other and has no fourth case */
+	unsigned int period = 525;
+	unsigned int limit = 500;
 
-	if (zVid.vidMode == ZVID_MODE_NTSC)
+	if (zVid.vidMode == ZVID_MODE_PAL)
 	{
-		period = idleTickPeriodNTSC;
-		limit = idleTickLimitNTSC;
+		period = 625;
+		limit = 600;
 	}
 	else if (zVid.vidMode == ZVID_MODE_DTV480P)
 	{
-		period = idleTickPeriodDTV;
-		limit = idleTickLimitDTV;
+		period = 1050;
+		limit = 910;
 	}
 
 	while (*T0_COUNT % period < limit)
@@ -263,6 +303,7 @@ void CMPEG::IdleTick()
 
 /* @socom-skeleton stub End__5CMPEGFv */
 /* release 0x34fff0: deviating; the frame rate cap back to the default first; the decoder stopped and freed whatever the mode (line tag 287, was 257); line tags 165 - 173 (were 166 - 174); the streaming flag cleared */
+/* s2_proto 0x3957f0: deviating; calls Uninit (its code was written out here); _zfree, line tag 309 */
 void CMPEG::End()
 {
 	/* 0x333c30 */
@@ -271,7 +312,7 @@ void CMPEG::End()
 	if (p_mp != NULL)
 	{
 		stopPss(p_mp);
-		_free(p_mp, "zmpeg.cpp", 287); /* was 257 */
+		_zfree(p_mp, "zmpeg.cpp", 309); /* was 287 */
 		p_mp = NULL;
 	}
 
@@ -279,25 +320,8 @@ void CMPEG::End()
 
 	if (internal_init)
 	{
-		uninitPssAudio();
-
-		if (mpegBuffAlloc)
-			_free(rsrcs.mpegBuff, "zmpeg.cpp", 165); /* was 166 */
-
-		if (rgb32Alloc)
-			_free(rsrcs.rgb32, "zmpeg.cpp", 167); /* was 168 */
-
-		if (path3tagAlloc)
-			_free(rsrcs.path3tag, "zmpeg.cpp", 169); /* was 170 */
-
-		if (demuxBuffAlloc)
-			_free(rsrcs.demuxBuff, "zmpeg.cpp", 171); /* was 172 */
-
-		if (audioBuffAlloc)
-			_free(rsrcs.audioBuff, "zmpeg.cpp", 173); /* was 174 */
-
+		Uninit();
 		internal_init = 0;
-		rsrcs.mpegBuff = 0;
 	}
 
 	CFileCD::m_streamingActive = 0;
@@ -312,6 +336,7 @@ unsigned char CMPEG::Done()
 }
 
 /* @socom-skeleton stub Loop__5CMPEGFv */
+/* s2_proto 0x395690: deviating; startPss gets the PCM channel Run was given */
 bool CMPEG::Loop()
 {
 	/* 0x333ab0: restart a non-blocking movie from the beginning (cleared work areas) */
@@ -325,22 +350,23 @@ bool CMPEG::Loop()
 		memset(rsrcs.demuxBuff, 0, DEMUX_BUFF_SIZE);
 		memset(rsrcs.audioBuff, 0, rsrcs.audioBuffSize);
 		memset(p_mp, 0, 72);
-		startPss(p_mp, strFileRead, &rsrcs, zVid.renderBuf << 5, zVid.displayBuf << 5);
+		/* ELF quirk kept: startPss and tickPss count in pages now, but Loop still passes blocks
+		 * (0x3957ac, 0x3957b8 (s2)). From the second time round tickPss takes neither page for its own,
+		 * and the picture goes to a wrong place in GS memory unless the page is 0. */
+		startPss(p_mp, strFileRead, &rsrcs, zVid.renderBuf << 5, zVid.displayBuf << 5, audioChannel);
 	}
 
 	return true;
 }
 
 /* @socom-skeleton stub SetMaxHeight__5CMPEGFi */
-void CMPEG::SetMaxHeight(int height)
-{
-	/* 0x333aa0 */
-	_Max_Height = height;
-}
+/* s2_proto: removed; one setter is left (0x395680 (s2)), under the name of the other */
 
 /* @socom-skeleton stub SetDisplayHeight__5CMPEGFi */
 void CMPEG::SetDisplayHeight(int height)
 {
-	/* 0x333a90 */
-	_Display_Height = height;
+	/* 0x333a90. SOCOM 2's one setter (0x395680 (s2)) writes the word that Init, Loop and tickPss size the
+	 * areas with, _Max_Height (0x558a90 (s2)); nothing writes _Display_Height (0x558a94 (s2)) any more. So
+	 * it does what SetMaxHeight did; the map paired it with the first of two equal functions. */
+	_Max_Height = height;
 }

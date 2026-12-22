@@ -950,15 +950,18 @@ int snd_StreamSafeCdGetError(void)
 }
 
 /* 0x2ea540 / 0x2ea530 / 0x2ea520 / 0x2ea4f0 / 0x2ea4e0: MPEG audio */
-int snd_InitMovieSound(int a0, int a1, int a2, int a3)
+/* SOCOM 2's library sends six words (0x340ea0 (s2)) and, to start, five (0x340e40 (s2)); were four and three */
+int snd_InitMovieSound(int a0, int a1, int a2, int a3, int a4, int a5)
 {
-    int data[4];
+    int data[6];
 
     data[0] = a0;
     data[1] = a1;
     data[2] = a2;
     data[3] = a3;
-    return snd_SendIOPCommandAndWait(59, 16, (char *)data);
+    data[4] = a4;
+    data[5] = a5;
+    return snd_SendIOPCommandAndWait(59, 24, (char *)data);
 }
 
 int snd_CloseMovieSound(void)
@@ -971,14 +974,16 @@ int snd_ResetMovieSound(void)
     return snd_SendIOPCommandAndWait(61, 0, NULL);
 }
 
-int snd_StartMovieSound(int a0, int a1, int a2)
+int snd_StartMovieSound(int a0, int a1, int a2, int a3, int a4)
 {
-    int data[3];
+    int data[5];
 
     data[0] = a0;
     data[1] = a1;
     data[2] = a2;
-    return snd_SendIOPCommandAndWait(62, 12, (char *)data);
+    data[3] = a3;
+    data[4] = a4;
+    return snd_SendIOPCommandAndWait(62, 20, (char *)data);
 }
 
 int snd_GetTransStatus(void)

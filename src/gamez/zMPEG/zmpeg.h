@@ -51,7 +51,6 @@ unsigned char strFileClose();
 int strFileRead(void *, int);
 void setLoadImageTags(unsigned int *, void *, int, int, unsigned int);
 void setLoadImageTagsYX(unsigned int *, void *, int, int, int, unsigned int);
-void setFillImageTags(unsigned int *, void *, int, int, unsigned int); /* new in the release (0x3520d0 (release)); name: the user's decision, row 317 */
 void loadImage(unsigned int *);
 
 /* audiodec.cpp */
@@ -66,12 +65,13 @@ int audioDecSendToIOP(AudioDec *);
 int sendToIOP2area(int, int, int, int, unsigned char *, int, unsigned char *, int);
 
 /* playpss.cpp */
+void initPssAudio(playPssRsrcs *); /* SOCOM 2 has it as a function again */
 void uninitPssAudio();
-sceMpeg* startPss(sceMpeg *, int (*)(void *, int), playPssRsrcs *, unsigned int, unsigned int);
+sceMpeg* startPss(sceMpeg *, int (*)(void *, int), playPssRsrcs *, unsigned int, unsigned int, int); /* SOCOM 2: pages, not blocks; the PCM channel */
 int tickPss(sceMpeg *, playPssRsrcs *, unsigned int);
 unsigned char testdonePss(sceMpeg *);
 void stopPss(sceMpeg *);
-void playPss(sceMpeg *, int (*)(void *, int), playPssRsrcs *); /* release: takes the decoder (0x351680 (release)) */
+void playPss(sceMpeg *, playPssRsrcs *); /* release: takes the decoder (0x351680 (release)); SOCOM 2: no read function */
 int fillBuff(sceMpeg *, int);
 
 extern int _Max_Height;
@@ -84,14 +84,14 @@ public:
 	/* @socom-skeleton decl 5CMPEG */
 public:
 	static bool Init(void *, int);
-	static bool Run(const char *, bool, bool);
+	static bool Run(const char *, bool, bool, int); /* SOCOM 2: the PCM channel to play (0x3959b0 (s2)) */
+	static bool Run(const char *, bool, bool); /* interim: channel 0, for the callers that are still the release's */
 	static void Tick(int);
 	static void IdleTick();
 	static void End();
 	static unsigned char Done();
 	static bool Loop(); /* port: static - 0x333ab0 uses no object */
-	static void SetMaxHeight(int);
-	static void SetDisplayHeight(int);
+	static void SetDisplayHeight(int); /* SOCOM 2: the one setter; it sets _Max_Height */
 	/* @socom-skeleton end 5CMPEG */
 };
 #endif
