@@ -520,3 +520,13 @@ def test_the_stop_texts_name_the_undo_and_the_route():
     for kind in ("StopAfter", "AnalysisStop"):
         assert "Edit > Undo" in rf.WHAT_TO_DO[kind] and "--discard-unsaved" in rf.WHAT_TO_DO[kind]
     assert "Undo" not in rf.WHAT_TO_DO["StopBefore"]
+
+
+def test_the_lane_sets_the_program_and_the_folders():
+    try:
+        rf.use_lane("apache-proto")
+        assert rf.OUT.as_posix() == "build/apache-proto/references"
+        assert gb.RELEASE_PROGRAM == "s2_proto.elf" and names.MAP_TSV.as_posix() == "docs/apache-proto/function-map.tsv"
+    finally:
+        rf.use_lane(None)
+    assert rf.OUT.as_posix() == "build/release/references" and gb.RELEASE_PROGRAM == "SCUS_971.34"

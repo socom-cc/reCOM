@@ -66,8 +66,9 @@ an RTTI string outranks the class name a pair carries over from SOCOM 1.
 reference is stripped, so its objects are the committed rows of `docs/release/data-map.tsv` (name,
 size, section, owner); a word of one is a pointer where the original object in `socom.elf` has a
 relocation. `settled-data.tsv` here holds this lane's checked rows. `globals.py --lane apache-proto`
-then carries names and types. The remaining steps of stage 3 (references, types from the debug
-data) have no lane option yet.
+then carries names and types, and `references.py --lane apache-proto` adds the references from code
+to data that Ghidra's analysis could not make. The last step of stage 3 (types from the debug data)
+has no lane option yet.
 
 ## Ghidra
 

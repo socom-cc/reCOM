@@ -80,6 +80,9 @@ Source type: ``ANALYSIS`` by default (what the analyzer would have made; the pro
 release's are ANALYSIS), ``USER_DEFINED`` with ``--source-type``. Re-analysis removes neither
 (memory references of every source stay; a matching analysis reference only combines the type);
 the Clear dialog's "analysis references" and "user-defined references" boxes pick them apart.
+
+``--lane apache-proto`` runs the step for that lane: its record, its two programs, its own value of
+gp (from the entry function) and ``build/apache-proto/references``.
 """
 from __future__ import annotations
 
@@ -101,6 +104,7 @@ import datapair  # noqa: E402
 import elfimage  # noqa: E402
 import ghidra_bridge as gb  # noqa: E402
 import globals as gl  # noqa: E402
+import lane as lanes  # noqa: E402
 import mips  # noqa: E402
 import names  # noqa: E402
 import report  # noqa: E402
@@ -149,6 +153,15 @@ AFTER_ANALYSIS = gl.AFTER_ANALYSIS + "." + UNDO
 WHAT_TO_DO = {"StopBefore": AFTER_NOTHING, "StopAfter": AFTER_A_WRITE, "AnalysisStop": AFTER_ANALYSIS,
               "Stop": AFTER_A_WRITE, "BridgeError": AFTER_A_WRITE}
 _REF_TO = re.compile(r"^From (\S+?)(?: in .*?)? \[(\w+)\]$")
+
+
+def use_lane(name: str | None) -> lanes.Lane:
+    """Run for this lane: its record and its two programs (``globals.use_lane``), its scratch folder."""
+
+    global OUT
+    which = gl.use_lane(name)
+    OUT = which.scratch / "references"
+    return which
 
 
 # --- live reads --------------------------------------------------------------------------------
@@ -330,7 +343,7 @@ def build_plan(root: Path, bridge, module: str | None, image=None, source_type: 
     say = progress or (lambda message: None)
     if source_type not in SOURCE_TYPES:
         raise Refused(f"--source-type is one of {SOURCE_TYPES}")
-    image = image or elfimage.load(root / names.RELEASE_ELF, "release")
+    image = image or elfimage.load(root / names.RELEASE_ELF, names.RELEASE_ROLE)
     words = mips.words_of(image.data)
     say("reading the release program")
     segments = gl.read_segments(bridge, gb.RELEASE_PROGRAM)
@@ -877,6 +890,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--discard-unsaved", type=Path, metavar="REPORT")
     parser.add_argument("--all", action="store_true", help="with --plan: every release function")
     parser.add_argument("--source-type", default="ANALYSIS", choices=SOURCE_TYPES, help="with --plan")
+    parser.add_argument("--lane", choices=sorted(lanes.LANES), default=lanes.RELEASE.name)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--batch", type=int, metavar="N", help="with --apply: stop after N references")
@@ -887,6 +901,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url")
     args = parser.parse_args(argv)
     root = args.root.resolve()
+    use_lane(args.lane)
     try:
         if args.plan is not None:
             if bool(args.plan) == args.all:
