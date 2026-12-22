@@ -649,6 +649,19 @@ def test_a_mark_directly_above_a_fenceless_definition_is_its_mark(tmp_path, caps
     assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
 
 
+def test_another_lanes_mark_may_stand_between_the_mark_and_a_fenceless_definition(tmp_path, capsys):
+    marks = "/* release 0x30e100: deviating; the ring */\n/* s2_proto 0x4500b0: deviating; compiler only */\n"
+    code, result = fenceless_check(tmp_path, capsys, source=CLEAN + marks + "CKeyRing::~CKeyRing()\n{\n}\n")
+    assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
+
+
+def test_the_definition_with_the_mark_is_chosen_among_two_of_one_name(tmp_path, capsys):
+    plain = "namespace other {\nCKeyRing::~CKeyRing()\n{\n}\n}\n"
+    marked = "/* release 0x30e100: deviating; the ring */\nCKeyRing::~CKeyRing()\n{\n}\n"
+    code, result = fenceless_check(tmp_path, capsys, source=CLEAN + plain + marked)
+    assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
+
+
 def test_a_mark_above_a_fenceless_definition_with_the_wrong_address(tmp_path, capsys):
     source = CLEAN + "/* release 0x30e104: deviating; the ring */\nCKeyRing::~CKeyRing()\n{\n}\n"
     code, result = fenceless_check(tmp_path, capsys, source=source)

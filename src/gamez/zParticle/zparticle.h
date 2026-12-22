@@ -241,8 +241,7 @@ public:
 			 * __sinit_zparticle_instance.cpp: static destruction only): every live instance
 			 * deleted (~Instance, non-virtual, then operator delete), then the nodes erased.
 			 * The prototype and the release write Uninit's walk out here; SOCOM 2 calls it */
-			/* SOCOM 2 (0x26d460 (s2)): deviating, as Source::List's; no mark line, since the
-			   checker takes the first ~List of the file for both */
+			/* s2_proto 0x26d460: deviating; calls Uninit instead of a second copy of its walk */
 			~List()
 			{
 				Uninit();

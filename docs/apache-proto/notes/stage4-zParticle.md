@@ -77,12 +77,9 @@ In `CreateVisuals` two w components that the target leaves unset are 0 in ours.
 
 ## Checks
 
-- `python tools/release/srcmarks.py --lane apache-proto --check gamez/zParticle`: one finding, a limit of
-  the checker. The header has two `~List`, of `Source` (0x270e10) and of `Instance` (0x26d460); the checker takes the
-  first for both, so the second has a comment in place of its mark. The marks of the other modules are ok.
-- `python tools/release/srcmarks.py --all`: this module has two findings, both for `Instance::Tick`
-  (0x23aea0 (release)). It has no fence, and the checker does not look past SOCOM 2's mark, which now stands between the
-  release mark and the definition. With that one step added to a copy of the checker, both are gone.
+- `python tools/release/srcmarks.py --lane apache-proto --check gamez/zParticle`: ok; the modules worked before and the release
+  lane's marks still ok (the checker was taught two things on the way: two `~List` in one header, and both lanes' marks above
+  a function without a fence).
 - Compile sweep, no failure: this module and every directory that includes a changed header (`zparticle.h`,
   `zvis.h`, `ztex.h`), `Apps` included. Not linked and not run in an emulator.
 - The test hooks that include these headers compile, except `spawn/hook_spawn.cpp`: it reads a member of

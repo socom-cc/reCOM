@@ -776,7 +776,8 @@ def mark_above(tree: Tree, rel: str, line: int, pattern: re.Pattern[str] | None 
 
     The definition's line is 1-based (as ``defined_now`` gives it); up to two declarator lines
     above it (a return type, ``template <...>``) are skipped, then the comment that ends on the
-    line above must begin with the mark. ``pattern``: another lane's mark instead of this lane's.
+    line above must begin with the mark; the other lane's marks may stand between the two.
+    ``pattern``: another lane's mark instead of this lane's.
     """
     lines, code = tree.lines(rel), tree.stripped(rel).splitlines()
     n = line - 2
@@ -784,6 +785,8 @@ def mark_above(tree: Tree, rel: str, line: int, pattern: re.Pattern[str] | None 
         if (n >= 0 and code[n].strip() and not re.search(r"[;{}:]\s*$", code[n])
                 and not lines[n].lstrip().startswith("#")):
             n -= 1
+    if pattern is None:
+        n = line_above_marks(lines, n + 1)
     if n < 0 or code[n].strip() or not lines[n].rstrip().endswith("*/"):
         return None
     start = n
@@ -1011,6 +1014,14 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             if where:
                 rel, _, line = where.rpartition(":")
                 above = mark_above(tree, rel, int(line)) if rel in own_files else None
+                if above and above[2] != norm(release):
+                    # another class of the same last name (A::List and B::List): the definition that has the mark
+                    name, scope = split_symbol(symbol)
+                    for other, at, _ in definitions(tree, name, scope):
+                        its = mark_above(tree, other, at) if other in own_files else None
+                        if its and its[1] == "deviating" and its[2] == norm(release):
+                            rel, above = other, its
+                            break
                 if above and above[1] == "deviating" and above[2] == norm(release):
                     # its mark stands directly above the definition: the mark loop checks it like one under a fence
                     marks_above[(rel, above[0])] = row
