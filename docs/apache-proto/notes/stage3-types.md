@@ -3,7 +3,7 @@
 ## References
 
 `references.py --lane apache-proto`: 20,877 references to 4,990 addresses, applied on 2026-12-22 and
-read back; saved only when `ghidra-applied.tsv` says so. Every target was computed a second time
+read back, saved (through the bridge, with the user's permission) and confirmed. Every target was computed a second time
 from the executable by separate code.
 
 ## A wrong type from the globals step: CSTable
