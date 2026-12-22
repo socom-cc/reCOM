@@ -23,9 +23,12 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub version__6CGraph */
+/* s2_proto: removed; (0x466e00) each unit had a copy; one is left, 0x51ccc0 (s2) */
+/* s2_proto 0x51ccc0: new; CGraph::version, used by Read only */
 const int CGraph::version = 1;
 
 /* @socom-skeleton body Create__6CGraphFR7CFileIOPFP6CGraphP6CGNodebRUiPv_vPFP6CGraphP6CGEdgebRUiPv_vPv */
+/* s2_proto 0x244550: deviating; compiler only; the constructor's result tested */
 CGraph * CGraph::Create(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool, unsigned int &, void *), void (*fixupEdge)(CGraph *, CGEdge *, bool, unsigned int &, void *), void *user)
 {
 	/* 0x20f4b0: a new unnamed graph read from io; deleted (NULL) when Read fails */
@@ -41,6 +44,7 @@ CGraph * CGraph::Create(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool,
 }
 
 /* @socom-skeleton body Read__6CGraphFR7CFileIOPFP6CGraphP6CGNodebRUiPv_vPFP6CGraphP6CGEdgebRUiPv_vPv */
+/* s2_proto 0x244300: deviating; a file without nodes or without edges fails too (Create then gives NULL) */
 bool CGraph::Read(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool, unsigned int &, void *), void (*fixupEdge)(CGraph *, CGEdge *, bool, unsigned int &, void *), void *user)
 {
 	/* 0x20f2a0: a 16-byte header {version, bytes, nodes, edges}; another version calls
@@ -53,7 +57,7 @@ bool CGraph::Read(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool, unsig
 		u32 bytes;
 		u32 nodes;
 		u32 edges;
-	} hdr = { 0, 0, 0, 0 }; /* the ELF copies a 16-byte zero constant (0x4d6dd0) */
+	} hdr = { 0, 0, 0, 0 }; /* the prototype copied a 16-byte zero constant (0x4d6dd0) */
 
 	struct edge_rec
 	{
@@ -71,6 +75,9 @@ bool CGraph::Read(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool, unsig
 		return false;
 	}
 
+	if (hdr.nodes == 0 || hdr.edges == 0) /* new in SOCOM 2 */
+		return false;
+
 	u32* nodes = new u32[hdr.nodes];
 	edge_rec* edges = new edge_rec[hdr.edges];
 	io.fread(nodes, hdr.nodes * sizeof(u32));
@@ -78,7 +85,7 @@ bool CGraph::Read(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool, unsig
 
 	for (u32 i = 0; i < hdr.nodes; i++)
 	{
-		CGNode* node = CreateNode(NULL);
+		CGNode* node = CreateNode();
 
 		if (fixupNode != NULL)
 			fixupNode(this, node, true, nodes[i], user);
@@ -101,6 +108,7 @@ bool CGraph::Read(CFileIO &io, void (*fixupNode)(CGraph *, CGNode *, bool, unsig
 }
 
 /* @socom-skeleton body Create__6CGraphFPCc */
+/* s2_proto 0x244260: deviating; the line tags of the constructor inlined in it */
 CGraph * CGraph::Create(const char *name)
 {
 	/* 0x20f1f0: the ctor inlined */
@@ -108,58 +116,34 @@ CGraph * CGraph::Create(const char *name)
 }
 
 /* @socom-skeleton body Destroy__6CGraphFP6CGraph */
+/* s2_proto 0x244250: deviating; `delete graph` only: the destructor does the rest */
 void CGraph::Destroy(CGraph *graph)
 {
-	/* 0x20efc0: NULL is ignored; frees the name, deletes every node and edge (virtual
-	 * destructors), empties both lists and frees the graph (the lists' destructors inline) */
-	if (graph == NULL)
-		return;
-
-	if (graph->m_name != NULL)
-		_free(graph->m_name, "graph_graph.cpp", 52);
-
-	graph->m_name = NULL;
-
-	for (std::list<CGNode*>::iterator i = graph->m_nodes.begin(); i != graph->m_nodes.end(); ++i)
-	{
-		if (*i != NULL)
-			delete *i;
-
-		*i = NULL;
-	}
-
-	for (std::list<CGEdge*>::iterator i = graph->m_edges.begin(); i != graph->m_edges.end(); ++i)
-	{
-		if (*i != NULL)
-			delete *i;
-
-		*i = NULL;
-	}
-
-	graph->m_nodes.clear();
-	graph->m_edges.clear();
-	delete graph; /* the ELF destroys the lists inline; ~CGraph finds them empty */
+	/* 0x20efc0; NULL is ignored */
+	delete graph;
 }
 
 /* @socom-skeleton body __ct__6CGraphFPCc */
+/* s2_proto 0x2441c0: deviating; _zfree and _zstrdup, the line tags 64 and 65 */
 CGraph::CGraph(const char *name)
 {
 	/* 0x20ef20: the name is a tracked strdup */
 	m_name = NULL;
 
 	if (m_name != NULL)
-		_free(m_name, "graph_graph.cpp", 61);
+		_zfree(m_name, "graph_graph.cpp", 64);
 
-	m_name = name != NULL ? _strdup(name, "graph_graph.cpp", 62) : NULL;
+	m_name = name != NULL ? _zstrdup(name, "graph_graph.cpp", 65) : NULL;
 }
 
 /* @socom-skeleton stub __dt__6CGraphFv */
+/* s2_proto 0x243fd0: deviating; _zfree, the line tag 55 */
 CGraph::~CGraph()
 {
 	/* 0x20ed10 (Create when Read fails; Destroy): the name, every node and edge (virtual
 	   destructors), then both lists */
 	if (m_name != NULL)
-		_free(m_name, "graph_graph.cpp", 52);
+		_zfree(m_name, "graph_graph.cpp", 55);
 
 	m_name = NULL;
 
@@ -184,15 +168,17 @@ CGraph::~CGraph()
 }
 
 /* @socom-skeleton body CreateNode__6CGraphFPCc */
-CGNode * CGraph::CreateNode(const char *name)
+/* s2_proto 0x243f70: deviating; no name argument; a node has 32 bytes */
+CGNode * CGraph::CreateNode()
 {
 	/* 0x20eca0: appended to the node list */
-	CGNode* node = new CGNode(name);
+	CGNode* node = new CGNode();
 	m_nodes.push_back(node);
 	return node;
 }
 
 /* @socom-skeleton stub DeleteNode__6CGraphFP6CGNode */
+/* s2_proto 0x243dc0: deviating; compiler only; the lists are the new library's */
 void CGraph::DeleteNode(CGNode *node)
 {
 	/* 0x20eb10 (CAiMaps::RegisterPathPlan's temporary nodes): each of its edges leaves the
@@ -221,6 +207,7 @@ void CGraph::DeleteNode(CGNode *node)
 }
 
 /* @socom-skeleton body CreateEdge__6CGraphFP6CGNodeP6CGNode */
+/* s2_proto 0x243cc0: deviating; compiler only; the lists are the new library's */
 CGEdge * CGraph::CreateEdge(CGNode *first, CGNode *second)
 {
 	/* 0x20ea10: NULL for a missing or repeated node; an existing edge between the two is
@@ -242,6 +229,7 @@ CGEdge * CGraph::CreateEdge(CGNode *first, CGNode *second)
 }
 
 /* @socom-skeleton body GetNodeByIndex__6CGraphFUi */
+/* s2_proto 0x243c60: deviating; compiler only; the lists are the new library's */
 CGNode * CGraph::GetNodeByIndex(unsigned int index)
 {
 	/* 0x20e960: NULL past the end */
@@ -254,6 +242,7 @@ CGNode * CGraph::GetNodeByIndex(unsigned int index)
 }
 
 /* @socom-skeleton body GetNodeByNodeEx__6CGraphFPCv */
+/* s2_proto 0x243be0: deviating; compiler only; the lists are the new library's */
 CGNode * CGraph::GetNodeByNodeEx(const void *nodeEx)
 {
 	/* 0x20e8b0: the first node whose record is nodeEx */
@@ -267,6 +256,7 @@ CGNode * CGraph::GetNodeByNodeEx(const void *nodeEx)
 }
 
 /* @socom-skeleton stub FindEdge__6CGraphFP6CGNodeP6CGNode */
+/* s2_proto 0x243b30: deviating; compiler only; the lists are the new library's */
 CGEdge * CGraph::FindEdge(CGNode *first, CGNode *second)
 {
 	/* 0x20e7c0 (CAiPath::plan_addleg): the graph's edge joining the two nodes, either way */
@@ -281,3 +271,6 @@ CGEdge * CGraph::FindEdge(CGNode *first, CGNode *second)
 
 	return NULL;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; @780, the 16 zero bytes Read copied into its header (0x4ef480): a loop clears it */

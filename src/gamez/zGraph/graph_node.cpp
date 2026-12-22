@@ -13,10 +13,10 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__6CGNodeFPCc */
-CGNode::CGNode(const char *)
+/* s2_proto 0x2447a0: deviating; no name and no argument for it; 32 bytes */
+CGNode::CGNode()
 {
-	/* 0x20f780: ELF quirk kept - the name argument is ignored (callers use SetName) */
-	m_name = NULL;
+	/* 0x20f780 */
 	m_unk_08 = 0;
 	m_nodeEx = NULL;
 	m_prev = NULL;
@@ -24,28 +24,18 @@ CGNode::CGNode(const char *)
 }
 
 /* @socom-skeleton body __dt__6CGNodeFv */
+/* s2_proto 0x2446d0: deviating; no name to free */
 CGNode::~CGNode()
 {
 	/* 0x20f6c0 */
-	if (m_name != NULL)
-		_free(m_name, "graph_node.cpp", 38);
-
-	m_name = NULL;
 	m_edges.clear();
 }
 
 /* @socom-skeleton body SetName__6CGNodeFPCc */
-void CGNode::SetName(const char *name)
-{
-	/* 0x20f650: a tracked strdup */
-	if (m_name != NULL)
-		_free(m_name, "graph_node.cpp", 51);
-
-	m_name = NULL;
-	m_name = name != NULL ? _strdup(name, "graph_node.cpp", 52) : NULL;
-}
+/* s2_proto: removed; nodes have no name any more (nor the file's name string, 0x466e30) */
 
 /* @socom-skeleton body FindEdge__6CGNodeFP6CGNode */
+/* s2_proto 0x244600: deviating; compiler only; the lists are the new library's */
 CGEdge * CGNode::FindEdge(CGNode *other)
 {
 	/* 0x20f550: the edge of this node's list joining it to other (either direction) */

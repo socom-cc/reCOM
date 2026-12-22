@@ -749,8 +749,8 @@ bool CAiMaps::RegisterPathPlan(const CAiMapLoc &start, const CAiMapLoc *goals, i
 
 			if (ok)
 			{
-				CGNode *startNode = graph->CreateNode("start");
-				CGNode *endNode = graph->CreateNode("end");
+				CGNode *startNode = graph->CreateNode();
+				CGNode *endNode = graph->CreateNode();
 
 				for (std::list<CGNode *>::iterator n = graph->m_nodes.begin(); n != graph->m_nodes.end(); ++n)
 				{
@@ -1227,11 +1227,11 @@ void CAiMaps::CreateGraph(bool rebuild)
 
 			if (node == NULL)
 			{
-				node = graph->CreateNode(NULL);
+				node = graph->CreateNode();
 				node->m_nodeEx = &*l;
 				CAiMap *other = GetMapByIndex(l->m_link.m_mapid);
 				CAiMap::link *peer = other->GetCellLink(l->m_link);
-				CGNode *end_node = graph->CreateNode(NULL);
+				CGNode *end_node = graph->CreateNode();
 				end_node->m_nodeEx = peer;
 				CGEdge *edge = graph->CreateEdge(node, end_node);
 				edge->m_length = 0.0f;

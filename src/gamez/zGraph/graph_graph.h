@@ -24,7 +24,7 @@ public:
 	CGEdge* CreateEdge(CGNode* first, CGNode* second);
 	CGEdge* FindEdge(CGNode* first, CGNode* second); /* either direction */
 
-	CGNode* CreateNode(const char* name);
+	CGNode* CreateNode(); /* the name argument is gone in SOCOM 2 */
 	CGNode* GetNodeByIndex(u32 index);
 	/* @socom-skeleton decl 6CGraph */
 public:
@@ -33,7 +33,7 @@ public:
 	static void Destroy(CGraph *);
 	void DeleteNode(CGNode *);
 	CGNode * GetNodeByNodeEx(const void *); /* 0x20e8b0 */
-	CGTree * BuildTree(CGNode *, float); /* returns the tree (0x210594) */
+	CGTree * BuildTree(CGNode *); /* returns the tree (0x210594); the float, never read, is gone in SOCOM 2 */
 	bool BuildRoute(CGNode *, CGNode *, CGRoute *); /* bool: 0x20fcf0 */
 	static int m_leafTree;
 	static int m_treeEdge;

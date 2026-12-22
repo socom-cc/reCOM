@@ -13,7 +13,7 @@
 /* @socom-skeleton body __ct__6CGEdgeFP6CGNodeP6CGNodef */
 CGEdge::CGEdge(CGNode *first, CGNode *second, float weight)
 {
-	/* 0x20fa30: m_length and +0x18 are left unset */
+	/* 0x20fa30: m_length and m_flags are left unset */
 	m_weight = weight;
 	m_edgeEx = NULL;
 	m_first = first;
@@ -21,6 +21,7 @@ CGEdge::CGEdge(CGNode *first, CGNode *second, float weight)
 }
 
 /* @socom-skeleton body Delete__6CGEdgeFP6CGEdge */
+/* s2_proto 0x2449c0: deviating; compiler only; the lists are the new library's */
 bool CGEdge::Delete(CGEdge *edge)
 {
 	/* 0x20f990: off both nodes' lists, then deleted */
@@ -40,6 +41,7 @@ bool CGEdge::Delete(CGEdge *edge)
 }
 
 /* @socom-skeleton body __dt__6CGEdgeFv */
+/* s2_proto 0x244970: deviating; compiler only; the order of three instructions */
 CGEdge::~CGEdge()
 {
 	/* 0x20f940: nothing to release */

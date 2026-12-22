@@ -43,21 +43,30 @@
 #include "graph_tree.h"
 /* @socom-skeleton end include */
 #include <math.h> /* fabsf */
-#include <stdlib.h> /* rand */
 
 /* @socom-skeleton stub m_treeEdge__6CGraph */
+/* s2_proto: removed; its place in the release, 0x48d798 */
+/* s2_proto 0x55944c: new; CGraph::m_treeEdge; only zeroed, by BuildRoute */
 int CGraph::m_treeEdge;
 
 /* @socom-skeleton stub m_treeNode__6CGraph */
+/* s2_proto: removed; its place in the release, 0x48d79c */
+/* s2_proto 0x559450: new; CGraph::m_treeNode */
 int CGraph::m_treeNode;
 
 /* @socom-skeleton stub m_leafTree__6CGraph */
+/* s2_proto: removed; its place in the release, 0x48d7a0 */
+/* s2_proto 0x559454: new; CGraph::m_leafTree */
 int CGraph::m_leafTree;
 
 /* @socom-skeleton stub _noise */
-static float _noise;
+/* s2_proto: removed; (0x48d7a4) with the random factor of BuildTree, which nothing switched on; and @1892 (0x48d7a8) */
 
 /* @socom-skeleton stub _pool */
+/* s2_proto: removed; (0x4ef4a0) its place in the release; its destructor record is @609, 0x4ef490 */
+/* s2_proto 0x58db80: new; _pool; as before, used by nothing else */
+/* s2_proto 0x58db84: new; its end node */
+/* s2_proto 0x58db70: new; its destructor record */
 /* socom-port-audit-c2: the ELF's _pool (0x4d6df0, 12 bytes) is a CGTreePool, a list of MSL pointer
  * storage built and registered for destruction by __sinit_graph_tree.cpp (0x46b1a0) and used by
  * nothing else; its destructor 0x210fd0 is the list's (the nodes erased, no element deleted).
@@ -68,38 +77,16 @@ class CGTreePool : public std::list<const void*>
 static CGTreePool _pool;
 
 /* @socom-skeleton stub _release_tree__FP6CGTree */
-CGTree * _release_tree(CGTree *tree)
-{
-	/* 0x210b90 (Destroy, through std::transform over a child's children): the subtree freed;
-	   returns NULL (the transform stores it over the entry) */
-	for (std::list<CGTree*>::iterator i = tree->m_children.begin(); i != tree->m_children.end(); ++i)
-	{
-		CGTree::Destroy(*i);
-		*i = NULL;
-	}
-
-	tree->m_children.clear();
-
-	if (tree != NULL)
-		delete tree;
-
-	return NULL;
-}
+/* s2_proto: removed; inlined into Destroy: a recursive call and a NULL stored */
 
 /* @socom-skeleton stub Destroy__6CGTreeFP6CGTree */
+/* s2_proto 0x245880: deviating; plain recursion (one level is written out by the compiler) */
 void CGTree::Destroy(CGTree *tree)
 {
-	/* 0x210950: each child's children are released (_release_tree), the child deleted and its
-	   entry cleared; then the tree is freed */
+	/* 0x210950: the children, then the tree itself */
 	for (std::list<CGTree*>::iterator i = tree->m_children.begin(); i != tree->m_children.end(); ++i)
 	{
-		CGTree* child = *i;
-
-		for (std::list<CGTree*>::iterator j = child->m_children.begin(); j != child->m_children.end(); ++j)
-			*j = _release_tree(*j);
-
-		child->m_children.clear();
-		delete child;
+		Destroy(*i);
 		*i = NULL;
 	}
 
@@ -110,110 +97,106 @@ void CGTree::Destroy(CGTree *tree)
 }
 
 /* @socom-skeleton stub __dt__6CGTreeFv */
-CGTree::~CGTree()
-{
-	/* 0x2108b0: the child list only (the children are freed by Destroy / _release_tree) */
-	m_children.clear();
-}
+/* s2_proto: removed; a call of the pointer list's destructor, 0x1b13c0 (s2), in its place */
 
 /* @socom-skeleton stub RemoveChild__6CGTreeFP6CGTree */
-void CGTree::RemoveChild(CGTree *child)
-{
-	/* 0x210860 */
-	if (child->m_parent != this)
-		return;
-
-	m_children.remove(child);
-	child->m_parent = NULL;
-}
+/* s2_proto: removed; inlined into PopulateTree; its body is in the class (graph_tree.h) */
 
 /* @socom-skeleton stub FindNode__6CGTreeFP6CGNode */
+/* s2_proto 0x245600: deviating; compiler only; the recursion written out for two levels, the list's helpers called */
 CGTree * CGTree::FindNode(CGNode *node)
 {
-	/* 0x210720: the tree entry of the node: this, a child, or (recursively) one under a
-	   child's children */
+	/* 0x210720: the tree entry of the node: this one, or (recursively) one below it */
 	if (m_node == node)
 		return this;
 
 	CGTree* found = NULL;
 
 	for (std::list<CGTree*>::iterator i = m_children.begin(); found == NULL && i != m_children.end(); ++i)
-	{
-		CGTree* child = *i;
-
-		if (child->m_node == node)
-		{
-			found = child;
-			break;
-		}
-
-		CGTree* below = NULL;
-
-		for (std::list<CGTree*>::iterator j = child->m_children.begin(); below == NULL && j != child->m_children.end(); ++j)
-			below = (*j)->FindNode(node);
-
-		found = below;
-	}
+		found = (*i)->FindNode(node);
 
 	return found;
 }
 
-/* port: no DWARF record for the queue atom: {node, cost} (8 bytes; CGQueueAtom's copy
-   constructor 0x210670); equal atoms are atoms of the same node (remove_if 0x210ca0) */
-namespace {
-struct CGQueueAtom
+/* no DWARF record for the queue atom: {node, cost}, 8 bytes; equal atoms are atoms of the same node
+ * (remove_if 0x210ca0) */
+class CGQueueAtom
 {
+public:
+	/* s2_proto 0x245310: new; the release built the atom in place */
+	CGQueueAtom(CGNode* node, f32 cost) : m_node(node), m_cost(cost) {}
+
+	/* s2_proto 0x2453f0: new */
+	CGNode* GetNode() const { return m_node; }
+
+	bool operator==(const CGQueueAtom& other) const { return m_node == other.m_node; }
+
 	CGNode* m_node;
 	f32 m_cost;
 };
-}
+
+/* the nodes still to visit; BuildTree keeps them sorted by cost */
+class CGQueue : public std::list<CGQueueAtom>
+{
+public:
+	/* 0x2105e0, 0x245370 (s2): the atom of a node */
+	bool find(CGNode* node, iterator& where)
+	{
+		for (iterator i = begin(); i != end(); ++i)
+		{
+			if (i->m_node == node)
+			{
+				where = i;
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/* s2_proto 0x245330: new; at the end */
+	void push(CGNode* node, f32 cost) { push_back(CGQueueAtom(node, cost)); }
+};
 
 /* @socom-skeleton stub BuildTree__6CGraphFP6CGNodef */
 /* release 0x213bc0: deviating; fabsf of the cost in place of the double fabs */
-CGTree * CGraph::BuildTree(CGNode *start, float)
+/* s2_proto 0x244d60: deviating; no random factor (_noise); the second argument, never read, is gone; the tree is made by PopulateTree alone; the nodes, edges and queue go through small functions of their own */
+CGTree * CGraph::BuildTree(CGNode *start)
 {
-	/* 0x210010 (BuildRoute): Dijkstra from start over the edge length times weight (times a
-	 * random factor when _noise is set; it is reset at the end, nothing sets it), on a list
-	 * kept sorted by cost (CGQueue::find 0x2105e0 finds a node's atom). Each node keeps its
-	 * predecessor and its cost (negative while tentative; -1e7 unreached). Then the shortest-
-	 * path tree is built from the predecessors (PopulateTree); it stops at m_treeNode, whose
-	 * entry becomes m_leafTree. The float argument is not read. NULL for no start. ELF quirk
-	 * kept: the edge flag nibble (+0x18 top bits) is cleared and never read. */
+	/* 0x210010 (BuildRoute): Dijkstra from start over the edge length times weight, on a list
+	 * kept sorted by cost. Each node keeps its predecessor and its cost (negative while tentative; -1e7
+	 * unreached). Then the shortest-path tree is built from the predecessors (PopulateTree); it stops
+	 * at m_treeNode, whose entry becomes m_leafTree. NULL for no start. ELF quirk kept: the top four
+	 * bits of the edge flags are cleared and never read. */
 	if (start == NULL)
 		return NULL;
 
 	for (std::list<CGNode*>::iterator i = m_nodes.begin(); i != m_nodes.end(); ++i)
-	{
-		(*i)->m_prev = NULL;
-		(*i)->m_cost = -1e7f;
-	}
+		(*i)->Reset(-10000000);
 
 	for (std::list<CGEdge*>::iterator i = m_edges.begin(); i != m_edges.end(); ++i)
-		(*i)->m_unk_18 &= 0x0fffffff;
+		(*i)->SetFlags((*i)->GetFlags() & 0x0fffffff);
 
-	std::list<CGQueueAtom> queue;
-	CGQueueAtom first = { start, 0.0f };
-	queue.push_back(first);
+	CGQueue queue;
+	queue.push_back(CGQueueAtom(start, 0.0f));
 
 	while (queue.size() != 0)
 	{
-		std::list<CGQueueAtom>::iterator best = queue.begin();
+		CGNode* node = NULL;
 
-		for (std::list<CGQueueAtom>::iterator i = best; ++i != queue.end();)
+		if (!queue.empty())
 		{
-			if (i->m_cost < best->m_cost)
-				best = i;
-		}
+			CGQueue::iterator best = queue.begin();
+			CGQueue::iterator i = best;
 
-		CGNode* node = best->m_node;
-		std::list<CGQueueAtom>::iterator i = queue.begin();
+			for (++i; i != queue.end(); ++i)
+			{
+				if ((*i).m_cost < (*best).m_cost)
+					best = i;
+			}
 
-		while (i != queue.end())
-		{
-			if (i->m_node == node)
-				i = queue.erase(i);
-			else
-				++i;
+			node = (*best).GetNode();
+			queue.remove(*best);
 		}
 
 		node->m_cost = -node->m_cost;
@@ -229,34 +212,31 @@ CGTree * CGraph::BuildTree(CGNode *start, float)
 			 * the release calls fabsf (0x213e58 (release)) */
 			f32 cost = fabsf(node->m_cost) + edge->m_length * edge->m_weight;
 
-			if (_noise != 0.0f)
-				cost *= _noise * (4.656613e-10f * (f32)rand());
-
 			if (!(other->m_cost < 0.0f))
 				continue;
 
 			bool better = true;
-			std::list<CGQueueAtom>::iterator at = queue.begin();
+			CGQueue::iterator at;
 
-			while (at != queue.end() && at->m_node != other)
-				++at;
-
-			if (at != queue.end())
+			if (queue.find(other, at))
 			{
-				better = cost < at->m_cost;
+				better = cost < (*at).m_cost;
 
 				if (better)
-					at->m_cost = cost;
+					(*at).m_cost = cost;
+			}
+			else if (queue.empty())
+			{
+				queue.push(other, cost);
 			}
 			else
 			{
-				CGQueueAtom atom = { other, cost };
-				std::list<CGQueueAtom>::iterator pos = queue.begin();
+				CGQueue::iterator pos = queue.begin();
 
-				while (pos != queue.end() && !(cost <= pos->m_cost))
+				while (pos != queue.end() && !(cost <= (*pos).m_cost))
 					++pos;
 
-				queue.insert(pos, atom);
+				queue.insert(pos, CGQueueAtom(other, cost));
 			}
 
 			if (better)
@@ -268,46 +248,20 @@ CGTree * CGraph::BuildTree(CGNode *start, float)
 	}
 
 	queue.clear();
-	_noise = 0.0f;
 
 	CGTree* root = new CGTree();
 	root->m_node = start;
-
-	for (std::list<CGNode*>::iterator i = m_nodes.begin(); i != m_nodes.end(); ++i)
-	{
-		CGNode* node = *i;
-
-		if (node->m_prev != root->m_node)
-			continue;
-
-		node->m_prev = NULL;
-		CGTree* tree = new CGTree();
-		tree->m_node = node;
-
-		if (tree->m_parent != NULL)
-			root->m_parent->RemoveChild(tree);
-
-		root->m_children.push_back(tree);
-		tree->m_parent = root;
-
-		if (node == reinterpret_cast<CGNode*>(m_treeNode))
-		{
-			m_leafTree = reinterpret_cast<int>(tree);
-			break;
-		}
-
-		PopulateTree(tree);
-	}
-
+	PopulateTree(root);
 	return root;
 }
 
 /* @socom-skeleton stub PopulateTree__6CGraphFP6CGTree */
+/* s2_proto 0x244c10: deviating; compiler only; the level the release wrote out is a recursive call */
 void CGraph::PopulateTree(CGTree *tree)
 {
 	/* 0x20fdb0: the nodes whose predecessor is the tree's node become its children (their
-	 * predecessor cleared), and theirs in turn (one level written out, then recursion); the
-	 * walk ends at m_treeNode (m_leafTree = its entry) */
+	 * predecessor cleared), and theirs in turn; the walk of this level ends at m_treeNode
+	 * (m_leafTree = its entry) */
 	for (std::list<CGNode*>::iterator i = m_nodes.begin(); i != m_nodes.end(); ++i)
 	{
 		CGNode* node = *i;
@@ -319,11 +273,8 @@ void CGraph::PopulateTree(CGTree *tree)
 		CGTree* child = new CGTree();
 		child->m_node = node;
 
-		if (child->m_parent != NULL && child->m_parent == tree->m_parent)
-		{
-			tree->m_parent->m_children.remove(child);
-			child->m_parent = NULL;
-		}
+		if (child->m_parent != NULL) /* never: the child is new; the target asks its parent's parent, as here */
+			tree->m_parent->RemoveChild(child);
 
 		tree->m_children.push_back(child);
 		child->m_parent = tree;
@@ -331,38 +282,15 @@ void CGraph::PopulateTree(CGTree *tree)
 		if (node == reinterpret_cast<CGNode*>(m_treeNode))
 		{
 			m_leafTree = reinterpret_cast<int>(child);
-			return;
+			break;
 		}
 
-		for (std::list<CGNode*>::iterator j = m_nodes.begin(); j != m_nodes.end(); ++j)
-		{
-			CGNode* sub = *j;
-
-			if (sub->m_prev != child->m_node)
-				continue;
-
-			sub->m_prev = NULL;
-			CGTree* grand = new CGTree();
-			grand->m_node = sub;
-
-			if (grand->m_parent != NULL)
-				child->m_parent->RemoveChild(grand);
-
-			child->m_children.push_back(grand);
-			grand->m_parent = child;
-
-			if (sub == reinterpret_cast<CGNode*>(m_treeNode))
-			{
-				m_leafTree = reinterpret_cast<int>(grand);
-				break;
-			}
-
-			PopulateTree(grand);
-		}
+		PopulateTree(child);
 	}
 }
 
 /* @socom-skeleton stub BuildRoute__6CGraphFP6CGNodeP6CGNodeP7CGRoute */
+/* s2_proto 0x244ab0: deviating; BuildTree without its second argument; FindNode and Destroy are called, not written out */
 bool CGraph::BuildRoute(CGNode *from, CGNode *to, CGRoute *route)
 {
 	/* 0x20fa60 (CAiMaps::RegisterPathPlan, CAiPath::plan_addleg): the shortest route from
@@ -384,37 +312,24 @@ bool CGraph::BuildRoute(CGNode *from, CGNode *to, CGRoute *route)
 	else
 	{
 		m_treeNode = reinterpret_cast<int>(to);
-		CGTree* tree = BuildTree(from, 0.0f);
+		CGTree* tree = BuildTree(from);
 
-		if (tree == NULL)
-			return false;
-
-		CGTree* leaf = reinterpret_cast<CGTree*>(m_leafTree);
-
-		if (leaf == NULL)
+		if (tree != NULL)
 		{
-			if (tree->m_node == to)
-				leaf = tree;
-			else
-			{
-				for (std::list<CGTree*>::iterator i = tree->m_children.begin(); leaf == NULL && i != tree->m_children.end(); ++i)
-					leaf = (*i)->FindNode(to);
-			}
+			CGTree* leaf = reinterpret_cast<CGTree*>(m_leafTree);
+
+			if (leaf == NULL)
+				leaf = tree->FindNode(to);
+
+			std::list<CGNode*>::iterator pos = route->m_nodes.end();
+
+			for (; leaf != NULL; leaf = leaf->m_parent)
+				pos = route->m_nodes.insert(pos, leaf->m_node);
+
+			CGTree::Destroy(tree);
 		}
-
-		std::list<CGNode*>::iterator pos = route->m_nodes.end();
-
-		for (CGTree* t = leaf; t != NULL; t = t->m_parent)
-			pos = route->m_nodes.insert(pos, t->m_node);
-
-		for (std::list<CGTree*>::iterator i = tree->m_children.begin(); i != tree->m_children.end(); ++i)
-		{
-			CGTree::Destroy(*i);
-			*i = NULL;
-		}
-
-		tree->m_children.clear();
-		delete tree;
+		else
+			ok = false;
 	}
 
 	if (ok)
@@ -422,3 +337,42 @@ bool CGraph::BuildRoute(CGNode *from, CGNode *to, CGRoute *route)
 
 	return ok;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x2452e0: new; library instance; std::list<CGQueueAtom>::insert */
+/* s2_proto 0x245320: new; library instance; std::list<CGQueueAtom>::iterator::iterator */
+/* s2_proto 0x2453c0: new; library instance; std::list<CGQueueAtom>::remove */
+/* s2_proto 0x245400: new; library instance; std::list<CGQueueAtom>::iterator::operator!= */
+/* s2_proto 0x245420: new; library instance; std::list<CGQueueAtom>::end */
+/* s2_proto 0x245430: new; library instance; std::list<CGQueueAtom>::iterator::operator* */
+/* s2_proto 0x245440: new; library instance; std::list<CGQueueAtom>::iterator::operator++ */
+/* s2_proto 0x245460: new; library instance; std::list<CGQueueAtom>::iterator::iterator */
+/* s2_proto 0x245470: new; library instance; std::list<CGQueueAtom>::begin */
+/* s2_proto 0x245480: new; library instance; std::list<CGQueueAtom>::iterator::iterator */
+/* s2_proto 0x245490: new; library instance; std::list<CGQueueAtom>::empty */
+/* s2_proto 0x2454a0: new; library instance; std::list<CGEdge*>::iterator::operator!= */
+/* s2_proto 0x2454c0: new; library instance; std::list<CGEdge*>::end */
+/* s2_proto 0x2454d0: new; library instance; std::list<CGEdge*>::iterator::operator++ */
+/* s2_proto 0x245510: new; library instance; std::list<CGEdge*>::iterator::operator* */
+/* s2_proto 0x245520: new; library instance; std::list<CGEdge*>::iterator::operator= */
+/* s2_proto 0x245530: new; library instance; std::list<CGEdge*>::begin */
+/* s2_proto 0x245540: new; library instance; std::list<CGEdge*>::iterator::iterator */
+/* s2_proto 0x245550: new; library instance; std::list<CGNode*>::iterator::operator!= */
+/* s2_proto 0x245570: new; library instance; std::list<CGNode*>::end */
+/* s2_proto 0x245580: new; library instance; std::list<CGNode*>::iterator::operator++ */
+/* s2_proto 0x2455c0: new; library instance; std::list<CGNode*>::iterator::operator* */
+/* s2_proto 0x2455d0: new; library instance; std::list<CGNode*>::iterator::operator= */
+/* s2_proto 0x2455e0: new; library instance; std::list<CGNode*>::begin */
+/* s2_proto 0x2455f0: new; library instance; std::list<CGNode*>::iterator::iterator */
+/* s2_proto 0x2457b0: new; library instance; std::list<CGTree*>::iterator::operator!= */
+/* s2_proto 0x2457d0: new; library instance; std::list<CGTree*>::iterator::operator++ */
+/* s2_proto 0x2457f0: new; library instance; std::list<CGTree*>::iterator::iterator */
+/* s2_proto 0x245800: new; library instance; std::list<CGTree*>::iterator::operator!= */
+/* s2_proto 0x245820: new; library instance; std::list<CGTree*>::end */
+/* s2_proto 0x245830: new; library instance; std::list<CGTree*>::iterator::operator++ */
+/* s2_proto 0x245850: new; library instance; std::list<CGTree*>::iterator::operator* */
+/* s2_proto 0x245860: new; library instance; std::list<CGTree*>::begin */
+/* s2_proto 0x245870: new; library instance; std::list<CGTree*>::iterator::iterator */
+/* s2_proto 0x245aa0: new; library instance; std::list<CGTree*>::iterator::operator* */
+/* s2_proto 0x245ab0: new; library instance; std::list<CGTree*>::iterator::iterator */
+/* s2_proto 0x245ac0: new; library instance; std::list<CGTree*>::iterator::iterator */

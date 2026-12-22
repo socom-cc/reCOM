@@ -589,7 +589,7 @@ void CAiMap::ValidateRoutes(bool reroute)
 /* @socom-skeleton stub CreateGraph__6CAiMapFb */
 void CAiMap::CreateGraph(bool rebuild)
 {
-	/* 0x19dce0: a node per type-4 region (named after it) and an edge per valid route (its
+	/* 0x19dce0: a node per type-4 region (without its name since SOCOM 2) and an edge per valid route (its
 	 * path length); no routes leaves the map without a graph. Flag bit 0 = has a graph */
 	if (rebuild)
 	{
@@ -612,9 +612,8 @@ void CAiMap::CreateGraph(bool rebuild)
 	{
 		if (i->m_type == 4)
 		{
-			CGNode* node = graph->CreateNode(NULL);
+			CGNode* node = graph->CreateNode();
 			node->m_nodeEx = &*i;
-			node->SetName(i->m_name);
 		}
 	}
 

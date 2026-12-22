@@ -19,6 +19,7 @@ CGRoute::CGRoute()
 }
 
 /* @socom-skeleton stub __dt__7CGRouteFv */
+/* s2_proto 0x244880: deviating; compiler only; the lists are the new library's */
 CGRoute::~CGRoute()
 {
 	/* 0x20f870 */
@@ -26,6 +27,7 @@ CGRoute::~CGRoute()
 }
 
 /* @socom-skeleton stub Append__7CGRouteFP6CGNode */
+/* s2_proto 0x244840: deviating; compiler only; the lists are the new library's */
 void CGRoute::Append(CGNode *node)
 {
 	/* 0x20f820 */

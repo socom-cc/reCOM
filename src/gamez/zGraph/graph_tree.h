@@ -8,11 +8,21 @@ class CGTree
 public:
 	CGTree() : m_parent(NULL), m_node(NULL) {} /* inlined at each new (list, then +0xc / +0x10 zeroed) */
 	CGTree* FindNode(CGNode* node); /* returns the tree entry (0x210720) */
-	void RemoveChild(CGTree* tree);
+
+	/* removed as a function of its own in SOCOM 2; written out in CGraph::PopulateTree */
+	void RemoveChild(CGTree* child)
+	{
+		if (child->m_parent != this)
+			return;
+
+		m_children.remove(child);
+		child->m_parent = NULL;
+	}
+
 	/* @socom-skeleton decl 6CGTree */
 public:
 	static void Destroy(CGTree *); /* static: a0 is the tree (_release_tree, BuildRoute) */
-	~CGTree();
+	/* ~CGTree: the list's destructor only; no function of its own in SOCOM 2 */
 	/* @socom-skeleton end 6CGTree */
 
 	std::list<CGTree*> m_children; /* +0x0 */
