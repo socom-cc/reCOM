@@ -2474,7 +2474,7 @@ row	release	class	name	decision	date	note
 75105	0x412530	-	ComposeJamo	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75106	0x4126a0	-	JamoFromName	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75107	0x412730	-	LoadKoreanInputRules	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
-75108	0x412ba0	CRdrNodeItr	NodeCount	user's name	2026-12-22	returned/gamez-zUI.xlsx Names; sheet proposal ZrdrArrayCount
+75108	0x412ba0	-	zrdrNodeCount	user, in conversation	2026-12-22	chat; free function, takes a reader node; was CRdrNodeItr::NodeCount on the sheet
 75109	0x412bd0	-	RemoveLastJamo	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75110	0x412d60	CInit<int,0>	operator=	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75111	0x412e10	-	GetPendingBuffer	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
