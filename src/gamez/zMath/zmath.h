@@ -262,6 +262,7 @@ public:
 	void Scale(float, CPnt3D *) const;
 	float Normalize(CPnt3D *) const;
 	void Interp(const CPnt3D *, float, CPnt3D *) const;
+	void ScaleAdd(const CPnt3D *direction, float scale, const CPnt3D *base); /* 0x255d40 (s2), new in SOCOM 2: this = direction * scale + base */
 	CPnt3D Reflect(const CPnt3D *); /* 0x222b10 returns the reflection by value (a0) */
 	bool DistToVector(const CPnt3D *, const CPnt3D *, CPnt3D *, float *) const; /* 0x222750 returns 0/1 as the 3-argument one */
 	bool DistToVector(const CPnt3D *, const CPnt3D *, float *) const; /* 0x222490 returns 0/1: the point projects inside the segment */
@@ -356,12 +357,10 @@ public:
 	void ToEuler(CPnt3D *) const;
 	void Apply(const CPnt3D *, CPnt3D *, int) const; /* void: 0x221240 leaves v0 unset */
 	void Align(const CPnt3D &, const CPnt3D &);
-	void Div(const CQuat *, CQuat *) const;
 	void Slerp(const CQuat *, float, CQuat *) const;
-	void SlerpFaster(const CQuat *, float, CQuat *) const;
+	bool SlerpFaster(const CQuat *, float, CQuat *) const; /* false when it fell back to Slerp; no caller reads it */
 	void Exp(const CPnt3D *);
 	void Exp(const CPnt3D *, float);
-	void Ln(CPnt3D *);
 	static const CQuat zero; /* 16 bytes; CQuat per __sinit_zmath_main.cpp stores (was int[4]) */
 	/* @socom-skeleton end 5CQuat */
 } __attribute__((aligned(16)));
@@ -400,6 +399,9 @@ public:
 			out->z = m_matrix[0][2] * px + m_matrix[1][2] * py + m_matrix[2][2] * pz;
 		}
 	}
+
+	void Transform(const CPnt4D* in, CPnt4D* out, s32 count) const; /* 0x255040 (s2), new in SOCOM 2: all four components */
+	bool IsIdentity() const; /* 0x254fb0 (s2), new in SOCOM 2 */
 
 	void Multiply(const CMatrix* other, CMatrix* out) const;
 
@@ -460,6 +462,7 @@ public:
 	/* @socom-skeleton decl 6CFRect */
 public:
 	CFRect();
+	CFRect(const CPnt3D& first, const CPnt3D& second); /* 0x253110 (s2), new in SOCOM 2: from two points, z up and down, x across */
 	/* @socom-skeleton end 6CFRect */
 };
 /* @socom-skeleton decl 5CBits */
@@ -470,7 +473,7 @@ public:
 	 * (m_bits >> 5) + 1 words when the buffer exists) */
 	u32 m_bits;
 	u32* m_vec;
-	void Resize(unsigned int);
+	bool Resize(unsigned int); /* always true; no caller reads it */
 };
 /* @socom-skeleton end 5CBits */
 /* @socom-skeleton decl Q23zdb11CCircleClip */

@@ -30,6 +30,7 @@ static f32 sintbl[257]; /* 1028 bytes: 257 floats written by init_trig_table */
 static f32 costbl[257]; /* 1028 bytes: 257 floats written by init_trig_table */
 
 /* @socom-skeleton body init_trig_table__Fv */
+/* s2_proto 0x255ee0: deviating; compiler only; the three tables are walked with pointers */
 void init_trig_table()
 {
 	if (!tableInit)
@@ -63,6 +64,7 @@ void uninit_trig_table()
 
 /* @socom-skeleton stub exp_tl__Ff */
 /* release 0x226890: deviating; compiler only; the float to int conversion is an inline cvt.w.s (0x2268e0 (release)) where the prototype calls fptosi, so the release needs no frame */
+/* s2_proto 0x255e30: deviating; compiler only; two nops fewer */
 float exp_tl(float x)
 {
 	/* 0x222f90: exp(x) for x clamped to [0, 10], interpolated in the 257-entry table */

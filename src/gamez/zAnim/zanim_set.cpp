@@ -182,6 +182,35 @@ _zanim_si_script * CZAnimSet::SIScript(int index)
 	return NULL;
 }
 
+/* CQuat::Div (0x220eb0) and CQuat::Ln (0x220750) of SOCOM 1's zMath: only _store_frame_data called
+ * them, and SOCOM 2 has neither them nor it; they stand here until this unit drops the text path */
+static void QuatOver(const CQuat& num, const CQuat& den, CQuat* out)
+{
+	/* num times the conjugate of den */
+	out->w = num.w * den.w + num.vec.x * den.vec.x + num.vec.y * den.vec.y + num.vec.z * den.vec.z;
+	out->vec.x = num.vec.x * den.w - num.w * den.vec.x - num.vec.y * den.vec.z + num.vec.z * den.vec.y;
+	out->vec.y = num.vec.y * den.w - num.w * den.vec.y - num.vec.z * den.vec.x + num.vec.x * den.vec.z;
+	out->vec.z = num.vec.z * den.w - num.w * den.vec.z - num.vec.x * den.vec.y + num.vec.y * den.vec.x;
+}
+
+static void QuatLog(const CQuat& quat, CPnt3D* out)
+{
+	/* the rotation vector (axis times angle, the short way round); zero for a zero vector part */
+	f32 len2 = quat.vec.x * quat.vec.x + quat.vec.y * quat.vec.y + quat.vec.z * quat.vec.z;
+
+	if (len2 == 0.0f)
+	{
+		out->x = 0.0f;
+		out->y = 0.0f;
+		out->z = 0.0f;
+		return;
+	}
+
+	f32 len = sqrtf(len2);
+	f32 angle = quat.w < 0.0f ? -atan2f(len, -quat.w) : atan2f(len, quat.w);
+	quat.vec.Scale(angle / len, out);
+}
+
 /* @socom-skeleton stub _store_frame_data__FP16_zanim_si_scriptP25zanim_script_frame_headerP6CPnt3DP6CPnt3Difffb */
 /* release 0x1c87b0: deviating; compiler only; the three change tests call fabsf and compare in float (were fabs and a double compare) */
 void _store_frame_data(_zanim_si_script *script, zanim_script_frame_header *header, CPnt3D *from, CPnt3D *to, int type, float start, float end, float rate, bool force)
@@ -193,7 +222,7 @@ void _store_frame_data(_zanim_si_script *script, zanim_script_frame_header *head
 	 * unless forced or the script is a spline one. The frame's 16-byte header is counted
 	 * with its first block. The ELF returns whether a block was stored (no caller reads it;
 	 * port: void). Written, untested (no retail data takes the text path); the rotation case
-	 * needs zMath: CQuat::Div (0x220eb0) and CQuat::Ln (0x220750), stubs in the port. */
+	 * uses CQuat::Div and CQuat::Ln in the ELF (here QuatOver and QuatLog, above). */
 	CQuat qfrom;
 	CPnt3D delta;
 
@@ -203,8 +232,8 @@ void _store_frame_data(_zanim_si_script *script, zanim_script_frame_header *head
 		CQuat qdiv;
 		qfrom.MakeYXZRot(from->y, from->x, from->z);
 		qto.MakeYXZRot(to->y, to->x, to->z);
-		qto.Div(&qfrom, &qdiv);
-		qdiv.Ln(&delta);
+		QuatOver(qto, qfrom, &qdiv);
+		QuatLog(qdiv, &delta);
 	}
 	else
 	{

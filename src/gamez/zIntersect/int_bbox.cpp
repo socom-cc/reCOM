@@ -271,7 +271,11 @@ bool zdb::CDIPoly::GetIntersect(zdb::DiIntersect *di)
 	memcpy(pts[0], &pt[count - 1], sizeof(pts[0]));
 	memcpy(pts[1], &pt[0], sizeof(pts[1]));
 
+	/* SOCOM 2's microcode takes the tip and the tail from vf1 and vf2; until this unit has SOCOM 2's
+	   own form they are loaded back from VU0 qwords 0 and 1 (LoadTipAndTail) */
 	__asm__ volatile(
+		"lqc2 $vf1, 0(%3)\n\t"
+		"lqc2 $vf2, 16(%3)\n\t"
 		"lqc2 $vf3, 0(%0)\n\t"
 		"lqc2 $vf4, 0(%1)\n\t"
 		"lqc2 $vf5, 16(%1)\n\t"
@@ -279,7 +283,7 @@ bool zdb::CDIPoly::GetIntersect(zdb::DiIntersect *di)
 		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf29, 0(%2)\n\t"
 		:
-		: "r"(nrm), "r"(pts), "r"(out)
+		: "r"(nrm), "r"(pts), "r"(out), "r"(0x11004000)
 		: "memory");
 
 	hit->m_pos.x = out[0];
@@ -361,7 +365,7 @@ bool zdb::CDIBBox::GetAltitude(zdb::DiIntersect *)
 bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 {
 	/* 0x21d580: a node-space segment wholly outside the box on one axis misses; else the
-	   box faces in the VU0 microcode (slot 8, vu0IntersectBBox: the tip and tail are VU0
+	   box faces in the VU0 microcode (slot 6, vu0IntersectBBox: the tip and tail are VU0
 	   qwords 0 and 1 from LoadTipAndTail): vf3 = m_min, vf4 = m_max with w the face mask
 	   (0 with back faces, CDI::m_backface_mask 0x30; else 224). vf10 (the hit point, w
 	   + 1 on a hit) goes to the DI's next record's position qword (its DI word cleared
@@ -393,15 +397,18 @@ bool zdb::CDIBBox::GetIntersect(zdb::DiIntersect *di)
 	IntersectStruct* hit = &di->m_Intersects[index];
 	hit->m_poly = NULL;
 
+	/* the tip and the tail: as in CDIPoly::GetIntersect */
 	__asm__ volatile(
+		"lqc2 $vf1, 0(%2)\n\t"
+		"lqc2 $vf2, 16(%2)\n\t"
 		"lqc2 $vf3, 0(%0)\n\t"
 		"lqc2 $vf4, 16(%0)\n\t"
-		"vcallms 0x40\n\t"
+		"vcallms 0x30\n\t"
 		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf10, 0(%1)\n\t"
 		"sqc2 $vf30, 16(%1)\n\t"
 		:
-		: "r"(corners), "r"(out)
+		: "r"(corners), "r"(out), "r"(0x11004000)
 		: "memory");
 
 	hit->m_pos.x = out[0][0];

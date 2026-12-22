@@ -35,6 +35,7 @@ const CPnt4D CPnt4D::unit_z(0.0f, 0.0f, 1.0f, 0.0f); /* values: __sinit_zmath_pn
 const CPnt4D CPnt4D::unit_w(0.0f, 0.0f, 0.0f, 1.0f); /* values: __sinit_zmath_pnt4d.cpp */
 
 /* @socom-skeleton stub Rotate_AxisX__6CPnt4DFf */
+/* s2_proto 0x255dd0: deviating; compiler only; the order of two stores */
 void CPnt4D::Rotate_AxisX(float angle)
 {
 	/* 0x222f30 */
@@ -47,6 +48,7 @@ void CPnt4D::Rotate_AxisX(float angle)
 }
 
 /* @socom-skeleton stub Rotate_AxisY__6CPnt4DFf */
+/* s2_proto 0x255d70: deviating; compiler only; the order of two stores */
 void CPnt4D::Rotate_AxisY(float angle)
 {
 	/* 0x222ed0 */

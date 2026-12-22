@@ -313,7 +313,7 @@ static inline u32 ParticleFogWord(const CPnt4D& position, s32 w)
 		"lqc2 $vf20, 0(%1)\n\t"
 		"lqc2 $vf17, 0(%2)\n\t"
 		"lqc2 $vf18, 16(%2)\n\t"
-		"vcallms 0x80\n\t"
+		"vcallms 0x0\n\t" /* SOCOM 2's microcode has the routine in slot 0 */
 		"vnop\n\t"
 		"qmfc2.i %0, $vf14\n\t"
 		"sll %0, %0, 0\n\t"

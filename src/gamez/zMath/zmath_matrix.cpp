@@ -53,6 +53,7 @@ CMatrix* CStack::m_top = CStack::m_stack - 1; /* 0x474e7c: 0x4d7920 = m_stack - 
 CMatrix CStack::m_stack[64];
 
 /* @socom-skeleton body SetRows__7CMatrixFPC6CPnt3DPC6CPnt3DPC6CPnt3DPC6CPnt3D */
+/* s2_proto 0x2551f0: deviating; compiler only; four nops */
 void CMatrix::SetRows(const CPnt3D* m0, const CPnt3D* m1, const CPnt3D* m2, const CPnt3D* m3)
 {
 	if (m0) memcpy(this->m_matrix[0], m0, sizeof(CPnt3D));
@@ -85,7 +86,35 @@ CMatrix::CMatrix(f32 m00, f32 m01, f32 m02, f32 m03, f32 m10, f32 m11, f32 m12, 
 	m_matrix[3][3] = m33;
 }
 
+/* s2_proto 0x255040: new */
+void CMatrix::Transform(const CPnt4D* in, CPnt4D* out, s32 count) const
+{
+	/* row0 * x + row1 * y + row2 * z + row3 * w in all four components (VU0 vmulax, vmadday,
+	   vmaddaz, vmaddw); the point is read whole before it is written, so in may be out. As the
+	   CPnt3D overloads (zmath_matrix.h) it tests the count after the first point (count 0 runs on) */
+	do
+	{
+		f32 px = in->x, py = in->y, pz = in->z, pw = in->w;
+		out->x = m_matrix[0][0] * px + m_matrix[1][0] * py + m_matrix[2][0] * pz + m_matrix[3][0] * pw;
+		out->y = m_matrix[0][1] * px + m_matrix[1][1] * py + m_matrix[2][1] * pz + m_matrix[3][1] * pw;
+		out->z = m_matrix[0][2] * px + m_matrix[1][2] * py + m_matrix[2][2] * pz + m_matrix[3][2] * pw;
+		out->w = m_matrix[0][3] * px + m_matrix[1][3] * py + m_matrix[2][3] * pz + m_matrix[3][3] * pw;
+		in++;
+		out++;
+	} while (--count != 0);
+}
+
+/* s2_proto 0x254fb0: new */
+bool CMatrix::IsIdentity() const
+{
+	/* no translation and a unit diagonal; nothing else is looked at. SOCOM 1 had this test inline, on
+	   floats; here the words are compared (xor, sltiu), so a translation of -0.0 is not zero */
+	const u32* m = reinterpret_cast<const u32*>(m_matrix);
+	return m[12] == 0 && m[13] == 0 && m[14] == 0 && m[0] == 0x3f800000 && m[5] == 0x3f800000 && m[10] == 0x3f800000;
+}
+
 /* @socom-skeleton stub SetRotate__7CMatrixFPC6CPnt3D */
+/* s2_proto 0x254e80: deviating; compiler only; the order of the products and stores; the row pointer steps by 8 */
 void CMatrix::SetRotate(const CPnt3D *angles)
 {
 	/* 0x222250 (CNode::SetRotation: the anim rotations, doors, switch levers): the 3x3
@@ -111,6 +140,7 @@ void CMatrix::SetRotate(const CPnt3D *angles)
 
 /* @socom-skeleton body ToQuat__7CMatrixCFP5CQuat */
 /* release 0x2259c0: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x2259f8, 0x225b18 (release)): a leaf without a frame */
+/* s2_proto 0x254cd0: deviating; compiler only; the order of the address sums */
 CQuat * CMatrix::ToQuat(CQuat *q) const
 {
 	/* 0x222040: rotation part to quaternion (trace, else the largest diagonal; table
@@ -215,6 +245,7 @@ void CMatrix::SetZero()
 
 /* @socom-skeleton body ToEuler__7CMatrixCFP6CPnt3D */
 /* release 0x2257d0: deviating; compiler only; at the poles fabs of the float pi/2 resolves to fabsf and the sign flips in float (0x225890-0x2258c4 (release)); the |m21| < 1 test still calls fabs on the double */
+/* s2_proto 0x254ae0: deviating; compiler only; the sign mask is built with pcpyld */
 void CMatrix::ToEuler(CPnt3D *p) const
 {
 	/* 0x221e30: the Euler angles SetRotate takes (radians); zero for CMatrix::identity
@@ -248,6 +279,7 @@ void CMatrix::ToEuler(CPnt3D *p) const
 }
 
 /* @socom-skeleton body Multiply__6CStackFPC7CMatrixb */
+/* s2_proto 0x254a80: deviating; compiler only; one nop */
 CMatrix * CStack::Multiply(const CMatrix *matrix, bool other)
 {
 	/* 0x221de8-0x221e00: the new top is multiplied from the previous one in place (a1 =

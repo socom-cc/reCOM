@@ -4,10 +4,11 @@
 ; The ELF keeps only symbols for this object, so the file carries no @socom-artifact/@socom-anchor
 ; lines (placement checker gap: socom:workspace-issue:b0377204ac179e9fac53).
 ;
-; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/SCUS_971.34 0x43ea80-0x43fa2f
-; (release: 499 instruction pairs, DMA END tag 250 qwords). The prototype's microcode
-; (support/socom.elf 0x426480-0x4272df, 457 pairs, 229 qwords) differs in the slot table, three
-; routines and the two routines the release added; each carries its "release" mark below.
+; Assembled with dvp-as (ps2dev dvp binutils); the bytes equal support/s2_proto.elf 0x4ff480-0x5001af
+; (SOCOM 2 prototype: 418 instruction pairs, DMA END tag 210 qwords). SOCOM 1's release
+; (support/SCUS_971.34 0x43ea80-0x43fa2f, 499 pairs, 250 qwords) and its prototype
+; (support/socom.elf 0x426480-0x4272df, 457 pairs, 229 qwords) differ in the slot table and in the
+; routines that carry a "release" or "s2_proto" mark below.
 ; Every label is the prototype ELF's own local symbol _$NAME (the release is stripped; the two new
 ; routines' names are guesses); dvp-as recreates the ELF's .dma.N/.vif.N/.vu.N local symbols one
 ; for one (two VIF MPG chunks). There is no data segment.
@@ -15,20 +16,19 @@
 ; Upload: zMath_Init 0x2205b0 (called by CGame::StartEngine 0x20e73c) builds a CVU for VU0 and sends
 ; this DMA packet with CVU::Code 0x2f5d30 after FlushCache. zRndrInit does not touch VU0.
 ; Calls: the EE loads arguments into VF registers (macro mode, lqc2) and starts a routine with
-; VCALLMS <slot>; the routine ends with the E bit and the EE reads results back (sqc2):
-;   slot  0 vu0GetIntersect         (no VCALLMS 0 in the EE code)
-;   slot  2 vu0IntersectPlaneTest   CDIPoly::GetIntersect 0x21d980 (0x21d9e4)
-;   slot  4 vu0IntersectWithEdges   CDIPoly::GetIntersect 0x21d980 (0x21da30)
-;   slot  6 vu0LoadTipAndTail       (none) VU0 qwords 0, 1 = vf01, vf02 (segment tip, tail)
-;   slot  8 vu0IntersectBBox        CDIBBox::GetIntersect 0x21d580, CBBox::GetIntersect 0x221880
-;   slot 10 vu0QuatToMatrix         (none) vf01 quaternion -> rows in vf02-vf04
-;   slot 12 vu0QuatApply            CQuat::Apply 0x221240: vf01 quaternion, vf02 point -> vf03
-;   slot 14 vu0ApplyMatrix4         (none; release only) vf08-vf11 through the matrix vf04-vf07
-;                                   -> vf12-vf15
-;   slot 16 vu0ParticleFog          the particle element draws (release only; vcallms 0x80, e.g.
-;                                   BufferElement::Draw 0x238330 (release)): vf20 position (w the
-;                                   screen w word), vf17 / vf18 the camera's +0x510 / +0x520
-;                                   (release) -> vf14.x the XYZF2 fog word
+; VCALLMS <slot>; the routine ends with the E bit and the EE reads results back (sqc2). SOCOM 2's
+; slots (its addresses):
+;   slot  0 vu0ParticleFog          the particle element draws, e.g. BufferElement::Draw 0x26a350:
+;                                   vf20 position (w the screen w word), vf17 / vf18 two camera
+;                                   qwords -> vf14.x the XYZF2 fog word
+;   slot  2 vu0IntersectPlaneTest   CDIPoly::GetIntersect 0x250710: vf01 tip, vf02 tail
+;   slot  4 vu0IntersectWithEdges   CDIPoly::GetIntersect 0x250710
+;   slot  6 vu0IntersectBBox        CDIBBox::GetIntersect 0x250360, CBBox::GetIntersect 0x254120
+;   slot  8 vu0QuatToMatrix         (none) vf01 quaternion -> rows in vf02-vf04
+;   slot 10 vu0QuatApply            CQuat::Apply 0x253ab0: vf01 quaternion, vf02 point -> vf03
+;   slot 12 vu0ApplyMatrix4         (none) vf08-vf11 through the matrix vf04-vf07 -> vf12-vf15
+;   slot 14 vu0PolyNormal           CDI::LoadPolyVU0 0x2506f0, CDIPoly::GetAltitude 0x250ea0
+;   slot 16 vu0TransformRay         CGrid::NodeGetIntersect 0x245e30, NodeGetIntersectBatch 0x246590
 ; (slot = VCALLMS immediate; no VCALLMSR in the EE code)
 
 	.text
@@ -41,13 +41,12 @@ vu0_CodeSegment:
 ; Slot table (VCALLMS immediate = slot):
 ; release 0x43ea90: deviating; two slots added, 14 (vu0ApplyMatrix4) and 16 (vu0ParticleFog),
 ; so every routine sits 0x20 further on
-	nop                                	b vu0GetIntersect
+; s2_proto 0x4ff490: deviating; the slots in another order, two routines out and two in
+	nop                                	b vu0ParticleFog
 	nop                                	nop
 	nop                                	b vu0IntersectPlaneTest
 	nop                                	nop
 	nop                                	b vu0IntersectWithEdges
-	nop                                	nop
-	nop                                	b vu0LoadTipAndTail
 	nop                                	nop
 	nop                                	b vu0IntersectBBox
 	nop                                	nop
@@ -57,10 +56,12 @@ vu0_CodeSegment:
 	nop                                	nop
 	nop                                	b vu0ApplyMatrix4
 	nop                                	nop
-	nop                                	b vu0ParticleFog
+	nop                                	b vu0PolyNormal
+	nop                                	nop
+	nop                                	b vu0TransformRay
 	nop                                	nop
 
-; Slot 12: rotate vf02 by the quaternion vf01 -> vf03.
+; Slot 10: rotate vf02 by the quaternion vf01 -> vf03.
 vu0QuatApply:
 	mul[i].xyz vf05xyz,vf01xyz,vf02xyz 	loi 0x3f800000
 	addw.w vf07w,vf01w,vf01w           	mr32.xyzw vf12xyzw,vf01xyzw
@@ -98,7 +99,7 @@ vu0QuatApply:
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 
-; Slot 10: quaternion vf01 -> rotation matrix rows vf02-vf04.
+; Slot 8: quaternion vf01 -> rotation matrix rows vf02-vf04.
 vu0QuatToMatrix:
 	add.xyz vf05xyz,vf01xyz,vf01xyz    	nop
 	nop                                	nop
@@ -131,21 +132,15 @@ vu0QuatToMatrix:
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 
-; Slot 6: store the segment end points vf01/vf02 to VU0 qwords 0/1.
-vu0LoadTipAndTail:
-	nop                                	nop
-	nop                                	sq.xyzw vf01xyzw,0(vi00)
-	nop                                	sq.xyzw vf02xyzw,1(vi00)
-	nop[e]                             	nop	; E bit: stop after the next pair
-	nop                                	nop
+; s2_proto: vu0LoadTipAndTail removed (it stored vf01, vf02 to VU0 qwords 0 and 1)
 
-; Slot 8: segment against the six faces of a box (NextFace0-5).
+; Slot 6: segment against the six faces of a box (NextFace0-5).
 ; release 0x43ed50: deviating; vf10.w is cleared at entry (addi.w: vf00.w 1 + I -1 = 0), so it ends
 ; as 1 on a hit (IntersectionDone adds 1) and 0 on a miss, the w the callers test against 1.0; the
 ; prototype added the 1 to whatever vf10.w held. The loi 1 the faces use moved down 5 pairs
+; s2_proto 0x4ff728: deviating; the tip and the tail are taken from vf01, vf02 (they came from VU0 qwords
+; 0 and 1); each face sets its normal (vf30) as soon as it is not skipped, and again as before
 vu0IntersectBBox:
-	nop                                	lq.xyzw vf02xyzw,1(vi00)
-	nop                                	lq.xyzw vf01xyzw,0(vi00)
 	nop[i]                             	loi 0xbf800000
 	addi.w vf10w,vf00w,i               	mtir vi09,vf04w
 	sub.xyz vf07xyz,vf02xyz,vf04xyz    	nop
@@ -167,11 +162,11 @@ NextFace0:
 	nop                                	div q,vf07y,vf05y
 	nop                                	waitq
 	mulq.xyz vf10xyz,vf05xyz,q         	nop
-	nop                                	nop
+	addx.xyz vf30xyz,vf00xyz,vf00x     	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf10xyz,vf02xyz,vf10xyz    	nop
-	nop                                	nop
+	addw.y vf30y,vf00y,vf00w           	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf11xyz,vf10xyz,vf03xyz    	nop
@@ -197,11 +192,11 @@ NextFace1:
 	nop                                	div q,vf07z,vf05z
 	nop                                	waitq
 	mulq.xyz vf10xyz,vf05xyz,q         	nop
-	nop                                	nop
+	addx.xyz vf30xyz,vf00xyz,vf00x     	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf10xyz,vf02xyz,vf10xyz    	nop
-	nop                                	nop
+	addw.z vf30z,vf00z,vf00w           	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf11xyz,vf10xyz,vf03xyz    	nop
@@ -228,11 +223,11 @@ NextFace2:
 	nop                                	div q,vf07x,vf05x
 	nop                                	waitq
 	mulq.xyz vf10xyz,vf05xyz,q         	nop
-	nop                                	nop
+	addx.xyz vf30xyz,vf00xyz,vf00x     	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf10xyz,vf02xyz,vf10xyz    	nop
-	nop                                	nop
+	addw.x vf30x,vf00x,vf00w           	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf11xyz,vf10xyz,vf03xyz    	nop
@@ -259,11 +254,11 @@ NextFace3:
 	nop                                	div q,vf06z,vf05z
 	nop                                	waitq
 	mulq.xyz vf10xyz,vf05xyz,q         	nop
-	nop                                	nop
+	addx.xyz vf30xyz,vf00xyz,vf00x     	nop
 	nop                                	nop
 	nop                                	nop
 	add.xyz vf10xyz,vf02xyz,vf10xyz    	nop
-	nop                                	nop
+	subw.z vf30z,vf00z,vf00w           	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf11xyz,vf10xyz,vf03xyz    	nop
@@ -290,11 +285,11 @@ NextFace4:
 	nop                                	div q,vf06x,vf05x
 	nop                                	waitq
 	mulq.xyz vf10xyz,vf05xyz,q         	nop
-	nop                                	nop
+	addx.xyz vf30xyz,vf00xyz,vf00x     	nop
 	nop                                	nop
 	nop                                	nop
 	add.xyz vf10xyz,vf02xyz,vf10xyz    	nop
-	nop                                	nop
+	subw.x vf30x,vf00x,vf00w           	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf11xyz,vf10xyz,vf03xyz    	nop
@@ -321,11 +316,11 @@ NextFace5:
 	nop                                	div q,vf06y,vf05y
 	nop                                	waitq
 	mulq.xyz vf10xyz,vf05xyz,q         	nop
-	nop                                	nop
+	addx.xyz vf30xyz,vf00xyz,vf00x     	nop
 	nop                                	nop
 	nop                                	nop
 	add.xyz vf10xyz,vf02xyz,vf10xyz    	nop
-	nop                                	nop
+	subw.y vf30y,vf00y,vf00w           	nop
 	nop                                	nop
 	nop                                	nop
 	sub.xyz vf11xyz,vf10xyz,vf03xyz    	nop
@@ -351,108 +346,19 @@ NoIntersections:
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 
-; Slot 0: segment against an edge list (NextEdge, NextEdgeList).
-vu0GetIntersect:
-	sub[i].xyz vf26xyz,vf02xyz,vf04xyz 	loi 0xb727c5ac
-	sub.xyz vf27xyz,vf01xyz,vf04xyz    	nop
-	nop                                	iaddiu vi04,vi00,0x159	; NextEdgeList / 8 (0xac8; the prototype 0x155: the slot table grew)
-	addi.xyz vf29xyz,vf00xyz,i         	mtir vi10,vf03w
-	mul.xyz vf26xyz,vf26xyz,vf03xyz    	nop
-	mul[i].xyz vf27xyz,vf27xyz,vf03xyz 	loi 0xbf800054
-	addi.w vf29w,vf00w,i               	nop
-	nop                                	mtir vi11,vf02w
-	mulax.w accw,vf00w,vf26x           	nop
-	madday.w accw,vf00w,vf26y          	nop
-	maddz.w vf30w,vf00w,vf26z          	nop
-	mulax.w accw,vf00w,vf27x           	nop
-	madday.w accw,vf00w,vf27y          	nop
-	maddz.w vf31w,vf00w,vf27z          	nop
+; s2_proto: vu0GetIntersect (the segment against an edge list in one call) removed; nothing called it
+
+; Slot 14: the normal of the polygon corners vf04, vf05, vf06 (not scaled to length 1):
+; vf03.xyz = (vf06 - vf05) x (vf04 - vf05).
+; s2_proto 0x4ffd50: new; guess: name (CDI::LoadPolyVU0 0x2506f0 (s2), CDIPoly::GetAltitude 0x250ea0 (s2))
+vu0PolyNormal:
+	sub.xyz vf07xyz,vf04xyz,vf05xyz    	nop
+	sub.xyz vf08xyz,vf06xyz,vf05xyz    	nop
 	nop                                	nop
 	nop                                	nop
 	nop                                	nop
-	addw.z vf31z,vf00z,vf30w           	nop
-	nop                                	iaddiu vi05,vi00,0x30
-	nop                                	nop
-	nop                                	nop
-	sub.zw vf29zw,vf31zw,vf29zw        	nop
-	nop                                	nop
-	nop                                	nop
-	nop                                	nop
-	nop                                	fmand vi02,vi05
-	subw.z vf29z,vf31z,vf31w           	ibeq vi02,vi00,vu0_NoIntersect
-	nop                                	isub vi06,vi02,vi11
-	nop                                	nop
-	nop                                	ibeq vi06,vi00,vu0_NoIntersect
-	nop                                	nop
-	nop                                	div q,vf31z,vf29z
-	sub.xyz vf29xyz,vf01xyz,vf02xyz    	nop
-	nop                                	waitq
-	mulq.xyz vf29xyz,vf29xyz,q         	nop
-	add.xyz vf29xyz,vf29xyz,vf02xyz    	nop
-	nop                                	nop
-	nop                                	iaddi vi04,vi04,-3
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf04xyz    	nop
-	nop                                	nop
-NextEdge:
-	nop                                	ibeq vi10,vi00,vu0_IntersectDone
-	addw[i].x vf30x,vf00x,vf30w        	loi 0xbf800000
-	mul.xyz vf25xyz,vf25xyz,vf05xyz    	iaddi vi10,vi10,-1
-	nop                                	nop
-	nop[i]                             	loi 0xb727c5ac
-	mulai.w accw,vf00w,i               	nop
-	maddax.w accw,vf00w,vf25x          	nop
-	madday.w accw,vf00w,vf25y          	nop
-	maddz.w vf31w,vf00w,vf25z          	nop
-	nop                                	nop
-	nop                                	iaddiu vi05,vi00,0x10
-	nop                                	iaddiu vi04,vi04,3
-	nop                                	fmand vi06,vi05
-	nop                                	nop
-	nop                                	ibne vi06,vi00,vu0_NoIntersect
-	nop                                	nop
-	nop                                	jr vi04
-	nop                                	nop
-NextEdgeList:
-	sub.xyz vf25xyz,vf29xyz,vf06xyz    	nop
-	addx.xyz vf05xyz,vf07xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf08xyz    	nop
-	addx.xyz vf05xyz,vf09xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf10xyz    	nop
-	addx.xyz vf05xyz,vf11xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf12xyz    	nop
-	addx.xyz vf05xyz,vf13xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf14xyz    	nop
-	addx.xyz vf05xyz,vf15xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf16xyz    	nop
-	addx.xyz vf05xyz,vf17xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf18xyz    	nop
-	addx.xyz vf05xyz,vf19xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf20xyz    	nop
-	addx.xyz vf05xyz,vf21xyz,vf00x     	b NextEdge
-	nop                                	nop
-	sub.xyz vf25xyz,vf29xyz,vf22xyz    	nop
-	addx.xyz vf05xyz,vf23xyz,vf00x     	b NextEdge
-	nop                                	nop
-vu0_IntersectDone:
-	nop                                	iaddiu vi05,vi00,0x20
-	nop                                	iand vi02,vi02,vi05
-	nop                                	nop
-	addx.w vf29w,vf00w,vf00x           	ibeq vi02,vi00,NormalOK
-	nop                                	nop
-	muli.xyz vf03xyz,vf03xyz,i         	nop
-NormalOK:
-	nop[e]                             	nop	; E bit: stop after the next pair
-	nop                                	nop
-vu0_NoIntersect:
-	nop                                	mr32.w vf29w,vf00w
+	opmula.xyz accxyz,vf08xyz,vf07xyz  	nop
+	opmsub.xyz vf03xyz,vf07xyz,vf08xyz 	nop
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 
@@ -460,9 +366,8 @@ vu0_NoIntersect:
 ; release 0x43f690: deviating; the loi -1e-05 comes one pair earlier (with the add into vf06) and
 ; vf29.xyz is set one pair earlier; new: vf29.w = 1 + I (I = -1.00001: about -1e-05) after the
 ; cross product, as vu0GetIntersect has it, for the sub.zw test; the prototype left vf29.w as it was
+; s2_proto 0x4ffd98: deviating; the tip and the tail are taken from vf01, vf02
 vu0IntersectPlaneTest:
-	nop                                	lq.xyzw vf02xyzw,1(vi00)
-	nop                                	lq.xyzw vf01xyzw,0(vi00)
 	sub.xyz vf07xyz,vf05xyz,vf04xyz    	nop
 	add[i].xyz vf06xyz,vf00xyz,vf04xyz 	loi 0xb727c5ac
 	sub.xyz vf26xyz,vf02xyz,vf04xyz    	nop
@@ -547,7 +452,29 @@ vu0_NoIntersect3:
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 
-; Slot 14: the four vectors vf08-vf11 through the matrix vf04-vf07 (columns) -> vf12-vf15.
+; Slot 16: a ray through the matrix vf04-vf07. In: vf26.xyz the direction, vf27.xyz the point. Out:
+; vf27 = the point transformed (w taken as 1), vf26.xyz = the direction rotated, divided by the length
+; it had before.
+; s2_proto 0x4ffff8: new; guess: name (CGrid::NodeGetIntersect 0x245e30 (s2), NodeGetIntersectBatch)
+vu0TransformRay:
+	mul.xyz vf28xyz,vf26xyz,vf26xyz    	nop
+	addy.x vf28x,vf28x,vf28y           	nop
+	addz.x vf28x,vf28x,vf28z           	nop
+	nop                                	sqrt q,vf28x
+	mulax.xyz accxyz,vf04xyz,vf26x     	nop
+	madday.xyz accxyz,vf05xyz,vf26y    	nop
+	maddz.xyz vf26xyz,vf06xyz,vf26z    	waitq
+	addq.x vf28x,vf00x,q               	nop
+	mulax.xyzw accxyzw,vf04xyzw,vf27x  	nop
+	madday.xyzw accxyzw,vf05xyzw,vf27y 	nop
+	maddaz.xyzw accxyzw,vf06xyzw,vf27z 	nop
+	maddw.xyzw vf27xyzw,vf07xyzw,vf00w 	div q,vf00w,vf28x
+	nop                                	waitq
+	mulq.xyz vf26xyz,vf26xyz,q         	nop
+	nop[e]                             	nop	; E bit: stop after the next pair
+	nop                                	nop
+
+; Slot 12: the four vectors vf08-vf11 through the matrix vf04-vf07 (columns) -> vf12-vf15.
 ; release 0x43f900: new; guess: name (no EE code of the release calls slot 14)
 vu0ApplyMatrix4:
 	mulax.xyzw accxyzw,vf04xyzw,vf08x  	nop
@@ -572,7 +499,7 @@ vu0ApplyMatrix4:
 	nop[e]                             	nop	; E bit: stop after the next pair
 	nop                                	nop
 
-; Slot 16: the fog of a particle element. In: vf20 the element's position, w its screen z word
+; Slot 0: the fog of a particle element. In: vf20 the element's position, w its screen z word
 ; (4 fraction bits), vf17 / vf18 the camera's qwords +0x510 / +0x520 (release). Out: vf14.x =
 ; ftoi4(clamp(itof4(vf20.w) * vf18.w + vf17.w, 0, 255) * clamp((vf20.xyz - vf17.xyz) . vf18.xyz,
 ; 0, 1)), read back with qmfc2 as the XYZF2 fog. vf20.w, vf22, vf26, vf28 and vf14.w are scratch.

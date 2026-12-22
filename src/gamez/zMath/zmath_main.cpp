@@ -43,6 +43,10 @@
 
 /* the VU0 microcode (zrender/zrndr_vu0.vsm): a VIF0 DMA chain led by a DMA END tag */
 /* release 0x43ea80: deviating; source unchanged here; the microcode grew (its DMA tag 0x700000e5 -> 0x700000fa: 229 -> 250 qwords; two new slots, three routines changed): done in zRender's src/gamez/zRender/zrndr_vu0.vsm, which assembles to the release's words (its marks); the data map names this file only because zMath_Init reads the label */
+/* SOCOM 2 (0x4ff480 (s2), its tag 0x700000d2: 210 qwords): the slots stand in another order, the segment's
+ * tip and tail are taken from vf1 and vf2 and no longer from VU0's data memory, two routines are gone and
+ * two are new; written in the same .vsm file, which assembles to SOCOM 2's words. The data map calls the
+ * object exact, because it compares only the start */
 extern u_long128 vu0_CodeSegment[];
 
 /* @socom-skeleton stub zero__5CQuat */
@@ -52,24 +56,25 @@ const CQuat CQuat::zero = { CPnt3D(0.0f, 0.0f, 0.0f), 0.0f }; /* values: __sinit
 const CQuat CQuat::identity = { CPnt3D(0.0f, 0.0f, 0.0f), 1.0f }; /* values: __sinit_zmath_main.cpp (w = 1) */
 
 /* @socom-skeleton stub Resize__5CBitsFUi */
-void CBits::Resize(unsigned int bits)
+/* s2_proto 0x254620: deviating; compiler only; the unrolled loops use the registers in another order; the assert lines stay 153 and 164 */
+bool CBits::Resize(unsigned int bits)
 {
 	/* 0x221980: room for (bits >> 5) + 1 words - allocated the first time, reallocated only to
 	 * grow - and the bits from the old count up to the new one cleared; then the count. ELF
 	 * quirks kept: a shrink or a same-size resize keeps (and does not clear) the words; a
-	 * fresh buffer is cleared only from the old count on. port: void (the ELF returns 1) */
-	u32 words = (bits >> 5) + 1;
-	u32 old = (m_bits >> 5) + 1;
+	 * fresh buffer is cleared only from the old count on. The shifts are arithmetic (sra). */
+	s32 words = ((s32)bits >> 5) + 1;
+	s32 old = ((s32)m_bits >> 5) + 1;
 	bool clear = false;
 
 	if (m_vec == NULL)
 	{
-		m_vec = (u32 *)zmalloc(words * 4);
+		m_vec = (u32 *)_malloc(words * 4, "zmath_main.cpp", 153);
 		clear = true;
 	}
 	else if (words != old && old < words)
 	{
-		m_vec = (u32 *)zrealloc(m_vec, words * 4);
+		m_vec = (u32 *)_realloc(m_vec, words * 4, "zmath_main.cpp", 164);
 		clear = true;
 	}
 
@@ -80,35 +85,27 @@ void CBits::Resize(unsigned int bits)
 	}
 
 	m_bits = bits;
+	return true;
 }
 
 /* @socom-skeleton stub GetIntersect__5CBBoxFP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4Db */
+/* s2_proto 0x254120: deviating; the tip and the tail go to the microcode in vf1 and vf2 (they were written to VU0 data qwords 0 and 1), slot 6 (was 8); the two vnops are gone */
 bool CBBox::GetIntersect(CPnt4D *tip, CPnt4D *tail, CPnt4D *hit, CPnt4D *norm, bool all)
 {
-	/* 0x221880: the segment (tip and tail into VU0 data qwords 0 and 1, between qmtc2.i
-	   interlocks) against the box faces in the VU0 microcode (slot 8, vu0IntersectBBox in
-	   zrndr_vu0.vsm): vf3 = m_min, vf4 = m_max with w the face mask (0: every face; 224:
-	   only the faces the tail is outside of); vf10 (the hit point, w + 1 on a hit) goes to
-	   hit, vf30 (the face normal) to norm. A hit when hit->w is 1 (the microcode adds 1 to
-	   vf10.w, which Vu0MatrixInverseWithUniformScale leaves 0 before the callers' tests).
-	   ELF quirk kept: vf3.w is the uninitialised stack word (the microcode ignores it).
-	   port: GCC inline-asm spelling; the box and results go through 16-byte aligned locals
-	   (the ELF's stack slots and callers' CPnt4D are aligned, GCC's are not). */
-	volatile f32* vu = reinterpret_cast<volatile f32*>(0x11004000);
+	/* 0x221880: the segment (tip in vf1, tail in vf2) against the box faces in the VU0
+	   microcode (slot 6, vu0IntersectBBox in zrndr_vu0.vsm): vf3 = m_min, vf4 = m_max with w
+	   the face mask (0: every face; 224: only the faces the tail is outside of); vf10 (the hit
+	   point, w 1 on a hit and 0 on a miss) goes to hit, vf30 (the face normal) to norm. A hit
+	   when hit->w is 1. ELF quirk kept: vf3.w is the uninitialised stack word (the microcode
+	   ignores it).
+	   port: GCC inline-asm spelling; the points, the box and the results go through 16-byte
+	   aligned locals (the ELF's stack slots and callers' CPnt4D are aligned, GCC's are not). */
+	f32 segment[2][4] __attribute__((aligned(16)));
 	f32 box[2][4] __attribute__((aligned(16)));
 	f32 out[2][4] __attribute__((aligned(16)));
 
-	__asm__ volatile("qmtc2.i $0, $vf0");
-	vu[0] = tip->x;
-	vu[1] = tip->y;
-	vu[2] = tip->z;
-	vu[3] = tip->w;
-	vu[4] = tail->x;
-	vu[5] = tail->y;
-	vu[6] = tail->z;
-	vu[7] = tail->w;
-	__asm__ volatile("sync.l\n\tqmtc2.i $0, $vf0");
-
+	memcpy(segment[0], tip, sizeof(segment[0]));
+	memcpy(segment[1], tail, sizeof(segment[1]));
 	box[0][0] = m_min.x;
 	box[0][1] = m_min.y;
 	box[0][2] = m_min.z;
@@ -119,18 +116,18 @@ bool CBBox::GetIntersect(CPnt4D *tip, CPnt4D *tail, CPnt4D *hit, CPnt4D *norm, b
 	hit->w = 0.0f;
 
 	__asm__ volatile(
-		"qmtc2.i $0, $vf0\n\t"
+		"qmtc2.i $a0, $vf0\n\t"
+		"lqc2 $vf1, 0(%2)\n\t"
+		"lqc2 $vf2, 16(%2)\n\t"
 		"lqc2 $vf3, 0(%0)\n\t"
 		"lqc2 $vf4, 16(%0)\n\t"
-		"vcallms 0x40\n\t"
-		"vnop\n\t"
-		"vnop\n\t"
-		"qmtc2.i $0, $vf0\n\t"
+		"vcallms 0x30\n\t"
+		"qmtc2.i $a0, $vf0\n\t"
 		"sqc2 $vf10, 0(%1)\n\t"
 		"sqc2 $vf30, 16(%1)\n\t"
-		"qmtc2.i $0, $vf0\n\t"
+		"qmtc2.i $a0, $vf0\n\t"
 		:
-		: "r"(box), "r"(out)
+		: "r"(box), "r"(out), "r"(segment)
 		: "memory");
 
 	hit->x = out[0][0];
@@ -178,6 +175,7 @@ void CQuat::MakeZRot(float angle)
 }
 
 /* @socom-skeleton stub MakeYXRot__5CQuatFff */
+/* s2_proto 0x253f50: deviating; compiler only; one more register is saved (f23) */
 void CQuat::MakeYXRot(float yaw, float pitch)
 {
 	/* 0x2216b0: rotation by yaw about y, then pitch about x (y * x) */
@@ -194,6 +192,7 @@ void CQuat::MakeYXRot(float yaw, float pitch)
 }
 
 /* @socom-skeleton stub MakeYXZRot__5CQuatFfff */
+/* s2_proto 0x253e40: deviating; compiler only; one more register is saved (f25) */
 void CQuat::MakeYXZRot(float y, float x, float z)
 {
 	/* 0x2215b0: the rotation about y, then x, then z (half-angle sines and cosines; the
@@ -219,6 +218,7 @@ void CQuat::MakeYXZRot(float y, float x, float z)
 
 /* @socom-skeleton body Normalize__5CQuatCFP5CQuat */
 /* release 0x224ee0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224f1c (release)) */
+/* s2_proto 0x253dc0: deviating; compiler only; w is kept in f20 over the call */
 void CQuat::Normalize(CQuat *out) const
 {
 	/* 0x221540: out = this scaled to unit length (sceVu0InnerProduct of the vector part
@@ -232,6 +232,7 @@ void CQuat::Normalize(CQuat *out) const
 
 /* @socom-skeleton stub Normalize__5CQuatFv */
 /* release 0x224e70: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224ea4 (release)) */
+/* s2_proto 0x253d50: deviating; compiler only; w is kept in f20 over the call */
 CQuat * CQuat::Normalize()
 {
 	/* 0x2214e0: in place */
@@ -240,6 +241,7 @@ CQuat * CQuat::Normalize()
 }
 
 /* @socom-skeleton body ToMatrix__5CQuatCFP7CMatrix */
+/* s2_proto 0x253c50: deviating; compiler only; the order of the sums and stores; the row pointer steps by 8 */
 void CQuat::ToMatrix(CMatrix *matrix) const
 {
 	/* 0x2213f0: the rotation part (rows 0-2, columns 0-2) only; the rest of the matrix is
@@ -309,10 +311,11 @@ void CQuat::ToEuler(CPnt3D *euler) const
 }
 
 /* @socom-skeleton body Apply__5CQuatCFPC6CPnt3DP6CPnt3Di */
+/* s2_proto 0x253ab0: deviating; the microcode routine moved to slot 10 (was 12); the two vnops are gone */
 void CQuat::Apply(const CPnt3D *in, CPnt3D *out, int count) const
 {
 	/* 0x221240: rotate count points by this quaternion with the VU0 micro subroutine at
-	   0x60 (zrndr_vu0.vsm, loaded by zMath_Init): vf1 = quaternion, vf2 = point (w 0),
+	   0x50 (slot 10; zrndr_vu0.vsm, loaded by zMath_Init): vf1 = quaternion, vf2 = point (w 0),
 	   result vf3; qmtc2.i waits for the subroutine. port: GCC inline-asm spelling; the
 	   quaternion is copied to an aligned local because GCC does not align CQuat to 16
 	   bytes (the ELF loads it from `this`). */
@@ -336,9 +339,7 @@ void CQuat::Apply(const CPnt3D *in, CPnt3D *out, int count) const
 			"qmtc2.i $0, $vf0\n\t"
 			"lqc2 $vf1, 0(%0)\n\t"
 			"lqc2 $vf2, 0(%1)\n\t"
-			"vcallms 0x60\n\t"
-			"vnop\n\t"
-			"vnop\n\t"
+			"vcallms 0x50\n\t"
 			"qmtc2.i $0, $vf0\n\t"
 			"sqc2 $vf3, 0(%2)\n\t"
 			"qmtc2.i $0, $vf0\n\t"
@@ -354,6 +355,7 @@ void CQuat::Apply(const CPnt3D *in, CPnt3D *out, int count) const
 
 /* @socom-skeleton stub Align__5CQuatFRC6CPnt3DRC6CPnt3D */
 /* release 0x224930: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224b8c (release)) */
+/* s2_proto 0x253820: deviating; compiler only; the half vector goes through copies on the stack */
 void CQuat::Align(const CPnt3D &from, const CPnt3D &to)
 {
 	/* 0x220fa0: the rotation taking from onto to, through the half vector; opposite
@@ -396,19 +398,11 @@ void CQuat::Align(const CPnt3D &from, const CPnt3D &to)
 }
 
 /* @socom-skeleton stub Div__5CQuatCFPC5CQuatP5CQuat */
-void CQuat::Div(const CQuat *other, CQuat *out) const
-{
-	/* 0x220eb0: this times the conjugate of other. The ELF writes w first and reads this
-	   again for x, y and z (out may be this: kept). */
-	/* 0x220ecc..0x220ee0: ((w w' + x x') + y y') + z z' */
-	out->w = w * other->w + vec.x * other->vec.x + vec.y * other->vec.y + vec.z * other->vec.z;
-	out->vec.x = vec.x * other->w - w * other->vec.x - vec.y * other->vec.z + vec.z * other->vec.y;
-	out->vec.y = vec.y * other->w - w * other->vec.y - vec.z * other->vec.x + vec.x * other->vec.z;
-	out->vec.z = vec.z * other->w - w * other->vec.z - vec.x * other->vec.y + vec.y * other->vec.x;
-}
+/* s2_proto: removed; only _store_frame_data (zAnim) called it, and that is gone in SOCOM 2 */
 
 /* @socom-skeleton stub Slerp__5CQuatCFPC5CQuatfP5CQuat */
 /* release 0x2245e0: deviating; compiler only; sqrt.s inline for the sqrtf call of the near-parallel path (0x224780 (release)) */
+/* s2_proto 0x2535c0: deviating; compiler only; the order of a few loads and moves */
 void CQuat::Slerp(const CQuat *other, float t, CQuat *out) const
 {
 	/* 0x220c60: this at t <= 0, other at t >= 1; the shorter arc (other negated when the dot
@@ -474,22 +468,23 @@ void CQuat::Slerp(const CQuat *other, float t, CQuat *out) const
 }
 
 /* @socom-skeleton stub SlerpFaster__5CQuatCFPC5CQuatfP5CQuat */
-void CQuat::SlerpFaster(const CQuat *other, float t, CQuat *out) const
+/* s2_proto 0x253380: deviating; compiler only; the order of a few loads and moves */
+bool CQuat::SlerpFaster(const CQuat *other, float t, CQuat *out) const
 {
 	/* 0x220a20: this at t <= 0, other at t >= 1; with a cosine of at least 0.87 (either sign)
 	 * a plain lerp towards other (or -other), kept when its length squared is within 0.004
-	 * of 1; else (and for smaller cosines) Slerp. The ELF returns 1 for a kept lerp and the
-	 * end points, 0 after Slerp; no caller reads it (void here). */
+	 * of 1; else (and for smaller cosines) Slerp. True for a kept lerp and the end points,
+	 * false after Slerp; no caller reads it. */
 	if (t <= 0.0f)
 	{
 		*out = *this;
-		return;
+		return true;
 	}
 
 	if (!(t < 1.0f))
 	{
 		*out = *other;
-		return;
+		return true;
 	}
 
 	f32 cosom = (vec.x * other->vec.x + vec.y * other->vec.y + vec.z * other->vec.z) + other->w * w;
@@ -497,7 +492,7 @@ void CQuat::SlerpFaster(const CQuat *other, float t, CQuat *out) const
 	if (fabsf(cosom) < 0.870000005f /* 0x3f5eb852 */)
 	{
 		Slerp(other, t, out);
-		return;
+		return false;
 	}
 
 	f32 s0 = 1.0f - t;
@@ -520,11 +515,17 @@ void CQuat::SlerpFaster(const CQuat *other, float t, CQuat *out) const
 	f32 len2 = (out->vec.x * out->vec.x + out->vec.y * out->vec.y + out->vec.z * out->vec.z) + out->w * out->w;
 
 	if (!_close_enough(len2, 1.0f, 0.00400000019f /* 0x3b83126f */))
+	{
 		Slerp(other, t, out);
+		return false;
+	}
+
+	return true;
 }
 
 /* @socom-skeleton body Exp__5CQuatFPC6CPnt3D */
 /* release 0x2242c0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224344 (release)) */
+/* s2_proto 0x2532a0: deviating; compiler only; two delay slots */
 void CQuat::Exp(const CPnt3D *point)
 {
 	/* 0x220940: the rotation of angle |p| about p (cos |p|, p sin |p| / |p|); identity for 0.
@@ -548,6 +549,7 @@ void CQuat::Exp(const CPnt3D *point)
 
 /* @socom-skeleton stub Exp__5CQuatFPC6CPnt3Df */
 /* release 0x2241e0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224264 (release)), so the angle argument stays in $f12 */
+/* s2_proto 0x2531c0: deviating; compiler only; two delay slots */
 void CQuat::Exp(const CPnt3D *point, float t)
 {
 	/* 0x220860 (CZSealBody::Recoil): the rotation of angle t |p| about p (cos, p sin / |p|);
@@ -572,39 +574,13 @@ void CQuat::Exp(const CPnt3D *point, float t)
 
 /* @socom-skeleton stub Ln__5CQuatFP6CPnt3D */
 /* release 0x2240e0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x224140 (release)) */
-void CQuat::Ln(CPnt3D *out)
-{
-	/* 0x220750: the rotation vector (axis times angle, the short way round); zero for a
-	   zero vector part */
-	f32 len2 = vec.x * vec.x + vec.y * vec.y + vec.z * vec.z;
-
-	if (len2 == 0.0f)
-	{
-		out->x = 0.0f;
-		out->y = 0.0f;
-		out->z = 0.0f;
-		return;
-	}
-
-	f32 len = sqrtf(len2);
-	f32 angle;
-
-	if (w < 0.0f)
-		angle = -atan2f(len, -w);
-	else
-		angle = atan2f(len, w);
-
-	CPnt3D v;
-	vec.Scale(angle / len, &v);
-	out->x = v.x;
-	out->y = v.y;
-	out->z = v.z;
-}
+/* s2_proto: removed; only _store_frame_data (zAnim) called it, and that is gone in SOCOM 2 */
 
 /* @socom-skeleton stub Pow__5CQuatFfP5CQuat */
 /* release: removed; its only caller CZSealBody::NormalizeToTerrain (zSeal, 0x254500 (release)) no longer calls it: it scales the tilt by interpolating the vectors with CPnt3D::Interp before Align */
 
 /* @socom-skeleton stub zMath_Init__Fv */
+/* s2_proto 0x253160: deviating; compiler only; one delay slot */
 void zMath_Init()
 {
 	/* 0x2205b0 (CGame::StartEngine): the trig tables, then the VU0 microcode
@@ -626,8 +602,19 @@ CFRect::CFRect()
 	right = 0.0f;
 }
 
+/* s2_proto 0x253110: new */
+CFRect::CFRect(const CPnt3D& first, const CPnt3D& second)
+{
+	/* CGrid::AddClutter gives the two corners of a rectangle on the ground */
+	top = first.z;
+	bottom = second.z;
+	left = first.x;
+	right = second.x;
+}
+
 /* @socom-skeleton stub CircleSegmentClip__Q23zdb11CCircleClipFP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4D */
 /* release 0x223c40: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x223cbc, 0x223d70 (release)), so two arguments stay in their argument registers and the frame is smaller */
+/* s2_proto 0x252d10: deviating; compiler only; the order of the tests at the end, the case of two clipped ends written out */
 int zdb::CCircleClip::CircleSegmentClip(CPnt4D *po0, CPnt4D *po1, CPnt4D *pi0, CPnt4D *pi1, CPnt4D *rgbo0, CPnt4D *rgbo1, CPnt4D *rgbi0, CPnt4D *rgbi1, CPnt4D *uvo0, CPnt4D *uvo1, CPnt4D *uvi0, CPnt4D *uvi1)
 {
 	/* 0x220170: the segment pi0 -> pi1 (x, y) against the circle (m_Cx, m_Cy) radius
