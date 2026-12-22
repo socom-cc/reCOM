@@ -249,7 +249,7 @@ def approval_problem(cls: str, name: str) -> str | None:
             return None
         return (f"malformed: the operator {name!r} is not spelled as the lane spells operators "
                 "(operator+, operator[], operator_new, operator_delete[], ...)")
-    if not (_templated(name.lstrip("~")) and name.count("~") <= 1 and "::" not in name):
+    if not (_templated(name.lstrip("~")) and name.count("~") <= 1 and len(_top_level_split(name)) == 1):
         return f"malformed: the name {name!r} is no C++ function name"
     if name.startswith("~"):
         owner = _top_level_split(cls)[-1].split("<", 1)[0] if cls != FREE else None

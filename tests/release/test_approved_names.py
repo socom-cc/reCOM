@@ -460,3 +460,10 @@ def test_a_static_initialiser_carries_its_files_name():
     assert names.approval_problem("-", "__sinit_.cpp") is not None
     assert names.approval_problem("-", "__sinit_a b.cpp") is not None
     assert names.approval_problem("-", "vparms.cpp") is not None
+
+
+def test_a_template_function_may_hold_qualified_names_in_its_arguments():
+    assert names.approval_problem("std", "find<zdb::CAssetLib**,zdb::CAssetLib*>") is None
+    assert names.approval_problem("std::vector<CFoo::point>", "__init<CFoo::point_const*>") is None
+    assert names.approval_problem("CFoo", "CBar::Get") is not None
+    assert names.approval_problem("CFoo", "Get<CBar>::Set") is not None

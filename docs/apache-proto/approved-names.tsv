@@ -821,28 +821,28 @@ row	release	class	name	decision	date	note
 50006	0x1b0bb0	std::list<CAiEvent*,std::allocator<CAiEvent*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50007	0x1b11c0	std::back_insert_iterator<std::list<CAiEvent*,std::allocator<CAiEvent*>>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50008	0x1b1210	std::__list_deleter<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50009	0x1b1220	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50009	0x1b1220	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	erase	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>::destroy
 50010	0x1b13a0	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50011	0x1b13b0	std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50012	0x1b13c0	std::list<void_const*,std::allocator<void_const*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50013	0x1b1440	std::__list_deleter<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50014	0x1b1450	std::__list_imp<void_const*,std::allocator<void_const*>>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50014	0x1b1450	std::__list_deleter<void_const*,std::allocator<void_const*>>	~__list_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_imp<void_const*,std::allocator<void_const*>>::erase
 50015	0x1b3210	std::vector<CAiMap*,std::allocator<CAiMap*>>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50016	0x1b3a40	std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>	~__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50017	0x1b6490	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50018	0x1b8550	std::vector<CAiMap::name,std::allocator<CAiMap::name>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50019	0x1bc520	std::__vector_imp<CAiMap::line,std::allocator<CAiMap::line>,0>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50020	0x1bc530	std::__vector_imp<CAiMap::line,std::allocator<CAiMap::line>,0>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50019	0x1bc520	std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>	cap	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CAiMap::line,std::allocator<CAiMap::line>,0>::begin
+50020	0x1bc530	std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>	alloc	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CAiMap::line,std::allocator<CAiMap::line>,0>::end
 50021	0x1c4f40	std::vector<CAiPath::point,std::allocator<CAiPath::point>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50022	0x1c4fe0	std::vector<CAiPath::point,std::allocator<CAiPath::point>>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50023	0x1c69b0	std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>	allocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50022	0x1c4fe0	std::vector<CAiPath::point,std::allocator<CAiPath::point>>	vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CAiPath::point,std::allocator<CAiPath::point>>::reserve
+50023	0x1c69b0	std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>	__init<CAiPath::point_const*>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>::allocate
 50024	0x1c6b90	std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50025	0x1c7db0	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50026	0x1c7df0	std	remove<CAiMapLoc*,CAiMapLoc>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50027	0x1c7f10	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50028	0x1c7f20	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50029	0x1c7f30	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50030	0x1c7f50	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50030	0x1c7f50	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator::base
 50031	0x1cd790	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50032	0x1cd7b0	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50033	0x1cd840	std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -854,7 +854,7 @@ row	release	class	name	decision	date	note
 50039	0x1ced50	std::vector<CAiMap::link,std::allocator<CAiMap::link>>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50040	0x1ced90	std::vector<CAiMap::link,std::allocator<CAiMap::link>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50041	0x1cedb0	std::vector<CAiMap::link,std::allocator<CAiMap::link>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50042	0x1d3170	std::__vector_deleter<CVehicleRdrEntry,std::allocator<CVehicleRdrEntry>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50042	0x1d3170	std::__vector_deleter<CVehicleRdrEntry,std::allocator<CVehicleRdrEntry>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_deleter<CVehicleRdrEntry,std::allocator<CVehicleRdrEntry>>::destroy
 50043	0x1dabb0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50044	0x1e8a60	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50045	0x1e8ad0	std::vector<CPnt3D>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -866,17 +866,17 @@ row	release	class	name	decision	date	note
 50051	0x1fef70	std::vector<zar::CKey*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50052	0x1fefb0	std::vector<zar::CKey*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50053	0x1fefc0	std::vector<zar::CKey*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50054	0x1ff790	std::vector<zar::CKey*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50054	0x1ff790	std::vector<zar::CKey*>::iterator	base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zar::CKey*>::begin
 50055	0x1ffac0	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50056	0x1ffad0	std::vector<zar::CKey*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50057	0x201630	std::__vector_deleter<zar::CKey,std::allocator<zar::CKey>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50058	0x203560	std::vector<zar::CKey*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50059	0x203570	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50057	0x201630	std::__vector_deleter<zar::CKey,std::allocator<zar::CKey>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_deleter<zar::CKey,std::allocator<zar::CKey>>::destroy
+50058	0x203560	std::vector<zar::CKey*>	cap	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zar::CKey*>::const_iterator::const_iterator
+50059	0x203570	std::vector<zar::CKey*>	alloc	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zar::CKey*>::iterator::iterator
 50060	0x203580	std::vector<zar::CKey*>	data	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50061	0x203590	std	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50062	0x2035b0	std	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50063	0x2035d0	std	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50064	0x2035f0	std::vector<zar::CKey*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50064	0x2035f0	Metrowerks::details::compressed_pair_imp<std::allocator<zar::CKey*>,unsigned_int,1>	compressed_pair_imp	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zar::CKey*>::iterator::iterator
 50065	0x203680	std	for_each	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50066	0x203700	std::vector<zar::CKey*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50067	0x205db0	std::vector<CScriptArchive*,std::allocator<CScriptArchive*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -909,8 +909,8 @@ row	release	class	name	decision	date	note
 50094	0x229310	std::__vector_imp<CSpectatorCam,std::allocator<CSpectatorCam>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50095	0x229b40	std::__vector_pod<CObjAnchor*,std::allocator<CObjAnchor*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50096	0x229b50	std::__vector_pod<CObjAnchor*,std::allocator<CObjAnchor*>>	~__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50097	0x229e30	std::__vector_imp<CUIVariable,std::allocator<CUIVariable>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50098	0x229fd0	std::__vector_deleter<CUIVariable,std::allocator<CUIVariable>>	__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50097	0x229e30	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	reserve	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CUIVariable,std::allocator<CUIVariable>,0>::reserve
+50098	0x229fd0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_deleter<CUIVariable,std::allocator<CUIVariable>>::__vector_deleter
 50099	0x22c6e0	std::list<CSpawners::spawn_map,std::allocator<CSpawners::spawn_map>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50100	0x22dd10	std::list<CNodeAction*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50101	0x22dd20	std::list<CNodeAction*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -919,13 +919,13 @@ row	release	class	name	decision	date	note
 50104	0x23de50	std::vector<int,std::allocator<int>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50105	0x23eb50	std::__vector_imp<TypePendingTurret,std::allocator<TypePendingTurret>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50106	0x23ef90	std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50107	0x23efa0	std::allocator<TypePendingTurret>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50107	0x23efa0	std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::allocator<TypePendingTurret>::deallocate
 50108	0x23f010	std::__vector_imp<TypePendingTurret,std::allocator<TypePendingTurret>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50109	0x23f190	std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>	~__vector_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50110	0x240860	std::deque<CSimpleStateMachine*,std::allocator<CSimpleStateMachine*>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50110	0x240860	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	push_back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine*,std::allocator<CSimpleStateMachine*>>::push_back
 50111	0x2410a0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	__recommend	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50112	0x2411b0	std::allocator<void_const*>	max_size	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50113	0x2411c0	std	max<unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50113	0x2411c0	std	min<unsigned_int>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::max<unsigned_int>
 50114	0x2411e0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50115	0x242470	std::allocator<void_const*>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50116	0x242480	std::__deque_base<void_const*,std::allocator<void_const*>>	__deque_base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -977,7 +977,7 @@ row	release	class	name	decision	date	note
 50162	0x251eb0	std::vector<CMaterialEx*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50163	0x251ef0	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50164	0x251f00	std::vector<CMaterialEx*,std::allocator<CMaterialEx*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50165	0x252430	std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>	operator()	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50165	0x252430	std::basic_string<char,std::char_traits<char>,std::allocator<char>>	compare	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>::operator()
 50166	0x2528b0	std::__tree<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>,std::map<std::basic_string<char,std::char_traits<char>,std::allocator<char>>,int,std::less<std::basic_string<char,std::char_traits<char>,std::allocator<char>>>,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>>::value_compare,std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>>	deallocate_node	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50167	0x2528d0	std::allocator<std::pair<std::basic_string<char,std::char_traits<char>,std::allocator<char>>_const,int>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50168	0x2571a0	std::vector<zdb::CModel*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -991,7 +991,7 @@ row	release	class	name	decision	date	note
 50176	0x258b80	std::vector<zdb::CNode*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50177	0x258ba0	std::vector<zdb::CNode*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50178	0x258bc0	std::vector<zdb::CNode*>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50179	0x258be0	std::vector<zdb::CNode*>::iterator	base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50179	0x258be0	std::vector<zdb::CNode*>::iterator	iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zdb::CNode*>::iterator::base
 50180	0x258c10	std::vector<zdb::CNode*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50181	0x258c20	std::vector<zdb::CNode*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50182	0x259c50	std::vector<zdb::CNode*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1009,27 +1009,27 @@ row	release	class	name	decision	date	note
 50194	0x2621e0	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50195	0x264c80	std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>	__vector_pod	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50196	0x2666e0	std::list<zdb::CAssetLib*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50197	0x267180	std::deque<zdb::CVisual*>	back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50198	0x2671d0	std::deque<zdb::CVisual*>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50197	0x267180	std::deque<unsigned_int,std::allocator<unsigned_int>>	back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<zdb::CVisual*>::back
+50198	0x2671d0	std::deque<unsigned_int,std::allocator<unsigned_int>>	empty	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<zdb::CVisual*>::empty
 50199	0x26db90	std::__vector_imp<Particle::SequenceEntry<float>,std::allocator<Particle::SequenceEntry<float>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50200	0x26dbe0	std::__vector_imp<Particle::SequenceEntry<CPnt4D>,std::allocator<Particle::SequenceEntry<CPnt4D>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50201	0x26dc40	std::__vector_imp<Particle::SequenceEntry<zdb::CTexHandle*>,std::allocator<Particle::SequenceEntry<zdb::CTexHandle*>>,0>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50202	0x26dd40	std::numeric_limits<float>	max	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50203	0x272630	std::set<_zrdr*>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50204	0x2726f0	std::set<_zrdr*>	~set	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50205	0x272920	std::set<_zrdr*>	node_alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50203	0x272630	std::__tree<std::pair<_zrdr*_const,_zrdr*>,std::map<_zrdr*,_zrdr*,std::less<_zrdr*>,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>::value_compare,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>	find_or_insert<_zrdr*,_zrdr*>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::set<_zrdr*>::insert
+50204	0x2726f0	std::__tree<std::pair<_zrdr*_const,_zrdr*>,std::map<_zrdr*,_zrdr*,std::less<_zrdr*>,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>::value_compare,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>	destroy	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::set<_zrdr*>::~set
+50205	0x272920	std::__tree<std::pair<_zrdr*_const,_zrdr*>,std::map<_zrdr*,_zrdr*,std::less<_zrdr*>,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>::value_compare,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>	deallocate_node	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::set<_zrdr*>::node_alloc
 50206	0x272930	std::set<_zrdr*>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50207	0x272940	std::allocator<std::set<_zrdr*>::node>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50208	0x272950	std::allocator<_zrdr*>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50209	0x272960	std::set<_zrdr*>	set	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50210	0x272980	std::set<_zrdr*>	insert_one	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50211	0x2749f0	std::basic_string<char>	~basic_string	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50212	0x274a00	std::vector<zrdr_sym>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50213	0x274a40	std::list<CBufferIO>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50214	0x274a60	std::list<CBufferIO>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50215	0x274a80	std::list<CBufferIO>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50216	0x274a90	std::list<CBufferIO>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50217	0x274ab0	std::basic_string<char>	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50207	0x272940	std::allocator<std::pair<_zrdr*_const,_zrdr*>>	destroy	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::allocator<std::set<_zrdr*>::node>::deallocate
+50208	0x272950	std::__tree<std::pair<_zrdr*_const,_zrdr*>,std::map<_zrdr*,_zrdr*,std::less<_zrdr*>,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>::value_compare,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>	alloc	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::allocator<_zrdr*>::destroy
+50209	0x272960	std::__tree<std::pair<_zrdr*_const,_zrdr*>,std::map<_zrdr*,_zrdr*,std::less<_zrdr*>,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>::value_compare,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>	__tree	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::set<_zrdr*>::set
+50210	0x272980	std::__tree<std::pair<_zrdr*_const,_zrdr*>,std::map<_zrdr*,_zrdr*,std::less<_zrdr*>,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>::value_compare,std::allocator<std::pair<_zrdr*_const,_zrdr*>>>	insert_node_at	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::set<_zrdr*>::insert_one
+50211	0x2749f0	std::vector<zrdr_sym>::iterator	iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::basic_string<char>::~basic_string
+50212	0x274a00	std::vector<zrdr_sym>	erase	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zrdr_sym>::~vector
+50213	0x274a40	std::vector<zrdr_sym>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CBufferIO>::list
+50214	0x274a60	std::vector<zrdr_sym>::iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CBufferIO>::~list
+50215	0x274a80	std::vector<zrdr_sym>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CBufferIO>::begin
+50216	0x274a90	std::vector<zrdr_sym>	size	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CBufferIO>::end
+50217	0x274ab0	std::basic_string<char>	substr	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::basic_string<char>::operator+=
 50218	0x274b30	std::vector<zrdr_sym>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50219	0x276cc0	std::basic_string<char>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50220	0x276d60	std::basic_string<char>	find_first_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1041,7 +1041,7 @@ row	release	class	name	decision	date	note
 50226	0x277060	std::basic_string<char>	find_first_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50227	0x2770a0	std::basic_string<char>	find_first_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50228	0x2770e0	std::basic_string<char>	replace	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50229	0x277200	std::basic_string<char>	append	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50229	0x277200	std::basic_string<char>	basic_string	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::basic_string<char>::append
 50230	0x2772d0	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50231	0x277440	std	copy	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50232	0x2774c0	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1051,34 +1051,34 @@ row	release	class	name	decision	date	note
 50236	0x277d60	std::basic_string<char>	find_first_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50237	0x277e30	std::basic_string<char>	find_last_not_of	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50238	0x277f00	std	remove_copy_if	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50239	0x277fd0	std::__list_deleter<zrdr_sym,std::allocator<zrdr_sym>>	~__list_deleter	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50240	0x278110	std::__list_imp<zrdr_sym,std::allocator<zrdr_sym>>	~__list_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50241	0x278940	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50242	0x278a60	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50243	0x278ac0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50244	0x278b20	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50245	0x278b90	std::deque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50246	0x278bd0	std::deque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50247	0x278c50	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50248	0x278d20	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50249	0x278dc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator-	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50250	0x278e30	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50239	0x277fd0	std::__vector_deleter<zrdr_sym,std::allocator<zrdr_sym>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<zrdr_sym,std::allocator<zrdr_sym>>::~__list_deleter
+50240	0x278110	std::__vector_imp<zrdr_sym,std::allocator<zrdr_sym>,0>	~__vector_imp	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_imp<zrdr_sym,std::allocator<zrdr_sym>>::~__list_imp
+50241	0x278940	std::deque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque
+50242	0x278a60	std::deque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::begin
+50243	0x278ac0	std::deque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::end
+50244	0x278b20	std::__deque_base<void_const*,std::allocator<void_const*>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::size
+50245	0x278b90	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<void_const*,std::allocator<void_const*>>::begin
+50246	0x278bd0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<void_const*,std::allocator<void_const*>>::end
+50247	0x278c50	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::assign
+50248	0x278d20	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator::operator+=
+50249	0x278dc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator::operator-
+50250	0x278e30	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::empty
 50251	0x278e50	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	get_allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50252	0x278e60	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50253	0x278e80	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50254	0x278e90	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50252	0x278e60	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator::operator==
+50253	0x278e80	std::allocator<void_const*>	allocator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator::operator*
+50254	0x278e90	std::deque<void_const*,std::allocator<void_const*>>	alloc	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::iterator::operator*
 50255	0x278ea0	std::deque<void_const*,std::allocator<void_const*>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50256	0x278ed0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50257	0x278f00	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50256	0x278ed0	std::__deque_base<void_const*,std::allocator<void_const*>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque
+50257	0x278f00	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::iterator::iterator
 50258	0x278f70	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50259	0x2791f0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50260	0x279600	std::allocator<void_const*>	allocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50261	0x279620	std::allocator<void_const*>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50262	0x279680	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50263	0x2796e0	std	uninitialized_fill_n	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50264	0x279750	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	capacity	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50265	0x279840	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator	const_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50266	0x279980	std	uninitialized_copy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50259	0x2791f0	std::deque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::init
+50260	0x279600	std::deque<void_const*,std::allocator<void_const*>>::const_iterator	operator!=	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::allocator<void_const*>::allocate
+50261	0x279620	std::deque<void_const*,std::allocator<void_const*>>::iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::allocator<void_const*>::deallocate
+50262	0x279680	std::deque<void_const*,std::allocator<void_const*>>::const_iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::clear
+50263	0x2796e0	std::deque<void_const*,std::allocator<void_const*>>::const_iterator	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::uninitialized_fill_n
+50264	0x279750	std::deque<void_const*,std::allocator<void_const*>>::iterator	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::capacity
+50265	0x279840	std::deque<void_const*,std::allocator<void_const*>>::const_iterator	const_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::const_iterator::const_iterator
+50266	0x279980	std::deque<void_const*,std::allocator<void_const*>>::iterator	iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::uninitialized_copy
 50267	0x279c10	std::list<_zrdr*>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50268	0x27b180	std::vector<COcclusionTest*>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50269	0x27b1f0	std::vector<COcclusionTest*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1094,7 +1094,7 @@ row	release	class	name	decision	date	note
 50279	0x282170	std::vector<MultiplayerMsg*>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50280	0x2821b0	std::vector<MultiplayerMsg*>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50281	0x2821c0	std::vector<MultiplayerMsg*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50282	0x286a00	std::vector<CCharacterType*>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50282	0x286a00	std::vector<zdb::CModel*>	reserve	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CCharacterType*>::reserve
 50283	0x286ba0	std::vector<zdb::CModel*>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50284	0x287cd0	std::vector<CZAmmo*,std::allocator<CZAmmo*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50285	0x287d40	std::vector<CZWeapon*,std::allocator<CZWeapon*>>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1119,43 +1119,43 @@ row	release	class	name	decision	date	note
 50304	0x302d80	std::list<CDiPool::dir*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50305	0x302da0	std::list<CDiPool::dir*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50306	0x302db0	std::list<CDiPool::dir*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50307	0x303d20	std::list<std::pair<CZSealBody*,float>>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50307	0x303d20	std::list<std::pair<CZSealBody*,float>>	push_back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<std::pair<CZSealBody*,float>>::insert
 50308	0x303d50	std::list<std::pair<CZSealBody*,float>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50309	0x303d70	std::list<std::pair<CZSealBody*,float>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50310	0x303d80	std::list<std::pair<CZSealBody*,float>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50311	0x303da0	std::list<std::pair<CZSealBody*,float>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50311	0x303da0	std::list<std::pair<CZSealBody*,float>>	insert	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<std::pair<CZSealBody*,float>>::push_back
 50312	0x303dd0	std::pair<CZSealBody*,float>	pair	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50313	0x303de0	std::list<std::pair<CZSealBody*,float>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50314	0x303df0	std::list<std::pair<CZSealBody*,float>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50315	0x303e00	std::list<std::pair<CZSealBody*,float>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50316	0x31dcb0	std::__list_deleter<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50317	0x31dcc0	std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>	operator--	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50318	0x31dcd0	std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50319	0x31dce0	std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50320	0x31deb0	std::__list_deleter<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50316	0x31dcb0	std::__list_deleter<void_const*,std::allocator<void_const*>>	back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::end
+50317	0x31dcc0	std::__list_deleter<void_const*,std::allocator<void_const*>>	back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>::operator--
+50318	0x31dcd0	std::__list_deleter<void_const*,std::allocator<void_const*>>	empty	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>::operator*
+50319	0x31dce0	std::__list_deleter<void_const*,std::allocator<void_const*>>	back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::generic_iterator<0>::generic_iterator
+50320	0x31deb0	std::__list_deleter<void_const*,std::allocator<void_const*>>	front	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::begin
 50321	0x31dec0	std::__list_deleter<void_const*,std::allocator<void_const*>>	front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50322	0x31ded0	std::__list_deleter<void_const*,std::allocator<void_const*>>	head	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50322	0x31ded0	std::__list_deleter<void_const*,std::allocator<void_const*>>	front	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::head
 50323	0x31def0	std::__list_deleter<void_const*,std::allocator<void_const*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50324	0x31df00	std::__list_deleter<void_const*,std::allocator<void_const*>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50325	0x3222e0	std::list<CSealUnit*,std::allocator<CSealUnit*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50324	0x31df00	Metrowerks::details::compressed_pair_imp<std::allocator<std::__list_deleter<void_const*,std::allocator<void_const*>>::node>,std::__list_deleter<void_const*,std::allocator<void_const*>>::node_base,1>	second	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__list_deleter<void_const*,std::allocator<void_const*>>::empty
+50325	0x3222e0	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CSealUnit*,std::allocator<CSealUnit*>>::begin
 50326	0x322300	std::list<CSealUnit*,std::allocator<CSealUnit*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50327	0x322310	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50328	0x322330	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50327	0x322310	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>::operator!=
+50328	0x322330	std::list<CSealUnit*,std::allocator<CSealUnit*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>::operator++
 50329	0x322340	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50330	0x322350	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50331	0x322430	std::list<CZSealBody*,std::allocator<CZSealBody*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50332	0x322450	std::list<CZSealBody*,std::allocator<CZSealBody*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50330	0x322350	std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CSealUnit*,std::allocator<CSealUnit*>>::generic_iterator<0>::operator==
+50331	0x322430	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::begin
+50332	0x322450	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::end
 50333	0x322470	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50334	0x322480	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50335	0x3224a0	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50336	0x3224d0	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50337	0x3224f0	std::list<CZSealBody*,std::allocator<CZSealBody*>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50338	0x322500	std::list<CZSealBody*,std::allocator<CZSealBody*>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50339	0x322530	std::list<CZSealBody*,std::allocator<CZSealBody*>>	front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50340	0x322540	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50341	0x322560	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator--	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50342	0x32afb0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50343	0x32afe0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50335	0x3224a0	std::list<CZSealBody*,std::allocator<CZSealBody*>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>::operator++
+50336	0x3224d0	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>::operator*
+50337	0x3224f0	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::size
+50338	0x322500	std::list<CZSealBody*,std::allocator<CZSealBody*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::empty
+50339	0x322530	std::list<CZSealBody*,std::allocator<CZSealBody*>>	size	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::front
+50340	0x322540	std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>	generic_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>::operator==
+50341	0x322560	std::list<CZSealBody*,std::allocator<CZSealBody*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CZSealBody*,std::allocator<CZSealBody*>>::generic_iterator<0>::operator--
+50342	0x32afb0	std::list<CAiSAnimate::SPAN_CALLBACK,std::allocator<CAiSAnimate::SPAN_CALLBACK>>	list	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CAiState*,std::allocator<CAiState*>>::list
+50343	0x32afe0	std::list<CAiSAnimate::AT_CALLBACK,std::allocator<CAiSAnimate::AT_CALLBACK>>	list	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::list<CAiState*,std::allocator<CAiState*>>::list
 50344	0x32c340	std::list<CAiState*,std::allocator<CAiState*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50345	0x32c440	std::list<CAiState*,std::allocator<CAiState*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50346	0x32c4d0	std::list<CAiState*,std::allocator<CAiState*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1189,7 +1189,7 @@ row	release	class	name	decision	date	note
 50374	0x3464d0	std	distance<CSnd**>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50375	0x3464e0	std	advance<CSnd**,int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50376	0x346500	std	__distance<CSnd**>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50377	0x346510	std	__advance<CSnd**,int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50377	0x346510	std::vector<CSnd*,std::allocator<CSnd*>>	operator[]	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__advance<CSnd**,int>
 50378	0x346520	std	lower_bound<CSnd**,unsigned_int>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50379	0x346ca0	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50380	0x347250	std::__vector_imp<CSndBankRec,std::allocator<CSndBankRec>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1210,17 +1210,17 @@ row	release	class	name	decision	date	note
 50395	0x351d70	std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50396	0x351d90	std::list<CValve*,std::allocator<CValve*>>::generic_iterator<0>	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50397	0x357f10	std::vector<zdb::CAssetLib*>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50398	0x357f30	std::vector<zdb::CAssetLib*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50399	0x357f50	std::vector<zdb::CAssetLib*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50400	0x357fa0	std::vector<zdb::CAssetLib*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50401	0x357fc0	std::vector<zdb::CAssetLib*>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50398	0x357f30	std::vector<zdb::CAssetLib*>::iterator	operator==	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zdb::CAssetLib*>::begin
+50399	0x357f50	std	find<zdb::CAssetLib**,zdb::CAssetLib*>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zdb::CAssetLib*>::end
+50400	0x357fa0	std::vector<zdb::CAssetLib*>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zdb::CAssetLib*>::iterator::operator!=
+50401	0x357fc0	std::vector<zdb::CAssetLib*>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<zdb::CAssetLib*>::iterator::operator++
 50402	0x35c410	std::allocator<std::pair<u16_const,C2DFontEntry>>	address	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50403	0x35c420	std::allocator<std::map<u16,C2DFontEntry>::node>	address	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50404	0x35d130	std::vector<C2DFontCharLayout>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50405	0x35d140	std::map<u16,C2DFontEntry>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50406	0x35d1b0	std::vector<LeadRangeLayouts>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50404	0x35d130	std::vector<C2DFontElement>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<C2DFontCharLayout>::operator[]
+50405	0x35d140	std::vector<C2DFontElement>	~vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::map<u16,C2DFontEntry>::end
+50406	0x35d1b0	std::vector<C2DFontCharLayout>	~vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<LeadRangeLayouts>::~vector
 50407	0x35d220	std::vector<VowelRangeLayouts>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50408	0x35d290	std::vector<C2DFontCharLayout>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50408	0x35d290	std::vector<LeadRangeLayouts>	~vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<C2DFontCharLayout>::~vector
 50409	0x366110	std::__vector_imp<CIOPManager::CRegistrant,std::allocator<CIOPManager::CRegistrant>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50410	0x367c80	std::vector<char*,std::allocator<char*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50411	0x367cc0	std::vector<char*,std::allocator<char*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1228,12 +1228,12 @@ row	release	class	name	decision	date	note
 50413	0x3694b0	std::__tree<std::string,COption>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50414	0x369510	std::map<std::string,COption>	map	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50415	0x369650	std::map<std::string,COption>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50416	0x369770	std::__tree<std::string,COption>	node_dealloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50416	0x369770	std::pair<std::string_const,COption>	~pair	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__tree<std::string,COption>::node_dealloc
 50417	0x3697f0	std::map<std::string,COption>	find	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50418	0x3698b0	std::map<std::string,COption>	~map	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50419	0x369b40	std::__tree<std::string,COption>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50420	0x369b50	std::__tree<std::string,COption>	header	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50421	0x369b60	std::__tree<std::string,COption>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50418	0x3698b0	std::__tree<std::string,COption>	destroy	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::map<std::string,COption>::~map
+50419	0x369b40	std::allocator<std::__tree<std::string,COption>::node>	deallocate	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__tree<std::string,COption>::destroy
+50420	0x369b50	std::__tree<std::string,COption>	node_alloc	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__tree<std::string,COption>::header
+50421	0x369b60	std::allocator<std::pair<std::string_const,COption>>	destroy	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__tree<std::string,COption>::clear
 50422	0x369bb0	std::__tree<std::string,COption>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50423	0x369bc0	std::__tree<std::string,COption>	__tree	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50424	0x369be0	std::__tree<std::string,COption>	insert_one	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1241,27 +1241,27 @@ row	release	class	name	decision	date	note
 50426	0x36b950	std::__vector_imp<CLocaleEntry,std::allocator<CLocaleEntry>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50427	0x36be60	std::__vector_imp<CLocaleEntry,std::allocator<CLocaleEntry>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50428	0x36c040	std::__vector_imp<CLocaleEntry,std::allocator<CLocaleEntry>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50429	0x36c140	std	__median<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50430	0x36c420	std	__sort132<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50431	0x36cab0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50432	0x36cb30	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50433	0x36cbe0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50434	0x36cc40	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50435	0x36cca0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50436	0x36cd10	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deallocate	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50429	0x36c140	std	__sort132<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__median<CLocaleEntry*,compare_locale_id>
+50430	0x36c420	std	__selection_sort<CLocaleEntry*,compare_locale_id>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__sort132<CLocaleEntry*,compare_locale_id>
+50431	0x36cab0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::operator=
+50432	0x36cb30	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::deque
+50433	0x36cbe0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::begin
+50434	0x36cc40	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::end
+50435	0x36cca0	std::__deque_base<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::do_assign
+50436	0x36cd10	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	~cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::deallocate
 50437	0x36cd80	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	copy_blocks	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50438	0x36cdc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50439	0x36ce40	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50439	0x36ce40	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::assign
 50440	0x36cf10	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50441	0x36cfb0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50442	0x36d020	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50443	0x36d030	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50443	0x36d030	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator::iterator
 50444	0x36d050	std::__deque_base<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50445	0x36d060	std::allocator<CSimpleStateMachine::StateFn>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50446	0x36d070	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50447	0x36d0a0	std::__deque_base<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	__deque_base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50448	0x36d0d0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50449	0x36d0f0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50449	0x36d0f0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque
 50450	0x36d370	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50451	0x36d760	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50452	0x36d7a0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1272,18 +1272,18 @@ row	release	class	name	decision	date	note
 50457	0x36d8a0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	pop_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50458	0x36d950	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	get_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50459	0x36dac0	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50460	0x36dc00	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	free_front_block	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50461	0x36dc90	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50460	0x36dc00	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::free_front_block
+50461	0x36dc90	std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>	get_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::iterator::operator+=
 50462	0x373070	std::stack<unsigned_int,std::deque<unsigned_int,std::allocator<unsigned_int>>>	top	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50463	0x375630	std::deque<unsigned_int,std::allocator<unsigned_int>>	~deque	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50464	0x3757d0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50465	0x375880	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50466	0x3758e0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50464	0x3757d0	std::deque<unsigned_int,std::allocator<unsigned_int>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::cdeque
+50465	0x375880	std::deque<unsigned_int,std::allocator<unsigned_int>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::begin
+50466	0x3758e0	std::deque<unsigned_int,std::allocator<unsigned_int>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::end
 50467	0x375940	std::deque<unsigned_int,std::allocator<unsigned_int>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50468	0x3759a0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50469	0x375d40	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50470	0x375d60	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	empty	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50471	0x375dc0	Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>	~cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50468	0x3759a0	std::deque<unsigned_int,std::allocator<unsigned_int>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::init
+50469	0x375d40	std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator	operator!=	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::size
+50470	0x375d60	std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::empty
+50471	0x375dc0	std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<unsigned_int,std::allocator<unsigned_int>>::~cdeque
 50472	0x376cb0	std::vector<zdb::CMesh::CMeshLOD,std::allocator<zdb::CMesh::CMeshLOD>>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50473	0x380b40	std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50474	0x380bd0	std::list<zdb::CRippleFX*,std::allocator<zdb::CRippleFX*>>	~list	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1300,7 +1300,7 @@ row	release	class	name	decision	date	note
 50485	0x3e4110	std::vector<CTurret*,std::allocator<CTurret*>>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50486	0x3e4150	std::vector<CTurret*,std::allocator<CTurret*>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50487	0x3e4160	std::vector<CTurret*,std::allocator<CTurret*>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50488	0x3e5630	std	find<CTurret**,CTurret*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50488	0x3e5630	std	remove_copy<CTurret**,CTurret**,CTurret*>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::find<CTurret**,CTurret*>
 50489	0x3e5770	std	copy<CTurretDef*,CTurretDef*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50490	0x3e5e80	std	fill_n<CTurretDef*,unsigned_int,CTurretDef>	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50491	0x3e60d0	std	copy_backward<CTurretDef*,CTurretDef*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1322,18 +1322,18 @@ row	release	class	name	decision	date	note
 50507	0x401550	std::list<void_const*>	list	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50508	0x406500	std	copy<CSaferStr*,CSaferStr*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50509	0x406db0	std	copy<CDesignDlgObj*,CDesignDlgObj*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50510	0x4072a0	std	copy<CDesignDlgObj*,CDesignDlgObj*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50510	0x4072a0	std	fill_n<CDesignDlgObj*,unsigned_int,CDesignDlgObj>	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::copy<CDesignDlgObj*,CDesignDlgObj*>
 50511	0x407300	std	copy_backward<CDesignDlgObj*,CDesignDlgObj*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50512	0x407550	std	copy<CDlgDesignModel*,CDlgDesignModel*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50513	0x407c10	std	copy_backward<CDlgDesignModel*,CDlgDesignModel*>	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50514	0x409110	std::vector<UIVarMixin*>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50515	0x409120	std::vector<UIVarMixin*>	erase	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50516	0x409130	std::vector<UIVarMixin*>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50517	0x409140	std::vector<UIVarMixin*>::iterator	base	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50518	0x409160	std::vector<UIVarMixin*>::iterator	operator-	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50519	0x409170	std::vector<UIVarMixin*>::iterator	operator+	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50520	0x409180	std::vector<UIVarMixin*>::iterator	operator==	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50521	0x4091a0	std::vector<UIVarMixin*>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50516	0x409130	std::vector<UIVarMixin*>::iterator	base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<UIVarMixin*>::iterator::operator*
+50517	0x409140	std::vector<UIVarMixin*>::iterator	operator==	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<UIVarMixin*>::iterator::base
+50518	0x409160	std::vector<UIVarMixin*>::iterator	iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<UIVarMixin*>::iterator::operator-
+50519	0x409170	std::vector<UIVarMixin*>::iterator	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<UIVarMixin*>::iterator::operator+
+50520	0x409180	std::vector<UIVarMixin*>::iterator	operator!=	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<UIVarMixin*>::iterator::operator==
+50521	0x4091a0	std::vector<UIVarMixin*>::iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<UIVarMixin*>::iterator::operator!=
 50522	0x4091c0	std::vector<UIVarMixin*>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50523	0x4091d0	std::vector<UIVarMixin*>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50524	0x409ac0	std::vector<CDesignDlgObj>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1348,25 +1348,25 @@ row	release	class	name	decision	date	note
 50533	0x412190	std::vector<unsigned>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50534	0x412220	std::vector<KorPattern>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50535	0x412230	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50536	0x412240	std::vector<KorPattern>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50536	0x412240	std::vector<KorPattern>	pop_back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorPattern>::destroy
 50537	0x4123a0	std::vector<u8>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50538	0x412d70	std::vector<u8>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50539	0x412d90	std::vector<u8>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50540	0x412e30	std::vector<u8>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50541	0x413820	std::vector<unsigned>	back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50541	0x413820	std::reverse_iterator<unsigned*>	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<unsigned>::back
 50542	0x413830	std::vector<unsigned>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50543	0x413870	std::vector<unsigned>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50544	0x413880	std::vector<unsigned>	resize	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50545	0x413890	std::vector<unsigned>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50545	0x413890	std::vector<unsigned>	vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<unsigned>::init
 50546	0x4138b0	std::vector<unsigned>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50547	0x4138c0	std::vector<unsigned>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50548	0x4138d0	std::vector<u8>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50547	0x4138c0	std::vector<u8>	size	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<unsigned>::size
+50548	0x4138d0	std::vector<KorSequence>	size	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<u8>::size
 50549	0x413910	std::vector<u8>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50550	0x413920	std::vector<u8>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50551	0x413930	std::vector<KorSequence>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50552	0x413a40	std::vector<unsigned>	at	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50553	0x413ed0	std::vector<u8>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50554	0x4140f0	std::vector<u8>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted
+50554	0x4140f0	std::vector<u8>	resize	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<u8>::insert
 50555	0x414160	std::vector<KorPattern>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50556	0x414230	std::allocator<KorPattern>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50557	0x414240	std::allocator<KorProduction>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1374,19 +1374,19 @@ row	release	class	name	decision	date	note
 50559	0x414310	std::vector<KorProduction>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50560	0x4143d0	std::vector<KorPattern>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50561	0x414440	std::vector<KorProduction>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50562	0x4144b0	std::vector<KorPattern>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50563	0x414520	std	copy<u8*,u8*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50562	0x4144b0	std::vector<KorPattern>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorPattern>::destroy
+50563	0x414520	std::vector<u8>	erase	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::copy<u8*,u8*>
 50564	0x4145a0	std	uninitialized_copy<KorPattern*,KorPattern*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50565	0x4146d0	std::vector<KorPattern>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50566	0x414c90	std::vector<KorSequence>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50567	0x415280	std::vector<KorProduction>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50568	0x415750	std::vector<KorProduction>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50568	0x415750	std::vector<KorProduction>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorProduction>::destroy
 50569	0x415820	std::vector<u8>	operator=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50570	0x415870	std::vector<u8>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50571	0x4158c0	std::vector<KorSequence>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50571	0x4158c0	std::__vector_deleter<KorSequence,std::allocator<KorSequence>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorSequence>::destroy
 50572	0x4159f0	std::vector<u8>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50573	0x415aa0	std::vector<u8>	do_assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50574	0x415c60	std::vector<KorProduction>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50574	0x415c60	std::vector<KorSequence>	~vector	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<KorProduction>::~vector
 50575	0x419840	std::vector<CSaferStr>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50576	0x419930	std::vector<CSaferStr>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50577	0x419b50	std::vector<CSaferStr>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1396,15 +1396,15 @@ row	release	class	name	decision	date	note
 50581	0x41d210	std::vector<SkbToken>	~vector	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50582	0x41d280	std::vector<SkbToken>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50583	0x430b00	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50584	0x430bb0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50585	0x430c10	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50586	0x430c70	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50587	0x430ce0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50588	0x430d50	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50589	0x430d90	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	insert_n	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50590	0x430e10	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50591	0x430ee0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator+=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50592	0x430f80	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator-	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50584	0x430bb0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::begin
+50585	0x430c10	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::end
+50586	0x430c70	std::__deque_base<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::assign
+50587	0x430ce0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	~cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::clear
+50588	0x430d50	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	copy_blocks	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::insert
+50589	0x430d90	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::insert_n
+50590	0x430e10	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::assign
+50591	0x430ee0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator::operator+=
+50592	0x430f80	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	begin	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator::operator-
 50593	0x430ff0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	get_allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50594	0x431000	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50595	0x431020	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1416,12 +1416,12 @@ row	release	class	name	decision	date	note
 50601	0x4316c0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50602	0x431700	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator!=	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50603	0x431720	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator++	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50604	0x431780	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator--	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50604	0x431780	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::const_iterator	operator++	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator::operator--
 50605	0x4317e0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator*	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50606	0x4317f0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator	operator->	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50606	0x4317f0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::const_iterator	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::iterator::operator->
 50607	0x431b40	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	make_iterator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50608	0x431dc0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	shrink_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50609	0x431e50	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	max_size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50608	0x431dc0	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	clear	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::shrink_front
+50609	0x431e50	std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>	make_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<CZOnlineLobby::LOBBY_STATE,std::allocator<CZOnlineLobby::LOBBY_STATE>>::max_size
 50610	0x434100	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	swap	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50611	0x434140	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50612	0x434150	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
@@ -1441,20 +1441,20 @@ row	release	class	name	decision	date	note
 50626	0x43cba0	std	__selection_sort<ClanLadderItem**,compare_clan_ladder>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50627	0x443f70	std::deque<ChatEntry,std::allocator<ChatEntry>>	pop_front	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50628	0x444020	std::deque<ChatEntry,std::allocator<ChatEntry>>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50629	0x444a80	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	grow	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50630	0x444cc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50629	0x444a80	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	do_assign	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::grow
+50630	0x444cc0	Metrowerks::cdeque<void_const*,std::allocator<void_const*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque
 50631	0x445300	std::deque<ChatEntry,std::allocator<ChatEntry>>	deque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50632	0x445370	std::deque<ChatEntry,std::allocator<ChatEntry>>	alloc	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50632	0x445370	std::__deque_base<ChatEntry,std::allocator<ChatEntry>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<ChatEntry,std::allocator<ChatEntry>>::alloc
 50633	0x4453e0	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50634	0x445410	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50635	0x4455e0	std::deque<ChatEntry,std::allocator<ChatEntry>>	reset	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50636	0x445610	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	reset	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50634	0x445410	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>::reserve
+50635	0x4455e0	std::__deque_base<ChatEntry,std::allocator<ChatEntry>>	__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<ChatEntry,std::allocator<ChatEntry>>::reset
+50636	0x445610	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	cdeque	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>::reset
 50637	0x445630	std::deque<ChatEntry,std::allocator<ChatEntry>>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50638	0x4456c0	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	cdeque	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50638	0x4456c0	Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was Metrowerks::cdeque<ChatEntry*,std::allocator<ChatEntry*>>::cdeque
 50639	0x445980	std::deque<ChatEntry,std::allocator<ChatEntry>>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50640	0x445de0	Metrowerks::compressed_pair<ChatEntry**,std::allocator<ChatEntry*>>	first	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50641	0x445df0	std::deque<ChatEntry,std::allocator<ChatEntry>>	construct_blocks	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50642	0x445f40	std::deque<ChatEntry,std::allocator<ChatEntry>>	free_blocks	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50641	0x445df0	std::deque<ChatEntry,std::allocator<ChatEntry>>	get_iterator	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<ChatEntry,std::allocator<ChatEntry>>::construct_blocks
+50642	0x445f40	std::__deque_base<ChatEntry,std::allocator<ChatEntry>>	~__deque_base	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::deque<ChatEntry,std::allocator<ChatEntry>>::free_blocks
 50643	0x44ae40	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50644	0x44bb70	std::vector<CServerInfo,std::allocator<CServerInfo>>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50645	0x44bf20	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1465,12 +1465,12 @@ row	release	class	name	decision	date	note
 50650	0x44db00	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50651	0x44e2b0	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50652	0x44e870	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	~__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50653	0x44e8e0	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50654	0x44ead0	std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>	init	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50653	0x44e8e0	std::__vector_deleter<CAcctInfo,std::allocator<CAcctInfo>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>::destroy
+50654	0x44ead0	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	init	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CAcctInfo,std::allocator<CAcctInfo>,0>::init
 50655	0x44eca0	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	assign	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50656	0x44f4b0	std::__vector_imp<CAcctProfile,std::allocator<CAcctProfile>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50657	0x44f4c0	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50658	0x44f5d0	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	destroy	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50657	0x44f4c0	std::__vector_deleter<CServerInfo,std::allocator<CServerInfo>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>::destroy
+50658	0x44f5d0	std::__vector_deleter<CUniverseInfo,std::allocator<CUniverseInfo>>	~__vector_deleter	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>::destroy
 50659	0x44f640	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50660	0x44f650	std::__vector_imp<CUniverseInfo,std::allocator<CUniverseInfo>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50661	0x44f800	std::__vector_imp<CServerInfo,std::allocator<CServerInfo>,0>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1480,7 +1480,7 @@ row	release	class	name	decision	date	note
 50665	0x4b24d0	std::vector<CSubtitleCue>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50666	0x4b3550	std::vector<CSubtitleCue>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50667	0x4b3570	std::vector<CSubtitleCue>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50668	0x4b3580	std::vector<CSubtitleCue>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50668	0x4b3580	std::vector<CSubtitleCue>	push_back	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CSubtitleCue>::insert
 50669	0x4b35b0	std::vector<CSubtitleCue>	reserve	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50670	0x4b3690	std	sort<CSubtitleCue*>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50671	0x4b3e00	std::__vector_imp<CSubtitleCue,std::allocator<CSubtitleCue>,0>	insert	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1509,8 +1509,8 @@ row	release	class	name	decision	date	note
 50694	0x4ecdb0	std::vector<CSaferStr>	vector	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50695	0x4ecde0	std::vector<CSaferStr>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50696	0x4ece10	std::vector<CSaferStr>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50697	0x4ece30	std::vector<CSaferStr>	begin	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
-50698	0x4ece40	std::vector<CSaferStr>	push_back	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50697	0x4ece30	std::reverse_iterator<CSaferStr*>	operator*	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CSaferStr>::begin
+50698	0x4ece40	std::vector<CSaferStr>	end	accepted	2026-12-21	corrections-library.xlsx, Library code tab accepted as a whole; was std::vector<CSaferStr>::push_back
 50699	0x4eceb0	std::vector<CSaferStr>	end	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50700	0x4f0360	std::vector<OrdersMenuItem*>	size	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50701	0x4f0380	std::vector<OrdersMenuItem*>	operator[]	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -1949,3 +1949,22 @@ row	release	class	name	decision	date	note
 67018	0x279da0	-	zrdr_replaceclone	user's name	2026-12-21	gamez-zReader.xlsx Names; chat review; sheet proposal zrdr_dedupe_walk
 67022	0x27a080	-	zrdr_equals	user's name	2026-12-21	gamez-zReader.xlsx Names; chat review; sheet proposal zrdr_deepcompare
 65017	0x259c70	zdb::CNode	SetDynamicMotion	accepted	2026-12-21	gamez-zNode.xlsx Names; chat review; SOCOM 1's SetDynamicMotion__Q23zdb5CNodeFbb; sheet proposal zdb::CNode::SetDescendantActive
+68002	0x27c400	CPipe::CAlpha	~CAlpha	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68003	0x27c500	CPipe::CAlpha	CAlpha	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68004	0x27cdf0	zdb::CDynTexList	AddNodeTextures	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68005	0x27ddc0	CPipe	InsertLightMap	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68006	0x27e360	CPipe	CollectLightMaps	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68007	0x27e580	CPipe	RenderCellClutter	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68009	0x27fb30	CPipe	RenderBlur	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68010	0x27fb70	CPipe	RenderIris	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68011	0x27feb0	zdb::CGSTexBuffer	ClearChain	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68012	0x27ffe0	zdb::CGSTexBuffer	Clear	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68013	0x27fff0	zdb::CDynTexList	Clear	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68014	0x2802d0	CPipe	InstallVif1Handler	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68015	0x280330	-	FIFO_Insert	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68016	0x280770	CPipe	CPipe	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68017	0x54bd20	-	__sinit_zrndr_iris.cpp	accepted	2026-12-21	returned/gamez-zRender.xlsx Names
+68008	0x27f9f0	CPipe	SetupAtom	accepted	2026-12-21	gamez-zRender.xlsx Names; chat review; sheet proposal CPipe::PrepAtom
+69002	0x206750	CZSIObject	GetPos	accepted	2026-12-21	gamez-zSoftImage.xlsx Names; chat review
+69003	0x206870	CZSIObject	GetRot	accepted	2026-12-21	gamez-zSoftImage.xlsx Names; chat review; sheet proposal CZSIObject::GetNumKeys
+69004	0x207080	CZSIScriptCommon	~CZSIScriptCommon	accepted	2026-12-21	gamez-zSoftImage.xlsx Names; chat review
