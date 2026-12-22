@@ -66,6 +66,7 @@ std::vector<zdb::CNode*> Particle::particle_node_free_list;
 zdb::CDynTexList Particle::m_dyntexlist;
 
 /* @socom-skeleton stub Init__8ParticleFv */
+/* s2_proto 0x269e40: deviating; compiler only; vector code */
 void Particle::Init()
 {
 	/* 0x2343e0: room for 160 pool nodes */
@@ -74,6 +75,7 @@ void Particle::Init()
 }
 
 /* @socom-skeleton stub Open__8ParticleFv */
+/* s2_proto 0x269d50: deviating; reserves the 160 places of the node pool itself before it makes the nodes */
 void Particle::Open()
 {
 	/* 0x234310: the LOD factors at 1, the "ParticleTick" task (priority 0.2) and the 160
@@ -84,6 +86,7 @@ void Particle::Open()
 	Source::distanceFactor = 1.0f;
 	Source::frequencyFactor = 1.0f;
 	zTaskScheduler.AddTask("ParticleTick", Particle::Tick, 0.200000003f /* 0x3e4ccccd */, NULL);
+	ReserveNodePool(); /* SOCOM 2 (0x269da4 (s2)); the release leaves it to Init */
 	particle_node_count = 0;
 
 	for (s32 i = 0; i < 160; i++)
@@ -95,6 +98,7 @@ void Particle::Open()
 }
 
 /* @socom-skeleton stub Tick__8ParticleFfPv */
+/* s2_proto 0x269ca0: deviating; compiler only; list code inline; the camera is at +0x128 of the world, its matrix 0x10 further */
 bool Particle::Tick(float dT, void *)
 {
 	/* 0x234240: the scheduler task - the camera position is the reference for the sources'
@@ -129,6 +133,7 @@ void Particle::AddDynTexture(zdb::CTexHandle *texture)
 }
 
 /* @socom-skeleton stub ReserveNodePool__8ParticleFv */
+/* s2_proto 0x269c00: deviating; compiler only; vector code */
 void Particle::ReserveNodePool()
 {
 	/* 0x2341a0 */
@@ -137,6 +142,7 @@ void Particle::ReserveNodePool()
 }
 
 /* @socom-skeleton stub FreeNodePool__8ParticleFv */
+/* s2_proto 0x269b10: deviating; compiler only; vector code */
 void Particle::FreeNodePool()
 {
 	/* 0x2340f0: delete the free pool nodes and release the pool's storage */
@@ -147,6 +153,7 @@ void Particle::FreeNodePool()
 }
 
 /* @socom-skeleton stub Close__8ParticleFv */
+/* s2_proto 0x269a60: deviating; the two texture lists are emptied through the new FreeStorage functions */
 void Particle::Close()
 {
 	/* 0x233f60: empty the texture lists, delete the sources and live instances, the pooled
@@ -168,14 +175,30 @@ void Particle::Close()
 }
 
 /* @socom-skeleton stub FlushDynTexList__8ParticleFv */
+/* s2_proto 0x269930: deviating; through the two new FreeStorage functions */
 void Particle::FlushDynTexList()
 {
 	/* 0x233ed0: both lists emptied and their storage released */
-	std::vector<zdb::CTexHandle*>().swap(m_dyntexlist.m_tex_list);
-	std::vector<zdb::CTexPalette*>().swap(m_dyntexlist.m_pal_list);
+	m_dyntexlist.m_tex_list.FreeStorage();
+	m_dyntexlist.m_pal_list.FreeStorage();
+}
+
+/* s2_proto 0x269960: new; name accepted (approved-names.tsv row 66002): empties the list and frees its memory */
+void zdb::CTexPalList::FreeStorage()
+{
+	clear();
+	std::vector<zdb::CTexPalette*>().swap(*this);
+}
+
+/* s2_proto 0x2699e0: new; name accepted (approved-names.tsv row 66003): the same for a texture list */
+void zdb::CTexList::FreeStorage()
+{
+	clear();
+	std::vector<zdb::CTexHandle*>().swap(*this);
 }
 
 /* @socom-skeleton stub PullVisuals__8ParticleFPQ23zdb5CNodePQ23zdb9CDIVector */
+/* s2_proto 0x2697f0: deviating; compiler only; vector code; the node members lie further */
 void Particle::PullVisuals(zdb::CNode *node, zdb::CDIVector *polys)
 {
 	/* 0x233dc0: the DI polys of the node, then of its children, then (an instance node, type 2)
@@ -193,8 +216,8 @@ void Particle::PullVisuals(zdb::CNode *node, zdb::CDIVector *polys)
 		PullVisuals(node->m_model, polys);
 }
 
-/* port: helpers for CreateVisuals - the ELF's soft-float fptosi (0x16d6b0) and fptoui saturate
- * out-of-range values, and the stores keep the low half (sh) or byte (sb) */
+/* port: helpers for CreateVisuals - cvt.w.s (SOCOM 2 and the release; fptosi 0x16d6b0 in the
+ * prototype) saturates out-of-range values, and the stores keep the low half (sh) or byte (sb) */
 static inline s16 ShardFix16(f32 value)
 {
 	s32 v;
@@ -209,19 +232,20 @@ static inline s16 ShardFix16(f32 value)
 	return (s16)v;
 }
 
+/* the colour bytes: SOCOM 2 converts to unsigned inline (0x268dd8..0x268e28 (s2)), without the
+ * lower limit 0 of the release's fptoui: a negative value leaves its low byte. No colour is
+ * negative or as high as 2^31 */
 static inline u8 ShardByte(f32 value)
 {
-	if (!(value > 0.0f))
-		return 0;
+	if (2147483648.0f <= value)
+		return (u8)((u32)(s32)(value - 2147483648.0f) | 0x80000000u);
 
-	if (!(value < 4294967296.0f))
-		return 0xff;
-
-	return (u8)(u32)value;
+	return (u8)(s32)value;
 }
 
 /* @socom-skeleton stub CreateVisuals__8ParticleFP6CPnt3DP6CPnt3DP6CPnt3D6CPnt3D6CPnt3D6CPnt3D7CMatrixPQ23zdb10CTexHandleP6CPnt4DfPQ23zdb6CModelP6CPnt3DP6CPnt3DP6CPnt3DPQ28Particle5Propsf */
 /* release 0x2363b0: deviating; the split chance grows with the triangle's size against the limit; a split's three corner triangles may return their visuals, which go with the middle one's shards around the middle's centre; the shard instances are made with Destruction_Instance::Create and AddVisual; a fragment model without a visual makes none; counters 0x48d860 / 0x48d864 (release) */
+/* s2_proto 0x268060: deviating; the corners are stored relative to the fragment model's own vertex offset; the normal is scaled by 32767.5 (32768 before); the visual is transparent when CTexture::IsTransparent says so (a 1-bit transparent texture no longer counts), and its alpha-blend flag is not set any more */
 zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3D uv0, CPnt3D uv1, CPnt3D uv2, CMatrix matrix, zdb::CTexHandle *texture, CPnt4D *colour, float size, zdb::CModel *model, CPnt3D *vel0, CPnt3D *vel1, CPnt3D *life, Particle::Props *props, float opacity, CPnt3D *centreIn, zdb::CVisual *v0, zdb::CVisual *v1, zdb::CVisual *v2)
 {
 	/* 0x232ea0 (0x2363b0 (release)): one world-space triangle of the broken object. With
@@ -233,11 +257,11 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 	 * returns a visual, it is thrown from the middle's centre here. A triangle handed visuals
 	 * makes its own visual and throws it and each handed one as its own shard, all alike.
 	 * A visual is a copy of the "fragment" model's first visual whose triangle gets these
-	 * corners (relative to the centre, x16), the colour, the texture (its VU select replaces
+	 * corners (relative to the centre and the model's vertex offset, x16), the colour, the texture (its VU select replaces
 	 * the model's) and UVs (x4096); a shard is thrown with a random velocity between vel0
 	 * and vel1, a spin of -5..5 a second on each axis and a life between life x and y.
 	 * ELF quirks kept: every corner gets the normal p0 x p1 (world space, not unit) times
-	 * 32768; the matrix is not used; the 30% chance after the visuals test is never reached
+	 * 32767.5 (SOCOM 2); the matrix is not used; the 30% chance after the visuals test is never reached
 	 * (with no visuals handed in the triangle split or became a shard). */
 	zdb::CVisData data;
 	data.Clear();
@@ -360,28 +384,28 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 	zdb::CTexture* tex = texture->m_texture;
 	vd->ReplaceTextureData(reinterpret_cast<unsigned __int128*>(&tex->m_dmaRefVu));
 	visual->m_bumpmap = tex->m_bumpmap;
-	visual->m_transparent = tex->m_transparent && !tex->m_bumpmap;
-	visual->m_alpha_blend = tex->m_transparent && !tex->m_bumpmap && !(tex->m_transp_1bit && !tex->m_bilinear);
+	visual->m_transparent = tex->IsTransparent(); /* SOCOM 2 sorts by this flag (RenderVisual 0x27c22c (s2)), the release by m_alpha_blend, which was set here too */
 	vd = vd->SelectVertex(visual, 0, 0);
 
 	/* as the ELF: the walk stops at a NULL next vertex, and the batch header is then written
 	   through it (the fragment model has a second triangle, so never). compiler: the release
 	   converts the corners, normal and UVs inline (cvt.w.s) where the prototype called fptosi;
-	   the colour bytes still go through fptoui */
+	   the colour bytes still went through fptoui, inline in SOCOM 2 */
 	for (s32 i = 0; i < 3; i++)
 	{
 		s16* vertex = vd->m_vertex;
 		u8* rgba = reinterpret_cast<u8*>(vd->m_color);
-		vertex[0] = ShardFix16(16.0f * d[i].x);
-		vertex[1] = ShardFix16(16.0f * d[i].y);
-		vertex[2] = ShardFix16(16.0f * d[i].z);
+		const f32* offset = vd->m_decompress; /* a drawn position is x / 16 + offset; the release left the offset out */
+		vertex[0] = ShardFix16(16.0f * (d[i].x - offset[0]));
+		vertex[1] = ShardFix16(16.0f * (d[i].y - offset[1]));
+		vertex[2] = ShardFix16(16.0f * (d[i].z - offset[2]));
 		rgba[0] = ShardByte(0.5f + colour->x);
 		rgba[1] = ShardByte(0.5f + colour->y);
 		rgba[2] = ShardByte(0.5f + colour->z);
 		rgba[3] = ShardByte(0.5f + colour->w);
-		vertex[3] = ShardFix16(32768.0f * n0.x);
-		vertex[6] = ShardFix16(32768.0f * n0.y);
-		vertex[7] = ShardFix16(32768.0f * n0.z);
+		vertex[3] = ShardFix16(32767.5f /* 0x46ffff00 */ * n0.x);
+		vertex[6] = ShardFix16(32767.5f * n0.y);
+		vertex[7] = ShardFix16(32767.5f * n0.z);
 		vertex[4] = ShardFix16(4096.0f * uv[i]->x);
 		vertex[5] = ShardFix16(4096.0f * uv[i]->y);
 		vd = vd->NextVertex(1);
@@ -431,6 +455,7 @@ zdb::CVisual * Particle::CreateVisuals(CPnt3D *p0, CPnt3D *p1, CPnt3D *p2, CPnt3
 
 /* @socom-skeleton stub Create3Sided__8ParticleFPQ23zdb9CDIVectorPQ23zdb5CNodeP6CPnt4DPQ23zdb10CTexHandlefPQ23zdb6CModelP6CPnt3DP6CPnt3DP6CPnt3DP6CPnt3DPQ28Particle5Propsf */
 /* release 0x235cc0: deviating; each triangle's counters 0x48d860 / 0x48d864 (release) start at 0, and the visual CreateVisuals returns is thrown here (Destruction_Instance::Create, AddVisual) from the triangle's centre */
+/* s2_proto 0x267a80: deviating; compiler only; CMatrix::Transform called; the point count and points of a DI at other places in it */
 void Particle::Create3Sided(zdb::CDIVector *polys, zdb::CNode *node, CPnt4D *colour, zdb::CTexHandle *texture, float size, zdb::CModel *model, CPnt3D *vel0, CPnt3D *vel1, CPnt3D *life, CPnt3D *accel, Particle::Props *props, float opacity)
 {
 	/* 0x232a50 (0x235cc0 (release)): each poly is cut into a fan of triangles (corner 0 with
@@ -509,6 +534,7 @@ void Particle::Create3Sided(zdb::CDIVector *polys, zdb::CNode *node, CPnt4D *col
 }
 
 /* @socom-skeleton stub DestructionManager__8ParticleFPQ23zdb5CNodePcP6CPnt4DfP6CPnt3DP6CPnt3DP6CPnt3DP6CPnt3Dif */
+/* s2_proto 0x267800: deviating; compiler only; vector code inline */
 void Particle::DestructionManager(zdb::CNode *node, char *texname, CPnt4D *colour, float size, CPnt3D *vel0, CPnt3D *vel1, CPnt3D *life, CPnt3D *accel, int strips, float opacity)
 {
 	/* 0x232820 (DESTRUCTION_SOURCE): the node's DI polys (its subtree's and its instance
@@ -565,6 +591,7 @@ void Particle::DestructionManager(zdb::CNode *node, char *texname, CPnt4D *colou
 }
 
 /* @socom-skeleton stub GetFreeInstance__8ParticleFv */
+/* s2_proto 0x267700: deviating; compiler only; vector code; the world and CNode::SetActive's table slot */
 zdb::CNode * Particle::GetFreeInstance()
 {
 	/* 0x232700: a pool node (a new one when the pool is empty: the ELF's sprintf has no
@@ -585,6 +612,7 @@ zdb::CNode * Particle::GetFreeInstance()
 }
 
 /* @socom-skeleton stub ReleaseInstance__8ParticleFPQ23zdb5CNode */
+/* s2_proto 0x267660: deviating; compiler only; vector code; CNode::SetActive's table slot */
 void Particle::ReleaseInstance(zdb::CNode *node)
 {
 	/* 0x232630: back to the pool, inactive, without visuals, off the world (the ELF leaves

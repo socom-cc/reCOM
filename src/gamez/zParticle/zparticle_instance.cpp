@@ -78,7 +78,6 @@
 #include "zparticle.h"
 /* @socom-skeleton end include */
 #include "gamez/zCamera/zcam.h" /* CCamera::TestFOV, the camera matrices (Render) */
-#include "gamez/zRender/zrender.h" /* thePipe (Particle::Render) */
 #include <stdlib.h> /* rand */
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
@@ -108,6 +107,7 @@ Particle::Instance* Particle::Instance::m_instance_pool;
 Particle::Instance::List Particle::Instance::list;
 
 /* @socom-skeleton stub Create__Q28Particle5PropsFv */
+/* s2_proto 0x26dc90: deviating; compiler only; the far fade is std::numeric_limits<float>::max(); the empty sequences inline */
 Particle::Props * Particle::Props::Create()
 {
 	/* 0x238370: one reference, empty sequences, no model or friction, wind factor 1, no
@@ -138,6 +138,7 @@ Particle::Props * Particle::Props::Create()
 }
 
 /* @socom-skeleton stub Branch__Q28Particle5PropsFv */
+/* s2_proto 0x26d9d0: deviating; compiler only; the new Props is made by its copied members, the sequences by three vector copy constructors */
 Particle::Props * Particle::Props::Branch()
 {
 	/* 0x237ed0: copy on write - a shared Props gives up this reference and returns a copy
@@ -179,6 +180,7 @@ Particle::Props * Particle::Props::Branch()
 }
 
 /* @socom-skeleton stub DecRefCount__Q28Particle5PropsFi */
+/* s2_proto 0x26d910: deviating; compiler only; the destructor of the sequences inline */
 void Particle::Props::DecRefCount(int count)
 {
 	/* 0x237d10: the last reference deletes the Props */
@@ -189,6 +191,7 @@ void Particle::Props::DecRefCount(int count)
 }
 
 /* @socom-skeleton stub GetTexture__Q28Particle5PropsCFfRPQ23zdb10CTexHandle */
+/* s2_proto 0x26d850: deviating; compiler only; the size of the sequence is read again in the loop */
 void Particle::Props::GetTexture(float t, zdb::CTexHandle *&texture) const
 {
 	/* 0x237c80: the texture of the last entry at or before t (the first one before it) */
@@ -216,6 +219,7 @@ void Particle::Props::GetTexture(float t, zdb::CTexHandle *&texture) const
 }
 
 /* @socom-skeleton stub GetColor__Q28Particle5PropsCFfR6CPnt4D */
+/* s2_proto 0x26d660: deviating; compiler only; the size of the sequence is read again in the loop */
 void Particle::Props::GetColor(float t, CPnt4D &color) const
 {
 	/* 0x237ab0: the colour sequence interpolated at t (sceVu0InterVector), clamped to its
@@ -266,6 +270,7 @@ void Particle::Props::GetColor(float t, CPnt4D &color) const
 }
 
 /* @socom-skeleton stub GetScale__Q28Particle5PropsCFfRf */
+/* s2_proto 0x26d550: deviating; compiler only; the size of the sequence is read again in the loop */
 void Particle::Props::GetScale(float t, float &scale) const
 {
 	/* 0x2379c0: the scale sequence interpolated at t, clamped to its ends; 1 without one */
@@ -301,6 +306,7 @@ void Particle::Props::GetScale(float t, float &scale) const
 }
 
 /* @socom-skeleton stub GetOpacity__Q28Particle5PropsCFf */
+/* s2_proto 0x26d4d0: deviating; compiler only; branches the other way round */
 float Particle::Props::GetOpacity(float depth) const
 {
 	/* 0x237930: the near and far fades by view depth */
@@ -317,6 +323,7 @@ float Particle::Props::GetOpacity(float depth) const
 }
 
 /* @socom-skeleton stub Uninit__Q38Particle8Instance4ListFv */
+/* s2_proto 0x26d360: deviating; compiler only; the instance destructor and the list code inline */
 void Particle::Instance::List::Uninit()
 {
 	/* 0x237720: every live instance is deleted */
@@ -327,6 +334,7 @@ void Particle::Instance::List::Uninit()
 }
 
 /* @socom-skeleton stub Tick__Q38Particle8Instance4ListFf */
+/* s2_proto 0x26ce20: deviating; compiler only; Expire inline; the source, world and camera members it reads lie further */
 void Particle::Instance::List::Tick(float dT)
 {
 	/* 0x2371f0: expired instances go back to the pool; the others tick (sources with age LOD
@@ -357,17 +365,19 @@ void Particle::Instance::List::Tick(float dT)
 }
 
 /* @socom-skeleton stub Render__8ParticleFv */
+/* s2_proto 0x26cd70: deviating; the instances are no longer handed the view matrix, which none of them read */
 void Particle::Render()
 {
-	/* 0x237130: queue the live instances with the camera's world-to-view matrix */
+	/* 0x237130: queue the live instances (the prototype and the release: with the camera's
+	   world-to-view matrix) */
 	numParticles = 0;
-	const CMatrix* view = reinterpret_cast<const CMatrix*>(&thePipe.m_camera->m_mtxSet);
 
 	for (Instance::List::iterator it = Instance::list.begin(); it != Instance::list.end(); ++it)
-		(*it)->Render(*view);
+		(*it)->Render();
 }
 
 /* @socom-skeleton stub __ct__Q28Particle8InstanceFRC6CPnt4DRC6CPnt4DRC6CPnt3DfffPQ23zdb10CTexHandlePQ28Particle5PropsPQ28Particle6Source */
+/* s2_proto 0x26cb50: deviating; compiler only; the source, world and camera members it reads lie further */
 Particle::Instance::Instance(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float age, zdb::CTexHandle *texture, Particle::Props *props, Particle::Source *source)
 {
 	/* 0x236f20: a rotated source's instance draws its angle and spin from the source's
@@ -413,6 +423,7 @@ Particle::Instance::Instance(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D 
 }
 
 /* @socom-skeleton stub __dt__Q28Particle8InstanceFv */
+/* s2_proto 0x26caa0: deviating; compiler only; the source, world and camera members it reads lie further */
 Particle::Instance::~Instance()
 {
 	/* 0x236e70: as Expire */
@@ -420,6 +431,7 @@ Particle::Instance::~Instance()
 }
 
 /* @socom-skeleton stub Expire__Q28Particle8InstanceFv */
+/* s2_proto 0x26ca30: deviating; compiler only; the source, world and camera members it reads lie further */
 void Particle::Instance::Expire()
 {
 	/* 0x236e00: release the Props, the model node and the source's count */
@@ -442,12 +454,17 @@ void Particle::Instance::Expire()
 	}
 }
 
+/* the full-buffer flag of Instance::Render, at 0x557eb0 (s2) with its 1 in the file; the prototype
+   and the release: a static local with a guard */
+static unsigned char OutputOnceOnly = 1;
+
 /* @socom-skeleton stub Render__Q28Particle8InstanceFRC7CMatrix */
 /* release 0x23a5a0: deviating; the depth (opacity fades, draw order) is the squared distance from the world camera, was the view-space z */
-void Particle::Instance::Render(const CMatrix &view)
+/* s2_proto 0x26c6c0: deviating; no view matrix argument (it was not read); the full-buffer flag is initialised data, without a guard */
+void Particle::Instance::Render()
 {
 	/* @socom-skeleton stub OutputOnceOnly$1584 */
-	static unsigned char OutputOnceOnly = 1; /* guarded init (init$1585) to 1 */
+	/* s2_proto: removed; as an object set to 1 behind a guard, 0x48d8a0 (release) and init$1585 0x48d8a4 (release): initialised data now (above) */
 	/* 0x236a90: a live instance of a running source: size = radius * Props scale at its age
 	 * (the source's box grows over it); a model node is placed; else, faded by view depth
 	 * (Props opacity) and in view (the source's FOV flag 1 skips the box test, 2 never
@@ -459,9 +476,7 @@ void Particle::Instance::Render(const CMatrix &view)
 
 	/* the release (0x23a5f0..0x23a634 (release)): the depth is the squared distance from the
 	   world camera (sceVu0InnerProduct of the offset with itself); the prototype took the
-	   view-space z, row 3 + ((x m02 + y m12) + z m22) (0x236b00..0x236b1c). The view matrix
-	   is no longer read. */
-	(void)view;
+	   view-space z, row 3 + ((x m02 + y m12) + z m22) (0x236b00..0x236b1c) */
 	const zdb::CCamera* camera = zdb::CWorld::m_world->m_camera;
 	f32 ox = m_pos.x - camera->m_matrix.m_matrix[3][0];
 	f32 oy = m_pos.y - camera->m_matrix.m_matrix[3][1];
@@ -565,6 +580,7 @@ void Particle::Instance::Render(const CMatrix &view)
 
 /* @socom-skeleton stub __ct__Q28Particle20Destruction_InstanceFRC6CPnt4DRC6CPnt4DRC6CPnt3DfffPQ23zdb7CVisual6CPnt3DPQ28Particle5Props */
 /* release 0x23a430: deviating; no visual argument: the node takes its visual through AddVisual */
+/* s2_proto 0x26c5b0: deviating; compiler only; vector copies inline */
 Particle::Destruction_Instance::Destruction_Instance(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float opacity, CPnt3D scale, Particle::Props *props)
 {
 	/* 0x2368a0 (0x23a430 (release)): no source; the Props gains a reference; a pool node
@@ -589,6 +605,7 @@ Particle::Destruction_Instance::Destruction_Instance(const CPnt4D &pos, const CP
 
 /* @socom-skeleton stub Create__Q28Particle20Destruction_InstanceFRC6CPnt4DRC6CPnt4DRC6CPnt3DfffPQ23zdb7CVisual6CPnt3DPQ28Particle5Props */
 /* release 0x23a340: deviating; no visual argument, and the new shard is returned */
+/* s2_proto 0x26c4c0: deviating; compiler only; list insertion inline */
 Particle::Destruction_Instance * Particle::Destruction_Instance::Create(const CPnt4D &pos, const CPnt4D &vel, const CPnt3D &spin, float radius, float lifespan, float opacity, CPnt3D scale, Particle::Props *props)
 {
 	/* 0x2367a0 (0x23a340 (release)): a new shard at the end of the live instances */
@@ -598,7 +615,8 @@ Particle::Destruction_Instance * Particle::Destruction_Instance::Create(const CP
 }
 
 /* @socom-skeleton stub Render__Q28Particle20Destruction_InstanceFRC7CMatrix */
-void Particle::Destruction_Instance::Render(const CMatrix &)
+/* s2_proto 0x26c470: deviating; no view matrix argument, as Instance::Render */
+void Particle::Destruction_Instance::Render()
 {
 	/* 0x236750: a live shard's node is put at its position */
 	if (m_age < m_lifespan && m_node != NULL)
@@ -606,6 +624,7 @@ void Particle::Destruction_Instance::Render(const CMatrix &)
 }
 
 /* release 0x239e80: new; name AddVisual: the user's decision (name sheet row 329) */
+/* s2_proto 0x26c050: deviating; compiler only; CNode::SetActive is one table slot further */
 void Particle::Destruction_Instance::AddVisual(zdb::CVisual *visual)
 {
 	/* 0x239e80 (release; the prototype constructor 0x2368a0 did it): the shard's pool node
@@ -622,6 +641,7 @@ void Particle::Destruction_Instance::AddVisual(zdb::CVisual *visual)
 
 /* @socom-skeleton stub Tick__Q28Particle20Destruction_InstanceFf */
 /* release 0x239f20: deviating; the first tick (age = dT) does not turn the node by the spin */
+/* s2_proto 0x26c0f0: deviating; compiler only; CPnt4D::Sub inline; the world's wind at +0xc0 */
 void Particle::Destruction_Instance::Tick(float dT)
 {
 	/* 0x236390: ages by dT; expired, its node is hidden (the list frees it). Alive, it moves by
@@ -705,3 +725,9 @@ void Particle::Destruction_Instance::Tick(float dT)
 		m_vel.w = target.w + diff.w * x;
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x26db90: new; library instance; std::__vector_imp<Particle::SequenceEntry<float>,std::allocator<Particle::SequenceEntry<float>>,0>::__vector_imp */
+/* s2_proto 0x26dbe0: new; library instance; std::__vector_imp<Particle::SequenceEntry<CPnt4D>,std::allocator<Particle::SequenceEntry<CPnt4D>>,0>::__vector_imp */
+/* s2_proto 0x26dc40: new; library instance; std::__vector_imp<Particle::SequenceEntry<zdb::CTexHandle*>,std::allocator<Particle::SequenceEntry<zdb::CTexHandle*>>,0>::__vector_imp */
+/* s2_proto 0x26dd40: new; library instance; std::numeric_limits<float>::max */

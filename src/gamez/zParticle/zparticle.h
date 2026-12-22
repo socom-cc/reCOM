@@ -102,64 +102,70 @@ public:
 		void Tick(f32 dT);
 		void Reset();
 
-		/* DWARF Particle::Source (st_core.cpp, 308 bytes); GCC adds no vptr (no virtuals) */
+		/* DWARF Particle::Source (st_core.cpp, 308 bytes); GCC adds no vptr (no virtuals).
+		   SOCOM 2: 312 bytes (operator new 0x138 in Create 0x26ff60 (s2)): two members more,
+		   m_tint_index and m_perturb_local, set by zAnimParticleSourceTick (0x1e30d0 (s2)) */
 		bool m_active;                   /* +0x0 */
 		bool m_goodPos;                  /* +0x1 */
 		bool m_frozen;                   /* +0x2 */
 		bool m_outOfRange;               /* +0x3 */
 		CPnt3D m_oldPosW;                /* +0x4 */
-		bool m_applyGlobalLighting;      /* +0x10 */
-		bool m_applyLocalLighting;       /* +0x11 */
-		bool m_applyFog;                 /* +0x12 */
-		bool m_freezable;                /* +0x13 */
-		bool m_landmark;                 /* +0x14 */
-		bool m_doAgeLOD;                 /* +0x15 */
-		bool m_doSpawnLOD;               /* +0x16 */
-		bool m_distInterval;             /* +0x17 */
-		f32 m_period;                    /* +0x18 */
-		f32 m_invPeriod;                 /* +0x1c */
-		f32 m_streakLen;                 /* +0x20 */
-		f32 m_streakFade;                /* +0x24 */
-		f32 m_minRot;                    /* +0x28 */
-		f32 m_maxRot;                    /* +0x2c */
-		f32 m_minRotAcc;                 /* +0x30 */
-		f32 m_maxRotAcc;                 /* +0x34 */
-		u8 m_drawType;                   /* +0x38: PARTICLE_TYPE (DWARF enum; the draw code reads one
+		s32 m_tint_index;                /* +0x10: new in SOCOM 2: which of the four lens tints the
+		                                    draws take (zdb::CVisual::GetLensTint); invented name */
+		bool m_applyGlobalLighting;      /* +0x14 */
+		bool m_applyLocalLighting;       /* +0x15 */
+		bool m_applyFog;                 /* +0x16 */
+		bool m_freezable;                /* +0x17 */
+		bool m_landmark;                 /* +0x18 */
+		bool m_doAgeLOD;                 /* +0x19 */
+		bool m_doSpawnLOD;               /* +0x1a */
+		bool m_distInterval;             /* +0x1b */
+		f32 m_period;                    /* +0x1c */
+		f32 m_invPeriod;                 /* +0x20 */
+		f32 m_streakLen;                 /* +0x24 */
+		f32 m_streakFade;                /* +0x28 */
+		f32 m_minRot;                    /* +0x2c */
+		f32 m_maxRot;                    /* +0x30 */
+		f32 m_minRotAcc;                 /* +0x34 */
+		f32 m_maxRotAcc;                 /* +0x38 */
+		u8 m_drawType;                   /* +0x3c: PARTICLE_TYPE (DWARF enum; the draw code reads one
 		                                    byte: lbu 56 in DrawOne 0x234780) */
-		s32 m_numPeriods;                /* +0x3c */
-		f32 m_phase;                     /* +0x40 */
-		s32 m_number;                    /* +0x44 */
-		f32 m_distance;                  /* +0x48 */
-		zdb::CNode* m_node;              /* +0x4c */
-		CPnt3D m_offset;                 /* +0x50 */
-		Range m_perturbPositionX;        /* +0x5c */
-		Range m_perturbPositionY;        /* +0x64 */
-		Range m_perturbPositionZ;        /* +0x6c */
-		Range m_rotationX;               /* +0x74 */
-		Range m_rotationY;               /* +0x7c */
-		Range m_rotationZ;               /* +0x84 */
-		CPnt3D m_localVelocity;          /* +0x8c */
-		CPnt3D m_worldVelocity;          /* +0x98 */
-		bool m_inheritVelocity;          /* +0xa4 */
-		Range m_perturbVelocityX;        /* +0xa8 */
-		Range m_perturbVelocityY;        /* +0xb0 */
-		Range m_perturbVelocityZ;        /* +0xb8 */
-		Range m_radiusRange;             /* +0xc0 */
-		Range m_lifespanRange;           /* +0xc8 */
-		Range m_initialAgeRange;         /* +0xd0 */
-		std::vector<zdb::CTexHandle*> m_textures; /* +0xd8 (DWARF vector; element type from TexturesAdd's
+		s32 m_numPeriods;                /* +0x40 */
+		f32 m_phase;                     /* +0x44 */
+		s32 m_number;                    /* +0x48 */
+		f32 m_distance;                  /* +0x4c */
+		zdb::CNode* m_node;              /* +0x50 */
+		CPnt3D m_offset;                 /* +0x54 */
+		Range m_perturbPositionX;        /* +0x60 */
+		Range m_perturbPositionY;        /* +0x68 */
+		Range m_perturbPositionZ;        /* +0x70 */
+		Range m_rotationX;               /* +0x78 */
+		Range m_rotationY;               /* +0x80 */
+		Range m_rotationZ;               /* +0x88 */
+		CPnt3D m_localVelocity;          /* +0x90 */
+		CPnt3D m_worldVelocity;          /* +0x9c */
+		bool m_inheritVelocity;          /* +0xa8 */
+		bool m_perturb_local;            /* +0xa9: new in SOCOM 2: the velocity perturbation is in the
+		                                    node's space, as the local velocity; invented name */
+		Range m_perturbVelocityX;        /* +0xac */
+		Range m_perturbVelocityY;        /* +0xb4 */
+		Range m_perturbVelocityZ;        /* +0xbc */
+		Range m_radiusRange;             /* +0xc4 */
+		Range m_lifespanRange;           /* +0xcc */
+		Range m_initialAgeRange;         /* +0xd4 */
+		std::vector<zdb::CTexHandle*> m_textures; /* +0xdc (DWARF vector; element type from TexturesAdd's
 		                                    CTexHandle* argument - port: unproven) */
-		Props* m_props;                  /* +0xe4 */
-		CBBox m_bbox;                    /* +0xe8 */
-		zdb::CNode* m_diNode;            /* +0x100 */
-		zdb::CDIPoly* m_diPolies[6];     /* +0x104 (DWARF array 0..5 of 4-byte entries) */
-		bool m_hasbbox;                  /* +0x11c */
-		f32 m_filled_volume;             /* +0x120 */
-		CParticleEx* m_particleEx;       /* +0x124 */
-		bool m_shuttingoff;              /* +0x128 */
-		u8 m_fovFlag;                    /* +0x129: zdb::tag_ZVIS_FOV (DWARF enum; one byte in the ELF layout) */
-		s32 m_refcount;                  /* +0x12c */
-		s32 m_cloudtype;                 /* +0x130 */
+		Props* m_props;                  /* +0xe8 */
+		CBBox m_bbox;                    /* +0xec */
+		zdb::CNode* m_diNode;            /* +0x104 */
+		zdb::CDIPoly* m_diPolies[6];     /* +0x108 (DWARF array 0..5 of 4-byte entries) */
+		bool m_hasbbox;                  /* +0x120 */
+		f32 m_filled_volume;             /* +0x124 */
+		CParticleEx* m_particleEx;       /* +0x128 */
+		bool m_shuttingoff;              /* +0x12c */
+		u8 m_fovFlag;                    /* +0x12d: zdb::tag_ZVIS_FOV (DWARF enum; one byte in the ELF layout) */
+		s32 m_refcount;                  /* +0x130 */
+		s32 m_cloudtype;                 /* +0x134 */
 		/* @socom-skeleton decl Q28Particle6Source */
 public:
 		/* the source list (0x505680, 12 bytes): RenderBBox walks it as a std::list of Source*
@@ -169,18 +175,12 @@ public:
 		public:
 			/* __dt__Q38Particle6Source4ListFv 0x23b8b0 (Source::list, registered by
 			 * __sinit_zparticle_source.cpp: static destruction only): every source deleted
-			 * (plain delete of the Source), then the nodes erased. ELF quirk: it takes the next
-			 * link from the node ~Source has just unlisted and freed; the port takes it first,
-			 * as Uninit */
+			 * (plain delete of the Source), then the nodes erased. The prototype and the
+			 * release write Uninit's walk out here; SOCOM 2 calls it */
+			/* s2_proto 0x270e10: deviating; calls Uninit instead of a second copy of its walk */
 			~List()
 			{
-				for (iterator it = begin(); it != end();)
-				{
-					Source* source = *it;
-					++it;
-					delete source;
-				}
-				clear();
+				Uninit();
 			}
 			void Uninit();
 		};
@@ -239,18 +239,20 @@ public:
 		public:
 			/* __dt__Q38Particle8Instance4ListFv 0x2377f0 (Instance::list, registered by
 			 * __sinit_zparticle_instance.cpp: static destruction only): every live instance
-			 * deleted (~Instance, non-virtual, then operator delete), then the nodes erased */
+			 * deleted (~Instance, non-virtual, then operator delete), then the nodes erased.
+			 * The prototype and the release write Uninit's walk out here; SOCOM 2 calls it */
+			/* SOCOM 2 (0x26d460 (s2)): deviating, as Source::List's; no mark line, since the
+			   checker takes the first ~List of the file for both */
 			~List()
 			{
-				for (iterator it = begin(); it != end(); ++it)
-					delete *it;
-				clear();
+				Uninit();
 			}
 			void Uninit();
 			void Tick(float);
 		};
 		virtual void Tick(float); /* 0x237380: inline in this header (see below) */
-		virtual void Render(const CMatrix &); /* port: virtual - __vt__Q28Particle8Instance slot 1 */
+		virtual void Render(); /* port: virtual - __vt__Q28Particle8Instance slot 1; SOCOM 2 passes no
+		                          view matrix any more (0x26cddc (s2)) */
 		Instance(const CPnt4D &, const CPnt4D &, const CPnt3D &, float, float, float, zdb::CTexHandle *, Particle::Props *, Particle::Source *);
 		~Instance();
 		static float ageFactor;
@@ -292,7 +294,7 @@ public:
 	{
 	public:
 		virtual void Tick(float);
-		virtual void Render(const CMatrix &);
+		virtual void Render(); /* no view matrix, as Instance::Render */
 		/* In the release the constructor and Create take no visual (0x23a430, 0x23a340 (release));
 		   Create returns the new shard, and AddVisual (0x239e80 (release), new) hangs a
 		   visual on its node */
@@ -320,7 +322,6 @@ public:
 	static zdb::CNode * GetFreeInstance();
 	static void ReleaseInstance(zdb::CNode *);
 	static float DrawPrep();
-	static float DrawOne(); /* 0x234780: no a0; returns the next element's depth squared (Draw ignores it) */
 	static int bufferPtrCompare(Particle::BufferElement* const&, Particle::BufferElement* const&); /* 0x234680 */
 	static void DrawFlush();
 	static void Draw();
@@ -335,11 +336,11 @@ public:
 	static Particle::BufferElement** pParticleBuf; /* the draw cursor into bufferPtr, from the last (farthest) down */
 	static int particle_node_count;
 	static std::vector<zdb::CNode*> particle_node_free_list; /* vector_pod<CNode*>: the pool of "PNODE%d" nodes */
-	/* new in the release (no fence): the VIF flush packet sent before the particles are
-	   drawn (0x2399f0 (release)) and the lens-effect tint (0x239b10 (release), CZKit's lens
-	   effects). Both names: the user's decision (name sheet 2 rows 327, 328) */
-	static void Flush();
-	static void SetLensTint(bool, const CPnt3D &);
+	/* new in the release (no fence): the lens-effect switch (0x239b10 (release), CZKit's lens
+	   effects). name: the user's decision (name sheet 2 row 328). SOCOM 2 (0x26bd20 (s2)):
+	   without the colour, which zdb::CVisual::SetLensTint takes. The release's Flush and
+	   DrawOne are written out in Draw */
+	static void SetLensTint(bool);
 	/* @socom-skeleton end 8Particle */
 };
 
@@ -352,6 +353,7 @@ public:
  * (the list frees it). The release (0x23aea0) is the same source: only the world's wind is
  * 16 bytes further (CWorld, zNode). */
 /* release 0x23aea0: deviating; source unchanged; the world's wind is 16 bytes further (CWorld, zNode) */
+/* s2_proto 0x26cfd0: deviating; compiler only; the source and world members lie further (the world's wind at +0xc0) */
 inline void Particle::Instance::Tick(float dT)
 {
 	if (m_source->m_frozen)

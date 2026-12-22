@@ -169,6 +169,7 @@ public:
 
 		CTexHandle* Append(CTexture* texture, bool search);
 		CTexHandle* GetHandle(const char* name);
+		void FreeStorage(); /* 0x2699e0 (s2), new in SOCOM 2 (zparticle.cpp): empties the list and frees its memory */
 		/* @socom-skeleton decl Q23zdb8CTexList */
 public:
 		zdb::CTexHandle * GetHandle(zdb::CTexture *);
@@ -180,6 +181,8 @@ public:
 	{
 	public:
 		CTexPalList() {}
+
+		void FreeStorage(); /* 0x269960 (s2), new in SOCOM 2 (zparticle.cpp), as CTexList's */
 	};
 
 	class CDynTexList

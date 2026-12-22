@@ -673,8 +673,8 @@ void CZKit::Init()
 			zdb::CVisual::m_scaleColor[0] = 1.0f;
 			zdb::CVisual::m_scaleColor[1] = 1.0f;
 			zdb::CVisual::m_scaleColor[2] = 1.0f;
-			CPnt3D white(1.0f, 1.0f, 1.0f);
-			Particle::SetLensTint(false, white); /* the release: the lens tint off (0x2be7bc (release)) */
+			zdb::CVisual::SetLensTint(CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), 0.0f); /* the release: Particle's lens tint off (0x2be7bc (release)); SOCOM 2 keeps the tint in CVisual */
+			Particle::SetLensTint(false);
 			camera->m_fog_color = zdb::CVisual::m_basefog_color;
 			m_lensfx_enable = 0;
 			m_nvg_enabled = 0;
@@ -2575,7 +2575,8 @@ void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 		zdb::CVisual::m_scaleColor[0] = white.x;
 		zdb::CVisual::m_scaleColor[1] = white.y;
 		zdb::CVisual::m_scaleColor[2] = white.z;
-		Particle::SetLensTint(false, white); /* the release (0x2b98ac (release)) */
+		zdb::CVisual::SetLensTint(CPnt4D(white.x, white.y, white.z, 0.0f), 0.0f); /* the particles' tint: Particle's in the release (0x2b98ac (release)), CVisual's in SOCOM 2 */
+		Particle::SetLensTint(false);
 		camera->m_fog_color = zdb::CVisual::m_basefog_color;
 		m_lensfx_enable = 0;
 		return;
@@ -2587,7 +2588,8 @@ void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 		zdb::CVisual::m_scaleColor[0] = tint->x;
 		zdb::CVisual::m_scaleColor[1] = tint->y;
 		zdb::CVisual::m_scaleColor[2] = tint->z;
-		Particle::SetLensTint(true, *tint); /* the release (0x2b9960 (release)) */
+		zdb::CVisual::SetLensTint(CPnt4D(tint->x, tint->y, tint->z, 0.0f), 0.0f); /* the release: Particle's (0x2b9960 (release)) */
+		Particle::SetLensTint(true);
 
 		CPnt4D base = zdb::CVisual::m_basefog_color;
 		camera->m_fog_color.x = tint->x * base.x;

@@ -2522,3 +2522,152 @@ void zdb::CVisual::DereferenceDecals(unsigned int vid)
 
 	m_decals[vid] = NULL;
 }
+
+/* The lens tints of SOCOM 2 (the particle draws and CPipe::RenderWorld apply them; CZKit's lens
+   effects and the SCALE_COLOR animation command set them). Written ahead of the rest of this
+   file, which still does what the release does. The start values are the static initialiser's
+   (0x54e9e0..0x54ec20 (s2)): neutral tints and scales, nothing applied */
+#define LENS_TINT_NEUTRAL 0.330000014f /* 0x3ea8f5c3 */
+
+namespace zdb {
+/* s2_proto 0x559a10: new; the tints are applied (off again once all of them are neutral) */
+bool CVisual::m_applyLensTint;
+/* s2_proto 0x559a18: new; the seconds left of the fade */
+f32 CVisual::m_lensTintTime;
+/* s2_proto 0x5d8760: new; the four tints in use */
+CPnt4D CVisual::m_lensTint[4] = {
+	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
+	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
+};
+/* s2_proto 0x5d87a0: new; what the four fade to; their rates follow at 0x5d87e0 (s2) */
+CPnt4D CVisual::m_lensTintTarget[4] = {
+	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
+	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
+};
+CPnt4D CVisual::m_lensTintRate[4] = {
+	CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f),
+};
+/* s2_proto 0x5d8820: new; the product of the four true-colour scales; those follow at 0x5d8830 (s2) */
+CPnt4D CVisual::m_trueColorScale(1.0f, 1.0f, 1.0f, 0.5f);
+CPnt4D CVisual::m_trueColorScales[4] = {
+	CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f),
+};
+}
+
+static inline void ScaleTrueColor(f32 r, f32 g, f32 b, f32 a, CPnt4D *out)
+{
+	const CPnt4D &scale = zdb::CVisual::m_trueColorScale;
+	out->x = r * scale.x + scale.w;
+	out->y = g * scale.y + scale.w;
+	out->z = b * scale.z + scale.w;
+	out->w = a;
+}
+
+/* s2_proto 0x373720: new; a colour through a lens tint and the true-colour scale: with the tints
+   on, tint * (r + g + b) + tint * the tint's blue; off, the colour itself (VU0 there) */
+void zdb::CVisual::ApplyLensTint(const CPnt4D &color, const CPnt4D &tint, CPnt4D *out)
+{
+	if (!m_applyLensTint)
+	{
+		ScaleTrueColor(color.x, color.y, color.z, color.w, out);
+		return;
+	}
+
+	f32 blue = tint.z;
+	ScaleTrueColor(tint.x * color.x + tint.x * color.y + tint.x * color.z + tint.x * blue,
+		tint.y * color.x + tint.y * color.y + tint.y * color.z + tint.y * blue,
+		tint.z * color.x + tint.z * color.y + tint.z * color.z + tint.z * blue, color.w, out);
+}
+
+/* s2_proto 0x373790: new; a colour through the true-colour scale only (the clear colour, CPipe::RenderWorld) */
+void zdb::CVisual::ApplyLensTint(const CPnt4D &color, CPnt4D *out)
+{
+	ScaleTrueColor(color.x, color.y, color.z, color.w, out);
+}
+
+static inline bool LensTintNeutral(const CPnt4D &tint)
+{
+	return tint.x == LENS_TINT_NEUTRAL && tint.y == LENS_TINT_NEUTRAL && tint.z == LENS_TINT_NEUTRAL && tint.w == 0.0f;
+}
+
+/* s2_proto 0x374be0: new; once a frame: the product of the true-colour scales, the switch, the fade of the tints */
+void zdb::CVisual::TickLensTint(f32 dT)
+{
+	m_trueColorScale = m_trueColorScales[0];
+
+	for (s32 i = 1; i < 4; i++)
+	{
+		m_trueColorScale.x *= m_trueColorScales[i].x;
+		m_trueColorScale.y *= m_trueColorScales[i].y;
+		m_trueColorScale.z *= m_trueColorScales[i].z;
+		m_trueColorScale.w += m_trueColorScales[i].w;
+	}
+
+	m_trueColorScale.w += 0.5f; /* ApplyLensTint's results are cut to integers */
+
+	if (!m_applyLensTint)
+		return;
+
+	m_applyLensTint = false;
+
+	for (s32 i = 0; i < 4 && !m_applyLensTint; i++)
+		m_applyLensTint = !LensTintNeutral(m_lensTintTarget[i]);
+
+	for (s32 i = 0; i < 4 && !m_applyLensTint; i++)
+		m_applyLensTint = !LensTintNeutral(m_lensTint[i]);
+
+	if (!m_applyLensTint)
+		return;
+
+	m_lensTintTime -= dT;
+
+	for (s32 i = 0; i < 4; i++)
+	{
+		m_lensTint[i].x += m_lensTintRate[i].x * dT;
+		m_lensTint[i].y += m_lensTintRate[i].y * dT;
+		m_lensTint[i].z += m_lensTintRate[i].z * dT;
+		m_lensTint[i].w += m_lensTintRate[i].w * dT;
+	}
+
+	if (m_lensTintTime <= 0.0f)
+	{
+		m_lensTintTime = 0.0f;
+
+		for (s32 i = 0; i < 4; i++)
+			m_lensTint[i] = m_lensTintTarget[i];
+	}
+}
+
+/* s2_proto 0x374fe0: new; one of the four tints */
+CPnt4D zdb::CVisual::GetLensTint(s32 index)
+{
+	return CPnt4D(m_lensTint[index].x, m_lensTint[index].y, m_lensTint[index].z, m_lensTint[index].w);
+}
+
+/* s2_proto 0x375070: new; one tint, at once or over a time */
+void zdb::CVisual::SetLensTint(CPnt4D color, s32 index, f32 time)
+{
+	CPnt4D tint(0.330000014f * color.x, 0.330000014f * color.y, 0.330000014f * color.z, 3.03030300f /* 0x4041f07c */ * color.w);
+	m_applyLensTint = true;
+	m_lensTintTime = time;
+	m_lensTintTarget[index] = tint;
+
+	if (time == 0.0f)
+	{
+		m_lensTint[index] = tint;
+		return;
+	}
+
+	f32 inv = 1.0f / time;
+	m_lensTintRate[index].x = (tint.x - m_lensTint[index].x) * inv;
+	m_lensTintRate[index].y = (tint.y - m_lensTint[index].y) * inv;
+	m_lensTintRate[index].z = (tint.z - m_lensTint[index].z) * inv;
+	m_lensTintRate[index].w = (tint.w - m_lensTint[index].w) * inv;
+}
+
+/* s2_proto 0x375280: new; all four tints */
+void zdb::CVisual::SetLensTint(CPnt4D color, f32 time)
+{
+	for (s32 i = 0; i < 4; i++)
+		SetLensTint(color, i, time);
+}

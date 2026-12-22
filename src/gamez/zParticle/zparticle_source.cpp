@@ -49,6 +49,7 @@
 #include "zparticle.h"
 /* @socom-skeleton end include */
 #include "gamez/zCamera/zcam.h" /* CCamera::m_far_plane (Default) */
+#include "gamez/zRender/zrender.h" /* CBBox8 (GetBBox) */
 #include <math.h> /* sqrtf */
 #include <stdlib.h> /* rand */
 #include <new> /* placement new (pooled instances, Tick) */
@@ -74,6 +75,7 @@ float Particle::Source::referencePositionW[3];
 Particle::Source::List Particle::Source::list;
 
 /* @socom-skeleton stub Uninit__Q38Particle6Source4ListFv */
+/* s2_proto 0x26ffc0: deviating; compiler only; list code inline */
 void Particle::Source::List::Uninit()
 {
 	/* 0x23aa70: every listed source is deleted, then the list is emptied. port: the walk takes
@@ -90,6 +92,7 @@ void Particle::Source::List::Uninit()
 }
 
 /* @socom-skeleton stub Create__Q28Particle6SourceFv */
+/* s2_proto 0x26ff60: deviating; compiler only; a source is 312 bytes, was 308 */
 Particle::Source * Particle::Source::Create()
 {
 	/* 0x23aa10: a new source, listed at the tail */
@@ -99,6 +102,7 @@ Particle::Source * Particle::Source::Create()
 }
 
 /* @socom-skeleton stub TexturesClear__Q28Particle6SourceFv */
+/* s2_proto 0x26ff50: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::TexturesClear()
 {
 	/* 0x23aa00 */
@@ -106,6 +110,7 @@ void Particle::Source::TexturesClear()
 }
 
 /* release 0x23e1a0: new; name: the user's decision, row 76; it builds the CParticleEx, whose table is 0x4899c0 (release): 3 slots, was 7 (zNode's CNodeEx) */
+/* s2_proto 0x26fb60: deviating; nothing when the source has its box polys already */
 void Particle::Source::BuildDI()
 {
 	/* 0x23e1a0 (release; the prototype constructor 0x23a0d0 did it): the source's box DI
@@ -115,6 +120,9 @@ void Particle::Source::BuildDI()
 	 * points follow the source's box in GetBBox (every frame, from RenderBBox); SetActive
 	 * switches it with the source when the source has a box (smoke and gas clouds, flag
 	 * 0x40000000 of the PARTICLE_SOURCE command, EnableBBox). */
+	if (m_diPolies[0] != NULL) /* SOCOM 2 (0x26fb70 (s2)) */
+		return;
+
 	for (s32 i = 0; i < 6; i++)
 		m_diPolies[i] = new zdb::CDIPoly();
 
@@ -144,6 +152,7 @@ void Particle::Source::BuildDI()
 
 /* @socom-skeleton stub Default__Q28Particle6SourceFv */
 /* release 0x23e000: deviating; the range is the far plane squared (the release compares squared distances); the box node is switched off only when made */
+/* s2_proto 0x26f9b0: deviating; the two new members too: the first lens tint, the velocity perturbation in world space */
 void Particle::Source::Default()
 {
 	/* 0x23a860: an active source goes off (its box DI node too); then every setting returns
@@ -202,6 +211,7 @@ void Particle::Source::Default()
 	m_worldVelocity.y = 0.0f;
 	m_worldVelocity.z = 0.0f;
 	m_inheritVelocity = false;
+	m_perturb_local = false; /* SOCOM 2 (0x26fa88 (s2)) */
 	m_props = Props::Create();
 	m_refcount = 0;
 	m_cloudtype = 0;
@@ -214,9 +224,11 @@ void Particle::Source::Default()
 	m_doSpawnLOD = true;
 	m_freezable = true;
 	m_frozen = false;
+	m_tint_index = 0; /* SOCOM 2 (0x26fb30 (s2)) */
 }
 
 /* @socom-skeleton stub TexturesAdd__Q28Particle6SourceFPQ23zdb10CTexHandle */
+/* s2_proto 0x26f970: deviating; compiler only; the later members of Source lie 4 bytes further; vector code */
 void Particle::Source::TexturesAdd(zdb::CTexHandle *texture)
 {
 	/* 0x23a800: one more random texture (the handle's texture is loaded with the particles') */
@@ -225,6 +237,7 @@ void Particle::Source::TexturesAdd(zdb::CTexHandle *texture)
 }
 
 /* @socom-skeleton stub TextureSequenceClear__Q28Particle6SourceFv */
+/* s2_proto 0x26f930: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::TextureSequenceClear()
 {
 	/* 0x23a7c0 */
@@ -233,6 +246,7 @@ void Particle::Source::TextureSequenceClear()
 }
 
 /* @socom-skeleton stub TextureSequenceAdd__Q28Particle6SourceFfPQ23zdb10CTexHandle */
+/* s2_proto 0x26f8b0: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::TextureSequenceAdd(float fraction, zdb::CTexHandle *texture)
 {
 	/* 0x23a740 */
@@ -245,6 +259,7 @@ void Particle::Source::TextureSequenceAdd(float fraction, zdb::CTexHandle *textu
 }
 
 /* @socom-skeleton stub ColorSequenceClear__Q28Particle6SourceFv */
+/* s2_proto 0x26f870: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::ColorSequenceClear()
 {
 	/* 0x23a700 */
@@ -253,6 +268,7 @@ void Particle::Source::ColorSequenceClear()
 }
 
 /* @socom-skeleton stub ColorSequenceAdd__Q28Particle6SourceFfffff */
+/* s2_proto 0x26f7a0: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::ColorSequenceAdd(float fraction, float r, float g, float b, float a)
 {
 	/* 0x23a630 */
@@ -267,6 +283,7 @@ void Particle::Source::ColorSequenceAdd(float fraction, float r, float g, float 
 }
 
 /* @socom-skeleton stub ScaleSequenceClear__Q28Particle6SourceFv */
+/* s2_proto 0x26f760: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::ScaleSequenceClear()
 {
 	/* 0x23a5f0 */
@@ -275,6 +292,7 @@ void Particle::Source::ScaleSequenceClear()
 }
 
 /* @socom-skeleton stub ScaleSequenceAdd__Q28Particle6SourceFff */
+/* s2_proto 0x26f6f0: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::ScaleSequenceAdd(float fraction, float scale)
 {
 	/* 0x23a580 */
@@ -287,6 +305,7 @@ void Particle::Source::ScaleSequenceAdd(float fraction, float scale)
 
 /* @socom-skeleton stub __ct__Q28Particle6SourceFv */
 /* release 0x23dc90: deviating; the box DI node is no longer made here (BuildDI, on first use): its six polys, the node and the CParticleEx start NULL */
+/* s2_proto 0x26f690: deviating; compiler only; the later members of Source lie 4 bytes further; the vector members' constructor inline */
 Particle::Source::Source()
 {
 	/* 0x23a0d0 (0x23dc90 (release)): no box DI node yet (the release makes it on first use,
@@ -303,6 +322,7 @@ Particle::Source::Source()
 
 /* @socom-skeleton stub __dt__Q28Particle6SourceFv */
 /* release 0x23da50: deviating; the box DI node and the CParticleEx are released only when made */
+/* s2_proto 0x26f480: deviating; compiler only; the later members of Source lie 4 bytes further; list code inline */
 Particle::Source::~Source()
 {
 	/* 0x239eb0 (0x23da50 (release)): unlist the source; its live instances expire into the
@@ -349,6 +369,16 @@ Particle::Source::~Source()
 
 /* @socom-skeleton stub Tick__Q28Particle6SourceFf */
 /* release 0x23d020: deviating; the range test compares the squared distance with distanceFactor times the (squared) range; sqrtf and fptosi inline (compiler) */
+/* s2_proto 0x26e930: deviating; with m_perturb_local each instance draws its perturbation onto the local velocity, and the sum is turned by the node's matrix (the release perturbs in world space only) */
+static inline void RotateToWorld(const CMatrix &world, const CPnt3D &in, CPnt3D *out)
+{
+	/* CMatrix::Transform without the translation (vmulax / vmadday / vmaddz.xyz, 0x26efa4 (s2)) */
+	f32 x = in.x, y = in.y, z = in.z;
+	out->x = world.m_matrix[0][0] * x + world.m_matrix[1][0] * y + world.m_matrix[2][0] * z;
+	out->y = world.m_matrix[0][1] * x + world.m_matrix[1][1] * y + world.m_matrix[2][1] * z;
+	out->z = world.m_matrix[0][2] * x + world.m_matrix[1][2] * y + world.m_matrix[2][2] * z;
+}
+
 void Particle::Source::Tick(float dT)
 {
 	/* 0x239480: an active source - one shutting off returns to its defaults once its last
@@ -360,7 +390,7 @@ void Particle::Source::Tick(float dT)
 	 * nothing (freezable ones freeze). Each instance: lifespan and initial age (times
 	 * ageFactor, plus its spawn time within the frame) drawn from their ranges (skipped if
 	 * already dead), velocity = local (node space) + world velocity + Props acceleration over
-	 * its age + perturbation, position = last position + perturbation + age * (velocity +
+	 * its age + perturbation (SOCOM 2: in the node's space with m_perturb_local), position = last position + perturbation + age * (velocity +
 	 * the source's motion), inherit velocity adds the source's motion, rotation and radius
 	 * from their ranges, a random texture of the source's list; from the instance pool (else
 	 * new), appended to the instance list. */
@@ -392,9 +422,7 @@ void Particle::Source::Tick(float dT)
 	else
 	{
 		m_node->BuildMTW(world);
-		pos.x = world.m_matrix[0][0] * m_offset.x + world.m_matrix[1][0] * m_offset.y + world.m_matrix[2][0] * m_offset.z + world.m_matrix[3][0];
-		pos.y = world.m_matrix[0][1] * m_offset.x + world.m_matrix[1][1] * m_offset.y + world.m_matrix[2][1] * m_offset.z + world.m_matrix[3][1];
-		pos.z = world.m_matrix[0][2] * m_offset.x + world.m_matrix[1][2] * m_offset.y + world.m_matrix[2][2] * m_offset.z + world.m_matrix[3][2];
+		world.Transform(&m_offset, &pos, 1);
 	}
 
 	m_bbox.m_max.x = m_oldPosW.x;
@@ -479,15 +507,9 @@ void Particle::Source::Tick(float dT)
 			CPnt3D local;
 
 			if (m_node == NULL)
-			{
 				local = m_localVelocity;
-			}
 			else
-			{
-				local.x = world.m_matrix[0][0] * m_localVelocity.x + world.m_matrix[1][0] * m_localVelocity.y + world.m_matrix[2][0] * m_localVelocity.z;
-				local.y = world.m_matrix[0][1] * m_localVelocity.x + world.m_matrix[1][1] * m_localVelocity.y + world.m_matrix[2][1] * m_localVelocity.z;
-				local.z = world.m_matrix[0][2] * m_localVelocity.x + world.m_matrix[1][2] * m_localVelocity.y + world.m_matrix[2][2] * m_localVelocity.z;
-			}
+				RotateToWorld(world, m_localVelocity, &local);
 
 			f32 interval = dT / periods;
 			local.x += m_worldVelocity.x;
@@ -503,7 +525,7 @@ void Particle::Source::Tick(float dT)
 			for (s32 i = 0; i < count; i++)
 			{
 				if (m_textures.size() != 0)
-					texture = m_textures[rand() % (s32)m_textures.size()];
+					texture = m_textures[(u32)rand() % (u32)m_textures.size()];
 
 				f32 age = (dT - first) - (f32)i * interval;
 				CPnt3D base;
@@ -523,9 +545,23 @@ void Particle::Source::Tick(float dT)
 
 					CPnt4D vel;
 					CPnt4D at;
-					vel.x = base.x + (m_perturbVelocityX.m_min + (m_perturbVelocityX.m_max - m_perturbVelocityX.m_min) * ((f32)rand() * 4.656613e-10f));
-					vel.y = base.y + (m_perturbVelocityY.m_min + (m_perturbVelocityY.m_max - m_perturbVelocityY.m_min) * ((f32)rand() * 4.656613e-10f));
-					vel.z = base.z + (m_perturbVelocityZ.m_min + (m_perturbVelocityZ.m_max - m_perturbVelocityZ.m_min) * ((f32)rand() * 4.656613e-10f));
+					const CPnt3D& from = m_perturb_local ? m_localVelocity : base;
+					vel.x = from.x + (m_perturbVelocityX.m_min + (m_perturbVelocityX.m_max - m_perturbVelocityX.m_min) * ((f32)rand() * 4.656613e-10f));
+					vel.y = from.y + (m_perturbVelocityY.m_min + (m_perturbVelocityY.m_max - m_perturbVelocityY.m_min) * ((f32)rand() * 4.656613e-10f));
+					vel.z = from.z + (m_perturbVelocityZ.m_min + (m_perturbVelocityZ.m_max - m_perturbVelocityZ.m_min) * ((f32)rand() * 4.656613e-10f));
+
+					if (m_perturb_local) /* SOCOM 2 (0x26eea4..0x26f040 (s2)) */
+					{
+						CPnt3D turned(vel.x, vel.y, vel.z);
+
+						if (m_node != NULL)
+							RotateToWorld(world, turned, &turned);
+
+						vel.x = turned.x + m_worldVelocity.x + age * m_props->m_accelW.x;
+						vel.y = turned.y + m_worldVelocity.y + age * m_props->m_accelW.y;
+						vel.z = turned.z + m_worldVelocity.z + age * m_props->m_accelW.z;
+					}
+
 					at.x = m_oldPosW.x + (m_perturbPositionX.m_min + (m_perturbPositionX.m_max - m_perturbPositionX.m_min) * ((f32)rand() * 4.656613e-10f));
 					at.y = m_oldPosW.y + (m_perturbPositionY.m_min + (m_perturbPositionY.m_max - m_perturbPositionY.m_min) * ((f32)rand() * 4.656613e-10f));
 					f32 pz = m_perturbPositionZ.m_min + (m_perturbPositionZ.m_max - m_perturbPositionZ.m_min) * ((f32)rand() * 4.656613e-10f);
@@ -575,6 +611,7 @@ void Particle::Source::Tick(float dT)
 
 /* @socom-skeleton stub SetActive__Q28Particle6SourceFb */
 /* release 0x23cfa0: deviating; the box node is switched only when made */
+/* s2_proto 0x26e8b0: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::SetActive(bool active)
 {
 	/* 0x239410: a change of state (the box DI node follows); on: no longer shutting off;
@@ -594,6 +631,7 @@ void Particle::Source::SetActive(bool active)
 }
 
 /* release 0x23cf30: new; name: the user's decision, row 75 */
+/* s2_proto 0x26e840: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::EnableBBox(bool on)
 {
 	/* 0x23cf30 (release; zAnimParticleSourceTick, flag 0x40000000): the box DI node is made
@@ -606,6 +644,7 @@ void Particle::Source::EnableBBox(bool on)
 }
 
 /* @socom-skeleton stub Reset__Q28Particle6SourceFv */
+/* s2_proto 0x26e8a0: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::Reset()
 {
 	/* 0x239400: shut off once the live instances are gone (Tick) */
@@ -613,6 +652,7 @@ void Particle::Source::Reset()
 }
 
 /* @socom-skeleton stub CheckExtents__Q28Particle6SourceF6CPnt4Df */
+/* s2_proto 0x26e720: deviating; compiler only; the later members of Source lie 4 bytes further */
 void Particle::Source::CheckExtents(CPnt4D pos, float size)
 {
 	/* 0x2392d0: a source with a box grows it over the point (the size only sets the filled
@@ -629,10 +669,10 @@ void Particle::Source::CheckExtents(CPnt4D pos, float size)
 	if (!(m_bbox.m_min.z < pos.z))
 		m_bbox.m_min.z = pos.z;
 
-	if (!(pos.x < m_bbox.m_max.x))
+	if (m_bbox.m_max.x <= pos.x)
 		m_bbox.m_max.x = pos.x;
 
-	if (!(pos.y < m_bbox.m_max.y))
+	if (m_bbox.m_max.y <= pos.y)
 		m_bbox.m_max.y = pos.y;
 
 	if (m_bbox.m_max.z <= pos.z)
@@ -643,12 +683,12 @@ void Particle::Source::CheckExtents(CPnt4D pos, float size)
 
 /* @socom-skeleton stub GetBBox__Q28Particle6SourceFP5CBBox */
 /* release 0x23c610: deviating; nothing without a box DI node */
+/* s2_proto 0x26e310: deviating; the corners come from CBBox8::Build; a DI keeps no normal, SetEdgeVecsAndNorm leaves each face's in the variable all of them share */
 void Particle::Source::GetBBox(CBBox *box)
 {
 	/* 0x238af0 (RenderBBox, every frame): a source with a box gives it relative to its last
 	   position; the box DI node takes that box and position, and its six faces the box's
-	   corners (as CDIBBox::SetCDIBBox's cube, the last face wound the other way), with their
-	   plane normals */
+	   corners (as CDIBBox::SetCDIBBox's cube, the last face wound the other way) */
 	if (!m_hasbbox)
 		return;
 
@@ -665,17 +705,8 @@ void Particle::Source::GetBBox(CBBox *box)
 	m_diNode->m_bbox.m_max = box->m_max;
 	m_diNode->SetPosition(pos.x, pos.y, pos.z);
 
-	const CPnt3D& lo = box->m_min;
-	const CPnt3D& hi = box->m_max;
-	CPnt3D corner[8];
-	corner[0] = CPnt3D(lo.x, lo.y, hi.z);
-	corner[1] = lo;
-	corner[2] = CPnt3D(hi.x, lo.y, lo.z);
-	corner[3] = CPnt3D(hi.x, lo.y, hi.z);
-	corner[4] = CPnt3D(lo.x, hi.y, hi.z);
-	corner[5] = CPnt3D(lo.x, hi.y, lo.z);
-	corner[6] = CPnt3D(hi.x, hi.y, lo.z);
-	corner[7] = hi;
+	CBBox8 corners;
+	corners.Build(*box);
 
 	static const u8 face[6][4] = {
 		{ 7, 6, 5, 4 }, { 0, 3, 7, 4 }, { 2, 6, 7, 3 }, { 5, 6, 2, 1 }, { 4, 5, 1, 0 }, { 0, 3, 2, 1 },
@@ -686,13 +717,14 @@ void Particle::Source::GetBBox(CBBox *box)
 		CPnt4D* pts = m_diPolies[f]->m_pts;
 
 		for (s32 p = 0; p < 4; p++)
-			memcpy(&pts[p], &corner[face[f][p]], 12);
+			memcpy(&pts[p], &corners.m_pnt[face[f][p]], 12);
 
 		m_diPolies[f]->SetEdgeVecsAndNorm();
 	}
 }
 
 /* @socom-skeleton stub RenderBBox__Q28Particle6SourceFv */
+/* s2_proto 0x26e2b0: deviating; compiler only; list code inline */
 void Particle::Source::RenderBBox()
 {
 	/* 0x238a70: each listed source computes its box (into a local; the result is unused) */
@@ -702,3 +734,7 @@ void Particle::Source::RenderBBox()
 		(*i)->GetBBox(&box);
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51d850: new; the string "vector::insert length error\n", for the release's 0x467dd0 (release) */
+/* s2_proto 0x557ef0: deviating; the constant 1.0: the constants of this unit lie one float further in the group, behind the flag of zparticle_instance.cpp */

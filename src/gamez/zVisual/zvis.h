@@ -434,6 +434,24 @@ public:
 		static zdb::CTexHandle *m_specMapTexture;
 		static _word128 *m_sprEndOfMP;
 		/* @socom-skeleton end Q23zdb7CVisual */
+
+		/* new in SOCOM 2 (vis_main.cpp, written with zParticle): four lens tints, each fading to
+		   its target, and the four true-colour scales whose product every tinted or untinted
+		   colour is multiplied with. The names of the functions are accepted (approved-names.tsv
+		   rows 80010, 80011, 80016 to 80019); those of the data are invented */
+		static CPnt4D GetLensTint(s32 index);
+		static void ApplyLensTint(const CPnt4D &color, const CPnt4D &tint, CPnt4D *out);
+		static void ApplyLensTint(const CPnt4D &color, CPnt4D *out);
+		static void SetLensTint(CPnt4D color, s32 index, f32 time);
+		static void SetLensTint(CPnt4D color, f32 time); /* all four */
+		static void TickLensTint(f32 dT);
+		static CPnt4D m_lensTint[4];       /* 0x5d8760 (s2): the colour * 0.33, w * 3.03 */
+		static CPnt4D m_lensTintTarget[4]; /* 0x5d87a0 (s2) */
+		static CPnt4D m_lensTintRate[4];   /* 0x5d87e0 (s2): per second */
+		static CPnt4D m_trueColorScale;    /* 0x5d8820 (s2): the four's product; w: what is added, 0.5 for rounding with it */
+		static CPnt4D m_trueColorScales[4]; /* 0x5d8830 (s2): written by zAnimTrueColorScaleTick (0x1e0bf0 (s2)) */
+		static bool m_applyLensTint;       /* 0x559a10 (s2) */
+		static f32 m_lensTintTime;         /* 0x559a18 (s2): seconds until the targets are reached */
 	};
 
 	class CMeshDecal;

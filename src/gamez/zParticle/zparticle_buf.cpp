@@ -43,6 +43,7 @@
 #include "gamez/zRender/zrender.h" /* thePipe */
 #include "gamez/zCamera/zcam.h"    /* tag_FrameSetup */
 #include "gamez/zSystem/zsys_spr.h" /* CSPR (BufferElement::Draw) */
+#include "gamez/zVisual/zvis.h" /* CVisual (the lens tint) */
 
 /* @socom-skeleton stub clipLimScreen__8Particle */
 /* release: removed; clipLimScreen (0x474e94): the element draws test 0x10000 (Draw, DrawRotated) or 0xc180 (DrawXZ, DrawStreaked) */
@@ -81,6 +82,7 @@ Particle::BufferElement* Particle::bufferPtr[5000];
    value, the smaller part handled first with the larger pushed on a local stack of {lo, hi}
    pairs - that leaves runs of up to 9 entries, then one insertion sort over the whole array.
    cmp < 0 orders a before b. ELF quirk kept: the stack (151 pairs) is not bounds-checked. */
+/* s2_proto 0x26bd30: deviating; compiler only; the two ends of the pushed part are stored in another order */
 template <class T>
 void zqsort(T* a, int n, int (*cmp)(const T&, const T&))
 {
@@ -171,6 +173,7 @@ void zqsort(T* a, int n, int (*cmp)(const T&, const T&))
 /* bufferPtrCompare__8ParticleFRCPQ28Particle13BufferElementRCPQ28Particle13BufferElement
    0x234680 (no skeleton entry). ELF quirk kept: it returns the bits of the float difference
    a - b as the int (so -0.0 compares as negative). */
+/* s2_proto 0x26a240: deviating; compiler only; the compiler reads the second element's pointer once */
 int Particle::bufferPtrCompare(Particle::BufferElement* const& a, Particle::BufferElement* const& b)
 {
 	f32 diff = a->m_depth - b->m_depth;
@@ -236,6 +239,8 @@ static void DrawCursorElement()
 	}
 }
 
+static void QueueVifFlush(); /* below */
+
 /* point bufferPtr[i] at buffer[i] for the queued particles and sort them nearest first (the
    loop inlined in DrawPrep 0x235f50 and Draw 0x234530); the cursor at the farthest. The
    release calls it only with particles queued (after the VIF flush packet). */
@@ -250,6 +255,7 @@ static void SortBuffer()
 
 /* @socom-skeleton stub DrawPrep__8ParticleFv */
 /* release 0x239790: deviating; nothing queued: 0 without sorting; else the VIF flush packet (Flush, inlined) before the sort; the result is the farthest depth as it is (no longer squared) */
+/* s2_proto 0x26bb20: deviating; compiler only; the sort loop unrolled another way */
 float Particle::DrawPrep()
 {
 	/* 0x235f50 (0x239790 (release)): the source boxes, then sort the queued particles; the
@@ -259,27 +265,28 @@ float Particle::DrawPrep()
 	if (numParticles == 0)
 		return 0.0f;
 
-	Flush();
+	QueueVifFlush();
 	SortBuffer();
 	return CursorRange();
 }
 
-/* the lens-effect tint (SetLensTint): the flag at 0x48d880 (release) and the colour * 0.33,
-   with 90.9 in the fourth word, at 0x518d10 (release). names: the user's decision, row M161 (file statics) */
+/* the lens-effect switch (SetLensTint; 0x48d880 (release), 0x55951c (s2)). name: the user's
+   decision, row M161 (file static). SOCOM 2 stores it and reads it nowhere: the draws ask
+   zdb::CVisual, which has a switch of its own */
 static bool lens_tint;
 /* release 0x518d10: new; the tint colour, four floats (0x518d10..0x518d1c (release)); written by SetLensTint only, read by the four element draws */
-static f32 lens_tint_colour[4];
+/* SOCOM 2 has no tint colour here: zdb::CVisual keeps four of them (GetLensTint) */
 
-/* the colour a particle vertex is drawn with: as queued, or with the lens tint the tint
-   times (r + g + b + the tint's blue) for its rgb, alpha as queued (vmulax / vmadday /
-   vmaddaz / vmaddz.xyz, 0x238478 (release)) */
-static inline CPnt4D TintedColour(const CPnt4D& colour)
+/* the colour a particle vertex is drawn with: the queued one through zdb::CVisual's lens tint,
+   the one of the four that the source names (the two calls each of the element draws makes:
+   0x26a488, 0x26ac50, 0x26b2c8, 0x26b88c (s2)). The release did the sum here, with a tint
+   of its own (0x238478 (release)) */
+static inline CPnt4D TintedColour(const Particle::BufferElement* element)
 {
-	if (!lens_tint)
-		return colour;
-
-	f32 k = colour.x + colour.y + colour.z + lens_tint_colour[2];
-	return CPnt4D(lens_tint_colour[0] * k, lens_tint_colour[1] * k, lens_tint_colour[2] * k, colour.w);
+	CPnt4D tint = zdb::CVisual::GetLensTint(element->m_instance->m_source->m_tint_index);
+	CPnt4D colour;
+	zdb::CVisual::ApplyLensTint(element->m_color, tint, &colour);
+	return colour;
 }
 
 /* the fog word (XYZF2's fourth word, F in 12.4) of the release's particle vertices: VU0 slot
@@ -297,7 +304,8 @@ static inline CPnt4D TintedColour(const CPnt4D& colour)
  * 0x23896c, 0x238e60, 0x2394c4 (release)). port: one file-local helper, the GCC inline-asm
  * spelling; the vector and the camera's qwords go through 16-byte aligned locals (the release
  * loads the camera's in place: CPnt4D is not 16-aligned in the port); the qmfc2.i result is
- * taken as a 32-bit word (sll 0 sign-extends it for GCC). */
+ * taken as a 32-bit word (sll 0 sign-extends it for GCC). SOCOM 2 has the routine in slot 0
+ * (vcallms 0x0) and the camera's qwords at +0x520 / +0x530 (0x26a864, 0x26aef8 (s2)). */
 static inline u32 ParticleFogWord(const CPnt4D& position, s32 w)
 {
 	f32 v[4] __attribute__((aligned(16))) = { position.x, position.y, position.z, 0.0f };
@@ -322,6 +330,13 @@ static inline u32 ParticleFogWord(const CPnt4D& position, s32 w)
 		: "memory");
 
 	return word;
+}
+
+/* a corner of the turned or the lying quad that SOCOM 2 does not draw (0x26a87c..0x26a950 (s2)
+   and six places like it): nearer than 1000, or outside 16000 .. 0xc180 on screen */
+static inline bool CornerOutside(s32 x, s32 y, s32 z)
+{
+	return z < 1000 || x < 16000 || 0xc180 < x || y < 16000 || 0xc180 < y;
 }
 
 /* port: file-local helpers, not ELF functions - DrawRotated, DrawXZ and DrawStreaked write
@@ -377,6 +392,7 @@ static void QuadPacketEnd(_word128* cnt)
 
 /* @socom-skeleton stub DrawStreaked__Q28Particle13BufferElementFRA4_A4_f */
 /* release 0x2390d0: deviating; both ends must be beyond z 999 (were 500) and inside 16000 .. 0xc180 (were 0 .. 0x10000); the quad's z is the ends' mean; no texture test; the lens tint; fogged (FGE, XYZF2) with the fog word of VU0 slot 16 (ParticleFogWord, 0x239460 (release)) */
+/* s2_proto 0x26b490: deviating; the lens tint is zdb::CVisual's, by the source's m_tint_index; the fog routine is slot 0 */
 void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 {
 	/* 0x235780 (0x2390d0 (release)): a quad from the instance's last position (tail: the
@@ -470,7 +486,7 @@ void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 	CPnt4D tailAt(inst->m_prev.x, inst->m_prev.y, inst->m_prev.z, 1.0f);
 	u32 fog = ParticleFogWord(tailAt, head[3]);
 	_word128* cnt = QuadPacketStart(m_texture);
-	CPnt4D colour = TintedColour(m_color);
+	CPnt4D colour = TintedColour(this);
 	CPnt4D tail = colour;
 	tail.w *= inst->m_source->m_streakFade;
 	f32 q = 1.0f / (f32)z;
@@ -486,6 +502,7 @@ void Particle::BufferElement::DrawStreaked(float (&matrix)[4][4])
 
 /* @socom-skeleton stub DrawXZ__Q28Particle13BufferElementFRA4_A4_f */
 /* release 0x238bf0: deviating; the four corners are world points (the position +- the size in x and z) projected one by one (world-to-view, then RotTransPers through view-to-screen); drawn beyond z 999 with the centre inside 16000 .. 0xc180; no texture test; the lens tint (not on the fourth vertex); fogged with the fog word of VU0 slot 16 (ParticleFogWord, 0x238cd0 (release)) */
+/* s2_proto 0x26ae20: deviating; the corners are projected in one step, by the world-to-screen matrix handed in; nothing is drawn when one of them is nearer than 1000 (its z as projected, not >> 4) or outside 16000 .. 0xc180; the lens tint is zdb::CVisual's; the fog routine is slot 0 */
 void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 {
 	/* 0x235260 (0x238bf0 (release)): a quad lying in the world's xz plane around the
@@ -505,7 +522,6 @@ void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 		return;
 
 	u32 fog = ParticleFogWord(pos, screen[3]);
-	zdb::tag_ZCAM_MTX_SET* set = &thePipe.m_camera->m_mtxSet;
 	const f32 dx[4] = { -m_size, m_size, m_size, -m_size };
 	const f32 dz[4] = { -m_size, -m_size, m_size, m_size };
 	s32 c[4][4];
@@ -513,12 +529,14 @@ void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 	for (s32 i = 0; i < 4; i++)
 	{
 		f32 corner[4] = { pos.x + dx[i], pos.y, pos.z + dz[i], 1.0f };
-		sceVu0ApplyMatrix(corner, set->mtxWorldToView, corner);
-		sceVu0RotTransPers(c[i], set->mtxViewToScreen, corner, 0);
+		sceVu0RotTransPers(c[i], matrix, corner, 0); /* the release: to view space, then to the screen */
+
+		if (CornerOutside(c[i][0], c[i][1], c[i][2]))
+			return;
 	}
 
 	_word128* cnt = QuadPacketStart(m_texture);
-	CPnt4D colour = TintedColour(m_color);
+	CPnt4D colour = TintedColour(this);
 	f32 q = 1.0f / (f32)z;
 	QuadPacketVertex(0.0f, 0.0f, q, &colour, c[0][0], c[0][1], c[0][2], fog);
 	QuadPacketVertex(q, q, q, &colour, c[2][0], c[2][1], c[2][2], fog);
@@ -531,6 +549,7 @@ void Particle::BufferElement::DrawXZ(float (&matrix)[4][4])
 
 /* @socom-skeleton stub DrawRotated__Q28Particle13BufferElementFRA4_A4_f */
 /* release 0x238710: deviating; the near and screen limits are literals (z 10, 0x10000; the statics XRate$1514 0x475c10, init$1515 0x475c14, YRate$1517 0x475c18 and init$1518 0x475c1c gone); no texture test; the lens tint; fogged with the fog word of VU0 slot 16 (ParticleFogWord, 0x238884 (release)) */
+/* s2_proto 0x26a700: deviating; not the size but each of the four turned corners is tested: nothing is drawn when one is nearer than 1000 or outside 16000 .. 0xc180 (the release: size against 0 .. 0x10000); the lens tint is zdb::CVisual's; the fog routine is slot 0 */
 void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 {
 	/* @socom-skeleton stub XRate$1514 */
@@ -540,8 +559,9 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 	/* 0x234c90 (0x238710 (release)): a screen quad turned by the instance's angle
 	 * (m_prev.x): half extents a = size cos, b = size sin (size = 256 m_size / w times the
 	 * view-to-screen x scale), corners (x + a, y + b), (x - b, y + a), (x - a, y - b),
-	 * (x + b, y - a). Not drawn nearer than z 10 or reaching 0 or 0x10000 by max(a, b)
-	 * (signed: ELF quirk kept). */
+	 * (x + b, y - a). Not drawn nearer than z 10 or with a corner outside 16000 .. 0xc180
+	 * (SOCOM 2; the release: reaching 0 or 0x10000 by max(a, b)). ELF quirk kept: the corner
+	 * test's nearest depth, 1000, is held against the depth << 4, so it asks for z 63. */
 	_word128* start = reinterpret_cast<_word128*>(zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
 	CSPR::m_sprPacket = start;
 	m_spr = reinterpret_cast<s32>(start);
@@ -560,12 +580,9 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 	f32 s = sinf(angle);
 	s32 a = (s32)(size * c);
 	s32 b = (s32)(size * s);
-	s32 ext = (b < a) ? a : b;
 	s32 x = screen[0];
 	s32 y = screen[1];
-
-	if (x - ext <= 0 || !(x + ext < 0x10000) || y - ext <= 0 || !(y + ext < 0x10000))
-		return;
+	s32 zw = z << 4;
 
 	u32 fog = ParticleFogWord(m_instance->m_pos, screen[3]);
 	f32 fa = (f32)a * 1.0f;
@@ -575,10 +592,12 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 	s32 c2x = (s32)((f32)x - fa), c2y = (s32)((f32)y - fb);
 	s32 c3x = (s32)((f32)x + fb), c3y = (s32)((f32)y - fa);
 
+	if (CornerOutside(c0x, c0y, zw) || CornerOutside(c1x, c1y, zw) || CornerOutside(c2x, c2y, zw) || CornerOutside(c3x, c3y, zw))
+		return;
+
 	_word128* cnt = QuadPacketStart(m_texture);
-	CPnt4D colour = TintedColour(m_color);
+	CPnt4D colour = TintedColour(this);
 	f32 q = 1.0f / (f32)z;
-	s32 zw = z << 4;
 	QuadPacketVertex(0.0f, 0.0f, q, &colour, c0x, c0y, zw, fog);
 	QuadPacketVertex(q, q, q, &colour, c2x, c2y, zw, fog);
 	QuadPacketVertex(q, 0.0f, q, &colour, c3x, c3y, zw, fog);
@@ -590,6 +609,7 @@ void Particle::BufferElement::DrawRotated(float (&matrix)[4][4])
 
 /* @socom-skeleton stub Draw__Q28Particle13BufferElementFRA4_A4_f */
 /* release 0x238330: deviating; the near and screen limits are literals (z 10, 0 .. 0x10000; was 40000); the lens tint; fogged sprites (PRIM with FGE; the textured one's corners XYZF2 with the fog word; the untextured one keeps the prototype's XYZ2 registers, its words fog then 0 written but unused); the fog word of VU0 slot 16 (ParticleFogWord, 0x2384cc (release)) */
+/* s2_proto 0x26a350: deviating; the lens tint is zdb::CVisual's, by the source's m_tint_index; the fog routine is slot 0 */
 void Particle::BufferElement::Draw(float (&matrix)[4][4])
 {
 	/* 0x234850 (0x238330 (release)): a screen-aligned GS sprite of half size m_size * 256 / w
@@ -621,7 +641,7 @@ void Particle::BufferElement::Draw(float (&matrix)[4][4])
 	if (screen[0] - hw < 0 || !(screen[0] + hw < 0x10000) || screen[1] - hh < 0 || !(screen[1] + hh < 0x10000))
 		return;
 
-	CPnt4D colour = TintedColour(m_color);
+	CPnt4D colour = TintedColour(this);
 	u32 fog = ParticleFogWord(m_instance->m_pos, screen[3]);
 	_word128* cnt = start;
 	_word128* p;
@@ -697,15 +717,10 @@ void Particle::BufferElement::Draw(float (&matrix)[4][4])
 
 /* @socom-skeleton stub DrawOne__8ParticleFv */
 /* release 0x238260: deviating; the cursor is no longer stepped here (Draw does it); the result is the drawn element's depth as it is */
-float Particle::DrawOne()
-{
-	/* 0x234780 (0x238260 (release)): draw the cursor element; return its depth (-1 for a NULL
-	   entry; Draw ignores it) */
-	DrawCursorElement();
-	return CursorRange();
-}
+/* s2_proto: removed; Draw writes it out (the depth it returned was not used) */
 
 /* @socom-skeleton stub DrawFlush__8ParticleFv */
+/* s2_proto 0x26a270: deviating; compiler only; the inlined draw of one element (its switch, the members it reads) compiled another way */
 void Particle::DrawFlush()
 {
 	/* 0x2346b0: draw the elements still under the cursor */
@@ -722,6 +737,7 @@ void Particle::DrawFlush()
 
 /* @socom-skeleton stub Draw__8ParticleFv */
 /* release 0x237ff0: deviating; with particles queued only: the VIF flush packet (Flush), then the sort; the cursor is stepped here after each DrawOne */
+/* s2_proto 0x269fa0: deviating; compiler only; Flush and DrawOne are inlined */
 void Particle::Draw()
 {
 	/* 0x234530 (0x237ff0 (release)): no transparent visuals: the source boxes, then sort and
@@ -731,20 +747,21 @@ void Particle::Draw()
 
 	if (numParticles != 0)
 	{
-		Flush();
+		QueueVifFlush();
 		SortBuffer();
 	}
 
 	m_lastTexture = 0;
 
 	for (; !(pParticleBuf < bufferPtr); pParticleBuf--)
-		DrawOne();
+		DrawCursorElement();
 
 	m_lastTexture = 0;
 }
 
 /* @socom-skeleton stub DrawRange__8ParticleFff */
 /* release 0x237ed0: deviating; stops at the first sorted entry; the range read is the drawn element's depth (not squared), before the cursor steps */
+/* s2_proto 0x269e80: deviating; compiler only; the inlined draw of one element (its switch, the members it reads) compiled another way */
 float Particle::DrawRange(float range, float limit)
 {
 	/* 0x234420 (0x237ed0 (release)): draw from the cursor down while the range (squared
@@ -765,9 +782,10 @@ float Particle::DrawRange(float range, float limit)
 }
 
 /* release 0x2399f0: new; name Flush: the user's decision (name sheet row 327) */
-void Particle::Flush()
+/* removed in SOCOM 2 as a function: DrawPrep and Draw write it out (here QueueVifFlush, for both) */
+static void QueueVifFlush()
 {
-	/* 0x2399f0 (release; inlined in DrawPrep): an 11-qword packet to the MFIFO - a DMA CNT
+	/* 0x2399f0 (release; inlined in DrawPrep; SOCOM 2: in both, 0x26bb3c and 0x269fbc (s2)): an 11-qword packet to the MFIFO - a DMA CNT
 	   tag for 10 qwords (address word 0x19191919), then ten VIF FLUSH codes */
 	u32* p = reinterpret_cast<u32*>(zSysSprGetPacket(NULL));
 	p[0] = 0x1000000a;
@@ -787,14 +805,11 @@ void Particle::Flush()
 }
 
 /* release 0x239b10: new; name SetLensTint: the user's decision (name sheet row 328) */
-void Particle::SetLensTint(bool on, const CPnt3D &colour)
+/* s2_proto 0x26bd20: deviating; only the switch is left, without the colour (0x518d10 to 0x518d1c: 0x518d14 (release), 0x518d18 (release), 0x518d1c (release)): zdb::CVisual::SetLensTint takes that */
+void Particle::SetLensTint(bool on)
 {
-	/* 0x239b10 (release; CZKit::Apply_LensEffects twice, CZKit::Init): the tint flag, the
-	   colour times 0.33 (0x3ea8f5c3) and 90.9 (0x42b5d174) in the fourth word (read by
-	   nothing) */
+	/* 0x26bd20 (s2; CZKit::Apply_LensEffects twice): the switch, true when the effect goes
+	   off and false when it comes on; nothing reads it. The release (0x239b10 (release))
+	   also kept the colour times 0.33 here */
 	lens_tint = on;
-	lens_tint_colour[0] = 0.330000014f /* 0x3ea8f5c3 */ * colour.x;
-	lens_tint_colour[1] = 0.330000014f /* 0x3ea8f5c3 */ * colour.y;
-	lens_tint_colour[2] = 0.330000014f /* 0x3ea8f5c3 */ * colour.z;
-	lens_tint_colour[3] = 90.9090882f /* 0x42b5d174 */;
 }
