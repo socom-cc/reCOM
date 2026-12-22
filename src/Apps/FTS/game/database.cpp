@@ -292,10 +292,7 @@ extern bool LoadWorld(const char* name)
 
 	archive.Close();
 
-	if (archive.m_filename)
-		zfree(archive.m_filename);
-
-	archive.m_filename = NULL;
+	archive.SetFilename(NULL);
 
 	theWorld->DismemberWorldModel();
 	theWorld->GenerateLandmarkList();

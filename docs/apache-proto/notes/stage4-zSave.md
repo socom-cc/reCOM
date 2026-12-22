@@ -3,7 +3,9 @@
 Files: `src/gamez/zSave/` (`zsav_manager.cpp`, `zsav_module.cpp`, `zsave.h`). Map rows: 6 deviating, 1
 new, 6 removed, 4 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+in the instructions and found no difference in what they do. Corrected here after that reading: the callers
+of `GetHeader`, the fourth save module, and what zAnim owes.
 
 Method: every function of the module read in `s2_proto.elf` (instructions), Ghidra read-only. Addresses
 here are SOCOM 2's unless tagged.
@@ -15,8 +17,11 @@ callers were functions of `CMemCard`, which are bare returns now (`stage4-zUtil.
 
 - `CMemCard` still makes its two managers, and the modules (`CMission`, `CUIVarManager`,
   `CValveSaveManager`) still register with them.
-- `GetHeader` can still read the header of a saved game from a card (`CMemCardIO` works), but its only
-  caller, `UIDoesSlotHaveGame`, first asks `CMemCard::Exists`, which returns false.
+- `GetHeader` can still read the header of a saved game from a card (`CMemCardIO` works), but both
+  callers, `UIDoesSlotHaveGame` (0x1f9000) and `OnListSavedGames` (0x1fb230), first ask `CMemCard::Exists`,
+  which returns false.
+- `CZUniversInformationServer::CAcctDB` is a fourth `CSaveModule` (table 0x5568f8); no code was found that
+  makes one, so nothing registers it.
 - The modules' `Serialize` and `UnSerialize`, `CSaveModule::SaveRdr` and `CSaveManager::SaveRdr` are
   there, but no call of `Serialize` was found (only `Save` made one), and nothing sets the `m_pZar` that
   `SaveRdr` uses.
@@ -54,5 +59,6 @@ Nothing. No code in `src/` or `port/` called `Save` or `Load` any more.
 
 - `CSaveModule::TestFlags` (0x21d630) belongs to zFTS in the map; its body in `zsave.h` does what the
   target does.
-- `UIDoesSlotHaveGame` asks `GetHeader` for version 10 (0x1f90d4); ours passes what the release did until
-  zAnim is worked.
+- For zAnim: both callers ask `GetHeader` for version 10 (0x1f90d4, 0x1fb310). Our `OnListSavedGames` still
+  passes the release's 2 and lacks the branches for a dummy and a corrupted game; our `UIDoesSlotHaveGame`
+  does not read the header yet (the tests at 0x1f90e4 and 0x1f90f8).

@@ -3,7 +3,9 @@
 Files: `src/gamez/zValve/` (`valve_list.cpp`, `valve_main.cpp`, `zvalve.h`). Map rows: 31 deviating, 10 new, 3
 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+that has source in the instructions and found no difference in what they do. The open point about the
+numbers of the commands comes from that reading.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only; then the
 instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -74,5 +76,10 @@ nothing used them. That `WriteValves` is a static member (it gets no `this`).
 - Not run in PCSX2.
 - Compiled scripts carry the operator numbers. A SOCOM 1 archive with `=`, `+=`, `-=` or `*=` in a `VALVE` command
   now means a bit test; SOCOM 2's data is needed.
+- Compiled scripts also name a command by its place in the order of registration (`anim_main.cpp`). `VBIT` and
+  `VWATCH` move every command registered after `VALVE` (camera, player, wind, HUD, image recorder) two places up,
+  as in SOCOM 2, so SOCOM 1's scripts of those commands no longer fit. SOCOM 2's do not fit yet either: its
+  `InitCommands` (0x1d8300) registers 60 commands and ours 50, and 0x2d57d0 registers `RESET_BODY_PARTS` just
+  before `VALVE`. That comes with zAnim and zFTS.
 - `CValve::RegisterCommands` is called by `HUDRegisterCommands` (0x224a60) in SOCOM 2; in ours still by
   `CMission::Init`. It comes with `zFTS`.

@@ -3,7 +3,10 @@
 Files: `src/gamez/zArchive/` (`zar_main.cpp`, `zar_search.cpp`, `zar.h`). Map rows: 49 deviating, 36
 new, 19 removed, 7 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+of the archive's own classes in the instructions and found no difference in what they do, and no key freed
+twice or lost that the target does not lose too. A few library instances were not read. `LoadWorld` was
+corrected after that reading (see "Touched outside the module").
 
 Method: every function of the module read in `s2_proto.elf` (decompilation, and the instructions where
 arguments, widths or the order of tests mattered), Ghidra read-only. Addresses here are SOCOM 2's unless
@@ -60,12 +63,14 @@ many). The header is cleared in place. Strings and buffers go through `_zstrdup`
 
 ## Touched outside the module
 
-All keep their behaviour, and carry no mark:
+All but `LoadWorld` keep their behaviour, and none carries a mark:
 
 - `zWeapon/zwep_projectilelist.cpp`: a helper `fetch_string` in place of `CZAR::FetchString`. SOCOM 2's
   `ZWepReader::Read` (0x38a4f0) reads another format.
 - `zBone/bone_archive.cpp`: a helper `fetch_script` in place of `Fetch` with a callback.
 - `zSoftImage/si_script.cpp`: defines `hackStr`. In SOCOM 2 nothing sets it.
+- `Apps/FTS/game/database.cpp`: `LoadWorld` ends with `SetFilename(NULL)` as SOCOM 2's does (0x4b099c). Before,
+  it could give the literal "ROOT" to `_free` when no library had been opened: a change of behaviour.
 - `zSave/zsav_manager.cpp`: `Save` makes its header key with `CreateKey` and `Insert`, and no longer
   deletes keys. SOCOM 2 has no `Save`: the zSave commit takes it out.
 
@@ -85,4 +90,7 @@ All keep their behaviour, and carry no mark:
 ## Open points
 
 - What `m_file_size` is for, and whether a tool rather than the game set it.
+- `zBoneCloseMission` calls `SetFilename(NULL)` too (0x2057c4); that comes with zBone.
+- Two pairs of the map look missed, compiler-made library code of the key vector: the release's 0x1dac10 with
+  0x1fef00 and 0x1db080 with 0x1fef70 (now removed and new). No effect on the source.
 - zBone and zSoftImage take over `hackStr` and `ReadString` when they are worked.

@@ -4,7 +4,9 @@ Files: `src/gamez/zMath/` (`zmath_main.cpp`, `zmath_matrix.cpp`, `zmath_pnt3d.cp
 `zmath_trig.cpp`, `zmath.h`), and the VU0 microcode it uploads, `src/gamez/zRender/zrndr_vu0.vsm`. Map
 rows: 31 deviating, 4 new, 2 removed, 19 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function
+that has source in the instructions and found no difference in what they do. The microcode was assembled again
+and equals the target's bytes; every `vcallms` in `src/` uses the right slot.
 
 Method: every deviating and new function read in the instructions of `s2_proto.elf`, Ghidra read-only;
 then the instructions run (see Checks). Addresses here are SOCOM 2's unless tagged.

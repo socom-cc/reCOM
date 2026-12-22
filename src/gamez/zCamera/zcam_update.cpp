@@ -222,7 +222,7 @@ void zdb::CCamera::InitAltFog()
 	/* the particle fog's qwords (m_vu_fog, and the same into m_vu_fog_b): the altitude fog
 	   rows m_fog_alt, with, when the altitude fog is off, a bottom of -10000 and an inverse
 	   range of 0.001 (always clear), and the depth fog's m_fogA / m_fogB in w. The routine
-	   vu0ParticleFog (zRender's VU0 code, slot 16) takes m_vu_fog[0] / [1] as vf17 / vf18:
+	   vu0ParticleFog (zRender's VU0 code, slot 0; 16 (release)) takes m_vu_fog[0] / [1] as vf17 / vf18:
 	   F = clamp(w * m_fogB + m_fogA, 0, 255) * clamp((position - row 0) . row 1, 0, 1) */
 	m_vu_fog[0] = m_fog_alt[0];
 	m_vu_fog[1] = m_fog_alt[1];
