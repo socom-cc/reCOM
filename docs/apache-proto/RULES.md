@@ -74,7 +74,9 @@ has no lane option yet.
 
 - Three programs are open in the project. Every call names its program.
 - Writes go to `s2_proto.elf` only. `SCUS_971.34` and `socom.elf` are never written.
-- The user saves. The no-scripts rule holds.
+- The user saves, or gives permission for one save of `s2_proto.elf` through the bridge
+  (`save_program`). Ask before every save; one permission covers one save (the user's rule of
+  2026-12-22). The no-scripts rule holds.
 
 ## Stages
 
