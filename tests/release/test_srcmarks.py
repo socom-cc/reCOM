@@ -1088,6 +1088,40 @@ def test_a_use_of_the_removed_function_without_a_new_one_stays_a_finding(tmp_pat
     assert "DeleteCallbacks__6CValveFv: removed, but" in capsys.readouterr().out
 
 
+# ... when the removed one stood in an unnamed namespace, and the new one at file level
+
+UNNAMED = "SetPoint__Q215@unnamed@a_cpp@6CValveFi"
+UNNAMED_SOURCE = LANE_SOURCE.replace("void CValve::Sort()", "static void SetPoint(int point, CValve* valve)") + (
+    f"\n/* @socom-skeleton stub {UNNAMED} */\n/* s2_proto: removed; SetPoint 0x352100 */\n"
+    "void Caller(CValve* valve)\n{\n\tSetPoint(1, valve);\n}\n")
+
+
+def unnamed_check(tmp_path, monkeypatch, source):
+    with monkeypatch.context() as patch:
+        patch.setitem(globals(), "LANE_MAP_ROWS",
+                      LANE_MAP_ROWS + [("-", "removed", "0x30d6c0", UNNAMED, "src/gamez/zValve/a.cpp")])
+        patch.setitem(globals(), "LANE_SOURCE", LANE_SOURCE + f"\n/* @socom-skeleton stub {UNNAMED} */\n")
+        return srcmarks.main(lane_tree(tmp_path, source))
+
+
+def test_a_new_file_level_function_with_the_name_of_an_unnamed_namespaces(tmp_path, capsys, lane_restored, monkeypatch):
+    code = unnamed_check(tmp_path, monkeypatch, UNNAMED_SOURCE)
+    out = capsys.readouterr().out
+    assert code == 0 and "SetPoint" in out and "a new function has its name" in out, out
+
+
+def test_a_file_level_function_needs_the_marks_that_name_each_other(tmp_path, capsys, lane_restored, monkeypatch):
+    unmarked = UNNAMED_SOURCE.replace("removed; SetPoint 0x352100", "removed; no caller")
+    assert unnamed_check(tmp_path, monkeypatch, unmarked) == 1
+    assert f"{UNNAMED}: removed, but SetPoint( is" in capsys.readouterr().out
+
+
+def test_what_is_left_in_the_unnamed_namespace_stays_a_finding(tmp_path, capsys, lane_restored, monkeypatch):
+    left = "\nvoid CValve::SetPoint(int point)\n{\n}\n"
+    assert unnamed_check(tmp_path, monkeypatch, UNNAMED_SOURCE + left) == 1
+    assert f"{UNNAMED}: removed, but" in capsys.readouterr().out
+
+
 # one template, several rows
 
 INSTANCES = [("0x352200", "deviating", "0x30d900", "Clamp<i>__FPi", "src/gamez/zValve/a.cpp"), ("0x352300", "deviating", "0x30d980", "Clamp<f>__FPf", "src/gamez/zValve/a.cpp")]

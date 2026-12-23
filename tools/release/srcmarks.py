@@ -778,13 +778,16 @@ def new_of_that_name(tree: Tree, row, removed_mark: str = "") -> str | None:
 
     Every definition of the name must stand directly under this lane's own ``new`` mark, and one of
     the two marks must name the other function's address: ``removed_mark`` (the removed row's mark
-    line) the new one's, or the new mark the removed one's.
+    line) the new one's, or the new mark the removed one's. The new function of a member of an unnamed
+    namespace may stand outside it, at file level, once nothing of the name is left inside.
     """
     def names(text: str, address: str | None) -> bool:
         return bool(address) and norm(address) in {norm(a) for a in re.findall(r"0x[0-9a-fA-F]+", text)}
 
     name, cls = split_symbol(row["prototype_symbol"])
     found = definitions(tree, name, cls) if name else []
+    if name and not found and (cls or "").startswith("@unnamed@"):
+        found = definitions(tree, name, None)
     for rel, line, _ in found:
         mark = mark_above(tree, rel, line)
         if not mark or mark[1] != "new" or not mark[2]:
