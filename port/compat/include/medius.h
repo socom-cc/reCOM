@@ -856,4 +856,188 @@ int MediusLadderList(struct MediusLadderListRequest *request, void (*callback)(i
 }
 #endif
 
+/* ---- gamez/zLobby (SOCOM 2): the servers' information. Same rules */
+struct MediusGetUniverseInformationRequest /* CSMGetServerList::StateFinish 0x449990 (s2) (36 bytes) */
+{
+    char MessageID[21];       /* the only bytes the game clears */
+    unsigned int InfoType;    /* +0x18 3: servers and news */
+    int CharacterEncoding;    /* +0x1c 2 */
+    int Language;             /* +0x20 1 */
+};
+struct MediusUniverseStatusListResponse /* one server (cbUniverseStatusList 0x44b7f0 (s2), 560 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    char UniverseName[128];   /* +0x1c */
+    char DNS[128];            /* +0x9c the host */
+    int Port;                 /* +0x11c */
+    char UniverseDescription[256]; /* +0x120 */
+    int Status;               /* +0x220 0: it can be used */
+    int UserCount;            /* +0x224 */
+    int MaxUsers;             /* +0x228 */
+    char EndOfList;           /* +0x22c */
+};
+struct MediusUniverseNewsResponse     /* one piece of news (cbUniverseNews 0x44bbc0 (s2), 288 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    char News[256];           /* +0x1c */
+    char EndOfList;           /* +0x11c */
+};
+
+/* ---- gamez/zLobby (SOCOM 2): players by name, friends, ignored players */
+struct MediusPlayerOnlineState        /* in the lists of friends and of a clan's members (140 bytes) */
+{
+    int ConnectStatus;        /* +0x0 0: not there */
+    int MediusLobbyWorldID;   /* +0x4 */
+    int MediusGameWorldID;    /* +0x8 */
+    char LobbyName[64];       /* +0xc */
+    char GameName[64];        /* +0x4c */
+};
+struct MediusFindPlayerRequest        /* SendChat 0x4432b0, InviteBuddy 0x450640 (s2) (80 bytes) */
+{
+    char MessageID[21];
+    char SessionKey[17];
+    int SearchType;           /* +0x28 1: by name */
+    int AccountID;            /* +0x2c */
+    char AccountName[32];     /* +0x30 */
+};
+struct MediusFindPlayerResponse       /* cbFindChatPlayerID 0x443460 (s2) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int ApplicationID;        /* +0x1c */
+    char ApplicationName[32]; /* +0x20 */
+    int ApplicationType;      /* +0x40 */
+    int MediusWorldID;        /* +0x44 */
+    int AccountID;            /* +0x48 */
+    char AccountName[32];     /* +0x4c */
+    char EndOfList;           /* +0x6c */
+};
+struct MediusBuddyRequest             /* one player, for the five below (44 bytes) */
+{
+    char MessageID[21];
+    char SessionKey[17];
+    int AccountID;            /* +0x28 */
+};
+struct MediusBuddyConfirmationResponse /* the asked player agreed (cbBuddyListConfirmation 0x450090 (s2)) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int AccountID;            /* +0x1c */
+};
+struct MediusAddToBuddyListFwdConfirmationRequest /* another player asks (BuddyConfirmationDB::Add 0x451020 (s2), 60 bytes) */
+{
+    char MessageID[21];
+    int OriginatorAccountID;  /* +0x18 */
+    char OriginatorAccountName[32]; /* +0x1c */
+};
+struct MediusBuddyAddConfirmationRequest /* ConfirmBuddy 0x44ffa0 (s2) (52 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 0: yes */
+    char SessionKey[17];      /* +0x1c */
+    int AccountID;            /* +0x30 */
+};
+struct MediusBuddyListRequest         /* GetBuddyList 0x4509d0 (s2) */
+{
+    char MessageID[21];
+};
+struct MediusBuddyListResponse        /* one friend (cbGetBuddyList 0x450a20 (s2), 208 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int AccountID;            /* +0x1c */
+    char AccountName[32];     /* +0x20 */
+    struct MediusPlayerOnlineState OnlineState; /* +0x40 */
+    char EndOfList;           /* +0xcc */
+};
+struct MediusIgnoreListRequest        /* GetIgnoreList 0x4502d0 (s2) (38 bytes) */
+{
+    char MessageID[21];
+    char SessionKey[17];
+};
+struct MediusIgnoreListResponse       /* one ignored player (cbGetIgnoreList 0x450340 (s2), 72 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int AccountID;            /* +0x1c */
+    char AccountName[32];     /* +0x20 */
+    int PlayerStatus;         /* +0x40 0: not there */
+    char EndOfList;           /* +0x44 */
+};
+
+/* ---- gamez/zLobby (SOCOM 2): the clan's leader's messages, its members with their stats, the ladders */
+struct MediusModifyClanMessageRequest /* ModifyClanMessage 0x436170 (s2) (244 bytes) */
+{
+    char MessageID[21];
+    char SessionKey[17];
+    int ClanMessageID;        /* +0x28 */
+    char Message[200];        /* +0x2c */
+};
+struct MediusDeleteClanMessageRequest /* DeleteClanMessage 0x4360c0 (s2) (44 bytes) */
+{
+    char MessageID[21];
+    char SessionKey[17];
+    int ClanMessageID;        /* +0x28 */
+};
+struct MediusGetAllClanMessagesResponse /* one message (cbGetLeaderMessages 0x436440 (s2), 240 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int ClanMessageID;        /* +0x1c */
+    char Message[200];        /* +0x20 */
+    int MessageStatus;        /* +0xe8 */
+    char EndOfList;           /* +0xec */
+};
+struct MediusClanMemberInfoRequest    /* GetClanRoster 0x436ab0 (s2) (36 bytes, no session key) */
+{
+    char MessageID[21];
+    int ClanID;               /* +0x18 */
+    int LadderStatIndex;      /* +0x1c 0 */
+    int SortOrder;            /* +0x20 1 */
+};
+struct MediusClanMemberInfoResponse   /* one member (cbGetClanMemberList 0x436b50 (s2), 476 bytes) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int AccountID;            /* +0x1c */
+    char AccountName[32];     /* +0x20 */
+    char Stats[256];          /* +0x40 */
+    struct MediusPlayerOnlineState OnlineState; /* +0x140 */
+    int LadderStat;           /* +0x1cc */
+    int LadderPosition;       /* +0x1d0 */
+    int TotalRankings;        /* +0x1d4 */
+    char EndOfList;           /* +0x1d8 */
+};
+struct MediusUpdateLadderStatsWideRequest /* UpdateAccountStats 0x449220, UpdateClanRanking 0x437fa0 (s2) (88 bytes, no session key) */
+{
+    char MessageID[21];
+    int LadderType;           /* +0x18 0 players, 1 clans */
+    int Stats[15];            /* +0x1c the first is the rating */
+};
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+int MediusFindPlayer(struct MediusFindPlayerRequest *request, void (*callback)(int, int, int, struct MediusFindPlayerResponse *));
+int MediusAddToBuddyList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *));
+int MediusRemoveFromBuddyList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *));
+int MediusBuddyGetPermission(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusBuddyConfirmationResponse *));
+int MediusBuddyAddConfirmation(struct MediusBuddyAddConfirmationRequest *request);
+int MediusGetBuddyList_ExtraInfo(struct MediusBuddyListRequest *request, void (*callback)(int, int, int, struct MediusBuddyListResponse *)); /* 0x49b990 (s2) */
+int MediusGetIgnoreList(struct MediusIgnoreListRequest *request, void (*callback)(int, int, int, struct MediusIgnoreListResponse *)); /* 0x499ff8 (s2) */
+int MediusAddToIgnoreList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *)); /* 0x49a098 (s2) */
+int MediusRemoveFromIgnoreList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *)); /* 0x49a138 (s2) */
+int MediusModifyClanMessage(struct MediusModifyClanMessageRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *));
+int MediusDeleteClanMessage(struct MediusDeleteClanMessageRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *));
+int MediusGetAllClanMessages(struct MediusPageRequest *request, void (*callback)(int, int, int, struct MediusGetAllClanMessagesResponse *));
+int MediusGetClanMemberList_ExtraInfo(struct MediusClanMemberInfoRequest *request, void (*callback)(enum MediusErrorCode, enum MediusErrorCode, enum MediusErrorCode, struct MediusClanMemberInfoResponse *)); /* 0x497540 (s2) */
+int MediusUpdateLadderStatsWide(struct MediusUpdateLadderStatsWideRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *)); /* 0x49bd80 (s2) */
+/* 0x49b8d0 (s2): the news to the first callback, the servers to the second */
+int MediusGetUniverseInformation(struct MediusGetUniverseInformationRequest *request, void (*newsCallback)(int, int, int, struct MediusUniverseNewsResponse *), void (*statusCallback)(int, int, int, struct MediusUniverseStatusListResponse *));
+#ifdef __cplusplus
+}
+#endif
+
 #endif /* SOCOM_COMPAT_MEDIUS_H */

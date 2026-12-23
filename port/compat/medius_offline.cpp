@@ -422,4 +422,94 @@ int MediusLadderList(struct MediusLadderListRequest *request, void (*callback)(i
     return MEDIUS_OFFLINE_ERROR;
 }
 
+int MediusFindPlayer(struct MediusFindPlayerRequest *request, void (*callback)(int, int, int, struct MediusFindPlayerResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusAddToBuddyList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusRemoveFromBuddyList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusBuddyGetPermission(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusBuddyConfirmationResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusBuddyAddConfirmation(struct MediusBuddyAddConfirmationRequest *request)
+{
+    (void)request;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetBuddyList_ExtraInfo(struct MediusBuddyListRequest *request, void (*callback)(int, int, int, struct MediusBuddyListResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetIgnoreList(struct MediusIgnoreListRequest *request, void (*callback)(int, int, int, struct MediusIgnoreListResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusAddToIgnoreList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusRemoveFromIgnoreList(struct MediusBuddyRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusModifyClanMessage(struct MediusModifyClanMessageRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusDeleteClanMessage(struct MediusDeleteClanMessageRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetAllClanMessages(struct MediusPageRequest *request, void (*callback)(int, int, int, struct MediusGetAllClanMessagesResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetClanMemberList_ExtraInfo(struct MediusClanMemberInfoRequest *request, void (*callback)(enum MediusErrorCode, enum MediusErrorCode, enum MediusErrorCode, struct MediusClanMemberInfoResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusUpdateLadderStatsWide(struct MediusUpdateLadderStatsWideRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetUniverseInformation(struct MediusGetUniverseInformationRequest *request, void (*newsCallback)(int, int, int, struct MediusUniverseNewsResponse *), void (*statusCallback)(int, int, int, struct MediusUniverseStatusListResponse *))
+{
+    (void)request; (void)newsCallback; (void)statusCallback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
 }

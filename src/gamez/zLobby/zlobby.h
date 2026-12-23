@@ -1,13 +1,15 @@
-/* gamez/zLobby, SOCOM 2's online lobby in a module of its own: only what zAnim's menus call. The LAN games and
- * the servers' information are new in SOCOM 2 and not written yet (zLobby's part); the port has no network and
- * answers for them in port/compat/lobby_offline.cpp. guess: this header's name */
+/* gamez/zLobby, SOCOM 2's online lobby in a module of its own: what the menus call (CZOnlineLobby itself is in
+ * znet.h). Of the functions below the LAN games and UpdateGameInfoDetails / UpdateLocalGameInfoDetails are not
+ * written yet: the port answers for them in port/compat/lobby_offline.cpp. guess: this header's name */
 #ifndef ZLOBBY_H
 #define ZLOBBY_H
 
-/* no other header of the game here: lobby_offline.cpp is compiled without src/ in its include path */
-#include <tamtypes.h> /* port: u8, u16 */
+#include <vector>
+
+#include "gamez/zSave/zsave.h"
 
 class C2D;
+class C2DAnimCmdHdr;
 class CZOnlineLobby;
 
 /* lobby_lan.cpp. In SOCOM 2 all seven get the LAN list's object at 0x559d94 (s2) as first argument */
@@ -27,33 +29,103 @@ bool IsSwitchTeamsOK(); /* 0x447bd0 (s2). name: guess, from the menu command tha
 void UpdateGameInfoDetails(CZOnlineLobby* lobby, const char* name); /* 0x4321c0 (s2) */
 void UpdateLocalGameInfoDetails(CZOnlineLobby* lobby); /* 0x432660 (s2) */
 
+/* a player's record: what the server keeps of an account (its 256 bytes of statistics) and gives to every other
+ * player. As older games wrote it (208 bytes, version 'B') and with what the last version added */
+struct PlayerStatsB
+{
+	char m_version;           /* +0x0 'C'; 'A' and 'B' are older, 'N' and 'Q' SOCOM 1's text */
+	int m_rating;             /* +0x4 */
+	char m_description[39];   /* +0x8 */
+	int m_ladder_rank;        /* +0x30 */
+	int m_unk_34[12];         /* +0x34 the rounds' results (zFTS's CMPExitState adds them up) */
+	int m_minutes;            /* +0x64 since the login */
+	bool m_gender;            /* +0x68 valve PLAYERGENDER */
+	char m_town[63];          /* +0x69 */
+	u32 m_unk_a8 : 4;         /* +0xa8 */
+	u32 m_team : 2;           /* 0 the SEALs, 1 the terrorists */
+	u32 m_joined : 1;         /* CZNetwork::m_bJoined */
+	u32 m_clan_leader : 1;
+	u32 m_unk_a9 : 24;
+	int m_unk_ac;             /* +0xac */
+	char m_clan_name[32];     /* +0xb0 */
+};
+
+struct PlayerStats : PlayerStatsB
+{
+	char m_clan_description[16]; /* +0xd0 */
+	int m_unk_e0;
+	int m_unk_e4;
+};
+
+/* lobby_account.cpp: this player's record */
+void SetPlayerStats(const PlayerStats* stats, bool send); /* 0x4483f0 (s2) */
+void GetPlayerStats(PlayerStats* out); /* 0x4485b0 (s2) */
+
+/* lobby_file.cpp: the command "GetServerList": asks for the list and is done when it came */
+unsigned char UIGetServerList(C2DAnimCmdHdr* cmd, float* time); /* 0x449680 (s2) */
+
+/* what an account's player carries on one map on one side (14 bytes (s2)). guess: the name */
+struct CAcctSideProfile
+{
+	u8 m_character_set; /* +0x0 valve MpCharSet */
+	u16 m_weapons[5];   /* +0x2 valves primsel, secsel and equip1sel to equip3sel */
+	bool m_valid;       /* +0xc chosen once */
+};
+
+/* on one map (36 bytes (s2)) */
+struct CAcctProfile
+{
+	CAcctSideProfile m_terrorist; /* +0x0 */
+	CAcctSideProfile m_seal;      /* +0xe */
+	char m_database[8];           /* +0x1c the map's database, "MP1" ... */
+};
+
+/* an account on one lobby server (272 bytes (s2)) */
+struct CAcctInfo
+{
+	CAcctInfo() { m_profiles.reserve(32); }
+
+	std::vector<CAcctProfile> m_profiles; /* +0x0 */
+	char m_host[128];     /* +0xc the lobby server */
+	int m_port;           /* +0x8c */
+	char m_name[32];      /* +0x90 */
+	char m_password[32];  /* +0xb0 */
+	char m_town[63];      /* +0xd0 */
+	signed char m_gender; /* +0x10f valve PLAYERGENDER */
+};
+
 /* lobby_file.cpp: what the MUIS server said about the lobby servers, and the accounts used on each of them, which
- * go into the saved configuration */
+ * are a module of the saved configuration */
 class CZUniversInformationServer
 {
 public:
-	/* the weapons of one side on one map */
-	struct CProfile
-	{
-		u8 m_character_set; /* +0x0 valve MpCharSet */
-		u16 m_weapons[5];   /* +0x2 valves primsel, secsel and equip1sel to equip3sel */
-	};
+	typedef CAcctSideProfile CProfile;
 
-	class CAcctDB
+	class CAcctDB : public std::vector<CAcctInfo>, public CSaveModule
 	{
 	public:
+		CAcctDB();
+		virtual ~CAcctDB();
+
 		/* the lobby server's host and port, then an account's index or name */
 		void UpdateAccount(const char* host, int port, const char* name, const char* password, const char* town, bool gender);
+		void SetAccount(const char* host, int port, const char* name, const char* password, const char* town, signed char gender, const _zrdr* profiles);
 		const char* GetName(const char* host, int port, int index); /* NULL: no such account; so the next two */
 		const char* GetPassword(const char* host, int port, int index);
 		const char* GetTown(const char* host, int port, int index);
 		signed char GetGender(const char* host, int port, int index);
-		void* FindAccount(const char* host, int port, const char* name);
+		CAcctInfo* FindAccount(const char* host, int port, const char* name);
 		void Remove(const char* host, int port, int index);
 		int GetPersonaIndex(const char* host, int port, const char* name);
 		int GetPersonaCount(const char* host, int port);
 		void SetProfile(const char* host, int port, const char* name, const char* database, const CProfile* profile, int team);
 		const CProfile* FindProfile(const char* host, int port, const char* name, const char* database, int team);
+
+		virtual void Serialize(int version);
+		virtual void UnSerialize(const char* name, CRdrFile* reader, int version);
+
+	private:
+		CAcctInfo* GetAccount(const char* host, int port, int index); /* port: no symbol - in place in the four Get functions */
 	};
 
 	CAcctDB m_acct_db; /* +0x0 (both classes' functions get the object's address) */

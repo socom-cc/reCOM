@@ -289,7 +289,6 @@ void DMEinit(); /* fts_network_dme.cpp (UIInitNetwork) */
 unsigned char UiGetTextFromUser(C2DAnimCmdHdr*, float*); /* zui_skb.cpp (0x3a71c0) */
 unsigned char UIDeletePatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x240810 (s2)) */
 unsigned char UIDownloadPatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x240850 (s2)) */
-unsigned char UIGetServerList(C2DAnimCmdHdr*, float*); /* gamez/zLobby (0x449680 (s2)); not written yet (port/compat/lobby_offline.cpp) */
 extern bool bFireModeSwapped; /* hud_pausemenu.cpp (0x5596d4 (s2); UIStoreOptions) */
 bool DMERegister(); /* fts_network_dme.cpp (UIDMEInit) */
 int GetUICommandType(const char* name); /* below */
@@ -2549,9 +2548,9 @@ unsigned char UIJoinMPRoom(C2DAnimCmdHdr *cmd, float *)
 
 /* s2_proto 0x1f8420: new; SendMediusChat's sender */
 namespace {
-void OnSendMediusChat(const char *text, const char *)
+void OnSendMediusChat(const char *text, const char *recipient)
 {
-	theLobby.SendChat(text); /* SOCOM 2 hands the player it is for on as well (zNetwork's, not written yet) */
+	theLobby.SendChat(text, recipient);
 }
 }
 
@@ -2685,7 +2684,7 @@ void OnSendChatText(const char *text, const char *recipient)
 	if (recipient == NULL)
 		SendChatMsg(text);
 	else
-		theLobby.SendChat(text); /* SOCOM 2 hands the recipient on (zNetwork's, not written yet) */
+		theLobby.SendChat(text, recipient);
 }
 }
 
@@ -3778,12 +3777,12 @@ unsigned char UIGetUsagePolicy(C2DAnimCmdHdr *, float *)
 }
 
 /* release 0x1d2ab0: new; name UIGetClanMessages: the user's decision (new-function-names-2.md row 272) */
-/* s2_proto 0x1f4c90: deviating; compiler only; GetClanMessages has no argument any more (zNetwork's; ours is still the release's, called with the release's true) */
+/* s2_proto 0x1f4c90: deviating; compiler only; GetClanMessages has no argument any more */
 unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2ab0 (release), "GetClanMessages": the lobby asks for the clan's messages, showing
-	 * that it does (true). Written, untested (online only) */
-	theLobby.GetClanMessages(true);
+	 * that it does. Written, untested (online only) */
+	theLobby.GetClanMessages();
 	return true;
 }
 
@@ -5741,7 +5740,7 @@ void CSelectedCharsItr::Advance()
 /* s2_proto 0x58da74: new; its first entry */
 /* s2_proto 0x58da78: new; the end of its entries */
 /* s2_proto 0x5e41c0: new; the list of the network configurations: s_netcnfList */
-/* s2_proto 0x5e9300: new; theUniverse (gamez/zLobby, not written) */
+/* s2_proto 0x5e9300: new; theUniverse (gamez/zLobby/lobby_file.cpp) */
 /* s2_proto 0x55a59d: new; theGame's cinematic state: m_interlace */
 /* s2_proto 0x55a59e: new; theGame's cinematic state: m_in_game */
 /* s2_proto 0x55a5a0: new; theGame's cinematic state: m_audio_stream */

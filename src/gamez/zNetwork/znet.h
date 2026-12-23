@@ -34,6 +34,7 @@ class sceNetcnfifData;
 class CZAnim;
 class CZNetwork;
 class CZOnlineLobby;
+class ClanMemberItem;
 class CZNetGame;
 class CZNetVoice;
 class CVoiceFont;
@@ -606,8 +607,8 @@ struct LanGameInfo
 	char m_unk_18c;
 };
 
-/* SOCOM 2's lobby (gamez/zLobby, not worked yet): what this module calls of it. In zNetMedius.cpp, but
- * ComeFromLan (zLobby/lobby_lan.cpp) */
+/* SOCOM 2's lobby (gamez/zLobby): what this module calls of it. In zNetMedius.cpp, but ComeFromLan
+ * (zLobby/lobby_lan.cpp), GetAccountName (lobby_account.cpp), IsClanGame and ResetTeamGame (lobby_clan.cpp) */
 void LobbyDisconnect();
 int LobbyUpdate();
 bool LobbyConnect(int type, MediusConnectRequest *request);
@@ -697,7 +698,7 @@ public:
 	void CallStateHandler(LOBBY_STATE state, LOBBY_STATE_FLAG flag); /* 0x4300f0 (s2) */
 	void UnInit();
 	bool Login(const char *, const char *); /* UILobbyLogin returns its v0 */
-	void Logout();
+	bool Logout(); /* SOCOM 2: whether the lobby is open */
 	void Bailout();
 	bool Register(const char *, const char *); /* UILobbyRegister returns its v0 */
 	bool RefreshGameList(C2D *); /* UIRefreshGameList returns its v0 */
@@ -712,16 +713,16 @@ public:
 	bool JoinRoom(const char *); /* 0x325240: UIJoinMPRoom returns its v0 */
 	void RejoinRoom();
 	void Censor(const char *, void (*)(const char *, void *), void *);
-	void SendChat(const char *);
+	bool SendChat(const char *, const char *); /* 0x4432b0 (s2): the text, and the player it is for (NULL: the room); whether the lobby is open */
 	void GetAnnouncements();
 	void UpdateClanStats();
 	void CreateClan(const char *);
 	bool InvitePlayerToClan(const char *); /* 0x3241c0: UIInvitePlayerToClan returns its low byte */
-	void RemovePlayerFromClan(const char *);
+	bool RemovePlayerFromClan(const char *); /* SOCOM 2: whether the lobby is open and active; so the next two */
 	bool RevokeInvite(const char *); /* 0x323ad0: UIRevokeInvite returns its v0 */
 	bool ClanHasInvitations(); /* 0x323ac0: ClanInvitationVec not empty (UIClanHasInvitations tail-calls it) */
-	void GetInvitedPlayers();
-	void GetClanRoster();
+	bool GetInvitedPlayers();
+	bool GetClanRoster();
 	void DisbandClan();
 	bool IsMemberOfClan(); /* 0x322ae0: PlayerClanID != -1 (UIIsMemberOfClan tail-calls it) */
 	bool IsLeaderOfClan(const char *); /* 0x3229e0: UIIsLeaderOfClan returns its v0 */
@@ -760,6 +761,7 @@ public:
 	 * or zeros when it is clear (release). Only __sinit_zNetMedius.cpp 0x486130 (release) sets it
 	 * (true) */
 	bool m_encryption; /* release: new member; +0x98 (release), +0xa8 (s2). name: the user's decision, row M157; guess: the type */
+	float m_login_time; /* +0xac (s2): zVid.runTime when the account logged in. guess: the name */
 	/* SOCOM 2: the lobby's UI variables, statics of zNetMedius.cpp before (uiv_...). Init makes the first
 	 * two and the last two, RegisterUIVariables the others; the clock is SyncGameClock's. New are the clan's
 	 * messages and the clans' ladder. guess: the members' names, from the statics' */
@@ -786,18 +788,21 @@ public:
 	bool IsJoiningAsSpectator();
 	void PushState(LOBBY_STATE); /* 0x43f5c0 (s2) */
 	bool RefreshGameInfo(C2D *) { return m_isopen; } /* gone in SOCOM 2; for SOCOM 1's menu command 0x1d1050 (release): there is nothing to ask for any more */
-	void GetClanMessages(bool);          /* 0x345b10 (release): the UI command 0x1d2ab0 (release) */
+	void GetClanMessages();              /* 0x345b10 (release): the UI command 0x1d2ab0 (release); SOCOM 2: always into m_uiv_ClanMessages */
 	void GetUsagePolicy();               /* 0x349040 (release): the UI command 0x1d2ae0 (release) */
-	/* SOCOM 2, for zAnim's menus (gamez/zLobby there; not written yet: port/compat/lobby_offline.cpp) */
+	/* SOCOM 2, for zAnim's menus (gamez/zLobby; what is not written yet: port/compat/lobby_offline.cpp) */
 	bool CanJoinRoom(const char *);            /* 0x433540 (s2) */
 	bool HasSpectatorPassword(const char *);   /* 0x447c40 (s2) */
 	bool GameRejectsRank(const char *);        /* 0x447ab0 (s2) */
 	bool ClanGameClosed(const char *);         /* 0x447b50 (s2) */
-	void FindClanMember(const char *);         /* 0x4360b0 (s2) */
+	ClanMemberItem *FindClanMember(const char *); /* 0x4360b0 (s2) */
 	void GetPlayerInfo(const char *, int);     /* 0x43f5f0 (s2) */
 	void GetLeaderMessages();                  /* 0x4363c0 (s2) */
 	void ModifyClanMessage(int, const char *); /* 0x436170 (s2) */
 	void DeleteClanMessage(int);               /* 0x4360c0 (s2) */
+	void RequestPlayerStats();                 /* 0x449010 (s2) */
+	void UpdateAccountStats();                 /* 0x449220 (s2) */
+	int GetLadderRank(int position);           /* 0x43ac80 (s2) */
 	void GetClanRanking(bool);                 /* 0x43aa30 (s2) */
 	void GetClanLadderLeaders(int);            /* 0x43a570 (s2) */
 	void GetClanLadderList(int, int);          /* 0x43a480 (s2) */

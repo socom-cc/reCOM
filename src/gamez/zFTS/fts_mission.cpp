@@ -242,15 +242,23 @@ static unsigned char MultiplayerMsgStrings[28];
 /* @socom-skeleton stub m_weaponmodelpostfix__8CMission */
 char CMission::m_weaponmodelpostfix[30];
 
+/* port: the two objects below are built before every other unit's: the static initialisers of gamez/zLobby
+ * (lobby_file.cpp, lobby_buddies.cpp) use them, and GCC's program would run that directory's first */
+#ifdef SOCOM_PORT
+#define FTS_BUILT_FIRST(order) __attribute__((init_priority(order)))
+#else
+#define FTS_BUILT_FIRST(order)
+#endif
+
 /* @socom-skeleton stub theMemCard */
-CMemCard theMemCard; /* built before theMission and theUIVarManager (__sinit_fts_mission.cpp) */
+CMemCard theMemCard FTS_BUILT_FIRST(1000); /* built before theMission and theUIVarManager (__sinit_fts_mission.cpp) */
 
 /* @socom-skeleton stub theMission */
 /* release 0x4d4880: deviating; CMission is 1664 bytes (was 1648): the larger AI parameters, the 16-aligned message queues and the new mpconfig.rdr reader (zfts.h) */
 CMission theMission;
 
 /* @socom-skeleton stub theUIVarManager */
-CUIVarManager theUIVarManager;
+CUIVarManager theUIVarManager FTS_BUILT_FIRST(1001);
 
 /* @socom-skeleton stub theValveSaveManager */
 /* 24 bytes (0x4c4d00): built after theUIVarManager in __sinit_fts_mission.cpp (0x46ac0c), registered with

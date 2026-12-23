@@ -234,7 +234,7 @@ Behaviour kept, no mark:
 
 - **zLobby:** all functions in `lobby_offline.cpp`. Differences where ours is still SOCOM 1's: `CZOnlineLobby::SendChat` takes the player the text is for; `GetClanMessages` has no argument
   (ours is called with the release's); a mission sequence has 32 entries (ours 12, so the port cuts it to 11); `ezNetCnfGetCombinationList` has a further
-  argument, 0. The save module `CZUniversInformationServer::CAcctDB` (table 0x5568f8) is registered by nobody yet.
+  argument, 0. The save module `CZUniversInformationServer::CAcctDB` (table 0x5568f8) is registered by `lobby_file.cpp` (`stage4-zLobby.md`, which has the first two written).
 - **zLobby, before anything goes online:** `UIGetServerList` (0x449680) makes the valve that its argument names and sets it; the stand-in leaves it alone. `JoinGame` knows
   the name "RANDOM"; ours was not compared. (The lobby's opening and closing are SOCOM 2's since zNetwork.)
 - **zFTS, zNetwork:** `CZPersonaState::GetPersonaName` (0x23a860) takes an index into the 24 personas, ours a client's number; whether the two are the same here is open.

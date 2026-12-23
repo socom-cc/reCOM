@@ -20,8 +20,8 @@ callers were functions of `CMemCard`, which are bare returns now (`stage4-zUtil.
 - `GetHeader` can still read the header of a saved game from a card (`CMemCardIO` works), but both
   callers, `UIDoesSlotHaveGame` (0x1f9000) and `OnListSavedGames` (0x1fb230), first ask `CMemCard::Exists`,
   which returns false.
-- `CZUniversInformationServer::CAcctDB` is a fourth `CSaveModule` (table 0x5568f8); no code was found that
-  makes one, so nothing registers it.
+- `CZUniversInformationServer::CAcctDB` is a fourth `CSaveModule` (table 0x5568f8); the static initialiser of
+  `lobby_file.cpp` (0x5503f0) makes it and registers it with the configuration (`theMemCard.m_config`).
 - The modules' `Serialize` and `UnSerialize`, `CSaveModule::SaveRdr` and `CSaveManager::SaveRdr` are
   there, but no call of `Serialize` was found (only `Save` made one), and nothing sets the `m_pZar` that
   `SaveRdr` uses.
