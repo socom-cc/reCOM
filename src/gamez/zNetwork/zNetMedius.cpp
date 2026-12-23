@@ -1038,7 +1038,7 @@ void UpdateInvitations();
 void cbCheckMyClanInvitations(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusCheckMyClanInvitationsResponse *response);
 void cbGetMyClanMessages(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetMyClanMessagesResponse *response);
 void cbSendClanMessage(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusSendClanMessageResponse *response);
-void cbFilterClanMessage(const char *text, void *);
+void LobbyToggleChatFilter(int off);
 void cbTransferClanLeadership(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusTransferClanLeadershipResponse *response);
 void UpdateLadderRanking();
 void UpdateLadderTop10();
@@ -2783,10 +2783,16 @@ void cbSendClanMessage(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medius
 
 /* @socom-skeleton stub cbFilterClanMessage__FPCcPv */
 /* release 0x3459e0: deviating; no message id (MediusCreateMessageID no longer called) */
-/* s2_proto 0x443dd0: deviating; lobby_chat.cpp; it sends nothing any more, and nothing hands it to the text filter */
-void cbFilterClanMessage(const char *, void *)
+/* s2_proto 0x443dd0: deviating; lobby_chat.cpp; the map pairs the two, but they are not the same function: this one makes the lobby's chat filter request and
+ * does not send it; SOCOM 1's is gone (a clan message is sent as it is) */
+void LobbyToggleChatFilter(int off)
 {
-	/* 0x443dd0 (s2): a request of 44 bytes is made and dropped */
+	/* 0x443dd0 (s2): what SOCOM 1's LobbyReadyToConnectStateHandler did in place (MediusChatToggleFilter): a request of
+	 * 44 bytes, the word at +0x28 1 for 0, 0 otherwise. The library's call is gone, so nothing reads it. Its two
+	 * callers are in that handler (0x43ed60 with 0, 0x43f110 with 1). guess: the name */
+	MediusChatToggleRequest request;
+	LobbyPrepareRequest(request, 0);
+	request.ChatToggle = off == 0;
 	CheckMediusRequestResult(0);
 }
 

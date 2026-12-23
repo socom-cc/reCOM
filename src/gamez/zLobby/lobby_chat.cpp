@@ -1,5 +1,5 @@
 /* SOCOM 2's lobby_chat.cpp (the file's name: the user's decision): the lobby's chat. What SOCOM 1 had of it
- * (SendChat, cbFilterChat, Censor, cbCensor, cbChatMessage, cbFilterClanMessage) stands in
+ * (SendChat, cbFilterChat, Censor, cbCensor, cbChatMessage, LobbyToggleChatFilter) stands in
  * gamez/zNetwork/zNetMedius.cpp; here is what is new */
 #include <stdio.h>
 #include <string.h>

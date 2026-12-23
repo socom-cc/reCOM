@@ -106,7 +106,6 @@ Data: `network.rdr` is only in SOCOM 2's data; without it the network does not s
 
 - zLobby: the state handlers and callbacks are SOCOM 1's still. `EndSessionStateHandler` closes on leaving, the target's (0x43e1d0) does nothing there.
   `cbBuddyGetPermission` (0x44ff10) is no longer empty. `EncodeGameStats` (0x446bf0) into the LAN record is missing, and `LanCreateGame` (0x452040), which fills the rest of it.
-  `SetClanGame` (0x439770) stores the clan's id as it is; ours stores it negative for the terrorists, so `IsClanGame` is false for them.
 - zAnim, zFTS, zSeal and Apps/FTS: these use the voice in the target and are not all written: 0x4edd60, 0x4eddc0, 0x4ee120, 0x1f9160, 0x4f6810, 0x4c5860, 0x4b99f0, 0x28cfb0,
   0x4f3600, 0x4f3d70, 0x4f43e0, 0x4d1b20, 0x4e6890, 0x1f4ae0, 0x1f7e20, 0x1f7c30, 0x2339d0, 0x233f20, 0x23e550, 0x23e540, 0x234890, 0x22fda0, 0x44bc50, 0x1f2850, 0x230530.
 - `OnChatMessage` of the core state (0x4b2110) and the menu state (0x4b8940).

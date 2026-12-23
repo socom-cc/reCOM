@@ -3777,7 +3777,7 @@ unsigned char UIGetUsagePolicy(C2DAnimCmdHdr *, float *)
 }
 
 /* release 0x1d2ab0: new; name UIGetClanMessages: the user's decision (new-function-names-2.md row 272) */
-/* s2_proto 0x1f4c90: deviating; compiler only; GetClanMessages has no argument any more */
+/* s2_proto 0x1f4c90: deviating; GetClanMessages has no argument any more */
 unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2ab0 (release), "GetClanMessages": the lobby asks for the clan's messages, showing

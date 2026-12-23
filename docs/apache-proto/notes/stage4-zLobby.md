@@ -9,7 +9,9 @@ Addresses are SOCOM 2's unless tagged.
 
 # Part 1: the servers' list, accounts, friends, chat and clans
 
-Second agent: pending.
+Second agent (part 1, 2026-12-23): no fault. Fresh seeds, 15626 and 15968 steps, 0 differ. One pair of the map is wrong: 0x443dd0 is not `cbFilterClanMessage` but the lobby's chat filter
+switch (it takes a flag, makes a 44-byte request with it at +0x28 and is called twice by `LobbyReadyToConnectStateHandler`); SOCOM 1's `cbFilterClanMessage` is gone. Corrected in the
+source, where it is `LobbyToggleChatFilter`; the map and the Ghidra name are unchanged. The tests do not see `UpdateDependents`; `LobbyChangeIntVar` was compared by reading.
 
 ## What SOCOM 2 changed
 
@@ -48,7 +50,7 @@ the item constructors in `lobby_local.h`.
 - Servers: the list of an earlier visit stays when the one-server list is built, the news are never emptied, and a refused request is not noticed: the
   command then never ends (only a menu waits for it).
 - `DeleteClanMessage`, `ModifyClanMessage` and three functions of the friends test 0 instead of the request's result.
-- `cbFilterPlayerDescription` writes past the 39 bytes of the description when the text is longer. `cbFilterClanMessage` sends nothing. `cbFilterChat` puts the uncensored line
+- `cbFilterPlayerDescription` writes past the 39 bytes of the description when the text is longer. `LobbyToggleChatFilter` (0x443dd0) makes its request and sends nothing. `cbFilterChat` puts the uncensored line
   into the room, also one meant for one player. `cbQuitClan` leaves the members in the list.
 - `cbFilterChat` and `InvitePlayerToClan`'s chat message copy 64 bytes whatever the text's length.
 - Not kept (each with a comment): texts copied past a short literal end there (clan names, a clan's description, `ModifyClanMessage`); request buffers that the target
@@ -91,7 +93,7 @@ No marks unless said; behaviour as before.
 - Altered single instructions as controls: 41 of 130 in the first group (12 seeds) and 47 of 150 in `lobby_file.cpp` (14 seeds) were not noticed; 40 and 46 of the noticed ones ended in
   an exception. The reasons, read from the instructions: saved registers and stack frames; the test for an empty list (any other multiple gives the same); a pointer that the callee does
   not use or that a stand-in ignores; addresses tested against NULL; an ignored answer; the default record, which 0x448630 and 0x448ae0 make twice in line, so that the first is
-  written over; the unsent request of `cbFilterClanMessage`; 64-bit forms of the same addition; branches that end one `nop` earlier.
+  written over; the unsent request of 0x443dd0; 64-bit forms of the same addition; branches that end one `nop` earlier.
   Two were only reached too seldom: 0x438158 (`OnSealTeam`) and 0x439798 are noticed with 70 seeds.
 - Not run: a NULL text in `Censor` (0x44396c) and no chat variable in `UpdateRoomChatDisplay` (0x443e4c); both tests stand in ours, by reading.
 - Read only, not run: the destructors, the static initialisers' order (checked in the port's link instead), the edits to part 2's functions, and the order of members with equal
@@ -113,6 +115,12 @@ none for friends, clan messages or the servers' list.
   `LadderRankingDB::Add` (0x43ba50) and `cbRefreshDMEJoinedCount` (0x446190) read the record with `DecodeAccountStats`. A listed game's clan word is the record's +0x3c; ours takes
   `GenericField3`, which stays 0 until then. `cbLobbyServerConnect` may call `UpdateRoomChatDisplay`.
 - zFTS: `cbChatMessage` (0x443a00) in a running game shows "<name> : <text>" by `CMsgQueue::Push` (0x21d9d0) on the mission's queue (0x584090) with kind 1 (message type 2) or 5 (type 1).
-  That class is not in our source; the line is dropped until then. `SetPlayerStats` and `GetPlayerStats` are called by 0x23bfc0, 0x4e3420 and 0x4e5120.
+  That class is not in our source; the line is dropped until then. `SetPlayerStats` and `GetPlayerStats` are called by 0x23bfc0.
+  `GetTeamGameType` is called by 0x233f20, 0x23ae60 and 0x23c220.
 - Apps/FTS: `CMenuState::OnChatMessage` (0x4b8940) calls `UpdateRoomChatDisplay`.
 - Nothing calls `Serialize` or `UnSerialize` of the accounts, in the target neither.
+- Apps/FTS (`st_mpexit.cpp`): 0x4e3420, 0x4e5120 and `GetNewRating` (0x4e53c0, at 0x4e5640) call `SetPlayerStats` and `GetPlayerStats`.
+- Part 2, also: `LobbyReadyToConnectStateHandler` calls `LobbyToggleChatFilter(0)` near its entry (0x43ed60) and `(1)` on the way out (0x43f110); `cbGetPlayerInfo` (0x43f7c0) asks
+  `BuddyDB::Find` for "FRIEND" (0x43f94c) and copies the friend's online state (`BuddyVec` and `BuddyDB` have to move to `lobby_local.h`); `cbGameWorldPlayerListCallback` (0x446360) reads the
+  record with `DecodeAccountStats` too; `IsClanGameOpen` is called by `ClanGameClosed` (0x447b50) and `cbGetRandomGameList` (0x447e20); log calls `LogMediusResponse` and `LogGameStats` in
+  0x432c70, 0x446190, 0x446360, 0x451ad0 and 0x452040.
