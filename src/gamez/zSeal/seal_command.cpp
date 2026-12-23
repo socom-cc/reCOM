@@ -1332,7 +1332,9 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target
 			if (hostage != NULL)
 				hostage->SetCaptor(source, false);
 		}
-		else if (!PopToAiState(STATE_SURRENDER))
+		/* interim (parts 2 and 8): a freed hostage has SOCOM 1's restrained state yet, over which PushHostageState may
+		 * not push; back to it as SOCOM 1 did, or he holds only once. Goes with STATE_RESTRAINED */
+		else if (!PopToAiState(STATE_RESTRAINED) && !PopToAiState(STATE_SURRENDER))
 		{
 			if (SetAiState(STATE_HOLD, 0) && cmd == CMD_COVERTARGET)
 			{

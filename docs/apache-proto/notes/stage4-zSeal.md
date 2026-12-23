@@ -17,7 +17,11 @@ Addresses are SOCOM 2's unless tagged.
 
 The module has no row in `stage4-modules.tsv` until part 9 is done.
 
-Second agent: pending.
+Second agent (part 1, 2026-12-23): one fault, shown by running: a freed hostage who was told to hold a second time went on following (SOCOM 1's step back to the restrained state was
+dropped, the new hostage state cannot be reached yet); corrected (interim, `OnCommand`; `t1` shows that one call
+more, 400 cases without another difference). Fresh seeds of `t1` (1500), `t2` (1080), `t3`: 0 differ. Read against the instructions: 23
+functions of `seal_cfg`, 15 of `seal_create`, 9 of `seal_ctrl`, 6 of `seal_squirm`, `TurnSetup`, both of `seal_handsig`, LASETARGET's search, the callees named below, about 60 members, the
+forced edits. No unit was found that can wait for ever. Not compared: `CAiSBreach::Tick` with a breach's end, `SetFormation`, `seal_ex`. The lists below have the points found missing.
 
 # What the later parts owe
 
@@ -28,6 +32,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `m_movespeedmod`, `m_encumbmod`, `m_damagemod`, `m_retmods` are gone in SOCOM 2: damage does not slow a seal or widen the reticule. Readers in parts 3, 4 and 9.
 - Hold fire is a bit of the AI (`m_hold_fire`), not a valve. `SetHoldFire` and `InitAiBrain` write both; the readers of `m_valve_holdfire` are in `seal_ai` (7),
   `seal_aievent` (8) and `seal_unit` (9). `m_valve_shotat` and the two enumerators go with them.
+  A script that sets "<node>_valve_holdfire" by name changes the valve only, while `AllowCommand` reads the bit.
 - `PlayRemoteMsg(seal, message)` is still called straight in `seal.cpp` (3: 0x28cd70), `seal_kit.cpp` (5: `Fire` 0x2fc680) and by zFTS's message handler; the target calls
   `SendRemoteMsg` (0x31d1a0), which is written.
 - Stats (who a kill counts for): himself `DeductKill` (+0x14, -2), one of his team `Kill` (+0x16, -2), an enemy `ScoreKill` (+2); the victim's flag 0x20000 is for
@@ -43,12 +48,15 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   the shared records and stay for the session. Drop the copy per body, the loop time and both factors in `GetVelocity` (zSoftImage).
 - `CSealAnim`'s constructor (0x2b3270) and destructor make, store and free the object themselves; ours is made by `StartEngine`.
 - `FlingBody` (0x2bb6d0) carries out and clears the throw that `FlingBodyDelayed` keeps (`m_fling_from`, `m_fling_damage`, `m_fling_radius`). `SetRecoil` (0x2b862c) on a turret.
-- `RestrainBuddy` uses `PushHostageState(3, 0)`. `HandleRemotePlaceExplosive` (0x2f49dc, 0x2f4e8c): see part 5.
+- `RestrainBuddy` uses `PushHostageState(3, 0)`: only TOGETHER with the state masks (part 8): with our mask of state 23 a FOLLOW cannot be pushed over the hostage state, and he never follows
+  again. Then `PopToAiState(STATE_RESTRAINED)` in `OnCommand`'s HOLDPOS (`seal_command.cpp`, interim) goes too. `HandleRemotePlaceExplosive` (0x2f49dc, 0x2f4e8c): see part 5.
 - `MixAnims` gives an active anim no type at the ends of the range (the target's). Who reads `m_animType` must bear -1.
 
 **Part 3** (`seal`, `seal_weapon`)
 - `PreTick`: the fade that `SetFade` asks for (0x295880 to 0x295990). Until then a player who comes back in a network game stays invisible (`ReCreate` starts him at 0).
 - The constructor (0x2974a0): the launcher's part (0x297c34); its two lines for `m_check_player_collision` and `m_can_be_pushed` go, `CEntity`'s constructor sets both now.
+- `~CZSealBody` (0x296aa0): leaves the turret, `ResetGear`, removes the hostile anchor, deletes the parts of all five `m_weapons`; ours gives rifle, pistol and grenade back to the body, and a
+  launcher's part would not be covered. It also sets every part to NULL whose id is `bodyPartMax` or more, -1 included, which is never freed then.
 - `IncrZoomState` over the new state 2. `BodyWepPart` is interim, `m_weapons` has the parts. `m_grenade`, `m_death_ticks`. `CreepTick`'s second argument.
 - `PrePostTick` (0x28ef00, 7404 bytes); the task `CollideAll` (0x2924d0) at 4.65; `ResolveCollision`, which reads `m_can_be_pushed`.
 - `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0.
@@ -75,7 +83,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   gone; `ai::LOOKAT` has an End (`CTLookAt::End`). The general commands `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950) are still missing (zFTS).
 - `CAiSFollow::OnSignal`: signal 7 calls the path template interim. `SetFollowMaster` (0x3308f0): counts the followers (+0x540), refuses a dead master and oneself. All members marked part 6.
 - The task ACTION sets `m_action` without `CAiSAction::SetAction` (0x324a10), so without the reservation. `CTMap::Tick` (0x30c2b0) changes the bits of a line too.
-- `CTComm::Tick`: the messages.
+- `CTComm::Tick`: the messages. `CTComm::Parse` knows SOCOM 2's names of orders only: a text script with an old one (CMD_AWARE, CMD_GOTONODE) gives order 0, silently.
 
 **Part 7** (`seal_ai`)
 - `SetStanceDelayed(-1.0)` draws 0.25 + 0.95 x a random share; ours 0.15 + 0.6. `PlayAiSound(sound, chance, flag)` (slot +0x24) answers bool, takes a chance and the
@@ -90,6 +98,9 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `CAiSBreach::Tick`, `PostSoundEvent`: `GetEventRadius`.
 
 **Part 8** (states, groups, responses, events, scans, lines, turret, moves)
+- `GetStateMask` (`UpdateStackFlags` 0x32b4d0, jump table 0x525030) is still the release's. States 0, 1, 2, 8 to 13 and 17 are equal, 7 is another state (0x188d0040), all others have bit 24 (PLAN) in
+  the target; more than that: 4 0x19044bc6, 6 0x19874a8e, 16 0x1ffe48c6, 19 0x31040800, 22 0x390449c2, 23 0x190f4bc0, 25 0x391c4942. Together with `RestrainBuddy` (part 2). The
+  function also sets the stack flag 0x10 for a leash (0x32b610). (`stage4-zSeal-1/checker/tree/build/apache-proto/stage4-zSeal-1/emu/masks.py` prints all 30.)
 - OVERWATCH in `OnCommand` (`seal_command.cpp`) does everything but `PushPlan(&loc, 5, -1, -1)` (0x325040): a plan goes on the hold state's own stack, which nothing runs yet, and
   `CAiState::Create` makes a corpse for its number. Needed: `CAiSPlan` with `AppendLoc` (0x3260a0), `Dist` (0x325e04), `AbortPathPlan` (0x3261ec), `SetPlanner` (0x325f00); the
   nested stacks' tick; `CAiState::Signal` (0x32b010). Then the call goes in where the comment stands.
@@ -104,6 +115,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 **Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
 - `CSealUnit::IssueCommand` (0x31e080) and `AllowCommand` with an `FT_TARGET`. Then `OrderTarget`, `SealAllows`, `OrderSeal`, `IsMoveOrder` (`seal_unit.cpp`) go, and with them the
   interim orders `CMD_BREACHBANGCLEAR` to `CMD_MP_SOP7`. `OrderSeal` is used by zFTS too.
+- `CreateSinglePlayerUnits` (0x321290) also makes unit 18, the escortees with team bit 0x40000; ours does not, and `OnCommand`'s HOLDPOS calls `GetUnitByTeam(18)->SealJoinUnit` for such a one.
 - `SetFormation` (0x3202c0); `CanDeployAtAction` (0x320e20) beyond its first tests; `m_hold_up`, `m_leader_target`; `ActionAvailable`'s bits 18 to 21; `PlayCommandMsg`; `VoiceHandSignal` by commands.
 - `PlayUnitResponse` (0x31fc90) answers bool, takes a chance, picks a random member; `PlayHudResponse` (0x31fc20).
 - `CanUseTurret` (0x2e2880), `AimAt` (0x340608), `HasValidTarget` (0x304cdc): until then nobody can man a turret, `m_mounted` is never set. `UpdateLocalSeal`'s second argument: from zFTS.
@@ -188,7 +200,7 @@ Where the port differs: a seal without a state on top (`TopState`) gives NULL as
 
 Behaviour as before unless said; no marks but those above.
 - `seal_unit.cpp`: the units take SOCOM 1's orders with their pointers and turn them into SOCOM 2's for each seal (`OrderSeal`). Changed behaviour of the orders, as the seals follow SOCOM 2's now: AWARE and LASETARGET do
-  nothing; REGROUP is a FOLLOW that a follower confirms too, without its own offset; HOLDPOS has no buffer; CLEARAREA goes to the cross hairs, not to the place in the data; an order out of reach is refused.
+  nothing (LASETARGET can still be allowed and confirmed); CLEARAREA is not offered in the menu any more, REGROUP only while a member does not follow; REGROUP is a FOLLOW that a follower confirms too, without its own offset; HOLDPOS has no buffer; CLEARAREA goes to the cross hairs, not to the place in the data; an order out of reach is refused.
 - `seal_aistate.cpp`, `seal_ai.cpp`, `seal_aifollow.cpp`: the option bits of `CAiSGoto`, the captor of `CAiSHostage`, `CAiSAction` gives its action back on signals 1 and 3, the state stack's clock and flags.
 - `seal_airesponse.cpp`, `seal_aiscan.cpp`, `seal_aievent.cpp`, `seal_tasks.cpp`, `seal_sensors.cpp`, `seal_control.cpp`, `ai_target.cpp`, `seal.cpp`, `seal_weapon.cpp`, `seal_env.cpp`, `seal_kit.cpp`, `seal_body.cpp`: the names and places of members and numbers.
 - `zEntity/zentity.h` (`DAMAGE_LOCATION`), `zVehicle/veh_vehicle.cpp` (a plain number of it), `zAnim/zanim.h` (the pose stack), `zInput` (the remote controller's order functions and `GetRemoteAiState`), `zNetwork/znet.h`.
