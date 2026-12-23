@@ -863,7 +863,7 @@ public:
 	u32 m_done : 1;
 	u32 m_isfirsthit : 1;
 	u32 m_isplayer : 1; /* SOCOM 2: CZKit::Fire sets it for every seal of this machine, not for the player alone */
-	u32 m_fired_by_player : 1; /* SOCOM 2: new, bit 3; the bits after it are one on. CZKit::Fire sets it for the player's body, zAnim and the turrets clear it, Fire hands it on to the backblast; in a network game only such a projectile ends another one (OnProjectileDestroyed) and takes proximity hits; guess: the name */
+	u32 m_fired_by_player : 1; /* SOCOM 2: new, bit 3; the bits after it are one on. CZKit::Fire sets it for the player's body, zAnim and the turrets clear it, Fire hands it on to the backblast; in a network game only such a projectile can be ended by another one (OnProjectileDestroyed) and takes proximity hits; guess: the name */
 	u32 m_animfired : 1; /* release: new member; bit 3 of +4, set by 0x3304b0 (release) after a scripted fire (zAnimFireWeaponTick); where the prototype tested m_shooterID == 0 for a projectile of this machine the release tests it (SetProjectileState 0x3308c8, HandleTimers, the PostTicks (release)); name: the user's decision, row M248 */
 	u32 m_useflyout : 1; /* release: bit 4, was 3, as the three bits after it (one on): SetProjectile 0x333f24 (release) */
 	u32 m_lastHitWasPerson : 1;

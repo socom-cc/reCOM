@@ -715,8 +715,6 @@ void CTurret::Fire()
 	CPnt3D aim = m_aimdir;
 	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948986f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
 	m_weapon->Fire(m_node, ammo, &m_firepos, &aim, &CPnt3D::zero, projectile, m_id, NULL);
-	projectile->m_time = 0.0f;
-	projectile->m_removaltime = 0.0f;
 	m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 }
 

@@ -1049,7 +1049,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	 * weapons reload after the shot. The projectile turns along the shot, takes the model
 	 * (and the fire anim for grenades / launchers), and is added to the world. A scoped shot
 	 * kicks the sniper view (a burst of more than one drops to first person). Thrown grenades
-	 * get a pickup and a fuse (5 s single player, 3 s network), launched ones their fuses;
+	 * get a pickup, all of them the fuse of their weapon;
 	 * the M203 plays its reload, other guns their fire anim (the muzzle flash) at the fire
 	 * point; the weapon fires the projectile; stats, recoil. */
 	CEntityCtrl *ctrl = m_body->m_control;
@@ -1274,53 +1274,21 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	}
 
 	m_body->AdrenalineIncr(0.35f);
-	f32 time = 0.0f;
-	f32 removal = 0.0f;
+	/* SOCOM 2: the times are the weapon's (Timer1 and Timer2 of zweapon.rdr), and SetProjectile
+	 * gives them to the projectile; the release had a table here. The fuse decides the Fire
+	 * branch below. What is thrown, or launched and stays, becomes a pickup on the projectile's
+	 * instance (data: the projectile): frag / HE type 1 (an AI may throw it back:
+	 * PickupObject), smoke / gas / WP type 2, the flashbang type 3 (types 2 and 3 have no
+	 * PickupObject branch) */
+	f32 time = weapon->GetTimer(0);
 	CPickup *pickup = NULL;
 
-	/* 0x2ad750: the fuse (detonation) and removal times by ammo: frag / HE 5 / 5.5 s (network
-	 * 3 / 3.5), smoke 3 / 40, M203 HE 10, illum 1.5 / 40, flashbang 3 / 3.5, gas and WP 3 / 40
-	 * etc.; the fuse times decide the Fire branch below. Hand grenades and the lingering ones
-	 * become pickups on the projectile's instance (data: the projectile): frag / HE type 1
-	 * (an AI may throw it back: PickupObject), smoke / gas / WP / 0x7c type 2, flashbang type 3
-	 * (types 2 and 3 have no PickupObject branch) */
-	/* the release's table (0x2bd300 .. 0x2bd624 (release)): frag / HE removal 5.1 / 3.1 (was
-	 * 5.5 / 3.5); M203 HE, 175, the GL HE and 179 10 / 10.1 (171 had no removal, 176 11; 175 and
-	 * 179 had no times); the flashbang (123) 1.5 / 1.6 (was 3 / 3.5); 124 3 / 3.1 (was 3.5) */
 	if (v == 0x79 || v == 0x7e)
-	{
-		time = theNetwork.m_bNetwork ? 3.0f : 5.0f;
-		removal = theNetwork.m_bNetwork ? 3.09999991f /* 0x40466666 */ : 5.09999991f /* 0x40a33333 */;
 		pickup = CPickup::Create(m_body->m_id, CPickup::PU_GRENADE, projectile->GetInstance(), projectile);
-	}
-	else if (v == 0x7a || v == 0xad || v == 0xb2 || v == 0x7d)
-	{
-		time = 3.0f;
-		removal = 40.0f;
+	else if (v == 0x7a || v == 0x7f || v == 0xad || v == 0xb2 || v == 0x7d || v == 0x80)
 		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
-	}
-	else if (v == 0xac || v == 0xb1)
-	{
-		time = 1.5f;
-		removal = 40.0f;
-	}
-	else if (v == 0xab || v == 0xaf || v == 0xb0 || v == 0xb3)
-	{
-		time = 10.0f;
-		removal = 10.1000004f; /* 0x4121999a */
-	}
 	else if (v == 0x7b)
-	{
-		time = 1.5f;
-		removal = 1.60000003f; /* 0x3fcccccd */
 		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)3, projectile->GetInstance(), projectile);
-	}
-	else if (v == 0x7c)
-	{
-		time = 3.0f;
-		removal = 3.09999991f; /* 0x40466666 */
-		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
-	}
 
 	CZAnim *fire = NULL;
 
@@ -1352,12 +1320,8 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 				Reload();
 		}
 	}
-	else if (time == 0.0f)
+	else if (weapon->GetIDType() != EQUIP_ITEM::EQUIP_GRENADE && weapon->GetIDType() != EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER)
 	{
-		/* the release: Reload instead of the M203 reload blend (0x2bd76c .. 0x2bd780 (release)) */
-		if ((v - 0xb0 < 2 || v == 0xb2) && m_item[index]->m_ID != EQUIP_ITEM::MULTI_GRENADE_LAUNCHER)
-			Reload();
-
 		fire = weapon->GetFireAnim(m_body->m_zoomstate != ZOOMSTATE::ZOOMSTATE_3RDPERSON);
 	}
 
@@ -1377,11 +1341,9 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	/* The model argument of both weapon Fire calls is NULL in the ELF (0x2adc90 / 0x2add64:
 	 * sd zero to the stack slot): the instance already has its model from above, so
 	 * SetProjectile does not set it a second time. */
-	if (time == 0.0f)
+	if (time == 9999999.0f)
 	{
 		weapon->Fire(m_body->GetNode(), ammo, from, dir, vel, projectile, m_body->m_id, NULL);
-		projectile->m_time = 9999999.0f;
-		projectile->m_removaltime = 9999999.0f;
 
 		if (weapon->IsDirectFire())
 			m_body->m_stats.Shot(*m_body);
@@ -1392,8 +1354,6 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	else
 	{
 		weapon->Fire(m_body->GetNode(), ammo, from, dir, vel, projectile, m_body->m_id, NULL);
-		projectile->m_time = time;
-		projectile->m_removaltime = removal;
 
 		/* 0x2adc9c: an AI deploying (STATE_DEPLOY) keeps the projectile in its deploy state
 		 * (CAiSDeploy::Tick waits for its fuse) */
@@ -4077,15 +4037,12 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 {
 	/* 0x2a6ed0 (TickExplosives): the selected charge placed at pos: a placed explosive whose
 	 * instance (an XRef of the weapon's model, a character node in the character texture
-	 * sets) stands there. Fuse / removal time by item: C4 a 5 s fuse (14.5 s in the release); a satchel the mission's
-	 * satchel timer (none below 0); a claymore is remote (the detonator, removed 10 s after
-	 * its blast); the MP bomb sets the mission's win/loss timer to 30 (a network game asks
+	 * sets) stands there. Its fuse and removal time are the weapon's (GetTimer; a satchel's the mission's
+	 * satchel timer, none below 0); a claymore is remote (the detonator); the MP bomb sets the mission's win/loss timer to 30 (a network game asks
 	 * for the bomb state instead). A pickup of the charge's kind (4 C4, 5 satchel, 6
 	 * claymore, 7 MP bomb); a timed charge of the player's team shows its timer on the HUD.
 	 * Listed with the placed explosives, one round taken, a remote charge selects the
 	 * detonator; an AI deploying keeps the charge. The HUD weapon box is refreshed. */
-	f32 fuse = 9999999.0f;
-	f32 removal = 9999999.0f;
 	bool remote = false;
 	bool timed = false;
 	PlacedExplosive *explosive = NULL;
@@ -4095,30 +4052,21 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 	switch (weapon->m_ID)
 	{
 	case EQUIP_ITEM::MPBOMB:
-		fuse = 30.0f;
-
 		if (theNetwork.m_bNetwork)
 		{
 			CZBombState::RequestNewBombState(m_body->m_id, (CZBombState::EnumBombState)3, pos);
 			return NULL;
 		}
 
-		theMission.m_winlosstimer = fuse;
+		theMission.m_winlosstimer = 30.0f;
 		break;
 	case EQUIP_ITEM::C4:
-		fuse = 14.5f; /* release: 0x41680000 (0x2b5bf4 (release)); was 5 */
 		timed = true;
 		break;
 	case EQUIP_ITEM::SATCHEL_CHARGE:
-		fuse = theMission.m_satcheltimer;
-
-		if (fuse < 0.0f)
-			fuse = 9999999.0f;
-		else
-			timed = true;
+		timed = weapon->GetTimer(0) != 9999999.0f;
 		break;
 	case EQUIP_ITEM::CLAYMORE:
-		removal = 10.0f;
 		remote = true;
 		break;
 	default:
@@ -4175,9 +4123,6 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 			delete explosive;
 			return NULL;
 		}
-
-		explosive->m_time = fuse;
-		explosive->m_removaltime = removal;
 
 		CPickup *pickup;
 
@@ -4236,7 +4181,7 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("EXPL: %s placed by %s at %.1f %.1f %.1f: fuse %.1f, removal %.1f, %s, pickup %s",
 			weapon->m_name != NULL ? weapon->m_name : "-", m_body->m_node != NULL && m_body->m_node->m_name != NULL ? m_body->m_node->m_name : "-",
-			pos->x, pos->y, pos->z, fuse, removal, remote ? "remote" : timed ? "timed" : "untimed", pickup != NULL ? "yes" : "none");
+			pos->x, pos->y, pos->z, explosive->m_time, explosive->m_removaltime, remote ? "remote" : timed ? "timed" : "untimed", pickup != NULL ? "yes" : "none");
 #endif
 	}
 

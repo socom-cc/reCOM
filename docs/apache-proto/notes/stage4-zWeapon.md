@@ -2,7 +2,10 @@
 
 Files: `src/gamez/zWeapon/` (eight units and two headers). Map rows: 225 deviating, 99 new, 24 removed, 70 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module read nearly all of it, first what the emulator had not reached, and
+ran the mine list (150 random walks, no difference). No fault in the module. Two in the edits forced on zSeal, corrected and read
+only: `CZKit::Fire`, `HandleRemotePlaceExplosive` and the turret wrote SOCOM 1's times over those the weapon gives; and in a network game
+only the player's own bullets did damage, not those of every seal of the machine.
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then the parts named under Checks
 compared by an emulated R5900. Addresses here are SOCOM 2's unless tagged.
@@ -83,9 +86,9 @@ No marks. Behaviour kept but for what is said here.
 
 - `zseal.h`: `SealItemOf`, the kind of an item from its number, in place of `m_type`; used in `seal_create.cpp`, `seal_env.cpp`,
   `seal_kit.cpp`.
-- `seal_kit.cpp`: names for type numbers; `m_isplayer` and `m_fired_by_player` set for the projectile; times set after `Fire`. The
-  fire anim of grenades and launched rounds is started by `PreFireProjectile`, and only the one for an unzoomed weapon.
-  Its tests for 0xb6 and 0xb8 can no longer be reached.
+- `seal_kit.cpp`: names for type numbers; `m_isplayer` and `m_fired_by_player` set for the projectile. The times are the
+  weapon's, and the pickups follow the target's items (0x2fd200). `PreFireProjectile` starts the fire anim of grenades and launched
+  rounds, and only the one for an unzoomed weapon; the anim at the fire point is left to everything but grenades and turret rounds.
 - `seal_env.cpp`, `seal_control.cpp`, `seal_body.cpp`, `seal_sensors.cpp`, `seal_create.cpp`, `fts_mission.cpp`: new arguments and names.
 - `zfts.h`: the declaration of `OnProjectileDestroyed`. `fts_net_grenade.cpp`: the split `UpdateGrenade`; a remote projectile
   without velocity now comes to rest.
@@ -96,12 +99,19 @@ No marks. Behaviour kept but for what is said here.
 
 ## Owed by other modules
 
-- **zSeal:** `CZKit::Fire`; `HandleRemotePlaceExplosive` (adds claymores to the mine list, `SetRemote`, `SetHoldDetonation`);
-  the walk over the mine list; then `SealItemOf` can go. Until then the mine list stays empty.
+- **zSeal:** `CZKit::Fire`; `HandleRemotePlaceExplosive` (item 158, a mine, is placed and joins the mine list, 0x2f4e8c;
+  `SetHoldDetonation` for a proximity distance above 0, 0x2f49dc); the walk over the mine list; then `SealItemOf` can go. Until then the
+  mine list stays empty.
+- **zSeal, item numbers:** `DETONATOR`, `DOUBLE_AMMO_LOAD`, `KNIFE`, `RESTRAINTS`, `FLASHLIGHT` and the pistols have SOCOM 1's numbers still; SOCOM 2's data
+  has the detonator at 193, double ammo at 194, the pistols at 14 to 16. Plain numbers of this kind stand in `seal_kit.cpp` (`IsUsingItem`
+  tests 0xb6 and 0xb8, the target 0xbe and 0xbf at 0x2f1e40) and in `hud_ingame_weaponsel.cpp`. `UpdateCurItemReticule` clears the spread for the types
+  0x97, 0x79, 0xbe and 0xc9 only. `UpdateViewCone` (0x300390) has no zoom factor.
+- **zFTS:** `RemoteGrenadeUpdateCallback` (0x238560) applies position, velocity and state each by itself, with no guard for state 3.
 - **zAnim:** the scripted shot by the virtual `Fire`. **zVehicle:** the turret. **Apps:** the orders' names from the weapons' display names.
 - **zUI:** `GetWeaponUIIndex`. `GetWeaponName` gives the display name now (`hud_main.cpp`, `seal.cpp`).
 - **zNetwork, zFTS:** `CZWeapon::PreTick` still tests for the football bomb's game type itself.
-- **zAI:** the numbers of the event types moved (7 a shot, 6 a hit, 8 an explosion). The names are used here, so only the enumeration is left.
+- **zAI:** the numbers of the event types moved (7 a shot, 6 a hit, 8 an explosion). The names are used here; the enumeration, the raw numbers in `seal_ai.cpp`
+  (`MakeMaskEx`) and the order of the texts in `ai_events.cpp` have to move together.
 
 ## SOCOM 1's data
 

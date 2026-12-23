@@ -442,7 +442,7 @@ float CZFTSWeapon::GetRumbleLow_Power() const
 
 /* @socom-skeleton stub GetZoommode__11CZFTSWeaponFi */
 /* release 0x32ec60: deviating; source unchanged; m_zoommode at +0x1d8 (the layout) */
-/* s2_proto: removed; inlined in its last caller (zSeal) */
+/* s2_proto: removed; its last caller, CSealCtrlAi::UpdateViewCone, does not ask for the zoom any more (zSeal) */
 
 /* @socom-skeleton stub AddZoommode__11CZFTSWeaponFf */
 /* release 0x32ec10: deviating; source unchanged; m_zoommode at +0x1d8 (the layout) */

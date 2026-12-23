@@ -1708,7 +1708,7 @@ f32 CZProjectile::ResolveDamage(f32* health, f32* armor, f32 damage, f32 multipl
 
 /* @socom-skeleton stub SetAnimInstance__12CZProjectileFP6CZAnim */
 /* release 0x330b90: deviating; source unchanged; m_animinstance at +0x30 (the layout) */
-/* s2_proto: removed; its callers set the member through the projectile now (zSeal) */
+/* s2_proto: removed; its caller, CZKit::Fire, does not set the member any more: PreFireProjectile does */
 
 /* @socom-skeleton stub IsInRange__12CZProjectileFPC6CPnt3Df */
 /* release 0x330ad0: deviating; source unchanged; m_framestartpos at +0x40 (the layout) */

@@ -239,7 +239,7 @@ f32 CZWeapon::m_fire_sound_distance[3];
 /* @socom-skeleton stub m_listWeapons__8CZWeapon */
 CZWeaponList CZWeapon::m_listWeapons;
 
-/* s2_proto 0x5d8c50: new; the claymores in place */
+/* s2_proto 0x5d8c50: new; the mines in place (item 158) */
 CZMineList CZWeapon::m_mine_list;
 
 /* @socom-skeleton stub m_flyout_machine__8CZWeapon */

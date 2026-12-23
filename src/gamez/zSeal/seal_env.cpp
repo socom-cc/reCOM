@@ -3587,12 +3587,12 @@ void CZSealBody::HandleDamageExplosive(CZProjectile *projectile, CZBodyPart *, D
 /* release 0x2a8d40: deviating; source unchanged; the health and projectile members 44 bytes further */
 void CZSealBody::HandleDamageNonExplosive(CZProjectile *projectile, CZBodyPart *part, DAMAGE_LOCATION)
 {
-	/* 0x29bc20 (HandleDamage: the part hit; single player, or the network player's own
-	 * shots): head or neck, the arms (bicep, forearm), the body (spine high, spine low,
+	/* 0x29bc20 (HandleDamage: the part hit; single player, or a shot of this
+	 * machine): head or neck, the arms (bicep, forearm), the body (spine high, spine low,
 	 * hips), the legs (thigh, calf). Head and body hits remember the projectile. A leg hit
 	 * once the right leg is spent goes to the body instead. ELF quirk kept: the left leg
 	 * tests m_rleg_health too. The location argument is not read. */
-	if (theNetwork.m_bNetwork && !projectile->m_fired_by_player)
+	if (theNetwork.m_bNetwork && !projectile->m_isplayer)
 		return;
 
 	bool body = false;
