@@ -93,4 +93,4 @@ and the transitions, and resets the archive. Both `Fetch` are gone.
 - If `data/common/zrdr/motion.rdr` is not there, the commons stay as `CZBodyAnim::Init` left them.
 - zAnim: `AnimSet::Load` fills the anim table; `AddBlendable` takes the transitions (0x318140).
 - Settled 2026-12-22 by the user: the approved names of the three groups of vector code (0x205db0 to 0x206030) follow their use now.
-  Ghidra still has the old names.
+  Ghidra has them too (saved the same day).
