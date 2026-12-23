@@ -99,7 +99,7 @@ class BriefingRoomDB
 {
 public:
 	~BriefingRoomDB();
-	void Add(const MediusChannelList_ExtraInfoResponse* info); /* 0x434270 (s2). guess: the name, after the other lists' */
+	void Add(const MediusChannelList_ExtraInfoResponse* info); /* 0x434270 (s2). name: the user's decision, after the other lists' */
 	BriefingRoom * FindRoom(const char *);
 	BriefingRoom* FindRoom(int world);
 	void Clear();

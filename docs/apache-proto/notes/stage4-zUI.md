@@ -213,7 +213,7 @@ textures, for they name none, and have no size. The commands in SOCOM 1's anim a
 Names made up here: `CDesignDlgObj::m_opacity`, `CDblBufTextureRelocator::_arrLastTexHandles`, `s_szMessage` in `LoadDialog` (0x5df9f0; nothing
 found reads it) and its size, 256. The names of the new functions are the approved ones.
 
-The map calls 0x400cd0 `ActionItem::ActionItem`. It copies a string at +0, a texture (+0xc), floats, a byte (+0x18), a colour (+0x24) and a scale
+0x400cd0 was called `ActionItem::ActionItem` in the map until 2026-12-23. It copies a string at +0, a texture (+0xc), floats, a byte (+0x18), a colour (+0x24) and a scale
 (+0x30): it is the copy constructor of `C2DButton::ButtonState`.
 
 ## Quirks of the target kept in the source

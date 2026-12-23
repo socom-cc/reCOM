@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6267 | 0 | 4190 | 1372 | 233992 | 2517192 | 0 | 906388 | 315828 |
-| authored (by prototype classification) | 806 | 4759 | 0 | 0 | 1220 | 23316 | 1967928 | 0 | 0 | 289288 |
-| authored, with new functions placed in authored modules | 806 | 4759 | 0 | 3065 | 1220 | 23316 | 1967928 | 0 | 683920 | 289288 |
+| all functions | 2221 | 6265 | 0 | 4192 | 1374 | 233992 | 2516724 | 0 | 906856 | 316260 |
+| authored (by prototype classification) | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967460 | 0 | 0 | 289720 |
+| authored, with new functions placed in authored modules | 806 | 4757 | 0 | 3067 | 1222 | 23316 | 1967460 | 0 | 684388 | 289720 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1581 pairs are out of order relative to the order anchors (`moved`).
+1579 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4759 | 0 | 0 | 1220 | 23316 | 1967928 | 0 | 0 | 289288 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4190 | 0 | 0 | 0 | 0 | 906388 | 0 |
+| authored | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967460 | 0 | 0 | 289720 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4192 | 0 | 0 | 0 | 0 | 906856 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -122,7 +122,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 74 | 376 | 0 | 318 | 104 | 1148 | 145052 | 0 | 67544 | 20892 |
 | gamez/zAI | 30 | 302 | 0 | 124 | 129 | 1580 | 139148 | 0 | 15780 | 22040 |
 | gamez/zFTS | 44 | 293 | 0 | 156 | 57 | 1164 | 110096 | 0 | 25960 | 3952 |
-| gamez/zLobby | 17 | 159 | 0 | 266 | 0 | 412 | 54412 | 0 | 77224 | 0 |
+| gamez/zLobby | 17 | 157 | 0 | 268 | 0 | 412 | 53944 | 0 | 77692 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 187 | 0 | 76 | 8 | 1160 | 58592 | 0 | 9848 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -132,7 +132,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
 | gamez/zReader | 2 | 67 | 0 | 106 | 34 | 68 | 16388 | 0 | 23000 | 5856 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
-| gamez/zNetwork | 6 | 44 | 0 | 101 | 82 | 256 | 10388 | 0 | 17688 | 15268 |
+| gamez/zNetwork | 6 | 44 | 0 | 101 | 84 | 256 | 10388 | 0 | 17688 | 15700 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
 | gamez/zVehicle | 2 | 43 | 0 | 67 | 14 | 28 | 19372 | 0 | 21240 | 1576 |
 | (provider: MSL) | 37 | 127 | 0 | 7 | 12 | 752 | 36220 | 0 | 1940 | 3676 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11758 rows.
+deviating). 11760 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -7358,7 +7358,7 @@ deviating). 11758 rows.
 | 0x400c50 | new | vector<ActionItem> copy wrapper: zeroes the vector, then init<const ActionItem*> 0x405ee0; callers the CCheckBoxSpec copy constructor and Copy of CUIMapCtrlSpec, CUIListBoxSpec and CButtonSpec (SOCOM 1 called the __vector_deleter<ActionItem> constructor 0x3b3fa0 there) | apache-proto-check-g13 | 2026-12-14 | - |
 | 0x400c50-0x400cd0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/gamez/zUI/zui_spec.cpp |
 | 0x400ca0 | new | basic_string copy wrapper (copy constructor 0x18d170); callers eight spec copy functions | apache-proto-check-g13 | 2026-12-14 | - |
-| 0x400cd0 | new | ActionItem copy constructor (string copy, then fields +0xc..+0x2c); callers the CCheckBoxSpec copy constructor and Copy of CButtonSpec | apache-proto-check-g13 | 2026-12-14 | - |
+| 0x400cd0 | new | C2DButton::ButtonState's copy constructor: a string at +0, the texture +0xc, floats, a byte +0x18, the colour +0x24, the scale +0x30; called four times each by the CCheckBoxSpec copy constructor and CButtonSpec's Copy; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x400d60 | 0x3b3fd0 | CCheckBoxSpec::CCheckBoxSpec: sampled; its SOCOM 1 call place agrees; 14 of 15 paired calls common | apache-proto-check-g13 | 2026-12-14 | - |
 | 0x400f30 | 0x3b41e0 | CHProgressBarSpec::CreateDisplayObj: vtable slot CHProgressBarSpec +0x10; 3 of 4 paired calls common | apache-proto-check-g13 | 2026-12-14 | - |
 | 0x4010c0 | new | CHProgressBarSpec(_zrdr*), out of line: CImageSpec(_zrdr*) 0x405960, then FILENAME_IS_UIVAR and LEADING_EDGE_NODE; caller GetObjectSpec | apache-proto-check-g13 | 2026-12-14 | - |
@@ -7869,7 +7869,7 @@ deviating). 11758 rows.
 | 0x431f80-0x436010 | (owner only) | the user's decision 2026-12-19: RoomGame makers, the game list and its filters, the room list, BriefingRoom and BriefingRoomDB; the unit of the initialiser 0x54ff70; the file name is in the image (the string 0x5335e0 in this unit's block, used by ~BriefingRoom) | coordinator | 2026-12-19 | src/gamez/zLobby/lobby_roomlist.cpp |
 | 0x431ff0 | new | RoomGame from a MediusGameListResponse (memset, operator= 0x4320b0, record copy 0x446d30, setter 0x4320a0); callers 0x431f80, cbGameList 0x432c70, cbGetRandomGameList 0x447e20 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4320a0 | new | stores a1 at +0x28 (RoomGame setter); callers 0x431ff0, cbGameList, 0x4525d0 | apache-proto-check-g10 | 2026-12-14 | - |
-| 0x4320b0 | 0x3422c0 | MediusGameListResponse::operator=: assignment operator (no calls); callers cbGameList 0x432c70 and the RoomGame constructor 0x431ff0; | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x4320b0 | new | MediusGameList_ExtraInfoResponse::operator=: copies the 0x190 bytes of SOCOM 2's game record member by member; callers cbGameList 0x432c70, the RoomGame constructor 0x431ff0, 0x4525d0; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x4321c0 | new | fills GAME_INFO_DETAILS for a listed game (game type MEDLEY..ESCORT, round count and time, friendly fire, respawn, weapon limits, "game_info_rank_restrictions"); caller 0x1f5250 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x432650 | new | RoomGame virtual returning this+0x1a2 (its name); vtable words 0x5568b8, 0x5568c8, 0x5568d8 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x432660 | new | fills GAME_INFO_DETAILS for the local game from the valves (mp_max_rounds, mp_max_round_time, mp_friendly_fire, mp_allow_respawn, EQlimit) and GetMissionSequence; caller 0x1f5250 | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7899,7 +7899,7 @@ deviating). 11758 rows.
 | 0x434150 | new | zeroes a three-word vector; caller 0x434040 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x434170 | new | deletes every BriefingRoom of the room list (0x434250 each); callers 0x434040 and ~BriefingRoomDB 0x436010 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x434250 | new | calls ~BriefingRoom(this, 1) (0x434900); caller 0x434170 | apache-proto-check-g10 | 2026-12-14 | - |
-| 0x434270 | 0x342350 | BriefingRoom::BriefingRoom: caller cbRoomList; 1 of 1 SOCOM 1 callers agree; 2 of 4 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x434270 | new | BriefingRoomDB::Add: allocates a room of 0xa0 bytes, constructs it in line, fills it with UpdateInfo 0x434340 and inserts it into the list; only caller cbRoomList; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x434340 | new | BriefingRoom constructor helper (no calls); caller 0x434270 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4343f0 | 0x343c10 | __vector_deleter<MediusChatFwdMessage> constructor: identical code (zeroes three words) and, like it, also called from a static initialiser (0x550350); third vector constructor of the BriefingRoom constructor; the tool's pair with compressed_pair_imp<67> (stores a1) is wrong | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x434410 | 0x343c30 | __vector_deleter<MediusLobbyWorldPlayerListResponse> constructor: identical code and also called from a static initialiser (0x550350); the tool's pair with compressed_pair_imp<81> (stores a1) is wrong | apache-proto-check-g10 | 2026-12-14 | - |
@@ -7913,7 +7913,7 @@ deviating). 11758 rows.
 | 0x434740 | new | erase(remove_if(..., deltrans 0x4347d0)) on a room's game list; callers GetGameList, 0x4523b0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4347d0 | 0x34a420 | BriefingRoom::deltrans: missed pair; predicate loaded by 0x434740, GetGameList's first remove_if | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x434810 | new | deletes every RoomGame of a room's game list; callers ReleaseUIResources, ~BriefingRoom 0x434900, JoinGame | apache-proto-check-g10 | 2026-12-14 | - |
-| 0x4348f0 | new | empty function; callers the BriefingRoom constructor, 0x452510, 0x550350 | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x4348f0 | new | an empty function called with each new room and "" (0x434270, 0x452510, 0x550350), just after the room's password is cleared: the name BriefingRoom::SetPassword is a guess; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x434900 | 0x342cb0 | BriefingRoom::~BriefingRoom: missed pair; deletes the games, _free (0x4fe630) with the file name, the chat and player vectors (0x435790, 0x435720), delete; file name string now "lobby_roomlist.cpp" (was "zNetMedius.cpp") | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x4349f0 | 0x34b8d0 | remove_if<RoomGame**>: missed pair; called by the two erase(remove_if) wrappers of GetGameList; calls remove_copy_if 0x435be0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x434ae0 | new | game-list sort by the chosen column (strcasecmp on names, 0x435e30, 0x435800); caller 0x434570 | apache-proto-check-g10 | 2026-12-14 | - |
@@ -11818,6 +11818,8 @@ deviating). 11758 rows.
 | removed | 0x341040 | cbRandomGameInfo: the random-join path no longer asks for game info | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x341380 | cbRandomGameSecurity: the random-join path no longer asks for game security levels | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x341e40 | CZOnlineLobby::RefreshGameInfo: no per-game info requests in SOCOM 2's game list | apache-proto-check-g10 | 2026-12-14 | - |
+| removed | 0x3422c0 | MediusGameListResponse::operator=: with that record; SOCOM 2 copies MediusGameList_ExtraInfoResponse (0x4320b0); confirmed by the user | user, in conversation | 2026-12-23 | - |
+| removed | 0x342350 | BriefingRoom::BriefingRoom: in line in BriefingRoomDB::Add (0x434270); confirmed by the user | user, in conversation | 2026-12-23 | - |
 | removed | 0x342470 | compressed_pair_imp<allocator<MediusChatFwdMessage>> constructor: the BriefingRoom constructor 0x434270 calls the vector constructors 0x434430/0x434410/0x4343f0, identical to SOCOM 1's __vector_deleter constructors 0x343c10/0x343c30; the tool's pair 0x4343f0 is wrong | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x342480 | compressed_pair_imp<allocator<MediusLobbyWorldPlayerListResponse>> constructor: as 0x342470; the tool's pair 0x434410 is wrong | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x342490 | vector<RoomGame*> destructor: released through the swap helper 0x42fdb0 in SOCOM 2; the tool's pair 0x393170 is wrong | apache-proto-check-g10 | 2026-12-14 | - |

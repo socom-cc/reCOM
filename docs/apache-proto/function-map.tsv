@@ -9374,7 +9374,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x431f80	112	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x431ff0	172	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x4320a0	8	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
-0x4320b0	264	deviating	0x3422c0	144	__as__22MediusGameListResponseFRC22MediusGameListResponse	authored	-	src/gamez/zLobby/lobby_roomlist.cpp	0.471	0.549	0.549	+120	settled	moved,owner-settled	-
+0x4320b0	264	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x4321c0	1160	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x432650	8	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x432660	1024	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
@@ -9404,7 +9404,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x434150	20	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	copy,owner-settled	gamez/zNetwork
 0x434170	212	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x434250	32	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x434270	204	deviating	0x342350	288	__ct__12BriefingRoomFP25MediusChannelListResponse	authored	-	src/gamez/zLobby/lobby_roomlist.cpp	0.228	0.260	0.488	-84	settled	moved,owner-settled	-
+0x434270	204	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x434340	164	new	-	-	-	-	-	src/gamez/zLobby/lobby_roomlist.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x4343f0	20	exact	0x343c10	20	__ct__Q23std82__vector_deleter<20MediusChatFwdMessage,Q23std33allocator<20MediusChatFwdMessage>>Fv	authored	-	src/gamez/zLobby/lobby_roomlist.cpp	1.000	1.000	1.000	+0	settled	moved,owner-settled	-
 0x434410	20	exact	0x343c30	20	__ct__Q23std110__vector_deleter<34MediusLobbyWorldPlayerListResponse,Q23std47allocator<34MediusLobbyWorldPlayerListResponse>>Fv	authored	-	src/gamez/zLobby/lobby_roomlist.cpp	1.000	1.000	1.000	+0	settled	moved,owner-settled	-
@@ -13695,6 +13695,8 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x341040	828	cbRandomGameInfo__FiiiP22MediusGameInfoResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x341380	388	cbRandomGameSecurity__FiiiP35MediusGetWorldSecurityLevelResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x341e40	344	CZOnlineLobby::RefreshGameInfo	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x3422c0	144	__as__22MediusGameListResponseFRC22MediusGameListResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x342350	288	__ct__12BriefingRoomFP25MediusChannelListResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x342470	12	__ct__Q310Metrowerks7details67compressed_pair_imp<Q23std33allocator<20MediusChatFwdMessage>,Ui,1>FUi	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x342480	12	__ct__Q310Metrowerks7details81compressed_pair_imp<Q23std47allocator<34MediusLobbyWorldPlayerListResponse>,Ui,1>FUi	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x342490	104	__dt__Q23std56__vector_imp<P8RoomGame,Q23std21allocator<P8RoomGame>,1>Fv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-

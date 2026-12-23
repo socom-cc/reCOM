@@ -148,9 +148,9 @@ Names of my own: `GameStats` and its members, `RoomGame::Take`, `m_unk_194`, `m_
 
 ## Pairs of the map that say something else
 
-- 0x434270 is paired with `BriefingRoom`'s constructor; it is the list's function that makes a room and adds it, with the constructor in line. The mark says so; the map is unchanged.
-- 0x4348f0 (paired with an allocator) is an empty function called with a room and "".
-- 0x4320b0 (an assignment of `MediusGameListResponse`) copies the longer record of SOCOM 2.
+- 0x434270 was paired with `BriefingRoom`'s constructor; it is `BriefingRoomDB::Add`, with the constructor in line. Corrected in the map and in Ghidra 2026-12-23, as are the next two.
+- 0x4348f0 (named an allocator before) is an empty function called with a room and ""; `BriefingRoom::SetPassword`, a guess.
+- 0x4320b0 (paired with the assignment of `MediusGameListResponse` before) is that of `MediusGameList_ExtraInfoResponse`, SOCOM 2's longer record.
 
 ## Quirks of the target kept in the source
 

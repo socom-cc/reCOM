@@ -1425,7 +1425,7 @@ row	release	class	name	decision	date	note
 50611	0x434140	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	clear	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50612	0x434150	std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
 50613	0x434430	std::__vector_imp<RoomGame*,std::allocator<RoomGame*>,1>	__vector_imp	accepted	2026-12-21	module sheets; user: std library proposals accepted
-50614	0x4348f0	std::allocator<RoomGame*>	allocator	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
+50614	0x4348f0	BriefingRoom	SetPassword	user, in conversation	2026-12-23	chat (a flagged guess); was std::allocator<RoomGame*>::allocator
 50615	0x434ae0	std	sort<RoomGame**,compare_game>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50616	0x435190	std	sort<BriefingRoom**,compare_room>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
 50617	0x435800	std	__sort132<RoomGame**,compare_game>	accepted	2026-12-21	module sheets; user: std library proposals accepted (a flagged guess)
@@ -2418,7 +2418,7 @@ row	release	class	name	decision	date	note
 75049	0x3ff9a0	@unnamed@zui_2d_cpp@::CListItemArrayTypeImpl	SetWidth	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75050	0x3ffbc0	CSecureText	@136@__dt	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75051	0x3ffe50	CClockSpec	CClockSpec	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
-75052	0x400cd0	ActionItem	ActionItem	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
+75052	0x400cd0	C2DButton::ButtonState	ButtonState	user, in conversation	2026-12-23	chat; was ActionItem::ActionItem
 75053	0x4010c0	CHProgressBarSpec	CHProgressBarSpec	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75054	0x404670	CCounterSpec	CCounterSpec	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
 75055	0x405ae0	CDlgObjSpec	CDlgObjSpec	accepted	2026-12-22	returned/gamez-zUI.xlsx Names
@@ -3042,3 +3042,5 @@ row	release	class	name	decision	date	note
 85009	0x3ee430	CRenderableString	Tick	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
 85010	0x3fec20	CPlainBmp	Draw	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
 85011	0x443dd0	-	LobbyToggleChatFilter	user, in conversation	2026-12-23	chat
+85012	0x434270	BriefingRoomDB	Add	user, in conversation	2026-12-23	chat
+85013	0x4320b0	MediusGameList_ExtraInfoResponse	operator=	user, in conversation	2026-12-23	chat
