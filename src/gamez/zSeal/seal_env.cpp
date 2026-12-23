@@ -6485,6 +6485,34 @@ void CZSealBody::HandleStunFromHit(EQUIP_ITEM item, const CPnt3D *position, cons
 	}
 }
 
+/* s2_proto 0x2df8c0: new; HandleStunDamage without the reticle's penalty: a vehicle's push (CVehicle::CollideCharacters) */
+void CZSealBody::AddVehicleImpact(float amount, STUN_TYPE type, const CPnt3D *position)
+{
+	u32 index = (u8)type;
+
+	if (index >= 8) /* ELF quirk kept, see HandleStunDamage; the one caller passes 5 */
+		return;
+
+	f32 *value = &m_stunval[index];
+	m_stunned = true;
+
+	if (*value < amount)
+		*value = amount;
+
+	static_cast<CSealCtrl *>(m_control)->OnStunDamage(type, *value, position);
+}
+
+/* s2_proto 0x2e60a0: new; takes this part of its full health from each of the six body parts (1: all of it); the health itself follows in UpdateHealth */
+void CZSealBody::DamageAllLocations(float part)
+{
+	m_head_health -= m_head_healthMax * part;
+	m_body_health -= m_body_healthMax * part;
+	m_larm_health -= m_larm_healthMax * part;
+	m_rarm_health -= m_rarm_healthMax * part;
+	m_lleg_health -= m_lleg_healthMax * part;
+	m_rleg_health -= m_rleg_healthMax * part;
+}
+
 /* @socom-skeleton stub TickStun__10CZSealBodyFf */
 /* release 0x2a0170: deviating; without a running stun m_am_stunned is cleared (0x2a0268 (release)) */
 void CZSealBody::TickStun(float dT)

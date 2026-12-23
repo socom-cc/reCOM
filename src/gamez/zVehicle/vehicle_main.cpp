@@ -33,6 +33,7 @@
 
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zMath/zmath.h"
+#include "gamez/zFTS/zfts.h" /* ParseTeamBlock */
 
 #include "posix/strcasecmp.h"
 
@@ -43,6 +44,7 @@ extern CAiMaps AiMaps; /* ai_maps.cpp (0x49b190) */
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body Parse__9AI_PARAMSFP5_zrdr */
+/* s2_proto 0x1d2160: deviating; the decay of the awareness is made negative, whatever sign the data gives it */
 void AI_PARAMS::Parse(_zrdr* reader)
 {
 	/* 0x1a3bf0: each value found sets its mask bit */
@@ -86,6 +88,9 @@ void AI_PARAMS::Parse(_zrdr* reader)
 
 		if (zrdr_findreal(sensors, "thip_range", &thip_range, 1))
 			mask |= 0x200;
+
+		if (mask & 0x80)
+			aware_decay = -fabsf(aware_decay);
 	}
 
 	if (zrdr_finduint(reader, "respawn", &respawn, 1))
@@ -93,6 +98,7 @@ void AI_PARAMS::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton stub Merge__9AI_PARAMSFRC9AI_PARAMSRC9AI_PARAMS */
+/* s2_proto 0x1d1ed0: deviating; compiler only; the same operations in another order */
 void AI_PARAMS::Merge(const AI_PARAMS &a, const AI_PARAMS &b)
 {
 	/* 0x1a3930: per value, a's when a sets it (mask bit), else b's when b sets it, else
@@ -115,37 +121,63 @@ void AI_PARAMS::Merge(const AI_PARAMS &a, const AI_PARAMS &b)
 	mask = a.mask | b.mask;
 }
 
+/* s2_proto 0x1d1e40: new; the cosine between a turret's barrel and the way to its target from which it fires: 10 degrees without discipline, 2 with the full (0x5590b0 and 0x5590b8, their guards 0x5590b4 and 0x5590bc) */
+f32 GetTurretAimCos(const AI_PARAMS *params)
+{
+	/* guess: the names */
+	static f32 loose_cos = cosf(0.17453293f /* 0x3e32b8c2, 10 degrees */);
+	static f32 tight_cos = cosf(0.034906585f /* 0x3d0efa35, 2 degrees */);
+	return loose_cos * (1.0f - params->target_discipline) + tight_cos * params->target_discipline;
+}
+
+/* s2_proto 0x1d1bc0: new; the starts of a setup or respawn_setup block, { { name dir } ... } (was twice in line in Load, for "setup" and in another form for "start") */
+void CVehicleRdr::ReadStartList(startvec *starts, _zrdr *node)
+{
+	if (node == NULL)
+		return;
+
+	/* the count is held to 0 .. 4 (0x557cb4, 0x557cb8 (s2)), the loop is not: a longer list writes past the four
+	 * starts (ELF quirk kept) */
+	s32 count = node->GetArraySize();
+	starts->m_count = (u32)count;
+	saturate<u32>(starts->m_count, 0, 4);
+
+	for (u32 i = 0; (s32)i < count; i++)
+	{
+		_zrdr* item = node->Get(i);
+		_zrdr* dirnode = item->Get(1);
+		s32 dir;
+
+		if (dirnode->type == ZRDR_INTEGER)
+			dir = dirnode->integer;
+		else if (dirnode->type == ZRDR_REAL)
+			dir = (s32)dirnode->real;
+		else
+			dir = 0;
+
+		_zrdr* namenode = item->Get(0);
+		char* name = namenode->type == ZRDR_STRING ? namenode->string : NULL;
+		start* dest = &starts->m_start[i];
+
+		if (name == NULL)
+			dest->m_name[0] = '\0';
+		else
+			strncpy(dest->m_name, name, 16);
+
+		dest->m_dir = dir;
+	}
+}
+
 /* @socom-skeleton stub __ct__11CVehicleRdrFv */
+/* s2_proto 0x1d1ba0: deviating; compiler only; the vector's constructor in line (its size cleared here) */
 CVehicleRdr::CVehicleRdr()
 	: std::vector<CVehicleRdrEntry>()
 {
 	/* 0x1a38e0: only the vector base (capacity 0, size 0, no storage) */
 }
 
-/* port: body __ct__9AI_PARAMSFv (no owner in the render) */
-AI_PARAMS::AI_PARAMS()
-{
-	/* 0x1a5270: no value set (mask 0) and the defaults Merge falls back to. The roster
-	 * vector's resize (0x1a3e60) builds each new CVehicleRdrEntry with it, so a value
-	 * neither the roster entry nor the character type sets keeps these */
-	mask = 0;
-	accuracy = 0.800000012f /* 0x3f4ccccd */;
-	courage = 0.600000024f /* 0x3f19999a */;
-	surrender = 0.200000003f /* 0x3e4ccccd */;
-	stealth = 0.5f;
-	training = 0.5f;
-	visual_sens = 0.800000012f /* 0x3f4ccccd */;
-	visual_range = 400.0f;
-	visual_fov = 60.0f;
-	aware_decay = -0.075000003f /* 0x3d99999a */;
-	thip_range = 25.0f;
-	respawn = 0;
-	target_delay = 0.75f;
-	target_discipline = 0.5f;
-	m_veh = NULL;
-}
-
 /* @socom-skeleton body Close__11CVehicleRdrFv */
+/* s2_proto 0x1d1a80: deviating; compiler only; the temporary vector's destructor called by the jump 0x1d1b70 */
 void CVehicleRdr::Close()
 {
 	/* 0x1a3810: the entries cleared, then the vector swapped with an empty temporary that is
@@ -156,15 +188,44 @@ void CVehicleRdr::Close()
 }
 
 /* @socom-skeleton body Open__11CVehicleRdrFPCc */
+/* s2_proto 0x1d1950: deviating; the walk over the file's list stands here (was in Load) */
 bool CVehicleRdr::Open(const char* name)
 {
 	CRdrFile* file = zrdr_read(name, NULL, 0);
-	bool success = Load(file);
+	_zrdr* list = NULL;
+
+	if (file != NULL)
+		list = file->Get(0);
+
+	if (list != NULL)
+	{
+		/* one entry per element of the reader's first array */
+		s32 count = list->GetArraySize();
+		resize(count);
+
+		for (u32 i = 0; (s32)i < count; i++)
+		{
+			Load(&data()[i], list->Get(i));
+#ifdef SOCOM_PORT
+			CVehicleRdrEntry* dest = &data()[i];
+			SOCOM_PORT_TRACE("VEH: %u %s '%s' type %u %s team 0x%x starts %u respawns %u flags %s%s%s%s%s%s ai mask 0x%x acc %d cour %d surr %d sens %d range %d fov %d decay %d thip %d resp %u delay %d disc %d",
+				i, dest->m_name, dest->m_display_name, (u32)dest->m_type, dest->m_character, (u32)dest->m_teamMask, dest->m_start.m_count, dest->m_respawn.m_count,
+				dest->m_debug ? "D" : "-", dest->m_disabled ? "X" : "-", dest->m_nofade ? "F" : "-", dest->m_noshoot ? "S" : "-",
+				dest->m_recycle ? "R" : "-", dest->m_nosnooze ? "Z" : "-", dest->m_aiParams.mask,
+				(int)(dest->m_aiParams.accuracy * 100.0f), (int)(dest->m_aiParams.courage * 100.0f), (int)(dest->m_aiParams.surrender * 100.0f),
+				(int)(dest->m_aiParams.visual_sens * 100.0f), (int)dest->m_aiParams.visual_range, (int)dest->m_aiParams.visual_fov,
+				(int)(dest->m_aiParams.aware_decay * 1000.0f), (int)dest->m_aiParams.thip_range, dest->m_aiParams.respawn,
+				(int)(dest->m_aiParams.target_delay * 1000.0f), (int)(dest->m_aiParams.target_discipline * 100.0f));
+#endif
+		}
+	}
+
 	zrdr_free(file);
-	return success;
+	return list != NULL;
 }
 
 /* @socom-skeleton body GetEntryByName__11CVehicleRdrCFPCc */
+/* s2_proto 0x1d1880: deviating; source unchanged; an entry is 352 bytes (was 268) */
 CVehicleRdrEntry * CVehicleRdr::GetEntryByName(const char *name) const
 {
 	/* 0x1a3720: the entry of that name (case-insensitive) */
@@ -182,184 +243,104 @@ CVehicleRdrEntry * CVehicleRdr::GetEntryByName(const char *name) const
 
 /* @socom-skeleton body Load__11CVehicleRdrFP5_zrdr */
 /* release 0x1a2e90: deviating; compiler only; both float to int conversions are inline cvt.w.s (0x1a3084, 0x1a3610 (release)) where the prototype calls fptosi */
-bool CVehicleRdr::Load(_zrdr* file)
+/* s2_proto 0x1d14d0: deviating; one entry's block (Open walks the list); "character" or "vehicle" gives the type and the name; the starts from "setup" alone (was "start" with "dir" too) and new ones from "respawn_setup"; no call signs for the squad without a display name (Kahuna, Boomer, Spectre, Jester) */
+void CVehicleRdr::Load(CVehicleRdrEntry *dest, _zrdr* node)
 {
-	/* 0x1a2e80: one entry per element of the reader's first array */
-	_zrdr* list = NULL;
+	/* 0x5095e0 (s2), new: what m_type means; "Undefined" and "Max" are never looked for. guess: the name */
+	static const char* type_names[4] = { "Undefined", "character", "vehicle", "Max" };
+	bool debug = false;
+	bool disabled = false;
+	bool nofade = false;
+	bool noshoot = false;
+	bool recycle = false;
+	bool nosnooze = false;
+	char* name = zrdr_findstring(node, "name");
+	char* display = zrdr_findstring(node, "display");
+	_zrdr* team = zrdr_findtag(node, "team");
+	u32 mask = 0;
 
-	if (file != NULL)
-		list = file->Get(0);
+	/* team: a mask of the listed teams; a team outside 0-31 ends the list and becomes the mask itself (ELF quirk
+	 * kept); in line in the executable */
+	if (team != NULL && team->IsArray())
+		mask = ParseTeamBlock(team);
 
-	if (list == NULL)
-		return false;
+	zrdr_findbool(node, "debug", &debug);
+	zrdr_findbool(node, "disabled", &disabled);
+	zrdr_findbool(node, "nofade", &nofade);
+	zrdr_findbool(node, "noshoot", &noshoot);
+	zrdr_findbool(node, "recycle", &recycle);
+	zrdr_findbool(node, "nosnooze", &nosnooze);
+	dest->m_aiParams.Parse(zrdr_findtag(node, "ai_params"));
 
-	s32 count = list->GetArraySize();
-	resize(count);
+	if (name == NULL)
+		dest->m_name[0] = '\0';
+	else
+		strncpy(dest->m_name, name, 32);
 
-	for (u32 i = 0; (s32)i < count; i++)
+	if (display == NULL)
+		dest->m_display_name[0] = '\0';
+	else
+		strncpy(dest->m_display_name, display, 32);
+
+	/* the first of the two tags that stands there; without one the entry stays as the constructor left it */
+	for (s32 i = 1; i < 3; i++)
 	{
-		CVehicleRdrEntry* dest = &data()[i];
-		bool debug = false;
-		bool disabled = false;
-		bool nofade = false;
-		bool noshoot = false;
-		bool recycle = false;
-		bool nosnooze = false;
-		_zrdr* node = list->Get(i);
-		char* name = zrdr_findstring(node, "name");
-		char* display = zrdr_findstring(node, "display");
-		_zrdr* team = zrdr_findtag(node, "team");
-		u32 mask = 0;
+		char* what = zrdr_findstring(node, type_names[i]);
 
-		/* team: a mask of the listed teams; a team outside 0-31 ends the list and becomes
-		 * the mask itself (ELF quirk kept) */
-		if (team != NULL && team->IsArray())
+		if (what != NULL)
 		{
-			u32 bits = 0;
-			mask = bits;
-
-			for (u32 j = 0; j < team->GetArraySize(); j++)
-			{
-				_zrdr* item = team->Get(j);
-				s32 value;
-
-				if (item->type == ZRDR_INTEGER)
-					value = item->integer;
-				else if (item->type == ZRDR_REAL)
-					value = (s32)item->real;
-				else
-					value = 0;
-
-				mask = (u32)value;
-
-				if (value < 0 || value > 31)
-					break;
-
-				bits |= 1 << (value & 31);
-				mask = bits;
-			}
+			dest->SetCharacterName(what);
+			dest->m_type = (u8)i;
+			break;
 		}
-
-		zrdr_findbool(node, "debug", &debug);
-		zrdr_findbool(node, "disabled", &disabled);
-		zrdr_findbool(node, "nofade", &nofade);
-		zrdr_findbool(node, "noshoot", &noshoot);
-		zrdr_findbool(node, "recycle", &recycle);
-		zrdr_findbool(node, "nosnooze", &nosnooze);
-		char* character = zrdr_findstring(node, "character");
-		dest->m_aiParams.Parse(zrdr_findtag(node, "ai_params"));
-
-		if (name == NULL)
-			dest->m_name[0] = '\0';
-		else
-			strncpy(dest->m_name, name, 32);
-
-		if (display == NULL)
-			dest->m_display_name[0] = '\0';
-		else
-			strncpy(dest->m_display_name, display, 32);
-
-		if (character == NULL)
-			dest->m_character[0] = '\0';
-		else
-			strncpy(dest->m_character, character, 48);
-
-		dest->m_teamMask = (s32)mask;
-		dest->m_debug = debug;
-		dest->m_disabled = disabled;
-		dest->m_nofade = nofade;
-		dest->m_noshoot = noshoot;
-		dest->m_recycle = recycle;
-		dest->m_nosnooze = nosnooze;
-
-		/* the squad's call signs when no display name is given */
-		if (dest->m_display_name[0] == '\0')
-		{
-			if (strcasecmp(name, "player") == 0)
-				strncpy(dest->m_display_name, "Kahuna", 32);
-			else if (strcasecmp(name, "Hutchins") == 0)
-				strncpy(dest->m_display_name, "Boomer", 32);
-			else if (strcasecmp(name, "Dimone") == 0)
-				strncpy(dest->m_display_name, "Spectre", 32);
-
-			if (strcasecmp(name, "Bailey") == 0)
-				strncpy(dest->m_display_name, "Jester", 32);
-		}
-
-		startvec* starts = &dest->m_start;
-		_zrdr* start = zrdr_findtag(node, "start");
-
-		if (start != NULL)
-		{
-			/* start <name>, with dir on the entry: one start */
-			u32 len = start->GetArraySize();
-
-			if (len > 1)
-			{
-				s32 dir = 0;
-				_zrdr* item = start->Get(1);
-				char* startname = item->type == ZRDR_STRING ? item->string : NULL;
-				zrdr_findint(node, "dir", &dir, 1);
-				starts->m_count = 1;
-				saturate<u32>(starts->m_count, 0, 4);
-
-				if (startname == NULL)
-					starts->m_start[0].m_name[0] = '\0';
-				else
-					strncpy(starts->m_start[0].m_name, startname, 16);
-
-				starts->m_start[0].m_dir = dir;
-			}
-		}
-		else if (_zrdr* setup = zrdr_findtag(node, "setup"))
-		{
-			/* setup { { name dir } ... }: the count is saturated to 4, the loop is not
-			 * (ELF quirk kept) */
-			s32 len = setup->GetArraySize();
-			starts->m_count = (u32)len;
-			saturate<u32>(starts->m_count, 0, 4);
-
-			for (u32 j = 0; (s32)j < len; j++)
-			{
-				_zrdr* item = setup->Get(j);
-				_zrdr* dirnode = item->Get(1);
-				s32 dir;
-
-				if (dirnode->type == ZRDR_INTEGER)
-					dir = dirnode->integer;
-				else if (dirnode->type == ZRDR_REAL)
-					dir = (s32)dirnode->real;
-				else
-					dir = 0;
-
-				_zrdr* namenode = item->Get(0);
-				char* startname = namenode->type == ZRDR_STRING ? namenode->string : NULL;
-
-				if (startname == NULL)
-					starts->m_start[j].m_name[0] = '\0';
-				else
-					strncpy(starts->m_start[j].m_name, startname, 16);
-
-				starts->m_start[j].m_dir = dir;
-			}
-		}
-
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("VEH: %u %s '%s' char %s team 0x%x starts %u flags %s%s%s%s%s%s ai mask 0x%x acc %d cour %d surr %d sens %d range %d fov %d decay %d thip %d resp %u delay %d disc %d",
-			i, dest->m_name, dest->m_display_name, dest->m_character, (u32)dest->m_teamMask, dest->m_start.m_count,
-			dest->m_debug ? "D" : "-", dest->m_disabled ? "X" : "-", dest->m_nofade ? "F" : "-", dest->m_noshoot ? "S" : "-",
-			dest->m_recycle ? "R" : "-", dest->m_nosnooze ? "Z" : "-", dest->m_aiParams.mask,
-			(int)(dest->m_aiParams.accuracy * 100.0f), (int)(dest->m_aiParams.courage * 100.0f), (int)(dest->m_aiParams.surrender * 100.0f),
-			(int)(dest->m_aiParams.visual_sens * 100.0f), (int)dest->m_aiParams.visual_range, (int)dest->m_aiParams.visual_fov,
-			(int)(dest->m_aiParams.aware_decay * 1000.0f), (int)dest->m_aiParams.thip_range, dest->m_aiParams.respawn,
-			(int)(dest->m_aiParams.target_delay * 1000.0f), (int)(dest->m_aiParams.target_discipline * 100.0f));
-#endif
 	}
 
-	return true;
+	dest->m_teamMask = (s32)mask;
+	dest->m_debug = debug;
+	dest->m_disabled = disabled;
+	dest->m_nofade = nofade;
+	dest->m_noshoot = noshoot;
+	dest->m_recycle = recycle;
+	dest->m_nosnooze = nosnooze;
+	ReadStartList(&dest->m_start, zrdr_findtag(node, "setup"));
+	ReadStartList(&dest->m_respawn, zrdr_findtag(node, "respawn_setup"));
+}
+
+/* s2_proto 0x1d1330: new; written out now (the vector's resize did it in line before); m_respawnIndex is left alone */
+CVehicleRdrEntry::CVehicleRdrEntry()
+{
+	m_type = 0;
+	m_start.m_count = 0;
+
+	for (s32 i = 0; i < 4; i++)
+	{
+		m_start.m_start[i].m_dir = 0;
+		m_start.m_start[i].m_name[0] = '\0';
+	}
+
+	m_respawn.m_count = 0;
+
+	for (s32 i = 0; i < 4; i++)
+	{
+		m_respawn.m_start[i].m_dir = 0;
+		m_respawn.m_start[i].m_name[0] = '\0';
+	}
+
+	m_teamMask = 0;
+	m_debug = 0;
+	m_disabled = 0;
+	m_nofade = 0;
+	m_noshoot = 0;
+	m_recycle = 0;
+	m_nosnooze = 0;
+	m_startIndex = 0;
+	m_name[0] = '\0';
+	m_display_name[0] = '\0';
+	m_character[0] = '\0';
 }
 
 /* @socom-skeleton body SetCharacterName__16CVehicleRdrEntryFPCc */
+/* s2_proto 0x1d12f0: deviating; compiler only; the same operations in another order */
 void CVehicleRdrEntry::SetCharacterName(const char* name)
 {
 	if (!name)
@@ -368,79 +349,85 @@ void CVehicleRdrEntry::SetCharacterName(const char* name)
 		strncpy(m_character, name, 48);
 }
 
+/* port: file-local helper for the draw the executable has in line, twice in Randomize and twice in GetStartMatrix */
+static u32 vehicle_draw_start(const startvec *starts)
+{
+	if (starts->m_count == 0)
+		return 0;
+
+	u32 last = starts->m_count - 1;
+	return last == 0 ? 0 : (u32)(rand() % (s32)(last + 1));
+}
+
 /* @socom-skeleton stub Randomize__16CVehicleRdrEntryFb */
+/* s2_proto 0x1d11a0: deviating; the respawn's start is drawn too; a respawning character starts at any start (was: always the first, the others being for its return) */
 void CVehicleRdrEntry::Randomize(bool first)
 {
-	/* 0x1a2dd0: pick one of the starts at random, the first one when asked, when there
-	 * are none, or for a respawning character */
-	if (first || m_start.m_count == 0 || m_aiParams.respawn != 0)
-	{
-		m_startIndex = 0;
-		return;
-	}
+	/* 0x1a2dd0: pick one of the starts at random, the first one when asked or when there are none */
+	m_startIndex = first ? 0 : vehicle_draw_start(&m_start);
+	m_respawnIndex = first ? 0 : vehicle_draw_start(&m_respawn);
+}
 
-	u32 last = m_start.m_count - 1;
-	m_startIndex = last == 0 ? 0 : rand() % (s32)(last + 1);
+/* s2_proto 0x1d10e0: new; the chosen respawn's name (an AI map location), NULL past the count */
+const char * CVehicleRdrEntry::GetRespawnName() const
+{
+	if (m_respawnIndex >= m_respawn.m_count)
+		return NULL;
+
+	return m_respawn.m_start[m_respawnIndex].m_name;
+}
+
+/* s2_proto 0x1d10a0: new; the chosen respawn's direction, 0 past the count */
+int CVehicleRdrEntry::GetRespawnDir() const
+{
+	if (m_respawnIndex >= m_respawn.m_count)
+		return 0;
+
+	return m_respawn.m_start[m_respawnIndex].m_dir;
 }
 
 /* @socom-skeleton stub GetStart__16CVehicleRdrEntryCFUiRPCcRi */
-bool CVehicleRdrEntry::GetStart(unsigned int index, const char *&name, int &dir) const
-{
-	/* 0x1a2d90: start index's name and direction; nothing is written past the count. Returns
-	 * whether the index is one (CZSealBody::DoRespawn tests it) */
-	if (index < m_start.m_count)
-	{
-		name = m_start.m_start[index].m_name;
-		dir = m_start.m_start[index].m_dir;
-		return true;
-	}
-
-	return false;
-}
+/* s2_proto: removed; CZSealBody::DoRespawn, its one caller, takes the respawn drawn by Randomize */
 
 /* @socom-skeleton stub GetStartPos__16CVehicleRdrEntryCFv */
+/* s2_proto 0x1d1160: deviating; source unchanged; the layout (the index is four bits) */
 char * CVehicleRdrEntry::GetStartPos() const
 {
 	/* 0x1a2d60: the chosen start's name (an AI map location), NULL past the count */
-	if ((u32)m_startIndex >= m_start.m_count)
+	if (m_startIndex >= m_start.m_count)
 		return NULL;
 
 	return const_cast<char*>(m_start.m_start[m_startIndex].m_name);
 }
 
 /* @socom-skeleton stub GetStartDir__16CVehicleRdrEntryCFv */
+/* s2_proto 0x1d1120: deviating; source unchanged; the layout (the index is four bits) */
 int CVehicleRdrEntry::GetStartDir() const
 {
 	/* 0x1a2d20: the chosen start's direction, 0 past the count */
-	if ((u32)m_startIndex >= m_start.m_count)
+	if (m_startIndex >= m_start.m_count)
 		return 0;
 
 	return m_start.m_start[m_startIndex].m_dir;
 }
 
 /* @socom-skeleton stub GetStartMatrix__16CVehicleRdrEntryFR7CMatrixUi */
+/* s2_proto 0x1d0e70: deviating; index -1 draws the respawn's start too, and for a respawning character any start; a given index keeps its lower four bits */
 unsigned char CVehicleRdrEntry::GetStartMatrix(CMatrix &matrix, unsigned int index)
 {
 	/* 0x1a2bd0: the start's matrix from its AI map cell (index -1: pick one as Randomize
 	 * does); false when the start or its cell is not found */
 	if (index == (unsigned int)-1)
 	{
-		if (m_start.m_count == 0 || m_aiParams.respawn != 0)
-		{
-			m_startIndex = 0;
-		}
-		else
-		{
-			u32 last = m_start.m_count - 1;
-			m_startIndex = last == 0 ? 0 : rand() % (s32)(last + 1);
-		}
+		m_startIndex = vehicle_draw_start(&m_start);
+		m_respawnIndex = vehicle_draw_start(&m_respawn);
 	}
 	else
 	{
-		m_startIndex = (s32)index;
+		m_startIndex = index & 0xf;
 	}
 
-	if ((u32)m_startIndex >= m_start.m_count)
+	if (m_startIndex >= m_start.m_count)
 		return false;
 
 	s32 dir = m_start.m_start[m_startIndex].m_dir;
@@ -462,3 +449,35 @@ unsigned char CVehicleRdrEntry::GetStartMatrix(CMatrix &matrix, unsigned int ind
 	matrix.m_matrix[3][2] = pos.z;
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x1d3170: new; library instance; std::__vector_deleter<CVehicleRdrEntry,std::allocator<CVehicleRdrEntry>>::~__vector_deleter */
+/* s2_proto 0x516be8: new; the string "name" */
+/* s2_proto 0x516c40: new; the string "ai_params" */
+/* s2_proto 0x516c58: new; the string "respawn_setup" */
+/* 0x1d1ad0 (s2), changed: library instance; the vector of CVehicleRdrEntry, whose entries are 352 bytes (were 268): its end, through 0x1d3170 */
+/* 0x1d1b30 (s2), changed: library instance; the vector of CVehicleRdrEntry, whose entries are 352 bytes (were 268): swap */
+/* s2_proto 0x1d1b70: new; library instance; a jump to clear (0x1d3160) */
+/* s2_proto 0x1d1d60: new; a second copy of ParseTeamBlock (0x22bc50 (s2), gamez/zFTS/fts_player.cpp), byte for byte; the source has the one in zFTS */
+/* 0x1d2440 (s2), changed: library instance; the vector of CVehicleRdrEntry, whose entries are 352 bytes (were 268): resize */
+/* 0x1d2570 (s2), changed: library instance; the vector of CVehicleRdrEntry, whose entries are 352 bytes (were 268): erase */
+/* 0x1d2750 (s2), changed: library instance; the vector of CVehicleRdrEntry, whose entries are 352 bytes (were 268): insert */
+/* s2_proto 0x1d2e60: new; CVehicleRdrEntry's copy constructor, which the compiler makes */
+/* 0x1d3160 (s2), changed: library instance; the vector of CVehicleRdrEntry, whose entries are 352 bytes (were 268): clear */
+/* s2_proto 0x5095e4: new; the second name of type_names (0x5095e0), where the search for an entry's type starts */
+/* s2_proto 0x557cb4: new; 0, the least number of starts (ReadStartList) */
+/* s2_proto 0x557cb8: new; 4, the most */
+/* s2_proto 0x5590b4: new; the guard of loose_cos (0x5590b0), GetTurretAimCos */
+/* s2_proto 0x5590b8: new; tight_cos, GetTurretAimCos */
+/* s2_proto 0x5590bc: new; its guard */
+/* s2_proto 0x5d1745: new; no object: the constant 0x5d1745 (2^31 / 352), the most entries a vector takes (insert, 0x1d2c54) */
+/* 0x1a41a0 (release), gone in SOCOM 2: CVehicleRdrEntry's assignment, in line now */
+/* 0x1a51e0 (release), gone in SOCOM 2: AI_PARAMS's copy constructor, in line now */
+/* 0x1a3910, 0x1a51b0, 0x1a51c0 (release), gone in SOCOM 2: library instances: the parts of the vector's older form */
+/* s2_proto: removed; (0x460ea8) the string "Kahuna", a squad name; and beside the squad names 0x460ea0 "player", 0x460ee8 "start", 0x460ef0 "dir", 0x460e28 "name" (now 0x516be8), 0x460e80 "character" (in type_names now), 0x460e90 "ai_params" (now 0x516c40) and the number 0x48c7fc (4 starts, now 0x557cb8) */
+/* s2_proto: removed; (0x460eb0) the string "Hutchins", a squad name */
+/* s2_proto: removed; (0x460ec0) the string "Boomer", a squad name */
+/* s2_proto: removed; (0x460ec8) the string "Dimone", a squad name */
+/* s2_proto: removed; (0x460ed0) the string "Spectre", a squad name */
+/* s2_proto: removed; (0x460ed8) the string "Bailey", a squad name */
+/* s2_proto: removed; (0x460ee0) the string "Jester", a squad name */

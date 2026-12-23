@@ -28,7 +28,7 @@
 #include "gamez/zGrid/zgrid.h" /* CGrid::m_ClutterAnimManager (PostCreateSeal) */
 #include "zseal.h"
 #include "gamez/zFTS/zfts.h" /* theMission, ftsGetPlayer (DoRespawn) */
-#include "gamez/zVehicle/zvehicle.h" /* CVehicleRdrEntry::GetStart (DoRespawn) */
+#include "gamez/zVehicle/zvehicle.h" /* CVehicleRdrEntry (DoRespawn) */
 #include "gamez/zCamera/zcam.h" /* appCamera (ReCreate) */
 #include <new> /* placement new (ReCreate) */
 #include "gamez/zInput/zinput.h" /* CRemoteCtrl (CreateRemoteSeal) */
@@ -485,7 +485,9 @@ void CZSealBody::DoRespawn()
 
 	CSealCtrlAi *ai = ctrl->GetSealCtrlAi();
 	const CVehicleRdrEntry *veh = ai->m_aiParams.m_veh;
-	s32 count = veh->m_start.m_count;
+	/* SOCOM 2: the places to come back to are a list of their own (respawn_setup; were the starts after the first).
+	 * The choice among them is still SOCOM 1's: the target (0x2d44c0 (s2)) draws one with CVehicleRdrEntry::Randomize */
+	s32 count = veh->m_respawn.m_count;
 	/* release 0x48dde4 / 0x48dde8: new; the squared distance a respawn prefers (250000, set
 	 * once under its guard byte); the start whose squared distance from the player lies nearest
 	 * to it wins (0x294e0c .. 0x294f6c (release)). name: the user's decision, row M170 */
@@ -497,15 +499,12 @@ void CZSealBody::DoRespawn()
 	int bestDir = 0;
 	CPnt3D bestPos;
 
-	for (s32 i = 1; i < count; i++)
+	for (s32 i = 0; i < count; i++)
 	{
-		const char *name = NULL;
-		int dir = 0;
+		const char *name = veh->m_respawn.m_start[i].m_name;
+		int dir = veh->m_respawn.m_start[i].m_dir;
 		CAiMapLoc loc;
 		CPnt3D pos;
-
-		if (!veh->GetStart(i, name, dir))
-			continue;
 
 		if (!AiMaps.GetLocation(name, loc))
 			continue;

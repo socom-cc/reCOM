@@ -99,6 +99,7 @@ template <class T> static inline const T &_max(const T &a, const T &b) { return 
 template <class T> static inline const T &_min(const T &a, const T &b) { return b < a ? b : a; }
 }
 
+/* s2_proto 0x1d2520: deviating; compiler only; the instance for u32, which zVehicle's ReadStartList uses; no other operand */
 template <class T> static inline bool _saturate(T *value, const T &lo, const T &hi)
 {
 	if (hi < *value)

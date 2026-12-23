@@ -65,11 +65,16 @@ class CTurretDef;
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
+#include <algorithm>
 
+#include "gamez/zAI/zai.h"
+#include "gamez/zEntity/ent_dipool.h"
 #include "gamez/zFTS/zfts.h"     /* ParseTeamBlock */
 #include "gamez/zMath/zmath_vu.h" /* Vu0MatrixInverseWithUniformScale */
+#include "gamez/zNetwork/znet.h" /* theNetwork */
+#include "gamez/zNode/node_universe.h"
 #include "gamez/zNode/node_world.h"
-#include "gamez/zValve/zvalve.h"
+#include "gamez/zUtil/util_stable.h"
 #include "gamez/zWeapon/zweapon.h"
 
 /* port: file-local helpers for what the ELF inlines: Rfloat::operator float (0x25aba0; the
@@ -127,50 +132,66 @@ static const char *turret_first_string(_zrdr *tag)
 	return item->type == ZRDR_STRING ? item->string : NULL;
 }
 
-/* port: the sight test the release inlines three times (AcquireTarget twice, Tick once;
- * 0x396fd0-0x397098 (release)): the entity on an AI map cell that is not inside, then a draw
- * of Rfloat {0, 1} (its new constructor 0x17d9a0 (release), operator float) against a chance
- * of 1, a quarter on soils 2, 4, 5, 12. The prototype's test (AcquireTarget only) also needed
- * the entity inside the view cone, quartered the chance in walkable shadow and doubled it
- * while the entity moved (is_moving inline, release: removed with its statics
- * _vel$localstatic3$is_moving 0x4768b0 (900) and its guard 0x4768b4) */
-static bool turret_sees(CEntity *ent)
+/* port: the inline CAiTimer countdown: true when the time has run out; an infinite timer (-1) never does */
+static bool turret_timer_ready(CAiTimer &timer, float dT)
 {
-	CAiCell *cell = AiMaps.GetCell(ent->m_mapLocValid);
-
-	if (cell == NULL || cell->m_inside)
+	if (timer.m_timer == CAiTimer::infinite)
 		return false;
 
-	f32 chance = 1.0f;
-	u32 soil = cell->m_soil;
-
-	if (soil == 2 || soil == 4 || soil == 12 || soil == 5)
-		chance *= 0.25f;
-
-	Rfloat draw(0.0f, 1.0f); /* the new constructor 0x17d9a0 (release) (zAI) */
-	return turret_draw(draw) <= chance;
+	timer.m_timer -= dT;
+	return timer.m_timer != CAiTimer::infinite && timer.m_timer <= 0.0f;
 }
 
+/* the unit's copy of the string table (0x5df870 (s2), one per unit) */
+static CSTable MultiplayerMsgStrings;
+
 /* @socom-skeleton stub turret_debug_mask */
-static int turret_debug_mask;
+/* s2_proto 0x559b88: deviating; seven bits now, set to 1, 0, 1, 1, 0, 0, 0 by the static initialiser (was one word, 0); still read by nothing. guess: that they are bits of one structure */
+static struct
+{
+	u32 m_bit0 : 1;
+	u32 m_bit1 : 1;
+	u32 m_bit2 : 1;
+	u32 m_bit3 : 1;
+	u32 m_bit4 : 1;
+	u32 m_bit5 : 1;
+	u32 m_bit6 : 1;
+	u32 m_unused : 25;
+} turret_debug_mask = { 1, 0, 1, 1, 0, 0, 0, 0 };
 
 /* @socom-skeleton stub m_turret_def__7CTurret */
+/* s2_proto 0x5df8a0: deviating; source unchanged; the definitions are 412 bytes each */
 CTurretDefVector CTurret::m_turret_def;
+
+/* s2_proto 0x5df8c0: new; every turret (the vector's allocator, size 0x5df8c4 and data 0x5df8c8) */
+CTurretList CTurret::m_turret_list;
+
+int CTurret::m_num_turrets; /* 0x559b84 (s2) */
+/* s2_proto 0x558aa4: new; -1: no limit on the turrets made */
+int CTurret::m_max_turrets = -1;
 
 /* @socom-skeleton stub __ct__10CTurretDefFv */
 /* release 0x3994f0: deviating; the default accuracy is 0.8 (0x3f4ccccd, 0x3996f8 (release)), was 0.6; the trigger sums in float (compiler only, see turret_rearm) */
+/* s2_proto 0x3e52d0: deviating; yaw +-60 and pitch +-30 degrees (were 179.9 and 89.9), a target_discipline of 0.996195 instead of the class default; the weapon and ammunition are ids, none; AI-driven; the turn rates 1, not thermal, the look direction -z. Not set, as in the target: the limits' sines and cosines, the view angle and the mounting values (Parse sets them) */
 CTurretDef::CTurretDef()
 {
 	/* 0x37ccf0: the inline CAiTrigger and AI_PARAMS defaults first, then the definition's own:
-	 * empty strings, up 1 + 0..1 s, down 2 + 0..2 s, yaw +-179.9, pitch +-89.9 degrees,
-	 * accuracy 0.8 (release; 0.6 in the prototype), visual range 1000 */
+	 * empty strings, up 1 + 0..1 s, down 2 + 0..2 s, accuracy 0.8 (release; 0.6 in the prototype),
+	 * visual range 1000 */
+	m_weapon = EQUIP_ITEM::EQUIP_NONE;
+	m_ammo = EQUIP_AMMO::AMMO_NONE;
+	m_flags.m_active = 0;
+	m_flags.m_is_ai = 0;
+	m_flags.m_triggered = 0;
+	m_flags.m_built = 0;
+	m_flags.m_autoscan = 0;
+	m_flags.m_enabled = 0;
+	m_flags.m_unused = 0;
 	turret_trigger_init(m_trigger);
 	m_name[0] = '\0';
 	m_activate[0] = '\0';
 	m_destroy_anim[0] = '\0';
 	m_effect[0] = '\0';
-	m_weapon[0] = '\0';
-	m_ammo[0] = '\0';
 	m_parts[0][0] = '\0';
 	m_parts[1][0] = '\0';
 	m_parts[2][0] = '\0';
@@ -182,22 +203,26 @@ CTurretDef::CTurretDef()
 	m_trigger.m_up_time.m_min = 1.0f;
 	m_trigger.m_up_time.m_range = 1.0f;
 	turret_rearm(m_trigger);
-	m_yaw[0] = -3.1398473f;
-	m_yaw[1] = 3.1398473f;
-	m_pitch[0] = -1.56905103f /* 0x3fc8d6aa */;
-	m_pitch[1] = 1.56905103f /* 0x3fc8d6aa */;
+	m_lookdir = CPnt3D::unit_nz;
+	m_yaw[0] = 0.0174532924f /* 0x3c8efa35 */ * -60.0f;
+	m_yaw[1] = 0.0174532924f /* 0x3c8efa35 */ * 60.0f;
+	m_pitch[0] = 0.0174532924f /* 0x3c8efa35 */ * -30.0f;
+	m_pitch[1] = 0.0174532924f /* 0x3c8efa35 */ * 30.0f;
+	m_yaw_rate = 1.0f;
+	m_pitch_rate = 1.0f;
+	m_flags.m_is_ai = 1;
 	m_aiParams.accuracy = 0.800000012f /* 0x3f4ccccd (release); the prototype's 0x3f19999a, 0.6 */;
 	m_aiParams.visual_range = 1000.0f;
+	m_aiParams.target_discipline = 0.99619502f /* 0x3f7f06a3, about cos 5 degrees */;
+	m_thermal = false;
 }
 
 /* @socom-skeleton stub __dt__10CTurretDefFv */
-CTurretDef::~CTurretDef()
-{
-	/* 0x37cca0: nothing to release */
-}
+/* s2_proto: removed; it had nothing to do; the vector drops its elements without it */
 
 /* @socom-skeleton stub Parse__10CTurretDefFPCcP5_zrdr */
 /* release 0x398d80: deviating; compiler only; the trigger's re-arm sums in float (add.s) where the prototype adds in double (fptodp, dpadd, dptofp; see turret_rearm) */
+/* s2_proto 0x3e4a20: deviating; new tags RATES, AI_LOOKDIR, MANUAL, AUTOSCAN, MOUNTABLE_RANGE, MOUNTABLE_ANGLE and THERMAL; ACTIVATE is no longer read; the weapon and the ammunition are looked up here (were kept by name); a second value of EFFECT that is no number is 0; the limits' sines and cosines and the view angle are made here (were in CTurret::Init), and the angle is held to its limits before the AI's parameters take it */
 void CTurretDef::Parse(const char *name, _zrdr *reader)
 {
 	/* 0x37c550: one ai_turrets.rdr TURRET entry (name, block); limits are given in degrees */
@@ -231,12 +256,10 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 		}
 	}
 
-	if (_zrdr *activate = zrdr_findtag(reader, "ACTIVATE"))
+	if (_zrdr *rates = zrdr_findtag(reader, "RATES"))
 	{
-		const char *s = turret_first_string(activate);
-
-		if (s != (const char *)-1)
-			turret_copy(m_activate, s);
+		zrdr_findreal(rates, "YAW", &m_yaw_rate, 1);
+		zrdr_findreal(rates, "PITCH", &m_pitch_rate, 1);
 	}
 
 	if (_zrdr *effect = zrdr_findtag(reader, "EFFECT"))
@@ -257,8 +280,8 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 
 	if (_zrdr *trigger = zrdr_findtag(reader, "TRIGGER"))
 	{
-		Rfloat dn = { 0.0f, 0.0f };
-		Rfloat up = { 0.0f, 0.0f };
+		Rfloat dn(0.0f, 0.0f);
+		Rfloat up(0.0f, 0.0f);
 		zrdr_findRfloat(trigger, "dn_time", &dn);
 		zrdr_findRfloat(trigger, "up_time", &up);
 		m_trigger.m_dn_time = dn;
@@ -266,11 +289,31 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 		turret_rearm(m_trigger);
 	}
 
-	m_aiParams.Parse(zrdr_findtag(reader, "ai_params"));
-	f32 health = 0.0f;
+	zrdr_findPNT3D(reader, "AI_LOOKDIR", &m_lookdir);
 
-	if (zrdr_findreal(reader, "HEALTH", &health, 1))
-		m_health = health;
+	if (zrdr_findtag(reader, "MANUAL") != NULL)
+		m_flags.m_is_ai = 0;
+
+	if (zrdr_findtag(reader, "AUTOSCAN") != NULL)
+		m_flags.m_autoscan = 1;
+
+	f32 value = 0.0f;
+
+	if (!zrdr_findreal(reader, "MOUNTABLE_RANGE", &value, 1))
+		value = 22.0f;
+
+	value *= value;
+	m_mount_range_sq = value;
+
+	if (!zrdr_findreal(reader, "MOUNTABLE_ANGLE", &value, 1))
+		value = 45.0f;
+
+	value = cosf(0.0174532924f /* 0x3c8efa35 */ * value);
+	m_mount_cos = value;
+	m_aiParams.Parse(zrdr_findtag(reader, "ai_params"));
+
+	if (zrdr_findreal(reader, "HEALTH", &value, 1))
+		m_health = value;
 
 	if (_zrdr *weapon = zrdr_findtag(reader, "WEAPON"))
 	{
@@ -279,7 +322,7 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 			const char *s = turret_first_string(wname);
 
 			if (s != (const char *)-1)
-				turret_copy(m_weapon, s);
+				m_weapon = CZWeapon::GetWeaponId(s);
 		}
 
 		if (_zrdr *ammo = zrdr_findtag(weapon, "AMMO"))
@@ -287,7 +330,7 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 			const char *s = turret_first_string(ammo);
 
 			if (s != (const char *)-1)
-				turret_copy(m_ammo, s);
+				m_ammo = CZAmmo::GetAmmoId(s);
 		}
 	}
 
@@ -298,9 +341,35 @@ void CTurretDef::Parse(const char *name, _zrdr *reader)
 		if (s != (const char *)-1)
 			turret_copy(m_destroy_anim, s);
 	}
+
+	m_yaw_min_sin = sinf(m_yaw[0]);
+	m_yaw_min_cos = cosf(m_yaw[0]);
+	m_yaw_max_sin = sinf(m_yaw[1]);
+	m_yaw_max_cos = cosf(m_yaw[1]);
+	m_pitch_min_sin = sinf(m_pitch[0]);
+	m_pitch_min_cos = cosf(m_pitch[0]);
+	m_pitch_max_sin = sinf(m_pitch[1]);
+	m_pitch_max_cos = cosf(m_pitch[1]);
+	/* ai::_max<f> (0x26c8a0): c.lt a, b ? b : a */
+	f32 a = fabsf(m_yaw[0]);
+	f32 b = fabsf(m_yaw[1]);
+	f32 yaw = a < b ? b : a;
+	a = fabsf(m_pitch[0]);
+	b = fabsf(m_pitch[1]);
+	f32 pitch = a < b ? b : a;
+	f32 fov = yaw < pitch ? pitch : yaw;
+	/* _saturate<f> (0x1a8dd0): !(v <= max) -> max, else v < min -> min */
+	saturate(fov, 0.01f /* 0x3c23d70a */, 1.5707964f /* 0x3fc90fdb */);
+	m_fov = fov;
+	m_aiParams.visual_fov = fov; /* ELF quirk kept: radians, where ai_params gives degrees */
+	m_tan_half_fov = tanf(0.5f * m_fov);
+
+	if (zrdr_findtag(reader, "THERMAL") != NULL)
+		m_thermal = true;
 }
 
 /* @socom-skeleton stub PrefixMatch__16CTurretDefVectorFPCc */
+/* s2_proto 0x3e4940: deviating; source unchanged; a definition is 412 bytes (was 400) */
 CTurretDef * CTurretDefVector::PrefixMatch(const char *name)
 {
 	/* 0x37c480: the first definition whose (non-empty) name starts the node name */
@@ -325,31 +394,52 @@ CTurretDef * CTurretDefVector::PrefixMatch(const char *name)
 }
 
 /* @socom-skeleton stub Init__7CTurretFPCcPCc */
-void CTurret::Init(const char *name, const char *path)
+/* s2_proto 0x3e47b0: deviating; it fills the vector it is given and returns its size (was m_turret_def, no result); a missing file is closed too */
+int CTurret::Init(CTurretDefVector *defs, const char *name, const char *path)
 {
 	/* 0x37c2e0: TURRET (name block name block ...): one definition per pair */
 	CRdrFile *file = zrdr_read(name, path, 0);
 
-	if (file == NULL)
-		return;
-
-	_zrdr *list = zrdr_findtag(file, "TURRET");
-	u32 count = list != NULL ? list->GetArraySize() : 0;
-	m_turret_def.resize(count / 2);
-	u32 i = 0;
-
-	for (CTurretDefVector::iterator def = m_turret_def.begin(); def != m_turret_def.end(); ++def, i += 2)
+	if (file != NULL)
 	{
-		_zrdr *block = list->Get(i + 1);
-		_zrdr *item = list->Get(i); /* ELF: not NULL-tested */
-		def->Parse(item->type == ZRDR_STRING ? item->string : NULL, block);
+		_zrdr *list = zrdr_findtag(file, "TURRET");
+		u32 count = list != NULL ? list->GetArraySize() : 0;
+		defs->resize(count / 2);
+		u32 i = 0;
+
+		for (CTurretDefVector::iterator def = defs->begin(); def != defs->end(); ++def, i += 2)
+		{
+			_zrdr *block = list->Get(i + 1);
+			_zrdr *item = list->Get(i); /* ELF: not NULL-tested */
+			def->Parse(item->type == ZRDR_STRING ? item->string : NULL, block);
+		}
 	}
 
 	zrdr_free(file);
+	return defs->size();
+}
+
+/* s2_proto 0x3e4790: new; the turrets' definitions into m_turret_def */
+int CTurret::Init(const char *name, const char *path)
+{
+	return Init(&m_turret_def, name, path);
+}
+
+/* s2_proto 0x3e46d0: new; every turret gets the full load again (CMPExitState::Tick 0x4e3950 (s2)) */
+void CTurret::RefillAmmo()
+{
+	for (CTurretList::iterator i = m_turret_list.begin(); i != m_turret_list.end(); ++i)
+	{
+		CTurret *turret = *i;
+		CZWeapon *weapon = turret->m_weapon;
+		turret->m_rounds = weapon != NULL ? weapon->GetAmmoCapacity() * weapon->GetNumMags() : 0;
+		turret->m_recoil = 0.0f;
+	}
 }
 
 /* @socom-skeleton stub LoadTurrets__7CTurretFv */
 /* release 0x398a80: deviating; source unchanged; only CWorld's offsets moved (+16: the world's node list at +27548 (release), was +27532; zNode's layout) */
+/* s2_proto 0x3e4630: deviating; source unchanged; the world's node list at +27552, walked through another class */
 void CTurret::LoadTurrets()
 {
 	/* 0x37c250: every landmark's tree, then the world's */
@@ -367,116 +457,244 @@ void CTurret::LoadTurrets()
 
 /* @socom-skeleton stub __ct__7CTurretFPQ23zdb5CNodeRC10CTurretDef */
 /* release 0x398670: deviating; the flags word is cleared with the other defaults (0x398914 (release)); the release layout; it installs the release's table 0x48aaf0, 21 slots (three new CEntity virtuals; source unchanged there); the trigger sums in float (compiler only, see turret_rearm) */
+/* s2_proto 0x3e4180: deviating; SOCOM 2's layout and its new members; no hold-fire valve: active and enabled from the start; the root is the node itself without a parent (was NULL; a missing node is allowed); a manned turret gets its matrices, position and map cell at once; it goes on the turrets' list */
 CTurret::CTurret(zdb::CNode *node, const CTurretDef &def)
 	: CEntity(ENT_TYPE_TURRET, node)
 {
 	/* 0x37be30: the members' inline defaults (fire timer {0, 0}, trigger as CTurretDef's,
-	 * cone height/radius/1/height 1, 1, 0, 1, aim -z), then the definition, the hold-fire
-	 * valve and the world-level ancestor */
+	 * cone height/radius/1/height 1, 1, 0, 1, aim -z), then the definition and the
+	 * world-level ancestor */
 	m_fire_timer.m_period.m_min = 0.0f;
 	m_fire_timer.m_period.m_range = 0.0f;
 	m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 	turret_trigger_init(m_trigger);
+	m_scan_low = 0;
+	m_unused = 0;
 	m_cone.m_height = 1.0f;
 	m_cone.m_radius = 1.0f;
 	m_cone.m_point_radius = 0.0f;
 	m_cone.m_inv_height = 1.0f;
+	m_def = &def;
 	m_ammo = NULL;
+	m_rounds = 0;
 	m_weapon = NULL;
 	m_shots = 0;
 	m_firepos = CPnt3D::zero;
 	m_aimdir = CPnt3D::unit_nz;
-	/* the release clears the whole flags word here (sw zero, +0x2fc) */
-	m_active = 0;
-	m_enabled = 0;
-	m_triggered = 0;
-	m_aimed = 0;
-	m_activate = NULL;
+	m_wantdir = CPnt3D::unit_nz;
+	/* the release clears the whole flags word here (sw zero, +0x2fc); the angles, rates and scope nodes are not
+	 * set here in SOCOM 2 (Init sets the nodes; the rates stay as the allocator left them until the first Tick) */
+	m_flags.m_active = 0;
+	m_flags.m_is_ai = 0;
+	m_flags.m_triggered = 0;
+	m_flags.m_built = 0;
+	m_flags.m_autoscan = 0;
+	m_flags.m_enabled = 0;
+	m_flags.m_unused = 0;
 	m_turret = NULL;
 	m_barrel = NULL;
 	m_firepoint = NULL;
 	m_root = NULL;
 	m_health = 1.0f;
 	m_inv_health = m_health != 0.0f ? 1.0f / m_health : 0.0f;
+	m_recoil = 0.0f;
+	sceVu0UnitMatrix(m_barrel_mtw.m_matrix);
 	sceVu0UnitMatrix(m_mtw.m_matrix);
 	sceVu0UnitMatrix(m_wtm.m_matrix);
 	Init(node, def);
-	m_holdfire = CValve::Create("turret_holdfire", VALVE_TYPE::VTYPE_TEMP);
-	zdb::CNode *root = node->m_parent;
+	zdb::CNode *root = node;
 
-	while (root != NULL && root != zdb::CWorld::m_world)
-		root = root->m_parent;
+	for (zdb::CNode *up = node != NULL ? node->m_parent : NULL; up != NULL && up != zdb::CWorld::m_world; up = up->m_parent)
+		root = up;
 
 	m_root = root;
-	m_enabled = m_holdfire != NULL ? m_holdfire->m_value == 0 : false;
-	m_triggered = 0;
-	/* prototype: m_active (bit 0) and m_aimdot were not set here; PreTick and Rotate set them
-	 * before Tick reads them */
+	m_flags.m_active = 1;
+	m_flags.m_enabled = 1;
+
+	if (!m_flags.m_is_ai && m_turret != NULL && m_barrel != NULL)
+	{
+		SampleDynamics(0.0f); /* ELF quirk kept: it divides by the time, so m_velW is not finite until the next PreTick */
+		BuildMatrices(0.0f);
+		UpdatePosW(); /* through the table in the ELF, which is CTurret's own here */
+		CAiMapLoc loc;
+
+		if (AiMaps.GetLocation(&m_posW, loc))
+			m_mapLoc = loc;
+	}
+
+	m_turret_list.push_back(this);
+}
+
+/* s2_proto 0x3e3fe0: deviating; it takes itself off the turrets' list, and the last one gives the list's storage back */
+CTurret::~CTurret()
+{
+	m_turret_list.Remove(this);
+
+	if (m_turret_list.size() == 0)
+	{
+		std::vector<CTurret *> empty;
+		m_turret_list.clear();
+		m_turret_list.swap(empty);
+	}
+}
+
+/* port: file-local helper for what ScanForTurretDefinitionHookups and CreateFromNodeIndex both have in line: a turret on
+ * the node, unless m_max_turrets are made already; one that a person mans gets true as CreateEntity's second argument */
+static CTurret * turret_create(zdb::CNode *node, const CTurretDef *def)
+{
+	CTurret *turret = NULL;
+
+	if (node != NULL && (CTurret::m_max_turrets < 0 || CTurret::m_num_turrets < CTurret::m_max_turrets))
+	{
+		CTurret::m_num_turrets++;
+		turret = new CTurret(node, *def);
+		CEntity::CreateEntity(turret, !turret->m_flags.m_is_ai);
+		turret->UpdateAiMapLoc();
+#ifdef SOCOM_PORT
+		SOCOM_PORT_TRACE("TURRET: %s on node %s", def->m_name, node->m_name);
+#endif
+	}
+
+	return turret;
+}
+
+/* s2_proto 0x3e3ee0: new; the turret of a node the network names by its index */
+CTurret * CTurret::CreateFromNodeIndex(int index)
+{
+	zdb::CNode *node = zdb::NodeUniverse->GetElement(index);
+	CTurret *turret = NULL;
+
+	if (node != NULL)
+	{
+		CTurretDef *def = m_turret_def.PrefixMatch(node->m_name);
+
+		if (def != NULL)
+			turret = turret_create(node, def);
+	}
+
+	return turret;
+}
+
+/* s2_proto 0x3e3e60: new; all its parts in full or not at all */
+void CTurret::ShowNodes(bool show)
+{
+	SetNodeOpacity(show ? 1.0f : 0.0f); /* in line in the ELF */
+}
+
+/* s2_proto 0x3e3df0: new */
+void CTurret::SetNodeOpacity(float opacity)
+{
+	if (m_thermal_scope != NULL)
+		m_thermal_scope->m_Opacity = opacity;
+
+	if (m_scope != NULL)
+		m_scope->m_Opacity = opacity;
+
+	if (m_turret != NULL)
+		m_turret->m_Opacity = opacity;
+
+	if (m_barrel != NULL)
+		m_barrel->m_Opacity = opacity;
+
+	if (m_firepoint != NULL)
+		m_firepoint->m_Opacity = opacity;
+
+	if (m_root != NULL)
+		m_root->m_Opacity = opacity;
+}
+
+/* s2_proto 0x3e3ce0: new; shows one of the two scopes below the node, which are looked up the first time; a turret whose definition says THERMAL never shows the plain one */
+void CTurret::ShowScopeNode(zdb::CNode *node, bool thermal)
+{
+	if (node != NULL)
+	{
+		if (m_scope == NULL)
+			m_scope = node->FindChild("scope", true);
+
+		if (m_thermal_scope == NULL)
+			m_thermal_scope = node->FindChild("thermal_scope", true);
+	}
+
+	if (m_thermal_scope != NULL && m_thermal)
+		thermal = m_thermal;
+
+	if (m_thermal_scope != NULL)
+		m_thermal_scope->SetActive(thermal);
+
+	if (m_scope != NULL)
+		m_scope->SetActive(!thermal);
 }
 
 /* @socom-skeleton stub Init__7CTurretFPQ23zdb5CNodeRC10CTurretDef */
 /* release 0x398250: deviating; no "AK47" weapon override (the literal 0x460680, its switch weapon_override 0x476898 and guard 0x47689c are gone): the definition's weapon and ammo; the release layout */
+/* s2_proto 0x3e3900: deviating; the flags come from the definition; no ACTIVATE node; an AUTOSCAN turret without a fire point fires from its barrel; the scope; the weapon and ammunition by id, the weapon's own ammunition without one, and the rounds for a gunner; the first shot at once; the wanted direction and the two angles start as the nodes stand; the limits' values are the definition's */
 void CTurret::Init(zdb::CNode *node, const CTurretDef &def)
 {
 	/* @socom-skeleton stub weapon_override$2011 */
 	/* release: removed; weapon_override 0x476898 (with its guard init$2012 0x47689c): Init reads the definition's weapon directly */
-	/* 0x37b9e0: the parts, health, trigger, AI parameters, weapon and team from the
-	 * definition; the limits as sines and cosines; the view cone's angle */
+	/* 0x37b9e0: the parts, health, trigger, AI parameters, weapon and team from the definition */
 	if (node == NULL)
 		return;
 
-	const char *activate = def.m_activate; /* ELF: the array's address is tested ("healthy" never used) */
-	m_activate = node->FindChild(activate != NULL ? activate : "healthy", true);
+	m_flags = def.m_flags;
 	m_turret = node->FindChild(def.m_parts[0], true);
 	m_barrel = node->FindChild(def.m_parts[1], true);
 	m_firepoint = node->FindChild(def.m_parts[2], true);
+
+	if (m_firepoint == NULL && m_flags.m_autoscan)
+		m_firepoint = m_barrel;
+
+	m_thermal = def.m_thermal;
+	m_thermal_scope = NULL;
+	m_scope = NULL;
+	ShowScopeNode(node, m_thermal); /* in line in the ELF */
 	m_health = def.m_health;
 	m_inv_health = def.m_health != 0.0f ? 1.0f / def.m_health : 0.0f;
 	m_trigger = def.m_trigger;
 	m_aiParams = def.m_aiParams;
 	m_max_target_range_sq = m_aiParams.visual_range * m_aiParams.visual_range;
-	const char *weapon = def.m_weapon;
-	const char *ammo = def.m_ammo;
-	m_ammo = ammo != NULL ? CZAmmo::m_ammolist.GetAmmo(ammo) : NULL;
-	m_weapon = CZWeapon::m_listWeapons.GetWeapon(weapon);
+	m_weapon = CZWeapon::m_listWeapons.GetWeapon(def.m_weapon);
+	m_ammo = CZAmmo::m_ammolist.GetAmmo(def.m_ammo);
 
 	if (m_weapon != NULL)
 	{
+		m_rounds = m_weapon->GetAmmoCapacity() * m_weapon->GetNumMags();
+
+		if (m_ammo == NULL)
+			m_ammo = m_weapon->GetDefaultAmmo();
+
 		m_fire_timer.m_period.m_min = m_weapon->m_firewait;
 		m_fire_timer.m_period.m_range = 0.0f;
+
+		if (m_fire_timer.m_timer != CAiTimer::infinite)
+			m_fire_timer.m_timer = 0.0f;
 	}
 
 	SetTeamMask(def.m_team);
 	JoinTeam(27);
-	m_yaw_min_sin = sinf(def.m_yaw[0]);
-	m_yaw_min_cos = cosf(def.m_yaw[0]);
-	m_yaw_max_sin = sinf(def.m_yaw[1]);
-	m_yaw_max_cos = cosf(def.m_yaw[1]);
-	m_pitch_min_sin = sinf(def.m_pitch[0]);
-	m_pitch_min_cos = cosf(def.m_pitch[0]);
-	m_pitch_max_sin = sinf(def.m_pitch[1]);
-	m_pitch_max_cos = cosf(def.m_pitch[1]);
-	/* ai::_max<f> (0x26c8a0): c.lt a, b ? b : a */
-	f32 a = fabsf(def.m_yaw[0]);
-	f32 b = fabsf(def.m_yaw[1]);
-	f32 yaw = a < b ? b : a;
-	a = fabsf(def.m_pitch[0]);
-	b = fabsf(def.m_pitch[1]);
-	f32 pitch = a < b ? b : a;
-	f32 fov = yaw < pitch ? pitch : yaw;
-	m_aimdir = CPnt3D::unit_nz;
-	m_mtw.Transform(&m_aimdir, 1); /* ELF: m_mtw is still the unit matrix here */
-	m_aiParams.visual_fov = fov; /* ELF quirk kept: radians over the definition's degrees */
-	/* _saturate<f> (0x1a8dd0): !(v <= max) -> max, else v < min -> min */
-	if (!(fov <= 1.5707964f /* 0x3fc90fdb */))
-		fov = 1.5707964f;
-	else if (fov < 0.01f /* 0x3c23d70a */)
-		fov = 0.01f;
-	m_tan_half_fov = tanf(0.5f * fov);
+	m_mtw.Transform(&CPnt3D::unit_nz, &m_aimdir, 1); /* ELF: m_mtw is still the unit matrix here */
+	m_wantdir = m_aimdir;
+
+	if (m_turret != NULL)
+		m_yaw = atan2f(m_turret->m_matrix.m_matrix[2][0], m_turret->m_matrix.m_matrix[2][2]);
+
+	if (m_barrel != NULL)
+		m_pitch = m_barrel->m_matrix.m_matrix[1][2]; /* ELF quirk kept: the sine, for the angle */
+}
+
+/* s2_proto 0x3e38e0: new; an AI-driven turret starts its scan with the upper limit */
+void CTurret::OnMissionStart()
+{
+	if (m_flags.m_is_ai)
+	{
+		m_scan_low = 0;
+		m_unused = 0;
+	}
 }
 
 /* @socom-skeleton stub ScanForTurretDefinitionHookups__7CTurretFPQ23zdb5CNodeb */
 /* release 0x398130: deviating; source unchanged; a turret is allocated with 768 bytes (CTurret's release layout, 0x3981b4 (release)), was 784 */
+/* s2_proto 0x3e3730: deviating; no more than m_max_turrets are made (a match counts all the same); a turret is 960 bytes; a manned one is created with true; its map cell is taken at once */
 int CTurret::ScanForTurretDefinitionHookups(zdb::CNode *node, bool recurse)
 {
 	/* 0x37b8c0: a turret on every node whose name starts with a definition's name (not
@@ -496,11 +714,8 @@ int CTurret::ScanForTurretDefinitionHookups(zdb::CNode *node, bool recurse)
 
 	if (def != NULL)
 	{
-		CEntity::CreateEntity(new CTurret(node, *def), false);
+		turret_create(node, def);
 		count++;
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("TURRET: %s on node %s", def->m_name, node->m_name);
-#endif
 	}
 	else if (recurse)
 	{
@@ -511,131 +726,103 @@ int CTurret::ScanForTurretDefinitionHookups(zdb::CNode *node, bool recurse)
 	return count;
 }
 
-/* port: body _is_active__FPQ23zdb5CNode (no owner in the render) */
-static bool _is_active(zdb::CNode *node)
+/* s2_proto 0x3e36e0: new; the map cell below it (CEntity's version is for one that moves) */
+void CTurret::UpdateAiMapLoc()
 {
-	/* 0x37b7e0: active up to a type-6 node (the ELF inlines two levels, then recurses) */
-	if (node == NULL)
-		return false;
+	CAiMapLoc loc;
 
-	if ((u16)node->m_type == 6)
-		return true;
-
-	if (!node->m_active)
-		return false;
-
-	return node->m_parent != NULL ? _is_active(node->m_parent) : false;
+	if (AiMaps.GetLocation(&m_posW, loc))
+	{
+		m_mapLoc = loc;
+		m_mapLocValid = loc;
+	}
 }
+
+/* port: body _is_active__FPQ23zdb5CNode (no owner in the render) */
+/* gone in SOCOM 2 (0x398050 (release)): PreTick asks the turret's root node alone */
 
 /* @socom-skeleton stub PreTick__7CTurretFf */
 /* release 0x397e60: deviating; source unchanged; CTurret's release layout (the cone 4 bytes lower, the flags a word at +0x2fc) and _is_active inlined one level less */
+/* s2_proto 0x3e3560: deviating; no hold-fire valve; active when its root is (was: every node up to the area, and alive), a manned one only with a controller; the cone starts at m_posW along the barrel's direction and is as wide as the definition says; then TrackTarget for an AI-driven one (was AcquireTarget, which PostTick calls now) */
 void CTurret::PreTick(float dT)
 {
-	/* 0x37b5d0: follow the hold-fire valve (a change drops the target); alive and not held:
-	 * sample the motion, aim the view cone along the barrel and look for a target */
-	bool enabled = m_holdfire != NULL ? m_holdfire->m_value == 0 : false;
+	/* 0x37b5d0: sample the motion, aim the view cone along the barrel and look for a target */
+	m_flags.m_active = m_root != NULL && m_flags.m_enabled && m_root->m_active;
 
-	if (enabled != (bool)m_enabled)
-	{
-		m_enabled = enabled;
-		m_target.SetTarget(NULL, 0.0f);
-	}
+	if (m_flags.m_active && !m_flags.m_is_ai && m_control == NULL)
+		m_flags.m_active = 0;
 
-	bool alive = m_isAlive;
+	if (!m_flags.m_active)
+		return;
 
-	if (alive && enabled)
-	{
-		SampleDynamics(dT);
-		CPnt3D pos;
-		CPnt3D dir;
-		m_mtw.Transform((const CPnt3D *)&m_barrel->m_matrix.m_matrix[3][0], &pos, 1);
-		m_mtw.Rotate(&CPnt3D::unit_nz, &dir, 1);
-		f32 range = m_aiParams.visual_range;
-		m_cone.m_height = range;
-		m_cone.m_inv_height = 1.0f / range;
-		m_cone.m_radius = range * m_tan_half_fov;
-		m_cone.m_point_radius = 25.0f;
-		m_cone.m_cone_pos = pos;
-		m_cone.m_cone_dir = dir;
-		AcquireTarget();
-	}
+	SampleDynamics(dT);
+	f32 range = m_aiParams.visual_range;
+	m_cone.m_height = range;
+	m_cone.m_inv_height = 1.0f / range;
+	m_cone.m_radius = range * m_def->m_tan_half_fov;
+	m_cone.m_point_radius = 25.0f;
+	m_cone.m_cone_pos = m_posW;
+	m_cone.m_cone_dir = m_aimdir;
 
-	bool active = false;
-
-	if (alive && enabled)
-	{
-		zdb::CNode *node = GetNode();
-		active = node != NULL && _is_active(node);
-	}
-
-	m_active = active;
+	if (m_flags.m_is_ai)
+		TrackTarget(dT);
 }
 
 /* @socom-skeleton stub Tick__7CTurretFf */
 /* release 0x397a20: deviating; aimed is Rotate's m_aimed bit, not m_aimdot over aimDotThreshold (0x4768a0, guard 0x4768a4: gone); after Rotate, a valid target must also pass the cell-and-chance sight test (turret_sees) before the line of fire, the trigger and the shot; the trigger sums in float (compiler only) */
+/* s2_proto 0x3e33a0: deviating; an AI-driven turret turns by its rates; a manned one by its controller's throttle, or on another console toward the angles the network tells; the matrices follow; it fires while m_triggered is set and the fire timer has run out (the trigger's times, the sight test and the line of fire are UpdateTarget's now) */
 void CTurret::Tick(float dT)
 {
 	/* @socom-skeleton stub aimDotThreshold$2078 */
 	/* release: removed; aimDotThreshold 0x4768a0 (0.95, with its guard init$2079 0x4768a4): Tick reads m_aimed */
-	/* 0x37b1f0: turn to the target, run the trigger (fire while it is up, the barrel is on
-	 * target, the fire timer has run out and the line of fire is clear) */
-	if (!m_active)
+	if (!m_flags.m_active)
 		return;
 
-	Rotate();
-	m_target.Tick(this, dT);
-
-	if (m_trigger.m_timer <= 0.0f)
-		turret_rearm(m_trigger);
-
-	CEntity *ent = m_target.m_target.m_ent;
-
-	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
-	 * IsTargetValid, the user's decision, row 77) */
-	if (!m_target.IsTargetValid())
-		return;
-
-	if (!turret_sees(ent)) /* 0x397b3c-0x397c00 (release) */
-		return;
-
-	CPnt3D tpos;
-	ai::DrawLine((ai::LINE_TYPE)32, &m_firepos, ent->GetTargetPosW(&tpos));
-	bool aimed = m_aimed;
-	bool ready = false;
-
-	if (m_fire_timer.m_timer != CAiTimer::infinite)
+	if (m_flags.m_is_ai)
 	{
-		m_fire_timer.m_timer -= dT;
-		ready = m_fire_timer.m_timer != CAiTimer::infinite && m_fire_timer.m_timer <= 0.0f;
+		Rotate();
+	}
+	else if (theNetwork.m_bNetwork && m_control != ftsGetPlayer()->m_control)
+	{
+		UpdateTurnRates(dT);
+	}
+	else if (m_control != NULL)
+	{
+		m_yaw_rate = m_def->m_yaw_rate * m_control->m_throttle[2];
+		m_pitch_rate = m_def->m_pitch_rate * m_control->m_throttle[3];
+		m_velR.x = m_pitch_rate;
+		m_velR.y = m_yaw_rate;
+		m_velR.z = 0.0f;
 	}
 
-	bool up;
+	BuildMatrices(dT);
 
-	if (!aimed)
+	if (m_flags.m_triggered)
 	{
-		turret_rearm(m_trigger);
-		up = false;
+		if (turret_timer_ready(m_fire_timer, dT))
+			Fire();
 	}
 	else
 	{
-		up = !(m_trigger.m_timer <= m_trigger.m_marker);
-		m_trigger.m_timer -= dT;
+		m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 	}
-
-	if (up && ready && ai::CheckLineOfFire(this, &m_target.m_target, 10.0f))
-		Fire();
-
-	bool triggered = !(m_trigger.m_timer <= m_trigger.m_marker);
-
-	if ((bool)m_triggered != triggered)
-		m_triggered = triggered;
 }
 
 /* @socom-skeleton stub PostTick__7CTurretFf */
+/* s2_proto 0x3e3320: deviating; it did nothing: an AI-driven turret picks its target here now (PreTick before); a manned one tells the others where it points */
 void CTurret::PostTick(float)
 {
-	/* 0x37b1e0: nothing (the turret does not move) */
+	if (!m_flags.m_active)
+		return;
+
+	if (m_flags.m_is_ai)
+		AcquireTarget();
+
+	/* The target goes on: else, in a network game and with the local player's controller on the turret, it calls
+	 * CZTurretState::UpdateLocalTurret(this, false) (0x23e550 (s2), zFTS), which our source does not have yet */
 }
+
+/* 0x3e3300 (s2), changed: source unchanged; m_mtw at +0x2f0; it stands in zvehicle.h (UpdatePosW) */
 
 /* @socom-skeleton stub ComputeNextPosition__7CTurretFf */
 void CTurret::ComputeNextPosition(float)
@@ -643,8 +830,42 @@ void CTurret::ComputeNextPosition(float)
 	/* 0x37b1d0: nothing */
 }
 
+/* s2_proto 0x3e3180: new; may the user man the turret: nobody drives it, it is not further than MOUNTABLE_RANGE from him and he faces it within MOUNTABLE_ANGLE; the second argument is the turret again (CZSealBody::CanUseTurret 0x2e2880 (s2)), without it only the first question counts */
+bool CTurret::IsUsable(CZSealBody *user, CTurret *turret)
+{
+	bool usable = !m_flags.m_is_ai;
+
+	if (usable && m_control != NULL)
+		usable = false;
+
+	if (usable && turret != NULL)
+	{
+		CPnt3D delta;
+		turret->m_posW.Sub(&user->m_posW, &delta);
+
+		if (m_def->m_mount_range_sq < delta.x * delta.x + delta.y * delta.y + delta.z * delta.z)
+			usable = false;
+
+		if (usable)
+		{
+			CPnt3D fwd = *(const CPnt3D *)&user->GetNode()->m_matrix.m_matrix[2][0];
+			fwd.Scale(-1.0f, &fwd);
+			fwd.y = 0.0f;
+			fwd.Normalize();
+			delta.y = 0.0f;
+			delta.Normalize();
+
+			if (fwd.x * delta.x + fwd.z * delta.z < m_def->m_mount_cos)
+				usable = false;
+		}
+	}
+
+	return usable;
+}
+
 /* @socom-skeleton stub SampleDynamics__7CTurretFf */
 /* release 0x397880: deviating; source unchanged; m_velW is 12 bytes further into CEntity (+56 (release), was +44; zEntity's layout) */
+/* s2_proto 0x3e3010: deviating; source unchanged; CTurret's layout */
 void CTurret::SampleDynamics(float dT)
 {
 	/* 0x37b070: the yaw part's parent-to-world matrix and its inverse, the fire point in the
@@ -681,19 +902,15 @@ void CTurret::SampleDynamics(float dT)
 
 /* @socom-skeleton stub Fire__7CTurretFv */
 /* release 0x3976a0: deviating; no shot without a free projectile; the fire animation always takes m_velW and the round CPnt3D::zero (use_vel 0x4768a8, guard 0x4768ac: gone; a new byte static 0x48e7b4 with guard 0x48e7b8 (release) is set to 0 and never read); the spread is up to about tan 15 degrees (0x3e89309c), was tan 20 */
+/* s2_proto 0x3e2de0: deviating; no hold-fire valve, no shot without a weapon with an id; a gunner who looks through the scope gets the weapon's zoomed fire animation; only an AI-driven turret spreads its shots; use_vel is gone */
 void CTurret::Fire()
 {
 	/* @socom-skeleton stub use_vel$2120 */
 	/* release: removed; use_vel 0x4768a8 (1, with its guard init$2121 0x4768ac): the release picks the velocities itself */
 	/* release 0x48e7b4: new; a 1-byte local static set to 0 on first use (guard 0x48e7b8 (release), 0x397758-0x39776c (release)) that nothing reads; name: the user's decision, row M240, and that it is the old velocity switch, now off */
-	static bool use_vel = false;
-	(void)use_vel;
-	/* 0x37ae70: one round from the fire point along the aim (spread by the accuracy, up to
-	 * about tan 15 degrees in the release, tan 20 in the prototype), the fire effect, and the next
-	 * shot's wait */
-	bool enabled = m_holdfire != NULL ? m_holdfire->m_value == 0 : false;
-
-	if (!enabled)
+	/* gone in SOCOM 2, with its guard 0x48e7b8 (release) */
+	/* 0x37ae70: one round from the fire point along the aim, the fire effect, and the next shot's wait */
+	if (m_weapon == NULL || m_weapon->m_ID == EQUIP_ITEM::EQUIP_NONE)
 		return;
 
 	CZAmmo *ammo = m_ammo != NULL ? m_ammo : m_weapon->GetDefaultAmmo();
@@ -705,241 +922,583 @@ void CTurret::Fire()
 	projectile->m_flyout_idx = 1;
 	m_shots++;
 	projectile->m_tracer_count = m_shots;
-	projectile->m_isplayer = 0;
 	projectile->m_fired_by_player = 0;
-	CZAnim *anim = m_weapon->GetFireAnim(false);
+	projectile->m_isplayer = 0;
+	bool zoomed = m_control != NULL && m_control->m_entity != NULL &&
+		((CZSealBody *)m_control->m_entity)->m_zoomstate > ZOOMSTATE::ZOOMSTATE_3RDPERSON;
+	CZAnim *anim = m_weapon->GetFireAnim(zoomed);
 
 	if (anim != NULL)
 		anim->ActivateArg(3, 3, m_firepoint, 5, &CPnt3D::zero, 6, &m_velW, 0);
 
 	CPnt3D aim = m_aimdir;
-	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948986f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
+
+	if (m_flags.m_is_ai)
+		m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948986f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
+
 	m_weapon->Fire(m_node, ammo, &m_firepos, &aim, &CPnt3D::zero, projectile, m_id, NULL);
 	m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 }
 
-/* @socom-skeleton stub Rotate__7CTurretFv */
-/* release 0x397280: deviating; the aim runs from the fire point (m_firepos), not the barrel's position, and is normalized; the result is the m_aimed bit (set when both limits hold or the new always-aimed switch 0x48e7bc (release) is on, which it always is), no dot product */
-void CTurret::Rotate()
+/* s2_proto 0x3e2c90: new; the turn rates that bring the barrel toward a point, or straight ahead without one (0x340608 (s2), zSeal) */
+bool CTurret::AimAt(const CPnt3D *pos, float *yaw, float *pitch)
 {
-	/* release 0x48e7bc: new; a 1-byte local static set to 1 on first use (guard 0x48e7c0 (release), 0x3975cc-0x3975dc (release)) and never cleared; name: the user's decision, row M241 */
-	static bool always_aimed = true;
-	/* 0x37a9b0: turn the yaw part, then the barrel, toward the target (straight ahead with
-	 * none), each clamped to its limits by the sine. Release: m_aimed is set when both are
-	 * inside the limits or always_aimed is on; else the aim becomes the barrel's forward
-	 * axis and m_aimed is cleared (the prototype kept the dot of that axis with the wanted
-	 * aim in m_aimdot) */
-	CEntity *ent = m_target.m_target.m_ent;
 	CPnt3D local;
 
-	/* the release tests the target with CAiTarget's new validity check (0x300940 (release),
-	 * IsTargetValid, the user's decision, row 77) */
-	if (m_target.IsTargetValid())
+	if (pos != NULL)
 	{
-		CPnt3D tpos;
-		ent->GetTargetPosW(&tpos);
 		CPnt3D delta;
-		tpos.Sub(&m_firepos, &delta); /* ELF: the buffer, not the returned pointer */
-		m_aimdir = delta;
-		m_aimdir.Normalize(); /* 0x397308 (release) */
-		m_wtm.Rotate(&m_aimdir, &local, 1);
+		pos->Sub(&m_firepos, &delta);
+		m_wantdir = delta;
+		m_wantdir.Normalize();
+		m_wtm.Rotate(&m_wantdir, &local, 1);
 	}
 	else
 	{
-		m_aimdir = CPnt3D::unit_nz;
 		local = CPnt3D::unit_nz;
 	}
 
-	f32 flat = sqrtf(local.x * local.x + local.z * local.z);
-	f32 s;
-	f32 c;
+	return GetAimRates(&local, yaw, pitch);
+}
 
-	if (flat == 0.0f)
+/* port: file-local helper for the part GetAimRates has twice in line: how fast to turn (-1 .. 1), from the dot product
+ * and the cross product of where it points and where it should; nothing past 1 (a rounding), softly within 10 degrees */
+static f32 turret_aim_rate(f32 dot, f32 cross)
+{
+	if (!(dot <= 1.0f)) /* 0x558a98 (s2) */
+		return 0.0f;
+
+	if (!(dot <= 0.98480004f /* 0x3f7c1bda, 0x558a9c (s2) */))
 	{
-		s = 0.0f;
-		c = 1.0f;
+		f32 rate = cross * 1.0f; /* 0x558aa0 (s2) */
+		saturate(rate, -1.0f, 1.0f);
+		return rate;
+	}
+
+	return cross < 0.0f ? -1.0f : 1.0f;
+}
+
+/* s2_proto 0x3e29f0: new; the two turn rates that bring the barrel to a direction, given in the turret's own space; always true */
+bool CTurret::GetAimRates(const CPnt3D *local, float *yaw, float *pitch)
+{
+	CPnt3D want = *local;
+	f32 s = 0.0f;
+	f32 c = 1.0f;
+	f32 flat = sqrtf(want.x * want.x + want.z * want.z);
+
+	if (flat != 0.0f)
+	{
+		c = -want.z / flat;
+		s = -want.x / flat;
+	}
+
+	const CMatrix &t = m_turret->m_matrix;
+	CPnt3D ahead(-t.m_matrix[2][0], -t.m_matrix[2][1], -t.m_matrix[2][2]);
+	f32 dot = ahead.x * -s + ahead.z * -c;
+	f32 cross = ahead.z * -s - ahead.x * -c;
+	*yaw = m_def->m_yaw_rate * turret_aim_rate(dot, cross);
+
+	f32 inv = 1.0f / sqrtf(flat * flat + want.y * want.y);
+	f32 pc = flat * inv;
+	f32 ps = want.y * inv;
+	f32 y = m_barrel->m_matrix.m_matrix[1][2];
+	f32 z = -m_barrel->m_matrix.m_matrix[1][1];
+	dot = y * ps + -z * pc;
+	cross = y * -pc - z * ps;
+	*pitch = m_def->m_pitch_rate * turret_aim_rate(dot, cross);
+	return true;
+}
+
+/* s2_proto 0x3e29a0: new; an AI-driven turret's part of PreTick */
+void CTurret::TrackTarget(float dT)
+{
+	m_flags.m_triggered = 0;
+	UpdateSightChecks();
+	UpdateTarget(dT);
+}
+
+/* @socom-skeleton stub Rotate__7CTurretFv */
+/* release 0x397280: deviating; the aim runs from the fire point (m_firepos), not the barrel's position, and is normalized; the result is the m_aimed bit (set when both limits hold or the new always-aimed switch 0x48e7bc (release) is on, which it always is), no dot product */
+/* s2_proto 0x3e25c0: deviating; it no longer turns the nodes to the target at once: it gives the turn rates (GetAimRates) that BuildMatrices works off within the limits; without a target an AUTOSCAN turret swings from one yaw limit to the other; always_aimed is gone */
+void CTurret::Rotate()
+{
+	/* release 0x48e7bc: new; a 1-byte local static set to 1 on first use (guard 0x48e7c0 (release), 0x3975cc-0x3975dc (release)) and never cleared; name: the user's decision, row M241 */
+	/* gone in SOCOM 2, with its guard 0x48e7c0 (release) */
+	CPnt3D local;
+
+	if (m_target.IsTargetValid())
+	{
+		CPnt3D tpos;
+		m_target.m_target.m_ent->GetTargetPosW(&tpos);
+		CPnt3D delta;
+		tpos.Sub(&m_firepos, &delta); /* ELF: the buffer, not the returned pointer */
+		m_wantdir = delta;
+		m_wantdir.Normalize();
+		m_wtm.Rotate(&m_wantdir, &local, 1);
+	}
+	else if (m_flags.m_autoscan)
+	{
+		if (!(m_wantdir.x * m_aimdir.x + m_wantdir.y * m_aimdir.y + m_wantdir.z * m_aimdir.z <= 0.94999999f /* 0x3f733333, 0x558ac8 (s2) */))
+		{
+			/* the barrel is there: on to the other limit */
+			CPnt3D low(-m_def->m_yaw_min_sin, 0.0f, -m_def->m_yaw_min_cos);
+			CPnt3D high(-m_def->m_yaw_max_sin, 0.0f, -m_def->m_yaw_max_cos);
+			local = m_scan_low ? low : high;
+			m_scan_low = !m_scan_low;
+			m_mtw.Rotate(&local, &m_wantdir, 1);
+		}
+		else
+		{
+			m_wtm.Rotate(&m_wantdir, &local, 1);
+		}
 	}
 	else
 	{
-		c = -local.z / flat;
-		s = -local.x / flat;
+		m_wantdir = CPnt3D::unit_nz;
+		local = CPnt3D::unit_nz;
 	}
 
-	CMatrix m;
-	sceVu0UnitMatrix(m.m_matrix);
-	bool yaw_ok = true;
-
-	if (s < m_yaw_min_sin)
-	{
-		c = m_yaw_min_cos;
-		yaw_ok = false;
-		s = m_yaw_min_sin;
-	}
-	else if (!(s <= m_yaw_max_sin))
-	{
-		c = m_yaw_max_cos;
-		yaw_ok = false;
-		s = m_yaw_max_sin;
-	}
-
-	CPnt3D r0 = { c, 0.0f, -s };
-	CPnt3D r1 = CPnt3D::unit_y;
-	CPnt3D r2 = { s, 0.0f, c };
-	m.SetRows(&r0, &r1, &r2, (const CPnt3D *)&m_turret->m_matrix.m_matrix[3][0]);
-	m_turret->SetMatrix(&m);
-	sceVu0UnitMatrix(m.m_matrix);
-	f32 inv = 1.0f / sqrtf(flat * flat + local.y * local.y);
-	f32 ps = local.y * inv;
-	f32 pc = flat * inv;
-	bool pitch_ok = true;
-
-	if (ps < m_pitch_min_sin)
-	{
-		pc = m_pitch_min_cos;
-		pitch_ok = false;
-		ps = m_pitch_min_sin;
-	}
-	else if (!(ps <= m_pitch_max_sin))
-	{
-		pc = m_pitch_max_cos;
-		pitch_ok = false;
-		ps = m_pitch_max_sin;
-	}
-
-	r0 = CPnt3D::unit_x;
-	r1.x = 0.0f;
-	r1.y = pc;
-	r1.z = ps;
-	r2.x = 0.0f;
-	r2.y = -ps;
-	r2.z = pc;
-	m.SetRows(&r0, &r1, &r2, (const CPnt3D *)&m_barrel->m_matrix.m_matrix[3][0]);
-	m_barrel->SetMatrix(&m);
-
-	if ((yaw_ok && pitch_ok) || always_aimed)
-	{
-		m_aimed = 1;
-		return;
-	}
-
-	CPnt3D want = m_aimdir; /* the release still copies it (0x3975fc (release)) and reads it no more */
-	(void)want;
-	CMatrix mtw;
-	sceVu0UnitMatrix(mtw.m_matrix);
-	m_barrel->BuildMTW(mtw);
-	m_aimdir.x = -mtw.m_matrix[2][0];
-	m_aimdir.y = -mtw.m_matrix[2][1];
-	m_aimdir.z = -mtw.m_matrix[2][2];
-	m_aimed = 0;
+	GetAimRates(&local, &m_yaw_rate, &m_pitch_rate);
 }
 
 /* @socom-skeleton stub AcquireTarget__7CTurretFv */
 /* release 0x396e70: deviating; the sight test drops the view cone, the walkable-shadow quarter and the moving double (is_moving's _vel 0x4768b0 and guard 0x4768b4: gone); the current target and the replaced one are tested with CAiTarget's new validity check (0x300940 (release)); a byte of m_target (+0x5d, CAiTarget's release layout) is cleared at the end (0x39724c (release)) */
+/* s2_proto 0x3e23b0: deviating; every entry of the target list is looked at (ComputeVisibility, with the sight lines UpdateSightChecks asked for): the first one seen becomes the target while there is none seen in the last three seconds, the target itself is refreshed or, once lost, dropped; no hold-fire valve, no 3.5 s for a new target (target_delta), m_miss_count is left alone */
 void CTurret::AcquireTarget()
 {
 	/* @socom-skeleton stub target_delta$2174 */
-	static float target_delta = 3.5f;
-	/* 0x37a360: keep a fresh target in range; else the nearest hostile live entity in range
-	 * the turret sees (the target list is by distance); else the current one if still seen */
-	bool enabled = m_holdfire != NULL ? m_holdfire->m_value == 0 : false;
+	/* s2_proto: removed; (0x48e7c4) the static target_delta (3.5); with it go use_vel's guard 0x48e7b8 (Fire) and always_aimed 0x48e7bc with its guard 0x48e7c0 (Rotate) */
+	AI_VIEWER viewer;
+	viewer.m_ent = this;
+	viewer.m_params = &m_aiParams;
+	viewer.m_eye_valid = false;
 
-	if (!enabled)
+	for (CTargetList::iterator i = m_targets.begin(); i != m_targets.end(); ++i)
+	{
+		CTarget *t = &*i;
+		bool seen = ComputeVisibility(&viewer, t);
+		t->m_visible = seen;
+
+		if (seen && !HasValidTarget()) /* in line in the ELF, here and below */
+		{
+			SetTarget(t);
+		}
+		else if (m_target.m_target.m_ent == t->m_ent)
+		{
+			if (!HasValidTarget())
+				SetTarget(NULL);
+			else
+				m_target.UpdateTarget(t, 1.0f);
+		}
+	}
+}
+
+/* s2_proto 0x3e2120: new; an AI-driven turret's trigger: while the barrel is on the target (GetTurretAimCos) the trigger's times run, m_triggered is set in the up time when the line of fire is clear within 10; off it the times start again */
+void CTurret::UpdateTarget(float dT)
+{
+	m_target.Tick(this, dT);
+
+	if (!m_flags.m_built || !m_target.IsTargetValid() || !m_target.m_target.m_visible)
 		return;
 
-	f32 range = m_max_target_range_sq;
-	CEntity *current = NULL;
-	CEntity *ent = m_target.m_target.m_ent;
+	bool up;
 
-	/* the release calls CAiTarget's new validity check here and below (0x300940 (release),
-	 * IsTargetValid, the user's decision, row 77: false for no entity, a dead one, or a seal
-	 * whose AI controller has bit 0 or 1 of its +0x281 set) */
-	if (m_target.IsTargetValid())
+	if (m_wantdir.x * m_aimdir.x + m_wantdir.y * m_aimdir.y + m_wantdir.z * m_aimdir.z < GetTurretAimCos(&m_aiParams))
 	{
-		f32 distSq = m_target.m_target.m_distSq;
-
-		if (m_target.GetTimeAcquired() <= target_delta && distSq <= range)
-		{
-			CTarget *t = m_targets.FindTarget(ent);
-
-			if (t != NULL)
-				m_target.SetTarget(t, 1.0f);
-		}
-		else if (distSq <= range)
-		{
-			current = ent;
-		}
-		else
-		{
-			current = ent;
-			m_target.SetTarget(NULL, 0.0f);
-		}
+		turret_rearm(m_trigger);
+		up = false;
+	}
+	else
+	{
+		up = !(m_trigger.m_timer <= m_trigger.m_marker);
+		m_trigger.m_timer -= dT;
 	}
 
-	bool found = false;
+	if (up && ai::CheckLineOfFire(this, &m_target.m_target, 10.0f))
+		m_flags.m_triggered = 1;
 
-	for (CTargetList::iterator t = m_targets.begin(); t != m_targets.end(); ++t)
-	{
-		CEntity *e = t->m_ent;
+	if (m_trigger.m_timer <= 0.0f)
+		turret_rearm(m_trigger);
+}
 
-		if (e == NULL || (m_team & e->m_team) != 0 || !e->m_isAlive || e == current)
-			continue;
+/* s2_proto 0x3e2090: new; a target it sees or saw in the last three seconds (0x304cdc (s2), zSeal) */
+bool CTurret::HasValidTarget()
+{
+	if (!m_target.IsTargetValid())
+		return false;
 
-		if (!(t->m_distSq < range))
-			break;
-
-		if (!turret_sees(e))
-			continue;
-
-		found = true;
-		CTarget *target = &*t;
-
-		/* CTurret::SetTarget inline */
-		if (m_target.m_target.m_ent == target->m_ent)
-		{
-			m_target.UpdateTarget(target, 1.0f);
-		}
-		else
-		{
-			CEntity *old = m_target.m_target.m_ent;
-
-			if (m_target.IsTargetValid()) /* 0x3970f8 (release) */
-				m_targets.FindTarget(old); /* ELF: result unused */
-
-			m_target.SetTarget(target, 1.0f);
-		}
-
-		break;
-	}
-
-	if (!found && current != NULL && turret_sees(current))
-	{
-		CTarget *t = m_targets.FindTarget(m_target.m_target.m_ent); /* ELF: the target's entity, not current */
-
-		if (t != NULL)
-			SetTarget(t);
-	}
-
-	/* 0x39724c (release): sb zero, 0x1cd(this): CAiTarget::m_miss_count (+0x5d), no shots
-	 * aimed off on purpose for a turret */
-	m_target.m_miss_count = 0;
+	return m_target.m_target.m_visible || m_target.GetTimeSinceLastSighting() <= 3.0f;
 }
 
 /* @socom-skeleton stub SetTarget__7CTurretFP7CTarget */
 /* release 0x396dc0: deviating; the old target is tested with CAiTarget's new validity check (0x300940 (release), IsTargetValid) before its unused lookup */
+/* s2_proto 0x3e1fa0: deviating; the refreshed target counts as visible; an AUTOSCAN turret left without a target wants to point at 45 degrees */
 void CTurret::SetTarget(CTarget *target)
 {
 	/* 0x37a2a0: the same entity: refresh; else switch (the old entity is looked up in the
 	 * target list, the result is not used) */
 	if (target != NULL && m_target.m_target.m_ent == target->m_ent)
 	{
+		target->m_visible = 1;
 		m_target.UpdateTarget(target, 1.0f);
-		return;
+	}
+	else
+	{
+		CEntity *old = m_target.m_target.m_ent;
+
+		if (m_target.IsTargetValid()) /* 0x396e2c (release) */
+			m_targets.FindTarget(old);
+
+		m_target.SetTarget(target, 1.0f);
 	}
 
-	CEntity *old = m_target.m_target.m_ent;
-
-	if (m_target.IsTargetValid()) /* 0x396e2c (release) */
-		m_targets.FindTarget(old);
-
-	m_target.SetTarget(target, 1.0f);
+	if (!m_target.IsTargetValid() && m_flags.m_autoscan)
+	{
+		m_wantdir.x = -0.707107008f /* 0xbf3504f7 */;
+		m_wantdir.y = 0.0f;
+		m_wantdir.z = -0.707107008f /* 0xbf3504f7 */;
+	}
 }
+
+/* s2_proto 0x3e1c40: new; asks for a sight line from the turret's head to every live hostile entity in the view cone, 10 away or more and within the view range; the answers come with the next frames (CSealCtrlAi's ai_pre_post_tick, ComputeVisibility). Who falls out of it is no longer visible and his line is given up */
+void CTurret::UpdateSightChecks()
+{
+	f32 range = m_aiParams.visual_range;
+	AI_VIEWER viewer;
+	viewer.m_ent = this;
+	viewer.m_params = &m_aiParams;
+	viewer.m_eye_valid = false;
+
+	for (CTargetList::iterator t = m_targets.begin(); t != m_targets.end(); ++t)
+	{
+		CEntity *e = t->m_ent;
+		CDiPool::dir *d = (CDiPool::dir *)t->m_diHandle;
+
+		if (e != NULL && e->m_isAlive && (m_team & e->m_team) == 0 && t->m_distSq <= range * range && !(t->m_distSq < 100.0f) &&
+			m_cone.ContainsPoint(&m_cone.m_cone_pos, &m_cone.m_cone_dir, &e->m_posW))
+		{
+			CPnt3D tip;
+			e->GetTargetPosW(&tip);
+
+			if (!viewer.m_eye_valid)
+			{
+				GetHeadPosW(&viewer.m_eye);
+				viewer.m_eye_valid = true;
+			}
+
+			zdb::CNode *node = e->GetNode();
+
+			if (d == NULL)
+			{
+				d = _diPool.Acquire();
+
+				if (d != NULL)
+				{
+					/* CDiPool::dir::Set (0x300750 (s2)), in line */
+					d->m_tail = viewer.m_eye;
+					d->m_tip = tip;
+					d->m_state = 3;
+					d->m_index = -1;
+					d->m_time = 0.0f;
+					d->m_owner = this;
+					d->m_node = node;
+					d->m_target = e;
+					d->m_special = 0;
+					_diPool.m_active.push_back(d);
+					t->m_diHandle = (s32)d;
+				}
+			}
+			else
+			{
+				d->m_tail = viewer.m_eye;
+				d->m_tip = tip;
+				d->m_node = node;
+				d->m_special = 0;
+				d->m_target = e;
+			}
+		}
+		else
+		{
+			t->m_visible = 0;
+
+			if (d != NULL)
+			{
+				d->m_state = 1;
+				d->m_index = -1;
+			}
+
+			t->m_diHandle = 0;
+		}
+	}
+}
+
+/* port: file-local helper for what UpdateTurnRates does twice: toward the target angle by the distance left, at most
+ * 1.2 radians a second, and only faster than the rate is, never slower; at the target it stops */
+static void turret_turn_rate(f32 *rate, f32 target, f32 angle)
+{
+	f32 delta = target - angle;
+
+	if (delta < 0.0f)
+	{
+		f32 v = delta < -1.20000005f /* 0xbf99999a */ ? -1.20000005f : delta;
+
+		if (v < *rate)
+			*rate = v;
+	}
+	else if (!(delta <= 0.0f))
+	{
+		f32 v = delta <= 1.20000005f /* 0x3f99999a */ ? delta : 1.20000005f;
+
+		if (!(v <= *rate))
+			*rate = v;
+	}
+	else
+	{
+		*rate = 0.0f;
+	}
+}
+
+/* s2_proto 0x3e1ae0: new; the rates of a turret somebody mans on another console */
+void CTurret::UpdateTurnRates(float)
+{
+	turret_turn_rate(&m_yaw_rate, m_yaw_target, m_yaw);
+	turret_turn_rate(&m_pitch_rate, m_pitch_target, m_pitch);
+}
+
+/* s2_proto 0x3e18e0: new; the yaw part's matrix after dT at the rate, held to the definition's limits, and its angle. Its first static, a unit matrix that nothing reads (0x5df8d0 (s2), guard 0x559b8c), is left out */
+bool CTurret::RotateYaw(float dT, float rate, const zdb::CNode *node, CMatrix *m, float *angle)
+{
+	f32 a = rate * dT;
+	f32 s = sinf(a);
+	f32 c = cosf(a);
+	f32 mx = node->m_matrix.m_matrix[0][0];
+	f32 mz = node->m_matrix.m_matrix[2][0];
+	CPnt3D v;
+	v.x = s * mx + c * mz;
+	v.y = 0.0f;
+	v.z = c * mx - s * mz;
+	v.Normalize();
+	/* the side of each limit it lies on */
+	f32 low = -v.z * -m_def->m_yaw_min_sin - -v.x * -m_def->m_yaw_min_cos;
+	f32 high = -v.z * -m_def->m_yaw_max_sin - -v.x * -m_def->m_yaw_max_cos;
+	bool ok = low <= 0.0f && !(high < 0.0f);
+
+	if (!ok)
+	{
+		if (!(low <= 0.0f))
+		{
+			ok = true;
+			v.x = m_def->m_yaw_min_sin;
+			v.z = m_def->m_yaw_min_cos;
+		}
+		else if (high < 0.0f)
+		{
+			ok = true;
+			v.x = m_def->m_yaw_max_sin;
+			v.z = m_def->m_yaw_max_cos;
+		}
+	}
+
+	if (ok)
+	{
+		v.Normalize();
+		*m = node->m_matrix;
+		m->m_matrix[0][0] = v.z;
+		m->m_matrix[0][2] = -v.x;
+		m->m_matrix[2][0] = v.x;
+		m->m_matrix[2][2] = v.z;
+		*angle = atan2f(v.x, v.z);
+	}
+
+	return ok;
+}
+
+/* s2_proto 0x3e16a0: new; the barrel's matrix after dT at the rate, held to the definition's limits, and its angle; the recoil goes on top of the matrix alone, past the limits. Its first static, a unit matrix that nothing reads (0x5df910 (s2), guard 0x559b90), is left out */
+bool CTurret::RotatePitch(float dT, float rate, float recoil, const zdb::CNode *node, CMatrix *m, float *angle)
+{
+	f32 a = rate * dT;
+	f32 c = cosf(m_pitch + a);
+	CPnt3D v;
+	v.x = sinf(m_pitch + a);
+	v.y = 0.0f;
+	v.z = c;
+	v.Normalize();
+	f32 low = v.x * -m_def->m_pitch_min_cos - -v.z * m_def->m_pitch_min_sin;
+	f32 high = v.x * -m_def->m_pitch_max_cos - -v.z * m_def->m_pitch_max_sin;
+	bool ok = low <= 0.0f && !(high < 0.0f);
+
+	if (!ok)
+	{
+		if (!(low <= 0.0f))
+		{
+			ok = true;
+			v.x = m_def->m_pitch_min_sin;
+			v.z = m_def->m_pitch_min_cos;
+		}
+		else if (high < 0.0f)
+		{
+			ok = true;
+			v.x = m_def->m_pitch_max_sin;
+			v.z = m_def->m_pitch_max_cos;
+		}
+	}
+
+	if (ok)
+	{
+		*angle = asinf(v.x);
+
+		if (!(fabsf(recoil) <= 0.00100000005f /* 0x3a83126f */))
+		{
+			f32 z = cosf(*angle + recoil);
+			v.x = sinf(*angle + recoil);
+			v.z = z;
+		}
+
+		v.Normalize();
+		*m = node->m_matrix;
+		m->m_matrix[1][1] = v.z;
+		m->m_matrix[1][2] = v.x;
+		m->m_matrix[2][1] = -v.x;
+		m->m_matrix[2][2] = v.z;
+	}
+
+	return ok;
+}
+
+/* s2_proto 0x3e1560: new; turns the two nodes by the rates; then m_aimdir, and for a manned turret the barrel's matrix in the world, which its gunner's camera follows. The two parts are not NULL-tested, as in the target */
+void CTurret::BuildMatrices(float dT)
+{
+	CMatrix m;
+	f32 angle;
+	sceVu0UnitMatrix(m.m_matrix);
+
+	if (RotateYaw(dT, m_yaw_rate, m_turret, &m, &angle))
+	{
+		m_turret->SetMatrix(&m);
+		m_yaw = angle;
+	}
+
+	if (RotatePitch(dT, m_pitch_rate, m_recoil, m_barrel, &m, &angle))
+	{
+		m_barrel->SetMatrix(&m);
+		m_pitch = angle;
+		m_recoil = 0.0f;
+	}
+
+	sceVu0UnitMatrix(m.m_matrix);
+
+	if (m_barrel->BuildMTW(m) != NULL)
+	{
+		m_aimdir.x = -m.m_matrix[2][0];
+		m_aimdir.y = -m.m_matrix[2][1];
+		m_aimdir.z = -m.m_matrix[2][2];
+	}
+
+	m_flags.m_built = 1;
+
+	if (!m_flags.m_is_ai)
+	{
+		sceVu0UnitMatrix(m_barrel_mtw.m_matrix);
+		m_barrel->BuildMTW(m_barrel_mtw);
+	}
+}
+
+/* s2_proto 0x3e1540: new; a kick of the barrel, shown at once (0x2b862c (s2), zSeal) */
+void CTurret::SetRecoil(float recoil)
+{
+	m_recoil = recoil;
+	BuildMatrices(0.0f);
+}
+
+/* s2_proto 0x3e1400: new */
+void CTurretList::Remove(CTurret *turret)
+{
+	erase(std::remove(begin(), end(), turret), end());
+}
+
+/* s2_proto 0x3e13e0: new; where the barrel points (GetMuzzleData, zSeal) */
+bool CTurret::GetAimDir(CPnt3D *dir)
+{
+	*dir = m_aimdir;
+	return true;
+}
+
+/* s2_proto 0x3e13d0: new; the name is not read */
+zdb::CNode * CTurret::GetFirepointNode(const char *)
+{
+	return m_firepoint;
+}
+
+/* s2_proto 0x3e13b0: new */
+bool CTurret::GetFirePos(CPnt3D *pos)
+{
+	*pos = m_firepos;
+	return true;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x3e40a0: new; library instance; std::vector<CTurret*,std::allocator<CTurret*>>::~vector */
+/* s2_proto 0x3e4110: new; library instance; std::vector<CTurret*,std::allocator<CTurret*>>::swap */
+/* s2_proto 0x3e4150: new; library instance; std::vector<CTurret*,std::allocator<CTurret*>>::clear */
+/* s2_proto 0x3e4160: new; library instance; std::vector<CTurret*,std::allocator<CTurret*>>::vector */
+/* s2_proto 0x3e5630: new; library instance; std::remove_copy<CTurret**,CTurret**,CTurret*> */
+/* s2_proto 0x3e5770: new; library instance; std::copy<CTurretDef*,CTurretDef*> */
+/* s2_proto 0x3e5e80: new; library instance; std::fill_n<CTurretDef*,unsigned_int,CTurretDef> */
+/* s2_proto 0x3e60d0: new; library instance; std::copy_backward<CTurretDef*,CTurretDef*> */
+/* s2_proto 0x52d180: new; the string "scope" */
+/* s2_proto 0x52d188: new; the string "thermal_scope" */
+/* s2_proto 0x52d1b8: new; the string "PITCH" */
+/* s2_proto 0x52d1c0: new; the string "RATES" */
+/* s2_proto 0x52d200: new; the string "MANUAL" */
+/* s2_proto 0x52d208: new; the string "AUTOSCAN" */
+/* s2_proto 0x52d220: new; the string "MOUNTABLE_RANGE" */
+/* s2_proto 0x52d230: new; the string "MOUNTABLE_ANGLE" */
+/* s2_proto 0x52d240: new; the string "ai_params" */
+/* s2_proto 0x52d250: new; the string "HEALTH" */
+/* s2_proto 0x52d258: new; the string "WEAPON" */
+/* s2_proto 0x52d260: new; the string "NAME" */
+/* s2_proto 0x52d268: new; the string "AMMO" */
+/* s2_proto 0x52d280: new; the string "THERMAL" */
+/* s2_proto 0x52d290: new; the string "vector::insert length error\n" */
+/* s2_proto 0x52d2b0: new; the string "Memory allocation failure" */
+/* 0x3e5580 (s2), changed: library instance; the vector of CTurretDef, 412 bytes (were 400): resize */
+/* 0x3e56a0 (s2), changed: library instance; the vector of CTurretDef, 412 bytes (were 400): erase */
+/* s2_proto 0x3e59d0: new; CAiTrigger's assignment, which the compiler makes */
+/* 0x3e5a10 (s2), changed: library instance; the vector of CTurretDef, 412 bytes (were 400): insert */
+/* 0x3e6330 (s2), changed: CTurretDef's copy constructor, which the compiler makes: the new members */
+/* s2_proto 0x3e65b0: new; CTurretList's destructor, which the compiler makes */
+/* 0x3e6630 (s2), changed: library instance; the vector of CTurretDef, 412 bytes (were 400): its end */
+/* 0x54f170 (s2), changed: the static initialiser: the turrets' list and the string table too, seven bits of turret_debug_mask */
+/* s2_proto 0x555620: deviating; CTurret's table: 25 slots (were 21); GetMatrix, OnMissionStart, UpdateAiMapLoc, IsUsable, GetFirePos, GetFirepointNode and GetAimDir are its own */
+/* s2_proto 0x558a9c: new; 0.9848, about 10 degrees: from there on the rates are soft (GetAimRates) */
+/* s2_proto 0x558aa0: new; 1.0, the factor of the soft part */
+/* s2_proto 0x558aa8: new; 60 degrees, the default yaw limits */
+/* s2_proto 0x558aac: new; 30 degrees, the default pitch limits */
+/* s2_proto 0x558ab0: new; 0.01, the least view angle (Parse) */
+/* s2_proto 0x558ab4: new; 1.5707964, the greatest */
+/* s2_proto 0x558ab8: new; -1.0, the yaw rate's lower limit (GetAimRates) */
+/* s2_proto 0x558abc: new; 1.0, the upper */
+/* s2_proto 0x558ac0: new; -1.0, the pitch rate's lower limit */
+/* s2_proto 0x558ac4: new; 1.0, the upper */
+/* s2_proto 0x558ac8: new; 0.95: an AUTOSCAN turret has reached its side (Rotate) */
+/* s2_proto 0x559b90: new; the guard of the unit matrix at 0x5df910 */
+/* s2_proto 0x5df858: new; the exit record of MultiplayerMsgStrings (__register_global_object) */
+/* s2_proto 0x5df870: new; MultiplayerMsgStrings, the unit's copy of the string table */
+/* s2_proto 0x5df8b0: new; the exit record of m_turret_list (__register_global_object) */
+/* s2_proto 0x5df8c4: new; m_turret_list's size */
+/* s2_proto 0x5df8c8: new; m_turret_list's storage */
+/* s2_proto 0x5df8d0: new; RotateYaw's static unit matrix, which nothing reads (guard 0x559b8c); left out */
+/* s2_proto 0x5df910: new; RotatePitch's, the same; left out */
+/* 0x398af0, 0x399fc0, 0x399fd0, 0x39a210 (release), gone in SOCOM 2: library instances: the parts of the vector's older form */
+/* 0x399930 (release), gone in SOCOM 2: CTurretDef's assignment, in line now */
+/* s2_proto: removed; (0x4773b0) the string "turret_holdfire" */
+/* s2_proto: removed; (0x4773e0) the string "PITCH", now 0x52d1b8 */
+/* s2_proto: removed; (0x477420) the string "ai_params", now 0x52d240 */
+/* s2_proto: removed; (0x477430) the string "HEALTH", now 0x52d250 */
+/* s2_proto: removed; (0x477438) the string "WEAPON", now 0x52d258 */
+/* s2_proto: removed; (0x477440) the string "NAME", now 0x52d260 */
+/* s2_proto: removed; (0x477448) the string "AMMO", now 0x52d268 */
+/* s2_proto: removed; (0x477460) the string "vector::insert length error\n", now 0x52d290 */
+/* s2_proto: removed; (0x477480) the string "Memory allocation failure", now 0x52d2b0 */
+/* s2_proto: removed; (0x48d004) 0.01, now 0x558ab0 */
+/* s2_proto: removed; (0x48d008) 1.5707964, now 0x558ab4 */

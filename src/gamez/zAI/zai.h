@@ -377,7 +377,30 @@ enum GOAL_TYPE
 
 struct AI_PARAMS
 {
-	AI_PARAMS(); /* 0x1a5270 (vehicle_main.cpp): the defaults */
+	/* port: body __ct__9AI_PARAMSFv (no owner in the render) */
+	/* SOCOM 2 has it in line wherever one is made (CVehicleRdrEntry 0x1d1330, CTurretDef 0x3e535c, CTurret 0x3e42e4 (s2)), the same values (was in vehicle_main.cpp) */
+	AI_PARAMS()
+	{
+		/* 0x1a5270: no value set (mask 0) and the defaults Merge falls back to. The roster
+		 * vector's resize (0x1a3e60) builds each new CVehicleRdrEntry with it, so a value
+		 * neither the roster entry nor the character type sets keeps these */
+		mask = 0;
+		accuracy = 0.800000012f /* 0x3f4ccccd */;
+		courage = 0.600000024f /* 0x3f19999a */;
+		surrender = 0.200000003f /* 0x3e4ccccd */;
+		stealth = 0.5f;
+		training = 0.5f;
+		visual_sens = 0.800000012f /* 0x3f4ccccd */;
+		visual_range = 400.0f;
+		visual_fov = 60.0f;
+		aware_decay = -0.075000003f /* 0x3d99999a */;
+		thip_range = 25.0f;
+		respawn = 0;
+		target_delay = 0.75f;
+		target_discipline = 0.5f;
+		m_veh = NULL;
+	}
+
 	void Parse(_zrdr* node);
 
 	u32 mask;
@@ -2136,5 +2159,39 @@ inline void CAiState::Reset(AI_STATE state)
 	m_response = 0;
 	m_unk_0c_3 = 0;
 }
+
+/* SOCOM 2 (ai_vis.cpp): how well one entity sees another, from six factors; each has a weight and a range by how far away
+ * the other one is. CTurret::ComputeVisibility and CSealCtrl's use it. Member names: guesses. */
+class CAiVisibility
+{
+public:
+	/* the factors, in the order of the two tables; a factor counts once its bit in m_set is set */
+	enum FACTOR
+	{
+		VIS_DISTANCE,
+		VIS_SPEED,       /* of the one looked at */
+		VIS_SEEN,        /* CTarget::m_visibility: how well it is seen already */
+		VIS_CONCEALMENT,
+		VIS_STANCE,      /* 1 standing, 0.5 crouched, 0 prone */
+		VIS_LINE         /* what the AI maps leave of the sight line */
+	};
+
+	CAiVisibility(u32 viewer, u32 target);
+	static void NormalizeWeights();
+	void SetDistance(float distance);
+	float Compute() const;
+
+	void Set(FACTOR factor, f32 value) /* in line in the ELF */
+	{
+		m_factor[factor] = value;
+		m_set |= 1 << factor;
+	}
+
+	u32 m_viewer;    /* +0x00: the ids of the two entities; read by nothing */
+	u32 m_target;
+	u8 m_range;      /* +0x08: 0 up to 100, 1 up to 300, 2 up to 700, 3 farther */
+	f32 m_factor[6]; /* +0x0c */
+	u32 m_set;       /* +0x24 */
+};
 
 #endif

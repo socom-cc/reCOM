@@ -383,7 +383,13 @@ bool CMission::LoadVehicles()
 			continue;
 		}
 
-		CZSealBody* body = LoadVehicle(&*entry, first);
+		/* SOCOM 2: an entry is a character or a vehicle, or neither, by its type (0x22b920 (s2)) */
+		CZSealBody* body = NULL;
+
+		if (entry->m_type == 2)
+			CVehicle::LoadVehicle(&*entry);
+		else if (entry->m_type == 1)
+			body = LoadVehicle(&*entry, first);
 
 		if (body != NULL)
 			body->m_vehicle_index = (u32)index;
@@ -442,7 +448,10 @@ bool CMission::LoadVehicles()
 	CCharacterModelCache::m_ModelCache.clear();
 
 	if (!theNetwork.m_bNetwork)
+	{
 		CTurret::LoadTurrets();
+		CVehicle::LoadVehicles(); /* SOCOM 2 (0x22b7d0 (s2)) */
+	}
 
 	return true;
 }

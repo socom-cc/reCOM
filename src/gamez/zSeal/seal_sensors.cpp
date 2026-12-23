@@ -142,6 +142,8 @@
 #include "Apps/FTS/hud/hud.h" /* CCompassAnchor (CSealCtrl::OnSetTargetVisible) */
 #include "gamez/zNetwork/znet.h" /* theNetwork (CSealCtrl::OnSetTargetVisible, PreTick) */
 #include "gamez/zVideo/zvid.h" /* zVid.frameNumber (GetConcealment) */
+#include "gamez/zEntity/ent_dipool.h" /* CDiPool */
+#include "gamez/zVehicle/zvehicle.h" /* CTurret::ComputeVisibility */
 
 /* @socom-skeleton stub diPoolSize */
 static int diPoolSize = 6;
@@ -250,102 +252,43 @@ static f32 FogVisibility(const zdb::CCamera *cam, const CPnt3D *from, const CPnt
 	return 0.00392156886f /* 0x3b808081: the ELF's folded 1.0f / 255.0f (GCC r5900 folds toward zero: 0x3b808080) */ * fog;
 }
 
-/* port: CDiPool has no DWARF record. Layout from __sinit_seal_sensors.cpp 0x46d2d0 and the
- * users below; member names invented. The pool owns diPoolSize sight-line DiIntersects (32
- * hits each); a `dir` is one queued request. Requests wait in m_active (state 3), get a
- * DiIntersect for one frame in PrePostTick (state 4, m_index), are read by SensorTick after
- * the world's delayed intersection batch (state 1) and go back to m_free in PostTick. */
-class CDiPool
+/* SOCOM 2: the class itself is in ent_dipool.h, for the turrets */
+CDiPool::CDiPool()
 {
-public:
-	class dir
+	m_size = diPoolSize;
+	m_unk_20 = 0;
+	m_unk_24 = 0;
+	/* __sinit_seal_sensors.cpp 0x484990 (release): the line tag 329 (prototype 280) */
+	m_di = (zdb::DiIntersect *)_malloc(m_size * sizeof(zdb::DiIntersect), "seal_sensors.cpp", 329); /* prototype 280 */
+
+	for (s32 i = 0; i < m_size; i++)
+		new (&m_di[i]) zdb::DiIntersect(32);
+}
+
+/* release 0x2c5680: deviating; the _free line tag 348 (was 299) */
+CDiPool::~CDiPool() /* 0x2b3e40 (at exit; the game never returns from main, so it does not run) */
+{
+	/* the DiIntersects are destroyed and freed; m_active is emptied without deleting its
+	 * requests (ELF quirk kept: they leak), m_free's requests are deleted */
+	if (m_di != NULL)
 	{
-	public:
-		u8 m_state; /* +0x00: 0 free, 1 done, 2 fire slot, 3 queued, 4 in this frame's batch */
-		CPnt3D m_tail; /* +0x04 */
-		CPnt3D m_tip; /* +0x10 */
-		s32 m_index; /* +0x1c: the DiIntersect it uses, -1 none */
-		u32 m_special; /* +0x20: counted against diMaxSpecial when set */
-		f32 m_time; /* +0x24: time waited (scales the visibility gain) */
-		CEntity* m_owner; /* +0x28: its node is ignored by the line */
-		zdb::CNode* m_node; /* +0x2c: the target's node */
-		CEntity* m_target; /* +0x30 */
-
-		dir() /* 0x2b0d00 */
-		{
-			m_state = 0;
-			m_owner = NULL;
-			m_node = NULL;
-			m_special = 0;
-			m_target = NULL;
-		}
-	};
-
-	zdb::DiIntersect* m_di; /* +0x00 */
-	s32 m_size; /* +0x04 */
-	std::list<dir *> m_active; /* +0x08 */
-	std::list<dir *> m_free; /* +0x14 */
-	u32 m_unk_20; /* +0x20 */
-	u8 m_unk_24; /* +0x24 */
-
-	CDiPool()
-	{
-		m_size = diPoolSize;
-		m_unk_20 = 0;
-		m_unk_24 = 0;
-		/* __sinit_seal_sensors.cpp 0x484990 (release): the line tag 329 (prototype 280) */
-		m_di = (zdb::DiIntersect *)_malloc(m_size * sizeof(zdb::DiIntersect), "seal_sensors.cpp", 329); /* prototype 280 */
-
 		for (s32 i = 0; i < m_size; i++)
-			new (&m_di[i]) zdb::DiIntersect(32);
+			m_di[i].~DiIntersect();
+
+		_free(m_di, "seal_sensors.cpp", 348); /* prototype 299 */
+		m_di = NULL;
 	}
 
-	/* release 0x2c5680: deviating; the _free line tag 348 (was 299) */
-	~CDiPool() /* 0x2b3e40 (at exit; the game never returns from main, so it does not run) */
-	{
-		/* the DiIntersects are destroyed and freed; m_active is emptied without deleting its
-		 * requests (ELF quirk kept: they leak), m_free's requests are deleted */
-		if (m_di != NULL)
-		{
-			for (s32 i = 0; i < m_size; i++)
-				m_di[i].~DiIntersect();
+	m_active.clear();
 
-			_free(m_di, "seal_sensors.cpp", 348); /* prototype 299 */
-			m_di = NULL;
-		}
+	for (std::list<dir *>::iterator it = m_free.begin(); it != m_free.end(); ++it)
+		delete *it;
 
-		m_active.clear();
-
-		for (std::list<dir *>::iterator it = m_free.begin(); it != m_free.end(); ++it)
-			delete *it;
-
-		m_free.clear();
-	}
-
-	/* port: file-local helper for the inlined "take a request from m_free or make one" */
-	dir* Acquire()
-	{
-		if (m_free.empty())
-			return new dir();
-
-		dir* d = m_free.front();
-		m_free.erase(m_free.begin());
-		return d;
-	}
-
-	/* port: file-local helper for the inlined "DiIntersect of a finished request" */
-	zdb::DiIntersect* Take(dir* d)
-	{
-		if (d == NULL || d->m_state != 4)
-			return NULL;
-
-		d->m_state = 1;
-		return d->m_index >= 0 ? &m_di[d->m_index] : NULL;
-	}
-};
+	m_free.clear();
+}
 
 /* @socom-skeleton stub _diPool */
-static CDiPool _diPool; /* 0x509030 (40 bytes); destructor 0x2b3e40 registered at exit */
+CDiPool _diPool; /* 0x509030 (40 bytes); destructor 0x2b3e40 registered at exit */
 
 /* PreTick's two local records (no DWARF; layout from the release's stack slots and Init
  * 0x2c5370 (release)): a bubble around a seal that keeps the AIs inside it awake. The class
@@ -1983,6 +1926,90 @@ f32 CZSealBody::GetConcealment(bool force)
 	saturate<f32>(value, 0.0f, 2.0f);
 	m_concealment = value;
 	return value;
+}
+
+/* The body of SOCOM 2's CSealCtrl::ComputeVisibility(DiIntersect *, CTarget *) (0x33c660 (s2)), which takes an AI_VIEWER
+   there; the turrets use it already, the seals keep SOCOM 1's version below until zSeal is worked. How well the viewer sees
+   the target along a finished sight line, -visual_sens when the line is blocked. */
+static f32 viewer_visibility(const AI_VIEWER *viewer, zdb::DiIntersect *di, CTarget *target)
+{
+	CEntity *e = target->m_ent;
+	CEntity *me = viewer->m_ent;
+	f32 line = CSealCtrl::ComputeVisibility(di, e->GetNode());
+	f32 result = -1.0f;
+	CAiVisibility vis(me->m_id, e->m_id);
+
+	if (!(line <= 0.0f))
+	{
+		vis.SetDistance(target->GetRange());
+		vis.Set(CAiVisibility::VIS_SPEED, sqrtf(e->m_velW.x * e->m_velW.x + e->m_velW.y * e->m_velW.y + e->m_velW.z * e->m_velW.z));
+		vis.Set(CAiVisibility::VIS_SEEN, target->m_visibility);
+
+		if (e->m_type == CEntity::ENT_TYPE_SEAL)
+		{
+			s32 stance = (u8)static_cast<CZSealBody *>(e)->GetStance(false);
+			vis.Set(CAiVisibility::VIS_STANCE, stance == 1 ? 0.5f : stance == 2 ? 0.0f : 1.0f);
+		}
+#ifdef SOCOM_PORT
+		else
+		{
+			/* Compute reads it all the same: in the target whatever stood there */
+			vis.m_factor[CAiVisibility::VIS_STANCE] = 1.0f;
+		}
+#endif
+
+		/* as CZSealBody::GetConcealment, without its step for "indoors"; a seal's value is worked out once a frame in
+		 * the target, here every time: his m_concealment still holds the older form's value for the seals */
+		f32 shade = 1.0f;
+		f32 inside = 0.0f;
+		SampleCellCover(&e->m_mapLoc, &shade, &inside);
+		zdb::CWorld *world = zdb::CWorld::m_world;
+		f32 light = world->GetLightLevel(&e->m_posW, 4, 75.0f);
+		f32 ambient = world->GetLightLevel(&e->m_posW, 3, 75.0f);
+		f32 indoor = theMission.m_ai_params.light_inside * inside + 1.0f * (1.0f - inside);
+
+		if (!(ambient <= 0.0f))
+			shade *= theMission.m_ai_params.shadow_scale;
+
+		light *= theMission.m_ai_params.light_scale;
+		f32 concealment = (1.0f - shade) * (ambient + light * indoor);
+		saturate<f32>(concealment, 0.0f, 2.0f);
+		vis.Set(CAiVisibility::VIS_CONCEALMENT, concealment);
+		/* the target walks the line between the two end points of di (CAiMaps::ComputeLineVisibility 0x1d6690 (s2), zAI,
+		 * which our source does not have yet); here between the two entities' cells */
+		vis.Set(CAiVisibility::VIS_LINE, AiMaps.ComputeLineVisibility(me->m_mapLocValid, e->m_mapLocValid, true));
+		result = vis.Compute();
+
+		if (target->m_known && !(result <= 0.0f))
+			result *= 2.0f;
+	}
+
+	return result * viewer->m_params->visual_sens * 1.0f;
+}
+
+/* s2_proto 0x33cae0: new; does the turret see this entry of its target list: once its sight line is back, m_visibility goes up or down by the time the line waited, 1.15 a second for full sight, -0.15 for none; from 1 on it is seen. Without an answer it stays as it was */
+bool CTurret::ComputeVisibility(const AI_VIEWER *viewer, CTarget *t)
+{
+	CDiPool::dir *d = (CDiPool::dir *)t->m_diHandle;
+	bool seen = t->m_visible;
+
+	if (d != NULL && d->m_state == 4)
+	{
+		t->m_diHandle = 0;
+		zdb::DiIntersect *di = _diPool.Take(d);
+
+		if (di != NULL)
+		{
+			f32 waited = d->m_time;
+			f32 v = viewer_visibility(viewer, di, t);
+			f32 sum = (1.14999998f /* 0x3f933333 */ * v + -0.150000006f /* 0xbe19999a */ * (1.0f - v)) * waited + t->m_visibility;
+			seen = !(sum < 1.0f);
+			saturate<f32>(sum, -0.150000006f, 1.14999998f);
+			t->m_visibility = sum;
+		}
+	}
+
+	return seen;
 }
 
 /* @socom-skeleton stub ComputeVisibility__9CSealCtrlFPQ23zdb11DiIntersectP7CTarget */

@@ -107,7 +107,7 @@ No marks. Behaviour kept but for what is said here.
   tests 0xb6 and 0xb8, the target 0xbe and 0xbf at 0x2f1e40) and in `hud_ingame_weaponsel.cpp`. `UpdateCurItemReticule` clears the spread for the types
   0x97, 0x79, 0xbe and 0xc9 only. `UpdateViewCone` (0x300390) has no zoom factor.
 - **zFTS:** `RemoteGrenadeUpdateCallback` (0x238560) applies position, velocity and state each by itself, with no guard for state 3.
-- **zAnim:** the scripted shot by the virtual `Fire`. **zVehicle:** the turret. **Apps:** the orders' names from the weapons' display names.
+- **zAnim:** the scripted shot by the virtual `Fire`. **zVehicle:** the turret (done, `stage4-zVehicle.md`). **Apps:** the orders' names from the weapons' display names.
 - **zUI:** `GetWeaponUIIndex`. `GetWeaponName` gives the display name now (`hud_main.cpp`, `seal.cpp`).
 - **zNetwork, zFTS:** `CZWeapon::PreTick` still tests for the football bomb's game type itself.
 - **zAI:** the numbers of the event types moved (7 a shot, 6 a hit, 8 an explosion). The names are used here; the enumeration, the raw numbers in `seal_ai.cpp`

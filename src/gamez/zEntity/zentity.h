@@ -107,7 +107,8 @@ public:
 		ENT_TYPE_UNKNOWN,
 		ENT_TYPE_RECYCLE,
 		ENT_TYPE_SEAL,
-		ENT_TYPE_TURRET
+		ENT_TYPE_TURRET,
+		ENT_TYPE_VEHICLE /* SOCOM 2: 4, CVehicle (0x3e76d0 (s2)). guess: the name */
 	};
 
 	CEntity(TYPE type, zdb::CNode* node);
@@ -193,7 +194,7 @@ public:
 	/* SOCOM 2's slots (__vt__7CEntity 0x553aa0 (s2)), in order; a comment below that counts a slot counts the release's */
 	virtual ~CEntity();
 	/* SOCOM 2's new slot 1 (+0xc): the entity's matrix in the world, the node's (0x212530 (s2)), for the seal and the
-	 * vehicle too; CTurret gives its own m_mtw (0x23e6d0 (s2)). guess: the name */
+	 * vehicle too; CTurret gives its barrel's matrix, m_barrel_mtw (+0x2b0, 0x23e6d0 (s2)). guess: the name */
 	virtual CMatrix * GetMatrix() { return &m_node->m_matrix; }
 	virtual void UpdatePosW(); /* slot 1 (+0xc): GetPosW's slot; caches the node's translation in m_posW, returns nothing (0x1effc0 (release)). guess: the name */
 	virtual void PreTick(float);

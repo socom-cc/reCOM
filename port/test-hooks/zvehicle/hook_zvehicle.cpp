@@ -104,10 +104,10 @@ extern "C" int __wrap_scePadRead(int port, int slot, unsigned char *rdata)
 		if (g_turret != NULL && (g_reads % 150) == 0)
 		{
 			CEntity *t = g_turret->m_target.m_target.m_ent;
-			SOCOM_PORT_TRACE("HOOK: r%u turret active %d enabled %d targets %u target %s dist %.0f aimdot %.2f shots %d trig %.2f/%.2f fire %.2f firepos %.0f %.0f %.0f player health %.2f",
-				g_reads, (int)g_turret->m_active, (int)g_turret->m_enabled, (u32)g_turret->m_targets.size(),
+			SOCOM_PORT_TRACE("HOOK: r%u turret active %d enabled %d targets %u target %s dist %.0f yaw %.2f pitch %.2f shots %d trig %.2f/%.2f fire %.2f firepos %.0f %.0f %.0f player health %.2f",
+				g_reads, (int)g_turret->m_flags.m_active, (int)g_turret->m_flags.m_enabled, (u32)g_turret->m_targets.size(),
 				t != NULL && t->m_node != NULL && t->m_node->m_name != NULL ? t->m_node->m_name : "-",
-				g_turret->m_target.m_target.m_dist, g_turret->m_aimdot, g_turret->m_shots, g_turret->m_trigger.m_timer,
+				g_turret->m_target.m_target.m_dist, g_turret->m_yaw, g_turret->m_pitch, g_turret->m_shots, g_turret->m_trigger.m_timer,
 				g_turret->m_trigger.m_marker, g_turret->m_fire_timer.m_timer, g_turret->m_firepos.x, g_turret->m_firepos.y,
 				g_turret->m_firepos.z, player != NULL ? player->m_health : -1.0f);
 		}
@@ -147,7 +147,8 @@ extern "C" void __wrap__ZN7CTurret11LoadTurretsEv()
 		return;
 	}
 
-	CTurretDef test = *def;
+	static CTurretDef test; /* the turret keeps a pointer to it */
+	test = *def;
 	strncpy(test.m_parts[0], best->m_child[0]->m_name, 31);
 	strncpy(test.m_parts[1], best->m_child[0]->m_name, 31);
 	strncpy(test.m_parts[2], best->m_child[0]->m_name, 31);
@@ -160,14 +161,14 @@ extern "C" void __wrap__ZN7CTurret11LoadTurretsEv()
 	g_turret->m_firepoint = best->m_child[0];
 	CEntity::CreateEntity(g_turret, false);
 	g_tnode = best;
-	SOCOM_PORT_TRACE("HOOK: turret %s (team 0x%x, weapon %s %p ammo %p, range %.0f, fov %.2f, acc %.2f) on %s / %s under %s, %.0f from the player",
-		def->m_name, g_turret->m_team, def->m_weapon, g_turret->m_weapon, g_turret->m_ammo, g_turret->m_aiParams.visual_range,
+	SOCOM_PORT_TRACE("HOOK: turret %s (team 0x%x, weapon %d %p ammo %p, range %.0f, fov %.2f, acc %.2f) on %s / %s under %s, %.0f from the player",
+		def->m_name, g_turret->m_team, (int)def->m_weapon, g_turret->m_weapon, g_turret->m_ammo, g_turret->m_aiParams.visual_range,
 		g_turret->m_aiParams.visual_fov, g_turret->m_aiParams.accuracy, best->m_name, best->m_child[0]->m_name,
 		host->m_name != NULL ? host->m_name : "-", sqrtf(bestd));
 
 	for (CTurretDefVector::iterator i = CTurret::m_turret_def.begin(); i != CTurret::m_turret_def.end(); ++i)
-		SOCOM_PORT_TRACE("HOOK: def %s parts %s/%s/%s weapon %s ammo %s yaw %.2f %.2f pitch %.2f %.2f health %.0f team 0x%x trig %.2f+%.2f %.2f+%.2f acc %.2f range %.0f",
-			i->m_name, i->m_parts[0], i->m_parts[1], i->m_parts[2], i->m_weapon, i->m_ammo, i->m_yaw[0], i->m_yaw[1],
+		SOCOM_PORT_TRACE("HOOK: def %s parts %s/%s/%s weapon %d ammo %d yaw %.2f %.2f pitch %.2f %.2f health %.0f team 0x%x trig %.2f+%.2f %.2f+%.2f acc %.2f range %.0f",
+			i->m_name, i->m_parts[0], i->m_parts[1], i->m_parts[2], (int)i->m_weapon, (int)i->m_ammo, i->m_yaw[0], i->m_yaw[1],
 			i->m_pitch[0], i->m_pitch[1], i->m_health, i->m_team, i->m_trigger.m_up_time.m_min, i->m_trigger.m_up_time.m_range,
 			i->m_trigger.m_dn_time.m_min, i->m_trigger.m_dn_time.m_range, i->m_aiParams.accuracy, i->m_aiParams.visual_range);
 }

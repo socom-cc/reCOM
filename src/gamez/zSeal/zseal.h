@@ -1583,6 +1583,8 @@ public:
 	void SetHudHitFlag();
 	void HandleStunRecovery(STUN_TYPE);
 	void HandleStunDamage(STUN_TYPE, float, const CPnt3D *);
+	void AddVehicleImpact(float, STUN_TYPE, const CPnt3D *); /* 0x2df8c0 (s2), new (CVehicle::CollideCharacters) */
+	void DamageAllLocations(float); /* 0x2e60a0 (s2), new (CVehicle::CollideCharacters) */
 	void TickStun(float);
 	static void ReInitDatabaseHandles();
 	static void UninitDatabaseHandles();
@@ -2031,7 +2033,7 @@ public:
 	void SensorPreTick(float);
 	void SensorTick(float);
 	float ComputeVisibility(zdb::DiIntersect *, CTarget *);
-	float ComputeVisibility(zdb::DiIntersect *, zdb::CNode *);
+	static float ComputeVisibility(zdb::DiIntersect *, zdb::CNode *); /* static: it uses no member, and a turret has no CSealCtrl (viewer_visibility, seal_sensors.cpp) */
 	void SetViewFOV(float);
 	static unsigned char m_bobbing1stperson_enabled;
 	/* @socom-skeleton end 9CSealCtrl */

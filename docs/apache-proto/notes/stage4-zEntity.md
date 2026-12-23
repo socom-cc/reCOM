@@ -101,6 +101,7 @@ gets 60 (was 60 more), and without a point nothing happens. The type is a whole 
 - Apps/FTS, `CCoreState::Init`: the names `target_pretick` (4.8) and `target_post_tick` (10.6); the tasks `ai_posttick` (0x302f60, 10.7) and
   `appCamera_tick` (0x215480, 12.0).
 - zVehicle: the turret's `UpdateAiMapLoc`, `IsUsable`, `GetFirePos`, `GetFirepointNode` and `GetAimDir`.
+  Done (`stage4-zVehicle.md`).
 - The virtual `GetFirepointNode` is not called in zWeapon (its functions have no call through +0x64); its callers belong to zSeal or zAnim.
 
 ## Checks

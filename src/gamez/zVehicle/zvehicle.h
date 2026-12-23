@@ -19,16 +19,23 @@ class CTurretDef;
  * CVehicleRdrEntry is one character of the mission (vehicles.rdr: name, display name,
  * character type, team, starts, flags, AI parameters). */
 class CVehicleRdrEntry;
-class CValve;
 class CZAmmo;
 class CZWeapon;
+enum class EQUIP_ITEM : unsigned char; /* gamez/zWeapon/zweapon.h */
+enum class EQUIP_AMMO : unsigned char;
+
+struct AI_VIEWER; /* ent_dipool.h */
+
+/* 0x1d1e40 (s2), vehicle_main.cpp: how well a turret must point at its target before it fires, as a cosine */
+f32 GetTurretAimCos(const AI_PARAMS *params);
 
 class CVehicleRdr : public std::vector<CVehicleRdrEntry>
 {
 public:
     bool Open(const char*);
     void Close();
-    bool Load(_zrdr*);
+    static void Load(CVehicleRdrEntry *, _zrdr*); /* SOCOM 2: one entry from its block; the walk over the list is in Open */
+    static void ReadStartList(startvec *, _zrdr *); /* 0x1d1bc0 (s2), new */
     /* @socom-skeleton decl 11CVehicleRdr */
 public:
     CVehicleRdr();
@@ -36,15 +43,19 @@ public:
     /* @socom-skeleton end 11CVehicleRdr */
 };
 
+/* SOCOM 2: 352 bytes (268 before): m_type, a second list of starts, the two chosen starts in the flag word */
 class CVehicleRdrEntry
 {
 public:
+    CVehicleRdrEntry(); /* 0x1d1330 (s2), new: written out */
     void SetCharacterName(const char*);
 
     char m_name[32];
-    char m_character[48];
+    char m_character[48]; /* +0x20 (s2): the character type; of a vehicle the name of its CVehicleDef */
     char m_display_name[32];
-    startvec m_start;
+    u8 m_type; /* +0x70 (s2), new: what stands in m_character: 0 nothing, 1 "character", 2 "vehicle" (CMission::LoadVehicles). name: the user's decision */
+    startvec m_start; /* +0x74 (s2) */
+    startvec m_respawn; /* +0xc8 (s2), new: respawn_setup, where the character comes back (CZSealBody::DoRespawn). guess: the name */
     s32 m_teamMask;
     AI_PARAMS m_aiParams;
     u32 m_debug : 1;
@@ -53,16 +64,18 @@ public:
     u32 m_noshoot : 1;
     u32 m_recycle : 1;
     u32 m_nosnooze : 1;
-    u32 m_unused : 26;
-    s32 m_startIndex;
+    u32 m_startIndex : 4; /* SOCOM 2: four bits of the flag word (was a word of its own) */
+    u32 m_respawnIndex : 4; /* SOCOM 2: new, the chosen one of m_respawn. guess: the name */
+    u32 m_unused : 18;
     /* @socom-skeleton decl 16CVehicleRdrEntry */
 public:
     void Randomize(bool);
-    bool GetStart(unsigned int, const char *&, int &) const; /* bool: 0x1a2d90 returns index < count */
     char * GetStartPos() const;
     int GetStartDir() const;
     unsigned char GetStartMatrix(CMatrix &, unsigned int);
     /* @socom-skeleton end 16CVehicleRdrEntry */
+    const char * GetRespawnName() const; /* 0x1d10e0 (s2), new */
+    int GetRespawnDir() const; /* 0x1d10a0 (s2), new */
 };
 
 /* No DWARF for the turret family: the layouts are from the asm (CTurretDef 400 bytes:
@@ -70,29 +83,62 @@ public:
  * ScanForTurretDefinitionHookups 0x37b8c0 allocates 784). Member names are invented.
  * release: CTurretDef is 400 bytes as before; CTurret is 768 bytes (ScanForTurretDefinitionHookups
  * allocates 768 at 0x3981b4 (release)); its members from m_aiParams to m_shots are 4 bytes lower,
- * m_aimdot is gone and the flags are a word (below). */
+ * m_aimdot is gone and the flags are a word (below).
+ * SOCOM 2: CTurretDef is 412 bytes (Init 0x3e47b0 steps 412 (s2)), CTurret 960 (0x3e37f4 (s2)); offsets below
+ * are SOCOM 2's. A person can man a turret now, by it or by a controller; an AI-driven one works by itself. */
+
+/* The word +0x130 of CTurretDef and +0x394 of CTurret, which Init copies whole. guess: all the names but m_active,
+ * m_enabled and m_triggered */
+struct turretflags
+{
+	u32 m_active : 1;    /* PreTick: enabled, in the scene and driven by somebody; Tick and PostTick do nothing without it */
+	u32 m_is_ai : 1;     /* it aims and fires by itself; the MANUAL tag clears it */
+	u32 m_triggered : 1; /* it fires in this tick, as often as the weapon can */
+	u32 m_built : 1;     /* BuildMatrices has run */
+	u32 m_autoscan : 1;  /* AUTOSCAN: without a target it swings between its yaw limits */
+	u32 m_enabled : 1;
+	u32 m_unused : 26;
+};
 /* @socom-skeleton decl 10CTurretDef */
 class CTurretDef
 {
 public:
 	CTurretDef();
-	~CTurretDef();
 	void Parse(const char *, _zrdr *);
 
 	char m_name[32];         /* +0x000 the node-name prefix the turret hooks to */
-	char m_activate[32];     /* +0x020 ACTIVATE: the node CTurret::Init looks up */
+	char m_activate[32];     /* +0x020; SOCOM 2 empties it and neither reads the ACTIVATE tag nor uses it */
 	char m_parts[3][32];     /* +0x040 PARTS: yaw part, pitch part (barrel), fire point */
 	char m_destroy_anim[32]; /* +0x0a0 DESTROY_ANIM */
 	char m_effect[32];       /* +0x0c0 EFFECT name */
-	char m_weapon[32];       /* +0x0e0 WEAPON NAME */
-	char m_ammo[32];         /* +0x100 WEAPON AMMO */
-	f32 m_yaw[2];            /* +0x120 LIMITS YAW (min, max), radians */
-	f32 m_pitch[2];          /* +0x128 LIMITS PITCH (min, max), radians */
-	f32 m_health;            /* +0x130 HEALTH */
-	f32 m_effect_value;      /* +0x134 EFFECT's second value */
-	u32 m_team;              /* +0x138 TEAM (ParseTeamBlock mask) */
+	EQUIP_ITEM m_weapon;     /* +0x0e0 (s2) WEAPON NAME: the id (was the name) */
+	EQUIP_AMMO m_ammo;       /* +0x0e1 (s2) WEAPON AMMO: the id (was the name) */
+	bool m_thermal;          /* +0x0e2 (s2) THERMAL, new: its scope is a thermal one. guess: the name */
+	f32 m_yaw[2];            /* +0x0e4 (s2) LIMITS YAW (min, max), radians */
+	f32 m_pitch[2];          /* +0x0ec (s2) LIMITS PITCH (min, max), radians */
+	/* the limits' sines and cosines, moved here from CTurret */
+	f32 m_yaw_min_sin;       /* +0x0f4 (s2) */
+	f32 m_yaw_min_cos;
+	f32 m_yaw_max_sin;
+	f32 m_yaw_max_cos;
+	f32 m_pitch_min_sin;     /* +0x104 (s2) */
+	f32 m_pitch_min_cos;
+	f32 m_pitch_max_sin;
+	f32 m_pitch_max_cos;
+	/* new, down to m_tan_half_fov, which moved here from CTurret. guess: the names */
+	f32 m_yaw_rate;          /* +0x114 (s2) RATES YAW: the fastest turn, radians a second */
+	f32 m_pitch_rate;        /* +0x118 (s2) RATES PITCH */
+	f32 m_fov;               /* +0x11c (s2) the widest of the four limits, 0.01 .. half pi */
+	f32 m_tan_half_fov;      /* +0x120 (s2) */
+	f32 m_health;            /* +0x124 (s2) HEALTH */
+	f32 m_effect_value;      /* +0x128 (s2) EFFECT's second value */
+	u32 m_team;              /* +0x12c (s2) TEAM (ParseTeamBlock mask) */
+	turretflags m_flags;     /* +0x130 (s2) MANUAL, AUTOSCAN; what a turret starts with */
+	f32 m_mount_range_sq;    /* +0x134 (s2) MOUNTABLE_RANGE squared: how near a user must stand. guess: the name */
+	f32 m_mount_cos;         /* +0x138 (s2) MOUNTABLE_ANGLE as a cosine: how well he must face it. guess: the name */
 	CAiTrigger m_trigger;    /* +0x13c TRIGGER up_time / dn_time */
 	AI_PARAMS m_aiParams;    /* +0x154 ai_params */
+	CPnt3D m_lookdir;        /* +0x190 (s2) AI_LOOKDIR, new; read by nothing. guess: the name */
 };
 /* @socom-skeleton end 10CTurretDef */
 /* @socom-skeleton decl 16CTurretDefVector */
@@ -102,12 +148,18 @@ public:
 	CTurretDef * PrefixMatch(const char *); /* 0x37c480 returns the matching element */
 };
 /* @socom-skeleton end 16CTurretDefVector */
+/* SOCOM 2: every turret, in the order of their making */
+class CTurretList : public std::vector<CTurret *>
+{
+public:
+	void Remove(CTurret *); /* 0x3e1400 (s2) */
+};
 /* The release's table (0x48aaf0 (release), the prototype's 0x473090) has 21 slots, was 18: CEntity's three new virtuals at +0x24, +0x34 and +0x38 of the slot area (0x1f38f0, 0x1efcf0, 0x1efcd0 (release); zEntity's PostPostTick, GetHeadPosW, GetNeckPosW, which CTurret does not override) shift ComputeNextPosition to slot +0x28 and the later CEntity slots by 3 */
 /* @socom-skeleton decl 7CTurret */
 class CTurret : public CEntity
 {
 public:
-	virtual ~CTurret() {}
+	virtual ~CTurret(); /* SOCOM 2: takes the turret off the list */
 	/* CEntity slot 1 (+0xc; GetPosW's in the prototype, 0x37cfc0: addiu v0,a0,0x290, m_mtw's
 	 * translation returned). In the release (0x397a00 (release)) the slot's function refreshes
 	 * the cache, copying m_mtw's translation into CEntity's m_posW (+0x1c), and returns
@@ -116,13 +168,21 @@ public:
 	 * prototype's GetPosW__7CTurretCFv had no fence (an inline here), and src/ no longer
 	 * defines a CTurret::GetPosW, so srcmarks reports the row "without source" and no mark
 	 * stands here */
-	virtual CMatrix * GetMatrix() { return &m_mtw; } /* SOCOM 2: 0x23e6d0 (s2), see CEntity */
+	virtual CMatrix * GetMatrix() { return &m_barrel_mtw; } /* SOCOM 2: 0x23e6d0 (s2), see CEntity; what the camera of its gunner hangs on */
 	virtual void UpdatePosW() { m_posW.x = m_mtw.m_matrix[3][0]; m_posW.y = m_mtw.m_matrix[3][1]; m_posW.z = m_mtw.m_matrix[3][2]; }
 	virtual void PreTick(float);
 	virtual void Tick(float);
 	virtual void PostTick(float);
 	virtual void ComputeNextPosition(float);
-	static void Init(const char *, const char *);
+	/* SOCOM 2's own versions of CEntity's slots (0x555620 (s2)) */
+	virtual void UpdateAiMapLoc();
+	virtual void OnMissionStart();
+	virtual bool IsUsable(CZSealBody *user, CTurret *turret);
+	virtual bool GetFirePos(CPnt3D *);
+	virtual zdb::CNode * GetFirepointNode(const char *name);
+	virtual bool GetAimDir(CPnt3D *);
+	static int Init(CTurretDefVector *, const char *, const char *); /* SOCOM 2: reads into the given vector and returns its size */
+	static int Init(const char *, const char *); /* 0x3e4790 (s2), new: into m_turret_def */
 	static void LoadTurrets();
 	CTurret(zdb::CNode *, const CTurretDef &);
 	void Init(zdb::CNode *, const CTurretDef &);
@@ -132,42 +192,137 @@ public:
 	void Rotate();
 	void AcquireTarget();
 	void SetTarget(CTarget *);
+	/* SOCOM 2's new functions */
+	static CTurret * CreateFromNodeIndex(int index); /* 0x3e3ee0 (s2): the turret of a node of the universe (fts_net_turret.cpp) */
+	static void RefillAmmo(); /* 0x3e46d0 (s2) */
+	void SetRecoil(float); /* 0x3e1540 (s2) */
+	void BuildMatrices(float); /* 0x3e1560 (s2) */
+	bool RotatePitch(float dT, float rate, float recoil, const zdb::CNode *, CMatrix *, float *); /* 0x3e16a0 (s2) */
+	bool RotateYaw(float dT, float rate, const zdb::CNode *, CMatrix *, float *); /* 0x3e18e0 (s2) */
+	void UpdateTurnRates(float); /* 0x3e1ae0 (s2) */
+	void UpdateSightChecks(); /* 0x3e1c40 (s2) */
+	bool HasValidTarget(); /* 0x3e2090 (s2) */
+	void UpdateTarget(float); /* 0x3e2120 (s2) */
+	void TrackTarget(float); /* 0x3e29a0 (s2) */
+	bool GetAimRates(const CPnt3D *local, float *yaw, float *pitch); /* 0x3e29f0 (s2) */
+	bool AimAt(const CPnt3D *pos, float *yaw, float *pitch); /* 0x3e2c90 (s2) */
+	void ShowScopeNode(zdb::CNode *, bool thermal); /* 0x3e3ce0 (s2) */
+	void SetNodeOpacity(float); /* 0x3e3df0 (s2) */
+	void ShowNodes(bool); /* 0x3e3e60 (s2) */
+	static bool ComputeVisibility(const AI_VIEWER *, CTarget *); /* 0x33cae0 (s2), in seal_sensors.cpp */
 	static CTurretDefVector m_turret_def; /* 0x53b1e8, 12 bytes */
+	static CTurretList m_turret_list; /* 0x5df8c0 (s2), new: every turret. guess: the name */
+	static int m_num_turrets; /* 0x559b84 (s2), new: the turrets made. guess: the name (CVehicle's m_num_vehicles) */
+	static int m_max_turrets; /* 0x558aa4 (s2), new: no more are made; -1, no limit. guess: the name */
 
-	zdb::CNode* m_activate;  /* +0x110 the ACTIVATE node ("healthy" when unnamed) */
-	zdb::CNode* m_turret;    /* +0x114 PARTS[0], turned in yaw */
-	zdb::CNode* m_barrel;    /* +0x118 PARTS[1], turned in pitch */
-	zdb::CNode* m_firepoint; /* +0x11c PARTS[2] */
-	zdb::CNode* m_root;      /* +0x120 the node's ancestor under the world (NULL: none) */
-	f32 m_health;            /* +0x124 */
-	f32 m_inv_health;        /* +0x128 1 / m_health (0 for 0) */
-	f32 m_yaw_min_sin;       /* +0x12c the limits' sines and cosines */
-	f32 m_yaw_min_cos;
-	f32 m_yaw_max_sin;
-	f32 m_yaw_max_cos;
-	f32 m_pitch_min_sin;     /* +0x13c */
-	f32 m_pitch_min_cos;
-	f32 m_pitch_max_sin;
-	f32 m_pitch_max_cos;
-	CAiTimer m_fire_timer;   /* +0x14c the weapon's m_firewait between shots */
-	CAiTrigger m_trigger;    /* +0x158 */
-	CAiTarget m_target;      /* +0x170 (100 bytes; 96 in the release, zSeal's layout) */
-	AI_PARAMS m_aiParams;    /* +0x1d4 the definition's; release: moved to +0x1d0 (CAiTarget 4 bytes smaller; the ctor's defaults 0x3987f0 (release)) */
-	CAiCone m_cone;          /* +0x210 the view cone from the barrel; release: moved to +0x20c (PreTick 0x397f64 (release)) */
-	f32 m_tan_half_fov;      /* +0x248; release: moved to +0x244 (Init 0x398648 (release)) */
-	CZAmmo* m_ammo;          /* +0x24c; release: moved to +0x248 */
-	CZWeapon* m_weapon;      /* +0x250; release: moved to +0x24c */
-	s32 m_shots;             /* +0x254; release: moved to +0x250 (Fire 0x397734 (release)) */
-	CMatrix m_mtw;           /* +0x260 the yaw part's parent to world (16-aligned: +0x260 in the release too) */
-	CMatrix m_wtm;           /* +0x2a0 its inverse */
-	CPnt3D m_firepos;        /* +0x2e0 the fire point, world */
-	CPnt3D m_aimdir;         /* +0x2ec */
-	/* In the release m_aimdot (+0x2f8) is removed (release: removed member): Rotate sets m_aimed instead, Tick no longer reads a dot */
-	CValve* m_holdfire;      /* +0x2fc the "turret_holdfire" valve; release: moved to +0x2f8 (the ctor 0x3989b8 (release)) */
-	u32 m_active : 1;        /* +0x300 bit 0: alive, not held, node active (Tick runs); release: retyped, the bits are a word at +0x2fc (was a byte at +0x300; lw/sw 0x397a3c, 0x397ecc (release)) */
-	u32 m_enabled : 1;       /* bit 1: the hold-fire valve is 0 */
-	u32 m_triggered : 1;     /* bit 2: the trigger's up phase */
-	u32 m_aimed : 1;         /* release: new member; bit 3: the barrel is on target (both limits held, or Rotate's always-aimed switch); set at 0x397678 (release), cleared at 0x39766c (release), read by Tick at 0x397c30 (release) */
+	CAiTimer m_fire_timer;   /* +0x160 the weapon's m_firewait between shots */
+	CAiTrigger m_trigger;    /* +0x16c */
+	CAiTarget m_target;      /* +0x184 */
+	AI_PARAMS m_aiParams;    /* +0x1f4 the definition's */
+	u32 m_scan_low : 1;      /* +0x230, new: which yaw limit the scan turns to, the lower one while it is set. guess: the name */
+	u32 m_unused : 31;
+	CAiCone m_cone;          /* +0x234 the view cone, from the turret along the barrel */
+	const CTurretDef* m_def; /* +0x26c, new: the limits, rates and mounting values stay in the definition. guess: the name */
+	zdb::CNode* m_turret;    /* +0x270 PARTS[0], turned in yaw */
+	zdb::CNode* m_barrel;    /* +0x274 PARTS[1], turned in pitch */
+	zdb::CNode* m_firepoint; /* +0x278 PARTS[2]; the barrel for an AUTOSCAN turret without one */
+	zdb::CNode* m_root;      /* +0x27c the node's topmost ancestor below the world (the node itself without a parent) */
+	zdb::CNode* m_scope;     /* +0x280, new: the node "scope". guess: this name and the next two */
+	zdb::CNode* m_thermal_scope; /* +0x284, new: the node "thermal_scope" */
+	bool m_thermal;          /* +0x288, new: the definition's */
+	f32 m_health;            /* +0x28c */
+	f32 m_inv_health;        /* +0x290 1 / m_health (0 for 0) */
+	CZAmmo* m_ammo;          /* +0x294 */
+	s32 m_rounds;            /* +0x298, new: the rounds lent to who mans the turret (Fire does not count them). name: the user's decision */
+	CZWeapon* m_weapon;      /* +0x29c */
+	s32 m_shots;             /* +0x2a0 */
+	CMatrix m_barrel_mtw;    /* +0x2b0, new: the barrel to world, kept for a manned turret only. guess: the name */
+	CMatrix m_mtw;           /* +0x2f0 the yaw part's parent to world */
+	CMatrix m_wtm;           /* +0x330 its inverse */
+	CPnt3D m_firepos;        /* +0x370 the fire point, world */
+	CPnt3D m_aimdir;         /* +0x37c; SOCOM 2: where the barrel points (was: the way to the target) */
+	CPnt3D m_wantdir;        /* +0x388, new: where the AI wants it to point, world. guess: the name */
+	turretflags m_flags;     /* +0x394 (was four bits of its own) */
+	/* new; the turn rates and angles, radians. names: the user's decision, m_recoil a guess */
+	f32 m_yaw_rate;          /* +0x398 */
+	f32 m_pitch_rate;        /* +0x39c */
+	f32 m_yaw;               /* +0x3a0 */
+	f32 m_yaw_target;        /* +0x3a4 the yaw the network tells (UpdateTurnRates) */
+	f32 m_pitch;             /* +0x3a8 */
+	f32 m_pitch_target;      /* +0x3ac */
+	f32 m_recoil;            /* +0x3b0 a kick of the barrel, for the next BuildMatrices */
+	/* gone in SOCOM 2: m_activate, m_holdfire (the valve turret_holdfire) and m_aimed */
+	/* m_aimed was (release: new member) bit 3: the barrel is on target (both limits held, or Rotate's always-aimed switch); set at 0x397678 (release), cleared at 0x39766c (release), read by Tick at 0x397c30 (release) */
 };
 /* @socom-skeleton end 7CTurret */
+
+/* SOCOM 2: a moving part of the level that hurts and throws whom it meets: the tank and the drug plane of
+ * ai_vehicles.rdr, whose nodes the animations move. The class names of the definitions and all member names are the
+ * user's decisions or follow CTurret's (docs/apache-proto/notes/placement-discussion.md, row 18). Offsets are SOCOM 2's. */
+class CVehicleDef
+{
+public:
+	CVehicleDef()
+	{
+		/* in line in the resize 0x3e7e70 (s2); m_recursive is left alone */
+		m_name[0] = '\0';
+		m_activate[0] = '\0';
+		m_bbox[0] = '\0';
+		m_team = 0;
+	}
+
+	void Parse(const char *, _zrdr *);
+
+	char m_name[32];     /* +0x00 the node-name prefix, or the name an entry of vehicles.rdr gives */
+	char m_activate[32]; /* +0x20 ACTIVATE */
+	char m_bbox[32];     /* +0x40 COLLISION_BBOX: the node whose box the characters meet */
+	bool m_recursive;    /* +0x60 RECURSIVE in the same tag: the box takes the children in */
+	u32 m_team;          /* +0x64 TEAM (ParseTeamBlock mask) */
+};
+
+class CVehicleDefVector : public std::vector<CVehicleDef>
+{
+public:
+	int Load(const char *name, const char *path);
+	CVehicleDef * PrefixMatch(const char *);
+};
+
+class CVehicle : public CEntity
+{
+public:
+	virtual ~CVehicle();
+	virtual void UpdatePosW();
+	virtual void PreTick(float);
+	virtual void Tick(float);
+	virtual void PostTick(float);
+	virtual void ComputeNextPosition(float);
+	CVehicle(zdb::CNode *, const CVehicleDef &);
+	void Init(zdb::CNode *, const CVehicleDef &);
+	void SampleDynamics(float);
+	void CollideCharacters(float);
+	static int Init(const char *, const char *);
+	static int ScanForVehicleHookups(const char *name, const CVehicleDef *, zdb::CNode *, bool);
+	static int ScanForVehicleDefinitionHookups(zdb::CNode *, bool);
+	static CVehicle * LoadVehicle(const CVehicleRdrEntry *);
+	static void LoadVehicles();
+	static CVehicleDefVector m_vehicle_def; /* 0x5df990 (s2) */
+	static int m_num_vehicles; /* 0x559b94 (s2): the vehicles made */
+	static int m_max_vehicles; /* 0x558acc (s2): no more are made; -1, no limit */
+
+	const CVehicleDef* m_def; /* +0x160 */
+	zdb::CNode* m_activate;  /* +0x164 the ACTIVATE node */
+	zdb::CNode* m_node;      /* +0x168 the same node as CEntity's, which this one hides (the user's name) */
+	zdb::CNode* m_root;      /* +0x16c its topmost ancestor below the world (the node itself without a parent) */
+	CMatrix m_mtw;           /* +0x170 the node to world */
+	CMatrix m_wtm;           /* +0x1b0 never but the unit matrix */
+	f32 m_radius;            /* +0x1f0 half the box's diagonal */
+	f32 m_radius_sq;         /* +0x1f4 */
+	CPnt3D m_bbox[4];        /* +0x1f8 the box's four lower corners */
+	f32 m_dir_dot;           /* +0x228 the last tick's third row of m_mtw and this one's: 1 while it does not turn */
+	CPnt3D m_move;           /* +0x22c the way since the last tick */
+	u32 m_active : 1;        /* +0x238 bit 0: its root is in the scene */
+	u32 m_enabled : 1;       /* set by the constructor, read by nothing */
+	u32 m_has_bbox : 1;      /* the box's node was found */
+	u32 m_unused : 29;
+};
 #endif

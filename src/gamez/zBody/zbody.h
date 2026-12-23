@@ -76,6 +76,7 @@ class CBody
 	friend class CAiSSurrender; /* port: CAiSSurrender::Tick 0x2e7340 sets the top blend's callback */
 	friend class CAiSAnimate; /* port: CAiSAnimate::Tick 0x25ad00 reads the seal's top blend */
 	friend class CTPlay; /* port: CTPlay::Tick 0x2b7640 (ai::ANIMATE) reads the seal's top blend */
+	friend class CVehicle; /* port: CVehicle::CollideCharacters 0x3e6710 (s2) reads the seal's m_state */
 	friend class CZKit; /* port: CZKit::TickExplosives 0x2aae34 reads the seal's m_state (the throw reach) */
 	friend class BitmapReticule; /* port: UpdateAccuracy 0x3ce4e0 reads the seal's m_state (no miss X in state 9) */
 	friend void ParentPistolToRHandCallback(void *, void *); /* port: seal_env.cpp 0x2987b0 sets the pistol's body part */

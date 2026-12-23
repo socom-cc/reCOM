@@ -1068,6 +1068,7 @@ bool CMission::Init()
 	ZuiInit();
 	hudInit();
 	CTurret::Init("ai_turrets.rdr", "data/common");
+	CVehicle::Init("ai_vehicles.rdr", "data/common"); /* SOCOM 2 (0x226520 (s2)) */
 	CRdrArchive::RemoveArchive("readerc.zar", "run");
 
 #ifdef SOCOM_PORT
