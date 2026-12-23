@@ -3,7 +3,9 @@
 Files: `src/gamez/zVisual/` (`vis_main.cpp`, `vis_mesh.cpp`, `vis_bands.cpp`, `vis_decal.cpp`, `vis_texfx.cpp`, new
 `vis_ripplefx.cpp` and `.h`, `vis_local.h`, `zvis.h`). Map rows: 149 deviating, 73 new, 29 removed, 18 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every authored deviating and new function with the target,
+also what the emulator had not reached, and the functions of zRender that send the packets. Three small differences without an effect
+on the picture, corrected: which world `RenderVisual` asks for the material, the start value of `m_rangeSqdToCamera`, `CVisData`'s constructor.
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, then most of them run against
 our compiled source (see Checks). Ghidra read-only. Addresses here are SOCOM 2's unless tagged.
@@ -101,8 +103,9 @@ Names made up here:
 
 No mark, behaviour as before:
 - `zGame/game_engine.cpp`: `CTextureFX::Init(20)`.
-- `zSeal/seal_kit.cpp`: the writes of `m_applyScaleColor` and `m_scaleColor` are gone with these. Until zSeal is worked the kit's lens
-  effects do not tint the picture. (SOCOM 2 calls `SetLensTint` there.)
+- `zSeal/seal_kit.cpp`: the writes of `m_applyScaleColor` and `m_scaleColor` are gone with these; the calls of
+  `CVisual::SetLensTint` beside them tint the picture. zSeal still owes the fade of 0.25 s when the effect goes off (0x2f8fe8) and the
+  argument of `Particle::SetLensTint`: 1 off, 0 on (0x2f900c, 0x2f9084).
 
 ## Checks
 
@@ -137,7 +140,11 @@ No mark, behaviour as before:
 ## Open points
 
 - Callers not written yet: zAnim's RIPPLE (0x1e0890), RIPPLE_NODE_GROUP (0x1e0720) and scroll commands (0x1dd4f0, 0x1dd960);
-  `CCoreState::Tick` (0x4b14f0) calls `CRippleFX::Tick` after the interpolated tick when not paused; `CMission` (0x225090) calls `CRippleFX::Uninit`.
+  `CCoreState::Tick` (0x4b14f0) calls `CRippleFX::Tick` after the interpolated tick when not paused; `CMission` calls `CRippleFX::Uninit`
+  twice (0x225294 in `ReOpen_Unload1`, 0x2240fc in `Close`).
+- `_SharedChain` (0x559a90) stays set after the hookup when the last visual shared its chain; `SetBuffer` then does not count the chains
+  of a particle's fragments, and their buffers are never freed. A quirk of the target; ours clears it at the end (`SOCOM_PORT`).
+- `CPipe::RenderCellClutter` (0x27e580) draws a reflecting cell's visual with the node packet of the node before it, as the target does.
 - SOCOM 1's data never set the bit `m_fog_altitude`; the constructor does.
 - `port/test/vu1_test.cpp` sends the node's packet now (`VuUpdateNode`) before it draws; it and `port/test-hooks/kit/hook_kit.cpp` compile
   again. The picture of the first was not looked at.

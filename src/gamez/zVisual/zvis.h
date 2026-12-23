@@ -250,7 +250,7 @@ namespace zdb
 	class CVisData
 	{
 	public:
-		CVisData() {} /* port: unproven - not in the ELF (inlined at its call sites) */
+		CVisData() { Clear(); } /* SOCOM 2: the static walker's initialiser calls Clear (0x378970 (s2)) */
 		~CVisData() {} /* __dt__Q23zdb8CVisDataFv (inline, 0x231d80): empty body */
 
 		void Clear();

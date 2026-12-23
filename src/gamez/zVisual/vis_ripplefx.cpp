@@ -215,7 +215,7 @@ void zdb::CRippleFX::ApplyToNodes(zdb::CNode *node)
 /* s2_proto 0x3803b0: new; every ripple and every group gone */
 void zdb::CRippleFX::Uninit()
 {
-	/* CMission::ReOpen_Unload1 (0x225294 (s2)) */
+	/* CMission::ReOpen_Unload1 (0x225294 (s2)) and Close (0x2240fc (s2)) */
 	Clear();
 	FreeGroups();
 }

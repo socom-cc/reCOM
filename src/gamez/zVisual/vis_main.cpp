@@ -347,7 +347,7 @@ float CVisual::m_opacity;
 
 /* @socom-skeleton body m_rangeSqdToCamera__Q23zdb7CVisual */
 /* 0x559a28 (s2); the map leaves its pair unsure (it has 0x559a40 (s2), the packet below) */
-f32 zdb::CVisual::m_rangeSqdToCamera = 1.0f;
+f32 zdb::CVisual::m_rangeSqdToCamera;
 
 /* @socom-skeleton stub m_basefog_near__Q23zdb7CVisual */
 namespace zdb {
@@ -2466,6 +2466,12 @@ void hookupVisuals(zar::CZAR* archive, zdb::CModel* model)
 		hookupVisuals(archive, key, model, model, vis);
 	else
 		delete vis; /* the inlined destructor: frees an owned buffer, drops the instance count */
+
+#ifdef SOCOM_PORT
+	/* ELF quirk: it stays set after a last visual with a shared chain, and SetBuffer then does not
+	   count the chains Particle::CreateVisuals gives it, whose buffers are never freed */
+	_SharedChain = false;
+#endif
 
 	archive->CloseKey(key);
 }

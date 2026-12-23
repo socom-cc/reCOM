@@ -431,7 +431,7 @@ CWorld* CSaveLoad::Load(const char* name)
 		/* 0x22a618: the level-of-detail bands, the material bands and the scrolling
 		   textures. Each scrolling texture names a model and a node in it: the node found
 		   in that model scrolls once for each instance of the model (ELF quirk kept: the
-		   same node every time - InTexfxpool makes the repeats no-ops); a node not found
+		   same node every time - CTextureFX::Add only gives a running effect its speeds again); a node not found
 		   there is looked for in "worldmodel" and scrolls once. */
 		m_world->m_LOD_Object.Read(this);
 		m_world->m_Material_Object.Read(this);

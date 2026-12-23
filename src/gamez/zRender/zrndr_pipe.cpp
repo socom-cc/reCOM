@@ -2049,8 +2049,8 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 			{
 				zdb::CMaterial_band* material = NULL;
 
-				if (visual->m_material_band <= m_world->m_Material_Object.size())
-					material = &m_world->m_Material_Object[visual->m_material_band - 1];
+				if (visual->m_material_band <= zdb::CWorld::m_world->m_Material_Object.size())
+					material = &zdb::CWorld::m_world->m_Material_Object[visual->m_material_band - 1];
 
 				/* ELF quirk: read without a test for a number past the table */
 #ifdef SOCOM_PORT
